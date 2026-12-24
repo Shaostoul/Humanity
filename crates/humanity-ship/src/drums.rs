@@ -377,7 +377,7 @@ mod tests {
         let world = generate(wid, wo, &d.rules, &d.bow);
         let (_, _, world_r) = world.extent();
         let shared = crate::ring_plots::SharedPlaces::load(&data_dir()).expect("shared_places.ron");
-        let world_at = crate::ring_plots::frame(&world, &drums, &d.rules, &shared).expect("the world ship's frame");
+        let world_at = crate::ring_plots::frame(&world, &drums, &d.rules, &shared, &crate::home_cells::Homes::load(&data_dir()).expect("homes.ron")).expect("the world ship's frame");
         assert!(sz - world_at.z - world_r >= drums.lineup.gap_m, "the row starts at z {sz}, within a gap of the world ship's hull (radius {world_r})");
         // One tree draws the whole row: its roots, all in view at once from far off, leave most of
         // the leaf budget for splitting near the eye.
@@ -417,7 +417,7 @@ mod tests {
         let shared = crate::ring_plots::SharedPlaces::load(&data_dir()).expect("shared_places.ron");
         let order = &d.orders.iter().find(|(id, _)| *id == drums.world_ship).expect("the world ship's order").1;
         let plan = generate(&drums.world_ship, order, &d.rules, &d.bow);
-        let at = crate::ring_plots::frame(&plan, &drums, &d.rules, &shared).expect("the world ship stands at home_at");
+        let at = crate::ring_plots::frame(&plan, &drums, &d.rules, &shared, &crate::home_cells::Homes::load(&data_dir()).expect("homes.ron")).expect("the world ship stands at home_at");
         let shell = drums.shell_of(&plan, Cutaway::Whole, &order.hull_material, &looks, true, at);
         // His screen: 1440 pixels high under a 70 degree view, 16:9.
         let fov = 70f64.to_radians();
@@ -490,7 +490,7 @@ mod tests {
         let shared = crate::ring_plots::SharedPlaces::load(&data_dir()).expect("shared_places.ron");
         let order = &d.orders.iter().find(|(id, _)| *id == drums.world_ship).expect("the world ship's order").1;
         let plan = generate(&drums.world_ship, order, &d.rules, &d.bow);
-        let at = crate::ring_plots::frame(&plan, &drums, &d.rules, &shared).expect("the world ship stands at home_at");
+        let at = crate::ring_plots::frame(&plan, &drums, &d.rules, &shared, &crate::home_cells::Homes::load(&data_dir()).expect("homes.ron")).expect("the world ship stands at home_at");
         let shell = drums.shell_of(&plan, Cutaway::Whole, &order.hull_material, &looks, true, at);
         let fov = 90f64.to_radians();
         let params = drums.patches.select_params(1440.0 / fov);

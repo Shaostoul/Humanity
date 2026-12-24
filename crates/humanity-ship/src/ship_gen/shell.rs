@@ -2217,7 +2217,7 @@ mod tests {
         let (plan, _) = shell_of(&drums.world_ship, Cutaway::Whole);
         let mut whole = Shell::of_without(&plan, Cutaway::Whole, 16, &|role| role == "underside" || role == "hangars");
         let shared = crate::ring_plots::SharedPlaces::load(&dir).expect("shared places");
-        whole.place(crate::ring_plots::frame(&plan, &drums, &d.rules, &shared).expect("where the ship stands"));
+        whole.place(crate::ring_plots::frame(&plan, &drums, &d.rules, &shared, &crate::home_cells::Homes::load(&dir).expect("homes.ron")).expect("where the ship stands"));
         let ship = crate::ship_structure::ShipStructure::load_and_assemble_shipped(&dir, None).expect("the ship with the home aboard");
         let pod = &ship.zones[ship.home_pod_index().expect("the home's pod")];
         let lift = pod.body.structures.iter().find(|s| s.id == "lift").expect("the pod's lift");

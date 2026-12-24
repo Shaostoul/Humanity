@@ -594,7 +594,7 @@ mod tests {
     /// The hash is pinned (two values worked out by hand from FNV-1a and MurmurHash3's finalizer,
     /// so a change of either, or of the byte order, fails here); a ship of n plots, for every n from
     /// 1 to 40, deals each option its weight's share to the nearest plot, the shares adding to n; the
-    /// same plots in reverse order are dealt the same; and the steel ship's twelve homestead plots,
+    /// same plots in reverse order are dealt the same; and twelve plots of the steel ship,
     /// under weights 2, 1, 1, are dealt six, three and three.
     ///
     /// Seen red 2026-12-21 with every plot dealt the first option: "2 plots: kitchen_garden dealt 2
@@ -602,7 +602,7 @@ mod tests {
     #[test]
     fn every_computer_deals_the_same_and_each_option_its_share() {
         assert_eq!(seed_of(&["a", "b"]), 0xab78_f5ec_a36d_0e2b, "the hash of (a, b) moved");
-        assert_eq!(seed_of(&["steel_ship", "p1", "garden"]), 0x0ff5_f7f5_13da_8053, "the hash of (steel_ship, p1, garden) moved");
+        assert_eq!(seed_of(&["steel_ship", "r0-32-0", "garden"]), 0x0ff5_f7f5_13da_8053, "the hash of (steel_ship, r0-32-0, garden) moved");
         let r = recipe(&[("kitchen_garden", 2.0), ("market_garden", 1.0), ("orchard", 1.0)]);
         for n in 1..=40usize {
             let ids: Vec<String> = (1..=n).map(|i| format!("p{i}")).collect();

@@ -411,7 +411,7 @@ mod tests {
     fn every_room_of_the_shipped_ship_reads_as_a_place_never_an_id() {
         let dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
         let reg = RoomTypeRegistry::load(&dir);
-        let ship = crate::ship_structure::ShipStructure::load_and_assemble_shipped(&dir, Some("p1")).expect("the shipped ship");
+        let ship = crate::ship_structure::ShipStructure::load_and_assemble_shipped(&dir, Some("r0-32-0")).expect("the shipped ship");
         let rooms = reg.room_bounds(&ship.generate_meshes().room_info);
         let id_like = |n: &str| n.is_empty() || n.contains(':') || n.starts_with("room_") || n.starts_with("corridor_");
         let bad: Vec<String> = rooms.iter().filter(|r| id_like(&r.display_name)).map(|r| format!("{} reads {:?}", r.id, r.display_name)).collect();
@@ -478,7 +478,7 @@ mod tests {
         // The home's front walk, over open ground and no corridor, names the home as the person reads it (`ship_zones.home`), not
         // the editor's "Player Home", and its street.
         let i = ship.corridors.iter().position(|c| ship.is_plot_door(c)).expect("the home's door corridor");
-        let p1_street = zone_words(&ship.home_plot().expect("the home is on p1").door.zone, "");
+        let p1_street = zone_words(&ship.home_plot().expect("the home is on r0-32-0").door.zone, "");
         let door = rooms.iter().find(|r| r.id == format!("corridor_{i}")).map(|r| r.display_name.clone());
         let named = [format!("Path between your home and {p1_street}"), format!("Path between {p1_street} and your home")];
         assert!(door.as_ref().is_some_and(|d| named.contains(d)), "the home's front walk reads {door:?}");

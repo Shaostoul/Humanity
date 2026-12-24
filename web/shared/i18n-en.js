@@ -1387,7 +1387,7 @@ window.HOS_I18N_EN = {
       "fleet_stocked": "Stocked (realistic: stores can run empty)",
       "fleet_title": "Fleet supply",
       "fleet_unlimited": "Unlimited (never runs out)",
-      "homes_intro": "Each player who joins holds one plot of the ship for their home, and keeps it when they leave. To give a plot back (someone left for good, and the ship is full), enter the plot's id (p1, p2, ...) or the public key of the player who holds it. It works only while they are out of the world; their own home and saves are untouched, and they get a free plot, or a guest place, when they come back.",
+      "homes_intro": "Each player who joins holds one plot of the ship for their home, and keeps it when they leave. To give a plot back (someone left for good, and the ship is full), enter the plot's id (r0-32-0, say) or the public key of the player who holds it. It works only while they are out of the world; their own home and saves are untouched, and they get a free plot, or a guest place, when they come back.",
       "homes_title": "Homes on the ship",
       "key_placeholder": "player public key (hex)",
       "list_asked": "Requested the latest game-ban list.",
@@ -1395,7 +1395,7 @@ window.HOS_I18N_EN = {
       "no_chat_title": "Game bans do NOT affect chat",
       "no_reason": "(no reason given)",
       "pick_speed": "Pick a speed first.",
-      "plot_placeholder": "plot id (p1) or player public key (hex)",
+      "plot_placeholder": "plot id (r0-32-0) or player public key (hex)",
       "reason_placeholder": "why (shown to admins, optional)",
       "release": "Release plot",
       "release_asked_player": "Asked the server to release the plot of {{key}}.",
@@ -10531,7 +10531,7 @@ window.HOS_I18N_EN = {
     "warnings_lead": "Warnings on messages.",
     "wider_body": "The roadmap's next federation step: end-to-end federation testing, then vetted third-party peers.",
     "wider_lead": "Opening federation wider.",
-    "world_ship_body": "The relay runs the mothership the game draws, from data files: the Commons and its mess hall, First Street, and twelve homestead plots of 55 by 89 m. Crew characters work and eat aboard from the same food stores as players, on one game clock that runs in real time.",
+    "world_ship_body": "The relay runs the mothership the game draws, from data files: the Commons and its mess hall, the streets, and the plots people's homes stand on. Crew characters work and eat aboard from the same food stores as players, on one game clock that runs in real time.",
     "world_ship_lead": "The world is the ship.",
     "your_call_body": " Anyone can export what a server holds about them and erase it. An erase is remembered for a set window, so a person's offline devices do not sign them up again.",
     "your_call_lead": "Your data, your call.",
@@ -22688,6 +22688,7 @@ window.HOS_I18N_EN = {
     },
     "find": {
       "aboard": "a place aboard",
+      "address": "{{n}} {{street}}",
       "arrived": "You are there.",
       "below": "It is on the underside, the level below, and the ship has no way down to it from the street yet.",
       "box": "Find aboard",
@@ -23898,7 +23899,7 @@ window.HOS_I18N_EN = {
     "banned_count": "{{n}} game-banned",
     "banned_none": "No one is game-banned. A clean slate.",
     "banned_title": "Game-banned players",
-    "homes_intro": "Each player who joins holds one plot of the ship for their home, and keeps it when they leave. To give a plot back (someone left for good, and the ship is full), enter the plot's id (p1, p2, ...) or the public key of the player who holds it. It works only while they are out of the world; their own home and saves are untouched, and they get a free plot, or a guest place, when they come back.",
+    "homes_intro": "Each player who joins holds one plot of the ship for their home, and keeps it when they leave. To give a plot back (someone left for good, and the ship is full), enter the plot's id (r0-32-0, say) or the public key of the player who holds it. It works only while they are out of the world; their own home and saves are untouched, and they get a free plot, or a guest place, when they come back.",
     "homes_title": "Homes on the ship",
     "key_placeholder": "player public key (hex)",
     "list_asked": "Requested the latest game-ban list.",
@@ -23906,7 +23907,7 @@ window.HOS_I18N_EN = {
     "no_chat_title": "Game bans do NOT affect chat",
     "no_reason": "(no reason given)",
     "plot_or_key": "Plot or key",
-    "plot_placeholder": "plot id (p1) or player public key (hex)",
+    "plot_placeholder": "plot id (r0-32-0) or player public key (hex)",
     "reason": "Reason",
     "reason_placeholder": "why (shown to admins; optional)",
     "refresh_hint": "Re-fetch the game-ban list from the server.",
@@ -25696,4 +25697,4 @@ window.HOS_I18N_EN = {
   }
 };
 // The languages there are, each by its own name, English first (data/i18n/*.json).
-window.HOS_I18N_LANGUAGES = [{"code":"en","name":"English"},{"code":"es","name":"Español"},{"code":"fr","name":"Français"},{"code":"ja","name":"日本語"},{"code":"zh","name":"简体中文","texts":["admin/dev_commands.json","admin/ops_registry.json","asteroids/rock.ron.json","attachments.csv.json","chemistry/alloys.csv.json","chemistry/compounds.csv.json","chemistry/elements.csv.json","chemistry/gases.csv.json","chemistry/toxins.csv.json","commands.json","components.csv.json","constellations.json","crafting/categories.json","creatures.csv.json","curriculum/syllabus.json","donate/faq.json","donate/methods.json","donate/routes.json","enchantments.csv.json","equipment.csv.json","external/catalog.json","federation/seed_servers.json","feedstock/forms.ron.json","files/kinds.json","files/labels.json","files/licences.json","fleet.json","front_door/search_words.json","game_example.json","glossary.json","gui/bounced_light_detail.json","gui/graphics_presets.json","gui/humanityos_tools.json","gui/safety_presets.json","help/topics.json","home_outline.json","homes/starts.ron.json","how_to/categories.json","how_to/food/cook_meat_to_a_safe_temperature.json","how_to/food/test_jar_seals.json","how_to/health/mix_ors_packet.json","how_to/household/change_furnace_filter.json","how_to/humanityos/back_up_recovery_phrase.json","how_to/humanityos/change_a_number_in_your_data_folder.json","how_to/humanityos/check_which_data_edits_were_kept.json","how_to/humanityos/join_a_server.json","how_to/humanityos/report_a_bug.json","how_to/humanityos/restore_from_recovery_phrase.json","how_to/humanityos/restore_save_snapshot.json","how_to/humanityos/send_a_direct_message.json","how_to/humanityos/share_a_file.json","how_to/humanityos/start_an_organisation.json","how_to/humanityos/trade_with_another_player.json","how_to/index.json","how_to/planned.json","how_to/water/boil_water_safe.json","how_to/words.json","inventory/equipment_slots.json","items.csv.json","laws/laws.json","library/OVERVIEW.md","library/absolute_prohibitions.md","library/bleeding_and_wounds.md","library/content-policy.md","library/electricity_and_how_it_flows.md","library/first_aid_until_help_arrives.md","library/first_solar_power.md","library/floating_and_boats.md","library/getting-started.md","library/glue_and_joints.md","library/how_humanityos_helps.md","library/how_your_body_works.md","library/humanity_accord.md","library/humanitys_mission.md","library/identifying_wild_plants.md","library/index.json","library/mental_health_under_strain.md","library/privacy_policy.md","library/soap_lye_and_cleaning.md","library/treating_burns.md","library/unfinished_software.md","library/what_is_protected.md","library/what_to_expect_playing.md","library/when_food_or_water_makes_you_sick.md","library/where_your_electrical_work_stops.md","library/who_can_read_your_messages.md","machines/catalog.ron.json","maps/ship_find.json","maps/ship_plan.json","market/categories.json","materials.csv.json","mount_kinds.csv.json","net/call_connection.json","onboarding/quests.json","planets/tooltips.json","plants.csv.json","printing/printers.ron.json","printing/put_together.ron.json","recipes.csv.json","safety/file_risks.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json","solar-system.json","star_systems/sol.json","status_effects.csv.json","studio/scenes.json","studio/sources.json","tasks/scopes.json","things/columns.csv.json","wallet/guide.json","web/sites.json"]}];
+window.HOS_I18N_LANGUAGES = [{"code":"en","name":"English"},{"code":"es","name":"Español"},{"code":"fr","name":"Français"},{"code":"ja","name":"日本語"},{"code":"zh","name":"简体中文","texts":["admin/dev_commands.json","admin/ops_registry.json","asteroids/rock.ron.json","commands.json","constellations.json","crafting/categories.json","curriculum/syllabus.json","donate/faq.json","donate/methods.json","donate/routes.json","external/catalog.json","federation/seed_servers.json","feedstock/forms.ron.json","files/kinds.json","files/labels.json","files/licences.json","fleet.json","front_door/search_words.json","game_example.json","glossary.json","gui/bounced_light_detail.json","gui/graphics_presets.json","gui/humanityos_tools.json","gui/safety_presets.json","help/topics.json","home_outline.json","homes/starts.ron.json","how_to/categories.json","how_to/food/cook_meat_to_a_safe_temperature.json","how_to/food/test_jar_seals.json","how_to/health/mix_ors_packet.json","how_to/household/change_furnace_filter.json","how_to/humanityos/back_up_recovery_phrase.json","how_to/humanityos/change_a_number_in_your_data_folder.json","how_to/humanityos/check_which_data_edits_were_kept.json","how_to/humanityos/join_a_server.json","how_to/humanityos/report_a_bug.json","how_to/humanityos/restore_from_recovery_phrase.json","how_to/humanityos/restore_save_snapshot.json","how_to/humanityos/send_a_direct_message.json","how_to/humanityos/share_a_file.json","how_to/humanityos/start_an_organisation.json","how_to/humanityos/trade_with_another_player.json","how_to/index.json","how_to/planned.json","how_to/water/boil_water_safe.json","how_to/words.json","inventory/equipment_slots.json","items.csv.json","laws/laws.json","library/OVERVIEW.md","library/absolute_prohibitions.md","library/bleeding_and_wounds.md","library/content-policy.md","library/electricity_and_how_it_flows.md","library/first_aid_until_help_arrives.md","library/first_solar_power.md","library/floating_and_boats.md","library/getting-started.md","library/glue_and_joints.md","library/how_humanityos_helps.md","library/how_your_body_works.md","library/humanity_accord.md","library/humanitys_mission.md","library/identifying_wild_plants.md","library/index.json","library/mental_health_under_strain.md","library/privacy_policy.md","library/soap_lye_and_cleaning.md","library/treating_burns.md","library/unfinished_software.md","library/what_is_protected.md","library/what_to_expect_playing.md","library/when_food_or_water_makes_you_sick.md","library/where_your_electrical_work_stops.md","library/who_can_read_your_messages.md","machines/catalog.ron.json","maps/ship_find.json","maps/ship_plan.json","market/categories.json","net/call_connection.json","onboarding/quests.json","planets/tooltips.json","printing/printers.ron.json","printing/put_together.ron.json","recipes.csv.json","safety/file_risks.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json","solar-system.json","star_systems/sol.json","studio/scenes.json","studio/sources.json","tasks/scopes.json","wallet/guide.json","web/sites.json"]}];

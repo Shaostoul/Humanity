@@ -31,7 +31,7 @@
 //     home's corner, in the plant room between the battery bank and the water services, the riser
 //     where the ship's lines come in. So a machine at x -2.5 stands on the west shell and one at
 //     z -36 on the north shell; add (2.5, 36.0) for the home-local figure a room's box is given in.
-//     The loader puts the corner at the player's plot (p1 is at the ship's origin).
+//     The loader puts the corner at the player's plot (r0-32-0 is at the ship's origin).
 //
 //  4. Every type placed here is defined once, in data/machines/catalog.ron (minimum-home rung 1:
 //     until 2026-12-12 this file carried its own copy of the whole catalog). The hand items that

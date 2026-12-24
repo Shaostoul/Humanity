@@ -62,7 +62,8 @@ pub(crate) fn set_open(ship: &mut humanity_ship::ship_structure::ShipStructure, 
 /// Once a frame (engine/shared_build.rs `tick`, joined or not): the plots this game may walk into
 /// ([`open_for`]), from where the camera stands while aboard; when they changed, the ship takes
 /// them and the colliders, doors and lights that read them are redone
-/// (engine/home_meshes.rs `open_plots_changed`).
+/// (engine/home_meshes.rs `open_plots_changed`), or the whole home's meshes when a plot opened that
+/// stood as a copy (`ShipStructure::standing_neighbours`).
 pub(crate) fn apply_open(state: &mut crate::engine::state::EngineState) {
     let standing = crate::engine::home_plot::aboard(state).then_some(state.camera.position);
     let gs = &mut state.gui_state;
@@ -70,8 +71,15 @@ pub(crate) fn apply_open(state: &mut crate::engine::state::EngineState) {
     let held: &[HeldPermit] = gs.chat.dm_store.as_ref().map_or(&[], |s| s.permits_held());
     let want = open_for(&mut gs.homes.household, held, ship, standing, now_s());
     let Some(ship) = gs.build.ship_structure.as_mut() else { return };
+    let stood = |ship: &humanity_ship::ship_structure::ShipStructure| ship.standing_neighbours().iter().map(|p| p.id.clone()).collect::<Vec<_>>();
+    let before = stood(ship);
     if set_open(ship, want) {
-        crate::engine::home_meshes::open_plots_changed(state);
+        // A home that was a copy until now is baked, or goes back to being one.
+        if stood(ship) == before {
+            crate::engine::home_meshes::open_plots_changed(state);
+        } else {
+            crate::engine::home_meshes::rebuild_homestead(state);
+        }
     }
 }
 

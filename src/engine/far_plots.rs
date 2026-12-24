@@ -25,6 +25,7 @@ use humanity_ship::drums::Drums;
 use humanity_ship::gardens::GardenPlan;
 use humanity_ship::home_fence::FenceShape;
 use humanity_ship::home_structure::{glass_roof_glazing, HomeStructure, ShellBake, ShellGroup, ShellPart, GLASS_ROOF_RGBA};
+use humanity_ship::home_cells::Homes;
 use humanity_ship::home_variety::{design_of, Finishing, PlotFinish, Recipe, RoofShape, FINISHES_FILE};
 use humanity_ship::plot_bake::{bake, srgb_to_linear, Ground, Lamp, Level, Paint, Sheet};
 use humanity_ship::plot_floor::{Deal, Picture, PlotFloor};
@@ -253,12 +254,13 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
     let order = &data.orders.iter().find(|(id, _)| *id == drums.world_ship).ok_or_else(|| format!("no order {}", drums.world_ship))?.1;
     let plan = ship_gen::generate(&drums.world_ship, order, &data.rules, &data.bow);
     let ship = ring_plots::world_ship(dir)?;
+    let homes = Homes::load(dir)?;
     let designs = ring_plots::cell_designs(&data.rules);
     let mut names: Vec<Picture> = Vec::new();
     let mut floors = Vec::new();
     for (i, ring) in plan.rings.iter().enumerate() {
-        // The homes stand on the first ring alone.
-        let drawn = if i == 0 { ring_plots::drawn_cells(&ship, &data.rules, ring.grid.cells_around) } else { BTreeSet::new() };
+        // The shared places and the parks stand on the first ring alone.
+        let drawn = if i == 0 { ring_plots::shared_cells(&ship, &data.rules, ring.grid.cells_around) } else { BTreeSet::new() };
         let deal = Deal {
             rules: &data.rules,
             ship: &plan.order_id,
@@ -280,20 +282,20 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
     let pictures: Vec<Vec<Level>> = names.iter().map(|p| picture(p, house(finishing.as_ref(), p), &Worn::of(finishing.as_ref(), p), ground, drums.far_plots.px, &looks, inputs)).collect();
     let bare = look_colour(&looks, GRASS);
     let seen: Vec<Option<Seen>> = pictures.iter().map(|p| Seen::of(p)).collect();
-    let frame = ring_plots::frame(&plan, &drums, &data.rules, &ring_plots::SharedPlaces::load(dir)?)?;
+    let frame = ring_plots::frame(&plan, &drums, &data.rules, &ring_plots::SharedPlaces::load(dir)?, &homes)?;
     let grounds = plan
         .rings
         .iter()
         .zip(&floors)
         .enumerate()
         .map(|(i, (ring, floor))| {
-            // The homes and the places stand on the first ring alone, as above.
+            // The places stand on the first ring alone, as above.
             let (drawn, places) = if i == 0 {
                 let kind = |row: u64, col: u64| match ring.grid.cell_kind(&data.rules, row, col) {
                     None => Some(ring_plots::PLOT_KIND.to_string()),
                     Some(k) => designs.get(k)?.as_ref().map(|d| d.kind.clone()),
                 };
-                let drawn = ring_plots::drawn_cells(&ship, &data.rules, ring.grid.cells_around);
+                let drawn = ring_plots::shared_cells(&ship, &data.rules, ring.grid.cells_around);
                 (ring_ground::stand_ins(&drawn, &names, &kind), places(&ship, finishing.as_ref(), frame, ring.x0, bare))
             } else {
                 Default::default()

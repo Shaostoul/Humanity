@@ -352,7 +352,7 @@ mod tests {
         theme.apply_to_egui(&ctx);
         let mut state = GuiState::default();
         assert!(state.chat.ws_client.is_none());
-        state.servers.game_admin_plot_key = "p1".into();
+        state.servers.game_admin_plot_key = "r0-32-0".into();
         let out = frame(&ctx, &theme, &mut state, Vec::new());
         let pos = find_text_in_shapes(&out.shapes, t("game_admin.release")).expect("the button is drawn").rect.center();
         let m = egui::Modifiers::default();
@@ -360,6 +360,6 @@ mod tests {
         frame(&ctx, &theme, &mut state, vec![egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: true, modifiers: m }]);
         frame(&ctx, &theme, &mut state, vec![egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: false, modifiers: m }]);
         assert_eq!(state.servers.game_admin_status, t("world_clock.not_connected"), "with no connection the form says: {}", state.servers.game_admin_status);
-        assert_eq!(state.servers.game_admin_plot_key, "p1", "and keeps what was typed");
+        assert_eq!(state.servers.game_admin_plot_key, "r0-32-0", "and keeps what was typed");
     }
 }

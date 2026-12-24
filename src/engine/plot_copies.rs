@@ -30,6 +30,7 @@ use humanity_ship::home_structure::ShellPart;
 use humanity_ship::home_variety::Finishing;
 use humanity_ship::plot_copies::{fence_pieces, lit, pieces, roof_pieces, tint, without, Cells, Detail, Piece, Site, Skin};
 use humanity_ship::plot_floor::{Picture, PlotFloor};
+use humanity_ship::ring_plots;
 use humanity_ship::ship_gen::{GenRules, ShipPlan};
 use humanity_ship::ship_structure::HomeDesign;
 
@@ -276,6 +277,8 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
     let proj = humanity_terrain::celestial_projection::celestial_projection_f64(state.camera.fov_degrees.max(1.0) as f64, state.camera.aspect.max(0.01) as f64);
     let view = humanity_terrain::planet_chunks::FrustumPlanes::from_view_proj(&(proj * state.camera.view_matrix().as_dmat4())).into_local(turn, off);
     let maps = state.gui_state.tools.maps.was_open;
+    // The homes this game draws whole, which stand on the first ring.
+    let whole = state.gui_state.build.ship_structure.as_ref().map(|s| ring_plots::standing_cells(s, 0)).unwrap_or_default();
     let zv = &mut state.zone_view;
     let drawn = std::mem::take(&mut zv.far.copies.ship_drawn);
     let renderer = &mut gpu!(state).renderer;
@@ -291,12 +294,12 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
     c.groups.resize_with(c.sets.len(), Vec::new);
     let mut report = CopiesReport::default();
     let pictures = !renderer.plant_impostors.off;
-    for (&(ring, floor_m), (cells, radius)) in rings.iter().zip(&c.rings) {
+    for (n, (&(ring, floor_m), (cells, radius))) in rings.iter().zip(&c.rings).enumerate() {
         if (floor_m - radius).abs() > 0.5 {
             continue;
         }
         cells.near(eye - ring, reach.plain_m, |s| {
-            if !view.sphere_visible(ring + s.middle, HOME_RADIUS_M) {
+            if (n == 0 && whole.contains(&s.cell)) || !view.sphere_visible(ring + s.middle, HOME_RADIUS_M) {
                 return;
             }
             let at = (turn * (ring + s.foot) + off).as_vec3();

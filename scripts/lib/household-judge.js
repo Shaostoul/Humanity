@@ -19,7 +19,7 @@
 // booting anything (`node scripts/verify-copresence.js --dry-verdict <manifest.json>`).
 //
 // THE RUN, in the plan's steps (verify-copresence.js runHouseholdOnce says how each record is made):
-//   1-2  a throwaway relay; walker Ada (TestBotAda) joins first (p1) and builds a wood foundation
+//   1-2  a throwaway relay; walker Ada (TestBotAda) joins first (the ship's first plot, called p1 below) and builds a wood foundation
 //        and a wood wall on her plot; the game joins second (p2): `plots_as_joined`,
 //        `her_pieces_on_her_plot`.
 //   3    FRIENDS: Ada sends the game a contact request, the game's notice names it, the game

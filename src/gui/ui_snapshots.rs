@@ -2822,7 +2822,7 @@ fn snapshot_fleet_ledger() {
     });
 }
 
-/// Home > Household (ship homes 5b, pages/household.rs): a player in the shared world on p2 whose
+/// Home > Household (ship homes 5b, pages/household.rs): a player in the shared world on r0-30-0 whose
 /// friends' permits stand each way the card can say (taken with Renew and Take back, on its way,
 /// unanswered, refused, ran out, being taken back, taken back, not online, old plot, blocked), and
 /// the permits friends gave them, one for each thing the server can say. The whole card (it has no
@@ -6928,7 +6928,7 @@ fn steady_air() -> humanity_systems::ship_air::ShipAirStatus {
 }
 
 /// The Colony page (2026-12-20, top-menu-and-game-pages.md section 10): where your home is on the
-/// shipped ship assembled at p1 (its address, as the Map's Find gives it), the colony's plant and a
+/// shipped ship assembled at r0-32-0 (its address, as the Map's Find gives it), the colony's plant and a
 /// home tied to it, drawing now and with a day's totals, the button to the Map, and the spaces for
 /// the captain, the crew and the hangars, in data/gui/colony.json's order.
 #[test]
@@ -6937,7 +6937,7 @@ fn snapshot_colony() {
     render_page_png("colony", 1280, 900, |ctx, theme, state| {
         if state.build.ship_structure.is_none() {
             let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-            state.build.ship_structure = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("p1")).ok();
+            state.build.ship_structure = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).ok();
         }
         state.world.colony_plant = Some(humanity_systems::ship_power::ShipPlant::new(&humanity_systems::ship_power::ShipPowerData::load(), 17_055.0, 2));
         state.world.power_ship = humanity_systems::electrical::ShipFeedReading { fed: true, drawn_w: 1840.0, returned_w: 0.0, drawn_wh: 21_600.0, returned_wh: 3_250.0 };

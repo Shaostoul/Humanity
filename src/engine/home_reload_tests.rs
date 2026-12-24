@@ -77,7 +77,7 @@ fn the_files_are_the_design_the_ship_and_the_household() {
     let ship_machines = named.ship_machines.as_ref().map(|f| format!("machines/{f}"));
     assert_eq!(files.ship_machines, ship_machines, "the ship machines the household names");
     assert_eq!(files.catalog.as_deref(), Some("machines/catalog.ron"), "the catalog beside the household's file");
-    for rel in ["homes/homestead.ron", "ship/shared_places.ron", "machines/home_cell.ron", "machines/catalog.ron", "homes\\homestead.ron"] {
+    for rel in ["homes/homestead.ron", "ship/shared_places.ron", "ship/homes.ron", "machines/home_cell.ron", "machines/catalog.ron", "homes\\homestead.ron"] {
         assert!(files.covers(rel), "{rel} is a file of the home");
     }
     // machines/ship.ron is a file of the home: the household names it (`ship_machines`). Another

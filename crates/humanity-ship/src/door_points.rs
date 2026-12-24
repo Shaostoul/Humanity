@@ -265,7 +265,7 @@ mod tests {
     /// of in: "zone:commons -> zone:street-1: step [70.0, 1.7, 76.0] is not inside zone:commons".
     #[test]
     fn every_door_of_the_shipped_ship_joins_two_places_where_the_game_draws_it() {
-        for own in ["p1", "p2"] {
+        for own in ["r0-32-0", "r0-30-0"] {
             let ship = on(own);
             let d = door_points(&ship);
             assert_eq!(d.ship_hash, ship.ship_hash());
@@ -284,7 +284,7 @@ mod tests {
             // turned onto the 34 x 55 m plot (2026-12-19) faces the garden from the plot's back; until
             // then the front door was on the street and this held the arrival within 2 m of it.
             let spawn = HomeDesign::built_in("homestead").and_then(|h| h.body.spawn).expect("the shipped homestead names its spawn");
-            for plot in ship.plots.iter().filter(|p| p.id == "p1" || p.id == "p2") {
+            for plot in ship.plots.iter().filter(|p| p.id == "r0-32-0" || p.id == "r0-30-0") {
                 let x = door(&d, &format!("plot:{}", plot.id));
                 assert_eq!((x.to.as_str(), x.axis, x.lat), (format!("zone:{}", plot.door.zone).as_str(), "x", plot.door.lat), "{}", plot.id);
                 let arrive = place(&d, &format!("plot:{}", plot.id)).door.expect("a plot has a door to arrive at");
@@ -300,7 +300,7 @@ mod tests {
     }
 
     /// The rig's own tests (scripts/tests/copresence-judge.test.js) route on a copy of this report
-    /// for the shipped ship from p1 (scripts/tests/fixtures/door-points-p1.json); it must be what the
+    /// for the shipped ship from r0-32-0 (scripts/tests/fixtures/door-points-r0-32-0.json); it must be what the
     /// game really reports, or those tests prove routes on a ship that does not exist. Everything but
     /// the hash, which the routes never read. When the ship file changes this fails: write the
     /// report it prints into the fixture. Seen red 2026-10-04 with the steps taken a metre outward
@@ -313,15 +313,15 @@ mod tests {
     #[test]
     #[ignore = "PARKED 2026-12-18: the rig's fixture is the seed ship's until the copresence rig is staged on the ring"]
     fn the_rigs_fixture_is_what_the_game_reports() {
-        let ours = serde_json::to_value(door_points(&on("p1"))).unwrap();
+        let ours = serde_json::to_value(door_points(&on("r0-32-0"))).unwrap();
         // Through text, so f32 values compare as the decimals they print as.
         let mut ours: serde_json::Value = serde_json::from_str(&ours.to_string()).unwrap();
-        let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("scripts/tests/fixtures/door-points-p1.json");
+        let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("scripts/tests/fixtures/door-points-r0-32-0.json");
         let mut fixture: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
         ours.as_object_mut().unwrap().remove("ship_hash");
         fixture.as_object_mut().unwrap().remove("ship_hash");
         let ours_f32 = |v: &serde_json::Value| -> String { serde_json::to_string(&round_floats(v)).unwrap() };
-        assert_eq!(ours_f32(&ours), ours_f32(&fixture), "the report differs from the rig's fixture; the report is:\n{}", serde_json::to_string_pretty(&door_points(&on("p1"))).unwrap());
+        assert_eq!(ours_f32(&ours), ours_f32(&fixture), "the report differs from the rig's fixture; the report is:\n{}", serde_json::to_string_pretty(&door_points(&on("r0-32-0"))).unwrap());
     }
 
     /// Rewrite the rig's fixture from what the game reports (dev tooling: run with `--ignored`
@@ -331,7 +331,7 @@ mod tests {
     #[test]
     #[ignore]
     fn write_the_rigs_fixture() {
-        let v = round_floats(&serde_json::from_str(&serde_json::to_value(door_points(&on("p1"))).unwrap().to_string()).unwrap());
+        let v = round_floats(&serde_json::from_str(&serde_json::to_value(door_points(&on("r0-32-0"))).unwrap().to_string()).unwrap());
         let line = |x: &serde_json::Value, indent: &str| format!("{indent}{}", serde_json::to_string(x).unwrap());
         let rows = |key: &str| v[key].as_array().unwrap().iter().map(|x| line(x, "    ")).collect::<Vec<_>>().join(",\n");
         // Each storey: its floor, then its walls one a line.
@@ -350,7 +350,7 @@ mod tests {
             rows("places"),
             rows("doors"),
         );
-        let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("scripts/tests/fixtures/door-points-p1.json");
+        let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("scripts/tests/fixtures/door-points-r0-32-0.json");
         std::fs::write(&path, text).unwrap();
         println!("wrote {}", path.display());
     }
@@ -366,7 +366,7 @@ mod tests {
         }
     }
 
-    /// Three walls of the two-storey homestead on p1 (`crate::test_homes::two_storey_ship`), whose
+    /// Three walls of the two-storey homestead on r0-32-0 (`crate::test_homes::two_storey_ship`), whose
     /// home stands at the ship's origin (so its home metres are ship metres), as [ax, az, bx, bz]:
     /// the acre's upper floor of 2026-10-20 (docs/design/ship-homes-increment-7-plan.md).
     /// U3, the upper hall's south wall (base 3.0): along z 40.5, over the ground hall's middle.
@@ -381,7 +381,7 @@ mod tests {
     }
 
     /// THE WALLS COME BY STOREY (ship homes increment 7, 2026-10-21). The two-storey test ship
-    /// (the seed ship's Commons and its homestead on p1, frozen 2026-12-18) has
+    /// (the seed ship's Commons and its homestead on r0-32-0, frozen 2026-12-18) has
     /// two floors a person stands on: the deck, and the homestead's upper floor at 3.0. The upper
     /// hall's south wall, which runs across the ground hall over the heads of the people in it, is
     /// a wall of the upper storey and not of the ground's; the stair's enclosure is the ground's
@@ -419,7 +419,7 @@ mod tests {
     /// past every home as a neighbour's.
     #[test]
     fn a_home_put_away_is_no_place_of_the_ship() {
-        let away = on("p1").put_home_away().expect("put away");
+        let away = on("r0-32-0").put_home_away().expect("put away");
         let d = door_points(&away);
         let ids: Vec<&str> = d.places.iter().map(|p| p.id.as_str()).collect();
         assert_eq!(ids, shipped_place_ids(&away));

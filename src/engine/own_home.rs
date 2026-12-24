@@ -827,7 +827,7 @@ mod tests {
         let ship = gui.build.ship_structure.as_ref().expect("a ship");
         let mut tower = HomeDesign::built_in("homestead_tower").expect("the tower house is built in");
         tower.body.finishes.insert("design".into(), "homestead_tower".into());
-        let next = ship.ship_file().assemble(tower, "p1").expect("it fits the plot");
+        let next = ship.ship_file().assemble(tower, "r0-32-0").expect("it fits the plot");
         make_own(gui)?;
         gui.build.ship_structure = Some(next);
         Ok(())

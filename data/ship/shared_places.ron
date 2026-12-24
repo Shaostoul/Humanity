@@ -65,7 +65,7 @@
 // Services every guest and every death reaches, in the middle: no home is more than four pairs (168 m)
 // along the ring from a mess hall. With the Commons halfway and the South Commons at the aft end
 // the farthest fore home walked 467 m, 5.6 minutes (the test
-// `every_home_reaches_a_mess_hall_within_five_minutes`, 2026-12-18).
+// `every_home_reaches_a_mess_hall_in_time`, 2026-12-18).
 //
 // No roof of their own since 2026-12-19 (`open_roof`): the ring's band roof of glass vaults is the
 // only one over them, as over the homes and the streets (the operator saw two layers of glass and

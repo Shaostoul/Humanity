@@ -1,13 +1,14 @@
 //! WHICH HOME STANDS ON EACH CELL OF THE FAR FLOOR (the ship generator's rung 3b,
 //! docs/design/ship-generator.md section 9): a small table the ring's floor reads in its shader, one
 //! entry a cell, saying which picture from above (`plot_bake`) that cell shows. The steel ship's ring has
-//! 18,144 cells and draws a dozen homes as themselves; this is every other one.
+//! 18,144 cells and draws a few homes as themselves; this is all of them.
 //!
 //! THE TABLE is a picture of 8-bit RGBA texels, `cells_around` wide. Row 0 is its head: the grid's own
 //! measures, each a whole number of millimetres in one texel (red the lowest byte), so the shader
 //! finds a spot's cell by the numbers the ship was generated from (`RingGrid`) and nothing is
 //! written down twice. Each row after it is a row of cells, fore to aft: red the picture's number
-//! plus one (0: the bare ground, for a cell with no picture and for a plot drawn as itself), green a
+//! plus one (0: the bare ground, for a cell with no picture and for a shared place or a park, which
+//! always stands as itself; a home that does lies over its picture, `ring_plots::standing_cells`), green a
 //! number of its own for each plot, so neighbours can differ in tone.
 //!
 //! THE STREETS between the cells are paved all the way, where the streets that stand as themselves
@@ -52,7 +53,7 @@ pub struct Deal<'a> {
     pub ring: &'a str,
     /// Each shared kind's design (`ring_plots::cell_designs`).
     pub designs: &'a [Option<CellDesign>],
-    /// The cells whose homes are drawn there as themselves (`ring_plots::drawn_cells`).
+    /// The cells the shared places and the parks stand on as themselves (`ring_plots::shared_cells`).
     pub drawn: &'a BTreeSet<(u64, u64)>,
     /// A home kind's recipe, and its garden plan by default.
     pub recipe: &'a dyn Fn(&str) -> Option<Recipe>,
@@ -200,7 +201,8 @@ mod tests {
     use super::*;
     use crate::drums::Drums;
     use crate::gardens::GardenPlan;
-    use crate::ring_plots::{cell_designs, drawn_cells, frame, world_ship, SharedPlaces};
+    use crate::home_cells::{Homes, PlotKey};
+    use crate::ring_plots::{cell_designs, frame, shared_cell_plot, shared_cells, world_ship, SharedPlaces};
     use crate::ship_gen::shell::{Cutaway, Face};
     use crate::ship_gen::{generate, GenData, ShipPlan};
     use crate::ship_looks::{Pattern, ShipLooks};
@@ -280,7 +282,7 @@ mod tests {
         let (drums, d, plan) = steel_ship();
         let ship = world_ship(&data_dir()).expect("the world ship reads");
         let floor = floor_of(&drums, &d, &plan, 0, &BTreeSet::new()).0;
-        let at = frame(&plan, &drums, &d.rules, &SharedPlaces::load(&data_dir()).expect("shared places")).expect("the ring's frame");
+        let at = frame(&plan, &drums, &d.rules, &SharedPlaces::load(&data_dir()).expect("shared places"), &Homes::load(&data_dir()).expect("homes.ron")).expect("the ring's frame");
         let whole = TAU * plan.rings[0].radius_m;
         let paved = |x: f64, z: f64| floor.paved((z - at.z).rem_euclid(whole), x - at.x);
         let mut seen = 0;
@@ -294,8 +296,10 @@ mod tests {
                 assert!(paved((x0 + x1) / 2.0 + 300.0, (z0 + z1) / 2.0), "Main Street goes on along the ring");
                 assert!(!paved(x0 + 20.0, z0 - 0.5), "its verge is grass");
             } else {
-                assert!(paved((x0 + x1) / 2.0, z1 + 20.0), "{} goes on past its last home", zone.id);
-                assert!(!paved(x1 + 0.5, z1 + 20.0), "{}'s verge is grass", zone.id);
+                // A street's second part runs the other way round from Main Street.
+                let on = if crate::room_types::whole_room(&zone.id) == zone.id { z1 + 20.0 } else { z0 - 20.0 };
+                assert!(paved((x0 + x1) / 2.0, on), "{} goes on past its last home", zone.id);
+                assert!(!paved(x1 + 0.5, on), "{}'s verge is grass", zone.id);
             }
             seen += 1;
         }
@@ -306,28 +310,34 @@ mod tests {
         }
     }
 
-    /// EVERY CELL SHOWS A HOME, A PARK OR A COMMONS BUT THE ONES DRAWN AS THEMSELVES (2026-12-22):
-    /// the middle of every plot and shared place `ring_plots` stands on the ring is on a bare cell,
-    /// and no other cell with a design is bare; every home's cell has one of the recipe's gardens,
+    /// EVERY CELL SHOWS A HOME, A PARK OR A COMMONS BUT THE SHARED PLACES' AND PARKS' (2026-12-22):
+    /// the middle of every park and shared place `ring_plots` stands on the ring is on a bare cell,
+    /// and no other cell with a design is bare; every home's plot stands on the cell it is named by
+    /// (2026-12-23), and every home's cell has one of the recipe's gardens,
     /// each in its weight's share; every park its own design; and the cells of the ways (stairs,
     /// ramps, shafts), which have no design, are bare.
     #[test]
-    fn plot_floor_shows_a_home_on_every_cell_but_the_drawn_ones() {
+    fn plot_floor_shows_a_home_on_every_cell_but_the_shared_ones() {
         let (drums, d, plan) = steel_ship();
         let ring = &plan.rings[0];
         let g = &ring.grid;
         let ship = world_ship(&data_dir()).expect("the world ship reads");
-        let drawn = drawn_cells(&ship, &d.rules, g.cells_around);
+        let drawn = shared_cells(&ship, &d.rules, g.cells_around);
         let (floor, pictures) = floor_of(&drums, &d, &plan, 0, &drawn);
         // Where each stands, worked back from its place in the world.
-        let at = frame(&plan, &drums, &d.rules, &SharedPlaces::load(&data_dir()).expect("shared places")).expect("the ring's frame");
+        let at = frame(&plan, &drums, &d.rules, &SharedPlaces::load(&data_dir()).expect("shared places"), &Homes::load(&data_dir()).expect("homes.ron")).expect("the ring's frame");
         let cell = |o: (f32, f32, f32), along: f32, around: f32| {
             let (x, z) = ((o.0 + along / 2.0) as f64 - at.x, (o.2 + around / 2.0) as f64 - at.z);
             let s = floor.spot(z.rem_euclid(TAU * g.radius_m), x).unwrap_or_else(|| panic!("({x}, {z}) is on a path"));
             (s.row, s.col)
         };
-        let mut stand: BTreeSet<(u64, u64)> = ship.plots.iter().map(|p| cell(p.origin, p.size.0, p.size.2)).collect();
-        assert_eq!(stand.len(), ship.plots.len(), "each plot on a cell of its own");
+        let on = |p: &crate::ship_structure::Plot| cell(p.origin, p.size.0, p.size.2);
+        for p in ship.plots.iter().filter(|p| p.kind == PLOT_KIND) {
+            assert_eq!(PlotKey::of(&p.id), Some(PlotKey { ring: 0, row: on(p).0, col: on(p).1 }), "{} stands on the cell it is named by", p.id);
+        }
+        let parks: Vec<_> = ship.plots.iter().filter(|p| shared_cell_plot(&p.id).is_some()).collect();
+        let mut stand: BTreeSet<(u64, u64)> = parks.iter().map(|p| on(p)).collect();
+        assert_eq!(stand.len(), parks.len(), "each park on a cell of its own");
         let (along, around) = (d.rules.grid.cell_along_m as f32, d.rules.grid.cell_around_m as f32);
         for c in &ship.corridors {
             let place = ship.zones.iter().find(|z| z.id == c.to_zone).expect("a corridor's place");
@@ -342,7 +352,7 @@ mod tests {
                 }
             }
         }
-        assert_eq!(drawn, stand, "the drawn cells are the ones something stands on");
+        assert_eq!(drawn, stand, "the shared cells are the ones a park or a shared place stands on");
         let designs = cell_designs(&d.rules);
         let mut gardens: BTreeMap<String, u64> = BTreeMap::new();
         for row in 0..g.rows {

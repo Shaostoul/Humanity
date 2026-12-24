@@ -11,7 +11,7 @@ fn page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 fn at_home() -> GuiState {
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
     let mut state = GuiState::default();
-    state.build.ship_structure = Some(ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles on p1"));
+    state.build.ship_structure = Some(ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles on r0-32-0"));
     state
 }
 

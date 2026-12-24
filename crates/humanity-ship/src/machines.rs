@@ -4112,7 +4112,7 @@ mod tests {
             ship_part: Default::default(),
             overrides: Default::default(),
             catalog,
-            instances: vec![inst("p1", "panel"), inst("l1", "load")],
+            instances: vec![inst("r0-32-0", "panel"), inst("l1", "load")],
             arrays: Vec::new(),
             connections: Vec::new(),
             loops: Vec::new(),
@@ -4158,7 +4158,7 @@ mod tests {
             ship_part: Default::default(),
             overrides: Default::default(),
             catalog,
-            instances: vec![inst("p1", "panel"), inst("a1", "air_handler"), inst("s1", "stove"), inst("g1", "grow_light"), inst("l1", "load")],
+            instances: vec![inst("r0-32-0", "panel"), inst("a1", "air_handler"), inst("s1", "stove"), inst("g1", "grow_light"), inst("l1", "load")],
             arrays: Vec::new(),
             connections: Vec::new(),
             loops: Vec::new(),
@@ -4454,7 +4454,7 @@ mod tests {
         catalog.insert("grow_light".to_string(), def_with_power(Some(MachinePower::Consumer { watts: 100.0, priority: 5, idle_watts: None, average_watts: None })));
         let inst = |id: &str, m: &str| MachineInstance { id: id.into(), machine: m.into(), room: "g".into(), offset: (0.0, 0.0, 0.0), rotation: 0.0, zone: "home".into(), screen_source: None, screen_size_m: None };
         let home = |loads: Vec<MachineInstance>| {
-            let mut instances = vec![inst("p1", "panel"), inst("w1", "wind"), inst("g1", "genset"), inst("b1", "batt")];
+            let mut instances = vec![inst("r0-32-0", "panel"), inst("w1", "wind"), inst("g1", "genset"), inst("b1", "batt")];
             instances.extend(loads);
             MachineHome {
                 ship_machines: None,
@@ -4570,7 +4570,7 @@ mod tests {
             ship_part: Default::default(),
             overrides: Default::default(),
             catalog,
-            instances: vec![inst("p1", "panel"), inst("b1", "batt"), inst("l1", "load")],
+            instances: vec![inst("r0-32-0", "panel"), inst("b1", "batt"), inst("l1", "load")],
             arrays: Vec::new(),
             connections: Vec::new(),
             loops: Vec::new(),
@@ -4605,7 +4605,7 @@ mod tests {
             ship_part: Default::default(),
             overrides: Default::default(),
             catalog,
-            instances: vec![inst("p1", "panel"), inst("l1", "load")],
+            instances: vec![inst("r0-32-0", "panel"), inst("l1", "load")],
             arrays: Vec::new(),
             connections: Vec::new(),
             loops: Vec::new(),
@@ -4914,11 +4914,11 @@ mod tests {
             ship_part: Default::default(),
             overrides: Default::default(),
             catalog,
-            instances: vec![inst("p1", "panel"), inst("b1", "batt"), inst("l1", "load")],
+            instances: vec![inst("r0-32-0", "panel"), inst("b1", "batt"), inst("l1", "load")],
             arrays: Vec::new(),
             // Wired panel -> battery -> load so the Power circuit check sees a complete circuit.
             connections: vec![
-                MachineConnection { from: "p1".into(), to: "b1".into(), kind: "power".into(), spec: None },
+                MachineConnection { from: "r0-32-0".into(), to: "b1".into(), kind: "power".into(), spec: None },
                 MachineConnection { from: "b1".into(), to: "l1".into(), kind: "power".into(), spec: None },
             ],
             loops: Vec::new(),
@@ -4947,11 +4947,11 @@ mod tests {
             ship_part: Default::default(),
             overrides: Default::default(),
             catalog,
-            instances: vec![inst("p1", "panel"), inst("b1", "batt"), inst("l1", "load")],
+            instances: vec![inst("r0-32-0", "panel"), inst("b1", "batt"), inst("l1", "load")],
             arrays: Vec::new(),
             // Wired panel -> battery -> load so the Power circuit check sees a complete circuit.
             connections: vec![
-                MachineConnection { from: "p1".into(), to: "b1".into(), kind: "power".into(), spec: None },
+                MachineConnection { from: "r0-32-0".into(), to: "b1".into(), kind: "power".into(), spec: None },
                 MachineConnection { from: "b1".into(), to: "l1".into(), kind: "power".into(), spec: None },
             ],
             loops: Vec::new(),
@@ -5151,7 +5151,7 @@ mod tests {
 
     /// Increment 1a (docs/design/ship-homes-and-logistics.md): the Commons' 11 rows live in
     /// data/machines/ship.ron, Commons-local. home.ron links it, so loading home.ron gives the
-    /// same machines as before the split, and on the ship assembled at p1 every Commons machine
+    /// same machines as before the split, and on the ship assembled at r0-32-0 every Commons machine
     /// stands exactly where it stood (its old absolute position). home_solo.ron links it too since
     /// 2026-11-21 (`owner`: a household's figures count only its own machines). Saving writes the household's part to the home file and the ship's part only through
     /// `save_ship_part`. Red check, run: dropping `merge_ship_machines` from `load` fails the
@@ -6014,8 +6014,8 @@ mod tests {
         assert_eq!(circuit.status, CheckStatus::Fail, "battery-only load fails: {}", circuit.detail);
         // Now wire a panel onto the same bus -> the load traces to generation -> Pass.
         home.catalog.insert("panel".to_string(), def_with_power(Some(MachinePower::Solar { peak_watts: 800.0, average_watts: None })));
-        home.instances.push(inst("p1", "panel"));
-        home.connections.push(MachineConnection { from: "p1".into(), to: "b1".into(), kind: "power".into(), spec: None });
+        home.instances.push(inst("r0-32-0", "panel"));
+        home.connections.push(MachineConnection { from: "r0-32-0".into(), to: "b1".into(), kind: "power".into(), spec: None });
         let circuit = home.power_circuit_check(&home.all_instances()).expect("a circuit check");
         assert_eq!(circuit.status, CheckStatus::Pass, "panel->battery->load now traces: {}", circuit.detail);
     }
@@ -6033,7 +6033,7 @@ mod tests {
             ship_part: Default::default(),
             overrides: Default::default(),
             catalog,
-            instances: vec![inst("p1", "panel"), inst("l1", "load")],
+            instances: vec![inst("r0-32-0", "panel"), inst("l1", "load")],
             arrays: Vec::new(),
             connections: Vec::new(),
             loops: Vec::new(),
@@ -6044,7 +6044,7 @@ mod tests {
             paid: Default::default(),
 };
         let nid = home.add_conduit_node((1.0, 1.0, 1.0), "power");
-        assert!(home.add_conduit_edge(ConduitEnd::Machine("p1".into()), ConduitEnd::Node(nid.clone()), "power"));
+        assert!(home.add_conduit_edge(ConduitEnd::Machine("r0-32-0".into()), ConduitEnd::Node(nid.clone()), "power"));
         assert!(home.add_conduit_edge(ConduitEnd::Node(nid), ConduitEnd::Machine("l1".into()), "power"));
         let circuit = home.power_circuit_check(&home.all_instances()).expect("a circuit check");
         assert_eq!(circuit.status, CheckStatus::Pass, "panel->node->load is wired: {}", circuit.detail);
