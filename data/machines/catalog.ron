@@ -467,6 +467,32 @@
             camera: Some((0.0, -8.0, 70.0)),
             camera_px: (640, 360),
         ),
+        // THE SHIP'S CAMERAS (2026-12-23, docs/design/in-world-screens.md "The ship's cameras"): two more
+        // ways to stand one. The tilt and the lens are the type's, the turn is the placed row's. A camera
+        // that needs another tilt is another type here: copy one and change its numbers.
+        //   camera_mast   a mast with its lens 14 m up, looking steeply down (48 degrees): it holds a
+        //                 whole square and nothing past its edges.
+        //   camera_small  a small camera high on a wall, for a room.
+        "camera_mast": (
+            shape: "box",
+            size: (0.16, 14.05, 0.16),
+            color: (0.30, 0.31, 0.33),
+            label: "Camera mast",
+            category: "Displays",
+            stats: [(kind: "display", value: "camera 14 m up, 71 degree lens, 10 pictures a second", status: "ok")],
+            camera: Some((0.0, -48.0, 71.0)),
+            camera_px: (640, 360),
+        ),
+        "camera_small": (
+            shape: "box",
+            size: (0.12, 0.14, 0.2),
+            color: (0.2, 0.2, 0.22),
+            label: "Camera",
+            category: "Displays",
+            stats: [(kind: "display", value: "camera, 62 degree lens, 10 pictures a second", status: "ok")],
+            camera: Some((0.0, -12.0, 62.0)),
+            camera_px: (640, 360),
+        ),
         "chemistry_set": (
             shape: "box",
             size: (1.0, 0.9, 0.6),

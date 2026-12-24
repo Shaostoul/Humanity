@@ -738,6 +738,55 @@
             rotation: 0.0,
             zone: "town-centre",
         ),
+        // THE SHIP'S CAMERAS (2026-12-23, the operator: "Could we setup a livestream of the town center
+        // from some physical camera in game of the map?"; docs/design/in-world-screens.md "The ship's
+        // cameras"). Any screen shows one with screen_source "camera:<id>", and a screen's cog lists them
+        // by the names in data/i18n/en.json, `ship_cameras.<id>`: a new row here wants its name there. Each
+        // films a public place and no home or garden near by (the test
+        // `the_ships_cameras_film_public_places_and_no_garden_close_by`), and has a small red lamp that
+        // says it is filming (data/ship/shared_places.ron, `camera_lamp`).
+        // THE SQUARE from above, over the whole floor map: at the square's end by the homes, looking away
+        // from them, across the map to Main Street. On the town hall's roof, a lens wide enough for the
+        // map would also show the garden beside the square.
+        (
+            id: "camera_square",
+            machine: "camera_mast",
+            room: "town-square",
+            offset: (56.0, 0.0, 54.2),
+            rotation: 0.0,
+            zone: "town-centre",
+        ),
+        // THE TRAM'S STOP at eye height, by the town hall's wall: its doors, the map's end and Main Street.
+        (
+            id: "camera_tram_stop",
+            machine: "camera_post",
+            room: "town-square",
+            offset: (34.4, 0.0, 25.3),
+            rotation: 335.0,
+            zone: "town-centre",
+        ),
+        // THE MESS HALL'S KITCHEN, high on the wall between two windows: the stoves, the serving counter
+        // and the tables between.
+        (
+            id: "camera_mess_hall",
+            machine: "camera_small",
+            room: "mess-hall",
+            offset: (12.0, 2.7, 0.33),
+            rotation: 128.0,
+            zone: "commons",
+        ),
+        // THE SQUARE'S SCREEN, 100 inches across, on the town hall's wall by its main door: the square as
+        // the mast sees it.
+        (
+            id: "square_screen_1",
+            machine: "wall_screen",
+            room: "town-square",
+            offset: (34.03, 1.0, 48.6),
+            rotation: 270.0,
+            zone: "town-centre",
+            screen_source: Some("camera:camera_square"),
+            screen_size_m: Some((2.21, 1.24)),
+        ),
         // THE TOWN CENTRE'S FURNITURE (2026-12-22, home-grid.md section 11 and its rung 6). General
         // Services' hall: two couches along its back wall, for whoever has just woken or arrived.
         (
