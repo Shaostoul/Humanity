@@ -299,6 +299,7 @@ jobs:
       - name: Every workspace member's lib tests, native features (just test-lib), or the ones asked for
         env:
           TESTS: ${{ inputs.tests }}
+          HUMANITY_WRITE_SHIP_PLAN: '1'
         run: |
           asked=(--force)
           if [ -n "$TESTS" ]; then
@@ -307,6 +308,7 @@ jobs:
               echo "tests: pieces of names (letters, digits, _ and :) with spaces between, or --crate <member>"; exit 1
             fi
             read -ra asked <<< "$TESTS"
+            asked+=(--verbose --nocapture)
           fi
           ( while true; do free -m | awk 'NR==2{print $3}' >> /tmp/mem.log; sleep 5; done ) &
           sampler=$!
@@ -316,6 +318,14 @@ jobs:
           kill $sampler
           echo "peak memory used: $(sort -n /tmp/mem.log | tail -1) MB of $(free -m | awk 'NR==2{print $2}') MB"
           exit $status
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: maps
+          path: |
+            data/maps/ship_plan.json
+            data/maps/ship_find.json
 
   # The app's rustc warnings, counted on Windows on every push (2026-12-22, operator: "Yeah, let's
   # give that a shot. Might speed up dev without problems."). Until then each session ran this count
