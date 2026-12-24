@@ -90,7 +90,8 @@ fn toward(turns: f32, aim: f32, most: f32) -> (f32, f32) {
 pub(crate) fn frame(state: &mut EngineState, dt: f32, middle: Option<Vec3>) {
     let Some(middle) = middle else {
         if state.effects_row.hall.at.take().is_some() {
-            state.gui_state.world_dev.effects_row.hall.open = false;
+            let panel = &mut state.gui_state.world_dev.effects_row.hall;
+            (panel.stands, panel.open) = (false, false);
         }
         return;
     };
@@ -109,6 +110,7 @@ pub(crate) fn frame(state: &mut EngineState, dt: f32, middle: Option<Vec3>) {
         hall.turns = if still { full } else { 0.0 };
     }
     hall.def = Some(def.clone());
+    panel.stands = true;
     if panel.by_itself && !still {
         hall.goes_s += f64::from(dt);
         panel.weight = def.weighs_by_itself(hall.goes_s);
@@ -178,11 +180,26 @@ pub(crate) fn activate(state: &mut EngineState) -> bool {
     true
 }
 
+/// Stand the player before it.
+pub(crate) fn go_there(state: &mut EngineState) {
+    let Some((at, def)) = state.effects_row.hall.at.zip(state.effects_row.hall.def.clone()) else { return };
+    // From the garden's side, looking across the street into it.
+    let size = def.size();
+    let eye = at + Vec3::new(size.x + 1.0, 1.7 - FLOOR_M, 0.8 * size.z);
+    let to = at + Vec3::new(0.3 * size.x, 0.35 * size.y, 0.4 * size.z);
+    let (eye, to) = (state.home_frame().to_render(eye), state.home_frame().to_render(to));
+    crate::engine::home_plot::put_player_at(state, eye);
+    let way = (to - eye).normalize_or(Vec3::Z);
+    (state.camera.yaw, state.camera.pitch) = (way.x.atan2(-way.z), way.y.asin());
+}
+
 /// `{"effects_row":"flood:weight:0.5"}`, `"flood:pipe"`, `"flood:drain"`, `"flood:again"`, `"flood:open"`, `"flood:alone"` (it goes by
 /// itself or not), and `"flood:go"`, which stands you before it: for the rigs and for pictures (effects_row.rs `dev_verb`).
 pub(crate) fn dev_verb(state: &mut EngineState, what: &str, value: Option<&str>) -> String {
     let still = state.gui_state.prefs.settings.reduce_motion;
-    let Some((at, def)) = state.effects_row.hall.at.zip(state.effects_row.hall.def.clone()) else { return "the hall is not up".into() };
+    if state.effects_row.hall.at.is_none() {
+        return "the hall is not up".into();
+    }
     let panel = &mut state.gui_state.world_dev.effects_row.hall;
     match what {
         "weight" => match value.and_then(|v| v.parse::<f32>().ok()) {
@@ -194,16 +211,7 @@ pub(crate) fn dev_verb(state: &mut EngineState, what: &str, value: Option<&str>)
         "again" => panel.begin(still),
         "open" => panel.open = !panel.open,
         "alone" => panel.by_itself = !panel.by_itself,
-        "go" => {
-            // From the garden's side, looking across the street into it.
-            let size = def.size();
-            let eye = at + Vec3::new(size.x + 1.0, 1.7 - FLOOR_M, 0.8 * size.z);
-            let to = at + Vec3::new(0.3 * size.x, 0.35 * size.y, 0.4 * size.z);
-            let (eye, to) = (state.home_frame().to_render(eye), state.home_frame().to_render(to));
-            crate::engine::home_plot::put_player_at(state, eye);
-            let way = (to - eye).normalize_or(Vec3::Z);
-            (state.camera.yaw, state.camera.pitch) = (way.x.atan2(-way.z), way.y.asin());
-        }
+        "go" => go_there(state),
         _ => return format!("not a verb of the flood hall: {what:?}"),
     }
     format!("flood hall: {:?}", state.gui_state.world_dev.effects_row.hall)

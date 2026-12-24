@@ -21870,6 +21870,8 @@ window.HOS_I18N_EN = {
     "drain_hint": "The water runs out through the hole in the floor. Without weight hardly any of it goes there.",
     "drain_shut": "Shut the drain",
     "drain_shut_hint": "The floor holds the water again.",
+    "go": "Go to the flood hall",
+    "go_hint": "Puts you on the street in front of the glass room of water at the row's end. Look at it and use it, and its panel opens.",
     "now": "Right now things in there weigh {{percent}} percent of what they weigh on Earth.",
     "pipe": "Burst a pipe",
     "pipe_hint": "Water shoots out of the pipe on the wall until you shut it, or until there is as much as the hall can hold.",

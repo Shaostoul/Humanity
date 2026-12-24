@@ -11,6 +11,8 @@ use crate::gui::effects_row::ms_words;
 /// The hall, as the interface keeps it.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct FloodPanel {
+    /// The hall stands on the street.
+    pub stands: bool,
     pub open: bool,
     /// How much things are to weigh in it, 0 to 1 of what they do on Earth; the ring takes a while to get there.
     pub weight: f32,

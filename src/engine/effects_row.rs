@@ -667,6 +667,7 @@ fn asks(state: &mut EngineState) {
                 said = Some(i18n::tf("effects_row.put_back_done", &[("effect", &effect_name(&id))]));
             }
             RowAsk::GoThere => go_there(state, 0),
+            RowAsk::GoToHall => super::flood_hall::go_there(state),
             RowAsk::NextPart => {
                 next_part(state);
                 go_there(state, 0);

@@ -140,7 +140,8 @@ fn the_panels_buttons_do_what_they_say() {
     assert!(state.world_dev.effects_row.asks.is_empty(), "nothing to save");
 }
 
-/// THE DEV PAGE SHOWS THE NEXT PART OF A LONG ROW, and has no button for it while all of the row stands on the street.
+/// THE DEV PAGE SHOWS THE NEXT PART OF A LONG ROW, and has no button for it while all of the row stands on the street; nor one for
+/// the flood hall while there is none.
 /// Seen red 2026-12-23 with the button always there, "left: [true, true], right: [true, false]", and with it asking for
 /// the walk there, "left: [GoThere], right: [NextPart]".
 #[test]
@@ -154,13 +155,15 @@ fn the_dev_page_shows_the_next_part_of_a_long_row() {
     state.world_dev.effects_row.here = true;
     let shown = |state: &mut GuiState| {
         let out = ctx.run_pass(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 900.0))), ..Default::default() }, |ctx| draw(ctx, state));
-        [t("effects_row.go"), t("effects_row.next_part")].map(|words| crate::gui::screen_surface::find_text_in_shapes(&out.shapes, words).is_some())
+        [t("effects_row.go"), t("effects_row.next_part"), t("flood_hall.go")].map(|words| crate::gui::screen_surface::find_text_in_shapes(&out.shapes, words).is_some())
     };
-    assert_eq!(shown(&mut state), [true, false]);
+    assert_eq!(shown(&mut state), [true, false, false]);
     state.world_dev.effects_row.part = tf("effects_row.part_of", &[("n", &1), ("of", &2), ("first", &"Beam"), ("last", &"Frost")]);
-    assert_eq!(shown(&mut state), [true, true]);
+    state.world_dev.effects_row.hall.stands = true;
+    assert_eq!(shown(&mut state), [true, true, true]);
     press_on(&ctx, &mut state, t("effects_row.next_part"), &draw);
-    assert_eq!(state.world_dev.effects_row.asks, [RowAsk::NextPart]);
+    press_on(&ctx, &mut state, t("flood_hall.go"), &draw);
+    assert_eq!(state.world_dev.effects_row.asks, [RowAsk::NextPart, RowAsk::GoToHall]);
 }
 
 /// AN EFFECT FILE'S PANEL NAMES EVERYTHING IT DOES, and looking at it changes no number: the campfire's

@@ -74,6 +74,8 @@ pub enum RowAsk {
     /// Show another effect in the open panel: a row of particles this one sends out, or this one again.
     Look(String),
     GoThere,
+    /// Go to the glass room of water at its end (flood_hall.rs).
+    GoToHall,
     /// Show the next part of a row too long for the street, and go there.
     NextPart,
 }
@@ -425,6 +427,10 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             }
             if !row.part.is_empty() && Button::secondary(t("effects_row.next_part")).hint("effects_row.next_part_hint").show(ui, theme) {
                 row.asks.push(RowAsk::NextPart);
+                go = true;
+            }
+            if row.hall.stands && Button::secondary(t("flood_hall.go")).hint("flood_hall.go_hint").show(ui, theme) {
+                row.asks.push(RowAsk::GoToHall);
                 go = true;
             }
             stop_button(ui, theme, &mut row.stopped);
