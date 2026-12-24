@@ -1018,6 +1018,12 @@ pub struct AppConfig {
     pub graphics_best: bool,
     #[serde(default)]
     pub graphics_held: Vec<String>,
+    /// Download new packs as they come (2026-12-23, src/gui/new_packs.rs), and what the person removed, which
+    /// stays away until they download it themselves.
+    #[serde(default)]
+    pub new_packs: bool,
+    #[serde(default)]
+    pub new_packs_left_out: Vec<String>,
     /// What the choice laid over them, in a snapshot of a running program: taken out before it is saved.
     #[serde(skip)]
     pub best_laid: crate::gui::graphics_presets::Kept,
@@ -1949,6 +1955,8 @@ impl AppConfig {
             graphics_best: state.prefs.settings.best.on,
             graphics_held: state.prefs.settings.best.held.iter().cloned().collect(),
             best_laid: state.prefs.settings.best.clone(),
+            new_packs: state.prefs.settings.new_packs.on,
+            new_packs_left_out: state.prefs.settings.new_packs.left_out.iter().cloned().collect(),
             gameplay: state.prefs.settings.gameplay.clone(),
             vitals_drain: state.prefs.settings.vitals_drain,
             fp_body: state.prefs.settings.fp_body,
@@ -2172,6 +2180,7 @@ impl AppConfig {
             kept_level("bounced_light_detail", &self.bounced_light_detail, crate::renderer::bounced_light_detail::is_detail_level(&self.bounced_light_detail), default_bounced_light_detail);
         state.prefs.settings.furniture_detail = kept_level("furniture_detail", &self.furniture_detail, crate::gui::furniture_detail::is_level(&self.furniture_detail), default_furniture_detail);
         state.prefs.settings.map_packs_on_wifi = self.map_packs_on_wifi;
+        state.prefs.settings.new_packs = crate::gui::new_packs::Choice { on: self.new_packs, left_out: self.new_packs_left_out.iter().cloned().collect() };
         state.prefs.settings.garment_textures = kept_level("garment_textures", &self.garment_textures, crate::gui::garment_textures::is_level(&self.garment_textures), default_garment_textures);
         state.shell.onboarding_quest_progress = self.onboarding_quest_progress.clone();
         state.prefs.settings.vsync = self.vsync;

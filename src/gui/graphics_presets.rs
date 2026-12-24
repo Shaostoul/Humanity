@@ -114,7 +114,7 @@ pub fn levels_of(key: &str) -> Vec<Level> {
             .collect(),
         "furniture_detail" => {
             use crate::gui::furniture_detail as f;
-            let full = f::measured_full_bytes().unwrap_or((0, 0));
+            let full = f::full_bytes();
             // Auto is one of the others, whichever the card's memory asks for.
             let of = |l: &f::DetailLevel| l.texture_divisor.map(|d| level(&l.id, t_dyn(&l.words), if d == 0 { 0.0 } else { 1.0 / f64::from(d) }, f::level_bytes(d, full)));
             f::levels().iter().filter_map(of).collect()
@@ -199,6 +199,8 @@ pub struct Kept {
     pub passed: Vec<Passed>,
     /// Nothing is laid over: this run has the simplest settings, or a rig's.
     pub simple: bool,
+    /// The preset's own `most_share` and `warn_share`, for the page.
+    pub shares: (f64, f64),
     /// Every setting it covers as it was laid; one that differs now was changed since.
     laid: Map<String, Value>,
     /// The person's own value beneath each one that was laid over.
@@ -207,6 +209,11 @@ pub struct Kept {
 }
 
 impl Kept {
+    /// What `key` is set to is the choice's own now, not the person's.
+    pub fn covers(&self, key: &str) -> bool {
+        self.own.contains_key(key)
+    }
+
     /// `held` with the settings that go with one of them.
     fn with_partners(&self, mut held: BTreeSet<String>) -> BTreeSet<String> {
         for group in self.together.iter().filter(|g| g.first().is_some_and(|f| held.contains(f))).cloned().collect::<Vec<_>>() {
@@ -251,7 +258,7 @@ pub fn over(cfg: &AppConfig) -> (Kept, Option<AppConfig>) {
 }
 
 fn laid_over(cfg: &AppConfig, preset: &GraphicsPreset, best: Best, simple: bool) -> (Kept, Option<AppConfig>) {
-    let mut kept = Kept { on: true, simple, passed: best.passed, together: preset.together.clone(), ..Default::default() };
+    let mut kept = Kept { on: true, simple, passed: best.passed, together: preset.together.clone(), shares: (preset.most_share, preset.warn_share), ..Default::default() };
     kept.held = kept.with_partners(cfg.graphics_held.iter().cloned().collect());
     let Ok(now) = serde_json::to_value(cfg) else { return (kept, None) };
     // A snapshot of a running program has it laid over already.
@@ -336,11 +343,6 @@ pub fn holds(state: &crate::gui::GuiState) -> Vec<(String, u64)> {
     let mut out: Vec<(String, u64)> = keys.filter_map(bytes).filter(|(_, b)| *b > 0).collect();
     out.sort_by_key(|(_, b)| std::cmp::Reverse(*b));
     out
-}
-
-/// The kept preset's own numbers for the page: its share to warn past.
-pub fn kept_preset() -> Option<GraphicsPreset> {
-    all().into_iter().find(|p| p.kept)
 }
 
 /// The settings held back, each group by its first, with what it is set to.

@@ -179,7 +179,7 @@ and a higher level added later reached nobody who had chosen them.
 
 A third button in the same row, **Everything at its best**. config.json keeps `graphics_best: true` and
 the rows the person holds back (`graphics_held`); what "best" means is worked out again at every start
-(`src/gui/best_graphics.rs`), so a level added by an update is taken at the next start.
+(`src/gui/graphics_presets.rs`), so a level added by an update is taken at the next start.
 
 - **What it covers** is the preset `best` in `data/gui/graphics_presets.json` (`"kept": true`), in the
   same shape as the others. `"highest"` in place of a value means the highest level of that setting's own
@@ -211,22 +211,32 @@ is told so, since nothing can be measured against it.
 
 Beside it, off for everybody until they turn it on. It says how much is missing now, pack by pack, before
 it is turned on. On, the app fetches what its own lists hold and this computer does not
-(`src/new_packs.rs`, `data/gui/new_packs.ron`): clothes textures, furniture models, instruments, the star
+(`src/gui/new_packs.rs`, `data/gui/new_packs.ron`): clothes textures, furniture models, instruments, the star
 catalogue and the glow picture, the maps.
 
 - **One at a time, the smallest first**, each checked against the SHA-256 its list names before it is used,
   and continued where it stopped after a break.
-- **Never on a connection that is paid by the amount.** Android says so; so does Windows, for a phone's
-  hotspot or a connection the person marked as metered. Linux and Mac cannot be asked, and the page says so
-  there.
+- **Never on a connection that is paid by the amount.** Windows says so, for a phone's hotspot or a
+  connection the person marked as metered. Linux and Mac cannot be asked, and the page says so there. One
+  that is under way is stopped when the connection becomes such a one (asked every `watch_every_s`) or the
+  switch is turned off, what arrived is kept, and it goes on from there later.
+- **Never the same megabytes over and over.** One that breaks off goes on from where it was, after a longer
+  wait each time and not past `most_tries` in one run; one that arrived as something else than was published,
+  or that the disk did not take, waits for the next start.
 - **Room is left on the disk** (`keep_free_gb`); a pack that would go below it waits, and the page says so.
 - **What a person removes stays removed**, until they download it again themselves.
 - **Never an AI model** (AI is optional: each is a download a person chooses), and never a program.
 - **On a phone** only the maps have such a setting, their own (Settings > Data), since the phone app does
   not draw the 3D world.
 
-A choice that is not on this computer yet (the 2K clothes, the glow picture) is named under the button with
-its size and one button that downloads them, for somebody who wants the best and not the switch.
+For somebody who wants the packs once and not the switch, two buttons stand under the list while it is off:
+all of it, or only what the 3D world draws (clothes, furniture, the stars, the Milky Way), each with its size.
+A press is the person's own yes, so it is not held back by a connection paid by the amount. With Everything at
+its best chosen, the page says that the next lower level is drawn until these are here.
+
+What comes by itself changes no other choice: the clothes stay at the level that was picked, the sky at its
+picture. Everything at its best uses each as soon as it is here. A test run never has the switch on, whatever
+the player's own settings say (`scripts/lib/rig-gameplay.js`).
 
 ### What it costs
 
@@ -237,9 +247,10 @@ the frame at Ultra, at this choice, and at this choice with the clouds held at H
 
 ### Rungs
 
-1. The two sky downloads use the app's own checked and continued download, with their SHA-256.
-2. The choice, its held rows and what this computer can hold.
-3. The switch and what is still missing.
+1. The two sky downloads use the app's own checked and continued download, with their SHA-256. Built
+   2026-12-23 (`src/engine/sky_downloads.rs`).
+2. The choice, its held rows and what this computer can hold. Built 2026-12-23.
+3. The switch and what is still missing. Built 2026-12-23.
 4. The figures from the game, and the choice on the operator's own PC (the orchestrator sets it).
 
 ## Garment textures

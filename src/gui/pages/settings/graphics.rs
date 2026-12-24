@@ -581,6 +581,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         });
         graphics_hint(ui, theme, hint, "presets");
         best::draw_best(ui, theme, state, hint);
+        new_packs::draw_new_packs(ui, theme, state, hint);
         if widgets::toggle(ui, theme, t("graphics.vsync"), &mut state.prefs.settings.vsync) {
             state.prefs.settings_dirty = true;
         }
@@ -980,15 +981,15 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
                         // buttons: disabled while ACTIVELY transferring, a
                         // FAILED attempt re-enables (retry replaces the dead
                         // handle in lib.rs).
-                        let downloading = state.world.galaxy_glow_dl.as_ref().and_then(|p| p.lock().ok().map(|g| !g.2.failed())).unwrap_or(false);
+                        let downloading = state.world.galaxy_glow_dl.as_ref().and_then(|(_, p)| p.lock().ok().map(|g| !g.2.failed())).unwrap_or(false);
                         let words = tf("graphics.sky_glow_download", &[("size", &crate::renderer::bounced_light_detail::mb_words(crate::renderer::stars::GALAXY_GLOW_ULTRA_BYTES))]);
                         if ui.add_enabled(!downloading, egui::Button::new(words)).hint("settings.graphics.glow_download_hint").clicked() {
-                            state.world.galaxy_glow_download = true;
+                            state.world.galaxy_glow_download = Some(true);
                         }
                     }
                 }
             });
-            if let Some(dl) = &state.world.galaxy_glow_dl {
+            if let Some((_, dl)) = &state.world.galaxy_glow_dl {
                 if let Ok(g) = dl.lock() {
                     let (done, total, ref status) = *g;
                     if status.failed() {

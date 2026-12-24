@@ -39,6 +39,8 @@ pub(crate) mod instruments;
 mod instruments_tests;
 /// Settings > Graphics > Presets, while everything at its best is chosen (2026-12-23).
 mod best;
+/// Settings > Graphics > Presets: the switch for new packs, and what is not here yet (2026-12-23).
+mod new_packs;
 /// Settings > Graphics > Furniture (2026-11-09, docs/design/simready-props.md): Furniture detail
 /// with its measured memory and the hardware notice, and the furniture model packs.
 mod furniture;

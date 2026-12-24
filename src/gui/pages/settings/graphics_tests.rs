@@ -13,6 +13,7 @@ const CHILDREN: &[(&str, &str, &str)] = &[
     ("best.rs", "best::draw_best(", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/gui/pages/settings/best.rs"))),
     ("furniture.rs", "furniture::draw_furniture(", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/gui/pages/settings/furniture.rs"))),
     ("garments.rs", "garments::draw_garment_textures(", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/gui/pages/settings/garments.rs"))),
+    ("new_packs.rs", "new_packs::draw_new_packs(", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/gui/pages/settings/new_packs.rs"))),
     ("mirrors.rs", "mirrors::draw_mirror_reflections(", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/gui/pages/settings/mirrors.rs"))),
 ];
 

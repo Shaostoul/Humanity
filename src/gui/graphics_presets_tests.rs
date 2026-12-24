@@ -24,6 +24,8 @@ fn saved(state: &mut GuiState) -> Value {
 
 /// THE HIGHEST IS BY WHAT A LEVEL DOES, and not by where it stands in its file or what it is called: one that an
 /// update adds anywhere in a list is taken by itself. A number is taken as it is written.
+///
+/// Seen red 2026-12-23 with the levels taken by name: "light" for "full".
 #[test]
 fn the_highest_level_is_the_one_that_does_the_most() {
     let lists = |more: bool| {
@@ -41,6 +43,8 @@ fn the_highest_level_is_the_one_that_does_the_most() {
 
 /// A LEVEL THIS COMPUTER CANNOT HOLD IS PASSED OVER for the next one down, and which one is said. When even the least
 /// is too much, the least is taken: a setting never goes without a value.
+///
+/// Seen red 2026-12-23 with the card's memory not looked at: "ultra", nothing passed over.
 #[test]
 fn a_level_too_big_for_the_card_is_passed_over() {
     let lists = |_: &str| vec![level("low", 1.0, 100), level("high", 2.0, 300), level("ultra", 3.0, 900)];
@@ -54,8 +58,24 @@ fn a_level_too_big_for_the_card_is_passed_over() {
     assert_eq!(on(Some(200)), ("low".into(), Some(("ULTRA".into(), 900))));
 }
 
+/// WHAT THE FURNITURE HOLDS IS KNOWN WHEN THE CHOICE IS WORKED OUT, at the start, before there is a home to measure: with no
+/// size to weigh, the highest would be taken on a card far too small for it (the critic, 2026-12-23). The clothes' half:
+/// engine/look_textures.rs.
+///
+/// Seen red 2026-12-23 with no figure for the furniture before a home is built: "bytes: 0".
+#[test]
+fn the_furnitures_size_is_known_at_a_start() {
+    let full = levels_of("furniture_detail").into_iter().max_by(|a, b| a.does.total_cmp(&b.does)).unwrap();
+    assert!(full.bytes > 100 << 20, "{full:?}");
+    let p = GraphicsPreset { values: json!({"furniture_detail": "highest"}).as_object().unwrap().clone(), ..preset() };
+    let best = worked_out(&p, Some(1 << 30), levels_of);
+    assert_eq!(best.passed.first().map(|p| p.bytes), Some(full.bytes), "a card of 1 GB: {best:?}");
+}
+
 /// THE CHOICE IS SAVED AND ITS VALUES NEVER ARE: config.json keeps the person's own value of every setting, whatever is
 /// laid over it, so ending the choice gives each of them back.
+///
+/// Seen red 2026-12-23 with a save that keeps what was laid over: "ultra" where config.json held "medium".
 #[test]
 fn the_persons_own_settings_stay_beneath_it() {
     let own = json!({"cloud_quality": "medium", "cloud_res_div": 3, "mirror_reflections": "low", "grass_far_m": 30.0, "planet_clouds": false, "graphics_best": true});
@@ -82,6 +102,8 @@ fn the_persons_own_settings_stay_beneath_it() {
 
 /// WHAT SOMEBODY CHANGES STAYS AS THEY SET IT, with what goes with it, and the choice stays on for all the others; the next
 /// start keeps it so, and one press gives it to the best again.
+///
+/// Seen red 2026-12-23 with the settings that go together not held together: 1 for 2.
 #[test]
 fn a_setting_changed_while_it_is_chosen_is_held_back() {
     let mut state = started(&json!({"cloud_quality": "low", "cloud_res_div": 2, "graphics_best": true}));
@@ -109,6 +131,8 @@ fn a_setting_changed_while_it_is_chosen_is_held_back() {
 }
 
 /// ANOTHER PRESET ENDS IT, with that preset's own values; choosing it again holds back what was held before.
+///
+/// Seen red 2026-12-23 with every preset kept: still on, and nothing of Ultra's.
 #[test]
 fn another_preset_ends_it_and_what_was_held_is_remembered() {
     let of = |id: &str| listed().into_iter().find(|p| p.id == id).unwrap();
@@ -128,6 +152,8 @@ fn another_preset_ends_it_and_what_was_held_is_remembered() {
 
 /// A RUN THAT IS THERE TO BE LIGHT STAYS LIGHT: nothing is laid over the simplest settings, and what somebody lowers in
 /// such a run is held back from then on, since it may be what stopped the game.
+///
+/// Seen red 2026-12-23 with a light run treated as any other: "ultra" and "full" for "low" and "light".
 #[test]
 fn nothing_is_laid_over_a_light_run() {
     let best = Best { values: json!({"cloud_quality": "ultra", "cloud_res_div": 1, "effects": "full"}).as_object().unwrap().clone(), passed: Vec::new() };
@@ -145,6 +171,8 @@ fn nothing_is_laid_over_a_light_run() {
 /// EVERY VALUE OF THE SHIPPED CHOICE IS ONE THE SETTINGS TAKE AS IT IS: a name nobody knows, or a number past its limit,
 /// would be changed on the way in. Each setting that has a list takes the highest of it, it asks for no less than Ultra
 /// anywhere, and it turns on nothing that blurs what is far away or moving.
+///
+/// Seen red 2026-12-23 with "2k" for the clothes in the shipped file: "a level added to it must come by itself".
 #[test]
 fn the_shipped_choice_is_taken_as_it_is_written() {
     let presets = all();

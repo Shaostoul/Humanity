@@ -62,10 +62,10 @@ pub(super) fn draw_best(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, 
             presets::give_back(state, &key);
         }
     }
-    let Some(preset) = presets::kept_preset() else { return };
+    let (most_share, warn_share) = state.prefs.settings.best.shares;
     let percent = |share: f64| format!("{:.0}", share * 100.0);
     for p in &state.prefs.settings.best.passed {
-        muted(ui, tf("graphics.best_passed", &[("setting", &name_of(&p.key)), ("level", &p.name), ("needs", &mb_words(p.bytes)), ("percent", &percent(preset.most_share))]));
+        muted(ui, tf("graphics.best_passed", &[("setting", &name_of(&p.key)), ("level", &p.name), ("needs", &mb_words(p.bytes)), ("percent", &percent(most_share))]));
     }
     // What it takes, and what this computer has.
     let holds = presets::holds(state);
@@ -73,8 +73,8 @@ pub(super) fn draw_best(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, 
     let card = adapter_memory();
     muted(ui, humanity_core::i18n::sentences(&[&tf("graphics.best_holds", &[("memory", &mb_words(all))]), &crate::gui::garment_textures::card_line(card)]));
     if let (Some(memory), Some((key, bytes))) = (presets::own_memory(card), holds.first()) {
-        if all as f64 > memory as f64 * preset.warn_share {
-            let words = tf("graphics.best_much", &[("percent", &percent(preset.warn_share)), ("setting", &name_of(key)), ("needs", &mb_words(*bytes))]);
+        if all as f64 > memory as f64 * warn_share {
+            let words = tf("graphics.best_much", &[("percent", &percent(warn_share)), ("setting", &name_of(key)), ("needs", &mb_words(*bytes))]);
             ui.label(small(words).color(theme.warning()));
         }
     }

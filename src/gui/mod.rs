@@ -92,6 +92,10 @@ pub mod splash;
 #[cfg(feature = "native")]
 pub mod gameplay_levels;
 #[cfg(feature = "native")] pub mod graphics_presets;
+/// New packs by themselves (2026-12-23, docs/design/graphics-settings.md): with one switch on, what is
+/// published and not here yet (clothes, furniture, instruments, the sky, the maps) is fetched one at a time.
+#[cfg(feature = "native")]
+pub mod new_packs;
 /// A server's gameplay rules on the game's side: whose levels the systems read (2026-11-21).
 #[cfg(feature = "native")]
 pub mod server_rules;

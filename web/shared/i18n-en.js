@@ -14522,6 +14522,7 @@ window.HOS_I18N_EN = {
     "file_more_than": "{{file}}: more than its published {{total}} bytes arrived",
     "file_other_sum": "{{file}}: its SHA-256 is {{got}}, the published one is {{want}}",
     "file_part": "{{file}}: {{have}} of its {{total}} bytes arrived",
+    "held": "it was held back; what arrived is kept, and it goes on from there",
     "more_than": "more than the published {{total}} bytes arrived",
     "other_pack": "it says it is {{name}} version {{version}}, the catalog lists {{want}} version {{want_version}}",
     "other_sum": "its SHA-256 is {{got}}, the published one is {{want}}",
@@ -21029,6 +21030,32 @@ window.HOS_I18N_EN = {
       "blues": "blues"
     }
   },
+  "new_packs": {
+    "all_now": "Download all of it now ({{size}})",
+    "all_now_hint": "Downloads everything on this list once, one after the other, whatever connection you are on. The switch above stays as it is.",
+    "arrived": "Arrived since the app started: {{list}}.",
+    "arriving": "{{name}}: {{done}} of {{total}}",
+    "best_waits": "Until the clothes, the furniture, the stars and the Milky Way on this list are here, Everything at its best draws the next lower level of each.",
+    "cannot_tell": "This system does not tell apps whether a connection is paid by the amount. Turn this off before you use your phone's internet.",
+    "kind": {
+      "clothes": "Clothes: {{name}} pictures",
+      "furniture": "Furniture: {{name}}",
+      "glow": "Milky Way: the {{name}} picture",
+      "instruments": "Instruments: {{name}}",
+      "maps": "Maps: streets, buildings and water",
+      "stars": "Stars: the {{name}} catalogue"
+    },
+    "later": "Did not arrive, and is tried again later: {{list}}.",
+    "missing": "Not on this computer yet, {{size}} in all:",
+    "none": "Everything we publish for the app is on this computer.",
+    "not_written": "This disk did not take it: {{list}}. It is tried again at the next start.",
+    "refused": "What arrived was not what we published, so it was deleted: {{list}}. It is tried again at the next start.",
+    "removed": "You removed this, so it stays away until you download it yourself: {{list}}.",
+    "seen_now": "Only what you see ({{size}})",
+    "seen_now_hint": "Downloads the clothes, the furniture, the stars and the Milky Way once, and leaves the instruments and the maps.",
+    "waits_disk": "The next one waits: it would leave less than {{free}} GB free on this disk.",
+    "waits_metered": "The next one waits: this connection is paid by the amount."
+  },
   "not_found": {
     "page_title": "Page not found, HumanityOS",
     "meta_description": "The page you asked for is not here: the address may have a typing mistake, or the page moved. Links to the front door, the Library and the guides.",
@@ -23082,6 +23109,8 @@ window.HOS_I18N_EN = {
     "section_light": "Light and sky",
     "section_experimental": "Experimental",
     "section_labels": "Machine labels and Home view",
+    "new_packs": "Download new packs as they come",
+    "new_packs_hint": "What we publish for the app comes to this computer by itself: sharper clothes and furniture, recorded instruments for the music, the stars and the Milky Way, the maps. They come one at a time, the smallest first. Each is checked before it is used, and goes on where it stopped after a break. It never uses a connection that is paid by the amount, always leaves room on your disk, and never fetches programs or AI models. What you remove stays away until you download it yourself. What is drawn stays your choice; with Everything at its best it is the highest there is.",
     "not_connected": "NOT CONNECTED YET: {{names}}. These save and reload correctly and the cost estimates below are real, but the renderer does not read them yet, so moving them will not change what you see.",
     "lod_unshipped": "{{label}}: detail stages not shipped yet",
     "local_shadows_transmit": "Of this level's {{memory}}, {{transmit}} holds how much light gets through glass and frosted plastic, so they cast their faint, tinted shadows.",
@@ -23102,6 +23131,7 @@ window.HOS_I18N_EN = {
     },
     "free": {
       "window_mode": "Nothing measurable: it only changes how the window sits on your screen.",
+      "new_packs": "Nothing in the speed of the picture. While a pack arrives it uses your network and your disk; its size stands below.",
       "presets": "What the controls it sets cost: each says so under it.",
       "fps_background": "It only matters while the game is behind other windows: the lower the cap, the more of your graphics card and processor go to what you switched to.",
       "shader_number": "Nothing measurable: it changes a number the shading already uses, with no extra pass.",
@@ -23340,14 +23370,10 @@ window.HOS_I18N_EN = {
     "sky_download": {
       "downloading": "Downloading",
       "failed": "FAILED: {{why}}",
+      "stopping": "Stopping",
       "verifying": "Verifying",
-      "why_create": "create failed: {{error}}",
-      "why_decode": "decode check failed: {{error}}",
-      "why_install": "install failed: {{error}}",
-      "why_not_catalog": "downloaded file is not a star catalog",
-      "why_read": "read failed: {{error}}",
-      "why_size": "downloaded file is {{width}}x{{height}}, expected {{want_width}}x{{want_height}}",
-      "why_verify": "verify failed: {{error}}",
+      "why_not_published": "what arrived is not the published file, so it was deleted. Press Download to try again",
+      "why_stopped": "it was stopped",
       "why_write": "write failed: {{error}}"
     },
     "sky_glow_download": "Download the Ultra glow (16384, {{size}})",
