@@ -5222,6 +5222,13 @@ Every light has a measured strength: lamps in lumens (the number on the box), th
 - Data: `data/lighting/exposure.ron`, `data/lighting/light_types.ron` (`lumens`)
 - Design: docs/design/lighting.md 2.8
 
+### Skin, Cloth, Paint and Eyes (2026-12-23)
+People stop looking like painted plaster. Light soaks into skin, so shade on a face has a soft red edge and an ear glows with the Sun behind it. Cloth catches light along its edges, polished shoes and a car's paint have a clear shine over their colour, and an eye has an iris set back behind a clear, wet front, with a pupil that opens in the dark. A material names a row in a data file. Settings > Graphics > Skin, cloth and paint turns it off.
+- Native: `src/renderer/surface_finishes.rs`
+- Shaders: `assets/shaders/pbr/88-surface-finishes.wgsl`
+- Data: `data/materials/surface_finishes.ron` (reloads live)
+- Design: docs/design/surface-finishes.md
+
 ### Light in the Air: Dust, Fog and Smoke (2026-12-23)
 Air is seen when something in it catches light: dust in a sunbeam through a window, a glow round lamps in fog, and smoke over every burning fire, lit from below by its own flames and leaning with the wind. How thick the smoke is follows from the grams a fire gives off. Settings > Graphics > Light and sky > "Light in the air": Full, Simplified or Off.
 - Native: `src/renderer/lit_air.rs`, `src/engine/air.rs`

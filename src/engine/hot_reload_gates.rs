@@ -89,6 +89,11 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
         state.air.reread();
     }
 
+    // Skin, cloth, clear coats and eyes (2026-12-23): saving data/materials/surface_finishes.ron changes what wears one.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::surface_finishes::FILE)) {
+        gpu!(state).renderer.reread_finishes();
+    }
+
     // The marks on surfaces (2026-12-23): saving any file under data/marks/ reads them again.
     if changes.iter().any(|c| c.replace('\\', "/").contains(crate::engine::marks::FOLDER)) {
         state.marks.reread();

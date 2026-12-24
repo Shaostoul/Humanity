@@ -52,7 +52,7 @@ stopped, because `docs/PRIORITIES.md` never named it. It does now.
 | 2 Render scale and upscaling | Not built |
 | 0 A model file's own material | **Built 2026-12-22** for the home's machines and furniture ([blender-models.md](blender-models.md) section 3). Not yet: glow, see-through glass, plants and decorations |
 | 3 Reflections | **Mirrors, and the room's shell for models** (2026-12-22): a model's metal and gloss reflect its room as an empty box, its ceiling panels as squares, and the ring's open deck (`86-shiny.wgsl`). Polished walls and floors, wet ground, the sky on metal outdoors, and other furniture in a reflection wait for 3a to 3c |
-| 4 Skin, cloth, clearcoat, eyes, teeth | Not built |
+| 4 Skin, cloth, clearcoat, eyes, teeth | **Built** (2026-12-23, [surface-finishes.md](surface-finishes.md)) but for light that crosses from one feature of a face to the next (it waits for rung 3b's targets) and teeth |
 | 5 One tone curve | **Built** (2026-12-22): the scene target holds light and the present pass shows it ([hdr-scene-target.md](hdr-scene-target.md) section 8) |
 | 5b Glow round bright lights (bloom) | **Built** (2026-12-22, section 6.2) |
 | 5a Real light units, eye adaptation | **Built** (2026-12-22, [lighting.md](lighting.md) 2.1 and 2.8) |
@@ -158,7 +158,7 @@ four corrections (marked).
 | Anti-aliasing | **none** (temporal anti-aliasing built 2026-11-13, rung 1a: section 12): no MSAA in the 3D world, no TAA, no FXAA or SMAA, no motion vectors, no render scale | every world pipeline `sample_count: 1`; `billboard_bake.rs`: "this engine has no MSAA anywhere"; only the Settings model preview (`gui/model_view/gpu.rs`) multisamples |
 | Temporal history | clouds only, and indexed by direction, not screen | `45-cloud-temporal.wgsl`: "No previous view-proj plumbing, no disocclusion vectors" |
 | Indirect specular (reflections) | **none anywhere except the water** (correction: not only indoors) | `80-fragment-shared.wgsl`: `ambient = albedo * indirect * ao`, diffuse only; outdoors a metal or a wet surface reflects no sky; room probes carry irradiance only (`room_probes.rs`); the water samples the sky table itself |
-| Material lobes | one GGX lobe plus foliage transmission and the hair's Marschner lobes; no subsurface, sheen, clearcoat or anisotropy | `50-brdf.wgsl`; grep finds none of them |
+| Material lobes | one GGX lobe, foliage transmission, the hair's Marschner lobes, and since 2026-12-23 soft skin, cloth sheen and a clear coat; no anisotropy | `50-brdf.wgsl`, [surface-finishes.md](surface-finishes.md) |
 | Material textures | the ground (colour and normal layers), garments and hair (colour and normal packed side by side); most surfaces are procedural types with one albedo slot | `00-bindings-vertex.wgsl`, `materials.rs` |
 | Decals | `renderer/surface_marks.rs`, `87-marks.wgsl` | [surface-marks.md](surface-marks.md) |
 | Light units | real since 2026-12-22: lamps in lumens, the Sun in lux; colour is RGB, not a temperature | `light.rs` (`units`), `data/lighting/light_types.ron` |
@@ -169,7 +169,7 @@ four corrections (marked).
 | HDR display output | none: the swapchain is the first sRGB format offered | `renderer/mod.rs` `surface_caps ... find(\|f\| f.is_srgb())` |
 | Parallax, displacement | none; the ground textures derive a height for blending only | `ground_textures.rs` `derive_height` |
 | Depth of field, motion blur | none | grep |
-| Eyes, teeth, tongue | the generated eyes stay; MakeHuman's eye meshes, teeth and tongue are "converted nowhere yet" | character-animation.md, known limits |
+| Eyes, teeth, tongue | the generated eyeballs, drawn by the shader with an iris behind a cornea; teeth and tongue are "converted nowhere yet" | [surface-finishes.md](surface-finishes.md); character-animation.md, known limits |
 | Ambient occlusion | **covers the celestial layer only** (correction): SSAO multiplies the colour target before the scene pass, so the homes, furniture and people drawn after it get none; materials carry an albedo-based occlusion | `ssao.rs` header; frame order in `lib.rs` (atlas, celestial, god rays, SSAO, scene, transparent, overlay, lines, particles, present) |
 | Present | sun shadows with cascades, room light shadows (rung 1), light shafts, room GI rung 1, atmosphere, clouds, ocean, particles, the float scene target with one dither | the plans above |
 
@@ -499,6 +499,9 @@ later rungs: `docs/design/mirrors.md`. The ladder above still owns windows, poli
 and water.
 
 ## 5. Skin, cloth, clearcoat, eyes and teeth (third)
+
+**Built 2026-12-23** as [surface-finishes.md](surface-finishes.md) says: the pre-integrated form for everyone, with an
+on and off in Settings. Left of this section: screen-space scattering, anisotropy, teeth and tongue.
 
 ### 5.1 The 2030 technique
 

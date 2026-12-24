@@ -342,6 +342,11 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 }
                 // Shade under roofs and trees on a planet (2026-12-22, renderer/open_sky.rs).
                 gpu!(state).renderer.open_sky_on = state.gui_state.prefs.settings.open_sky;
+                // Skin, cloth and paint (2026-12-23, renderer/surface_finishes.rs).
+                let finishes = state.gui_state.prefs.settings.surface_finishes;
+                let g = gpu!(state);
+                let shown = g.renderer.surface_finishes.pin.unwrap_or(finishes);
+                g.renderer.show_finishes(shown);
                 // Frosted plastic (2026-11-13, renderer/film_blur.rs): Blurred or Simple; the
                 // colour pyramid is made, remade for a new window size, or dropped to match.
                 gpu!(state).renderer.film_blur.on = state.gui_state.prefs.settings.film_blur;

@@ -765,6 +765,11 @@ pub struct AppConfig {
     /// false = by the whole of it, indoors too.
     #[serde(default = "default_true")]
     pub open_sky: bool,
+    /// Skin, cloth and paint (2026-12-23, Settings > Graphics > Light and sky, renderer/surface_finishes.rs): true =
+    /// light soaks into skin, cloth shines at its edges, paint and eyes have a clear layer (the default),
+    /// false = each is its colour and gloss alone.
+    #[serde(default = "default_true")]
+    pub surface_finishes: bool,
     /// Frosted plastic (2026-11-13, Settings > Graphics > Image, renderer/film_blur.rs): true =
     /// Blurred (what is behind a fruiting tent's cover reads as soft shapes, softer the farther
     /// behind it, the default), false = Simple (the cover a plain milky veil over a sharp view).
@@ -1895,6 +1900,7 @@ impl AppConfig {
             veg_tree_card_m: state.prefs.settings.veg_tree_card_m,
             sun_shadows: state.prefs.settings.sun_shadows,
             open_sky: state.prefs.settings.open_sky,
+            surface_finishes: state.prefs.settings.surface_finishes,
             local_shadows: state.prefs.settings.local_shadows.clone(),
             anti_aliasing: state.prefs.settings.anti_aliasing.clone(),
             film_blur: state.prefs.settings.film_blur,
@@ -2278,6 +2284,7 @@ impl AppConfig {
         state.prefs.settings.veg_tree_card_m = self.veg_tree_card_m.clamp(100.0, TREE_CARD_MAX_M);
         state.prefs.settings.sun_shadows = self.sun_shadows;
         state.prefs.settings.open_sky = self.open_sky;
+        state.prefs.settings.surface_finishes = self.surface_finishes;
         state.prefs.settings.film_blur = self.film_blur;
         state.prefs.settings.far_gardens = self.far_gardens;
         state.prefs.settings.surface_marks = crate::renderer::surface_marks::level(&self.surface_marks).id.clone();

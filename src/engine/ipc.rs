@@ -2230,6 +2230,16 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         crate::engine::air::show_smoke(state, t == "1");
         log::info!("Showcase: smoke -> {t}");
     }
+    // {"surface_finishes":"0"}: skin, cloth and paint drawn as colour and gloss alone, "1" with their finishes, "auto"
+    // is Settings (renderer/surface_finishes.rs).
+    if let Some(t) = grab("surface_finishes") {
+        gpu!(state).renderer.surface_finishes.pin = match t.as_str() {
+            "0" => Some(false),
+            "1" => Some(true),
+            _ => None,
+        };
+        log::info!("Showcase: surface_finishes -> {t}");
+    }
     // {"marks":"off"}: no marks on surfaces, a level's id pins it, "auto" is Settings (engine/marks.rs).
     if let Some(t) = grab("marks") {
         state.marks.pin = (t != "auto").then(|| t.clone());

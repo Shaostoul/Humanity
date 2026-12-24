@@ -561,9 +561,9 @@ pub(crate) struct AnimationRuntime {
     figures: HashMap<FigureKey, Figure>,
     /// Who is making a gesture, or has made one a moment ago (how a hit feels, 2026-12-23).
     gestures: HashMap<FigureKey, Gesture>,
-    /// Region materials by colour and roughness (64 steps each): a GPU allocation keyed by its own
+    /// Region materials by colour, roughness (64 steps each) and finish: a GPU allocation keyed by its own
     /// value, so it can never be stale; made once each, like the remote looks' materials.
-    materials: HashMap<[u8; 4], usize>,
+    materials: HashMap<PlainKey, usize>,
     frame: u64,
     clock: f32,
     /// The A/B switch (showcase `figures`): false draws the old box figures, for a same-boot
@@ -1120,11 +1120,42 @@ fn colour_key(c: [f32; 3]) -> [u8; 3] {
     c.map(|x| (x.clamp(0.0, 1.0) * 63.0).round() as u8)
 }
 
-/// A plain character material of this colour and roughness: made once each, keyed by its value.
-fn tinted_material(materials: &mut HashMap<[u8; 4], usize>, renderer: &mut crate::renderer::Renderer, c: [f32; 3], roughness: f32) -> usize {
+/// A plain material's colour and roughness, its finish's number and the person's own colour in it.
+type PlainKey = ([u8; 4], u16, [u8; 3]);
+
+/// A plain character material of this colour, roughness and finish (renderer/surface_finishes.rs: its number and the
+/// person's own colour there): made once each, keyed by its value.
+fn tinted_material(materials: &mut HashMap<PlainKey, usize>, renderer: &mut crate::renderer::Renderer, c: [f32; 3], roughness: f32, finish: (u16, [f32; 3])) -> usize {
     let q = colour_key(c);
-    let key = [q[0], q[1], q[2], (roughness.clamp(0.0, 1.0) * 63.0).round() as u8];
-    *materials.entry(key).or_insert_with(|| renderer.add_material_full([c[0], c[1], c[2], 1.0], 0.0, roughness, crate::renderer::materials::MATERIAL_TYPE_CHARACTER, 0.0))
+    let key = ([q[0], q[1], q[2], (roughness.clamp(0.0, 1.0) * 63.0).round() as u8], finish.0, colour_key(finish.1));
+    *materials.entry(key).or_insert_with(|| {
+        let made = renderer.add_material_full([c[0], c[1], c[2], 1.0], 0.0, roughness, crate::renderer::materials::MATERIAL_TYPE_CHARACTER, 0.0);
+        renderer.set_finish(made, finish.0, finish.1);
+        made
+    })
+}
+
+/// How a region of a body takes light: its own finish, or skin's where the clothes painted on it are not
+/// worn and the wearer goes bare there (their hands). With the person's own colour in it: their skin's,
+/// their eyes'.
+fn region_finish(renderer: &mut crate::renderer::Renderer, lib: &CharacterLibrary, region: &humanity_animation::library::RegionDef, p: &Person, under: bool, c: [f32; 3]) -> (u16, [f32; 3]) {
+    let bare = under
+        || matches!(&region.tint, Tint::Slot(s) if matches!(lib.wearer(p.wearer).and_then(|w| w.clothes.get(s)), Some(Fallback::Skin)) && c == region_colour(lib, &Tint::Skin, p));
+    let finish = renderer.surface_finishes.number(if bare { "skin" } else { &region.finish });
+    (finish, if renderer.surface_finishes.is_eye(finish) { region_colour(lib, &Tint::Eyes, p) } else { c })
+}
+
+/// How a garment takes light: what its kind is made of (data/materials/surface_finishes.ron), or itself by its id.
+/// Hair, brows and lashes have a shading of their own.
+fn garment_finish(renderer: &mut crate::renderer::Renderer, def: &humanity_animation::look::GarmentDef) -> u16 {
+    use humanity_animation::GarmentKind as K;
+    let kind = match def.kind {
+        K::Clothes => "Clothes",
+        K::Shoes => "Shoes",
+        K::Hat => "Hat",
+        K::Hair | K::Brows | K::Lashes => return 0,
+    };
+    renderer.surface_finishes.garment(&def.id, kind)
 }
 
 /// A worn garment's texture (the look; engine::look_textures, renderer::texture_pool): its template
@@ -1252,7 +1283,12 @@ fn garment_texture(
                         }
                         t
                     }
-                    None => renderer.add_character_material_on_slot([1.0; 4], def.roughness, ty, params2, gpu, layer),
+                    None => {
+                        let made = renderer.add_character_material_on_slot([1.0; 4], def.roughness, ty, params2, gpu, layer);
+                        let finish = garment_finish(renderer, def);
+                        renderer.set_finish(made, finish, [1.0; 3]);
+                        made
+                    }
                 };
                 let bytes: usize = loaded.levels.iter().map(Vec::len).sum();
                 log::info!(
@@ -2868,7 +2904,8 @@ pub(crate) fn draw_people(
                             let region = &body.def.regions[r];
                             let under = matches!(&region.tint, Tint::Slot(s) if worn.iter().any(|kind| garment_slots(*kind).contains(&s.as_str())));
                             let c = if under { region_colour(lib, &Tint::Skin, p) } else { region_colour(lib, &region.tint, p) };
-                            tinted_material(&mut rt.materials, renderer, c, region.roughness)
+                            let finish = region_finish(renderer, lib, region, p, under, c);
+                            tinted_material(&mut rt.materials, renderer, c, region.roughness, finish)
                         }
                         humanity_animation::Part::Garment(g) => {
                             let def = &look.garments[g].def;
@@ -2893,7 +2930,10 @@ pub(crate) fn draw_people(
                                     core
                                 }
                                 Some((template, _, _)) => template,
-                                None => tinted_material(&mut rt.materials, renderer, c, def.roughness),
+                                None => {
+                                    let finish = garment_finish(renderer, def);
+                                    tinted_material(&mut rt.materials, renderer, c, def.roughness, (finish, [1.0; 3]))
+                                }
                             }
                         }
                     };
@@ -2914,10 +2954,17 @@ pub(crate) fn draw_people(
                     .map(|&r| {
                         let region = &body.def.regions[r];
                         let filled = match &region.tint {
-                            Tint::Slot(s) => worn.iter().find(|d| garment_slots(d.kind).contains(&s.as_str())).map(|d| [d.colour.0, d.colour.1, d.colour.2]),
+                            Tint::Slot(s) => worn.iter().find(|d| garment_slots(d.kind).contains(&s.as_str())),
                             _ => None,
                         };
-                        tinted_material(&mut rt.materials, renderer, filled.unwrap_or_else(|| region_colour(lib, &region.tint, p)), region.roughness)
+                        let (c, finish) = match filled {
+                            Some(d) => ([d.colour.0, d.colour.1, d.colour.2], (garment_finish(renderer, d), [1.0; 3])),
+                            None => {
+                                let c = region_colour(lib, &region.tint, p);
+                                (c, region_finish(renderer, lib, region, p, false, c))
+                            }
+                        };
+                        tinted_material(&mut rt.materials, renderer, c, region.roughness, finish)
                     })
                     .collect()
             }
