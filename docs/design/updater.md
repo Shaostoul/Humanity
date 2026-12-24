@@ -429,6 +429,13 @@ shows on Linux.
 3. **Fetching a version again** when it is missing and there is none before it, with the system's own `curl` and
    every byte checked against the signed record. It comes last: a small unknown program that fetches another one and
    starts it is what security programs hunt. Until then it offers the download page.
+4. **The power goes in the middle of writing** (a case to check, asked for on 2026-12-24: the operator's PC had switched
+   off twice within a day). The game and the base service end in the same moment while an update goes in, while a
+   version goes back, and while the record of the starts is written; the next start then opens a whole version, or asks.
+   Seen so far is only both ended by force while nothing was being written. Two rungs: stop the work after every single
+   step it takes on the disk, as `data_sync_tests.rs` does for the data files; and a virtual computer that is switched
+   off, since a program ended by force still leaves Windows time to write what it holds in memory, and a power cut does
+   not.
 
 **The operator's "first MB"** ("Maybe if they download the update and get the first MB or something, that contains
 the code to recover an EXE that won't launch?"): a program cut anywhere past the small one still starts, on all
