@@ -1,5 +1,7 @@
 # Crowd navigation
 
+<!-- planned files: data/species/parts/ data/species/parts/origin.ron -->
+
 People who walk somewhere: through doors, round furniture and round each other, at the speeds and
 spacing real people keep. This is the whole feature, every rung, and the record of rung 1 as built.
 
@@ -99,6 +101,58 @@ under it on a worker thread; the old tile serves until the new one is ready.
 A crate set down, a vehicle parked, a door shut on purpose: each blocks the polygons under it until
 it moves (Detour's tile cache "obstacles", which re-rasterise only their tiles). People are never
 carved into the mesh; avoidance handles them (section 5).
+
+### 3.6 Walls and ceilings as floors (planned 2026-12-23)
+
+> "Do we have to worry about nav mesh stuff or does the AI auto consider walls/ceilings as climbable if they can, like in
+> zero g with mag boots?" (the operator, 2026-12-23)
+
+**Nothing considers them by itself.** Whoever walks here plans over a map of the floor and knows no other way. So a wall, a
+ceiling and the hull's outside each need a map too. The ship's own data already says where they are.
+
+- **One map for each flat face:** both sides of every wall, the underside of every slab, the plates of the hull. It is made by the
+  code that makes a floor's, laid in the plane of that face. "Up" is away from it, and whatever stands out from it by less than
+  the body's height blocks it. The face over an open space needs that space to be free as high as the body is.
+- **Faces that meet share an edge,** and the edge is a link: an inner corner (floor to wall), an outer one (over the top of a wall,
+  round the edge of the hull). A corner costs time to go round. A* then plans over all faces together, and each stretch
+  within one face is as straight as it is today.
+- **Whoever walks it keeps a place and an "up",** and turns from one "up" to the next over about a third of a second (J).
+  People keep clear of each other within a face, and nearby faces are looked at as well where two meet (Ricks and Egbert do this for
+  whole curved surfaces; ours are flat, so faces and edges are enough).
+- **A curved hull** is as many flat faces as it is built from.
+
+**Weight decides who can hold on, and the ship's own turning gives it.** In a ring a ceiling is a ceiling: whoever is on it hangs with
+their whole weight. Outside a turning ring it is the same: "down" is away from the ship, and whoever lets go is flung off. In the
+hub, and beside a ship that does not turn, no side is down.
+
+- **People with magnetic boots** hold to steel where they weigh nearly nothing, and walk there on any side of it. They do not hold to
+  glass, aluminium or stone. Real crews use handrails and foot straps, and magnetic boots have not been used in space so far, so
+  handholds count as links too (docs/design/gravity-and-movement.md, "Attach").
+- **A kind that climbs** holds to what its feet are made for, up to the weight they can carry. Up a wall it goes slower than on the
+  floor. When it is hit hard it falls.
+
+### 3.7 Through open space (planned 2026-12-23)
+
+Where nothing weighs anything, a way need not follow a face at all. The free space of a hall is cut into cubes, large where it is empty
+and small beside things (an octree, as Brewer describes for Warframe), and A* plans over the cubes. The same three rules as
+on the floor hold: a body keeps its own width from everything, plans at its own speed, and gives way to others, with the
+avoidance of section 5 in three dimensions.
+
+What moves a body there is not legs: a push off a wall, a jet, a line. **Whoever lets go drifts on.** So a plan through open space has to
+end at something to hold, or carry the fuel to stop. That is [gravity-and-movement.md](gravity-and-movement.md)'s "push, hold, line", and this map
+uses it.
+
+### 3.8 Who may use which way is data
+
+| Who | Where it is written | Floor | Stairs and ramps | Ladders | Lifts | Walls and ceilings | Open space |
+|---|---|---|---|---|---|---|---|
+| A person | the body | yes | yes | yes | yes | with boots that hold, on steel, nearly weightless | with a jet, a line, or by pushing off |
+| One of the crew | the same | yes | yes | yes | yes | the same | the same |
+| A kind on legs | `data/species/parts/` | yes | if its step is as high as a stair's | only with a part that climbs | no: it works no buttons | only with a part that climbs | only with one that flies or jets |
+| A kind on wheels or beams | the same | yes | ramps only, unless its step is high enough | no | no | no | no |
+
+One rule stays as it is: **a part is added only when what it says is true in the game** (`data/species/parts/origin.ron`). So "climbs" appears in the
+lists on the day rung 7 works, and "flies" with rung 8.
 
 ## 4. The path
 
@@ -233,7 +287,7 @@ never networked.
 
 | Who walks | Simulated where | Rate | Network |
 |---|---|---|---|
-| Crew and NPCs with jobs (gameplay: they carry goods, staff the mess hall, answer you) | the relay, authoritative | path planned on the server when a job starts; avoidance at 10 Hz among the NPCs near any player, 1 Hz (path following only) far from everyone | the destination and the path's start time once (each client walks the same path with the same code), then a correction at 2 Hz only while avoidance has moved them off it: about 8 bytes a person an update (16-bit x and z, 8-bit facing, 8-bit state), to players within 40 m (the interest radius the crew updates already use) |
+| Crew and NPCs with jobs (gameplay: they carry goods, staff the mess hall, answer you) | the relay, authoritative | path planned on the server when a job starts; avoidance at 10 Hz among the NPCs near any player, 1 Hz (path following only) far from everyone | the destination and the path's start time once (each client walks the same path with the same code), then a correction at 2 Hz only while avoidance has moved them off it: about 8 bytes a person an update (16-bit x and z, 8-bit facing, 8-bit state; from rung 7 one byte more for which way is up), to players within 250 m, and until they are 300 m away (`data/ship/shared_world.ron`, checked against the code 2026-12-23) |
 | Ambient people (shoppers, passers-by: atmosphere, no gameplay) | each client, on its own | full avoidance within 30 m of the camera, path following only past it, frozen and drawn as the cheapest LOD past 100 m | none: each client's mall has its own shoppers |
 | Other players | their own client | their own input | their position as today |
 
@@ -274,6 +328,27 @@ The crew's chore walk (`src/relay/handlers/`, "straight line, no pathfinding yet
 | 4 | Tiled mesh rebuilt per tile on a worker; the relay's crew on it (section 9) | planned |
 | 5 | Flow fields for shared destinations; groups; NPC schedules giving destinations (the mess hall at meals) | planned |
 | 6 | Dense crowds as a continuum; ambient crowds by level of detail to 10,000 aboard | planned |
+| 7 | **Walls and ceilings as floors** (3.6): a map for each face, the edges between them, who holds to what and at what weight | planned 2026-12-23 |
+| 8 | **Through open space** (3.7): the cubes of a weightless hall, avoidance in three dimensions, a way that ends at something to hold | planned 2026-12-23 |
+
+**The order to build the ways up (2026-12-23): 3a, then 7, then 8.** They do not wait for rungs 2, 4, 5 and 6.
+
+- **3a, the first half of rung 3, is worth building soon:** storeys joined by stairs, ramps, ladders and lifts, and nothing else of that
+  rung. Attackers use this map ([alien-invasions.md](alien-invasions.md) rung 1), and today each stays on its own floor. So
+  anybody upstairs is safe from every attack. What is left of rung 3 (what a way costs, long trips, personal space) is 3b.
+- **7 after it,** because a corner between two faces is a link like the foot of a stair, and by then links work.
+- **8 last.** It needs weightless places to be in, and they wait for [gravity-and-movement.md](gravity-and-movement.md): today every place aboard
+  has the same weight.
+
+| Rung | How we know it works |
+|---|---|
+| 3a | Somebody upstairs is reached by the stairs and never through the slab. With a cupboard across the stairs the other flight is taken, or nobody comes. A kind whose step is too low stays below. The doors upstairs count as they do downstairs |
+| 7 | A kind that climbs comes along a wall and over a ceiling past a floor that is blocked, and drops when it is hit. Somebody in magnetic boots walks round the edge of a weightless hull, and never stands on glass |
+| 8 | A person with a jet crosses a weightless hall round a crane without touching it, and stops at the other side. One without fuel plans no way that ends in the open |
+
+**What they may cost:** 100 walkers stay inside 0.3 ms a frame, whatever they walk on. A room's faces are mapped when somebody who
+can use them is near, on a worker, never in a frame: a hall of 24 by 24 by 4 m has about 960 m2 of walls and ceiling, under twice its floor.
+A way through open space is planned on a worker too.
 
 ### 10.1 Rung 1 as built
 
@@ -329,6 +404,13 @@ Kept in the report of the work that raised them; decided ones move into the sect
 ## 12. References
 
 - Mononen, M. Recast Navigation (2009 onward), and "Simple Stupid Funnel Algorithm" (2010).
+- Ricks, B., Egbert, P. "A Whole Surface Approach to Crowd Simulation on Arbitrary Topologies" (people who walk on
+  walls and ceilings). This one and the next two were found by a search on 2026-12-23 and not read in full yet.
+- van Toll, W., Cook, A., Geraerts, R. "Navigation Meshes for Realistic Multi-Layered Environments"
+  ([Utrecht University](https://webspace.science.uu.nl/~gerae101/pdf/navmesh.pdf); storeys as layers joined by links).
+- Brewer, D. "3D Flight Navigation Using Sparse Voxel Octrees", [Game AI Pro 3, chapter 21](https://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter21_3D_Flight_Navigation_Using_Sparse_Voxel_Octrees.pdf).
+- How real crews hold on: [NASA, Gecko Mobility Aids for a Common Habitat Architecture](https://ntrs.nasa.gov/api/citations/20220019245/downloads/Gecko%20Mobility%20Aids%20for%20a%20Common%20Habitat%20Architecture.pdf)
+  (handrails and foot restraints), and [Magnetic boots](https://en.wikipedia.org/wiki/Magnetic_boots).
 - Hart, P. E., Nilsson, N. J., Raphael, B. "A Formal Basis for the Heuristic Determination of
   Minimum Cost Paths". IEEE Transactions on Systems Science and Cybernetics 4(2), 1968.
 - Lee, D. T., Preparata, F. P. "Euclidean shortest paths in the presence of rectilinear barriers".

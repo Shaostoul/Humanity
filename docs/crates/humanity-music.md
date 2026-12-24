@@ -26,7 +26,7 @@ so an edit to it rebuilds only the GUI and the engine above it. The server build
 - **Size:** 25,135 lines in 52 files, 7,020 of them in 15 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `kira` 7.
 - **May use** (the plan): core. **Uses today** (references in non-test code): nothing.
-- **May be used by** (the plan): gui, engine, base, app. **Used today by:** gui 109, engine 34.
+- **May be used by** (the plan): gui, engine, base, app. **Used today by:** gui 108, engine 34.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 136 tests, and this runs exactly them, checked against every test's name:
 
@@ -44,7 +44,6 @@ just test-lib --crate humanity-music
 | `tune::Tune` | 6 | gui 5, engine 1 |
 | `scores::ScoreEntry` | 5 | gui 5 |
 | `style::StyleNote` | 4 | engine 3, gui 1 |
-| `tune::ROLES` | 4 | gui 4 |
 | `tuning::parse_note` | 4 | gui 4 |
 | `MusicStatus` | 3 | gui 2, engine 1 |
 | `Resolved` | 3 | gui 2, engine 1 |
@@ -52,6 +51,7 @@ just test-lib --crate humanity-music
 | `favourite::SavedTune` | 3 | gui 3 |
 | `library::DEFAULT_MOOD` | 3 | gui 3 |
 | `style::find` | 3 | gui 2, engine 1 |
+| `tune::ROLES` | 3 | gui 3 |
 | `BedStatus` | 2 | engine 1, gui 1 |
 
 And 65 more items, 77 references (`node scripts/crate-cards.js --interface humanity-music` lists them all).
