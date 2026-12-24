@@ -2655,6 +2655,7 @@ pub async fn post_admin_stats(
     let game_entities = game_world.entity_count();
     let game_time = game_world.game_time;
     let game_time_scale = game_world.time_scale;
+    let world_unread = game_world.unread_at_start;
     drop(game_world);
 
     // v0.286.x in-app-ops: system/health fields the operator otherwise
@@ -2683,6 +2684,8 @@ pub async fn post_admin_stats(
         "game_entities": game_entities,
         "game_time": game_time,
         "game_time_scale": game_time_scale,
+        // What this start could not read of the stored world (handlers/stored_world.rs); null: all of it was read.
+        "world_unread": world_unread,
         "system": system,
         "queue": state.queue_watch.summary(state.broadcast_tx.len(), std::time::Instant::now()),
         "continuous_backup": continuous_backup,

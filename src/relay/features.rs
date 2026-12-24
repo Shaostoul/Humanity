@@ -4157,10 +4157,15 @@ mod tests {
         welcome_after_join(&mut holder, "PlotErasedCrash").await;
         // The periodic world save ran while they stood in the world.
         state.game_world.read().await.save_to_db(&state.db).expect("the world saves");
+        // And a start kept a world it could not read all of (stored_world.rs), with them in it.
+        let kept = crate::relay::handlers::stored_world::unread_key();
+        state.db.copy_game_world(crate::relay::handlers::game_state::GameWorld::PERSIST_KEY, &kept).unwrap();
+        assert!(state.db.load_game_world(&kept).unwrap().unwrap().snapshot_json.contains(&holder_key));
         send_json(&mut holder, serde_json::json!({ "type": "account_delete", "confirm_name": "PlotErasedCrash" })).await;
         let erased = wait_until(|| async { state.db.current_name_for_key(&holder_key).ok().flatten().is_none() }).await;
         assert!(erased, "the erase ran");
         assert!(state.db.load_player_progress(&holder_key).unwrap().is_none(), "the erase deleted their progress");
+        assert!(!state.db.load_game_world(&kept).unwrap().unwrap().snapshot_json.contains(&holder_key), "the world that was kept to be looked at still holds them");
         // The relay crashes here, before its next world save; the next start restores the world.
         let mut restored = crate::relay::handlers::game_state::GameWorld::new();
         assert!(restored.restore_from_db(&state.db), "a stored world to restore");

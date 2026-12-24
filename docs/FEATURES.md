@@ -9203,6 +9203,8 @@ and a cap of hair wear them, sized by their height (`net_route::remote_figure_pa
 - Server: `src/relay/handlers/msg_handlers.rs` (`handle_game_join` resync + 48-char
   name clamp + name stamp), `src/relay/handlers/game_state.rs` (ghost reap in
   `restore_from_db`)
+- The stored world is read entry by entry, with a copy to go back to, and the owner is told when something could not be
+  read (2026-12-24): `src/relay/handlers/stored_world.rs`
 
 ### Server Join Surface (launcher + public counts)
 The character-select launcher lists the server you are connected to (virtual row,

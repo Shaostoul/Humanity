@@ -25099,6 +25099,7 @@ window.HOS_I18N_EN = {
     "row_space": "Space used",
     "row_watchdog": "Watchdog",
     "row_world": "Game world",
+    "row_world_unread": "Shared world at the last start",
     "space_value": "{{total}} (database {{db}}, uploads {{uploads}})",
     "suggested_all": "You already have every suggested server as a peer.",
     "suggested_intro": "Nothing here is added by itself. A list that joined itself would make whoever ships it the root of the network, the opposite of what this project is for. Pick one, add your own below, or stay on your own.",
@@ -25108,6 +25109,9 @@ window.HOS_I18N_EN = {
     "url_needed": "Enter a whole address, starting with https:// or http://.",
     "watchdog_up": "up",
     "working": "Working...",
+    "world_unread_anew": "Could not be read, and there was no copy; it started anew",
+    "world_unread_older": "Could not be read; the copy of the start before is in use",
+    "world_unread_some": "{{count}} could not be read and were left out",
     "world_value": "players {{players}}, things {{things}}, clock at {{scale}}x"
   },
   "websites_page": {

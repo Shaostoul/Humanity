@@ -1249,6 +1249,9 @@ pub struct RelayAdminStats {
     /// The slowest connection: how many messages it is behind, of how many the server keeps for it, and how many
     /// times in the last hour one was so far behind that it missed some (relay: queue_watch.rs).
     pub queue: Option<[u64; 3]>,
+    /// What the server could not read of its stored world when it started (relay: handlers/stored_world.rs): which
+    /// case, and how many things were left out.
+    pub world_unread: Option<(String, u64)>,
 }
 
 /// Studio source type variants.

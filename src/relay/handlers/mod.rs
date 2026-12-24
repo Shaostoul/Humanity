@@ -74,6 +74,8 @@ pub mod ship_air_events;
 pub mod ship_stores;
 pub mod ship_world;
 pub mod sign_ups;
+/// The shared world as a start finds it in the database, read entry by entry (2026-12-24).
+pub(crate) mod stored_world;
 /// A task given to someone, or a task of theirs changed: the `task_notice` and its push
 /// (notifications rung 3).
 pub mod task_notice;

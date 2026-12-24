@@ -83,7 +83,7 @@ const MOCK = `(() => {
     stream: { state: 'up_to_date', words: 'Every change is at https://public.guide.', restorable_from_ms: now - 72 * 36e5, restorable_to_ms: now - 5000, dest_bytes: 5 << 20, dest_objects: 40, snapshots: 3, key_fingerprint: 'ab12 cd34', retention_hours: 72, snapshot_every_hours: 24, alert_after_minutes: 5, last_copy_ms: now - 5000 },
     config: { enabled: true, destination: { kind: 'server', url: 'https://public.guide', summary: 'https://public.guide' } }, host: { senders: [{ label: 'Village', fingerprint: 'f1', used_bytes: 1 << 20, quota_bytes: 20 * 2 ** 30, objects: 12 }] } };
   const stats = { user_count: 41, online_count: 3, total_messages: 12345, message_count_24h: 88, db_size_bytes: 44 << 20, upload_size_bytes: 300 << 20, uptime_seconds: 8239, hourly_messages: [{ hour: 3, count: 12 }, { hour: 20, count: 40 }, { hour: 23, count: 1 }],
-    top_channels: [{ channel: 'global', count: 900 }], recent_joins: [{ name: 'Mira', role: 'member', joined_at: '2026-12-21 20:14:03' }, { name: null, role: 'verified', joined_at: '2026-12-20 01:00:00' }], queue: { behind: 3, size: 256, skips: 2 }, game_players: 1, game_entities: 210, game_time_scale: 24,
+    top_channels: [{ channel: 'global', count: 900 }], recent_joins: [{ name: 'Mira', role: 'member', joined_at: '2026-12-21 20:14:03' }, { name: null, role: 'verified', joined_at: '2026-12-20 01:00:00' }], queue: { behind: 3, size: 256, skips: 2 }, world_unread: { what: 'left_out', count: 2 }, game_players: 1, game_entities: 210, game_time_scale: 24,
     system: { version: 'b14c3e8', watchdog_state: 'up', disk: { used_pct: 84, used_bytes: 33e9, total_bytes: 40e9, avail_bytes: 7e9 }, backup: { newest_age_secs: 700, newest_size_bytes: 52428800, count: 48 } }, continuous_backup: { state: 'up_to_date', words: 'Every change is at https://public.guide.' } };
   const say = (v, status) => Promise.resolve(new Response(JSON.stringify(v), { status: status || 200 }));
   window.fetch = (u, i) => {
@@ -146,6 +146,7 @@ test("an admin sees the server's numbers and every panel; anyone else sees why n
   assert.strictEqual(got.disk, 'warn', 'a disk past 80% is said in the warning colour');
   assert.strictEqual(got.facts['Newest backup'], '11 min ago (50.0 MB, 48 kept)');
   assert.strictEqual(got.facts['Slowest connection'], '3 of 256 messages behind; 2 missed some in the last hour');
+  assert.strictEqual(got.facts['Shared world at the last start'], '2 could not be read and were left out');
   assert.strictEqual(got.bars, 24);
   assert.strictEqual(got.chart, 'Messages in each of the last 24 hours: 53 in all, 40 in the busiest hour.');
   assert.deepStrictEqual(got.joins.map((j) => j.slice(0, 2)), [['Mira', 'Member'], ['no name', 'verified']]);

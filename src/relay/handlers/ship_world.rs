@@ -416,9 +416,8 @@ impl GameWorld {
     /// failed, the old row stayed, the player earned more on this code and the upgrade runs
     /// again at the next start.
     ///
-    /// The old blob is read loosely (a JSON value, entity by entity), so a field the old code
-    /// wrote that this one does not know, or one entity of a shape it cannot read, skips that
-    /// entity instead of stopping the relay.
+    /// The old blob is read entity by entity (stored_world.rs), so one of a shape this code
+    /// cannot read is skipped instead of stopping the relay.
     pub(crate) fn upgrade_previous_world(&mut self, db: &crate::relay::storage::Storage) -> bool {
         let old = match db.load_game_world(GameWorld::PREVIOUS_PERSIST_KEY) {
             Ok(Some(s)) => s,
@@ -428,44 +427,29 @@ impl GameWorld {
                 return false;
             }
         };
-        let blob: serde_json::Value = serde_json::from_str(&old.snapshot_json).unwrap_or_else(|e| {
-            tracing::warn!("The previous stored world does not parse ({e}); only its clock carries over");
-            serde_json::Value::Null
-        });
+        let old = super::stored_world::StoredWorld::read(&old);
         let mut ghosts = 0usize;
-        if let Some(entities) = blob.get("entities").and_then(|v| v.as_object()) {
-            for (id, raw) in entities {
-                let Ok(e) = serde_json::from_value::<GameEntity>(raw.clone()) else {
-                    tracing::warn!("Previous stored world: entity {id} is of a shape this relay cannot read; skipped");
+        // What the Pioneer built is left; the ship's own crew and furniture stand instead.
+        for e in old.entities.values().filter(|e| e.entity_type == "player") {
+            let Some(owner) = e.owner.clone() else { continue };
+            let (quest, completed, xp, rep) = progress_of(e);
+            if let Ok(Some(row)) = db.load_player_progress(&owner) {
+                if row.xp > xp || row.completed_quests.len() > completed.len() {
+                    tracing::info!("Previous stored world: a player's saved progress is ahead of it (xp {} > {xp}, or more quests done); kept", row.xp);
+                    ghosts += 1;
                     continue;
-                };
-                if e.entity_type != "player" {
-                    continue; // built by the Pioneer; the ship's own crew and furniture stand instead
                 }
-                let Some(owner) = e.owner.clone() else { continue };
-                let (quest, completed, xp, rep) = progress_of(&e);
-                if let Ok(Some(row)) = db.load_player_progress(&owner) {
-                    if row.xp > xp || row.completed_quests.len() > completed.len() {
-                        tracing::info!("Previous stored world: {owner}'s saved progress is ahead of it (xp {} > {xp}, or more quests done); kept", row.xp);
-                        ghosts += 1;
-                        continue;
-                    }
-                }
-                if let Err(err) = db.save_player_progress(&owner, quest.as_deref(), &completed, xp, rep) {
-                    tracing::warn!("Could not keep the progress of {owner} from the previous stored world: {err}");
-                }
-                ghosts += 1;
             }
+            if let Err(err) = db.save_player_progress(&owner, quest.as_deref(), &completed, xp, rep) {
+                tracing::warn!("Could not keep a player's progress from the previous stored world: {err}");
+            }
+            ghosts += 1;
         }
-        let time = blob.get("game_time").and_then(|v| v.as_f64()).unwrap_or(old.game_time);
-        let next = blob.get("next_entity_id").and_then(|v| v.as_u64()).unwrap_or(old.next_entity_id);
-        if time.is_finite() && time > self.game_time {
-            self.game_time = time;
-        }
+        self.game_time = self.game_time.max(old.game_time);
         // The crew's meal clocks were started at the fresh world's clock (0): start them again
         // from the carried one, staggered (the review of increment 3, finding 2).
         self.restart_meal_clocks();
-        self.next_entity_id = self.next_entity_id.max(next).max(old.next_entity_id);
+        self.next_entity_id = self.next_entity_id.max(old.next_entity_id);
         match self.save_to_db(db) {
             Ok(()) => {
                 if let Err(e) = db.delete_game_world(GameWorld::PREVIOUS_PERSIST_KEY) {

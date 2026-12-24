@@ -1103,7 +1103,11 @@ pub async fn run_relay() {
     if game_enabled {
         let mut world = state.game_world.write().await;
         world.restore_from_db(&state.db);
+        let unread = world.unread_at_start;
         drop(world);
+        if let Some(unread) = unread {
+            backup_stream::alert_channels(&unread.alert(), "warn");
+        }
         handlers::gameplay_rules::close_holes(&state, &state.db.get_server_settings().unwrap_or_default().gameplay_rules).await;
     }
 

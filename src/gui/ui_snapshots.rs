@@ -5858,6 +5858,7 @@ fn snapshot_relay_control_health() {
             backup_age_secs: Some(1800),
             backup_count: Some(20),
             queue: Some([2, 256, 0]),
+            world_unread: Some(("left_out".into(), 2)),
         });
         crate::gui::pages::relay_control::draw(ctx, theme, state);
     });

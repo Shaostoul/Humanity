@@ -393,6 +393,8 @@ pub struct GameWorld {
     pub air_events: Vec<humanity_systems::ship_air::AirEvent>,
     /// The holes in the ship, and the ones patched lately (ship_air_events.rs). Saved.
     pub air_holes: Vec<humanity_systems::sealing::Hole>,
+    /// What this start could not read of the stored world (stored_world.rs), for the owner. Never saved.
+    pub unread_at_start: Option<super::stored_world::Unread>,
     /// The mothership's plots (increment 1b of docs/design/ship-homes-and-logistics.md):
     /// what `assign_home` hands out, from the same ship file and home designs the game
     /// assembles from (a ship file on disk that does not load falls back to the copy built
@@ -666,6 +668,7 @@ impl GameWorld {
             npc_broadcast_accum: 0.0,
             air_events: Vec::new(),
             air_holes: Vec::new(),
+            unread_at_start: None,
             ship_plots: Default::default(),
             rules: humanity_ship::moves::SharedWorldRules::load(std::path::Path::new("data")),
             moves: HashMap::new(),
@@ -1713,6 +1716,11 @@ impl GameWorld {
     /// Static-ship fields (rooms, ship_name) are NOT saved — they reload from
     /// RON on every startup.
     pub fn save_to_db(&self, db: &crate::relay::storage::Storage) -> Result<(), String> {
+        self.save_as(db, Self::PERSIST_KEY)
+    }
+
+    /// The same, in the row `world_id` (the copy a start keeps, stored_world.rs).
+    pub(crate) fn save_as(&self, db: &crate::relay::storage::Storage, world_id: &str) -> Result<(), String> {
         // Serialize ONLY the dynamic world state. The shape here is the
         // `snapshot_json` blob stored in game_world_snapshots; game_time and
         // next_entity_id are also passed as their own columns for cheap
@@ -1733,7 +1741,7 @@ impl GameWorld {
             air_holes: &self.air_holes,
         };
         let json = serde_json::to_string(&snap).map_err(|e| format!("serialize: {e}"))?;
-        db.save_game_world(Self::PERSIST_KEY, &json, self.game_time, self.next_entity_id)
+        db.save_game_world(world_id, &json, self.game_time, self.next_entity_id)
             .map_err(|e| format!("save: {e}"))?;
         Ok(())
     }
@@ -1743,96 +1751,84 @@ impl GameWorld {
     /// food stores stay as this start built them from the files, with only what
     /// changes about them carried over from the snapshot (ship_world.rs
     /// `carry_over_ship_state`: stock, meal clocks, chore rotation); everything
-    /// else in it is put back, and its players are reaped as ghosts below.
+    /// else in it is put back, and its players are reaped as ghosts below. It is read entry by
+    /// entry, and what cannot be read costs only itself (stored_world.rs).
     pub fn restore_from_db(&mut self, db: &crate::relay::storage::Storage) -> bool {
-        #[derive(Deserialize)]
-        struct Snapshot {
-            entities: HashMap<u64, GameEntity>,
-            next_entity_id: u64,
-            game_time: f64,
-            #[serde(default)]
-            air_events: Vec<humanity_systems::ship_air::AirEvent>,
-            #[serde(default)]
-            air_holes: Vec<humanity_systems::sealing::Hole>,
+        let (stored, unread) = super::stored_world::load(db);
+        self.unread_at_start = unread;
+        // None of this version: the previous version's (the Pioneer's), if any, upgrades
+        // (increment 3); else a fresh relay builds the world from the ship file.
+        let Some(stored) = stored else { return self.upgrade_previous_world(db) };
+        // Never hand out an id below either the snapshot's high-water
+        // mark OR the freshly-populated world's — avoids id reuse.
+        self.next_entity_id = stored.next_entity_id.max(self.next_entity_id);
+        self.game_time = stored.game_time;
+        self.air_events = stored.air_events;
+        self.air_holes = stored.air_holes;
+        self.run_clock_at(self.time_scale); // the owner may have changed its speed since this was saved
+        // The ship-built things from the files, their changing state from the
+        // snapshot (the review of increment 3, finding 10); the rest of the
+        // snapshot back in, each under its stored id unless a freshly built
+        // thing holds it.
+        for (id, e) in self.carry_over_ship_state(stored.entities) {
+            let id = if self.entities.contains_key(&id) {
+                let fresh = self.next_entity_id;
+                self.next_entity_id += 1;
+                fresh
+            } else {
+                id
+            };
+            self.entities.insert(id, e);
         }
-        let snapshot = match db.load_game_world(Self::PERSIST_KEY) {
-            Ok(Some(s)) => s,
-            // None of this version: the previous version's (the Pioneer's), if any, upgrades
-            // (increment 3); else a fresh relay builds the world from the ship file.
-            Ok(None) => return self.upgrade_previous_world(db),
-            Err(e) => {
-                tracing::warn!("Could not read game_world_snapshot: {e}");
-                return false;
-            }
-        };
-        match serde_json::from_str::<Snapshot>(&snapshot.snapshot_json) {
-            Ok(snap) => {
-                // Never hand out an id below either the snapshot's high-water
-                // mark OR the freshly-populated world's — avoids id reuse.
-                self.next_entity_id = snap.next_entity_id.max(self.next_entity_id);
-                self.game_time = snap.game_time;
-                self.air_events = snap.air_events;
-                self.air_holes = snap.air_holes;
-                self.run_clock_at(self.time_scale); // the owner may have changed its speed since this was saved
-                // The ship-built things from the files, their changing state from the
-                // snapshot (the review of increment 3, finding 10); the rest of the
-                // snapshot back in, each under its stored id unless a freshly built
-                // thing holds it.
-                for (id, e) in self.carry_over_ship_state(snap.entities) {
-                    let id = if self.entities.contains_key(&id) {
-                        let fresh = self.next_entity_id;
-                        self.next_entity_id += 1;
-                        fresh
-                    } else {
-                        id
-                    };
-                    self.entities.insert(id, e);
-                }
-                // Reap GHOST players (v0.779): no sockets exist at startup, so
-                // every restored player entity is connectionless — it inflated
-                // the public game_players count forever (handle_game_disconnect
-                // never fires without a socket) and made its owner's next
-                // game_join a silent no-op. Persist each ghost's progress first
-                // (the disconnect handler never ran for them), then drop the
-                // entity; the owner re-seeds from player_progress on rejoin.
-                let ghost_ids: Vec<u64> = self
-                    .entities
-                    .iter()
-                    .filter(|(_, e)| e.entity_type == "player")
-                    .map(|(id, _)| *id)
-                    .collect();
-                for id in &ghost_ids {
-                    if let Some((quest, completed, xp, rep)) = self.extract_player_progress(*id) {
-                        if let Some(owner) =
-                            self.entities.get(id).and_then(|e| e.owner.clone())
-                        {
-                            if let Err(e) = db.save_player_progress(
-                                &owner,
-                                quest.as_deref(),
-                                &completed,
-                                xp,
-                                rep,
-                            ) {
-                                tracing::warn!("Could not persist a ghost's progress: {e}");
-                            }
-                        }
+        if stored.older {
+            // Every meal of an older copy is long overdue by today's clock.
+            self.restart_meal_clocks();
+        }
+        // Reap GHOST players (v0.779): no sockets exist at startup, so
+        // every restored player entity is connectionless — it inflated
+        // the public game_players count forever (handle_game_disconnect
+        // never fires without a socket) and made its owner's next
+        // game_join a silent no-op. Persist each ghost's progress first
+        // (the disconnect handler never ran for them), then drop the
+        // entity; the owner re-seeds from player_progress on rejoin.
+        let ghost_ids: Vec<u64> = self
+            .entities
+            .iter()
+            .filter(|(_, e)| e.entity_type == "player")
+            .map(|(id, _)| *id)
+            .collect();
+        for id in &ghost_ids {
+            if let Some((quest, completed, xp, rep)) = self.extract_player_progress(*id) {
+                if let Some(owner) =
+                    self.entities.get(id).and_then(|e| e.owner.clone())
+                {
+                    if let Err(e) = db.save_player_progress(
+                        &owner,
+                        quest.as_deref(),
+                        &completed,
+                        xp,
+                        rep,
+                    ) {
+                        tracing::warn!("Could not persist a ghost's progress: {e}");
                     }
-                    self.entities.remove(id);
                 }
-                if !ghost_ids.is_empty() {
-                    tracing::info!("Reaped {} ghost player entities on restore", ghost_ids.len());
-                }
-                tracing::info!(
-                    "Restored game world snapshot: {} entities, game_time={:.2}",
-                    self.entities.len(), self.game_time
-                );
-                true
             }
-            Err(e) => {
-                tracing::warn!("Could not parse game_world_snapshot: {e}");
-                false
+            self.entities.remove(id);
+        }
+        if !ghost_ids.is_empty() {
+            tracing::info!("Reaped {} ghost player entities on restore", ghost_ids.len());
+        }
+        // Everything was read, and nobody stands in it any more: the copy to go back to.
+        if self.unread_at_start.is_none() {
+            if let Err(e) = self.save_as(db, &super::stored_world::before_key()) {
+                tracing::warn!("No copy of the stored world was kept: {e}");
             }
         }
+        tracing::info!(
+            "Restored game world snapshot: {} entities, game_time={:.2}",
+            self.entities.len(), self.game_time
+        );
+        true
     }
 
     // ── Player progress bridge ──────────────────────────────────

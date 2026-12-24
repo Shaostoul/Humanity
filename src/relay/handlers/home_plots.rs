@@ -112,6 +112,10 @@ pub async fn leave_world_for_erase(state: &Arc<RelayState>, key: &str) -> Erased
                 tracing::warn!("Game: could not store the world without an erased account's figure: {e}");
             }
         }
+        // And the copies beside it, and a world that waits for a game that is switched off (stored_world.rs).
+        if let Err(e) = state.db.erase_from_stored_worlds(key) {
+            tracing::error!("Game: an erased account could not be taken out of the stored worlds: {e}");
+        }
         let freed = world.release_home(&state.db, key);
         let plot = freed.as_ref().ok().and_then(|p| p.as_deref());
         let pieces = crate::relay::handlers::shared_build::erase_account(state, &mut world, &state.db, key, plot);
