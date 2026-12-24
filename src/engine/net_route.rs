@@ -54,6 +54,7 @@ pub(crate) fn route_game_message(state: &mut EngineState, payload: &str) {
         Some("game_time_sync") => {
             if let Some(word) = host_clock_from(&v, state.gui_state.world_people.copresence_active && !state.gui_state.world_people.copresence_solo) {
                 humanity_systems::time::hear_host_clock(&state.data_store, word);
+                crate::engine::trams::hear(state, &v);
             }
         }
         Some("game_welcome") => {
@@ -70,6 +71,8 @@ pub(crate) fn route_game_message(state: &mut EngineState, payload: &str) {
             crate::engine::shared_build::on_welcome(state, &v);
             // The gameplay rules everyone here plays by (2026-11-21).
             crate::engine::server_rules::on_welcome(&mut state.gui_state, &v);
+            // Its trams run by its clock (2026-12-23).
+            crate::engine::trams::on_welcome(state);
             // What has failed in the ship's air (2026-12-22).
             crate::engine::ship_air_events::on_welcome(&state.data_store, &v);
             // The attack on the ship there, if there is one (2026-12-23).
@@ -648,6 +651,8 @@ pub(crate) fn drive_position_send(state: &mut EngineState, in_world: bool, dt: f
     crate::engine::move_check::walk_tick(state, dt);
     let position = crate::engine::move_check::body_position(state);
     let yaw = state.camera.yaw;
+    // A page over the world stands us still in it, but not in a tram: that goes on, and we with it.
+    let in_world = in_world || state.gui_state.world.in_tram.is_some();
     let out = state.net_sync.position_to_send(dt, real_dt, in_world, position, yaw, &mut state.game_pos_timer);
     if let Some(mut out) = out {
         // The update on leaving the world view stands still, on the ground; every other carries

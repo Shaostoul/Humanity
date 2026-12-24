@@ -1,7 +1,7 @@
 # Ship homes, plots and moving goods
 
 <!-- planned files: scripts/split-ship-home.js src/relay/storage/holdings.rs src/relay/storage/shipments.rs
-data/transit/lines.ron -->
+data/transit/lines.ron data/ship/floor_map.ron -->
 
 **Line references (checked 2026-12-16):** every `src/lib.rs` line number above 1,233 on this page is from before `lib.rs` was split into the frame stages (`src/engine/frame_<stage>.rs`, [frame-loop.md](frame-loop.md)); it no longer points at the code. Find the function a reference names in `docs/ai/code-map.md`.
 
@@ -15,6 +15,8 @@ then.
 **Since then (2026-10-12):** increments 1 to 6 have been built. Section 7 says, increment by increment, where what was built differs from this plan (and links the build plans of increments 5 and 6); sections 1.1, 1.2b, 2 and 9 carry short "as built" notes where increment 6 changed them.
 
 **Checked against the code 2026-12-11:** increment 7 (stacked homes and decks) is built too, 2026-10-20 and 21 (v0.1534.0, v0.1537.0); its entry in section 7 now says where. Increments 8 onward are not built. **2026-12-21:** what a home's move carries, the berth at its kerb included (`src/engine/home_plot.rs`).
+
+**Since 2026-12-23** the plan for making every plot of the ship a home, moving house, and the map on the town square's floor is section 10. None of it is built.
 
 How claims are marked:
 - Repo facts cite `file:line`.
@@ -1314,6 +1316,133 @@ Each question has a recommendation.
 17. **Retire the Pioneer** from the relay and move the crew into the shared places (increment 3). Recommend yes. Built in increment 3 (2026-10-04): the relay no longer reads data/ships/starter_fleet.ron.
 18. **Children.** Recommend offering "Cabin + simplified mode" as a suggested pair at the picker, while keeping them two separate settings.
 19. **When does an idle plot go back?** Today a plot is kept until an admin releases it (Server Settings > ADMIN > Homes on the ship) or the player's home does not fit it; nothing releases one by time, so on a busy relay the ship fills with the plots of people who left. This is a policy only the operator can set, and it meets question 5 (absent owners): recommend releasing only after a Server Settings period of absence, only when someone is waiting for a plot, and telling the returning player plainly that their plot went back (their home itself lives in their own save, not on the relay, so nothing of it is lost).
+
+---
+
+## 10. Every plot a home, and the floor map (plan, 2026-12-23)
+
+The operator, 2026-12-23: "Let's make every plot assignable." And: "In the town square let's add a map on the floor
+like a mural. Something stylistically beautiful. Incorporating fractals if possible. It can be a simple 2D surface like
+a giant marble chessboard in a park or something. However if you could make it more fancy, space like. Make use of the
+particle effects. Then each player once per minute change where they're located by walking over to the appropriate spot
+on the map carpet thing and holding F for 3 seconds. Make sure to show the RGB charging wheel widget so people know
+something is happening and display the text."
+
+Nothing in this section is built. He chooses the map's look from drawings before any of it is.
+
+### 10.1 What there is today
+
+- The steel ship's grid has 18,144 plots a ring: 252 round it by 72 rows along it. 16,577 of them are homes; the rest
+  are parks, commons, tram stops, ramps, lifts and the pasture. Two rings make 33,154 homes.
+- Twelve can be lived in: `p1` to `p12`, the first plot of the even rows, nearest the ring's middle (`PLOTS` in
+  `crates/humanity-ship/src/ring_plots.rs`). The others are drawn as copies nobody can own (`plot_copies.rs`).
+- The relay hands out the first free one (`claim_plot`, `src/relay/storage/plots.rs`). Nobody can choose which, and
+  nobody can move. The app can already move a home with its machines, pieces, vehicles and berth when the relay's
+  welcome names another plot (`WelcomeHome::Move`, `src/engine/home_plot.rs`). A move by hand uses the same code.
+
+### 10.2 What stands in the way, and the answer to each
+
+**1. The ids are a list, `p1` to `p12`.** A plot's id becomes its address, worked out from the ship's plan: ring, street
+and house number, as in "21 Street 18". Streets are numbered 1 to 36 from the ring's glass end. Numbers run round the
+ring from Main Street, odd on one side of the street and even on the other, 1 to 504. Nothing lists the homes: the plan
+answers "is this a home?" and "where does it stand?" for any address, for the app, the relay and the website alike. The
+old ids go outright (the names rule).
+
+**2. The floor is curved.** The world is flat, with up the same everywhere. That is true for one column of plots only: 55 m
+further round, up has turned by 1.4 degrees, and a quarter of the way round a house would stand on the wall.
+- *The answer:* every plot is one flat facet of a many-sided wheel. A column's homes stand level in that column's own
+  frame, and the frames differ only by a turn about the ring's axis. The game's flat world is the frame of the column you
+  are in, and the rest of the ship is drawn turned to suit.
+- Walking to the next column changes frame at the line between two plots. The two facets share that edge, so there is no
+  step and nothing moves; the view leans over by 1.4 degrees, eased over half a second.
+- A position sent to the server is a column and a place in that column's frame. Whoever draws it turns it, in f64.
+- *Not chosen:* tilting every zone in one frame (walls, doors, water, furniture and collision all assume that up is y),
+  and a curved world for physics (the same, and worse).
+
+**3. Odd rows face the other way.** Their street is on their far side.
+- *The answer:* the same home turned half round about the middle of its plot. Every box stays a box, words and models stay the
+  right way round, and one design serves both. A mirror would turn left-hand doors and words over. The far copies are
+  mirrored today and turn with it. *Open: whether the pods, lifts and trunks below can follow (asked of the ship
+  generator's session, 2026-12-23).*
+
+**4. Only homes near you can stand with their rooms.** Today all twelve do. The nearest few stand whole, the rest stay copies,
+and a house becomes real before you can reach its door. How many the frame affords is measured in rung 1.
+
+**5. The relay holds every plot as a zone and tries the free ones one by one.** It asks the plan instead, reads once which
+plots are held, and takes the first free home in the plan's own order. The table `game_plots` stays as it is: one holder
+to a plot, one plot to a person.
+
+### 10.3 Moving house
+
+- The app sends `game_move_home` with the address. The relay checks, in one step: the person holds a home here, the
+  address is a home of their kind, nobody holds it, and their last move was a minute ago or more. That time is
+  `assigned_at`, which the table has already, so the limit is the server's and outlives a restart. A refusal says which
+  of these it was and, for the minute, how many seconds are left.
+- The home goes with everything in it: machines, beds and what grows in them, storage, built pieces, vehicles, the car in
+  the berth. The old plot is free at once and shows the ship's standard house again. *To settle in rung 2: what the relay
+  holds by plot (pieces, permits) moves in the same step, or none of it does.*
+- Someone inside the house when it moves is put on the street at its old door.
+- You stay where you are when your home moves. The map then says how to get there. On your own ship, offline, the same
+  function moves the home with no server and no wait.
+- Two people choose the same plot at once: one gets it, the other is told that it has just been taken.
+
+### 10.4 The floor map
+
+**Where.** The middle of the town square, 24 m across. The square is 34 by 55 m. The two middle planters and two lamp posts
+move for a round map. The marble one, 8.8 by 43.9 m, fits between the planters and moves three lamp posts.
+
+**How a person finds one home among thousands.** In two steps, each with its own key:
+1. *The whole ring.* Each point of light is a home. Free ones are white, taken ones amber, yours pink; parks are green.
+   The 21 tram lines are gold. Stand on a part of it: it is one of 189 neighbourhoods, about 88 homes round a tram stop.
+2. *E opens the streets there.* The neighbourhood grows to fill the map: twelve plots round by eight along, each 1.7 by
+   1.05 m of floor, with its house, beds, number and street. Walk along your street to a plot. E again goes back.
+
+**Choosing.** Hold F for three seconds. The ring that cycles through the colours fills round your feet and in the middle of the
+screen, with the words "Hold F to move your home to 21 Street 18" and the seconds left. Let go and nothing happens. On
+the whole ring, holding F takes a free home in the neighbourhood you stand on. On a taken plot the words say that it is
+taken, and no ring starts.
+
+**F is also the swing.** `attack_swing` is F in `data/keybinds.toml`. A place can have keys of its own: a group in the same
+file, `[floor_map]`, with `choose_home = ["F"]`. While you stand on the map its keys win, the swing is not sent, and the
+screen shows the key. Off the map F is the swing again. The check that one key does one thing then runs for each group.
+
+**If holding a key is hard.** Settings gets "Press once instead of holding": one press starts the three seconds, a second
+press stops them. It covers every hold in the app, on pages too.
+
+**One place for the job.** The map and "Where you live" (`src/gui/pages/where_you_live.rs`) call the same function and show the
+same words. The page adds finding by address, for anyone who cannot or would rather not walk to the square.
+
+**Who sees what.**
+- The map shows which plots are taken, never by whom. A name shows only where its owner has switched theirs on.
+- The opened streets are drawn for you alone, and nobody is sent that you are holding F.
+- A dot that changed while someone stood on it would give them away. So other people's maps change once a minute, all
+  dots together. On a quiet server a watcher could still guess, and the page's way of moving shows nothing at all.
+
+**The light and the cost** (the Visual effects session's measurements, 2026-12-23, RTX 4070 at 2560 x 1387):
+- The fractal is drawn once into a picture with smaller copies of itself, so it does not shimmer from far away: 0.05 ms
+  a frame, 22 MB of the card's memory at 2048 dots across. With all reuse off it is drawn every frame.
+- The homes are one small picture, a dot a plot: two dots change when somebody moves.
+- The dust, the filling ring and the small burst of light at your new plot: under 0.01 ms each. The map has one lamp or none, at
+  about 0.1 ms.
+- Budget: 0.3 ms a frame standing on the map. On the network: one list of taken plots when you come near (18,144 bits,
+  2.3 KB), then the changes once a minute.
+- No more than two flashes a second for the whole screen, one with Reduce motion on. With it on, the opening is a fade
+  and not a flight, the dust and stars stand still, and the ring fills in three steps with the seconds in words.
+
+**What a person can change in Notepad:** the look, the colours, the size, the hold's seconds and the server's minute, in
+`data/ship/floor_map.ron`. The words are in `data/i18n/en.json`.
+
+### 10.5 The rungs, each checked before the next
+
+| Rung | What it gives | How it is checked |
+|---|---|---|
+| 1. Both sides of Main Street | Addresses in place of `p1` to `p12`; every even row's plot beside Main Street a home: 29 on this side and 25 across it, the same height, no change of frame. Only the near ones stand with their rooms | Each address there and back again for all 18,144 plots; the app, the relay and the website agree; milliseconds a frame against today; a walk to the furthest home |
+| 2. Moving house | `game_move_home`, the minute held by the relay, finding by address in "Where you live" | Two apps and one relay: a move, a plot taken by both at once, too soon, a restart in between, nothing lost from the home |
+| 3. The floor map | Both steps, the hold, the keys, the press-once setting; plots not open yet are shown dim, with why | Seen by day and night; the cost; F never swings on the map; Reduce motion; a home found and taken by someone who was told nothing |
+| 4. The odd rows | Twice as many homes | Every door, lift and stair of a turned home walked |
+| 5. Every column | A home anywhere on the ring; the round tram line to reach it, changing frame inside its closed tunnel | A home a quarter of the way round: level floor, water and plants; two people in different columns see each other in the right place |
+| 6. Walking there | Streets that go on round the ring on foot and by car | A whole lap: 14.4 km, 252 changes of frame, no step, no fall, nobody sees a jump |
+| 7. The second ring | 33,154 homes | As rungs 5 and 6 |
 
 ---
 

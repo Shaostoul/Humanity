@@ -75,7 +75,7 @@ fn frames_of_the_shipped_ship() {
         assert_eq!((f.kind, f.origin, f.size), (FrameKind::Zone, z.origin_vec(), Vec3::new(z.body.width, z.body.height, z.body.depth)), "{}", z.id);
     }
     let commons = frames.get("zone:commons").unwrap();
-    assert_eq!(commons.size, Vec3::new(34.0, 8.0, 55.0), "the Commons' body, data/ship/shared_places.ron");
+    assert_eq!(commons.size, Vec3::new(68.0, 5.0, 55.0), "the Commons' body, data/ship/shared_places.ron");
     let p3 = frames.get("plot:p3").unwrap();
     let plot3 = relay.plots.iter().find(|p| p.id == "p3").unwrap();
     // 6 m tall since ship homes increment 7 (two storeys); one plot of the ring, 34 x 55 m since

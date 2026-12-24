@@ -59,6 +59,7 @@ use crate::drums::Drums;
 use crate::home_structure::HomeStructure;
 use crate::ship_gen::{self, GenData, GenRules, ShipPlan};
 use crate::ship_structure::{HomeDesign, Plot, PlotDoor, ShipCorridor, ShipStructure, ShipZone};
+use crate::tram::{TramLine, TramStop};
 
 /// The home pod's file (`HomePod`), relative to the data dir.
 pub const HOME_POD_FILE: &str = "ship/home_pod.ron";
@@ -187,6 +188,9 @@ pub const SPINE_ID: &str = "spine";
 #[serde(deny_unknown_fields)]
 pub struct SharedPlaces {
     pub places: Vec<SharedPlace>,
+    /// The tram lines between the places that are stops (home-grid.md section 12.6, tram.rs).
+    #[serde(default)]
+    pub trams: Vec<TramLine>,
 }
 
 /// One shared place: a zone (its `origin` is ignored: the place stands at its cells) and its pair.
@@ -198,29 +202,32 @@ pub struct SharedPlace {
     /// Where its corridor comes in through its fore wall (the body's x = 0, facing the street):
     /// metres round from the body's z = 0.
     pub door: f32,
-    /// The place under this one on the lower deck, if it has one (2026-12-22, home-grid.md section
-    /// 12.3: the central station under the square), as a home's pod is under its plot.
+    /// The tram stop here, by its id, if it is one (home-grid.md section 12.6): `load` stands the stop's
+    /// head on the place and its hall and platform under it (data/ship/tram_stop.ron, `TramStop`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub below: Option<PlaceBelow>,
+    pub tram_stop: Option<String>,
     pub zone: ShipZone,
-}
-
-/// A place on the lower deck under a shared place (`SharedPlace::below`): lifts and stairs in it
-/// come up through the floor of the place over it (`lifts::WayUp`).
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct PlaceBelow {
-    /// Where its corner stands from the corner of the place over it, metres (y: 18 m down).
-    pub at: (f32, f32, f32),
-    /// The zone; its `origin` is ignored, as a shared place's is.
-    pub zone: ShipZone,
+    /// What stands under it on the lower deck, as a home's pod is under its plot: a tram stop's hall and
+    /// platform, each `origin` its corner from the place's. Lifts and stairs in them come up through the
+    /// place's floor (`lifts::WayUp`). Made by `load`, never in the file.
+    #[serde(skip)]
+    pub below: Vec<ShipZone>,
 }
 
 impl SharedPlaces {
     pub fn load(data_dir: &Path) -> Result<Self, String> {
         let path = data_dir.join(SHARED_PLACES_FILE);
         let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-        ron::from_str(&text).map_err(|e| format!("{SHARED_PLACES_FILE}: {e}"))
+        let mut shared: SharedPlaces = ron::from_str(&text).map_err(|e| format!("{SHARED_PLACES_FILE}: {e}"))?;
+        if shared.places.iter().any(|p| p.tram_stop.is_some()) {
+            let stop = TramStop::load(data_dir)?;
+            for place in &mut shared.places {
+                let Some(id) = &place.tram_stop else { continue };
+                stop.stand_head(&mut place.zone.body);
+                place.below = stop.rooms(id, &place.zone.label).into();
+            }
+        }
+        Ok(shared)
     }
 }
 
@@ -275,13 +282,16 @@ pub fn of_plan(plan: &ShipPlan, drums: &Drums, rules: &GenRules, door: (f32, f32
     }
     // The places under the shared places, on the same floor as the pods, after the streets so a
     // guest still arrives in the first shared place.
-    for place in &shared.places {
-        let Some(below) = &place.below else { continue };
-        let over = ship.zones.iter().find(|z| z.id == place.zone.id).map(|z| z.origin).ok_or_else(|| format!("{SHARED_PLACES_FILE}: {} is under no place", below.zone.id))?;
-        let mut zone = below.zone.clone();
-        zone.origin = (over.0 + below.at.0, over.1 + below.at.1, over.2 + below.at.2);
-        ship.zones.push(zone);
+    for place in shared.places.iter().filter(|p| !p.below.is_empty()) {
+        let over = ship.zones.iter().find(|z| z.id == place.zone.id).map(|z| z.origin).ok_or_else(|| format!("{SHARED_PLACES_FILE}: {} stands nowhere", place.zone.id))?;
+        for below in &place.below {
+            let mut zone = below.clone();
+            zone.origin = (over.0 + below.origin.0, over.1 + below.origin.1, over.2 + below.origin.2);
+            ship.zones.push(zone);
+        }
     }
+    ship.trams = shared.trams.clone();
+    ship.check_trams().map_err(|e| format!("{SHARED_PLACES_FILE}: {e}"))?;
     // A home pod under every home's plot, on the underside's floor (home-grid.md section 3), after
     // the shared places and the streets, so a guest still arrives in the first shared place. A park
     // or a commons has none.
@@ -449,10 +459,20 @@ fn layout(plan: &ShipPlan, at: glam::DVec3, rules: &GenRules, door: (f32, f32), 
 
     // The parks and commons across Main Street (the module's doc): on the drawn pairs' rows, in the
     // last column round, the cells the grid gives a kind with a design, fore first.
+    // From the first pair a home stands on to the last, and every place joined to them: a tram stop out
+    // at the ring's end stands by itself, and Main Street's zone does not reach along the ring to it.
+    let home_pairs = || offsets.iter().map(|o| (mid_pair + o) as u64);
+    let (mut lo, mut hi) = (home_pairs().min().unwrap_or(mid_pair as u64), home_pairs().max().unwrap_or(mid_pair as u64));
+    while lo > 0 && used.contains(&(lo - 1)) {
+        lo -= 1;
+    }
+    while used.contains(&(hi + 1)) {
+        hi += 1;
+    }
     let width = (g.cell_s(0) * 2.0) as f32;
     let last = g.cells_around - 1;
     let z_across = z0 - width - around;
-    let mut drawn = used.clone();
+    let mut drawn: Vec<u64> = used.iter().copied().filter(|p| (lo..=hi).contains(p)).collect();
     drawn.sort_unstable();
     for &pair in &drawn {
         for row in [pair * 2, pair * 2 + 1] {
@@ -488,7 +508,6 @@ fn layout(plan: &ShipPlan, at: glam::DVec3, rules: &GenRules, door: (f32, f32), 
     // The spine: the cross path at the lowest point, from the first street's fore edge to the last
     // pair's aft row's end, its round edge where the streets start. Its other edge leaves the
     // front walks of the cells across it their verge.
-    let (lo, hi) = (*used.iter().min().unwrap_or(&0), *used.iter().max().unwrap_or(&0));
     let x_lo = row_x(lo) - path;
     let x_hi = row_x(hi) + 2.0 * along;
     zones.push(ShipZone {
@@ -506,14 +525,14 @@ fn layout(plan: &ShipPlan, at: glam::DVec3, rules: &GenRules, door: (f32, f32), 
         _ => 0,
     });
     let default_plot = plots.first().map(|p| p.id.clone());
-    Ok(ShipStructure { zones, corridors, plots, default_plot, districts: Vec::new(), id: plan.order_id.clone(), home: None, open: Default::default() })
+    Ok(ShipStructure { zones, corridors, plots, default_plot, districts: Vec::new(), id: plan.order_id.clone(), ..Default::default() })
 }
 
 /// The files `world_ship` reads, under the data dir: the world ship's, the generator's, the shared
 /// places' and every order (the home design aside). A test that runs on a data folder of its own
 /// copies them there with `copy_world_ship_files`.
 pub fn world_ship_files(data_dir: &Path) -> Vec<String> {
-    let mut files: Vec<String> = [crate::drums::DRUMS_FILE, ship_gen::RULES_FILE, ship_gen::ZONE_KINDS_FILE, ship_gen::SPACE_PROGRAM_FILE, SHARED_PLACES_FILE, HOME_POD_FILE]
+    let mut files: Vec<String> = [crate::drums::DRUMS_FILE, ship_gen::RULES_FILE, ship_gen::ZONE_KINDS_FILE, ship_gen::SPACE_PROGRAM_FILE, SHARED_PLACES_FILE, crate::tram::TRAM_STOP_FILE, HOME_POD_FILE]
         .iter()
         .map(|s| s.to_string())
         .collect();
@@ -657,7 +676,7 @@ mod tests {
         }
         // On the lower deck: the home pods, and the places under a shared place (the station).
         let shared = SharedPlaces::load(&data_dir()).expect("shared_places.ron");
-        let below: Vec<&str> = shared.places.iter().filter_map(|p| p.below.as_ref()).map(|b| b.zone.id.as_str()).collect();
+        let below: Vec<&str> = shared.places.iter().flat_map(|p| &p.below).map(|z| z.id.as_str()).collect();
         assert!(below.contains(&"town-station"), "the central station is under the square: {below:?}");
         let under = |z: &ShipZone| pod_plot(&z.id).is_some() || below.contains(&z.id.as_str());
         for z in ship.zones.iter().filter(|z| !under(z)) {
@@ -860,7 +879,9 @@ mod tests {
     }
 
     /// The streets meet the spine: each starts on the spine's round edge and lies within its run
-    /// along the axis, so every door is a walk from every other.
+    /// along the axis, so every door is a walk from every other. Past its run stand only the streets beside
+    /// a place a tram stops under, a ride from the rest (seen red 2026-12-23 with the first line's two ends:
+    /// "street-1 lies along the spine").
     #[test]
     fn every_street_meets_the_spine() {
         let ship = world_ship(&data_dir()).expect("the world ship's places");
@@ -869,11 +890,18 @@ mod tests {
         let (x0, x1) = (spine.origin.0, spine.origin.0 + spine.body.width);
         let streets: Vec<_> = ship.zones.iter().filter(|z| z.id.starts_with("street-")).collect();
         assert!(streets.len() >= PLOTS as usize);
+        let by_tram: Vec<_> = ship.trams.iter().flat_map(|l| ship.tram_places(l)).collect();
+        assert_eq!(by_tram.iter().map(|z| z.id.as_str()).collect::<Vec<_>>(), ["fore-green", "town-centre", "hub-green"]);
+        let mut past = 0;
         for s in streets {
             assert!((s.origin.2 - spine_edge).abs() < 1e-3, "{} starts at the spine's edge", s.id);
-            assert!(s.origin.0 >= x0 - 1e-3 && s.origin.0 + s.body.width <= x1 + 1e-3, "{} lies along the spine", s.id);
+            let on_it = s.origin.0 >= x0 - 1e-3 && s.origin.0 + s.body.width <= x1 + 1e-3;
+            let beside = by_tram.iter().any(|p| (-1e-3..4.0).contains(&(p.origin.0 - s.origin.0 - s.body.width)));
+            assert!(on_it || beside, "{} lies neither along the spine nor beside a tram's stop", s.id);
+            past += u32::from(!on_it);
             assert!((s.origin.1 - spine.origin.1).abs() < 0.3, "{} is a step of {} m from the spine", s.id, s.origin.1 - spine.origin.1);
         }
+        assert_eq!(past, 2, "the streets of the line's two ends");
     }
     /// THE TURNED ROOF'S COLUMNS AND THE CAR BERTHS (master plan 1.21, question 40, 2026-12-21).
     /// Where the vaults run round the ring, the roof's columns stand in every third street, 2 m

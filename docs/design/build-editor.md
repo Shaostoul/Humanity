@@ -204,6 +204,9 @@ Ctrl+Shift+Z or Ctrl+Y, and Ctrl+D (duplicate the selection) are the `undo`, `re
      world load that design replaces the file's on the player's plot, if it fits
      (`ShipStructure::assemble_from_own`). The first edit outside Dev makes the home the
      character's own (`own_home_live`).
+   - Dev with the character's own home picked on the Home page (`SettingsState::dev_own_home`,
+     2026-12-23) keeps it in the save the same way. In Dev the panel says above **Save home** which of
+     the two homes it is changing.
 4. **Autosave** (`editor.rs:318` `autosave_ship_structure`): once a minute while something is
    unsaved, and at once when the window closes. It skips the spawn stamp and the corridor pruning.
 

@@ -43,8 +43,8 @@ fn walls_crossed(ship: &ShipStructure, line: &[Vec3], floor: f32) -> Vec<String>
 }
 
 /// A WALK FROM YOUR FRONT DOOR REACHES THE COMMONS ALONG THE STREETS, THROUGH NO WALL: out of your
-/// home through its gate onto Street 17, along it to Main Street, along Main Street to Street 14 and
-/// up it into the Commons, the places in that order; every leg's metres add up to the route's
+/// home through its gate onto Street 17, along it to Main Street, along Main Street to Street 15 and
+/// up it into the Commons (Street 14, on its far side, until 2026-12-23, when it came to fill its cell), the places in that order; every leg's metres add up to the route's
 /// length, which is the line's; it is longer than the straight line and shorter than going round
 /// every box; and no piece of the line crosses a wall that stops a body on the deck.
 ///
@@ -59,7 +59,7 @@ fn a_walk_from_your_front_door_reaches_the_commons_along_the_streets_through_no_
     let commons = ways.place_index("zone:commons").expect("the Commons is a place");
     let r = ways.route(start, Goal::Place(commons)).expect("a walk reaches the Commons");
     let places: Vec<&str> = r.legs.iter().map(|l| ways.places[l.place].id.as_str()).collect();
-    assert_eq!(places, ["plot:p1", "zone:street-16", "zone:spine", "zone:street-13", "zone:commons"], "the places walked through, in order");
+    assert_eq!(places, ["plot:p1", "zone:street-16", "zone:spine", "zone:street-14", "zone:commons"], "the places walked through, in order");
     let legs: f32 = r.legs.iter().map(|l| l.length_m).sum();
     assert!((legs - r.length_m).abs() < 0.01 && (line_length(&r.line) - r.length_m).abs() < 0.01, "legs {legs}, line {}, route {}", line_length(&r.line), r.length_m);
     let end = *r.line.last().unwrap();
@@ -188,6 +188,52 @@ fn every_way_up_in_a_two_storey_home_is_a_way() {
     assert!(home.body.storeys().len() > 1);
 }
 
+/// THE TRAM IS THE WAY TO THE FAR END: from the town centre's square to the green at the hub end you go
+/// down to the station, ride, and come up there, through no wall on the way, sooner than the walk along
+/// Main Street; from one end to the other is one ride, not two with a wait between; and next door you
+/// walk.
+#[test]
+fn the_tram_is_the_way_to_the_far_end() {
+    let ship = shipped();
+    let at = |id: &str, x: f32, z: f32| {
+        let o = ship.zones.iter().find(|q| q.id == id).unwrap_or_else(|| panic!("no zone {id}")).origin_vec();
+        (format!("zone:{id}"), o + Vec3::new(x, 0.0, z))
+    };
+    let points = [at("town-centre", 38.0, 5.0), at("fore-green", 38.0, 5.0)];
+    let (ways, nodes) = Ways::build(&ship, &[], &points);
+    let place = |id: &str| ways.place_index(&format!("zone:{id}")).unwrap_or_else(|| panic!("no place {id}"));
+    let way = |from: usize, to: &str| ways.route(nodes[from].unwrap(), Goal::Place(place(to))).unwrap_or_else(|| panic!("no way to {to}"));
+    let r = way(0, "hub-green");
+    let by: Vec<By> = r.legs.iter().map(|l| l.by).filter(|b| *b != By::Across).collect();
+    assert_eq!(by, [By::Lift, By::Tram, By::Lift], "down, along and up: {:?}", r.legs);
+    assert_eq!(r.rides(), Some(By::Tram));
+    let ride = r.legs.iter().find(|l| l.by == By::Tram).unwrap();
+    assert_eq!((ride.place, ride.up, ride.length_m), (place("hub-platform"), false, 0.0));
+    let walk = points[0].1.distance(ship.zones.iter().find(|z| z.id == "hub-green").unwrap().origin_vec()) / WALK_MPS;
+    assert!(ride.time_s > 200.0 && r.time_s < walk * 0.6, "{:.0} s, {:.0} s of it waiting and riding; the walk is {walk:.0} s", r.time_s, ride.time_s);
+    // Through the station's opening and the platform's doors, at the platforms' own depth.
+    let deep = ways.places[place("hub-platform")].min.y;
+    for part in r.line.split(|p| p.y != deep).filter(|part| part.len() > 1) {
+        let crossed = walls_crossed(&ship, part, deep);
+        assert!(crossed.is_empty(), "the way down there crosses no wall: {crossed:?}");
+    }
+    let whole = way(1, "hub-green");
+    assert_eq!(whole.legs.iter().filter(|l| l.by == By::Tram).count(), 1, "one ride from end to end: {:?}", whole.legs);
+    assert_eq!(way(0, "mall").rides(), None, "next door is a walk");
+    // Before either door of a car, that is the door you go in by.
+    let track = &ship.tram_tracks()[0];
+    let town = track.line.calls_at.iter().position(|s| s == "town").unwrap();
+    let doors = track.boards_at(town);
+    assert_eq!(doors.len(), 2);
+    let points: Vec<_> = doors.iter().map(|(on, _)| ("zone:town-platform".to_string(), *on)).collect();
+    let (ways, nodes) = Ways::build(&ship, &[], &points);
+    for ((on, aboard), n) in doors.iter().zip(&nodes) {
+        let r = ways.route(n.unwrap(), Goal::Place(place("hub-green"))).expect("a way from the platform");
+        let first = r.line.iter().find(|p| p.distance(*on) > 0.5).unwrap();
+        assert!(first.distance(*aboard) < 0.01, "from before the door at {on:?} the way goes to {first:?}");
+    }
+}
+
 /// WHERE YOU STAND JOINS THE WAYS: a point on Street 17 a few metres from Main Street is in that
 /// street, and joined to it, the shortest walk from it to the Commons is the front door's walk less
 /// the part through your home and up the street, so shorter than from the front door. Standing in
@@ -263,7 +309,7 @@ fn heading_only_for_the_next_turn_gets_you_there() {
                 let r = ways.route(you, Goal::Node(goal));
                 ways.rewind(mark);
                 let r = r.ok_or(format!("no way from {feet:?}"))?;
-                if r.length_m < 2.0 && !r.rides() {
+                if r.length_m < 2.0 && r.rides().is_none() {
                     return Ok(gone);
                 }
                 (line, asked) = (r.line, Some(feet));
