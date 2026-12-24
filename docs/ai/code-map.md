@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2399 Rust files (1,101,892 lines) under `src/` and `crates/*/src/`; 245 JavaScript files (145,689 lines) under `web/`.
+2401 Rust files (1,102,265 lines) under `src/` and `crates/*/src/`; 245 JavaScript files (145,692 lines) under `web/`.
 
 ## Folders
 
@@ -114,7 +114,7 @@
 - `src/relay/handlers/` (89 files): Handler submodules for the relay server.
 - `src/relay/storage/` (95 files): SQLite persistence for relay message history and peers.
 - `src/relay/transport/` (2 files): Transport layer (Phase 7b, LoRa mesh stub).
-- `src/renderer/` (107 files): Renderer, the `Renderer` struct, its construction, and its registries.
+- `src/renderer/` (109 files): Renderer, the `Renderer` struct, its construction, and its registries.
 - `src/renderer/shader_loader/` (1 files): WGSL shader loading with optional hot-reload (native only).
 - `src/software/` (7 files): The readers of the Apps page's "Other programs" (2026-10-19; the operator: "What if we make the tools page like the games page?
 - `src/updater/` (25 files): Auto-updater: checks GitHub Releases for new versions, notifies user, downloads and replaces binary.
@@ -190,7 +190,7 @@
 - `det_math.rs` (296): DETERMINISTIC MATHS: the same bits on every computer (BUG-426, 2026-11-28). Main items: Float, exp, exp2, exp_m1, ln, ln_1p, log2, log10 (+19 more).
 - `dev_travel.rs` (368): Dev travel math (v0.791.x, Dev > Dev > Travel) - pure helpers for the teleport tool that lets the operator inspect any solar body up close. Main items: teleport_viewpoint, look_angles, look_dir, planet_spin_from_time, frame_lock_capture, frame_lock_ship_pos, format_multiplier, VIEW_DISTANCE_RADII.
 - `embedded_data.rs` (1736): Compile-time embedded data files for offline operation. Main items: UnusedFile, LoadReport, shipped_home_design, own_home_text, get_embedded, read_data_or_embedded, load_data_or_embedded, load_file_or_embedded (+253 more).
-- `frame_costs.rs` (1414): Live per-system resource measurement (resource budgets, increment 1 - MEASURE; see `docs/design/resource-budgets.md`). Main items: GpuTiming, Entry, Snapshot, Spike, StageTimer, gpu_id_has_cpu_twin, spikes, thread_times (+37 more).
+- `frame_costs.rs` (1433): Live per-system resource measurement (resource budgets, increment 1 - MEASURE; see `docs/design/resource-budgets.md`). Main items: GpuTiming, Entry, Snapshot, Spike, StageTimer, gpu_id_has_cpu_twin, spikes, thread_times (+39 more).
 - `i18n_texts.rs` (416): The longer texts in the person's language (2026-12-21, docs/design/words-i18n.md section 10): the dictionary, the help topics, the how-tos, the Library's documents, and any other words that live in... Main items: data, json, said, markdown.
 - `i18n.rs` (891): Every word a person reads in the app, by key, from `data/i18n/<language>.json` (the ELI5 mandate, docs/PRIORITIES.md TIER 3). Main items: Segment, plain, segments, fingerprint, t, t_dyn, t_marked, t_marked_dyn (+13 more).
 - `lib.rs` (157): humanity-core: the bottom of the stack, which every other crate of the workspace uses (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-core.md).
@@ -940,7 +940,7 @@
 - `interact.rs` (833): INTERACTIONS IN THE WORLD (character animation rung 2b, 2026-11-10; docs/design/character-animation.md sections 3.3 and 17; the anchors and their poses are `humanity_animation::interact`). Main items: Placed, ObjectRef, SeatPlan, Engaged, InteractRuntime, ChairSlide, Handle, plan_seat (+17 more).
 - `ipc_gate.rs` (236): Which games answer dev request FILES (2026-12-12, a security fix: BUG-524, docs/ai/mcp.md, "Safety"). Main items: FileRequests, decide, now, now, set_for_this_thread, ENV_SWITCH.
 - `ipc_parse.rs` (307): Parsers and formatters lifted out of the dev IPC and the socket pump so they can be tested alone: screenshot request and done file, screen status, notification prefs, planet tooltip. Main items: ScreenshotSize, parse_screenshot_request, parse_screenshot_find, screenshot_output_path, screenshot_done_json, merge_provider_status, planet_tooltip_info, parse_pose5.
-- `ipc.rs` (7111): The dev IPC: file-drop requests under `debug/` (screenshot, showcase, camera, autopilot, screens, UI, cloud dumps, remote players, door points), each answered with a done file. Main items: ShowcasePin, PlaceSpec, RequestWatch, ViewPasses, UiIpcStage, UiIpc, StationPark, showcase_value (+72 more).
+- `ipc.rs` (7116): The dev IPC: file-drop requests under `debug/` (screenshot, showcase, camera, autopilot, screens, UI, cloud dumps, remote players, door points), each answered with a done file. Main items: ShowcasePin, PlaceSpec, RequestWatch, ViewPasses, UiIpcStage, UiIpc, StationPark, showcase_value (+72 more).
 - `key_cards.rs` (412): Key cards in the desktop app (2026-10-22, docs/design/key-cards.md): signing our own card, asking servers for other people's, checking every one, pinning, and the change notice. Main items: KeyCardsState, sign_own_card, on_identity, ensure_pins, want, want_people, note_listed, on_signed_in (+10 more).
 - `keybind_capture.rs` (213): Keybind CAPTURE step (Settings > Controls, 2026-08-12), extracted from lib.rs's raw winit keyboard arm per the monolith ratchet. Main items: handle_keybind_capture.
 - `launch_focus.rs` (440): Launch-focus policy: does this boot deserve the foreground? Main items: launch_audio, open_audio_on_click, launch_in_background, launch_show, quiet_asked, show_window_behind, show_window_behind_as, show_window_behind.
@@ -1315,7 +1315,7 @@
 - `own_name.rs` (303): The name you go by on each server, in the desktop app (2026-12-21, GitHub #87 and #89; docs/design/accounts-on-a-server.md 2.7). Main items: OwnName, offered, on_server, on_link, entered, asked_in_chat, show_current, on_my_name (+3 more).
 - `own_profile.rs` (727): This person's own profile on each server they use (2026-10-11, BUG-193, BUG-194, BUG-196). Main items: OwnProfile, FriendsOnly, Mine, not_taken, note_devices, other_devices_words, current_server, names_socket (+22 more).
 - `people.rs` (474): People (built 2026-12-19; docs/design/navigation.md section 8, "Who"): the people on this server and the people who build HumanityOS, in five parts, in this order: Main items: Counts, Member, Members, Asked, PeopleState, directory_url, draw, part (+5 more).
-- `performance.rs` (1020): Performance page (resource budgets increment 1 - MEASURE). Main items: BudgetSystem, systems, token_color, row_value, row_measurable, untimed_note, build_spec, draw (+4 more).
+- `performance.rs` (1030): Performance page (resource budgets increment 1 - MEASURE). Main items: BudgetSystem, systems, token_color, row_value, row_measurable, untimed_note, build_spec, draw (+4 more).
 - `planet_tuner.rs` (670): Planet Tuner: live per-planet physics editing (artificial-planet ladder item 3, docs/design/artificial-planet.md). Main items: PlanetTunerReadout, PlanetTunerState, fmt_curve, draw.
 - `preserving_panel.rs` (249): THE PRESERVING CARD on the Crafting page (preserving rung 1, 2026-11-21; docs/design/preserving.md). Main items: mode, send_choice, take_pending, set_choice, state_words, draw.
 - `privacy.rs` (587): Privacy tiers (operator direction, 2026-08-23): every user chooses exactly how private to be, ONCE, up front, and the default is maximum privacy. Main items: PrivacyTier, load_tiers, apply_tier, first_connect_prompt, draw_privacy_tier_modal, draw_privacy_content, send_presence_flag.
@@ -2245,6 +2245,7 @@
 - `ground_textures.rs` (1990): Ground PBR texture array: the close-range surface materials the planet terrain blends between underfoot. Main items: GroundTextures, GroundMaterialDef, GroundMaterialTable, BakedGround, material_table, bake_all, load, upload (+1 more).
 - `hashed_alpha.rs` (275): HASHED ALPHA under temporal anti-aliasing: rung 1b of the renderer roadmap (2026-11-13; the plan of record is docs/design/renderer-roadmap.md sections 3.3 and 12). Main items: ign, threshold, foliage_kept, hair_kept, fade_kept, card_far_coverage, is_hair_fringe, IGN (+4 more).
 - `hologram.rs` (552): Solar system hologram, miniature display for room-scale rendering. Main items: BodyType, HologramBody, SolarSystemHologram, generate_hologram_from_cosmos, sphere_mesh, pin_marker_mesh, pin_marker_data, orbit_ring_mesh (+3 more).
+- `in_view.rs` (137): ONLY WHAT IS IN VIEW IS DRAWN (2026-12-23, the first rung of docs/design/concurrency-roadmap.md). Main items: draws_unseen, set_draws_unseen.
 - `key_lights.rs` (862): The engine's KEY lights, as testable math (extracted from `lib.rs`'s frame loop in v0.1104 alongside the indirect-light work; it is the same subject and it was the only untested part of it). Main items: FillLight, BodyDraw, CameraAir, DiscCandidate, moon_fill, camera_day_factor, sky_body_sun, sky_body_params (+15 more).
 - `lamp_slabs.rs` (157): WHICH LAMPS CAN REACH A PLACE (2026-12-22): the box round every lamp's reach (`light::reach_rows`) cut into `SLABS` slices along each of its three sides, and for each slice one bit a lamp, set when... Main items: keep_nearest, bits, SLABS, WORDS, MOST.
 - `lattice_noise.rs` (667): CPU twin of the megashader's shared 2D lattice value noise (`lattice_hash` / `value_noise` in `assets/shaders/pbr/10-lighting-patterns.wgsl`), plus the old float `hash21` that the per-pixel jitters... Main items: lattice_hash, value_noise_corners, value_noise, hash21, LATTICE_HASH_KX, LATTICE_HASH_KY, LATTICE_HASH_M1, LATTICE_HASH_M2.
@@ -2257,7 +2258,7 @@
 - `mesh_pool.rs` (506): THE OWN-MESH POOL (2026-11-10, the look's follow-up; docs/design/character-animation.md section 16): each near person's own shaped and dressed mesh lives in ranges of a few GPU buffers allocated ON... Main items: MeshClass, Held, Refusal, Side, Step, MeshPool, VERTEX_BYTES, INDEX_BYTES.
 - `mesh.rs` (1203): Mesh primitives, vertex/index buffers for renderable geometry. Main items: GrassInstance, Mesh, vertex_layout, prev_position_layout, instance_layout, bounding_sphere, triangles_facing_against_their_normals, INSTANCE_STRIDE (+1 more).
 - `mirror.rs` (421): THE MIRROR VIEW: a planar reflection (2026-11-21, docs/design/mirrors.md). Main items: MirrorLevel, MirrorView, parse_levels, levels, is_level, level, picture_size, reflection_bytes (+12 more).
-- `mod.rs` (2742): Renderer, the `Renderer` struct, its construction, and its registries. Main items: PatchDraw, RenderObject, AlbedoBindGroup, Material, Renderer, SUN_SHADOW_MAP_SIZE, SUN_SHADOW_EXTENT_M, WEATHER_MAP_MIPS.
+- `mod.rs` (2744): Renderer, the `Renderer` struct, its construction, and its registries. Main items: PatchDraw, RenderObject, AlbedoBindGroup, Material, Renderer, SUN_SHADOW_MAP_SIZE, SUN_SHADOW_EXTENT_M, WEATHER_MAP_MIPS.
 - `model_materials.rs` (499): A MODEL'S OWN SURFACE (docs/design/blender-models.md, 2026-12-22): the material a home's machine or piece of furniture draws with when its file says what each spot is made of. Main items: Picture, SurfacePictures, ModelPictures, Levels, ModelLook, picture_levels, model_look, MATERIAL_TYPE_MODEL (+1 more).
 - `overlay_draw.rs` (241): POST-PASSES: thin lines and the effects' particles drawn ON TOP of a frame that has already been rendered.
 - `pages_gpu.rs` (419): What the app's PAGES need from the GPU, and nothing more (Android rung A1, 2026-11-20, docs/design/platforms.md): the adapter, the device and its queue, and the window's surface configured to draw on. Main items: CloudChains, Bakes, PagesGpu, acquire_cleared, start_bakes.
@@ -2271,7 +2272,7 @@
 - `ring_shade.rs` (97): THE LIGHT IN THE SHADE ON A RING'S OPEN DECK, the renderer's side (ship generator rung 3f, 2026-12-22, docs/design/ship-generator.md section 9; the light itself: `humanity_ship::ring_shade`). Main items: GroundSquares, RingShade.
 - `room_probes_gpu.rs` (1575): ROOM GI, RUNG 1, the GPU half (docs/design/room-gi.md; the what and the why are in `room_probes.rs`, whose CPU twin this mirrors). Main items: RoomGi, PassWork, scratch_slots, MAX_UPDATES_PER_FRAME, MAX_SLAB_RUN_ROWS, UPDATE_REACH_M, UPDATE_SHADER.
 - `room_probes.rs` (3668): ROOM GI, RUNG 1: per-room irradiance probes (docs/design/room-gi.md). Main items: ProbeBudget, RoomBox, Lattice, AtlasLayout, Sun, OccluderSlab, PlotRun, Resident (+106 more).
-- `scene_draw.rs` (685): The SCENE passes: the draw loops that put the near world (the ship, the home, props, vegetation, water, holograms) on a target, plus the two screen-space passes that finish that image.
+- `scene_draw.rs` (696): The SCENE passes: the draw loops that put the near world (the ship, the home, props, vegetation, water, holograms) on a target, plus the two screen-space passes that finish that image.
 - `scene_target.rs` (439): THE SCENE TARGET and THE PRESENT PASS (HDR scene target; the plan of record is docs/design/hdr-scene-target.md). Main items: SceneTarget, PresentPass, dither_levels, SCENE_FORMAT.
 - `shader_loader.rs` (858): WGSL shader loading with optional hot-reload (native only). Main items: ShaderLoader, required_entry_points, assembled_pbr_source, batched_variant_of, assembled_pbr_batch_source, boot_pbr_source, boot_pbr_source, boot_pbr_batch_source (+6 more).
 - `shadow_cutout.rs` (103): WHICH MATERIALS CAN DISCARD IN THE SUN SHADOW PASS (v0.1108).
@@ -2301,7 +2302,7 @@
 - `view_depth.rs` (161): The OFF-SCREEN VIEW depth buffer: which depth texture is current, the window's or a view's.
 - `water.rs` (1042): Planet ocean waves + land close-range detail: the Rust mirror of the WGSL math (v0.816). Main items: WaveOctave, water_footprint, detail_octave_fade, wave_presence, detail_octave_fade_aa, wave_warp, wave_octave, water_wave_gradient (+26 more).
 - `world_build.rs` (650): The 3D world's renderer built OFF THE FRAME while the pages draw (2026-11-20; the desktop's pages-first start, engine/world_prep.rs, docs/design/platforms.md A1). Main items: WorldInputs, Step, Progress, CompilesRunning, Worker, Poll, EffectPasses, write_texture_in_slices (+10 more).
-- tests: `crossing_tests.rs`, `effect_looks_tests.rs`, `effect_pictures_tests.rs`, `effect_player_tests.rs`, `effect_shapes_tests.rs`, `film_blur_tests.rs`, `mirror_tests.rs`, `particle_defs_tests.rs`, `particle_pool_tests.rs`, `particles_tests.rs`, `scene_target_tests.rs`, `shadow_gpu_tests.rs`, `shadow_pool_tests.rs`, `shadow_transmit_tests.rs`, `tree_card_cull_tests.rs`
+- tests: `crossing_tests.rs`, `effect_looks_tests.rs`, `effect_pictures_tests.rs`, `effect_player_tests.rs`, `effect_shapes_tests.rs`, `film_blur_tests.rs`, `in_view_tests.rs`, `mirror_tests.rs`, `particle_defs_tests.rs`, `particle_pool_tests.rs`, `particles_tests.rs`, `scene_target_tests.rs`, `shadow_gpu_tests.rs`, `shadow_pool_tests.rs`, `shadow_transmit_tests.rs`, `tree_card_cull_tests.rs`
 
 ## src/renderer/shader_loader/
 
@@ -2520,7 +2521,7 @@
 - `hold-confirm.js` (181): hold-confirm.js, press-and-HOLD confirmation for destructive actions. Main items: say, holdToConfirm, holdConfirm, injectStyle.
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (26153): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (26156): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (626): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (283): The website's icons, one drawing each, and how they are drawn. Main items: lookOf, same, make, grow, layer, filterOf, rules.
 - `kept-files.js` (375): ── kept-files.js ───────────────────────────────────────────────────────── Main items: say, cryptoOf, mbWords, sizeWords, capMb, capBytes, setCapMb, req (+16 more).

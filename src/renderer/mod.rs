@@ -154,6 +154,8 @@ pub mod mirror;
 pub mod plant_impostors;
 /// One mesh drawn at many places: the homes standing on the ship's far plots (ship generator rung 3c).
 pub mod copies;
+/// Which objects each view draws: only what is in it (2026-12-23, docs/design/concurrency-roadmap.md).
+pub mod in_view;
 /// Where the stars are (the catalogue's sky turned into the world by the date) and how much of them twilight leaves (2026-10-04, BUG-139).
 pub mod sky_frame;
 pub mod stars;

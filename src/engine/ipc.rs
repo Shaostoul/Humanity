@@ -1916,6 +1916,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         state.closed_rooms_off = t.trim() == "0";
         log::info!("Showcase: closed_rooms -> {}", !state.closed_rooms_off);
     }
+    // {"draw_unseen":"1"} sends the graphics card everything, in view or not (renderer/in_view.rs, the twin
+    // a picture is held against); anything else only what is in view.
+    if let Some(t) = grab("draw_unseen") {
+        crate::renderer::in_view::set_draws_unseen(t.trim() == "1");
+    }
     if let Some(t) = grab("zone_view_ship") {
         let t = t.trim();
         state.gui_state.world.zone_view_ship = if t == "auto" || t.is_empty() { None } else { Some(t.to_string()) };

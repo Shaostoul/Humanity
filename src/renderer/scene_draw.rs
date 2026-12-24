@@ -225,12 +225,26 @@ impl Renderer {
         colour_skip: &std::ops::Range<usize>,
         site: &str,
     ) {
+        // Shadow-only objects (V1): drawn by the sun-shadow pass,
+        // which walks the whole list, never by this colour pass.
+        self.draw_opaque_where(pass, objects, |i| !colour_skip.contains(&i), site);
+    }
+
+    /// `draw_opaque_objects` for the objects whose place in the list `draws` answers yes to: the
+    /// scene pass asks for the part of its list that is in view (renderer/in_view.rs).
+    pub(super) fn draw_opaque_where(
+        &self,
+        pass: &mut wgpu::RenderPass<'_>,
+        objects: &[RenderObject],
+        draws: impl Fn(usize) -> bool,
+        site: &str,
+    ) {
         let uniform_align = 256_u64;
         // Which classes the list carries, one cheap scan: a class with no
         // object costs no pipeline bind and no walk. Indexed by the class's
         // position in `ShaderClass::ALL` (its discriminant).
         let mut present = [false; ShaderClass::ALL.len()];
-        for obj in objects.iter().take(MAX_OBJECTS) {
+        for (_, obj) in objects.iter().take(MAX_OBJECTS).enumerate().filter(|(i, _)| draws(*i)) {
             if let Some(material) = self.materials.get(obj.material) {
                 present[pipeline::shader_class(material.material_type) as usize] = true;
             }
@@ -255,9 +269,7 @@ impl Renderer {
                 if i >= MAX_OBJECTS {
                     break;
                 }
-                // Shadow-only objects (V1): drawn by the sun-shadow pass,
-                // which walks the whole list, never by this colour pass.
-                if colour_skip.contains(&i) {
+                if !draws(i) {
                     continue;
                 }
                 let Some(mesh) = self.meshes.get(obj.mesh) else { continue };
@@ -307,11 +319,10 @@ impl Renderer {
     ) {
         let (gpu_id, cpu_id) = who.scene_ids();
         let _cost = frame_costs::stage(cpu_id);
-        self.queue.write_buffer(
-            &self.camera_buffer,
-            0,
-            bytemuck::bytes_of(&self.colour_uniform(camera)),
-        );
+        let uniform = self.colour_uniform(camera);
+        self.queue.write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&uniform));
+        // What this view sees, by the very matrix it draws with (renderer/in_view.rs).
+        let seen = self.in_view(objects, &uniform.view_proj, who, ["draw.scene_sent", "draw.scene_all"]);
 
         let mut encoder = self
             .device
@@ -361,10 +372,10 @@ impl Renderer {
             // painted over (engine/plot_copies.rs `place`). The bodies after it set their own pipeline
             // and buffers.
             let behind = if copies { self.copies.before.min(objects.len()) } else { objects.len() };
-            self.draw_opaque_objects(&mut render_pass, objects, &(behind..objects.len()), "scene opaque pass");
+            self.draw_opaque_where(&mut render_pass, objects, |i| i < behind && seen.has(i), "scene opaque pass");
             if copies {
                 self.draw_copies(&mut render_pass, objects.len(), false);
-                self.draw_opaque_objects(&mut render_pass, objects, &(0..behind), "scene opaque pass");
+                self.draw_opaque_where(&mut render_pass, objects, |i| i >= behind && seen.has(i), "scene opaque pass");
             }
             // Middle-distance bodies, skinned in the vertex shader (character
             // animation rung 1, renderer/skinning.rs); near bodies are already
@@ -416,11 +427,10 @@ impl Renderer {
             let films = self.film_objects(objects);
             self.film_blur_behind(&mut encoder, camera, objects, &films, view)
         };
-        self.queue.write_buffer(
-            &self.camera_buffer,
-            0,
-            bytemuck::bytes_of(&self.transparent_uniform(camera, blurred)),
-        );
+        let uniform = self.transparent_uniform(camera, blurred);
+        self.queue.write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&uniform));
+        // As the opaque pass: only the glass this view sees (renderer/in_view.rs).
+        let seen = self.in_view(objects, &uniform.view_proj, who, ["draw.glass_sent", "draw.glass_all"]);
 
         {
             let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
@@ -464,6 +474,7 @@ impl Renderer {
             let mut bound_class: Option<ShaderClass> = None;
             for (i, obj) in objects.iter().enumerate() {
                 if i >= MAX_OBJECTS { break; }
+                if !seen.has(i) { continue; }
                 let mesh = match self.meshes.get(obj.mesh) { Some(m) => m, None => continue };
                 let material = match self.materials.get(obj.material) { Some(m) => m, None => continue };
                 // Hashed alpha (renderer roadmap rung 1b, renderer/hashed_alpha.rs): under Temporal
