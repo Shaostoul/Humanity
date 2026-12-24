@@ -51,6 +51,7 @@ fn the_people_s_clock_is_put_right_without_a_jump() {
 }
 
 /// The square shown is the player's own when they are by one, whatever a camera shows; else the camera's.
+/// Seen red with the farthest in reach taken ("the one they stand on, not the one 75 m off").
 #[test]
 fn the_square_shown_is_the_nearest_to_the_first_eye_by_one() {
     let square = humanity_ship::crowd_nav::FloorRect { min: (30.0, 0.0), max: (60.0, 50.0) };

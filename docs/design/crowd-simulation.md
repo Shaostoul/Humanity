@@ -929,11 +929,13 @@ Each was broken on purpose on a branch of its own and run on GitHub (2026-12-24)
 | The square holds who the timetable says | each visit reckoned half as long as it is | "life at 10:00: 47.4 on the square, 26.3 wanted" |
 | Somebody is always at work at night | the crew all take their break at once | "nobody at work for 1595 s of the night" |
 | A day that goes round fast is still a day | people about however fast the clock | `!rhythm(3600.0).walks()` failed: a night slept through had people in it |
+| A day has no jumps | people put at the nearer end of each piece of their walk instead of along it | 172,441 jumps, the first "went 2.62 m in 1 s" |
 | People come and go out of sight | the town hall's door put in the middle of the square | "hall ends at Vec3(36.0, 0.0, 24.5), in sight" |
 | The places to stop are found as built | a thing called `fountain_0` not taken for a fountain | "people can stop all round a fountain 4 m across: 0" |
 | Nothing goes over the network | a line naming the town in one of the relay's files | "the network code names the town", and which file |
 | The clock is put right without a jump | every correction made at once | "they jumped 1.017 s in a frame" |
 | The people shown are the people worked out | the town centre's place in the ship left out | "over the floor of the town centre: 0 of 18" |
+| The square shown is the one somebody stands on | the farthest in reach taken instead of the nearest | "c" for "a": "not the one 75 m off" |
 | Every level and errand has its words | a level "crowded" added to the file | "no words for graphics.townspeople_choice.crowded" |
 
 Two breaks went by unseen at first, and the test was put right each time: the app's people 74 m from where
