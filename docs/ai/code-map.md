@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2408 Rust files (1,103,885 lines) under `src/` and `crates/*/src/`; 245 JavaScript files (145,728 lines) under `web/`.
+2408 Rust files (1,103,961 lines) under `src/` and `crates/*/src/`; 245 JavaScript files (145,728 lines) under `web/`.
 
 ## Folders
 
@@ -1924,7 +1924,7 @@
 - `live_viewer.rs` (274): Live video VIEWER (v0.857), the receive side of the streaming pipeline. Main items: DecodedFrame, Passes, EndReason, ViewerShared, LiveViewer.
 - `live_weather.rs` (561): Live Earth weather (v0.874): real global cloud cover in the game sky. Main items: cache_path, feather_validity, spawn, WEATHER_W, WEATHER_H.
 - `live.rs` (476): Live video publisher (v0.853.0), the thing that makes Studio's "Go Live" real. Main items: LiveConfig, LiveStats, LivePublisher, TAG_KEYFRAME.
-- `local_pipe.rs` (473): The local pipe's address and its client half (docs/design/base-service.md, section 8, rung 0; 2026-12-15). Main items: Address, Peer, Client, Reached, address_for, start_base, older_version.
+- `local_pipe.rs` (535): The local pipe's address and its client half (docs/design/base-service.md, section 8, rung 0; 2026-12-15). Main items: Address, Peer, Client, Reached, address_for, start_base, older_version.
 - `mailbox_fetch.rs` (314): One connection's own mailbox fetch (section 10o O1 of docs/design/blocking-and-safe-mode.md, 2026-10-10), without a socket. Main items: Live, MailboxFetch, Page.
 - `mod.rs` (277): Multiplayer networking: WebSocket client and ECS state synchronization.
 - `ogg_opus.rs` (473): Ogg Opus files (RFC 7845, inside the Ogg container of RFC 3533): the one format a voice message is, which the desktop and phone app and the website both write and both play (2026-12-08, docs/design... Main items: Head, Writer, Stream, crc32, packet_samples, read, SAMPLE_RATE, MAX_PACKET_SAMPLES (+3 more).
