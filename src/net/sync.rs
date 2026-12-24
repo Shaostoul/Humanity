@@ -11,6 +11,7 @@ use std::collections::VecDeque;
 use humanity_core::ecs::components::{Name, OtherPerson, Transform};
 use humanity_core::ecs::systems::System;
 use humanity_core::hot_reload::data_store::DataStore;
+use humanity_core::round_the_ring::counted_near;
 use glam::{Quat, Vec3};
 use super::protocol::NetMessage;
 
@@ -444,6 +445,11 @@ impl SnapshotBuffer {
         }
     }
 
+    /// The last place it was told of.
+    fn newest(&self) -> Vec3 {
+        self.snaps.back().map_or(Vec3::ZERO, |s| s.pos)
+    }
+
     /// Take in an update that arrived at `arrival` (sync clock seconds) and
     /// was sent at `sender_time` (its `timestamp`; 0 for no clock). Called
     /// in the same tick that then draws, so the drawn moment is
@@ -870,6 +876,9 @@ pub struct NetSyncSystem {
     /// capped step the System trait passes (2026-10-03, same reason as the
     /// sender's stamps). Taken by the tick; without it the tick's dt is used.
     clock_step: Option<f32>,
+    /// Where this person stands, ship metres, and how far it is right round the ring they stand on (`stand_at`): everybody else is
+    /// placed the way round that is nearest to them.
+    here: (Vec3, Option<f32>),
     /// Local player ID assigned by server.
     local_player_id: Option<u32>,
     /// Pending messages to process (queued by engine/net_route.rs from the game frames that arrive on
@@ -888,6 +897,7 @@ impl NetSyncSystem {
             clock: 0.0,
             sender: PositionSender::default(),
             clock_step: None,
+            here: (Vec3::ZERO, None),
             local_player_id: None,
             pending_messages: Vec::new(),
             gone: std::collections::HashSet::new(),
@@ -914,6 +924,13 @@ impl NetSyncSystem {
     /// players are drawn on real time even after a frame over 100 ms.
     pub fn set_clock_step(&mut self, real_dt: f32) {
         self.clock_step = Some(real_dt);
+    }
+
+    /// Where this person stands in the coming tick, ship metres, and how far it is right round their ring
+    /// (`ShipStructure::round_m`), whose numbers start again half way round: a friend a step past that line then
+    /// stands a step away for everything that asks (the doors, the names, a blow), and not a whole ring away.
+    pub fn stand_at(&mut self, here: Vec3, round_m: Option<f32>) {
+        self.here = (here, round_m);
     }
 
     /// Queue messages for processing on next tick.
@@ -1110,7 +1127,8 @@ impl System for NetSyncSystem {
                         if let Ok((remote, buffer)) =
                             world.query_one_mut::<(&mut RemotePlayer, &mut SnapshotBuffer)>(e)
                         {
-                            buffer.push(pos, rot, vel, now, timestamp);
+                            // Counted on from their last place, so walking over the line half way round is a walk.
+                            buffer.push(counted_near(pos, buffer.newest(), self.here.1), rot, vel, now, timestamp);
                             remote.velocity = clean_velocity(vel);
                             remote.last_update_time = now;
                             remote.posture = stance;
@@ -1306,15 +1324,17 @@ impl System for NetSyncSystem {
         // INTERP_DELAY_S ago (snapshot interpolation, see the note above
         // INTERP_DELAY_S), and mirror the step being drawn into RemotePlayer.
         let render_time = now - INTERP_DELAY_S;
+        let (here, round_m) = self.here;
         for (transform, remote, buffer) in
             world.query_mut::<(&mut Transform, &mut RemotePlayer, &mut SnapshotBuffer)>()
         {
             let (pos, rot, ideal) = buffer.advance(render_time, dt);
-            transform.position = pos;
+            transform.position = counted_near(pos, here, round_m);
             transform.rotation = rot;
-            remote.last_position = ideal.from.0;
+            let on = transform.position - pos;
+            remote.last_position = ideal.from.0 + on;
             remote.last_rotation = ideal.from.1;
-            remote.target_position = ideal.to.0;
+            remote.target_position = ideal.to.0 + on;
             remote.target_rotation = ideal.to.1;
             remote.interpolation_t = ideal.fraction;
         }
@@ -1322,6 +1342,7 @@ impl System for NetSyncSystem {
         // Whatever else the server says the place of, by the same buffer (its attackers: engine/attackers.rs).
         for (transform, buffer) in world.query_mut::<hecs::Without<(&mut Transform, &mut SnapshotBuffer), &RemotePlayer>>() {
             (transform.position, transform.rotation) = buffer.drawn(render_time, step);
+            transform.position = counted_near(transform.position, here, round_m);
         }
 
         // Interpolate crew NPC positions. Updates arrive at ~2 Hz (see
@@ -1432,6 +1453,42 @@ pub(crate) mod tests {
         sys.tick(&mut world, 0.016, &data);
         let b = world.query_mut::<&RemotePlayer>().into_iter().find(|r| r.player_id == 43).map(|r| r.look.clone());
         assert_eq!(b, Some(Some(look)), "a fresh join spawns with its look");
+    }
+
+    /// HALF WAY ROUND THE RING a friend walks past you over the line where its numbers start again: from either side's numbers
+    /// they are drawn beside you on every frame, going on at a walk, and not from one end of the numbers to the other.
+    #[test]
+    fn a_friend_walks_past_you_over_the_line_half_way_round() {
+        let round_m = 14_364.0_f32;
+        let half = round_m / 2.0;
+        let data = humanity_core::hot_reload::data_store::DataStore::new();
+        for me in [half - 1.0, 1.0 - half] {
+            let (mut sys, mut world) = (NetSyncSystem::new(), hecs::World::new());
+            sys.stand_at(Vec3::new(0.0, 1.7, me), Some(round_m));
+            sys.queue_messages(vec![NetMessage::Welcome { player_id: 1, world_snapshot: Vec::new() }]);
+            let mut was: Option<f32> = None;
+            for frame in 0..120 {
+                // 5 m/s for two seconds, from 5 m before the line to 5 m past it, told four frames apart.
+                if frame % 4 == 0 {
+                    let t = frame as f32 / 60.0;
+                    let along = half - 5.0 + 5.0 * t;
+                    sys.queue_messages(vec![NetMessage::PositionUpdate {
+                        player_id: 42,
+                        position: [2.0, 1.7, if along < half { along } else { along - round_m }],
+                        rotation: [0.0, 0.0, 0.0, 1.0],
+                        velocity: [0.0, 0.0, 5.0],
+                        timestamp: 100.0 + f64::from(t),
+                        stance: Default::default(),
+                        doing: Default::default(),
+                    }]);
+                }
+                sys.tick(&mut world, 1.0 / 60.0, &data);
+                let (at, step) = world.query_mut::<(&Transform, &RemotePlayer)>().into_iter().map(|(t, r)| (t.position, r.last_position - r.target_position)).next().expect("the friend is here");
+                assert!((at.z - me).abs() < 7.0 && step.length() < 1.0, "frame {frame}: at {} beside {me}, a step of {step}", at.z);
+                assert!(was.is_none_or(|w| (-0.02..0.4).contains(&(at.z - w))), "frame {frame}: from {was:?} to {}", at.z);
+                was = Some(at.z);
+            }
+        }
     }
 
     // ── Smooth movement for other players (snapshot interpolation, 2026-10-02) ──

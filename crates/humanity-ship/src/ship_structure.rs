@@ -91,6 +91,9 @@ const CORRIDOR_MIN_RUN: f32 = 0.25;
 /// The longest front walk whose sides can be open ground (`OpenGround`), metres: the verge between a
 /// street and a plot is 1 m; a longer run crosses something that is not theirs.
 const OPEN_GROUND_MAX_M: f32 = 2.0;
+/// How far from half way round a ring a zone may end and still lie on the line where its numbers start again, metres: that line is a
+/// plate's edge, and no plate is longer (`Floor::nearest_z`).
+const LINE_REACH_M: f32 = 60.0;
 /// Minimum corridor width (metres): narrower than this is not walkable (player radius 0.3).
 const CORRIDOR_MIN_WIDTH: f32 = 0.5;
 /// Minimum door-mouth height (metres): lower than this reads as a crawl vent, not a doorway.
@@ -1691,6 +1694,11 @@ impl ShipStructure {
         ends.map(|edge| ShellCut { edge, at: 0.0, width, base: 0.0, height: b.height }).to_vec()
     }
 
+    /// How far it is right round the ring's floor, metres; None on a ship with no such floor.
+    pub fn round_m(&self) -> Option<f32> {
+        self.floor.map(|f| f.round_m() as f32)
+    }
+
     /// `open_span_cuts` with the zone on the far side of each cut (its index), for what lists the
     /// ship's ways through (crates/humanity-ship/src/door_points.rs).
     pub fn open_span_joins(&self, zi: usize) -> Vec<(usize, ShellCut)> {
@@ -1706,12 +1714,20 @@ impl ShipStructure {
         }
         let (o, w, d) = (z.origin, z.body.width, z.body.depth);
         let mut out = Vec::new();
-        for zj in at.near([o.0, o.2, o.0 + w, o.2 + d]) {
+        // Half way round a ring its numbers start again (`Floor::nearest_z`), at a plate's edge no more than one plate from there: a
+        // zone beside that line touches those on its other side too, whose z is the whole way round less.
+        let round = self.round_m().filter(|r| (o.2 + d).max(-o.2) > r / 2.0 - LINE_REACH_M);
+        let beside: Vec<(usize, f32)> = [Some(0.0), round.map(|r| r.copysign(o.2))]
+            .into_iter()
+            .flatten()
+            .flat_map(|less| at.near([o.0, o.2 - less, o.0 + w, o.2 + d - less]).into_iter().map(move |zj| (zj, less)))
+            .collect();
+        for (zj, less) in beside {
             let other = &self.zones[zj];
             if zj == zi || other.body.open_shell.is_empty() || self.is_away_home(zj) || (other.origin.1 - o.1).abs() > crate::wall_collision::STEP_UP_M + E {
                 continue;
             }
-            let (oo, ow, od) = (other.origin, other.body.width, other.body.depth);
+            let (oo, ow, od) = ((other.origin.0, other.origin.1, other.origin.2 + less), other.body.width, other.body.depth);
             // Most zones are nowhere near this one, whatever plane their edges lie in.
             if oo.0 > o.0 + w + E || oo.0 + ow < o.0 - E || oo.2 > o.2 + d + E || oo.2 + od < o.2 - E {
                 continue;

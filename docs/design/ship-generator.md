@@ -1176,8 +1176,8 @@ F9 comes last.
     one locker in all, not a pair at every home.
   - *The other cross paths* are places too, as Main Street is, each named "Avenue" and its number round the ring from Main
     Street. A street stops at each and goes on past it, so without them no walk was found to a home past the first four
-    columns. The crew are not told of them: every street meets every other on every avenue. Directions do not yet
-    cross the joint at the ring's far side: between columns 125 and 126 they go the long way round.
+    columns. The crew are not told of them: every street meets every other on every avenue. Directions go on
+    across the joint at the ring's far side, between columns 125 and 126, where the flat numbers start again.
   - *The Dev mode's Plots list* shows the twelve plots nearest yours, and any other by its name.
   - *The website's map* holds the two columns beside Main Street however many are open, and says so, because everyone who opens it
     downloads the file (`ring_plots::web_ship`).
@@ -1195,8 +1195,9 @@ F9 comes last.
   degrees across a joint until then, which shows only when you look into a neighbour's rooms.
 - **F8, small numbers all the way round (M).** The count moves with you from block to block, so the far side is as
   fine as home. The flat numbers also start again half way round, between columns 125 and 126. Walking over that line, being drawn
-  there, and who and what the server says is near are right already (`moves::apart`, `counted_both_ways`). Still to do before a
-  home there is given out: directions, the reach of an arm or a blow, and the room light, each of which takes the long way round.
+  there, directions, the room light, a friend a step past it, and who and what the server says is near are right already
+  (`humanity_core::round_the_ring`). Still to do: the walls between you and somebody past it are not
+  asked about when you strike at them.
 - **F9, the spin, felt and seen (M; asked for 2026-12-23).** Today aboard has one weight, 9.81 straight down
   (`gravity_m_s2`), and nothing turns the ring against the stars. The flat numbers know the axis, so:
   - *Weight* is the spin squared times the distance from the axis: 9.79 m/s2 on the floor at a turn in 96 s, 1.3% less

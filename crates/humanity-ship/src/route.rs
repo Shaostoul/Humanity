@@ -44,6 +44,7 @@ use std::cmp::Ordering;
 use std::collections::{BTreeMap, BinaryHeap, HashMap};
 
 use glam::{Vec2, Vec3};
+use humanity_core::round_the_ring::counted_near;
 
 use crate::crowd_nav::mesh::{FloorRect, Footprint, NavInput, NavMesh};
 use crate::crowd_nav::path::find_path;
@@ -164,6 +165,8 @@ pub struct Ways {
     walls: Vec<WallSegment>,
     /// Which walls are where.
     wall_near: Near,
+    /// How far it is right round the ring's floor (`ShipStructure::round_m`), whose numbers start again half way round.
+    pub round_m: Option<f32>,
     footprints: Vec<Footprint>,
     /// What each floor's walk stands on, by place and floor.
     ground: Vec<Vec<Vec<FloorRect>>>,
@@ -376,16 +379,17 @@ impl Ways {
             by_id.entry(p.id.clone()).or_insert(i);
         }
         let of_place = vec![Vec::new(); places.len()];
-        let mut ways = Ways { meshes, places, nodes: Vec::new(), edges: Vec::new(), of_place, by_id, walls, wall_near, footprints: footprints.to_vec(), ground };
+        let mut ways = Ways { meshes, places, nodes: Vec::new(), edges: Vec::new(), of_place, by_id, walls, wall_near, round_m: ship.round_m(), footprints: footprints.to_vec(), ground };
         // Through every door: a step a metre inside each end, on the floor, and the line between them
-        // through the door's two mouths.
+        // through the door's two mouths. The line is counted on from the first end, where the far one may be past
+        // half way round and stand among its own place's numbers.
         for d in &report.doors {
             let (Some(pa), Some(pb)) = (ways.place_index(&d.from), ways.place_index(&d.to)) else { continue };
             let floor_of = |i: usize, p: [f32; 3]| Vec3::new(p[0], ways.places[i].min.y, p[2]);
             let (sa, sb) = (floor_of(pa, d.steps[0]), floor_of(pb, d.steps[1]));
             let (ma, mb) = (Vec3::new(d.mouths[0][0], sa.y, d.mouths[0][2]), Vec3::new(d.mouths[1][0], sb.y, d.mouths[1][2]));
             let a = ways.push_node(sa, pa);
-            let b = ways.push_node(sb, pb);
+            let b = ways.push_node(counted_near(sb, ways.places[pb].min, ways.round_m), pb);
             let line = vec![sa, ma, mb, sb];
             let length_m = line_length(&line);
             ways.edges.push(WayEdge { a, b, by: By::Door, length_m, time_s: length_m / WALK_MPS, line });
@@ -533,6 +537,7 @@ impl Ways {
             if door.by != By::Door {
                 continue;
             }
+            let p = counted_near(p, door.line[0], self.round_m);
             let Some((d2, i, _)) = nearest_on(&door.line, f32::INFINITY, p) else { continue };
             if d2 > IN_A_DOOR_M * IN_A_DOOR_M || door.a == n || door.b == n {
                 continue;
@@ -668,7 +673,10 @@ impl Ways {
             if edge.a != from {
                 pts.reverse();
             }
-            line.extend(pts.into_iter().skip(1));
+            // The line goes on counting the way it came, past half way round too.
+            let last = line[line.len() - 1];
+            let on = counted_near(pts[0], last, self.round_m) - pts[0];
+            line.extend(pts.into_iter().skip(1).map(|p| p + on));
             let was = self.nodes[from].at.y;
             length_m += edge.length_m;
             // Where it ends: a door's metres count to the place it leads into, so a walk goes on in

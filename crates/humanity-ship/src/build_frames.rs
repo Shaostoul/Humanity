@@ -37,7 +37,7 @@
 //! metres is good to that tenth of a millimetre, and the relay keeps it exact in the frame's.
 
 use humanity_core::ecs::components::Transform;
-use crate::moves::counted_both_ways;
+use humanity_core::round_the_ring::counted_both_ways;
 use crate::ring_plots::pod_plot;
 use crate::ship_structure::{Plot, ShipStructure, ShipZone, HOME_ZONE_ID};
 use crate::zone_finder::Near;
@@ -248,7 +248,7 @@ impl BuildFrames {
         for (i, f) in frames.iter().enumerate() {
             by_id.entry(f.id.clone()).or_insert(i);
         }
-        BuildFrames { frames, near, by_id, round_m: ship.floor.map(|f| f.round_m() as f32) }
+        BuildFrames { frames, near, by_id, round_m: ship.round_m() }
     }
 
     /// A frame's place in the list, by its id.

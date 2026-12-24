@@ -104,11 +104,16 @@ impl ShipRooms {
         Self { boxes, near, at: None }
     }
 
-    /// Those within `ROOMS_NEAR_M` of `eye` (ship metres), in the ship's order.
-    fn round(&self, eye: Vec3) -> Vec<RoomBox> {
+    /// Those within `ROOMS_NEAR_M` of `eye` (ship metres), in the ship's order; on a ring `round_m` round, those over the line
+    /// half way round it too, where its numbers start again, counted on from the eye.
+    fn round(&self, eye: Vec3, round_m: Option<f32>) -> Vec<RoomBox> {
         let r = ROOMS_NEAR_M;
-        let away = |b: &RoomBox| (b.min.x - eye.x).max(eye.x - b.max.x).max(b.min.z - eye.z).max(eye.z - b.max.z);
-        self.near.around([eye.x - r, eye.z - r, eye.x + r, eye.z + r]).into_iter().map(|i| &self.boxes[i]).filter(|b| away(b) <= r).cloned().collect()
+        let near = |at: Vec3| {
+            let away = move |b: &RoomBox| (b.min.x - at.x).max(at.x - b.max.x).max(b.min.z - at.z).max(at.z - b.max.z);
+            let there = self.near.around([at.x - r, at.z - r, at.x + r, at.z + r]);
+            there.into_iter().map(|i| &self.boxes[i]).filter(move |b| away(b) <= r).map(move |b| b.shifted(eye - at)).collect::<Vec<_>>()
+        };
+        humanity_core::round_the_ring::counted_both_ways(eye, r, round_m).flat_map(near).collect()
     }
 }
 
@@ -121,7 +126,8 @@ fn give_rooms(state: &mut EngineState) {
         return;
     }
     state.ship_rooms.at = Some(eye);
-    let near = state.ship_rooms.round(eye);
+    let round_m = state.gui_state.build.ship_structure.as_ref().and_then(|s| s.round_m());
+    let near = state.ship_rooms.round(eye, round_m);
     gpu!(state).renderer.set_room_gi_rooms(near);
 }
 
@@ -452,13 +458,18 @@ mod tests {
         assert!(home.len() > 10, "the home has rooms");
         let door = ship.home_plot().map(|p| Vec3::new(p.origin.0, p.origin.1 + 1.7, p.origin.2 + 10.0)).expect("a home stands");
         let all = ShipRooms::of(boxes.clone());
-        let near = all.round(door);
+        let near = all.round(door, None);
         assert!(near.len() < boxes.len(), "{} of {}", near.len(), boxes.len());
         assert!(home.iter().all(|b| near.contains(b)), "the whole home is among them");
         let off = |b: &RoomBox, eye: Vec3| (b.min.x - eye.x).max(eye.x - b.max.x).max(b.min.z - eye.z).max(eye.z - b.max.z);
         assert!(boxes.iter().filter(|b| off(b, door) <= ROOMS_NEAR_M).count() == near.len(), "every one that near, and no other");
-        let far = all.round(door + Vec3::X * 900.0);
+        let far = all.round(door + Vec3::X * 900.0, None);
         assert!(!far.is_empty() && !home.iter().any(|b| far.contains(b)), "900 m along the ship its rooms are others: {}", far.len());
+        // On a ring that comes round again 60 m past the farthest wall of your home, the home stands on its other side too.
+        let round_m = 2.0 * (door.z + 60.0);
+        let past = all.round(Vec3::new(door.x, door.y, -round_m / 2.0), Some(round_m));
+        let over = |b: &&RoomBox| past.contains(&b.shifted(Vec3::NEG_Z * round_m));
+        assert!(home.iter().all(|b| over(b)), "over the line half way round, {} of the home's {} rooms", home.iter().filter(|b| over(*b)).count(), home.len());
     }
 
     /// The shipped ship: every detected room becomes a box with sane

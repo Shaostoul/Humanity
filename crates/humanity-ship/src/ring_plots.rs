@@ -276,7 +276,8 @@ pub fn web_ship(data_dir: &Path) -> Result<(ShipStructure, bool), String> {
     Ok((world_ship_of(data_dir, &homes)?.assemble(design, "r0-32-0")?, partly))
 }
 
-fn world_ship_of(data_dir: &Path, homes: &Homes) -> Result<ShipStructure, String> {
+/// `world_ship` with these homes open.
+pub(crate) fn world_ship_of(data_dir: &Path, homes: &Homes) -> Result<ShipStructure, String> {
     let drums = Drums::load(data_dir)?;
     let data = GenData::load(data_dir)?;
     let order = &data

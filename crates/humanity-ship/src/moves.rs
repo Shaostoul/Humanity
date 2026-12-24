@@ -186,24 +186,10 @@ impl MoveDecl {
 }
 
 /// Distance across the floor (x and z), metres. `round_m`: how far it is right round the ring's floor, whose
-/// numbers start again half way round (`Floor::nearest_z`); the distance is the shorter way then.
+/// numbers start again half way round (humanity_core::round_the_ring); the distance is the shorter way then.
 pub fn floor_distance(a: Vec3, b: Vec3, round_m: Option<f32>) -> f32 {
-    let d = apart(a, b, round_m);
+    let d = humanity_core::round_the_ring::apart(a, b, round_m);
     (crate::det_math::powi(d.x, 2) + crate::det_math::powi(d.z, 2)).sqrt()
-}
-
-/// From `b` to `a`, metres, the shorter way round the ring (`floor_distance`).
-pub fn apart(a: Vec3, b: Vec3, round_m: Option<f32>) -> Vec3 {
-    let d = a - b;
-    let short = round_m.filter(|r| *r > 0.0).map_or(d.z, |r| d.z - (d.z / r).round() * r);
-    Vec3::new(d.x, d.y, short)
-}
-
-/// `p`, and where it comes within `m` metres of the line half way round, where the ring's numbers start again, `p` as it is
-/// counted on that line's other side too: whoever looks for what is near looks from both.
-pub fn counted_both_ways(p: Vec3, m: f32, round_m: Option<f32>) -> impl Iterator<Item = Vec3> {
-    let other = round_m.filter(|r| *r > 0.0 && p.z.abs() + m > r / 2.0).map(|r| Vec3::new(p.x, p.y, p.z - r.copysign(p.z)));
-    std::iter::once(p).chain(other)
 }
 
 // ── Reach by storey (ship homes increment 7) ──────────────────────────────────────────────────
@@ -302,21 +288,6 @@ pub mod fixtures {
 mod tests {
     use super::fixtures::*;
     use super::*;
-
-    /// Half way round a ring its numbers start again: two people 2 m apart across that line are 2 m apart, and either is looked
-    /// for from both sides. Far from the line, and on a ship that is no ring, nothing changes.
-    #[test]
-    fn two_people_across_the_line_half_way_round_are_near_each_other() {
-        let (round, x) = (14_364.0_f32, 5.0);
-        let (a, b) = (Vec3::new(x, 1.7, round / 2.0 - 1.0), Vec3::new(x, 1.7, 1.0 - round / 2.0));
-        assert!((apart(a, b, Some(round)) - Vec3::new(0.0, 0.0, -2.0)).length() < 0.01, "{}", apart(a, b, Some(round)));
-        assert!((floor_distance(b, a, Some(round)) - 2.0).abs() < 0.01);
-        assert!(apart(a, b, None).length() > 14_000.0);
-        let seen: Vec<Vec3> = counted_both_ways(a, 50.0, Some(round)).collect();
-        assert!(seen.len() == 2 && (seen[1] - b).length() < 2.01, "{seen:?}");
-        assert_eq!(counted_both_ways(Vec3::ZERO, 50.0, Some(round)).count(), 1);
-        assert_eq!(counted_both_ways(a, 50.0, None).count(), 1);
-    }
 
     /// The rules are read from DISK first: a data folder whose file says something else is what
     /// loads (an admin's edit takes effect without a rebuild), and a data folder without the file,

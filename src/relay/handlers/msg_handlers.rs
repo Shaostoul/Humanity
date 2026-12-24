@@ -3635,8 +3635,9 @@ pub async fn handle_game_interact(
 
     // Within the reach of every interaction (5 m) and on the player's storey: the shared reach
     // rule (crates/humanity-ship/src/moves.rs `in_reach`, ship homes increment 7), so nothing on the floor above
-    // or below is in reach through the slab between.
-    let (eye, at) = (glam::Vec3::from(player_pos), glam::Vec3::from(target.position));
+    // or below is in reach through the slab between. Past half way round the ring too (`counted_near`).
+    let eye = glam::Vec3::from(player_pos);
+    let at = humanity_core::round_the_ring::counted_near(target.position.into(), eye, world.round_m);
     if !humanity_ship::moves::in_reach(eye, at, humanity_ship::moves::INTERACT_REACH_M) {
         let dist = eye.distance(at);
         let same_floor = humanity_ship::moves::on_my_storey(eye.y, at.y);
@@ -3874,7 +3875,8 @@ pub async fn handle_game_query_entity(
 
     // Within 20 m and on the player's storey (the shared reach rule, crates/humanity-ship/src/moves.rs
     // `in_reach`, ship homes increment 7): what stands on another floor is out of range.
-    let (eye, at) = (glam::Vec3::from(player_pos), glam::Vec3::from(target.position));
+    let eye = glam::Vec3::from(player_pos);
+    let at = humanity_core::round_the_ring::counted_near(target.position.into(), eye, world.round_m);
     if !humanity_ship::moves::in_reach(eye, at, ENTITY_DETAIL_RANGE_M) {
         drop(world);
         send_game_private(state, my_key, &serde_json::json!({
