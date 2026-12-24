@@ -27,6 +27,13 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, stains, scorch marks and footprints
+
+What a person sees: rings where cups stood, scuffs in doorways, black ground under a campfire, and prints in snow, mud
+and wet ground that fade with each step. Settings > Graphics > Light and sky > "Surface marks". For modders:
+`data/marks/`. Updated in the commit: FEATURES.md, hot-reload.md, open-sky.md, renderer-roadmap.md, surface-marks.md.
+Out of date: nothing known.
+
 ### 2026-12-23, shade under roofs and trees, and ground that gets wet and snowed on
 
 What a person sees: on a planet a closed hut is dark inside and a porch has shade; rain darkens the ground that is

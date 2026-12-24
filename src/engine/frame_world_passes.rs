@@ -509,6 +509,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                         v.position[2] = p.z;
                     }
                 }
+                // Pass 0.845: the marks on surfaces near the player (engine/marks.rs).
+                crate::engine::marks::run(state);
                 // Pass 0.85: TEMPORAL ANTI-ALIASING's frame start (renderer/taa.rs): this
                 // frame's jitter, last frame's matrices in this frame's render space, and
                 // whether the history survives. The scene list is the home's contents put

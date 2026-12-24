@@ -76,7 +76,8 @@ hollows of level ground, flat water with the drops' rings while it rains. Snow: 
 first, nothing steeper than about 50 degrees. People get wet and gather no snow, since they move.
 
 **Limits.** One figure for everywhere near the player, so a slope to the north keeps its snow no longer than
-one to the south. Snow has no thickness of its own and takes no footprints (rung 6, decals).
+one to the south. Snow has no thickness of its own; feet mark it by shading alone
+([surface-marks.md](surface-marks.md)).
 
 ## 5. How to check it
 

@@ -502,6 +502,18 @@ impl Pipeline {
                         ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
                         count: None,
                     },
+                    // The marks on surfaces (2026-12-23, renderer/surface_marks.rs): the fragment stage's
+                    // seventh storage buffer of 8.
+                    wgpu::BindGroupLayoutEntry {
+                        binding: 14,
+                        visibility: wgpu::ShaderStages::FRAGMENT,
+                        ty: wgpu::BindingType::Buffer {
+                            ty: wgpu::BufferBindingType::Storage { read_only: true },
+                            has_dynamic_offset: false,
+                            min_binding_size: None,
+                        },
+                        count: None,
+                    },
                 ],
             });
 
@@ -4365,6 +4377,8 @@ pub fn camera_bind_group(
             // The colour pyramid behind the films and its sampler (2026-11-13, renderer/film_blur.rs).
             wgpu::BindGroupEntry { binding: 12, resource: wgpu::BindingResource::TextureView(shadows.film_behind) },
             wgpu::BindGroupEntry { binding: 13, resource: wgpu::BindingResource::Sampler(shadows.film_sampler) },
+            // The marks on surfaces (2026-12-23, renderer/surface_marks.rs).
+            wgpu::BindGroupEntry { binding: 14, resource: shadows.marks.buffer().as_entire_binding() },
         ],
     })
 }
@@ -4384,6 +4398,7 @@ pub struct ShadowAtlasBinding<'a> {
     /// frame and bound by the same callers, so it rides here rather than widen every call.
     pub film_behind: &'a wgpu::TextureView,
     pub film_sampler: &'a wgpu::Sampler,
+    pub marks: &'a super::surface_marks::SurfaceMarks,
 }
 
 /// TEMPORAL ANTI-ALIASING'S MOTION LINT (2026-11-13, renderer/taa.rs): every megashader PSO that

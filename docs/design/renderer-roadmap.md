@@ -58,7 +58,7 @@ stopped, because `docs/PRIORITIES.md` never named it. It does now.
 | 5a Real light units, eye adaptation | **Built** (2026-12-22, [lighting.md](lighting.md) 2.1 and 2.8) |
 | 5 The sky's real twilight (BUG-141) | **Built** (2026-12-22, [atmosphere-and-sky.md](atmosphere-and-sky.md) 2.2), rows O2 and O4 with it |
 | 5c HDR output | Not built |
-| 6 Decals | Not built (the "decal" in the terrain code is a road's height above the ground) |
+| 6 Decals | **Built** (2026-12-23, [surface-marks.md](surface-marks.md)): stains, scorches, prints and scuffs as shapes in data, laid on before the light. Pictures (posters, signs) are not built |
 | 7 Surface relief | Not built |
 | 8 Depth of field, motion blur, photo mode | Not built |
 | 9 Ambient occlusion indoors, volumetric fog, order-independent transparency, colour grading | Not built |
@@ -159,7 +159,7 @@ four corrections (marked).
 | Indirect specular (reflections) | **none anywhere except the water** (correction: not only indoors) | `80-fragment-shared.wgsl`: `ambient = albedo * indirect * ao`, diffuse only; outdoors a metal or a wet surface reflects no sky; room probes carry irradiance only (`room_probes.rs`); the water samples the sky table itself |
 | Material lobes | one GGX lobe plus foliage transmission and the hair's Marschner lobes; no subsurface, sheen, clearcoat or anisotropy | `50-brdf.wgsl`; grep finds none of them |
 | Material textures | the ground (colour and normal layers), garments and hair (colour and normal packed side by side); most surfaces are procedural types with one albedo slot | `00-bindings-vertex.wgsl`, `materials.rs` |
-| Decals | none | grep |
+| Decals | `renderer/surface_marks.rs`, `87-marks.wgsl` | [surface-marks.md](surface-marks.md) |
 | Light units | real since 2026-12-22: lamps in lumens, the Sun in lux; colour is RGB, not a temperature | `light.rs` (`units`), `data/lighting/light_types.ron` |
 | Exposure | from the picture itself, by a histogram, since 2026-12-22 (until then fixed constants per shader) | `exposure.rs`, `data/lighting/exposure.ron` |
 | White | from the light where the eye is, part of the way, since 2026-12-23 (until then every light kept its full colour) | `eye_white.rs`, the same file |
@@ -631,6 +631,9 @@ since 2026-12-22 (hdr-scene-target.md section 8).
   silent failure.
 
 ## 7. Decals
+
+Built 2026-12-23 another way than planned below ([surface-marks.md](surface-marks.md)): the shapes are worked
+out instead of read from an atlas, and found through a hashed grid of the world instead of the light tiles.
 
 - **The 2030 technique**: **clustered decals** evaluated in the forward pass before lighting, binned in
   the same grid as the lights, from one atlas (Persson 2013, "Practical Clustered Shading",

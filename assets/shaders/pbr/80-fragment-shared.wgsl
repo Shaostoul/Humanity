@@ -676,11 +676,21 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     // Fresnel reflectance at normal incidence
     // Dielectrics: 0.04, metals: tinted by albedo
     var on_it = Covered(base, s.normal, s.metallic, s.roughness, 1.0, mix(vec3<f32>(0.04), base, s.metallic));
+    let holds = cover_holds(material_type, out_alpha, screen_emitter);
+    let footprint = max(length(s.wp_dx), length(s.wp_dy));
+    // The stains and prints on it (87-marks.wgsl): not on people, who move over them.
+    var marked = Marked(on_it, 0.0, vec3<f32>(0.0));
+    if (holds > 0.0 && holds < 1.5) {
+        marked = marks_on(in.world_position, normalize(in.world_normal), footprint, on_it);
+        on_it = marked.on;
+    }
     // As the rain and the snow leave it (84-ground-cover.wgsl).
     if (camera.cover_place.w > 0.5 && dot(frag_up, frag_up) >= 0.5) {
-        let holds = cover_holds(material_type, out_alpha, screen_emitter);
-        let footprint = max(length(s.wp_dx), length(s.wp_dy));
-        on_it = ground_cover(in.world_position, normalize(in.world_normal), normalize(frag_up), in.clip_position.xy, footprint, holds, on_it);
+        on_it = ground_cover(in.world_position, normalize(in.world_normal), normalize(frag_up), in.clip_position.xy, footprint, holds, marked.trodden, on_it);
+    }
+    // A print is pressed into the snow as into the mud, so it leans the surface last.
+    if (dot(marked.lean, marked.lean) > 0.0) {
+        on_it.normal = normalize(on_it.normal + marked.lean);
     }
     let normal = on_it.normal;
     let albedo = on_it.albedo;

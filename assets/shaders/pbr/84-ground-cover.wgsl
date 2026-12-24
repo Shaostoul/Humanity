@@ -50,7 +50,7 @@ fn drop_rings(at: vec2<f32>, clock: f32) -> vec2<f32> {
 
 // The surface as the weather leaves it. `p` is the place, `up` straight up, `flat_n` the mesh's own normal
 // (the bumps of `normal` are what the water and the snow lie over), `holds` is `cover_holds`.
-fn ground_cover(p: vec3<f32>, flat_n: vec3<f32>, up: vec3<f32>, frag_xy: vec2<f32>, footprint: f32, holds: f32, base: Covered) -> Covered {
+fn ground_cover(p: vec3<f32>, flat_n: vec3<f32>, up: vec3<f32>, frag_xy: vec2<f32>, footprint: f32, holds: f32, trodden: f32, base: Covered) -> Covered {
     var out = base;
     let cover = camera.ground_cover;
     let rise = dot(flat_n, up);
@@ -107,7 +107,7 @@ fn ground_cover(p: vec3<f32>, flat_n: vec3<f32>, up: vec3<f32>, frag_xy: vec2<f3
     // SNOW lies on what faces up, first in the hollows, and hides what is under it once it is a few
     // centimetres deep. It slides off what is steeper than about 50 degrees.
     if (cover.z > 0.0 && holds < 1.5) {
-        let lies = cover.z * smoothstep(0.55, 0.8, dot(normalize(mix(flat_n, base.normal, 0.5)), up)) * open;
+        let lies = cover.z * smoothstep(0.55, 0.8, dot(normalize(mix(flat_n, base.normal, 0.5)), up)) * open * (1.0 - 0.6 * trodden);
         let white = smoothstep(0.0, 0.02, lies - 0.03 * rolls);
         out.albedo = mix(out.albedo, SNOW_ALBEDO * (0.94 + 0.06 * rolls), white);
         out.normal = normalize(mix(out.normal, normalize(mix(base.normal, flat_n, 0.7)), white));

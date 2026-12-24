@@ -803,7 +803,7 @@ impl Renderer {
             &self.tile_indices_buffer,
             &self.env_regions_buffer,
             &self.room_gi,
-            self.local_shadows.colour_binding(&self.film_blur),
+            self.local_shadows.colour_binding(&self.film_blur, &self.surface_marks),
         )
     }
 

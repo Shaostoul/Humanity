@@ -434,6 +434,31 @@ fn draw_local_shadows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hi
     }
 }
 
+/// Surface marks (2026-12-23, renderer/surface_marks.rs, docs/design/surface-marks.md): how many stains and
+/// prints are drawn, and how far off.
+fn draw_surface_marks(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
+    use crate::gui::widgets::Hint;
+    ui.label(RichText::new(t("graphics.surface_marks")).color(theme.text_secondary()).strong());
+    crate::gui::widgets::fitted_grid("surface_marks_levels", 2, ui).show(ui, |ui| {
+        for level in crate::renderer::surface_marks::levels() {
+            let sel = state.prefs.settings.surface_marks == level.id;
+            let name = t_dyn(&format!("graphics.surface_marks_choice.{}", level.id));
+            if ui.selectable_label(sel, RichText::new(name).size(theme.font_size_small)).hint("graphics.surface_marks_level_hint").clicked() && !sel {
+                state.prefs.settings.surface_marks = level.id.clone();
+                state.prefs.settings_dirty = true;
+            }
+            let words = if level.most == 0 {
+                t("graphics.surface_marks_level_off").to_string()
+            } else {
+                tf("graphics.surface_marks_level", &[("most", &level.most.to_string()), ("reach", &format!("{:.0}", level.reach_m))])
+            };
+            muted(ui, theme, words);
+            ui.end_row();
+        }
+    });
+    graphics_hint(ui, theme, hint, "surface_marks");
+}
+
 /// Far gardens (2026-12-21, renderer/plant_impostors.rs, docs/design/plant-impostors.md): on, past the
 /// gardens' 3D models their trees and bushes go on as pictures of themselves, lit live, to the far
 /// side of the ship's floor; off, a garden there is its soil and beds. A picture's memory is worked
@@ -855,6 +880,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         draw_bounced_light_detail(ui, theme, state, hint);
         // Mirror reflections (2026-11-21, docs/design/mirrors.md): its own file.
         mirrors::draw_mirror_reflections(ui, theme, state, hint);
+        draw_surface_marks(ui, theme, state, hint);
         if widgets::labeled_slider(ui, theme, t("graphics.shadow_strength"), &mut state.prefs.settings.shadow_strength, 0.0..=1.0) {
             state.prefs.settings_dirty = true;
         }

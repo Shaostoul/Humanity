@@ -326,6 +326,12 @@ pub fn warmth_at(world: &hecs::World, registry: Option<&BlueprintRegistry>, body
     absorbed
 }
 
+/// Where every fire on `body` stands, burning or out, in the body's frame: the ground it has blackened
+/// (engine/marks.rs).
+pub fn places<'w>(world: &'w hecs::World, body: &str) -> Vec<DVec3> {
+    world.query::<(&Transform, &PlanetSite, &FireFuel)>().iter().filter(|(_, site, _)| site.body == body).map(|(tf, site, _)| site.to_body(tf.position)).collect()
+}
+
 /// Does a finished built piece on `body` stand between the points `from` and
 /// `to` (both in the body's frame, f64), so that the heat a fire radiates from
 /// one does not reach the other? `fire` is the radiating piece itself, never

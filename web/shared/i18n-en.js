@@ -23699,6 +23699,16 @@ window.HOS_I18N_EN = {
     "terrain_patch_budget_hint": "The most ground pieces the terrain keeps at once. Higher: detail holds across more of the horizon, in more video memory; lower: distant ground softens sooner.",
     "terrain_detail_distance": "Fine ground detail distance",
     "terrain_detail_distance_hint": "How far the fine surface detail (rock grain, waves, small texture) stays visible. Higher: crisper distant ground.",
+    "surface_marks": "Surface marks",
+    "surface_marks_choice": {
+      "full": "Full",
+      "off": "Off",
+      "simplified": "Simplified"
+    },
+    "surface_marks_hint": "Stains, scorch marks, footprints and mud, drawn onto floors and ground. Your feet leave prints in snow and wet ground, and carry the wet and the mud indoors until they are clean.",
+    "surface_marks_level": "Draws the nearest {{most}} marks, up to {{reach}} m from you.",
+    "surface_marks_level_hint": "Choose how many marks are drawn. The line beside each level says how many and how far.",
+    "surface_marks_level_off": "No marks and no prints: no time at all.",
     "terrain_builds_per_frame": "Terrain stream speed (pieces a frame)",
     "terrain_builds_per_frame_hint": "How many ground pieces are built each frame while new ground streams in, during a descent for example. Higher: the ground sharpens sooner, using more of the processor's time on those frames.",
     "tree_model_distance": "{{tree}}: 3D models within (m)",
