@@ -15,6 +15,7 @@ struct Piece {
     size: vec4<f32>,
     // How white its water is, per metre of it; how much the air holds its drops back; free
     look: vec4<f32>,
+    another: vec4<f32>,
     // Its first bit, how many of them to show, the first of its groups of 64, 1 for a jet
     bits: vec4<u32>,
 }

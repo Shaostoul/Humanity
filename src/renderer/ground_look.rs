@@ -52,7 +52,7 @@ fn f16_to_f32(h: u16) -> f32 {
     match exp {
         0 => sign * frac * 2f32.powi(-24),
         31 => sign * f32::INFINITY,
-        e => sign * (1.0 + frac / 1024.0) * 2f32.powi(e - 15),
+        e => sign * (1.0 + frac / 1024.0) * 2f32.powi(e - 14),
     }
 }
 

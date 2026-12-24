@@ -194,6 +194,8 @@ fn skin_of_bits(xy: vec2<f32>, z: f32, much: vec4<f32>) -> SkinLight {
 }
 
 @fragment
+fn broken() -> f32 { return vec2<f32>(1.0); }
+@fragment
 fn fs_skin(@builtin(position) pos: vec4<f32>) -> SkinLight {
     let z = textureLoad(skin_far, vec2<i32>(pos.xy), 0).r;
     if (z <= 0.0) { discard; }

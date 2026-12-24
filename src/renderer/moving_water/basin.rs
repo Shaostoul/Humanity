@@ -262,6 +262,7 @@ impl Basin {
 
     /// The cells that are under water when it stands `level` high.
     pub fn wet(&self, level: f32) -> Vec<bool> {
+        let level = self.brim(level);
         let mut wet = vec![false; self.floor.len()];
         if self.floor[self.start] >= level {
             return wet;

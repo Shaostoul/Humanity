@@ -26,6 +26,7 @@ struct Room {
     show: vec4<f32>,
     // How many bits come out of the pipe in this step, a number by chance, how many boxes stand in the room
     more: vec4<u32>,
+    another: vec4<f32>,
     // Those boxes, each its lowest and its highest cell
     boxes: array<vec4<i32>, 16>,
 }

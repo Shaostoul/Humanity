@@ -98,7 +98,7 @@ impl Pieces {
 
     /// The pieces a list of names means: a name, or the front of several ("stream" is stream_1, stream_2 and on).
     pub fn meant(&self, names: &[String]) -> Vec<String> {
-        let of = |n: &String| self.named.keys().filter(|k| *k == n || k.strip_prefix(n.as_str()).is_some_and(|r| r.starts_with('_'))).cloned().collect::<Vec<_>>();
+        let of = |n: &String| self.named.keys().filter(|k| *k == n).cloned().collect::<Vec<_>>();
         names.iter().flat_map(of).collect()
     }
 }
