@@ -212,9 +212,25 @@ pub struct Route {
 }
 
 impl Route {
-    /// What it rides: a tram, else a lift, else nothing.
-    pub fn rides(&self) -> Option<By> {
-        [By::Tram, By::Lift].into_iter().find(|by| self.legs.iter().any(|l| l.by == *by))
+    /// What it rides.
+    pub fn rides(&self) -> Rides {
+        let any = |by: By| self.legs.iter().any(|l| l.by == by);
+        Rides { lift: any(By::Lift), tram: any(By::Tram) }
+    }
+}
+
+/// What a way rides: a lift, a tram, both, or neither (a walk). Until 2026-12-24 it was the one or the
+/// other, a tram hiding the lifts, so a way by tram alone was said to be "by lift and tram" (BUG-740).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Rides {
+    pub lift: bool,
+    pub tram: bool,
+}
+
+impl Rides {
+    /// Neither: all of it is on foot.
+    pub fn none(self) -> bool {
+        !self.lift && !self.tram
     }
 }
 
