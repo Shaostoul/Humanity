@@ -5332,8 +5332,8 @@ Air is seen when something in it catches light: dust in a sunbeam through a wind
 - Design: docs/design/lit-air.md
 
 ### Marks on Surfaces (2026-12-23)
-Places show they are lived in: a ring where a cup stood, a splash by the sink, scuffs in a doorway, black ground under a campfire. Feet leave prints in snow and wet ground, and carry mud onto the next floor, fainter each step. A mark is part of the surface before light falls on it, so a wet one shines and a print has a lit side. No pictures: each kind is a shape in data, sharp at any distance. Settings > Graphics > Light and sky > "Surface marks".
-- Native: `src/renderer/surface_marks.rs`, `src/engine/marks.rs`
+Places show they are lived in: a ring where a cup stood, a splash by the sink, scuffs in a doorway, black ground under a campfire. Feet leave prints in snow and wet ground, and carry mud onto the next floor, fainter each step. Grass leans away from them, springs back, and keeps a path for some minutes. A mark is part of the surface before light falls on it, so a wet one shines and a print has a lit side. No pictures: each kind is a shape in data, sharp at any distance. Settings > Graphics > Light and sky > "Surface marks".
+- Native: `src/renderer/surface_marks.rs`, `src/engine/marks.rs`, `src/engine/tread.rs` (grass)
 - Shaders: `assets/shaders/pbr/87-marks.wgsl`
 - Data: `data/marks/` (`kinds.ron`, `feet.ron`, `placed.ron` reload live; `levels.ron`)
 - Design: docs/design/surface-marks.md

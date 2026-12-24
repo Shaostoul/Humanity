@@ -98,7 +98,7 @@ has a design of its own elsewhere, which this plan had not named.
 | 6 | Smoke, steam and dust ignore lamps and cut hard lines into walls | Soft edges, and light from the lamps | 0.2 to 0.6 ms | Block 2 |
 | 7* | The sea mirrors only the sky, the seabed never bends, and clear glass bends nothing (`docs/design/water-rendering.md`) | Refraction and reflection from the scene's copy; caustics | 0.3 to 0.8 ms | Block 5 |
 | 8* | Small objects seem to float (`docs/design/local-light-shadows.md`): **built** 2026-12-23 ([near-shade.md](near-shade.md)) | Contact shadows, a short march through the depth | 0.8 to 2.1 ms | nothing more: it works on the finished picture |
-| 9 | Grass does not part around feet | A small map of who is walking where | under 0.1 ms | Nothing |
+| 9 | **Built** (2026-12-23, [surface-marks.md](surface-marks.md)): grass leans away from feet, springs back, and keeps a path for some minutes | | | |
 
 Row 1 joins rung 0, since both are about how a model's pictures are read. Rows 3, 4 and 5 are one piece of
 work on one map, and come after rung 5. Unreal effects (teleports, shields, holograms, portals, cartoon

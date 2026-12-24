@@ -110,6 +110,7 @@ pub mod frame_lock;
 pub mod geom;
 pub mod held_light;
 pub mod marks;
+pub(crate) mod tread;
 pub mod air;
 pub mod home_meshes;
 /// The home's reuses and the reuse switch (2026-11-13): when the home, its garden and its stock

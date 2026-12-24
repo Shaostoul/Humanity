@@ -1,6 +1,7 @@
 # Surface marks: stains, scorches, prints and wear
 
-Code: `src/renderer/surface_marks.rs`, `assets/shaders/pbr/87-marks.wgsl`, `src/engine/marks.rs`.
+Code: `src/renderer/surface_marks.rs`, `assets/shaders/pbr/87-marks.wgsl`, `src/engine/marks.rs`,
+`src/engine/tread.rs` (grass), `grass_leans` in `assets/shaders/pbr/00-bindings-vertex.wgsl`.
 Data: `data/marks/` (`kinds.ron`, `feet.ron`, `placed.ron`, `levels.ron`).
 Checked against the code: 2026-12-23.
 
@@ -29,10 +30,21 @@ takes a softer one and dirties the soles, and dirty or wet soles then mark the n
 Prints fade over the second half of their life and the oldest go first past `keep`. Only people near enough to
 have their feet solved leave them.
 
+## Grass
+
+On a planet the same steps push the grass over (`engine/tread.rs`, the numbers `grass` in `feet.ron`). Every tuft
+within 32 cm of a sole leans away from it and the way the foot goes, about its own foot, and stays down while
+the foot stands there. When it lifts, most of the lean springs back within seconds; the rest was broken down and
+rises over four minutes, so a walk through a meadow leaves a path that closes behind you.
+
+The lean is worked out for each tuft that is drawn, where its place is worked out anyway, from a grid of the
+steps near it: with no steps near, nothing is asked. It goes to the graphics card in two numbers a tuft already had to
+spare. Only the strands near the eye are tufts (22 m); the grass past them is part of the ground.
+
 ## Settings and modes
 
 Settings > Graphics > Surface marks: Full (512 marks to 60 m), Simplified (128 to 20 m), Off (nothing is worked
-out). The dev request `{"marks":"off"}` is the red twin.
+out, and grass stands still). The dev request `{"marks":"off"}` is the red twin.
 
 ## What it costs
 
@@ -49,5 +61,5 @@ is no more than the readings differ by themselves. (Measured 2026-12-23; not yet
 
 - Marks people make on purpose (paint, chalk, a poster or a sign): the kinds have no picture.
 - Blood, bullet marks and blade cuts: combat says where it hit, nothing asks for a mark there yet.
-- Prints of animals and tyres made as they move; other players' prints when their feet are not solved.
+- Prints of animals and tyres made as they move, and grass that parts for them; other players' prints when their feet are not solved.
 - Marks on things that move (a vehicle's mud).

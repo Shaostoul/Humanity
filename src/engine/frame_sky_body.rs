@@ -1205,6 +1205,10 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, b: &'static humani
             let radius = d.radius.max(1.0);
             let inst = &mut state.grass_instances;
             inst.clear();
+            // Where feet are and were (engine/tread.rs), in the same frame the grass below is placed in.
+            let now_s = humanity_systems::time::elapsed_now(&state.data_store);
+            let eye = ((render_off + rot_d * cam_local).as_vec3(), (rot_d * cam_dir).as_vec3());
+            let feet = state.marks.underfoot(&b.id, now_s, eye, |p| (render_off + rot_d * p).as_vec3(), |d| (rot_d * d).as_vec3());
             for t in &state.near_grass {
                 // Small-angle surface distance: the
                 // chord IS the arc under 30 m on a
@@ -1219,8 +1223,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, b: &'static humani
                 let base_local = t.dir * t.r_m;
                 let p = render_off + rot_d * base_local;
                 let up = (rot_d * t.dir).as_vec3().normalize();
-                inst.push(
-                    crate::renderer::mesh::GrassInstance {
+                let stands = crate::renderer::mesh::GrassInstance {
                         pos_fade: [
                             p.x as f32,
                             p.y as f32,
@@ -1240,8 +1243,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, b: &'static humani
                                 ::pack_color(t.color),
                             0.0,
                         ],
-                    },
-                );
+                };
+                inst.push(feet.as_ref().map_or(stands, |f| stands.leaning(f.lean(p.as_vec3(), up))));
             }
             let n = inst.len();
             let insts =

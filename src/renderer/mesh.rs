@@ -117,16 +117,31 @@ pub const INSTANCE_STRIDE: wgpu::BufferAddress = 48;
 #[repr(C)]
 #[derive(Copy, Clone, Debug, Pod, Zeroable)]
 pub struct GrassInstance {
-    /// xyz = render-space base position, w = 0 (the fade slot; grass is
-    /// opaque and never LOD-crossfades).
+    /// xyz = render-space base position, w = how far it leans along the first of [`Self::axes`], radians (0 stands).
     pub pos_fade: [f32; 4],
     /// xyz = render-space local radial UP (unit), w = drawn height in metres.
     pub up_scale: [f32; 4],
-    /// x = yaw about up (radians), y = wind phase, z = packed rgb, w = 0.
+    /// x = yaw about up (radians), y = wind phase, z = packed rgb, w = the lean along the second axis.
     pub grass: [f32; 4],
 }
 
 impl GrassInstance {
+    /// The two directions along the ground a lean is told in, `up` a unit vector: `grass_axes` in
+    /// 00-bindings-vertex.wgsl, which a test compares on a graphics card.
+    pub fn axes(up: glam::Vec3) -> [glam::Vec3; 2] {
+        let away = if up.y.abs() > 0.9 { glam::Vec3::X } else { glam::Vec3::Y };
+        let first = away.cross(up).normalize();
+        [first, up.cross(first)]
+    }
+
+    /// Lean it over: the way it goes is `lean`'s own, along the ground, and how far its length, radians.
+    pub fn leaning(mut self, lean: glam::Vec3) -> Self {
+        let [a, b] = Self::axes(glam::Vec3::new(self.up_scale[0], self.up_scale[1], self.up_scale[2]));
+        self.pos_fade[3] = lean.dot(a);
+        self.grass[3] = lean.dot(b);
+        self
+    }
+
     /// Pack a linear 0..1 rgb into one f32 as an exact integer
     /// `r*65536 + g*256 + b` (max 16,777,215 -- f32 holds every integer up
     /// to 2^24, so this is lossless in transport). The shader unpacks with
@@ -942,6 +957,70 @@ pub(crate) fn triangles_facing_against_their_normals(vertices: &[Vertex], indice
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A tuft leaned over on the graphics card (`grass_axes` and `grass_leans` in 00-bindings-vertex.wgsl) points
+    /// where `leaning` was told, wherever on the planet it stands. Seen red (2026-12-23) with the shader's second
+    /// axis turned round: "standing toward [0, 1, 0]: [-0.45482287, 0.87758255, -0.15160763], not [0.45482305, ...".
+    #[cfg(feature = "native")]
+    #[test]
+    fn a_tuft_leans_the_way_it_is_told_on_the_card() {
+        use crate::renderer::test_gpu;
+        use glam::Vec3;
+        use wgpu::util::DeviceExt;
+        let Some(gpu) = test_gpu::open(test_gpu::Ask::new("grass lean test")) else { return println!("no graphics card: not checked") };
+        let (device, queue) = (&gpu.device, &gpu.queue);
+        let ups = [Vec3::Y, Vec3::NEG_Y, Vec3::X, Vec3::new(0.3, 0.899, -0.2).normalize(), Vec3::new(0.2, 0.95, 0.1).normalize(), Vec3::new(-0.6, -0.1, 0.7).normalize()];
+        let cases: Vec<(Vec3, Vec3)> = ups.iter().flat_map(|&up| [0.5_f32, 1.2].map(|over| (up, up.cross(Vec3::new(0.3, 0.2, 0.9)).normalize() * over))).collect();
+        let tufts: Vec<GrassInstance> = cases
+            .iter()
+            .map(|&(up, lean)| GrassInstance { pos_fade: [0.0; 4], up_scale: [up.x, up.y, up.z, 1.0], grass: [0.0; 4] }.leaning(lean))
+            .collect();
+        let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/00-bindings-vertex.wgsl")).replace('\r', "");
+        let start = shader.find("struct GroundAxes").expect("the axes");
+        let end = start + shader[start..].find("@vertex").expect("the vertex stage after them");
+        let source = format!(
+            "struct Tuft {{ pos_fade: vec4<f32>, up_scale: vec4<f32>, grass: vec4<f32> }}\n@group(0) @binding(0) var<storage, read_write> tufts: array<Tuft>;\n{}\n\
+             @compute @workgroup_size(1) fn lean(@builtin(global_invocation_id) id: vec3<u32>) {{\n\
+             let t = tufts[id.x];\nlet up = t.up_scale.xyz;\n\
+             tufts[id.x].up_scale = vec4<f32>(grass_leans(up, up, grass_axes(up), vec2<f32>(t.pos_fade.w, t.grass.w)), 1.0);\n}}\n",
+            &shader[start..end]
+        );
+        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("grass lean test"), source: wgpu::ShaderSource::Wgsl(source.into()) });
+        let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+            label: Some("grass lean test"),
+            layout: None,
+            module: &module,
+            entry_point: Some("lean"),
+            compilation_options: Default::default(),
+            cache: None,
+        });
+        let bytes: &[u8] = bytemuck::cast_slice(&tufts);
+        let on_card = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: None, contents: bytes, usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC });
+        let read = device.create_buffer(&wgpu::BufferDescriptor { label: None, size: bytes.len() as u64, usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ, mapped_at_creation: false });
+        let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: None,
+            layout: &pipeline.get_bind_group_layout(0),
+            entries: &[wgpu::BindGroupEntry { binding: 0, resource: on_card.as_entire_binding() }],
+        });
+        let mut encoder = device.create_command_encoder(&Default::default());
+        {
+            let mut pass = encoder.begin_compute_pass(&Default::default());
+            pass.set_pipeline(&pipeline);
+            pass.set_bind_group(0, &group, &[]);
+            pass.dispatch_workgroups(tufts.len() as u32, 1, 1);
+        }
+        encoder.copy_buffer_to_buffer(&on_card, 0, &read, 0, bytes.len() as u64);
+        queue.submit([encoder.finish()]);
+        read.slice(..).map_async(wgpu::MapMode::Read, |r| r.expect("the tufts map"));
+        device.poll(wgpu::PollType::wait_indefinitely()).expect("the card finishes");
+        let leaned: Vec<GrassInstance> = bytemuck::cast_slice(&read.slice(..).get_mapped_range().expect("mapped")).to_vec();
+        for ((up, lean), got) in cases.iter().zip(&leaned) {
+            let over = lean.length();
+            let want = *up * over.cos() + *lean / over * over.sin();
+            let got = Vec3::new(got.up_scale[0], got.up_scale[1], got.up_scale[2]);
+            assert!((got - want).length() < 1.0e-5, "standing toward {up}: {got}, not {want}");
+        }
+    }
 
     /// The per-instance record and the vertex layout that reads it must agree
     /// on stride and on every offset. They are declared in two places (a

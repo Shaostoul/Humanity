@@ -27,6 +27,12 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, grass parts round feet
+
+What a person sees: it leans away from whoever walks through it, springs back, and keeps a path for some minutes. It
+goes with "Surface marks". For modders: `data/marks/feet.ron`. Updated in the commit: FEATURES.md,
+renderer-roadmap.md, surface-marks.md. Out of date: nothing known.
+
 ### 2026-12-23, stones, bark, bricks and boards stand out of their surface
 
 What a person sees: within 15 metres they have real depth, hide what is behind them and shade each other, and rain

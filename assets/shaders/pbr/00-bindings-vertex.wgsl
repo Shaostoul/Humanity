@@ -883,10 +883,11 @@ struct VertexInput {
     // the CPU can grow a blade in without touching the mesh).
     @location(5) inst_up_scale: vec4<f32>,
     // x = yaw about that up, y = wind phase, z = packed albedo (8:8:8 as an
-    // exact integer, see mesh::GrassInstance::pack_color), w = 0.
+    // exact integer, see mesh::GrassInstance::pack_color), w = how far it leans along the second of
+    // grass_axes (the first is inst_pos_fade.w): a foot has pushed it over (engine/tread.rs).
     // A COPY of a mesh drawn many times (renderer/copies.rs, 2026-12-22) says so with w = 1: then xyz
     // here is what its colours are multiplied by, inst_up_scale its turn (a unit quaternion) and
-    // inst_pos_fade its place and its LOD fade. Any material can be drawn so.
+    // inst_pos_fade its place and its LOD fade. Any material but grass can be drawn so.
     @location(6) inst_grass: vec4<f32>,
 };
 
@@ -1663,6 +1664,25 @@ fn wind_displace(vpos: vec3<f32>, vuv_x: f32, grass_phase: f32, is_grass: bool, 
     return wind_pos;
 }
 
+// The two directions along the ground at a tuft: `GrassInstance::axes` (renderer/mesh.rs) is the same on the other side.
+struct GroundAxes { a: vec3<f32>, b: vec3<f32> };
+fn grass_axes(up: vec3<f32>) -> GroundAxes {
+    // The axis furthest from `up`, so the cross product never degenerates.
+    let away = select(vec3<f32>(0.0, 1.0, 0.0), vec3<f32>(1.0, 0.0, 0.0), abs(up.y) > 0.9);
+    let a = normalize(cross(away, up));
+    return GroundAxes(a, cross(up, a));
+}
+
+// `v` turned about a tuft's foot as far as the tuft leans (`lean` radians along `g`'s two directions).
+fn grass_leans(v: vec3<f32>, up: vec3<f32>, g: GroundAxes, lean: vec2<f32>) -> vec3<f32> {
+    let over = length(lean);
+    if (over < 1.0e-4) { return v; }
+    let way = (g.a * lean.x + g.b * lean.y) / over;
+    let rise = dot(v, up);
+    let along = dot(v, way);
+    return v + up * (rise * (cos(over) - 1.0) - along * sin(over)) + way * (along * (cos(over) - 1.0) + rise * sin(over));
+}
+
 @vertex
 fn vs_main(vertex: VertexInput) -> VertexOutput {
     g_inst_data = vertex.inst_pos_fade;
@@ -1674,19 +1694,18 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
     // matrix so the wind + normal code below is shared verbatim with trees.
     let is_grass = material.params.z >= 22.5 && material.params.z < 23.5;
     if (is_grass) {
-        let up = normalize(vertex.inst_up_scale.xyz);
+        let ground_up = normalize(vertex.inst_up_scale.xyz);
         let scl = max(vertex.inst_up_scale.w, 1.0e-4);
         // Any tangent will do (the mesh's own fan covers every azimuth and
-        // the yaw below randomises what is left); pick the axis furthest
-        // from `up` so the cross product never degenerates.
-        var refv = vec3<f32>(0.0, 1.0, 0.0);
-        if (abs(up.y) > 0.9) { refv = vec3<f32>(1.0, 0.0, 0.0); }
-        let e0 = normalize(cross(refv, up));
-        let e1 = cross(up, e0);
+        // the yaw below randomises what is left).
+        let g = grass_axes(ground_up);
         let cs = cos(vertex.inst_grass.x);
         let sn = sin(vertex.inst_grass.x);
-        let sx = e0 * cs + e1 * sn;
-        let sz = e1 * cs - e0 * sn;
+        // A foot leans the whole tuft over, about its own foot.
+        let lean = vec2<f32>(vertex.inst_pos_fade.w, vertex.inst_grass.w);
+        let up = grass_leans(ground_up, ground_up, g, lean);
+        let sx = grass_leans(g.a * cs + g.b * sn, ground_up, g, lean);
+        let sz = grass_leans(g.b * cs - g.a * sn, ground_up, g, lean);
         g_inst_rot = mat4x4<f32>(
             vec4<f32>(sx, 0.0),
             vec4<f32>(up, 0.0),
@@ -1702,7 +1721,7 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
         g_inst_xform = true;
     }
     // One of many copies of a mesh (renderer/copies.rs): turned and placed by its own instance.
-    let is_copy = vertex.inst_grass.w > 0.5;
+    let is_copy = !is_grass && vertex.inst_grass.w > 0.5;
     if (is_copy) {
         let q = vertex.inst_up_scale;
         let q2 = q.xyz * 2.0;
