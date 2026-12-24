@@ -116,7 +116,8 @@ fn every_page_in_the_rows_exists() {
         ("dev", vec!["bugs", "testing", "performance", "planet_tuner", "claude", "journal", "ai"]),
         // Cheats (2026-12-11): its page holds every cheat, so it has no row.
         ("cheats", vec![]),
-        ("settings", vec!["server_settings"]),
+        // Theme joined on 2026-12-23: Appearance, Animations and Widgets moved out of Settings into it.
+        ("settings", vec!["server_settings", "theme"]),
     ];
     assert_eq!(drawn, want, "the two rows as drawn (docs/design/navigation.md, rung 2)");
 

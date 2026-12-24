@@ -19,7 +19,7 @@
 //!   Today is this computer's); resting on it, or reaching it with Tab, says so.
 //!
 //! WHAT IS DATA: its words (`realm.clock_format`, `realm.clock_label` its screen-reader name with the
-//! time in it, `realm.clock_hint`), its colour (the theme's `realm_clock`, in Settings > Appearance
+//! time in it, `realm.clock_hint`), its colour (its corner's middle shade, 13.26, in Theme > Menu and corners
 //! under The four corners), its figures whichever of the light or dark text colour stands out more on
 //! it (corners.rs `ink_on`).
 //!
@@ -30,7 +30,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use egui::{Color32, FontId, Id, Pos2, Rect, Sense, Shape, Stroke};
+use egui::{Color32, FontId, Id, Pos2, Rect, Sense, Shape};
 use humanity_core::i18n::tf;
 
 use super::corners;
@@ -74,7 +74,7 @@ fn now() -> (i64, i64, u32) {
     (secs, offset, d.subsec_nanos())
 }
 
-/// Whether the clock shows UTC (Settings > Appearance > Time zone): an atomic's read, cheap each
+/// Whether the clock shows UTC (Settings > Basics > Time zone): an atomic's read, cheap each
 /// frame. Not the same as an offset of 0: London is at 0 in winter and is still local time.
 pub(crate) fn utc() -> bool {
     crate::gui::pages::chat::timestamp_zone() == crate::gui::pages::chat::TimestampZone::Utc
@@ -121,8 +121,8 @@ pub fn width(ctx: &egui::Context, theme: &Theme) -> f32 {
     g.size().x + g.size().y + 2.0 * PAD
 }
 
-/// Whether the clock's band fits between Life's section and System's with its WIP badge
-/// ([`corners::top_right_start`]), Back and Forward after it, [`PAD`] clear. On a narrow window it gives
+/// Whether the clock's band fits between Life's section and what stands before System's (the bell, the
+/// language button, the WIP badge: [`corners::top_right_start`]), Back and Forward after it, [`PAD`] clear. On a narrow window it gives
 /// way (2026-12-17: at 640 points wide its band ran over the WIP badge and System's corner;
 /// corners_tests.rs `nothing_in_the_bars_overlaps_at_any_width`). bar.rs leaves it out when not, and so
 /// does the tint.
@@ -156,15 +156,15 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, band: &[Pos2
     }
 }
 
-/// The band: light pink, edged in its own colour (white under the pointer), the figures level in its
-/// middle in the ink that stands out on it, and the keyboard's ring while it holds the keyboard.
+/// The band: its corner's middle shade, edged in it too (white under the pointer), the figures level in
+/// its middle in the ink that stands out on it, and the keyboard's ring while it holds the keyboard.
 fn paint(p: &egui::Painter, theme: &Theme, band: &[Pos2; 4], rect: Rect, words: &str, strong: bool, focused: bool) {
-    let fill = theme.realm_clock();
+    let fill = corners::band_colour(theme, Corner::TopLeft);
     p.add(corners::band_shape(theme, band, fill, strong));
     if focused {
-        p.add(Shape::closed_line(band.to_vec(), Stroke::new(2.0, theme.border_focus())));
+        p.add(Shape::closed_line(band.to_vec(), theme.focus_stroke_on(fill)));
     }
-    let ink = corners::ink_on(fill, theme.text_strong(), theme.text_on_accent());
+    let ink = theme.realm_ink_on(fill);
     let g = layout(p.ctx(), theme, words);
     p.galley(rect.center() - g.size() * 0.5, g, ink);
 }

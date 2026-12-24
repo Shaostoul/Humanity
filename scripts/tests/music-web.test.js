@@ -242,18 +242,16 @@ test('a card for every sound style, As written first, each with its plain senten
 });
 
 // Version 3 (docs/design/music-page.md section 28.11): the Now playing tab shows the app's transport bar
-// as our own drawn icons (web/shared/transport-icons.js), each button named for a screen reader and
+// as our own drawn icons (data/gui/icons/, since 2026-12-23), each button named for a screen reader and
 // greyed, since this website plays no music yet. Seen RED 2026-11-21 before the bar was added: "the bar
 // names its t_prev button".
 test('the transport bar: our own drawn icons, each button named and greyed', () => {
-  const icons = require(path.join(ROOT, 'web', 'shared', 'transport-icons.js'));
-  for (const n of ['previous', 'play', 'pause', 'next', 'shuffle', 'repeat', 'up_next', 'heart', 'speaker']) {
-    const s = icons.svg(n, 22);
-    assert.ok(s.startsWith('<svg') && /<(polygon|rect|polyline|path)/.test(s), `${n} is drawn as shapes`);
-    assert.ok(!/<text/.test(s), `${n} draws no text`);
-  }
   const at = HTML.indexOf('id="mp-transport"');
   const bar = HTML.slice(at, HTML.indexOf('</div>', at));
+  const names = [...bar.matchAll(/data-icon="([^"]+)"/g)].map((m) => m[1]);
+  assert.strictEqual(names.length, 8, 'an icon on each');
+  for (const n of names) assert.ok(fs.existsSync(path.join(ROOT, 'data', 'gui', 'icons', n + '.svg')), `${n} is one of the app's icon files`);
+  assert.match(HTML, /src="\/shared\/icons\.js/, 'and the page has them');
   for (const k of ['t_prev', 't_play', 't_next', 't_shuffle_off', 't_repeat_off', 't_like', 't_up_next', 't_mute']) {
     assert.ok(bar.includes(`data-i18n-aria-label="music_page.${k}"`), `the bar names its ${k} button`);
     assert.ok(typeof word('music_page.' + k) === 'string', `with words for ${k}`);

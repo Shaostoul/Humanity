@@ -20,11 +20,11 @@ fn headless() -> (Context, Theme) {
 
 const SCREEN: egui::Vec2 = egui::vec2(1400.0, 1800.0);
 
-/// One frame of Settings > Animations, tall enough that the whole section is on screen.
+/// One frame of Theme > Movement, tall enough that the whole section is on screen.
 fn frame(ctx: &Context, theme: &mut Theme, state: &mut GuiState, events: Vec<egui::Event>) -> egui::FullOutput {
     let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, SCREEN)), events, ..Default::default() };
     ctx.run_pass(input, |ctx| {
-        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| crate::gui::pages::settings::draw_animations_content(ui, theme, state)));
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| crate::gui::pages::theme_page::draw_movement(ui, theme, state)));
     })
 }
 
@@ -54,7 +54,7 @@ fn the_test_button_raises_the_alert_for_its_three_seconds() {
     let (ctx, mut theme) = headless();
     let mut state = GuiState::default();
     shift_clock(86_400.0);
-    click(&ctx, &mut theme, &mut state, &humanity_core::i18n::t("settings.animations.test_attack"));
+    click(&ctx, &mut theme, &mut state, &humanity_core::i18n::t("theme_page.movement.test_attack"));
     assert!(state.acting.attack_pulse_active, "the press raised the alert");
     settle(&mut state.acting);
     assert!(state.acting.attack_pulse_active, "the test alert ended on the frame after the press");
@@ -107,7 +107,7 @@ fn the_lines_take_the_alert_and_are_given_back() {
     assert_eq!(Strokes::read(&ctx.global_style().visuals), before, "egui's separators stay in the alert's colour after it ends");
     assert_eq!(theme.border(), token, "the border token is back");
 
-    // A theme applied while the alert is up (Settings' editor) is what comes back.
+    // A theme applied while the alert is up (the Theme page's) is what comes back.
     begin(&ctx, Some(l));
     let mut edited = theme.clone();
     edited.border = (0.2, 0.4, 0.6, 1.0);
@@ -136,7 +136,7 @@ fn the_glow_lies_on_the_edges_over_the_page() {
     };
     let input = || egui::RawInput { screen_rect: Some(screen), ..Default::default() };
     let out = ctx.run_pass(input(), |ctx| {
-        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| crate::gui::pages::settings::draw_animations_content(ui, &mut theme, &mut state)));
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| crate::gui::pages::theme_page::draw_movement(ui, &mut theme, &mut state)));
         draw(ctx, &theme, Some(l));
     });
     let (i, mesh) = glow_of(&out).expect("the alert paints its glow");

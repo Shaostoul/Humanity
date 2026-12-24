@@ -306,7 +306,7 @@ test('scanner: words in script sinks and markup strings count; keys, ids, classe
     "el.textContent = 'All changes saved';",
     "el.title = cond ? 'On' : 'Off';",
     "list.innerHTML = '<li class=\"row active\">' + esc(name) + ' items</li>';",
-    "alert('Too short');",
+    "hosNotice('Too short', 'error');",
     "el.setAttribute('aria-label', 'Close');",
     "el.setAttribute('class', 'big button');",
     "el.textContent = i18n.t('notes.saved');",

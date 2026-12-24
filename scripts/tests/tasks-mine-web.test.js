@@ -289,7 +289,7 @@ async function loadTasksPage({ storage, idb }) {
       if (u.startsWith("/api/projects")) return answer([]);
       return { ok: false, status: 404, json: async () => ({}) };
     },
-    alert: () => {},
+    hosNotice: () => {},
     confirm: () => true,
     crypto: globalThis.crypto,
     btoa: globalThis.btoa,

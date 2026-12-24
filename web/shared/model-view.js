@@ -1390,7 +1390,7 @@ void main() {
       if (css) e.style.cssText = css;
       return e;
     };
-    const stage = el('div', 'model-view-stage', 'position:relative;width:100%;height:240px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;user-select:none;-webkit-user-select:none;');
+    const stage = el('div', 'model-view-stage', 'position:relative;width:100%;height:240px;background:var(--bg-card);border:var(--line);border-radius:var(--radius);overflow:hidden;user-select:none;-webkit-user-select:none;');
     const canvas = el('canvas', 'model-view-canvas', 'display:none;width:100%;height:100%;touch-action:none;cursor:grab;');
     canvas.setAttribute('aria-label', name);
     const message = el('p', 'model-view-message', 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;margin:0;padding:var(--space-lg);font-size:var(--text-sm);color:var(--text-muted);');

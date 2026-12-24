@@ -1,0 +1,5 @@
+<!-- A triangle pointing right and a bar: the next one. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M9,10 L31,24 L9,38 Z" fill="currentColor"/>
+  <rect x="36" y="9" width="5" height="30" rx="1" fill="currentColor" stroke="none"/>
+</svg>

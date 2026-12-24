@@ -214,7 +214,7 @@ pub(crate) fn draw_code_blocks(ui: &mut egui::Ui, theme: &Theme, blocks: &[CodeB
                 ui.set_max_width(panel_w);
                 Frame::NONE
                     .fill(theme.bg_card())
-                    .stroke(Stroke::new(theme.border_width, theme.border()))
+                    .stroke(Stroke::new(crate::gui::theme::LINE, theme.border()))
                     .corner_radius(CornerRadius::same(4))
                     .inner_margin(egui::Margin::same(8))
                     .show(ui, |ui| {

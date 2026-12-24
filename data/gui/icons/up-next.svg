@@ -1,0 +1,7 @@
+<!-- A list with a play mark at its top: what comes next. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M6,7 L15,13 L6,19 Z" fill="currentColor"/>
+  <line x1="22" y1="13" x2="42" y2="13"/>
+  <line x1="6" y1="26" x2="42" y2="26"/>
+  <line x1="6" y1="38" x2="42" y2="38"/>
+</svg>

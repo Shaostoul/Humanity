@@ -1,4 +1,4 @@
-//! The Font Size setting (Settings > Appearance): ONE scale for the whole desktop app (BUG-225).
+//! The Font Size setting (Settings > Basics, and Theme > Text): ONE scale for the whole desktop app (BUG-225).
 //!
 //! `settings.font_size` is a percent of the app's designed size, from 100 to 200 (WCAG 1.4.4,
 //! "resize text", asks that text can reach 200% with nothing lost). It is egui's ZOOM FACTOR on
@@ -12,7 +12,7 @@
 //!   would stay where they are, so larger words would spill out of rows that did not grow, and
 //!   the menus would not grow with the page: the first need the navigation design asks of this
 //!   fix (docs/design/navigation.md, section 7).
-//! - The theme is shared with the in-world screens and edited by Settings > Widgets > Fonts. A
+//! - The theme is shared with the in-world screens and edited by Theme > Buttons and sizes. A
 //!   scaled theme would change every wall screen's picture, and could be saved back with the
 //!   scale baked into the sizes.
 //! - The zoom is how egui already scales for a high-density screen, so everything that turns
@@ -119,7 +119,7 @@ pub fn before_frame(ctx: &Context, input: &mut RawInput, percent: &mut f32, keys
     (*percent - before).abs() > f32::EPSILON
 }
 
-/// Settings > Appearance's Font Size row: its words, a slider from 100% to 200%, the value as a
+/// The Font Size row of Settings > Basics and Theme > Text: its words, a slider from 100% to 200%, the value as a
 /// percent, and the row's plain-language hint. Returns true when the setting changed, for the
 /// caller to save. The size is kept back while the pointer is held (see the module notes).
 pub fn setting_row(ui: &mut egui::Ui, theme: &Theme, percent: &mut f32) -> bool {
