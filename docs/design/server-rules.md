@@ -34,8 +34,11 @@ default. A lib test fails when a setting is added to `levels.json` without a Rea
 system softened.
 
 **Personal settings.** A setting marked `"personal": true` in `levels.json` stays the person's own
-everywhere: today only the bodies' Animation (how bodies are drawn, not a rule of the game). No
-preset names a personal setting (the same test).
+everywhere: the bodies' Animation and Leftover slag. No preset names a personal setting (the same test).
+
+**Settings that stand apart.** Peaceful or Combat (`harm`, 2026-12-23; `docs/design/game-modes.md`, section 7) is the
+server's, and no preset names it: `"apart": true` in `levels.json`, and listed under `"apart"` in `presets.json`. It is kept
+beside whichever preset is chosen, in `gameplay_levels`, and starts at Peaceful.
 
 **Not in the ruleset (yet).** The play mode (Normal, Creative, Dev) is a separate axis
 (`docs/design/game-modes.md`, axis 1); in a shared world Dev already loses whole-ship editing
@@ -46,7 +49,8 @@ those (Realistic with a Stocked fleet) is an open question for the operator (sec
 ## 3. Where it lives
 
 - **Stored** in the relay's `server_settings` row, two columns: `gameplay_preset` (DEFAULT
-  `'forgiving'`) and `gameplay_levels` (a JSON object, kept only for Custom, DEFAULT `'{}'`). A
+  `'forgiving'`) and `gameplay_levels` (a JSON object: Custom's levels, and with any preset the settings that stand
+  apart; DEFAULT `'{}'`). A
   database from before the columns gains them by guarded ALTERs at startup (BUG-046's shape) and
   plays Forgiving. Shape and checks: `src/relay/storage/gameplay_rules.rs`.
 - **Set** by an admin or the owner from Server Settings > ADMIN > Gameplay rules
@@ -73,9 +77,8 @@ those (Realistic with a Stocked fleet) is an open question for the operator (sec
 
 The first public server plays Forgiving. That is the default: the live database gains
 `gameplay_preset = 'forgiving'` from the ALTER at the first start of a relay with this code, and
-nothing needs setting. To check after the deploy: Server Settings > ADMIN > Gameplay rules says
-"Now: Forgiving", or on the server `sqlite3 <relay.db> "SELECT gameplay_preset, gameplay_levels
-FROM server_settings"` prints `forgiving|{}`.
+nothing needs setting. It is Peaceful too, until its owner says otherwise. To check: Server Settings > ADMIN > Gameplay
+rules says "Now: Peaceful, Forgiving". Never ask the running server's `relay.db` with `sqlite3` (CLAUDE.md).
 
 ## 5. The whole plan, in rungs
 
@@ -85,9 +88,8 @@ FROM server_settings"` prints `forgiving|{}`.
 2. The relay **enforces** what it can see: the move check's allowance follows the server's walking
    pace (today it trusts the fastest pace), and a death in the shared world follows the server's
    death level when the relay starts keeping death packs.
-3. The **server browser** shows each server's rules before joining (the launcher's server-detail
-   pane already shows its description), so a person picks a Forgiving or a Realistic world
-   knowingly.
+3. **(built 2026-12-23)** A server's card in Characters (Play) shows its rules before anybody joins: Peaceful or
+   Combat with what that means, and the preset. `/api/server-info` carries them (`rules`).
 4. **Per-place rules** for very large servers: a Realistic wing of a Forgiving ship, by plot or
    zone, if the operator wants worlds with more than one kind of play.
 
@@ -102,6 +104,6 @@ FROM server_settings"` prints `forgiving|{}`.
 
 ## Related
 
-- `docs/design/game-modes.md`, the six axes (this is axis 2 meeting axis 3)
+- `docs/design/game-modes.md`, the seven axes (this is axes 2 and 7 meeting axis 3)
 - `docs/design/graphics-settings.md`, "The garden's and the ship's levels" (why each level exists)
 - `docs/admin/SELF-HOSTING.md`, "Your server's gameplay rules" (for a server owner)

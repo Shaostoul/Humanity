@@ -48,6 +48,8 @@ pub mod attack_strikes;
 pub mod attack_told;
 /// What a blow does to the picture, the bodies and the ear (2026-12-23).
 pub mod hit_feel;
+// Peaceful or Combat (2026-12-23): what a blow does.
+pub mod harm;
 /// An attack on the ship, from its warning to its end (alien invasions rung 2, 2026-12-22).
 pub mod attacks;
 pub mod farming;

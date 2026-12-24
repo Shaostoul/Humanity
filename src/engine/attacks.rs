@@ -120,7 +120,8 @@ pub(crate) fn settle(state: &mut EngineState) {
     let species = state.data_store.get::<humanity_systems::livestock::CreatureRegistry>("creature_registry");
     let jobs = state.data_store.get::<Jobs>(attack_jobs::KEY);
     let key = humanity_core::input::bindings::pretty_key_name(state.gui_state.prefs.keybinds.pair(humanity_core::input::bindings::GameAction::Interact).0);
-    let (wait, out_s, about) = attacks::with(&state.data_store, |a| (a.hurt.iter().any(|h| h.well_s.is_none()), a.part(ME).out_s, a.about())).unwrap_or_default();
+    let peaceful = state.gui_state.prefs.settings.harm() == humanity_systems::harm::Harm::Peaceful;
+    let (wait, (out_s, taken), about) = attacks::with(&state.data_store, |a| (a.hurt.iter().any(|h| h.well_s.is_none()), (a.part(ME).out_s, a.part(ME).taken), a.about())).unwrap_or_default();
     let view = under_way(state, |now, row, way, door| {
         let view = AttackView {
             stage: now.stage,
@@ -130,7 +131,9 @@ pub(crate) fn settle(state: &mut EngineState) {
             wants: humanity_core::i18n::t_dyn(&row.wants).to_string(),
             who: if now.drill { humanity_core::i18n::t("attack.raider").to_string() } else { species.and_then(|s| s.get(&row.species)).map_or_else(|| row.species.clone(), |d| d.name.clone()) },
             drill: now.drill,
-            out_s: if now.drill { out_s } else { 0.0 },
+            peaceful,
+            taken: if now.drill || !peaceful { 0.0 } else { taken },
+            out_s,
             about: if now.stage == Stage::Warning { now.count as usize } else { about },
             door: (now.door / way.strength).clamp(0.0, 1.0),
             braces: jobs.map_or(0, |j| attack_jobs::braces(now, j)),

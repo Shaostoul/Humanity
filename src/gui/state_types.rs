@@ -473,6 +473,7 @@ mod listing_mapping_tests {
                     quality: Some(2),
                 }],
                 recipient_items: vec![],
+                offers: "5e1f".into(),
                 initiator_confirmed: true,
                 recipient_confirmed: false,
                 created_at: 1_720_000_000_000,
@@ -497,7 +498,7 @@ mod listing_mapping_tests {
         assert_eq!((i.reference_id.as_deref(), i.wear, i.quality), (Some("iron_beads_g"), 3, 2));
         assert!(t.initiator_confirmed);
         assert!(!t.recipient_confirmed);
-        assert_eq!(t.message, "swap for wheat?");
+        assert_eq!((t.message.as_str(), t.offers.as_str()), ("swap for wheat?", "5e1f"));
     }
 
     /// Wire pin for the v0.757 civilization stats: the REAL nested shape the

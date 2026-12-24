@@ -8,6 +8,7 @@ use std::sync::Arc;
 use rand::RngExt;
 
 use crate::relay::relay::*;
+use crate::relay::storage::Confirmed;
 // The handler test modules below reach it through `use super::*`.
 #[cfg(test)]
 use crate::relay::storage::Storage;
@@ -2418,6 +2419,7 @@ fn trade_to_payload(t: &crate::relay::storage::TradeRecord) -> TradeDataPayload 
         status: t.status.clone(),
         initiator_items,
         recipient_items,
+        offers: t.offers(),
         initiator_confirmed: t.initiator_confirmed,
         recipient_confirmed: t.recipient_confirmed,
         created_at: t.created_at,
@@ -2616,20 +2618,15 @@ pub async fn handle_trade_update_items(
         Some(id) => id,
         None => return,
     };
-    let items = match raw.get("items") {
-        Some(v) => v.to_string(),
-        None => return,
+    let Some(items) = raw.get("items") else { return };
+    let read = serde_json::from_value::<Vec<TradeItem>>(items.clone()).map_err(|_| "Invalid items format.".to_string());
+    let items = match read.and_then(super::trade_offers::checked) {
+        Ok(items) => serde_json::to_string(&items).unwrap_or_else(|_| "[]".to_string()),
+        Err(message) => {
+            let _ = state.broadcast_tx.send(RelayMessage::Private { to: my_key.to_string(), message });
+            return;
+        }
     };
-
-    // Validate items JSON parses as an array.
-    if serde_json::from_str::<Vec<TradeItem>>(&items).is_err() {
-        let private = RelayMessage::Private {
-            to: my_key.to_string(),
-            message: "Invalid items format.".to_string(),
-        };
-        let _ = state.broadcast_tx.send(private);
-        return;
-    }
 
     if let Ok(Some(trade)) = state.db.get_trade(trade_id) {
         let side = if my_key == trade.initiator_key {
@@ -2673,9 +2670,22 @@ pub async fn handle_trade_confirm(
         None => return,
     };
 
-    match state.db.confirm_trade(trade_id, my_key) {
-        Ok((true, both_confirmed)) => {
-            if both_confirmed {
+    let tell = |message: String| {
+        let _ = state.broadcast_tx.send(RelayMessage::Private { to: my_key.to_string(), message });
+    };
+    if let Some(Err(why)) = state.db.get_trade(trade_id).ok().flatten().filter(|t| t.status == "active").map(|t| super::trade_offers::both_hold(&t)) {
+        return tell(why);
+    }
+    let seen = raw.get("seen").and_then(|v| v.as_str()).unwrap_or("");
+    match state.db.confirm_trade(trade_id, my_key, seen) {
+        Ok(Confirmed::Changed) => {
+            if let Ok(Some(now)) = state.db.get_trade(trade_id) {
+                send_trade_data(state, &now);
+            }
+            tell("The trade changed before you confirmed it. Look at both offers again.".to_string());
+        }
+        Ok(done @ (Confirmed::One | Confirmed::Both)) => {
+            if done == Confirmed::Both {
                 // Both confirmed — complete the trade.
                 match state.db.complete_trade(trade_id) {
                     Ok(true) => {
@@ -2704,13 +2714,7 @@ pub async fn handle_trade_confirm(
                 }
             }
         }
-        Ok((false, _)) => {
-            let private = RelayMessage::Private {
-                to: my_key.to_string(),
-                message: "Trade not active, not found, or you're not part of it.".to_string(),
-            };
-            let _ = state.broadcast_tx.send(private);
-        }
+        Ok(Confirmed::No) => tell("Trade not active, not found, or you're not part of it.".to_string()),
         Err(e) => tracing::error!("Trade confirm error: {e}"),
     }
 }

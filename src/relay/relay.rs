@@ -2493,6 +2493,8 @@ pub enum RelayMessage {
     #[serde(rename = "trade_confirm")]
     TradeConfirm {
         trade_id: String,
+        /// `TradeDataPayload::offers` as the person was shown it.
+        seen: String,
     },
 
     /// Client cancels a trade.
@@ -2526,7 +2528,7 @@ pub enum RelayMessage {
     },
 }
 
-/// An item in a trade (flexible structure for any tradeable content).
+/// One line of a trade offer: an item of items.csv (handlers/trade_offers.rs holds it to that).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TradeItem {
     pub item_type: String,
@@ -2535,13 +2537,12 @@ pub struct TradeItem {
     pub quantity: u32,
     #[serde(default)]
     pub description: String,
-    /// Optional ID for referencing specific items (listing IDs, etc.). The
-    /// native Trade page puts the items.csv id here, which is what a finished
-    /// trade moves between backpacks (2026-09-29).
+    /// The item's id in items.csv, which is what a finished trade moves between backpacks
+    /// (2026-09-29). An offer without one is refused (handlers/trade_offers.rs).
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub reference_id: Option<String>,
     /// Wear and grade of the offered stack, carried so a worn tool arrives
-    /// worn (2026-09-29). Absent from text-only offers.
+    /// worn (2026-09-29), and shown to the other person before they confirm.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub wear: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none", default)]
@@ -2557,6 +2558,8 @@ pub struct TradeDataPayload {
     pub status: String,
     pub initiator_items: Vec<TradeItem>,
     pub recipient_items: Vec<TradeItem>,
+    /// A number for the two offers as they stand; a confirmation says it back (2026-12-23).
+    pub offers: String,
     pub initiator_confirmed: bool,
     pub recipient_confirmed: bool,
     pub created_at: i64,
@@ -4120,19 +4123,9 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                 super::handlers::shared_build::handle(&state_clone, &my_key_for_recv, kind, &raw).await;
                                 continue;
                             }
-                            // In an attack on the ship: at work somewhere, or stopped (2026-12-23, handlers/attacks.rs).
-                            Some("game_attack_work") => {
-                                super::handlers::attacks::handle_work(&state_clone, &my_key_for_recv, &raw).await;
-                            }
-                            // They struck an attacker, aim a guard gun, or have died there.
-                            Some("game_attack_strike") => {
-                                super::handlers::attacks::handle_strike(&state_clone, &my_key_for_recv, &raw).await;
-                            }
-                            Some("game_attack_aim") => {
-                                super::handlers::attacks::handle_aim(&state_clone, &my_key_for_recv, &raw).await;
-                            }
-                            Some("game_attack_down") => {
-                                super::handlers::attacks::handle_down(&state_clone, &my_key_for_recv, &raw).await;
+                            // In an attack on the ship (2026-12-23): at work somewhere or stopped, a blow struck, a guard gun aimed, dead or up again.
+                            Some(kind @ ("game_attack_work" | "game_attack_strike" | "game_attack_aim" | "game_attack_down")) => {
+                                super::handlers::attacks::handle(&state_clone, &my_key_for_recv, kind, &raw).await;
                                 continue;
                             }
                             // Where you live on the ship, and choosing a home while you hold none (ship homes increment 6, home_plots.rs).

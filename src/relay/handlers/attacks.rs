@@ -44,6 +44,7 @@ use humanity_systems::attack_told::{self, Told, Worth, Yours};
 use humanity_systems::attacks::{self, AttackGround, AttackSystem, Attacks, Level, Person, Runs, Ways, Who};
 use humanity_systems::ai::{self, AISystem, CreatureGround, ShipGround};
 use humanity_systems::economy::EquipmentRegistry;
+use humanity_systems::harm;
 use humanity_systems::hit_feel::{self, Hit};
 use humanity_systems::{combat, livestock::CreatureRegistry};
 use humanity_ship::crowd_nav::CrowdParams;
@@ -222,6 +223,7 @@ impl ShipAttacks {
         let of = |setting: &str| levels.get(setting).map_or("", String::as_str);
         self.level = Level::from_level(of("attacks")).unwrap_or_default();
         self.fighting = Fighting::from_level(of("fighting")).unwrap_or_default();
+        self.data.insert(harm::KEY, rules.harm());
         self.ship.run_mps = self.runs.get(of("walk_pace")).copied();
     }
 
@@ -601,8 +603,18 @@ pub async fn welcome_field(state: &RelayState) -> Value {
     state.attacks.lock().await.as_ref().map_or(Value::Null, ShipAttacks::welcome)
 }
 
+/// What somebody says of an attack.
+pub async fn handle(state: &RelayState, key: &str, kind: &str, raw: &Value) {
+    match kind {
+        "game_attack_work" => handle_work(state, key, raw).await,
+        "game_attack_strike" => handle_strike(state, key, raw).await,
+        "game_attack_aim" => handle_aim(state, key, raw).await,
+        _ => handle_down(state, key, raw).await,
+    }
+}
+
 /// A `game_attack_work`.
-pub async fn handle_work(state: &RelayState, key: &str, raw: &Value) {
+async fn handle_work(state: &RelayState, key: &str, raw: &Value) {
     let at = raw.get("at").and_then(|at| serde_json::from_value::<Target>(at.clone()).ok());
     if let Some(ship) = state.attacks.lock().await.as_mut() {
         ship.work(key, at.as_ref());
@@ -610,7 +622,7 @@ pub async fn handle_work(state: &RelayState, key: &str, raw: &Value) {
 }
 
 /// A `game_attack_strike`.
-pub async fn handle_strike(state: &RelayState, key: &str, raw: &Value) {
+async fn handle_strike(state: &RelayState, key: &str, raw: &Value) {
     let Ok(asked) = serde_json::from_value::<Strike>(raw.clone()) else { return };
     if let Some(ship) = state.attacks.lock().await.as_mut() {
         if let Err(no) = ship.strike(key, &asked) {
@@ -620,14 +632,14 @@ pub async fn handle_strike(state: &RelayState, key: &str, raw: &Value) {
 }
 
 /// A `game_attack_aim`: somebody's hands on a gun, or off it.
-pub async fn handle_aim(state: &RelayState, key: &str, raw: &Value) {
+async fn handle_aim(state: &RelayState, key: &str, raw: &Value) {
     if let Some(ship) = state.attacks.lock().await.as_mut() {
         ship.aim(key, serde_json::from_value::<Aim>(raw.clone()).ok());
     }
 }
 
 /// A `game_attack_down`: somebody has died, or is up again.
-pub async fn handle_down(state: &RelayState, key: &str, raw: &Value) {
+async fn handle_down(state: &RelayState, key: &str, raw: &Value) {
     if let Some(ship) = state.attacks.lock().await.as_mut() {
         ship.down(key, raw["down"] == true);
     }

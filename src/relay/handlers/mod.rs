@@ -48,6 +48,8 @@ pub mod live_conns;
 pub mod market_access;
 pub mod move_check;
 pub mod msg_handlers;
+/// What a trade's two offers have to be (2026-12-23).
+pub mod trade_offers;
 /// What a mute stops (2026-12-22).
 pub mod mute;
 /// The name a person goes by here, and changing it (2026-12-21).

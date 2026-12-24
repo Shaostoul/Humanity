@@ -31,6 +31,7 @@ fn schedule() -> Schedule {
         first_after_h: 10.0,
         enough_on: 1,
         drill: (first_after_h: 1000.0, warning_s: 10.0, out_s: 30.0),
+        peaceful: (out_s: 10.0, forgotten_s: 90.0),
         levels: { drills: (share: 0.5, every_h: (8.0, 14.0)), few: (share: 0.5, every_h: (16.0, 28.0)), normal: (share: 0.9, every_h: (5.0, 10.0)) },
         attacks: [(
             id: "test", species: "hive_drone", way: "shop", weight: 1.0, most: 6, sign: "attack.sign.yard_crate", wants: "attack.wants.food",
@@ -108,6 +109,7 @@ impl Scene {
         data.insert(WAYS_KEY, ways(strength));
         data.insert(attack_jobs::KEY, jobs());
         data.insert(attack_jobs::CREW_KEY, ["Ada", "Ben", "Cho", "Dov", "Eve"].map(String::from).to_vec());
+        data.insert(crate::harm::KEY, crate::harm::Harm::Combat);
         data.insert("skill_registry", crate::skills::shipped_for_tests());
         data.insert("xp_grants", Mutex::new(Vec::<crate::skills::SkillXPEvent>::new()));
         data.insert(AttackGround::KEY, AttackGround { level, runs: Runs::Alone, fighting: Fighting::Forgiving, people: vec![(ME, FAR)], places: BTreeMap::from([("mall".to_string(), Vec3::ZERO)]) });
@@ -858,6 +860,72 @@ fn a_raider_who_is_hit_is_out_of_the_drill() {
     let said = notices::said(&s.data);
     assert!(said.iter().any(|n| n.contains("held")) && said.iter().any(|n| n.contains(&format!("attackers stopped: {}", raiders.len()))), "{said:?}");
     assert_eq!((s.creatures(), s.credits()), (0, 100));
+}
+
+/// IN PEACEFUL A REAL ATTACK HURTS NOBODY, from the first blow to the last: somebody who stands in their way feels every
+/// blow, loses no health, and once they have taken as many as would have killed them is left alone for a while; then it
+/// begins again from none. Their own blows do nothing meanwhile. Attackers who have had enough walk out alive, and
+/// it counts as having stopped them.
+#[test]
+fn in_peaceful_an_attack_hurts_nobody() {
+    let mut s = Scene::new(1.0e6, Level::Few);
+    s.data.insert(crate::harm::KEY, Harm::Peaceful);
+    s.start();
+    let stands = Vec3::new(6.0, 0.0, 3.5);
+    s.ground(|g| g.people = vec![(ME, stands)]);
+    s.data.insert(PLAYER_FEET_KEY, stands);
+    let me = s.world.query::<(hecs::Entity, &Controllable)>().iter().next().unwrap().0;
+    s.world.insert(me, (Health { current: 100.0, max: 100.0 }, humanity_core::ecs::components::StatusEffects::default())).unwrap();
+    s.until(Some(Stage::Approach), 30.0);
+    let mut combat = crate::combat::CombatSystem::new();
+    let mut frame = |s: &mut Scene| {
+        s.tick();
+        combat.tick(&mut s.world, DT, &s.data);
+        assert_eq!(s.world.get::<&Health>(me).unwrap().current, 100.0);
+        let taken: f32 = s.felt().iter().filter(|h| h.what == What::Taken).map(|h| h.share).sum();
+        (taken, s.now(|a| (a.part(ME).out_s, a.part(ME).taken)))
+    };
+    let mut felt = 0.0;
+    let mut t = 0.0;
+    while s.now(|a| a.part(ME).out_s) <= 0.0 {
+        felt += frame(&mut s).0;
+        t += DT;
+        assert!(t < 40.0, "they never had enough of it: {felt}");
+    }
+    assert!((1.0..1.6).contains(&felt), "a rest after {felt} of what would have killed them");
+    assert!(s.world.get::<&humanity_core::ecs::components::StatusEffects>(me).unwrap().active.is_empty(), "no wound");
+    assert!(notices::said(&s.data).iter().any(|n| n.contains("rest for 10 seconds")), "{:?}", notices::said(&s.data));
+    frame(&mut s);
+    let near: Vec<hecs::Entity> = s.world.query::<(hecs::Entity, &Attacker)>().iter().map(|(e, _)| e).collect();
+    let strike = |s: &mut Scene| {
+        for e in &near {
+            let feet = s.world.get::<&Transform>(*e).unwrap().position;
+            crate::combat::player_swing(&mut s.world, &s.data, *e, feet, &crate::combat::Weapon { damage: 1000.0, range: 2.0, ..crate::combat::Weapon::held(None, None) }, "Fists");
+        }
+    };
+    strike(&mut s);
+    frame(&mut s);
+    assert!(near.iter().all(|e| s.world.get::<&Health>(*e).is_ok_and(|h| h.current == h.max)), "whoever rests strikes nobody");
+    let (mut rested, mut while_resting) = (0.0, 0.0);
+    loop {
+        let (taken, (out_s, _)) = frame(&mut s);
+        if out_s <= 0.0 {
+            break;
+        }
+        while_resting += taken;
+        rested += DT;
+    }
+    assert!((9.0..10.1).contains(&rested) && while_resting < 0.2, "{rested} s of rest, and {while_resting} taken in it");
+    strike(&mut s);
+    frame(&mut s);
+    assert!(near.iter().all(|e| s.world.get::<&Dead>(*e).is_err() && s.world.get::<&Health>(*e).is_ok()), "none of them is dead");
+    while s.stage().is_some() {
+        frame(&mut s);
+        t += DT;
+        assert!(t < 100.0, "they never leave: {:?}", s.stage());
+    }
+    assert_eq!((s.now(|a| a.last), s.creatures(), s.credits()), (Some(Outcome::Held), 0, 125));
+    assert_eq!(s.now(|a| a.part(ME).taken), 0.0, "and it is forgotten");
 }
 
 /// THE FIRST ONE IS A DRILL, before any real attack; with "Drills only" they all are, a real one under

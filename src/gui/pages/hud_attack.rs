@@ -51,9 +51,16 @@ pub(crate) fn lines(a: &AttackView) -> [String; 3] {
     }
     let mut choice = String::new();
     if a.out_s > 0.0 {
-        humanity_core::words::add_sentence(&mut choice, &tf("attack.card_out", &[("time", &time_left(a.out_s))]));
+        let key = if a.drill { "attack.card_out" } else { "attack.card_rest" };
+        humanity_core::words::add_sentence(&mut choice, &tf(key, &[("time", &time_left(a.out_s))]));
+    } else if a.taken > 0.0 {
+        humanity_core::words::add_sentence(&mut choice, &tf("attack.card_taken", &[("percent", &((a.taken * 100.0).ceil() as u32))]));
     }
-    humanity_core::words::add_sentence(&mut choice, t(if a.drill { "attack.card_drill" } else { "attack.card_choice" }));
+    humanity_core::words::add_sentence(&mut choice, t(match (a.drill, a.peaceful) {
+        (true, _) => "attack.card_drill",
+        (false, true) => "attack.card_peaceful",
+        (false, false) => "attack.card_choice",
+    }));
     if matches!(a.stage, Stage::Warning | Stage::Approach | Stage::Breach) {
         humanity_core::words::add_sentence(&mut choice, &tf("attack.card_help", &[("key", &a.key)]));
     }
@@ -167,6 +174,8 @@ pub(crate) mod tests {
             door: 0.415,
             braces: 0,
             drill: false,
+            peaceful: false,
+            taken: 0.0,
             out_s: 0.0,
             hurt_place: None,
             gun: None,
@@ -223,6 +232,40 @@ pub(crate) mod tests {
             let out = lines(&AttackView { drill: true, out_s: 42.3, ..view(stage, 10.0) });
             assert!(out[2].contains("43 s") && !drill[2].contains("marked out for another"), "{out:?}");
         }
+    }
+
+    /// IN PEACEFUL THE CARD SAYS THAT NOBODY IS HURT, how much more you can take, and while you rest, for how long;
+    /// in Combat it says none of it.
+    #[test]
+    fn the_card_says_that_nobody_is_hurt() {
+        let said = |peaceful, taken, out_s| lines(&AttackView { peaceful, taken, out_s, ..view(Stage::Approach, 10.0) }).join(" | ");
+        assert!(!said(false, 0.0, 0.0).contains("cannot be hurt") && said(true, 0.0, 0.0).contains("cannot be hurt"));
+        assert!(!said(true, 0.0, 0.0).contains('%') && said(true, 0.402, 0.0).contains("41%"), "{}", said(true, 0.402, 0.0));
+        let rests = said(true, 0.0, 12.3);
+        assert!(rests.contains("rest for another 13 s") && !rests.contains("marked out"), "{rests}");
+    }
+
+    /// WHO CAN BE HURT IS ON THE SCREEN on a server in Combat, beside any mode of play; not on a Peaceful one, nor in
+    /// your own world, where you chose it yourself.
+    #[test]
+    fn a_server_in_combat_is_marked_on_the_screen() {
+        let ctx = crate::gui::headless::context();
+        crate::gui::fonts::install_font_fallbacks(&ctx);
+        let theme = crate::gui::theme::load_theme();
+        theme.apply_to_egui(&ctx);
+        let mut gs = crate::gui::GuiState::default();
+        let mut marked = |rules: Option<&str>, mode| {
+            gs.prefs.settings.play_mode = mode;
+            gs.prefs.settings.server_rules = rules.map(|l| crate::relay::storage::GameplayRules { levels: [("harm".to_string(), l.to_string())].into(), ..Default::default() });
+            let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1280.0, 900.0))), ..Default::default() };
+            let out = ctx.run_pass(input, |ctx| crate::gui::pages::hud::draw(ctx, &theme, &mut gs, 0.0, glam::Mat4::IDENTITY, glam::Vec3::ZERO));
+            crate::gui::screen_surface::find_text_in_shapes(&out.shapes, "COMBAT").map(|p| p.text)
+        };
+        use crate::config::PlayMode;
+        assert_eq!(marked(None, PlayMode::Normal), None);
+        assert_eq!(marked(Some("peaceful"), PlayMode::Normal), None);
+        assert!(marked(Some("combat"), PlayMode::Normal).is_some());
+        assert!(marked(Some("combat"), PlayMode::Creative).is_some_and(|t| t.contains("CREATIVE")));
     }
 
     /// WHAT CAN BE DONE WITHOUT FIGHTING IS SAID while there is time for it, with the person's own key,

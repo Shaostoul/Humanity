@@ -602,6 +602,15 @@ server's shared world the server's rules decide both, as they do today.
 | Repair | One patch, one material | Clean, brace, weld, test |
 | Crew | Hold on their own | Can be ordered, and tire |
 
+**Peaceful or Combat** stands above both (2026-12-23; [game-modes.md](game-modes.md), section 7). Everything in this plan
+about being hurt, dying, wreckage and holes is Combat's. In Peaceful the same attack comes with the same warning and the
+same jobs, and:
+
+- **a blow takes nothing.** Whoever has taken too many rests for half a minute, and attackers leave them alone meanwhile;
+- **no attacker dies.** One that has had enough goes back the way it came. It leaves no body and no loot, so what a
+  person learns from a kind comes from watching it and from what it drops while it is alive;
+- **the air stays in.** Whatever a kind does to a wall is drawn and closes again.
+
 **Comfort, separate from both.** These are your own even on a server:
 
 - Leave out demon-like kinds, spider-like bodies, crawling swarms, things that appear from nowhere, or

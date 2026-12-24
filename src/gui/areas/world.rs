@@ -24,8 +24,12 @@ pub struct AttackView {
     /// How much the door still stands, 0 to 1, and how many braces hold it besides.
     pub door: f32,
     pub braces: u32,
-    /// Practice, with crew as the attackers, and how much longer the person is marked out of it, seconds.
+    /// Practice, with crew as the attackers.
     pub drill: bool,
+    /// Peaceful play: nobody is hurt, and the blows the person has taken, as a share of what they can.
+    pub peaceful: bool,
+    pub taken: f32,
+    /// How much longer the person is marked out of a drill or rests, seconds.
     pub out_s: f32,
     /// Where the hurt are, while any of them wait.
     pub hurt_place: Option<String>,

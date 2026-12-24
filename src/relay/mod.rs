@@ -1095,6 +1095,8 @@ pub async fn run_relay() {
     if game_enabled {
         let mut world = state.game_world.write().await;
         world.restore_from_db(&state.db);
+        drop(world);
+        handlers::gameplay_rules::close_holes(&state, &state.db.get_server_settings().unwrap_or_default().gameplay_rules).await;
     }
 
     // Game world simulation tick loop: 20 ticks/sec (50ms). Always ticks now

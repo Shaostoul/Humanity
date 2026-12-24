@@ -131,8 +131,8 @@ pub struct Raider {
     pub landed: Option<hecs::Entity>,
 }
 
-/// The mark of a person who is out of a drill for now (attacks.rs): nobody goes for them, and their
-/// blows mark nobody.
+/// The mark of a person who is out of it for now, in a drill or in Peaceful (attacks.rs): nobody goes for them, and
+/// their blows do nothing.
 pub struct OutOfIt;
 
 /// Where everybody's feet are who is a person and not one of the crew: the one player of a person's own

@@ -38,6 +38,7 @@ use crate::attack_jobs::{self, Fighting, Hurt, Target, Work};
 use crate::attack_news::{self, News};
 use crate::attack_told;
 use crate::door_anim::ease_open;
+use crate::harm::{self, Harm};
 use crate::hit_feel::{self, Hit, What};
 use crate::combat::damage::With;
 use crate::livestock::{CreatureDef, CreatureRegistry};
@@ -96,6 +97,7 @@ pub struct Schedule {
     /// How many people have to be on a server before one can come there. None ever comes by itself at 0.
     pub enough_on: usize,
     pub drill: Drill,
+    pub peaceful: Rest,
     pub levels: BTreeMap<Level, HowOften>,
     pub attacks: Vec<Row>,
 }
@@ -107,6 +109,15 @@ pub struct Drill {
     pub first_after_h: f64,
     pub warning_s: f32,
     pub out_s: f32,
+}
+
+/// Whoever has taken as many blows in Peaceful as would have killed them rests: how long, and how long it takes until
+/// as many are forgotten, seconds.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Rest {
+    pub out_s: f32,
+    pub forgotten_s: f32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
@@ -182,6 +193,9 @@ impl Schedule {
         let d = &s.drill;
         if !(d.first_after_h.is_finite() && d.first_after_h >= 0.0 && time(d.warning_s) && time(d.out_s)) {
             return Err(format!("drill: {d:?}"));
+        }
+        if !(time(s.peaceful.out_s) && time(s.peaceful.forgotten_s) && s.peaceful.forgotten_s > 0.0) {
+            return Err(format!("peaceful: {:?}", s.peaceful));
         }
         for level in [Level::Drills, Level::Few, Level::Normal] {
             let l = s.levels.get(&level).ok_or_else(|| format!("levels has no {level:?}"))?;
@@ -330,8 +344,11 @@ pub struct Attacks {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Part {
-    /// Seconds they are still marked out of a drill.
+    /// Seconds they are still marked out of a drill, or rest in Peaceful.
     pub out_s: f32,
+    /// The blows they have taken in Peaceful, as a share of what would have killed them.
+    #[serde(skip)]
+    pub taken: f32,
     /// The jobs they have done about the one under way, and how many times each (`attack_jobs`).
     pub did: BTreeMap<String, u32>,
     /// What they are at, if they are at one of its jobs. Not saved: they start it again.
@@ -340,7 +357,7 @@ pub struct Part {
 }
 
 /// Somebody who has had no part in it yet.
-static NO_PART: Part = Part { out_s: 0.0, did: BTreeMap::new(), work: None };
+static NO_PART: Part = Part { out_s: 0.0, taken: 0.0, did: BTreeMap::new(), work: None };
 
 /// The attack under way.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -377,7 +394,7 @@ pub struct Body {
     pub health: f32,
     /// Seconds it has spent with what it came for.
     pub took_s: f32,
-    /// Marked out of a drill, and walking back.
+    /// Marked out of a drill, or had enough in Peaceful, and walking back.
     #[serde(default)]
     pub out: bool,
     /// Everybody who struck it, on a server: the last one last.
@@ -863,6 +880,7 @@ impl AttackSystem {
             (skip, up) = (false, false);
         }
 
+        let peaceful = Harm::from_store(r.data) == Harm::Peaceful;
         // Where each of them is, and how it is. One not in the world yet (just out, or a loaded
         // world) comes into it.
         for b in now.bodies.iter_mut().filter(|b| b.is == BodyIs::Here) {
@@ -871,6 +889,7 @@ impl AttackSystem {
                     (Ok(t), Ok(h)) if h.current > 0.0 && world.get::<&Dead>(e).is_err() => {
                         b.at = t.position.to_array();
                         b.health = h.current;
+                        b.out |= peaceful && h.current <= harm::SPENT;
                     }
                     _ => b.is = BodyIs::Down,
                 },
@@ -897,6 +916,20 @@ impl AttackSystem {
                     a.part_mut(who).out_s = out_s;
                     a.news.push((Some(who), News::Out(out_s)));
                 }
+            }
+        } else if peaceful {
+            let rest = r.schedule.peaceful;
+            for (who, p) in &mut a.people {
+                if p.taken >= 1.0 {
+                    (p.taken, p.out_s) = (0.0, rest.out_s);
+                    a.news.push((Some(*who), News::Rest(rest.out_s)));
+                } else {
+                    p.taken = (p.taken - r.dt / rest.forgotten_s).max(0.0);
+                }
+            }
+        }
+        if now.drill || peaceful {
+            for b in now.bodies.iter_mut().filter(|b| b.is == BodyIs::Here) {
                 let back = Vec3::from_array(b.at) - from;
                 if b.out && Vec3::new(back.x, 0.0, back.z).length() < AT_SPOT_M + APART_M {
                     b.is = BodyIs::Down;
@@ -1037,10 +1070,10 @@ impl AttackSystem {
         let down = now.bodies.iter().filter(|b| b.is == BodyIs::Down).count();
         let mut did: Vec<(Who, BTreeMap<String, u32>)> = a.people.iter_mut().map(|(who, p)| (*who, std::mem::take(&mut p.did))).collect();
         log::info!("Attack {}: over, {how:?}, {down} of {} down, done about it: {did:?}", now.row, now.count);
+        a.people.values_mut().for_each(|p| (p.out_s, p.taken) = (0.0, 0.0));
         if now.drill {
             // Everything is as it was: the door, everybody's health, and the clock to the next real one.
             // Whoever played the hurt gets up (`attack_jobs::wait`).
-            a.people.values_mut().for_each(|p| p.out_s = 0.0);
             if r.ground.level == Level::Drills && a.next_in_s.is_none_or(|s| s <= 0.0) {
                 a.next_in_s = Some(self.draw_next(r));
             }
@@ -1115,7 +1148,7 @@ pub fn who_is(world: &hecs::World, e: hecs::Entity) -> Option<Who> {
     Some(world.get::<&Person>(e).map_or(ME, |p| p.0))
 }
 
-/// Nobody goes for somebody who is marked out of a drill, and they mark nobody (`ai::OutOfIt`).
+/// Nobody goes for somebody who is out of it, and their blows do nothing (`ai::OutOfIt`).
 fn mark_out(world: &mut hecs::World, a: &Attacks) {
     let people: Vec<(hecs::Entity, bool)> = world.query::<(hecs::Entity, &Controllable, Option<&Person>, Option<&ai::OutOfIt>)>().iter().map(|(e, _, p, out)| (e, a.part(p.map_or(ME, |p| p.0)).out_s > 0.0, out.is_some())).filter(|(_, out, was)| out != was).map(|(e, out, _)| (e, out)).collect();
     for (e, out) in people {

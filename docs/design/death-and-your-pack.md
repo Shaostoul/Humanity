@@ -118,18 +118,19 @@ named is the one Interact is bound to, and the time is the data file's.
 ## On a shared server
 
 For now the pack is yours alone. It lives in your own game and your own save, never on the
-relay, so nobody else sees it, and nobody can take it. Whether a pack should be lootable by
-others is a decision for the operator. A shared version would need:
+relay, so nobody else sees it, and nobody can take it. That was decided on 2026-12-23: "Players are disallowed from
+stealing from each other through the game." ([game-modes.md](game-modes.md), section 7.3). A version others can see, so
+that a friend can bring yours back to you, would need:
 
 1. The pack to live on the server: the relay owns it, its contents and its place, and every
    player in range is sent it (the shared world's interest management, `game_interest.rs`).
-2. A rule for who may open it and when: anyone, your faction, only after a delay, never in a
-   safe zone. That is the operator's call and should be a server setting.
+2. Only you open it, or somebody you let in with a household permit. Whoever else picks it up can only carry it to you.
+   No server setting changes that.
 3. The take to be atomic on the server, so two players pressing E at once cannot both get the
    same items, and the items to move between backpacks through the server, the way trades do.
 4. The clock to run on the server's time, not each player's play time, because the pack is no
    longer one person's.
-5. The death screen and the marker to say whether it can be looted, so nobody is surprised.
+5. The death screen and the marker to say who can open it.
 
 ## Known gaps
 

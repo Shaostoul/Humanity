@@ -5,15 +5,15 @@
 
 /// One item on a side of a P2P trade, mirroring the relay's TradeItem (v0.756).
 #[cfg(feature = "native")]
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct GuiTradeItem {
     pub item_type: String,
     pub name: String,
     pub quantity: u32,
     pub description: String,
     /// The item's id in items.csv (2026-09-29): what a finished trade takes
-    /// out of one backpack and puts in the other. None for a typed-in line
-    /// (the web page's offers are text), which a trade cannot move.
+    /// out of one backpack and puts in the other. None in a trade from before
+    /// 2026-12-23, when a line could be typed as text, which a trade cannot move.
     pub reference_id: Option<String>,
     /// Wear and grade of the offered stack, so a worn tool arrives worn and
     /// trading is not a free repair.
@@ -37,6 +37,8 @@ pub struct GuiTrade {
     pub recipient_confirmed: bool,
     pub created_at: i64,
     pub message: String,
+    /// The relay's number for the two offers as they stand here; confirming says it back.
+    pub offers: String,
 }
 
 #[cfg(feature = "native")]
@@ -75,6 +77,7 @@ impl GuiTrade {
             recipient_confirmed: v.get("recipient_confirmed").and_then(|x| x.as_bool()).unwrap_or(false),
             created_at: v.get("created_at").and_then(|x| x.as_i64()).unwrap_or(0),
             message: v.get("message").and_then(|x| x.as_str()).unwrap_or("").to_string(),
+            offers: v.get("offers").and_then(|x| x.as_str()).unwrap_or("").to_string(),
         }
     }
 }

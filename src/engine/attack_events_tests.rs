@@ -13,6 +13,7 @@ use humanity_systems::attack_guns::{self, Guns};
 use humanity_systems::attack_seen::Theirs;
 use humanity_systems::combat::damage::DamageEvent;
 use humanity_systems::combat::{self, Weapon};
+use humanity_systems::harm::Harm;
 use humanity_systems::hit_feel::{self, Hit, What};
 use humanity_systems::notices;
 use std::collections::VecDeque;
@@ -59,6 +60,7 @@ fn game(key: &'static str, who: u64, at: Vec3) -> Game {
     data.insert("creature_registry", creatures);
     notices::register(&mut data);
     attacks::register(&mut data);
+    data.insert(humanity_systems::harm::KEY, Harm::Combat);
     data.insert("damage_events", Mutex::new(Vec::<(u64, DamageEvent)>::new()));
     data.insert("loot_drops", Mutex::new(Vec::<(String, u32)>::new()));
     data.insert(hit_feel::KEY_HITS, Mutex::new(Vec::<Hit>::new()));
@@ -148,7 +150,9 @@ struct Server {
 
 impl Server {
     fn new(games: Vec<Game>) -> Server {
-        let mut s = Server { ship: ShipAttacks::new(&humanity_core::storage::data_dir(), shipped()), games, bytes: 0, biggest: 0, t: 0.0, frames: 0, pictures: 0, took_ms: Vec::new(), lost: Default::default(), landed: (0, 0) };
+        let mut ship = ShipAttacks::new(&humanity_core::storage::data_dir(), shipped());
+        ship.play_by(&crate::relay::storage::GameplayRules { levels: [(humanity_systems::harm::SETTING.to_string(), "combat".to_string())].into(), ..Default::default() });
+        let mut s = Server { ship, games, bytes: 0, biggest: 0, t: 0.0, frames: 0, pictures: 0, took_ms: Vec::new(), lost: Default::default(), landed: (0, 0) };
         for i in 0..s.games.len() {
             s.welcome(i);
         }
@@ -631,6 +635,47 @@ fn a_fight_on_a_server_is_the_same_for_everybody() {
     assert!(ben.loot > 0 && ada.loot == 0);
     let thanked = |g: &Game| g.said.iter().any(|l| l.contains("stopped"));
     assert!(thanked(ben) && !thanked(ada), "{:?} {:?}", ben.said, ada.said);
+}
+
+/// ON A PEACEFUL SERVER THE SAME FIGHT HURTS NOBODY: Ben stands in their way and strikes, with a line of 180 ms. He feels
+/// their blows and loses no health; when he has taken as many as would have killed him, his server has them leave him
+/// alone, and tells him alone. Those he struck enough walk home alive in both games, and nothing is dropped.
+#[test]
+fn a_fight_on_a_peaceful_server_hurts_nobody() {
+    let way = door();
+    let mut s = Server::new(vec![game("ada", 11, point((67.0, 53.0))), game("ben", 12, point((way.outside.0, way.outside.1 - 4.0)))]);
+    s.ship.play_by(&Default::default());
+    for g in &mut s.games {
+        g.data.insert(humanity_systems::harm::KEY, Harm::Peaceful);
+    }
+    (s.games[0].line_s, s.games[1].line_s) = (0.020, 0.180);
+    s.attacked_by(4);
+    let (mut ready_s, mut most, mut rested) = (0.0, 0.0f32, false);
+    while s.stage().is_some() {
+        assert!(s.t < 400.0, "it never ends: {:?}, {:?} landed", s.stage(), s.landed);
+        s.frame();
+        let t = s.t;
+        let ben = &mut s.games[1];
+        let (out_s, taken) = ben.with(|a| (a.part(ME).out_s, a.part(ME).taken));
+        most = most.max(taken);
+        rested |= out_s > 0.0;
+        // He only stands there until he has had to rest once.
+        if rested && out_s <= 0.0 && t >= ready_s && ben.sees().iter().any(|(_, _, at)| at.distance(ben.at) < 2.2) {
+            ben.strikes(t);
+            ready_s = t + combat::SWING_S;
+        }
+        assert!(s.games.iter().all(|g| g.health() == 100.0));
+    }
+    s.run(1.0);
+    let lost = s.lost["ben"];
+    println!("{:?} landed and did not; Ben took {lost:.0} and lost nothing", s.landed);
+    assert!(rested && most > 0.7 && lost >= 100.0 && s.landed.0 >= 8, "rested {rested}, {most} of it, {lost} taken, {:?} landed", s.landed);
+    for g in &s.games {
+        let fell = g.world.query::<&Dead>().iter().count();
+        assert_eq!((fell, g.sees().len(), g.felt(What::Died), g.loot), (0, 0, 0, 0), "{}: dead, about, seen to fall, dropped", g.key);
+    }
+    let rests = |g: &Game| g.said.iter().any(|l| l.contains("rest for 30 seconds"));
+    assert!(rests(&s.games[1]) && !rests(&s.games[0]), "{:?} {:?}", s.games[1].said, s.games[0].said);
 }
 
 /// THEY LEAVE THE DEAD ALONE: somebody who has died is struck no more until they are up again.

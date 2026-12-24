@@ -3,7 +3,8 @@
 //! NOT ESCROW. The server holds nobody's items: each player's backpack lives in their own game and
 //! their own save. This file keeps each trade's record (who, the two offers, the two confirmations,
 //! the status), and what guards a trade is that it completes only when both people have confirmed
-//! (`complete_trade`), a changed offer clears both confirmations (`update_trade_items`), and the
+//! (`complete_trade`), a changed offer clears both confirmations (`update_trade_items`), a
+//! confirmation counts only for the two offers the person was shown (`TradeRecord::offers`), and the
 //! desktop game will not let you confirm items you no longer carry, withdrawing a confirmation
 //! whose items have left the backpack (gui/pages/market_trades.rs `tick`). When a trade completes,
 //! each player's own game hands over its side (`market_trades::settle_completed`).
@@ -29,6 +30,29 @@ pub struct TradeRecord {
     pub created_at: i64,
     pub completed_at: Option<i64>,
     pub message: Option<String>,
+}
+
+impl TradeRecord {
+    /// A number for the two offers as they stand, which a confirmation says back.
+    pub fn offers(&self) -> String {
+        let mut h = blake3::Hasher::new();
+        for side in [&self.initiator_items, &self.recipient_items] {
+            h.update(&(side.len() as u64).to_le_bytes());
+            h.update(side.as_bytes());
+        }
+        h.finalize().to_hex().to_string()
+    }
+}
+
+/// What came of somebody's confirmation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Confirmed {
+    /// The trade is not under way, or not theirs.
+    No,
+    /// The offers are not the ones they were shown.
+    Changed,
+    One,
+    Both,
 }
 
 fn map_trade_row(row: &rusqlite::Row) -> rusqlite::Result<TradeRecord> {
@@ -125,12 +149,8 @@ impl Storage {
         })
     }
 
-    /// Confirm a trade for one side. Returns (updated, both_confirmed).
-    pub fn confirm_trade(
-        &self,
-        trade_id: &str,
-        user_key: &str,
-    ) -> Result<(bool, bool), rusqlite::Error> {
+    /// Confirm a trade for one side, whose person was shown the offers `seen` (`TradeRecord::offers`).
+    pub fn confirm_trade(&self, trade_id: &str, user_key: &str, seen: &str) -> Result<Confirmed, rusqlite::Error> {
         self.with_conn(|conn| {
             // Determine which side the user is.
             let trade: Option<TradeRecord> = conn.query_row(
@@ -143,8 +163,14 @@ impl Storage {
 
             let trade = match trade {
                 Some(t) => t,
-                None => return Ok((false, false)),
+                None => return Ok(Confirmed::No),
             };
+            if user_key != trade.initiator_key && user_key != trade.recipient_key {
+                return Ok(Confirmed::No);
+            }
+            if trade.offers() != seen {
+                return Ok(Confirmed::Changed);
+            }
 
             // Match into a fully-static SQL string per side (rather than
             // format!() with a column name) so the query is parameterized
@@ -157,13 +183,11 @@ impl Storage {
                     "UPDATE trades SET initiator_confirmed = 1 WHERE id = ?1",
                     params![trade_id],
                 )?;
-            } else if user_key == trade.recipient_key {
+            } else {
                 conn.execute(
                     "UPDATE trades SET recipient_confirmed = 1 WHERE id = ?1",
                     params![trade_id],
                 )?;
-            } else {
-                return Ok((false, false));
             }
 
             // Check if both are now confirmed.
@@ -173,8 +197,7 @@ impl Storage {
                 |row| Ok((row.get(0)?, row.get(1)?)),
             )?;
 
-            let both = ic != 0 && rc != 0;
-            Ok((true, both))
+            Ok(if ic != 0 && rc != 0 { Confirmed::Both } else { Confirmed::One })
         })
     }
 
@@ -465,6 +488,12 @@ mod tests {
         Storage::open_temp("trading")
     }
 
+    /// `who` confirms what the trade offers now.
+    fn confirm(db: &Storage, who: &str) -> Confirmed {
+        let seen = db.get_trade("t1").unwrap().unwrap().offers();
+        db.confirm_trade("t1", who, &seen).unwrap()
+    }
+
     /// Happy path: pending → active (accepted) → both confirm → complete.
     /// Verifies the canonical trade lifecycle.
     #[test]
@@ -483,13 +512,8 @@ mod tests {
         assert!(db.update_trade_items("t1", "initiator", r#"[{"id":"sword","qty":1}]"#).unwrap());
         assert!(db.update_trade_items("t1", "recipient", r#"[{"id":"gold","qty":50}]"#).unwrap());
 
-        // First confirm by initiator → updated true, both false.
-        let (ok, both) = db.confirm_trade("t1", "alice").unwrap();
-        assert!(ok && !both);
-
-        // Second confirm by recipient → both true now.
-        let (ok, both) = db.confirm_trade("t1", "bob").unwrap();
-        assert!(ok && both);
+        assert_eq!(confirm(&db, "alice"), Confirmed::One);
+        assert_eq!(confirm(&db, "bob"), Confirmed::Both);
 
         // Complete succeeds, status flips to completed.
         assert!(db.complete_trade("t1").unwrap());
@@ -507,8 +531,7 @@ mod tests {
         db.respond_to_trade("t1", true).unwrap();
 
         // Only initiator confirmed.
-        let (_, both) = db.confirm_trade("t1", "alice").unwrap();
-        assert!(!both);
+        assert_eq!(confirm(&db, "alice"), Confirmed::One);
 
         // complete should refuse — both confirms not yet present.
         assert!(!db.complete_trade("t1").unwrap());
@@ -522,8 +545,8 @@ mod tests {
         let db = fresh_db();
         db.create_trade("t1", "alice", "bob", None).unwrap();
         db.respond_to_trade("t1", true).unwrap();
-        db.confirm_trade("t1", "alice").unwrap();
-        db.confirm_trade("t1", "bob").unwrap();
+        confirm(&db, "alice");
+        confirm(&db, "bob");
         assert!(db.complete_trade("t1").unwrap(), "first complete returns true");
         assert!(!db.complete_trade("t1").unwrap(), "second complete returns false (status is now 'completed')");
     }
@@ -538,8 +561,8 @@ mod tests {
         db.respond_to_trade("t1", true).unwrap();
         db.update_trade_items("t1", "initiator", r#"[{"id":"sword","qty":1}]"#).unwrap();
         db.update_trade_items("t1", "recipient", r#"[{"id":"gold","qty":50}]"#).unwrap();
-        db.confirm_trade("t1", "alice").unwrap();
-        db.confirm_trade("t1", "bob").unwrap();
+        confirm(&db, "alice");
+        confirm(&db, "bob");
         let t = db.get_trade("t1").unwrap().unwrap();
         assert!(t.initiator_confirmed && t.recipient_confirmed);
 
@@ -553,6 +576,26 @@ mod tests {
         assert!(!db.complete_trade("t1").unwrap());
     }
 
+    /// A CONFIRMATION IS FOR WHAT THE PERSON WAS SHOWN (2026-12-23): Bob's, on its way while Alice changes her offer, does
+    /// not count for the changed one; nor does one that says nothing of what was seen. Once he has seen it, his counts.
+    #[test]
+    fn a_confirmation_counts_only_for_the_offers_it_saw() {
+        let db = fresh_db();
+        db.create_trade("t1", "alice", "bob", None).unwrap();
+        db.respond_to_trade("t1", true).unwrap();
+        db.update_trade_items("t1", "initiator", r#"[{"id":"sword","qty":1}]"#).unwrap();
+        let saw = db.get_trade("t1").unwrap().unwrap().offers();
+        db.update_trade_items("t1", "initiator", r#"[{"id":"stick","qty":1}]"#).unwrap();
+        for seen in [saw.as_str(), ""] {
+            assert_eq!(db.confirm_trade("t1", "bob", seen).unwrap(), Confirmed::Changed);
+        }
+        assert!(!db.get_trade("t1").unwrap().unwrap().recipient_confirmed);
+        assert_eq!(confirm(&db, "bob"), Confirmed::One);
+        // The same line on the other side is another trade.
+        let of = |a: &str, b: &str| TradeRecord { initiator_items: a.into(), recipient_items: b.into(), ..db.get_trade("t1").unwrap().unwrap() }.offers();
+        assert_ne!(of("[1]", "[]"), of("[]", "[1]"));
+    }
+
     /// Cancelled trades cannot be resurrected via complete — the cancel
     /// is final and prevents zombie completions racing in late.
     #[test]
@@ -560,8 +603,8 @@ mod tests {
         let db = fresh_db();
         db.create_trade("t1", "alice", "bob", None).unwrap();
         db.respond_to_trade("t1", true).unwrap();
-        db.confirm_trade("t1", "alice").unwrap();
-        db.confirm_trade("t1", "bob").unwrap();
+        confirm(&db, "alice");
+        confirm(&db, "bob");
 
         // Either party cancels.
         assert!(db.cancel_trade("t1", "alice").unwrap());
@@ -580,8 +623,7 @@ mod tests {
         db.create_trade("t1", "alice", "bob", None).unwrap();
         db.respond_to_trade("t1", true).unwrap();
 
-        let (ok, both) = db.confirm_trade("t1", "mallory").unwrap();
-        assert!(!ok && !both, "non-party confirm is a no-op");
+        assert_eq!(confirm(&db, "mallory"), Confirmed::No, "non-party confirm is a no-op");
 
         // Status unchanged.
         let t = db.get_trade("t1").unwrap().unwrap();
@@ -596,8 +638,7 @@ mod tests {
         let db = fresh_db();
         db.create_trade("t1", "alice", "bob", None).unwrap();
         // Status is 'pending' — recipient hasn't accepted.
-        let (ok, _) = db.confirm_trade("t1", "alice").unwrap();
-        assert!(!ok, "pending trades reject confirmation until accepted");
+        assert_eq!(confirm(&db, "alice"), Confirmed::No, "pending trades reject confirmation until accepted");
     }
 
     /// Rejected trades go to 'cancelled' and can't be completed afterward.

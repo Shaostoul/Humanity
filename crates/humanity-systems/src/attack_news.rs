@@ -28,6 +28,8 @@ pub enum News {
     Over { way: String, drill: bool, how: Outcome },
     /// You are marked out of a drill, for so many seconds.
     Out(f32),
+    /// You have taken all you can in Peaceful, and rest for so many seconds.
+    Rest(f32),
     /// You have done a job; was it the last step of what there was to do there, and were they only acting?
     Did { job: String, at: Target, last: bool, acting: bool },
     /// What you did about one that is over: the jobs, and how many you stopped.
@@ -74,6 +76,7 @@ pub fn tell(a: &mut Attacks, news: &News, world: &mut hecs::World, data: &DataSt
             notices::world(data, words::tf(key, &[("place", &place(id))]));
         }
         News::Out(s) => notices::world(data, words::tf("attack.you_are_out", &[("n", &(s.round() as u32))])),
+        News::Rest(s) => notices::world(data, words::tf("attack.you_rest", &[("n", &(s.round() as u32))])),
         News::Did { job, at, last, acting } => {
             let Some(job) = jobs.and_then(|j| j.get(job)) else { return };
             skills::practice(data, &job.practice, None);

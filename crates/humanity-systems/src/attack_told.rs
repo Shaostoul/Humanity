@@ -18,8 +18,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::attack_guns::{self, GunNow, Guns};
 use crate::attack_jobs::{self, Hurt, Target, Work};
-use crate::attacks::{Attack, AttackGround, Attacks, Body, BodyIs, Broken, Sound, Stage, Way, Ways, Who, ME, RATTLE_EVERY_S};
+use crate::attacks::{Attack, AttackGround, Attacks, Body, BodyIs, Broken, Schedule, Sound, Stage, Way, Ways, Who, ME, RATTLE_EVERY_S};
 use crate::combat::damage::{DamageEvent, DamageType};
+use crate::harm::Harm;
 use crate::hit_feel::{self, Hit, What};
 
 /// How the attacks on a server's ship stand, for everybody there.
@@ -174,19 +175,25 @@ pub fn forget(a: &mut Attacks) {
 /// A new word of the part of the person at this computer.
 pub fn take_yours(a: &mut Attacks, yours: Yours) {
     let p = a.part_mut(ME);
+    if yours.out_s > p.out_s {
+        p.taken = 0.0;
+    }
     (p.out_s, p.work) = (yours.out_s, yours.work);
 }
 
 /// The blows the server says landed on the person at this computer. What their armour stops is worked out here, with
-/// everything else that hurts them; one in a drill is only felt.
+/// everything else that hurts them; one in a drill, or in Peaceful, is only felt.
 pub(crate) fn land(a: &mut Attacks, world: &hecs::World, data: &DataStore) {
     let blows = std::mem::take(&mut a.blows);
     let (Some(now), false) = (&a.now, blows.is_empty()) else { return };
     let Some((me, whole)) = world.query::<(hecs::Entity, &Health, &Controllable)>().iter().next().map(|(e, h, _)| (e, h.max)) else { return };
+    let harmless = now.drill || Harm::from_store(data) == Harm::Peaceful;
+    let mut taken = 0.0;
     for (i, share) in blows {
         let by = now.bodies.get(i).and_then(|b| b.entity);
         let from = by.and_then(|e| world.get::<&Transform>(e).ok().map(|t| t.position));
-        if now.drill {
+        if harmless {
+            taken += share;
             hit_feel::push(data, Hit { from, share, struck: Some(me), by, ..Hit::new(What::Taken, hit_feel::player_at(world, data, me)) });
             continue;
         }
@@ -194,6 +201,9 @@ pub(crate) fn land(a: &mut Attacks, world: &hecs::World, data: &DataStore) {
         if let Some(Ok(mut all)) = data.get::<Mutex<Vec<(u64, DamageEvent)>>>("damage_events").map(|m| m.lock()) {
             all.push((me.to_bits().into(), DamageEvent { damage_type: DamageType::Kinetic, amount: share * whole, source_name, source_is_player: false, by: by.map(|e| e.to_bits().into()), with: None }));
         }
+    }
+    if taken > 0.0 && !now.drill {
+        a.part_mut(ME).taken += taken;
     }
 }
 
@@ -206,7 +216,12 @@ pub(crate) struct Play {
 
 impl Play {
     pub(crate) fn play(&mut self, a: &mut Attacks, ways: &Ways, ground: &AttackGround, data: &DataStore, dt: f32) {
-        a.people.values_mut().for_each(|p| p.out_s = (p.out_s - dt).max(0.0));
+        let forgotten_s = data.get::<Schedule>(crate::attacks::SCHEDULE_KEY).map_or(f32::INFINITY, |s| s.peaceful.forgotten_s);
+        for p in a.people.values_mut() {
+            p.out_s = (p.out_s - dt).max(0.0);
+            // Until the server says they rest, or it is over.
+            p.taken = if a.now.is_some() { (p.taken - dt / forgotten_s).clamp(0.0, 1.0) } else { 0.0 };
+        }
         a.broken.iter_mut().for_each(|b| b.mended_in_s = (b.mended_in_s - dt as f64).max(0.0));
         for h in &mut a.hurt {
             match &mut h.well_s {

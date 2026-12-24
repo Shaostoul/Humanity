@@ -360,6 +360,17 @@ person's game runs none of it (`AttackGround.runs` is `Told`) and shows what it 
 - **An owner** starts one, holds a drill and ends either under Admin (`data/admin/actions.json`, `src/relay/admin/attacks.rs`).
 - **To try it:** the tests in `src/engine/attack_events_tests.rs` run a server and several games on lines of their own.
 
+### 2.13 Peaceful and Combat (2026-12-23, [game-modes.md](game-modes.md) section 7)
+
+`harm.rs` (`Harm::from_store`) says which it is: the person's own setting, or the server's. In Peaceful, and only for blows of
+a fight (`harm::on_a_person`: an attacker's or another person's, never a wolf's):
+
+- **`CombatSystem`** takes no health and leaves no wound, and counts the blow in `Part.taken`. An attacker never goes below
+  `harm::SPENT` of its health.
+- **`AttackSystem`** lets a person whose `taken` has reached 1 rest for `schedule.ron` `peaceful.out_s`, the way a drill marks them
+  out, and sends an attacker that is at `SPENT` home. When they are all out the attack is over.
+- **The server** refuses `air.hole` and closes what holes there are (`handlers/gameplay_rules.rs` `close_holes`).
+
 ## 3. Data and modding
 
 `creatures.csv`, `wild_spawns.ron`, `equipment.csv` and `abilities.csv` all load through
@@ -429,9 +440,8 @@ combat: see [body-and-health.md](body-and-health.md) section 3.
   `skills::practice(data, "hunt_kill", None)`.
 - **Order:** `AbilitySystem`, then `CombatSystem`, then `AttackSystem`, then `AISystem` (`sim_boot.rs`), so a bite
   pushed this frame is resolved next frame.
-- **Network:** neither the relay nor the network protocol carries creatures or hits (no match in
-  `src/net/`, `src/relay/` or `crates/humanity-protocol/`): combat runs only in each player's local
-  simulation, and the headless sim runner, which shares `sim_boot`.
+- **Network:** only an attack on the ship is the server's (2.12). Other creatures and other hits run in each player's local
+  simulation, and in the headless sim runner, which shares `sim_boot`.
 
 ## 5. Rules that must stay true
 

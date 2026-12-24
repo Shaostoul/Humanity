@@ -39,6 +39,21 @@ HumanityOS cannot go back by itself (the steps by hand are now only for when not
 once. Chinese words missing, shown in English until then: `way_back.*`, `app_update.does_not_run`,
 `app_update.went_back*`, `app_update.why.trial_*`, `base.tray_go_back`.
 
+### 2026-12-23, Peaceful or Combat, and nobody steals (game-modes.md section 7)
+
+What a person sees: the first row of Settings > Gameplay is Peaceful or Combat. In Peaceful, the one to start with, a fight
+never takes health or kills anybody: too many blows and you rest for half a minute. A server's card says which it is before
+anybody joins, and in a server's Combat world the word COMBAT is on the screen. In a trade, what the other person offers now
+says how worn it is, its grade, and for food whether it is safe. After they change their offer, Confirm waits three seconds. On
+the website a trade is asked for, answered, watched and cancelled; what you offer is chosen, and confirmed, in the game.
+What an owner sees: the same choice above the presets under Server Settings, ADMIN, Gameplay rules (and in the web chat's Game
+Admin window). On a Peaceful server "Make a hole in the ship" is refused, and open holes close.
+Updated in the commit: game-modes.md, server-rules.md, death-and-your-pack.md, alien-invasions.md, creatures-and-combat.md,
+SELF-HOSTING.md, FEATURES.md. Left: docs/user/ and data/help/ (nothing there says that a fight can or cannot hurt you),
+the how-to "Trade game items with another player" (its "look" step can say that wear, grade and food safety are shown),
+docs/STATUS.md. Chinese: the words that start `gameplay.harm`, `attack.card_rest`, `attack.card_taken`, `attack.card_peaceful`,
+`attack.you_rest`, `server_rules.now_`, `characters.rules`, and the new ones under `market.trades`.
+
 ### 2026-12-23, the Wallet checks coins (money-page.md step 4)
 
 What a person sees: the Wallet page has "Check a coin", in the desktop app beside "Wallet" and on the website as the

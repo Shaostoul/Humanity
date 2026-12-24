@@ -23,6 +23,7 @@ use crate::words;
 use damage::{DamageEvent, DamageType};
 use effects::StatusEffect;
 use crate::attack_seen::Theirs;
+use crate::harm::{self, Harm};
 use crate::hit_feel::{self, Hit, What};
 
 /// Game-seconds a dead creature lingers before despawning.
@@ -219,6 +220,7 @@ impl System for CombatSystem {
 
         // ── Process pending damage events ──
         let death_mode = crate::death_pack::DeathMode::from_store(data);
+        let peaceful = Harm::from_store(data) == Harm::Peaceful;
         let events: Vec<_> = self.pending_damage.drain(..).collect();
         let mut deaths_to_handle: Vec<(hecs::Entity, Option<String>, bool, DamageType)> =
             Vec::new();
@@ -236,13 +238,14 @@ impl System for CombatSystem {
                 }
                 continue;
             }
+            // Whoever is out of it strikes nobody. Where there are many, a blow says whose it is.
+            let out = event.source_is_player && match event.by.and_then(hecs::Entity::from_bits) {
+                Some(by) => world.get::<&crate::ai::OutOfIt>(by).is_ok(),
+                None => world.query::<&crate::ai::OutOfIt>().iter().next().is_some(),
+            };
+            let attacker = world.get::<&crate::attacks::Attacker>(entity).is_ok();
             // Nor is somebody playing an attacker in a drill hurt: it is only noted.
             if let Ok(mut r) = world.get::<&mut crate::ai::Raider>(entity) {
-                // Whoever is marked out marks nobody. Where there are many, a blow says whose it is.
-                let out = match event.by.and_then(hecs::Entity::from_bits) {
-                    Some(by) => world.get::<&crate::ai::OutOfIt>(by).is_ok(),
-                    None => world.query::<&crate::ai::OutOfIt>().iter().next().is_some(),
-                };
                 r.struck |= event.source_is_player && !out;
                 felt(world, data, entity, &event, crate::ai::PRACTICE_SHARE);
                 continue;
@@ -258,6 +261,21 @@ impl System for CombatSystem {
                 .clamp(0.0, 1.0);
             let mitigated = event.amount * (1.0 - resistance);
 
+            let most = world.get::<&Health>(entity).map_or(0.0, |h| h.max);
+            // In Peaceful a blow of a fight on a person is felt and counted, and takes nothing.
+            if peaceful && harm::on_a_person(world, entity, &event) {
+                let share = mitigated / most.max(1.0);
+                felt(world, data, entity, &event, share);
+                if let Some(who) = crate::attacks::who_is(world, entity).filter(|_| !event.source_is_player) {
+                    crate::attacks::with(data, |a| a.part_mut(who).taken += share);
+                }
+                continue;
+            }
+            if attacker && out {
+                felt(world, data, entity, &event, 0.0);
+                continue;
+            }
+
             // A creature's bite on a body (the player: anything the food
             // system keeps, with status effects) leaves a wound as well as
             // the health it takes now: bleeding and a bite wound
@@ -270,9 +288,15 @@ impl System for CombatSystem {
                 crate::wounds::injure(world, entity, crate::wounds::Injury::Bite);
             }
 
-            // Death Off (2026-11-11): a blow leaves the player at the floor, never dead.
-            let floor = if world.get::<&humanity_core::ecs::components::Controllable>(entity).is_ok() { death_mode.health_floor() } else { 0.0 };
-            let most = world.get::<&Health>(entity).map_or(0.0, |h| h.max);
+            // Death Off (2026-11-11): a blow leaves the player at the floor, never dead. In Peaceful an attacker
+            // that has had enough is not dead either: it goes home (attacks.rs).
+            let floor = if world.get::<&humanity_core::ecs::components::Controllable>(entity).is_ok() {
+                death_mode.health_floor()
+            } else if peaceful && attacker {
+                harm::SPENT
+            } else {
+                0.0
+            };
             if most > 0.0 && mitigated > 0.0 {
                 felt(world, data, entity, &event, mitigated / most);
             }
