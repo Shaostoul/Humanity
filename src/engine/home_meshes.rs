@@ -3336,8 +3336,8 @@ const CAR_THICK_M: f32 = 0.15;
 /// list the cars ride on and the gates stand round), its floor's top at the car's height (`cars`),
 /// the slab its footprint less `CAR_CLEARANCE_M` a side. A car the editor's cut-away hides (`cut`:
 /// at or over the cut, standing on the floor above) is left out.
-pub(crate) fn elevator_car_poses(
-    ship: &ShipStructure,
+pub(crate) fn elevator_car_poses<'a>(
+    ship: impl Into<humanity_ship::zone_finder::Zones<'a>>,
     cars: &crate::engine::footing::ElevatorCars,
     cut: impl Into<crate::engine::editor::Cuts>,
 ) -> Vec<(Vec3, Quat, Vec3)> {

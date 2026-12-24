@@ -848,13 +848,14 @@ pub(crate) fn tick(gs: &mut GuiState, now: f64, last_sent: &mut Option<f64>, out
     }
     let (Some(store), Some(ship)) = (gs.chat.dm_store.as_ref(), gs.build.ship_structure.as_ref()) else { return };
     let unix = now_s();
-    let neighbours: BTreeSet<&str> = ship.neighbour_plots().map(|p| p.id.as_str()).collect();
+    // Asked for the permits held, of which most people have none, not listed: there may be 16,600 homes.
+    let neighbours = |plot: &str| ship.neighbour_plots().any(|p| p.id == plot);
     let house = &mut gs.homes.household;
     let asking: BTreeSet<&hh::PermitKey> = house.asked.values().map(|(k, _)| k).collect();
     let mut next: Option<(f64, &HeldPermit)> = None;
     for h in store.permits_held() {
         let plot = h.permit.plot.as_str();
-        if h.permit.expiry <= unix || !neighbours.contains(plot) || house.my_plot.as_deref() == Some(plot) {
+        if h.permit.expiry <= unix || !neighbours(plot) || house.my_plot.as_deref() == Some(plot) {
             continue;
         }
         let key = hh::PermitKey::of(h);

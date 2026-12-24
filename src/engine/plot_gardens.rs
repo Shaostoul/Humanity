@@ -75,6 +75,7 @@ use humanity_ship::home_variety::{design_of, looks_of_plots, models, Recipe, GAR
 use humanity_ship::neighbours::NeighbourView;
 use humanity_ship::ship_looks::ShipLooks;
 use humanity_ship::ship_structure::{Plot, ShipStructure, HOME_ZONE_ID};
+use humanity_ship::zone_finder::Zones;
 
 use crate::engine::frame_floor::PlateParts;
 use crate::engine::grow_tower::Helix;
@@ -133,9 +134,10 @@ impl<'a> Site<'a> {
 }
 
 /// Every site but the player's own plot: each neighbour's, and each shared place `plans` names.
-fn sites<'a>(ship: &'a ShipStructure, view: &'a NeighbourView, plans: &'a SitePlans) -> impl Iterator<Item = Site<'a>> {
+fn sites<'a>(ship: impl Into<Zones<'a>>, view: &'a NeighbourView, plans: &'a SitePlans) -> impl Iterator<Item = Site<'a>> {
+    let zones: Zones<'a> = ship.into();
     let places = plans.keys().filter_map(move |key| {
-        let z = ship.zones.iter().find(|z| Some(z.id.as_str()) == key.strip_prefix(PLACE))?;
+        let z = &zones.ship.zones[zones.index_of(key.strip_prefix(PLACE)?)?];
         let size = Vec3::new(z.body.width, z.body.height, z.body.depth);
         Some(Site { id: key, origin: z.origin.into(), size, half_turn: false, zones: &z.body.zones })
     });
@@ -325,7 +327,7 @@ pub fn plot_plans(ship: &ShipStructure, data_dir: &std::path::Path) -> SitePlans
 /// player's own plot while nobody gardens it (the plant pass's signature reads
 /// it, so a ship loaded after the first plan, a bed placed in the own garden, or a plot dealt
 /// another plan, plans the gardens again).
-pub fn planted_gardens(ship: &ShipStructure, view: &NeighbourView, own: Option<&Plot>, plans: &SitePlans) -> BTreeSet<Garden> {
+pub fn planted_gardens<'a>(ship: impl Into<Zones<'a>>, view: &'a NeighbourView, own: Option<&'a Plot>, plans: &'a SitePlans) -> BTreeSet<Garden> {
     let all = sites(ship, view, plans).chain(own.map(|p| Site::of_plot(p, &[])));
     all.flat_map(|s| plans.get(s.id).into_iter().flatten().map(|(plan, _)| plan.clone())).collect()
 }
@@ -354,7 +356,7 @@ pub(crate) fn planted_gardens_now(state: &EngineState) -> BTreeSet<Garden> {
     PLANTED.with(|p| {
         let p = p.borrow();
         let build = &state.gui_state.build;
-        let Some((ship, view)) = build.ship_structure.as_ref().zip(state.surroundings.view(build)) else { return BTreeSet::new() };
+        let Some((ship, view)) = build.ship_zones().zip(state.surroundings.view(build)) else { return BTreeSet::new() };
         let mut all = planted_gardens(ship, &view, own, &p.plans);
         all.extend(p.every.iter().cloned());
         all
@@ -746,14 +748,15 @@ thread_local! {
 
 /// The part of what the ground is built from that is the ship's own zones: the own home's (its plot
 /// too) and each shared place's `plans` names, their origins and their rooms' boxes and types, hashed.
-fn rooms_key(ship: &ShipStructure, plans: &SitePlans) -> u64 {
+fn rooms_key<'a>(ship: impl Into<Zones<'a>>, plans: &SitePlans) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut h = std::collections::hash_map::DefaultHasher::new();
-    if let Some(p) = ship.home_plot() {
+    let zones: Zones = ship.into();
+    if let Some(p) = zones.ship.home_plot() {
         (&p.id, &p.kind).hash(&mut h);
     }
-    let planted = |id: &str| plans.keys().any(|k| k.strip_prefix(PLACE) == Some(id));
-    for z in ship.zones.iter().filter(|z| z.id == HOME_ZONE_ID || planted(&z.id)) {
+    let planted = plans.keys().filter_map(|k| k.strip_prefix(PLACE));
+    for z in std::iter::once(HOME_ZONE_ID).chain(planted).filter_map(|id| zones.index_of(id)).map(|zi| &zones.ship.zones[zi]) {
         z.id.hash(&mut h);
         [z.origin.0, z.origin.1, z.origin.2].map(f32::to_bits).hash(&mut h);
         for r in &z.body.zones {
@@ -802,7 +805,7 @@ pub(crate) fn work_out(device: &wgpu::Device, ship: &ShipStructure, data_dir: &s
 /// from changed (another neighbours' view, the own home moved or its rooms changed), and every
 /// frame with reuse switched off (CLAUDE.md's reuse rule, `humanity_core::reuse`): `work_out`, then `plant`.
 fn prepare_planted(state: &mut EngineState) {
-    let Some(ship) = state.gui_state.build.ship_structure.as_ref() else {
+    let Some(ship) = state.gui_state.build.ship_zones() else {
         PLANTED.with(|g| {
             let mut g = g.borrow_mut();
             g.drawn.clear();
@@ -819,7 +822,7 @@ fn prepare_planted(state: &mut EngineState) {
     if same && humanity_core::reuse::enabled() {
         return;
     }
-    let made = work_out(&gpu!(state).renderer.device, ship, &humanity_core::storage::data_dir());
+    let made = work_out(&gpu!(state).renderer.device, ship.ship, &humanity_core::storage::data_dir());
     plant(state, made, true);
 }
 
@@ -963,7 +966,7 @@ pub struct Pictured {
 /// until a mesh level of the design's garden is built (in the pictures' band, its far one).
 /// `slots(key)` is the plant pass's meshes of a key (mesh, material). Returns the plots drawn at
 /// the picture level, for their impostors (`impostor_instances`).
-pub fn draws(ship: &ShipStructure, view: &NeighbourView, plans: &SitePlans, own: Option<&Plot>, eye: Vec3, pictures: bool, slots: &dyn Fn(&str) -> Option<Vec<(usize, usize)>>, out: &mut Vec<RenderObject>) -> Vec<Pictured> {
+pub fn draws<'a>(ship: impl Into<Zones<'a>>, view: &'a NeighbourView, plans: &'a SitePlans, own: Option<&'a Plot>, eye: Vec3, pictures: bool, slots: &dyn Fn(&str) -> Option<Vec<(usize, usize)>>, out: &mut Vec<RenderObject>) -> Vec<Pictured> {
     let mut pictured = Vec::new();
     for site in sites(ship, view, plans).chain(own.map(|p| Site::of_plot(p, &[]))) {
         let Some(plans) = plans.get(site.id) else { continue };
@@ -1012,7 +1015,7 @@ pub(crate) fn push_draws(state: &EngineState, out: &mut Vec<RenderObject>) {
     let soil = PLACED_SOIL.with(|s| s.borrow().mesh.filter(|_| !s.borrow().beds.is_empty() || !s.borrow().towers.is_empty())).zip(PLANTED.with(|p| p.borrow().soil));
     out.extend(soil.map(|(mesh, material)| RenderObject { fade: 0.0, position: Vec3::ZERO, rotation: Quat::IDENTITY, scale: Vec3::ONE, mesh, material }));
     let build = &state.gui_state.build;
-    let Some((ship, view)) = build.ship_structure.as_ref().zip(state.surroundings.view(build)) else { return };
+    let Some((ship, view)) = build.ship_zones().zip(state.surroundings.view(build)) else { return };
     if gpu_ref!(state).renderer.room_gi.neighbours_off {
         PICTURED.with(|p| p.borrow_mut().clear());
         return;

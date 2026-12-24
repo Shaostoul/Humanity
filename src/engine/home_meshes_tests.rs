@@ -9,7 +9,7 @@
 //! one-storey home on the ring, and a test of what ships reads `ship`.
 
 use super::*;
-use humanity_ship::ship_structure::{HomeDesign, OpenPlots};
+use humanity_ship::ship_structure::OpenPlots;
 
 fn data_dir() -> std::path::PathBuf {
     std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")

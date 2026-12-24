@@ -9,7 +9,6 @@
 use glam::Vec3;
 
 use crate::home_structure::{HomeStructure, STOREY_EPS};
-use crate::ship_structure::ShipStructure;
 use crate::structure::{self, StructureKind, StructureType};
 use crate::zone_finder::Zones;
 
@@ -194,7 +193,7 @@ pub fn lifts<'a>(ship: impl Into<Zones<'a>>) -> Vec<Lift> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ship_structure::ShipZone;
+    use crate::ship_structure::{ShipStructure, ShipZone};
 
     /// A zone of the ship, `ron` its body.
     fn zone(id: &str, origin: (f32, f32, f32), body: &str) -> ShipZone {

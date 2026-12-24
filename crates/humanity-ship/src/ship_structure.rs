@@ -632,6 +632,9 @@ impl HomeDesign {
 pub struct HomeAssembly {
     /// The plot the home stands on; empty while the home is put away (`away`).
     pub plot: String,
+    /// Where in the ship's list that plot is, to look there first (`ShipStructure::home_plot`): it is asked many times a
+    /// frame, of a list 16,600 long with every home of the ring open.
+    pub plot_at: usize,
     pub kind: String,
     /// The home is turned half round (half_turn.rs): its plot is in an odd row, or was when it was put
     /// away. Its zone's body and the points below are as it STANDS, turned; `home_design` turns them back.
@@ -1881,7 +1884,8 @@ impl ShipStructure {
     pub fn home_plot(&self) -> Option<&Plot> {
         // A home put away stands on no plot (`put_home_away`).
         let a = self.home.as_ref().filter(|a| !a.away)?;
-        self.plots.iter().find(|p| p.id == a.plot)
+        let here = |p: &&Plot| p.id == a.plot;
+        self.plots.get(a.plot_at).filter(here).or_else(|| self.plots.iter().find(here))
     }
 
     /// Where the holder of `plot` arrives with `design` on it (increment 1b): the design's spawn
@@ -2058,7 +2062,9 @@ impl ShipStructure {
     /// no pods.
     pub fn home_pod_index(&self) -> Option<usize> {
         let a = self.home.as_ref().filter(|a| !a.away)?;
-        self.zone_index(&crate::ring_plots::pod_zone_id(&a.plot))
+        // Looked for from the end, where `assemble` puts it: it is asked every frame.
+        let id = crate::ring_plots::pod_zone_id(&a.plot);
+        self.zones.iter().rposition(|z| z.id == id)
     }
 
     /// World AABB of all zone boxes (min, max) -- the conduit-node clamp bounds. A home put away
@@ -2150,12 +2156,8 @@ impl ShipStructure {
         if self.corridors.iter().any(|c| c.from_zone == HOME_ZONE_ID || c.to_zone == HOME_ZONE_ID) {
             return Err(format!("the ship file has a corridor to '{HOME_ZONE_ID}'; a plot's door makes that corridor"));
         }
-        let plot = self
-            .plots
-            .iter()
-            .find(|p| p.id == plot_id)
-            .cloned()
-            .ok_or_else(|| format!("the ship has no plot '{plot_id}'"))?;
+        let plot_at = self.plots.iter().position(|p| p.id == plot_id).ok_or_else(|| format!("the ship has no plot '{plot_id}'"))?;
+        let plot = self.plots[plot_at].clone();
         if plot.kind != design.kind {
             return Err(format!("plot '{}' takes a {} home, not a {}", plot.id, plot.kind, design.kind));
         }
@@ -2203,7 +2205,7 @@ impl ShipStructure {
         self.corridors.extend(onto_the_garden);
         // The pod under it, after the shared places, so a guest still arrives in the first of them.
         self.zones.extend(self.pod.as_ref().map(|pod| pod.under(&plot)));
-        self.home = Some(HomeAssembly { plot: plot.id.clone(), kind: design.kind, turned, door: design.door, trunk: design.trunk, away: false, berth: design.berth, spots: design.spots });
+        self.home = Some(HomeAssembly { plot: plot.id.clone(), plot_at, kind: design.kind, turned, door: design.door, trunk: design.trunk, away: false, berth: design.berth, spots: design.spots });
         self.validate()?;
         Ok(self)
     }
@@ -2228,7 +2230,7 @@ impl ShipStructure {
                 body,
             },
         );
-        ship.home = Some(HomeAssembly { plot: String::new(), kind: a.kind.clone(), turned: a.turned, door: a.door, trunk: a.trunk, away: true, berth: a.berth, spots: a.spots.clone() });
+        ship.home = Some(HomeAssembly { plot: String::new(), plot_at: 0, kind: a.kind.clone(), turned: a.turned, door: a.door, trunk: a.trunk, away: true, berth: a.berth, spots: a.spots.clone() });
         ship.validate().ok()?;
         Some(ship)
     }
@@ -3749,7 +3751,7 @@ mod tests {
         let grandchild = Plot { parent: Some("c1".into()), ..plot("g1", 31.0, 2.0, 32.0) };
         let mut ship = overlap_fixture(vec![plot("block", 30.0, 20.0, 40.0), child, grandchild, plot("r0-46-0", 60.0, 10.0, 65.0)], vec![]);
         let on = |ship: &mut ShipStructure, id: &str| {
-            ship.home = Some(HomeAssembly { plot: id.into(), kind: "test".into(), turned: false, door: (10.0, 2.5), trunk: (0.0, 0.0), away: false, berth: None, spots: Vec::new() });
+            ship.home = Some(HomeAssembly { plot: id.into(), plot_at: 0, kind: "test".into(), turned: false, door: (10.0, 2.5), trunk: (0.0, 0.0), away: false, berth: None, spots: Vec::new() });
             ship.neighbour_plots().map(|p| p.id.clone()).collect::<Vec<_>>()
         };
         assert_eq!(on(&mut ship, "c1"), ["r0-46-0"], "on the cabin c1, its block is drawn as a neighbour: {:?}", on(&mut ship, "c1"));

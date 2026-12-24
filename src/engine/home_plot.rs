@@ -1710,7 +1710,7 @@ fn editor_shafts(
     let mut on_car = None;
     let mut shafts = Vec::new();
     // The cars are keyed by the zone's id and the elevator's own (`ship::lifts::LiftKey`).
-    let zone_id = footing.ship.and_then(|s| s.zones.get(zone)).map_or("", |z| z.id.as_str());
+    let zone_id = footing.ship.and_then(|s| s.ship.zones.get(zone)).map_or("", |z| z.id.as_str());
     for ps in &body.structures {
         let Some(ty) = structure_type(&ps.type_id).filter(|t| t.kind == StructureKind::Elevator) else { continue };
         let (base, top) = (ps.pos.1, ps.pos.1 + ty.size.1);

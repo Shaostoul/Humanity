@@ -154,8 +154,13 @@ impl<'a> Zones<'a> {
 
     /// Those of `rooms` that may stand over the floor point (x, z), in their order.
     pub fn rooms_over<'r>(&self, rooms: &'r [RoomBounds], x: f32, z: f32) -> impl Iterator<Item = &'r RoomBounds> + 'r {
+        self.rooms_near(rooms, [x, z, x, z])
+    }
+
+    /// Those of `rooms` that may touch the box `b` (low and high x and z, metres), in their order.
+    pub fn rooms_near<'r>(&self, rooms: &'r [RoomBounds], b: [f32; 4]) -> impl Iterator<Item = &'r RoomBounds> + 'r {
         let (near, all) = match self.index.filter(|i| i.rooms.1 == rooms.len()) {
-            Some(i) => (i.rooms.0.around([x, z, x, z]), 0..0),
+            Some(i) => (i.rooms.0.around(b), 0..0),
             None => (Vec::new(), 0..rooms.len()),
         };
         near.into_iter().chain(all).map(move |i| &rooms[i])

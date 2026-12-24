@@ -1058,7 +1058,27 @@ pub fn draw(
 /// reads the name the HUD shows, not a copy of the rule. The walk-up station E opens (lib.rs, the
 /// wardrobe and the mirror) asks this one: a shaft opens no page.
 pub(crate) fn room_at(rooms: &[humanity_ship::room_types::RoomBounds], eye: Vec3) -> Option<&humanity_ship::room_types::RoomBounds> {
-    let inside = rooms.iter().find(|r| {
+    room_among(rooms.iter(), eye)
+}
+
+/// `room_at` in the game: of the rooms near the eye, which the ship aboard knows (`BuildArea::ship_zones`).
+pub(crate) fn room_here(gui: &GuiState, eye: Vec3) -> Option<&humanity_ship::room_types::RoomBounds> {
+    room_aboard(&gui.world.room_bounds, gui.build.ship_zones(), eye)
+}
+
+fn room_aboard<'a>(
+    rooms: &'a [humanity_ship::room_types::RoomBounds],
+    ship: Option<humanity_ship::zone_finder::Zones>,
+    eye: Vec3,
+) -> Option<&'a humanity_ship::room_types::RoomBounds> {
+    let Some(ship) = ship else { return room_at(rooms, eye) };
+    let r = ROOM_EDGE_SLACK_M;
+    let near: Vec<_> = ship.rooms_near(rooms, [eye.x - r, eye.z - r, eye.x + r, eye.z + r]).collect();
+    room_among(near.iter().copied(), eye)
+}
+
+fn room_among<'a>(rooms: impl Iterator<Item = &'a humanity_ship::room_types::RoomBounds> + Clone, eye: Vec3) -> Option<&'a humanity_ship::room_types::RoomBounds> {
+    let inside = rooms.clone().find(|r| {
         eye.x >= r.min.x && eye.x <= r.max.x && eye.y >= r.min.y && eye.y <= r.max.y && eye.z >= r.min.z && eye.z <= r.max.z
     });
     if inside.is_some() {
@@ -1071,9 +1091,8 @@ pub(crate) fn room_at(rooms: &[humanity_ship::room_types::RoomBounds], eye: Vec3
 
 /// The room on the storey of `eye` (a box whose heights hold it) nearest to it across the floor,
 /// if that is within `reach` metres (0 inside the box).
-fn room_near(rooms: &[humanity_ship::room_types::RoomBounds], eye: Vec3, reach: f32) -> Option<&humanity_ship::room_types::RoomBounds> {
+fn room_near<'a>(rooms: impl Iterator<Item = &'a humanity_ship::room_types::RoomBounds>, eye: Vec3, reach: f32) -> Option<&'a humanity_ship::room_types::RoomBounds> {
     rooms
-        .iter()
         .filter(|r| eye.y >= r.min.y && eye.y <= r.max.y)
         .map(|r| {
             let dx = (r.min.x - eye.x).max(eye.x - r.max.x).max(0.0);
@@ -1098,10 +1117,11 @@ pub(crate) fn room_card_at<'a>(
     keys: &humanity_core::input::bindings::Keybinds,
     eye: Vec3,
 ) -> Option<std::borrow::Cow<'a, humanity_ship::room_types::RoomBounds>> {
-    if let Some(card) = ship.and_then(|s| lift_card(s.into(), rooms, keys, eye)) {
+    let ship: Option<humanity_ship::zone_finder::Zones> = ship.map(Into::into);
+    if let Some(card) = ship.and_then(|s| lift_card(s, rooms, keys, eye)) {
         return Some(std::borrow::Cow::Owned(card));
     }
-    room_at(rooms, eye).map(std::borrow::Cow::Borrowed)
+    room_aboard(rooms, ship, eye).map(std::borrow::Cow::Borrowed)
 }
 
 /// How far from the middle of an elevator's shaft, across the floor, the room a stop serves may
@@ -1145,7 +1165,7 @@ pub(crate) fn lift_card(
         let at_stops: Vec<(&str, &str)> = lift
             .stops
             .iter()
-            .filter_map(|s| room_near(rooms, Vec3::new(lift.base.x, lift.base.y + s + 1.0, lift.base.z), LIFT_STOP_ROOM_M))
+            .filter_map(|s| room_near(rooms.iter(), Vec3::new(lift.base.x, lift.base.y + s + 1.0, lift.base.z), LIFT_STOP_ROOM_M))
             .filter(|r| !r.display_name.is_empty())
             .map(|r| (r.id.split_once(':').map_or(humanity_ship::ship_structure::HOME_ZONE_ID, |(z, _)| z), r.display_name.as_str()))
             .collect();

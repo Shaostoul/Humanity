@@ -49,7 +49,7 @@ fn every_stand_is_on_the_street_and_clear_of_the_cars_and_the_gate() {
         // The player's own plot is the ship's first, as offline.
         let plot = ship.default_plot.clone().or_else(|| ship.plots.first().map(|p| p.id.clone())).unwrap();
         let p = ship.plots.iter().find(|p| p.id == plot).unwrap();
-        ship.home = Some(humanity_ship::ship_structure::HomeAssembly { plot, kind: p.kind.clone(), turned: false, door: (0.0, 0.0), trunk: (0.0, 0.0), away: false, berth: None, spots: Vec::new() });
+        ship.home = Some(humanity_ship::ship_structure::HomeAssembly { plot, plot_at: 0, kind: p.kind.clone(), turned: false, door: (0.0, 0.0), trunk: (0.0, 0.0), away: false, berth: None, spots: Vec::new() });
         ship
     };
     let street = Street::of(&ship).expect("the first home's door opens on a street beside it");
