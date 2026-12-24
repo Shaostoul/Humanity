@@ -41,6 +41,7 @@ use humanity_systems::abilities::AbilityRegistry;
 use humanity_systems::attack_guns::{self, Guns, Hand};
 use humanity_systems::attack_jobs::{self, Fighting, Jobs, Target};
 use humanity_systems::attack_news::News;
+use humanity_systems::attack_scares::{self, Scares};
 use humanity_systems::attack_seen::{Blow, Picture};
 use humanity_systems::attack_strikes::{self, Judge, No, Strike, Striker};
 use humanity_systems::attack_told::{self, Told, Worth, Yours};
@@ -206,9 +207,11 @@ impl ShipAttacks {
         }
         attacks::register(&mut data);
         let mut world = hecs::World::new();
-        // The machines its guns are, on the ship's own power.
-        for gun in data.get::<Guns>(attack_guns::KEY).iter().flat_map(|g| &g.guns) {
-            world.spawn((MachineInstanceId(gun.machine.clone()), PowerConsumer { draw_watts: gun.rests_w, priority: 1, enabled: true }));
+        // The machines its guns are, and what drives them off, on the ship's own power.
+        let guns = data.get::<Guns>(attack_guns::KEY).into_iter().flat_map(|g| &g.guns).map(|g| (&g.machine, g.rests_w));
+        let scares = data.get::<Scares>(attack_scares::KEY).into_iter().flat_map(|s| &s.scares).map(|s| (&s.machine, s.rests_w));
+        for (machine, draw_watts) in guns.chain(scares) {
+            world.spawn((MachineInstanceId(machine.clone()), PowerConsumer { draw_watts, priority: 1, enabled: true }));
         }
         let at = |id: &str| ship.zones.iter().find(|z| z.id == id).map(|z| z.origin_vec());
         let places = data.get::<Ways>(attacks::WAYS_KEY).map(|w| attack_told::places(w, at)).unwrap_or_default();
@@ -339,11 +342,10 @@ impl ShipAttacks {
         let ground = self.places();
         // Whoever walked away from their work has stopped.
         if let Some(ways) = self.data.get::<Ways>(attacks::WAYS_KEY) {
-            let guns = self.data.get::<Guns>(attack_guns::KEY);
             self.with(|a| {
                 let at_work: Vec<(Who, Target)> = a.at_work().map(|(who, w)| (who, w.at.clone())).collect();
                 for (who, at) in at_work {
-                    let there = ground.people.iter().find(|(w, _)| *w == who).is_some_and(|(_, feet)| attack_jobs::near(a, ways, guns, &ground, &at, *feet, SLACK_M));
+                    let there = ground.people.iter().find(|(w, _)| *w == who).is_some_and(|(_, feet)| attack_jobs::near(a, &self.data, ways, &ground, &at, *feet, SLACK_M));
                     if !there {
                         attack_jobs::stop(a, who);
                     }
@@ -519,10 +521,9 @@ impl ShipAttacks {
         self.asked.insert(key.to_string());
         let ground = self.places();
         let (Some(ways), Some(jobs)) = (self.data.get::<Ways>(attacks::WAYS_KEY), self.data.get::<Jobs>(attack_jobs::KEY)) else { return };
-        let guns = self.data.get::<Guns>(attack_guns::KEY);
         let feet = ground.people.iter().find(|(w, _)| *w == who).map(|(_, f)| *f);
         self.with(|a| match (at, feet) {
-            (Some(at), Some(feet)) if attack_jobs::near(a, ways, guns, &ground, at, feet, SLACK_M) => {
+            (Some(at), Some(feet)) if attack_jobs::near(a, &self.data, ways, &ground, at, feet, SLACK_M) => {
                 attack_jobs::start(a, who, jobs, ways, at, ground.fighting);
             }
             _ => attack_jobs::stop(a, who),

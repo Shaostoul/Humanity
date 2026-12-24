@@ -42,6 +42,8 @@
 
     "door_work.brace": { "skills": ["construction"], "xp": 8 },
     "door_work.clean": { "skills": ["repair"], "xp": 8 },
+    "door_work.scare": { "skills": ["tactics"], "xp": 6 },
+    "door_work.gift": { "skills": ["animal_husbandry"], "xp": 6 },
     "door_work.weld": { "skills": ["welding"], "xp": 12 },
     "door_work.test": { "skills": ["repair"], "xp": 6 },
     "door_work.gun_on": { "skills": ["electrical"], "xp": 4 },

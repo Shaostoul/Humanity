@@ -32,6 +32,7 @@ mod tests {
 
     /// THE BOX IS THE SPECIES: "another" fills it with one there is, what is typed is looked up, and a name nobody has
     /// shows no sheet.
+    /// RED 2026-12-23: with the sheet kept while the box changes, code 7 for 8.
     #[test]
     fn what_the_box_says_is_the_sheet_that_is_shown() {
         let parts = Parts::load(&humanity_core::storage::data_dir()).expect("the shipped parts read");

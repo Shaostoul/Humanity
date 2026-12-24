@@ -4,7 +4,8 @@
 // program. Change it with a text editor: the game reads it again while it runs.
 //
 // A job is done at the inside of the door they came to (`inside` in ways_in.ron), at one of the crew
-// who were hurt when it gave (`seats` there), or at a guard gun's cabinet (`stand` in guns.ron). One press of the Use
+// who were hurt when it gave (`seats` there), at a guard gun's cabinet (`stand` in guns.ron) or at the switch
+// of what drives them off (`stand` in scares.ron), or at a mark in the yard (`at` in gifts.ron). One press of the Use
 // key starts it, and it goes on by itself until it is done, the key is pressed again or the person
 // steps away. Nobody has to hold a key down.
 //
@@ -34,6 +35,9 @@
 //                       Load                there, with Fighting on Realistic: it is full of rounds again.
 //                       Clear               there, on Realistic: a step of clearing a jam. The rows are its
 //                                           steps, in this order, and the last one ends it.
+//                       Scare(id)           at the switch of what drives them off (attacks/scares.ron): it runs.
+//                       Give(id)            at the mark for what can be put out for them (attacks/gifts.ron): one
+//                                           more lies there, out of the person's own pack.
 //     work_s          seconds of work.
 //     what, why       words (data/i18n/en.json): what you do, and why it is done like that.
 //     did             words for the thanks at the end, with {{n}} for how many. Leave it out for a
@@ -78,6 +82,56 @@
             why: "attack.job.gun_on_why",
             did: "attack.job.gun_on_did",
             practice: "door_work.gun_on",
+            sound: none,
+        ),
+        (
+            id: "scare_horn",
+            does: Scare("horn"),
+            work_s: 2.0,
+            what: "attack.job.scare_horn",
+            why: "attack.job.scare_horn_why",
+            did: "attack.job.scare_horn_did",
+            practice: "door_work.scare",
+            sound: none,
+        ),
+        (
+            id: "scare_floodlight",
+            does: Scare("floodlight"),
+            work_s: 2.0,
+            what: "attack.job.scare_floodlight",
+            why: "attack.job.scare_floodlight_why",
+            did: "attack.job.scare_floodlight_did",
+            practice: "door_work.scare",
+            sound: none,
+        ),
+        (
+            id: "scare_water",
+            does: Scare("water"),
+            work_s: 2.0,
+            what: "attack.job.scare_water",
+            why: "attack.job.scare_water_why",
+            did: "attack.job.scare_water_did",
+            practice: "door_work.scare",
+            sound: none,
+        ),
+        (
+            id: "put_food",
+            does: Give("food"),
+            work_s: 2.0,
+            what: "attack.job.put_food",
+            why: "attack.job.put_food_why",
+            did: "attack.job.put_food_did",
+            practice: "door_work.gift",
+            sound: none,
+        ),
+        (
+            id: "put_water",
+            does: Give("water"),
+            work_s: 3.0,
+            what: "attack.job.put_water",
+            why: "attack.job.put_water_why",
+            did: "attack.job.put_water_did",
+            practice: "door_work.gift",
             sound: none,
         ),
         (

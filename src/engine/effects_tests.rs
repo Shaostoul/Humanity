@@ -4,7 +4,7 @@
 use super::*;
 
 /// EVERYTHING THE SHIPPED FILE NAMES EXISTS: the effect it starts, the blueprint that burns or is built,
-/// the machine, the vehicle; and its `once` names are an ability's, a kind of harm, or one of the plain
+/// the machine, the vehicle, the gun; and its `once` names are an ability's, a kind of harm, or one of the plain
 /// words an ability falls back to. A misspelt line would start nothing, and nobody would hear why.
 /// Seen red 2026-12-23 with the names tried last to first: "drain_life" started "spell".
 #[test]
@@ -23,13 +23,15 @@ fn the_shipped_file_starts_what_there_is() {
     let ability = |id: &str| abilities.lines().any(|l| l.split(',').next() == Some(id));
     // What it is for, and what it is made of.
     let kind = |id: &str| abilities.lines().filter(|l| !l.starts_with('#')).any(|l| l.split(',').nth(3) == Some(id) || l.split(',').nth(18).is_some_and(|t| t.split('|').any(|t| t == id)));
-    let known: [(&str, &Starts, &dyn Fn(&str) -> bool); 7] = [
+    let guns = text("attacks/guns.ron");
+    let known: [(&str, &Starts, &dyn Fn(&str) -> bool); 8] = [
         ("burning", &when.burning, &|id| quoted(&blueprints, id)),
         ("building", &when.building, &|id| id == BROKEN_DOOR || quoted(&blueprints, id)),
         ("running", &when.running, &|id| quoted(&machines, id)),
         ("working", &when.working, &|id| quoted(&machines, id)),
         ("moving", &when.moving, &|id| quoted(&kits, id)),
         ("open", &when.open, &|id| id == crate::engine::portals::KIND),
+        ("firing", &when.firing, &|id| guns.contains(&format!("id: \"{id}\""))),
         ("once", &when.once, &|id| ["heal", "ability", "wake", "leave", "arrive"].contains(&id) || harm(id) || kind(id) || ability(id)),
     ];
     // And every ability finds a line, and every line an ability: one that comes behind another it always has too
@@ -50,9 +52,46 @@ fn the_shipped_file_starts_what_there_is() {
             assert!(player.get(&s.effect).is_some(), "{group}, {id}: there is no data/{DIR}/{}.ron", s.effect);
         }
     }
+    assert!(!when.hit.is_empty());
+    for (what, s) in &when.hit {
+        assert!(player.get(&s.effect).is_some(), "hit, {what:?}: there is no data/{DIR}/{}.ron", s.effect);
+    }
     let say = |t: &str| When::parse(t).unwrap_err();
-    assert!(say("(seen_m: 0.0, burning: {}, building: {}, running: {}, working: {}, moving: {}, open: {}, once: {})").contains("seen_m"));
-    assert!(say("(seen_m: 9.0, burning: {\"a\": (effect: \"b\", from: (0.0, 900.0, 0.0))}, building: {}, running: {}, working: {}, moving: {}, open: {}, once: {})").contains("100 metres"));
+    let far = "(effect: \"b\", from: (0.0, 900.0, 0.0))";
+    let file = |seen_m: &str, burning: &str, hit: &str| format!("(seen_m: {seen_m}, burning: {{{burning}}}, building: {{}}, running: {{}}, working: {{}}, moving: {{}}, open: {{}}, firing: {{}}, hit: {{{hit}}}, once: {{}})");
+    assert!(say(&file("0.0", "", "")).contains("seen_m"));
+    assert!(say(&file("9.0", &format!("\"a\": {far}"), "")).contains("100 metres"));
+    assert!(say(&file("9.0", "", &format!("died: {far}"))).contains("100 metres"));
+    assert!(say(&file("9.0", "", "fainted: (effect: \"b\")")).contains("fainted"), "an event that there is not is refused");
+}
+
+/// A HIT IS SEEN ON WHOEVER WAS STRUCK: at the middle of their body, facing back to where the blow came from, and more
+/// of it on a bigger body and from a harder blow. One who dies is seen falling at their feet, and a door is
+/// struck where it stands.
+///
+/// RED 2026-12-23 twice: with the dust at their feet, and with it on the far side of them.
+#[test]
+fn a_hit_is_seen_on_who_was_struck() {
+    let mut world = hecs::World::new();
+    let creature = |side: f32| Creature { def_id: "0".into(), anchor: Vec3::ZERO, range: 0.0, phase: 0.0, speed: 0.0, tint: [0.0; 3], body_side: side };
+    let tall = Shape { leg: 1.0, high: 1.0, ..Shape::ANIMAL };
+    let (small, big, person) = (world.spawn((creature(0.4),)), world.spawn((creature(1.5), tall)), world.spawn(()));
+    let at = Vec3::new(3.0, 0.2, -4.0);
+    let seen = |what: What, struck: Option<hecs::Entity>, share: f32| {
+        let from = Some(at + Vec3::new(2.0, 1.5, 0.0));
+        landed(&world, &Hit { struck, share, from, ..Hit::new(what, at) })
+    };
+    for (who, up) in [(small, 0.4 * Shape::ANIMAL.middle()), (big, 1.5 * 1.5), (person, PERSON_MIDDLE_M)] {
+        let (stand, _) = seen(What::Given, Some(who), 0.1);
+        assert!(stand.foot.distance(at + Vec3::Y * up) < 1e-5, "{stand:?}, {up} m up");
+        assert!((stand.turn * Vec3::Z).distance(Vec3::X) < 1e-5 && (stand.turn * Vec3::Y).distance(Vec3::Y) < 1e-5, "{stand:?}");
+    }
+    let much = |who, share| seen(What::Shot, Some(who), share).1;
+    assert!(much(big, 0.1).size > much(small, 0.1).size && much(big, 0.1).amount > much(small, 0.1).amount);
+    assert!(much(small, 0.4).amount > much(small, 0.1).amount && much(small, 0.4).size == much(small, 0.1).size);
+    assert_eq!(seen(What::Died, Some(big), 1.0).0.foot, at);
+    assert_eq!(seen(What::DoorHit, None, 0.0).0.foot, at);
+    assert_eq!(landed(&world, &Hit::new(What::DoorGave, at)).0.turn, Quat::IDENTITY);
 }
 
 /// AN EVENT STARTS THE FIRST OF ITS NAMES THAT HAS A LINE: an ability with a line of its own has that

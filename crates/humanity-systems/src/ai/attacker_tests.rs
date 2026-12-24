@@ -273,18 +273,76 @@ fn it_catches_somebody_walking_away() {
 }
 
 /// A HEAVY ONE CAN BE STEPPED ROUND: a blow lands only in front of it, and it turns no faster than its weight lets it. For whoever
-/// stands behind it that is most of a second, and hardly any for a nimble one.
+/// stands behind it that is most of a second, and hardly any for a nimble one, besides the time it draws back.
 #[test]
 fn a_heavy_one_can_be_stepped_round() {
     let first_blow_s = |turns: f32| {
         let mut s = Scene::new(CreatureGround::default(), Vec3::new(0.0, 0.0, -1.0));
         let a = s.attacker("hive_drone", Vec3::ZERO);
         let strikes = Strikes { blow: 5.0, door: 5.0, every_s: 0.5, leaves: Leaves::Nothing };
-        s.world.insert_one(a, Fights { speed_mps: 4.0, gathers: 6.0, turns, strikes }).unwrap();
+        s.world.insert_one(a, Fights { speed_mps: 4.0, gathers: 6.0, turns, strikes, sense: Sense::default() }).unwrap();
         (1..90).find(|_| { s.tick(); s.bites() > 0 }).map(|n| n as f32 * DT).expect("it never struck")
     };
     let (heavy, nimble) = (first_blow_s(3.4), first_blow_s(12.0));
-    assert!((0.6..=0.8).contains(&heavy) && nimble < 0.3, "a heavy one strikes behind it after {heavy:.2} s, a nimble one after {nimble:.2} s");
+    let (heavy, nimble) = (heavy - crate::ai::WINDS_UP_S, nimble - crate::ai::WINDS_UP_S);
+    assert!((0.6..=0.8).contains(&heavy) && (0.0..0.3).contains(&nimble), "a heavy one strikes behind it after {heavy:.2} s, a nimble one after {nimble:.2} s");
+}
+
+/// NO BLOW COMES WITHOUT A WARNING: one that is made from parts draws back before each, the first too, for as long as it takes to step
+/// away; whoever has stepped away by then is not hit. It says what it is about to do all the while: go for somebody, strike,
+/// go home. A creature of data/creatures.csv strikes as it always did.
+///
+/// RED 2026-12-23 three times: with nothing said before a blow, with one of creatures.csv drawing back as well, and with it not
+/// said that one is leaving.
+#[test]
+fn it_draws_back_before_every_blow() {
+    let strikes = Strikes { blow: 5.0, door: 5.0, every_s: 1.2, leaves: Leaves::Nothing };
+    let fights = Fights { speed_mps: 4.0, gathers: 6.0, turns: 9.0, strikes, sense: Sense::default() };
+    let scene = |fights: Option<Fights>, off_m: f32| {
+        let mut s = Scene::new(CreatureGround::default(), Vec3::new(0.0, 0.0, off_m));
+        let a = s.attacker("hive_drone", Vec3::ZERO);
+        s.world.insert_one(a, AboutTo::default()).unwrap();
+        if let Some(f) = fights {
+            s.world.insert_one(a, f).unwrap();
+        }
+        (s, a)
+    };
+    let about = |s: &Scene, a| *s.world.get::<&AboutTo>(a).unwrap();
+    // The person stands still: before each blow it has said so for as long as it draws back.
+    let (mut s, a) = scene(Some(fights), 6.0);
+    let (mut said_s, mut hunted, mut blows) = (0.0, false, 0);
+    for _ in 0..(8.0 / DT) as usize {
+        s.tick();
+        hunted |= about(&s, a) == AboutTo::Hunt;
+        if s.bites() > blows {
+            blows = s.bites();
+            assert!((WINDS_UP_S - 2.5 * DT..WINDS_UP_S + 2.5 * DT).contains(&said_s), "blow {blows} was said {said_s:.2} s before");
+            said_s = 0.0;
+        } else if about(&s, a) == AboutTo::Strike {
+            said_s += DT;
+        }
+    }
+    assert!(hunted && blows >= 3, "{blows} blows");
+    // They step away as soon as it draws back.
+    let (mut s, a) = scene(Some(fights), 6.0);
+    for _ in 0..(6.0 / DT) as usize {
+        s.tick();
+        if about(&s, a) == AboutTo::Strike {
+            let away = s.player_at() + Vec3::Z * 5.5 * DT;
+            s.data.insert(PLAYER_FEET_KEY, away);
+        }
+    }
+    assert_eq!(s.bites(), 0, "it struck somebody who had stepped away");
+    // It goes home.
+    let home = Errand { to: Vec3::ZERO, facing: Vec3::ZERO, near_m: 0.5, notice_m: 0.0, past_walls: false, deafened: false, leaves: true };
+    s.world.insert_one(a, home).unwrap();
+    s.tick();
+    assert_eq!(about(&s, a), AboutTo::Leave);
+    let first_s = |fights| {
+        let (mut s, _) = scene(fights, 1.0);
+        (1..200).find(|_| { s.tick(); s.bites() > 0 }).expect("it never struck") as f32 * DT
+    };
+    assert!(first_s(None) + 0.3 < first_s(Some(fights)), "one of creatures.csv waits too");
 }
 
 /// A RAIDER'S BLOW IN A DRILL IS FELT LIKE ANY OTHER, from where they stand, and takes nothing.

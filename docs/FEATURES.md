@@ -5254,7 +5254,7 @@ camera-relative itself; the never-wired stubs `src/renderer/multi_scale.rs` (rem
 `src/renderer/floating_origin.rs` (removed) went in the 2026-11-29 KISS pass (`docs/design/kiss-pass.md`).
 
 ### Particle System (v0.90.0; state checked against the code 2026-12-22)
-Billboarded sprites, simulated and drawn on the graphics card (`particle_pool.rs` + `particle_pool.wgsl`, `particle_sprites.wgsl`): one pool of up to 262,144 particles that every effect has a run of, so any number of sources burn at once. Since 2026-12-22 (block 2 of docs/design/visual-effects.md) they have pictures (`data/effects/pictures/`, PNG, a row of square pages plays as a film), soft edges where they meet a wall, the light of the lamps near them, air that slows and swirls them, a floor they bounce on, and colours and sizes in any number of steps; flames and sparks add their light, smoke covers what is behind it. `data/particles.ron` DEFINES 15 rows; an effect file (below), the weather or the surroundings start them.
+Billboarded sprites, simulated and drawn on the graphics card (`particle_pool.rs` + `particle_pool.wgsl`, `particle_sprites.wgsl`): one pool of up to 262,144 particles that every effect has a run of, so any number of sources burn at once. Since 2026-12-22 (block 2 of docs/design/visual-effects.md) they have pictures (`data/effects/pictures/`, PNG, a row of square pages plays as a film), soft edges where they meet a wall, the light of the lamps near them, air that slows and swirls them, a floor they bounce on, and colours and sizes in any number of steps; flames and sparks add their light, smoke covers what is behind it. `data/particles.ron` DEFINES 18 rows; an effect file (below), the weather or the surroundings start them.
 
 An effect either streams (`spawn_rate`) or goes off all at once (`burst`: the explosion). One in the home's frame moves with the ship, one on a planet turns with its ground (BUG-706), and effects are drawn farthest first.
 - Native: `src/renderer/particles.rs` (the emitters), `src/renderer/particle_pool.rs` (the card's side), `src/renderer/effect_pictures.rs`
@@ -5263,7 +5263,7 @@ An effect either streams (`spawn_rate`) or goes off all at once (`burst`: the ex
 - Data: `data/particles.ron`, read live (2026-12-22): save it and every effect in the air changes. A file that does not read is refused, named on screen, and the effects stay as they were (`src/renderer/particle_defs.rs`).
 
 ### Effect files (2026-12-22)
-An effect is a text file, `data/effects/<name>.ron`: layers on a timeline, each one particles, a glowing surface (ball, dome, tube, box, sheet, disc or ring), a beam or a bolt of lightning, a trail, a bend of the picture behind it (a shockwave, hot air, a pull), a look for whoever stands in it, a light, or a sound. Save the file and the effect changes on the spot. `data/effects_when.ron` says what in the game starts which: a burning campfire, a machine being welded together, a door broken in an attack being mended, a running air stone, a car driving, an explosion, eating, waking after a death, a teleporter's two ends, and every ability by its own name, by the harm it does or by its kind.
+An effect is a text file, `data/effects/<name>.ron`: layers on a timeline, each one particles, a glowing surface (ball, dome, tube, box, sheet, disc or ring), a beam or a bolt of lightning, a trail, a bend of the picture behind it (a shockwave, hot air, a pull), a look for whoever stands in it, a light, or a sound. Save the file and the effect changes on the spot. `data/effects_when.ron` says what in the game starts which: a burning campfire, a machine being welded together, a door broken in an attack being mended, a running air stone, a car driving, an explosion, eating, waking after a death, a teleporter's two ends, a hit landing, a door giving way, a guard gun firing, and every ability by its own name, by the harm it does or by its kind.
 - Safety no file can get round: at most three flashes a second on the whole screen, all effects counted together (`src/renderer/flash_guard.rs`); every file names what it is with Reduce motion on, and one that does not is refused.
 - Never sent over the network: each computer draws what it knows happened.
 - Native: `src/renderer/effect_player.rs`, `src/renderer/effect_shapes.rs`, `src/renderer/effect_bend.rs`, `src/engine/effects.rs`. Native only: the website has no 3D world.
@@ -6326,11 +6326,24 @@ and state, and a confirmation counts only for the two offers the person was look
 game. Every message a player can send has to say whose things it can change. Code: `src/relay/handlers/trade_offers.rs`,
 `tests/whose_things_lint.rs`.
 **Attackers of a new kind each time (2026-12-23, alien invasions rung 6a):** whoever attacks the ship is a species made
+
+**Attackers of a new kind each time (2026-12-23, alien invasions rungs 6a and 6b):** whoever attacks the ship is a species made
 from lists of parts: a body, a skin, a weapon, a mind, what it came for. Never one like the last five, the same for everybody
 on a server, and always with at least two ways to deal with it. Its skin decides what to hit it with, and the words of each blow
 say so. A new part is a few lines in Notepad. Cheats > A species made from parts draws one, shows all there is to know of it and its
-code, and puts one in front of you. Still drawn as boxes. Data: `data/species/`; code:
-`crates/humanity-systems/src/species.rs`, `src/engine/species_card.rs`.
+code, and puts one in front of you. Each has a body of its own, grown from its sheet as one skin round one skeleton, on four legs, six
+or many, in hide, fur, scales, plates or slime. It places its own feet, breaks into a gallop, leans into a turn and falls as a
+body falls. Animals of `data/creatures.csv` are still boxes. Data: `data/species/` (`bodies/` and `skins/` for how they look); code:
+`crates/humanity-systems/src/species.rs`, `src/engine/species_card.rs`, `crates/humanity-animation/src/grown/`,
+`src/engine/creature_bodies.rs`.
+**Knowing a kind of attacker, and using it (2026-12-23, alien invasions rungs 6c and 6d):** each kind notices people in its own way (by
+sight, by ear, through the floor), dreads one thing and wants another. A horn, a floodlight and a water spray over the goods door
+drive off the ones that dread them (a switch each, on the wall inside), and food or water put down on the mark in the yard draws off the ones that
+came for it. What people learn of a kind is on the attack's card and stays with the ship, and kinds come back. Each kind calls:
+it growls, hisses or clicks when it has found somebody, before it strikes, when it is hurt and when it goes home, deeper the heavier it is, and it
+draws back before every blow, so there is time to step away. Data: `data/attacks/scares.ron`, `data/attacks/gifts.ron`,
+`data/species/parts/`; code: `attack_scares.rs`, `attack_gifts.rs`, `attack_notes.rs` and `ai/senses.rs` in `crates/humanity-systems/src/`,
+`src/engine/creature_voices.rs`.
 **The crew who are hurt (2026-12-22, alien invasions rung 3b):** when the door gives, up to three of the crew
 are hurt and sit in the mall's food hall. Stand by one and press the Use key: one go of first aid
 (Forgiving), or the steps for bleeding, a bite or a broken arm with the reason for each (Realistic). 5 CR a
@@ -8704,7 +8717,7 @@ Dialogue trees with branching choices, conditions, and consequences.
 - Data: `data/dialogues.ron`
 
 ### Particle Emitters (v0.90.0)
-15 particle emitter DEFINITIONS (fire, smoke, sparks, rain, snow, dust, magic_sparkle, engine_exhaust, healing, explosion, bubbles, welding, dive_bubbles, leaf_drift, space_dust). In the game itself only leaf_drift, dive_bubbles, space_dust, rain, snow, the weather-event emitters (dust, sparks) and welding (a broken door being mended in an attack) are started; all of them run on the effects row in Developer mode. See "Particle System" and "Effects row" under rendering for the detail.
+18 particle emitter DEFINITIONS (fire, smoke, sparks, rain, snow, dust, magic_sparkle, engine_exhaust, healing, explosion, bubbles, welding, grit, muzzle_flame, water_spray, dive_bubbles, leaf_drift, space_dust). The surroundings start leaf_drift, dive_bubbles, space_dust, rain, snow and the weather events' (dust, sparks), the spray over the goods door starts water_spray, and effect files start the rest (`data/effects_when.ron` says when); all of them run on the effects row in Developer mode. See "Particle System" and "Effects row" under rendering for the detail.
 - Data: `data/particles.ron`
 
 ### Sound Configuration (v0.90.0)

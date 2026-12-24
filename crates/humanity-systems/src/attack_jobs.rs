@@ -20,7 +20,10 @@ use humanity_core::ecs::components::{Controllable, Wallet};
 use humanity_core::hot_reload::data_store::DataStore;
 use serde::{Deserialize, Serialize};
 
+use crate::attack_guns::Guns;
 use crate::attack_news::News;
+use crate::attack_gifts::{self, Gifts};
+use crate::attack_scares::{self, Scares};
 use crate::attacks::{Attack, AttackGround, Attacks, Sound, Stage, Way, Ways, Who};
 use crate::{attack_guns, notices, words};
 
@@ -118,6 +121,10 @@ pub enum Does {
     /// Fill it with rounds again, and a step of clearing a jam in it (with Fighting on Realistic).
     Load,
     Clear,
+    /// Switch on what drives attackers off, by its id in data/attacks/scares.ron.
+    Scare(String),
+    /// Put something out for them, by its id in data/attacks/gifts.ron.
+    Give(String),
 }
 
 /// What the work sounds like.
@@ -138,7 +145,7 @@ impl Jobs {
         for j in &all.jobs {
             let adds = match j.does {
                 Does::Brace { adds, .. } => adds,
-                Does::Mend(_) | Does::Treat(..) | Does::SwitchOn | Does::Load | Does::Clear => 1.0,
+                _ => 1.0,
             };
             if !(j.work_s.is_finite() && j.work_s > 0.0 && adds.is_finite() && adds > 0.0 && j.pays >= 0) {
                 return Err(format!("the job {} has a number that is not one: {j:?}", j.id));
@@ -229,6 +236,10 @@ pub enum Target {
     /// At a guard gun's cabinet, by the gun's id (data/attacks/guns.ron). Only while what it guards is
     /// under attack.
     Gun(String),
+    /// At the switch of what drives attackers off, by its id (data/attacks/scares.ron), as long.
+    Scare(String),
+    /// At the mark for what can be put out for them, by its id (data/attacks/gifts.ron), until they are in.
+    Gift(String),
 }
 
 /// The work somebody is at.
@@ -257,7 +268,7 @@ pub fn seat_of(ground: &AttackGround, ways: &Ways, h: &Hurt) -> Option<Vec3> {
 
 /// Are `feet` near enough to `target` to work there? `more_m` metres further is still near enough: a server
 /// hears a little late where somebody is. Which way they look is their own game's to ask.
-pub fn near(a: &Attacks, ways: &Ways, guns: Option<&attack_guns::Guns>, ground: &AttackGround, target: &Target, feet: Vec3, more_m: f32) -> bool {
+pub fn near(a: &Attacks, data: &DataStore, ways: &Ways, ground: &AttackGround, target: &Target, feet: Vec3, more_m: f32) -> bool {
     let flat = |v: Vec3| glam::Vec2::new(v.x, v.z);
     let by = |p: Option<Vec3>, reach_m: f32| p.is_some_and(|p| (p.y - feet.y).abs() < 1.0 + more_m && flat(p - feet).length() < reach_m + more_m);
     match target {
@@ -267,7 +278,9 @@ pub fn near(a: &Attacks, ways: &Ways, guns: Option<&attack_guns::Guns>, ground: 
             by(ground.at(way, way.inside), DOOR_M) && matches!((ground.at(way, way.door), ground.at(way, way.outside)), (Some(d), Some(o)) if within(d, o))
         }),
         Target::Hurt(name) => a.hurt.iter().find(|h| h.name == *name).is_some_and(|h| by(seat_of(ground, ways, h), PATIENT_M)),
-        Target::Gun(id) => guns.and_then(|g| g.get(id)).is_some_and(|g| by(ways.get(&g.way).and_then(|w| ground.at(w, g.stand)), CABINET_M)),
+        Target::Gun(id) => data.get::<Guns>(attack_guns::KEY).and_then(|g| g.get(id)).is_some_and(|g| by(ways.get(&g.way).and_then(|w| ground.at(w, g.stand)), CABINET_M)),
+        Target::Scare(id) => data.get::<Scares>(attack_scares::KEY).and_then(|s| s.get(id)).is_some_and(|s| by(ways.get(&s.way).and_then(|w| ground.at(w, s.stand)), CABINET_M)),
+        Target::Gift(id) => data.get::<Gifts>(attack_gifts::KEY).and_then(|g| g.get(id)).is_some_and(|g| by(ways.get(&g.way).and_then(|w| ground.at(w, g.at)), CABINET_M)),
     }
 }
 
@@ -283,13 +296,28 @@ pub fn offer<'a>(a: &Attacks, who: Who, jobs: &'a Jobs, ways: &Ways, target: &Ta
 /// What there is to do at `target` now, whoever else is at it.
 fn there<'a>(a: &Attacks, who: Who, jobs: &'a Jobs, ways: &Ways, target: &Target, mode: Fighting) -> Option<&'a Job> {
     match target {
-        Target::Door(_) | Target::Gun(_) if a.part(who).out_s > 0.0 => None,
+        Target::Door(_) | Target::Gun(_) | Target::Scare(_) | Target::Gift(_) if a.part(who).out_s > 0.0 => None,
         Target::Gun(id) => match a.now.as_ref()?.guns.get(id) {
             None => jobs.at_a_gun(Does::SwitchOn).next(),
             Some(g) if mode == Fighting::Realistic && g.jammed => next(jobs.at_a_gun(Does::Clear), g.steps),
             Some(g) if mode == Fighting::Realistic && g.low => jobs.at_a_gun(Does::Load).next(),
             Some(_) => None,
         },
+        Target::Scare(id) => {
+            let now = a.now.as_ref().filter(|n| n.stage != Stage::Retreat && n.scares.free(id));
+            now.and_then(|_| jobs.jobs.iter().find(|j| matches!(&j.does, Does::Scare(s) if s == id)))
+        }
+        Target::Gift(id) => {
+            let now = a.now.as_ref()?;
+            let coming = match now.stage {
+                Stage::Warning => now.count,
+                Stage::Approach | Stage::Breach => a.about() as u32,
+                Stage::Inside | Stage::Retreat => 0,
+            };
+            // One for each of them, and no more.
+            let room = now.gifts.get(id).copied().unwrap_or(0) < coming;
+            jobs.jobs.iter().find(|j| room && matches!(&j.does, Does::Give(g) if g == id))
+        }
         Target::Door(way) => at_the_door(a, jobs, ways.get(way)?, mode),
         Target::Hurt(name) => {
             let h = a.hurt.iter().find(|h| h.name == *name && h.well_s.is_none())?;
@@ -315,7 +343,7 @@ fn at_the_door<'a>(a: &Attacks, jobs: &'a Jobs, way: &Way, mode: Fighting) -> Op
 pub fn braces(now: &Attack, jobs: &Jobs) -> u32 {
     let adds = jobs.jobs.iter().find_map(|j| match j.does {
         Does::Brace { adds, .. } => Some(adds),
-        Does::Mend(_) | Does::Treat(..) | Does::SwitchOn | Does::Load | Does::Clear => None,
+        _ => None,
     });
     adds.map_or(0, |adds| (now.braced / adds).ceil().max(0.0) as u32)
 }
@@ -424,10 +452,10 @@ fn go_on<'a>(a: &mut Attacks, who: Who, w: &mut Work, jobs: &'a Jobs, ways: &Way
     w.heard_in_s -= dt;
     if w.heard_in_s <= 0.0 {
         w.heard_in_s = HEARD_EVERY_S;
-        // A gun's cabinet is by the door it keeps.
+        // A gun's cabinet is by the door it keeps, and so is a switch.
         let way = match &w.at {
             Target::Door(way) => Some(way),
-            Target::Gun(_) => a.now.as_ref().map(|n| &n.way),
+            Target::Gun(_) | Target::Scare(_) | Target::Gift(_) => a.now.as_ref().map(|n| &n.way),
             Target::Hurt(_) => None,
         };
         a.sounds.extend(way.and_then(|w| ways.get(w)).and_then(&at).map(|at| (Sound::Work(job.sound), at)));
@@ -462,7 +490,12 @@ fn work(a: &mut Attacks, who: Who, ways: &Ways, at: impl Fn(&Way) -> Option<Vec3
     }
 
     log::info!("Attack job {}: done at {:?}", job.id, w.at);
-    let acting = matches!(&w.at, Target::Hurt(name) if a.hurt.iter().any(|h| h.name == *name && h.acting));
+    let acting = match &w.at {
+        Target::Hurt(name) => a.hurt.iter().any(|h| h.name == *name && h.acting),
+        // What is put out in a drill stays the person's own.
+        Target::Gift(_) => a.now.as_ref().is_some_and(|n| n.drill),
+        _ => false,
+    };
     let last = match (&job.does, &w.at) {
         (Does::Mend(_), _) => jobs.mending(mode).last().is_some_and(|j| j.id == job.id),
         (Does::Treat(..), Target::Hurt(name)) => a.hurt.iter().find(|h| h.name == *name).is_some_and(|h| jobs.treating(&h.hurt, mode).last().is_some_and(|j| j.id == job.id)),
@@ -513,6 +546,25 @@ fn work(a: &mut Attacks, who: Who, ways: &Ways, at: impl Fn(&Way) -> Option<Vec3
                 }
             }
             *a.part_mut(who).did.entry(job.id.clone()).or_default() += 1;
+        }
+        (Does::Scare(id), _) => {
+            let (Some(now), Some(all)) = (a.now.as_mut(), data.get::<Scares>(attack_scares::KEY)) else { return };
+            // Somebody at another switch was a moment sooner.
+            if now.scares.free(id) {
+                now.scares.on = Some((id.clone(), all.runs_s));
+                *a.part_mut(who).did.entry(job.id.clone()).or_default() += 1;
+            }
+        }
+        (Does::Give(id), _) => {
+            let Some(now) = a.now.as_mut() else { return };
+            *now.gifts.entry(id.clone()).or_default() += 1;
+            let p = a.part_mut(who);
+            *p.did.entry(job.id.clone()).or_default() += 1;
+            *p.put.entry(id.clone()).or_default() += 1;
+            // On with the next one, while there are more of them.
+            if offer(a, who, jobs, ways, &w.at, mode).is_some_and(|j| j.id == job.id) {
+                a.part_mut(who).work = Some(Work { done_s: 0.0, ..w });
+            }
         }
         _ => {}
     }

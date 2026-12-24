@@ -191,6 +191,8 @@ mod tests {
 
     /// EVERY PIECE HAS A PLACE OF ITS OWN: no texel is claimed by two pieces, nothing lies outside the picture, no triangle is
     /// drawn out to more than twice its size, and the pieces use a fair share of the picture.
+    ///
+    /// RED 2026-12-23: with the rows closer than they are high, two pieces on one texel.
     #[test]
     fn a_skin_laid_flat_never_covers_itself() {
         let (points, triangles) = ball(24);
@@ -217,5 +219,28 @@ mod tests {
             let (on_body, on_picture) = ((b - a).cross(c - a).length(), (e - d).perp_dot(f - d).abs() / (laid.scale * laid.scale));
             assert!(on_picture > 0.5 * on_body && on_picture < 1.02 * on_body, "{on_picture} for {on_body}");
         }
+    }
+
+    /// WHAT WINDS OVER ITSELF IS CUT: a ramp of three turns, one over the other and all facing up, is laid out in pieces that do
+    /// not lie on each other. The bodies grown so far have no such place, so a fault here showed on none of them.
+    ///
+    /// RED 2026-12-23 with it left in one piece: 47885 of its 25562 texels lay under two triangles.
+    #[test]
+    fn a_ramp_that_winds_over_itself_is_cut() {
+        const ROUND: u32 = 24;
+        let (mut points, mut triangles) = (Vec::new(), Vec::new());
+        for i in 0..=3 * ROUND {
+            let turn = i as f32 / ROUND as f32 * std::f32::consts::TAU;
+            points.extend([0.5, 1.0].map(|r| Vec3::new(r * turn.cos(), turn * 0.05, r * turn.sin())));
+        }
+        for i in 0..3 * ROUND {
+            let a = 2 * i;
+            triangles.extend([[a, a + 3, a + 1], [a, a + 2, a + 3]]);
+        }
+        let laid = lay(&points, &triangles, 256);
+        let mut taken: HashSet<IVec2> = HashSet::new();
+        let twice = laid.triangles.iter().flat_map(|t| texels(t.map(|i| laid.at[i as usize]))).filter(|c| !taken.insert(*c)).count();
+        assert!(twice * 50 < taken.len(), "{twice} of {} texels lie under two triangles", taken.len());
+        assert!(laid.ways.len() >= 3, "three turns over each other in {} pieces", laid.ways.len());
     }
 }

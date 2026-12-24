@@ -1,0 +1,26 @@
+// One effect. README.md beside this file says what each line means, and data/effects_when.ron what starts
+// it. Save it while the game runs and the effect changes on the spot.
+
+(
+    lasts_s: 5.0,
+    layers: [
+        // Steel tears off steel: sparks and their light, once.
+        Particles(effect: "sparks", for_s: 0.12, from: (0.0, 1.4, 0.0), amount: 14.0, size: 1.3, speed: 1.4),
+        Light(
+            for_s: 0.45,
+            from: (0.0, 1.4, 0.0),
+            color: (1.0, 0.74, 0.42),
+            power: 14.0,
+            reach_m: 10.0,
+            strength: [1.0, 0.55, 0.2, 0.0],
+        ),
+        Particles(effect: "grit", for_s: 0.15, from: (0.0, 1.6, 0.0), amount: 14.0, size: 1.5, speed: 1.6),
+        Particles(effect: "dust", for_s: 0.35, from: (1.0, 0.3, 0.0), amount: 9.0, size: 1.6, speed: 3.0),
+        Particles(effect: "dust", for_s: 0.35, from: (-1.0, 0.3, 0.0), amount: 9.0, size: 1.6, speed: 3.0),
+    ],
+    // The dust, without the shower of sparks and its flash.
+    still: Instead([
+        Particles(effect: "dust", for_s: 0.35, from: (1.0, 0.3, 0.0), amount: 9.0, size: 1.6, speed: 1.0),
+        Particles(effect: "dust", for_s: 0.35, from: (-1.0, 0.3, 0.0), amount: 9.0, size: 1.6, speed: 1.0),
+    ]),
+)

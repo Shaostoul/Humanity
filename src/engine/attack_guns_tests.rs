@@ -30,6 +30,7 @@ fn the_drawn_gun_points_at_what_it_aims_at() {
 /// and the picture is its camera's and nothing else: afterwards their own eye is exactly where it was.
 /// Walking away lets go of it.
 /// RED 2026-12-23 with the drawn gun tilting the other way: its camera did not look where it points.
+/// And with a flame that burnt 15 s after a burst.
 #[test]
 fn a_person_works_the_shipped_yard_gun() {
     use crate::engine::sim_verbs::Session;
@@ -91,6 +92,26 @@ fn a_person_works_the_shipped_yard_gun() {
 
     go(&mut s, stand + (stand - cabinet).normalize() * 4.0);
     assert!(s.state.at_gun.is_none() && now(&s).is_some(), "walked away from, it guards by itself");
+
+    // While it fires there is flame at its muzzle, ahead of it the way it points; it stays through a burst, and stops
+    // with it.
+    let fired = |s: &mut Session, ago: f32| {
+        attacks::with(&s.state.data_store, |a| {
+            let g = a.now.as_mut().unwrap().guns.get_mut("yard").unwrap();
+            (g.fired, g.since_s) = (3, ago);
+        });
+        (0..3).for_each(|_| crate::engine::effects::frame(&mut s.state, 0.02, None));
+        let all = &s.state.particle_system.emitters;
+        all.iter().find(|e| e.emitter_type == "muzzle_flame" && e.streams).map(|e| (e.position, e.turn * Vec3::Z))
+    };
+    assert_eq!(fired(&mut s, 5.0), None);
+    let flame = fired(&mut s, 0.0).expect("flame as it fires");
+    let g = now(&s).unwrap();
+    let way_ahead = guns::way_of((g.yaw, g.pitch));
+    let muzzle = ground.at(&way, (gun.at.0, gun.at.2)).unwrap() + Vec3::Y * gun.at.1 + way_ahead * (MUZZLE_M - KICK_M);
+    assert!(flame.0.distance(muzzle) < 1e-3 && flame.1.distance(way_ahead) < 1e-3, "{flame:?}, and the muzzle is at {muzzle}");
+    assert!(fired(&mut s, gun.apart_s).is_some(), "between two rounds of a burst");
+    assert_eq!(fired(&mut s, gun.apart_s * 2.0), None, "after the burst");
 
     // On Realistic with few rounds left, the key at the cabinet loads it and does not take its controls.
     say(&mut s, r#"{"gameplay":"fighting=realistic"}"#);

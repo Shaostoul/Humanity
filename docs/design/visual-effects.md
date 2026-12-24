@@ -88,8 +88,8 @@ without them every glow looks like flat paint. Then block 1 together with 2, the
 sketch and cartoon looks also want the thin G-buffer (rung 3a). Particles are built once, here, and the
 realistic fire, smoke and steam use them too.
 
-**Who uses them first.** "How a hit feels" (`docs/design/alien-invasions.md`) needs sparks and the hit
-light; the campfire needs flames; the respawn needs its burst.
+**Who uses them first.** "How a hit feels" (`docs/design/alien-invasions.md`, 14.5: `blow`, `body_falls`, `door_struck`,
+`door_gives` and `muzzle`, since 2026-12-23); the campfire's flames; the respawn's burst.
 
 ## 3a. The effects row: every effect on one street
 

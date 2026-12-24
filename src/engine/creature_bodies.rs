@@ -265,7 +265,8 @@ impl CreatureBodies {
     }
 
     fn kind_of(&mut self, sheet: &Arc<Sheet>) -> usize {
-        let same = |k: &Kind| Arc::ptr_eq(&k.sheet, sheet) || (k.sheet.code == sheet.code && k.sheet.family == sheet.family && k.sheet.parts == sheet.parts);
+        // The one that leads a pack is the same species, and larger.
+        let same = |k: &Kind| Arc::ptr_eq(&k.sheet, sheet) || (k.sheet.is_same(sheet) && k.sheet.mass_kg == sheet.mass_kg);
         if let Some(i) = self.kinds.iter().position(same) {
             return i;
         }
@@ -430,6 +431,8 @@ mod tests {
 
     /// EVERY BODY AND EVERY SKIN A SPECIES CAN HAVE HAS A PLAN, and what a body's plan says of a part is said of one there is: a
     /// wrong name in either file would leave a species its boxes, or its horn on a head that never rams, and nobody would be told.
+    ///
+    /// RED 2026-12-23, twice: with the plan for fur called something else, and with a set of claws no part asks for.
     #[test]
     fn every_body_and_skin_a_species_can_have_has_a_plan() {
         let dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");

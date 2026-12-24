@@ -2,7 +2,8 @@
 //! `humanity_systems::hit_feel` works out what each hit does; this is where it reaches the person, once
 //! a frame after the systems: the shift of the picture (`Camera::hit_shift`, which nothing but the
 //! drawing reads), the sounds (engine/sfx.rs), the marks at the edge of the screen
-//! (gui/pages/hud_hit.rs), and an arm that swings (`AnimationRuntime::gesture`). A creature's lean, its
+//! (gui/pages/hud_hit.rs), the dust and sparks where it lands (engine/effects.rs `hits`), and an arm that
+//! swings (`AnimationRuntime::gesture`). A creature's lean, its
 //! lighter colour and its fall are read as it is drawn ([`body`], engine/frame_lists_world.rs).
 //!
 //! With nothing hit it costs one lock and a look at the creatures.
@@ -20,6 +21,8 @@ use crate::gui::areas::world::HitMark;
 /// How long a creature takes to fall over, seconds. It lands as its fall is heard (`died`'s `after_s` in
 /// data/combat/hit_feel.ron).
 const FALL_S: f32 = 0.45;
+/// How far a creature leans back as it draws back to strike, radians.
+const DRAWN_BACK: f32 = 0.14;
 /// How many shades of lighter a body can be: each is a material, made once.
 const SHADES: f32 = 4.0;
 
@@ -72,6 +75,7 @@ pub(crate) fn frame(state: &mut EngineState, now_s: f64) {
         (state.camera.up.cross(r), r)
     };
     state.gui_state.world.hit_marks = marks.iter().map(|m| mark(m, turn, ahead, right)).collect();
+    crate::engine::effects::hits(state);
 }
 
 /// Where a mark goes round the edge of the screen: 0 is ahead, turning right.
@@ -100,7 +104,13 @@ pub(crate) struct BodyNow {
 /// The body of creature `e`, `side` metres across, `dead_s` seconds after it died.
 pub(crate) fn body(state: &EngineState, e: hecs::Entity, side: f32, tint: [f32; 3], dead_s: Option<f32>) -> BodyNow {
     let still = state.gui_state.prefs.settings.reduce_motion;
-    body_now(side, tint, dead_s, state.hit_feel.lean(e), state.hit_feel.lighter(e), still)
+    let mut now = body_now(side, tint, dead_s, state.hit_feel.lean(e), state.hit_feel.lighter(e), still);
+    let back = state.creature_voices.drawn_back(e) * DRAWN_BACK;
+    if back > 0.0 && !still && dead_s.is_none() {
+        let ahead = state.game_world.world.get::<&humanity_core::ecs::components::Transform>(e).map_or(Vec3::Z, |tf| tf.rotation * Vec3::Z);
+        now.lean *= Quat::from_axis_angle(Vec3::Y.cross(ahead).normalize_or(Vec3::X), -back);
+    }
+    now
 }
 
 fn body_now(side: f32, tint: [f32; 3], dead_s: Option<f32>, lean: Option<(Vec3, f32)>, lighter: f32, still: bool) -> BodyNow {

@@ -359,9 +359,9 @@ pub fn hit_share(side: f32, far: f32, spread_deg: f32) -> f32 {
     if spread <= half { 1.0 } else { det_math::powi(half / spread, 2) }
 }
 
-/// The gun's own machine: does it have power, and what does it draw from now on? One that is not in the
+/// A machine of the ship's that somebody works in an attack: does it have power, and what does it draw from now on? One that is not in the
 /// world (a household whose file leaves the ship's machines out) has none.
-fn power(world: &hecs::World, machine: &str, draws_w: f32) -> bool {
+pub(crate) fn power(world: &hecs::World, machine: &str, draws_w: f32) -> bool {
     let mut q = world.query::<(&MachineInstanceId, &mut PowerConsumer)>();
     let found = q.iter().find(|(id, _)| id.0 == machine);
     found.is_some_and(|(_, c)| {

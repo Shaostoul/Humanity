@@ -1,0 +1,40 @@
+// WHAT IT DREADS (one of a species' parts; what each line means is in origin.ron). `dreads` is an id in
+// data/attacks/scares.ron.
+(
+    slot: "dreads",
+    learnt: Driven,
+    parts: [
+        (
+            id: "loud_noise",
+            name: "loud noise",
+            says: "Its ears are its best sense, and its sorest.",
+            needs: ["hears"],
+            weight: 20,
+            dreads: "horn",
+            answers: [(kind: Place, says: "The horn over the goods door drives it off. After three times it has had enough.")],
+        ),
+        (
+            id: "bright_light",
+            name: "bright light",
+            says: "Light that we work by is more than its eyes can bear.",
+            needs: ["sees"],
+            weight: 20,
+            dreads: "floodlight",
+            answers: [(kind: Place, says: "The floodlight over the goods door drives it off. After three times it has had enough.")],
+        ),
+        (
+            id: "water",
+            name: "getting wet",
+            says: "Water chills it to the bone.",
+            refuses: ["wet"],
+            dreads: "water",
+            answers: [(kind: Place, says: "The water spray over the goods door drives it off. After three times it has had enough.")],
+        ),
+        (
+            id: "nothing_here",
+            name: "nothing we have",
+            says: "No noise, light or water that we have means anything to it.",
+            weight: 8,
+        ),
+    ],
+)

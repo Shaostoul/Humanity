@@ -48,7 +48,7 @@ pub enum Size {
 }
 
 /// What happened; data/combat/hit_feel.ron says each in words.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum What {
     Taken,
@@ -237,11 +237,19 @@ impl Cue {
     }
 }
 
-/// A sound to play, and how near its cause is, 0 to 1.
+/// A sound to play, how near its cause is, 0 to 1, and how fast it is played: 1 as it was made, less for a deeper one.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Heard {
     pub id: String,
     pub near: f32,
+    pub rate: f32,
+}
+
+impl Heard {
+    /// As it was made.
+    pub fn new(id: impl Into<String>, near: f32) -> Heard {
+        Heard { id: id.into(), near, rate: 1.0 }
+    }
 }
 
 /// Where something came from, for the mark at the edge of the screen.
@@ -260,6 +268,8 @@ pub struct Feel {
     cues: Vec<Cue>,
     /// How far each heavy creature has come since its last step, and where it was.
     steps: HashMap<Entity, (Vec3, f32)>,
+    /// What landed in the last step, for what is seen of it (engine/effects.rs).
+    landed: Vec<Hit>,
 }
 
 fn flat(v: Vec3) -> Vec3 {
@@ -270,6 +280,11 @@ impl Feel {
     /// Is there nothing to feel?
     pub fn is_still(&self) -> bool {
         self.cues.is_empty()
+    }
+
+    /// What landed in the last [`Feel::step`].
+    pub fn landed(&self) -> &[Hit] {
+        &self.landed
     }
 
     /// Take the hits since the last frame, felt from `feet`.
@@ -304,15 +319,17 @@ impl Feel {
     pub fn step(&mut self, dt: f32, data: &HitFeel, with: bool, mut may_flash: impl FnMut() -> bool) -> Vec<Heard> {
         let mut heard = Vec::new();
         let mut answer = None;
+        self.landed.clear();
         for c in &mut self.cues {
             c.t += dt;
             if c.begun || c.landed() < 0.0 {
                 continue;
             }
             c.begun = true;
+            self.landed.push(c.hit);
             let row = data.event(c.hit.what);
             let id = if with { row.heard_with.as_ref().or(row.heard.as_ref()) } else { row.heard.as_ref() };
-            heard.extend(id.map(|id| Heard { id: id.clone(), near: c.near }));
+            heard.extend(id.map(|id| Heard::new(id.clone(), c.near)));
             if c.lighter > 0.0 && c.hit.struck.is_some() && !*answer.get_or_insert_with(&mut may_flash) {
                 c.lighter = 0.0;
             }

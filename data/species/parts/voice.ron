@@ -1,0 +1,34 @@
+// HOW A SPECIES CALLS (one of its parts; what each line means is in origin.ron; alien invasions rung 6d, 2026-12-23).
+//
+// The calls themselves are the `voice.` rows of data/sounds.toml, made by scripts/make-hit-sounds.js. A heavy one's are played
+// slower, so they are deeper (`voice` in ../rules.ron).
+//
+// The syllables are chosen so that no two or three of them make a rude word, a brand, or a creature out of somebody else's game or film.
+// Read through them aloud when you add one. A test goes through every name there can be, for the words it knows
+// (crates/humanity-systems/src/species_tests.rs).
+(
+    slot: "voice",
+    learnt: Turned,
+    parts: [
+        (
+            id: "growls",
+            name: "growls",
+            says: "Its growl rises when it finds somebody, is short and rough before it strikes, and falls when it goes home.",
+            refuses: ["long"],
+            voice: (sound: "growl", first: ["Gro", "Hru", "Mo", "Kru", "Bru", "Ru", "Vu", "Kho", "Nu", "Tru"], then: ["ra", "mo", "lu", "wa", "nu", "ve"], last: ["rum", "gor", "dun", "mur", "gan", "rosh", "var", "nor", "drum", "bur"]),
+        ),
+        (
+            id: "hisses",
+            name: "hisses",
+            says: "Its hiss rises when it finds somebody, is short and rough before it strikes, and falls when it goes home.",
+            voice: (sound: "hiss", first: ["Si", "She", "Su", "Ze", "Fi", "Isha", "Sae", "Tha", "Vi", "Esi"], then: ["li", "su", "le", "fa", "ne", "ro"], last: ["zis", "sheth", "less", "vas", "shul", "siv", "zeth", "fir", "vesh", "leth"]),
+        ),
+        (
+            id: "clicks",
+            name: "clicks",
+            says: "Its clicks quicken when it finds somebody, are short and hard before it strikes, and slow down when it goes home.",
+            needs: ["low"],
+            voice: (sound: "click", first: ["Ki", "Te", "Kro", "Cha", "Eki", "Ota", "Tse", "Iki", "Ako", "Eta"], then: ["ri", "da", "ki", "ro", "ne", "lo"], last: ["kam", "tek", "tik", "chak", "rit", "tok", "rix", "tak", "kit", "dek"]),
+        ),
+    ],
+)

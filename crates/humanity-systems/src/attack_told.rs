@@ -19,6 +19,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::attack_guns::{self, GunNow, Guns};
 use crate::attack_jobs::{self, Hurt, Target, Work};
+use crate::attack_scares::{self, Scares};
 use crate::attacks::{Attack, AttackGround, Attacks, Body, BodyIs, Broken, Schedule, Sound, Stage, Way, Ways, Who, ME, RATTLE_EVERY_S};
 use crate::combat::damage::{DamageEvent, DamageType};
 use crate::harm::Harm;
@@ -69,7 +70,7 @@ impl Told {
                 busy.push(w.at.clone());
             }
         }
-        let now = a.now.as_ref().map(|n| Attack { bodies: Vec::new(), row: n.row.clone(), way: n.way.clone(), kind: n.kind.clone(), guns: n.guns.clone(), ..*n });
+        let now = a.now.as_ref().map(|n| Attack { bodies: Vec::new(), row: n.row.clone(), way: n.way.clone(), kind: n.kind.clone(), guns: n.guns.clone(), scares: n.scares.clone(), gifts: n.gifts.clone(), known: n.known.clone(), ..*n });
         Told { now, about: a.now.as_ref().map_or(0, |n| n.here() as u32), broken: a.broken.clone(), hurt: a.hurt.clone(), busy }
     }
 
@@ -90,6 +91,10 @@ impl Told {
             for g in n.guns.values_mut() {
                 (g.yaw, g.pitch, g.on_s, g.next_s, g.since_s, g.heat) = Default::default();
                 g.held_s = if g.held_s > 0.0 { 1.0 } else { 0.0 };
+            }
+            n.scares.rest.values_mut().for_each(|left_s| *left_s = 0.0);
+            if let Some((_, left_s)) = &mut n.scares.on {
+                *left_s = 0.0;
             }
         }
         t.broken.iter_mut().for_each(|b| b.mended_in_s = 0.0);
@@ -247,6 +252,9 @@ impl Play {
         now.left_s = (now.left_s - dt).max(0.0);
         let guns = data.get::<Guns>(attack_guns::KEY);
         now.guns.iter_mut().for_each(|(id, g)| g.play(guns.and_then(|all| all.get(id)), dt));
+        if let Some(all) = data.get::<Scares>(attack_scares::KEY) {
+            now.scares.run_on(all.rests_s, dt);
+        }
         self.heard_in_s -= dt;
         if now.stage == Stage::Warning && self.heard_in_s <= 0.0 {
             a.sounds.extend(ways.get(&now.way).and_then(|w| ground.at(w, w.from)).map(|p| (Sound::Rattle, p)));

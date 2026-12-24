@@ -1,0 +1,30 @@
+// WHAT IT NOTICES YOU BY (one of a species' parts; what each line means is in origin.ron).
+(
+    slot: "senses",
+    learnt: Turned,
+    parts: [
+        (
+            id: "eyes",
+            name: "good eyes",
+            says: "It sees what is in front of it, and nothing through a wall.",
+            gives: ["sees"],
+            senses: (wide_deg: 130.0),
+            answers: [(kind: Hide, says: "Keep behind it. It sees only what is in front of it.")],
+        ),
+        (
+            id: "ears",
+            name: "good ears",
+            says: "It hears steps, whichever way it is looking.",
+            gives: ["hears"],
+            senses: (by_ear: true, still: 0.15, walking: 1.0, running: 2.5),
+            answers: [(kind: Hide, says: "Stand still, or creep. Running, you are heard from far off.")],
+        ),
+        (
+            id: "ground",
+            name: "feels every step",
+            says: "It feels steps through the floor, even those on the other side of a wall.",
+            senses: (through_walls: true, still: 0.0, walking: 1.0, running: 2.0),
+            answers: [(kind: Hide, says: "Stand quite still, and to it you are not there. A wall does not hide you.")],
+        ),
+    ],
+)

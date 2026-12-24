@@ -97,6 +97,8 @@ fn all() -> impl Iterator<Item = (BodyPlan, f32)> {
 
 /// NO FOOT SLIDES while it is down, light or heavy, from a creep to as fast as its legs carry it, setting off, turning and
 /// stopping, and its legs stay whole.
+///
+/// RED 2026-12-23, four times, from 1.7 to 2.7 cm: with the body never lower, a foot out of its turn, one dragged along, and one kept where it cannot reach.
 #[test]
 fn no_foot_slides() {
     for (plan, kg) in all() {
@@ -115,6 +117,8 @@ fn no_foot_slides() {
 
 /// IT STEPS AS OFTEN AS AN ANIMAL OF ITS WEIGHT: at the speed where a trot is at its best, within a tenth of what Heglund
 /// and Taylor measured (3.35 x M^-0.13 a second at 1.09 x M^0.222 m/s), the same with every foot.
+///
+/// RED 2026-12-23 with its steps a third too quick: 66 in 20 s, where an animal takes 49.
 #[test]
 fn it_steps_as_often_as_an_animal_of_its_weight() {
     let four = shipped().into_iter().find(|p| p.id == "four_legs").expect("it ships");
@@ -133,6 +137,8 @@ fn it_steps_as_often_as_an_animal_of_its_weight() {
 
 /// A FAST ONE GALLOPS: its hind feet land one soon after the other, then its forefeet, and there is a moment with none on the
 /// ground. At a trot its feet land two and two, half a step apart; and one with more legs always has some down.
+///
+/// RED 2026-12-23, twice: when it never broke into a gallop, and when its feet never found their order again.
 #[test]
 fn a_fast_one_gallops() {
     let four = shipped().into_iter().find(|p| p.id == "four_legs").expect("it ships");
@@ -164,6 +170,8 @@ fn a_fast_one_gallops() {
 }
 
 /// ONE THAT STANDS STILL STANDS STILL: a moment after it stops all its feet are down, near where they belong, and stay there.
+///
+/// RED 2026-12-23: with no pace too slow for steps, a foot 10 cm from its place.
 #[test]
 fn one_that_stands_still_keeps_its_feet_still() {
     for (plan, kg) in all() {
@@ -183,6 +191,8 @@ fn one_that_stands_still_keeps_its_feet_still() {
 
 /// UPHILL AND UPSTAIRS each foot stands on the ground that is there, and the body goes with the slope. One whose hips are
 /// hardly higher than a step may hold a foot a little above it, but no leg comes apart.
+///
+/// RED 2026-12-23: with the ground not asked for, a foot 1.4 m up.
 #[test]
 fn feet_stand_on_the_ground_that_is_there() {
     let floors = || [Floor { slope: 0.4, stair: None }, Floor { slope: 0.0, stair: Some((0.28, 0.17)) }];
@@ -200,6 +210,8 @@ fn feet_stand_on_the_ground_that_is_there() {
 }
 
 /// A LONG BODY BENDS INTO ITS TURN: its head is further round than its hips, and further than on a straight way.
+///
+/// RED 2026-12-23: with its back stiff.
 #[test]
 fn a_back_bends_into_a_turn() {
     for plan in shipped() {
@@ -218,6 +230,8 @@ fn a_back_bends_into_a_turn() {
 
 /// A DEAD ONE COMES DOWN: within the time a falling thing takes and half as long again it lies on the floor, a tall one on
 /// its side and a low one on its belly, with its legs whole, slack, and none of them under the floor.
+///
+/// RED 2026-12-23, twice: with its legs still held, one 8 cm under the floor; and falling too slowly, its back 0.83 up.
 #[test]
 fn a_dead_one_comes_down_and_lies() {
     for (plan, kg) in all() {

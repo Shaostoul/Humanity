@@ -1,0 +1,11 @@
+// One effect. README.md beside this file says what each line means, and data/effects_when.ron what starts
+// it. Save it while the game runs and the effect changes on the spot.
+
+(
+    lasts_s: 1.2,
+    layers: [
+        // Dust out of hair, hide or cloth. No light: a blow on a body gives none, and the body itself gets lighter.
+        Particles(effect: "dust", for_s: 0.06, amount: 12.0, size: 0.35, speed: 2.5, tint: (1.1, 1.15, 1.25)),
+    ],
+    still: AsItIs,
+)

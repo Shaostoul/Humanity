@@ -814,6 +814,7 @@ fn a_gun_on_a_server_hits_a_friend_in_its_way() {
 
 /// A SPECIES MADE FROM PARTS IS THE SAME ONE IN EVERY GAME, with the health and the name it has on the server, though a
 /// game has other parts than the server, and for somebody who joins when they are already out.
+/// RED 2026-12-23: with the species left out of its word, ada had None.
 #[test]
 fn a_species_on_a_server_is_the_same_in_every_game() {
     use humanity_core::ecs::components::Name;
@@ -836,7 +837,8 @@ fn a_species_on_a_server_is_the_same_in_every_game() {
         let sees: Vec<(f32, String)> = g.sees().iter().map(|(_, e, _)| (g.world.get::<&Health>(*e).unwrap().max, g.world.get::<&Name>(*e).unwrap().0.clone())).collect();
         assert_eq!(sees, vec![(kind.health, kind.name(None)); 2], "{}", g.key);
     }
-    assert!(s.biggest < 2600, "{} bytes the longest word", s.biggest);
+    // Told whole when it goes into another step, not every second.
+    assert!(s.biggest < 3500, "{} bytes the longest word", s.biggest);
 }
 
 /// THE YARD'S GUN BY HAND, ON A SERVER: Ada aims it, and it turns, fires and strikes for everybody as she would have it.

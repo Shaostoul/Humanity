@@ -172,8 +172,15 @@ impl<B: kira::backend::Backend> AudioManager<B> {
     /// in data/sounds.toml load-bearing; the game's queue of sounds raised by actions plays each one
     /// on its catalogue bus through here (engine/sfx.rs, BUG-265). The amplitude it played at.
     pub fn play_sound_bus(&mut self, path: &str, vol: f64, bus: &str) -> Result<f64, String> {
+        self.play_sound_at(path, vol, bus, 1.0)
+    }
+
+    /// The same at `rate` times its own speed: a heavy creature's call slower and so deeper, a light one's faster and higher
+    /// (2026-12-23). From a quarter to four times.
+    pub fn play_sound_at(&mut self, path: &str, vol: f64, bus: &str, rate: f64) -> Result<f64, String> {
         let (data, amplitude) = self.one_shot(path, vol, bus)?;
-        let settings = kira::sound::static_sound::StaticSoundSettings::default().volume(decibels(amplitude));
+        let rate = if rate.is_finite() { rate.clamp(0.25, 4.0) } else { 1.0 };
+        let settings = kira::sound::static_sound::StaticSoundSettings::default().volume(decibels(amplitude)).playback_rate(rate);
         let data_with_settings = data.with_settings(settings);
         self.manager
             .play(data_with_settings)

@@ -70,6 +70,8 @@ fn a_dressed_body_keeps_its_shape() {
 }
 
 /// THE CUTS IN A PICTURE NEVER SHOW: where one point of the skin lies on two pieces of the picture, both say the same.
+///
+/// RED 2026-12-23: with each piece painted for itself, 646 of 1148 points on a cut differed.
 #[test]
 fn a_cut_does_not_show() {
     const PX: u32 = 1024;
@@ -119,6 +121,8 @@ fn no_two_skins_look_alike() {
 
 /// PLATES LIE ON THE BODY: every one is fixed to one bone, faces outward, covers its back, and stands off the skin by no more than a
 /// tenth of its size; and one lies over the next.
+///
+/// RED 2026-12-23, twice: with a plate 21 cm off the skin, and with the plates inside out.
 #[test]
 fn plates_lie_on_the_body() {
     for plan in shipped() {
@@ -152,6 +156,8 @@ fn plates_lie_on_the_body() {
 }
 
 /// FUR GROWS ON ALL OF IT but its toes and its eyes, lies toward its tail, and moves with the skin under it.
+///
+/// RED 2026-12-23, twice: with no fur, and with it against the grain, 482 of 789 lying back.
 #[test]
 fn fur_lies_the_way_it_grows() {
     let mut b = body("four_legs", 1.6);
@@ -174,6 +180,8 @@ fn fur_lies_the_way_it_grows() {
 
 /// THE FAR ONE IS THE SAME ANIMAL: the same bones, so that both can be drawn by one pose, a third of the points or fewer, whole, and
 /// as large.
+///
+/// RED 2026-12-23 with it grown nine times as coarse: more than 3 % off its height.
 #[test]
 fn one_seen_from_afar_is_the_same_with_fewer_points() {
     for plan in shipped() {
@@ -211,6 +219,8 @@ fn one_seen_from_afar_is_the_same_with_fewer_points() {
 }
 
 /// A SKIN WITH A MISTAKE IN IT IS REFUSED, in words that say where.
+///
+/// RED 2026-12-23: with nothing found wrong, hairs a tenth of a millimetre apart were read.
 #[test]
 fn a_wrong_skin_says_what_is_wrong() {
     let text = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/species/skins/fur.ron")).unwrap();

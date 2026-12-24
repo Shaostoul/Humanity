@@ -2,6 +2,7 @@
 // what you strike with matters.
 (
     slot: "skin",
+    learnt: Struck,
     parts: [
         (
             id: "hide",

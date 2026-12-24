@@ -203,7 +203,8 @@ but which nothing fills.
 
 ### 2.6 What the player sees
 
-- Creatures as box figures (body, head, four legs) sized by weight and tinted by their spawn row.
+- An animal of `data/creatures.csv` as a box figure (body, head, four legs) sized by weight and tinted by its spawn row; one made
+  from parts with a body of its own (2.13).
 - Facing a creature with no yield: "Wolf - 1-9 casts, F swings" (`animal_care::walk_up_lines`).
 - The swing's status line ("Bare hands hits Wolf for 3", "Out of reach - step closer"), shown where
   ability results are (`ability_status`); loot as "+2 Raw Meat" with a note when the pack was full.
@@ -298,6 +299,8 @@ reaches the person, once a frame after the systems. Everything it goes by is `da
 - **The bodies:** a creature leans, gets lighter and falls over as it is drawn (`frame_lists_world.rs`), and it gets
   lighter only if the screen may flash now (`renderer/flash_guard.rs`, three a second for everything); a person
   makes a gesture (`AnimationRuntime::gesture`, [character-animation.md](character-animation.md) section 18).
+- **What flies off:** `Feel::landed` is what landed in the last step, and `effects::hits` plays the line that `hit` in
+  `data/effects_when.ron` has for each, at the middle of whoever was struck or at the door (`effects::landed`).
 - **The ear:** `EngineState::pending_hit_sfx`, quieter the further off it is. The side it came from is not heard
   yet; a mark at the edge of the screen shows it (`pages/hud_hit.rs`).
 - **To try it:** a rig's `{"hit":"taken,0.1"}` feels one hit of a tenth of full health, from 2 m ahead (also `given`,
@@ -321,8 +324,9 @@ A guard gun over the mall's service yard. `crates/humanity-systems/src/attack_gu
   hits is a kinetic `DamageEvent` with no player as its source, so nobody is given the kill. What is hit leans away
   from it (2.10, `shot`).
 - **Seen and heard:** the mount and the gun turn as `GunNow` says, it kicks back at each round, a lamp on it and on the
-  cabinet is green while it guards and dark when it cannot, and the attack's card says how it is. No muzzle light
-  yet: that waits for the shared effects ([visual-effects.md](visual-effects.md)).
+  cabinet is green while it guards and dark when it cannot, and the attack's card says how it is. While it fires
+  (`attack_guns::firing`: from the first round of a burst to just after the last) the effect `firing` of
+  `data/effects_when.ron` names for it burns at its muzzle.
 - **By hand (4b):** the Use key at the cabinet, with nothing to do to the gun, puts the person at its controls
   (`EngineState.at_gun`). `hands` runs before the systems: it gives what the head turned to the gun as a wish
   (`GunNow.hand`), finer by as much as the lens sees less, puts the body's own look back, and hands the strike key
@@ -376,7 +380,7 @@ a fight (`harm::on_a_person`: an attacker's or another person's, never a wolf's)
   out, and sends an attacker that is at `SPENT` home. When they are all out the attack is over.
 - **The server** refuses `air.hole` and closes what holes there are (`handlers/gameplay_rules.rs` `close_holes`).
 
-### 2.14 Species made from parts (2026-12-23, [alien-invasions.md](alien-invasions.md) rung 6a)
+### 2.14 Species made from parts (2026-12-23, [alien-invasions.md](alien-invasions.md) rung 6)
 
 `crates/humanity-systems/src/species.rs` makes one from the files in `data/species/`: a part from each of its family's
 lists, by weight and by which parts go together, then a size from its body's range. What comes out is its `Sheet`.
@@ -395,6 +399,18 @@ lists, by weight and by which parts go together, then a size from its body's ran
 - **Whoever comes could get in** (`attacks::gets_in`): a kind that, left alone, would not have the door down and what it came
   for in the time it has is not sent. Without that, more than a quarter of attacks on somebody with bare hands were only a
   noise at the door.
+- **It notices people by one sense** (`ai::Sense`, `ai/senses.rs`; the list `senses`): eyes see only what is ahead and through no wall; ears hear
+  all round, somebody who runs from 2.5 times as far as somebody who walks, and hardly anybody who stands still; and one feels steps through
+  walls. Whoever strikes it is noticed, and it keeps after somebody for a few seconds after it has lost them.
+- **What it dreads drives it off** (`attack_scares.rs`, `data/attacks/scares.ron`): a horn, a floodlight and a water spray over the
+  goods door, each with a switch inside. One runs at a time, for 30 s, and then rests for 45. The third time a kind is driven off it goes.
+- **What it wants draws it off** (`attack_gifts.rs`, `data/attacks/gifts.ron`): food or jerrycans of water put down on a mark in the yard. Each
+  takes one and goes home, and the crew give the same thanks as for a fight.
+- **What is known of a kind** (`attack_notes.rs`): each list says when people learn which part of it a kind has, and what can be done about
+  those parts is on the attack's card. The ship keeps it with the last twelve kinds, and about half of the attacks are by one of them.
+- **It draws back before every blow** (`ai::AboutTo`, `ai::WINDS_UP_S`, 0.45 s), and calls as it does (`src/engine/creature_voices.rs`):
+  that it has found somebody, is about to strike, is hurt, goes home, dies. The sounds are the `voice.` rows of `data/sounds.toml`, played
+  slower and so deeper the heavier it is. A creature of `data/creatures.csv` has no calls and strikes as before.
 - **To try it:** Cheats > A species made from parts draws one, shows its sheet and its code, and puts one in front of you.
 
 ## 3. Data and modding
@@ -531,8 +547,8 @@ combat: see [body-and-health.md](body-and-health.md) section 3.
   saying they are magic; the fix waits on the operator's answer on magic
   ([respawn-and-revival.md](respawn-and-revival.md) section 4).
 - **Burns and the fire system** are deferred ([body-and-health.md](body-and-health.md) section 6).
-- **Box figures** with no animation or sound. **A hit is words and a chime only**: the blow makes no sound, no movement of the picture
-  or the body. The plan for it is [alien-invasions.md](alien-invasions.md) section 14.
+- **The animals are box figures** with no steps and no calls of their own; only what is made from parts has them (2.13). A hit on any
+  of them is seen and heard (2.10).
 
 ## 7. What is next
 

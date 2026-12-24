@@ -409,15 +409,20 @@ pub const PEOPLE_BLOWS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT
 pub const ATTACK_JOBS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/attacks/jobs.ron"));
 /// The ship's guard guns (rung 4a, 2026-12-23).
 pub const ATTACK_GUNS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/attacks/guns.ron"));
+pub const ATTACK_SCARES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/attacks/scares.ron"));
+pub const ATTACK_GIFTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/attacks/gifts.ron"));
 /// The parts a species is made from (rung 6a, 2026-12-23).
 pub const SPECIES_RULES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/rules.ron"));
 pub const SPECIES_ANIMAL_LIKE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/families/animal_like.ron"));
 pub const SPECIES_PART_BODY_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/body.ron"));
 pub const SPECIES_PART_BREATHES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/breathes.ron"));
+pub const SPECIES_PART_DREADS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/dreads.ron"));
 pub const SPECIES_PART_MIND_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/mind.ron"));
 pub const SPECIES_PART_MOVES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/moves.ron"));
 pub const SPECIES_PART_ORIGIN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/origin.ron"));
+pub const SPECIES_PART_SENSES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/senses.ron"));
 pub const SPECIES_PART_SKIN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/skin.ron"));
+pub const SPECIES_PART_VOICE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/voice.ron"));
 pub const SPECIES_PART_WANTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/wants.ron"));
 pub const SPECIES_PART_WEAPON_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/weapon.ron"));
 pub const WILD_SPAWNS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/entities/wild_spawns.ron"));
@@ -565,14 +570,19 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "attacks/ways_in.ron" => Some(ATTACK_WAYS_RON),
         "attacks/jobs.ron" => Some(ATTACK_JOBS_RON),
         "attacks/guns.ron" => Some(ATTACK_GUNS_RON),
+        "attacks/scares.ron" => Some(ATTACK_SCARES_RON),
+        "attacks/gifts.ron" => Some(ATTACK_GIFTS_RON),
         "species/rules.ron" => Some(SPECIES_RULES_RON),
         "species/families/animal_like.ron" => Some(SPECIES_ANIMAL_LIKE_RON),
         "species/parts/body.ron" => Some(SPECIES_PART_BODY_RON),
         "species/parts/breathes.ron" => Some(SPECIES_PART_BREATHES_RON),
+        "species/parts/dreads.ron" => Some(SPECIES_PART_DREADS_RON),
         "species/parts/mind.ron" => Some(SPECIES_PART_MIND_RON),
         "species/parts/moves.ron" => Some(SPECIES_PART_MOVES_RON),
         "species/parts/origin.ron" => Some(SPECIES_PART_ORIGIN_RON),
+        "species/parts/senses.ron" => Some(SPECIES_PART_SENSES_RON),
         "species/parts/skin.ron" => Some(SPECIES_PART_SKIN_RON),
+        "species/parts/voice.ron" => Some(SPECIES_PART_VOICE_RON),
         "species/parts/wants.ron" => Some(SPECIES_PART_WANTS_RON),
         "species/parts/weapon.ron" => Some(SPECIES_PART_WEAPON_RON),
         "combat/hit_feel.ron" => Some(HIT_FEEL_RON),
@@ -1465,14 +1475,19 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "attacks/ways_in.ron",
     "attacks/jobs.ron",
     "attacks/guns.ron",
+    "attacks/scares.ron",
+    "attacks/gifts.ron",
     "species/rules.ron",
     "species/families/animal_like.ron",
     "species/parts/body.ron",
     "species/parts/breathes.ron",
+    "species/parts/dreads.ron",
     "species/parts/mind.ron",
     "species/parts/moves.ron",
     "species/parts/origin.ron",
+    "species/parts/senses.ron",
     "species/parts/skin.ron",
+    "species/parts/voice.ron",
     "species/parts/wants.ron",
     "species/parts/weapon.ron",
     "combat/hit_feel.ron",

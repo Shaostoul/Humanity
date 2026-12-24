@@ -3,6 +3,10 @@
 // EVERY LIST OF PARTS HAS THIS SHAPE. Add a part here, or in a file of your own beside this one with the same
 // `slot`; a part with an id that is there already stands in its place. The game reads the folder again while it runs.
 //
+// THE LIST'S OWN LINES: `slot`, its name, and `learnt`, when people learn which part of it a kind has: Sight (as soon as it is seen,
+// and so where it is left out), Struck (when one is struck), Turned (when one turns on somebody), Driven (when something drives them off) or Taking (when one
+// takes what it came for, or what was put out for it).
+//
 // ONE RULE: a part is added only when what it says is true in the game. If nothing in play can climb yet, there is no
 // part that climbs.
 //
@@ -30,9 +34,21 @@
 //   strikes    how it strikes: `blow` and `door` times the blow of its size, on people and on a door, every so many
 //              seconds, and what it leaves in somebody: Bite, Cut or Nothing.
 //   hurts      how the crew at the door are hurt by it (`hurts` in data/attacks/jobs.ron).
+//   senses     what it notices people by. wide_deg: how wide, straight ahead in the middle (left out: all round).
+//              through_walls: true, and a wall or a shut door does not stop it. by_ear: true, and a loud horn drowns out
+//              everybody's steps. still, walking, running: times how near
+//              somebody has to come (`notice_m` in data/attacks/schedule.ron) who does that; creeping is
+//              between still and walking. Each is 1 when it is left out.
 //   notice     times how near somebody comes before it turns on them.
 //   patience   times how long they try the door, and stay inside.
 //   takes      times how long one needs with what it came for.
+//   dreads     what drives it off: an id in data/attacks/scares.ron.
+//   wants      what draws it off when somebody puts it out for them: an id in data/attacks/gifts.ron.
+//   voice      how it calls. sound: which of the calls in data/sounds.toml (voice.<sound>_finds, _strikes, _hurt, _leaves and
+//              _dies). first, then, last: the syllables of the name people give the kind after its call: a first and a last, with
+//              one of `then` between them half the time.
+//   leads      one of them leads, so many times as heavy as the others, and larger to look at. When that one falls or goes, they
+//              all go.
 //   gives_up   they go once they have lost this share of all the health they came with.
 //   loot       what is left of one, as in data/creatures.csv: item:chance:from:to, with | between.
 //

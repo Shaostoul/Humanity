@@ -431,7 +431,7 @@ pub fn step(mesh: &NavMesh, agents: &mut [Agent], dt: f32, params: &CrowdParams)
 
 /// The move from `from` toward `to` kept on the walkable cells: the whole move, else round the corner of the one cell that is in
 /// the way, else its x or its z alone (sliding along the edge, the velocity across it dropped), else none.
-fn slide(mesh: &NavMesh, from: Vec2, to: Vec2, vel: &mut Vec2) -> Vec2 {
+pub(super) fn slide(mesh: &NavMesh, from: Vec2, to: Vec2, vel: &mut Vec2) -> Vec2 {
     if mesh.walkable(to) || !mesh.walkable(from) {
         return to;
     }

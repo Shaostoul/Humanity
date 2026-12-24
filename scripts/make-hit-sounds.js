@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// THE SOUNDS OF A HIT, MADE HERE (2026-12-23; docs/design/alien-invasions.md section 14). Nobody recorded
-// them and nothing is downloaded: each is worked out from the numbers below, so they are ours to give
-// away (CC0, assets/audio/LICENSE.md).
+// THE SOUNDS OF A HIT, AND THE CALLS OF CREATURES, MADE HERE (2026-12-23; docs/design/alien-invasions.md
+// sections 10 and 14). Nobody recorded them and nothing is downloaded: each is worked out from the
+// numbers below, so they are ours to give away (CC0, assets/audio/LICENSE.md).
 //
 //   node scripts/make-hit-sounds.js           write assets/audio/sfx/<name>.wav
 //   node scripts/make-hit-sounds.js --check   say whether the files are what this script makes
@@ -15,6 +15,9 @@
 //   noise  low and high are what is let through, in Hz; rise is how long it takes to begin
 //   ring   the pitches it rings at, in Hz
 //   sweep  noise whose pitch rises to a peak and falls again: something moving fast through the air
+//   blast  a horn: the pitches it sounds at, in Hz, held for `lasts` seconds; `edge` is how harsh it is
+//   rush   noise that is held for `lasts` seconds and then dies down: water, or steam
+//   call   a throat (THROATS) saying something (SAYS), below
 // All: at = when it starts, loud = how loud beside the others.
 'use strict';
 const fs = require('fs');
@@ -60,6 +63,23 @@ const SOUNDS = {
     { kind: 'noise', at: 0.012, low: 160, high: 900, rise: 0.012, fade: 0.120, loud: 0.22 },
     { kind: 'ring', at: 0.028, hz: [1240, 2310, 3470], fade: 0.030, loud: 0.12 },
   ] },
+  // What drives attackers off (data/attacks/scares.ron). The horn: two notes a third apart, harsh, with the wall answering.
+  guard_horn: { seconds: 2.2, parts: [
+    { kind: 'blast', at: 0, hz: [349, 440], rise: 0.03, lasts: 1.7, fade: 0.05, edge: 3.0, loud: 1.0 },
+    { kind: 'blast', at: 0.09, hz: [349, 440], rise: 0.05, lasts: 1.7, fade: 0.14, edge: 1.5, loud: 0.18 },
+  ] },
+  // The floodlight's switch far off in its case, and the case ticking once as it warms.
+  guard_floodlight: { seconds: 0.55, parts: [
+    { kind: 'thump', at: 0, from: 210, to: 90, fade: 0.03, loud: 1.0 },
+    { kind: 'noise', at: 0, low: 900, high: 3200, rise: 0.0006, fade: 0.010, loud: 0.6 },
+    { kind: 'ring', at: 0.004, hz: [540, 1130], fade: 0.09, loud: 0.25 },
+    { kind: 'ring', at: 0.36, hz: [1980, 3100], fade: 0.02, loud: 0.10 },
+  ] },
+  // Water out of a row of nozzles. It is started again before it has died down, so it never stops.
+  guard_spray: { seconds: 2.4, parts: [
+    { kind: 'rush', at: 0, low: 900, high: 6500, rise: 0.25, lasts: 1.9, fade: 0.12, loud: 1.0 },
+    { kind: 'rush', at: 0, low: 250, high: 900, rise: 0.25, lasts: 1.9, fade: 0.12, loud: 0.35 },
+  ] },
   // A heavy foot on the ship's deck: the weight, and the plates under it answering.
   heavy_step: { seconds: 0.70, parts: [
     { kind: 'thump', at: 0, from: 62, to: 34, fade: 0.16, loud: 1.0 },
@@ -67,6 +87,44 @@ const SOUNDS = {
     { kind: 'ring', at: 0.006, hz: [118, 187, 293], fade: 0.12, loud: 0.45 },
   ] },
 };
+
+// THE CALLS (rung 6d). What is said has the same shape in every throat, so whoever has learnt that a call
+// which rises means "it has found you" knows it of the next kind too. Each file is <throat>_<what>.wav.
+//   pitch  how high, as times the throat's own `hz`, by how far through the call it is (0 to 1)
+//   loud   how loud, of 1; open: how wide its mouth is, of 1
+//   rough  how much rougher than the throat always is
+const SAYS = {
+  // It has found somebody and goes for them: it rises.
+  finds: { seconds: 0.95, pitch: [[0, 0.6], [0.4, 0.8], [1, 1.5]], loud: [[0, 0], [0.12, 0.55], [0.75, 1], [1, 0]], open: [[0, 0.1], [0.7, 1], [1, 0.7]], rough: 1 },
+  // It is about to strike: short, sharp and as rough as it gets.
+  strikes: { seconds: 0.34, pitch: [[0, 1.25], [0.3, 1.35], [1, 0.8]], loud: [[0, 0], [0.06, 1], [0.6, 0.8], [1, 0]], open: [[0, 0.7], [0.3, 1], [1, 0.4]], rough: 1.6 },
+  // It was struck: up at once, and high.
+  hurt: { seconds: 0.36, pitch: [[0, 1.7], [0.2, 2.6], [1, 1.6]], loud: [[0, 0], [0.05, 1], [0.5, 0.7], [1, 0]], open: [[0, 1], [1, 0.5]], rough: 0.5 },
+  // It has had enough and goes: it falls, all the way.
+  leaves: { seconds: 1.15, pitch: [[0, 1.7], [0.15, 1.8], [1, 0.6]], loud: [[0, 0], [0.08, 0.9], [0.5, 0.7], [1, 0]], open: [[0, 0.8], [1, 0.1]], rough: 0.4 },
+  // It dies: it falls, breaks up and runs out of breath.
+  dies: { seconds: 1.7, pitch: [[0, 1.9], [0.25, 1.2], [1, 0.35]], loud: [[0, 0], [0.04, 1], [0.35, 0.6], [0.7, 0.3], [1, 0]], open: [[0, 1], [1, 0.2]], rough: 1.8 },
+};
+// The throat of one that weighs 60 kg. The game plays it slower for a heavier one and faster for a lighter one, by what
+// was measured on animals (data/species/rules.ron, `voice`).
+//   hz      how many times a second it opens in an ordinary call
+//   throat  how long it is, in metres. It rings like any tube shut at one end: at c/4L, and three, five and seven times that.
+//   bends   how far its ringing moves with the pitch: 0 a throat of flesh, 1 one that changes shape with every sound
+//   sharp   how long it rings: small is a hard shell, large is soft flesh
+//   voice, breath, click   how much there is of each: folds that swing, air that rushes, and two hard edges that knock
+//   rough   how uneven one swing is with the next
+const THROATS = {
+  growl: { hz: 135, throat: 0.2, bends: 0.1, sharp: 0.22, voice: 1, breath: 0.1, click: 0, rough: 0.35 },
+  hiss: { hz: 38, throat: 0.085, bends: 0.95, sharp: 0.3, voice: 0, breath: 1, click: 0, rough: 0.45 },
+  click: { hz: 26, throat: 0.055, bends: 0.6, sharp: 0.05, voice: 0, breath: 0, click: 1, rough: 0.3 },
+};
+const SOUND_MPS = 350;
+for (const throat of Object.keys(THROATS)) {
+  for (const says of Object.keys(SAYS)) {
+    SOUNDS[`${throat}_${says}`] = { seconds: SAYS[says].seconds, parts: [{ kind: 'call', at: 0, throat, says, loud: 1 }] };
+  }
+}
+
 /** The highest point of each file, of 1: enough room that nothing is clipped. */
 const PEAK = 0.8;
 
@@ -98,14 +156,56 @@ function band() {
   };
 }
 
+/** What a list of [when, how much] says at `x`, straight between two of them. */
+function along(list, x) {
+  const i = list.findIndex(([at]) => at >= x);
+  if (i <= 0) return list[i < 0 ? list.length - 1 : 0][1];
+  const [[a, from], [b, to]] = [list[i - 1], list[i]];
+  return from + (to - from) * (x - a) / (b - a);
+}
+
+/** One call, sample by sample. */
+function call({ throat, says }, n, noise) {
+  const [t, s] = [THROATS[throat], SAYS[says]];
+  const rough = Math.min(1, t.rough * s.rough);
+  const rings = [1, 3, 5, 7].map((times) => ({ hz: times * SOUND_MPS / (4 * t.throat), much: times ** -0.8, filter: band() }));
+  let turn = 1, one = 1, uneven = 1, knock = 0;
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const x = i / n;
+    const [pitch, open] = [along(s.pitch, x), along(s.open, x)];
+    turn += t.hz * pitch * uneven / RATE;
+    if (turn >= 1) {
+      // The next swing: not quite as long as the last, nor as strong.
+      turn -= 1;
+      uneven = 1 + 0.12 * rough * noise();
+      one = 1 - rough * 0.5 * (1 + noise());
+      knock = one;
+    }
+    // Folds snap shut and drift open; air rushes more while they are open; a knock is over at once.
+    const air = noise();
+    const source = t.voice * one * (1 - 2 * turn) * Math.min(1, turn * 12)
+      + t.breath * air * (t.voice ? 1 : 1 - rough + rough * one * (1 - turn))
+      + t.click * knock * (1 + air) * 6;
+    knock *= 0.55;
+    const bend = pitch ** t.bends;
+    let v = 0;
+    rings.forEach((r, k) => { v += r.much * r.filter(source, r.hz * bend * (k ? 1 : 0.75 + 0.5 * open), t.sharp); });
+    out.push(v);
+  }
+  // A throat gives way as it gets loud: the highest points are pressed down, so a few knocks are heard as well as a roar.
+  const most = out.reduce((m, v) => Math.max(m, Math.abs(v)), 1e-9);
+  return out.map((v, i) => Math.tanh(v / most * (t.click ? 7 : 2.5)) * along(s.loud, i / n) * (0.5 + 0.5 * along(s.open, i / n)));
+}
+
 function part(p, out, noise) {
   const from = Math.round(p.at * RATE);
   const filter = band();
   let turn = 0;
   const ringing = p.hz ? p.hz.map((_, i) => i * 1.7) : [];
   // Noise is brought to the same strength whatever the width of its band, before `loud`.
-  const alone = [];
-  for (let i = from; i < out.length; i++) {
+  const alone = p.kind === 'call' ? call(p, out.length - from, noise) : [];
+  for (let i = from + alone.length; i < out.length; i++) {
     const t = (i - from) / RATE;
     let v = 0;
     if (p.kind === 'thump') {
@@ -117,6 +217,12 @@ function part(p, out, noise) {
     } else if (p.kind === 'ring') {
       p.hz.forEach((hz, n) => { v += Math.sin(2 * Math.PI * hz * t + ringing[n]) * Math.exp(-t / (p.fade / (1 + n * 0.6))) / (n + 1); });
       v *= Math.min(1, t / 0.001);
+    } else if (p.kind === 'blast') {
+      const held = Math.min(1, t / p.rise) * (t < p.lasts ? 1 : Math.exp(-(t - p.lasts) / p.fade));
+      v = p.hz.reduce((sum, hz) => sum + Math.tanh(p.edge * Math.sin(2 * Math.PI * hz * t)), 0) * held;
+    } else if (p.kind === 'rush') {
+      const mid = Math.sqrt(p.low * p.high);
+      v = filter(noise(), mid, (p.high - p.low) / mid) * Math.min(1, t / p.rise) * (t < p.lasts ? 1 : Math.exp(-(t - p.lasts) / p.fade));
     } else if (p.kind === 'sweep') {
       const x = Math.min(1, t / p.lasts);
       const up = Math.sin(Math.PI * x);

@@ -1,6 +1,7 @@
 //! THE JOBS OF AN ATTACK, ABOARD (alien invasions rungs 3a and 3b, 2026-12-22; docs/design/alien-invasions.md,
 //! sections 3.5 and 10). `humanity_systems::attack_jobs` knows what there is to do and does it; this
-//! is where a person meets it: standing at the inside of the door, at one of the hurt or at a guard gun's cabinet, and facing it
+//! is where a person meets it: standing at the inside of the door, at one of the hurt, at a guard gun's cabinet or at a switch by it and
+//! facing it, or at a mark in the yard for what is put out for them
 //! (`frame`, once a frame), the Use key (`activate`), the braces across the door and the plate on its
 //! torn frame (`push_steel`), the sparks (`sparks`) and the hurt crew sitting where they were taken (`the_hurt`, `seated`).
 //!
@@ -48,6 +49,8 @@ const RING_UP_M: f32 = 1.65;
 
 /// What a cabinet says while somebody else is at the gun.
 const GUN_THEIRS: &str = "attack.gun_theirs";
+/// What a mark says to somebody who has nothing to put on it.
+const NO_GIFT: &str = "attack.gift_none";
 
 /// Every way in with its ground, and how things stand; None in a world that has no attacks.
 fn at_the_ways<R>(state: &EngineState, f: impl FnOnce(&mut Attacks, &Ways, &AttackGround, &Jobs) -> R) -> Option<R> {
@@ -85,10 +88,17 @@ pub(crate) fn frame(state: &mut EngineState) {
                 return None;
             }
             let them = a.hurt.iter().filter(|h| h.well_s.is_none()).find(|h| jobs::seat_of(ground, ways, h).is_some_and(|s| at_them(s, feet, eye, look)));
-            let gun = || crate::engine::attack_guns::at_cabinet(state, a.now.as_ref()?, ways, ground, (feet, eye, look));
-            let target = match (them, gun()) {
+            // On the wall by the door, or on the yard's floor, whichever they face most squarely.
+            let on_the_wall = || {
+                let (now, person) = (a.now.as_ref()?, (feet, eye, look));
+                let gun = crate::engine::attack_guns::at_cabinet(state, now, ways, ground, person).map(|(cos, id)| (cos, Target::Gun(id)));
+                let scare = crate::engine::attack_scares::at_switch(state, now, ways, ground, person).map(|(cos, id)| (cos, Target::Scare(id)));
+                let gift = crate::engine::attack_gifts::at_mark(state, now, ways, ground, person).map(|(cos, id)| (cos, Target::Gift(id)));
+                gun.into_iter().chain(scare).chain(gift).max_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, at)| at)
+            };
+            let target = match (them, on_the_wall()) {
                 (Some(h), _) => Target::Hurt(h.name.clone()),
-                (None, Some(gun)) => Target::Gun(gun),
+                (None, Some(at)) => at,
                 (None, None) => Target::Door(ways.ways.iter().find(|w| at_it(ground, w, feet, eye, look))?.id.clone()),
             };
             let Some(job) = jobs::offer(a, ME, all, ways, &target, ground.fighting) else {
@@ -98,6 +108,10 @@ pub(crate) fn frame(state: &mut EngineState) {
                 };
                 return Some((target, false, what.to_string(), why.to_string(), false, 0.0, 0.0));
             };
+            // Only out of what they carry.
+            if matches!(&target, Target::Gift(id) if crate::engine::attack_gifts::from_pack(state, id).is_none()) {
+                return Some((target, false, NO_GIFT.to_string(), "attack.gift_none_why".to_string(), false, 0.0, 0.0));
+            }
             let work = a.part(ME).work.as_ref().filter(|w| w.at == target && w.job == job.id);
             Some((target, work.is_some(), job.what.clone(), job.why.clone(), job.sparks, work.map_or(0.0, |w| w.done_s), job.work_s))
         })?
@@ -111,11 +125,12 @@ pub(crate) fn frame(state: &mut EngineState) {
     state.gui_state.world.attack_job = view.map(|(at, working, what, why, sparks, done_s, work_s)| JobView {
         what: match &at {
             Target::Hurt(who) => humanity_core::words::labelled(who, humanity_core::i18n::t_dyn(&what)),
-            Target::Door(_) | Target::Gun(_) => humanity_core::i18n::t_dyn(&what).to_string(),
+            Target::Gift(id) => humanity_core::i18n::t_dyn(&what).replace("{{item}}", &crate::engine::attack_gifts::from_pack(state, id).unwrap_or_default()),
+            Target::Door(_) | Target::Gun(_) | Target::Scare(_) => humanity_core::i18n::t_dyn(&what).to_string(),
         },
         at,
         why: humanity_core::i18n::t_dyn(&why).to_string(),
-        key: if what == GUN_THEIRS { String::new() } else { key.to_string() },
+        key: if [GUN_THEIRS, NO_GIFT].contains(&what.as_str()) { String::new() } else { key.to_string() },
         left_s: (work_s - done_s).max(0.0),
         done: working.then(|| (done_s / work_s).clamp(0.0, 1.0)),
         sparks,
@@ -138,6 +153,10 @@ pub(crate) fn activate(state: &mut EngineState) -> bool {
     let Some(view) = state.gui_state.world.attack_job.clone() else { return false };
     if state.at_gun.take().is_some() {
         return true;
+    }
+    // It only says how things are.
+    if view.key.is_empty() {
+        return false;
     }
     let at = view.done.is_none().then_some(&view.at);
     let working = at_the_ways(state, |a, ways, ground, all| match at {

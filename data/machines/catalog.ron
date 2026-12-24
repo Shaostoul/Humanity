@@ -595,6 +595,58 @@
             category: "Defense",
             stats: [(kind: "use", value: "switches the gun on in an attack", status: "ok")],
         ),
+        // What drives attackers off (data/attacks/scares.ron), each with a switch in its own colour.
+        "guard_horn": (
+            shape: "box", size: (0.36, 0.26, 0.26), color: (0.72, 0.58, 0.20),
+            label: "Alarm horn",
+            category: "Defense",
+            stats: [(kind: "power", value: "2 W off, 120 W on", status: "ok")],
+            power: Some(Consumer(watts: 2.0, priority: 1)),
+        ),
+        "guard_floodlight": (
+            shape: "box", size: (0.14, 0.28, 0.40), color: (0.86, 0.87, 0.88),
+            label: "Floodlight",
+            category: "Defense",
+            stats: [(kind: "power", value: "2 W off, 400 W on", status: "ok")],
+            power: Some(Consumer(watts: 2.0, priority: 1)),
+        ),
+        "guard_spray": (
+            shape: "box", size: (0.20, 0.12, 0.60), color: (0.22, 0.42, 0.66),
+            label: "Water spray",
+            category: "Defense",
+            stats: [(kind: "power", value: "2 W off, 750 W on", status: "ok")],
+            power: Some(Consumer(watts: 2.0, priority: 1)),
+        ),
+        "food_mark": (
+            shape: "box", size: (1.10, 0.012, 0.90), color: (0.80, 0.52, 0.18),
+            label: "Mark for food, for attackers",
+            category: "Defense",
+            stats: [(kind: "use", value: "food put down here draws off attackers that came for food", status: "ok")],
+        ),
+        "water_mark": (
+            shape: "box", size: (1.10, 0.012, 1.20), color: (0.20, 0.44, 0.74),
+            label: "Mark for water, for attackers",
+            category: "Defense",
+            stats: [(kind: "use", value: "jerrycans of water put down here draw off attackers that came for water", status: "ok")],
+        ),
+        "horn_switch": (
+            shape: "box", size: (0.10, 0.28, 0.20), color: (0.72, 0.58, 0.20),
+            label: "The horn's switch",
+            category: "Defense",
+            stats: [(kind: "use", value: "sounds the horn over the goods door in an attack", status: "ok")],
+        ),
+        "floodlight_switch": (
+            shape: "box", size: (0.10, 0.28, 0.20), color: (0.86, 0.87, 0.88),
+            label: "The floodlight's switch",
+            category: "Defense",
+            stats: [(kind: "use", value: "lights the floodlight over the goods door in an attack", status: "ok")],
+        ),
+        "spray_switch": (
+            shape: "box", size: (0.10, 0.28, 0.20), color: (0.22, 0.42, 0.66),
+            label: "The water spray's switch",
+            category: "Defense",
+            stats: [(kind: "use", value: "turns on the spray over the goods door in an attack", status: "ok")],
+        ),
         "desk_monitor": (
             shape: "box",
             size: (0.9, 0.54, 0.05),

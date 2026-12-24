@@ -8,7 +8,7 @@
 (
     id: "animal_like",
     name: "animal-like",
-    slots: ["origin", "body", "skin", "moves", "breathes", "weapon", "mind", "wants"],
+    slots: ["origin", "body", "skin", "moves", "breathes", "senses", "weapon", "mind", "wants", "dreads", "voice"],
     noticed: ["body", "skin", "moves", "weapon", "mind"],
     nick: ["skin", "body"],
 )
