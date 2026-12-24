@@ -228,7 +228,7 @@ test("a line drawn before its writer was known gets their role's letter", () => 
     querySelector: (what) => (what === ".meta .author" ? { after: (el) => beside.push(el) } : null),
     querySelectorAll: () => beside.map((el) => ({ remove: () => beside.splice(beside.indexOf(el), 1) })),
   };
-  ctx.document = { querySelectorAll: () => [line], createElement: () => ({}) };
+  ctx.document = { querySelectorAll: () => [line], createElement: () => ({}), getElementById: () => null };
   const learned = (key, role) => { vm.runInContext("writersLearned", ctx)([{ public_key: key, role }]); return beside.map((el) => el.textContent).join(""); };
   assert.equal(learned("cy", "mod"), "", "somebody else's role is not theirs");
   assert.equal(learned("bea", "mod"), "M");
