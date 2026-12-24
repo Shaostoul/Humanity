@@ -5220,6 +5220,7 @@ A few parts in a hundred of every pixel's light lands round it, as in a lens and
 ### Light in Real Units, and Eyes That Adapt (2026-12-22)
 Every light has a measured strength: lamps in lumens (the number on the box), the Sun 128,000 lux above the air, a full Moon a quarter of a lux, the sky from its own model. The picture's exposure follows from the picture: a compute pass counts its light, and a curve says how bright a view of that much light is shown, so a night stays darker than a day. Step from a sunlit street into a dim room and it is dark for a moment, then clears. Settings > Graphics > Image: "Brightness", and "Eyes get used to the light gradually" (off: the right brightness at once).
 - Eyes get used to a light's colour too (2026-12-23): paper is nearly white under a warm lamp, most of it at once and the rest within a minute (`src/renderer/eye_white.rs`, `white` in `data/lighting/exposure.ron`; Settings > Graphics > Image).
+- Colours fade in the dark (2026-12-23): by starlight reds are nearly black and everything is a little blue, while a lit window keeps its colours (`src/renderer/eye_night.rs`, `night` in `data/lighting/exposure.ron`; Settings > Graphics > Image).
 - Native: `src/renderer/exposure.rs`, `src/renderer/exposure_curve.rs`, `src/renderer/light.rs` (`units`, `falloff`)
 - Shaders: `assets/shaders/exposure_meter.wgsl`; `light_seen` in `assets/shaders/pbr/80-fragment-shared.wgsl`
 - Data: `data/lighting/exposure.ron`, `data/lighting/light_types.ron` (`lumens`)

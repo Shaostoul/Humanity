@@ -14,7 +14,7 @@ units (lamps in lumens, the Sun in lux), eyes that adapt, and a glow round brigh
 **Code:** `assets/shaders/pbr/80-fragment-shared.wgsl` (`frag_tail`, the shared lighting ending),
 `50-brdf.wgsl` (`evaluate_light`), `90-fragment-main.wgsl` (`sky_ambient`), `85-room-gi.wgsl`;
 `src/renderer/key_lights.rs`, `sky_ambient.rs`, `light.rs`, `light_tiles.rs`, `lamp_slabs.rs`, `local_shadows.rs`,
-`room_gi.rs`, `near_shade.rs`, `view_distance.rs`, `exposure.rs`, `exposure_curve.rs`, `eye_white.rs`, `bloom.rs`; `src/engine/frame_sky_light.rs`, `home_meshes.rs` (`home_lights`),
+`room_gi.rs`, `near_shade.rs`, `view_distance.rs`, `exposure.rs`, `exposure_curve.rs`, `eye_white.rs`, `eye_night.rs`, `bloom.rs`; `src/engine/frame_sky_light.rs`, `home_meshes.rs` (`home_lights`),
 `frame_world_passes.rs` (the light list). **Data:** `data/lighting/light_types.ron`, `data/lighting/exposure.ron`, `data/lighting/bloom.ron`,
 `data/gui/shadow_levels.json`, `data/gui/bounced_light_detail.json`, `data/gui/graphics_settings.ron`.
 **Related:** [atmosphere-and-sky.md](atmosphere-and-sky.md), [room-gi.md](room-gi.md),
@@ -269,6 +269,24 @@ left as it is, and between them it is part of the way.
 A camera screen in the world keeps its light's full colour: a camera has no such habit unless it is given one.
 Showcase `{"eye_white":"0"}` and `"1"` compare in one running game.
 
+### 2.10 Colours fade in the dark
+
+An eye's cones see colour and need light; its rods see by starlight and know no colour. So by night in the open reds are nearly
+black, blues are the bright ones and everything leans a little to blue. The present pass does it (`by_night`,
+`eye_night.rs`), on the light, before a person's own colour look and the tone curve:
+
+- **How much colour is left** is `m` of CIE 191:2010, the standard for lighting that dim: 0.7670 + 0.3334 times the
+  logarithm of the brightness, which is all of it at 5 nits and none at 0.005. A street lamp's pool is 1 to 3 nits, a full Moon's
+  ground 0.02, a starlit field 0.0005. The brightness is the middle (by the logarithm) between the pixel's own and what the
+  eye is used to, so a dark coat in a lit room keeps its colour and so does a lit window in a dark street. The half and half is ours.
+- **What is left without it** is the rods' answer: 0.018, 0.597 and 0.386 of a screen's red, green and blue, the row Google's
+  Filament (Apache-2.0, `ColorGrading.cpp`) works out from the rods' measured curve, so white keeps its brightness.
+- **The tint** (`night` in `exposure.ron`) is an estimate. Rods feed the cones' own paths, blue the most (Cao and others, 2008), but
+  how blue a night looks has no agreed number.
+
+A screen shows even a starlit field at tens of nits, where the person's own eye sees every colour: that is why the picture has to do it.
+Camera screens in the world keep their colours. Showcase `{"night_sight":"0"}` and `"1"` compare in one running game.
+
 ## 3. Data and modding
 
 - `data/lighting/exposure.ron` and `data/lighting/bloom.ron`: how eyes adapt and how bright lights glow. A
@@ -281,7 +299,7 @@ Showcase `{"eye_white":"0"}` and `"1"` compare in one running game.
 - Graphics settings in "Light and sky" (`data/gui/graphics_settings.ron:124` onward): Sun shadows,
   Room light shadows, Many lights at once, Bounced light detail, Shadow strength, Aerial haze
   strength, Light shafts, Sun glare, Near shade; and in "Image": Brightness, Eyes get used to the light
-  gradually, Eyes get used to a light's colour, Glow around bright lights. Each row names what it costs.
+  gradually, Eyes get used to a light's colour, Colours fade in the dark, Glow around bright lights. Each row names what it costs.
 
 ## 4. Interfaces
 
@@ -307,8 +325,8 @@ Showcase `{"eye_white":"0"}` and `"1"` compare in one running game.
 
 - **One exposure for the whole picture**, but for what the Sun lights: from a dim room the sky in the window is
   white, where an eye would still see it blue. Not built: an exposure of its own for each part of the view.
-- **Colours by starlight.** An eye sees hardly any colour in light as faint as the stars'. Not built: a night in the
-  open keeps its colours, only darker.
+- **Sharpness by starlight.** Rods see coarsely, so an eye cannot read by the stars. Not built: a starlit picture is as
+  sharp as any other.
 - **Emissive surfaces do not light their surroundings** (a TV, a screen, lava); `Emissive` lights
   resolve to points, and only the energy door adds a light, hard-coded in `frame_world_passes.rs`.
 - **The global-light checkbox** is construction-page only, unsaved, and its label is an English

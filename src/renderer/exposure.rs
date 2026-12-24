@@ -23,6 +23,8 @@
 pub mod curve;
 #[path = "eye_white.rs"]
 pub mod white;
+#[path = "eye_night.rs"]
+pub mod night;
 
 use curve::{Look, BINS, LOG2_NITS, LUX_PER_UNIT};
 use super::camera::Camera;
@@ -245,6 +247,20 @@ impl Falls {
     }
 }
 
+/// What an eye makes of the light it gets, for the present pass.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Seen {
+    /// The light's own white becomes the screen's (eye_white.rs).
+    pub white: white::Shown,
+    /// The colour of things in the dark, and what tells how dark a pixel is (eye_night.rs); 0 last: never.
+    pub night: [f32; 4],
+}
+
+impl Seen {
+    /// As a camera set for daylight sees it.
+    pub const PLAIN: Self = Self { white: white::Shown::PLAIN, night: [0.0; 4] };
+}
+
 /// The renderer's eyes: the counting pass, the numbers it follows and the window's eye.
 pub struct Eyes {
     meter: MeterPass,
@@ -263,6 +279,11 @@ pub struct Eyes {
     /// Settings > Graphics > Image: eyes get used to a light's colour. Dev pin (showcase `eye_white`) over it.
     pub takes_white: bool,
     pub white_pin: Option<bool>,
+    /// What it is used to seeing by. Settings > Graphics > Image: colours fade in the dark. Dev pin (showcase `night_sight`)
+    /// over it.
+    night: night::Night,
+    pub loses_colour: bool,
+    pub night_pin: Option<bool>,
     /// The last frame was a view of the world (not a page).
     seeing: Cell<bool>,
     /// How the world was drawn last frame (Settings > Graphics > Ship look); another way is a cut.
@@ -271,7 +292,7 @@ pub struct Eyes {
 
 impl Eyes {
     pub fn new(device: &wgpu::Device, meter: MeterPass) -> Self {
-        Self { meter, look: Look::read(), window: Eye::new(device), viewing: None, pin: None, gradual: true, stops: 0.0, white: Default::default(), falls: Falls::default(), takes_white: true, white_pin: None, seeing: Cell::new(false), drawn_as: 0 }
+        Self { meter, look: Look::read(), window: Eye::new(device), viewing: None, pin: None, gradual: true, stops: 0.0, white: Default::default(), falls: Falls::default(), takes_white: true, white_pin: None, night: Default::default(), loses_colour: true, night_pin: None, seeing: Cell::new(false), drawn_as: 0 }
     }
 
     pub fn window(&self) -> &Eye {
@@ -282,10 +303,17 @@ impl Eyes {
         self.viewing.as_ref()
     }
 
-    /// What the light of the picture being shown is multiplied by, so that the window's white is the screen's. A view with an
-    /// eye of its own (a camera screen: a camera set for daylight) and a page's picture keep their colours.
-    pub(super) fn to_white(&self) -> white::Shown {
-        if self.viewing.is_some() || !self.seeing.get() || !self.white_pin.unwrap_or(self.takes_white) { white::Shown::PLAIN } else { self.white.shown(&self.look.white, self.window.exposure()) }
+    /// How the picture being shown is seen: with the window's white as the screen's, and with its colours fading where it is dark.
+    /// A view with an eye of its own (a camera screen: a camera set for daylight) and a page's picture stay as they are.
+    pub(super) fn sees(&self) -> Seen {
+        if self.viewing.is_some() || !self.seeing.get() {
+            return Seen::PLAIN;
+        }
+        let on = |pin: Option<bool>, chosen: bool| pin.unwrap_or(chosen);
+        Seen {
+            white: if on(self.white_pin, self.takes_white) { self.white.shown(&self.look.white, self.window.exposure()) } else { white::Shown::PLAIN },
+            night: if on(self.night_pin, self.loses_colour) { self.night.told(self.window.exposure(), &self.look) } else { [0.0; 4] },
+        }
     }
 
     /// The numbers it follows (`data/lighting/exposure.ron`).
@@ -362,10 +390,13 @@ impl Renderer {
         }
         self.eyes.gradual = gradual;
         self.eyes.stops = if stops.is_finite() { stops.clamp(-MAX_STOPS, MAX_STOPS) } else { 0.0 };
-        let Eyes { look, window, pin, gradual, stops, white, falls, .. } = &mut self.eyes;
+        let Eyes { look, window, pin, gradual, stops, white, falls, night, .. } = &mut self.eyes;
         let whole = window.snap > 0 || !eases(*gradual);
         window.begin_frame(look, dt, *stops, *pin, eases(*gradual));
         white.step(falls.whole(window.colours), dt, &look.white, whole);
+        if let Some(n) = window.nits {
+            night.step(n, dt, look, whole);
+        }
         window.exposure()
     }
 

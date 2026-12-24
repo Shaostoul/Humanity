@@ -32,8 +32,8 @@
 #[path = "hdr_display.rs"]
 pub mod hdr_display;
 
+use super::exposure::Seen;
 use super::picture_look::Rows;
-use super::exposure::white::Shown;
 use super::Renderer;
 use humanity_core::frame_costs;
 use bytemuck::{Pod, Zeroable};
@@ -59,9 +59,11 @@ pub fn dither_levels(output: wgpu::TextureFormat) -> f32 {
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, Debug, PartialEq)]
 pub(super) struct PresentParams {
-    /// x: dither levels (0 = off). y: 1 when the output encodes sRGB. z: the glow's share. w spare.
+    /// x: dither levels (0 = off). y: 1 when the output encodes sRGB. z: the glow's share. w: what tells how
+    /// dark a pixel is (renderer/eye_night.rs), 0: no colour fades.
     pub(super) flags: [f32; 4],
-    /// The eye's white (renderer/eye_white.rs), a row each for red, green and blue.
+    /// The eye's white (renderer/eye_white.rs), a row each for red, green and blue; w: the same of the colour of things in
+    /// the dark (eye_night.rs).
     pub(super) white: [[f32; 4]; 3],
     /// What it lights (`Shown::page`).
     pub(super) page: [f32; 4],
@@ -132,8 +134,8 @@ pub struct PresentPass {
     dither: bool,
     /// The share of each pixel's light the glow spreads (renderer/bloom.rs), 0 while it is off.
     bloom_share: f32,
-    /// What the eye being shown to takes for white (renderer/eye_white.rs).
-    white: Shown,
+    /// How the eye being shown to sees (renderer/exposure.rs).
+    seen: Seen,
     /// What a target with no glow binds in its place: one black pixel.
     no_bloom: wgpu::TextureView,
     bloom_sampler: wgpu::Sampler,
@@ -273,7 +275,7 @@ impl PresentPass {
             contents: bytemuck::bytes_of(&Rows::NONE),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
         });
-        let flags = present_flags(output_format, true, 0.0, &Shown::PLAIN);
+        let flags = present_flags(output_format, true, 0.0, &Seen::PLAIN);
         let params = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("Present Params"),
             contents: bytemuck::bytes_of(&flags),
@@ -319,7 +321,7 @@ impl PresentPass {
             output_format,
             dither: true,
             bloom_share: 0.0,
-            white: Shown::PLAIN,
+            seen: Seen::PLAIN,
             no_bloom,
             bloom_sampler,
             glare,
@@ -367,16 +369,16 @@ impl PresentPass {
         self.send_params(queue);
     }
 
-    /// Show the next picture to an eye that takes this for white (`exposure::Eyes::to_white`).
-    pub(super) fn set_white(&mut self, queue: &wgpu::Queue, white: Shown) {
-        if self.white != white {
-            self.white = white;
+    /// Show the next picture to an eye that sees like this (`exposure::Eyes::sees`).
+    pub(super) fn set_seen(&mut self, queue: &wgpu::Queue, seen: Seen) {
+        if self.seen != seen {
+            self.seen = seen;
             self.send_params(queue);
         }
     }
 
     fn send_params(&self, queue: &wgpu::Queue) {
-        queue.write_buffer(&self.params, 0, bytemuck::bytes_of(&present_flags(self.output_format, self.dither, self.bloom_share, &self.white)));
+        queue.write_buffer(&self.params, 0, bytemuck::bytes_of(&present_flags(self.output_format, self.dither, self.bloom_share, &self.seen)));
     }
 
     /// THE ONE `create_bind_group` site for the present layout. Every scene
@@ -425,11 +427,11 @@ impl PresentPass {
     }
 }
 
-/// The present uniform for an output format, the dither switch, the glow's share and the eye's white.
-pub(super) fn present_flags(output: wgpu::TextureFormat, dither: bool, bloom_share: f32, white: &Shown) -> PresentParams {
+/// The present uniform for an output format, the dither switch, the glow's share and the eye.
+pub(super) fn present_flags(output: wgpu::TextureFormat, dither: bool, bloom_share: f32, seen: &Seen) -> PresentParams {
     let levels = if dither { dither_levels(output) } else { 0.0 };
     let srgb = if output.is_srgb() { 1.0 } else { 0.0 };
-    PresentParams { flags: [levels, srgb, bloom_share, 0.0], white: [0, 1, 2].map(|i| white.to.row(i).extend(0.0).to_array()), page: white.page }
+    PresentParams { flags: [levels, srgb, bloom_share, seen.night[3]], white: [0, 1, 2].map(|i| seen.white.to.row(i).extend(seen.night[i]).to_array()), page: seen.white.page }
 }
 
 /// The off-screen views' scratch target and whether a view is being drawn.
@@ -469,7 +471,7 @@ impl Renderer {
     /// `gpu.present` / `cpu.present`. Call after the last scene pass and
     /// before egui.
     pub fn present_scene(&mut self, display: &wgpu::TextureView) {
-        self.present.set_white(&self.queue, self.eyes.to_white());
+        self.present.set_seen(&self.queue, self.eyes.sees());
         let (gpu_id, cpu_id) = crate::renderer::gpu_costs::SceneView::Main.present_ids();
         let _cost = frame_costs::stage(cpu_id);
         let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
@@ -519,7 +521,7 @@ impl Renderer {
             if !retain {
                 self.fit_view_bloom();
             }
-            self.present.set_white(&self.queue, self.eyes.to_white());
+            self.present.set_seen(&self.queue, self.eyes.sees());
             if let Some(scratch) = self.view_scene.spare.as_ref() {
                 let (gpu_id, cpu_id) = who.present_ids();
                 let _cost = frame_costs::stage(cpu_id);

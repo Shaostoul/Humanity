@@ -27,6 +27,12 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, colours fade in the dark
+
+What a person sees: by starlight reds are nearly black and everything is a little blue, as for a real eye; a lit
+window keeps its colours. Settings > Graphics > Image. Updated in the commit: FEATURES.md, graphics-settings.md,
+lighting.md, renderer-roadmap.md. Out of date: nothing known.
+
 ### 2026-12-23, the sea takes the waves the wind makes
 
 What a person sees: a calm sea is glass with an old swell under it, a gale raises six metres and more that break

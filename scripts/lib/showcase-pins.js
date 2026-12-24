@@ -66,6 +66,9 @@ const STICKY_PIN_RESETS = Object.freeze({
   // What eyes take for white (2026-12-23, renderer/eye_white.rs): "0" leaves every light its full colour
   // (the red twin), "1" holds it on; "auto" hands it back to Settings.
   eye_white: "auto",
+  // Colours fade in the dark (2026-12-23, renderer/eye_night.rs): "0" keeps them all (the red twin), "1"
+  // holds it on; "auto" hands it back to Settings.
+  night_sight: "auto",
   // Daylight through windows and doorways (2026-12-23, renderer/room_openings.rs): "0" is its red twin.
   windows_light: "1",
   // The light you carry (2026-12-23, engine/held_light.rs): "1" is on.

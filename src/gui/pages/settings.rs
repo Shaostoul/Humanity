@@ -3341,6 +3341,7 @@ pub fn apply_graphics_preset(state: &mut GuiState, p: &GraphicsPreset) {
             "bloom_strength" => { if let Some(x) = f(v) { s.bloom_strength = x; true } else { false } }
             "eyes_adapt_gradually" => { if let Some(x) = b(v) { s.eyes_adapt_gradually = x; true } else { false } }
             "eyes_adapt_colour" => { if let Some(x) = b(v) { s.eyes_adapt_colour = x; true } else { false } }
+            "night_sight" => { if let Some(x) = b(v) { s.night_sight = x; true } else { false } }
             "brightness_stops" => { if let Some(x) = f(v) { s.brightness_stops = x; true } else { false } }
             "planet_max_subdiv" => { if let Some(x) = f(v) { s.planet_max_subdiv = x; true } else { false } }
             "sky_milkyway_intensity" => { if let Some(x) = f(v) { s.sky_milkyway_intensity = x; true } else { false } }
