@@ -4,6 +4,10 @@
 //! server for their place with small requests of their own, so a dropped connection loses nothing. When it is their
 //! turn they say yes and the gate sends the same `game_join` again. After a restart of the app the first `game_join`
 //! finds their place kept, by their key.
+//!
+//! A server can also have no room for the connection itself, since everybody in line may be in its chat. Then no
+//! `game_join` ever reaches it, so the place is asked for without one ([`ask_without_connection`]), and the server
+//! keeps connections free for whoever is next (relay: flood.rs `world_has`).
 
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
 use std::time::{Duration, Instant};
@@ -21,6 +25,13 @@ use humanity_core::i18n::t;
 const LATELY: Duration = Duration::from_secs(120);
 /// No request about a place takes longer.
 const REQUEST: Duration = Duration::from_secs(10);
+
+/// Without a signed-in connection for this long, the server may have no room for one.
+const ALONE: Duration = Duration::from_secs(10);
+/// And how often it is asked for a place then, until it answers with one.
+const ALONE_AGAIN: Duration = Duration::from_secs(30);
+/// While it is their turn, a connection that is down is dialled again at least this often, seconds.
+const REDIAL_S: f32 = 4.0;
 
 /// The join gate waits: in line, or in their own world until they ask for the shared one again.
 pub(crate) fn holds(state: &EngineState) -> bool {
@@ -40,12 +51,7 @@ pub(crate) fn on_game_message(state: &mut EngineState, v: &Value) -> bool {
         Some("game_line") => {
             // An answer to a join we have since taken back (solo play).
             if state.game_joined {
-                if let Some((wait, again)) = read(v, now) {
-                    out_of_the_world(state, wait);
-                    let line = &mut state.gui_state.world_people.line;
-                    line.ticket = v["ticket"].as_str().unwrap_or("").to_string();
-                    line.next_ask = Some(now + again);
-                }
+                stand(state, v, now);
             }
         }
         Some("game_idle") => {
@@ -64,14 +70,32 @@ pub(crate) fn on_game_message(state: &mut EngineState, v: &Value) -> bool {
     true
 }
 
+/// The server gave them a place: in line, or a turn at once.
+fn stand(state: &mut EngineState, v: &Value, now: Instant) {
+    let Some((wait, again)) = read(v, now) else { return };
+    let turn = matches!(wait, Wait::Turn { .. });
+    out_of_the_world(state, wait);
+    let line = &mut state.gui_state.world_people.line;
+    line.ticket = v["ticket"].as_str().unwrap_or("").to_string();
+    line.next_ask = Some(now + again);
+    if turn {
+        ring(state, "world_turn", t("line.turn_notice"));
+    }
+}
+
 /// In their own world, with `wait` between them and the shared one.
 fn out_of_the_world(state: &mut EngineState, wait: Wait) {
     crate::engine::home_plot::forget_shared_world(state);
     let server = state.gui_state.active_server_key();
-    let base = state.gui_state.servers.server_url.trim_end_matches('/').to_string();
+    let base = base(state);
     let line = &mut state.gui_state.world_people.line;
     log::info!("Co-presence: not in the shared world: {wait:?}");
     *line = Line { wait: Some(wait), server, base, last_input: line.last_input, ..Default::default() };
+}
+
+/// The server's address for requests, or nothing when no server is chosen.
+fn base(state: &EngineState) -> String {
+    state.gui_state.dial_address().map(crate::gui::pages::chat::norm_server_url).unwrap_or_default()
 }
 
 /// A sound and a notice, as Settings > Notifications has them, and the words on screen.
@@ -94,11 +118,12 @@ pub(crate) fn note_input(state: &mut EngineState, event: &winit::event::WindowEv
 
 /// Every frame, before the join gate looks (frame_copresence.rs).
 pub(crate) fn tick(state: &mut EngineState) {
+    let now = Instant::now();
+    ask_without_connection(state, now);
     let line = &state.gui_state.world_people.line;
-    if line.wait.is_none() && line.still_there.is_none() && line.asked.is_none() {
+    if line.wait.is_none() && line.still_there.is_none() && line.asked.is_none() && line.answer.is_none() {
         return;
     }
-    let now = Instant::now();
     // Another server, or their own world by choice: this line is not theirs to stand in any more.
     if line.wait.is_some() && (line.server != state.gui_state.active_server_key() || state.gui_state.world_people.copresence_solo) {
         give_up(line);
@@ -107,6 +132,10 @@ pub(crate) fn tick(state: &mut EngineState) {
     }
     if line.still_there.is_some_and(|until| until < now) {
         state.gui_state.world_people.line.still_there = None;
+    }
+    let (chat, line) = (&mut state.gui_state.chat, &state.gui_state.world_people.line);
+    if matches!(line.wait, Some(Wait::Turn { .. })) && chat.ws_client.is_none() && chat.ws_reconnect_timer > REDIAL_S {
+        chat.ws_reconnect_timer = REDIAL_S;
     }
     if let Some(ask) = state.gui_state.world_people.line.asked.take() {
         act(state, ask);
@@ -135,8 +164,44 @@ fn place_url(line: &Line) -> String {
     format!("{}/api/world-line?ticket={}", line.base, line.ticket)
 }
 
+/// In the world, wanting the shared one, and not signed in to the server for a while: it may have no room for the
+/// connection, so ask for a place in line by a signed request (relay: world_line_api.rs `stand`).
+fn ask_without_connection(state: &mut EngineState, now: Instant) {
+    let gs = &state.gui_state;
+    let shut_out = gs.shell.active_page == GuiPage::None && state.world_loaded && !gs.chat.ws_identified && !gs.chat.ws_manually_disconnected && !gs.world_people.copresence_solo;
+    if !shut_out {
+        state.gui_state.world_people.line.alone_since = None;
+        return;
+    }
+    let line = &gs.world_people.line;
+    let since = line.alone_since.unwrap_or(now);
+    let due = line.wait.is_none() && line.answer.is_none() && now.saturating_duration_since(since) >= ALONE && line.next_ask.is_none_or(|at| at <= now);
+    let (base, key) = (base(state), &gs.profile.profile_public_key);
+    let request = match &gs.identity.identity_keys {
+        Some(keys) if due && !base.is_empty() && !key.is_empty() => {
+            let at = crate::net::identity::next_request_timestamp();
+            Some(json!({ "key": key, "timestamp": at, "sig": keys.sign_request(&base, "world_line", at) }).to_string())
+        }
+        _ => None,
+    };
+    let line = &mut state.gui_state.world_people.line;
+    line.alone_since = Some(since);
+    if let Some(body) = request {
+        let (tx, rx) = channel();
+        std::thread::spawn(move || {
+            let url = format!("{base}/api/world-line");
+            let _ = tx.send(heard(http::post(&url).within(REQUEST).keep_refusals().header("Content-Type", "application/json").send(&body)));
+        });
+        (line.answer, line.next_ask) = (Some(rx), Some(now + ALONE_AGAIN));
+    }
+}
+
 fn ask_place(url: &str) -> Heard {
-    match http::refusal(http::get(url).within(REQUEST).keep_refusals().call()) {
+    heard(http::get(url).within(REQUEST).keep_refusals().call())
+}
+
+fn heard(answer: Result<http::Response, ureq::Error>) -> Heard {
+    match http::refusal(answer) {
         Ok(r) => http::text(r).ok().and_then(|t| serde_json::from_str(&t).ok()).map_or(Heard::Nothing, Heard::Said),
         Err(http::Failed::Refused(404, _)) => Heard::Gone,
         Err(_) => Heard::Nothing,
@@ -156,6 +221,13 @@ fn give_up(line: &Line) {
 
 fn hear(state: &mut EngineState, heard: Heard, now: Instant) {
     let line = &mut state.gui_state.world_people.line;
+    if line.wait.is_none() {
+        // Asked without a connection. ("In" is a place kept since the connection dropped: it is dialled anyway.)
+        if let Heard::Said(v) = &heard {
+            stand(state, v, now);
+        }
+        return;
+    }
     let was_turn = matches!(line.wait, Some(Wait::Turn { .. }));
     let next = match &heard {
         Heard::Said(v) => read(v, now),
@@ -192,6 +264,8 @@ fn act(state: &mut EngineState, ask: Ask) {
             line.ticket.clear();
             line.wait = Some(Wait::Out(Why::Left));
         }
+        // The place is theirs meanwhile: in, as soon as there is a connection.
+        Ask::GoIn if !state.gui_state.chat.ws_identified => state.gui_state.world_people.line.asked = Some(Ask::GoIn),
         Ask::GoIn | Ask::Join => {
             // The gate sends the join as soon as it can: at once in the world with the connection up.
             done(state);

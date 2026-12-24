@@ -82,6 +82,8 @@ pub struct Line {
     /// When the person last pressed a key or a button of the mouse, on any page.
     pub last_input: Option<Instant>,
     pub asked: Option<Ask>,
+    /// Since when they have been in the world without a signed-in connection to the server.
+    pub alone_since: Option<Instant>,
 }
 
 /// What a `game_line`, or the answer about a ticket, says, and how long until the next question. None for words this

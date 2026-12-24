@@ -95,6 +95,8 @@ test("each thing that gives way is said, and a step that held says nothing", () 
     [{ signInWaitMs: { median: 5, worst5: 3001 } }, /^sign-in/],
     [{ resyncs: 2, skippedMessages: 600 }, /^messages lost/],
     [{ hold: { delayMs: { median: 5, worst5: 501 }, healthMs: { unanswered: 0 } } }, /^movement/],
+    [{ line: { troubles: [["503 The line is full", 4]], turns: 5 } }, /^the line: 4 x "503/],
+    [{ line: { troubles: [], turns: 0 } }, /^the line: 5 people left/],
     [{ dropped: 1 }, /lost their connection/],
     [{ arrival: { healthMs: { unanswered: 1 } } }, /health/],
   ];
@@ -103,6 +105,14 @@ test("each thing that gives way is said, and a step that held says nothing", () 
     assert.equal(said.length, 1, JSON.stringify(change));
     assert.match(said[0], says);
   }
+});
+
+// Seen red 2026-12-23 with the file's line written as `people = 200`.
+test("the world's limit is one line in the file the relay reads", () => {
+  const file = fs.readFileSync(path.join(__dirname, "..", "..", "data", "server", "world_line.ron"), "utf8");
+  assert.equal([...file.matchAll(/^(\s*people:) \d+,/gm)].length, 1);
+  const o = LT.parseOptions(["200", "--world-people", "0", "--waiting", "2000"]);
+  assert.deepEqual([o.worldPeople, o.waiting], [0, 2000]);
 });
 
 test("everyone comes from an address set aside for testing, and no two from one", () => {
