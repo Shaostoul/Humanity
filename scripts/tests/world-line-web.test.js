@@ -35,6 +35,7 @@ test("a place and a time are said as the desktop app says them", () => {
   }
   assert.equal(L.read({ place: 2, of: 3, minutes: null, why: 'address' }).address, true);
   assert.deepEqual(L.read({ turn: true, seconds: 120 }), { kind: 'turn', seconds: 120, again: 11 });
+  assert.deepEqual(L.read({ closed: true, until: '2027-01-01' }), { kind: 'closed', until: '2027-01-01' });
   assert.equal(L.read({ something: 'new' }), null);
 });
 
@@ -103,4 +104,8 @@ test('a place is taken, moves, and becomes a turn; a missed turn and leaving are
   await press(EN.leave, [[204, {}]]);
   await until(EN.out_left);
   assert.equal(await run(() => window.asked.at(-1)), 'DELETE /api/world-line?ticket=' + id);
+
+  // The month's traffic is nearly used up (src/relay/traffic.rs): nobody new, and until when.
+  await press(EN.stand, [[200, { closed: true, until: '2027-01-01', message: '...' }]]);
+  await until(fill(EN.out_closed, { date: '1 January 2027' }));
 });

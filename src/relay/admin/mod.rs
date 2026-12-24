@@ -49,6 +49,7 @@ pub mod federation;
 pub mod flood;
 pub mod members;
 pub mod operator;
+pub mod traffic;
 pub mod world_line;
 #[cfg(test)]
 mod tests;
@@ -389,6 +390,8 @@ pub const RUNNERS: &[(&str, Runner)] = &[
     ("line.status", |s, c, i| boxed(world_line::status(s, c, i))),
     ("line.set", |s, c, i| boxed(world_line::set(s, c, i))),
     ("log.recent", |s, c, i| boxed(log_recent(s, c, i))),
+    ("traffic.status", |s, c, i| boxed(traffic::status(s, c, i))),
+    ("traffic.set", |s, c, i| boxed(traffic::set(s, c, i))),
     ("members.kick", |s, c, i| boxed(members::moderate(s, c, i, "/kick"))),
     ("members.mute", |s, c, i| boxed(members::moderate(s, c, i, "/mute"))),
     ("members.unmute", |s, c, i| boxed(members::moderate(s, c, i, "/unmute"))),

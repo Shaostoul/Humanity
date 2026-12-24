@@ -2,6 +2,7 @@
 //! what it says about the time, and who steps out. Every clock is the test's own.
 
 use super::*;
+use crate::relay::storage::Storage;
 
 /// The shipped numbers with `people` places, and a line this long at most.
 fn line(people: u32, most_waiting: u32, t0: Instant) -> WorldLine {
@@ -216,6 +217,39 @@ fn who_goes_ahead_is_the_owners_to_say() {
     assert_eq!(l.enter("ada", "ada's", Tier::New, now), Answer::In);
 }
 
+/// WHEN THE MONTH'S TRAFFIC WOULD NOT LAST THE WORLD TAKES FEWER (2026-12-23, traffic.rs): nobody in it is put out, a
+/// place that comes free is not given again until the number fits, and one address still gets no more than its share of
+/// the smaller number. Near the month's end it takes nobody new, and says until when; staff still go in.
+#[test]
+fn fewer_go_in_when_the_months_traffic_would_not_last() {
+    let now = Instant::now();
+    let mut l = line(100, 100, now);
+    fill(&mut l, 10, now);
+    l.allowed.people = Some(9);
+    assert_eq!(place(l.enter("ada", "ada's", Tier::New, now)).place, 1);
+    assert_eq!(l.enter("in3", "home3", Tier::New, now), Answer::In, "whoever is in the world stays in it");
+    a_second(&mut l, &["in0"], now);
+    assert!(matches!(l.enter("ada", "ada's", Tier::New, now), Answer::Wait { .. }), "nine are inside, and nine is the most");
+    a_second(&mut l, &["in1"], secs(now, 1));
+    assert_eq!(l.enter("ada", "ada's", Tier::New, secs(now, 1)), Answer::In);
+    l.allowed.people = Some(50);
+    for n in 0..5 {
+        assert_eq!(l.enter(&format!("crowd{n}"), "one address", Tier::New, now), Answer::In, "{n}");
+    }
+    assert!(place(l.enter("crowd5", "one address", Tier::New, now)).address, "a tenth of fifty is the address's share");
+    let id = ticket(new(&mut l, "crowd5", "one address", now));
+    let until = humanity_protocol::calendar::days_from_civil(2027, 1, 1);
+    l.allowed = Allowed { people: Some(0), closed_until: Some(until) };
+    assert_eq!(l.enter("ben", "ben's", Tier::New, now), Answer::Closed { until });
+    assert_eq!(l.ask_again(&id, now), Some(Answer::Closed { until }), "whoever waits is told");
+    assert_eq!((Answer::Closed { until }).json()["until"], "2027-01-01");
+    assert_eq!(l.waiting.len(), 0);
+    assert_eq!(l.enter("in3", "home3", Tier::New, now), Answer::In);
+    assert_eq!(l.enter("mod", "m", Tier::Mod, now), Answer::In);
+    l.allowed = Allowed::default();
+    assert_eq!(l.enter("ben", "ben's", Tier::New, now), Answer::In);
+}
+
 /// THE TIME IS FROM THE PLACES THAT REALLY CAME FREE in the last quarter of an hour: none is "nobody can tell", a few
 /// a range, many one number.
 #[test]
@@ -360,5 +394,5 @@ fn a_number_from_server_settings_wins_over_the_file() {
     assert_eq!((now.people, now.turn_seconds), (80, 20), "the first change was lost, or the second is out of its range");
     assert!(set("peeple", json!(1)).is_err(), "a name that is no number of ours");
     set("people", json!(200)).unwrap();
-    assert_eq!(changed(&db).keys().collect::<Vec<_>>(), ["turn_seconds"]);
+    assert_eq!(crate::relay::owner_rules::changed::<Rules>(&db).keys().collect::<Vec<_>>(), ["turn_seconds"]);
 }

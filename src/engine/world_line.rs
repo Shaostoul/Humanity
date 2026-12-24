@@ -244,6 +244,9 @@ fn hear(state: &mut EngineState, heard: Heard, now: Instant) {
         return;
     };
     let turn = matches!(wait, Wait::Turn { .. });
+    if matches!(wait, Wait::Out(_)) {
+        line.ticket.clear();
+    }
     (line.wait, line.next_ask) = (Some(wait), Some(now + again));
     if turn && !was_turn {
         ring(state, "world_turn", t("line.turn_notice"));

@@ -275,12 +275,54 @@
       return el('label', { cls: 'srv-row' }, [on, el('span', { text: t('line_admin.' + name) })]);
     });
     const save = btn('primary', 'line_admin.save', 'line_admin.save_hint', function () { run('line.set', floodTyped(boxes), 'line-status', drawn); });
-    box.replaceChildren(el('p', { text: t('line_admin.now', { inside: view.in_world || 0, waiting: view.waiting || 0 }) }), small(t('line_admin.cost')),
+    const fewer = Number.isInteger(view.people_now) ? [small(t('line_admin.traffic_fewer', { people: view.people_now }))] : [];
+    box.replaceChildren(el('p', { text: t('line_admin.now', { inside: view.in_world || 0, waiting: view.waiting || 0 }) }), ...fewer, small(t('line_admin.cost')),
       numbers, ...switches, small(t('line_admin.empty_keeps')), el('div', { cls: 'srv-row' }, [save]));
   }
 
   function loadLine() {
     run('line.status', {}, 'line-status', function (r) { status('line-status', '', true); renderLine(r.data); });
+  }
+
+  // ── Traffic this month (2026-12-23, docs/design/flood-defense.md section 17; the desktop's twin is
+  // src/gui/pages/server_settings/traffic.rs, the same sentences and fields in the same order) ──
+
+  const TRAFFIC_NUMBERS = ['allowance_gb', 'begins_on', 'used_gb'];
+
+  /** What the server says of its month, in sentences: how much is used, how long it lasts, what it does about it. */
+  function trafficSentences(view) {
+    const date = window.HosWorldLine.dateWords.bind(null, window.i18n), ends = date(view.ends);
+    const says = [];
+    if (typeof view.percent === 'number') {
+      says.push(t('traffic_admin.used_of', { used: view.used_gb, allowed: view.rules.allowance_gb, percent: view.percent, date: ends }));
+      says.push(view.lasts === 'until' ? t('traffic_admin.lasts_until', { date: date(view.until) }) : t(view.lasts ? 'traffic_admin.lasts_month' : 'traffic_admin.lasts_unknown'));
+    } else says.push(t('traffic_admin.used', { used: view.used_gb, date: ends }));
+    if (view.people === 0) says.push(t('traffic_admin.closed', { date: ends }));
+    else if (view.people) says.push(t('traffic_admin.fewer', { people: view.people }));
+    if (typeof view.person_kb_s === 'number') says.push(t('traffic_admin.person', { kb: view.person_kb_s }));
+    says.push(t(view.counts === 'machine' ? 'traffic_admin.counts_machine' : 'traffic_admin.counts_server'));
+    return says;
+  }
+
+  function renderTraffic(view) {
+    const box = document.getElementById('traffic-view');
+    if (!box || !view || !view.rules) return;
+    const drawn = function (r) { renderTraffic(r.data); };
+    const boxes = {};
+    const numbers = el('div', { cls: 'srv-fields' }, TRAFFIC_NUMBERS.map(function (name) {
+      boxes[name] = floodBox(name === 'used_gb' ? Math.round(view.used_gb) : view.rules[name], 'traffic_admin.' + name + '_hint');
+      return el('label', {}, [el('span', { text: t('traffic_admin.' + name) }), boxes[name]]);
+    }));
+    const incoming = hint(el('input', { type: 'checkbox', cls: 'hos-check' }), 'traffic_admin.count_incoming_hint');
+    incoming.checked = view.rules.count_incoming === true;
+    incoming.addEventListener('change', function () { run('traffic.set', { count_incoming: incoming.checked }, 'traffic-status', drawn); });
+    const save = btn('primary', 'line_admin.save', 'line_admin.save_hint', function () { run('traffic.set', floodTyped(boxes), 'traffic-status', drawn); });
+    box.replaceChildren(...trafficSentences(view).map(function (words, n) { return n ? small(words) : el('p', { text: words }); }),
+      numbers, el('label', { cls: 'srv-row' }, [incoming, el('span', { text: t('traffic_admin.count_incoming') })]), small(t('line_admin.empty_keeps')), el('div', { cls: 'srv-row' }, [save]));
+  }
+
+  function loadTraffic() {
+    run('traffic.status', {}, 'traffic-status', function (r) { status('traffic-status', '', true); renderTraffic(r.data); });
   }
 
   // ── Federation ──
@@ -759,6 +801,9 @@
     loadLine();
     const lineRefresh = document.getElementById('line-refresh');
     if (lineRefresh) lineRefresh.addEventListener('click', loadLine);
+    loadTraffic();
+    const trafficRefresh = document.getElementById('traffic-refresh');
+    if (trafficRefresh) trafficRefresh.addEventListener('click', loadTraffic);
     loadFederation();
     loadChannels();
     loadRegistry();

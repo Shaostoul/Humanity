@@ -1281,7 +1281,7 @@ mod tests {
         let (state, port) = spawn_relay("world_line", Features::default()).await;
         // Kept as Server Settings keeps it: the task reads the rules again every ten seconds.
         let one = [("people".to_string(), serde_json::json!(1))].into_iter().collect();
-        state.line().rules = crate::relay::world_line::Rules::change(&state.db, &one).unwrap();
+        state.line().rules = <crate::relay::world_line::Rules as crate::relay::owner_rules::OwnerRules>::change(&state.db, &one).unwrap();
         let ticking = tokio::spawn(crate::relay::world_line::run(state.clone()));
 
         let (mut first, first_key) = bind_socket(&state, port, [51u8; 32], Some("First"), 1).await;

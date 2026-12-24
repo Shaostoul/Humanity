@@ -165,6 +165,15 @@
       <div class="srv-row"><button type="button" class="hos-button secondary" id="line-refresh" data-i18n="line_admin.refresh" data-i18n-tip="line_admin.refresh_hint" data-tip-desc="Ask the server how many are in the world and in line now.">Look again</button></div>
     </section>
 
+    <!-- Traffic this month (2026-12-23, docs/design/flood-defense.md section 17), on the registry's traffic.* actions. -->
+    <section class="hos-card" id="traffic-panel">
+      <h2 data-i18n="traffic_admin.title">Traffic this month</h2>
+      <p class="srv-small" data-i18n="traffic_admin.intro">Some hosts switch a server off for the rest of the month once it has sent more than the plan allows. Type in what yours allows and this server makes it last: when it would run out too early, the shared world takes fewer people at once, and the chat and the website go on.</p>
+      <div id="traffic-view"><p class="srv-small" data-i18n="traffic_admin.loading">Asking the server what it has sent...</p></div>
+      <p class="srv-status" id="traffic-status" role="status"></p>
+      <div class="srv-row"><button type="button" class="hos-button secondary" id="traffic-refresh" data-i18n="line_admin.refresh" data-i18n-tip="traffic_admin.refresh_hint" data-tip-desc="Ask the server what it has used by now.">Look again</button></div>
+    </section>
+
     <!-- Backups (2026-10-22): POST /api/admin/backups; web/pages/backups-admin.js fills this in. -->
     <section class="hos-card" id="backups-panel">
       <h2 data-i18n="server_settings.page.backups_title">Backups</h2>
@@ -351,7 +360,8 @@
 <!-- The action registry (2026-10-22): BLAKE3 for the signed purpose, the shared rules, the panels. -->
 <script src="/shared/blake3.js?v=3"></script>
 <script src="/shared/admin-actions.js?v=2026122230"></script>
-<script src="/pages/server-settings-console.js?v=2026122390"></script>
+<script src="/shared/world-line.js?v=2"></script>
+<script src="/pages/server-settings-console.js?v=2026122391"></script>
 <script src="/pages/backups-admin.js?v=2026122230"></script>
 <script src="/pages/server-settings-app.js?v=2026122290"></script>
 </body>

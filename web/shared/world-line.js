@@ -11,12 +11,13 @@
 
   const KEPT = 'humanity_world_line';
 
-  /** What the server says of a place: { kind: 'line' | 'turn' | 'in' | 'full', ... }, or null for words this page
+  /** What the server says of a place: { kind: 'line' | 'turn' | 'in' | 'full' | 'closed', ... }, or null for words this page
    *  does not know. */
   function read(v) {
     if (!v) return null;
     if (v.in === true) return { kind: 'in' };
     if (v.full === true) return { kind: 'full' };
+    if (v.closed === true) return { kind: 'closed', until: String(v.until || '') };
     if (v.turn === true) return { kind: 'turn', seconds: Number(v.seconds) || 0, again: Math.min(Number(v.seconds) || 0, 10) + 1 };
     if (!Number.isInteger(v.place) || !Number.isInteger(v.of)) return null;
     const m = Array.isArray(v.minutes) && v.minutes.length === 2 ? v.minutes : null;
@@ -35,6 +36,12 @@
     const of = function (m) { return hours ? Math.max(Math.floor((m + 30) / 60), 1) : m; };
     const least = of(minutes[0]), most = of(minutes[1]), unit = hours ? 'hours' : 'minutes';
     return least === most ? i18n.tn('line.about_' + unit, most) : i18n.t('line.range_' + unit, { least: least, most: most });
+  }
+
+  /** "2027-01-01" as a person writes it: "1 January 2027". */
+  function dateWords(i18n, day) {
+    const p = String(day).split('-').map(Number);
+    return i18n.t('files.item_view.day', { day: p[2], month: i18n.t('calendar.month_' + p[1]), year: p[0] });
   }
 
   /** The card, in `box`. */
@@ -81,9 +88,9 @@
       const was = now && now.kind;
       now = read(v);
       if (v && v.ticket) keep(v.ticket);
-      if (!now || now.kind === 'full') {
+      if (!now || now.kind === 'full' || now.kind === 'closed') {
         keep('');
-        said = now ? t('line.out_full') : '';
+        said = !now ? '' : now.kind === 'full' ? t('line.out_full') : t('line.out_closed', { date: dateWords(i18n, now.until) });
         now = null;
       } else if (now.kind === 'turn') {
         until = Date.now() + now.seconds * 1000;
@@ -146,5 +153,5 @@
     setInterval(function () { if (now && now.kind === 'turn') draw(); }, 1000);
   }
 
-  window.HosWorldLine = { read: read, placeWords: placeWords, timeWords: timeWords, start: start };
+  window.HosWorldLine = { read: read, placeWords: placeWords, timeWords: timeWords, dateWords: dateWords, start: start };
 })();

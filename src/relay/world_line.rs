@@ -19,17 +19,13 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Map, Value};
+use serde_json::{json, Value};
 
 use super::flood::{key_id, KeyId, Tier};
 use super::handlers::game_state::GameWorld;
+use super::owner_rules::OwnerRules;
 use super::relay::RelayState;
-use super::storage::Storage;
 
-/// Where the numbers live, under data/.
-pub const RULES_REL: &str = "server/world_line.ron";
-/// The numbers changed in Server Settings, over the file's (`Storage::set_state`): a JSON object of those alone.
-pub const CHANGED_KEY: &str = "world_line";
 /// Everybody's place, kept so that a restart of the server does not empty the line.
 const PLACES_KEY: &str = "world_line_places";
 /// How often the rules are read again, and the places written, in seconds.
@@ -38,7 +34,7 @@ const READ_EVERY_S: u64 = 10;
 const MOVED_M: f32 = 0.1;
 const TURNED: f32 = 0.01;
 
-/// The numbers (data/server/world_line.ron says what each one does).
+/// The numbers (data/server/world_line.ron says what each one does; owner_rules.rs).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Rules {
@@ -59,44 +55,9 @@ pub struct Rules {
     pub ask_apart_seconds: u32,
 }
 
-impl Rules {
-    /// The file's own numbers.
-    pub fn from_file() -> Rules {
-        let read = |bytes: &[u8]| -> Result<Rules, String> { ron::from_str(std::str::from_utf8(bytes).map_err(|e| e.to_string())?).map_err(|e| e.to_string()) };
-        humanity_core::embedded_data::load_data_or_embedded(&humanity_core::storage::data_dir(), RULES_REL, read)
-            .unwrap_or_else(|e| panic!("the built-in copy of data/{RULES_REL} does not read: {e}"))
-    }
-
-    /// The file's numbers with the ones changed in Server Settings over them.
-    pub fn load(db: &Storage) -> Rules {
-        let file = Rules::from_file();
-        file.with(&changed(db)).unwrap_or(file).in_range()
-    }
-
-    /// These with `changes` over them; Err names what does not fit.
-    fn with(&self, changes: &Map<String, Value>) -> Result<Rules, String> {
-        let mut all = json!(self);
-        for (name, value) in changes {
-            all[name] = value.clone();
-        }
-        serde_json::from_value(all).map_err(|e| e.to_string())
-    }
-
-    /// Keep `changes` in the server's database, over the file's numbers, and give the rules that now hold. A number
-    /// set back to the file's is not kept, so a later change of the file reaches it.
-    pub fn change(db: &Storage, changes: &Map<String, Value>) -> Result<Rules, String> {
-        let file = Rules::from_file();
-        let mut kept = changed(db);
-        kept.extend(changes.clone());
-        let now = json!(file.with(&kept)?.in_range());
-        let was = json!(file);
-        kept.retain(|name, value| {
-            *value = now[name].clone();
-            now[name] != was[name]
-        });
-        db.set_state(CHANGED_KEY, &Value::Object(kept).to_string()).map_err(|e| e.to_string())?;
-        Ok(Rules::load(db))
-    }
+impl OwnerRules for Rules {
+    const REL: &'static str = "server/world_line.ron";
+    const KEY: &'static str = "world_line";
 
     /// Every number in a range the line works with.
     fn in_range(mut self) -> Rules {
@@ -115,18 +76,15 @@ impl Rules {
         self.ask_apart_seconds = self.ask_apart_seconds.clamp(1, 60);
         self
     }
-
-    /// How many people one address may have in the world.
-    fn share(&self) -> usize {
-        match self.people {
-            0 => usize::MAX,
-            n => (n as usize * self.address_share_percent as usize / 100).max(5),
-        }
-    }
 }
 
-fn changed(db: &Storage) -> Map<String, Value> {
-    db.get_state(CHANGED_KEY).ok().flatten().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default()
+/// What the month's traffic allows (traffic.rs), under the owner's own number.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Allowed {
+    /// How many people at once. None: as many as the owner says.
+    pub people: Option<u32>,
+    /// Nobody new until the day the next month of traffic begins (days since 1970, by UTC).
+    pub closed_until: Option<i64>,
 }
 
 /// Where somebody stands: whoever goes ahead first (false before true), then by round, then by who came first.
@@ -188,10 +146,13 @@ pub enum Answer {
     Wait { place: Place, ticket: KeyId },
     /// The line itself is full.
     Full,
+    /// Nobody new until that day (`Allowed::closed_until`): the month's traffic is nearly used up.
+    Closed { until: i64 },
 }
 
-/// The words for [`Answer::Full`], for an app that does not know them by key.
+/// The words for [`Answer::Full`] and [`Answer::Closed`], for an app that does not know them by key.
 pub const LINE_FULL: &str = "The line for the shared world is full. Try again in a few minutes.";
+pub const CLOSED: &str = "The shared world takes nobody new for now: this server has nearly used up its traffic for the month. The chat goes on.";
 
 impl Answer {
     /// What an app is told, the same over the socket (`game_line`) and in answer to a request.
@@ -203,6 +164,7 @@ impl Answer {
                 "place": p.place, "of": p.of, "again_s": p.again_s, "minutes": p.minutes, "why": if p.address { "address" } else { "full" }, "ticket": hex::encode(ticket),
             }),
             Answer::Full => json!({ "full": true, "message": LINE_FULL }),
+            Answer::Closed { until } => json!({ "closed": true, "until": humanity_protocol::calendar::date_string(*until), "message": CLOSED }),
         }
     }
 }
@@ -223,6 +185,7 @@ pub type Present<'a> = HashMap<&'a str, ([f32; 3], [f32; 4])>;
 #[derive(Debug)]
 pub struct WorldLine {
     pub rules: Rules,
+    pub allowed: Allowed,
     order: BTreeMap<Spot, KeyId>,
     waiting: HashMap<KeyId, Waiting>,
     /// Each address's people, by when they came.
@@ -241,9 +204,15 @@ pub struct WorldLine {
 }
 
 impl WorldLine {
+    /// With the owner's numbers.
+    pub fn load(db: &super::storage::Storage, now: Instant) -> WorldLine {
+        WorldLine::new(Rules::load(db), now)
+    }
+
     pub fn new(rules: Rules, now: Instant) -> WorldLine {
         WorldLine {
             rules,
+            allowed: Allowed::default(),
             order: BTreeMap::new(),
             waiting: HashMap::new(),
             here: HashMap::new(),
@@ -256,6 +225,24 @@ impl WorldLine {
             since: now,
             swept: None,
         }
+    }
+
+    /// How many people may be in the world at once: the owner's number, or fewer so that the month's traffic lasts.
+    fn people(&self) -> usize {
+        let most = if self.rules.people == 0 { usize::MAX } else { self.rules.people as usize };
+        self.allowed.people.map_or(most, |n| most.min(n as usize))
+    }
+
+    /// How many of them one address may have.
+    fn share(&self) -> usize {
+        match self.people() {
+            usize::MAX => usize::MAX,
+            n => (n * self.rules.address_share_percent as usize / 100).max(5),
+        }
+    }
+
+    pub fn people_inside(&self) -> usize {
+        self.inside.len()
     }
 
     /// `key`, at `address`, wants to come in (`game_join`): [`Answer::In`] when they may, else their place.
@@ -287,6 +274,9 @@ impl WorldLine {
             return Answer::In;
         }
         self.sweep(now);
+        if let Some(until) = self.allowed.closed_until {
+            return Answer::Closed { until };
+        }
         let id = key_id(key);
         if !self.waiting.contains_key(&id) && !self.stand(id, key_id(address), self.rules.members_go_ahead && tier.known(), now) {
             return Answer::Full;
@@ -298,6 +288,10 @@ impl WorldLine {
     pub fn ask_again(&mut self, ticket: &KeyId, now: Instant) -> Option<Answer> {
         self.sweep(now);
         let id = *self.tickets.get(ticket)?;
+        if let Some(until) = self.allowed.closed_until {
+            self.leave_id(&id);
+            return Some(Answer::Closed { until });
+        }
         Some(self.look(id, now))
     }
 
@@ -332,13 +326,13 @@ impl WorldLine {
     /// places in the world nobody is in while anybody waits, and who may have one whatever else is full: whoever
     /// holds a place, or a turn.
     pub fn connections(&self) -> (usize, HashSet<KeyId>) {
-        let kept = if self.waiting.is_empty() { 0 } else { (self.rules.people as usize).saturating_sub(self.inside.len()) };
+        let kept = if self.waiting.is_empty() || self.people() == usize::MAX { 0 } else { self.people().saturating_sub(self.inside.len()) };
         (kept, self.inside.keys().map(|k| key_id(k)).chain(self.turns.iter().copied()).collect())
     }
 
     /// What Server Settings shows.
     pub fn status(&self) -> Value {
-        json!({ "rules": self.rules, "in_world": self.inside.len(), "waiting": self.waiting.len(), "freed": self.freed.len() })
+        json!({ "rules": self.rules, "people_now": self.allowed.people, "in_world": self.inside.len(), "waiting": self.waiting.len(), "freed": self.freed.len() })
     }
 
     fn look(&mut self, id: KeyId, now: Instant) -> Answer {
@@ -357,8 +351,8 @@ impl WorldLine {
                 *at.entry(a).or_default() += 1;
             }
         }
-        let free = if self.rules.people == 0 { usize::MAX } else { (self.rules.people as usize).saturating_sub(held) };
-        let share = self.rules.share();
+        let free = self.people().saturating_sub(held);
+        let share = self.share();
         let shut = |a: &KeyId| at.get(a).is_some_and(|n| *n >= share);
         // Who goes in before them: whoever is not away, and whose address may still send somebody.
         let (mut ahead, mut before) = (0, 0);
