@@ -955,7 +955,7 @@ mod tests {
     /// from that plot's corner, as the house on it does, and the relay keeps it.
     ///
     /// Seen red 2026-12-23 on GitHub (run 51514793710) while the grid was the ship's: "Ann's r0-32-0 permit on Cy's
-    /// r0-32-251: {\"action\":\"build\",\"message\":\"Wood Wall not built: this game and the server disagree about the
+    /// r0-32-1: {\"action\":\"build\",\"message\":\"Wood Wall not built: this game and the server disagree about the
     /// piece; update whichever is older.\",\"reason\":\"off_grid\"...".
     #[test]
     fn a_piece_lines_up_with_the_plot_it_stands_on() {

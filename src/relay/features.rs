@@ -2276,7 +2276,7 @@ mod tests {
             let want = game_spawn_on(plot);
             assert!(dist(at, want) < 1e-3, "{name} on {plot}: the relay spawned at {at:?}, the game stands at {want:?}");
         }
-        let columns: std::collections::HashSet<u64> = got.iter().filter_map(|id| humanity_ship::home_cells::PlotKey::of(id)).map(|k| k.col).collect();
+        let columns: std::collections::HashSet<u64> = got.iter().filter_map(|id| humanity_ship::home_cells::PlotKey::of(id)).map(|k| k.out).collect();
         assert_eq!(columns.len(), 2, "on both sides of Main Street: {got:?}");
         // The rest of the homes, then one household more: a guest in the Commons.
         fill_the_ship(&state).await;
@@ -4597,7 +4597,7 @@ mod tests {
 
     /// A BUILD ON YOUR OWN PLOT REACHES THE NEIGHBOUR, AND A BUILD IN THEIRS IS REFUSED (the
     /// design's named case, the operator's "build only in your own home", 2026-10-03). Ann holds
-    /// r0-32-0 and Bo r0-32-251, each other's neighbours. Ann's foundation on r0-32-0 is kept: her answer carries
+    /// r0-32-0 and Bo r0-32-1, each other's neighbours. Ann's foundation on r0-32-0 is kept: her answer carries
     /// her request's number and `mine`, and Bo, who has r0-32-0 in view, is sent the same piece with
     /// neither. Bo's foundation inside Ann's plot is refused `not_allowed` / `not_your_plot` with
     /// the one sentence for it, and nothing of it reaches Ann. One row is kept.
@@ -4611,7 +4611,7 @@ mod tests {
         let clock = limit_clock(&state);
         let (mut ann, _, ann_plot) = joiner(&state, port, 41, "BuildAnn").await;
         let (mut bo, _, bo_plot) = joiner(&state, port, 42, "BuildBo").await;
-        assert_eq!((ann_plot.as_deref(), bo_plot.as_deref()), (Some("r0-32-0"), Some("r0-32-251")));
+        assert_eq!((ann_plot.as_deref(), bo_plot.as_deref()), (Some("r0-32-0"), Some("r0-32-1")));
 
         // (Spots inside the generated ship's 21 x 34 m plots since 2026-12-18; the seed ship's
         // were 55 x 89 m, and Ann built at (48, 0, 36), Bo at (40, 0, 36).)
@@ -4697,12 +4697,12 @@ mod tests {
 
     /// A HOUSEHOLD PERMIT LETS ITS HOLDER BUILD, AND TAKE DOWN ONLY THEIR OWN (ship homes section
     /// 4; the permit is checked without being stored, pq_crypto.rs `verify_plot_permit`). Ann
-    /// holds r0-32-0, Cy r0-32-251 and Bo r0-30-0. Ann signs Bo a 30-day permit for r0-32-0, naming THIS relay's own
+    /// holds r0-32-0, Cy r0-32-1 and Bo r0-30-0. Ann signs Bo a 30-day permit for r0-32-0, naming THIS relay's own
     /// did:hum (its /api/server-info `server_did`): Bo's foundation on r0-32-0 is kept and is his
     /// (`mine`); he cannot take down the foundation Ann put up beside it (`not_your_piece`), and
     /// she can take down his. Refused, each with its own `why`, and nothing kept: a permit that has
     /// run out (`permit_expired`); one Cy signed for r0-32-0, which Cy does not hold
-    /// (`permit_not_from_holder`); Ann's r0-32-0 permit used on Cy's r0-32-251 (`permit_bad`: the relay
+    /// (`permit_not_from_holder`); Ann's r0-32-0 permit used on Cy's r0-32-1 (`permit_bad`: the relay
     /// checks it against its own facts, never what the permit says it is for); one Ann gave on
     /// another server (`permit_bad`); and no permit at all (`not_your_plot`).
     ///
@@ -4717,7 +4717,7 @@ mod tests {
         let (mut ann, ann_key, _) = joiner(&state, port, 46, "PermitAnn").await;
         let (cy, cy_key, _) = joiner(&state, port, 47, "PermitCy").await;
         let (mut bo, bo_key, bo_plot) = joiner(&state, port, 48, "PermitBo").await;
-        assert_eq!(bo_plot.as_deref(), Some("r0-30-0"), "Ann r0-32-0, Cy r0-32-251, Bo r0-30-0");
+        assert_eq!(bo_plot.as_deref(), Some("r0-30-0"), "Ann r0-32-0, Cy r0-32-1, Bo r0-30-0");
         let here = crate::relay::audience::test_pass_audience(&state); // a name of this relay any client may use
         let bo_did = crate::relay::storage::plot_owner_id(&bo_key);
         let now = unix_now();
@@ -4744,7 +4744,7 @@ mod tests {
         let refused = [
             ("a permit that has run out", "plot:r0-32-0", Some(mint_permit(46, &ann_key, &here, "r0-32-0", &bo_did, now - day, now - 10 * day)), "permit_expired"),
             ("a permit from Cy, who does not hold r0-32-0", "plot:r0-32-0", Some(mint_permit(47, &cy_key, &here, "r0-32-0", &bo_did, now + day, now)), "permit_not_from_holder"),
-            ("Ann's r0-32-0 permit on Cy's r0-32-251", "plot:r0-32-251", Some(good.clone()), "permit_bad"),
+            ("Ann's r0-32-0 permit on Cy's r0-32-1", "plot:r0-32-1", Some(good.clone()), "permit_bad"),
             ("a permit Ann gave on another server", "plot:r0-32-0", Some(mint_permit(46, &ann_key, "another.example", "r0-32-0", &bo_did, now + day, now)), "permit_bad"),
             ("no permit at all", "plot:r0-32-0", None, "not_your_plot"),
         ];
@@ -4758,7 +4758,7 @@ mod tests {
             assert_eq!(r["message"], sentence("build", "Wood Wall", "not_allowed", Some(*why)), "{what}");
         }
         assert_eq!(rows_in(&state, "plot:r0-32-0"), vec![hers], "only Ann's own foundation stands on r0-32-0");
-        assert!(rows_in(&state, "plot:r0-32-251").is_empty(), "nothing on Cy's plot");
+        assert!(rows_in(&state, "plot:r0-32-1").is_empty(), "nothing on Cy's plot");
 
         for mut s in [ann, cy, bo] {
             s.close(None).await.ok();
@@ -4836,7 +4836,7 @@ mod tests {
     /// THE RELAY SAYS WHETHER A PERMIT WORKS, AND TELLS NOTHING ELSE (ship homes 5b, plan sections
     /// 3.5 and 3.11). Bo signs in and, before he joins the shared world, asks whether Ann's permit
     /// for r0-32-0 works: ask again later (`again`), since a game asks after its welcome. Ann holds r0-32-0
-    /// and Bo r0-32-251. Joined, Bo asks again: it works (`ok` and nothing more). A second check within
+    /// and Bo r0-32-1. Joined, Bo asks again: it works (`ok` and nothing more). A second check within
     /// 200 ms is `again`. Nothing is stored (every table keeps its count of rows), and Ann and a
     /// bystander admin are sent nothing at all. Ann steps out and the admin gives r0-32-0 back: the same
     /// permit now answers `permit_not_from_holder`, with its words, which name nobody. The relay's
@@ -4872,7 +4872,7 @@ mod tests {
         let again = |req_id: u32| serde_json::json!({ "type": "game_permit_status", "req_id": req_id, "plot": "r0-32-0", "ok": false, "again": true });
         assert_eq!(not_joined, again(1), "a check before joining is asked again later");
         let w = welcome_after_join(&mut bo, "CheckBo").await;
-        assert_eq!((ann_plot.as_deref(), welcome_plot(&w).as_deref()), (Some("r0-32-0"), Some("r0-32-251")), "Ann r0-32-0, Bo r0-32-251");
+        assert_eq!((ann_plot.as_deref(), welcome_plot(&w).as_deref()), (Some("r0-32-0"), Some("r0-32-1")), "Ann r0-32-0, Bo r0-32-1");
         for s in [&mut admin, &mut ann, &mut bo] {
             frames_until_quiet(s, 300).await;
         }
@@ -4923,7 +4923,7 @@ mod tests {
     }
 
     /// A PERMIT CHECK NEVER ANSWERS ABOUT SOMEONE ELSE'S PERMIT (ship homes 5b, plan section 3.11).
-    /// Ann holds r0-32-0, Bo r0-32-251 and Cy r0-30-0. Cy holds three permits for r0-32-0: one from Ann; one from Dee,
+    /// Ann holds r0-32-0, Bo r0-32-1 and Cy r0-30-0. Cy holds three permits for r0-32-0: one from Ann; one from Dee,
     /// who holds no plot; and one Ann gave and then took back (`cert_revoke` on her own socket,
     /// answered `cert_revoked`). Cy, whose permits they are, is told the truth about each: it
     /// works, `permit_not_from_holder`, `permit_withdrawn`. Bo shows the same three and is told
@@ -4943,7 +4943,7 @@ mod tests {
         let (mut ann, ann_key, _) = joiner(&state, port, 93, "OthersAnn").await;
         let (mut bo, _, _) = joiner(&state, port, 94, "OthersBo").await;
         let (mut cy, cy_key, cy_plot) = joiner(&state, port, 95, "OthersCy").await;
-        assert_eq!(cy_plot.as_deref(), Some("r0-30-0"), "Ann r0-32-0, Bo r0-32-251, Cy r0-30-0");
+        assert_eq!(cy_plot.as_deref(), Some("r0-30-0"), "Ann r0-32-0, Bo r0-32-1, Cy r0-30-0");
         let dee_key = key_of_seed(96);
         let here = crate::relay::audience::test_pass_audience(&state); // a name of this relay any client may use
         let cy_did = crate::relay::storage::plot_owner_id(&cy_key);
@@ -4994,7 +4994,7 @@ mod tests {
     }
 
     /// A PERMIT CHECK SAYS WHEN A PERMIT WAS TAKEN BACK (ship homes 5b, amendment A1). Ann holds
-    /// r0-32-0 and gives Bo (r0-32-251) two permits for it. Bo's check of the first works. Ann takes it back
+    /// r0-32-0 and gives Bo (r0-32-1) two permits for it. Bo's check of the first works. Ann takes it back
     /// over her own socket (`cert_revoke`, answered `cert_revoked`): Bo's next check of it says
     /// `permit_withdrawn` with its words, and a wall he builds on r0-32-0 with it is refused the same,
     /// while the second permit still works (a withdrawal names one permit).
@@ -5009,7 +5009,7 @@ mod tests {
         let clock = limit_clock(&state);
         let (mut ann, ann_key, _) = joiner(&state, port, 97, "TakeBackAnn").await;
         let (mut bo, bo_key, bo_plot) = joiner(&state, port, 98, "TakeBackBo").await;
-        assert_eq!(bo_plot.as_deref(), Some("r0-32-251"), "Ann r0-32-0, Bo r0-32-251");
+        assert_eq!(bo_plot.as_deref(), Some("r0-32-1"), "Ann r0-32-0, Bo r0-32-1");
         let here = crate::relay::audience::test_pass_audience(&state); // a name of this relay any client may use
         let bo_did = crate::relay::storage::plot_owner_id(&bo_key);
         let now = unix_now();
@@ -5354,7 +5354,7 @@ mod tests {
     /// STAND NOW (the review of increment 5, findings 1 and 5). The relay's 5 s `game_time_sync`
     /// loop calls `send_checks`; here it is called directly. Ann joins at r0-32-0's door with no rank and
     /// builds a foundation on r0-32-0 (its first change). Her check names the frames in her view, r0-32-0 at
-    /// 1 and the others at 0, and says she may do nothing beyond her own plot; Bo, at r0-32-251, is sent a
+    /// 1 and the others at 0, and says she may do nothing beyond her own plot; Bo, at r0-32-1, is sent a
     /// check of his own. An admin gives Ann a role with `can_edit_ship` while she plays: her next
     /// check says so, without a rejoin, and her wall in the Commons is kept. The role taken away
     /// again, the check after says that too.
@@ -5372,7 +5372,7 @@ mod tests {
         let (mut ann, ann_key, plot) = joiner(&state, port, 75, "CheckAnn").await;
         assert_eq!(plot.as_deref(), Some("r0-32-0"));
         let (mut bo, _, bo_plot) = joiner(&state, port, 76, "CheckBo").await;
-        assert_eq!(bo_plot.as_deref(), Some("r0-32-251"));
+        assert_eq!(bo_plot.as_deref(), Some("r0-32-1"));
         send_json(&mut ann, build_msg(1, "plot:r0-32-0", "wood_foundation", [6.0, 0.0, 20.0], 0)).await;
         assert_eq!(answer(&mut ann, 1).await["seq"], 1, "r0-32-0's first change");
         let checks = |v: &Value| game_payload(v).filter(|g| g["type"] == "game_pieces_check");
@@ -5381,17 +5381,17 @@ mod tests {
         crate::relay::handlers::shared_build::send_checks(&state).await;
         let c = next_frame_with(&mut ann, checks).await.expect("Ann's check");
         // Every frame within 250 m of r0-32-0's door, worked out from the ship since the generated ship
-        // (2026-12-18; until then a list by hand: the Commons, First Street, r0-32-251, r0-30-0, the cabin
+        // (2026-12-18; until then a list by hand: the Commons, First Street, r0-32-1, r0-30-0, the cabin
         // block and its sixteen cabins, General Services), all at no change but r0-32-0.
         let mut want = serde_json::json!({});
         for f in frames_within(where_stands(&state, &ann_key).await, 250.0) {
             want[f.as_str()] = serde_json::json!(if f == "plot:r0-32-0" { 1 } else { 0 });
         }
-        assert!(want.get("zone:commons").is_some() && want.get("plot:r0-32-251").is_some(), "the Commons and r0-32-251 are in view of r0-32-0's door: {want}");
+        assert!(want.get("zone:commons").is_some() && want.get("plot:r0-32-1").is_some(), "the Commons and r0-32-1 are in view of r0-32-0's door: {want}");
         assert_eq!(c["frames"], want, "the frames in view at r0-32-0's door, r0-32-0 at its one change: {c}");
         assert_eq!(c["ranks"], none, "no rank: {c}");
         let b = next_frame_with(&mut bo, checks).await.expect("Bo's check");
-        assert_eq!(b["frames"]["plot:r0-32-251"], 0, "Bo's own check, his plot in it: {b}");
+        assert_eq!(b["frames"]["plot:r0-32-1"], 0, "Bo's own check, his plot in it: {b}");
         assert_eq!(b["ranks"], none);
 
         state.db.set_role(&ann_key, "shipwright").expect("the rank given");
@@ -5595,10 +5595,10 @@ mod tests {
     }
 
     /// GIVING BACK A PLOT TAKES DOWN WHAT STOOD ON IT (decision 2 of the increment 5 plan), and an
-    /// erased account's pieces come down wherever they stand. Ann holds r0-32-251, Bo r0-30-0, Cy r0-32-0; Ann and
-    /// Cy each give Bo a permit. On r0-32-251 stand Ann's foundation and Bo's wall; on r0-30-0 Bo's
-    /// foundation; on r0-32-0 Bo's wall and Cy's foundation. Ann steps out and an admin gives r0-32-251 back:
-    /// the notice says the 2 pieces came down, r0-32-251 keeps no row, and Cy, with r0-32-251 in view, is sent
+    /// erased account's pieces come down wherever they stand. Ann holds r0-32-1, Bo r0-30-0, Cy r0-32-0; Ann and
+    /// Cy each give Bo a permit. On r0-32-1 stand Ann's foundation and Bo's wall; on r0-30-0 Bo's
+    /// foundation; on r0-32-0 Bo's wall and Cy's foundation. Ann steps out and an admin gives r0-32-1 back:
+    /// the notice says the 2 pieces came down, r0-32-1 keeps no row, and Cy, with r0-32-1 in view, is sent
     /// its empty list. Bo erases his account: his plot's foundation comes down with the plot, his
     /// wall on Cy's plot comes down with the account, the receipt counts the 2, no row of his is
     /// left, Cy's foundation stays, and Cy is sent the new lists of r0-30-0 and r0-32-0.
@@ -5624,14 +5624,14 @@ mod tests {
         let here = crate::relay::audience::test_pass_audience(&state);
         let bo_did = crate::relay::storage::plot_owner_id(&bo_key);
         let now = unix_now();
-        let from_ann = mint_permit(70, &ann_key, &here, "r0-32-251", &bo_did, now + 86_400, now);
+        let from_ann = mint_permit(70, &ann_key, &here, "r0-32-1", &bo_did, now + 86_400, now);
         let from_cy = mint_permit(72, &cy_key, &here, "r0-32-0", &bo_did, now + 86_400, now);
 
-        send_json(&mut ann, build_msg(1, "plot:r0-32-251", "wood_foundation", [6.0, 0.0, 20.0], 0)).await;
+        send_json(&mut ann, build_msg(1, "plot:r0-32-1", "wood_foundation", [6.0, 0.0, 20.0], 0)).await;
         assert_eq!(answer(&mut ann, 1).await["type"], "game_built");
         send_json(&mut cy, build_msg(2, "plot:r0-32-0", "wood_foundation", [6.0, 0.0, 20.0], 0)).await;
         let cys = answer(&mut cy, 2).await["piece"]["piece_id"].as_u64().unwrap();
-        for (k, (frame, permit)) in [("plot:r0-32-251", Some(&from_ann)), ("plot:r0-30-0", None), ("plot:r0-32-0", Some(&from_cy))].into_iter().enumerate() {
+        for (k, (frame, permit)) in [("plot:r0-32-1", Some(&from_ann)), ("plot:r0-30-0", None), ("plot:r0-32-0", Some(&from_cy))].into_iter().enumerate() {
             later(&clock);
             let req = 10 + k as u32;
             let at = if permit.is_some() { [14.0, 0.2, 18.0] } else { [6.0, 0.0, 20.0] };
@@ -5640,20 +5640,20 @@ mod tests {
             send_json(&mut bo, match permit { Some(p) => with_permit(msg, p), None => msg }).await;
             assert_eq!(answer(&mut bo, req).await["type"], "game_built", "Bo's piece on {frame}");
         }
-        assert_eq!(rows_in(&state, "plot:r0-32-251").len(), 2);
+        assert_eq!(rows_in(&state, "plot:r0-32-1").len(), 2);
         let _ = shared_build_messages_for(&mut cy, 300).await;
 
-        // Ann steps out; the admin gives r0-32-251 back.
+        // Ann steps out; the admin gives r0-32-1 back.
         send_json(&mut ann, serde_json::json!({ "type": "game_leave" })).await;
         assert!(wait_until(|| async { state.game_world.read().await.find_player_entity(&ann_key).is_none() }).await, "Ann stepped out");
-        send_json(&mut admin, serde_json::json!({ "type": "game_release_plot", "target": "r0-32-251" })).await;
+        send_json(&mut admin, serde_json::json!({ "type": "game_release_plot", "target": "r0-32-1" })).await;
         let notice = next_game_of(&mut admin, &["game_admin_notice", "game_admin_error"]).await.expect("the admin is answered");
-        let left = rows_in(&state, "plot:r0-32-251");
-        assert!(left.is_empty(), "the release takes r0-32-251's pieces down / left: {left:?} / right: []");
+        let left = rows_in(&state, "plot:r0-32-1");
+        assert!(left.is_empty(), "the release takes r0-32-1's pieces down / left: {left:?} / right: []");
         let said = notice["message"].as_str().unwrap_or("");
-        assert!(said.contains("Released plot r0-32-251") && said.contains("The 2 pieces built on it came down with it."), "{notice}");
-        let (_, p2, _) = whole_list(&mut cy, "plot:r0-32-251").await;
-        assert!(p2.is_empty(), "Cy, with r0-32-251 in view, is sent its empty list: {p2:?}");
+        assert!(said.contains("Released plot r0-32-1") && said.contains("The 2 pieces built on it came down with it."), "{notice}");
+        let (_, p2, _) = whole_list(&mut cy, "plot:r0-32-1").await;
+        assert!(p2.is_empty(), "Cy, with r0-32-1 in view, is sent its empty list: {p2:?}");
 
         // Bo erases his account.
         erase_and_wait(&state, &mut bo, &bo_key, "GiveBackBo").await;

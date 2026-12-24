@@ -2028,10 +2028,10 @@ mod tests {
     fn a_respawn_wakes_at_the_chosen_respawner_and_a_guest_in_general_services() {
         let mut world = GameWorld::new();
         let db = crate::relay::storage::Storage::open_temp("gs_wake");
-        // Ann is given the first homestead (r0-32-0) and Bo the second (r0-32-251), across Main Street, each on
+        // Ann is given the first homestead (r0-32-0) and Bo the second (r0-32-1), across Main Street, each on
         // a street's part of its own; a residents' pod stands in the middle of Bo's.
         let street_of = |w: &GameWorld, plot: &str| w.ship_plots.door_zones.iter().find(|(p, _)| p == plot).map(|(_, z)| z.clone()).unwrap_or_else(|| panic!("{plot}'s street"));
-        let (ann_street, bo_street) = (street_of(&world, "r0-32-0"), street_of(&world, "r0-32-251"));
+        let (ann_street, bo_street) = (street_of(&world, "r0-32-0"), street_of(&world, "r0-32-1"));
         assert_ne!(ann_street, bo_street, "every plot has a street of its own");
         let pod_eye = super::super::ship_world::room_point(world.rooms.iter().find(|r| r.id == bo_street).expect("Bo's street is a room"), None);
         world.ship_plots.wake.push(humanity_ship::respawners::ShipWake { zone: bo_street.clone(), eye: glam::Vec3::from(pod_eye), residents: true });
@@ -2058,7 +2058,7 @@ mod tests {
         assert!(near(ann_gs.spawn, gs), "anyone may wake in General Services: {:?}", ann_gs.spawn);
 
         let bo = respawn("b0b0b0", None, serde_json::json!({ "place": bo_street }));
-        assert_eq!(bo.plot.as_ref().map(|p| p.id.as_str()), Some("r0-32-251"), "Bo is given the second homestead, across Main Street");
+        assert_eq!(bo.plot.as_ref().map(|p| p.id.as_str()), Some("r0-32-1"), "Bo is given the second homestead, across Main Street");
         let pod = world.ship_plots.wake_eye(&bo_street, bo.plot.as_ref().map(|p| p.id.as_str())).expect("his street's pod is Bo's");
         assert!(near(bo.spawn, pod), "Bo wakes at his street's pod: {:?}", bo.spawn);
 

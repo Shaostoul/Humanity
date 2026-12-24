@@ -1348,9 +1348,12 @@ invites people to the server, and with twelve homes the thirteenth person is a g
 ### 10.2 What stands in the way, and the answer to each
 
 **1. The ids are a list, `p1` to `p12`.** A plot is a cell of the ship's grid, and since 2026-12-23 its id says which: `r0-32-0` is ring 0,
-row 32, column 0 (`home_cells.rs` `PlotKey`). A person reads its address, worked out from the same three numbers: "1
-Street 17". Streets are numbered 1 to 36 from the ring's glass end. House numbers run round the
-ring from Main Street, odd on one side of the street and even on the other, 1 to 504. Nothing lists the homes: the plan
+row 32, the first column past Main Street (`home_cells.rs` `PlotKey`). A person reads its address, worked out from the same three numbers: "1
+Street 17". Streets are numbered 1 to 36 from the ring's glass end. House numbers go up outward from
+Main Street, odd on one side of the street and even on the other: 1, 5, 9 on one side of Main Street, 3, 7, 11 on the other, up to 504
+at the ring's far side. **They never move** (2026-12-24, before anybody is invited): the id's last number counts how far out the home lies,
+the two sides taking turns, so a ring with more columns keeps every name it had. (For a day it counted right round the ring, and the home
+across Main Street from number 1 was number 503.) Nothing lists the homes: the plan
 answers "is this a home?" and "where does it stand?" for any cell, for the app, the relay and the website alike. The
 old ids go outright (the names rule).
 

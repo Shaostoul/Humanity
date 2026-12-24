@@ -332,7 +332,8 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
     let maps = state.gui_state.tools.maps.was_open;
     let detail = crate::engine::zone_view::detail(state);
     // The homes this game draws whole, which stand on the first ring.
-    let whole = state.gui_state.build.ship_structure.as_ref().map(|s| ring_plots::standing_cells(s, 0)).unwrap_or_default();
+    let around = state.zone_view.far.copies.rings.first().map_or(0, |(cells, _)| cells.around());
+    let whole = state.gui_state.build.ship_structure.as_ref().map(|s| ring_plots::standing_cells(s, 0, around)).unwrap_or_default();
     let zv = &mut state.zone_view;
     let drawn = std::mem::take(&mut zv.far.copies.ship_drawn);
     let renderer = &mut gpu!(state).renderer;

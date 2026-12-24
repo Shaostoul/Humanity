@@ -23,6 +23,13 @@ use crate::renderer::camera::{Camera, CameraController};
 use std::path::PathBuf;
 use std::time::Instant;
 
+/// Work from beside the data folder, whoever started this program (src/start_folder.rs): main.rs calls it
+/// first, for the game, a plain launch, the base service and "Go back to the version before".
+#[cfg(not(target_os = "android"))]
+pub fn work_beside_the_data() {
+    crate::start_folder::settle(&crate::native_app::find_data_dir());
+}
+
 /// What the engine is booted with besides the GPU.
 pub(crate) struct BootOptions {
     /// The game's data folder (lib.rs `find_data_dir`).
