@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use crate::relay::relay::{
-    CategoryInfo, ChannelInfo, PeerInfo, RelayMessage, RelayState,
+    CategoryInfo, ChannelInfo, RelayMessage, RelayState,
     TaskData, VoiceChannelData, VoiceRoomParticipant,
 };
 
