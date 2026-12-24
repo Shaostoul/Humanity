@@ -1458,7 +1458,7 @@ async fn mod_action_carry_out(state: &Arc<RelayState>, my_key: &str, action: &st
                     public_key: target.to_string(),
                     reason: action.to_string(),
                 });
-                crate::relay::handlers::member_list::tell_changes(state).await;
+                crate::relay::handlers::member_list::tell_of_key(state, target).await;
                 // Past-tense verb, spelled out so "ban" -> "banned"
                 // (not "baned") and "kick" -> "kicked".
                 let past = if action == "ban" { "Banned" } else { "Kicked" };
@@ -1549,7 +1549,7 @@ async fn mod_action_carry_out(state: &Arc<RelayState>, my_key: &str, action: &st
                 return false;
             }
             crate::relay::handlers::broadcast::send_line_limit(state, target); // their new role's line limit
-            crate::relay::handlers::member_list::tell_changes(state).await;
+            crate::relay::handlers::member_list::tell_of_key(state, target).await;
             let private = RelayMessage::Private {
                 to: my_key.to_string(),
                 message: format!("✓ Promoted {target_name} to moderator."),
@@ -1602,7 +1602,7 @@ async fn mod_action_carry_out(state: &Arc<RelayState>, my_key: &str, action: &st
             crate::relay::handlers::broadcast::send_line_limit(state, target);
             // Push the fresh role to every client NOW -- without this the V
             // badge only appeared after a reconnect (range-review follow-up).
-            crate::relay::handlers::member_list::tell_changes(state).await;
+            crate::relay::handlers::member_list::tell_of_key(state, target).await;
             let verbed = if action == "verify" { "Verified" } else { "Unverified" };
             let private = RelayMessage::Private {
                 to: my_key.to_string(),
@@ -1617,7 +1617,7 @@ async fn mod_action_carry_out(state: &Arc<RelayState>, my_key: &str, action: &st
                 return false;
             }
             crate::relay::handlers::broadcast::send_line_limit(state, target); // their new role's line limit
-            crate::relay::handlers::member_list::tell_changes(state).await;
+            crate::relay::handlers::member_list::tell_of_key(state, target).await;
             let private = RelayMessage::Private {
                 to: my_key.to_string(),
                 message: format!("✓ Demoted {target_name} to member."),

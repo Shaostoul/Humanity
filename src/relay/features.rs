@@ -457,11 +457,14 @@ pub fn gate_notice(feature: Feature, msg_type: &str, raw: &serde_json::Value) ->
 pub const WS_ALWAYS_ON: &[&str] = &[
     // Handshake and transport floor.
     "identify", "identify_challenge", "identify_response", "system", "private",
-    "name_taken", "name_held", "retry_later", "peer_list", "peer_joined", "peer_left", "full_user_list", "member_changes",
+    "name_taken", "name_held", "retry_later", "peer_list",
     "set_status", "online", "unreachable",
     // The relay's word to a socket that fell behind and skipped frames (BUG-466, relay.rs
     // `recv_skipping_lag`): transport, whatever the owner offers. One a client sends is ignored.
     "resync",
+    // Who is here (handlers/member_list.rs), asked for a part at a time: the list was sent whole at sign-in
+    // whatever the owner offers, and a page with none of the features still needs to know who somebody is.
+    "members_list", "members_page", "members_watch", "members", "members_named", "member_key",
     // The owner administering their own server.
     "backup_run", "backup_list", "backup_list_request",
     "server_settings_request", "server_settings_state", "server_settings_update",
@@ -1662,9 +1665,7 @@ mod tests {
     ///
     /// Seen red 2026-12-22: "the list at
     /// sign-in named a room they may not join", "the list sent to everyone named a room they may not
-    /// join", and, without the list after a skip, "the list comes right after a skip". Seen red
-    /// 2026-12-23 with the member list sent again at every skip, and with it never sent: "the members
-    /// once after several skips".
+    /// join", and, without the list after a skip, "the list comes right after a skip".
     #[tokio::test]
     async fn each_person_is_sent_only_the_voice_rooms_they_may_join() {
         use humanity_protocol::chat_access::{PostLevel, ReadLevel};
@@ -1711,26 +1712,6 @@ mod tests {
         let again = rooms_in(&next).map(|r| serde_json::json!({ "rooms": r, "all": next.to_string() }));
         assert!(again.is_some(), "the list comes right after a skip: {next}");
         assert!(!names(&again.unwrap()), "Mel's own copy, without the crew's room");
-        // The member list too, as a change to it may have been skipped: a while later (member_list.rs
-        // `again_at`, 2 to 4 s in a test), and once, however often the socket skips until then. At
-        // once and every time, 400 people walking were sent nothing else (2026-12-23).
-        // (Every list is counted, those that come before the next `resync` too.)
-        let lists = std::cell::Cell::new(0);
-        let until_a = |kind: &'static str| {
-            let lists = &lists;
-            move |v: &Value| {
-                lists.set(lists.get() + usize::from(v["type"] == "full_user_list"));
-                (v["type"] == kind).then(|| v.clone())
-            }
-        };
-        for _ in 0..3 {
-            fall_behind();
-            next_frame_with(&mut mel, until_a("resync")).await.expect("told each time");
-        }
-        let end = tokio::time::Instant::now() + std::time::Duration::from_secs(7);
-        while let Ok(Some(_)) = tokio::time::timeout_at(end, next_frame_with(&mut mel, until_a("full_user_list"))).await {}
-        assert_eq!(lists.get(), 1, "the members once after several skips");
-
         vic.close(None).await.ok();
         mel.close(None).await.ok();
     }
@@ -3606,7 +3587,7 @@ mod tests {
         let erased = erased.unwrap_or_else(|| panic!("the erasing client was never told to disconnect: {heard:?}"));
         assert!(erased > receipt, "the signal came before the receipt the person reads");
         assert!(
-            heard[erased..].iter().all(|f| f["type"] != "full_user_list" && f["type"] != "member_changes"),
+            heard[erased..].iter().all(|f| f["type"] != "members"),
             "a user list arrived after the signal and refills the roster the client cleared"
         );
         assert_eq!(heard[erased]["to"], holder_key);
@@ -3819,7 +3800,7 @@ mod tests {
             assert_eq!(heard[at]["by_admin"], true, "the erased person was not told an admin did it");
             assert_eq!(heard[at]["partial"], false);
             assert_eq!(heard[at]["earlier"], false);
-            assert!(heard[at..].iter().all(|f| f["type"] != "full_user_list" && f["type"] != "member_changes"), "a user list came after the signal: {heard:?}");
+            assert!(heard[at..].iter().all(|f| f["type"] != "members"), "a user list came after the signal: {heard:?}");
             assert!(
                 heard.iter().all(|f| !f["message"].as_str().is_some_and(|m| m.starts_with("Your account and its data were erased"))),
                 "{which} socket was sent the words for the person's own erase: {heard:?}"

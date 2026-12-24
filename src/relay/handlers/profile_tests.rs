@@ -59,6 +59,16 @@ fn link_device(st: &Arc<RelayState>, name: &str, owner: &str, device: &str) {
 }
 
 /// A person's key as their app has it: the Dilithium3 key of the seed `[seed; 32]`.
+/// The row of whoever goes by `name`, as the member list has it.
+fn member_named(st: &Arc<RelayState>, name: &str) -> Option<crate::relay::handlers::member_list::MemberRow> {
+    use crate::relay::handlers::member_list::{Ask, View};
+    let ask = Ask::Named { names: vec![name.to_string()], start: String::new() };
+    match block(View::of([0; 16]).answer(st, ask)) {
+        Some(RelayMessage::MembersNamed { mut rows, .. }) => rows.pop(),
+        other => panic!("not the answer: {other:?}"),
+    }
+}
+
 fn key_of(seed: u8) -> String {
     hex::encode(DilithiumKeypair::from_seed(&derive_dilithium_seed(&[seed; 32])).public_key())
 }
@@ -814,14 +824,13 @@ fn a_status_leaves_with_its_name_in_what_people_are_sent() {
         st.db.save_user_status(name, "busy", text).unwrap();
         block(async { st.user_statuses.write().await.insert(name.to_lowercase(), ("busy".to_string(), text.to_string())) });
     };
-    // What a person is sent: their entry in the peer list, and the name's row in the full user list.
+    // What a person is sent: their entry in the peer list, and the name's row in the member list.
     let sent_status = |key: &str, name: &str| -> (String, String) {
         let peers = block(crate::relay::handlers::live_conns::peer_list_for(&st, key, "token"));
         let in_peers = peers.iter().find(|p| p.public_key == key).map(|p| p.status_text.clone()).unwrap_or_default();
-        block(crate::relay::handlers::member_list::tell_changes(&st));
-        let RelayMessage::FullUserList { users } = block(crate::relay::handlers::member_list::whole(&st)) else { panic!("not the list") };
-        let in_users = users.iter().find(|u| u.name.eq_ignore_ascii_case(name)).map(|u| u.status_text.clone()).unwrap_or_default();
-        (in_peers, in_users)
+        block(crate::relay::handlers::member_list::tell_of_key(&st, key));
+        let listed = member_named(&st, name).map(|u| u.status_text).unwrap_or_default();
+        (in_peers, listed)
     };
 
     sign_in(&st, &ann, "Ann");
@@ -1405,8 +1414,8 @@ fn the_links_kept_for_friends_reach_only_friends() {
 }
 
 /// "I'M LIVE" REACHES THE MEMBER LIST AT ONCE (2026-11-29): a save that changes the public live time
-/// sends everyone the member list again, Ann's row carrying the time; a friends-only live time
-/// never reaches the list; a save that leaves it as it was sends no list.
+/// tells whoever has the list open, Ann's row carrying the time; a friends-only live time never
+/// reaches the list; a save that leaves it as it was tells nobody.
 ///
 /// Seen red 2026-11-29 with the `live_before` comparison taken out (no list sent): "the save that
 /// went live sends the member list" failed.
@@ -1414,10 +1423,13 @@ fn the_links_kept_for_friends_reach_only_friends() {
 fn i_am_live_reaches_the_member_list_at_once() {
     let st = fresh_state();
     sign_in(&st, "ann_key", "Ann");
-    // Someone has the list already: from here on everyone is told what changes in it.
-    block(crate::relay::handlers::member_list::whole(&st));
-    let lists = |sent: &[RelayMessage]| -> Vec<Vec<crate::relay::relay::UserInfo>> {
-        sent.iter().filter_map(|m| match m { RelayMessage::MemberChanges { changed, .. } => Some(changed.clone()), _ => None }).collect()
+    // Someone has the list open: from here on they are told what changes in it.
+    use crate::relay::handlers::member_list::{Ask, MemberRow, View};
+    let mut reader = View::of([0; 16]);
+    block(reader.answer(&st, Ask::List { open: true, search: String::new(), from: 0 })).expect("the list");
+    let lists = |sent: &[RelayMessage]| -> Vec<Vec<MemberRow>> {
+        let part = |m: &RelayMessage| match m { RelayMessage::MembersMoved(moved) => reader.part(moved), _ => None };
+        sent.iter().filter_map(part).map(|m| match m { RelayMessage::Members { rows, .. } => rows, other => panic!("{other:?}") }).collect()
     };
     let live = r#"{"links":[{"url":"https://www.twitch.tv/ann","stream":true}],"live":1764400000000}"#;
     let sent = send(&st, "ann_key", json!({ "type": "profile_update", "bio": "hi", "socials": live }));

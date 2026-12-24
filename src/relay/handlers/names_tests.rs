@@ -77,6 +77,8 @@ async fn a_name_is_changed_by_asking_and_never_by_signing_in() {
     assert_eq!(mine["name"], "QA-Tester", "told who they are: {mine}");
     let (mut settings, _, _) = sign_in(port, 1, Some("QA-Tester")).await;
     let (mut bob, _, _) = sign_in(port, 2, Some("Bob")).await;
+    say(&mut bob, json!({ "type": "members_list" })).await;
+    assert_eq!(next_of(&mut bob, "members_page").await["more"], false, "Bob has the list open");
     *state.active_stream.write().await = Some(crate::relay::relay::ActiveStream {
         streamer_key: key.clone(),
         streamer_name: "QA-Tester".into(),
@@ -96,13 +98,15 @@ async fn a_name_is_changed_by_asking_and_never_by_signing_in() {
     }
     // (Bob is told of the new name at once; who signed in just before may be in the same message.)
     let told = loop {
-        let told = next_of(&mut bob, "member_changes").await;
-        assert!(!told.is_null(), "everyone is told");
-        if told["changed"].as_array().unwrap().iter().any(|u| u["name"] == "Grok-Bot") {
+        let told = next_of(&mut bob, "members").await;
+        assert!(!told.is_null(), "whoever has the list open is told");
+        if told["rows"].as_array().unwrap().iter().any(|u| u["name"] == "Grok-Bot") {
             break told;
         }
     };
-    assert_eq!(told["gone"], json!(["qa-tester"]), "everyone sees one person under the new name: {told}");
+    let id = hex::encode(crate::relay::flood::key_id(&key));
+    let same = told["rows"].as_array().unwrap().iter().any(|u| u["name"] == "Grok-Bot" && u["id"] == id.as_str());
+    assert!(same && told["gone"] == json!([]), "one person under the new name, by the same id: {told}");
     assert_eq!(next_of(&mut bob, "stream_info").await["streamer_name"], "Grok-Bot", "and so does their stream");
 
     // Another device, with the old name still saved, signs in: it is told the name, and changes nothing.

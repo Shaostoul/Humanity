@@ -278,7 +278,7 @@ pub async fn handle_profile_update(
                     });
                 }
                 if profile_links::parse(&socials).live != live_before {
-                    super::member_list::tell_changes(state).await;
+                    super::member_list::tell_of(state, &[name]).await;
                 }
                 // The save writes no copy for other servers itself (BUG-191): the devices asked
                 // above sign it, and `handle_profile_sign` keeps it and passes it on.

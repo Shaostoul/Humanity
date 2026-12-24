@@ -933,3 +933,57 @@ nobody has measured it: one ordinary download from public.guide answers it. Afte
 **The proposal:** section 16 first, since it helps on either server. Then the smallest version above, if the invitation
 is to bring more than united-humanity.us's allowance carries: it is small, the setting, the button, the link and their
 tests.
+
+## 19. Who is here: short rows, and only the people you look at (planned 2026-12-24)
+
+**Why.** Every sign-in is sent a row for every account ever made here, and a row is some 4,100 bytes because
+it holds the member's whole key (3,904 letters). Then everybody is told of every person who comes or goes, with
+the whole key again, twice. For invite day, thought of as 10,000 accounts, 500 people online and 500 sign-ins an
+hour, that is:
+
+| For one sign-in | Before | Planned |
+|---|---|---|
+| The list of everybody | 41,000 KB | a page of 100 short rows, about 10 KB, and only when the list is on the screen |
+| The people who are online, again, as devices | 2,000 KB | your own row, and the owner's: 1 to 8 KB |
+| Telling the others that you came, and later that you left | 8 KB to each of the 500: 4,000 KB, twice | one short row (about 0.1 KB) to those who have the list open or know you: at most 60 KB, twice |
+| **Together** | **about 51,000 KB** | **about 140 KB**, a three-hundred-and-fiftieth |
+
+At 500 sign-ins an hour that is 25 GB an hour before, of the 3,000 GB a month, and 70 MB after.
+
+**A person's short id** is the first 16 bytes of their key's BLAKE3 hash, 32 letters (`flood.rs` `key_id`, which the
+relay counts people by already). Whoever has the whole key can work it out, and whoever is given a whole key for an
+id can check that it is the right one, so the id is never something to take the server's word for.
+
+**What is said.**
+
+| Message | From | What |
+|---|---|---|
+| `peer_list` | server, at sign-in | You are signed in: your own row (with your upload token and limits) and the owner's |
+| `members_list` | app | I have the list open (or closed it): `{open, search, from}`. The answer is `members_page`: 100 rows, how many members there are, how many are online, and whether there are more |
+| `members_watch` | app | The people I am looking at: `{ids, more}`. Their friends, the people they write with, a group's members, whoever wrote what is on the screen. The answer is `members`, and from then on so is every change to one of them |
+| `members_named` | app | Who goes by these names (a mention), or whose name starts like this (writing one) |
+| `member_key` | app | This id's whole key, when it is needed: to open a person's card, to write to them, to give them a role |
+| `members` | server | Rows that are new or changed, the ids of people who are no longer members, and the two counts |
+
+A row is `{id, name}` and whatever else is not as usual: `role`, `online`, `status`, `status_text`, `live`, `card` (the
+time on their key card), `devices`.
+
+**Rules.**
+
+1. *A key to seal with still comes only from the person's own signed key card*, checked by the app that seals
+   (`docs/design/key-cards.md`). `member_key` gives an identity key, which is a person's public name, and the app
+   refuses one that is not the id's.
+2. *Who hides their presence stays hidden*: one builder makes every row, in the list, in an answer and in a change.
+   Their coming and going is told to nobody.
+3. *Nobody can make the server send much by asking little*: a page is 100 rows, a socket watches 400 people at
+   most, one question holds 60 names, and each counts as a message of the person's allowance (section 2).
+4. *What is true of one person is said once*: the database is read for the one who came or left, and never the whole
+   list of 10,000.
+5. *An app that asks for nothing is sent nothing*: the Files, Market, Settings and Tasks pages sign in too, and were
+   each sent the whole list.
+
+**What a person sees** is the same list, sorted the same way, with the next hundred coming as they scroll; a
+search looks through everybody, on the server. A mention finds people who are not on the page.
+
+**How it is checked.** `just load-test` prints what an arrival costs, by message; a relay test holds 10,000
+accounts and 500 sockets and says the KB of one sign-in; the rest as in section 12.

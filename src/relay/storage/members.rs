@@ -160,7 +160,7 @@ impl Storage {
     /// We must clean BOTH tables because:
     ///   - `server_members` is the kick/membership source-of-truth
     ///   - `registered_names` drives the visible "full user list" sidebar
-    ///     (see `list_all_users_with_keys()` in pins.rs which the
+    ///     (see `members_with_keys()` in pins.rs which the
     ///     `member_list.rs` handler uses). Without purging
     ///     `registered_names`, kicked bots stay in the sidebar forever.
     pub fn purge_test_bot_members(&self) -> Result<(usize, usize), rusqlite::Error> {
