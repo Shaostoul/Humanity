@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2339 Rust files (1,089,591 lines) under `src/` and `crates/*/src/`; 240 JavaScript files (144,672 lines) under `web/`.
+2339 Rust files (1,089,591 lines) under `src/` and `crates/*/src/`; 240 JavaScript files (144,681 lines) under `web/`.
 
 ## Folders
 
@@ -2423,7 +2423,7 @@
 - `widgets-hold-demo.js` (21): The Widget Playground's press-and-hold samples (/widgets): each fires a line of words and nothing Main items: say, fired.
 - `widgets-states.js` (23): The Widget Playground's "Button states, an earlier idea" (/widgets): a button whose border alone says Main items: now, become.
 - `your-home-app.js` (56): THE WEBSITE'S YOUR HOME PAGE: an example of the desktop app's Your home page (2026-12-20, the second Main items: sectionsOf, heading.
-- `your-home-map.js` (594): WHERE YOU LIVE, on the website's Your home page (2026-12-23): the map of the ship's homes Main items: el, button, build, placePart, noKeyPart, chosenCard, field, findCard (+25 more).
+- `your-home-map.js` (602): WHERE YOU LIVE, on the website's Your home page (2026-12-23): the map of the ship's homes Main items: el, button, build, placePart, noKeyPart, chosenCard, field, findCard (+26 more).
 
 ## web/shared/
 
@@ -2464,7 +2464,7 @@
 - `home-map.js` (522): THE MAP OF THE SHIP'S HOMES (2026-12-23): a ring of the ship laid flat, every plot on it free or taken, Main items: makePlan, plotOfId, address, plotAt, round, walkMetres, states, nextFree (+26 more).
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (25764): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (25765): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (626): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (185): HumanityOS Shared Icon System
 - `kept-files.js` (375): ── kept-files.js ───────────────────────────────────────────────────────── Main items: say, cryptoOf, mbWords, sizeWords, capMb, capBytes, setCapMb, req (+16 more).

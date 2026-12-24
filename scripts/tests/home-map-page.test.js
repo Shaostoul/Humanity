@@ -48,12 +48,12 @@ class El {
 
 /** The page with its server: `sent`, `say(game)` to hand it a private game message, `press`, `text`. */
 function page() {
-  const box = new El("section"), sent = [], timers = [], doc = new El("document");
+  const box = new El("section"), tip = new El("div"), sent = [], timers = [], doc = new El("document");
   let listener = () => {};
   const clock = { ms: 1e12 };
   const session = { state: { status: "idle", refusal: "" }, subscribe: (fn) => { listener = fn; }, start() {}, send: (f) => { sent.push(JSON.parse(JSON.stringify(f))); return true; } };
   const win = { createRelaySession: () => session, matchMedia: () => ({ matches: true }), addEventListener() {}, devicePixelRatio: 1 };
-  Object.assign(doc, { hidden: false, body: new El("body"), documentElement: new El("html"), getElementById: (id) => (id === "home-map" ? box : null), createElement: (t) => new El(t) });
+  Object.assign(doc, { hidden: false, body: new El("body"), documentElement: new El("html"), getElementById: (id) => (id === "home-map" ? box : null), querySelector: (q) => (q === ".eli5-simple" ? tip : null), createElement: (t) => new El(t) });
   const g = {
     window: win, document: doc, i18n, location: {}, console, Date: { now: () => clock.ms }, Math, JSON,
     getComputedStyle: () => ({ getPropertyValue: () => "#112233", fontFamily: "sans" }), matchMedia: win.matchMedia,
@@ -66,7 +66,7 @@ function page() {
   vm.runInContext(fs.readFileSync(path.join(WEB, "pages", "your-home-map.js"), "utf8"), g);
   const seen = () => [...box.seen()];
   return {
-    box, sent, timers, doc, clock, M: g.HosHomeMap,
+    box, tip, sent, timers, doc, clock, M: g.HosHomeMap,
     status(s) { session.state.status = s; listener({ type: "state" }, session.state); },
     say(game) { listener({ type: "frame", msg: { type: "system", message: "__game__:" + JSON.stringify(game) } }, session.state); },
     text: () => seen().map((e) => e.own).filter(Boolean).join(" | "),
@@ -96,8 +96,10 @@ test("it asks for the ring once signed in, and shows nothing until there is a ma
   assert.strictEqual(p.box.hidden, true, "a server with no map to give");
   p.say(answer({ map: { ...MAP, kinds: "h" } }));
   assert.strictEqual(p.box.hidden, true, "letters that do not cover the ring");
+  assert.strictEqual(p.tip.textContent, "", "the page's tip promises no map");
   p.say(answer());
   assert.strictEqual(p.box.hidden, false);
+  assert.strictEqual(p.tip.textContent, word("home_map.tip"));
   assert.ok(p.text().includes(word("home_map.total_homes", { free: 2, all: 5 })), p.text());
 });
 

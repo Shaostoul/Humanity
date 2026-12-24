@@ -12765,7 +12765,7 @@ window.HOS_I18N_EN = {
       "other": "{{n}} trips before its next service"
     },
     "eli5_expert": "A read-only mirror of the desktop's Your home page: the widgets of data/gui/your_home.ron that need no running world, filled from data/game_example.json, which scripts/gen-game-example.js writes from the default start's household, its storage, the asteroid belt and its vehicles. Nothing is saved.",
-    "eli5_simple": "Pick which home on the ship is yours. Under the map is an example of the game's Your home page; the game itself runs in the desktop app.",
+    "eli5_simple": "An example of the game's Your home page, filled in from the game's own files. The game itself runs in the desktop app.",
     "empty": "Your home shows here once the world has loaded on this computer. It takes a moment after the app starts.",
     "example_lead": "This is the desktop app's Your home page as a new character of the {{start}} start finds it: who lives there, what stands in each room, and the things the home keeps. In the desktop app it is your own home, live, with every part's graphs and its machines' controls. The game runs there, not in a browser.",
     "example_title": "An example of Your home",
@@ -16502,6 +16502,7 @@ window.HOS_I18N_EN = {
     "street_hint": "Streets run round the ring. Street 1 is at the ship's glass front.",
     "take_bunk": "Take a bunk",
     "take_bunk_hint": "Gives you a bunk in the barracks. When a home is free you can move there.",
+    "tip": "Pick which home on the ship is yours. Under the map is an example of the game's Your home page; the game itself runs in the desktop app.",
     "total_bunks": "{{free}} of {{all}} bunks free",
     "total_homes": "{{free}} of {{all}} homes free",
     "total_waiting": {

@@ -499,10 +499,18 @@
     }
     if (chosen < 0) chosen = mine >= 0 ? mine : M.nearestSquare(plan, st);
     box.hidden = false;
-    if (first) { look = colours(); size(); }
+    if (first) { look = colours(); size(); tip(); }
     paintWords();
     paint();
     tickWait();
+  }
+
+  /** The page's tip speaks of the map only once there is one. */
+  function tip() {
+    const e = document.querySelector('.eli5-simple');
+    if (!e) return;
+    e.setAttribute('data-i18n', 'home_map.tip');
+    e.textContent = T('tip');
   }
 
   /** Why the server did not do it, in this site's words; one it has no words for as the server says it. */
