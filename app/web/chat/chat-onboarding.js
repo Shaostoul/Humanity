@@ -155,7 +155,7 @@ function buildStep(step, mnemonic, phraseLocked, steps) {
   const onLanguage = steps[step] === stepLanguage;
 
   return `
-    <div style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-3xl);
+    <div style="background:var(--bg-secondary);border:var(--line);border-radius:var(--radius-lg);padding:var(--space-3xl);
                 width:100%;max-width:580px;font-family:'Segoe UI',system-ui,sans-serif;
                 color:var(--text);max-height:92vh;overflow-y:auto;box-sizing:border-box;">
 
@@ -172,7 +172,7 @@ function buildStep(step, mnemonic, phraseLocked, steps) {
         </button>
         <div style="display:flex;gap:var(--space-lg)">
           ${!isFirst ? `<button id="ob-prev"
-            style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);min-height:var(--touch-target);
+            style="background:none;border:var(--line);color:var(--text-muted);border-radius:var(--radius);min-height:var(--touch-target);
                    padding:var(--space-md) var(--space-xl);font-size:.85rem;cursor:pointer">← ${obEsc(i18n.t('onboarding.back'))}</button>` : ''}
           <button id="ob-next"${onLanguage ? ` data-i18n-tip="onboarding.language_continue_hint" data-tip-desc="${obEsc(window.i18n.t("onboarding.language_continue_hint"))}"` : ''}
             style="background:var(--accent);color:var(--text-on-accent);border:none;border-radius:var(--radius);min-height:var(--touch-target);
@@ -193,14 +193,14 @@ function step0() {
       ${wordsWithMarkup(i18n.t('onboarding.wizard.welcome_intro'), { identity: `<strong style="color:var(--text)">${obEsc(i18n.t('onboarding.wizard.welcome_identity'))}</strong>` })}
     </p>
 
-    <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-xl) var(--space-2xl);margin-bottom:var(--space-xl)">
+    <div style="background:var(--bg);border:var(--line);border-radius:var(--radius-lg);padding:var(--space-xl) var(--space-2xl);margin-bottom:var(--space-xl)">
       <p style="font-size:.85rem;color:var(--text-secondary);margin:0 0 var(--space-lg);font-weight:600">🤔 ${obEsc(i18n.t('onboarding.wizard.no_password'))}</p>
       <p style="font-size:.82rem;color:var(--text-muted);line-height:1.6;margin:0">
         ${wordsWithMarkup(i18n.t('onboarding.wizard.no_password_body'), { key: `<strong style="color:var(--text)">${obEsc(i18n.t('onboarding.wizard.secret_key'))}</strong>` })}
       </p>
     </div>
 
-    <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-xl) var(--space-2xl)">
+    <div style="background:var(--bg);border:var(--line);border-radius:var(--radius-lg);padding:var(--space-xl) var(--space-2xl)">
       <p style="font-size:.85rem;color:var(--text-secondary);margin:0 0 var(--space-lg);font-weight:600">✅ ${obEsc(i18n.t('onboarding.wizard.means_title'))}</p>
       <ul style="font-size:.82rem;color:var(--text-muted);line-height:1.7;margin:0;padding-left:var(--space-2xl)">
         <li>${obEsc(i18n.t('onboarding.wizard.means_no_company'))}</li>
@@ -214,12 +214,12 @@ function step0() {
     <!-- Escape hatch: this device auto-made a fresh identity, but the user may
          already BE someone on another device (phone joining an existing PC
          identity). Offer to link instead of walking them through a throwaway. -->
-    <div style="border-top:1px solid var(--border);margin-top:var(--space-xl);padding-top:var(--space-xl);text-align:center">
+    <div style="border-top:var(--line);margin-top:var(--space-xl);padding-top:var(--space-xl);text-align:center">
       <p style="font-size:.78rem;color:var(--text-muted);margin:0 0 var(--space-md)">
         ${obEsc(i18n.t('onboarding.wizard.already_have'))}
       </p>
       <button id="ob-link-existing"
-        style="background:none;border:1px solid var(--border);color:var(--accent);border-radius:var(--radius);
+        style="background:none;border:var(--line);color:var(--accent);border-radius:var(--radius);
                padding:var(--space-md) var(--space-xl);font-size:.82rem;font-weight:600;cursor:pointer">
         🔗 ${obEsc(i18n.t('onboarding.wizard.link_instead'))}
       </button>
@@ -256,7 +256,7 @@ function step1(mnemonic, phraseLocked) {
   // livestream or a stranger looking on never sees them by accident.
   const wordGrid = words.length === 24
     ? `<div id="ob-phrase-cover" style="margin:var(--space-lg) 0"></div>`
-    : `<div style="background:var(--bg-secondary);border:1px dashed var(--border);border-radius:var(--radius);padding:var(--space-xl);
+    : `<div style="background:var(--bg-secondary);border:var(--line-width) dashed var(--border);border-radius:var(--radius);padding:var(--space-xl);
                    font-size:.8rem;color:var(--text-muted);margin:var(--space-lg) 0;text-align:center">
          ${wordsWithMarkup(i18n.t('onboarding.wizard.phrase_unavailable'), { backup: `<strong>${obEsc(i18n.t('chat.identity_menu.encrypted_backup'))}</strong>` })}
        </div>`;
@@ -277,38 +277,38 @@ function step1(mnemonic, phraseLocked) {
     <p style="font-size:.75rem;color:var(--text-muted);margin:0 0 var(--space-lg)">${obEsc(i18n.t('onboarding.wizard.choose_backup'))}</p>
 
     <!-- Option A: Paper -->
-    <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-xl) var(--space-xl);margin-bottom:var(--space-md)">
+    <div style="background:var(--bg);border:var(--line);border-radius:var(--radius-lg);padding:var(--space-xl) var(--space-xl);margin-bottom:var(--space-md)">
       <p style="font-size:.82rem;color:var(--text);font-weight:700;margin:0 0 var(--space-sm)">📝 ${obEsc(i18n.t('onboarding.wizard.paper'))}</p>
       <p style="font-size:.76rem;color:var(--text-muted);line-height:1.5;margin:0 0 var(--space-md)">
         ${obEsc(i18n.t('onboarding.wizard.paper_body'))}
       </p>
       <div style="display:flex;align-items:center;gap:var(--space-lg)">
         <button id="ob-copy-btn"
-          style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);
+          style="background:none;border:var(--line);color:var(--text-muted);border-radius:var(--radius);
                  padding:var(--space-sm) var(--space-xl);font-size:.75rem;cursor:pointer">📋 ${obEsc(i18n.t('onboarding.wizard.copy_words'))}</button>
         <span id="ob-copy-msg" style="font-size:.7rem;color:var(--success)"></span>
       </div>
     </div>
 
     <!-- Option B: Encrypted file -->
-    <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-xl) var(--space-xl);margin-bottom:var(--space-md)">
+    <div style="background:var(--bg);border:var(--line);border-radius:var(--radius-lg);padding:var(--space-xl) var(--space-xl);margin-bottom:var(--space-md)">
       <p style="font-size:.82rem;color:var(--text);font-weight:700;margin:0 0 var(--space-sm)">💾 ${obEsc(i18n.t('onboarding.wizard.file'))}</p>
       <p style="font-size:.76rem;color:var(--text-muted);line-height:1.5;margin:0 0 var(--space-md)">
         ${wordsWithMarkup(i18n.t('onboarding.wizard.file_body'), { warning: `<strong style="color:var(--text-muted)">${obEsc(i18n.t('onboarding.wizard.file_apart'))}</strong>` })}
       </p>
       <div style="display:flex;gap:var(--space-md);align-items:center;flex-wrap:wrap">
         <input id="ob-enc-pass" type="password" placeholder="${obEsc(i18n.t('onboarding.wizard.file_passphrase'))}" autocomplete="new-password"
-          style="flex:1;min-width:140px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius);
+          style="flex:1;min-width:140px;background:var(--bg-secondary);border:var(--line);border-radius:var(--radius);
                  padding:var(--space-sm) var(--space-lg);color:var(--text);font-size:.78rem;outline:none">
         <button id="ob-enc-btn"
-          style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);
+          style="background:none;border:var(--line);color:var(--text-muted);border-radius:var(--radius);
                  padding:var(--space-sm) var(--space-xl);font-size:.75rem;cursor:pointer;white-space:nowrap">💾 ${obEsc(i18n.t('nav.download'))}</button>
         <span id="ob-enc-msg" style="font-size:.7rem;color:var(--success);width:100%"></span>
       </div>
     </div>
 
     <!-- Option C: Password manager -->
-    <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-xl) var(--space-xl)">
+    <div style="background:var(--bg);border:var(--line);border-radius:var(--radius-lg);padding:var(--space-xl) var(--space-xl)">
       <p style="font-size:.82rem;color:var(--text);font-weight:700;margin:0 0 var(--space-sm)">🔐 ${obEsc(i18n.t('onboarding.wizard.manager'))}</p>
       <p style="font-size:.76rem;color:var(--text-muted);line-height:1.5;margin:0 0 var(--space-md)">
         ${wordsWithMarkup(i18n.t('onboarding.wizard.manager_body'), { first: '<a translate="no" href="https://bitwarden.com" target="_blank" rel="noopener" style="color:var(--accent)">Bitwarden</a>', second: '<strong translate="no" style="color:var(--text-muted)">1Password</strong>', note: `<em>${obEsc(i18n.t('onboarding.wizard.manager_note'))}</em>` })}
@@ -316,7 +316,7 @@ function step1(mnemonic, phraseLocked) {
       </p>
       <div style="display:flex;align-items:center;gap:var(--space-lg)">
         <button id="ob-pm-btn"
-          style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);
+          style="background:none;border:var(--line);color:var(--text-muted);border-radius:var(--radius);
                  padding:var(--space-sm) var(--space-xl);font-size:.75rem;cursor:pointer">📋 ${obEsc(i18n.t('onboarding.wizard.manager_copy'))}</button>
         <span id="ob-pm-msg" style="font-size:.7rem;color:var(--success)"></span>
       </div>
@@ -389,21 +389,21 @@ function step2() {
     </p>
 
     <div style="display:grid;gap:var(--space-lg)">
-      <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-xl) var(--space-xl)">
+      <div style="background:var(--bg);border:var(--line);border-radius:var(--radius-lg);padding:var(--space-xl) var(--space-xl)">
         <p style="font-size:.85rem;color:var(--text);font-weight:600;margin:0 0 var(--space-sm)">💬 ${obEsc(i18n.t('onboarding.wizard.private'))}</p>
         <p style="font-size:.8rem;color:var(--text-muted);line-height:1.5;margin:0">
           ${obEsc(i18n.t('onboarding.wizard.private_body'))}
         </p>
       </div>
 
-      <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-xl) var(--space-xl)">
+      <div style="background:var(--bg);border:var(--line);border-radius:var(--radius-lg);padding:var(--space-xl) var(--space-xl)">
         <p style="font-size:.85rem;color:var(--text);font-weight:600;margin:0 0 var(--space-sm)">🚫 ${obEsc(i18n.t('onboarding.wizard.no_feed'))}</p>
         <p style="font-size:.8rem;color:var(--text-muted);line-height:1.5;margin:0">
           ${obEsc(i18n.t('onboarding.wizard.no_feed_body'))}
         </p>
       </div>
 
-      <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-xl) var(--space-xl)">
+      <div style="background:var(--bg);border:var(--line);border-radius:var(--radius-lg);padding:var(--space-xl) var(--space-xl)">
         <p style="font-size:.85rem;color:var(--text);font-weight:600;margin:0 0 var(--space-sm)">🤝 ${obEsc(i18n.t('onboarding.wizard.owned'))}</p>
         <p style="font-size:.8rem;color:var(--text-muted);line-height:1.5;margin:0">
           ${obEsc(i18n.t('onboarding.wizard.owned_body'))}
@@ -422,7 +422,7 @@ function step3() {
     </p>
 
     <div style="display:grid;gap:var(--space-lg)">
-      <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-xl) var(--space-xl);display:flex;gap:var(--space-lg)">
+      <div style="background:var(--bg);border:var(--line);border-radius:var(--radius-lg);padding:var(--space-xl) var(--space-xl);display:flex;gap:var(--space-lg)">
         <span style="font-size:1.4rem;flex-shrink:0">💬</span>
         <div>
           <p style="font-size:.85rem;color:var(--text);font-weight:600;margin:0 0 var(--space-sm)">${obEsc(i18n.t('onboarding.wizard.channel'))}</p>
@@ -432,7 +432,7 @@ function step3() {
         </div>
       </div>
 
-      <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-xl) var(--space-xl);display:flex;gap:var(--space-lg)">
+      <div style="background:var(--bg);border:var(--line);border-radius:var(--radius-lg);padding:var(--space-xl) var(--space-xl);display:flex;gap:var(--space-lg)">
         <span style="font-size:1.4rem;flex-shrink:0">📮</span>
         <div>
           <p style="font-size:.85rem;color:var(--text);font-weight:600;margin:0 0 var(--space-sm)">${obEsc(i18n.t('chat.page.panel_title_dms'))}</p>
@@ -442,7 +442,7 @@ function step3() {
         </div>
       </div>
 
-      <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-xl) var(--space-xl);display:flex;gap:var(--space-lg)">
+      <div style="background:var(--bg);border:var(--line);border-radius:var(--radius-lg);padding:var(--space-xl) var(--space-xl);display:flex;gap:var(--space-lg)">
         <span style="font-size:1.4rem;flex-shrink:0">🪪</span>
         <div>
           <p style="font-size:.85rem;color:var(--text);font-weight:600;margin:0 0 var(--space-sm)">${obEsc(i18n.t('onboarding.wizard.cards'))}</p>
@@ -452,7 +452,7 @@ function step3() {
         </div>
       </div>
 
-      <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-xl) var(--space-xl);display:flex;gap:var(--space-lg)">
+      <div style="background:var(--bg);border:var(--line);border-radius:var(--radius-lg);padding:var(--space-xl) var(--space-xl);display:flex;gap:var(--space-lg)">
         <span style="font-size:1.4rem;flex-shrink:0">✏️</span>
         <div>
           <p style="font-size:.85rem;color:var(--text);font-weight:600;margin:0 0 var(--space-sm)">${obEsc(i18n.t('onboarding.wizard.profile'))}</p>
@@ -474,35 +474,35 @@ function step4() {
       ${obEsc(i18n.t('onboarding.wizard.ready_body'))}
     </p>
 
-    ${pubKey ? `<div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-lg) var(--space-xl);margin-bottom:var(--space-xl);font-size:.75rem;color:var(--text-muted)">
+    ${pubKey ? `<div style="background:var(--bg);border:var(--line);border-radius:var(--radius);padding:var(--space-lg) var(--space-xl);margin-bottom:var(--space-xl);font-size:.75rem;color:var(--text-muted)">
       ${wordsWithMarkup(i18n.t('onboarding.wizard.public_id'), { id: `<code style="color:var(--text-muted)">${pubKey}…</code>` })}
       <br><span style="font-size:.68rem;color:var(--text-muted)">${obEsc(i18n.t('onboarding.wizard.public_id_note'))}</span>
     </div>` : ''}
 
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-md);margin-bottom:var(--space-xl)">
       <button ${hosOn.attr('click', `openSeedPhraseModal()`)} id="ob-seed-btn"
-        style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-lg);
+        style="background:var(--bg);border:var(--line);border-radius:var(--radius-lg);padding:var(--space-lg);
                color:var(--accent);font-size:.8rem;font-weight:600;cursor:pointer;text-align:left">
         🔑 ${obEsc(i18n.t('onboarding.wizard.view_phrase'))}<br>
-        <span style="font-size:.7rem;color:var(--text-muted);font-weight:400">${obEsc(i18n.t('onboarding.wizard.view_phrase_note'))}</span>
+        <span style="font-size:.7rem;color:var(--text-muted);font-weight:var(--text-weight)">${obEsc(i18n.t('onboarding.wizard.view_phrase_note'))}</span>
       </button>
       <button ${hosOn.attr('click', `openEncryptedBackupModal()`)} id="ob-bkp-btn"
-        style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-lg);
+        style="background:var(--bg);border:var(--line);border-radius:var(--radius-lg);padding:var(--space-lg);
                color:var(--text);font-size:.8rem;font-weight:600;cursor:pointer;text-align:left">
         🔑 ${obEsc(i18n.t('chat.identity_menu.encrypted_backup'))}<br>
-        <span style="font-size:.7rem;color:var(--text-muted);font-weight:400">${obEsc(i18n.t('onboarding.wizard.backup_note'))}</span>
+        <span style="font-size:.7rem;color:var(--text-muted);font-weight:var(--text-weight)">${obEsc(i18n.t('onboarding.wizard.backup_note'))}</span>
       </button>
       <button ${hosOn.attr('click', `openEditProfileModal()`)} id="ob-prof-btn"
-        style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-lg);
+        style="background:var(--bg);border:var(--line);border-radius:var(--radius-lg);padding:var(--space-lg);
                color:var(--text);font-size:.8rem;font-weight:600;cursor:pointer;text-align:left">
         ✏️ ${obEsc(i18n.t('onboarding.wizard.edit_profile'))}<br>
-        <span style="font-size:.7rem;color:var(--text-muted);font-weight:400">${obEsc(i18n.t('onboarding.wizard.edit_profile_note'))}</span>
+        <span style="font-size:.7rem;color:var(--text-muted);font-weight:var(--text-weight)">${obEsc(i18n.t('onboarding.wizard.edit_profile_note'))}</span>
       </button>
       <button ${hosOn.attr('click', `openKeyProtectionModal()`)} id="ob-kp-btn"
-        style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-lg);
+        style="background:var(--bg);border:var(--line);border-radius:var(--radius-lg);padding:var(--space-lg);
                color:var(--text);font-size:.8rem;font-weight:600;cursor:pointer;text-align:left">
         🔒 ${obEsc(i18n.t('onboarding.wizard.protect'))}<br>
-        <span style="font-size:.7rem;color:var(--text-muted);font-weight:400">${obEsc(i18n.t('onboarding.wizard.protect_note'))}</span>
+        <span style="font-size:.7rem;color:var(--text-muted);font-weight:var(--text-weight)">${obEsc(i18n.t('onboarding.wizard.protect_note'))}</span>
       </button>
     </div>
 
