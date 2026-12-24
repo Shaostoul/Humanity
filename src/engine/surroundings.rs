@@ -22,6 +22,7 @@
 //! game.log and the second as `cpu.surroundings`. Asked for again only `MOVED_M` further on, so walking to and fro over
 //! one spot asks for nothing.
 
+use std::cell::RefCell;
 use std::sync::mpsc;
 use std::sync::Arc;
 use std::time::Instant;
@@ -46,7 +47,13 @@ pub(crate) struct Surroundings {
     drawn: Option<Arc<NeighbourView>>,
     /// The next ones, on their way.
     making: Option<mpsc::Receiver<Made>>,
+    /// The homes round you for whoever asks every frame (`view`), and what they were asked for.
+    /// reuse: site: the neighbours a frame asks for.
+    asked: RefCell<Option<(Asked, Arc<NeighbourView>)>>,
 }
+
+/// The ship as it is (`BuildArea::ship_rev`), where on it you stand, and the finishes as edited.
+type Asked = (u64, (u32, u32), u64);
 
 /// The homes round a spot, ready to put in place.
 struct Made {
@@ -112,6 +119,21 @@ fn off(a: (f32, f32), b: (f32, f32)) -> f32 {
 }
 
 impl Surroundings {
+    /// The neighbours of the ship aboard (`neighbour_view`), which knows an unchanged ship only by looking at every plot and
+    /// room of it: asked again once the ship has changed, or the homes round you have.
+    pub(crate) fn view(&self, build: &crate::gui::areas::build::BuildArea) -> Option<Arc<NeighbourView>> {
+        let ship = build.ship_structure.as_ref()?;
+        let (x, z) = ship.stands_round();
+        let now: Asked = (build.ship_rev, (x.to_bits(), z.to_bits()), humanity_ship::home_variety::finish_edits());
+        let mut asked = self.asked.borrow_mut();
+        if let Some((_, view)) = asked.as_ref().filter(|(had, _)| humanity_core::reuse::keeps(Some(*had), now, humanity_core::reuse::enabled())) {
+            return Some(view.clone());
+        }
+        let view = neighbour_view(ship);
+        *asked = Some((now, view.clone()));
+        Some(view)
+    }
+
     /// Others are on their way: a picture asked for now waits for them (engine/ipc.rs).
     pub(crate) fn on_their_way(&self) -> bool {
         self.making.is_some()

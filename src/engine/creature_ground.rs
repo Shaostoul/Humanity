@@ -61,7 +61,7 @@ pub(crate) fn refresh(state: &mut EngineState) {
     let near = |w: &WallSegment| all_near(w.a, w.b);
     let ship = state.gui_state.build.ship_structure.as_ref();
     let mut walls: Vec<WallSegment> = state.wall_colliders.iter().chain(&state.shut_doors).filter(|w| near(w)).copied().collect();
-    walls.extend(crate::engine::footing::shut_gates(ship, &state.elevator_state, false).into_iter().filter(|w| near(w)));
+    walls.extend(crate::engine::footing::shut_gates(state.gui_state.build.ship_zones(), &state.elevator_state, false).into_iter().filter(|w| near(w)));
 
     // Each storey a creature stands on: its floors, and the built pieces a body there meets.
     let blueprints = state.data_store.get::<humanity_systems::construction::BlueprintRegistry>("blueprint_registry");

@@ -45,7 +45,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // The elevators' landing doors and the ladder hatches' gates (ship homes
         // increment 7, engine/footing.rs `shut_gates`).
         doors.extend(crate::engine::footing::shut_gates(
-            state.gui_state.build.ship_structure.as_ref(),
+            state.gui_state.build.ship_zones(),
             &state.elevator_state,
             state.controller.on_ladder(state.camera.position.y),
         ));

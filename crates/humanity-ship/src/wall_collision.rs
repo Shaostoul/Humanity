@@ -673,7 +673,8 @@ fn ship_segments_impl(ship: &crate::ship_structure::ShipStructure, sight: bool, 
     // even asked for when there are none.
     let view = (neighbours || !open.is_empty()).then(|| crate::neighbours::neighbour_view(ship));
     let neighbours = view.as_ref().map(|v| (v, neighbours));
-    let runs = ship.corridor_runs();
+    let (runs, index) = (ship.corridor_runs(), crate::zone_finder::ZoneIndex::of(ship));
+    let at = index.on(ship);
     for (zi, zone) in ship.zones.iter().enumerate() {
         // A home put away stops nobody (ship homes increment 2, `ShipStructure::put_home_away`):
         // collision tests x and z only, so its walls would stand in the ship's own footprint.
@@ -682,7 +683,7 @@ fn ship_segments_impl(ship: &crate::ship_structure::ShipStructure, sight: bool, 
             continue;
         }
         let origin = Vec3::new(zone.origin.0, zone.origin.1, zone.origin.2);
-        let mut cuts = ship.shell_cuts_by(zi, &runs);
+        let mut cuts = ship.shell_cuts_by(&at, zi, &runs);
         match neighbours {
             Some((n, true)) => cuts.extend(n.zone_cuts(zi)),
             Some((n, false)) => cuts.extend(n.zone_cuts_of(zi, open)),

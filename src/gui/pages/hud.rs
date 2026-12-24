@@ -1017,7 +1017,7 @@ pub fn draw(
             // (`chat::draw_ingame_chat`) covers this corner and the player is typing, not walking;
             // before BUG-236 the card's lines showed past the panel's edge.
             if !state.chat.chat_input_active {
-                let current_room_info = room_card_at(&state.world.room_bounds, state.build.ship_structure.as_ref(), &state.prefs.keybinds, cam_pos);
+                let current_room_info = room_card_at(&state.world.room_bounds, state.build.ship_zones(), &state.prefs.keybinds, cam_pos);
                 // In a tram or on its platform, where it goes and when (engine/trams.rs).
                 if let Some(room) = state.world.tram_card.as_ref().or(current_room_info.as_deref()) {
                     let base = Pos2::new(screen.left() + ROOM_CARD_X, room_card_base(screen, feed_block));
@@ -1094,11 +1094,11 @@ fn room_near(rooms: &[humanity_ship::room_types::RoomBounds], eye: Vec3, reach: 
 /// it stands in; it names the elevator the whole ride now.
 pub(crate) fn room_card_at<'a>(
     rooms: &'a [humanity_ship::room_types::RoomBounds],
-    ship: Option<&humanity_ship::ship_structure::ShipStructure>,
+    ship: Option<impl Into<humanity_ship::zone_finder::Zones<'a>>>,
     keys: &humanity_core::input::bindings::Keybinds,
     eye: Vec3,
 ) -> Option<std::borrow::Cow<'a, humanity_ship::room_types::RoomBounds>> {
-    if let Some(card) = ship.and_then(|s| lift_card(s, rooms, keys, eye)) {
+    if let Some(card) = ship.and_then(|s| lift_card(s.into(), rooms, keys, eye)) {
         return Some(std::borrow::Cow::Owned(card));
     }
     room_at(rooms, eye).map(std::borrow::Cow::Borrowed)
@@ -1116,7 +1116,7 @@ const LIFT_STOP_ROOM_M: f32 = 2.0;
 /// Sprint, Shift, down one). An elevator with one stop goes nowhere, so its card says only its
 /// name. Its box is the shaft's, for the probe's floor; it opens no page.
 pub(crate) fn lift_card(
-    ship: &humanity_ship::ship_structure::ShipStructure,
+    ship: humanity_ship::zone_finder::Zones,
     rooms: &[humanity_ship::room_types::RoomBounds],
     keys: &humanity_core::input::bindings::Keybinds,
     eye: Vec3,
@@ -1129,7 +1129,7 @@ pub(crate) fn lift_card(
             continue;
         }
         // Keyed by the zone's id since the elevator-key follow-up (`ship::lifts::LiftKey`).
-        let Some(zone) = ship.zones.iter().find(|z| z.id == lift.key.0) else { continue };
+        let Some(zone) = ship.index_of(&lift.key.0).map(|zi| &ship.ship.zones[zi]) else { continue };
         let oy = zone.origin_vec().y;
         let storeys = zone.body.storeys();
         let top_stop = lift.stops.last().copied().unwrap_or(0.0);

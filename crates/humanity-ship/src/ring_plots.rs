@@ -427,11 +427,11 @@ fn layout(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPl
         // Its street past it: the first part from the spine, the second on the spine's other side, which runs
         // on over the spine's verge to its paving, and the rest counted on round the ring from there.
         let z = floor.plate(floor.plate_of(cell.col)).z[0] as f32;
-        let mut st = street(pair + u64::from(odd), if cell.col == last { around + VERGE_M } else { around })?;
-        if cell.col != 0 {
-            st.id += &format!("-part-{}", if cell.col == last { 2 } else { cell.col + 2 });
-            st.origin.2 = z;
-        }
+        let path_no = pair + u64::from(odd);
+        let id = match cell.col {
+            0 => format!("street-{path_no}"),
+            c => format!("street-{path_no}-part-{}", if c == last { 2 } else { c + 2 }),
+        };
         plots.push(Plot {
             id: cell.to_string(),
             parent: None,
@@ -439,7 +439,7 @@ fn layout(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPl
             origin: (x_of(cell.row), 0.0, z),
             size: (along, PLOT_HEIGHT_M, around),
             door: PlotDoor {
-                zone: st.id.clone(),
+                zone: id.clone(),
                 lat: z + door_z,
                 width: crate::ship_structure::default_corridor_width(),
                 door_width: crate::ship_structure::default_corridor_door_width(),
@@ -450,7 +450,10 @@ fn layout(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPl
             neighbourhood: String::new(),
         });
         // One street has homes on both its sides.
-        if streets.insert(st.id.clone()) {
+        if streets.insert(id.clone()) {
+            let mut st = street(path_no, if cell.col == last { around + VERGE_M } else { around })?;
+            st.id = id;
+            st.origin.2 = z;
             zones.push(st);
         }
         if !used.contains(&pair) {

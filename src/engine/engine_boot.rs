@@ -401,6 +401,7 @@ impl EngineState {
             solar_orbit_paths_at: None,
             shells: Default::default(),
             surroundings: Default::default(),
+            quest_places: None,
             placeholder_objects: Vec::new(),
             machine_objects: Vec::new(),
             decoration_objects: Vec::new(),

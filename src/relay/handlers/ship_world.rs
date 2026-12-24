@@ -105,9 +105,14 @@ pub fn shared_rooms(ship: &ShipStructure) -> Vec<ShipRoom> {
         });
     }
     // Corridors between zones, both ways, named by which way they run.
-    let zone_ids: Vec<String> = kept.iter().map(|&i| ship.zones[i].id.clone()).collect();
+    // With many columns of homes open there are thousands of rooms, so where each is is looked up, never looked for.
+    let index = humanity_ship::zone_finder::ZoneIndex::of(ship);
+    let finder = index.on(ship);
+    let mut room_of = vec![None; ship.zones.len()];
+    kept.iter().enumerate().for_each(|(ri, &zi)| room_of[zi] = Some(ri));
+    let room = |zone: &str| finder.index_of(zone).and_then(|zi| room_of[zi]);
     for c in &ship.corridors {
-        let (Some(a), Some(b)) = (zone_ids.iter().position(|i| *i == c.from_zone), zone_ids.iter().position(|i| *i == c.to_zone)) else {
+        let (Some(a), Some(b)) = (room(&c.from_zone), room(&c.to_zone)) else {
             continue;
         };
         let (ca, cb) = (centre_xz(&rooms[a]), centre_xz(&rooms[b]));
@@ -120,18 +125,18 @@ pub fn shared_rooms(ship: &ShipStructure) -> Vec<ShipRoom> {
     // its alleys and its green from 2026-11-13 until the draft homes went on 2026-12-11), each way
     // once, as the client's place list joins them.
     for (ri, &zi) in kept.iter().enumerate() {
-        for (zj, _) in ship.open_span_joins(zi) {
-            let Some(rj) = kept.iter().position(|&k| k == zj) else { continue };
-            if rooms[ri].doors.iter().any(|d| d.connects_to == zone_ids[rj]) {
+        for (zj, _) in ship.open_span_joins_by(&finder, zi) {
+            let Some(rj) = room_of[zj] else { continue };
+            if rooms[ri].doors.iter().any(|d| d.connects_to == ship.zones[zj].id) {
                 continue;
             }
             let (ca, cb) = (centre_xz(&rooms[ri]), centre_xz(&rooms[rj]));
-            rooms[ri].doors.push(DoorDef { connects_to: zone_ids[rj].clone(), direction: compass(cb.0 - ca.0, cb.1 - ca.1).to_string() });
+            rooms[ri].doors.push(DoorDef { connects_to: ship.zones[zj].id.clone(), direction: compass(cb.0 - ca.0, cb.1 - ca.1).to_string() });
         }
     }
     // The plots' doors: a home's corridor opens on a shared zone.
     for p in &ship.plots {
-        let Some(zi) = zone_ids.iter().position(|i| *i == p.door.zone) else { continue };
+        let Some(zi) = room(&p.door.zone) else { continue };
         let cz = centre_xz(&rooms[zi]);
         let cp = (p.origin.0 + p.size.0 * 0.5, p.origin.2 + p.size.2 * 0.5);
         rooms[zi].doors.push(DoorDef { connects_to: format!("plot:{}", p.id), direction: compass(cp.0 - cz.0, cp.1 - cz.1).to_string() });

@@ -87,7 +87,8 @@ server's shared world.
 `placement.rs` answers it for the ghost, and E builds exactly the ghost's pose:
 
 - **The grid:** x and z snap to the metre grid (`GRID_M` 1 m; walls are 4 m, so a 4 m room lines
-  up), from the ground point the look ray meets (`aim_point_on_ground`), kept 1.5 to 8 m away
+  up), laid aboard from the corner of the plot or shared space aimed into (`grid_corner`, 2026-12-23: a plot
+  lies anywhere on the ring, and its house stands whole metres from its corner), from the ground point the look ray meets (`aim_point_on_ground`), kept 1.5 to 8 m away
   (`MIN_REACH_M`, `MAX_REACH_M`); looking level or up places it 4 m ahead (`DEFAULT_REACH_M`).
 - **Turning:** quarter turns about the vertical (`quarter_turn`), R while placing.
 - **Resting:** a blueprint with `mount: Floor` (the default) stands on the floor; one with

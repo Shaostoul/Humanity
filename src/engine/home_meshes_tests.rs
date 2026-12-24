@@ -49,7 +49,9 @@ fn the_open_plot_you_stand_in_is_lit_and_on_nobodys_meter() {
 
     let lit = opened(closed.clone(), &["r0-32-0"], Some("r0-32-0"));
     let after = home_lights(Some(&lit), Vec::new(), true);
-    let design = HomeDesign::built_in_ref("homestead").expect("the homestead is built in");
+    // The model home drawn there.
+    let view = humanity_ship::neighbours::neighbour_view(&lit);
+    let design = view.neighbours.iter().find(|n| n.plot.id == "r0-32-0").expect("r0-32-0 stands beside r0-30-0").design;
     let p1 = lit.plots.iter().find(|p| p.id == "r0-32-0").expect("r0-32-0");
     let want = placed_room_lights(&design.body.lights, Vec3::new(p1.origin.0, p1.origin.1, p1.origin.2));
     let switched_on = design.body.lights.iter().filter(|l| l.on).count();

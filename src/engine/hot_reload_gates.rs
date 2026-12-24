@@ -68,6 +68,7 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     if crate::engine::save_slot::live_carries(humanity_ship::starts::HomeContent::ShowcaseGarden) {
         crate::engine::ipc::auto_seed_showcase(state);
     }
+    state.gui_state.build.index_ship(&state.gui_state.world.room_bounds);
     // The plants' meshes are drawing: rebuilt only with the view's GPU (the headless sim runner,
     // increment 4). Without one the signature (`plant_mesh_sig`) stays behind the farm's growth, the
     // dirty flag a view that has a GPU rebuilds from. The same until the world's renderer is built

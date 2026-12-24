@@ -4697,7 +4697,7 @@ mod tests {
 
     /// A HOUSEHOLD PERMIT LETS ITS HOLDER BUILD, AND TAKE DOWN ONLY THEIR OWN (ship homes section
     /// 4; the permit is checked without being stored, pq_crypto.rs `verify_plot_permit`). Ann
-    /// holds r0-32-0, Cy r0-32-251 and Bo r0-30-0. Ann signs Bo a 30-day permit for r0-32-0, naming THIS relay's own
+    /// holds r0-32-0, Cy r0-32-251 and Bo r0-33-0. Ann signs Bo a 30-day permit for r0-32-0, naming THIS relay's own
     /// did:hum (its /api/server-info `server_did`): Bo's foundation on r0-32-0 is kept and is his
     /// (`mine`); he cannot take down the foundation Ann put up beside it (`not_your_piece`), and
     /// she can take down his. Refused, each with its own `why`, and nothing kept: a permit that has
@@ -4717,7 +4717,7 @@ mod tests {
         let (mut ann, ann_key, _) = joiner(&state, port, 46, "PermitAnn").await;
         let (cy, cy_key, _) = joiner(&state, port, 47, "PermitCy").await;
         let (mut bo, bo_key, bo_plot) = joiner(&state, port, 48, "PermitBo").await;
-        assert_eq!(bo_plot.as_deref(), Some("r0-30-0"), "Ann r0-32-0, Cy r0-32-251, Bo r0-30-0");
+        assert_eq!(bo_plot.as_deref(), Some("r0-33-0"), "Ann r0-32-0, Cy r0-32-251, Bo r0-33-0");
         let here = crate::relay::audience::test_pass_audience(&state); // a name of this relay any client may use
         let bo_did = crate::relay::storage::plot_owner_id(&bo_key);
         let now = unix_now();
@@ -4923,7 +4923,7 @@ mod tests {
     }
 
     /// A PERMIT CHECK NEVER ANSWERS ABOUT SOMEONE ELSE'S PERMIT (ship homes 5b, plan section 3.11).
-    /// Ann holds r0-32-0, Bo r0-32-251 and Cy r0-30-0. Cy holds three permits for r0-32-0: one from Ann; one from Dee,
+    /// Ann holds r0-32-0, Bo r0-32-251 and Cy r0-33-0. Cy holds three permits for r0-32-0: one from Ann; one from Dee,
     /// who holds no plot; and one Ann gave and then took back (`cert_revoke` on her own socket,
     /// answered `cert_revoked`). Cy, whose permits they are, is told the truth about each: it
     /// works, `permit_not_from_holder`, `permit_withdrawn`. Bo shows the same three and is told
@@ -4943,7 +4943,7 @@ mod tests {
         let (mut ann, ann_key, _) = joiner(&state, port, 93, "OthersAnn").await;
         let (mut bo, _, _) = joiner(&state, port, 94, "OthersBo").await;
         let (mut cy, cy_key, cy_plot) = joiner(&state, port, 95, "OthersCy").await;
-        assert_eq!(cy_plot.as_deref(), Some("r0-30-0"), "Ann r0-32-0, Bo r0-32-251, Cy r0-30-0");
+        assert_eq!(cy_plot.as_deref(), Some("r0-33-0"), "Ann r0-32-0, Bo r0-32-251, Cy r0-33-0");
         let dee_key = key_of_seed(96);
         let here = crate::relay::audience::test_pass_audience(&state); // a name of this relay any client may use
         let cy_did = crate::relay::storage::plot_owner_id(&cy_key);
@@ -5595,13 +5595,13 @@ mod tests {
     }
 
     /// GIVING BACK A PLOT TAKES DOWN WHAT STOOD ON IT (decision 2 of the increment 5 plan), and an
-    /// erased account's pieces come down wherever they stand. Ann holds r0-32-251, Bo r0-30-0, Cy r0-32-0; Ann and
-    /// Cy each give Bo a permit. On r0-32-251 stand Ann's foundation and Bo's wall; on r0-30-0 Bo's
+    /// erased account's pieces come down wherever they stand. Ann holds r0-32-251, Bo r0-33-0, Cy r0-32-0; Ann and
+    /// Cy each give Bo a permit. On r0-32-251 stand Ann's foundation and Bo's wall; on r0-33-0 Bo's
     /// foundation; on r0-32-0 Bo's wall and Cy's foundation. Ann steps out and an admin gives r0-32-251 back:
     /// the notice says the 2 pieces came down, r0-32-251 keeps no row, and Cy, with r0-32-251 in view, is sent
     /// its empty list. Bo erases his account: his plot's foundation comes down with the plot, his
     /// wall on Cy's plot comes down with the account, the receipt counts the 2, no row of his is
-    /// left, Cy's foundation stays, and Cy is sent the new lists of r0-30-0 and r0-32-0.
+    /// left, Cy's foundation stays, and Cy is sent the new lists of r0-33-0 and r0-32-0.
     ///
     /// Seen red 2026-10-05 with a released plot's pieces left standing (no `take_down_plot` in
     /// the admin's release by plot id): "the release takes p1's pieces down / left: [1, 3] /
@@ -5631,7 +5631,7 @@ mod tests {
         assert_eq!(answer(&mut ann, 1).await["type"], "game_built");
         send_json(&mut cy, build_msg(2, "plot:r0-32-0", "wood_foundation", [6.0, 0.0, 20.0], 0)).await;
         let cys = answer(&mut cy, 2).await["piece"]["piece_id"].as_u64().unwrap();
-        for (k, (frame, permit)) in [("plot:r0-32-251", Some(&from_ann)), ("plot:r0-30-0", None), ("plot:r0-32-0", Some(&from_cy))].into_iter().enumerate() {
+        for (k, (frame, permit)) in [("plot:r0-32-251", Some(&from_ann)), ("plot:r0-33-0", None), ("plot:r0-32-0", Some(&from_cy))].into_iter().enumerate() {
             later(&clock);
             let req = 10 + k as u32;
             let at = if permit.is_some() { [14.0, 0.2, 18.0] } else { [6.0, 0.0, 20.0] };
@@ -5666,9 +5666,9 @@ mod tests {
         let rows = state.db.load_world_pieces(&ship).unwrap();
         assert!(rows.iter().all(|p| p.owner_did != bo_did), "no row of Bo's is left: {rows:?}");
         assert_eq!(rows_in(&state, "plot:r0-32-0"), vec![cys], "Cy's foundation stays");
-        assert!(rows_in(&state, "plot:r0-30-0").is_empty(), "Bo's plot is empty");
-        let (_, p3, _) = whole_list(&mut cy, "plot:r0-30-0").await;
-        assert!(p3.is_empty(), "Cy is sent r0-30-0's empty list: {p3:?}");
+        assert!(rows_in(&state, "plot:r0-33-0").is_empty(), "Bo's plot is empty");
+        let (_, p3, _) = whole_list(&mut cy, "plot:r0-33-0").await;
+        assert!(p3.is_empty(), "Cy is sent r0-33-0's empty list: {p3:?}");
         let (_, p1, _) = whole_list(&mut cy, "plot:r0-32-0").await;
         assert_eq!(ids_of(&p1), vec![cys], "Cy is sent r0-32-0's list without Bo's wall");
         let still = state.game_world.read().await.pieces.pieces_in("plot:r0-32-0").iter().map(|p| p.piece_id).collect::<Vec<_>>();

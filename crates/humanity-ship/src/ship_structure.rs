@@ -46,6 +46,7 @@ use humanity_core::vertex::Vertex;
 use humanity_core::words;
 use crate::fibonacci::{floor_quad, wall_box, HomesteadMeshes, RoomInfo, TrimGroup};
 use crate::home_structure::{HomeStructure, ShellCut, Zone};
+use crate::zone_finder::{ZoneIndex, Zones};
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -191,7 +192,7 @@ pub struct OpenGround {
     pub lo: f32,
     pub hi: f32,
     /// Whether the walk is stopped at (`lo`, `hi`): not where another zone lies open there too (the
-    /// verge's end on Main Street).
+    /// verge's end on Main Street), which the stretch goes on to, a verge at most (`ShipStructure::open_past`).
     pub held: [bool; 2],
 }
 
@@ -1091,18 +1092,20 @@ impl ShipStructure {
                 return Err(format!("duplicate ship zone id '{}'", z.id));
             }
         }
+        let index = ZoneIndex::of(self);
+        let at = index.on(self);
         for (i, c) in self.corridors.iter().enumerate() {
-            self.corridor_geometry(c)
+            self.corridor_geometry_by(&at, c)
                 .map_err(|e| format!("corridor {i} ({} -> {}): {e}", c.from_zone, c.to_zone))?;
         }
-        self.validate_plots()?;
-        self.validate_overlaps()
+        self.validate_plots(&at)?;
+        self.validate_overlaps(&at)
     }
 
     /// Plot records: ids non-empty and unique, a size, a parent that exists and contains its
     /// child, a door corridor that resolves from the plot box to a shared zone, a default plot
     /// that exists, and (when assembled) a home that fits inside the plot it was put on.
-    fn validate_plots(&self) -> Result<(), String> {
+    fn validate_plots(&self, at: &Zones) -> Result<(), String> {
         let mut seen: std::collections::HashSet<&str> = std::collections::HashSet::new();
         for p in &self.plots {
             if p.id.trim().is_empty() {
@@ -1127,7 +1130,7 @@ impl ShipStructure {
             if p.door.zone == HOME_ZONE_ID {
                 return Err(format!("plot '{}' has its door on the home zone; a door goes to a shared zone", p.id));
             }
-            self.plot_door_geometry(p).map_err(|e| format!("plot '{}' door: {e}", p.id))?;
+            self.plot_door_geometry(at, p).map_err(|e| format!("plot '{}' door: {e}", p.id))?;
         }
         if let Some(d) = &self.default_plot {
             if !self.plots.iter().any(|p| &p.id == d) {
@@ -1158,7 +1161,7 @@ impl ShipStructure {
     /// when its home is not the one assembled. Touching faces are fine (a tube's mouth sits on
     /// a zone's wall). Exempt: a child plot inside its parent, and the assembled home's own
     /// corridor against the home's own plot. Districts are areas and are not checked.
-    fn validate_overlaps(&self) -> Result<(), String> {
+    fn validate_overlaps(&self, at: &Zones) -> Result<(), String> {
         let assembled_plot = self.home.as_ref().map(|a| a.plot.as_str());
         // (label, box, plot id it belongs to, is a tube from that plot's home)
         let mut items: Vec<(String, (Vec3, Vec3), Option<&str>, bool)> = Vec::new();
@@ -1172,7 +1175,7 @@ impl ShipStructure {
             items.push((format!("zone '{}'", z.id), EndBox::of_zone(z).aabb(), None, false));
         }
         for c in &self.corridors {
-            let Ok(g) = self.corridor_geometry(c) else { continue };
+            let Ok(g) = self.corridor_geometry_by(at, c) else { continue };
             let home_end = c.from_zone == HOME_ZONE_ID || c.to_zone == HOME_ZONE_ID;
             let owner = if home_end { assembled_plot } else { None };
             items.push((format!("the corridor {} -> {}", c.from_zone, c.to_zone), tube_aabb(&g), owner, owner.is_some()));
@@ -1181,7 +1184,7 @@ impl ShipStructure {
             if Some(p.id.as_str()) == assembled_plot {
                 continue; // its tube is the real home corridor above
             }
-            if let Ok(g) = self.plot_door_geometry(p) {
+            if let Ok(g) = self.plot_door_geometry(at, p) {
                 items.push((format!("the corridor from plot '{}' to {}", p.id, p.door.zone), tube_aabb(&g), Some(p.id.as_str()), true));
             }
         }
@@ -1204,7 +1207,9 @@ impl ShipStructure {
                 let tube_in_own = |tube: &(String, (Vec3, Vec3), Option<&str>, bool), other: &(String, (Vec3, Vec3), Option<&str>, bool)| {
                     tube.3 && !other.3 && matches!((tube.2, other.2), (Some(t), Some(o)) if self.is_self_or_ancestor(o, t))
                 };
-                let own_tube = tube_in_own(a, b) || tube_in_own(b, a);
+                // Nor are one home's two front walks, at the corner of the verge they share (`main_street_walk`).
+                let own_walks = a.3 && b.3 && a.2.is_some() && a.2 == b.2;
+                let own_tube = tube_in_own(a, b) || tube_in_own(b, a) || own_walks;
                 // A child plot inside its parent.
                 let nested = match (a.2, b.2, a.3 || b.3) {
                     (Some(x), Some(y), false) => self.plots.iter().any(|p| {
@@ -1236,9 +1241,9 @@ impl ShipStructure {
     }
 
     /// The tube a plot's door corridor makes from the plot box to its door zone.
-    fn plot_door_geometry(&self, p: &Plot) -> Result<CorridorGeom, String> {
-        let to_idx = self
-            .zone_index(&p.door.zone)
+    fn plot_door_geometry(&self, at: &Zones, p: &Plot) -> Result<CorridorGeom, String> {
+        let to_idx = at
+            .index_of(&p.door.zone)
             .ok_or_else(|| format!("unknown zone '{}'", p.door.zone))?;
         let row = p.door.corridor_from(&p.id);
         tube_between(p.end_box(), EndBox::of_zone(&self.zones[to_idx]), &row, usize::MAX, to_idx)
@@ -1253,25 +1258,30 @@ impl ShipStructure {
     /// `lat`. Authored doors never enter the computation -- that independence is the whole point
     /// of the rework (the operator's desync bug: door-list indices shifted under every door edit).
     pub fn corridor_geometry(&self, c: &ShipCorridor) -> Result<CorridorGeom, String> {
-        let from_idx = self
-            .zone_index(&c.from_zone)
+        self.corridor_geometry_by(&self.into(), c)
+    }
+
+    /// `corridor_geometry`, for whoever asks it of many (`ZoneIndex`).
+    pub fn corridor_geometry_by(&self, at: &Zones, c: &ShipCorridor) -> Result<CorridorGeom, String> {
+        let from_idx = at
+            .index_of(&c.from_zone)
             .ok_or_else(|| format!("unknown zone '{}'", c.from_zone))?;
-        let to_idx = self
-            .zone_index(&c.to_zone)
+        let to_idx = at
+            .index_of(&c.to_zone)
             .ok_or_else(|| format!("unknown zone '{}'", c.to_zone))?;
         if from_idx == to_idx {
             return Err(format!("connects zone '{}' to itself", c.from_zone));
         }
         let (from, to) = (&self.zones[from_idx], &self.zones[to_idx]);
         let mut g = tube_between(EndBox::of_zone(from), EndBox::of_zone(to), c, from_idx, to_idx)?;
-        g.ground = self.open_ground(&g, (&from.body, from.origin), (&to.body, to.origin));
+        g.ground = self.open_ground(at, &g, (&from.body, from.origin), (&to.body, to.origin));
         Ok(g)
     }
 
     /// The open ground (`OpenGround`) front walk `g` crosses between the bodies at its `from` and
     /// `to` ends, each standing at its origin: None where either edge is closed, or marked by more
     /// than a step, at the walk's door, or the run is longer than a verge.
-    fn open_ground(&self, g: &CorridorGeom, from: (&HomeStructure, (f32, f32, f32)), to: (&HomeStructure, (f32, f32, f32))) -> Option<OpenGround> {
+    fn open_ground(&self, zones: &Zones, g: &CorridorGeom, from: (&HomeStructure, (f32, f32, f32)), to: (&HomeStructure, (f32, f32, f32))) -> Option<OpenGround> {
         const E: f32 = 1e-3;
         if g.end - g.start > OPEN_GROUND_MAX_M || from.0.open_shell.is_empty() || to.0.open_shell.is_empty() {
             return None;
@@ -1287,26 +1297,46 @@ impl ShipStructure {
         };
         let (a, b) = (at_door(first, start_edge)?, at_door(last, end_edge)?);
         let (lo, hi) = (a.0.max(b.0), a.1.min(b.1));
-        let held = [lo, hi].map(|side| !(0..self.zones.len()).any(|zi| self.ground_side_cut(zi, g, side).is_some()));
-        Some(OpenGround { lo, hi, held })
+        // An end goes on to a zone that lies open a verge past it: at the corner of a garden with its street on one side
+        // and Main Street on the other, the metre between the two is walked over from either.
+        let past = [(0usize, lo), (1, hi)].map(|(end, at)| {
+            let (from, to) = if end == 0 { (at - OPEN_GROUND_MAX_M, at) } else { (at, at + OPEN_GROUND_MAX_M) };
+            let here = match g.axis {
+                CorridorAxis::X => [g.start, from, g.end, to],
+                CorridorAxis::Z => [from, g.start, to, g.end],
+            };
+            let near = zones.near(here).into_iter().filter_map(|zi| self.open_past(zi, g, end, at, OPEN_GROUND_MAX_M));
+            near.map(|(_, plane)| plane).min_by(|p, q| (p - at).abs().total_cmp(&(q - at).abs()))
+        });
+        Some(OpenGround { lo: past[0].unwrap_or(lo), hi: past[1].unwrap_or(hi), held: past.map(|p| p.is_none()) })
     }
 
-    /// Where zone `zi` lies open against the end `side` (world metres across the run) of the open
-    /// ground walk `g` crosses: the cut through its own perimeter there, the run's width.
-    fn ground_side_cut(&self, zi: usize, g: &CorridorGeom, side: f32) -> Option<ShellCut> {
+    /// The edge and the plane (world metres across the run) in which zone `zi` lies open to an end of the open ground walk
+    /// `g` crosses (0 the low end, 1 the high one), at `at` or up to `reach` past it.
+    fn open_past(&self, zi: usize, g: &CorridorGeom, end: usize, at: f32, reach: f32) -> Option<(usize, f32)> {
         const E: f32 = 1e-3;
         let z = &self.zones[zi];
         let (o, w, d) = (z.origin, z.body.width, z.body.depth);
-        if z.body.open_shell.is_empty() || z.id == HOME_ZONE_ID || (o.1 - g.floor_y).abs() > crate::wall_collision::STEP_UP_M + E {
+        let (edge, plane) = match (g.axis, end) {
+            (CorridorAxis::X, 0) => (2usize, o.2 + d),
+            (CorridorAxis::X, _) => (0, o.2),
+            (CorridorAxis::Z, 0) => (1, o.0 + w),
+            (CorridorAxis::Z, _) => (3, o.0),
+        };
+        let past = if end == 0 { at - plane } else { plane - at };
+        if past < -E || past > reach + E || z.body.open_shell.is_empty() || z.id == HOME_ZONE_ID || (o.1 - g.floor_y).abs() > crate::wall_collision::STEP_UP_M + E {
             return None;
         }
-        let edges = match g.axis {
-            CorridorAxis::X => [(0usize, o.2), (2, o.2 + d)],
-            CorridorAxis::Z => [(3, o.0), (1, o.0 + w)],
-        };
-        let open = |ei: usize| open_stretches(&z.body, o, ei).iter().any(|&(lo, hi)| lo <= g.start + E && hi >= g.end - E);
-        let (edge, _) = edges.into_iter().find(|&(ei, plane)| (plane - side).abs() < E && open(ei))?;
-        Some(ShellCut { edge, at: along_edge(edge, (w, d), o, g.start, g.end), width: g.end - g.start, base: 0.0, height: z.body.height })
+        open_stretches(&z.body, o, edge).iter().any(|&(lo, hi)| lo <= g.start + E && hi >= g.end - E).then_some((edge, plane))
+    }
+
+    /// Where zone `zi` lies open against an end of the open ground walk `g` crosses (0 the low one, 1 the high): the cut
+    /// through its own perimeter there, the run's width.
+    fn ground_side_cut(&self, zi: usize, g: &CorridorGeom, end: usize) -> Option<ShellCut> {
+        let gr = g.ground?;
+        let (edge, _) = self.open_past(zi, g, end, [gr.lo, gr.hi][end], 0.0)?;
+        let z = &self.zones[zi];
+        Some(ShellCut { edge, at: along_edge(edge, (z.body.width, z.body.depth), z.origin, g.start, g.end), width: g.end - g.start, base: 0.0, height: z.body.height })
     }
 }
 
@@ -1351,7 +1381,10 @@ pub(crate) fn end_mouth_cut(o: Vec3, w: f32, d: f32, h: f32, g: &CorridorGeom, e
     };
     let along = |lo: f32, hi: f32| along_edge(edge, (w, d), (o.x, o.y, o.z), lo, hi);
     if let Some(gr) = g.ground {
-        return ShellCut { edge, at: along(gr.lo, gr.hi), width: gr.hi - gr.lo, base: 0.0, height: h };
+        // As far as this box goes: the ground may reach a verge past its corner.
+        let (from, long) = if matches!(g.axis, CorridorAxis::X) { (o.z, d) } else { (o.x, w) };
+        let (lo, hi) = (gr.lo.max(from), gr.hi.min(from + long));
+        return ShellCut { edge, at: along(lo, hi), width: hi - lo, base: 0.0, height: h };
     }
     let at = along(g.lat - dw * 0.5, g.lat + dw * 0.5);
     // The cut's foot is the corridor's deck, body-local (0 while corridors run level with the
@@ -1536,18 +1569,20 @@ impl ShipStructure {
     /// the cut from outside. Fed to `generate_meshes_with_shell_cuts` (mesh) and
     /// `wall_segments_with_shell_cuts` (collision).
     pub fn shell_cuts_for_zone(&self, zi: usize) -> Vec<ShellCut> {
-        self.shell_cuts_by(zi, &self.corridor_runs())
+        self.shell_cuts_by(&self.into(), zi, &self.corridor_runs())
     }
 
     /// The ship's corridors resolved, a broken row left out (the corridors panel shows why). For whoever asks room by
     /// room (`shell_cuts_by`): a corridor over open ground looks at every room, so resolving it again for each room of a
     /// ring with many columns of homes open is that many rooms squared.
     pub fn corridor_runs(&self) -> Vec<CorridorGeom> {
-        self.corridors.iter().filter_map(|c| self.corridor_geometry(c).ok()).collect()
+        let index = ZoneIndex::of(self);
+        let at = index.on(self);
+        self.corridors.iter().filter_map(|c| self.corridor_geometry_by(&at, c).ok()).collect()
     }
 
-    /// `shell_cuts_for_zone`, by the ship's `corridor_runs`.
-    pub fn shell_cuts_by(&self, zi: usize, runs: &[CorridorGeom]) -> Vec<ShellCut> {
+    /// `shell_cuts_for_zone`, by the ship's `corridor_runs`, for whoever asks it of every room.
+    pub fn shell_cuts_by(&self, at: &Zones, zi: usize, runs: &[CorridorGeom]) -> Vec<ShellCut> {
         let Some(zone) = self.zones.get(zi) else {
             return Vec::new();
         };
@@ -1571,8 +1606,8 @@ impl ShipStructure {
                 // get. Collision uses these same cuts, so the passage is
                 // walkable too.
                 // Open ground beside the walk is entered from a zone open at its end too.
-                if let Some(gr) = g.ground {
-                    cuts.extend([gr.lo, gr.hi].into_iter().filter_map(|side| self.ground_side_cut(zi, g, side)));
+                if g.ground.is_some() {
+                    cuts.extend([0, 1].into_iter().filter_map(|end| self.ground_side_cut(zi, g, end)));
                 }
                 let (dw, dh) = g.door_from;
                 // `start`/`end` are the run-axis coordinates of the two mouths.
@@ -1622,7 +1657,8 @@ impl ShipStructure {
             };
             cuts.push(end_mouth_cut(o, w, d, zone.body.height, g, end, other));
         }
-        cuts.extend(self.open_span_cuts(zi));
+        cuts.extend(self.open_span_joins_by(at, zi).into_iter().map(|(_, c)| c));
+        cuts.extend(self.way_onward_cuts(zi));
         cuts.extend(self.platform_edge_cuts(zi));
         cuts
     }
@@ -1655,6 +1691,11 @@ impl ShipStructure {
     /// `open_span_cuts` with the zone on the far side of each cut (its index), for what lists the
     /// ship's ways through (crates/humanity-ship/src/door_points.rs).
     pub fn open_span_joins(&self, zi: usize) -> Vec<(usize, ShellCut)> {
+        self.open_span_joins_by(&self.into(), zi)
+    }
+
+    /// `open_span_joins`, for whoever asks it of every room (`ZoneIndex`).
+    pub fn open_span_joins_by(&self, at: &Zones, zi: usize) -> Vec<(usize, ShellCut)> {
         const E: f32 = 1e-3;
         let Some(z) = self.zones.get(zi) else { return Vec::new() };
         if z.body.open_shell.is_empty() || self.is_away_home(zi) {
@@ -1662,7 +1703,8 @@ impl ShipStructure {
         }
         let (o, w, d) = (z.origin, z.body.width, z.body.depth);
         let mut out = Vec::new();
-        for (zj, other) in self.zones.iter().enumerate() {
+        for zj in at.near([o.0, o.2, o.0 + w, o.2 + d]) {
+            let other = &self.zones[zj];
             if zj == zi || other.body.open_shell.is_empty() || self.is_away_home(zj) || (other.origin.1 - o.1).abs() > crate::wall_collision::STEP_UP_M + E {
                 continue;
             }
@@ -2157,6 +2199,8 @@ impl ShipStructure {
             },
         );
         self.corridors.insert(0, plot.door.corridor_from(HOME_ZONE_ID));
+        let onto_the_garden = self.main_street_walk();
+        self.corridors.extend(onto_the_garden);
         // The pod under it, after the shared places, so a guest still arrives in the first of them.
         self.zones.extend(self.pod.as_ref().map(|pod| pod.under(&plot)));
         self.home = Some(HomeAssembly { plot: plot.id.clone(), kind: design.kind, turned, door: design.door, trunk: design.trunk, away: false, berth: design.berth, spots: design.spots });
@@ -2286,7 +2330,12 @@ impl ShipStructure {
     /// door points are read off it (crates/humanity-ship/src/door_points.rs), so neither re-does the corridor
     /// rules.
     pub fn plot_door_tube(&self, plot: &Plot, design: Option<&HomeDesign>) -> Result<CorridorGeom, String> {
-        let to_idx = self.zone_index(&plot.door.zone).ok_or_else(|| format!("unknown zone '{}'", plot.door.zone))?;
+        self.plot_door_tube_by(&self.into(), plot, design)
+    }
+
+    /// `plot_door_tube`, for whoever asks it of every plot (`ZoneIndex`).
+    pub fn plot_door_tube_by(&self, at: &Zones, plot: &Plot, design: Option<&HomeDesign>) -> Result<CorridorGeom, String> {
+        let to_idx = at.index_of(&plot.door.zone).ok_or_else(|| format!("unknown zone '{}'", plot.door.zone))?;
         let design = design.map(|d| d.on(plot));
         let from = match &design {
             Some(d) => EndBox::of_body(Vec3::new(plot.origin.0, plot.origin.1, plot.origin.2), &d.body),
@@ -2295,7 +2344,7 @@ impl ShipStructure {
         let to = &self.zones[to_idx];
         let mut g = tube_between(from, EndBox::of_zone(to), &plot.door.corridor_from(&plot.id), usize::MAX, to_idx)?;
         if let Some(d) = &design {
-            g.ground = self.open_ground(&g, (&d.body, plot.origin), (&to.body, to.origin));
+            g.ground = self.open_ground(at, &g, (&d.body, plot.origin), (&to.body, to.origin));
         }
         Ok(g)
     }
@@ -2424,6 +2473,26 @@ impl ShipStructure {
         }
         self.corridors.retain(|c| c.from_zone != HOME_ZONE_ID && c.to_zone != HOME_ZONE_ID);
         self.corridors.insert(0, plot.door.corridor_from(HOME_ZONE_ID));
+        let onto_the_garden = self.main_street_walk();
+        self.corridors.extend(onto_the_garden);
+    }
+
+    /// The home's second front walk, last in the list: on an odd row before Main Street the garden's end is on that street
+    /// (half_turn.rs), a verge away, and it is walked onto from there as from its own (`OpenGround`). None where that end
+    /// is a fence, or touches the paving (the even rows past it, `open_span_joins`), or is nowhere near.
+    fn main_street_walk(&self) -> Option<ShipCorridor> {
+        let (home, spine) = (self.zones.iter().find(|z| z.id == HOME_ZONE_ID)?, self.zones.iter().find(|z| z.id == crate::ring_plots::SPINE_ID)?);
+        let walk = ShipCorridor {
+            from_zone: HOME_ZONE_ID.to_string(),
+            to_zone: spine.id.clone(),
+            lat: home.origin.0 + home.body.width * 0.5,
+            width: default_corridor_width(),
+            door_width: default_corridor_door_width(),
+            door_height: default_corridor_door_height(),
+            glass_top: false,
+        };
+        let g = tube_between(EndBox::of_zone(home), EndBox::of_zone(spine), &walk, 0, 0).ok().filter(|g| g.axis == CorridorAxis::Z)?;
+        self.open_ground(&self.into(), &g, (&home.body, home.origin), (&spine.body, spine.origin)).map(|_| walk)
     }
 
     /// Move plot `id` to `origin` (the Dev Plots panel). Its door moves with it: the door point is
@@ -2443,7 +2512,7 @@ impl ShipStructure {
                 let w = self.zones.iter().find(|z| z.id == HOME_ZONE_ID).map_or(0.0, |z| z.body.width);
                 Some(a.door.0.abs() < 1e-3 || (a.door.0 - w).abs() < 1e-3)
             }
-            _ => self.plot_door_geometry(&self.plots[i]).ok().map(|g| g.axis == CorridorAxis::X),
+            _ => self.plot_door_geometry(&self.into(), &self.plots[i]).ok().map(|g| g.axis == CorridorAxis::X),
         };
         let p = &mut self.plots[i];
         match lat_on_z {
@@ -2642,7 +2711,8 @@ impl ShipStructure {
         let neighbours = crate::neighbours::neighbour_view_at(self, level);
         // What the zones with a finish of their own are finished from (`HomeStructure::finishes`), read once.
         let finishing = self.zones.iter().any(|z| !z.body.finishes.is_empty()).then(|| crate::home_variety::Finishing::load(&humanity_core::storage::data_dir(), &self.id, std::iter::empty())).flatten();
-        let runs = self.corridor_runs();
+        let (runs, index) = (self.corridor_runs(), ZoneIndex::of(self));
+        let at = index.on(self);
         for (zi, z) in self.zones.iter().enumerate() {
             // A home put away is drawn nowhere (`put_home_away`).
             if self.is_away_home(zi) {
@@ -2653,10 +2723,10 @@ impl ShipStructure {
             // generates with door-sized holes where corridor tubes meet its box, so a hallway is
             // walkable INTO, not butted against sealed hull. Empty for most zones = the exact
             // pre-B path.
-            let mut cuts = self.shell_cuts_by(zi, &runs);
+            let mut cuts = self.shell_cuts_by(&at, zi, &runs);
             cuts.extend(neighbours.zone_cuts(zi));
             // Its floor open where a lift or a stair of the zone below comes up through it.
-            let m = z.body.generate_meshes_open(&cuts, &crate::lifts::floor_openings(self, zi), finishing.as_ref());
+            let m = z.body.generate_meshes_open(&cuts, &crate::lifts::floor_openings(at, zi), finishing.as_ref());
             for (v, i, c, mt) in m.floors {
                 out.floors.push((shift_verts(v, o), i, c, mt));
             }
@@ -2712,7 +2782,7 @@ impl ShipStructure {
         // frame; validate() (load), prune_invalid_corridors() (save), and the corridors panel own
         // the reporting.
         for (ci, c) in self.corridors.iter().enumerate() {
-            let Ok(g) = self.corridor_geometry(c) else {
+            let Ok(g) = self.corridor_geometry_by(&at, c) else {
                 continue;
             };
             // The tube inherits the FROM zone's shell material (the zone it was built from); a

@@ -450,6 +450,8 @@ pub(crate) struct EngineState {
     pub(crate) shells: [Vec<crate::engine::home_meshes::ShellPiece>; 2],
     /// The homes standing round you: which are drawn, and the next ones on their way.
     pub(crate) surroundings: crate::engine::surroundings::Surroundings,
+    /// The ship whose places the quests were told (`BuildArea::ship_rev`, None with no ship; engine/quest_hooks.rs `frame`).
+    pub(crate) quest_places: Option<Option<u64>>,
     /// Placeholder world objects (mesh_idx, material_idx, world position) drawn
     /// alongside the homestead. Used for simple-shape stand-ins like the
     /// aeroponic tower cylinders + plant-marker spheres (v0.383).

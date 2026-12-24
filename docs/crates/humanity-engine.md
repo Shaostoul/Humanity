@@ -28,10 +28,10 @@ edit re-checks the least.
   - `all(feature = "native", target_os = "android")`: `android.rs`
   - the crate root: `lib.rs`
   - test builds only: `save_load_body_tests.rs`, `save_load_slot_tests.rs`, `save_load_farm_tests.rs`
-- **Size:** 138,266 lines in 291 files, 24,026 of them in 80 test files.
+- **Size:** 138,353 lines in 291 files, 24,036 of them in 80 test files.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `engine/frame_water.rs` 750 of 750, `engine/map_view.rs` 314 of 315, `lib.rs` 1,241 of 1,245, `engine/frame_shells.rs` 1,291 of 1,300, `engine/frame_near_trees.rs` 691 of 700, `engine/frame_sky_body.rs` 1,815 of 1,850, `engine/map_rig.rs` 243 of 250, `engine/map_feed.rs` 193 of 200, `engine/map_rig_ship.rs` 109 of 115, `engine/map_cut.rs` 68 of 75, `engine/map_tiles.rs` 373 of 450.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 37, `relay` 2, `wasm` 1.
-- **May use** (the plan): core, protocol, ship, terrain, systems, relay, net, renderer, gui, music, animation; through those, also ai-protocol. **Uses today** (references in non-test code): core 1,058, systems 848, gui 695, ship 529, renderer 489, terrain 185, animation 144, net 76, music 34, protocol 10, relay 3.
+- **May use** (the plan): core, protocol, ship, terrain, systems, relay, net, renderer, gui, music, animation; through those, also ai-protocol. **Uses today** (references in non-test code): core 1,062, systems 848, gui 696, ship 531, renderer 489, terrain 185, animation 144, net 76, music 34, protocol 10, relay 3.
 - **May be used by** (the plan): app. **Used today by:** app 6.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 1,040 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):

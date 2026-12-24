@@ -442,7 +442,7 @@ pub struct Piece {
     /// Which blueprint (data/blueprints/basic.ron).
     pub blueprint_id: String,
     /// Where it stands, metres from the frame's corner, y up: the BOTTOM centre of its box (the
-    /// renderer's convention, placement.rs). On the metre grid in ship metres ([`canonicalise`]).
+    /// renderer's convention, placement.rs). On the frame's metre grid ([`canonicalise`]).
     pub position: [f32; 3],
     /// Its turn as a quaternion (x, y, z, w): exactly a whole quarter turn about the vertical.
     pub rotation: [f32; 4],
@@ -668,13 +668,14 @@ fn nearest_quarter_turn(q: Quat) -> (u8, f32) {
     best
 }
 
-/// Is `v` more than [`GRID_TOLERANCE_M`] off the metre grid?
+/// Is `v` more than [`GRID_TOLERANCE_M`] off the metre grid laid from 0?
 fn off_the_grid(v: f32) -> bool {
     (v - (v / GRID_M).round() * GRID_M).abs() > GRID_TOLERANCE_M
 }
 
 /// Could the game's own placement (`placement::placement_pose`, what the ghost shows and E
-/// builds) have made `pose` for `bp`? `pose` is in SHIP metres, where the build grid is. The
+/// builds) have made `pose` for `bp`? `pose` is measured from the corner of its FRAME, where the build
+/// grid is laid from (since 2026-12-23; in ship metres until then, when every plot stood on whole ones). The
 /// relay asks this of every shared build, and the game's tests ask it of every pose the
 /// placement makes, so the two cannot disagree. Checked plainest first:
 /// 1. every number is a real number (no NaN, no infinity): `bad_shape`;
@@ -729,8 +730,8 @@ pub fn validate_pose(bp: &Blueprint, pose: &Transform) -> Result<(), Refusal> {
     Ok(())
 }
 
-/// The exact pose the relay keeps and sends for a pose that passed [`validate_pose`], in SHIP
-/// metres like its input: x and z exactly on the grid, the rotation exactly the quarter turn the
+/// The exact pose the relay keeps and sends for a pose that passed [`validate_pose`], in its
+/// frame's metres like its input: x and z exactly on the grid, the rotation exactly the quarter turn the
 /// placement makes (`placement::quarter_turn`), the footprint exactly the blueprint's. The
 /// height (y, and a levelled scale.y) is kept as sent: it comes from the floor and from
 /// levelling, not from a grid. So every game holds the same numbers, and a pose the game's
@@ -780,20 +781,19 @@ pub fn box_inside_frame(frame: &BuildFrame, local: &Transform) -> Result<(), Ref
 
 /// The pose checks the relay runs on a build, in its order, and the pose it then keeps: `local`
 /// (as a `game_build` carries it, measured from `frame`'s corner) must be a pose the placement
-/// can make, checked in ship metres where the grid is ([`validate_pose`]); it is made exact
+/// can make on the frame's own grid ([`validate_pose`]); it is made exact
 /// ([`canonicalise`]); and the exact pose must lie in the frame ([`box_inside_frame`]). Ok holds
 /// the exact pose, measured from the frame's corner, ready to store and send.
 pub fn pose_in_frame(bp: &Blueprint, frame: &BuildFrame, local: &Transform) -> Result<Transform, Refusal> {
-    let ship = frame.to_ship(local);
-    validate_pose(bp, &ship)?;
-    let exact = frame.to_local(&canonicalise(bp, &ship));
+    validate_pose(bp, local)?;
+    let exact = canonicalise(bp, local);
     box_inside_frame(frame, &exact)?;
     Ok(exact)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::super::placement::{occupied, placement_pose};
+    use super::super::placement::{any_piece, occupied, placement_pose, placement_pose_where};
     use super::super::{Construction, PlanetSite, Structure};
     use super::*;
     use humanity_ship::build_frames::BuildFrames;
@@ -948,6 +948,31 @@ mod tests {
         assert_placer_pose_passes(wall_bp, &shorter, "levelled shorter");
         assert_placer_pose_passes(found_bp, &thin, "levelled to the least height");
         assert_placer_pose_passes(found_bp, &thick, "levelled taller");
+    }
+
+    /// THE GRID IS THE PLOT'S OWN (2026-12-23): the ring's cells are 56.997 m round, so a plot before Main Street
+    /// begins 62.98987 m back, off the ship's whole metres. A piece aimed anywhere on any plot of the ship stands whole metres
+    /// from that plot's corner, as the house on it does, and the relay keeps it.
+    ///
+    /// Seen red 2026-12-23 on GitHub (run 51514793710) while the grid was the ship's: "Ann's r0-32-0 permit on Cy's
+    /// r0-32-251: {\"action\":\"build\",\"message\":\"Wood Wall not built: this game and the server disagree about the
+    /// piece; update whichever is older.\",\"reason\":\"off_grid\"...".
+    #[test]
+    fn a_piece_lines_up_with_the_plot_it_stands_on() {
+        let reg = shipped();
+        let (wall, empty) = (reg.get("wood_wall").unwrap(), hecs::World::new());
+        let frames = frames();
+        let mut off_the_ships_own = 0;
+        for f in frames.frames.iter().filter(|f| f.plot_id().is_some()) {
+            off_the_ships_own += usize::from(off_the_grid(f.origin.x) || off_the_grid(f.origin.z));
+            for (x, z) in [(8.6, 10.4), (14.5, 24.49), (20.2, 41.0)] {
+                let pose = placement_pose_where(wall, f.origin + Vec3::new(x, 0.0, z), f.origin, 0, &empty, &reg, None, any_piece);
+                let kept = pose_in_frame(wall, f, &f.to_local(&pose)).unwrap_or_else(|r| panic!("{} at ({x}, {z}): {r:?}", f.id));
+                assert_eq!((kept.position.x, kept.position.z), (x.round(), z.round()), "{}", f.id);
+                assert!(same_box(&kept, &f.to_local(&pose)), "{}: the game knows its own piece again", f.id);
+            }
+        }
+        assert!(off_the_ships_own > 20, "the plots before Main Street: {off_the_ships_own}");
     }
 
     /// WHAT THE RULES REFUSE, AND THE POSE THEY KEEP. From a proper pose (a wood wall on the

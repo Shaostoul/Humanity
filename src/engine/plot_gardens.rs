@@ -325,10 +325,8 @@ pub fn plot_plans(ship: &ShipStructure, data_dir: &std::path::Path) -> SitePlans
 /// player's own plot while nobody gardens it (the plant pass's signature reads
 /// it, so a ship loaded after the first plan, a bed placed in the own garden, or a plot dealt
 /// another plan, plans the gardens again).
-pub fn planted_gardens(ship: Option<&ShipStructure>, own: Option<&Plot>, plans: &SitePlans) -> BTreeSet<Garden> {
-    let Some(ship) = ship else { return BTreeSet::new() };
-    let view = humanity_ship::neighbours::neighbour_view(ship);
-    let all = sites(ship, &view, plans).chain(own.map(|p| Site::of_plot(p, &[])));
+pub fn planted_gardens(ship: &ShipStructure, view: &NeighbourView, own: Option<&Plot>, plans: &SitePlans) -> BTreeSet<Garden> {
+    let all = sites(ship, view, plans).chain(own.map(|p| Site::of_plot(p, &[])));
     all.flat_map(|s| plans.get(s.id).into_iter().flatten().map(|(plan, _)| plan.clone())).collect()
 }
 
@@ -338,9 +336,11 @@ fn gardens_of_kinds(ship: &ShipStructure, data_dir: &std::path::Path) -> BTreeSe
     let kinds: BTreeSet<&str> = ship.plots.iter().map(|p| p.kind.as_str()).collect();
     let mut out = BTreeSet::new();
     for kind in kinds {
-        for look in Recipe::load(data_dir, kind).map_or_else(Vec::new, |r| models(&r, &ship.id)) {
-            let Some((id, design)) = design_of(kind, Some(&look)) else { continue };
-            let plans = GardenPlan::for_plot(data_dir, kind, id, look.pick(GARDEN_CHOICE));
+        // A park and a commons have no recipe: every one of a kind is the same.
+        let looks = Recipe::load(data_dir, kind).map_or_else(|| vec![None], |r| models(&r, &ship.id).into_iter().map(Some).collect());
+        for look in looks {
+            let Some((id, design)) = design_of(kind, look.as_ref()) else { continue };
+            let plans = GardenPlan::for_plot(data_dir, kind, id, look.as_ref().and_then(|l| l.pick(GARDEN_CHOICE)));
             out.extend(plans.into_iter().filter(|(_, plan)| room_corner(&design.body.zones, &plan.zone).is_some()).map(|(id, _)| id));
         }
     }
@@ -353,9 +353,10 @@ pub(crate) fn planted_gardens_now(state: &EngineState) -> BTreeSet<Garden> {
     let own = own_plot(state);
     PLANTED.with(|p| {
         let p = p.borrow();
-        let ship = state.gui_state.build.ship_structure.as_ref();
-        let mut all = planted_gardens(ship, own, &p.plans);
-        all.extend(ship.iter().flat_map(|_| p.every.iter().cloned()));
+        let build = &state.gui_state.build;
+        let Some((ship, view)) = build.ship_structure.as_ref().zip(state.surroundings.view(build)) else { return BTreeSet::new() };
+        let mut all = planted_gardens(ship, &view, own, &p.plans);
+        all.extend(p.every.iter().cloned());
         all
     })
 }
@@ -810,7 +811,7 @@ fn prepare_planted(state: &mut EngineState) {
         });
         return;
     };
-    let view = humanity_ship::neighbours::neighbour_view(ship);
+    let Some(view) = state.surroundings.view(&state.gui_state.build) else { return };
     let same = PLANTED.with(|g| {
         let g = g.borrow();
         matches!(&g.built_from, Some((v, k)) if Arc::ptr_eq(v, &view) && *k == rooms_key(ship, &g.plans))
@@ -962,10 +963,9 @@ pub struct Pictured {
 /// until a mesh level of the design's garden is built (in the pictures' band, its far one).
 /// `slots(key)` is the plant pass's meshes of a key (mesh, material). Returns the plots drawn at
 /// the picture level, for their impostors (`impostor_instances`).
-pub fn draws(ship: &ShipStructure, plans: &SitePlans, own: Option<&Plot>, eye: Vec3, pictures: bool, slots: &dyn Fn(&str) -> Option<Vec<(usize, usize)>>, out: &mut Vec<RenderObject>) -> Vec<Pictured> {
-    let view = humanity_ship::neighbours::neighbour_view(ship);
+pub fn draws(ship: &ShipStructure, view: &NeighbourView, plans: &SitePlans, own: Option<&Plot>, eye: Vec3, pictures: bool, slots: &dyn Fn(&str) -> Option<Vec<(usize, usize)>>, out: &mut Vec<RenderObject>) -> Vec<Pictured> {
     let mut pictured = Vec::new();
-    for site in sites(ship, &view, plans).chain(own.map(|p| Site::of_plot(p, &[]))) {
+    for site in sites(ship, view, plans).chain(own.map(|p| Site::of_plot(p, &[]))) {
         let Some(plans) = plans.get(site.id) else { continue };
         let (o, s, turn) = (site.origin, site.size, site.turn());
         let d = (o - eye).max(eye - (o + s)).max(Vec3::ZERO).length();
@@ -1011,7 +1011,8 @@ pub fn draws(ship: &ShipStructure, plans: &SitePlans, own: Option<&Plot>, eye: V
 pub(crate) fn push_draws(state: &EngineState, out: &mut Vec<RenderObject>) {
     let soil = PLACED_SOIL.with(|s| s.borrow().mesh.filter(|_| !s.borrow().beds.is_empty() || !s.borrow().towers.is_empty())).zip(PLANTED.with(|p| p.borrow().soil));
     out.extend(soil.map(|(mesh, material)| RenderObject { fade: 0.0, position: Vec3::ZERO, rotation: Quat::IDENTITY, scale: Vec3::ONE, mesh, material }));
-    let Some(ship) = state.gui_state.build.ship_structure.as_ref() else { return };
+    let build = &state.gui_state.build;
+    let Some((ship, view)) = build.ship_structure.as_ref().zip(state.surroundings.view(build)) else { return };
     if gpu_ref!(state).renderer.room_gi.neighbours_off {
         PICTURED.with(|p| p.borrow_mut().clear());
         return;
@@ -1039,7 +1040,7 @@ pub(crate) fn push_draws(state: &EngineState, out: &mut Vec<RenderObject>) {
     };
     let own = own_plot(state);
     let pictures = !gpu_ref!(state).renderer.plant_impostors.off;
-    let pictured = PLANTED.with(|p| draws(ship, &p.borrow().plans, own, eye, pictures, &slots, out));
+    let pictured = PLANTED.with(|p| draws(ship, &view, &p.borrow().plans, own, eye, pictures, &slots, out));
     PICTURED.with(|p| *p.borrow_mut() = pictured);
 }
 
@@ -1537,7 +1538,8 @@ mod tests {
         // Every plot dealt the kitchen garden, so this test is the levels', not the deal's.
         let plans: SitePlans = ship.plots.iter().map(|p| (p.id.clone(), vec![(KITCHEN.to_string(), Vec3::ZERO)])).collect();
         let mut out = Vec::new();
-        draws(&ship, &plans, None, eye, false, &slots, &mut out);
+        let view = humanity_ship::neighbours::neighbour_view(&ship);
+        draws(&ship, &view, &plans, None, eye, false, &slots, &mut out);
         let plot = |id: &str| ship.plots.iter().find(|p| p.id == id).cloned().unwrap();
         let dist = |id: &str| {
             let p = plot(id);
@@ -1560,7 +1562,7 @@ mod tests {
         let own = ship.home_plot().cloned().expect("r0-32-0 is the home's");
         let mid = Vec3::new(own.origin.0 + own.size.0 / 2.0, 1.7, own.origin.2 + own.size.2 / 2.0);
         let mut with_own = Vec::new();
-        draws(&ship, &plans, Some(&own), mid, false, &slots, &mut with_own);
+        draws(&ship, &view, &plans, Some(&own), mid, false, &slots, &mut with_own);
         assert_eq!(at(&with_own, "r0-32-0"), vec![7], "the own plot, given, draws its garden");
     }
 
@@ -1621,6 +1623,9 @@ mod tests {
     /// distance: a few metres off they were blocks. Now a copy's plants stand themselves within
     /// `COPY_PLANTS_M`, handing over to the pictures as the near gardens' levels do, never both nor
     /// neither; with the pictures off the plants end there.
+    ///
+    /// Seen red 2026-12-23 with every copy's plants a picture: "left: [Some((Picture, 0.0)), None],
+    /// right: [Some((Far, 0.0)), None]".
     #[test]
     fn nobody_walks_up_to_a_picture() {
         let kept = |fade: f32| if fade > 0.0 { fade } else if fade < 0.0 { 1.0 + fade } else { 1.0 };
@@ -1776,8 +1781,9 @@ mod tests {
             let mid = Vec3::new(p.origin.0 + p.size.0 / 2.0, 1.7, p.origin.2 + p.size.2 / 2.0);
             let own = (home.as_ref() == Some(&p.id)).then_some(p);
             let mut out = Vec::new();
-            draws(&ship, &plans, own, mid, false, &slots, &mut out);
-            let here: Vec<usize> = out.iter().filter(|o| o.position == Vec3::new(p.origin.0, p.origin.1, p.origin.2)).map(|o| o.mesh).collect();
+            draws(&ship, &humanity_ship::neighbours::neighbour_view(&ship), &plans, own, mid, false, &slots, &mut out);
+            // Its corner is where the home's own metres begin, whichever way round it stands.
+            let here: Vec<usize> = out.iter().filter(|o| (o.position - p.home_to_ship(Vec3::ZERO)).length() < 1e-3).map(|o| o.mesh).collect();
             let has = garden_of(&p.id).expect("every homestead plot is dealt a garden");
             assert_eq!(dealt(p).as_ref(), Some(has), "{} has the garden of its model", p.id);
             let want = 100 + at_offer(has).expect("it was dealt an offered garden");
@@ -1804,13 +1810,15 @@ mod tests {
             let o = Vec3::from(n.plot.origin);
             let room = n.design.body.zones.iter().find(|z| z.id == "room-temperate").expect("every homestead has its temperate glass");
             let mut out = Vec::new();
-            draws(&ship, &plans, None, o + Vec3::new(17.0, 1.7, 40.0), false, &slots, &mut out);
+            draws(&ship, &view, &plans, None, o + Vec3::new(17.0, 1.7, 40.0), false, &slots, &mut out);
             let here: Vec<Vec3> = out.iter().map(|r| r.position).filter(|p| (*p - o).x >= 0.0 && (*p - o).x < n.plot.size.0 && (*p - o).z >= 0.0 && (*p - o).z < n.plot.size.2).collect();
-            assert_eq!(here, vec![o + Vec3::from(room.origin)], "{}'s {} draws its temperate glass's plants", n.plot.id, n.design_id);
-            spots.insert((room.origin.0 as i32, room.origin.2 as i32));
+            // Laid from the room's near corner, which on a home turned half round is its far one.
+            let corner = Vec3::from(room.origin) + if n.plot.half_turn() { Vec3::new(room.size.0, 0.0, room.size.2) } else { Vec3::ZERO };
+            assert!(here.len() == 1 && (here[0] - o - corner).length() < 1e-3, "{}'s {} draws its temperate glass's plants at {here:?}, not {:?}", n.plot.id, n.design_id, o + corner);
+            spots.insert((corner.x as i32, corner.z as i32));
         }
         assert!(spots.len() >= 3, "the houses stand their temperate glass at {spots:?}");
-        let built = planted_gardens(Some(&ship), None, &plans);
+        let built = planted_gardens(&ship, &view, None, &plans);
         assert_eq!(built.iter().filter(|g| g.starts_with(TEMPERATE)).count(), 1, "one garden for them all: {built:?}");
     }
 
@@ -1826,7 +1834,7 @@ mod tests {
         for x in [-1200.0, -600.0, 0.0, 700.0, 1300.0] {
             ship.around = Some((x, 27.0));
             let plans = plot_plans(&ship, &data());
-            let here = planted_gardens(Some(&ship), None, &plans);
+            let here = planted_gardens(&ship, &humanity_ship::neighbours::neighbour_view(&ship), None, &plans);
             assert!(here.len() > 3, "round x {x}: {here:?}");
             assert!(here.is_subset(&every), "round x {x} stand gardens the kinds do not have: {:?}", here.difference(&every).collect::<Vec<_>>());
             lots.insert(plans.keys().cloned().collect::<Vec<_>>());
@@ -1846,14 +1854,15 @@ mod tests {
         let site = format!("{PLACE}town-centre");
         assert_eq!(plans.get(&site).and_then(|l| l.first()).map(|(plan, _)| plan.as_str()), Some("town_square"), "the town centre is dealt its plan: {:?}", plans.keys().collect::<Vec<_>>());
         let garden: Garden = "town_square".to_string();
-        assert!(planted_gardens(Some(&ship), None, &plans).contains(&garden), "its garden is built");
+        let view = humanity_ship::neighbours::neighbour_view(&ship);
+        assert!(planted_gardens(&ship, &view, None, &plans).contains(&garden), "its garden is built");
         let centre = ship.zones.iter().find(|z| z.id == "town-centre").expect("the town centre");
         let o = Vec3::from(centre.origin);
         let corner = o + room_corner(&centre.body.zones, "town-square").expect("the square");
         let slots = |k: &str| (k == key(&garden, false) || k == key(&garden, true)).then(|| vec![(7, 1)]);
         let drawn_from = |eye: Vec3| {
             let mut out = Vec::new();
-            let pictured = draws(&ship, &plans, None, eye, true, &slots, &mut out);
+            let pictured = draws(&ship, &view, &plans, None, eye, true, &slots, &mut out);
             (out, pictured)
         };
         let (out, pictured) = drawn_from(o + Vec3::new(51.0, 1.7, 27.5));
@@ -1948,6 +1957,8 @@ mod tests {
         assert!(covered(&built_over, &p1, garden) < 1e-3, "the own garden, built over, keeps its ground");
         assert!(whole(covered(&built_over, &p1, grass)), "the own open grass, still a garden, loses its ground");
         let other = homesteads.iter().find(|p| p.id != p1.id).expect("a neighbour's homestead");
-        assert!(whole(covered(&built_over, other, garden)), "{}'s garden lost its ground to r0-32-0's room", other.id);
+        // The garden in the plot's metres: past the grass on a home turned half round.
+        let theirs = if other.half_turn() { (0.0, 21.0, 34.0, 55.0) } else { garden };
+        assert!(whole(covered(&built_over, other, theirs)), "{}'s garden lost its ground to r0-32-0's room", other.id);
     }
 }

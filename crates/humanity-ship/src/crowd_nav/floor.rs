@@ -28,8 +28,7 @@ pub fn floor_rects(ship: &ShipStructure, feet_y: f32) -> Vec<FloorRect> {
             }
         }
     }
-    for c in &ship.corridors {
-        let Ok(g) = ship.corridor_geometry(c) else { continue };
+    for g in ship.corridor_runs() {
         if (g.floor_y - feet_y).abs() > SAME_FLOOR_M {
             continue;
         }

@@ -42,9 +42,15 @@ pub(crate) fn run(state: &mut EngineState) {
         && (!state.gui_state.build.machine_labels.is_empty()
             || !state.gui_state.world.crew_labels.is_empty())
     {
+        let home = state.home_frame();
+        let crew: Vec<Vec3> = state.gui_state.world.crew_labels.iter().map(|l| home.to_home(l.pos)).collect();
         let blockers = &mut state.gui_state.world.sight_blockers;
-        blockers.walls.extend(state.sight_colliders.iter().cloned());
-        if let Some(ship) = state.gui_state.build.ship_structure.as_ref() {
+        // Between the eye and the labels there are: a wall anywhere else hides nothing.
+        let eye = home.to_home(state.camera.position);
+        let machines = state.gui_state.build.machine_labels.iter().map(|l| l.pos);
+        let labels = machines.chain(crew.iter().copied()).chain([eye]);
+        blockers.walls.extend(humanity_ship::sight::walls_between(&state.sight_colliders, labels).cloned());
+        if let Some(ship) = state.gui_state.build.ship_zones() {
             blockers.slabs.extend(humanity_ship::sight::ship_solid_slabs(ship));
             // The placed boxes and stairs, by their solids (2026-10-22).
             blockers.pieces.extend(humanity_ship::sight::ship_solid_pieces(ship));
@@ -74,7 +80,7 @@ pub(crate) fn run(state: &mut EngineState) {
         let home = state.home_frame();
         let eye = home.to_home(state.camera.position);
         let feet = eye.y - state.controller.eye_height();
-        let ship = state.gui_state.build.ship_structure.as_ref();
+        let ship = state.gui_state.build.ship_zones();
         state.gui_state.homes.targeted_machine = humanity_ship::sight::walk_up_target(
             eye,
             feet,

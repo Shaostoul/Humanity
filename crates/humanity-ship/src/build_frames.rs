@@ -16,10 +16,11 @@
 //!
 //! ONE LIST ON BOTH SIDES. The relay builds its frames from the ship file
 //! (`ShipStructure::ship_for_relay`), the game from the ship it assembled around its own home.
-//! [`BuildFrames::of_ship`] gives the same frames from either, because it leaves out the assembled
-//! ship's `home` zone, as `door_points` does: that zone is a local alias for this player's own
-//! home, which already stands inside its plot, so the home is part of its plot's frame. A guest's
-//! home put away is left out the same way. Corridors are no frame: nothing is built in one.
+//! [`BuildFrames::of_ship`] gives the same frames from either, because it leaves out the two zones only
+//! the assembled ship has: its `home`, as `door_points` does (a local alias for this player's own
+//! home, which already stands inside its plot, so the home is part of its plot's frame), and the pod
+//! under it (since 2026-12-23 each game makes the pod of its own home alone; nothing is built in one).
+//! A guest's home put away is left out the same way. Corridors are no frame: nothing is built in one.
 //!
 //! WHAT LIES INSIDE ONE. A piece belongs to the frame whose box holds its position (the middle
 //! of its footprint, at its base: [`box_holds`], over the floor plan and from a metre under the
@@ -31,11 +32,12 @@
 //! copy of it.
 //!
 //! Numbers are f32: the ship is about a kilometre long, where an f32 keeps a tenth of a
-//! millimetre, ten times finer than the build rules' 1 mm tolerances. Today every plot and zone
-//! corner sits on whole metres, so moving a grid-aligned pose between ship and frame metres is
-//! exact.
+//! millimetre, ten times finer than the build rules' 1 mm tolerances. A frame's metre grid is laid from its
+//! own corner, which lies anywhere on the ring (since 2026-12-23), so a pose moved between ship and frame
+//! metres is good to that tenth of a millimetre, and the relay keeps it exact in the frame's.
 
 use humanity_core::ecs::components::Transform;
+use crate::ring_plots::pod_plot;
 use crate::ship_structure::{ShipStructure, HOME_ZONE_ID};
 use humanity_core::ecs::components::world_aabb;
 use glam::Vec3;
@@ -194,10 +196,10 @@ pub struct BuildFrames {
 }
 
 impl BuildFrames {
-    /// The frames of `ship`: every zone but `home` (see the top of this file), then every plot.
+    /// The frames of `ship`: every zone but `home` and its pod (see the top of this file), then every plot.
     /// The same list from the relay's ship file and from any game's assembled ship. Pure.
     pub fn of_ship(ship: &ShipStructure) -> BuildFrames {
-        let zones = ship.zones.iter().filter(|z| z.id != HOME_ZONE_ID).map(|z| BuildFrame {
+        let zones = ship.zones.iter().filter(|z| z.id != HOME_ZONE_ID && pod_plot(&z.id).is_none()).map(|z| BuildFrame {
             id: zone_frame_id(&z.id),
             kind: FrameKind::Zone,
             origin: z.origin_vec(),

@@ -55,6 +55,8 @@ fn by_id<'a>(list: &'a [Find], id: &str) -> &'a Find {
 /// [Vec3(-205.0, 0.0, 27.5)], length_m: 0.0, legs: [] }, right: Not("maps.find.arrived")".
 /// And with `directions` leaving its points in the kept ways (no `rewind`): "a request leaves the
 /// kept ways as it found them: left: (61, 151), right: (60, 150)".
+/// And 2026-12-23 with a short way counted as "you are there" for a whole place too: "in the street before
+/// it: Not("maps.find.arrived")".
 #[test]
 fn directions_walk_from_your_front_door_and_say_why_when_there_is_none() {
     let (ship, _, prints, list) = shipped();

@@ -1399,24 +1399,28 @@ floor.
 
 ### 10.4 The floor map
 
-**Where.** The middle of the town square, 24 m across. The square is 34 by 55 m. The two middle planters and two lamp posts
-move for a round map. The marble one, 8.8 by 43.9 m, fits between the planters and moves three lamp posts. A strip that
-shows both rings end to end at 1 to 600 is 47.8 by 4.45 m: it fits the 9 m between the planters, and the same three lamp
-posts stand in it.
+**The look, picked by the operator (2026-12-23).** Of four drawings he chose the one with streets whose houses you can see: "I
+really like the this one but, the floor is circle instead of a square like the map should be for the drum floor. We want to include
+the whole drum." So the map is a rectangle of the whole drum, laid flat, in that look: a dark glassy ground with a slow violet mist
+under it, every plot with its house and garden, free homes faint, taken ones amber, yours pink, parks green, tram stops blue,
+commons red, lifts and ramps grey, the streets and the frame gold.
 
-**How big one home is on it.** On the strip 9.2 by 5.7 cm. On the round map that looks down the ship 29 by 18 cm at the
-rim, 9 by 6 cm at the first ring's far end, and under 3 cm for the second ring, which needs its own turn on the map. So a
-foot covers several homes, and a person points at one rather than standing on it.
+**Where, and how big.** In the town square, 34 by 55 m, at square x 12.5 to 31.6 and z 2.9 to 52.1: 19.1 by 49.3 m, beside the
+tram's stair. Both rings lie side by side at 1 to 296, the same both ways, so every home has its true shape, 11.5 by 18.6 cm. Main
+Street lies across it a quarter of the way along, so that both town centres stand on it whole. The six planters and the lamp
+posts that stand there move to the square's edges ("Looks like we have to remove trees").
 
-**Choosing.** Stand near the place and look at the plot: it lights up with its street and number, and with whether it is free.
-Hold F for three seconds. The ring that cycles through the colours fills round the plot and in the middle of the
-screen, with the words "Hold F to move your home to 21 Street 18" and the seconds left. Let go and nothing happens. On a
-taken plot the words say that it is taken, and no ring starts.
+**One in each town centre.** Two town centres stand half a turn apart on a ring (home-grid.md section 11), each with the same map.
+Under each are the hangar for visitors and the barracks, for whoever has no home yet.
 
-**Finding one address among thousands.** E opens the streets where you look: that neighbourhood, about 88 homes round a tram
-stop, grows to fill the map, twelve plots round by eight along, each 1.7 by
-1.05 m of floor, with its house, beds, number and street. E again goes back. On the whole ring each point of light is a home:
-free ones white, taken ones amber, yours pink, parks green, the 21 tram lines gold.
+**Choosing.** A foot covers several homes, so a person points at one rather than standing on it. Stand near the place and look
+at the plot: it lights up with its street and number, and with whether it is free. Hold F for three seconds. The ring that cycles
+through the colours fills round the plot and in the middle of the screen, with the words "Hold F to move your home to 21 Street 18"
+and the seconds left. Let go and nothing happens. On a taken plot the words say that it is taken, and no ring starts.
+
+**Finding one address among thousands** is the page Your home's work: it searches by street and number, and draws the same map
+without the suns, so that a person can choose there while the square is full of walkers. An earlier plan opened one
+neighbourhood on the floor with E; with every house drawn on the one map there is nothing left to open.
 
 **The people on it are suns.** Each player aboard is a small sun of 5 cm, a ball of twenty sides, floating over the map.
 - It is a real kind of star. Its surface temperature gives its colour, from red dwarf to blue giant, and it has spots, a
@@ -1442,7 +1446,7 @@ same words. The page adds finding by address, for anyone who cannot or would rat
 **Who sees what.**
 - The map shows which plots are taken, never by whom. A name stands on a plot only where its owner has switched on "Show my
   name at my home", a choice of its own, apart from the one for the name on their star.
-- The opened streets are drawn for you alone, and nobody is sent that you are holding F.
+- The plot that lights up under your eyes is drawn for you alone, and nobody is sent that you are holding F.
 - A dot that changed while someone stood on it would give them away. So other people's maps change once a minute, all
   dots together. On a quiet server a watcher could still guess, and the page's way of moving shows nothing at all.
 
@@ -1454,8 +1458,7 @@ same words. The page adds finding by address, for anyone who cannot or would rat
   about 0.1 ms.
 - Budget: 0.3 ms a frame standing on the map. On the network: one list of taken plots when you come near (18,144 bits,
   2.3 KB), then the changes once a minute.
-- No more than two flashes a second for the whole screen, one with Reduce motion on. With it on, the opening is a fade
-  and not a flight, the dust and stars stand still, and the ring fills in three steps with the seconds in words.
+- No more than two flashes a second for the whole screen, one with Reduce motion on. With it on, the dust and stars stand still, and the ring fills in three steps with the seconds in words.
 
 **The stone** (the 3D models session's advice, 2026-12-23): honed, not polished, roughness 0.4 to 0.5 in the data. The depth comes from the
 drawing, dark stone with thin inlaid metal and lights for the homes. A polished floor would mirror the lamps over the
@@ -1470,7 +1473,7 @@ homes, and its reflections cost 0.5 to 1 ms.
 |---|---|---|
 | 1. Both sides of Main Street | Cells and addresses in place of `p1` to `p12`; every even row's plot beside Main Street a home: 30 on this side and 26 across it, 56 in all. Only the near ones stand with their rooms; the rest are copies, which stand on the curved deck and so up to 0.76 m lower than their level street until the curved floor's first rung | Each address there and back again for every plot of both rings; the app, the relay and the website agree; milliseconds a frame against today; a walk to the furthest home |
 | 2. Moving house | `game_move_home`, the minute held by the relay, finding by address in "Where you live" | Two apps and one relay: a move, a plot taken by both at once, too soon, a restart in between, nothing lost from the home |
-| 3. The floor map | Both steps, the hold, the keys, the press-once setting, the suns; plots not open yet are shown dim, with why | Seen by day and night; the cost; F never swings on the map; Reduce motion; a home found and taken by someone who was told nothing |
+| 3. The floor map | The whole drum on the first town centre's square, its trees and lamp posts at the edges; the hold, the keys, the press-once setting, the suns; plots not open yet are shown dim, with why | Seen by day and night; the cost; F never swings on the map; Reduce motion; a home found and taken by someone who was told nothing |
 | 4. Every column (the ship generator's F1 to F4; the claim, the save and the address are this section's) | A home at any cell of an even row, and streets to walk all the way round | A home a quarter of the way round: level floor, water and plants; one save lived in at column 0 and then at column 126; two people in different columns see each other in the right place; a whole lap on foot |
 | 5. The odd rows (F5) | Twice as many homes | Every door, lift and stair of a turned home walked; turned twice, its file is the same file |
 | 6. The second ring (F6) | 33,154 homes | As rung 4 |

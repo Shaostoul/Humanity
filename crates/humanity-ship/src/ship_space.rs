@@ -305,12 +305,14 @@ impl ShipStructure {
             }
         }
         spaces.refuge = self.home_pod_index().and_then(|zi| refuge_of(&self.zones[zi].body, self.zones[zi].origin_vec()));
-        spaces.shared.extend(self.corridors.iter().filter_map(|c| self.corridor_geometry(c).ok()).map(|g| tube_box(&g)));
+        let index = crate::zone_finder::ZoneIndex::of(self);
+        let finder = index.on(self);
+        spaces.shared.extend(self.corridors.iter().filter_map(|c| self.corridor_geometry_by(&finder, c).ok()).map(|g| tube_box(&g)));
         for p in self.plots.iter().filter(|p| own_plot.as_deref() != Some(p.id.as_str())) {
             spaces.shared.push(p.aabb());
             // A neighbour's door corridor is not in `corridors` (only the home's own is): its tube
             // runs from the default design's door to the shared zone (crates/humanity-ship/src/neighbours.rs).
-            if let Ok(g) = self.plot_door_tube(p, HomeDesign::built_in_ref(&p.kind)) {
+            if let Ok(g) = self.plot_door_tube_by(&finder, p, HomeDesign::built_in_ref(&p.kind)) {
                 spaces.shared.push(tube_box(&g));
             }
         }
