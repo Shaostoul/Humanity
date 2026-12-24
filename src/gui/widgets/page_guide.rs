@@ -191,10 +191,11 @@ fn tab(ui: &mut Ui, theme: &Theme, at: Pos2, width: f32) -> bool {
     let resp = resp.hint("page_guide.tab_hint");
     let r = theme.border_radius.round().clamp(0.0, 255.0) as u8;
     let round = CornerRadius { nw: r, sw: r, ne: 0, se: 0 };
-    ui.painter().rect(rect, round, theme.bg_card(), Stroke::new(1.0_f32, theme.border()), egui::StrokeKind::Inside);
-    if resp.hovered() {
-        ui.painter().rect_filled(rect, round, theme.hover_fill());
-    }
+    let (fill, edge) = match resp.hovered() {
+        true => (theme.hover_over(theme.bg_card()), theme.hover_stroke()),
+        false => (theme.bg_card(), Stroke::new(1.0_f32, theme.border())),
+    };
+    ui.painter().rect(rect, round, fill, edge, egui::StrokeKind::Inside);
     let shape = egui::epaint::TextShape::new(rect.center() - word.size() * 0.5, word, theme.text_secondary());
     ui.painter().add(shape.with_angle_and_anchor(-std::f32::consts::FRAC_PI_2, Align2::CENTER_CENTER));
     super::focus_ring(ui, theme, &resp);
