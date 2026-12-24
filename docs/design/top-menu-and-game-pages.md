@@ -738,3 +738,52 @@ have confirmed, the server marks the trade done and each game hands its side ove
 most ten trades under way at once.
 
 Checked against the code 2026-12-20.
+
+## 11. The Workshop, and trading on Colony (planned 2026-12-24)
+
+The operator, 2026-12-24 (relayed by the Desktop pages session, verbatim), once every page was listed and two
+of them were named Market:
+
+- "For play, let's change the market to the laboratory. That'll make it less confusing. Or even the workshop
+  that's in ever player home. We could have a communal lab for bigger projects too. Could be for like
+  modifying/creating/designing gear/loadouts."
+
+He gave two names and did not say what becomes of trading between players. What this plan chooses, and why:
+
+- **The page is Workshop.** Every home has one already (the pod's Workshop and Printers rooms,
+  `data/ship/home_pod.ron`), so the page is named for a place a player stands in. **The colony's laboratory** is
+  its second part, for what no home can make.
+- **Trading moves whole to Colony**, beside what things cost there. He asked for it on 2026-12-20 ("That way we
+  can start testing trading between players"), so it is kept. One page is left with the name Market, Life's.
+- **Crafting leaves Avatar for the Workshop**: one place to make things, not two. Avatar is you: how you are,
+  what you wear and carry, your skills, your quests.
+
+Play's pages are then Avatar, Your home, Workshop, Colony.
+
+**The page.** A switch at its top names its parts, as Colony's names the colonies:
+
+| Part | What it holds | From |
+|---|---|---|
+| **Your workshop** | the benches and machines of your home; the recipes; the recipe chosen, with its Craft button or its machine; what is under way | Avatar's Crafting column (`crafting.rs`) |
+| **The colony's laboratory** | the machines the ship shares, and what they make; today that is the dock's printer with the 21 vehicles and the tug, kept out of the first part | `printers.ron`, the machines no home places |
+| **Gear** (rung 3) | the loadout designer | [loadouts.md](loadouts.md) section 9 |
+
+Wide, a part stands in three columns: the benches, the recipes, the recipe chosen over what is under way.
+Pressing a bench shows its recipes alone. In a narrow window the columns are one at a time, with a button for each,
+as Avatar's are. `data/gui/workshop.ron` (planned) holds the parts, which machines each is for, and the least width of a column.
+
+A bench's line says whether your home has it, whether it has power, how many things it makes, and what it is
+doing when it works by itself. What a machine keeps in stock is still set on Your home, where the home's loops are.
+
+**The rungs.**
+
+1. **Trading on Colony**: a wide card, `trading`, in `data/gui/colony.json`, holding what Play's Market held (how a
+   trade works, your trades, an open trade, sell orders), on the website too. Play's Market goes from both, with no
+   redirect (the names rule).
+2. **The Workshop**, its first two parts, in the app and as an example on the website. Crafting leaves Avatar. The
+   quests' steps and the guides that say where to craft are changed in the same landing or listed for the docs.
+3. **Gear**: the designer's first cut, after the body as a host (loadouts.md rungs 1 and 2).
+4. **The laboratory's own projects**: things several people build together, each giving parts and work. The first
+   is worth making when a second player can stand beside the first; its plan is written then, from what the yard's
+   gifts (`data/ship/yard.ron`) already do.
+5. **In the world**: E at a bench opens the Workshop at that bench, and the Workshop's own screen on its wall.
