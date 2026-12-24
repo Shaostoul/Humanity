@@ -11455,7 +11455,15 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Not covered**: a drive whose file system has no locks, and the phone, which takes no turns by a lock. There the app's own one
   at a time stands alone (BUG-713), and the finished file is still checked; Android checks it once more.
 
-## BUG-716: the trees and bushes across the street were blocks up close (FIXED 2026-12-23, found 2026-12-23)
+## BUG-716: in the game anyone could go by anyone's name, the server's included (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: going through every place that takes a name, one by one.
+- **Cause**: `handle_game_join` put whatever name the app sent over the player's head, up to 48 characters. Chat had refused "System" and other people's names for a month.
+- **Fix**: a character still has a name of its own, unless nobody may go by it or it passes for the name of somebody else on the server; then the name the server knows the player by is shown (`in_the_game`, `src/relay/handlers/names.rs`).
+- **Tests**: `a_name_may_be_in_any_alphabet` (`src/relay/handlers/names_tests.rs`).
+- **Written here on 2026-12-23**, once both live servers ran the fix (united-humanity.us from main, public.guide from v0.1598.0).
+
+## BUG-717: the trees and bushes across the street were blocks up close (FIXED 2026-12-23, found 2026-12-23)
 
 - **Found**: by the homestead lane, in its own street pictures.
 - **What a person met**: walking down their own street, the bushes and trees of the homes on the other side were coarse,
@@ -11466,7 +11474,7 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   (`gardens::COPY_PLANTS_M`, `plot_gardens::copy_levels_at`, `plot_copies::place`).
 - **Held by**: `nobody_walks_up_to_a_picture` and `a_copied_home_s_plants_stand_where_its_beds_do`.
 
-## BUG-717: leaving the Dev mode could lose the home you had built for yourself (FIXED 2026-12-23, found 2026-12-23)
+## BUG-718: leaving the Dev mode could lose the home you had built for yourself (FIXED 2026-12-23, found 2026-12-23)
 
 - **What a person met**: with a home of your own in your save, you played in Dev, where the home everyone starts with stands on the plot,
   and changed the play mode to Creative or Normal. That home stayed standing, and the first thing you built on it took the place of your

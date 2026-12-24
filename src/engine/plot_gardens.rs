@@ -1529,9 +1529,9 @@ mod tests {
                 None
             }
         };
-        // Standing in the middle of r0-30-0: r0-30-0 itself within the near range, r0-38-0 (37.5 m off) in the far
-        // range, r0-24-0 (85.5 m) past it, on the generated ship since 2026-12-18.
-        let (inside, far_off, past) = ("r0-30-0", ["r0-38-0"], "r0-24-0");
+        // Standing in the middle of r0-30-0: r0-30-0 itself within the near range, r0-28-0 (37.5 m off) in the far
+        // range, r0-40-0 (85.5 m) past it, on the generated ship since 2026-12-18.
+        let (inside, far_off, past) = ("r0-30-0", ["r0-28-0"], "r0-40-0");
         let p = ship.plots.iter().find(|p| p.id == inside).expect("the ship has r0-30-0");
         let eye = Vec3::new(p.origin.0 + p.size.0 / 2.0, 1.7, p.origin.2 + p.size.2 / 2.0);
         // Every plot dealt the kitchen garden, so this test is the levels', not the deal's.

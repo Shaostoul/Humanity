@@ -179,6 +179,8 @@ pub(crate) fn publish_levels(gui: &crate::gui::GuiState, data: &mut humanity_cor
     data.insert(humanity_systems::illness::MODE_KEY, illness);
     data.insert(humanity_systems::animal_care::MODE_KEY, animals);
     data.insert(humanity_systems::death_pack::MODE_KEY, death);
+    // Peaceful or Combat (2026-12-23): what a blow of a fight does.
+    data.insert(humanity_systems::harm::KEY, levels.harm());
     // Cooking (2026-11-21, rung 1): whether the cook chooses the heat and time.
     data.insert(humanity_systems::cooking::MODE_KEY, humanity_systems::cooking::Mode::from_level(levels.level("cooking")).unwrap_or_default());
     // Preserving (2026-11-21, rung 1): whether the person chooses the method and time.

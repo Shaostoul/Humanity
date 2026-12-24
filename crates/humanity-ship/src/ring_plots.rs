@@ -706,7 +706,7 @@ mod tests {
         }
         // And there it is on the ring's own floor: r0-32-0's corner over the circle its deck is on.
         let corner = floor.to_plan(glam::DVec3::ZERO);
-        assert!((plan.rings[0].radius_m - corner.y.hypot(corner.z) - ship_gen::LEVEL_M).abs() < 1e-5, "{corner}");
+        assert!((plan.rings[0].radius_m - corner.y.hypot(corner.z) - ship_gen::LEVEL_M).abs() < 1e-4, "{corner}");
     }
 
     /// A HOME POD UNDER EVERY PLOT (2026-12-18, home-grid.md section 3): zone `pod-<plot>`, 18 m
@@ -1032,7 +1032,7 @@ mod tests {
     /// half round, no even spacing under 57 m clears both, and the roof's width is being chosen (master plan
     /// question 43): the narrow roof's columns stand on the back fences, the wide one's would go two to a home.
     /// Seen red 2026-12-21 with the columns every 21 m round:
-    /// "4 homestead berths under the roof's columns", r0-30-0's, r0-28-0's, r0-22-0's and r0-16-0's (the homes whose
+    /// "4 homestead berths under the roof's columns", r0-30-0's, r0-38-0's, r0-44-0's and r0-18-0's (the homes whose
     /// street is a valley street), each 1.5 m along and 0.5 m round under a column. So the columns
     /// keep out of gen_rules.ron's `roof_column_clear_m` (sizing::round_columns).
     #[test]

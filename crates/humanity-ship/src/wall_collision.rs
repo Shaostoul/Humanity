@@ -1289,9 +1289,9 @@ mod tests {
         // Another neighbour stays render only, and the eye sees the same either way.
         let flat = |s: Vec<WallSegment>| s.into_iter().map(|w| [w.a.0, w.a.1, w.b.0, w.b.1]).collect::<Vec<_>>();
         assert_eq!(flat(ship_sight_segments(&open)), flat(ship_sight_segments(&closed)), "opening r0-32-0 changed the sight lines");
-        let p3 = plot("r0-28-0");
+        let p3 = plot("r0-38-0");
         let p3_verge_end = Vec3::new(p3.origin.0 - 0.5, p3.origin.1 + 1.7, p3.origin.2 + 34.1);
-        assert!(!pushed(p3_verge_end, &walls), "r0-28-0, not open, collides");
+        assert!(!pushed(p3_verge_end, &walls), "r0-38-0, not open, collides");
     }
 
     /// A GAP NARROWER THAN THE BODY HOLDS IT AT EVERY FRAME RATE (ship homes increment 7 review,

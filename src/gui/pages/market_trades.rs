@@ -15,8 +15,13 @@
 //! offered. When the relay completes the trade, each player's own game hands over
 //! its side: what you offered leaves your backpack, what they offered arrives
 //! (`settle_completed`). The relay holds no inventories yet, so it cannot keep the
-//! items in escrow; the confirm check is the guard, and a line typed as text (the
-//! web page's offers) is shown but cannot move.
+//! items in escrow; the confirm check is the guard.
+//!
+//! NOBODY IS CHEATED BY A TRADE (2026-12-23; docs/design/game-modes.md, "No stealing"). The relay takes no line that
+//! is not an item (handlers/trade_offers.rs). What the other person offers is shown with its wear, grade and state, as
+//! it will arrive ([`state_words`]); one this game does not know cannot reach you, so such a trade cannot be confirmed.
+//! A confirmation says which offers it is for and counts for no others, and Confirm waits a moment after theirs has
+//! changed (`LOOK_AGAIN_S`), so nobody changes it under your finger.
 //!
 //! WITH THE PAGE CLOSED (2026-10-02). Everything that makes a trade actually
 //! happen now runs from the relay pump every frame, not from this page:
@@ -71,9 +76,47 @@ fn item_words<'a>(items: &'a ItemRegistry, item: &'a GuiTradeItem) -> &'a str {
     item.reference_id.as_ref().and_then(|id| items.items.get(id)).map_or(item.name.as_str(), |known| known.name.as_str())
 }
 
+/// What is to be known of an offered item before you take it: a worn tool's uses, its grade, how a dish or a jar is.
+fn state_words(state: &GuiState, item: &GuiTradeItem) -> Option<String> {
+    let id = item.reference_id.as_deref()?;
+    let known = state.prefs.item_registry.items.get(id)?;
+    let grades = &state.world_dev.quality_levels;
+    let full = grades.durability(known.durability, item.quality);
+    let left = full.saturating_sub(item.wear);
+    let uses = (full > 0).then(|| tf("market.trades.uses_left", &[("left", &left), ("full", &full)]));
+    let grade = grades.name(humanity_systems::cooking::craft_grade(id, item.quality)).map(str::to_string);
+    let dish = super::cooking_panel::dish_words(id, item.quality);
+    let kept = super::preserving_panel::state_words(id, item.quality).map(|(words, _)| words);
+    let all: Vec<String> = [uses, grade, dish, kept].into_iter().flatten().collect();
+    (!all.is_empty()).then(|| all.join(t("common.list_separator")))
+}
+
+/// One line of an offer, as it will arrive.
+fn offered_words(state: &GuiState, item: &GuiTradeItem) -> String {
+    let id = item.reference_id.as_deref().unwrap_or_default();
+    let line = tf("market.trades.item_line", &[("name", &item_words(&state.prefs.item_registry, item)), ("n", &humanity_core::amount::badge(id, item.quantity))]);
+    match state_words(state, item) {
+        Some(how) => tf("market.trades.item_line_state", &[("item", &line), ("state", &how)]),
+        None => line,
+    }
+}
+
+/// How long after their offer changed Confirm waits, seconds (a judgement: long enough to look, short enough to bear).
+const LOOK_AGAIN_S: f64 = 3.0;
+
+/// Why the trade cannot be confirmed yet for what THEY offer, or None: it changed `since_s` ago, or this game does not
+/// know an item in it, so it could not arrive.
+fn theirs_not_ready(state: &GuiState, theirs: &[GuiTradeItem], since_s: f64) -> Option<String> {
+    let known = |i: &GuiTradeItem| i.reference_id.as_ref().is_some_and(|id| state.prefs.item_registry.items.contains_key(id));
+    if let Some(i) = theirs.iter().find(|i| !known(i)) {
+        return Some(tf("market.trades.item_unknown", &[("name", &i.name)]));
+    }
+    (since_s < LOOK_AGAIN_S).then(|| t("market.trades.offer_changed").to_string())
+}
+
 /// One line of my offer draft (2026-09-29): the carried item it names (its
 /// items.csv id, display name, and the stack's wear and grade) and the quantity
-/// text. An empty `item_id` is a line typed as text, which cannot move.
+/// text.
 #[derive(Debug, Clone, Default, PartialEq)]
 struct OfferLine {
     item_id: String,
@@ -96,18 +139,14 @@ impl OfferLine {
 
     /// The relay's TradeItem shape; the id, wear and grade ride along.
     fn to_json(&self) -> serde_json::Value {
-        let mut v = serde_json::json!({
+        serde_json::json!({
             "item_type": "item",
             "name": self.name.trim(),
             "quantity": humanity_core::amount::parse(&self.item_id, &self.qty).unwrap_or(1),
-            "description": "",
-        });
-        if !self.item_id.is_empty() {
-            v["reference_id"] = serde_json::json!(self.item_id);
-            v["wear"] = serde_json::json!(self.wear);
-            v["quality"] = serde_json::json!(self.quality);
-        }
-        v
+            "reference_id": self.item_id,
+            "wear": self.wear,
+            "quality": self.quality,
+        })
     }
 }
 
@@ -129,17 +168,6 @@ fn carried_count(inv: &[Option<GuiItemSlot>], item_id: &str) -> u32 {
 /// Why this offer cannot be confirmed yet, or None when the backpack holds all
 /// of it. Lines of the same item are added up before counting.
 fn offer_shortfall(inv: &[Option<GuiItemSlot>], offer: &[GuiTradeItem]) -> Option<String> {
-    if let Some(i) = offer.iter().find(|i| i.reference_id.is_none()) {
-        return Some(tf("market.trades.text_line", &[("name", &i.name)]));
-    }
-    carried_shortfall(inv, offer)
-}
-
-/// The first carried item an offer names that the backpack no longer covers,
-/// as a sentence (2026-10-02, split out of `offer_shortfall` for the confirm
-/// guard). Text lines are skipped: no backpack item stands behind them, so a
-/// text offer confirmed on the web page is not this game's to withdraw.
-fn carried_shortfall(inv: &[Option<GuiItemSlot>], offer: &[GuiTradeItem]) -> Option<String> {
     let mut wanted: Vec<(&str, &str, u32)> = Vec::new();
     for i in offer {
         let Some(id) = i.reference_id.as_deref() else { continue };
@@ -221,7 +249,7 @@ fn withdrawals(gs: &GuiState) -> Vec<(String, String, String)> {
             if !confirmed {
                 return None;
             }
-            let why = carried_shortfall(&gs.world.inventory_items, mine)?;
+            let why = offer_shortfall(&gs.world.inventory_items, mine)?;
             let items: Vec<serde_json::Value> = mine.iter().map(item_json).collect();
             let msg = serde_json::json!({"type": "trade_update_items", "trade_id": t.id, "items": items});
             let line = humanity_core::i18n::sentences(&[&why, humanity_core::i18n::t("market.trades.confirm_withdrawn")]);
@@ -387,13 +415,12 @@ pub(crate) struct Moved {
     pub(crate) got: u32,
     /// Items I offered that had already left the backpack (not taken).
     pub(crate) short: u32,
-    /// Lines that cannot move: typed as text, or an item this game lacks.
+    /// Lines that cannot move: an item this game lacks.
     pub(crate) unmovable: usize,
 }
 
 impl Moved {
-    /// Nothing moved and no missing item to own up to: an offer of text
-    /// lines only, or nothing on either side.
+    /// Nothing moved and no missing item to own up to.
     fn is_empty(&self) -> bool {
         self.gave == 0 && self.got == 0 && self.short == 0
     }
@@ -629,6 +656,8 @@ struct TradesState {
     /// items; `draft_for` says which trade.
     draft_items: Vec<OfferLine>,
     draft_for: String,
+    /// What the other side of the open trade offers, and when it last changed under your eyes (egui's clock).
+    theirs: (Vec<GuiTradeItem>, f64),
     new_item_name: String,
     new_item_qty: String,
     /// Trades whose confirmation `guard_confirmed_offers` has withdrawn and
@@ -652,6 +681,7 @@ impl Default for TradesState {
             new_message: String::new(),
             draft_items: Vec::new(),
             draft_for: String::new(),
+            theirs: (Vec::new(), f64::NEG_INFINITY),
             new_item_name: String::new(),
             new_item_qty: "1".to_string(),
             withdrawn: std::collections::HashSet::new(),
@@ -943,14 +973,19 @@ pub(crate) fn draw_open_trade(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
         (tr.recipient_confirmed, tr.initiator_confirmed)
     };
 
-    // Seed / reseed the offer draft when the selection changes.
-    with_state(|ts| {
+    // Seed / reseed the offer draft when the selection changes; and note when theirs changes while you look.
+    let now = ui.input(|i| i.time);
+    let since_s = with_state(|ts| {
         if ts.draft_for != tr.id {
+            ts.theirs = (their_items.clone(), f64::NEG_INFINITY);
             ts.draft_for = tr.id.clone();
             ts.draft_items = my_items.iter().map(OfferLine::from_item).collect();
             ts.new_item_name.clear();
             ts.new_item_qty = "1".to_string();
+        } else if ts.theirs.0 != *their_items {
+            ts.theirs = (their_items.clone(), now);
         }
+        now - ts.theirs.1
     });
 
     ScrollArea::vertical().id_salt("market_open_trade").show(ui, |ui| {
@@ -978,7 +1013,7 @@ pub(crate) fn draw_open_trade(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                     ui.label(RichText::new(t("market.trades.nothing_yet")).color(theme.text_muted()));
                 }
                 for item in their_items {
-                    ui.label(RichText::new(tf("market.trades.item_line", &[("name", &item_words(&state.prefs.item_registry, item)), ("n", &humanity_core::amount::badge(item.reference_id.as_deref().unwrap_or_default(), item.quantity))])).color(theme.text_primary()));
+                    ui.label(RichText::new(offered_words(state, item)).color(theme.text_primary()));
                 }
                 if their_confirmed {
                     ui.label(RichText::new(t("market.trades.they_confirmed")).color(theme.success()).size(theme.font_size_small));
@@ -993,7 +1028,7 @@ pub(crate) fn draw_open_trade(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                         ui.label(RichText::new(t("market.trades.nothing_yet")).color(theme.text_muted()));
                     }
                     for item in my_items {
-                        ui.label(RichText::new(tf("market.trades.item_line", &[("name", &item_words(&state.prefs.item_registry, item)), ("n", &humanity_core::amount::badge(item.reference_id.as_deref().unwrap_or_default(), item.quantity))])).color(theme.text_primary()));
+                        ui.label(RichText::new(offered_words(state, item)).color(theme.text_primary()));
                     }
                 }
                 if my_confirmed {
@@ -1022,19 +1057,22 @@ pub(crate) fn draw_open_trade(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                 });
             }
             "active" => {
-                let shortfall = offer_shortfall(&state.world.inventory_items, my_items);
+                let not_yet = offer_shortfall(&state.world.inventory_items, my_items).or_else(|| theirs_not_ready(state, their_items, since_s));
+                if since_s < LOOK_AGAIN_S {
+                    ui.ctx().request_repaint_after(std::time::Duration::from_secs_f64(LOOK_AGAIN_S - since_s));
+                }
                 ui.horizontal(|ui| {
                     if !my_confirmed
-                        && shortfall.is_none()
+                        && not_yet.is_none()
                         && widgets::Button::primary(t("market.trades.confirm")).hint("market.trades.confirm_hint").show(ui, theme)
                     {
-                        send_frame(state, serde_json::json!({"type": "trade_confirm", "trade_id": tr.id}));
+                        send_frame(state, serde_json::json!({"type": "trade_confirm", "trade_id": tr.id, "seen": tr.offers}));
                     }
                     if widgets::Button::secondary(t("market.trades.cancel_trade")).hint("market.trades.cancel_trade_hint").show(ui, theme) {
                         send_frame(state, serde_json::json!({"type": "trade_cancel", "trade_id": tr.id}));
                     }
                 });
-                if let Some(why) = &shortfall {
+                if let Some(why) = &not_yet {
                     ui.label(RichText::new(why).color(theme.warning()).size(theme.font_size_small));
                 }
                 if my_confirmed && !their_confirmed {
@@ -1060,10 +1098,7 @@ fn draw_offer_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tra
         let mut remove: Option<usize> = None;
         for (i, line) in ts.draft_items.iter_mut().enumerate() {
             ui.horizontal(|ui| {
-                // A text line (from before offers named items) shows in the warning colour: it
-                // cannot move.
-                let color = if line.item_id.is_empty() { theme.warning() } else { theme.text_primary() };
-                ui.add_sized([160.0, 18.0], egui::Label::new(RichText::new(&line.name).color(color)));
+                ui.add_sized([160.0, 18.0], egui::Label::new(RichText::new(&line.name).color(theme.text_primary())));
                 crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut line.qty).desired_width(64.0)).hint("market.trades.qty_hint");
                 if widgets::Button::ghost(t("market.trades.remove")).hint("market.trades.remove_hint").show(ui, theme) {
                     remove = Some(i);
@@ -1097,7 +1132,7 @@ fn draw_offer_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tra
             }
         });
         if widgets::Button::secondary(t("market.trades.update_offer")).hint("market.trades.update_offer_hint").show(ui, theme) {
-            let items: Vec<serde_json::Value> = ts.draft_items.iter().filter(|l| !l.name.trim().is_empty()).map(OfferLine::to_json).collect();
+            let items: Vec<serde_json::Value> = ts.draft_items.iter().map(OfferLine::to_json).collect();
             if let Some(ws) = &state.chat.ws_client {
                 ws.send(&serde_json::json!({"type": "trade_update_items", "trade_id": trade_id, "items": items}).to_string());
             }
@@ -1159,6 +1194,7 @@ pub(crate) mod trade_moves_tests {
             status: status.into(),
             initiator_items: init,
             recipient_items: recv,
+            offers: String::new(),
             initiator_confirmed: status != "pending",
             recipient_confirmed: status != "pending",
             created_at: 1_727_000_000_000,
@@ -1195,12 +1231,34 @@ pub(crate) mod trade_moves_tests {
         assert_eq!(offer_shortfall(&inv, &[offered(Some("rope_0"), "Rope", 1), offered(Some("rope_0"), "Rope", 2)]), None);
         let short = offer_shortfall(&inv, &[offered(Some("rope_0"), "Rope", 4)]).expect("4 ropes are not carried");
         assert!(short.contains("carry 3"), "{short}");
-        // A text line cannot be confirmed.
-        assert!(offer_shortfall(&inv, &[offered(None, "Help building", 1)]).is_some());
         // The line the relay stores keeps the id, wear and grade.
         let line = OfferLine { item_id: "hammer_0".into(), name: "Hammer".into(), qty: "1".into(), wear: 150, quality: 2 };
         let back = GuiTrade::from_relay_json(&serde_json::json!({"initiator_items": [line.to_json()]}));
         assert_eq!(OfferLine::from_item(&back.initiator_items[0]), line);
+    }
+
+    /// WHAT THEY OFFER IS SHOWN AS IT WILL ARRIVE (2026-12-23): a worn hammer says its uses left and its grade, a cooked
+    /// dish whether it is safe to eat, a rope nothing more than itself. A line this game does not know is not to be
+    /// confirmed, whatever name it wears; and one that changed a moment ago waits until it can have been read.
+    #[test]
+    fn what_they_offer_is_shown_as_it_will_arrive() {
+        let data = |f: &str| std::fs::read(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data").join(f)).unwrap();
+        let mut gs = GuiState::default();
+        gs.prefs.item_registry = humanity_systems::inventory::ItemRegistry::from_csv(&data("items.csv")).unwrap();
+        gs.world_dev.quality_levels = humanity_systems::crafting::quality::QualityLevels::from_ron(&data("manufacturing.ron")).unwrap();
+        let grades = gs.world_dev.quality_levels.clone();
+        let hammer = GuiTradeItem { wear: 150, quality: 2, ..offered(Some("hammer_0"), "Hammer", 1) };
+        let full = grades.durability(200, 2);
+        let says = offered_words(&gs, &hammer);
+        assert!(says.contains(&format!("{} of {full}", full.saturating_sub(150))) && says.contains(grades.name(2).unwrap()), "{says}");
+        assert_eq!(state_words(&gs, &offered(Some("rope_0"), "Rope", 2)), None);
+
+        assert_eq!(theirs_not_ready(&gs, &[hammer.clone()], f64::INFINITY), None, "an old offer of a known thing");
+        assert!(theirs_not_ready(&gs, &[hammer.clone()], 0.5).is_some(), "it has just changed");
+        for i in [offered(None, "Hammer", 1), offered(Some("modded_thing"), "Hammer", 1)] {
+            let why = theirs_not_ready(&gs, &[hammer.clone(), i], f64::INFINITY).expect("it could not arrive");
+            assert!(why.contains("could not reach you"), "{why}");
+        }
     }
 
     #[test]

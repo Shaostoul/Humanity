@@ -6617,6 +6617,7 @@ fn snapshot_picker_where_you_live() {
                     member_count: 41,
                     accord_compliant: true,
                     channels: vec!["global".into(), "announcements".into()],
+                    rules: Some(crate::relay::storage::GameplayRules::default()),
                     ..Default::default()
                 },
             );

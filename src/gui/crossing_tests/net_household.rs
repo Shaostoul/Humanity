@@ -200,7 +200,7 @@ fn ended_permits_leave_both_lists_after_the_kept_days() {
 
 /// WHAT THIS SESSION MAY USE (plan sections 3.2 and 3.7). Of the permits held, only one the
 /// relay said works, for a plot of this ship that is not my own, and not run out, is usable:
-/// here r0-32-0. Not r0-28-0 (still being checked), r0-38-0 (refused), r0-24-0 (ran out since the check), r0-30-0 (my
+/// here r0-32-0. Not r0-38-0 (still being checked), r0-28-0 (refused), r0-40-0 (ran out since the check), r0-30-0 (my
 /// own plot) or p99 (not on this ship). And a given permit sent before a restart, whose send
 /// is no longer in memory, reads as unconfirmed; one still on its way reads as on its way.
 /// Seen red 2026-10-12 with the verdict filter removed from `usable_plots`: left `{"p1",
@@ -210,12 +210,12 @@ fn only_a_working_permit_for_a_plot_of_this_ship_is_usable() {
     let mut hh = Household { my_plot: Some("r0-30-0".into()), ..Default::default() };
     let rows = [
         ("r0-32-0", NOW + DAY, Some(Verdict::Works)),
-        ("r0-28-0", NOW + DAY, Some(Verdict::Checking)),
-        ("r0-38-0", NOW + DAY, Some(Verdict::Refused(Why::PermitNotFromHolder))),
-        ("r0-24-0", NOW - 1, Some(Verdict::Works)),
+        ("r0-38-0", NOW + DAY, Some(Verdict::Checking)),
+        ("r0-28-0", NOW + DAY, Some(Verdict::Refused(Why::PermitNotFromHolder))),
+        ("r0-40-0", NOW - 1, Some(Verdict::Works)),
         ("r0-30-0", NOW + DAY, Some(Verdict::Works)),
         ("p99", NOW + DAY, Some(Verdict::Works)),
-        ("r0-40-0", NOW + DAY, None),
+        ("r0-24-0", NOW + DAY, None),
     ];
     let held: Vec<HeldPermit> = rows.iter().map(|(plot, expiry, _)| unsigned("ada", plot, SERIAL, *expiry, 1)).collect();
     for (h, (_, _, v)) in held.iter().zip(rows.iter()) {

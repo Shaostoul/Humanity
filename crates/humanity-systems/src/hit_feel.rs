@@ -5,13 +5,14 @@
 //! WHO SAYS THERE WAS A HIT. [`push`] puts one in the data store's [`KEY_HITS`] channel: the damage
 //! pipeline (combat/mod.rs) for a hit given, taken or fatal, a swing that meets nothing, an attack's
 //! blows on a door (attacks.rs), a drill's marks (ai/mod.rs). The engine takes them once a frame
-//! (src/engine/hit_feel.rs) into a [`Feel`]. A server has no channel and keeps none.
+//! (src/engine/hit_feel.rs) into a [`Feel`]. A server takes them after every step of an attack, to say who struck whom
+//! (attack_seen.rs), and what of that this person's game is told comes back in here (src/engine/attackers.rs).
 //!
 //! ONLY THE PICTURE MOVES. [`Feel::shift`] is where the picture is drawn from, a few millimetres to a few
 //! centimetres off the eye. Nothing here is told to the walk, the aim or the reach, and nothing here
 //! turns the view.
 //!
-//! It is all for the person at this computer: nothing is sent, and it runs on real seconds, whatever
+//! It is all for the person at this computer, and it runs on real seconds, whatever
 //! speed the game's clock goes at.
 
 use std::collections::HashMap;
@@ -56,13 +57,15 @@ pub enum What {
     Died,
     /// A round of a guard gun lands on somebody.
     Shot,
+    /// A blow between others, on a server's ship.
+    Others,
     DoorHit,
     DoorGave,
     Step,
 }
 
 impl What {
-    pub const ALL: [What; 8] = [What::Taken, What::Given, What::Missed, What::Died, What::Shot, What::DoorHit, What::DoorGave, What::Step];
+    pub const ALL: [What; 9] = [What::Taken, What::Given, What::Missed, What::Died, What::Shot, What::Others, What::DoorHit, What::DoorGave, What::Step];
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
@@ -283,7 +286,7 @@ impl Feel {
             let way = flat(hit.at - hit.from.unwrap_or(hit.at));
             // Only what the player hits gets lighter: they do not see themselves.
             let lighter = if hit.what == What::Given { size.lighter } else { 0.0 };
-            let push = if matches!(hit.what, What::Taken | What::Given | What::Died | What::Shot) { way } else { flat(feet - hit.at) };
+            let push = if matches!(hit.what, What::Taken | What::Given | What::Died | What::Shot | What::Others) { way } else { flat(feet - hit.at) };
             self.cues.push(Cue { hit, size, near, shift_m: size.shift_m * row.shift * near, lighter, after_s: row.after_s, mark_s: row.mark_s, t: 0.0, begun: false, way, push });
             if self.cues.len() > data.most_cues {
                 // The one that would be missed least, then the furthest off.

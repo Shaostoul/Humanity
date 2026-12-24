@@ -225,12 +225,12 @@ fn a_received_permit_is_verified_and_kept_per_server() {
     let held = |gs: &GuiState| gs.chat.dm_store.as_ref().unwrap().permits_held().len();
     assert_eq!(held(&gs), 1, "Ada's permit is kept");
 
-    let forged = Permit { issuer: ada.clone(), ..permit_by(cy_seed.secret(), &cy, SERVER, "r0-28-0", &bo, SERIAL, t + DAY, t) };
+    let forged = Permit { issuer: ada.clone(), ..permit_by(cy_seed.secret(), &cy, SERVER, "r0-38-0", &bo, SERIAL, t + DAY, t) };
     let rows: Vec<(&str, Permit)> = vec![
         ("a forged permit (signed by Cy in Ada's name) is not kept", forged),
-        ("a permit moved to another server address is not kept", Permit { aud: "elsewhere.example".into(), ..permit_by(ada_seed.secret(), &ada, SERVER, "r0-38-0", &bo, SERIAL, t + DAY, t) }),
-        ("a permit Ada gave Cy is not kept", permit_by(ada_seed.secret(), &ada, SERVER, "r0-24-0", &cy, SERIAL, t + DAY, t)),
-        ("a permit that ran out is not kept", permit_by(ada_seed.secret(), &ada, SERVER, "r0-40-0", &bo, SERIAL, t - DAY, t - 10 * DAY)),
+        ("a permit moved to another server address is not kept", Permit { aud: "elsewhere.example".into(), ..permit_by(ada_seed.secret(), &ada, SERVER, "r0-28-0", &bo, SERIAL, t + DAY, t) }),
+        ("a permit Ada gave Cy is not kept", permit_by(ada_seed.secret(), &ada, SERVER, "r0-40-0", &cy, SERIAL, t + DAY, t)),
+        ("a permit that ran out is not kept", permit_by(ada_seed.secret(), &ada, SERVER, "r0-24-0", &bo, SERIAL, t - DAY, t - 10 * DAY)),
     ];
     for (what, p) in rows {
         assert!(ingest(&mut gs, &dm(&ada, &bo, &crate::net::household::note_text(&p))), "{what}: still consumed");
@@ -378,7 +378,7 @@ fn renew_gives_the_same_length_counted_from_today() {
     let store = gs.chat.dm_store.as_mut().unwrap();
     store.record_given(given_row(&bo, "r0-30-0", "a1".repeat(16).as_str(), 10 * DAY, 30, GivenState::Taken), now());
     store.record_given(given_row(&cy, "r0-30-0", "a2".repeat(16).as_str(), DAY, 7, GivenState::Taken), now());
-    store.record_given(given_row(&dee, "r0-28-0", "a3".repeat(16).as_str(), DAY, 30, GivenState::Taken), now());
+    store.record_given(given_row(&dee, "r0-38-0", "a3".repeat(16).as_str(), DAY, 30, GivenState::Taken), now());
 
     renew(&mut gs, &bo).expect("renewed");
     let p = crate::net::household::parse_note(&open(&puts_to(&frames(&sent), &bo)[0], bo_seed.secret()).text).unwrap();
@@ -393,9 +393,9 @@ fn renew_gives_the_same_length_counted_from_today() {
     assert!(renew(&mut gs, &eve).is_err(), "nothing given, nothing to renew");
     assert!(frames(&sent).is_empty());
     // The 2026-10-12 review: Dee also has an older permit for r0-30-0, mine again now (my plot went r0-30-0,
-    // r0-28-0, then back to r0-30-0). Renew takes this plot's, not the latest row, which is for r0-28-0 and used
+    // r0-38-0, then back to r0-30-0). Renew takes this plot's, not the latest row, which is for r0-38-0 and used
     // to refuse with nothing else offered. Seen red with the plot filter taken out of `renew`:
-    // "the p2 permit renews" failed with the r0-28-0 refusal.
+    // "the p2 permit renews" failed with the r0-38-0 refusal.
     let store = gs.chat.dm_store.as_mut().unwrap();
     store.record_given(given_row(&dee, "r0-30-0", "a4".repeat(16).as_str(), 5 * DAY, 30, GivenState::Taken), now());
     renew(&mut gs, &dee).expect("the r0-30-0 permit renews");
@@ -671,7 +671,7 @@ fn my_other_devices_learn_what_i_took_back() {
 }
 
 /// BLOCK TAKES BACK EVERY PERMIT GIVEN TO THAT PERSON (amendment A1), in the step that withdraws
-/// their passes. Ada blocks Bo: his permit for r0-30-0 and the unanswered one for her old plot r0-28-0 are
+/// their passes. Ada blocks Bo: his permit for r0-30-0 and the unanswered one for her old plot r0-38-0 are
 /// taken back, their serials go to the relay with his pass's, and the one the server refused (it
 /// never reached him) and Cy's are untouched. Blocked while offline, the same is marked and waits.
 /// A permit to someone blocked that my other device gave before it heard of the block is taken
@@ -689,7 +689,7 @@ fn block_takes_back_every_permit_given_to_that_person() {
     let (b1, b2, b3, c1) = ("b1".repeat(16), "b2".repeat(16), "b3".repeat(16), "c1".repeat(16));
     let store = gs.chat.dm_store.as_mut().unwrap();
     store.record_given(given_row(&bo, "r0-30-0", &b1, DAY, 30, GivenState::Taken), now());
-    store.record_given(given_row(&bo, "r0-28-0", &b2, 2 * DAY, 30, GivenState::Unconfirmed), now());
+    store.record_given(given_row(&bo, "r0-38-0", &b2, 2 * DAY, 30, GivenState::Unconfirmed), now());
     store.record_given(given_row(&bo, "r0-30-0", &b3, 3 * DAY, 30, GivenState::Refused { reason: "rate".into() }), now());
     store.record_given(given_row(&cy, "r0-30-0", &c1, DAY, 30, GivenState::Taken), now());
     let pass = crate::net::dm_store::SentPass { serial: "d1".repeat(16), may: "invite".into() };
@@ -793,7 +793,7 @@ fn the_cards_rows_say_where_each_permit_stands() {
     let given_row = |to: &str, plot: &str, serial: &str, ago: u64, days: u64, state: GivenState| given_at(t, to, plot, serial, ago, days, state);
     let store = gs.chat.dm_store.as_mut().unwrap();
     store.record_given(given_row(&k("Bo"), "r0-30-0", &serial(1), DAY, 30, GivenState::Taken), now());
-    store.record_given(given_row(&k("Bo"), "r0-28-0", &serial(2), DAY, 30, GivenState::Taken), now());
+    store.record_given(given_row(&k("Bo"), "r0-38-0", &serial(2), DAY, 30, GivenState::Taken), now());
     store.record_given(given_row(&k("Cy"), "r0-30-0", &serial(3), 0, 7, GivenState::OnItsWay { reference: "live".into() }), now());
     store.record_given(given_row(&k("Dee"), "r0-30-0", &serial(4), DAY, 30, GivenState::OnItsWay { reference: "before-restart".into() }), now());
     store.record_given(given_row(&k("Eve"), "r0-30-0", &serial(5), DAY, 30, GivenState::Refused { reason: "rate".into() }), now());
@@ -822,7 +822,7 @@ fn the_cards_rows_say_where_each_permit_stands() {
     let expiry = |ago: u64, days: u64| t - ago + days * DAY;
     assert_eq!(by("Ann").permit, Standing::None);
     assert_eq!(by("Bo").permit, Standing::Stands { expiry: expiry(DAY, 30), days: 30 });
-    assert_eq!(by("Bo").other_plots, [("r0-28-0".to_string(), expiry(DAY, 30))], "the old plot's permit, apart");
+    assert_eq!(by("Bo").other_plots, [("r0-38-0".to_string(), expiry(DAY, 30))], "the old plot's permit, apart");
     assert_eq!(by("Cy").permit, Standing::Sending { expiry: expiry(0, 7) });
     assert_eq!(by("Dee").permit, Standing::Unconfirmed { expiry: expiry(DAY, 30) }, "sent before a restart");
     assert_eq!(by("Eve").permit, Standing::Refused { reason: "rate".into() });
@@ -855,7 +855,7 @@ fn a_parked_servers_permit_note_is_kept_in_that_servers_store() {
     parked.set_following(&ada, true);
     parked.set_follower(&ada, true);
     let t = now();
-    let p = permit_by(ada_seed.secret(), &ada, "server-b.example", "r0-38-0", &bo, SERIAL, t + 30 * DAY, t);
+    let p = permit_by(ada_seed.secret(), &ada, "server-b.example", "r0-28-0", &bo, SERIAL, t + 30 * DAY, t);
     assert!(screens_dm_parked(&mut gs, &mut parked, &dm(&ada, &bo, &crate::net::household::note_text(&p))), "taken");
     assert_eq!(parked.permits_held().len(), 1, "kept in the parked server's store");
     assert!(gs.chat.dm_store.as_ref().unwrap().permits_held().is_empty(), "not in the active one");
@@ -918,7 +918,7 @@ fn permit_for_picks_the_working_permit_for_that_plot() {
     let t = now();
     let ada_p1 = permit_by(ada_seed.secret(), &ada, SERVER, "r0-32-0", &bo, SERIAL, t + 10 * DAY, t);
     let cy_p1 = permit_by(cy_seed.secret(), &cy, SERVER, "r0-32-0", &bo, SERIAL, t + 60 * DAY, t);
-    let cy_p5 = permit_by(cy_seed.secret(), &cy, SERVER, "r0-24-0", &bo, SERIAL, t + 60 * DAY, t);
+    let cy_p5 = permit_by(cy_seed.secret(), &cy, SERVER, "r0-40-0", &bo, SERIAL, t + 60 * DAY, t);
     for (from, p) in [(&ada, &ada_p1), (&cy, &cy_p1), (&cy, &cy_p5)] {
         assert!(ingest(&mut gs, &dm(from, &bo, &crate::net::household::note_text(p))));
     }
@@ -930,6 +930,6 @@ fn permit_for_picks_the_working_permit_for_that_plot() {
     gs.homes.household.verdicts.insert(PermitKey::of(cy_held), Judged { verdict: Verdict::Refused(humanity_core::build_permission::Why::PermitNotFromHolder), at: 0.0 });
     assert_eq!(permit_for(&gs, "r0-32-0"), Some(ada_p1.clone()), "the one that works");
     assert_eq!(permit_for_at(&gs, "r0-32-0", t + 30 * DAY), Some(cy_p1), "never one that ran out");
-    assert_eq!(permit_for(&gs, "r0-44-0"), None);
+    assert_eq!(permit_for(&gs, "r0-46-0"), None);
     tidy(&gs);
 }

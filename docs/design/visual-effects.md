@@ -110,8 +110,12 @@ Both, because each answers a different question:
   out are seen on that file's stand and opened from its panel, which says what else they are used in.
 - **Where the stands go is data**, and they show while Developer mode is on, so a player's street is a
   street. The home's and the street's own files stay as they are.
-- The bursts and the blows on the shields take turns, those by you first (`burst_within_m`), and each waits until
-  nothing flashes any more, so that it is seen whole (section 4).
+- The bursts and the blows on the shields take turns: the stand you come to goes off at once, then the effect you look at, on each of its three stands,
+  then those by you (`burst_within_m`). Each waits until nothing flashes any more, so that it is seen whole
+  (section 4).
+- **More effects than fit** (2026-12-23): no two stand closer than 0.9 m (`least_m`), and at that the street holds
+  37. With more, the row comes in parts, as few and as even as can be, and the first stand by the gate, "More
+  effects", shows the next one when you use it. So does a button on the Dev page.
 - One button stops them all, and each stand shows what it costs a frame.
 - **Measured in the game 2026-12-23** (RTX 4070, 2560x1387, the graphics card's time a frame, one running game,
   the row on, off and on again, each time the same within 0.5 ms), on the version with one tone curve:
@@ -159,8 +163,46 @@ Both, because each answers a different question:
   `no_mix_of_the_shipped_effects_flashes_more_than_three_times_in_any_second` (each effect at twenty paces, all at
   once, every pair, each beside one that stays), is run by name after a change to an effect, the player or the guard. A file must also fit by
   itself: `every_shipped_effect_fits_by_itself` fails when one asks for more flashes than it can get.
-  Not counted yet (2026-12-23): single particles of a stream (a flame's, a welder's sparks), the pictures on wall
-  screens, the sun between posts as you walk, the hour slider and the light changing as you dive.
+  Not counted yet (2026-12-23): single particles of a stream (a flame's, a welder's sparks), the sun between posts as
+  you walk and the light changing as you dive. Left as they are: the hour slider and the build editor's lamp switch,
+  which only your own hand moves.
+- **Films and live streams ask the same guard** (2026-12-23, `src/media/flash_limit.rs`): on a wall screen, in the chat, on
+  the Media page and on the Watch page. Every picture passes it before it is shown, in the two places all of them come
+  from (`VideoPlayer::poll`, `LiveViewer::take_latest`), so a new page with a film has it too.
+  - A flash is a quarter of the film's own picture that gets lighter by a tenth of white after it was darker, or turns to
+    a saturated red however dark. It is measured on the picture, never on its size in the view: somebody may stand right
+    in front of the screen. Only the points that changed just now count, so that a thing that goes by is as large as
+    what it covered in that moment. An ordinary film would be darkened otherwise.
+  - Getting darker is always shown. Getting lighter waits for a yes, and a film gets one only while nothing else on the
+    screen flashes: one a second for all films together, so they never take the effects' places.
+  - After a no the whole picture is darker, just enough to be no flash, or in weak colours when it is red that comes. It
+    stays so while the film goes on flashing. An ordinary film changes only where it cuts from dark to light more than
+    once a second. There is no off switch, and Settings, Audio, Videos says so.
+  - What it takes for each picture of 1920 by 1080 (`how_long_it_takes`, 2026-12-23, on the PC with other work going on):
+    0.25 ms as it is, 1.3 to 2.3 ms while it is shown darker, 1.8 to 3.8 in weak colours. Darker took 11 ms before the
+    cores shared the painting.
+  - **A screen in a dark room is to light the room too** (being built, not on main on 2026-12-23). That light comes
+    from the film as it is after this limit, so it flashes no oftener than the film. What the limit lets go by can still move
+    the film's whole light a little many times a second, by a quarter of the picture at most; on a wall, which gives back a
+    part of what a part of the screen sends it, that stays near a tenth of white, where a flash begins. Worked out
+    2026-12-23, not measured yet: to be looked at in the game, in a dark room, when that light is on main.
+  - **The app's own pages** may stand on a wall screen, and nothing limits them there, so a test does:
+    `no_page_flashes_by_itself` (`src/gui/page_flash_tests.rs`) draws every page for three seconds, empty and in use, and
+    counts as the web's standard does, a quarter of any box of 341 by 256 dots. It touches nothing: what a click
+    changes is a person's own doing. The world's own page (the HUD) needs the running game and is not drawn there.
+  - **The website** has a script of its own, `web/shared/flash-limit.js`, with the same numbers; a test compares them. Watch
+    draws its pictures itself, so it is held as here. A `<video>` is drawn by the browser, which tells the page only
+    afterwards: a second flash is seen before anything can be done. Such a video is then shown at a third of its light, where
+    black and white themselves are no flash, until it was calm for a second. A moving picture (GIF) is that dark until all
+    of it was looked at; one that flashes stands still and says why, and any other plays.
+  - **Not covered:** stripes and other patterns inside a film; on the website also videos of other sites that a page may
+    not read, and the browser's own small video window. The moving pictures of a web page (GIF, WebP) stand
+    still in the app's own reader, which shows their first picture; whoever makes them move sends them through this
+    limit. The same goes for the web engine for video platforms, when it is built (docs/design/embedded-browser.md).
+- **What the standards say, read 2026-12-23:** `docs/reference/findings/2026-12-23-flash-and-pattern-limits.md`. Film
+  grain is no flash: its specks are one dot, and balanced. Still stripes over the whole picture have a limit of their
+  own, which the scan lines of "Old screen" and the strokes of "Sketch" and "Blueprint" can pass; that is changed
+  together with the rework of the drawn looks.
 - **Reduce motion** turns off bending, shockwaves, the jump's streaks, camera shake, moving scan lines and a
   portal's swirl. Each effect file names its still version, and a file without one does not load. Bends and
   streaks go whatever a file says.

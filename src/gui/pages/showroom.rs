@@ -726,8 +726,21 @@ fn pairing(state: &GuiState) -> Pairing {
     }
 }
 
+/// What a person has to know of a server's rules before they join: whether other people's blows and shots can hurt
+/// them there, and which preset it plays.
+fn draw_rules(ui: &mut egui::Ui, theme: &Theme, r: &crate::relay::storage::GameplayRules) {
+    use crate::gui::gameplay_levels;
+    let name = super::settings_gameplay::rules_name(r);
+    ui.label(RichText::new(tf("characters.rules", &[("rules", &name)])).size(theme.font_size_small).strong().color(theme.text_primary()));
+    for s in gameplay_levels::file().settings.iter().filter(|s| s.apart) {
+        if let Some(brief) = s.level(gameplay_levels::level_of(&r.levels, &s.id)).and_then(|l| l.brief.as_ref()) {
+            hint(ui, theme, humanity_core::i18n::t_dyn(brief));
+        }
+    }
+}
+
 /// The selected server's card, under the Open Net cards: the few lines a person choosing needs
-/// (its name and whether it is connected, its description, how many people), the rest behind
+/// (its name and whether it is connected, its description, how many people, its rules), the rest behind
 /// "Server details" (its address, version, channels, the Accord, and for the connected server the
 /// note for its admins), then where you live on it. The details come from its /api/server-info,
 /// fetched once (v0.478). No Enter button: the bottom bar is the single place a pairing is
@@ -782,6 +795,9 @@ fn draw_server_info(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, id: 
                     let members = tn("characters.members", i.member_count as i64, &[]);
                     let people = tf("characters.people", &[("members", &members), ("online", &i.users_online), ("in_world", &i.game_players)]);
                     hint(ui, theme, &people);
+                    if let Some(r) = &i.rules {
+                        draw_rules(ui, theme, r);
+                    }
                 }
             }
             if cards::fold(ui, theme, ("showroom_server_details", &cache_id), t("characters.server_details"), "characters.server_details_hint") {

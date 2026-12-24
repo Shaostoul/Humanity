@@ -1490,8 +1490,8 @@ about 262 m around by 263 m along, a third of its sector's half ring (3.15); run
   market row, parcel lockers on the freight side, a clinic room and a Library room as those
   systems arrive (ship-homes-and-logistics.md section 2.5's node list).
 - **Walking:** the farthest door is 345 m from the node along the streets in rung 1's N1 (4.1
-  minutes at 1.4 m/s), inside the 5-minute rule that is already a test
-  (`every_home_reaches_a_mess_hall_within_five_minutes`).
+  minutes at 1.4 m/s), inside the 5-minute rule for a home without a kitchen, which is a test
+  (`every_home_reaches_a_mess_hall_in_time`; a home that cooks has 13 minutes since 2026-12-23).
 - **Size:** about 167 people, three to a sector of 500 (decided 2026-11-07, sized by
   [2026-11-07-community-size.md](../reference/findings/2026-11-07-community-size.md); it replaces
   the unsourced "150 to 500" of mothership-superstructure.md, 2026-07-01).

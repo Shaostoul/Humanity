@@ -804,7 +804,7 @@ impl Storage {
         )?;
 
         // The building pieces the server keeps in its shared world (ship homes increment 5,
-        // storage/world_pieces.rs): one row per piece, in a FRAME (`plot:r0-28-0`, `zone:commons`),
+        // storage/world_pieces.rs): one row per piece, in a FRAME (`plot:r0-38-0`, `zone:commons`),
         // its pose measured from the frame's corner, and its builder's `did:hum:`, which is
         // never sent anywhere. Its own batch, every column in the CREATE (no ALTER, so BUG-046
         // cannot apply). AUTOINCREMENT, so a piece's number is never given to another piece,
@@ -3528,7 +3528,7 @@ pub use civilization::CivilizationStats;
 pub use notification_prefs::{sent_or_null, NotifPrefs, NotifPrefsChange, PushKind};
 pub use bugs::BugReport;
 pub use reputation::{ReputationRecord, ReputationEventRecord};
-pub use trading::TradeRecord;
+pub use trading::{Confirmed, TradeRecord};
 // Durable game-world snapshot + per-player progress (relay game-state
 // persistence). See game_persistence.rs for the rationale + schema.
 pub use game_persistence::{GameWorldSnapshot, PlayerProgress};

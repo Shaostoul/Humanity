@@ -214,6 +214,7 @@ pub async fn handle(state: &Arc<RelayState>, my_key: &str, upd: RelayMessage) {
                 set_world_clock(state, current.world_time_scale).await;
                 super::fleet_ledger::set_fleet_supply(state, &current.fleet_supply_mode).await;
                 super::gameplay_rules::announce(state, &rules_before, &current.gameplay_rules);
+                super::gameplay_rules::close_holes(state, &current.gameplay_rules).await;
                 // Broadcast new state to everyone (no target: an admin's change).
                 let _ = state_clone.broadcast_tx.send(
                     RelayMessage::ServerSettingsState { settings: current, target: None }

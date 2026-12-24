@@ -1151,3 +1151,7 @@ what we will say about it.
   12356 need only run 18 hours a day; no poison line for the public was found in Hong Kong, Macao or
   Singapore. Also Article 184 of mainland China's Civil Code, on helping in an emergency. The source for
   the numbers in *First Aid Until Help Arrives* and *Mental Health Under Strain*. Not legal or medical advice.
+- [`2026-12-23-flash-and-pattern-limits.md`](2026-12-23-flash-and-pattern-limits.md),
+  what counts as a harmful flash or pattern on a screen, from WCAG 2.2 and ITU-R BT.1702-3: a tenth of white and back,
+  three a second at most, a film by a quarter of its picture. Film grain of one dot does not count. Still stripes over
+  40% of the screen can be harmful too, and three of our looks drew them. Not medical or legal advice.

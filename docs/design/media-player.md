@@ -172,6 +172,8 @@ src/media/ffmpeg.rs finding the person's ffmpeg; begin_ingest(): which road a fi
 src/media/stream.rs a film through ffmpeg as it plays: the look, the picture pipe
                     (YUV4MPEG2), PipeAudio (the sound pipe, a kira streaming Decoder)
 src/media/dvd.rs    a video disc's main title, handed to ffmpeg as one film
+src/media/flash_limit.rs  what poll() hands out has passed it (2026-12-23): a film never flashes more than once a
+                    second; its picture is darker for a moment instead (docs/design/visual-effects.md, section 4)
 crates/humanity-core/src/audio/mod.rs    AudioManager::play_stream(): hands a streaming sound to kira
 ```
 
@@ -184,7 +186,7 @@ player.attach_audio_with(&mut audio_manager, AudioAttach { looping: true, volume
 player.set_audio_mix(volume, panning, tween_ms);   // move the sound: absolute amplitude + stereo pan 0..1, over a tween
 player.audio_position_s(); player.audio_state();   // kira's own reading of the sound (not the clock): wraps on a loop, Stopped after a one-shot's end
 player.play();                                     // also .pause(), .seek_to_start()
-if let Some(frame) = player.poll() {               // newest frame with pts <= clock, or None
+if let Some(frame) = player.poll() {               // newest frame with pts <= clock, or None; call it while paused too
     upload(frame.rgba, frame.width, frame.height); // the surface rung's job
 }
 player.duration_s(); player.position_s(); player.is_playing(); player.at_end();

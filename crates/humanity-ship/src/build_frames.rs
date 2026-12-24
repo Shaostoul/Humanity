@@ -41,7 +41,7 @@ use humanity_core::ecs::components::world_aabb;
 use glam::Vec3;
 use serde::Serialize;
 
-/// The start of a plot's frame id: `plot:r0-28-0`.
+/// The start of a plot's frame id: `plot:r0-38-0`.
 pub const PLOT_PREFIX: &str = "plot:";
 /// The start of a shared space's frame id: `zone:commons`.
 pub const ZONE_PREFIX: &str = "zone:";
@@ -91,7 +91,7 @@ pub enum FrameKind {
     Zone,
 }
 
-/// The kind and the place id of a frame id (`"plot:p3"` is a plot `r0-28-0`), or None for anything
+/// The kind and the place id of a frame id (`"plot:r0-38-0"` is a plot `r0-38-0`), or None for anything
 /// that is not a frame of the ship: a planet site (`site:`), an empty id after the prefix, or a
 /// string with no known prefix. The relay refuses such a frame as `bad_frame` before looking it
 /// up.
@@ -106,7 +106,7 @@ pub fn parse_frame_id(id: &str) -> Option<(FrameKind, &str)> {
     (!place.is_empty()).then_some((kind, place))
 }
 
-/// The frame id of plot `plot_id`: `plot:r0-28-0`.
+/// The frame id of plot `plot_id`: `plot:r0-38-0`.
 pub fn plot_frame_id(plot_id: &str) -> String {
     format!("{PLOT_PREFIX}{plot_id}")
 }
@@ -130,12 +130,12 @@ pub struct BuildFrame {
 }
 
 impl BuildFrame {
-    /// The place's own id, without the prefix: `r0-28-0` for `plot:r0-28-0`.
+    /// The place's own id, without the prefix: `r0-38-0` for `plot:r0-38-0`.
     pub fn place_id(&self) -> &str {
         parse_frame_id(&self.id).map_or("", |(_, place)| place)
     }
 
-    /// The plot's id when this frame is a plot (`r0-28-0`), else None.
+    /// The plot's id when this frame is a plot (`r0-38-0`), else None.
     pub fn plot_id(&self) -> Option<&str> {
         (self.kind == FrameKind::Plot).then(|| self.place_id())
     }

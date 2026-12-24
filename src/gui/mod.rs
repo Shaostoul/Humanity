@@ -172,6 +172,8 @@ pub use quest_types::*;
 
 #[cfg(test)]
 pub(crate) mod ui_snapshots;
+#[cfg(all(test, feature = "native"))]
+mod page_flash_tests;
 /// Contexts that draw with no painter, for the tests (egui 0.36's unapplied-texture check).
 #[cfg(all(test, feature = "native"))]
 pub(crate) mod headless;
@@ -326,6 +328,9 @@ pub struct ServerInfo {
     /// Shape: `{"enabled":true,"goal_usd":...,"addresses":[{"network","type","value","label"}]}`.
     #[serde(default)]
     pub funding: Option<serde_json::Value>,
+    /// The rules its shared world plays by: Peaceful or Combat, and the preset (2026-12-23).
+    #[serde(default)]
+    pub rules: Option<crate::relay::storage::GameplayRules>,
 }
 
 /// The WHERE half of a Play pairing (docs/design/play-characters.md): which
@@ -965,7 +970,7 @@ impl Default for GuiState {
 // The Settings page's state (`SettingsCategory`, `SettingsState` and its defaults) lives in
 // gui/settings_state.rs, moved out whole on 2026-12-08 (the file-size ratchet).
 mod settings_state;
-pub use settings_state::{SettingsCategory, SettingsState};
+pub use settings_state::{LabelReach, SettingsCategory, SettingsState};
 
 /// The Profile page's sidebar sections: owned by pages/profile.rs (moved 2026-11-06), named here too.
 #[cfg(feature = "native")]

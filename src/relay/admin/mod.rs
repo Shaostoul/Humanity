@@ -43,6 +43,7 @@ use crate::relay::relay::RelayState;
 
 pub mod air;
 pub mod alerts;
+pub mod attacks;
 pub mod channels;
 pub mod federation;
 pub mod flood;
@@ -363,6 +364,10 @@ pub const RUNNERS: &[(&str, Runner)] = &[
     ("alerts.set_enabled", |s, c, i| boxed(alerts::set_enabled(s, c, i))),
     ("alerts.remove", |s, c, i| boxed(alerts::remove(s, c, i))),
     ("alerts.test", |s, c, i| boxed(alerts::test(s, c, i))),
+    ("attack.status", |s, c, i| boxed(attacks::status(s, c, i))),
+    ("attack.drill", |s, c, i| boxed(attacks::drill(s, c, i))),
+    ("attack.start", |s, c, i| boxed(attacks::start(s, c, i))),
+    ("attack.stop", |s, c, i| boxed(attacks::stop(s, c, i))),
     ("channels.list", |s, c, i| boxed(channels::list(s, c, i))),
     ("channels.access", |s, c, i| boxed(channels::access(s, c, i))),
     ("channels.length", |s, c, i| boxed(channels::length(s, c, i))),

@@ -38,6 +38,10 @@ pub(crate) fn route_game_message(state: &mut EngineState, payload: &str) {
     if crate::engine::ship_air_events::on_game_message(&state.data_store, &v, in_shared_world) {
         return;
     }
+    // How an attack on the ship there stands (2026-12-23, engine/attack_events.rs).
+    if crate::engine::attack_events::on_game_message(&state.data_store, &v, in_shared_world) {
+        return;
+    }
     let arr3 = |val: &serde_json::Value| -> Option<[f32; 3]> {
         let a = val.as_array()?;
         if a.len() != 3 { return None; }
@@ -71,6 +75,8 @@ pub(crate) fn route_game_message(state: &mut EngineState, payload: &str) {
             crate::engine::trams::on_welcome(state);
             // What has failed in the ship's air (2026-12-22).
             crate::engine::ship_air_events::on_welcome(&state.data_store, &v);
+            // The attack on the ship there, if there is one (2026-12-23).
+            crate::engine::attack_events::on_welcome(&state.data_store, &v);
             if let Some(id) = v.get("player_id").and_then(|x| x.as_u64()) {
                 let own_id = id as u32;
                 // Welcome first (sets our local_player_id so the self-filter +

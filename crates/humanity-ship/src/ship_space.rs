@@ -431,7 +431,7 @@ mod tests {
     /// EVERY PLOT IS ABOARD AND BREATHES ITS OWN AIR (the twelve plots of the generated ring since
     /// 2026-12-18; along First Street from 2026-10-04). With the home on any plot: that plot's whole box and its door are aboard (the
     /// ship's box grows with its plots and its street, where the 400 m sphere of before increment
-    /// 4 would have let go of r0-24-0 to r0-16-0), the home's air is that plot's and nowhere else's, and
+    /// 4 would have let go of r0-40-0 to r0-18-0), the home's air is that plot's and nowhere else's, and
     /// every other plot and First Street outside its door are the ship's air.
     ///
     /// Seen red 2026-10-04 on the two-plot ship file: "the twelve plots along First Street: 2";

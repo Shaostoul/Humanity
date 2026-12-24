@@ -210,7 +210,7 @@
     "fund, funding": { "zh": "资助" },
     "listing": { "zh": "商品", "note": "one thing offered on the real-life Market, a service included" },
     "sell order": { "zh": "卖单", "note": "a standing offer of game items" },
-    "offer": { "zh": ["出价", "提供"], "note": "make an offer in a trade: 出价. To offer something: 提供" },
+    "offer": { "zh": ["给出的物品", "给出", "提供"], "note": "what each player puts into a trade: 给出的物品, never 出价 or 报价 (a sum of money bid). To offer something: 提供" },
     "trade": { "zh": "交易" },
     "buyer": { "zh": "买家" },
     "seller": { "zh": "卖家" },

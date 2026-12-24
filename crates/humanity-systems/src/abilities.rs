@@ -240,7 +240,7 @@ impl System for AbilitySystem {
 /// categories (Armor.resistance keys). Fantasy elements collapse into the
 /// physical categories they behave like; "true" damage picks kinetic, which
 /// creatures carry no resistance against today.
-fn combat_damage_type(s: &str) -> crate::combat::damage::DamageType {
+pub(crate) fn combat_damage_type(s: &str) -> crate::combat::damage::DamageType {
     use crate::combat::damage::DamageType as D;
     match s {
         "fire" | "ice" => D::Thermal,
@@ -368,6 +368,7 @@ impl AbilitySystem {
                             source_name: None,
                             source_is_player: true,
                             by: None,
+                            with: Some(crate::combat::damage::With::Ability(id.to_string())),
                         },
                     ));
                 }

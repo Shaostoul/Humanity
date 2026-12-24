@@ -36,10 +36,10 @@
   }
 
   /** The finds `query` lists, best first, at most `most` (finds.rs `search`): every word of the
-   *  query, case aside, in the find's name or its other words; a place whose whole name it is
-   *  first (give or take an article: "commons", The Commons), then a name that starts with the query,
-   *  then a name holding it, then the rest; among equals the nearer to `near` ([x, y, z]),
-   *  else by name. An empty query lists nothing. */
+   *  query, case aside, in the find's name or its other words; a name that starts with the query
+   *  first, then a name holding it, then the rest; a park or a commons across Main Street, one of several
+   *  with a number, after the places with the word for a name of their own; among equals the nearer to
+   *  `near` ([x, y, z]), else by name. An empty query lists nothing. */
   function search(finds, query, near, most) {
     const q = String(query || '').trim().toLowerCase();
     if (!q) return [];
@@ -49,9 +49,9 @@
       const name = f.name.toLowerCase();
       const all = name + ' ' + f.also.toLowerCase();
       if (!words.every((w) => all.includes(w))) continue;
-      const whole = f.kind === 'place' && name.includes(q) && [...name].length <= [...q].length + 4;
-      const rank = whole ? 0 : name.startsWith(q) ? 1 : name.includes(q) ? 2 : 3;
-      hits.push([rank, near ? dist3(near, f.at) : 0, f]);
+      const numbered = f.id.startsWith('plot:');
+      const rank = name.startsWith(q) && !numbered ? 0 : name.includes(q) ? 1 : 2;
+      hits.push([rank * 2 + (numbered ? 1 : 0), near ? dist3(near, f.at) : 0, f]);
     }
     hits.sort((a, b) => a[0] - b[0] || a[1] - b[1] || (a[2].name < b[2].name ? -1 : a[2].name > b[2].name ? 1 : 0));
     return hits.slice(0, most).map((h) => h[2]);

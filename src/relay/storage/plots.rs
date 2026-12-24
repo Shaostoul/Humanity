@@ -211,7 +211,7 @@ mod tests {
     fn a_plot_that_left_the_ship_file_is_dropped() {
         let db = temp_db("left");
         assert_eq!(db.claim_plot("ship", "did:hum:a", &PLOTS, &PLOTS).unwrap().as_deref(), Some("r0-32-0"));
-        assert_eq!(db.claim_plot("ship", "did:hum:a", &["r0-30-0", "r0-28-0"], &["r0-30-0", "r0-28-0"]).unwrap().as_deref(), Some("r0-30-0"));
+        assert_eq!(db.claim_plot("ship", "did:hum:a", &["r0-30-0", "r0-38-0"], &["r0-30-0", "r0-38-0"]).unwrap().as_deref(), Some("r0-30-0"));
         let rows: i64 = db
             .with_conn(|c| c.query_row("SELECT COUNT(*) FROM game_plots WHERE owner_did = 'did:hum:a'", [], |r| r.get(0)))
             .unwrap();

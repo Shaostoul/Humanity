@@ -81,7 +81,7 @@ mod tests {
     /// home's pod everything is drawn.
     #[test]
     fn a_closed_room_hides_what_is_outside_it() {
-        let ship = humanity_ship::ring_plots::world_ship(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).expect("the world ship");
+        let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"), None).expect("the ship with your home on it");
         let zone = |id: &str| ship.zones.iter().find(|z| z.id == id).unwrap_or_else(|| panic!("no zone {id}"));
         let eye = Vec3::Y * 1.7;
         let hall = zone("town-station").origin_vec();

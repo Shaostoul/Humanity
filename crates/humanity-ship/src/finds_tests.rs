@@ -57,9 +57,9 @@ fn find<'a>(l: &'a [Find], id: &str) -> &'a Find {
 fn every_find_comes_from_the_ships_data() {
     let s = shipped();
     let l = list(&s);
-    for z in s.ship.zones.iter().filter(|z| z.id != crate::ship_structure::HOME_ZONE_ID && pod_plot(&z.id).is_none()) {
-        // A street in two parts, one each side of Main Street, is one find.
-        let f = find(&l, &format!("zone:{}", crate::room_types::whole_room(&z.id)));
+    // A street in two parts, one on each side of Main Street, is one find.
+    for z in s.ship.zones.iter().filter(|z| z.id != crate::ship_structure::HOME_ZONE_ID && pod_plot(&z.id).is_none() && whole_room(&z.id) == z.id) {
+        let f = find(&l, &format!("zone:{}", z.id));
         assert_eq!(f.name, zone_words(&z.id, &z.label), "{} by its words", z.id);
     }
     assert_eq!(find(&l, "zone:commons").kind, FindKind::Place);
@@ -68,9 +68,9 @@ fn every_find_comes_from_the_ships_data() {
     let home_plots = s.ship.plots.iter().filter(|p| ring_plots::shared_cell_plot(&p.id).is_none()).count();
     assert_eq!(homes.len(), home_plots, "one home a home's plot");
     assert_eq!(find(&l, "home:r0-32-0").name, humanity_core::i18n::t("maps.find.your_home"));
-    let p3 = s.ship.plots.iter().find(|p| p.id == "r0-28-0").unwrap();
+    let p3 = s.ship.plots.iter().find(|p| p.id == "r0-38-0").unwrap();
     let street = s.ship.zones.iter().find(|z| z.id == p3.door.zone).unwrap();
-    assert_eq!(find(&l, "home:r0-28-0").name, humanity_core::i18n::tf("maps.find.home_n", &[("n", &1), ("street", &zone_words(&street.id, &street.label))]));
+    assert_eq!(find(&l, "home:r0-38-0").name, humanity_core::i18n::tf("maps.find.home_n", &[("n", &1), ("street", &zone_words(&street.id, &street.label))]));
     let pods: Vec<&str> = l.iter().filter(|f| f.kind == FindKind::Pod).map(|f| f.id.as_str()).collect();
     assert_eq!(pods, ["pod:r0-32-0"], "your pod alone");
     assert!(!s.hangars.is_empty());
@@ -105,21 +105,21 @@ fn words_of_place(s: &Shipped, place: &str) -> String {
 /// plot; your own home's walk ends at your front door, inside your plot.
 ///
 /// Seen red 2026-12-20 with every home walked to inside its plot: "its walk ends on its street:
-/// left: "plot:r0-28-0", right: "zone:street-15"".
+/// left: "plot:r0-38-0", right: "zone:street-15"".
 #[test]
 fn a_neighbours_home_is_walked_to_its_gate_and_yours_to_your_front_door() {
     let s = shipped();
     let l = list(&s);
-    let p3 = find(&l, "home:r0-28-0");
+    let p3 = find(&l, "home:r0-38-0");
     let (place, at) = p3.goal.clone().expect("a walk reaches home 3");
-    let street = s.ship.plots.iter().find(|p| p.id == "r0-28-0").unwrap().door.zone.clone();
+    let street = s.ship.plots.iter().find(|p| p.id == "r0-38-0").unwrap().door.zone.clone();
     assert_eq!(place, format!("zone:{street}"), "its walk ends on its street");
     let mine = find(&l, "home:r0-32-0");
     let (my_place, my_door) = mine.goal.clone().unwrap();
     assert_eq!(my_place, "plot:r0-32-0");
     let (ways, nodes) = Ways::build(&s.ship, &s.prints, &[(my_place, my_door), (place, at)]);
     let r = ways.route(nodes[0].unwrap(), Goal::Node(nodes[1].unwrap())).expect("a walk reaches home 3's gate");
-    let plot3 = ways.place_index("plot:r0-28-0").unwrap();
+    let plot3 = ways.place_index("plot:r0-38-0").unwrap();
     assert!(r.legs.iter().all(|l| l.place != plot3), "the walk never enters home 3");
 }
 
@@ -178,7 +178,7 @@ fn a_park_or_a_commons_is_found_by_its_kind_never_as_a_home() {
         assert_eq!(words_of_place(&s, &place), want, "a walk's legs name {} the same", p.id);
         assert!(!l.iter().any(|f| f.id == format!("home:{}", p.id)), "{} is no home", p.id);
     }
-    assert_eq!((seen.get("park"), seen.get("commons")), (Some(&4), Some(&2)), "the steel ship's four parks and two commons");
+    assert_eq!((seen.get("park"), seen.get("commons")), (Some(&4), Some(&2)), "the steel ship's parks and commons across Main Street");
     let homes = l.iter().filter(|f| f.kind == FindKind::Home).count();
     assert_eq!(homes, s.ship.plots.len() - parks.len(), "one home a home's plot");
     let park_word = humanity_core::i18n::t_dyn("ship_gen.shared.park").to_lowercase();
@@ -259,12 +259,15 @@ fn your_own_things_are_found_where_they_stand() {
     assert!(guest.iter().any(|f| f.kind == FindKind::Thing), "the ship's still are");
 }
 
-/// THE SEARCH FINDS BY NAME, KIND AND PLACE, BEST FIRST: "commons" puts the Commons first; "street
+/// THE SEARCH FINDS BY NAME, KIND AND PLACE, BEST FIRST: "commons" puts the Commons first, before the two
+/// numbered ones across Main Street; "street
 /// 17" puts Street 17 first; "hangar" finds only hangars, the nearest to where you stand first;
 /// "store" finds only stores; a query of two words needs both; an empty query finds nothing; and no
 /// search gives more than it is asked for.
 ///
-/// Seen red 2026-12-20 with the distance left out of the order: "the nearest hangar first: left:
+/// Seen red 2026-12-23 when the first commons across Main Street came: "left: "plot:commons-r7", right:
+/// "zone:commons"" ("Commons 1, Main Street" starts with the word, "The Commons" does not). And
+/// 2026-12-20 with the distance left out of the order: "the nearest hangar first: left:
 /// "hangar:1-1", right: "hangar:1-17"".
 #[test]
 fn the_search_finds_by_name_kind_and_place_best_first() {
