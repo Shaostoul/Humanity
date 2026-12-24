@@ -27,6 +27,10 @@ pub mod ip_limit;
 pub mod flood;
 /// Who may be in the shared world, and the line for the rest (docs/design/flood-defense.md section 15).
 pub mod world_line;
+/// What this server sends in a month, and how that lasts (docs/design/flood-defense.md section 17).
+pub mod traffic;
+/// Numbers an owner sets in a data file and in Server Settings.
+pub mod owner_rules;
 pub mod world_line_api;
 /// The onion door: Tor's onion service on a listener of its own, each circuit counted as its own
 /// address from the PROXY line Tor writes (2026-11-29, docs/admin/tor-onion-service.md).
@@ -1151,6 +1155,8 @@ pub async fn run_relay() {
     if game_enabled {
         tokio::spawn(crate::relay::world_line::run(state.clone()));
     }
+    // The month's traffic (traffic.rs).
+    tokio::spawn(crate::relay::traffic::run(state.clone()));
 
     // Periodic save: every 30 seconds, persist GameWorld to SQLite so
     // player movement / interactions / game_time survive a relay restart.

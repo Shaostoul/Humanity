@@ -43,7 +43,7 @@ test("the frame and the controls are the shared ones, in the app's order and wor
   // The panels, in the order the app draws them (server_settings.rs draw_admin_section).
   const rust = read(ROOT, 'src', 'gui', 'pages', 'server_settings.rs');
   const app = rust.slice(rust.indexOf('fn draw_admin_section('));
-  const order = [['draw_system_health_admin(', 'server_settings.page.health_title'], ['alerts::draw(', 'server_settings.alerts.title'], ['flood::draw(', 'flood.title'], ['world_line::draw(', 'line_admin.title'], ['draw_backups_admin(', 'server_settings.page.backups_title'],
+  const order = [['draw_system_health_admin(', 'server_settings.page.health_title'], ['alerts::draw(', 'server_settings.alerts.title'], ['flood::draw(', 'flood.title'], ['world_line::draw(', 'line_admin.title'], ['traffic::draw(', 'traffic_admin.title'], ['draw_backups_admin(', 'server_settings.page.backups_title'],
     ['draw_channels_admin(', 'admin.channels_title'], ['server_settings.page.files_title', 'server_settings.page.files_title'], ['federation::draw(', 'server_settings.federation.title'], ['all_actions::draw(', 'server_settings.all_actions.title']];
   let inApp = 0, onPage = 0;
   for (const [call, key] of order) {
@@ -74,7 +74,8 @@ const MOCK = `(() => {
   const tier = { sign_ins_per_minute: 6, messages_per_minute: 30 };
   const answers = { 'alerts.list': alerts, 'federation.list': fed,
     'flood.status': { attack: { on: false, why: 'Nothing unusual in the last five minutes.' }, slots: { newcomers: 2, known: 5, opening: 1, max: 1000, reserved: 200 }, counts: {}, settings: { attack: 'auto', reserved_percent: 20, known_after_days: 30, allowances: { new: tier, member: tier } } },
-    'line.status': { rules: { people: 200, address_share_percent: 10, turn_seconds: 120, kept_minutes: 5, idle_minutes_in_line: 15, idle_minutes_always: 0, staff_go_ahead: true, members_go_ahead: false }, in_world: 200, waiting: 1356, freed: 12 },
+    'line.status': { rules: { people: 200, address_share_percent: 10, turn_seconds: 120, kept_minutes: 5, idle_minutes_in_line: 15, idle_minutes_always: 0, staff_go_ahead: true, members_go_ahead: false }, in_world: 200, waiting: 1356, freed: 12, people_now: 104 },
+    'traffic.status': { rules: { allowance_gb: 3000, begins_on: 1, count_incoming: false }, used_gb: 1512.3, percent: 50.4, ends: '2027-01-01', lasts: 'until', until: '2026-12-28', person_kb_s: 7.9, counts: 'machine', people: 104 },
     'channels.list': { channels: [{ id: 'announcements', name: 'announcements', read_level: 'anyone', post_level: 'mods' }, { id: 'lounge', name: 'lounge', read_level: 'members', post_level: 'members', max_chars: 4000 }] },
     'log.recent': { entries: [{ at: now - 125000, who: 'Shaostoul', label: 'Add a peer', summary: 'Added Alpha.', ok: true }, { at: now - 9e6, who: 'Mira', label: 'Send test', summary: 'The address did not answer.', ok: false }] } };
   const backups = { manual_kept: 10, local_backups: [{ file: 'relay-2026-12-22-0100.db.sealed', size_bytes: 52428800, modified_epoch: Math.floor(now / 1000) - 700 }], sending_key: 'cd'.repeat(600),
@@ -117,7 +118,7 @@ async function open(width, refuse) {
     }
   };
   if (refuse) await until(() => document.getElementById('auth-status').textContent, null, 'the refusal');
-  else await until(() => document.querySelector('#federation-list .hos-select') && document.querySelector('#alerts-list .hos-check') && document.querySelector('.channel-access-grid') && document.querySelector('#flood-view .active') && document.querySelector('#bk-senders .srv-row') && document.querySelector('#actions-list details') && document.querySelector('#system-health dt'), null, 'every panel');
+  else await until(() => document.querySelector('#federation-list .hos-select') && document.querySelector('#alerts-list .hos-check') && document.querySelector('.channel-access-grid') && document.querySelector('#flood-view .active') && document.querySelector('#traffic-view input') && document.querySelector('#bk-senders .srv-row') && document.querySelector('#actions-list details') && document.querySelector('#system-health dt'), null, 'every panel');
   return { run, until };
 }
 /** Press the button saying `words` in the row of `list` holding `name`; what the page sent since the last press. */
@@ -134,7 +135,7 @@ test("an admin sees the server's numbers and every panel; anyone else sees why n
   const p = await open(1280);
   const got = await p.run(() => ({ facts: Object.fromEntries([...document.querySelectorAll('#system-health dt')].map((e) => [e.textContent, e.nextSibling.textContent])), disk: [...document.querySelectorAll('#system-health dd')].find((e) => e.textContent.includes('84%')).className,
     gate: document.getElementById('auth-gate').offsetHeight, bars: document.querySelectorAll('.srv-bar').length, chart: document.getElementById('activity-chart').getAttribute('aria-label'),
-    joins: [...document.querySelectorAll('#recent-joins li')].map((e) => [...e.children].map((c) => c.textContent)), alerts: document.getElementById('alerts-list').textContent, peers: document.getElementById('federation-list').textContent,
+    joins: [...document.querySelectorAll('#recent-joins li')].map((e) => [...e.children].map((c) => c.textContent)), alerts: document.getElementById('alerts-list').textContent, traffic: [...document.querySelectorAll('#traffic-view p')].map((e) => e.textContent), line: document.getElementById('line-view').textContent, peers: document.getElementById('federation-list').textContent,
     local: [...document.querySelectorAll('#fed-channels input')].map((e) => e.disabled), kind: document.querySelector('[name="bk-kind"]:checked').value, shown: [...document.querySelectorAll('[id^="bk-fields-"]')].filter((e) => !e.hidden).map((e) => e.id) }));
   assert.strictEqual(got.gate, 0, 'the sign-in card is gone');
   assert.strictEqual(got.facts['Deployed build'], 'b14c3e8');
@@ -146,6 +147,10 @@ test("an admin sees the server's numbers and every panel; anyone else sees why n
   assert.strictEqual(got.bars, 24);
   assert.strictEqual(got.chart, 'Messages in each of the last 24 hours: 53 in all, 40 in the busiest hour.');
   assert.deepStrictEqual(got.joins.map((j) => j.slice(0, 2)), [['Mira', 'Member'], ['no name', 'verified']]);
+  // The same sentences as the app's (src/gui/pages/server_settings/traffic.rs `sentences`).
+  assert.deepStrictEqual(got.traffic.slice(0, 5), ['1512.3 of 3000 GB used (50.4%). The count begins again on 1 January 2027.', 'At this rate it lasts until 28 December 2026.',
+    'The shared world takes 104 people at once for now, so that the traffic lasts the month.', 'One person in the shared world costs 7.9 KB a second.', EN.traffic_admin.counts_machine]);
+  assert.match(got.line, /For now the shared world takes 104 at once/);
   assert.match(got.alerts, /My phoneTelegramends ab12; chat ends 42/);
   assert.match(got.peers, /Alphahttps:\/\/a\.examplelinked for 2 haccord/);
   assert.match(got.peers, /Link: slowed automatically for sending fast; held back 1 time; read their log to message 154\./);

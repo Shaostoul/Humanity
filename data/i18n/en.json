@@ -21984,6 +21984,7 @@
     "leave_hint": "Give up your place in line and stay in your own world. You can stand in line again later, at the end.",
     "meanwhile": "You are playing in your own world while you wait. Chat works too.",
     "number": "You are number {{place}} of {{of}} in line",
+    "out_closed": "The shared world takes nobody new until {{date}}: this server has nearly used up its traffic for the month and keeps the rest for the chat and the website.",
     "out_full": "The line for the shared world is full right now. Try again in a few minutes.",
     "out_left": "You left the line for the shared world.",
     "out_missed": "It was your turn to go into the shared world and nobody answered, so the place went to the next person.",
@@ -22032,6 +22033,7 @@
     "staff_go_ahead": "Moderators and admins do not wait",
     "staff_go_ahead_hint": "They go in at once, even when the world is full, so that they can help.",
     "title": "The line for the shared world",
+    "traffic_fewer": "For now the shared world takes {{people}} at once, so that this month's traffic lasts. See Traffic this month, below.",
     "turn_seconds": "A turn is held for (seconds)",
     "turn_seconds_hint": "When somebody's turn comes, how long they have to say yes before the next person gets the place."
   },
@@ -26215,6 +26217,30 @@
       "plain": "The world as the game draws it, with nothing changed.",
       "sketch": "Pencil lines and strokes on paper."
     }
+  },
+  "traffic_admin": {
+    "allowance_gb": "Allowed in a month (GB)",
+    "allowance_gb_hint": "How much your host lets this server send in a month. 1,000 GB is 1 TB. 0 means no limit.",
+    "begins_on": "The month begins on day",
+    "begins_on_hint": "The day of the month on which your host starts counting from zero again, 1 to 28. Often the 1st.",
+    "closed": "The shared world takes nobody new until {{date}}. The chat and the website keep what is left.",
+    "count_incoming": "My host counts what comes in too",
+    "count_incoming_hint": "Most hosts count only what a server sends. Turn this on if yours adds what it receives.",
+    "counts_machine": "Counted: everything this machine sends, the website and downloads too.",
+    "counts_server": "Counted: only what this server sends to the people connected to it, so your host's own number will be higher. A server that runs Linux counts everything.",
+    "fewer": "The shared world takes {{people}} people at once for now, so that the traffic lasts the month.",
+    "intro": "Some hosts switch a server off for the rest of the month once it has sent more than the plan allows. Type in what yours allows and this server makes it last: when it would run out too early, the shared world takes fewer people at once, and the chat and the website go on.",
+    "lasts_month": "At this rate it lasts the month.",
+    "lasts_unknown": "We can't tell yet how long it lasts: the server has counted for less than an hour.",
+    "lasts_until": "At this rate it lasts until {{date}}.",
+    "loading": "Asking the server what it has sent...",
+    "person": "One person in the shared world costs {{kb}} KB a second.",
+    "refresh_hint": "Ask the server what it has used by now.",
+    "title": "Traffic this month",
+    "used": "{{used}} GB used, with no limit set. The count begins again on {{date}}.",
+    "used_gb": "Used so far (GB)",
+    "used_gb_hint": "What your host's own page says is used already. Type it in once, and this server counts on from there.",
+    "used_of": "{{used}} of {{allowed}} GB used ({{percent}}%). The count begins again on {{date}}."
   },
   "tram": {
     "arrives": "Comes in after {{time}}",

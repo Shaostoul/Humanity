@@ -61,6 +61,7 @@ pub(crate) mod alerts;
 // Flood defense (2026-11-27, docs/design/flood-defense.md): the registry's `flood.*` actions.
 pub(crate) mod flood;
 // The line for the shared world (2026-12-23, docs/design/flood-defense.md section 15): the registry's `line.*` actions.
+pub(crate) mod traffic;
 pub(crate) mod world_line;
 pub(crate) mod federation;
 pub(crate) mod all_actions;
@@ -707,6 +708,13 @@ fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, ro
 
         // ── The line for the shared world (2026-12-23): how many at once, how the rest wait ──
         world_line::draw(ui, theme, state);
+
+        ui.add_space(theme.spacing_md);
+        ui.separator();
+        ui.add_space(theme.spacing_sm);
+
+        // ── Traffic this month (2026-12-23): what the host allows, what is used, how long it lasts ──
+        traffic::draw(ui, theme, state);
 
         ui.add_space(theme.spacing_md);
         ui.separator();

@@ -45,6 +45,7 @@
     { "id": "system", "label": "System", "description": "The server's health, and its data folder." },
     { "id": "flood", "label": "Flood defense", "description": "How this server keeps a flood of strangers from crowding out the people it knows (docs/design/flood-defense.md): room kept for known members (a member signing in at capacity closes a connection that has not signed in, never the other way round), allowances by role counted by key once a sign-in is proven, and a short puzzle newcomers solve while the server is under heavy load. Known members are spared it unless their address used up its own sign-in allowance or a failed signature from it put it under watch." },
     { "id": "line", "label": "The line for the shared world", "description": "How many people may be in the shared world at once, and how the rest wait their turn (docs/design/flood-defense.md, section 15). The chat and the website never have a line. Measured on a server with 4 processor cores: 200 people in one crowd cost about 120 megabits a second and half a core, 400 about 250 to 320 megabits and more than a core, and what they see of each other comes seconds late." },
+    { "id": "traffic", "label": "Traffic this month", "description": "What this server's host lets it send in a month, what is used, and how long it lasts at this rate (docs/design/flood-defense.md, section 17). When it would run out before the month ends the shared world takes fewer people at once; near the end it takes nobody new, and the chat and the website keep the rest." },
     { "id": "log", "label": "Admin log", "description": "What admins changed here, when, and who did it." },
     { "id": "operator", "label": "Who runs this server", "description": "Who is responsible for this server and how to reach them, shown on its privacy page and rules page (GET /api/server-operator). The law in many countries asks a server's operator to say this before collecting anything (docs/reference/findings/2026-11-30-philippines-data-privacy-act.md). Only the owner can change it." },
     { "id": "orgs", "label": "Organisations", "description": "Organisations people run on HumanityOS (docs/design/organisations.md). These run on the person's own device (\"run\": \"device\"): their app signs the change with their key, and every member's app checks it against the organisation's own roles (org_permission names the permission needed). No server runs, stores or sees them, so the run endpoint refuses them." }
@@ -505,6 +506,31 @@
         { "name": "idle_minutes_always", "label": "Ask whoever does nothing for this long, always (minutes, 0 = never)", "kind": "number", "required": false, "min": 0, "max": 1440, "hint": "0" },
         { "name": "staff_go_ahead", "label": "Moderators and admins go in without waiting", "kind": "bool", "required": false },
         { "name": "members_go_ahead", "label": "Members stand before newcomers", "kind": "bool", "required": false }
+      ],
+      "run": "here"
+    },
+    {
+      "id": "traffic.status",
+      "label": "See this month's traffic",
+      "description": "What is used of the month's traffic, how long the rest lasts at the pace of the last day, what one person in the shared world costs, and how many people the shared world takes because of it.",
+      "category": "traffic",
+      "role": "admin",
+      "danger": "read",
+      "inputs": [],
+      "run": "here"
+    },
+    {
+      "id": "traffic.set",
+      "label": "Set this month's traffic",
+      "description": "What the host allows in a month and how it counts. A field left empty keeps what it has. The rest of the numbers are in data/server/traffic.ron.",
+      "category": "traffic",
+      "role": "admin",
+      "danger": "safe",
+      "inputs": [
+        { "name": "allowance_gb", "label": "Allowed in a month (GB, 0 = no limit)", "kind": "number", "required": false, "min": 0, "max": 100000000, "hint": "3000" },
+        { "name": "begins_on", "label": "The day of the month the host counts from zero again", "kind": "number", "required": false, "min": 1, "max": 28, "hint": "1" },
+        { "name": "used_gb", "label": "Used so far, by the host's own page (GB)", "kind": "number", "required": false, "min": 0, "max": 100000000 },
+        { "name": "count_incoming", "label": "The host counts what comes in too", "kind": "bool", "required": false }
       ],
       "run": "here"
     },

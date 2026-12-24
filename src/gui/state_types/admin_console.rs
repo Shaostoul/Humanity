@@ -57,6 +57,10 @@ pub struct AdminConsoleState {
     pub line: Option<serde_json::Value>,
     pub line_status: (bool, String),
     pub line_drafts: HashMap<String, String>,
+    /// `traffic.*`'s view (src/relay/traffic.rs `status`), and the panel's typed numbers.
+    pub traffic: Option<serde_json::Value>,
+    pub traffic_status: (bool, String),
+    pub traffic_drafts: HashMap<String, String>,
     /// `log.recent`'s entries, newest first.
     pub log: Option<Vec<serde_json::Value>>,
     pub log_status: String,
@@ -107,6 +111,9 @@ impl Default for AdminConsoleState {
             line: None,
             line_status: (true, String::new()),
             line_drafts: HashMap::new(),
+            traffic: None,
+            traffic_status: (true, String::new()),
+            traffic_drafts: HashMap::new(),
             log: None,
             log_status: String::new(),
             confirm: None,

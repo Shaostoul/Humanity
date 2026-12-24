@@ -47,6 +47,8 @@ pub enum Why {
     Missed,
     /// The line itself is full.
     Full,
+    /// Nobody new until that day (days since 1970): the server's traffic for the month is nearly used up.
+    Closed(i64),
 }
 
 /// What a button asks of `engine/world_line.rs`.
@@ -93,6 +95,9 @@ pub fn read(v: &Value, now: Instant) -> Option<(Wait, Duration)> {
     if v["full"] == true {
         return Some((Wait::Out(Why::Full), Duration::ZERO));
     }
+    if v["closed"] == true {
+        return Some((Wait::Out(Why::Closed(humanity_protocol::calendar::parse_date(v["until"].as_str()?)?)), Duration::ZERO));
+    }
     if v["turn"] == true {
         let left = n("seconds")?;
         return Some((Wait::Turn { until: now + Duration::from_secs(left) }, Duration::from_secs(left.min(10) + 1)));
@@ -122,13 +127,15 @@ pub fn time_words(minutes: Option<(u64, u64)>) -> String {
     }
 }
 
-fn why_words(why: Why) -> &'static str {
-    match why {
-        Why::Left => t("line.out_left"),
-        Why::Quiet => t("line.out_quiet"),
-        Why::Missed => t("line.out_missed"),
-        Why::Full => t("line.out_full"),
-    }
+fn why_words(why: Why) -> String {
+    t(match why {
+        Why::Left => "line.out_left",
+        Why::Quiet => "line.out_quiet",
+        Why::Missed => "line.out_missed",
+        Why::Full => "line.out_full",
+        Why::Closed(day) => return tf("line.out_closed", &[("date", &crate::net::household::date_words(day.max(0) as u64 * 86_400))]),
+    })
+    .to_string()
 }
 
 /// `1:42` until `then`.
@@ -148,7 +155,7 @@ impl Line {
         match self.wait.as_ref()? {
             Wait::InLine(p) => Some((t("line.title"), vec![place_words(p), time_words(p.minutes), t("line.meanwhile").to_string()])),
             Wait::Turn { .. } => None,
-            Wait::Out(why) => Some((t("line.own_world"), vec![why_words(*why).to_string(), t("line.back_on_page").to_string()])),
+            Wait::Out(why) => Some((t("line.own_world"), vec![why_words(*why), t("line.back_on_page").to_string()])),
         }
     }
 
@@ -201,7 +208,7 @@ fn body(ui: &mut egui::Ui, theme: &Theme, line: &Line) -> Option<Ask> {
         }
         Wait::Out(why) => {
             title(ui, t("line.own_world"));
-            text(ui, why_words(*why));
+            text(ui, &why_words(*why));
             if Button::primary(t("line.join")).hint("line.join_hint").show(ui, theme) {
                 asked = Some(Ask::Join);
             }
@@ -260,6 +267,9 @@ mod tests {
         }
         assert_eq!(answer(json!({ "turn": true, "seconds": 120 })), Some((Wait::Turn { until: now + Duration::from_secs(120) }, Duration::from_secs(11))));
         assert_eq!(answer(json!({ "full": true })).unwrap().0, Wait::Out(Why::Full));
+        let (wait, _) = answer(json!({ "closed": true, "until": "2027-01-01", "message": "..." })).unwrap();
+        let Wait::Out(why) = wait else { panic!("not out: {wait:?}") };
+        assert!(why_words(why).starts_with("The shared world takes nobody new until 1 January 2027:"), "{}", why_words(why));
         assert_eq!(answer(json!({ "something": "new" })), None);
     }
 }

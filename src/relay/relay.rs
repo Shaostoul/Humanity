@@ -263,6 +263,8 @@ pub struct RelayState {
     /// Who may be in the shared world and the line for the rest (world_line.rs). Taken after the world's lock,
     /// never before it.
     pub world_line: std::sync::Mutex<crate::relay::world_line::WorldLine>,
+    /// What this server sends in a month (traffic.rs).
+    pub traffic: crate::relay::traffic::Traffic,
     /// v0.280.0 anti-spam: per-source-IP tally of DISTINCT NEW pubkeys
     /// registered in the last hour. Returning identities (any pubkey
     /// that already has a `registered_names` row) don't count — this is
@@ -453,7 +455,8 @@ impl RelayState {
         }
         super::handlers::shared_build::load_pieces(&mut game_world, &db); // the pieces built in its shared world (increment 5)
         let flood = crate::relay::flood::Flood::load(&db); // the owner's flood defense settings (flood.rs)
-        let world_line = std::sync::Mutex::new(crate::relay::world_line::WorldLine::new(crate::relay::world_line::Rules::load(&db), Instant::now()));
+        let world_line = std::sync::Mutex::new(crate::relay::world_line::WorldLine::load(&db, Instant::now()));
+        let traffic = crate::relay::traffic::Traffic::load(&db);
         Self {
             peers: RwLock::new(HashMap::new()),
             live_conns: RwLock::new(Default::default()),
@@ -497,6 +500,7 @@ impl RelayState {
             fed: Default::default(),
             flood,
             world_line,
+            traffic,
             new_identity_per_ip: std::sync::Mutex::new(Default::default()),
             object_submit_rate: std::sync::Mutex::new(HashMap::new()),
             announce_rate: std::sync::Mutex::new(Vec::new()),
@@ -2933,6 +2937,15 @@ pub fn notice_text(words: String) -> axum::extract::ws::Utf8Bytes {
     serde_json::to_string(&RelayMessage::System { message: words }).unwrap().into()
 }
 
+/// How many bytes of its own a frame has.
+fn frame_len(frame: &Message) -> usize {
+    match frame {
+        Message::Text(t) => t.len(),
+        Message::Binary(b) => b.len(),
+        _ => 0,
+    }
+}
+
 /// Say `words` to a socket that has not signed in and close it, each within flood.rs
 /// `SEND_WITHIN` (the close is skipped when the words could not get out: it would wait on the same
 /// full buffer). The socket is dropped by the caller's return either way.
@@ -3601,6 +3614,12 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
     let mut send_task = tokio::spawn(async move {
         // When this socket, having skipped messages, is sent the member list again (member_list.rs).
         let mut members_at: Option<Instant> = None;
+        // What goes out is counted for the month (traffic.rs).
+        let counted = state_for_broadcast.clone();
+        let mut ws_tx = ws_tx.with(move |frame: Message| {
+            counted.traffic.sent(frame_len(&frame));
+            futures::future::ready(Ok::<_, axum::Error>(frame))
+        });
         loop {
             let next = tokio::select! {
                 biased;
@@ -3644,6 +3663,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
             if let RelayMessage::GameEach(each) = &msg {
                 let mut open = true;
                 for frame in each.for_key(&my_id) {
+                    state_for_broadcast.traffic.sent_of_the_world(frame_len(frame));
                     open = open && ws_tx.send(frame.clone()).await.is_ok();
                 }
                 if !open { break; }
@@ -3933,6 +3953,9 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                 // Convert to a regular system message before sending.
                 let sys = RelayMessage::System { message: message.clone() };
                 let json = serde_json::to_string(&sys).unwrap();
+                if message.starts_with("__game__") {
+                    state_for_broadcast.traffic.sent_of_the_world(json.len());
+                }
                 if ws_tx.send(Message::Text(json.into())).await.is_err() {
                     break;
                 }

@@ -1012,8 +1012,13 @@ fn send_alert(slot: &Slot, msg: &str, sev: &str) {
         sink(msg, sev);
         return;
     }
+    alert_channels(msg, sev);
+}
+
+/// Send `msg` to the alert channels an admin set up (Server Settings > Alert channels). `sev` is info, warn or critical.
+pub(crate) fn alert_channels(msg: &str, sev: &str) {
     tracing::warn!("ALERT: {msg}");
-    // The alert channels an admin set up (data/alert-channels.secrets.json), sent by the same
+    // The channels are in data/alert-channels.secrets.json, sent by the same
     // script the watchdog and the disk guard use. No script here (a desktop node): the log line
     // above and the Backups panel are all there is (docs/design/in-app-ops.md records the gap).
     let script = Path::new("scripts/humanity-alert.js");
