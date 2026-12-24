@@ -1192,7 +1192,7 @@ mod tests {
         use crate::net::sync::{NetSyncSystem, RemotePlayer};
         let data = humanity_core::hot_reload::data_store::DataStore::new();
         let (mut sys, mut world) = (NetSyncSystem::new(), hecs::World::new());
-        let came = |id: u64, kind: &str, name: &str| serde_json::json!({ "type": "game_in_view", "entity": { "entity_id": id, "entity_type": kind, "position": [60.0, 1.7, 40.0], "rotation": [0.0, 0.0, 0.0, 1.0], "components": { "name": name, "chore_agent": true } } });
+        let came = |id: u64, kind: &str, name: &str| serde_json::json!({ "type": "game_in_view", "entity": { "entity_id": id, "entity_type": kind, "position": [60.0, 1.7, 40.0], "rotation": [0.0, 0.0, 0.0, 1.0], "components": { "name": name, "dialog": ["Soup's on."], "chore_agent": true } } });
         let hear = |sys: &mut NetSyncSystem, world: &mut hecs::World, said: Vec<serde_json::Value>| {
             said.iter().for_each(|v| sys.queue_messages(view_change_messages(v)));
             sys.tick(world, 0.016, &data);

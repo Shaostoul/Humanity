@@ -5730,7 +5730,8 @@ mod tests {
 
         let (ship, plots) = {
             let w = state.game_world.read().await;
-            (w.ship_plots.ship_id.clone(), w.ship_plots.plots.iter().map(|p| p.id.clone()).collect::<Vec<_>>())
+            // (The ship's parks are plots too, and nobody's home.)
+            (w.ship_plots.ship_id.clone(), w.plot_ids_of_kind("homestead").iter().map(|id| id.to_string()).collect::<Vec<_>>())
         };
         let ann_did = crate::relay::storage::plot_owner_id(&ann_key);
         state.db.home_holder_here(&ann_did, crate::relay::storage::homes_away::today() - 40).unwrap();
