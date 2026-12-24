@@ -3,9 +3,10 @@
 //! From a dark street a lit room is two hundred times brighter than the ground in front of it. A camera set for the street
 //! shows the window as a white hole; a person there sees the lamp, the wallpaper and who is home, because the few cells that look at the
 //! window have closed down by themselves. The Sun's light on things was held to that already (`sun_shown`); this does
-//! the same for everything else, once the picture is finished: a pixel up to [`Numbers::beyond`] times as bright as what
+//! the same for everything else, once the picture is finished: what is up to [`Numbers::beyond`] times as bright as what
 //! the eye is used to is shown as it is, and of every doubling past that a share is left ([`Numbers::keeps`]). Its colour
-//! stays. It goes by the pixel alone and not by what is round it, so no bright thing gets a dark halo.
+//! stays. How far it closes down goes by the bright things round a spot, so the room behind a window keeps its light and
+//! dark; and only by the bright ones, so the window gets no rim and the wall beside it no halo.
 //!
 //! `present.wgsl` `own_share` does it, on what [`Numbers::told`] sends.
 
