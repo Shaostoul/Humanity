@@ -1,0 +1,26 @@
+name: TEMPORARY the line's tests, then red
+on:
+  push:
+    branches: ['claude/world-line-red']
+permissions:
+  contents: read
+concurrency:
+  group: red-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  red:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CARGO_INCREMENTAL: 1
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install && rustc -V
+      - run: sudo apt-get update && sudo apt-get install -y libasound2-dev libudev-dev
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: native-linux-tests
+          save-if: false
+      - run: node scripts/warnings-ratchet.js relay
+      - if: success() || failure()
+        run: node .github/red.js
