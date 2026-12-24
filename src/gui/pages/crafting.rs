@@ -681,9 +681,10 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
     // Ingredients: per input, how many come from the backpack and how many
     // from home storage (BUG-147: a craft draws on both, backpack first), and
     // what is still missing. The split is the craft's own (`draw_for`).
-    let not_here = storage_not_here(state);
+    let machine = recipe.by_machine;
+    let not_here = if machine { None } else { storage_not_here(state) };
     let draws: Vec<(String, u32, Draw)> =
-        recipe.inputs.iter().map(|(id, qty)| (id.clone(), *qty, draw_for(state, id, *qty))).collect();
+        recipe.inputs.iter().map(|(id, qty)| (id.clone(), *qty, draw_for(state, recipe, id, *qty))).collect();
     widgets::card_with_header(ui, theme, t("crafting.ingredients"), |ui| {
         let small = |s: String, c| RichText::new(s).size(theme.font_size_small).color(c);
         // Each amount whole on one line, going to the next where it does not fit ("needs 158 / kg" until 2026-12-24).
@@ -692,11 +693,15 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
             let ok = d.short == 0;
             ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new(item_name(state, item_id)).size(theme.font_size_body).color(theme.text_primary()));
-                ui.add(whole(
-                    tf("crafting.in_backpack_count", &[("n", &humanity_core::amount::amount(item_id, in_backpack(state, item_id)))]),
-                    theme.text_secondary(),
-                ));
-                if not_here.is_none() {
+                if machine {
+                    ui.add(whole(tf("crafting.stored_count", &[("n", &humanity_core::amount::amount(item_id, stored(state, item_id)))]), theme.text_secondary()));
+                } else {
+                    ui.add(whole(
+                        tf("crafting.in_backpack_count", &[("n", &humanity_core::amount::amount(item_id, in_backpack(state, item_id)))]),
+                        theme.text_secondary(),
+                    ));
+                }
+                if not_here.is_none() && !machine {
                     ui.add(whole(
                         tf("crafting.in_home_storage_count", &[("n", &humanity_core::amount::amount(item_id, in_home_storage(state, item_id)))]),
                         theme.text_secondary(),
@@ -718,11 +723,20 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
             .collect();
         if !short.is_empty() {
             ui.add_space(theme.spacing_xs);
-            let held = if not_here.is_none() { t("crafting.held_both") } else { t("crafting.held_backpack") };
+            let held = if machine {
+                t("crafting.held_storage")
+            } else if not_here.is_none() {
+                t("crafting.held_both")
+            } else {
+                t("crafting.held_backpack")
+            };
             ui.label(small(
                 tf("crafting.not_enough", &[("list", &short.join(t("common.list_separator"))), ("held", &held)]),
                 theme.danger(),
             ));
+        }
+        if machine && draws.iter().any(|(id, _, _)| in_backpack(state, id) > 0) {
+            ui.label(small(t("crafting.storage_only").to_string(), theme.text_muted()));
         }
         if let Some(why) = not_here {
             ui.label(small(tf("crafting.storage_not_here", &[("why", &why)]), theme.text_muted()));
@@ -989,11 +1003,16 @@ fn in_backpack(state: &GuiState, item_id: &str) -> u32 {
         .sum()
 }
 
+/// How many home storage holds, wherever the player is.
+fn stored(state: &GuiState, item_id: &str) -> u32 {
+    state.homes.home_stock.get(item_id).copied().unwrap_or(0)
+}
+
 /// How many home storage holds, where a craft here can reach it (BUG-147):
 /// aboard, with the home on this ship.
 fn in_home_storage(state: &GuiState, item_id: &str) -> u32 {
     if state.homes.home_storage_here {
-        state.homes.home_stock.get(item_id).copied().unwrap_or(0)
+        stored(state, item_id)
     } else {
         0
     }
@@ -1031,8 +1050,12 @@ fn from_tanks(state: &GuiState, item_id: &str) -> u32 {
 }
 
 /// Where `need` of an input would come from: the same split the craft makes
-/// (CraftingSystem::plan_inputs, crafting::home_store::Draw).
-fn draw_for(state: &GuiState, item_id: &str, need: u32) -> Draw {
+/// (CraftingSystem::plan_inputs, crafting::home_store::Draw), and for what only a machine makes, home
+/// storage alone, wherever the player is: a machine never touches the backpack (BUG-150).
+fn draw_for(state: &GuiState, recipe: &GuiRecipe, item_id: &str, need: u32) -> Draw {
+    if recipe.by_machine {
+        return Draw::of(need, 0, stored(state, item_id), from_tanks(state, item_id));
+    }
     Draw::of(need, in_backpack(state, item_id), in_home_storage(state, item_id), from_tanks(state, item_id))
 }
 

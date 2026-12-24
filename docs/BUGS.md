@@ -11555,3 +11555,13 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   whose machine makes it, where it said "your home has none yet".
 - **Held by**: `engine::crossing_tests::workshop::every_recipe_says_what_the_game_does_with_it`, which compares every recipe the page
   lists with the game's.
+
+## BUG-747: a printed thing's materials showed as enough while the printer waited for them (FIXED 2026-12-24, found 2026-12-24)
+
+- **What a person met**: with the steel in the backpack, a print's card showed it in green, and the printer it was put on the list of
+  went on waiting for steel.
+- **Cause**: the card counted the backpack and home storage together, as a hand craft does; a machine takes from home storage alone
+  (BUG-150).
+- **Fix**: `src/gui/pages/crafting.rs` `draw_for` counts what the machine can take, and the card says where it takes it from when the
+  backpack holds some.
+- **Held by**: `gui::pages::workshop::tests::a_machines_materials_are_counted_in_home_storage_alone`.

@@ -113,6 +113,26 @@ fn a_bench_is_called_ready_only_where_it_is() {
     assert_eq!(benches(&state, Part::Colony)[0].standing, None, "the ship's printer is never called missing from a home");
 }
 
+/// WHAT ONLY A MACHINE MAKES COUNTS HOME STORAGE ALONE: a machine never touches the backpack, so a pod's titanium
+/// carried there is short, and the card says why; the same in home storage is enough, wherever the player stands.
+#[test]
+fn a_machines_materials_are_counted_in_home_storage_alone() {
+    let kit = Kit::new(draw);
+    let mut state = demo_state();
+    let pod = recipe(&state, "build_spacecraft_pod");
+    state.acting.craft_recipes[pod].by_machine = true;
+    state.acting.craft_recipes[pod].inputs.truncate(1);
+    let (id, need) = state.acting.craft_recipes[pod].inputs[0].clone();
+    state.acting.workshop_part = Part::Colony;
+    state.acting.craft_selected = Some(pod);
+    state.homes.home_storage_here = false;
+    state.homes.home_stock.remove(&id);
+    state.world.inventory_items.push(Some(crate::gui::GuiItemSlot { item_id: id.clone(), name: id.clone(), quantity: need, ..Default::default() }));
+    assert!(kit.shows(&mut state, t("crafting.held_storage")) && kit.drawn(&mut state, t("crafting.storage_only")), "all of it carried, and the machine has none");
+    state.homes.home_stock.insert(id, need);
+    assert!(!kit.shows(&mut state, t("crafting.held_storage")), "all of it in home storage is enough");
+}
+
 /// What runs off a window `width` points wide, or into the column beside it: each column in turn where one shows at a
 /// time.
 pub(crate) fn runs_out(state: &mut GuiState, width: f32) -> Vec<String> {
