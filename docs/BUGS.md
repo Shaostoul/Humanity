@@ -11256,13 +11256,12 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   Verified, may not stream live video". Both start on, for a new role too, so nothing changes until an admin turns one off.
 - **The two live servers**: off was the old default and did nothing, so an "off" a server holds from before is no choice of
   its owner's, and would have ended Go Live for everyone the day this went out (what the two hold was not read: their
-  backups are sealed). The first start with this code makes the two columns again with the new default, on. It tells an old column from a new one
-  by the default in the table's own definition, so it happens once, and an off saved later stays. That step in
-  `src/relay/storage/mod.rs` is to be taken out once both servers have started with it (public.guide does so with the first
-  release that carries it), so no upgrade code stays behind.
+  backups are sealed). The first start with this code made the two columns again with the new default, on. Both servers have
+  started with it (united-humanity.us on the day it landed, public.guide with v0.1598.0), so that step was taken out again
+  the same day: no upgrade code stays behind.
 - **Held by**: `who_may_not_go_live_is_told_why_and_is_taken_off_the_air` and
   `both_streaming_settings_start_on_and_an_off_saved_since_stays` (`src/relay/live_access_tests.rs`), over real sockets
-  and on a copy of an older server's database, each seen red without its part.
+  and on a new server's database, each seen red without its part.
 - **Not covered**: someone whose stream is ended by a switch reads "stream dropped" in the Studio; the reason comes when
   they press Go Live again. A person whose role was deleted may not go live until they are given one that exists.
 
