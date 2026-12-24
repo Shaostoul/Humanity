@@ -356,7 +356,7 @@ pub fn finds(i: &FindInputs) -> Vec<Find> {
             }
             continue;
         }
-        let kind = if ring_plots::street_number(&z.id).is_some() || z.id == ring_plots::SPINE_ID { FindKind::Street } else { FindKind::Place };
+        let kind = if z.purpose == ring_plots::STREET_PURPOSE { FindKind::Street } else { FindKind::Place };
         // A platform is what "tram" finds.
         let stop = ship.trams.iter().any(|l| l.calls_at.iter().any(|s| crate::tram::platform_id(s) == z.id));
         let also = if stop { format!("{} {}", kind.word(), t("maps.find.tram_stop")) } else { kind.word() };

@@ -174,7 +174,8 @@ mod tests {
         assert_eq!(homes(&[-252]).columns_of(252), Ok(vec![0]));
         assert!(homes(&[252]).columns_of(252).is_err() && homes(&[-253]).columns_of(252).is_err());
         let data = Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        assert_eq!(Homes::load(&data).expect("homes.ron").columns_of(252), Ok(vec![0, 251]));
+        let file = Homes::load(&data).expect("homes.ron").columns_of(252).expect("columns of the ring");
+        assert_eq!(file[..2], [0, 251], "the two beside Main Street, whatever else is open");
         // The file says how many: outward from Main Street, and 252 is every column of the ring once.
         assert_eq!(outward(5), [0, -1, 1, -2, 2]);
         let mut all = homes(&outward(252)).columns_of(252).expect("the whole ring");

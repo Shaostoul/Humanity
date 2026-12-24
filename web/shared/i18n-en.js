@@ -8454,8 +8454,11 @@ window.HOS_I18N_EN = {
       "plot_y_hint": "Raises or lowers this plot, in metres. Its door moves with it, and so does your home if it stands here.",
       "plot_yours": "(yours)",
       "plot_z_hint": "Moves this plot along z, in metres. Its door moves with it, and so does your home if it stands here.",
+      "plots_find": "Find a plot",
+      "plots_find_hint": "Type part of a plot's name, such as r0-40, to list the plots that have it. Empty, the list shows the plots nearest yours.",
       "plots_header_hint": "Opens the list of plots, the places on the ship where homes stand.",
       "plots_intro": "Where homes go. Your home stands on {{plot}}. A plot's door moves with it; moving yours moves your home.",
+      "plots_shown": "{{shown}} of {{count}} shown, the nearest to yours first. Type part of a plot's name to see others.",
       "plots_title": "Plots ({{count}})",
       "purpose_agriculture": "Agriculture",
       "purpose_bay": "Bay",
@@ -19718,6 +19721,7 @@ window.HOS_I18N_EN = {
     "watts": "{{n}} W"
   },
   "ship_zones": {
+    "avenue_n": "Avenue {{n}}",
     "commons": "The Commons",
     "commons_2": "The South Commons",
     "fore_green": "The Fore Green",

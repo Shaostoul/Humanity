@@ -369,16 +369,11 @@ mod tests {
         }
         let corners = |(lo, hi): Aabb| [0u8, 1, 2, 3, 4, 5, 6, 7].map(|i| Vec3::new(if i & 1 == 0 { lo.x } else { hi.x }, if i & 2 == 0 { lo.y } else { hi.y }, if i & 4 == 0 { lo.z } else { hi.z }));
         let all: Vec<(String, Vec3)> = boxes.iter().flat_map(|(n, b)| corners(*b).map(|c| (n.clone(), c))).collect();
-        let (mut far, mut pair) = (0.0_f32, None);
-        for (i, (na, a)) in all.iter().enumerate() {
-            for (nb, b) in &all[i + 1..] {
-                if a.distance(*b) > far {
-                    far = a.distance(*b);
-                    pair = Some((na.clone(), *a, nb.clone(), *b));
-                }
-            }
-        }
-        let (na, a_at, nb, b_at) = pair.expect("the ship has places");
+        // The one farthest from any corner, and the one farthest from that: about the farthest two, without asking every pair.
+        let farthest = |from: Vec3| all.iter().max_by(|a, b| a.1.distance(from).total_cmp(&b.1.distance(from))).cloned().expect("the ship has places");
+        let (na, a_at) = farthest(all[0].1);
+        let (nb, b_at) = farthest(a_at);
+        let far = a_at.distance(b_at);
         let (view, gone) = (world.rules.delivery.in_view_m, world.rules.delivery.out_of_view_m);
         assert!(
             far > gone,
@@ -403,6 +398,8 @@ mod tests {
         let doors: Vec<(String, glam::Vec3)> = ship.plots.iter().filter(|p| p.kind == "homestead").map(door_of).collect();
         assert!(doors.len() >= 12, "the homes: {}", doors.len());
         let mut along = doors.clone();
+        // The homes this side of Main Street: the ones across it and further round are beside them too, on rows of their own.
+        along.retain(|(id, _)| humanity_ship::home_cells::PlotKey::of(id).is_some_and(|k| k.col == 0));
         along.sort_by(|a, b| a.1.x.total_cmp(&b.1.x));
         for w in along.windows(2) {
             let ((ia, pa), (ib, pb)) = (&w[0], &w[1]);

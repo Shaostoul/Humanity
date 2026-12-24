@@ -30,7 +30,7 @@ edit here re-checks all of the code: keep it small, stable and free of anything 
 - **Size:** 29,883 lines in 86 files, 1,763 of them in 8 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 78, `test-support` 19, `wasm` 4.
 - **May use** (the plan): nothing; it is the bottom of the stack. **Uses today** (references in non-test code): nothing.
-- **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, relay, net, renderer, gui, engine, base, app. **Used today by:** gui 1,918, engine 1,067, systems 650, ship 129, net 118, renderer 110, relay 84, animation 21, base 19, terrain 6.
+- **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, relay, net, renderer, gui, engine, base, app. **Used today by:** gui 1,918, engine 1,067, systems 650, ship 130, net 118, renderer 110, relay 84, animation 21, base 19, terrain 6.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 356 tests, and this runs exactly them, checked against every test's name:
 
@@ -44,7 +44,7 @@ just test-lib --crate humanity-core
 |---|---:|---|
 | `i18n::t` | 416 | gui 352, engine 45, net 10, ship 5, base 4 |
 | `i18n` | 334 | gui 290, engine 28, net 15, renderer 1 |
-| `i18n::tf` | 257 | gui 203, engine 32, ship 14, net 7, renderer 1 |
+| `i18n::tf` | 258 | gui 203, engine 32, ship 15, net 7, renderer 1 |
 | `hot_reload::data_store::DataStore` | 188 | systems 110, engine 71, gui 4, net 1, relay 1, ship 1 |
 | `storage::data_dir` | 157 | gui 86, systems 28, engine 19, relay 10, ship 8, net 3, renderer 2, base 1 |
 | `reuse::enabled` | 127 | gui 53, engine 52, renderer 16, systems 4, relay 2 |

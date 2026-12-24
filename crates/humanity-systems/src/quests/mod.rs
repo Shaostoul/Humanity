@@ -473,8 +473,10 @@ impl ShipPlaces {
         // A street in several parts (one each side of Main Street) is one place, its first part.
         let stop = |z: &humanity_ship::ship_structure::ShipZone| ship.is_tram_stop(&z.id);
         let passage = |z: &humanity_ship::ship_structure::ShipZone| z.is_passage() || stop(z);
+        // The cross paths past Main Street join every street to every other, 62 times over: nobody is told of them.
+        let avenue = |z: &humanity_ship::ship_structure::ShipZone| humanity_ship::ring_plots::avenue_number(&z.id).is_some();
         let first_part = |z: &humanity_ship::ship_structure::ShipZone| humanity_ship::room_types::whole_room(&z.id) == z.id;
-        let zones = ship.zones.iter().filter(|z| z.id != HOME_ZONE_ID && !z.is_home_pod() && !passage(z) && first_part(z)).map(label).collect();
+        let zones = ship.zones.iter().filter(|z| z.id != HOME_ZONE_ID && !z.is_home_pod() && !passage(z) && !avenue(z) && first_part(z)).map(label).collect();
         // Every way between two zones: a corridor, or two zones open to each other where they touch
         // (`ShipStructure::open_span_joins`), each pair once, the home left out.
         let index = humanity_ship::zone_finder::ZoneIndex::of(ship);
@@ -483,7 +485,8 @@ impl ShipPlaces {
         let mut linked = std::collections::HashSet::new();
         let mut link = |a: usize, b: usize| {
             let p = (a.min(b), a.max(b));
-            if a != b && ship.zones[a].id != HOME_ZONE_ID && ship.zones[b].id != HOME_ZONE_ID && linked.insert(p) {
+            let told = |k: usize| ship.zones[k].id != HOME_ZONE_ID && !avenue(&ship.zones[k]);
+            if a != b && told(a) && told(b) && linked.insert(p) {
                 links.push(p);
             }
         };

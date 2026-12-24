@@ -1174,6 +1174,11 @@ F9 comes last.
     they take (`ship_world.rs` `RoomFinder`, `build_frames.rs` `around`). The welcome of someone who joins names every shared
     place, and of the streets only those in view: all of them would be about 2 MB for each person. A street has one bench and
     one locker in all, not a pair at every home.
+  - *The other cross paths* are places too, as Main Street is, each named "Avenue" and its number round the ring from Main
+    Street. A street stops at each and goes on past it, so without them no walk was found to a home past the first four
+    columns. The crew are not told of them: every street meets every other on every avenue. Directions do not yet
+    cross the joint at the ring's far side: between columns 125 and 126 they go the long way round.
+  - *The Dev mode's Plots list* shows the twelve plots nearest yours, and any other by its name.
   - *The website's map* holds the two columns beside Main Street however many are open, and says so, because everyone who opens it
     downloads the file (`ring_plots::web_ship`).
 - **F5, the odd rows (M).** `HomeDesign::half_turned` and the same for a household's rows, its garden and its built

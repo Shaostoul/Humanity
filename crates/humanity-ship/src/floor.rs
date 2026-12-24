@@ -160,6 +160,11 @@ impl Floor {
         self.nearest(col / self.per * (self.per + 1) + 1 + col % self.per)
     }
 
+    /// The cross path that plate `n` is, by its block (0 is Main Street, counted on round the ring); None under a cell.
+    pub fn cross_path(&self, n: i64) -> Option<u64> {
+        (n.rem_euclid(self.per + 1) == 0).then(|| n.div_euclid(self.per + 1).rem_euclid(self.blocks) as u64)
+    }
+
     /// The same plate as `n`, counted the way round that is nearest to the first.
     pub fn nearest(&self, n: i64) -> i64 {
         let half = self.plates() / 2;

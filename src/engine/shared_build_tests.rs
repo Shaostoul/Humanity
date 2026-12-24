@@ -232,8 +232,14 @@ fn the_gate_in_and_out_of_the_shared_world() {
         Row { what, joined, dev, ship, bp, at, planet: false, ranks, want }
     }
     let xz = |v: Vec3| (v.x, v.z);
-    let (yard, commons, their_plot, corridor) = (xz(in_plot("r0-32-0", 10.0, 10.0)), xz(in_commons(16.0, 30.0)), xz(in_plot("r0-30-0", 10.0, 10.0)), xz(in_plot("r0-32-0", 40.0, 17.0)));
-    assert!(BuildFrames::of_ship(&p1).frame_at(Vec3::new(corridor.0, 0.0, corridor.1)).is_none(), "the empty row beside r0-32-0 is in no frame");
+    let (yard, commons, their_plot) = (xz(in_plot("r0-32-0", 10.0, 10.0)), xz(in_commons(16.0, 30.0)), xz(in_plot("r0-30-0", 10.0, 10.0)));
+    // A spot in nobody's plot and no place: the first empty cell along the ring (the herds' grass), its middle.
+    let frames = BuildFrames::of_ship(&p1);
+    let corridor = (-16..=19)
+        .map(|pair| in_plot("r0-32-0", 74.0 * pair as f32 + 17.0, 27.0))
+        .find(|at| frames.frame_at(*at).is_none())
+        .map(xz)
+        .expect("a cell with nothing on it");
     let mut rows = vec![
         row("offline, your yard", false, false, &p1, "wood_wall", yard, none, Gate::Private),
         row("offline, the Commons", false, false, &p1, "wood_wall", commons, none, plot_rule(false)),
