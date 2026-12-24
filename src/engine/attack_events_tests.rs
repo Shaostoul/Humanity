@@ -79,6 +79,7 @@ impl Game {
 
     fn tick(&mut self, dt: f32) {
         self.data.insert(humanity_systems::ai::PLAYER_FEET_KEY, self.at - self.home);
+        crate::engine::attackers::let_the_watch_go(&mut self.world, &self.data);
         self.sync.tick(&mut self.world, dt, &self.data);
         self.system.tick(&mut self.world, dt, &self.data);
         self.combat.tick(&mut self.world, dt, &self.data);
@@ -166,8 +167,16 @@ struct Server {
 }
 
 impl Server {
-    /// Every attack on it is of drones, whose numbers these tests rest on.
+    /// Every attack on it is of drones, whose numbers these tests rest on, and nobody stands watch.
     fn new(mut games: Vec<Game>) -> Server {
+        games.iter_mut().for_each(|g| attacks::unwatched(&mut g.data));
+        let mut s = Server::watched(games);
+        s.ship.unwatched();
+        s
+    }
+
+    /// The same, with the shipped watch at the door.
+    fn watched(mut games: Vec<Game>) -> Server {
         games.iter_mut().for_each(|g| attacks::always(&mut g.data, "hive_drone"));
         let mut s = Server::as_shipped(games);
         s.ship.always("hive_drone");
@@ -489,6 +498,7 @@ fn an_attack_on_a_server_goes_as_one_in_your_own_world() {
 
     let mut own = crate::engine::sim_verbs::Session::boot(&humanity_core::storage::data_dir()).expect("the homestead entered with no GPU");
     attacks::always(&mut own.state.data_store, "hive_drone");
+    attacks::unwatched(&mut own.state.data_store);
     own.handle(r#"{"do":"verbs","verbs":{"spawn_creature":"0"}}"#);
     own.step_for(0.5);
     own.handle(r#"{"do":"verbs","verbs":{"attack":"start"}}"#);
@@ -497,6 +507,7 @@ fn an_attack_on_a_server_goes_as_one_in_your_own_world() {
 
     let mut ship = ShipAttacks::new(&humanity_core::storage::data_dir(), shipped());
     ship.always("hive_drone");
+    ship.unwatched();
     let here = [Here { key: "ada".into(), who: 11, eye: point((20.0, 40.0)) + Vec3::Y * humanity_ship::wall_collision::EYE_HEIGHT_M, away: false }];
     ship.step(&here, DT);
     ship.with(|a| a.ask = Some(Ask::Start));
@@ -617,6 +628,57 @@ fn everybody_sees_an_attacker_where_it_is() {
     assert!(off < 0.1, "{off} m from anywhere it was");
     assert!(jump < quickest * 1.5 + 0.5, "it jumps: {jump} m/s on the screen, {quickest} m/s on the ship");
     assert!(a_second < 1000.0, "{a_second} bytes a second");
+}
+
+/// THE WATCH ARE WHERE THE SERVER HAS THEM, on both screens: at their posts before it, put there by each game, and in the fight
+/// where the server says, a moment late. Both see their blows, both see the same of them on their feet, and once it is over the server has
+/// no bodies for them and says no more.
+#[test]
+fn everybody_sees_the_watch_where_the_server_has_them() {
+    let far = point((45.0, 36.0));
+    let mut s = Server::watched(vec![game("ada", 11, far), game("ben", 12, far)]);
+    (s.games[0].line_s, s.games[1].line_s) = (0.020, 0.180);
+    let watch = door().watch.expect("the market has a watch");
+    let here = |g: &Game| -> Vec<Vec3> { humanity_systems::attack_watch::seen(&g.world).into_values().map(|at| at + g.home).collect() };
+    s.step();
+    s.step();
+    for g in &s.games {
+        let all = here(g);
+        assert_eq!(all.len(), watch.posts.len(), "{}", g.key);
+        assert!(watch.posts.iter().all(|p| all.iter().any(|at| at.distance(point(*p)) < 0.05)), "{all:?}");
+    }
+    assert!(s.ship.watch().is_empty(), "nothing is on");
+    s.attacked_by(2);
+    let (mut off, mut moved, mut seen) = (0.0f32, 0.0f32, 0);
+    while s.stage().is_some() {
+        assert!(s.t < 400.0, "it never ends: {:?}", s.stage());
+        if s.stage() == Some(Stage::Breach) {
+            s.ship.with(|a| a.ask = Some(Ask::Next));
+        }
+        s.frame();
+        let theirs = s.ship.watch();
+        for g in &s.games {
+            for (name, at) in humanity_systems::attack_watch::seen(&g.world) {
+                let Some(is) = theirs.get(&name) else { continue };
+                off = off.max((at + g.home).distance(*is));
+                seen += 1;
+            }
+        }
+        for (at, p) in theirs.values().flat_map(|at| watch.posts.iter().map(move |p| (at, p))).filter(|(at, p)| at.distance(point(**p)) < 9.0) {
+            moved = moved.max(at.distance(point(*p)).min(3.0));
+        }
+    }
+    println!("the watch: {off:.2} m from where the server has them at the most, {seen} times looked at");
+    // As late as the slower line and the buffer, at a run.
+    assert!(seen > 500 && moved > 1.0, "{seen}, {moved}");
+    assert!(off < watch.speed_mps * 0.5 + 0.3, "{off} m from where the server has them");
+    s.run(1.0);
+    assert!(s.ship.watch().len() <= 1, "whoever is hurt may still be on their way");
+    for g in &s.games {
+        assert!(g.felt(What::Others) > 0, "{} saw no blow", g.key);
+        assert_eq!(g.with(|a| a.watch.iter().map(|w| (w.name.clone(), w.stands())).collect::<Vec<_>>()), s.ship.with(|a| a.watch.iter().map(|w| (w.name.clone(), w.stands())).collect::<Vec<_>>()));
+        assert_eq!(g.world.query::<(&humanity_systems::attack_watch::OnWatch, &crate::net::sync::SnapshotBuffer)>().iter().count(), 0, "they are left to themselves");
+    }
 }
 
 /// A FIGHT ON A SERVER: Ben, whose line takes 180 ms, stands in their way and strikes, and Ada watches from the end of
@@ -835,7 +897,9 @@ fn a_species_on_a_server_is_the_same_in_every_game() {
     for g in &s.games {
         assert_eq!(g.with(|a| a.now.as_ref().unwrap().kind.clone()).as_ref(), Some(&kind), "{}", g.key);
         let sees: Vec<(f32, String)> = g.sees().iter().map(|(_, e, _)| (g.world.get::<&Health>(*e).unwrap().max, g.world.get::<&Name>(*e).unwrap().0.clone())).collect();
-        assert_eq!(sees, vec![(kind.health, kind.name(None)); 2], "{}", g.key);
+        // The first of them is the one that leads, where their kind has one.
+        let first = kind.led_by().unwrap_or_else(|| kind.clone());
+        assert_eq!(sees, [first.health, kind.health].map(|h| (h, kind.name(None))), "{}", g.key);
     }
     // Told whole when it goes into another step, not every second.
     assert!(s.biggest < 3500, "{} bytes the longest word", s.biggest);

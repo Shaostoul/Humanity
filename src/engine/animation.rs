@@ -64,6 +64,21 @@ pub(crate) fn raider_key(e: hecs::Entity) -> FigureKey {
     FigureKey::Crew(e.to_bits().get() & (u64::MAX >> 3) | 1 << 61)
 }
 
+/// The figure of one of the crew known by name: the same one each time, on watch (humanity_systems::attack_watch) or hurt. Far
+/// from the numbers the server gives its crew (and from u64's end: figure_seed adds to it).
+pub(crate) fn named_key(name: &str) -> FigureKey {
+    FigureKey::Crew(name.bytes().fold(0_u64, |k, b| (k ^ u64::from(b)).wrapping_mul(0x100_0000_01b3)) >> 2 | 1 << 62)
+}
+
+/// The figure of the crew member who is a body in the world, `e`, if that is what it is.
+pub(crate) fn crew_key(world: &hecs::World, e: hecs::Entity) -> Option<FigureKey> {
+    if world.get::<&humanity_systems::ai::Raider>(e).is_ok() {
+        return Some(raider_key(e));
+    }
+    world.get::<&humanity_systems::attack_watch::OnWatch>(e).ok()?;
+    Some(named_key(&world.get::<&humanity_core::ecs::components::Name>(e).ok()?.0))
+}
+
 /// A short movement laid over what a figure is doing (humanity_animation::gesture).
 #[derive(Debug, Clone, Copy)]
 struct Gesture {
@@ -1449,6 +1464,12 @@ pub(crate) fn garment_colour(lib: &CharacterLibrary, def: &humanity_animation::l
     }
 }
 
+/// Who is drawn this frame, for the tests of what puts people in the world.
+#[cfg(test)]
+pub(crate) fn drawn(state: &EngineState) -> Vec<FigureKey> {
+    gather(state, false).iter().map(|p| p.key).collect()
+}
+
 /// Everyone to draw this frame.
 fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
     // People with no look of their own take varied shapes, unless the A/B (showcase
@@ -1619,16 +1640,20 @@ fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
         }
         out.push(p);
     }
-    // Crew playing the attackers in a drill, in bright tops (`raider` in characters.ron).
-    for (e, t, _) in world.query::<(hecs::Entity, &humanity_core::ecs::components::Transform, &humanity_systems::ai::Raider)>().iter() {
-        let key = raider_key(e);
-        out.push(Person { key, feet: t.position, facing: facing_of_turn(t.rotation), height: 1.0, shape: no_look(key), wearer: "raider", body: None, skin: None, hair: None, eyes: None, outfit: None, up: Vec3::Y, crouch: false, airborne: false, detail: Default::default(), dress: Default::default(), act: None, look: None, first_person: false, mirror_only: false, held: [None, None], second_hand: None });
+    // Crew who are bodies in the world: those playing the attackers in a drill, in bright tops, and the ship's watch at a way in
+    // (`raider` and `crew` in characters.ron). Those on watch are the ones who sit there when they are hurt.
+    use humanity_core::ecs::components::{Name, Transform};
+    use humanity_systems::{ai::Raider, attack_watch::OnWatch};
+    let raiders = world.query::<(hecs::Entity, &Transform, &Raider)>().iter().map(|(e, t, _)| (raider_key(e), "raider", t.clone())).collect::<Vec<_>>();
+    let watch = world.query::<(&Transform, &OnWatch, &Name)>().iter().map(|(t, _, name)| (named_key(&name.0), "crew", t.clone())).collect::<Vec<_>>();
+    for (key, wearer, t) in raiders.into_iter().chain(watch) {
+        out.push(Person { key, feet: t.position, facing: facing_of_turn(t.rotation), height: 1.0, shape: no_look(key), wearer, body: None, skin: None, hair: None, eyes: None, outfit: None, up: Vec3::Y, crouch: false, airborne: false, detail: Default::default(), dress: Default::default(), act: None, look: None, first_person: false, mirror_only: false, held: [None, None], second_hand: None });
     }
     // The crew who were hurt in an attack, sitting where they were taken (engine/attack_jobs.rs). There
     // is no server to move them: each has been in the seat a long while.
     if let Some(lib) = lib.as_deref() {
         for (who, placed) in crate::engine::attack_jobs::seated(state, lib) {
-            let key = FigureKey::Crew(who);
+            let key = who;
             let c = CrowdFigure { motion: CrowdMotion::Turn { at: placed.origin, rate: 0.0 }, phase: 0.0, born: clock - 1000.0, look: None, crouch: false, act: Some(CrowdAct { placed, hold_s: None }) };
             let (feet, facing) = crowd_place(&c, clock);
             let mut p = Person { key, feet, facing, height: 1.0, shape: no_look(key), wearer: "crew", body: None, skin: None, hair: None, eyes: None, outfit: None, up: Vec3::Y, crouch: false, airborne: false, detail: Default::default(), dress: Default::default(), act: None, look: None, first_person: false, mirror_only: false, held: [None, None], second_hand: None };

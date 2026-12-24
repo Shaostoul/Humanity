@@ -102,6 +102,15 @@ pub struct Errand {
     pub deafened: bool,
     /// Is it on its way home?
     pub leaves: bool,
+    /// Whom it goes for only while they are between these two corners (x, z). None: anywhere.
+    pub within: Option<(glam::Vec2, glam::Vec2)>,
+}
+
+impl Errand {
+    fn is_for(&self, p: Vec3) -> bool {
+        let p = glam::Vec2::new(p.x, p.z);
+        self.within.is_none_or(|(a, b)| p.cmpge(a).all() && p.cmple(b).all())
+    }
 }
 
 /// What a creature made from parts is about to do, for whoever sees or hears it: its call (engine/creature_voices.rs), and how it

@@ -44,6 +44,8 @@ pub struct Scare {
     pub name: String,
     pub machine: String,
     pub way: String,
+    #[serde(default)]
+    pub inside: bool,
     pub at: (f32, f32, f32),
     pub switch: (f32, f32),
     pub stand: (f32, f32),
@@ -75,13 +77,20 @@ impl Scares {
         }
     }
 
-    pub fn get(&self, id: &str) -> Option<&Scare> {
-        self.scares.iter().find(|s| s.id == id)
+    /// Those against the attack `now` where it is: over the way it comes by or, once that is theirs, in the section behind it.
+    pub fn over<'a>(&'a self, now: &'a Attack) -> impl Iterator<Item = &'a Scare> {
+        self.scares.iter().filter(move |s| s.is_over(now))
     }
 
-    /// Those over the way in `way`.
-    pub fn over<'a>(&'a self, way: &'a str) -> impl Iterator<Item = &'a Scare> {
-        self.scares.iter().filter(move |s| s.way == way)
+    /// And of those the one called `id`.
+    pub fn here<'a>(&'a self, now: &Attack, id: &str) -> Option<&'a Scare> {
+        self.scares.iter().find(|s| s.id == id && s.is_over(now))
+    }
+}
+
+impl Scare {
+    fn is_over(&self, now: &Attack) -> bool {
+        self.way == now.way && self.inside == now.lost
     }
 }
 
@@ -134,13 +143,14 @@ impl ScaresNow {
 /// One step of what runs over the way `now` comes by, and of whom it keeps off. `place` turns a point (x, up, z) of the way's
 /// place into the home's metres.
 pub(crate) fn step(now: &mut Attack, all: &Scares, place: impl Fn((f32, f32, f32)) -> Option<Vec3>, world: &hecs::World, data: &DataStore, dt: f32) {
-    if let Some(s) = now.scares.on.as_ref().and_then(|(id, _)| all.get(id)) {
+    if let Some(s) = now.scares.on.as_ref().and_then(|(id, _)| all.here(now, id)) {
         now.scares.powered = power(world, &s.machine, s.works_w);
     }
-    if let Some(s) = now.scares.run_on(all.rests_s, dt).and_then(|id| all.get(&id)) {
+    let stopped = now.scares.run_on(all.rests_s, dt);
+    if let Some(s) = stopped.and_then(|id| all.here(now, &id)) {
         power(world, &s.machine, s.rests_w);
     }
-    let on = now.scares.runs().and_then(|id| all.get(id)).filter(|_| now.stage != Stage::Retreat);
+    let on = now.scares.runs().and_then(|id| all.here(now, id)).filter(|_| now.stage != Stage::Retreat);
     let dreaded = on.filter(|s| now.kind.as_ref().is_some_and(|k| k.dreads.as_deref() == Some(s.id.as_str())));
     let Some((s, at)) = dreaded.and_then(|s| Some((s, place(s.at)?))) else {
         now.bodies.iter_mut().for_each(|b| b.off = false);

@@ -18,8 +18,10 @@ use humanity_core::hot_reload::data_store::DataStore;
 use serde::{Deserialize, Serialize};
 
 use crate::attack_guns::{self, GunNow, Guns};
+use crate::attack_held::Nest;
 use crate::attack_jobs::{self, Hurt, Target, Work};
 use crate::attack_scares::{self, Scares};
+use crate::attack_watch::{Away, Guard};
 use crate::attacks::{Attack, AttackGround, Attacks, Body, BodyIs, Broken, Schedule, Sound, Stage, Way, Ways, Who, ME, RATTLE_EVERY_S};
 use crate::combat::damage::{DamageEvent, DamageType};
 use crate::harm::Harm;
@@ -35,6 +37,11 @@ pub struct Told {
     pub about: u32,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub broken: Vec<Broken>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub nests: Vec<Nest>,
+    /// The crew who stand watch behind the ways in.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub watch: Vec<Guard>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub hurt: Vec<Hurt>,
     /// Where somebody is at work, whoever it is.
@@ -70,8 +77,8 @@ impl Told {
                 busy.push(w.at.clone());
             }
         }
-        let now = a.now.as_ref().map(|n| Attack { bodies: Vec::new(), row: n.row.clone(), way: n.way.clone(), kind: n.kind.clone(), guns: n.guns.clone(), scares: n.scares.clone(), gifts: n.gifts.clone(), known: n.known.clone(), ..*n });
-        Told { now, about: a.now.as_ref().map_or(0, |n| n.here() as u32), broken: a.broken.clone(), hurt: a.hurt.clone(), busy }
+        let now = a.now.as_ref().map(|n| Attack { bodies: Vec::new(), row: n.row.clone(), way: n.way.clone(), kind: n.kind.clone(), open: n.open.clone(), guns: n.guns.clone(), scares: n.scares.clone(), gifts: n.gifts.clone(), known: n.known.clone(), ..*n });
+        Told { now, about: a.now.as_ref().map_or(0, |n| n.here() as u32), broken: a.broken.clone(), nests: a.nests.clone(), watch: a.watch.iter().map(|g| Guard { entity: None, ..g.clone() }).collect(), hurt: a.hurt.clone(), busy }
     }
 
     /// It without the species they are of.
@@ -87,7 +94,8 @@ impl Told {
     fn numbers(&self) -> Told {
         let mut t = self.clone();
         if let Some(n) = &mut t.now {
-            n.left_s = 0.0;
+            (n.left_s, n.nest_s) = (0.0, 0.0);
+            n.open.values_mut().for_each(|left_s| *left_s = 0.0);
             for g in n.guns.values_mut() {
                 (g.yaw, g.pitch, g.on_s, g.next_s, g.since_s, g.heat) = Default::default();
                 g.held_s = if g.held_s > 0.0 { 1.0 } else { 0.0 };
@@ -98,6 +106,15 @@ impl Told {
             }
         }
         t.broken.iter_mut().for_each(|b| b.mended_in_s = 0.0);
+        t.nests.iter_mut().for_each(|n| n.cleaned_in_s = 0.0);
+        for g in &mut t.watch {
+            g.health = 0.0;
+            match &mut g.away {
+                Away::Going(left_s) => *left_s = 0.0,
+                Away::For(left_s) => *left_s = 0.0,
+                Away::No | Away::Hurt => {}
+            }
+        }
         for h in &mut t.hurt {
             (h.medic_in_s, h.well_s) = (0.0, h.well_s.map(|_| 0.0));
         }
@@ -151,8 +168,14 @@ impl Yours {
 pub fn take(a: &mut Attacks, told: Told, data: &DataStore) {
     let before = a.now.take();
     a.told = true;
+    // Those this game has standing there go on standing there.
+    let mut watch = told.watch;
+    for g in &mut watch {
+        g.entity = a.watch.iter().find(|had| (&had.way, had.post) == (&g.way, g.post)).and_then(|had| had.entity);
+    }
+    a.watch = watch;
     a.now = told.now;
-    (a.about, a.broken, a.hurt, a.busy) = (told.about, told.broken, told.hurt, told.busy);
+    (a.about, a.broken, a.nests, a.hurt, a.busy) = (told.about, told.broken, told.nests, told.hurt, told.busy);
     let Some(now) = &mut a.now else { return };
     // Nobody knows yet where each of them is.
     now.bodies = vec![Body::new(BodyIs::Gone); now.count as usize];
@@ -241,6 +264,7 @@ impl Play {
             p.taken = if a.now.is_some() { (p.taken - dt / forgotten_s).clamp(0.0, 1.0) } else { 0.0 };
         }
         a.broken.iter_mut().for_each(|b| b.mended_in_s = (b.mended_in_s - dt as f64).max(0.0));
+        a.nests_wait(dt as f64);
         for h in &mut a.hurt {
             match &mut h.well_s {
                 Some(s) => *s = (*s - dt).max(0.0),
@@ -250,6 +274,7 @@ impl Play {
         attack_jobs::play(a, ME, ways, |way| ground.at(way, way.door), ground.fighting, data, dt);
         let Some(now) = &mut a.now else { return };
         now.left_s = (now.left_s - dt).max(0.0);
+        now.doors_shut_again(dt);
         let guns = data.get::<Guns>(attack_guns::KEY);
         now.guns.iter_mut().for_each(|(id, g)| g.play(guns.and_then(|all| all.get(id)), dt));
         if let Some(all) = data.get::<Scares>(attack_scares::KEY) {

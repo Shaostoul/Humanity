@@ -5,7 +5,8 @@
 //
 // A job is done at the inside of the door they came to (`inside` in ways_in.ron), at one of the crew
 // who were hurt when it gave (`seats` there), at a guard gun's cabinet (`stand` in guns.ron) or at the switch
-// of what drives them off (`stand` in scares.ron), or at a mark in the yard (`at` in gifts.ron). One press of the Use
+// of what drives them off (`stand` in scares.ron), at a mark in the yard (`at` in gifts.ron), or at a door or a
+// nest of a part of the ship that is theirs (`section` in ways_in.ron). One press of the Use
 // key starts it, and it goes on by itself until it is done, the key is pressed again or the person
 // steps away. Nobody has to hold a key down.
 //
@@ -35,24 +36,30 @@
 //                       Load                there, with Fighting on Realistic: it is full of rounds again.
 //                       Clear               there, on Realistic: a step of clearing a jam. The rows are its
 //                                           steps, in this order, and the last one ends it.
+//                       LetIn               at a door of a part of the ship that is theirs: it opens for a moment.
+//                       Clean(mode)         a step of cleaning away a nest they left, in this order. The last one is
+//                                           the end of it.
 //                       Scare(id)           at the switch of what drives them off (attacks/scares.ron): it runs.
 //                       Give(id)            at the mark for what can be put out for them (attacks/gifts.ron): one
 //                                           more lies there, out of the person's own pack.
 //     work_s          seconds of work.
 //     what, why       words (data/i18n/en.json): what you do, and why it is done like that.
 //     did             words for the thanks at the end, with {{n}} for how many. Leave it out for a
-//                     step of mending or treating: those have their own thanks.
+//                     step of mending, treating or cleaning: those have their own thanks.
 //     practice        what it teaches: an id in data/skills/practice.json.
-//     pays            credits, when it is done. Pay a mended door or a treated person on the last step.
+//     pays            credits, when it is done. Pay a mended door, a treated person or a nest on the last step.
 //     sound           what is heard: hammer, plate or none.
 //     sparks          does it throw sparks?
 //     plate           does it put a steel plate on the torn frame? It is there from then on, until the
 //                     door is mended.
+//     clears          is nothing of the nest left to see once it is done?
 //
 // The numbers are judgement, not measurements. The reasons in `why` for welding are how it is taught;
 // those for the hurt are from the first-aid guides in docs/user/skills/ (first_aid_until_help_arrives.md
 // and bleeding_and_wounds.md), which name their sources, and data/medical/wounds.ron; and those for clearing
-// a jam are the United States' rule for working on machines that could start (29 CFR 1910.147). Keep it that way:
+// a jam are the United States' rule for working on machines that could start (29 CFR 1910.147). The steps for a nest are
+// what the United States' health agency says about cleaning up after mice and rats, read on 2026-12-23
+// (https://www.cdc.gov/healthy-pets/rodent-control/clean-up.html). Keep it that way:
 // somebody may do in life what they learned here.
 (
     helped_pays: 25,
@@ -310,6 +317,74 @@
             why: "attack.job.check_why",
             practice: "care_work.first_aid",
             pays: 5,
+            sound: none,
+        ),
+        (
+            id: "let_in",
+            does: LetIn,
+            work_s: 1.0,
+            what: "attack.job.let_in",
+            why: "attack.job.let_in_why",
+            practice: "door_work.let_in",
+            sound: none,
+        ),
+        // With Fighting on Forgiving a nest is one piece of work; on Realistic it is done as it is in life.
+        (
+            id: "nest_clear",
+            does: Clean(forgiving),
+            work_s: 12.0,
+            what: "attack.job.nest_clear",
+            why: "attack.job.nest_clear_why",
+            practice: "door_work.nest",
+            pays: 10,
+            clears: true,
+            sound: none,
+        ),
+        (
+            id: "nest_gloves",
+            does: Clean(realistic),
+            work_s: 4.0,
+            what: "attack.job.nest_gloves",
+            why: "attack.job.nest_gloves_why",
+            practice: "door_work.nest",
+            sound: none,
+        ),
+        (
+            id: "nest_soak",
+            does: Clean(realistic),
+            work_s: 8.0,
+            what: "attack.job.nest_soak",
+            why: "attack.job.nest_soak_why",
+            practice: "door_work.nest",
+            sound: none,
+        ),
+        (
+            id: "nest_bag",
+            does: Clean(realistic),
+            work_s: 8.0,
+            what: "attack.job.nest_bag",
+            why: "attack.job.nest_bag_why",
+            practice: "door_work.nest",
+            clears: true,
+            sound: none,
+        ),
+        (
+            id: "nest_floor",
+            does: Clean(realistic),
+            work_s: 8.0,
+            what: "attack.job.nest_floor",
+            why: "attack.job.nest_floor_why",
+            practice: "door_work.nest",
+            sound: none,
+        ),
+        (
+            id: "nest_wash",
+            does: Clean(realistic),
+            work_s: 5.0,
+            what: "attack.job.nest_wash",
+            why: "attack.job.nest_wash_why",
+            practice: "door_work.nest",
+            pays: 10,
             sound: none,
         ),
     ],

@@ -171,6 +171,9 @@ pub(crate) mod attack_scares;
 /// Food or water put out for attackers, as it is seen and worked (rung 6c, 2026-12-23).
 #[cfg(feature = "native")]
 pub(crate) mod attack_gifts;
+/// A part of the ship that is theirs, as it is seen and worked (rung 7a, 2026-12-23).
+#[cfg(feature = "native")]
+pub(crate) mod attack_held;
 /// What creatures made from parts call, and that they draw back before a blow (rung 6d, 2026-12-23).
 #[cfg(feature = "native")]
 pub(crate) mod creature_voices;

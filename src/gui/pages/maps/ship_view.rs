@@ -281,6 +281,8 @@ pub(super) fn draw_inside(paint: &egui::Painter, theme: &Theme, proj: &MapProjec
         let width = q.iter().map(|p| p.x).fold(f32::MIN, f32::max) - q.iter().map(|p| p.x).fold(f32::MAX, f32::min);
         offers.push((r, centre, width));
     }
+    let quad = |min: (f64, f64), max: (f64, f64)| floor_quad(proj, &me, min, max, floor);
+    drawn.rooms_named.extend(super::out_of_use::draw(paint, theme, placer, &state.world.out_of_use, level.floor, quad));
     // Your dot is placed before the names, so your room's name goes beside it, not under it.
     let you_at = if me.level == Some(level.ordinal) { you_on_screen(proj, &me, floor) } else { None };
     if let Some((at, _)) = you_at {

@@ -334,7 +334,7 @@ fn it_draws_back_before_every_blow() {
     }
     assert_eq!(s.bites(), 0, "it struck somebody who had stepped away");
     // It goes home.
-    let home = Errand { to: Vec3::ZERO, facing: Vec3::ZERO, near_m: 0.5, notice_m: 0.0, past_walls: false, deafened: false, leaves: true };
+    let home = Errand { to: Vec3::ZERO, facing: Vec3::ZERO, near_m: 0.5, notice_m: 0.0, past_walls: false, deafened: false, leaves: true, within: None };
     s.world.insert_one(a, home).unwrap();
     s.tick();
     assert_eq!(about(&s, a), AboutTo::Leave);

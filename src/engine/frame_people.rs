@@ -128,9 +128,10 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                 }
             }
             // The crew who were hurt in an attack (engine/attack_jobs.rs), standing where the drawn
-            // people sit, and those who play the attackers in a drill.
+            // people sit, those who play the attackers in a drill, and the ship's watch at a way in.
             let mut others: Vec<(Vec3, glam::Quat)> = crate::engine::attack_jobs::the_hurt(state).into_iter().map(|h| (h.2, glam::Quat::IDENTITY)).collect();
             others.extend(state.game_world.world.query::<(&humanity_core::ecs::components::Transform, &humanity_systems::ai::Raider)>().iter().map(|(t, _)| (t.position, t.rotation)));
+            others.extend(state.game_world.world.query::<(&humanity_core::ecs::components::Transform, &humanity_systems::attack_watch::OnWatch)>().iter().map(|(t, _)| (t.position, t.rotation)));
             for (at, turn) in others {
                 let over = Vec3::Y * crate::engine::animation::CREW_POSITION_OVER_FEET_M;
                 for p in crate::engine::net_route::crew_figure_parts(at + over, turn) {

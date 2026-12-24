@@ -22,6 +22,11 @@ mod scares;
 mod gifts;
 #[path = "attack_notes_tests.rs"]
 mod notes;
+/// A part of the ship lost and taken back (rung 7a).
+#[path = "attack_held_tests.rs"]
+mod held;
+#[path = "attack_watch_tests.rs"]
+mod watch;
 
 const DT: f32 = 1.0 / 20.0;
 const WALL_Z: f32 = 5.0;
@@ -66,6 +71,8 @@ fn ways(strength: f32) -> Ways {
             mend_min: 30.0,
             seats: vec![(4.0, 9.0), (5.0, 9.0), (6.0, 9.0)],
             hurt_place: "attack.place.food_hall".into(),
+            section: None,
+            watch: None,
         }],
     }
 }
@@ -90,6 +97,10 @@ fn jobs() -> attack_jobs::Jobs {
             (id: "patch", does: Mend(forgiving), work_s: 15.0, what: "w", why: "w", practice: "door_work.weld", pays: 15, sound: none),
             (id: "clean", does: Mend(realistic), work_s: 5.0, what: "w", why: "w", practice: "door_work.clean", sound: none),
             (id: "weld", does: Mend(realistic), work_s: 5.0, what: "w", why: "w", practice: "door_work.weld", pays: 15, sound: none),
+            (id: "let_in", does: LetIn, work_s: 1.0, what: "w", why: "w", practice: "door_work.let_in", sound: none),
+            (id: "nest_clear", does: Clean(forgiving), work_s: 2.0, what: "w", why: "w", practice: "door_work.nest", pays: 10, clears: true, sound: none),
+            (id: "nest_soak", does: Clean(realistic), work_s: 2.0, what: "w", why: "w", practice: "door_work.nest", sound: none),
+            (id: "nest_bag", does: Clean(realistic), work_s: 2.0, what: "w", why: "w", practice: "door_work.nest", pays: 10, clears: true, sound: none),
         ],
     )"#,
     )
@@ -135,25 +146,35 @@ impl Scene {
         self.data.insert(AttackGround::KEY, g);
     }
 
-    /// One step of the game: the yard with its door as the attack has it, the attack, the bodies.
+    /// One step of the game: the yard with its door as the attack has it, the attack, the bodies. Where the shop is a part they can
+    /// keep there is a walk behind it, and a door to that.
     fn tick(&mut self) {
         let mut walls = vec![
             wall((0.0, 0.0), (10.0, 0.0)),
             wall((10.0, 0.0), (10.0, 10.0)),
-            wall((10.0, 10.0), (0.0, 10.0)),
             wall((0.0, 10.0), (0.0, 0.0)),
             wall((0.0, WALL_Z), (7.0, WALL_Z)),
             wall((8.0, WALL_Z), (10.0, WALL_Z)),
         ];
         let w = self.data.get::<Ways>(WAYS_KEY).unwrap();
-        if !self.now(|a| a.doors(w).iter().any(|(.., h)| *h == DoorHold::Forced)) {
+        let open = |is| self.now(|a| a.doors(w).iter().any(|(.., h)| *h == is));
+        if !open(DoorHold::Forced) {
             walls.push(wall((7.0, WALL_Z), (8.0, WALL_Z)));
+        }
+        let walk = w.ways.iter().any(|w| w.section.is_some());
+        if walk {
+            walls.extend([wall((10.0, 10.0), (3.5, 10.0)), wall((2.5, 10.0), (0.0, 10.0)), wall((10.0, 10.0), (10.0, 15.0)), wall((10.0, 15.0), (0.0, 15.0)), wall((0.0, 15.0), (0.0, 10.0))]);
+        }
+        if !walk {
+            walls.push(wall((10.0, 10.0), (0.0, 10.0)));
+        } else if !open(DoorHold::Open) {
+            walls.push(wall((3.5, 10.0), (2.5, 10.0)));
         }
         self.data.insert(
             CreatureGround::KEY,
             CreatureGround {
                 walls,
-                floors: vec![(0.0, vec![FloorRect { min: (0.0, 0.0), max: (10.0, 10.0) }])],
+                floors: vec![(0.0, vec![FloorRect { min: (0.0, 0.0), max: (10.0, if walk { 15.0 } else { 10.0 }) }])],
                 params: CrowdParams { accel: 20.0, turn_rate: 12.0, ..Default::default() },
                 ..Default::default()
             },
@@ -490,6 +511,7 @@ fn the_shipped_attacks_name_what_there_is() {
     }
     for way in &w.ways {
         assert!(said(&way.place) && said(&way.hurt_place), "{}: {} or {} has no words", way.id, way.place, way.hurt_place);
+        assert!(way.section.as_ref().is_none_or(|s| said(&s.place) && !s.doors.is_empty() && !s.nests.is_empty()), "{}: {:?}", way.id, way.section);
     }
     // Every job says what it is and why, teaches something and has its thanks when it is counted.
     let jobs = attack_jobs::Jobs::from_ron(&read(attack_jobs::FILE)).expect("the jobs read");
@@ -501,7 +523,7 @@ fn the_shipped_attacks_name_what_there_is() {
         let counted = match j.does {
             attack_jobs::Does::Brace { .. } | attack_jobs::Does::SwitchOn | attack_jobs::Does::Load | attack_jobs::Does::Scare(_) | attack_jobs::Does::Give(_) => true,
             attack_jobs::Does::Clear => jobs.at_a_gun(attack_jobs::Does::Clear).last() == Some(j),
-            attack_jobs::Does::Mend(_) | attack_jobs::Does::Treat(..) => false,
+            attack_jobs::Does::Mend(_) | attack_jobs::Does::Treat(..) | attack_jobs::Does::Clean(_) | attack_jobs::Does::LetIn => false,
         };
         assert_eq!(said(&j.did), counted, "{}: its thanks", j.id);
         if let attack_jobs::Does::Treat(_, hurts) = &j.does {
@@ -520,6 +542,8 @@ fn the_shipped_attacks_name_what_there_is() {
     }
     let pays = |mode| jobs.mending(mode).map(|j| j.pays).sum::<i64>();
     assert_eq!(pays(Fighting::Forgiving), pays(Fighting::Realistic), "a mended door pays the same in both modes");
+    let pays = |mode| jobs.cleaning(mode).map(|j| j.pays).sum::<i64>();
+    assert_eq!(pays(Fighting::Forgiving), pays(Fighting::Realistic), "and so does a nest");
     // The setting says the hours the file holds.
     for (level, key) in [(Level::Drills, "attacks_drills"), (Level::Few, "attacks_few"), (Level::Normal, "attacks_normal")] {
         let (from, to) = s.levels[&level].every_h;

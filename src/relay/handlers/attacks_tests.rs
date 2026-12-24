@@ -4,6 +4,7 @@
 use super::*;
 use crate::relay::relay::RelayMessage;
 use crate::relay::storage::gameplay_rules::CUSTOM;
+use humanity_systems::attack_watch::Away;
 use humanity_systems::attacks::{Ask, Outcome, Schedule, Stage};
 
 fn ship() -> ShipAttacks {
@@ -29,7 +30,11 @@ fn a_restart_ends_one_under_way() {
         let mut s = ship();
         let here = [someone(1), someone(2)];
         s.step(&here, STEP_S);
-        s.with(|a| a.ask = Some(ask));
+        s.with(|a| {
+            // Nobody on watch: then it is the crew at the door who are hurt when it gives.
+            a.watch.iter_mut().for_each(|g| g.away = Away::For(1800.0));
+            a.ask = Some(ask);
+        });
         s.step(&here, STEP_S);
         // To the approach, the door and in.
         for _ in 0..3 {
@@ -52,7 +57,7 @@ fn a_restart_ends_one_under_way() {
         });
         assert_eq!(after.welcome()["told"]["now"], Value::Null);
         // The crew mend it, though nobody is on.
-        assert_eq!(after.idle(), broken == 0);
+        assert!(!after.idle(), "{ask:?}: the watch are not back yet");
         for _ in 0..40 {
             after.step(&[], 100.0);
         }

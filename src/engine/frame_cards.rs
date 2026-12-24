@@ -464,7 +464,7 @@ pub(crate) fn run(state: &mut EngineState) {
             };
             state.gui_state.build.machine_card_can_clean =
                 cont_snapshot.as_ref().map_or(false, |c| c.needs_cleaning());
-            state.gui_state.build.machine_card_container_note = cont_snapshot.as_ref().and_then(|c| {
+            state.gui_state.build.machine_card_note = cont_snapshot.as_ref().and_then(|c| {
                 let mut parts = Vec::new();
                 if c.needs_cleaning() {
                     if let Some(last) = &c.last_content {
@@ -553,6 +553,14 @@ pub(crate) fn run(state: &mut EngineState) {
                 })
             })
             .unwrap_or(false);
+        // Where a part of the ship is out of use nothing is sold, and the card says why (engine/attack_held.rs).
+        if state.gui_state.build.machine_card_vendor {
+            let at = state.gui_state.build.selected_machine.and_then(|i| state.gui_state.build.machine_labels.get(i)).map(|l| Vec3::new(l.pos.x, l.foot_y, l.pos.z));
+            if let Some(why) = at.and_then(|at| crate::engine::attack_held::closed_at(state, at)) {
+                state.gui_state.build.machine_card_vendor = false;
+                state.gui_state.build.machine_card_note = Some(why);
+            }
+        }
         // The mess hall's serving counter (ship homes increment 6): its card's
         // flag, its button's ask, the offline meter (engine/mess_hall.rs).
         crate::engine::mess_hall::frame(state);

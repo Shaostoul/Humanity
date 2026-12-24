@@ -254,15 +254,18 @@ fn hand_door_actors(
 
 /// Where the animals stand that the automatic doors open for: every creature but a hostile one
 /// (`humanity_systems::ai::hostile`). The hens come and go by the coop's door; an attacker or a wolf
-/// at a shut door stays outside it (alien invasions rung 1, 2026-12-22).
+/// at a shut door stays outside it (alien invasions rung 1, 2026-12-22). And it opens for those of the ship's watch who were hurt,
+/// on their way out (rung 7b); not for those who stand at their door.
 fn animals_a_door_opens_for(world: &hecs::World) -> Vec<Vec3> {
     use humanity_core::ecs::components::{AIBehavior, Creature, Transform};
-    world
+    let mut at: Vec<Vec3> = world
         .query::<(&Transform, &Creature, Option<&AIBehavior>)>()
         .iter()
         .filter(|(_, _, ai)| !ai.is_some_and(humanity_systems::ai::hostile))
         .map(|(t, _, _)| t.position)
-        .collect()
+        .collect();
+    at.extend(humanity_systems::attack_watch::hurt_on_their_way(world));
+    at
 }
 
 #[cfg(test)]

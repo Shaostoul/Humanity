@@ -33,6 +33,8 @@ pub struct AttackView {
     pub out_s: f32,
     /// Where the hurt are, while any of them wait.
     pub hurt_place: Option<String>,
+    /// How many of the ship's watch stand behind the door, and of how many; None where there is none, and in a drill.
+    pub watch: Option<(u32, u32)>,
     /// The guard gun over the door.
     pub gun: Option<GunView>,
     /// What there is to drive them off with.
@@ -93,6 +95,18 @@ pub struct GunView {
     pub is: humanity_systems::attack_guns::GunIs,
     /// The rounds left in it, while somebody has to load it.
     pub rounds: Option<u32>,
+}
+
+/// A part of the ship that is out of use, as its map says it (engine/attack_held.rs): corner to corner (x, z) in the
+/// ship's own metres, and the height of its floor.
+#[derive(Debug, Clone, PartialEq)]
+pub struct OutOfUse {
+    pub from: [f32; 2],
+    pub to: [f32; 2],
+    pub floor: f32,
+    /// Are they still in it?
+    pub theirs: bool,
+    pub says: String,
 }
 
 /// A mark at the edge of the screen, towards where a hit came from (engine/hit_feel.rs writes it,
@@ -265,6 +279,8 @@ pub struct WorldArea {
     pub target_markers: Vec<(String, glam::Vec3, f64)>,
     /// The attack on the ship under way, if there is one and you are aboard: `AttackView`.
     pub attack: Option<AttackView>,
+    /// The parts of the ship that attackers hold, or left their nests in.
+    pub out_of_use: Vec<OutOfUse>,
     /// Can a drill be held now: aboard, in the person's own world, with nothing else on?
     pub drill_can: bool,
     /// What can be done at the door or the hurt the person stands at, if anything.
@@ -530,6 +546,7 @@ impl Default for WorldArea {
             crew_labels: Vec::new(),
             target_markers: Vec::new(),
             attack: None,
+            out_of_use: Vec::new(),
             drill_can: false,
             attack_job: None,
             giving: Default::default(),

@@ -14,6 +14,9 @@
 //   scares        one row for each:
 //     name          what it is called (words in data/i18n/en.json).
 //     machine       its row in data/machines/ship.ron, which says what it draws its power from. No power, no use.
+//     inside        true: it hangs in the part of the ship behind the door (`section` in ways_in.ron), for when that is theirs,
+//                   with its switch outside. It can be switched on only then, and those out in the yard only until then. It has
+//                   the same id as the one in the yard, because it is the same thing that a kind dreads.
 //     way           the way in it hangs over: an id in attacks/ways_in.ron. The points below are metres in that way's
 //                   place, as its walls are written in data/ship/shared_places.ron.
 //     at            (x, up, z): where it hangs.
@@ -82,6 +85,41 @@
             water: Some("water_spray"),
             rests_w: 2.0,
             works_w: 750.0,
+        ),
+        // In the provisions market, by the door nearer the next street. Their switches are on the arcade.
+        (
+            id: "horn",
+            name: "attack.scare.horn",
+            machine: "market_horn",
+            way: "mall_goods_door",
+            inside: true,
+            at: (38.40, 2.65, 45.6),
+            switch: (37.91, 45.6),
+            stand: (37.1, 45.6),
+            reach_m: 24.0,
+            drowns_steps: true,
+            toward: (50.5, 1.0, 36.3),
+            sound: "sfx.guard_horn",
+            every_s: 2.6,
+            rests_w: 2.0,
+            works_w: 120.0,
+        ),
+        (
+            id: "floodlight",
+            name: "attack.scare.floodlight",
+            machine: "market_floodlight",
+            way: "mall_goods_door",
+            inside: true,
+            at: (38.40, 2.65, 46.1),
+            switch: (37.91, 46.1),
+            stand: (37.1, 46.1),
+            reach_m: 24.0,
+            toward: (50.5, 0.0, 36.3),
+            sound: "sfx.guard_floodlight",
+            every_s: 60.0,
+            light: Some("floodlight"),
+            rests_w: 2.0,
+            works_w: 400.0,
         ),
     ],
 )

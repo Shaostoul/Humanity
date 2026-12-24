@@ -36,10 +36,15 @@ pub(crate) fn lines(a: &AttackView) -> [String; 4] {
         Stage::Approach => who("attack.card_approach"),
         Stage::Breach => who("attack.card_breach"),
         Stage::Inside => who("attack.card_inside"),
+        Stage::Held => tf("attack.card_held", &[("who", &a.who), ("n", &a.about), ("place", &a.place), ("time", &time_left(a.left_s))]),
         Stage::Retreat => who("attack.card_retreat"),
     };
     if a.braces > 0 {
         humanity_core::words::add_sentence(&mut what, &tf("attack.braces", &[("n", &a.braces)]));
+    }
+    if let Some((stand, of)) = a.watch {
+        let says = if stand > 0 { tf("attack.watch", &[("n", &stand), ("of", &of)]) } else { t("attack.watch_none").to_string() };
+        humanity_core::words::add_sentence(&mut what, &says);
     }
     use humanity_systems::attack_guns::GunIs;
     if let Some(g) = &a.gun {
@@ -89,7 +94,7 @@ pub(crate) fn lines(a: &AttackView) -> [String; 4] {
         humanity_core::words::add_sentence(&mut choice, &tf("attack.gun_off", &[("gun", &g.name), ("key", &a.key)]));
     }
     if let Some(s) = a.scare.as_ref().filter(|s| s.is == ScareIs::Free) {
-        humanity_core::words::add_sentence(&mut choice, &tf("attack.scare_free", &[("names", &s.name), ("key", &a.key)]));
+        humanity_core::words::add_sentence(&mut choice, &tf(if a.stage == Stage::Held { "attack.scare_free_held" } else { "attack.scare_free" }, &[("names", &s.name), ("key", &a.key)]));
     }
     // While there is still time to go out and come back.
     if let Some(g) = a.gift.as_ref().filter(|_| a.stage == Stage::Warning) {
@@ -118,6 +123,8 @@ pub(crate) fn lines(a: &AttackView) -> [String; 4] {
         "attack.title_drill"
     } else if a.stage == Stage::Warning {
         "attack.title_warning"
+    } else if a.stage == Stage::Held {
+        "attack.title_held"
     } else {
         "attack.title"
     };
@@ -225,6 +232,7 @@ pub(crate) mod tests {
             taken: 0.0,
             out_s: 0.0,
             hurt_place: None,
+            watch: None,
             gun: None,
             scare: None,
             gift: None,
@@ -295,7 +303,7 @@ pub(crate) mod tests {
         assert!(said(Stage::Warning, 312.0).contains("5 min"), "{}", said(Stage::Warning, 312.0));
         assert!(said(Stage::Warning, 41.2).contains("42 s"), "{}", said(Stage::Warning, 41.2));
         assert!(said(Stage::Breach, 10.0).contains("42%"), "{}", said(Stage::Breach, 10.0));
-        for stage in [Stage::Warning, Stage::Approach, Stage::Breach, Stage::Inside, Stage::Retreat] {
+        for stage in [Stage::Warning, Stage::Approach, Stage::Breach, Stage::Inside, Stage::Held, Stage::Retreat] {
             let s = said(stage, 10.0);
             assert!(s.contains("goods door"), "{s}");
             assert!(!s.contains('{') && !s.contains("attack."), "a word or a slot is missing: {s}");
@@ -309,7 +317,7 @@ pub(crate) mod tests {
     /// RED 2026-12-22 with the attack's own title over a drill: "Attack: the mall's goods door".
     #[test]
     fn a_drill_says_that_it_is_one() {
-        for stage in [Stage::Warning, Stage::Approach, Stage::Breach, Stage::Inside, Stage::Retreat] {
+        for stage in [Stage::Warning, Stage::Approach, Stage::Breach, Stage::Inside, Stage::Held, Stage::Retreat] {
             let real = lines(&view(stage, 10.0));
             let drill = lines(&AttackView { drill: true, who: "Raider".into(), ..view(stage, 10.0) });
             assert!(drill[0].contains("Drill") && drill[3].contains("practice"), "{drill:?}");
@@ -365,7 +373,7 @@ pub(crate) mod tests {
     /// RED 2026-12-22 with the help told of only in the warning: not a word of it while they came.
     #[test]
     fn the_jobs_are_said() {
-        for stage in [Stage::Warning, Stage::Approach, Stage::Breach, Stage::Inside, Stage::Retreat] {
+        for stage in [Stage::Warning, Stage::Approach, Stage::Breach, Stage::Inside, Stage::Held, Stage::Retreat] {
             let hurt = AttackView { hurt_place: Some("the food hall".into()), ..view(stage, 10.0) };
             assert!(lines(&hurt)[3].contains("The hurt are in the food hall") && !lines(&view(stage, 10.0))[3].contains("hurt are"));
             let a = AttackView { braces: 2, key: "Q".into(), ..view(stage, 10.0) };

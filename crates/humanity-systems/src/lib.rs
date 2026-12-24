@@ -40,6 +40,8 @@ pub mod sim_seed;
 pub mod notices;
 /// What a person can do about an attack without fighting (alien invasions rung 3a, 2026-12-22).
 pub mod attack_guns;
+/// Sections they keep, and taking them back (rung 7a).
+pub mod attack_held;
 pub mod attack_scares;
 /// Food or water put out for them (rung 6c, 2026-12-23).
 pub mod attack_gifts;
@@ -51,6 +53,7 @@ pub mod attack_news;
 pub mod attack_seen;
 pub mod attack_strikes;
 pub mod attack_told;
+pub mod attack_watch;
 /// What a blow does to the picture, the bodies and the ear (2026-12-23).
 pub mod hit_feel;
 // Peaceful or Combat (2026-12-23): what a blow does.

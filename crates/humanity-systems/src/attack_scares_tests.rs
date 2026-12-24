@@ -217,7 +217,8 @@ fn a_server_tells_when_it_starts_and_stops() {
 fn a_wrong_file_is_refused() {
     let shipped = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data").join(attack_scares::FILE)).unwrap();
     let all = Scares::from_ron(shipped.as_bytes()).expect("the shipped file reads");
-    assert!(!all.scares.is_empty() && all.scares.iter().all(|s| all.get(&s.id) == Some(s)));
+    let same = |a: &attack_scares::Scare, b: &attack_scares::Scare| (&a.id, &a.way, a.inside) == (&b.id, &b.way, b.inside);
+    assert!(!all.scares.is_empty() && all.scares.iter().all(|s| all.scares.iter().filter(|t| same(s, t)).count() == 1), "two of one kind in one place");
     for (was, wrong, says) in [("reach_m: 12.0", "reach_m: 0.0", "water"), ("enough: 3", "enough: 0", "enough"), ("every_s: 60.0", "every_s: -1.0", "floodlight")] {
         let e = Scares::from_ron(shipped.replacen(was, wrong, 1).as_bytes()).expect_err(wrong);
         assert!(shipped.contains(was) && e.contains(says), "{wrong}: {e}");

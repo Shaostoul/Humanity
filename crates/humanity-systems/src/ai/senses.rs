@@ -109,7 +109,8 @@ impl Noticed {
             let d = p.position - me.position;
             let heard = !(errand.deafened && me.sense.by_ear);
             let share = self.people.get(&p.id).filter(|_| heard).map_or(0.0, |(_, speed)| speed / run);
-            d.length() <= errand.notice_m * me.sense.times(share)
+            errand.is_for(p.position)
+                && d.length() <= errand.notice_m * me.sense.times(share)
                 && angle(yaw_of(d) - me.facing).abs().to_degrees() <= me.sense.wide_deg * 0.5
                 && (me.sense.through_walls && errand.past_walls || !ground.is_some_and(|g| g.between(me.position, p.position)))
         };
@@ -118,7 +119,7 @@ impl Noticed {
             return Some(p);
         }
         let (id, left_s) = self.after.get_mut(&me.id)?;
-        let them = all.iter().find(|p| p.id == *id && p.alive);
+        let them = all.iter().find(|p| p.id == *id && p.alive && errand.is_for(p.position));
         // Whoever it has hold of, it does not lose.
         let held = them.is_some_and(|p| me.can_bite(p, ground));
         *left_s = if held { KEPT_S } else { *left_s - dt };

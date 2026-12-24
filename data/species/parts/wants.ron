@@ -23,8 +23,10 @@
         (
             id: "nest",
             name: "somewhere to nest",
-            says: "It would like to stay, and takes its time looking.",
+            says: "It is looking for somewhere to nest, and stays where nobody stops it.",
             takes: 3.0,
+            stays: true,
+            answers: [(kind: End, says: "Somebody in the room behind the door when they are done looking: they only stay where nobody is.")],
         ),
     ],
 )

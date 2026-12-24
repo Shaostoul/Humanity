@@ -907,6 +907,39 @@
             rotation: 0.0,
             zone: "mall",
         ),
+        // The horn and the floodlight in the provisions market, for when attackers have it; their switches on the arcade.
+        (
+            id: "market_horn",
+            machine: "guard_horn",
+            room: "provisions-market",
+            offset: (38.40, 2.55, 45.6),
+            rotation: 0.0,
+            zone: "mall",
+        ),
+        (
+            id: "market_floodlight",
+            machine: "guard_floodlight",
+            room: "provisions-market",
+            offset: (38.40, 2.55, 46.1),
+            rotation: 0.0,
+            zone: "mall",
+        ),
+        (
+            id: "market_horn_switch",
+            machine: "horn_switch",
+            room: "mall-arcade",
+            offset: (37.95, 1.2, 45.6),
+            rotation: 0.0,
+            zone: "mall",
+        ),
+        (
+            id: "market_floodlight_switch",
+            machine: "floodlight_switch",
+            room: "mall-arcade",
+            offset: (37.95, 1.2, 46.1),
+            rotation: 0.0,
+            zone: "mall",
+        ),
     ],
     arrays: [
         (

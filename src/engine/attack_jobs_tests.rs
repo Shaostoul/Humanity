@@ -169,7 +169,7 @@ fn a_person_treats_the_hurt_in_the_shipped_food_hall() {
         })
         .collect();
     assert!(chairs.len() == 3 && chairs.iter().all(|c| c.starts_with("food_chair")), "{chairs:?}");
-    assert_eq!(sat.iter().map(|p| p.0).collect::<std::collections::BTreeSet<_>>().len(), 3, "three different people");
+    assert_eq!(sat.iter().map(|p| p.0).collect::<std::collections::HashSet<_>>().len(), 3, "three different people");
     s.state.machine_objects.clear();
     s.state.gui_state.build.machine_labels.clear();
 

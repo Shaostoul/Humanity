@@ -53,6 +53,7 @@ mod night_sky;
 mod numbers;
 use numbers::{body_name, body_type_word, format_km, format_with_commas};
 mod orbits;
+mod out_of_use;
 pub mod overlays;
 mod panes;
 pub(crate) mod planet_view;

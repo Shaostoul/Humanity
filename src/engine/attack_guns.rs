@@ -240,7 +240,7 @@ pub(crate) fn look_back(state: &mut EngineState) {
 /// What the HUD's card says of the gun over the way under attack: its name, how it is, and the rounds left in it
 /// while somebody has to see to them.
 pub(crate) fn view(state: &EngineState, now: &Attack) -> Option<GunView> {
-    let g = state.data_store.get::<Guns>(guns::KEY)?.over(&now.way).next()?;
+    let g = state.data_store.get::<Guns>(guns::KEY)?.over(&now.way).next().filter(|_| !now.lost)?;
     let counted = crate::engine::attack_jobs::fighting(state) == humanity_systems::attack_jobs::Fighting::Realistic;
     let on = now.guns.get(&g.id);
     Some(GunView { name: humanity_core::i18n::t_dyn(&g.name).to_string(), is: GunIs::of(on), rounds: on.filter(|_| counted).map(|n| n.left) })
@@ -248,7 +248,7 @@ pub(crate) fn view(state: &EngineState, now: &Attack) -> Option<GunView> {
 
 /// A ring on the cabinet of a gun that waits for somebody, for whoever is near: it is off, empty or jammed.
 pub(crate) fn push_marks(state: &mut EngineState, feet: Vec3) {
-    let Some(way) = attacks::with(&state.data_store, |a| a.now.as_ref().map(|n| n.way.clone())).flatten() else { return };
+    let Some(way) = attacks::with(&state.data_store, |a| a.now.as_ref().filter(|n| !n.lost).map(|n| n.way.clone())).flatten() else { return };
     let waits = |now: Option<&GunNow>| matches!(GunIs::of(now), GunIs::Off | GunIs::Empty | GunIs::Jammed);
     let off = each(state, |g, at, now| (g.way == way && waits(now)).then(|| (g.name.clone(), at((g.cabinet.0, LOOK_AT_M, g.cabinet.1)))));
     for (name, at) in off.into_iter().filter(|(_, at)| at.distance(feet) < RING_M) {

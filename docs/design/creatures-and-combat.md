@@ -413,6 +413,17 @@ lists, by weight and by which parts go together, then a size from its body's ran
   slower and so deeper the heavier it is. A creature of `data/creatures.csv` has no calls and strikes as before.
 - **To try it:** Cheats > A species made from parts draws one, shows its sheet and its code, and puts one in front of you.
 
+### 2.14 A part of the ship lost, and the watch (2026-12-23, [alien-invasions.md](alien-invasions.md) rung 7)
+
+- **The watch** (`crates/humanity-systems/src/attack_watch.rs`): the crew who stand behind a way in, one for each of its `watch.posts`. Each is an entity
+  with `OnWatch`, on the ship's side, that the behaviour system sends to its post by an `Errand` which keeps it in the section. It is in the world only
+  while somebody is within 60 m or an attack is on at that door, and has no `AIBehavior` while it stands at its post with nothing on. At no health
+  it is not dead: it loses its side, so nobody goes for it, and walks to the seats, where `attack_jobs` has it as one of the hurt.
+- **A section** (`attack_held.rs`): the room behind a way in. When their time inside is up and nobody of the ship is in it, a kind that `stays` keeps it
+  (`Stage::Held`) until the last of them is down or driven off, or for `crew_h` hours. The nests stay in `Attacks.nests` until each is
+  cleaned away, and the section is out of use until then: its lamps, trading posts and doors go by `Attacks::out_of_use`.
+- **Thanks** go to a person for each attacker that is down in their own world, but not for those that only the watch struck (`Body.crew`).
+
 ## 3. Data and modding
 
 `creatures.csv`, `wild_spawns.ron`, `equipment.csv` and `abilities.csv` all load through

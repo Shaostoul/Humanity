@@ -25,6 +25,9 @@ pub enum News {
     MedicDid(String),
     /// The crew have mended a way in's door.
     Mended(String),
+    /// The section behind a way in is theirs now, or it is clean again.
+    Lost(String),
+    Cleaned(String),
     /// It is over, and how it ended.
     Over { way: String, drill: bool, how: Outcome },
     /// You are marked out of a drill, for so many seconds.
@@ -45,6 +48,7 @@ pub enum News {
 pub fn tell(a: &mut Attacks, news: &News, world: &mut hecs::World, data: &DataStore) {
     let way = |id: &str| data.get::<Ways>(WAYS_KEY).and_then(|w| w.get(id));
     let place = |id: &str| way(id).map(|w| words::t_dyn(&w.place).to_string()).unwrap_or_default();
+    let section = |id: &str| way(id).and_then(|w| w.section.as_ref()).map(|s| words::t_dyn(&s.place).to_string()).unwrap_or_default();
     let door = |w: &Way| data.get::<AttackGround>(AttackGround::KEY)?.at(w, w.door);
     let jobs = data.get::<Jobs>(attack_jobs::KEY);
     match news {
@@ -67,19 +71,29 @@ pub fn tell(a: &mut Attacks, news: &News, world: &mut hecs::World, data: &DataSt
         }
         News::MedicDid(who) => notices::world(data, words::tf("attack.medic_did", &[("who", who)])),
         News::Mended(id) => notices::world(data, words::tf("attack.mended", &[("place", &place(id))])),
+        News::Lost(id) => {
+            a.sounds.extend(way(id).and_then(door).map(|at| (Sound::Alarm, at)));
+            notices::world(data, words::tf("attack.lost", &[("place", &section(id))]));
+        }
+        News::Cleaned(id) => {
+            a.sounds.extend(way(id).and_then(door).map(|at| (Sound::AllClear, at)));
+            notices::world(data, words::tf("attack.cleaned", &[("place", &section(id))]));
+        }
         News::Over { way: id, drill, how } => {
             a.sounds.extend(way(id).and_then(door).map(|at| (Sound::AllClear, at)));
             let key = match (drill, how) {
                 (true, Outcome::Held) => "attack.drill_held",
                 (true, Outcome::Stopped) => "attack.drill_stopped",
-                (true, Outcome::Took) => "attack.drill_took",
+                (true, Outcome::Took | Outcome::TakenBack) => "attack.drill_took",
                 (true, Outcome::Crew) => "attack.drill_crew",
                 (false, Outcome::Held) => "attack.over_held",
                 (false, Outcome::Stopped) => "attack.over_stopped",
                 (false, Outcome::Took) => "attack.over_took",
+                (false, Outcome::TakenBack) => "attack.over_taken_back",
                 (false, Outcome::Crew) => "attack.over_crew",
             };
-            notices::world(data, words::tf(key, &[("place", &place(id))]));
+            let place = if *how == Outcome::TakenBack { section(id) } else { place(id) };
+            notices::world(data, words::tf(key, &[("place", &place)]));
         }
         News::Out(s) => notices::world(data, words::tf("attack.you_are_out", &[("n", &(s.round() as u32))])),
         News::Rest(s) => notices::world(data, words::tf("attack.you_rest", &[("n", &(s.round() as u32))])),
@@ -92,6 +106,7 @@ pub fn tell(a: &mut Attacks, news: &News, world: &mut hecs::World, data: &DataSt
             match (&job.does, at) {
                 (Does::Give(id), _) if !acting => attack_gifts::out_of_the_pack(a, id, world, data),
                 (Does::Mend(_), Target::Door(id)) if *last => notices::world(data, words::tf("attack.you_mended", &[("place", &place(id)), ("credits", &job.pays)])),
+                (Does::Clean(_), _) if *last => notices::world(data, words::tf("attack.you_cleaned", &[("credits", &job.pays)])),
                 (Does::Treat(..), Target::Hurt(who)) if *last => {
                     let key = if *acting { "attack.drill_treated" } else { "attack.you_treated" };
                     notices::world(data, words::tf(key, &[("who", who), ("credits", &job.pays)]));

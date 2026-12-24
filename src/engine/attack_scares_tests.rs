@@ -13,7 +13,7 @@ fn what_a_kind_can_dread_is_there() {
     let all = Scares::from_ron(read(scares::FILE).as_bytes()).unwrap();
     let parts = Parts::load(&dir).unwrap();
     let dreaded: Vec<&str> = parts.list("dreads").iter().filter_map(|p| p.dreads.as_deref()).collect();
-    assert!(dreaded.len() >= 3 && dreaded.iter().all(|d| all.get(d).is_some()), "{dreaded:?}");
+    assert!(dreaded.len() >= 3 && dreaded.iter().all(|d| all.scares.iter().any(|s| s.id == *d && !s.inside)), "{dreaded:?}");
     assert!(all.scares.iter().all(|s| dreaded.contains(&s.id.as_str())), "one of them drives nobody off");
     let ways = Ways::from_ron(read(attacks::WAYS_FILE).as_bytes()).unwrap();
     let jobs = Jobs::from_ron(read(humanity_systems::attack_jobs::FILE).as_bytes()).unwrap();
@@ -46,7 +46,8 @@ fn a_person_works_each_of_them_aboard() {
     s.step_for(0.5);
     assert!(s.state.gui_state.world.attack.as_ref().is_some_and(|a| a.scare.as_ref().is_some_and(|v| v.is == ScareIs::Free)));
     let words = [("horn", "Sound the horn"), ("floodlight", "Switch on the floodlight"), ("water", "Turn on the water spray")];
-    for one in &all.scares {
+    // Those over the yard: those in the market are for when attackers have it (attack_held_tests.rs).
+    for one in all.scares.iter().filter(|s| !s.inside) {
         let way = s.state.data_store.get::<Ways>(attacks::WAYS_KEY).unwrap().get(&one.way).unwrap().clone();
         let (stand, switch) = (ground.at(&way, one.stand).unwrap(), ground.at(&way, one.switch).unwrap());
         let eye = s.state.home_frame().to_render(stand + Vec3::Y * s.state.controller.eye_height());
