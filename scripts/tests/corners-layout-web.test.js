@@ -92,7 +92,9 @@ function clear(s, name) {
 }
 
 test("a computer's window keeps the corners, its icons less tall in a low one, then More", { skip }, async () => {
-  const [full, low, least] = await bars(false, [[1280, 1000], [1280, 560], [1280, 440]]);
+  // The right side holds ten (System's four and More, Society's five): 48 a bar, then 38 each at 480 tall,
+  // and at 360 not the 28 each needs.
+  const [full, low, least] = await bars(false, [[1280, 1000], [1280, 480], [1280, 360]]);
   const all = Object.fromEntries(Object.entries(full.cols).map(([k, c]) => [k, c.pages]));
   assert.deepEqual(Object.values(all).map((n) => n >= 2), [true, true, true, true], 'every corner has its column');
   assert.deepEqual([...new Set(Object.values(full.cols).flatMap((c) => c.icons))], [ICON], 'room: as tall as the file says');
