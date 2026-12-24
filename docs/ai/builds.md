@@ -591,7 +591,7 @@ says when it last ran. `scripts/pc-disk-guard.js` has the detail in its header.
 
 Since cargo 1.100 each build of a unit is one folder, `target/<profile>/build/<package>/<16 hex>/`
 (`out/` with the library or program, `fingerprint/` beside it). The profile folder's own files
-(`HumanityOS.exe`, its `.pdb`, `libhumanity_engine.rlib`) are never touched: `scripts/archive-build.js`
+(`HumanityOS.exe`, its `.pdb`, `libhumanity_engine.rlib`, `humanity_big_part.dll`) are never touched: `scripts/archive-build.js`
 and `scripts/check-delivery.js` read `target\release\HumanityOS.exe`. A profile holding only the old
 layout is one an older cargo builds in, and is left alone.
 

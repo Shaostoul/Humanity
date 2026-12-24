@@ -324,21 +324,7 @@ impl DmStore {
     /// (`storage::test_stand_in_root`, BUG-443), so no test reaches a person's messages.
     /// The block list (net/block_list.rs) keeps its own file here too.
     pub(crate) fn store_dir() -> PathBuf {
-        if let Some(root) = humanity_core::storage::test_stand_in_root() {
-            return root.join("dms");
-        }
-        // HUMANITY_DATA_DIR (a second profile, or a dev launcher's sandbox, 2026-12-01): its
-        // messages stay in its own folder, never the person's.
-        if let Some(root) = humanity_core::storage::data_dir_override() {
-            return root.join("dms");
-        }
-        if let Ok(appdata) = std::env::var("APPDATA") {
-            PathBuf::from(appdata).join("HumanityOS").join("dms")
-        } else if let Some(home) = std::env::var_os("HOME") {
-            PathBuf::from(home).join(".humanityos").join("dms")
-        } else {
-            PathBuf::from("dms")
-        }
+        humanity_core::storage::messages_dir()
     }
 
     /// Load (or create empty) the store for this identity on this server.

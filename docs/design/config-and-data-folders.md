@@ -40,7 +40,7 @@ their user profile.
 
 | Mode | How it is recognised | Game data | The person's files |
 |---|---|---|---|
-| **Portable** | a `portable.txt` file beside the exe | `data/` beside the exe | beside the exe: `config.json`, `saves/`, `logs/`, `ai/` |
+| **Portable** | a `portable.txt` file beside the exe | `data/` beside the exe | beside the exe: `config.json`, `saves/`, `logs/`, `ai/`, `program/` |
 | **LegacyBesideExe** | a `data/` folder beside the exe, no marker | `data/` beside the exe | the OS folder |
 | **Installed** | the OS folder holds `config.json`, `data/` or `saves/` | the OS folder's `data/` | the OS folder |
 | **Undecided** | none of the above | nothing written yet | nothing written yet |
@@ -80,6 +80,7 @@ the exe has no `data/` beside it and the OS folder holds nothing.
 | `backups/saves/` | beside `saves/` | `persistence::backups_dir` |
 | `logs/` (`game.log`, `game.prev.log`, `game-crash.log`) | beside the exe when Portable, else `%APPDATA%\HumanityOS\logs`, else `~/.local/share/HumanityOS/logs` | `log_files::log_dir` (`src/log_files.rs:32`) |
 | `ai/` (the AI engine and models the person chose) | beside the exe when Portable, else the OS folder | `src/ai/paths.rs` `ai_root` |
+| `program/` (Windows: the versions of HumanityOS's big part, and which one runs; [updater.md](updater.md)) | beside the exe when Portable, else the OS folder | `humanity_first::place::parts_folder` |
 | `updates/`, `kept-edits/` | beside the data folder | `updater::updates_folder_for`, `data_sync::KEPT_EDITS_DIR` |
 
 What every file in the person's folder holds, and how the private stores are sealed, is written up in
@@ -103,7 +104,7 @@ fifty files. The `assets/` folder is the one beside it (`storage::assets_dir`).
 About 280 files open `data/...` relative to the working folder, which is whatever folder started the
 program: the exe's for a double-click, Windows' system folder for the start at sign-in. So the base
 service and the game take **the data folder's parent** as their working folder as soon as they run,
-before anything reads a file (`src/start_folder.rs` `settle`, called first thing in `src/main.rs`; BUG-725,
+before anything reads a file (`src/start_folder.rs` `settle`, called first thing in `src/program.rs`; BUG-725,
 2026-12-23), as the phone's app does (`src/android.rs` `use_app_folder`). Each log says where the program
 was started and where it works. Three cases stay where they are: a start in a folder whose `data` is
 that same data folder, a link to it included (every rig, whose requests and pictures go in its own
@@ -135,7 +136,7 @@ Settings > Data > Storage switches between portable and per-user storage
 (`src/gui/pages/settings/storage_switch.rs`): `storage::migrate_to_portable` and
 `migrate_to_per_user` (`storage.rs:673`, `:716`) copy the person's files (`PERSON_FILES`,
 `PERSON_FILE_PREFIXES`, `PERSON_DIRS`) and the folders `data`, `saves`, `logs`, `backups`, `cache`,
-`ai` (`MIGRATE_DIRS`; from LegacyBesideExe, all but `data`, which is already beside the exe) on a
+`ai`, `program` (`MIGRATE_DIRS`; from LegacyBesideExe, all but `data`, which is already beside the exe) on a
 worker thread: copy first, commit last (the marker written or removed), delete never. A file already
 at the destination is renamed `<name>-backup` first, and going back to per-user renames the exe-side
 `data/` aside rather than deleting it. The app restarts into the new place.

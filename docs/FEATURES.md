@@ -3295,14 +3295,28 @@ and the remaining rungs: `docs/design/platforms.md`, rung A2). Not yet run on a 
 Computers only. A downloaded version is started once before it goes in, and stays out when it does not run
 here; one that keeps stopping can be left for the version before, always after a question in the system's own
 window, and with a copy of the person's files, saves and messages made first.
-- The trial run: `src/updater/trial.rs` (`HumanityOS --runs-here`, answered first in `src/main.rs`); each
+- The trial run: `src/updater/trial.rs` (`HumanityOS --runs-here`, answered first in `src/program.rs`); each
   release's programs are asked the same as they are built (`.github/workflows/build-desktop.yml`).
-- The way back: `src/updater/way_back.rs` (`HumanityOS --way-back`): offered by the icon beside the clock after
+- The way back: `crates/humanity-first/src/way_back.rs` (`HumanityOS --way-back`): offered by the icon beside the clock after
   two crashes in a row, and by the game at its third start in a row without a good end; the copy goes into
   `backups/before-going-back-from-<version>/`; Settings > Updates names the version left.
 - Design: `docs/design/updater.md`, "Going back to the version before". The person's guide:
   `docs/user/getting-started.md`, "If HumanityOS will not open after an update". Checks: `trial_tests.rs`,
   `way_back_tests.rs`, `desktop_tests.rs`.
+
+### On Windows a small program starts first, and an update fetches a quarter of the size (2026-12-23)
+`HumanityOS.exe` is a small program with all the rest of HumanityOS packed behind it, in one file under the same
+name. It takes the rest out once, checks it, loads it and hands over. When the rest is missing, damaged, refused by
+Windows or keeps stopping, the small program still runs: it asks, copies the person's files, and goes back to the
+version before. An update of about 45 MB instead of 175 brings only the new big part and never touches the exe, which
+can be moved or renamed and keeps its version.
+- The small program: `crates/humanity-first/` ([its card](crates/humanity-first.md)); the big part:
+  `crates/humanity-big-part/`, the whole program as a library; joined by `scripts/join-program.js` in
+  `.github/workflows/build-desktop.yml`, and by `just deliver` for the operator's own copy. Its files: the `program` folder beside the person's settings.
+- Linux, macOS, a developer's build and the servers stay one plain program.
+- Design: `docs/design/updater.md`, "Two parts on Windows". Checks: the crate's tests,
+  `scripts/first-program-check.js` (the real small program, every way a start can go, in every release),
+  `scripts/tests/join-program.test.js`, `src/updater/desktop_tests.rs` `in_two_parts_*`.
 
 ### The native app on Android, rung A4: staying connected while closed (2026-11-20)
 Settings, Notifications, "Stay connected while HumanityOS is closed" (phone only, off by default; the

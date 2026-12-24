@@ -1,9 +1,12 @@
 # ── Build artifacts ──
 /target/
 /HumanityOS.exe
-/HumanityOS.exe.build.json
 /v*_HumanityOS.exe
-/v*_HumanityOS.exe.sig.json
+# What an update inside the app leaves beside the program, and its big parts (docs/design/updater.md)
+/HumanityOS.exe.*
+/v*_HumanityOS.exe.*
+/HumanityOS.last-update.json
+/program/
 # The same delivery off Windows (the Linux dev laptop, docs/ai/linux-dev-box.md, 2026-12-09).
 /HumanityOS
 /HumanityOS.build.json
