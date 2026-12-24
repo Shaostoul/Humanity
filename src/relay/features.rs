@@ -1347,6 +1347,23 @@ mod tests {
         assert_eq!((told["place"].as_u64(), told["friend"].as_bool()), (Some(1), Some(true)), "{told}");
     }
 
+    /// A SKIP IS MADE GOOD OVER A REAL SOCKET (2026-12-24, flood-defense.md section 20): the app is told that its connection
+    /// missed messages, names whom it draws, and is told to take away the one who is not there any more.
+    #[tokio::test]
+    async fn after_a_skip_whoever_is_gone_is_taken_away() {
+        let (state, port) = spawn_relay("skip_view", Features::default()).await;
+        let (mut ann, _) = bind_socket(&state, port, [64u8; 32], Some("SkipAnn"), 1).await;
+        welcome_after_join(&mut ann, "SkipAnn").await;
+        // (Nothing else runs between these sends, so her socket falls behind.)
+        (0..2_000).for_each(|n| drop(state.broadcast_tx.send(crate::relay::relay::RelayMessage::System { message: format!("line {n}") })));
+        next_frame_with(&mut ann, |v| (v["type"] == "resync").then(|| v.clone())).await.expect("Ann's app is told that it skipped");
+        assert!(wait_until(|| async { state.queue_watch.summary(0, std::time::Instant::now())["skips"] == 1 }).await, "and the owner sees that somebody did");
+        send_json(&mut ann, serde_json::json!({ "type": "game_view_again", "drawn": [424_242] })).await;
+        let gone = |v: &Value| v["message"].as_str().filter(|m| m.contains("game_out_of_view") && m.contains("424242")).map(Value::from);
+        assert!(next_frame_with(&mut ann, gone).await.is_some(), "whom she draws and who is not there");
+        ann.close(None).await.ok();
+    }
+
     /// A GAME BAN TAKES THE PLAYER OUT OF THE WORLD AT ONCE (2026-10-03,
     /// found by the review of the deliberate-leave fix above). The ban
     /// handler used the dropped-socket path, so with the reconnect grace on
