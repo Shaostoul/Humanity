@@ -1,0 +1,34 @@
+// HOW IT DECIDES (one of a species' parts; what each line means is in origin.ron).
+(
+    slot: "mind",
+    parts: [
+        (
+            id: "swarm",
+            name: "a swarm",
+            says: "They go for whoever is anywhere near, and nothing makes them give up.",
+            notice: 1.5,
+        ),
+        (
+            id: "pack",
+            name: "a pack",
+            says: "They hunt together, and know when they are beaten.",
+            gives_up: 0.5,
+            answers: [(kind: Fight, says: "Hurt them half as badly as it would take to kill them all, and they go.")],
+        ),
+        (
+            id: "wary",
+            name: "wary",
+            says: "They would rather not be here at all.",
+            notice: 0.75,
+            gives_up: 0.25,
+            answers: [(kind: Fight, says: "They run once a quarter of the fight is out of them.")],
+        ),
+        (
+            id: "single_minded",
+            name: "single-minded",
+            says: "They see only what they came for.",
+            notice: 0.4,
+            answers: [(kind: Hide, says: "Stay four metres away and they take no notice of you.")],
+        ),
+    ],
+)

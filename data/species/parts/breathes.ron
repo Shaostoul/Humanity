@@ -1,0 +1,19 @@
+// HOW IT BREATHES (one of a species' parts; what each line means is in origin.ron).
+(
+    slot: "breathes",
+    parts: [
+        (
+            id: "easily",
+            name: "breathes easily here",
+            says: "Our air suits it, so it does not tire at a door.",
+            weight: 20,
+        ),
+        (
+            id: "holds_breath",
+            name: "holds its breath",
+            says: "Our air is no good to it. It has what it brought with it, and no more.",
+            patience: 0.5,
+            answers: [(kind: Place, says: "It cannot stay long. Brace the door, and it has to go in half the time.")],
+        ),
+    ],
+)

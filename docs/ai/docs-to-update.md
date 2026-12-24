@@ -176,6 +176,17 @@ less movement the website stands still from the first visit, until Reduce Motion
 browser set to larger text keeps its own size while nobody chose one. Updated in the commit: BUGS.md, FEATURES.md. To check:
 nothing else says how either behaves.
 
+### 2026-12-23, attackers of a new kind each time (alien-invasions.md section 10, rung 6a)
+
+What a person sees: whoever attacks the ship is another kind each time, made from lists of parts, with its own name ("plated
+prowler"), size, colours, number of legs, speed and blow. What you hit it with matters: a blade slides off scales, a hammer cracks
+plates, and the words of the blow say so. Some have had enough before the last of them is down. Cheats > "A species made from
+parts" draws one, shows its sheet and its code, and puts one in front of you. A modder adds a part in `data/species/parts/`
+(every line explained in `origin.ron`). Updated in the commit: alien-invasions.md, creatures-and-combat.md (new 2.13),
+FEATURES.md, STATUS.md. Left: a modder guide in docs/user/creating/, data/help/. Chinese: `cheats.species.*`, `species.nick`,
+`attack.wants.what`, `wounds.clawed`, `combat.hits_little`, `combat.hits_deep`, and the words of `data/species/`
+(data files are translated by data/i18n/<language>/<file>.json).
+
 ### 2026-12-23, attacks on a server (alien-invasions.md section 10, rungs 5b to 5d)
 
 What a person sees: in a shared world everybody sees the same attackers and can strike them together. A blow takes health

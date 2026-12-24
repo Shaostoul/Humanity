@@ -1,0 +1,37 @@
+// WHAT A SPECIES MADE FROM PARTS IS, FROM ITS SIZE (alien invasions rung 6a, 2026-12-23;
+// docs/design/alien-invasions.md, section 2). Read by crates/humanity-systems/src/species.rs.
+// Change it with a text editor: the game reads it again while it runs.
+//
+// The parts themselves are beside this file: parts/<list>.ron, and which lists make a species is
+// families/<family>.ron. A species is one part from each list, drawn from a code, and a size from what its
+// body allows. Its health, its blow and its speed come from the size, never from more dice.
+//
+//   health      by x mass^power, the mass in kilograms.
+//   blow        what one blow does: this share of its health, and `most` at the most. As every creature here.
+//   legs        how far a mammal's hind leg reaches: by x mass^power metres (Kilbourne and Hoffman 2013).
+//               A body part says what share of that its own legs are.
+//   swing       how long a foot is in the air for each step: by x mass^power seconds.
+//   step        how much ground it covers while a foot is down, for each metre its legs reach.
+//               How fast it goes follows from these: step x reach x (1 - down) / (down x swing), where `down` is the
+//               share of the time a foot is on the ground at its fastest (parts/body.ron, parts/moves.ron). So no
+//               leg ever has to move faster than an animal's does. In play nothing goes faster than you can run.
+//               swing and step were fitted to how often real animals step, over 12 to 300 kg (docs/reference/research/
+//               2026-12-23-creature-bodies).
+//   unlike      a new one differs from the `last` few that came in at least `parts` of the things one notices
+//               (`noticed` in the family's file).
+//   one_at_most how strong a single one may be, against what the whole attack may be: a bigger one waits for more
+//               people.
+//   in_by       whoever comes could get in: left alone, it has the door down and what it came for by this share of the
+//               time it has. A kind that is too slow or too weak for the door does not come to it.
+//
+// health, blow, unlike, one_at_most and in_by are judgement, not measurements.
+(
+    health: (by: 14.0, power: 0.4),
+    blow: (share: 0.15, most: 25.0),
+    legs: (by: 0.151, power: 0.37),
+    swing: (by: 0.149, power: 0.13),
+    step: 0.939,
+    unlike: (last: 5, parts: 3),
+    one_at_most: 2.0,
+    in_by: 0.8,
+)

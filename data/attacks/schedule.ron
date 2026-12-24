@@ -26,10 +26,12 @@
 //                     it does in a second (Lanchester's square law, section 12 of the design).
 //     every_h         hours played from the end of one attack to the next, drawn between the two.
 //   attacks         one row for each attack that can come; a draw picks one, `weight` says how often:
-//     species         who: an id in data/creatures.csv.
+//     comes           who: Family("animal_like") is each time another species of that family, made from the parts in
+//                     data/species/ (what it wants is then its own); Kind("hive_drone") is always that one, an id in
+//                     data/creatures.csv.
 //     way             where they try to get in: an id in data/attacks/ways_in.ron.
 //     most            the most bodies, however strong the defenders are.
-//     sign, wants     words (data/i18n/en.json): what is noticed first, and what they are after.
+//     sign, wants     words (data/i18n/en.json): what is noticed first, and, for a Kind, what they are after.
 //     warning_s       seconds from the first sign until they are out.
 //     approach_s      the longest they take to reach the door.
 //     breach_s        the longest they try to break it; if it still holds then, they give up.
@@ -54,12 +56,11 @@
         // Something came aboard in a crate of salvage, and it is hungry.
         (
             id: "yard_crate",
-            species: "hive_drone",
+            comes: Family("animal_like"),
             way: "mall_goods_door",
             weight: 1.0,
             most: 6,
             sign: "attack.sign.yard_crate",
-            wants: "attack.wants.food",
             warning_s: 600.0,
             approach_s: 120.0,
             breach_s: 300.0,

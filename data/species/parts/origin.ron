@@ -1,0 +1,84 @@
+// WHERE A SPECIES COMES FROM (one of a species' parts; alien invasions rung 6a, 2026-12-23).
+//
+// EVERY LIST OF PARTS HAS THIS SHAPE. Add a part here, or in a file of your own beside this one with the same
+// `slot`; a part with an id that is there already stands in its place. The game reads the folder again while it runs.
+//
+// ONE RULE: a part is added only when what it says is true in the game. If nothing in play can climb yet, there is no
+// part that climbs.
+//
+//   id         its own name for the game.
+//   name       what it is called on the sheet, and `says`, one line about it.
+//   families   the families it belongs to (none: all of them).
+//   needs      tags an earlier part has to have given. gives, the tags it gives. refuses, the tags it cannot be with.
+//   weight     how common it is; 10 is ordinary.
+//   nick       its half of what the crew calls the species.
+//   answers    what can be done about one because of this part: kind Fight, Hide, Place or End, and the words.
+//              Every species has at least two kinds.
+//
+// And what it changes, each left out where it changes nothing:
+//   mass_kg    (from, to): how heavy it can be.
+//   shape      what its figure is like: pairs of legs, and how wide, high and long its body is, in body sizes (a body size is
+//              the side of a cube of water as heavy as it is). `reach` is how long its legs are, 1 for a mammal's
+//              of its weight, and `stands` how high its hips are, as a share of that reach.
+//   colours    one of these is its colour, (red, green, blue), 0 to 1.
+//   down       the least share of the time a foot is on the ground, which is how fast it can go (rules.ron). A walk is above
+//              0.5. Where two parts say one, the larger counts.
+//   speed, health, blow     times this.
+//   stops      the share it stops of a kind of damage (kinetic, thermal, energy, chemical, radiation), or of what
+//              a kind of weapon does (blades, impact_weapons, polearms, archery, marksmanship, throwing, unarmed),
+//              which counts before the kind of damage. Below 0 it lets more through.
+//   strikes    how it strikes: `blow` and `door` times the blow of its size, on people and on a door, every so many
+//              seconds, and what it leaves in somebody: Bite, Cut or Nothing.
+//   hurts      how the crew at the door are hurt by it (`hurts` in data/attacks/jobs.ron).
+//   notice     times how near somebody comes before it turns on them.
+//   patience   times how long they try the door, and stay inside.
+//   takes      times how long one needs with what it came for.
+//   gives_up   they go once they have lost this share of all the health they came with.
+//   loot       what is left of one, as in data/creatures.csv: item:chance:from:to, with | between.
+//
+// Its worlds are described by what they do to a body, and the numbers are judgement.
+(
+    slot: "origin",
+    parts: [
+        (
+            id: "dark_world",
+            name: "a dark world",
+            says: "Hardly any light reaches the ground there, so nothing is coloured to be seen.",
+            gives: ["dark"],
+            colours: [(0.78, 0.72, 0.68), (0.62, 0.60, 0.63), (0.74, 0.62, 0.60)],
+        ),
+        (
+            id: "heavy_world",
+            name: "a heavy world",
+            says: "Everything weighs more there. Aboard, it is stronger than its size.",
+            gives: ["high_g"],
+            blow: 1.2,
+            health: 1.1,
+            colours: [(0.36, 0.29, 0.22), (0.32, 0.31, 0.30), (0.45, 0.36, 0.24)],
+        ),
+        (
+            id: "light_world",
+            name: "a light world",
+            says: "Everything weighs less there. Aboard, it is weaker than its size.",
+            gives: ["low_g"],
+            blow: 0.85,
+            health: 0.9,
+            colours: [(0.55, 0.63, 0.70), (0.66, 0.68, 0.60), (0.50, 0.55, 0.66)],
+        ),
+        (
+            id: "sea_world",
+            name: "a sea world",
+            says: "It lives where the sea meets the land.",
+            gives: ["wet"],
+            colours: [(0.20, 0.36, 0.34), (0.26, 0.33, 0.42), (0.36, 0.42, 0.28)],
+        ),
+        (
+            id: "hot_world",
+            name: "a hot world",
+            says: "The ground there burns. It does not mind heat.",
+            gives: ["hot"],
+            stops: {"thermal": 0.4},
+            colours: [(0.55, 0.27, 0.16), (0.60, 0.44, 0.22), (0.30, 0.17, 0.14)],
+        ),
+    ],
+)

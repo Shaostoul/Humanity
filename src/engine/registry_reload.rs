@@ -82,6 +82,8 @@ pub(crate) fn mirror(store: &DataStore, gui: &mut crate::gui::GuiState) {
         .get::<humanity_systems::livestock::CreatureRegistry>("creature_registry")
         .map(crate::gui::pages::cheats::species_of)
         .unwrap_or_default();
+    // The species on the Cheats page is made again, from the parts as they are now.
+    gui.world_dev.cheat_species_sheet = None;
     // The trading post's list is built from the trade goods and items while empty
     // (engine/frame_settles.rs): emptied here, it is built again from the new registries.
     gui.acting.vendor_goods.clear();

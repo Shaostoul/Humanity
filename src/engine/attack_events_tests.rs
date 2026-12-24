@@ -166,7 +166,15 @@ struct Server {
 }
 
 impl Server {
-    fn new(games: Vec<Game>) -> Server {
+    /// Every attack on it is of drones, whose numbers these tests rest on.
+    fn new(mut games: Vec<Game>) -> Server {
+        games.iter_mut().for_each(|g| attacks::always(&mut g.data, "hive_drone"));
+        let mut s = Server::as_shipped(games);
+        s.ship.always("hive_drone");
+        s
+    }
+
+    fn as_shipped(games: Vec<Game>) -> Server {
         let mut ship = ShipAttacks::new(&humanity_core::storage::data_dir(), shipped());
         ship.play_by(&crate::relay::storage::GameplayRules { levels: [(humanity_systems::harm::SETTING.to_string(), "combat".to_string())].into(), ..Default::default() });
         let mut s = Server { ship, games, bytes: 0, biggest: 0, t: 0.0, frames: 0, pictures: 0, took_ms: Vec::new(), lost: Default::default(), landed: (0, 0) };
@@ -480,6 +488,7 @@ fn an_attack_on_a_server_goes_as_one_in_your_own_world() {
     };
 
     let mut own = crate::engine::sim_verbs::Session::boot(&humanity_core::storage::data_dir()).expect("the homestead entered with no GPU");
+    attacks::always(&mut own.state.data_store, "hive_drone");
     own.handle(r#"{"do":"verbs","verbs":{"spawn_creature":"0"}}"#);
     own.step_for(0.5);
     own.handle(r#"{"do":"verbs","verbs":{"attack":"start"}}"#);
@@ -487,6 +496,7 @@ fn an_attack_on_a_server_goes_as_one_in_your_own_world() {
     attacks::with(&own.state.data_store, of_four);
 
     let mut ship = ShipAttacks::new(&humanity_core::storage::data_dir(), shipped());
+    ship.always("hive_drone");
     let here = [Here { key: "ada".into(), who: 11, eye: point((20.0, 40.0)) + Vec3::Y * humanity_ship::wall_collision::EYE_HEIGHT_M, away: false }];
     ship.step(&here, DT);
     ship.with(|a| a.ask = Some(Ask::Start));
@@ -800,6 +810,33 @@ fn a_gun_on_a_server_hits_a_friend_in_its_way() {
         assert_eq!(ben.felt(What::Taken) > 2, harm == Harm::Combat, "{harm:?}");
         assert_eq!(ben.health() == 100.0, harm == Harm::Peaceful);
     }
+}
+
+/// A SPECIES MADE FROM PARTS IS THE SAME ONE IN EVERY GAME, with the health and the name it has on the server, though a
+/// game has other parts than the server, and for somebody who joins when they are already out.
+#[test]
+fn a_species_on_a_server_is_the_same_in_every_game() {
+    use humanity_core::ecs::components::Name;
+    use humanity_systems::species;
+    let stands = point((67.0, 53.0));
+    let mut s = Server::as_shipped(vec![game("ada", 11, stands), game("ben", 12, stands), game("cleo", 13, stands)]);
+    s.games[1].data.remove(species::KEY);
+    s.attacked_by(2);
+    while s.has().len() < 2 {
+        assert!(s.t < 30.0, "they never come out");
+        s.frame();
+    }
+    // Cleo has been told nothing yet.
+    s.games[2].with(|a| *a = Default::default());
+    s.welcome(2);
+    (0..60).for_each(|_| s.frame());
+    let kind = s.ship.with(|a| a.now.as_ref().unwrap().kind.clone()).expect("it is of a species");
+    for g in &s.games {
+        assert_eq!(g.with(|a| a.now.as_ref().unwrap().kind.clone()).as_ref(), Some(&kind), "{}", g.key);
+        let sees: Vec<(f32, String)> = g.sees().iter().map(|(_, e, _)| (g.world.get::<&Health>(*e).unwrap().max, g.world.get::<&Name>(*e).unwrap().0.clone())).collect();
+        assert_eq!(sees, vec![(kind.health, kind.name(None)); 2], "{}", g.key);
+    }
+    assert!(s.biggest < 2600, "{} bytes the longest word", s.biggest);
 }
 
 /// THE YARD'S GUN BY HAND, ON A SERVER: Ada aims it, and it turns, fires and strikes for everybody as she would have it.

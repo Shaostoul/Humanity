@@ -35,6 +35,7 @@ use humanity_core::ecs::components::{AIBehavior, Controllable, Faction, Health, 
 use humanity_core::ecs::systems::System;
 use humanity_core::hot_reload::data_store::DataStore;
 use humanity_ship::wall_collision::EYE_HEIGHT_M;
+use serde::{Deserialize, Serialize};
 
 use crate::hit_feel::{self, Hit, What};
 
@@ -93,13 +94,55 @@ pub struct Errand {
     pub notice_m: f32,
 }
 
-/// The damage a creature of this health does in a second, bite after bite.
-pub fn bite_dps(max_health: f32) -> f32 {
-    bite_damage(max_health) / BITE_COOLDOWN_S
+/// How a creature strikes: what a blow takes from somebody and from a door, how often, and what it leaves.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Strikes {
+    pub blow: f32,
+    pub door: f32,
+    pub every_s: f32,
+    pub leaves: Leaves,
 }
 
-fn bite_damage(max_health: f32) -> f32 {
-    (max_health * BITE_DAMAGE_FRACTION).min(BITE_DAMAGE_CAP)
+/// What a blow leaves in a body, besides the health it takes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Leaves {
+    Bite,
+    Cut,
+    Nothing,
+}
+
+impl Strikes {
+    /// The bite of a creature of this health: how every one strikes that has no `Fights` of its own.
+    pub fn bite(max_health: f32) -> Strikes {
+        let blow = (max_health * BITE_DAMAGE_FRACTION).min(BITE_DAMAGE_CAP);
+        Strikes { blow, door: blow, every_s: BITE_COOLDOWN_S, leaves: Leaves::Bite }
+    }
+
+    /// The damage it does in a second, blow after blow.
+    pub fn per_s(&self) -> f32 {
+        self.blow / self.every_s
+    }
+
+    /// And to a door.
+    pub fn door_per_s(&self) -> f32 {
+        self.door / self.every_s
+    }
+}
+
+/// How a creature made from parts moves and strikes (species.rs). One of data/creatures.csv has its speed there, and
+/// bites.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Fights {
+    pub speed_mps: f32,
+    pub strikes: Strikes,
+}
+
+/// How `e` strikes; None for whatever is not alive.
+pub fn strikes(world: &hecs::World, e: hecs::Entity) -> Option<Strikes> {
+    if let Ok(f) = world.get::<&Fights>(e) {
+        return Some(f.strikes);
+    }
+    world.get::<&Health>(e).ok().map(|h| Strikes::bite(h.max))
 }
 
 /// Behavior state machine runner for all AI-controlled entities.
@@ -196,11 +239,12 @@ impl System for AISystem {
                 Option<&humanity_core::ecs::components::Creature>,
                 Option<&Errand>,
                 Option<&OutOfIt>,
+                Option<&Fights>,
             ))>()
             // A server moves its own, and they go for nobody here.
             .without::<&crate::attack_seen::Theirs>()
             .iter()
-            .map(|(entity, (tf, hp, faction, ai, player, name, creature, errand, out))| EntitySnapshot {
+            .map(|(entity, (tf, hp, faction, ai, player, name, creature, errand, out, fights))| EntitySnapshot {
                 id: entity.to_bits().into(),
                 // Everyone by their feet. With nothing published (the web build), the player's are
                 // under where their eye last was.
@@ -209,7 +253,7 @@ impl System for AISystem {
                     None => tf.position,
                 },
                 health_frac: if hp.max > 0.0 { hp.current / hp.max } else { 0.0 },
-                max_health: hp.max,
+                strikes: fights.map_or_else(|| Strikes::bite(hp.max), |f| f.strikes),
                 faction: faction.map(|f| f.id.clone()).or_else(|| player.map(|_| SHIP_SIDE.to_string())),
                 behavior_type: ai.map(|a| a.behavior_type.clone()),
                 state: ai.map(|a| a.state.clone()),
@@ -218,9 +262,9 @@ impl System for AISystem {
                 is_player: player.is_some(),
                 name: name.map(|n| n.0.clone()),
                 half_body: creature.map_or(0.0, |c| c.body_side * 0.5),
-                top_speed: creature
-                    .and_then(|c| species?.get(&c.def_id))
-                    .map(|d| d.movement_speed)
+                top_speed: fights
+                    .map(|f| f.speed_mps)
+                    .or_else(|| creature.and_then(|c| species?.get(&c.def_id)).map(|d| d.movement_speed))
                     .filter(|v| v.is_finite() && *v > 0.0)
                     .map(|v| v.min(run_cap)),
                 errand: errand.copied(),
@@ -337,7 +381,7 @@ impl System for AISystem {
                 if let Some(target_id) = target {
                     let cooling = self.bite_timers.contains_key(&id);
                     if !cooling {
-                        self.bite_timers.insert(id, BITE_COOLDOWN_S);
+                        self.bite_timers.insert(id, me.map_or(BITE_COOLDOWN_S, |m| m.strikes.every_s));
                         if let Ok(mut r) = world.get::<&mut Raider>(entity) {
                             r.landed = hecs::Entity::from_bits(target_id);
                             // Felt like the real thing, and it takes nothing.
@@ -346,11 +390,7 @@ impl System for AISystem {
                             hit_feel::push(data, Hit { from, share: PRACTICE_SHARE, struck: hecs::Entity::from_bits(target_id), by: Some(entity), ..Hit::new(What::Taken, at) });
                             continue;
                         }
-                        let (damage, my_name) = me
-                            .map(|s| {
-                                (bite_damage(s.max_health), s.name.clone())
-                            })
-                            .unwrap_or((5.0, None));
+                        let (damage, my_name) = me.map_or((5.0, None), |s| (s.strikes.blow, s.name.clone()));
                         if let Some(chan) = data.get::<std::sync::Mutex<
                             Vec<(u64, crate::combat::damage::DamageEvent)>,
                         >>("damage_events")
@@ -384,7 +424,7 @@ struct EntitySnapshot {
     id: u64,
     position: Vec3,
     health_frac: f32,
-    max_health: f32,
+    strikes: Strikes,
     faction: Option<String>,
     behavior_type: Option<String>,
     state: Option<String>,

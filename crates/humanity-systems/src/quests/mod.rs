@@ -100,43 +100,8 @@ impl QuestRegistry {
     /// skipped with a warning. A later file's quest replaces an earlier one of
     /// the same id.
     pub fn load(data_dir: &std::path::Path) -> Self {
-        let shipped: Vec<&str> = humanity_core::embedded_data::EMBEDDED_KEYS
-            .iter()
-            .filter_map(|k| k.strip_prefix("quests/"))
-            .collect();
-        let mut quests = HashMap::new();
-        for name in &shipped {
-            let rel = format!("quests/{name}");
-            match humanity_core::embedded_data::load_data_or_embedded(data_dir, &rel, humanity_core::data_parse::parse_ron::<Vec<QuestDef>>) {
-                Ok(defs) => quests.extend(defs.into_iter().map(|d| (d.id.clone(), d))),
-                Err(e) => log::warn!("{e}; its quests are missing"),
-            }
-        }
-        // A mod's own quest files: every .ron in the folder, so the registry reload counts a file added
-        // to it later (embedded_data's load report, 2026-12-11).
-        humanity_core::embedded_data::note_read_folder("quests");
-        let mut own: Vec<std::path::PathBuf> = std::fs::read_dir(data_dir.join("quests"))
-            .into_iter()
-            .flatten()
-            .flatten()
-            .map(|entry| entry.path())
-            .filter(|p| p.extension().is_some_and(|x| x == "ron"))
-            .filter(|p| p.file_name().and_then(|n| n.to_str()).map_or(true, |n| !shipped.contains(&n)))
-            .collect();
-        own.sort();
-        for path in own {
-            match std::fs::read(&path)
-                .map_err(|e| e.to_string())
-                .and_then(|bytes| humanity_core::data_parse::parse_ron::<Vec<QuestDef>>(&bytes))
-            {
-                Ok(defs) => quests.extend(defs.into_iter().map(|d| (d.id.clone(), d))),
-                Err(e) => {
-                    log::warn!("Quest file {} skipped: {e}", path.display());
-                    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                    humanity_core::embedded_data::note_refused(&format!("quests/{name}"), &e);
-                }
-            }
-        }
+        let files = humanity_core::embedded_data::load_folder_or_embedded(data_dir, "quests", "ron", humanity_core::data_parse::parse_ron::<Vec<QuestDef>>);
+        let quests: HashMap<String, QuestDef> = files.into_iter().flatten().map(|d| (d.id.clone(), d)).collect();
         log::info!("Loaded {} quest definitions", quests.len());
         Self { quests }
     }

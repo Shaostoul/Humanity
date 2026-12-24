@@ -5,7 +5,8 @@
 //!
 //! WHAT ALWAYS HOLDS
 //!   - A word is all of it, never a change to the last one: somebody who has just come in, and somebody who
-//!     missed one, have the same after the next.
+//!     missed one, have the same after the next. All but the species they are of, a kilobyte that never changes: a word
+//!     that only says how the numbers stand leaves it out (`Told::light`), and the game keeps the one it has.
 //!   - Nothing is sent for a clock that only runs down (`Told::worth`): every game can do that by itself.
 //!   - Where the attackers are is not in it, only how many: `attack_seen` has that, and which way the guns point.
 
@@ -68,8 +69,17 @@ impl Told {
                 busy.push(w.at.clone());
             }
         }
-        let now = a.now.as_ref().map(|n| Attack { bodies: Vec::new(), row: n.row.clone(), way: n.way.clone(), guns: n.guns.clone(), ..*n });
+        let now = a.now.as_ref().map(|n| Attack { bodies: Vec::new(), row: n.row.clone(), way: n.way.clone(), kind: n.kind.clone(), guns: n.guns.clone(), ..*n });
         Told { now, about: a.now.as_ref().map_or(0, |n| n.here() as u32), broken: a.broken.clone(), hurt: a.hurt.clone(), busy }
+    }
+
+    /// It without the species they are of.
+    pub fn light(&self) -> Told {
+        let mut t = self.clone();
+        if let Some(n) = &mut t.now {
+            n.kind = None;
+        }
+        t
     }
 
     /// What of it no clock says.
@@ -145,6 +155,9 @@ pub fn take(a: &mut Attacks, told: Told, data: &DataStore) {
     let Some(mut before) = before.filter(|b| (&now.row, &now.way) == (&b.row, &b.way)) else { return };
     if before.bodies.len() == now.bodies.len() {
         now.bodies = std::mem::take(&mut before.bodies);
+    }
+    if now.kind.is_none() {
+        now.kind = before.kind.take();
     }
     for (id, g) in &mut now.guns {
         if let Some(had) = before.guns.get(id).filter(|had| had.toward.is_some()) {

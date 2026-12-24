@@ -1,0 +1,14 @@
+// A FAMILY OF SPECIES (alien invasions rung 6a, 2026-12-23; docs/design/alien-invasions.md, section 2). An attack
+// names a family (data/attacks/schedule.ron), and each time brings another species of it.
+//
+//   slots     the lists a species takes one part from each of (data/species/parts/), in this order. A part can only ask
+//             for what a list before its own has given.
+//   noticed   the lists whose part one sees at a glance: two in a row are not alike in these.
+//   nick      what the crew calls it: the `nick` of these two parts.
+(
+    id: "animal_like",
+    name: "animal-like",
+    slots: ["origin", "body", "skin", "moves", "breathes", "weapon", "mind", "wants"],
+    noticed: ["body", "skin", "moves", "weapon", "mind"],
+    nick: ["skin", "body"],
+)

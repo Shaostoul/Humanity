@@ -3,6 +3,7 @@
 //! game time and weather bridged from the data store.
 
 use crate::engine::frame_prelude::*;
+use humanity_systems::species::Shape;
 
 /// Adds the world's vehicles and storage to the draw lists and bridges time and weather.
 pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
@@ -131,7 +132,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             );
         }
         let unit_box = state.livestock_mesh.unwrap();
-        let animals: Vec<(Vec3, Quat, f32, crate::engine::hit_feel::BodyNow)> = state
+        let animals: Vec<(Vec3, Quat, f32, Shape, crate::engine::hit_feel::BodyNow)> = state
             .game_world
             .world
             .query::<(
@@ -139,18 +140,19 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                 &humanity_core::ecs::components::Creature,
                 &humanity_core::ecs::components::Transform,
                 Option<&humanity_core::ecs::components::Dead>,
+                Option<&Shape>,
                 Option<&humanity_systems::ai::Raider>,
             )>()
             .iter()
             // Crew playing the attackers in a drill are drawn with the people (engine/animation.rs).
             .filter(|(.., raider)| raider.is_none())
-            .map(|(e, c, tf, dead, _)| {
-                (tf.position, tf.rotation, c.body_side, crate::engine::hit_feel::body(state, e, c.body_side, c.tint, dead.map(|d| d.since)))
+            .map(|(e, c, tf, dead, shape, _)| {
+                (tf.position, tf.rotation, c.body_side, shape.copied().unwrap_or(Shape::ANIMAL), crate::engine::hit_feel::body(state, e, c.body_side, c.tint, dead.map(|d| d.since)))
             })
             .collect();
         let mats = &mut state.livestock_mats;
         let renderer = &mut gpu!(state).renderer;
-        for (pos, rot, s, now) in animals {
+        for (pos, rot, s, shape, now) in animals {
             // It leans into a blow or away from one, gets lighter where it is hit, and falls on its side
             // when it dies, all about its feet (engine/hit_feel.rs). It lies there until the corpse
             // decays (CombatSystem despawns it). (v0.760; the fall 2026-12-23)
@@ -167,34 +169,12 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                     0.0,
                 )
             });
-            let leg_h = s * 0.5;
-            // Body: bottom-origin box riding on the legs.
-            f.all_objects.push(RenderObject { fade: 0.0,
-                position: pos + rot * Vec3::Y * leg_h,
-                rotation: rot,
-                scale: Vec3::new(s * 0.9, s, s * 1.6),
-                mesh: unit_box,
-                material: body_mat,
-            });
-            // Head at the front (+Z), above the body line.
-            f.all_objects.push(RenderObject { fade: 0.0,
-                position: pos + rot * Vec3::new(0.0, leg_h + s * 0.75, s * 0.95),
-                rotation: rot,
-                scale: Vec3::splat(s * 0.55),
-                mesh: unit_box,
-                material: body_mat,
-            });
-            // Four legs at the body corners.
-            for (dx, dz) in [
-                (s * 0.3, s * 0.55),
-                (s * 0.3, -s * 0.55),
-                (-s * 0.3, s * 0.55),
-                (-s * 0.3, -s * 0.55),
-            ] {
+            // Its body on its legs, its head at the front (+Z), and its legs in pairs along it.
+            for (at, scale) in shape.boxes() {
                 f.all_objects.push(RenderObject { fade: 0.0,
-                    position: pos + rot * Vec3::new(dx, 0.0, dz),
+                    position: pos + rot * (at * s),
                     rotation: rot,
-                    scale: Vec3::new(s * 0.18, leg_h, s * 0.18),
+                    scale: scale * s,
                     mesh: unit_box,
                     material: body_mat,
                 });

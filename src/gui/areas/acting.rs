@@ -10,7 +10,7 @@ use crate::gui::*;
 /// A creature asked for in front of the player (the Cheats page, or a rig's `spawn_creature`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct SpawnAsk {
-    /// Its data/creatures.csv id.
+    /// Its data/creatures.csv id, or what a species made from parts is called ("animal_like:12345", species.rs).
     pub species: String,
     /// On the attackers' side: it goes after the player (humanity_systems::ai::make_attacker).
     pub attacker: bool,

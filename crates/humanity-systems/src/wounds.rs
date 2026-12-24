@@ -186,7 +186,7 @@ pub struct Wounds {
     /// The wounds a creature's bite leaves.
     #[serde(default)]
     pub bite: Vec<String>,
-    /// The wounds a blow with a thing or a round leaves.
+    /// The wounds its claws leave, and a blow with a thing, and a round.
     #[serde(default)]
     pub cut: Vec<String>,
     pub burns: Burns,
@@ -226,7 +226,7 @@ impl Default for Wounds {
 pub enum Injury {
     /// A creature's bite (the combat system).
     Bite,
-    /// A blow with a thing in another person's hand, or a round (people_blows.rs).
+    /// A creature's claws, a blow with a thing in another person's hand, or a round (people_blows.rs).
     Cut,
     /// Heat on the skin: seconds of fire at full intensity (the fire system).
     Heat { dose_s: f64 },

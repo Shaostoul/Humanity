@@ -394,7 +394,15 @@ pub(crate) fn run(state: &mut EngineState) {
             let feet_y = crate::engine::creature_ground::player_feet(state).y;
             let pos = Vec3::new(cam.x + flat.x * ahead_m, feet_y, cam.z + flat.z * ahead_m);
             let items = state.data_store.get::<ItemRegistry>("item_registry");
-            if let Some(reg) = state
+            // One made from parts goes by its family and its code, "animal_like:12345" (rung 6a).
+            let made = state.data_store.get::<humanity_systems::species::Parts>(humanity_systems::species::KEY).and_then(|p| p.called(&def_id));
+            if let Some(sheet) = made {
+                let e = sheet.enter(&mut state.game_world.world, &state.data_store, pos);
+                if attacker {
+                    humanity_systems::ai::make_attacker(&mut state.game_world.world, e);
+                }
+                log::info!("Dev: spawned {def_id} ({e:?}) at {pos:?}{}: {sheet:?}", if attacker { ", an attacker" } else { "" });
+            } else if let Some(reg) = state
                 .data_store
                 .get::<humanity_systems::livestock::CreatureRegistry>("creature_registry")
             {
@@ -419,6 +427,7 @@ pub(crate) fn run(state: &mut EngineState) {
             log::warn!("Dev spawn: no player in the world yet -- enter the world first");
         }
     }
+    crate::engine::species_card::settle(state);
     if std::mem::take(&mut state.gui_state.acting.pending_cheat_despawn) {
         let all: Vec<hecs::Entity> = state
             .game_world

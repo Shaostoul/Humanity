@@ -51,16 +51,18 @@ A hit is `(entity bits, DamageEvent)` pushed onto the `damage_events` DataStore 
 |---|---|---|
 | The player's swing (F) | `combat::player_swing`, called from `src/engine/frame_settles.rs` | the held item's `damage` in `data/equipment.csv` (kinetic), or bare hands 3 |
 | An offensive ability (keys 1 to 9) | `abilities.rs`, `AbilitySystem::cast` | the row's `damage_base`; `damage_type` fire and ice become thermal, lightning, psychic, holy and shadow energy, poison chemical, the rest kinetic |
-| A creature's bite | `ai/mod.rs`, the `attacking` state | 15% of the creature's max health, at most 25, every 1.5 s, always kinetic |
+| A creature's bite | `ai/mod.rs`, the `attacking` state | 15% of the creature's max health, at most 25, every 1.5 s, always kinetic (`ai::Strikes::bite`); a species made from parts has its own (2.13) |
 
 `CombatSystem::tick` (`combat/mod.rs`) then, for each hit on a living entity:
 
 1. **Armour.** `resistance` is the target's `Armor` component entry for the damage type, clamped 0 to
    1; the hit is `amount * (1 - resistance)`. The player's `Armor` is rebuilt every frame from the
    worn gear's `armor_kinetic` ... `armor_radiation` columns, summed per type and capped at 0.85
-   (`EquipmentRegistry::armor_from_worn`, `frame_settles.rs`). Creatures carry no `Armor`.
+   (`EquipmentRegistry::armor_from_worn`, `frame_settles.rs`). A creature carries `Armor` only when its species is
+   made from parts (2.13): what its skin does about the kind of weapon (`blades`, `impact_weapons`) comes before
+   the kind of damage, and below 0 it lets more through (`combat::stops`).
 2. **A wound for a bite.** A non-player, kinetic hit above 0 on a body with `StatusEffects` (the
-   player) pushes `Injury::Bite`, which the food system turns into Bleeding and a Bite Wound
+   player) pushes `Injury::Bite`, or `Injury::Cut` for claws, or nothing for a ram (`ai::Leaves`), which the food system turns into Bleeding and a Bite Wound
    ([body-and-health.md](body-and-health.md) section 2.5).
 3. **Health.** `health.current -= mitigated`, held at the Death level's floor for the player (1 point
    when Death is Off, else 0).
@@ -120,7 +122,7 @@ practice). `behavior_type_for` maps `ai_behavior` to the state machine:
   with the full set of components, regardless of Hostile wildlife. "Spawn as an attacker"
   (2026-12-22) puts it on the attackers' side, whatever its kind (`ai::make_attacker`); a rig does the
   same with the verb `{"spawn_creature":"hive_drone,6,attacker"}` (`engine/verbs.rs`), with or without a
-  window. Its creature editor
+  window. A species made from parts goes by its code (`"animal_like:12345,6,attacker"`; 2.13). The page's creature editor
   (`src/engine/frame_bridges_npc.rs`) sets health, tint and size, and a Hostile toggle that sets the
   behaviour to `predator` (on) or `passive` (off).
 
@@ -218,12 +220,14 @@ meets the ship. In a server's world the server runs it and the game only shows i
 |---|---|---|
 | Warning | A notice and the card on the HUD say what was noticed and how long is left; an amber lamp over the door; the ship's klaxon for 12 s | the time is up |
 | Approach | They come out and walk to the door. The alarm shuts it and the doors beside it | the first is at the door, or the time is up |
-| Breach | They strike it, each as hard as it bites (`ai::bite_dps`). It gives a little at each blow. The lamp is red | the door has nothing left, or the time is up and it held |
+| Breach | They strike it, each as hard as its kind does (`ai::Strikes::door_per_s`). It gives a little at each blow. The lamp is red | the door has nothing left, or the time is up and it held |
 | Inside | The door is stuck open. They go to what they want, one after another | each has had its fill, or the time is up |
 | Retreat | They leave the way they came, and turn on nobody | the last is back where it came from, or the time is up |
 
 - **It always ends**, since every step has a longest length, and it only runs in played time. It is
   saved with the world and goes on where it was.
+- **Who comes** is another species each time, made from parts (2.13), or always the same one where the row of
+  `schedule.ron` names a creature of `creatures.csv`.
 - **How many come** is worked out once, when the warning starts: a share of the person's own strength
   (the square root of health times damage a second), in bodies of the species' strength.
 - **Off the ship** when they come out or while they are about, the crew deal with it.
@@ -372,6 +376,27 @@ a fight (`harm::on_a_person`: an attacker's or another person's, never a wolf's)
   out, and sends an attacker that is at `SPENT` home. When they are all out the attack is over.
 - **The server** refuses `air.hole` and closes what holes there are (`handlers/gameplay_rules.rs` `close_holes`).
 
+### 2.14 Species made from parts (2026-12-23, [alien-invasions.md](alien-invasions.md) rung 6a)
+
+`crates/humanity-systems/src/species.rs` makes one from the files in `data/species/`: a part from each of its family's
+lists, by weight and by which parts go together, then a size from its body's range. What comes out is its `Sheet`.
+
+- **A code is a species.** The same code and files make the same sheet on every computer, to the last digit.
+- **Its numbers follow from its size:** health, blow and how far its legs reach, by the rules in `rules.ron`; its parts multiply
+  them. Its speed is what those legs can do: the ground covered while a foot is down, in the time it is down (`down`, a share of
+  each step, in the body's and the movement's parts). A hand and the gun aim at the middle of its body (`Shape::middle`).
+- **There are always two kinds of answer to it at least** (`Kind`): fighting it well, hiding from it, the place, or a way to
+  end it without a fight. One with fewer is thrown away and drawn again.
+- **In the world** it is a creature like any other, with `Armor` (its skin), `ai::Fights` (its blow and its speed) and
+  `Shape` (the boxes it is drawn with: how long, wide and high, and how many pairs of legs).
+- **In an attack** (`Attack::kind`) its sheet is saved, and sent to everybody at every new step. Its parts change how far
+  off it turns on you, how long it keeps at the door, how long it stays inside, and how much of the wave has to be lost
+  before the rest go home. The last five species met are remembered (`Attacks::met`), and the next is not like them.
+- **Whoever comes could get in** (`attacks::gets_in`): a kind that, left alone, would not have the door down and what it came
+  for in the time it has is not sent. Without that, more than a quarter of attacks on somebody with bare hands were only a
+  noise at the door.
+- **To try it:** Cheats > A species made from parts draws one, shows its sheet and its code, and puts one in front of you.
+
 ## 3. Data and modding
 
 `creatures.csv`, `wild_spawns.ron`, `equipment.csv` and `abilities.csv` all load through
@@ -394,9 +419,11 @@ the world first opens is used when it opens, and otherwise needs a restart.
   **`data/attacks/guns.ron`**: when the
   ship is attacked, by what, how strong and for how long; where; what a person can do about it without
   fighting; and the guns that guard it. Each file says what its numbers are.
+- **`data/species/`**: the parts species are made from (2.13). `parts/origin.ron` explains every line a part can have. A
+  file of one's own beside the others adds parts, or takes the place of the one with the same id.
 - **`data/combat/hit_feel.ron`**: how a hit feels (2.10), read again as soon as it is saved.
 - **Hardcoded today** (`ai/mod.rs`, `combat/mod.rs`): how far a creature notices and
-  reaches, bite damage and cooldown, corpse decay, bare hands' 3 damage and 1.5 m, the 0.8 s swing.
+  reaches, bite damage and cooldown (but for a species made from parts), corpse decay, bare hands' 3 damage and 1.5 m, the 0.8 s swing.
   [loadouts.md](loadouts.md) rung 8 moves the strike numbers to data.
 
 **Safe to change:** any creature's numbers, loot or behaviour column; a new creature is a CSV row; a

@@ -36,6 +36,7 @@ use crate::combat::damage::{DamageEvent, DamageType};
 use crate::harm::Harm;
 use crate::hit_feel::{self, Hit, What};
 use crate::people_blows::{self, Blow};
+use crate::species::Shape;
 use crate::{det_math, words};
 
 /// data/attacks/guns.ron and its key in the data store.
@@ -390,7 +391,8 @@ pub(crate) fn step(now: &mut Attack, guns: &Guns, goal: Vec3, place: impl Fn((f3
             let most = gun.turn_deg_s.to_radians() * dt;
             let middle = |b: &Body| {
                 let side = b.entity.and_then(|e| world.get::<&Creature>(e).ok().map(|c| c.body_side)).unwrap_or(0.5);
-                (Vec3::from_array(b.at) + Vec3::Y * side * 0.5, side)
+                let up = b.entity.and_then(|e| world.get::<&Shape>(e).ok().map(|s| s.middle())).unwrap_or(Shape::ANIMAL.middle());
+                (Vec3::from_array(b.at) + Vec3::Y * side * up, side)
             };
             // Under the gun, on the floor they stand on: what is asked is whether a wall is between.
             let walled = |p: Vec3| ground.is_some_and(|w| w.between(Vec3::new(at.x, p.y, at.z), p));

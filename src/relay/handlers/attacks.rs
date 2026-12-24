@@ -6,7 +6,8 @@
 //!
 //! WHAT IS SENT, all of it `game_attack` messages (read by src/engine/attack_events.rs):
 //!   - to everybody in the world, `told`: how it stands, whole, about a quarter of a kilobyte. At once when it goes into
-//!     another step, once a second while a number in it moves, and never for a clock that only runs down;
+//!     another step, and then with the species they are of, a kilobyte more; once a second while a number in it moves;
+//!     and never for a clock that only runs down;
 //!   - to one person, `you`: what they are at, and how long they are marked out of a drill;
 //!   - `news`: what happened, said once, which each game puts into its person's language.
 //! What comes back is `game_attack_work`: somebody wants to be at work somewhere, or has stopped. Whether they
@@ -178,6 +179,12 @@ impl Aboard {
 }
 
 impl ShipAttacks {
+    /// For tests that rest on one kind's numbers: every attack is of this creature of data/creatures.csv.
+    #[cfg(all(test, feature = "native"))]
+    pub(crate) fn always(&mut self, kind: &str) {
+        attacks::always(&mut self.data, kind);
+    }
+
     /// Those of `ship`, from the data files in `data_dir`.
     pub fn new(data_dir: &std::path::Path, ship: &ShipStructure) -> ShipAttacks {
         let mut data = DataStore::new();
@@ -545,12 +552,14 @@ impl ShipAttacks {
                 words.push(Word { to, message });
             }
         };
-        let send = match told.worth(&self.sent) {
+        let worth = told.worth(&self.sent);
+        let send = match worth {
             Worth::Now => true,
             Worth::Soon => self.since_s >= NUMBERS_EVERY_S,
             Worth::Nothing => false,
         };
-        say(None, ("told", send.then(|| json!(told))), news.iter().filter(|(whom, _)| whom.is_none()).map(|(_, n)| n).collect(), Vec::new());
+        let word = || if worth == Worth::Now { json!(told) } else { json!(told.light()) };
+        say(None, ("told", send.then(word)), news.iter().filter(|(whom, _)| whom.is_none()).map(|(_, n)| n).collect(), Vec::new());
         if send {
             (self.sent, self.since_s) = (told, 0.0);
         }

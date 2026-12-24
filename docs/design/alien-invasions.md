@@ -1,6 +1,6 @@
 # Alien invasions: endless attackers from data, and an attack from first warning to clean-up
 
-<!-- planned files: data/species/families/ data/species/parts/ data/species/parts/fears.ron data/species/named/ data/species/names_never.txt data/species/sizes.ron data/colonies/attacks.ron data/gameplay/aboard.ron data/derelicts/ data/derelicts/practice_wreck.ron -->
+<!-- planned files: data/species/parts/fears.ron data/species/named/ data/species/names_never.txt data/colonies/attacks.ron data/gameplay/aboard.ron data/derelicts/ data/derelicts/practice_wreck.ron -->
 
 **Status: direction decided 2026-12-22.** The operator took all seven recommendations of section 11
 the same day ("Yes, all seven"). Section 10 says which rungs are built. What works today is in
@@ -52,8 +52,8 @@ aliens as friends and has an alliance with some of them, so this plan never make
 - **A species is twelve choices from lists in text files**: where it comes from, body, skin, how
   it moves, what it breathes, what it senses, how it gets in, its weapon, how it decides, what it
   wants, what scares it, what it leaves behind. A number (the seed) makes the choices, and each
-  choice rules out what would not fit it. Size sets its strength, and its speed by a law measured
-  on real animals.
+  choice rules out what would not fit it. Size sets its strength and how long its legs are, and
+  its legs set its speed, by what was measured on real animals.
 - **There is no end to them, and we can say how many you would notice.** A test list of 117 parts
   in five families makes 71.7 million different part lists. A person tells them apart by fewer
   things, and 100,000 seeds gave about 7,800 that differ at a glance. More variety comes from
@@ -124,9 +124,9 @@ One more family is one more file. So is a species written by hand for the story,
    (`legs`), what it **needs** (`legs`, to run), and what it **refuses** (`heavy`, to climb). Only
    parts that fit the tags so far can be drawn, and each has a weight saying how common it is.
 3. Size is drawn inside the body's range, small ones as likely as large ones.
-4. **Speed, health and strength come from size, not from more dice.** Top speed follows a published
-   law measured over hundreds of kinds of animal (section 12). Health and damage grow with mass by
-   one rule in `data/species/sizes.ron`, and plate adds health and costs speed.
+4. **Speed, health and strength come from size, not from more dice.** Top speed is what legs of
+   its length can do (section 12). Health and damage grow with mass by
+   one rule in `data/species/rules.ron`, and plate adds health and costs speed.
 5. The species gets up to four **kinds of body**: scouts, the main body, breakers (large, few) and
    a leader. They are the same species at different sizes.
 6. **The answers check** (2.4). A species with too few answers is thrown away and drawn again.
@@ -189,9 +189,10 @@ The sheet stores the answers, and people discover them. The Simplified mode show
 
 ### 2.5 The same species for everyone
 
-- **One maker.** On a server, the server makes the species; offline, your own app does. The seed is
-  mixed from the world's own seed and the attack's number, in whole-number arithmetic, so the same
-  world gives the same species on any computer. The random-number library today's simulation uses
+- **One maker.** On a server, the server makes the species; offline, your own app does. The seed (its
+  code) is a number the attack draws with its other draws, which come from the world's own seed, and
+  everything about the species is worked out from it in whole-number arithmetic, so the same code
+  gives the same species on any computer. The random-number library today's simulation uses
   does not promise the same results between versions, so this needs its own small generator (the
   same mixing step `sim_seed.rs` already uses).
 - **The finished sheet is sent, not the seed.** It is about 1.2 KB, once. Two players then see the
@@ -202,24 +203,25 @@ The sheet stores the answers, and people discover them. The Simplified mode show
 
 ### 2.6 Adding to it with a text editor
 
-A part, as it would look in `data/species/parts/fears.ron`:
+A part, as it would look in `data/species/parts/fears.ron` (rung 6c; every line a part can have today is
+explained in `data/species/parts/origin.ron`):
 
 ```ron
 (
     id: "loud_sound",
     name: "loud sound",
-    families: ["any"],
     needs: ["hears"],        // only a species that hears can fear noise
-    refuses: [],
     gives: ["flees_sirens"],
     weight: 30,              // how common; 10 is ordinary
-    answer: (kind: Place, says: "Sirens and alarms drive it off."),
+    answers: [(kind: Place, says: "Sirens and alarms drive it off.")],
 )
 ```
 
 - Files are read again while the game runs, like the other data files.
-- `just validate-data` checks every part and draws thousands of species from the files. At start, a
-  part that breaks the rules is left out, and the game says which file and line and why.
+- `just validate-data` checks every part and draws thousands of species from the files. A file of one's
+  own with a mistake in it is left out whole, and for one of the game's own the copy in the program is
+  used; the game says which file and why.
+- A part with an id that is there already takes that part's place; any other is one more.
 - The finished sheet becomes a creature the way a row of `data/creatures.csv` does today, so
   damage, armour, loot and the Dev page's spawn tool all work on it. An attack may also name a row
   of `creatures.csv` directly, as [forward-operating-base.md](forward-operating-base.md) section 5
@@ -966,15 +968,17 @@ files together with the climbing, never before. So the first files hold fewer pa
 never promises what play does not do, and the check for two kinds of answer (2.4) counts only answers a person can
 really use that day. Every later rung adds the parts it makes true.
 
-*6a. The maker and its files.* `data/species/` (planned) as in 2.1 to 2.6, and the code that reads them, checks them and draws a species
-from a seed. A row of `data/attacks/schedule.ron` names a family where it names one species now, so each attack
-brings its own kind. A creature of `data/creatures.csv` can still be named there.
+*6a. The maker and its files* (built 2026-12-23, `crates/humanity-systems/src/species.rs`; not seen in the game yet).
+`data/species/` as in 2.1 to 2.6, and the code that reads them, checks them and draws a species from a seed. It is on the card, on the Cheats page and in both kinds of world. A row of `data/attacks/schedule.ron` names a family where it names one species now, so each attack
+brings its own kind, never one like the last five, and always one that could get in if nobody did anything. A creature of `data/creatures.csv` can still be named there.
 
 - **The first parts:** five worlds it can come from; a low body on two, three or many pairs of legs; five skins; walking
-  and running; bite, claws, ram and sting; the ways of deciding that differ in play today (how far off one turns on you,
+  and running; breathing easily or not for long; bite, claws and ram (a sting waits until a sourced first-aid guide says
+  what to do about one, since the hurt are treated as real hurts are); the ways of deciding that differ in play today (how far off one turns on you,
   and how many of them have to fall before the rest give up); and wanting food, water or a nest.
 - **What a skin does is real:** it stops a share of each of the game's five kinds of damage and lets another through more
-  easily, in the same numbers as a person's own armour. So what you strike with matters, for the first time.
+  easily, in the same numbers as a person's own armour, and it tells a blade from a hammer from a point. So what you strike
+  with matters, for the first time, and the words of each blow say when it was the right thing or the wrong one.
 - **Its sheet travels, not its seed** (2.5). It is saved with the attack, so a game that was closed half way goes on with the
   same kind, and a server sends it once with the news that one is coming.
 - **It looks like today's box figure,** in its own size, colours and number of legs, until 6b.
@@ -984,14 +988,30 @@ brings its own kind. A creature of `data/creatures.csv` can still be named there
   on Windows and on Linux, to the last digit: one test, run on both. A part written into a file while the game
   runs is in the next species drawn. No two in a row look alike (2.3).
 
-*6b. The body.* One body plan, properly modelled: the low body on pairs of legs, which all three of 6a's bodies are. Heads,
-bodies, legs and tails are modelled parts that join at sockets on one skeleton, and the sheet says which, how long and
-how many. Legs place themselves: each foot stays where it was put until its turn comes, then steps to where the body is
-going, on whatever ground is there. The order of the steps and how long a foot stays down come from published
-measurements of animals, by speed and size. The same skinning on the graphics card that draws people draws these.
+*6b. The body.* One body plan, properly modelled: the low body on pairs of legs, which all three of 6a's bodies are. The body is grown
+round a skeleton that the sheet gives, as one mesh for each species, so it has no seams at any number of legs; skull, jaw, eyes,
+teeth, claws and plates are made parts that sit on sockets. Legs place themselves: each foot stays where it was put until its
+turn comes, then steps to where the body is going, on whatever ground is there. The order of the steps and how long a
+foot stays down come from published measurements of animals, by speed and size. The same skinning on the graphics card that
+draws people draws these. How, with the numbers and where they come from:
+[the research of 2026-12-23](../reference/research/2026-12-23-creature-bodies/README.md). In this order:
 
-- *Checked by:* no foot slides more than a centimetre while it bears weight, over every size and speed the files can
-  make; thirty of them near you inside section 7's share of a frame; and pictures side by side with real animals'.
+1. **Legs and speeds that fit each other** (built 2026-12-23, with 6a). A leg's length follows from the weight, as measured on
+   mammals: all of it on four legs, 0.8 of it on six low ones, 0.6 on many. Nothing goes faster than its legs can carry it: 5.9 m/s
+   for a prowler of 60 kg and 2.7 for a crawler of 35. One that only walks can be outrun at every walking pace. *Checked by:* over 100,000 seeds a
+   foot is never down for less of the time than an animal's is.
+2. **One prowler with a bare hide,** grown and drawn like the people. *Checked by:* its volume fits its weight, it has no holes, and a
+   picture shows one animal with no edges at its joints.
+3. **Steps,** for all three bodies. *Checked by:* no foot slides more than a centimetre while it bears weight, over every size and
+   speed the files can make.
+4. **Weight:** it eases into a turn and a run, gives when it is struck, and falls as a body falls.
+5. **The other four skins, and less detail further off.** *Checked by:* somebody who was not told names each skin from a picture at 8 m,
+   and thirty of them near you fit section 7's share of a frame.
+
+**Whose patents are near it** was read on 2026-12-23: [none is used by this plan](../reference/findings/2026-12-23-creature-patents.md), as far as an
+AI could tell from the United States' own. To keep it so: steps are worked out from the creature's own weight and legs, never scaled from
+a reference creature; no diagram of it is drawn to animate by; and if players can ever share species they made, the list others see is not
+chosen by what they already have.
 
 *6c. Answers in play.* What it senses with, what it fears and what it wants begin to matter.
 
@@ -1085,6 +1105,11 @@ seven". Each recommendation stands as decided.
 The sums and the species test are scripts anyone can run:
 [docs/reference/research/2026-12-22-alien-invasions](../reference/research/2026-12-22-alien-invasions/README.md).
 
+- **Speed from legs** (what species are made with since 2026-12-23): a leg's reach from the weight, and
+  how long a foot is in the air, as measured on animals; the numbers and their sources are in
+  [the research on bodies](../reference/research/2026-12-23-creature-bodies/README.md). It gives lower
+  speeds than the next line, because an animal at a flat-out gallop is off the ground for much of its stride, which no body
+  in the game can do yet.
 - **Top speed from mass:** Hirt and others, "A general scaling law reveals why the largest animals
   are not the fastest", Nature Ecology & Evolution, 2017
   ([page](https://www.nature.com/articles/s41559-017-0241-4)); the numbers for running and flying

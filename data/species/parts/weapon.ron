@@ -1,0 +1,28 @@
+// WHAT IT STRIKES WITH (one of a species' parts; what each line means is in origin.ron). A sting is not here yet: the
+// first-aid guides in the Library do not say what to do about one, and somebody would have to treat it.
+(
+    slot: "weapon",
+    parts: [
+        (
+            id: "bite",
+            name: "a bite",
+            says: "It bites, and a bite goes bad unless it is washed.",
+            strikes: (blow: 1.0, door: 1.0, every_s: 1.5, leaves: Bite),
+            hurts: ["bite", "bleeding"],
+        ),
+        (
+            id: "claws",
+            name: "claws",
+            says: "It strikes fast and light, and leaves cuts. Claws do little to a steel door.",
+            strikes: (blow: 0.55, door: 0.4, every_s: 0.8, leaves: Cut),
+            hurts: ["bleeding"],
+        ),
+        (
+            id: "ram",
+            name: "a hard head",
+            says: "It rams. That is slow, but one blow is two of anything else's, and twice that on a door.",
+            strikes: (blow: 2.0, door: 4.0, every_s: 3.0, leaves: Nothing),
+            hurts: ["arm"],
+        ),
+    ],
+)

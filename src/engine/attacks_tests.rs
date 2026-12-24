@@ -74,7 +74,7 @@ fn an_attack_on_the_shipped_mall_from_its_warning_to_its_end() {
     assert_eq!(stage(&s), Some(Stage::Approach));
     let mut t = 0.0;
     while stage(&s) == Some(Stage::Approach) {
-        assert!(t < 60.0, "they never reached the door: {:?} for {outside:?}", attackers(&s));
+        assert!(t < 125.0, "they never reached the door: {:?} for {outside:?}", attackers(&s));
         s.step_for(0.25);
         t += 0.25;
     }

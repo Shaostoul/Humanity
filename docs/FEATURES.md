@@ -6325,6 +6325,12 @@ and kills, holes leak, and the word COMBAT stays on the screen in a server's wor
 and state, and a confirmation counts only for the two offers the person was looking at. Offers are made and confirmed in the
 game. Every message a player can send has to say whose things it can change. Code: `src/relay/handlers/trade_offers.rs`,
 `tests/whose_things_lint.rs`.
+**Attackers of a new kind each time (2026-12-23, alien invasions rung 6a):** whoever attacks the ship is a species made
+from lists of parts: a body, a skin, a weapon, a mind, what it came for. Never one like the last five, the same for everybody
+on a server, and always with at least two ways to deal with it. Its skin decides what to hit it with, and the words of each blow
+say so. A new part is a few lines in Notepad. Cheats > A species made from parts draws one, shows all there is to know of it and its
+code, and puts one in front of you. Still drawn as boxes. Data: `data/species/`; code:
+`crates/humanity-systems/src/species.rs`, `src/engine/species_card.rs`.
 **The crew who are hurt (2026-12-22, alien invasions rung 3b):** when the door gives, up to three of the crew
 are hurt and sit in the mall's food hall. Stand by one and press the Use key: one go of first aid
 (Forgiving), or the steps for bleeding, a bite or a broken arm with the reason for each (Realistic). 5 CR a

@@ -140,8 +140,8 @@
     // A creature's bite leaves these wounds, in this order.
     bite: ["bleeding", "bite_wound"],
 
-    // A blow with a thing in another person's hand, or a round of a gun, leaves these (people_blows.rs). Only on a server
-    // that is set to Combat.
+    // Its claws leave these. So does a blow with a thing in another person's hand, or a round of a gun, on a server that is set
+    // to Combat (people_blows.rs).
     cut: ["bleeding"],
 
     // FIRE. While you stand in a fire it takes `health_per_s` health a second

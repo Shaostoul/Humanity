@@ -1,0 +1,23 @@
+// HOW IT MOVES (one of a species' parts; what each line means is in origin.ron).
+(
+    slot: "moves",
+    parts: [
+        (
+            id: "runs",
+            name: "runs",
+            says: "It runs. The longer its legs, the faster.",
+            needs: ["legs"],
+            refuses: ["heavy"],
+            gives: ["fast"],
+            weight: 20,
+        ),
+        (
+            id: "walks",
+            name: "walks",
+            says: "It never hurries.",
+            needs: ["legs"],
+            down: 0.6,
+            answers: [(kind: Hide, says: "It only walks. Run, and it cannot catch you.")],
+        ),
+    ],
+)
