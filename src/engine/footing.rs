@@ -1528,7 +1528,7 @@ mod storey_tests {
         let floor = ship.floor.expect("the ship has a floor");
         let w = Aboard::of(ship);
         let mut at = Vec3::new(-3.0, EYE, 20.0);
-        let mut step = |at: Vec3, by: Vec3| {
+        let step = |at: Vec3, by: Vec3| {
             let to = wall_collision::resolve(at, at + by, wall_collision::PLAYER_RADIUS, &w.walls, &[]);
             assert!((to - at - by).length() < 1e-2, "something is in the way at {at}");
             let under = w.footing().floor_under(to, to.y - EYE).unwrap_or_else(|| panic!("no floor at {to}"));
