@@ -244,14 +244,17 @@ is unchanged and a lamp glows. Last, the Sun's glare is added and the one tone c
 One exposure cannot show a midnight street and the room behind a window in it: the room is two hundred times brighter, so it was a white
 hole. An eye there sees the lamp, the furniture and who is home, because the few cells that look at the window close down
 by themselves (that is what `sunlit` above already did for the Sun's light on things). So the present pass holds back what is more than `own.beyond`
-(8.0) times as bright as what the eye is used to, and leaves `own.keeps` (0.25) of every doubling past that
+(8.0) times as bright as what the eye is used to, and leaves `own.keeps` (0.1) of every doubling past that
 (`eye_own.rs`, `own_share`). By day nothing on the ground is that bright. An HDR display shows a
 lit window really brighter than the street, so there only half as much is held back.
 
-It goes by the pixel alone. The usual way in games, a blurred picture of the brightness that each part is corrected by ("local
-exposure"), keeps more of the fine contrast inside the window and costs a grid and a blur, but puts a dark or a bright rim round a window's edge
-wherever the blur is wrong. If rooms seen from outside look flat, that is the next step. Both numbers are
-estimates, set by eye on pictures of ten places (street, house front, square, ring, kitchen and noon). Showcase `{"eye_own":"0"}` shows bright things as a camera does.
+How far it closes down goes by the bright things round a spot, not by the spot alone: twelve looks over a disc a twentieth of the
+picture's height wide, in doublings, at what is itself bright. What is up to three times brighter or darker than that keeps all of
+its difference, so the chair stays dark in front of the lamp. This is what games call local exposure, without its fault: a blurred
+picture of the brightness puts a dark or a bright rim round a window's edge, and here the dark wall beside the window does not
+count, and nothing dimmer than a third of where it begins is touched. It costs nothing for the pixels that are not bright. (Until 2026-12-24 it went by
+the pixel alone, which left a quarter of the contrast too: seen from the street, rooms were flat bright panels.) Showcase
+`{"eye_own":"0"}` shows bright things as a camera does.
 
 ### 2.9 What an eye takes for white
 

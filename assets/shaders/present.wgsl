@@ -243,15 +243,48 @@ fn by_night(light: vec3<f32>, seen: vec3<f32>) -> vec3<f32> {
     return mix(rods * vec3<f32>(params.white[0].w, params.white[1].w, params.white[2].w), seen, cones);
 }
 
-// WHAT IS MUCH BRIGHTER THAN THE REST (2026-12-23, renderer/eye_own.rs): how much of its light is shown. The few cells that
+// WHAT IS MUCH BRIGHTER THAN THE REST (2026-12-24, renderer/eye_own.rs): how much of its light is shown. The few cells that
 // look at a lit window from a dark street close down by themselves, so the room in it keeps its things and its colours.
 // `keeps` is what is left of each doubling past where it begins.
-fn own_share(light: vec3<f32>, keeps: f32) -> f32 {
-    let y = dot(light, vec3<f32>(0.2126, 0.7152, 0.0722));
-    if (params.own.x <= 0.0 || y <= params.own.x) {
+const OWN_WEIGHTS: vec3<f32> = vec3<f32>(0.2126, 0.7152, 0.0722);
+// How far round a spot those cells look, as a share of the picture's height, and in how many places.
+const OWN_ROUND: f32 = 0.05;
+const OWN_LOOKS: i32 = 12;
+// So many times brighter or darker than what is round it a thing keeps all of the difference: the lamp in the
+// room is white, and the chair in front of it dark.
+const OWN_APART: f32 = 3.0;
+
+// The scene's light at a place in the picture: from the glow's own picture where there is one, which is smoother.
+fn own_light(uv: vec2<f32>) -> f32 {
+    if (params.flags.z > 0.0 && textureDimensions(bloom_tex).x > 1u) {
+        return dot(textureSampleLevel(bloom_tex, bloom_smp, uv, 0.0).rgb, OWN_WEIGHTS);
+    }
+    let size = vec2<f32>(textureDimensions(scene_tex));
+    let at = vec2<i32>(clamp(uv * size, vec2<f32>(0.0), size - vec2<f32>(1.0)));
+    return dot(light_out(textureLoad(scene_tex, at, 0).rgb), OWN_WEIGHTS);
+}
+
+fn own_share(light: vec3<f32>, uv: vec2<f32>, keeps: f32) -> f32 {
+    let begins = params.own.x;
+    let y = dot(light, OWN_WEIGHTS);
+    // The most it can be taken for is OWN_APART times itself, so nearly every pixel is done here.
+    if (begins <= 0.0 || y * OWN_APART <= begins) {
         return 1.0;
     }
-    return pow(y / params.own.x, keeps - 1.0);
+    let size = vec2<f32>(textureDimensions(scene_tex));
+    let wide = OWN_ROUND * vec2<f32>(size.y / size.x, 1.0);
+    // In doublings, and only of what is bright itself: the dark wall beside a window does not count, or the
+    // window would have a bright rim. The spot itself counts for a little, for when it is alone.
+    var sum = vec2<f32>(log2(y), 1.0) * 0.1;
+    for (var i = 0; i < OWN_LOOKS; i = i + 1) {
+        // Spread evenly over a disc, each a golden angle on from the last.
+        let turn = f32(i) * 2.39996;
+        let off = vec2<f32>(cos(turn), sin(turn)) * sqrt((f32(i) + 0.5) / f32(OWN_LOOKS));
+        let there = own_light(uv + off * wide);
+        sum = sum + vec2<f32>(log2(max(there, 1.0e-9)), 1.0) * smoothstep(0.5, 1.5, there / begins);
+    }
+    let round = clamp(exp2(sum.x / sum.y), y / OWN_APART, y * OWN_APART);
+    return pow(max(round / begins, 1.0), keeps - 1.0);
 }
 
 // The finished frame's light at a pixel: the scene, the glow, the Sun's glare and the look.
@@ -277,7 +310,7 @@ fn light_at(frag: vec2<f32>, keeps: f32) -> vec3<f32> {
         light = light + sun_glare_at(glare, frag / vec2<f32>(textureDimensions(scene_tex))) * textureLoad(sun_vis, vec2<i32>(0, 0), 0).r;
     }
     let seen = as_used_to(light);
-    return looked(by_night(light, seen) * own_share(light, keeps));
+    return looked(by_night(light, seen) * own_share(light, frag / vec2<f32>(textureDimensions(scene_tex)), keeps));
 }
 
 @fragment
