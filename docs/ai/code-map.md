@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2408 Rust files (1,104,993 lines) under `src/` and `crates/*/src/`; 247 JavaScript files (147,029 lines) under `web/`.
+2408 Rust files (1,104,993 lines) under `src/` and `crates/*/src/`; 247 JavaScript files (147,212 lines) under `web/`.
 
 ## Folders
 
@@ -2423,7 +2423,6 @@
 - `calendar-app.js` (1071): The Calendar, the website's page (web/pages/calendar.html): the mirror of the desktop's Main items: clockOf, cleanWords, calendars, occurrenceView, daysFrom, eventsOn, dayName, monthName (+60 more).
 - `colony-app.js` (137): THE WEBSITE'S COLONY PAGE: an example of the desktop app's Colony page (2026-12-20, the third of Main items: note, card, show, goToHash.
 - `colony-market.js` (234): THE MARKET CARD of the website's Colony page (2026-12-21, docs/design/colonies.md rung 3): what Main items: commas, figures, big, dollars, printedNumber, said, originLines, newestYear (+7 more).
-- `crafting-app.js` (145): Moved out of web/pages/crafting.html (2026-11-20) so the site's Content-Security-Policy can refuse
 - `dev-app.js` (309): The website's Dev page (web/pages/dev.html), beside the app's Dev (src/gui/pages/dev.rs): the Main items: el, button, say, copy, show, fromAddress, drawWeights, size (+14 more).
 - `dev-claude.js` (245): The website's Dev > Claude (2026-10-22): the web twin of the desktop app's Dev > Claude Main items: oneLine, journalTail, tier0Headings, ago, fill, T, getJson, getText (+7 more).
 - `devlog-app.js` (116): The Devlog page (web/pages/devlog.html): every release, newest first, one update card each, the Main items: createDevlog, followBar, bootInBrowser.
@@ -2490,6 +2489,7 @@
 - `widgets-hold-demo.js` (21): The Widget Playground's press-and-hold samples (/widgets): each fires a line of words and nothing Main items: say, fired.
 - `widgets-notices.js` (9): The Widget Playground's pop-up notices (/widgets): one of each kind, and nothing else happens.
 - `widgets-states.js` (23): The Widget Playground's "Button states, an earlier idea" (/widgets): a button whose border alone says Main items: now, become.
+- `workshop-app.js` (337): THE WEBSITE'S WORKSHOP: an example of the desktop app's Workshop page (2026-12-24, docs/design/ Main items: byId, t, el, timeWords, kindName, skillName, withCount, facts (+16 more).
 - `your-home-app.js` (56): THE WEBSITE'S YOUR HOME PAGE: an example of the desktop app's Your home page (2026-12-20, the second Main items: sectionsOf, heading.
 - `your-home-map.js` (635): WHERE YOU LIVE, on the website's Your home page (2026-12-23): the map of the ship's homes Main items: el, button, build, placePart, noKeyPart, chosenCard, field, findCard (+27 more).
 
@@ -2525,7 +2525,7 @@
 - `flash-limit.js` (507): shared/flash-limit.js: no video or moving picture on the website flashes more than about once in a second (2026-12-23), the Main items: Guard, shownPoint, lookOf, apart, fromRed, far, Limit, isNew (+16 more).
 - `friend-pass.js` (201): ── friend-pass.js ──────────────────────────────────────────────────────── Main items: friendPassMay, friendPassSerialOk, friendPassPreimage, passAudienceOk, friendPassFieldOk, friendPassParse, friendPassJson, isChoiceNoteText (+4 more).
 - `front-door.js` (174): The front door's rules and its update card (docs/design/front-door.md, 2026-11-02), shared by the Main items: plainWords, isReleasePage, cardLayout, slugOf, buildIndex, hits, search, firstHref (+3 more).
-- `game-example.js` (266): PLAY'S EXAMPLE PAGES on the website (2026-12-20, docs/design/top-menu-and-game-pages.md section 10): Main items: t, el, kg, count, section, meter, tile, itemMeta (+6 more).
+- `game-example.js` (259): PLAY'S EXAMPLE PAGES on the website (2026-12-20, docs/design/top-menu-and-game-pages.md section 10): Main items: t, el, kg, count, section, meter, tile, itemMeta (+6 more).
 - `glossary.js` (417): HumanityOS Glossary, Inline term definitions Main items: settle, take, loadGlossary, namedWithoutSpaces, cut, define, getEntry, positionTooltip (+4 more).
 - `ground.js` (196): What lies behind the pages, drawn: a pattern or a picture under every panel, a tint over it, and the boxes Main items: stored, add, remove, file, image, read, variables, lay (+4 more).
 - `group-report.js` (359): ── group-report.js ─────────────────────────────────────────────────────── Main items: say, sayN, groupReportFoundBadge, groupReportArrivedLine, groupReportCountTitle, groupReportRemoveConfirm, utf8Length, hasFile (+15 more).
@@ -2534,7 +2534,7 @@
 - `home-map.js` (536): THE MAP OF THE SHIP'S HOMES (2026-12-23): a ring of the ship laid flat, every plot on it free or taken, Main items: makePlan, plotOfId, address, plotAt, round, walkMetres, states, nextFree (+26 more).
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (26305): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (26303): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (626): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (283): The website's icons, one drawing each, and how they are drawn. Main items: lookOf, same, make, grow, layer, filterOf, rules.
 - `kept-files.js` (375): ── kept-files.js ───────────────────────────────────────────────────────── Main items: say, cryptoOf, mbWords, sizeWords, capMb, capBytes, setCapMb, req (+16 more).

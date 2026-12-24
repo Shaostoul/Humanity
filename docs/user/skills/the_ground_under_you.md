@@ -519,7 +519,7 @@ slope debris have been added.
 - **For tonnes instead of kilograms** there is a mining tug, which brings
   about 8 t a trip from M-12, and a share of the ship's own hauler, which
   costs you nothing: both are on the same Mining panel. The tug is built
-  by the Dock printer, on the Avatar page's Crafting section.
+  by the Dock printer, on the Workshop page.
 - **Mining alone teaches nothing.** The drone works by itself, so it no
   longer raises your skill. Mining and quarrying rises when you collect
   stone, clay, sand or ore yourself (`data/skills/practice.json`).

@@ -291,7 +291,7 @@ source beside the game's**, so the card can show both. All proposed:
 - **Assembled things** (a truck, a pump, a computer) keep a recipe: so many kilograms of steel, aluminium,
   rubber and glass, and the parts that are not printed (motor, circuit board, bearings, cable). The
   machine that assembles prints what it needs as it goes.
-- **The queue:** a printer works down a list a person puts together from the Crafting column's own list of
+- **The queue:** a printer works down a list a person puts together from the Workshop page's own list of
   things to make, or keeps so many of something in stock, as machines do today. It runs while they are away on the
   power the home can spare.
 - **As built (rung 3):** every machine that works by itself has a list, the refinery and the mill as well as the
@@ -302,7 +302,7 @@ source beside the game's**, so the card can show both. All proposed:
 
 - **As built (rung 6): the dock's printer** makes the 21 vehicles that are not kits and the tug, 5 t an hour, taking the same
   bill of materials the vehicle factory did. It is the ship's: it stands at the dock, on nobody's plot, and it is in the list
-  of machines on the Crafting page like the home's own, its power the ship's. A pickup is 24 minutes at the real speed. What it finishes parks at the
+  of machines on the Workshop page, in the colony's laboratory, its power the ship's. A pickup is 24 minutes at the real speed. What it finishes parks at the
   home's berth; when the berth is full it waits, saved, and takes the next free place. The vehicle factory on the home's plot is gone.
 
 ## 6. What is not printed, and why

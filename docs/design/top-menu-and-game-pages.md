@@ -543,7 +543,7 @@ job, and the banner says so with a link to it.
   `BASE_OUTFIT_CLO`); the backpack the start's kit; How your home stands the start's home, its
   furniture and machines room by room; Home storage the home's rooms and what each keeps; then the
   garden's grow areas, the asteroids, the vehicles, the opening quest with its steps, the fleet's
-  ledger and the recipe book (`crafting-app.js`, searchable).
+  ledger (and the recipe book until 2026-12-24, when it went to the Workshop, section 11).
 - **The data** is `data/game_example.json`, written by `scripts/gen-game-example.js` from the
   files the game reads (its header names each): the default start in `data/homes/starts.ron`,
   its kit weighed in `data/items.csv`, its household's `data/machines/home_cell.ron` over the

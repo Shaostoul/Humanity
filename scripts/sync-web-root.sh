@@ -64,9 +64,11 @@ rm -f "$DST/civilization.html" "$DST/pages/civilization-app.js" "$DST/pages/miss
 # browser that registered the old one finds it gone at its next update check and lets it go.
 rm -f "$DST/shared/sw.js"
 # Retired 2026-12-19: the Crafting page folded into Inventory (its recipe book is the Play page's
-# Crafting tab, still drawn by pages/crafting-app.js); /crafting went with no redirect (CLAUDE.md
+# Crafting tab until 2026-12-24); /crafting went with no redirect (CLAUDE.md
 # 2026-10-19).
 rm -f "$DST/crafting.html"
+# Retired 2026-12-24: the recipe book became the Workshop page (workshop.html, pages/workshop-app.js).
+rm -f "$DST/pages/crafting-app.js"
 # Retired 2026-12-19: the Inventory page became the website's Play page (/play, pages/play-app.js),
 # when the desktop's Inventory, Crafting and Quests pages folded into Play; /inventory went with no
 # redirect (CLAUDE.md 2026-10-19).

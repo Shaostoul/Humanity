@@ -36,7 +36,7 @@ fn the_layout_file_gives_the_columns_a_window_has_room_for() {
     assert!(!broken(|l| l.columns[0].id = "recipes".into()), "a column twice");
     assert!(!broken(|l| drop(l.columns.pop())), "a column missing");
     assert!(!broken(|l| l.columns[1].least = 40.0), "a column too narrow to read");
-    assert!(!broken(|l| l.columns[2].title = "workshop.col_nothing".into()), "a heading with no words");
+    assert!(!broken(|l| l.columns[2].title = "no words".into()), "a heading with no words");
 }
 
 /// Every recipe's bench is in one part and only one: the machines the ship shares in the colony's laboratory, and

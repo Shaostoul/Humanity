@@ -39,7 +39,7 @@ server's shared world.
 
 ### The loop, step by step
 
-1. **Choose a piece.** The Avatar page's Crafting section lists the blueprints; Build sets
+1. **Choose a piece.** The Workshop page lists the blueprints; Build sets
    `GuiState.acting.pending_build` (`src/gui/pages/crafting.rs:492`) and `build_place::frame` puts the
    blueprint in hand (`BuildPlacing`). A building ability does the same from its cast: the
    Campfire ability's `builds` column names the `campfire` blueprint, and the engine publishes

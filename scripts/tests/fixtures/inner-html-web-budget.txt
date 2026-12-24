@@ -18,7 +18,6 @@
 1 web/chat/chat-warnings.js
 2 web/chat/crypto.js
 7 web/pages/calendar-app.js
-2 web/pages/crafting-app.js
 1 web/pages/donate-app.js
 6 web/pages/files-folder.js
 4 web/pages/home-app.js

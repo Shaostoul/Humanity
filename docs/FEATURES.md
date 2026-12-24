@@ -3819,7 +3819,7 @@ ones in order (`play::across`: three on a 1280 wall, Crafting under You), and on
 two fit does the page show one at a time with a button per column (`widgets::one_pane::chosen_keys`).
 The fleet column opens on a stock table: each kind the fleet's ledger counts
 (`data/ship/fleet_ledger.ron`), what the fleet has of it (∞ while the server's supply is unlimited)
-and what you used of it or gave, with its worth. The Crafting column is the recipe book, the Crafting
+and what you used of it or gave, with its worth. The Crafting column was the recipe book, the Crafting
 page folded in (its kind picker, the recipe list in two lines when narrow, the chosen recipe's card,
 the queue). The same day these columns became the Play page's, with Your home's and the quests'
 sections (the Play entry above).
@@ -7163,7 +7163,7 @@ casting the sun's shadow, and behind whatever stands in front of them); the cele
 (`engine/planet_build.rs`). The piece in hand on a planet is drawn in the scene pass, on top and without a
 shadow, as a preview. On a planet a piece is built from what the player CARRIES (the home's storage is in
 orbit; the hint under the crosshair says what is missing), a station built there is on no power grid until
-its own site makes power (the home's grid is in orbit; the Crafting page says so), and the stations that
+its own site makes power (the home's grid is in orbit; the Workshop page says so), and the stations that
 count for crafting are the ones where the player is: aboard, the home's machines and pieces built in the
 home; at a planet site, that site's built stations; elsewhere, none (`engine/built_uses.rs`
 `publish_stations`, `CraftingSystem::station_unpowered_at`). Building refuses, with a plain hint, in open
@@ -7414,7 +7414,7 @@ carry their stages. The headless soak's routine report lists each try at a skill
 `scripts/tests/skills-practice-web.test.js`.
 
 Before rung 1: 20 skills across 5 categories, XP curves, level-up notifications. **Registered, ticks live** (`SkillSystem` is NOT in `DEFERRED_SYSTEMS` -- this "NOT registered" note was stale, corrected 2026-07-01). A separate, unused `Skill`/`add_practice` in `crates/humanity-systems/src/skills/learning.rs` (removed) had zero callers and is gone (checked against the code 2026-12-16: `crates/humanity-systems/src/skills/` holds `mod.rs` and `quality.rs`).
-- Native: `crates/humanity-systems/src/skills/mod.rs`, `crates/humanity-systems/src/skills/quality.rs`, `src/engine/practice_view.rs`, `src/engine/skills_mirror.rs` (the rows the Skills section and the Crafting page read, built only on a frame that draws one of them and kept while the player's skills, the skill data and the language hold, 2026-11-21)
+- Native: `crates/humanity-systems/src/skills/mod.rs`, `crates/humanity-systems/src/skills/quality.rs`, `src/engine/practice_view.rs`, `src/engine/skills_mirror.rs` (the rows the Skills section and the Workshop page read, built only on a frame that draws one of them and kept while the player's skills, the skill data and the language hold, 2026-11-21)
 - Data: `data/skills/skills.csv`, `data/skills/families.json`, `data/skills/stages.json`, `data/skills/practice.json`, `data/skills/xp_curve.json`, `data/skills/practice_quality.json`, `data/skills/guides.json`
 
 ### AI Behaviors
@@ -7550,7 +7550,7 @@ Rung 5 of docs/design/ore-to-parts.md.
 ### The tug, the dock's printer and the ship's hauler (2026-12-22)
 Rung 6 of docs/design/ore-to-parts.md: tonnes instead of kilograms.
 - **The mining tug**: a 300 kg craft printed at the dock that brings home about 8 t of rock a trip, less from further out, where the drone brings 85 kg. The Mining panel chooses which one flies. Its propellant is your home's own water, on Realistic. `data/mining/drones.ron`.
-- **The dock's printer** makes whole vehicles from their materials, 5 t an hour, asked for on the Crafting page. It is the ship's, so it takes no room at home, and what it finishes parks by your home or waits for a free place there.
+- **The dock's printer** makes whole vehicles from their materials, 5 t an hour, asked for in the Workshop's colony's laboratory. It is the ship's, so it takes no room at home, and what it finishes parks by your home or waits for a free place there.
 - **Your share of the ship's hauler**: choose a kind of rock on the Mining panel, and what was in 10 t of it comes to your home storage by the freight door with every load, while you are away too, until you hold 1,000 t. `data/mining/hauler.ron`.
 - Native: `crates/humanity-systems/src/mining.rs`, `crates/humanity-systems/src/hauler.rs`, `crates/humanity-systems/src/crafting/mod.rs`, `src/engine/sim_boot.rs` (`park_arrivals`), `src/engine/home_spawn.rs` (`spawn_shared_machines`), `src/gui/pages/inventory.rs`
 - Tests: `mining_costs_tests.rs`, `hauler_tests.rs`, `the_docks_printer_builds_vehicles_by_itself_by_their_weight`, `what_the_docks_printer_finished_parks_beside_what_stands_there`

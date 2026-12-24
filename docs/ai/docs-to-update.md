@@ -34,10 +34,10 @@ from the Avatar page, which now has three columns: You, Quests and the fleet, an
 Your workshop (by hand, and a home's own benches) and The colony's laboratory (the big machines everyone shares, such
 as the dock's printer with the vehicles). Structures (walls, a campfire) are in Your workshop, among the recipes' kinds.
 
-- Then out of date: every guide that says "the Avatar page's Crafting section" (about 40 places in `docs/user/skills/`
-  and `docs/user/creating/`: `git grep -n "Crafting section" docs/user`), which is now "the Workshop page"; the
-  sources at their ends that name `src/gui/pages/crafting.rs` are still right. Then `node scripts/build-library.js`.
-- `data/gameplay/activities.json` and `docs/design/` name Avatar's Crafting in passing.
+- Done in the same change: every guide that said "the Avatar page's Crafting section" now says "the Workshop page"
+  (`docs/user/skills/`, `docs/user/creating/`, `docs/design/`), by the phrase alone. Worth a read: a sentence that says
+  where on the page something stands ("on the right", "the column").
+- `data/gameplay/activities.json` and `data/help/topics.json`'s other topics name crafting in passing.
 - `data/i18n/zh/`: the Workshop's words (`workshop.*`, `nav.workshop`), the help topic `workshop` (it was `crafting`),
   Avatar's topic and hints, and the quest steps that say where to craft.
 
