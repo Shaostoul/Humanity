@@ -9150,6 +9150,7 @@ window.HOS_I18N_EN = {
     "current_version": "This version: v{{version}}",
     "declined": "{{version}} was not confirmed in Android's window, so nothing changed. Tap Install when you are ready.",
     "dev_build": "This is a developer's build (it runs from a source folder, or a script started it for a test), so it never updates by itself. Download on the line still works.",
+    "does_not_run": "The new version does not run on this computer, so the version you have stays. Nothing changed. Please tell us on the Bugs page, with the small line shown here.",
     "download": "Download",
     "download_gone": "The downloaded file is no longer there. Download it again.",
     "download_hint_desktop": "Downloads the new version and checks it before it takes the place of this one; then Restart to apply starts it. Your files stay.",
@@ -9273,6 +9274,8 @@ window.HOS_I18N_EN = {
     "versions_install_hint": "Downloads this version and checks it before it takes the place of the one you have; then Restart to apply starts it. Your files stay.",
     "versions_none": "Press Check now to see the versions there are.",
     "versions_phone": "Android does not install an older version over a newer one (a rule of Google's, the platform holder), so the phone app offers only the newest version.",
+    "went_back": "You went back from {{version}} to this version, so {{version}} is not installed by itself again. You can still choose it in the list of versions. The copy of your files and saves from that moment is in {{folder}}.",
+    "went_back_by_hand": "The version you had before {{version}} is back in its place, so {{version}} is not installed by itself again. You can still choose it in the list of versions.",
     "whats_new": "What's new",
     "whats_new_close_hint": "Closes the notes. Close on the line at the bottom hides them for good.",
     "whats_new_hint": "Shows what changed in this version, in the release's own words.",
@@ -9319,7 +9322,6 @@ window.HOS_I18N_EN = {
       "not_in_releases": "Version {{version}} not found in releases",
       "not_installed": "Failed to install update binary: {{error}}",
       "not_listed": "this release's signed manifest does not list {{file}}",
-      "not_moved": "Could not move the download into place: {{error}}",
       "not_renamed": "Failed to rename current exe to .old: {{error}}",
       "not_replaced": "Failed to replace executable: {{error}}",
       "not_update_file": "{{path}} is not an update file",
@@ -9343,6 +9345,10 @@ window.HOS_I18N_EN = {
       "the_signature": "the release signature: {{error}}",
       "too_large": "{{url}} is larger than {{bytes}} bytes, too large for a release manifest or its signature",
       "too_small": "Downloaded file too small ({{bytes}} bytes, expected > {{least}} bytes). Aborting update.",
+      "trial_ended": "the new version stopped at once, with code {{how}}",
+      "trial_not_started": "the new version could not be started: {{error}}",
+      "trial_other": "the new version answered something else: {{said}}",
+      "trial_too_long": "the new version did not answer within {{seconds}} seconds",
       "verify_failed": "Release verification FAILED: refusing to install. {{why}}",
       "version_not_found": "Version {{version}} not found"
     }
@@ -9701,6 +9707,7 @@ window.HOS_I18N_EN = {
     "tray_crash_log": "Open the crash log",
     "tray_crash_report": "Report this crash",
     "tray_crashed": "Project Universe stopped unexpectedly",
+    "tray_go_back": "Go back to the version before",
     "tray_lock": "Lock your identity",
     "tray_locked": "Your identity is locked",
     "tray_open_chat": "Open Chat",
@@ -13428,6 +13435,15 @@ window.HOS_I18N_EN = {
     "watch_name_hint": "Opens this person's stream here.",
     "watching_now": "Watching",
     "watching_now_hint": "This is the stream you are watching, above."
+  },
+  "way_back": {
+    "failed": "HumanityOS did not go back: {{why}}\n\nVersion {{version}} is still in place, and your files are as they were.",
+    "no": "No",
+    "no_nothing": "No: nothing changes.",
+    "no_start": "No: HumanityOS {{version}} starts as usual.",
+    "question": "HumanityOS {{version}} came with an update and has stopped unexpectedly more than once on this computer.\n\nGo back to version {{before}}, the one you had before it?\n\nYes: HumanityOS closes and opens as {{before}}. Before that, a copy of your files, saves and messages is made in\n{{folder}}\nWhat you made with {{version}} stays on this computer, but {{before}} may not be able to read all of it. {{version}} is not installed by itself again.\n\n{{no}}",
+    "title": "HumanityOS: go back to the version before?",
+    "yes": "Yes, go back"
   },
   "weather": {
     "calm": "calm",

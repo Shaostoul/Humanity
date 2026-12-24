@@ -31,6 +31,8 @@ pub const QUIT: &str = "quit";
 pub const UNMUTE: &str = "unmute";
 /// After a crash: start the game with the simplest settings, open the crash log, report the crash.
 pub const PLAY_SIMPLEST: &str = "play:simplest";
+/// After two in a row: go back to the version before this one, asked first.
+pub const GO_BACK: &str = "crash:go_back";
 pub const CRASH_LOG: &str = "crash:log";
 pub const CRASH_REPORT: &str = "crash:report";
 /// The "Project Universe stopped unexpectedly" line (never clickable).
@@ -60,6 +62,9 @@ pub struct Look {
     /// The game's crashes in a row since it last ended well (0: none); its lines show while it is
     /// not running.
     pub crashes: u8,
+    /// This version came with an update and has never ended well, and the one before it is still there
+    /// (src/updater/way_back.rs): after crashes in a row the menu offers to go back to it.
+    pub can_go_back: bool,
 }
 
 impl Look {
@@ -108,6 +113,9 @@ impl Look {
             if more {
                 lines.push(item(PLAY_SIMPLEST, t("base.tray_play_simplest"), true));
             }
+            if more && self.can_go_back {
+                lines.push(item(GO_BACK, t("base.tray_go_back"), true));
+            }
             lines.push(item(CRASH_LOG, t("base.tray_crash_log"), true));
             if more {
                 lines.push(item(CRASH_REPORT, t("base.tray_crash_report"), true));
@@ -135,7 +143,7 @@ impl Look {
     /// Does the menu for `self` differ from the one for `other`? (The count changes only the
     /// picture and the tooltip.)
     pub fn menu_differs(&self, other: &Look) -> bool {
-        self.muted != other.muted || self.locked != other.locked || self.playing != other.playing || self.crashes != other.crashes
+        self.muted != other.muted || self.locked != other.locked || self.playing != other.playing || self.crashes != other.crashes || self.can_go_back != other.can_go_back
     }
 
     /// The dot (notices waiting) and the muted mark.
@@ -178,6 +186,8 @@ pub enum Action {
     Play,
     /// Start the game with the simplest settings, for this run only (after crashes in a row).
     PlaySimplest,
+    /// Ask whether to go back to the version before this one, and do it on a yes.
+    GoBack,
     /// Open the log that says why the game stopped.
     CrashLog,
     /// Report the crash: the Bugs page, the log ready to attach, nothing sent until the person sends it.
@@ -201,6 +211,7 @@ pub fn action(id: &str, file: &File) -> Option<Action> {
     match id {
         PLAY => Some(Action::Play),
         PLAY_SIMPLEST => Some(Action::PlaySimplest),
+        GO_BACK => Some(Action::GoBack),
         CRASH_LOG => Some(Action::CrashLog),
         CRASH_REPORT => Some(Action::CrashReport),
         OPEN_CHAT => Some(Action::OpenChat),

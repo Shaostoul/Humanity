@@ -198,9 +198,19 @@ The whole story, line by line: [The icon beside the clock](the-icon-beside-the-c
 ## If HumanityOS will not open after an update (computers)
 
 HumanityOS updates itself, and it keeps the version you had before in the same folder. If the new one
-does not open, or closes again at once, you can put the old one back yourself. These steps are for
-Windows; on a Mac or on Linux the kept version's name ends in `.old` too. *(Checked against the code on
-2026-12-23. HumanityOS does not go back by itself yet.)*
+closes again by itself, you can go back:
+
+- **From the icon beside the clock**: after it has closed by itself twice, right-click the icon and choose
+  **Go back to the version before**.
+- **Without the icon**: open HumanityOS again. At the third try it asks whether to go back, before it opens.
+
+It always asks first. When you press **Yes**, it first makes a copy of your files, saves and messages, and the
+question says in which folder. What you made with the newer version stays on your computer, but the older
+one may not be able to read all of it; that is what the copy is for. The version you went back from is not
+installed by itself again.
+
+**If nothing opens at all**, put the old one back yourself. These steps are for Windows; on a Mac or on
+Linux the kept version's name ends in `.old` too.
 
 1. If its icon stands beside the clock, right-click it and choose **Quit HumanityOS**.
 2. Open the folder HumanityOS is in. Two files there have almost the same name: the program, called
@@ -222,10 +232,6 @@ in your own user folder, so the new copy finds them. (If you chose to keep every
 the new folder's files into your old folder instead, and let Windows replace the ones that are there.)
 
 Then please tell us which version it was, on the Bugs page, so that it can be held back for everyone else.
-
-**When you choose a version yourself** in Settings > Updates, press **Install** once, and leave **Check now**
-alone from just before that until the download is done. In today's versions, pressing the two close together can
-start two downloads that mix up in one file, and then the new version may not open. A fix is on its way.
 
 ---
 

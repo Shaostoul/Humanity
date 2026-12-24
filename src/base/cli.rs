@@ -85,7 +85,26 @@ fn other_version(client: Client, theirs: &str, game: bool) -> Result<Option<Clie
     if game || !older_version(theirs, VERSION) {
         return Ok(Some(client));
     }
-    let mut client = client;
+    ask_to_stop(client, theirs)?;
+    Ok(None)
+}
+
+/// Stop the base service for this person and folder, whatever its version, and wait until it is gone
+/// (going back to the version before, src/updater/way_back.rs, whose program then starts its own). `Ok` when
+/// none runs.
+pub fn stop_and_wait() -> Result<(), String> {
+    let addr = address().map_err(|e| format!("the pipe's address could not be made: {e}"))?;
+    match Client::reach(&addr, VERSION) {
+        Ok(Reached::Welcome(client)) => ask_to_stop(client, VERSION),
+        Ok(Reached::OtherVersion { client, version, .. }) => ask_to_stop(client, &version),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(format!("the base service could not be reached: {e}")),
+    }
+}
+
+/// Ask the base service `client` reaches, of version `theirs`, to stop, and wait until it has let go of the
+/// pipe.
+fn ask_to_stop(mut client: Client, theirs: &str) -> Result<(), String> {
     match client.ask(&ToBase::Stop) {
         Ok(FromBase::Stopping) => {}
         other => return Err(format!("the base service of version {theirs} answered Stop with {other:?}")),
@@ -96,7 +115,7 @@ fn other_version(client: Client, theirs: &str, game: bool) -> Result<Option<Clie
     let until = Instant::now() + STOP_WAIT;
     loop {
         match Client::reach(&addr, VERSION) {
-            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(()),
             _ if Instant::now() >= until => return Err(format!("the base service of version {theirs} did not stop within {} s", STOP_WAIT.as_secs())),
             _ => std::thread::sleep(Duration::from_millis(50)),
         }

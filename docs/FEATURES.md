@@ -1547,9 +1547,9 @@ the game; "Keep HumanityOS running in the background" (off by default, needs the
 base service beside the clock after it, with Stay connected's duty. A close from another program
 (taskkill) quits the game, saved. When the game stops unexpectedly (any exit code but 0) the icon
 stays and says so, offering Start Project Universe again and Open the crash log; after two crashes in
-a row, also Start with the simplest settings (`--simplest`: the lowest graphics for that run only,
-never saved) and Report this crash (the Bugs page in a window of its own, Send my log open). No icon
-for a base service a script started (`HUMANITY_TRAY=1` asks for one). Until 2026-12-15 the game
+a row, also Go back to the version before (after an update that never worked here), Start with the
+simplest settings (`--simplest`: the lowest graphics for that run only, never saved) and Report this
+crash (the Bugs page in a window of its own, Send my log open). No icon for a base service a script started (`HUMANITY_TRAY=1` asks for one). Until 2026-12-15 the game
 itself hid in the tray ("Closing the window keeps HumanityOS running in the tray"), retired with the
 base service.
 - Native: `src/base/tray.rs` (the icon, its clicks; `tray-icon` 0.28), `src/base/mod.rs` (`tray_line`,
@@ -3289,6 +3289,19 @@ and the remaining rungs: `docs/design/platforms.md`, rung A2). Not yet run on a 
   `hold_tests.rs`, `phone_tests.rs`, `crates/humanity-protocol/src/release_hold_tests.rs`,
   `src/release_update.rs` tests, `scripts/tests/program-fingerprint.test.js`, `data-manifest.test.js`,
   `build-android.test.js`, `publish-release.test.js`.
+
+### An update that does not work on this computer is left out, or left again (2026-12-23)
+Computers only. A downloaded version is started once before it goes in, and stays out when it does not run
+here; one that keeps stopping can be left for the version before, always after a question in the system's own
+window, and with a copy of the person's files, saves and messages made first.
+- The trial run: `src/updater/trial.rs` (`HumanityOS --runs-here`, answered first in `src/main.rs`); each
+  release's programs are asked the same as they are built (`.github/workflows/build-desktop.yml`).
+- The way back: `src/updater/way_back.rs` (`HumanityOS --way-back`): offered by the icon beside the clock after
+  two crashes in a row, and by the game at its third start in a row without a good end; the copy goes into
+  `backups/before-going-back-from-<version>/`; Settings > Updates names the version left.
+- Design: `docs/design/updater.md`, "Going back to the version before". The person's guide:
+  `docs/user/getting-started.md`, "If HumanityOS will not open after an update". Checks: `trial_tests.rs`,
+  `way_back_tests.rs`, `desktop_tests.rs`.
 
 ### The native app on Android, rung A4: staying connected while closed (2026-11-20)
 Settings, Notifications, "Stay connected while HumanityOS is closed" (phone only, off by default; the

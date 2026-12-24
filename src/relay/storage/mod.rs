@@ -2365,33 +2365,6 @@ impl Storage {
             info!("Migration: added the forwarded MB a day limit (roles)");
         }
 
-        // ── 2026-12-23: both streaming settings start on (BUG-702) ──
-        // The server's Stream switch and a role's used to start off, and Go Live asked neither, so
-        // an "off" stored before it did says nothing about what an owner wants. A column that still
-        // has the old default (0 or none) is made again with the new one, on; a column with the new
-        // default keeps whatever is saved in it. TO BE TAKEN OUT once both live servers have started
-        // with it (docs/BUGS.md, BUG-702). `tests`: live_access_tests.rs
-        // `both_streaming_settings_start_on_and_an_off_saved_since_stays`.
-        let starts_on = |table: &str, column: &str| -> Result<bool, rusqlite::Error> {
-            let default: Option<String> =
-                conn.query_row("SELECT dflt_value FROM pragma_table_info(?1) WHERE name = ?2", [table, column], |r| r.get(0))?;
-            Ok(default.as_deref() == Some("1"))
-        };
-        if !starts_on("server_settings", "video_streaming_enabled")? {
-            conn.execute_batch(
-                "ALTER TABLE server_settings DROP COLUMN video_streaming_enabled;
-                 ALTER TABLE server_settings ADD COLUMN video_streaming_enabled INTEGER NOT NULL DEFAULT 1;"
-            )?;
-            info!("Migration: the server's Stream switch starts on");
-        }
-        if !starts_on("roles", "can_stream")? {
-            conn.execute_batch(
-                "ALTER TABLE roles DROP COLUMN can_stream;
-                 ALTER TABLE roles ADD COLUMN can_stream INTEGER NOT NULL DEFAULT 1;"
-            )?;
-            info!("Migration: every role's Stream starts on");
-        }
-
         // Seed the 5 built-ins. Runs AFTER the ALTERs above so every
         // column exists on both fresh and upgraded DBs. INSERT OR IGNORE
         // → existing built-ins (already backfilled above on an upgrade)
