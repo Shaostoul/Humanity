@@ -185,7 +185,7 @@ function colours(held) {
   const icons = own.filter((e) => e.closest('.hos-col'));
   const of = (e) => (!held ? document.getElementById('hos-corner-tip') : icons.includes(e) ? lines[icons.indexOf(e)] : rows.find((r) => r.lastChild.textContent === e.getAttribute('data-tip-desc')));
   return own.map((e) => {
-    const card = of(e), want = ground(e), r = e.getBoundingClientRect(), here = { name: e.getAttribute('data-tip') || e.getAttribute('aria-label'), want, x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 };
+    const card = of(e), want = ground(e), r = e.getBoundingClientRect(), here = { name: e.getAttribute('data-tip') || e.getAttribute('aria-label'), want, x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2, own: S.contrast(rgb(getComputedStyle(e).color), want) };
     if (!card || card.hidden) return here;
     const is = rgb(getComputedStyle(card).backgroundColor), words = [...card.querySelectorAll('b, span:not(.hos-i)')].filter((w) => w.textContent);
     return Object.assign(here, { is, reads: Math.min(...words.map((w) => S.contrast(rgb(getComputedStyle(w).color), is))), edge: getComputedStyle(card).borderTopColor });
@@ -206,6 +206,8 @@ test('a tooltip is in its button\'s own colours, under the pointer and with Tab 
     await point(c.x, c.y);
     const now = (await run(colours, false))[k];
     right('under the pointer', now);
+    // 2026-12-24, seen in a picture: the clock's figures went a link's orange on its red.
+    assert.ok(now.own >= 4.45, `under the pointer: what is on ${now.name} itself is ${now.own.toFixed(2)} to 1`);
     seen.add(now.want.join());
   }
   assert.ok(seen.size >= 12, 'of many colours: ' + [...seen].join(' | '));

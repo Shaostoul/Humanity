@@ -1278,7 +1278,7 @@
     .hos-corner-page .hos-i, .hos-corner-page .hos-i svg { width: 20px; height: 20px; flex: none; }
     .hos-corner-page:hover { background: var(--realm-under); color: var(--realm-on-under); outline: var(--hover-outline-width, 1px) solid var(--realm-on-under); outline-offset: -1px; }
     .hos-corner-page:focus-visible { background: var(--realm-under); color: var(--realm-on-under); outline: 2px solid var(--realm-on-under); outline-offset: -2px; }
-    .hos-corner-page[aria-current] { background: var(--realm); box-shadow: inset 4px 0 0 var(--realm-bright); color: var(--realm-on); }
+    .hos-corner-page[aria-current] { background: var(--realm); box-shadow: inset 4px 0 0 var(--realm-bright); color: var(--realm-on); --tip-edge: var(--realm-bright); }
     .hos-corner-page[aria-current]:focus-visible { outline-color: var(--realm-on); }
     .hos-col[data-corner$="right"] .hos-corner-page[aria-current] { box-shadow: inset -4px 0 0 var(--realm-bright); }
     .hos-corner-page[hidden] { display: none; }
@@ -1293,9 +1293,6 @@
        2026-12-24, the operator: "Color code the tooltips to its button."): --tip, --tip-ink and --tip-quiet
        are tipColours' (below), --tip-edge the control's, its corner's colour or its yellow. */
     .hos-sec, .hos-col, .hos-bar-tabs, .hos-band-back, .hos-band-forward { --tip-edge: var(--realm); }
-    .hos-band-clock, .hos-band-door, .hos-corner-page[aria-current] { --tip-edge: var(--realm-bright); }
-    .hos-band-wip, .hos-band-lang { --tip-edge: var(--warning); }
-    .hos-band-bell { --tip-edge: var(--warning-deep); }
     .hos-tip-line { position: fixed; z-index: var(--z-tooltip); pointer-events: none; box-sizing: border-box; display: flex; align-items: center; gap: 14px; width: max-content; padding: 6px 14px; font-size: 13px; line-height: 1.35; background: var(--tip, var(--bg-card)); border: 1px solid var(--tip-edge, var(--border)); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(0,0,0,0.55); } /* theme-exempt: a hint is dark in both themes */
     .hos-tip-line[hidden] { display: none; }
     .hos-tip-line.hos-tip-right { flex-direction: row-reverse; text-align: right; }
@@ -1394,7 +1391,8 @@
        operator: "the go into world being download is good but, it's flipped wrong"). */
     .hos-band-wip, .hos-band-lang, .hos-band-bell, .hos-band-door { clip-path: polygon(0 0, calc(100% - var(--hos-sh)) 0, 100% 100%, var(--hos-sh) 100%); }
     .hos-band-wip::before, .hos-band-lang::before, .hos-band-bell::before, .hos-band-door::before { clip-path: polygon(calc(var(--hos-cb-e) * 2.4142) var(--hos-cb-e), calc(100% - var(--hos-sh) - var(--hos-cb-e) * 0.4142) var(--hos-cb-e), calc(100% - var(--hos-cb-e) * 2.4142) calc(100% - var(--hos-cb-e)), calc(var(--hos-sh) + var(--hos-cb-e) * 0.4142) calc(100% - var(--hos-cb-e))); }
-    .hos-band-clock, .hos-band-door { --hos-band: var(--realm); color: var(--realm-on); }
+    .hos-band-clock, .hos-band-door { --hos-band: var(--realm); color: var(--realm-on); --tip-edge: var(--realm-bright); }
+    a.hos-band-clock:hover, a.hos-band-door:hover { color: var(--realm-on); } /* not a link's orange, which is lost on the red */
     .hos-band-clock { margin-left: calc(-1 * var(--hos-sh)); padding: 0 calc(var(--hos-sh) / 2 + 0.6em + 4px); }
     .hos-band-clock[hidden] { display: none; }
     /* Back and Forward after it, each a step darker (13.29, 2026-12-23, the operator: "We should have this fade
@@ -1406,7 +1404,7 @@
     .hos-band:disabled { background: var(--hos-band); cursor: default; }
     .hos-band:disabled .hos-i { opacity: 0.4; }
     .hos-band-clock time { font-family: var(--font-mono, ui-monospace, Consolas, monospace); font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .hos-band-wip { --hos-band: var(--warning); margin-right: calc(-1 * var(--hos-sh)); width: calc(var(--hos-sh) + 1.4142 * (1.2em + 8px)); padding: 0; }
+    .hos-band-wip { --hos-band: var(--warning); --tip-edge: var(--warning); margin-right: calc(-1 * var(--hos-sh)); width: calc(var(--hos-sh) + 1.4142 * (1.2em + 8px)); padding: 0; }
     .hos-band-wip .hos-wip-letters { transform: rotate(45deg); font-weight: 700; white-space: nowrap; }
     .hos-band-door { margin-left: calc(-1 * var(--hos-sh)); width: calc(var(--hos-sh) + 64px); padding: 0 calc(var(--hos-sh) / 2); }
     .hos-band-door .hos-i, .hos-band-door .hos-i svg, .hos-band-lang .hos-i svg, .hos-band-bell .hos-i svg { width: 20px; height: 20px; }
@@ -1416,8 +1414,8 @@
        notification."): the language button on the warning's colour one step down, the bell on it two steps
        down while a notice waits, else on the bar's own ground with a line of that yellow round it. */
     .hos-band-lang, .hos-band-bell { margin-right: calc(-1 * var(--hos-sh)); width: calc(var(--hos-sh) + 64px); padding: 0; }
-    .hos-band-lang { --hos-band: var(--warning-dark); color: var(--warning-dark-on); }
-    .hos-band-bell { --hos-band: var(--bg); color: var(--text); }
+    .hos-band-lang { --hos-band: var(--warning-dark); color: var(--warning-dark-on); --tip-edge: var(--warning); }
+    .hos-band-bell { --hos-band: var(--bg); color: var(--text); --tip-edge: var(--warning-deep); }
     .hos-band-bell:not(:hover):not(:focus-visible):not([aria-expanded="true"]) { background: var(--warning-deep); }
     .hos-band-bell.hos-chat-waiting { --hos-band: var(--warning-deep); color: var(--warning-deep-on); }
     .hos-band-bell .hos-chat-mark { position: relative; display: inline-flex; }
