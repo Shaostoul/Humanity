@@ -22819,6 +22819,7 @@ window.HOS_I18N_EN = {
       "footer": "{{place}} ({{lat}}, {{lon}}) · {{roads}} roads, {{buildings}} buildings, {{water}} water in view · {{credit}}"
     },
     "planet_controls": "2D map · scroll to zoom · click-drag to pan",
+    "ship_note_partly": "Only the homes beside Main Street are on this map. The desktop app shows every home.",
     "ship_plan_failed": "The ship's plan could not be loaded ({{why}}).",
     "ship_status": "{{name}} ({{status}})",
     "sky": {

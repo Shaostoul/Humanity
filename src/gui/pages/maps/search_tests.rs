@@ -25,7 +25,10 @@ fn household() -> humanity_ship::machines::MachineHome {
 /// The shipped ship at r0-32-0, its rooms, its machines' and your household's footprints and what can be
 /// found aboard.
 fn shipped() -> (ShipStructure, Vec<RoomBounds>, Vec<Footprint>, Vec<Find>) {
-    let ship = ShipStructure::load_and_assemble_shipped(&data(), Some("r0-32-0")).expect("the shipped ship assembles at r0-32-0");
+    found_on(ShipStructure::load_and_assemble_shipped(&data(), Some("r0-32-0")).expect("the shipped ship assembles at r0-32-0"))
+}
+
+fn found_on(ship: ShipStructure) -> (ShipStructure, Vec<RoomBounds>, Vec<Footprint>, Vec<Find>) {
     let rooms = humanity_ship::room_types::RoomTypeRegistry::load(&data()).room_bounds(&ship.generate_meshes().room_info);
     let (things, prints) = finds::things_of(&household(), &ship);
     let hangars = finds::hangars(&data()).expect("the plan has hangars");
@@ -368,7 +371,7 @@ fn every_line_and_button_of_the_find_box_is_inside_it() {
 /// pod back up to the Commons; and what a few searches list.
 fn web_ship_find() -> serde_json::Value {
     use std::collections::HashMap;
-    let (ship, _, prints, list) = shipped();
+    let (ship, _, prints, list) = found_on(humanity_ship::ring_plots::web_ship(&data()).expect("the website's part of the ship").0);
     let r2 = |v: f32| ((v as f64) * 100.0).round() / 100.0;
     let r1 = |v: f32| ((v as f64) * 10.0).round() / 10.0;
     let with_goal: Vec<&Find> = list.iter().filter(|f| f.goal.is_some()).collect();
@@ -394,7 +397,12 @@ fn web_ship_find() -> serde_json::Value {
                 .iter()
                 .map(|f| {
                     let level = humanity_ship::levels::level_at(&levels, f.y + ON_FLOOR_M).map_or(0, |i| levels[i].ordinal);
-                    serde_json::json!({ "level": level, "words": finds::level_words(&levels, f.y) })
+                    let mut floor = serde_json::json!({ "level": level, "words": finds::level_words(&levels, f.y) });
+                    // Its nodes join one another straight, which no edge says (`Ways::edges`).
+                    if f.open {
+                        floor["open"] = true.into();
+                    }
+                    floor
                 })
                 .collect();
             serde_json::json!({ "id": p.id, "words": finds::place_words(&ship, &p.id), "floors": floors })

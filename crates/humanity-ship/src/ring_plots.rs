@@ -247,6 +247,25 @@ impl SharedPlaces {
 /// doors meet that design's door point. Err says why there is no ship (a file that does not load,
 /// a world ship with no ring, a place that does not fit).
 pub fn world_ship(data_dir: &Path) -> Result<ShipStructure, String> {
+    world_ship_of(data_dir, &Homes::load(data_dir)?)
+}
+
+/// How many columns of homes the website's map of the ship holds, the nearest to Main Street. Its two files
+/// (data/maps/ship_plan.json and ship_find.json) are a download for everyone who opens the map, and they grow with every home:
+/// a whole ring of them would be over ten megabytes.
+pub const WEB_COLUMNS: usize = 2;
+
+/// The ship the website's map is written from: a homestead standing on r0-32-0, and the homes of `WEB_COLUMNS`. True when
+/// more are open than those.
+pub fn web_ship(data_dir: &Path) -> Result<(ShipStructure, bool), String> {
+    let mut homes = Homes::load(data_dir)?;
+    let partly = homes.columns.len() > WEB_COLUMNS;
+    homes.columns.truncate(WEB_COLUMNS);
+    let design = HomeDesign::built_in(PLOT_KIND).ok_or_else(|| format!("no {PLOT_KIND} home design is built in"))?;
+    Ok((world_ship_of(data_dir, &homes)?.assemble(design, "r0-32-0")?, partly))
+}
+
+fn world_ship_of(data_dir: &Path, homes: &Homes) -> Result<ShipStructure, String> {
     let drums = Drums::load(data_dir)?;
     let data = GenData::load(data_dir)?;
     let order = &data
@@ -261,7 +280,7 @@ pub fn world_ship(data_dir: &Path) -> Result<ShipStructure, String> {
     let design = HomeDesign::built_in(PLOT_KIND).ok_or_else(|| format!("no {PLOT_KIND} home design is built in"))?;
     let shared = SharedPlaces::load(data_dir)?;
     let pod = HomePod::load(data_dir)?;
-    of_plan(&plan, &data.rules, design.door, &shared, &Homes::load(data_dir)?, &pod, &cell_designs(&data.rules))
+    of_plan(&plan, &data.rules, design.door, &shared, homes, &pod, &cell_designs(&data.rules))
 }
 
 /// The places on `plan`'s first ring, in ship metres (its first plot's corner at zero): `shared`'s
