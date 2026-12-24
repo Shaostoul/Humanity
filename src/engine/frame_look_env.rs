@@ -16,7 +16,7 @@ pub(crate) fn run(state: &mut EngineState) {
     // every home machine, silencing interactions naturally.
     state
         .data_store
-        .insert("camera_position", state.home_frame().to_home(state.camera.position));
+        .insert("camera_position", state.eye_home());
     // v0.697 fix: this used to recompute forward as (-sin, -cos),
     // X-MIRRORING the camera's real (sin, -cos) convention -- correct
     // facing north/south, inverted east/west (the operator's "east/
@@ -46,7 +46,7 @@ pub(crate) fn run(state: &mut EngineState) {
         let crew: Vec<Vec3> = state.gui_state.world.crew_labels.iter().map(|l| home.to_home(l.pos)).collect();
         let blockers = &mut state.gui_state.world.sight_blockers;
         // Between the eye and the labels there are: a wall anywhere else hides nothing.
-        let eye = home.to_home(state.camera.position);
+        let eye = state.eye_home();
         let machines = state.gui_state.build.machine_labels.iter().map(|l| l.pos);
         let labels = machines.chain(crew.iter().copied()).chain([eye]);
         blockers.walls.extend(humanity_ship::sight::walls_between(&state.sight_colliders, labels).cloned());
@@ -78,7 +78,7 @@ pub(crate) fn run(state: &mut EngineState) {
     // it in ship metres.
     {
         let home = state.home_frame();
-        let eye = home.to_home(state.camera.position);
+        let eye = state.eye_home();
         let feet = eye.y - state.controller.eye_height();
         let ship = state.gui_state.build.ship_zones();
         state.gui_state.homes.targeted_machine = humanity_ship::sight::walk_up_target(
@@ -138,7 +138,7 @@ pub(crate) fn run(state: &mut EngineState) {
     // Creature within reach inside the look cone. Ready shows
     // "[E] collect Egg (Chicken)"; regrowing shows the countdown.
     {
-        let eye = state.home_frame().to_home(state.camera.position);
+        let eye = state.eye_home();
         // Nothing is offered through a wall or a shut door, and so nothing is hit through one: the
         // swing and the abilities go for the creature found here (BUG-667).
         let here = crate::engine::built_uses::reach_blockers(state, state.aboard_station);

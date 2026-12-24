@@ -10,6 +10,9 @@
 //! FLYING through the ring holds the plate you left (`EyePlate::aloft`), or the whole ring would turn under
 //! you as you crossed it. Down near a floor again, whichever one it is, your numbers become that floor's.
 //!
+//! BUILDING, it is the plate under what the build editor's camera goes round: your body stays where it stood
+//! (`EngineState::eye_home`), and your home may be streets away.
+//!
 //! HALF WAY ROUND the numbers go on from the other side (`Floor::nearest_z`), so whoever walks right round comes home to
 //! the numbers their door has. Nothing moves in the picture: a whole turn is no turn.
 //!
@@ -38,8 +41,18 @@ pub(crate) fn step(state: &mut EngineState) {
         state.eye_plate.aloft = true;
         return;
     }
+    over(state);
+}
+
+/// See which plate the eye is over now, aboard: every frame, and at once when it was put somewhere, so that no frame is drawn
+/// from the plate it left.
+pub(crate) fn over(state: &mut EngineState) {
     let Some(floor) = state.ring_floor() else { return };
-    let at = state.camera.position.as_dvec3();
+    let building = state.construction_cam_active;
+    if building {
+        state.eye_plate.put_down();
+    }
+    let at = if building { state.camera.orbit_target } else { state.camera.position }.as_dvec3();
     let before = state.eye_plate.plate;
     let Some(moved) = state.eye_plate.step(&floor, at) else { return };
     // The ship's frame is the new plate's from here on, the station and whoever rides it with it.
@@ -69,7 +82,8 @@ pub(crate) fn step(state: &mut EngineState) {
         cam.set_tilt(if next { (turn * cam.tilt).normalize() } else { Quat::IDENTITY });
     }
     let near = floor.nearest(state.eye_plate.plate);
-    if near != state.eye_plate.plate {
+    // What is being built keeps its numbers, also past the line.
+    if near != state.eye_plate.plate && !building {
         let z = f64::from(state.camera.position.z);
         let over = (floor.nearest_z(z) - z) as f32;
         state.camera.position.z += over;
@@ -93,10 +107,27 @@ pub(crate) fn of_station(state: &EngineState, pos: DVec3, rot: DQuat) -> (DVec3,
 }
 
 impl EngineState {
-    /// Put the eye at `at`, ship metres, aboard: whichever plate it was on, the next frame finds the one that is there.
+    /// Put the eye at `at`, ship metres, aboard, whichever plate it was on.
     pub(crate) fn put_eye(&mut self, at: Vec3) {
         self.camera.position = at;
+        self.eye_was_put();
+    }
+
+    /// The eye was just put somewhere in ship metres: it is drawn from the plate that is there.
+    pub(crate) fn eye_was_put(&mut self) {
         self.eye_plate.put_down();
+        if self.station_ride {
+            over(self);
+        }
+    }
+
+    /// Where your eye is, ship metres. While the build editor's camera is about it is where you stood when you opened it.
+    pub(crate) fn eye_home(&self) -> Vec3 {
+        if self.construction_cam_active && self.station_ride {
+            self.construction_return_pos
+        } else {
+            self.home_frame().to_home(self.camera.position)
+        }
     }
 }
 
@@ -118,5 +149,53 @@ mod tests {
             assert!((tilt * looking(yaw, pitch) * Vec3::NEG_Z - cam.forward()).length() < 1e-6);
             assert!((cam.up - tilt * Vec3::Y).length() < 1e-6);
         }
+    }
+
+    fn session() -> crate::engine::sim_verbs::Session {
+        crate::engine::sim_verbs::Session::boot(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).expect("the homestead entered with no GPU")
+    }
+
+    /// A CAR GOES ON OVER THE LINE HALF WAY ROUND (2026-12-24, found by a review): driven up the street past it, whoever is at
+    /// the wheel stays on the plate the ship is drawn from, at every step, and the car is where they are.
+    #[test]
+    fn eye_plate_a_car_drives_over_the_line_half_way_round() {
+        use humanity_core::ecs::components::{Transform, Vehicle};
+        let mut s = session();
+        let floor = s.state.ring_floor().expect("the ship is a ring");
+        let line = floor.plate((floor.plates() - 1) / 2).z[1] as f32;
+        let start = Vec3::new(-3.0, 0.0, line - 12.0);
+        s.state.put_eye(start + Vec3::Y * 1.7);
+        let car = s.state.game_world.world.spawn((Transform { position: start, ..Default::default() }, Vehicle { item_id: String::new() }));
+        s.state.driving_vehicle = Some(car);
+        s.state.camera.yaw = std::f32::consts::PI;
+        s.state.data_store.insert("input_state", humanity_core::input::InputState { forward: true, ..Default::default() });
+        for _ in 0..40 {
+            s.step_for(0.1);
+            let (eye, plate) = (s.state.camera.position, s.state.eye_plate.plate);
+            let [lo, hi] = floor.plate(plate).z;
+            assert!((lo - 1.0..hi + 1.0).contains(&f64::from(eye.z)), "at {eye}, drawn from plate {plate}, {lo} to {hi}");
+        }
+        let (eye, at) = (s.state.camera.position, s.state.game_world.world.get::<&Transform>(car).expect("the car").position);
+        assert!(eye.z < 0.0 && at.distance(eye) < 4.0, "the car at {at}, you at {eye}");
+    }
+
+    /// PUT SOMEWHERE FAR ROUND, the same frame is drawn from there. BUILDING from there, the home is drawn where it is picked,
+    /// and you still stand where you stood.
+    #[test]
+    fn eye_plate_the_build_camera_is_over_what_it_looks_at() {
+        let mut s = session();
+        let state = &mut s.state;
+        let plot = state.gui_state.build.ship_structure.as_ref().and_then(|s| s.home_plot()).expect("your plot").aabb();
+        let (home, far) = ((plot.0 + plot.1) * 0.5, Vec3::new(-3.0, 1.7, 500.0));
+        state.put_eye(far);
+        assert!(state.home_frame().to_render(far).distance(far) < 1e-3, "drawn at {}", state.home_frame().to_render(far));
+        assert!(state.home_frame().to_render(home).distance(home) > 10.0, "your home is up the ring from here");
+        state.construction_return_pos = state.eye_home();
+        state.construction_cam_active = true;
+        state.camera.switch_mode(crate::renderer::camera::CameraMode::Orbit);
+        state.camera.orbit_target = home;
+        step(state);
+        assert!(state.home_frame().to_render(home).distance(home) < 1e-3, "drawn at {}", state.home_frame().to_render(home));
+        assert_eq!(state.eye_home(), far);
     }
 }
