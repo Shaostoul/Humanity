@@ -254,7 +254,7 @@ mod tests {
     #[test]
     fn a_household_stands_the_same_in_both_rows() {
         use crate::ship_structure::{ShipStructure, HOME_POD_ZONE_ID, HOME_ZONE_ID};
-        let ship = |plot: &str| ShipStructure::load_and_assemble_shipped(&data(), Some(plot)).unwrap_or_else(|| panic!("the home stands on {plot}"));
+        let ship = |plot: &str| ShipStructure::load_and_assemble_shipped(&data(), Some(plot)).unwrap_or_else(|e| panic!("the home stands on {plot}: {e}"));
         let (even, odd) = (ship("r0-32-0"), ship("r0-31-0"));
         let (pe, po) = (even.home_plot().unwrap().clone(), odd.home_plot().unwrap().clone());
         assert!(po.half_turn() && !pe.half_turn());

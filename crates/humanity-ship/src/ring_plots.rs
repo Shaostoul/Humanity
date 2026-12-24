@@ -337,17 +337,22 @@ fn layout(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPl
     };
     let mut used = shared.places.iter().map(|p| pair_at(p.pair)).collect::<Result<Vec<u64>, String>>()?;
     // The homes: every cell of the open columns the grid gives to nobody else (a shared place's
-    // pair, a shared cell and the herds' grass hold none). The first
-    // is the nearest to the ring's middle (the fore one on a tie), column by column in the file's order.
+    // pair, a shared cell and the herds' grass hold none), the nearest to the ring's middle first (the
+    // fore one on a tie), column by column in the file's order. But the very first is the file's first
+    // column's own nearest, whatever opens beside it: the ship's metres are measured from its corner.
     let last = g.cells_around - 1;
     let mut cells: Vec<PlotKey> = Vec::new();
-    for col in homes.columns_of(g.cells_around)? {
+    let columns = homes.columns_of(g.cells_around)?;
+    for &col in &columns {
         cells.extend((0..pairs * 2).filter(|row| (col != 0 || !used.contains(&(row / 2))) && g.cell_kind(rules, *row, col) == CellKind::Home).map(|row| PlotKey { ring: 0, row, col }));
     }
     cells.sort_by_key(|c| {
         let offset = (c.row / 2) as i64 - mid_pair;
         (offset.abs(), offset)
     });
+    if let Some(n) = cells.iter().position(|c| columns.first() == Some(&c.col)) {
+        cells[..=n].rotate_right(1);
+    }
     // Ship metres: the first plot's row starts at x 0, and column 0 at z 0.
     let first = cells.first().ok_or_else(|| format!("the world ship '{}' has no plot", plan.order_id))?;
     let floor = Floor::new(ring, ring.x0 + g.row_x(rules, first.row)).ok_or_else(|| format!("the world ship '{}' has no floor on its first ring", plan.order_id))?;
@@ -566,8 +571,9 @@ mod tests {
     use super::*;
 
     /// How many homes the steel ship's level ground holds: the rows of the two columns beside Main
-    /// Street, less the shared places, the pasture and the crossing stairs.
-    const HOMES: usize = 54;
+    /// Street, less the shared places, the pasture and the crossing stairs. (54 until 2026-12-23, when only
+    /// the even rows' could be lived in. Worked out apart from this code, from the ring's 16,577 homes.)
+    const HOMES: usize = 112;
 
     fn data_dir() -> std::path::PathBuf {
         Path::new(env!("HUMANITY_REPO_ROOT")).join("data")
@@ -632,7 +638,10 @@ mod tests {
         let homes: Vec<&Plot> = ship.plots.iter().filter(|p| p.kind == PLOT_KIND).collect();
         assert_eq!(homes.len(), HOMES);
         let across = homes.iter().filter(|p| PlotKey::of(&p.id).is_some_and(|k| k.col != 0)).count();
-        assert_eq!((homes.len() - across, across), (29, 25), "the homes on each side of Main Street");
+        assert_eq!((homes.len() - across, across), (58, 54), "the homes on each side of Main Street");
+        // The one across Main Street from the square is nearer the middle; the ship is still measured from r0-32-0.
+        assert_eq!((ship.plots[0].id.as_str(), ship.plots[0].origin.0, ship.plots[0].origin.2), ("r0-32-0", 0.0, 0.0));
+        assert_eq!(homes[1].id, "r0-35-251");
         let y = ship.plots[0].origin.1;
         let design = HomeDesign::built_in(PLOT_KIND).expect("the homestead is built in");
         for p in homes {

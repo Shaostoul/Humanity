@@ -563,7 +563,7 @@ mod tests {
         }
     }
 
-    /// WHICH HOMES STAND WHOLE (2026-12-23, home_cells.rs `Stand`): of the ring's 54, the ten nearest your
+    /// WHICH HOMES STAND WHOLE (2026-12-23, home_cells.rs `Stand`): of the ship's 112, the ten nearest your
     /// own and the ten nearest the middle, every park and commons, and an open plot however far; the rest
     /// are copies. On a plot beside the middle the two tens are nearly one ten; from the ring's end they are
     /// twenty.
@@ -587,7 +587,8 @@ mod tests {
     }
 
     /// The hole a neighbour's corridor makes in the shared zone it runs to is in the MESH only: on
-    /// r0-32-0, each neighbour's corridor arrives at its own street's aft wall at its door, so that
+    /// r0-32-0, each neighbour's corridor arrives at its own street's wall at its door (the aft one; a home on an odd
+    /// row, across the street, the fore one), so that
     /// street's mesh has an opening there and its collision does not (the wall still stops anyone
     /// walking into a neighbour's corridor). On the generated ring (2026-12-18) every plot has a
     /// street of its own, so each neighbour opens one hole in one street; along First Street from
@@ -610,14 +611,17 @@ mod tests {
             assert_eq!(cuts.len(), doors, "{}'s street {} has a hole where each corridor arrives: {} cuts for {doors} doors", p.id, p.door.zone, cuts.len());
             // This plot's own hole: the whole of its 34 m side, open to the street since 2026-12-22
             // (`ship_structure::OpenGround`; the 2 m of its front walk's door until then). A home's
-            // is in its street's aft wall (edge 1, winding +z along x = width); a park's in Main
-            // Street's near wall (edge 0, winding +x along z = 0).
+            // is in its street's aft wall (edge 1, winding +z along x = width), or turned half round in the fore
+            // one (edge 3, winding -z along x = 0); a park's in Main Street's near wall (edge 0, winding +x
+            // along z = 0).
             let mine: Vec<ShellCut> = view.zone_cuts.iter().filter(|(z, _, ni)| *z == street && view.neighbours[*ni].plot.id == p.id).map(|(_, c, _)| *c).collect();
             assert_eq!(mine.len(), 1, "{}'s corridor opens one hole in its street: {mine:?}", p.id);
             let c = mine[0];
             let o = ship.zones[street].origin;
             let (edge, at, width) = if crate::ring_plots::shared_cell_plot(&p.id).is_some() {
                 (0, p.origin.0 - o.0, 34.0)
+            } else if p.half_turn() {
+                (3, o.2 + ship.zones[street].body.depth - (p.origin.2 + p.size.2), 34.0)
             } else {
                 (1, p.origin.2 - o.2, 34.0)
             };
