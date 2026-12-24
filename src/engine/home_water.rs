@@ -460,7 +460,8 @@ pub(crate) fn fountains(state: &EngineState, still: bool) -> Vec<Fountain> {
         into: home * glam::Mat4::from_translation(*at),
         fall: of.fall,
     };
-    state.home_waters.fountains.iter().map(one).collect()
+    // Not on a storey that is taken off, in the build editor or on the Maps page.
+    state.home_waters.fountains.iter().filter(|(_, at, _)| !state.home_draw.cut.hides(*at)).map(one).collect()
 }
 
 #[cfg(test)]
