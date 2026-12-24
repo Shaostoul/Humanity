@@ -143,7 +143,7 @@ pub(crate) fn draw_with(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, 
     crate::gui::widgets::fitted_grid("garment_texture_levels", 3, ui).show(ui, |ui| {
         for lp in &plan.levels {
             let level = gt::level(&lp.id);
-            let sel = state.prefs.settings.garment_textures == lp.id;
+            let sel = gt::level(&state.prefs.settings.garment_textures).id == lp.id;
             let label = RichText::new(t_dyn(&level.words)).size(theme.font_size_small);
             if ui.selectable_label(sel, label).hint("garment_textures.level_hint").clicked() && !sel {
                 state.prefs.settings.garment_textures = lp.id.clone();

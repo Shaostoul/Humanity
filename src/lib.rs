@@ -126,6 +126,11 @@ pub mod links;
 #[cfg(feature = "native")]
 pub(crate) mod log_files;
 
+// The folder the app works in (BUG-725, 2026-12-23): the data folder's parent, whoever started it.
+// Not on a phone, whose entry point (android.rs) goes to the app's own folder itself.
+#[cfg(all(feature = "native", not(target_os = "android")))]
+pub(crate) mod start_folder;
+
 // The Apps page's game readers (2026-10-18): the stores' install records, read only, and the one
 // launcher. Native-only: the relay never reads a computer's games. See
 // docs/reference/findings/2026-10-13-game-stores-and-a-games-library.md.

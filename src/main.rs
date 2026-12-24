@@ -63,6 +63,7 @@ fn main() {
     {
         use humanity_engine::base;
         if args.iter().any(|a| a == "--background") {
+            humanity_engine::engine::engine_boot::work_beside_the_data();
             // Whether a person started it (or a launch a person made): a base service a script
             // started shows nothing on the screen (piece 1d, src/base/notices.rs).
             let person = launch_show() == humanity_protocol::pipe::Show::Focus;
@@ -71,6 +72,7 @@ fn main() {
         // "Go back to the version before" (2026-12-23, src/updater/way_back.rs): asked by the icon beside the
         // clock, or by the game as it starts (`--at-start`), in a program run of its own.
         if args.iter().any(|a| a == humanity_engine::updater::way_back::FLAG) {
+            humanity_engine::engine::engine_boot::work_beside_the_data();
             let at_start = args.iter().any(|a| a == humanity_engine::updater::way_back::AT_START);
             std::process::exit(humanity_engine::updater::way_back::run(at_start, base::cli::stop_and_wait));
         }
@@ -223,6 +225,10 @@ fn main() {
             // opens it. `--play` is the game itself, as the base service (or a rig) starts it; it
             // never hands off, since whoever started it chose this exe.
             let play = args.iter().any(|a| a == "--play");
+            // Whoever started it, it works from beside its data folder (src/start_folder.rs), and so
+            // does everything it starts.
+            #[cfg(not(target_os = "android"))]
+            humanity_engine::engine::engine_boot::work_beside_the_data();
             #[cfg(not(target_os = "android"))]
             {
                 if !play {

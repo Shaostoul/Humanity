@@ -744,12 +744,12 @@ impl Updater {
     }
 
     /// Choose how often the app looks while it runs (Settings > Updates "How often"; config.rs on
-    /// start): the choice `id` names in data/updater/check_every.json, or the default's for an id it
-    /// does not list.
+    /// start): the choice `id` names in data/updater/check_every.json. For an id it does not list the
+    /// app looks as often as the default says, and the id is kept, as the graphics levels are
+    /// (config.rs `kept_level`).
     pub fn set_check_every(&mut self, id: &str) {
-        let choice = choices::every(id);
-        self.check_every = choice.id.clone();
-        self.check_interval = interval_of(&choice.id);
+        self.check_every = if id.is_empty() { choices::check_every().default.clone() } else { id.to_string() };
+        self.check_interval = interval_of(id);
     }
 
     /// The check at start (engine_boot.rs): only while "Look for updates" is on. Turned off, the

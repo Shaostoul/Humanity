@@ -40,6 +40,14 @@ six words. Updated in the commit: `navigation-redesign.md` (13.31 to 13.34), `na
 guide that says to press the Files, Market, Maps, Colony, Roadmap, Theme, Wallet or Governance icon in a corner, or that
 names a group such as Belongings or Talk.
 
+### 2026-12-23, HumanityOS finds its files whoever starts it (BUG-725, config-and-data-folders.md)
+
+What a person sees: started from the tray, at sign-in or from a shortcut, HumanityOS now has every level in Settings > Graphics
+and reads every file in its data folder, edits included. A choice in the settings is never replaced by itself: a level this
+version does not know is drawn as the usual one and stays chosen. Whoever had clothes, mirrors, shadows, bounced light or
+furniture detail lowered by v0.1598.0 or before chooses it once more. Out of date: nothing known; a line in the guides about
+modding that says to start the app from its own folder can go, if there is one.
+
 ### 2026-12-23, the page's tabs, the bell and the language button in the top bar
 
 What a person sees, with the four corners, in the app and on the website: pages that share a button (Profile and Wallet;
@@ -121,6 +129,20 @@ keyboard. Updated in the commit: `navigation-redesign.md` (13.31), `ui-system.md
 
 - any guide that tells a new person how to find their way round the pages: one line, "hold Tab to see what every icon
   is called".
+
+### 2026-12-23, Everything at its best, and new packs by themselves (graphics-settings.md)
+
+Settings > Graphics > Presets has a third button that stays chosen and takes the highest level of every
+setting at each start, with the rows a person holds back listed under it, and a switch, "Download new packs
+as they come", for our own clothes, furniture, instruments, sky and map packs. Left out of date:
+
+- `data/help/topics.json`: the Settings help, if it names the presets (what the third one does, and that
+  nothing that blurs is ever turned on by it);
+- `docs/user/creating/`: the list of data files a person can edit (`data/gui/graphics_presets.json`, where
+  `"highest"` may stand in place of a value, and `data/gui/new_packs.ron`);
+- the glossary, if "pack" is not in it;
+- the Chinese of the new preset (`data/i18n/zh/gui/graphics_presets.json`) and of `graphics.best*`,
+  `graphics.new_packs*` and `new_packs.*` in `data/i18n/zh.json`.
 
 ### 2026-12-23, HumanityOS can go back to the version before (BUG-713 to BUG-715, updater.md)
 

@@ -3508,7 +3508,7 @@
     function sideWidth(s) { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hos-side-' + s)) || 0; }
     // What `el`'s line says: its name, unless its button shows it, and what it does, `off` with hints off.
     function lineWords(el, off) {
-      var word = el.querySelector('.hos-corner-page-word, .hos-corner-word');
+      var word = el.querySelector('.hos-corner-page-word, .hos-corner-word, time');
       return {
         name: word && word.offsetWidth > 1 ? '' : el.getAttribute('data-tip') || '',
         desc: off ? '' : el.getAttribute('data-tip-desc') || '',
