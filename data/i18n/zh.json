@@ -14538,7 +14538,8 @@
     "part_arrived": "这个包共 {{total}} 字节，只收到 {{have}} 字节；再次下载会从那里继续",
     "server_size": "服务器上的文件是 {{have}} 字节，公布的包是 {{total}} 字节",
     "stopped": "下载中断了：{{why}}",
-    "stopped_at": "下载到 {{have}} 字节（共 {{total}} 字节）时中断了（{{why}}）；再次下载会从那里继续"
+    "stopped_at": "下载到 {{have}} 字节（共 {{total}} 字节）时中断了（{{why}}）；再次下载会从那里继续",
+    "held": "下载已暂停；已收到的部分会保留，以后从那里继续"
   },
   "drop_files": {
     "and_more": "还有 {{n}} 个",
@@ -23164,7 +23165,8 @@
       "presets": "开销取决于它所设置的各个选项：每个选项下方都有说明。",
       "fps_background": "只在游戏位于其他窗口后面时起作用：上限越低，就有越多的显卡和处理器性能留给你切换到的程序。",
       "shader_number": "没有可测量的开销：它只改变着色已在使用的一个数值，不增加渲染步骤。",
-      "live_weather": "每次运行会下载一次 NASA 的云图，1440 × 720 像素（每次下载不超过 16 MB），并保留最近一张供离线游玩使用。"
+      "live_weather": "每次运行会下载一次 NASA 的云图，1440 × 720 像素（每次下载不超过 16 MB），并保留最近一张供离线游玩使用。",
+      "new_packs": "不影响画面的速度。资源包下载时会占用你的网络，下载后会占用磁盘空间；每个资源包有多大，列在下方。"
     },
     "pass": {
       "scene": "场景渲染（家、物体、人物和植物）",
@@ -23280,7 +23282,7 @@
       "exclusive_fullscreen": "独占全屏"
     },
     "presets": "预设",
-    "presets_hint": "一次设置下方的所有选项。“超高（参考）”是本项目所有实测数据采用的标准；“极致”把每个滑块都推到上限（全分辨率的云层光线步进，开销约为参考档的四倍）。之后每个选项会说明它在这台电脑上的开销。",
+    "presets_hint": "一次设置下方的所有选项。“超高（参考）”是本项目所有实测数据采用的标准；“极致”把每个滑块都推到上限（全分辨率的云层光线步进，开销约为参考档的四倍）。“全部最佳”不一样：它会一直保持选中，更新带来更高的一级时会自动用上。设置之后，每个选项会说明它在这台电脑上的开销。",
     "vsync": "垂直同步",
     "vsync_hint": "[[垂直同步|VSync]]会等屏幕显示完一幅画面，再发送下一幅，从而避免画面撕裂（一幅画面在移动的边缘处错开）。打开：更流畅，帧率不超过屏幕的刷新率，也更省电。关闭：显卡能画多少帧就画多少帧，可能出现画面撕裂。",
     "fps_foreground_unlimited": "游戏在前台时不限制帧率",
@@ -23506,7 +23508,10 @@
       "downloading": "正在下载",
       "failed": "失败：{{why}}",
       "verifying": "正在核对",
-      "why_write": "写入失败：{{error}}"
+      "why_write": "写入失败：{{error}}",
+      "stopping": "正在停止下载",
+      "why_not_published": "收到的内容与公布的文件不一致，已删除；请按下载按钮重试",
+      "why_stopped": "下载已停止"
     },
     "sky_glow_download": "下载超高辉光图片（16384，{{size}}）",
     "sky_glow_remove": "移除超高辉光图片",
@@ -23652,7 +23657,22 @@
     },
     "look": "画面风格",
     "look_choice_hint": "从现在起，整个世界都这样显示。菜单保持原样。",
-    "look_hint": "让整个世界看起来像卡通、素描或油画，像透过夜视镜，或者按冷暖来显示。它只改变你看到的画面，从不改变游戏里发生的事，别人也看不到。只要能运行本游戏的显卡都支持。"
+    "look_hint": "让整个世界看起来像卡通、素描或油画，像透过夜视镜，或者按冷暖来显示。它只改变你看到的画面，从不改变游戏里发生的事，别人也看不到。只要能运行本游戏的显卡都支持。",
+    "new_packs": "自动下载资源包",
+    "new_packs_hint": "我们为这个应用发布的资源包，现有的和以后新出的，都会自动下载到这台电脑：更清晰的衣物和家具、音乐用的乐器录音、恒星和银河、地图。一次下载一个，从最小的开始。每一个在使用前都会核对是否与我们发布的一致，中断后会从停下的地方继续。如果系统表示当前连接按流量计费，就绝不会自动下载。它始终在你的磁盘上留出空间，也绝不下载程序或 AI 模型。你移除的资源包不会再自动下载；需要时你可以自己下载。画面用哪一级仍由你选择；选择“全部最佳”时，会用上现有的最高一级。",
+    "best": "全部最佳",
+    "best_give_back": "恢复最佳",
+    "best_give_back_hint": "取消你对这项设置的改动，让它像其他设置一样用上最高的一级。",
+    "best_held": "选择“全部最佳”之后，你自己改过的设置会保持你设定的样子：",
+    "best_held_row": "{{setting}}：{{value}}",
+    "best_hint": "这个选择会一直保持。下面影响画质的设置，都按你的电脑承受得了的最高一级来绘制；更新带来更高的一级时，下次启动应用就会用上。你自己的设置会保留着：再按一次这个按钮，就会换回你自己的设置。视野、锐化、画面风格和天空中的线条保持你设定的样子，因为它们并不是越高越好。移动时或看向远处时会让画面变模糊的效果也不会自动打开：在你自己打开之前，它们一直是关闭的。",
+    "best_holds": "这些设置合计约占 {{memory}} 显存，只包括能预先算出的部分。",
+    "best_is_off": "已关闭",
+    "best_is_on": "已打开",
+    "best_much": "这超过了这张显卡显存的 {{percent}}%，而地面、模型和图片还需要其余的显存。如果画面卡顿，请先调低“{{setting}}”：它占用 {{needs}}。“超高（参考）”预设的各项要求都低一些。",
+    "best_none_held": "选择“全部最佳”之后，你没有另外改动任何设置。如果你更改下面的某项设置，它会保持你设定的样子，其他设置仍保持最佳。",
+    "best_passed": "“{{setting}}”没有升到“{{level}}”。单是那一级就要占用 {{needs}}，超过这张显卡显存的 {{percent}}%。",
+    "best_simple": "这次启动用的是最简单的设置，所以“全部最佳”没有提高任何一项。下次正常启动应用时，会重新用上“全部最佳”。"
   },
   "game_admin": {
     "ban_button": "在游戏中封禁玩家",
@@ -40882,7 +40902,8 @@
       "part_arrived": "9fa546",
       "server_size": "50ae4d",
       "stopped": "6f4b97",
-      "stopped_at": "693e25"
+      "stopped_at": "693e25",
+      "held": "f6f258"
     },
     "drop_files": {
       "and_more": "1ccf28",
@@ -49508,7 +49529,8 @@
         "presets": "4f30ff",
         "fps_background": "a8592b",
         "shader_number": "41a475",
-        "live_weather": "1ab86a"
+        "live_weather": "1ab86a",
+        "new_packs": "52ac4d"
       },
       "pass": {
         "scene": "f8c630",
@@ -49624,7 +49646,7 @@
         "exclusive_fullscreen": "10ca58"
       },
       "presets": "511cdf",
-      "presets_hint": "a0781e",
+      "presets_hint": "3e30dc",
       "vsync": "8815ca",
       "vsync_hint": "f2355e",
       "fps_foreground_unlimited": "493282",
@@ -49850,7 +49872,10 @@
         "downloading": "063aca",
         "failed": "30c291",
         "verifying": "9ee3fd",
-        "why_write": "ce9b74"
+        "why_write": "ce9b74",
+        "stopping": "1ab6f5",
+        "why_not_published": "83edc2",
+        "why_stopped": "b2602c"
       },
       "sky_glow_download": "5ff6cb",
       "sky_glow_remove": "2198a9",
@@ -49996,7 +50021,22 @@
       },
       "look": "960bdf",
       "look_choice_hint": "fb5d35",
-      "look_hint": "8dcd33"
+      "look_hint": "8dcd33",
+      "new_packs": "80f90c",
+      "new_packs_hint": "d6eecf",
+      "best": "6330fc",
+      "best_give_back": "6efc10",
+      "best_give_back_hint": "393dcf",
+      "best_held": "4749d3",
+      "best_held_row": "37f01a",
+      "best_hint": "826a8b",
+      "best_holds": "6e402b",
+      "best_is_off": "3a8aa1",
+      "best_is_on": "342fb1",
+      "best_much": "9ccd9d",
+      "best_none_held": "9fe53e",
+      "best_passed": "9f3ae8",
+      "best_simple": "62b235"
     },
     "game_admin": {
       "ban_button": "42d6cc",
@@ -52692,6 +52732,58 @@
       "fore": "1563c1",
       "hub": "00d5b6",
       "town": "427aa1"
+    },
+    "new_packs": {
+      "all_now": "35ea06",
+      "all_now_hint": "afe0ea",
+      "arrived": "45104d",
+      "arriving": "a1817f",
+      "best_waits": "6e775f",
+      "cannot_tell": "5393e3",
+      "kind": {
+        "clothes": "8c87ed",
+        "furniture": "d66492",
+        "glow": "6b66e5",
+        "instruments": "108ea3",
+        "maps": "0dde02",
+        "stars": "bd8354"
+      },
+      "later": "2a5cd6",
+      "missing": "0d0549",
+      "none": "dfcb16",
+      "not_written": "c833fa",
+      "refused": "bd9b56",
+      "removed": "8b288f",
+      "seen_now": "544459",
+      "seen_now_hint": "6560e5",
+      "waits_disk": "96ab4b",
+      "waits_metered": "ec43fd"
     }
+  },
+  "new_packs": {
+    "all_now": "现在全部下载（{{size}}）",
+    "all_now_hint": "现在就把清单上的资源包逐个下载一次，无论你使用哪种网络连接，按流量计费的也会照样下载。上面的开关保持不变。",
+    "arrived": "应用启动以来已下载：{{list}}。",
+    "arriving": "{{name}}：{{done}} / {{total}}",
+    "best_waits": "清单上的衣物、家具、恒星和银河下载好之前，“全部最佳”只能先用低一级的版本来显示它们。",
+    "cannot_tell": "这个系统不会告诉应用网络连接是否按流量计费，所以无论哪种连接都会照常下载。使用手机的网络（例如热点）之前，请先关闭这个开关。",
+    "kind": {
+      "clothes": "衣物图片（{{name}}）",
+      "furniture": "家具（{{name}}）",
+      "glow": "银河图片（{{name}}）",
+      "instruments": "乐器（{{name}}）",
+      "maps": "地图（街道、建筑和水域）",
+      "stars": "星表（{{name}}）"
+    },
+    "later": "没有下载成功，稍后会重试：{{list}}。",
+    "missing": "这台电脑上还没有的，共 {{size}}：",
+    "none": "我们为这个应用发布的资源包，这台电脑上都有了。",
+    "not_written": "这些资源包无法写入磁盘：{{list}}。下次启动应用时会重试。",
+    "refused": "收到的内容与我们发布的不一致，所以已删除：{{list}}。下次启动应用时会重试。",
+    "removed": "这些是你移除的，不会再自动下载；需要时你可以自己下载：{{list}}。",
+    "seen_now": "只下载 3D 世界里看得到的（{{size}}）",
+    "seen_now_hint": "把衣物、家具、恒星和银河各下载一次，不下载乐器和地图。无论你使用哪种网络连接，按流量计费的也会照样下载。",
+    "waits_disk": "下一个资源包在等待：下载它会让这个磁盘的剩余空间少于 {{free}} GB。",
+    "waits_metered": "下一个资源包在等待：当前的网络连接按流量计费。"
   }
 }
