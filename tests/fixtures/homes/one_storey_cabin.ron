@@ -60,7 +60,7 @@
                 dir: (0.0, -1.0, 0.0),
                 on: true,
                 color: None,
-                intensity: None,
+                lumens: None,
                 range: None,
                 path: [],
                 subdivision: 0,

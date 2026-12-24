@@ -3239,9 +3239,10 @@ the star layers kept their night brightness under a dawn sky (the Milky Way
 stood in a gold sky with the sun's disc up). `sky_frame::twilight_fades` now
 fades the Milky Way first, then the star field, then the brightest stars, as
 the DRAWN sky brightens over them, through the star camera's spare `sun_color`
-slot in all three sky shaders. The ramps are matched to the drawn sky, not to
-the naked-eye limits (`sky_frame::NAKED_EYE`), because the drawn sky is black
-through nautical twilight (BUG-141) and the real limits left the frame empty.
+slot in all three sky shaders. The ramps were matched to the drawn sky, not to
+the naked-eye limits (`sky_frame::NAKED_EYE`), because the drawn sky was black
+through nautical twilight (BUG-141) and the real limits left the frame empty;
+they are the naked eye's since BUG-141 was fixed (2026-12-22).
 
 **Same change, the pink dome before sunrise:** the sun's corona, a sprite three
 times the disc's width, stood up over the horizon before every sunrise and
@@ -3523,7 +3524,7 @@ half orbit, so L4 and L5 trade places for half of each orbit, and it is NaN
 when the body sits on the Z axis. The reference-orbit rings are drawn in world
 XY, a vertical plane through the poles, not the body's equator.
 
-## BUG-141: the drawn sky stays black through nautical twilight (OPEN, found 2026-10-04)
+## BUG-141: the drawn sky stays black through nautical twilight (FIXED 2026-12-22, found 2026-10-04)
 
 **Seen filming the Silverdale clip** (the probe rig, operator graphics, stills
 looking east at 04:45 to 06:06 local): with the sun 10 degrees below the horizon
@@ -3532,18 +3533,22 @@ the frame over Silverdale is black, sky and ground alike, and still black at
 sky is lit only in the last 2 or 3. A real sky at 10 degrees down is a deep blue
 with an orange band where the sun will rise and a horizon you can see.
 
-**Why, as far as it is known:** the drawn atmosphere is single scattering with a
-flat multiple-scatter stand-in (`renderer/atmosphere.rs` says so: "twilight is a
-little darker than reality"), and the frame has one fixed exposure, with no eye
-adaptation, so a sky ten thousand times dimmer than day draws as black. The
-multiple-scattering LUT in `renderer/atmo_luts.rs` is the physics that is
-missing, and eye adaptation in the HDR present pass is the other half.
+**Why:** four things, each enough to keep a dusk black. (1) The sky-view table asked where the Sun stands
+once, at the camera, for the whole line of sight, so all the air went dark together with the Sun 8.6
+degrees down, though the air 60 km up is still in sunlight then. (2) The light air gives other air after the
+first bounce was multiplied by an extra 1/(4 pi), about 12.6 times too weak, and its table ended with the
+Sun 11 degrees down. (3) The Sun at the camera was shut by a ramp on top of the air's own dimming, and the
+sky's light on the ground was a fixed share of the drawn sky's exposure. (4) The frame had one fixed
+exposure, so what light was left drew as black.
 
-**What depends on it:** the star layers' twilight fades are matched to the
-drawn sky (`sky_frame::DRAWN_SKY`) so the stars carry the frame through the
-black stretch. When this is fixed, switch them to `sky_frame::NAKED_EYE`, the
-real limits (the Milky Way gone 12 degrees down).
-- **Waits (2026-12-17, the bug lane)**: the sky's twilight is the atmosphere renderer's, checked only by booting the game at a set time and place (rigs, screenshots); a renderer session takes it, for the reason BUG-079 waits.
+**Fix:** `atmo_luts.rs` and `sky_view_lut.wgsl` rewritten: every step of the march asks where the Sun stands at
+its own place, the second light is the paper's, ozone turns the dusk blue overhead, and one file
+(`08-sky-light.wgsl`) hands that light to the sky, the shade, the sea, the clouds, the haze and the rooms
+([atmosphere-and-sky.md](design/atmosphere-and-sky.md) 2.2). Eye adaptation brings it to the screen
+([lighting.md](design/lighting.md)). The stars' fades are the naked eye's (`sky_frame::NAKED_EYE`). Tests:
+`atmo_luts_tests.rs`, against published figures from sunset to night, each seen red (with the Sun's angle at
+the camera for the whole line: "12 degrees down: 0 lux, published under 0.03"); `sky_view_tests.rs`, the
+graphics card against the CPU twin. Vantages: `silverdale-dusk-5`, `-7p6`, `-10`.
 
 ## BUG-142: a rig loses a run to EBUSY when its last game is slow to let go of the exe (FIXED v0.1452.0, found 2026-10-04)
 
@@ -11265,7 +11270,7 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Not covered**: someone whose stream is ended by a switch reads "stream dropped" in the Studio; the reason comes when
   they press Go Live again. A person whose role was deleted may not go live until they are given one that exists.
 
-## BUG-703: now and then a straight cut runs across Earth's clouds seen from the ship, with no cloud past it (OPEN, found 2026-12-23)
+## BUG-703: now and then a straight cut runs across Earth's clouds seen from the ship, with no cloud past it (FIXED 2026-12-23, found 2026-12-23)
 
 - **Found**: looking at Earth from 3.9 km up inside the ship's bow (the rig poses `-1150,3900,0,-1.5708,-1.35` and
   `-900,3900,0,-1.5708,-1.35`, ship clock at noon). In 3 of 14 pictures of one boot the clouds end along one straight line
@@ -11273,9 +11278,19 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **What is known**: it is always the same line. Earth's own ground and its air are whole past it, only the clouds are gone.
   It is not the rule that leaves the clouds out where the ship hides Earth: two of the three were taken with that rule
   switched off (`behind_deck` "1"), and the cloud stages took their usual 3 ms in all three.
-- **Where to look**: what works the clouds out a part at a time and could show a frame with one part missing (the cloud light's
-  four phases in `src/renderer/celestial.rs`, the history the screen pass blends with). First repeat it with every reuse off
-  (`HUMANITY_NO_REUSE=1`): if the cut never comes, it is one of those. Not traced further.
+- **Cause**: temporal anti-aliasing draws each frame up to half a pixel to one side, in eight places by turns. The step that
+  lays the clouds over the picture (`cloud_composite.wgsl`) shoots its own ray through each pixel and asks the depth picture
+  whether ground stands in front of the clouds there, and it did not know of the shift. From the ship a pixel at Earth's rim is
+  tens of kilometres of depth or more, and near the rim the clouds begin only a little before the ground, so in some of the
+  eight places the ground counted as in front. What was left out is where two spheres a third of a pixel apart cross: a wedge at
+  the rim with a straight edge, always the same line for the same shift. The history could not cover it up, because every pixel
+  round it had changed too and the old colour was thrown away.
+- **How it was found**: the "why is there no cloud here" colours (`cloud_discard` "1") at 18 stops: two of them had green
+  ("ground in front of the clouds") along the rim, the larger one centred where the shift of that frame points.
+- **Fix**: the clouds take the shift off their rays (`Renderer::shift_ndc`, renderer/taa.rs), and so does the aurora's step, which
+  had the same mistake with less to see.
+- **Held by**: `every_shift_of_the_picture_leaves_the_clouds_whole` (`src/renderer/cloud_composite_tests.rs`), an Earth at its
+  true size and distance in all eight places, seen red with the shift kept from the clouds.
 
 ## BUG-704: the live world lost its ship for minutes when two sessions pushed close together (FIXED 2026-12-23, found 2026-12-23)
 
@@ -11343,10 +11358,11 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: in Dev the card shows the houses and changes nothing, with one sentence that says why and a button to the play mode setting.
   A home that is already your own stays in your save in every mode (`config::authors_data_files`), and a house moved into by the page
   control the tools use is your own from then on (`own_home::make_own`).
-- **Held by**: `gui::pages::home_outside::tests::in_the_dev_mode_the_card_only_shows_the_houses` and, in `engine::own_home::tests`,
+- **Held by**: `gui::pages::home_outside::tests::in_the_dev_mode_the_card_picks_which_home_stands_and_only_shows_the_shared_one` and, in `engine::own_home::tests`,
   `moving_house_by_the_page_control_in_dev_writes_no_shared_file` and
   `a_house_moved_into_in_creative_stays_in_the_save_when_the_mode_changes_to_dev`.
-- **Left**: Dev always starts in the shared home, also when your save holds a home of your own.
+- **Since then** (2026-12-23): the card in Dev picks which of the two homes stands on your plot (`SettingsState::dev_own_home`), so the
+  button to the play mode setting is gone and your own home can be changed in Dev as well.
 
 ## BUG-710: the strong stand of "Dissolve" showed what is behind it in opposite colours (FIXED 2026-12-23, found 2026-12-23)
 
@@ -11459,3 +11475,29 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: a character still has a name of its own, unless nobody may go by it or it passes for the name of somebody else on the server; then the name the server knows the player by is shown (`in_the_game`, `src/relay/handlers/names.rs`).
 - **Tests**: `a_name_may_be_in_any_alphabet` (`src/relay/handlers/names_tests.rs`).
 - **Written here on 2026-12-23**, once both live servers ran the fix (united-humanity.us from main, public.guide from v0.1598.0).
+
+## BUG-717: the trees and bushes across the street were blocks up close (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by the homestead lane, in its own street pictures.
+- **What a person met**: walking down their own street, the bushes and trees of the homes on the other side were coarse,
+  blocky pictures a few metres away, and the beds there had no plants at all. Their own garden's were real plants.
+- **Why**: a dozen homes are drawn as themselves, 74 m apart along Main Street. Every home between and behind them is a copy of
+  its design, and a copy's trees were drawn as pictures at any distance. A picture is 64 pixels a view, made for 72 m and more.
+- **Fix**: within 40 m a copied home's garden is its plants themselves, handing over to the pictures as the near gardens do
+  (`gardens::COPY_PLANTS_M`, `plot_gardens::copy_levels_at`, `plot_copies::place`).
+- **Held by**: `nobody_walks_up_to_a_picture` and `a_copied_home_s_plants_stand_where_its_beds_do`.
+
+## BUG-718: leaving the Dev mode could lose the home you had built for yourself (FIXED 2026-12-23, found 2026-12-23)
+
+- **What a person met**: with a home of your own in your save, you played in Dev, where the home everyone starts with stands on the plot,
+  and changed the play mode to Creative or Normal. That home stayed standing, and the first thing you built on it took the place of your
+  own home in the save.
+- **Found by**: reading the code while making both homes reachable in Dev. Nobody has reported it.
+- **Why**: an edit outside Dev makes the home that stands yours. After a change of mode in the middle of a session the one standing was
+  still the shared one. What had been built on it in Dev in the last minute went into your save too, not into the shared files.
+- **Fix**: when the mode leaves Dev, what was just built there is written to the shared files, and your own home is put back on your plot
+  (`own_home::follow_the_mode`, `stand_asked_home`). What is in the machines that only your own home has now waits for them, and stays in
+  the save, while the shared home stands (`own_home::waiting_levels`); it was dropped before.
+- **Held by**: `engine::own_home::tests::leaving_dev_writes_the_shared_home_and_asks_for_their_own` and
+  `the_levels_of_their_own_home_wait_while_the_default_one_stands`.
+- **Left**: the switch itself has not been seen in the running game yet.

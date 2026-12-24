@@ -36,8 +36,198 @@ as it ships), its levels in `data/gui/reflection_levels.json`. Updated in the co
 render-frame.md, materials-and-pipelines.md, mirrors.md, blender-models.md, docs/ai/renderer.md, FEATURES.md. To check:
 any list of the graphics settings, and the modder guides' list of files under `data/gui`. Chinese: thirteen new words
 under `graphics.surface_reflections*` and `graphics.pass.room_pictures*`, and `graphics.surface_reflections_hint`
-said anew; the Performance page's "God rays + SSAO + bloom + reflections + anti-aliasing + looks" is a new name (its Chinese
-was changed with it, 反射 for reflections: to be read).
+said anew; the Performance page's "Screen effects" line names reflections too (its Chinese was changed with it, 反射
+for reflections: to be read).
+
+### 2026-12-23, lightning and thunder in storms
+
+What a person sees: in a storm the clouds light up from inside, a bolt strikes now and then, the land and the rain are
+lit for a moment, and the thunder comes three seconds later for every kilometre. Settings > Graphics > Lightning in
+storms. For modders: `data/weather/lightning.ron`. Updated in the commit: FEATURES.md, lightning.md, clouds.md,
+graphics-settings.md, render-frame.md, renderer-roadmap.md, visual-effects.md. Out of date: a guide on the weather that
+names rain and wind only, and the accessibility guide (never more than three flashes a second; with Reduce motion the
+clouds only glow and fade).
+
+### 2026-12-23, people and furniture cast the Sun's shadow far off
+
+What a person sees: out to 240 metres on a planet and 128 on the ship's deck, where shadows ended at 24 metres before.
+Updated in the commit: FEATURES.md, lighting.md, local-light-shadows.md, render-frame.md, renderer-roadmap.md,
+sun-cascades.md. Out of date: nothing known.
+
+### 2026-12-23, colours fade in the dark
+
+What a person sees: by starlight reds are nearly black and everything is a little blue, as for a real eye; a lit
+window keeps its colours. Settings > Graphics > Image. Updated in the commit: FEATURES.md, graphics-settings.md,
+lighting.md, renderer-roadmap.md. Out of date: nothing known.
+
+### 2026-12-23, the sea takes the waves the wind makes
+
+What a person sees: a calm sea is glass with an old swell under it, a gale raises six metres and more that break
+white, and the waves turn when the wind does. Settings > Graphics > "Real waves". For modders:
+`data/water/sea_waves.ron`. Updated in the commit: FEATURES.md, humanity-terrain.md, foliage-wind-from-weather.md,
+frame-cost-arc.md, graphics-settings.md, materials-and-pipelines.md, ocean.md, planet-terrain.md, renderer-roadmap.md,
+sea-waves.md, water-fft.md, water-rendering.md, world-frames-and-coordinates.md, abyssal-ocean-weather.md,
+floating_and_boats.md. Out of date: a guide on boats or weather that says how high the game's waves are.
+
+### 2026-12-23, furniture and people in the light a room throws back
+
+What a person sees: on High and Ultra it is darker under a table, behind a cupboard and in a crowd, and a coloured
+thing tints the wall beside it. For modders: `data/lighting/room_things.ron`. Updated in the commit: FEATURES.md,
+renderer-roadmap.md, room-gi.md. Out of date: nothing known.
+
+### 2026-12-23, shadows soften the farther they fall
+
+What a person sees: sharp where a thing stands and softer farther off, by how large its lamp is, or by the Sun's half
+degree, with "Lamp shadows" on Full. Updated in the commit: FEATURES.md, local-light-shadows.md, renderer-roadmap.md.
+Out of date: nothing known.
+
+### 2026-12-23, screens light the room
+
+What a person sees: a wall screen, a television or a panel throws the colours of what it shows on the floor, the walls
+and whoever is near. Settings > Graphics > "Screens light the room". For modders: `data/lighting/screen_light.ron`.
+Updated in the commit: FEATURES.md, in-world-screens.md, lighting.md, renderer-roadmap.md. Out of date: nothing known.
+
+### 2026-12-23, lamps no longer shine through walls
+
+What a person sees: every lamp near you keeps a small shadow of what stands still round it, also those past the number
+that Settings > Graphics > "Lamp shadows" draws anew each frame. Updated in the commit: FEATURES.md,
+local-light-shadows.md, renderer-roadmap.md. Out of date: nothing known.
+
+### 2026-12-23, lakes and rivers are water
+
+What a person sees: a lake shows its bottom near the shore, mirrors the far one and ripples by its size, each as clear
+as `data/water/lakes.ron` says (Lake Washington: 4.6 metres). Updated in the commit: FEATURES.md, renderer-roadmap.md,
+water-rendering.md, whole-earth-maps.md. Out of date: a guide or a picture that shows a lake as a flat sheet.
+
+### 2026-12-23, HDR displays
+
+What a person sees: on a display with HDR on in Windows the Sun, lamps and fire are truly bright, and the rest looks
+as it did. Settings > Graphics > Image > "HDR display", which says why when it is not in use. Not yet seen on a real
+HDR display. Updated in the commit: FEATURES.md, graphics-settings.md, hdr-display.md, lighting.md,
+materials-and-pipelines.md, render-frame.md, renderer-roadmap.md. Out of date: a guide on displays.
+
+### 2026-12-23, render scale
+
+What a person sees: for a slower graphics card the world is drawn smaller than the window (Quality, Balanced or
+Performance) and built up to its size over the next frames; menus and text stay whole. Settings > Graphics > Image,
+under Temporal. For modders: `data/lighting/render_scale.ron`. Updated in the commit: FEATURES.md,
+graphics-settings.md, render-frame.md, render-scale.md, renderer-roadmap.md. Out of date: a guide on making the game
+run faster, which should name it first.
+
+### 2026-12-23, glass in front of glass
+
+What a person sees: windows, film and holograms are drawn farthest first, so a curtain of film behind a window no
+longer dulls its shine. No setting. Updated in the commit: FEATURES.md, render-frame.md, renderer-roadmap.md,
+see-through-order.md. Out of date: nothing known.
+
+### 2026-12-23, the colours of the picture
+
+What a person sees: Warm, Cool, Soft, Vivid or Old photograph over Natural, as strong as you like, in Settings >
+Graphics > Image and in photo mode. It is not the Look, which draws the world as a comic or as heat. For modders:
+`data/lighting/picture_looks.ron`. Updated in the commit: FEATURES.md, picture-looks.md, render-frame.md,
+renderer-roadmap.md. Out of date: a guide to the Look setting, which should say how the two differ.
+
+### 2026-12-23, smooth edges without softness
+
+What a person sees: Settings > Graphics > Image > Anti-aliasing has "Edges only" between Off and Temporal: each frame
+by itself, with no trail behind what moves. Updated in the commit: FEATURES.md, graphics-settings.md, render-frame.md,
+renderer-roadmap.md. Out of date: a guide that lists the anti-aliasing choices.
+
+### 2026-12-23, photo mode, and a camera's two blurs, off until turned on
+
+What a person sees: P in the world opens a camera beside you: fly it, choose its lens, what is sharp and how bright,
+hold the world still, and save a PNG in the Pictures folder. Settings > Graphics > Image has Depth of field and Motion
+blur, both Off. For modders: `data/gui/photo_mode.ron`, `data/lighting/camera_blur.ron`. Updated in the commit:
+FEATURES.md, camera-blur.md, camera-system.md, render-frame.md, renderer-roadmap.md. Out of date: a list of the keys;
+a guide on taking screenshots; a photo mode how-to is wanted.
+
+### 2026-12-23, a sea you can look into
+
+What a person sees: near the shore the bottom shows through the water with a net of light on it, the shore and boats
+stand in its mirror, and under water daylight fades with depth, red first. Settings > Graphics > "Water surface":
+Full, Simplified or Off. For modders: `data/water/clear_water.ron`. Updated in the commit: FEATURES.md, ocean.md,
+quest-chains.md, render-frame.md, renderer-roadmap.md, water-rendering.md. Out of date: a guide on swimming or diving
+in the game that says how it looks under water.
+
+### 2026-12-23, grass parts round feet
+
+What a person sees: it leans away from whoever walks through it, springs back, and keeps a path for some minutes. It
+goes with "Surface marks". For modders: `data/marks/feet.ron`. Updated in the commit: FEATURES.md,
+renderer-roadmap.md, surface-marks.md. Out of date: nothing known.
+
+### 2026-12-23, stones, bark, bricks and boards stand out of their surface
+
+What a person sees: within 15 metres they have real depth, hide what is behind them and shade each other, and rain
+gathers in what is low. Settings > Graphics > "Surface relief": Full, Simplified or Off. For modders:
+`data/materials/surface_relief.ron`. Updated in the commit: FEATURES.md, ground-materials.md,
+materials-and-pipelines.md, renderer-roadmap.md, surface-relief.md. Out of date: nothing known.
+
+### 2026-12-23, near shade: corners, under tables, the foot of a cup
+
+What a person sees: a soft dark where things meet, aboard and on the ground, that dims only the light that is really
+in the way. Settings > Graphics > "Near shade": Full, Simplified or Off. For modders: `data/lighting/near_shade.ron`.
+Updated in the commit: FEATURES.md, renderer.md, humanity-renderer.md, frame-cost-arc.md, lighting.md, lit-air.md,
+materials-and-pipelines.md, near-shade.md, render-frame.md, renderer-roadmap.md, adding-shaders.md,
+performance-profiling.md. Out of date: a guide that names the old ambient occlusion setting.
+
+### 2026-12-23, skin, cloth, paint and eyes
+
+What a person sees: light soaks into skin, cloth shines at its edges, a car's paint has a clear coat, and eyes are wet
+with pupils that open in the dark. Settings > Graphics > "Skin, cloth and paint". For modders:
+`data/materials/surface_finishes.ron`. Updated in the commit: FEATURES.md, hot-reload.md, renderer-roadmap.md,
+surface-finishes.md. Out of date: a modder guide that lists what a material can say.
+
+### 2026-12-23, light in the air: dust, fog and smoke
+
+What a person sees: sunbeams through a window, a glow round lamps in fog, and smoke over every burning fire, lit by
+its own flames. Settings > Graphics > Light and sky > "Light in the air". For modders: `data/air/`. Updated in the
+commit: FEATURES.md, hot-reload.md, lit-air.md, render-frame.md, renderer-roadmap.md, performance-profiling.md. Out of
+date: nothing known.
+
+### 2026-12-23, stains, scorch marks and footprints
+
+What a person sees: rings where cups stood, scuffs in doorways, black ground under a campfire, and prints in snow, mud
+and wet ground that fade with each step. Settings > Graphics > Light and sky > "Surface marks". For modders:
+`data/marks/`. Updated in the commit: FEATURES.md, hot-reload.md, open-sky.md, renderer-roadmap.md, surface-marks.md.
+Out of date: nothing known.
+
+### 2026-12-23, shade under roofs and trees, and ground that gets wet and snowed on
+
+What a person sees: on a planet a closed hut is dark inside and a porch has shade; rain darkens the ground that is
+open to the sky and leaves puddles, and snow settles and melts by the weather there. Settings > Graphics > Light and
+sky > "Shade under roofs and trees". For modders: `data/weather/ground_cover.ron`. Updated in the commit: FEATURES.md,
+open-sky.md, renderer-roadmap.md, water-rendering.md. Out of date: a weather guide that says rain and snow leave the
+ground as it was.
+
+### 2026-12-23, indoor light: a flashlight, windows that let daylight in, a mirror with the room's light
+
+What a person sees: a light of your own in the dark (the flashlight or lamp you carry, by a key that Settings >
+Controls names), daylight that comes in through windows and glass roofs, and a mirror that shows the room lit as it
+is. For modders: `data/lighting/held_lights.ron`. Updated in the commit: renderer.md, hot-reload.md,
+input-and-key-bindings.md, lighting.md, local-light-shadows.md, mirrors.md, renderer-roadmap.md, room-gi.md. Out of
+date: a list of the keys; a guide that says a lamp in the pack does nothing.
+
+### 2026-12-23, every light has its real strength, and eyes get used to it
+
+What a person sees: noon, a room under its lamps and a field under the Moon are each as bright as they really are, and
+stepping from one to another takes the moment it takes an eye. White paper looks nearly white under a warm lamp. Far
+more stars show in space than through air, and fewest over a lit street. Settings > Graphics > Image: Brightness,
+"Eyes get used to the light gradually" and "Eyes get used to the light's colour". For modders: a lamp is written in
+`lumens` (the number on its box), no longer in `intensity`; `data/lighting/exposure.ron`. Updated in the commit:
+BUGS.md, FEATURES.md, renderer.md, humanity-renderer.md, atmosphere-and-sky.md, camera-system.md, clouds.md,
+fire-props-and-combustion.md, graphics-settings.md, intro-departure.md, lighting.md, materials-and-pipelines.md,
+plant-impostors.md, render-frame.md, renderer-roadmap.md, ship-lamps.md, visual-effects.md, water-rendering.md,
+performance-profiling.md. Out of date: a guide or a picture that shows how dark a night or how bright a noon is; a
+modder guide that gives a lamp an `intensity`.
+
+### 2026-12-23, a glow round bright lights (renderer-roadmap.md rung 5b)
+
+What a person sees: lamps, windows seen from a dark place and sunlit cloud edges have a soft glow, as in a camera or an eye.
+Settings > Graphics > Image > "Glow around bright lights", 0 (off) to 2, says what it costs. For modders:
+`data/lighting/bloom.ron` (how much, how far, the ceiling), read again when saved. Updated in the commit: render-frame.md,
+renderer-roadmap.md, lighting.md, materials-and-pipelines.md, graphics-settings.md, fire-props-and-combustion.md,
+intro-departure.md, performance-profiling.md, FEATURES.md, the glossary. Out of date: a modder guide that lists the
+lighting data files.
 
 ### 2026-12-23, HumanityOS can go back to the version before (BUG-713 to BUG-715, updater.md)
 

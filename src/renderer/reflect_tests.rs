@@ -77,19 +77,21 @@ fn the_shaders_and_the_rust_agree() {
 }
 
 /// WHAT A GLOSSY SURFACE MIRRORS IS ADDED ONCE. The shared tail leaves the mirror half to the pass only
-/// while the pass follows (`taa_hash.z`), and then draws none of it itself: a surface that did both would
+/// while the pass follows (`taa_hash.w`), and then draws none of it itself: a surface that did both would
 /// shine twice, one that did neither would go dull.
 #[test]
 fn the_mirror_half_is_added_once() {
     let src: String = assembled_pbr_source().lines().map(|l| l.split("//").next().unwrap_or("")).collect::<Vec<_>>().join("\n");
     let flat: String = src.split_whitespace().collect();
     let tail = &flat[flat.find("fnfrag_tail(").expect("the shared tail")..];
-    assert!(tail.contains("letby_pass=camera.taa_hash.z>0.5&&"), "whether the pass follows");
+    assert!(tail.contains("letby_pass=camera.taa_hash.w>0.5&&"), "whether the pass follows");
     let follows = tail.find("if(by_pass){").expect("the pass's branch");
     let own = tail.find("}elseif(HAS_ROOM_SPECULAR&&g_shiny){").expect("the surface's own path is the other branch");
     assert!(follows < own);
     assert_eq!(tail[follows..own].matches("surf_ambient(").count(), 1);
     assert!(!tail[follows..own].contains("shiny_ambient("));
+    // Skin, cloth, a coat and an eye add their own gloss after both, so the pass must not add it again.
+    assert!(tail.contains("&&!(HAS_FINISHES&&g_finish);"), "a finish keeps its own gloss");
     // The deck's own shine on a ring (`ring_gloss`) is the same light: none of it where the pass follows.
     assert_eq!(tail.matches("ring_gloss(").count(), 1);
     assert!(tail.contains("if(!by_pass){gloss=ring_gloss("), "the deck's shine only where the pass adds none");
@@ -206,30 +208,71 @@ fn what_is_packed_comes_back() {
     assert_eq!(got[1][0], 0.0, "every place comes back");
 }
 
-/// THE SKY STANDS THE RIGHT WAY UP AND ROUND, on the graphics card: a table whose red says which way round
+/// The cube asks the sky's picture as every other reader does (08-sky-light.wgsl): the fourth root taken out,
+/// half a turn across, the sums under each sky, the clouds in the middle of their map; and the numbers it is
+/// told are the ones the reader has.
+#[test]
+fn the_cube_reads_the_picture_as_the_surfaces_do() {
+    let reader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/08-sky-light.wgsl"));
+    let number = |name: &str| -> f32 {
+        let line = reader.lines().find(|l| l.starts_with(&format!("const {name}: f32 ="))).unwrap_or_else(|| panic!("{name} in 08-sky-light.wgsl"));
+        line.split_once('=').and_then(|(_, v)| v.split(';').next()).and_then(|v| v.trim().parse().ok()).unwrap_or_else(|| panic!("{line}"))
+    };
+    use crate::renderer::{atmo_luts, cloud_shade, sky_view};
+    for (name, is) in [
+        ("SUN_UNITS", atmo_luts::SUN_UNITS),
+        ("NIGHT_SKY", atmo_luts::NIGHT_SKY),
+        ("SKY_COLS", sky_view::SKY_VIEW_W as f32),
+        ("SKY_ROWS", sky_view::SKY_VIEW_H as f32),
+        ("MOON_ROW", sky_view::MOON_ROW as f32),
+        ("CLOUD_MAP", cloud_shade::MAP as f32),
+        ("CLOUD_MAP_TOP_M", CLOUD_TOP_M),
+    ] {
+        assert_eq!(number(name), is, "{name}");
+    }
+    // The map is as high as the picture and right of the sky, which is where the cube looks for it.
+    assert_eq!((sky_view::PICTURE_H, sky_view::PICTURE_W), (cloud_shade::MAP, sky_view::SKY_VIEW_W + cloud_shade::MAP));
+}
+
+/// THE SKY STANDS THE RIGHT WAY UP AND ROUND, on the graphics card: a picture whose red says which way round
 /// from the Sun and whose green says how high goes through the cube, and the cube read as a surface reads it
-/// gives both back, along every face. Below the horizon is the ground, under that sky and the Sun. And a
-/// sky of one brightness (the blue) stays that bright straight up at every roughness.
+/// gives both back, along every face; and in the blue the Moon's own sky, round from where the Moon stands,
+/// over a sky of one brightness. Below the horizon is the ground, under that sky and the light that leads.
+/// Then clouds over all of it, and a flash.
 #[cfg(feature = "native")]
 #[test]
 fn the_cube_is_the_sky_the_right_way_round() {
+    use crate::renderer::{atmo_luts::SUN_UNITS, sky_view as sv};
     let Some(gpu) = crate::renderer::test_gpu::open(crate::renderer::test_gpu::Ask::new("sky cube test")) else { return };
     let (device, queue) = (&gpu.device, &gpu.queue);
-    let (w, h) = (crate::renderer::sky_view::SKY_VIEW_W, crate::renderer::sky_view::SKY_VIEW_H);
+    let (w, h) = (sv::PICTURE_W, sv::PICTURE_H);
     let half_pi = std::f32::consts::FRAC_PI_2;
-    let mut table = Vec::new();
-    for y in 0..h {
-        for x in 0..w {
-            // sky_view_lut.wgsl's own mapping: the azimuth across, the height with its texels at the horizon.
-            let (u, v) = ((x as f32 + 0.5) / w as f32, (y as f32 + 0.5) / h as f32 * 2.0 - 1.0);
-            let round = 0.5 + 0.5 * (u * 4.0 * half_pi).cos();
+    // What the clouds over the camera do: stop a quarter of the Sun, hide half the sky, give an eighth back.
+    let shade = [0.25_f32, 0.5, 0.125];
+    let mut table = vec![0u8; (w * h * 4) as usize];
+    let mut put = |x: u32, y: u32, c: [f32; 3]| {
+        let at = ((y * w + x) * 4) as usize;
+        for k in 0..3 {
+            table[at + k] = (c[k] * 255.0 + 0.5) as u8;
+        }
+    };
+    let root = |v: f32| v.max(0.0).powf(0.25);
+    for y in 0..sv::SKY_VIEW_H {
+        for x in 0..sv::SKY_VIEW_W {
+            // sky_view_lut.wgsl's own mapping: half a turn across, the height with its texels at the horizon.
+            let (u, v) = ((x as f32 + 0.5) / sv::SKY_VIEW_W as f32, (y as f32 + 0.5) / sv::SKY_VIEW_H as f32 * 2.0 - 1.0);
+            let round = 0.5 + 0.5 * (u * 2.0 * half_pi).cos();
             let high = (v.signum() * v * v * half_pi).sin().max(0.0);
-            table.extend([round, high, 1.0, 1.0].map(|c| (c * 255.0 + 0.5) as u8));
+            put(x, y, [root(round), root(high), 1.0]);
+            put(x, y + sv::MOON_ROW, [0.0, 0.0, root(round)]);
         }
     }
+    // The first of the sums under the Sun's sky: a level place has light of 1. Under the Moon's, none.
+    put(0, sv::SKY_VIEW_H, [1.0; 3]);
+    put(sv::SKY_VIEW_W + sv::PICTURE_H / 2, sv::PICTURE_H / 2, shade);
     let size = wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 };
     let texture = device.create_texture(&wgpu::TextureDescriptor {
-        label: Some("sky table"),
+        label: Some("sky picture"),
         size,
         mip_level_count: 1,
         sample_count: 1,
@@ -244,11 +287,6 @@ fn the_cube_is_the_sky_the_right_way_round() {
         wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(w * 4), rows_per_image: Some(h) },
         size,
     );
-    let cube = sky_cube::SkyCube::new(device, &texture.create_view(&Default::default()));
-    let mut encoder = device.create_command_encoder(&Default::default());
-    let sun = sky_cube::CubeSun { colour: [1.0, 0.0, 0.0], strength: 2.0, height: 0.5 };
-    cube.encode(queue, &mut encoder, sun, None);
-    queue.submit([encoder.finish()]);
     // Three directions a face for the four sides, each above the horizon; straight up at every mip; down.
     let mut ways: Vec<[f32; 4]> = Vec::new();
     for k in 0..12 {
@@ -273,21 +311,44 @@ fn the_cube_is_the_sky_the_right_way_round() {
         n = ways.len(),
         list = list.join(", ")
     );
-    let got = run(&gpu, &code, ways.len(), Some((&cube.view, &cube.sampler)));
-    let light = crate::renderer::sky_ambient::SKY_LUT_EXPOSURE * crate::renderer::sky_ambient::SKY_AMBIENT_LUT_SCALE;
+    let cube = sky_cube::SkyCube::new(device, &texture.create_view(&Default::default()));
+    // A red light half as strong again as the sky's, and a Moon a quarter turn round from the Sun (the cube's z).
+    let clear = sky_cube::CubeSky {
+        day: Vec3::new(1.5, 0.0, 0.0),
+        moon: Some((Vec3::new(0.0, 0.0, 2.0), [0.0, 1.0])),
+        flash: Vec3::ZERO,
+        clouds: 0.0,
+        snow_m: 0.0,
+        exposure: 3.0,
+    };
+    let look = |sky: &sky_cube::CubeSky| {
+        let mut encoder = device.create_command_encoder(&Default::default());
+        cube.encode(queue, &mut encoder, sky, None);
+        queue.submit([encoder.finish()]);
+        let got = run(&gpu, &code, ways.len(), Some((&cube.view, &cube.sampler)));
+        got.into_iter().map(|c| Vec3::new(c[0], c[1], c[2]) / sky.exposure).collect::<Vec<_>>()
+    };
+    let round = |x: f32, z: f32, along: f32| 0.5 + 0.5 * along / (x * x + z * z).sqrt();
+    let sky = |d: &[f32; 4]| Vec3::new(round(d[0], d[2], d[0]) * SUN_UNITS, d[1] * SUN_UNITS, SUN_UNITS + 2.0 * round(d[0], d[2], d[2]));
+    let ground = Vec3::new(0.15, 0.14, 0.11);
+    let near = |what: &str, is: Vec3, want: Vec3, off: f32| assert!((is - want).abs().max_element() < off, "{what}: {is:?}, not {want:?}");
+    let got = look(&clear);
     for (d, c) in ways.iter().zip(&got).take(sides) {
-        let round = 0.5 + 0.5 * d[0] / (d[0] * d[0] + d[2] * d[2]).sqrt();
-        for (what, want, is) in [("round", round, c[0] / light), ("high", d[1], c[1] / light), ("bright", 1.0, c[2] / light)] {
-            assert!((want - is).abs() < 0.03, "{what} along {d:?}: {is}, not {want}");
-        }
+        near(&format!("along {d:?}"), *c, sky(d), 0.09);
     }
     for m in 0..sky_cube::MIPS as usize {
-        assert!((got[sides + m][2] / light - 1.0).abs() < 0.02, "mip {m} straight up: {:?}", got[sides + m]);
+        // Straight up is a quarter turn from everywhere, and a wide lobe takes in as much on every side.
+        assert!((got[sides + m].z - (SUN_UNITS + 1.0)).abs() < 0.15, "mip {m} straight up: {:?}", got[sides + m]);
     }
-    // The ground: a brown of 0.15, 0.14 and 0.11, under a blue of `light` all over and a red Sun half
-    // way up at 2.0, which leaves 2.0 x 0.5 / pi.
-    let ground = got[sides + sky_cube::MIPS as usize];
-    assert!((ground[2] - 0.11 * light).abs() < 0.01, "the ground's blue: {ground:?}");
-    let red = ground[0] - 0.15 * light * 0.5;
-    assert!((red - 0.15 / std::f32::consts::PI).abs() < 0.15 * light * 0.5 + 0.01 && red > -0.01, "the ground's red: {ground:?}");
+    let down = sides + sky_cube::MIPS as usize;
+    near("the ground", got[down], ground * (Vec3::splat(SUN_UNITS) + clear.day), 0.02);
+
+    let stormy = sky_cube::CubeSky { clouds: 1.0, flash: Vec3::new(0.0, 0.7, 0.0), snow_m: 1.0, ..clear };
+    let got = look(&stormy);
+    let from_clouds = (Vec3::splat(SUN_UNITS) + clear.day) * shade[2] + stormy.flash;
+    for (d, c) in ways.iter().zip(&got).take(sides) {
+        near(&format!("clouds along {d:?}"), *c, sky(d) * (1.0 - shade[1]) + from_clouds, 0.09);
+    }
+    let lit = clear.day * (1.0 - shade[0]) + Vec3::splat(SUN_UNITS) * (1.0 - shade[1]) + from_clouds;
+    near("snow under clouds", got[down], lit * 0.8, 0.05);
 }

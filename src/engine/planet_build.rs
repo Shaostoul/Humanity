@@ -180,7 +180,7 @@ impl PlayerView {
         PlayerView {
             aboard: state.aboard_station,
             camera_pos: state.camera.position,
-            forward: state.camera.forward(),
+            forward: state.camera.view_dir(),
             eye_height: state.controller.eye_height(),
             body: state.frame_lock_body.clone(),
             anchor: state.frame_lock_anchor,
@@ -607,8 +607,8 @@ pub(crate) fn push_render_objects(
         let metal = gpu!(state).renderer.add_material_typed([0.45, 0.30, 0.25, 1.0], 0.6, 0.45, 0.0);
         // A door leaf is darker wood, so a shut door reads against its wall (2026-09-28).
         let door = gpu!(state).renderer.add_material_typed([0.30, 0.19, 0.11, 1.0], 0.0, 0.75, 0.0); // theme-exempt: world material, not UI
-        // Window glass: the home's own window glass (door panels), transparent pass.
-        let glass = gpu!(state).renderer.add_material_full([0.55, 0.78, 0.92, 0.34], 0.0, 0.08, 1.0, 0.10); // theme-exempt: world material, not UI
+        // Window glass: the home's own window glass (door panels), transparent pass. Gives off no light.
+        let glass = gpu!(state).renderer.add_material_full([0.55, 0.78, 0.92, 0.34], 0.0, 0.08, 1.0, 0.0); // theme-exempt: world material, not UI
         state.structure_mats = Some([scaffold, wood, stone, metal, door, glass]);
     }
     let (Some(unit_box), Some([scaffold_mat, wood_mat, stone_mat, metal_mat, door_mat, glass_mat])) = (state.structure_mesh, state.structure_mats) else {

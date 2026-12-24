@@ -739,7 +739,7 @@ pub(crate) fn build_hologram(state: &mut EngineState) {
             crate::renderer::hologram::sphere_mesh(&gpu.renderer.device, body.radius, stacks, slices)
         );
         let (metallic, roughness, emissive) = if body.body_type == crate::renderer::hologram::BodyType::Star {
-            (0.0, 0.2, 5.0) // Stars glow bright
+            (0.0, 0.2, crate::renderer::light::mark(5.0)) // Stars glow bright
         } else {
             (0.3, 0.5, 0.0)
         };
@@ -840,7 +840,7 @@ pub(crate) fn build_hologram(state: &mut EngineState) {
             crate::renderer::hologram::sphere_mesh(&gpu.renderer.device, 0.045, 10, 14),
         );
         let blip_mat =
-            gpu!(state).renderer.add_material_full(blip_col, 0.0, 0.3, 0.0, 8.0);
+            gpu!(state).renderer.add_material_full(blip_col, 0.0, 0.3, 0.0, crate::renderer::light::mark(8.0));
         state.hologram_objects.push((
             blip_mesh,
             blip_mat,
@@ -852,7 +852,7 @@ pub(crate) fn build_hologram(state: &mut EngineState) {
             crate::renderer::hologram::pin_marker_mesh(&gpu.renderer.device, 0.07, 0.75),
         );
         let home_pin_mat =
-            gpu!(state).renderer.add_material_full(pin_col, 0.0, 0.4, 0.0, 6.0);
+            gpu!(state).renderer.add_material_full(pin_col, 0.0, 0.4, 0.0, crate::renderer::light::mark(6.0));
         state.hologram_pins.push((
             home_pin_mesh,
             home_pin_mat,

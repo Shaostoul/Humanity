@@ -10,8 +10,8 @@ re-grep before trusting one.
 sun tile (2048 texels over 32 m on Full, 1.6 cm texels: between C1 and C2 below) drawn from the
 scene lists with the hull-frame sun (`cur_sun`), multiplied into every sun term after the far map.
 It shares the atlas with the room lights' shadows and lives at group 0 bindings 8-10, so the group 3
-growth planned below did not happen. Increments 2 to 4 (the full ladder, PCSS, glass) remain, now as
-more tiles of that atlas.
+growth planned below did not happen. Increments 2 to 4 (the full ladder, PCSS, glass) came later, as
+more tiles of that atlas: glass on 2026-11-13, soft edges and the ladder on 2026-12-23 (section 5).
 
 **2026-11-14: a neighbour's roof is glass, as yours is.** The near sun tile draws the homes near you
 (the scene list), and a neighbour's home was baked all opaque (`HomeStructure::bake_shell_groups`):
@@ -210,7 +210,30 @@ Budget: the interior frame is about 14 ms and stays at or below 15.5 ms.
    needed: room GI does not read the atlas (its probes keep their own lid
    transmittance for the indirect light), so nothing counts the glass twice.
 
-**What would prove it wrong:** a shelf-to-floor ratio above 0.9 after
+## 5. The ladder as built (2026-12-23)
+
+`renderer/sun_steps.rs`, tiles of the shadow atlas. The numbers are data (`data/gui/shadow_levels.json`):
+
+| Step | Half its width | Texel on Full | Where |
+| --- | --- | --- | --- |
+| Near | 16 m | 1.6 cm | everywhere |
+| Middle | 64 m | 12.5 cm | everywhere |
+| Far | 240 m | 47 cm | on a planet |
+| Wide | 128 m | 25 cm | on a ring's deck ([local-light-shadows.md](local-light-shadows.md)) |
+| The ground's own map | 1,500 m | 73 cm | on a planet, and holds no people or furniture |
+
+Section 2 planned the middle step at 5.9 cm (2,048 texels). On a planet the sky's sixteen views and the lamps' faces share
+the atlas, and a 2,048 tile would have taken the lamps' room, so it has 1,024. Simplified has the middle step alone,
+48 m at 19 cm.
+
+- **One hands on to the next.** Each view fades out over the last eighth of its width, and a place takes from the next step
+  what the last has faded by there (`near_sun_visibility`, `AtlasView::beyond`), so no edge shows between two.
+- **What is drawn in a step** is at least four of its texels across: half a metre in the middle one, 1.9 m in the far one, where
+  a person's room to move counts, so people are in both. Glass casts nothing past the near view.
+- **Cost:** in `gpu.shadow_near`, with the near view. On the RTX 4070 at 2560 x 1440 too little to measure on the front promenade,
+0.5 ms over a town, 2 ms in a forest, where each leaf in the Sun asks (2.7 before the steps took four looks each). Showcase `{"sun_steps":"0"}` leaves the steps out.
+
+**What would prove the first increment wrong:** a shelf-to-floor ratio above 0.9 after
 increment 1 (casters not staged, or `station_off` or culling wrong); the open
 floor getting darker (hull frame against world frame); a far-field difference
 above 1 sRGB (the atlas remapping); flickering shadow edges (the texel snap);

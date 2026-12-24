@@ -156,16 +156,17 @@ fn surf_ambient(
 
 // One lamp on a shiny surface. A ceiling panel is drawn as a lit square and lit
 // the room as a point, so a mirror showed a pinprick: here its reflection is the
-// square. `panel` is half its side (light::gpu_packed; 0 or less = a bulb, a
-// strip or a spot, which stay the highlight every surface has).
+// square. `panel` is the way it faces and half its side (light::gpu_packed; 0 or
+// less = a bulb, a strip or a spot, which stay the highlight every surface has;
+// 2 and up = a screen, a sheet of any shape facing any way, light.rs `sheet`).
 fn shiny_lamp(
     p: vec3<f32>, flat_n: vec3<f32>, n: vec3<f32>, v: vec3<f32>, albedo: vec3<f32>, metallic: f32, roughness: f32,
-    f0: vec3<f32>, ao: f32, lamp: vec3<f32>, light_dir: vec3<f32>, dist: f32, color: vec3<f32>, strength: f32, panel: f32,
+    f0: vec3<f32>, ao: f32, lamp: vec3<f32>, light_dir: vec3<f32>, dist: f32, color: vec3<f32>, strength: f32, panel: vec4<f32>,
 ) -> vec3<f32> {
     let r = gsaa_roughness(roughness);
     // A rough surface's highlight is wider than the panel: the point is right again.
     let point = smoothstep(0.25, 0.5, r);
-    if (panel <= 0.0 || point >= 1.0) {
+    if (panel.w <= 0.0 || point >= 1.0) {
         return evaluate_light(light_dir, color, strength, n, v, albedo, metallic, roughness, f0);
     }
     let nl = max(dot(n, light_dir), 0.0);
@@ -175,10 +176,26 @@ fn shiny_lamp(
         out = out + evaluate_light(light_dir, color, strength, n, v, vec3<f32>(0.0), metallic, roughness, f0) * point;
     }
     let mirror = reflect(-v, n);
-    let up = lamp.y - p.y;
-    if (up > 0.0 && mirror.y > 0.001) {
+    let up = dot(p - lamp, panel.xyz);
+    let rise = -dot(mirror, panel.xyz);
+    if (up > 0.0 && rise > 0.001) {
+        // A ceiling panel is square and its strength is its lumens over a whole ball, 4 pi, which a flat face
+        // gives off over pi; a sheet's is its candela straight ahead, less the slant it is seen at.
+        var sides = vec2<f32>(panel.w);
+        var across = vec3<f32>(1.0, 0.0, 0.0);
+        var part = panel.w * panel.w;
+        if (panel.w >= 2.0) {
+            let whole = panel.w - 2.0;
+            let wide_parts = floor(whole / 4000.0);
+            sides = vec2<f32>(wide_parts, whole - wide_parts * 4000.0) / 128.0;
+            if (abs(panel.y) < 0.99) {
+                across = normalize(vec3<f32>(panel.z, 0.0, -panel.x));
+            }
+            let slant = up / dist;
+            part = 4.0 * sides.x * sides.y * max(slant * slant * (3.0 - 2.0 * slant), 0.01);
+        }
         let a = r * r;
-        let t = up / mirror.y;
+        let t = up / rise;
         let wide = max(t * 2.0 * a, 0.001);
         // How much of the lobe's footprint on the ceiling the panel covers, one way and the other. Across a
         // line through it a GGX lobe is (1 + x^2)^(-3/2) / 2, so its share on one side of an edge is
@@ -186,17 +203,18 @@ fn shiny_lamp(
         // gsaa_roughness adds is a pixel's spread of mirrors and no tail of the metal's own: that part ends
         // as a Gaussian does, so chrome on a tight curve keeps a crisp lamp. (A flat box did for both, and
         // ended a bright panel's shine on steel in a hard edge round every fleck of its gloss, 2026-12-23.)
-        let off = abs(p.xz + mirror.xz * t - lamp.xz);
-        let x0 = (off + vec2<f32>(panel)) / wide;
-        let x1 = (off - vec2<f32>(panel)) / wide;
+        let hit = p + mirror * t - lamp;
+        let off = abs(vec2<f32>(dot(hit, across), dot(hit, cross(panel.xyz, across))));
+        let x0 = (off + sides) / wide;
+        let x1 = (off - sides) / wide;
         let own = clamp(pow(roughness, 4.0) / max(a * a, 1.0e-8), 0.0, 1.0);
         let tail = x0 / sqrt(vec2<f32>(1.0) + x0 * x0) - x1 / sqrt(vec2<f32>(1.0) + x1 * x1);
         let quick = tanh(min(x0 * 1.2, vec2<f32>(9.0))) - tanh(clamp(x1 * 1.2, vec2<f32>(-9.0), vec2<f32>(9.0)));
         let over = 0.5 * mix(quick, tail, own);
         let nv = clamp(dot(n, v), 0.001, 1.0);
         let e = env_brdf(r, nv);
-        // The panel's own brightness, from the light it sends here.
-        let glow = color * strength * dist * dist / (4.0 * panel * panel * max(light_dir.y, 0.2));
+        // Its face, as bright as it is drawn (light.rs face_nits).
+        let glow = color * strength * (1.0 + dist * dist) / part;
         out = out + (f0 * e.x + vec3<f32>(e.y)) * glow
             * (over.x * over.y * (1.0 - point) * shiny_open(nv, ao, a, dot(mirror, flat_n)));
     }

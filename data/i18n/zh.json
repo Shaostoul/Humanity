@@ -3910,7 +3910,7 @@
       "play_mode_creative_desc": "在你的家园范围内自由建造，材料免费，保存在你角色的存档中。如果想关闭生命体征，可以配合下面的“生命体征消耗”滑块（0 会暂停生存需求）。没有开发工具。",
       "play_mode_desc": "谁拥有哪些能力。立即生效：建造范围、开发页面和免费材料都随模式变化。模式不是“普通”时，游戏画面上会显示“创造”或“开发”标记，这样截图不会让人误会。",
       "play_mode_dev": "开发",
-      "play_mode_dev_desc": "一切都可以：离线游玩时能编辑整艘飞船的结构，能使用开发的生成和传送页面，以及所有开发开关。建造上的更改会写入游戏的数据文件，也就是每位新玩家起步时的默认家，而不是写入你的存档。",
+      "play_mode_dev_desc": "一切都可以：离线游玩时能编辑整艘飞船的结构，能使用开发的生成和传送页面，以及所有开发开关。建造上的更改会写入游戏的数据文件，也就是每位新玩家起步时的默认家，除非你在“家”页面选了你自己的家。",
       "play_mode_normal": "普通",
       "play_mode_normal_desc": "生存规则。资源会消耗，建造限于你的家园范围内，没有作弊，你在家中建造的东西保存在你角色的存档中。这是默认模式。",
       "shared_world_note": "你在一个共享世界中。这里的飞船属于服务器，所以即使是“开发”模式，也只能在你自己的地块上建造、只能编辑你的家，不能编辑飞船的区域、走廊或地块：在这里改过的飞船，会和服务器上的不一致。离线时（角色 > 你自己的家），“开发”模式可以编辑整艘飞船。模式标记会一直显示在游戏画面上。",
@@ -7778,6 +7778,8 @@
     "finish_wall_side_open": "不朝向任何房间的一侧",
     "finish_wall_title": "这面墙的装修",
     "keep": {
+      "changes_own": "你正在改动你自己的家。",
+      "changes_shared": "你正在改动这台电脑上每个人一开始住的家。",
       "failed": "保存失败：{{error}}",
       "home": "已保存你的家。",
       "home_failed": "你的家没有保存：{{error}}",
@@ -7788,7 +7790,7 @@
       "no_home_file": "这艘飞船不是从地块组装出来的，所以没有家的文件可以保存",
       "not_kept": "没有保留：你的家没能按设计加载（现在显示的是备用布局），所以不在开发模式时，没有属于你的家可以保存这些改动。",
       "not_kept_layout": "没有保留：不在开发模式时，对备用布局的改动不会保存（你的家没能按设计加载）。",
-      "own_in_dev": "已把你的家保存到你角色的存档里，因为它是你自己的。对飞船本身的改动没有保存：要改飞船，请用“开发”模式启动游戏。",
+      "own_in_dev": "已把你的家保存到你角色的存档里，因为它是你自己的。对飞船本身的改动没有保存：要改飞船，请先在“家”页面选每个人一开始住的家。",
       "ship_machines_failed": "飞船的机器没有保存：{{error}}",
       "structure_machines": "已保存家的结构和机器。",
       "this_session": "只在这次游戏期间保留：“每次启动都从默认的家开始”已打开（设置 > 玩法），所以下次启动会从默认的家开始。"
@@ -7916,8 +7918,6 @@
       "light_detail_add_point_hint": "把灯带从最后一个点再延长 1 m。",
       "light_detail_aim": "朝向",
       "light_detail_deselect_hint": "停止编辑这盏灯。",
-      "light_detail_intensity": "亮度",
-      "light_detail_intensity_hint": "灯有多亮。没有上限。",
       "light_detail_kind": "种类  {{kind}}",
       "light_detail_on": "开",
       "light_detail_on_hint": "打开或关闭这盏灯。",
@@ -16426,7 +16426,7 @@
     "house": "房子：{{name}}",
     "house_hint": "在这里看看这栋房子的样子。搬进去之前，什么都不会变。",
     "intro": "你家的房子会一直保持原样，直到你在这里改动。周围的房子，每一栋的样子都由飞船来定。",
-    "look_only": "想选一栋属于自己的房子，请把游戏模式改为“创造”或“普通”：“开发”模式建造的是这台电脑上每个人一开始住的家。",
+    "look_only": "这是这台电脑上每个人一开始住的家，所以这里只展示它的房子。想搬进别的房子或改变外观，请选你自己的家。",
     "move_failed": "在这里没法搬进那栋房子：{{why}}",
     "move_in": "搬进这栋房子",
     "move_in_hint": "你的家马上变成这栋房子，家里的东西都会跟着搬过去。想搬回来，用同样的办法就行。",
@@ -16436,12 +16436,20 @@
       "other": "你有 {{n}} 件东西在新房子里放不下，先放在开阔的草地上了。"
     },
     "no_home": "你的家现在不在飞船上。",
-    "other_home": "你的存档里还有另一个属于你自己的家，这样做会失去它。要改动那个家，请把游戏模式改为“创造”或“普通”。",
+    "not_yours": "你的地块上现在是每个人一开始住的家。请先在“家”页面选你自己的家。",
+    "on_plot": "你地块上的家",
+    "on_plot_own": "你自己的家",
+    "on_plot_own_hint": "把你自己的家放到你的地块上，和存档里的一样，由你来改动。如果你还没有，它一开始就是每个人最初那个家的副本。",
+    "on_plot_shared": "每个人一开始住的家",
+    "on_plot_shared_hint": "把那个家放到你的地块上。你在“开发”模式下对它的建造，会改变这台电脑上每个新玩家一开始住的家。如果你有自己的家，它仍留在你的存档里。",
     "own_work": "你在建造编辑器里改动过这栋房子。你改过的墙、门和灯会留在原来的房子里，不会跟过来。",
     "reset": "全部恢复成建好时的样子",
     "reset_hint": "取消这张卡片上的所有选择。",
     "roof": "屋顶：{{name}}",
     "roof_hint": "给你家的房子装上这种屋顶。",
+    "stands_failed": "那个家现在没法放到你的地块上：{{why}}",
+    "stands_own": "你的地块上现在是你自己的家。",
+    "stands_shared": "你的地块上现在是每个人一开始住的家。",
     "tint": "油漆：{{name}}",
     "tint_hint": "给门框、窗框和屋顶边缘刷上这种颜色；墙面或围栏如果是刷漆的，也会用它。",
     "title": "你家房子的样子",
@@ -16454,7 +16462,7 @@
     "rebuilt_toast": "已根据 {{files}} 重建你的家。",
     "ship_not_assembled": "飞船没能组装起来，所以现在显示的是旧的默认家。{{why}}。你的文件都保留着。",
     "wait_editor": "保存的家文件会等到建造编辑器关闭后才生效，所以不会在你编辑时改动你的家。",
-    "wait_own_home": "你在这里的家是你自己的，保存在你的存档里，所以数据文件夹里的家文件不会改变它。在“开发”游戏模式下，数据文件就是你的家。",
+    "wait_own_home": "你在这里的家是你自己的，保存在你的存档里，所以数据文件夹里的家文件不会改变它。在“开发”游戏模式下，你可以在“家”页面把那些文件里的家放到你的地块上。",
     "wait_shared": "在共享世界里，家和飞船属于服务器，所以保存的家文件会等到你离线游玩时才生效。"
   },
   "host_node": {
@@ -16712,6 +16720,7 @@
     },
     "pack_soon": "按游玩时间算，你的包裹（{{place}}）再过 {{time}} 就会消失。里面有 {{items}}。",
     "pack_take_back": "[{{key}}] 取回你的包裹（{{items}}）",
+    "path_between": "{{a}} 与 {{b}} 之间的小路",
     "place_aboard": "在飞船上",
     "place_body": "在 {{body}} 上",
     "place_named": "在 {{place}} 里",
@@ -17403,6 +17412,19 @@
     },
     "close": "关闭 3D 视图",
     "close_hint": "不再在这里显示模型。文件仍留在原处。"
+  },
+  "tram": {
+    "arrives": "{{time}} 后到站",
+    "here": "开往{{stop}}：已到站",
+    "leaves": "{{time}} 后发车。车门会自动关闭。",
+    "next": "开往{{stop}}：{{time}} 后",
+    "platform": "电车在此停靠。电车进站后玻璃门才会打开：上车，到了想去的地方再下车。",
+    "to": "开往{{stop}}的电车"
+  },
+  "tram_stops": {
+    "fore": "玻璃前墙",
+    "hub": "轮毂端",
+    "town": "镇中心"
   },
   "treatment": {
     "ended": "已消除：{{names}}。",
@@ -19571,6 +19593,25 @@
     }
   },
   "ship_rooms": {
+    "commons": {
+      "commons_first_aid": "急救室",
+      "commons_glasshouse": "玻璃温室",
+      "commons_green": "绿地",
+      "commons_market": "市场",
+      "commons_mending": "缝补间",
+      "commons_mushrooms": "蘑菇房",
+      "commons_shed": "盆栽工具棚",
+      "mess_hall": "食堂",
+      "recreation": "娱乐室"
+    },
+    "commons_2": {
+      "mess_hall_2": "南食堂",
+      "south_first_aid": "急救室",
+      "south_green": "南绿地",
+      "south_lockers": "储物柜间",
+      "south_mending": "缝补间",
+      "south_shed": "工具棚"
+    },
     "home_pod": {
       "pod_lift": "升降梯",
       "pod_printers": "打印间",
@@ -19646,12 +19687,19 @@
   "ship_zones": {
     "commons": "公共广场",
     "commons_2": "南公共广场",
+    "fore_green": "前墙绿地",
+    "fore_platform": "玻璃前墙站台",
+    "fore_station": "玻璃前墙车站",
     "home": "你的家",
     "home_pod": "家用舱",
+    "hub_green": "轮毂绿地",
+    "hub_platform": "轮毂端站台",
+    "hub_station": "轮毂端车站",
     "mall": "商场",
     "spine": "主街",
     "street_n": "第 {{n}} 街",
     "town_centre": "镇中心",
+    "town_platform": "镇中心站台",
     "town_station": "中央车站"
   },
   "skill_families": {
@@ -22692,10 +22740,15 @@
       "stairs_down": "走楼梯下到{{place}}，{{distance}}",
       "stairs_up": "走楼梯上到{{place}}，{{distance}}",
       "title": "查找",
+      "tram": "乘电车到{{place}}，等车和乘车约 {{minutes}} 分钟",
+      "tram_on": "留在这班电车上到{{place}}，约 {{minutes}} 分钟",
+      "tram_stay": "留在这班电车上：您要找的地方就在下一站。",
+      "tram_stop": "电车站",
       "walk": "{{distance}}，步行约 {{minutes}} 分钟",
       "walk_lift": "{{distance}}，步行加乘升降梯约 {{minutes}} 分钟",
       "walk_lift_short": "{{distance}}，步行加乘升降梯不到一分钟",
       "walk_short": "{{distance}}，步行不到一分钟",
+      "walk_tram": "步行 {{distance}}，其余乘升降梯和电车，约 {{minutes}} 分钟",
       "your_home": "你的家",
       "your_pod": "你的家用舱"
     },
@@ -23516,7 +23569,6 @@
       "shadow": "太阳阴影渲染",
       "film_far": "磨砂塑料的背面",
       "godrays": "光柱渲染",
-      "ssao": "接触处暗部渲染",
       "room_probes": "间接光照渲染",
       "stars": "恒星与银河渲染",
       "celestial_lines": "天空线条渲染",
@@ -23680,8 +23732,6 @@
     "godray_intensity_hint": "面向太阳时，阳光穿过云层或地形缺口形成的可见光柱（[[上帝之光|god_rays]]）。设为 0 会关闭这一步渲染。",
     "sun_aperture_mm": "太阳眩光：镜头开口（mm）",
     "sun_aperture_mm_hint": "镜头的开口（即光圈）有多宽，单位为毫米。太阳周围明亮的光晕，是光在开口边缘发生弯曲形成的，所以开口越小，眩光散得越开，就像手机镜头那样（手机的开口约为 1 到 4 mm）；开口越大，眩光越集中在太阳周围，就像大型相机镜头。30 相当于 75 mm 镜头开到 f/2.5。",
-    "ssao_strength": "环境光遮蔽",
-    "ssao_strength_hint": "让缝隙和物体与地面相接的地方产生柔和的暗部（[[环境光遮蔽|ambient_occlusion]]）。设为 0 会关闭这一步渲染。",
     "planet_atmo_scatter": "大气散射",
     "planet_atmo_scatter_hint": "按阳光真实的散射方式为行星的大气着色：从轨道上看有蓝色的边缘，昼夜交界处有一条暖色的线，身处大气中时地平线发白。关闭：只是一层简单的带色外壳。",
     "planet_clouds": "云层",
@@ -23765,8 +23815,6 @@
     "star_catalog_download_hint": "较大的星表需要下载，只有按下对应的按钮才会下载。“扩展”为 36 MB，占用约 29 MB 显存；“超高”为 241 MB，占用约 286 MB（计算值：每颗恒星在显存中占 12 字节）。",
     "star_catalog_progress": "{{tier}}：{{status}}（{{done}} / {{total}} MB）",
     "star_catalog_footer": "星表的更改在你下次进入世界时生效。",
-    "water_fft": "海浪频谱（实验性）",
-    "water_fft_hint": "用真实的海洋学波浪频谱代替手工调整的碎浪：同时有数千道波浪，用快速傅里叶变换计算。早期版本：能量相同，结构更丰富。关闭：使用现有的波浪外观。",
     "effects": "效果",
     "effects_choice": {
       "full": "完整",
@@ -29560,7 +29608,7 @@
         "play_mode_creative_desc": "b06800",
         "play_mode_desc": "861de6",
         "play_mode_dev": "5e9866",
-        "play_mode_dev_desc": "109565",
+        "play_mode_dev_desc": "88302f",
         "play_mode_normal": "de272a",
         "play_mode_normal_desc": "2d9f9c",
         "shared_world_note": "1266c2",
@@ -33428,6 +33476,8 @@
       "finish_wall_side_open": "539208",
       "finish_wall_title": "f11df2",
       "keep": {
+        "changes_own": "25265e",
+        "changes_shared": "f19fa8",
         "failed": "d9d1e9",
         "home": "381438",
         "home_failed": "ab1740",
@@ -33438,7 +33488,7 @@
         "no_home_file": "0b5745",
         "not_kept": "206f87",
         "not_kept_layout": "b7cc65",
-        "own_in_dev": "65a65c",
+        "own_in_dev": "77aa12",
         "ship_machines_failed": "a9a09a",
         "structure_machines": "56a45f",
         "this_session": "397400"
@@ -33566,8 +33616,6 @@
         "light_detail_add_point_hint": "84e2e0",
         "light_detail_aim": "3251ce",
         "light_detail_deselect_hint": "d5071e",
-        "light_detail_intensity": "63e58f",
-        "light_detail_intensity_hint": "ccd715",
         "light_detail_kind": "d69f14",
         "light_detail_on": "e47d90",
         "light_detail_on_hint": "83ddab",
@@ -42076,7 +42124,7 @@
       "house": "73dcb7",
       "house_hint": "6d775d",
       "intro": "19d172",
-      "look_only": "1e5043",
+      "look_only": "59b64e",
       "move_failed": "da5930",
       "move_in": "e20188",
       "move_in_hint": "a33787",
@@ -42086,12 +42134,20 @@
         "other": "d7104e"
       },
       "no_home": "314652",
-      "other_home": "c524f7",
+      "not_yours": "9d9ce0",
+      "on_plot": "ae8522",
+      "on_plot_own": "82df9b",
+      "on_plot_own_hint": "5b22ad",
+      "on_plot_shared": "a71cf7",
+      "on_plot_shared_hint": "396adb",
       "own_work": "71c0de",
       "reset": "3b7bf7",
       "reset_hint": "f29107",
       "roof": "5ff1c3",
       "roof_hint": "588ba7",
+      "stands_failed": "c097af",
+      "stands_own": "87e922",
+      "stands_shared": "7dd754",
       "tint": "927988",
       "tint_hint": "e0c3e6",
       "title": "0d1a60",
@@ -42104,7 +42160,7 @@
       "rebuilt_toast": "c9e4d0",
       "ship_not_assembled": "f4d645",
       "wait_editor": "ec5b2d",
-      "wait_own_home": "07e697",
+      "wait_own_home": "a6d2a7",
       "wait_shared": "59baa3"
     },
     "host_node": {
@@ -42362,6 +42418,7 @@
       },
       "pack_soon": "217d11",
       "pack_take_back": "2edb5e",
+      "path_between": "8f6ae1",
       "place_aboard": "59dd98",
       "place_body": "c0dc0f",
       "place_named": "a41819",
@@ -43053,6 +43110,19 @@
       },
       "close": "b178c3",
       "close_hint": "f1c9d2"
+    },
+    "tram": {
+      "arrives": "02df62",
+      "here": "ae15d4",
+      "leaves": "0439fe",
+      "next": "b88db3",
+      "platform": "12a75f",
+      "to": "673b5b"
+    },
+    "tram_stops": {
+      "fore": "1563c1",
+      "hub": "00d5b6",
+      "town": "427aa1"
     },
     "treatment": {
       "ended": "d0925d",
@@ -45221,6 +45291,25 @@
       }
     },
     "ship_rooms": {
+      "commons": {
+        "commons_first_aid": "374fd1",
+        "commons_glasshouse": "3407e2",
+        "commons_green": "22932f",
+        "commons_market": "5ad61d",
+        "commons_mending": "92fa30",
+        "commons_mushrooms": "ea29fa",
+        "commons_shed": "477a04",
+        "mess_hall": "5f3cf0",
+        "recreation": "d124a8"
+      },
+      "commons_2": {
+        "mess_hall_2": "712e5d",
+        "south_first_aid": "374fd1",
+        "south_green": "0a7838",
+        "south_lockers": "a94efd",
+        "south_mending": "92fa30",
+        "south_shed": "b02d83"
+      },
       "home_pod": {
         "pod_lift": "f539ea",
         "pod_printers": "47e784",
@@ -45296,12 +45385,19 @@
     "ship_zones": {
       "commons": "bb9656",
       "commons_2": "915b5a",
+      "fore_green": "d93fc3",
+      "fore_platform": "181a0a",
+      "fore_station": "d9658d",
       "home": "1b2ec6",
       "home_pod": "ff4259",
+      "hub_green": "7a3816",
+      "hub_platform": "558b14",
+      "hub_station": "e48d81",
       "mall": "f0dc33",
       "spine": "61dcc2",
       "street_n": "62dc0c",
       "town_centre": "7f32d9",
+      "town_platform": "adf18a",
       "town_station": "d9d79c"
     },
     "skill_families": {
@@ -48342,10 +48438,15 @@
         "stairs_down": "32fdb0",
         "stairs_up": "d4abdb",
         "title": "1cd144",
+        "tram": "7c289c",
+        "tram_on": "3de88f",
+        "tram_stay": "f74185",
+        "tram_stop": "7a939f",
         "walk": "df031e",
         "walk_lift": "99ab42",
         "walk_lift_short": "10d9a2",
         "walk_short": "6bc7b1",
+        "walk_tram": "dc1390",
         "your_home": "dacd28",
         "your_pod": "efa0f5"
       },
@@ -49166,7 +49267,6 @@
         "shadow": "ffbd07",
         "film_far": "49b201",
         "godrays": "4605cf",
-        "ssao": "b119ed",
         "room_probes": "f83b3a",
         "stars": "35cdd6",
         "celestial_lines": "d80fed",
@@ -49330,8 +49430,6 @@
       "godray_intensity_hint": "fe6cf8",
       "sun_aperture_mm": "6d85e3",
       "sun_aperture_mm_hint": "3860d1",
-      "ssao_strength": "2d1303",
-      "ssao_strength_hint": "de4d49",
       "planet_atmo_scatter": "be3c06",
       "planet_atmo_scatter_hint": "f7427c",
       "planet_clouds": "855ed0",
@@ -49415,8 +49513,6 @@
       "star_catalog_download_hint": "9cbcb9",
       "star_catalog_progress": "74e27d",
       "star_catalog_footer": "6cf6a9",
-      "water_fft": "b95544",
-      "water_fft_hint": "cfc1a9",
       "effects": "2fdd5c",
       "effects_choice": {
         "full": "a5ff23",

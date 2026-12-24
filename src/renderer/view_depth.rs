@@ -48,7 +48,7 @@ impl Renderer {
         let (tex, view) = Self::create_depth_texture(&self.device, width, height);
         self.depth_texture = tex;
         self.depth_view = view;
-        // The motion and surface targets follow the depth buffer (renderer/taa.rs).
+        // What goes beside the colour follows the depth buffer (renderer/taa.rs).
         self.beside = super::taa::SceneBuffers::new(&self.device, width, height);
     }
 
@@ -91,8 +91,8 @@ impl Renderer {
         let window_tex = std::mem::replace(&mut self.depth_texture, spare.0);
         let window_view = std::mem::replace(&mut self.depth_view, spare.1);
         self.view_depth = ViewDepth::Active(window_tex, window_view);
-        // The motion and surface targets go with the depth buffer: the view's passes write a pair of
-        // its size (every scene PSO has them, renderer/taa.rs).
+        // What goes beside the colour goes with the depth buffer: the view's passes write a set of its size
+        // (every scene PSO has them, renderer/taa.rs).
         let spare = match self.view_beside.take() {
             Some(b) if b.fits(width, height) => b,
             _ => super::taa::SceneBuffers::new(&self.device, width, height),
@@ -109,7 +109,7 @@ impl Renderer {
     pub fn release_view_buffers(&mut self) {
         if matches!(self.view_depth, ViewDepth::Parked(..)) {
             self.view_depth = ViewDepth::None;
-            // The parked motion and surface targets go with it (an active view holds the window's here).
+            // The parked set goes with it (an active view holds the window's here).
             self.view_beside = None;
         }
         self.release_view_scratch();

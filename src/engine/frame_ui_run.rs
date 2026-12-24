@@ -415,6 +415,10 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         }
         // Diagnostics dev-HUD overlays (F2/F3/F4), v0.482.
         crate::gui::pages::diagnostics::draw(ctx, &state.theme, &state.gui_state);
+        // Photo mode's knobs (P): over the world, after the picture is taken.
+        if state.gui_state.shell.active_page == GuiPage::None {
+            crate::gui::pages::photo::draw(ctx, &state.theme, &mut state.gui_state);
+        }
         // F11 weather panel (v0.1050). Publishes into
         // the DataStore slot on any change, so the
         // sim picks it up on its next tick.
@@ -562,7 +566,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         crate::gui::first_minutes::draw(ctx, &state.theme, &mut state.gui_state);
         // The card while this device solves a busy server's sign-in puzzle (gui/puzzle_card.rs).
         crate::gui::puzzle_card::draw(ctx, &state.theme, &mut state.gui_state);
-        crate::gui::widgets::draw_underwater_tint(ctx, &state.gui_state);
+        crate::gui::widgets::draw_depth_readout(ctx, &state.gui_state);
         // The attack alert's glow at the screen's edges, over every page and popup (gui/attack_alert.rs).
         crate::gui::attack_alert::draw(ctx, &state.theme, alert);
 

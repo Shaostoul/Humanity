@@ -8,6 +8,9 @@ use crate::engine::frame_prelude::*;
 /// Applies saves and construction edits, then sets the cursor for this frame.
 pub(crate) fn run(state: &mut EngineState) {
     humanity_core::frame_costs::span("cpu.span.save_editor");
+    // Before anything below is saved: whose home stands here, when the play mode has just changed.
+    let machines = || humanity_systems::persistence::live_save::active_home_machines_path(&state.data_dir);
+    crate::engine::own_home::follow_the_mode(&mut state.gui_state, &state.data_dir, machines);
     // A paid machine removed by any path since the last frame gives its item
     // back (engine/own_home.rs), before the save below and before the editor's
     // history tick, so neither ever sees a payment for a machine that is gone.
@@ -336,6 +339,7 @@ pub(crate) fn run(state: &mut EngineState) {
         }
         rebuild_homestead(state);
     }
+    crate::engine::own_home::stand_asked_home(state); // the two homes of the Dev mode
     crate::engine::moving_house::poll(state); // the Home page's "Move into this house"
     // Undo-history tick (v0.575): checkpoint at the dirty-flag choke point, BEFORE the
     // rebuild blocks below consume the flags. Coalesces a drag into one undo step.

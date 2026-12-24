@@ -52,6 +52,13 @@ impl MotionTracker {
         self.input
     }
 
+    /// What the body stands in took it `by` since the last reading (a tram): none of that is its own motion.
+    pub fn carried(&mut self, by: Vec3) {
+        if let Some((last, _)) = self.last.as_mut() {
+            *last += by;
+        }
+    }
+
     /// The last reading.
     pub fn input(&self) -> LocomotionInput {
         self.input

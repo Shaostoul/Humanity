@@ -596,14 +596,12 @@ impl Renderer {
         // Engine-global textures and render targets.
         let targets = self.scene_target_bytes()
             + texture_bytes(&self.depth_texture)
-            // The motion and surface targets beside the depth (renderer/taa.rs), and the sky cube.
+            // The targets beside the depth (renderer/taa.rs), and the sky cube.
             + self.beside.bytes()
             + self.reflect.vram_bytes()
             + texture_bytes(&self.tree_atlas_texture)
-            + texture_bytes(&self.water_fft_texture)
             + texture_bytes(&self.weather_map_tex)
-            + texture_bytes(&self.atmo_trans_tex)
-            + texture_bytes(&self.atmo_ms_tex)
+            + self.sky_view.vram_bytes()
             // Room GI's probe atlas, its scratch and its buffers (2026-09-27).
             + self.room_gi.vram_bytes();
         set_vram("vram.render_targets", targets);
@@ -612,7 +610,13 @@ impl Renderer {
         set_vram("vram.shadow_atlas", self.local_shadows.vram_bytes());
         // Temporal anti-aliasing's history (2026-11-13, renderer/taa.rs): two frames, none while Off.
         set_vram("vram.taa_history", self.taa.history_bytes());
+        // Two pictures of the window, and its images in light instead of 8 bits (renderer/hdr_display.rs), on an HDR display.
+        set_vram("vram.hdr_display", self.hdr_display_bytes());
+        // The world's own pictures beside the window's (renderer/render_scale.rs), none at Native.
+        set_vram("vram.render_scale", self.taa.scale.vram_bytes());
         set_vram("vram.film_blur", self.film_blur.vram_bytes());
+        // The glow's half-size pictures (2026-12-22, renderer/bloom.rs), none while it is off.
+        set_vram("vram.bloom", self.taa.scale.window_scene_or(&self.scene).bloom().map_or(0, |b| b.bytes()));
         // The far gardens' pictures (2026-12-21, renderer/plant_impostors.rs): two arrays, a layer a
         // picture, about 2.8 MB each; none while Far gardens is off and nothing asked for them.
         set_vram("vram.impostors", self.plant_impostors.vram_bytes());
@@ -841,7 +845,7 @@ mod tests {
                     occlusion_query_set: None, multiview_mask: None,
                 });
             }
-            pool.step(&device, &queue, &mut enc, &[source], blocks.used(), timers.compute_writes("gpu.particles_sim"));
+            pool.step(&device, &queue, &mut enc, &[source], blocks.used(), [0.0; 4], timers.compute_writes("gpu.particles_sim"));
             queue.submit(std::iter::once(enc.finish()));
         };
 

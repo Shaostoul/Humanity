@@ -204,10 +204,11 @@ impl CorridorGeom {
 }
 
 /// The stretches of `body`'s edge `ei` (`ShellCut`'s edges) a person can step across, the body
-/// standing at `org`: world metres along the edge, low to high, those that touch as one. An open
+/// standing at `org`: world metres along the edge, low to high, those that touch as one. (`tram.rs` opens a
+/// platform's by them.) An open
 /// span whose line is marked by more than a step (a fence, a front wall: `OpenSpan::height`) is not
 /// one of them.
-fn open_stretches(body: &HomeStructure, org: (f32, f32, f32), ei: usize) -> Vec<(f32, f32)> {
+pub(crate) fn open_stretches(body: &HomeStructure, org: (f32, f32, f32), ei: usize) -> Vec<(f32, f32)> {
     let (bw, bd) = (body.width, body.depth);
     let mut out: Vec<(f32, f32)> = body
         .open_shell
@@ -794,6 +795,9 @@ pub struct ShipStructure {
     /// records "who holds p2 on this ship", and a later fleet keeps one record per ship.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub id: String,
+    /// The tram lines between its stops (home-grid.md section 12.6, tram.rs): data/ship/shared_places.ron's.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub trams: Vec<crate::tram::TramLine>,
     /// Which plot and design the `home` zone came from (None for a ship file on its own).
     #[serde(skip)]
     pub home: Option<HomeAssembly>,
@@ -1561,6 +1565,7 @@ impl ShipStructure {
             cuts.push(end_mouth_cut(o, w, d, zone.body.height, &g, end, other));
         }
         cuts.extend(self.open_span_cuts(zi));
+        cuts.extend(self.platform_edge_cuts(zi));
         cuts
     }
 
@@ -2595,7 +2600,7 @@ impl ShipStructure {
                         let z = &self.zones[zi];
                         crate::room_types::zone_words(&z.id, &z.label)
                     };
-                    crate::room_types::corridor_words(&words(g.from_zone_idx), &words(g.to_zone_idx))
+                    crate::room_types::corridor_words(&words(g.from_zone_idx), &words(g.to_zone_idx), g.ground.is_some())
                 },
                 label_is_name: false,
                 roofed: if g.ground.is_some() { 0.0 } else { 1.0 },
@@ -4138,9 +4143,11 @@ mod storey_fields_tests {
             // plot finishes its own way, and which slab is its house's roof (home-grid.md 13.6 rung 4,
             // 2026-12-22; they were 496088fa4c054a17 and a0455ea2846262c3). Then its four glass boxes
             // became greenhouses under pitched roofs (home-grid.md 13.1, 2026-12-22; they were
-            // 1a26e07484c8d4db and 3a3258dfc7f99249).
-            "37e68f8b0b75726f",
-            "989f885efea7fbad",
+            // 1a26e07484c8d4db and 3a3258dfc7f99249). Then each lamp said its own strength in
+            // `lumens`, no longer `intensity` (lighting.md 2.2, 2026-12-22; they were
+            // 37e68f8b0b75726f and 989f885efea7fbad).
+            "cec733808858465d",
+            "9cbef429fdedda69",
         ];
         let moved: Vec<String> = now
             .iter()

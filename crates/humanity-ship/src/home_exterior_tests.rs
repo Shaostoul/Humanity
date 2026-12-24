@@ -106,11 +106,11 @@ fn the_homestead_shell_comes_in_parts_with_a_frame_round_each_opening() {
     let body = homestead();
     let shell = body.bake_shell(&[], true);
     let count = |part| shell.opaque.iter().filter(|g| g.part == part).count();
-    for part in [ShellPart::Fixed, ShellPart::Walls, ShellPart::Fence, ShellPart::Trim] {
+    for part in [ShellPart::Fixed, ShellPart::Walls, ShellPart::Fence, ShellPart::Screen, ShellPart::Trim] {
         assert!(count(part) > 0, "no {part:?} in the homestead's shell");
     }
     assert_eq!(count(ShellPart::Roof), 0, "the plot's own roof is not the design's");
-    for g in shell.opaque.iter().filter(|g| matches!(g.part, ShellPart::Walls | ShellPart::Fence)) {
+    for g in shell.opaque.iter().filter(|g| matches!(g.part, ShellPart::Walls | ShellPart::Fence | ShellPart::Screen)) {
         for v in &g.vertices {
             assert_eq!(v.uv, planar_uv(v.position, v.normal), "{:?} at {:?}", g.part, v.position);
         }

@@ -166,57 +166,26 @@ pub(crate) fn sun_azimuth(state: &EngineState) -> f64 {
 /// are exact 64 m steps, seamless for any pattern whose period divides
 /// 64 m. Zeros when not frame-locked (micro octaves are footprint-faded
 /// to nothing at those distances anyway).
-///
-/// v0.1029: element 0 is the FFT-ocean mode flag (light0_cone_inner.x,
-/// the pad beside the anchor) - 1.0 when the Settings toggle is on AND
-/// the CPU spectrum is built, so the shader and the buoyancy twin flip
-/// together and never disagree mid-build.
 pub(crate) fn ground_anchor(state: &EngineState) -> [f32; 4] {
-    let fft = if state.gui_state.prefs.settings.water_fft && state.ocean_fft.is_some() {
-        1.0
-    } else {
-        0.0
-    };
     if state.frame_lock_body.is_none() {
-        return [fft, 0.0, 0.0, 0.0];
+        return [0.0; 4];
     }
     let a = state.frame_lock_anchor;
-    [
-        fft,
-        a.x.rem_euclid(64.0) as f32,
-        a.y.rem_euclid(64.0) as f32,
-        a.z.rem_euclid(64.0) as f32,
-    ]
+    [0.0, a.x.rem_euclid(64.0) as f32, a.y.rem_euclid(64.0) as f32, a.z.rem_euclid(64.0) as f32]
 }
 
-/// FFT cascade-B anchor (v0.1040) + the water-weld LOD constant
-/// (v0.1041): xyz = the camera's planet-frame position mod
-/// FFT_B_ANCHOR_MOD_M for cascade B's tile (snaps are exact whole-tile
-/// steps, like the 64 m anchor). v0.1055: the modulus is read from
-/// ocean_fft rather than hardcoded, because the tile moved to 208 m to
-/// break the composite grid and these two MUST move together; w = K = px_per_rad / split_px, the SELECTION's own
+/// The water weld's LOD constant (v0.1041): K = px_per_rad / split_px, the SELECTION's own
 /// pixel-error scale. The vertex shader's geomorph weld must reach
 /// full morph exactly where the LOD handoff really happens
 /// (dist ~ 1.74 * cell * K, from screen_error_px + the 1.15/0.7
 /// hysteresis) - the v0.1041 first attempt GUESSED this scale, every
 /// patch collapsed a level too early, and the sea turned into giant
-/// plates. Poked into light4_cone_inner.xyzw.
-pub(crate) fn ocean_anchor256(state: &EngineState) -> [f32; 4] {
+/// plates. Poked into light4_cone_inner.w.
+pub(crate) fn water_weld(state: &EngineState) -> f32 {
     let split_px = state.gui_state.prefs.settings.terrain_split_px.clamp(2.0, 24.0);
     let viewport_h = gpu_ref!(state).renderer.surface_size().1 as f32;
     let px_per_rad = viewport_h / state.camera.fov_degrees.max(1.0).to_radians();
-    let k = px_per_rad / split_px.max(0.1);
-    if state.frame_lock_body.is_none() {
-        return [0.0, 0.0, 0.0, k];
-    }
-    let a = state.frame_lock_anchor;
-    let m = humanity_terrain::ocean_fft::FFT_B_ANCHOR_MOD_M;
-    [
-        a.x.rem_euclid(m) as f32,
-        a.y.rem_euclid(m) as f32,
-        a.z.rem_euclid(m) as f32,
-        k,
-    ]
+    px_per_rad / split_px.max(0.1)
 }
 
 /// Cloud-ground-shadow params for the celestial pass (v0.898): the
@@ -285,7 +254,9 @@ pub(crate) fn godray_scale(state: &EngineState) -> f32 {
     } else {
         0.0
     };
-    occ * godray_weather_scale(state) * in_air
+    // The pass itself asks the drawn clouds, tap by tap; without them on the screen, one guess for all.
+    let clouds = if gpu_ref!(state).renderer.clouds_drawn().is_some() { 1.0 } else { godray_weather_scale(state) };
+    occ * clouds * in_air
 }
 
 /// How far the camera has risen out of the frame body's air, 0..1: 0 inside it

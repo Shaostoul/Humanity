@@ -327,6 +327,8 @@ fn fs_cloud_screen(in: CloudScreenVsOut) -> CloudMarchOut {
     // variance clip and every threshold in it work on values from 0 to 1, where a sunlit edge
     // cannot outweigh the eight frames round it. The composite turns the result back into light
     // (cloud_composite.wgsl), so the scene target still holds light and the curve is undone exactly.
+    // The march's light is at this frame's exposure already (light_seen); the resolve brings its history
+    // to it (cloud_resolve.wgsl).
     let cur_s = vec4<f32>(tone_curve(lit_s.rgb), lit_s.a);
 
     // First-hit distance for the resolve's reprojection; analytic
@@ -532,6 +534,70 @@ fn fs_cloud_light_bake(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
     // Flag hygiene (the ladder sets the profile flag; this is its exit).
     g_sun_profile = 0.0;
     return vec4<f32>(clamp(tau, 0.0, CLOUD_LC_TAU_MAX), 0.0, 0.0, 1.0);
+}
+
+// ── The clouds' shade ── (2026-12-22; read by cloud_shade in 08-sky-light.wgsl, renderer/cloud_shade.rs).
+// A 256 x 256 map of the land round the camera at the height where the clouds begin. The bake above
+// already knows how much cloud lies between any place among them and the Sun, so its lowest slice IS the
+// shadow the clouds throw. x = the share of the Sun's light stopped there, y = the share of the sky
+// over it that is cloud, z = how much of the daylight over them the clouds pass on to the ground.
+//
+// How far round a place the clouds over it are counted, metres: a sky's light falls mostly from its
+// upper half, which for clouds a kilometre or two up is this wide.
+const SHADE_OVERHEAD_M: f32 = 3000.0;
+const SHADE_SPOTS: i32 = 12;
+// What a cloud of depth `tau` seen from straight under passes on, scattered: the two-stream answer for
+// droplets that throw light forward (asymmetry 0.85), as in cloud_scatter_energy.
+fn shade_passes(tau: f32) -> f32 {
+    return 1.0 / (1.0 + 0.75 * (1.0 - 0.85) * tau);
+}
+// How much cloud lies toward the Sun over the map's place `m`, metres across from its middle.
+fn shade_tau(m: vec2<f32>, to_local: mat4x4<f32>) -> f32 {
+    let p = normalize((to_local * vec4<f32>(shade_up(m), 0.0)).xyz) * g_cloud_rb;
+    let known = light_cache_tau(p);
+    return known.x * (1.0 - known.y);
+}
+// Straight up at the map's place `m`.
+fn shade_up(m: vec2<f32>) -> vec3<f32> {
+    let up = shadow_u.clouds[0].xyz;
+    let east = shadow_u.clouds[1].xyz;
+    return normalize(up * shadow_u.clouds[2].w + east * m.x + cross(up, east) * m.y);
+}
+@fragment
+fn fs_cloud_shade(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
+    cloud_set_slab_bounds();
+    let m = cloud_map_metres(in.pos.xy / CLOUD_MAP * 2.0 - 1.0);
+    let to_local = transpose(obj_normal_matrix());
+    let up = shade_up(m);
+    let mu = dot(up, normalize(camera.sun_direction.xyz));
+    let stopped = 1.0 - exp(-shade_tau(m, to_local));
+    // Overhead: the depth toward the Sun, brought upright, at spots spread evenly over the disc.
+    var share = 0.0;
+    var glow = 0.0;
+    for (var k = 0; k < SHADE_SPOTS; k = k + 1) {
+        let a = f32(k) * 2.3999632;
+        let r = sqrt((f32(k) + 0.5) / f32(SHADE_SPOTS)) * SHADE_OVERHEAD_M;
+        let tau = shade_tau(m + vec2<f32>(cos(a), sin(a)) * r, to_local) * max(mu, 0.0);
+        let there = 1.0 - exp(-tau);
+        share = share + there / f32(SHADE_SPOTS);
+        glow = glow + there * shade_passes(tau) / f32(SHADE_SPOTS);
+    }
+    // A low Sun looks along under the clouds, not up through them. Then the weather itself says what
+    // hangs overhead: its cover, and a depth from its kind (what the kind's drops stop in a kilometre,
+    // over a third of the height it fills).
+    let low = 1.0 - smoothstep(0.08, 0.25, mu);
+    if (low > 0.0) {
+        let here = normalize((to_local * vec4<f32>(up, 0.0)).xyz);
+        let t = camera.sun_color.w;
+        let seed = material.params.x;
+        let reg = cloud_regime(cloud_type_coord(here, t, seed));
+        let cover = clamp(cloud_weather_alpha(here, t, seed, t * cloud_wind_omega(reg.wind_lo), 0.0, material.base_color.a)
+            + reg.cover_bias, 0.0, 1.0);
+        let depth = reg.ext_km * (reg.h_hi - reg.h_lo) * (g_cloud_rt - g_cloud_rb) / g_cloud_upkm * 0.3;
+        share = mix(share, cover, low);
+        glow = mix(glow, cover * shade_passes(depth), low);
+    }
+    return vec4<f32>(stopped, share, glow, 1.0);
 }
 
 // ── THE CLOUD PROFILE BAKE (perf arc increment 4, the far rung) ──────────

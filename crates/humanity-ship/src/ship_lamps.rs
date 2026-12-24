@@ -12,7 +12,7 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-use crate::sunline::{Level, Light, Sunline};
+use crate::sunline::{Light, Sunline};
 
 /// Where the file lives under the data folder.
 pub const SHIP_LAMPS_FILE: &str = "ship/lamps.ron";
@@ -129,33 +129,13 @@ impl ShipLamps {
     }
 }
 
-/// The key light's strength and colour for ground at `lux` at `hour`: what the sunline draws at that hour, or less
-/// strong where the ground is dimmer. The colour is always the hour's own, so a dimmed street warms toward the evening
-/// with everything else and nothing jumps. At evening and night the ground is as dark as everywhere, so nothing
-/// shows that it was dimmed.
+/// The key light for ground at `lux` at `hour`: the sunline's own at that hour, or less where the ground is dimmer. The
+/// colour is always the hour's own, so a dimmed street warms toward the evening with everything else and nothing
+/// jumps. At evening and night the ground is as dark as everywhere, so nothing shows that it was dimmed; less than the
+/// night's light is drawn as the night.
 pub fn light_at(sunline: &Sunline, hour: f32, lux: f64) -> Light {
     let now = sunline.light_at(hour);
-    Light { strength: now.strength.min(drawn(sunline, lux)), ..now }
-}
-
-/// How strong the sunline's three levels would draw `lux`. Its file says how strong each level is drawn and what lux
-/// it stands for; a light between two of them is drawn between them, by the logarithm of its lux, as an eye sees steps
-/// of light. Less than the night's is drawn as the night.
-fn drawn(sunline: &Sunline, lux: f64) -> f32 {
-    let between = |a: Level, b: Level| {
-        let (la, lb) = (f64::from(a.lux), f64::from(b.lux));
-        a.strength + (b.strength - a.strength) * (crate::det_math::ln(lux / la) / crate::det_math::ln(lb / la)) as f32
-    };
-    let (night, evening, day) = (sunline.night, sunline.evening, sunline.day);
-    if lux >= f64::from(day.lux) {
-        day.strength
-    } else if lux > f64::from(evening.lux) && evening.lux > 0.0 {
-        between(evening, day)
-    } else if lux > f64::from(night.lux) && night.lux > 0.0 {
-        between(night, evening)
-    } else {
-        night.strength
-    }
+    Light { lux: now.lux.min((lux as f32).max(sunline.night.lux)), ..now }
 }
 
 #[cfg(test)]
@@ -249,26 +229,27 @@ mod tests {
         assert!(whole < 0.5 * shipped().whole_day_watts(FLOOR_M2, DAY), "and less than half the power: {whole}");
     }
 
-    /// Dimmed ground is drawn on the sunline's own scale: the day's light at the day's lux, the evening's at the
-    /// evening's, between them between; and once it is evening nothing is darker than the evening.
+    /// Dimmed ground is drawn as the light it gets: the whole day's at the day's lux, less at less; and once it is
+    /// evening nothing is darker than the evening.
     #[test]
     fn dimmed_ground_is_drawn_on_the_sunline_s_scale() {
         let s = Sunline::load(&data_dir()).unwrap();
-        assert!((light_at(&s, 12.0, DAY).strength - s.light_at(12.0).strength).abs() < 1e-6, "the day's light is the day's");
-        let room = light_at(&s, 12.0, 400.0).strength;
-        assert!(room > s.evening.strength && room < s.day.strength, "a bright room lies between evening and day: {room}");
-        assert!(light_at(&s, 12.0, 4_000.0).strength > room);
+        assert_eq!(light_at(&s, 12.0, DAY), s.light_at(12.0), "the day's light is the day's");
+        let room = light_at(&s, 12.0, 400.0).lux;
+        assert_eq!(room, 400.0, "a bright room is drawn as one");
+        assert_eq!(light_at(&s, 12.0, 4_000.0).lux, 4_000.0);
         for lux in [400.0, 4_000.0, DAY] {
             assert_eq!(light_at(&s, 20.5, lux), s.light_at(20.5), "the evening is the same everywhere");
             assert_eq!(light_at(&s, 0.0, lux), s.light_at(0.0), "and the night");
         }
-        assert_eq!(light_at(&s, 12.0, 0.0).strength, s.night.strength, "no light at all is drawn as the night is");
+        assert_eq!(light_at(&s, 12.0, 0.0).lux, s.night.lux, "no light at all is drawn as the night is");
         // Round the clock no light and no colour jumps, dimmed or not: a step of a hundredth of an hour is a small step.
         for lux in [0.0, 400.0, 4_000.0, DAY] {
             for step in 0..2400u16 {
                 let (a, b) = (light_at(&s, f32::from(step) / 100.0, lux), light_at(&s, f32::from(step + 1) / 100.0, lux));
-                let most = (0..3).map(|c| (a.colour[c] - b.colour[c]).abs()).fold((a.strength - b.strength).abs(), f32::max);
-                assert!(most < 0.08, "a jump of {most} at {lux} lux near {} h", f32::from(step) / 100.0);
+                let light = (a.lux - b.lux).abs() / s.day.lux;
+                let most = (0..3).map(|c| (a.colour[c] - b.colour[c]).abs()).fold(light, f32::max);
+                assert!(most < 0.05, "a jump of {most} at {lux} lux near {} h", f32::from(step) / 100.0);
             }
         }
     }

@@ -51,14 +51,15 @@ struct CameraUniforms {
     light7_cone_inner: vec4<f32>,
     // x = number of active point lights
     light_count: vec4<f32>,
-    // Directional sun light: xyz = direction (toward light), w = intensity
+    // The LEADING light: xyz = direction (toward it), w = intensity. The Sun, or by night the Moon
+    // (key_lights::leading_moon; 08-sky-light.wgsl says who must ask for the Sun itself).
     sun_direction: vec4<f32>,
-    // Sun color: rgb, w = unused
+    // Its color through the air: rgb, w = the clouds' clock
     sun_color: vec4<f32>,
-    // Fill light: xyz = direction, w = intensity
-    fill_direction: vec4<f32>,
-    // Fill color: rgb, w = unused
-    fill_color: vec4<f32>,
+    // The Sun itself: xyz = direction (toward it), w = 1 while the Moon leads
+    true_sun: vec4<f32>,
+    // The Moon's light above the air while it leads: rgb; w = the sea's state
+    moonlight: vec4<f32>,
     // Ocean disaster events (ABYSSAL adoption rung 2, v0.1239). Rows 0..10 =
     // 4 vortices / 2x2 solitons / rogue a+b / hurricane (see the CPU twin's
     // layout doc, src/terrain/ocean_events.rs::to_uniform_vec4s); row 11 =
@@ -71,14 +72,15 @@ struct CameraUniforms {
     // floating origin), for the motion target; `view_proj` above is unjittered too.
     prev_view_proj: mat4x4<f32>,
     // xy = this frame's jitter in NDC (vs_main adds xy * clip.w after the view-projection),
-    // z = 1 while motion is meaningful (the main view before the resolve; 0 in the shadow passes,
-    // the off-screen views and after the resolve), w = the animation clock LAST frame (the wind
-    // and the waves at the previous time).
+    // z = 2 while temporal anti-aliasing runs, 1 while motion is only written for motion blur (the
+    // main view before the resolve; 0 in the shadow passes, the off-screen views and after the
+    // resolve), w = the animation clock LAST frame (the wind and the waves at the previous time).
     taa: vec4<f32>,
     // HASHED ALPHA (renderer roadmap rung 1b, renderer/hashed_alpha.rs): x = the jitter phase (0 to
     // 7), y = 1 while hashed alpha replaces the hard cutouts and the hair's blended fringe (the
-    // main view's colour passes under Temporal; 0 in the shadow passes and the off-screen views).
-    // z = 1 while the reflections pass follows this one (renderer/reflect.rs): the main view with
+    // main view's colour passes under Temporal; 0 in the shadow passes and the off-screen views),
+    // z = how much finer than the pixels it is drawn in the world is shown (render_scale.rs; 0 at Native),
+    // w = 1 while the reflections pass follows this one (renderer/reflect.rs): the main view with
     // Reflections on, under every Anti-aliasing choice.
     taa_hash: vec4<f32>,
     // THE SUNLINE (ship generator rung 3, 2026-12-19; renderer/camera.rs `ring_light`): row 0 = the
@@ -94,6 +96,30 @@ struct CameraUniforms {
     // (0 outside every ring); row 1 = the light from the ground; row 2 xy = the ring's ends along
     // the axis from ring_light's point. 80-fragment-shared.wgsl `ring_env`.
     ring_shade: array<vec4<f32>, 3>,
+    // THE EXPOSURE (2026-12-22, renderer/exposure.rs): x = what this frame's light is multiplied by
+    // before it is written, y = one over it (a colour chosen for the screen times this lands as it
+    // was chosen), z = the light a glowing material of strength 1 gives, w = the most a white surface in
+    // full sun is shown at (0: no such limit).
+    exposure: vec4<f32>,
+    // WET GROUND AND SNOW on a planet (2026-12-22; 84-ground-cover.wgsl): how wet, how full the hollows,
+    // the snow's depth in metres, how hard it rains; the eye in the planet's frame, every 64 m the same (w
+    // = 1 where there is any of it); the turn from here into that frame, a quaternion.
+    ground_cover: vec4<f32>,
+    cover_place: vec4<f32>,
+    cover_turn: vec4<f32>,
+    // RAISED SURFACES (2026-12-23, renderer/surface_relief.rs; 89-surface-relief.wgsl): the steps down, the
+    // least of them, the reach in metres, the steps of the shade; then how deep each ground material goes.
+    relief: array<vec4<f32>, 3>,
+    // CLEAR WATER (2026-12-23, renderer/clear_water.rs; 92-clear-water.wgsl): straight up at the camera and how
+    // high the eye is over the calm sea, metres; then how strong the net of light on the bottom is, the steps of
+    // the mirrored ray, 1 while there is a sea.
+    sea: vec4<f32>,
+    sea_more: vec4<f32>,
+    // THE SEA'S WAVES (2026-12-23, renderer/sea_waves.rs; 94-sea-waves.wgsl): the eye's place in each of the four squares
+    // of water, how many times it repeats in a metre and how many of its points lie in one; the sheet's two directions
+    // in the planet's frame (w: 1 while there are waves to read; which half of the movement layers is this frame's);
+    // how much of the sea's steepness is in waves of each length.
+    waves: array<vec4<f32>, 8>,
 };
 
 struct ObjectUniforms {
@@ -113,6 +139,12 @@ struct MaterialUniforms {
     // KM, w = 1 when the dev coverage pin is active (cloud_weather ignores
     // the live MODIS placement). Zero everywhere else - treat 0 as "absent".
     params2: vec4<f32>,
+    // How it takes light past its colour and gloss: skin, cloth, a clear coat, an eye (renderer/surface_finishes.rs
+    // `Packed`, read by 88-surface-finishes.wgsl alone). finish[0].x says which; 0 = none.
+    finish: array<vec4<f32>, 5>,
+    // How raised it is (renderer/surface_relief.rs, 89-surface-relief.wgsl), metres: a joint's depth, an edge's
+    // width, how unevenly the plates lie, the grain's height.
+    relief: vec4<f32>,
 };
 
 // One scene light in the UNCAPPED storage-buffer list (v0.782). Packing
@@ -174,18 +206,21 @@ struct EnvRegion {
 // atlas a frame holding the shadowed room lights' cube faces and spot views and
 // the near sun view (renderer/local_shadows.rs, drawn before the celestial
 // pass), a comparison sampler, and the table. The table is vec4 rows: row 0 =
-// (lights the lookup covers, first view row, near sun view + 1 or 0, taps), then
-// the lookup four lights a row (kind * SHADOW_KIND_STRIDE + first view + 1, 0 =
+// (lights the lookup covers, first view row, near sun view + 1 or 0, taps), row 1 =
+// (the view straight down + 1 or 0, the first of the sky's views + 1 or 0, how many,
+// how far each looks round: 83-open-sky.wgsl), then the lookup four lights a row (kind * SHADOW_KIND_STRIDE + first view + 1, 0 =
 // unshadowed), then SHADOW_VIEW_ROWS rows per view (the view-projection's four
 // columns, the tile (u0, v0, side, filter radius) in atlas uv, and (the light's
 // position or the direction toward it, the world texel per metre of depth or
 // negated and flat for an orthographic view), and (the light's shadow reach, 0 for
 // an orthographic view; 1 with glass or film in it; the view that carries the near
 // sun view's shadows on + 1, or 0; the wide view's: the row the squares of ground
-// round the eye start at, or 0)), then those squares (`ring_ground`,
-// 80-fragment-shared.wgsl). CPU twin and lockstep test:
+// round the eye start at, or 0; an orthographic view's depth in metres)), then those
+// squares (`ring_ground`, 80-fragment-shared.wgsl). CPU twin and lockstep test:
 // local_shadows::pack_table, table_constants_match_the_shader.
-@group(0) @binding(8) var shadow_atlas: texture_depth_2d;
+// The atlas's second layer holds the small maps kept for every near lamp (2026-12-23,
+// renderer/kept_lamps.rs); each has two rows of the table, counted back from the first view's.
+@group(0) @binding(8) var shadow_atlas: texture_depth_2d_array;
 @group(0) @binding(9) var shadow_atlas_samp: sampler_comparison;
 @group(0) @binding(10) var<storage, read> shadow_table: array<vec4<f32>>;
 // THE TRANSMITTANCE ATLAS (2026-11-13, renderer/shadow_transmit.rs): the same
@@ -200,6 +235,11 @@ struct EnvRegion {
 // shadow_atlas_view, and back to white at the start of every lookup, so the
 // light loop and the sun term can tint their light by what a sheet passed.
 var<private> g_shadow_tint: vec3<f32> = vec3<f32>(1.0);
+// For the soft shadows (shadow_soft below), set by frag_prologue: the way the surface itself faces, without the
+// grain a texture gives it, and the turn (its cosine and sine) of this pixel's filter while temporal
+// anti-aliasing runs (0 without: a turn of its own on every pixel is grain unless frames are put together).
+var<private> g_face_n: vec3<f32> = vec3<f32>(0.0);
+var<private> g_soft_turn: vec2<f32> = vec2<f32>(0.0);
 // THE BLUR BEHIND A FROSTED FILM (2026-11-13, renderer/film_blur.rs): the
 // colour pyramid of the scene behind the films (half the render's size at its
 // base, halving per level; layer 0 the covered scene times its coverage with
@@ -210,8 +250,12 @@ var<private> g_shadow_tint: vec3<f32> = vec3<f32>(1.0);
 @group(0) @binding(12) var film_behind: texture_2d_array<f32>;
 @group(0) @binding(13) var film_behind_samp: sampler;
 const SHADOW_VIEW_ROWS: u32 = 7u;
+const SHADOW_HEAD_ROWS: u32 = 2u;
 const SHADOW_KIND_STRIDE: u32 = 4096u;
 const SHADOW_KIND_CUBE: u32 = 1u;
+const SHADOW_KIND_KEPT: u32 = 3u;
+// The nearest a lamp's map sees, metres (local_shadows::NEAR_M).
+const SHADOW_NEAR_M: f32 = 0.05;
 
 // Influence of ONE region at the ground point under sample_dir (expected unit).
 // The CPU twin is EnvRegion::influence; the contract both owe is pinned by
@@ -502,6 +546,13 @@ struct ShadowUniforms {
     // stage's outer distance, the "Tree silhouette distance" Settings
     // slider. yzw reserved for the grass/shrub ladder stages.
     params2: vec4<f32>,
+    // THE CLOUDS' SHADE (2026-12-22; 08-sky-light.wgsl, renderer/cloud_shade.rs): row 0 = straight up
+    // at the camera, w = 1 while this frame's map of it is drawn; row 1 = across the map from there;
+    // row 2 = the planet's centre, w = how far out from it the clouds begin, metres.
+    clouds: array<vec4<f32>, 3>,
+    // A FLASH OF LIGHTNING (2026-12-23; 08-sky-light.wgsl, renderer/lightning.rs): where its light comes from, and w =
+    // how much, over pi, on a place facing it a metre off; 0 without one.
+    flash: vec4<f32>,
 };
 @group(3) @binding(8) var<uniform> shadow_u: ShadowUniforms;
 // Ground PBR texture array (v0.907): the ambientCG CC0 material sets that
@@ -525,14 +576,9 @@ struct ShadowUniforms {
 // Tree-card sprite atlas (v0.961): 3x2 grid of baked conifer sprites the
 // type-12 sprite-card branch samples (gated by material.params.w bit 2).
 @group(3) @binding(14) var tree_atlas_tex: texture_2d<f32>;
-// FFT ocean displacement tile (v0.1029, water-fft.md increment 1): a
-// 128x128 R32Float height field over a 64 m periodic tile, computed on
-// the CPU (terrain/ocean_fft.rs) and re-uploaded each frame. VERTEX
-// stage: the type-16 water branch samples it via manual-bilinear
-// textureLoad so the CPU buoyancy twin reads bit-matching heights from
-// the SAME array. Gated by camera.light0_cone_inner.x (the FFT-mode
-// flag beside the ground anchor in .yzw).
-@group(3) @binding(15) var water_fft_tex: texture_2d<f32>;
+// The sea's waves (renderer/sea_waves.rs): four squares of water worked out anew every frame, twelve layers
+// (94-sea-waves.wgsl says which).
+@group(3) @binding(15) var sea_waves_tex: texture_2d_array<f32>;
 
 // WORLD SIZE OF ONE SHADOW TEXEL, in metres. LOCKSTEP with renderer::mod's
 // SUN_SHADOW_EXTENT_M / SUN_SHADOW_MAP_SIZE (2 * 1500 / 4096); the test
@@ -709,27 +755,31 @@ fn shadow_atlas_view(v: u32, p: vec3<f32>, n: vec3<f32>, ndl: f32) -> f32 {
     let lo = rect.xy + vec2<f32>(border);
     let hi = rect.xy + vec2<f32>(rect.z - border);
     let uv = rect.xy + local_uv * rect.z;
+    let row6 = shadow_table[base + 6u];
+    // How large its light is (0: as sharp at any distance). A place in the air has no face to be soft on.
+    let spread = select(row6.w, row6.x, ortho);
     var lit = 0.0;
-    if (shadow_table[0].w > 8.0) {
+    if (spread > 0.0 && dot(n, n) > 0.5 && !g_shadow_coarse) {
+        lit = shadow_soft(base, uv, ndc, lo, hi, select(n, g_face_n, dot(g_face_n, g_face_n) > 0.5), sample_pos, spread);
+    } else if (shadow_table[0].w > 8.0 && !g_shadow_coarse) {
         for (var k = 0u; k < 16u; k = k + 1u) {
             let r = sqrt((f32(k) + 0.5) / 16.0) * rect.w;
             let a = f32(k) * 2.3999632;
             let o = vec2<f32>(cos(a), sin(a)) * r;
-            lit = lit + textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv + o, lo, hi), ndc.z);
+            lit = lit + textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv + o, lo, hi), 0, ndc.z);
         }
         lit = lit / 16.0;
     } else {
         let h = rect.w * 0.5;
-        lit = textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv + vec2<f32>(-h, -h), lo, hi), ndc.z)
-            + textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv + vec2<f32>(h, -h), lo, hi), ndc.z)
-            + textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv + vec2<f32>(-h, h), lo, hi), ndc.z)
-            + textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv + vec2<f32>(h, h), lo, hi), ndc.z);
+        lit = textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv + vec2<f32>(-h, -h), lo, hi), 0, ndc.z)
+            + textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv + vec2<f32>(h, -h), lo, hi), 0, ndc.z)
+            + textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv + vec2<f32>(-h, h), lo, hi), 0, ndc.z)
+            + textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv + vec2<f32>(h, h), lo, hi), 0, ndc.z);
         lit = lit * 0.25;
     }
     // What the sheets nearer the light let through, where the point is lit at
     // all: compared by the metric the transmit pass wrote (metres from a lamp, or
     // along the sunlight), two of the view's texels behind the nearest sheet.
-    let row6 = shadow_table[base + 6u];
     var tr = vec3<f32>(1.0);
     if (lit > 0.0 && row6.y > 0.5) {
         var tmetric = -dot(sample_pos, info.xyz);
@@ -755,6 +805,80 @@ fn shadow_atlas_view(v: u32, p: vec3<f32>, n: vec3<f32>, ndl: f32) -> f32 {
         g_shadow_tint = tr / tmax;
     }
     return lit * tmax;
+}
+
+// SOFTER WITH DISTANCE (2026-12-23; Fernando 2005, "Percentage-Closer Soft Shadows", SIGGRAPH sketches): a lamp
+// has a size, so a shadow is sharp where a thing stands and blurs with the distance to what it falls on. First a
+// look round the place for what stands nearer the light, then a filter as wide as the light's edge is seen past
+// it. In a map from a lamp the blur is its radius x (1 / blocker - 1 / receiver), and a stored depth is
+// 1 - near / distance, so the blur is a plain multiple, `spread`, of the DIFFERENCE of the two stored depths; from
+// the Sun, whose map stores metres, it is too (local_shadows::spread).
+//
+// A wide filter asks about places far from its middle, so each is compared at the depth the surface itself has
+// there (its depth changes evenly over the map, by `tilt`), or a floor would shade itself.
+//
+// Nothing found: lit, for the look alone. Nothing but blockers under the whole filter: dark, for the look alone.
+const SHADOW_SOFT_MOST: f32 = 16.0;
+const SHADOW_SOFT_SHARE: f32 = 32.0;
+// The looks of each of the two where the disk turns with the pixel and the frame, whose mean anti-aliasing takes:
+// in a room at night 4 ms cheaper than 16, and the same picture (2026-12-23).
+const SHADOW_SOFT_TURNED: u32 = 8u;
+fn shadow_soft(base: u32, uv: vec2<f32>, ndc: vec3<f32>, lo: vec2<f32>, hi: vec2<f32>, n: vec3<f32>, at: vec3<f32>, spread: f32) -> f32 {
+    let rect = shadow_table[base + 4u];
+    let info = shadow_table[base + 5u];
+    let row6 = shadow_table[base + 6u];
+    let dims = f32(textureDimensions(shadow_atlas).x);
+    let half_side = abs(info.w) * rect.z * dims * 0.5;
+    let way = half_side * half_side * vec2<f32>(
+        dot(n, vec3<f32>(shadow_table[base].x, shadow_table[base + 1u].x, shadow_table[base + 2u].x)),
+        dot(n, vec3<f32>(shadow_table[base].y, shadow_table[base + 1u].y, shadow_table[base + 2u].y)));
+    var tilt = vec2<f32>(0.0);
+    var look = 0.0;
+    if (info.w < 0.0) {
+        let facing = row6.w * dot(n, vec3<f32>(shadow_table[base].z, shadow_table[base + 1u].z, shadow_table[base + 2u].z));
+        tilt = -way / (row6.w * select(min(facing, -0.05), max(facing, 0.05), facing > 0.0));
+        look = spread * ndc.z;
+    } else {
+        let deep = row6.x / (row6.x - SHADOW_NEAR_M);
+        let off = dot(n, at - info.xyz);
+        tilt = -way * deep * SHADOW_NEAR_M / select(min(off, -0.02), max(off, 0.02), off > 0.0);
+        // What hangs nearer the lamp than a third of the way is looked for no wider than what hangs there.
+        look = spread * (deep - ndc.z) * 2.0;
+    }
+    tilt = tilt * vec2<f32>(2.0, -2.0) / rect.z;
+    let turned = dot(g_soft_turn, g_soft_turn) > 0.5;
+    let most = max(min(SHADOW_SOFT_MOST / dims, rect.z / SHADOW_SOFT_SHARE) * select(0.4, 1.0, turned), rect.w);
+    look = clamp(look, rect.w, most);
+    let first = select(vec2<f32>(1.0, 0.0), g_soft_turn, turned);
+    // A Vogel disk, each place a golden angle on from the last.
+    let taps = select(u32(shadow_table[0].w), SHADOW_SOFT_TURNED, turned);
+    var arm = first;
+    var found = 0.0;
+    var ahead = 0.0;
+    for (var k = 0u; k < taps; k = k + 1u) {
+        let q = clamp(uv + arm * (look * sqrt((f32(k) + 0.5) / f32(taps))), lo, hi);
+        let nearer = min(ndc.z + dot(tilt, q - uv), 1.0) - textureLoad(shadow_atlas, vec2<i32>(q * dims), 0, 0);
+        if (nearer > 0.0) {
+            found = found + 1.0;
+            ahead = ahead + nearer;
+        }
+        arm = vec2<f32>(-0.7373688 * arm.x - 0.6754903 * arm.y, 0.6754903 * arm.x - 0.7373688 * arm.y);
+    }
+    if (found < 0.5) {
+        return 1.0;
+    }
+    let wide = clamp(spread * ahead / found, rect.w, most);
+    if (found > f32(taps) - 0.5 && wide <= look) {
+        return 0.0;
+    }
+    arm = first;
+    var lit = 0.0;
+    for (var k = 0u; k < taps; k = k + 1u) {
+        let q = clamp(uv + arm * (wide * sqrt((f32(k) + 0.5) / f32(taps))), lo, hi);
+        lit = lit + textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, q, 0, min(ndc.z + dot(tilt, q - uv), 1.0));
+        arm = vec2<f32>(-0.7373688 * arm.x - 0.6754903 * arm.y, 0.6754903 * arm.x - 0.7373688 * arm.y);
+    }
+    return lit / f32(taps);
 }
 
 // What the sheets in a view let through to a point `metric` from the light
@@ -793,19 +917,67 @@ fn shadow_cube_face(d: vec3<f32>) -> u32 {
     return select(5u, 4u, d.z >= 0.0);
 }
 
-// A room light's visibility from a point: 1 for a light the budget left
-// unshadowed (its lookup is 0, or past the lookup's end), else its cube face
-// (picked by the direction from the light) or its one spot view.
+// A place's visibility from a lamp by its small kept map (2026-12-23, renderer/kept_lamps.rs): 1 lit, 0 in
+// shadow. The face and the depth are worked out here as local_shadows::cube_face_view lays them, so a lamp
+// takes two rows of the table: (its place, how far its shadows go) and (its corner in the atlas, a face's side,
+// as shares of the atlas; a texel's size for each metre from the lamp). A texel is 8 cm wide 5 m off, so the
+// place moves out along its normal by it, but toward the lamp by no more than 2 cm: farther and it would pass
+// through a wall, and light a line along the wall's foot on the dark side.
+fn kept_light_visibility(slot: u32, p: vec3<f32>, n: vec3<f32>, ndl: f32) -> f32 {
+    let row = u32(shadow_table[0].y + 0.5) - 2u * (slot + 1u);
+    let lamp = shadow_table[row];
+    let tile = shadow_table[row + 1u];
+    let to = p - lamp.xyz;
+    let far = length(to);
+    let gone = smoothstep(0.8 * lamp.w, lamp.w, far);
+    if (gone >= 1.0 || far < 0.01) {
+        return 1.0;
+    }
+    let texel = tile.w * far;
+    let cosl = clamp(ndl, 0.0, 1.0);
+    var q = to - to / far * min(texel * 1.5, 0.02);
+    if (dot(n, n) > 0.5) {
+        q = q + normalize(n) * (texel * (0.5 + 1.5 * sqrt(max(1.0 - cosl * cosl, 0.0))));
+    }
+    let face = shadow_cube_face(q);
+    var across = vec3<f32>(-sign(q.z) * q.x, q.y, abs(q.z));
+    if (face < 2u) {
+        across = vec3<f32>(sign(q.x) * q.z, q.y, abs(q.x));
+    } else if (face < 4u) {
+        across = vec3<f32>(sign(q.y) * q.x, q.z, abs(q.y));
+    }
+    let side = tile.z * f32(textureDimensions(shadow_atlas).x);
+    let at = vec2<f32>(0.5) + vec2<f32>(across.x, -across.y) / (across.z * tile.w * side);
+    let depth = lamp.w / (lamp.w - SHADOW_NEAR_M) * (1.0 - SHADOW_NEAR_M / max(across.z, SHADOW_NEAR_M));
+    let corner = tile.xy + vec2<f32>(f32(face % 3u), f32(face / 3u)) * tile.z;
+    let one = tile.z / side;
+    let uv = corner + at * tile.z;
+    let lo = corner + vec2<f32>(one);
+    let hi = corner + vec2<f32>(tile.z - one);
+    let h = one * 0.75;
+    let lit = textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv + vec2<f32>(-h, -h), lo, hi), 1, depth)
+        + textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv + vec2<f32>(h, -h), lo, hi), 1, depth)
+        + textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv + vec2<f32>(-h, h), lo, hi), 1, depth)
+        + textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv + vec2<f32>(h, h), lo, hi), 1, depth);
+    return mix(lit * 0.25, 1.0, gone);
+}
+
+// A room light's visibility from a point: 1 for a light without a map
+// (its lookup is 0, or past the lookup's end), else its cube face
+// (picked by the direction from the light), its one spot view, or its small kept map.
 fn local_light_visibility(i: u32, p: vec3<f32>, n: vec3<f32>, ndl: f32) -> f32 {
     g_shadow_tint = vec3<f32>(1.0);
     if (f32(i) >= shadow_table[0].x) {
         return 1.0;
     }
-    let code = u32(shadow_table[1u + i / 4u][i % 4u] + 0.5);
+    let code = u32(shadow_table[SHADOW_HEAD_ROWS + i / 4u][i % 4u] + 0.5);
     if (code == 0u) {
         return 1.0;
     }
     var v = code % SHADOW_KIND_STRIDE - 1u;
+    if (code / SHADOW_KIND_STRIDE == SHADOW_KIND_KEPT) {
+        return kept_light_visibility(v, p, n, ndl);
+    }
     if (code / SHADOW_KIND_STRIDE == SHADOW_KIND_CUBE) {
         let origin = shadow_table[u32(shadow_table[0].y + 0.5) + v * SHADOW_VIEW_ROWS + 5u].xyz;
         v = v + shadow_cube_face(p - origin);
@@ -815,26 +987,37 @@ fn local_light_visibility(i: u32, p: vec3<f32>, n: vec3<f32>, ndl: f32) -> f32 {
 
 // The near sun view's visibility, softened by Settings' shadow strength as the
 // far map's is (sun_map_offset), so the two read as one shadow.
+// In a view past the near one a texel (12 cm and more) is wider than the Sun's own blur of a shadow, so four looks do.
+var<private> g_shadow_coarse: bool = false;
 fn near_sun_visibility(p: vec3<f32>, ndl: f32, n: vec3<f32>) -> f32 {
-    let nv = u32(shadow_table[0].z + 0.5);
-    if (nv == 0u) {
-        return 1.0;
-    }
-    // On a ring's deck the WIDE VIEW carries the shadows on (2026-12-22, local_shadows.rs): each
-    // point takes from it what the near view has faded by there. Read first, so the tint left is
-    // the near view's.
-    let near = u32(shadow_table[0].y + 0.5) + (nv - 1u) * SHADOW_VIEW_ROWS;
-    let wide = u32(shadow_table[near + 6u].z + 0.5);
-    var gone = 0.0;
-    if (wide > 0u) {
-        let at = shadow_table[near].xy * p.x + shadow_table[near + 1u].xy * p.y + shadow_table[near + 2u].xy * p.z + shadow_table[near + 3u].xy;
-        gone = smoothstep(0.87, 0.99, max(abs(at.x), abs(at.y)));
-        if (gone > 0.0) {
-            gone = gone * (1.0 - shadow_atlas_view(wide - 1u, p, n, ndl));
+    // Past its edge the near view's shadows are carried on, by its steps (2026-12-23, renderer/sun_steps.rs) and, on a
+    // ring's deck, the wide view (local_shadows.rs): each place takes from the next what the last has faded by there.
+    let first = u32(shadow_table[0].y + 0.5);
+    var v = u32(shadow_table[0].z + 0.5);
+    var dark = 0.0;
+    var left = 1.0;
+    var tint = vec3<f32>(1.0);
+    for (var k = 0u; k < 4u; k = k + 1u) {
+        if (v == 0u || left <= 0.0) {
+            break;
         }
+        let row = first + (v - 1u) * SHADOW_VIEW_ROWS;
+        let at = shadow_table[row].xy * p.x + shadow_table[row + 1u].xy * p.y + shadow_table[row + 2u].xy * p.z + shadow_table[row + 3u].xy;
+        let past = smoothstep(0.87, 0.99, max(abs(at.x), abs(at.y)));
+        if (past < 1.0) {
+            g_shadow_coarse = k > 0u;
+            dark = dark + left * (1.0 - shadow_atlas_view(v - 1u, p, n, ndl));
+            g_shadow_coarse = false;
+            // Only the near view knows of glass.
+            if (k == 0u) {
+                tint = g_shadow_tint;
+            }
+        }
+        left = left * past;
+        v = u32(shadow_table[row + 6u].z + 0.5);
     }
-    let lit = max(shadow_atlas_view(nv - 1u, p, n, ndl) - gone, 0.0);
-    return mix(1.0 - shadow_u.params.y, 1.0, lit);
+    g_shadow_tint = tint;
+    return mix(1.0 - shadow_u.params.y, 1.0, max(1.0 - dark, 0.0));
 }
 
 struct VertexInput {
@@ -858,10 +1041,11 @@ struct VertexInput {
     // the CPU can grow a blade in without touching the mesh).
     @location(5) inst_up_scale: vec4<f32>,
     // x = yaw about that up, y = wind phase, z = packed albedo (8:8:8 as an
-    // exact integer, see mesh::GrassInstance::pack_color), w = 0.
+    // exact integer, see mesh::GrassInstance::pack_color), w = how far it leans along the second of
+    // grass_axes (the first is inst_pos_fade.w): a foot has pushed it over (engine/tread.rs).
     // A COPY of a mesh drawn many times (renderer/copies.rs, 2026-12-22) says so with w = 1: then xyz
     // here is what its colours are multiplied by, inst_up_scale its turn (a unit quaternion) and
-    // inst_pos_fade its place and its LOD fade. Any material can be drawn so.
+    // inst_pos_fade its place and its LOD fade. Any material but grass can be drawn so.
     @location(6) inst_grass: vec4<f32>,
 };
 
@@ -978,11 +1162,13 @@ fn taa_motion(c: vec3<f32>, p: vec3<f32>) -> vec2<f32> {
 
 // What every class entry returns: the colour, and the motion target (renderer/taa.rs): xy the
 // motion, z the responsive mask (how much a BLENDED surface covers the pixel; an opaque one says
-// 0), w = 1 plus how much of a shiny surface's light gets to the eye through the haze (a surface was
-// drawn here; the clear value 0 is the sky sentinel). An opaque PSO writes all four; a blended one
-// writes only z, as the larger of what is there and its own (taa::scene_targets).
+// 0), w = g_mark (the clear value 0 is the sky sentinel): 1 a lit surface, 3 one whose colour was chosen
+// for the screen and is no light, 5 one mostly lit by sunlight that was held back (sun_shown), both for
+// exposure_meter.wgsl. Odd, so that a share from 0 to 1 can be added to any of them: how much of a shiny
+// surface's light gets to the eye through the haze (surf_seen reads it back). An opaque PSO writes all four; a blended one writes only z, as the larger of what is there and its own
+// (taa::scene_targets).
 //
-// THE SURFACE TARGET (2026-12-22, renderer/reflect.rs) is the third: what a full-screen pass needs to
+// THE SURFACE TARGET (2026-12-22, renderer/reflect.rs) is the fourth: what a full-screen pass needs to
 // know of the surface in a pixel, packed in 64 bits. Read it through `surf_unpack` alone.
 //   x: the shading normal (octahedral, 12 bits each way), the roughness (8 bits)
 //   y: the square root of the mirror's colour f0 (8 bits each), how open the spot is (6 bits), and
@@ -992,8 +1178,15 @@ fn taa_motion(c: vec3<f32>, p: vec3<f32>) -> vec2<f32> {
 struct FragOut {
     @location(0) color: vec4<f32>,
     @location(1) motion: vec4<f32>,
-    @location(2) surf: vec2<u32>,
+    // For the near shade (near_shade.wgsl, renderer/near_shade.rs SHARE_FORMAT): how much of this pixel's light came
+    // from everywhere (the low 8 bits) and from the one lamp, or the Sun, that lights it most (the high 8);
+    // and which that is: 0 none, 1 the key light, 2 and on the lamps in their order.
+    @location(2) near: vec2<u32>,
+    @location(3) surf: vec2<u32>,
 };
+
+var<private> g_near: vec2<u32> = vec2<u32>(0u);
+var<private> g_mark: f32 = 1.0;
 
 const SURF_NONE: u32 = 0u;
 const SURF_SKY: u32 = 1u;
@@ -1031,10 +1224,16 @@ fn surf_unpack(p: vec2<u32>) -> Surf {
     return s;
 }
 
+// The share a motion target's w carries on top of its mark (1, 3 or 5): how much of a reflection gets through.
+fn surf_seen(w: f32) -> f32 {
+    return clamp(w - 1.0 - 2.0 * clamp(floor((w - 1.0) * 0.5), 0.0, 2.0), 0.0, 1.0);
+}
+
 fn frag_out(in: VertexOutput, c: vec4<f32>, responsive: f32) -> FragOut {
     var o: FragOut;
     o.color = c;
-    o.motion = vec4<f32>(taa_motion(in.motion_cur, in.motion_prev), clamp(responsive, 0.0, 1.0), 1.0 + g_surf_seen);
+    o.motion = vec4<f32>(taa_motion(in.motion_cur, in.motion_prev), clamp(responsive, 0.0, 1.0), g_mark + g_surf_seen);
+    o.near = g_near;
     o.surf = g_surf;
     return o;
 }
@@ -1203,120 +1402,6 @@ fn ocean_wave_height(p_m: vec3<f32>, p_anch: vec3<f32>, t: f32, cam_dist: f32, c
     return h;
 }
 
-// ---- FFT ocean (increments 1-3) ---------------------------------------
-// TWO cascades since v0.1040 (operator: "the texture repeats A LOT...
-// looks like a grid"): cascade A (64 m tile, short chop) rides the 64 m
-// ground anchor; cascade B (256 m tile, mid/long waves) rides its OWN
-// mod-256 anchor in light4_cone_inner.xyz. Each tile divides its own
-// anchor modulus, so every snap shifts each tile by exactly one period.
-// ONE 128x256 texture: A in rows [0,128), B in rows [128,256). LOCKSTEP
-// with ocean_fft.rs (FFT_TILE_M, FFT_B_TILE_M, FFT_N, FFT_TEX_H,
-// PLANE_OFF, fade lambdas) - a mismatch breaks drawn == sampled.
-const OCEAN_FFT_TILE_M: f32 = 64.0;
-// 208 = 2^4 * 13 (v0.1055): shares only the factor 16 with cascade A's 64 m
-// tile, so the composite sea repeats at LCM(64, 208) = 832 m instead of 256 m.
-// LOCKSTEP with FFT_B_TILE_M and FFT_B_ANCHOR_MOD_M in ocean_fft.rs.
-const OCEAN_FFT_B_TILE_M: f32 = 208.0;
-const OCEAN_FFT_N: i32 = 128;
-const OCEAN_FFT_ROW_B: i32 = 128;
-// Per-cascade resolution fades (via ocean_train_fade): A's short chop
-// dies by ~1 km (the seam fix - under-resolved waves vanish before
-// cross-LOD borders can disagree about them); B's mid waves carry the
-// far field the operator called flat.
-const OCEAN_FFT_A_FADE_LAMBDA: f32 = 16.0;
-const OCEAN_FFT_B_FADE_LAMBDA: f32 = 96.0;
-const OCEAN_FFT_OFF_X: vec2<f32> = vec2<f32>(0.0, 0.0);
-const OCEAN_FFT_OFF_Y: vec2<f32> = vec2<f32>(0.271, 0.417);
-const OCEAN_FFT_OFF_Z: vec2<f32> = vec2<f32>(0.613, 0.129);
-
-// Manual-bilinear tile sample (wraps within one cascade's 128 rows;
-// row_base selects the cascade). textureLoad instead of a sampler:
-// exact texel math the CPU twin reproduces line for line. Returns the
-// packed texel: r = height, g = slope_u, b = slope_v, a = foam.
-fn fft_tile_sample(uv_in: vec2<f32>, row_base: i32) -> vec4<f32> {
-    let nf = f32(OCEAN_FFT_N);
-    let u = fract(uv_in.x) * nf;
-    let v = fract(uv_in.y) * nf;
-    let x0 = i32(floor(u)) % OCEAN_FFT_N;
-    let y0 = i32(floor(v)) % OCEAN_FFT_N;
-    let x1 = (x0 + 1) % OCEAN_FFT_N;
-    let y1 = (y0 + 1) % OCEAN_FFT_N;
-    let fx = fract(u);
-    let fy = fract(v);
-    let a = mix(textureLoad(water_fft_tex, vec2<i32>(x0, row_base + y0), 0),
-                textureLoad(water_fft_tex, vec2<i32>(x1, row_base + y0), 0), fx);
-    let b = mix(textureLoad(water_fft_tex, vec2<i32>(x0, row_base + y1), 0),
-                textureLoad(water_fft_tex, vec2<i32>(x1, row_base + y1), 0), fx);
-    return mix(a, b, fy);
-}
-
-// Triplanar projection of ONE cascade's tile, blended by the squared
-// radial normal: a single 2D parameterization of a sphere always
-// degenerates somewhere (xz collapses at the equator), so - like the
-// trains' three axis-aligned directions - the tile is projected on all
-// three planes. Fixed per-plane UV offsets decorrelate the projections.
-fn fft_cascade_height(p_anch: vec3<f32>, radial: vec3<f32>, tile_m: f32, row_base: i32) -> f32 {
-    let w2 = radial * radial;
-    let q = p_anch / tile_m;
-    var h = w2.x * fft_tile_sample(vec2<f32>(q.y, q.z) + OCEAN_FFT_OFF_X, row_base).x;
-    h = h + w2.y * fft_tile_sample(vec2<f32>(q.x, q.z) + OCEAN_FFT_OFF_Y, row_base).x;
-    h = h + w2.z * fft_tile_sample(vec2<f32>(q.x, q.y) + OCEAN_FFT_OFF_Z, row_base).x;
-    return h;
-}
-
-// Both cascades with their own resolution fades: p64 is the 64 m-anchored
-// position, p256 the 256 m-anchored one.
-fn fft_ocean_height(p64: vec3<f32>, p256: vec3<f32>, radial: vec3<f32>, cam_dist: f32, cell_m: f32) -> f32 {
-    return fft_cascade_height(p64, radial, OCEAN_FFT_TILE_M, 0)
-        * ocean_wave_gate(cam_dist, cell_m, OCEAN_FFT_A_FADE_LAMBDA)
-        + fft_cascade_height(p256, radial, OCEAN_FFT_B_TILE_M, OCEAN_FFT_ROW_B)
-            * ocean_wave_gate(cam_dist, cell_m, OCEAN_FFT_B_FADE_LAMBDA);
-}
-
-// Increment 2 (v0.1031): triplanar-blended shading fields - xyz = the 3D
-// height gradient in the planet-local frame, w = the Jacobian whitecap
-// factor. Slopes are stored per tile axis (g = d h/d u, b = d h/d v);
-// each projection plane maps (u, v) onto its own two world axes before
-// the radial^2 blend, so the summed gradient lives in the same frame as
-// `dir` and can perturb the water normal directly.
-fn fft_cascade_shading(p_anch: vec3<f32>, radial: vec3<f32>, tile_m: f32, row_base: i32) -> vec4<f32> {
-    let w2 = radial * radial;
-    let q = p_anch / tile_m;
-    let sx = fft_tile_sample(vec2<f32>(q.y, q.z) + OCEAN_FFT_OFF_X, row_base);
-    let sy = fft_tile_sample(vec2<f32>(q.x, q.z) + OCEAN_FFT_OFF_Y, row_base);
-    let sz = fft_tile_sample(vec2<f32>(q.x, q.y) + OCEAN_FFT_OFF_Z, row_base);
-    var g = w2.x * vec3<f32>(0.0, sx.y, sx.z);
-    g = g + w2.y * vec3<f32>(sy.y, 0.0, sy.z);
-    g = g + w2.z * vec3<f32>(sz.y, sz.z, 0.0);
-    let foam = w2.x * sx.w + w2.y * sy.w + w2.z * sz.w;
-    return vec4<f32>(g, foam);
-}
-
-// Both cascades' shading, distance-faded like the geometry so normals
-// never carry detail the verts no longer draw.
-fn fft_ocean_shading(p64: vec3<f32>, p256: vec3<f32>, radial: vec3<f32>, cam_dist: f32) -> vec4<f32> {
-    return fft_cascade_shading(p64, radial, OCEAN_FFT_TILE_M, 0)
-        * ocean_train_fade(cam_dist, OCEAN_FFT_A_FADE_LAMBDA)
-        + fft_cascade_shading(p256, radial, OCEAN_FFT_B_TILE_M, OCEAN_FFT_ROW_B)
-            * ocean_train_fade(cam_dist, OCEAN_FFT_B_FADE_LAMBDA);
-}
-
-// FFT-mode total height: the analytic long swells (2000/360/150 m) stay,
-// the two cascades carry everything from 256 m down. The fields carry
-// their own time evolution (the CPU re-uploads each frame), so no t for
-// them. CPU twin: ocean_fft::wave_height_shoaled_fft_m.
-fn ocean_wave_height_fft(p_m: vec3<f32>, p64: vec3<f32>, p256: vec3<f32>, t: f32, cam_dist: f32, radial: vec3<f32>, cell_m: f32) -> f32 {
-    var h = ocean_height_train(p_m, WAVE1_DIR, OCEAN_W1_LAMBDA, OCEAN_W1_CPS, OCEAN_W1_HEIGHT, t)
-        * ocean_cell_gate(cell_m, OCEAN_W1_LAMBDA);
-    h = h + ocean_height_train(p_m, WAVE3_DIR, OCEAN_W2_LAMBDA, OCEAN_W2_CPS, OCEAN_W2_HEIGHT, t)
-        * ocean_cell_gate(cell_m, OCEAN_W2_LAMBDA);
-    h = h + ocean_height_train(p_m, WAVE4_DIR, OCEAN_W3_LAMBDA, OCEAN_W3_CPS, OCEAN_W3_HEIGHT, t)
-        * ocean_wave_gate(cam_dist, cell_m, OCEAN_W3_LAMBDA);
-    h = h + fft_ocean_height(p64, p256, radial, cam_dist, cell_m);
-    return h;
-}
-
-// One call for the active water model (trains or FFT cascades).
 // ── Ocean disaster events (ABYSSAL adoption rung 2, v0.1239) ──
 // Analytic tsunami / rogue / maelstrom / hurricane height fields layered on
 // top of the wave sea. CPU TWIN: src/terrain/ocean_events.rs - the drawn
@@ -1467,13 +1552,6 @@ fn ocean_event_crest_calm(p: vec2<f32>) -> vec2<f32> {
         calm = exp(-x * x * 1.6);
     }
     return vec2<f32>(clamp(crest, 0.0, 1.0), calm);
-}
-
-fn water_disp_height(p_m: vec3<f32>, p64: vec3<f32>, p256: vec3<f32>, t: f32, cam_dist: f32, radial: vec3<f32>, cell_m: f32) -> f32 {
-    if (camera.light0_cone_inner.x > 0.5) {
-        return ocean_wave_height_fft(p_m, p64, p256, t, cam_dist, radial, cell_m);
-    }
-    return ocean_wave_height(p_m, p64, t, cam_dist, cell_m);
 }
 
 // Geomorph weld window (v0.1041), in units of cell * K where K =
@@ -1674,6 +1752,30 @@ fn wind_displace(vpos: vec3<f32>, vuv_x: f32, grass_phase: f32, is_grass: bool, 
     return wind_pos;
 }
 
+// A lake's sheet: of the sea's type, flat, and no part of the ball of the sea (93-lakes.wgsl).
+fn is_lake() -> bool {
+    return material.params.w > 0.5;
+}
+
+// The two directions along the ground at a tuft: `GrassInstance::axes` (renderer/mesh.rs) is the same on the other side.
+struct GroundAxes { a: vec3<f32>, b: vec3<f32> };
+fn grass_axes(up: vec3<f32>) -> GroundAxes {
+    // The axis furthest from `up`, so the cross product never degenerates.
+    let away = select(vec3<f32>(0.0, 1.0, 0.0), vec3<f32>(1.0, 0.0, 0.0), abs(up.y) > 0.9);
+    let a = normalize(cross(away, up));
+    return GroundAxes(a, cross(up, a));
+}
+
+// `v` turned about a tuft's foot as far as the tuft leans (`lean` radians along `g`'s two directions).
+fn grass_leans(v: vec3<f32>, up: vec3<f32>, g: GroundAxes, lean: vec2<f32>) -> vec3<f32> {
+    let over = length(lean);
+    if (over < 1.0e-4) { return v; }
+    let way = (g.a * lean.x + g.b * lean.y) / over;
+    let rise = dot(v, up);
+    let along = dot(v, way);
+    return v + up * (rise * (cos(over) - 1.0) - along * sin(over)) + way * (along * (cos(over) - 1.0) + rise * sin(over));
+}
+
 @vertex
 fn vs_main(vertex: VertexInput) -> VertexOutput {
     g_inst_data = vertex.inst_pos_fade;
@@ -1685,19 +1787,18 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
     // matrix so the wind + normal code below is shared verbatim with trees.
     let is_grass = material.params.z >= 22.5 && material.params.z < 23.5;
     if (is_grass) {
-        let up = normalize(vertex.inst_up_scale.xyz);
+        let ground_up = normalize(vertex.inst_up_scale.xyz);
         let scl = max(vertex.inst_up_scale.w, 1.0e-4);
         // Any tangent will do (the mesh's own fan covers every azimuth and
-        // the yaw below randomises what is left); pick the axis furthest
-        // from `up` so the cross product never degenerates.
-        var refv = vec3<f32>(0.0, 1.0, 0.0);
-        if (abs(up.y) > 0.9) { refv = vec3<f32>(1.0, 0.0, 0.0); }
-        let e0 = normalize(cross(refv, up));
-        let e1 = cross(up, e0);
+        // the yaw below randomises what is left).
+        let g = grass_axes(ground_up);
         let cs = cos(vertex.inst_grass.x);
         let sn = sin(vertex.inst_grass.x);
-        let sx = e0 * cs + e1 * sn;
-        let sz = e1 * cs - e0 * sn;
+        // A foot leans the whole tuft over, about its own foot.
+        let lean = vec2<f32>(vertex.inst_pos_fade.w, vertex.inst_grass.w);
+        let up = grass_leans(ground_up, ground_up, g, lean);
+        let sx = grass_leans(g.a * cs + g.b * sn, ground_up, g, lean);
+        let sz = grass_leans(g.b * cs - g.a * sn, ground_up, g, lean);
         g_inst_rot = mat4x4<f32>(
             vec4<f32>(sx, 0.0),
             vec4<f32>(up, 0.0),
@@ -1713,7 +1814,7 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
         g_inst_xform = true;
     }
     // One of many copies of a mesh (renderer/copies.rs): turned and placed by its own instance.
-    let is_copy = vertex.inst_grass.w > 0.5;
+    let is_copy = !is_grass && vertex.inst_grass.w > 0.5;
     if (is_copy) {
         let q = vertex.inst_up_scale;
         let q2 = q.xyz * 2.0;
@@ -1828,7 +1929,9 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
     // TAA: the water vertex last frame (its previous displacement), set in the branch below.
     var water_prev = world_pos;
     var disp_prev = 0.0;
-    if (material.params.z >= 15.5 && material.params.z < 16.5) {
+    var sea_side_prev = vec3<f32>(0.0);
+    let is_sea = material.params.z >= 15.5 && material.params.z < 16.5 && !is_lake();
+    if (is_sea) {
         let inv_model = transpose(obj_normal_matrix());
         let dir_world = world_pos.xyz - material.base_color.xyz;
         let r = length(dir_world);
@@ -1893,14 +1996,8 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
                     );
                     let dvw = (inv_model
                         * vec4<f32>(world_pos.xyz - camera.view_pos.xyz, 0.0)).xyz;
-                    let anch256 = vec3<f32>(
-                        camera.light4_cone_inner.x,
-                        camera.light4_cone_inner.y,
-                        camera.light4_cone_inner.z,
-                    );
                     let p_m = dir * r;
                     let p64 = anchw + dvw;
-                    let p256 = anch256 + dvw;
                     let t = camera.sun_color.w;
                     // uv.y carries this patch's measured vertex spacing.
                     let cell_m = vertex.uv.y * WATER_CELL_CODE_SCALE;
@@ -1918,12 +2015,32 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
                     // lesson: value-morphing halves wave resolution over
                     // whole patches on this non-subset lattice).
                     let cell_eff = mix(cell_m, 2.0 * cell_m, weld_w);
-                    let h = water_disp_height(p_m, p64, p256, t, cam_dist, dir, cell_eff);
-                    // TAA: the same surface at the previous clock (p64 and p256 are the vertex's
-                    // own planet-frame position modulo the cascades, so they hold for last frame).
-                    var h_prev = h;
-                    if (camera.taa.z > 0.5) {
-                        h_prev = water_disp_height(p_m, p64, p256, camera.taa.w, cam_dist, dir, cell_eff);
+                    var h = 0.0;
+                    // TAA: the same surface at the previous clock (p64 is the vertex's own
+                    // planet-frame position modulo 64 m, so it holds for last frame).
+                    var h_prev = 0.0;
+                    if (sea_waves_on()) {
+                        // The real waves (94-sea-waves.wgsl): the water moves sideways too, which draws its crests
+                        // together. The fragment stage takes the step back to know which water it looks at.
+                        let ahead = sea_flat(camera.waves[4].xyz, dir);
+                        let aside = sea_flat(camera.waves[5].xyz, dir);
+                        let moved = sea_moved(dvw, cell_eff, false);
+                        let step = ahead * moved.x + aside * moved.y;
+                        h = moved.z;
+                        h_prev = h;
+                        wind_off_w = (vs_model() * vec4<f32>(step * (fade * shoal), 0.0)).xyz;
+                        sea_side_prev = wind_off_w;
+                        if (camera.taa.z > 0.5) {
+                            let was = sea_moved(dvw, cell_eff, true);
+                            h_prev = was.z;
+                            sea_side_prev = (vs_model() * vec4<f32>((ahead * was.x + aside * was.y) * (fade * shoal), 0.0)).xyz;
+                        }
+                    } else {
+                        h = ocean_wave_height(p_m, p64, t, cam_dist, cell_eff);
+                        h_prev = h;
+                        if (camera.taa.z > 0.5) {
+                            h_prev = ocean_wave_height(p_m, p64, camera.taa.w, cam_dist, cell_eff);
+                        }
                     }
                     // Ocean disaster events (rung 2): added OUTSIDE the wave
                     // fade - a tsunami must not die at the 2-8 km wave
@@ -1958,8 +2075,8 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
                 // engine/frame_water.rs `backstop_shader_drop_m` (drawn == sampled).
                 disp = disp - (camera.light5_cone_inner.x + BACKSTOP_CLEARANCE_M);
             }
-            water_prev = vec4<f32>(world_pos.xyz + radial * disp_prev, 1.0);
-            world_pos = vec4<f32>(world_pos.xyz + radial * disp, 1.0);
+            water_prev = vec4<f32>(world_pos.xyz + radial * disp_prev + sea_side_prev, 1.0);
+            world_pos = vec4<f32>(world_pos.xyz + radial * disp + wind_off_w, 1.0);
         }
     }
     out.world_position = world_pos.xyz;
@@ -1969,14 +2086,14 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
     out.motion_cur = cur_clip.xyw;
     var prev_world = vs_prev_model() * vec4<f32>(prev_local, 1.0);
     prev_world = vec4<f32>(prev_world.xyz, 1.0);
-    if (material.params.z >= 15.5 && material.params.z < 16.5) {
+    if (is_sea) {
         prev_world = water_prev;
     }
     out.motion_prev = (camera.prev_view_proj * prev_world).xyw;
     // Water meshes carry the geomorph delta in the normal slot (v0.1041);
     // their geometric normal is the radial, which the water FS re-derives
     // from position anyway - this keeps the interpolated value sane.
-    if (material.params.z >= 15.5 && material.params.z < 16.5) {
+    if (is_sea) {
         out.world_normal = normalize(world_pos.xyz - material.base_color.xyz);
     } else {
         out.world_normal = normalize((vs_rot() * vec4<f32>(vertex.normal, 0.0)).xyz);

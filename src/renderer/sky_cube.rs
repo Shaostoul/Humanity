@@ -1,12 +1,14 @@
 //! THE SKY CUBE (2026-12-22, docs/design/renderer-roadmap.md section 4, rung 3a): the sky round a
 //! person on a planet and the ground under it, as a small cube with a mip for each roughness, made
-//! every frame from the sky-view table ([`super::sky_view`]) by a compute pass
+//! every frame from the sky's picture ([`super::sky_view`]) by a compute pass
 //! (assets/shaders/sky_cube.wgsl). The reflections pass ([`super::reflect`]) reads it for everything
 //! glossy outdoors. Every frame, so nothing here can go stale: it is no reuse.
 //!
 //! Its frame is the person's own: +y the local up, +x the level direction toward the Sun.
 
 use glam::Vec3;
+
+use super::{atmo_luts, sky_view};
 
 /// A face's side at the sharpest mip, in texels: 0.7 degrees each.
 pub const SIZE: u32 = 128;
@@ -17,9 +19,12 @@ const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 /// Where each mip's uniform starts in the one buffer (WebGPU's least alignment for an offset).
 const UNIFORM_STRIDE: u64 = 256;
 
-/// The colour the land has on average, under and round a person outdoors. The table knows no ground, so
-/// a surface that mirrors downward reads this until a reflection can see the ground itself.
-const GROUND: [f32; 3] = [0.15, 0.14, 0.11];
+/// The colour the land has on average, under and round a person outdoors, and snow's. The picture knows no
+/// ground, so a surface that mirrors downward reads this until a reflection can see the ground itself.
+const GROUND: Vec3 = Vec3::new(0.15, 0.14, 0.11);
+const SNOW: Vec3 = Vec3::splat(0.8);
+/// Snow this deep hides the ground, metres.
+const SNOW_HIDES_M: f32 = 0.03;
 
 /// The roughness mip `m` is filtered for.
 pub fn mip_roughness(m: u32) -> f32 {
@@ -36,27 +41,51 @@ pub fn bytes() -> u64 {
 #[derive(Clone, Copy, Debug, PartialEq, bytemuck::Pod, bytemuck::Zeroable)]
 struct SkyCubeUniforms {
     mip: [f32; 4],
+    table: [f32; 4],
+    units: [f32; 4],
+    day: [f32; 4],
+    moon: [f32; 4],
+    moon_at: [f32; 4],
+    flash: [f32; 4],
     ground: [f32; 4],
-    sun: [f32; 4],
 }
 
-/// The Sun over the place the cube is made for.
+/// What lights the place the cube is made for, in the scene's units.
 #[derive(Clone, Copy, Debug)]
-pub struct CubeSun {
-    pub colour: [f32; 3],
-    /// Its strength as the lit surfaces have it (`evaluate_light`), the day's share included.
-    pub strength: f32,
-    /// The sine of its height over the horizon.
-    pub height: f32,
+pub struct CubeSky {
+    /// The leading light's (the Sun's, or by night the Moon's) on level ground over the clouds, over pi.
+    pub day: Vec3,
+    /// The Moon's light above the air while it leads, and the level direction to it in the cube's frame (x and z).
+    pub moon: Option<(Vec3, [f32; 2])>,
+    /// A flash of lightning on level ground, over pi.
+    pub flash: Vec3,
+    /// Whether the clouds over the camera are known (`Renderer::cloud_shade_rows`), and less as it rises through them.
+    pub clouds: f32,
+    /// How deep the snow lies, metres.
+    pub snow_m: f32,
+    /// This frame's exposure, which the cube is kept at.
+    pub exposure: f32,
 }
 
-fn uniforms(m: u32, sun: CubeSun) -> SkyCubeUniforms {
-    let light = super::sky_ambient::SKY_LUT_EXPOSURE * super::sky_ambient::SKY_AMBIENT_LUT_SCALE;
+fn uniforms(m: u32, sky: &CubeSky) -> SkyCubeUniforms {
+    let (moon, at) = sky.moon.unwrap_or((Vec3::ZERO, [1.0, 0.0]));
+    let ground = GROUND.lerp(SNOW, (sky.snow_m / SNOW_HIDES_M).clamp(0.0, 1.0));
     SkyCubeUniforms {
-        mip: [(SIZE >> m) as f32, mip_roughness(m), light, sun.strength * sun.height.max(0.0) / std::f32::consts::PI],
-        ground: [GROUND[0], GROUND[1], GROUND[2], 0.0],
-        sun: [sun.colour[0], sun.colour[1], sun.colour[2], 0.0],
+        mip: [(SIZE >> m) as f32, mip_roughness(m), sky.exposure, sky.clouds],
+        table: [sky_view::SKY_VIEW_W, sky_view::SKY_VIEW_H, sky_view::PICTURE_W, sky_view::PICTURE_H].map(|n| n as f32),
+        units: [atmo_luts::SUN_UNITS, atmo_luts::NIGHT_SKY, sky_view::MOON_ROW as f32, 0.0],
+        day: sky.day.extend(0.0).to_array(),
+        moon: moon.extend(if sky.moon.is_some() { 1.0 } else { 0.0 }).to_array(),
+        moon_at: [at[0], at[1], 0.0, 0.0],
+        flash: sky.flash.extend(0.0).to_array(),
+        ground: ground.extend(0.0).to_array(),
     }
+}
+
+/// Where `toward` stands in the cube's frame, laid level: its x (toward the Sun, `ahead`) and z.
+pub fn level_in_cube(toward: Vec3, up: Vec3, ahead: Vec3) -> [f32; 2] {
+    let level = level_toward(toward, up);
+    [level.dot(ahead), level.dot(ahead.cross(up))]
 }
 
 /// The level direction toward the Sun for a person whose up is `up`; any level one with the Sun
@@ -153,10 +182,10 @@ impl SkyCube {
         Self { _texture: texture, view, sampler, uniforms, pso, mips }
     }
 
-    /// Make the cube from this frame's sky table (call after the celestial pass drew that).
-    pub fn encode(&self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, sun: CubeSun, timestamp_writes: Option<wgpu::ComputePassTimestampWrites<'_>>) {
+    /// Make the cube from this frame's picture of the sky (call after the celestial pass drew that).
+    pub fn encode(&self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, sky: &CubeSky, timestamp_writes: Option<wgpu::ComputePassTimestampWrites<'_>>) {
         for m in 0..MIPS {
-            queue.write_buffer(&self.uniforms, UNIFORM_STRIDE * m as u64, bytemuck::bytes_of(&uniforms(m, sun)));
+            queue.write_buffer(&self.uniforms, UNIFORM_STRIDE * m as u64, bytemuck::bytes_of(&uniforms(m, sky)));
         }
         let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor { label: Some("Sky Cube Pass"), timestamp_writes });
         pass.set_pipeline(&self.pso);

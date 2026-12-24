@@ -89,6 +89,17 @@ pub struct Look {
     /// multiple of the size, where the roof's ribs stand.
     #[serde(default)]
     pub line_mm: (u32, u32),
+    /// How raised it is (2026-12-23, the shader's `material.relief`), millimetres: how deep the lines lie under
+    /// the plates (below 0, they stand out of them), how wide a plate's edge rounds, how much one end of a plate
+    /// lies higher than the other, and how high its grain is. Left out: flat.
+    #[serde(default)]
+    pub joint_mm: f32,
+    #[serde(default)]
+    pub round_mm: f32,
+    #[serde(default)]
+    pub uneven_mm: f32,
+    #[serde(default)]
+    pub grain_mm: f32,
     /// How much plate to plate or patch to patch the colour and roughness wander, 0 to 1.
     #[serde(default)]
     pub variation: f32,
@@ -133,6 +144,11 @@ impl Look {
         [x, way(self.size_m.0, self.line_mm.0), way(self.size_m.1, self.line_mm.1), packed as f32]
     }
 
+    /// The shader's `material.relief` for this look: how raised it is, metres.
+    pub fn shader_relief(&self) -> [f32; 4] {
+        [self.joint_mm, self.round_mm, self.uneven_mm, self.grain_mm].map(|mm| mm * 0.001)
+    }
+
     /// This look in another paint, sRGB 0 to 255: the pattern stays, its lines (or other patches) as
     /// much darker or lighter than the paint as they are than the row's own colour.
     pub fn painted(&self, paint: [u8; 3]) -> Look {
@@ -156,6 +172,7 @@ impl Look {
             roughness: self.roughness,
             material_type: MATERIAL_TYPE,
             params2: self.shader_params2(),
+            relief: self.shader_relief(),
         }
     }
 }
@@ -315,6 +332,10 @@ mod tests {
             metallic: 0.0,
             size_m: (MAX_SIZE_M, 2.5),
             line_mm: (999, 400),
+            joint_mm: -25.0,
+            round_mm: 4.0,
+            uneven_mm: 1.5,
+            grain_mm: 0.5,
             variation: 0.35,
             alpha: 1.0,
             surfaces: 4,

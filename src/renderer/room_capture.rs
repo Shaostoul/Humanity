@@ -57,7 +57,7 @@ pub fn mips(side: u32) -> u32 {
 pub fn bytes(side: u32, rooms: u32) -> u64 {
     let cube: u64 = (0..mips(side)).map(|m| 6 * 8 * ((side >> m) as u64).pow(2)).sum();
     // Depth, motion and the surface beside the face being drawn.
-    let beside = (side as u64).pow(2) * (4 + 8 + 8);
+    let beside = (side as u64).pow(2) * (4 + 8 + 4 + 8);
     cube * (rooms as u64 + 1) + beside
 }
 
@@ -110,6 +110,8 @@ pub struct Slot {
     pub ready: bool,
     /// How far it has come in over the shell, 0 to 1.
     pub shown: f32,
+    /// The exposure the picture was drawn at, which its reader takes out again.
+    pub exposure: f32,
 }
 
 /// Give every wanted room a place: a room that left, or was rebuilt, gives its own up.
@@ -124,7 +126,7 @@ pub fn seat(slots: &mut [Option<Slot>], rooms: &[RoomBox], order: &[usize]) {
             continue;
         }
         if let Some(free) = slots.iter_mut().find(|s| s.is_none()) {
-            *free = Some(Slot { room, bounds: (rooms[room].min, rooms[room].max), ready: false, shown: 0.0 });
+            *free = Some(Slot { room, bounds: (rooms[room].min, rooms[room].max), ready: false, shown: 0.0, exposure: 1.0 });
         }
     }
 }
@@ -161,6 +163,8 @@ struct Work {
     room: usize,
     eye: Vec3,
     face: u32,
+    /// The exposure its six faces are drawn at: the eye's when the first was.
+    exposure: f32,
 }
 
 /// The textures at one level.
@@ -282,12 +286,13 @@ impl RoomCaptures {
     }
 
     /// The reader's table: by a room's place in the probes' list, its layer plus how far its picture has
-    /// come in (under 1), or -1 for a room without one.
+    /// come in (under 1), or -1 for a room without one; then what turns the picture back into light.
     pub fn rows(&self) -> [[f32; 4]; super::room_probes::FACE_ROOMS as usize] {
         let mut out = [[-1.0; 4]; super::room_probes::FACE_ROOMS as usize];
         for (layer, s) in self.slots.iter().enumerate().filter_map(|(i, s)| s.as_ref().map(|s| (i, s))) {
             if let Some(row) = out.get_mut(s.room).filter(|_| s.ready) {
                 row[0] = layer as f32 + s.shown.clamp(0.0, 1.0) * 0.999;
+                row[1] = 1.0 / s.exposure;
             }
         }
         out
@@ -444,18 +449,19 @@ impl Renderer {
 
     /// One face of the picture being drawn, beginning the next one when there is none; the last filters it.
     fn draw_room_face(&mut self, opaque: &[RenderObject], rooms: &[RoomBox], order: &[usize], lamps: &[usize]) {
+        let exposure = self.eyes.window().exposure();
         let r = &mut self.reflect.rooms;
         // The room being drawn may have left, or been rebuilt, since its first face.
         let still = r.work.as_ref().is_some_and(|w| r.slots[w.slot].as_ref().is_some_and(|s| s.room == w.room && stand(&rooms[w.room]) == w.eye));
         if !still {
             r.work = next(&r.slots, order, r.turn).and_then(|slot| {
                 let room = r.slots[slot].as_ref()?.room;
-                Some(Work { slot, room, eye: stand(&rooms[room]), face: 0 })
+                Some(Work { slot, room, eye: stand(&rooms[room]), face: 0, exposure })
             });
             r.turn += 1;
         }
         let (Some(w), Some(t)) = (r.work.as_ref(), r.textures.as_ref()) else { return };
-        let (slot, face, view) = (w.slot, w.face, face_view(w.face, w.eye));
+        let (slot, face, view, exposure) = (w.slot, w.face, face_view(w.face, w.eye), w.exposure);
         let (buffers, target) = (t.buffers.clone(), t.faces[face as usize].clone());
         let vp: Mat4 = view.proj * view.view;
         let mut left_out: HashSet<usize> = self.skin_body_meshes();
@@ -468,6 +474,10 @@ impl Renderer {
         camera.aspect = 1.0;
         camera.far = FAR_M;
         camera.off_axis = Some(view);
+        // Drawn as the window's eye sees it: a wall screen follows the light round it, a mirror's glass holds
+        // what it showed at that exposure.
+        camera.exposure = exposure;
+        camera.sunlit = self.eyes.look().sunlit;
         if !self.side_view_begin(&buffers, &target, wgpu::Color::TRANSPARENT) {
             return;
         }
@@ -487,6 +497,7 @@ impl Renderer {
         self.reflect.rooms.work = None;
         if let Some(s) = self.reflect.rooms.slots[slot].as_mut() {
             s.ready = true;
+            s.exposure = exposure;
         }
     }
 }

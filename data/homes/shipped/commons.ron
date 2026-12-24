@@ -180,18 +180,18 @@
         shell_thickness: None,
         lights: [
             // The mess hall: three panels.
-            (type_id: "ceiling_panel", pos: (8.5, 3.2, 10.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
-            (type_id: "ceiling_panel", pos: (15.5, 3.2, 10.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
-            (type_id: "ceiling_panel", pos: (12.0, 3.2, 6.5), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            (type_id: "ceiling_panel", pos: (8.5, 3.2, 10.0), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
+            (type_id: "ceiling_panel", pos: (15.5, 3.2, 10.0), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
+            (type_id: "ceiling_panel", pos: (12.0, 3.2, 6.5), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
             // A panel in each small room.
-            (type_id: "ceiling_panel", pos: (21.0, 3.2, 13.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
-            (type_id: "ceiling_panel", pos: (21.0, 3.2, 7.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
-            (type_id: "ceiling_panel", pos: (26.0, 3.2, 13.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
-            (type_id: "ceiling_panel", pos: (26.0, 3.2, 7.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            (type_id: "ceiling_panel", pos: (21.0, 3.2, 13.0), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
+            (type_id: "ceiling_panel", pos: (21.0, 3.2, 7.0), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
+            (type_id: "ceiling_panel", pos: (26.0, 3.2, 13.0), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
+            (type_id: "ceiling_panel", pos: (26.0, 3.2, 7.0), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
             // Lamps by the mess hall's door, the lobby's door and the first-aid door.
-            (type_id: "warm_lamp", pos: (12.0, 2.4, 17.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
-            (type_id: "warm_lamp", pos: (21.5, 2.4, 17.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
-            (type_id: "warm_lamp", pos: (29.5, 2.4, 6.6), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            (type_id: "warm_lamp", pos: (12.0, 2.4, 17.0), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
+            (type_id: "warm_lamp", pos: (21.5, 2.4, 17.0), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
+            (type_id: "warm_lamp", pos: (29.5, 2.4, 6.6), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
         ],
         spawn: None,
         structures: [],

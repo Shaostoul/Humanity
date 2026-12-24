@@ -11,8 +11,8 @@
 //! class by class (`draw_opaque_objects`), then the same onto a caller's
 //! target (`render_scene_onto`), then the transparent list over it
 //! (`render_transparent_onto`), then the overlay slot that ignores depth
-//! (`render_overlay_onto`), then god rays and SSAO over the finished colour
-//! (`render_godrays_onto`, `render_ssao_onto`). `render_scene` and `render`
+//! (`render_overlay_onto`), then god rays over the finished colour
+//! (`render_godrays_onto`). `render_scene` and `render`
 //! are the whole-frame convenience wrappers around that sequence. Nothing
 //! here configures a device, registers a material or knows what a planet is.
 //!
@@ -102,6 +102,8 @@ impl Renderer {
     /// off-screen view or after the resolve).
     pub(super) fn colour_uniform(&self, camera: &Camera) -> camera::CameraUniforms {
         let mut u = self.lit_uniform(camera.uniforms());
+        // The shader's "up": the row the celestial pass writes `aerial_up` to.
+        u.light_cone_inner[3][1..].copy_from_slice(&camera.sky_up.to_array());
         self.taa_camera(&mut u, false);
         u
     }
@@ -140,7 +142,7 @@ impl Renderer {
             });
 
         {
-            let [motion, surf] = self.motion_attachments(taa::MotionLoad::Clear);
+            let [motion, near, surf] = self.motion_attachments(taa::MotionLoad::Clear);
             let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Main Render Pass"),
                 timestamp_writes: self.pass_timer("gpu.scene"),
@@ -157,7 +159,7 @@ impl Renderer {
                         }),
                         store: wgpu::StoreOp::Store,
                     },
-                }), motion, surf],
+                }), motion, near, surf],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                     view: &self.depth_view,
                     depth_ops: Some(wgpu::Operations {
@@ -324,7 +326,7 @@ impl Renderer {
         self.encode_skinning(&mut encoder);
 
         {
-            let [motion, surf] = self.motion_attachments(taa::MotionLoad::ClearIfFirst);
+            let [motion, near, surf] = self.motion_attachments(taa::MotionLoad::ClearIfFirst);
             let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Scene Overlay Pass"),
                 timestamp_writes: self.pass_timer(gpu_id),
@@ -335,7 +337,7 @@ impl Renderer {
                         load: wgpu::LoadOp::Load, // preserve star background
                         store: wgpu::StoreOp::Store,
                     },
-                }), motion, surf],
+                }), motion, near, surf],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                     view: &self.depth_view,
                     depth_ops: Some(wgpu::Operations {
@@ -425,7 +427,7 @@ impl Renderer {
         );
 
         {
-            let [motion, surf] = self.motion_attachments(taa::MotionLoad::Load);
+            let [motion, near, surf] = self.motion_attachments(taa::MotionLoad::Load);
             let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Transparent Pass"),
                 timestamp_writes: self.pass_timer(gpu_id),
@@ -436,7 +438,7 @@ impl Renderer {
                         load: wgpu::LoadOp::Load, // blend over the scene
                         store: wgpu::StoreOp::Store,
                     },
-                }), motion, surf],
+                }), motion, near, surf],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                     view: &self.depth_view,
                     depth_ops: Some(wgpu::Operations {
@@ -465,8 +467,10 @@ impl Renderer {
             // cloud one. Switched only when the class changes, so a list of
             // general objects binds one pipeline once, as before.
             let mut bound_class: Option<ShaderClass> = None;
-            for (i, obj) in objects.iter().enumerate() {
-                if i >= MAX_OBJECTS { break; }
+            // Farthest first, pane by pane (renderer/see_through.rs).
+            let near = &objects[..objects.len().min(MAX_OBJECTS)];
+            for piece in super::see_through::order(near, camera.drawn_from(), self.see_through_listed, |o| self.meshes.get(o.mesh)) {
+                let (i, obj) = (piece.object, &objects[piece.object]);
                 let mesh = match self.meshes.get(obj.mesh) { Some(m) => m, None => continue };
                 let material = match self.materials.get(obj.material) { Some(m) => m, None => continue };
                 // Hashed alpha (renderer roadmap rung 1b, renderer/hashed_alpha.rs): under Temporal
@@ -508,7 +512,8 @@ impl Renderer {
                 }
                 mesh.bind_vertices(&mut render_pass);
                 render_pass.set_index_buffer(mesh.index_buffer.slice(..), wgpu::IndexFormat::Uint32);
-                render_pass.draw_indexed(mesh.indices(), mesh.base_vertex, 0..1);
+                let first = mesh.first_index + piece.first;
+                render_pass.draw_indexed(first..first + piece.count, mesh.base_vertex, 0..1);
             }
         }
 
@@ -540,7 +545,7 @@ impl Renderer {
             .device
             .create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("Overlay Encoder") });
         {
-            let [motion, surf] = self.motion_attachments(taa::MotionLoad::Load);
+            let [motion, near, surf] = self.motion_attachments(taa::MotionLoad::Load);
             let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Overlay Pass"),
                 timestamp_writes: self.pass_timer(gpu_id),
@@ -548,7 +553,7 @@ impl Renderer {
                     view, depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store },
-                }), motion, surf],
+                }), motion, near, surf],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                     view: &self.depth_view,
                     // CLEAR depth (reverse-Z far = 0.0) so gizmos ignore the world but still depth-sort
@@ -633,55 +638,24 @@ impl Renderer {
         // (reverse-Z, far plane at 1e13) — a mismatched matrix would park
         // the sun uv in the wrong place and bend every shaft.
         let view_proj = camera.celestial_projection() * camera.view_matrix();
+        // The Moon's shafts are far too faint to see, so while it leads there are none.
+        let (_, colour, strength) = self.cloud_ref_sun();
+        let sunlight = if self.leading_moon().is_some() { 0.0 } else { strength * super::light::luminance(colour) };
         self.godrays.render(
             &self.device,
             &self.queue,
             &self.depth_view,
+            self.clouds_drawn(),
             view,
             view_proj,
             camera.drawn_from(),
             sun_dir,
             camera.aspect,
             self.godray_intensity * weather_scale.clamp(0.0, 1.0),
+            sunlight / super::key_lights::CELESTIAL_SUN_I * camera.exposure,
             // The timers, not a claimed slot: the pass has early returns and
             // claims its own slot only once it knows it will draw (a slot
             // claimed here for a pass that skipped read as a frozen 35 ms).
-            self.gpu_timers.as_deref(),
-        );
-    }
-
-    /// Screen-space ambient occlusion (v0.901): call right after
-    /// render_godrays_onto, same celestial slot (depth still holds terrain +
-    /// vegetation). Multiplies contact shade into the color target.
-    pub fn render_ssao_onto(&self, camera: &Camera, view: &wgpu::TextureView) {
-        let _cost = frame_costs::stage("cpu.ssao");
-        // Settings slider at 0 = pass off entirely (v0.907).
-        if self.ssao_strength <= 0.001 {
-            return;
-        }
-        // The SAME projection the celestial depth was rendered with; its
-        // [2][2] / [3][2] elements linearize reverse-Z depth in the shader.
-        let m = camera.celestial_projection().to_cols_array_2d();
-        // True focal length in pixels — the shader reconstructs view-space
-        // positions from it, so the small-angle px-per-radian approximation
-        // is no longer good enough (v0.1100 estimator rebuild, BUG-062).
-        let focal_px = self.config.height as f32 * 0.5
-            / (camera.fov_degrees.to_radians() * 0.5).tan().max(1.0e-4);
-        self.ssao.render(
-            &self.device,
-            &self.queue,
-            &self.depth_view,
-            view,
-            m[2][2],
-            m[3][2],
-            focal_px,
-            // Contact-AO neighborhood. 0.4 m, not the old 1.6 m: contact
-            // shading is a decimetre-scale effect; 1.6 m let every trunk
-            // shade ground far behind it (the BUG-062 aura).
-            0.4,
-            self.ssao_strength,
-            // The timers, not a claimed slot: the pass returns early at zero
-            // strength and claims its own slot only when it will draw.
             self.gpu_timers.as_deref(),
         );
     }

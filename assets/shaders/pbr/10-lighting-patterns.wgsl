@@ -5,8 +5,7 @@ const PI: f32 = 3.14159265359;
 // Directional lights are now driven from Rust via CameraUniforms.
 // camera.sun_direction.xyz = direction, .w = intensity
 // camera.sun_color.rgb = color
-// camera.fill_direction.xyz = direction, .w = intensity
-// camera.fill_color.rgb = color
+// (the Sun, or by night the Moon: 08-sky-light.wgsl, true_sun)
 
 // Ambient
 const AMBIENT_COLOR: vec3<f32> = vec3<f32>(0.03, 0.03, 0.05);
@@ -90,12 +89,10 @@ fn fresnel_schlick(cos_theta: f32, f0: vec3<f32>) -> vec3<f32> {
 // the shipped species.
 
 // The sky share a canopy card keeps, against the fully sky-facing surface its
-// radial-up normal would otherwise be. sky_ambient is linear in
-// w = 0.5 + 0.5 * dot(n, up), and the isotropic-leaf mean of that w is exactly
-// 0.5 for ANY view direction (the odd part integrates away), so the fraction is
-// (SKY_GROUND_BOUNCE + (1 - SKY_GROUND_BOUNCE) * 0.5) / 1.0 = 0.5 * (1 + g).
-// LOCKSTEP with SKY_GROUND_BOUNCE in 90-fragment-main.wgsl - written as a
-// literal only because that constant is declared in a later part;
+// radial-up normal would otherwise be. Averaged over leaves facing every way,
+// sky_ambient's light is half the sky's and half the ground's (the terms with a
+// direction in them average away), so the fraction is 0.5 * (1 + g), g the share
+// of light the ground sends back (atmo_luts::GROUND_ALBEDO);
 // `canopy_sky_fraction_matches_the_ground_bounce` fails if either drifts.
 const CANOPY_SKY_FRACTION: f32 = 0.61;
 

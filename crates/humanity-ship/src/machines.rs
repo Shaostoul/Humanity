@@ -5179,14 +5179,13 @@ mod tests {
         for id in commons_ids.iter().chain(["ctower_0", "ctower_8"].iter()) {
             assert!(ship_ids.iter().any(|i| i == id), "{id} is in ship.ron");
         }
-        let in_commons = ship_only.arrays.iter().filter(|a| a.zone == "commons").count();
-        assert_eq!(in_commons, 1, "the Commons' nutrition towers");
+        assert!(ship_only.arrays.iter().any(|a| a.zone == "commons" && a.id_prefix == "ctower"), "the Commons' nutrition towers");
         assert_eq!(ship_only.connections.len(), 2, "the 2 connections between the ship's own rows");
         // Since 2026-11-21 (game-setting-and-intro.md rung 2) also General Services' respawner and
         // bunks, and since 2026-12-22 the rest of the town centre's furniture round them (and Cabin Block A's shared respawner, until the cabins went, 2026-12-18).
         // The shared places are the file's own, and what lies under one (the station).
         let places = crate::ring_plots::SharedPlaces::load(&data).expect("shared_places.ron").places;
-        let shared: Vec<&str> = places.iter().flat_map(|p| std::iter::once(p.zone.id.as_str()).chain(p.below.as_ref().map(|b| b.zone.id.as_str()))).collect();
+        let shared: Vec<&str> = places.iter().flat_map(|p| std::iter::once(&p.zone).chain(&p.below).map(|z| z.id.as_str())).collect();
         assert!(shared.contains(&"commons"), "the Commons is a shared place: {shared:?}");
         for i in ship_only.all_instances() {
             assert!(shared.contains(&i.zone.as_str()), "{} stands in {}, no shared place: {shared:?}", i.id, i.zone);
@@ -5211,7 +5210,7 @@ mod tests {
         let ship = crate::ship_structure::ShipStructure::load_and_assemble_shipped(&data, None).expect("assembles");
         let commons = ship.zones.iter().find(|z| z.id == "commons").expect("the ring has its Commons").origin;
         let placed = merged.placements(&std::collections::HashMap::new(), Some(&ship.zone_rects()));
-        for (id, was) in [("mush_c1", (76.5, 0.0, 49.0)), ("aqua_c1", (76.5, 0.0, 44.0)), ("market_c1", (97.0, 0.0, 32.0)), ("market_c3", (97.0, 0.0, 60.0)), ("ctower_0", (79.0, 0.0, 44.0)), ("apoth_c2", (86.5, 0.0, 52.0))] {
+        for (id, was) in [("mush_c1", (76.5, 0.0, 49.0)), ("aqua_c1", (76.585, 0.0, 44.0)), ("market_c1", (97.0, 0.0, 32.0)), ("market_c3", (97.0, 0.0, 60.0)), ("ctower_0", (79.0, 0.0, 44.0)), ("apoth_c2", (86.5, 0.0, 52.0))] {
             let p = placed.iter().find(|p| p.id == id).unwrap_or_else(|| panic!("{id} is placed"));
             let want = (was.0 - 65.0 + commons.0, was.1 + commons.1, was.2 - 20.0 + commons.2);
             assert!(

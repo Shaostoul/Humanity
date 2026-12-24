@@ -142,9 +142,9 @@ fn gi_atlas_uv(origin: vec2<u32>, n: f32, d: vec3<f32>) -> vec2<f32> {
 // probe's ray toward any point inside it leaves the box no nearer than that
 // point, the stored mean depth is never short of the point's distance, and the
 // weight is 1. The twin proves it
-// (`room_probes::tests::visibility_is_an_identity_inside_a_box`). Rung 2, which
-// traces a room's contents, sets the bit for its rooms; the dev switch
-// showcase {"room_gi_vis":"1"} sets it everywhere for A/B.
+// (`room_probes::tests::visibility_is_an_identity_inside_a_box`). While what
+// stands in the rooms is traced too (room_blocks.wgsl) every room has the bit;
+// the dev switch showcase {"room_gi_vis":"1"} sets it without that, for A/B.
 const GI_ROOM_VISIBILITY: u32 = 1u;
 // Bit 1 (room_probes::ROOM_FLAG_OPEN): the room has no lid and stands open to a ring's deck, whose
 // light frag_tail adds to the room's own (ring_env).
@@ -191,6 +191,7 @@ fn gi_sample_room(ri: u32, p: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
             bf = (dot(to_probe / tp_len, n) + 1.0) * 0.5;
         }
         var w = bf * bf + 0.2;
+        var open = 1.0;
         // Chebyshev visibility from the probe's depth moments.
         if (vis) {
             let p2pt = ps - ppos;
@@ -199,7 +200,9 @@ fn gi_sample_room(ri: u32, p: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
             if (dist > 1.0e-4) {
                 dir = p2pt / dist;
             }
-            let m = textureSampleLevel(room_gi_atlas, room_gi_samp, gi_atlas_uv(gi_depth_origin(probe), GI_DEPTH_N, dir), 0.0).xy;
+            let m = textureSampleLevel(room_gi_atlas, room_gi_samp, gi_atlas_uv(gi_depth_origin(probe), GI_DEPTH_N, dir), 0.0).xyz;
+            // A probe inside a closed thing (cs_trace) sees the dark in there: it says nothing of what is outside.
+            open = max(1.0 - m.z, 0.001);
             if (dist > m.x) {
                 let variance = abs(m.y - m.x * m.x);
                 let excess = dist - m.x;
@@ -211,7 +214,7 @@ fn gi_sample_room(ri: u32, p: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
         if (w < GI_CRUSH) {
             w = w * w * w / (GI_CRUSH * GI_CRUSH);
         }
-        w = w * tri;
+        w = w * tri * open;
         let irr = textureSampleLevel(room_gi_atlas, room_gi_samp, (vec2<f32>(gi_irr_origin(probe)) + n_tile) * inv_size, 0.0).rgb;
         sum = sum + sqrt(max(irr, vec3<f32>(0.0))) * w;
         wsum = wsum + w;
@@ -292,6 +295,9 @@ fn gi_pick_room(p: vec3<f32>, n: vec3<f32>) -> i32 {
     return best;
 }
 
+// The atlas holds light times room_probes::GI_SCALE, so a dim room keeps its steps in a half float.
+const GI_UNSCALE: f32 = 1.0 / 2048.0;
+
 // frag_tail's entry point into room GI: rgb = the room's PROBES' share of
 // this fragment's indirect light (the probe sample times the room's probe
 // weight, 0 with no fetch at all for a room whose probes are not resident),
@@ -305,7 +311,7 @@ fn room_gi_irradiance(p: vec3<f32>, n: vec3<f32>) -> vec4<f32> {
     let w = room_gi.rooms[ri].bmin.w;
     var probes = vec3<f32>(0.0);
     if (w > 0.0) {
-        probes = gi_sample_room(u32(ri), p, n) * w;
+        probes = gi_sample_room(u32(ri), p, n) * (w * GI_UNSCALE);
     }
     return vec4<f32>(probes, f32(ri) + 1.0);
 }
@@ -330,7 +336,7 @@ fn room_gi_weight(tag: f32) -> f32 {
 fn room_gi_ambient(tag: f32) -> vec3<f32> {
     let ri = u32(tag - 0.5);
     let texel = vec2<i32>(i32(room_gi.rooms[ri].lights.w), i32(room_gi.header.atlas.y) - 1);
-    return textureLoad(room_gi_atlas, texel, 0).rgb * (1.0 - room_gi.rooms[ri].bmin.w);
+    return textureLoad(room_gi_atlas, texel, 0).rgb * ((1.0 - room_gi.rooms[ri].bmin.w) * GI_UNSCALE);
 }
 
 // ── WHAT A SHINY THING SEES OF ITS ROOM (renderer roadmap rung 3, the shell, 2026-12-22) ──
@@ -451,7 +457,7 @@ fn gi_room_seen(ri: u32, p: vec3<f32>, d: vec3<f32>, a: f32, w: f32) -> vec4<f32
         light = mix(light, gi_room_light(ri, q, d), w);
     }
     let open = (room_gi.rooms[ri].lights.z & GI_ROOM_OPEN) != 0u;
-    return vec4<f32>(light, lid * (1.0 - w) * select(room_gi.rooms[ri].bmax.w, 1.0, open));
+    return vec4<f32>(light * GI_UNSCALE, lid * (1.0 - w) * select(room_gi.rooms[ri].bmax.w, 1.0, open));
 }
 
 // How much of a lobe of GGX alpha `a` the probes answer: all of it at the width

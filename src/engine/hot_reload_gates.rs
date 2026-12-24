@@ -76,6 +76,98 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
         crate::engine::home_meshes::rebuild_plant_meshes(state);
     }
 
+    // The glow round bright lights (2026-12-22): saving data/lighting/bloom.ron shows at once
+    // (renderer/bloom.rs).
+    if changes.iter().any(|c| c.replace('\\', "/").ends_with(crate::renderer::bloom::LOOK_PATH)) {
+        if let Some(g) = state.gpu.as_mut().filter(|g| g.renderer.world_built()) {
+            g.renderer.reread_bloom_look();
+        }
+    }
+
+    // The near shade (2026-12-23): the same for data/lighting/near_shade.ron (renderer/near_shade.rs).
+    if changes.iter().any(|c| c.replace('\\', "/").ends_with(crate::renderer::near_shade::FILE)) {
+        if let Some(g) = state.gpu.as_mut().filter(|g| g.renderer.world_built()) {
+            g.renderer.reread_near_shade();
+        }
+    }
+    // Lightning and thunder (2026-12-23): the same for data/weather/lightning.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").ends_with(crate::engine::lightning::FILE)) {
+        state.lightning.reread();
+    }
+    // What is in the air (2026-12-23): the same for data/air/.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::engine::air::FOLDER)) {
+        state.air.reread();
+    }
+
+    // The looks of the picture (2026-12-23): the same for data/lighting/picture_looks.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::picture_look::FILE)) {
+        gpu!(state).renderer.reread_picture_looks();
+    }
+    // What stands in the rooms (2026-12-23): the same for data/lighting/room_things.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::room_blocks::FILE)) {
+        gpu!(state).renderer.room_gi.blocks.reread();
+    }
+    // The light of screens (2026-12-23): the same for data/lighting/screen_light.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::screen_light::FILE)) {
+        gpu!(state).renderer.screen_light.reread();
+    }
+    // HDR displays (2026-12-23): the same for data/lighting/hdr_display.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::scene_target::hdr_display::FILE)) {
+        crate::renderer::scene_target::hdr_display::reread();
+    }
+    // How large the world is drawn (2026-12-23): the same for data/lighting/render_scale.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::taa::render_scale::FILE)) {
+        crate::renderer::taa::render_scale::reread();
+    }
+    // The lens and the shutter (2026-12-23): the same for data/lighting/camera_blur.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::camera_blur::FILE)) {
+        gpu!(state).renderer.camera_blur.reread();
+    }
+    // The sea near the eye (2026-12-23): the same for data/water/clear_water.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::clear_water::FILE)) {
+        gpu!(state).renderer.clear_water.reread();
+    }
+    // The sea's waves (2026-12-23): the same for data/water/sea_waves.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(humanity_terrain::sea_waves::FILE)) {
+        state.sea_waves = None;
+    }
+    // Lakes and rivers (2026-12-23): the same for data/water/lakes.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::engine::map_lakes::FILE)) {
+        state.map_meshes.reread_lakes();
+    }
+
+    // Raised stones, bark, bricks and boards (2026-12-23): the same for data/materials/surface_relief.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::surface_relief::FILE)) {
+        gpu!(state).renderer.reread_relief();
+    }
+
+    // Skin, cloth, clear coats and eyes (2026-12-23): saving data/materials/surface_finishes.ron changes what wears one.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::surface_finishes::FILE)) {
+        gpu!(state).renderer.reread_finishes();
+    }
+
+    // The marks on surfaces (2026-12-23): saving any file under data/marks/ reads them again.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::engine::marks::FOLDER)) {
+        state.marks.reread();
+    }
+
+    // The lights you can carry (2026-12-23): the same for data/lighting/held_lights.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").ends_with(crate::engine::held_light::HELD_LIGHTS_PATH)) {
+        crate::engine::held_light::reread(state);
+    }
+
+    // How eyes adapt (2026-12-22): the same for data/lighting/exposure.ron (renderer/exposure.rs).
+    if changes.iter().any(|c| c.replace('\\', "/").ends_with(crate::renderer::exposure::LOOK_PATH)) {
+        if let Some(g) = state.gpu.as_mut().filter(|g| g.renderer.world_built()) {
+            g.renderer.reread_exposure_look();
+        }
+    }
+
+    // How the ground gets wet and white (2026-12-22): data/weather/ground_cover.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").ends_with(crate::engine::frame_ground_cover::FILE)) {
+        state.ground_now.reread();
+    }
+
     // The top menu (docs/design/navigation.md, rung 1): saving data/gui/navigation.json reads it
     // again, so the row changes without a restart; a copy this version cannot read is refused,
     // loudly in the log, and the menu keeps what it had (gui/navigation.rs).

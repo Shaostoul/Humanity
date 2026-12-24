@@ -152,7 +152,10 @@ just merge chores (`docs/ai/orchestrator.md`, section 4).
 
 ## Temporal anti-aliasing: the motion target and the jitter (rung 1a, 2026-11-13)
 
-- **Every scene pass carries TWO colour attachments**: the scene colour and the MOTION target
+- **Every scene pass carries FOUR colour attachments** (28 of the 32 bytes a pixel a pass may write): the scene
+  colour, the motion target, each surface's word on its light (`near_shade::SHARE_FORMAT`, `@location(2)`) and the
+  surface target (`reflect::SURF_FORMAT`, `@location(3)`); `Renderer::motion_attachments` gives the last three in that
+  order. The MOTION target
   (`taa::MOTION_FORMAT`, Rgba16Float: xy = UV offset from last frame, z = the responsive mask, w = 1
   where a surface was drawn, 0 = the sky sentinel). The celestial opaque pass clears it
   (`Renderer::motion_attachment(MotionLoad::Clear)`), the scene opaque pass clears it only when no
@@ -166,10 +169,13 @@ just merge chores (`docs/ai/orchestrator.md`, section 4).
   a new return in a class entry wraps its colour the same way. `vs_main` and `vs_skinned` add the
   jitter in clip space (`taa_jitter`) AFTER `camera.view_proj`, which stays unjittered, and hand the
   fragment the unjittered clip position now and last frame (`motion_cur`, `motion_prev`).
+- **A pass that shoots its own ray through a pixel and compares it with the depth there takes the shift off first**
+  (`Renderer::shift_ndc`, or `camera.taa.xy` where the camera uniform is bound; NDC, y up): the depth is that of the ground a
+  fraction of a pixel to the side. Near by it does not show; at a planet's rim it cut wedges out of the clouds (BUG-703).
 - **Last frame's position** is `camera.prev_view_proj` (this frame's render space: the celestial pass
   folds in the locked body's placement, `taa::frame_delta`; the scene pass the home's offset, since the
-  scene list is the home moved by `station_off`) times `vs_prev_model()` (the motion book's model for a
-  mesh drawn once a frame, `ObjectUniforms::prev_model`) times the vertex last frame (vertex slot 2,
+  scene list is the home moved by `station_off`) times `vs_prev_model()` (the motion book's model for each
+  thing drawn, `ObjectUniforms::prev_model`) times the vertex last frame (vertex slot 2,
   `mesh::prev_position_layout`: a near body's last-frame skin, every other mesh's own buffer again; the
   wind at `camera.taa.w`, the previous clock; the water at the previous clock). Bodies take last frame's
   pose from the PREVIOUS PALETTE (`skin_upload_prev`, each person's rows found by the key the engine
@@ -218,7 +224,7 @@ just merge chores (`docs/ai/orchestrator.md`, section 4).
 
 - **A mirror's reflection is an off-screen view with textures of its own** (`renderer/mirror.rs`,
   design `docs/design/mirrors.md`), as a room's picture is (`renderer/room_capture.rs`); both go through
-  `renderer/side_view.rs`: `side_view_begin` swaps its depth buffer, motion and surface targets in for
+  `renderer/side_view.rs`: `side_view_begin` swaps its depth buffer and what goes beside the colour in for
   the window's (as `begin_view_depth` does for the camera screens, but not the
   shared spare, which a 10 Hz camera and an every-frame mirror would reallocate in turn), clears its
   colour and sets the shadow uniform's light-tile size to 0 (the tiles are binned for the main
@@ -227,7 +233,7 @@ just merge chores (`docs/ai/orchestrator.md`, section 4).
   anything reads, no film blur). Its passes publish under `SceneView::Mirror` (`gpu.mirror_*`).
 - **The reflection camera is off-axis** (`Camera::off_axis`: when set, `view_matrix`,
   `projection_matrix` and `effective_position` are its matrices and eye). Anything that builds a
-  projection from `fov_degrees` and `aspect` itself (the star pass, god rays, SSAO) is wrong for it,
+  projection from `fov_degrees` and `aspect` itself (the star pass, god rays) is wrong for it,
   which is one reason the reflection draws the scene and see-through passes only. A new pass drawn
   into a reflection reads the camera's matrices, never its angles.
 - **The player's twin for the glass**: `Skinning::mirror_twins` (`skin_mirror_twin`) is drawn by
@@ -237,7 +243,25 @@ just merge chores (`docs/ai/orchestrator.md`, section 4).
 - **The glass is type 24 with `params2.y = 1`** (`MIRROR_PARAMS2`): its texture holds light, like the
   window's own target, so the glass is a plain product.
 
-## The scene target holds light; one tone curve, once (2026-12-22)
+## Light is in real units, the eye adapts, and the target holds light (2026-12-22)
+
+- **One unit is 51,200 lux or nits** (`light::LUX_PER_UNIT`): the noon Sun is 2.5, a lamp's strength is
+  its lumens (`light_types.ron`, `PlacedLight::lumens`), a glowing surface its nits. Never tune a light
+  by eye against one exposure: give it the number on the real thing's box or a published one. Design:
+  [lighting.md](../design/lighting.md) 2.2 and 2.8.
+- **A scene shader multiplies by the exposure once, at the end**: `light_seen(c)`, which is
+  `light_out(c * camera.exposure.x)`. A picture kept past this frame (a probe, a room's picture, a sky
+  table) holds light WITHOUT the exposure; a screen history (clouds, anti-aliasing) holds shown light and
+  the exposure it was written at, and is scaled when that changes.
+- **What must look the same at every exposure** (a build mark, a map line, a star chosen for the screen)
+  is divided by it: `camera.exposure.y`, or a negative `emissive_strength` (`light::mark`).
+- **The target's alpha says how much of a pixel is something other than stars**: the star pass clears it
+  to 0 and writes colour only, everything else leaves it above 0, and the present writes 1. The exposure
+  meter reads it (`exposure_meter.wgsl`), so a new pass that draws behind the scene must write colour only.
+- **The motion target's w says what the meter should make of a pixel** (`g_mark`, `90-fragment-main.wgsl`):
+  1 a lit surface, 3 a colour chosen for the screen (left out of the count), 5 a surface whose sunlight was
+  held back (counted as it is shown), 0 the sky. A reflection's share of haze rides under it, 0 to 1, so a
+  pass that writes w adds to the mark and never replaces it.
 
 - **A scene shader writes light through `light_out`** (`pbr/07-tone-curve.wgsl`): linear, in the
   render's own units (white paper in the noon Sun is about 0.8), never negative, never infinite.

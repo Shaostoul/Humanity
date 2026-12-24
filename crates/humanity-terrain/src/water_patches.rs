@@ -84,7 +84,7 @@ pub const WATER_MAX_LEAVES: usize = 1024;
 /// sphere plus the worst-case analytic wave height either way (the vertex
 /// shader displaces within this envelope), plus skirt + slop.
 pub fn water_band(radius_m: f64) -> RadialBand {
-    // v0.1051: the FFT sea's crest now scales with wind (up to ~10 m), so this
+    // v0.1051: the real waves' crest scales with wind (up to ~10 m), so this
     // CULLING bound must cover the worst case, not the trains' 3.1 m. It is a
     // conservative bound only - over-estimating costs a little less culling.
     let wave = crate::ocean_waves::MAX_SEA_HEIGHT_M as f64;

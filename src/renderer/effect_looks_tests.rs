@@ -152,7 +152,7 @@ mod on_the_card {
             drop(encoder.begin_render_pass(&wgpu::RenderPassDescriptor { color_attachments: &[onto(&view, wgpu::LoadOp::Clear(wgpu::Color::BLACK))], ..Default::default() }));
             let camera = Camera::new().projection_matrix();
             let place = Mat4::from_translation(Vec3::new(0.0, -0.5, -4.0));
-            pass.outline(&gpu.device, &gpu.queue, &mut encoder, camera, &[(&mesh, place)], Outline { width_px: 2.0, strength: 1.0 }, [1.0, 0.5, 0.0], (SIDE, SIDE), &depth, &view, [None, None]);
+            pass.outline(&gpu.device, &gpu.queue, &mut encoder, camera, &[(&mesh, place)], Outline { width_px: 2.0, strength: 1.0 }, [1.0, 0.5, 0.0], (SIDE, SIDE), &depth, (&view, wgpu::LoadOp::Load), [None, None]);
             read(&gpu, encoder, &screen)
         };
         let seen = line(5.0);

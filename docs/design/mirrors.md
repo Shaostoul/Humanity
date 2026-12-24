@@ -115,9 +115,15 @@ person in them, and **the player's own body, whole, in first person too**:
 
 **Not drawn, for now:** the sky and the planets (a window seen in a mirror shows black, as a camera
 screen's does: the celestial pass keeps one temporal history fitted to the player's view, the reason
-`ViewPasses::SceneOnly` gives), the editor overlay and lines, and the hair's soft fringe (the
-reflection draws the hair's hard-cut core; the main view's fringe comes from temporal anti-aliasing,
-which an off-screen view does not run).
+`ViewPasses::SceneOnly` gives), and the editor overlay and lines.
+
+**Smooth edges** (2026-12-23). With temporal anti-aliasing on, the reflection takes a sub-pixel step of
+its own each frame and draws the hair's soft fringe, like the main view (`Renderer::taa_camera`); the
+glass is averaged over frames with everything else in the window, and the picture on it with it.
+
+**The lamps behind you** (2026-12-23). The shadow maps leave out what cannot fall in view, which used to
+include what only the mirror sees. While a mirror reflects, its view counts too (`MirrorView::sees`):
+the lamps and cube faces it needs are drawn, and no caster is left out for being out of view.
 
 ## 4. The frame
 
@@ -166,8 +172,8 @@ The levels are data (`data/gui/mirror_levels.json`), each saying what it changes
 | Low | half the screen's sharpness each way (a quarter of the pixels) | 1024 px | about 10 MB |
 | High (default) | the screen's sharpness | 2048 px | about 40 MB |
 
-Memory is 20 bytes a pixel: the colour (four 16-bit floats), the depth (32-bit) and the motion target
-every scene pass writes beside its colour. The control's cost line is measured live
+Memory is 32 bytes a pixel: the colour (four 16-bit floats), the depth (32-bit), and what every scene pass
+writes beside its colour: the motion, the near shade's share and the surface target. The control's cost line is measured live
 (`gpu.mirror_scene`, `gpu.mirror_transparent`, `cpu.mirror_scene`, `cpu.mirror_cull`, `vram.mirror`),
 and a line under it says what the mirrors were doing in the world ("In the world: a mirror reflects
 at W x H pixels" or "no mirror is in view"; Settings is a page over the world, which draws nothing
@@ -227,7 +233,6 @@ writes `debug/mirror_probe.json`.
   switch).
 - **The sky and the planets in the reflection**: a celestial pass with a temporal history of its own
   per view, the same rung camera screens wait for.
-- **The hair's fringe** in the reflection (the transparent fringe pass for the twin).
 - **Rough, fogged or tinted glass**: a blurred reflection (the roughness pyramid of
   `renderer-roadmap.md` section 4), a bathroom mirror after a shower.
 - **Wall mirrors from the old layouts** (`WallKind::Mirror`, the Fibonacci homestead's flush panel)

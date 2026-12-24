@@ -40,6 +40,10 @@ pub struct MaterialUniforms {
     /// Zero (every other material) means "no data" - shader paths must
     /// treat 0 as absent, never as a value.
     pub params2: [f32; 4],
+    /// How it takes light past its colour and gloss (renderer/surface_finishes.rs); zero = no finish.
+    pub finish: super::surface_finishes::Packed,
+    /// How raised it is, metres (renderer/surface_relief.rs); zero = flat.
+    pub relief: [f32; 4],
 }
 
 /// PBR-lite render pipeline with three bind group layouts.
@@ -163,6 +167,8 @@ pub struct Pipeline {
     /// layout changes anywhere. Replaced the dead octa pipeline, whose
     /// `fs_cloud_octa` entry this fragment replaces in the shader.
     pub cloud_light_bake_pipeline: wgpu::RenderPipeline,
+    /// The clouds' shade on what is under them (`fs_cloud_shade`, renderer/cloud_shade.rs).
+    pub cloud_shade_pipeline: wgpu::RenderPipeline,
     // (The near-field screen cloud pass, "Cloud Screen Temporal", lives in
     // `clouds` with the cloud shell's PSO: `cloud_screen_pipeline()`.)
     /// The cloud PROFILE bake (perf increment 4, the far rung): fullscreen
@@ -449,7 +455,8 @@ impl Pipeline {
                         visibility: wgpu::ShaderStages::FRAGMENT,
                         ty: wgpu::BindingType::Texture {
                             sample_type: wgpu::TextureSampleType::Depth,
-                            view_dimension: wgpu::TextureViewDimension::D2,
+                            // Its second layer: the small maps kept for every near lamp (renderer/kept_lamps.rs).
+                            view_dimension: wgpu::TextureViewDimension::D2Array,
                             multisampled: false,
                         },
                         count: None,
@@ -505,6 +512,18 @@ impl Pipeline {
                         binding: 13,
                         visibility: wgpu::ShaderStages::FRAGMENT,
                         ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+                        count: None,
+                    },
+                    // The marks on surfaces (2026-12-23, renderer/surface_marks.rs): the fragment stage's
+                    // seventh storage buffer of 8.
+                    wgpu::BindGroupLayoutEntry {
+                        binding: 14,
+                        visibility: wgpu::ShaderStages::FRAGMENT,
+                        ty: wgpu::BindingType::Buffer {
+                            ty: wgpu::BufferBindingType::Storage { read_only: true },
+                            has_dynamic_offset: false,
+                            min_binding_size: None,
+                        },
                         count: None,
                     },
                 ],
@@ -682,7 +701,8 @@ impl Pipeline {
                     },
                     wgpu::BindGroupLayoutEntry {
                         binding: 10,
-                        visibility: wgpu::ShaderStages::FRAGMENT,
+                        // The sea's points are moved by what it reads (pbr/94-sea-waves.wgsl).
+                        visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
                         ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
                         count: None,
                     },
@@ -729,18 +749,15 @@ impl Pipeline {
                         },
                         count: None,
                     },
-                    // FFT ocean tile (v0.1029 inc 1, v0.1031 inc 2):
-                    // 128x128 Rgba32Float (height, slope_u, slope_v,
-                    // foam). VS displaces from .r; FS shades normals +
-                    // whitecaps from .gba. textureLoad manual bilinear,
-                    // hence non-filterable is fine.
+                    // The sea's waves (renderer/sea_waves.rs): twelve layers of 256 by 256, the vertex
+                    // stage moves the water by them and the fragment stage reads its slopes and foam.
                     wgpu::BindGroupLayoutEntry {
                         binding: 15,
                         visibility: wgpu::ShaderStages::VERTEX
                             | wgpu::ShaderStages::FRAGMENT,
                         ty: wgpu::BindingType::Texture {
-                            sample_type: wgpu::TextureSampleType::Float { filterable: false },
-                            view_dimension: wgpu::TextureViewDimension::D2,
+                            sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                            view_dimension: wgpu::TextureViewDimension::D2Array,
                             multisampled: false,
                         },
                         count: None,
@@ -823,6 +840,7 @@ impl Pipeline {
                 // build as everything above (v0.1322). They used to be
                 // compiled serially right here, which was 4.4 s of every boot.
                 cloud_light_bake: cloud_light_bake_pipeline,
+                cloud_shade: cloud_shade_pipeline,
                 cloud_profile_bake: cloud_profile_bake_pipeline,
                 cloud_profile_mip: cloud_profile_mip_pipeline,
                 cloud_profile_calib: cloud_profile_calib_pipeline,
@@ -874,6 +892,7 @@ impl Pipeline {
             patch_render_pipeline,
             patch_shadow_pipeline,
             cloud_light_bake_pipeline,
+            cloud_shade_pipeline,
             cloud_profile_bake_pipeline,
             cloud_profile_mip_pipeline,
             cloud_profile_calib_pipeline,
@@ -1106,6 +1125,10 @@ impl Pipeline {
         )
     }
 
+    fn build_cloud_shade_pipeline(device: &wgpu::Device, shader: &wgpu::ShaderModule, layout: &wgpu::PipelineLayout) -> wgpu::RenderPipeline {
+        Self::build_cloud_fullscreen_pipeline(device, shader, layout, "Cloud Shade Pipeline", "fs_cloud_shade", &[Some(super::cloud_shade::target())])
+    }
+
     /// Rebuild EVERY PSO compiled from the megashader module (the ten
     /// registry PSOs of `build_all_pipelines` plus the six cloud fullscreen
     /// PSOs) from a NEW module while keeping every bind group layout object
@@ -1240,6 +1263,7 @@ impl Pipeline {
         // already closed; the single `[Pipelines]` line covers them all.
         let cloud_slots = [
             (&mut self.cloud_light_bake_pipeline, fresh.cloud_light_bake),
+            (&mut self.cloud_shade_pipeline, fresh.cloud_shade),
             (&mut self.cloud_profile_bake_pipeline, fresh.cloud_profile_bake),
             (&mut self.cloud_profile_mip_pipeline, fresh.cloud_profile_mip),
             (&mut self.cloud_profile_calib_pipeline, fresh.cloud_profile_calib),
@@ -2176,6 +2200,9 @@ impl Pipeline {
                     Self::build_cloud_light_bake_pipeline(device, shader, pipeline_layout)
                 })
             });
+            let cloud_shade = spawn_compile(s, "Cloud Shade Pipeline", || {
+                timed("Cloud Shade Pipeline", |_| Self::build_cloud_shade_pipeline(device, shader, pipeline_layout))
+            });
             let cloud_profile_bake = spawn_compile(s, "Cloud Profile Bake Pipeline", || {
                 timed("Cloud Profile Bake Pipeline", |l| {
                     Self::build_cloud_profile_pipeline(
@@ -2251,6 +2278,7 @@ impl Pipeline {
             let shell_transparent = join(shell_transparent, "shell transparent");
             let inline_clouds = inline_clouds.map(|h| join(h, "cloud pair"));
             let cloud_light_bake = join(cloud_light_bake, "cloud light bake");
+            let cloud_shade = join(cloud_shade, "cloud shade");
             let cloud_profile_bake = join(cloud_profile_bake, "cloud profile bake");
             let cloud_profile_mip = join(cloud_profile_mip, "cloud profile mip");
             let cloud_profile_calib = join(cloud_profile_calib, "cloud profile calib");
@@ -2276,6 +2304,7 @@ impl Pipeline {
                 patch_render.1,
                 patch_shadow.1,
                 cloud_light_bake.1,
+                cloud_shade.1,
                 cloud_profile_bake.1,
                 cloud_profile_mip.1,
                 cloud_profile_calib.1,
@@ -2303,6 +2332,7 @@ impl Pipeline {
                 patch_render: patch_render.0,
                 patch_shadow: patch_shadow.0,
                 cloud_light_bake: cloud_light_bake.0,
+                cloud_shade: cloud_shade.0,
                 cloud_profile_bake: cloud_profile_bake.0,
                 cloud_profile_mip: cloud_profile_mip.0,
                 cloud_profile_calib: cloud_profile_calib.0,
@@ -2483,6 +2513,7 @@ struct MegashaderPsos {
     patch_render: wgpu::RenderPipeline,
     patch_shadow: wgpu::RenderPipeline,
     cloud_light_bake: wgpu::RenderPipeline,
+    cloud_shade: wgpu::RenderPipeline,
     cloud_profile_bake: wgpu::RenderPipeline,
     cloud_profile_mip: wgpu::RenderPipeline,
     cloud_profile_calib: wgpu::RenderPipeline,
@@ -2634,8 +2665,8 @@ const SHELL_TRANSPARENT_STATE: PsoState = (wgpu::BlendState::PREMULTIPLIED_ALPHA
 // through it, or compile a class's PSO from another class's entry, without
 // a red test.
 //
-// EXEMPT, by fragment entry name: the six cloud fullscreen PSOs
-// (`fs_cloud_screen`, `fs_cloud_light_bake`, `fs_cloud_profile_bake`,
+// EXEMPT, by fragment entry name: the seven cloud fullscreen PSOs
+// (`fs_cloud_screen`, `fs_cloud_light_bake`, `fs_cloud_shade`, `fs_cloud_profile_bake`,
 // `fs_cloud_profile_mip`, `fs_cloud_profile_calib`,
 // `fs_cloud_profile_calib_reduce`, all built through
 // `build_cloud_fullscreen_pipeline`). They compile the same megashader
@@ -2702,10 +2733,15 @@ pub const FEATURE_SHADOW_ATLAS: &str = "HAS_SHADOW_ATLAS";
 /// in the surface pipelines alone, the class that draws such a model.
 pub const FEATURE_ROOM_SPECULAR: &str = "HAS_ROOM_SPECULAR";
 
+/// Skin, cloth, clear coats and eyes (2026-12-23, renderer/surface_finishes.rs, 88-surface-finishes.wgsl). A FEATURE switch
+/// whose guards in the shared fragment code all also ask the material whether it has a finish. Live in the
+/// surface pipelines alone, the class that draws people and what they wear.
+pub const FEATURE_FINISHES: &str = "HAS_FINISHES";
+
 /// Every feature switch (see `FEATURE_ROOM_GI`, `FEATURE_SLAB_OCCLUSION`, `FEATURE_ROOM_AMBIENT`,
-/// `FEATURE_SHADOW_ATLAS`, `FEATURE_ROOM_SPECULAR`), in declaration order.
+/// `FEATURE_SHADOW_ATLAS`, `FEATURE_ROOM_SPECULAR`, `FEATURE_FINISHES`), in declaration order.
 pub const ALL_FEATURE_SWITCHES: &[&str] =
-    &[FEATURE_ROOM_GI, FEATURE_SLAB_OCCLUSION, FEATURE_ROOM_AMBIENT, FEATURE_SHADOW_ATLAS, FEATURE_ROOM_SPECULAR];
+    &[FEATURE_ROOM_GI, FEATURE_SLAB_OCCLUSION, FEATURE_ROOM_AMBIENT, FEATURE_SHADOW_ATLAS, FEATURE_ROOM_SPECULAR, FEATURE_FINISHES];
 
 /// Every switch the megashader declares, in declaration order: the shell
 /// switches, then the feature switches. The permutation tests and
@@ -2720,6 +2756,7 @@ pub const ALL_SWITCHES: &[&str] = &[
     FEATURE_ROOM_AMBIENT,
     FEATURE_SHADOW_ATLAS,
     FEATURE_ROOM_SPECULAR,
+    FEATURE_FINISHES,
 ];
 
 /// The fragment entry of the two alpha-cutout sun-shadow PSOs: ONE union
@@ -2848,7 +2885,7 @@ impl ShaderClass {
     pub const fn dead_branches(self) -> &'static [&'static str] {
         match self {
             ShaderClass::Surface => ALL_BRANCH_SWITCHES,
-            ShaderClass::Vegetation => &[BRANCH_ATMOSPHERE, BRANCH_CLOUD, BRANCH_OCEAN, FEATURE_ROOM_SPECULAR],
+            ShaderClass::Vegetation => &[BRANCH_ATMOSPHERE, BRANCH_CLOUD, BRANCH_OCEAN, FEATURE_ROOM_SPECULAR, FEATURE_FINISHES],
             ShaderClass::Terrain => &[
                 BRANCH_ATMOSPHERE,
                 BRANCH_CLOUD,
@@ -2857,6 +2894,7 @@ impl ShaderClass {
                 FEATURE_SLAB_OCCLUSION,
                 FEATURE_ROOM_AMBIENT,
                 FEATURE_ROOM_SPECULAR,
+                FEATURE_FINISHES,
             ],
             ShaderClass::Water => &[
                 BRANCH_ATMOSPHERE,
@@ -2866,6 +2904,7 @@ impl ShaderClass {
                 FEATURE_ROOM_AMBIENT,
                 FEATURE_SHADOW_ATLAS,
                 FEATURE_ROOM_SPECULAR,
+                FEATURE_FINISHES,
             ],
             ShaderClass::Shell => &[
                 BRANCH_CLOUD,
@@ -2875,6 +2914,7 @@ impl ShaderClass {
                 FEATURE_ROOM_AMBIENT,
                 FEATURE_SHADOW_ATLAS,
                 FEATURE_ROOM_SPECULAR,
+                FEATURE_FINISHES,
             ],
             ShaderClass::Cloud => &[
                 BRANCH_ATMOSPHERE,
@@ -2884,6 +2924,7 @@ impl ShaderClass {
                 FEATURE_ROOM_AMBIENT,
                 FEATURE_SHADOW_ATLAS,
                 FEATURE_ROOM_SPECULAR,
+                FEATURE_FINISHES,
             ],
         }
     }
@@ -3689,7 +3730,12 @@ mod permutation_tests {
         for (site, func) in sites.iter().zip(["shiny_lamp", "shiny_ambient"]) {
             assert!(*site > t0 && *site < t1, "both guards must be inside frag_tail");
             let end = matching_brace(&main, site + guard.len() - 1);
-            let uses: Vec<usize> = identifier_sites(&main, func).into_iter().filter(|&p| !main[..p].ends_with("fn ")).collect();
+            // A clear coat (88-surface-finishes.wgsl) is a shiny surface of its own and calls them too.
+            let coat = ["finish_light", "finish_ambient"].map(|f| function_body(&main, f));
+            let uses: Vec<usize> = identifier_sites(&main, func)
+                .into_iter()
+                .filter(|&p| !main[..p].ends_with("fn ") && !coat.iter().any(|&(a, b)| p > a && p < b))
+                .collect();
             assert_eq!(uses.len(), 1, "{func} must be called in exactly one place");
             assert!(uses[0] > *site && uses[0] < end, "{func} must be called inside its guard");
         }
@@ -3701,6 +3747,27 @@ mod permutation_tests {
         assert_eq!(owners, vec![ShaderClass::Surface]);
         #[cfg(feature = "native")]
         assert_eq!(shader_class(super::super::model_materials::MATERIAL_TYPE_MODEL), ShaderClass::Surface, "a model draws in the class that can reflect");
+    }
+
+    /// SKIN, CLOTH, COATS AND EYES (2026-12-23, 88-surface-finishes.wgsl): everything the shared fragment code asks of
+    /// them is behind the switch and behind the material's own word that it has one, so every other surface
+    /// runs two compares. Live in the surface class alone, where people are drawn.
+    #[test]
+    fn finishes_are_guarded_by_their_switch_and_the_material() {
+        let main = code_only(class_entries_side());
+        let guards: Vec<(usize, usize)> = [format!("if ({FEATURE_FINISHES} && g_finish"), format!("if ({FEATURE_FINISHES} && material.finish[0].x > 0.5) {{")]
+            .iter()
+            .flat_map(|g| main.match_indices(g.as_str()).map(|(p, _)| p).collect::<Vec<_>>())
+            .map(|p| (p, matching_brace(&main, p + main[p..].find('{').expect("a block"))))
+            .collect();
+        for func in ["finish_look", "finish_light", "finish_through", "finish_ambient"] {
+            let uses: Vec<usize> = identifier_sites(&main, func).into_iter().filter(|&p| !main[..p].ends_with("fn ")).collect();
+            assert!(!uses.is_empty(), "{func} is called");
+            assert!(uses.iter().all(|u| guards.iter().any(|(a, b)| u > a && u < b)), "{func} is called outside its guard");
+        }
+        let owners: Vec<ShaderClass> = ShaderClass::ALL.iter().copied().filter(|c| c.live_features().contains(&FEATURE_FINISHES)).collect();
+        assert_eq!(owners, vec![ShaderClass::Surface]);
+        assert_eq!(shader_class(super::super::materials::MATERIAL_TYPE_CHARACTER), ShaderClass::Surface, "people draw in the class that has finishes");
     }
 
     /// The expected registry, PSO by PSO. A hand-written twin of
@@ -3771,7 +3838,7 @@ mod permutation_tests {
         for (label, dead) in [
             ("PBR-lite Surface Render Pipeline", ALL_BRANCH_SWITCHES),
             ("PBR-lite Terrain Render Pipeline", terrain_dead.as_slice()),
-            ("PBR-lite Vegetation Render Pipeline", &[BRANCH_ATMOSPHERE, BRANCH_CLOUD, BRANCH_OCEAN, FEATURE_ROOM_SPECULAR]),
+            ("PBR-lite Vegetation Render Pipeline", &[BRANCH_ATMOSPHERE, BRANCH_CLOUD, BRANCH_OCEAN, FEATURE_ROOM_SPECULAR, FEATURE_FINISHES]),
             ("Patch Batch Render Pipeline", terrain_dead.as_slice()),
         ] {
             let map = pso_constants(label);
@@ -4057,7 +4124,7 @@ mod permutation_tests {
     }
 
     /// Fragment entry points allowed to compile the megashader WITHOUT the
-    /// registry's map, by name. These are the six cloud fullscreen passes and
+    /// registry's map, by name. These are the seven cloud fullscreen passes and
     /// the emission pass: their entries are no class entry and reach no
     /// material dispatch (so
     /// there is no shell branch to switch off), and the cloud march is the
@@ -4065,10 +4132,11 @@ mod permutation_tests {
     /// remove. Every other fragment entry compiled from the module must be
     /// wired to `pso_constants(label)` and `pso_fragment_entry(label)`. Add
     /// a name here ONLY for an entry that is not a class entry and cannot
-    /// reach one; the banner above PSO_REGISTRY lists the same seven.
+    /// reach one; the banner above PSO_REGISTRY lists the same eight.
     pub(super) const REGISTRY_EXEMPT_FRAGMENT_ENTRIES: &[&str] = &[
         "fs_cloud_screen",
         "fs_cloud_light_bake",
+        "fs_cloud_shade",
         "fs_cloud_profile_bake",
         "fs_cloud_profile_mip",
         "fs_cloud_profile_calib",
@@ -4390,6 +4458,8 @@ pub fn camera_bind_group(
             // The colour pyramid behind the films and its sampler (2026-11-13, renderer/film_blur.rs).
             wgpu::BindGroupEntry { binding: 12, resource: wgpu::BindingResource::TextureView(shadows.film_behind) },
             wgpu::BindGroupEntry { binding: 13, resource: wgpu::BindingResource::Sampler(shadows.film_sampler) },
+            // The marks on surfaces (2026-12-23, renderer/surface_marks.rs).
+            wgpu::BindGroupEntry { binding: 14, resource: shadows.marks.buffer().as_entire_binding() },
         ],
     })
 }
@@ -4409,6 +4479,7 @@ pub struct ShadowAtlasBinding<'a> {
     /// frame and bound by the same callers, so it rides here rather than widen every call.
     pub film_behind: &'a wgpu::TextureView,
     pub film_sampler: &'a wgpu::Sampler,
+    pub marks: &'a super::surface_marks::SurfaceMarks,
 }
 
 /// TEMPORAL ANTI-ALIASING'S MOTION LINT (2026-11-13, renderer/taa.rs): every megashader PSO that
@@ -4630,9 +4701,12 @@ mod taa_motion_tests {
             let colour = t[0].as_ref().expect("colour");
             assert_eq!(colour.blend, Some(blend));
             // The surface target (renderer/reflect.rs): an opaque PSO writes it, a blended one never.
-            let surf = t[2].as_ref().expect("every scene PSO has the surface target");
+            let surf = t[3].as_ref().expect("every scene PSO has the surface target");
             assert_eq!((surf.format, surf.blend), (super::super::reflect::SURF_FORMAT, None));
             assert_eq!(surf.write_mask, if writes_all { wgpu::ColorWrites::ALL } else { wgpu::ColorWrites::empty() });
+            // So with its word on its light, for the near shade (renderer/near_shade.rs).
+            let near = t[2].as_ref().expect("every scene PSO has the near shade's target");
+            assert_eq!((near.format, near.blend, near.write_mask), (super::super::near_shade::SHARE_FORMAT, None, surf.write_mask));
             let motion = t[1].as_ref().expect("every scene PSO has the motion target");
             assert_eq!(motion.format, super::super::taa::MOTION_FORMAT);
             if writes_all {

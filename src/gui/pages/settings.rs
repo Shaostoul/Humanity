@@ -3300,12 +3300,15 @@ pub fn apply_graphics_preset(state: &mut GuiState, p: &GraphicsPreset) {
             "planet_atmo_scatter" => { if let Some(x) = b(v) { s.planet_atmo_scatter = x; true } else { false } }
             "planet_clouds" => { if let Some(x) = b(v) { s.planet_clouds = x; true } else { false } }
             "live_weather" => { if let Some(x) = b(v) { s.live_weather = x; true } else { false } }
+            "lightning" => { if let Some(x) = b(v) { s.lightning = x; true } else { false } }
             "sun_shadows" => { if let Some(x) = b(v) { s.sun_shadows = x; true } else { false } }
+            "open_sky" => { if let Some(x) = b(v) { s.open_sky = x; true } else { false } }
+            "surface_finishes" => { if let Some(x) = b(v) { s.surface_finishes = x; true } else { false } }
             "film_blur" => { if let Some(x) = b(v) { s.film_blur = x; true } else { false } }
             "far_gardens" => { if let Some(x) = b(v) { s.far_gardens = x; true } else { false } }
             "surface_reflections" => { if let Some(x) = v.as_str().filter(|x| crate::renderer::reflect::is_level(x)) { s.surface_reflections = x.to_string(); true } else { false } }
             "local_shadows" => { if let Some(x) = v.as_str().filter(|x| crate::renderer::local_shadows::is_level(x)) { s.local_shadows = x.to_string(); true } else { false } }
-            "water_fft" => { if let Some(x) = b(v) { s.water_fft = x; true } else { false } }
+            "real_waves" => { if let Some(x) = b(v) { s.real_waves = x; true } else { false } }
             "effects" => { if let Some(x) = v.as_str().filter(|x| crate::renderer::effect_levels::levels().iter().any(|l| l.id == **x)) { s.effects = x.to_string(); true } else { false } }
             "sky_constellations" => { if let Some(x) = b(v) { s.sky_constellations = x; true } else { false } }
             "sky_milkyway_glow" => { if let Some(x) = b(v) { s.sky_milkyway_glow = x; true } else { false } }
@@ -3327,7 +3330,23 @@ pub fn apply_graphics_preset(state: &mut GuiState, p: &GraphicsPreset) {
             "shadow_strength" => { if let Some(x) = f(v) { s.shadow_strength = x; true } else { false } }
             "aerial_strength" => { if let Some(x) = f(v) { s.aerial_strength = x; true } else { false } }
             "godray_intensity" => { if let Some(x) = f(v) { s.godray_intensity = x; true } else { false } }
-            "ssao_strength" => { if let Some(x) = f(v) { s.ssao_strength = x; true } else { false } }
+            "near_shade" => { if let Some(x) = v.as_str().filter(|x| crate::renderer::near_shade::levels().iter().any(|l| l.id == *x)) { s.near_shade = x.to_string(); true } else { false } }
+            "surface_relief" => { if let Some(x) = v.as_str().filter(|x| crate::renderer::surface_relief::levels().iter().any(|l| l.id == *x)) { s.surface_relief = x.to_string(); true } else { false } }
+            "clear_water" => { if let Some(x) = v.as_str().filter(|x| crate::renderer::clear_water::levels().iter().any(|l| l.id == *x)) { s.clear_water = x.to_string(); true } else { false } }
+            "screens_light" => { if let Some(x) = b(v) { s.screens_light = x; true } else { false } }
+            "hdr_display" => { if let Some(x) = b(v) { s.hdr_display = x; true } else { false } }
+            "render_scale" => { if let Some(x) = v.as_str().filter(|x| crate::renderer::taa::render_scale::levels().iter().any(|l| l.id == *x)) { s.render_scale = x.to_string(); true } else { false } }
+            "picture_look" => { if let Some(x) = v.as_str() { s.picture_look = x.to_string(); true } else { false } }
+            "picture_look_strength" => { if let Some(x) = f(v) { s.picture_look_strength = x; true } else { false } }
+            "depth_of_field" => { if let Some(x) = v.as_str().filter(|x| crate::renderer::camera_blur::FOCUS_CHOICES.contains(x)) { s.depth_of_field = x.to_string(); true } else { false } }
+            "motion_blur" => { if let Some(x) = v.as_str().filter(|x| crate::renderer::camera_blur::MOTION_CHOICES.contains(x)) { s.motion_blur = x.to_string(); true } else { false } }
+            "motion_blur_strength" => { if let Some(x) = f(v) { s.motion_blur_strength = x; true } else { false } }
+            "lit_air" => { if let Some(x) = v.as_str().filter(|x| crate::renderer::lit_air::levels().iter().any(|l| l.id == *x)) { s.lit_air = x.to_string(); true } else { false } }
+            "bloom_strength" => { if let Some(x) = f(v) { s.bloom_strength = x; true } else { false } }
+            "eyes_adapt_gradually" => { if let Some(x) = b(v) { s.eyes_adapt_gradually = x; true } else { false } }
+            "eyes_adapt_colour" => { if let Some(x) = b(v) { s.eyes_adapt_colour = x; true } else { false } }
+            "night_sight" => { if let Some(x) = b(v) { s.night_sight = x; true } else { false } }
+            "brightness_stops" => { if let Some(x) = f(v) { s.brightness_stops = x; true } else { false } }
             "planet_max_subdiv" => { if let Some(x) = f(v) { s.planet_max_subdiv = x; true } else { false } }
             "sky_milkyway_intensity" => { if let Some(x) = f(v) { s.sky_milkyway_intensity = x; true } else { false } }
             "render_distance" => { if let Some(x) = f(v) { s.render_distance = x; true } else { false } }

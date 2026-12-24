@@ -302,8 +302,48 @@ pub const SHIP_PARTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT")
 pub const SHIP_REFUGE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/refuge.ron"));
 pub const SHIP_SPACE_PROGRAM_TOML: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/space_program.toml"));
 pub const SHIP_SHARED_PLACES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/shared_places.ron"));
+/// What every tram stop is built from (tram.rs `TramStop`, 2026-12-23).
+pub const SHIP_TRAM_STOP_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/tram_stop.ron"));
 /// The home pod the ship builds under every plot (ring_plots.rs `HomePod`, 2026-12-18).
 pub const SHIP_HOME_POD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/home_pod.ron"));
+/// How much glow round bright things (renderer/bloom.rs) and how the eye gets used to the light
+/// (renderer/exposure.rs), 2026-12-22.
+pub const LIGHTING_BLOOM_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/bloom.ron"));
+pub const LIGHTING_EXPOSURE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/exposure.ron"));
+/// The dark close to things (renderer/near_shade.rs, 2026-12-23).
+pub const LIGHTING_NEAR_SHADE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/near_shade.ron"));
+/// What is in the air and how finely it is worked out (engine/air.rs, renderer/lit_air.rs, 2026-12-23).
+pub const AIR_KINDS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/air/kinds.ron"));
+pub const AIR_LEVELS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/air/levels.ron"));
+/// Photo mode's leash, lenses and folder (engine/photo_mode.rs, 2026-12-23).
+pub const GUI_PHOTO_MODE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gui/photo_mode.ron"));
+/// The looks of the picture (renderer/picture_look.rs, 2026-12-23).
+pub const LIGHTING_PICTURE_LOOKS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/picture_looks.ron"));
+/// What stands in the rooms, in their bounced light (renderer/room_blocks.rs, 2026-12-23).
+pub const LIGHTING_ROOM_THINGS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/room_things.ron"));
+/// The light of screens (renderer/screen_light.rs, 2026-12-23).
+pub const LIGHTING_SCREEN_LIGHT_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/screen_light.ron"));
+/// The picture on an HDR display (renderer/hdr_display.rs, 2026-12-23).
+pub const LIGHTING_HDR_DISPLAY_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/hdr_display.ron"));
+/// How large the world is drawn (renderer/render_scale.rs, 2026-12-23).
+pub const LIGHTING_RENDER_SCALE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/render_scale.ron"));
+/// The lens and the shutter (renderer/camera_blur.rs, 2026-12-23).
+pub const LIGHTING_CAMERA_BLUR_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/camera_blur.ron"));
+/// How the sea near the eye is drawn (renderer/clear_water.rs, 2026-12-23).
+pub const WATER_CLEAR_WATER_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/water/clear_water.ron"));
+/// How clear lakes and rivers are (engine/map_lakes.rs, 2026-12-23).
+pub const WATER_LAKES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/water/lakes.ron"));
+/// How raised stones, bark, bricks and boards are (renderer/surface_relief.rs, 2026-12-23).
+pub const MATERIALS_SURFACE_RELIEF_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/materials/surface_relief.ron"));
+/// Skin, cloth, clear coats and eyes (renderer/surface_finishes.rs, 2026-12-23).
+pub const MATERIALS_SURFACE_FINISHES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/materials/surface_finishes.ron"));
+/// The marks on surfaces (engine/marks.rs, renderer/surface_marks.rs, 2026-12-23).
+pub const MARKS_KINDS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/marks/kinds.ron"));
+pub const MARKS_FEET_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/marks/feet.ron"));
+pub const MARKS_PLACED_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/marks/placed.ron"));
+pub const MARKS_LEVELS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/marks/levels.ron"));
+/// The lights a person can carry (engine/held_light.rs, 2026-12-23).
+pub const LIGHTING_HELD_LIGHTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/held_lights.ron"));
 pub const SHIP_LOOKS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/looks.ron"));
 pub const SHIP_ORDER_SECTOR_CAR_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/orders/sector_car.ron"));
 pub const SHIP_ORDER_DRUM1_TRAIN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/orders/drum1_train.ron"));
@@ -314,9 +354,12 @@ pub const SHIP_ORDER_STEEL_SHIP_RON: &str = include_str!(concat!(env!("HUMANITY_
 /// lanes, fire and smoke, the drives and what their thrust does to people, and the pages' own lists.
 /// Built in, so a typo in one, or one newer than the exe, leaves the shipped copy and not nothing.
 pub const HOMES_FINISHES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/finishes.ron"));
+pub const GARDEN_COMMONS_COURT_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/commons_court.ron"));
 pub const GARDEN_COMMONS_GREEN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/commons_green.ron"));
 pub const GARDEN_COURTYARD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/courtyard.ron"));
+pub const GARDEN_FORE_GREEN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/fore_green.ron"));
 pub const GARDEN_HENS_RUN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/hens_run.ron"));
+pub const GARDEN_HUB_GREEN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/hub_green.ron"));
 pub const GARDEN_KITCHEN_GARDEN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/kitchen_garden.ron"));
 pub const GARDEN_LAWN_AND_BEDS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/lawn_and_beds.ron"));
 pub const GARDEN_MALL_ARCADE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/mall_arcade.ron"));
@@ -324,6 +367,7 @@ pub const GARDEN_MARKET_GARDEN_RON: &str = include_str!(concat!(env!("HUMANITY_R
 pub const GARDEN_OPEN_GRASS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/open_grass.ron"));
 pub const GARDEN_ORCHARD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/orchard.ron"));
 pub const GARDEN_PARK_ORCHARD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/park_orchard.ron"));
+pub const GARDEN_SOUTH_ORCHARD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/south_orchard.ron"));
 pub const GARDEN_TOWN_SQUARE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/town_square.ron"));
 pub const GARDEN_UNDER_GLASS_COOL_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/under_glass_cool.ron"));
 pub const GARDEN_UNDER_GLASS_TEMPERATE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/under_glass_temperate.ron"));
@@ -393,7 +437,10 @@ pub const ATTACK_JOBS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"
 /// The ship's guard guns (rung 4a, 2026-12-23).
 pub const ATTACK_GUNS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/attacks/guns.ron"));
 pub const WILD_SPAWNS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/entities/wild_spawns.ron"));
+pub const WEATHER_GROUND_COVER_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/weather/ground_cover.ron"));
 pub const WEATHER_EVENTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/weather/events.ron"));
+/// Lightning and thunder (engine/lightning.rs, 2026-12-23).
+pub const WEATHER_LIGHTNING_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/weather/lightning.ron"));
 /// Environment Layer 1, each world's climate (systems::env_layer1, 2026-09-27).
 pub const CLIMATE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/environment/climate.ron"));
 /// The environment region kinds (renderer::env_regions) and the craft quality
@@ -540,6 +587,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "combat/hit_feel.ron" => Some(HIT_FEEL_RON),
         "entities/wild_spawns.ron" => Some(WILD_SPAWNS_RON),
         "weather/events.ron" => Some(WEATHER_EVENTS_RON),
+        "weather/lightning.ron" => Some(WEATHER_LIGHTNING_RON),
         "environment/climate.ron" => Some(CLIMATE_RON),
         "environment/region_kinds.ron" => Some(REGION_KINDS_RON),
         "manufacturing.ron" => Some(MANUFACTURING_RON),
@@ -699,7 +747,28 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "ship/zone_kinds.ron" => Some(SHIP_ZONE_KINDS_RON),
         "ship/space_program.toml" => Some(SHIP_SPACE_PROGRAM_TOML),
         "ship/shared_places.ron" => Some(SHIP_SHARED_PLACES_RON),
+        "ship/tram_stop.ron" => Some(SHIP_TRAM_STOP_RON),
         "ship/home_pod.ron" => Some(SHIP_HOME_POD_RON),
+        "lighting/bloom.ron" => Some(LIGHTING_BLOOM_RON),
+        "lighting/exposure.ron" => Some(LIGHTING_EXPOSURE_RON),
+        "lighting/held_lights.ron" => Some(LIGHTING_HELD_LIGHTS_RON),
+        "air/kinds.ron" => Some(AIR_KINDS_RON),
+        "air/levels.ron" => Some(AIR_LEVELS_RON),
+        "materials/surface_finishes.ron" => Some(MATERIALS_SURFACE_FINISHES_RON),
+        "materials/surface_relief.ron" => Some(MATERIALS_SURFACE_RELIEF_RON),
+        "water/clear_water.ron" => Some(WATER_CLEAR_WATER_RON),
+        "water/lakes.ron" => Some(WATER_LAKES_RON),
+        "lighting/hdr_display.ron" => Some(LIGHTING_HDR_DISPLAY_RON),
+        "lighting/room_things.ron" => Some(LIGHTING_ROOM_THINGS_RON),
+        "lighting/screen_light.ron" => Some(LIGHTING_SCREEN_LIGHT_RON),
+        "lighting/render_scale.ron" => Some(LIGHTING_RENDER_SCALE_RON),
+        "lighting/camera_blur.ron" => Some(LIGHTING_CAMERA_BLUR_RON),
+        "lighting/picture_looks.ron" => Some(LIGHTING_PICTURE_LOOKS_RON),
+        "gui/photo_mode.ron" => Some(GUI_PHOTO_MODE_RON),
+        "marks/kinds.ron" => Some(MARKS_KINDS_RON),
+        "marks/feet.ron" => Some(MARKS_FEET_RON),
+        "marks/placed.ron" => Some(MARKS_PLACED_RON),
+        "marks/levels.ron" => Some(MARKS_LEVELS_RON),
         "ship/looks.ron" => Some(SHIP_LOOKS_RON),
         "ship/orders/sector_car.ron" => Some(SHIP_ORDER_SECTOR_CAR_RON),
         "ship/orders/drum1_train.ron" => Some(SHIP_ORDER_DRUM1_TRAIN_RON),
@@ -728,9 +797,12 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "gui/safety_presets.json" => Some(SAFETY_PRESETS_JSON),
         "ship/household.ron" => Some(SHIP_HOUSEHOLD_RON),
         "homes/finishes.ron" => Some(HOMES_FINISHES_RON),
+        "homes/gardens/commons_court.ron" => Some(GARDEN_COMMONS_COURT_RON),
         "homes/gardens/commons_green.ron" => Some(GARDEN_COMMONS_GREEN_RON),
         "homes/gardens/courtyard.ron" => Some(GARDEN_COURTYARD_RON),
+        "homes/gardens/fore_green.ron" => Some(GARDEN_FORE_GREEN_RON),
         "homes/gardens/hens_run.ron" => Some(GARDEN_HENS_RUN_RON),
+        "homes/gardens/hub_green.ron" => Some(GARDEN_HUB_GREEN_RON),
         "homes/gardens/kitchen_garden.ron" => Some(GARDEN_KITCHEN_GARDEN_RON),
         "homes/gardens/lawn_and_beds.ron" => Some(GARDEN_LAWN_AND_BEDS_RON),
         "homes/gardens/mall_arcade.ron" => Some(GARDEN_MALL_ARCADE_RON),
@@ -738,6 +810,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "homes/gardens/open_grass.ron" => Some(GARDEN_OPEN_GRASS_RON),
         "homes/gardens/orchard.ron" => Some(GARDEN_ORCHARD_RON),
         "homes/gardens/park_orchard.ron" => Some(GARDEN_PARK_ORCHARD_RON),
+        "homes/gardens/south_orchard.ron" => Some(GARDEN_SOUTH_ORCHARD_RON),
         "homes/gardens/town_square.ron" => Some(GARDEN_TOWN_SQUARE_RON),
         "homes/gardens/under_glass_cool.ron" => Some(GARDEN_UNDER_GLASS_COOL_RON),
         "homes/gardens/under_glass_temperate.ron" => Some(GARDEN_UNDER_GLASS_TEMPERATE_RON),
@@ -1363,6 +1436,9 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "ship/zone_kinds.ron",
     "ship/space_program.toml",
     "ship/shared_places.ron",
+    "ship/tram_stop.ron",
+    "lighting/bloom.ron",
+    "lighting/exposure.ron",
     "ship/looks.ron",
     "ship/orders/sector_car.ron",
     "ship/orders/drum1_train.ron",
@@ -1401,6 +1477,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "combat/hit_feel.ron",
     "entities/wild_spawns.ron",
     "weather/events.ron",
+    "weather/lightning.ron",
     "environment/climate.ron",
     "environment/region_kinds.ron",
     "manufacturing.ron",
@@ -1408,9 +1485,12 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "governance/proposal_types.ron",
     "ship/household.ron",
     "homes/finishes.ron",
+    "homes/gardens/commons_court.ron",
     "homes/gardens/commons_green.ron",
     "homes/gardens/courtyard.ron",
+    "homes/gardens/fore_green.ron",
     "homes/gardens/hens_run.ron",
+    "homes/gardens/hub_green.ron",
     "homes/gardens/kitchen_garden.ron",
     "homes/gardens/lawn_and_beds.ron",
     "homes/gardens/mall_arcade.ron",
@@ -1418,6 +1498,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "homes/gardens/open_grass.ron",
     "homes/gardens/orchard.ron",
     "homes/gardens/park_orchard.ron",
+    "homes/gardens/south_orchard.ron",
     "homes/gardens/town_square.ron",
     "homes/gardens/under_glass_cool.ron",
     "homes/gardens/under_glass_temperate.ron",

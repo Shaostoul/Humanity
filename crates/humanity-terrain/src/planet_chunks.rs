@@ -540,6 +540,8 @@ impl DetailNoise {
 /// 319,853). Real but second order, and the constants above were calibrated in
 /// graded space precisely so that residual is already inside them. Do not
 /// "fix" this by un-grading without re-measuring the table above in raw space.
+/// (Since 2026-12-23 the land's gain is 0.8, half what it was measured with, and nothing clips: raw and
+/// graded give the same ratios.)
 pub const VEG_RG_FULL: f32 = 1.10;
 pub const VEG_RG_ZERO: f32 = 1.40;
 pub const VEG_GB_ZERO: f32 = 0.97;
@@ -3505,7 +3507,7 @@ pub(crate) mod tests {
     /// asserts (a) the crack equals the chord sagitta |delta|^2/(2r), and
     /// (b) the shader's morph - drop the vert radially by exactly that -
     /// closes it to under 1% of its size. The shader lockstep test
-    /// (ocean_fft) proves the shader really contains this formula.
+    /// (ocean_waves) proves the shader really contains this formula.
     #[test]
     fn geomorph_chord_sag_is_the_seam_and_the_morph_closes_it() {
         let def = earth_like();

@@ -27,7 +27,7 @@ struct ReflectUniforms {
     // xy = the middle of the view in NDC: a shifted lens, and this frame's jitter. z = 1 while the sky
     // cube holds a sky, w = 1 while the scene pass is under it too (a home standing on a planet).
     flags: vec4<f32>,
-    // xyz = the sky's up, w = how much brighter the sky is DRAWN than it lights (sky_cube.rs).
+    // xyz = the sky's up.
     sky_up: vec4<f32>,
     // xyz = the level direction toward the Sun: the cube's +x.
     sky_sun: vec4<f32>,
@@ -41,7 +41,7 @@ struct ReflectUniforms {
 @group(1) @binding(7) var sky_cube: texture_cube<f32>;
 @group(1) @binding(8) var sky_cube_samp: sampler;
 // Which room (its place in the probes' list) has which picture: x = its layer plus how far it has come in
-// (under 1), or -1.
+// (under 1), or -1; y = one over the exposure it was drawn at.
 @group(1) @binding(9) var<uniform> room_pictures: array<vec4<f32>, GI_FACE_ROOMS>;
 @group(1) @binding(10) var room_cubes: texture_cube_array<f32>;
 // How high over a tall room's floor its picture is taken from (room_capture.rs EYE_M).
@@ -53,18 +53,13 @@ fn sky_cube_mip(r: f32) -> f32 {
     return clamp(r, 0.0, 1.0) * 5.0;
 }
 
-// The sky (and the ground under it) along `d` for a surface of roughness `r`.
-//
-// THE SKY IS DRAWN BRIGHTER THAN IT LIGHTS (15 against 3.6, SKY_AMBIENT_LUT_SCALE): a mirror must show
-// the sky a person sees beside it, a dull sheen must match the light on the ground. So the drawn
-// brightness fades out as the lobe widens. Rung 5's real units make the two one number, and this goes.
+// The sky (and the ground under it) along `d` for a surface of roughness `r`. The cube is kept at this
+// frame's exposure, for a night sky is less than its numbers can hold.
 fn sky_seen(d: vec3<f32>, r: f32) -> vec3<f32> {
     let up = reflect_u.sky_up.xyz;
     let sun = reflect_u.sky_sun.xyz;
     let at = vec3<f32>(dot(d, sun), dot(d, up), dot(d, cross(sun, up)));
-    let light = textureSampleLevel(sky_cube, sky_cube_samp, at, sky_cube_mip(r)).rgb;
-    let drawn = mix(reflect_u.sky_up.w, 1.0, smoothstep(0.1, 0.6, r));
-    return light * mix(1.0, drawn, smoothstep(-0.05, 0.05, at.y));
+    return textureSampleLevel(sky_cube, sky_cube_samp, at, sky_cube_mip(r)).rgb * camera.exposure.y;
 }
 
 // Room `ri`'s picture seen from `p` along `d` by a surface of roughness `r`: rgb = the light, a = how much
@@ -119,7 +114,7 @@ fn fs_reflect(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
     }
     let mv = textureLoad(reflect_motion, px, 0);
     // The haze, and whatever see-through thing was blended over it since (the celestial pass's own).
-    let reach = clamp(mv.w - 1.0, 0.0, 1.0) * (1.0 - clamp(mv.z, 0.0, 1.0));
+    let reach = surf_seen(mv.w) * (1.0 - clamp(mv.z, 0.0, 1.0));
     // The pixel's ray, one metre of the way ahead long.
     let ndc = in.ndc - reflect_u.flags.xy;
     let ray = reflect_u.cam_fwd.xyz
@@ -151,16 +146,16 @@ fn fs_reflect(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
                 let faces = gi_room_seen(u32(room), p, d, a, 0.0);
                 seen = faces.rgb;
                 out = faces.w;
-                let picture = room_pictures[room_gi.rooms[room].lights.w].x;
-                if (picture >= 0.0) {
-                    let c = room_picture(i32(floor(picture)), u32(room), p, d, r);
-                    let k = fract(picture) / 0.999;
-                    seen = mix(seen, c.rgb, k);
+                let picture = room_pictures[room_gi.rooms[room].lights.w];
+                if (picture.x >= 0.0) {
+                    let c = room_picture(i32(floor(picture.x)), u32(room), p, d, r);
+                    let k = fract(picture.x) / 0.999;
+                    seen = mix(seen, c.rgb * picture.y, k);
                     out = mix(out, 1.0 - c.a, k);
                 }
             } else {
                 // A neighbour's room keeps no faces: its light all round.
-                seen = gi_room_light(u32(room), p, d);
+                seen = gi_room_light(u32(room), p, d) * GI_UNSCALE;
             }
         }
         if (out > 0.0) {
@@ -176,5 +171,5 @@ fn fs_reflect(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
     // A sheltered spot mirrors the thing itself, its own colour under the same light, and not black.
     let open = clamp(pow(nv + s.open, exp2(-16.0 * a - 1.0)) - 1.0 + s.open, 0.0, 1.0);
     let light = once * mix(seen * s.f0, seen, open) * (1.0 - gi_lobe_probes(a)) * reach;
-    return vec4<f32>(light_out(light), 0.0);
+    return vec4<f32>(light_seen(light), 0.0);
 }

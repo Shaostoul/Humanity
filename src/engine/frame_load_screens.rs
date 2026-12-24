@@ -4,6 +4,21 @@
 
 use crate::engine::frame_prelude::*;
 
+/// THE EXPOSURE (2026-12-22, renderer/exposure.rs): how much of this frame's light the eye lets in, from
+/// what the last frames showed. Every pass reads it off the camera, a mirror's picture first, so it is
+/// found before any of them.
+fn open_eyes(state: &mut EngineState) {
+    let s = &state.gui_state.prefs.settings;
+    // A photograph's own brightness goes on top, and the eye goes on while its world holds still.
+    let (gradual, colour, night, stops) = (s.eyes_adapt_gradually, s.eyes_adapt_colour, s.night_sight, s.brightness_stops + if state.photo.is_some() { state.gui_state.world.photo.brightness } else { 0.0 });
+    let dt = crate::engine::photo_mode::eye_dt(state);
+    let drawn_as = state.gui_state.world.zone_look as u32;
+    gpu!(state).renderer.eyes.takes_white = colour;
+    gpu!(state).renderer.eyes.loses_colour = night;
+    state.camera.exposure = gpu!(state).renderer.eyes_begin_frame(dt, gradual, stops, drawn_as);
+    state.camera.sunlit = gpu!(state).renderer.eyes.look().sunlit;
+}
+
 /// Pumps the network, advances loading and decides whether the world is drawn this frame.
 pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     let dt = state.clock.dt;
@@ -93,6 +108,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     // (a page covering the world frames none): each gives way to a newer Play elsewhere.
     crate::engine::screens::chat_videos_one_at_a_time(&mut state.screens);
     if !page_active {
+        open_eyes(state);
         crate::engine::screens::update(state);
         // The effects row's signs, one picture painted when a word on it changes.
         crate::engine::effects_row::paint_signs(state);
@@ -132,6 +148,16 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     // texture exists: reconfiguring the surface while a
     // frame's swapchain view was alive is what killed the
     // app with vsync off (BUG-077).
+    // What an HDR display is given is decided there too (renderer/hdr_display.rs).
+    let hdr = crate::renderer::scene_target::hdr_display::Choice {
+        on: state.gui_state.prefs.settings.hdr_display,
+        from_display: state.gui_state.prefs.settings.hdr_from_display,
+        peak: state.gui_state.prefs.settings.hdr_peak_nits,
+        white: state.gui_state.prefs.settings.hdr_white_nits,
+    };
+    if let Some(r) = gpu!(state).renderer.world_mut() {
+        r.set_hdr_choice(hdr);
+    }
     gpu!(state).renderer.apply_pending_surface_config();
 
     crate::engine::map_view::frame(state, &f.celestial_objects, &f.celestial_transparent, &f.orbit_lines, &f.all_objects, &f.transparent_objects, &f.overlay_objects, &f.ring_lines); // Maps world layer (engine/map_view.rs)

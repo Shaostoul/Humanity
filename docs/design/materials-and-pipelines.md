@@ -5,7 +5,7 @@ megashader's source was split into numbered parts on v0.973 (2026-07-26); its pi
 material class in the frame-cost arc's P1 to P3 (2026-09-18); the skinned-body pipelines joined the
 registry on 2026-11-08 and 2026-11-10; the shadow atlas twins on 2026-11-12. There are **31
 material types (0 to 30)**, **6 shader classes**, **16 registered megashader pipelines** (plus 7
-shadow atlas twins and 7 registry-exempt fullscreen pipelines), **15 megashader parts** (types and parts counted again 2026-12-23), and **37 of
+shadow atlas twins and 7 registry-exempt fullscreen pipelines), **22 megashader parts** (types and parts counted again 2026-12-23), and **37 of
 the 73 `.wgsl` files under `assets/shaders/` are loaded** (36 are loaded by nothing; section 2.9).
 **Code:** `src/renderer/pipeline.rs`, `materials.rs`, `material_bind_groups.rs`, `shader_loader.rs`
 (and `shader_loader/wgsl_eval.rs`), `assets/shaders/pbr/*.wgsl`. **Data:** none for the type space;
@@ -28,7 +28,7 @@ shaders are live, and how hot reload and the Windows shader compilers fit in.
 
 ## 2. How it works
 
-### 2.1 One module, assembled from 15 parts
+### 2.1 One module, assembled from 22 parts
 
 WGSL has no `#include`, so the module is the parts concatenated in name order:
 `shader_loader::PBR_PARTS` (`shader_loader.rs:60`) embeds each with `include_str!`, and
@@ -39,6 +39,7 @@ WGSL has no `#include`, so the module is the parts concatenated in name order:
 | `00-bindings-vertex.wgsl` | 1,929 | uniform structs, every `@group` declaration, the vertex inputs, `vs_main` (wind, water displacement, TAA jitter and motion), the OBJECT-SOURCE block |
 | `05-overrides.wgsl` | 102 | the eight `override` switches (section 2.4) |
 | `07-tone-curve.wgsl` | 47 | the one tone curve, its inverse and `light_out`, what every scene shader writes through; also compiled in front of the present pass and every other module that touches the scene target (`renderer/tone_curve.rs`) |
+| `08-sky-light.wgsl` | 234 | what the clouds leave of the Sun and the sky over a place |
 | `10-lighting-patterns.wgsl` | 424 | lighting constants, hashes and lattice noise, procedural patterns |
 | `20-surface-detail.wgsl` | 1,529 | planet surface detail: ocean waves and land texture, ground material weights |
 | `30-atmosphere.wgsl` | 1,119 | scattering, the sky-view hybrid, aerial perspective, `aurora_emission` |
@@ -47,8 +48,13 @@ WGSL has no `#include`, so the module is the parts concatenated in name order:
 | `45-cloud-temporal.wgsl` | 1,218 | the cloud fullscreen entries (`fs_cloud_screen` and five bake entries) |
 | `50-brdf.wgsl` | 80 | Cook-Torrance BRDF, geometric specular anti-aliasing, `is_film` |
 | `80-fragment-shared.wgsl` | 888 | `frag_prologue` and `frag_tail` (lighting, shadows, fog; the result is light) |
+| `82-from-above.wgsl`, `83-open-sky.wgsl` | 32, 143 | the view from above, and how much sky a place on a planet sees ([open-sky.md](open-sky.md)) |
+| `84-ground-cover.wgsl` | 133 | rain, puddles and snow on what is open to the sky |
 | `85-room-gi.wgsl` | 621 | the room probe sample, and what a shiny thing sees of its room (also compiled by the probe update shader) |
 | `86-shiny.wgsl` | 135 | what a model with its own metal and gloss reflects: its room, the ring's deck, a lamp's shape (type 30) |
+| `87-marks.wgsl` | 190 | stains, scorches and prints ([surface-marks.md](surface-marks.md)) |
+| `88-surface-finishes.wgsl` | 223 | skin, cloth, clear coats and eyes ([surface-finishes.md](surface-finishes.md)) |
+| `89-surface-relief.wgsl` | 386 | raised ground, bark and joints ([surface-relief.md](surface-relief.md)) |
 | `90-fragment-main.wgsl` | 3,006 | the six class entries and `fs_shadow` |
 | `95-emission-pass.wgsl` | 152 | `fs_emission_pass`, the additive aurora pass |
 
@@ -227,7 +233,7 @@ type, emissive or per-type data, `params2` = per-type data), vertex and fragment
 | 11 | 2D array texture | the ring floor's far homes seen from above (`renderer/plot_pictures.rs`); every other material binds the ground array there, unread |
 | 13 | texture | the sky-view table |
 | 14 | texture | the tree card atlas (the cloud profile atlas for the cloud shell) |
-| 15 | texture (non-filterable, vertex and fragment) | the FFT ocean tile |
+| 15 | texture array of 12 (vertex and fragment) | the sea's waves |
 
 What the fragment stage's layout uses against the limits the world's device asks for
 (`wgpu::Limits::default()`, `gpu_choice.rs` `Tier::Standard`):
@@ -249,7 +255,7 @@ body's last pose, otherwise the mesh's own buffer again). A new draw site binds 
 
 ### 2.8 The other live shaders
 
-Besides the 15 parts, these files under `assets/shaders/` are loaded, each by the module named:
+Besides the 22 parts, these files under `assets/shaders/` are loaded, each by the module named:
 
 | Shader | Loaded by | What |
 |---|---|---|
@@ -259,8 +265,12 @@ Besides the 15 parts, these files under `assets/shaders/` are loaded, each by th
 | `present.wgsl` | `scene_target.rs` | the present pass: clamp, glare, dither |
 | `sun_vis.wgsl` | `sun_glare.rs` | the Sun's visibility taps |
 | `godrays.wgsl` | `godrays.rs` | god rays |
-| `ssao.wgsl` | `ssao.rs` | contact shadowing |
-| `bloom.wgsl` | `bloom.rs` | bloom (built at start, never applied: dormant) |
+| `near_shade.wgsl` | `near_shade.rs` | the dark close to things and contact shadows |
+| `view_distance.wgsl` | `view_distance.rs` | how far off everything is |
+| `hdr_display.wgsl` | `hdr_display.rs` | lays the menus, or a page, on an HDR display |
+| `bloom.wgsl` | `bloom.rs` | the glow round bright lights (compute) |
+| `sun_glare.wgsl` | `sun_glare.rs` | the shape of the Sun's glare, in front of the two that need it (`present`, `exposure_meter`) |
+| `exposure_meter.wgsl` | `exposure.rs` | counts the picture's light for the eyes that adapt (compute) |
 | `cloud_resolve.wgsl` | `cloud_resolve.rs` | cloud accumulation |
 | `cloud_composite.wgsl` | `cloud_composite.rs` | cloud composite |
 | `sky_view_lut.wgsl` | `sky_view.rs` | the sky-view table |
@@ -302,7 +312,7 @@ copies `assets/shaders/` whole). Nothing here deletes them; that is the orchestr
 
 ### 2.10 Shader hot reload
 
-- **What reloads:** the 15 megashader parts, nothing else. `Renderer::poll_shader_reload`
+- **What reloads:** the 22 megashader parts, nothing else. `Renderer::poll_shader_reload`
   (`renderer/mod.rs:2172`, called once a frame from `engine/frame_dev_ipc.rs:20`) checks once a
   second for a newer modification time among `assets/shaders/pbr/*.wgsl` (`pbr_parts_mtime`), found
   beside the exe or up its parent folders (`find_shaders_dir`). A modification-time poll, not a
@@ -440,7 +450,7 @@ Suggestions (mine, not plans): delete the 36 unused files and the unused `Shader
 - `src/renderer/mod.rs`: module creation at start (`:1222`), `dxc_beside_exe`, `poll_shader_reload`.
 - `src/renderer/skinning.rs`: the skinned module and its three pipelines.
 - `src/renderer/shadow_cutout.rs`: which types cut out in the shadow pass.
-- `assets/shaders/pbr/`: the 15 parts; `assets/shaders/README.md`: the short list of live files.
+- `assets/shaders/pbr/`: the 22 parts; `assets/shaders/README.md`: the short list of live files.
 - `crates/humanity-core/src/vertex.rs`: `Vertex`, `SkinnedVertex`.
 - Tests: `pipeline.rs` (`permutation_tests`, `shadow_cutout_tests`, `taa_motion_tests`),
   `shader_loader.rs` tests, `tests/bind_group_entry_lint.rs`, `tests/scene_format_lint.rs`.

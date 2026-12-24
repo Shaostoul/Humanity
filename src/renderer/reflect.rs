@@ -4,7 +4,7 @@
 //! nothing between the two reflected anything: a tiled floor, a painted panel or a chrome tap was lit
 //! as chalk. Here every opaque surface gets the other half.
 //!
-//! HOW. Every opaque pass writes a third target beside its colour and its motion: the SURFACE target
+//! HOW. Every opaque pass writes one more target beside its colour and its motion: the SURFACE target
 //! ([`SURF_FORMAT`], 8 bytes a pixel, packed by `surf_pack` in 00-bindings-vertex.wgsl): the normal, the
 //! roughness, the colour a mirror of it would have, how open the spot is and where it is. In the same
 //! breath the surface lights itself as chalk, less what its gloss sends off (`surf_ambient`,
@@ -18,9 +18,10 @@
 //! the rung after this one (reflections traced on the screen) replaces what this pass reads, in this one
 //! place.
 //!
-//! WHAT IT LEAVES OUT. People, and what stands on an open deck or a planet: the next rung. See-through surfaces, which write no surface target: a model of clear glass keeps its own
-//! path (`shiny_ambient`). Mirrors and camera screens, which draw without this pass and take that path
-//! too; the big screenshot has it.
+//! WHAT IT LEAVES OUT. People, and what stands on an open deck or a planet: the next rung. See-through
+//! surfaces, which write no surface target: a model of clear glass keeps its own path (`shiny_ambient`).
+//! Skin, cloth, a clear coat and an eye, which light their own gloss (`finish_ambient`). Mirrors and camera
+//! screens, which draw without this pass and take that path too; the big screenshot has it.
 //!
 //! THE LEVELS are data (data/gui/reflection_levels.json): how many rooms have a picture and how sharp.
 //! Off (Settings > Graphics > Surface reflections, the showcase `reflections` "off"): the pass does not run
@@ -33,7 +34,7 @@ use glam::{Mat4, Vec3};
 
 use serde::Deserialize;
 
-use super::{key_lights, room_capture, sky_cube, Camera, Renderer};
+use super::{lightning, room_capture, sky_cube, Camera, Renderer};
 
 /// The levels' file (Settings > Graphics > Surface reflections).
 pub const LEVELS_PATH: &str = "data/gui/reflection_levels.json";
@@ -124,8 +125,8 @@ pub fn rooms_now() -> u32 {
     NOW.load(std::sync::atomic::Ordering::Relaxed)
 }
 
-/// The surface target: two 32-bit words a pixel. With the colour and the motion that is 24 of the 32
-/// bytes a pixel every WebGPU card gives (`max_color_attachment_bytes_per_sample`, which counts four
+/// The surface target: two 32-bit words a pixel. With the colour, the motion and the near shade's share
+/// that is 28 of the 32 bytes a pixel every WebGPU card gives (`max_color_attachment_bytes_per_sample`, which counts four
 /// 8-bit channels as 8 bytes, so a target of integers is the tighter fit).
 pub const SURF_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rg32Uint;
 
@@ -169,7 +170,7 @@ pub fn uniforms(view: Mat4, proj: Mat4, eye: Vec3, jitter: [f32; 2], sky: Option
         cam_up: [up.x, up.y, up.z, p[3][2]],
         // The scene pass is under the same sky: a person or a home on the ground.
         flags: [mid[0], mid[1], on, on],
-        sky_up: [over.up.x, over.up.y, over.up.z, 1.0 / super::sky_ambient::SKY_AMBIENT_LUT_SCALE],
+        sky_up: [over.up.x, over.up.y, over.up.z, 0.0],
         sky_sun: [sun.x, sun.y, sun.z, 0.0],
     }
 }
@@ -215,6 +216,8 @@ pub fn bind_group_layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
     })
 }
 
+/// Past this far up from where the clouds begin there is no cover (`CLOUD_MAP_TOP_M` in 08-sky-light.wgsl).
+pub const CLOUD_TOP_M: f32 = 1500.0;
 const ROWS_BYTES: u64 = 16 * super::room_probes::FACE_ROOMS as u64;
 
 /// The reflections' state on the renderer.
@@ -226,7 +229,7 @@ pub struct Reflect {
     /// The rooms' pictures.
     pub rooms: room_capture::RoomCaptures,
     /// From the frame's start until its pass has run: the main view's opaque passes leave the mirror half
-    /// of a glossy surface to it (`camera.taa_hash.z`).
+    /// of a glossy surface to it (`camera.taa_hash.w`).
     follows: Cell<bool>,
     /// The same for the big screenshot's own view.
     follows_view: Cell<bool>,
@@ -290,6 +293,28 @@ impl Renderer {
         }
     }
 
+    /// What lights the sky and the ground the glossy things outdoors mirror, as 08-sky-light.wgsl has it.
+    fn cube_sky(&self, camera: &Camera, over: SkyOver) -> sky_cube::CubeSky {
+        let eye = camera.drawn_from();
+        let ahead = sky_cube::level_toward(over.sun, over.up);
+        let (_, colour, strength) = self.celestial_light;
+        let leads = self.moon.map_or(over.sun, |m| m.dir);
+        let [[.., known], _, [x, y, z, base]] = self.cloud_shade_rows(eye);
+        let height = (eye - Vec3::new(x, y, z)).length();
+        let [flash @ .., power] = self.lightning.row();
+        let to = Vec3::from(flash) - eye;
+        let on_level = 0.5 * (to.normalize_or_zero().dot(over.up).max(0.0) + 1.0) * power / to.length_squared().max(lightning::NEAREST_M.powi(2));
+        sky_cube::CubeSky {
+            day: Vec3::from(colour) * (strength * leads.normalize_or_zero().dot(over.up).max(0.0) / std::f32::consts::PI),
+            moon: self.moon.map(|m| (Vec3::from(m.above), sky_cube::level_in_cube(m.dir, over.up, ahead))),
+            flash: Vec3::from(lightning::COLOR) * on_level,
+            // Among the clouds and over them there is less and less of a cover (`cloud_shade`).
+            clouds: known * (1.0 - ((height - base) / CLOUD_TOP_M).clamp(0.0, 1.0)),
+            snow_m: camera.cover[0][2],
+            exposure: camera.exposure,
+        }
+    }
+
     /// Add what the glossy surfaces of this view mirror, onto `view`: after the opaque scene, before the
     /// see-through things. `sun_dir` is the celestial pass's. Every pass after it draws its own whole light.
     pub fn render_reflections_onto(&self, camera: &Camera, sun_dir: Vec3, view: &wgpu::TextureView) {
@@ -329,8 +354,7 @@ impl Renderer {
         });
         let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("Reflections Encoder") });
         if let Some(s) = sky {
-            let sun = sky_cube::CubeSun { colour: self.cur_sun.1, strength: key_lights::CELESTIAL_SUN_I * self.celestial_sun_day, height: s.sun.dot(s.up) };
-            self.reflect.cube.encode(&self.queue, &mut encoder, sun, self.compute_pass_timer("gpu.sky_cube"));
+            self.reflect.cube.encode(&self.queue, &mut encoder, &self.cube_sky(camera, s), self.compute_pass_timer("gpu.sky_cube"));
         }
         {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {

@@ -26,8 +26,9 @@
 //! thing one cheap pass instead of an O(N^2) march or a Bruneton-style LUT
 //! bake. Approximations, stated honestly:
 //!
-//! - Single scattering only: no multiple-scatter ambient term, so twilight
-//!   is a little darker than reality. Acceptable at gameplay scales.
+//! - One bounce of light, and a flat term for the rest (`MS_ISO`): right for the
+//!   thin air at a planet's edge seen from space. From inside the air the sky is
+//!   `atmo_luts.rs`'s, which works out every bounce and the twilight.
 //! - The Chapman closed form is a few-percent approximation of the true
 //!   integral (tested below at < 5% relative in the regimes we sample).
 //! - One exponential density profile shared by Rayleigh and Mie (real Mie
@@ -54,23 +55,10 @@
 /// Mirrors `ATMO_TAU_RAYLEIGH` in pbr_simple.wgsl: vertical optical depth of
 /// a 1.0-strength color channel at density (alpha) 1.0.
 pub const TAU_RAYLEIGH: f32 = 0.6;
-/// Mirrors `ATMO_TAU_MIE`: gray aerosol vertical depth at density 1.0.
-pub const TAU_MIE: f32 = 0.02;
 /// Mirrors `ATMO_MIE_G`: Henyey-Greenstein forward-lobe asymmetry.
 pub const MIE_G: f32 = 0.76;
-/// Mirrors `ATMO_EXPOSURE`: the radiance-to-display brightness knob,
-/// calibrated against BLACK SPACE (the from-orbit limb + far disc).
-pub const EXPOSURE: f32 = 4.0;
-/// Mirrors `ATMO_EXPOSURE_NEAR` (v0.815 close-range tune): the calm exposure
-/// for rays that terminate on the LIT SURFACE seen from a close camera. The
-/// full 4x in-scatter boost is an artistic gain against space; applied to
-/// the whole disc at 400 km it exaggerated haze contrast 4x and washed the
-/// surface pale (verified capture). See `atmo_exposure` for the blend.
-pub const EXPOSURE_NEAR: f32 = 1.4;
-/// Mirrors `ATMO_NEAR_R` / `ATMO_FAR_R`: camera-distance blend band in shell
-/// radii. Inside NEAR_R the disc uses the calm exposure; beyond FAR_R the
-/// whole disc keeps the full exposure (the operator-approved 12,000 km look
-/// is bit-identical); between them the disc clears smoothly on approach.
+/// Mirrors `ATMO_NEAR_R` / `ATMO_FAR_R`: the band of camera distances, in shell radii, over which the
+/// haze trim below lets go and the sky's table (sky_view.rs) hands over to the march.
 pub const NEAR_R: f32 = 1.25;
 pub const FAR_R: f32 = 2.5;
 /// Mirrors `ATMO_NEAR_HAZE` (v0.826 low-altitude aerial-perspective trim): the
@@ -82,56 +70,9 @@ pub const FAR_R: f32 = 2.5;
 /// camera, so the from-orbit look is bit-identical.
 pub const NEAR_HAZE: f32 = 0.45;
 
-/// Mirrors `ATMO_EXPOSURE_DOME` (v0.918 exposure calibration): the ground-
-/// level SKY tier. Miss-the-planet rays from a camera inside the shell used
-/// to ride the full space-calibrated `EXPOSURE` and ACES-clipped a broad
-/// band of the dome to white (the washed sky). They now use this calmer
-/// tier, ramping back to `EXPOSURE` as the camera climbs out of the shell,
-/// so the 400 km limb glow and every from-orbit look stay bit-identical.
-pub const EXPOSURE_DOME: f32 = 1.7;
-
-/// Mirrors `ATMO_MS_ISO` (v0.918): isotropic multiple-scatter bounce weight.
-/// Restores the energy the dimmer dome loses where the phase functions
-/// de-weight it (zenith away from the sun); gated in the shader by the same
-/// weight that lowers the dome, so it is exactly zero wherever the exposure
-/// is unchanged.
+/// Mirrors `ATMO_MS_ISO`: the light the air passes on after the first bounce, as if it went every way
+/// alike, for the march seen from space (the sky's table works it out properly near the ground).
 pub const MS_ISO: f32 = 0.07;
-
-/// Mirrors WGSL `smoothstep(e0, e1, x)`.
-fn smoothstep(e0: f32, e1: f32, x: f32) -> f32 {
-    let t = ((x - e0) / (e1 - e0)).clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
-}
-
-/// Mirrors the per-fragment exposure blend in `atmosphere_scattering`
-/// (v0.918 three tiers): SKY rays (miss the planet) use `EXPOSURE_DOME` at
-/// ground level, ramping to the full `EXPOSURE` as the camera climbs out of
-/// the shell or recedes past `FAR_R`. Surface-hitting rays keep the calm
-/// v0.815 `EXPOSURE_NEAR` in the disc interior and blend toward the SKY tier
-/// across the limb band, so the horizon seam is continuous -- grazing rays
-/// (impact_b ~ rp: horizon water/coast) no longer land on the full
-/// space-calibrated exposure (the white veil on grazing-angle water).
-///
-/// * `cam_r` -- camera distance from the planet center, shell radii.
-/// * `tca` -- ray parameter of the closest approach to the center (negative
-///   when the ray points away; such rays can never hit the planet).
-/// * `impact_b` -- the ray LINE's closest-approach distance to the center.
-/// * `rp` -- planet radius in shell radii.
-///
-/// A ray hits the planet iff `tca > 0 && impact_b < rp`. For a camera above
-/// the surface, `impact_b` rises through `rp` BEFORE `tca` changes sign as
-/// the ray tilts from down to up, so the `tca` gate introduces no seam.
-pub fn atmo_exposure(cam_r: f32, tca: f32, impact_b: f32, rp: f32) -> f32 {
-    let w_far = smoothstep(NEAR_R, FAR_R, cam_r);
-    let w_alt = smoothstep(rp, 1.0, cam_r);
-    let sky_base = EXPOSURE_DOME + (EXPOSURE - EXPOSURE_DOME) * w_alt.max(w_far);
-    let mut base = sky_base;
-    if tca > 0.0 && impact_b < rp {
-        let w_edge = smoothstep(rp - (1.0 - rp) * 0.5, rp, impact_b);
-        base = EXPOSURE_NEAR + (sky_base - EXPOSURE_NEAR) * w_edge;
-    }
-    base + (EXPOSURE - base) * w_far
-}
 
 /// Mirrors the v0.826 haze-alpha scale: the returned atmosphere alpha is
 /// multiplied by this so the milky low-altitude wash over the surface thins.
@@ -241,28 +182,6 @@ pub fn rayleigh_beta(atmosphere_color: [f32; 4], h_rel: f32) -> [f32; 3] {
     ]
 }
 
-/// Per-channel transmittance of DIRECT sunlight reaching shell-unit radius
-/// `r` with the sun at elevation cosine `mu` (v0.915, research roadmap item
-/// 1: "sun disc transmittance"). Same extinction construction as the WGSL
-/// (`beta_ext = beta_ray + 1.11 * beta_mie`), optical depth from the tested
-/// Chapman analytic. Blue extinguishes fastest, so a low sun dims AND
-/// reddens - and because the caller feeds the result into the global sun
-/// LIGHT color, terrain, water, foam, and clouds all pick up sunset tones
-/// for free. Returns black when the ray strikes the planet.
-pub fn sun_transmittance(r: f32, mu: f32, rp: f32, h: f32, atmosphere_color: [f32; 4]) -> [f32; 3] {
-    let od = od_to_space(r, mu, rp, h);
-    if od > 1.0e8 {
-        return [0.0, 0.0, 0.0];
-    }
-    let beta_r = rayleigh_beta(atmosphere_color, h);
-    let beta_m = atmosphere_color[3].max(0.0) * TAU_MIE / h.max(1.0e-6) * 1.11;
-    [
-        (-(beta_r[0] + beta_m) * od).exp(),
-        (-(beta_r[1] + beta_m) * od).exp(),
-        (-(beta_r[2] + beta_m) * od).exp(),
-    ]
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -309,27 +228,6 @@ mod tests {
     /// exactly what earth.ron produces via shell_packing).
     const RP: f32 = 0.970_873_8; // 1 / 1.03
     const H: f32 = 0.001_295_4; // (8500 / 6371000) * RP
-
-    #[test]
-    fn sun_transmittance_dims_and_reddens_toward_the_horizon() {
-        // Earth-like shell: 1.5% atmosphere, 8.5 km scale height.
-        let (rp, h) = shell_packing(1.015, 8500.0, 6_371_000.0);
-        let ac = [0.18, 0.30, 0.60, 1.0]; // blue-dominant Rayleigh color
-        let ground = rp + 1.0e-5;
-        let noon = sun_transmittance(ground, 1.0, rp, h, ac);
-        let low = sun_transmittance(ground, 0.05, rp, h, ac);
-        let set = sun_transmittance(ground, -0.2, rp, h, ac);
-        // Overhead: most light gets through, blue attenuated more than red.
-        assert!(noon[0] > 0.5 && noon[0] > noon[2], "noon {noon:?}");
-        // Near the horizon: dimmer overall and strongly red-shifted.
-        assert!(low[0] < noon[0], "low sun must be dimmer: {low:?}");
-        assert!(
-            low[0] > low[2] * 2.0,
-            "low sun must redden (red much stronger than blue): {low:?}"
-        );
-        // Below the geometric horizon: the planet blocks the ray entirely.
-        assert_eq!(set, [0.0, 0.0, 0.0], "set sun must be black");
-    }
 
     #[test]
     fn optical_depth_matches_brute_force_integration() {
@@ -441,112 +339,6 @@ mod tests {
         assert!((thin - 1.0 / 1.01).abs() < 1.0e-5);
     }
 
-    /// v0.1004 regression (operator night screenshot: floodlit ground pool
-    /// at 05:30): the sun-light tint block used to evaluate transmittance
-    /// with cam_r pegged at 1.0 (the top of the atmosphere), where rays
-    /// from a below-horizon sun still graze past the planet's limb - so
-    /// direct sun kept lighting terrain until ~12 degrees below the
-    /// horizon. From the SURFACE (cam_r = rp, what lib.rs computes now), a
-    /// below-horizon ray strikes the planet and the transmittance must be
-    /// exactly black.
-    #[test]
-    fn below_horizon_sun_is_black_at_the_surface_but_was_alive_at_the_old_peg() {
-        let (rp, h) = shell_packing(0.015, 8_500.0, 6_371_000.0);
-        let ac = [0.35_f32, 0.55, 1.0, 1.0];
-        // Sun ~7.5 degrees below the local horizon (the operator's 05:30).
-        let mu = -0.13_f32;
-        let fixed = sun_transmittance(rp, mu, rp, h, ac);
-        assert_eq!(
-            fixed,
-            [0.0, 0.0, 0.0],
-            "surface transmittance must be black below the horizon"
-        );
-        // The OLD pegged geometry (cam_r = 1.0) let real light through -
-        // this is the bug the fix removes; if this ever goes black too the
-        // test above stops proving anything, so pin it.
-        let pegged = sun_transmittance(1.0, mu, rp, h, ac);
-        assert!(
-            pegged[0] > 1.0e-4,
-            "top-of-atmosphere ray at mu={mu} should still clear the limb (got {pegged:?})"
-        );
-        // Sanity: daytime surface sun stays alive and warm-shifted (red
-        // survives at least as well as blue).
-        let noon = sun_transmittance(rp, 0.8, rp, h, ac);
-        assert!(noon[0] > 0.5 && noon[0] >= noon[2]);
-    }
-
-    #[test]
-    fn exposure_blend_keeps_far_and_limb_looks_and_calms_the_near_disc() {
-        // Far camera (the approved 12,000 km Earth view is ~2.88 shell
-        // radii): FULL exposure on every ray, disc and limb alike --
-        // bit-identical to the pre-tune look.
-        for b in [0.0_f32, 0.4, RP - 0.01, RP + 0.005, 0.999] {
-            assert_eq!(atmo_exposure(2.88, 1.0, b, RP), EXPOSURE);
-        }
-        // Near camera (400 km is ~1.03 shell radii, ABOVE the shell top at
-        // 1.0): disc-interior rays get the calm exposure, rays past the limb
-        // keep the full one -- the low-orbit limb glow is untouched by the
-        // v0.918 dome tier because w_alt is already 1 there.
-        assert_eq!(atmo_exposure(1.03, 1.0, 0.5, RP), EXPOSURE_NEAR);
-        assert_eq!(atmo_exposure(1.03, 1.0, RP + 0.001, RP), EXPOSURE);
-        // Ground-level sky (v0.918): upward rays from inside the shell ride
-        // the calmer dome tier -- the full space-calibrated exposure used to
-        // ACES-clip a broad band of the dome to white. (Camera exactly at
-        // the surface: w_alt = 0.)
-        assert_eq!(atmo_exposure(RP, -0.5, 0.0, RP), EXPOSURE_DOME);
-        // The dome tier returns to full strength by the shell top, so the
-        // from-orbit sky (and the 400 km limb) never changes.
-        assert_eq!(atmo_exposure(1.0, -0.5, 0.0, RP), EXPOSURE);
-        // Grazing surface ray from ground level (b just under rp: horizon
-        // water/coast): used to land in the limb band at FULL exposure --
-        // the white veil on grazing-angle water. Now it meets the adjacent
-        // sky value instead.
-        let graze = atmo_exposure(0.9725, 1.0e-3, RP - 1.0e-4, RP);
-        assert!(graze < 2.0, "grazing veil back at full exposure: {graze}");
-        // Horizon seam continuity: the grazing hit ray and the sky ray right
-        // next to it must agree, or a ring appears at the horizon line.
-        let sky = atmo_exposure(0.9725, -0.5, 0.0, RP);
-        let seam = atmo_exposure(0.9725, 1.0e-3, RP - 1.0e-6, RP);
-        assert!(
-            (sky - seam).abs() < 1.0e-2,
-            "horizon seam: sky {sky} vs graze {seam}"
-        );
-    }
-
-    #[test]
-    fn exposure_blend_is_smooth_across_the_limb_and_distance_ramps() {
-        // No visible ring at the limb: marching impact_b across the margin
-        // band must change the exposure in small steps.
-        let mut prev = atmo_exposure(1.03, 1.0, RP - 0.03, RP);
-        let n = 200;
-        for i in 1..=n {
-            let b = RP - 0.03 + 0.035 * (i as f32) / n as f32;
-            let e = atmo_exposure(1.03, 1.0, b, RP);
-            assert!(e >= prev - 1e-4, "limb ramp not monotone at b {b}");
-            assert!(
-                (e - prev).abs() < 0.15,
-                "limb ramp jumps at b {b}: {prev} -> {e}"
-            );
-            prev = e;
-        }
-        assert!((prev - EXPOSURE).abs() < 1e-4, "limb ramp must end at full");
-        // No pumping on approach: the camera-distance ramp is monotone and
-        // step-free for a fixed disc ray.
-        let mut prev = atmo_exposure(FAR_R + 0.5, 1.0, 0.5, RP);
-        assert_eq!(prev, EXPOSURE);
-        for i in 0..=200 {
-            let r = FAR_R + 0.5 - (FAR_R + 0.5 - 1.0) * (i as f32) / 200.0;
-            let e = atmo_exposure(r, 1.0, 0.5, RP);
-            assert!(e <= prev + 1e-4, "distance ramp not monotone at r {r}");
-            assert!(
-                (prev - e).abs() < 0.15,
-                "distance ramp jumps at r {r}: {prev} -> {e}"
-            );
-            prev = e;
-        }
-        assert_eq!(prev, EXPOSURE_NEAR);
-    }
-
     #[test]
     fn near_haze_scale_only_trims_the_near_surface_and_never_the_orbit_look() {
         // Far camera (12,000 km ~ 2.88 shell radii => w_far = 1): NO haze trim
@@ -581,11 +373,8 @@ mod tests {
         let wgsl = crate::renderer::shader_loader::assembled_pbr_source();
         let expect: &[(&str, f32)] = &[
             ("ATMO_TAU_RAYLEIGH", TAU_RAYLEIGH),
-            ("ATMO_TAU_MIE", TAU_MIE),
+            ("ATMO_MIE_H_RATIO", crate::renderer::atmo_luts::MIE_H_RATIO),
             ("ATMO_MIE_G", MIE_G),
-            ("ATMO_EXPOSURE", EXPOSURE),
-            ("ATMO_EXPOSURE_NEAR", EXPOSURE_NEAR),
-            ("ATMO_EXPOSURE_DOME", EXPOSURE_DOME),
             ("ATMO_MS_ISO", MS_ISO),
             ("ATMO_NEAR_R", NEAR_R),
             ("ATMO_FAR_R", FAR_R),

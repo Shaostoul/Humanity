@@ -896,7 +896,7 @@ impl Renderer {
         }
         let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("plant_impostor_encoder") });
         {
-            let [motion, surf] = self.motion_attachments(super::taa::MotionLoad::Load);
+            let [motion, near, surf] = self.motion_attachments(super::taa::MotionLoad::Load);
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("plant_impostor_pass"),
                 timestamp_writes: self.pass_timer("gpu.impostors"),
@@ -907,7 +907,7 @@ impl Renderer {
                         resolve_target: None,
                         ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store },
                     }),
-                    motion, surf,
+                    motion, near, surf,
                 ],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                     view: &self.depth_view,
@@ -956,7 +956,7 @@ mod tests {
         let mine = DRAW_WGSL.replace("\r\n", "\n");
         let structs = [("struct CameraUniforms {", "\n};\n")];
         let lines = ["const PI: f32 = ", "const AMBIENT_FLOOR: vec3<f32> = ", "const RING_PLANT_SEEN: f32 = ", "var<private> g_gsaa_kernel: f32 = "];
-        let fns = ["taa_jitter", "taa_hashed", "taa_hash_threshold", "taa_motion", "key_light_dir", "ring_env", "gsaa_roughness", "evaluate_light", "distribution_ggx", "geometry_schlick_ggx", "geometry_smith", "fresnel_schlick"];
+        let fns = ["taa_jitter", "taa_hashed", "taa_hash_threshold", "taa_motion", "sun_shown", "key_light_dir", "ring_env", "gsaa_roughness", "evaluate_light", "distribution_ggx", "geometry_schlick_ggx", "geometry_smith", "fresnel_schlick"];
         for (s, e) in structs {
             assert_eq!(block(&mine, s, e), block(&pbr, s, e), "the impostor's {s} is the megashader's");
         }
@@ -968,7 +968,8 @@ mod tests {
             assert_eq!(block(&mine, &s, "\n}\n"), block(&pbr, &s, "\n}\n"), "the impostor's {f} is the megashader's");
         }
         // Both write their light through the one guard, and neither carries a tone curve.
-        assert!(mine.contains("light_out(color)") && pbr.contains("light_out(color)"), "a plant writes light, near and far");
+        assert!(mine.contains("light_out(color * camera.exposure.x)"), "a far plant writes light at the frame's exposure");
+        assert!(pbr.contains("light_seen(color)") && pbr.contains("return light_out(c * camera.exposure.x);"), "and so does a near one");
         // The fade's Bayer table and the packed-colour decode, as the megashader writes them.
         for line in [
             "let bayer_i = (bx % 2u) * 8u + (by % 2u) * 4u + ((bx / 2u) % 2u) * 2u + (by / 2u) % 2u;",
@@ -1240,8 +1241,7 @@ mod tests {
                 view_formats: &[],
             })
         };
-        let (colour, motion, depth) = (target(scene_format), target(crate::renderer::taa::MOTION_FORMAT), target(wgpu::TextureFormat::Depth32Float));
-        let surf = target(crate::renderer::reflect::SURF_FORMAT).create_view(&Default::default());
+        let (colour, motion, near, surf, depth) = (target(scene_format), target(crate::renderer::taa::MOTION_FORMAT), target(crate::renderer::near_shade::SHARE_FORMAT), target(crate::renderer::reflect::SURF_FORMAT), target(wgpu::TextureFormat::Depth32Float));
         // The picture seen from `dir` (plant frame), 100 m off, the frame's radius `share` of half the
         // image; each pixel's (box drawn, its distance along the view) and the same by ray cast.
         type Seen = Option<(usize, f32)>;
@@ -1260,15 +1260,13 @@ mod tests {
             let sun = (to_eye + up * 0.3).normalize();
             cam.sun_direction = [sun.x, sun.y, sun.z, 3.0];
             cam.sun_color = [1.0; 4];
-            cam.fill_direction = [to_eye.x, to_eye.y, to_eye.z, 1.0];
-            cam.fill_color = [1.0; 4];
             let cam = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("camera"), contents: bytemuck::bytes_of(&cam), usage: wgpu::BufferUsages::UNIFORM });
             let camera = device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: Some("camera"),
                 layout: &camera_bgl,
                 entries: &[wgpu::BindGroupEntry { binding: 0, resource: cam.as_entire_binding() }],
             });
-            let views = [&colour, &motion, &depth].map(|t| t.create_view(&Default::default()));
+            let views = [&colour, &motion, &depth, &near].map(|t| t.create_view(&Default::default()));
             let clear = |view| {
                 Some(wgpu::RenderPassColorAttachment {
                     view,
@@ -1281,7 +1279,7 @@ mod tests {
             {
                 let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                     label: Some("plant impostor test"),
-                    color_attachments: &[clear(&views[0]), clear(&views[1]), clear(&surf)],
+                    color_attachments: &[clear(&views[0]), clear(&views[1]), clear(&views[3])],
                     depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                         view: &views[2],
                         // Reverse-Z, as the scene's: nothing is 0.

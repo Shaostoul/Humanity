@@ -6035,6 +6035,8 @@ fn snapshot_planet_tuner() {
                 atmosphere_color: Some((0.75, 0.45, 0.25, 0.12)),
                 atmosphere_scale: 0.012,
                 scale_height_m: Some(11100.0),
+                ozone: 0.0,
+                haze: 0.01,
                 sea_level: 0.0,
                 surface_relief: 0.006,
             )"#,
@@ -7921,8 +7923,8 @@ fn seed_performance_costs() {
     for _ in 0..40 {
         for (id, us) in [
             ("cpu.celestial", 2600_u64), ("cpu.scene", 700), ("cpu.transparent", 200),
-            ("cpu.patch_upload", 900), ("cpu.grass_upload", 400), ("cpu.water_upload", 300),
-            ("cpu.lights", 120), ("cpu.godrays", 90), ("cpu.ssao", 80),
+            ("cpu.patch_upload", 900), ("cpu.grass_upload", 400), ("cpu.sea_waves", 300),
+            ("cpu.lights", 120), ("cpu.godrays", 90), ("cpu.near_shade", 80),
         ] {
             fc::record_cpu(id, std::time::Duration::from_micros(us));
         }

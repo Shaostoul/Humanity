@@ -6,7 +6,7 @@ The GPU side: everything that uploads and draws. It sets up the wgpu device and 
 (`mod.rs`, `pipeline.rs`), assembles the PBR shader from its numbered parts (`shader_loader`), and
 draws the sky, atmosphere, clouds, sun and stars, the water, the terrain's patches, trees and grass,
 the ship's rooms with their lights and bounced light (`room_probes`, `light_tiles`), the shadows and
-the passes after (bloom, SSAO, god rays); `assets` loads the models and textures it draws. It turns
+the passes after (bloom, near shade, god rays); `assets` loads the models and textures it draws. It turns
 what terrain, ship and the simulation describe into pixels, and it is the code whose failures a
 static check cannot see.
 
@@ -105,7 +105,6 @@ And 178 more items, 311 references (`node scripts/crate-cards.js --interface hum
 
 - **BUG-079, reopened:** clouds from orbit drawn as black-and-white static; the speckle near the limb
   and on some coasts is still open. Source: [BUGS.md](../BUGS.md).
-- **BUG-141, open:** the drawn sky stays black through nautical twilight. Source: [BUGS.md](../BUGS.md).
 - **BUG-153's last part:** the campfire gives no light, because point lights are not evaluated in
   the celestial pass, where a planet's ground and what is built on it are drawn (its light count is 0
   by design since v0.1155, `80-fragment-shared.wgsl`). Source: [BUGS.md](../BUGS.md).

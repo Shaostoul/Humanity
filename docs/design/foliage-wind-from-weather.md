@@ -60,7 +60,7 @@ The `light0..7_*` uniform fields are LEGACY. The struct comment at
 `assets/shaders/pbr/00-bindings-vertex.wgsl:75-80` says so: real scene lights
 moved to the uncapped `scene_lights` storage buffer in v0.782, and nothing reads
 `lightN_cone_inner` as a light any more. That is exactly why light4 already
-carries the FFT ocean anchor and the weld K, light5 the sea crest and the
+carries the water weld K, light5 the sea crest and the
 underwater extinction, and light6 the sea sphere.
 
 One correction to the survey that proposed this slot: it is NOT strictly

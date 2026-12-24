@@ -164,6 +164,10 @@ pub struct WorldArea {
     pub sight_blockers: humanity_ship::sight::SightBlockers,
     /// Room volumes (v0.429), for room-based label occlusion: which room is the camera in.
     pub room_bounds: Vec<humanity_ship::room_types::RoomBounds>,
+    /// What the room card says in a tram or on its platform, in the room's place (engine/trams.rs `card`).
+    pub tram_card: Option<humanity_ship::room_types::RoomBounds>,
+    /// The tram you are in, None on foot (engine/trams.rs `tick`).
+    pub in_tram: Option<crate::gui::InTram>,
     /// Crew NPC nameplates (v0.667): name + live chore label floating over each
     /// relay-driven crew member. Rebuilt every frame from the RemoteNpc components
     /// (lib.rs, just before hud::draw), so it is always in sync with the amber figures.
@@ -214,8 +218,8 @@ pub struct WorldArea {
     pub carry: humanity_systems::encumbrance::CarryState,
     /// Current mouse-wheel speed gear shown next to the altitude.
     pub surface_speed_mult: f32,
-    /// Camera is below the sea surface (v0.903 diving): the GUI paints the
-    /// underwater tint and the HUD can show depth.
+    /// Camera is below the sea surface (v0.903 diving): the HUD shows how
+    /// deep.
     pub underwater: bool,
     /// World-space offset the scene pass applies to home content (the
     /// orbital station ride, v0.881). Labels/nameplates must project with
@@ -317,6 +321,8 @@ pub struct WorldArea {
     /// F11 live weather panel (v0.1050). Permanent operator tooling: the
     /// ocean's character is wind-driven, so this is how the sea gets reviewed.
     pub show_weather_panel: bool,
+    /// Photo mode's knobs (pages/photo.rs, engine/photo_mode.rs).
+    pub photo: crate::gui::pages::photo::PhotoState,
     /// True while the panel is driving the weather (random rolls suspended).
     pub weather_manual: bool,
     pub weather_pick_condition: humanity_systems::weather::WeatherCondition,
@@ -434,6 +440,8 @@ impl Default for WorldArea {
             show_hud: true,
             sight_blockers: Default::default(),
             room_bounds: Vec::new(),
+            tram_card: None,
+            in_tram: None,
             crew_labels: Vec::new(),
             target_markers: Vec::new(),
             attack: None,
@@ -493,6 +501,7 @@ impl Default for WorldArea {
             zone_look: ZoneLook::Materials,
             zone_view_ship: None,
             show_weather_panel: false,
+            photo: Default::default(),
             weather_manual: false,
             weather_pick_condition: humanity_systems::weather::WeatherCondition::Clear,
             weather_pick_intensity: 0.0,

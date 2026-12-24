@@ -108,6 +108,11 @@ pub mod friend_code;
 pub mod editor;
 pub mod frame_lock;
 pub mod geom;
+pub mod held_light;
+pub mod marks;
+pub(crate) mod tread;
+pub mod air;
+pub mod lightning;
 pub mod home_meshes;
 /// The home's reuses and the reuse switch (2026-11-13): when the home, its garden and its stock
 /// piles are built again with the switch off, as pure functions the tests run without a world.
@@ -233,6 +238,7 @@ pub mod home_probe;
 /// maker (scripts/make-clips.js, 2026-09-30).
 pub mod movie;
 pub(crate) mod moving_house;
+pub(crate) mod photo_mode;
 /// The play journal's frame half (2026-10-24): a mark's picture through the renderer, and what the
 /// frame watcher sees each frame. The store is the core's crates/humanity-core/src/play_journal.rs.
 pub mod play_journal_frame;
@@ -331,6 +337,12 @@ pub mod frame_near_trees;
 /// The tree card stage in the frame loop: the depth floor the planet selection asks for, its
 /// showcase switch, and the per-frame card counter the done file and the rig's gate read (BUG-301).
 pub mod tree_card_stage;
+/// What a tram looks like: its car, its doors and its tunnel, made from the line's own numbers.
+pub mod tram_look;
+/// Riding the tram: its clock, a rider carried, its doors, the card on the HUD, its lamps and drawing.
+pub mod trams;
+/// What a closed room hides from the scene's drawing.
+pub mod closed_rooms;
 /// The rig's readout of the ground under the near trees and the eye, against
 /// the ground actually drawn there (BUG-156, 2026-10-05).
 pub mod tree_ground;
@@ -406,6 +418,7 @@ pub mod frame_people;
 pub mod frame_sky;
 pub mod frame_sky_body;
 pub mod frame_sky_orbits;
+pub(crate) mod frame_ground_cover;
 pub mod frame_sky_light;
 pub mod frame_hud_voice;
 pub mod frame_settles;
@@ -434,10 +447,12 @@ pub mod frame_ui_paint;
 pub mod frame_tail;
 /// The whole-Earth map packs in the world (rung 2): the ground published into the one formula,
 /// tile residency riding the patches, and the OSM districts standing on it (was region_meshes).
+pub mod map_lakes;
 pub mod map_meshes;
 /// Room GI rung 1 (2026-09-27): the ship's rooms into probe boxes, and the
 /// per-frame hook before the scene pass. The probes live in renderer::room_probes*.
 pub mod room_gi;
+pub mod sea;
 /// Neighbours' rooms lit in your game (2026-11-14, Row Street's open green): the rooms and lamps of
 /// the neighbours near the eye into the room GI as ambient-only rooms.
 pub mod neighbour_rooms;

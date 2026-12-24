@@ -70,10 +70,10 @@ pub const MIN_SIDE_PX: u32 = 24;
 pub const SIZE_STEP_PX: u32 = 32;
 /// The eye must be at least this far in front of the glass for it to reflect anything.
 pub const MIN_EYE_DIST_M: f32 = 0.01;
-/// The bytes a reflection pixel holds: the colour (four 16-bit floats), the depth (32-bit) and the two
-/// targets every scene pass writes beside its colour (taa.rs): the motion (four 16-bit floats) and the
-/// surface (two 32-bit words).
-pub const BYTES_PER_PX: u64 = 8 + 4 + 8 + 8;
+/// The bytes a reflection pixel holds: the colour (four 16-bit floats), the depth (32-bit) and the three
+/// targets every scene pass writes beside its colour (taa.rs `SceneBuffers`): the motion (four 16-bit floats),
+/// the near shade's (two 16-bit numbers) and the surface (two 32-bit words).
+pub const BYTES_PER_PX: u64 = 8 + 4 + 8 + 4 + 8;
 
 /// One level of Settings > Graphics > Mirror reflections (data/gui/mirror_levels.json).
 #[derive(Debug, Clone, Deserialize, PartialEq)]
@@ -174,7 +174,7 @@ pub fn picture_size(level: &MirrorLevel, projected: (f32, f32)) -> Option<(u32, 
     Some((step(w), step(h)))
 }
 
-/// The video memory a reflection of `size` holds (colour, depth, motion and surface).
+/// The video memory a reflection of `size` holds (colour, depth, and what goes beside the colour).
 pub fn reflection_bytes(size: (u32, u32)) -> u64 {
     size.0 as u64 * size.1 as u64 * BYTES_PER_PX
 }
@@ -277,6 +277,9 @@ pub struct MirrorView {
     /// A reflection is being drawn (a side view, renderer/side_view.rs): the middle tier's pass adds the
     /// player's unfolded twin.
     pub(super) active: bool,
+    /// The reflection's view-projection this frame, from render space; None while no mirror reflects.
+    /// The lamps' shadows are kept for what it sees too (local_shadows.rs). Set by the engine each frame.
+    pub sees: Option<Mat4>,
     /// Scene passes drawn into a mirror since the start (what the mirror probe counts).
     pub passes: Cell<u64>,
     /// Meshes drawn only for the player's eye this frame: the first-person body with its head

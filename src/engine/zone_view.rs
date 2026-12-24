@@ -129,7 +129,7 @@ pub(crate) fn probe_json(state: &EngineState) -> serde_json::Value {
         "ships": r.ships.iter().map(|(id, axis, radius)| serde_json::json!({ "order": id, "axis_middle": [axis.x, axis.y, axis.z], "radius_m": radius })).collect::<Vec<_>>(),
         // The sunline this frame (rung 3a): null outside the world ship's rings, where the Sun lights;
         // "error" says why data/ship/sunline.ron did not read.
-        "sunline": state.zone_view.sunline_now.map(|l| serde_json::json!({ "strength": l.strength, "colour": l.colour })),
+        "sunline": state.zone_view.sunline_now.map(|l| serde_json::json!({ "lux": l.lux, "colour": l.colour })),
         "sunline_error": state.zone_view.loaded.as_ref().and_then(|l| l.result.as_ref().ok()).and_then(|w| w.sunline.as_ref().err()),
     })
 }
@@ -369,7 +369,7 @@ pub(crate) fn ring_light(state: &EngineState, hour: f32) -> Option<RingLight> {
     let up_r = (turn * up).as_vec3();
     let light = sunline.light_at(hour);
     let (from_above, from_below) = lit_by(
-        light.colour.map(|c| c * light.strength),
+        light.colour.map(|c| c * crate::renderer::light::units(light.lux, light.colour)),
         crate::engine::far_plots::ground(&state.zone_view.far, nth, &world.looks),
         ring.far_side.at(cam_ship.x - ring.x0),
     );
@@ -617,6 +617,7 @@ fn set_look(renderer: &mut crate::renderer::Renderer, m: usize, looks: &ShipLook
     let colour = [srgb_to_linear(r), srgb_to_linear(g), srgb_to_linear(b), look.alpha.clamp(0.0, 1.0)];
     renderer.update_material_full(m, colour, look.metallic, look.roughness, MATERIAL_TYPE_SHIP_LOOK, 0.0);
     renderer.update_material_params2(m, look.shader_params2());
+    renderer.set_relief(m, look.shader_relief());
 }
 
 /// A zone kind's colour as linear light (a kind the file does not know is grey).
@@ -769,7 +770,8 @@ pub(crate) fn push(state: &mut EngineState, objects: &mut Vec<RenderObject>, tra
                     release(&mut free, &mut renderer, old);
                     None
                 } else {
-                    let mesh = Mesh::from_vertices(&renderer.device, &pm.vertices, &pm.indices);
+                    let build = if see { Mesh::see_through } else { Mesh::from_vertices };
+                    let mesh = build(&renderer.device, &pm.vertices, &pm.indices);
                     Some(match old.or_else(|| free.pop()) {
                         Some(m) => {
                             renderer.replace_mesh(m, mesh);

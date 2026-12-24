@@ -23,6 +23,7 @@ use glam::Vec3;
 use humanity_core::vertex::Vertex;
 use humanity_ship::drums::Drums;
 use humanity_ship::gardens::GardenPlan;
+use humanity_ship::home_fence::FenceShape;
 use humanity_ship::home_structure::{glass_roof_glazing, HomeStructure, ShellBake, ShellGroup, ShellPart, GLASS_ROOF_RGBA};
 use humanity_ship::home_variety::{design_of, Finishing, PlotFinish, Recipe, RoofShape, FINISHES_FILE};
 use humanity_ship::plot_bake::{bake, srgb_to_linear, Ground, Lamp, Level, Paint, Sheet};
@@ -316,17 +317,17 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
 
 /// The places that stand as themselves (streets, halls, the square) as the light in the shade sees them
 /// from above: `frame` is where the ring's frame stands in the world, `x0` its fore end in it. The home
-/// pods hang under the deck.
+/// pods and the trams' halls and platforms lie under the deck.
 fn places(ship: &ShipStructure, finishing: Option<&Finishing>, frame: glam::DVec3, x0: f64, bare: ([f32; 3], f32)) -> Vec<Place> {
     let of = |z: &ShipZone| {
         let ground = Ground { along_m: z.body.width, around_m: z.body.depth };
         let (shell, worn) = (z.body.bake_shell(&[], true), Worn::of_body(finishing, &z.body));
-        let roof = worn.roof().map(|shape| z.body.bake_roof(shape)).unwrap_or_default();
-        let seen = Seen::of(&bake(&shell_sheets(&shell, &roof, &worn), &[], ground, bare, PLACE_PX))?;
+        let over = worn.over(&z.body);
+        let seen = Seen::of(&bake(&shell_sheets(&shell, &over, &worn), &[], ground, bare, PLACE_PX))?;
         let at = [f64::from(z.origin.2) - frame.z, f64::from(z.origin.0) - frame.x - x0];
         Some(Place { at, size: [f64::from(z.body.depth), f64::from(z.body.width)], seen })
     };
-    ship.zones.iter().filter(|z| !z.is_home_pod()).filter_map(of).collect()
+    ship.zones.iter().filter(|z| !z.is_home_pod() && !ship.is_tram_stop(&z.id)).filter_map(of).collect()
 }
 
 /// What a floor reflects over all, linear: each cell its picture's smallest copy (one texel, the square
@@ -415,13 +416,28 @@ impl<'a> Worn<'a> {
         let (f, finish) = self.0.as_ref()?;
         f.roof(finish)
     }
+
+    /// The hedge or wall on the plot's edges, if it is no boards.
+    pub(crate) fn fence(&self) -> Option<&'a FenceShape> {
+        let (f, finish) = self.0.as_ref()?;
+        f.fence(finish)
+    }
+
+    /// What stands on and round `body`'s shell in this finish: its roof, and its hedge or wall.
+    fn over(&self, body: &HomeStructure) -> Vec<ShellGroup> {
+        let roof = self.roof().map(|shape| body.bake_roof(shape));
+        let fence = self.fence().map(|shape| body.bake_fence(shape, &[], false));
+        roof.into_iter().chain(fence).flatten().collect()
+    }
 }
 
-/// A shell as it is seen from above: its walls, its floors and its `roof` in the finish it wears, and
-/// its glass over them.
-pub(crate) fn shell_sheets<'a>(shell: &'a ShellBake, roof: &'a [ShellGroup], worn: &Worn) -> Vec<Sheet<'a>> {
+/// A shell as it is seen from above: its walls, its floors and what is `over` it (`Worn::over`) in the
+/// finish it wears, and its glass over them.
+pub(crate) fn shell_sheets<'a>(shell: &'a ShellBake, over: &'a [ShellGroup], worn: &Worn) -> Vec<Sheet<'a>> {
+    // The boards on the plot's edges, but where a hedge or a wall stands instead.
+    let boards = worn.fence().is_none();
     let mut sheets: Vec<Sheet> = Vec::new();
-    for g in shell.opaque.iter().chain(roof) {
+    for g in shell.opaque.iter().filter(|g| boards || g.part != ShellPart::Fence).chain(over) {
         let (rgb, rough) = worn.colour(g.part).unwrap_or((g.colour, WALL_ROUGH));
         // Frames, a greenhouse's bars and girders among them, hang over a lamp's light as the glass
         // does: they are drawn with it, and stand between no lamp and its floor.
@@ -452,8 +468,8 @@ fn picture((kind, plan_id): &Picture, house: Option<(&str, &HomeDesign)>, worn: 
     let Some((design_id, design)) = house else { return bake(&[], &[], ground, floor, px) };
     let flat = |rgb: [f32; 3], rough: f32| Paint::Flat { rgb, rough };
     let shell = design.body.bake_shell(&[], true);
-    let roof = worn.roof().map(|shape| design.body.bake_roof(shape)).unwrap_or_default();
-    let mut sheets = shell_sheets(&shell, &roof, worn);
+    let over = worn.over(&design.body);
+    let mut sheets = shell_sheets(&shell, &over, worn);
 
     // The garden: its ground, a mesh a look; its beds; its plants, as many as the near garden's.
     let plans = GardenPlan::for_plot(dir, kind, design_id, plan_id.as_deref());
@@ -527,7 +543,7 @@ fn lamp(l: &crate::renderer::light::RoomLight) -> Lamp {
         from: l.pos,
         to: if l.cos_outer < -1.5 { l.dir } else { l.pos },
         colour: l.color,
-        strength: l.intensity,
+        candela: l.intensity * crate::renderer::exposure::curve::LUX_PER_UNIT,
         reach_m: l.range,
         cone: (l.cos_outer > -1.0).then_some((l.dir, l.cos_inner, l.cos_outer)),
     }
@@ -597,7 +613,10 @@ mod tests {
             eprintln!("{kind}/{plan:?}: {:.0}% green", g * 100.0);
             if kind == ring_plots::PLOT_KIND {
                 // Lamplight in some of it, by its greenhouses and its walk, and most of it dark at night.
-                let lit = p[0].light.chunks_exact(4).filter(|c| c[0].max(c[2]) > 20).count() as f64 / (p[0].px * p[0].px) as f64;
+                // Lit is over 10 of 255, a tenth of a nit: grass under 1.5 lux, a dim footpath's.
+                let over = |b: u8| p[0].light.chunks_exact(4).filter(|c| c[0].max(c[2]) > b).count() as f64 / (p[0].px * p[0].px) as f64;
+                let lit = over(10);
+                eprintln!("{kind}/{plan:?}: {:.1}% lit at night over 5, {:.1}% over 10, {:.1}% over 20", over(5) * 100.0, lit * 100.0, over(20) * 100.0);
                 assert!((0.02..0.6).contains(&lit), "{plan:?}: {:.0}% lit at night", lit * 100.0);
                 assert!((0.10..0.95).contains(&g), "{plan:?}: {:.0}% green: its garden or its home is missing", g * 100.0);
                 homes.push(&p[0]);
