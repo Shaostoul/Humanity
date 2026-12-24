@@ -9,6 +9,7 @@
 //! Nothing here is sent to anybody: each computer throws its own drops. Out of sight, or farther off than `FAR_M`, a
 //! fountain costs nothing but its clock.
 
+pub mod basin;
 pub mod flight;
 pub mod fountain;
 mod draw;

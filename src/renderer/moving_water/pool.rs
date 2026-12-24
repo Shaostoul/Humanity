@@ -18,9 +18,6 @@ const MOST_STEPS: u32 = 8;
 pub(super) const PRESSES: usize = 128;
 /// The most cells one pool has: a grid coarser than asked for is made when it would have more.
 const MOST_CELLS: f32 = 262_144.0;
-/// Outside the outline the ground stands this far over the water, metres.
-const WALL_M: f32 = 1.0;
-
 /// How one pool's cells lie: `x`, `z` of their corner from the fountain's foot, how wide one is, and the bottom's
 /// height in each, row after row along x.
 #[derive(Clone, Debug, PartialEq)]
@@ -46,6 +43,9 @@ pub(super) fn inside(outline: &[(f32, f32)], x: f32, z: f32) -> bool {
 }
 
 impl Grid {
+    /// Outside the outline the ground stands this far over the water, metres.
+    pub(super) const WALL_M: f32 = 1.0;
+
     /// The cells for a pool, two of them more than it on every side: the water's skin runs on into the wall.
     pub(super) fn of(p: &PoolDef, cell_m: f32) -> Self {
         let span = |f: fn(&(f32, f32)) -> f32| p.outline.iter().map(f).fold((f32::MAX, f32::MIN), |(lo, hi), v| (lo.min(v), hi.max(v)));
@@ -58,7 +58,7 @@ impl Grid {
         let at = |i: u32, k: u32| (corner.0 + (i as f32 + 0.5) * d, corner.1 + (k as f32 + 0.5) * d);
         let bottom = (0..nz).flat_map(|k| (0..nx).map(move |i| (i, k))).map(|(i, k)| {
             let (x, z) = at(i, k);
-            if inside(&p.outline, x, z) { p.bottom_m } else { p.level_m + WALL_M }
+            if inside(&p.outline, x, z) { p.bottom_m } else { p.level_m + Self::WALL_M }
         });
         Self { nx, nz, cell_m: d, corner, level: p.level_m, bottom: bottom.collect() }
     }
