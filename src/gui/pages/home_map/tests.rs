@@ -20,17 +20,25 @@ fn kinds(rows: usize, cols: usize) -> String {
             }
         })
         .collect();
-    for i in [34 * cols, 34 * cols + 1, 35 * cols, 35 * cols + 1] {
+    for i in squares(cols).into_iter().flat_map(|(r, c)| [(r - 1) * cols + c, r * cols + c]) {
         letters[i] = b'c';
+        letters[i + 1] = b'c';
     }
     String::from_utf8(letters).unwrap()
 }
 
-/// The ship's first ring by its real figures (sizing.rs `RingGrid`), its kinds made up.
+/// Eight town squares, evenly round the ring on the middle street, the first at Main Street
+/// (docs/design/home-grid.md 11.5).
+fn squares(cols: usize) -> Vec<(usize, usize)> {
+    (0..8).map(|n| (35, n * cols / 8)).collect()
+}
+
+/// The ship's ring as it was decided on 2026-12-23, 64 cross paths and 14,592 m round (home-grid.md
+/// section 8), its kinds made up.
 fn steel_ring() -> Plan {
-    let (rows, cols) = (72, 252);
-    let cross_m = (std::f64::consts::TAU * 2286.0 - cols as f64 * 55.0) / 63.0;
-    Plan::new(plan::Ring { ring: 0, rows, cols, block: 4, along_m: 34.0, around_m: 55.0, path_m: 6.0, cross_m, margin_m: 0.0, line_every: 3, square: (35, 0), kinds: kinds(rows, cols) }).unwrap()
+    let (rows, cols) = (72, 256);
+    let cross_m = (14_592.0 - cols as f64 * 55.0) / 64.0;
+    Plan::new(plan::Ring { ring: 0, rows, cols, block: 4, along_m: 34.0, around_m: 55.0, path_m: 6.0, cross_m, margin_m: 0.0, line_every: 4, squares: squares(cols), kinds: kinds(rows, cols) }).unwrap()
 }
 
 const MINE: Address = Address { street: 18, number: 21 };
@@ -76,7 +84,15 @@ pub(crate) fn made_up(map: &mut HomeMap, stop: f64, day: Day) {
     };
     let q = Plan::new(plan::Ring { kinds: (0..p.plots()).map(letter).collect(), ..p.said.clone() }).unwrap();
     let mine = q.plot_at(MINE).filter(|_| !first_day).map(|i| q.row_col(i));
-    map.take(q.clone(), mine, room, 0);
+    let new_7_days = match day {
+        Day::Settled => New7Days { homes: 412, bunks: 37, waiting: 0 },
+        Day::First => New7Days { homes: 19, ..New7Days::default() },
+        Day::BunksLeft => New7Days { homes: 46, bunks: 132, waiting: 0 },
+        Day::OnTheList => New7Days { homes: 46, bunks: 144, waiting: 214 },
+    };
+    // The person of the first days has not been to the ship yet.
+    let kept_days = if first_day { 28 } else { 0 };
+    map.take(q.clone(), Told { mine, room, kept_days, new_7_days, ..Told::default() });
     if !first_day {
         let at = Address { street: 18, number: 26 };
         map.chosen = q.plot_at(at).filter(|_| stop > WHOLE).unwrap_or(map.chosen);
@@ -276,6 +292,20 @@ fn with_no_bunk_free_there_is_the_transport_list() {
     ring.st[one] = Standing::Free;
     assert!(w.drawn(t("home_map.home_free_now")));
     assert!(!w.drawn(t("home_map.take_bunk")), "a home comes before a bunk");
+}
+
+/// How long a home picked here waits for its first visit stands beside "Live here" before it is
+/// pressed, and how fast the ship fills under the totals; neither when there is nothing to say.
+#[test]
+fn the_first_visit_and_the_last_seven_days_are_spoken_of() {
+    let kept = tn("home_map.kept", 28, &[]);
+    let mut w = Window::on(Day::First, 1200.0, WHOLE);
+    assert!(w.drawn(t("home_map.live_here")) && w.drawn(&kept), "{kept}");
+    let grown = growth(New7Days { homes: 19, bunks: 0, waiting: 0 }).unwrap();
+    assert!(grown.contains(&tn("home_map.new_homes", 19, &[("count", &19)])) && !grown.contains(" 0 "), "{grown}");
+    assert!(w.drawn(&grown), "{grown}");
+    assert_eq!(growth(New7Days::default()), None);
+    assert!(!Window::new(1200.0, WHOLE).drawn(&kept), "somebody who has been there");
 }
 
 /// The server's minute: no asking until it is over, and the page counts the seconds.

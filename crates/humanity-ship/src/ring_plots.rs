@@ -326,14 +326,17 @@ fn ring_maps(plan: &ShipPlan, rules: &GenRules, shared: &SharedPlaces, ship: &Sh
         .map(|(i, ring)| {
             let g = &ring.grid;
             let mid = g.mid_pair();
-            // The cell the square lies on; a ship without one counts from its middle.
-            let square = shared.places.iter().find_map(|p| {
+            // The cell each square lies on; a ship without one counts from its middle.
+            let mut squares: Vec<(u64, u64)> = shared.places.iter().filter_map(|p| {
                 let square = p.zone.body.zones.iter().find(|z| z.id == SQUARE_ID)?;
                 let cells = |m: f32, cell: f64| (f64::from(m) / cell + 1e-3).floor() as u64;
                 Some((mid.checked_add_signed(p.pair)? * 2 + cells(square.origin.0, rules.grid.cell_along_m), cells(square.origin.2, rules.grid.cell_around_m)))
-            });
+            }).collect();
+            if squares.is_empty() {
+                squares.push((mid * 2, 0));
+            }
             let places = if i == 0 { shared_cells(ship, rules, g.cells_around) } else { Default::default() };
-            RingMap::of(rules, g, i as u64, square.unwrap_or((mid * 2, 0)), |k| homes.contains(&k), &places)
+            RingMap::of(rules, g, i as u64, squares, |k| homes.contains(&k), &places)
         })
         .collect()
 }

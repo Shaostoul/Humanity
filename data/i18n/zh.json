@@ -13584,11 +13584,11 @@
     "no_answer": "这个服务器没有回应。它可能还不提供住家。",
     "none_offered": "这个服务器目前没有可选的家。",
     "refused_again": "服务器正忙，请稍后再试。",
-    "refused_bunk_free": "营房里有空床位。你可以要那个。",
+    "refused_bunk_free": "现在有空床位了，不用再等。直接要那个床位吧。",
     "refused_full": "这艘飞船上现在没有这种家空着。",
     "refused_holds_one": "你在这艘飞船上已经有家了。以后的更新会加入换成另一种家的功能。",
     "refused_home_free": "现在有空着的家。在地图上选一个吧。",
-    "refused_no_bunk": "营房的床位都有人了。你可以加入紧急运送名单。",
+    "refused_no_bunk": "最后一个床位刚刚被别人拿走了。",
     "refused_no_ship": "这个服务器的飞船没有加载成功，所以没有家可以选择。",
     "chosen": "已选好：现在这就是你在这个服务器上的家。",
     "choose": "选择",
@@ -13623,10 +13623,6 @@
     "power_line": "电力：{{what}}",
     "shared": "共用：{{places}}",
     "shared_place": "{{place}}",
-    "kept_days": {
-      "one": "这个家再为你保留 {{n}} 天。在那之前上船一次，否则它又会空出来给别人。",
-      "other": "这个家再为你保留 {{n}} 天。在那之前上船一次，否则它又会空出来给别人。"
-    },
     "live_in": "在这个世界里，你住在 {{home}}（{{household}}）。",
     "held": "你在这里的住处：{{home}}，{{plot}}。",
     "free": {
@@ -39311,11 +39307,11 @@
       "no_answer": "21fa71",
       "none_offered": "f8a466",
       "refused_again": "710e63",
-      "refused_bunk_free": "112537",
+      "refused_bunk_free": "864154",
       "refused_full": "2b0bb0",
       "refused_holds_one": "16429f",
-      "refused_home_free": "b18fa4",
-      "refused_no_bunk": "f71a2b",
+      "refused_home_free": "fa066a",
+      "refused_no_bunk": "88cbfd",
       "refused_no_ship": "78279d",
       "chosen": "9a7707",
       "choose": "c66113",
@@ -39350,10 +39346,6 @@
       "power_line": "3953e4",
       "shared": "e04d31",
       "shared_place": "22cae0",
-      "kept_days": {
-        "one": "f6402b",
-        "other": "b14678"
-      },
       "live_in": "3e69f3",
       "held": "040cd7",
       "free": {

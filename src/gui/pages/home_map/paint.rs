@@ -2,7 +2,7 @@
 //! light a plot far off, and each plot with its house and garden near. The website draws the same
 //! from the same figures (web/shared/home-map.js); what a line below measures is said there too.
 //!
-//! Drawn new every frame, nothing kept: the whole ring is 18,144 small shapes, and closer the box
+//! Drawn new every frame, nothing kept: the whole ring is about 18,000 small shapes, and closer the box
 //! holds a hundred plots.
 
 use egui::{pos2, vec2, Align2, Color32, CornerRadius, FontId, Mesh, Painter, Pos2, Rect, Shape, Stroke, StrokeKind};
@@ -217,7 +217,7 @@ impl Map<'_> {
             let fence = self.floor(s0 + 0.9, x1 + 0.9, around - 1.8, along - 1.8);
             let wide: f32 = if s == Standing::Mine { 2.5 } else { 1.2 };
             self.paint.rect(fence, CornerRadius::same((0.08 * cell).min(6.0) as u8), fade(colour, fill * plots), Stroke::new(wide, fade(colour, line * plots)), StrokeKind::Middle);
-            if s == Standing::Shared && names > 0.01 && *i != p.square() {
+            if s == Standing::Shared && names > 0.01 && p.squares().all(|q| q != *i) {
                 named.push((kind, fence.center(), colour));
             }
             if homes < 0.01 {
@@ -291,8 +291,15 @@ impl Map<'_> {
         }
         // Far off: which end is the ship's glass front, and every ninth street down the side.
         if dots > 0.2 {
+            // A town square that stands at the box's edge leaves no room there for its street's name.
+            let squares: Vec<Pos2> = self.p.squares().map(|i| self.middle(i)).collect();
+            let full = |x: f32, y: f32| squares.iter().any(|q| (q.x - x).abs() < 40.0 && (q.y - y).abs() < 12.0);
             for n in (1..=self.p.streets).step_by(9) {
                 let q = self.to(0.0, self.p.street_x(n));
+                let (x, y) = if tall { (q.x, at.top() + 8.0) } else { (at.left() + 31.0, q.y) };
+                if full(x, y) {
+                    continue;
+                }
                 let ink = fade(gold, dots);
                 match (tall, n) {
                     (true, 1) => self.label(t("home_map.front"), pos2(q.x.max(at.left() + 6.0), at.center().y), Align2::CENTER_CENTER, 11.0, ink, true),
@@ -347,27 +354,35 @@ impl Map<'_> {
         Some(q)
     }
 
-    /// The town square, the person's own home, the one picked and the one under the pointer.
+    /// The town squares, the person's own home, the one picked and the one under the pointer.
     fn marks(&self, marks: Marks) {
         let (th, p, tall) = (self.theme, self.p, self.v.tall);
-        let sq = self.middle(p.square());
         let square = t("home_map.square");
-        if self.cell < 20.0 {
-            // Its name on the side away from the person's own home: beside it, or over or under it
-            // when upright.
-            let after = marks.mine.is_none_or(|m| p.round(p.middle(m).0 - p.middle(p.square()).0) < 0.0);
+        // The one nearest the middle of the box comes first: it is always named, and the one an arrow
+        // points to.
+        let mut squares: Vec<(usize, Pos2)> = p.squares().map(|i| (i, self.middle(i))).collect();
+        let off = |at: &Pos2| (*at - self.at.center()).length();
+        squares.sort_by(|a, b| off(&a.1).total_cmp(&off(&b.1)));
+        let roomy = p.round_m * self.k.0 / squares.len() as f64 > if tall { 60.0 } else { 100.0 };
+        for (n, (i, sq)) in squares.iter().copied().enumerate() {
+            if self.cell >= 20.0 {
+                self.label(square, sq, Align2::CENTER_CENTER, (0.16 * self.cell).clamp(11.0, 18.0), th.map_label(), tall);
+                continue;
+            }
             let d = 4.5 * std::f32::consts::SQRT_2;
             self.paint.add(Shape::convex_polygon(vec![sq + vec2(0.0, -d), sq + vec2(d, 0.0), sq + vec2(0.0, d), sq + vec2(-d, 0.0)], th.map_home_street(), Stroke::NONE));
-            let off = if after { 1.0 } else { -1.0 };
-            let (at, anchor) = if tall {
-                (sq + vec2(0.0, 17.0 * off), Align2::CENTER_CENTER)
-            } else {
-                (sq + vec2(12.0 * off, 0.0), if after { Align2::LEFT_CENTER } else { Align2::RIGHT_CENTER })
-            };
-            self.label(square, at, anchor, 13.0, th.map_label(), false);
-        } else {
-            self.label(square, sq, Align2::CENTER_CENTER, (0.16 * self.cell).clamp(11.0, 18.0), th.map_label(), tall);
-            let first = self.point_to(square, sq, th.map_label(), None);
+            if n > 0 && !roomy {
+                continue;
+            }
+            // Its name over it or under it, on the side away from the person's own home, and inside
+            // the box.
+            let (s, x) = p.middle(i);
+            let under = marks.mine.map(|m| p.middle(m)).is_none_or(|home| if tall { p.round(home.0 - s) } else { home.1 - x } < 0.0);
+            let at = pos2(sq.x.max(self.at.left() + 46.0).min(self.at.right() - 46.0), sq.y + if under { 17.0 } else { -17.0 });
+            self.label(square, at, Align2::CENTER_CENTER, 13.0, th.map_label(), false);
+        }
+        if self.cell >= 20.0 {
+            let first = squares.first().and_then(|(_, at)| self.point_to(square, *at, th.map_label(), None));
             if let Some(m) = marks.mine {
                 self.point_to(t("home_map.find_mine"), self.middle(m), th.map_home_yours(), first);
             }

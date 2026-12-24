@@ -167,8 +167,8 @@ pub struct RingMap {
     pub margin_m: f64,
     /// A tram line runs under every so many blocks' cross path.
     pub line_every: u64,
-    /// The town square's row and column.
-    pub square: (u64, u64),
+    /// The row and column of each town square: the first at Main Street.
+    pub squares: Vec<(u64, u64)>,
     /// One letter a plot, row by row: [`FREE`], [`TAKEN`] or [`SHUT`] for a home; c for a place everybody shares, p a park,
     /// s the stairs down, r a ramp down, l an air shaft.
     pub kinds: String,
@@ -177,7 +177,7 @@ pub struct RingMap {
 impl RingMap {
     /// The ring `ring` of the grid `g` with nobody living on it. `open`: can people live on this cell;
     /// `shared`: do the shared places stand on it.
-    pub fn of(rules: &crate::ship_gen::GenRules, g: &crate::ship_gen::RingGrid, ring: u64, square: (u64, u64), open: impl Fn(PlotKey) -> bool, shared: &std::collections::BTreeSet<(u64, u64)>) -> RingMap {
+    pub fn of(rules: &crate::ship_gen::GenRules, g: &crate::ship_gen::RingGrid, ring: u64, squares: Vec<(u64, u64)>, open: impl Fn(PlotKey) -> bool, shared: &std::collections::BTreeSet<(u64, u64)>) -> RingMap {
         let block = g.cells_around / g.blocks.max(1);
         let kind = g.cell_kinds(rules);
         let letter = |row: u64, col: u64| match kind(row, col).map(|k| rules.shared_cells[k].id.as_str()) {
@@ -200,7 +200,7 @@ impl RingMap {
             cross_m: g.path_around_m,
             margin_m: g.margin_m,
             line_every: g.tram_every(rules),
-            square,
+            squares,
             kinds: (0..g.rows).flat_map(|row| (0..g.cells_around).map(move |col| (row, col))).map(|(row, col)| letter(row, col)).collect(),
         }
     }
@@ -236,7 +236,10 @@ mod tests {
         let all = |map: &RingMap, letter: u8| map.kinds.bytes().enumerate().filter(|(_, k)| *k == letter).map(|(i, _)| PlotKey { ring: map.ring, row: i as u64 / map.cols, col: i as u64 % map.cols }.to_string()).collect::<std::collections::BTreeSet<_>>();
         let homes: std::collections::BTreeSet<String> = ship.plots.iter().filter(|p| PlotKey::of(&p.id).is_some()).map(|p| p.id.clone()).collect();
         assert_eq!(all(map, FREE), homes, "the homes that can be lived in");
-        assert_eq!((map.square, at(map, map.square.0, map.square.1)), ((35, 0), b'c'), "the town square");
+        assert_eq!(map.squares, [(35, 0)]);
+        for (row, col) in &map.squares {
+            assert_eq!(at(map, *row, *col), b'c', "the town square at row {row}, column {col}");
+        }
         for (row, col, what) in [(34, 0, b'c'), (36, 0, b'c'), (26, 0, b'c'), (23, 251, b'p'), (0, 1, SHUT)] {
             assert_eq!(char::from(at(map, row, col)), char::from(what), "row {row}, column {col}");
         }

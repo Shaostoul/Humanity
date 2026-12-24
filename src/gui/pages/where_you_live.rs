@@ -547,7 +547,7 @@ pub fn draw_server(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, answer: Op
                 }
                 // Picked from outside, and its person has not been aboard yet.
                 if let Some(days) = a.kept_days {
-                    say(ui, theme, &tn("where_you_live.kept_days", i64::from(days), &[]), theme.warning());
+                    say(ui, theme, &tn("home_map.kept", i64::from(days), &[]), theme.warning());
                 }
             } else {
                 ui.label(RichText::new(t("where_you_live.no_home_here")).strong().color(theme.text_primary()));

@@ -357,6 +357,15 @@ pub struct Room {
     pub number: u32,
 }
 
+/// Homes and bunks of a whole ship that are taken, and people waiting for one: how many there are, or how many more
+/// than some days ago (less than none, when some went back).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HomeCounts {
+    pub homes: i64,
+    pub bunks: i64,
+    pub waiting: i64,
+}
+
 fn is_false(b: &bool) -> bool {
     !*b
 }
@@ -374,6 +383,9 @@ pub struct HomeAnswer {
     /// The barracks and the transport list.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub room: Option<Room>,
+    /// How many more there are than seven days ago; with the map.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub new_7_days: Option<HomeCounts>,
     #[serde(default, skip_serializing_if = "is_false")]
     pub chose: bool,
     /// Your home is on another plot now, `plot` (with `chose`: your first here).
@@ -382,8 +394,8 @@ pub struct HomeAnswer {
     /// The whole seconds until you may move house; not there when you may.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wait_s: Option<u32>,
-    /// How many whole days your home is still kept for you: come aboard once by then, or it is free again. Not there
-    /// once you have come.
+    /// How many whole days your home is still kept for you: come aboard once by then, or it is free again. With no home,
+    /// how many days one you pick now would be. Not there once you have come.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kept_days: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

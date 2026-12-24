@@ -3519,7 +3519,7 @@ mod reputation;
 mod game_persistence;
 mod game_bans;
 mod plots;
-pub use plots::{plot_owner_id, wait_left_ms, Held, HomeCounts, PlotMove, WaitFor, Waiting};
+pub use plots::{plot_owner_id, wait_left_ms, Held, PlotMove, WaitFor, Waiting};
 // The building pieces the server keeps in its shared world (ship homes increment 5).
 mod world_pieces;
 pub use world_pieces::{NewPiece, StoredPiece};

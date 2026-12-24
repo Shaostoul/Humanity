@@ -123,7 +123,7 @@ fn the_app_and_the_website_offer_the_same() {
 #[test]
 fn every_plot_of_the_ships_ring_has_an_address_of_its_own() {
     let mut said: Ring = serde_json::from_value(fixture()["ring"].clone()).unwrap();
-    (said.rows, said.cols, said.square, said.kinds) = (72, 252, (35, 0), "h".repeat(72 * 252));
+    (said.rows, said.cols, said.squares, said.kinds) = (72, 252, vec![(35, 0)], "h".repeat(72 * 252));
     let p = Plan::new(said).unwrap();
     let mut seen = std::collections::HashSet::new();
     for i in 0..p.plots() {
@@ -138,6 +138,7 @@ fn a_ring_whose_letters_do_not_cover_it_is_refused() {
     let said: Ring = serde_json::from_value(fixture()["ring"].clone()).unwrap();
     assert!(Plan::new(said.clone()).is_some());
     assert!(Plan::new(Ring { kinds: "h".repeat(said.kinds.len() - 1), ..said.clone() }).is_none(), "a letter short");
-    assert!(Plan::new(Ring { square: (99, 0), ..said.clone() }).is_none(), "a square off the ring");
+    assert!(Plan::new(Ring { squares: vec![(3, 0), (99, 0)], ..said.clone() }).is_none(), "a square off the ring");
+    assert!(Plan::new(Ring { squares: Vec::new(), ..said.clone() }).is_none(), "no square to walk to");
     assert!(Plan::new(Ring { rows: 0, kinds: String::new(), ..said }).is_none(), "no rows");
 }

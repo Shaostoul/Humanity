@@ -522,7 +522,7 @@ fn a_home_you_have_not_come_to_says_how_long_it_is_kept() {
             draw_server(ui, &theme, &starts, Some(&answer), false);
         }))
         .join(" ")
-        .contains("it is free again")
+        .contains("Visit it in the game within")
     };
     assert_eq!([Some(28), Some(1), None].map(says), [true, true, false]);
 }

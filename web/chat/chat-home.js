@@ -13,7 +13,7 @@
 //
 // Nobody is told who lives where (plan 3.11): the server answers about the asker's own plot and
 // gives counts, and this window reads only those fields of the answer (`plot`, `starts`, `chose`,
-// `refused`, `message`), so nothing else an answer carried could reach the screen.
+// `kept_days`, `refused`, `message`), so nothing else an answer carried could reach the screen.
 //
 // Transport: the chat's own signed-in socket, as chat-fleet.js. Sends `game_home_request` (where do I
 // live, what is free) and `game_choose_home` {start} (give me a home of this kind, while I hold none);
@@ -93,6 +93,7 @@
       plot: plot,
       starts: starts,
       chose: game.chose === true,
+      kept_days: Number.isInteger(game.kept_days) && game.kept_days > 0 ? game.kept_days : 0,
       refused: text(game.refused),
       message: text(game.message)
     };
@@ -117,7 +118,7 @@
   // was shown before, so the choices do not vanish under its sentence.
   function merged(answer, before) {
     if (answer.refused && !answer.plot && !answer.starts.length && before) {
-      return { plot: before.plot, starts: before.starts, chose: false, refused: answer.refused, message: answer.message };
+      return { plot: before.plot, starts: before.starts, chose: false, kept_days: before.kept_days, refused: answer.refused, message: answer.message };
     }
     return answer;
   }
@@ -280,6 +281,8 @@
           body.appendChild(el('p', 'gameadmin-hint', T('where_you_live.none_offered')));
         }
       }
+      // A home its person has not come to yet, and one picked here: how long it is kept.
+      if (shown.kept_days && (shown.plot || shown.starts.length)) body.appendChild(el('p', 'gameadmin-hint', i18n.tn('home_map.kept', shown.kept_days)));
       if (shown.refused) status = (i18n.getLanguage() === 'en' && shown.message) || T('where_you_live.refused_' + shown.refused);
       else if (shown.chose && shown.plot) status = T('where_you_live.chosen');
     }

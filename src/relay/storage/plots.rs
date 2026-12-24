@@ -35,6 +35,7 @@
 //! endpoint lists who lives where.
 
 use super::{now_millis, Storage};
+use humanity_ship::starts::HomeCounts;
 use rusqlite::{params, Connection, OptionalExtension};
 use std::collections::HashSet;
 
@@ -65,14 +66,6 @@ pub struct Held {
     pub since: i64,
     /// Its person has been aboard.
     pub came: bool,
-}
-
-/// How many homes and bunks of a ship are taken, and how many people wait for one.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct HomeCounts {
-    pub homes: i64,
-    pub bunks: i64,
-    pub waiting: i64,
 }
 
 /// What came of asking to move house ([`Storage::move_plot`]).
@@ -281,8 +274,8 @@ impl Storage {
         self.with_conn(|conn| conn.execute("DELETE FROM game_plots WHERE world_id = ?1 AND came = 0 AND assigned_at < ?2", params![world, before_ms]))
     }
 
-    /// The totals of `world` on `day` (days since 1970), written down as that day's, and how much each has grown in the
-    /// `back` days before it. With no day so long ago, everything is new.
+    /// The totals of `world` on `day` (days since 1970), written down as that day's, and how much each has grown since
+    /// `back` days before it, or since they were first counted when that is less long ago.
     pub fn count_homes(&self, world: &str, day: i64, back: i64) -> Result<(HomeCounts, HomeCounts), rusqlite::Error> {
         self.with_conn_mut(|conn| {
             let tx = conn.transaction()?;
@@ -294,18 +287,22 @@ impl Storage {
                 params![world],
                 row,
             )?;
+            // What there was when the counting began is the day before's.
+            tx.execute(
+                "INSERT INTO game_homes_by_day (world_id, day, homes, bunks, waiting)
+                 SELECT ?1, ?2, ?3, ?4, ?5 WHERE NOT EXISTS (SELECT 1 FROM game_homes_by_day WHERE world_id = ?1)",
+                params![world, day - 1, now.homes, now.bunks, now.waiting],
+            )?;
             tx.execute(
                 "INSERT OR REPLACE INTO game_homes_by_day (world_id, day, homes, bunks, waiting) VALUES (?1, ?2, ?3, ?4, ?5)",
                 params![world, day, now.homes, now.bunks, now.waiting],
             )?;
-            let then = tx
-                .query_row(
-                    "SELECT homes, bunks, waiting FROM game_homes_by_day WHERE world_id = ?1 AND day <= ?2 ORDER BY day DESC LIMIT 1",
-                    params![world, day - back],
-                    row,
-                )
-                .optional()?
-                .unwrap_or_default();
+            let then = tx.query_row(
+                "SELECT homes, bunks, waiting FROM game_homes_by_day WHERE world_id = ?1
+                 ORDER BY day <= ?2 DESC, CASE WHEN day <= ?2 THEN -day ELSE day END LIMIT 1",
+                params![world, day - back],
+                row,
+            )?;
             tx.commit()?;
             Ok((now, HomeCounts { homes: now.homes - then.homes, bunks: now.bunks - then.bunks, waiting: now.waiting - then.waiting }))
         })
@@ -515,17 +512,18 @@ mod tests {
     }
 
     /// HOW FAST IT FILLS: each day's last count is kept, and the growth is against the last day counted at least a week
-    /// back, however many days nobody asked. Somebody leaving counts too.
+    /// back, however many days nobody asked, or against what there was when the counting began: homes from before are not
+    /// this week's. Somebody leaving counts too.
     #[test]
     fn the_totals_of_each_day_tell_how_fast_the_ship_fills() {
         let db = temp_db("by_day");
         let c = |homes, bunks, waiting| HomeCounts { homes, bunks, waiting };
         db.claim_plot("ship", "ann", &PLOTS, &PLOTS).unwrap();
-        assert_eq!(db.count_homes("ship", 100, 7).unwrap(), (c(1, 0, 0), c(1, 0, 0)), "nothing was counted before: all of it is new");
+        assert_eq!(db.count_homes("ship", 100, 7).unwrap(), (c(1, 0, 0), c(0, 0, 0)), "Ann was there when the counting began");
         db.wait_for("ship", "cy", WaitFor::Bunk { of: 1 }).unwrap();
         db.wait_for("ship", "dee", WaitFor::List).unwrap();
-        assert_eq!(db.count_homes("ship", 100, 7).unwrap(), (c(1, 1, 1), c(1, 1, 1)), "the same day, counted again");
-        assert_eq!(db.count_homes("ship", 106, 7).unwrap().1, c(1, 1, 1), "six days on, it is all of this week");
+        assert_eq!(db.count_homes("ship", 100, 7).unwrap(), (c(1, 1, 1), c(0, 1, 1)), "the same day, counted again");
+        assert_eq!(db.count_homes("ship", 106, 7).unwrap().1, c(0, 1, 1), "six days on, still this week's");
         db.claim_plot("ship", "bo", &PLOTS, &PLOTS).unwrap();
         db.wait_for("ship", "dee", WaitFor::Nothing).unwrap();
         assert_eq!(db.count_homes("ship", 110, 7).unwrap(), (c(2, 1, 0), c(1, 0, -1)), "against day 100, the last before day 103");
