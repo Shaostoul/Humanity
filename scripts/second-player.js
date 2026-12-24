@@ -1737,7 +1737,7 @@ function ranksLine(welcome) {
 
 /** Log what the relay tells us about pieces, one line each, for a rig to read (the patterns
  *  above): our own builds and take-downs (they carry our req_id), everyone else's, refusals with
- *  their codes and sentence, each frame's list as it arrives, the frames in view with nothing built in them, and a frame leaving our view. With
+ *  their codes and sentence, each frame's list as it arrives, and a frame leaving our view. With
  *  `requests` (`makeRequests`), each message is handed to it first: an answer settles its request,
  *  and one turned away for pace that goes again is logged as that (TOO_SOON_RE), never as the
  *  refusal a rig would read as the answer. Returns the function that stops it. */
@@ -1764,8 +1764,6 @@ function logBuilds(client, log, requests = null) {
       log(`snapshot: ${g.frame} seq ${g.seq} part ${g.part}/${g.parts}, ${pieces.length} piece(s)`);
       for (const p of pieces) log(`snapshot piece: ${pieceText(g.frame, p)}${p.mine ? " (mine)" : ""}`);
     } else if (g.type === "game_view") {
-      const empty = Object.entries(g.empty || {});
-      if (empty.length) log(`in view with nothing built: ${empty.map(([f, seq]) => `${f} seq ${seq}`).join(", ")}`);
       for (const f of Array.isArray(g.gone) ? g.gone : []) log(`frame out of view: ${f}`);
     }
   });

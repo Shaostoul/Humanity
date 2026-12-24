@@ -1078,7 +1078,7 @@ mod tests {
             on_message(&mut Ctx { sb: &mut sb, world: &mut world, data: &data, gui: &mut gui }, &v)
         };
         assert!(route(&FromRelay::Refused { req_id: Some(req), action: Action::Build, reason: Reason::Occupied, why: None, message: "...".into() }));
-        assert!(route(&FromRelay::View { empty: Default::default(), gone: vec!["plot:r0-30-0".into()] }));
+        assert!(route(&FromRelay::View { gone: vec!["plot:r0-30-0".into()] }));
         drop(route);
         assert_eq!(world.query::<&SharedPiece>().iter().count(), 0, "out of view, r0-30-0's piece came down");
         let back = data.get::<Mutex<Vec<humanity_systems::inventory::TransferOp>>>("inventory_transfer_ops").unwrap().lock().unwrap().len();
