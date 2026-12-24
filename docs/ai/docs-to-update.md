@@ -100,6 +100,12 @@ somebody in the shared world, and Attacks not Off in the server's gameplay rules
 alien-invasions.md, FEATURES.md, STATUS.md. Left: docs/admin/SELF-HOSTING.md (a section like the air drill's), docs/user/
 (where drills are explained), data/help/.
 
+### 2026-12-23, films and live streams never flash more than once in a second (visual-effects.md, section 4)
+
+What a person sees: a film that flashes quickly gets darker for a moment, on a wall screen, in the chat, on the Media page
+and on the Watch page, and plays on. Settings, Audio, Videos says why and what is not held yet (patterns inside a film). On the website a
+video that flashes is darker until it is calm, and a GIF that flashes stands still. The help pages on videos and on accessibility want a sentence each.
+
 ### 2026-12-23, every visual effect is a text file, and the game plays them (visual-effects.md)
 
 This takes the place of the entry on the row of particle effects: the guide that one said to wait with is written, and its

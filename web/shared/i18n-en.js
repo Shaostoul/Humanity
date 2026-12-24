@@ -912,6 +912,9 @@ window.HOS_I18N_EN = {
       "from_server_hint": "From {{server}}",
       "image_click": "Image (click to load)",
       "new_divider": "New messages",
+      "picture_dark": "This page cannot check whether this moving picture flashes, most often because it comes from another site. So it is shown darker.",
+      "picture_still": "This moving picture flashes quickly, and fast flashing can cause seizures. So it stands still here.",
+      "picture_still_asked": "This is a moving picture. It stands still because Reduce Motion is on.",
       "pin_mine": "Pin for me",
       "pin_server": "Pin (server)",
       "react": "React",
@@ -3912,7 +3915,7 @@ window.HOS_I18N_EN = {
       "play_mode_creative_desc": "Free building and free materials within your homestead, kept in your character's save. Pair with the Vitals drain slider below (0 pauses survival needs) if you want vitals off. No Dev tools.",
       "play_mode_desc": "Who gets which powers. Applies immediately: building scope, the Dev page, and free materials all follow the mode. When the mode is not Normal, a CREATIVE / DEV tag shows on the HUD so screenshots stay honest.",
       "play_mode_dev": "Dev",
-      "play_mode_dev_desc": "Everything: whole-ship structural editing while you play offline, the Dev spawn and travel page, and every dev toggle. Build edits are written to the game's data files, the default home every new player starts from, instead of your save.",
+      "play_mode_dev_desc": "Everything: whole-ship structural editing while you play offline, the Dev spawn and travel page, and every dev toggle. Build edits are written to the game's data files, the default home every new player starts from, unless you pick your own home on the Home page.",
       "play_mode_normal": "Normal",
       "play_mode_normal_desc": "Survival rules. Resources are consumed, building stays within your homestead, no cheats, and what you build in your home is kept in your character's save. The default.",
       "shared_world_note": "You are in a shared world. Its ship belongs to the server, so here even the Dev mode builds only on your own plot and edits only your home, not the ship's zones, corridors or plots: a ship changed here would no longer match the server's. Offline (Characters > Your Homes) the Dev mode edits the whole ship. The mode tag stays visible on the HUD.",
@@ -4032,6 +4035,8 @@ window.HOS_I18N_EN = {
     "even_loudness": "Even out loudness",
     "even_loudness_hint": "Plays each sound at the same loudness as others of its kind: voices with voices, sound effects with sound effects. A sound recorded too quiet or too loud no longer stands out. Your volume sliders still work on top.",
     "videos": "Videos",
+    "video_flashes_note": "A film or live stream never flashes more than once in a second here. Where it would, its picture is darker for a moment and plays on. You cannot turn this off, because fast flashing can cause seizures. Not held back yet: stripes and patterns inside a film. Moving pictures in web pages stand still in this app. On the website a browser plays the films, and there the first second can have two flashes.",
+    "video_flashes_web_note": "A video that flashes quickly is shown darker here until it is calm again, and a moving picture that flashes stands still. You cannot turn this off, because fast flashing can cause seizures. Not held back: stripes and patterns, and videos of other sites that this page may not read.",
     "video_start": "New videos start at",
     "video_start_hint": "The volume a video starts at when you play it, in chat, on the Files page and on a screen in the world. Each video's own volume bar still turns it up or down.",
     "video_start_last": "My last volume",
@@ -7780,6 +7785,8 @@ window.HOS_I18N_EN = {
     "finish_wall_side_open": "Side facing no room",
     "finish_wall_title": "This wall's finish",
     "keep": {
+      "changes_own": "You are changing your own home.",
+      "changes_shared": "You are changing the home that everyone on this computer starts with.",
       "failed": "Save FAILED: {{error}}",
       "home": "Saved your home.",
       "home_failed": "your home was not saved: {{error}}",
@@ -7790,7 +7797,7 @@ window.HOS_I18N_EN = {
       "no_home_file": "this ship was not assembled from a plot, so it has no home file to save",
       "not_kept": "Not kept: your home did not load from its design (the fallback layout is showing), so outside the Dev mode there is no home of yours to keep these changes in.",
       "not_kept_layout": "Not kept: outside the Dev mode the fallback layout's changes are not saved (your home did not load from its design).",
-      "own_in_dev": "Saved your home in your character's save, because it is your own. Changes to the ship itself were not saved: for those, start the game in Dev mode.",
+      "own_in_dev": "Saved your home in your character's save, because it is your own. Changes to the ship itself were not saved: for those, first pick the home everyone starts with, on the Home page.",
       "ship_machines_failed": "The ship's machines were NOT saved: {{error}}",
       "structure_machines": "Saved home structure + machines.",
       "this_session": "Kept for this session only: \"Start every session from the default home\" is on (Settings > Gameplay), so your next session starts from the default home."
@@ -16428,7 +16435,7 @@ window.HOS_I18N_EN = {
     "house": "House: {{name}}",
     "house_hint": "Shows this house here. Nothing changes until you move in.",
     "intro": "Your house stays as it is until you change it here. The homes around you are each given their own look by the ship.",
-    "look_only": "To pick a house of your own, set the play mode to Creative or Normal: Dev mode builds the home that everyone on this computer starts with.",
+    "look_only": "This is the home that everyone on this computer starts with, so its houses are only shown here. Pick your own home to move into another house or change how it looks.",
     "move_failed": "You can't move into that house here: {{why}}",
     "move_in": "Move into this house",
     "move_in_hint": "Your home becomes this house at once, and everything that stands in it comes along. You can move back the same way.",
@@ -16438,12 +16445,20 @@ window.HOS_I18N_EN = {
       "other": "{{n}} of your things had no room in it, so they stand on the open grass."
     },
     "no_home": "your home isn't on the ship right now.",
-    "other_home": "you have another home of your own in your save, and it would be lost. Set the play mode to Creative or Normal to change that one.",
+    "not_yours": "the home everyone starts with stands on your plot. Pick your own home on the Home page first.",
+    "on_plot": "The home on your plot",
+    "on_plot_own": "Your own home",
+    "on_plot_own_hint": "Puts your own home on your plot, as your save has it, for you to change. If you have none yet, it starts out as a copy of the one everyone starts with.",
+    "on_plot_shared": "The one everyone starts with",
+    "on_plot_shared_hint": "Puts that home on your plot. What you build on it in Dev mode changes it for everyone who starts on this computer. If you have your own home, it stays in your save.",
     "own_work": "You have changed this house in the build editor. The walls, doors and lamps you changed stay behind with it.",
     "reset": "Put it all back as it was built",
     "reset_hint": "Takes away every pick on this card.",
     "roof": "Roof: {{name}}",
     "roof_hint": "Puts this roof on your house.",
+    "stands_failed": "That home can't stand on your plot now: {{why}}",
+    "stands_own": "Your own home stands on your plot now.",
+    "stands_shared": "The home everyone starts with stands on your plot now.",
     "tint": "Paint: {{name}}",
     "tint_hint": "Paints the frames of your doors and windows, the edges of your roof, and any walls or fence that are painted.",
     "title": "How your house looks",
@@ -16456,7 +16471,7 @@ window.HOS_I18N_EN = {
     "rebuilt_toast": "Your home was rebuilt from {{files}}.",
     "ship_not_assembled": "The ship did not assemble, so the old default home is showing instead. {{why}}. Your files were kept.",
     "wait_editor": "Saved home files wait until the build editor is closed, so they never change the home under your edits.",
-    "wait_own_home": "Your home here is your own, kept in your save, so the home files in the data folder do not change it. In the Dev play mode the data files are the home.",
+    "wait_own_home": "Your home here is your own, kept in your save, so the home files in the data folder do not change it. In the Dev play mode you can put the home those files make on your plot, from the Home page.",
     "wait_shared": "In a shared world the home and the ship are the server's, so saved home files wait until you play offline."
   },
   "host_node": {
@@ -16714,6 +16729,7 @@ window.HOS_I18N_EN = {
     },
     "pack_soon": "Your pack {{place}} will be gone in {{time}} of play. It holds {{items}}.",
     "pack_take_back": "[{{key}}] Take back your pack ({{items}})",
+    "path_between": "Path between {{a}} and {{b}}",
     "place_aboard": "aboard the ship",
     "place_body": "on {{body}}",
     "place_named": "in {{place}}",
@@ -17405,6 +17421,19 @@ window.HOS_I18N_EN = {
     },
     "close": "Close the 3D view",
     "close_hint": "Stop showing the model here. The file stays where it is."
+  },
+  "tram": {
+    "arrives": "Comes in after {{time}}",
+    "here": "To {{stop}}: here now",
+    "leaves": "Leaves in {{time}}. Its doors shut by themselves.",
+    "next": "To {{stop}}: in {{time}}",
+    "platform": "Trams stop here. The glass doors open once one has come in: walk on, and off again where you want to be.",
+    "to": "Tram to {{stop}}"
+  },
+  "tram_stops": {
+    "fore": "the glass front",
+    "hub": "the hub end",
+    "town": "the town centre"
   },
   "treatment": {
     "ended": "Ended: {{names}}.",
@@ -19573,6 +19602,25 @@ window.HOS_I18N_EN = {
     }
   },
   "ship_rooms": {
+    "commons": {
+      "commons_first_aid": "First-aid room",
+      "commons_glasshouse": "Glasshouse",
+      "commons_green": "The green",
+      "commons_market": "The market",
+      "commons_mending": "Mending room",
+      "commons_mushrooms": "Mushroom room",
+      "commons_shed": "Potting shed",
+      "mess_hall": "Mess hall",
+      "recreation": "Recreation room"
+    },
+    "commons_2": {
+      "mess_hall_2": "South mess hall",
+      "south_first_aid": "First-aid room",
+      "south_green": "The south green",
+      "south_lockers": "Lockers",
+      "south_mending": "Mending room",
+      "south_shed": "Tool shed"
+    },
     "home_pod": {
       "pod_lift": "Lift",
       "pod_printers": "Printers",
@@ -19648,12 +19696,19 @@ window.HOS_I18N_EN = {
   "ship_zones": {
     "commons": "The Commons",
     "commons_2": "The South Commons",
+    "fore_green": "The Fore Green",
+    "fore_platform": "The glass front platform",
+    "fore_station": "The glass front station",
     "home": "your home",
     "home_pod": "Home pod",
+    "hub_green": "The Hub Green",
+    "hub_platform": "The hub end platform",
+    "hub_station": "The hub end station",
     "mall": "The mall",
     "spine": "Main Street",
     "street_n": "Street {{n}}",
     "town_centre": "The town centre",
+    "town_platform": "The town centre platform",
     "town_station": "The central station"
   },
   "skill_families": {
@@ -22694,10 +22749,15 @@ window.HOS_I18N_EN = {
       "stairs_down": "Stairs down to {{place}}, {{distance}}",
       "stairs_up": "Stairs up to {{place}}, {{distance}}",
       "title": "Find",
+      "tram": "Tram to {{place}}, wait and ride about {{minutes}} min",
+      "tram_on": "Stay on this tram to {{place}}, about {{minutes}} min",
+      "tram_stay": "Stay on this tram: what you are looking for is at its next stop.",
+      "tram_stop": "Tram stop",
       "walk": "{{distance}}, about {{minutes}} min on foot",
       "walk_lift": "{{distance}} on foot and by lift, about {{minutes}} min",
       "walk_lift_short": "{{distance}} on foot and by lift, under a minute",
       "walk_short": "{{distance}}, under a minute on foot",
+      "walk_tram": "{{distance}} on foot, the rest by lift and tram, about {{minutes}} min",
       "your_home": "Your home",
       "your_pod": "Your home pod"
     },

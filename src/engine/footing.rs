@@ -189,7 +189,13 @@ impl<'a> Footing<'a> {
                 }
             }
         }
-        let mut floor = highest.or(lowest);
+        // With every room's floor over it (a tram's tunnel under a street), a body stands on what is built
+        // under it before it is lifted to one of those.
+        let built_under = || {
+            let over = |(lo, hi): &&(Vec3, Vec3)| at.x >= lo.x && at.x <= hi.x && at.z >= lo.z && at.z <= hi.z && hi.y <= feet + rise;
+            self.built.iter().filter(over).map(|b| b.1.y).reduce(f32::max)
+        };
+        let mut floor = highest.or_else(built_under).or(lowest);
         let reach = step_from + rise;
         let mut raise = |top: f32| {
             if top <= reach && floor.is_none_or(|f| top > f) {

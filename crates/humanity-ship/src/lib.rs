@@ -47,6 +47,8 @@ pub mod gardens;
 /// windows.
 pub mod greenhouse;
 pub mod home_exterior;
+/// A hedge or a dry-stone wall on a plot's edges, in place of its design's boards.
+pub mod home_fence;
 pub mod home_structure;
 /// Every home of a kind its own: a kind's recipe (data/homes/variety/<kind>.ron) and the picks each
 /// plot is dealt (`plot_looks`; docs/design/home-grid.md section 13).
@@ -71,6 +73,9 @@ mod furniture_fit_tests;
 /// Whose meter a lamp is on, and no dark room in a shared place (2026-12-22).
 #[cfg(test)]
 mod lamps_tests;
+/// Every shared place fills the cells it takes, and its lamps hang in it (2026-12-23).
+#[cfg(test)]
+mod shared_places_tests;
 /// No furniture stands in a doorway, and every room is walked into round its furniture.
 #[cfg(test)]
 mod doorway_tests;
@@ -177,6 +182,8 @@ pub mod test_homes;
 pub mod machines;
 /// Crewed stations: the homestead as a real orbiting, pointed object.
 pub mod station;
+/// The trams on the lower deck: their stops, where each car is at any moment, and the ride.
+pub mod tram;
 
 // Tests of the crates below that reach the ship to do it, moved up from beside their code (the crate
 // split, 2026-10-31, docs/design/crate-split.md): crossing_tests.rs.

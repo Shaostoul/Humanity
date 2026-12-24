@@ -289,10 +289,18 @@ pub fn zone_words(id: &str, label: &str) -> String {
 /// `ship_rooms.<zone>.<room>`, hyphens as underscores (`ship_rooms.town_centre.gs_medbay`).
 /// Keyed by both, because an inner zone's id is only unique within its zone. Every home pod is the
 /// same room under every plot (`ring_plots::HomePod`), so the pods share one set of words:
-/// `ship_rooms.home_pod.<room>` (2026-12-18).
+/// `ship_rooms.home_pod.<room>` (2026-12-18). A room's further parts ("commons-green-part-2") are the
+/// same room, by the same words (2026-12-23).
 pub fn room_key(zone: &str, room: &str) -> String {
+    let room = whole_room(room);
     let zone = if crate::ring_plots::pod_plot(zone).is_some() { "home_pod" } else { zone };
     format!("ship_rooms.{}.{}", zone.replace('-', "_"), room.replace('-', "_"))
+}
+
+/// The room a volume is a part of, by its id: a room that is no plain box is drawn as several
+/// ("commons-green", "commons-green-part-2"), each its own volume and all of them one room.
+pub fn whole_room(id: &str) -> &str {
+    id.find("-part-").map_or(id, |i| &id[..i])
 }
 
 /// The name a person reads for a room a shared zone's builder named (2026-11-21, General
@@ -316,15 +324,22 @@ pub fn room_words(zone: &str, room: &str, label: &str) -> String {
 /// The name a person reads in a corridor between two zones, `a` and `b` being their names
 /// (`zone_words`): "Corridor between First Street and General Services", by the key
 /// `hud.corridor_between`. Until 2026-11-21 the HUD named a corridor by its id ("corridor_4").
+/// Where it is no tube but a walk over `open` ground (`OpenGround`), as every home's front walk is, it is a
+/// path: "Path between your home and Street 17", by `hud.path_between` (2026-12-23).
 /// The server build has no word source and shows no room to anyone; there it is a plain sentence.
-pub fn corridor_words(a: &str, b: &str) -> String {
+pub fn corridor_words(a: &str, b: &str, open: bool) -> String {
     #[cfg(feature = "native")]
     {
-        humanity_core::i18n::tf("hud.corridor_between", &[("a", &a), ("b", &b)])
+        let names: [(&str, &dyn std::fmt::Display); 2] = [("a", &a), ("b", &b)];
+        if open {
+            humanity_core::i18n::tf("hud.path_between", &names)
+        } else {
+            humanity_core::i18n::tf("hud.corridor_between", &names)
+        }
     }
     #[cfg(not(feature = "native"))]
     {
-        format!("Corridor between {a} and {b}")
+        format!("{} between {a} and {b}", if open { "Path" } else { "Corridor" })
     }
 }
 
@@ -416,7 +431,8 @@ mod tests {
             .flat_map(|(_, z)| z.body.zones.iter().map(move |inner| (z.id.clone(), inner.id.clone())))
             .filter_map(|(zone, inner)| {
                 let id = format!("{zone}:{inner}");
-                let room = rooms.iter().find(|r| r.id == id)?;
+                // (A place's own floor reads as the place: `finds::zone_floor`.)
+                let room = rooms.iter().find(|r| r.id == id && !crate::finds::zone_floor(r))?;
                 let key = room_key(&zone, &inner);
                 let ok = humanity_core::i18n::has(&key) && room.display_name == humanity_core::i18n::t_dyn(&key);
                 (!ok).then(|| format!("{id} reads {:?} (key {key})", room.display_name))
@@ -452,19 +468,20 @@ mod tests {
         // The ring's streets read their numbers, by one key, and its spine its name.
         let street = rooms.iter().find(|r| r.id.starts_with("street-")).expect("a street of the ring is a room");
         assert!(street.display_name.starts_with("Street "), "a street reads {:?}", street.display_name);
-        // The corridor from its street to it names both: the street by its number, by one key.
+        // The way from its street to it names both, the street by its number, by one key; over open ground,
+        // so a path (read "Corridor between" until 2026-12-23).
         let street_of = |to: &str| ship.corridors.iter().find(|c| c.to_zone == to).map(|c| c.from_zone.clone()).expect("a corridor runs to it");
         let its_street = zone_words(&street_of("town-centre"), "");
         assert!(its_street.starts_with("Street ") && !its_street.contains('{'), "the town centre's street reads {its_street:?}");
         let corridor = rooms.iter().find(|r| r.display_name.contains("The town centre") && r.id.starts_with("corridor_")).map(|r| r.display_name.clone());
-        assert_eq!(corridor, Some(format!("Corridor between {its_street} and The town centre")));
-        // The home's door corridor names the home as the person reads it (`ship_zones.home`), not
+        assert_eq!(corridor, Some(format!("Path between {its_street} and The town centre")));
+        // The home's front walk, over open ground and no corridor, names the home as the person reads it (`ship_zones.home`), not
         // the editor's "Player Home", and its street.
         let i = ship.corridors.iter().position(|c| ship.is_plot_door(c)).expect("the home's door corridor");
         let p1_street = zone_words(&ship.home_plot().expect("the home is on p1").door.zone, "");
         let door = rooms.iter().find(|r| r.id == format!("corridor_{i}")).map(|r| r.display_name.clone());
-        let named = [format!("Corridor between your home and {p1_street}"), format!("Corridor between {p1_street} and your home")];
-        assert!(door.as_ref().is_some_and(|d| named.contains(d)), "the home's door corridor reads {door:?}");
+        let named = [format!("Path between your home and {p1_street}"), format!("Path between {p1_street} and your home")];
+        assert!(door.as_ref().is_some_and(|d| named.contains(d)), "the home's front walk reads {door:?}");
     }
 
     #[test]
