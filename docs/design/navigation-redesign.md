@@ -10,7 +10,8 @@ white words, the bell's band, the page's tint and the lit word's colour cycle (1
 to the window's edges, every corner's border and the WIP letters along their slant (13.13), the
 clock and a door into the world on the two left corners' bands (13.14), the rest planned (13.8), three questions for the operator still open (13.9). On 2026-12-18 the bell became the
 chat button, opening the chat in a box on any page, and the notices became a place in the chat
-(13.17), on both apps.** Section 10's questions 1 to 4 and
+(13.17), on both apps.** **What this document calls Settings > Appearance, Animations or
+Widgets is the Theme page since 2026-12-23** ([theme-page.md](theme-page.md)). Section 10's questions 1 to 4 and
 6 were decided on 2026-11-30 by the orchestrator on the operator's "we need to get that menu fixed"
 (the doc's own recommendations), not in the operator's own words. First written 2026-11-23 from the
 operator's words on his phone
@@ -103,7 +104,7 @@ The cycle must not keep a phone redrawing at 60 or 120 frames a second. The appr
 - **The website** does the same with a CSS custom-property hue animated by `@keyframes` on the
   compositor (a `filter` free, `background-position` free gradient on the border using a conic
   gradient clipped by `mask`), stepped with `animation-timing-function: steps(48)`, and
-  `@media (prefers-reduced-motion: reduce)` plus the `html[data-motion="off"]` setting give the
+  `data-reduced-motion` on `<html>` (the person's choice, or the device's own while none is made) gives the
   static colour. No JavaScript timer runs.
 
 ## 3. Sizes, accessibility, words
@@ -704,12 +705,12 @@ again when saved, a copy built into the exe, read by the website's generator), g
 **The colours and sizes**, theme tokens in `data/gui/theme.ron` with accessors in `theme.rs` and
 rows in Settings > Appearance ("The four corners"): `realm_life` `#BB5566`, `realm_system`
 `#767676`, `realm_play` `#228833`, `realm_society` `#4477AA` (the operator's red, grey, green and
-blue of 2026-12-14, question 3 and 13.11, in shades that hold white words, 13.12), `realm_chat`
-`#66CCEE` (the chat button's band, 13.12; `realm_bell`, the bell's, until 13.17), `realm_corner_size` (the diagonal style's triangle), and
+blue of 2026-12-14, question 3 and 13.11, in shades that hold white words, 13.12), each with a brighter and a deeper shade beside it since 13.26
+(`realm_life_bright`, `realm_life_deep` and so on), `realm_corner_size` (the diagonal style's triangle), and
 `realm_area_alpha` and `realm_area_depth` (the page's tint, question 2, built early in 13.12). Rung
 3 adds `realm_grow_ms` (13.3). A corner's icon and slanted word are white (`realm_ink`, since
-13.15 a token of its own; it was `text_strong`, which a light theme makes black); the bands, light
-and bright as they are, take the dark ink, the one that reads on them.
+13.15 a token of its own; it was `text_strong`, which a light theme makes black), and black on the bright shades (13.26); the WIP
+badge, bright as it is, takes the dark ink, the one that reads on it.
 
 **The choice.** The Top bar choice (the Menu's last chapter and Settings > Appearance) gains a
 third, "Four corners", on a computer: `nav_top_bar: "Corners"` in config.json. A phone is never
@@ -835,7 +836,8 @@ gives it, is one word in a data file or one colour in Settings:
 - **The realm you are in** has its corner in full colour, its word strong and underlined (since
   13.12 in the menu's colour cycle), and its section's edge in full colour and at the active width
   (13.11; rung 1 drew a line in its colour under the whole top bar); the other three are dimmed
-  toward the bar's colour. Since 13.13 every section's edge is full and at the active width.
+  toward the bar's colour. Since 13.13 every section's edge is full and at the active width, and since
+  13.26 no corner is dimmed: each has its three shades.
 
 Not built yet, as 13.8 plans: the corners as the computer's default with the two rows and Aa removed
 (rung 2), the area colours and growing zones (3), the world (4), one chat (5), the title screen (6),
@@ -970,7 +972,7 @@ What was built:
   instead of under the top menu's rows. Society's section now ends at its corner's word, as Play's
   and System's do. The band's colour is a row in Settings > Appearance. (Since 13.17 the bell is
   the chat button on the same band, `corners::chat_band` and `chat_rect`, `chat_button::chat_button_on`,
-  and the token `realm_chat`, "Chat button band".)
+  and the token `realm_chat`, "Chat button band"; since 13.26 the band is in Society's own colour.)
 - **The page's tint** (`corners::vignette`; since 13.13 it reaches the window's edges and runs
   round the corners' shapes): a colour bleed from the edge ring, the operator's first
   design, in the colour of the realm you are in. The page between the two bars takes the realm's
@@ -1099,7 +1101,8 @@ Checked against the code 2026-12-15: `src/gui/pages/menu/clock.rs` (`words`, `wi
 `src/gui/pages/menu/corners.rs` (`icon_band_width`, `bell_band`, `frame_shapes`,
 `paint_sections`, `bottom_bar`), `src/gui/pages/menu/bar.rs` (`draw`: the breadcrumb's room and
 the clock), `src/gui/pages/calendar.rs` (`show_today`), `src/gui/widgets/icons.rs` (`paint_door`),
-`src/gui/theme.rs` (`realm_clock`, `realm_door`), `src/gui/pages/settings.rs` (their rows).
+`src/gui/theme.rs` and `src/gui/pages/settings.rs` (their two colours, gone since 13.26: each stands on
+its corner's own).
 
 What was built:
 
@@ -1388,8 +1391,7 @@ how it spans the entire bottom?"). Built whole, native first, the website mirror
 
 1. **The chat button, in the bell's place in every top bar.** In the two rows, the corner square
    left of the help button; at the end of the one-row bar; with the four corners, on the band along
-   Society's slanted end (13.12's band, its token renamed `realm_chat`, "Chat button band" in
-   Settings > Appearance). The chat icon, the red pill of notices not opened yet (nothing, the
+   Society's slanted end (13.12's band; in Society's own colour since 13.26). The chat icon, the red pill of notices not opened yet (nothing, the
    number, then 99+), and with none the accent dot while a conversation is unread (13.16); a screen
    reader hears "Chat, 3 notices not opened yet, unread conversations: 2"
    (`widgets/chat_button.rs` `label_with`). Every press: on a page, open the box, or close it; on
@@ -1472,7 +1474,7 @@ Checked against the code 2026-12-18: `src/gui/chat_box.rs` (`button`, `press`, `
 `chat_rect`, `tint`, `vignette`, `chat_colour`), `src/gui/pages/escape_menu.rs` (`chat_button_rect`,
 `chat_slot`, `CORNER_GAP`), `src/engine/frame_ui_run.rs`, `src/gui/bottom_strip.rs`, `src/config.rs`
 (`chat_box`), `crates/humanity-core/src/input/bindings.rs` (`ChatBox`), `data/keybinds.toml`,
-`data/keymaps.ron`, `data/gui/theme.ron` (`realm_chat`); `web/shared/shell.js`, `web/chat/chat-notify.js`,
+`data/keymaps.ron`; `web/shared/shell.js`, `web/chat/chat-notify.js`,
 `web/chat/chat-ui.js`, `web/chat/layout.css`, `web/chat/phone.css`, `data/keybindings/web.json`.
 
 Tests: `chat_box_tests.rs` (the button opens the box and its corner closes it; the key, and Back on
@@ -1610,8 +1612,7 @@ second proposal (the top left without the Menu button and the path, mocked on hi
 which the orchestrator read as his go-ahead.
 
 1. **With the corners the top bar holds Back and Forward alone**, each half as wide again as it is
-   tall (`bar.rs` `ARROW_WIDE`, 1.5; the website's rule says the same), its arrow square in the
-   middle. No Menu button and no path: Life's section ends just after Forward, and the clock stands
+   tall, its arrow square in the middle (since 13.29 each a slanted band after the clock). No Menu button and no path: Life's section ends just after Forward, and the clock stands
    on its slanted end as before (it now fits down to narrower windows, the path's room being free).
 2. **Where you are** is said once each way: the lit corner says the realm (and opens its pages), and
    the page names itself in its own heading. With the corners the Menu page draws no "You are here"
@@ -1657,7 +1658,7 @@ which the orchestrator read as his go-ahead.
      help topic or Library guide tells a person on the corners to press Menu.
 
 Checked against the code 2026-12-18, and 2026-12-19 for points 2 and 6 (`src/gui/pages/menu/mod.rs`
-`list`, `web/pages/menu-app.js` `sayWhere`): `src/gui/pages/menu/bar.rs` (`draw`, `ARROW_WIDE`),
+`list`, `web/pages/menu-app.js` `sayWhere`): `src/gui/pages/menu/bar.rs` (`draw`),
 `src/gui/pages/escape_menu.rs` (`arrow_button`), `src/gui/pages/menu/mod.rs` (`list`),
 `src/gui/pages/menu/corners.rs` (`draw_corners`), `src/gui/pages/menu/realm_buttons.rs` (`opens`),
 `src/gui/navigation.rs` (`Chapter::realm`), `data/gui/navigation.json` (`menu.chapters_after`);
@@ -1759,7 +1760,8 @@ the pages in order of use.
      buttons in the corners' order, two by two: Life top left, System top right, Play bottom left,
      Society bottom right (the data's corners). Each button is in its realm's colour, its icon on the
      side its corner stands and its word in the corners' white ink. The realm listed is lit: full
-     colour, a white outline, its word underlined. The others are dimmed, as unlit corners are. A
+     colour, a white outline, its word underlined. The others are dimmed, as unlit corners are. (Since
+     13.26: the listed one in its bright shade, the others in their own colour.) A
      press lists that realm in place, as a corner does on a computer (`mod.rs` `realm_grid`;
      `menu-app.js`, which replaces the address's #part, so Back still returns to the page under the
      Menu). A phone keeps the Menu's header and its Back.
@@ -1895,6 +1897,8 @@ Tab, pointer, hover and overlap tests over every button; `title_toc_tests.rs`
 
 ### 13.23 Pages folded together, and icons alone (operator, 2026-12-21; the strip built the same day)
 
+(With the four corners the strip of item 3 is tabs in the top bar since 2026-12-23, 13.28.)
+
 Shown 13.22's two pictures, the TV's with every name and the smaller window's with icons, the
 operator: "Oh, I actually like the one with the with small texture. Do you think we could condense
 any of these pages?" Asked whether to fold the app's 45 corner buttons down to 27, by the list below:
@@ -1976,8 +1980,8 @@ The operator, looking at the website's top right corner on Settings:
 Until now the only ways were Settings > App > Language and the first step of chat's first run, both
 under words a person who needs them may not read.
 
-- **Where**: in the System corner's column, the first icon under System, over the lock (13.25: until
-  then the icons stood in a row, where this was right of the WIP badge and left of the lock). With the
+- **Where**: with the four corners, left of the WIP badge on a darker yellow (13.28, 2026-12-23; until
+  then the first icon in System's column, over the lock, and before 13.25 between the two in a row). With the
   two rows it stands left of the button style; with the one-row bar and on a phone, at the right end
   of the Menu page's header, left of the chat button, a tap away under the bar's Menu button.
 - **What it shows**: two scripts side by side, the usual sign for a choice of language. Its list
@@ -2014,10 +2018,10 @@ What a corner opens, which pages it holds and in what order, the folds and their
    corner, up it from a bottom one, the first in the file nearest the corner, so a column reads away
    from its corner. It is as wide as a bar is tall, joined to its corner's section, edged in the
    realm's colour and ended at 45 degrees as the sections are. The page on screen's icon is marked.
-   System's begins with the language button (13.24) and ends with More, which holds the Menu's
-   chapters.
+   System's ends with More, which holds the Menu's chapters (until 13.28 it began with the language
+   button).
 2. **The bars are one row tall and hold little.** Along the top: Life, the clock on its slant, Back and
-   Forward, then at the other end the WIP badge and System. Along the bottom: Play and the door, then the
+   Forward, then at the other end the WIP badge and System (13.28 put more between them). Along the bottom: Play and the door, then the
    chat and Society. The page stands between the two columns and between the two bars.
 3. **The name, then what it does, on one line.** Resting on an icon opens a line in the icon's own row
    at once: its name in bold, then its description, running into the page. On the left it runs right,
@@ -2054,3 +2058,211 @@ Tests: `corners_tests.rs`, `hint_tests.rs`, `language_button_tests.rs`;
 `scripts/tests/corners-web.test.js` (what stands where, and the arithmetic in the app's own numbers),
 `scripts/tests/corners-layout-web.test.js` (a browser: low windows, phones, tablets, and every icon's
 line).
+
+### 13.26 Three shades for each corner, and one drawing of each icon (operator, 2026-12-22; built 2026-12-23)
+
+The operator, shown 13.25's columns, which stood on the bars' near-black:
+
+> We could have the backgrounds be shaded differently. The corner triangle with the main icon is the
+> brightest, then the date area is darker, then the vertical area is darker. That way it's not just
+> black?
+
+1. **Three shades a corner, from bright to dark**, theme values anyone can change
+   (`data/gui/theme.ron`; Settings > Appearance > The four corners):
+
+   | | the corner itself | the piece beside it | its word (its icons a step darker since 13.30) |
+   |---|---|---|---|
+   | token | `realm_<corner>_bright` | `realm_<corner>` | `realm_<corner>_deep` |
+   | Life | `#FFAABB` | `#BB5566` | `#5E2B33` |
+   | System | `#BBBBBB` | `#767676` | `#3B3B3B` |
+   | Play | `#BBCC33` | `#228833` | `#11441A` |
+   | Society | `#66CCEE` | `#4477AA` | `#223B55` |
+
+   The middle one is the corner's colour of before (13.11) and is still what its edge, the tint and the
+   headings are in. The bright ones are Tol's light partners, which the clock's, the door's and the
+   chat button's pieces were in (13.12, 13.14: `realm_clock`, `realm_door`, `realm_chat`, gone now:
+   the piece beside a corner is that corner's own middle shade). The deep one is the middle at half.
+   The WIP badge stays the warning's yellow, and System has no piece of its own beside it.
+2. **The order always holds.** Whatever a person picks, each shade is moved no more than it takes to stay
+   1.8 to 1 brighter than the next, and an ink that could not be read on it turns black or white:
+   words, and icons and names at rest, keep 4.5 to 1 (the main icon is black on the bright shade).
+   The app does so as it draws (`RealmShades`), the website as its `theme.css` is written.
+3. **What was told by the triangle's brightness is told by more.** The corner you are in was the one
+   undimmed triangle; every triangle is bright now, so it is told by its word, underlined and in the
+   menu's colour cycle, and by the tint, as before. The open page's button is filled in the middle shade
+   with a bar of the bright one at the window's side; the button under the pointer is
+   halfway between the word's shade and the open page's, and outlined; the keyboard's ring takes a colour that stands out on each shade.
+4. **A phone's four buttons** are in the middle shade, the one listed in the bright shade.
+5. **One drawing of each icon, for the app and the website.** Side by side, the website's were clear at
+   the size the columns draw them and the app's own were not: a person was a ball in a bowl, the gear a
+   lifebuoy, the server two dashes. Each icon is now a file, `data/gui/icons/<name>.svg`: the app draws
+   it with resvg at the exact pixels it takes, tinted by the theme, and `scripts/gen-icons.js` writes
+   the same files into the website's `web/shared/icons.js`. A file saved shows in the app at once. The
+   app's own drawings stay in the code and stand in where a file is missing.
+
+Code: `src/gui/theme/realm_shades.rs`, `src/gui/theme.rs` (`focus_stroke_on`),
+`src/gui/pages/menu/corners.rs` (`shades`, `band_colour`), `src/gui/pages/menu/realm_buttons.rs`
+(`Ground`, `face`), `src/gui/widgets/icons.rs` (`named`, `Icon`, `painted`),
+`src/gui/widgets/icons/pictures.rs`; `web/shared/theme-values.js`, `scripts/gen-theme-css.js`,
+`scripts/gen-icons.js`, `web/shared/shell.js` (`navPaintRealm`), `web/pages/menu.html`. Checked against
+the code 2026-12-23.
+
+Tests: `realm_shades_tests.rs`, `pictures_tests.rs`, `corners_tests.rs`
+(`each_corner_is_painted_in_its_three_shades`); `scripts/tests/corner-shades-web.test.js`,
+`scripts/tests/icons-web.test.js`.
+
+### 13.27 The pop-up notices come out beside WIP (operator, 2026-12-23)
+
+His words, 2026-12-23:
+
+> "Oh, what if we have the notifications cascade off to the left of the WIP button?"
+
+(The same evening 13.28 put the language button and the bell between the badge and the notices: read
+"the bell" for "the WIP badge" below.)
+
+Until then a notice ("Theme saved", "Your tomatoes are ready to pick") popped up at the bottom middle, over
+the page, each newer one above the last. Between Back and Forward and the WIP badge the top bar is empty
+on every window but a narrow one: 1,800 of his 2,560 points.
+
+1. **The newest slides out from under the WIP badge** to the left along the top bar, in a fifth of a second,
+   and pushes the older ones further left. As one goes, the rest close up toward the badge. Both ends lean
+   as System's section does, so a row of them reads as more of the same bar. It covers nothing of the page.
+2. **Each kind has its icon and its colour**: a check on green, an "i" on orange, a warning sign on red,
+   dark shades with the words at 4.5 to 1 or more.
+3. **A long one is still read whole.** One that does not fit on a line in what is left of the bar stands
+   under it at the same end, wrapped; a short one said after it still takes its place in the bar.
+4. **Reduce motion**: they are there at once and do not slide.
+5. **Where there is no such bar** (the world, the title screen, the other menus, a phone) they stand at the
+   bottom middle as before.
+6. As before they take no click, stay 2.6 seconds (12 for a notice to read or an error), and the same words
+   are never there twice.
+7. **The website's are the same**, by one shared script (`web/shared/notices.js`, `hosNotice(words, kind)`),
+   built 2026-12-23. They took the place of the browser's own boxes (`alert()`, 55 of them), which stop the
+   page until they are pressed, and of the two lines Tasks and Profile had of their own.
+
+He was sent a drawing of two ways the same day: this row, and steps going down from the badge, which cover the
+page's top right.
+
+Code: `src/gui/widgets/toasts.rs`; `src/gui/pages/menu/bar.rs` (`corners_bar` marks the room). Tests:
+`src/gui/widgets/toasts_tests.rs`; pictures `toasts_beside_bell`, `toasts_beside_bell_long`. The website:
+`web/shared/notices.js`, `scripts/tests/notices-web.test.js`.
+
+### 13.28 The top bar holds the page's tabs, the bell and the language button (operator, 2026-12-23)
+
+Two messages, each with a picture of the live website:
+
+> Let's move the other pages to the top to the right of the back/forward arrows. Make sure to put a
+> diagnol border between those. Then that top bar can be for sub pages of pages. Like how you have
+> profile and wallet.
+
+> We need to add the language selector to the left of the WIP button with a darker yellow background.
+> Then to the left of that the notifcation bell with an even dark yellow background while there's a new
+> notification. Black background while no new notification.
+
+So, with the four corners, along the top from the left: Life, the clock, Back and Forward, **the page's
+tabs**, the pop-up notices' room, **the bell**, **the language button**, the WIP badge, System.
+
+1. **The tabs** are the pages folded together (13.23), the strip of its item 3 moved into the bar, so a page
+   is a row taller. Each leans as the clock does and the lines between them, before the first and after the
+   last are the realm's colour, at 45 degrees. The open page's has a bright foot; their grounds fade to the
+   right (13.29; the realm's deep shade for a few hours before). A page that stands alone has none.
+2. **Where they do not fit** before the bell they are icons alone, their names in the line that opens on
+   them; where not even those fit, the strip under the bar is back, for that window. They never push the
+   clock out: the room is measured without them, so the bar does not change from page to page. A phone
+   keeps the strip, a finger tall.
+3. **The two yellows** come from the warning's colour, not from tokens of their own: the language button is
+   it taken down one step, the bell two (each 1.8 to 1 from the last, the measure of 13.26), so a theme that
+   changes the badge changes all three. The icon on each is black or white, whichever reads better.
+4. **The bell** is the deep yellow with a number while a notice waits that has not been opened, else the
+   bar's own near-black, a thin line of the yellow keeping its shape. Pressed, it opens the chat at the
+   Notices, in the box or, on the Chat page, in the page; pressed again it closes them, or goes back. This
+   keeps his choice of 2026-12-18 ("I think the bell should just open chat. Notifications can be a channel
+   in the chat", 13.17): no panel of its own came back.
+5. **The number is said once.** With the corners it is the bell's; the chat button keeps its dot for a
+   conversation unread. With the other top bars, and on a phone, the chat button has both, as before.
+6. **The language button** left System's column, so it is not there twice. In the two rows and on the Menu
+   page it stands where it stood.
+7. **On the website** the chat of a page is not connected until the chat was opened in it, so the bell can
+   only light once it was. A notice that comes while the box is closed waits on the bell (it was counted as
+   seen when the box had been closed on the Notices). For a visitor, whose chat has no Notices, the bell
+   opens and closes the box, and the page in it is alone there, without a top bar of its own.
+
+Code: `src/gui/pages/menu/parts_strip.rs` (`draw_in_bar`, `tabs`, `tab`, `in_bar`),
+`src/gui/pages/menu/bell.rs`, `src/gui/pages/menu/language_button.rs` (`At::Band`),
+`src/gui/pages/menu/corners.rs` (`TopRightBands`, `paint_icon_band`), `src/gui/pages/menu/bar.rs`
+(`corners_bar`), `src/gui/chat_box.rs` (`press_bell`, `notices_show`, `counted`),
+`src/gui/theme/realm_shades.rs` (`warning_steps`); `web/shared/shell.js` (`navPartsPlace`,
+`navCornersTop`, `chatPressBell`), `web/shared/theme-values.js` (`warningCss`), `web/chat/chat-notify.js`
+(`noticesShown`). Checked against the code 2026-12-23.
+
+Tests: `parts_strip_tests.rs`, `bell_tests.rs`, `language_button_tests.rs`, `corners_tests.rs`,
+`realm_shades_tests.rs`; `scripts/tests/top-bar-web.test.js` (a browser), `corners-web.test.js`,
+`corner-shades-web.test.js`, `chat-box-web.test.js`. Pictures: `corners_tabs`, `corners_tabs_dev`,
+`corners_tabs_1280`, `corners_tabs_720`, `corners_tab_hint`, `corners_bell_hint`,
+`toasts_beside_bell`.
+
+### 13.29 The top left fades to the right (operator, 2026-12-23)
+
+Of a picture of the bar's left end (Life, the clock, Back and Forward on black, Profile and Wallet):
+
+> We should have this fade with red like the yellow of the top right corner.
+
+There WIP, the language button and the bell are each a darker yellow than the one before (13.28). So from
+Life's corner the red steps down to the right the same way, with nothing black between:
+
+1. **The clock** keeps Life's own colour, the shade beside the corner (13.26).
+2. **Back and Forward** are slanted bands like the clock's, joined to it and to each other, as wide as the
+   bell's: Life's colour a fifth of the way to black, then two fifths. They are Life's on every page, so they
+   do not change from one to the next. An arrow with nowhere to go sinks into its band and still says why.
+3. **The tabs** follow Forward with no gap, in their own realm's colour, each a fifth darker than the one
+   before, to four fifths at most: where there are more than two, they share that way in equal steps. The
+   lines between them stay (13.28, his "diagnol border"), and the open one has its bright foot and the
+   stronger ink. A page that stands alone ends at Forward.
+4. **What is written** keeps the one ink that reads on Forward's band, the lightest ground a tab comes near,
+   so it reads on every one; under the pointer a tab is lit above them all.
+
+The yellows step 1.8 to 1 each; as many steps as here would be black after two, so these are smaller (1.4
+to 1 with two tabs, still seen at a glance). Every number is a share of the realm's colour, so a theme that
+changes it changes the whole run. The two rows and the phone's bar keep their square arrows.
+
+Code: `src/gui/theme/realm_shades.rs` (`BACK`, `FORWARD`, `LAST`, `faded`, `tab`),
+`src/gui/pages/menu/corners.rs` (`TopLeftBands`), `src/gui/pages/menu/bar.rs` (`arrow_band`),
+`src/gui/pages/menu/parts_strip.rs` (`tab`); `web/shared/theme-values.js` (the same names),
+`web/shared/shell.js` (`navTabFade`, `.hos-band-back`, `.hos-band-forward`, `.hos-bar-tabs`). Checked
+against the code 2026-12-23.
+
+Tests: `realm_shades_tests.rs` (`the_top_bar_fades_to_the_right_and_reads`), `corners_tests.rs`
+(`the_top_left_fades_from_the_clock_to_the_last_tab`), `parts_strip_tests.rs`;
+`scripts/tests/top-bar-web.test.js` (a browser), `corner-shades-web.test.js` (the two apps say the same
+steps). Pictures: `corners_tabs`, `corners_tabs_dev`, `corners_hover_back`, `corners_tab_hint`.
+
+### 13.30 A corner's icons stand on another shade than its word (operator, 2026-12-23)
+
+Of a picture of Life's word and the column under it, one red since 13.26:
+
+> I feel like the vertical section should be darker than the life button red.
+
+And a few minutes later:
+
+> The vertical steps don't have to be darker necessarily. Just different from the life button.
+
+So the word reads as a button of its own and the column as what hangs from it. Drawn four ways on the real
+page (as it was, a step darker, two steps darker, a step lighter), the step darker was chosen: the word
+stands out, the icons read as well as before, and the open page's button, filled in the middle shade, is
+marked more plainly (3.4 to 1 on the column). A step lighter comes near that fill, so the open page would
+hardly show, and it makes the longest piece of the corner the loudest; two steps is nearly the page's black.
+
+1. **The column is its corner's word two fifths of the way to black** (`RealmShades::column`), 1.4 to 1 from
+   the word, the step from Back to Forward (13.29), in all four corners. The word keeps 13.26's deep shade.
+2. **It follows the word's colour**; it is no colour of its own to choose, so the Theme page still has three a
+   corner. A word of pure black has a column of pure black: the corner's edge runs between them and the page.
+3. **An icon at rest** is in the ink that reads on the column; under the pointer a button is lit as the word
+   is, and the open page's button and its bar are as they were (13.26).
+
+Code: `src/gui/theme/realm_shades.rs` (`COLUMN`, `column`), `src/gui/pages/menu/corners.rs` (`column`),
+`src/gui/pages/menu/realm_buttons.rs` (`face`); `web/shared/theme-values.js` (`COLUMN`),
+`web/shared/shell.js` (`.hos-col`, `.hos-corner-page`). Checked against the code 2026-12-23.
+
+Tests: `realm_shades_tests.rs` (`the_column_of_icons_stands_off_its_corners_word`), `corners_tests.rs`
+(`each_corner_is_painted_in_its_shades`), `scripts/tests/corner-shades-web.test.js`. Pictures: `corners`,
+`corners_tabs`, `corners_society`.

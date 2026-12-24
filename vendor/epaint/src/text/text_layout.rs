@@ -140,7 +140,9 @@ pub(crate) fn layout(fonts: &mut FontsImpl, pixels_per_point: f32, job: Arc<Layo
 
     let point_scale = PointScale::new(pixels_per_point);
 
-    let intrinsic_size = calculate_intrinsic_size(point_scale, &job, &paragraphs);
+    // HumanityOS patch (text spacing, vendor/README.md): `lines`, here and in `galley_from_rows`.
+    let lines = fonts.spacing.lines;
+    let intrinsic_size = calculate_intrinsic_size(point_scale, &job, &paragraphs, lines);
 
     let mut elided = false;
     let mut rows = rows_from_paragraphs(paragraphs, &job, pixels_per_point, &mut elided);
@@ -182,7 +184,7 @@ pub(crate) fn layout(fonts: &mut FontsImpl, pixels_per_point: f32, job: Arc<Layo
     }
 
     // Calculate the Y positions and tessellate the text:
-    galley_from_rows(point_scale, job, rows, elided, intrinsic_size)
+    galley_from_rows(point_scale, job, rows, elided, intrinsic_size, lines)
 }
 
 /// Shared context for emitting shaped glyphs into a [`Paragraph`].
@@ -193,6 +195,9 @@ struct ShapingContext {
     font_size: f32,
     line_height: f32,
     extra_letter_spacing: f32,
+
+    /// HumanityOS patch (text spacing, vendor/README.md): after each space, in points.
+    extra_word_spacing: f32,
     section_index: u32,
     font_metrics: StyledMetrics,
     is_first_glyph_in_section: bool,
@@ -303,7 +308,11 @@ fn layout_shaped_run(
         let emitted = as_one_bitmap
             .unwrap_or_else(|| emit_cluster_glyphs(fonts, &shaped, glyph_range, ctx, paragraph));
 
+        let is_space = matches!(run_text.get(byte_range.clone()), Some(" " | "\u{A0}"));
         emit_continuation_glyphs(ctx, paragraph, run_text, byte_range, emitted, face_metrics);
+        if is_space {
+            paragraph.cursor_x_px += ctx.extra_word_spacing * ctx.pixels_per_point;
+        }
     }
 }
 
@@ -679,7 +688,14 @@ fn layout_section(
         .format
         .line_height
         .unwrap_or(font_metrics.row_height);
-    let extra_letter_spacing = section.format.extra_letter_spacing;
+    // HumanityOS patch (text spacing, vendor/README.md): the reader's room on top of the text's own.
+    let own_letter_spacing = section.format.extra_letter_spacing;
+    let extra_letter_spacing = own_letter_spacing + fonts.spacing.letters * font_size;
+    let extra_word_spacing = if format.font_id.family == crate::text::FontFamily::Monospace {
+        0.0
+    } else {
+        fonts.spacing.words * font_size
+    };
 
     let mut paragraph = out_paragraphs.last_mut().unwrap();
     if paragraph.glyphs.is_empty() {
@@ -696,6 +712,7 @@ fn layout_section(
         font_size,
         line_height,
         extra_letter_spacing,
+        extra_word_spacing,
         section_index,
         font_metrics,
         is_first_glyph_in_section: paragraph.glyphs.is_empty(),
@@ -729,6 +746,11 @@ fn layout_section(
         for (run_idx, run) in runs.iter().enumerate() {
             let run_text = &segment[run.byte_range.as_usize()];
             ctx.bidi_level = run.bidi_level;
+            ctx.extra_letter_spacing = if run_text.chars().any(super::unicode::is_cursive) {
+                own_letter_spacing
+            } else {
+                extra_letter_spacing
+            };
             if let Some(raster) = &run.raster {
                 layout_raster_run(&mut ctx, paragraph, run_text, raster);
                 continue;
@@ -760,6 +782,7 @@ fn layout_section(
                 &format.coords,
                 shape_buffer,
                 flags,
+                ctx.extra_letter_spacing != 0.0,
             );
 
             layout_shaped_run(
@@ -815,8 +838,10 @@ fn calculate_intrinsic_size(
     point_scale: PointScale,
     job: &LayoutJob,
     paragraphs: &[Paragraph],
+    lines: f32,
 ) -> Vec2 {
     let mut intrinsic_size = Vec2::ZERO;
+    let mut last_height = 0.0;
     for (idx, paragraph) in paragraphs.iter().enumerate() {
         // Use the precise cursor position instead of `last_glyph.max_x()`,
         // because glyph positions are pixel-snapped but the cursor tracks
@@ -835,7 +860,9 @@ fn calculate_intrinsic_size(
         if idx == 0 {
             height = f32::max(height, job.first_row_min_height);
         }
-        intrinsic_size.y += point_scale.round_to_pixel(height);
+        intrinsic_size.y += point_scale.round_to_pixel(last_height * lines);
+        last_height = point_scale.round_to_pixel(height);
+        intrinsic_size.y += last_height;
     }
     intrinsic_size
 }
@@ -1056,9 +1083,11 @@ fn replace_last_glyph_with_overflow_character(
         .unwrap_or(row.section_index_at_start);
     loop {
         let section = &job.sections[section_index as usize];
-        let extra_letter_spacing = section.format.extra_letter_spacing;
         let family = fonts.family_key(&section.format.font_id.family);
         let font_size = section.format.font_id.size;
+        // HumanityOS patch (text spacing, vendor/README.md)
+        let extra_letter_spacing =
+            section.format.extra_letter_spacing + fonts.spacing.letters * font_size;
 
         let font_metrics =
             fonts.family_metrics(family, pixels_per_point, font_size, &section.format.coords);
@@ -1276,11 +1305,14 @@ fn galley_from_rows(
     mut rows: Vec<PlacedRow>,
     elided: bool,
     intrinsic_size: Vec2,
+    lines: f32,
 ) -> Galley {
     let mut first_row_min_height = job.first_row_min_height;
     let mut cursor_y = 0.0;
+    let mut last_height = 0.0;
 
     for placed_row in &mut rows {
+        cursor_y += point_scale.round_to_pixel(last_height * lines);
         let mut max_row_height = first_row_min_height.at_least(placed_row.height());
         let row = Arc::make_mut(&mut placed_row.row);
 
@@ -1311,6 +1343,7 @@ fn galley_from_rows(
 
         placed_row.pos.y = cursor_y;
         row.size.y = max_row_height;
+        last_height = max_row_height;
 
         cursor_y += max_row_height;
         cursor_y = point_scale.round_to_pixel(cursor_y); // TODO(emilk): it would be better to do the calculations in pixels instead.
@@ -2103,6 +2136,7 @@ fn shape_text(
     coords: &VariationCoords,
     buffer: &mut harfrust::Buffer,
     flags: harfrust::BufferFlags,
+    letters_apart: bool,
 ) {
     let base_font = font_face.shaper_font();
     let tweak = font_face.tweak();
@@ -2130,7 +2164,15 @@ fn shape_text(
     buffer.guess_segment_properties();
 
     let shaper_font = harfrust::ShaperFont::new(font);
-    if let Err(err) = harfrust::shape(&shaper_font, buffer, harfrust::ShapeOptions::new()) {
+    // HumanityOS patch (text spacing, vendor/README.md): letters set apart are not joined into one
+    // drawing (fi, ffl), or those two would stand closer than the rest (CSS Text 3, 8.2).
+    let apart = [
+        harfrust::Feature::new(harfrust::Tag::new(b"liga"), 0, ..),
+        harfrust::Feature::new(harfrust::Tag::new(b"clig"), 0, ..),
+    ];
+    let options =
+        harfrust::ShapeOptions::new().features(if letters_apart { &apart } else { &[] });
+    if let Err(err) = harfrust::shape(&shaper_font, buffer, options) {
         debug_assert!(false, "harfrust failed to shape {text:?}: {err}");
         buffer.clear();
     }

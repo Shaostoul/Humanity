@@ -376,10 +376,10 @@ test("6. the stylesheets draw what the desktop draws", () => {
     assert.ok(/background: var\(--bg-sidebar-dark\)/.test(d) && /padding: 0/.test(d), `${rail}: its dark ground, nothing inside the edge`);
   }
   const left = decls(".sidebar-unified-left .unified-section > .unified-header");
-  assert.ok(/height: 28px/.test(left) && /calc\(r \+ 15\)/.test(left) && /font-weight: 400/.test(left) && /font-size: var\(--text-sm\)/.test(left), "the left headings: 28 px, the section colour 15 brighter, small and regular: " + left);
+  assert.ok(/height: 28px/.test(left) && /calc\(r \+ 15\)/.test(left) && /font-weight: var\(--text-weight\)/.test(left) && /font-size: var\(--text-sm\)/.test(left), "the left headings: 28 px, the section colour 15 brighter, small and regular: " + left);
   assert.ok(/gap: var\(--space-sm\)/.test(decls(".sidebar-unified-left")), "the desktop's item spacing between the sections");
   const right = decls("#right-sidebar .unified-section > .unified-header");
-  assert.ok(/height: 32px/.test(right) && /background: var\(--bg-tertiary\)/.test(right) && /font-weight: 400/.test(right), "the right headings: 32 px in the tertiary colour, regular: " + right);
+  assert.ok(/height: 32px/.test(right) && /background: var\(--bg-tertiary\)/.test(right) && /font-weight: var\(--text-weight\)/.test(right), "the right headings: 32 px in the tertiary colour, regular: " + right);
   const row = decls(".unified-row");
   assert.ok(/font-size: var\(--text-base\)/.test(row) && /var\(--item-padding\)/.test(row), "a person's row: the body size, item_padding in");
   assert.ok(/var\(--status-dot-size\)/.test(decls(".status-dot")), "the presence dot's size is the theme's");

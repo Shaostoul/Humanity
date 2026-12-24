@@ -1,0 +1,6 @@
+<!-- The bell crossed out: its sounds are off. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M24,6 A12,12 0 0 1 36,18 V26 L40,32 H8 L12,26 V18 A12,12 0 0 1 24,6 Z"/>
+  <path d="M18,32 A6,6 0 0 0 30,32"/>
+  <line x1="6" y1="6" x2="42" y2="42"/>
+</svg>

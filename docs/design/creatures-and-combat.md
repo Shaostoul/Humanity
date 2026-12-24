@@ -289,7 +289,7 @@ reaches the person, once a frame after the systems. Everything it goes by is `da
 - **`DamageEvent.by`** is the entity that dealt the damage, so that a blow comes from somewhere.
 - **The picture:** `Camera::hit_shift` moves where the world is drawn from (`drawn_from`, which every pass under
   `src/renderer/` asks), 5 cm at most. `position`, `effective_position` and the ways of looking never change, so
-  the aim, the reach and the walk cannot. Settings > Animations > Camera shake scales it, Reduce motion
+  the aim, the reach and the walk cannot. Theme > Movement > Camera shake scales it, Reduce motion
   takes it away.
 - **The bodies:** a creature leans, gets lighter and falls over as it is drawn (`frame_lists_world.rs`), and it gets
   lighter only if the screen may flash now (`renderer/flash_guard.rs`, three a second for everything); a person
@@ -310,7 +310,7 @@ A guard gun over the mall's service yard. `crates/humanity-systems/src/attack_gu
   `GunNow` in `Attack.guns`, saved with the attack, and it is gone when the attack is.
 - **Its power** is its machine's: `PowerConsumer.enabled`, which `ElectricalSystem` sets, says whether it has any, and it
   writes its own draw there, 350 W while it is on and 20 W otherwise.
-- **Whom it fires at:** the bodies of the attack under way and nobody else, the one nearest the door first, for as long as
+- **Whom it fires at by itself:** the bodies of the attack under way and nobody else, the one nearest the door first, for as long as
   it can see it (`CreatureGround::between`, the floor's walls and shut doors). In a drill a round marks a raider out. It
   holds its fire while the player or any `Creature` that is no `Attacker` is in its line (`GunNow.held_s`).
 - **What it hits:** each round has a chance, the share of its spread the body fills at that distance (`hit_share`); one that
@@ -344,6 +344,7 @@ person's game runs none of it (`AttackGround.runs` is `Told`) and shows what it 
 | Where the attackers near one person are (`attack_seen::Seen`) | bytes, ten times a second, down their own connection | `engine/attackers.rs` |
 | Work asked for, or stopped | `game_attack_work` | `ShipAttacks::work` |
 | Whom somebody struck, with what and when (`Strike`) | `game_attack_strike` | `attack_strikes::Judge` |
+| Which other person somebody struck, and with what (`people_blows::Strike`) | `game_strike_person` | `people_blows::People`; what landed comes back as `game_struck` to whoever is near (`src/engine/people_blows.rs`) |
 | How somebody aims a gun | `game_attack_aim`, ten times a second while they are at it | `ShipAttacks::aim` |
 | Whether somebody has died | `game_attack_down` | `ShipAttacks::down` |
 

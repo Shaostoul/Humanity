@@ -1,0 +1,6 @@
+<!-- The speaker with a cross beside it: no sound. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M22,14 L14,20 H6 V28 H14 L22,34 Z" fill="none"/>
+  <path d="M30,18 L42,30"/>
+  <path d="M42,18 L30,30"/>
+</svg>

@@ -33,7 +33,7 @@
        side panel colour with egui's line round it. */
     #profile-sidebar {
       box-sizing: border-box; width: 210px; flex-shrink: 0; padding: 12px 8px;
-      background: var(--bg-sidebar); border: 1px solid var(--border);
+      background: var(--bg-sidebar); border: var(--line);
     }
     #profile-sidebar > h1 { margin: 0 0 var(--space-md); font-size: var(--text-xl); color: var(--text); line-height: normal; }
     #profile-sidebar > .hos-button { margin-top: var(--space-md); }
@@ -82,27 +82,22 @@
     /* The website's own: the Skills tab, its families down the side and their skills as cards. */
     #skills-app { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
     #domain-sidebar { flex: 0 0 210px; }
-    #domain-sidebar h3 { margin: 0 0 var(--space-xs); font-size: var(--text-sm); font-weight: 400; color: var(--accent); }
+    #domain-sidebar h3 { margin: 0 0 var(--space-xs); font-size: var(--text-sm); font-weight: var(--text-weight); color: var(--accent); }
     #skill-panel { flex: 1 1 320px; min-width: 0; }
     .skill-head { display: flex; align-items: baseline; gap: var(--space-md); }
-    .skill-head h3 { margin: 0; font-size: var(--text-xl); font-weight: 400; color: var(--text); }
+    .skill-head h3 { margin: 0; font-size: var(--text-xl); font-weight: var(--text-weight); color: var(--text); }
     .skill-how { margin: var(--space-sm) 0; font-size: var(--text-sm); color: var(--text-secondary); }
     .skill-how summary { cursor: pointer; color: var(--text); }
     .skill-how p { margin: var(--space-xs) 0; }
     .skill-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: var(--space-sm); }
     .skill-card { display: flex; flex-direction: column; gap: var(--space-sm); font-size: var(--text-sm); color: var(--text-secondary); }
-    .skill-name { margin: 0; font-size: var(--text-base); font-weight: 400; color: var(--text); }
+    .skill-name { margin: 0; font-size: var(--text-base); font-weight: var(--text-weight); color: var(--text); }
     .skill-can { margin: 0 0 0 var(--space-xl); padding: 0; }
     .skill-can.next, .skill-tags, .xp-bar-text { color: var(--text-muted); }
     .skill-can-head { color: var(--text); }
     .xp-bar-wrap { height: 4px; border-radius: 2px; background: var(--border); }
     .xp-bar-fill { height: 100%; border-radius: 2px; background: var(--accent); }
     .skill-card.levelup { border-color: var(--success); }
-    #skill-toast {
-      position: fixed; bottom: calc(60px + var(--hos-bottom-h, 0px)); left: 50%; transform: translateX(-50%);
-      z-index: var(--z-tooltip); opacity: 0; pointer-events: none; transition: opacity 0.25s;
-    }
-    #skill-toast.show { opacity: 1; }
     #skill-people { width: min(420px, calc(100vw - 2 * var(--page-margin))); color: var(--text); }
     #skill-people::backdrop { background: var(--bg); opacity: 0.8; }
     .skill-person { display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-xs) 0; }
@@ -124,8 +119,10 @@
   <script src="/shared/i18n-en.js"></script>
   <script src="/shared/i18n.js"></script>
   <script src="/shared/icons.js"></script>
+  <script src="/shared/notices.js?v=3"></script>
   <script src="/shared/shell.js" data-active="profile"></script>
   <script src="/shared/defaults.js"></script>
+  <script src="/shared/theme-values.js"></script>
   <script src="/shared/settings.js"></script>
   <script src="/shared/eli5.js"></script>
   <!-- Which profile fields a save changed, for Chat to send on top of the server's copy (BUG-195). -->
@@ -467,7 +464,6 @@
             </div>
           </div>
         </div>
-        <div id="skill-toast" class="hos-card" role="status"></div>
       </div>
 
       <!-- ── Social links (2026-11-29, BUG-436) ──
@@ -661,6 +657,6 @@
     </div><!-- /#profile-main -->
   </div><!-- /#profile-app -->
 
-  <script src="/pages/profile-app.js?v=2026122220"></script>
+  <script src="/pages/profile-app.js?v=2026122312"></script>
 </body>
 </html>

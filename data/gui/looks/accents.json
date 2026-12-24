@@ -1,0 +1,11 @@
+{
+  "_note": "Accent colors offered as buttons on the Theme page's Colors, in the desktop app and on the website: the color of buttons, links and whatever is chosen. Pressing one also sets its shade for a button that is pointed at. Its name is theme_page.accents.names.<id> in data/i18n/en.json; without one there, the id is shown. Save the file and the app's page has it at once.",
+  "accents": [
+    { "id": "orange", "color": "#ed8c24" },
+    { "id": "blue", "color": "#4488ff" },
+    { "id": "green", "color": "#44cc66" },
+    { "id": "purple", "color": "#9944ff" },
+    { "id": "red", "color": "#ee4444" },
+    { "id": "pink", "color": "#ee44aa" }
+  ]
+}

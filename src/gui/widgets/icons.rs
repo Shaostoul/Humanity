@@ -1,16 +1,63 @@
-//! Painter-drawn icons for egui.
+//! The app's icons.
 //!
-//! egui's default font has no emoji or icon glyphs. These functions draw
-//! simple geometric icons using the painter API so they render on every
-//! platform without custom fonts.
+//! An icon with a file in `data/gui/icons/` is drawn from it ([`pictures`], 2026-12-22): one drawing
+//! for the app and the website. Every painter below that has one draws the file first and its own
+//! simple geometric shapes only without it (a bare exe, a file that is no picture); the small marks
+//! inside a control (a triangle, a check, a plus, an arrow, three dots) have only their shapes.
+//! None of it is a font's glyph: egui's fonts lack most icons.
 
 use egui::{Color32, Pos2, Rect, Stroke, Vec2};
+
+pub mod look;
+pub mod pictures;
+
+/// Paints one icon in the middle of a square, in one colour.
+pub type Painter = fn(&egui::Painter, Rect, Color32);
+
+/// An icon to paint: its file by name, and the app's own drawing where that is all there is.
+#[derive(Clone)]
+pub struct Icon {
+    file: Option<String>,
+    painted: Option<Painter>,
+}
+
+impl Icon {
+    pub fn paint(&self, painter: &egui::Painter, rect: Rect, color: Color32) {
+        self.paint_as(painter, rect, color, false);
+    }
+
+    /// [`Self::paint`], as the icon of what is `chosen` when it is ([`pictures::paint_as`]).
+    pub fn paint_as(&self, painter: &egui::Painter, rect: Rect, color: Color32, chosen: bool) {
+        if self.file.as_deref().is_some_and(|name| pictures::paint_as(painter, rect, color, name, chosen)) {
+            return;
+        }
+        if let Some(own) = self.painted {
+            own(painter, rect, color);
+        }
+    }
+}
+
+impl From<Painter> for Icon {
+    fn from(own: Painter) -> Self {
+        Self { file: None, painted: Some(own) }
+    }
+}
+
+/// The icon a data file calls `name` (data/gui/navigation.json, data/how_to/categories.json): the
+/// drawing in `data/gui/icons/<name>.svg`, else the app's own ([`painted`]); None when there is neither.
+pub fn named(name: &str) -> Option<Icon> {
+    let (file, own) = (pictures::has(name), painted(name));
+    (file || own.is_some()).then(|| Icon { file: file.then(|| name.to_string()), painted: own })
+}
 
 /// A crescent moon inside `rect` (2026-09-28): the HUD clock's night icon.
 /// The U+263E glyph it replaces is in none of the UI fonts and drew as a box.
 /// A thick arc open to the right: egui fills only convex shapes, and a
 /// crescent is not one, so it is stroked rather than filled.
 pub fn paint_moon(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "moon") {
+        return;
+    }
     let c = rect.center();
     let r = rect.width().min(rect.height()) * 0.5;
     let n = 14;
@@ -27,6 +74,9 @@ pub fn paint_moon(painter: &egui::Painter, rect: Rect, color: Color32) {
 /// in-world banner (widgets/notice_banner.rs); the header's bell became the chat button on
 /// 2026-12-18. Stroked, so it reads at 12 px; the same outline as [`paint_bell_off`].
 pub fn paint_bell(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "bell") {
+        return;
+    }
     let (l, t, w, h) = (rect.left(), rect.top(), rect.width(), rect.height());
     let p = |x: f32, y: f32| Pos2::new(l + w * x, t + h * y);
     let s = Stroke::new((w.min(h) * 0.11).max(1.0), color);
@@ -42,6 +92,9 @@ pub fn paint_bell(painter: &egui::Painter, rect: Rect, color: Color32) {
 /// stroked, its door swung open outward and filled, and the arrow from the left into the doorway.
 /// Stroked lines, so it reads at 12 px.
 pub fn paint_door(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "door") {
+        return;
+    }
     let (l, t, w, h) = (rect.left(), rect.top(), rect.width(), rect.height());
     let p = |x: f32, y: f32| Pos2::new(l + w * x, t + h * y);
     let s = Stroke::new((w.min(h) * 0.1).max(1.0), color);
@@ -57,6 +110,9 @@ pub fn paint_door(painter: &egui::Painter, rect: Rect, color: Color32) {
 /// A bell with a slash through it inside `rect` (2026-10-30): something whose notifications are
 /// muted (a server row in Chat, docs/design/notifications.md). Stroked, so it reads at 12 px.
 pub fn paint_bell_off(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "bell-off") {
+        return;
+    }
     paint_bell(painter, rect, color);
     let (l, t, w, h) = (rect.left(), rect.top(), rect.width(), rect.height());
     let p = |x: f32, y: f32| Pos2::new(l + w * x, t + h * y);
@@ -67,6 +123,9 @@ pub fn paint_bell_off(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// Draw a gear/cog icon inside `rect`.
 pub fn paint_cog(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "settings") {
+        return;
+    }
     let c = rect.center();
     let r = rect.width().min(rect.height()) * 0.5;
     let inner_r = r * 0.55;
@@ -106,6 +165,9 @@ fn frac(rect: Rect, fx: f32, fy: f32) -> Pos2 {
 
 /// Lightning bolt (power). Drawn as two filled triangles forming the classic Z.
 pub fn paint_bolt(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "bolt") {
+        return;
+    }
     let upper = vec![frac(rect, 0.62, 0.05), frac(rect, 0.28, 0.56), frac(rect, 0.52, 0.56)];
     let lower = vec![frac(rect, 0.48, 0.44), frac(rect, 0.72, 0.44), frac(rect, 0.38, 0.95)];
     painter.add(egui::Shape::convex_polygon(upper, color, Stroke::NONE));
@@ -114,6 +176,9 @@ pub fn paint_bolt(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// Water droplet: round bottom + pointed top.
 pub fn paint_droplet(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "droplet") {
+        return;
+    }
     let c = rect.center();
     let w = rect.width().min(rect.height());
     let r = w * 0.30;
@@ -128,6 +193,9 @@ pub fn paint_droplet(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// Flame (heat): a 5-point upward teardrop, distinct from the round droplet.
 pub fn paint_flame(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "flame") {
+        return;
+    }
     let pts = vec![
         frac(rect, 0.5, 0.05),
         frac(rect, 0.74, 0.52),
@@ -140,6 +208,9 @@ pub fn paint_flame(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// Leaf (nutrient/organic): an almond with a center vein.
 pub fn paint_leaf(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "leaf") {
+        return;
+    }
     let pts = vec![
         frac(rect, 0.12, 0.78),
         frac(rect, 0.82, 0.18),
@@ -155,6 +226,9 @@ pub fn paint_leaf(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// Draw a microphone icon inside `rect`.
 pub fn paint_mic(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "mic") {
+        return;
+    }
     let c = rect.center();
     let w = rect.width().min(rect.height());
     let stroke = Stroke::new((w * 0.12).max(1.0), color);
@@ -198,6 +272,9 @@ pub fn paint_mic(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// Draw a right-pointing triangle (collapsed state).
 pub fn paint_triangle_right(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "triangle-right") {
+        return;
+    }
     let c = rect.center();
     let s = rect.width().min(rect.height()) * 0.35;
     let points = vec![
@@ -210,6 +287,9 @@ pub fn paint_triangle_right(painter: &egui::Painter, rect: Rect, color: Color32)
 
 /// Draw a down-pointing triangle (expanded state).
 pub fn paint_triangle_down(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "triangle-down") {
+        return;
+    }
     let c = rect.center();
     let s = rect.width().min(rect.height()) * 0.35;
     let points = vec![
@@ -222,6 +302,9 @@ pub fn paint_triangle_down(painter: &egui::Painter, rect: Rect, color: Color32) 
 
 /// Draw a lock (locked) icon inside `rect`.
 pub fn paint_lock(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "lock") {
+        return;
+    }
     let c = rect.center();
     let w = rect.width().min(rect.height());
     let stroke = Stroke::new((w * 0.1).max(1.0), color);
@@ -251,6 +334,9 @@ pub fn paint_lock(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// Draw an unlock icon inside `rect`.
 pub fn paint_unlock(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "unlock") {
+        return;
+    }
     let c = rect.center();
     let w = rect.width().min(rect.height());
     let stroke = Stroke::new((w * 0.1).max(1.0), color);
@@ -281,6 +367,9 @@ pub fn paint_unlock(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// Draw a speaker/audio icon inside `rect` (sound waves emanating right).
 pub fn paint_speaker(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "speaker") {
+        return;
+    }
     let c = rect.center();
     let w = rect.width().min(rect.height());
     let stroke = Stroke::new((w * 0.1).max(1.0), color);
@@ -318,6 +407,9 @@ pub fn paint_speaker(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// Draw a plus icon inside `rect`.
 pub fn paint_plus(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "plus") {
+        return;
+    }
     let c = rect.center();
     let s = rect.width().min(rect.height()) * 0.35;
     let stroke = Stroke::new((s * 0.3).max(1.5), color);
@@ -327,6 +419,9 @@ pub fn paint_plus(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// Draw a right-arrow icon inside `rect` (for "join").
 pub fn paint_arrow_right(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "arrow-right") {
+        return;
+    }
     let c = rect.center();
     let s = rect.width().min(rect.height()) * 0.35;
     let stroke = Stroke::new((s * 0.3).max(1.5), color);
@@ -341,6 +436,9 @@ pub fn paint_arrow_right(painter: &egui::Painter, rect: Rect, color: Color32) {
 /// added (v0.721) because the U+2190 "←" TEXT glyph renders as tofu in the
 /// app font (screenshot-confirmed on the members-row follow badge).
 pub fn paint_arrow_left(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "arrow-left") {
+        return;
+    }
     let c = rect.center();
     let s = rect.width().min(rect.height()) * 0.35;
     let stroke = Stroke::new((s * 0.3).max(1.5), color);
@@ -354,6 +452,9 @@ pub fn paint_arrow_left(painter: &egui::Painter, rect: Rect, color: Color32) {
 /// Three dots one above another inside `rect`: a menu of more choices (the chat's room menu and
 /// message tools on a phone, 2026-11-27). Painted: the font has no glyph for it that does not tofu.
 pub fn paint_dots_vertical(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "dots-vertical") {
+        return;
+    }
     let c = rect.center();
     let s = rect.width().min(rect.height());
     let r = (s * 0.09).max(1.5);
@@ -365,6 +466,9 @@ pub fn paint_dots_vertical(painter: &egui::Painter, rect: Rect, color: Color32) 
 /// Draw a double-headed (both-ways) arrow inside `rect` — the "mutual
 /// follow" badge (v0.721). Heads on both ends of one shaft.
 pub fn paint_arrow_both(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "arrow-both") {
+        return;
+    }
     let c = rect.center();
     let s = rect.width().min(rect.height()) * 0.35;
     let stroke = Stroke::new((s * 0.3).max(1.5), color);
@@ -380,6 +484,9 @@ pub fn paint_arrow_both(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// Draw a person/user icon inside `rect` (head circle + body arc).
 pub fn paint_person(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "user") {
+        return;
+    }
     let c = rect.center();
     let w = rect.width().min(rect.height());
 
@@ -421,12 +528,15 @@ pub fn icon_button(ui: &mut egui::Ui, size: f32) -> (Rect, egui::Response) {
 // distinguishable at 12-14 px and theme-color-able. Crisp at any DPI
 // because they're vector primitives going straight to the GPU.
 //
-// `paint_nav_icon` is the central router — match the page enum to a
-// small painter call. Adding a new nav target? Add one match arm + one
-// paint helper and you're done.
+// Since 2026-12-22 these are the stand-ins: each draws its file in data/gui/icons/ (one drawing for
+// both apps, `pictures`) and its own shapes only where there is none. Adding a new nav target? Add its
+// SVG file and its name in data/gui/navigation.json.
 
 /// Speech bubble — Chat.
 pub fn paint_chat(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "chat") {
+        return;
+    }
     let r = rect.width().min(rect.height()) * 0.4;
     let c = rect.center();
     let stroke = Stroke::new((r * 0.18).max(1.0), color);
@@ -443,6 +553,9 @@ pub fn paint_chat(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// Wallet — rectangle with a small coin slot.
 pub fn paint_wallet(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "wallet") {
+        return;
+    }
     let c = rect.center();
     let w = rect.width().min(rect.height());
     let stroke = Stroke::new((w * 0.1).max(1.0), color);
@@ -454,6 +567,9 @@ pub fn paint_wallet(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// Heart — Donate.
 pub fn paint_heart(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "heart") {
+        return;
+    }
     let c = rect.center();
     let w = rect.width().min(rect.height()) * 0.4;
     // Two top circles for the lobes
@@ -471,6 +587,9 @@ pub fn paint_heart(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// Key — Identity.
 pub fn paint_key(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "key") {
+        return;
+    }
     let c = rect.center();
     let w = rect.width().min(rect.height());
     let stroke = Stroke::new((w * 0.1).max(1.0), color);
@@ -486,6 +605,9 @@ pub fn paint_key(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// Scroll / document — Governance.
 pub fn paint_scroll(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "journal") {
+        return;
+    }
     let c = rect.center();
     let w = rect.width().min(rect.height());
     let stroke = Stroke::new((w * 0.08).max(1.0), color);
@@ -500,6 +622,9 @@ pub fn paint_scroll(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// Lifebuoy — Recovery.
 pub fn paint_lifebuoy(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "lifebuoy") {
+        return;
+    }
     let c = rect.center();
     let r = rect.width().min(rect.height()) * 0.4;
     let stroke = Stroke::new((r * 0.18).max(1.0), color);
@@ -516,6 +641,9 @@ pub fn paint_lifebuoy(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// Checklist — Tasks.
 pub fn paint_checklist(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "tasklist") {
+        return;
+    }
     let c = rect.center();
     let w = rect.width().min(rect.height());
     let stroke = Stroke::new((w * 0.1).max(1.0), color);
@@ -536,6 +664,9 @@ pub fn paint_checklist(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// Stairs: three steps rising to the right, How-to (2026-10-23): a procedure is steps.
 pub fn paint_stairs(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "steps") {
+        return;
+    }
     let c = rect.center();
     let w = rect.width().min(rect.height());
     let stroke = Stroke::new((w * 0.1).max(1.0), color);
@@ -555,6 +686,9 @@ pub fn paint_stairs(painter: &egui::Painter, rect: Rect, color: Color32) {
 /// A warning triangle with its mark, outlined: a hazard (How-to, 2026-10-23). Always drawn beside
 /// the hazard's word, never alone.
 pub fn paint_warning(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "warning") {
+        return;
+    }
     let (top, left, right) = warning_corners(rect);
     let w = rect.width().min(rect.height());
     let stroke = Stroke::new((w * 0.09).max(1.0), color);
@@ -564,6 +698,9 @@ pub fn paint_warning(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// The same triangle filled, its mark in `mark`: the gravest hazard (Can kill you if done wrong).
 pub fn paint_warning_filled(painter: &egui::Painter, rect: Rect, color: Color32, mark: Color32) {
+    if pictures::paint(painter, rect, color, "warning-filled") {
+        return;
+    }
     let (top, left, right) = warning_corners(rect);
     painter.add(egui::epaint::PathShape::convex_polygon(vec![top, right, left], color, Stroke::NONE));
     warning_mark(painter, rect, mark);
@@ -585,6 +722,9 @@ fn warning_mark(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// Open box — Inventory.
 pub fn paint_box(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "box") {
+        return;
+    }
     let c = rect.center();
     let w = rect.width().min(rect.height());
     let stroke = Stroke::new((w * 0.1).max(1.0), color);
@@ -600,6 +740,9 @@ pub fn paint_box(painter: &egui::Painter, rect: Rect, color: Color32) {
 /// Picture: a frame holding a mountain and a sun (2026-10-11), the Media page's nav icon and the
 /// mark of a picture tile that has no thumbnail yet.
 pub fn paint_picture(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "image") {
+        return;
+    }
     use egui::epaint::PathShape;
     let c = rect.center();
     let w = rect.width().min(rect.height());
@@ -620,6 +763,9 @@ pub fn paint_picture(painter: &egui::Painter, rect: Rect, color: Color32) {
 /// Apps (2026-10-19): four rounded squares, two by two, the usual mark for "all your apps"; the
 /// Apps page's nav icon (games, HumanityOS's own tools, other programs, help and services).
 pub fn paint_apps(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "apps") {
+        return;
+    }
     let c = rect.center();
     let w = rect.width().min(rect.height());
     let side = w * 0.34;
@@ -634,9 +780,11 @@ pub fn paint_apps(painter: &egui::Painter, rect: Rect, color: Color32) {
 /// Play — a right-pointing filled triangle (the universal "play / start"
 /// glyph). Marks the dedicated nav button that drops into the 3D first-person
 /// game world (operator 2026-06-07: "add a dedicated button for the FPS game
-/// part ... Click Play to start FPS game mode"). FPS mode is GuiPage::None, so
-/// paint_nav_icon routes that variant here.
+/// part ... Click Play to start FPS game mode").
 pub fn paint_play(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "play") {
+        return;
+    }
     use egui::epaint::PathShape;
     let c = rect.center();
     let w = rect.width().min(rect.height());
@@ -655,6 +803,9 @@ pub fn paint_play(painter: &egui::Painter, rect: Rect, color: Color32) {
 /// completed list, 2026-09-27 snapshot review). Painted, it centres on the
 /// rect like every other icon here.
 pub fn paint_check(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "check") {
+        return;
+    }
     let c = rect.center();
     let s = rect.width().min(rect.height()) * 0.32;
     let stroke = Stroke::new((s * 0.35).max(1.2), color);
@@ -669,6 +820,9 @@ pub fn paint_check(painter: &egui::Painter, rect: Rect, color: Color32) {
 /// under it, "a stream on a monitor". Distinct from the bare play triangle
 /// the Play button carries, so the two never read as the same thing.
 pub fn paint_watch(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "watch") {
+        return;
+    }
     use egui::epaint::PathShape;
     let c = rect.center();
     let w = rect.width().min(rect.height());
@@ -701,6 +855,9 @@ pub fn paint_watch(painter: &egui::Painter, rect: Rect, color: Color32) {
 /// House — the Home tab (your homestead). An outlined square body with a
 /// triangular roof.
 pub fn paint_house(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "home") {
+        return;
+    }
     use egui::epaint::PathShape;
     let c = rect.center();
     let w = rect.width().min(rect.height());
@@ -725,6 +882,9 @@ pub fn paint_house(painter: &egui::Painter, rect: Rect, color: Color32) {
 /// Built from a filled band rect + three convex triangle spikes so the fill
 /// is correct (a single concave crown polygon wouldn't tessellate cleanly).
 pub fn paint_crown(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "crown") {
+        return;
+    }
     use egui::epaint::PathShape;
     let c = rect.center();
     let w = rect.width().min(rect.height());
@@ -760,6 +920,9 @@ pub fn paint_crown(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// Map pin — Maps.
 pub fn paint_pin(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "mappin") {
+        return;
+    }
     let c = rect.center();
     let w = rect.width().min(rect.height());
     let r = w * 0.25;
@@ -778,6 +941,9 @@ pub fn paint_pin(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// Shopping bag — Market.
 pub fn paint_bag(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "inventory") {
+        return;
+    }
     let c = rect.center();
     let w = rect.width().min(rect.height());
     let stroke = Stroke::new((w * 0.1).max(1.0), color);
@@ -793,6 +959,9 @@ pub fn paint_bag(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// Hammer — Crafting.
 pub fn paint_hammer(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "hammer") {
+        return;
+    }
     let c = rect.center();
     let w = rect.width().min(rect.height());
     let stroke = Stroke::new((w * 0.12).max(1.0), color);
@@ -808,6 +977,9 @@ pub fn paint_hammer(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// Palette — Studio.
 pub fn paint_palette(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "palette") {
+        return;
+    }
     let c = rect.center();
     let w = rect.width().min(rect.height());
     let stroke = Stroke::new((w * 0.08).max(1.0), color);
@@ -821,6 +993,9 @@ pub fn paint_palette(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// Compass — Onboarding.
 pub fn paint_compass(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "compass") {
+        return;
+    }
     let c = rect.center();
     let r = rect.width().min(rect.height()) * 0.4;
     let stroke = Stroke::new((r * 0.18).max(1.0), color);
@@ -837,6 +1012,9 @@ pub fn paint_compass(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// Robot head — Agents.
 pub fn paint_robot(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "robot") {
+        return;
+    }
     let c = rect.center();
     let w = rect.width().min(rect.height());
     let stroke = Stroke::new((w * 0.1).max(1.0), color);
@@ -852,6 +1030,9 @@ pub fn paint_robot(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// Bar chart — AI Usage.
 pub fn paint_chart(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "chart") {
+        return;
+    }
     let c = rect.center();
     let w = rect.width().min(rect.height());
     let stroke = Stroke::new((w * 0.1).max(1.0), color);
@@ -876,6 +1057,9 @@ pub fn paint_chart(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// Wrench — Tools.
 pub fn paint_wrench(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "wrench") {
+        return;
+    }
     let c = rect.center();
     let w = rect.width().min(rect.height());
     let stroke = Stroke::new((w * 0.13).max(1.0), color);
@@ -890,6 +1074,9 @@ pub fn paint_wrench(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// Bug — BugReport.
 pub fn paint_bug(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "bug") {
+        return;
+    }
     let c = rect.center();
     let w = rect.width().min(rect.height());
     let stroke = Stroke::new((w * 0.1).max(1.0), color);
@@ -908,6 +1095,9 @@ pub fn paint_bug(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// Clipboard — Testing.
 pub fn paint_clipboard(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "clipboard") {
+        return;
+    }
     let c = rect.center();
     let w = rect.width().min(rect.height());
     let stroke = Stroke::new((w * 0.08).max(1.0), color);
@@ -925,6 +1115,9 @@ pub fn paint_clipboard(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// Globe: Websites.
 pub fn paint_globe(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "globe") {
+        return;
+    }
     let c = rect.center();
     let r = rect.width().min(rect.height()) * 0.4;
     let stroke = Stroke::new((r * 0.16).max(1.0), color);
@@ -941,6 +1134,9 @@ pub fn paint_globe(painter: &egui::Painter, rect: Rect, color: Color32) {
 /// Server rack — Relay Control Center. Two stacked units, each with a status
 /// LED on the left, reads as "servers/relays I run".
 pub fn paint_server(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "server") {
+        return;
+    }
     let c = rect.center();
     let w = rect.width().min(rect.height());
     let stroke = Stroke::new((w * 0.08).max(1.0), color);
@@ -963,94 +1159,54 @@ pub fn paint_server(painter: &egui::Painter, rect: Rect, color: Color32) {
     }
 }
 
-/// Router: paint the icon for a given GUI page. Returns true if an icon
-/// was painted, false if the page has no icon assigned (caller can fall
-/// back to a generic placeholder or skip the icon).
-///
-/// Add new nav items here — one match arm + one paint helper above and
-/// the nav bar picks it up automatically.
-pub fn paint_nav_icon(painter: &egui::Painter, rect: Rect, page: crate::gui::GuiPage, color: Color32) -> bool {
-    match nav_icon(page) {
-        Some(paint) => {
-            paint(painter, rect, color);
-            true
-        }
-        None => false,
-    }
-}
-
-/// The painter of `page`'s nav icon, when it has one (2026-10-19: the Apps page's HumanityOS tools
+/// `page`'s icon, by the name the menu file gives it (2026-10-19: the Apps page's HumanityOS tools
 /// draw it on their covers, and leave out the large first letter when there is one).
-pub fn nav_icon(page: crate::gui::GuiPage) -> Option<fn(&egui::Painter, Rect, Color32)> {
+pub fn nav_icon(page: crate::gui::GuiPage) -> Option<Icon> {
     use crate::gui::GuiPage as P;
-    Some(match page {
-        P::Chat        => paint_chat,
-        P::Wallet      => paint_wallet,
-        P::Donate      => paint_heart,
-        P::Profile     => paint_person,
-        P::People      => paint_users,
-        P::Governance  => paint_scroll,
-        // 2026-10-20: the Recovery page became a part of Settings > Account
-        // (paint_lifebuoy is pub and stays for it or another page).
-        P::Tasks       => paint_checklist,
-        // 2026-12-19: the Inventory and Quests pages folded into Play (paint_box and paint_compass
-        // are pub and stay for the named icons below).
-        P::Maps        => paint_pin,
-        P::Market      => paint_bag,
-        // 2026-12-19: the Crafting page became Avatar's Crafting column; paint_hammer stays for
-        // the website's "crafting" icon name below.
-        // v0.1147: Civilization variant merged into Humanity.
-        P::Studio      => paint_palette,
-        // Watch had no arm, so its nav button was an empty square in the
-        // icon-only bar and a gap before the label in the others (2026-09-27
-        // snapshot review).
-        P::Watch       => paint_watch,
-        P::Files       => paint_picture,
-        P::Apps        => paint_apps,
-        // v0.415.0: Onboarding + Play variants removed with their pages.
-        // v0.197.0: Agents + AiUsage variants removed. paint_robot and
-        // paint_chart are kept (other future pages might use them).
-        // v0.1145: Cosmos variant merged into Maps (which pays paint_globe
-        // via its own arm above).
-        P::Settings    => paint_cog,
-        P::RelayControl => paint_server,
-        P::BugReport   => paint_bug,
-        P::Testing     => paint_clipboard,
-        P::Websites     => paint_globe,
-        // Folded carve tabs (v0.363). Humanity's icon IS the brand "H" — the H
-        // is the icon, "Humanity" is the label, so the old separate brand button
-        // is retired (operator: "only have a single H/Humanity page").
-        P::Humanity => paint_humanity,
-        P::Dev      => paint_wrench,
-        // The Cheats page (2026-12-11): the open padlock its category's button draws ("unlock").
-        P::Cheats   => paint_unlock,
-        P::Library  => paint_scroll,
-        P::HowTo    => paint_stairs,
-        // None = FPS game mode; the "Play" nav button carries this page and gets
-        // the play-triangle glyph.
-        P::None     => paint_play,
-        // Avatar, the page the Play button opens (navigation rung 2; Avatar since 2026-12-20): the same
-        // triangle as going in, since the Play button carries it.
-        P::Avatar   => paint_play,
-        P::Homes    => paint_house,
-        // The Humanity row's pages built on 2026-12-17, with the pictures the menu file names.
-        P::Devlog   => paint_refresh,
-        P::Roadmap  => paint_rocket,
-        P::Rules    => paint_info,
-        P::Mission  => paint_star,
+    named(match page {
+        P::Chat => "chat",
+        P::Wallet => "coin",
+        P::Donate => "heart",
+        P::Profile => "profile",
+        P::People => "users",
+        P::Governance => "check",
+        P::Tasks => "tasklist",
+        P::Maps => "map",
+        P::Market => "market",
+        P::Studio => "monitor",
+        P::Watch => "video",
+        P::Files => "image",
+        P::Apps => "apps",
+        P::Settings => "settings",
+        P::RelayControl => "server",
+        P::BugReport => "bug",
+        P::Testing => "clipboard",
+        P::Websites => "website",
+        // The brand "H" is the icon, "Humanity" the label (operator: "only have a single H/Humanity page").
+        P::Humanity => "humanity",
+        P::Dev => "wrench",
+        P::Cheats => "unlock",
+        P::Library => "journal",
+        P::HowTo => "steps",
+        // None is the game itself; Avatar is the page the Play button opens.
+        P::None | P::Avatar => "games",
+        P::Homes => "home",
+        P::Devlog => "refresh",
+        P::Roadmap => "rocket",
+        P::Rules => "info",
+        P::Mission => "star",
         _ => return None,
     })
 }
 
-/// Every icon name [`named`] draws, read from this file's own arms of `named` (the tests and the
-/// gallery snapshot `just snapshot icons_named`), so a name added there is walked with no second
-/// list to keep (2026-12-10).
+/// Every icon name [`painted`] draws, read from this file's own arms of it (the tests), so a name
+/// added there is walked with no second list to keep (2026-12-10).
 #[cfg(test)]
 pub(crate) fn names_in_source() -> Vec<String> {
     let src = std::fs::read_to_string("src/gui/widgets/icons.rs").expect("src/gui/widgets/icons.rs is there");
     // Both found at a line's start, so these two searches never find their own words.
-    let body = &src[src.find("\npub fn named(").expect("named is in icons.rs")..];
-    let body = &body[..body.find("\n        _ => return None").expect("named ends in its catch-all")];
+    let body = &src[src.find("\npub fn painted(").expect("painted is in icons.rs")..];
+    let body = &body[..body.find("\n        _ => return None").expect("painted ends in its catch-all")];
     body.lines()
         .map(str::trim)
         .filter(|l| l.starts_with('"') && l.contains("=>"))
@@ -1058,13 +1214,11 @@ pub(crate) fn names_in_source() -> Vec<String> {
         .collect()
 }
 
-/// The desktop's own picture for an icon NAME of data/gui/navigation.json (navigation rung 2,
-/// 2026-11-03). The file's names are the website's (web/shared/icons.js draws them as SVG); the
-/// desktop keeps its own painted pictures, each the one its page already wore in the single row,
-/// so a category looks on the desktop as it always has. The primary row draws these (the
-/// secondary row is words only, docs/design/navigation.md section 7); a category whose name has
-/// no picture here is refused when the file is read (gui/navigation.rs).
-pub fn named(name: &str) -> Option<fn(&egui::Painter, Rect, Color32)> {
+/// The app's own drawing for an icon NAME of data/gui/navigation.json (navigation rung 2, 2026-11-03),
+/// which stands in for its file in `data/gui/icons/` ([`named`]). The menu file is refused when a
+/// category or a corner names an icon with neither (gui/navigation.rs), so every icon that file names
+/// has its drawing here too: the exe alone, without its data folder, still has its menu.
+pub fn painted(name: &str) -> Option<Painter> {
     Some(match name {
         "humanity" => paint_humanity,
         "games" => paint_play,
@@ -1072,7 +1226,7 @@ pub fn named(name: &str) -> Option<fn(&egui::Painter, Rect, Color32)> {
         "home" => paint_house,
         "apps" => paint_apps,
         "journal" => paint_scroll,
-        "tool" => paint_wrench,
+        "wrench" => paint_wrench,
         "settings" => paint_cog,
         // Cheats (2026-12-11): an open lock, the game's rules unlocked.
         "unlock" => paint_unlock,
@@ -1083,7 +1237,6 @@ pub fn named(name: &str) -> Option<fn(&egui::Painter, Rect, Color32)> {
         "heart" => paint_heart,
         "user" | "profile" => paint_person,
         "globe" | "website" => paint_globe,
-        "network" => paint_server,
         "compass" => paint_compass,
         "inventory" => paint_bag,
         // Stuff (2026-12-10): a cardboard box of your things, unlike the game Inventory's bag.
@@ -1093,11 +1246,11 @@ pub fn named(name: &str) -> Option<fn(&egui::Painter, Rect, Color32)> {
         "tasklist" => paint_checklist,
         "coin" => paint_wallet,
         "bug" => paint_bug,
-        "clip" => paint_clipboard,
-        "pin" => paint_pin,
+        "clipboard" => paint_clipboard,
+        "mappin" => paint_pin,
         "lock" => paint_lock,
         "steps" => paint_stairs,
-        "dev" => paint_robot,
+        "robot" => paint_robot,
         // The menu file's other page icons (2026-12-10, after the title screen's table of contents
         // showed thirteen pages with an empty icon column), each drawn on the website's 48 grid from
         // the same numbers as its SVG; music keeps the note it already wears on Profile's links.
@@ -1123,11 +1276,24 @@ pub fn named(name: &str) -> Option<fn(&egui::Painter, Rect, Color32)> {
         "building" => paint_building,
         // The language button (2026-12-22), drawn on the website's 48 grid from the same numbers.
         "translate" => paint_translate,
+        // The four corners' other bands: the door into the world and the bell.
+        "door" => paint_door,
+        "bell" => paint_bell,
         // Servers, one button for the ones you run and their settings: the website's `network` is two
         // speech bubbles, Chat's sign, so the button names this one.
         "server" => paint_server,
         // Home plans: Your home, Life's corner and it were three of the same house.
         "plan" => paint_plan,
+        // The How-to page's categories (data/how_to/categories.json).
+        "house" => paint_house,
+        "leaf" => paint_leaf,
+        "droplet" => paint_droplet,
+        "hammer" => paint_hammer,
+        "bolt" => paint_bolt,
+        "lifebuoy" => paint_lifebuoy,
+        "wallet" => paint_wallet,
+        // The Theme page (2026-12-23).
+        "palette" => paint_palette,
         _ => return None,
     })
 }
@@ -1138,7 +1304,7 @@ pub fn named(name: &str) -> Option<fn(&egui::Painter, Rect, Color32)> {
 /// here but from its file (`logo_tile`): the four hand-drawn look-alikes of Twitch, YouTube, GitHub
 /// and Discord went when the real logos came (2026-11-29). A test holds every name the file uses to
 /// a picture here (pages/profile_links.rs).
-pub fn social(name: &str) -> Option<fn(&egui::Painter, Rect, Color32)> {
+pub fn social(name: &str) -> Option<Painter> {
     Some(match name {
         "video" => paint_play,
         "chat" => paint_chat,
@@ -1155,6 +1321,9 @@ pub fn social(name: &str) -> Option<fn(&egui::Painter, Rect, Color32)> {
 
 /// A chain link: two rounded links overlapping on a slant, for an address on any site.
 pub fn paint_link(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "link") {
+        return;
+    }
     let (l, t, w, h) = (rect.left(), rect.top(), rect.width(), rect.height());
     let s = Stroke::new((w.min(h) * 0.1).max(1.0), color);
     let p = |x: f32, y: f32| Pos2::new(l + w * x, t + h * y);
@@ -1166,6 +1335,9 @@ pub fn paint_link(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// A music note: a filled head and a stem with a flag.
 pub fn paint_music(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "music") {
+        return;
+    }
     let (l, t, w, h) = (rect.left(), rect.top(), rect.width(), rect.height());
     let s = Stroke::new((w.min(h) * 0.1).max(1.0), color);
     let p = |x: f32, y: f32| Pos2::new(l + w * x, t + h * y);
@@ -1247,6 +1419,9 @@ fn cubic48(g: &impl Fn(f32, f32) -> Pos2, a: (f32, f32), c1: (f32, f32), c2: (f3
 
 /// A shield with a tick in it: the `shield` name (Laws).
 pub fn paint_shield(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "shield") {
+        return;
+    }
     let g = grid48(rect);
     // Flat shoulders from the top point, straight sides, curving in to the point at the bottom.
     let mut outline = vec![g(24.0, 4.0), g(42.0, 12.0), g(42.0, 24.0)];
@@ -1259,6 +1434,9 @@ pub fn paint_shield(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// A rocket, nose up, with a round window, two fins and a flame: the `rocket` name (Ship status).
 pub fn paint_rocket(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "rocket") {
+        return;
+    }
     let g = grid48(rect);
     let s = stroke48(rect, color);
     // The body: the nose curving out to straight sides, then in to a point over the flame.
@@ -1280,6 +1458,9 @@ pub fn paint_rocket(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// A five-pointed star, outlined: the `star` name (Mission). web/shared/icons.js's polygon.
 pub fn paint_star(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "star") {
+        return;
+    }
     let g = grid48(rect);
     let pts = [(24.0, 4.0), (29.0, 18.0), (44.0, 18.0), (32.0, 28.0), (36.0, 42.0), (24.0, 34.0), (12.0, 42.0), (16.0, 28.0), (4.0, 18.0), (19.0, 18.0)];
     painter.add(egui::epaint::PathShape::closed_line(pts.iter().map(|&(x, y)| g(x, y)).collect(), stroke48(rect, color)));
@@ -1287,6 +1468,9 @@ pub fn paint_star(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// An i in a circle: the `info` name (Rules). The circle, the stem, and the dot filled.
 pub fn paint_info(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "info") {
+        return;
+    }
     let g = grid48(rect);
     painter.circle_stroke(g(24.0, 24.0), len48(rect, 18.0), stroke48(rect, color));
     line48(painter, rect, color, &[(24.0, 20.0), (24.0, 34.0)]);
@@ -1296,6 +1480,9 @@ pub fn paint_info(painter: &egui::Painter, rect: Rect, color: Color32) {
 /// A turning arrow, three quarters of a circle with its head at the top: the `refresh` name (the
 /// Devlog, the releases as they come). The SVG's arc from (38, 24) round to (24, 10), and the head.
 pub fn paint_refresh(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "refresh") {
+        return;
+    }
     let g = grid48(rect);
     let mut arc = Vec::new();
     // From the right (0 degrees) clockwise on screen round through the bottom and left to the top.
@@ -1306,12 +1493,18 @@ pub fn paint_refresh(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// A video camera: a box with a lens funnel to its right. The `video` name (Watch).
 pub fn paint_video(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "video") {
+        return;
+    }
     rect48(painter, rect, color, (4.0, 12.0, 26.0, 24.0), 2.0);
     line48(painter, rect, color, &[(30.0, 20.0), (44.0, 12.0), (44.0, 36.0), (30.0, 28.0)]);
 }
 
 /// A screen on a stand: the `monitor` name (Studio).
 pub fn paint_monitor(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "monitor") {
+        return;
+    }
     rect48(painter, rect, color, (6.0, 6.0, 36.0, 28.0), 2.0);
     line48(painter, rect, color, &[(24.0, 34.0), (24.0, 42.0)]);
     line48(painter, rect, color, &[(14.0, 42.0), (34.0, 42.0)]);
@@ -1319,6 +1512,9 @@ pub fn paint_monitor(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// Two people, one in front: the `users` name (Organisations).
 pub fn paint_users(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "users") {
+        return;
+    }
     let g = grid48(rect);
     let s = stroke48(rect, color);
     painter.circle_stroke(g(18.0, 16.0), len48(rect, 8.0), s);
@@ -1334,6 +1530,9 @@ pub fn paint_users(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// A folded map in three panels: the `map` name (Maps).
 pub fn paint_map(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "map") {
+        return;
+    }
     let g = grid48(rect);
     let outline = [(4.0, 8.0), (16.0, 14.0), (32.0, 8.0), (44.0, 14.0), (44.0, 40.0), (32.0, 34.0), (16.0, 40.0), (4.0, 34.0)];
     painter.add(egui::epaint::PathShape::closed_line(outline.iter().map(|&(x, y)| g(x, y)).collect(), stroke48(rect, color)));
@@ -1344,6 +1543,9 @@ pub fn paint_map(painter: &egui::Painter, rect: Rect, color: Color32) {
 /// A shop front: a scalloped awning over a building with a door. The `market` name (Market), unlike
 /// the game Inventory's bag.
 pub fn paint_market(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "market") {
+        return;
+    }
     let g = grid48(rect);
     rect48(painter, rect, color, (6.0, 22.0, 36.0, 22.0), 1.0);
     line48(painter, rect, color, &[(6.0, 22.0), (6.0, 12.0), (42.0, 12.0), (42.0, 22.0)]);
@@ -1357,6 +1559,9 @@ pub fn paint_market(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// A house drawn on a sheet: the `plan` name (Home plans), from the website's SVG on the same 48 grid.
 pub fn paint_plan(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "plan") {
+        return;
+    }
     rect48(painter, rect, color, (4.0, 7.0, 40.0, 34.0), 3.0);
     line48(painter, rect, color, &[(13.0, 25.0), (24.0, 14.0), (35.0, 25.0)]);
     line48(painter, rect, color, &[(17.0, 22.0), (17.0, 34.0), (31.0, 34.0), (31.0, 22.0)]);
@@ -1365,6 +1570,9 @@ pub fn paint_plan(painter: &egui::Painter, rect: Rect, color: Color32) {
 /// A tall building with lit floors and a lower wing: the `building` name (Organisations), from the
 /// website's SVG on the same 48 grid.
 pub fn paint_building(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "building") {
+        return;
+    }
     rect48(painter, rect, color, (8.0, 6.0, 22.0, 38.0), 2.0);
     line48(painter, rect, color, &[(30.0, 20.0), (40.0, 20.0), (40.0, 44.0), (30.0, 44.0)]);
     for y in [14.0, 22.0, 30.0] {
@@ -1375,6 +1583,9 @@ pub fn paint_building(painter: &egui::Painter, rect: Rect, color: Color32) {
 /// Two scripts side by side, the usual sign for a choice of language: the Chinese character for
 /// writing at the upper left and an A at the lower right. The `translate` name (the language button).
 pub fn paint_translate(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "translate") {
+        return;
+    }
     line48(painter, rect, color, &[(15.0, 4.0), (15.0, 10.0)]);
     line48(painter, rect, color, &[(3.0, 10.0), (27.0, 10.0)]);
     line48(painter, rect, color, &[(22.0, 10.0), (18.5, 18.0), (12.5, 25.0), (4.0, 30.0)]);
@@ -1385,6 +1596,9 @@ pub fn paint_translate(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// A pencil on a slant, its tip at the lower left: the `edit` name (Notes).
 pub fn paint_pencil(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "edit") {
+        return;
+    }
     let g = grid48(rect);
     let outline = [(6.0, 42.0), (12.0, 26.0), (36.0, 4.0), (44.0, 12.0), (20.0, 36.0)];
     painter.add(egui::epaint::PathShape::closed_line(outline.iter().map(|&(x, y)| g(x, y)).collect(), stroke48(rect, color)));
@@ -1393,6 +1607,9 @@ pub fn paint_pencil(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// A wall calendar: two rings on top, a header band and a grid of days. The `calendar` name.
 pub fn paint_calendar(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "calendar") {
+        return;
+    }
     rect48(painter, rect, color, (6.0, 8.0, 36.0, 36.0), 3.0);
     for line in [
         [(6.0, 18.0), (42.0, 18.0)],
@@ -1409,6 +1626,9 @@ pub fn paint_calendar(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// A three by three grid: the `grid` name (Calculator's keys).
 pub fn paint_grid(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "grid") {
+        return;
+    }
     rect48(painter, rect, color, (6.0, 6.0, 36.0, 36.0), 2.0);
     for line in [[(6.0, 18.0), (42.0, 18.0)], [(6.0, 30.0), (42.0, 30.0)], [(18.0, 6.0), (18.0, 42.0)], [(30.0, 6.0), (30.0, 42.0)]] {
         line48(painter, rect, color, &line);
@@ -1417,6 +1637,9 @@ pub fn paint_grid(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// A magnifying glass: the `search` name (Performance, where you look into what each frame costs).
 pub fn paint_search(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "search") {
+        return;
+    }
     let g = grid48(rect);
     painter.circle_stroke(g(20.0, 20.0), len48(rect, 14.0), stroke48(rect, color));
     line48(painter, rect, color, &[(30.0, 30.0), (42.0, 42.0)]);
@@ -1424,6 +1647,9 @@ pub fn paint_search(painter: &egui::Painter, rect: Rect, color: Color32) {
 
 /// The sun with its rays, a cloud in front of its lower right: the `weather` name (Planet Tuner).
 pub fn paint_weather(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "weather") {
+        return;
+    }
     let g = grid48(rect);
     let s = stroke48(rect, color);
     painter.circle_stroke(g(16.0, 16.0), len48(rect, 6.0), s);
@@ -1451,6 +1677,9 @@ fn paint_humanity(painter: &egui::Painter, rect: Rect, color: Color32) {
 /// outline (two arcs approximated by a stroked ellipse) with a filled
 /// pupil. Reads as "you can look but not write here."
 pub fn paint_eye(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "eye") {
+        return;
+    }
     let c = rect.center();
     let w = rect.width().min(rect.height());
     let stroke = Stroke::new((w * 0.09).max(1.0), color);
@@ -1486,6 +1715,9 @@ pub fn paint_eye(painter: &egui::Painter, rect: Rect, color: Color32) {
 /// node-graph is the clearest "federated/mesh" metaphor and stays
 /// visually distinct from the eye.
 pub fn paint_federation(painter: &egui::Painter, rect: Rect, color: Color32) {
+    if pictures::paint(painter, rect, color, "federation") {
+        return;
+    }
     let c = rect.center();
     let w = rect.width().min(rect.height());
     let stroke = Stroke::new((w * 0.07).max(1.0), color);

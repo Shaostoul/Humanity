@@ -110,6 +110,7 @@ fn what_a_blow_does_is_the_servers_to_say() {
 /// NOBODY STRIKES FASTER THAN THEIR ARM GOES, however often it is asked; and a message that was held up a little on its way
 /// is let through.
 /// RED 2026-12-23 with nobody held to the wait: "260 in 8 seconds".
+/// Red again 2026-12-23 with all abilities at once.
 #[test]
 fn nobody_strikes_faster_than_their_arm_goes() {
     let mut y = yard();
@@ -123,6 +124,16 @@ fn nobody_strikes_faster_than_their_arm_goes() {
         }
     }
     assert!((10..=11).contains(&landed), "{landed} in 8 seconds");
+    // Nor does anybody get by with many abilities at once: one, then the next when an arm would be ready again.
+    let mut y = yard();
+    let all = ["fireball", "ice_bolt", "lightning_bolt", "smite", "magic_missile"];
+    let at_once = |y: &mut Yard| {
+        let now = y.at_ms;
+        all.iter().filter(|id| y.strike(ADA, at, Some(With::Ability(id.to_string())), now).is_ok()).count()
+    };
+    assert_eq!((at_once(&mut y), at_once(&mut y)), (1, 0));
+    (0..8).for_each(|_| y.step(at));
+    assert_eq!(at_once(&mut y), 1);
     // Evenly, one every 0.8 s; every other one 0.2 s late.
     let mut y = yard();
     for i in 1..=60 {

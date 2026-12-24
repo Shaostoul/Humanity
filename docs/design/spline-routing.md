@@ -912,7 +912,7 @@ hint by i18n key, default on or off, which HUD modes include it, whether it need
 from the rows, so a new category is a row, and a coverage test (like `theme_editor_coverage`) fails
 when a row has no switch. Today's "Sky / map lines" section (orbit rings, constellation figures)
 becomes the AR layer's Sky rows, renamed in the code and config in the same rung (the naming rule);
-their colours stay theme tokens in Appearance.
+their colours stay theme tokens on the Theme page.
 
 ### 16.5 The AR-glasses target
 

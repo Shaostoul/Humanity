@@ -22,8 +22,8 @@ example. Cheats holds none: its page is the whole category.
 
 On a computer the top bar shows them as **two rows**: the categories along the top, and under them
 the pages of the category you are in. You can switch to the one-row bar a phone uses (Back,
-Forward, the **Menu** button and the path of where you are) in **Settings**, **Appearance**, under
-**Top bar**; the Menu page has the same choice under **How buttons show**. Both bars, and the Menu
+Forward, the **Menu** button and the path of where you are) on the **Theme** page, **Menu and
+corners**, under **Top bar**; the Menu page has the same choice under **How buttons show**. Both bars, and the Menu
 page's list of every page, come from the same file.
 
 **The four corners** are a third choice under **Top bar**, on a computer (the website starts with
@@ -34,13 +34,15 @@ Life (no Menu button and no path there: the lit corner already says where you ar
 opens the part's own page: Life opens your Profile, System Settings, Play Avatar and Society
 Humanity. The part's pages stand as icons in a column along the side of the window, down from a top
 corner and up from a bottom one. Resting the pointer on an icon shows its name and what it is for
-(**Settings**, **Appearance**, **How buttons show** can keep the names in view). Pages that belong
-together share one icon, and a row across the top of each goes between them: Planner holds Tasks,
-Calendar and Notes. System's column begins with the language button and ends with More, which opens
+(**Theme**, **Menu and corners**, **How the buttons show** can keep the names in view). Pages that belong
+together share one icon, and slanted tabs in the top bar, right of Back and Forward, go between them:
+Planner holds Tasks, Calendar and Notes (in a narrow window, and on a phone, they are a row under the
+bar). Beside System, from the right: the yellow WIP badge, the language button, and the bell, which is
+yellow while a notice waits. System's column ends with More, which opens
 the list of its pages, ending with Help and How buttons show. Which part and group each page sits
 in, which page each corner opens, the order of the icons and how tall they stand (`icon_height`)
-come from the same file too, under `realms` (below). The language button does not: it is always
-there.
+come from the same file too, under `realms` (below). The language button and the bell do not: they are
+always there.
 
 ## Where the file lives
 
@@ -68,7 +70,7 @@ One entry looks like this:
 - `id`: the entry's name in this file, unique.
 - `label` and `hint`: not words, but **keys** that name words in `i18n/en.json` (the button's
   name, and what it says when you rest the pointer on it). See [Translating HumanityOS](/library#translations).
-- `icon`: the picture's name.
+- `icon`: the picture's name, a file in `data/gui/icons/` without its `.svg`.
 - `page`: the desktop page it opens (`null` when the desktop has none). `section`: a part of that
   page, used only for the Dev page's parts and the world's character picker.
 - `web`: the website's address for it, or `null`.
@@ -103,9 +105,11 @@ Each of the four parts looks like this (shortened):
   say what the corner opens, so change them when you change `page`. (`hint` is the part's own
   words, shown where a press lists its pages: on a phone's Menu, for example.)
 - `colour`: one of `realm_life`, `realm_system`, `realm_play`, `realm_society`, theme colours you
-  can change in **Settings**, **Appearance**, under **The four corners** (or in
-  `data/gui/theme.ron`). A corner's word and icon are white, so pick a colour dark enough to read
-  white on.
+  can change on the **Theme** page, **Menu and corners**, under **The four corners** (or in
+  `data/gui/theme.ron`). Each comes with a brighter shade for the corner itself and a darker one for
+  its name (`realm_life_bright` and `realm_life_deep`, for example); its icons stand on that one made a
+  step darker. Pick what you like: the app keeps
+  the three in order and turns an icon black or white where it could not be read.
 - `items`: the `id`s of entries elsewhere in the file. To move a page to another group, or to
   another part, cut its id from one `items` list and paste it into another. **Every category and
   every item must be in exactly one group**: the file is refused if one is missing or listed twice.
@@ -120,7 +124,7 @@ Each of the four parts looks like this (shortened):
   picture.
 - `label_style`, at the top of `realms`: `level` (the picture in the corner and the word beside
   it) or `diagonal` (the word at 45 degrees on a bigger triangle, whose size is **Corner triangle**
-  in **Settings**, **Appearance**). Save, and the corners change at once.
+  on the **Theme** page, **Menu and corners**). Save, and the corners change at once.
 - `icon_height`, at the top of `realms` (44 as it comes): how tall each page's icon stands in its
   corner's column, where the window is tall enough for them all. On a lower window they stand closer
   together, down to 28, and where even that is too tall the last icon is **More**, which opens the list
@@ -163,11 +167,13 @@ The same way, while the app runs, you can:
 - **Remove an item.** Its page then has no button in the top bar or the Menu page. (In the
   project's own copy a test refuses this: every page must have exactly one place in the file.)
 - **Change a timing** in `timings`: `preview_rest_ms` from 50 to 2000, `preview_leave_ms` from
-  0 to 5000. (To turn the preview off altogether there is a switch in Settings, Appearance.)
-- **Change an icon, or which words an entry uses**, to an icon name or a word key the app
-  already has.
+  0 to 5000. (To turn the preview off altogether there is a switch on the Theme page, Menu and corners.)
+- **Change which words an entry uses**, to a word key the app already has.
+- **Change an icon**, to the name of any file in `data/gui/icons/`. You can open one of those files in
+  Notepad or a drawing program and change the drawing too, or add a file of your own: `README.md` in
+  that folder says what a file may hold. A saved file shows at once.
 - **Change which of the ten colours a category uses.** The colours themselves are theme colours:
-  Settings, Appearance can change each one.
+  Theme, Menu and corners can change each one.
 
 ## What needs a restart, and what needs a developer
 
@@ -183,7 +189,6 @@ same reason: see [Translating HumanityOS](/library#translations).)
 - An eleventh colour. A category's `colour` must be one of the ten: `nav_cat_humanity`,
   `nav_cat_play`, `nav_cat_chat`, `nav_cat_own_life`, `nav_cat_stuff`, `nav_cat_apps`,
   `nav_cat_library`, `nav_cat_dev`, `nav_cat_cheats`, `nav_cat_settings`.
-- A new picture for a category. A category's `icon` must be one the desktop app can draw.
 
 **The website** does not read your data folder. Its menu is written into `web/shared/shell.js`
 by a script, from the project's `data/gui/navigation.json`. Someone running their own copy of the
@@ -208,9 +213,9 @@ entry. The usual causes:
 - A field name the file does not know (a typing mistake in `label`, say).
 - A word key that is not in `en.json`.
 - A `page` the app does not have, or a page or website address in two entries.
-- A `colour` not among the ten, or a category `icon` the desktop cannot draw.
+- A `colour` not among the ten, or an `icon` with no file in `data/gui/icons/`.
 - In `realms`: a category or item in no group, or in two; two parts in one corner; an `items` or `parts` id
-  that is no entry of the file; an `icon` the desktop cannot draw; a group with nothing in it; a `page` that is not in one of that part's
+  that is no entry of the file; an `icon` with no file; a group with nothing in it; a `page` that is not in one of that part's
   own groups; `icon_height` below 28 or above 96.
 - A timing outside its range.
 

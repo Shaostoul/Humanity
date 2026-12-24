@@ -14,7 +14,7 @@
 
 #help-modal {
   background: var(--bg-secondary);
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: var(--radius);
   max-width: 520px;
   width: 90%;
@@ -71,7 +71,7 @@
   display: none;
   position: fixed;
   background: var(--bg-secondary);
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: var(--radius);
   min-width: 150px;
   z-index: var(--z-page-float);
@@ -111,7 +111,7 @@
 
 .profile-modal {
   background: var(--bg-secondary);
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: var(--radius);
   max-width: 480px;
   width: 90%;
@@ -139,7 +139,7 @@
 .profile-modal input[type="text"] {
   width: 100%;
   background: var(--bg-input);
-  border: 1px solid var(--border);
+  border: var(--line);
   color: var(--text);
   padding: var(--space-md) var(--space-lg);
   border-radius: var(--radius-sm);
@@ -174,7 +174,7 @@
 .profile-modal .btn-cancel {
   background: var(--bg-input);
   color: var(--text-muted);
-  border: 1px solid var(--border);
+  border: var(--line);
   padding: 0.45rem 1.2rem;
   border-radius: var(--radius-sm);
   font-size: var(--text-sm);
@@ -215,7 +215,7 @@
   display: inline-block;
   font-size: var(--text-xs);
   background: rgba(255,255,255,0.07);
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: 999px;
   padding: var(--space-xs) var(--space-md);
   color: var(--text-muted);
@@ -297,7 +297,7 @@
 /* ── Pin Bar ── */
 #pin-bar {
   background: var(--bg-secondary);
-  border-bottom: 1px solid var(--border);
+  border-bottom: var(--line);
   padding: var(--space-sm) var(--space-lg);
   font-size: var(--text-sm);
   cursor: pointer;
@@ -319,7 +319,7 @@
 #pin-list {
   display: none;
   background: var(--bg-secondary);
-  border-bottom: 1px solid var(--border);
+  border-bottom: var(--line);
   max-height: 300px;
   overflow-y: auto;
   padding: var(--space-md) var(--space-lg);
@@ -328,7 +328,7 @@
 
 .pin-card {
   background: rgba(255,255,255,0.03);
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: var(--radius);
   padding: var(--space-md) var(--space-lg);
   margin-bottom: var(--space-sm);
@@ -386,7 +386,7 @@
   letter-spacing: 0.05em;
   margin-bottom: var(--space-sm);
   padding-bottom: var(--space-xs);
-  border-bottom: 1px solid var(--border);
+  border-bottom: var(--line);
 }
 .pin-section-header:not(:first-child) { margin-top: var(--space-md); }
 
@@ -397,7 +397,7 @@
   width: min(420px, 90vw);
   height: calc(100vh - var(--hos-bottom-h, 0px));
   background: var(--bg);
-  border-left: 1px solid var(--border);
+  border-left: var(--line);
   z-index: var(--z-page-float);
   display: none;
   flex-direction: column;
@@ -406,7 +406,7 @@
 #thread-panel.open { display: flex; }
 #thread-panel-header {
   padding: var(--space-lg) var(--space-xl);
-  border-bottom: 1px solid var(--border);
+  border-bottom: var(--line);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -448,14 +448,14 @@
 }
 #thread-panel-input {
   padding: var(--space-md) var(--space-lg);
-  border-top: 1px solid var(--border);
+  border-top: var(--line);
   display: flex;
   gap: var(--space-md);
 }
 #thread-panel-input textarea {
   flex: 1;
   background: var(--bg-secondary);
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: var(--radius);
   color: var(--text);
   padding: var(--space-md) var(--space-lg);
@@ -478,14 +478,14 @@
 #search-bar {
   display: none;
   background: var(--bg-secondary);
-  border-bottom: 1px solid var(--border);
+  border-bottom: var(--line);
   animation: noticeFadeIn 0.2s ease;
 }
 #search-bar.open { display: block; }
 #search-bar input {
   flex: 1;
   background: var(--bg-input);
-  border: 1px solid var(--border);
+  border: var(--line);
   color: var(--text);
   padding: var(--space-md) var(--space-lg);
   border-radius: var(--radius-sm);
@@ -508,7 +508,7 @@
   top: 100%;
   left: 0; right: 0;
   background: var(--bg-secondary);
-  border: 1px solid var(--border);
+  border: var(--line);
   border-top: none;
   max-height: 400px;
   overflow-y: auto;
@@ -519,7 +519,7 @@
 .search-result {
   padding: var(--space-md) var(--space-lg);
   cursor: pointer;
-  border-bottom: 1px solid var(--border);
+  border-bottom: var(--line);
   font-size: var(--text-sm);
 }
 .search-result:hover { background: var(--bg-hover); }
@@ -551,7 +551,7 @@
 #search-bar .search-from { flex: 0 1 8rem; }
 #search-bar select {
   background: var(--bg-input);
-  border: 1px solid var(--border);
+  border: var(--line);
   color: var(--text);
   border-radius: var(--radius-sm);
   padding: var(--space-sm);
@@ -579,7 +579,7 @@
   display: none;
   position: fixed;
   background: var(--bg-secondary);
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: var(--radius);
   padding: var(--space-lg);
   z-index: var(--z-page-float);
@@ -608,7 +608,7 @@
 #status-text-input {
   width: 100%;
   background: var(--bg-input);
-  border: 1px solid var(--border);
+  border: var(--line);
   color: var(--text);
   padding: var(--space-sm) var(--space-md);
   border-radius: var(--radius-sm);
@@ -620,7 +620,7 @@
 #status-text-input:focus { border-color: var(--accent); }
 .status-clear-btn {
   background: var(--bg-input);
-  border: 1px solid var(--border);
+  border: var(--line);
   color: var(--text-muted);
   padding: var(--space-sm) var(--space-md);
   border-radius: var(--radius-sm);
@@ -683,14 +683,14 @@
 .gameadmin-toolbar { display: flex; align-items: center; gap: var(--space-md); margin-bottom: var(--space-sm); }
 .gameadmin-refresh-btn {
   background: var(--bg-input); color: var(--text-secondary);
-  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  border: var(--line); border-radius: var(--radius-sm);
   padding: var(--space-xs) var(--space-md); cursor: pointer; font-size: var(--text-sm);
 }
 .gameadmin-refresh-btn:hover { color: var(--text); border-color: var(--text-muted); }
 .gameadmin-count { color: var(--text-muted); font-size: var(--text-sm); }
 .gameadmin-row {
   display: flex; align-items: center; gap: var(--space-md);
-  background: var(--bg-card); border: 1px solid var(--border);
+  background: var(--bg-card); border: var(--line);
   border-radius: var(--radius); padding: var(--space-md) var(--space-lg);
   margin-bottom: var(--space-xs);
 }
@@ -700,7 +700,7 @@
 .gameadmin-row .ga-date { color: var(--text-muted); font-size: var(--text-xs); }
 .gameadmin-unban-btn {
   margin-left: auto; background: var(--bg-input); color: var(--text-muted);
-  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  border: var(--line); border-radius: var(--radius-sm);
   padding: var(--space-xs) var(--space-md); cursor: pointer; font-size: var(--text-sm);
 }
 .gameadmin-unban-btn:hover { color: var(--text); border-color: var(--text-muted); }
@@ -710,7 +710,7 @@
 .gameadmin-refresh-btn.active { color: var(--text); border-color: var(--accent); }
 .gameadmin-clock-if { color: var(--accent); font-size: var(--text-sm); margin: var(--space-xs) 0 var(--space-sm); min-height: 1.2em; }
 .profile-modal #gameadmin-clock-speed { width: 7em; margin-right: var(--space-sm); }
-.gameadmin-refresh-btn:disabled { opacity: 0.5; cursor: default; }
+.gameadmin-refresh-btn:disabled { opacity: var(--off-solid); cursor: default; }
 /* Your fleet ledger (2026-10-04, chat-fleet.js): the headline in the black or the red, and two
    plain tables. Theme tokens only. */
 .fleet-headline { color: var(--text); font-size: var(--text-base); margin: var(--space-md) 0 var(--space-xs); }
@@ -718,7 +718,7 @@
 .fleet-headline.red { color: var(--danger); }
 .fleet-totals { color: var(--text); font-size: var(--text-sm); margin: 0 0 var(--space-xs); white-space: pre-wrap; }
 .fleet-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); margin-bottom: var(--space-sm); }
-.fleet-table td { padding: var(--space-xs) var(--space-sm); color: var(--text); border-bottom: 1px solid var(--border); }
+.fleet-table td { padding: var(--space-xs) var(--space-sm); color: var(--text); border-bottom: var(--line); }
 .fleet-table td.fleet-muted { color: var(--text-muted); }
 .fleet-table td.fleet-used { color: var(--danger); text-align: right; }
 .fleet-table td.fleet-given { color: var(--success); text-align: right; }
@@ -743,12 +743,12 @@
 .vmodal .vmodal-action {
   display: block; width: 100%; text-align: left;
   background: var(--bg-input); color: var(--text);
-  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  border: var(--line); border-radius: var(--radius-sm);
   padding: var(--space-xs) var(--space-md); margin: 3px 0;
   font-size: var(--text-sm); cursor: pointer;
 }
 .vmodal .vmodal-action:hover { border-color: var(--text-muted); background: var(--bg-hover); }
-.vmodal .vmodal-action:disabled { opacity: 0.45; cursor: not-allowed; }
+.vmodal .vmodal-action:disabled { opacity: var(--off-solid); cursor: not-allowed; }
 .vmodal .vmodal-action.vmodal-danger { color: var(--danger); }
 .vmodal .vmodal-slider { display: flex; align-items: center; gap: var(--space-sm); margin: var(--space-xs) 0; }
 .vmodal .vmodal-slider label { font-size: var(--text-sm); color: var(--text-secondary); min-width: 52px; }

@@ -1441,7 +1441,7 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
             log::info!("Showcase: {verb} -> {on}");
         }
     }
-    // {"camera_shake":"0.5"}: Settings > Animations > Camera shake, 0 to 1. {"hit":"taken,0.1"}: feel one
+    // {"camera_shake":"0.5"}: Theme > Movement > Camera shake, 0 to 1. {"hit":"taken,0.1"}: feel one
     // hit now, of that share of full health, from 2 m ahead: taken, given, missed, died, door_hit,
     // door_gave, step or shot (engine/hit_feel.rs). Nobody is hurt.
     if let Some(v) = grab("camera_shake").and_then(|v| v.parse::<f32>().ok()) {

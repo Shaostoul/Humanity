@@ -629,6 +629,7 @@ impl Visuals {
                 color_transfer_function,
                 font_hinting,
                 subpixel_binning,
+                spacing: _, // HumanityOS patch (text spacing, vendor/README.md)
             } = text_options;
 
             color_transfer_function_ui(ui, color_transfer_function);

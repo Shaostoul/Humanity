@@ -676,6 +676,8 @@ pub(crate) struct EngineState {
     pub(crate) stock_pile_cache: (crate::engine::home_reuse::StockKey, Vec<(glam::Vec3, bool, usize)>),
     /// Animal in reach + look cone (v0.751): drives the "[E] collect" prompt.
     pub(crate) targeted_livestock: Option<hecs::Entity>,
+    /// Another person a swing or an ability goes for before it (combat::faced_person).
+    pub(crate) targeted_person: Option<hecs::Entity>,
     /// E pressed on a targeted animal; the frame bridge settles the collect.
     pub(crate) pending_livestock_harvest: Option<hecs::Entity>,
     /// Placeholder animal bodies: one lazy unit box + a material per tint.

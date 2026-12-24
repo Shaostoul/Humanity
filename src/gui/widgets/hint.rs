@@ -4,7 +4,7 @@
 //!
 //! The words come from `data/i18n/en.json` by KEY (a hint is words like any
 //! other, so it is translated like any other), and the person's hint mode
-//! (Settings > Appearance, `HintDisplay`) decides whether they show: Full and
+//! (Settings > Basics, `HintDisplay`) decides whether they show: Full and
 //! Hover show them, Off hides them for someone who knows the app. The website's
 //! twin is `data-i18n-tip` / `data-tip-desc` read by `web/shared/shell.js`.
 //!
@@ -14,7 +14,7 @@
 //! use crate::gui::widgets::hint::Hint;
 //! ui.button(t("notes.new")).hint("notes.new_hint");                 // any Response
 //! Button::primary(t("notes.save")).hint("notes.save_hint").show(ui, theme);
-//! with_hint(ui, "settings.nav_preview_desc", |ui| widgets::toggle(ui, theme, label, &mut v));
+//! with_hint(ui, "theme_page.corners.nav_preview_desc", |ui| widgets::toggle(ui, theme, label, &mut v));
 //! ```
 //!
 //! **A control that shows no words opens its hint with its name, in bold** (operator, 2026-12-22:

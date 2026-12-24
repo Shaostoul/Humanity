@@ -117,7 +117,7 @@ function renderDeviceList(devices) {
   container.innerHTML = '';
   devices.forEach(d => {
     const div = document.createElement('div');
-    div.style.cssText = 'padding:var(--space-xl);margin-bottom:var(--space-md);background:var(--bg-secondary);border-radius:var(--radius);border:1px solid var(--border);';
+    div.style.cssText = 'padding:var(--space-xl);margin-bottom:var(--space-md);background:var(--bg-secondary);border-radius:var(--radius);border:var(--line);';
     const keyShort = d.public_key.substring(0, 16) + '…';
     const statusDot = d.is_online ? '🟢' : '⚫';
     const currentBadge = d.is_current ? ' <span style="color:var(--accent);font-size:0.7rem">' + i18n.html('chat.key_web.this_device') + '</span>' : '';
@@ -132,7 +132,7 @@ function renderDeviceList(devices) {
         <input type="text" value="${(d.label || '').replace(/"/g, '&quot;')}"
                placeholder="${i18n.html('chat.key_web.device_label_placeholder')}"
                maxlength="32"
-               style="flex:1;font-size:0.8rem;padding:var(--space-xs) var(--space-md);background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text)"
+               style="flex:1;font-size:0.8rem;padding:var(--space-xs) var(--space-md);background:var(--bg);border:var(--line);border-radius:var(--radius-sm);color:var(--text)"
                ${hosOn.attr('change', `labelDevice(${hosArg(d.public_key)}, this.value)`)}>
         ${!d.is_current ? `<button ${hosOn.attr('click', `revokeDevice(${hosArg(d.public_key.substring(0, 8))})`)}
                 style="font-size:0.75rem;padding:var(--space-xs) var(--space-xl);background:var(--danger);border:none;border-radius:var(--radius-sm);color:#fff;cursor:pointer"
@@ -153,7 +153,7 @@ async function openLinkDeviceModal() {
   const name = (typeof myName !== 'undefined' && myName) || localStorage.getItem('humanity_name') || 'user';
   const data = await exportIdentityJSON(name);
   if (!data) {
-    alert(i18n.t('identity.unlock.needed'));
+    hosNotice(i18n.t('identity.unlock.needed'), 'error');
     return;
   }
   const json = JSON.stringify(data, null, 2);
@@ -168,16 +168,16 @@ async function openLinkDeviceModal() {
   overlay.id = 'link-device-overlay';
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:calc(var(--z-shade) + 1);display:flex;align-items:center;justify-content:center;padding:var(--space-xl);';
   overlay.innerHTML = `
-    <div style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-2xl);width:100%;max-width:440px;font-family:'Segoe UI',system-ui,sans-serif;color:var(--text);max-height:90vh;overflow-y:auto;">
+    <div style="background:var(--bg-secondary);border:var(--line);border-radius:var(--radius-lg);padding:var(--space-2xl);width:100%;max-width:440px;font-family:'Segoe UI',system-ui,sans-serif;color:var(--text);max-height:90vh;overflow-y:auto;">
       <h2 style="font-size:1rem;font-weight:700;color:var(--accent);margin-bottom:var(--space-md)">📱 ${i18n.html('chat.key_web.link_title')}</h2>
       <p style="font-size:.75rem;color:var(--accent);background:rgba(240,165,0,.08);border:1px solid rgba(240,165,0,.2);border-radius:var(--radius);padding:var(--space-xl) var(--space-lg);margin-bottom:var(--space-xl);line-height:1.55" id="link-device-warning"></p>
       <!-- The QR and its text carry the account: covered until Show the code (/shared/phrase-cover.js). -->
       <div id="link-device-cover" style="margin-bottom:var(--space-lg)"></div>
       <div style="display:flex;gap:var(--space-xl);justify-content:flex-end">
         <button id="link-device-copy"
-          style="background:var(--bg-input);border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-md) var(--space-xl);font-size:.82rem;cursor:pointer;">📋 ${i18n.html('chat.key_web.copy_json')}</button>
+          style="background:var(--bg-input);border:var(--line);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-md) var(--space-xl);font-size:.82rem;cursor:pointer;">📋 ${i18n.html('chat.key_web.copy_json')}</button>
         <button ${hosOn.attr('click', `hosOn.byId('link-device-overlay').remove()`)}
-          style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-md) var(--space-xl);font-size:.82rem;cursor:pointer;">${i18n.html('common.close')}</button>
+          style="background:none;border:var(--line);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-md) var(--space-xl);font-size:.82rem;cursor:pointer;">${i18n.html('common.close')}</button>
       </div>
     </div>`;
   // The warning, its first word in bold.
@@ -202,7 +202,7 @@ function drawLinkDeviceCode(body, json, linkUrl) {
       <canvas id="link-device-qr" style="display:block;margin:0 auto var(--space-lg);border-radius:var(--radius);background:#fff;padding:6px;max-width:220px;width:100%;height:auto;"></canvas>
       <p style="font-size:.72rem;color:var(--text-muted);text-align:center;margin-bottom:var(--space-lg)">${i18n.html('chat.key_web.link_scan')}</p>
       <textarea id="link-device-json" readonly rows="5"
-        style="width:100%;background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-xl);font-size:.7rem;color:var(--text-muted);font-family:monospace;resize:none;margin-bottom:var(--space-sm)">${json.replace(/</g,'&lt;')}</textarea>`;
+        style="width:100%;background:var(--bg-secondary);border:var(--line);border-radius:var(--radius);padding:var(--space-xl);font-size:.7rem;color:var(--text-muted);font-family:monospace;resize:none;margin-bottom:var(--space-sm)">${json.replace(/</g,'&lt;')}</textarea>`;
   // Render QR code using the shared qrcode.js helper from chat-p2p.js.
   // Falls back to text if qrcode.js isn't available (e.g. pages other than /chat).
   if (typeof renderQrCode === 'function') {

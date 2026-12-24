@@ -325,7 +325,7 @@ fn draw_dm_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         theme.dm_bg(),
         |ui| {
             let (cog_rect, cog_resp) = crate::gui::widgets::icons::icon_button(ui, 14.0);
-            let cog_color = if cog_resp.hovered() { Color32::WHITE } else { theme.text_muted() };
+            let cog_color = if cog_resp.hovered() { theme.text_strong() } else { theme.text_muted() };
             crate::gui::widgets::icons::paint_cog(ui.painter(), cog_rect, cog_color);
             cog_rect_cell.set(Some(cog_rect));
             if cog_resp.called(t("chat.left_panel.dm_settings")).hint("chat.left_panel.dm_settings_hint").clicked() {
@@ -632,7 +632,7 @@ fn draw_groups_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             // + button (create group)
             {
                 let (plus_rect, plus_resp) = crate::gui::widgets::icons::icon_button(ui, 14.0);
-                let plus_color = if plus_resp.hovered() { Color32::WHITE } else { theme.text_secondary() };
+                let plus_color = if plus_resp.hovered() { theme.text_strong() } else { theme.text_secondary() };
                 crate::gui::widgets::icons::paint_plus(ui.painter(), plus_rect, plus_color);
                 if plus_resp.called(t("chat.modals.create_group_title")).hint("chat.left_panel.create_group_hint").clicked() {
                     create_clicked = true;
@@ -641,7 +641,7 @@ fn draw_groups_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             // Join button (arrow icon)
             {
                 let (arrow_rect, arrow_resp) = crate::gui::widgets::icons::icon_button(ui, 14.0);
-                let arrow_color = if arrow_resp.hovered() { Color32::WHITE } else { theme.text_muted() };
+                let arrow_color = if arrow_resp.hovered() { theme.text_strong() } else { theme.text_muted() };
                 crate::gui::widgets::icons::paint_arrow_right(ui.painter(), arrow_rect, arrow_color);
                 if arrow_resp.called(t("chat.modals.join_group_title")).hint("chat.left_panel.join_group_hint").clicked() {
                     join_clicked = true;
@@ -918,7 +918,7 @@ fn draw_servers_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
         theme.server_bg(),
         |ui| {
             let (plus_rect, plus_resp) = crate::gui::widgets::icons::icon_button(ui, 14.0);
-            let plus_color = if plus_resp.hovered() { Color32::WHITE } else { theme.text_secondary() };
+            let plus_color = if plus_resp.hovered() { theme.text_strong() } else { theme.text_secondary() };
             crate::gui::widgets::icons::paint_plus(ui.painter(), plus_rect, plus_color);
             if plus_resp.called(t("chat.modals.add_server_title")).hint("chat.left_panel.add_server_hint").clicked() {
                 add_server_clicked = true;
@@ -928,7 +928,7 @@ fn draw_servers_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
             // the top-nav "Servers" tab was folded into this header at the
             // operator's request (one servers concept, one place).
             let (srv_rect, srv_resp) = crate::gui::widgets::icons::icon_button(ui, 14.0);
-            let srv_color = if srv_resp.hovered() { Color32::WHITE } else { theme.text_secondary() };
+            let srv_color = if srv_resp.hovered() { theme.text_strong() } else { theme.text_secondary() };
             crate::gui::widgets::icons::paint_server(ui.painter(), srv_rect, srv_color);
             if srv_resp
                 .called(t("chat.left_panel.manage_servers"))

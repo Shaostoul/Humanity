@@ -4,7 +4,37 @@
 use egui::{Color32, Context, Stroke, Vec2, Visuals};
 use serde::{Deserialize, Serialize};
 
+pub mod parts;
+pub mod file;
+/// How the icons are drawn.
+pub mod icon_look;
+/// How the words, and the lines round and between things, are drawn.
+pub mod text_look;
+pub mod line_look;
+/// How the 3D game's screen is drawn, and what lies behind the pages.
+pub mod game_look;
+pub mod ground_look;
+/// Colours that stay apart to color-blind eyes.
+pub mod eyes;
+/// The drawing of both.
+pub mod drawing;
+/// The drawing of what lies behind the pages.
+pub mod ground;
+/// What a control does under the pointer.
+pub mod pointed;
+/// The ready-made looks.
+pub mod ready;
+/// A whole look as a theme: ready-made, a person's own, or one sent to them.
+pub mod share;
+pub use file::load_theme;
+mod realm_shades;
+pub use realm_shades::RealmShades;
+
 type C = (f32, f32, f32, f32);
+
+/// How thick a line round something is drawn, in points. Every one is made thicker, dashed or faded in one
+/// place, by the look a person chose (line_look.rs).
+pub const LINE: f32 = 1.0;
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Theme {
@@ -19,7 +49,6 @@ pub struct Theme {
     pub bg_modal: C,
     pub accent: C,
     pub accent_hover: C,
-    pub accent_pressed: C,
     pub text_primary: C,
     pub text_secondary: C,
     pub text_muted: C,
@@ -98,6 +127,25 @@ pub struct Theme {
     pub map_room_edge: C,
     #[serde(default = "default_map_room_fill_alpha")]
     pub map_room_fill_alpha: f32,
+    /// The eight colours a chart takes its lines, bars and slices from, in this order: next to each other they
+    /// stay apart to every kind of eye (eyes.rs has sets that do so throughout). A colour with a meaning, as
+    /// `warning`, is never one of a chart's.
+    #[serde(default = "default_chart_1")]
+    pub chart_1: C,
+    #[serde(default = "default_chart_2")]
+    pub chart_2: C,
+    #[serde(default = "default_chart_3")]
+    pub chart_3: C,
+    #[serde(default = "default_chart_4")]
+    pub chart_4: C,
+    #[serde(default = "default_chart_5")]
+    pub chart_5: C,
+    #[serde(default = "default_chart_6")]
+    pub chart_6: C,
+    #[serde(default = "default_chart_7")]
+    pub chart_7: C,
+    #[serde(default = "default_chart_8")]
+    pub chart_8: C,
     /// The faint light outline round each emoji picture, so OpenMoji's black lines still show on a
     /// dark ground (operator, 2026-11-20: "a faint light halo behind each emoji on dark themes, as a
     /// theme setting so it can be adjusted or turned off"; docs/design/emoji.md "The outline"): its
@@ -108,6 +156,21 @@ pub struct Theme {
     pub emoji_outline: C,
     #[serde(default = "default_emoji_outline_width")]
     pub emoji_outline_width: f32,
+    /// How every icon is drawn, and the look of its own any icon was given, by its name (icon_look.rs).
+    #[serde(default)]
+    pub icons: icon_look::IconLook,
+    #[serde(default)]
+    pub icons_own: std::collections::BTreeMap<String, icon_look::IconLook>,
+    /// How the words are drawn (text_look.rs), and the lines round and between things (line_look.rs).
+    #[serde(default)]
+    pub text: text_look::TextLook,
+    #[serde(default)]
+    pub lines: line_look::LineLook,
+    /// The game's screen (game_look.rs), and the pattern or picture behind the pages (ground_look.rs).
+    #[serde(default)]
+    pub game: game_look::GameLook,
+    #[serde(default)]
+    pub ground: ground_look::GroundLook,
     /// The model inspector (docs/design/model-inspector.md): the three axes it draws at the
     /// origin and on every empty, the box round the visible model, the catalog box it is fitted
     /// to, and the collision shapes.
@@ -142,6 +205,13 @@ pub struct Theme {
     /// The outline round whatever is under the pointer (`hover_fill`).
     #[serde(default = "default_hover_outline")]
     pub hover_outline: C,
+    /// The light round whatever is under the pointer, `hover_glow` wide (theme/pointed.rs).
+    #[serde(default = "default_hover_glow_color")]
+    pub hover_glow_color: C,
+    /// The see-through colour laid over a control while it is held down (theme/pointed.rs): it is what says
+    /// the press has landed, before anything happens.
+    #[serde(default = "default_pressed_fill")]
+    pub pressed_fill: C,
     pub badge_admin: C,
     pub badge_mod: C,
     pub badge_verified: C,
@@ -213,8 +283,6 @@ pub struct Theme {
     pub row_accent_width: f32,
     #[serde(default = "default_header_height")]
     pub header_height: f32,
-    #[serde(default = "default_border_width")]
-    pub border_width: f32,
     #[serde(default = "default_status_dot_size")]
     pub status_dot_size: f32,
 
@@ -460,36 +528,43 @@ pub struct Theme {
     pub nav_cat_settings: C,
     // ── The four corners (docs/design/navigation-redesign.md 13.8, rung 1, 2026-12-14) ──
     // One colour per realm of data/gui/navigation.json's `realms` (the file names these tokens):
-    // its corner's triangle, the border and slanted end of its corner's part of the bars, the tint
-    // round the page while you are in it, and its headings on the Menu page. The defaults are the
+    // the slanted piece beside its corner, the border of its corner's part of the bars, the tint
+    // round the page while you are in it, and its headings on the Menu page. Beside each stand its
+    // brighter shade, its corner's triangle, and its deeper one, the ground of the corner's
+    // word (13.26, 2026-12-22, the operator's "That way it's not just black?"; realm_shades.rs keeps
+    // the three in order). The defaults are the
     // operator's choice of 2026-12-14 (13.11): "The play button should be green and the chat should
     // be blue. Settings is gray.", in shades that hold white words ("Let's do white text on all text
     // by default", 13.12): Tol's high-contrast red, a mid grey, Tol's bright green and blue, each at
     // least 4.5 to 1 under white. Never alone: every corner carries its icon and its word.
+    #[serde(default = "default_realm_life_bright")]
+    pub realm_life_bright: C,
     #[serde(default = "default_realm_life")]
     pub realm_life: C,
+    #[serde(default = "default_realm_life_deep")]
+    pub realm_life_deep: C,
+    #[serde(default = "default_realm_system_bright")]
+    pub realm_system_bright: C,
     #[serde(default = "default_realm_system")]
     pub realm_system: C,
+    #[serde(default = "default_realm_system_deep")]
+    pub realm_system_deep: C,
+    #[serde(default = "default_realm_play_bright")]
+    pub realm_play_bright: C,
     #[serde(default = "default_realm_play")]
     pub realm_play: C,
+    #[serde(default = "default_realm_play_deep")]
+    pub realm_play_deep: C,
+    #[serde(default = "default_realm_society_bright")]
+    pub realm_society_bright: C,
     #[serde(default = "default_realm_society")]
     pub realm_society: C,
-    // The band the chat button stands on, on the slanted end of Society's corner (13.12; the notices
-    // bell's until 13.17, 2026-12-18): Tol's bright cyan, the partner his scheme gives the blue, so
-    // the two stay apart for colour-blind eyes.
-    #[serde(default = "default_realm_chat")]
-    pub realm_chat: C,
-    // The band the clock stands on, on the slanted end of Life's corner (13.14): Tol's light pink,
-    // a lighter partner of Life's red, dark figures on it.
-    #[serde(default = "default_realm_clock")]
-    pub realm_clock: C,
-    // The band of the door into the world, on the slanted end of Play's corner (13.14): Tol's light
-    // pear, a lighter partner of Play's green, the door drawn dark on it.
-    #[serde(default = "default_realm_door")]
-    pub realm_door: C,
+    #[serde(default = "default_realm_society_deep")]
+    pub realm_society_deep: C,
     // The ink on the four corners, their icons and slanted words (13.12, the operator: "Let's do
     // white text on all text by default so they're all consistent looking"): white, in a light theme
     // too, since it stands on the realm colours, never on the page (2026-12-17, the corners at 100%).
+    // On a shade it cannot be read on (the bright triangles) black takes its place (13.26).
     #[serde(default = "default_realm_ink")]
     pub realm_ink: C,
     // The tint round the page in the colour of the realm you are in (13.12, the operator: "add a
@@ -515,6 +590,16 @@ pub struct Theme {
     /// How wide the outline round whatever is under the pointer is, in points (`hover_outline`).
     #[serde(default = "default_hover_outline_width")]
     pub hover_outline_width: f32,
+    /// How wide the light round whatever is under the pointer is, in points. 0: none.
+    #[serde(default)]
+    pub hover_glow: f32,
+    /// How solid a control that is off is drawn: 1 as one that is on. Its range (data/gui/looks/ranges.json)
+    /// ends before that, so no theme makes the two alike.
+    #[serde(default = "default_off_solid")]
+    pub off_solid: f32,
+    /// How solid the ground of a plain button is: 0 leaves its outline and its words ([`Self::button_face`]).
+    #[serde(default = "default_button_fill")]
+    pub button_fill: f32,
     // The two rows' sizes, in points (navigation rung 2; docs/design/navigation.md section 7,
     // measured for the operator's 65-inch screen at 4 ft): the primary row and its buttons, their
     // icons (the words are `font_size_body`), the secondary row, its buttons and its words. In
@@ -556,7 +641,7 @@ pub struct Theme {
     pub attack_indicator_speed: f32,
     /// The attack alert's glow at the screen's edges (BUG-569, 2026-12-20; gui/attack_alert.rs):
     /// how strong its colour is at the very edge, 0 to 1, and how far in it reaches, as a share of
-    /// the window's shorter side. Settings > Animations, under the attack indicator's style.
+    /// the window's shorter side. Theme > Movement, under the attack indicator's style.
     #[serde(default = "default_attack_glow_alpha")]
     pub attack_glow_alpha: f32,
     #[serde(default = "default_attack_glow_depth")]
@@ -664,14 +749,15 @@ impl Theme {
     }
 
     /// A token as an egui colour; a see-through token (the modal backdrop, the map's lines) is
-    /// mixed by [`translucent`].
+    /// mixed by [`translucent`]. To the nearest of the 255 steps, as the website and the colour picker have
+    /// it: cut short instead, the accent was drawn #ec8b23 and named #ed8c24 (2026-12-23).
     pub fn c32(c: &C) -> Color32 {
-        translucent(Color32::from_rgb((c.0 * 255.0) as u8, (c.1 * 255.0) as u8, (c.2 * 255.0) as u8), (c.3 * 255.0) as u8)
+        let step = |part: f32| (part * 255.0).round() as u8;
+        translucent(Color32::from_rgb(step(c.0), step(c.1), step(c.2)), step(c.3))
     }
 
     pub fn accent(&self) -> Color32 { Self::c32(&self.accent) }
     pub fn accent_hover(&self) -> Color32 { Self::c32(&self.accent_hover) }
-    pub fn accent_pressed(&self) -> Color32 { Self::c32(&self.accent_pressed) }
     pub fn bg_primary(&self) -> Color32 { Self::c32(&self.bg_primary) }
     pub fn bg_secondary(&self) -> Color32 { Self::c32(&self.bg_secondary) }
     pub fn bg_card(&self) -> Color32 { Self::c32(&self.bg_card) }
@@ -694,6 +780,10 @@ impl Theme {
     pub fn info(&self) -> Color32 { Self::c32(&self.info) }
     pub fn orbit_line(&self) -> Color32 { Self::c32(&self.orbit_line) }
     pub fn constellation_line(&self) -> Color32 { Self::c32(&self.constellation_line) }
+    /// The charts' eight, in their order. A chart with more goes round again.
+    pub fn chart_colors(&self) -> [Color32; 8] {
+        [&self.chart_1, &self.chart_2, &self.chart_3, &self.chart_4, &self.chart_5, &self.chart_6, &self.chart_7, &self.chart_8].map(Self::c32)
+    }
     pub fn map_space(&self) -> Color32 { Self::c32(&self.map_space) }
     pub fn map_orbit_planet(&self) -> Color32 { Self::c32(&self.map_orbit_planet) }
     pub fn map_orbit_moon(&self) -> Color32 { Self::c32(&self.map_orbit_moon) }
@@ -728,6 +818,8 @@ impl Theme {
     pub fn hover_over(&self, base: Color32) -> Color32 { base.blend(self.hover_fill()) }
     /// The outline round a control under the pointer.
     pub fn hover_stroke(&self) -> Stroke { Stroke::new(self.hover_outline_width, Self::c32(&self.hover_outline)) }
+    /// What a plain button is filled with (the universal Button's Secondary, and the small ones).
+    pub fn button_face(&self) -> Color32 { Self::c32(&self.bg_tertiary).gamma_multiply(self.button_fill.clamp(0.0, 1.0)) }
     /// The hover outline on a coloured `ground`: [`Self::hover_stroke`] where its colour stands out
     /// from that ground at 3 to 1 or more (WCAG's minimum for a control's edge), else, at the same
     /// width, black or white, whichever stands out more ([`Self::ink_on`]). 2026-12-17: the white
@@ -736,13 +828,39 @@ impl Theme {
         let s = self.hover_stroke();
         if Self::contrast(s.color, ground) >= 3.0 { s } else { Stroke::new(s.width, Self::ink_on(ground)) }
     }
+    /// The keyboard's ring on a coloured `ground`: the `border_focus` colour where it stands out there at
+    /// 3 to 1 or more, else black or white (2026-12-22: the orange ring was 1.4 to 1 on the four
+    /// corners' bright triangles).
+    pub fn focus_stroke_on(&self, ground: Color32) -> Stroke {
+        let c = self.border_focus();
+        Stroke::new(2.0, if Self::contrast(c, ground) >= 3.0 { c } else { Self::ink_on(ground) })
+    }
     /// WCAG's contrast ratio between two colours: 1 (the same) to 21 (black on white).
     pub fn contrast(a: Color32, b: Color32) -> f32 {
         let (x, y) = (Self::luminance(a), Self::luminance(b));
         (x.max(y) + 0.05) / (x.min(y) + 0.05)
     }
+    /// A colour as the ink of a name (a section's, a group's): itself on a dark page; on a light one half of
+    /// it with the words' own ink, so a yellow or an orange name still reads (web/shared/sections.css
+    /// --section-ink is the same).
+    pub fn as_ink(&self, c: Color32) -> Color32 {
+        if self.is_light() { c.lerp_to_gamma(self.text_primary(), 0.5) } else { c }
+    }
+    /// Give the accent the shade that goes with it under the pointer, as the shipped accents have it: lighter on
+    /// a dark page, darker on a light one (web/shared/theme-values.js accentShade is the same). The one the look comes with has its own, so choosing it is no change.
+    pub fn shade_accent(&mut self) {
+        let shipped = share::start(self.is_light());
+        if shipped.accent() == self.accent() {
+            (self.accent, self.accent_hover) = (shipped.accent, shipped.accent_hover);
+            return;
+        }
+        let (r, g, b, a) = self.accent;
+        let light = self.is_light();
+        let shade = |v: f32| if light { v * 0.83 } else { v + (1.0 - v) * 0.2 };
+        self.accent_hover = (shade(r), shade(g), shade(b), a);
+    }
     /// A colour's relative luminance (WCAG 2.x), from its sRGB.
-    fn luminance(c: Color32) -> f32 {
+    pub(crate) fn luminance(c: Color32) -> f32 {
         fn linear(c: u8) -> f32 {
             let c = c as f32 / 255.0;
             if c <= 0.03928 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
@@ -775,14 +893,6 @@ impl Theme {
     pub fn nav_cat_dev(&self) -> Color32 { Self::c32(&self.nav_cat_dev) }
     pub fn nav_cat_cheats(&self) -> Color32 { Self::c32(&self.nav_cat_cheats) }
     pub fn nav_cat_settings(&self) -> Color32 { Self::c32(&self.nav_cat_settings) }
-    pub fn realm_life(&self) -> Color32 { Self::c32(&self.realm_life) }
-    pub fn realm_system(&self) -> Color32 { Self::c32(&self.realm_system) }
-    pub fn realm_play(&self) -> Color32 { Self::c32(&self.realm_play) }
-    pub fn realm_society(&self) -> Color32 { Self::c32(&self.realm_society) }
-    pub fn realm_chat(&self) -> Color32 { Self::c32(&self.realm_chat) }
-    pub fn realm_clock(&self) -> Color32 { Self::c32(&self.realm_clock) }
-    pub fn realm_door(&self) -> Color32 { Self::c32(&self.realm_door) }
-    pub fn realm_ink(&self) -> Color32 { Self::c32(&self.realm_ink) }
     pub fn section_yellow_bg(&self) -> Color32 { Self::c32(&self.section_yellow_bg) }
     pub fn section_yellow(&self) -> Color32 { Self::c32(&self.section_yellow) }
     pub fn slider_track(&self) -> Color32 { Self::c32(&self.slider_track) }
@@ -835,109 +945,6 @@ impl Theme {
     pub fn studio_afk(&self) -> Color32 { Self::c32(&self.studio_afk) }
     pub fn studio_meter_bg(&self) -> Color32 { Self::c32(&self.studio_meter_bg) }
 
-    /// Save the current theme to data/gui/theme.ron.
-    pub fn save(&self) {
-        let paths = [
-            std::path::PathBuf::from("data/gui/theme.ron"),
-            std::env::current_exe()
-                .ok()
-                .and_then(|p| p.parent().map(|d| d.join("data/gui/theme.ron")))
-                .unwrap_or_default(),
-        ];
-
-        let pretty = ron::ser::PrettyConfig::default();
-        if let Ok(serialized) = ron::ser::to_string_pretty(self, pretty) {
-            for path in &paths {
-                if path.exists() || path.parent().map_or(false, |p| p.exists()) {
-                    if let Err(e) = std::fs::write(path, &serialized) {
-                        log::warn!("Failed to save theme to {}: {}", path.display(), e);
-                    } else {
-                        log::info!("Saved theme to {}", path.display());
-                        return;
-                    }
-                }
-            }
-        }
-    }
-
-    /// Reset only the color tokens to canonical HumanityOS dark defaults.
-    /// Widget sizing/spacing/fonts are unchanged. Used by the Settings color editor.
-    pub fn reset_color_defaults(&mut self) {
-        self.bg_primary = (0.039, 0.039, 0.047, 1.0);     // #0a0a0c
-        self.bg_secondary = (0.078, 0.078, 0.094, 1.0);   // #141418
-        self.bg_tertiary = (0.145, 0.145, 0.188, 1.0);    // #252530
-        self.bg_card = (0.102, 0.102, 0.133, 1.0);        // #1a1a22
-        self.row_stripe = (0.0157, 0.0157, 0.0157, 1.0);   // #040404
-        self.bg_modal = (0.0, 0.0, 0.0, 0.7);
-        self.accent = (0.929, 0.549, 0.141, 1.0);         // #ED8C24
-        self.accent_hover = (1.0, 0.651, 0.239, 1.0);     // #FFA63D
-        self.accent_pressed = (0.8, 0.451, 0.098, 1.0);   // #CC7319
-        self.text_primary = (0.910, 0.910, 0.918, 1.0);   // #e8e8ea
-        // v0.195.0: brighten secondary + muted to address operator's
-        // astigmatism — the old #888894 / #6a6a75 grays were hard to
-        // read against tinted card backgrounds without glasses.
-        // Hierarchy preserved: primary > secondary > muted, just shifted
-        // up the brightness scale.
-        self.text_secondary = (0.706, 0.706, 0.745, 1.0); // #b4b4be (was #888894)
-        self.text_muted = (0.580, 0.580, 0.624, 1.0);     // #94949f (was #6a6a75)
-        self.text_on_accent = (1.0, 1.0, 1.0, 1.0);
-        self.text_strong = default_text_strong();
-        self.success = (0.165, 0.722, 0.439, 1.0);        // #2AB870
-        self.warning = (0.961, 0.722, 0.231, 1.0);        // #F5B83B
-        self.warning_bg = default_warning_bg();
-        self.danger = (0.937, 0.310, 0.310, 1.0);         // #EF4F4F
-        self.danger_bg = default_danger_bg();
-        self.info = (0.310, 0.667, 0.937, 1.0);           // #4FAAEF
-        self.border = (0.165, 0.165, 0.208, 1.0);         // #2a2a35
-        self.border_focus = (0.929, 0.549, 0.141, 1.0);
-        self.hover_fill = default_hover_fill();
-        self.hover_outline = default_hover_outline();
-        self.badge_admin = (0.937, 0.310, 0.310, 1.0);
-        self.badge_mod = (0.310, 0.667, 0.937, 1.0);
-        self.badge_verified = (0.165, 0.722, 0.439, 1.0);
-        self.badge_donor = (0.929, 0.549, 0.141, 1.0);
-        self.badge_live = (0.937, 0.310, 0.310, 1.0);
-        self.emoji_outline = default_emoji_outline();
-    }
-
-    /// Reset only the widget variables to their defaults while keeping colors.
-    pub fn reset_widget_defaults(&mut self) {
-        self.row_gap = 2.0;
-        self.section_gap = 4.0;
-        self.item_padding = 4.0;
-        self.panel_margin = 8.0;
-        self.icon_size = 32.0;
-        self.icon_small = 16.0;
-        self.row_height = 18.0;
-        self.row_accent_width = default_row_accent_width();
-        self.header_height = 36.0;
-        self.border_width = 1.0;
-        self.status_dot_size = 8.0;
-        self.name_size = 14.0;
-        self.body_size = 14.0;
-        self.small_size = 11.0;
-        self.heading_size = 18.0;
-        self.title_size = 24.0;
-        self.border_radius_widget = 0.0;
-        self.settings_label_width = 200.0;
-        self.column_width = default_column_width();
-        self.slider_track = (0.2, 0.2, 0.25, 1.0);
-        self.slider_track_height = 4.0;
-        self.slider_thumb_radius = 7.0;
-        self.checkbox_size = 18.0;
-        self.stat_name_width = 86.0;
-        self.stat_value_width = 82.0;
-        self.status_bar_width = 200.0;
-        self.status_bar_height = 5.0;
-        self.compact_button_height = 18.0;
-        self.cell_narrow_width = 60.0;
-        self.cell_short_width = 90.0;
-        self.cell_name_width = 150.0;
-        self.button_pad_y = 3.0;
-        self.touch_target = 44.0;
-        self.emoji_outline_width = default_emoji_outline_width();
-    }
-
     /// A phone's touch sizes (Android rung A1; docs/design/phone-tester-path.md): every control at
     /// least `touch_target` high AND wide (egui's least width for a checkbox, a radio button, a
     /// drag value or a collapsing header), a scroll bar wide enough to hold, and the controls egui
@@ -957,7 +964,7 @@ impl Theme {
     /// Apply this theme to an egui Context (sets visuals, spacing).
     /// Colors are matched to the web theme.css for visual consistency.
     pub fn apply_to_egui(&self, ctx: &Context) {
-        let mut visuals = Visuals::dark();
+        let mut visuals = if self.is_light() { Visuals::light() } else { Visuals::dark() };
 
         // Panel and window fills matched to website
         visuals.panel_fill = self.bg_primary();                        // #0a0a0c
@@ -965,6 +972,7 @@ impl Theme {
         visuals.faint_bg_color = self.row_stripe();                   // #020202 (subtle odd-row stripe)
         visuals.extreme_bg_color = Self::c32(&self.bg_tertiary);     // #252530
         visuals.override_text_color = Some(self.text_primary());     // #e8e8ea
+        visuals.text_options.spacing = ready::ReadyMade::sane(&self.text).spacing();
 
         // Noninteractive widgets (labels, separators)
         visuals.widgets.noninteractive.bg_fill = self.bg_secondary();  // #141418
@@ -1010,6 +1018,9 @@ impl Theme {
         // Window border
         visuals.window_stroke = Stroke::new(1.0_f32, self.border());      // #2a2a35
 
+        // A control that is off
+        visuals.disabled_alpha = self.off_solid.clamp(0.0, 1.0);
+
         ctx.set_visuals(visuals);
 
         let mut style = (*ctx.global_style()).clone();
@@ -1035,6 +1046,14 @@ impl Theme {
         // The emoji outline (docs/design/emoji.md "The outline"): every picture this context draws
         // from now on carries it, and a changed outline draws the pictures again.
         crate::gui::widgets::emoji::outline::set_tokens(ctx, self.emoji_outline_tokens());
+        // The icons' look the same way (widgets/icons/look.rs).
+        crate::gui::widgets::icons::look::set(ctx, &self.icons, &self.icons_own);
+        // The words' font, and what is drawn under them and round the boxes (drawing.rs).
+        crate::gui::fonts::choose(ctx, &self.text.font, self.text.weight);
+        drawing::set(ctx, self);
+        // What lies behind the pages (ground.rs), and the edge of the words on the game's screen.
+        ground::set(ctx, self);
+        self.game.set(ctx);
         // A phone is worked with a finger (Android rung A1): `touch_style`. A desktop keeps its
         // slim controls.
         if humanity_core::platform::device::phone() {
@@ -1078,35 +1097,6 @@ pub fn unmultiplied(c: Color32) -> [u8; 4] {
     [unmix(c.r()), unmix(c.g()), unmix(c.b()), a]
 }
 
-/// Load theme from data/gui/theme.ron, falling back to defaults.
-pub fn load_theme() -> Theme {
-    let paths = [
-        std::path::PathBuf::from("data/gui/theme.ron"),
-        std::env::current_exe()
-            .ok()
-            .and_then(|p| p.parent().map(|d| d.join("data/gui/theme.ron")))
-            .unwrap_or_default(),
-    ];
-
-    for path in &paths {
-        if let Ok(contents) = std::fs::read_to_string(path) {
-            match ron::from_str::<Theme>(&contents) {
-                Ok(theme) => {
-                    log::info!("Loaded theme from {}", path.display());
-                    return theme;
-                }
-                Err(e) => {
-                    humanity_core::embedded_data::note_unreadable("gui/theme.ron", format_args!("{} does not parse ({e})", path.display()));
-                    return ron::from_str(humanity_core::embedded_data::THEME_RON).unwrap_or_else(|_| default_theme());
-                }
-            }
-        }
-    }
-
-    log::info!("Using default theme (theme.ron not found)");
-    default_theme()
-}
-
 // Serde default functions for widget variables (backward-compatible RON loading)
 fn default_row_gap() -> f32 { 2.0 }
 fn default_section_gap() -> f32 { 4.0 }
@@ -1120,7 +1110,6 @@ fn default_pill_radius() -> f32 { 9.0 }
 fn default_row_height() -> f32 { 18.0 }
 fn default_row_accent_width() -> f32 { 3.0 }
 fn default_header_height() -> f32 { 36.0 }
-fn default_border_width() -> f32 { 1.0 }
 fn default_status_dot_size() -> f32 { 8.0 }
 fn default_name_size() -> f32 { 14.0 }
 fn default_body_size() -> f32 { 14.0 }
@@ -1166,6 +1155,14 @@ fn default_map_label_size() -> f32 { 12.5 }
 fn default_map_room_fill() -> C { (0.55, 0.58, 0.64, 1.0) } // a neutral grey-blue floor
 fn default_map_room_edge() -> C { (0.80, 0.84, 0.92, 0.75) } // a pale line round a room
 fn default_map_room_fill_alpha() -> f32 { 0.32 }
+fn default_chart_1() -> C { (0.2000, 0.5490, 0.9294, 1.0) } // #338ced
+fn default_chart_2() -> C { (0.9059, 0.4000, 0.1412, 1.0) } // #e76624
+fn default_chart_3() -> C { (0.0000, 0.6588, 0.5333, 1.0) } // #00a888
+fn default_chart_4() -> C { (0.8235, 0.5569, 0.0196, 1.0) } // #d28e05
+fn default_chart_5() -> C { (0.8863, 0.3020, 0.5451, 1.0) } // #e24d8b
+fn default_chart_6() -> C { (0.0392, 0.6745, 0.1373, 1.0) } // #0aac23
+fn default_chart_7() -> C { (0.5961, 0.5294, 0.9373, 1.0) } // #9887ef
+fn default_chart_8() -> C { (0.9216, 0.3843, 0.3882, 1.0) } // #eb6263
 fn default_emoji_outline() -> C { (0.92, 0.92, 0.95, 0.55) } // a faint near-white edge round each emoji
 fn default_emoji_outline_width() -> f32 { 1.0 }
 fn default_axis_x() -> C { (0.90, 0.30, 0.26, 1.0) } // an x axis: red
@@ -1254,13 +1251,24 @@ fn default_realm_life()    -> C { (0.733, 0.333, 0.400, 1.0) } // #BB5566
 fn default_realm_system()  -> C { (0.463, 0.463, 0.463, 1.0) } // #767676
 fn default_realm_play()    -> C { (0.133, 0.533, 0.200, 1.0) } // #228833
 fn default_realm_society() -> C { (0.267, 0.467, 0.667, 1.0) } // #4477AA
-fn default_realm_chat()    -> C { (0.400, 0.800, 0.933, 1.0) } // #66CCEE, Tol's bright cyan
-fn default_realm_clock()   -> C { (1.000, 0.667, 0.733, 1.0) } // #FFAABB, Tol's light pink
-fn default_realm_door()    -> C { (0.733, 0.800, 0.200, 1.0) } // #BBCC33, Tol's light pear
+// Each one's brighter shade (Tol's lighter partner of it; a light grey for System) and its deeper one,
+// half as bright (13.26).
+fn default_realm_life_bright()    -> C { (1.000, 0.667, 0.733, 1.0) } // #FFAABB, Tol's light pink
+fn default_realm_system_bright()  -> C { (0.733, 0.733, 0.733, 1.0) } // #BBBBBB
+fn default_realm_play_bright()    -> C { (0.733, 0.800, 0.200, 1.0) } // #BBCC33, Tol's light pear
+fn default_realm_society_bright() -> C { (0.400, 0.800, 0.933, 1.0) } // #66CCEE, Tol's bright cyan
+fn default_realm_life_deep()      -> C { (0.367, 0.167, 0.200, 1.0) } // #5E2B33
+fn default_realm_system_deep()    -> C { (0.231, 0.231, 0.231, 1.0) } // #3B3B3B
+fn default_realm_play_deep()      -> C { (0.067, 0.267, 0.100, 1.0) } // #11441A
+fn default_realm_society_deep()   -> C { (0.133, 0.233, 0.333, 1.0) } // #223B55
 fn default_realm_ink()     -> C { (1.000, 1.000, 1.000, 1.0) } // white, on every realm colour
 fn default_hover_fill()    -> C { (1.000, 1.000, 1.000, 0.08) } // a see-through white over the control
 fn default_hover_outline() -> C { (1.000, 1.000, 1.000, 1.0) } // white, round it
 fn default_hover_outline_width() -> f32 { 2.0 }
+fn default_hover_glow_color() -> C { (0.929, 0.549, 0.141, 1.0) } // the accent, none until it has a width
+fn default_pressed_fill()  -> C { (0.000, 0.000, 0.000, 0.5) } // a see-through black over the control
+fn default_off_solid() -> f32 { 0.5 }
+fn default_button_fill() -> f32 { 1.0 }
 fn default_realm_area_alpha() -> f32 { 0.18 }
 fn default_realm_area_depth() -> f32 { 0.12 }
 fn default_realm_corner_size() -> f32 { 96.0 }
@@ -1310,7 +1318,6 @@ pub(crate) fn default_theme() -> Theme {
         bg_modal: (0.0, 0.0, 0.0, 0.7),
         accent: (0.929, 0.549, 0.141, 1.0),            // #ED8C24
         accent_hover: (1.0, 0.65, 0.24, 1.0),
-        accent_pressed: (0.8, 0.45, 0.10, 1.0),
         text_primary: (0.910, 0.910, 0.918, 1.0),     // #e8e8ea
         // v0.195.0: brighter secondary + muted for accessibility (see
         // matching values in `apply_dark_defaults`).
@@ -1341,8 +1348,22 @@ pub(crate) fn default_theme() -> Theme {
         map_room_fill: default_map_room_fill(),
         map_room_edge: default_map_room_edge(),
         map_room_fill_alpha: default_map_room_fill_alpha(),
+        chart_1: default_chart_1(),
+        chart_2: default_chart_2(),
+        chart_3: default_chart_3(),
+        chart_4: default_chart_4(),
+        chart_5: default_chart_5(),
+        chart_6: default_chart_6(),
+        chart_7: default_chart_7(),
+        chart_8: default_chart_8(),
         emoji_outline: default_emoji_outline(),
         emoji_outline_width: default_emoji_outline_width(),
+        icons: Default::default(),
+        icons_own: Default::default(),
+        text: Default::default(),
+        lines: Default::default(),
+        game: Default::default(),
+        ground: Default::default(),
         axis_x: default_axis_x(),
         axis_y: default_axis_y(),
         axis_z: default_axis_z(),
@@ -1353,6 +1374,8 @@ pub(crate) fn default_theme() -> Theme {
         border_focus: (0.929, 0.549, 0.141, 1.0),      // #ED8C24
         hover_fill: default_hover_fill(),
         hover_outline: default_hover_outline(),
+        hover_glow_color: default_hover_glow_color(),
+        pressed_fill: default_pressed_fill(),
         badge_admin: (0.9, 0.5, 0.13, 1.0),
         badge_mod: (0.15, 0.68, 0.38, 1.0),
         badge_verified: (0.2, 0.58, 0.85, 1.0),
@@ -1391,7 +1414,6 @@ pub(crate) fn default_theme() -> Theme {
         row_height: 18.0,
         row_accent_width: default_row_accent_width(),
         header_height: 36.0,
-        border_width: 1.0,
         status_dot_size: 8.0,
         name_size: 14.0,
         body_size: 14.0,
@@ -1484,9 +1506,14 @@ pub(crate) fn default_theme() -> Theme {
         realm_system: default_realm_system(),
         realm_play: default_realm_play(),
         realm_society: default_realm_society(),
-        realm_chat: default_realm_chat(),
-        realm_clock: default_realm_clock(),
-        realm_door: default_realm_door(),
+        realm_life_bright: default_realm_life_bright(),
+        realm_life_deep: default_realm_life_deep(),
+        realm_system_bright: default_realm_system_bright(),
+        realm_system_deep: default_realm_system_deep(),
+        realm_play_bright: default_realm_play_bright(),
+        realm_play_deep: default_realm_play_deep(),
+        realm_society_bright: default_realm_society_bright(),
+        realm_society_deep: default_realm_society_deep(),
         realm_ink: default_realm_ink(),
         realm_area_alpha: default_realm_area_alpha(),
         realm_area_depth: default_realm_area_depth(),
@@ -1495,6 +1522,9 @@ pub(crate) fn default_theme() -> Theme {
         nav_active_border_width: default_nav_active_border_width(),
         nav_hover_border_width: default_nav_hover_border_width(),
         hover_outline_width: default_hover_outline_width(),
+        hover_glow: 0.0,
+        off_solid: default_off_solid(),
+        button_fill: default_button_fill(),
         nav_primary_height: default_nav_primary_height(),
         nav_primary_button_height: default_nav_primary_button_height(),
         nav_icon_size: default_nav_icon_size(),

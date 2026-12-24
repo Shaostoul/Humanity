@@ -781,7 +781,7 @@ Findings"): `docs/reference/findings/2026-10-13-game-stores-and-a-games-library.
   RED Games, GREEN HumanityOS tools, BLUE Other programs, CYAN Help, MAGENTA Services, YELLOW Added by you. Red,
   green and blue are the chat sidebar's section tints (`dm_bg`, `group_bg`, `server_bg`) with the nav's group
   colours for their edges; cyan, magenta and yellow are new theme tokens (`section_cyan_bg`/`section_cyan` and their
-  magenta and yellow kin, editable in Settings > Appearance, mirrored in `web/shared/theme.css`;
+  magenta and yellow kin, editable in Theme > Menu and corners, mirrored in `web/shared/theme.css`;
   `widgets::tint_section::Tint` grew the three).
 - **One toolbar** across the parts: search (every word, case aside), sort (Name; Recently played, Most played, Size
   for the games; Installed first for the programs; Category for the programs, Help and Services; only the sorts that
@@ -2814,18 +2814,19 @@ simulation makes and the kinds, units and stages in the Library's Things lists),
   `scripts/tests/hints-web.test.js`.
 
 ### Accessibility
-High contrast, reduced motion, colorblind mode filters. Reduced motion is the person's choice, or the device's own setting while
-none is made: one attribute on every page, `data-reduced-motion` on `<html>` (2026-12-23; docs/BUGS.md, "a device set to
-reduce motion"). The text size is `web/shared/settings.js`'s, on every page with the menu.
+High contrast, reduced motion. Reduced motion is the person's choice, or the device's own setting while none is made: one
+attribute on every page, `data-reduced-motion` on `<html>` (2026-12-23; docs/BUGS.md, "a device set to reduce motion").
+Colours that stay apart to color-blind eyes are on the Theme page, Maps and charts (they took the place of the website's
+colorblind filters, 2026-12-23, BUG-722). The text size is `web/shared/settings.js`'s, on every page with the menu.
 - Web: `web/shared/accessibility.js`, `web/shared/theme.css`
-- Native: Settings > Appearance > Font Size (2026-11-03, BUG-225): 100% to 200%, the zoom of the
+- Native: Settings > Basics > Font Size (2026-11-03, BUG-225): 100% to 200%, the zoom of the
   whole desktop app (every page, both menus, the bottom strip, the HUD), applied before each frame
   and saved; Ctrl+Plus / Ctrl+Minus step it by ten, Ctrl+0 puts it back to 100%. The in-world
-  screens keep their own scale. `src/gui/font_size.rs`; snapshots `settings_appearance_100/150/200`
+  screens keep their own scale. `src/gui/font_size.rs`; snapshots `settings_basics_100/150/200`
   and `top_row_150_at_720` / `top_row_200_at_720`.
 - Native: the attack alert (2026-12-20, BUG-569; since v0.745 a recoloured menu line only): hit while
   a page is open, and for 3 real seconds the screen's edges glow and every line, edge and border of
-  the UI takes the alert's colour, so damage reads without sound. Settings > Animations picks the
+  the UI takes the alert's colour, so damage reads without sound. Theme > Movement picks the
   style (Pulse red, Pulse yellow, Flash white, Solid with no motion, or None for sound only), its
   speed, the glow's strength and depth, and "Test attack pulse for 3s" shows it. Colours from the
   theme's danger, warning and strong text tokens; Solid and the Animations master switch's Off hold
@@ -3087,7 +3088,7 @@ steps). In testing on the operator's phone (2026-12-01: BUG-444 was found holdin
   through `auto_unlock::remember` (keeps the new mode's secret, forgets every other mode's) via
   `set_unlock_mode` in `src/gui/widgets/passphrase_modal.rs`; at start-up `auto_unlock::start_up`
   treats a mode whose secret is gone as Always ask, so Remember works again in one click.
-- Touch: theme token `touch_target` (44 points, Settings > Widgets) as the smallest control height on
+- Touch: theme token `touch_target` (44 points, Theme > Buttons and sizes) as the smallest control height on
   a phone. `HUMANITY_PHONE_PREVIEW=1` shows the phone's view on a desktop; a test lays one thread out
   as a phone with `device::set_phone_preview_here` (2026-11-27).
 - The tester's path on a phone (2026-11-27, docs/design/phone-tester-path.md): `Theme::touch_style`
@@ -3385,6 +3386,86 @@ Immediate-mode UI with theme.ron, 13 reusable widgets, 20+ pages.
 13 widgets: badge, detail_row, search_bar, sidebar_nav, category_filter, stat_card, button, data_table, icons, item_list, modal, row, toolbar.
 - Native: `src/gui/widgets/` (button.rs, data_table.rs, icons.rs, item_list.rs, modal.rs, row.rs, search_bar.rs, stat_display.rs, toolbar.rs, mod.rs)
 
+### The Theme page (2026-12-23)
+How the whole app looks, in one place (docs/design/theme-page.md, src/gui/pages/theme_page/), in the
+System corner beside Settings, with a button at the top of Settings. Eleven parts: Buttons and sizes,
+Colors, Icons (every icon of data/gui/icons/ with a search, seven sizes and its file), In the game, Lines and borders,
+Maps and charts, Menu and corners, Movement, Panels and backgrounds, Text, Themes. A strip of samples stays in view with Save theme, Undo and Back to the start (always drawn in
+the app's own look); each part can be put back alone; it says when words are hard to read. The theme file
+is read and saved in the data folder the app uses, and an edit in a text editor shows at once. Settings
+keeps text size, Reduce motion, hints, language, times and Developer mode, under Basics.
+- Web: `/theme` (`web/pages/theme.html`, `theme-app.js`), the same parts, each with its address, and a row for every
+  colour and size of the app's theme that the website draws (`web/shared/theme-values.js`). A choice
+  shows at once on every page and is kept in the browser by `web/shared/settings.js`, only while it differs
+  from what the website comes with, dark pages and light ones each with colours of their own; Undo goes back to how the page
+  was opened. The list, bands, groups and
+  rows it shares with Settings are `web/shared/sections.css`.
+- **How the icons are drawn** (the operator: "Maybe someone wants a hard black 3px border around sharp white icons.
+  Maybe someone else wants a 9px border that smoothly fades in transparency to nothingness"): thickness, size, fill,
+  sharp or round, one colour everywhere, a border with its fade, a glow, a shadow; for every icon or for one, with
+  six ready-made looks (`data/gui/looks/icons.json`). Native: `src/gui/theme/icon_look.rs`,
+  `src/gui/widgets/icons/look.rs`, `src/gui/pages/theme_page/icon_rows.rs`; web: `hosIconLook` in
+  `web/shared/icons.js`.
+- **How the words are drawn** ("We could do icons and Text"): any font of the computer and its weight, the space
+  between letters (words with it) and lines, a border, a shadow; five ready-made looks (`data/gui/looks/text.json`).
+  Reading Comfort on the website is the same spacing. Native: `src/gui/theme/text_look.rs`, `src/gui/fonts/`,
+  `theme_page/text.rs`.
+- **How the lines are drawn** ("customize vector art in the GUI like the border lines"): thickness, dashes, a fade, a
+  glow, colours and round corners for every box, button and separator; six ready-made looks (`data/gui/looks/lines.json`).
+  A thickness of 0 never hides a control. Native: `src/gui/theme/line_look.rs`, `src/gui/theme/drawing.rs` (both, over
+  the whole app), `theme_page/lines.rs`; web: `--line` in `web/shared/theme.css`, `web/shared/settings.js`.
+- **Buttons when pointed at, pressed or off** ("how they look when pointed at, pressed or off"): a shade, an outline and a glow, a
+  shade while held down, how solid one that is off is, and how filled a plain button is, with samples that stay in each state;
+  and an icon's size and colour when it is pointed at or chosen. Native: `src/gui/theme/pointed.rs` (over every control),
+  `theme_page/controls.rs`, `icon_rows.rs`; web: `--pointed-glow`, `--pressed-fill`, `--off-solid` in `web/shared/theme.css`.
+- **What lies behind the pages** ("See-through amount, tint, a picture or pattern"): seven patterns, a picture of the galaxy or a
+  picture of your own behind every page, with its colour, size and strength, a tint, and how solid the boxes are; windows, menus and
+  hints stay plain, and the page says when words are hard to read on it. Files of `data/gui/backgrounds/`. Native:
+  `src/gui/theme/ground.rs`, `theme_page/panels.rs`; web: `web/shared/ground.js`, `web/pages/theme-panels.js`.
+- **The game's screen** ("The crosshair, the bars and the hint cards"): four crosshairs, the bars, the cards and the edge of words on
+  the world, five ready-made looks (`data/gui/looks/game.json`), a sample in the dark, on rock and on snow. Native only:
+  `src/gui/theme/game_look.rs`, `src/gui/pages/hud_look.rs`, `theme_page/game.rs`.
+- **Colours for color-blind eyes** ("with sets that work for colour-blind people"): three sets for the graphs, the maps, the music
+  parts and the four messages, checked by calculation, kept whatever theme is on; "Seen by" shows a sample as each kind of eye sees
+  it (`data/gui/looks/charts.json`). Native: `src/gui/theme/eyes.rs`, `theme_page/charts.rs`; web: the same part of `/theme`.
+- **Whole themes** (the plan's "Pick one, save your own, undo, go back to the start, share one as a file"): six ready-made
+  (HumanityOS, High contrast, Light, Midnight, Neon, Paper; `data/gui/looks/themes.json`) and six accents
+  (`accents.json`), your own under a name, and one from someone else by a file or by pasting, the same file for the app and
+  the website. Values only, each checked (`ranges.json`), the rest named and left out; the size of the words, the room between them
+  and movement stay a person's own. Native: `src/gui/theme/share.rs`, `theme_page/themes.rs`; web:
+  `web/pages/theme-share.js`.
+- Tests: `src/gui/pages/theme_page/tests.rs`, `src/gui/widgets/icons/look_tests.rs`,
+  `src/gui/theme/drawing_tests.rs`, `src/gui/theme/pointed_tests.rs`, `src/gui/theme/share_tests.rs`, `src/gui/theme/ground_tests.rs`,
+  `src/gui/theme/eyes_tests.rs`, `src/gui/pages/hud_look_tests.rs`, `scripts/tests/theme-page-web.test.js`,
+  `scripts/tests/theme-share-web.test.js`
+
+### The page's tabs, the bell and the language button in the top bar (2026-12-23, both apps; navigation-redesign.md 13.28)
+The operator: "Let's move the other pages to the top to the right of the back/forward arrows. Make sure to put a
+diagnol border between those." and "add the language selector to the left of the WIP button with a darker yellow
+background. Then to the left of that the notifcation bell with an even dark yellow background while there's a new
+notification. Black background while no new notification." With the four corners, pages that share a button
+(Profile and Wallet; Tasks, Calendar and Notes) are slanted tabs in the top bar, by their icons in a narrower
+window, in a strip under the bar where not even those fit and on a phone. The bell is yellow with a number while a
+notice waits, black with none, and opens the chat at the Notices; the chat button keeps its dot for a conversation
+unread. The two yellows follow the theme's warning colour. From Life's corner the bar fades to the right the same way
+(13.29; "We should have this fade with red like the yellow of the top right corner"): the clock, Back, Forward and each
+tab are slanted bands end to end, each darker than the one before. A corner's column of icons stands a step darker than
+its word (13.30; "Just different from the life button"), so the word reads as a button of its own.
+- Native: `src/gui/pages/menu/parts_strip.rs` (`draw_in_bar`), `src/gui/pages/menu/bell.rs`, `src/gui/pages/menu/language_button.rs`, `src/gui/pages/menu/corners.rs` (`TopRightBands`, `TopLeftBands`), `src/gui/theme/realm_shades.rs` (`warning_steps`, `faded`, `tab`), `src/gui/chat_box.rs` (`press_bell`)
+- Web: `web/shared/shell.js` (`navPartsPlace`, `navCornersTop`, `chatPressBell`), `web/shared/theme-values.js` (`warningCss`), `web/chat/chat-notify.js`
+- Tests: `parts_strip_tests.rs`, `bell_tests.rs`, `language_button_tests.rs`; `scripts/tests/top-bar-web.test.js`
+
+### Pop-up notices from under the bell (2026-12-23)
+A short line that says something happened ("Theme saved", "Could not reach the server"), gone by itself: 2.6
+seconds, 12 for one to read or an error (docs/design/navigation-redesign.md 13.27; the operator: "Oh, what if we
+have the notifications cascade off to the left of the WIP button?"). With the four corners the newest slides out
+from under the bell along the top bar and pushes the older ones left; one too long for a line stands under
+the bar. With another top bar, and on a phone, they stand at the bottom middle. They take no click, and the same
+words are never there twice. Try them: Theme > Buttons and sizes, the test bench; the website's `/widgets`.
+- Native: `src/gui/widgets/toasts.rs` (`GuiState::toast`, `GuiState::notice`), tests `toasts_tests.rs`
+- Web: `web/shared/notices.js` (`hosNotice(words, kind)`), in the place of the browser's own boxes, tests
+  `scripts/tests/notices-web.test.js`
+
 ### Theme System (v0.90.0)
 6 new theme colors (bg_panel, bg_sidebar, bg_sidebar_dark, badge styling). Slider widget with blue-green-red gradient + animated RGB knob.
 - Native: `src/gui/theme.rs`
@@ -3431,7 +3512,7 @@ From the operator on his phone: "Let's turn the main menu into a hamburger that'
 
 ### The four corners on a computer and the website (2026-12-14; docs/design/navigation-redesign.md 13.8, rung 1, 13.11 to 13.23)
 The operator's four realms, each in a corner of a computer's window in its own colour (13.5 to 13.7): Life top left (red: your things and money, home plans, notes, calendar, learning), System top right (grey: settings, the dev tools, cheats, the servers you run), Play bottom left (green: the game: characters, worlds, servers, crafting, inventory, quests, your ship and home), Society bottom right (blue: chat, people, groups and organisations, rules, laws, governance, sharing, HumanityOS itself). A THIRD CHOICE OF THE TOP BAR, "Four corners" (Top bar, in the Menu's last chapter and Settings > Appearance; a computer's only, a phone keeps its Menu page): the one-row bar runs between the top two corners, a new bar along the bottom holds the bottom two, and the chat button (the notices bell until 2026-12-18, 13.17) stands in it, on a light cyan band of its own along Society's slanted end (13.12, the operator: "the bell could be in a slanted sliver like the WIP badge"); it opens the chat box over the page. A CORNER OPENS ITS REALM'S OWN PAGE AND EVERY PAGE OF THE REALM IS A BUTTON IN ITS CORNER (2026-12-21, 13.22, the entry below). A realm's TABLE OF CONTENTS (System's More, and every corner with the words slanted): the Menu page holding that realm alone, its groups and their pages A to Z in the words shown, a page chosen there taking the Menu's place in the history; System's ends with the Menu's Help and How buttons show (13.19: the corners have no Menu button; `menu.chapters_after[].realm` in the file). A table of contents has no "You are here" line: its heading names the realm (2026-12-19; it had named the page it was opened over, "You are here: Humanity · Chat" over Play's pages), and the page listing every page at once is the other bars' (13.19, point 6: where each of the Menu page's pieces went). SECTIONS, NOT A LINE ACROSS (13.11, the operator: "What if we got rid of the full line and instead added slanted end caps to the life/play/etc. sections"): both bars are the page's own colour, and each corner holds its part of a bar, edged in its realm's colour and ended at 45 degrees back to the window's edge; after Life's come the clock, then Back and Forward, each half as wide again as it is tall (13.25; the Menu button and the path are the other top bars' only, 13.19). WHITE WORDS (13.12, the operator: "Let's do white text on all text by default"): every corner's icon and word are white (the corner ink, a colour of its own in Settings > Appearance since 2026-12-17, so a light theme keeps it white), the red and grey darkened so white reads on them at 4.5 to 1; the two bands keep dark ink, the only one that reads on yellow and light cyan. THE TINT (13.12, the operator: "add a vignette to the interior window area of the color of the page"; 13.13: "that vignette should be into those black bar spots so the window looks fuller. The vignette should adjust to fit the corner widget shape/size"): the window takes the colour of the realm you are in at its edges, into the bars between the sections, and along every corner's section, band and triangle, never over them, fading inward; strength and depth are sliders in Settings > Appearance (0 turns it off); lightning, fire and smoke designs are planned in 13.12 with their budgets. THE REALM YOU ARE IN has its corner in full colour, its word underlined and cycling through the menu's colours (13.12: the RGB cycle by default, kept readable, stilled by the theme's active border animation or animations switch); the other corners are dimmed. EVERY CORNER'S BORDER (13.13, the operator: "The corner widgets should all have active borders where the vignette runs along"): each section's edge is its realm's full colour at the active width, lit or not. THE WIP BADGE (13.11): the unfinished-software warning becomes a yellow band with the letters WIP on the slanted end of System's corner, the letters turned 45 degrees along it (13.13: "rotate the wip text 45 degrees so it looks in line with its spot"); resting the pointer on it shows the warning's sentence, pressing it opens the sentence ("WIP: work in progress", the glossary's card on warranty, the version) with What this means, which opens the Library's page on it; Escape or a click outside closes it. The warning strip along the bottom is gone with the corners; the title screen keeps the whole strip at every start, and phones and the other top bars keep it everywhere. THE CLOCK (13.14, the operator: "Let's do the clock on life. Form YYYY:MM:DD:HH:MM:SS"): the date and time, `2026:12:15:14:03:09`, on a light pink band along the slanted end of Life's corner, in the time zone of Settings > Appearance > Time zone (UTC written after the time when that is the zone, 13.16), its form in the language file; pressing it opens the Calendar on the day it shows. THE DOOR INTO THE WORLD (13.14, the operator: "for play I like the idea of the door for immediate entry on the sliver"): a door on a light pear band along the slanted end of Play's corner; one press goes straight into the world as the character played last and where (the character picker first when nothing has been played), while Play's corner opens Play's own page, Avatar. The two band colours have their rows in Settings > Appearance under The four corners. Play's pages that the operator asked for the same day (characters, worlds and their settings, a save editor, the aim upgrade) are planned in docs/design/play-pages.md. Each corner is a keyboard stop with its hint (what it opens), named "selected" for screen readers when lit; Tab reads the two bars left to right, the top one first (13.15). ON A NARROW WINDOW the clock gives way, and nothing in the bars overlaps down to 640 points wide (13.15). THE CHAT BUTTON'S whole band takes the press, as the other bands do. UNDER THE POINTER (13.16, the operator: "so people with poor vision see it clearly"): every corner, band and button of the bars takes the hover outline and fill, the app-wide hover tokens (Settings > Appearance). THE WEBSITE (rung 8, 2026-12-17, 13.15): the same four corners from the same file on a screen wider than 768 pixels when Four corners is chosen on the Menu page (a phone keeps its Menu bar): the sections, the clock (this computer's time or UTC, opening the Calendar), the WIP badge and its popup, the door (opening the download page: the world is in the desktop app), the lit realm's word and tint; a corner opens its realm's own page (13.22), and System's More /menu#system, the realm's groups and pages A to Z; the chat button on its band (13.17, the chat box on the website too). TWO WAYS TO SET THE WORD (question 1 of 13.9, still the operator's): `level` (the default: the icon in a triangle in the very corner, the word beside it inside the bar, nothing over the page) or `diagonal` (the operator's drawing: the word at 45 degrees on a larger triangle that reaches over the page's corner, its click area the triangle itself). Windows anchored to the bottom (dialogs, toasts, the chat videos' dock, the first minutes' card) stand on the bottom bar. THE WEBSITE STARTS IN THE CORNERS (13.21, 2026-12-19): with nothing chosen, a computer's website shows the four corners (it showed the two rows); its Settings > Appearance has the How buttons show choices too. A PHONE KEEPS ITS REALMS (13.21): the one-row bar stays, in the app with the corners chosen and on the website, but the Menu opens on four big buttons (Life, System, Play, Society, placed as the corners stand, the one you are in lit), each page shows its realm's colour at the screen's edges and the line under the bar is in that colour; the Four corners choice is offered on a phone. Not yet: the corners as the computer's own, the world and the title screen (rungs 2 to 6 of 13.8).
-- Data: `data/gui/navigation.json` `realms` (`label_style`, each realm's id, words, icon, colour token, corner and groups of entry ids; every page in exactly one group, the file refused whole otherwise and read again when saved; modder guide `docs/user/creating/top-menu.md`), theme tokens `realm_life`, `realm_system`, `realm_play`, `realm_society`, `realm_bell`, `realm_clock`, `realm_door`, `realm_corner_size`, `realm_area_alpha`, `realm_area_depth` in `data/gui/theme.ron` (red `#BB5566`, grey `#767676`, green `#228833`, blue `#4477AA`, the bell's cyan `#66CCEE`, the clock's light pink `#FFAABB`, the door's light pear `#BBCC33`, each editable in Settings > Appearance; the sections' edges use `nav_active_border_width` and `border_width`, the badge `warning`), words `realm.*`, `nav.top_bar_corners`, `wip.badge`, `wip.badge_heading`, `settings.theme_realm_bell`, `settings.theme_realm_clock`, `settings.theme_realm_door`, `realm.clock_format`, `realm.clock_label`, `realm.clock_hint`, `realm.door_label`, `realm.door_hint`, `settings.theme_realm_area_*` in `data/i18n/en.json`
+- Data: `data/gui/navigation.json` `realms` (`label_style`, each realm's id, words, icon, colour token, corner and groups of entry ids; every page in exactly one group, the file refused whole otherwise and read again when saved; modder guide `docs/user/creating/top-menu.md`), theme tokens `realm_life`, `realm_system`, `realm_play`, `realm_society` (each with a `_bright` and a `_deep` shade since 2026-12-23, 13.26: the corner itself brightest, the piece beside it, then its icons darkest; `src/gui/theme/realm_shades.rs` keeps the order and the inks readable), `realm_corner_size`, `realm_area_alpha`, `realm_area_depth` in `data/gui/theme.ron` (red `#BB5566`, grey `#767676`, green `#228833`, blue `#4477AA`, each editable in Settings > Appearance; the sections' edges use `nav_active_border_width` and `border_width`, the badge `warning`), words `realm.*`, `nav.top_bar_corners`, `wip.badge`, `wip.badge_heading`, `settings.theme_realm_bright`, `settings.theme_realm_middle`, `settings.theme_realm_deep`, `realm.clock_format`, `realm.clock_label`, `realm.clock_hint`, `realm.door_label`, `realm.door_hint`, `settings.theme_realm_area_*` in `data/i18n/en.json`
 - Native: `src/gui/pages/menu/corners.rs` (the corners, the bottom bar, the sections `section`, `sliver`, `paint_sections`, `top_right_start`, `sorted`, `ink_on`; 13.12's `ink`, `lit_word`, `bell_band`, `band_rect`, `band_shape`, `vignette`), `src/gui/pages/menu/wip_badge.rs` (the badge and the warning under it), `src/gui/pages/menu/clock.rs` (13.14's clock), `src/gui/pages/menu/door.rs` (13.14's door, `icons::paint_door`), `src/gui/navigation.rs` (`Realms`, `check_realms`, `Menu::realm_of`, `realm_button`), `menu/prefs.rs` (`TopBar::Corners`, `top_bar`, `corners_on`), `menu/mod.rs` (`realm_chapters`), `menu/bar.rs` (the bar between the corners, the realm in the breadcrumb, the top sections painted under its buttons), `escape_menu.rs` (`bell_rect`), `notice_panel.rs` (the bell's place and its band, the list opening upward), `widgets/notice_bell.rs` (`notice_bell_on`, the bell on a band), `bottom_strip.rs` (`add_height`: the bottom bar counts in the strip's height; `draw_at` leaves the warning to the badge)
 - Tests: `src/gui/pages/menu/corners_tests.rs` (every page in one realm and each realm in its corner, a bad file refused saying why, A to Z in the words shown, the corners' places and what a click opens, the lit realm, the bell, windows standing on the bottom bar, the slanted corners' click area, the ink's contrast, phones, the frame cost and one frame a second when idle (the clock's, 13.14); 13.11: the operator's colours, the sections' 45-degree ends, the bars holding sections and no line across, the badge and the warning it opens, the strip giving way to it; 13.12: white ink on every corner and dark on both bands, the bell on its band, the lit word's colour cycle staying readable; 13.13: the tint to the window's edges and round every corner's section and band, cut round a slanted corner's triangle, every section's edge full and at the active width, the WIP letters along the slant; 13.14: the clock's form, band and press, the door's band and press, both bands' colours and ink)
 - Snapshots: `tests/snapshots/corners.png` (Notes under the corners, level words), `corners_slanted.png` (the same with the words at 45 degrees), `corners_realm.png` (Play's table of contents), `corners_wip.png` (Notes with the WIP badge's warning open), 2560 x 1440
@@ -3441,8 +3522,8 @@ The operator, 2026-12-21, asked whether to fold the corners' 45 buttons down to 
 that belong together share one button in their corner: Planner (Tasks, Calendar, Notes), Library (and
 How-to), Apps (and Calculator, Music, Websites), Profile (and Wallet), Dev (and AI, Claude, Journal,
 Performance, Planet Tuner, Testing), Servers (the ones you run, and Server settings), Humanity (and
-Mission), Roadmap (and Devlog), Rules (and Laws), Watch (and Studio). On each, a strip under the top bar
-has a button for every one of them, the page on screen marked; on a phone too, a finger tall. The
+Mission), Roadmap (and Devlog), Rules (and Laws), Watch (and Studio). On each, tabs in the top bar (13.28;
+on a phone a strip under it, a finger tall) have a button for every one of them, the page on screen marked. The
 corners' buttons are their icons alone unless "How buttons show" says otherwise, a choice of their own
 (`corner_display_mode`). The two rows and the one-row bar are unchanged: they list every page.
 - Data: an item's `parts` and `icon` in `data/gui/navigation.json` `realms`; words `realm.planner`, `realm.servers`, `realm.parts_label` and the folded buttons' hints; modder guide `docs/user/creating/top-menu.md`
@@ -3457,7 +3538,7 @@ themselves, mouse over shows horizontal text then description continue right. Ea
 top remains the life button but, after that becomes the clock horizontally. Then extrapolate to all 4
 corners." Each corner keeps its button and label; its realm's pages stand as icons in a column down the
 window's side from a top corner and up it from a bottom one, the first nearest the corner. The bars are
-one row tall: Life, the clock, Back and Forward, the WIP badge and System along the top; Play, the door,
+one row tall: Life, the clock, Back and Forward, then (13.28) the page's tabs, the bell and the language button, the WIP badge and System along the top; Play, the door,
 the chat and Society along the bottom. Resting on an icon, or landing on it with the keyboard, opens one
 line in its own row: its name in bold, then what it does (leftwards on the right side, the name still
 next to the icon). Each icon stands 44 points tall where the window has room (`realms.icon_height`),
@@ -3465,7 +3546,7 @@ less on a lower window, down to 28, then each column's last place is More, the r
 contents. With names chosen under "How buttons show" the columns are as wide as their longest name.
 Phones keep the one-row bar and the Menu page, a phone held sideways too.
 THE LANGUAGE BUTTON (the operator: "How is someone supposed to change the language on the web
-presently?") is the first icon under System, over the lock: a list of every language file by its own
+presently?") stands left of the WIP badge on a darker yellow (13.28): a list of every language file by its own
 name in its own script, and a choice keeps the page. It stands beside the button style in the two rows,
 and on the Menu page for a phone.
 - Data: `data/gui/navigation.json` `realms.icon_height`; modder guide `docs/user/creating/top-menu.md`
@@ -3751,7 +3832,7 @@ DMs (red), Groups (green cards), Servers (blue), message feed, input bar. DMs/Gr
   and strip, and menu in `src/gui/pages/chat/org_chat.rs`; see Organisations.
 
 ### Compact Theme (v0.90.3)
-All spacing/sizes halved for actual visual density. 35+ theme variables editable in Settings > Widgets.
+All spacing/sizes halved for actual visual density. 35+ theme variables editable in Theme > Buttons and sizes.
 - Native: `src/gui/theme.rs`
 - Data: `data/gui/theme.ron`
 
@@ -3845,7 +3926,7 @@ orbits, v0.647.0).
   sky behind the solar system (`ViewPasses::SkyOnly`, `engine/map_view.rs`) and
   the whole world out to the edge of near space. A Diagram switch (log-spaced
   orbits, enlarged bodies, labelled not to scale, `maps/diagram.rs`). Theme tokens
-  `map_*` (Settings > Appearance "Maps colors", Widgets "Maps: ..."). Cost stage
+  `map_*` (Theme > Colors "Maps colors", Buttons and sizes "Maps: ..."). Cost stage
   `cpu.maps_symbology`. Rig verbs `map: overview`, `map_layer`, `map_diagram`
   (`engine/map_rig.rs`); vantages `maps-system-overview` and its control with the
   `map_overview` check (`scripts/lib/map-overview-check.js`); snapshots
@@ -5561,8 +5642,8 @@ danger music and comes back at its bar) and your music returns. Keys S shuffle, 
   `src/gui/widgets/transport_icons.rs`; `src/engine/music.rs` (`danger_now`, `danger_choice`, a
   choice's `length_s`); crate `settings.rs` (`MusicSettings::minutes`); tests
   `src/gui/pages/music/tests_v3.rs`, `src/engine/music_tests_v3.rs`
-- Web: `web/pages/music.html` (the Now playing tab, the bar's controls as our own SVG icons, named and
-  greyed), `web/shared/transport-icons.js`; test `scripts/tests/music-web.test.js`
+- Web: `web/pages/music.html` (the Now playing tab, the bar's controls with the app's icon files, named
+  and greyed); test `scripts/tests/music-web.test.js`
 
 ### The score player: written music stored as MEI (rung 1, 2026-11-20)
 The goal of 2026-11-16 ("save orchestral music in a file format everyone can easily modify"), with MEI
@@ -6214,7 +6295,7 @@ Data: `data/attacks/jobs.ron`; code: `crates/humanity-systems/src/attack_jobs.rs
 `src/engine/attack_jobs.rs`.
 **The yard gun (2026-12-23, alien invasions rung 4):** a gun on the wall over the mall's service yard. In an attack,
 switch it on at its cabinet inside, by the goods door; it then turns and fires by itself at whatever is attacking,
-never at people or animals, as long as the ship has power. In a drill it fires paint. Its lamp is green while it guards.
+never by itself at people or animals, as long as the ship has power. In a drill it fires paint. Its lamp is green while it guards.
 By itself it only just stops the largest wave. Press the Use key at the cabinet again to see through its camera and aim it
 yourself, which is quicker. With Fighting on Realistic it has to be loaded, gets too hot and jams. Data: `data/attacks/guns.ron`; code:
 `crates/humanity-systems/src/attack_guns.rs`, `src/engine/attack_guns.rs`.
@@ -6224,6 +6305,11 @@ one door or fight one attacker, and the server judges every blow by what the per
 while two or more are on. The server's owner can start one, hold a drill, or end either (Admin, Attacks on the ship). Code:
 `src/relay/handlers/attacks.rs`, `src/engine/attack_events.rs`, `src/engine/attackers.rs`, and
 `attack_told.rs`, `attack_news.rs`, `attack_seen.rs` and `attack_strikes.rs` in `crates/humanity-systems/src/`.
+**People can strike each other on a server (2026-12-23, game-modes.md 7.5):** swing, shoot with the yard gun or cast at another
+player. On a Combat server it takes health, friend or not; on a Peaceful one it is seen on their body and hurts nobody. The
+server judges reach, speed and walls. Nobody can be hurt at a home, whosever it is, nor for ten seconds after they come in,
+come back or wake up; and whoever cannot be hurt hurts nobody. Nothing comes through from somebody you have blocked. Data: `data/combat/people.ron`; code: `crates/humanity-systems/src/people_blows.rs`,
+`src/engine/people_blows.rs`, `src/relay/handlers/attacks.rs`.
 **Peaceful or Combat (2026-12-23, docs/design/game-modes.md section 7):** whether a fight can hurt people. Settings >
 Gameplay for your own world, and one setting for everybody on a server (Server Settings, Gameplay rules, above the presets),
 which its card says before anybody joins. In Peaceful, the one to start with, blows are felt and take nothing: too many and
@@ -6246,7 +6332,7 @@ level of its own, Drills only, and a button, Hold a drill now.
 **How a hit feels (2026-12-23):** a blow is heard, your arm swings or punches, what you hit leans away and gets
 lighter for a moment, and falls over when it dies. A hit on you moves the picture a little, never your aim,
 your reach or your body, and a mark at the edge of the screen shows where it came from. So does a door giving way,
-and the steps of something heavy that is after you. Settings > Animations > Camera shake: 0 to 100%; Reduce
+and the steps of something heavy that is after you. Theme > Movement > Camera shake: 0 to 100%; Reduce
 motion turns the movement off. Every sound has a mark or words beside it. Data: `data/combat/hit_feel.ron`,
 `data/characters/gestures.ron`; code: `crates/humanity-systems/src/hit_feel.rs`, `src/engine/hit_feel.rs`,
 `crates/humanity-animation/src/gesture.rs`; sounds: `scripts/make-hit-sounds.js`.

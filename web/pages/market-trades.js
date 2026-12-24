@@ -591,7 +591,7 @@ function promptBuyOrder(orderId, maxQty, pricePerUnit) {
   var qty = prompt(i18n.t('market.orders.buy_prompt', { max: maxQty, price: Number(pricePerUnit).toFixed(2) }), maxQty);
   if (qty === null) return;
   qty = parseInt(qty, 10);
-  if (!qty || qty <= 0 || qty > maxQty) { alert(i18n.t('market.orders.bad_quantity')); return; }
+  if (!qty || qty <= 0 || qty > maxQty) { hosNotice(i18n.t('market.orders.bad_quantity'), 'error'); return; }
   fillOrder(orderId, qty);
 }
 
@@ -603,9 +603,9 @@ async function mtOrderAnswer(resp) {
 }
 
 async function fillOrder(orderId, quantity) {
-  if (!mtSignedIn()) { alert(i18n.t('market.orders.not_signed_in')); return; }
+  if (!mtSignedIn()) { hosNotice(i18n.t('market.orders.not_signed_in'), 'error'); return; }
   var auth = await tradeRestAuth('fill_order\n' + orderId + '\n' + quantity);
-  if (!auth) { alert(i18n.t('market.orders.sign_failed')); return; }
+  if (!auth) { hosNotice(i18n.t('market.orders.sign_failed'), 'error'); return; }
   try {
     var resp = await fetch('/api/trade/orders/' + orderId + '/fill', {
       method: 'POST',
@@ -615,28 +615,28 @@ async function fillOrder(orderId, quantity) {
     if (resp.ok) {
       // The server only records the sale (storage/trading.rs fill_trade_order): no items or money
       // move, so the words say so and what to do next, never just "Bought." (2026-11-28).
-      alert(i18n.t('market.orders.sale_recorded', { n: quantity }));
+      hosNotice(i18n.t('market.orders.sale_recorded', { n: quantity }), 'info');
       searchOrderBook();
       loadOrderHistory();
     } else {
-      alert(i18n.t('market.orders.error', { why: await mtOrderAnswer(resp) }));
+      hosNotice(i18n.t('market.orders.error', { why: await mtOrderAnswer(resp) }), 'error');
     }
-  } catch (e) { alert(i18n.t('market.orders.network_error')); }
+  } catch (e) { hosNotice(i18n.t('market.orders.network_error'), 'error'); }
 }
 
 async function createSellOrder() {
-  if (!mtSignedIn()) { alert(i18n.t('market.orders.not_signed_in')); return; }
+  if (!mtSignedIn()) { hosNotice(i18n.t('market.orders.not_signed_in'), 'error'); return; }
   var itemType = (document.getElementById('ob-create-item').value || '').trim();
   var qty = parseInt(document.getElementById('ob-create-qty').value, 10) || 0;
   var price = parseFloat(document.getElementById('ob-create-price').value) || 0;
   var currency = document.getElementById('ob-create-currency').value || 'credits';
   if (!itemType) { document.getElementById('ob-create-item').focus(); return; }
-  if (qty <= 0) { alert(i18n.t('market.orders.qty_positive')); return; }
-  if (price <= 0) { alert(i18n.t('market.orders.price_positive')); return; }
+  if (qty <= 0) { hosNotice(i18n.t('market.orders.qty_positive'), 'error'); return; }
+  if (price <= 0) { hosNotice(i18n.t('market.orders.price_positive'), 'error'); return; }
   // The relay's api_market.rs trade_order_purpose: every field the order carries (the item, its id,
   // none here, the quantity, the price, the currency), so a signature is for exactly this order.
   var auth = await tradeRestAuth('trade_order\n' + itemType + '\n\n' + qty + '\n' + price + '\n' + currency);
-  if (!auth) { alert(i18n.t('market.orders.sign_failed')); return; }
+  if (!auth) { hosNotice(i18n.t('market.orders.sign_failed'), 'error'); return; }
   try {
     var resp = await fetch('/api/trade/orders', {
       method: 'POST',
@@ -647,20 +647,20 @@ async function createSellOrder() {
       }),
     });
     if (resp.ok) {
-      alert(i18n.t('market.orders.posted'));
+      hosNotice(i18n.t('market.orders.posted'), 'success');
       document.getElementById('ob-search-item').value = itemType;
       searchOrderBook();
     } else {
-      alert(i18n.t('market.orders.error', { why: await mtOrderAnswer(resp) }));
+      hosNotice(i18n.t('market.orders.error', { why: await mtOrderAnswer(resp) }), 'error');
     }
-  } catch (e) { alert(i18n.t('market.orders.network_error')); }
+  } catch (e) { hosNotice(i18n.t('market.orders.network_error'), 'error'); }
 }
 
 async function cancelOrder(orderId) {
   if (typeof holdConfirm === 'function' && !await holdConfirm(i18n.t('market.orders.cancel_confirm'), { seconds: 3 })) return;
-  if (!mtSignedIn()) { alert(i18n.t('market.orders.not_signed_in')); return; }
+  if (!mtSignedIn()) { hosNotice(i18n.t('market.orders.not_signed_in'), 'error'); return; }
   var auth = await tradeRestAuth('cancel_order\n' + orderId);
-  if (!auth) { alert(i18n.t('market.orders.sign_failed')); return; }
+  if (!auth) { hosNotice(i18n.t('market.orders.sign_failed'), 'error'); return; }
   try {
     // The signed fields ride in the body: in the address they make about 10 KB, which nginx refuses
     // with 414 (BUG-518).
@@ -672,9 +672,9 @@ async function cancelOrder(orderId) {
     if (resp.ok) {
       if (mtLastOrderSearch) searchOrderBook();
     } else {
-      alert(i18n.t('market.orders.error', { why: await mtOrderAnswer(resp) }));
+      hosNotice(i18n.t('market.orders.error', { why: await mtOrderAnswer(resp) }), 'error');
     }
-  } catch (e) { alert(i18n.t('market.orders.network_error')); }
+  } catch (e) { hosNotice(i18n.t('market.orders.network_error'), 'error'); }
 }
 
 /** What the person bought and sold from sell orders, folded under the sell orders. */

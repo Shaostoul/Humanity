@@ -65,14 +65,14 @@ fn corner(gs: &GuiState, size: Vec2) -> (Option<Rect>, Option<Rect>) {
         }
     }
     let mut feed: Option<Rect> = None;
-    fn backing(shape: &egui::Shape, feed: &mut Option<Rect>) {
+    fn backing(shape: &egui::Shape, fill: egui::Color32, feed: &mut Option<Rect>) {
         match shape {
-            egui::Shape::Vec(v) => v.iter().for_each(|s| backing(s, feed)),
-            egui::Shape::Rect(r) if r.fill == CHAT_FEED_BACKING => *feed = Some(r.rect),
+            egui::Shape::Vec(v) => v.iter().for_each(|s| backing(s, fill, feed)),
+            egui::Shape::Rect(r) if r.fill == fill => *feed = Some(r.rect),
             _ => {}
         }
     }
-    shapes.iter().for_each(|cs| backing(&cs.shape, &mut feed));
+    shapes.iter().for_each(|cs| backing(&cs.shape, look::feed_ground(&theme.game), &mut feed));
     (card, feed)
 }
 

@@ -939,7 +939,7 @@ test("10. the nav: Apps beside Play with the four squares, in the phone menu, li
   // The icon: four rounded squares, two by two (the app's paint_apps).
   const icon = ICONS.match(/\n\s*apps: '([^']*)',/);
   assert.ok(icon, "icons.js has an apps icon");
-  const rects = [...icon[1].matchAll(/<rect x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)" rx="[\d.]+"\/>/g)].map((m) => m.slice(1).map(Number));
+  const rects = [...icon[1].matchAll(/<rect (?:class="[a-z ]+" )?x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)" rx="[\d.]+"\/>/g)].map((m) => m.slice(1).map(Number));
   assert.strictEqual(rects.length, 4, "the four squares");
   assert.ok(rects.every((r) => r[2] === r[3]), "squares");
   assert.strictEqual(new Set(rects.map((r) => r[0])).size, 2, "two columns");

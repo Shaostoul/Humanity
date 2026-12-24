@@ -30,7 +30,7 @@ choice of top bar beside this document's two rows and the one-row Menu bar: **Fo
 The two rows are still a computer's default when nothing is chosen (`top_bar`: `None` on a computer
 is `Rows`). The choice is made in the Menu page's How buttons show (with the corners, at the end of
 System's table of contents, which System's last icon, More, opens) and in
-Settings > Appearance, and saved as `nav_top_bar` in config.json. In the corners, `data/gui/navigation.json`'s `realms` place
+Theme > Menu and corners, and saved as `nav_top_bar` in config.json. In the corners, `data/gui/navigation.json`'s `realms` place
 every category and item of section 3 in one of four realms: Life top left, System top right, Play
 bottom left, Society bottom right. Each realm has groups (navigation-redesign.md 13.7), and
 `src/gui/navigation.rs` refuses a file where an entry is in no group or in two. A corner opens its
@@ -38,10 +38,13 @@ realm's own page (Life's Profile, System's Settings, Play's Avatar, Society's Hu
 `page` for each), and every page of the realm is an icon in a column from it, down the window's side from
 a top corner and up it from a bottom one, in the file's order (`icon_height`; 13.25), by its icon alone
 unless "How buttons show" says otherwise. Pages that
-belong together share one button (an item's `parts`), with a strip across each to go between them
-(`menu/parts_strip.rs`; 13.23). Beside the corners sit four bands: the clock on Life's
-slanted end, which opens the Calendar on today (`menu/clock.rs`); System's WIP badge
-(`menu/wip_badge.rs`); a door on Play's that goes straight into the world (`menu/door.rs`, through
+belong together share one button (an item's `parts`), with slanted tabs in the top bar, right of Back and
+Forward, to go between them, or a strip under the bar where they do not fit and on a phone
+(`menu/parts_strip.rs`; 13.23, 13.28). Beside the corners sit eight bands: on Life's
+slanted end the clock, which opens the Calendar on today (`menu/clock.rs`), then Back and Forward
+(`menu/bar.rs`), each and then each tab a step darker (13.29); on System's the WIP badge
+(`menu/wip_badge.rs`), then the language button (`menu/language_button.rs`) and the bell, which opens the
+chat at the Notices (`menu/bell.rs`); a door on Play's that goes straight into the world (`menu/door.rs`, through
 `pages/avatar.rs` `enter_world`); and the chat button on Society's, which opens the chat box (13.17).
 Tab goes from each corner along its column, the top two first, and on a narrow window the clock gives way.
 The website mirrors the corners from the same file (`web/shared/shell.js`, rung 8, 13.15), its door
@@ -158,8 +161,8 @@ panels are egui panels: they never overlap, because each panel takes its room an
 gets what is left (lib.rs adds the menu, then `bottom_strip::draw`, then the page). Over the panels:
 the themed dialogs (`widgets/dialog.rs`) put a full-screen dimming backdrop in `Order::Middle` and
 their window just above it (`set_sublayer`), so **a dialog already shades the top menu** and its
-window is kept above the warning (`bottom_strip::room_above`). The notices panel, the help panel,
-the toasts, the chat's menus and the HUD are `Order::Foreground`, so the bell's panel would draw
+window is kept above the warning (`bottom_strip::room_above`). The help panel,
+the toasts, the chat's menus and the HUD are `Order::Foreground`, so they would draw
 **over** an open dialog's shade; tooltips are `Order::Tooltip`.
 
 **Website.** `shell.js` puts the menu at `z-index: 5500`, the footer at 2100, the warning at 2150
@@ -333,8 +336,8 @@ site's name instead of a house.
   and the docked row comes back 300 ms after the pointer leaves both, or at once on Escape. The
   200 ms is what stops a pointer crossing the row on its way down from flicking through every
   category (the "diagonal" problem of hover menus).
-- **The timings are data** (`data/gui/navigation.json`, section 13), and **Settings > Appearance
-  gets "Show a category's pages when the pointer rests on it"** (on by default): a person who finds
+- **The timings are data** (`data/gui/navigation.json`, section 13), and **Theme > Menu and corners
+  has "Show a category's pages when the pointer rests on it"** (on by default): a person who finds
   hover menus jumpy turns it off and the row changes only on a click.
 - **Too narrow for a row** (a small window, or a large text size, section 7): the row shows what
   fits in order and puts the rest under **More** at its end (the "priority plus" pattern), never a
@@ -702,7 +705,7 @@ says where it goes and why (CLAUDE.md, "Dual-UI parity": a gap is documented, ne
 reads as a gap): `/server-settings` is Server Settings > ADMIN (one name for both since 2026-12-11, question 11); `/websites` is the
 Websites page (one name for both since 2026-12-11, question 11); `/accord` is the Library's Accord shelf (the
 permalink stays the website's, an address to share); `/recovery` is Settings > Account > Recovery through
-trusted people; `/widgets` is Settings > Widgets' test bench (the website lists it under Dev);
+trusted people; `/widgets` is the Theme page's test bench (the website lists it under Dev);
 `/humanity` is the Humanity page (the overview on both); `/chat/read` (built 2026-11-02,
 chat-access.md) is the chat for a visitor with no key, which the desktop never is after its setup:
 the website's Chat opens it for such a visitor, and its channels are steps like the chat's.
@@ -944,8 +947,8 @@ part, opens from the chat's sidebar as before and is in `outside`). The own-life
 tap on Play opened it and a press and hold of 800 ms went in. **Since 2026-11-11 a press of any
 length only opens it, as the game's hub** (top-menu-and-game-pages.md section 7: the operator, "Let's
 remove clicking play immediately starting the game"); the hold and `timings.play_hold_ms` are gone. The sizes are the section 7 tokens and
-the colours one `nav_cat_<id>` token per category, each in Settings (Appearance's colours, Widgets'
-Nav card), and the preview's switch is Settings > Appearance, "Show a category's pages when the
+the colours one `nav_cat_<id>` token per category, each on the Theme page (Menu and
+corners, since 2026-12-23), with the preview's switch, "Show a category's pages when the
 pointer rests on it". Back walks the steps Escape walks (the old back stack) until rung 4; Forward
 is drawn dimmed, saying it is not built yet. The help panel, pinned, has Report a problem (16.1,
 question 9). The cost is not a frame-cost row: the menu draws only on frames a page covers, which

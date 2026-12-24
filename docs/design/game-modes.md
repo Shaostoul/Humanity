@@ -253,7 +253,7 @@ owner chooses it for everybody there. A new world and a new server start Peacefu
 | The crew | They can be hurt, and always get well | The same: a fight never takes one of the crew for good |
 | Doors and machines | They break, and the crew mend them without being asked | The same today. With the plan's later rungs, what broke waits for repair |
 | A hole in the ship | Cannot be made. One that was open when the owner chose Peaceful is closed | Lets the ring's air out |
-| Another person's blow | Will be seen on the body it hits, and nothing more (rung M3) | Will be real, friend or not (rung M3) |
+| Another person's blow or shot, on a server | Seen on the body it hits, and nothing more | Real, friend or not: it takes health, and a weapon opens a wound |
 
 **What still hurts in Peaceful:** hunger, thirst, cold, foul air, illness, a long fall, and the wild animals of a planet.
 His words are about people and about damage, so each of these keeps the setting it has. Somebody who wants none of it
@@ -285,11 +285,13 @@ player's own game, and no setting turns it off.
 | Your plot, and what is built on it | The server keeps it. Only you, and whoever has a household permit from you, build there. They take down only what they put up |
 | What you trade | Both people agree to the same two offers, or nothing moves (below) |
 | What you give the fleet | You give it yourself, and the fleet's book says so |
+| What you drop on purpose (planned, 7.6) | It is for whoever picks it up. If nobody does, it comes back to you |
+| What you had in your hands when you went down in a fight (planned, 7.7) | Others may borrow it until the fight is over. Then it is yours again by itself |
 
 **A household permit is how to share a home.** You sign it for one person, on one server, and can take it back.
 
 - **What a helper builds on your plot is part of your home.** You may take it down, and the materials come to you
-  (the operator, 2026-10-05). It is a gift, and the game should say so before they build (rung M2's rest).
+  (the operator, 2026-10-05). It is a gift, and the game says so before they build.
 - **When a home's boxes, fridge, beds or machines can be shared,** the permit needs words for it: look, use, take. Until a
   permit says "take", nobody takes. This has to be there in the first version that shares any of them.
 
@@ -301,8 +303,8 @@ player's own game, and no setting turns it off.
   you the trade again. Your game also waits three seconds after their offer changes before it lets you confirm.
 - Offers are made and confirmed in the game, where your backpack is. On the website you ask, answer, watch and cancel.
 
-**Every message a player can send says whose things it can change** (`tests/whose_things_lint.rs`). A new one cannot be
-added without answering that.
+**Every message a player's game sends about the shared world, a trade or their own account says whose things it can change**
+(`tests/whose_things_lint.rs`). A new one cannot be added without answering that.
 
 *Known, and not stealing:* the server does not hold backpacks yet, so it cannot check that somebody has what they offer.
 A changed game could make goods up. It could not take yours. That ends when the server keeps what people carry
@@ -313,12 +315,118 @@ A changed game could make goods up. It could not take yours. That ends when the 
 | # | What is built | How we know it works |
 |---|---|---|
 | M1 | **Peaceful and Combat** (built 2026-12-23): the setting, what an attack does in each, the holes, the server's card, the word on the screen | `in_peaceful_an_attack_hurts_nobody`, `a_fight_on_a_peaceful_server_hurts_nobody`, `a_peaceful_servers_ship_keeps_its_air`, `combat_stays_whatever_the_preset` |
-| M2 | **No stealing** (built 2026-12-23): the trades, and the question every message answers. *Left:* telling a helper that what they build is a gift | `an_offer_holds_items_and_nothing_else`, `nobody_confirms_what_they_were_not_shown`, `what_they_offer_is_shown_as_it_will_arrive` |
-| M3 | **People's blows on each other.** The server judges them as it judges blows on attackers (alien-invasions.md, 5d): near enough, not too fast, no wall between. In Combat they are real, for friends too, and a guard gun fired by hand no longer stops for one of ours. One that runs by itself still does. Nobody can be hurt for ten seconds after waking up (a judgement). In Peaceful a blow is drawn on the body it hits. It never shakes, reddens or moves the other person's screen, so nobody can be pestered with it | Two games: a blow lands once in each, takes health in Combat and none in Peaceful; the one struck in Peaceful sees nothing on their screen but the mark on the body |
+| M2 | **No stealing** (built 2026-12-23): the trades, the question every message answers, and telling a helper that what they build is a gift | `an_offer_holds_items_and_nothing_else`, `nobody_confirms_what_they_were_not_shown`, `what_they_offer_is_shown_as_it_will_arrive` |
+| M3 | **People's blows on each other** (built 2026-12-23, below) | `a_blow_between_people_lands_once_in_each_game`, `a_gun_on_a_server_hits_a_friend_in_its_way`, `aimed_by_hand_a_gun_hits_whoever_is_in_its_way`, `a_person_strikes_another_where_no_wall_is_between`, `a_blow_that_takes_nothing_shows_the_one_struck_nothing` |
 | M4 | **Damage that is drawn.** In Peaceful, walls and machines show marks and holes that mend by themselves and let nothing through. In Combat a hole is a hole | The same shots in both: the air falls in one and not in the other |
 
-M3 needs hits on people sent to whoever is near, at a low rate and only while there are any. M4 needs walls that break,
+### 7.5 One person strikes another (M3)
+
+- **The server judges it** as it judges a blow on an attacker (alien-invasions.md, 5d), whether or not an attack is under way:
+  near enough, not faster than an arm goes, one ability at a time, on the same storey, and no wall or shut door in between.
+  What the blow is worth is the server's own number. What armour stops is counted in the game of whoever is struck.
+- **A friend is struck when they are in the way:** nearest, or in front of the creature you swing at. One who stands beside it
+  is not.
+- **The guard gun aimed by hand stops for nobody,** in either mode: a round hits whoever is in its way. The gun that
+  runs by itself still holds its fire for one of ours. In a drill its rounds are paint.
+- **Nobody can be hurt for ten seconds** after they come in, come back or wake up again (a judgement; `data/combat/people.ron`).
+- **A home is a safe place,** whosever it is: its plot, its garden and the rooms under it. The server does not know what people have
+  built there, so it could not tell a wall from an open door. (J) Until it does, nobody at a home loses anything to another person.
+- **Whoever cannot be hurt hurts nobody either.** So nobody strikes from safety, out of their garden or just after coming in.
+- **Whoever's line drops** is out of it until they are back: no blow lands on the body that stands there.
+- **A blow that takes nothing never shakes, reddens or moves the screen of whoever is struck,** so nobody can be pestered
+  with it. Everybody else near sees it on their body. Nor does anything come through from somebody you have blocked.
+- **What it costs:** a word to whoever stands within 40 m, only when a blow lands, about 80 bytes for each. Of all the
+  blows in a tenth of a second a person is told of their own and the eight nearest.
+- **The death screen names whoever struck the last blow.** What dying costs is the Death setting's, and nobody can take the pack
+  that is left behind (7.3).
+- *Taken on trust, until the server keeps what people carry* ([loadouts.md](loadouts.md) section 11): that somebody holds what they say they
+  strike with, and has learned the ability they use. And a changed game can walk through a wall, since the server judges how
+  fast somebody moves and not where they go. So a changed game can strike harder than its player has earned; not faster,
+  not at a home and not in Peaceful.
+- *Left out:* the ship's own crew cannot be struck by anybody. They are drawn, and have no health of their own yet.
+
+M4 needs walls that break,
 which is alien-invasions.md rung 7 and the ship's sealing ([ship-life-support.md](ship-life-support.md)).
+
+### 7.6 Giving (planned 2026-12-23, nothing built)
+
+> "let's make sure people can still give each other stuff freely."
+
+> "We could also allow dropping the weapon. In VR it's just handing over but, we need to appeal to controller and
+> keyboard/mouse players." (the operator, 2026-12-23)
+
+**Today nobody can hand another player a thing.** A trade does it, but only through the Market page. So there will be three
+ways that end in the same place, and in each the owner acts first. (J) marks a judgement.
+
+| Way | What the owner does | What the other does |
+|---|---|---|
+| **Drop it** | Holds one key (H) or one controller button for half a second (J), with the thing in their hand | Walks up and presses E |
+| **Offer it** | Points at a person, presses E, chooses Give, then what and how many | Reads what it is and how worn, and says Take it or No thanks |
+| **Hand it over, in VR** | Holds it out, and lets go once the other has hold of it | Takes hold of it |
+
+- **It is the same thing that arrives:** as worn, as good, as charged, and for food as old. Whoever takes it reads that before they do.
+- **An offer is today's trade with nothing asked in return** (7.3). So it follows the same rules: who may trade with you, and nothing
+  from somebody you have blocked.
+- **It works the same in Peaceful and in Combat,** and in your own world.
+
+**A dropped thing** lies half a metre ahead of you, where somebody can stand, and is drawn as itself. Whoever looks at it reads its
+name, how good it is and who dropped it.
+
+- **Anybody may take it,** also whoever dropped it. When two press at once, the first the server hears has it and the
+  other is told.
+- **No slip of the finger.** The key has to be held, and a ring fills meanwhile. A line then says what you dropped. Pressed again
+  within a minute (J), it picks the thing up again, if nobody else has it and you are still near.
+- **What nobody picks up comes back.** After ten minutes (J) the crew tidy it away into its owner's home storage, with a word to
+  them. Somewhere with no crew, or while the owner is away, the server does the same, and gives it back the next time they are on.
+  Nothing is ever lost by dropping it.
+- **No heaps.** At most 20 of your things lie about at once, and 200 on a whole server (J). One more sends the oldest home.
+- **Cannot be dropped:** what is lent to you (7.7), and what is being used at that moment.
+
+**The server holds a dropped thing,** in a row of its own, so exactly one person can have it. It leaves your backpack when the server says
+that it has it, and it stays there until the game that takes it says that it has arrived. A line cut at any step neither loses nor
+doubles it. It costs a word of about 100 bytes to whoever is near, when it is dropped and when it is gone.
+
+*What this first part cannot do:* the server does not hold backpacks yet. So a changed game could drop a thing it never had, as it can
+in a trade today. It makes goods up. It takes nobody's. Rung G5 ends that.
+
+**Controllers:** the game reads none yet ([input-and-key-bindings.md](input-and-key-bindings.md)). The key is a line in
+`data/keybinds.toml`, so the button is one more line there once it does. The times and counts above go into `data/world/giving.ron` (planned).
+
+### 7.7 When somebody is down in a fight (planned 2026-12-23, nothing built)
+
+> "if players die in combat, other players could pick up a downed players equipment in case of an emergency." (the
+> operator, 2026-12-23)
+
+*Our reading, until he says otherwise:* in Combat only, anybody on the same side may **borrow** it. When the fight or the mission is over
+it goes back to its owner by itself. So it is never theft, and nobody gains by a friend's death.
+
+- **What:** what was in their hand and on their quick bar: a weapon, a tool, a bandage. Not their backpack, their clothes or
+  their armour (J). Whoever dies on Realistic still leaves a pack behind, which stays theirs alone.
+- **How:** look at them and press E. You read what there is and take one thing, two at the most (J). It is in your hand at once, marked
+  "Lent by Ada".
+- **What it cannot do:** go into a box, a trade, a gift or a recipe. Put it down, and others may borrow it again.
+- **It comes back as it was,** however hard it was used (J). Whoever helped with it pays nothing, and nor does its owner.
+- **When it goes back:** when the attack or the mission ends; ten minutes after it was taken, if there is none (J); and at once when
+  the borrower goes down or leaves.
+- **In Peaceful there is nothing to borrow,** because no person and no attack can bring anybody down. Whoever goes hungry or falls
+  keeps everything.
+
+**Before the server holds backpacks** it can hold a list of what is lent, and that is enough. The owner's game puts the thing aside and does
+not use it while it is lent. The borrower's game gets a marked copy that is never part of their backpack. The server ends every loan, also for
+somebody who was away. A changed game could go on using its copy, which is no more than it can do today. The owner's thing is safe all
+the while, because it never left their own game.
+
+### 7.8 The rungs of giving
+
+| # | What is built | How we know it works | Waits for |
+|---|---|---|---|
+| G1 | **Drop and pick up:** the key, the thing on the ground, the server's row, the crew who bring it back | One thing and two games: it is only ever in one of them. Both press at once, and one has it. The line is cut at every step, and it is neither lost nor doubled. Nobody comes, and it is back in storage | nothing |
+| G2 | **Point and offer:** E on a person gives Give and Trade | An offer that is refused, or not answered, leaves everything as it was | G1's words |
+| G3 | **Lent in a fight** | The fight ends with the thing in the borrower's hand, on the ground, in a game that has left: each time the owner has it back | G1 |
+| G4 | **Hand it over in VR** | Two hands on one thing, and the first lets go | hands in VR ([vr-tracking.md](vr-tracking.md)) |
+| G5 | **The server keeps what people carry,** so nothing can be made up | A game offers what it never had, and is refused | [loadouts.md](loadouts.md) section 11 |
+
+G1 comes first: it is the smallest, it needs no page of its own, and G2 and G3 use what it builds.
 
 ---
 

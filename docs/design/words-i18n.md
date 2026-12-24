@@ -61,7 +61,7 @@ English, so the others cost nothing at start.
 Each language read keeps two maps: the words with marks removed (what `t` returns) and the words as
 written (what `t_marked` returns). The language in use is an index (`CURRENT`);
 `set_language(code)` changes it and returns false for a code no file provides. `config.rs` applies
-the saved `language` field of `config.json` at start (falling back to `en`), Settings > Appearance
+the saved `language` field of `config.json` at start (falling back to `en`), Settings > Basics
 has the picker (`pages/settings.rs` `language_picker`, showing each language's coverage from
 `i18n::coverage`), and the first run asks before anything else (`pages/title_language.rs`,
 preselected from the device's language by `i18n::match_language`).
@@ -145,7 +145,7 @@ A hint is a key like any other (`<page>.<thing>_hint`), so it translates with th
 
 - **Native** (`src/gui/widgets/hint.rs`): `.hint("notes.new_hint")` on any `Response`,
   `Button::primary(..).hint(key)`, or `with_hint(ui, key, |ui| ...)` around a helper that returns
-  `bool`. The person's hint mode (`HintDisplay`: Full, Hover, Off; Settings > Appearance) is set for
+  `bool`. The person's hint mode (`HintDisplay`: Full, Hover, Off; Settings > Basics) is set for
   each frame by `dispatch::draw_tool_page`.
 - **Web:** `data-i18n-tip="notes.new_hint"` with `data-tip-desc="<English>"` written out in the
   markup (`just i18n` fills it), shown by `shell.js` on hover and on keyboard focus.

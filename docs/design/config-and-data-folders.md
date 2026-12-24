@@ -197,10 +197,6 @@ developer's checkout is never rewritten by the game (BUG-151).
   files are split across two folders. On Windows both are `%APPDATA%\HumanityOS`.
 - **Logs do not follow `HUMANITY_DATA_DIR`**, and on macOS they go to `~/.local/share/HumanityOS/logs`
   rather than Application Support (`log_files::log_dir` reads `APPDATA`, then `HOME`).
-- **The theme does not use the resolved data folder.** `load_theme` and `Theme::save`
-  (`src/gui/theme.rs:954`, `:722`) look for `data/gui/theme.ron` under the working folder and the
-  exe's folder only, so in Installed mode (data in the OS folder) the shipped `theme.ron` there is not
-  the one read.
 - **The mode names are older than the download's layout.** `LegacyBesideExe` is described in the code
   as the state of pre-v0.706 installs, but it is also what every unzipped download is today (section 2).
 - **`find_data_dir` is a heuristic** (the `world/solar_system.ron` test, the six-folder walk); a stray
@@ -222,7 +218,7 @@ Suggestions (not decided):
 
 - Put `config.json` under `os_root` on every platform, so one folder holds everything and `detect` sees
   it.
-- Make `log_dir` and the theme's paths go through `storage` like the other stores.
+- Make `log_dir` go through `storage` like the other stores (the theme does since 2026-12-23).
 - Rename `LegacyBesideExe` to say what it is now (the download's own layout), per the naming rule.
 
 ## 8. Where to look

@@ -19,7 +19,8 @@
 //! - **The button** ([`button`], widgets/chat_button.rs) stands where the bell stood: on its band at
 //!   the end of Society's corner with the four corners, beside help in the two rows, at the corner
 //!   in the one-row bar. Its pill counts the notices not opened yet, its dot the unread
-//!   conversations (the bell's rule). Pressed on a page it opens the box, and again closes it; on the
+//!   conversations; with the four corners the bell beside the WIP badge has the count (13.28,
+//!   pages/menu/bell.rs, whose press opens the box at the Notices: [`press_bell`]). Pressed on a page it opens the box, and again closes it; on the
 //!   Chat page, where the whole page is the chat, it goes back to the page you were on; on a phone,
 //!   whose screen holds no box beside a page, it opens the Chat page. The keymap's `chat_box`
 //!   (data/keybinds.toml, Alt+C as shipped) presses it.
@@ -201,12 +202,41 @@ pub fn press(state: &mut GuiState) {
     }
 }
 
+/// Whether the Notices are what the chat shows this frame: on the Chat page, or in the box while it draws
+/// (a narrow box showing its rooms list shows no conversation).
+pub(crate) fn notices_show(ctx: &egui::Context, state: &GuiState) -> bool {
+    let rooms = state.chat.chat_box.width < ROOMS_BESIDE && ctx.data(|d| d.get_temp::<bool>(Id::unique(ROOMS_SHOWN_ID))).unwrap_or(false);
+    chat::notices::is(&state.chat.chat_active_channel) && (state.shell.active_page == GuiPage::Chat || shows(state) && !rooms)
+}
+
+/// What a press of the bell does (pages/menu/bell.rs, 13.28): the chat at the Notices, in the box on any
+/// page but Chat and in the page itself there; with them on screen, the box closed, or back from Chat.
+pub(crate) fn press_bell(ctx: &egui::Context, state: &mut GuiState) {
+    if notices_show(ctx, state) {
+        press(state);
+        return;
+    }
+    chat::notices::open(state);
+    ctx.data_mut(|d| d.insert_temp(Id::unique(ROOMS_SHOWN_ID), false));
+    if state.shell.active_page != GuiPage::Chat && !shows(state) {
+        open_or_close(state);
+    }
+}
+
+/// How many notices not opened yet the chat button counts: with the four corners none, the bell beside the
+/// WIP badge does (pages/menu/bell.rs), so the same number is not on two buttons.
+fn counted(state: &GuiState) -> usize {
+    if corners::on(state) { 0 } else { state.updates.notify.list.unseen() }
+}
+
 /// The button's hint for where it is pressed.
 fn button_hint(state: &GuiState) -> &'static str {
     if state.shell.active_page == GuiPage::Chat {
         "chat_box.button_hint_chat"
     } else if humanity_core::platform::device::phone() {
         "chat_box.button_hint_phone"
+    } else if corners::on(state) {
+        "chat_box.button_hint_corners"
     } else {
         "chat_box.button_hint"
     }
@@ -225,13 +255,13 @@ pub fn button(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         i.events.retain(|e| !keys.egui_pressed(key, e));
         i.events.len() != before
     });
-    let unseen = state.updates.notify.list.unseen();
+    let unseen = counted(state);
     let chats = unread_count(state);
     let open = shows(state) || state.shell.active_page == GuiPage::Chat;
     let label = chat_button::label_with(unseen, chats);
     let shown = Shown { unseen, chats, open, label: &label, hint: button_hint(state) };
     // With the four corners the button stands on a band of its own at the end of Society's corner
-    // (docs/design/navigation-redesign.md 13.12), in the theme's `realm_chat`.
+    // (docs/design/navigation-redesign.md 13.12), in its middle shade (13.26).
     let band = if corners::on(state) { corners::chat_band(ctx, theme) } else { None };
     // Part of the primary menu (layer 10, gui/layers.rs): drawn on its row, under any popup's shade.
     let area = layers::area(ctx, Id::unique(BUTTON_ID), Layer::Primary)
@@ -251,8 +281,9 @@ pub fn button(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             let p = ui.painter().with_clip_rect(ctx.content_rect());
             let under = p.add(egui::Shape::Noop);
             let hit = corners::band_rect(&band);
-            let resp = chat_button::chat_button_on(ui, theme, size, &shown, theme.realm_chat(), hit.size(), corners::hint_spot(ctx, theme, hit));
-            p.set(under, corners::band_shape(theme, &band, theme.realm_chat(), resp.hovered() || open));
+            let colour = corners::band_colour(theme, crate::gui::navigation::Corner::BottomRight);
+            let resp = chat_button::chat_button_on(ui, theme, size, &shown, colour, hit.size(), corners::hint_spot(ctx, theme, hit));
+            p.set(under, corners::band_shape(theme, &band, colour, resp.hovered() || open));
             resp
         });
     if area.inner.clicked() || pressed_key {
@@ -342,7 +373,7 @@ struct Asked {
 fn header_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, header: Rect, icon: f32, wide: bool, rooms: bool) -> Asked {
     let mut asked = Asked::default();
     ui.painter().rect_filled(header, 0.0, theme.bg_sidebar_dark());
-    let unseen = state.updates.notify.list.unseen();
+    let unseen = counted(state);
     let chats = unread_count(state);
     // The icon square, flush in the corner: the button the box grew from, lit while it is open.
     let corner = Rect::from_min_size(header.min, Vec2::splat(header.height()));
@@ -429,7 +460,7 @@ fn resize(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, r: Rect, heade
 fn edge_colour(theme: &Theme, state: &GuiState) -> Stroke {
     match corners::on(state).then(|| corners::chat_colour(theme)).flatten() {
         Some(c) => Stroke::new(theme.nav_active_border_width, c),
-        None => Stroke::new(theme.border_width, theme.border()),
+        None => Stroke::new(crate::gui::theme::LINE, theme.border()),
     }
 }
 

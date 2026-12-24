@@ -106,6 +106,15 @@ pub const KEYBINDS_TOML: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"),
 
 // ── GUI theme (RON) ─────────────────────────────────────────────────
 pub const THEME_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gui/theme.ron"));
+/// The ready-made themes: one starts from the light one of them when its page is light, so without it a light
+/// theme would have the dark one's pale words (src/gui/theme/share.rs).
+pub const THEME_THEMES_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gui/looks/themes.json"));
+/// How small and how large each number of the theme may be: the Theme page's sliders' ends, and what a
+/// theme from someone else is held to (src/gui/theme/ready.rs).
+pub const THEME_RANGES_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gui/looks/ranges.json"));
+/// The sets of colours for color-blind eyes: a person's own look keeps the one they chose, whichever theme it has
+/// on (src/gui/theme/eyes.rs).
+pub const THEME_CHARTS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gui/looks/charts.json"));
 pub const SCENIC_VIEWS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/scenic_views.ron"));
 
 // ── Planet definitions (RON) ────────────────────────────────────────
@@ -398,6 +407,7 @@ pub const ATTACK_SCHEDULE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_R
 pub const ATTACK_WAYS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/attacks/ways_in.ron"));
 /// How a hit feels (2026-12-23).
 pub const HIT_FEEL_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/combat/hit_feel.ron"));
+pub const PEOPLE_BLOWS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/combat/people.ron"));
 /// What a person can do about one without fighting (rung 3a, 2026-12-22).
 pub const ATTACK_JOBS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/attacks/jobs.ron"));
 /// The ship's guard guns (rung 4a, 2026-12-23).
@@ -548,6 +558,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "attacks/jobs.ron" => Some(ATTACK_JOBS_RON),
         "attacks/guns.ron" => Some(ATTACK_GUNS_RON),
         "combat/hit_feel.ron" => Some(HIT_FEEL_RON),
+        "combat/people.ron" => Some(PEOPLE_BLOWS_RON),
         "entities/wild_spawns.ron" => Some(WILD_SPAWNS_RON),
         "weather/events.ron" => Some(WEATHER_EVENTS_RON),
         "environment/climate.ron" => Some(CLIMATE_RON),
@@ -608,6 +619,9 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
 
         // RON — GUI
         "gui/theme.ron" => Some(THEME_RON),
+        "gui/looks/charts.json" => Some(THEME_CHARTS_JSON),
+        "gui/looks/ranges.json" => Some(THEME_RANGES_JSON),
+        "gui/looks/themes.json" => Some(THEME_THEMES_JSON),
         "scenic_views.ron" => Some(SCENIC_VIEWS_RON),
 
         // RON — Planets
@@ -1308,6 +1322,9 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "keybinds.toml",
     // RON
     "gui/theme.ron",
+    "gui/looks/charts.json",
+    "gui/looks/ranges.json",
+    "gui/looks/themes.json",
     "scenic_views.ron",
     "planets/earth.ron",
     "planets/mars.ron",
@@ -1417,6 +1434,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "attacks/jobs.ron",
     "attacks/guns.ron",
     "combat/hit_feel.ron",
+    "combat/people.ron",
     "entities/wild_spawns.ron",
     "weather/events.ron",
     "environment/climate.ron",

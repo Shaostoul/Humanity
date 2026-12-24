@@ -46,11 +46,11 @@ pub(crate) fn frame(state: &mut EngineState, now_s: f64) {
     }
     for h in &hits {
         let after = data.event(h.what).after_s;
-        if let Some(e) = h.by.filter(|e| is_crew(state, *e)) {
-            state.animation.gesture(raider_key(e), "strike", after);
+        if let Some(figure) = h.by.and_then(|e| figure(&state.game_world.world, e)) {
+            state.animation.gesture(figure, "strike", after);
         }
-        if let Some(e) = h.struck.filter(|e| is_crew(state, *e)) {
-            state.animation.gesture(raider_key(e), "struck", 0.0);
+        if let Some(figure) = h.struck.and_then(|e| figure(&state.game_world.world, e)) {
+            state.animation.gesture(figure, "struck", 0.0);
         }
         if h.what == What::Taken {
             state.animation.gesture(FigureKey::Me, "struck", 0.0);
@@ -80,8 +80,12 @@ fn mark(m: &Mark, turn: Quat, ahead: Vec3, right: Vec3) -> HitMark {
     HitMark { bearing: to.dot(right).atan2(to.dot(ahead)), strength: m.strength, hit: m.what == What::Taken }
 }
 
-fn is_crew(state: &EngineState, e: hecs::Entity) -> bool {
-    state.game_world.world.get::<&humanity_systems::ai::Raider>(e).is_ok()
+/// The figure `e` is drawn as, if it is somebody's: a crew member playing an attacker, or another player.
+fn figure(world: &hecs::World, e: hecs::Entity) -> Option<FigureKey> {
+    if world.get::<&humanity_systems::ai::Raider>(e).is_ok() {
+        return Some(raider_key(e));
+    }
+    world.get::<&crate::net::sync::RemotePlayer>(e).ok().map(|r| FigureKey::Player(r.player_id))
 }
 
 /// How a creature's body is drawn this frame, about its feet: how it is turned besides the way it faces,
