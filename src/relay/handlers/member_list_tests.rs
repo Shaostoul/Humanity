@@ -116,7 +116,7 @@ async fn a_list_sent_between_two_tellings_is_the_one_everyone_has() {
     assert_eq!(names(&list(&st).await), [("Bob", true)], "the list as last told, not as it stands");
 }
 
-/// HIDING STAYS HIDDEN (2026-08-23): in the list a newcomer gets at sign-in, and in the changes: that
+/// HIDING STAYS HIDDEN (2026-08-23, BUG-NEW): in the list a newcomer gets at sign-in, and in the changes: that
 /// they came or went is told to nobody.
 ///
 /// Seen red 2026-12-23: with the mask left out of `rows`, "listed as offline"; with `came_or_went`

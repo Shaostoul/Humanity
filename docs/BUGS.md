@@ -11486,3 +11486,15 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Held by**: `engine::own_home::tests::leaving_dev_writes_the_shared_home_and_asks_for_their_own` and
   `the_levels_of_their_own_home_wait_while_the_default_one_stands`.
 - **Left**: the switch itself has not been seen in the running game yet.
+
+## BUG-NEW: someone who hides that they are online was shown online to whoever signed in (FIXED 2026-12-23, found 2026-12-23)
+
+- **What a person met**: with "Show others when I am online" off, everybody who signed in to the server saw you as online for a moment,
+  with your status and its words, until the member list was next sent to everyone.
+- **Found by**: reading the code while the member list was changed for a crowd. Nobody has reported it.
+- **Why**: the list a socket was sent at its sign-in was built apart from the one sent to everyone, and only the second left out who
+  hides.
+- **Fix**: one builder makes the whole list and every change to it (`src/relay/handlers/member_list.rs` `rows`). Someone who hides is
+  still listed, so friends can find them, as offline and with no status, and nobody is told that they came or went.
+- **Closed by**: the release after v0.1598.0.
+- **Held by**: `someone_who_hides_their_presence_never_shows_as_online`. Seen red with the mask left out: "listed as offline".

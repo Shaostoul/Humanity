@@ -680,7 +680,7 @@ newcomers right now": `max_connections` (500) less the 20% kept for known member
 3. **The relay's queue, past 256 people in the world.** Every socket reads one queue of 256 messages.
    The building check every 5 seconds put in a message a player, so past 256 players everybody skipped
    messages, private ones and chat lines perhaps among them. **Now** what goes to many players at once
-   is one entry in the queue (`handlers/game_interest.rs` `send_all`). The first build of fix 1
+   is one entry in the queue (`handlers/game_interest.rs` `send_all`), a wave of attackers' news with the rest. The first build of fix 1
    made this worse, which only the run with 400 showed: it answered each skip with the whole list, and
    that made the socket skip again. It comes ten to twenty seconds after a skip now, and once.
 
