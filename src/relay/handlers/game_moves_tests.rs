@@ -113,6 +113,7 @@ fn nothing_is_sent_about_somebody_who_stands_still() {
     let ann = world.spawn_player("aa", [60.0, 1.7, 60.0]);
     let bob = world.spawn_player("bb", [62.0, 1.7, 60.0]);
     world.rejudge_view(ann);
+    (0..8).for_each(|_| drop(world.moves_due())); // the relay has been up for a while
     walks(&mut world, bob, [62.0, 1.7, 60.0], 1.0);
     assert_eq!(beat_for(&mut world, ann).len(), 1, "the first move is news");
     let mut said = Vec::new();

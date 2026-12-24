@@ -883,8 +883,11 @@ pub struct OutgoingPosition {
 /// then looked late to the receivers, and a player in a heavy scene on slow
 /// hardware (steady 131 ms frames, measured in a real forest) stop-goed on
 /// everyone else's screen for good, a slower one froze for seconds after each
-/// hitch. Our VELOCITY is still measured on the movement's own capped step
-/// (`move_clock`), because that is the speed we really walk at.
+/// hitch. Our VELOCITY is measured on the same clock (2026-12-24; until then
+/// on the movement's capped step): receivers draw a curve that leaves and
+/// reaches each update at the speed it states, over the time between the
+/// stamps, so a slow computer that states a faster walk than it covers was
+/// drawn surging, at up to 4.8 m/s on a 3.8 m/s walk.
 /// Receivers use only differences between our stamps, so the start does not
 /// matter (`SENDER_CLOCK_START_S`; never 0, which means "no clock").
 ///
@@ -898,14 +901,11 @@ pub struct OutgoingPosition {
 pub struct PositionSender {
     /// Our steady clock, seconds: real time (see above).
     clock: f64,
-    /// The movement's clock, seconds: the sum of the capped steps our
-    /// movement used. Velocity is measured on this one.
-    move_clock: f64,
-    /// Measures our velocity on the movement's clock.
+    /// Measures our velocity on it.
     meter: VelocityMeter,
-    /// The latest frame in the world: where we stood, our facing, and both
-    /// clocks then. Taken, and sent standing still, on the frame we leave.
-    in_world: Option<(Vec3, f32, f64, f64)>,
+    /// The latest frame in the world: where we stood, our facing, and the
+    /// clock then. Taken, and sent standing still, on the frame we leave.
+    in_world: Option<(Vec3, f32, f64)>,
     /// The stamp of the newest update sent.
     last_sent: f64,
 }
@@ -914,7 +914,6 @@ impl Default for PositionSender {
     fn default() -> Self {
         Self {
             clock: SENDER_CLOCK_START_S,
-            move_clock: 0.0,
             meter: VelocityMeter::default(),
             in_world: None,
             last_sent: f64::NEG_INFINITY,
@@ -923,8 +922,7 @@ impl Default for PositionSender {
 }
 
 impl PositionSender {
-    /// One frame while we are joined to the shared world: `dt` is the frame's
-    /// time step as movement used it (capped), `real_dt` how long the frame
+    /// One frame while we are joined to the shared world: `real_dt` is how long the frame
     /// really took (uncapped; the movie's step while recording), `in_world`
     /// whether we are in the world view (no page, showroom or construction
     /// screen open), `position` and `yaw` where we are and face, and `timer`
@@ -932,37 +930,35 @@ impl PositionSender {
     /// it on joining). Returns the update to send this frame, if any.
     pub fn frame(
         &mut self,
-        dt: f32,
         real_dt: f32,
         in_world: bool,
         position: Vec3,
         yaw: f32,
         timer: &mut f32,
     ) -> Option<OutgoingPosition> {
-        let (dt, real_dt) = (dt.max(0.0), real_dt.max(0.0));
+        let real_dt = real_dt.max(0.0);
         self.clock += real_dt as f64;
-        self.move_clock += dt as f64;
         if in_world {
-            self.in_world = Some((position, yaw, self.clock, self.move_clock));
+            self.in_world = Some((position, yaw, self.clock));
             *timer += real_dt;
             if *timer >= SEND_INTERVAL_S {
                 *timer = 0.0;
-                return Some(self.send(position, yaw, self.clock, self.move_clock, false));
+                return Some(self.send(position, yaw, self.clock, false));
             }
             return None;
         }
         // Out of the world view: one standing-still update on the frame we
         // leave it, then nothing until we are back.
-        let (at, face, then, then_moved) = self.in_world.take()?;
+        let (at, face, then) = self.in_world.take()?;
         // Stamped when we were last there, unless an update already went out
         // with that stamp (stamps must keep rising: a repeat would read as a
         // restarted clock), in which case now.
-        let (stamp, moved) = if then > self.last_sent { (then, then_moved) } else { (self.clock, self.move_clock) };
-        Some(self.send(at, face, stamp, moved, true))
+        let stamp = if then > self.last_sent { then } else { self.clock };
+        Some(self.send(at, face, stamp, true))
     }
 
-    fn send(&mut self, position: Vec3, yaw: f32, timestamp: f64, moved: f64, standing: bool) -> OutgoingPosition {
-        let measured = self.meter.sample(position, moved);
+    fn send(&mut self, position: Vec3, yaw: f32, timestamp: f64, standing: bool) -> OutgoingPosition {
+        let measured = self.meter.sample(position, timestamp);
         self.last_sent = timestamp;
         let velocity = if standing { Vec3::ZERO } else { measured };
         OutgoingPosition { position, yaw, velocity, timestamp, stance: Default::default(), doing: Default::default() }
@@ -1036,14 +1032,13 @@ impl NetSyncSystem {
     /// for the arguments). Returns the update to send this frame, if any.
     pub fn position_to_send(
         &mut self,
-        dt: f32,
         real_dt: f32,
         in_world: bool,
         position: Vec3,
         yaw: f32,
         timer: &mut f32,
     ) -> Option<OutgoingPosition> {
-        self.sender.frame(dt, real_dt, in_world, position, yaw, timer)
+        self.sender.frame(real_dt, in_world, position, yaw, timer)
     }
 
     /// How long the coming tick really lasts, seconds (uncapped; the movie's
@@ -1676,7 +1671,7 @@ pub(crate) mod tests {
             real += dt as f64;
             pos.x += WALK * dt;
             since += 1;
-            if let Some(u) = sender.frame(dt, dt, true, pos, 0.0, &mut timer) {
+            if let Some(u) = sender.frame(dt, true, pos, 0.0, &mut timer) {
                 let arrival = real + 0.05 + JITTER[out.len() % JITTER.len()];
                 out.push(Delivery { arrival, stamp: u.timestamp, pos: u.position, vel: u.velocity });
                 spacing.push(since);
@@ -1935,7 +1930,7 @@ pub(crate) mod tests {
             if in_world {
                 pos.x += WALK * FRAME_DT;
             }
-            if let Some(u) = sender.frame(FRAME_DT, FRAME_DT, in_world, pos, 0.3, &mut timer) {
+            if let Some(u) = sender.frame(FRAME_DT, in_world, pos, 0.3, &mut timer) {
                 sent.push((real, u));
             }
         }
@@ -1967,18 +1962,18 @@ pub(crate) mod tests {
         assert!(walking.velocity.x > 0.99 * WALK, "the update before it was still walking: {:?}", walking.velocity);
         assert!(standing.timestamp > walking.timestamp, "its stamp comes after: {} vs {}", standing.timestamp, walking.timestamp);
         // And back in the world, sending resumes.
-        let resumed = (0..30).filter(|_| sender.frame(FRAME_DT, FRAME_DT, true, pos, 0.3, &mut timer).is_some()).count();
+        let resumed = (0..30).filter(|_| sender.frame(FRAME_DT, true, pos, 0.3, &mut timer).is_some()).count();
         assert!(resumed >= 6, "sending resumes in the world: {resumed} in half a second");
     }
 
-    /// OUR STAMPS RUN ON REAL TIME, OUR VELOCITY ON THE MOVEMENT'S STEP
-    /// (2026-10-03, the round-two review). lib.rs caps a frame's step at a
+    /// OUR STAMPS AND OUR VELOCITY RUN ON REAL TIME (2026-10-03, the round-two
+    /// review; the velocity since 2026-12-24). lib.rs caps a frame's step at a
     /// tenth of a second, so after a 250 ms frame we moved a tenth of a
     /// second's worth. The stamp must still count the real 250 ms (receivers
-    /// place updates by it against real time), and the velocity must still
-    /// say 5 m/s (it is the speed we walk at). A walker at 60 frames a second
-    /// hits one such frame: every stamp is the sum of the REAL frame times,
-    /// and every update after the first says 5 m/s.
+    /// place updates by it against real time), and the velocity must be the
+    /// way we went by those stamps (they draw a curve by both). A walker at 60
+    /// frames a second hits one such frame: every stamp is the sum of the REAL
+    /// frame times, and every velocity is the way since the last over them.
     ///
     /// Red check, run 2026-10-03: stamping on the capped step (round two's
     /// contract) FAILS with "update 5 stamped 1.4333333522081375, not real
@@ -1992,23 +1987,25 @@ pub(crate) mod tests {
     /// zero, and `leaving_the_world_view...` FAILS with "the update before it
     /// was still walking: Vec3(0.0, 0.0, 0.0)".
     #[test]
-    fn our_stamps_run_on_real_time_and_velocity_on_the_movement_step() {
+    fn our_stamps_and_velocity_run_on_real_time() {
         let mut sender = PositionSender::default();
         let mut timer = 0.0_f32;
         let mut pos = Vec3::new(2.0, 1.7, -3.0);
         let mut real = SENDER_CLOCK_START_S;
         let mut sends = 0;
+        let mut before = (pos, real);
         let frame_steps = std::iter::repeat(FRAME_DT).take(20).chain([0.25]).chain(std::iter::repeat(FRAME_DT).take(20));
         for real_dt in frame_steps {
             let dt = real_dt.min(0.1); // lib.rs's cap
             pos.x += WALK * dt;
             real += real_dt as f64;
-            if let Some(u) = sender.frame(dt, real_dt, true, pos, 0.0, &mut timer) {
+            if let Some(u) = sender.frame(real_dt, true, pos, 0.0, &mut timer) {
                 if sends > 0 {
-                    let v = u.velocity;
-                    assert!((v - Vec3::new(WALK, 0.0, 0.0)).length() < 1e-3, "update {sends} says {v:?}, not walking +X at 5 m/s");
+                    let (v, went) = (u.velocity, (pos - before.0) / (real - before.1) as f32);
+                    assert!((v - went).length() < 1e-3, "update {sends} says {v:?}, and they went {went:?}");
                 }
                 assert!((u.timestamp - real).abs() < 1e-6, "update {sends} stamped {}, not real time {real}", u.timestamp);
+                before = (pos, real);
                 sends += 1;
             }
         }
@@ -2040,7 +2037,7 @@ pub(crate) mod tests {
             let (real_dt, dt) = (0.131_f32, 0.1_f32);
             real += real_dt as f64;
             pos.x += WALK * dt;
-            if let Some(u) = sender.frame(dt, real_dt, true, pos, 0.0, &mut timer) {
+            if let Some(u) = sender.frame(real_dt, true, pos, 0.0, &mut timer) {
                 let arrival = real + 0.05 + JITTER[stream.len() % JITTER.len()];
                 stream.push(Delivery { arrival, stamp: u.timestamp, pos: u.position, vel: u.velocity });
             }
