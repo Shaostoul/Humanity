@@ -68,6 +68,9 @@ fn why(told: &[(Vec<String>, Value)]) -> (&str, &str) {
 
 /// ONE PUTS IT DOWN AND ANOTHER PICKS IT UP: everybody there is told that it lies there and that it has gone, and only the
 /// two of them what is on their own lists.
+///
+/// RED 2026-12-23 with each of: the giver is not told; nobody sees that it is gone; everybody hears who has it; its list is not
+/// sent.
 #[tokio::test]
 async fn one_puts_it_down_and_another_picks_it_up() {
     let mut s = Server::new("both").await;
@@ -102,6 +105,8 @@ async fn one_puts_it_down_and_another_picks_it_up() {
 
 /// WHAT IS REFUSED, AND WHY: something that is no thing, one that is out of reach, one that has gone, and more than one at
 /// a time. Nothing lies there for it and nobody else hears of it.
+///
+/// RED 2026-12-23 with each of: anything is a thing; from anywhere; through the floor; as fast as they like.
 #[tokio::test]
 async fn what_is_refused_says_why() {
     let mut s = Server::new("refused").await;
@@ -197,6 +202,8 @@ async fn to_whom_one_can_hold_something_out() {
 }
 
 /// TWO WHO REACH FOR IT AT ONCE: one has it, and the other is told that it has gone.
+///
+/// RED 2026-12-23 with both have it.
 #[tokio::test(flavor = "multi_thread")]
 async fn two_who_reach_at_once() {
     let mut s = Server::new("at_once").await;
@@ -219,6 +226,8 @@ async fn two_who_reach_at_once() {
 }
 
 /// WHAT NOBODY TAKES GOES HOME by itself: everybody hears that it is gone, and whoever put it down that it is home.
+///
+/// RED 2026-12-23 with never tidied.
 #[tokio::test]
 async fn what_nobody_takes_goes_home_by_itself() {
     let mut s = Server::new("home").await;

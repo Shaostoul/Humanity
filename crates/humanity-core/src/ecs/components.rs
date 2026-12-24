@@ -1627,19 +1627,65 @@ pub struct Outfit {
     /// backpack, or to whoever picks it up, as worn as it left. A slot that is not here holds a fresh one.
     #[serde(default, skip_serializing_if = "std::collections::HashMap::is_empty")]
     pub worn: std::collections::HashMap<String, (u32, u8)>,
+    /// What is in a slot and somebody else's, borrowed while they were down (2026-12-23, docs/design/game-modes.md, section 7.7). No
+    /// save keeps it, and it goes into nobody's backpack.
+    #[serde(skip)]
+    pub borrowed: std::collections::HashMap<String, Borrowed>,
+    /// What this person has lent. A save has it as if it were here.
+    #[serde(skip)]
+    pub lent: Vec<Lent>,
+}
+
+/// A thing in a hand that is somebody else's.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Borrowed {
+    /// The server's id for it, and the name of whoever it belongs to.
+    pub id: String,
+    pub from: String,
+}
+
+/// A thing of one's own that somebody else has for now.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Lent {
+    pub id: String,
+    /// The slot it was in, what it is, its wear and its grade.
+    pub slot: String,
+    pub thing: (String, u32, u8),
 }
 
 impl Outfit {
-    /// Take what is in `slot` off: its id, its wear and its grade.
+    /// Take what is in `slot` off: its id, its wear and its grade. None too when it was borrowed: it is nobody's here to keep.
     pub fn take_off(&mut self, slot: &str) -> Option<(String, u32, u8)> {
         let id = self.equipped.remove(slot)?;
         let (wear, quality) = self.worn.remove(slot).unwrap_or_default();
-        Some((id, wear, quality))
+        self.borrowed.remove(slot).is_none().then_some((id, wear, quality))
+    }
+
+    /// As it is with every loan over: nothing borrowed is here, and what was lent is where it was, or in the list beside it when
+    /// something else is there by now.
+    pub fn own(&self) -> (Outfit, Vec<(String, u32, u8)>) {
+        let mut own = self.clone();
+        for slot in self.borrowed.keys() {
+            own.take_off(slot);
+        }
+        let over = std::mem::take(&mut own.lent).into_iter().filter_map(|l| own.take_back(l)).collect();
+        (own, over)
+    }
+
+    /// Something that was lent is here again: in its slot, or given to the caller when something else is there by now.
+    pub fn take_back(&mut self, l: Lent) -> Option<(String, u32, u8)> {
+        if self.equipped.contains_key(&l.slot) {
+            return Some(l.thing);
+        }
+        let (id, wear, quality) = l.thing;
+        self.put_on(&l.slot, id, wear, quality);
+        None
     }
 
     /// Put `id` in `slot`, as worn and as good as it is.
     pub fn put_on(&mut self, slot: &str, id: String, wear: u32, quality: u8) {
         self.equipped.insert(slot.to_string(), id);
+        self.borrowed.remove(slot);
         if (wear, quality) == (0, 0) {
             self.worn.remove(slot);
         } else {
@@ -1940,4 +1986,42 @@ pub struct Genome {
     /// trait_id → (allele_a, allele_b). Allele strings are domain-defined
     /// (e.g. "tall"/"short", "red"/"green", "fast"/"slow").
     pub alleles: std::collections::HashMap<String, (String, String)>,
+}
+
+#[cfg(test)]
+mod outfit_tests {
+    use super::*;
+
+    fn lent(id: &str, slot: &str) -> Lent {
+        Lent { id: id.into(), slot: slot.into(), thing: ("hammer_0".into(), 40, 2) }
+    }
+
+    /// WITH EVERY LOAN OVER nothing borrowed is there, and what was lent is where it was, as worn and as good as it is, or beside
+    /// it when something else is there by now. What is this person's own stays.
+    #[test]
+    fn with_every_loan_over() {
+        let mut o = Outfit::default();
+        o.put_on("chest", "coat".into(), 7, 1);
+        o.put_on("grip_l", "shield".into(), 3, 0);
+        o.borrowed.insert("grip_l".into(), Borrowed { id: "a".into(), from: "Ada".into() });
+        o.lent = vec![lent("b", "grip_r"), lent("c", "chest")];
+        let (own, over) = o.own();
+        let mut wears: Vec<_> = own.equipped.iter().map(|(slot, id)| (slot.as_str(), id.as_str(), own.worn[slot])).collect();
+        wears.sort();
+        assert_eq!(wears, [("chest", "coat", (7, 1)), ("grip_r", "hammer_0", (40, 2))]);
+        assert_eq!(over, [("hammer_0".to_string(), 40, 2)]);
+        assert!(own.borrowed.is_empty() && own.lent.is_empty() && own.own() == (own.clone(), Vec::new()));
+    }
+
+    /// What is borrowed is nobody's here to keep: taken off it is gone, and something else put on there is one's own.
+    #[test]
+    fn what_is_borrowed_is_not_kept() {
+        let mut o = Outfit::default();
+        o.put_on("grip_r", "axe".into(), 1, 1);
+        o.borrowed.insert("grip_r".into(), Borrowed::default());
+        assert_eq!((o.take_off("grip_r"), o.equipped.len(), o.borrowed.len()), (None, 0, 0));
+        o.borrowed.insert("grip_r".into(), Borrowed::default());
+        o.put_on("grip_r", "axe".into(), 1, 1);
+        assert_eq!(o.take_off("grip_r"), Some(("axe".into(), 1, 1)));
+    }
 }

@@ -15,7 +15,7 @@ fn aboard(x: f32) -> PackPlace {
 }
 
 fn lying(id: &str) -> Lying {
-    Lying { id: id.into(), goods: goods("rope_0", 2), at: [1.0, 0.0, 0.0], by: "Ada".into(), by_key: "ada".into() }
+    Lying { id: id.into(), goods: goods("rope_0", 2), at: [1.0, 0.0, 0.0], by: "Ada".into(), by_key: "ada".into(), lent: false }
 }
 
 /// What lies in a world of one's own, by item, oldest first.
@@ -26,6 +26,8 @@ fn there(world: &hecs::World) -> Vec<String> {
 }
 
 /// THE SHIPPED NUMBERS READ, and are the ones that hold when the file does not. A number out of all reason is refused.
+///
+/// RED 2026-12-23 with any number will do.
 #[test]
 fn the_shipped_giving_rules_read() {
     let file = std::fs::read(humanity_core::storage::data_dir().join(FILE)).unwrap();
@@ -37,12 +39,15 @@ fn the_shipped_giving_rules_read() {
 }
 
 /// A THING IS AS IT WAS when it has been in a hand, on the floor and in a backpack: as worn, as good and as old.
+///
+/// RED 2026-12-23 with each of: put away as new; food fresh again; taken and still there.
 #[test]
 fn a_thing_is_as_it_was_when_it_is_picked_up() {
     let items = items();
     let mut world = hecs::World::new();
     let (mut pack, mut outfit) = (Inventory::new(36), Outfit::default());
     outfit.put_on("grip_r", "hammer_0".into(), 40, 2);
+    assert_eq!(outfit.clone().take_off("grip_r"), Some(("hammer_0".into(), 40, 2)));
     assert!(put_away(&mut pack, &mut outfit, "grip_r", Some(&items)) && outfit == Outfit::default());
     let hammer = pack.slots.iter().flatten().next().unwrap();
     let left = Goods::of(hammer);
@@ -60,6 +65,8 @@ fn a_thing_is_as_it_was_when_it_is_picked_up() {
 }
 
 /// WHAT HAS NO ROOM STAYS WHERE IT IS, in the hand or on the floor.
+///
+/// RED 2026-12-23 with each of: it is lost with no room; there is always room.
 #[test]
 fn what_has_no_room_stays_where_it_is() {
     let items = items();
@@ -83,6 +90,8 @@ fn what_has_no_room_stays_where_it_is() {
 
 /// ONE TOOL FOR ANOTHER: the one out of the backpack is in the hand and the one that was in the hand is in the backpack, also
 /// of two of a kind. With no room for what is there, nothing has moved.
+///
+/// RED 2026-12-23 with each of: a swap takes the other one; half a swap.
 #[test]
 fn one_tool_is_swapped_for_another() {
     let items = items();
@@ -107,6 +116,8 @@ fn one_tool_is_swapped_for_another() {
 }
 
 /// ONLY THINGS THERE ARE can be put down in a server's world: known, no more than fill a slot, and with no strange age.
+///
+/// RED 2026-12-23 with each of: any amount is real; any age is real.
 #[test]
 fn only_real_things_are_put_down() {
     let items = items();
@@ -119,6 +130,8 @@ fn only_real_things_are_put_down() {
 
 /// WHAT NOBODY TAKES COMES HOME: after ten minutes of play, and the oldest at once when there are more than twenty. A
 /// server's things are the server's to bring home.
+///
+/// RED 2026-12-23 with each of: no most; the newest goes home; it lies for ever; a servers things come home.
 #[test]
 fn what_nobody_takes_comes_home() {
     let rules = Rules { most_own: 2, ..Rules::default() };
@@ -139,6 +152,8 @@ fn what_nobody_takes_comes_home() {
 }
 
 /// A SAVE HOLDS WHAT LIES IN ONE'S OWN WORLD and nothing of a server's; put back, it takes the place of what is there.
+///
+/// RED 2026-12-23 with each of: a servers things are saved; loaded on top.
 #[test]
 fn a_save_holds_only_ones_own() {
     let mut world = hecs::World::new();
@@ -154,6 +169,8 @@ fn a_save_holds_only_ones_own() {
 
 /// FOOD GOES ON AGING where it lies, and nothing else does. The home moves, and what lies in it goes along; a server's
 /// thing stays where the server says.
+///
+/// RED 2026-12-23 with each of: everything ages; the home moves away from it; a servers thing moves with the home.
 #[test]
 fn food_ages_and_the_homes_things_move_with_it() {
     let mut world = hecs::World::new();
@@ -171,6 +188,8 @@ fn food_ages_and_the_homes_things_move_with_it() {
 
 /// WHAT A SERVER SAYS LIES THERE is what is seen: what it adds, once however often it is said, and gone when it says so. A
 /// welcome says all of it.
+///
+/// RED 2026-12-23 with each of: shown twice; a welcome adds.
 #[test]
 fn a_servers_things_are_shown_as_it_says() {
     let mut world = hecs::World::new();
@@ -186,6 +205,8 @@ fn a_servers_things_are_shown_as_it_says() {
 }
 
 /// Every way has a word of its own, and is read back from it.
+///
+/// RED 2026-12-23 with a way is misread.
 #[test]
 fn a_way_is_read_back() {
     for w in [Way::Down, Way::Up, Way::Home, Way::Back] {

@@ -285,8 +285,8 @@ player's own game, and no setting turns it off.
 | Your plot, and what is built on it | The server keeps it. Only you, and whoever has a household permit from you, build there. They take down only what they put up |
 | What you trade | Both people agree to the same two offers, or nothing moves (below) |
 | What you give the fleet | You give it yourself, and the fleet's book says so |
-| What you drop on purpose (planned, 7.6) | It is for whoever picks it up. If nobody does, it comes back to you |
-| What you had in your hands when you went down in a fight (planned, 7.7) | Others may borrow it until the fight is over. Then it is yours again by itself |
+| What you drop on purpose (7.6) | It is for whoever picks it up. If nobody does, it comes back to you |
+| What you had in your hands when you went down in a fight (7.7) | Others may borrow it until the fight is over. Then it is yours again by itself |
 
 **A household permit is how to share a home.** You sign it for one person, on one server, and can take it back.
 
@@ -348,7 +348,7 @@ A changed game could make goods up. It could not take yours. That ends when the 
 M4 needs walls that break,
 which is alien-invasions.md rung 7 and the ship's sealing ([ship-life-support.md](ship-life-support.md)).
 
-### 7.6 Giving (dropping, picking up and holding out built 2026-12-23; the rest planned)
+### 7.6 Giving (dropping, picking up and holding out built 2026-12-23; handing over in VR planned)
 
 > "let's make sure people can still give each other stuff freely."
 
@@ -425,7 +425,7 @@ in a trade today. It makes goods up. It takes nobody's. Rung G5 ends that.
 **Controllers:** the game reads none yet ([input-and-key-bindings.md](input-and-key-bindings.md)). The key is a line in
 `data/keybinds.toml`, so the button is one more line there once it does. The times and counts above are in `data/world/giving.ron`.
 
-### 7.7 When somebody is down in a fight (planned 2026-12-23, nothing built)
+### 7.7 When somebody is down in a fight (built 2026-12-23, G3)
 
 > "if players die in combat, other players could pick up a downed players equipment in case of an emergency." (the
 > operator, 2026-12-23)
@@ -433,21 +433,28 @@ in a trade today. It makes goods up. It takes nobody's. Rung G5 ends that.
 *Our reading, until he says otherwise:* in Combat only, anybody on the same side may **borrow** it. When the fight or the mission is over
 it goes back to its owner by itself. So it is never theft, and nobody gains by a friend's death.
 
-- **What:** what was in their hand and on their quick bar: a weapon, a tool, a bandage. Not their backpack, their clothes or
-  their armour (J). Whoever dies on Realistic still leaves a pack behind, which stays theirs alone.
-- **How:** look at them and press E. You read what there is and take one thing, two at the most (J). It is in your hand at once, marked
-  "Lent by Ada".
-- **What it cannot do:** go into a box, a trade, a gift or a recipe. Put it down, and others may borrow it again.
-- **It comes back as it was,** however hard it was used (J). Whoever helped with it pays nothing, and nor does its owner.
+- **What:** what was in their two hands: a weapon, a tool, a shield. Not their backpack, their clothes or their armour (J). The game has no
+  quick bar for things. Whoever dies on Realistic still leaves a pack behind, which stays theirs alone.
+- **How:** each thing lies where they fell. Look at it and press E: it is in your hand at once, and what you held goes into your backpack.
+  If that has no room, you are told so and nothing happens. You can borrow two things, one for each hand.
+- **What it cannot do:** go into the backpack, a box, a trade, a gift or a recipe. No save has it. Hold H, take it off or take something
+  else in that hand, and you have let go of it: others can borrow it while its owner is down.
+- **It comes back as it was,** however hard it was used (J). Whoever helped with it pays nothing, and nor does its owner. If the owner holds
+  something else by then, it is in their backpack.
 - **When it goes back:** when the attack or the mission ends; ten minutes after it was taken, if there is none (J); and at once when
-  the borrower goes down or leaves.
+  the borrower goes down or leaves. What nobody has borrowed is back as soon as its owner is up. An owner who leaves changes nothing: their own
+  game has the thing already.
+- **Both are told** who has what and when it is over. The backpack's page writes "borrowed" or "lent" at that hand.
 - **In Peaceful there is nothing to borrow,** because no person and no attack can bring anybody down. Whoever goes hungry or falls
   keeps everything.
 
-**Before the server holds backpacks** it can hold a list of what is lent, and that is enough. The owner's game puts the thing aside and does
-not use it while it is lent. The borrower's game gets a marked copy that is never part of their backpack. The server ends every loan, also for
-somebody who was away. A changed game could go on using its copy, which is no more than it can do today. The owner's thing is safe all
-the while, because it never left their own game.
+**The thing never leaves its owner's save.** The owner's game takes it out of the hand while it is lent, and saves it as if it were there. The
+borrower has a marked copy, which no save keeps. The server knows who has what, in memory only (`src/relay/handlers/lending.rs`): when it
+stops, every loan is over, and everybody has their own. So a crash or a cut line loses nothing and doubles nothing. After a
+welcome each game makes its loans the server's. A changed game could go on using its copy, which is no more than it can do today.
+
+In code: `src/engine/lending.rs` (the hand, the words, the save), `Outfit::borrowed` and `Outfit::lent`
+(`crates/humanity-core/src/ecs/components.rs`), and `lend_minutes` in `data/world/giving.ron`.
 
 ### 7.8 The rungs of giving
 
@@ -455,11 +462,11 @@ the while, because it never left their own game.
 |---|---|---|---|
 | G1 (built 2026-12-23) | **Drop and pick up:** the key, the thing on the ground, the server's row, and how it comes back | One thing and two games: it is only ever in one of them. Both press at once, and one has it. The line is cut at every step, and it is neither lost nor doubled. Nobody comes, and it is back in storage | nothing |
 | G2 (built 2026-12-23) | **Hold it out:** E on a person gives Give and Trade | What is refused, or not answered, leaves everything as it was. Nobody else can take it, or hears of it | nothing |
-| G3 | **Lent in a fight** | The fight ends with the thing in the borrower's hand, on the ground, in a game that has left: each time the owner has it back | G1 |
+| G3 (built 2026-12-23) | **Lent in a fight** | The fight ends with the thing in the borrower's hand, on the ground, in a game that has left: each time the owner has it back | G1 |
 | G4 | **Hand it over in VR** | Two hands on one thing, and the first lets go | hands in VR ([vr-tracking.md](vr-tracking.md)) |
 | G5 | **The server keeps what people carry,** so nothing can be made up | A game offers what it never had, and is refused | [loadouts.md](loadouts.md) section 11 |
 
-G1 came first: it is the smallest, it needs no page of its own, and G2 and G3 use what it built. Still open in it: crew who are
+G1 came first: it is the smallest, it needs no page of its own, and G2 and G3 use what it built. Still open: crew who are
 seen carrying a forgotten thing away, and things drawn as themselves once items have models.
 
 ---

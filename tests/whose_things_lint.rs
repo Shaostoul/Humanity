@@ -61,6 +61,7 @@ const ANSWERS: &[(&str, Whose)] = &[
     ("game_moves_had", Own),
     ("game_moves_request", Nobodys),
     ("game_perceive", Nobodys),
+    ("game_lend_back", BothAgreed),
     ("game_offer_off", BothAgreed),
     ("game_permit_check", Nobodys),
     ("game_pick_up", PutDown),

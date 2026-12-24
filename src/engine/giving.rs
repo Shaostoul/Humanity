@@ -90,6 +90,8 @@ pub(crate) struct Giving {
     save_after: f64,
     /// The lines that brought something here, for the server to hear once that is saved.
     had: Vec<String>,
+    /// What this person has borrowed, by the server's ids (engine/lending.rs).
+    pub(crate) loans: Vec<String>,
 }
 
 impl Giving {
@@ -229,6 +231,7 @@ fn about(state: &EngineState) -> bool {
 pub(crate) fn frame(state: &mut EngineState) {
     let now = state.clock.elapsed_s;
     with_server(state, now);
+    crate::engine::lending::frame(state);
     let at = target(state);
     let prompt = at.map(|(e, _)| prompt(state, e)).or_else(|| person(state).map(|(key, name)| person_prompt(state, &key, &name))).unwrap_or_default();
     let offer = state.giving.offers.first().map(|(l, _)| offer_words(state, l)).unwrap_or_default();
@@ -378,6 +381,12 @@ fn let_go(state: &mut EngineState, asked: Option<PutDownAsk>, now: f64) {
     if !about(state) || (to.is_some() && !seen) {
         return toast(state, i18n::t("giving.not_here").to_string(), ToastKind::Info);
     }
+    // What is borrowed is not theirs to put down or to give.
+    if let Source::Hand(which) = &from {
+        if crate::engine::lending::let_go_of_loan(state, *which) {
+            return;
+        }
+    }
     if let (Some(_), Some(out)) = (&to, &state.giving.out) {
         let said = i18n::tf("giving.hands_full", &[("items", &out.what), ("name", &out.name)]);
         return toast(state, said, ToastKind::Info);
@@ -449,6 +458,11 @@ fn out_of_pack(world: &mut hecs::World, gs: &GuiState, picked: Goods) -> Option<
     }
     let (_, age_s) = pack.remove_worn_aged(&picked.item, picked.qty, picked.wear, picked.quality);
     Some(Goods { age_s, ..picked })
+}
+
+/// Where a thing goes that this person puts down now.
+pub(crate) fn place_ahead(state: &EngineState) -> Option<PackPlace> {
+    spot(state, &rules(state))
 }
 
 /// Where a thing goes that is put down now: a little ahead, on this side of any wall, on the floor one stands on.
@@ -544,6 +558,12 @@ fn prompt(state: &EngineState, e: hecs::Entity) -> String {
     // Somebody this person has blocked has no name here.
     let by = d.shared.as_ref().filter(|s| !mine(&s.by_key) && !crate::engine::block::is_blocked(&state.gui_state, &s.by_key));
     let key = key_name(state, GameAction::Interact);
+    if d.shared.as_ref().is_some_and(|s| s.lent) {
+        return match by {
+            Some(s) => i18n::tf("giving.loan.borrow_from", &[("key", &key), ("items", &what), ("name", &s.by)]),
+            None => i18n::tf("giving.loan.borrow", &[("key", &key), ("items", &what)]),
+        };
+    }
     match by {
         Some(s) => i18n::tf("giving.pick_up_from", &[("key", &key), ("items", &what), ("name", &s.by)]),
         None => i18n::tf("giving.pick_up", &[("key", &key), ("items", &what)]),
@@ -621,7 +641,9 @@ enum Reached {
 /// Reach for `e`: all of it or none. One that a server keeps is asked for once.
 fn reach_for(world: &mut hecs::World, items: Option<&ItemRegistry>, e: hecs::Entity) -> Reached {
     let Some((p, d)) = player(world).zip(world.get::<&Dropped>(e).ok().map(|d| (*d).clone())) else { return Reached::Nothing };
-    if !world.get::<&Inventory>(p).is_ok_and(|pack| d.goods.fit(&pack, items)) {
+    // What is borrowed goes into the hand (`pick_up` has looked whether there is one for it).
+    let lent = d.shared.as_ref().is_some_and(|s| s.lent);
+    if !lent && !world.get::<&Inventory>(p).is_ok_and(|pack| d.goods.fit(&pack, items)) {
         return Reached::NoRoom(d.goods);
     }
     match (d.shared, home_id(world)) {
@@ -644,6 +666,10 @@ fn reach_for(world: &mut hecs::World, items: Option<&ItemRegistry>, e: hecs::Ent
 
 /// Pick up all of `e`, or say that there is no room.
 fn pick_up(state: &mut EngineState, e: hecs::Entity) {
+    let lent = state.game_world.world.get::<&Dropped>(e).ok().filter(|d| d.shared.as_ref().is_some_and(|s| s.lent)).map(|d| d.goods.item.clone());
+    if let Some(Err(why)) = lent.map(|item| crate::engine::lending::could_take(state, &item)) {
+        return toast(state, i18n::t(why).to_string(), ToastKind::Info);
+    }
     match reach_for(&mut state.game_world.world, items_of(&state.data_store), e) {
         Reached::Got(g) => {
             state.giving.last = None;
@@ -769,7 +795,7 @@ pub(crate) fn on_game_message(state: &mut EngineState, v: &Value, in_shared_worl
                 let gone: Vec<String> = serde_json::from_value(v["gone"].clone()).unwrap_or_default();
                 giving::hide(&mut state.game_world.world, &gone);
                 let things: Vec<Lying> = serde_json::from_value(v["things"].clone()).unwrap_or_default();
-                if let Some(mine) = things.iter().find(|t| t.by_key == state.gui_state.profile.profile_public_key) {
+                if let Some(mine) = things.iter().find(|t| !t.lent && t.by_key == state.gui_state.profile.profile_public_key) {
                     state.giving.last = Some((Last::Shared(mine.id.clone()), state.clock.elapsed_s));
                 }
                 giving::show(&mut state.game_world.world, things, false);
@@ -895,7 +921,7 @@ pub(crate) fn settle(world: &mut hecs::World, gui: &mut GuiState, items: Option<
 fn gone_from_here(pack: &mut Inventory, outfit: Option<&mut Outfit>, gui: &mut GuiState, g: &Goods) {
     let mut left = g.qty;
     if let Some(o) = outfit {
-        let held = |o: &Outfit, h: &str| o.equipped.get(h) == Some(&g.item);
+        let held = |o: &Outfit, h: &str| o.equipped.get(h) == Some(&g.item) && !o.borrowed.contains_key(h);
         let the_one = HANDS.into_iter().find(|h| held(o, h) && o.worn.get(*h).copied().unwrap_or_default() == (g.wear, g.quality));
         let hand = the_one.or_else(|| HANDS.into_iter().find(|h| held(o, h) && pack.count_item(&g.item) < left));
         if let Some(hand) = hand {

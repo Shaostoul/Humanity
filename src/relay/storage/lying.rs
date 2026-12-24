@@ -78,7 +78,7 @@ const COLUMNS: &str = "id, owner_key, by_name, home, item, qty, wear, quality, a
 
 fn row(r: &rusqlite::Row) -> rusqlite::Result<Row> {
     let goods = Goods { item: r.get(4)?, qty: r.get(5)?, wear: r.get(6)?, quality: r.get(7)?, age_s: r.get(8)? };
-    let lying = Lying { id: r.get(0)?, goods, at: [r.get(9)?, r.get(10)?, r.get(11)?], by: r.get(2)?, by_key: r.get(1)? };
+    let lying = Lying { id: r.get(0)?, goods, at: [r.get(9)?, r.get(10)?, r.get(11)?], by: r.get(2)?, by_key: r.get(1)?, lent: false };
     Ok(Row { lying, home: r.get(3)?, since: Now { real_s: r.get(12)?, world_s: r.get(13)? }, to: r.get(14)? })
 }
 

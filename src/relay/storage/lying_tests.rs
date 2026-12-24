@@ -22,7 +22,7 @@ fn goods(item: &str) -> Goods {
 }
 
 fn thing(key: &str, id: &str, item: &str) -> Lying {
-    Lying { id: id.into(), goods: goods(item), at: [1.0, 2.0, 3.0], by: key.to_uppercase(), by_key: key.into() }
+    Lying { id: id.into(), goods: goods(item), at: [1.0, 2.0, 3.0], by: key.to_uppercase(), by_key: key.into(), lent: false }
 }
 
 /// `key` puts `item` down `s` seconds after the first moment, as their game's `id`: its id there, and what came home for it.
@@ -53,6 +53,9 @@ fn ways(db: &Storage, key: &str) -> Vec<(Way, String)> {
 
 /// A THING IS IN ONE PLACE: with whoever put it down, on the floor, or with the first who picks it up, and on no list twice.
 /// It comes as it was, and food as old as it is by then.
+///
+/// RED 2026-12-23 with each of: said again, it lies there twice; picked up and still there; nobody writes down who has it; it
+/// ages by the wall clock; rope ages; the list of another home; both have it.
 #[test]
 fn a_thing_is_in_one_place() {
     let (db, rules) = (db("one_place"), Rules::default());
@@ -79,6 +82,8 @@ fn a_thing_is_in_one_place() {
 
 /// THE LIST DOES NOT SAY WHO GAVE TO WHOM: the line of whoever put a thing down and the line of whoever picked it up have
 /// nothing in common but the thing.
+///
+/// RED 2026-12-23 with the same id on both lists.
 #[test]
 fn the_lists_do_not_say_who_gave_to_whom() {
     let db = db("nobody_s_friends");
@@ -90,6 +95,8 @@ fn the_lists_do_not_say_who_gave_to_whom() {
 
 /// WHAT NOBODY TAKES COMES HOME to whoever put it down: after ten minutes, and the oldest when one person has too many
 /// there, or everybody together has.
+///
+/// RED 2026-12-23 with each of: no most on a server; only ones own make room; never tidied.
 #[test]
 fn what_nobody_takes_is_brought_home() {
     let (db, rules) = (db("home"), Rules { most_own: 2, most_all: 3, ..Rules::default() });
@@ -155,6 +162,8 @@ fn what_is_not_taken_goes_back() {
 }
 
 /// A LIST IS IN THE ORDER IN WHICH IT HAPPENED, whatever the lines are called.
+///
+/// RED 2026-12-23 with a list in any order.
 #[test]
 fn a_list_is_in_its_order() {
     let (db, rules) = (db("order"), Rules::default());
@@ -168,6 +177,8 @@ fn a_list_is_in_its_order() {
 
 /// WHAT CAME TO SOMEBODY IS NOT FORGOTTEN before their own game has saved it, however long they stay away; that they put
 /// something down is, after its days.
+///
+/// RED 2026-12-23 with each of: what came is forgotten; anybody says that it is saved.
 #[test]
 fn what_came_is_kept_until_it_is_saved() {
     let (db, rules) = (db("had"), Rules { most_own: 1, ..Rules::default() });
@@ -190,6 +201,8 @@ fn what_came_is_kept_until_it_is_saved() {
 }
 
 /// SO MANY A DAY, each person for themselves; and the lines are forgotten after their days.
+///
+/// RED 2026-12-23 with each of: as many a day as you like; a list for ever.
 #[test]
 fn so_many_a_day_and_no_line_for_ever() {
     let (db, rules) = (db("a_day"), Rules { most_a_day: 2, ..Rules::default() });
@@ -209,6 +222,8 @@ fn so_many_a_day_and_no_line_for_ever() {
 
 /// AN ACCOUNT'S EXPORT LISTS IT AND ITS ERASE TAKES IT: what they put down and nobody has, and their own list; somebody
 /// else's stay.
+///
+/// RED 2026-12-23 with each of: the erase forgets the floor; the export forgets the list.
 #[test]
 fn an_account_takes_its_things_along() {
     let (db, rules) = (db("account"), Rules::default());

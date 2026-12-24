@@ -65,6 +65,8 @@ fn summed(kit: &[(String, u32)]) -> Vec<(String, u32)> {
 /// The start asked for was the Cabin until the seed ship's cabins were deleted on 2026-12-18; since,
 /// a second kind of home made for the test (`second_kind`: a start with its own kit and no
 /// opening), because the shipped starts file has one start.
+///
+/// RED 2026-12-23 with a hammer crosses over.
 #[test]
 fn a_fresh_server_save_carries_only_the_look() {
     let data_dir = data_dir();
@@ -271,7 +273,9 @@ fn your_own_home_with_a_fresh_start_each_session_comes_back_as_the_default_home(
     saved.inventory = vec![("gold_beads_g".into(), 7)];
     saved.character_name = "Ann".into();
     saved.settled_trades = vec!["t1".into()];
+    saved.outfit.put_on("grip_r", "hammer_0".into(), 40, 2);
     let applied = what_to_apply(&data_dir, &starts, &saved, true);
+    assert_eq!(applied.outfit, saved.outfit, "what they wear and hold there is theirs");
     assert_eq!(summed(&applied.inventory), summed(&starts.get("homestead").unwrap().kit), "the default home's kit");
     assert_eq!((applied.kind.as_str(), applied.character_name.as_str()), ("offline", "Ann"));
     assert_eq!(applied.settled_trades, vec!["t1".to_string()], "no old trade settles twice");
