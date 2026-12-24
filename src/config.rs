@@ -937,6 +937,9 @@ pub struct AppConfig {
     /// coherent pattern at every altitude. Turn on to match real Earth.
     #[serde(default)]
     pub live_weather: bool,
+    /// Lightning and thunder in storms (2026-12-23, engine/lightning.rs).
+    #[serde(default = "default_true")]
+    pub lightning: bool,
     /// Read websites inside HumanityOS (the readable web, 2026-09-16).
     /// Default OFF: a person who never turns this on never has the app
     /// fetch a web page. Independent of the privacy tier. On, Websites-page
@@ -1997,6 +2000,7 @@ impl AppConfig {
             planet_atmo_scatter: state.prefs.settings.planet_atmo_scatter,
             planet_clouds: state.prefs.settings.planet_clouds,
             live_weather: state.prefs.settings.live_weather,
+            lightning: state.prefs.settings.lightning,
             readable_web: state.prefs.settings.readable_web,
             call_connection: state.prefs.settings.call_connection.id().to_string(),
             call_public_stun: state.prefs.settings.call_public_stun.clone(),
@@ -2423,6 +2427,7 @@ impl AppConfig {
         state.prefs.settings.planet_atmo_scatter = self.planet_atmo_scatter;
         state.prefs.settings.planet_clouds = self.planet_clouds;
         state.prefs.settings.live_weather = self.live_weather;
+        state.prefs.settings.lightning = self.lightning;
         state.prefs.settings.readable_web = self.readable_web;
         state.prefs.settings.call_connection = crate::net::call_connection::CallConnection::from_id(&self.call_connection);
         state.prefs.settings.call_public_stun = self.call_public_stun.clone();

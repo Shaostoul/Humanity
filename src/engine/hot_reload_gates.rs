@@ -90,6 +90,10 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
             g.renderer.reread_near_shade();
         }
     }
+    // Lightning and thunder (2026-12-23): the same for data/weather/lightning.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").ends_with(crate::engine::lightning::FILE)) {
+        state.lightning.reread();
+    }
     // What is in the air (2026-12-23): the same for data/air/.
     if changes.iter().any(|c| c.replace('\\', "/").contains(crate::engine::air::FOLDER)) {
         state.air.reread();

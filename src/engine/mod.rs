@@ -112,6 +112,7 @@ pub mod held_light;
 pub mod marks;
 pub(crate) mod tread;
 pub mod air;
+pub mod lightning;
 pub mod home_meshes;
 /// The home's reuses and the reuse switch (2026-11-13): when the home, its garden and its stock
 /// piles are built again with the switch off, as pure functions the tests run without a world.

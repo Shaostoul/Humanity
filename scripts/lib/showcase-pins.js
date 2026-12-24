@@ -101,6 +101,8 @@ const STICKY_PIN_RESETS = Object.freeze({
   surface_relief: "auto",
   // The sea a wind raises (2026-12-23, src/engine/sea.rs): "0" is the simple sea.
   real_waves: "auto",
+  // Lightning (2026-12-23, src/engine/lightning.rs): "hold bolt 1500 20" holds one, "off" is the red twin.
+  lightning: "auto",
   // Skin, cloth, clear coats and eyes (2026-12-23, renderer/surface_finishes.rs): "0" is the red twin.
   surface_finishes: "auto",
   // The far gardens' impostors (2026-12-21, renderer/plant_impostors.rs): "0" draws no pictures past

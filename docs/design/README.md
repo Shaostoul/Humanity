@@ -97,6 +97,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Lighting: where the light in a frame comes from and how a surface adds it up](lighting.md)
 - [Atmosphere and sky: the air, the Sun, the Moon and the stars as drawn](atmosphere-and-sky.md)
 - [Clouds: the volumetric cloud deck as it runs today](clouds.md)
+- [Lightning and thunder](lightning.md)
 - [The sea's waves](sea-waves.md)
 - [Water rendering: how the sea, lakes and the view underwater are drawn](water-rendering.md)
 - [Ground materials: what the planet's surface is made of up close](ground-materials.md)

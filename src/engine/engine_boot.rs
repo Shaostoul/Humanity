@@ -480,6 +480,7 @@ impl EngineState {
             carried_light: Default::default(),
             marks: Default::default(),
             air: Default::default(),
+            lightning: Default::default(),
             klaxon_s: 0.0,
             hit_feel: Default::default(),
             pending_hit_sfx: Vec::new(),

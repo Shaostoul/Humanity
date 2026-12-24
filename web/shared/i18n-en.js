@@ -23233,6 +23233,7 @@ window.HOS_I18N_EN = {
       "bends": "hot air and shockwaves bending the picture",
       "open_sky": "how much of the sky each place on a planet sees",
       "outline": "the line round what you can use",
+      "lightning": "a flash of lightning, while there is one",
       "lit_air": "Light in the air",
       "lit_air_memory": "Light in the air",
       "look": "the look put on the picture"
@@ -23372,6 +23373,8 @@ window.HOS_I18N_EN = {
     "water_detail_depth_hint": "How finely the water surface is meshed near you: 17 is about 5 m between wave points, 20 about 0.6 m (every ripple is real shape). Only the closest water refines, so open ocean costs the same at any setting.",
     "sun_shadows": "Sun shadows",
     "sun_shadows_hint": "Terrain, plants and buildings cast real shadows from the sun, and so do people, furniture and homes, out to 240 m, while Room light shadows is on. Off: flatter light, and nothing casts a sun shadow.",
+    "lightning": "Lightning in storms",
+    "lightning_hint": "In a thunderstorm the clouds light up from inside, a bolt strikes now and then, and the thunder follows three seconds later for every kilometre. Never more than three flashes a second; with Reduce motion on, the clouds only glow and fade slowly. Off: storms have rain and wind, and no lightning or thunder.",
     "lights_tiled": "Many lights at once",
     "lights_tiled_hint": "Lets far more lamps, fires and glowing things light the scene at once (up to 2048 instead of 256), by sorting them into tiles of the screen (the renderer calls this tiled light lists). Turn it on if lights stop lighting things when several are close together. With 256 lights or fewer it saves no time: each place already asks only the lamps that can reach it. Experimental.",
     "bloom_strength": "Glow around bright lights",

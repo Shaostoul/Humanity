@@ -548,6 +548,9 @@ struct ShadowUniforms {
     // at the camera, w = 1 while this frame's map of it is drawn; row 1 = across the map from there;
     // row 2 = the planet's centre, w = how far out from it the clouds begin, metres.
     clouds: array<vec4<f32>, 3>,
+    // A FLASH OF LIGHTNING (2026-12-23; 08-sky-light.wgsl, renderer/lightning.rs): where its light comes from, and w =
+    // how much, over pi, on a place facing it a metre off; 0 without one.
+    flash: vec4<f32>,
 };
 @group(3) @binding(8) var<uniform> shadow_u: ShadowUniforms;
 // Ground PBR texture array (v0.907): the ambientCG CC0 material sets that

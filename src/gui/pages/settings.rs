@@ -2020,6 +2020,7 @@ pub fn apply_graphics_preset(state: &mut GuiState, p: &GraphicsPreset) {
             "planet_atmo_scatter" => { if let Some(x) = b(v) { s.planet_atmo_scatter = x; true } else { false } }
             "planet_clouds" => { if let Some(x) = b(v) { s.planet_clouds = x; true } else { false } }
             "live_weather" => { if let Some(x) = b(v) { s.live_weather = x; true } else { false } }
+            "lightning" => { if let Some(x) = b(v) { s.lightning = x; true } else { false } }
             "sun_shadows" => { if let Some(x) = b(v) { s.sun_shadows = x; true } else { false } }
             "open_sky" => { if let Some(x) = b(v) { s.open_sky = x; true } else { false } }
             "surface_finishes" => { if let Some(x) = b(v) { s.surface_finishes = x; true } else { false } }

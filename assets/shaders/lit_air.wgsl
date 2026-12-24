@@ -295,6 +295,7 @@ fn fs_air(@builtin(position) frag: vec4<f32>) -> @location(0) vec4<f32> {
             around = around + room_gi_ambient(room.a);
         } else if (under_sky) {
             g_shade = cloud_shade(p);
+            g_flash = flash_at(p);
             sun = sun * g_shade.x;
             around = 0.5 * (sky_on(up, up) + sky_on(-up, up));
         }

@@ -1163,6 +1163,11 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
             }
             graphics_hint(ui, theme, hint, "live_weather");
         }
+        // Lightning and thunder in storms (2026-12-23, engine/lightning.rs).
+        if widgets::toggle(ui, theme, t("graphics.lightning"), &mut state.prefs.settings.lightning) {
+            state.prefs.settings_dirty = true;
+        }
+        graphics_hint(ui, theme, hint, "lightning");
         // Cloud quality ladder (clouds increment 3). Applies live: the cloud
         // material is made per (body, quality), so flipping tiers rebuilds
         // it the next frame the deck draws.

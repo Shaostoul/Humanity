@@ -2293,6 +2293,12 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         gpu!(state).renderer.camera_blur.motion_pin = (t != "auto").then(|| t.clone());
         log::info!("Showcase: motion_blur -> {t}");
     }
+    // {"lightning":"hold bolt 1500 20"}: one flash there, held (engine/lightning.rs `Pin`); "off" none, "auto" the storm's.
+    if let Some(t) = grab("lightning") {
+        let pin = crate::engine::lightning::Pin::parse(&t);
+        state.lightning.ask(pin);
+        log::info!("Showcase: lightning -> {pin:?}");
+    }
     // {"real_waves":"1"}: the sea a wind raises, "0" the simple one, "auto" is Settings (engine/sea.rs).
     if let Some(t) = grab("real_waves") {
         gpu!(state).renderer.sea_water.pin = match t.as_str() {
