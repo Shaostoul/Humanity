@@ -13,7 +13,8 @@ struct Room {
     pull: vec4<f32>,
     // How the room turns, radians a second; how far each round of the solver goes past its aim
     turn: vec4<f32>,
-    // How that grows, radians a second each second; how hard water that is squeezed spreads again
+    // How that grows, radians a second each second; how hard water that is squeezed spreads again, or
+    // closes up where it is thinned out
     grows: vec4<f32>,
     // The pipe: where, how wide, metres; which way, how fast, m/s
     pipe_at: vec4<f32>,

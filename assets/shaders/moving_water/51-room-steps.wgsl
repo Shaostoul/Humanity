@@ -248,9 +248,17 @@ fn cs_sides(@builtin(global_invocation_id) id: vec3<u32>) {
     }
     let f = faces[id.x].xyz;
     let out = faces[cell(c + vec3<i32>(1, 0, 0))].x - f.x + faces[cell(c + vec3<i32>(0, 1, 0))].y - f.y + faces[cell(c + vec3<i32>(0, 0, 1))].z - f.z;
-    // Bits crowd together in time: where they are too many the water spreads a little.
-    let squeezed = clamp(before[id.x].w - 1.0, 0.0, 1.0) * room.grows.w * room.step.x / room.step.y;
-    press[id.x].y = out - squeezed;
+    // Bits crowd together in time: where they are too many the water spreads a little. And where it is thinned out though there is
+    // water all round, it closes up again, or it would lie a quarter too deep after a splash. (Not at its face, whose cells
+    // are never full, nor in spray.)
+    var many = clamp(before[id.x].w - 1.0, -0.5, 1.0);
+    if (many < 0.0) {
+        for (var k = 0; k < 6; k = k + 1) {
+            if ((what(c + beside(k)) & (WATER | WALL)) == 0u) { many = 0.0; }
+        }
+        if (before[id.x].w <= 0.5) { many = 0.0; }
+    }
+    press[id.x].y = out - many * room.grows.w * room.step.x / room.step.y;
 }
 
 @compute @workgroup_size(1)

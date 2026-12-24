@@ -142,6 +142,8 @@ fn the_room_pulls_as_the_ring_does() {
 }
 
 /// WITH WEIGHT it comes to rest, level, as deep as so much water lies there, and all of it is still there.
+/// Seen red 2026-12-24, when water that a splash had thinned out never closed up again: "it should lie 0.19869334 m deep and
+/// lies [0.25052246, 0.25353393, 0.24579641, 0.23847707, 0.2436855]".
 #[test]
 fn it_settles_level_and_none_is_lost() {
     let def = small(&[(Vec3::new(0.45, 0.45, 0.5), 0.8)]);
@@ -153,7 +155,7 @@ fn it_settles_level_and_none_is_lost() {
     assert_eq!(bits.len(), first, "bits were lost or made");
     let deep = t.litres(first) / 1000.0 / (0.9 * 1.5);
     let lies = depths(&bits, 1.5, 5);
-    assert!(lies.iter().all(|d| (d / deep - 1.0).abs() < 0.25), "it should lie {deep} m deep and lies {lies:?}");
+    assert!(lies.iter().all(|d| (d / deep - 1.0).abs() < 0.12), "it should lie {deep} m deep and lies {lies:?}");
     let fast = mean(bits.iter().map(|b| b.1.length()));
     assert!(fast < 0.25, "after 6 s it still goes {fast} m/s");
 }
