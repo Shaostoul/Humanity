@@ -59,6 +59,16 @@ STATUS.md, the guides ship-and-home.md, tuning-numbers.md and how_big_a_ring_can
 were on purpose: sums dated before 2026-12-23, which are for 17,055 homes a ring. Out of date: nothing known in the help topics
 or the Chinese; no word on a screen changed.
 
+### 2026-12-24, the ship's evenings, its roof far off, and how far its homes are drawn (ship-lamps.md, ship-generator.md 11)
+
+What a person sees: after dark, lamps stand along every street and Main Street, and a home far down a street shows which of its rooms
+are lit. The bars of the glass roof go on right round the ring where they used to stop part of the way. Settings, Graphics has "How far
+ship detail is drawn", which says how many metres off the homes and their trees are still built in 3D. The Dev mode can stand the ship "Between
+the stars", with no sun outside and lamps under the roof's bars shining straight down. The lamps' places, colours and strength are in
+`data/ship/street_lamps.ron` and `data/ship/lamps.ron`. Out of date: the Chinese for the new words (`ship_detail`, its hint, `ship_detail_now`
+and `ship_detail_off`, and the `stands` words). The guide ship-and-home.md does not name `street_lamps.ron` yet. What each costs a frame goes into
+FEATURES.md and the design documents with this step's own commits.
+
 ### 2026-12-23, HumanityOS finds its files whoever starts it (BUG-725, config-and-data-folders.md)
 
 What a person sees: started from the tray, at sign-in or from a shortcut, HumanityOS now has every level in Settings > Graphics
