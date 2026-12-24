@@ -44,6 +44,7 @@
     { "id": "backups", "label": "Backups", "description": "Copies of this server's database: the ones kept beside it, the continuous copy sent somewhere else, proving a copy restores, and other servers' copies kept here." },
     { "id": "system", "label": "System", "description": "The server's health, and its data folder." },
     { "id": "flood", "label": "Flood defense", "description": "How this server keeps a flood of strangers from crowding out the people it knows (docs/design/flood-defense.md): room kept for known members (a member signing in at capacity closes a connection that has not signed in, never the other way round), allowances by role counted by key once a sign-in is proven, and a short puzzle newcomers solve while the server is under heavy load. Known members are spared it unless their address used up its own sign-in allowance or a failed signature from it put it under watch." },
+    { "id": "line", "label": "The line for the shared world", "description": "How many people may be in the shared world at once, and how the rest wait their turn (docs/design/flood-defense.md, section 15). The chat and the website never have a line. Measured on a server with 4 processor cores: 200 people in one crowd cost about 120 megabits a second and half a core, 400 about 250 to 320 megabits and more than a core, and what they see of each other comes seconds late." },
     { "id": "log", "label": "Admin log", "description": "What admins changed here, when, and who did it." },
     { "id": "operator", "label": "Who runs this server", "description": "Who is responsible for this server and how to reach them, shown on its privacy page and rules page (GET /api/server-operator). The law in many countries asks a server's operator to say this before collecting anything (docs/reference/findings/2026-11-30-philippines-data-privacy-act.md). Only the owner can change it." },
     { "id": "orgs", "label": "Organisations", "description": "Organisations people run on HumanityOS (docs/design/organisations.md). These run on the person's own device (\"run\": \"device\"): their app signs the change with their key, and every member's app checks it against the organisation's own roles (org_permission names the permission needed). No server runs, stores or sees them, so the run endpoint refuses them." }
@@ -478,6 +479,35 @@
       "run": "here"
     },
 
+    {
+      "id": "line.status",
+      "label": "See the line for the shared world",
+      "description": "The numbers in force, how many people are in the shared world and how many wait.",
+      "category": "line",
+      "role": "admin",
+      "danger": "read",
+      "inputs": [],
+      "run": "here"
+    },
+    {
+      "id": "line.set",
+      "label": "Set the line for the shared world",
+      "description": "How many people may be in the shared world at once and how the rest wait. A field left empty keeps what it has. Nobody who is in the world is put out by a smaller number: places that come free are not given again until it fits. The rest of the numbers are in data/server/world_line.ron.",
+      "category": "line",
+      "role": "admin",
+      "danger": "safe",
+      "inputs": [
+        { "name": "people", "label": "People in the shared world at once (0 = no limit)", "kind": "number", "required": false, "min": 0, "max": 100000, "hint": "200" },
+        { "name": "address_share_percent", "label": "The most of those from one internet address (%, never fewer than 5 people)", "kind": "number", "required": false, "min": 1, "max": 100, "hint": "10" },
+        { "name": "turn_seconds", "label": "How long a turn is held for a yes (seconds)", "kind": "number", "required": false, "min": 20, "max": 900, "hint": "120" },
+        { "name": "kept_minutes", "label": "How long a place is kept for somebody who dropped out (minutes)", "kind": "number", "required": false, "min": 1, "max": 60, "hint": "5" },
+        { "name": "idle_minutes_in_line", "label": "Ask whoever does nothing for this long, while others wait (minutes, 0 = never)", "kind": "number", "required": false, "min": 0, "max": 1440, "hint": "15" },
+        { "name": "idle_minutes_always", "label": "Ask whoever does nothing for this long, always (minutes, 0 = never)", "kind": "number", "required": false, "min": 0, "max": 1440, "hint": "0" },
+        { "name": "staff_go_ahead", "label": "Moderators and admins go in without waiting", "kind": "bool", "required": false },
+        { "name": "members_go_ahead", "label": "Members stand before newcomers", "kind": "bool", "required": false }
+      ],
+      "run": "here"
+    },
     {
       "id": "flood.allowance",
       "label": "Flood defense: one tier's allowance",

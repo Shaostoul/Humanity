@@ -274,6 +274,8 @@ const ROUTE_FEATURES: &[(&str, Feature)] = &[
     ("/ws/live", Feature::LiveVideo),
     // ── Federation.
     ("/api/federation", Feature::Federation),
+    // ── The game: the line for the shared world (world_line.rs).
+    ("/api/world-line", Feature::Game),
     // ── Web push.
     ("/api/push", Feature::Push),
     ("/api/vapid-public-key", Feature::Push),
@@ -1269,6 +1271,40 @@ mod tests {
         );
 
         leaver.close(None).await.ok();
+    }
+
+    /// THE LINE FOR THE SHARED WORLD, over the wire (2026-12-23, world_line.rs): with room for one, the second person
+    /// to ask is told their place and is not in the world, while their chat goes on; the first leaves, the ticket says
+    /// it is their turn, and the same `game_join` lets them in. Whoever is in the world joins again freely (a resync).
+    #[tokio::test]
+    async fn the_second_person_waits_until_the_first_leaves() {
+        let (state, port) = spawn_relay("world_line", Features::default()).await;
+        // Kept as Server Settings keeps it: the task reads the rules again every ten seconds.
+        let one = [("people".to_string(), serde_json::json!(1))].into_iter().collect();
+        state.line().rules = crate::relay::world_line::Rules::change(&state.db, &one).unwrap();
+        let ticking = tokio::spawn(crate::relay::world_line::run(state.clone()));
+
+        let (mut first, first_key) = bind_socket(&state, port, [51u8; 32], Some("First"), 1).await;
+        let first_conn = only_conn(&state, &first_key).await;
+        join_game(&state, &mut first, &first_key, first_conn).await;
+        join_game(&state, &mut first, &first_key, first_conn).await;
+        let (mut second, second_key) = bind_socket(&state, port, [52u8; 32], Some("Second"), 1).await;
+        let join = serde_json::json!({ "type": "game_join", "player_name": "Second", "character_mode": "local" });
+        send_json(&mut second, join.clone()).await;
+        let told = next_game_of(&mut second, &["game_line", "game_welcome"]).await.expect("an answer to the join");
+        assert_eq!((told["type"].as_str(), told["place"].as_u64(), told["of"].as_u64()), (Some("game_line"), Some(1), Some(1)), "{told}");
+        assert!(state.game_world.read().await.find_player_entity(&second_key).is_none(), "in the world without a place in it");
+
+        let ticket = told["ticket"].as_str().unwrap().to_string();
+        let url = format!("http://127.0.0.1:{port}/api/world-line?ticket={ticket}");
+        let ask = || async { reqwest::get(&url).await.unwrap().json::<Value>().await.unwrap() };
+        assert_eq!(ask().await["place"], 1);
+        send_json(&mut first, serde_json::json!({ "type": "game_leave" })).await;
+        assert!(wait_until(|| async { ask().await["turn"] == true }).await, "the place that came free is nobody's");
+        send_json(&mut second, join).await;
+        assert!(next_game_of(&mut second, &["game_welcome"]).await.is_some(), "it is their turn and they are not let in");
+        assert!(state.game_world.read().await.find_player_entity(&second_key).is_some());
+        ticking.abort();
     }
 
     /// A GAME BAN TAKES THE PLAYER OUT OF THE WORLD AT ONCE (2026-10-03,

@@ -22,6 +22,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 
 use super::flood::{key_id, KeyId, Tier};
+use super::handlers::game_state::GameWorld;
 use super::relay::RelayState;
 use super::storage::Storage;
 
@@ -158,6 +159,8 @@ struct Inside {
     there: Instant,
     /// When they were asked whether they still are.
     asked: Option<Instant>,
+    /// Their connection dropped and they are out of the world: the place is theirs until then.
+    kept: Option<Instant>,
 }
 
 /// Somebody's place, as the app shows it.
@@ -231,7 +234,10 @@ pub struct WorldLine {
     inside: HashMap<String, Inside>,
     /// When places came free, and whose address left them.
     freed: VecDeque<(Instant, Option<KeyId>)>,
+    /// Whose turn it is now.
+    turns: Vec<KeyId>,
     since: Instant,
+    swept: Option<Instant>,
 }
 
 impl WorldLine {
@@ -246,12 +252,19 @@ impl WorldLine {
             came: 0,
             inside: HashMap::new(),
             freed: VecDeque::new(),
+            turns: Vec::new(),
             since: now,
+            swept: None,
         }
     }
 
     /// `key`, at `address`, wants to come in (`game_join`): [`Answer::In`] when they may, else their place.
     pub fn enter(&mut self, key: &str, address: &str, tier: Tier, now: Instant) -> Answer {
+        if let Some(i) = self.inside.get_mut(key) {
+            // Here already, or back after a dropped connection.
+            (i.there, i.asked, i.kept) = (now, None, None);
+            return Answer::In;
+        }
         let staff = tier >= Tier::Mod;
         let answer = if staff && self.rules.staff_go_ahead { Answer::In } else { self.ask(key, address, tier, now) };
         if !matches!(answer, Answer::In | Answer::Turn { .. }) {
@@ -264,7 +277,7 @@ impl WorldLine {
             *served = w.spot.1.max(*served);
         }
         self.leave_id(&id);
-        self.inside.entry(key.to_string()).or_insert(Inside { address: Some(key_id(address)), staff, at: Default::default(), there: now, asked: None });
+        self.inside.insert(key.to_string(), Inside { address: Some(key_id(address)), staff, at: Default::default(), there: now, asked: None, kept: None });
         Answer::In
     }
 
@@ -313,6 +326,14 @@ impl WorldLine {
         }
     }
 
+    /// `key`'s connection dropped and did not come back in time: they leave the world, their place stays theirs for
+    /// the minutes a place in line would.
+    pub fn keep(&mut self, key: &str, now: Instant) {
+        if let Some(i) = self.inside.get_mut(key) {
+            i.kept = Some(now + Duration::from_secs(u64::from(self.rules.kept_minutes) * 60));
+        }
+    }
+
     /// How many connections to keep for people who are next: the places in the world nobody is in, while anybody waits.
     pub fn connections_kept(&self) -> usize {
         if self.waiting.is_empty() { 0 } else { (self.rules.people as usize).saturating_sub(self.inside.len()) }
@@ -331,9 +352,9 @@ impl WorldLine {
         }
         // Who holds a place: in the world, or with a turn. And how many of them at each address.
         let mut at: HashMap<KeyId, usize> = HashMap::new();
-        let turns = self.waiting.values().filter(|w| w.turn.is_some());
+        let turns = self.turns.iter().map(|who| Some(self.waiting[who].address));
         let mut held = 0;
-        for a in self.inside.values().map(|i| i.address).chain(turns.map(|w| Some(w.address))) {
+        for a in self.inside.values().map(|i| i.address).chain(turns) {
             held += 1;
             if let Some(a) = a {
                 *at.entry(a).or_default() += 1;
@@ -353,12 +374,13 @@ impl WorldLine {
         let shut_out = shut(&address);
         let here = &self.here[&address];
         let rank = here.iter().position(|w| *w == id).unwrap_or(0);
-        let (place, of) = if shut_out { (rank + 1, here.len()) } else { (ahead + 1, self.waiting.values().filter(|w| w.turn.is_none()).count()) };
+        let (place, of) = if shut_out { (rank + 1, here.len()) } else { (ahead + 1, self.waiting.len() - self.turns.len()) };
         let r = &self.rules;
         if !shut_out && before < free {
             let seconds = u64::from(r.turn_seconds);
             if let Some(me) = self.waiting.get_mut(&id) {
                 (me.turn, me.turns) = (Some(now + Duration::from_secs(seconds)), me.turns + 1);
+                self.turns.push(id);
             }
             return Answer::Turn { seconds, ticket };
         }
@@ -424,6 +446,7 @@ impl WorldLine {
         let Some(w) = self.waiting.remove(id) else { return };
         self.order.remove(&w.spot);
         self.tickets.remove(&w.ticket);
+        self.turns.retain(|other| other != id);
         if let Some(here) = self.here.get_mut(&w.address) {
             here.retain(|other| other != id);
             if here.is_empty() {
@@ -435,6 +458,11 @@ impl WorldLine {
     /// Whoever has been away too long is gone, and a turn nobody took goes to the next: they keep their place, as
     /// somebody away does, until they have missed `turns` of them.
     fn sweep(&mut self, now: Instant) {
+        // Once a second is enough, however many ask in it.
+        if self.swept.is_some_and(|last| now.saturating_duration_since(last) < Duration::from_secs(1)) {
+            return;
+        }
+        self.swept = Some(now);
         let kept = Duration::from_secs(u64::from(self.rules.kept_minutes) * 60);
         let mut gone = Vec::new();
         for (id, w) in &mut self.waiting {
@@ -452,6 +480,8 @@ impl WorldLine {
         for id in gone {
             self.leave_id(&id);
         }
+        let waiting = &self.waiting;
+        self.turns.retain(|who| waiting[who].turn.is_some());
     }
 
     /// Once a second: who has left the world, and who in it has gone quiet. `present` is everybody in it now.
@@ -459,7 +489,7 @@ impl WorldLine {
         self.sweep(now);
         let freed = &mut self.freed;
         self.inside.retain(|key, i| {
-            let stays = present.contains_key(key.as_str());
+            let stays = present.contains_key(key.as_str()) || i.kept.is_some_and(|until| until > now);
             if !stays {
                 freed.push_back((now, i.address));
             }
@@ -472,7 +502,7 @@ impl WorldLine {
         for (key, at) in present {
             let Some(i) = self.inside.get_mut(*key) else {
                 // In the world before this server started.
-                self.inside.insert(key.to_string(), Inside { address: None, staff: false, at: *at, there: now, asked: None });
+                self.inside.insert(key.to_string(), Inside { address: None, staff: false, at: *at, there: now, asked: None, kept: None });
                 continue;
             };
             let far = |a: &[f32], b: &[f32], by: f32| a.iter().zip(b).any(|(a, b)| (a - b).abs() > by);
@@ -537,8 +567,23 @@ fn round_minutes(minutes: f64) -> u32 {
     ((minutes / to).round() * to).clamp(1.0, 60_000.0) as u32
 }
 
+/// The door, for a `game_join`: true when `key` may go in. When not, they are told their place (`game_line`). The
+/// caller holds the world, so nobody comes or goes in between.
+pub fn let_in(state: &RelayState, world: &GameWorld, key: &str, (address, tier): (&str, Tier)) -> bool {
+    if world.find_player_entity(key).is_some() {
+        return true;
+    }
+    let answer = state.line().enter(key, address, tier, Instant::now());
+    if answer != Answer::In {
+        let mut place = answer.json();
+        place["type"] = json!("game_line");
+        tell(state, key, place);
+    }
+    answer == Answer::In
+}
+
 /// Everybody in the shared world, for [`WorldLine::tick`].
-fn present(world: &super::handlers::game_state::GameWorld) -> Present<'_> {
+fn present(world: &GameWorld) -> Present<'_> {
     let players = world.entities.values().filter(|e| e.entity_type == "player");
     players.filter_map(|e| Some((e.owner.as_deref()?, (e.position, e.rotation)))).collect()
 }
@@ -591,11 +636,11 @@ fn tell(state: &RelayState, key: &str, message: Value) {
     let _ = state.broadcast_tx.send(super::relay::RelayMessage::Private { to: key.to_string(), message: format!("__game__:{message}") });
 }
 
-/// The `game_line` a `game_join` is answered with when there is no room yet.
-pub fn message(answer: &Answer) -> Value {
-    let mut m = answer.json();
-    m["type"] = json!("game_line");
-    m
+impl RelayState {
+    /// The line for the shared world. Whoever holds the world too takes the world first.
+    pub fn line(&self) -> std::sync::MutexGuard<'_, WorldLine> {
+        self.world_line.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
 }
 
 #[cfg(test)]

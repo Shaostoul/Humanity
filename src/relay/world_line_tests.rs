@@ -151,6 +151,28 @@ fn whoever_is_away_is_passed_by_and_keeps_their_place() {
     assert!(l.ask_again(&ada, secs(t0, 2_400)).is_none(), "kept for ever");
 }
 
+/// A PLACE IN THE WORLD OUTLASTS A DROPPED CONNECTION by the same five minutes, however long the line; somebody who
+/// steps out of the world gives it up at once.
+#[test]
+fn a_place_in_the_world_outlasts_a_dropped_connection() {
+    let t0 = Instant::now();
+    let mut l = line(5, 100, t0);
+    fill(&mut l, 5, t0);
+    new(&mut l, "ada", "ada's", t0);
+    l.keep("in0", t0);
+    a_second(&mut l, &["in0"], secs(t0, 1));
+    assert_eq!(place(new(&mut l, "ada", "ada's", secs(t0, 250))).place, 1, "their place was given away");
+    assert_eq!(l.enter("in0", "home0", Tier::New, secs(t0, 251)), Answer::In, "back, and sent to the end of the line");
+    a_second(&mut l, &["in0"], secs(t0, 252));
+    assert!(matches!(new(&mut l, "ada", "ada's", secs(t0, 253)), Answer::Turn { .. }), "a place given up is nobody's");
+    // And nobody holds one for ever.
+    l.keep("in1", secs(t0, 253));
+    a_second(&mut l, &["in1"], secs(t0, 552));
+    assert!(l.inside.contains_key("in1"));
+    a_second(&mut l, &["in1"], secs(t0, 553));
+    assert!(!l.inside.contains_key("in1"));
+}
+
 /// A TURN IS HELD FOR TWO MINUTES to say yes, however often it is asked about, then the next one gets it. Whoever
 /// missed one keeps their place for the usual minutes, and whoever missed two is out of the line.
 #[test]
@@ -285,6 +307,43 @@ fn a_restart_does_not_empty_the_line() {
         l.leave(key);
     }
     assert!(l.places().is_empty() && l.here.is_empty() && l.tickets.is_empty() && l.order.is_empty());
+}
+
+/// STANDING IN LINE IS SIGNED FOR, asking again takes the ticket alone. A made-up signature gets no place, a banned
+/// person none either, and a ticket that names no place is told so.
+#[tokio::test]
+async fn standing_in_line_is_signed_for() {
+    use crate::relay::world_line_api::{ask_again, leave, stand, PURPOSE};
+    use axum::extract::{Query, State};
+    use humanity_protocol::pq_crypto::{derive_dilithium_seed, DilithiumKeypair};
+
+    let state = Arc::new(RelayState::new(Storage::open_temp("world_line_api")));
+    let now = Instant::now();
+    state.line().rules.people = 5;
+    fill(&mut state.line(), 5, now);
+    let ask = |seed: u8, purpose: &str| {
+        let keys = DilithiumKeypair::from_seed(&derive_dilithium_seed(&[seed; 32]));
+        let at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64;
+        let text = crate::relay::signed_request::request_preimage(crate::relay::audience::TEST_AUDIENCE, purpose, at);
+        let body = json!({ "key": hex::encode(keys.public_key()), "timestamp": at, "sig": hex::encode(keys.sign(text.as_bytes())) });
+        (body["key"].as_str().unwrap().to_string(), stand(State(state.clone()), Default::default(), axum::Json(serde_json::from_value(body).unwrap())))
+    };
+    assert!(ask(1, "something_else").1.await.is_err(), "a signature for something else got a place");
+    assert_eq!(state.line().waiting.len(), 0);
+    let (ada, asked) = ask(1, PURPOSE);
+    let told = asked.await.expect("a place").0;
+    assert_eq!((told["place"].clone(), told["of"].clone(), told["why"].clone(), told["minutes"].clone()), (json!(1), json!(1), json!("full"), Value::Null));
+    let ticket = |t: &str| Query(serde_json::from_value(json!({ "ticket": t })).unwrap());
+    let hers = told["ticket"].as_str().unwrap().to_string();
+    assert_eq!(ask_again(State(state.clone()), ticket(&hers)).await.expect("her place").0["place"], 1);
+    for wrong in ["", "zz", &"0".repeat(32)] {
+        assert_eq!(ask_again(State(state.clone()), ticket(wrong)).await.unwrap_err().0, 404, "{wrong:?}");
+    }
+    leave(State(state.clone()), ticket(&hers)).await;
+    assert_eq!(ask_again(State(state.clone()), ticket(&hers)).await.unwrap_err().0, 404, "she left");
+    state.db.game_ban(&ada, None, "test", "test").expect("a ban");
+    tokio::time::sleep(Duration::from_millis(5)).await;
+    assert_eq!(ask(1, PURPOSE).1.await.unwrap_err().0, 403, "somebody who may not go in waits for it");
 }
 
 /// THE FILE'S NUMBERS HOLD UNTIL SERVER SETTINGS CHANGES ONE, which is then kept in the database in its range, and a
