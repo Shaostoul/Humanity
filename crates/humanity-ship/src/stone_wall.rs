@@ -179,11 +179,13 @@ impl Course<'_> {
         while t < to - 1e-4 {
             let long = if c.next() < 0.22 { c.within(0.75, 1.3) } else { c.within(1.4, 3.2) };
             let mut wide = (high * long).clamp(WIDE_M.0, WIDE_M.1);
+            // Moved off the joints below, to the wider side while it is not one of the widest.
+            let step = if wide > 0.35 { -0.03 } else { 0.03 };
             for _ in 0..5 {
                 if !self.under.iter().any(|u| (u - t - wide).abs() < OFF_JOINT_M) {
                     break;
                 }
-                wide += 0.03;
+                wide += step;
             }
             // What would be left over goes to this one, or the two share it.
             let end = match to - t {

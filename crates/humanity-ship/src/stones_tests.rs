@@ -65,23 +65,32 @@ fn a_thin_stone_is_whole() {
     }
 }
 
-/// NO STONE IS A BOX. Close by its face is dented, and its edges are round: nowhere does the way it faces turn by a
-/// right angle from one place to the next, as it does round the edge of a box, and its corners stand inside the
-/// block's.
+/// NO STONE IS A BOX. Its edges are round and soft: a side and the next one meet in the same places and face the
+/// same way there, at every detail, so the light runs on over the edge, where a box's sides face two ways; and its
+/// corners stand inside the block's. Its surface is dented, by millimetres on average.
 #[test]
 fn a_stone_has_soft_edges_and_a_dented_face() {
     for (sort, stone) in stones() {
+        for detail in Detail::ALL {
+            let what = format!("{} {}, {detail:?}", sort.id, stone.seed);
+            let mut met: std::collections::HashMap<[u32; 3], Vec3> = Default::default();
+            let mut shared = 0;
+            for v in stone.mesh(detail).0 {
+                let n = Vec3::from(v.normal);
+                if let Some(other) = met.insert(v.position.map(f32::to_bits), n) {
+                    shared += 1;
+                    assert!(other.dot(n) > 0.999, "{what}: a hard edge at {:?}, which faces {other:?} and {n:?}", v.position);
+                }
+            }
+            assert!(shared >= 12, "{what}: its sides meet in {shared} places");
+        }
         let what = format!("{} {}", sort.id, stone.seed);
-        let (verts, indices) = stone.mesh(Detail::Dents);
-        let sharpest = indices.chunks_exact(3).flat_map(|t| [(t[0], t[1]), (t[1], t[2]), (t[2], t[0])]).map(|(a, b)| Vec3::from(verts[a as usize].normal).dot(Vec3::from(verts[b as usize].normal))).fold(1.0, f32::min);
-        assert!(sharpest > 0.1, "{what}: its surface turns by a cosine of {sharpest:.2} between two places side by side");
-        // Its front: how unevenly it lies.
-        let front: Vec<f32> = verts.iter().filter(|v| v.normal[2] > 0.9).map(|v| v.position[2]).collect();
-        let mean = front.iter().sum::<f32>() / front.len().max(1) as f32;
-        let rough = (front.iter().map(|z| (z - mean) * (z - mean)).sum::<f32>() / front.len().max(1) as f32).sqrt();
-        assert!(front.len() > 10 && rough > 0.0015, "{what}: its face is flat to {:.1} mm", rough * 1000.0);
-        let corner = verts.iter().map(|v| (Vec3::from(v.position) / stone.half).element_product()).fold(0.0, f32::max);
-        assert!(corner < 0.99, "{what}: it has the corner of a box");
+        let bare = Stone { dents: Vec::new(), ..stone.clone() }.mesh(Detail::Dents).0;
+        let corner = bare.iter().map(|v| (Vec3::from(v.position) / stone.half).element_product().abs()).fold(0.0, f32::max);
+        assert!(corner < 0.95, "{what}: it has the corner of a box");
+        let dented = stone.mesh(Detail::Dents).0;
+        let off = dented.iter().zip(&bare).map(|(a, b)| (Vec3::from(a.position) - Vec3::from(b.position)).length()).sum::<f32>() / bare.len() as f32;
+        assert!((0.001..0.008).contains(&off), "{what}: its dents are {:.1} mm deep on average", off * 1000.0);
     }
 }
 

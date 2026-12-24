@@ -160,11 +160,16 @@ impl StoneSort {
         before as usize..(before + self.shapes[shape].kinds) as usize
     }
 
-    /// The shape that has to be stretched least to be `wide` by `tall`, metres, of those seen from both
-    /// sides or of the others.
+    /// The shape that has to be stretched or pressed least to be `wide` by `tall`, metres, of those seen from
+    /// both sides or of the others; one that would have to be stretched more than `MOST_STRETCH` only when
+    /// all would.
     pub fn shape_for(&self, wide: f32, tall: f32, all_round: bool) -> usize {
         let off = |a: f32, b: f32| (a / b).max(b / a);
-        let far = |s: &StoneShape| off(wide, s.size().x) * off(tall, s.size().y);
+        let far = |s: &StoneShape| {
+            let size = s.size();
+            let more = if (wide / size.x).max(tall / size.y) > MOST_STRETCH { 1000.0 } else { 0.0 };
+            more + off(wide, size.x) * off(tall, size.y)
+        };
         let fit = self.shapes.iter().enumerate().filter(|(_, s)| s.all_round == all_round);
         fit.min_by(|a, b| far(a.1).total_cmp(&far(b.1))).map_or(0, |(n, _)| n)
     }
@@ -197,6 +202,9 @@ impl Detail {
     }
 }
 
+/// The most a stone is stretched where another shape would do: a copy carries 2.55 at most
+/// (src/renderer/copies.rs), and past it a stone would not fill its place.
+const MOST_STRETCH: f32 = 2.5;
 /// How much of a stone in a wall is seen from its side, metres: past that one step does.
 const SEEN_M: f32 = 0.05;
 /// How much wider apart the places are on a stone seen all round, which is large.
