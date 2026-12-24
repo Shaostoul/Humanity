@@ -9518,6 +9518,28 @@ fn snapshot_column_pages() {
     }
 }
 
+/// Each page's guide on the page (2026-12-24, docs/design/page-guides.md) with its button in the top bar: in the
+/// strip right of Mission's column, down the right side of Colony, and over Mission in a small window.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_page_guides() {
+    use crate::gui::GuiPage;
+    for (name, page, w, h) in [("strip", GuiPage::Mission, 2560, 1410), ("side", GuiPage::Colony, 2560, 1410), ("over", GuiPage::Mission, 1280, 705)] {
+        render_page_png(&format!("page_guides_{name}"), w, h, |ctx, theme, state| {
+            let first = state.shell.history.is_empty();
+            state.servers.server_url = "http://127.0.0.1:9".into(); // a closed port on this computer: no network
+            state.governance.civ_stats_loaded = true;
+            if first {
+                state.shell.help_registry = crate::gui::widgets::help_modal::load_help_registry(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"));
+            }
+            corners_frame_on(ctx, theme, state, page, None);
+            if name == "over" && first {
+                crate::gui::widgets::page_guide::press(ctx, state, page);
+            }
+        });
+    }
+}
+
 /// The four corners in a window too low for every icon (1280 x 560): the icons stand less tall and a
 /// column's last place is More.
 #[test]
