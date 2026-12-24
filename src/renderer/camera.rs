@@ -184,6 +184,11 @@ pub struct CameraUniforms {
     /// times this lands as it was chosen), z = the light a glowing material of strength 1 gives, w = the
     /// most a white surface in full sun is shown at (0: no such limit).
     pub exposure: [f32; 4],
+    /// WET GROUND AND SNOW on a planet (2026-12-22, engine/frame_ground_cover.rs), from `Camera::cover`:
+    /// row 0 = how wet, how full the hollows, the snow's depth in metres, how hard it rains; row 1 = the eye
+    /// in the planet's frame, every 64 m the same, w = 1 where there is any of it; row 2 = the turn from
+    /// the render frame into that one, a quaternion.
+    pub cover: [[f32; 4]; 3],
 }
 
 /// `CameraUniforms::exposure` for an exposure of `x`, with a white surface in full sun held to `sunlit`.
@@ -305,6 +310,8 @@ pub struct Camera {
     /// eye there (your own body, the piece in hand); zero indoors, aboard and in space, where no sky lights
     /// anything. The celestial pass has its own (`aerial_up`).
     pub sky_up: Vec3,
+    /// What rain and snow left on the ground here (`CameraUniforms::cover`); zeros off a planet.
+    pub cover: [[f32; 4]; 3],
     /// How far under `position` the first-person eye is drawn from, metres (character animation
     /// rung 2a, 2026-11-09: a crouch lowers the view, eased by the controller). A VIEW offset only:
     /// `position` stays the standing body's eye, which the walk, the footing, the walls and reach
@@ -384,6 +391,7 @@ impl Camera {
             lens_shift_x: 0.0,
             exposure: 1.0,
             sunlit: 0.0,
+            cover: [[0.0; 4]; 3],
             sky_up: Vec3::ZERO,
             view_drop: 0.0,
             view_offset: Vec3::ZERO,
@@ -697,6 +705,7 @@ impl Camera {
             lamp_reach: [[0.0; 4]; 2],
             ring_shade: [[0.0; 4]; 3],
             exposure: exposure_row(self.exposure, self.sunlit),
+            cover: self.cover,
         }
     }
 
@@ -1922,8 +1931,8 @@ mod uniform_layout_tests {
         // + the TAA tail (2026-11-13): the previous view-projection (64), the jitter row (16) and
         // the hashed-alpha row (16, rung 1b); + the sunline's two rows (32, 2026-12-19); + the
         // lamps' reach (32, 2026-12-22); + the ring's shade (48, 2026-12-22); + the exposure (16,
-        // 2026-12-22).
-        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16 + 32 + 32 + 48 + 16);
+        // 2026-12-22); + the wet ground and the snow (48, 2026-12-22).
+        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16 + 32 + 32 + 48 + 16 + 48);
     }
 }
 

@@ -37,6 +37,10 @@ const STICKY_PIN_RESETS = Object.freeze({
   // The blur behind a frosted film (2026-11-13, renderer/film_blur.rs): "0" draws the films whole over
   // a sharp view (the red twin), "1" blurs whatever Settings says; "auto" hands it back to Settings.
   film_blur: "auto",
+  // The shade under roofs and trees on a planet (2026-12-22, renderer/open_sky.rs): "0" is the red twin, every
+  // place lit by the whole sky. And the ground's wet and snow (engine/frame_ground_cover.rs): "0" is dry.
+  open_sky: "auto",
+  ground: "auto",
   // The clouds' shade on what is under them (2026-12-22, renderer/cloud_shade.rs): "0" is none, the red
   // twin.
   cloud_shade: "1",

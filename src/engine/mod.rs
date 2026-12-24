@@ -415,6 +415,7 @@ pub mod frame_people;
 pub mod frame_sky;
 pub mod frame_sky_body;
 pub mod frame_sky_orbits;
+pub(crate) mod frame_ground_cover;
 pub mod frame_sky_light;
 pub mod frame_hud_voice;
 pub mod frame_settles;

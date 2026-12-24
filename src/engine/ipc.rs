@@ -2192,6 +2192,23 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         gpu!(state).renderer.copies.off = t == "0";
         log::info!("Showcase: standing_homes -> {t}");
     }
+    // {"open_sky":"0"}: on a planet every place is lit by the whole sky, indoors too, as before 2026-12-22
+    // (renderer/open_sky.rs, the red twin); "1" draws its views whatever Settings says; "auto" hands back.
+    if let Some(t) = grab("open_sky") {
+        gpu!(state).renderer.open_sky_pin = match t.as_str() {
+            "auto" => None,
+            v => Some(v != "0"),
+        };
+        log::info!("Showcase: open_sky -> {t}");
+    }
+    // {"ground":"1,0.6,0,0.5"}: how wet the ground is, how full its hollows, the snow on it in metres and how
+    // hard it rains, whatever the weather (engine/frame_ground_cover.rs); "0" dry, "auto" hands back.
+    if let Some(t) = grab("ground") {
+        let v: Vec<f32> = t.split(',').filter_map(|s| s.trim().parse().ok()).filter(|v: &f32| v.is_finite()).collect();
+        let at = |i: usize| v.get(i).copied().unwrap_or(0.0).clamp(0.0, 1.0);
+        state.ground_now.pin = (t != "auto").then(|| [at(0), at(1), at(2), at(3)]);
+        log::info!("Showcase: ground -> {:?}", state.ground_now.pin);
+    }
     if let Some(t) = grab("atlas_code") {
         gpu!(state).renderer.local_shadows.keep_code = t == "1";
         log::info!("Showcase: atlas_code -> {}", if gpu!(state).renderer.local_shadows.keep_code { "kept at Off" } else { "follows the level" });

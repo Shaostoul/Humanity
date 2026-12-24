@@ -966,4 +966,100 @@ mod tests {
         assert!(flat.contains("(cur-prev)*vec2<f32>(0.5,-0.5)"), "the shader's motion must be (now - then) * (0.5, -0.5): {body}");
         assert!(flat.contains("<=1.0e-6"), "and reject a point behind the camera: {body}");
     }
+
+    /// FAINT SPECKS ARE LEFT, EDGES AND PRINT ARE SHARPENED (2026-12-23), by the real pass on the graphics card.
+    /// Every other pixel a few hundredths off is what is left of a look that was averaged; made 2.6 times as strong
+    /// it drew a weave on every wall in the shade.
+    #[cfg(feature = "native")]
+    #[test]
+    fn faint_specks_are_left_and_edges_are_sharpened() {
+        use super::super::{atmo_luts::f32_to_f16_bits as half, test_gpu};
+        use wgpu::util::DeviceExt;
+        let Some(gpu) = test_gpu::open(test_gpu::Ask::new("sharpening test")) else {
+            println!("no GPU adapter; skipping the sharpening test");
+            return;
+        };
+        let (device, queue) = (&gpu.device, &gpu.queue);
+        // Specks of 3 in 100 on the left, a step from 0.2 to 0.5 on the right.
+        const SIZE: (u32, u32) = (32, 16);
+        const OUT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba32Float;
+        let light = |x: u32, y: u32| match x {
+            0..16 => 0.4 * (1.0 + if (x + y) % 2 == 0 { 0.015 } else { -0.015 }),
+            16..24 => 0.2,
+            _ => 0.5,
+        };
+        let bytes: Vec<u8> = (0..SIZE.0 * SIZE.1).flat_map(|i| [light(i % SIZE.0, i / SIZE.0); 4]).flat_map(|v: f32| half(v).to_le_bytes()).collect();
+        let size = wgpu::Extent3d { width: SIZE.0, height: SIZE.1, depth_or_array_layers: 1 };
+        let of = |format: wgpu::TextureFormat, usage: wgpu::TextureUsages| wgpu::TextureDescriptor {
+            label: Some("sharpening test"),
+            size,
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format,
+            usage,
+            view_formats: &[],
+        };
+        let seen = device.create_texture_with_data(queue, &of(HISTORY_FORMAT, wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST), Default::default(), &bytes);
+        let out = device.create_texture(&of(OUT, wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC));
+        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: None, source: wgpu::ShaderSource::Wgsl(shader_source().into()) });
+        let pso = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: None,
+            layout: None,
+            vertex: wgpu::VertexState { module: &module, entry_point: Some("vs_full"), buffers: &[], compilation_options: Default::default() },
+            fragment: Some(wgpu::FragmentState { module: &module, entry_point: Some("fs_sharpen"), targets: &[Some(OUT.into())], compilation_options: Default::default() }),
+            primitive: Default::default(),
+            depth_stencil: None,
+            multisample: Default::default(),
+            multiview_mask: None,
+            cache: None,
+        });
+        let params = TaaParams {
+            size: [SIZE.0 as f32, SIZE.1 as f32, 1.0 / SIZE.0 as f32, 1.0 / SIZE.1 as f32],
+            ctl: [0.0, 1.0, 0.0, 0.0],
+            sky_reproj: Mat4::IDENTITY.to_cols_array_2d(),
+            light: [1.0, 0.0, 0.0, 0.0],
+        };
+        let params = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: None, contents: bytemuck::bytes_of(&params), usage: wgpu::BufferUsages::UNIFORM });
+        let (seen, target) = (seen.create_view(&Default::default()), out.create_view(&Default::default()));
+        let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: None,
+            layout: &pso.get_bind_group_layout(0),
+            entries: &[
+                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&seen) },
+                wgpu::BindGroupEntry { binding: 6, resource: params.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 7, resource: wgpu::BindingResource::TextureView(&seen) },
+            ],
+        });
+        let read = device.create_buffer(&wgpu::BufferDescriptor { label: None, size: u64::from(512 * SIZE.1), usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ, mapped_at_creation: false });
+        let mut encoder = device.create_command_encoder(&Default::default());
+        {
+            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: None,
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: &target, depth_slice: None, resolve_target: None, ops: Default::default() })],
+                depth_stencil_attachment: None,
+                timestamp_writes: None,
+                occlusion_query_set: None,
+                multiview_mask: None,
+            });
+            pass.set_pipeline(&pso);
+            pass.set_bind_group(0, &group, &[]);
+            pass.draw(0..3, 0..1);
+        }
+        let layout = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(512), rows_per_image: None };
+        encoder.copy_texture_to_buffer(out.as_image_copy(), wgpu::TexelCopyBufferInfo { buffer: &read, layout }, size);
+        queue.submit([encoder.finish()]);
+        read.slice(..).map_async(wgpu::MapMode::Read, |r| r.expect("the picture maps"));
+        device.poll(wgpu::PollType::wait_indefinitely()).expect("the card finishes");
+        let got = read.slice(..).get_mapped_range().expect("mapped");
+        // Back to the values the pass was given: light over (0.25 + light).
+        let at = |x: usize| {
+            let light = f32::from_le_bytes(got[8 * 512 + x * 16..][..4].try_into().expect("four bytes"));
+            light / (0.25 + light)
+        };
+        let specks = (at(8) - at(9)).abs() / (light(8, 8) - light(9, 8)).abs();
+        assert!((specks - 1.0).abs() < 0.1, "specks come out {specks} times as strong");
+        let (dark, bright) = (at(23), at(24));
+        assert!(dark < 0.19 && bright > 0.51, "a step from 0.2 to 0.5 comes out {dark} to {bright}");
+    }
 }

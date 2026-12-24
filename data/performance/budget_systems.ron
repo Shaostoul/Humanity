@@ -125,7 +125,7 @@
         category: "gpu",
         // gpu.shadow_near and gpu.shadow_local: the shadow atlas (2026-11-10, renderer/local_shadows.rs),
         // the near sun view and the room lights' faces; gpu.shadow_wide: its view over a ring's deck.
-        sources: ["gpu.shadow", "gpu.shadow_near", "gpu.shadow_wide", "gpu.shadow_local", "gpu.shadow_partial"],
+        sources: ["gpu.shadow", "gpu.shadow_near", "gpu.shadow_wide", "gpu.open_sky", "gpu.shadow_local", "gpu.shadow_partial"],
         locked: false,
         base_frac: 0.12,
         color: "chart_5",

@@ -94,6 +94,7 @@ pub mod hologram;
 /// the INTEGER lattice point, so neighbouring cells can never disagree about a shared corner).
 pub mod lattice_noise;
 pub mod light;
+pub mod open_sky;
 /// The light in the shade on a ring's open deck (ship generator rung 3f).
 pub mod ring_shade;
 pub mod line;
@@ -868,6 +869,11 @@ pub struct Renderer {
     /// Showcase pin `ring_env` "flat": that light with one figure for how open the deck is and no wide
     /// view, as Room light shadows' Simplified draws it.
     pub ring_wide_off: bool,
+    /// Where the camera stands on a world (renderer/open_sky.rs), None in space, in a ship and high up;
+    /// Settings > Graphics > Shade under roofs and trees; and the showcase pin `open_sky`.
+    pub open_ground: Option<open_sky::OpenGround>,
+    pub open_sky_on: bool,
+    pub open_sky_pin: Option<bool>,
     /// The box round every scene light's range (`light::reach_rows`, `CameraUniforms::lamp_reach`):
     /// worked out with each upload of the lights, stamped wherever their count is.
     lamp_reach: [[f32; 4]; 2],
@@ -1347,6 +1353,7 @@ impl Renderer {
                 lamp_reach: [[0.0; 4]; 2],
                 ring_shade: [[0.0; 4]; 3],
                 exposure: camera::exposure_row(1.0, 0.0),
+                cover: [[0.0; 4]; 3],
             }),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
         });
@@ -2029,6 +2036,9 @@ impl Renderer {
             ring_ground: None,
             ring_shade_off: false,
             ring_wide_off: false,
+            open_ground: None,
+            open_sky_on: true,
+            open_sky_pin: None,
             lamp_reach: [[0.0; 4]; 2],
             lamp_slabs_off: false,
             underwater_ext: 0.0,

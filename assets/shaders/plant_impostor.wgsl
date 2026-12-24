@@ -105,6 +105,12 @@ struct CameraUniforms {
     // was chosen), z = the light a glowing material of strength 1 gives, w = the most a white surface in
     // full sun is shown at (0: no such limit).
     exposure: vec4<f32>,
+    // WET GROUND AND SNOW on a planet (2026-12-22; 84-ground-cover.wgsl): how wet, how full the hollows,
+    // the snow's depth in metres, how hard it rains; the eye in the planet's frame, every 64 m the same (w
+    // = 1 where there is any of it); the turn from here into that frame, a quaternion.
+    ground_cover: vec4<f32>,
+    cover_place: vec4<f32>,
+    cover_turn: vec4<f32>,
 };
 
 @group(0) @binding(0) var<uniform> camera: CameraUniforms;

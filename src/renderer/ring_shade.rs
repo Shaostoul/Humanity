@@ -52,7 +52,7 @@ impl GroundSquares {
     /// Put them after `rows`' views, `wide` being the first row of the wide view's, which says where
     /// they start (the shader's `ring_ground`).
     pub fn append(&self, rows: &mut Vec<[f32; 4]>, wide: usize) {
-        rows[wide + 6][3] = rows.len() as f32;
+        rows[wide + 6][2] = rows.len() as f32;
         rows.push(self.head);
         rows.push(self.eye.extend(0.0).to_array());
         rows.extend(self.squares.chunks(4).map(|c| std::array::from_fn(|i| c.get(i).copied().unwrap_or(0.0))));

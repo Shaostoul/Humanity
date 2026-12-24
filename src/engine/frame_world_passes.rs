@@ -340,6 +340,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 if gpu!(state).renderer.local_shadows.level != state.gui_state.prefs.settings.local_shadows {
                     gpu!(state).renderer.local_shadows.level = state.gui_state.prefs.settings.local_shadows.clone();
                 }
+                // Shade under roofs and trees on a planet (2026-12-22, renderer/open_sky.rs).
+                gpu!(state).renderer.open_sky_on = state.gui_state.prefs.settings.open_sky;
                 // Frosted plastic (2026-11-13, renderer/film_blur.rs): Blurred or Simple; the
                 // colour pyramid is made, remade for a new window size, or dropped to match.
                 gpu!(state).renderer.film_blur.on = state.gui_state.prefs.settings.film_blur;

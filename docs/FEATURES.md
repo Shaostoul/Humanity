@@ -5303,6 +5303,13 @@ Every light has a measured strength: lamps in lumens (the number on the box), th
 - Data: `data/lighting/exposure.ron`, `data/lighting/light_types.ron` (`lumens`)
 - Design: docs/design/lighting.md 2.8
 
+### Open Sky, Wet Ground and Snow (2026-12-23)
+On a planet every place is lit by the part of the sky it can see: a closed hut is dark inside, a porch has shade, and ground in full sun lights the wall over it. Rain darkens and shines the ground that is open to the sky, fills its hollows with puddles that ring under the drops, and dries by the air, the wind and the Sun there; snow settles on what faces up and melts when it thaws. Under a roof the ground stays dry. Settings > Graphics > Light and sky > "Shade under roofs and trees".
+- Native: `src/renderer/open_sky.rs` (17 views of what stands around, in the shadow atlas), `crates/humanity-systems/src/ground_cover.rs` (the sums), `src/engine/frame_ground_cover.rs`
+- Shaders: `assets/shaders/pbr/83-open-sky.wgsl`, `assets/shaders/pbr/84-ground-cover.wgsl`
+- Data: `data/weather/ground_cover.ron`, `data/gui/shadow_levels.json` (`sky_views`)
+- Design: docs/design/open-sky.md
+
 ### A Real Twilight (2026-12-22, BUG-141)
 After sunset the sky stays lit from above for an hour: blue overhead (the ozone layer takes out the orange), a band of orange and yellow where the Sun went, the stars coming out in their real order. Each star has the light it really sends, so a full Moon, a dusk or a lit street hides the faint ones and leaves the bright. The same light falls on the ground, the sea, the clouds and into rooms, brighter and warmer on the side that faces the glow.
 - Native: `src/renderer/atmo_luts.rs` (the model, tested against published light levels), `src/renderer/sky_view.rs`

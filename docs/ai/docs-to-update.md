@@ -27,6 +27,14 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, shade under roofs and trees, and ground that gets wet and snowed on
+
+What a person sees: on a planet a closed hut is dark inside and a porch has shade; rain darkens the ground that is
+open to the sky and leaves puddles, and snow settles and melts by the weather there. Settings > Graphics > Light and
+sky > "Shade under roofs and trees". For modders: `data/weather/ground_cover.ron`. Updated in the commit: FEATURES.md,
+open-sky.md, renderer-roadmap.md, water-rendering.md. Out of date: a weather guide that says rain and snow leave the
+ground as it was.
+
 ### 2026-12-23, indoor light: a flashlight, windows that let daylight in, a mirror with the room's light
 
 What a person sees: a light of your own in the dark (the flashlight or lamp you carry, by a key that Settings >

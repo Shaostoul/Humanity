@@ -578,7 +578,7 @@ fn ring_visibility(p: vec3<f32>, n: vec3<f32>, frag_xy: vec2<f32>) -> vec4<f32> 
         return unmeasured;
     }
     let first = u32(shadow_table[0].y + 0.5);
-    let wide = shadow_table[first + (u32(shadow_table[0].z + 0.5) - 1u) * SHADOW_VIEW_ROWS + 6u].z;
+    let wide = shadow_table[1].x;
     if (wide < 0.5) {
         return unmeasured;
     }
@@ -636,7 +636,7 @@ fn ring_visibility(p: vec3<f32>, n: vec3<f32>, frag_xy: vec2<f32>) -> vec4<f32> 
     }
     var ground = vec3<f32>(seen.y);
     if (faces_up <= 0.96) {
-        ground = ground * ring_ground(u32(shadow_table[v + 6u].w + 0.5), p, along, -across, lean, camera.ring_shade[0].w - r);
+        ground = ground * ring_ground(u32(shadow_table[v + 6u].z + 0.5), p, along, -across, lean, camera.ring_shade[0].w - r);
     }
     return mix(vec4<f32>(seen.x, ground), unmeasured, past);
 }
@@ -660,14 +660,11 @@ fn screen_white() -> f32 {
 }
 
 fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
-    let normal = s.normal;
     let view_dir = s.view_dir;
-    let metallic = s.metallic;
-    let roughness = s.roughness;
     let material_type = s.material_type;
     // A clear pane (above) takes none of the light that falls on it.
-    let pane = is_clear_pane(material_type, s.out_alpha, metallic, roughness);
-    let albedo = select(s.albedo, vec3<f32>(0.0), pane);
+    let pane = is_clear_pane(material_type, s.out_alpha, s.metallic, s.roughness);
+    let base = select(s.albedo, vec3<f32>(0.0), pane);
     let sun_gate = s.sun_gate;
     let ao = s.ao;
     let frag_up = s.frag_up;
@@ -678,7 +675,18 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
 
     // Fresnel reflectance at normal incidence
     // Dielectrics: 0.04, metals: tinted by albedo
-    let f0 = mix(vec3<f32>(0.04), albedo, metallic);
+    var on_it = Covered(base, s.normal, s.metallic, s.roughness, 1.0, mix(vec3<f32>(0.04), base, s.metallic));
+    // As the rain and the snow leave it (84-ground-cover.wgsl).
+    if (camera.cover_place.w > 0.5 && dot(frag_up, frag_up) >= 0.5) {
+        let holds = cover_holds(material_type, out_alpha, screen_emitter);
+        let footprint = max(length(s.wp_dx), length(s.wp_dy));
+        on_it = ground_cover(in.world_position, normalize(in.world_normal), normalize(frag_up), in.clip_position.xy, footprint, holds, on_it);
+    }
+    let normal = on_it.normal;
+    let albedo = on_it.albedo;
+    let metallic = on_it.metallic;
+    let roughness = on_it.roughness;
+    let f0 = on_it.f0;
 
     // Evaluate main directional light (from camera uniforms), attenuated
     // by the sun shadow map (v0.899). Only the SUN term is shadowed; fill
@@ -936,8 +944,18 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     // carries it. Keying off the returned VALUE does not work, since a night sky
     // legitimately returns exactly zero and is then indistinguishable from having
     // no sky at all (measured 2026-09-21: that version changed nothing).
-    let sky = sky_ambient(normal, frag_up);
     let under_sky = dot(frag_up, frag_up) >= 0.5;
+    // As much of the sky as this place sees, and what the ground sends back up (83-open-sky.wgsl).
+    // The looks are shared among the four pixels shaded together.
+    var sees = OPEN_FAR;
+    if (under_sky) {
+        sees = sees_in_the_open(shade_at, normal, frag_up, in.clip_position.xy, material_type);
+    }
+    sees = quad_mean(sees, in.clip_position.xy);
+    var sky = vec3<f32>(0.0);
+    if (under_sky) {
+        sky = light_in_the_open(normal, frag_up, sees, material_type);
+    }
     // (The floor is a level on the SCREEN, whatever the exposure: an unlit hull never quite vanishes.)
     let floor_light = AMBIENT_FLOOR * camera.exposure.y;
     var indirect = select(max(sky, floor_light), sky, under_sky);
@@ -1040,9 +1058,9 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     // Strength 1 is a lit lamp panel (light::GLOW_NITS). A NEGATIVE strength is a mark drawn for the
     // person building, not a thing in the world: as bright on the screen by day as by night.
     if (emissive_strength > 0.0) {
-        color = color + albedo * emissive_strength * camera.exposure.z;
+        color = color + s.albedo * (emissive_strength * camera.exposure.z * on_it.shows);
     } else if (emissive_strength < 0.0) {
-        color = color - albedo * emissive_strength * camera.exposure.y;
+        color = color - s.albedo * emissive_strength * camera.exposure.y;
     }
 
     // Procedural emissive (e.g. lava cracks) -- additive, independent of params.w

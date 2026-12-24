@@ -23167,6 +23167,7 @@ window.HOS_I18N_EN = {
       "film_blur": "the blur behind frosted plastic",
       "film_blur_memory": "the blur behind frosted plastic",
       "bends": "hot air and shockwaves bending the picture",
+      "open_sky": "how much of the sky each place on a planet sees",
       "outline": "the line round what you can use",
       "look": "the look put on the picture"
     },
@@ -23452,6 +23453,10 @@ window.HOS_I18N_EN = {
     "film_blur_hint": "A fruiting tent's cover is fogged plastic: it scatters the light coming through it, so what is behind it looks soft, the softer the farther behind the cover it is. A mushroom touching the cover stays sharp; the back of the tent is a blur. On: drawn that way. Off: the cover is a plain milky veil over a view as sharp as through clear glass, and costs nothing extra.",
     "film_blur_on": "On: {{used}} of video memory at this window's size ({{size}}), and a fraction of a millisecond of the graphics card's time each frame a cover is in view, nothing when none is (Frosted plastic on the Performance page). See-through things behind a cover, like a window beyond a tent, show through it only faintly.",
     "film_blur_off": "Off: no video memory and no time; a cover is a plain milky veil over a sharp view.",
+    "open_sky": "Shade under roofs and trees",
+    "open_sky_hint": "On a planet, the light in the shade comes from the sky. On: each place gets the light of the part of the sky it can see, so the inside of a hut is darker than its doorstep, the ground under a tree is darker than the open field, and ground in full sun throws light up onto the wall beside it. Off: every place gets the whole sky's light, even inside a closed hut.",
+    "open_sky_needs_shadows": "Room light shadows is off, and this is drawn with it: choose Simplified or Full there to have it.",
+    "open_sky_on": "On: {{views}} small pictures a frame of what stands within {{reach}} m of you, drawn from all over the sky. They use no video memory of their own, and nothing in space or aboard a ship.",
     "outlines": "Outline what you can use",
     "outlines_hint": "Draws a line round the thing in front of you when a key press would use it: a machine, a person, an animal, a car. Hold Tab to see a line round everything near you that you can use.",
     "effects": "Effects",
