@@ -78,7 +78,7 @@ function loadChat() {
     matchMedia: () => anything(),
     requestAnimationFrame: () => 0,
     Notification: anything(),
-    crypto: anything(),
+    crypto: require("node:crypto").webcrypto,
     TextEncoder,
     TextDecoder,
     URLSearchParams,
