@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2337 Rust files (1,088,456 lines) under `src/` and `crates/*/src/`; 238 JavaScript files (143,457 lines) under `web/`.
+2337 Rust files (1,088,456 lines) under `src/` and `crates/*/src/`; 239 JavaScript files (143,971 lines) under `web/`.
 
 ## Folders
 
@@ -120,7 +120,7 @@
 - `web/chat/` (45 files)
 - `web/chat/view/` (4 files)
 - `web/pages/` (74 files)
-- `web/shared/` (114 files)
+- `web/shared/` (115 files)
 
 ## Files
 
@@ -2410,7 +2410,7 @@
 - `tasks-app.js` (2157): ── Words ── Main items: defaultScope, xpToNext, fillMineProjects, mineProjectPicked, init, buildScopeTabs, buildScopeSelect, setScope (+117 more).
 - `wallet-app.js` (886): Wallet Dashboard, page logic for wallet.html Main items: init, showNetwork, showPayments, openChecker, showExample, anotherCoin, checkCoin, showCoin (+28 more).
 - `wallet-guide-app.js` (106): Wallet Guide, renders step-by-step wallet education sections. Main items: esc, render, boot.
-- `watch-app.js` (155): Moved out of web/pages/watch.html (2026-11-20) so the site's Content-Security-Policy can refuse
+- `watch-app.js` (158): Moved out of web/pages/watch.html (2026-11-20) so the site's Content-Security-Policy can refuse
 - `websites-app.js` (169): The Websites page (web/pages/websites.html), the mirror of src/gui/pages/websites.rs: the websites Main items: make, yours, keep, topicName, all, held, about, card (+4 more).
 - `widgets-cistercian.js` (137): Moved out of web/pages/widgets.html (2026-11-20) so the site's Content-Security-Policy can refuse
 - `widgets-hold-demo.js` (21): The Widget Playground's press-and-hold samples (/widgets): each fires a line of words and nothing Main items: say, fired.
@@ -2446,6 +2446,7 @@
 - `file-risk.js` (230): ── file-risk.js ──────────────────────────────────────────────────────────── Main items: say, load, use, startsWithHex, plainName, ending, shownEnding, assess (+4 more).
 - `file-transfer.js` (1037): ── file-transfer.js ────────────────────────────────────────────────────── Main items: idOk, hex64Ok, newId, toHex, piecesFor, pieceLength, filePassFieldOk, filePassPreimage (+29 more).
 - `files-in-messages.js` (299): ── files-in-messages.js ────────────────────────────────────────────────── Main items: say, settingsFrom, readSettings, settingsChosen, writeSettings, acceptLooser, acceptsFrom, picturesWithoutAsking (+11 more).
+- `flash-limit.js` (507): shared/flash-limit.js: no video or moving picture on the website flashes more than about once in a second (2026-12-23), the Main items: Guard, shownPoint, lookOf, apart, fromRed, far, Limit, isNew (+16 more).
 - `friend-pass.js` (201): ── friend-pass.js ──────────────────────────────────────────────────────── Main items: friendPassMay, friendPassSerialOk, friendPassPreimage, passAudienceOk, friendPassFieldOk, friendPassParse, friendPassJson, isChoiceNoteText (+4 more).
 - `front-door.js` (174): The front door's rules and its update card (docs/design/front-door.md, 2026-11-02), shared by the Main items: plainWords, isReleasePage, cardLayout, slugOf, buildIndex, hits, search, firstHref (+3 more).
 - `game-example.js` (266): PLAY'S EXAMPLE PAGES on the website (2026-12-20, docs/design/top-menu-and-game-pages.md section 10): Main items: t, el, kg, count, section, meter, tile, itemMeta (+6 more).
@@ -2455,7 +2456,7 @@
 - `hold-confirm.js` (172): hold-confirm.js, press-and-HOLD confirmation for destructive actions. Main items: say, holdToConfirm, holdConfirm, injectStyle.
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (25665): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (25669): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (626): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (185): HumanityOS Shared Icon System
 - `kept-files.js` (375): ── kept-files.js ───────────────────────────────────────────────────────── Main items: say, cryptoOf, mbWords, sizeWords, capMb, capBytes, setCapMb, req (+16 more).

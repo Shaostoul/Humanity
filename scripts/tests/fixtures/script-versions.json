@@ -1223,6 +1223,9 @@
     "2": "376525cc07ddaa73ab984ea9ff9c7378c7eb4427363496d75b4c642c8228b2ea",
     "3": "273cbf13d14b4f0aefed971d6fd4c4e4e1517293a5287bcd0db61c05272bc2ff"
   },
+  "shared/flash-limit.js": {
+    "2026122301": "f24f7a594ca341b1eef91f663f5ffe01e06dbda218957b12524ecbe7b566f668"
+  },
   "shared/friend-pass.js": {
     "1": "569823d2576634fab6dcd5b54346af7fac48af2a3a4fd52ba971bf172a8b96c2",
     "20261122": "8590f0fbd0f0fd82f6d56cd423d9a53c5a09f7ebe2e081bcaba082bdd6606850"

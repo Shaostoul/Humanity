@@ -653,6 +653,8 @@
 <script src="/shared/shell.js" data-active="settings"></script>
 <script src="/shared/defaults.js"></script>
 <script src="/shared/settings.js"></script>
+<!-- No video flashes more than about once in a second (2026-12-23): here, the camera's own picture. -->
+<script src="/shared/flash-limit.js?v=2026122301"></script>
 <script src="/shared/eli5.js"></script>
 <script src="/shared/bar-choices.js"></script>
 <div class="eli5-block">
@@ -1684,6 +1686,8 @@
           <input type="range" class="hos-slider" id="pref-video-start-pct" aria-labelledby="lbl-video-start-pct" min="0" max="100" value="100" data-on-input="savePref()" data-i18n-tip="settings.video_start_volume_hint" data-tip-desc="The volume every new video starts at, from 0% (silent) to 100% (full). Some videos are recorded much louder than others, so a low start like 5% keeps a loud one from blasting.">
           <span id="video-start-pct-label" style="font-size:0.8rem;color:var(--text-muted);min-width:36px;text-align:right;">100%</span>
         </div>
+        <!-- What /shared/flash-limit.js does (2026-12-23): the desktop app says its own beside the same settings. -->
+        <p class="section-desc" data-i18n="settings.video_flashes_web_note">A video that flashes quickly is shown darker here until it is calm again, and a moving picture that flashes stands still. You cannot turn this off, because fast flashing can cause seizures. Not held back: stripes and patterns, and videos of other sites that this page may not read.</p>
       </div>
 
       <!-- Sound levels (2026-11-06): the desktop app's Settings > Audio > Sound levels, for the only

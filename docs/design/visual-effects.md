@@ -171,7 +171,8 @@ Both, because each answers a different question:
   from (`VideoPlayer::poll`, `LiveViewer::take_latest`), so a new page with a film has it too.
   - A flash is a quarter of the film's own picture that gets lighter by a tenth of white after it was darker, or turns to
     a saturated red however dark. It is measured on the picture, never on its size in the view: somebody may stand right
-    in front of the screen.
+    in front of the screen. Only the points that changed just now count, so that a thing that goes by is as large as
+    what it covered in that moment. An ordinary film would be darkened otherwise.
   - Getting darker is always shown. Getting lighter waits for a yes, and a film gets one only while nothing else on the
     screen flashes: one a second for all films together, so they never take the effects' places.
   - After a no the whole picture is darker, just enough to be no flash, or in weak colours when it is red that comes. It
@@ -189,7 +190,13 @@ Both, because each answers a different question:
     `no_page_flashes_by_itself` (`src/gui/page_flash_tests.rs`) draws every page for three seconds, empty and in use, and
     counts as the web's standard does, a quarter of any box of 341 by 256 dots. It touches nothing: what a click
     changes is a person's own doing. The world's own page (the HUD) needs the running game and is not drawn there.
-  - **Not covered:** stripes and other patterns inside a film; the website, where the browser plays the films. The moving pictures of a web page (GIF, WebP) stand
+  - **The website** has a script of its own, `web/shared/flash-limit.js`, with the same numbers; a test compares them. Watch
+    draws its pictures itself, so it is held as here. A `<video>` is drawn by the browser, which tells the page only
+    afterwards: a second flash is seen before anything can be done. Such a video is then shown at a third of its light, where
+    black and white themselves are no flash, until it was calm for a second. A moving picture (GIF) is that dark until all
+    of it was looked at; one that flashes stands still and says why, and any other plays.
+  - **Not covered:** stripes and other patterns inside a film; on the website also videos of other sites that a page may
+    not read, and the browser's own small video window. The moving pictures of a web page (GIF, WebP) stand
     still in the app's own reader, which shows their first picture; whoever makes them move sends them through this
     limit. The same goes for the web engine for video platforms, when it is built (docs/design/embedded-browser.md).
 - **What the standards say, read 2026-12-23:** `docs/reference/findings/2026-12-23-flash-and-pattern-limits.md`. Film
