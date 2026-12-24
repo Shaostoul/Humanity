@@ -965,7 +965,7 @@ impl Default for GuiState {
 // The Settings page's state (`SettingsCategory`, `SettingsState` and its defaults) lives in
 // gui/settings_state.rs, moved out whole on 2026-12-08 (the file-size ratchet).
 mod settings_state;
-pub use settings_state::{SettingsCategory, SettingsState};
+pub use settings_state::{LabelReach, SettingsCategory, SettingsState};
 
 /// The Profile page's sidebar sections: owned by pages/profile.rs (moved 2026-11-06), named here too.
 #[cfg(feature = "native")]
