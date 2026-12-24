@@ -4032,7 +4032,7 @@ window.HOS_I18N_EN = {
     "even_loudness": "Even out loudness",
     "even_loudness_hint": "Plays each sound at the same loudness as others of its kind: voices with voices, sound effects with sound effects. A sound recorded too quiet or too loud no longer stands out. Your volume sliders still work on top.",
     "videos": "Videos",
-    "video_flashes_note": "A film or live stream never flashes more than once in a second here. Where it would, its picture is darker for a moment and plays on. You cannot turn this off, because fast flashing can cause seizures. Not held back yet: stripes and patterns inside a film, app pages on a screen that change by themselves, and films on the website. Moving pictures in web pages stand still in this app.",
+    "video_flashes_note": "A film or live stream never flashes more than once in a second here. Where it would, its picture is darker for a moment and plays on. You cannot turn this off, because fast flashing can cause seizures. Not held back yet: stripes and patterns inside a film, and films on the website. Moving pictures in web pages stand still in this app.",
     "video_start": "New videos start at",
     "video_start_hint": "The volume a video starts at when you play it, in chat, on the Files page and on a screen in the world. Each video's own volume bar still turns it up or down.",
     "video_start_last": "My last volume",

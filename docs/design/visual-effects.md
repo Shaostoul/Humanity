@@ -185,8 +185,11 @@ Both, because each answers a different question:
     the film's whole light a little many times a second, by a quarter of the picture at most; on a wall, which gives back a
     part of what a part of the screen sends it, that stays near a tenth of white, where a flash begins. Worked out
     2026-12-23, not measured yet: to be looked at in the game, in a dark room, when that light is on main.
-  - **Not covered:** stripes and other patterns inside a film; pages that change by themselves (a page of the app on a
-    wall screen); the website, where the browser plays the films. The moving pictures of a web page (GIF, WebP) stand
+  - **The app's own pages** may stand on a wall screen, and nothing limits them there, so a test does:
+    `no_page_flashes_by_itself` (`src/gui/page_flash_tests.rs`) draws every page for three seconds, empty and in use, and
+    counts as the web's standard does, a quarter of any box of 341 by 256 dots. It touches nothing: what a click
+    changes is a person's own doing. The world's own page (the HUD) needs the running game and is not drawn there.
+  - **Not covered:** stripes and other patterns inside a film; the website, where the browser plays the films. The moving pictures of a web page (GIF, WebP) stand
     still in the app's own reader, which shows their first picture; whoever makes them move sends them through this
     limit. The same goes for the web engine for video platforms, when it is built (docs/design/embedded-browser.md).
 - **What the standards say, read 2026-12-23:** `docs/reference/findings/2026-12-23-flash-and-pattern-limits.md`. Film

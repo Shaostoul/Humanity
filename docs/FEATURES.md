@@ -5203,6 +5203,7 @@ In Developer mode, every effect in `data/particles.ron` and `data/effects/` runs
 ### Films that do not flash (2026-12-23)
 A film or a live stream never flashes more than once in a second: on a wall screen, in the chat, on the Media page and on the Watch page. Where it would, the whole picture is darker for a moment, or its red weaker, and it plays on. All films and the game's own effects share one count for the whole screen, never more than three in a second. There is no off switch, because fast flashing can cause seizures; Settings, Audio, Videos says so and names what is not held yet.
 - Native: `src/media/flash_limit.rs`, asked in `VideoPlayer::poll` (`src/media/mod.rs`) and `LiveViewer::take_latest` (`src/net/live_viewer.rs`). Native only: on the website the browser plays the films.
+- The app's own pages: `src/gui/page_flash_tests.rs` draws each one for three seconds and counts, so that none flashes by itself on a wall screen.
 - What counts as a flash: docs/reference/findings/2026-12-23-flash-and-pattern-limits.md. Design: docs/design/visual-effects.md, section 4.
 
 ### Bloom Post-Process (v0.90.0, built but not run)
