@@ -233,7 +233,9 @@ fn ask(device: &wgpu::Device, queue: &wgpu::Queue, look: Look, things: &[Thing])
     );
     queue.submit([encoder.finish()]);
     let (tell, done) = channel();
-    back.slice(..).map_async(wgpu::MapMode::Read, move |r| drop(tell.send(r.is_ok())));
+    back.slice(..).map_async(wgpu::MapMode::Read, move |r| {
+        let _ = tell.send(r.is_ok());
+    });
     Asked { look, back, done }
 }
 
