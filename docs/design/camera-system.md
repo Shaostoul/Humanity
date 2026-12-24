@@ -109,7 +109,8 @@ f32 camera does not jitter.
   `[camera]` group: `toggle_view = ["V"]` (first and third person; from orbit, back to first),
   `orbit_camera = ["M"]` (in and out of the orbit camera), `toggle_ortho = ["O"]` (orthographic, in
   the orbit camera only), `shoulder_swap = ["Q"]` (third person; Q rolls left in dev flight),
-  `free_cursor = ["AltLeft", "AltRight"]`. Movement keys are in `[movement]`. Tab is
+  `free_cursor = ["AltLeft", "AltRight"]`,
+  `photo_mode = ["P"]` (a camera of its own beside you, [camera-blur.md](camera-blur.md) section 4). Movement keys are in `[movement]`. Tab is
   `reveal_peek` in `[interaction]`, not a camera key. A person's own changes live in
   `%APPDATA%\HumanityOS\keybinds.toml` (Settings > Controls opens it) and win over the shipped file.
 - **Settings** (the person's settings file, `src/config.rs`): `fov` (Settings > Graphics, 60 to

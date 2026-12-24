@@ -104,6 +104,8 @@ game_actions! {
     ShoulderSwap => "shoulder_swap",
     /// Held: free the mouse cursor in the world (v0.735).
     FreeCursor => "free_cursor",
+    /// Take a photograph: a camera of its own beside you (engine/photo_mode.rs).
+    PhotoMode => "photo_mode",
     // World
     /// Open or close the construction editor.
     BuildEditor => "build_editor",

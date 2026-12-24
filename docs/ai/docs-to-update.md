@@ -27,6 +27,14 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, photo mode, and a camera's two blurs, off until turned on
+
+What a person sees: P in the world opens a camera beside you: fly it, choose its lens, what is sharp and how bright,
+hold the world still, and save a PNG in the Pictures folder. Settings > Graphics > Image has Depth of field and Motion
+blur, both Off. For modders: `data/gui/photo_mode.ron`, `data/lighting/camera_blur.ron`. Updated in the commit:
+FEATURES.md, camera-blur.md, camera-system.md, render-frame.md, renderer-roadmap.md. Out of date: a list of the keys;
+a guide on taking screenshots; a photo mode how-to is wanted.
+
 ### 2026-12-23, a sea you can look into
 
 What a person sees: near the shore the bottom shows through the water with a net of light on it, the shore and boats

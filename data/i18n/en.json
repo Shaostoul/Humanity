@@ -8668,6 +8668,8 @@
       "paste_image_hint": "On the Chat page, sends the picture you copied.",
       "perf_overlay": "Performance overlay",
       "perf_overlay_hint": "Shows the frames per second and a graph of how long each frame takes.",
+      "photo_mode": "Photo mode",
+      "photo_mode_hint": "Opens a camera of its own beside you, to take a picture of where you are. Press again to close it.",
       "play_mark": "Mark this moment (dev)",
       "play_mark_hint": "Adds a numbered mark and a picture of the screen to the play journal.",
       "push_to_talk": "Push to talk",
@@ -16796,6 +16798,38 @@
     "wake_usual": "your usual place",
     "wake_where": "Where to wake"
   },
+  "photo": {
+    "about": "{{move}} fly the camera, {{up}} and {{down}} take it up and down, and the right mouse button held turns it. The wheel changes the lens. {{leave}} closes.",
+    "blur": "Blur what is out of focus",
+    "blur_hint": "As a camera does, so what you photograph stands out from what is behind it.",
+    "brightness": "Brighter or darker",
+    "brightness_hint": "One step brighter doubles the light, as one stop on a camera does.",
+    "f_number": "Opening (f)",
+    "f_number_hint": "A smaller number opens the lens wider and blurs more: 1.8 for a face, 11 to keep a landscape sharp.",
+    "focus_by_hand": "Set the focus by hand",
+    "focus_by_hand_hint": "Off, the camera focuses on what you click. On, you say how far away is sharp.",
+    "focus_click": "Click on what should be sharp.",
+    "focus_m": "Focus (metres)",
+    "focus_m_hint": "What stands this far from the camera is sharp.",
+    "hide_me": "Leave me out of the picture",
+    "hide_me_hint": "Your own body is not drawn while you take pictures.",
+    "hold_still": "Hold the world still",
+    "hold_still_hint": "People, water, plants and the clock stop until you close photo mode, so nothing moves while you frame the picture.",
+    "in_focus": "In focus: {{metres}} m away.",
+    "in_focus_far": "In focus: everything far away.",
+    "lens": "Lens (mm)",
+    "lens_hint": "24 sees wide, 50 about as you do, 135 brings a far face near.",
+    "not_alone": "Others are in this world, so it goes on while you photograph it.",
+    "not_saved": "The picture was not saved: {{why}}",
+    "saved": "Saved: {{path}}",
+    "show": "Show it in its folder",
+    "show_hint": "Opens the folder on this computer with the picture selected.",
+    "take": "Take the picture ({{key}})",
+    "take_hint": "Saves what you see now, without this panel, in your Pictures folder.",
+    "tilt": "Tilt (degrees)",
+    "tilt_hint": "Leans the camera to one side, so the horizon slopes.",
+    "title": "Photograph"
+  },
   "phrase_cover": {
     "code_hidden": "Code hidden",
     "code_warning": "Only show this code when nobody can see your screen or record it: anyone who scans it, even from a recording, gets your account.",
@@ -23558,6 +23592,7 @@
     },
     "free": {
       "window_mode": "Nothing measurable: it only changes how the window sits on your screen.",
+      "photo_mode": "Nothing until you open it.",
       "presets": "What the controls it sets cost: each says so under it.",
       "fps_background": "It only matters while the game is behind other windows: the lower the cap, the more of your graphics card and processor go to what you switched to.",
       "shader_number": "Nothing measurable: it changes a number the shading already uses, with no extra pass.",
@@ -23578,6 +23613,7 @@
       "bends": "hot air and shockwaves bending the picture",
       "bloom": "the glow pass",
       "bloom_memory": "the glow's pictures",
+      "camera_blur": "the blur's pictures",
       "card_cull": "the far tree cards' cull (it picks the cards that can show before any is drawn)",
       "celestial": "the world surface pass (ground, planets, sky and water)",
       "celestial_t": "the water pass",
@@ -23587,6 +23623,7 @@
       "shadow": "the sun's shadow pass",
       "film_far": "the far sides of frosted plastic",
       "godrays": "the light shafts pass",
+      "motion_blur": "the streaks of motion",
       "near_shade": "the shade close to things",
       "view_distance": "how far off everything is",
       "room_probes": "the bounced light pass",
@@ -23628,6 +23665,7 @@
       "taa": "the anti-aliasing blend and sharpen",
       "taa_history": "the anti-aliasing history",
       "shadow_partial": "the glass and plastic in the shadows",
+      "depth_of_field": "the blur out of focus",
       "exposure": "measuring how bright the picture is",
       "film_blur": "the blur behind frosted plastic",
       "film_blur_memory": "the blur behind frosted plastic"
@@ -23785,6 +23823,20 @@
     "godray_intensity_hint": "Visible shafts of light when you face the sun through clouds or gaps in the land ([[god rays|god_rays]]). 0 turns the pass off.",
     "sun_aperture_mm": "Sun glare: camera opening (mm)",
     "sun_aperture_mm_hint": "How wide the camera's opening (its aperture) is, in millimetres. The bright glow round the Sun is light bent at the edge of that opening, so a smaller opening spreads the glare wider, as a phone camera's does (a phone's opening is about 1 to 4 mm); a larger one keeps it tight round the Sun, like a big camera lens. 30 is a 75 mm lens at f/2.5.",
+    "motion_blur": "Motion blur",
+    "motion_blur_choice": {
+      "all": "Everything",
+      "off": "Off",
+      "things": "Moving things only"
+    },
+    "motion_blur_hint": "A film camera's shutter stays open for a moment, so what moves leaves a streak. It hides jerky motion at low frame rates. It can also make people feel sick, most of all when the whole view blurs as you turn. So it is off until you choose it.",
+    "motion_blur_level": {
+      "all": "The whole view streaks when you turn, as in a film. If you feel sick, choose one of the others.",
+      "off": "Nothing streaks: no time and no memory.",
+      "things": "People, doors, wheels and leaves streak as they move; the world stays sharp when you turn or walk. Easier on the stomach."
+    },
+    "motion_blur_strength": "Motion blur strength",
+    "motion_blur_strength_hint": "How long the shutter stays open. 1 is a film camera's fiftieth of a second, 2 is twice that, 0 is none. The streaks are as long at 30 frames a second as at 120.",
     "near_shade": "Near shade",
     "near_shade_choice": {
       "full": "Full",
@@ -23798,6 +23850,8 @@
       "simplified": "Looks one way in larger steps: faster and a little rougher."
     },
     "near_shade_level_hint": "Choose how finely the shade is worked out. The line below says what it takes on this computer now.",
+    "photo_mode": "Take a photograph ({{key}})",
+    "photo_mode_hint": "Goes back into the world with a camera beside you: choose the lens, the focus and the brightness, and save a picture without the interface on it.",
     "planet_atmo_scatter": "Scattering atmosphere",
     "planet_atmo_scatter_hint": "Planets' air shaded the way sunlight really scatters: a blue edge seen from orbit, a warm line where day meets night, a pale horizon from inside the air. Off: a simple tinted shell.",
     "planet_clouds": "Cloud layer",
@@ -23816,6 +23870,7 @@
     "live_weather_hint": "Puts the game's clouds where real clouds are right now, from NASA's daily satellite cloud map. Off (the default): made-up skies, one pattern at every height. On: the real map owns the view from space and hands over to the made-up sky on the way down, which can visibly reshuffle the clouds mid-descent.",
     "brightness_stops": "Brightness",
     "brightness_stops_hint": "Makes the whole picture brighter or darker. 0 is as it was made, 1 is twice the light, -1 is half.",
+    "camera_blur_choice_hint": "Choose when this happens. The line below says what it takes on this computer now.",
     "clear_water": "Water surface",
     "clear_water_choice": {
       "full": "Full",
@@ -23918,6 +23973,18 @@
     "effects_says": {
       "full": "Every particle, and smoke and flames fade softly into the walls and floor behind them, and blasts and hot air bend the picture. On an RTX 4070 a whole street of effects takes about 0.1 ms a frame, and the light they throw on it 1 to 2 ms more.",
       "light": "Half as many particles, so rain and smoke look thinner, and smoke is cut off along a line where it meets a wall, and nothing bends the picture. Only the 8 lights that matter most round you shine on the walls and floor. In thick smoke or rain that is about half the work for the graphics card, and among many fires their light costs it about a quarter."
+    },
+    "depth_of_field": "Depth of field",
+    "depth_of_field_choice": {
+      "always": "Always",
+      "off": "Off",
+      "photo": "In photographs"
+    },
+    "depth_of_field_hint": "A camera keeps one distance sharp and blurs what is nearer and farther. Your own eyes do this too, but they turn to whatever you look at, and the game cannot see where that is. So it is off until you choose it.",
+    "depth_of_field_level": {
+      "always": "While you play too: whatever is in the middle of the screen is sharp, and the rest blurs by its distance.",
+      "off": "Everything is sharp, near and far: no time and no memory.",
+      "photo": "Only while you take a photograph, by the lens you set there. Nothing changes while you play."
     },
     "eyes_adapt_colour": "Eyes get used to a light's colour",
     "eyes_adapt_colour_hint": "Under a warm lamp paper soon looks nearly white, and so do walls and faces: your eyes turn down the colour the lamp has too much of. On: the picture does the same, most of it at once and the rest within a minute, so a lamp-lit street is warm and not orange. Off: every light keeps its full colour, as in a photograph taken with a camera set for daylight.",

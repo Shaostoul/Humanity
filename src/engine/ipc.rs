@@ -2240,6 +2240,16 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         };
         log::info!("Showcase: surface_finishes -> {t}");
     }
+    // {"depth_of_field":"always"}, {"motion_blur":"all"}: a choice's id pins it, "auto" is Settings
+    // (renderer/camera_blur.rs).
+    if let Some(t) = grab("depth_of_field") {
+        gpu!(state).renderer.camera_blur.focus_pin = (t != "auto").then(|| t.clone());
+        log::info!("Showcase: depth_of_field -> {t}");
+    }
+    if let Some(t) = grab("motion_blur") {
+        gpu!(state).renderer.camera_blur.motion_pin = (t != "auto").then(|| t.clone());
+        log::info!("Showcase: motion_blur -> {t}");
+    }
     // {"clear_water":"off"}: a level's id pins it, "auto" is Settings (renderer/clear_water.rs).
     if let Some(t) = grab("clear_water") {
         gpu!(state).renderer.clear_water.pin = (t != "auto").then(|| t.clone());

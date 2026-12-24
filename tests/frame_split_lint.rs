@@ -69,6 +69,7 @@ const STAGES: &[(&str, Kind, &str)] = &[
     ("frame_particles", View, "ambient particles"),
     ("frame_copresence", Input, "the shared world: the network's players, our position sent"),
     ("frame_save_editor", Input, "the showroom and the construction editor, tools that edit the world"),
+    ("photo_mode", Input, "photo mode: where the picture is taken from, and the picture saved"),
     ("frame_lists_home", View, "the home's draw lists"),
     ("frame_build_ghosts", View, "the build ghost drawn"),
     ("frame_build_gizmos", View, "the editor's gizmos drawn"),

@@ -238,8 +238,11 @@ impl MotionBook {
 /// What this frame's passes stamp into the camera uniform (`Renderer::taa_camera`).
 #[derive(Clone, Copy, Default)]
 pub(super) struct FrameNow {
-    /// Jitter and motion apply (the main view, between `taa_begin_frame` and the resolve).
+    /// Jitter and the history apply (the main view, between `taa_begin_frame` and the resolve).
     pub live: bool,
+    /// The surfaces write how they moved: always while `live`, and without it when the motion blur asks
+    /// (renderer/camera_blur.rs).
+    pub moves: bool,
     pub jitter_ndc: [f32; 2],
     /// Last frame's unjittered view-projections, re-expressed in this frame's render space.
     pub prev_scene: Mat4,
@@ -490,6 +493,7 @@ impl Renderer {
     /// render space (the player on the ground, not aboard): it moves with the body frame too.
     pub fn taa_begin_frame(&mut self, camera: &Camera, home: Mat4) {
         let on = self.taa_on();
+        let moves = on || self.camera_blur.wants_motion();
         let size = (self.config.width.max(1), self.config.height.max(1));
         let reuse = humanity_core::reuse::enabled();
         // The floating origin: last frame's render space from this frame's.
@@ -514,7 +518,7 @@ impl Renderer {
         }) || body_changed;
         let kept = history_kept(
             reuse,
-            self.taa.last.is_some() && self.taa.history.is_some(),
+            self.taa.last.is_some() && (self.taa.history.is_some() || !on),
             self.taa.last.is_some_and(|l| l.size == size),
             self.taa.reset_asked,
             jumped,
@@ -524,10 +528,10 @@ impl Renderer {
             Some(l) if kept => (l.scene * scene_old_from_new, l.cel * cel_old_from_new),
             _ => (cur_scene, cur_cel),
         };
-        self.taa.book.borrow_mut().turn(kept && on);
+        self.taa.book.borrow_mut().turn(kept && moves);
         // The bodies' previous palette (renderer/skinning.rs): the middle tier's placement rows ride
         // the scene list's render space.
-        self.skin_upload_prev(scene_old_from_new.inverse(), kept && on);
+        self.skin_upload_prev(scene_old_from_new.inverse(), kept && moves);
         if !kept {
             self.taa.settled.set(0);
         }
@@ -537,6 +541,7 @@ impl Renderer {
         self.taa.clock_last = prev_clock;
         self.taa.now.set(FrameNow {
             live: on,
+            moves,
             jitter_ndc: [j.x, j.y],
             prev_scene,
             prev_cel,
@@ -557,7 +562,7 @@ impl Renderer {
         self.taa.last = Some(LastFrame { scene: cur_scene, cel: cur_cel, eye, size });
         self.taa.body_last = self.taa.body_now.take();
         self.taa.reset_asked = false;
-        self.taa.was_on = on;
+        self.taa.was_on = moves;
         if on {
             self.ensure_taa_resources(size);
         } else if self.taa.history.is_some() {
@@ -574,16 +579,19 @@ impl Renderer {
         u.prev_view_proj = u.view_proj;
         u.taa = [0.0, 0.0, 0.0, u.sun_color[3]];
         u.taa_hash = [0.0; 4];
-        if !f.live {
+        if !f.moves {
             return;
         }
         // A mirror's reflection is averaged with the glass it is seen on, so it takes a step of its own
         // pixels and the hashed hair with it; nothing reads its motion. Another off-screen view is
         // shown as it is drawn, and takes neither.
         if self.mirror_view_active() {
+            if !f.live {
+                return;
+            }
             let (w, h) = (self.depth_texture.width(), self.depth_texture.height());
             let j = jitter_ndc(jitter_px(self.taa.frame), w, h);
-            u.taa = [j.x, j.y, 1.0, u.sun_color[3]];
+            u.taa = [j.x, j.y, 2.0, u.sun_color[3]];
             u.taa_hash = [f.phase as f32, if f.hashed { 1.0 } else { 0.0 }, 0.0, 0.0];
             return;
         }
@@ -591,7 +599,7 @@ impl Renderer {
             return;
         }
         u.prev_view_proj = if celestial { f.prev_cel } else { f.prev_scene }.to_cols_array_2d();
-        u.taa = [f.jitter_ndc[0], f.jitter_ndc[1], 1.0, u.sun_color[3]];
+        u.taa = [f.jitter_ndc[0], f.jitter_ndc[1], if f.live { 2.0 } else { 1.0 }, u.sun_color[3]];
         // Hashed alpha (rung 1b): the phase picks the threshold's stratum; the flag is the same one
         // `hashed_skips` reads, so the hair's core draws the fringe exactly when its pass is left out.
         u.taa_hash = [f.phase as f32, if f.hashed { 1.0 } else { 0.0 }, 0.0, 0.0];
@@ -619,7 +627,7 @@ impl Renderer {
         }
         self.taa.clock_now.set(Some(clock));
         let f = self.taa.now.get();
-        if f.live && f.has_clock { f.prev_clock } else { clock }
+        if f.moves && f.has_clock { f.prev_clock } else { clock }
     }
 
     /// The previous model matrix for one object about to be uploaded (`upload_object_uniforms`):
@@ -628,7 +636,7 @@ impl Renderer {
     pub(super) fn taa_prev_model(&self, mesh: usize, model: Mat4, list: Option<bool>) -> Mat4 {
         let f = self.taa.now.get();
         match list {
-            Some(celestial) if f.live && !self.offscreen_view_active() => {
+            Some(celestial) if f.moves && !self.offscreen_view_active() => {
                 let nfo = if celestial { f.cel_new_from_old } else { f.scene_new_from_old };
                 self.taa.book.borrow_mut().prev_model(mesh, model, nfo)
             }
@@ -747,7 +755,7 @@ impl Renderer {
     pub fn taa_resolve(&self) {
         let f = self.taa.now.get();
         let mut ended = f;
-        ended.live = false;
+        (ended.live, ended.moves) = (false, false);
         self.taa.now.set(ended);
         if !f.live {
             return;

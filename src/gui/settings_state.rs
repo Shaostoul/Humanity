@@ -250,6 +250,10 @@ pub struct SettingsState {
     pub near_shade: String,
     /// How raised surfaces are drawn: a level id of data/materials/surface_relief.ron (renderer/surface_relief.rs).
     pub surface_relief: String,
+    /// When what is out of focus is blurred, what motion is, by id, and how strongly (renderer/camera_blur.rs).
+    pub depth_of_field: String,
+    pub motion_blur: String,
+    pub motion_blur_strength: f32,
     /// How the sea near the eye is drawn: a level id of data/water/clear_water.ron (renderer/clear_water.rs).
     pub clear_water: String,
     /// Max icosphere subdivision level for sky planets (0-9; level 6 is
@@ -557,6 +561,9 @@ impl Default for SettingsState {
             near_shade: crate::renderer::near_shade::DEFAULT_LEVEL.to_string(),
             surface_relief: crate::renderer::surface_relief::DEFAULT_LEVEL.to_string(),
             clear_water: crate::renderer::clear_water::DEFAULT_LEVEL.to_string(),
+            depth_of_field: crate::renderer::camera_blur::DEFAULT_CHOICE.to_string(),
+            motion_blur: crate::renderer::camera_blur::DEFAULT_CHOICE.to_string(),
+            motion_blur_strength: crate::renderer::camera_blur::DEFAULT_STRENGTH,
             planet_max_subdiv: 6.0,
             planet_chunked: true,
             terrain_lod_fade: true,

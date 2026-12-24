@@ -64,6 +64,7 @@ orbit_camera = ["M"]
 toggle_ortho = ["O"]
 shoulder_swap = ["Q"]
 free_cursor = ["AltLeft", "AltRight"]
+photo_mode = ["P"]
 
 [world]
 build_editor = ["B"]

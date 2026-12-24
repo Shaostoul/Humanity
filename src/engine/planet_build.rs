@@ -180,7 +180,7 @@ impl PlayerView {
         PlayerView {
             aboard: state.aboard_station,
             camera_pos: state.camera.position,
-            forward: state.camera.forward(),
+            forward: state.camera.view_dir(),
             eye_height: state.controller.eye_height(),
             body: state.frame_lock_body.clone(),
             anchor: state.frame_lock_anchor,

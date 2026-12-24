@@ -27,6 +27,7 @@ pub mod screen_settings;
 pub mod keymap;
 pub mod diagnostics;
 pub mod weather_panel;
+pub mod photo;
 pub mod cloud_dev;
 pub mod tasks;
 pub mod privacy;

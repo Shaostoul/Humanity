@@ -77,6 +77,9 @@ const STICKY_PIN_RESETS = Object.freeze({
   marks: "auto",
   // The near shade (2026-12-23, renderer/near_shade.rs): "off" is the red twin.
   near_shade: "auto",
+  // The lens and the shutter (2026-12-23, renderer/camera_blur.rs): a choice's id, "auto" is Settings.
+  depth_of_field: "auto",
+  motion_blur: "auto",
   // The sea near the eye (2026-12-23, renderer/clear_water.rs): "off" is the sea as it is drawn from afar.
   clear_water: "auto",
   // Raised stones, bark, bricks and boards (2026-12-23, renderer/surface_relief.rs): "off" is the red twin.

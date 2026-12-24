@@ -471,7 +471,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, b: &'static humani
         // Inertial orbit views never skip (the
         // planet turns beneath a static camera).
         let cam_fwd_local = (rot_d.inverse()
-            * state.camera.forward().as_dvec3())
+            * state.camera.view_dir().as_dvec3())
         .normalize_or_zero();
         let split_now = params.split_px;
         let budget_now = patch_budget as f32;

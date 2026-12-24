@@ -129,6 +129,9 @@ pub const GPU_IDS_WITHOUT_CPU_TWIN: &[&str] = &[
     // second pass (renderer/near_shade.rs), whose `cpu.near_shade` covers both.
     "gpu.view_distance",
     "gpu.near_shade_over",
+    // The two halves of `cpu.camera_blur` (renderer/camera_blur.rs).
+    "gpu.depth_of_field",
+    "gpu.motion_blur",
     // The picture the sea near the eye bends and mirrors (renderer/scene_copy.rs), encoded under `cpu.clear_water`.
     "gpu.scene_copy",
     "gpu.lit_air",

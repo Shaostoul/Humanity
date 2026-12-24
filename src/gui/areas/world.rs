@@ -321,6 +321,8 @@ pub struct WorldArea {
     /// F11 live weather panel (v0.1050). Permanent operator tooling: the
     /// ocean's character is wind-driven, so this is how the sea gets reviewed.
     pub show_weather_panel: bool,
+    /// Photo mode's knobs (pages/photo.rs, engine/photo_mode.rs).
+    pub photo: crate::gui::pages::photo::PhotoState,
     /// True while the panel is driving the weather (random rolls suspended).
     pub weather_manual: bool,
     pub weather_pick_condition: humanity_systems::weather::WeatherCondition,
@@ -499,6 +501,7 @@ impl Default for WorldArea {
             zone_look: ZoneLook::Materials,
             zone_view_ship: None,
             show_weather_panel: false,
+            photo: Default::default(),
             weather_manual: false,
             weather_pick_condition: humanity_systems::weather::WeatherCondition::Clear,
             weather_pick_intensity: 0.0,

@@ -1097,6 +1097,7 @@ mod native_app {
                     crate::engine::frame_particles::run(state);
                     crate::engine::frame_copresence::run(state);
                     crate::engine::frame_save_editor::run(state);
+                    crate::engine::photo_mode::run(state); // where the picture is taken from
                     crate::engine::frame_lists_home::run(state, &mut f);
                     crate::engine::frame_build_ghosts::run(state, &mut f);
                     crate::engine::frame_build_gizmos::run(state, &mut f);
@@ -1124,6 +1125,7 @@ mod native_app {
                     }
                     match scene_result {
                         Ok((surface_texture, view)) => {
+                            crate::engine::photo_mode::save_if_asked(state, &surface_texture.texture); // before the interface is over it
                             let full_output = crate::engine::frame_ui_run::run(state, event_loop);
                             crate::engine::attack_guns::look_back(state);
                             crate::engine::redraw::after_ui(state, &full_output); // the next frame egui wants, the count
