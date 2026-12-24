@@ -261,8 +261,15 @@ fn draw_on_machine(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, recip
     let maker = home_acts::maker_of(state, &recipe.station_required, &recipe.id).map(|(id, m)| (id.to_string(), m.clone()));
     let Some((id, m)) = maker else {
         if recipe.by_machine {
-            let station = names::station(state, &recipe.station_required);
-            ui.add(egui::Label::new(RichText::new(tf("crafting.needs_printer", &[("station", &station)])).size(theme.font_size_small).color(theme.danger())).wrap());
+            // Before any world is open nothing is known of a home, and a machine the ship shares is in none.
+            let (words, colour) = if crate::gui::pages::workshop::shared(&recipe.station_required) {
+                (t("crafting.by_shared_machine").to_string(), theme.text_secondary())
+            } else if state.homes.home_machines.is_none() {
+                (t("crafting.by_machine").to_string(), theme.text_secondary())
+            } else {
+                (tf("crafting.needs_printer", &[("station", &names::station(state, &recipe.station_required))]), theme.danger())
+            };
+            ui.add(egui::Label::new(RichText::new(words).size(theme.font_size_small).color(colour)).wrap());
         }
         return;
     };

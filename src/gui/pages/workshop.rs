@@ -125,10 +125,13 @@ pub(crate) enum Mood {
     Plain,
 }
 
+/// Is `station` a machine the whole ship shares, which no home has one of?
+pub(crate) fn shared(station: &str) -> bool {
+    MACHINES.get("machines/catalog.ron").is_some_and(|m| m.machines.get(station.strip_suffix("_0").unwrap_or(station)).is_some_and(|d| d.shared))
+}
+
 /// The benches of `part`: by hand first, then those that can be used here, then the rest, each A to Z.
 pub(crate) fn benches(state: &GuiState, part: Part) -> Vec<Bench> {
-    let machines = MACHINES.get("machines/catalog.ron");
-    let shared = |station: &str| machines.as_ref().is_some_and(|m| m.machines.get(station.strip_suffix("_0").unwrap_or(station)).is_some_and(|d| d.shared));
     let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
     for r in &state.acting.craft_recipes {
         *counts.entry(crafting::station_of(r)).or_default() += usize::from(crafting::listed(state, r, true));

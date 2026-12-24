@@ -11543,3 +11543,15 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Cause**: the box is told by `?box=1` in its address, and a visitor's chat goes on to `/chat/read`, which has none.
 - **Fix**: `web/shared/shell.js` also asks whether the frame it is in is the chat box's.
 - **Held by**: `scripts/tests/top-bar-web.test.js` ("a visitor, whose chat has no Notices..."), `scripts/tests/chat-box-web.test.js` 6.
+
+## BUG-746: a vehicle's recipe asked for a skill and offered a Craft button, though only the dock's printer makes one (FIXED 2026-12-24, found 2026-12-24)
+
+- **What a person met**: every recipe of the dock's printer (36: cars, trucks, boats, aircraft, spacecraft) showed a Craft button that
+  could never be pressed, the reason under it asked for a dock printer in the home, the skill it named is one nobody needs, and the time
+  was not the printer's. The list below it, which does build the vehicle, looked like a second way.
+- **Cause**: `src/gui/loaders.rs` `follow_recipes` took over only what goes in from the game's own recipes, and the printers take
+  these recipes on (`PrintBook::take_on`) after recipes.csv is read. The website read the same table and had it right.
+- **Fix**: the page's rows take who makes a thing, its time and its skill from the game's recipe too. With no world open the card says
+  whose machine makes it, where it said "your home has none yet".
+- **Held by**: `engine::crossing_tests::workshop::every_recipe_says_what_the_game_does_with_it`, which compares every recipe the page
+  lists with the game's.

@@ -1248,9 +1248,9 @@ pub fn load_crafting_recipes(data_dir: &std::path::Path) -> Vec<GuiRecipe> {
         .collect()
 }
 
-/// The Workshop page's rows as the store's recipes are now: recipes.csv's keep their places and ask for
-/// what the pace has them ask for (`RecipeRegistry::ask_for`), and what the machines' tables work out
-/// comes after them; each with the lines its card shows.
+/// The Workshop page's rows as the store's recipes are now: recipes.csv's keep their places and say what the game
+/// does with them (what the pace has them ask for, `RecipeRegistry::ask_for`; what a machine has taken on,
+/// `PrintBook::take_on`), and what the machines' tables work out comes after them; each with the lines its card shows.
 #[cfg(feature = "native")]
 pub fn follow_recipes(rows: &mut Vec<GuiRecipe>, data: &humanity_core::hot_reload::data_store::DataStore) {
     use humanity_systems::{crafting::losses, feedstock::{self, Forms}};
@@ -1258,7 +1258,12 @@ pub fn follow_recipes(rows: &mut Vec<GuiRecipe>, data: &humanity_core::hot_reloa
     let worked_out: std::collections::HashSet<&String> = recipes.worked_out.iter().collect();
     rows.retain(|r| recipes.recipes.contains_key(&r.id) && !worked_out.contains(&r.id));
     for row in rows.iter_mut() {
-        row.inputs.clone_from(&recipes.recipes[&row.id].inputs);
+        let now = &recipes.recipes[&row.id];
+        row.inputs.clone_from(&now.inputs);
+        row.by_machine = now.by_machine;
+        row.craft_time_sec = now.craft_time;
+        row.skill_required.clone_from(&now.skill_required);
+        row.graded &= !now.by_machine;
     }
     rows.extend(worked_out_rows(data));
     let losses = data.get::<losses::Losses>(losses::KEY);
