@@ -14,7 +14,8 @@
 //!
 //! THE BUDGET, stated before it was built (2026-12-24), at the 2.3 ns a triangle measured on the operator's
 //! card (docs/design/frame-cost-arc.md): beside a wall that goes on past the reach both ways, looking along it,
-//! 274,000 triangles, 0.6 ms a frame; twice that between two walls; nothing away from one. The kinds are
+//! 293,000 triangles, 0.7 ms a frame, those of the bands where two details share the screen counted twice;
+//! twice that between two walls; nothing away from one. The kinds are
 //! 2 MB of meshes for each sort; the places at most 5,000 of 48 bytes a frame, chosen in under 0.2 ms of
 //! processor time. Nothing of it is simulated, saved or sent. {"stones":"0"} (ipc.rs) leaves them out, to
 //! measure them.
@@ -35,9 +36,9 @@ use crate::renderer::mesh::Mesh;
 use crate::renderer::Renderer;
 
 /// How far from the eye a stone is drawn to its chips, metres.
-const CHIPS_M: f32 = 2.0;
+const CHIPS_M: f32 = 1.5;
 /// To its dents.
-const DENTS_M: f32 = 4.5;
+const DENTS_M: f32 = 4.0;
 /// To its breaks.
 const BREAKS_M: f32 = 12.0;
 /// As a block; past that the wall's core alone.

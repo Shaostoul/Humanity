@@ -1356,13 +1356,13 @@ Checked against the code 2026-12-22.
      first, left 3.6 upright joints a metre longer than 32 cm; the courses leave 0.2. What it is laid
      of, and how, is the wall's `stones` in `finishes.ron`.
    - **Where it is drawn.** One home's walls are some ten thousand stones, so none belong to a home. Near the
-     eye each is a copy of its kind (`renderer/copies.rs`, which can now stretch a copy): its 8 mm chips within 2 m of you, its
-     dents to 4.5 m, its breaks to 12 m, a block with cut edges to 40 m, each dissolving into the next. Past that,
+     eye each is a copy of its kind (`renderer/copies.rs`, which can now stretch a copy): its 8 mm chips within 1.5 m of you, its
+     dents to 4 m, its breaks to 12 m, a block with cut edges to 40 m, each dissolving into the next. Past that,
      and in mirrors and camera screens, which show no copies, there is the wall's core, a plain body just inside
      its faces, which also casts its shadow. Two neighbours' walls on one line are one wall.
    - **What it costs, stated before it was built** and not measured yet: at 2.3 ns a triangle
-     (frame-cost-arc.md), 0.6 ms a frame looking along a wall from beside it (274,000 triangles), 0.4 ms from 2.5
-     m off (181,000), 0.3 ms from 6 m off (128,000), twice that between two walls, nothing away from
+     (frame-cost-arc.md), 0.7 ms a frame looking along a wall from beside it (293,000 triangles), 0.5 ms from 2.5
+     m off (209,000), 0.4 ms from 6 m off (150,000), twice that between two walls, nothing away from
      one; 2 MB of meshes for all 24 stones, one draw for each stone and level (about 90). A home's own mesh
      loses the 2 MB its walls' boxes took. The showcase switch `stones` "0" leaves them out, to
      compare, and the log says how many were drawn.
