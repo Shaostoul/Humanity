@@ -344,7 +344,7 @@ fn draw_network_profile(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
         // The words are Settings > Privacy's for the same switch (one source, BUG-235's fix,
         // 2026-11-03). This line used to say "left out of this server's member list", and the
         // chat's people list still names an unlisted person (storage/pins.rs
-        // `list_all_users_with_keys` reads no privacy map): only the member directory leaves
+        // `members_with_keys` reads no privacy map): only the member directory leaves
         // them out.
         ui.add_space(theme.spacing_sm);
         {

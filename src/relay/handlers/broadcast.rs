@@ -195,45 +195,6 @@ mod freshness_tests {
     #[test] fn epoch_zero_is_rejected() { assert!(!is_timestamp_fresh(0)); }
 }
 
-/// Broadcast an updated peer list to all connected clients.
-/// WHY: After role changes (verify, mod, etc.) clients need fresh data for badges.
-pub async fn broadcast_peer_list(state: &Arc<RelayState>) {
-    let peers_raw: Vec<crate::relay::relay::Peer> = state
-        .peers
-        .read()
-        .await
-        .values()
-        .cloned()
-        .collect();
-    let statuses = state.user_statuses.read().await;
-    let peers: Vec<PeerInfo> = peers_raw.into_iter()
-        .map(|p| {
-            let role = state.db.get_role(&p.public_key_hex).unwrap_or_default();
-            let name_lower = p.display_name.as_ref().map(|n| n.to_lowercase()).unwrap_or_default();
-            let (user_status, user_status_text) = statuses.get(&name_lower).cloned().unwrap_or(("online".to_string(), String::new()));
-            let key_card_at = state.db.key_card_at(&p.public_key_hex);
-            PeerInfo {
-                public_key: p.public_key_hex.clone(),
-                display_name: p.display_name.clone(),
-                role,
-                upload_token: None,
-                status: user_status,
-                status_text: user_status_text,
-                key_card_at,
-                upload_limit_mb: None,
-                private_limit_mb: None,
-                private_held_limit_mb: None,
-            }
-        })
-        .collect();
-    drop(statuses);
-    // Every socket gets this one message, so the presence-hidden people in it are named here and
-    // the send loop takes them out of each copy but their own (BUG-278, live_conns.rs `for_socket`).
-    let hidden = state.db.hidden_presence_keys();
-    let hidden_keys = peers.iter().filter(|p| hidden.contains(&p.public_key)).map(|p| p.public_key.clone()).collect();
-    let _ = state.broadcast_tx.send(RelayMessage::PeerList { peers, server_version: None, hidden_keys });
-}
-
 /// Handle moderation commands. Returns a status message for the caller.
 pub async fn handle_mod_command(
     state: &Arc<RelayState>,
@@ -390,7 +351,7 @@ pub async fn handle_mod_command(
 
 /// A moderation command typed in chat (`/kick`, `/ban`, `/unban`, `/mod`, `/unmod`, `/mute` or
 /// `/unmute`, then a name) from `me`: run it ([`handle_mod_command`]), put it in the admin log, tell
-/// `me` what happened, and send the lists again. Moved out of relay.rs's chat arm on 2026-12-17 so
+/// `me` what happened, and tell whoever is looking at the member. Moved out of relay.rs's chat arm on 2026-12-17 so
 /// the log has a test (BUG-535, GitHub issue 5): the typed commands never reached the admin log, so
 /// a moderator could ban someone and the log showed nothing. The row is the one the action registry
 /// writes for the same action (admin/members.rs `log_moderation`).
@@ -403,9 +364,8 @@ pub async fn mod_command(state: &Arc<RelayState>, me: &str, cmd: &str, target_na
     let answer = handle_mod_command(state, cmd, &role, target_name, me).await;
     crate::relay::admin::members::log_moderation(state, me, cmd, !crate::relay::admin::members::is_refusal(&answer));
     let _ = state.broadcast_tx.send(RelayMessage::Private { to: me.to_string(), message: answer });
-    // The peer and user lists again, after a role or status changed.
-    broadcast_peer_list(state).await;
-    super::member_list::tell_changes(state).await;
+    // Their role may have changed, or whether they are here.
+    super::member_list::tell_of(state, &[target_name]).await;
 }
 
 /// Build the voice channel list message (persistent channels + active participants).

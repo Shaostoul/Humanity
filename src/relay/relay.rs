@@ -16,6 +16,7 @@ use crate::relay::storage::Storage;
 use crate::relay::handlers::*;
 use crate::relay::handlers::game_state::GameWorld;
 use crate::relay::handlers::chat_rate::RateLimitState;
+use crate::relay::handlers::member_list::MemberRow;
 use crate::relay::handlers::msg_handlers::{is_admin_role, is_staff_role};
 // Re-export start_federation_connections so main.rs can call relay::start_federation_connections.
 pub use crate::relay::handlers::start_federation_connections;
@@ -755,37 +756,17 @@ pub enum RelayMessage {
         message_id: Option<i64>,
     },
 
-    /// Server announces a peer joined.
-    #[serde(rename = "peer_joined")]
-    PeerJoined {
-        public_key: String,
-        display_name: Option<String>,
-        #[serde(default)]
-        role: String,
-        /// The time on the key card this server holds for them (core/key_card.rs), None when it
-        /// holds none: an app fetches the card itself (`key_card_request`) when it has none
-        /// pinned for them or this is newer. The card is never in the lists: each is 6 KB.
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        key_card_at: Option<u64>,
-    },
-
-    /// Server announces a peer left.
-    #[serde(rename = "peer_left")]
-    PeerLeft {
-        public_key: String,
-    },
-
-    /// Server sends the current peer list.
+    /// Who is signed in on this socket: their own row, and the owner's (handlers/live_conns.rs
+    /// `peer_list_for`). The first one on a socket is the server's word that the sign-in held. Everybody
+    /// else is asked for (handlers/member_list.rs `Ask`).
     #[serde(rename = "peer_list")]
     PeerList {
         peers: Vec<PeerInfo>,
         #[serde(skip_serializing_if = "Option::is_none")]
         server_version: Option<String>,
-        /// The presence-hidden keys among `peers` in a list broadcast to every socket, never on the
-        /// wire: the send loop takes them out of each copy but their own (BUG-278,
-        /// handlers/live_conns.rs `for_socket`).
-        #[serde(skip)]
-        hidden_keys: Vec<String>,
+        /// How many members the server has, and how many of them are here.
+        total: usize,
+        online: usize,
     },
 
     /// Server error or info.
@@ -1188,20 +1169,43 @@ pub enum RelayMessage {
         channel: String,
     },
 
-    /// The whole member list (online + offline), to the socket that signed in or fell behind; from
-    /// then on it is sent what changes (`member_changes`, handlers/member_list.rs).
-    #[serde(rename = "full_user_list")]
-    FullUserList {
-        users: Vec<UserInfo>,
+    /// Members an app asked about (`members_watch`), and from then on whatever changes about them
+    /// (handlers/member_list.rs `View`): rows that are new or differ, and the ids of people who are no
+    /// longer members.
+    #[serde(rename = "members")]
+    Members {
+        rows: Vec<MemberRow>,
+        gone: Vec<String>,
+        total: usize,
+        online: usize,
     },
 
-    /// What changed in the member list since everyone was last told: whole rows, each in place of
-    /// the row of that name, and the names (lowercase) that are gone.
-    #[serde(rename = "member_changes")]
-    MemberChanges {
-        changed: Vec<UserInfo>,
-        gone: Vec<String>,
+    /// A page of the member list, to the socket that has it open (`members_list {open, search, from}`):
+    /// rows `from` on, and whether there are more after them.
+    #[serde(rename = "members_page")]
+    MembersPage {
+        search: String,
+        from: usize,
+        rows: Vec<MemberRow>,
+        more: bool,
+        total: usize,
+        online: usize,
     },
+
+    /// Whoever goes by the names asked for (`members_named {names, start}`), and the first few whose
+    /// name begins with `start`.
+    #[serde(rename = "members_named")]
+    MembersNamed { rows: Vec<MemberRow>, start: String },
+
+    /// The whole key of the member whose short id is `id`, None when there is no such member. The app
+    /// checks that the key has that id.
+    #[serde(rename = "member_key")]
+    MemberKey { id: String, public_key: Option<String> },
+
+    /// What changed about members, for each socket to take its part of. Made by the relay, never read from
+    /// a client or written as is.
+    #[serde(skip)]
+    MembersMoved(crate::relay::handlers::member_list::Moved),
 
     /// Client sends a profile update (all fields; new fields are optional for backward compat).
     #[serde(rename = "profile_update")]
@@ -2795,8 +2799,9 @@ pub struct PeerInfo {
     /// Custom status text.
     #[serde(default)]
     pub status_text: String,
-    /// The time on the key card this server holds for them, None for none (`PeerJoined`'s
-    /// `key_card_at`; the card itself is fetched with `key_card_request`).
+    /// The time on the key card this server holds for them, None for none: an app fetches the card itself
+    /// (`key_card_request`) when it has none pinned for them or this is newer. The card is never in a list:
+    /// each is 6 KB.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub key_card_at: Option<u64>,
     /// The most this person may upload in one file on this server, in MB (their role's
@@ -2890,29 +2895,6 @@ pub fn listing_from_db(l: &crate::relay::storage::MarketplaceListing) -> Listing
         created_at: l.created_at.clone(),
         updated_at: l.updated_at.clone(),
     }
-}
-
-/// Info about a registered user (online or offline) for the full user list.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct UserInfo {
-    pub name: String,
-    pub public_key: String,
-    pub role: String,
-    pub online: bool,
-    pub key_count: usize,
-    #[serde(default = "default_online")]
-    pub status: String,
-    #[serde(default)]
-    pub status_text: String,
-    /// The time on the key card this server holds for them, None for none (`PeerJoined`'s
-    /// `key_card_at`).
-    #[serde(skip_serializing_if = "Option::is_none", default)]
-    pub key_card_at: Option<u64>,
-    /// When they said "I'm live" in their PUBLIC links (Unix ms; 2026-11-29,
-    /// storage/profile.rs `live_times`), None for not: the member list's "live" badge, shown
-    /// while `humanity_protocol::profile_links::live_shown` holds.
-    #[serde(skip_serializing_if = "Option::is_none", default)]
-    pub live: Option<u64>,
 }
 
 /// RAII guard that decrements the connection counter when dropped.
@@ -3419,9 +3401,8 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                     crate::relay::handlers::key_cards::keep_from_sign_in(&state, &public_key, card).await;
                 }
 
-                // A second socket for someone already here is the same person,
-                // not a new arrival (no "came online" below). BUG-112.
-                let already_here = crate::relay::handlers::live_conns::note_signed_in(&state, &public_key, my_conn_id).await;
+                // Counted among the person's sockets: a second one is no new arrival (BUG-112).
+                crate::relay::handlers::live_conns::note_signed_in(&state, &public_key, my_conn_id).await;
 
                 // Register peer and upload token mapping.
                 state.peers.write().await.insert(public_key.clone(), peer);
@@ -3462,16 +3443,13 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                 let _ = ws_tx.send(Message::Text(serde_json::to_string(&owner_state).unwrap().into())).await;
                 crate::relay::handlers::owner::accept::on_connect(&state, &public_key); // an owner change waiting on this key's check
 
-                // Send current peer list to the new peer, with THIS socket's own upload token
-                // on its own entry (R3-2: handlers/live_conns.rs `peer_list_for`).
+                // They are signed in: their own row, with THIS socket's own upload token (R3-2), and the
+                // owner's (handlers/live_conns.rs `peer_list_for`). Everybody else, their app asks for
+                // (handlers/member_list.rs).
                 let peers = crate::relay::handlers::live_conns::peer_list_for(&state, &public_key, &upload_token).await;
-
-                let list_msg = serde_json::to_string(&RelayMessage::PeerList {
-                    peers,
-                    server_version: Some(env!("BUILD_VERSION").to_string()),
-                    hidden_keys: Vec::new(), // peer_list_for already left them out
-                }).unwrap();
-                let _ = ws_tx.send(Message::Text(list_msg.into())).await;
+                let (total, online) = crate::relay::handlers::member_list::counts(&state).await;
+                let list = RelayMessage::PeerList { peers, server_version: Some(env!("BUILD_VERSION").to_string()), total, online };
+                let _ = ws_tx.send(Message::Text(serde_json::to_string(&list).unwrap().into())).await;
 
                 // The name they go by here, which their app shows and keeps (handlers/names.rs).
                 let _ = ws_tx.send(Message::Text(serde_json::to_string(&crate::relay::handlers::names::my_name(&public_key, final_name.as_deref())).unwrap().into())).await;
@@ -3488,10 +3466,6 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                     let notice = RelayMessage::System { message: crate::relay::handlers::owner::UNCLAIMED_NOTICE.to_string() };
                     let _ = ws_tx.send(Message::Text(serde_json::to_string(&notice).unwrap().into())).await;
                 }
-
-                // The whole member list, online and offline (handlers/member_list.rs).
-                let members = crate::relay::handlers::member_list::whole(&state).await;
-                let _ = ws_tx.send(Message::Text(serde_json::to_string(&members).unwrap().into())).await;
 
                 // The user's own full profile on connect, so the client can pre-fill its editor: only
                 // for a name registered to this key (handlers/profile.rs `own_copy_on_connect`).
@@ -3564,23 +3538,10 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                 // against a guessed 2,000 and showed nothing past the real limit before sending.
                 let _ = ws_tx.send(Message::Text(serde_json::to_string(&crate::relay::handlers::broadcast::line_limit_message(&state, &public_key)).unwrap().into())).await;
 
-                // Announce to everyone — unless this member hides their
-                // presence (privacy tiers, 2026-08-23). Their key card's
-                // time still reaches peers via the masked full-user-list
-                // row, so DMs keep working; only the live "came online"
-                // signal is withheld.
+                // Whoever has the list open or knows them hears of it within the second; for a member who
+                // hides their presence, nothing in their row changes (handlers/member_list.rs).
                 let peer_role = state.db.get_role(&public_key).unwrap_or_default();
-                // The member list hears of it within the second (handlers/member_list.rs).
-                if let Some(name) = &final_name { crate::relay::handlers::member_list::came_or_went(&state, &public_key, name); }
-                if !state.db.presence_hidden(&public_key) && !already_here {
-                    let key_card_at = state.db.key_card_at(&public_key);
-                    let _ = state.broadcast_tx.send(RelayMessage::PeerJoined {
-                        public_key,
-                        display_name: final_name,
-                        role: peer_role.clone(),
-                        key_card_at,
-                    });
-                }
+                if let Some(name) = &final_name { crate::relay::handlers::member_list::came_or_went(&state, name); }
 
                 // Auto-unlock: if an admin/mod connects and lockdown was auto-set, lift it.
                 if is_staff_role(&peer_role) {
@@ -3611,9 +3572,10 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
     let my_id = crate::relay::flood::key_id(&my_key);
     let state_for_broadcast = state.clone();
     let mut attack_pictures = state.attack_pictures.subscribe();
+    let (ask_tx, mut asks) = tokio::sync::mpsc::channel(16);
     let mut send_task = tokio::spawn(async move {
-        // When this socket, having skipped messages, is sent the member list again (member_list.rs).
-        let mut members_at: Option<Instant> = None;
+        // Which members this socket is looking at (handlers/member_list.rs).
+        let mut members = crate::relay::handlers::member_list::View::of(my_id);
         // What goes out is counted for the month (traffic.rs).
         let counted = state_for_broadcast.clone();
         let mut ws_tx = ws_tx.with(move |frame: Message| {
@@ -3634,11 +3596,10 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                     }
                     continue;
                 }
-                // The whole member list, some seconds after this socket skipped (`members_at`).
-                _ = tokio::time::sleep_until(members_at.unwrap_or_else(Instant::now).into()), if members_at.is_some() => {
-                    members_at = None;
-                    let members = crate::relay::handlers::member_list::whole(&state_for_broadcast).await;
-                    if ws_tx.send(Message::Text(serde_json::to_string(&members).unwrap().into())).await.is_err() {
+                // What this person's app asks about who is here (handlers/member_list.rs).
+                Some(ask) = asks.recv() => {
+                    let Some(answer) = members.answer(&state_for_broadcast, ask).await else { continue };
+                    if ws_tx.send(Message::Text(serde_json::to_string(&answer).unwrap().into())).await.is_err() {
                         break;
                     }
                     continue;
@@ -3680,8 +3641,11 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
             if should_skip {
                 continue;
             }
-            // A broadcast peer list without the presence-hidden people, but for this socket's own (BUG-278).
-            let msg = crate::relay::handlers::live_conns::for_socket(msg, &my_key_for_broadcast);
+            // What changed about members: this socket's part of it, or nothing (handlers/member_list.rs).
+            let msg = match msg {
+                RelayMessage::MembersMoved(moved) => match members.part(&moved) { Some(part) => part, None => continue },
+                other => other,
+            };
             // The voice list without the channels this person may not read (voice_access.rs).
             let msg = crate::relay::handlers::voice_access::for_socket(&state_for_broadcast.db, msg, &my_key_for_broadcast);
             // A channel's lines, reactions and pins only to a socket that may read it (chat_access.rs).
@@ -3966,12 +3930,11 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
             if ws_tx.send(Message::Text(json.into())).await.is_err() {
                 break;
             }
-            // What this socket skipped may have been a voice list (who is in voice now,
-            // voice_access.rs), sent afresh at once, or a change to the member list, sent in a while.
+            // What this socket skipped may have been a voice list (who is in voice now, voice_access.rs), sent
+            // afresh at once, or a change about a member: the app asks about those again itself.
             if matches!(msg, RelayMessage::Resync) {
                 let voices = crate::relay::handlers::voice_access::list_for(&state_for_broadcast, &my_key_for_broadcast).await;
                 if ws_tx.send(Message::Text(serde_json::to_string(&voices).unwrap().into())).await.is_err() { break; }
-                members_at = members_at.or_else(|| Some(crate::relay::handlers::member_list::again_at(&my_id)));
             }
         }
     });
@@ -4076,6 +4039,12 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                             Some("cert_revoke") => { crate::relay::handlers::friend_passes::handle_cert_revoke(&state_clone, &my_key_for_recv, &raw).await; continue; }
                             Some("cert_list") => { crate::relay::handlers::door::handle_cert_list(&state_clone, &my_key_for_recv); continue; }
                             Some("cert_restore") => { crate::relay::handlers::door::handle_cert_restore(&state_clone, &my_key_for_recv, &raw); continue; }
+                            // Who is here (handlers/member_list.rs): answered by the send loop above. More than 16
+                            // questions waiting are dropped.
+                            Some(kind) if crate::relay::handlers::member_list::Ask::KINDS.contains(&kind) => {
+                                if let Some(ask) = crate::relay::handlers::member_list::Ask::read(&raw) { let _ = ask_tx.try_send(ask); }
+                                continue;
+                            }
                             Some("key_card_request") => { crate::relay::handlers::key_cards::handle_request(&state_clone, &my_key_for_recv, &raw); continue; }
                             Some("reach_set") => { crate::relay::handlers::reach::handle_reach_set(&state_clone, &my_key_for_recv, &raw).await; continue; }
                             Some("call_credentials") => { crate::relay::call_credentials::handle(&state_clone, &my_key_for_recv, &raw).await; continue; }
@@ -4527,7 +4496,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                         }
                                         "/users" => {
                                             {
-                                                match state_clone.db.list_all_users_with_keys() {
+                                                match state_clone.db.members_with_keys() {
                                                     Ok(users) => {
                                                         let online_names: std::collections::HashSet<String> = state_clone.peers.read().await.values()
                                                             .filter_map(|p| p.display_name.clone())
@@ -4535,7 +4504,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                                             .collect();
 
                                                         let mut lines = vec![format!("👥 Registered users ({}):", users.len())];
-                                                        for (name, _, role, key_count) in &users {
+                                                        for (name, keys, role) in &users {
                                                             let is_online = online_names.contains(&name.to_lowercase());
                                                             let status = if is_online { "🟢" } else { "⚫" };
                                                             let role_badge = match role.as_str() {
@@ -4546,7 +4515,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                                                 "muted" => " 🔇",
                                                                 _ => "",
                                                             };
-                                                            let devices = if *key_count > 1 { format!(" ({} devices)", key_count) } else { String::new() };
+                                                            let devices = if keys.len() > 1 { format!(" ({} devices)", keys.len()) } else { String::new() };
                                                             lines.push(format!("  {} {}{}{}", status, name, role_badge, devices));
                                                         }
                                                         let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: lines.join("\n") };
@@ -5934,9 +5903,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                     if let Some(ref name) = p.display_name {
                                         let _ = state_clone.db.save_user_status(name, &status, &status_text);
                                         state_clone.user_statuses.write().await.insert(name.to_lowercase(), (status.clone(), status_text.clone()));
-                                        // Broadcast updated peer/user lists so everyone sees the status change.
-                                        broadcast_peer_list(&state_clone).await;
-                                        crate::relay::handlers::member_list::tell_changes(&state_clone).await;
+                                        crate::relay::handlers::member_list::tell_of(&state_clone, &[name]).await;
                                     }
                                 }
                             }
@@ -6200,18 +6167,11 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
         if let Some(entry) = state.user_statuses.write().await.get_mut(&name.to_lowercase()) {
             entry.1 = String::new(); // clear status text
         }
-        // Everyone hears of it with whoever else leaves within the second.
-        crate::relay::handlers::member_list::came_or_went(&state, &my_key, &name);
+        // Whoever has the list open or knows them hears of it, with whoever else leaves within the second.
+        crate::relay::handlers::member_list::came_or_went(&state, &name);
     }
 
     info!("Peer disconnected");
-    // Presence-hidden members leave as silently as they arrived.
-    if !state.db.presence_hidden(&my_key) {
-        let _ = state.broadcast_tx.send(RelayMessage::PeerLeft {
-            public_key: my_key.clone(),
-        });
-    }
-
     // Auto-lockdown with grace period: if no admins/mods remain, wait 30s
     // before locking down. Prevents false lockdowns during deploy restarts.
     // Disabled when REGISTRATION_DEFAULT_OPEN=true (default behavior).

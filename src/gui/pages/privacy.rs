@@ -306,7 +306,7 @@ pub fn draw_privacy_tier_modal(ctx: &egui::Context, theme: &Theme, state: &mut G
 ///   makes the copy for other servers the withdrawal (humanity_protocol::profile_copy), so
 ///   `GET /api/profile/{key}` answers not found.
 /// - always visible on a server the person uses: their name, key and role in the full user list
-///   (storage/pins.rs `list_all_users_with_keys`, which reads no privacy map), and their profile
+///   (storage/pins.rs `members_with_keys`, which reads no privacy map), and their profile
 ///   to anyone who asks for it by name (handlers/profile.rs `handle_profile_request`,
 ///   storage/profile.rs `get_public_profile`: bio, links, pictures always; pronouns, location
 ///   and website unless kept for friends).
