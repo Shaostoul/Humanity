@@ -1545,7 +1545,8 @@ is found there is the raid plan's (alien-invasions.md section 13).
   and how long until the oxygen is too thin to work in: 15.7 kPa of it in the lungs, where 12.6 has a person short of
   breath, with the ring down to 81 kPa. Percent would never say so: 21% of what is left is oxygen to the end.
 - **The first cause is a drill,** as with 12.11: the world's owner makes a square hole of 0.1, 0.5, 1 or 4 m in one
-  hall or strip (`air.hole`) and patches it (`air.patch`). An attacker's comes with that plan, through the same call.
+  hall or strip (`air.hole`) and patches it (`air.patch`). A Peaceful server refuses the
+  hole, and closes any that are open when it is set to Peaceful or starts up so ([game-modes.md](game-modes.md); on main 2026-12-23). An attacker's comes with that plan, through the same call.
 - **The card knows at once.** The air is worked out on the quarter hours, and what is holed, patched, failed or
   mended counts from its own moment. A patched ring that is short of air stays on Watch until it is full again.
 - **Not yet:** a game played alone does not save a hole, or follow a change of its clock's speed, because nothing makes
