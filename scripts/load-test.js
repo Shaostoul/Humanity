@@ -27,7 +27,8 @@
 // A SLOW LINE (2026-12-24, section 20 there). With --slow, that many of the walkers have a line that stops during the hold,
 // for 5, 10 and 20 seconds, as a phone's does in a lift: nothing is read and nothing sent. Then it is measured how long until they
 // are told where people are NOW, whether the relay had to skip messages to them, and, asked for as the game does after a skip
-// (`game_view_again`), how many people had come into their view or left it without their being told.
+// (`game_view_again`), how many people had come into their view or left it without their being told. The system keeps megabytes
+// for a connection on one computer, which hides a short stop from the relay: load-test.yml makes that small first.
 //
 // WHAT IT MEASURES, in two parts: the ARRIVAL (first person to last) and the HOLD (everyone in,
 // walking): who got in and what the others were told; the sign-in's wait on the relay; how old a
