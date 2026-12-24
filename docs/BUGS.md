@@ -11487,6 +11487,63 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   `the_levels_of_their_own_home_wait_while_the_default_one_stands`.
 - **Left**: the switch itself has not been seen in the running game yet.
 
+## BUG-719: Save theme said "Theme saved" and kept nothing, with the data in your own folder (FIXED 2026-12-23, found 2026-12-11)
+
+- **What a person met**: in Per-user mode (Settings > Data > Storage) the colours and sizes chosen in Settings were gone at the
+  next start, though a message had said they were saved; a `theme.ron` edited in the data folder changed nothing either. The
+  Cheats page's switch, kept in the same file, was forgotten too. Written down as a known gap on 2026-12-11 and left.
+- **Cause**: the theme was looked for in a `data` folder under the working folder or beside the program, never in the data folder
+  the rest of the app reads; where neither was there nothing was written, and nothing said so.
+- **Fix**: `src/gui/theme/file.rs` reads and writes `gui/theme.ron` in `storage::data_dir()`, `Theme::save` says whether it wrote,
+  and the Theme page tells the person when it did not. An edit in a text editor now shows at once.
+- **Held by**: `gui::theme::file::tests` (a saved look reads back; the first place looked in is the data folder).
+
+## BUG-720: every colour square in the app was paler than its colour (FIXED 2026-12-23, found 2026-12-23)
+
+- **What a person met**: on the Theme page (Settings > Appearance until this day) the square beside a colour's name did not show
+  that colour: the orange accent stood there as a pale yellow. Picking a colour in it gave a different, darker one everywhere else.
+- **Cause**: the theme's numbers are those of a colour code (`Theme::c32`), and the picker was given them as amounts of light,
+  which brightens every one but black and white. So since the colour editor came (v0.114.0).
+- **Fix**: `src/gui/pages/theme_page/rows.rs` `swatch` gives the picker the colour as it is drawn. The square also has a line round
+  it, so a black one on a black card can be found.
+- **Held by**: `gui::pages::theme_page::rows::tests::a_square_is_the_colour_it_stands_for`.
+
+## BUG-721: the website's Space between things started from sizes that were not the theme's (FIXED 2026-12-23, found 2026-12-23)
+
+- **What a person met**: the slider said 100% and the page had the theme's spaces; moved to 101% the spaces jumped, since the
+  steps it multiplied were a list of its own (2.4, 4.8, 8, 12 and 16 pixels, where the theme has 2, 6, 10, 14 and 18).
+- **Cause**: `web/shared/settings.js` held a second copy of the spaces, written before the website took the app's.
+- **Fix**: theme.css's spaces are each multiplied by one variable, `--room`, which is all the slider sets.
+- **Held by**: `scripts/tests/theme-page-web.test.js` ("every choice shows at once").
+
+## BUG-722: the website's Colorblind Mode took colours away from the people it was for (FIXED 2026-12-23, found 2026-12-23)
+
+- **What a person met**: Settings > Accessibility > Colorblind Mode, set to their own kind, showed every page as such eyes see it.
+  For someone who has those eyes nothing came further apart, and some of what they could still tell apart no longer was.
+- **Cause**: `web/shared/accessibility.js` laid a filter over the page that simulates each kind of colour blindness, which is
+  a tool for the one who chooses the colours, not for the one who reads them.
+- **Fix**: the mode is gone. Theme > Maps and charts has sets of colours that stay apart to each kind of eye
+  (`data/gui/looks/charts.json`), and the simulation is there, over the sample alone. Settings has a button to it.
+- **Held by**: `scripts/tests/theme-page-web.test.js` ("the sets for color-blind eyes are the app's"), `src/gui/theme/eyes_tests.rs`.
+
+## BUG-723: on the website a notice that came while the chat box was closed could count as read (FIXED 2026-12-23, found 2026-12-23)
+
+- **What a person met**: with the chat box closed while it showed the Notices, a message to them put no number on the chat button:
+  nothing said that it had come.
+- **Cause**: a closed box keeps its page as it was, and the page marked each new notice seen because its Notices were open,
+  though nobody could see them.
+- **Fix**: `web/chat/chat-notify.js` `noticesShown` asks whether the box around the page is open; what waited is seen when it opens.
+- **Held by**: `scripts/tests/top-bar-web.test.js` ("the bell opens the chat box at the Notices and closes it, and what comes while it
+  is closed waits").
+
+## BUG-724: a visitor's chat box on the website had a second top bar and warning inside it (FIXED 2026-12-23, found 2026-12-23)
+
+- **What a person met**: with no name chosen yet, the chat button's small box held a whole page: its own Menu, path, chat button and
+  the warning strip, which left a few lines for the chat.
+- **Cause**: the box is told by `?box=1` in its address, and a visitor's chat goes on to `/chat/read`, which has none.
+- **Fix**: `web/shared/shell.js` also asks whether the frame it is in is the chat box's.
+- **Held by**: `scripts/tests/top-bar-web.test.js` ("a visitor, whose chat has no Notices..."), `scripts/tests/chat-box-web.test.js` 6.
+
 ## BUG-734: someone who hides that they are online was shown online to whoever signed in (FIXED 2026-12-23, found 2026-12-23)
 
 - **What a person met**: with "Show others when I am online" off, everybody who signed in to the server saw you as online for a moment,

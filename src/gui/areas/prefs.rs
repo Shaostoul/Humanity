@@ -62,6 +62,8 @@ pub struct PrefsArea {
     /// The theme file (data/gui/theme.ron) is to be written at the frame's end: the Cheats page's
     /// switch (`Theme::cheats_enabled`, 2026-12-11) saves itself, never from inside a page.
     pub pending_theme_save: bool,
+    /// The Theme page: the part on screen, the icon search and the icon chosen. Not saved.
+    pub theme_page: crate::gui::pages::theme_page::ThemePage,
     /// Equipment slots for the Avatar page (`data/inventory/equipment_slots.json`).
     pub equipment_slots: Vec<(String, String)>,
     /// Bug-report severity labels (`data/bugs/taxonomy.json`).
@@ -98,6 +100,7 @@ impl Default for PrefsArea {
             settings_dirty: false,
             settings_known: Default::default(),
             pending_theme_save: false,
+            theme_page: Default::default(),
             equipment_slots: Vec::new(),
             bug_severities: Vec::new(),
             bug_categories: Vec::new(),

@@ -329,7 +329,7 @@ async function toggleEncrypt() {
   if (!note.encrypted) {
     // Enable encryption, prompt for passphrase
     const pass = prompt(i18n.t('notes.choose_passphrase'));
-    if (!pass || pass.length < 4) { alert(i18n.t('notes.passphrase_too_short')); return; }
+    if (!pass || pass.length < 4) { hosNotice(i18n.t('notes.passphrase_too_short'), 'error'); return; }
     note.encrypted = true;
     note._unlockPassphrase = pass;
     const encBtn = document.getElementById('btn-encrypt-toggle');

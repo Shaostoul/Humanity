@@ -111,7 +111,7 @@ test("the side panel is the app's: its width and colour, the title, the primary 
   assert.match(side, /width:\s*220px/, 'the app\'s side panel is 220 points wide');
   assert.match(side, /background:\s*var\(--bg-sidebar\)/, 'in the side panel colour');
   assert.match(side, /padding:\s*8px/, 'with its 8 point margin inside');
-  assert.match(side, /border-right:\s*1px solid var\(--border\)/, 'and the line egui draws at its edge');
+  assert.match(side, /border-right:\s*var\(--line\)/, 'and the line egui draws at its edge');
 
   // The title: the page's own, at the title size (font_size_title), regular, in the text colour.
   assert.match(tag('notes-heading'), /^<h1\b/, 'the side panel\'s title is the page\'s title');

@@ -22,10 +22,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       ? decodeDeviceLinkPayload(raw)
       : JSON.parse(raw);
     const result = await importIdentityBackup(parsed);
-    alert(result && result.name ? i18n.t('identity.link.now_named', { name: result.name }) : i18n.t('identity.link.now_unnamed'));
-    setTimeout(() => location.reload(), 1000);
+    hosNotice(result && result.name ? i18n.t('identity.link.now_named', { name: result.name }) : i18n.t('identity.link.now_unnamed'), 'success');
+    setTimeout(() => location.reload(), 2600); // once the notice has been read
   } catch (e) {
-    alert(i18n.t('identity.link.scanned_failed', { error: e.message }));
+    hosNotice(i18n.t('identity.link.scanned_failed', { error: e.message }), 'error');
   }
 });
 
@@ -530,7 +530,7 @@ function buildLinkPreviewCard(p) {
     html += `<button type="button" class="lp-load-picture" data-lp-picture="${esc(pic.url)}"`
       + ` title="${esc(i18n.t('chat.link_preview.picture_hint', { site: pic.site }))}"`
       + ` style="width:80px;min-height:60px;flex-shrink:0;align-self:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;`
-      + `padding:var(--space-xs);background:var(--bg-hover);border:1px solid var(--border);border-radius:var(--radius-sm);`
+      + `padding:var(--space-xs);background:var(--bg-hover);border:var(--line);border-radius:var(--radius-sm);`
       + `color:var(--accent);font-size:var(--text-xs);cursor:pointer;">`
       + `<span>${hosIcon('image', 12)} ${esc(i18n.t('chat.link_preview.load_picture'))}</span>`
       + `<span style="color:var(--text-muted);word-break:break-all;">${esc(pic.site)}</span></button>`;
@@ -656,7 +656,7 @@ async function connect(how) {
   // is mandatory; if it fails we do not connect (no Ed25519 fallback).
   const pqOk = await attachPqIdentity();
   if (!pqOk) {
-    alert(i18n.t('chat.login.pq_failed'));
+    hosNotice(i18n.t('chat.login.pq_failed'), 'error');
     return;
   }
   myKey = myIdentity.publicKeyHex; // now the Dilithium3 public-key hex
@@ -2523,7 +2523,7 @@ function handleSkillVerifyResponse(d) {
  * @param {number} level - Current level of the skill
  */
 function requestSkillEndorsement(peerName, skillId, level) {
-  if (!ws || ws.readyState !== WebSocket.OPEN) { alert(i18n.t('chat.composer_note.not_connected')); return; }
+  if (!ws || ws.readyState !== WebSocket.OPEN) { hosNotice(i18n.t('chat.composer_note.not_connected'), 'error'); return; }
   ws.send(JSON.stringify({ type: 'skill_verify_request', to_name: peerName, skill_id: skillId, level }));
   // The name is the relay's to list: shown only when honest (the eighth review's low finding).
   addSystemMessage(i18n.t('chat.composer_note.endorsement_asked', { name: shownName(peerName), skill: skillId }));
@@ -3505,7 +3505,7 @@ function updateRulesBanner() {
   if (!banner) {
     banner = document.createElement('div');
     banner.id = 'rules-agree-banner';
-    banner.style.cssText = 'padding:var(--space-xl) var(--space-xl);border-top:1px solid var(--border);background:var(--bg-panel,#141414);display:flex;align-items:center;gap:var(--space-xl);flex-wrap:wrap;flex-shrink:0;';
+    banner.style.cssText = 'padding:var(--space-xl) var(--space-xl);border-top:var(--line);background:var(--bg-panel,#141414);display:flex;align-items:center;gap:var(--space-xl);flex-wrap:wrap;flex-shrink:0;';
     const inputArea = document.getElementById('input-area');
     if (inputArea && inputArea.parentNode) inputArea.parentNode.insertBefore(banner, inputArea);
   }
@@ -3522,7 +3522,7 @@ function updateRulesBanner() {
       '<button ' + hosOn.attr('click', 'rulesDisagree()') + ' style="margin-left:auto;background:rgba(220,50,50,0.15);border:1px solid rgba(220,50,50,0.4);color:var(--danger);padding:var(--space-sm) var(--space-xl);border-radius:var(--radius);cursor:pointer;font-size:0.78rem;">' + hosIcon('close', 14) + ' ' + esc(i18n.t('chat.rules_banner.withdraw')) + '</button>';
   } else if (agreed === 'false') {
     banner.innerHTML = '<span style="color:var(--danger);font-size:0.85rem;">' + hosIcon('close', 14) + ' ' + esc(i18n.t('chat.rules_banner.not_agreed')) + '</span>'+ readLink +
-      '<button ' + hosOn.attr('click', 'rulesAgree()') + ' style="background:rgba(34,170,102,0.15);border:1px solid var(--success);color:var(--success);padding:var(--space-sm) var(--space-xl);border-radius:var(--radius);cursor:pointer;font-size:0.78rem;">' + hosIcon('check', 14) + ' ' + esc(i18n.t('chat.rules_banner.agree')) + '</button>';
+      '<button ' + hosOn.attr('click', 'rulesAgree()') + ' style="background:rgba(34,170,102,0.15);border:var(--line-edge) var(--line-style) var(--success);color:var(--success);padding:var(--space-sm) var(--space-xl);border-radius:var(--radius);cursor:pointer;font-size:0.78rem;">' + hosIcon('check', 14) + ' ' + esc(i18n.t('chat.rules_banner.agree')) + '</button>';
   } else {
     banner.innerHTML = '<span style="font-size:0.85rem;font-weight:600;">' + esc(i18n.t('chat.rules_banner.ask')) + '</span>' + readLink +
       '<button ' + hosOn.attr('click', 'rulesAgree()') + ' style="background:rgba(34,170,102,0.9);border:none;color:#fff;padding:var(--space-sm) var(--space-2xl);border-radius:var(--radius);cursor:pointer;font-size:0.85rem;font-weight:600;">' + hosIcon('check', 14) + ' ' + esc(i18n.t('chat.rules_banner.agree')) + '</button>' +

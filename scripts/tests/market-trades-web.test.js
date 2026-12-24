@@ -329,7 +329,7 @@ async function loadMarketPage({ storage, idb, members }) {
   const timers = new Map();
   let timerId = 0;
   const fetches = [];
-  const alerts = [];
+  const notices = [];
   const ctx = {
     console: { log() {}, warn() {}, error() {}, info() {}, debug() {} },
     document,
@@ -346,7 +346,7 @@ async function loadMarketPage({ storage, idb, members }) {
       }
       return { ok: true, status: 200, json: async () => ({ id: 1, status: "open" }) };
     },
-    alert: (m) => { alerts.push(String(m)); },
+    hosNotice: (m) => { notices.push(String(m)); },
     prompt: () => null,
     holdConfirm: async () => true,
     crypto: globalThis.crypto,
@@ -390,7 +390,7 @@ async function loadMarketPage({ storage, idb, members }) {
     sockets,
     timers,
     fetches,
-    alerts,
+    notices,
     el,
     get ws() { return sockets[sockets.length - 1]; },
     status: () => el("mt-status").textContent,
@@ -843,7 +843,7 @@ test("buying from a sell order says the sale is only recorded and nothing change
   await page.call("fillOrder", 7, 3);
   await settle();
   assert.ok(page.fetches.some((f) => f.url === "/api/trade/orders/7/fill"), "the fill is sent");
-  const said = page.alerts[0] || "";
+  const said = page.notices[0] || "";
   const words = page.call("(k, v) => i18n.t(k, v)", "market.orders.sale_recorded", { n: 3 });
   assert.equal(said, words, "the words say the sale is only recorded");
   assert.match(said, /Nothing has changed hands/, "it says nothing moved");

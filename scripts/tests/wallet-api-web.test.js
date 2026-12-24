@@ -46,7 +46,7 @@ test('BUG-619: staking and unstaking say they are not built, and ask for nothing
   const said = [];
   const asked = [];
   const ctx = {
-    window: {}, console: { error() {} }, alert: (t) => said.push(t), confirm: () => asked.push('confirm') > 0,
+    window: {}, console: { error() {} }, hosNotice: (t) => said.push(t), confirm: () => asked.push('confirm') > 0,
     holdConfirm: async () => asked.push('hold') > 0, getWalletKey: async () => asked.push('key') && {},
     document: { getElementById: (id) => ({ value: id === 'stake-amount' ? '1' : 'validator' }) },
     i18n: { t: (k) => k }, HosWallet: { stakeSOL: async () => ({ status: 'prepared' }) },

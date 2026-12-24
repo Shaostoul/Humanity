@@ -21,6 +21,9 @@
 //  5. The sliders, text boxes and buttons are the shared ones, and the page fills the sliders after
 //     setting their values in code.
 //
+// Since 2026-12-23 the look's own rows are on the Theme page (theme-page-web.test.js), and the rules of
+// a page with a list of sections are the two pages' own file, shared/sections.css.
+//
 // HOS_WEB_DIR points the web checks at another copy of web/ (used to see each one red).
 // Red first on main at e356df26c (HOS_WEB_DIR): all five failed.
 
@@ -44,7 +47,7 @@ function rule(css, sel) {
 }
 
 const PAGE = read(path.join(WEB, 'pages', 'settings.html'));
-const CSS = strip((/<style>([\s\S]*?)<\/style>/.exec(PAGE) || [, ''])[1]);
+const CSS = strip((/<style>([\s\S]*?)<\/style>/.exec(PAGE) || [, ''])[1] + read(path.join(WEB, 'shared', 'sections.css')));
 const APP = read(path.join(WEB, 'pages', 'settings-app.js'));
 const THEME = strip(read(path.join(WEB, 'shared', 'theme.css')));
 
@@ -81,7 +84,7 @@ test("rows are the app's: words in the settings label width, the label's box not
   assert.match(rule(CSS, '.setting-label') || '', /display:\s*contents/, "the label's box is not drawn");
   const words = rule(CSS, '.setting-label > strong, .setting-label > label') || '';
   assert.match(words, /flex:\s*0 0 var\(--settings-label-width\)/, 'the words in the settings label width');
-  assert.match(words, /font-weight:\s*400/, 'at the regular weight');
+  assert.match(words, /font-weight:\s*var\(--text-weight\)/, 'at the regular weight');
   assert.match(words, /color:\s*var\(--text-secondary\)/, 'in the secondary colour');
   assert.doesNotMatch(rule(CSS, '.setting-row') || '', /border/, 'no line between rows');
   assert.match(rule(CSS, '.setting-label > span') || '', /flex:\s*1 0 100%/, 'the description under the words and the control');
@@ -99,12 +102,11 @@ test('the sliders, text boxes and buttons are the shared ones, and the sliders a
     assert.ok(!PAGE.includes('class="' + old.replace(/"$/, '') + '"'), 'no ' + old + ' left');
   }
   const sliders = (PAGE.match(/<input type="range"[^>]*>/g) || []);
-  assert.ok(sliders.length >= 10, 'the sliders');
+  assert.ok(sliders.length >= 4, 'the sliders');
   for (const s of sliders) assert.match(s, /class="hos-slider"/, 'a shared slider: ' + s.slice(0, 60));
   assert.ok(!/accent-color/.test(PAGE), 'no browser slider coloured by hand');
   const widgets = PAGE.indexOf('src="/shared/widgets.js');
   assert.ok(widgets > 0 && widgets < PAGE.indexOf('src="/pages/settings-app.js'), 'widgets.js loads before settings-app.js');
   assert.match(APP, /\npopulateDeviceLists\(\);\nfillSliders\(\);\n/, 'the sliders are filled once the page has set them');
-  assert.match(APP, /function applyCustomizerLive\(\) \{\n {2}fillSliders\(\);/, 'and on every change the page makes to them');
   assert.ok(!/--set-save-(bg|hover)/.test(PAGE), 'the save button colours of its own are gone');
 });

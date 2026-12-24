@@ -1,0 +1,7 @@
+<!-- Two paths crossing: in a random order. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M5,14 H14 L30,34 H40"/>
+  <path d="M5,34 H14 L30,14 H40"/>
+  <path d="M36,8 L43,14 L36,20"/>
+  <path d="M36,28 L43,34 L36,40"/>
+</svg>

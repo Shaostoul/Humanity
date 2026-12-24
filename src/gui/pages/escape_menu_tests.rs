@@ -256,7 +256,7 @@ fn a_click_in_the_preview_opens_that_page() {
     assert_eq!(r.state.shell.active_page, GuiPage::YourHome, "the click in Play's preview opens Your home");
 }
 
-/// THE PREVIEW SWITCH OFF MEANS NO PREVIEW: with Settings > Appearance's "Show a category's pages
+/// THE PREVIEW SWITCH OFF MEANS NO PREVIEW: with Theme > Menu and corners' "Show a category's pages
 /// when the pointer rests on it" off, a rest of a whole second on Play leaves Chat's row, and only
 /// a click changes it.
 ///

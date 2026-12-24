@@ -78,7 +78,7 @@ pub fn message_row(
     let full_width = ui.available_width();
     let border_color = theme.border();
     let text_color = theme.text_primary();
-    let bw = theme.border_width;
+    let bw = crate::gui::theme::LINE;
     let side_font = theme.name_size;
     let body_font = theme.body_size;
 
@@ -108,7 +108,7 @@ pub fn message_row(
             0.0,
             egui::TextFormat {
                 font_id: egui::FontId::proportional(side_font),
-                color: Color32::WHITE,
+                color: theme.text_strong(),
                 ..Default::default()
             },
         );
@@ -499,7 +499,7 @@ pub fn paint_avatar(
     ctx_time: f64,
 ) {
     let painter = ui.painter();
-    let bw = theme.border_width;
+    let bw = crate::gui::theme::LINE;
 
     let pointer_pos = ui.ctx().input(|i| i.pointer.hover_pos());
     let hovered = pointer_pos

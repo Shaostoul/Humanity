@@ -20,8 +20,12 @@
 //! - **With the four corners** (corners.rs, docs/design/navigation-redesign.md 13.25) the bar runs
 //!   between the top two corners (the chat button is in the bottom bar then) and holds the clock just
 //!   after Life's corner (the operator, 2026-12-22: "The top remains the life button but, after that
-//!   becomes the clock horizontally"; clock.rs), then Back and Forward, each [`ARROW_WIDE`] times as
-//!   wide as it is tall, and the WIP badge before System's ([`corners_bar`]): no Menu button and no path
+//!   becomes the clock horizontally"; clock.rs), then Back and Forward ([`arrow_band`]), then the pages
+//!   folded together with the one on screen (parts_strip.rs), each a step darker than the one before it
+//!   (13.29, the operator, 2026-12-23: "We should have this fade with red like the yellow of the top right
+//!   corner"), and
+//!   before System's the bell, the language button and the WIP badge ([`corners_bar`], 13.28, the operator,
+//!   2026-12-23: "Then that top bar can be for sub pages of pages"): no Menu button and no path
 //!   (13.19, the operator, 2026-12-18: "the life menu is still showing redundant buttons"; his screen
 //!   showed Life's house and word, the Menu button and the path's H and Menu, each saying a thing
 //!   twice). Life's corner says which realm you are in and opens its page, the page names itself, and
@@ -29,8 +33,8 @@
 //!   System's column).
 //!
 //! Tab order: Back, Forward, Menu, the breadcrumb's buttons, the chat button (a11y_tests.rs walks it);
-//! with the corners Life's corner and its column, the clock, Back, Forward, the WIP badge
-//! (corners_tests.rs `tab_reads_the_bars_left_to_right`).
+//! with the corners Life's corner and its column, the clock, Back, Forward, the folded pages' tabs, the
+//! bell, the language button, the WIP badge (corners_tests.rs `tab_reads_each_corner_then_its_pages`).
 //! Sizes are theme tokens: the row is `nav_primary_height`, a finger (the theme's `touch_target`)
 //! on a phone, and every button in it at least a finger wide there. COST: one row of at most six
 //! pieces laid out on frames the app draws anyway; the menu file is read once (navigation.rs).
@@ -40,7 +44,7 @@ use humanity_core::i18n::{t, t_dyn, tf};
 
 use super::crumbs::{self, Crumb, Role};
 use crate::gui::pages::escape_menu as em;
-use crate::gui::theme::Theme;
+use crate::gui::theme::{RealmShades, Theme};
 use crate::gui::widgets::hint::Hint;
 use crate::gui::{GuiState, NavDisplayMode};
 
@@ -58,18 +62,14 @@ const SEP_PAD: f32 = 4.0;
 const ICON_GAP: f32 = 6.0;
 /// The room kept between the breadcrumb and the chat button.
 const BUTTON_ROOM: f32 = 8.0;
-/// With the corners, how many times its height Back and Forward are wide, standing alone after the
-/// clock (13.19; the website's shell.js says the same).
-pub(crate) const ARROW_WIDE: f32 = 1.5;
-/// With the corners, the Area Back and Forward stand on.
-const ARROWS_ID: &str = "nav_corner_arrows";
 /// Between Back and Forward.
 const BETWEEN_ARROWS: f32 = 3.0;
+/// With the corners, how far an arrow with nowhere to go is mixed into its band.
+const RESTING: f32 = 0.6;
 
-/// With the corners, the width Back and Forward take after the clock: a gap, both, and a gap
-/// (clock.rs `fits` keeps it free).
+/// With the corners, the width Back and Forward take after the clock (clock.rs `fits` keeps it free).
 pub(crate) fn arrows_width(ctx: &egui::Context, theme: &Theme) -> f32 {
-    GAP + 2.0 * em::primary_button_height(ctx, theme) * ARROW_WIDE + BETWEEN_ARROWS + GAP
+    2.0 * super::corners::icon_band_width(ctx, theme)
 }
 
 /// Draw the bar (escape_menu.rs `draw_nav_bar` calls it when [`em::menu_bar`] says so).
@@ -108,10 +108,31 @@ fn arrows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, at: Pos2, size
     forward.right()
 }
 
+/// Back or Forward on its `band` with the corners, filled with `ground`: its arrow in the middle, dimmed
+/// with a hint saying why when it has nowhere to go, outlined under the pointer as the clock is.
+fn arrow_band(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, band: &[Pos2; 4], ground: Color32, back: bool) {
+    use super::corners;
+    let r = corners::band_rect(band);
+    let (can, resp, hint) = em::arrow_area(ui, state, r, back);
+    let (at, pivot) = corners::hint_spot(ui.ctx(), theme, r);
+    let resp = resp.hint_at(at, pivot, hint);
+    let ink = theme.realm_ink_on(ground);
+    let p = ui.painter();
+    p.add(corners::band_shape(theme, band, ground, can && (resp.hovered() || resp.has_focus())));
+    if resp.has_focus() {
+        p.add(egui::Shape::closed_line(band.to_vec(), theme.focus_stroke_on(ground)));
+    }
+    let ink = if can { ink } else { ink.lerp_to_gamma(ground, RESTING) };
+    em::paint_arrow(p, r.center(), em::primary_button_height(ui.ctx(), theme) * em::ARROW, ink, back);
+    if resp.clicked() && can {
+        em::arrow_go(ui.ctx(), state, back);
+    }
+}
+
 /// The bar with the four corners (the module's notes): the page's own colour but for the top two
 /// corners' sections (13.11), with no line across it.
 fn corners_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    use super::{clock, corners, wip_badge};
+    use super::{bell, clock, corners, language_button, parts_strip, wip_badge};
     use crate::gui::navigation::Corner;
     let menu = crate::gui::navigation::menu();
     let h = corners::row_height(ctx, theme);
@@ -124,29 +145,28 @@ fn corners_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             let p = ui.painter().with_clip_rect(ui.max_rect());
             let sections = corners::paint_sections(ctx, theme, &p, true);
             let at = |c: Corner| sections.iter().find(|(x, _)| *x == c).map(|(_, s)| s);
-            // Where Life's section ends at the window's edge, then where the clock's band does.
-            let mut x = screen.left();
-            if let Some(s) = at(Corner::TopLeft) {
-                x = s[1].x;
-                if clock::fits(ctx, theme, &menu) {
-                    let band = clock::band(ctx, theme, s);
-                    clock::draw(ui, theme, state, &band);
-                    x = band[1].x;
+            // On Life's slanted end the clock, Back and Forward, then the pages folded together with this one
+            // (13.28), each a step darker (13.29); then the bands on System's.
+            let bands = corners::TopLeftBands::of(ctx, theme, &menu, at(Corner::TopLeft));
+            if let Some(clock) = &bands.clock {
+                clock::draw(ui, theme, state, clock);
+            }
+            let shades = corners::shades_at(theme, Corner::TopLeft);
+            arrow_band(ui, theme, state, &bands.back, shades.faded(RealmShades::BACK), true);
+            arrow_band(ui, theme, state, &bands.forward, shades.faded(RealmShades::FORWARD), false);
+            let past = &bands.forward;
+            let right = corners::top_right_start(ctx, theme, &menu);
+            let left = parts_strip::draw_in_bar(ui, theme, state, past[2].x, right - GAP).unwrap_or(past[1].x) + GAP;
+            if let Some(s) = at(Corner::TopRight) {
+                let bands = corners::TopRightBands::of(ctx, theme, s);
+                bell::draw(ui, theme, state, &bands.bell);
+                language_button::draw(ui, theme, state, corners::band_rect(&bands.language), language_button::At::Band(bands.language));
+                if let Some(wip) = &bands.wip {
+                    wip_badge::draw(ui, theme, state, wip);
                 }
             }
-            // On the corners' own layer, so the page's tint (corners.rs) does not lie on them.
-            let bh = em::primary_button_height(ctx, theme);
-            let from = egui::pos2(x + GAP, screen.top() + (h - bh) / 2.0);
-            crate::gui::layers::area(ctx, Id::unique(ARROWS_ID), crate::gui::layers::Layer::Primary)
-                .fixed_pos(from)
-                .sense(Sense::hover())
-                .show(ctx, |ui| {
-                    ui.set_min_size(Vec2::new(2.0 * bh * ARROW_WIDE + BETWEEN_ARROWS, bh));
-                    arrows(ui, theme, state, from, Vec2::new(bh * ARROW_WIDE, bh));
-                });
-            if let Some(s) = at(Corner::TopRight).filter(|_| wip_badge::shown()) {
-                wip_badge::draw(ui, theme, state, &wip_badge::band(ctx, theme, s));
-            }
+            // What is left between them is the pop-up notices', out from the bell (13.27, widgets/toasts.rs).
+            crate::gui::widgets::toasts::room(ctx, Rect::from_x_y_ranges(left..=right.max(left), screen.top()..=screen.top() + h));
         }));
 }
 
@@ -202,8 +222,11 @@ fn menu_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, at: Pos2,
     r
 }
 
-/// The three lines of the Menu button's icon, painted (no font glyph needed).
+/// The three lines of the Menu button's icon.
 pub(crate) fn paint_lines(p: &egui::Painter, r: Rect, ink: Color32) {
+    if crate::gui::widgets::icons::pictures::paint(p, r, ink, "menu") {
+        return;
+    }
     let w = r.width().min(r.height());
     let stroke = Stroke::new((w * 0.12).max(1.5), ink);
     let c = r.center();
@@ -365,7 +388,7 @@ fn breadcrumb(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, path: &[Cr
                     let name = tf("nav.breadcrumb_current", &[("page", &crumb_words(c)), ("path", &full_path)]);
                     let resp = ui.interact(r, Id::unique("nav_crumb_current"), Sense::hover());
                     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, &name));
-                    paint_level(ui, theme, mode, c, r, theme.text_strong(), w < widths[i]);
+                    paint_level(ui, theme, mode, c, r, theme.text_strong(), true, w < widths[i]);
                 } else {
                     let (id, words, hint) = match c.role {
                         Role::Home => ("nav_crumb_home", t("nav.breadcrumb_home"), "nav.breadcrumb_home_hint"),
@@ -373,7 +396,7 @@ fn breadcrumb(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, path: &[Cr
                     };
                     let resp = em::named(ui.interact(r, Id::unique(id), Sense::click()), true, None, words);
                     paint_button(ui, theme, r, resp.hovered());
-                    paint_level(ui, theme, mode, c, r, theme.text_primary(), false);
+                    paint_level(ui, theme, mode, c, r, theme.text_primary(), false, false);
                     let resp = if shows(mode, c).1 { resp } else { resp.called(words) };
                     if resp.hint_below(rows, hint).clicked() {
                         em::open(state, &c.button);
@@ -396,21 +419,22 @@ fn paint_button(ui: &egui::Ui, theme: &Theme, r: Rect, hovered: bool) {
     }
 }
 
-/// A level's icon and words in `r`; `cut` when its words do not all fit (they end in an ellipsis).
-fn paint_level(ui: &egui::Ui, theme: &Theme, mode: NavDisplayMode, c: &Crumb, r: Rect, ink: Color32, cut: bool) {
+/// A level's icon and words in `r`; `here` when it is the page on screen, `cut` when its words do not all fit (they end in an ellipsis).
+#[allow(clippy::too_many_arguments)]
+fn paint_level(ui: &egui::Ui, theme: &Theme, mode: NavDisplayMode, c: &Crumb, r: Rect, ink: Color32, here: bool, cut: bool) {
     let (icon, words) = shows(mode, c);
     let p = ui.painter().with_clip_rect(r.intersect(ui.clip_rect()));
     let s = theme.nav_icon_size;
     if icon && !words {
-        if let Some(paint) = crate::gui::widgets::icons::named(&c.button.icon) {
-            paint(&p, Rect::from_center_size(r.center(), Vec2::splat(s)), ink);
+        if let Some(icon) = crate::gui::widgets::icons::named(&c.button.icon) {
+            icon.paint_as(&p, Rect::from_center_size(r.center(), Vec2::splat(s)), ink, here);
         }
         return;
     }
     let mut x = r.left() + CRUMB_PAD;
     if icon {
-        if let Some(paint) = crate::gui::widgets::icons::named(&c.button.icon) {
-            paint(&p, Rect::from_min_size(egui::pos2(x, r.center().y - s / 2.0), Vec2::splat(s)), ink);
+        if let Some(icon) = crate::gui::widgets::icons::named(&c.button.icon) {
+            icon.paint_as(&p, Rect::from_min_size(egui::pos2(x, r.center().y - s / 2.0), Vec2::splat(s)), ink, here);
         }
         x += s + ICON_GAP;
     }

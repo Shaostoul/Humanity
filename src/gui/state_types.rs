@@ -1729,7 +1729,7 @@ impl ConstructionRoom {
 /// A transient confirmation toast (v0.861). Reusable feedback so an action like
 /// "Save theme" is never silent -- the universal answer to the operator's complaint
 /// that save buttons "don't change when clicked". Any code path can push one; they
-/// stack bottom-center and fade out. Replaces the one-off per-button "Saved" notes.
+/// come out from under the bell or stack at the bottom (widgets/toasts.rs) and fade out. Replaces the one-off per-button "Saved" notes.
 #[cfg(feature = "native")]
 pub struct Toast {
     pub text: String,

@@ -12,7 +12,7 @@
  *    word-carrying attributes (title, aria-label, placeholder, alt,
  *    data-tip-desc, ...) of any element not marked data-i18n / data-i18n-<attr>;
  *    in script, the words assigned to a page sink (textContent, innerHTML,
- *    title, placeholder, ...), passed to one (alert, confirm, setAttribute of a
+ *    title, placeholder, ...), passed to one (hosNotice, confirm, setAttribute of a
  *    word attribute, a toast), or written as markup in a string
  *    ('<button>Send</button>'). A ratchet over these counts lives in the test.
  *    Skipped: <script> data blocks, <style>, <svg>, <code>, <pre>, <kbd>, any
@@ -433,7 +433,7 @@ function jsTokens(src, baseLine = 1) {
 const SINK_PROPS = new Set(['textContent', 'innerText', 'innerHTML', 'outerHTML', 'title', 'placeholder', 'alt', 'label', 'tipDesc', 'tipTitle', 'ariaLabel']);
 const MARKUP_PROPS = new Set(['innerHTML', 'outerHTML']);
 /** Calls whose string arguments a person reads. */
-const SINK_CALLS = /^(alert|confirm|prompt|createTextNode|hosToast|showToast|toast|notify|showStatus|setStatus|flash|hosConfirm|holdToConfirm|showError|showNotice|announce)$/;
+const SINK_CALLS = /^(hosNotice|alert|confirm|prompt|createTextNode|hosToast|showToast|toast|notify|showStatus|setStatus|flash|hosConfirm|holdToConfirm|showError|showNotice|announce)$/;
 const ATTR_SETTERS = new Set(['setAttribute']);
 const WORD_ATTR_SET = new Set(WORD_ATTRS.concat(['data-tip-desc', 'data-tip-title']));
 /** Object keys whose string value is shown ({ label: 'Save' }). */

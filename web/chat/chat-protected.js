@@ -274,7 +274,7 @@ function protectedAcceptLabel() {
 const P_H3 = 'font-size:0.85rem;margin:var(--space-lg) 0 var(--space-xs);color:var(--text);';
 const P_NOTE = 'color:var(--text-muted);font-size:var(--text-sm);line-height:1.4;margin:0 0 var(--space-sm);';
 const P_ROW = 'display:flex;flex-wrap:wrap;gap:var(--space-sm);align-items:center;margin:var(--space-xs) 0 var(--space-sm);';
-const P_INPUT = 'display:block;width:100%;box-sizing:border-box;margin:var(--space-xs) 0 var(--space-sm);padding:var(--space-sm);font-size:1rem;background:var(--bg-input);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-sm);';
+const P_INPUT = 'display:block;width:100%;box-sizing:border-box;margin:var(--space-xs) 0 var(--space-sm);padding:var(--space-sm);font-size:1rem;background:var(--bg-input);color:var(--text);border:var(--line);border-radius:var(--radius-sm);';
 
 /** The section's HTML for the setup as it stands (pure but for reading the state and the store). */
 function protectedSafetyHtml() {
@@ -299,7 +299,7 @@ function protectedSafetyHtml() {
     + `${pEsc(pLabel(roomsShown ? 'hide_rooms' : 'show_rooms'))}</button></div>`;
   // The pictures rule (turning it down needs the PIN).
   html += `<label style="display:block;color:var(--text);font-size:var(--text-sm);margin:var(--space-xs) 0;">${pEsc(pLabel('pictures'))}`
-    + `<select data-protected-pictures aria-label="${pEsc(pLabel('pictures'))}" style="display:block;margin-top:var(--space-xs);max-width:100%;background:var(--bg-input);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-sm);padding:var(--space-xs);">`
+    + `<select data-protected-pictures aria-label="${pEsc(pLabel('pictures'))}" style="display:block;margin-top:var(--space-xs);max-width:100%;background:var(--bg-input);color:var(--text);border:var(--line);border-radius:var(--radius-sm);padding:var(--space-xs);">`
     + `<option value="never"${state.pictures === 'never' ? ' selected' : ''}>${pEsc(pLabel('pictures_never'))}</option>`
     + `<option value="click"${state.pictures === 'click' ? ' selected' : ''}>${pEsc(pLabel('pictures_click'))}</option>`
     + '</select></label>';
@@ -585,7 +585,7 @@ function protectedSetupHtml(st) {
     const m = protectedReviewModel();
     const list = (title, rows, kind) => `<h3 style="${P_H3}">${pEsc(title)}</h3>`
       + (rows.length
-        ? rows.map((r) => `<div class="protected-review-row" data-review-kind="${kind}" style="display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-sm);padding:var(--space-xs) 0;border-top:1px solid var(--border);">`
+        ? rows.map((r) => `<div class="protected-review-row" data-review-kind="${kind}" style="display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-sm);padding:var(--space-xs) 0;border-top:var(--line);">`
           + `<span style="flex:1 1 8rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);">${pEsc(r.name)}</span>`
           + `<button class="vr-btn" data-protected-remove="${kind}" data-protected-remove-id="${pEsc(r.key || r.id)}" style="font-size:0.7rem;flex:none;">${pEsc(pLabel('remove'))}</button></div>`).join('')
         : `<p style="${P_NOTE}">${pEsc(pLabel('none'))}</p>`);
