@@ -148,7 +148,8 @@ pub fn ask_again() {
 }
 
 /// The window's own events (lib.rs): moved to another display, given another size, or in front again,
-/// perhaps after somebody was in Windows' display settings.
+/// perhaps after somebody was in Windows' display settings. The server has no window.
+#[cfg(feature = "native")]
 pub fn note_event(event: &winit::event::WindowEvent) {
     use winit::event::WindowEvent::{Focused, Moved, Resized};
     if matches!(event, Focused(_) | Moved(_) | Resized(_)) {
