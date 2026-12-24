@@ -775,6 +775,15 @@ ones wait for one of their own to leave, and are told that is why. The line take
 address with the most waiting loses its last one to somebody from an address with fewer. Moderators, admins
 and the owner go in at once (a setting). Members go before newcomers only if the owner says so.
 
+**A friend goes ahead** (2026-12-24) only where the owner allows it (`friends_share_percent`, 0 as shipped). Somebody
+in the world presses "Bring into the shared world" on a friend's card, and that friend goes before everybody nobody
+brought, now or when they come within the hour; two an hour each (`friends_an_hour`). People brought in this way never
+hold more of the places at one time than that share, so the rest always go to the line, and friends of friends cannot
+keep the world to themselves; the limit for one address holds for them too. The server is told by whom and for whom,
+keeps it in memory for the hour and nowhere else, and gives the same answer whether or not the friend is waiting, so
+nobody learns that somebody who hides their presence is there. The website shows whoever waits that a friend can do
+this, or did; it brings nobody itself, because the game does not run there.
+
 **Waiting costs next to nothing.** Nobody holds a connection to wait. The app asks with a small request:
 first a signed one that gives a ticket, then `?ticket=` every five seconds at the front and once a minute far
 back. People at one address ask further apart the more of them there are, so an address stays under its
@@ -807,7 +816,7 @@ turn gets in where a newcomer is refused, and may use up to half the room kept f
 | 4 | Sending less for each player (section 16) | built 2026-12-24 |
 | 5 | The month's traffic (section 17) | built 2026-12-24 |
 | 6 | New accounts an hour as a setting, with a puzzle past it instead of a refusal (section 3) | built 2026-12-24 |
-| 7 | A friend's invitation goes ahead, if the owner's setting says so | planned |
+| 7 | A friend in the world brings one ahead, if the owner's setting says so | built 2026-12-24 |
 
 **Measured (2026-12-23, GitHub's 4 cores, run 51533870320).** With 200 people in the world and 2,000 in line, all 2,000
 had a place; their 6,335 questions in 90 s were answered in 0 ms (the slowest twentieth in 3), and the server used
