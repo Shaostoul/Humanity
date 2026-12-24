@@ -785,13 +785,22 @@ turn gets in where a newcomer is refused, and may use up to half the room kept f
 |---|---|---|
 | 1 | The line, its requests, turns, idling, the settings' actions, the tests | built 2026-12-23 |
 | 2 | The app and the website: the place, the time, "Go in", leaving; Server Settings in both | built 2026-12-23 |
-| 3 | The connection at your turn; the load test with 2,000 waiting (`--waiting`, `--world-people`) | built 2026-12-23, to be measured |
-| 4 | Sending less for each player (section 16) | planned |
-| 5 | The month's traffic (section 17) | planned |
+| 3 | The connection at your turn; the load test with 2,000 waiting (`--waiting`, `--world-people`) | built and measured 2026-12-23 |
+| 4 | Sending less for each player (section 16) | built 2026-12-24 |
+| 5 | The month's traffic (section 17) | built 2026-12-24 |
 | 6 | New accounts an hour as a setting, with a puzzle past it instead of a refusal | planned |
 | 7 | A friend's invitation goes ahead, if the owner's setting says so | planned |
 
-## 16. Sending less for each player (planned 2026-12-23)
+**Measured (2026-12-23, GitHub's 4 cores, run 51533870320).** With 200 people in the world and 2,000 in line, all 2,000
+had a place; their 6,335 questions in 90 s were answered in 0 ms (the slowest twentieth in 3), and the server used
+0.30 of a core and 346 MB. Five people left the world, and five were told that it was their turn and went in. With 400
+connected, the chat full and 300 in line: 300 of 300 a place, 1,960 questions in 0 ms (2), and again five turns and
+five in, some 3 seconds from "it is your turn" to standing in the world.
+
+**The tests were seen red** the same day (run 51533794115): nineteen breaks put in on purpose, one at a time for each
+test, and every one was caught by the test that names it.
+
+## 16. Sending less for each player (built 2026-12-24)
 
 Why: united-humanity.us may send 3,000 GB a month (read from the host's panel, 2026-12-23), and 200 people
 walking in one square send about 53 GB an hour, so a month's allowance is gone in some 56 hours. Everybody
@@ -812,6 +821,50 @@ How "no difference" is checked: the path the app draws for a walking person, com
 from what it is sent, against the path they really walked: the largest distance off and the largest jump
 between two pictures, before and after, no worse than today.
 
+### What was built, and what it gave
+
+| Step | KB a second for each person, 200 in one square |
+|---|---|
+| Before (one message a move, text) | could not be sent: people were 23 s behind (section 14) |
+| One message a beat, the 30 nearest at the full rate (section 14) | 74.7 |
+| Fewer rows by distance, nothing about somebody who stands still, packed rows (steps 2, 3, 4) | 10.8, a seventh |
+
+The same run (51536184565) at 50, 200 and 400 people, all in one crowd:
+
+| People | KB/s for each | The server sends | Processor | Memory | How old a position is (middle, slowest twentieth) |
+|---|---|---|---|---|---|
+| 50 | 6.8 | 2.7 Mbit/s | 0.08 of a core | 98 MB | 28 ms, 66 ms |
+| 200 | 10.8 | 17.2 Mbit/s | 0.36 of a core | 309 MB | 33 ms, 71 ms |
+| 400 | 16.4 | 52.4 Mbit/s | 1.03 cores | 793 MB | 45 ms, 86 ms |
+
+A tenth would have been 7.5 KB a second. The step from a seventh to a tenth means drawing the people in the middle
+distance twice a second instead of seven times, and that is the part one can see, so it was left (coordinator, 2026-12-24:
+"a seventh with walks that look right is better than a tenth that stutters").
+
+**Compression of the connection (step 1) was not built.** The rows are packed already, and what is left is numbers that
+differ in every row; a compressor would keep a window of memory for each connection and save next to nothing.
+
+**How the smoothness was checked** (`src/net/sync_pace_tests.rs`): a person who walks, turns, stops and runs is drawn by
+the app's own code from the updates it would be sent, and compared with where they really were. The old code gave the
+numbers in the middle column (run 51536252019; it never sent at the second pace, so that row is what it would have
+drawn); the new code is held to the ones on the right, at every pace, and never waits in place for news of somebody who
+walks. Ten walks of a minute each, with 20 to 50 ms of internet on either side.
+
+| How often a row comes | Before: farthest off; largest change of speed in one picture | Now, at the most |
+|---|---|---|
+| Every move | 0.03 m; 5.4 m/s | 0.05 m; 5.4 m/s |
+| 7.5 a second (the middle distance) | (0.15 m; 7.7 m/s) | 0.20 m; 5.4 m/s |
+| The rest: 4 a second before, 1.7 now | 0.95 m; 15.3 m/s | 0.90 m; 5.4 m/s |
+
+**What an arrival still costs.** Whoever comes into the world is sent everybody in view with their whole key, and all of
+them are sent the newcomer's: with 200 in view that is about 950 KB for the newcomer (`game_welcome`: 85 KB and 4.35 KB for
+each person, worked out from the runs at 50 and 200) and 850 KB for the others together (`game_player_joined`, 4.27 KB each).
+The key is 3.9 KB of each. The short id of section 19 in its place, and the whole key asked for when somebody is opened,
+would make 1,800 KB about 260. **Next**, once this work is on main, as main has changed the same messages meanwhile.
+
+One thing changes that nobody sees: people farther off are drawn a little later (0.13 s in the middle distance, 0.6 s
+beyond), so that there is always a next place to go to. The server judges hits by where people really are.
+
 ### Does it all have to go through the server? (operator, 2026-12-23)
 
 The question: "Could we do something like P2P based on radius or something for some of it or does it all have to
@@ -820,7 +873,7 @@ bandwidth?" The answer, in the order it is worth building:
 
 | | What | What it gives | Where it stands |
 |---|---|---|---|
-| 1 | Smaller rows (67 bytes of text to about 10 packed) and a lower rate, with the app filling in smoothly | Should reach the tenth by itself | Next after the line: the steps above |
+| 1 | Smaller rows (67 bytes of text to about 14 packed) and a lower rate, with the app filling in smoothly | A seventh by itself | Built 2026-12-24: the steps above |
 | 2 | What follows a rule is worked out on each computer from the same clock and seed, and never sent | Little more: most of it is done | The list below |
 | 3 | Movement sent straight between players who are near each other | The server's part of those two people's movement, no more | Not planned. Possible (the app has WebRTC data channels), but off for strangers |
 | 4 | Several servers, each carrying a town centre of its own | The only way past what one server holds | A plan of its own, later |
@@ -849,13 +902,13 @@ never about "everybody in the world"; the line, its places and the limit of peop
 what a person carries over an edge (what they hold, what they are doing) can be put in one signed message.
 Nothing in sections 15 to 17 may assume that there is one world on one server.
 
-## 17. The month's traffic (planned 2026-12-23)
+## 17. The month's traffic (built 2026-12-24)
 
 Some hosts switch a server off for the rest of the month when its traffic allowance is used up. So the owner types in the allowance ("Traffic this month", in GB;
 empty: no limit) and the day the month begins, and the server spends it so that it lasts.
 
-**What is counted.** On Linux the network card's own counters (`/proc/net/dev`, every card but the loopback
-one), which hold everything the machine sends: this server, nginx, the website and downloads. Elsewhere only
+**What is counted.** On Linux the network cards' own counters (`/sys/class/net/*/statistics`; where there are real
+cards, only those, as a bridge or a tunnel counts the same bytes again), which hold everything the machine sends: this server, nginx, the website and downloads. Elsewhere only
 what this server sends over its connections. The page says which one the number is. Kept over a restart of the
 server and of the machine (a card's counter that went back to zero counts on from there). It starts when it is
 first switched on, so the owner can type in what the host says was already used. Hosts differ in whether they

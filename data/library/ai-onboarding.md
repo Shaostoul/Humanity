@@ -390,7 +390,20 @@ The `game_fleet_ledger` reply carries `used_value`, `contributed_value`, `balanc
 | `game_home_request` | Where you live on this server, and how many homes of each kind are free (answered with `game_home`) |
 | `game_choose_home` | Choose a kind of home (`start`) while you hold none on this server (answered with `game_home`) |
 
-Other players' movement reaches you as `game_moves`, one message about 30 times a second with a row for each player in view who moved: `[player_id, x, y, z, qx, qy, qz, qw, vx, vy, vz, seconds]`, and after it an object with `stance`, `pitch` or `act` when there is one to say. The nearest 30 players are in it whenever they move, the rest at most four times a second (`data/ship/shared_world.ron`). The member list comes whole once, at sign-in (`full_user_list`), and then as `member_changes`: `changed` (whole rows, each in place of the row of that name) and `gone` (names in lowercase).
+Other players' movement reaches you as a binary message, about 30 times a second, with some 14 bytes for each player in view who moved: where they were at one moment of their own clock, which way they face and go, and how they stand when there is something to say. Its first byte is 2; the layout is at the top of `crates/humanity-core/src/move_row.rs`, and `scripts/lib/move-row.js` reads it. The nearest 8 players are in it whenever they move and the others less often, each group with how long until its next row (`data/ship/shared_world.ron`).
+
+### Who Is Here
+
+Signing in tells you of yourself and the server's owner alone (`peer_list`, with how many members there are and how many of them are online). Ask for the rest:
+
+| Message | Answer |
+|---------|--------|
+| `{"type":"members_list","open":true,"search":"","from":0}` | `members_page`: 100 rows from `from` on, whoever is online first and then by name, and `more`. While the list is open every change comes as `members`. Send `"open":false` when you are done |
+| `{"type":"members_watch","ids":[...],"more":true}` | `members`: a row for each of these people, and then each change to one of them (400 at most) |
+| `{"type":"members_named","names":["ann"]}` | `members_named`: whoever goes by those names |
+| `{"type":"member_key","id":"..."}` | `member_key`: that person's whole public key |
+
+A row is `{id, name}` and whatever else there is to say (`role`, `online`, `status`, `live`, `card`). An `id` is the 22 letters after `did:hum:` in the person's DID, so check a key you are given against the id you asked for: it is the first 16 bytes of the key's BLAKE3 hash, in base58. The id is not a key to seal with; that comes only from the person's own signed key card (`key_card_request`).
 
 ### Example Session
 

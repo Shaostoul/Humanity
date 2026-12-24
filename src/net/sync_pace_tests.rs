@@ -132,7 +132,7 @@ fn worst(pace: f64) -> Drawn {
 /// centimetres; those at the second pace to a hand's breadth; the ones far off, who turn on the spot at a run between
 /// two updates, to less than a step. No figure ever stands still waiting for news of somebody who runs.
 ///
-/// "AS SMOOTH AS NOW": until 2026-12-24 every move of the nearest 40 was sent on, and a row every 0.25 s about the rest.
+/// "AS SMOOTH AS NOW": until 2026-12-24 every move of the nearest 30 was sent on, and a row every 0.25 s about the rest.
 /// Drawn by the code of then, these same walks were up to 0.033 m off with a step changing by up to 5.4 m/s in a frame,
 /// and the rest 0.95 m and 15.3 m/s (run 51536252019). So nobody may move less evenly now than the nearest did then.
 #[test]
