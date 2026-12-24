@@ -942,6 +942,8 @@ pub struct ShipPlots {
     /// Each plot's id and the zone its door opens on, in the file's order: whose block a
     /// residence zone's respawner belongs to (`wake_eye`).
     pub door_zones: Vec<(String, String)>,
+    /// Where each plot stands in `plots` and `door_zones`, by its id: a ring with every column open has 16,571.
+    by_id: std::collections::HashMap<String, usize>,
 }
 
 impl ShipPlots {
@@ -972,7 +974,7 @@ impl ShipPlots {
     pub fn wake_eye(&self, place: &str, plot: Option<&str>) -> Option<Vec3> {
         let w = self.wake.iter().find(|w| w.zone == place)?;
         if w.residents {
-            let door = plot.and_then(|id| self.door_zones.iter().find(|(p, _)| p == id)).map(|(_, z)| z.as_str());
+            let door = plot.and_then(|id| self.door_zones.get(*self.by_id.get(id)?)).map(|(_, z)| z.as_str());
             if door != Some(w.zone.as_str()) {
                 return None;
             }
@@ -993,12 +995,13 @@ impl ShipPlots {
             .map(|p| PlotArrival { id: p.id.clone(), kind: p.kind.clone(), origin: p.origin, size: p.size })
             .collect();
         let door_zones = ship.plots.iter().map(|p| (p.id.clone(), p.door.zone.clone())).collect();
-        ShipPlots { ship_id: ship.id.clone(), ship_hash: ship.ship_hash(), plots, guest_spawn: ship.guest_spawn(), wake: Vec::new(), door_zones }
+        let by_id = ship.plots.iter().enumerate().map(|(i, p)| (p.id.clone(), i)).collect();
+        ShipPlots { ship_id: ship.id.clone(), ship_hash: ship.ship_hash(), plots, guest_spawn: ship.guest_spawn(), wake: Vec::new(), door_zones, by_id }
     }
 
     /// A plot by id.
     pub fn plot(&self, id: &str) -> Option<&PlotArrival> {
-        self.plots.iter().find(|p| p.id == id)
+        self.plots.get(*self.by_id.get(id)?)
     }
 }
 
