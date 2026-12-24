@@ -451,7 +451,7 @@ test('a pattern or a picture lies behind every page and not behind a window, and
   }, at);
   const everything = () => run(() => [...document.querySelectorAll('body, body *')].filter((e) => !e.closest('.theme-ground') && !e.getAnimations().length).map((e) => { const s = getComputedStyle(e); return [s.backgroundImage, s.backgroundColor, s.boxShadow].join(); }).filter((s, i, all) => all.indexOf(s) === i).sort());
   const plain = await page(), was = await everything();
-  assert.deepEqual([plain.page, plain.panel, plain.tinted, plain.box], ['plain', 'plain', 'plain', 1]);
+  assert.deepEqual([plain.page, plain.panel, plain.tinted], ['plain', 'plain', 'plain']);
   const on = await page('hexagons.svg');
   assert.deepEqual([on.page, on.panel, on.tinted, on.window, on.dialog, on.sky], ['pattern', 'pattern', 'pattern', 'plain', 'plain', 'none']);
   assert.match(on.held, /fixed, fixed, fixed/, 'held to the window, so it is one piece');
@@ -607,4 +607,26 @@ test('each part has its address, A to Z, and a phone holds it', { skip }, async 
       if (width === 412) assert.deepEqual(d.wide, [], part + ' runs past the screen');
     }
   }
+});
+
+// The operator, 2026-12-24: "Can we do something to soften the harsh black boxes under text?" Lowering the
+// setting used to paint plain black over the sky, so there was nothing to show through.
+// Seen red 2026-12-24 with settings.js as it was: "as the person set it".
+test('over the website\'s own sky a box is as solid as "How solid boxes are" says, and what floats is solid', { skip }, async () => {
+  const run = await open('/mission');
+  const look = () => run(async () => {
+    await new Promise((r) => setTimeout(r, 400));
+    const solid = (e) => { const m = /(?:\/|rgba\(\d+, \d+, \d+,)\s*([\d.]+)\)/.exec(getComputedStyle(e).backgroundColor); return m ? Number(m[1]) : 1; };
+    const made = (html) => { document.body.insertAdjacentHTML('beforeend', html); const e = document.body.lastElementChild, s = solid(e.querySelector('.hos-card') || e); e.remove(); return s; };
+    const sky = document.getElementById('hos-space-bg');
+    return { box: solid(document.querySelector('.hos-card.soft')), fades: getComputedStyle(document.querySelector('.hos-card.soft')).boxShadow !== 'none',
+      window: made('<div class="hos-card solid"></div>'), dialog: made('<div role="dialog"><div class="hos-card"></div></div>'),
+      sky: !!sky && getComputedStyle(sky).display !== 'none' && getComputedStyle(document.documentElement, '::before').content === 'none' };
+  });
+  assert.deepEqual(await look(), { box: 0.5, fades: true, window: 1, dialog: 1, sky: true }, 'as it comes');
+  await run(() => window.hosSettings.changeAll({ ground_boxes: 0.8 }));
+  assert.deepEqual(await look(), { box: 0.8, fades: true, window: 1, dialog: 1, sky: true }, 'as the person set it');
+  await run(() => window.hosSettings.changeAll({ ground_boxes: undefined }));
+  await run(() => document.documentElement.setAttribute('data-space-bg-off', ''));
+  assert.equal((await look()).box, 1, 'solid where there is no sky behind it');
 });

@@ -117,6 +117,8 @@ function buildCss(tokens) {
   v('pressed-fill');
   v('off-solid');
   v('button-fill');
+  // How solid a box is over the website's sky (theme.css --card-ground): the ground look's `boxes`.
+  lines.push(`  --boxes-solid: ${Math.round(n(t.boxes, 0.5) * 100)}%;`);
   v('bg-modal');
   v('bg-panel');
   v('bg-sidebar');

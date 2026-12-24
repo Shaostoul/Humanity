@@ -108,7 +108,7 @@ test("Humanity's and Mission's titles, lines and cards have the app's sizes and 
   assert.deepEqual([h.badge.wide, h.badge.tall, h.badge.ground, h.icon], [36, 36, h.hue.accent, true], 'Humanity: the badge');
   assert.deepEqual(h.bold, [], 'Humanity: nothing bold');
 
-  const m = await (await open('mission', 1280))(() => ({ ...theme(), start: look('.ms-accent'), head: look('.ms-accent h2'), quiet: look('.ms-quiet'), words: look('.ms-quiet p:not(.ms-vow)'), vow: look('.ms-vow'), chip: look('.ms-chips li'), tile: look('.ms-tile'), value: look('.ms-tile-value'), up: look('.ms-tile-trend'), bar: look('.hos-progress'), part: look('.hos-progress > *'), end: look('.ms-together'), icon: !!document.querySelector('.ms-badge svg'), bold: bold() }));
+  const m = await (await open('mission', 1280))(() => ({ ...theme(), start: look('.ms-accent'), head: look('.ms-accent h2'), quiet: look('.hos-card.soft'), words: look('.hos-card.soft p:not(.ms-vow)'), vow: look('.ms-vow'), chip: look('.ms-chips li'), tile: look('.ms-tile'), value: look('.ms-tile-value'), up: look('.ms-tile-trend'), bar: look('.hos-progress'), part: look('.hos-progress > *'), end: look('.ms-together'), icon: !!document.querySelector('.ms-badge svg'), bold: bold() }));
   assert.deepEqual([m.start.edge, m.head.hue, m.head.size], [m.hue.accent, m.hue.accent, m.size.xl], 'Mission: Start here edged and headed in the accent');
   assert.ok(m.start.wide < 700, 'Mission: Start here as wide as its words: ' + m.start.wide);
   assert.deepEqual([m.quiet.wide, m.quiet.edge, m.words.size, m.words.hue], [860, 'rgba(0, 0, 0, 0)', m.size.base, m.hue['text-secondary']], "Mission: the long words in the page's column, with no edge");
