@@ -794,7 +794,7 @@ editor beside the world clock in both apps, its changes sent as deviations.
 > 2026-12-23)
 
 **In short.** The people of one town square live a day that a camera on the square can watch: they come
-up from the trams and out of the mall, shop, eat, meet, sit down for a while and go home, and at three in
+up from the trams and out of the mall, shop, eat, meet, stop for a while and go home, and at three in
 the morning somebody is sweeping. Who comes, when, by which door and along which line is worked out by
 every computer for itself from a text file, the ship's own walls and the clock. So two players on the
 square see the same people at the same places, and nothing about them is ever sent.
