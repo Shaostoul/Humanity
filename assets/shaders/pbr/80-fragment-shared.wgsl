@@ -1084,7 +1084,8 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     var room_row = -1;
     // How much of the overhead (x) and of the sunlit ground (yzw) this spot sees, where that was measured.
     var deck = vec4<f32>(1.0);
-    if (HAS_ROOM_GI && !under_sky && !screen_emitter && (out_alpha >= 0.999 || film_t > 0.0)) {
+    // A model's clear glass (a shower's panel) mirrors its room too, so it has to know which one.
+    if (HAS_ROOM_GI && !under_sky && !screen_emitter && (out_alpha >= 0.999 || film_t > 0.0 || (HAS_ROOM_SPECULAR && g_shiny))) {
         let room_light = room_gi_irradiance(in.world_position, normal);
         room_row = i32(room_light.a) - 1;
         var room_rgb = room_light.rgb;
