@@ -21150,7 +21150,7 @@ window.HOS_I18N_EN = {
     "refused": "What arrived was not what we published, so it was deleted: {{list}}. It is tried again at the next start.",
     "removed": "You removed this, so it stays away until you download it yourself: {{list}}.",
     "seen_now": "Only what you see ({{size}})",
-    "seen_now_hint": "Downloads the clothes, the furniture, the stars and the Milky Way once, and leaves the instruments and the maps.",
+    "seen_now_hint": "Downloads the clothes, the furniture, the stars and the Milky Way once, whatever connection you are on, and leaves the instruments and the maps.",
     "waits_disk": "The next one waits: it would leave less than {{free}} GB free on this disk.",
     "waits_metered": "The next one waits: this connection is paid by the amount."
   },
@@ -23316,7 +23316,7 @@ window.HOS_I18N_EN = {
     "section_experimental": "Experimental",
     "section_labels": "Machine labels and Home view",
     "new_packs": "Download new packs as they come",
-    "new_packs_hint": "What we publish for the app comes to this computer by itself: sharper clothes and furniture, recorded instruments for the music, the stars and the Milky Way, the maps. They come one at a time, the smallest first. Each is checked before it is used, and goes on where it stopped after a break. It never uses a connection that is paid by the amount, always leaves room on your disk, and never fetches programs or AI models. What you remove stays away until you download it yourself. What is drawn stays your choice; with Everything at its best it is the highest there is.",
+    "new_packs_hint": "What we publish for the app comes to this computer by itself: sharper clothes and furniture, recorded instruments for the music, the stars and the Milky Way, the maps. They come one at a time, the smallest first. Each is checked before it is used, and goes on where it stopped after a break. It never uses a connection that the system calls paid by the amount, always leaves room on your disk, and never fetches programs or AI models. What you remove stays away until you download it yourself. What is drawn stays your choice; with Everything at its best it is the highest there is.",
     "not_connected": "NOT CONNECTED YET: {{names}}. These save and reload correctly and the cost estimates below are real, but the renderer does not read them yet, so moving them will not change what you see.",
     "lod_unshipped": "{{label}}: detail stages not shipped yet",
     "local_shadows_transmit": "Of this level's {{memory}}, {{transmit}} holds how much light gets through glass and frosted plastic, so they cast their faint, tinted shadows.",
