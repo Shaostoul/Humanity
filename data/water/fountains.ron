@@ -72,6 +72,17 @@
                     drops_within_m: 0.55,
                 ),
             ],
+            // What the landing throws past the pool: it wets the rim and the floor round it, spot by spot, and dries
+            // again. `mark` is a kind of data/marks/kinds.ron, `spread_m` how far two thirds of the drops get, and
+            // `rim_wide_m` and `rim_high_m` the stone rim round the pool.
+            wets: Some((
+                mark: "water_spot",
+                drops_a_second: 28.0,
+                spread_m: 0.72,
+                rim_wide_m: 0.45,
+                rim_high_m: 0.45,
+                dry_s: 70.0,
+            )),
         ),
     },
 )

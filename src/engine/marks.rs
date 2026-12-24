@@ -313,16 +313,17 @@ pub(crate) fn run(state: &mut EngineState) {
         (k.size_m.0 * by * 0.5, k.size_m.1 * by * 0.5)
     };
     let mut out: Vec<Mark> = Vec::new();
-    let mut add = |k: usize, (pos, turn): (Vec3, Quat), left: bool, seed: u16, strength: f32| {
+    let mut add = |k: usize, (pos, turn): (Vec3, Quat), left: bool, seed: u16, strength: f32, big: f32| {
         if pos.distance_squared(eye) < reach * reach {
-            out.push(Mark { pos, turn, half: sized(&kinds[k], seed), kind: k as u8, shape: kinds[k].shape, left, seed, strength });
+            let (w, l) = sized(&kinds[k], seed);
+            out.push(Mark { pos, turn, half: (w * big, l * big), kind: k as u8, shape: kinds[k].shape, left, seed, strength });
         }
     };
     for (i, p) in files.placed.iter().enumerate() {
         let up = Vec3::from(p.up);
         let turn = lying(up, Quat::from_axis_angle(up.normalize(), p.turn_deg.to_radians()) * up.normalize().any_orthonormal_vector());
         if let (Some(k), Some(at)) = (find(&p.kind), to_render(&Lies::Home(p.at.into(), turn))) {
-            add(k, at, false, (i as u16).wrapping_mul(7919).wrapping_add(31), 1.0);
+            add(k, at, false, (i as u16).wrapping_mul(7919).wrapping_add(31), 1.0, 1.0);
         }
     }
     if let (Some(k), Some(b)) = (find(SCORCH), body) {
@@ -330,13 +331,19 @@ pub(crate) fn run(state: &mut EngineState) {
             let up = at.normalize_or(DVec3::Y).as_vec3();
             let seed = (at.x.to_bits() >> 20) as u16;
             if let Some(at) = to_render(&Lies::Planet { body: b.clone(), at, turn: lying(up, up.any_orthonormal_vector()).as_dquat() }) {
-                add(k, at, false, seed, 1.0);
+                add(k, at, false, seed, 1.0, 1.0);
             }
+        }
+    }
+    // What the fountains throw past their pools (renderer/moving_water/, handed over just before this).
+    for (kind, at, up, big, seed, left) in state.gpu.iter().flat_map(|g| g.renderer.moving_water.wet()) {
+        if let Some(k) = find(kind) {
+            add(k, (at, lying(up, Quat::from_axis_angle(up, f32::from(seed)) * up.any_orthonormal_vector())), false, seed, left, big);
         }
     }
     for p in &m.prints {
         if let (Some(k), Some(at)) = (find(&p.kind), to_render(&p.lies)) {
-            add(k, at, p.left, p.seed, p.strength * left_of(kinds[k].lasts_s, now_s - p.at_s));
+            add(k, at, p.left, p.seed, p.strength * left_of(kinds[k].lasts_s, now_s - p.at_s), 1.0);
         }
     }
     // The nearest ones, still oldest first, so a fresh print lies over an old one.

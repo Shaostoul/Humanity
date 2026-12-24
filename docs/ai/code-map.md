@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2494 Rust files (1,126,612 lines) under `src/` and `crates/*/src/`; 245 JavaScript files (145,947 lines) under `web/`.
+2494 Rust files (1,126,753 lines) under `src/` and `crates/*/src/`; 245 JavaScript files (145,947 lines) under `web/`.
 
 ## Folders
 
@@ -969,7 +969,7 @@
 - `map_rig.rs` (244): The Maps page's dev verbs and the rig's report (Maps increments 1 and 2): permanent dev tooling the probe rig's map vantages drive the page with, moved out of `engine/map_view.rs` in increment 2 wh... Main items: showcase, parse_map_verb, write_report_if_due, report_json, apply_verb.
 - `map_tiles.rs` (381): PLAN TILES (Maps increment 3, docs/design/maps-zoom-to-anything.md 5.7, "Plan tiles for multi-kilometre ships"): the Maps page's straight-down plan of a level is drawn from tiles rendered once from... Main items: PlanItem, MapTilesGpu, plan_items, dirty_rects, touched, to_evict, frame, tile_to_bake (+3 more).
 - `map_view.rs` (316): The Maps page's WORLD layer (Maps increment 1, docs/design/maps-zoom-to-anything.md 5.2 and 5.6): the real world rendered from the map's camera, so the ship on the map is the real ship, every mesh... Main items: Target, MapViewGpu, render_camera, frame, world_layer_due.
-- `marks.rs` (417): WHAT MARKS A SURFACE (2026-12-23, docs/design/surface-marks.md): the prints people leave, the scorch under a fire and the wear a place has by its data, gathered every frame round the player and han... Main items: FeetRules, Step, Lies, Marks, Frames, run, FOLDER, ON_THE_GROUND_M.
+- `marks.rs` (424): WHAT MARKS A SURFACE (2026-12-23, docs/design/surface-marks.md): the prints people leave, the scorch under a fire and the wear a place has by its data, gathered every frame round the player and han... Main items: FeetRules, Step, Lies, Marks, Frames, run, FOLDER, ON_THE_GROUND_M.
 - `medbay.rs` (26): The medbay's engine half (2026-11-21, the operator's call on botulism; systems::medbay). Main items: is_medbay, publish, PAGE.
 - `member_rows.rs` (74): The member list's rows across a `full_user_list` (BUG-454, 2026-12-01). Main items: kept_across_full_list.
 - `mess_hall.rs` (216): THE MESS HALL SERVES (ship homes increment 6, lane 1D, docs/design/ship-homes-increment-6-plan.md 3.8): E at the mess hall's serving counter opens its card, which offers a free crew meal and drinki... Main items: Counter, Meal, walk_to_counter, card_offers_meal, nearest_counter_m, take_meal, fill_bottles, take_meal_at (+3 more).
@@ -2360,8 +2360,8 @@
 
 - `draw.rs` (576): THE PASSES OF MOVING WATER (2026-12-24, docs/design/water-effects.md, section 3).
 - `flight.rs` (133): How a thing thrown in a turning ring flies (2026-12-24, docs/design/water-effects.md). Main items: Fall.
-- `fountain.rs` (340): What a fountain is made of (`data/water/fountains.ron`) and what of it plays when (2026-12-24, docs/design/water-effects.md). Main items: PoolDef, Spout, Setup, Look, Fountains, Press, FILE.
-- `mod.rs` (341): MOVING WATER (2026-12-24, docs/design/water-effects.md): fountains, splashes and the pools they fall into. Main items: Fountain, MovingWater.
+- `fountain.rs` (429): What a fountain is made of (`data/water/fountains.ron`) and what of it plays when (2026-12-24, docs/design/water-effects.md). Main items: PoolDef, Spout, Wets, Setup, Look, Fountains, Press, Spot (+1 more).
+- `mod.rs` (356): MOVING WATER (2026-12-24, docs/design/water-effects.md): fountains, splashes and the pools they fall into. Main items: Fountain, MovingWater.
 - `pieces.rs` (154): The stored pieces of moving water (`data/water/pieces/*.water`): splashes and stretches of a jet that were worked out once in full by scripts/bake-water.js. Main items: Piece, Pieces, DIR, BIT.
 - `pool.rs` (312): THE POOL on the graphics card (2026-12-24, docs/design/water-effects.md, section 2): the grid it stands on, cut from its outline, and the steps assets/shaders/moving_water/10-pool.wgsl takes over it.
 - tests: `fountain_tests.rs`, `pool_tests.rs`, `tests.rs`

@@ -2,12 +2,15 @@
 // it. Save it while the game runs and the effect changes on the spot.
 //
 // The town square's fountain. How high it goes, how wide its pool is and how the water looks is
-// data/water/fountains.ron, under the name given here.
+// data/water/fountains.ron, under the name given here; its mist is a row of data/particles.ron.
 
 (
     lasts_s: 0.0,
     layers: [
         Water(fountain: "town"),
+        // Mist over the landing, and a little where the jet comes apart at its top.
+        Particles(effect: "fountain_mist", from: (0.0, 0.55, 0.0)),
+        Particles(effect: "fountain_mist", from: (0.0, 4.9, 0.0), amount: 0.25, size: 0.6, speed: 0.5),
     ],
     // The jet is shut and the pool lies still.
     still: Instead([

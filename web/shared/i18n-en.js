@@ -14802,6 +14802,7 @@ window.HOS_I18N_EN = {
       "fire": "Fire",
       "force_push": "Push",
       "fountain": "Fountain",
+      "fountain_mist": "Fountain mist",
       "frost": "Frost",
       "gravity_well": "Gravity well",
       "hallow": "Holy ground",

@@ -34,7 +34,7 @@ pub(super) struct Grid {
 }
 
 /// Whether the point lies in the outline (a ray to one side crosses it an odd number of times).
-fn inside(outline: &[(f32, f32)], x: f32, z: f32) -> bool {
+pub(super) fn inside(outline: &[(f32, f32)], x: f32, z: f32) -> bool {
     let mut odd = false;
     for (i, a) in outline.iter().enumerate() {
         let b = outline[(i + 1) % outline.len()];

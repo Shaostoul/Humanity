@@ -269,6 +269,26 @@
         color: [(0.7, 0.85, 0.95, 0.6), (0.8, 0.92, 1.0, 0.0)],
         picture: "bubble",
     ),
+    // The finest of what a fountain throws: too small to see as drops, it hangs in the air and catches the light.
+    "fountain_mist": (
+        spawn_rate: 16.0,
+        lifetime_min: 1.8,
+        lifetime_max: 3.6,
+        speed_min: 0.15,
+        speed_max: 0.7,
+        direction: (0.0, 1.0, 0.0),
+        spread_angle_deg: 75.0,
+        spawn_radius: 0.8,
+        gravity: (0.0, -0.22, 0.0), // it sinks a quarter of a metre a second, held up by the air
+        drag: 0.9,
+        swirl: 0.5,
+        swirl_m: 0.7,
+        size: [0.25, 0.6, 0.95, 1.2],
+        color: [(0.9, 0.95, 1.0, 0.0), (0.9, 0.95, 1.0, 0.055), (0.9, 0.95, 1.0, 0.03), (0.9, 0.95, 1.0, 0.0)],
+        picture: "puff",
+        spin: 0.05,
+        soft_m: 0.4,
+    ),
     "leaf_drift": (
         spawn_rate: 10.0,
         lifetime_min: 5.0,

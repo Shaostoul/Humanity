@@ -6,9 +6,9 @@
 //! as long as the spout runs. Where they land, a splash plays: the parts of one long landing, each 0.3 s of what
 //! it throws up, in an order drawn by chance. No piece follows itself, and each is turned some way of its own.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 
-use glam::{Quat, Vec3};
+use glam::{Quat, Vec2, Vec3};
 use serde::Deserialize;
 
 use super::flight::Fall;
@@ -51,11 +51,28 @@ pub struct Spout {
     pub drops_within_m: f32,
 }
 
+/// What is thrown past the pool wets the stone round it, spot by spot, and that dries again.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Wets {
+    /// What a spot looks like: a kind of data/marks/kinds.ron.
+    pub mark: String,
+    /// How many drops each spout's landing throws a second, and how far off they fall: two thirds of them within this.
+    pub drops_a_second: f32,
+    pub spread_m: f32,
+    /// How wide the rim round the pool is, and how high it stands over the fountain's foot. Past it is the floor.
+    pub rim_wide_m: f32,
+    pub rim_high_m: f32,
+    pub dry_s: f32,
+}
+
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Setup {
     pub pool: Option<PoolDef>,
     pub spouts: Vec<Spout>,
+    #[serde(default)]
+    pub wets: Option<Wets>,
 }
 
 /// How moving water is shown, wherever it is.
@@ -107,6 +124,12 @@ impl Fountains {
                 }
                 if !(p.bottom_m < p.level_m && p.level_m - p.bottom_m <= 20.0 && p.bottom_m.abs() <= 100.0) {
                     return Err(format!("{name}: a pool's level_m is over its bottom_m, by 20 metres at most"));
+                }
+            }
+            if let Some(w) = &s.wets {
+                let lengths = [w.spread_m, w.rim_wide_m, w.rim_high_m];
+                if lengths.iter().any(|n| !(0.0..=20.0).contains(n)) || !(0.1..=500.0).contains(&w.drops_a_second) || !(0.0..=600.0).contains(&w.dry_s) {
+                    return Err(format!("{name}: wets has 0.1 to 500 drops_a_second, lengths of 0 to 20 metres and is dry within 600 seconds"));
                 }
             }
             for s in &s.spouts {
@@ -178,6 +201,47 @@ pub struct Press {
     pub foam: f32,
 }
 
+/// A wet spot beside the pool.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Spot {
+    pub at: Vec3,
+    pub born: f64,
+    pub seed: u16,
+}
+
+/// How far a point lies outside a closed outline, metres; 0 within it.
+fn past(outline: &[(f32, f32)], x: f32, z: f32) -> f32 {
+    if super::pool::inside(outline, x, z) {
+        return 0.0;
+    }
+    let p = Vec2::new(x, z);
+    let edges = outline.iter().zip(outline.iter().cycle().skip(1));
+    let far = edges.map(|(a, b)| {
+        let (a, along) = (Vec2::from(*a), Vec2::from(*b) - Vec2::from(*a));
+        let part = ((p - a).dot(along) / along.length_squared().max(1e-12)).clamp(0.0, 1.0);
+        p.distance(a + along * part)
+    });
+    far.fold(f32::MAX, f32::min)
+}
+
+impl Wets {
+    /// The spots of what lands at `foot` between two moments.
+    fn fall(&self, spots: &mut VecDeque<Spot>, chance: &mut Chance, pool: Option<&PoolDef>, foot: Vec3, from: f64, to: f64) {
+        let mut waits = |by: f32| -(1.0 - chance.next()).max(1e-6).ln() * by;
+        let mut born = from + f64::from(waits(1.0 / self.drops_a_second));
+        while born < to {
+            let (off, turn) = (waits(self.spread_m), waits(100.0));
+            let (x, z) = (foot.x + off * turn.cos(), foot.z + off * turn.sin());
+            let past = pool.map_or(f32::MAX, |p| past(&p.outline, x, z));
+            if past > 0.0 {
+                let y = if past <= self.rim_wide_m { self.rim_high_m } else { 0.0 };
+                spots.push_back(Spot { at: Vec3::new(x, y, z), born, seed: (waits(1.0e4) as u32 % 65_536) as u16 });
+            }
+            born += f64::from(waits(1.0 / self.drops_a_second));
+        }
+    }
+}
+
 /// What a spout is at.
 #[derive(Clone, Debug, Default)]
 struct Stream {
@@ -197,6 +261,8 @@ pub(super) struct Playback {
     pub clock: f64,
     streams: Vec<Stream>,
     pub playing: Vec<Playing>,
+    /// The wet spots beside it, the oldest first.
+    pub spots: VecDeque<Spot>,
     chance: Chance,
 }
 
@@ -215,7 +281,20 @@ const FLIES_S: f32 = 12.0;
 
 impl Playback {
     pub(super) fn new(seed: u32) -> Self {
-        Self { clock: 0.0, streams: Vec::new(), playing: Vec::new(), chance: Chance::new(seed) }
+        Self { clock: 0.0, streams: Vec::new(), playing: Vec::new(), spots: VecDeque::new(), chance: Chance::new(seed) }
+    }
+
+    /// As if it had run for a long time: the stone round it is wet already.
+    pub(super) fn soak(&mut self, setup: &Setup, fall: &Fall) {
+        let Some(w) = &setup.wets else { return };
+        let level = setup.pool.as_ref().map_or(0.0, |p| p.level_m);
+        for s in &setup.spouts {
+            let (at, leaves) = (Vec3::from(s.at), Vec3::from(s.way).normalize_or(Vec3::Y) * s.speed_m_s);
+            if let Some(f) = fall.lands(at, leaves, level, FLIES_S) {
+                w.fall(&mut self.spots, &mut self.chance, setup.pool.as_ref(), fall.flies(at, leaves, f).0, self.clock - f64::from(w.dry_s), self.clock);
+            }
+        }
+        self.spots.make_contiguous().sort_by(|a, b| a.born.total_cmp(&b.born));
     }
 
     /// Go on by `dt`. `runs`: the spouts are open. Gives back what falls on the pool meanwhile, spread over that time.
@@ -230,7 +309,7 @@ impl Playback {
             let (jets, begins, lands, drops) = (named(&spout.jets), named(&spout.begins), named(&spout.lands), named(&spout.drops));
             let (at, leaves) = (Vec3::from(spout.at), Vec3::from(spout.way).normalize_or(Vec3::Y) * spout.speed_m_s);
             let flies = fall.lands(at, leaves, level, FLIES_S);
-            let (chance, playing) = (&mut self.chance, &mut self.playing);
+            let (chance, playing, spots) = (&mut self.chance, &mut self.playing, &mut self.spots);
             // ── The jet: stretch after stretch ──
             if let Some(first) = jets.first() {
                 let big = spout.wide_m / first.size_m;
@@ -295,9 +374,16 @@ impl Playback {
                     presses.push(blow(foot + off, 2.4 * spout.wide_m, m, fast, dt, fall.pull, look.press, look.foam));
                 }
             }
+            if let Some(w) = &setup.wets {
+                w.fall(spots, chance, setup.pool.as_ref(), foot, from.max(begin), to.min(end));
+            }
             if to > end + 0.4 {
                 s.lands = None;
             }
+        }
+        let dry_s = setup.wets.as_ref().map_or(0.0, |w| f64::from(w.dry_s));
+        while self.spots.front().is_some_and(|s| self.clock - s.born > dry_s) {
+            self.spots.pop_front();
         }
         let clock = self.clock;
         self.playing.retain(|p| clock - p.born < f64::from(p.shown_s) + 0.05);
@@ -329,6 +415,9 @@ impl Setup {
         for j in &mut s.spouts {
             j.at = (j.at.0 * size, j.at.1 * size, j.at.2 * size);
             (j.wide_m, j.drops_within_m, j.speed_m_s) = (j.wide_m * size, j.drops_within_m * size, j.speed_m_s * size.sqrt());
+        }
+        for w in &mut s.wets {
+            (w.spread_m, w.rim_wide_m, w.rim_high_m) = (w.spread_m * size, w.rim_wide_m * size, w.rim_high_m * size);
         }
         s
     }

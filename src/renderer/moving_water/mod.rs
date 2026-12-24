@@ -133,6 +133,9 @@ impl Standing {
         let setup = &setup.sized(f.size);
         let mut playback = Playback::new(f.id as u32 ^ (f.id >> 32) as u32);
         // It has been running for as long as anybody can remember.
+        if f.runs {
+            playback.soak(setup, &f.fall);
+        }
         for _ in 0..if f.runs { 160 } else { 0 } {
             playback.step(0.05, true, setup, look, &f.fall, &made.pieces);
         }
@@ -172,6 +175,18 @@ impl MovingWater {
     /// How a fountain sounds (engine/water_sound.rs).
     pub fn sound(&self) -> &humanity_core::audio::falling_water::Sound {
         &self.file.sound
+    }
+
+    /// The wet spots beside the fountains (engine/marks.rs), each with the kind of mark it is, its place and up in render
+    /// space, how many times that kind's own size, its seed, and how much of it is not dry yet, 0 to 1.
+    pub fn wet(&self) -> impl Iterator<Item = (&str, Vec3, Vec3, f32, u16, f32)> {
+        self.standing.iter().filter_map(|s| Some((s, s.setup.wets.as_ref()?, self.now.iter().find(|f| f.id == s.id)?))).flat_map(|(s, w, f)| {
+            let up = f.into.y_axis.truncate();
+            s.playback.spots.iter().map(move |p| {
+                let left = 1.0 - (s.playback.clock - p.born) as f32 / w.dry_s.max(0.01);
+                (w.mark.as_str(), f.into.transform_point3(p.at), up, s.size, p.seed, (1.6 * left).clamp(0.0, 1.0))
+            })
+        })
     }
 
     /// Whether a fountain is near enough to be drawn.

@@ -74,6 +74,36 @@ fn a_jet_leaves_without_a_gap_lands_when_it_falls_and_never_plays_the_same_twice
     assert!(p.playing.len() < 160, "{} pieces play at once", p.playing.len());
 }
 
+/// Drops past the pool wet the rim and the floor, never the water, and dry once it is shut.
+#[test]
+fn the_stone_round_a_fountain_is_wet_and_dries_when_it_is_shut() {
+    let (setup, look, all) = town();
+    let w = setup.wets.clone().expect("the town's fountain wets its rim");
+    let kinds = crate::renderer::surface_marks::MarkKind::parse(humanity_core::embedded_data::MARKS_KINDS_RON).unwrap();
+    assert!(kinds.iter().any(|k| k.id == w.mark), "no mark is called {}", w.mark);
+    let mut p = Playback::new(3);
+    p.soak(&setup, &ring());
+    for _ in 0..600 {
+        p.step(FRAME, true, &setup, &look, &ring(), &all);
+    }
+    let wet = p.spots.len();
+    assert!((40..200).contains(&wet), "{wet} spots");
+    let outline = &setup.pool.as_ref().unwrap().outline;
+    let (mut rim, mut floor) = (0, 0);
+    for s in &p.spots {
+        let past = past(outline, s.at.x, s.at.z);
+        assert!(past > 0.0, "a spot on the water, at {}", s.at);
+        assert_eq!(s.at.y, if past <= w.rim_wide_m { w.rim_high_m } else { 0.0 });
+        if past <= w.rim_wide_m { rim += 1 } else { floor += 1 }
+    }
+    assert!(rim > 10 && floor > 10, "{rim} on the rim and {floor} on the floor");
+    assert!(p.spots.iter().zip(p.spots.iter().skip(1)).all(|(a, b)| a.born <= b.born));
+    for _ in 0..(w.dry_s as usize + 6) * 10 {
+        p.step(0.1, false, &setup, &look, &ring(), &all);
+    }
+    assert!(p.spots.is_empty(), "{} spots are still wet", p.spots.len());
+}
+
 #[test]
 fn a_closed_spout_runs_dry_and_the_pool_is_left_alone() {
     let (setup, look, all) = town();
