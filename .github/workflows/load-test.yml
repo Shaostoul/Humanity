@@ -39,54 +39,38 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  tmp-relay:
-    name: TEMPORARY relay tests, then red
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    env:
-      CARGO_INCREMENTAL: 1
+  build:
+    name: TEMPORARY the second player against this relay
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - run: rustup toolchain install && rustc -V
-      - name: The breaks
+
+      - name: Install Rust (the version rust-toolchain.toml pins)
         run: |
-          cat > /tmp/red.js <<'BREAKS'
-          // Break the code in rounds (each break is caught by a different test), run, expect the named words, restore.
-          const fs = require("fs"), cp = require("child_process");
-          const ML = "src/relay/handlers/member_list.rs", GM = "src/relay/handlers/game_moves.rs", GI = "src/relay/handlers/game_interest.rs", MR = "crates/humanity-core/src/move_row.rs";
-          const native = null, core = null;
-          const relay = { args: ["test", "--lib", "--features", "relay", "--no-default-features"], rounds: [
-            { filter: ["each_person_is_sent_only_the_voice_rooms"], breaks: [
-              ["src/relay/relay.rs", "members_at = members_at.or_else(|| Some(crate::relay::handlers::member_list::again_at(&my_id)));", "let members = crate::relay::handlers::member_list::whole(&state_for_broadcast).await; let _ = ws_tx.send(Message::Text(serde_json::to_string(&members).unwrap().into())).await;", "the members once after several skips"],
-            ] },
-            { filter: ["each_person_is_sent_only_the_voice_rooms"], breaks: [
-              ["src/relay/relay.rs", "if members_at.is_some_and(|at| at <= Instant::now()) {", "if members_at.is_some_and(|at| at <= Instant::now()) { members_at = None; }\n            if false {", "the members once after several skips"],
-            ] },
-          ] };
-          let bad = 0;
-          for (const set of process.argv[2] === "native" ? [] : [relay]) for (const round of set.rounds) {
-            const good = new Map();
-            for (const [f, a, b] of round.breaks) {
-              const s = fs.readFileSync(f, "utf8");
-              if (!good.has(f)) good.set(f, s);
-              if (s.split(a).length !== 2) { console.log("NOT FOUND ONCE:", f, a.slice(0, 80)); bad++; continue; }
-              fs.writeFileSync(f, s.replace(a, () => b));
-            }
-            const r = cp.spawnSync("cargo", [...set.args, "--", ...round.filter], { encoding: "utf8", maxBuffer: 1 << 28 });
-            for (const [f, s] of good) fs.writeFileSync(f, s);
-            const out = r.stdout + r.stderr, built = !out.includes("could not compile");
-            console.log(out.split("\n").filter((l) => /^test result|^error|^ +--> |panicked at|FAILED$/.test(l)).slice(0, 60).join("\n"));
-            for (const [f, a, , says] of round.breaks) {
-              const red = out.includes(says);
-              if (!red) bad++;
-              console.log(!built ? "NOT TESTED, the break does not compile:" : red ? "RED  " : "GREEN!", says, "<-", a.trim().slice(0, 70));
-            }
-          }
-          process.exit(bad ? 1 : 0);
-          BREAKS
-      - run: node scripts/warnings-ratchet.js relay
-      - run: |
-          cargo test --lib --features relay --no-default-features --no-fail-fast -- each_person_is_sent_only_the_voice_rooms 2>&1 | grep -vE " \.\.\. ok$|^\s+(Compiling|Downloaded|Downloading)"
+          rustup toolchain install
+          rustc -V
+
+      # The deploy's own cache (deploy.yml, its build job), only read here.
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: deploy-relay-2204-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: deploy-relay-2204-${{ runner.arch }}-
+
+      - name: Build the relay
+        run: cargo build --release --features relay --no-default-features
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+
+      # A skipped test is not a passed one: said, and red.
+      - name: The second player
+        run: |
+          node --test --test-reporter=spec scripts/tests/second-player-relay.test.js | tee out.txt
+          grep -q "skipped 0" out.txt
         shell: bash
-      - if: success() || failure()
-        run: node /tmp/red.js relay
