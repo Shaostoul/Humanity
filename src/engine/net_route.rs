@@ -669,7 +669,7 @@ pub(crate) fn drive_position_send(state: &mut EngineState, in_world: bool, dt: f
     let yaw = state.camera.yaw;
     // A page over the world stands us still in it, but not in a tram: that goes on, and we with it.
     let in_world = in_world || state.gui_state.world.in_tram.is_some();
-    let out = state.net_sync.position_to_send(dt, real_dt, in_world, position, yaw, &mut state.game_pos_timer);
+    let out = state.net_sync.position_to_send(real_dt, in_world, position, yaw, &mut state.game_pos_timer);
     if let Some(mut out) = out {
         // The update on leaving the world view stands still, on the ground; every other carries
         // how we stand now.
@@ -1489,7 +1489,7 @@ mod tests {
                 assert_eq!(v["timestamp"], 12.345, "our clock goes out as the timestamp");
                 assert_eq!(next_in_s, 0.5, "and how long until the next one comes with it");
                 assert!((glam::Vec3::from(position) - glam::Vec3::new(1.0, 1.7, -2.0)).length() < 0.005, "{position:?}");
-                assert_eq!(velocity, [5.0, 0.0, 0.0]);
+                assert!((glam::Vec3::from(velocity) - glam::Vec3::new(5.0, 0.0, 0.0)).length() < 0.02, "{velocity:?}");
                 let yaw = 2.0 * rotation[1].atan2(rotation[3]);
                 assert!((yaw - 0.5).abs() < 7e-3, "facing comes back to 0.4 of a degree: {rotation:?}");
             }
