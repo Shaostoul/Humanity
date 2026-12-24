@@ -105,6 +105,7 @@ class Water {
     this.kind = new Uint8Array(n);
     this.row = new Int32Array(n);
     this.count = 0;
+    this.next = 1;
     this.room(1 << 16);
     this.p = f();
     this.stats = {};
@@ -114,6 +115,10 @@ class Water {
     const grow = (a) => { const b = new Float32Array(n); if (a) b.set(a.subarray(0, this.count)); return b; };
     this.x = grow(this.x); this.y = grow(this.y); this.z = grow(this.z);
     this.vx = grow(this.vx); this.vy = grow(this.vy); this.vz = grow(this.vz);
+    // Each particle's own number, so that one can be followed.
+    const name = new Int32Array(n);
+    if (this.name) name.set(this.name.subarray(0, this.count));
+    this.name = name;
     this.most = n;
   }
 
@@ -122,6 +127,18 @@ class Water {
     const i = this.count++;
     this.x[i] = x; this.y[i] = y; this.z[i] = z;
     this.vx[i] = vx; this.vy[i] = vy; this.vz[i] = vz;
+    this.name[i] = this.next++;
+  }
+
+  /** Take away the particles for which `which(place in the list)` is true. */
+  remove(which) {
+    let to = 0;
+    for (let p = 0; p < this.count; p++) {
+      if (which(p)) continue;
+      if (to !== p) for (const a of ['x', 'y', 'z', 'vx', 'vy', 'vz', 'name']) this[a][to] = this[a][p];
+      to++;
+    }
+    this.count = to;
   }
 
   /** Fill where `inside(x, y, z)` with water that moves as `speed(x, y, z)` says: eight particles a cell. */
@@ -477,6 +494,7 @@ class Water {
       px = px < e ? e : px > lx ? lx : px; py = py < e ? e : py; pz = pz < e ? e : pz > lz ? lz : pz;
       if (to !== p) {
         this.vx[to] = this.vx[p]; this.vy[to] = this.vy[p]; this.vz[to] = this.vz[p];
+        this.name[to] = this.name[p];
       }
       x[to] = px; y[to] = py; z[to] = pz;
       to++;
