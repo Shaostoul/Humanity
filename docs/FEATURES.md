@@ -4240,7 +4240,7 @@ ring on both sides, the glass roof's panes letting the sky and the sun through, 
 - **The ship's places** (crates/humanity-ship/src/ring_plots.rs): the homestead plots people can live on, every
   one beside Main Street on both its sides (112 on the steel ship since 2026-12-23, twelve until then; the odd
   rows' homes are the same home turned half round, facing the even rows' across their street;
-  data/ship/homes.ron names the columns), each with its street (the path round the ring) and
+  data/ship/homes.ron says how many columns), each with its street (the path round the ring) and
   front walk. A plot is named by its cell, `r0-32-0`, and a person reads its address, "1 Street 17"
   (crates/humanity-ship/src/home_cells.rs). The dozen nearest to where you are stand whole, and change as you walk
   (src/engine/surroundings.rs); the rest are copies that look the same from outside, for every homestead is one of fourteen

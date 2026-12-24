@@ -942,9 +942,8 @@ mod tests {
         let pod = HomePod::load(&data_dir()).expect("home_pod.ron");
         let mut before: Option<ShipStructure> = None;
         let mut draws = std::collections::BTreeSet::new();
-        for n in [1_i64, 3, 6] {
-            // Out from Main Street on both its sides.
-            let open = Homes { columns: (0..n).flat_map(|c| [c, -1 - c]).collect(), ..homes() };
+        for n in [1_u32, 3, 6] {
+            let open = Homes { columns: crate::home_cells::outward(2 * n), ..homes() };
             let clock = std::time::Instant::now();
             let ms = |t: std::time::Instant| t.elapsed().as_secs_f64() * 1000.0;
             let ship = of_plan(&plan, &data.rules, design.door, &shared, &open, &pod, &cell_designs(&data.rules)).expect("the ship");

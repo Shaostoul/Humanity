@@ -10,8 +10,8 @@
 //! The house numbers go up round the ring from Main Street, odd on the street's one side and even on the
 //! other, so number 503 is next door to Main Street on its other side.
 //!
-//! WHICH ARE OPEN (data/ship/homes.ron, [`Homes`]): the columns people can live in, any of the ring's. The two beside
-//! Main Street as shipped: every open home is held in a list still, so the rest open when a home is worked out from
+//! WHICH ARE OPEN (data/ship/homes.ron, [`Homes`]): so many columns of the ring, the nearest to Main Street first. The
+//! two beside it as shipped: every open home is held in a list still, so the rest open when a home is worked out from
 //! its cell (ship-generator.md section 11, F3). In an odd row the home stands turned half round (half_turn.rs).
 //!
 //! WHICH STAND AS THEMSELVES. A home standing whole has its rooms, its lamps, its doors and its garden, and
@@ -22,7 +22,7 @@
 
 use std::path::Path;
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer};
 
 /// The file, relative to the data dir.
 pub const HOMES_FILE: &str = "ship/homes.ron";
@@ -81,14 +81,24 @@ pub fn address_words(plot: &str) -> String {
 }
 
 /// data/ship/homes.ron.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Homes {
     /// The columns people can live in, counted round the ring from Main Street: 0 is the first past it, -1
-    /// the first before it.
+    /// the first before it. The file says how many (`outward`).
+    #[serde(deserialize_with = "columns_outward")]
     pub columns: Vec<i64>,
     /// How many homes stand as themselves, their rooms, doors and gardens and all: the nearest to where you are.
     pub stand: usize,
+}
+
+/// The nearest `n` columns to Main Street, one past it, one before it, and so on out.
+pub fn outward(n: u32) -> Vec<i64> {
+    (0..i64::from(n)).map(|k| if k % 2 == 0 { k / 2 } else { -1 - k / 2 }).collect()
+}
+
+fn columns_outward<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<i64>, D::Error> {
+    u32::deserialize(d).map(outward)
 }
 
 impl Homes {
@@ -165,5 +175,10 @@ mod tests {
         assert!(homes(&[252]).columns_of(252).is_err() && homes(&[-253]).columns_of(252).is_err());
         let data = Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
         assert_eq!(Homes::load(&data).expect("homes.ron").columns_of(252), Ok(vec![0, 251]));
+        // The file says how many: outward from Main Street, and 252 is every column of the ring once.
+        assert_eq!(outward(5), [0, -1, 1, -2, 2]);
+        let mut all = homes(&outward(252)).columns_of(252).expect("the whole ring");
+        all.sort_unstable();
+        assert_eq!(all, (0..252).collect::<Vec<u64>>());
     }
 }
