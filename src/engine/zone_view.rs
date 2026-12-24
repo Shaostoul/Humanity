@@ -418,7 +418,7 @@ fn files_stamp(data_dir: &std::path::Path) -> u64 {
             }
         }
     };
-    for rel in [ship_gen::RULES_FILE, ship_gen::ZONE_KINDS_FILE, ship_gen::SPACE_PROGRAM_FILE, humanity_ship::drums::DRUMS_FILE, humanity_ship::ship_looks::LOOKS_FILE, humanity_ship::ring_plots::SHARED_PLACES_FILE, humanity_ship::sunline::SUNLINE_FILE] {
+    for rel in [ship_gen::RULES_FILE, ship_gen::ZONE_KINDS_FILE, ship_gen::SPACE_PROGRAM_FILE, humanity_ship::drums::DRUMS_FILE, humanity_ship::ship_looks::LOOKS_FILE, humanity_ship::ring_plots::SHARED_PLACES_FILE, humanity_ship::home_cells::HOMES_FILE, humanity_ship::sunline::SUNLINE_FILE] {
         note(&data_dir.join(rel));
     }
     if let Ok(entries) = std::fs::read_dir(data_dir.join(ship_gen::ORDERS_DIR)) {
@@ -446,7 +446,8 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
     // Where the home's plot puts the ship. A ship asked for alone whose first ring is too small for
     // the shared places has no plots: it stands with its lowest floor line on home_at instead.
     let shared = humanity_ship::ring_plots::SharedPlaces::load(data_dir)?;
-    let at = match humanity_ship::ring_plots::frame(&plan, &drums, &data.rules, &shared) {
+    let homes = humanity_ship::home_cells::Homes::load(data_dir)?;
+    let at = match humanity_ship::ring_plots::frame(&plan, &drums, &data.rules, &shared, &homes) {
         Ok(at) => at,
         Err(_) if want_ship.is_some() => Drums::ring_at_origin(&plan) + DVec3::new(drums.home_at.0, drums.home_at.1, drums.home_at.2),
         Err(e) => return Err(e),

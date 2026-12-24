@@ -581,7 +581,7 @@ mod tests {
     /// increment 4: "the Commons is the ship's air, not InsideHome".
     ///
     /// The places are read off the ship since it is generated (2026-12-18): the Commons where a
-    /// guest arrives, a spot inside the home on p1 and 30 m over it. (On the seed ship they were
+    /// guest arrives, a spot inside the home on r0-32-0 and 30 m over it. (On the seed ship they were
     /// (80, 1.7, 60), (26, 1.7, 40) and (26, 30, 40).) Since 2026-12-22 the home's garden, under no
     /// roof of its own, is the ship's air too: seen red that day with the home counted as sealed, "the open
     /// garden, left: InsideHome, right: InShip".
@@ -589,12 +589,12 @@ mod tests {
     fn the_commons_breathes_the_ships_air_not_the_homes() {
         use glam::Vec3;
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship");
+        let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship");
         let air = ship.air_spaces();
         let commons = ship.guest_spawn().expect("the ship has a Commons");
         let w = whereabouts(Some(&air), true, commons);
         assert_eq!(w, Whereabouts::InShip, "the Commons is the ship's air, not {w:?}");
-        let p1 = ship.home_plot().expect("the home stands on p1");
+        let p1 = ship.home_plot().expect("the home stands on r0-32-0");
         let on_p1 = |x: f32, z: f32| Vec3::new(p1.origin.0 + x, p1.origin.1 + 1.7, p1.origin.2 + z);
         assert_eq!(whereabouts(Some(&air), true, on_p1(10.0, 17.0)), Whereabouts::InShip, "the open garden");
         let inside = on_p1(31.5, 36.5);
@@ -617,7 +617,7 @@ mod tests {
     /// tread at x 36.5 to 36.8, z 38.65; ladder-1 left the plant room for the service way beside
     /// the elevator, its climber 0.5 m north of it under the hatch into the lift lobby.
     ///
-    /// Since 2026-12-18 on the frozen two-storey homestead (test_homes.rs), the home on p1 of its
+    /// Since 2026-12-18 on the frozen two-storey homestead (test_homes.rs), the home on r0-32-0 of its
     /// world at the origin: the shipped homestead until then, which since is the one-storey home on
     /// the ring.
     #[test]

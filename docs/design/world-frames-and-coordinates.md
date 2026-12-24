@@ -284,7 +284,7 @@ restored riding.
   the home stands now (`home_plot::carry_saved_pieces`).
 - **Co-presence** positions are f32 ship metres. The game joins a shared world only while aboard, never
   from a planet or dev travel, "where its camera is not in ship metres" (`home_plot.rs` module docs).
-- A **guest's home put away** stands at (-1000, -200, 0) ship metres, "inside the 2 km where f32 still
+- A **guest's home put away** stands at (-1500, -200, 0) ship metres, "inside the 2 km where f32 still
   resolves a tenth of a millimetre" (`ship_structure.rs`, `HOME_AWAY_ORIGIN`).
 - Proximity systems read a **home-local camera**, `camera.position - station_off`, from the data store
   key `camera_position` (`frame_look_env.rs`).

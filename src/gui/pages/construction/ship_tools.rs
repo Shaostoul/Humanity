@@ -788,13 +788,13 @@ mod tests {
     use crate::gui::screen_surface::find_text_in_shapes;
 
     /// One headless frame of the Plots and Districts panel in a plain panel, with `events`. Tall
-    /// enough for the whole panel with the twelve shipped plots open (2026-10-04: at 1400 px the
+    /// enough for the whole panel with the shipped plots open (2026-10-04: at 1400 px the
     /// "Add plot" button below them was clipped and not drawn; in the game the panel sits in the
-    /// Construction page's scrolling side column, construction.rs `hs_left_scroll`). 9000 px since
-    /// ship homes increment 6 put sixteen cabin plots in the list too.
+    /// Construction page's scrolling side column, construction.rs `hs_left_scroll`). 30,000 px since the
+    /// ring's 56 homes (2026-12-23).
     fn frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<egui::Event>) -> egui::FullOutput {
         let input = egui::RawInput {
-            screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(900.0, 9000.0))),
+            screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(900.0, 30_000.0))),
             events,
             ..Default::default()
         };
@@ -816,14 +816,14 @@ mod tests {
     /// The Plots and Districts panel is the in-app control the critic found missing in 1a, so it
     /// is proven the way a player meets it, drawn and clicked, not just built: outside the Dev
     /// mode it is not there at all; in the Dev mode "Plots (28)" opens to the shipped plots, yours
-    /// marked, and "Add plot" really adds a plot (a copy of the last of your home's kind, p12, past
+    /// marked, and "Add plot" really adds a plot (a copy of the last of your home's kind, past
     /// it) and asks for a rebuild; "Districts (13)" opens to the districts. Red check, run: the
     /// panel with its early `return` for the Dev mode removed draws "Plots (2)" in Normal mode and
     /// fails the first assertion (the ship had two plots then; twelve since 2026-10-04, and 28
     /// since ship homes increment 6 added sixteen cabins after the homesteads, which is why
     /// "Add plot" copies the last plot of your home's kind: the last plot is a cabin, whose hall is
     /// full; 50 with the room program's h1, o1 and Row Street's r1 to r20 from 2026-11-13 until the
-    /// draft homes were deleted on 2026-12-11). Since 2026-12-18 the counts, p1's door lat and the
+    /// draft homes were deleted on 2026-12-11). Since 2026-12-18 the counts, r0-32-0's door lat and the
     /// copy's place are read off the generated ship (the seed ship's "Plots (28)", "Districts
     /// (13)", lat 40.0 and p13 at (0, 0, 1188) until then).
     #[test]
@@ -841,12 +841,12 @@ mod tests {
         // The words as the panel draws them, by key, and what Add plot will add.
         let ship = state.build.ship_structure.as_ref().unwrap();
         let (plots, districts) = (ship.plots.len(), ship.districts.len());
-        let p1 = ship.plots.iter().find(|p| p.id == "p1").expect("the ship has p1").clone();
+        let p1 = ship.plots.iter().find(|p| p.id == "r0-32-0").expect("the ship has r0-32-0").clone();
         let like = ship.plots.iter().rev().find(|p| p.kind == "homestead").expect("a homestead plot").clone();
         let (new_id, new_origin) = (ship.unique_plot_id(), (like.origin.0, like.origin.1, like.origin.2 + like.size.2 + 10.0));
         let first_district = ship.districts.first().map(|d| d.id.clone());
         let plots_28 = tf("construction.ship_tools.plots_title", &[("count", &plots)]);
-        let yours = format!("p1  homestead  {}  {}", t("construction.ship_tools.plot_yours"), t("construction.ship_tools.plot_offline"));
+        let yours = format!("r0-32-0  homestead  {}  {}", t("construction.ship_tools.plot_yours"), t("construction.ship_tools.plot_offline"));
         let lat_40 = tf("construction.ship_tools.door_lat", &[("lat", &format!("{:.1}", p1.door.lat))]);
         let districts_13 = tf("construction.ship_tools.districts_title", &[("count", &districts)]);
 
@@ -858,7 +858,7 @@ mod tests {
         click(&ctx, &theme, &mut state, &plots_28);
         let out = frame(&ctx, &theme, &mut state, Vec::new());
         assert!(find_text_in_shapes(&out.shapes, &yours).is_some(), "your plot, marked");
-        assert!(find_text_in_shapes(&out.shapes, &lat_40).is_some(), "p1's door lat, shown");
+        assert!(find_text_in_shapes(&out.shapes, &lat_40).is_some(), "r0-32-0's door lat, shown");
         state.build.construction_structure_dirty = false;
         click(&ctx, &theme, &mut state, t("construction.ship_tools.add_plot"));
         let ship = state.build.ship_structure.as_ref().unwrap();

@@ -266,7 +266,7 @@ function routeLegs(P) {
     // down the home lift to the pod's workbench and back up. The walk heads only for the guide's ring.
     { id: "guided_to_the_commons", place: P.front, floor: 0, yaw: 0, steps: [guide("zone:commons", 90)] },
     { id: "guided_down_to_the_pod", place: P.front, floor: 0, yaw: 0, steps: [guide("thing:pod_workbench", 90)] },
-    { id: "guided_back_up", steps: [guide("home:p1", 90)] },
+    { id: "guided_back_up", steps: [guide("home:r0-32-0", 90)] },
   ];
 }
 

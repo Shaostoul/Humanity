@@ -14,8 +14,8 @@ binding question the same day (section 3). Planet trees can use the same baker l
 The gardens are drawn as real plant meshes at two levels: near within 30 m and far (a quarter of
 each bed's clumps, every tree) out to 72 m (`src/engine/plot_gardens.rs`; the reaches `humanity_ship::gardens::NEAR_M` and `FAR_M`). Past
 72 m a garden is its ground only, soil and grass with nothing standing on it. The steel ship's
-twelve plots stand in one line along its axis, 74 m apart, so from any home ten of the eleven other
-gardens are bare: from p1 the farthest is about 590 m away, where a 2.5 m tree is still 4 px tall
+twelve plots (56 since 2026-12-23) stood in one line along its axis, 74 m apart, so from any home ten of the eleven
+other gardens were bare: from the middle one the farthest was about 590 m away, where a 2.5 m tree is still 4 px tall
 and the rows of trees over the fences are what the eye expects to see.
 
 What a 2030 release draws there, the review found, is an **impostor**: a picture of the real plant,

@@ -470,9 +470,11 @@ impl ShipPlaces {
         // A zone whose purpose is "corridor" (Row Street's alleys, 2026-11-13) is a way through, not a
         // place: it is not listed, and the zones it joins are joined to each other through it.
         // A tram's hall or platform is the way to the line, which the places it runs between tell.
+        // A street in several parts (one each side of Main Street) is one place, its first part.
         let stop = |z: &humanity_ship::ship_structure::ShipZone| ship.is_tram_stop(&z.id);
         let passage = |z: &humanity_ship::ship_structure::ShipZone| z.is_passage() || stop(z);
-        let zones = ship.zones.iter().filter(|z| z.id != HOME_ZONE_ID && !z.is_home_pod() && !passage(z)).map(label).collect();
+        let first_part = |z: &humanity_ship::ship_structure::ShipZone| humanity_ship::room_types::whole_room(&z.id) == z.id;
+        let zones = ship.zones.iter().filter(|z| z.id != HOME_ZONE_ID && !z.is_home_pod() && !passage(z) && first_part(z)).map(label).collect();
         // Every way between two zones: a corridor, or two zones open to each other where they touch
         // (`ShipStructure::open_span_joins`), each pair once, the home left out.
         let mut links: Vec<(usize, usize)> = Vec::new();

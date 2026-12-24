@@ -1,11 +1,12 @@
 // FROZEN 2026-12-18: the test world of the two-storey homestead (tests/fixtures/homes/
-// two_storey_homestead.ron). Its plot p1 and the Commons it opens into are byte copies of plot p1
+// two_storey_homestead.ron). Its plot and the Commons it opens into are byte copies of plot p1
 // and zone "commons" of the seed ship mothership-1 (data/blueprints/ship_structure.ron as it stood
 // at 047595262, deleted on the operator's yes of 2026-12-18); the seed ship's streets, cabins,
 // other plots and districts are left out. The game never reads this file: the tests of a taller
 // home that need a ship round it (sight through the front door's corridor, the walk in from the
 // Commons, the storeys as the world loads them) assemble it with `test_homes::two_storey_ship`.
-// Never edit what it holds, or the positions those tests pin stop meaning anything.
+// Never edit what it holds, or the positions those tests pin stop meaning anything. (Its plot is named
+// r0-32-0, the ring's first home, since 2026-12-23, when a plot came to be named by its cell; the name alone.)
 
 (
     zones: [
@@ -937,7 +938,7 @@
     corridors: [],
     plots: [
         (
-            id: "p1",
+            id: "r0-32-0",
             kind: "homestead",
             origin: (0.0, 0.0, 0.0),
             size: (55.0, 6.0, 89.0),
@@ -951,7 +952,7 @@
             ),
         ),
     ],
-    default_plot: Some("p1"),
+    default_plot: Some("r0-32-0"),
     districts: [],
     id: "two-storey-fixture",
 )

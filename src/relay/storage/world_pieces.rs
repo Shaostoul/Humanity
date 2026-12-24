@@ -15,7 +15,7 @@
 //!
 //! - `world_id` is the ship's id from the ship file, as `game_plots` keeps it, so a later fleet
 //!   of ships keeps one set of pieces per ship.
-//! - `frame` is where the piece is kept (crates/humanity-ship/src/build_frames.rs): a plot, `plot:p3`, or one of
+//! - `frame` is where the piece is kept (crates/humanity-ship/src/build_frames.rs): a plot, `plot:r0-38-0`, or one of
 //!   the ship's shared spaces, `zone:commons`. The pose is measured from that frame's corner.
 //! - The pose columns hold what the relay kept after its checks
 //!   (systems/construction/shared.rs `pose_in_frame`): the canonical pose, on the grid, turned a
@@ -47,7 +47,7 @@ use rusqlite::params;
 pub struct NewPiece {
     /// The ship's id (the ship file's), as `game_plots` keeps it.
     pub world_id: String,
-    /// The frame it is kept in: `plot:p3`, `zone:commons` (crates/humanity-ship/src/build_frames.rs).
+    /// The frame it is kept in: `plot:r0-38-0`, `zone:commons` (crates/humanity-ship/src/build_frames.rs).
     pub frame: String,
     /// Which blueprint (data/blueprints/basic.ron).
     pub blueprint_id: String,
@@ -221,7 +221,7 @@ impl Storage {
 mod tests {
     use super::*;
 
-    /// A wood wall on p1 of the first ship, built by `owner`, turned a quarter (x and w of the
+    /// A wood wall on r0-32-0 of the first ship, built by `owner`, turned a quarter (x and w of the
     /// quaternion are 0.70710677, a number with no short decimal form, to prove the pose comes
     /// back to the bit).
     fn wall(world: &str, frame: &str, owner: &str) -> NewPiece {
@@ -253,7 +253,7 @@ mod tests {
     #[test]
     fn pieces_round_trip_and_ids_are_never_reused() {
         let path = humanity_core::test_temp::db("world_pieces_ids");
-        let first_wall = wall("mothership-1", "plot:p1", "did:hum:ann");
+        let first_wall = wall("mothership-1", "plot:r0-32-0", "did:hum:ann");
         let second_wall = NewPiece { position: [50.5, 0.1, 36.0], ..first_wall.clone() };
         let (first, second) = {
             let db = Storage::open(&path).expect("open");
@@ -277,32 +277,32 @@ mod tests {
     }
 
     /// WHAT STANDS ON A PLOT GOES WITH THE PLOT, AND WHAT AN ACCOUNT BUILT GOES WITH THE
-    /// ACCOUNT: giving back p1 of one ship takes down every piece on it, whoever built it, and
-    /// nothing else (not p1 of another ship, not the next plot); erasing an account takes down
+    /// ACCOUNT: giving back r0-32-0 of one ship takes down every piece on it, whoever built it, and
+    /// nothing else (not r0-32-0 of another ship, not the next plot); erasing an account takes down
     /// what it built on every ship, and nobody else's pieces.
     ///
     /// Seen red 2026-10-05 with the WHERE on world_id removed from
     /// `delete_world_pieces_in_frame`: "giving back p1 of one ship takes down the three pieces on
-    /// it / left: 4 / right: 3" (p1 of the other ship went too).
+    /// it / left: 4 / right: 3" (r0-32-0 of the other ship went too).
     #[test]
     fn pieces_of_a_frame_and_of_an_owner_go_together() {
         let db = Storage::open_temp("world_pieces_groups");
         let (one, two) = ("mothership-1", "mothership-2");
         let insert = |world: &str, frame: &str, owner: &str| db.insert_world_piece(&wall(world, frame, owner)).unwrap();
-        let ann_1 = insert(one, "plot:p1", "did:hum:ann");
-        let ann_2 = insert(one, "plot:p1", "did:hum:ann");
+        let ann_1 = insert(one, "plot:r0-32-0", "did:hum:ann");
+        let ann_2 = insert(one, "plot:r0-32-0", "did:hum:ann");
         // Bea's piece on Ann's plot (a household permit), and one on her own.
-        let bea_on_ann = insert(one, "plot:p1", "did:hum:bea");
-        let bea_own = insert(one, "plot:p2", "did:hum:bea");
-        // Ann holds p1 on the second ship too; Cal built in its Commons.
-        let ann_other_ship = insert(two, "plot:p1", "did:hum:ann");
+        let bea_on_ann = insert(one, "plot:r0-32-0", "did:hum:bea");
+        let bea_own = insert(one, "plot:r0-30-0", "did:hum:bea");
+        // Ann holds r0-32-0 on the second ship too; Cal built in its Commons.
+        let ann_other_ship = insert(two, "plot:r0-32-0", "did:hum:ann");
         let cal = insert(two, "zone:commons", "did:hum:cal");
         assert_eq!(ids(&db, one), vec![ann_1, ann_2, bea_on_ann, bea_own]);
 
-        let went = db.delete_world_pieces_in_frame(one, "plot:p1").unwrap();
-        assert_eq!(went, 3, "giving back p1 of one ship takes down the three pieces on it / left: {went} / right: 3");
+        let went = db.delete_world_pieces_in_frame(one, "plot:r0-32-0").unwrap();
+        assert_eq!(went, 3, "giving back r0-32-0 of one ship takes down the three pieces on it / left: {went} / right: 3");
         assert_eq!(ids(&db, one), vec![bea_own], "the next plot keeps its piece");
-        assert_eq!(ids(&db, two), vec![ann_other_ship, cal], "p1 of the other ship keeps its piece");
+        assert_eq!(ids(&db, two), vec![ann_other_ship, cal], "r0-32-0 of the other ship keeps its piece");
 
         let went = db.delete_world_pieces_of_owner("did:hum:ann").unwrap();
         assert_eq!(went, 1, "Ann's erase takes her last piece, on the other ship");
@@ -333,7 +333,7 @@ mod tests {
         let db = Storage::open(&path).unwrap_or_else(|e| panic!("the previous code's database opens: {e:?}"));
         assert!(db.role_def("admin").can_edit_ship, "the built-in Admin role has the ship-editing rank");
         assert!(!db.role_def("verified").can_edit_ship, "and Verified does not");
-        let id = db.insert_world_piece(&wall("mothership-1", "plot:p1", "did:hum:ann")).expect("world_pieces takes a piece");
+        let id = db.insert_world_piece(&wall("mothership-1", "plot:r0-32-0", "did:hum:ann")).expect("world_pieces takes a piece");
         assert_eq!(ids(&db, "mothership-1"), vec![id], "and keeps it");
     }
 }

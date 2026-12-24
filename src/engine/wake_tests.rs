@@ -36,7 +36,7 @@ fn ship_on(plot: &str) -> ShipStructure {
 /// household since 2026-12-18), laid out in the shipped one-storey home.
 const SHIPPED_HOUSEHOLD: &str = "home_cell.ron";
 
-/// The two-storey test world (`humanity_ship::test_homes::two_storey_ship`: the acre on p1 at the
+/// The two-storey test world (`humanity_ship::test_homes::two_storey_ship`: the acre on r0-32-0 at the
 /// origin and the Commons) with General Services added where the seed ship stood it (its corner at
 /// x 182, z 93; its body is the shipped one, data/ship/shared_places.ron). The acre's households
 /// (`TWO_STOREY_HOUSEHOLDS`, home.ron and home_solo.ron) are laid out in its rooms and merge the
@@ -53,13 +53,13 @@ fn two_storey_with_general_services() -> ShipStructure {
 }
 
 /// Every (what, world, household) the tests below wake in: the acre's two households in the
-/// two-storey world, and the shipped household on the shipped world's p1.
+/// two-storey world, and the shipped household on the shipped world's r0-32-0.
 fn every_home() -> Vec<(String, ShipStructure, &'static str)> {
     let mut out: Vec<(String, ShipStructure, &'static str)> = humanity_ship::test_homes::TWO_STOREY_HOUSEHOLDS
         .iter()
         .map(|file| (format!("{} with {file}", humanity_ship::test_homes::TWO_STOREY_KIND), two_storey_with_general_services(), *file))
         .collect();
-    out.push((format!("the shipped homestead on p1 with {SHIPPED_HOUSEHOLD}"), ship_on("p1"), SHIPPED_HOUSEHOLD));
+    out.push((format!("the shipped homestead on r0-32-0 with {SHIPPED_HOUSEHOLD}"), ship_on("r0-32-0"), SHIPPED_HOUSEHOLD));
     out
 }
 
@@ -182,7 +182,7 @@ fn you_wake_outside_the_pod_not_inside_it() {
 /// household since 2026-12-18; the seed ship's acre with home.ron before.)
 #[test]
 fn a_guest_wakes_in_general_services() {
-    let away = ship_on("p1").put_home_away().expect("the home is put away");
+    let away = ship_on("r0-32-0").put_home_away().expect("the home is put away");
     let all = respawners::respawners_in(&away, &machines(SHIPPED_HOUSEHOLD));
     let places = places_on(&away, &all);
     let ids: Vec<&str> = places.iter().map(|w| w.place.as_str()).collect();
@@ -196,13 +196,13 @@ fn a_guest_wakes_in_general_services() {
 }
 
 /// The home's pod goes to the relay in plot-local metres, its floor included, so a pod upstairs
-/// is woken at upstairs on whichever plot the relay holds: the shipped home on p2 (off the origin,
-/// so plot-local is not world), and the two-storey home's pod upstairs (its only plot, p1, is at the
-/// origin). Until 2026-12-18 both were the seed ship's acre on p2.
+/// is woken at upstairs on whichever plot the relay holds: the shipped home on r0-30-0 (off the origin,
+/// so plot-local is not world), and the two-storey home's pod upstairs (its only plot, r0-32-0, is at the
+/// origin). Until 2026-12-18 both were the seed ship's acre on r0-30-0.
 #[test]
 fn the_home_pod_goes_to_the_relay_plot_local_with_its_floor() {
     let two_storey = humanity_ship::test_homes::two_storey_ship();
-    for (what, ship, file, floor) in [("the shipped homestead on p2", ship_on("p2"), SHIPPED_HOUSEHOLD, 0.0), ("the two-storey homestead on p1", two_storey, "home.ron", 3.0)] {
+    for (what, ship, file, floor) in [("the shipped homestead on r0-30-0", ship_on("r0-30-0"), SHIPPED_HOUSEHOLD, 0.0), ("the two-storey homestead on r0-32-0", two_storey, "home.ron", 3.0)] {
         let places = places_on(&ship, &respawners::respawners_in(&ship, &machines(file)));
         let home = places.iter().find(|w| w.is_home()).unwrap();
         let field = join_field(Some(&ship), home).expect("a field");

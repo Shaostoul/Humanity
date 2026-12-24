@@ -289,7 +289,7 @@ mod tests {
     }
 
     /// THE CREW ARE IN VIEW ONLY NEAR THEM: with a 50 m view, a player at the door of a plot far
-    /// from the shared places (p2's on the seed ship; since 2026-12-18 the last plot's, at the far
+    /// from the shared places (r0-30-0's on the seed ship; since 2026-12-18 the last plot's, at the far
     /// end of the generated ship) is sent no crew member in their welcome (every one works a shared
     /// place, more than 60 m off) but is sent themselves and every thing that does not move;
     /// walking into the Commons (to where a guest arrives) brings the crew into view, each sent
@@ -332,7 +332,7 @@ mod tests {
     ///     not sent each other;
     ///   - every plot's door and the doors of the plots either side of it (99 m apart) are in
     ///     each other's view: a household sees its neighbours come and go;
-    ///   - the Commons (where a guest arrives) and the doors of p1 and p2 are in each other's
+    ///   - the Commons (where a guest arrives) and the doors of r0-32-0 and r0-30-0 are in each other's
     ///     view, which the co-presence rig's walker at home relies on to see the game in the
     ///     Commons.
     ///
@@ -340,9 +340,9 @@ mod tests {
     /// corners aboard, zone street-1 at [75, 4, 195] and plot p1 at [0, 0, 0], are 209.0 m apart:
     /// inside the 300 m it takes to go out of view, so everyone aboard still sees everyone".
     ///
-    /// Since 2026-12-18 the ship is generated (crates/humanity-ship/src/ring_plots.rs): the twelve
-    /// plots stand along the ship's length, each on a street of its own off Main Street (the spine),
-    /// so a plot's neighbours are the plots beside it ALONG THE LENGTH (the ship file lists them
+    /// Since 2026-12-18 the ship is generated (crates/humanity-ship/src/ring_plots.rs): the
+    /// plots stand along the ship's length, on streets off Main Street (the spine; on both its sides since
+    /// 2026-12-23), so a plot's neighbours are the plots beside it ALONG THE LENGTH (the ship file lists them
     /// nearest the middle first, alternating fore and aft); and the cabins are gone with the seed
     /// ship, so only homesteads neighbour each other.
     #[test]
@@ -401,7 +401,7 @@ mod tests {
             (p.id.clone(), ShipStructure::plot_spawn(p, design))
         };
         let doors: Vec<(String, glam::Vec3)> = ship.plots.iter().filter(|p| p.kind == "homestead").map(door_of).collect();
-        assert!(doors.len() >= 12, "the twelve plots: {}", doors.len());
+        assert!(doors.len() >= 12, "the homes: {}", doors.len());
         let mut along = doors.clone();
         along.sort_by(|a, b| a.1.x.total_cmp(&b.1.x));
         for w in along.windows(2) {
@@ -416,7 +416,7 @@ mod tests {
             world.despawn_player("e11e0d0b");
         }
         // The Commons and the two doors nearest it (the first two plots' until 2026-12-19, when the
-        // plots came to stand one a 74 m pair and p2 is 340 m from the Commons).
+        // plots came to stand one a 74 m pair and r0-30-0 is 340 m from the Commons).
         let commons = ship.guest_spawn().expect("the ship has a Commons");
         let mut nearest = doors.clone();
         nearest.sort_by(|a, b| a.1.distance(commons).total_cmp(&b.1.distance(commons)));
@@ -440,14 +440,14 @@ mod tests {
     /// a player's own entry keeps it.
     ///
     /// Seen red 2026-10-04 on the code before the fix: "a's welcome says where b lives: {...,
-    /// \"current_quest\":{... \"home_plot\":\"p2\" ...}, ..., \"home_plot\":{\"id\":\"p2\",
+    /// \"current_quest\":{... \"home_plot\":\"r0-30-0\" ...}, ..., \"home_plot\":{\"id\":\"r0-30-0\",
     /// \"origin\":[0.0,0.0,99.0],\"size\":[55.0,3.0,89.0]}, ..., \"name\":\"Bea\", ...}".
     #[test]
     fn nobody_is_told_who_lives_where() {
         let mut world = GameWorld::new();
         let a = world.spawn_player("e11e00f1", [53.5, 1.7, 40.5]);
         let b = world.spawn_player("e11e00f2", [53.5, 1.7, 139.5]);
-        let (p1, p2) = (world.ship_plots.plot("p1").cloned().expect("p1"), world.ship_plots.plot("p2").cloned().expect("p2"));
+        let (p1, p2) = (world.ship_plots.plot("r0-32-0").cloned().expect("r0-32-0"), world.ship_plots.plot("r0-30-0").cloned().expect("r0-30-0"));
         world.set_home_plot(a, Some(&p1));
         world.set_home_plot(b, Some(&p2));
         if let Some(o) = world.entities.get_mut(&b).and_then(|e| e.components.as_object_mut()) {
@@ -460,7 +460,7 @@ mod tests {
         let theirs = snap.iter().find(|s| s.entity_id == b).expect("b is in a's welcome");
         assert!(!says_where(&theirs.components), "a's welcome says where b lives: {}", theirs.components);
         let own = snap.iter().find(|s| s.entity_id == a).expect("a is in their own welcome");
-        assert!(own.components.get("home_plot").is_some_and(|p| p["id"] == "p1"), "a's own entry keeps their plot");
+        assert!(own.components.get("home_plot").is_some_and(|p| p["id"] == "r0-32-0"), "a's own entry keeps their plot");
         let came = world.entity_entry_json(b).expect("b's entry");
         assert!(!says_where(&came["components"]), "game_in_view says where b lives: {}", came["components"]);
         assert_eq!(came["components"]["name"], "Bea", "their name is still said");

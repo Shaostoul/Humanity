@@ -490,11 +490,11 @@ mod tests {
         }
     }
 
-    /// The shipped ship with the shipped homestead on its default plot p1, as the game assembles
+    /// The shipped ship with the shipped homestead on its default plot r0-32-0, as the game assembles
     /// it (`ShipStructure::load_and_assemble_shipped`: the generated ship since 2026-12-18).
     fn shipped_ship() -> ShipStructure {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles at p1")
+        ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles at r0-32-0")
     }
 
     /// The shipped ship, assembled the way the game does it (`shipped_ship`, `generate_meshes`,

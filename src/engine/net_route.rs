@@ -1034,7 +1034,7 @@ mod tests {
         );
         assert!(body.contains("crate::engine::shared_build::on_welcome(state, &v)"), "the welcome arm never tells engine::shared_build");
 
-        // A game with its home on p1, in a shared world, welcomed.
+        // A game with its home on r0-32-0, in a shared world, welcomed.
         let reg = BlueprintRegistry::from_ron(include_bytes!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/blueprints/basic.ron"))).unwrap();
         let size = reg.get("wood_wall").unwrap().size;
         let mut data = humanity_core::hot_reload::data_store::DataStore::new();
@@ -1044,7 +1044,7 @@ mod tests {
         let mut world = hecs::World::new();
         let mut gui = crate::gui::GuiState::default();
         let dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        gui.build.ship_structure = Some(humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&dir, Some("p1")).unwrap());
+        gui.build.ship_structure = Some(humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&dir, Some("r0-32-0")).unwrap());
         gui.world_people.copresence_active = true;
         let mut sb = SharedBuild::default();
         welcome(&mut Ctx { sb: &mut sb, world: &mut world, data: &data, gui: &mut gui }, &serde_json::json!({ "type": "game_welcome" }));
@@ -1057,15 +1057,15 @@ mod tests {
         };
         let wall = |id: u64| Piece { piece_id: id, blueprint_id: "wood_wall".into(), position: [20.0 + id as f32, 0.0, 20.0], rotation: [0.0, 0.0, 0.0, 1.0], scale: size, placed_at: 0.0, mine: false };
         let t = 1_759_500_000.0;
-        assert!(route(&FromRelay::Pieces { frame: "plot:p2".into(), seq: 1, server_time: t, part: 1, parts: 1, pieces: vec![wall(1)] }));
-        assert!(route(&FromRelay::Built { frame: "plot:p2".into(), seq: 2, server_time: t, piece: wall(2), req_id: None }));
-        assert!(route(&FromRelay::Unbuilt { frame: "plot:p2".into(), seq: 3, piece_id: 1, req_id: None }));
+        assert!(route(&FromRelay::Pieces { frame: "plot:r0-30-0".into(), seq: 1, server_time: t, part: 1, parts: 1, pieces: vec![wall(1)] }));
+        assert!(route(&FromRelay::Built { frame: "plot:r0-30-0".into(), seq: 2, server_time: t, piece: wall(2), req_id: None }));
+        assert!(route(&FromRelay::Unbuilt { frame: "plot:r0-30-0".into(), seq: 3, piece_id: 1, req_id: None }));
         drop(route);
         let ids: Vec<u64> = world.query::<&SharedPiece>().iter().map(|k| k.piece_id).collect();
         assert_eq!(ids, vec![2], "the list drew 1, the build put up 2, the take-down took 1 down");
 
         // A build of ours, sent, then refused: what it spent comes back.
-        let intent = SharedBuildIntent { frame: "plot:p1".into(), blueprint_id: "wood_wall".into(), pose: humanity_core::ecs::components::Transform::default(), spent: Spent { pack: vec![("wood_plank_0".into(), 6)], storage: Vec::new() } };
+        let intent = SharedBuildIntent { frame: "plot:r0-32-0".into(), blueprint_id: "wood_wall".into(), pose: humanity_core::ecs::components::Transform::default(), spent: Spent { pack: vec![("wood_plank_0".into(), 6)], storage: Vec::new() } };
         data.get::<shared::OutQueue>(shared::OUT_CHANNEL).unwrap().lock().unwrap().push(intent);
         tick_core(&mut Ctx { sb: &mut sb, world: &mut world, data: &data, gui: &mut gui }, 0.3, true, true);
         let req = sb.outbox.drain(..).next().and_then(|m| serde_json::from_str::<serde_json::Value>(&m).ok()).and_then(|v| v["req_id"].as_u64()).expect("the build went out") as u32;
@@ -1074,9 +1074,9 @@ mod tests {
             on_message(&mut Ctx { sb: &mut sb, world: &mut world, data: &data, gui: &mut gui }, &v)
         };
         assert!(route(&FromRelay::Refused { req_id: Some(req), action: Action::Build, reason: Reason::Occupied, why: None, message: "...".into() }));
-        assert!(route(&FromRelay::FrameOutOfView { frame: "plot:p2".into() }));
+        assert!(route(&FromRelay::FrameOutOfView { frame: "plot:r0-30-0".into() }));
         drop(route);
-        assert_eq!(world.query::<&SharedPiece>().iter().count(), 0, "out of view, p2's piece came down");
+        assert_eq!(world.query::<&SharedPiece>().iter().count(), 0, "out of view, r0-30-0's piece came down");
         let back = data.get::<Mutex<Vec<humanity_systems::inventory::TransferOp>>>("inventory_transfer_ops").unwrap().lock().unwrap().len();
         assert_eq!(back, 1, "the refused build's planks are on their way back");
         // Not about pieces: left to the router's own arms.

@@ -1946,16 +1946,16 @@ impl GameWorld {
 #[cfg(test)]
 pub(crate) const SECOND_KIND: &str = "cottage";
 
-/// Give `world` a second kind of home (`SECOND_KIND`): its last `n` plots become that kind, and an
+/// Give `world` a second kind of home (`SECOND_KIND`): its last `n` homes become that kind, and an
 /// offered start of that id lives on them (the default start's row under another id, kind and
 /// design), after the shipped starts. Only the relay's own copies change (its plots and its
 /// starts); the ship's hash stays the shipped one, so a game's join still names this ship.
 #[cfg(test)]
 pub(crate) fn with_a_second_kind(world: &mut GameWorld, n: usize) {
-    let plots = &mut world.ship_plots.plots;
-    assert!(n < plots.len(), "a second kind of {n} plots leaves the homestead some of the {}", plots.len());
-    let from = plots.len() - n;
-    for p in &mut plots[from..] {
+    let first = world.starts.default_start().plot_kind.clone();
+    let mut homes: Vec<_> = world.ship_plots.plots.iter_mut().filter(|p| p.kind == first).collect();
+    assert!(n < homes.len(), "a second kind of {n} plots leaves the homestead some of the {}", homes.len());
+    for p in homes.iter_mut().rev().take(n) {
         p.kind = SECOND_KIND.to_string();
     }
     let mut start = world.starts.default_start().clone();
@@ -2028,10 +2028,10 @@ mod tests {
     fn a_respawn_wakes_at_the_chosen_respawner_and_a_guest_in_general_services() {
         let mut world = GameWorld::new();
         let db = crate::relay::storage::Storage::open_temp("gs_wake");
-        // Ann is given the first homestead (p1) and Bo the second (p2), each on a street of its
-        // own; a residents' pod stands in the middle of Bo's street.
+        // Ann is given the first homestead (r0-32-0) and Bo the second (r0-32-251), across Main Street, each on
+        // a street's part of its own; a residents' pod stands in the middle of Bo's.
         let street_of = |w: &GameWorld, plot: &str| w.ship_plots.door_zones.iter().find(|(p, _)| p == plot).map(|(_, z)| z.clone()).unwrap_or_else(|| panic!("{plot}'s street"));
-        let (ann_street, bo_street) = (street_of(&world, "p1"), street_of(&world, "p2"));
+        let (ann_street, bo_street) = (street_of(&world, "r0-32-0"), street_of(&world, "r0-32-251"));
         assert_ne!(ann_street, bo_street, "every plot has a street of its own");
         let pod_eye = super::super::ship_world::room_point(world.rooms.iter().find(|r| r.id == bo_street).expect("Bo's street is a room"), None);
         world.ship_plots.wake.push(humanity_ship::respawners::ShipWake { zone: bo_street.clone(), eye: glam::Vec3::from(pod_eye), residents: true });
@@ -2047,7 +2047,7 @@ mod tests {
 
         let ann = respawn("a11ce0", Some("homestead"), serde_json::json!({ "place": "home", "at": [10.0, 3.0, 20.0] }));
         let plot = ann.plot.clone().expect("Ann holds a homestead");
-        assert_eq!(plot.id, "p1", "Ann is given the first homestead");
+        assert_eq!(plot.id, "r0-32-0", "Ann is given the first homestead");
         let want = glam::Vec3::new(plot.origin.0 + 10.0, plot.origin.1 + 3.0 + humanity_ship::ship_structure::SPAWN_EYE_HEIGHT_M, plot.origin.2 + 20.0);
         assert!(near(ann.spawn, want), "Ann wakes upstairs at her pod: left: {:?} right: {want:?}", ann.spawn);
         let gone = respawn("a11ce0", None, serde_json::json!({ "place": "home", "at": [10.0, 3.0, 300.0] }));
@@ -2058,7 +2058,7 @@ mod tests {
         assert!(near(ann_gs.spawn, gs), "anyone may wake in General Services: {:?}", ann_gs.spawn);
 
         let bo = respawn("b0b0b0", None, serde_json::json!({ "place": bo_street }));
-        assert_eq!(bo.plot.as_ref().map(|p| p.id.as_str()), Some("p2"), "Bo is given the second homestead");
+        assert_eq!(bo.plot.as_ref().map(|p| p.id.as_str()), Some("r0-32-251"), "Bo is given the second homestead, across Main Street");
         let pod = world.ship_plots.wake_eye(&bo_street, bo.plot.as_ref().map(|p| p.id.as_str())).expect("his street's pod is Bo's");
         assert!(near(bo.spawn, pod), "Bo wakes at his street's pod: {:?}", bo.spawn);
 

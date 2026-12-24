@@ -38,9 +38,10 @@ use serde::Serialize;
 
 use crate::crowd_nav::mesh::Footprint;
 use crate::door_points::door_points;
+use crate::home_cells::PlotKey;
 use crate::machines::MachineHome;
 use crate::ring_plots::{self, pod_plot};
-use crate::room_types::{zone_words, RoomBounds};
+use crate::room_types::{whole_room, zone_words, RoomBounds};
 use crate::ship_gen::Shape;
 use crate::ship_structure::{ShipStructure, HOME_POD_ZONE_ID, HOME_ZONE_ID};
 
@@ -104,9 +105,9 @@ impl Find {
 /// One thing a person can find aboard (see the module doc).
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Find {
-    /// Stable for the ship as it stands: "zone:commons", "home:p3", "plot:park-r23" (a park or a
+    /// Stable for the ship as it stands: "zone:commons", "home:r0-38-0", "plot:park-r23" (a park or a
     /// commons, by its place's id), "room:<room id>", "lift:<zone>/<id>/<stop>" (its stops from the
-    /// bottom, 0 first), "pod:p1", "hangar:1-17", "thing:<machine id>".
+    /// bottom, 0 first), "pod:r0-32-0", "hangar:1-17", "thing:<machine id>".
     pub id: String,
     pub kind: FindKind,
     /// What a person reads for it.
@@ -245,9 +246,10 @@ pub fn zone_floor(r: &RoomBounds) -> bool {
     r.id.split_once(':').is_some_and(|(_, rest)| rest.starts_with("room_") || rest == "home")
 }
 
-/// The number in a plot's id ("p3" is 3), or 0.
-fn plot_number(id: &str) -> u64 {
-    id.trim_start_matches(|c: char| !c.is_ascii_digit()).parse().unwrap_or(0)
+/// The house number of a home's plot on its street (`PlotKey::house`); on a ship made by hand, the number in its
+/// plot's id ("p3" is 3), or 0.
+fn house_number(id: &str) -> u64 {
+    PlotKey::of(id).map_or_else(|| id.trim_start_matches(|c: char| !c.is_ascii_digit()).parse().unwrap_or(0), |k| k.house())
 }
 
 /// The words of the street a plot's door opens on.
@@ -255,9 +257,9 @@ fn door_street(ship: &ShipStructure, plot: &crate::ship_structure::Plot) -> Stri
     ship.zones.iter().find(|z| z.id == plot.door.zone).map(|z| zone_words(&z.id, &z.label)).unwrap_or_default()
 }
 
-/// A home's address: its number and the words of the street its door opens on ("Home 3, Street 16").
+/// A home's address: its number on the street its door opens on, and that street's words ("Home 1, Street 16").
 pub fn address(ship: &ShipStructure, plot: &crate::ship_structure::Plot) -> String {
-    humanity_core::i18n::tf("maps.find.home_n", &[("n", &plot_number(&plot.id)), ("street", &door_street(ship, plot))])
+    humanity_core::i18n::tf("maps.find.home_n", &[("n", &house_number(&plot.id)), ("street", &door_street(ship, plot))])
 }
 
 /// A park's or a commons' name, for a plot that stands on a shared cell across Main Street
@@ -326,8 +328,9 @@ pub fn finds(i: &FindInputs) -> Vec<Find> {
     };
     let words_of = |place: &str| place_words(ship, place);
 
-    // The shared places, the streets and Main Street, and your home pod.
-    for z in ship.zones.iter().filter(|z| z.id != HOME_ZONE_ID) {
+    // The shared places, the streets and Main Street, and your home pod. A street in two parts is one
+    // street, found where it meets Main Street.
+    for z in ship.zones.iter().filter(|z| z.id != HOME_ZONE_ID && whole_room(&z.id) == z.id) {
         let o = z.origin_vec();
         let centre = o + Vec3::new(z.body.width / 2.0, 0.0, z.body.depth / 2.0);
         let place = format!("zone:{}", z.id);
@@ -471,15 +474,17 @@ pub fn finds(i: &FindInputs) -> Vec<Find> {
 
 /// The entries `query` finds, best first, at most `most`: every word of the query (case aside) is
 /// in the entry's name or its other words. A name that starts with the query comes first, then a
-/// name holding it, then the rest; among equals the nearer to `near` (where you stand, ship metres)
-/// first, else by name. An empty query finds nothing.
+/// name holding it, then the rest; a park or a commons across Main Street, one of several with a number, comes
+/// after the places that have the word for a name of their own ("commons" is The Commons before "Commons 1, Main
+/// Street"); among equals the nearer to `near` (where you stand, ship metres) first, else by name. An empty query
+/// finds nothing.
 pub fn search<'a>(list: &'a [Find], query: &str, near: Option<Vec3>, most: usize) -> Vec<&'a Find> {
     let q = query.trim().to_lowercase();
     if q.is_empty() {
         return Vec::new();
     }
     let words: Vec<&str> = q.split_whitespace().collect();
-    let mut hits: Vec<(u8, f32, &Find)> = list
+    let mut hits: Vec<(u8, bool, f32, &Find)> = list
         .iter()
         .filter_map(|f| {
             let name = f.name.to_lowercase();
@@ -487,18 +492,19 @@ pub fn search<'a>(list: &'a [Find], query: &str, near: Option<Vec3>, most: usize
             if !words.iter().all(|w| all.contains(w)) {
                 return None;
             }
-            let rank = if name.starts_with(&q) {
+            let numbered = f.id.starts_with("plot:");
+            let rank = if name.starts_with(&q) && !numbered {
                 0
             } else if name.contains(&q) {
                 1
             } else {
                 2
             };
-            Some((rank, near.map(|n| n.distance(f.at)).unwrap_or(0.0), f))
+            Some((rank, numbered, near.map(|n| n.distance(f.at)).unwrap_or(0.0), f))
         })
         .collect();
-    hits.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)).then_with(|| a.2.name.cmp(&b.2.name)));
-    hits.into_iter().take(most).map(|h| h.2).collect()
+    hits.sort_by(|a, b| (a.0, a.1).cmp(&(b.0, b.1)).then(a.2.total_cmp(&b.2)).then_with(|| a.3.name.cmp(&b.3.name)));
+    hits.into_iter().take(most).map(|h| h.3).collect()
 }
 
 #[cfg(test)]

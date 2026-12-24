@@ -16,10 +16,11 @@
 //!
 //! ONE LIST ON BOTH SIDES. The relay builds its frames from the ship file
 //! (`ShipStructure::ship_for_relay`), the game from the ship it assembled around its own home.
-//! [`BuildFrames::of_ship`] gives the same frames from either, because it leaves out the assembled
-//! ship's `home` zone, as `door_points` does: that zone is a local alias for this player's own
-//! home, which already stands inside its plot, so the home is part of its plot's frame. A guest's
-//! home put away is left out the same way. Corridors are no frame: nothing is built in one.
+//! [`BuildFrames::of_ship`] gives the same frames from either, because it leaves out the two zones only
+//! the assembled ship has: its `home`, as `door_points` does (a local alias for this player's own
+//! home, which already stands inside its plot, so the home is part of its plot's frame), and the pod
+//! under it (since 2026-12-23 each game makes the pod of its own home alone; nothing is built in one).
+//! A guest's home put away is left out the same way. Corridors are no frame: nothing is built in one.
 //!
 //! WHAT LIES INSIDE ONE. A piece belongs to the frame whose box holds its position (the middle
 //! of its footprint, at its base: [`box_holds`], over the floor plan and from a metre under the
@@ -31,17 +32,18 @@
 //! copy of it.
 //!
 //! Numbers are f32: the ship is about a kilometre long, where an f32 keeps a tenth of a
-//! millimetre, ten times finer than the build rules' 1 mm tolerances. Today every plot and zone
-//! corner sits on whole metres, so moving a grid-aligned pose between ship and frame metres is
-//! exact.
+//! millimetre, ten times finer than the build rules' 1 mm tolerances. A frame's metre grid is laid from its
+//! own corner, which lies anywhere on the ring (since 2026-12-23), so a pose moved between ship and frame
+//! metres is good to that tenth of a millimetre, and the relay keeps it exact in the frame's.
 
 use humanity_core::ecs::components::Transform;
+use crate::ring_plots::pod_plot;
 use crate::ship_structure::{ShipStructure, HOME_ZONE_ID};
 use humanity_core::ecs::components::world_aabb;
 use glam::Vec3;
 use serde::Serialize;
 
-/// The start of a plot's frame id: `plot:p3`.
+/// The start of a plot's frame id: `plot:r0-38-0`.
 pub const PLOT_PREFIX: &str = "plot:";
 /// The start of a shared space's frame id: `zone:commons`.
 pub const ZONE_PREFIX: &str = "zone:";
@@ -91,7 +93,7 @@ pub enum FrameKind {
     Zone,
 }
 
-/// The kind and the place id of a frame id (`"plot:p3"` is a plot `p3`), or None for anything
+/// The kind and the place id of a frame id (`"plot:r0-38-0"` is a plot `r0-38-0`), or None for anything
 /// that is not a frame of the ship: a planet site (`site:`), an empty id after the prefix, or a
 /// string with no known prefix. The relay refuses such a frame as `bad_frame` before looking it
 /// up.
@@ -106,7 +108,7 @@ pub fn parse_frame_id(id: &str) -> Option<(FrameKind, &str)> {
     (!place.is_empty()).then_some((kind, place))
 }
 
-/// The frame id of plot `plot_id`: `plot:p3`.
+/// The frame id of plot `plot_id`: `plot:r0-38-0`.
 pub fn plot_frame_id(plot_id: &str) -> String {
     format!("{PLOT_PREFIX}{plot_id}")
 }
@@ -130,12 +132,12 @@ pub struct BuildFrame {
 }
 
 impl BuildFrame {
-    /// The place's own id, without the prefix: `p3` for `plot:p3`.
+    /// The place's own id, without the prefix: `r0-38-0` for `plot:r0-38-0`.
     pub fn place_id(&self) -> &str {
         parse_frame_id(&self.id).map_or("", |(_, place)| place)
     }
 
-    /// The plot's id when this frame is a plot (`p3`), else None.
+    /// The plot's id when this frame is a plot (`r0-38-0`), else None.
     pub fn plot_id(&self) -> Option<&str> {
         (self.kind == FrameKind::Plot).then(|| self.place_id())
     }
@@ -194,10 +196,10 @@ pub struct BuildFrames {
 }
 
 impl BuildFrames {
-    /// The frames of `ship`: every zone but `home` (see the top of this file), then every plot.
+    /// The frames of `ship`: every zone but `home` and its pod (see the top of this file), then every plot.
     /// The same list from the relay's ship file and from any game's assembled ship. Pure.
     pub fn of_ship(ship: &ShipStructure) -> BuildFrames {
-        let zones = ship.zones.iter().filter(|z| z.id != HOME_ZONE_ID).map(|z| BuildFrame {
+        let zones = ship.zones.iter().filter(|z| z.id != HOME_ZONE_ID && pod_plot(&z.id).is_none()).map(|z| BuildFrame {
             id: zone_frame_id(&z.id),
             kind: FrameKind::Zone,
             origin: z.origin_vec(),
@@ -237,23 +239,23 @@ mod tests {
     }
 
     /// A FIGURE ABOVE A PLOT'S TOP IS NOT ON IT (ship homes increment 7): a frame holds a point
-    /// over its floor plan only from a metre under its floor up to its top. Over p1, a 6 m
+    /// over its floor plan only from a metre under its floor up to its top. Over r0-32-0, a 6 m
     /// homestead plot on the ring at the world's origin (21 x 34 m, 2026-12-18), a point at 6.5 m
-    /// is on no frame, one at 5.9 m (a person jumping on a roof) and one at its floor are p1's;
+    /// is on no frame, one at 5.9 m (a person jumping on a roof) and one at its floor are r0-32-0's;
     /// 1.5 m under a floor is on none. Every point inside the boxes keeps its answer.
     ///
     /// Seen red 2026-10-20 with the rule before storeys (across the floor only): "a point 6.5 m
-    /// over p1 is on Some(\"plot:p1\")".
+    /// over p1 is on Some(\"plot:r0-32-0\")".
     #[test]
     fn a_figure_above_a_plots_top_is_not_on_it() {
         let frames = BuildFrames::of_ship(&ShipStructure::ship_for_relay(&data_dir()).unwrap());
         let at = |x: f32, y: f32, z: f32| frames.frame_at(Vec3::new(x, y, z)).map(|f| f.id.clone());
-        assert_eq!(frames.get("plot:p1").unwrap().size.y, 6.0, "p1's box is 6 m tall");
+        assert_eq!(frames.get("plot:r0-32-0").unwrap().size.y, 6.0, "r0-32-0's box is 6 m tall");
         let v = at(10.0, 6.5, 17.0);
-        assert_eq!(v, None, "a point 6.5 m over p1 is on {v:?}");
-        assert_eq!(at(10.0, 5.9, 17.0).as_deref(), Some("plot:p1"), "jumping on a roof of p1");
-        assert_eq!(at(10.0, 6.0, 17.0).as_deref(), Some("plot:p1"), "its top is its own");
-        assert_eq!(at(10.0, 0.0, 17.0).as_deref(), Some("plot:p1"), "its floor");
+        assert_eq!(v, None, "a point 6.5 m over r0-32-0 is on {v:?}");
+        assert_eq!(at(10.0, 5.9, 17.0).as_deref(), Some("plot:r0-32-0"), "jumping on a roof of r0-32-0");
+        assert_eq!(at(10.0, 6.0, 17.0).as_deref(), Some("plot:r0-32-0"), "its top is its own");
+        assert_eq!(at(10.0, 0.0, 17.0).as_deref(), Some("plot:r0-32-0"), "its floor");
         assert_eq!(at(10.0, -1.5, 17.0), None, "under its floor");
         assert!(box_holds(Vec3::ZERO, Vec3::new(21.0, 6.0, 34.0), Vec3::new(21.0, 6.0, 34.0)), "the box's far corner is inside it");
     }

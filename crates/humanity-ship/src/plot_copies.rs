@@ -453,6 +453,8 @@ fn fading(t: f32) -> Option<f32> {
 /// One home that stands.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Stood {
+    /// Its cell: row, column.
+    pub cell: (u64, u64),
     /// Its picture's number (`plot_floor::Picture`), which says its design and its garden.
     pub picture: usize,
     pub turned: bool,
@@ -479,7 +481,7 @@ pub struct Cells {
     rows: Vec<f64>,
     /// Each column's middle: how far round, and that angle's sine and cosine.
     cols: Vec<(f64, f64, f64)>,
-    /// A cell's (picture, tone), row by row; None for bare ground and for a home drawn as itself.
+    /// A cell's (picture, tone), row by row; None for bare ground, a shared place and a park.
     what: Vec<Option<(usize, u8)>>,
     radius_m: f64,
     along_m: f64,
@@ -524,7 +526,7 @@ impl Cells {
                 let (over, round) = ((eye.y - y) * k - (eye.z - z) * s, (eye.y - y) * s + (eye.z - z) * k);
                 let past = |at: f64, half: f64| (at.abs() - half).max(0.0);
                 let outside_m = DVec3::new(past(along, self.along_m / 2.0), past(over - PLOT_HEIGHT_M / 2.0, PLOT_HEIGHT_M / 2.0), past(round, self.around_m / 2.0)).length();
-                take(Stood { picture, turned: r % 2 == 1, tone, foot: DVec3::new(x, y, z), middle: DVec3::new(x + self.along_m / 2.0, y, z), angle, from_eye_m: d2.sqrt(), outside_m });
+                take(Stood { cell: (r as u64, c as u64), picture, turned: r % 2 == 1, tone, foot: DVec3::new(x, y, z), middle: DVec3::new(x + self.along_m / 2.0, y, z), angle, from_eye_m: d2.sqrt(), outside_m });
             }
         }
     }
@@ -780,6 +782,9 @@ mod tests {
     /// A COPIED HOME'S PLANTS STAND WHERE ITS BEDS DO (2026-12-23): a garden's flat mesh, laid (`lay`),
     /// puts a plant within 10 cm of the spot the home's own pieces are bent to, for a garden and a
     /// greenhouse, plain and turned over; and the eye's way to a plot is 0 on it and right beside it.
+    ///
+    /// Seen red 2026-12-23 with a turned home laid as a plain one: "[0.5, 0, 0.5] from [0, 0, 0] (turned
+    /// true) is laid at [0.50000006, 0.10169203, -26.99978], its bed at [33.5, 0.15944697, -26.999372]".
     #[test]
     fn a_copied_home_s_plants_stand_where_its_beds_do() {
         let (d, plan, floor, _) = ring();
