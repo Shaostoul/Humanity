@@ -11,7 +11,7 @@
 //! the sky and the sea is reachable from inside the app, with no console and no
 //! waiting for a random roll. It is also the only practical way to REVIEW the
 //! ocean, whose entire character comes from the JONSWAP wind (see
-//! `docs/design/water-fft.md`): the spectrum is rebuilt from wind speed, so the
+//! `docs/design/sea-waves.md`): the waves follow the wind, so the
 //! wind slider is the sea-state slider.
 //!
 //! Permanent dev/operator tooling per the forever-development norm - not a

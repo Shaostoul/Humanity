@@ -303,7 +303,7 @@ const KNOWN_VISUAL = new Set([
   "live_weather",
   "track_station",
   "planet_surface_detail",
-  "water_fft",
+  "real_waves",
   "water_clarity",
   "precip_density",
   "fog_density",

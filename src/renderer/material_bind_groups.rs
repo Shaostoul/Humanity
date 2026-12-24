@@ -226,7 +226,7 @@ impl Renderer {
                         binding: 14,
                         resource: wgpu::BindingResource::TextureView(b14),
                     },
-                    // v0.1039 CRASH FIX: binding 15 (FFT ocean tile) was added
+                    // v0.1039 CRASH FIX: binding 15 (the sea's waves) was added
                     // to the LAYOUT in v0.1029 but this per-material creation
                     // site was missed - the other two sites were updated, and
                     // menu-only boot-verifies never create a textured material,
@@ -236,7 +236,7 @@ impl Renderer {
                     // create_bind_group site MUST carry every binding.
                     wgpu::BindGroupEntry {
                         binding: 15,
-                        resource: wgpu::BindingResource::TextureView(&self.water_fft_view),
+                        resource: wgpu::BindingResource::TextureView(&self.sea_picture.all),
                     },
                 ],
             })

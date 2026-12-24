@@ -52,7 +52,7 @@
         // the cloud composite (renderer/emission_pass.rs).
         // gpu.card_cull: the far tree cards' cull before the world surface pass
         // (renderer/tree_card_cull.rs, 2026-11-14).
-        sources: ["gpu.celestial", "gpu.celestial_t", "gpu.sky_view", "gpu.aurora", "gpu.card_cull", "gpu.scene_copy", "gpu.clear_water"],
+        sources: ["gpu.celestial", "gpu.celestial_t", "gpu.sky_view", "gpu.aurora", "gpu.card_cull", "gpu.scene_copy", "gpu.clear_water", "gpu.sea_waves"],
         locked: true,
         base_frac: 0.35,
         color: "chart_1",
@@ -382,7 +382,7 @@
         id: "cpu_post",
         display: "Post-process submit",
         category: "cpu",
-        sources: ["cpu.godrays", "cpu.near_shade", "cpu.clear_water", "cpu.camera_blur", "cpu.sun_vis", "cpu.taa", "cpu.edges_only"],
+        sources: ["cpu.godrays", "cpu.near_shade", "cpu.clear_water", "cpu.sea_waves", "cpu.camera_blur", "cpu.sun_vis", "cpu.taa", "cpu.edges_only"],
         locked: false,
         base_frac: 0.05,
         color: "chart_1",
@@ -393,7 +393,7 @@
         display: "GPU uploads",
         category: "cpu",
         sources: [
-            "cpu.patch_upload", "cpu.grass_upload", "cpu.water_upload",
+            "cpu.patch_upload", "cpu.grass_upload",
             "cpu.weather_upload", "cpu.lights",
             "cpu.light_tiles", "cpu.room_probes",
         ],
@@ -564,7 +564,7 @@
         // holds its transmittance atlas too, renderer/shadow_transmit.rs.)
         display: "Shadow atlas + anti-aliasing history",
         category: "vram",
-        sources: ["vram.shadow_atlas", "vram.taa_history", "vram.hdr_display", "vram.render_scale", "vram.edges_only", "vram.film_blur", "vram.bloom", "vram.lit_air", "vram.near_shade", "vram.view_distance", "vram.clear_water", "vram.camera_blur"],
+        sources: ["vram.shadow_atlas", "vram.taa_history", "vram.hdr_display", "vram.render_scale", "vram.edges_only", "vram.film_blur", "vram.bloom", "vram.lit_air", "vram.near_shade", "vram.view_distance", "vram.clear_water", "vram.sea_waves", "vram.camera_blur"],
         locked: false,
         base_frac: 0.02,
         // Not "warning": Grass sits beside it in the wedge and has that one (the Performance page's

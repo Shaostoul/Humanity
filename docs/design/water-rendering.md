@@ -6,18 +6,17 @@
 **Checked against the code 2026-12-23:** 2.4 to 2.8 and the known gaps, with clear water near the eye and lakes.
 
 **Status (2026-12-23):** Built: Earth's connected oceans as two shells of their own (v0.876,
-2026-07-17), waves that move the surface from six height trains (the default) or from a two-cascade
-ocean spectrum (Settings > Graphics > Experimental > "Ocean wave spectrum (experimental)", off by
-default; increments 1, 2, 3a and 3b' of [water-fft.md](water-fft.md) shipped 2026-07-28/29), sun
+2026-07-17), waves that move the surface from six height trains (the default) or the
+real waves a wind raises (Settings > Graphics > Real waves, off by default; [sea-waves.md](sea-waves.md),
+2026-12-23), sun
 glint, a sky mirror read from the real sky, whitecaps, depth colour at the shore, diving and the
 underwater view (v0.903, 2026-07-19), and analytic ocean disaster waves that only a dev pin starts
 (v0.1238-v0.1241, 2026-08-28), and near the eye water you can look into, that bends and mirrors what
-is there (2.7, 2026-12-23), lakes included (2.8). Not built: sideways (choppy) motion of the waves, the spectrum on the GPU, breaking waves
-at the shore, rivers that fall downstream, and a sea on any world but Earth.
+is there (2.7, 2026-12-23), lakes included (2.8). Not built: breaking waves at the shore, rivers that fall downstream, and a sea on any world but Earth.
 
 **Code:** `src/engine/frame_water.rs` (the two shells), `crates/humanity-terrain/src/water_patches.rs`
 (their mesh), `crates/humanity-terrain/src/ocean_waves.rs` (the six trains, CPU twin),
-`crates/humanity-terrain/src/ocean_fft.rs` (the spectrum), `crates/humanity-terrain/src/ocean_events.rs`
+`crates/humanity-terrain/src/sea_waves.rs` (the real waves), `crates/humanity-terrain/src/ocean_events.rs`
 (disaster waves), `crates/humanity-terrain/src/ocean_mask.rs` (where the sea is), `src/renderer/water.rs`
 (shading constants and tests), `assets/shaders/pbr/00-bindings-vertex.wgsl` (wave height),
 `20-surface-detail.wgsl` (`water_parts`, `water_shade`), `90-fragment-main.wgsl` (`ocean_shell`,
@@ -25,7 +24,7 @@ at the shore, rivers that fall downstream, and a sea on any world but Earth.
 and `92-clear-water.wgsl`; lakes and rivers `src/engine/map_lakes.rs`, `src/engine/map_meshes.rs` and
 `93-lakes.wgsl`. **Data:** `data/water/clear_water.ron`, `data/water/lakes.ron`, `data/planets/earth_ocean_mask.bin`, `data/planets/earth.ron`
 (`has_water`), `data/gui/graphics_settings.ron`. **Related:** [ocean.md](ocean.md) (the 2026-07-17
-plan for real oceans), [water-fft.md](water-fft.md) (the spectrum plan and its increments),
+plan for real oceans), [sea-waves.md](sea-waves.md) (the real waves),
 [weather-water-roadmap.md](weather-water-roadmap.md), [planet-terrain.md](planet-terrain.md) (the
 seabed and the shore), [atmosphere-and-sky.md](atmosphere-and-sky.md) (the sky the sea mirrors),
 [lighting.md](lighting.md).
@@ -35,8 +34,7 @@ seabed and the shore), [atmosphere-and-sky.md](atmosphere-and-sky.md) (the sky t
 The operator asked for "an actual ocean" in place of "a solid textured shader" (the direction quoted
 at the top of [ocean.md](ocean.md)): a sea you can see from orbit, fly down to, swim in and dive to
 the bottom of, with waves that the drawn surface and the physics agree on. This document says what
-the renderer draws today. The plans that led here are [ocean.md](ocean.md) and
-[water-fft.md](water-fft.md); where they and the code disagree, this document follows the code.
+the renderer draws today. The plan that led here is [ocean.md](ocean.md); where it and the code disagree, this document follows the code.
 
 ## 2. How it works
 
@@ -76,10 +74,9 @@ within 120 km of a planet with air (`frame_world_passes.rs:428`, v0.1060).
 
 ### 2.3 Wave height: what actually moves the surface
 
-There are two height models, chosen per frame by `water_disp_height`
-(`00-bindings-vertex.wgsl`, just before the geomorph weld) from the `water_fft` setting.
+There are two seas, chosen by the Real waves setting: the real waves of [sea-waves.md](sea-waves.md), and
 
-**Trains (the default).** `ocean_wave_height` (`00-bindings-vertex.wgsl:1095`) sums SIX plain
+**The simple sea (the default).** `ocean_wave_height` (`00-bindings-vertex.wgsl:1095`) sums SIX plain
 vertical cosine trains. They are not Gerstner waves: the surface moves up and down only, never
 sideways.
 
@@ -100,29 +97,7 @@ coarse to draw it (`ocean_cell_gate`, `ocean_wave_gate`). The CPU twin is
 the sum of the heights); its test `shader_constants_match_cpu_twin` holds the two in lockstep, and
 swimming and floating read the twin.
 
-**Spectrum (experimental, off by default).** `ocean_wave_height_fft` (:1220) keeps the three long
-trains and replaces the three short ones with two cascades of a wind-driven JONSWAP spectrum
-(a measured shape of how wave energy spreads over wavelengths) realized by an inverse FFT on the
-CPU:
-
-- Cascade A: a 64 m tile, 128 x 128 (0.5 m texels), band-limited to waves under 32 m.
-- Cascade B: a 208 m tile (since v0.1055; it was 256 m in v0.1040), 128 x 128, waves 32 m and up,
-  on its own anchor (`frame_lock::ocean_anchor256`, `FFT_B_ANCHOR_MOD_M`).
-- Both live in one 128 x 256 Rgba32Float texture (height, two slopes, foam), 512 KB, bound at group
-  3 binding 15 and uploaded every frame by `Renderer::upload_water_fft` (`src/renderer/mod.rs:2378`).
-
-The spectrum is realized on the MAIN thread each frame (`src/engine/frame_env_publish.rs`, "~0.4 ms
-release" by its own comment, not re-measured here), not on a worker. The wind it follows is the wind
-at the player (`humanity_systems::weather::ocean_fft_wind_target`), smoothed over 30 s (2 s under the
-manual weather panel or a rig pin), and the spectrum is rebuilt when the smoothed wind drifts more
-than 1 m/s, at most once a second. The seed is Earth's `terrain_seed`, so every client computes the
-same sea with no network traffic. The buoyancy twin samples the same array the texture is uploaded
-from (`wave_height_shoaled_fft_m`), so drawn and sampled agree exactly.
-
-Wave size follows the wind: the target RMS height is Hs/4 with Hs = 0.0246 U^2, U the wind speed in m/s (`wind_target_rms_m`),
-capped at `FFT_MAX_TOTAL_RMS_M` = 3.5 m (v0.1051), so a storm can draw crests near 10 m; the culling
-envelope for both models is `MAX_SEA_HEIGHT_M` = 12 m. At 8 m/s the spectrum reproduces the trains'
-energy.
+The culling envelope of both is `MAX_SEA_HEIGHT_M` = 12 m.
 
 **Disaster waves.** A tsunami, rogue wave, maelstrom or hurricane field from `ocean_events.rs`
 (adopted from the MIT-licensed ABYSSAL simulator) is added on top of either model, with a WGSL twin
@@ -139,15 +114,14 @@ weather (rung 3) is not built.
   three analytic slope octaves of 2000, 850 and 360 m. Up close it adds either the procedural wave
   tile (ground texture array layer 8, `ocean_tex_gradient`, :1103, octaves of 16 and 64 m, v0.922)
   or, with
-  the spectrum on, the cascades' own slopes and Jacobian foam (`fft_ocean_shading`,
-  `00-bindings-vertex.wgsl:1209`). The shading slopes are a separate table from the height trains:
+  the real waves on, their own slopes and foam (`sea_slope`, `94-sea-waves.wgsl`) and none of the other two. The shading slopes are a separate table from the height trains:
   `WAVE1..6` in `20-surface-detail.wgsl:170-193` (2000/850/360/150/80/50 m), mirrored in
   `src/renderer/water.rs` as `WAVE_OCTAVES`, of which only the first three are summed today.
 - **Colour.** Deep water is a dark blue; seen from afar, water shallower than about 9 m turns
   turquoise, read from the baked depth (near the eye the bottom itself shows, 2.7); the shore is de-terraced where cells are coarse; a regional hue varies the open
   sea.
 - **Sea state.** Storm cells from the live weather map (or the wind pad and pins) raise the slopes
-  and whitecaps locally; the spectrum's foam follows Monahan's whitecap coverage law (v0.1051).
+  and whitecaps locally; the real waves' foam follows Monahan's whitecap coverage law.
 - **Light.** `water_parts` (`20-surface-detail.wgsl`), whose parts `water_shade` adds up: per-facet diffuse (v0.1054), the sun
   shadow (v0.1057), a Cox-Munk glint lobe (the statistical model of sun sparkle on a rough sea), and
   a sky mirror read from the sky-view table the sky itself uses (`sky_at`, `08-sky-light.wgsl`; v0.1055,
@@ -257,11 +231,12 @@ LAKES_MEASURED
   game runs, the lakes near you are built again.
 - `data/planets/earth_ocean_mask.bin`: rebuild with `node scripts/build-ocean-mask.js` after changing
   the heightmap.
-- The wave trains, cascade sizes, colours and foam constants are code, each pinned to its CPU twin
+- `data/water/sea_waves.ron`: the real waves: how far the wind has blown, the swell, the four sizes of water, how long
+  foam stays.
+- The simple sea's trains, the colours and its foam are code, each pinned to its CPU twin
   by a test. Changing them means editing both the WGSL and the Rust twin; there is no data file for
   them yet (a gap against the "moddable with a text editor" rule; see section 6).
-- Settings (all in `data/gui/graphics_settings.ron`): "Ocean wave spectrum (experimental)"
-  (Experimental, shares the cost row `gpu.celestial_t`), "Water: wave detail (14 to 20)" (Detail
+- Settings (all in `data/gui/graphics_settings.ron`): "Real waves" (Light and sky), "Water: wave detail (14 to 20)" (Detail
   distances), "Underwater clarity" (Light and sky), "Surface detail" (turns off near waves and
   sparkle along with the land's fine texture), "Fine ground detail distance" (how far wave detail
   reaches).
@@ -269,23 +244,22 @@ LAKES_MEASURED
 ## 4. Interfaces
 
 - Physics reads the waves through the CPU twins only: `ocean_waves::wave_height_m`,
-  `shoal_factor_at` and, in spectrum mode, `ocean_fft::wave_height_shoaled_fft_m`. The camera and
+  `shoal_factor_at` and, with the real waves on, `SeaWaves::height_at` (through `engine/sea.rs`). The camera and
   the swimmer ride the same function the vertex shader draws.
-- `Renderer::sea_crest_m` carries the live crest (the trains' 3.1 m, or 3 x the spectrum's RMS) to
+- `Renderer::sea_crest_m` carries the live crest (the simple sea's 3.1 m, or three times the real waves' root mean square) to
   the shader's shoal fade and the backstop's drop.
-- The camera uniform carries the water mode and the 64 m anchor in `light0_cone_inner`, cascade B's
-  anchor and the weld scale in `light4_cone_inner` (poked in `celestial.rs`), and the event rows in
+- The camera uniform carries the 64 m anchor in `light0_cone_inner` and the weld scale in
+  `light4_cone_inner` (poked in `celestial.rs`), the real waves in `camera.waves`, and the event rows in
   `camera.ocean_event`.
 
 ## 5. Rules that must stay true
 
 - **What the water draws is what physics samples** ([ocean.md](ocean.md), "The golden rule"). Every
   height change lands in the WGSL and its CPU twin in the same commit; the lockstep tests are
-  `shader_constants_match_cpu_twin`, `shader_fft_constants_match_cpu_twin`,
+  `shader_constants_match_cpu_twin`, `the_water_drawn_is_the_water_that_holds_a_swimmer`,
   `wgsl_water_constants_stay_in_sync` and the event file's `wgsl_twin_pins_the_adopted_constants`.
-- **Short wavelengths and tiles divide their anchor modulus** (64 m, or 208 m for cascade B), or the
+- **The simple sea's short wavelengths divide their anchor modulus** (64 m), or the
   sea jumps when the anchor snaps.
-- **The spectrum's seed is the planet's terrain seed**, so clients agree without sync.
 - **No network traffic for the look of the sea.** Wind comes from the weather everyone already has.
 
 ## 6. Limits and known gaps
@@ -295,10 +269,7 @@ LAKES_MEASURED
 - **Glass bends nothing**, and what is see-through (glass, particles, light in the air) is not in the picture,
   so it is neither bent nor mirrored.
 - **No bright shafts under water** and no light thrown by the net onto a hull or a pier above it.
-- **Vertical waves only.** Neither model moves water sideways, so crests are rounded, never peaked
-  (water-fft.md increment 3b).
-- **The spectrum costs main-thread time** and its cost row in the graphics settings names only the
-  GPU stage `gpu.celestial_t`, not the CPU work.
+- **The simple sea moves up and down only**, so its crests are rounded, never peaked.
 - **One sea.** Only Earth has the shells, and since 2026-12-20 it is the only shipped world with a
   sea (Agartha became a desert); a modded world's sea is the clamped one.
 - **Rivers do not run**: each stands level at its lowest shore, with waves and no current.
@@ -309,20 +280,17 @@ LAKES_MEASURED
   shader adds "the Gerstner height" (plain cosines); `atmosphere.rs`, `water.rs` and
   `ocean_waves.rs` cite `pbr_simple.wgsl`, deleted when the megashader was split into
   `assets/shaders/pbr/`; the call-site comment near `90-fragment-main.wgsl:633` names the analytic
-  octaves "2000/360/150 m" (they are 2000/850/360); the `[OceanFft]` log line in
-  `frame_env_publish.rs` says "B 256 m" (208 m); the comment above `FFT_MAX_TOTAL_RMS_M` explains a
-  1.0 m ceiling while the constant is 3.5 m.
+  octaves "2000/360/150 m" (they are 2000/850/360).
 
 ## 7. What is next
 
-From [water-fft.md](water-fft.md)'s own increment list (still unbuilt): 3b sideways displacement,
-4 the spectrum on the GPU (512 x 512), 6 shore waves that break with depth. From [ocean.md](ocean.md): Stage 2 (floating
+Shore waves that break with depth. From [ocean.md](ocean.md): Stage 2 (floating
 vehicles), Stage 3 (pressure ratings for vessels) and Stage 4's lifecycle (rung 3: events driven
-from the weather rather than the dev pin). The spectrum is still off by default; whether to turn it
-on is the operator's call (water-fft.md's fork points).
+from the weather rather than the dev pin). Whether the real waves become the default is
+the operator's call.
 
-Suggestion (this writer's, not a recorded plan): move the train table and the spectrum's wind
-constants into a data file the shader and the twin both read, which would meet the text-editor
+Suggestion (this writer's, not a recorded plan): move the simple sea's train table
+into a data file the shader and the twin both read, which would meet the text-editor
 modding rule.
 
 ## 8. Where to look
@@ -332,8 +300,7 @@ modding rule.
 - Seams or holes in the sea: `water_patches.rs`, the geomorph weld in `00-bindings-vertex.wgsl`
   (search "GEOMORPH WELD"), and the backstop in `frame_water.rs`.
 - Wrong colour, glint or foam: `ocean_shell` and `water_parts`; near the eye also `sea_surface`.
-- The spectrum: `ocean_fft.rs` (its tests cover periodicity, calm wind, normalization and foam) and
-  `frame_env_publish.rs`.
+- The real waves: [sea-waves.md](sea-waves.md).
 - The sea looks wrong from orbit: `fs_terrain`'s water branch (`90-fragment-main.wgsl`, search
   `water_wave_gradient`).
 - Open history: BUG-101 (glint stripes from 55 km) and BUG-103 (blocks in the sea colour), both

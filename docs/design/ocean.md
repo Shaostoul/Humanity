@@ -3,10 +3,10 @@
 **Status (2026-12-11):** Stage 0 and Stage 1 are built (the ocean mask v0.869, the water shell
 v0.876, diving and swimming v0.903); Stage 4's analytic events are built as far as a dev pin
 (v0.1238-v0.1241); Stages 2 and 3 are not built. What the renderer draws today, in detail:
-[water-rendering.md](water-rendering.md); the wave spectrum: [water-fft.md](water-fft.md).
+[water-rendering.md](water-rendering.md); the sea's waves: [sea-waves.md](sea-waves.md).
 
-**Checked against the code 2026-12-11:** the wave field is six plain vertical cosine trains (or,
-with the experimental spectrum on, three of them plus two FFT cascades), not "a sum of Gerstner
+**Checked against the code 2026-12-11:** the wave field is six plain vertical cosine trains (or
+the real waves of [sea-waves.md](sea-waves.md), where they are chosen), not "a sum of Gerstner
 waves"; the mask path is fixed in `src/engine/engine_boot.rs`, not a `PlanetDef.ocean_mask` field;
 per-stage status added below; the tile tier exists but ships empty.
 

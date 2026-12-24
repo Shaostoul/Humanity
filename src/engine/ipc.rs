@@ -2287,6 +2287,15 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         gpu!(state).renderer.camera_blur.motion_pin = (t != "auto").then(|| t.clone());
         log::info!("Showcase: motion_blur -> {t}");
     }
+    // {"real_waves":"1"}: the sea a wind raises, "0" the simple one, "auto" is Settings (engine/sea.rs).
+    if let Some(t) = grab("real_waves") {
+        gpu!(state).renderer.sea_water.pin = match t.as_str() {
+            "0" => Some(false),
+            "1" => Some(true),
+            _ => None,
+        };
+        log::info!("Showcase: real_waves -> {t}");
+    }
     // {"clear_water":"off"}: a level's id pins it, "auto" is Settings (renderer/clear_water.rs).
     if let Some(t) = grab("clear_water") {
         gpu!(state).renderer.clear_water.pin = (t != "auto").then(|| t.clone());
@@ -3488,7 +3497,7 @@ pub(crate) fn render_view_onto_kept(
         // sun direction is the live path's, from one function (BUG-210:
         // in the render frame, the hull's axes aboard).
         let sun_dir_f = celestial_sun_dir(state);
-        let (cloud_ground, ground_at, ocean_at) = (cloud_ground_params(state), ground_anchor(state), ocean_anchor256(state));
+        let (cloud_ground, ground_at, weld) = (cloud_ground_params(state), ground_anchor(state), water_weld(state));
         gpu!(state).renderer.render_celestial_onto(
             camera,
             lists.celestial,
@@ -3506,7 +3515,7 @@ pub(crate) fn render_view_onto_kept(
                 .unwrap_or_else(|| state.start_time.elapsed().as_secs_f32()),
             cloud_ground,
             ground_at,
-            ocean_at,
+            weld,
             target,
         );
         // How much of the Sun this view can see, for its glare (same slot as

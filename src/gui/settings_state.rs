@@ -340,10 +340,8 @@ pub struct SettingsState {
     /// LIVE: the sky loop rewrites the material flag every frame. See
     /// pbr_simple.wgsl type 12 + renderer::water.
     pub planet_surface_detail: bool,
-    /// FFT ocean (v0.1029, water-fft.md increment 1): JONSWAP-spectrum
-    /// FFT chop field instead of the three anchored trains. Experimental,
-    /// default off; applies live (the flag rides the per-frame uniform).
-    pub water_fft: bool,
+    /// Real waves (2026-12-23, engine/sea.rs): the sea a wind raises, in place of the simple one's few waves. Live.
+    pub real_waves: bool,
     /// Underwater clarity (v0.1054, operator: "I can easily see the sea floor
     /// everywhere as if there's no actual depth darkening... we should
     /// introduce like a setting for it"). 0 = physical: real seawater
@@ -606,7 +604,7 @@ impl Default for SettingsState {
             ai_brain: "auto".into(),
             ai_talk_offer_dismissed: false,
             planet_surface_detail: true,
-            water_fft: false,
+            real_waves: false,
             water_clarity: default_water_clarity(),
             precip_density: default_precip_density(),
             fog_density: default_fog_density(),

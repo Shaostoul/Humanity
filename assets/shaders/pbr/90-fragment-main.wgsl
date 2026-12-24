@@ -575,9 +575,14 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
     let tex_reach = 1.0 - smoothstep(4.0, 14.0, footprint);
     var n_pert = n_geo;
     var foam = 0.0;
+    // How much of the waves' steepness the normal carries.
+    var seen = presence * tex_reach;
     if (presence > 0.001) {
         // Long-swell analytic shading (2000/360/150 m trains only, v0.922).
-        var grad = water_wave_gradient(p_local, dir, t, footprint) * gscale;
+        var grad = vec3<f32>(0.0);
+        if (!sea_waves_on()) {
+            grad = water_wave_gradient(p_local, dir, t, footprint) * gscale;
+        }
         // Near-field detail from the tiling wave TEXTURE (v0.922 rework,
         // operator: "the ocean texture still doesn't look good up close...
         // the way we're doing it just isn't cutting it"): mipped random-
@@ -600,31 +605,14 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
             camera.light0_cone_inner.w,
         );
         let ptw = anchw + dvw;
-        // FFT-ocean mode (v0.1031, water-fft.md increment 2): the tile's
-        // SPECTRAL slopes + Jacobian whitecap channel replace the wave
-        // texture's normalized detail chop + crest heuristic, so shading
-        // agrees with the FFT geometry the VS actually displaced. Slopes
-        // are physical (rad/m from i*k*h(k)) - no amplitude renorm.
-        if (camera.light0_cone_inner.x > 0.5) {
-            if (tex_reach > 0.003) {
-                // Both cascades (v0.1040): the 256 m-anchored position
-                // and the camera distance for the per-cascade fades.
-                let ptw256 = vec3<f32>(
-                    camera.light4_cone_inner.x,
-                    camera.light4_cone_inner.y,
-                    camera.light4_cone_inner.z,
-                ) + dvw;
-                let fdist = length(in.world_position - camera.view_pos.xyz);
-                let f = fft_ocean_shading(ptw, ptw256, dir, fdist);
-                grad = grad + f.xyz * (shoal * tex_reach);
-                // Jacobian foam is already a 0..1 whitecap factor; feed it
-                // through the same crest channel the texture used so the
-                // downstream foam window + lacework apply unchanged.
-                // No 1.6x amplification any more (v0.1051): the CPU mask is
-                // now coverage-targeted to Monahan's law, so scaling it here
-                // would just break the coverage it was solved for.
-                crest = clamp(f.w, 0.0, 1.0) * tex_reach;
-            }
+        // The real waves (94-sea-waves.wgsl): the slopes and the foam of the very water the vertex stage
+        // moved, down to waves of 16 cm; what is finer than a pixel is left to the glitter's width.
+        if (sea_waves_on()) {
+            let rests = (inv_mw * vec4<f32>(in.world_position - in.wind_offset - camera.view_pos.xyz, 0.0)).xyz;
+            let real = sea_slope(rests, dir, g_water_fp_across, g_water_vt, g_water_ndv);
+            grad = real.grad * shoal;
+            crest = real.foam;
+            seen = min(real.seen / WATER_MSS_RESOLVED_FRAC, 1.0);
         } else if (tex_reach > 0.003) {
             let det = ocean_tex_gradient(ptw, dir, t, footprint);
             // The texture stores slopes NORMALIZED to full channel range for
@@ -641,8 +629,11 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
         // unlit stripes at wave frequency (the operator's zebra ocean).
         // Compressing the gradient magnitude keeps every normal on the
         // correct hemisphere at any sea state.
+        // Real waves break long before their slope reaches that (1 in 7 for a whole wave).
         let gl = length(grad);
-        grad = grad * (1.0 / (1.0 + 1.35 * gl)); // clamp strengthened with it
+        if (!sea_waves_on()) {
+            grad = grad * (1.0 / (1.0 + 1.35 * gl)); // clamp strengthened with it
+        }
         // Ocean disaster events (rung 2b): breaking-lip / shear foam seeds
         // and the hurricane's glassy eye. Evaluated analytically at this
         // fragment's planet-model position (same frame as the vertex event
@@ -664,15 +655,11 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
         let steep = length(grad) * (1.0 + sea_state * 1.4);
         let foam_reach = 1.0 - smoothstep(2.5, 5.0, footprint);
         let cap_tex = smoothstep(0.55, 0.85, crest);
-        // FFT MODE: the Jacobian mask IS the physical whitecap field, solved on
-        // the CPU to Monahan's coverage for the live wind. The steepness term
-        // below is a trains-era heuristic, and stacking it on top double-counts:
-        // once v0.1051 let the spectrum grow 3.5x for a storm, length(grad)
-        // cleared the 0.30-0.50 window EVERYWHERE and the max() pinned foam to
-        // 1.0 across the whole sea - the operator's white-out. Trust the mask
-        // in FFT mode; keep the heuristic exactly as it was for wave trains.
-        if (camera.light0_cone_inner.x > 0.5) {
-            foam = clamp(crest, 0.0, 1.0) * foam_reach * presence;
+        // The real waves bring their own foam, where water really breaks and as much of it as the wind makes
+        // (sea_waves.wgsl): the steepness rule below is for the simple ones, and on top it whitened the whole sea.
+        // Far off it is the mean of what it was near, so it needs no reach.
+        if (sea_waves_on()) {
+            foam = clamp(crest, 0.0, 1.0) * presence;
         } else {
         foam = max(
             // Window raised 0.20-0.36 -> 0.30-0.50 (v0.1017, operator:
@@ -721,11 +708,11 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
         n_geo,
         n_pert,
         view_dir,
-        // Resolved slope fraction: the analytic swell survives to
+        // Resolved slope fraction: the simple swell survives to
         // `presence`, the fine chop only as far as the wave texture reads
         // (tex_reach). Their product is how much of the slope spectrum the
-        // normal actually carries at this footprint.
-        presence * tex_reach,
+        // normal actually carries at this footprint; the real waves count it.
+        seen,
         sun_shadow(in.world_position, wsun_ndl),
     );
     var rgb = water_together(parts);
@@ -2842,7 +2829,7 @@ fn fs_water(in: VertexOutput) -> FragOut {
     let s = frag_prologue(in);
     let material_type = s.material_type;
     // The ocean shell is a whole program of its own (ocean_shell above:
-    // FFT tile sampling, water_shade, the sky mirror and Fresnel) and never
+    // the waves, water_shade, the sky mirror and Fresnel) and never
     // takes the BRDF path.
     if (HAS_OCEAN_BRANCH && material_type >= 15.5 && material_type < 16.5) {
         let fo_c = ocean_shell(in);

@@ -81,15 +81,13 @@ impl Renderer {
         // Poked into the light_count.yzw pads after the full uniform write,
         // so the type-12 terrain branch can sample the sky's coverage field.
         cloud_shadow: (f32, f32, bool),
-        // [FFT-ocean flag, then camera planet-frame position mod 64 m
-        // (v0.902)]: the precision anchor for sub-8 m micro detail plus the
-        // v0.1029 water-mode toggle. Poked into light0_cone_inner.xyzw.
+        // [0, then camera planet-frame position mod 64 m (v0.902)]: the
+        // precision anchor for sub-8 m micro detail. Poked into
+        // light0_cone_inner.xyzw.
         ground_anchor: [f32; 4],
-        // FFT cascade-B anchor + water-weld LOD scale (v0.1040/41):
-        // xyz = camera planet-frame position mod 256 m, w = the
-        // selection's px_per_rad/split_px. Poked into
-        // light4_cone_inner.xyzw.
-        ocean_anchor256: [f32; 4],
+        // The water weld's scale (v0.1041): the selection's own
+        // px_per_rad/split_px. Poked into light4_cone_inner.w.
+        water_weld: f32,
         view: &wgpu::TextureView,
     ) {
         let _cost = frame_costs::stage("cpu.celestial");
@@ -127,8 +125,7 @@ impl Renderer {
         // like the yzw pads above.
         let lc = self.cur_lights.len() as f32;
         self.queue.write_buffer(&self.camera_buffer, 592, bytemuck::bytes_of(&lc));
-        // FFT-ocean flag + micro-detail anchor in light0_cone_inner.xyzw
-        // (offset 464: .x = water mode, .yzw = the v0.902 anchor).
+        // The micro-detail anchor in light0_cone_inner.yzw (offset 464).
         self.queue
             .write_buffer(&self.camera_buffer, 464, bytemuck::cast_slice(&ground_anchor));
         // Cloud wind-advection angle in light1_cone_inner.x (offset 480,
@@ -137,11 +134,10 @@ impl Renderer {
         // live wind between MODIS refreshes.
         self.queue
             .write_buffer(&self.camera_buffer, 480, bytemuck::bytes_of(&self.cloud_advect));
-        // FFT cascade-B anchor + weld K in light4_cone_inner.xyzw
-        // (offset 528; the light4 pads are unused - aerial data stops at
-        // light3, v0.1040/41).
+        // The weld's K in light4_cone_inner.w (offset 540; the light4 pads are
+        // unused - aerial data stops at light3, v0.1041).
         self.queue
-            .write_buffer(&self.camera_buffer, 528, bytemuck::cast_slice(&ocean_anchor256));
+            .write_buffer(&self.camera_buffer, 540, bytemuck::bytes_of(&water_weld));
         // Detail-distance factor in the view_pos.w pad (offset 64 + 12).
         self.queue
             .write_buffer(&self.camera_buffer, 76, bytemuck::bytes_of(&self.detail_distance));
@@ -579,7 +575,7 @@ impl Renderer {
             // and overwrite only view_proj, instead of starting from zeroed.
             // Same class of bug as the hardcoded sun and the discarded fill
             // above: a zeroed uniform means the type-16 water vertex branch sees
-            // FFT-mode 0, both cascade anchors 0, weld K 0, the wave clock 0 and
+            // no real waves, a zero anchor, weld K 0, the wave clock 0 and
             // view_pos 0 - so if water ever casts into this map it rasterises a
             // DIFFERENT sea than the colour pass draws, and the shadows land on
             // the wrong water. Everything the water VS reads has to be re-poked
@@ -590,18 +586,14 @@ impl Renderer {
             light_u.view_proj = vp.to_cols_array_2d();
             self.queue
                 .write_buffer(&self.light_camera_buffer, 0, bytemuck::bytes_of(&light_u));
-            // 464 = ground_anchor (FFT flag + the 64 m cascade-A anchor).
+            // 464 = ground_anchor (the 64 m anchor).
             self.queue.write_buffer(
                 &self.light_camera_buffer,
                 464,
                 bytemuck::cast_slice(&ground_anchor),
             );
-            // 528 = cascade-B anchor + the water weld K.
-            self.queue.write_buffer(
-                &self.light_camera_buffer,
-                528,
-                bytemuck::cast_slice(&ocean_anchor256),
-            );
+            // 540 = the water weld K.
+            self.queue.write_buffer(&self.light_camera_buffer, 540, bytemuck::bytes_of(&water_weld));
             // 544 = live sea crest, which the VS shoal fade reads.
             self.queue.write_buffer(
                 &self.light_camera_buffer,
@@ -805,8 +797,8 @@ impl Renderer {
                 // read as a flat pattern rather than relief. Object uniforms for
                 // the transparent list were already uploaded by the chain above,
                 // at slot objects.len() + i, so the dynamic offset is the only
-                // thing that changes. Group 3 for this pass binds the REAL FFT
-                // tile at binding 15, so the vertex displacement matches the
+                // thing that changes. Group 3 for this pass binds the sea's
+                // waves at binding 15, so the vertex displacement matches the
                 // colour pass exactly (and v0.1057 also stopped this pass from
                 // zeroing the anchors it needs to do that).
                 //
@@ -844,7 +836,7 @@ impl Renderer {
                             pass.set_bind_group(2, &material.bind_group, &[]);
                             // Group 3 explicitly (v0.1108): the classic loop
                             // above may have left a cluster card's group bound,
-                            // and water must read binding 15 - the FFT tile -
+                            // and water must read binding 15 - the sea's waves -
                             // from a group it chose, not one it inherited.
                             pass.set_bind_group(
                                 3,

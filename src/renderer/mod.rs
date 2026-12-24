@@ -140,6 +140,7 @@ pub mod lit_air;
 /// The dark close to things: corners, under tables, the foot of a cup (docs/design/near-shade.md).
 pub mod near_shade;
 pub mod screen_light;
+pub mod sea_waves;
 /// How far off the thing in each pixel is, for the two above.
 pub mod view_distance;
 pub mod room_probes;
@@ -880,7 +881,7 @@ pub struct Renderer {
     /// Sea state 0..1 (v0.909): glassy -> ripples -> storm. Poked into the
     /// moonlight.w uniform pad each celestial pass.
     pub sea_state: f32,
-    /// Live sea CREST height in metres (v0.1051): ~3 sigma of the FFT sea, or
+    /// Live sea CREST height in metres (v0.1051): three times the root mean square of the real waves, or
     /// the trains' fixed 3.1 m. The shader scales its shoal fade by this so
     /// storm waves never punch through the seabed, and the backstop shell's
     /// drop tracks it so a calm day keeps a tight backstop.
@@ -1017,11 +1018,9 @@ pub struct Renderer {
     pub tree_atlas_texture: wgpu::Texture,
     pub tree_atlas_view: wgpu::TextureView,
     pub tree_atlas_ready: bool,
-    /// FFT ocean displacement tile (v0.1029): rewritten in place by
-    /// upload_water_fft each frame when FFT-ocean mode is on; bind groups
-    /// reference the view forever, no rebuilds.
-    pub water_fft_texture: wgpu::Texture,
-    pub water_fft_view: wgpu::TextureView,
+    /// The sea's waves (renderer/sea_waves.rs): the texture every group 3 binds, and the water being worked out.
+    pub sea_picture: sea_waves::SeaPicture,
+    pub sea_water: sea_waves::SeaWater,
     /// Cloud wind-advection angle (radians, v0.1032): set per frame from
     /// the weather sim (lib.rs), poked into light1_cone_inner.x.
     pub cloud_advect: f32,
@@ -1390,7 +1389,7 @@ impl Renderer {
                 lamp_reach: [[0.0; 4]; 2],
                 ring_shade: [[0.0; 4]; 3],
                 exposure: camera::exposure_row(1.0, 0.0),
-                cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], sea: [[0.0; 4]; 2],
+                cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], sea: [[0.0; 4]; 2], waves: [[0.0; 4]; 8],
             }),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC,
         });
@@ -1730,28 +1729,7 @@ impl Renderer {
             view_formats: &[],
         });
         let tree_atlas_view = tree_atlas_texture.create_view(&Default::default());
-        // FFT ocean tile (v0.1029 increment 1; v0.1031 increment 2 packs
-        // RGBA = height, slope_u, slope_v, foam): 128x128 Rgba32Float the
-        // type-16 water VS (height) and FS (slopes + Jacobian whitecaps)
-        // read via textureLoad. wgpu zero-initializes it, so until the
-        // engine's first upload (or with the setting off) it is a flat sea.
-        let water_fft_texture = device.create_texture(&wgpu::TextureDescriptor {
-            label: Some("FFT Ocean Displacement"),
-            // v0.1040: 128x256 - cascade A (64 m tile) in rows [0,128),
-            // cascade B (256 m tile) in rows [128,256).
-            size: wgpu::Extent3d {
-                width: humanity_terrain::ocean_fft::FFT_N as u32,
-                height: humanity_terrain::ocean_fft::FFT_TEX_H as u32,
-                depth_or_array_layers: 1,
-            },
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: wgpu::TextureDimension::D2,
-            format: wgpu::TextureFormat::Rgba32Float,
-            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
-            view_formats: &[],
-        });
-        let water_fft_view = water_fft_texture.create_view(&Default::default());
+        let sea_picture = sea_waves::SeaPicture::new(&device);
         let shadow_uniform_buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("Shadow Uniforms"),
             size: 144, // mat4 (64), params (16), params2 (16), clouds (48)
@@ -1852,7 +1830,7 @@ impl Renderer {
                 },
                 wgpu::BindGroupEntry {
                     binding: 15,
-                    resource: wgpu::BindingResource::TextureView(&water_fft_view),
+                    resource: wgpu::BindingResource::TextureView(&sea_picture.all),
                 },
             ],
         });
@@ -1919,7 +1897,7 @@ impl Renderer {
                 },
                 wgpu::BindGroupEntry {
                     binding: 15,
-                    resource: wgpu::BindingResource::TextureView(&water_fft_view),
+                    resource: wgpu::BindingResource::TextureView(&sea_picture.all),
                 },
             ],
         });
@@ -1964,8 +1942,8 @@ impl Renderer {
             tree_atlas_texture,
             tree_atlas_view,
             tree_atlas_ready: false,
-            water_fft_texture,
-            water_fft_view,
+            sea_picture,
+            sea_water: Default::default(),
             cloud_advect: 0.0,
             lights_capacity,
             object_buffer,
@@ -2359,34 +2337,6 @@ impl Renderer {
     /// How many grass instances were submitted for the last frame (diag).
     pub fn grass_instance_count(&self) -> u32 {
         self.grass_n
-    }
-
-    /// Upload both FFT-ocean cascade realizations (each FFT_N x FFT_N of
-    /// packed [height, slope_u, slope_v, foam] texels) into the
-    /// persistent 128x256 tile: A at row 0, B at row FFT_N. Called once
-    /// per frame while FFT-ocean mode is on; ~512 KB, no rebuild.
-    pub fn upload_water_fft(&self, a: &[[f32; 4]], b: &[[f32; 4]]) {
-        let _cost = frame_costs::stage("cpu.water_upload");
-        let n = humanity_terrain::ocean_fft::FFT_N as u32;
-        debug_assert_eq!(a.len(), (n * n) as usize);
-        debug_assert_eq!(b.len(), (n * n) as usize);
-        for (texels, row0) in [(a, 0u32), (b, n)] {
-            self.queue.write_texture(
-                wgpu::TexelCopyTextureInfo {
-                    texture: &self.water_fft_texture,
-                    mip_level: 0,
-                    origin: wgpu::Origin3d { x: 0, y: row0, z: 0 },
-                    aspect: wgpu::TextureAspect::All,
-                },
-                bytemuck::cast_slice(texels),
-                wgpu::TexelCopyBufferLayout {
-                    offset: 0,
-                    bytes_per_row: Some(16 * n),
-                    rows_per_image: Some(n),
-                },
-                wgpu::Extent3d { width: n, height: n, depth_or_array_layers: 1 },
-            );
-        }
     }
 
     /// Upload a fresh live-weather grid (RG8, WEATHER_W x WEATHER_H) into the

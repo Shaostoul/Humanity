@@ -198,6 +198,10 @@ pub struct CameraUniforms {
     /// the eye is over the calm sea, metres; then the strength of the net of light on the bottom, the steps of the
     /// mirrored ray, 1 while there is a sea.
     pub sea: [[f32; 4]; 2],
+    /// THE SEA'S WAVES (2026-12-23, `humanity_terrain::sea_waves::SeaWaves::rows`): the eye's place in each of the four
+    /// squares of water, the sheet they lie on (row 4's w: 1 while there are waves to read; row 5's: which half of the
+    /// movement layers is this frame's), and how much of the sea's steepness is in waves of each length.
+    pub waves: [[f32; 4]; 8],
 }
 
 /// `CameraUniforms::exposure` for an exposure of `x`, with a white surface in full sun held to `sunlit`.
@@ -376,6 +380,8 @@ pub struct Camera {
     pub relief: [[f32; 4]; 3],
     /// The sea the eye is at (`CameraUniforms::sea`); None away from one.
     pub sea: Option<super::clear_water::SeaHere>,
+    /// The waves that are drawn (`CameraUniforms::waves`); zeros: the simple ones, or none.
+    pub waves: [[f32; 4]; 8],
     /// How far under `position` the first-person eye is drawn from, metres (character animation
     /// rung 2a, 2026-11-09: a crouch lowers the view, eased by the controller). A VIEW offset only:
     /// `position` stays the standing body's eye, which the walk, the footing, the walls and reach
@@ -457,7 +463,7 @@ impl Camera {
             lens_shift_x: 0.0,
             exposure: 1.0,
             sunlit: 0.0,
-            cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], sea: None,
+            cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], sea: None, waves: [[0.0; 4]; 8],
             sky_up: Vec3::ZERO,
             view_drop: 0.0,
             view_offset: Vec3::ZERO,
@@ -806,6 +812,7 @@ impl Camera {
             cover: self.cover,
             relief: self.relief,
             sea: self.sea.map(|s| s.rows(self.drawn_from().as_dvec3())).unwrap_or_default(),
+            waves: self.waves,
         }
     }
 
@@ -2056,8 +2063,8 @@ mod uniform_layout_tests {
         // the hashed-alpha row (16, rung 1b); + the sunline's two rows (32, 2026-12-19); + the
         // lamps' reach (32, 2026-12-22); + the ring's shade (48, 2026-12-22); + the exposure (16,
         // 2026-12-22); + the wet ground and the snow (48, 2026-12-22); + the raised surfaces (48, 2026-12-23);
-        // + the sea (32, 2026-12-23).
-        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16 + 32 + 32 + 48 + 16 + 48 + 48 + 32);
+        // + the sea (32, 2026-12-23) and its waves (128, 2026-12-23).
+        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16 + 32 + 32 + 48 + 16 + 48 + 48 + 32 + 128);
     }
 }
 

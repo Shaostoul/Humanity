@@ -27,6 +27,15 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, the sea takes the waves the wind makes
+
+What a person sees: a calm sea is glass with an old swell under it, a gale raises six metres and more that break
+white, and the waves turn when the wind does. Settings > Graphics > "Real waves". For modders:
+`data/water/sea_waves.ron`. Updated in the commit: FEATURES.md, humanity-terrain.md, foliage-wind-from-weather.md,
+frame-cost-arc.md, graphics-settings.md, materials-and-pipelines.md, ocean.md, planet-terrain.md, renderer-roadmap.md,
+sea-waves.md, water-fft.md, water-rendering.md, world-frames-and-coordinates.md, abyssal-ocean-weather.md,
+floating_and_boats.md. Out of date: a guide on boats or weather that says how high the game's waves are.
+
 ### 2026-12-23, furniture and people in the light a room throws back
 
 What a person sees: on High and Ultra it is darker under a table, behind a cupboard and in a crowd, and a coloured

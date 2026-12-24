@@ -453,6 +453,7 @@ pub mod map_meshes;
 /// Room GI rung 1 (2026-09-27): the ship's rooms into probe boxes, and the
 /// per-frame hook before the scene pass. The probes live in renderer::room_probes*.
 pub mod room_gi;
+pub mod sea;
 /// Neighbours' rooms lit in your game (2026-11-14, Row Street's open green): the rooms and lamps of
 /// the neighbours near the eye into the room GI as ambient-only rooms.
 pub mod neighbour_rooms;

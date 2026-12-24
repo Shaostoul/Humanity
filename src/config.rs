@@ -1041,12 +1041,9 @@ pub struct AppConfig {
     /// material flag. serde-defaulted true so old configs gain the effect.
     #[serde(default = "default_true")]
     pub planet_surface_detail: bool,
-    /// FFT ocean (v0.1029, water-fft.md increment 1): replace the three
-    /// anchored chop trains with a JONSWAP-spectrum FFT field (~16k
-    /// simultaneous waves on a 64 m tile). Experimental; default OFF -
-    /// the wave trains stay the shipped look until increment 2.
+    /// Real waves (2026-12-23, engine/sea.rs): the sea a wind raises, in place of the simple one's few waves.
     #[serde(default)]
-    pub water_fft: bool,
+    pub real_waves: bool,
     /// Underwater clarity 0..1 (v0.1054): 0 = physical seawater extinction,
     /// 1 = the old unlimited visibility, kept on purpose for exploration.
     #[serde(default = "default_water_clarity_cfg")]
@@ -2017,7 +2014,7 @@ impl AppConfig {
             update_world_files: state.updates.updater.world_files.clone(),
             update_holds: state.updates.updater.holds.clone(),
             planet_surface_detail: state.prefs.settings.planet_surface_detail,
-            water_fft: state.prefs.settings.water_fft,
+            real_waves: state.prefs.settings.real_waves,
             water_clarity: state.prefs.settings.water_clarity,
             precip_density: state.prefs.settings.precip_density,
             fog_density: state.prefs.settings.fog_density,
@@ -2444,7 +2441,7 @@ impl AppConfig {
         state.updates.updater.world_files = self.update_world_files.clone();
         state.updates.updater.holds = self.update_holds.clone();
         state.prefs.settings.planet_surface_detail = self.planet_surface_detail;
-        state.prefs.settings.water_fft = self.water_fft;
+        state.prefs.settings.real_waves = self.real_waves;
         state.prefs.settings.water_clarity = self.water_clarity;
         state.prefs.settings.precip_density = self.precip_density;
         state.prefs.settings.fog_density = self.fog_density;

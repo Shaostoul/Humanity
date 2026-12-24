@@ -120,6 +120,11 @@ struct CameraUniforms {
     // the mirrored ray, 1 while there is a sea.
     sea: vec4<f32>,
     sea_more: vec4<f32>,
+    // THE SEA'S WAVES (2026-12-23, renderer/sea_waves.rs; 94-sea-waves.wgsl): the eye's place in each of the four squares
+    // of water, how many times it repeats in a metre and how many of its points lie in one; the sheet's two directions
+    // in the planet's frame (w: 1 while there are waves to read; which half of the movement layers is this frame's);
+    // how much of the sea's steepness is in waves of each length.
+    waves: array<vec4<f32>, 8>,
 };
 
 @group(0) @binding(0) var<uniform> camera: CameraUniforms;

@@ -3507,7 +3507,7 @@ pub(crate) mod tests {
     /// asserts (a) the crack equals the chord sagitta |delta|^2/(2r), and
     /// (b) the shader's morph - drop the vert radially by exactly that -
     /// closes it to under 1% of its size. The shader lockstep test
-    /// (ocean_fft) proves the shader really contains this formula.
+    /// (ocean_waves) proves the shader really contains this formula.
     #[test]
     fn geomorph_chord_sag_is_the_seam_and_the_morph_closes_it() {
         let def = earth_like();

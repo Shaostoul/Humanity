@@ -5346,6 +5346,13 @@ A lake on the map is water you can look into, like the sea: its bottom shows nea
 - Data: `data/water/lakes.ron` (reloads live)
 - Design: docs/design/water-rendering.md 2.8
 
+### Real Waves: a Sea the Wind Makes (2026-12-23)
+The sea takes the waves the wind really raises: glass with an old swell under it in a calm, two metres in a fresh breeze, six and more in a gale, with sharp crests that break white. When the wind turns, the waves turn, and from the air no pattern repeats. A swimmer rides the very water that is drawn. Settings > Graphics > Real waves; off, the sea is the simple one of six fixed waves
+- Native: `crates/humanity-terrain/src/sea_waves.rs`, `src/renderer/sea_waves.rs`, `src/engine/sea.rs`
+- Shaders: `assets/shaders/sea_waves.wgsl`, `assets/shaders/pbr/94-sea-waves.wgsl`
+- Data: `data/water/sea_waves.ron` (reloads live)
+- Design: docs/design/sea-waves.md
+
 ### Clear Water: a Sea You Can Look Into (2026-12-23)
 Near the sea you see the bottom through the water, bent as water bends it, with a moving net of light on the sand. The shore, boats and people in view stand in its mirror, and whoever wades in is cut by the surface. Dive, and daylight fades with depth, red first, while a lamp in your hand keeps its colours; look up, and the world above is one bright circle. Settings > Graphics > Water surface: Full, Simplified or Off.
 - Native: `src/renderer/clear_water.rs`, `src/renderer/scene_copy.rs`

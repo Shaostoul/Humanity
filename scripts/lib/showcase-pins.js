@@ -96,6 +96,8 @@ const STICKY_PIN_RESETS = Object.freeze({
   clear_water: "auto",
   // Raised stones, bark, bricks and boards (2026-12-23, renderer/surface_relief.rs): "off" is the red twin.
   surface_relief: "auto",
+  // The sea a wind raises (2026-12-23, src/engine/sea.rs): "0" is the simple sea.
+  real_waves: "auto",
   // Skin, cloth, clear coats and eyes (2026-12-23, renderer/surface_finishes.rs): "0" is the red twin.
   surface_finishes: "auto",
   // The far gardens' impostors (2026-12-21, renderer/plant_impostors.rs): "0" draws no pictures past

@@ -231,7 +231,7 @@ type, emissive or per-type data, `params2` = per-type data), vertex and fragment
 | 11 | 2D array texture | the ring floor's far homes seen from above (`renderer/plot_pictures.rs`); every other material binds the ground array there, unread |
 | 13 | texture | the sky-view table |
 | 14 | texture | the tree card atlas (the cloud profile atlas for the cloud shell) |
-| 15 | texture (non-filterable, vertex and fragment) | the FFT ocean tile |
+| 15 | texture array of 12 (vertex and fragment) | the sea's waves |
 
 What the fragment stage's layout uses against the limits the world's device asks for
 (`wgpu::Limits::default()`, `gpu_choice.rs` `Tier::Standard`):

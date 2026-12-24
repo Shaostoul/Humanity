@@ -3108,6 +3108,7 @@ dependencies = [
 name = "humanity-terrain"
 version = "0.1598.0"
 dependencies = [
+ "bytemuck",
  "glam",
  "humanity-core",
  "log",

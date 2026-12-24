@@ -694,7 +694,8 @@ impl Pipeline {
                     },
                     wgpu::BindGroupLayoutEntry {
                         binding: 10,
-                        visibility: wgpu::ShaderStages::FRAGMENT,
+                        // The sea's points are moved by what it reads (pbr/94-sea-waves.wgsl).
+                        visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
                         ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
                         count: None,
                     },
@@ -741,18 +742,15 @@ impl Pipeline {
                         },
                         count: None,
                     },
-                    // FFT ocean tile (v0.1029 inc 1, v0.1031 inc 2):
-                    // 128x128 Rgba32Float (height, slope_u, slope_v,
-                    // foam). VS displaces from .r; FS shades normals +
-                    // whitecaps from .gba. textureLoad manual bilinear,
-                    // hence non-filterable is fine.
+                    // The sea's waves (renderer/sea_waves.rs): twelve layers of 256 by 256, the vertex
+                    // stage moves the water by them and the fragment stage reads its slopes and foam.
                     wgpu::BindGroupLayoutEntry {
                         binding: 15,
                         visibility: wgpu::ShaderStages::VERTEX
                             | wgpu::ShaderStages::FRAGMENT,
                         ty: wgpu::BindingType::Texture {
-                            sample_type: wgpu::TextureSampleType::Float { filterable: false },
-                            view_dimension: wgpu::TextureViewDimension::D2,
+                            sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                            view_dimension: wgpu::TextureViewDimension::D2Array,
                             multisampled: false,
                         },
                         count: None,
