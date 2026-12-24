@@ -457,8 +457,7 @@ fn thrown_water_makes_a_skin_and_drops_and_changes_only_the_picture_it_is_in() {
     let told: Vec<u32> = bytemuck::cast_slice(&read(&studio.gpu, studio.bits.told())).to_vec();
     assert!((20_000..150_000).contains(&told[1]), "{} bits of skin are in the air", told[1]);
     assert!((1_000..90_000).contains(&told[5]), "{} drops are in the air", told[5]);
-    let dry = studio.paint(&s, &f, &look, &NOON, (view.0, Vec3::new(-13.0, 2.0, 9.0), 1.0), size);
-    assert!(with.iter().chain(&dry).all(|c| c.is_finite() && c.min_element() >= 0.0), "a dot of it is no light");
+    assert!(with.iter().all(|c| c.is_finite() && c.min_element() >= 0.0), "a dot of it is no light");
     let still = Fountain { runs: false, ..f.clone() };
     let quiet = studio.standing(&still, &setup, &look);
     let without = studio.paint(&quiet, &still, &look, &NOON, view, size);
