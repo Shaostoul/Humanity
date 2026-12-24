@@ -193,7 +193,9 @@ poster, the read-only view), the whole address stands beside the words.
   unverified member is told "One link a message. Pictures and files need a verified account: an
   admin of this server verifies people.", its word verified opening the glossary card for
   Verified (`data/glossary.json`, `verified_member`), which says what it means and how a person
-  becomes verified (section 11).
+  becomes verified (section 11). It ends with how long the room keeps its messages (BUG-469,
+  2026-12-24): "Messages here are kept for one year. Pinned ones stay.", the days for another
+  number, or "Messages here stay until someone deletes them." for 0 and in #announcements.
 - **The wizard** (`web/chat/chat-onboarding.js`, the BUG-223 line) follows the model: direct
   messages are sealed; each channel says above the box you type in who can read it, and some
   channels can be read by anyone, even without signing up.
