@@ -573,7 +573,7 @@ fn flush(state: &mut EngineState) {
 /// Is `ty` one of the relay's messages about the pieces it keeps, or the answer to a household
 /// permit check (ship homes 5b, handed on to engine/household.rs)?
 pub(crate) fn is_ours(ty: &str) -> bool {
-    [msg::BUILT, msg::UNBUILT, msg::PIECES, msg::FRAME_OUT_OF_VIEW, msg::BUILD_REFUSED, msg::PIECES_CHECK, msg::PERMIT_STATUS].contains(&ty)
+    [msg::BUILT, msg::UNBUILT, msg::PIECES, msg::VIEW, msg::BUILD_REFUSED, msg::PIECES_CHECK, msg::PERMIT_STATUS].contains(&ty)
 }
 
 /// A relay message: true when it is about the pieces the server keeps (then it is applied here,
@@ -630,9 +630,16 @@ fn receive(cx: &mut Ctx, m: FromRelay) {
                 replace_frame(cx, &frame, seq, server_time, &all);
             }
         }
-        FromRelay::FrameOutOfView { frame } => {
-            if cx.sb.active {
-                forget_frame(cx, &frame);
+        FromRelay::View { empty, gone } => {
+            if !cx.sb.active {
+                return;
+            }
+            for frame in &gone {
+                forget_frame(cx, frame);
+            }
+            // A frame with nothing in it is its whole list.
+            for (frame, seq) in &empty {
+                replace_frame(cx, frame, *seq, 0.0, &[]);
             }
         }
         FromRelay::Refused { req_id, action, reason, why, message } => refused(cx, req_id, action, reason, why, &message),
@@ -658,7 +665,7 @@ fn receive(cx: &mut Ctx, m: FromRelay) {
 /// list is asked for. A frame whose list is arriving in parts at that very `seq` is left to its
 /// parts (a list the player asked for can go out beside a check; [`parts_overdue`] looks after
 /// them). A frame this game holds and the check does not name has left the player's view, and the
-/// word of it was lost: it is forgotten, as `game_frame_out_of_view` would have.
+/// word of it was lost: it is forgotten, as a `game_view` naming it would have had it.
 fn check(cx: &mut Ctx, frames: &BTreeMap<String, u64>) {
     for (frame, seq) in frames {
         let held = cx.sb.seqs.get(frame) == Some(seq);

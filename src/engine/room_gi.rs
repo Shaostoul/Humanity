@@ -592,7 +592,7 @@ mod tests {
     /// EVERY room at the level's spacing, the home and the Commons alike, and
     /// only a room that alone would hold more than a quarter of the budget
     /// (the two Commons' open ground, the town's square, the two greens over the tram's ends, the street)
-    /// coarsens, by itself. `--nocapture`
+    /// coarsens, by itself; Main Street and each avenue, the whole length of the ring, do too. `--nocapture`
     /// prints every room: where the room-gi.md figures come from.
     #[test]
     fn the_shipped_ship_takes_the_level_spacing_in_every_room() {
@@ -611,12 +611,14 @@ mod tests {
             if n(design) <= MAX_PROBES_PER_ROOM as u64 {
                 assert_eq!(lat.counts[i], design, "{} keeps 1 m", r.id);
             } else {
-                coarsened += 1;
+                let zone = r.id.split(':').next().unwrap_or("");
+                let crossing = zone == humanity_ship::ring_plots::SPINE_ID || humanity_ship::ring_plots::avenue_number(zone).is_some();
+                coarsened += usize::from(!crossing);
                 assert!(lat.probes_in(i) <= MAX_PROBES_PER_ROOM, "{} within its own cap", r.id);
             }
         }
         println!("{} rooms, {} probes laid out, {coarsened} coarsened alone", boxes.len(), lat.total());
-        assert!(coarsened <= 6, "only the open grounds, the square and the street coarsen ({coarsened})");
+        assert!(coarsened <= 5, "only the open grounds, the square and the cross paths coarsen ({coarsened} beside those)");
     }
 
     /// PROBE STREAMING ON THE SHIPPED SHIP, every Bounced light detail level:

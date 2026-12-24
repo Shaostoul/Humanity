@@ -94,7 +94,7 @@ fn frames_of_the_shipped_ship() {
     let street = frames.get(&format!("zone:{}", plot1.door.zone)).expect("r0-32-0's street is a frame");
     assert_eq!(at(street.origin + street.size * 0.5), Some(street.id.as_str()), "r0-32-0's street");
     assert_eq!(at(Vec3::new(p1.origin.x - 0.5, 0.0, plot1.door.lat)), None, "r0-32-0's front walk is no frame");
-    assert_eq!(at(p1.origin + Vec3::new(p1.size.x + 10.0, 0.0, 17.0)), None, "nor the empty row behind r0-32-0");
+    assert_eq!(at(p1.origin + Vec3::new(p1.size.x + 10.0, 0.0, 17.0)), Some("plot:r0-33-0"), "the home behind r0-32-0, back to back with it");
     assert_eq!(at(Vec3::new(-5000.0, 0.0, -5000.0)), None, "nor off the ship");
 
     // Frame ids.
