@@ -98,7 +98,7 @@ decide; there is no rate card yet because there is no product yet.
 The backdrop that explains why there is no rate card: HumanityOS is
 free and open source, with no company, no nonprofit, no equity, and
 nothing for sale. The project is one maintainer and volunteers, funded by
-personal gifts. Any partner storefront will follow that same honesty.
+tips to the maintainer. Any partner storefront will follow that same honesty.
 
 ## What to do now
 

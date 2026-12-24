@@ -579,6 +579,16 @@
       "date": "2026-12-23",
       "decision": "Compiled checks on GitHub: the whole Verify once per landing, a red proof or a repaired test with `-f tests=\"...\"` (one job), every guarded thing broken in ONE throwaway commit. Whole batches of the node tests run one at a time on his PC, below normal priority.",
       "why": "Main's own deploy waited behind fourteen runs, eight of them one lane's single red proofs, and two node batches side by side used 5 of 12 threads while he edited a video."
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "The town square's floor map, second round: the whole drum with both rings on one rectangle of 19.1 x 49.3 m, every home drawn 11.5 x 18.6 cm, planters and most lamp posts at the square's edges. The operator is posting the three drawings publicly, so its look counts as settled (the Orchestrator's reading; he was told so). Homesteads builds it after the first 56 homes, with the violet mist stronger underfoot.",
+      "why": "He picked drawing 4 as a rectangle and asked for a post explaining the map with these three pictures (21:35)."
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "The town hall's roof is thickly planted all over, with walkways and driveways for repair crews: \"I feel like we should just have dense vegetation throughout. With walkways/driveways for repair crews of course.\" It replaces the sedum look, a flat pattern of two colours that read as camouflage paint. Homesteads plans it (plants, soil depth, what carries it, frame cost, one picture for him first) after the first 56 homes and the floor map. Whether he means the whole ring as well was asked the same evening.",
+      "why": "He asked why the roof is this grass texture and what would realistically make sense there. For the air it changes nothing: the 1,744 m2 cover about 20 people's breathing of about 16,600 on a ring, whose plants already balance everybody's breath (ship-life-support.md 12.3). It is for the place, and because a flat roof inside a ring is floor that somebody paid for."
     }
   ],
   "active_scopes_to_avoid": [
