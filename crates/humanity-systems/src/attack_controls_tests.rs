@@ -105,6 +105,8 @@ fn lamps(s: &Scene) -> Vec<f32> {
 
 /// IT ENDS WITHOUT A BLOW: unplugged, started again from the clean copy step by step, and plugged in again. From the moment the cable
 /// is out it can do nothing more; whoever did it is paid and has learnt something, and nobody and nothing is hurt.
+///
+/// RED 2026-12-23 with it goes on unplugged.
 #[test]
 fn it_ends_without_a_blow_once_the_cabinet_is_clean() {
     for (mode, steps) in [(Fighting::Forgiving, 1), (Fighting::Realistic, 3)] {
@@ -119,13 +121,14 @@ fn it_ends_without_a_blow_once_the_cabinet_is_clean() {
         does(&mut s, cable());
         assert_eq!((s.stage(), it(&s).out, it(&s).within), (Some(Stage::Retreat), true, true));
         for step in 0..steps {
-            let mut waited = 0.0;
+            let (mut waited, starting) = (0.0, it(&s).up_s > 0.0);
             while !s.press_at(copy()) {
                 s.tick();
                 waited += DT;
                 assert!(waited < START_S + 0.5, "{mode:?}: nothing to do after step {step}: {:?}", it(&s));
                 assert!(doors(&s).is_empty() && it(&s).out, "unplugged, and yet {:?}", doors(&s));
             }
+            assert!(!starting || waited > START_S - 0.5, "{mode:?}: step {step} while it was still starting, after {waited} s");
             s.work_done();
         }
         while it(&s).up_s > 0.0 {
@@ -144,6 +147,8 @@ fn it_ends_without_a_blow_once_the_cabinet_is_clean() {
 
 /// NOBODY IS EVER SHUT IN: a door that is held shut gives way to whoever stands at it, after a moment, and none is shut with somebody
 /// near. Ten minutes of it, with a person who walks from door to door and stays a while at each.
+///
+/// RED 2026-12-23 with each of: a door that never gives; shut in their face.
 #[test]
 fn nobody_is_ever_shut_in() {
     let mut s = yard();
@@ -183,6 +188,8 @@ fn nobody_is_ever_shut_in() {
 
 /// PLUGGED IN TOO SOON IT IS BACK, with Fighting on Realistic, and has to be got out from the start again: nobody is paid for that. On
 /// Forgiving the cable stays out until it is clean.
+///
+/// RED 2026-12-23 with each of: paid each time it is back; still clean when it is not; too soon on forgiving.
 #[test]
 fn plugged_in_too_soon_it_is_back() {
     let mut s = started();
@@ -213,6 +220,8 @@ fn plugged_in_too_soon_it_is_back() {
 
 /// THE CREW END IT WHEN NOBODY DOES: when its time is up they pull the cable, and after a while they have it clean. With nobody aboard
 /// they deal with it as with every attack.
+///
+/// RED 2026-12-23 with each of: the crew never come; the crew take the thanks; it waits for somebody.
 #[test]
 fn the_crew_end_it_when_nobody_does() {
     let mut s = started();
@@ -239,6 +248,8 @@ fn the_crew_end_it_when_nobody_does() {
 }
 
 /// A DRILL IS THE SAME WORK, AND LEAVES ALL AS IT WAS: nobody is paid, no attack is counted, and when its time is up it is over.
+///
+/// RED 2026-12-23 with a drill leaves work.
 #[test]
 fn a_drill_leaves_all_as_it_was() {
     let drill = || {
@@ -312,6 +323,8 @@ impl Eye {
 
 /// NO LAMP FLASHES, whatever is done and whatever it does: none changes quicker than from one end to the other in `fade_s`, and none
 /// flickers. Unplugged they are all low; as it starts they come up one after another.
+///
+/// RED 2026-12-23 with each of: the lamps jump; the lamps jump up again; all at once; it does it all from the start.
 #[test]
 fn no_lamp_flashes() {
     let mut s = started();
@@ -348,6 +361,8 @@ fn no_lamp_flashes() {
 }
 
 /// WHAT WAS SAVED GOES ON: how the cabinet stands, and what it was doing. A server that was stopped finds it dealt with.
+///
+/// RED 2026-12-23 with forgotten by a save.
 #[test]
 fn what_was_saved_goes_on() {
     let mut s = started();
@@ -379,6 +394,8 @@ fn what_was_saved_goes_on() {
 
 /// ON A SERVER EVERYBODY SEES THE SAME: the same doors held and the same lamps low, told at once when that changes and never for a
 /// clock. What the server does not say goes on by itself.
+///
+/// RED 2026-12-23 with each of: a clock is news; its clocks stand still.
 #[test]
 fn a_game_that_is_told_shows_the_same() {
     let mut server = started();
@@ -421,6 +438,8 @@ fn a_game_that_is_told_shows_the_same() {
 /// THE SHIPPED CABINET CAN BE REACHED, AND CAN DO NO HARM: it stands outside the room that hangs on it, a hand's reach from where a
 /// person stands; what it runs is something there is, and nothing on it can fire; an attack in the schedule gets into it, and has
 /// nobody in it. A file with a lamp that would flash, or with a door that never gives way, is refused.
+///
+/// RED 2026-12-23 with a lamp that flashes is taken.
 #[test]
 fn the_shipped_cabinet_can_be_reached_and_can_do_no_harm() {
     let read = |f: &str| std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data").join(f)).unwrap();
@@ -455,6 +474,8 @@ fn the_shipped_cabinet_can_be_reached_and_can_do_no_harm() {
 }
 
 /// IT CAN COME ONLY WHERE THERE IS SUCH A CABINET, and a schedule that has an attack with bodies and no time for them is refused.
+///
+/// RED 2026-12-23 with into a cabinet there is not.
 #[test]
 fn it_comes_only_where_there_is_such_a_cabinet() {
     let mut s = yard();
@@ -464,7 +485,7 @@ fn it_comes_only_where_there_is_such_a_cabinet() {
     assert_eq!(s.stage(), None, "there is nothing to get into");
     let text = |comes: &str| {
         format!(
-            r#"(first_after_h: 10.0, enough_on: 1, drill: (first_after_h: 1.0, warning_s: 10.0, out_s: 30.0),
+            r#"(first_after_h: 10.0, enough_on: 1, drill: (first_after_h: 1.0, warning_s: 10.0, out_s: 30.0), peaceful: (out_s: 10.0, forgotten_s: 90.0),
             levels: {{ drills: (share: 0.5, every_h: (8.0, 14.0)), few: (share: 0.5, every_h: (16.0, 28.0)), normal: (share: 0.9, every_h: (5.0, 10.0)) }},
             attacks: [(id: "a", comes: {comes}, way: "shop", weight: 1.0, sign: "attack.sign.yard_crate", warning_s: 20.0, inside_s: 60.0)])"#
         )

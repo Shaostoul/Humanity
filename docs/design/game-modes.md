@@ -343,7 +343,8 @@ A changed game could make goods up. It could not take yours. That ends when the 
   strike with, and has learned the ability they use. And a changed game can walk through a wall, since the server judges how
   fast somebody moves and not where they go. So a changed game can strike harder than its player has earned; not faster,
   not at a home and not in Peaceful.
-- *Left out:* the ship's own crew cannot be struck by anybody. They are drawn, and have no health of their own yet.
+- *Left out:* no person can strike the ship's own crew. Those who stand watch at a door have health, for attackers to
+  take, and always get well; the others are only drawn.
 
 M4 needs walls that break,
 which is alien-invasions.md rung 7 and the ship's sealing ([ship-life-support.md](ship-life-support.md)).

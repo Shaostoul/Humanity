@@ -763,7 +763,7 @@ And three rules about being away:
 Each works by itself and is checked before the next. The first five use one attacker kind.
 
 **Built so far: rungs 1 to 3 (2026-12-22), rungs 4 and 5 (2026-12-23).** How they work is
-[creatures-and-combat.md](creatures-and-combat.md) sections 2.4 and 2.7 to 2.12.
+[creatures-and-combat.md](creatures-and-combat.md) sections 2.4 and 2.7 to 2.19.
 
 **Rung 2, the first attack.** Something came aboard in a crate of salvage in the mall's service yard.
 Ten minutes after the first noises, hive drones come out, cross the yard to the provisions market's
@@ -1126,7 +1126,7 @@ shutters stand in the world ([ship-life-support.md](ship-life-support.md) 13.9, 
 shutter holds them for about 3 minutes and a welded one for 6 (3.3), and holding the next one is the fight. A part's state is
 sent as the 8 bytes that section 9 names.
 
-**Rung 8 comes in six steps** (planned 2026-12-23; 8a to 8d built the same day). The machine-like family goes first, and of it the attack with nobody
+**Rung 8 comes in six steps** (planned 2026-12-23; 8a to 8e built the same day). The machine-like family goes first, and of it the attack with nobody
 in it, because that is the one won without a weapon, and because the machines that come later use it.
 
 *8a. The network* (built 2026-12-23). Something gets into the controls of the provisions market. Nothing comes through a door, and nobody is hurt.
@@ -1212,23 +1212,26 @@ the wet beside it. Nobody comes through a door, and nobody can be hurt.
 - In data: `data/attacks/growths.ron` (where one can start and how it goes there), `data/species/families/fungus_like.ron` with its four lists, and the drier, one more row of
   `data/attacks/scares.ron`.
 
-*8e. Those that eat metal* (planned 2026-12-23; not built). The crystal-like family: living stone on six legs. They came aboard in the crates of salvage, and a steel
+*8e. Those that eat metal* (built 2026-12-23). The crystal-like family: living stone on six legs. They came aboard in the crates of salvage, and a steel
 door is food to them as much as the scrap was.
 
-- **They do not strike the door. They eat it,** all the time they lie at it, with a fine grinding and no blow to hear. So the first sign is quiet, and whoever waits for
-  the banging has waited too long. A brace is steel too, and holds as long as its steel lasts.
-- **What a person can do without fighting.** Scrap metal on a fourth mark in the yard, by weight: two kilograms each, and each takes its share and goes. A light: some go
-  to the brightest there is, so with the floodlight on they lie under that and leave the door alone. The horn, for those that ring with its
-  note until they crack. The spray, for those that are hot inside, because cold water splits hot stone.
-- **In a fight** they are hard and brittle. A blade or a point does nothing. A hammer breaks them.
-- **They have no eyes.** Some feel the floor shake, so whoever stands still is not there for them, and running is noticed from far off.
-- **They leave shards,** which a workshop can use.
+- **They do not strike the door. They eat it,** all the time they lie at it, with a fine grinding that is gone 14 m off, where a blow is still heard at 40. So the first sign is
+  quiet, and whoever waits for the banging has waited too long: the attack's card says that they are eating it. A brace is steel too, and holds as long as its steel lasts.
+- **What a person can do without fighting.** Scrap metal on a fourth mark in the yard, by weight: two kilograms each, and each takes its share and goes. Gold, silver and platinum are never
+  taken out of anybody's pack for it. The floodlight: some go to the brightest there is, and while it is on they lie where it falls and leave the door alone. It draws them,
+  so it does not count as one of the three times that make a kind give up. The horn, for those that ring with its note until they would crack. The spray, for those that are hot
+  inside, because cold water splits hot stone.
+- **In a fight** they are hard and brittle. A blade or a point does next to nothing. A hammer breaks them, and steel on such stone throws sparks, as it does in life.
+- **They have no eyes.** Some feel the floor shake, so whoever stands still is not there for them, and running is noticed from far off. Others feel warmth, from close by.
+- **They leave shards,** quartz or sulphur, which a workshop can use.
 - **Its species:** where it grew (in the dark, by a hot star, or in a hollow stone), what it is made of (milky quartz, smoky quartz, or fool's gold in cubes), what it feels, how it
   decides, and which light, note or cold it cannot stand. Nothing they are made of is see-through yet: the pictures of creatures cannot show that, and milky stone is not see-through in life
   either.
-- **New for it:** a block with a point in the bodies' files, a kind that eats a door, a light that draws, and marks that count by weight. The rest is what the machines have.
-- *How we know it works:* the same checks as for the others (100,000 seeds, two answers each); one attack by them is ended with scrap metal alone; with the light on, the door is not touched;
-  nobody hears a blow; and a person who was not told says "stone" or "crystal" from a picture at 8 m.
+- **New for it, and there for any kind:** a crystal in the bodies' files (`point`), a kind that eats a door (`eats`), one that goes to something (`follows`), and marks that count by weight
+  (`each` in `data/attacks/gifts.ron`).
+- **Checked by:** tests that an attack by them is ended with scrap metal alone; that with the light on the door is not touched, and that they go back to it when the light goes out; that nobody hears a
+  blow; that what nobody took comes back to the gram; and the same as for the others (100,000 seeds, two answers each). *Still to do:* a person who was not told says "stone" or "crystal" from a
+  picture at 8 m.
 
 *8f. Demon-like,* last and not second as the table has it, because they come through a makers' device and there is none aboard yet. It has its own plan written before it is built.
 

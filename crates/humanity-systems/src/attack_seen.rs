@@ -236,7 +236,7 @@ impl Picture {
         for h in hits {
             let (from, onto) = (index(h.by), index(h.struck));
             match h.what {
-                What::DoorHit => {
+                What::DoorHit | What::DoorEaten => {
                     if let Some(w) = from.and_then(|i| at.get(&i)) {
                         p.bodies[*w].struck.push(On::Door);
                     }

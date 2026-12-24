@@ -4,7 +4,7 @@
 (
     lasts_s: 1.4,
     layers: [
-        // Something hard on steel: a few sparks, and the paint and dirt that come off with them. Their light is left out: many of
+        // Something hard on steel or stone: a few sparks, and what comes off with them. Their light is left out: many of
         // these can land in one second.
         Particles(effect: "sparks", for_s: 0.05, amount: 5.0, size: 0.8, speed: 1.1),
         Particles(effect: "grit", for_s: 0.05, amount: 4.0, size: 0.5, speed: 1.2),

@@ -50,6 +50,23 @@ const SOUNDS = {
     { kind: 'ring', at: 0, hz: [327, 871, 1693, 2790], fade: 0.10, loud: 0.8 },
     { kind: 'noise', at: 0.03, low: 200, high: 700, rise: 0.004, fade: 0.05, loud: 0.25 },
   ] },
+  // Anything on a crystal: a crack with nothing dull in it, and the stone ringing like a glass.
+  stone_hit: { seconds: 0.7, parts: [
+    { kind: 'noise', at: 0, low: 1800, high: 9000, rise: 0.0004, fade: 0.007, loud: 1.0 },
+    { kind: 'thump', at: 0, from: 260, to: 170, fade: 0.025, loud: 0.35 },
+    { kind: 'ring', at: 0, hz: [1410, 2230, 3670, 5120], fade: 0.16, loud: 0.6 },
+    { kind: 'noise', at: 0.05, low: 2500, high: 8000, rise: 0.01, fade: 0.05, loud: 0.16 },
+  ] },
+  // Crystals grinding steel away. It is started again before it has died down, so it never stops.
+  door_eaten: { seconds: 2.1, parts: [
+    { kind: 'rush', at: 0, low: 2200, high: 7500, rise: 0.3, lasts: 1.5, fade: 0.16, loud: 1.0 },
+    { kind: 'rush', at: 0, low: 420, high: 900, rise: 0.3, lasts: 1.5, fade: 0.16, loud: 0.45 },
+    { kind: 'ring', at: 0.21, hz: [2890, 4310], fade: 0.03, loud: 0.30 },
+    { kind: 'ring', at: 0.58, hz: [3170, 4630], fade: 0.03, loud: 0.22 },
+    { kind: 'ring', at: 0.83, hz: [2710, 4090], fade: 0.03, loud: 0.34 },
+    { kind: 'ring', at: 1.29, hz: [3050, 4480], fade: 0.03, loud: 0.26 },
+    { kind: 'ring', at: 1.52, hz: [2830, 4220], fade: 0.03, loud: 0.30 },
+  ] },
   // A swing that meets nothing.
   sword_swing: { seconds: 0.36, parts: [
     { kind: 'sweep', at: 0, from: 420, peak: 1700, to: 520, width: 0.55, lasts: 0.30, loud: 1.0 },
@@ -131,6 +148,8 @@ const THROATS = {
   click: { hz: 26, throat: 0.055, bends: 0.6, sharp: 0.05, voice: 0, breath: 0, click: 1, rough: 0.3 },
   // Not a throat but a motor in a steel case: every turn is like the last, and the case rings long at pitches of its own.
   hum: { hz: 98, throat: 0.31, bends: 0.0, sharp: 0.09, voice: 1, breath: 0.03, click: 0, rough: 0.05 },
+  // Nor here: stone rubbed along stone, that sings like the rim of a glass. Its note bends all the way with the call.
+  ring: { hz: 410, throat: 0.105, bends: 1.0, sharp: 0.03, voice: 0.6, breath: 0.12, click: 0, rough: 0.08 },
 };
 const SOUND_MPS = 350;
 for (const throat of Object.keys(THROATS)) {

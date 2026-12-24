@@ -122,6 +122,8 @@ pub enum Learnt {
     Turned,
     /// When something drives them off.
     Driven,
+    /// When something draws them away from where they were going.
+    Lured,
     /// When one takes what it came for, or what was put out for it.
     Taking,
 }
@@ -186,6 +188,10 @@ pub struct Part {
     pub dreads: Option<String>,
     #[serde(default)]
     pub wants: Option<String>,
+    #[serde(default)]
+    pub follows: Option<String>,
+    #[serde(default)]
+    pub eats: bool,
     #[serde(default)]
     pub stays: bool,
     #[serde(default)]
@@ -550,6 +556,8 @@ impl Parts {
             voice: parts().find_map(|p| p.voice.as_ref()).map(|v| Voice { sound: v.sound.clone(), rate: rate(mass), name: v.named(code) }),
             dreads: parts().find_map(|p| p.dreads.clone()),
             wants: parts().find_map(|p| p.wants.clone()),
+            follows: parts().find_map(|p| p.follows.clone()),
+            eats: parts().any(|p| p.eats),
             stays: parts().any(|p| p.stays),
             grows,
             loot: parts().map(|p| p.loot.as_str()).filter(|l| !l.is_empty()).collect::<Vec<_>>().join("|"),
@@ -697,6 +705,12 @@ pub struct Sheet {
     /// What draws it off: an id in data/attacks/gifts.ron.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wants: Option<String>,
+    /// What draws it while that is on: an id in data/attacks/scares.ron.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub follows: Option<String>,
+    /// Does it eat a door, and not strike it?
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub eats: bool,
     /// Does it stay where nobody stops it (`attack_held`)?
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub stays: bool,

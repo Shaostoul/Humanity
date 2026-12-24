@@ -1,7 +1,7 @@
 //! THE HARD PARTS OF A MACHINE (alien invasions rung 8b, 2026-12-23; docs/design/alien-invasions.md, section 10): blocks whose edges
 //! are cut off, drums and rods, each fixed to one bone, so that nothing of it bends but the frame inside. The cut edges are a
 //! part of their own where the plan says so, because that is where paint wears off first, and a machine is known by its edges
-//! from further away than by anything else.
+//! from further away than by anything else. A crystal (`Block::point`) is hard too: six flat sides that run together to a point.
 
 use std::collections::BTreeMap;
 
@@ -14,6 +14,8 @@ use super::{drawn, on_side, Frame, Growing, Mesh};
 /// How many sides a drum has from near, and from further off; and how large a bolt head is, in body sizes.
 const SIDES: (usize, usize) = (18, 9);
 const BOLT: f32 = 0.011;
+/// How far off its middle the point of a crystal is, as a share of how wide it is: in life hardly one has it in the middle.
+const OFF_MIDDLE: f32 = 0.14;
 
 /// One block where it is, in metres.
 struct Hewn {
@@ -115,9 +117,35 @@ impl Growing<'_> {
                 let edge = self.plan.looks.get(look_of(&b.of)).and_then(|l| l.edge.as_deref()).unwrap_or(&b.of);
                 // Each lies somewhere else on the picture, so no two have the same scratches.
                 let off = Vec2::new(drawn(n as u64, "x"), drawn(n as u64, "y")) * 0.4;
-                self.block(parts, (b, edge), &h, bone as u16, off, plain);
+                if b.point > 0.0 {
+                    let lean = Vec2::from_angle(drawn(n as u64, "lean") * std::f32::consts::TAU) * OFF_MIDDLE;
+                    self.crystal(parts, b, &h, bone as u16, off, lean);
+                } else {
+                    self.block(parts, (b, edge), &h, bone as u16, off, plain);
+                }
             }
         }
+    }
+
+    /// Six sides, and as many that meet in its point: the same from near and from far, for there is nothing to leave out.
+    fn crystal(&self, parts: &mut BTreeMap<String, Mesh>, b: &Block, h: &Hewn, bone: u16, off: Vec2, lean: Vec2) {
+        let size = self.frames[usize::from(bone)].size();
+        let on = |p: Vec3| {
+            let d = p - h.from;
+            off + Vec2::new(d.dot(h.across) + d.dot(h.up) + h.wide.0.max(h.wide.1), d.dot(h.along)) / (size * SHEET) * 0.6
+        };
+        let around = |t: f32| (0..6).map(|k| h.at(t, Vec2::from_angle(k as f32 / 6.0 * std::f32::consts::TAU) * h.half(t))).collect::<Vec<_>>();
+        let (foot, shoulder) = (around(0.0), around(1.0 - b.point));
+        let tip = h.at(1.0, lean * Vec2::new(h.wide.1, h.high.1));
+        let mut faces = Mesh::default();
+        for i in 0..6 {
+            let j = (i + 1) % 6;
+            flat(&mut faces, &[foot[i], foot[j], shoulder[j], shoulder[i]], on, bone);
+            flat(&mut faces, &[shoulder[i], shoulder[j], tip], on, bone);
+        }
+        let under: Vec<Vec3> = foot.into_iter().rev().collect();
+        flat(&mut faces, &under, on, bone);
+        parts.entry(b.of.clone()).or_default().take_in(faces);
     }
 
     fn block(&self, parts: &mut BTreeMap<String, Mesh>, (b, edge): (&Block, &str), h: &Hewn, bone: u16, off: Vec2, plain: bool) {

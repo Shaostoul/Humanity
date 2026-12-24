@@ -1,0 +1,27 @@
+// WHERE LIVING STONE GROWS (one of a species' parts; what each line means is in origin.ron).
+// How warm it is inside is told by that, and what cold water does to it.
+(
+    slot: "origin",
+    families: ["crystal_like"],
+    parts: [
+        (
+            id: "a_cave",
+            name: "a cave with no light",
+            says: "It grew where there is no light at all, slowly, and as hard as such stone can be.",
+            health: 1.1,
+        ),
+        (
+            id: "a_hot_star",
+            name: "the ground near a hot star",
+            says: "The ground it grew in glows. It is still hot inside.",
+            gives: ["hot"],
+            stops: {"thermal": 0.5},
+        ),
+        (
+            id: "a_hollow_stone",
+            name: "the inside of a hollow stone",
+            says: "It grew inward from the shell of a hollow stone, and broke that to get out.",
+            blow: 1.1,
+        ),
+    ],
+)

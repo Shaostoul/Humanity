@@ -80,6 +80,11 @@ fn a_blow_is_heard_as_it_lands() {
         let all: Vec<Heard> = (0..120).flat_map(|_| f.step(DT, &data, with, |e| (e == it).then(|| "machine_like".to_string()), || true)).collect();
         assert_eq!(all, [Heard::new(id, 1.0)], "{what:?}");
     }
+    // And stone on a crystal.
+    let mut f = Feel::default();
+    f.take(vec![given(it, 0.1)], &data, Vec3::ZERO);
+    let all: Vec<Heard> = (0..120).flat_map(|_| f.step(DT, &data, true, |_| Some("crystal_like".to_string()), || true)).collect();
+    assert_eq!(all, [Heard::new("sfx.stone_hit", 1.0)]);
     let door = |m: f32| heard(Hit::new(What::DoorHit, Vec3::new(m, 0.0, 0.0)), true).first().map(|(_, h)| h.near);
     // And what is seen of it begins in the same step, once.
     let (mut f, blow) = (Feel::default(), given(it, 0.1));

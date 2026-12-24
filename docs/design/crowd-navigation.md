@@ -1,7 +1,5 @@
 # Crowd navigation
 
-<!-- planned files: data/species/parts/ data/species/parts/origin.ron -->
-
 People who walk somewhere: through doors, round furniture and round each other, at the speeds and
 spacing real people keep. This is the whole feature, every rung, and the record of rung 1 as built.
 

@@ -1,0 +1,15 @@
+// WHAT LIVING STONE EATS WITH, AND STRIKES WITH (one of a species' parts; what each line means is in origin.ron).
+(
+    slot: "weapon",
+    families: ["crystal_like"],
+    parts: [
+        (
+            id: "grinding_mouth",
+            name: "a ring of crystals that grinds",
+            says: "It lies down at a steel door and eats it, all the time, with hardly a sound.",
+            eats: true,
+            strikes: (blow: 0.8, door: 1.7, every_s: 1.4, leaves: Cut),
+            hurts: ["bleeding"],
+        ),
+    ],
+)

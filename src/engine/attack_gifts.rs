@@ -48,9 +48,9 @@ pub(crate) fn at_mark(state: &EngineState, now: &Attack, ways: &Ways, ground: &A
 
 /// What of the person's own things they would put out for the gift `id`: its name. None: they have nothing that will do.
 pub(crate) fn from_pack(state: &EngineState, id: &str) -> Option<String> {
-    let item = state.data_store.get::<Gifts>(gifts::KEY)?.get(id)?.from_pack(&state.game_world.world, &state.data_store)?;
-    let items = state.data_store.get::<humanity_systems::inventory::ItemRegistry>("item_registry");
-    Some(items.and_then(|r| r.items.get(&item)).map_or(item, |i| i.name.clone()))
+    let gift = state.data_store.get::<Gifts>(gifts::KEY)?.get(id)?;
+    let item = gift.from_pack(&state.game_world.world, &state.data_store)?;
+    Some(gift.named(&item, 1, state.data_store.get::<humanity_systems::inventory::ItemRegistry>("item_registry")))
 }
 
 /// What the HUD's card says of them.

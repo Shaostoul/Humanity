@@ -1,0 +1,23 @@
+// WHAT LIVING STONE FEELS (one of a species' parts; what each line means is in origin.ron). It has no eyes and no ears.
+(
+    slot: "senses",
+    learnt: Turned,
+    families: ["crystal_like"],
+    parts: [
+        (
+            id: "the_floor",
+            name: "the floor shaking",
+            says: "It has no eyes. It feels steps through the floor, those on the other side of a wall too.",
+            weight: 15,
+            senses: (through_walls: true, still: 0.0, walking: 1.0, running: 2.0),
+            answers: [(kind: Hide, says: "Stand quite still, and to it you are not there. A wall does not hide you.")],
+        ),
+        (
+            id: "warmth",
+            name: "warmth",
+            says: "It has no eyes. It feels how warm somebody is, from close by, whether they move or not.",
+            notice: 0.5,
+            answers: [(kind: Hide, says: "Keep four metres away, or behind a wall. Standing still does not help.")],
+        ),
+    ],
+)

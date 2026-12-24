@@ -38,6 +38,13 @@ pub struct Shell {
     pub chips: f32,
     pub grime: f32,
     pub scratches: f32,
+    /// How cloudy it is inside, how strong the fine lines across each face are, and how much it shines like a metal: what stone has.
+    #[serde(default)]
+    pub veils: f32,
+    #[serde(default)]
+    pub lines: f32,
+    #[serde(default)]
+    pub metal: f32,
 }
 
 /// One pattern. Lengths are in body sizes; `dark` is how much of the light it takes, `vary` how much its pieces differ.

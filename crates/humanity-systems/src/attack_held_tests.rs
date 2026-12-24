@@ -81,6 +81,8 @@ fn has_said(s: &Scene, words: &str) -> bool {
 /// ONE THAT CAME TO STAY KEEPS A ROOM WITH NOBODY IN IT: its doors shut, it is out of use, and they nest in it, one nest after
 /// another and no more than there is room for. The crew take it back by themselves, and clean one nest away after another; then it
 /// is in use again. Whoever stayed at home all the while is as they were.
+///
+/// RED 2026-12-23 with each of: the crew clean while it is lost; in use with a nest in it.
 #[test]
 fn one_that_came_to_stay_keeps_a_room_with_nobody_in_it() {
     let mut s = yard(true);
@@ -102,9 +104,19 @@ fn one_that_came_to_stay_keeps_a_room_with_nobody_in_it() {
     assert_eq!((nests(&s), out_of_use(&s)), (0, 0), "and one more for the second");
     assert!(has_said(&s, "The nests are out of"));
     assert_eq!((whole(&s), s.credits()), before);
+    // Their time is up before the second is due: they have made all of them by then.
+    let mut s = yard(true);
+    s.until(Some(Stage::Held), 200.0);
+    run(&mut s, NEST_S * 1.5);
+    assert_eq!(nests(&s), 1);
+    s.now(|a| a.now.as_mut().unwrap().left_s = 0.0);
+    s.tick();
+    assert_eq!((s.stage(), nests(&s)), (Some(Stage::Retreat), 2));
 }
 
 /// A KIND THAT CAME FOR SOMETHING ELSE TAKES IT AND GOES, and a drill never costs anybody a room.
+///
+/// RED 2026-12-23 with each of: every kind stays; a drill keeps it too.
 #[test]
 fn one_that_came_for_something_else_leaves() {
     let mut s = yard(false);
@@ -124,6 +136,8 @@ fn one_that_came_for_something_else_leaves() {
 }
 
 /// SOMEBODY WHO STANDS IN IT KEEPS IT OURS, without striking a blow: when their time is up they go.
+///
+/// RED 2026-12-23 with lost with somebody in it.
 #[test]
 fn somebody_who_stands_in_it_keeps_it_ours() {
     let mut s = yard(true);
@@ -147,8 +161,28 @@ fn it_is_taken_back_by_a_fight() {
     assert_eq!((s.now(|a| a.last), nests(&s), back_door(&s)), (Some(Outcome::TakenBack), 1, None));
 }
 
+/// IN PEACEFUL IT IS TAKEN BACK THE SAME AND NOBODY DIES: one that has had enough goes home by the door they broke, and the other
+/// goes on nesting; when both have, the room is ours again well before the crew would have come, with the nests that are in it.
+#[test]
+fn in_peaceful_they_are_sent_home_from_it_alive() {
+    let mut s = yard(true);
+    s.data.insert(crate::harm::KEY, Harm::Peaceful);
+    s.until(Some(Stage::Held), 200.0);
+    let all: Vec<hecs::Entity> = s.now(|a| a.now.as_ref().unwrap().bodies.iter().filter_map(|b| b.entity).collect());
+    let enough = |s: &mut Scene, e: hecs::Entity| s.world.get::<&mut Health>(e).unwrap().current = crate::harm::SPENT;
+    enough(&mut s, all[0]);
+    run(&mut s, NEST_S * 1.5);
+    assert_eq!((s.stage(), s.now(|a| a.now.as_ref().unwrap().here()), nests(&s)), (Some(Stage::Held), 1, 1), "{:?}", s.now(|a| a.now.clone()));
+    enough(&mut s, all[1]);
+    s.until(None, 25.0);
+    assert_eq!((s.now(|a| a.last), nests(&s), back_door(&s)), (Some(Outcome::TakenBack), 1, None));
+    assert_eq!(s.world.query::<&Dead>().iter().count(), 0, "nobody died of it");
+}
+
 /// AND BY WHAT THEY DREAD, with nobody hurt: once they are in there it is the horn in there that can be sounded, and not the one
 /// over the yard; and after three times they have had enough.
+///
+/// RED 2026-12-23 with the horn outside will do.
 #[test]
 fn it_is_taken_back_with_a_horn() {
     let mut s = guarded(true);
@@ -187,6 +221,8 @@ fn it_is_taken_back_with_a_horn() {
 
 /// A DOOR OF IT CAN BE OPENED FOR A MOMENT, AND THEY DO NOT COME OUT: with somebody in plain sight outside, none of them goes
 /// further than its doorway; and it shuts again by itself.
+///
+/// RED 2026-12-23 with each of: never shut again; they come out after you.
 #[test]
 fn a_door_of_it_opens_for_a_moment_and_they_do_not_come_out() {
     let mut s = yard(true);

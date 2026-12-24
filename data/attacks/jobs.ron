@@ -161,6 +161,16 @@
             sound: none,
         ),
         (
+            id: "put_metal",
+            does: Give("metal"),
+            work_s: 2.0,
+            what: "attack.job.put_metal",
+            why: "attack.job.put_metal_why",
+            did: "attack.job.put_metal_did",
+            practice: "door_work.gift",
+            sound: none,
+        ),
+        (
             id: "gun_load",
             does: Load,
             work_s: 8.0,

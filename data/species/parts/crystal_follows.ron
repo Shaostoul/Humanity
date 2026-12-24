@@ -1,0 +1,21 @@
+// WHAT LIVING STONE GOES TO WHEN IT IS THERE (one of a species' parts; what each line means is in origin.ron).
+(
+    slot: "follows",
+    learnt: Lured,
+    families: ["crystal_like"],
+    parts: [
+        (
+            id: "the_brightest_light",
+            name: "the brightest light",
+            says: "It goes to the brightest thing there is and lies down in it.",
+            weight: 15,
+            follows: "floodlight",
+            answers: [(kind: Place, says: "While the floodlight is on they lie in its light in the yard and leave the door alone.")],
+        ),
+        (
+            id: "no_light",
+            name: "nothing",
+            says: "Light and dark are the same to it.",
+        ),
+    ],
+)

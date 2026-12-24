@@ -178,6 +178,7 @@ pub(crate) fn view(state: &EngineState, now: &Attack) -> Option<ScareView> {
     let is = match now.kind.as_ref() {
         _ if !now.scares.powered => ScareIs::NoPower,
         _ if now.scares.drove => ScareIs::Drives,
+        Some(k) if k.follows.as_ref() == Some(id) && matches!(now.stage, Stage::Approach | Stage::Breach) => ScareIs::Draws,
         Some(k) if k.dreads.as_ref() != Some(id) && now.stage != Stage::Warning => ScareIs::Nothing,
         _ => ScareIs::Runs,
     };

@@ -40,7 +40,7 @@ pub(crate) fn lines(a: &AttackView) -> [String; 4] {
         Stage::Warning if a.drill => tf("attack.card_drill_warning", &[("time", &time_left(a.left_s))]),
         Stage::Warning => tf("attack.card_warning", &[("sign", &a.sign), ("time", &time_left(a.left_s))]),
         Stage::Approach => who("attack.card_approach"),
-        Stage::Breach => who("attack.card_breach"),
+        Stage::Breach => who(if a.eats { "attack.card_eaten" } else { "attack.card_breach" }),
         Stage::Inside => who("attack.card_inside"),
         Stage::Held => tf("attack.card_held", &[("who", &a.who), ("n", &a.about), ("place", &a.place), ("time", &time_left(a.left_s))]),
         Stage::Retreat => who("attack.card_retreat"),
@@ -74,6 +74,7 @@ pub(crate) fn lines(a: &AttackView) -> [String; 4] {
             ScareIs::Free => None,
             ScareIs::Runs => Some("attack.scare_runs"),
             ScareIs::Drives => Some("attack.scare_drives"),
+            ScareIs::Draws => Some("attack.scare_draws"),
             ScareIs::Nothing => Some("attack.scare_nothing"),
             ScareIs::NoPower => Some("attack.scare_no_power"),
         };
@@ -320,6 +321,7 @@ pub(crate) mod tests {
             gun: None,
             scare: None,
             gift: None,
+            eats: false,
             cells: None,
             notes: None,
             controls: None,
@@ -353,10 +355,17 @@ pub(crate) mod tests {
         assert!(!said(None).contains("horn") && !said(None).contains("switch"));
         assert!(said(Some(ScareIs::Free)).contains("The horn") && said(Some(ScareIs::Free)).contains("press E"), "{}", said(Some(ScareIs::Free)));
         assert!(!said(Some(ScareIs::Runs)).contains("press E to switch"), "one runs at a time: {}", said(Some(ScareIs::Runs)));
-        for (is, words) in [(ScareIs::Runs, "22 s"), (ScareIs::Drives, "drives them off"), (ScareIs::Nothing, "no notice"), (ScareIs::NoPower, "no power")] {
+        for (is, words) in [(ScareIs::Runs, "22 s"), (ScareIs::Drives, "drives them off"), (ScareIs::Draws, "lie in its light"), (ScareIs::Nothing, "no notice"), (ScareIs::NoPower, "no power")] {
             let s = said(Some(is));
             assert!(s.contains(words) && s.contains("The horn") && !s.contains('{') && !s.contains("attack."), "{s}");
         }
+    }
+
+    /// THE CARD SAYS THEY EAT THE DOOR where they do, for nobody hears that.
+    #[test]
+    fn the_card_says_they_eat_the_door() {
+        let said = |eats: bool| lines(&AttackView { eats, ..view(Stage::Breach, 10.0) }).join(" | ");
+        assert!(said(true).contains("eating through") && !said(false).contains("eating"), "{} / {}", said(true), said(false));
     }
 
     /// THE CARD SAYS WHAT IS KNOWN OF THEIR KIND, that they were here before when they were, and that there is more to learn.
@@ -481,6 +490,8 @@ pub(crate) mod tests {
 
     /// SOMETHING IN THE CONTROLS HAS A CARD OF ITS OWN: how the cabinet stands, the three things to do at it with the person's own key,
     /// and that nobody can be hurt or shut in. It speaks of no attackers and of nothing to fight them with.
+    ///
+    /// RED 2026-12-23 with the card says a fight.
     #[test]
     fn something_in_the_controls_has_a_card_of_its_own() {
         let said = |is: ControlsAre, stage: Stage, drill: bool| {

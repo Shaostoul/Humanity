@@ -352,6 +352,26 @@ falloff_max = 30.0
 bus = "sfx"
 tags = ["combat", "impact"]
 
+[sfx.stone_hit]
+path = "audio/sfx/stone_hit.wav"
+volume = 0.6
+loop = false
+spatial = true
+falloff_min = 1.0
+falloff_max = 30.0
+bus = "sfx"
+tags = ["combat", "impact"]
+
+[sfx.door_eaten]
+path = "audio/sfx/door_eaten.wav"
+volume = 0.3
+loop = false
+spatial = true
+falloff_min = 1.0
+falloff_max = 30.0
+bus = "sfx"
+tags = ["combat", "impact"]
+
 [sfx.sword_hit]
 path = "audio/sfx/sword_hit.wav"
 volume = 0.65
@@ -1294,6 +1314,56 @@ tags = ["creature", "combat"]
 
 [voice.hum_dies]
 path = "audio/sfx/hum_dies.wav"
+volume = 0.5
+loop = false
+spatial = true
+falloff_min = 2.0
+falloff_max = 45.0
+bus = "sfx"
+tags = ["creature", "combat"]
+
+[voice.ring_finds]
+path = "audio/sfx/ring_finds.wav"
+volume = 0.5
+loop = false
+spatial = true
+falloff_min = 2.0
+falloff_max = 45.0
+bus = "sfx"
+tags = ["creature", "combat"]
+
+[voice.ring_strikes]
+path = "audio/sfx/ring_strikes.wav"
+volume = 0.6
+loop = false
+spatial = true
+falloff_min = 2.0
+falloff_max = 45.0
+bus = "sfx"
+tags = ["creature", "combat"]
+
+[voice.ring_hurt]
+path = "audio/sfx/ring_hurt.wav"
+volume = 0.5
+loop = false
+spatial = true
+falloff_min = 2.0
+falloff_max = 45.0
+bus = "sfx"
+tags = ["creature", "combat"]
+
+[voice.ring_leaves]
+path = "audio/sfx/ring_leaves.wav"
+volume = 0.4
+loop = false
+spatial = true
+falloff_min = 2.0
+falloff_max = 45.0
+bus = "sfx"
+tags = ["creature", "combat"]
+
+[voice.ring_dies]
+path = "audio/sfx/ring_dies.wav"
 volume = 0.5
 loop = false
 spatial = true

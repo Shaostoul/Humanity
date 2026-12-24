@@ -40,7 +40,7 @@ pub(crate) fn frame(state: &mut EngineState, now_s: f64) {
     let feet = crate::engine::creature_ground::player_feet(state);
     let strength = strength(state);
     // A door of the ship is not near anybody standing on a planet.
-    hits.retain(|h| state.aboard_station || !matches!(h.what, What::DoorHit | What::DoorGave));
+    hits.retain(|h| state.aboard_station || !matches!(h.what, What::DoorHit | What::DoorEaten | What::DoorGave));
     let Some(data) = state.data_store.get::<HitFeel>(KEY) else { return };
     hits.extend(state.hit_feel.steps(&state.game_world.world, data, feet));
     let swung = std::mem::take(&mut state.swung);

@@ -1,0 +1,35 @@
+// WHAT LIVING STONE MAKES OF THINGS (one of a species' parts; what each line means is in origin.ron).
+(
+    slot: "mind",
+    learnt: Turned,
+    families: ["crystal_like"],
+    parts: [
+        (
+            id: "off_one_stone",
+            name: "all off one stone",
+            says: "They all broke off the largest of them. Without it they do not know what to do.",
+            leads: 1.5,
+            answers: [(kind: Fight, says: "Break the largest, and the rest go home.")],
+        ),
+        (
+            id: "each_a_stone",
+            name: "each for itself",
+            says: "What happens to the others is nothing to it.",
+            weight: 7,
+        ),
+        (
+            id: "feels_them_break",
+            name: "feels the others break",
+            says: "When one of them cracks, all of them feel it.",
+            gives_up: 0.45,
+            answers: [(kind: Fight, says: "Do a little less than half of the damage that would break them all, and they go.")],
+        ),
+        (
+            id: "slow_to_notice",
+            name: "slow to notice",
+            says: "It takes a long time over everything, and over you too.",
+            notice: 0.6,
+            patience: 1.2,
+        ),
+    ],
+)

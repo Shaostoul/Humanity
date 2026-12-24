@@ -900,6 +900,14 @@
             zone: "mall",
         ),
         (
+            id: "yard_metal_mark",
+            machine: "scrap_mark",
+            room: "service-yard",
+            offset: (62.95, 0.0, 31.7),
+            rotation: 0.0,
+            zone: "mall",
+        ),
+        (
             id: "yard_horn_switch",
             machine: "horn_switch",
             room: "provisions-market",

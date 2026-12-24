@@ -49,6 +49,8 @@ fn card(s: &Session) -> ControlsAre {
 /// THE MARKET IS GOT CLEAN BY HAND, aboard, with nothing but the Use key: the card and a ring say where, and each step is offered when
 /// it is its turn, whichever part of the cabinet they look at. The market's lamps are low while it is unplugged, and no others; its
 /// tills are closed from the alarm on, and open again once it is over.
+///
+/// RED 2026-12-23 with each of: the lamps of the whole mall; no card; open for trade all the while.
 #[test]
 fn the_market_is_got_clean_by_hand() {
     let mut s = aboard();
@@ -90,6 +92,8 @@ fn the_market_is_got_clean_by_hand() {
 
 /// ITS DOORS ARE DOORS OF THE SHIP, and do as it has them: one that it opens stands open with nobody near, and one that it holds shut
 /// is shut.
+///
+/// RED 2026-12-23 with its doors are not held.
 #[test]
 fn the_ships_own_doors_do_as_it_has_them() {
     let mut s = aboard();
@@ -115,6 +119,8 @@ fn on_floor(origin: Vec3, p: (f32, f32)) -> Vec3 {
 /// THE CABINET SHOWS HOW IT STANDS, to whoever reads no card: its lamps are green while all is well, amber while something is in there,
 /// dark while it is unplugged and green one after another as it starts; its cable is in its socket or on the floor; its clean copy is
 /// on its hook, or in the slot while it starts from it.
+///
+/// RED 2026-12-23 with each of: the cable is always in; nothing to see as it starts.
 #[test]
 fn the_cabinet_shows_how_it_stands() {
     let text = std::fs::read(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data").join(controls::FILE)).unwrap();

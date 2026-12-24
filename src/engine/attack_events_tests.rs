@@ -635,6 +635,8 @@ fn everybody_sees_an_attacker_where_it_is() {
 /// THE WATCH ARE WHERE THE SERVER HAS THEM, on both screens: at their posts before it, put there by each game, and in the fight
 /// where the server says, a moment late. Both see their blows, both see the same of them on their feet, and once it is over the server has
 /// no bodies for them and says no more.
+///
+/// RED 2026-12-23 with each of: never let go; not sent.
 #[test]
 fn everybody_sees_the_watch_where_the_server_has_them() {
     let far = point((45.0, 36.0));
@@ -904,7 +906,7 @@ fn a_species_on_a_server_is_the_same_in_every_game() {
         assert_eq!(sees, [first.health, kind.health].map(|h| (h, kind.name(None))), "{}", g.key);
     }
     // Told whole when it goes into another step, not every second.
-    assert!(s.biggest < 3500, "{} bytes the longest word", s.biggest);
+    assert!(s.biggest < 4500, "{} bytes the longest word", s.biggest);
 }
 
 /// THE YARD'S GUN BY HAND, ON A SERVER: Ada aims it, and it turns, fires and strikes for everybody as she would have it.

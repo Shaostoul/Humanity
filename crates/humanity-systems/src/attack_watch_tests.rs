@@ -88,6 +88,8 @@ fn post(i: usize) -> Vec3 {
 
 /// THEY ARE THERE FOR WHOEVER IS NEAR, and a number for everybody else: at their posts, facing the door, with nothing for the
 /// behaviour system to do. Each is one of the crew, and nobody stands at two posts.
+///
+/// RED 2026-12-23 with each of: always there; looking the other way; one person at two posts.
 #[test]
 fn they_stand_at_their_posts_for_whoever_is_near() {
     let mut y = Yard::with(Some(watch()));
@@ -112,6 +114,8 @@ fn they_stand_at_their_posts_for_whoever_is_near() {
 
 /// THEY FIGHT WHATEVER GETS IN, with nobody else there: what broke the door is struck down and takes nothing, where with no watch it
 /// has what it came for. That was not the person's doing, and nobody thanks them for it.
+///
+/// RED 2026-12-23 with each of: they only watch; thanked for nothing.
 #[test]
 fn they_fight_whatever_gets_in() {
     for on in [true, false] {
@@ -127,19 +131,23 @@ fn they_fight_whatever_gets_in() {
     }
 }
 
-/// THEY STAY IN THEIR ROOM: while the attackers are at the door, and after they have gone out again, nobody runs after them.
+/// THEY STAY IN THEIR ROOM: while the attackers are at the door, and after they have gone out again, nobody runs after them, though both
+/// are still on their feet.
 #[test]
 fn they_do_not_go_out_after_anybody() {
-    let mut y = Yard::with(Some(watch()));
+    let mut y = Yard::with(Some(Watch { health: 1.0e6, ..watch() }));
     y.warned(1, |k| k.health = 5000.0);
     y.until(240.0, |y| {
         assert!(y.seen().iter().all(|(at, ..)| at.z > WALL_Z - 0.6), "{:?}", y.seen());
         y.s.stage().is_none()
     });
+    assert_eq!((y.s.now(|a| a.last.is_some()), standing(&y.all(), "shop")), (true, (2, 2)));
 }
 
 /// ONE WHO CAN FIGHT NO MORE WALKS OUT TO THE SEATS, and nobody goes for them on the way. They are one of the hurt there until they are
 /// well, and then they are at their post again.
+///
+/// RED 2026-12-23 with each of: still in the fight; on the seat at once; never well.
 #[test]
 fn whoever_is_hurt_walks_to_the_seats_and_is_back_when_they_are_well() {
     let mut y = Yard::with(Some(watch()));
@@ -164,6 +172,8 @@ fn whoever_is_hurt_walks_to_the_seats_and_is_back_when_they_are_well() {
 }
 
 /// WHERE EVERY SEAT IS TAKEN they are seen to elsewhere, and are back after a while all the same.
+///
+/// RED 2026-12-23 with gone for good.
 #[test]
 fn with_every_seat_taken_they_are_back_after_a_while() {
     let mut y = Yard::with(Some(Watch { back_h: 0.5, ..watch() }));
@@ -185,6 +195,8 @@ fn with_every_seat_taken_they_are_back_after_a_while() {
 }
 
 /// A DRILL IS FOR WHOEVER PLAYS IT: the watch stay where they are, nobody goes for them, and no more come because of them.
+///
+/// RED 2026-12-23 with each of: in a drill too; they join the drill.
 #[test]
 fn a_drill_leaves_them_where_they_are() {
     let come = |w: Option<Watch>, ask: Ask| {
@@ -207,6 +219,8 @@ fn a_drill_leaves_them_where_they_are() {
 }
 
 /// THEY COUNT WHEN IT IS SAID HOW MANY COME, as many as stand there then, and they have set their brace when the attackers come out.
+///
+/// RED 2026-12-23 with each of: nobody counts them; no brace; the hurt count too.
 #[test]
 fn they_count_and_they_brace_the_door() {
     let begun = |w: Option<Watch>, away: Away| {
@@ -267,6 +281,8 @@ fn a_save_keeps_who_stands_and_who_is_away() {
 
 /// A SERVER SAYS WHO STANDS, at once when that changes and not for every blow; and a game that has its word puts them at their posts
 /// by itself for whoever is near. The server has no bodies for them while nothing is on.
+///
+/// RED 2026-12-23 with each of: said for every blow; a new body at every word.
 #[test]
 fn a_server_says_who_stands_and_a_game_puts_them_there() {
     let mut server = Yard::with(Some(watch()));
@@ -304,6 +320,8 @@ fn a_server_says_who_stands_and_a_game_puts_them_there() {
 
 /// THE SHIPPED WATCH, ALONE, AGAINST THE SHIPPED KINDS: on Few they keep the market in most attacks, and in more of them than on
 /// Normal; and on neither is it always the same. (Nobody else is there. The yard is the test's, and the numbers are the game's.)
+///
+/// RED 2026-12-23 with they only watch.
 #[test]
 fn on_few_the_watch_alone_mostly_holds() {
     let read = |name: &str| std::fs::read(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data").join(name)).unwrap();

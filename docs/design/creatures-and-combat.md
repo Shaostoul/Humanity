@@ -413,7 +413,7 @@ lists, by weight and by which parts go together, then a size from its body's ran
   slower and so deeper the heavier it is. A creature of `data/creatures.csv` has no calls and strikes as before.
 - **To try it:** Cheats > A species made from parts draws one, shows its sheet and its code, and puts one in front of you.
 
-### 2.14 A part of the ship lost, and the watch (2026-12-23, [alien-invasions.md](alien-invasions.md) rung 7)
+### 2.15 A part of the ship lost, and the watch (2026-12-23, [alien-invasions.md](alien-invasions.md) rung 7)
 
 - **The watch** (`crates/humanity-systems/src/attack_watch.rs`): the crew who stand behind a way in, one for each of its `watch.posts`. Each is an entity
   with `OnWatch`, on the ship's side, that the behaviour system sends to its post by an `Errand` which keeps it in the section. It is in the world only
@@ -424,7 +424,7 @@ lists, by weight and by which parts go together, then a size from its body's ran
   cleaned away, and the section is out of use until then: its lamps, trading posts and doors go by `Attacks::out_of_use`.
 - **Thanks** go to a person for each attacker that is down in their own world, but not for those that only the watch struck (`Body.crew`).
 
-### 2.15 An attack with nobody in it (2026-12-23, [alien-invasions.md](alien-invasions.md) rung 8a)
+### 2.16 An attack with nobody in it (2026-12-23, [alien-invasions.md](alien-invasions.md) rung 8a)
 
 `crates/humanity-systems/src/attack_controls.rs`. A schedule row with `comes: Controls("...")` has no bodies: `Attack.controls` says whether it is still
 in the cabinet, whether the cable is out, and what it is doing to which door or lamp now. `Attacks::doors` holds those doors, the lamps of the
@@ -435,7 +435,7 @@ A row that somebody comes in can have a cabinet too (`opened_by`, rung 8c). `Att
 door, `Attacks::doors` holds it open, and whoever reaches it walks in (`let_in`: the door is not broken, and stays open until they have gone). When the last of
 them is gone, `left_in_it` makes what is left in the cabinet an attack of the row whose `comes` is that cabinet.
 
-### 2.16 Machines (2026-12-23, [alien-invasions.md](alien-invasions.md) rung 8b)
+### 2.17 Machines (2026-12-23, [alien-invasions.md](alien-invasions.md) rung 8b)
 
 A family is a file in `data/species/families/` that names its lists of parts. A list says at its top which families its parts are for (`families:`), so two
 families can have a list each for one slot, or share one (`moves`).
@@ -448,13 +448,20 @@ families can have a list each for one slot, or share one (`moves`).
 - **What is heard and seen of a blow** on it is by family: `heard_on` in `data/combat/hit_feel.ron`, `hit_on` in `data/effects_when.ron`. Crew who play one in
   a drill are flesh, and are heard and seen as that.
 
-### 2.17 Something that grows (2026-12-23, [alien-invasions.md](alien-invasions.md) rung 8d)
+### 2.18 Something that grows (2026-12-23, [alien-invasions.md](alien-invasions.md) rung 8d)
 
 `crates/humanity-systems/src/attack_growth.rs`. A schedule row with `comes: Growth("...")` has no bodies either: `Attack.growth` holds the patches (a place on the floor and
 a size), how damp the place is and whether the water runs. Its species is of a family whose parts have `spreads`, `damp` and `mat` instead of a body, and
 `Sheet.grows` is what they make together. Each step the damp goes towards what the water, the drier and the crew make of it, each patch grows or shrinks by it, and a ripe one makes another beside it,
 never through a wall (`CreatureGround`), a shut door or a machine. The jobs are rows of `jobs.ron` (`Wipe`, `StopWater`, `Dress`).
 `src/engine/attack_growth.rs` draws the patches and the puddle, puts the marks up and says what to do at one.
+
+### 2.19 Those that eat metal (2026-12-23, [alien-invasions.md](alien-invasions.md) rung 8e)
+
+Three lines a part of a species can have. With `eats` a kind pushes `What::DoorEaten` in place of `DoorHit` and the door is held `Shut`, not `Struck`, so it does not shake; the door itself loses as
+much as `strikes.door` says. `follows` names a row of `data/attacks/scares.ron`: while that one is on, whoever is within its reach with no wall between is `Body.lured`, goes to the row's `toward` and
+does not work at the door (`attack_scares.rs`). `learnt: Lured` is when people learn of it. A row of `data/attacks/gifts.ron` with `each` is counted by that much of a thing: grams, for scrap.
+A block of a body with `point` is a crystal (`crates/humanity-animation/src/grown/made.rs`), and `veils`, `lines` and `metal` in a skin's `shell` paint one (`grown/skin/shell.rs`).
 
 ## 3. Data and modding
 

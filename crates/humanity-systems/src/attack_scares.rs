@@ -8,6 +8,8 @@
 //!     time stands still.
 //!   - It drives off only a kind that dreads it (`Sheet::dreads`), and only those with no wall between: they go back to where
 //!     they came from, and come again when it stops. After a few times they have had enough and leave.
+//!   - A kind that follows it (`Sheet::follows`) does the opposite: it goes to where the thing is turned to and lies down there for
+//!     as long as it is on, and leaves the door alone.
 //!   - It hurts nobody. In a drill, whoever plays a kind minds what that kind does.
 //!
 //! `attacks::AttackSystem` calls `step` each step of an attack; a person switches one on through `attack_jobs`
@@ -16,12 +18,14 @@
 use std::collections::BTreeMap;
 
 use glam::{Vec2, Vec3};
+use humanity_core::ecs::components::AIBehavior;
 use humanity_core::hot_reload::data_store::DataStore;
 use serde::{Deserialize, Serialize};
 
 use crate::ai::CreatureGround;
 use crate::attack_guns::power;
-use crate::attacks::{Attack, BodyIs, Stage};
+use crate::attacks::{Attack, Body, BodyIs, Stage};
+use crate::species::Sheet;
 
 /// data/attacks/scares.ron and its key in the data store.
 pub const FILE: &str = "attacks/scares.ron";
@@ -169,17 +173,31 @@ pub(crate) fn step(now: &mut Attack, all: &Scares, place: impl Fn((f32, f32, f32
         power(world, &s.machine, s.rests_w);
     }
     let on = now.scares.runs().and_then(|id| all.here(now, id)).filter(|_| now.stage != Stage::Retreat);
-    let dreaded = on.filter(|s| now.kind.as_ref().is_some_and(|k| k.dreads.as_deref() == Some(s.id.as_str())));
-    let Some((s, at)) = dreaded.and_then(|s| Some((s, place(s.at)?))) else {
+    let on = on.and_then(|s| Some((s, place(s.at)?)));
+    let kind = now.kind.as_ref();
+    let minds = |what: fn(&Sheet) -> Option<&String>| on.filter(|(s, _)| kind.and_then(what) == Some(&s.id));
+    let (dreaded, followed) = (minds(|k| k.dreads.as_ref()), minds(|k| k.follows.as_ref()));
+    if dreaded.is_none() {
         now.bodies.iter_mut().for_each(|b| b.off = false);
-        return;
-    };
+    }
     let ground = data.get::<CreatureGround>(CreatureGround::KEY);
-    for b in now.bodies.iter_mut().filter(|b| b.is == BodyIs::Here && !b.out && !b.off) {
+    let reaches = |(s, at): (&Scare, Vec3), b: &Body| {
         let feet = Vec3::from_array(b.at);
         let near = Vec2::new(feet.x - at.x, feet.z - at.z).length() <= s.reach_m;
         // Under it, on the floor they stand on: what is asked is whether a wall is between.
-        b.off = near && !ground.is_some_and(|g| g.between(Vec3::new(at.x, feet.y, at.z), feet));
+        near && !ground.is_some_and(|g| g.between(Vec3::new(at.x, feet.y, at.z), feet))
+    };
+    for b in &mut now.bodies {
+        let was = b.lured;
+        b.lured = b.is == BodyIs::Here && !b.out && followed.is_some_and(|it| was || reaches(it, b));
+        // Lying in the light is not lying at the door: it has to get there first.
+        if let Some(mut ai) = b.entity.filter(|_| was && !b.lured).and_then(|e| world.get::<&mut AIBehavior>(e).ok()) {
+            ai.state.clear();
+        }
+    }
+    let Some((s, at)) = dreaded else { return };
+    for b in now.bodies.iter_mut().filter(|b| b.is == BodyIs::Here && !b.out && !b.off) {
+        b.off = reaches((s, at), b);
         if b.off && !now.scares.drove {
             now.scares.drove = true;
             now.scares.driven += 1;

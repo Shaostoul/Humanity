@@ -1,0 +1,15 @@
+// WHAT LIVING STONE CAME FOR (one of a species' parts; what each line means is in origin.ron).
+(
+    slot: "wants",
+    learnt: Taking,
+    families: ["crystal_like"],
+    parts: [
+        (
+            id: "metal",
+            name: "metal",
+            says: "It came to eat metal. The door is that too.",
+            wants: "metal",
+            answers: [(kind: End, says: "Scrap metal put out on the mark in the yard, two kilograms for each of them: each takes its share and goes home.")],
+        ),
+    ],
+)

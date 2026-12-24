@@ -99,6 +99,25 @@ and change. For modders: `realm_chat`, `realm_clock` and `realm_door` left `data
   the same way;
 - any guide that calls the clock's strip pink, the door's yellow-green or the chat button's light blue: they are their
   corners' red, green and blue now.
+### 2026-12-23, something that grows (alien-invasions.md section 10, rung 8d)
+
+What a person sees: a tank in a crate of salvage in the mall's yard leaks, and patches of mould spread over the floor there. Nobody can be
+hurt. The new air drier's switch is on the market's wall by the goods door; when the air is dry enough each patch is wiped away with the
+Use key. Wiped away while it is damp, it comes back. With Settings > Gameplay > Fighting on Realistic there are the steps of real life:
+the tap, gloves and goggles and a mask, soap and water, a bag. While some of it is in the provisions market its trading posts are shut. If
+nobody does it the crew do. Updated in the commit: alien-invasions.md, creatures-and-combat.md (new 2.18), FEATURES.md. Left: docs/user/
+(what each kind of attack asks of a person), data/help/. Chinese: the words that start `attack.growth`, `attack.job.mould_` and
+`attack.job.scare_drier`.
+
+### 2026-12-23, those that eat metal (alien-invasions.md section 10, rung 8e)
+
+What a person sees: living stone on six legs lies down at the mall's goods door and eats it, which is hardly heard; the attack's card says
+so. There is a fourth mark in the yard, for scrap metal: two kilograms for each of them, out of your pack, and they take it and go. Some
+kinds go and lie in the floodlight while it is on. A hammer breaks them, a blade does next to nothing. Updated in the commit:
+alien-invasions.md, creatures-and-combat.md (new 2.19), FEATURES.md. Left: docs/user/ (what each kind of attack asks of a person),
+data/help/, the modder guide creatures.md (`eats`, `follows`, `each`, `point`). Chinese: `attack.card_eaten`, `attack.scare_draws`,
+`attack.gift.metal`, `attack.job.put_metal`, `attack.sign.yard_stones`, and the changed `attack.gift_free`, `attack.gift_none_why`,
+`attack.scare_free`, `attack.scare_free_held`, `attack.job.scare_floodlight_why`.
 
 ### 2026-12-23, borrowing what a downed player held (game-modes.md section 7.7)
 

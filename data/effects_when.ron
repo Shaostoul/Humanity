@@ -64,6 +64,8 @@
     // family (data/species/families).
     hit_on: {
         "machine_like": (effect: "steel_struck", from: (0.0, 0.0, 0.15), along: (0.0, 0.0, 1.0)),
+        // Quartz and pyrite throw sparks when steel strikes them: people lit fires with that.
+        "crystal_like": (effect: "steel_struck", from: (0.0, 0.0, 0.15), along: (0.0, 0.0, 1.0)),
     },
 
     // Once, when it happens. "wake" is you waking after a death, "leave" and "arrive" a teleporter's two

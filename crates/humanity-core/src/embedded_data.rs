@@ -416,10 +416,21 @@ pub const ATTACK_GROWTHS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_RO
 /// The parts a species is made from (rung 6a, 2026-12-23).
 pub const SPECIES_RULES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/rules.ron"));
 pub const SPECIES_ANIMAL_LIKE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/families/animal_like.ron"));
+pub const SPECIES_CRYSTAL_LIKE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/families/crystal_like.ron"));
 pub const SPECIES_FUNGUS_LIKE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/families/fungus_like.ron"));
 pub const SPECIES_MACHINE_LIKE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/families/machine_like.ron"));
 pub const SPECIES_PART_BODY_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/body.ron"));
 pub const SPECIES_PART_BREATHES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/breathes.ron"));
+pub const SPECIES_PART_CRYSTAL_BODY_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/crystal_body.ron"));
+pub const SPECIES_PART_CRYSTAL_DREADS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/crystal_dreads.ron"));
+pub const SPECIES_PART_CRYSTAL_FOLLOWS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/crystal_follows.ron"));
+pub const SPECIES_PART_CRYSTAL_MIND_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/crystal_mind.ron"));
+pub const SPECIES_PART_CRYSTAL_ORIGIN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/crystal_origin.ron"));
+pub const SPECIES_PART_CRYSTAL_SENSES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/crystal_senses.ron"));
+pub const SPECIES_PART_CRYSTAL_SKIN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/crystal_skin.ron"));
+pub const SPECIES_PART_CRYSTAL_VOICE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/crystal_voice.ron"));
+pub const SPECIES_PART_CRYSTAL_WANTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/crystal_wants.ron"));
+pub const SPECIES_PART_CRYSTAL_WEAPON_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/crystal_weapon.ron"));
 pub const SPECIES_PART_DREADS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/dreads.ron"));
 pub const SPECIES_PART_FUNGUS_DREADS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/fungus_dreads.ron"));
 pub const SPECIES_PART_FUNGUS_LIVES_ON_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/fungus_lives_on.ron"));
@@ -594,10 +605,21 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "attacks/growths.ron" => Some(ATTACK_GROWTHS_RON),
         "species/rules.ron" => Some(SPECIES_RULES_RON),
         "species/families/animal_like.ron" => Some(SPECIES_ANIMAL_LIKE_RON),
+        "species/families/crystal_like.ron" => Some(SPECIES_CRYSTAL_LIKE_RON),
         "species/families/fungus_like.ron" => Some(SPECIES_FUNGUS_LIKE_RON),
         "species/families/machine_like.ron" => Some(SPECIES_MACHINE_LIKE_RON),
         "species/parts/body.ron" => Some(SPECIES_PART_BODY_RON),
         "species/parts/breathes.ron" => Some(SPECIES_PART_BREATHES_RON),
+        "species/parts/crystal_body.ron" => Some(SPECIES_PART_CRYSTAL_BODY_RON),
+        "species/parts/crystal_dreads.ron" => Some(SPECIES_PART_CRYSTAL_DREADS_RON),
+        "species/parts/crystal_follows.ron" => Some(SPECIES_PART_CRYSTAL_FOLLOWS_RON),
+        "species/parts/crystal_mind.ron" => Some(SPECIES_PART_CRYSTAL_MIND_RON),
+        "species/parts/crystal_origin.ron" => Some(SPECIES_PART_CRYSTAL_ORIGIN_RON),
+        "species/parts/crystal_senses.ron" => Some(SPECIES_PART_CRYSTAL_SENSES_RON),
+        "species/parts/crystal_skin.ron" => Some(SPECIES_PART_CRYSTAL_SKIN_RON),
+        "species/parts/crystal_voice.ron" => Some(SPECIES_PART_CRYSTAL_VOICE_RON),
+        "species/parts/crystal_wants.ron" => Some(SPECIES_PART_CRYSTAL_WANTS_RON),
+        "species/parts/crystal_weapon.ron" => Some(SPECIES_PART_CRYSTAL_WEAPON_RON),
         "species/parts/dreads.ron" => Some(SPECIES_PART_DREADS_RON),
         "species/parts/fungus_dreads.ron" => Some(SPECIES_PART_FUNGUS_DREADS_RON),
         "species/parts/fungus_lives_on.ron" => Some(SPECIES_PART_FUNGUS_LIVES_ON_RON),
@@ -1517,10 +1539,21 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "attacks/growths.ron",
     "species/rules.ron",
     "species/families/animal_like.ron",
+    "species/families/crystal_like.ron",
     "species/families/fungus_like.ron",
     "species/families/machine_like.ron",
     "species/parts/body.ron",
     "species/parts/breathes.ron",
+    "species/parts/crystal_body.ron",
+    "species/parts/crystal_dreads.ron",
+    "species/parts/crystal_follows.ron",
+    "species/parts/crystal_mind.ron",
+    "species/parts/crystal_origin.ron",
+    "species/parts/crystal_senses.ron",
+    "species/parts/crystal_skin.ron",
+    "species/parts/crystal_voice.ron",
+    "species/parts/crystal_wants.ron",
+    "species/parts/crystal_weapon.ron",
     "species/parts/dreads.ron",
     "species/parts/fungus_dreads.ron",
     "species/parts/fungus_lives_on.ron",
