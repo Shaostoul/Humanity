@@ -59,6 +59,15 @@ fn sea_depth(p: vec3<f32>) -> f32 {
     return -(camera.sea.w + rise + side2 / (2.0 * r));
 }
 
+// Where a look aside ends on the picture, which it never leaves: the farther out it would go the more it is drawn in, so
+// that the bent bottom runs on without a break to the picture's edge.
+fn sea_kept(here: vec2<f32>, there: vec2<f32>) -> vec2<f32> {
+    let d = there - here;
+    let room = select(here, 1.0 - here, d > vec2<f32>(0.0)) / max(abs(d), vec2<f32>(1.0e-6));
+    let f = clamp(min(room.x, room.y), 0.0, 100.0);
+    return here + d * f / sqrt(sqrt(1.0 + f * f * f * f));
+}
+
 struct SeaBehind {
     // The light, already at this frame's exposure.
     light: vec3<f32>,
@@ -82,11 +91,12 @@ fn sea_behind(p: vec3<f32>, ray: vec3<f32>, bent: vec3<f32>, here: vec3<f32>) ->
     var goes = min(out.wet * level, SEA_BEND_MAX_M);
     for (var i = 0; i < 3; i = i + 1) {
         let at = sea_on_screen(p + bent * goes);
+        if (at.z <= 0.0) { goes = goes * 0.4; continue; }
+        let seen = sea_kept(here.xy, at.xy);
+        let there = sea_far_at(seen);
         // Nothing in front of the water may be drawn in it.
-        if (at.z <= 0.0 || !sea_inside(at.xy)) { goes = goes * 0.4; continue; }
-        let there = sea_far_at(at.xy);
         if (there < here.z) { goes = goes * 0.4; continue; }
-        uv = at.xy;
+        uv = seen;
         far = there;
         // A metre along the bent light is this far ahead of the eye.
         let bent_ahead = max((at.z - here.z) / max(goes, 1.0e-3), 0.15);

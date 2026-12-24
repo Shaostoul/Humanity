@@ -124,15 +124,15 @@ fn a_blast_from_above_lays_the_bottom_bare_and_the_water_comes_back() {
 #[test]
 fn the_grid_is_cut_from_the_outline() {
     // An L: the corner it lacks is wall.
-    let p = PoolDef { outline: vec![(0.0, 0.0), (2.0, 0.0), (2.0, 1.0), (1.0, 1.0), (1.0, 2.0), (0.0, 2.0)], bottom_m: 0.05, level_m: 0.4 };
-    let g = Grid::of(&p, 0.1);
+    let p = PoolDef { outline: vec![(0.0, 0.0), (2.0, 0.0), (2.0, 1.0), (1.0, 1.0), (1.0, 2.0), (0.0, 2.0)], bottom_m: 0.05, level_m: 0.4, found: None };
+    let g = Grid::of(&p, 0.1).unwrap();
     assert_eq!((g.nx, g.nz), (24, 24));
     let at = |x: f32, z: f32| g.bottom[((x - g.corner.0) / g.cell_m) as usize + ((z - g.corner.1) / g.cell_m) as usize * g.nx as usize];
     assert_eq!([at(0.5, 0.5), at(1.5, 0.5), at(0.5, 1.5)], [0.05; 3]);
     assert!(at(1.5, 1.5) > 1.0 && at(-0.15, 0.5) > 1.0 && at(2.15, 0.5) > 1.0);
     // A lake of a pool gets wider cells, not more memory.
-    let big = PoolDef { outline: vec![(-90.0, -90.0), (90.0, -90.0), (90.0, 90.0), (-90.0, 90.0)], bottom_m: 0.0, level_m: 1.0 };
-    let g = Grid::of(&big, 0.02);
+    let big = PoolDef { outline: vec![(-90.0, -90.0), (90.0, -90.0), (90.0, 90.0), (-90.0, 90.0)], bottom_m: 0.0, level_m: 1.0, found: None };
+    let g = Grid::of(&big, 0.02).unwrap();
     assert!(g.nx * g.nz < 270_000 && g.bottom.len() == (g.nx * g.nz) as usize);
 }
 

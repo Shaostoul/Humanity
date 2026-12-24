@@ -16,6 +16,8 @@ mod draw;
 mod pieces;
 mod pool;
 
+use std::sync::Arc;
+
 use glam::{Mat4, Vec3};
 use humanity_core::embedded_data::load_data_or_embedded;
 
@@ -27,15 +29,33 @@ use super::Renderer;
 /// Farther off than this a jet is thinner than a dot of the picture, metres.
 const FAR_M: f32 = 120.0;
 /// The most fountains drawn in one frame: the nearest of them.
-const MOST: usize = 3;
+const MOST: usize = 4;
+
+/// What a fountain is made of.
+#[derive(Clone, Debug)]
+pub enum Source {
+    /// Its name in `data/water/fountains.ron`.
+    Named(String),
+    /// What somebody built (engine/home_water.rs). The same one from frame to frame while nothing on it changes.
+    Built(Arc<Setup>),
+}
+
+impl PartialEq for Source {
+    fn eq(&self, o: &Self) -> bool {
+        match (self, o) {
+            (Self::Named(a), Self::Named(b)) => a == b,
+            (Self::Built(a), Self::Built(b)) => Arc::ptr_eq(a, b),
+            _ => false,
+        }
+    }
+}
 
 /// A fountain that stands somewhere, as the game says it does this frame.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Fountain {
     /// Which one: the same number from frame to frame.
     pub id: u64,
-    /// Its name in `data/water/fountains.ron`.
-    pub setup: String,
+    pub source: Source,
     /// How large it is beside the file's, 1 as it says there.
     pub size: f32,
     /// Whether its spouts are open; else its water lies still.
@@ -55,7 +75,7 @@ struct Made {
 /// One fountain's water between frames.
 struct Standing {
     id: u64,
-    name: String,
+    source: Source,
     size: f32,
     setup: Setup,
     cell_m: f32,
@@ -114,10 +134,10 @@ fn reaches(s: &Setup, fall: &Fall) -> (Vec3, Vec3) {
         hi = hi.max(p + by);
     };
     let level = s.pool.as_ref().map_or(0.0, |p| p.level_m);
-    for c in s.pool.iter().flat_map(|p| &p.outline) {
+    for c in s.pool.iter().flat_map(|p| p.span()) {
         take(Vec3::new(c.0, level, c.1), 0.15);
     }
-    for j in &s.spouts {
+    for j in s.spouts.iter().filter(|j| j.on) {
         let (at, speed) = (Vec3::from(j.at), Vec3::from(j.way).normalize_or(Vec3::Y) * j.speed_m_s);
         let lasts = fall.lands(at, speed, level, 12.0).unwrap_or(12.0);
         for i in 0..=24 {
@@ -143,16 +163,28 @@ impl Standing {
         let (lo, hi) = reaches(setup, &f.fall);
         Self {
             id: f.id,
-            name: f.setup.clone(),
+            source: f.source.clone(),
             size: f.size,
             setup: setup.clone(),
             cell_m,
             playback,
-            pool: setup.pool.as_ref().map(|p| pool::Pool::new(device, queue, &made.kit.steps, pool::Grid::of(p, cell_m))),
+            pool: setup.pool.as_ref().and_then(|p| pool::Grid::of(p, cell_m)).map(|g| pool::Pool::new(device, queue, &made.kit.steps, g)),
             blocks: draw::Blocks::new(device),
             lo,
             hi,
         }
+    }
+
+    /// Somebody changed it: what is in the air flies on, and a pool that has only another level drains or fills to that.
+    fn take(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, made: &Made, f: &Fountain, setup: &Setup) {
+        self.source = f.source.clone();
+        self.setup = setup.sized(f.size);
+        let grid = self.setup.pool.as_ref().and_then(|p| pool::Grid::of(p, self.cell_m));
+        let kept = grid.as_ref().zip(self.pool.as_mut()).is_some_and(|(g, p)| p.take(g));
+        if !kept {
+            self.pool = grid.map(|g| pool::Pool::new(device, queue, &made.kit.steps, g));
+        }
+        (self.lo, self.hi) = reaches(&self.setup, &f.fall);
     }
 
     fn middle(&self, into: Mat4) -> Vec3 {
@@ -176,6 +208,27 @@ impl MovingWater {
     /// How a fountain sounds (engine/water_sound.rs).
     pub fn sound(&self) -> &humanity_core::audio::falling_water::Sound {
         &self.file.sound
+    }
+
+    /// Every fountain that runs: where it is, and how strong its jets are together beside the town square's.
+    pub fn running(&self) -> impl Iterator<Item = (Vec3, f32)> {
+        self.now.iter().filter(|f| f.runs).filter_map(|f| {
+            let spouts = &self.setup(f)?.spouts;
+            let one = |s: &fountain::Spout| fountain::strength(s.wide_m * f.size, s.speed_m_s * f.size.sqrt());
+            Some((f.into.w_axis.truncate(), spouts.iter().filter(|s| s.on).map(one).sum()))
+        })
+    }
+
+    /// What a Spout that a person puts somewhere plays (engine/home_water.rs).
+    pub fn made(&self) -> &fountain::Made {
+        &self.file.made
+    }
+
+    fn setup<'a>(&'a self, f: &'a Fountain) -> Option<&'a Setup> {
+        match &f.source {
+            Source::Named(n) => self.file.setups.get(n),
+            Source::Built(s) => Some(s),
+        }
     }
 
     /// The wet spots beside the fountains (engine/marks.rs), each with the kind of mark it is, its place and up in render
@@ -270,15 +323,18 @@ impl Renderer {
         let water = &mut self.moving_water;
         let (dt, cell_m) = (water.dt.clamp(0.0, 0.25), water.cell_m);
         let near = |f: &&Fountain| f.into.w_axis.truncate().distance(eye.at) < FAR_M;
-        w.retain(|s| s.cell_m == cell_m && water.now.iter().filter(near).any(|f| f.id == s.id && f.setup == s.name && f.size == s.size));
+        let same = |f: &Fountain, s: &Standing| f.id == s.id && f.size == s.size && (f.source == s.source || matches!((&f.source, &s.source), (Source::Built(_), Source::Built(_))));
+        w.retain(|s| s.cell_m == cell_m && water.now.iter().filter(near).any(|f| same(f, s)));
         let (Some(made), true) = (&water.made, water.now.iter().any(|f| near(&f))) else {
             humanity_core::frame_costs::set_vram("vram.moving_water", water.vram_bytes());
             return;
         };
         for f in water.now.iter().filter(near) {
-            let Some(setup) = water.file.setups.get(&f.setup) else { continue };
-            if w.iter().all(|s| s.id != f.id) {
-                w.push(Standing::new(&self.device, &self.queue, made, f, setup, &water.file.look, cell_m));
+            let Some(setup) = water.setup(f) else { continue };
+            match w.iter_mut().find(|s| s.id == f.id) {
+                None => w.push(Standing::new(&self.device, &self.queue, made, f, setup, &water.file.look, cell_m)),
+                Some(s) if s.source != f.source => s.take(&self.device, &self.queue, made, f, setup),
+                Some(_) => {}
             }
         }
         // The nearest first; what is out of sight only has its clock go on.
@@ -324,6 +380,7 @@ impl Renderer {
                 into: f.into,
                 fall: f.fall,
                 pool: s.pool.as_ref(),
+                rim_m: s.setup.rim_m(),
                 playing: &s.playback.playing,
                 clock: s.playback.clock,
                 share: water.share.clamp(0.05, 1.0) * share_at(middle.distance(eye.at), eye.dots()),

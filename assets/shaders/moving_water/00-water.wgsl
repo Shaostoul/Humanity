@@ -28,8 +28,8 @@ struct Water {
     // The projection's two numbers for depth (metres ahead = y / (depth + x)); dots to a metre one metre off; seconds since
     // the last frame
     depth: vec4<f32>,
-    // How long the shutter is open, s; how far neighbours may be to be one skin, times their size; free; the strength of the
-    // bright net on the bottom
+    // How long the shutter is open, s; how far neighbours may be to be one skin, times their size; how high the
+    // pool's rim stands over the still water; the strength of the bright net on the bottom
     look: vec4<f32>,
     // How thick the foam lies, how rough the thrown water's skin is, how big a ball of that skin usually is, metres, how
     // far a lump of water bends the light

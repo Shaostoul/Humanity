@@ -294,6 +294,25 @@ fn pool_mirrors_thrown(p: vec3<f32>, way: vec3<f32>, grain: f32, place: WaterPla
     return vec4<f32>(0.0);
 }
 
+// How much of the mirrored ray from `on` along `way` ends on the pool's own rim: for where the picture does not show it.
+fn pool_mirrors_rim(on: vec2<f32>, way: vec3<f32>) -> f32 {
+    let high = water.look.z;
+    if (high <= 0.0) { return 0.0; }
+    let own = vec3<f32>(dot(water.into[0].xyz, way), dot(water.into[1].xyz, way), dot(water.into[2].xyz, way));
+    let along = max(length(own.xz), 1.0e-3);
+    let to = own.xz / along * water.corner.zw / water.grid.z;
+    // As far as it is still lower than the rim, and no farther than the pool is wide.
+    let most = min(high * along / max(own.y, 1.0e-3), max(water.grid.x, water.grid.y) * water.grid.z);
+    for (var i = 1; i <= 14; i = i + 1) {
+        let s = most * f32(i) / 14.0;
+        let q = on + to * s;
+        if (textureSampleLevel(pool_shown, water_smooth, clamp(q, vec2<f32>(0.0), vec2<f32>(1.0)), 0.0).w < 1.0e-3) {
+            return 1.0 - smoothstep(0.8, 1.0, s * own.y / (along * high));
+        }
+    }
+    return 0.0;
+}
+
 @fragment
 fn fs_pool(in: PoolOut) -> WaterLight {
     let t = pool_smooth(in.on);
@@ -324,7 +343,9 @@ fn fs_pool(in: PoolOut) -> WaterLight {
     let grain = sea_grain(in.pos.xy);
     let met = sea_mirrors_above(p, way, up, grain);
     let thrown = pool_mirrors_thrown(p, way, grain, place);
-    let mirrored = mix(mix(light_seen(water_round(p, way, place)), met.rgb, met.a), thrown.rgb, thrown.a);
+    var round_it = water_round(p, way, place);
+    if (met.a < 0.99) { round_it = mix(round_it, place.under, pool_mirrors_rim(in.on, way)); }
+    let mirrored = mix(mix(light_seen(round_it), met.rgb, met.a), thrown.rgb, thrown.a);
     let lit = water_lit(place, p, n, v, 0.05);
     let xz = in.on * water.grid.xy * water.grid.z;
     let foam = pool_foam(t.z * water.more.x, xz, slope);

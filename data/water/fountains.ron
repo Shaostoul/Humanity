@@ -28,6 +28,9 @@
         skin_near: 4.0,
         // How far a lump of water bends the light that comes through it: 0 as a flat pane, 1 as a glass ball.
         lump: 1.0,
+        // How much the air holds falling drops back: 1 as real air, so that what comes over the top in lumps comes down in
+        // drops, 0 not at all.
+        air: 1.0,
         // How rough the skin of thrown water is, 0 a mirror to 1 chalk.
         rough: 0.12,
         // How white water full of air is, a metre of it: the jet once it has come apart, and the splash where it lands.
@@ -45,6 +48,26 @@
         net: 1.0,
         // The steps a mirrored ray takes to find what stands round the pool. 0: it mirrors the sky.
         mirror_steps: 22,
+    ),
+
+    // What a Spout that you put into your own home plays, and what its splash wets. Each number is that of a jet as strong as
+    // the town square's below; a weaker one's drops are fewer and stay nearer.
+    made: (
+        jets: ["jet"],
+        begins: ["crown"],
+        lands: ["stream"],
+        drops: ["drop"],
+        drops_a_second: 25.0,
+        drops_within_m: 0.55,
+        // The rim's numbers stand for a place whose ground is not known; in a home the drops lie on what is there.
+        wets: (
+            mark: "water_spot",
+            drops_a_second: 28.0,
+            spread_m: 0.72,
+            rim_wide_m: 0.0,
+            rim_high_m: 0.0,
+            dry_s: 70.0,
+        ),
     ),
 
     // Each fountain by name; an effect (data/effects/) says "Water" and which. Metres from its foot: sideways, up, ahead.

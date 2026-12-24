@@ -13,7 +13,7 @@ struct Piece {
     turn: vec4<f32>,
     // Its lengths times this, its clock times this, its bits' own size times this, how long it lasts by its own clock
     size: vec4<f32>,
-    // How white its water is, per metre of it; free
+    // How white its water is, per metre of it; how much the air holds its drops back; free
     look: vec4<f32>,
     // Its first bit, how many of them to show, the first of its groups of 64, 1 for a jet
     bits: vec4<u32>,
@@ -55,6 +55,22 @@ fn pool_at(p: vec3<f32>) -> vec2<f32> {
     return vec2<f32>(t.x, step(1.0e-4, t.w));
 }
 
+// How far a drop that has been falling for `t` seconds is behind one that no air holds back, and how much slower it is: v^2 / g
+// ln cosh(g t / v), where v is as fast as it can get.
+fn held_back(t: f32, v: f32) -> vec2<f32> {
+    let g = water.fall.w;
+    let x = g * t / v;
+    let e = exp(-2.0 * x);
+    return vec2<f32>(0.5 * g * t * t - v * v / g * (x - 0.693147 + log(1.0 + e)), g * t - v * (1.0 - e) / (1.0 + e));
+}
+
+// 0 to 1, by chance, the same for the same number (Jarzynski and Olano, "Hash Functions for GPU Rendering", 2020: pcg).
+fn chance(n: u32) -> f32 {
+    let s = n * 747796405u + 2891336453u;
+    let w = ((s >> ((s >> 28u) + 4u)) ^ s) * 277803737u;
+    return f32(((w >> 22u) ^ w) >> 8u) / 16777216.0;
+}
+
 @compute @workgroup_size(64)
 fn cs_fly(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_invocation_index) one: u32) {
     // Whose group is it?
@@ -89,10 +105,22 @@ fn cs_fly(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_invocation_ind
     let push = vec3<f32>(d, e.x);
     var f: Flight;
     var white = p.look.x;
+    var parted = 0.0;
     if (jet) {
         f = flies(p.at.xyz, p.leaves.xyz, age);
         f.at = f.at + turned(p.turn, start + speed * since + push * (0.5 * since * since)) * p.size.x;
         f.goes = f.goes + turned(p.turn, speed + push * since) * (p.size.x * p.size.y);
+        // Once it falls the air holds small drops back more than large ones, and a lump less than either: so what comes over
+        // the top as lumps comes down as drops. A lump's drops share most of it.
+        let falls = age - p.leaves.y / max(water.fall.w, 0.1);
+        if (falls > 0.0 && p.look.y > 0.0 && water.fall.w > 0.1) {
+            let lump = 6.0 + 7.0 * chance(bitcast<u32>(i32(floor(last.y * 25.0))) ^ p.bits.z);
+            let own = lump + 6.0 * (chance(stored[w + 6u] >> 16u | (stored[w + 5u] & 0xffff0000u)) - 0.4);
+            let back = held_back(falls, own / p.look.y);
+            f.at.y = f.at.y + back.x;
+            f.goes.y = f.goes.y + back.y;
+            parted = 0.5 * abs(back.x - held_back(falls, lump / p.look.y).x);
+        }
         // It comes apart on its way and takes in air.
         white = white * smoothstep(0.1, 1.2, age);
     } else {
@@ -109,7 +137,7 @@ fn cs_fly(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_invocation_ind
     let below = pool_at(f.at);
     if (f.at.y < select(0.0, water.grid.w + below.x - 0.004, below.y > 0.5)) { return; }
     let size = e.y * p.size.x * p.size.z;
-    let near = last.x * p.size.x;
+    let near = last.x * p.size.x + parted;
     let goes = turned_into_scene(f.goes);
     let at = into_scene(f.at);
     if (near < size * water.look.y) {

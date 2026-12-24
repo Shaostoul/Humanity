@@ -106,6 +106,5 @@
         "leaf_drift":     (up_m: 2.05, point: (0.15, -1.0, 0.1), amount: 0.8),
         "space_dust":     (up_m: 1.15, amount: 0.3),
         "dive_bubbles":   (up_m: 0.3),
-        "fountain_mist":  (up_m: 0.4),
     },
 )

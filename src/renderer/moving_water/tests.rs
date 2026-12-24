@@ -288,8 +288,9 @@ impl Studio {
             playback.step(0.05, f.runs, setup, look, &f.fall, &self.pieces);
         }
         let (lo, hi) = reaches(setup, &f.fall);
-        let pool = setup.pool.as_ref().map(|p| pool::Pool::new(&self.gpu.device, &self.gpu.queue, &self.kit.steps, pool::Grid::of(p, 0.025)));
-        Standing { id: f.id, name: f.setup.clone(), size: 1.0, setup: setup.clone(), cell_m: 0.025, playback, pool, blocks: Blocks::new(&self.gpu.device), lo, hi }
+        let grid = setup.pool.as_ref().and_then(|p| pool::Grid::of(p, 0.025));
+        let pool = grid.map(|g| pool::Pool::new(&self.gpu.device, &self.gpu.queue, &self.kit.steps, g));
+        Standing { id: f.id, source: f.source.clone(), size: 1.0, setup: setup.clone(), cell_m: 0.025, playback, pool, blocks: Blocks::new(&self.gpu.device), lo, hi }
     }
 
     fn step(&self, s: &mut Standing, f: &Fountain, look: &fountain::Look, dt: f32) {
@@ -384,6 +385,7 @@ impl Studio {
             into: f.into,
             fall: f.fall,
             pool: s.pool.as_ref(),
+            rim_m: s.setup.rim_m(),
             playing: &s.playback.playing,
             clock: s.playback.clock,
             share: 1.0,
@@ -423,7 +425,7 @@ impl Studio {
 }
 
 fn a_fountain(runs: bool) -> Fountain {
-    Fountain { id: 1, setup: "town".into(), size: 1.0, runs, into: Mat4::from_rotation_translation(Quat::IDENTITY, Vec3::ZERO), fall: ring() }
+    Fountain { id: 1, source: Source::Named("town".into()), size: 1.0, runs, into: Mat4::from_rotation_translation(Quat::IDENTITY, Vec3::ZERO), fall: ring() }
 }
 
 const NOON: Day = Day { key: Vec3::new(3.4, 3.2, 2.9), key_way: Vec3::new(0.55, 0.62, -0.56), over: Vec3::new(0.30, 0.40, 0.55), lamps: [None, None] };

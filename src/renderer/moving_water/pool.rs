@@ -17,7 +17,7 @@ const MOST_STEPS: u32 = 8;
 /// The most presses a frame.
 pub(super) const PRESSES: usize = 128;
 /// The most cells one pool has: a grid coarser than asked for is made when it would have more.
-const MOST_CELLS: f32 = 262_144.0;
+pub(super) const MOST_CELLS: f32 = 262_144.0;
 /// How one pool's cells lie: `x`, `z` of their corner from the fountain's foot, how wide one is, and the bottom's
 /// height in each, row after row along x.
 #[derive(Clone, Debug, PartialEq)]
@@ -47,7 +47,10 @@ impl Grid {
     pub(super) const WALL_M: f32 = 1.0;
 
     /// The cells for a pool, two of them more than it on every side: the water's skin runs on into the wall.
-    pub(super) fn of(p: &PoolDef, cell_m: f32) -> Self {
+    pub(super) fn of(p: &PoolDef, cell_m: f32) -> Option<Self> {
+        if let Some(f) = &p.found {
+            return f.ground.grid(p.level_m, cell_m);
+        }
         let span = |f: fn(&(f32, f32)) -> f32| p.outline.iter().map(f).fold((f32::MAX, f32::MIN), |(lo, hi), v| (lo.min(v), hi.max(v)));
         let ((x0, x1), (z0, z1)) = (span(|c| c.0), span(|c| c.1));
         let d = cell_m.max(((x1 - x0) * (z1 - z0) / MOST_CELLS).sqrt()).max(0.005);
@@ -60,7 +63,7 @@ impl Grid {
             let (x, z) = at(i, k);
             if inside(&p.outline, x, z) { p.bottom_m } else { p.level_m + Self::WALL_M }
         });
-        Self { nx, nz, cell_m: d, corner, level: p.level_m, bottom: bottom.collect() }
+        Some(Self { nx, nz, cell_m: d, corner, level: p.level_m, bottom: bottom.collect() })
     }
 
     /// How deep the still water is at the deepest.
@@ -200,6 +203,8 @@ pub(super) struct Pool {
     /// Time that no step has covered yet, seconds, and what pressed meanwhile: weight and foam, each times how long.
     owed: f32,
     waiting: Vec<Press>,
+    /// Seconds for which it still drains or fills quickly: its level was changed just now.
+    hurry: f32,
 }
 
 impl Pool {
@@ -235,7 +240,19 @@ impl Pool {
             entries.push(wgpu::BindGroupEntry { binding: 7, resource: wgpu::BindingResource::TextureView(&shown) });
             device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("water_pool"), layout: &steps.layout, entries: &entries })
         };
-        Self { kernel: kernel(), groups: [group(0), group(1)], grid, step, presses, cells: now, shown, side: 0, owed: 0.0, waiting: Vec::new() }
+        Self { kernel: kernel(), groups: [group(0), group(1)], grid, step, presses, cells: now, shown, side: 0, owed: 0.0, waiting: Vec::new(), hurry: 0.0 }
+    }
+
+    /// Its cells as they are to be now. True: these are those, and it drains or fills to the level they say; else it has to
+    /// be made anew.
+    pub(super) fn take(&mut self, grid: &Grid) -> bool {
+        if self.grid.nx != grid.nx || self.grid.corner != grid.corner || self.grid.cell_m != grid.cell_m || self.grid.bottom != grid.bottom {
+            return false;
+        }
+        if self.grid.level != grid.level {
+            (self.grid.level, self.hurry) = (grid.level, HURRY_S);
+        }
+        true
     }
 
     /// The picture of it: how high over the still water, the ripples on that, the foam, how deep.
@@ -260,6 +277,8 @@ impl Pool {
     /// Take it on by `dt`, with what presses on it meanwhile (each a weight for all that time).
     pub(super) fn step(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, steps: &Steps, dt: f32, presses: &[Press], w: Ways, timer: Option<wgpu::ComputePassTimestampWrites<'_>>) {
         let (n, bulk) = self.plan(dt, w.pull);
+        let back = if self.hurry > 0.0 { LEVEL_QUICK } else { LEVEL_BACK };
+        self.hurry -= dt;
         let g = &self.grid;
         let d = g.cell_m;
         // The steps cover another stretch of time than the frame did, or none: the blow is the same.
@@ -277,7 +296,7 @@ impl Pool {
         let step = Step {
             grid: [g.nx as f32, g.nz as f32, d, RIPPLE_S / bulk as f32],
             ways: [2.0 / w.ripples_last_s, w.drag, g.level, rows.len() as f32],
-            more: [RIPPLE_S, 1.0 / w.foam_lasts_s, LEVEL_BACK, w.pull],
+            more: [RIPPLE_S, 1.0 / w.foam_lasts_s, back, w.pull],
             kernel: self.kernel,
         };
         queue.write_buffer(&self.step, 0, bytemuck::bytes_of(&step));
@@ -305,6 +324,9 @@ impl Pool {
 
 /// How fast a pool comes back to its level, a second: over some seconds, so that no wave is ironed out.
 const LEVEL_BACK: f32 = 0.25;
+/// And while somebody changes its level, for how long after, seconds.
+const LEVEL_QUICK: f32 = 4.0;
+const HURRY_S: f32 = 1.5;
 
 #[cfg(test)]
 #[path = "pool_tests.rs"]

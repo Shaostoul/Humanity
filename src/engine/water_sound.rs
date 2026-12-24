@@ -20,12 +20,13 @@ pub(crate) struct WaterSound {
     voice: Option<StaticSoundHandle>,
 }
 
-/// How loud the fountains `at` are together to ears at `eye` whose right is `right`, and from which side: -1 to 1.
-fn heard(sound: &Sound, at: impl Iterator<Item = Vec3>, eye: Vec3, right: Vec3) -> (f32, f32) {
+/// How loud the fountains `at` are together to ears at `eye` whose right is `right`, and from which side: -1 to 1. Each
+/// with how strong it is beside the town square's: a tap that runs is no fountain.
+fn heard(sound: &Sound, at: impl Iterator<Item = (Vec3, f32)>, eye: Vec3, right: Vec3) -> (f32, f32) {
     let (mut power, mut side) = (0.0, 0.0);
-    for p in at {
+    for (p, strong) in at {
         let to = p - eye;
-        let loud = sound.at(to.length()).powi(2);
+        let loud = sound.at(to.length()).powi(2) * strong.min(1.0);
         power += loud;
         // Beside it, it is all round you.
         side += loud * to.dot(right) / to.length().max(sound.loudest_m);
@@ -42,8 +43,7 @@ pub(crate) fn frame(state: &mut EngineState) {
     let w = &mut state.water_sound;
     let Some((sound, (loud, side))) = state.gpu.as_ref().filter(|_| bus > 0.0).map(|g| {
         let water = &g.renderer.moving_water;
-        let running = water.now.iter().filter(|f| f.runs).map(|f| f.into.w_axis.truncate());
-        (*water.sound(), heard(water.sound(), running, eye, right))
+        (*water.sound(), heard(water.sound(), water.running(), eye, right))
     }) else {
         return w.hush();
     };
@@ -87,7 +87,7 @@ mod tests {
     #[test]
     fn a_fountain_is_heard_from_its_side_and_not_from_afar() {
         let sound = Sound { loud: 0.5, loudest_m: 2.0, heard_m: 30.0, bubbles: 100.0, small_mm: 1.0, large_mm: 8.0, hiss: 0.2 };
-        let ears = |at: &[Vec3]| heard(&sound, at.iter().copied(), Vec3::new(1.0, 1.7, 0.0), Vec3::X);
+        let ears = |at: &[Vec3]| heard(&sound, at.iter().map(|p| (*p, 1.0)), Vec3::new(1.0, 1.7, 0.0), Vec3::X);
         let (near, side) = ears(&[Vec3::new(6.0, 1.7, 0.0)]);
         assert!((0.1..0.25).contains(&near) && side > 0.6, "it comes from {side}");
         assert!(ears(&[Vec3::new(-6.0, 1.7, 0.0)]).1 < -0.6);
@@ -95,5 +95,7 @@ mod tests {
         assert_eq!(ears(&[]), (0.0, 0.0));
         let (two, middle) = ears(&[Vec3::new(6.0, 1.7, 0.0), Vec3::new(-4.0, 1.7, 0.0)]);
         assert!(two > near && middle.abs() < 1.0e-4, "two of them, one on each side: {two} from {middle}");
+        let tap = heard(&sound, [(Vec3::new(6.0, 1.7, 0.0), 0.01)].into_iter(), Vec3::new(1.0, 1.7, 0.0), Vec3::X).0;
+        assert!((tap / near - 0.1).abs() < 1.0e-3, "a hundredth as strong, a tenth as loud: {tap}");
     }
 }

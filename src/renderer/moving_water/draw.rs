@@ -364,6 +364,8 @@ pub(super) struct Shot<'a> {
     pub into: Mat4,
     pub fall: Fall,
     pub pool: Option<&'a Pool>,
+    /// How high the pool's rim stands over its still water.
+    pub rim_m: f32,
     pub playing: &'a [Playing],
     pub clock: f64,
     /// Which part of the bits is shown.
@@ -406,7 +408,7 @@ fn rows(s: &Shot<'_>) -> (Vec<PieceRow>, u32) {
                 leaves: p.leaves.extend(p.leaves.length()).to_array(),
                 turn: p.turn.to_array(),
                 size: [p.big, p.quick, s.share.powf(-0.4), p.piece.lasts_s],
-                look: [p.white, 0.0, 0.0, 0.0],
+                look: [p.white, s.look.air, 0.0, 0.0],
                 bits: [p.piece.first, shown, groups, u32::from(p.leaves != Vec3::ZERO)],
             };
             groups += shown.div_ceil(64);
@@ -434,7 +436,7 @@ fn water_row(s: &Shot<'_>, eye: &Eye, pieces: usize) -> WaterRow {
         right: eye.right.extend(eye.moved[0]).to_array(),
         up: eye.up.extend(eye.moved[1]).to_array(),
         depth: [eye.far[0], eye.far[1], eye.dots(), s.dt],
-        look: [l.shutter_s, l.skin_near, 0.0, l.net],
+        look: [l.shutter_s, l.skin_near, s.rim_m, l.net],
         more: [1.0, l.rough, ball, l.lump],
         count: [pieces as u32, s.lamps.len().min(LAMPS) as u32, SKINS, DROPS],
         lamps,
