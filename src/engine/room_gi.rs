@@ -333,7 +333,9 @@ fn room_box(ship: Option<Zones>, r: &RoomInfo) -> RoomBox {
         let ground = ship.filter(|_| r.roofed < 0.5);
         if let Some(ship) = ground {
             refl[FACE_LID] = [0.0; 3];
-            let segs: Vec<Seg> = ship.zones.iter().flat_map(|z| walls_of(&z.body, z.origin_vec(), min.y, max.y)).collect();
+            let round = [min.x - BESIDE_M, min.z - BESIDE_M, max.x + BESIDE_M, max.z + BESIDE_M];
+            let near = ship.near(round).into_iter().map(|zi| &ship.ship.zones[zi]);
+            let segs: Vec<Seg> = near.flat_map(|z| walls_of(&z.body, z.origin_vec(), min.y, max.y)).collect();
             for face in [FACE_NEG_X, FACE_POS_X, FACE_NEG_Z, FACE_POS_Z] {
                 refl[face] = face_walls(&segs, face, min, max, BESIDE_M, [0.0; 3]).0;
             }

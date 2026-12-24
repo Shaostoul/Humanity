@@ -23,17 +23,17 @@ fn probes(gpu: &crate::renderer::test_gpu::Gpu, lamps: &[RoomLight], things: Opt
     let n = gi.probes[0];
     let header = GiHeaderGpu {
         gmin: [0.0, 0.0, 0.0, 1.0],
-        gmax: ROOM.extend(0.0).to_array(),
+        gmax: ROOM.extend(1.0).to_array(),
         info: [1, n, gi.layout.irr_per_row, gi.layout.depth_per_row],
         atlas: [gi.layout.width, gi.layout.height, gi.layout.depth_y0, 0],
     };
     gi.blocks.on = things.is_some();
     let table = [pack_room(&room, 0, gi.counts[0], Placement { first_probe: 0, weight: 1.0 }, 0, lamps.len() as u32, things.is_some())];
     queue.write_buffer(&gi.rooms_buf, 0, bytemuck::bytes_of(&header));
-    queue.write_buffer(&gi.rooms_buf, HEADER_BYTES, bytemuck::cast_slice(&table));
+    queue.write_buffer(&gi.rooms_buf, ROOMS_AT, bytemuck::cast_slice(&table));
     let packed: Vec<_> = lamps.iter().map(gpu_packed).collect();
     queue.write_buffer(&gi.lights_buf, 0, bytemuck::cast_slice(&packed));
-    gi.write_openings(device, queue, Vec3::ZERO);
+    gi.write_openings(device, queue, &|_| Vec3::ZERO);
     let list: Vec<[u32; 2]> = (0..n).map(|p| [p, 0]).collect();
     queue.write_buffer(&gi.updates_buf, 0, bytemuck::cast_slice(&list));
     let sky = device.create_texture(&wgpu::TextureDescriptor {

@@ -283,7 +283,7 @@ mod tests {
         let mut far = window(1.0, Beyond::Room(0));
         (far.room, far.face) = (2, FACE_POS_X);
         let shut = RoomOpening { passes: 0.0, ..window(0.0, Beyond::OpenAir) };
-        let rows = pack_openings(&[far, window(0.65, Beyond::OpenAir), shut, RoomOpening { room: 9, ..far }], 3, Vec3::new(10.0, 0.0, 0.0));
+        let rows = pack_openings(&[far, window(0.65, Beyond::OpenAir), shut, RoomOpening { room: 9, ..far }], 3, |_| Vec3::new(10.0, 0.0, 0.0));
         assert_eq!(rows.len(), 3 + 2 * 2);
         assert_eq!((rows[0], rows[1], rows[2]), ([3.0, 1.0, 0.0, 0.0], [0.0; 4], [5.0, 1.0, 0.0, 0.0]));
         assert_eq!((rows[3], rows[4]), ([10.0, 0.9, 1.5, 0.65], [10.0, 2.1, 3.0, -1.0]));
