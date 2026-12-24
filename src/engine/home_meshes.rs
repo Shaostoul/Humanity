@@ -27,8 +27,57 @@ const OPAQUE_CEILING_LOOK: ([f32; 4], f32, f32, f32) =
 /// A mesh slot and its material slot, as the renderer numbers them.
 pub(crate) type Slot = (usize, usize);
 
-/// How a shell family's mesh is drawn: (rgba, metallic, roughness, shader type, emissive).
+/// How a piece of the shell is drawn: (rgba, metallic, roughness, shader type, emissive).
 type Look = ([f32; 4], f32, f32, f32, f32);
+
+/// The two sets of the shell (`EngineState::shells`): the ship itself with your home on it, and the homes standing round you.
+pub(crate) const YOURS: usize = 0;
+pub(crate) const NEAR: usize = 1;
+
+/// Whether a piece of the shell is of a roof, and so not always shown (`ShellPiece::shown`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Lid {
+    No,
+    /// An opaque one: only with `show_roof`, off by default so the sky shows.
+    Solid,
+    /// A clear one, a sealed ceiling you see the stars through, and the bars that carry it: always but in build mode, whose
+    /// view from above it would lie over.
+    Glass,
+}
+
+/// One mesh of the home's shell as the frame draws it: every floor, wall and trim of one look, whichever home it is of, its
+/// vertices ship metres.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct ShellPiece {
+    pub(crate) slot: Slot,
+    /// Glass, drawn with the see-through things.
+    pub(crate) clear: bool,
+    lid: Lid,
+}
+
+impl ShellPiece {
+    pub(crate) fn of_a_roof(&self) -> bool {
+        self.lid != Lid::No
+    }
+
+    fn shown(&self, show_roof: bool, building: bool) -> bool {
+        match self.lid {
+            Lid::No => true,
+            Lid::Solid => show_roof,
+            Lid::Glass => !building,
+        }
+    }
+
+    pub(crate) fn at_origin(&self) -> RenderObject {
+        RenderObject { fade: 0.0, position: Vec3::ZERO, rotation: Quat::IDENTITY, scale: Vec3::ONE, mesh: self.slot.0, material: self.slot.1 }
+    }
+}
+
+/// The shell's pieces this frame shows, the solid ones or the glass, into `out`.
+pub(crate) fn push_shell(state: &EngineState, clear: bool, out: &mut Vec<RenderObject>) {
+    let (show_roof, building) = (state.gui_state.world.show_roof, state.gui_state.build.construction_active);
+    out.extend(state.shells.iter().flatten().filter(|p| p.clear == clear && p.shown(show_roof, building)).map(ShellPiece::at_origin));
+}
 
 /// What the home's drawing keeps between rebuilds (`EngineState::home_draw`; ship homes increment 7
 /// review, 2026-10-21).
@@ -165,25 +214,67 @@ pub(crate) fn assign_slots(
     (held.into_iter().map(|(s, _)| s).collect(), freed)
 }
 
-/// How many meshes each of the home's shell families needs for `m`, in the order
-/// `apply_homestead_meshes` keeps their slots: the opaque floors; the combined walls; the wall
-/// materials with the glass floor slabs after them; the trim (one per trim look); the windows; the
-/// mirrors; the glass roofs' ceilings; the opaque roofs' ceilings; the glass roofs' glazing bars. A
-/// combined family needs one mesh, or none when empty.
-pub(crate) fn shell_family_needs(m: &humanity_ship::fibonacci::HomesteadMeshes) -> [usize; 9] {
-    let one = |b: &(Vec<humanity_core::vertex::Vertex>, Vec<u32>)| usize::from(!b.0.is_empty());
-    let glass = m.floors.iter().filter(|f| !is_opaque_floor(f.2)).count();
-    [
-        m.floors.len() - glass,
-        one(&m.walls),
-        m.material_walls.len() + glass,
-        m.trim.len(),
-        one(&m.windows),
-        one(&m.mirrors),
-        one(&m.ceilings),
-        one(&m.ceilings_opaque),
-        one(&m.roof_frame),
-    ]
+/// One piece of the shell to be: its mesh, how it is drawn, its pattern and what kind of piece it is.
+pub(crate) struct ShellPart<'a> {
+    verts: &'a [humanity_core::vertex::Vertex],
+    indices: &'a [u32],
+    look: Look,
+    params2: [f32; 4],
+    clear: bool,
+    lid: Lid,
+}
+
+/// The pieces `m` is drawn as: the opaque floors; the combined walls (the legacy layout's); the wall materials, a pane
+/// see-through; the glass floor slabs; the trim, one a look (room finishes rung 1; the neighbours' walls, roofs and fences are
+/// among it, in their plots' finishes); the windows; the mirrors; the glass roofs' ceilings (opaque unless `roof_glass`); the
+/// opaque roofs'; and the glass roofs' glazing bars.
+pub(crate) fn shell_parts(m: &humanity_ship::fibonacci::HomesteadMeshes, roof_glass: bool) -> Vec<ShellPart<'_>> {
+    type Buf = (Vec<humanity_core::vertex::Vertex>, Vec<u32>);
+    fn part<'a>(verts: &'a [humanity_core::vertex::Vertex], indices: &'a [u32], look: Look) -> ShellPart<'a> {
+        ShellPart { verts, indices, look, params2: [0.0; 4], clear: false, lid: Lid::No }
+    }
+    fn whole(b: &Buf, look: Look) -> Option<ShellPart<'_>> {
+        (!b.0.is_empty()).then(|| part(&b.0, &b.1, look))
+    }
+    let (gmet, grough, gemis) = GLASS_ROOF_LOOK;
+    let mut out: Vec<ShellPart> = Vec::new();
+    // Floors, one mesh a room. A glass floor slab is not one of them: it goes with the glass walls below, in the glass roof's
+    // metallic, roughness and emissive (the colour, a face's share of the roof's opacity, comes with the mesh:
+    // `home_structure::glass_slab_face_alpha`).
+    let (solid, glass): (Vec<_>, Vec<_>) = m.floors.iter().partition(|f| is_opaque_floor(f.2));
+    out.extend(solid.into_iter().map(|(v, i, rgba, ty)| part(v, i, (*rgba, 0.0, 0.8, *ty as f32, 0.0))));
+    // The combined walls (the legacy fibonacci ship path).
+    out.extend(whole(&m.walls, ([0.5, 0.5, 0.5, 1.0], 0.1, 0.6, 0.0, 0.0)));
+    // Per-material home walls (v0.552): one mesh a picked wall material so each wall renders in its own colour. Glass: low
+    // roughness; emissive zeroed (v0.780: self-emission made glass GLOW at night).
+    for (v, i, rgba) in &m.material_walls {
+        let clear = rgba[3] < 0.999;
+        let (met, rough, ty) = if clear { (0.0, 0.1, 1.0) } else { (0.1, 0.7, 0.0) };
+        out.push(ShellPart { clear, ..part(v, i, (*rgba, met, rough, ty, 0.0)) });
+    }
+    out.extend(glass.into_iter().map(|(v, i, rgba, ty)| ShellPart { clear: true, ..part(v, i, (*rgba, gmet, grough, *ty as f32, gemis)) }));
+    // The trim: each group in its look (room_finishes.rs `TrimMaterial::trim_look`), opaque, never emissive.
+    out.extend(m.trim.iter().map(|g| {
+        let l = g.look;
+        ShellPart { params2: l.params2, ..part(&g.verts, &g.indices, (l.rgba, l.metallic, l.roughness, l.material_type, 0.0)) }
+    }));
+    // Clear glass. NO emissive (v0.780): the old 0.12 self-emission bypassed lighting, so windows GLOWED in the dark (operator
+    // field report: "the glass texture is emissive"). Glass now only shows light that actually falls on/through it.
+    out.extend(whole(&m.windows, (humanity_ship::home_structure::WINDOW_RGBA, 0.0, 0.08, 1.0, 0.0)).map(|p| ShellPart { clear: true, ..p }));
+    out.extend(whole(&m.mirrors, ([0.30, 0.55, 1.0, 1.0], 0.2, 0.15, 1.0, 0.0)));
+    // Roofs are PER ZONE (v0.754): `ShipStructure::generate_meshes` routes glass-roof zones' ceilings into `ceilings` and
+    // opaque-roof zones' into `ceilings_opaque`. A glass roof is TRANSPARENT (v0.539: you see the stars through the sealed clear
+    // roof), its emissive zeroed (v0.780) as the windows'. The fibonacci fallback fills the first with an opaque one.
+    let (ocol, omet, orough, otype) = OPAQUE_CEILING_LOOK;
+    let opaque_look = (ocol, omet, orough, otype, 0.0);
+    let glass_look = (humanity_ship::home_structure::GLASS_ROOF_RGBA, gmet, grough, humanity_ship::home_structure::GLASS_ROOF_TYPE as f32, gemis);
+    let lid = if roof_glass { Lid::Glass } else { Lid::Solid };
+    out.extend(whole(&m.ceilings, if roof_glass { glass_look } else { opaque_look }).map(|p| ShellPart { clear: roof_glass, lid, ..p }));
+    out.extend(whole(&m.ceilings_opaque, opaque_look).map(|p| ShellPart { lid: Lid::Solid, ..p }));
+    // The glazing bars (2026-11-14): opaque, in their material's colour (aluminium, wall_materials.ron), a powder-coated finish
+    // (not metallic, fairly rough), drawn as the brushed-metal type.
+    out.extend(whole(&m.roof_frame, (roof_frame_rgba(), 0.0, 0.55, 1.0, 0.0)).map(|p| ShellPart { lid, ..p }));
+    out
 }
 
 /// True for a floor drawn in the opaque pass with the others; a GLASS floor slab (ship homes
@@ -191,6 +282,58 @@ pub(crate) fn shell_family_needs(m: &humanity_ship::fibonacci::HomesteadMeshes) 
 /// transparent list, in the glass roof's material.
 fn is_opaque_floor(rgba: [f32; 4]) -> bool {
     rgba[3] >= 0.999
+}
+
+/// A set of the shell on the GPU, not in its slots yet: made on any thread, put in place on the game's (`put_shell`).
+#[derive(Default)]
+pub(crate) struct MadeShell(Vec<MadePiece>);
+
+struct MadePiece {
+    mesh: Mesh,
+    /// The same, plate by plate (`PlateParts::cut`).
+    parts: Vec<(i64, Mesh)>,
+    look: Look,
+    params2: [f32; 4],
+    clear: bool,
+    lid: Lid,
+}
+
+/// `m` on the GPU, laid on `floor` (`shell_parts`).
+pub(crate) fn make_shell(device: &wgpu::Device, floor: Option<&humanity_ship::floor::Floor>, m: &humanity_ship::fibonacci::HomesteadMeshes, roof_glass: bool) -> MadeShell {
+    let made = |p: ShellPart| MadePiece {
+        mesh: Mesh::from_vertices(device, p.verts, p.indices),
+        parts: PlateParts::cut(device, floor, p.verts, p.indices),
+        look: p.look,
+        params2: p.params2,
+        clear: p.clear,
+        lid: p.lid,
+    };
+    MadeShell(shell_parts(m, roof_glass).into_iter().map(made).collect())
+}
+
+/// Put a set of the shell (`YOURS` or `NEAR`) in its slots. The renderer only appends, so every slot is reused: the set keeps
+/// its own (v0.531), and the ones it no longer needs go to the home's spares (`HomeDraw::spare`) for the next that needs more,
+/// their meshes freed (the increment 7 review, 2026-10-21; they used to be orphaned). A rebuild each frame of a room's
+/// drag, or the editor's cut-away shown and hidden again and again, never grows the renderer's lists (`assign_slots`).
+pub(crate) fn put_shell(state: &mut EngineState, set: usize, made: MadeShell) {
+    let prior: Vec<Slot> = std::mem::take(&mut state.shells[set]).iter().map(|p| p.slot).collect();
+    let renderer = &mut gpu!(state).renderer;
+    let (slots, idle) = assign_slots(&mut state.home_draw.spare, vec![(prior, made.0.len())], || new_slot(renderer));
+    let (r, plates) = (&mut gpu!(state).renderer, &mut state.plate_parts);
+    for s in idle {
+        park_slot(r, plates, s);
+    }
+    let put = |(slot, p): (Slot, MadePiece)| {
+        r.replace_mesh(slot.0, p.mesh);
+        plates.put(r, slot.0, p.parts);
+        let (rgba, metallic, roughness, ty, emissive) = p.look;
+        // The slot may have held a finished wall, whose pattern the update keeps.
+        r.update_material_params2(slot.1, [0.0; 4]);
+        r.update_material_full(slot.1, rgba, metallic, roughness, ty, emissive);
+        r.update_material_params2(slot.1, p.params2);
+        ShellPiece { slot, clear: p.clear, lid: p.lid }
+    };
+    state.shells[set] = slots.into_iter().flatten().zip(made.0).map(put).collect();
 }
 
 /// A one-triangle stand-in mesh, every corner at the origin so nothing is drawn: what a slot holds
@@ -213,136 +356,20 @@ fn park_slot(r: &mut crate::renderer::Renderer, parts: &mut PlateParts, (mi, _):
     r.replace_mesh(mi, mesh);
 }
 
-/// Fill `slot` with a mesh of `verts`/`indices` drawn in `look`, and `parts` with it plate by plate.
-fn fill_slot(r: &mut crate::renderer::Renderer, parts: &mut PlateParts, (mi, ma): Slot, verts: &[humanity_core::vertex::Vertex], indices: &[u32], look: Look) {
-    let mesh = Mesh::from_vertices(&r.device, verts, indices);
-    r.replace_mesh(mi, mesh);
-    parts.filled(r, mi, verts, indices);
-    let (rgba, metallic, roughness, ty, emissive) = look;
-    // The slot may have held a finished wall (`fill_group`), whose pattern the update keeps.
-    r.update_material_params2(ma, [0.0; 4]);
-    r.update_material_full(ma, rgba, metallic, roughness, ty, emissive);
-}
-
-/// Fill `slot` with a trim group, in its own look with its pattern.
-fn fill_group(r: &mut crate::renderer::Renderer, parts: &mut PlateParts, slot: Slot, g: &humanity_ship::fibonacci::TrimGroup) {
-    let l = g.look;
-    fill_slot(r, parts, slot, &g.verts, &g.indices, (l.rgba, l.metallic, l.roughness, l.material_type, 0.0));
-    r.update_material_params2(slot.1, l.params2);
-}
-
-/// A combined family's one slot (`slots` holds it, or nothing when the family is empty), filled.
-fn fill_one(r: &mut crate::renderer::Renderer, parts: &mut PlateParts, slots: &[Slot], mesh: &(Vec<humanity_core::vertex::Vertex>, Vec<u32>), look: Look) -> Option<Slot> {
-    let slot = *slots.first()?;
-    fill_slot(r, parts, slot, &mesh.0, &mesh.1, look);
-    Some(slot)
-}
-
-/// Upload a freshly generated set of homestead meshes into the renderer + state slots
-/// (v0.455). Shared by the initial world load AND the construction editor's live rebuild.
-/// The renderer only appends, so every slot is reused: a family keeps its own slots (v0.531), and
-/// since the increment 7 review (2026-10-21) the slots a family no longer needs go to the home's
-/// spares (`HomeDraw::spare`) for the next family that needs more, their meshes freed, where they
-/// used to be orphaned. A per-frame rebuild during a room drag, or the editor's cut-away shown and
-/// hidden again and again, never grows the renderer's lists (`assign_slots`).
-pub(crate) fn apply_homestead_meshes(state: &mut EngineState, homestead: humanity_ship::fibonacci::HomesteadMeshes) {
+/// Upload the ship's own meshes with your home on it (`ShipMeshes::own`) into the renderer and its slots (v0.455). Shared by
+/// the world load and the build editor's live rebuild; the homes round you are drawn beside it (`surroundings::draw`).
+pub(crate) fn apply_homestead_meshes(state: &mut EngineState, homestead: &humanity_ship::fibonacci::HomesteadMeshes) {
     // These meshes are the whole ship unless `rebuild_homestead` says otherwise after this. A world
     // load ends here, so the editor's cut-away, if it is open on a storey with another over it, is
     // drawn again on the next frame (`HomeDraw::view_stale`).
     state.home_draw.drew_whole_ship();
     state.home_draw.edits += 1;
-    let needs = shell_family_needs(&homestead);
-    let held = |s: Option<Slot>| s.into_iter().collect::<Vec<_>>();
-    let prior: [Vec<Slot>; 9] = [
-        std::mem::take(&mut state.homestead_floors),
-        held(state.homestead_walls),
-        state.homestead_material_walls.drain(..).map(|(mi, ma, _)| (mi, ma)).collect(),
-        std::mem::take(&mut state.homestead_trim),
-        held(state.homestead_windows),
-        held(state.homestead_mirrors),
-        held(state.homestead_ceiling),
-        held(state.homestead_ceiling_opaque),
-        held(state.homestead_roof_frame),
-    ];
-    let renderer = &mut gpu!(state).renderer;
-    let (slots, idle) = assign_slots(&mut state.home_draw.spare, prior.into_iter().zip(needs).collect(), || new_slot(renderer));
     // Every mesh of the shell holds the whole ship's share of one material, whichever plates it lies on.
     let floor = state.ring_floor();
-    let (r, parts) = (&mut gpu!(state).renderer, &mut state.plate_parts);
-    parts.lie_on(floor);
-    for s in idle {
-        park_slot(r, parts, s);
-    }
-    let [floor_s, wall_s, mat_wall_s, trim_s, window_s, mirror_s, ceiling_s, ceiling_opaque_s, roof_frame_s]: [Vec<Slot>; 9] =
-        slots.try_into().expect("nine shell families");
-    // Floors (one mesh + material per room). A glass floor slab is not one of them: the render
-    // loop draws `homestead_floors` in the opaque pass, so it goes with the glass walls below.
-    let (opaque_floors, glass_floors): (Vec<_>, Vec<_>) = homestead.floors.into_iter().partition(|f| is_opaque_floor(f.2));
-    for (&slot, (verts, indices, color, material_type)) in floor_s.iter().zip(&opaque_floors) {
-        fill_slot(r, parts, slot, verts, indices, (*color, 0.0, 0.8, *material_type as f32, 0.0));
-    }
-    state.homestead_floors = floor_s;
-    // The combined walls (the legacy fibonacci ship path).
-    state.homestead_walls = fill_one(r, parts, &wall_s, &homestead.walls, ([0.5, 0.5, 0.5, 1.0], 0.1, 0.6, 0.0, 0.0));
-    // Per-material home walls (v0.552): one mesh+material per picked wall material so each wall
-    // renders in its own color; the `is_transparent` flag routes glass (alpha < 1) to the
-    // transparent pass at render time. Glass: low roughness; emissive zeroed (v0.780: self-emission
-    // made glass GLOW at night). Then the glass floor slabs, in the glass roof's metallic,
-    // roughness and emissive (the colour, a face's share of the roof's opacity, comes with the mesh:
-    // `home_structure::glass_slab_face_alpha`).
-    let (gmet, grough, gemis) = GLASS_ROOF_LOOK;
-    let mut mat_walls = Vec::with_capacity(mat_wall_s.len());
-    let mut mat_slots = mat_wall_s.iter().copied();
-    for (verts, indices, color) in &homestead.material_walls {
-        let Some(slot) = mat_slots.next() else { break };
-        let transparent = color[3] < 0.999;
-        let (met, rough, mtype) = if transparent { (0.0, 0.1, 1.0) } else { (0.1, 0.7, 0.0) };
-        fill_slot(r, parts, slot, verts, indices, (*color, met, rough, mtype, 0.0));
-        mat_walls.push((slot.0, slot.1, transparent));
-    }
-    for (verts, indices, color, material_type) in &glass_floors {
-        let Some(slot) = mat_slots.next() else { break };
-        fill_slot(r, parts, slot, verts, indices, (*color, gmet, grough, *material_type as f32, gemis));
-        mat_walls.push((slot.0, slot.1, true));
-    }
-    state.homestead_material_walls = mat_walls;
-    // The trim (room finishes rung 1): each group in its trim material's look
-    // (room_finishes.rs `TrimMaterial::trim_look`), opaque, never emissive. The neighbours' walls,
-    // roofs and fences are groups of it too, in their plots' finishes.
-    for (&slot, g) in trim_s.iter().zip(&homestead.trim) {
-        fill_group(r, parts, slot, g);
-    }
-    state.homestead_trim = trim_s;
-    // Clear glass, transparent pass. NO emissive (v0.780): the old 0.12
-    // self-emission bypassed lighting, so windows GLOWED in the dark (operator field report: "the
-    // glass texture is emissive"). Glass now only shows light that actually falls on/through it.
-    state.homestead_windows = fill_one(r, parts, &window_s, &homestead.windows, (humanity_ship::home_structure::WINDOW_RGBA, 0.0, 0.08, 1.0, 0.0));
-    state.homestead_mirrors = fill_one(r, parts, &mirror_s, &homestead.mirrors, ([0.30, 0.55, 1.0, 1.0], 0.2, 0.15, 1.0, 0.0));
-    // v0.539: a glass roof renders the ceiling TRANSPARENT (you see the stars through the
-    // sealed clear roof); otherwise it is the opaque grey ceiling. v0.754 (multi-zone ships):
-    // roofs are PER ZONE -- `ShipStructure::generate_meshes` routes glass-roof zones' ceilings
-    // into `ceilings` (this transparent slot) and opaque-roof zones' into `ceilings_opaque`
-    // (its own slot below, show_roof-gated like the old single opaque roof). The fibonacci
-    // fallback still fills this slot with `roof_glass = false` (opaque), unchanged.
-    let roof_glass = state.gui_state.build.ship_structure.as_ref().map_or(false, |s| s.any_glass_roof());
-    state.homestead_ceiling_glass = roof_glass;
-    let (ocol, omet, orough, otype) = OPAQUE_CEILING_LOOK;
-    let opaque_look = (ocol, omet, orough, otype, 0.0);
-    let ceiling_look = if roof_glass {
-        // Glass roof emissive zeroed (v0.780), the same night-glow fix as the windows.
-        (humanity_ship::home_structure::GLASS_ROOF_RGBA, gmet, grough, humanity_ship::home_structure::GLASS_ROOF_TYPE as f32, gemis)
-    } else {
-        opaque_look
-    };
-    let (r, parts) = (&mut gpu!(state).renderer, &mut state.plate_parts);
-    state.homestead_ceiling = fill_one(r, parts, &ceiling_s, &homestead.ceilings, ceiling_look);
-    // OPAQUE-roof zones' ceilings (v0.754): their own slot with the same opaque material the
-    // single opaque roof used, rendered only when show_roof is on (see the render loop).
-    state.homestead_ceiling_opaque = fill_one(r, parts, &ceiling_opaque_s, &homestead.ceilings_opaque, opaque_look);
-    // The glass roofs' glazing bars (2026-11-14): opaque, in their material's colour (aluminium,
-    // wall_materials.ron), a powder-coated finish (not metallic, fairly rough), drawn as the
-    // brushed-metal type. Drawn and hidden with the glass roof (frame_lists_home).
-    state.homestead_roof_frame = fill_one(r, parts, &roof_frame_s, &homestead.roof_frame, (roof_frame_rgba(), 0.0, 0.55, 1.0, 0.0));
+    state.plate_parts.lie_on(floor);
+    let roof_glass = state.gui_state.build.ship_structure.as_ref().is_some_and(|s| s.any_glass_roof());
+    let made = make_shell(&gpu!(state).renderer.device, floor.as_ref(), homestead, roof_glass);
+    put_shell(state, YOURS, made);
 }
 
 /// The glazing bars' colour: their material's (the glass roof's `glazing.bar_material`), opaque.
@@ -368,6 +395,7 @@ pub(crate) fn rebuild_homestead(state: &mut EngineState) {
     // `part` closes the one before it, as a `cpu.home_rebuild.*` stage, and the log line at the
     // end names them.
     let mut parts = RebuildParts::new();
+    crate::engine::surroundings::from_here(state);
     // Normalize every corner onto the corner grid (v0.574) so co-located corners are byte-identical
     // -- this self-heals any older home whose snapped corners had sub-tolerance residue (which read
     // as two overlapping orbs that dragged apart). Idempotent: an on-grid corner is unchanged.
@@ -392,22 +420,23 @@ pub(crate) fn rebuild_homestead(state: &mut EngineState) {
     parts.part("cpu.home_rebuild.snapshot");
     // v0.534/v0.754: regenerate the WHOLE SHIP (every zone, offset by its origin) when present,
     // else the legacy AABB-room layout.
-    let homestead = if let Some(ship) = state.gui_state.build.ship_structure.as_ref() {
+    let (homestead, near) = if let Some(ship) = state.gui_state.build.ship_structure.as_ref() {
         // The B editor's storey cut-away (ship homes increment 7, engine/editor_storeys.rs
         // `editor_cut_away`): while it works on a storey with others above, the zone it edits is
         // drawn with those storeys taken out, so the storey can be seen and edited from above. The
         // rooms stay the whole ship's (the lights, room GI, the HUD, footing), so choosing a storey
         // changes nothing but the picture. Two mesh builds while a cut is shown, editor only.
         // Maps increment 3: or the level the Maps page shows cut open (`editor::wanted_cut_meshes`).
-        match crate::engine::editor::wanted_cut_meshes(state) {
+        let m = match crate::engine::editor::wanted_cut_meshes(state) {
             Some(mut m) => {
-                m.room_info = ship.generate_meshes().room_info;
+                m.own.room_info = ship.meshes_in_two(None).own.room_info;
                 m
             }
-            None => ship.generate_meshes(),
-        }
+            None => ship.meshes_in_two(None),
+        };
+        (m.own, Some(m.near))
     } else if let Some(layout) = state.homestead_layout.clone() {
-        humanity_ship::fibonacci::generate_from_layout(&layout)
+        (humanity_ship::fibonacci::generate_from_layout(&layout), None)
     } else {
         return;
     };
@@ -422,7 +451,8 @@ pub(crate) fn rebuild_homestead(state: &mut EngineState) {
         None => Vec::new(),
     };
     parts.part("cpu.home_rebuild.colliders");
-    apply_homestead_meshes(state, homestead);
+    apply_homestead_meshes(state, &homestead);
+    crate::engine::surroundings::draw(state, near);
     parts.part("cpu.home_rebuild.apply");
     // What else the cut-away leaves out, kept with the meshes it drew (`apply_homestead_meshes`
     // clears it, so a load that draws the whole ship drops it): the machines, their screens, the

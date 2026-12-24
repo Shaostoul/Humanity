@@ -174,11 +174,39 @@ fn homestead_lift(ship: &ShipStructure) -> humanity_ship::lifts::LiftKey {
         .key
 }
 
+/// How many meshes each set of the shell needs (`YOURS`, `NEAR`), as `put_shell` asks for them.
+fn shell_needs(ship: &ShipStructure) -> [usize; 2] {
+    let m = ship.meshes_in_two(None);
+    [shell_parts(&m.own, ship.any_glass_roof()).len(), shell_parts(m.near.meshes(), true).len()]
+}
+
+/// THE SHELL IN ITS PIECES (2026-12-23, ship generator rung F3): on the shipped ship the ship with your home on it and the homes
+/// round you are two sets, neither empty, and each piece goes where it did when they were one: a mesh with a see-through
+/// colour is drawn with the glass and every other with the solid things; only a roof is ever hidden, a glass one and its
+/// bars in build mode, an opaque one unless roofs are shown.
+#[test]
+fn the_shell_is_drawn_in_its_pieces() {
+    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let ship = ShipStructure::ship_for_relay(&data).expect("the shipped ship");
+    let m = ship.meshes_in_two(None);
+    for (set, parts) in [("yours", shell_parts(&m.own, ship.any_glass_roof())), ("near", shell_parts(m.near.meshes(), true))] {
+        assert!(parts.len() > 5, "{set}: {} pieces", parts.len());
+        for p in &parts {
+            assert!(!p.verts.is_empty() && p.indices.iter().all(|&i| (i as usize) < p.verts.len()), "{set}: an empty piece, or one whose corners are another's");
+            assert_eq!(p.clear, p.look.0[3] < 0.999, "{set}: {:?} clear {}", p.look, p.clear);
+        }
+        assert!(parts.iter().any(|p| p.clear) && parts.iter().any(|p| !p.clear), "{set}: glass and solid");
+        let shown = |show_roof, building| parts.iter().filter(|p| ShellPiece { slot: (0, 0), clear: p.clear, lid: p.lid }.shown(show_roof, building)).count();
+        let (solid, glass) = (parts.iter().filter(|p| p.lid == Lid::Solid).count(), parts.iter().filter(|p| p.lid == Lid::Glass).count());
+        assert_eq!((shown(true, false), shown(false, false), shown(true, true)), (parts.len(), parts.len() - solid, parts.len() - glass), "{set}");
+    }
+}
+
 /// THE CUT-AWAY SHOWN AND HIDDEN AGAIN AND AGAIN KEEPS THE SHELL'S SLOTS (ship homes increment 7
 /// review, 2026-10-21). The renderer only appends meshes and materials, so the home's rebuild
 /// must reuse its slots. On the two-storey homestead, the ground storey's cut-away needs fewer floor
-/// and wall meshes than the whole ship; six rebuilds alternating the two (each family's needs from
-/// `shell_family_needs`, its slots from `assign_slots`, as `apply_homestead_meshes` takes them)
+/// and wall meshes than the whole ship; six rebuilds alternating the two (each set's needs from
+/// `shell_parts`, its slots from `assign_slots`, as `put_shell` takes them)
 /// leave the renderer holding as many slots after the sixth as after the second, every slot it
 /// made either in use or spare, and none in use twice.
 ///
@@ -190,12 +218,12 @@ fn the_cut_away_toggled_again_and_again_keeps_the_shells_slots() {
     let ship = two_storey();
     let hz = ship.home_zone_index();
     let cut = crate::engine::editor::cut_away_ship(&ship, hz, 0).expect("the homestead's ground storey has the upper floor over it");
-    let whole = shell_family_needs(&ship.generate_meshes());
-    let cut_needs = shell_family_needs(&cut.generate_meshes());
+    let whole = shell_needs(&ship);
+    let cut_needs = shell_needs(&cut);
     assert_ne!(whole, cut_needs, "the cut-away needs the same meshes as the whole ship, so this proves nothing");
     let mut made = 0usize;
     let mut spare: Vec<Slot> = Vec::new();
-    let mut held: Vec<Vec<Slot>> = vec![Vec::new(); 9];
+    let mut held: Vec<Vec<Slot>> = vec![Vec::new(); 2];
     let (mut made_by_round, mut problems) = (Vec::new(), Vec::new());
     for round in 0..6 {
         let needs = if round % 2 == 0 { whole } else { cut_needs };
@@ -203,9 +231,9 @@ fn the_cut_away_toggled_again_and_again_keeps_the_shells_slots() {
             made += 1;
             (made, made)
         });
-        for (family, (slots, need)) in got.iter().zip(needs).enumerate() {
+        for (set, (slots, need)) in got.iter().zip(needs).enumerate() {
             if slots.len() != need {
-                problems.push(format!("rebuild {round}: family {family} got {} slots for {need} meshes", slots.len()));
+                problems.push(format!("rebuild {round}: set {set} got {} slots for {need} meshes", slots.len()));
             }
         }
         let mut all: Vec<Slot> = got.iter().flatten().copied().chain(spare.iter().copied()).collect();
@@ -539,7 +567,7 @@ fn a_pipe_in_the_pod_stays_under_the_pods_ceiling() {
 /// WORLD ENTRIES AGAIN AND AGAIN KEEP THE MACHINES' SLOTS (ship homes increment 7 follow-ups,
 /// 2026-10-21). The renderer only appends meshes and materials, so the machine bodies must reuse
 /// theirs, as the shell does. On the two-storey homestead, six world entries, each drawing the shell
-/// (its families' slots from `assign_slots`, as `apply_homestead_meshes` takes them) and then the
+/// (its sets' slots from `assign_slots`, as `put_shell` takes them) and then the
 /// household's machine bodies (`machine_body_slots`, as world_load takes them), with an editor
 /// rebuild after each that removes a machine and one that puts it back (`rebuild_machine_objects`,
 /// the same call), leave the renderer holding as many slots after the sixth entry as after the
@@ -554,10 +582,10 @@ fn world_entries_again_and_again_keep_the_machines_slots() {
     let (_, placements) = shipped_placements(&ship, "home.ron");
     let machines = placements.len();
     assert!(machines > 100, "the shipped household places {machines} machines");
-    let shell = shell_family_needs(&ship.generate_meshes());
+    let shell = shell_needs(&ship);
     let mut draw = HomeDraw::default();
     let mut made = 0usize;
-    let mut shell_slots: Vec<Vec<Slot>> = vec![Vec::new(); 9];
+    let mut shell_slots: Vec<Vec<Slot>> = vec![Vec::new(); 2];
     let (mut made_by_entry, mut problems) = (Vec::new(), Vec::new());
     for entry in 0..6 {
         let (got, _) = assign_slots(&mut draw.spare, shell_slots.into_iter().zip(shell).collect(), || {

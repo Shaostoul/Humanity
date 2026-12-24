@@ -1157,9 +1157,16 @@ the homes keep the 144 m2 of beds each that the ring's air balance counts on.
 | Trees | none of its own: each garden plan names its trees, so a plot's come with its garden | - |
 
 The garden, walls, roof, fence and tint have 5, 6, 5, 6 and 12 options: 10,800 combinations (derived), so
-neighbours need never match. An option can say what it never goes with (`unless`), so a cob house
-never takes a steel roof: the plot dealt both trades one with another plot, and every option keeps
+there is plenty to deal from. An option can say what it never goes with (`unless`), so a cob house
+never takes a steel roof: the home dealt both trades one with another, and every option keeps
 its share.
+
+**Fourteen model homes** (2026-12-23, ship generator rung F3). The recipe is dealt to a number of model homes (`models` in
+the file), not to the plots, and every plot is one of them by its own number from the hash
+(`home_variety::model_of`), never the same one as the plot beside it, behind it or across the street. Until then a home near you
+was dealt from all the combinations and the same home far off was one of thirteen pictures, so it changed
+its house, its walls and its garden as you walked up to it. Now it is one home at every distance. What it costs: 14 different
+homes on the ring, not thousands. One more model is 4.2 MB of the graphics card's memory, for its picture.
 
 **No wall reads as black** (2026-12-23, after the operator asked why some houses were painted
 charcoal). A house stands half in the shade of the ring's frames, and there a charcoal wall came out

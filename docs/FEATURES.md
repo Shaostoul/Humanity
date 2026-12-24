@@ -4242,8 +4242,9 @@ ring on both sides, the glass roof's panes letting the sky and the sun through, 
   rows' homes are the same home turned half round, facing the even rows' across their street;
   data/ship/homes.ron names the columns), each with its street (the path round the ring) and
   front walk. A plot is named by its cell, `r0-32-0`, and a person reads its address, "1 Street 17"
-  (crates/humanity-ship/src/home_cells.rs). The nearest few to your home and to the ring's middle stand whole; the rest are
-  copies; the spine (the cross path at the floor's lowest point) joining every street; and the
+  (crates/humanity-ship/src/home_cells.rs). The dozen nearest to where you are stand whole, and change as you walk
+  (src/engine/surroundings.rs); the rest are copies that look the same from outside, for every homestead is one of fourteen
+  model homes (data/homes/variety/homestead.ron); the spine (the cross path at the floor's lowest point) joining every street; and the
   seed ship's shared places (the Commons with its mess hall, General Services, since 2026-12-22 the
   town centre round it, the mall, the South Commons) on cells of their own, from data/ship/shared_places.ron. Made again from
   the files at every load, the same on the game and the relay. Since 2026-12-20 a park or commons

@@ -5,8 +5,8 @@
 //! Street saw nothing where their neighbour lives, and saw that neighbour walk out of a wall.
 //!
 //! WHAT: every plot that stands as itself but the one this game's home stands on
-//! (`ShipStructure::standing_neighbours`: the few nearest your own and the ring's middle, the open ones and
-//! the parks, home_cells.rs; every other home is a copy, plot_copies.rs; never a plot the home's own plot
+//! (`ShipStructure::standing_neighbours`: the few nearest to where you are, the open ones and the parks,
+//! home_cells.rs; every other home is a copy, plot_copies.rs; never a plot the home's own plot
 //! sits in or holds) is drawn as its kind's DEFAULT design, the shipped one (`HomeDesign::built_in_ref`),
 //! never this player's own edited home: until homes are shared, a neighbour's home looks like the
 //! default. With it, the plot's door corridor, and the hole that corridor makes in its own shell
@@ -29,10 +29,10 @@
 //! generate_meshes`, and an editor drag rebuilds every frame; none of what a neighbour draws
 //! depends on the player's own home. So the view is kept (`neighbour_view`, one per thread) and
 //! made again only when what it is made from changes (`NeighbourKey`: which plot is the home's,
-//! the plots, and the shared zones' boxes); each shipped design is parsed once per process
+//! the plots, which of them stand, and the shared zones' boxes); each shipped design is parsed once per process
 //! (`HomeDesign::built_in_ref`); and one shell is baked per design and door (the same door on the
-//! same design bakes the same shell), then moved to each plot that uses it. Drawing each neighbour
-//! as an object of its own, so it can be culled and drawn in less detail far away, is later.
+//! same design bakes the same shell), then moved to each plot that uses it. As you walk other homes stand, and
+//! their view is made on a thread of its own (`made_apart`) and given to the game's (`MadeView::keep`).
 //!
 //! OPEN PLOTS (ship homes increment 5b, docs/design/ship-homes-increment-5b-plan.md section 3.7).
 //! A plot this game holds a working household permit for is OPEN (`ShipStructure::open`, set by
@@ -65,8 +65,8 @@ use crate::ship_structure::{
 };
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeSet;
-use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 
 /// One neighbour as this game draws it: its plot, the design drawn there (one of its kind's shipped
 /// designs, the one its recipe deals it: `home_variety::design_of`) with its id, and its door corridor
@@ -94,16 +94,31 @@ pub struct NeighbourView {
     pub(crate) shells_baked: usize,
 }
 
+/// What says which plots stand (`ShipStructure::standing_neighbours`): how many, round where, and the open ones.
+#[derive(Clone, PartialEq)]
+struct Asked {
+    stand: Option<usize>,
+    around: Option<(f32, f32)>,
+    open: BTreeSet<String>,
+}
+
+impl Asked {
+    fn of(ship: &ShipStructure) -> Asked {
+        Asked { stand: ship.stand, around: ship.around, open: ship.open.plots.clone() }
+    }
+}
+
 /// What a ship's neighbours are made from, and so when the view must be made again: which plot
 /// the home stands on (None while it is put away, or for a ship file on its own), every plot and which stand, and
 /// each zone's id and box (a corridor runs to a zone's face and cuts its wall). The player's own
 /// home's walls, lights and rooms are not in it: an edit of the home never re-bakes a neighbour.
-#[derive(Clone, PartialEq)]
+/// It is held against the ship many times a frame, so it is compared where it stands (`same_ship`), never copied.
 struct NeighbourKey {
     own: Option<String>,
     plots: Vec<Plot>,
-    /// Which of them stand (`ShipStructure::standing_neighbours`).
+    /// Which of them stand, and what was asked when that was worked out.
     stand: Vec<String>,
+    asked: Asked,
     zones: Vec<(String, (f32, f32, f32), f32, f32, f32)>,
     /// The shared zones' open edges, which say whether a front walk crosses open ground
     /// (`ship_structure::OpenGround`) or is a tube with doors.
@@ -121,7 +136,8 @@ impl NeighbourKey {
         NeighbourKey {
             own: ship.home_plot().map(|p| p.id.clone()),
             plots: ship.plots.clone(),
-            stand: ship.standing_neighbours().iter().map(|p| p.id.clone()).collect(),
+            stand: standing_ids(ship),
+            asked: Asked::of(ship),
             zones: ship
                 .zones
                 .iter()
@@ -133,6 +149,26 @@ impl NeighbourKey {
             finish_edits: crate::home_variety::finish_edits(),
         }
     }
+
+    /// Whether `ship` is the one this was made of, whichever of its homes stand.
+    fn same_ship(&self, ship: &ShipStructure) -> bool {
+        let boxes = |((id, at, w, d, h), z): (&(String, (f32, f32, f32), f32, f32, f32), &crate::ship_structure::ShipZone)| {
+            *id == z.id && *at == z.origin && (*w, *d, *h) == (z.body.width, z.body.depth, z.body.height)
+        };
+        let shared = ship.zones.iter().filter(|z| z.id != crate::ship_structure::HOME_ZONE_ID).map(|z| &z.body.open_shell);
+        self.own.as_deref() == ship.home_plot().map(|p| p.id.as_str())
+            && self.plots == ship.plots
+            && self.zones.len() == ship.zones.len()
+            && self.zones.iter().zip(&ship.zones).all(boxes)
+            && self.open.iter().eq(shared)
+            && (self.glass, self.trim) == (glass_drawn(), crate::room_trim::trim_drawn())
+            && self.finish_edits == crate::home_variety::finish_edits()
+    }
+}
+
+/// The plots that stand, by id, in the ship's order.
+fn standing_ids(ship: &ShipStructure) -> Vec<String> {
+    ship.standing_neighbours().iter().map(|p| p.id.clone()).collect()
 }
 
 /// THE NEIGHBOURS' GLASS (2026-11-14, BUG-307): their glass roofs and glass slabs drawn as glass,
@@ -161,7 +197,7 @@ thread_local! {
     /// hull, the sight lines, the doors) asks for the same whole view, and the Maps page's level
     /// (Maps increment 3, `neighbour_view_at`) is the second, so moving between the two re-bakes
     /// neither.
-    static VIEW: RefCell<Vec<(NeighbourKey, Option<u32>, Rc<NeighbourView>)>> = const { RefCell::new(Vec::new()) };
+    static VIEW: RefCell<Vec<(NeighbourKey, Option<u32>, Arc<NeighbourView>)>> = const { RefCell::new(Vec::new()) };
     /// How many views this thread has made (the test that an edit of the home makes none).
     static MADE: Cell<usize> = const { Cell::new(0) };
 }
@@ -184,7 +220,7 @@ pub(crate) fn views_alone() -> std::sync::MutexGuard<'static, ()> {
 /// The neighbours of `ship` (see the module comment): kept from the last call on this thread
 /// while what they are made from is unchanged (`NeighbourKey`), else made afresh
 /// (`make_view`). Cheap to call from every reader of one rebuild.
-pub fn neighbour_view(ship: &ShipStructure) -> Rc<NeighbourView> {
+pub fn neighbour_view(ship: &ShipStructure) -> Arc<NeighbourView> {
     neighbour_view_at(ship, None)
 }
 
@@ -192,25 +228,62 @@ pub fn neighbour_view(ship: &ShipStructure) -> Rc<NeighbourView> {
 /// (ship metres; Maps increment 3, ship/levels.rs): each design drawn as `HomeStructure::cut_away`
 /// leaves it at the storey that level is on, the rule the build editor and the map's own zones
 /// are cut by. None is the whole view. The holes, doors and lights are the whole view's.
-pub fn neighbour_view_at(ship: &ShipStructure, level: Option<f32>) -> Rc<NeighbourView> {
-    let key = NeighbourKey::of(ship);
+pub fn neighbour_view_at(ship: &ShipStructure, level: Option<f32>) -> Arc<NeighbourView> {
     let lv = level.map(f32::to_bits);
+    let asked = Asked::of(ship);
     VIEW.with(|slot| {
         let mut views = slot.borrow_mut();
-        if let Some(i) = views.iter().position(|(k, l, _)| *k == key && *l == lv) {
+        let is = |(k, l, _): &(NeighbourKey, Option<u32>, Arc<NeighbourView>)| *l == lv && k.same_ship(ship);
+        let hit = views.iter().position(|v| v.0.asked == asked && is(v)).or_else(|| {
+            // Asked from somewhere else, or with another plot open, the same homes may stand.
+            let stand = standing_ids(ship);
+            let i = views.iter().position(|v| v.0.stand == stand && is(v))?;
+            views[i].0.asked = asked;
+            Some(i)
+        });
+        if let Some(i) = hit {
             let hit = views.remove(i);
             let v = hit.2.clone();
             views.push(hit);
             return v;
         }
-        let view = Rc::new(make_view(ship, level, key.glass));
+        let key = NeighbourKey::of(ship);
+        let view = Arc::new(make_view(ship, level, key.glass));
         MADE.with(|m| m.set(m.get() + 1));
-        views.push((key, lv, view.clone()));
-        if views.len() > 2 {
-            views.remove(0);
-        }
+        hold(&mut views, (key, lv, view.clone()));
         view
     })
+}
+
+/// Hold one view more, and of the older ones the last alone.
+fn hold(views: &mut Vec<(NeighbourKey, Option<u32>, Arc<NeighbourView>)>, made: (NeighbourKey, Option<u32>, Arc<NeighbourView>)) {
+    views.push(made);
+    if views.len() > 2 {
+        views.remove(0);
+    }
+}
+
+/// A view made on another thread than the one that reads it, with what it was made from.
+pub struct MadeView {
+    key: NeighbourKey,
+    view: Arc<NeighbourView>,
+}
+
+/// The neighbours of `ship` as this thread sees them, to be given to another (`MadeView::keep`).
+pub fn made_apart(ship: &ShipStructure) -> MadeView {
+    MadeView { view: neighbour_view(ship), key: NeighbourKey::of(ship) }
+}
+
+impl MadeView {
+    pub fn view(&self) -> &Arc<NeighbourView> {
+        &self.view
+    }
+
+    /// This thread's readers find it from here on (`neighbour_view`), as long as their ship is the one it was made of.
+    pub fn keep(self) -> Arc<NeighbourView> {
+        VIEW.with(|slot| hold(&mut slot.borrow_mut(), (self.key, None, self.view.clone())));
+        self.view
+    }
 }
 
 /// Make the view: each neighbour plot with the shipped design it is dealt, its door corridor from
@@ -436,6 +509,18 @@ impl NeighbourView {
         Some((design.body.lights.as_slice(), glam::Vec3::new(n.plot.origin.0, n.plot.origin.1, n.plot.origin.2)))
     }
 
+    /// Everything the neighbours draw, baked when the view was made (`bake`).
+    pub fn meshes(&self) -> &HomesteadMeshes {
+        &self.meshes
+    }
+
+    /// Whether a neighbour's front walk is a tube with doors, as on a ship whose streets have walls: it opens a hole in its
+    /// street's wall, so the ship's own meshes and its doors change with the homes that stand. On the shipped ship
+    /// every one crosses open ground.
+    pub fn walled(&self) -> bool {
+        self.neighbours.iter().any(|n| n.tube.as_ref().is_some_and(|g| g.ground.is_none()))
+    }
+
     /// Append everything the neighbours draw to `out`: copies of the meshes baked when the view
     /// was made (`bake`, which fills the floors, the opaque walls, the two ceiling buffers and the
     /// trim).
@@ -564,27 +649,59 @@ mod tests {
         }
     }
 
-    /// WHICH HOMES STAND WHOLE (2026-12-23, home_cells.rs `Stand`): of the ship's 112, the ten nearest your
-    /// own and the ten nearest the middle, every park and commons, and an open plot however far; the rest
-    /// are copies. On a plot beside the middle the two tens are nearly one ten; from the ring's end they are
-    /// twenty.
+    /// WHICH HOMES STAND WHOLE (2026-12-23, home_cells.rs `Homes::stand`): of the ship's 112, the twelve nearest to
+    /// where you are, every park and commons, and an open plot however far; the rest are copies. Nobody having said
+    /// where you are, that is your own plot. Down the ring they are the twelve there, with your own home, and not
+    /// one of those round it.
     #[test]
     fn which_homes_stand_whole() {
         let stands = |ship: &ShipStructure| -> BTreeSet<String> { ship.standing_neighbours().iter().map(|p| p.id.clone()).collect() };
         let homes = |set: &BTreeSet<String>| set.iter().filter(|id| crate::home_cells::PlotKey::of(id).is_some()).count();
-        let (middle, end) = (on("r0-32-0"), on("r0-0-0"));
-        let (at_middle, at_end) = (stands(&middle), stands(&end));
-        assert!((10..=12).contains(&homes(&at_middle)), "from the middle: {at_middle:?}");
-        assert_eq!(homes(&at_end), 20, "from the ring's end: {at_end:?}");
-        assert!(at_end.contains("r0-32-0") && at_end.contains("r0-4-0"), "the middle's first home and the next one along: {at_end:?}");
+        let (mut ship, end) = (on("r0-32-0"), on("r0-0-0"));
+        let (at_middle, at_end) = (stands(&ship), stands(&end));
+        assert_eq!((homes(&at_middle), homes(&at_end)), (12, 12), "{at_middle:?} and {at_end:?}");
+        assert!(at_middle.contains("r0-31-0") && at_middle.contains("r0-33-0") && at_middle.contains("r0-32-251"), "across the street, back to back and across Main Street: {at_middle:?}");
+        assert!(at_end.contains("r0-1-0") && !at_end.contains("r0-32-0"), "{at_end:?}");
         for set in [&at_middle, &at_end] {
-            let parks = middle.plots.iter().filter(|p| crate::ring_plots::shared_cell_plot(&p.id).is_some());
+            let parks = ship.plots.iter().filter(|p| crate::ring_plots::shared_cell_plot(&p.id).is_some());
             assert!(parks.into_iter().all(|p| set.contains(&p.id)), "every park stands: {set:?}");
         }
-        assert!(!at_middle.contains("r0-0-0"));
-        let mut open = middle;
-        open.open.plots.insert("r0-0-0".into());
-        assert_eq!(stands(&open).difference(&at_middle).collect::<Vec<_>>(), ["r0-0-0"], "a home you may walk into stands");
+        // On the ring's end's own plot: the same twelve but for that plot itself, which is a neighbour's here.
+        ship.around = Some(end.stands_round());
+        let there = stands(&ship);
+        assert_eq!(homes(&there), 12);
+        assert!(there.contains("r0-0-0") && !there.contains("r0-31-0"), "{there:?}");
+        assert_eq!(at_end.difference(&there).count(), 1, "one gave its place: {there:?}");
+        // The whole way round is no way at all.
+        let round = ship.floor.expect("the ring's floor").round_m() as f32;
+        ship.around = ship.around.map(|(x, z)| (x, z - round));
+        assert_eq!(stands(&ship), there);
+        ship.around = None;
+        ship.open.plots.insert("r0-0-0".into());
+        assert_eq!(stands(&ship).difference(&at_middle).collect::<Vec<_>>(), ["r0-0-0"], "a home you may walk into stands");
+    }
+
+    /// AS YOU WALK the homes round you are baked again only when others stand, and one made on another thread is taken as
+    /// it is (engine/surroundings.rs): the reader makes none.
+    #[test]
+    fn neighbours_a_view_made_apart_is_taken_as_it_is() {
+        let _alone = views_alone();
+        let mut ship = on("r0-32-0");
+        let _ = neighbour_view(&ship);
+        let before = views_made();
+        let (x, z) = ship.stands_round();
+        ship.around = Some((x + 0.5, z));
+        let same = neighbour_view(&ship);
+        assert_eq!(views_made(), before, "half a metre on, the same homes stand");
+        let mut far = ship.clone();
+        far.around = Some((x + 600.0, z));
+        let made = std::thread::spawn(move || made_apart(&far)).join().expect("the thread");
+        ship.around = Some((x + 600.0, z));
+        let theirs = made.keep();
+        assert!(Arc::ptr_eq(&neighbour_view(&ship), &theirs) && !Arc::ptr_eq(&theirs, &same));
+        assert_eq!(views_made(), before, "this thread made none");
+        assert!(!theirs.walled(), "every front walk on the shipped ship crosses open ground");
+        assert!(neighbour_view(&ship.clone().with_walled_streets()).walled());
     }
 
     /// The hole a neighbour's corridor makes in the shared zone it runs to is in the MESH only: on
@@ -738,7 +855,7 @@ mod tests {
     /// made. Here: after a rebuild with nothing open, opening r0-32-0, lighting it, and closing it again
     /// each redo what `open_plots_changed` redoes (and the meshes, hull and sight lines) and make
     /// no view; and the open plot's queries answer from that view. A plot whose home did not stand (a
-    /// copy, home_cells.rs `Stand`) is built, once. Seen red 2026-10-12 with the
+    /// copy, home_cells.rs `Homes::stand`) is built, once. Seen red 2026-10-12 with the
     /// open set put in `NeighbourKey`: "opening, lighting and closing p1 made 3 neighbour views"
     /// failed.
     #[test]
@@ -824,14 +941,14 @@ mod tests {
 
     /// Times the rebuild an editor drag makes every frame, with the neighbours kept and made
     /// afresh each time (the c98c5465b cost, which also made the view a second time for the
-    /// hull), and says what each number of standing homes costs to draw (home_cells.rs `Stand`). Not a
+    /// hull), and says what each number of standing homes costs to draw (home_cells.rs `Homes::stand`). Not a
     /// check: run with `--ignored --nocapture` to read the numbers.
     #[test]
     #[ignore]
     fn neighbour_rebuild_timing() {
         let mut ship = on("r0-32-0");
         for n in [12, 20, 54] {
-            ship.stand = Some(crate::home_cells::Stand { near_yours: n, near_middle: n });
+            ship.stand = Some(n);
             let t = std::time::Instant::now();
             let view = make_view(&ship, None, true);
             let ms = t.elapsed().as_secs_f64() * 1000.0;
@@ -994,10 +1111,11 @@ mod tests {
             }
             worn.insert(format!("{finish:?}"));
         }
-        assert!(worn.len() * 10 >= homes.len() * 9, "{} homes wear only {} finishes", homes.len(), worn.len());
+        // They are fourteen model homes dealt out (home_variety.rs), so a dozen of them hold a few alike, never two that touch.
+        assert!(worn.len() * 2 >= homes.len(), "{} homes wear only {} finishes", homes.len(), worn.len());
         assert!(thick >= 2, "{thick} homes with a hedge or a wall");
         let _alone = views_alone();
         assert!(crate::home_variety::note_edit("homes/finishes.ron") && !crate::home_variety::note_edit("homes/homestead.ron"));
-        assert!(!Rc::ptr_eq(&view, &neighbour_view(&ship)), "an edit of the finishes left the old view");
+        assert!(!Arc::ptr_eq(&view, &neighbour_view(&ship)), "an edit of the finishes left the old view");
     }
 }

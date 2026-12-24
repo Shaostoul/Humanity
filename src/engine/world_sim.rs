@@ -45,8 +45,10 @@ pub(crate) struct MachinesPlaced {
 /// The home's simulation, as `build` leaves it. The fields that live on `EngineState` are put
 /// there by `world_load::load_world`.
 pub(crate) struct WorldSim {
-    /// The home's geometry as data, for the GPU upload (`home_meshes::apply_homestead_meshes`).
+    /// The home's geometry as data, for the GPU upload (`home_meshes::apply_homestead_meshes`), and the homes round it
+    /// (`surroundings::draw`; None: the legacy layout, which has none).
     pub homestead: HomesteadMeshes,
+    pub near: Option<std::sync::Arc<humanity_ship::neighbours::NeighbourView>>,
     /// Every room: its box, what it is, whether the player arrives in it.
     pub room_info: Vec<RoomInfo>,
     /// The plot the home stands on (None: the legacy layout).
@@ -94,9 +96,9 @@ pub(crate) fn build(parts: Parts<'_>) -> WorldSim {
     // (increment 2, engine/home_plot.rs `assemble_for_boot`), else on the ship's default plot.
     let assembled = crate::engine::home_plot::assemble_for_boot(data_dir, gui);
     let boot_plot = assembled.as_ref().ok().and_then(|s| s.home_plot()).map(|p| p.id.clone());
-    let (homestead, room_info) = match assembled {
+    let (homestead, near, room_info) = match assembled {
         Ok(ship) => {
-            let meshes = ship.generate_meshes();
+            let humanity_ship::ship_structure::ShipMeshes { own: meshes, near } = ship.meshes_in_two(None);
             let info = meshes.room_info.clone();
             // Start editing the HOME zone, with no build spot yet: the build editor's first open
             // puts the build-mode avatar where the player stands, on their storey
@@ -110,7 +112,7 @@ pub(crate) fn build(parts: Parts<'_>) -> WorldSim {
             gui.build.construction_storeys.avatar_seed = None;
             authored_spawn = ship.home_spawn_world();
             gui.build.ship_structure = Some(ship);
-            (meshes, info)
+            (meshes, Some(near), info)
         }
         Err(why) => {
             // TELL the player when this is a fallback, not a fresh start (v0.791):
@@ -125,7 +127,7 @@ pub(crate) fn build(parts: Parts<'_>) -> WorldSim {
             let meshes = humanity_ship::fibonacci::generate_from_layout(&layout);
             let info = meshes.room_info.clone();
             fallback_layout = Some(layout);
-            (meshes, info)
+            (meshes, None, info)
         }
     };
     // Where the home stands, for the save's frame (engine/home_plot.rs `publish_home_frame`):
@@ -375,6 +377,7 @@ pub(crate) fn build(parts: Parts<'_>) -> WorldSim {
 
     WorldSim {
         homestead,
+        near,
         room_info,
         boot_plot,
         fallback_layout,

@@ -221,15 +221,8 @@ fn tile_camera(key: &TileKey, level: &ShipLevel, me: &crate::gui::MapSelf) -> cr
 /// What a tile draws (see the module doc): the home's shell without its roof and hull, the
 /// machines and their screens, the plants; as the frame draws them, with the cutaway applied.
 fn tile_lists(state: &EngineState) -> (Vec<RenderObject>, Vec<RenderObject>) {
-    let at_origin = |(mesh, material): (usize, usize)| RenderObject { fade: 0.0, position: Vec3::ZERO, rotation: glam::Quat::IDENTITY, scale: Vec3::ONE, mesh, material };
-    let mut opaque: Vec<RenderObject> = state.homestead_floors.iter().copied().map(at_origin).collect();
-    opaque.extend([state.homestead_walls, state.homestead_mirrors].into_iter().flatten().map(at_origin));
-    opaque.extend(state.homestead_trim.iter().copied().map(at_origin));
-    let mut transparent = Vec::new();
-    for &(mesh, material, glass) in &state.homestead_material_walls {
-        if glass { transparent.push(at_origin((mesh, material))) } else { opaque.push(at_origin((mesh, material))) }
-    }
-    transparent.extend(state.homestead_windows.map(at_origin));
+    let shell = |clear: bool| state.shells.iter().flatten().filter(move |p| p.clear == clear && !p.of_a_roof()).map(|p| p.at_origin());
+    let (mut opaque, mut transparent): (Vec<RenderObject>, Vec<RenderObject>) = (shell(false).collect(), shell(true).collect());
     crate::engine::home_meshes::push_home_machines(state, &mut opaque, &mut transparent);
     crate::engine::home_meshes::push_home_plants(state, &mut opaque);
     (opaque, transparent)

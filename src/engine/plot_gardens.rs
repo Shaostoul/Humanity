@@ -65,21 +65,23 @@
 
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
-use std::rc::Rc;
+use std::sync::Arc;
 
 use glam::{Quat, Vec3};
 use humanity_core::vertex::Vertex;
 use humanity_ship::gardens::{GardenPlan, COPY_PLANTS_M, FADE_SHARE, FAR_M, FAR_SHARE, NEAR_M, PICTURE_M};
 use humanity_ship::home_structure::{Zone, SLAB_DRAW_LIFT_M};
-use humanity_ship::home_variety::{looks_of_plots, GARDEN_CHOICE};
+use humanity_ship::home_variety::{design_of, looks_of_plots, models, Recipe, GARDEN_CHOICE};
 use humanity_ship::neighbours::NeighbourView;
 use humanity_ship::ship_looks::ShipLooks;
 use humanity_ship::ship_structure::{Plot, ShipStructure, HOME_ZONE_ID};
 
+use crate::engine::frame_floor::PlateParts;
 use crate::engine::grow_tower::Helix;
 use crate::engine::plant_layout::{plot_rects, PlotRect};
 use crate::engine::plant_pass::{CropDraw, GroupJob, GroupLayout};
 use crate::engine::state::EngineState;
+use crate::renderer::mesh::Mesh;
 use crate::renderer::RenderObject;
 
 /// The plant pass's key prefix for a planned garden: never drawn where it was built (at the
@@ -330,11 +332,32 @@ pub fn planted_gardens(ship: Option<&ShipStructure>, own: Option<&Plot>, plans: 
     all.flat_map(|s| plans.get(s.id).into_iter().flatten().map(|(plan, _)| plan.clone())).collect()
 }
 
-/// This frame's planted gardens (`planted_gardens` with the game's own plot and the plots' plans as
-/// `prepare_planted` last worked them out).
+/// Every garden a home of the ship's kinds may have: its model homes' (`home_variety::models`), whichever stand round you.
+/// Drawn from the start, so walking from street to street builds no plant again.
+fn gardens_of_kinds(ship: &ShipStructure, data_dir: &std::path::Path) -> BTreeSet<Garden> {
+    let kinds: BTreeSet<&str> = ship.plots.iter().map(|p| p.kind.as_str()).collect();
+    let mut out = BTreeSet::new();
+    for kind in kinds {
+        for look in Recipe::load(data_dir, kind).map_or_else(Vec::new, |r| models(&r, &ship.id)) {
+            let Some((id, design)) = design_of(kind, Some(&look)) else { continue };
+            let plans = GardenPlan::for_plot(data_dir, kind, id, look.pick(GARDEN_CHOICE));
+            out.extend(plans.into_iter().filter(|(_, plan)| room_corner(&design.body.zones, &plan.zone).is_some()).map(|(id, _)| id));
+        }
+    }
+    out
+}
+
+/// The gardens built and drawn now: every one a home of the ship's may have (`gardens_of_kinds`), and
+/// `planted_gardens` with the game's own plot and the plots' plans as `prepare_planted` last worked them out.
 pub(crate) fn planted_gardens_now(state: &EngineState) -> BTreeSet<Garden> {
     let own = own_plot(state);
-    PLANTED.with(|p| planted_gardens(state.gui_state.build.ship_structure.as_ref(), own, &p.borrow().plans))
+    PLANTED.with(|p| {
+        let p = p.borrow();
+        let ship = state.gui_state.build.ship_structure.as_ref();
+        let mut all = planted_gardens(ship, own, &p.plans);
+        all.extend(ship.iter().flat_map(|_| p.every.iter().cloned()));
+        all
+    })
 }
 
 /// The gardens the ship's far homes show, whose trees stand past the dozen homes drawn as themselves
@@ -696,12 +719,14 @@ pub(crate) fn lay_ground((vs, is): &mut (Vec<Vertex>, Vec<u32>), lo: Vec3, hi: V
 struct Planted {
     /// The neighbours' view it was built with (held, so it stays the same view while it is ours to
     /// compare) and the hash of the own home's and the planted places' rooms (`rooms_key`).
-    built_from: Option<(Rc<NeighbourView>, u64)>,
+    built_from: Option<(Arc<NeighbourView>, u64)>,
     /// Each plot's garden plans, by plot id, and each shared place's (`plot_plans`).
     plans: SitePlans,
     /// The zone of the own design that the own plot's garden plan fills (its `zone`), for `own_unworked`;
     /// None with the home put away or its plot dealt no plan.
     own_zone: Option<String>,
+    /// Every garden a home of the ship's may have (`gardens_of_kinds`).
+    every: BTreeSet<Garden>,
     /// Each garden's lone plants (`lone_plants`), every garden a plot is dealt, for their pictures
     /// past the far mesh level (`prepare_pictures`).
     lone: BTreeMap<Garden, Vec<LonePlant>>,
@@ -738,12 +763,43 @@ fn rooms_key(ship: &ShipStructure, plans: &SitePlans) -> u64 {
     h.finish()
 }
 
-/// Work out the plots' plans (`plot_plans`) and build their ground again when what they are built
+/// The gardens of the homes that stand, worked out and their ground on the GPU, not in its slots yet: made on any thread
+/// (`work_out`; engine/surroundings.rs makes it with the homes themselves) and put in place on the game's (`plant`).
+pub(crate) struct WorkedOut {
+    /// What they are made from: the homes that stand, and `rooms_key`.
+    built_from: (Arc<NeighbourView>, u64),
+    plans: SitePlans,
+    own_zone: Option<String>,
+    every: BTreeSet<Garden>,
+    /// Each look's ground, its mesh whole and in the plates' parts (`PlateParts::cut`).
+    ground: Vec<(String, Mesh, Vec<(i64, Mesh)>)>,
+    looks: Result<ShipLooks, String>,
+}
+
+/// Work out the plots' plans (`plot_plans`) and their ground for the homes that stand on `ship`, the recipes, the plans and
+/// the looks read from disk.
+pub(crate) fn work_out(device: &wgpu::Device, ship: &ShipStructure, data_dir: &std::path::Path) -> WorkedOut {
+    let view = humanity_ship::neighbours::neighbour_view(ship);
+    let all = GardenPlan::load_all(data_dir);
+    let plans = plot_plans(ship, data_dir);
+    let own_plan = ship.home_plot().and_then(|p| plans.get(&p.id)?.first());
+    let own_zone = own_plan.and_then(|(own, _)| all.iter().find(|(id, _)| id == own)).map(|(_, plan)| plan.zone.clone());
+    let made = |(look, (v, i)): (String, (Vec<Vertex>, Vec<u32>))| {
+        (look, Mesh::from_vertices(device, &v, &i), PlateParts::cut(device, ship.floor.as_ref(), &v, &i))
+    };
+    WorkedOut {
+        built_from: (view, rooms_key(ship, &plans)),
+        own_zone,
+        every: gardens_of_kinds(ship, data_dir),
+        ground: ground_meshes(ship, &all, &plans).into_iter().map(made).collect(),
+        looks: ShipLooks::load(data_dir),
+        plans,
+    }
+}
+
+/// Work out the plots' plans and build their ground again when what they are built
 /// from changed (another neighbours' view, the own home moved or its rooms changed), and every
-/// frame with reuse switched off (CLAUDE.md's reuse rule, `humanity_core::reuse`): the recipes,
-/// the plans and the looks read from disk, each look's mesh made
-/// again and its material set from its row of looks.ron (material type 29, the ship look,
-/// `zone_view::MATERIAL_TYPE_SHIP_LOOK`: lit and shadowed, its pattern drawn from the uv's metres).
+/// frame with reuse switched off (CLAUDE.md's reuse rule, `humanity_core::reuse`): `work_out`, then `plant`.
 fn prepare_planted(state: &mut EngineState) {
     let Some(ship) = state.gui_state.build.ship_structure.as_ref() else {
         PLANTED.with(|g| {
@@ -757,30 +813,43 @@ fn prepare_planted(state: &mut EngineState) {
     let view = humanity_ship::neighbours::neighbour_view(ship);
     let same = PLANTED.with(|g| {
         let g = g.borrow();
-        matches!(&g.built_from, Some((v, k)) if Rc::ptr_eq(v, &view) && *k == rooms_key(ship, &g.plans))
+        matches!(&g.built_from, Some((v, k)) if Arc::ptr_eq(v, &view) && *k == rooms_key(ship, &g.plans))
     });
     if same && humanity_core::reuse::enabled() {
         return;
     }
-    let data_dir = humanity_core::storage::data_dir();
-    let all = GardenPlan::load_all(&data_dir);
-    let plans = plot_plans(ship, &data_dir);
-    let key = rooms_key(ship, &plans);
-    let own_plan = ship.home_plot().and_then(|p| plans.get(&p.id)?.first());
-    let own_zone = own_plan.and_then(|(own, _)| all.iter().find(|(id, _)| id == own)).map(|(_, plan)| plan.zone.clone());
-    let meshes = ground_meshes(ship, &all, &plans);
+    let made = work_out(&gpu!(state).renderer.device, ship, &humanity_core::storage::data_dir());
+    plant(state, made, true);
+}
+
+/// Put what `work_out` made in place: each look's mesh in its slot, its material set from its row of looks.ron (material type
+/// 29, the ship look, `zone_view::MATERIAL_TYPE_SHIP_LOOK`: lit and shadowed, its pattern drawn from the uv's metres).
+/// `again`: every garden's lone plants are read again, and their pictures' stands with them; else only those of a garden not
+/// met before, since which homes stand changes no garden.
+pub(crate) fn plant(state: &mut EngineState, made: WorkedOut, again: bool) {
+    let WorkedOut { built_from, plans, own_zone, every, ground, looks } = made;
     // Each garden's lone plants, once a garden whatever the plots it is dealt, as its far job draws
     // them (`lone_plants`).
-    let lone = lone_of(state, plans.values().flatten().map(|(plan, _)| plan.clone()));
+    let known: BTreeSet<Garden> = PLANTED.with(|g| if again { BTreeSet::new() } else { g.borrow().lone.keys().cloned().collect() });
+    let wanted: Vec<Garden> = plans.values().flatten().map(|(plan, _)| plan).chain(&every).filter(|g| !known.contains(*g)).cloned().collect();
+    let new = !wanted.is_empty();
+    let lone = lone_of(state, wanted.into_iter());
     PLANTED.with(|g| {
         let mut g = g.borrow_mut();
         g.plans = plans;
         g.own_zone = own_zone;
-        g.lone = lone;
+        g.every = every;
+        if again {
+            g.lone = lone;
+        } else {
+            g.lone.extend(lone);
+        }
     });
-    // The pictures' stands were worked out from the plants just replaced (`prepare_pictures`).
-    PICTURES.with(|p| p.borrow_mut().built_from = None);
-    let looks = match ShipLooks::load(&data_dir) {
+    if new {
+        // The pictures' stands were worked out from the plants just replaced (`prepare_pictures`).
+        PICTURES.with(|p| p.borrow_mut().built_from = None);
+    }
+    let looks = match looks {
         Ok(l) => l,
         Err(e) => {
             // Said once a build: the ground is left undrawn until looks.ron reads again.
@@ -788,7 +857,7 @@ fn prepare_planted(state: &mut EngineState) {
             PLANTED.with(|g| {
                 let mut g = g.borrow_mut();
                 g.drawn.clear();
-                g.built_from = Some((view, key));
+                g.built_from = Some(built_from);
             });
             return;
         }
@@ -797,16 +866,15 @@ fn prepare_planted(state: &mut EngineState) {
     PLANTED.with(|g| {
         let mut g = g.borrow_mut();
         // A look with no ground now keeps its slot, emptied, for a later build to use.
-        let gone: Vec<usize> = g.slots.iter().filter(|(look, _)| !meshes.contains_key(*look)).map(|(_, &(mesh, _))| mesh).collect();
+        let gone: Vec<usize> = g.slots.iter().filter(|(look, _)| ground.iter().all(|(l, ..)| l != *look)).map(|(_, &(mesh, _))| mesh).collect();
         for mesh in gone {
-            renderer.replace_mesh(mesh, crate::renderer::mesh::Mesh::placeholder(&renderer.device));
+            renderer.replace_mesh(mesh, Mesh::placeholder(&renderer.device));
             state.plate_parts.let_go(renderer, mesh);
         }
         g.drawn.clear();
-        for (name, (v, i)) in &meshes {
-            let mesh = crate::renderer::mesh::Mesh::from_vertices(&renderer.device, v, i);
-            let have = g.slots.get(name).copied();
-            let material = in_look(renderer, have.map(|(_, ma)| ma), looks.of(name));
+        for (name, mesh, parts) in ground {
+            let have = g.slots.get(&name).copied();
+            let material = in_look(renderer, have.map(|(_, ma)| ma), looks.of(&name));
             let mesh = match have {
                 Some((mi, _)) => {
                     renderer.replace_mesh(mi, mesh);
@@ -814,12 +882,12 @@ fn prepare_planted(state: &mut EngineState) {
                 }
                 None => renderer.add_mesh(mesh),
             };
-            g.slots.insert(name.clone(), (mesh, material));
-            state.plate_parts.filled(renderer, mesh, v, i);
+            g.slots.insert(name, (mesh, material));
+            state.plate_parts.put(renderer, mesh, parts);
             g.drawn.push((mesh, material));
         }
         g.soil = Some(in_look(renderer, g.soil, looks.of(BED_SOIL)));
-        g.built_from = Some((view, key));
+        g.built_from = Some(built_from);
     });
 }
 
@@ -1744,6 +1812,26 @@ mod tests {
         assert!(spots.len() >= 3, "the houses stand their temperate glass at {spots:?}");
         let built = planted_gardens(Some(&ship), None, &plans);
         assert_eq!(built.iter().filter(|g| g.starts_with(TEMPERATE)).count(), 1, "one garden for them all: {built:?}");
+    }
+
+    /// WALKING BUILDS NO PLANT AGAIN (2026-12-23, ship generator rung F3). Wherever along the ring you stand, every garden of the
+    /// homes standing round you is one the ship's kinds have (`gardens_of_kinds`), whose plants were built at the start;
+    /// and the homes round the two ends of the ring differ, so this looked at more than one lot.
+    #[test]
+    fn the_gardens_round_you_are_among_the_kinds_own() {
+        let mut ship = ship_on_p1();
+        let mut every = gardens_of_kinds(&ship, &data());
+        every.extend(GardenPlan::load_all(&data()).into_iter().filter(|(_, p)| p.place.is_some()).map(|(id, _)| id));
+        let mut lots = BTreeSet::new();
+        for x in [-1200.0, -600.0, 0.0, 700.0, 1300.0] {
+            ship.around = Some((x, 27.0));
+            let plans = plot_plans(&ship, &data());
+            let here = planted_gardens(Some(&ship), None, &plans);
+            assert!(here.len() > 3, "round x {x}: {here:?}");
+            assert!(here.is_subset(&every), "round x {x} stand gardens the kinds do not have: {:?}", here.difference(&every).collect::<Vec<_>>());
+            lots.insert(plans.keys().cloned().collect::<Vec<_>>());
+        }
+        assert!(lots.len() >= 4, "{} different lots of homes along the ring", lots.len());
     }
 
     /// THE SQUARE HAS ITS TREES (2026-12-22, home-grid.md rung 6): the shipped town centre is a site of

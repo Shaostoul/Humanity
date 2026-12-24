@@ -57,15 +57,25 @@ impl PlateParts {
 
     /// The slot `mesh` was just filled with `verts` and `indices`, in ship metres.
     pub(crate) fn filled(&mut self, r: &mut crate::renderer::Renderer, mesh: usize, verts: &[Vertex], indices: &[u32]) {
+        let parts = Self::cut(&r.device, self.floor.as_ref(), verts, indices);
+        self.put(r, mesh, parts);
+    }
+
+    /// A mesh of `verts` and `indices` in its parts, plate by plate, none when it lies on one: made on any thread, for `put`.
+    pub(crate) fn cut(device: &wgpu::Device, floor: Option<&Floor>, verts: &[Vertex], indices: &[u32]) -> Vec<(i64, Mesh)> {
+        let parts = floor.map(|f| by_plate(f, verts, indices)).unwrap_or_default();
+        parts.into_iter().map(|(plate, v, i)| (plate, Mesh::from_vertices(device, &v, &i))).collect()
+    }
+
+    /// The slot `mesh` was just filled with the mesh these are the `parts` of (`cut`).
+    pub(crate) fn put(&mut self, r: &mut crate::renderer::Renderer, mesh: usize, parts: Vec<(i64, Mesh)>) {
         self.let_go(r, mesh);
-        let parts = self.floor.map(|f| by_plate(&f, verts, indices)).unwrap_or_default();
         if parts.is_empty() {
             return;
         }
         let slots = parts
             .into_iter()
-            .map(|(plate, v, i)| {
-                let part = Mesh::from_vertices(&r.device, &v, &i);
+            .map(|(plate, part)| {
                 let slot = match self.free.pop() {
                     Some(s) => {
                         r.replace_mesh(s, part);

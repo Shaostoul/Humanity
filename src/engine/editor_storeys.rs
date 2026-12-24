@@ -443,9 +443,9 @@ pub(crate) fn wanted_cuts(state: &EngineState) -> Cuts {
 /// The shell meshes for `wanted_cuts` (`rebuild_homestead` draws them): the editor's cut-away
 /// ship, the Maps page's level, or None for the whole ship. The rooms are the caller's to keep
 /// whole (a cut changes the picture only).
-pub(crate) fn wanted_cut_meshes(state: &EngineState) -> Option<humanity_ship::fibonacci::HomesteadMeshes> {
+pub(crate) fn wanted_cut_meshes(state: &EngineState) -> Option<humanity_ship::ship_structure::ShipMeshes> {
     if state.gui_state.build.construction_active {
-        return editor_cut_away(state).map(|cut| cut.generate_meshes());
+        return editor_cut_away(state).map(|cut| cut.meshes_in_two(None));
     }
     crate::engine::map_cut::map_level_meshes(&state.gui_state)
 }

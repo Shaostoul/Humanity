@@ -815,7 +815,11 @@ pub struct ShipStructure {
     /// How many homes stand as themselves (data/ship/homes.ron, `standing_plots`); None, for a ship made
     /// by hand: every one. A matter of drawing, so never saved and never in the hash.
     #[serde(skip)]
-    pub stand: Option<crate::home_cells::Stand>,
+    pub stand: Option<usize>,
+    /// The spot on the floor those are the nearest to, ship metres (x, z): where you are, which the game says as
+    /// you walk (engine/surroundings.rs). None until it does (`stands_round`). Drawing too.
+    #[serde(skip)]
+    pub around: Option<(f32, f32)>,
     /// Which plot and design the `home` zone came from (None for a ship file on its own).
     #[serde(skip)]
     pub home: Option<HomeAssembly>,
@@ -2179,31 +2183,56 @@ impl ShipStructure {
     /// put a default shell over the home, or one inside it (increment 2 review, finding 7; plots
     /// may nest, `Plot::parent`, which `validate` allows).
     pub fn neighbour_plots(&self) -> impl Iterator<Item = &Plot> {
-        let own = self.home.as_ref().filter(|a| !a.away).map(|a| a.plot.clone());
-        self.plots.iter().filter(move |p| match own.as_deref() {
+        let own = self.home.as_ref().filter(|a| !a.away).map(|a| a.plot.as_str());
+        // Your own plot and every one it stands in; hardly a plot stands in another, so the rest are asked little.
+        let parent = |id: &str| self.plots.iter().find(|p| p.id == id).and_then(|p| p.parent.as_deref());
+        let holds: Vec<&str> = std::iter::successors(own, |id| parent(*id)).take(self.plots.len() + 1).collect();
+        self.plots.iter().filter(move |p| match own {
             None => true,
-            Some(o) => !self.is_self_or_ancestor(&p.id, o) && !self.is_self_or_ancestor(o, &p.id),
+            Some(o) => !holds.contains(&p.id.as_str()) && (p.parent.is_none() || !self.is_self_or_ancestor(o, &p.id)),
         })
     }
 
+    /// The spot on the floor the homes that stand are the nearest to, ship metres (x, z): where the game last said you
+    /// are (`around`); else the middle of your own plot, or, with no home, of the ship's first.
+    pub fn stands_round(&self) -> (f32, f32) {
+        let middle = |p: &Plot| (p.origin.0 + p.size.0 / 2.0, p.origin.2 + p.size.2 / 2.0);
+        self.around.or_else(|| self.home_plot().or(self.plots.first()).map(middle)).unwrap_or_default()
+    }
+
+    /// How far `at`, a spot on the floor (x, z), is from a plot's own ground, squared, round the ring whichever way is
+    /// the shorter: nothing on it.
+    fn off_plot(&self, p: &Plot, at: (f32, f32)) -> f32 {
+        let past = |lo: f32, size: f32, v: f32| (lo - v).max(v - lo - size).max(0.0);
+        let round = self.floor.map_or(0.0, |f| f.round_m() as f32);
+        let x = past(p.origin.0, p.size.0, at.0);
+        let z = [-round, 0.0, round].map(|way| past(p.origin.2, p.size.2, at.1 + way)).into_iter().fold(f32::MAX, f32::min);
+        x * x + z * z
+    }
+
     /// The neighbours' plots that stand as themselves (`stand`, home_cells.rs), in the ship's order: every
-    /// park and commons, every open plot (`open`), and of the homes the few nearest your own and the
-    /// few nearest the ring's middle (the ship lists its homes from there). Every other home of the ring is a
-    /// copy (plot_copies.rs). All of them on a ship that says no number.
+    /// park and commons, every open plot (`open`), and of the homes the few nearest to where you are
+    /// (`stands_round`). Every other home of the ring is a copy (plot_copies.rs). All of them on a ship that says no
+    /// number.
     pub fn standing_neighbours(&self) -> Vec<&Plot> {
-        let Some(stand) = self.stand else { return self.neighbour_plots().collect() };
-        let home = |p: &&Plot| crate::ring_plots::shared_cell_plot(&p.id).is_none();
-        let mut stands: std::collections::BTreeSet<&str> = self.neighbour_plots().filter(home).take(stand.near_middle).map(|p| p.id.as_str()).collect();
-        if let Some(own) = self.home_plot() {
-            let far = |p: &Plot| {
-                let (x, z) = (p.origin.0 - own.origin.0, p.origin.2 - own.origin.2);
-                x * x + z * z
-            };
-            let mut near: Vec<&Plot> = self.neighbour_plots().filter(home).collect();
-            near.sort_by(|a, b| far(a).total_cmp(&far(b)));
-            stands.extend(near.iter().take(stand.near_yours).map(|p| p.id.as_str()));
+        self.standing_from(self.stands_round())
+    }
+
+    /// `standing_neighbours` for somebody at `at`, a spot on the floor, ship metres (x, z).
+    pub fn standing_from(&self, at: (f32, f32)) -> Vec<&Plot> {
+        let all: Vec<&Plot> = self.neighbour_plots().collect();
+        let Some(few) = self.stand else { return all };
+        let shared: Vec<bool> = all.iter().map(|p| crate::ring_plots::shared_cell_plot(&p.id).is_some()).collect();
+        let mut homes: Vec<(f32, usize)> = all.iter().enumerate().filter(|(i, _)| !shared[*i]).map(|(i, p)| (self.off_plot(p, at), i)).collect();
+        // The few nearest, whatever their order, two as near by the ship's.
+        if few < homes.len() {
+            homes.select_nth_unstable_by(few, |a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+            homes.truncate(few);
         }
-        self.neighbour_plots().filter(|p| !home(p) || self.open.plots.contains(&p.id) || stands.contains(p.id.as_str())).collect()
+        // An open one stands however far, and one of the few does not stand for two.
+        let mut stands = shared;
+        homes.iter().for_each(|&(_, i)| stands[i] = true);
+        all.into_iter().zip(stands).filter_map(|(p, stands)| (stands || self.open.plots.contains(&p.id)).then_some(p)).collect()
     }
 
     /// The plots something stands on in this game: your own home's, and `standing_neighbours`.
@@ -2564,6 +2593,12 @@ impl ShipStructure {
     /// `level` (ship metres; Maps increment 3, crates/humanity-ship/src/levels.rs `level_meshes`, which cuts the
     /// zones themselves first). None draws them whole, as `generate_meshes` does.
     pub fn generate_meshes_at(&self, level: Option<f32>) -> HomesteadMeshes {
+        self.meshes_in_two(level).whole()
+    }
+
+    /// `generate_meshes_at`, the ship with your home on it apart from the homes round you: as you walk only those
+    /// change (engine/surroundings.rs).
+    pub fn meshes_in_two(&self, level: Option<f32>) -> ShipMeshes {
         let home_idx = self.home_zone_index();
         let mut out = HomesteadMeshes {
             floors: Vec::new(),
@@ -2683,13 +2718,28 @@ impl ShipStructure {
                 roofed: if g.ground.is_some() { 0.0 } else { 1.0 },
             });
         }
-        // The neighbours' homes and corridors (see above): drawn, never a room, never walked into.
-        neighbours.draw_into(&mut out);
         // THE DISTRICTS (ship level since increment 1a; they were sub-zones of the home body):
         // each one's zone_filler.ron contents, in ship metres. Residential districts draw
         // nothing: the homes in them are the plots, each drawn above as its holder's own home or
         // a neighbour's (`HomeStructure::district_fillers`).
         out.material_walls.extend(HomeStructure::district_fillers(&self.districts));
+        // The neighbours' homes and corridors (see above): drawn, never a room, never walked into.
+        ShipMeshes { own: out, near: neighbours }
+    }
+}
+
+/// What a ship is drawn from, in two (`ShipStructure::meshes_in_two`): the ship itself with your home on it, every room
+/// among it, and the homes standing round you.
+pub struct ShipMeshes {
+    pub own: HomesteadMeshes,
+    pub near: std::sync::Arc<crate::neighbours::NeighbourView>,
+}
+
+impl ShipMeshes {
+    /// The two as one.
+    pub fn whole(self) -> HomesteadMeshes {
+        let mut out = self.own;
+        self.near.draw_into(&mut out);
         out
     }
 }

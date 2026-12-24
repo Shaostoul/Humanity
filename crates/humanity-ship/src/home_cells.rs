@@ -16,9 +16,9 @@
 //!
 //! WHICH STAND AS THEMSELVES. A home standing whole has its rooms, its lamps, its doors and its garden, and
 //! costs the frame for each; every other home of the ring is a copy of a home (engine/plot_copies.rs). So
-//! only the nearest few to your own home stand whole, with the nearest few to the middle of the ring, where
-//! the town square is ([`Stand`], `ShipStructure::standing_plots`). It is a matter of drawing alone: every
-//! open home is as real to the server, and the numbers are not in the ship's hash.
+//! only the few nearest to where you are stand whole ([`Homes::stand`], `ShipStructure::standing_plots`), and
+//! as you walk others take their place (engine/surroundings.rs). It is a matter of drawing alone: every
+//! open home is as real to the server, and the number is not in the ship's hash.
 
 use std::path::Path;
 
@@ -87,17 +87,8 @@ pub struct Homes {
     /// The columns people can live in, counted round the ring from Main Street: 0 is the first past it, -1
     /// the first before it.
     pub columns: Vec<i64>,
-    pub stand: Stand,
-}
-
-/// How many homes stand as themselves, their rooms, doors and gardens and all.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Stand {
-    /// The nearest to your own home, without it.
-    pub near_yours: usize,
-    /// The nearest to the middle of the ring.
-    pub near_middle: usize,
+    /// How many homes stand as themselves, their rooms, doors and gardens and all: the nearest to where you are.
+    pub stand: usize,
 }
 
 impl Homes {
@@ -168,7 +159,7 @@ mod tests {
 
     #[test]
     fn the_columns_count_both_ways_from_main_street() {
-        let homes = |columns: &[i64]| Homes { columns: columns.to_vec(), stand: Stand { near_yours: 0, near_middle: 0 } };
+        let homes = |columns: &[i64]| Homes { columns: columns.to_vec(), stand: 0 };
         assert_eq!(homes(&[0, -1, 251]).columns_of(252), Ok(vec![0, 251]), "the last column is the one before Main Street");
         assert_eq!(homes(&[-252]).columns_of(252), Ok(vec![0]));
         assert!(homes(&[252]).columns_of(252).is_err() && homes(&[-253]).columns_of(252).is_err());

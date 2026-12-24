@@ -1125,7 +1125,13 @@ F9 comes last.
 - **F3, the homes near you as themselves (M, with H).** As many as today, chosen by where you are and not from a
   list, swapped as you walk without a hitch. The ship's check code covers the recipe, not a list of homes.
   *Proof:* the per-frame cost at column 0 and at column 126 the same.
-  **Planned 2026-12-23, not built.** The list stays, and it moves with you:
+  **The first half written 2026-12-23, seen in no game yet: the homes that stand follow you.** The nearest dozen to
+  where you are stand whole (`data/ship/homes.ron`, `stand`), whichever street you are in. Once you have gone 12 m and others
+  are nearer, a thread makes the next dozen ready, and one frame puts them in place: their walls, roofs, lamps
+  and gardens, and what hides behind their walls (`src/engine/surroundings.rs`). Your own home is not drawn again for it.
+  So that nobody sees a home change as it comes near, a plot is one of fourteen model homes (home-grid.md 13.1),
+  the same far off, close by and as itself.
+  **The second half, planned 2026-12-23, not built: a list that moves with you.** The list stays, and holds only the columns near you:
   - `ring_plots::of_plan` makes the places of any columns it is asked for (F2). Your ship holds the columns you are
     in and next to, and your home's own, wherever that is. About 70 homes a column, with their streets.
   - Coming within half a cell of a column it does not hold, the game makes the next ship on another thread and

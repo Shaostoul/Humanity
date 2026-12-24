@@ -445,8 +445,11 @@ pub(crate) struct EngineState {
     /// When the orbit rings were last worked out (world entry, and the reuse switch's schedule:
     /// `world_load::refresh_orbit_paths`).
     pub(crate) solar_orbit_paths_at: Option<std::time::Instant>,
-    /// Homestead floor meshes (mesh_idx, material_idx) per room.
-    pub(crate) homestead_floors: Vec<(usize, usize)>,
+    /// The home's shell, piece by piece, in two sets (`home_meshes::YOURS` and `NEAR`): the ship itself with your home on
+    /// it, and the homes standing round you, which change as you walk (engine/surroundings.rs).
+    pub(crate) shells: [Vec<crate::engine::home_meshes::ShellPiece>; 2],
+    /// The homes standing round you: which are drawn, and the next ones on their way.
+    pub(crate) surroundings: crate::engine::surroundings::Surroundings,
     /// Placeholder world objects (mesh_idx, material_idx, world position) drawn
     /// alongside the homestead. Used for simple-shape stand-ins like the
     /// aeroponic tower cylinders + plant-marker spheres (v0.383).
@@ -753,34 +756,6 @@ pub(crate) struct EngineState {
     /// Tracks whether the OS cursor is currently freed (visible + ungrabbed), so the
     /// per-frame reconciliation only toggles grab on a real change. (v0.443)
     pub(crate) cursor_free: bool,
-    /// Homestead walls mesh + material (legacy fibonacci ship path).
-    pub(crate) homestead_walls: Option<(usize, usize)>,
-    /// Per-material home walls (v0.552): (mesh, material, is_transparent) for each picked wall
-    /// material, so each wall renders in its own color (the home-structure path).
-    pub(crate) homestead_material_walls: Vec<(usize, usize, bool)>,
-    /// The home's trim, one mesh + material per trim look (room finishes rung 1,
-    /// docs/design/room-finishes.md: the skirting and crown in each room's material). (v0.453)
-    pub(crate) homestead_trim: Vec<(usize, usize)>,
-    /// Homestead window-glass mesh + material. (v0.453)
-    pub(crate) homestead_windows: Option<(usize, usize)>,
-    /// Homestead mirror / portal panel mesh + material. (v0.453)
-    pub(crate) homestead_mirrors: Option<(usize, usize)>,
-    /// Homestead ceiling mesh + material — drawn only when `gui_state.show_roof`. (v0.453)
-    /// On the ship path (v0.754) this slot holds only the GLASS-roof zones' ceilings.
-    pub(crate) homestead_ceiling: Option<(usize, usize)>,
-    /// OPAQUE-roof zones' ceilings (v0.754, per-zone glass-or-steel roofs): their own slot,
-    /// rendered with the opaque ceiling material and gated by `show_roof` exactly like the old
-    /// single opaque roof. None when every zone's roof is glass (the shipped default).
-    pub(crate) homestead_ceiling_opaque: Option<(usize, usize)>,
-    /// True when the ceiling is a CLEAR/GLASS roof (v0.539): the renderer draws it in the
-    /// transparent pass (you see the stars through it) instead of as an opaque ceiling. Set by
-    /// apply_homestead_meshes from the HomeStructure's roof_material.
-    pub(crate) homestead_ceiling_glass: bool,
-    /// The glass roofs' GLAZING BARS (2026-11-14, `home_structure::glass_roof_frame`): opaque,
-    /// drawn exactly when the glass roof is (first person, not build mode) and left out of the map's
-    /// cut like every lid. None under opaque roofs.
-    pub(crate) homestead_roof_frame: Option<(usize, usize)>,
-
     /// The live homestead layout (v0.455). Held so the construction editor can mutate it
     /// (per-wall kinds, heights) and regenerate the meshes without a restart.
     pub(crate) homestead_layout: Option<humanity_ship::fibonacci::HomesteadLayout>,

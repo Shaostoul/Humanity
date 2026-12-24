@@ -400,6 +400,8 @@ pub mod zone_view;
 pub mod far_plots;
 /// The homes that stand on the ship's far plots, over those pictures (ship generator rung 3c).
 pub mod plot_copies;
+/// The homes round you stand whole, wherever you walk (ship-generator.md section 11, rung F3).
+pub(crate) mod surroundings;
 /// The fence round the pasture belt (docs/design/ship-animals.md, rung 3).
 pub mod pasture;
 pub mod frame_build_ghosts;

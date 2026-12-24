@@ -217,7 +217,8 @@ and the courtyard house's court has one of its own (`courtyard.ron`).
 
 Which homestead gets which garden is `data/homes/variety/homestead.ron`: its `garden` choice lists
 the plans with a `weight` each, how often it is dealt against the others (2 is twice as often as
-1, 0 never). Every computer deals the same plots the same plans. To plant another garden of your
+1, 0 never). They are dealt to `models` different homes (14), and every plot on the ring is one of those,
+the same one on every computer. To plant another garden of your
 own on the ring, copy a plan file, change it, and add a line with its file name to that list.
 
 - `name`: the name a person reads.
@@ -655,7 +656,8 @@ dark lines in the glass no longer sit under the ribs.
   deep arches once each of its sides is at most this many times their width (a 0.38 m rib's patches
   are 97 m).
   Most people leave `patches` alone.
-- `far_plots`: every home past the nearest dozen, which are drawn as themselves. A ring has 18,144
+- `far_plots`: every home past the nearest dozen, which are drawn as themselves (the dozen change as you walk; how many
+  is `stand` in `data/ship/homes.ron`). A ring has 18,144
   plots; the ground under every other one shows its home and garden as a picture taken from straight
   above, so looking up at the ring's far side you see a town, and the ones near enough to you stand
   on that picture. A greenhouse's bars are drawn one by one to `bars_m` (120) metres from you, and past

@@ -96,15 +96,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     let showroom = state.gui_state.build.showroom_active;
     // Homestead at origin — vertex positions are in ship-local coords.
     if !showroom {
-        for &(mesh_idx, mat_idx) in &state.homestead_floors {
-            f.all_objects.push(RenderObject { fade: 0.0,
-                position: Vec3::ZERO,
-                rotation: Quat::IDENTITY,
-                scale: Vec3::ONE,
-                mesh: mesh_idx,
-                material: mat_idx,
-            });
-        }
+        // The home's shell, its solid pieces: the floors, the walls, the trim, and what of the roofs is shown.
+        crate::engine::home_meshes::push_shell(state, false, &mut f.all_objects);
         // Selected-room highlight (v0.466): a translucent accent quad over the
         // selected room's floor, drawn in the transparent pass so the alpha
         // shows. Built once + cached; scaled per frame; survives rebuilds.
@@ -227,82 +220,10 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                 }
             }
         }
-        // Walls, trim, windows, mirror/portal — all part of the home shell.
-        // The roof (ceiling) is gated by the show_roof toggle so the sky stays
-        // visible by default. (v0.453)
-        // Opaque shell (walls, trim, the emissive portal, optional roof).
-        // Windows are TRANSPARENT, so they go in their own list (below).
-        let mut shell = vec![
-            state.homestead_walls,
-            state.homestead_mirrors,
-        ];
-        // The trim, one slot per trim look (room finishes rung 1).
-        shell.extend(state.homestead_trim.iter().copied().map(Some));
-        // Opaque roof: gated on show_roof (off by default so the sky shows). A GLASS
-        // roof (v0.539) is a sealed CLEAR ceiling -- always visible, drawn transparent
-        // below, so you see the stars through it without hiding the seal.
-        if state.gui_state.world.show_roof && !state.homestead_ceiling_glass {
-            shell.push(state.homestead_ceiling);
-        }
-        // OPAQUE-roof zones' ceilings (v0.754, per-zone roofs): same show_roof gate
-        // as the old single opaque roof, regardless of the glass slot's state.
-        if state.gui_state.world.show_roof {
-            shell.push(state.homestead_ceiling_opaque);
-        }
-        // The glass roof's GLAZING BARS (2026-11-14): opaque, shown and hidden exactly with the
-        // glass roof they carry (below: first person, never build mode's top-down view).
-        if state.homestead_ceiling_glass && !state.gui_state.build.construction_active {
-            shell.push(state.homestead_roof_frame);
-        }
-
-        for (mesh_idx, mat_idx) in shell.into_iter().flatten() {
-            f.all_objects.push(RenderObject { fade: 0.0,
-                position: Vec3::ZERO,
-                rotation: Quat::IDENTITY,
-                scale: Vec3::ONE,
-                mesh: mesh_idx,
-                material: mat_idx,
-            });
-        }
-        // Per-material home walls (v0.552): opaque materials in the main pass, glass
-        // (transparent) in the transparent pass so it blends behind/through correctly.
-        for &(mesh_idx, mat_idx, transparent) in &state.homestead_material_walls {
-            let obj = RenderObject { fade: 0.0,
-                position: Vec3::ZERO,
-                rotation: Quat::IDENTITY,
-                scale: Vec3::ONE,
-                mesh: mesh_idx,
-                material: mat_idx,
-            };
-            if transparent {
-                f.transparent_objects.push(obj);
-            } else {
-                f.all_objects.push(obj);
-            }
-        }
-        // Glass windows + a glass roof -> the transparent pass.
-        if let Some((mesh_idx, mat_idx)) = state.homestead_windows {
-            f.transparent_objects.push(RenderObject { fade: 0.0,
-                position: Vec3::ZERO,
-                rotation: Quat::IDENTITY,
-                scale: Vec3::ONE,
-                mesh: mesh_idx,
-                material: mat_idx,
-            });
-        }
-        // The glass roof is hidden in BUILD MODE (v0.540) so it never obscures the
-        // top-down editor view; it shows in first-person (a sealed clear roof).
-        if state.homestead_ceiling_glass && !state.gui_state.build.construction_active {
-            if let Some((mesh_idx, mat_idx)) = state.homestead_ceiling {
-                f.transparent_objects.push(RenderObject { fade: 0.0,
-                    position: Vec3::ZERO,
-                    rotation: Quat::IDENTITY,
-                    scale: Vec3::ONE,
-                    mesh: mesh_idx,
-                    material: mat_idx,
-                });
-            }
-        }
+        // The shell's glass, in the transparent pass so it blends with what is behind it: the glass walls and
+        // floors, the windows, and a glass roof (a sealed clear one, hidden in build mode so it never lies over the
+        // editor's view from above).
+        crate::engine::home_meshes::push_shell(state, true, &mut f.transparent_objects);
     }
 
     // Placeholder objects: the whole home normally; ONLY the avatar (its

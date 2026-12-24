@@ -165,7 +165,7 @@ fn the_ground_level_draws_no_floor_over_it() {
     let whole = ship.generate_meshes();
     let whole_ms = t0.elapsed().as_secs_f64() * 1000.0;
     let t1 = std::time::Instant::now();
-    let ground = level_meshes(&ship, &by_ordinal(&levels, 0).expect("the ground level")).expect("the ground level cuts something");
+    let ground = level_meshes(&ship, &by_ordinal(&levels, 0).expect("the ground level")).expect("the ground level cuts something").whole();
     let cut_ms = t1.elapsed().as_secs_f64() * 1000.0;
     println!("whole ship meshes {whole_ms:.1} ms, the ground level's {cut_ms:.1} ms");
 
@@ -188,7 +188,7 @@ fn the_ground_level_draws_no_floor_over_it() {
     commons.body.floors.clear();
     commons.body.walls[0].height = TALL_M;
     let (at, body) = (commons.origin_vec(), commons.body.clone());
-    let ground = level_meshes(&open, &by_ordinal(&levels, 0).expect("the ground level")).expect("the ground level cuts something");
+    let ground = level_meshes(&open, &by_ordinal(&levels, 0).expect("the ground level")).expect("the ground level cuts something").whole();
     let top = all_vertices(&ground)
         .iter()
         .filter(|(p, _)| p.x >= at.x - 0.5 && p.x <= at.x + body.width + 0.5 && p.z >= at.z - 0.5 && p.z <= at.z + body.depth + 0.5)

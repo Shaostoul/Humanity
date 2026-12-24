@@ -514,10 +514,10 @@ pub(crate) fn poll_screenshot_request(
             (s, std::time::Instant::now())
         }
     };
-    if matches!(size, ScreenshotSize::Window)
-        && capture_waits_for_taa(gpu!(state).renderer.taa_on(), humanity_core::reuse::enabled())
-        && capture_still_waits(gpu!(state).renderer.taa_settled(), since.elapsed())
-    {
+    // For the history to settle, and for the homes round you when others are on their way (engine/surroundings.rs).
+    let settled = !state.surroundings.on_their_way()
+        && (!capture_waits_for_taa(gpu!(state).renderer.taa_on(), humanity_core::reuse::enabled()) || gpu!(state).renderer.taa_settled());
+    if matches!(size, ScreenshotSize::Window) && capture_still_waits(settled, since.elapsed()) {
         hold(size, since);
         return;
     }
