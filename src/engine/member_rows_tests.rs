@@ -104,7 +104,7 @@ fn past_the_most_the_nearest_are_watched_and_the_rest_let_go() {
 /// name, goes live, is gone. A person's second device (BUG-454) is asked about by its own key and answered
 /// under its own id, so it never shows as the start of a key.
 ///
-/// Seen red 2026-12-24 (claude/member-list-red) with `put` adding beside the old row: "Bea once, online".
+/// Seen red 2026-12-24 (claude/member-list-red) with `put` adding beside the old row: yourself twice.
 #[test]
 fn a_row_touches_only_whom_it_names() {
     let (mut gs, _sent) = app("k_me");
@@ -187,7 +187,7 @@ fn the_list_is_asked_for_only_while_it_is_shown() {
 /// id, and their card opens when it is here. A server that answers with another person's key, or gives one
 /// nobody asked for, changes nothing.
 ///
-/// Seen red 2026-12-24 (claude/member-list-red) with the id not compared: "another person's key opens nothing".
+/// Seen red 2026-12-24 (claude/member-list-red) with the id not compared: "nor does one nobody asked for".
 #[test]
 fn a_key_is_taken_only_for_the_id_it_was_asked_for_by() {
     let (mut gs, sent) = app("k_me");

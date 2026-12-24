@@ -54,11 +54,22 @@ async fn arrives(st: &Arc<RelayState>, key: &str, name: &str) {
     let peer = Peer { public_key_hex: key.into(), display_name: Some(name.into()), upload_token: None, conn_id: 1 };
     st.peers.write().await.insert(key.into(), peer);
     came_or_went(st, name);
+    what_is_done_at_once().await;
 }
 
 async fn leaves(st: &Arc<RelayState>, key: &str, name: &str) {
     st.peers.write().await.remove(key);
     came_or_went(st, name);
+    what_is_done_at_once().await;
+}
+
+/// The relay gets on with everything that waits for no time to pass. Without it the test's one thread went from one
+/// arrival straight to the next, and a relay that told of each at once passed too (found by the red run of
+/// 2026-12-24).
+async fn what_is_done_at_once() {
+    for _ in 0..50 {
+        tokio::task::yield_now().await;
+    }
 }
 
 /// The time a gathering takes, and enough over for a busy machine.
@@ -72,7 +83,7 @@ async fn a_second_and_more() {
 /// changes their name, one is gone.
 ///
 /// Seen red 2026-12-24 (GitHub, the branch claude/member-list-red): with `part` handing every row to every
-/// socket, "asked for nothing: told nothing"; with `came_or_went` telling at once, "one telling".
+/// socket, "watching Bob: Bob".
 #[tokio::test]
 async fn a_change_goes_only_to_whoever_is_looking() {
     let st = fresh_state("looking");
@@ -313,7 +324,7 @@ async fn what_one_sign_in_costs() {
     let mut view = View::of(key_id(&key(700)));
     let page = size(&view.answer(&st, ask(json!({ "type": "members_list" }))).await.unwrap());
     let watch = size(&view.answer(&st, ask(json!({ "type": "members_watch", "ids": (0..30).map(|n| id(&key(n * 300))).collect::<Vec<_>>() }))).await.unwrap());
-    println!("one sign-in with 10,000 accounts and 500 here: own row {own} B, a page {page} B, 30 people watched {watch} B, the word to 500 {word} B; {} ms", read_at.elapsed().as_millis());
+    println!("MEASURED one sign-in with 10,000 accounts and 500 here: own row {own} B, a page {page} B, 30 people watched {watch} B, the word to 500 {word} B; {} ms", read_at.elapsed().as_millis());
     let all = own + page + watch + word;
     assert!((60_000..150_000).contains(&all), "{all} bytes for one sign-in");
     assert!(word >= 500 * 60, "all 500 were told: {word}");
