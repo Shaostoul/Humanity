@@ -37,8 +37,9 @@
     sunlit: 4.0,
     // A thing much brighter than the rest of the view closes down the part of the eye that looks at it, so from a dark street
     // you see into a lit room instead of at a white window. `beyond`: from how many times what the eye is used to. `keeps`: how
-    // much of each doubling past that is still seen (1 holds nothing back, 0 all of it).
-    own: (beyond: 8.0, keeps: 0.25),
+    // much of each doubling past that is still seen (1 holds nothing back, 0 all of it). It goes by how bright the things round a
+    // spot are, so what stands in the room keeps its light and dark.
+    own: (beyond: 8.0, keeps: 0.1),
     // How bright a strong aurora is, in nits. An eye used to a moonless night sees it as its colours were
     // chosen; beside a full Moon it is faint, and by day it is not there, as in life.
     aurora: 0.04,
