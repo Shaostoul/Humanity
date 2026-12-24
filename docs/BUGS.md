@@ -11486,3 +11486,9 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Held by**: `engine::own_home::tests::leaving_dev_writes_the_shared_home_and_asks_for_their_own` and
   `the_levels_of_their_own_home_wait_while_the_default_one_stands`.
 - **Left**: the switch itself has not been seen in the running game yet.
+
+## BUG-NEW: crawlers took about 8 GB a day from the git mirror, past the limits set for them (fix in the repo 2026-12-23, not yet applied to the server)
+
+- **Seen**: 8.5 GB under `/shaostoul` on 23 December and 27 GB the day before, against a monthly allowance the host suspends the server for using up.
+- **Cause**: the limits of BUG-169 and BUG-650 counted requests, not bytes, and plain commit pages and compares had none.
+- **Fix**: `scripts/nginx/git.united-humanity.us.conf` now lets Forgejo answer only clone, fetch, the front page and what `just brief` reads; every other address is a 302 to GitHub. Applying, testing and undoing it: `docs/admin/forgejo-setup.md`.
