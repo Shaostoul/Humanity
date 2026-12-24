@@ -100,10 +100,16 @@ pub(crate) fn lines(a: &AttackView) -> [String; 4] {
     } else if a.taken > 0.0 {
         humanity_core::words::add_sentence(&mut choice, &tf("attack.card_taken", &[("percent", &((a.taken * 100.0).ceil() as u32))]));
     }
-    humanity_core::words::add_sentence(&mut choice, t(match (a.drill, a.peaceful) {
-        (true, _) => "attack.card_drill",
-        (false, true) => "attack.card_peaceful",
-        (false, false) => "attack.card_choice",
+    // The long of it while there is time to read; once they are out, the short.
+    let early = a.stage == Stage::Warning;
+    if a.peaceful && !a.drill {
+        humanity_core::words::add_sentence(&mut choice, t("attack.card_peaceful"));
+    }
+    humanity_core::words::add_sentence(&mut choice, t(match (a.drill, early) {
+        (true, true) => "attack.card_drill",
+        (true, false) => "attack.card_drill_short",
+        (false, true) => "attack.card_choice",
+        (false, false) => "attack.card_stay",
     }));
     if matches!(a.stage, Stage::Warning | Stage::Approach | Stage::Breach) {
         humanity_core::words::add_sentence(&mut choice, &tf("attack.card_help", &[("key", &a.key)]));
@@ -339,7 +345,7 @@ pub(crate) mod tests {
         use humanity_systems::attack_guns::GunIs;
         let said = |gun: Option<GunIs>| lines(&AttackView { gun: gun.map(|is| GunView { name: "Yard gun".into(), is, rounds: Some(42) }), ..view(Stage::Breach, 10.0) }).join(" | ");
         assert!(!said(None).contains("gun"));
-        assert!(said(Some(GunIs::Off)).contains("Yard gun is off") && said(Some(GunIs::Off)).contains("press E to switch it on"), "{}", said(Some(GunIs::Off)));
+        assert!(said(Some(GunIs::Off)).contains("Yard gun is off") && said(Some(GunIs::Off)).contains("press E at its cabinet"), "{}", said(Some(GunIs::Off)));
         assert!(said(Some(GunIs::On)).contains("Yard gun is on: its lamp is green. Rounds left in it: 42."), "{}", said(Some(GunIs::On)));
         for (is, words) in [(GunIs::Hot, "too hot"), (GunIs::Empty, "Load it"), (GunIs::Jammed, "Clear it")] {
             assert!(said(Some(is)).contains(words), "{}", said(Some(is)));
@@ -431,6 +437,37 @@ pub(crate) mod tests {
             assert!(!s.contains('{') && !s.contains("attack."), "a word or a slot is missing: {s}");
             assert_eq!(s.contains("Hive Drone"), stage != Stage::Warning, "who they are is known once they are out: {s}");
         }
+    }
+
+    /// WHOEVER FIGHTS CAN READ IT AT A GLANCE: with everything there is to say of a door that is being broken down, and nothing known yet
+    /// of who breaks it, the card stays under a sixth of the screen's height and what can be done takes five lines at most. Where the
+    /// settings are is said while there is time for it. Seen in the game 2026-12-23: thirteen lines of it over the door they came through.
+    #[test]
+    fn it_is_short_once_they_are_out() {
+        use humanity_systems::attack_guns::GunIs;
+        let theme = crate::gui::theme::load_theme();
+        let ctx = crate::gui::headless::context();
+        crate::gui::fonts::install_font_fallbacks(&ctx);
+        let full = |stage| AttackView {
+            peaceful: true,
+            braces: 1,
+            watch: Some((4, 4)),
+            gun: Some(GunView { name: "The yard gun".into(), is: GunIs::Off, rounds: None }),
+            scare: Some(ScareView { name: "Horn, Floodlight, Water spray".into(), is: ScareIs::Free, left_s: 0.0 }),
+            notes: Some(NotesView { unknown: 4, ..Default::default() }),
+            ..view(stage, 10.0)
+        };
+        let screen = Rect::from_min_size(Pos2::ZERO, Vec2::new(1920.0, 1080.0));
+        let mut height = 0.0;
+        let _ = ctx.run_pass(egui::RawInput { screen_rect: Some(screen), ..Default::default() }, |ctx| {
+            let [_, _, _, choice] = lines(&full(Stage::Breach));
+            let rows = ctx.debug_painter().layout(choice.clone(), FontId::proportional(theme.font_size_small), theme.text_secondary(), WIDTH - PAD * 2.0).rows.len();
+            assert!(rows <= 5, "{rows} lines: {choice}");
+            height = paint(&ctx.debug_painter(), &theme, screen, &full(Stage::Breach), false).height();
+        });
+        assert!(height < 1080.0 / 6.0, "{height:.0} points high");
+        let settings = |stage| lines(&full(stage))[3].contains("Settings > Gameplay");
+        assert!(settings(Stage::Warning) && !settings(Stage::Breach));
     }
 
     /// A DRILL IS NEVER TAKEN FOR A REAL ONE: at every step its title and its words say it is practice,
