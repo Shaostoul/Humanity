@@ -519,6 +519,26 @@
       "date": "2026-12-23",
       "decision": "Released v0.1598.0 (tag on d613bdab76, 15:28 Pacific), the day's first release, and delivered it to the operator's PC.",
       "why": "297 commits since v0.1597.0. Checked: every lint, 3,188 node rig tests, both warnings ratchets, a day and night walk through the build, verify-runtime, and GitHub's full Verify of the commit under it."
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "Every plot of the ship can be a player's home (operator, 2026-12-23 evening: \"Let's make every plot assignable.\"). A server hands out only 12 today (p1 to p12, all in column 0 of the first ring); the steel ship has 33,154 since the pasture belt. Homesteads and Colony spaceship build it.",
+      "why": "He asked whether people can join and pick where they live; the 13th player would have been a guest with no home."
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "A map on the town square's floor is where a player picks where they live: \"like a mural\", \"Incorporating fractals if possible\", \"more fancy, space like. Make use of the particle effects\". Stand on the spot, hold F for 3 seconds with the charging ring and the words on screen, once a minute at most. Tab goes on revealing the in-world hints. Designs go to him as pictures first (Homesteads, with Visual effects).",
+      "why": "The operator wants choosing a home to be a thing you do in the world, seen by others, and not a form."
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "A barracks is designed for the ship, and the most people the drum can house in an emergency and feed for good are worked out with sources (Fleet design). First estimates the same evening: about 1.7 million for a week by floor space and stored food, 400,000 for a month, 66,000 in the refuges if the air is lost; 83,000 for good on soil gardens, about 160,000 to 310,000 with a third to half of the floor under high-yield crops.",
+      "why": "He asked: \"What's the max amount of people that the drum could house in an emergency? How many could it sustain at peak indefinite capacity?\""
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "Peaceful and Combat (operator): players can never steal from each other through the game. In Peaceful mode nobody can kill a player; shooting may be allowed because everything is immortal, and things only look broken: no air is lost. Combat mode is like Helldivers 2, with accidents and friendly fire. Alien invasions plans it.",
+      "why": "Strangers share one ship; what is allowed has to be one clear rule for the whole server."
     }
   ],
   "active_scopes_to_avoid": [
