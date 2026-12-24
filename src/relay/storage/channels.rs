@@ -1018,7 +1018,9 @@ impl Storage {
 
     /// Expire public channel messages older than `days` (privacy
     /// maximization, 2026-08-24). 0 = keep forever. Preserves pinned
-    /// messages (a pin is an explicit "keep this"). secure_delete zeroes
+    /// messages (a pin is an explicit "keep this") and all of
+    /// #announcements (BUG-469): the front page and the Devlog read every
+    /// release from it (front_door.rs). secure_delete zeroes
     /// the freed pages; the caller/loop truncates the WAL. Returns rows
     /// deleted. The chat files only they linked go too, with their poster
     /// pictures, from `folders` (BUG-256, 2026-11-06), in one batch.
@@ -1026,18 +1028,20 @@ impl Storage {
         if days <= 0 {
             return Ok(0);
         }
+        use crate::relay::front_door::ANNOUNCEMENTS;
         let cutoff_ms = super::now_millis().saturating_sub((days as u64) * 86_400 * 1000) as i64;
         // Preserve pinned messages: a pin is an explicit "keep this".
         // Pins are keyed (from_key, original_timestamp), not id.
         const EXPIRED: &str = "timestamp < ?1
+                   AND COALESCE(channel_id, '') <> ?2
                    AND NOT EXISTS (
                      SELECT 1 FROM pinned_messages p
                      WHERE p.from_key = messages.from_key
                        AND p.original_timestamp = messages.timestamp
                    )";
         let departed = self.with_conn(|conn| {
-            let departed = departing(conn, &format!("SELECT from_key, content FROM messages WHERE {EXPIRED} AND instr(content, '/uploads/') > 0"), rusqlite::params![cutoff_ms])?;
-            let n = conn.execute(&format!("DELETE FROM messages WHERE {EXPIRED}"), rusqlite::params![cutoff_ms])?;
+            let departed = departing(conn, &format!("SELECT from_key, content FROM messages WHERE {EXPIRED} AND instr(content, '/uploads/') > 0"), rusqlite::params![cutoff_ms, ANNOUNCEMENTS])?;
+            let n = conn.execute(&format!("DELETE FROM messages WHERE {EXPIRED}"), rusqlite::params![cutoff_ms, ANNOUNCEMENTS])?;
             // The traces of copies removed here (storage/federation_log.rs `fed_stamps_known`) go
             // once they are older than this server keeps: filling in never copies what is older.
             conn.execute("DELETE FROM fed_removed WHERE stamp < ?1", rusqlite::params![cutoff_ms])?;
@@ -1387,6 +1391,29 @@ mod channel_message_tests {
         let removed = db.expire_messages_in(30, folders).unwrap();
         assert_eq!(removed, 1, "only the un-pinned 40-day-old message expires");
         assert_eq!(db.message_count().unwrap(), 2);
+    }
+
+    /// ONE YEAR, AND WHAT STAYS (BUG-469): on a new server's own settings, the pass deletes an
+    /// ordinary message older than a year; a pinned one and a post in #announcements of the same
+    /// age stay (the front page and the Devlog read every release from there), and so does an
+    /// ordinary one 300 days old.
+    #[test]
+    fn a_year_old_message_goes_and_a_pin_and_an_announcement_stay() {
+        let db = fresh_db();
+        let days_ago = |d: u64| super::super::now_millis() - d * 86_400_000;
+        let say = |who: &str, words: &str, at: u64, room: &str| {
+            db.store_message_in_channel(&chat(who, words, at, room), room).unwrap();
+        };
+        say("alice", "ordinary", days_ago(400), "global");
+        let pinned_at = days_ago(401);
+        say("bob", "pinned", pinned_at, "global");
+        say("bot_deploy_bot", "v0.4.2: release notes", days_ago(402), "announcements");
+        say("carol", "this year", days_ago(300), "global");
+        db.pin_message("global", "bob", "bob", "pinned", pinned_at, "admin").unwrap();
+        let (up, mem, res, wait) = (temp("year_up"), temp("year_mem"), temp("year_res"), temp("year_wait"));
+        db.run_expiry_sweeps_in(super::super::files::Folders { uploads: &up, members: &mem, resume: &res, waiting: &wait });
+        let left: String = db.with_conn(|c| c.query_row("SELECT group_concat(content, ' | ') FROM (SELECT content FROM messages ORDER BY timestamp)", [], |r| r.get(0))).unwrap();
+        assert_eq!(left, "v0.4.2: release notes | pinned | this year", "only the ordinary message older than a year goes");
     }
 
     #[test]
