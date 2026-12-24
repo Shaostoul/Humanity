@@ -1626,7 +1626,9 @@ mod tests {
     ///
     /// Seen red 2026-12-22: "the list at
     /// sign-in named a room they may not join", "the list sent to everyone named a room they may not
-    /// join", and, without the list after a skip, "the list comes right after a skip".
+    /// join", and, without the list after a skip, "the list comes right after a skip". Seen red
+    /// 2026-12-23 with the member list sent again at every skip, and with it never sent: "the members
+    /// once after several skips".
     #[tokio::test]
     async fn each_person_is_sent_only_the_voice_rooms_they_may_join() {
         use humanity_protocol::chat_access::{PostLevel, ReadLevel};
@@ -1666,17 +1668,25 @@ mod tests {
 
         // A socket that falls behind skips messages, a list among them perhaps, so it is sent its own
         // again right after it is told so. (Nothing else runs between these sends, so it falls behind.)
-        for n in 0..2_000 {
-            let _ = state.broadcast_tx.send(crate::relay::relay::RelayMessage::System { message: format!("line {n}") });
-        }
+        let fall_behind = || (0..2_000).for_each(|n| drop(state.broadcast_tx.send(crate::relay::relay::RelayMessage::System { message: format!("line {n}") })));
+        fall_behind();
         next_frame_with(&mut mel, |v| (v["type"] == "resync").then(|| v.clone())).await.expect("Mel's socket is told it skipped");
         let next = next_frame_with(&mut mel, |v| Some(v.clone())).await.expect("a frame after it");
         let again = rooms_in(&next).map(|r| serde_json::json!({ "rooms": r, "all": next.to_string() }));
         assert!(again.is_some(), "the list comes right after a skip: {next}");
         assert!(!names(&again.unwrap()), "Mel's own copy, without the crew's room");
-        // Then the whole member list: a change to it may have been skipped too (member_list.rs).
-        let next = next_frame_with(&mut mel, |v| Some(v.clone())).await.expect("a frame after the voice list");
-        assert_eq!(next["type"], "full_user_list", "the members come after a skip: {next}");
+        // The member list too, as a change to it may have been skipped: a while later (member_list.rs
+        // `again_at`, 2 to 4 s in a test), and once, however often the socket skips until then. At
+        // once and every time, 400 people walking were sent nothing else (2026-12-23).
+        for _ in 0..3 {
+            fall_behind();
+            next_frame_with(&mut mel, |v| (v["type"] == "resync").then(|| v.clone())).await.expect("told each time");
+        }
+        let (mut lists, until) = (0, tokio::time::Instant::now() + std::time::Duration::from_secs(7));
+        while let Ok(Some(_)) = tokio::time::timeout_at(until, next_frame_with(&mut mel, |v| (v["type"] == "full_user_list").then(|| v.clone()))).await {
+            lists += 1;
+        }
+        assert_eq!(lists, 1, "the members once after several skips");
 
         vic.close(None).await.ok();
         mel.close(None).await.ok();

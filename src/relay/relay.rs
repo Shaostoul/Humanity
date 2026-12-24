@@ -853,10 +853,10 @@ pub enum RelayMessage {
         message: String,
     },
 
-    /// One beat of players' movement, each person's own (handlers/game_moves.rs). Made by the relay,
-    /// never read from a client or written as is.
+    /// Many players' game messages, each person's own (handlers/game_interest.rs `send_all`; a beat of
+    /// movement, game_moves.rs). Made by the relay, never read from a client or written as is.
     #[serde(skip)]
-    GameMoves(crate::relay::handlers::game_moves::Beat),
+    GameEach(crate::relay::handlers::game_interest::Each),
 
     /// Server sends the list of available channels.
     #[serde(rename = "channel_list")]
@@ -3582,8 +3582,20 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
     let my_id = crate::relay::flood::key_id(&my_key);
     let state_for_broadcast = state.clone();
     let mut send_task = tokio::spawn(async move {
+        // When this socket, having skipped messages, is sent the member list again (member_list.rs).
+        let mut members_at: Option<Instant> = None;
         loop {
-            let Some(msg) = recv_skipping_lag(&mut broadcast_rx).await else {
+            if members_at.is_some_and(|at| at <= Instant::now()) {
+                members_at = None;
+                let members = crate::relay::handlers::member_list::whole(&state_for_broadcast).await;
+                if ws_tx.send(Message::Text(serde_json::to_string(&members).unwrap().into())).await.is_err() { break; }
+            }
+            let next = recv_skipping_lag(&mut broadcast_rx);
+            let next = match members_at {
+                Some(at) => match tokio::time::timeout_at(at.into(), next).await { Ok(next) => next, Err(_) => continue },
+                None => next.await,
+            };
+            let Some(msg) = next else {
                 break; // channel closed: the relay is shutting down
             };
             // Check if this user has been kicked — if so, close the connection.
@@ -3597,11 +3609,13 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                 break;
             }
 
-            // This person's row of the crowd's movement, some 30 times a second: before the rest.
-            if let RelayMessage::GameMoves(beat) = &msg {
-                if let Some(text) = beat.for_key(&my_id) {
-                    if ws_tx.send(Message::Text(text)).await.is_err() { break; }
+            // This person's part of what the crowd is sent, some 30 times a second: before the rest.
+            if let RelayMessage::GameEach(each) = &msg {
+                let mut open = true;
+                for text in each.for_key(&my_id) {
+                    open = open && ws_tx.send(Message::Text(text.clone())).await.is_ok();
                 }
+                if !open { break; }
                 continue;
             }
 
@@ -3899,15 +3913,11 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                 break;
             }
             // What this socket skipped may have been a voice list (who is in voice now,
-            // voice_access.rs) or a change to the member list (member_list.rs): both afresh.
+            // voice_access.rs), sent afresh at once, or a change to the member list, sent in a while.
             if matches!(msg, RelayMessage::Resync) {
                 let voices = crate::relay::handlers::voice_access::list_for(&state_for_broadcast, &my_key_for_broadcast).await;
-                let members = crate::relay::handlers::member_list::whole(&state_for_broadcast).await;
-                let mut open = true;
-                for list in [voices, members] {
-                    open = open && ws_tx.send(Message::Text(serde_json::to_string(&list).unwrap().into())).await.is_ok();
-                }
-                if !open { break; }
+                if ws_tx.send(Message::Text(serde_json::to_string(&voices).unwrap().into())).await.is_err() { break; }
+                members_at = members_at.or_else(|| Some(crate::relay::handlers::member_list::again_at(&my_id)));
             }
         }
     });

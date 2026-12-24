@@ -21,15 +21,15 @@
 
 use std::collections::HashMap;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-use axum::extract::ws::Utf8Bytes;
 use glam::Vec3;
 use humanity_core::move_row::MoveRow;
 
+use super::game_interest::Each;
 use super::game_state::GameWorld;
-use crate::relay::flood::{key_id, KeyId};
-use crate::relay::relay::{RelayMessage, RelayState};
+use crate::relay::flood::key_id;
+use crate::relay::relay::{notice_text, RelayState};
 
 /// One player's newest move.
 #[derive(Debug, Clone)]
@@ -112,42 +112,21 @@ impl GameWorld {
     }
 }
 
-/// Everyone's movement for one beat, on its way to the sockets: each finds its own by its key's
-/// digest (hashing the key itself, 3,904 characters, once a message and socket was most of the
-/// relay's work in a crowd).
-#[derive(Debug, Clone)]
-pub struct Beat {
-    to: Arc<HashMap<KeyId, Utf8Bytes>>,
-    made: std::time::Instant,
-}
-
-impl Beat {
-    /// This person's frame, unless it has waited longer than `TOO_OLD` for a slow line: a newer one
-    /// is behind it, and sending every old one first is how a line that hiccups stays behind.
-    pub fn for_key(&self, id: &KeyId) -> Option<Utf8Bytes> {
-        self.to.get(id).filter(|_| self.made.elapsed() < TOO_OLD).cloned()
-    }
-}
-
-/// Past this a beat is not worth sending. (A second is also the silence after which the game starts
-/// a player's drawing afresh, net/sync.rs `RESYNC_GAP_S`.)
+/// Past this a beat is not worth sending to a socket with a slow line: a newer one is behind it, and
+/// sending every old one first is how a line that hiccups stays behind. (A second is also the silence
+/// after which the game starts a player's drawing afresh, net/sync.rs `RESYNC_GAP_S`.)
 const TOO_OLD: Duration = Duration::from_secs(1);
 
 /// Send one beat.
 pub async fn pass_on(state: &RelayState) {
     let mut world = state.game_world.write().await;
-    let due: Vec<(u64, Utf8Bytes)> = world
+    let due: Vec<_> = world
         .moves_due()
         .into_iter()
-        .map(|(viewer, rows)| {
-            let message = format!("__game__:{{\"type\":\"game_moves\",\"moves\":[{}]}}", rows.join(","));
-            (viewer, crate::relay::relay::notice_text(message))
-        })
+        .map(|(viewer, rows)| (viewer, notice_text(format!("__game__:{{\"type\":\"game_moves\",\"moves\":[{}]}}", rows.join(",")))))
         .collect();
-    let to: HashMap<KeyId, Utf8Bytes> = due.into_iter().filter_map(|(v, text)| Some((key_id(world.entities.get(&v)?.owner.as_deref()?), text))).collect();
-    if !to.is_empty() {
-        let _ = state.broadcast_tx.send(RelayMessage::GameMoves(Beat { to: Arc::new(to), made: std::time::Instant::now() }));
-    }
+    let to = due.into_iter().filter_map(|(v, text)| Some((key_id(world.entities.get(&v)?.owner.as_deref()?), vec![text]))).collect();
+    Each::new(to, Some(Instant::now() + TOO_OLD)).send(state);
     drop(world);
 }
 

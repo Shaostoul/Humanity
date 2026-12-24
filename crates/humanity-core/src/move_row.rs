@@ -36,11 +36,11 @@ pub struct MoveRow {
     pub doing: Doing,
 }
 
-/// Write `v` rounded to `places`, held within `most` either way: whatever a sender puts in a field
-/// (infinity, a number 300 digits long), the row stays a row and stays short.
-fn number(out: &mut String, v: f64, places: i32, most: f64) {
-    let scale = 10f64.powi(places);
-    let v = if v.is_finite() { (v.clamp(-most, most) * scale).round() / scale } else { 0.0 };
+/// Write `v` rounded to one part in `parts` (1000: a millimetre of a metre), held within `most` either
+/// way: whatever a sender puts in a field (infinity, a number 300 digits long), the row stays a row
+/// and stays short.
+fn number(out: &mut String, v: f64, parts: f64, most: f64) {
+    let v = if v.is_finite() { (v.clamp(-most, most) * parts).round() / parts } else { 0.0 };
     // (Adding 0 turns a minus nought into nought.)
     let _ = write!(out, ",{}", v + 0.0);
 }
@@ -49,10 +49,10 @@ impl MoveRow {
     /// The row as it is sent.
     pub fn to_json(&self) -> String {
         let mut out = format!("[{}", self.player_id);
-        self.position.iter().for_each(|v| number(&mut out, *v as f64, 3, 1e9));
-        self.rotation.iter().for_each(|v| number(&mut out, *v as f64, 3, 1.0));
-        self.velocity.iter().for_each(|v| number(&mut out, *v as f64, 2, 1e4));
-        number(&mut out, self.timestamp, 4, 1e10);
+        self.position.iter().for_each(|v| number(&mut out, *v as f64, 1000.0, 1e9));
+        self.rotation.iter().for_each(|v| number(&mut out, *v as f64, 1000.0, 1.0));
+        self.velocity.iter().for_each(|v| number(&mut out, *v as f64, 100.0, 1e4));
+        number(&mut out, self.timestamp, 10_000.0, 1e10);
         let mut more = Value::Object(Default::default());
         if let Some(stance) = self.stance.to_json() {
             more["stance"] = stance;

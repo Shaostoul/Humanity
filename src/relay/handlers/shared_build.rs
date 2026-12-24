@@ -69,7 +69,7 @@
 //! Its own file because relay.rs and msg_handlers.rs are held to line budgets
 //! (tests/file_size_ratchet.rs): each makes one-line calls into it.
 
-use super::game_interest::send_to;
+use super::game_interest::{send_all, send_to};
 use super::game_state::{plot_owner_id, GameEntity, GameWorld};
 use humanity_core::ecs::components::Transform;
 use humanity_protocol::pq_crypto::{verify_plot_permit, PlotPermitError};
@@ -654,11 +654,8 @@ fn send_view_changes(state: &RelayState, book: &PieceBook, player: u64, came: &[
 /// its pieces at once is told (see the top of this file).
 fn resend_frame(state: &RelayState, book: &PieceBook, frame: &str) {
     let (_, server_time, _) = now();
-    for v in book.viewers(frame) {
-        for m in snapshot_messages(book, frame, &v.did, server_time) {
-            send_to(state, HashSet::from([v.key.clone()]), &m);
-        }
-    }
+    let list = |v: &Viewer| -> Vec<_> { snapshot_messages(book, frame, &v.did, server_time).into_iter().map(|m| (HashSet::from([v.key.clone()]), m)).collect() };
+    send_all(state, book.viewers(frame).flat_map(list).collect());
 }
 
 /// Each player's check (`game_pieces_check`; the review of increment 5, findings 1 and 5), as (to,
@@ -696,9 +693,7 @@ pub async fn send_checks(state: &Arc<RelayState>) {
         })
         .collect();
     let world = state.game_world.read().await;
-    for (to, m) in check_messages(&world.pieces, &ranks) {
-        send_to(state, to, &m);
-    }
+    send_all(state, check_messages(&world.pieces, &ranks));
 }
 
 // ── The world's comings and goings ────────────────────────────────────────

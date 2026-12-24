@@ -390,6 +390,8 @@ The `game_fleet_ledger` reply carries `used_value`, `contributed_value`, `balanc
 | `game_home_request` | Where you live on this server, and how many homes of each kind are free (answered with `game_home`) |
 | `game_choose_home` | Choose a kind of home (`start`) while you hold none on this server (answered with `game_home`) |
 
+Other players' movement reaches you as `game_moves`, one message about 30 times a second with a row for each player in view who moved: `[player_id, x, y, z, qx, qy, qz, qw, vx, vy, vz, seconds]`, and after it an object with `stance`, `pitch` or `act` when there is one to say. The nearest 30 players are in it whenever they move, the rest at most four times a second (`data/ship/shared_world.ron`). The member list comes whole once, at sign-in (`full_user_list`), and then as `member_changes`: `changed` (whole rows, each in place of the row of that name) and `gone` (names in lowercase).
+
 ### Example Session
 
 ```

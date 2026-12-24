@@ -565,6 +565,30 @@ fn one_piece_to_a_box() {
     assert_eq!(db.load_world_pieces(&world.ship_plots.ship_id).unwrap().len(), 4, "and four rows");
 }
 
+/// A CROWD'S CHECK IS ONE MESSAGE IN THE RELAY'S QUEUE, each player's own in it (2026-12-23,
+/// game_interest.rs `send_all`): every socket reads that queue and skips what it missed past 256
+/// messages, so a message a player made all of a crowd of 300 skip, every 5 seconds.
+///
+/// Seen red 2026-12-23 with a message a player: "the checks are not one message".
+#[tokio::test]
+async fn a_crowds_check_is_one_message_in_the_relays_queue() {
+    let st = Arc::new(RelayState::new(Storage::open_temp("sb_crowd")));
+    let keys: Vec<String> = (0..300).map(|n| format!("k{n:03}")).collect();
+    {
+        let mut world = st.game_world.write().await;
+        for key in &keys {
+            let id = world.spawn_player(key, [60.0, 1.7, 60.0]);
+            world.pieces.views.insert(id, Viewer::new(key));
+        }
+    }
+    let mut rx = st.broadcast_tx.subscribe();
+    send_checks(&st).await;
+    let Ok(crate::relay::relay::RelayMessage::GameEach(each)) = rx.try_recv() else { panic!("the checks are not one message") };
+    assert!(rx.try_recv().is_err(), "and nothing more");
+    let own = |k: &String| matches!(each.for_key(&crate::relay::flood::key_id(k)), [text] if text.contains("game_pieces_check"));
+    assert!(keys.iter().all(own), "each player finds their own");
+}
+
 /// THE CHECK GOES OUT WITH THE TIME SYNC (the review of increment 5, findings 1 and 5): the loop in
 /// relay/mod.rs that sends `game_time_sync` every `shared::CHECK_INTERVAL_S` seconds also sends
 /// every player their check (`send_checks`). The end-to-end test calls `send_checks` itself, so

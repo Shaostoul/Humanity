@@ -6,8 +6,8 @@
 //! server 40 MB, and among 400 about 650 MB: the load test's first thing to give way, long before
 //! the shared world did.
 //!
-//! WHAT IS SENT NOW. `full_user_list` to the socket that signed in, and to one the relay skipped
-//! messages for (`resync`: what it missed may have been a change). To everybody, `member_changes`:
+//! WHAT IS SENT NOW. `full_user_list` to the socket that signed in, and some seconds later to one the
+//! relay skipped messages for (`resync`: what it missed may have been a change; [`again_at`]). To everybody, `member_changes`:
 //! the rows that are new or differ from what was last told (`changed`, whole rows) and the names
 //! that are gone (`gone`, lowercase). A member's row is found by its NAME, as the list has one row
 //! a name. Sign-ins and sign-outs are gathered for a second ([`came_or_went`]), so a crowd arriving is one
@@ -18,8 +18,7 @@
 //!
 //! Presence privacy (2026-08-23): someone who hides their presence stays LISTED, so friends can
 //! find them and fetch their key card, but shows as offline with no status, in the whole list and
-//! in every change. Until this file the list a socket got at its sign-in was built apart and did
-//! show them online, for the moment until the next broadcast.
+//! in every change: one builder ([`rows`]) makes both.
 
 use std::collections::{BTreeMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -31,6 +30,17 @@ use crate::relay::relay::{RelayMessage, RelayState, UserInfo};
 /// How long sign-ins and sign-outs are gathered before everyone is told: a second (a tenth in the
 /// tests, which wait for it).
 pub const GATHER_FOR: Duration = Duration::from_millis(if cfg!(test) { 100 } else { 1000 });
+
+/// When the socket of the person `id` that skipped messages just now is sent the whole list again,
+/// since one of them may have been a change to it: in ten to twenty seconds, whoever they are.
+///
+/// NOT AT ONCE (2026-12-23). What makes one socket skip usually makes them all, and the list is 1.6 MB
+/// with 400 members: sent to everyone in the same moment it made them skip again, and again. The load
+/// test's 400 people were sent 58 GB of lists in 65 seconds, and none of them saw anyone move.
+pub fn again_at(id: &crate::relay::flood::KeyId) -> std::time::Instant {
+    let spread = Duration::from_millis(10_000 + 10_000 * u64::from(id[0]) / 256);
+    std::time::Instant::now() + if cfg!(test) { spread / 5 } else { spread }
+}
 
 /// What everyone here was last told about each member.
 #[derive(Default)]

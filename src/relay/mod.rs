@@ -1125,9 +1125,7 @@ pub async fn run_relay() {
                 // (increment 4 review, P4): a crew update sent after it could reach a player after
                 // their `game_out_of_view` for that crew member, and stand it there for good.
                 let deliveries = if world.player_count() > 0 { world.npc_deliveries(npc_events) } else { Vec::new() };
-                for (to, payload) in deliveries {
-                    crate::relay::handlers::game_interest::send_to(&game_state, to, &payload);
-                }
+                crate::relay::handlers::game_interest::send_all(&game_state, deliveries);
                 drop(world);
             }
         });

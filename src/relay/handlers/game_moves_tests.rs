@@ -2,12 +2,13 @@
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use humanity_core::move_row::MoveRow;
 
-use super::{pass_on, Beat, TOO_OLD};
+use super::{pass_on, TOO_OLD};
 use crate::relay::flood::key_id;
+use crate::relay::handlers::game_interest::Each;
 use crate::relay::handlers::game_state::GameWorld;
 use crate::relay::relay::{RelayMessage, RelayState};
 use crate::relay::storage::Storage;
@@ -134,16 +135,16 @@ async fn each_person_finds_their_own_frame_and_an_old_one_is_let_go() {
     };
     pass_on(&st).await;
     pass_on(&st).await; // nobody moved since: nothing goes out
-    let sent: Vec<Beat> = std::iter::from_fn(|| rx.try_recv().ok()).filter_map(|m| if let RelayMessage::GameMoves(b) = m { Some(b) } else { None }).collect();
+    let sent: Vec<Each> = std::iter::from_fn(|| rx.try_recv().ok()).filter_map(|m| if let RelayMessage::GameEach(e) = m { Some(e) } else { None }).collect();
     assert_eq!(sent.len(), 1, "one message for everyone, and none when nobody moved");
     for (key, other) in [("aa", bob), ("bb", ann)] {
-        let text = sent[0].for_key(&key_id(key)).expect("their frame");
-        let v: serde_json::Value = serde_json::from_str(&text).unwrap();
+        let [text] = sent[0].for_key(&key_id(key)) else { panic!("{key} has no frame, or two") };
+        let v: serde_json::Value = serde_json::from_str(text).unwrap();
         let game: serde_json::Value = serde_json::from_str(v["message"].as_str().unwrap().strip_prefix("__game__:").unwrap()).unwrap();
         assert_eq!((game["type"].as_str(), game["moves"].as_array().unwrap().len()), (Some("game_moves"), 1));
         assert_eq!(MoveRow::from_json(&game["moves"][0]).unwrap(), step(other, [if other == ann { 60.0 } else { 62.0 }, 1.7, 61.0], 1.0), "the other's move, and not their own");
     }
-    assert!(sent[0].for_key(&key_id("only_chatting")).is_none());
-    let old = Beat { made: Instant::now().checked_sub(TOO_OLD + Duration::from_millis(1)).unwrap(), ..sent[0].clone() };
-    assert!(old.for_key(&key_id("aa")).is_none(), "too old to be news");
+    assert!(sent[0].for_key(&key_id("only_chatting")).is_empty());
+    tokio::time::sleep(TOO_OLD + Duration::from_millis(50)).await;
+    assert!(sent[0].for_key(&key_id("aa")).is_empty(), "too old to be news");
 }

@@ -74,9 +74,9 @@ What a server keeps (`key_card::keep_rule`, one row per person, `key_cards` tabl
 
 ## Serving
 
-- The member lists (`peer_list`, `peer_joined`, `full_user_list`, `/api/peers`,
+- The member lists (`peer_list`, `peer_joined`, `full_user_list`, `member_changes`, `/api/peers`,
   `/api/members/{key}`) carry only each person's card TIME, `key_card_at`, never a key. A card is
-  6 KB, and the full user list goes to everyone on every change, so the lists got lighter, not
+  6 KB, and every member is on the list each person is sent at sign-in, so the lists got lighter, not
   heavier.
 - `{"type":"key_card_request","keys":[...]}` on a signed-in socket, at most 16 keys, is answered to
   the asker alone with `{"type":"key_cards","cards":[...],"missing":[...]}`.

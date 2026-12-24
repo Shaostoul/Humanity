@@ -29,8 +29,13 @@
 //! join is announced only to the players they are in view of.
 
 use super::game_state::{EntitySnapshot, GameWorld};
+use crate::relay::flood::{key_id, KeyId};
+use crate::relay::relay::{notice_text, RelayMessage, RelayState};
+use axum::extract::ws::Utf8Bytes;
 use glam::Vec3;
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
+use std::time::Instant;
 
 /// Who sees whom: by viewer (always a player), everyone in their view (a player or a crew member)
 /// and what they were last sent of that one's movement (game_moves.rs). Never saved: every player
@@ -216,17 +221,61 @@ impl GameWorld {
 
 /// Send one game message to the players named (the relay's send loop delivers it to their sockets
 /// only, relay.rs `RelayMessage::GameTo`). Nothing goes out to no one.
-pub fn send_to(state: &crate::relay::relay::RelayState, to: HashSet<String>, msg: &serde_json::Value) {
+pub fn send_to(state: &RelayState, to: HashSet<String>, msg: &serde_json::Value) {
     if to.is_empty() {
         return;
     }
-    let _ = state.broadcast_tx.send(crate::relay::relay::RelayMessage::GameTo { to: std::sync::Arc::new(to), message: format!("__game__:{msg}") });
+    let _ = state.broadcast_tx.send(RelayMessage::GameTo { to: Arc::new(to), message: format!("__game__:{msg}") });
 }
 
 /// Send each (player key, message) pair (`GameWorld::view_messages`).
-pub fn send_each(state: &crate::relay::relay::RelayState, msgs: Vec<(String, serde_json::Value)>) {
-    for (key, msg) in msgs {
-        send_to(state, HashSet::from([key]), &msg);
+pub fn send_each(state: &RelayState, msgs: Vec<(String, serde_json::Value)>) {
+    send_all(state, msgs.into_iter().map(|(key, msg)| (HashSet::from([key]), msg)).collect());
+}
+
+/// Send each message to the players named with it, in this order, as ONE message in the relay's
+/// queue however many people it is for.
+///
+/// WHY ONE (2026-12-23, docs/design/flood-defense.md section 14). Every socket reads the same queue
+/// of 256 messages (relay.rs `DEFAULT_BROADCAST_CAPACITY`), and one that falls further behind skips
+/// what it missed. A message a person, sent to everybody at once (the building check every 5 s, a
+/// crew member coming into a crowd's view), is more than the queue holds once 256 people are in the
+/// world: in the load test with 400 everyone then skipped, every 5 seconds.
+pub fn send_all(state: &RelayState, msgs: Vec<(HashSet<String>, serde_json::Value)>) {
+    let mut to: HashMap<KeyId, Vec<Utf8Bytes>> = HashMap::new();
+    for (keys, msg) in msgs {
+        let text = notice_text(format!("__game__:{msg}"));
+        keys.iter().for_each(|key| to.entry(key_id(key)).or_default().push(text.clone()));
+    }
+    Each::new(to, None).send(state);
+}
+
+/// Many people's game messages as one in the relay's queue (`RelayMessage::GameEach`): each socket
+/// finds its own by its key's digest (hashing the key itself, 3,904 characters, once a message and
+/// socket was most of the relay's work in a crowd).
+#[derive(Debug, Clone)]
+pub struct Each {
+    to: Arc<HashMap<KeyId, Vec<Utf8Bytes>>>,
+    /// Not worth sending after this (a beat of movement, game_moves.rs); None: always.
+    until: Option<Instant>,
+}
+
+impl Each {
+    pub fn new(to: HashMap<KeyId, Vec<Utf8Bytes>>, until: Option<Instant>) -> Self {
+        Self { to: Arc::new(to), until }
+    }
+
+    /// Nothing goes out to no one.
+    pub fn send(self, state: &RelayState) {
+        if !self.to.is_empty() {
+            let _ = state.broadcast_tx.send(RelayMessage::GameEach(self));
+        }
+    }
+
+    /// This person's frames, in order.
+    pub fn for_key(&self, id: &KeyId) -> &[Utf8Bytes] {
+        let late = self.until.is_some_and(|until| Instant::now() > until);
+        self.to.get(id).filter(|_| !late).map_or(&[], Vec::as_slice)
     }
 }
 

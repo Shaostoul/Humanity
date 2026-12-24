@@ -419,7 +419,7 @@ mod tests {
         let leave = body("src/relay/handlers/home_plots.rs", "pub async fn leave_world_for_erase");
         let relay = read("src/relay/relay.rs");
         let teardown = &relay[relay.find("// ── Another socket for this identity is still open ──").unwrap()..];
-        let teardown = &teardown[..teardown.find("// Broadcast updated full user list to all clients.").unwrap()];
+        let teardown = &teardown[..teardown.find("// Auto-lockdown with grace period").unwrap()];
         let mut calls = Vec::new();
         for (region, src) in [("sign_ups", erase_paths), ("erase", &erase[..]), ("leave_world_for_erase", &leave[..]), ("teardown", teardown)] {
             let mut found = 0;
