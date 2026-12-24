@@ -1091,7 +1091,8 @@ One working before many (CLAUDE.md): each rung makes one thing work completely b
      started for a game ends once that game has ended and no tool window is open, like a plain
      launch's. If the line drops while the game runs, the game starts or finds another, up to
      `RESTARTS` (3) times in a run, and sends it the whole of its settings (`SettingsKnown::forget`,
-     one whole save), so nothing set meanwhile is lost; after that it runs on its own. Decisions:
+     one whole save), so nothing set meanwhile is lost; after that it runs on its own. On Windows the pipe of one that
+     ended outlives it for a moment; `local_pipe.rs` `connect` waits until it is gone (2026-12-24, BUG-NEW-2). Decisions:
      1. *The exit code of a game taken this way* is read from its process on Windows (`OpenProcess`
         for SYNCHRONIZE and QUERY_LIMITED_INFORMATION, then `GetExitCodeProcess`), so a crash is
         offered for it as for a game the base service started. On Linux and macOS a process that is

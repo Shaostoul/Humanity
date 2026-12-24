@@ -11646,3 +11646,24 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: `finite_numbers` (`src/relay/handlers/msg_handlers.rs`) takes a place, a rotation or a speed only when every number of it is finite.
 - **Held by**: `only_finite_numbers_are_taken`.
 - **Still to do**: a stored world with one entry that cannot be read should lose that entry and not the rest.
+## BUG-NEW: the key file's test failed now and then on GitHub although the app was right (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: by the Colony spaceship session, twice in run 51536425067, on a branch that changes nothing there. No person met it: the
+  test alone was wrong. It turned whole runs red.
+- **Cause**: one save can be more than one event (on Linux the file is made, then written). The test took the first for the save, and
+  the second, which came later, for a change to the old folder's file, which it must not see.
+- **Fix**: `wait_for_change` in `src/config/keybinds_file_tests.rs` waits until nothing has come for half a second.
+- **Held by**: `the_watch_follows_the_key_file_when_the_storage_choice_moves_it` now saves in two steps itself. On GitHub's Linux it
+  failed in 40 of 40 rounds with the old wait, and in none of 40 with the new one. As it was, it failed in 1 of 100.
+
+## BUG-NEW-2: a game whose base service ended ran on without one, instead of starting it again (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: in the game's log, on GitHub's Windows, when the base service was stopped while a game ran.
+- **What a person met**: when the part of HumanityOS beside the clock crashes while a game runs, the game is meant
+  to start it again. It said "the pipe's server is another program of this person's" and ran on without it: no icon, no messages from
+  it, and a second start could open a second game. Opening HumanityOS in the moment after it closed met the same.
+- **Cause**: Windows keeps a program's pipe for a moment after the program has ended. The game connects again within a millisecond,
+  reached the one that had just ended, could not read which program it was, and so took it for another one.
+- **Fix**: `src/net/local_pipe.rs` `connect` asks whether the program at the other end has ended (`has_ended`), and waits until its pipe
+  is gone, 5 seconds at most. Then no base service runs there, and the game starts one.
+- **Held by**: `the_pipe_of_a_base_service_that_just_ended_reads_as_none` (Windows), seen red without the fix.
