@@ -11,8 +11,13 @@
 // with those full a place on the emergency transport list for the next mothership (`M.offer`). The totals say
 // how many homes, bunks and people waiting there are, and never a name.
 //
+// THE WIRE. Signed in, the page asks `game_home_request` with the ring, and again once a minute while somebody
+// looks at it (the server tells all changes together, once a minute); the server answers this person alone
+// with `game_home` (crates/humanity-ship/src/starts.rs HomeAnswer). "Live here" is `game_move_home`. A server
+// that says nothing of a map leaves the page without one.
+//
 // WHAT IT NEVER SHOWS: who lives in a home. The server says that a home is taken and not by whom
-// (docs/design/ship-homes-and-logistics.md, P7), and only the fields `readMap` names are read.
+// (docs/design/ship-homes-and-logistics.md, P7), and only the fields `take` names are read.
 //
 // WITHOUT THE MAP. The map is a picture: a screen reader is told what is picked in a line that speaks up, and
 // the street, the number, the list and the buttons do everything the map does. With the keyboard on
@@ -26,16 +31,22 @@
   const LISTED = 6;
   /** How long the map takes from one stop to the next, milliseconds (none with Reduce motion on). */
   const GLIDE_MS = 420;
+  /** The ring shown, by the number in a plot's id. */
+  const RING = 0;
+  /** How often the map is asked for again, and how long an answer may take, milliseconds. */
+  const AGAIN_MS = 60000, ANSWER_MS = 10000;
 
   const box = document.getElementById('home-map');
   if (!box) return;
 
   let plan = null, st = null, mine = -1, chosen = -1, under = -1, view = null, glide = 0;
   let busy = false, waitUntil = 0, ticker = 0;
-  /** What the server says of the barracks and the list, and this person's place on either. */
-  let room = { bunks: 0, bunks_free: 0, waiting: 0, bunk: false, number: 0 };
+  /** What the server says of the barracks and the list, and this person's place on either; null without them. */
+  let room = null;
   /** Whether the last thing asked for was a home; the answer shows beside the button pressed. */
   let askedHome = true;
+  /** The signed-in socket (/shared/relay-session.js), and when the map was last asked for. */
+  let session = null, askedAt = 0, noAnswer = 0;
   const at = {};
 
   // ── The parts ───────────────────────────────────────────────────────────────
@@ -243,7 +254,7 @@
     const free = M.count(st, M.FREE), homes = free + M.count(st, M.TAKEN) + M.count(st, M.MINE);
     const signed = !!session && session.state.status === 'bound', noKey = !session || session.state.status === 'no_identity';
     const o = M.offer(room, mine >= 0, free);
-    put(at.where, T(o.says, { address: mine >= 0 ? addressWords(mine) : '', n: many(room.number) }));
+    put(at.where, T(o.says, { address: mine >= 0 ? addressWords(mine) : '', n: many(room ? room.number : 0) }));
     put(at.better, o.better ? T(o.better) : '');
     put(at.placeNote, o.note ? T(o.note) : '');
     for (const [key, b] of Object.entries(at.can)) { b.hidden = !o.can.includes(key); b.disabled = busy || !signed; }
@@ -251,8 +262,8 @@
     at.placeKey.hidden = !noKey || !o.can.length;
     at.home.hidden = mine < 0;
     const totals = [T('total_homes', { free: many(free), all: many(homes) })];
-    if (room.bunks > 0) totals.push(T('total_bunks', { free: many(room.bunks_free), all: many(room.bunks) }));
-    if (room.waiting > 0) totals.push(i18n.tn('home_map.total_waiting', room.waiting, { count: many(room.waiting) }));
+    if (room && room.bunks > 0) totals.push(T('total_bunks', { free: many(room.bunks_free), all: many(room.bunks) }));
+    if (room && room.waiting > 0) totals.push(i18n.tn('home_map.total_waiting', room.waiting, { count: many(room.waiting) }));
     at.totals.replaceChildren(...totals.map((words) => el('li', '', words)));
     at.steps.forEach((b) => { b.disabled = free === 0; });
     at.keyShut.hidden = M.count(st, M.SHUT) === 0;
@@ -264,7 +275,7 @@
     at.walk.textContent = i18n.tn('home_map.walk', M.walkMinutes(plan, chosen));
     at.live.hidden = is !== M.FREE || noKey;
     at.live.disabled = busy || wait > 0 || !signed;
-    at.note.textContent = wait > 0 ? i18n.tn('home_map.wait', wait) : T('move_note');
+    at.note.textContent = wait > 0 ? i18n.tn('home_map.wait', wait) : T(mine >= 0 ? 'move_note' : 'first_note');
     at.note.hidden = noKey || !(is === M.FREE || is === M.MINE);
     at.nokey.hidden = !noKey || is !== M.FREE;
     at.street.max = plan.streets; at.number.max = plan.numbers;
@@ -451,33 +462,54 @@
 
   // ── The server ──────────────────────────────────────────────────────────────
 
-  let session = null;
 
-  /** What the server says of the ring, read field by field; null when it is not that. */
+  /** The ring's plan as the server says it, or null when it is not one. */
   function readMap(m) {
-    if (!m || typeof m !== 'object' || typeof m.kinds !== 'string' || !(m.rows > 0 && m.cols > 0) || m.kinds.length !== m.rows * m.cols) return null;
-    return m;
+    if (!m || typeof m !== 'object' || typeof m.kinds !== 'string' || !Array.isArray(m.square)) return null;
+    const over = ['rows', 'cols', 'block', 'along_m', 'around_m', 'path_m'].every((k) => Number.isFinite(m[k]) && m[k] > 0);
+    return over && Number.isFinite(m.cross_m) && m.kinds.length === m.rows * m.cols ? m : null;
   }
 
-  function take(msg) {
-    const m = readMap(msg);
-    if (!m) return;
-    const first = !plan, was = chosen;
-    plan = M.makePlan(m);
-    mine = m.mine ? M.plotAt(plan, m.mine.street, m.mine.number) : -1;
-    const bit = (list) => { const s = new Set(list || []); return (i) => s.has(i); };
-    st = M.states(plan, bit(m.taken), bit(m.shut), mine);
-    waitUntil = Date.now() + (m.wait_s || 0) * 1000;
+  /** The barracks and the transport list as the server says them, or null on a server with neither. */
+  function readRoom(r) {
+    if (!r || typeof r !== 'object') return null;
     const n = (v) => (Number.isInteger(v) && v > 0 ? v : 0);
-    room = { bunks: n(m.bunks), bunks_free: n(m.bunks_free), waiting: n(m.waiting), bunk: m.bunk === true, number: n(m.number) };
-    busy = false;
-    say('');
-    chosen = was >= 0 ? was : mine >= 0 ? mine : M.nearestSquare(plan, st);
+    return { bunks: n(r.bunks), bunks_free: n(r.bunks_free), waiting: n(r.waiting), bunk: r.bunk === true, number: n(r.number) };
+  }
+
+  /** The server's answer: the map when it was asked for, this person's home, and what the last ask came to. */
+  function take(msg) {
+    const m = readMap(msg.map), first = !plan;
+    if (m) plan = M.makePlan(m);
+    if (!plan) return;
+    // Two refusals say nothing of a home, so what is shown stays (home_plots.rs refused_alone).
+    if (msg.refused !== 'again' && msg.refused !== 'no_ship') {
+      mine = msg.plot ? M.plotOfId(plan, msg.plot.id) : -1;
+      room = readRoom(msg.room);
+      waitUntil = Date.now() + (msg.wait_s > 0 ? msg.wait_s : 0) * 1000;
+    }
+    st = M.states(plan, mine);
+    // The map comes by itself once a minute; a move's answer says that it moved, or why not.
+    if (busy && (msg.moved === true || msg.refused || !askedHome)) {
+      answered();
+      // The seconds left count down in the card's note, so that refusal is only spoken.
+      if (msg.refused === 'too_soon') { say(''); at.aloud.textContent = refusedWords(msg); }
+      else if (msg.refused) say(refusedWords(msg), 'no');
+      else say(askedHome ? T('moved', { address: addressWords(mine) }) : '', 'yes');
+    }
+    if (chosen < 0) chosen = mine >= 0 ? mine : M.nearestSquare(plan, st);
     box.hidden = false;
     if (first) { look = colours(); size(); }
     paintWords();
     paint();
     tickWait();
+  }
+
+  /** Why the server did not do it, in this site's words; one it has no words for as the server says it. */
+  function refusedWords(msg) {
+    if (msg.refused === 'too_soon') return i18n.tn('where_you_live.refused_too_soon', Math.max(1, waitSeconds()));
+    if (['not_a_home', 'taken', 'no_home', 'no_ship', 'full'].includes(msg.refused)) return i18n.t('where_you_live.refused_' + msg.refused);
+    return msg.refused !== 'again' && typeof msg.message === 'string' && msg.message ? msg.message : i18n.t('where_you_live.refused_again');
   }
 
   /** The wait counts down on the screen, and is not read out each second. */
@@ -489,7 +521,7 @@
 
   function liveHere() {
     if (chosen < 0 || st[chosen] !== M.FREE) return;
-    ask(Object.assign({ type: 'game_move_home' }, M.address(plan, chosen)));
+    ask({ type: 'game_move_home', plot: M.idOf(plan, chosen) });
   }
 
   /** Ask the server for a home, a bunk or a place on the list, one at a time. */
@@ -500,11 +532,62 @@
     say(T('asking'));
     paintWords();
     session.send(frame);
+    noAnswer = setTimeout(() => { answered(); say(i18n.t('where_you_live.refused_again'), 'no'); paintWords(); }, ANSWER_MS);
+  }
+  function answered() {
+    busy = false;
+    clearTimeout(noAnswer);
+  }
+
+  // ── The server ──────────────────────────────────────────────────────────────
+
+  /** Ask for the map, at most once a minute and only while somebody looks at the page. */
+  function askMap() {
+    if (document.hidden || !session || session.state.status !== 'bound' || Date.now() - askedAt < AGAIN_MS - 1000) return;
+    askedAt = Date.now();
+    session.send({ type: 'game_home_request', ring: RING });
+  }
+
+  function frame(m) {
+    // The game's private answers come inside a system message, as in Chat.
+    if (!m || m.type !== 'system' || typeof m.message !== 'string' || !m.message.startsWith('__game__:')) return;
+    let game;
+    try { game = JSON.parse(m.message.slice('__game__:'.length)); } catch (e) { return; }
+    if (!game || typeof game !== 'object') return;
+    if (game.type === 'game_home') take(game);
+    else if (game.type === 'game_join_denied' && busy) {
+      answered();
+      say(typeof game.message === 'string' ? game.message : i18n.t('where_you_live.refused_again'), 'no');
+      paintWords();
+    }
+  }
+
+  /** Sign in with the key Chat keeps in this browser. */
+  function signIn() {
+    if (typeof window.createRelaySession !== 'function') return;
+    session = window.createRelaySession({
+      getIdentity: async () => { try { return await window.getPqIdentity(); } catch (e) { return null; } },
+      signBytes: (secret, bytes) => window.pqSignMessage(secret, bytes),
+      WebSocket: window.WebSocket, location: window.location, storage: window.localStorage,
+    });
+    let was = '';
+    session.subscribe((ev, state) => {
+      if (ev.type === 'frame') { frame(ev.msg); return; }
+      if (state.status === was) return;
+      was = state.status;
+      if (was === 'bound') { askedAt = 0; askMap(); }
+      if (was === 'refused') say(state.refusal, 'no');
+      paintWords();
+    });
+    session.start();
+    setInterval(askMap, AGAIN_MS);
+    document.addEventListener('visibilitychange', askMap);
   }
 
   build();
   // Nothing to see until the server has said where the homes are.
   box.hidden = true;
-  // For the tests and the pictures: an answer as the server would send it.
+  // For the tests and the pictures: an answer as the server sends it.
   window.YourHomeMap = { take, goTo, choose: (street, number) => choose(M.plotAt(plan, street, number)), signedIn(yes, send) { session = yes ? { state: { status: 'bound' }, send: send || (() => {}) } : null; paintWords(); }, get view() { return view; } };
+  signIn();
 })();

@@ -36,9 +36,11 @@ pub struct Address {
     pub number: usize,
 }
 
-/// What a ring is said to be: its rows along and plots round, their metres, and what stands on each.
+/// What the server says of a ring: its rows along and plots round, their metres, and what stands on
+/// each plot. Nothing in it says who lives anywhere.
 #[derive(Clone, Debug, Deserialize)]
 pub struct Ring {
+    /// The ring's number, as in a plot's id ("r0-32-0").
     pub ring: u32,
     pub rows: usize,
     pub cols: usize,
@@ -53,8 +55,8 @@ pub struct Ring {
     pub line_every: usize,
     /// The town square's row and column.
     pub square: (usize, usize),
-    /// One letter a plot, row by row: h a home, c a shared place, p a park, s stairs, r a ramp,
-    /// l a shaft, a pasture.
+    /// One letter a plot, row by row: h a free home, t one somebody lives in, x one nobody can live
+    /// in yet; c a shared place, p a park, s stairs, r a ramp, l a shaft, a pasture.
     pub kinds: String,
 }
 
@@ -93,12 +95,17 @@ pub struct Offer {
 
 /// A place for everybody: a home, then a bunk in the barracks, then the emergency transport list for
 /// the next mothership (the operator's order and his name for it, 2026-12-23), so there is always a
-/// next step. `home`: they have a home here; `free`: how many homes are free.
-pub fn offer(room: &Room, home: bool, free: usize) -> Offer {
-    let (home_free, bunk_free) = (free > 0, room.bunks_free > 0);
+/// next step. `room` is None on a server with neither; `home`: they have a home here; `free`: how
+/// many homes are free.
+pub fn offer(room: Option<&Room>, home: bool, free: usize) -> Offer {
+    let home_free = free > 0;
     if home {
         return Offer { says: "home_map.you_live", better: None, note: None, can: Vec::new() };
     }
+    let Some(room) = room else {
+        return Offer { says: if home_free { "home_map.no_home" } else { "home_map.none_free" }, better: None, note: None, can: Vec::new() };
+    };
+    let bunk_free = room.bunks_free > 0;
     let better_home = home_free.then_some("home_map.home_free_now");
     let bunk_note = (!home_free).then_some("home_map.bunk_note");
     if room.bunk {
@@ -237,14 +244,14 @@ impl Plan {
         ((self.walk_m(i) / WALK_M_S / 60.0).round() as i64).max(1)
     }
 
-    /// What each plot is, from which are taken, which are not ready, and the person's own.
-    pub fn standings(&self, taken: impl Fn(usize) -> bool, shut: impl Fn(usize) -> bool, mine: Option<usize>) -> Vec<Standing> {
+    /// What each plot is, from its letter and which one is the person's own.
+    pub fn standings(&self, mine: Option<usize>) -> Vec<Standing> {
         (0..self.plots())
             .map(|i| match self.kind(i) {
-                b'h' if mine == Some(i) => Standing::Mine,
-                b'h' if taken(i) => Standing::Taken,
-                b'h' if shut(i) => Standing::Shut,
+                b'h' | b't' | b'x' if mine == Some(i) => Standing::Mine,
                 b'h' => Standing::Free,
+                b't' => Standing::Taken,
+                b'x' => Standing::Shut,
                 _ => Standing::Shared,
             })
             .collect()

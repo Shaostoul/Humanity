@@ -1,7 +1,7 @@
 {
  "_": "The answers web/shared/home-map.js and src/gui/pages/home_map/plan.rs must both give (scripts/tests/home-map.test.js, plan_tests.rs). Written by scripts/tests/home-map.test.js --write after a change made on purpose.",
  "ring": {
-  "ring": 1,
+  "ring": 0,
   "rows": 8,
   "cols": 24,
   "block": 4,
@@ -15,51 +15,8 @@
    3,
    0
   ],
-  "kinds": "hhhhhhhphhhhshhhhhhlhhhrhhhhhhhhhhhhhphhhhshhhhhhlhhhrhhhhhhhhhhhhhphhhhchhhhhhlhhhrhhhhhhhhhhhhhphhhhshhhhhhlhhhrhhhhhhhhhhhhhphhhhshhhhhhlhhhrhhhhhhhhhhhhhphhhhshhhhhhlhhhrhhhhhhhhhhhhhphhhh"
+  "kinds": "hhthxhhphhhhshhxhthlhhtrhhxthhhhthhhhphhhhshhhhtxlhhtrhhhthxhhthhhhphhxhchhhhthlhxtrhhhthhhhthhhhphhhhsxhhhthlhhtrxhhthhhhthhxhphhhhshhhxthlhhtrhhhthhhhthhhhpxhhhshhhhthlhhtrhhhthhxhthhhhphhhx"
  },
- "taken": [
-  2,
-  17,
-  22,
-  27,
-  32,
-  47,
-  52,
-  57,
-  62,
-  77,
-  82,
-  87,
-  92,
-  107,
-  112,
-  117,
-  122,
-  137,
-  142,
-  147,
-  152,
-  167,
-  172,
-  177,
-  182
- ],
- "shut": [
-  4,
-  15,
-  26,
-  48,
-  59,
-  70,
-  81,
-  103,
-  114,
-  125,
-  136,
-  158,
-  180,
-  191
- ],
  "mine": {
   "street": 2,
   "number": 9
@@ -68,6 +25,7 @@
  "homes": [
   {
    "i": 0,
+   "id": "r0-0-0",
    "address": {
     "street": 1,
     "number": 1
@@ -81,6 +39,7 @@
   },
   {
    "i": 5,
+   "id": "r0-0-5",
    "address": {
     "street": 1,
     "number": 11
@@ -94,6 +53,7 @@
   },
   {
    "i": 25,
+   "id": "r0-1-1",
    "address": {
     "street": 2,
     "number": 4
@@ -107,6 +67,7 @@
   },
   {
    "i": 47,
+   "id": "r0-1-23",
    "address": {
     "street": 2,
     "number": 48
@@ -120,6 +81,7 @@
   },
   {
    "i": 100,
+   "id": "r0-4-4",
    "address": {
     "street": 3,
     "number": 9
@@ -133,6 +95,7 @@
   },
   {
    "i": 130,
+   "id": "r0-5-10",
    "address": {
     "street": 4,
     "number": 22
@@ -146,6 +109,7 @@
   },
   {
    "i": 191,
+   "id": "r0-7-23",
    "address": {
     "street": 5,
     "number": 48
@@ -687,6 +651,50 @@
     "can": [
      "leave_list"
     ]
+   }
+  },
+  {
+   "free": 3,
+   "home": false,
+   "room": null,
+   "offer": {
+    "says": "no_home",
+    "better": null,
+    "note": null,
+    "can": []
+   }
+  },
+  {
+   "free": 3,
+   "home": true,
+   "room": null,
+   "offer": {
+    "says": "you_live",
+    "better": null,
+    "note": null,
+    "can": []
+   }
+  },
+  {
+   "free": 0,
+   "home": false,
+   "room": null,
+   "offer": {
+    "says": "none_free",
+    "better": null,
+    "note": null,
+    "can": []
+   }
+  },
+  {
+   "free": 0,
+   "home": true,
+   "room": null,
+   "offer": {
+    "says": "you_live",
+    "better": null,
+    "note": null,
+    "can": []
    }
   }
  ],

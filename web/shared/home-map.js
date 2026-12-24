@@ -20,8 +20,10 @@
 
   /** What a plot is to the person looking. */
   const SHARED = 0, FREE = 1, TAKEN = 2, MINE = 3, SHUT = 4;
-  /** The kinds a shared plot can be, by the letter the plan gives it ('h' is a home). */
-  const KINDS = { h: 'home', c: 'commons', p: 'park', s: 'stair', r: 'ramp', l: 'shaft', a: 'pasture' };
+  /** What the server's letter says of a home: free, lived in, or not ready for anybody yet. */
+  const HOMES = { h: FREE, t: TAKEN, x: SHUT };
+  /** The kinds a shared plot can be, by its letter. */
+  const KINDS = { c: 'commons', p: 'park', s: 'stair', r: 'ramp', l: 'shaft', a: 'pasture' };
   /** The colour token each shared kind is drawn in. */
   const KIND_COLOUR = { c: 'commons', p: 'green', a: 'green', s: 'way', r: 'quiet', l: 'quiet' };
   /** A person's walking pace, metres a second (data/ship/space_program.toml, walk_m_per_s). */
@@ -40,7 +42,7 @@
     const pitchX = 2 * m.along_m + m.path_m, pairs = rows / 2, blocks = cols / per;
     const cross = m.cross_m, pitchS = per * m.around_m + cross;
     return {
-      ring: m.ring || 1, rows, cols, per, pairs, blocks, along: m.along_m, around: m.around_m, path: m.path_m,
+      ring: m.ring || 0, rows, cols, per, pairs, blocks, along: m.along_m, around: m.around_m, path: m.path_m,
       cross, pitchX, pitchS, margin: m.margin_m || 0, kinds: m.kinds, square: m.square, line: m.line_every || 0,
       C: blocks * pitchS, L: 2 * (m.margin_m || 0) + pairs * pitchX + m.path_m, streets: pairs + 1, numbers: cols * 2,
     };
@@ -51,6 +53,13 @@
   const streetX = (p, street) => p.margin + (street - 1) * p.pitchX + p.path / 2;
   const index = (p, r, c) => r * p.cols + c;
   const middle = (p, i) => ({ s: colS(p, i % p.cols) + p.around / 2, x: rowX(p, Math.floor(i / p.cols)) + p.along / 2 });
+
+  /** A plot's id on the ship ("r0-32-0": ring, row, column), and the plot an id names on this ring, or -1. */
+  const idOf = (p, i) => `r${p.ring}-${Math.floor(i / p.cols)}-${i % p.cols}`;
+  function plotOfId(p, id) {
+    const m = /^r(\d+)-(\d+)-(\d+)$/.exec(typeof id === 'string' ? id : '');
+    return m && +m[1] === p.ring && +m[2] < p.rows && +m[3] < p.cols ? index(p, +m[2], +m[3]) : -1;
+  }
 
   /** The street a plot faces and its number on it. A pair's fore row faces the street before it, its aft row the one after. */
   function address(p, i) {
@@ -81,14 +90,12 @@
 
   // ── What is free ────────────────────────────────────────────────────────────
 
-  /** One state a plot. `taken` and `shut` answer for a plot's number; `mine` is the person's own plot or -1. */
-  function states(p, taken, shut, mine) {
+  /** One state a plot, from its letter; `mine` is the person's own plot or -1. */
+  function states(p, mine) {
     const out = new Uint8Array(p.rows * p.cols);
     for (let i = 0; i < out.length; i++) {
-      if (p.kinds[i] !== 'h') out[i] = SHARED;
-      else if (i === mine) out[i] = MINE;
-      else if (taken(i)) out[i] = TAKEN;
-      else out[i] = shut(i) ? SHUT : FREE;
+      const home = HOMES[p.kinds[i]];
+      out[i] = home === undefined ? SHARED : i === mine ? MINE : home;
     }
     return out;
   }
@@ -154,13 +161,14 @@
    * What the page says of a person's place aboard, and what it offers: a home, then a bunk in the barracks,
    * then the emergency transport list for the next mothership (the operator's order and his name for it,
    * 2026-12-23), so there is always a next step. `room` is what the server says: {bunks, bunks_free, waiting,
-   * bunk (this person has one), number (theirs on the list, or 0)}; `home`: they have a home here; `free`: how
-   * many homes are free. The answer is words by key: `says`, `better` (something has come free) and `note`,
+   * bunk (this person has one), number (theirs on the list, or 0)}, or null on a server with neither; `home`:
+   * they have a home here; `free`: how many homes are free. The answer is words by key: `says`, `better` (something has come free) and `note`,
    * each a key or null, and `can`, the buttons.
    */
   function offer(room, home, free) {
-    const bunk = room.bunks_free > 0;
     if (home) return { says: 'you_live', better: null, note: null, can: [] };
+    if (!room) return { says: free > 0 ? 'no_home' : 'none_free', better: null, note: null, can: [] };
+    const bunk = room.bunks_free > 0;
     if (room.bunk) return { says: 'bunk_mine', better: free > 0 ? 'home_free_now' : null, note: free > 0 ? null : 'bunk_note', can: [] };
     const can = free > 0 ? [] : bunk ? ['take_bunk'] : ['join_list'];
     const note = free > 0 ? null : bunk ? 'bunk_note' : 'list_note';
@@ -505,7 +513,7 @@
 
   const api = {
     SHARED, FREE, TAKEN, MINE, SHUT, WHOLE, STREETS, ONE, KINDS, WALK_M_S,
-    makePlan, address, plotAt, middle, round, walkMetres, walkMinutes, states, count, nextFree, freeOnStreet, nearestFree, nearestSquare, step, offer,
+    makePlan, address, plotAt, idOf, plotOfId, middle, round, walkMetres, walkMinutes, states, count, nextFree, freeOnStreet, nearestFree, nearestSquare, step, offer,
     makeView, scales, toBox, toRing, plotUnder, settle, houseParts, grain, cloud, draw,
   };
   if (typeof module === 'object' && module && module.exports) module.exports = api;

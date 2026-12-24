@@ -28,10 +28,8 @@ fn near(got: f64, want: &Value, what: &str) {
 /// The fixture's ring with who lives where.
 fn ring(f: &Value) -> (Plan, Vec<Standing>) {
     let plan = Plan::new(serde_json::from_value(f["ring"].clone()).expect("a ring")).expect("a plan");
-    let of = |key: &str| list(&f[key]).iter().map(whole).collect::<Vec<_>>();
-    let (taken, shut) = (of("taken"), of("shut"));
     let mine = plan.plot_at(serde_json::from_value(f["mine"].clone()).expect("an address"));
-    let st = plan.standings(|i| taken.contains(&i), |i| shut.contains(&i), mine);
+    let st = plan.standings(mine);
     (plan, st)
 }
 
@@ -43,6 +41,8 @@ fn the_app_and_the_website_give_the_same_answers() {
     assert_eq!(letters, f["standings"].as_str().unwrap());
     for h in list(&f["homes"]) {
         let i = whole(&h["i"]);
+        let (row, col) = p.row_col(i);
+        assert_eq!(format!("r{}-{row}-{col}", p.said.ring), h["id"].as_str().unwrap(), "the plot's id");
         assert_eq!(p.address(i), serde_json::from_value(h["address"].clone()).unwrap());
         near(p.middle(i).0, &h["middle"][0], "round");
         near(p.middle(i).1, &h["middle"][1], "along");
@@ -109,8 +109,8 @@ fn the_app_and_the_website_offer_the_same() {
     let cases = list(&f["offers"]);
     assert!(cases.len() > 10, "{}", cases.len());
     for c in cases {
-        let room: Room = serde_json::from_value(c["room"].clone()).unwrap();
-        let got = offer(&room, c["home"].as_bool().unwrap(), whole(&c["free"]));
+        let room: Option<Room> = serde_json::from_value(c["room"].clone()).unwrap();
+        let got = offer(room.as_ref(), c["home"].as_bool().unwrap(), whole(&c["free"]));
         let want = &c["offer"];
         let key = |v: &Value| v.as_str().map(|k| format!("home_map.{k}"));
         assert_eq!(Some(got.says.to_string()), key(&want["says"]), "{c}");

@@ -30,7 +30,7 @@ fn kinds(rows: usize, cols: usize) -> String {
 fn steel_ring() -> Plan {
     let (rows, cols) = (72, 252);
     let cross_m = (std::f64::consts::TAU * 2286.0 - cols as f64 * 55.0) / 63.0;
-    Plan::new(plan::Ring { ring: 1, rows, cols, block: 4, along_m: 34.0, around_m: 55.0, path_m: 6.0, cross_m, margin_m: 0.0, line_every: 3, square: (35, 0), kinds: kinds(rows, cols) }).unwrap()
+    Plan::new(plan::Ring { ring: 0, rows, cols, block: 4, along_m: 34.0, around_m: 55.0, path_m: 6.0, cross_m, margin_m: 0.0, line_every: 3, square: (35, 0), kinds: kinds(rows, cols) }).unwrap()
 }
 
 const MINE: Address = Address { street: 18, number: 21 };
@@ -55,10 +55,11 @@ pub(crate) fn made_up(map: &mut HomeMap, stop: f64, day: Day) {
     }
     let (first_day, full) = (day != Day::Settled, matches!(day, Day::BunksLeft | Day::OnTheList));
     let room = match day {
-        Day::Settled => Room { bunks: 576, bunks_free: 402, ..Room::default() },
-        Day::First => Room { bunks: 144, bunks_free: 144, ..Room::default() },
-        Day::BunksLeft => Room { bunks: 144, bunks_free: 12, ..Room::default() },
-        Day::OnTheList => Room { bunks: 144, waiting: 214, number: 214, ..Room::default() },
+        Day::Settled => Some(Room { bunks: 576, bunks_free: 402, ..Room::default() }),
+        // As the ship is on its first day: no barracks stand and there is no list.
+        Day::First => None,
+        Day::BunksLeft => Some(Room { bunks: 144, bunks_free: 12, ..Room::default() }),
+        Day::OnTheList => Some(Room { bunks: 144, waiting: 214, number: 214, ..Room::default() }),
     };
     let p = steel_ring();
     let cols = p.said.cols;
@@ -66,10 +67,16 @@ pub(crate) fn made_up(map: &mut HomeMap, stop: f64, day: Day) {
         let (s, x) = p.middle(i);
         (-p.round(s).hypot(x - 1311.0) / 500.0).exp()
     };
-    let taken: Vec<bool> = (0..p.plots()).map(|i| full || plan::grain(i as i32, 77) < if first_day { 0.3 } else { 0.035 + 0.55 * near(i) }).collect();
+    let taken = |i: usize| full || plan::grain(i as i32, 77) < if first_day { 0.3 } else { 0.035 + 0.55 * near(i) };
     let open = |i: usize| !first_day || ((i / cols) % 2 == 0 && (i % cols == 0 || i % cols == cols - 1));
-    let q = p.clone();
-    map.take(p, |i| open(i) && taken[i], |i| !open(i), (!first_day).then_some(MINE), room, 0);
+    let letter = |i: usize| match p.kind(i) {
+        b'h' if !open(i) => 'x',
+        b'h' if taken(i) => 't',
+        kind => char::from(kind),
+    };
+    let q = Plan::new(plan::Ring { kinds: (0..p.plots()).map(letter).collect(), ..p.said.clone() }).unwrap();
+    let mine = q.plot_at(MINE).filter(|_| !first_day).map(|i| q.row_col(i));
+    map.take(q.clone(), mine, room, 0);
     if !first_day {
         let at = Address { street: 18, number: 26 };
         map.chosen = q.plot_at(at).filter(|_| stop > WHOLE).unwrap_or(map.chosen);
@@ -218,7 +225,11 @@ fn a_home_is_found_and_asked_for_without_the_map() {
     w.click_words(&address_words(third));
     assert_eq!(w.picked(), third);
     w.click_words(t("home_map.live_here"));
-    assert_eq!(w.map.take_ask(), Some(Ask::Home(third)));
+    let (row, col) = {
+        let plan = &w.map.ring.as_ref().unwrap().plan;
+        plan.row_col(plan.plot_at(third).unwrap())
+    };
+    assert_eq!(w.map.take_ask(), Some(Ask::Home { row, col }));
     assert_eq!(w.map.take_ask(), None, "once");
     w.click_words(t("home_map.live_here"));
     assert_eq!(w.map.take_ask(), None, "not again before the server answers");
@@ -237,7 +248,7 @@ fn with_no_home_free_there_is_a_bunk() {
     w.click_words(t("home_map.take_bunk"));
     assert_eq!(w.map.take_ask(), None, "not again before the ship answers");
     w.map.answered(String::new(), true);
-    w.map.ring.as_mut().unwrap().room.bunk = true;
+    w.map.ring.as_mut().unwrap().room.as_mut().unwrap().bunk = true;
     assert!(w.drawn(t("home_map.bunk_mine")));
     assert!(!w.drawn(t("home_map.take_bunk")) && !w.drawn(t("home_map.asking")));
 }
@@ -252,13 +263,13 @@ fn with_no_bunk_free_there_is_the_transport_list() {
     w.click_words(t("home_map.leave_list"));
     assert_eq!(w.map.take_ask(), Some(Ask::Place(Step::LeaveList)));
     w.map.answered(String::new(), true);
-    w.map.ring.as_mut().unwrap().room.number = 0;
+    w.map.ring.as_mut().unwrap().room.as_mut().unwrap().number = 0;
     assert!(w.drawn(t("home_map.list_offer")));
     w.click_words(t("home_map.join_list"));
     assert_eq!(w.map.take_ask(), Some(Ask::Place(Step::JoinList)));
     w.map.answered(String::new(), true);
-    let ring = w.map.ring.as_mut().unwrap();
-    (ring.room.number, ring.room.bunks_free) = (3, 1);
+    let room = w.map.ring.as_mut().unwrap().room.as_mut().unwrap();
+    (room.number, room.bunks_free) = (3, 1);
     assert!(w.drawn(t("home_map.bunk_free_now")) && w.drawn(t("home_map.take_bunk")));
     let ring = w.map.ring.as_mut().unwrap();
     let one = ring.st.iter().position(|s| *s == Standing::Taken).unwrap();
