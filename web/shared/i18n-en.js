@@ -13591,7 +13591,6 @@ window.HOS_I18N_EN = {
     "refused_again": "The server is busy; try again in a moment.",
     "refused_full": "No home of that kind is free on this ship right now.",
     "refused_holds_one": "You already have a home on this ship. Moving to another kind of home comes in a later update.",
-    "refused_no_home": "You have no home on this ship to move.",
     "refused_no_ship": "This server's ship did not load, so there is no home to choose.",
     "chosen": "Chosen: this is your home on this server now.",
     "choose": "Choose",

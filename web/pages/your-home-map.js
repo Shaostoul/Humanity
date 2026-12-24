@@ -516,7 +516,7 @@
   /** Why the server did not do it, in this site's words; one it has no words for as the server says it. */
   function refusedWords(msg) {
     if (msg.refused === 'too_soon') return i18n.tn('where_you_live.refused_too_soon', Math.max(1, waitSeconds()));
-    if (['not_a_home', 'taken', 'no_home', 'no_ship', 'full'].includes(msg.refused)) return i18n.t('where_you_live.refused_' + msg.refused);
+    if (['not_a_home', 'taken', 'no_ship', 'full'].includes(msg.refused)) return i18n.t('where_you_live.refused_' + msg.refused);
     return msg.refused !== 'again' && typeof msg.message === 'string' && msg.message ? msg.message : i18n.t('where_you_live.refused_again');
   }
 

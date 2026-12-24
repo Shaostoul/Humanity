@@ -111,7 +111,7 @@ test("Live here names the plot, and the page says the home is theirs", () => {
   assert.strictEqual(asked.type, "game_move_home");
   assert.ok(["r0-0-0", "r0-2-0"].includes(asked.plot), asked.plot);
   assert.strictEqual(p.button("home_map.live_here").disabled, true, "one thing at a time");
-  p.say(answer({ map: undefined, moved: true, wait_s: 60, plot: { id: asked.plot, kind: "homestead", start: "homestead" } }));
+  p.say(answer({ map: undefined, chose: true, moved: true, wait_s: 60, plot: { id: asked.plot, kind: "homestead", start: "homestead" } }));
   assert.ok(p.text().includes(word("home_map.state_mine")), p.text());
   assert.ok(!p.button("home_map.live_here"));
 });
