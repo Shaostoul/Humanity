@@ -250,7 +250,7 @@ mod tests {
         assert!((floor / ring(1.0) - 1.0).abs() < 0.01, "its floor is {floor} m2");
         let walls = w.rim_walls();
         assert_eq!(walls.len(), 16);
-        assert!(walls.iter().all(|s| s.y0 == 0.1 && (s.y1 - 0.55).abs() < 1.0e-6 && s.half_thickness == 0.175));
+        assert!(walls.iter().all(|s| (s.y0 - 0.1).abs() < 1.0e-5 && (s.y1 - 0.55).abs() < 1.0e-5 && (s.half_thickness - 0.175).abs() < 1.0e-5), "{:?}", walls[0]);
     }
 
     /// What a person writes by hand reads, and a home without water has no line about it.

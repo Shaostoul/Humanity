@@ -15,6 +15,8 @@ use super::pool::Grid;
 
 /// Water runs away where the ground falls by this much past what held it, and two floors less than this apart are one, metres.
 const STEP_M: f32 = 0.02;
+/// As wide as a tap's arm may be, metres.
+const ARM_M: f32 = 0.12;
 
 /// Where a pool ends.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -64,7 +66,7 @@ impl Basin {
     pub fn seen(corner: (f32, f32), cell_m: f32, n: usize, floor: Vec<f32>, over: &[f32]) -> Self {
         debug_assert!(floor.len() == n * n && over.len() == n * n);
         let mut b = Self { corner, cell_m, nx: n, nz: n, floor, edges: Vec::new(), start: n / 2 + n / 2 * n };
-        let mut seen = vec![false; n * n];
+        let (mut seen, mut raised) = (vec![false; n * n], vec![false; n * n]);
         seen[b.start] = true;
         let mut next = vec![b.start];
         while let Some(c) = next.pop() {
@@ -72,6 +74,7 @@ impl Basin {
                 let goes_on = over[o] > b.floor[o] && (over[o] - b.floor[c]).abs() <= 3.0 * cell_m + 0.005;
                 if goes_on {
                     b.floor[o] = over[o];
+                    raised[o] = true;
                 }
                 if goes_on || !seen[o] {
                     seen[o] = true;
@@ -79,6 +82,8 @@ impl Basin {
                 }
             }
         }
+        let hidden: Vec<bool> = (0..n * n).map(|c| over[c] > b.floor[c] && !raised[c]).collect();
+        b.under_arms(&hidden);
         let mut level = f32::MIN;
         for _ in 0..12 {
             let edge = b.edge_past(level);
@@ -87,6 +92,23 @@ impl Basin {
             level = high_m + STEP_M;
         }
         b
+    }
+
+    /// Where a tap's arm lies across a bowl's side one sees neither from above: the side goes on under it as it is on both
+    /// sides of it. `hidden`: whether something hangs over a cell.
+    fn under_arms(&mut self, hidden: &[bool]) {
+        let most = (ARM_M / self.cell_m).ceil() as isize;
+        let (nx, nz) = (self.nx as isize, self.nz as isize);
+        let past = |c: usize, (dx, dz): (isize, isize)| {
+            let (x, z) = ((c % self.nx) as isize, (c / self.nx) as isize);
+            (1..=most).map(|k| (x + k * dx, z + k * dz)).take_while(|(x, z)| (0..nx).contains(x) && (0..nz).contains(z)).map(|(x, z)| (x + z * nx) as usize).find(|c| !hidden[*c])
+        };
+        let higher = |c: usize| {
+            let across = [(1, 0), (0, 1)].into_iter().filter_map(|(x, z)| Some(self.floor[past(c, (x, z))?].min(self.floor[past(c, (-x, -z))?])));
+            across.fold(self.floor[c], f32::max)
+        };
+        let raised: Vec<(usize, f32)> = (0..self.floor.len()).filter(|c| hidden[*c]).map(|c| (c, higher(c))).collect();
+        raised.into_iter().for_each(|(c, high)| self.floor[c] = high);
     }
 
     /// What holds the water first.
