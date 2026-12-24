@@ -1320,6 +1320,28 @@ fn water_shade(
     // blocked by a single occluder.
     sun_shadow_f: f32,
 ) -> vec3<f32> {
+    return water_together(water_parts(albedo, n_geo, n_pert, view_dir, resolved, sun_shadow_f));
+}
+
+// The same light in its parts, for the sea that is drawn over a picture of what lies under and round it
+// (92-clear-water.wgsl).
+struct WaterParts {
+    // What the water sends back up of the daylight in it.
+    body: vec3<f32>,
+    // The sky along the mirrored ray, and the way of that ray.
+    sky: vec3<f32>,
+    mirrored: vec3<f32>,
+    // The Sun's glitter.
+    glint: vec3<f32>,
+    // How much of the light turns back at the surface.
+    turns_back: f32,
+}
+
+fn water_together(w: WaterParts) -> vec3<f32> {
+    return w.body * (1.0 - w.turns_back) + w.sky * w.turns_back + w.glint;
+}
+
+fn water_parts(albedo: vec3<f32>, n_geo: vec3<f32>, n_pert: vec3<f32>, view_dir: vec3<f32>, resolved: f32, sun_shadow_f: f32) -> WaterParts {
     let sun_l = normalize(body_sun_dir());
     // The camera's sun, or a sky body's own (Earth's sea seen from the Moon's
     // night side): body_sun in 80-fragment-shared.wgsl.
@@ -1363,6 +1385,96 @@ fn water_shade(
         reflect(-view_dir, n_pert),
         resolved,
     ));
+    let sky_term = water_sky_along(refl, n_geo, bsun, sun_l, day);
+    // And the light of the whole sky, which goes into the water as the Sun's does. (Until 2026-12-23 a
+    // trace that hung on no lamp or sky stood for it, and to eyes used to the night the sea glowed white.)
+    let sky_in = under_clouds(sky_level(), n_geo, g_shade) * (clamp(camera.light1_cone_inner.w, 0.0, 1.0) * camera_sky_here(n_geo));
+    let body = albedo * (bsun.rgb * (sun_i * day_facet / PI) * sun_shadow_f + sky_in);
+    let h = normalize(view_dir + sun_l);
+    // GLITTER WIDTH FROM THE WIND (v0.1055, operator: "the sun reflects but
+    // there is some weird hard lines"). WATER_SPEC_POWER is a fixed 900-power
+    // Blinn lobe - a 2.7 degree half-angle - evaluated on a normal field that is
+    // only piecewise-smooth, so the lobe is far narrower than the surface it
+    // samples and the highlight breaks into hard slivers along the interpolation
+    // seams. Cox and Munk measured the real thing: mean-square slope
+    // 0.003 + 0.00512 * U10, an effective roughness 3-5x wider than this lobe at
+    // any real wind. Widening it to the physical value removes the slivers AND
+    // makes the glitter path spread with the wind the way it does on a real sea.
+    // Wind comes from the sea state already in the uniform - no new plumbing.
+    let u10 = 2.0 + 13.0 * water_sea_state01();
+    let mss = 0.003 + 0.00512 * u10;
+    // SUBTRACTION FORM (increment 7a): Cox-Munk is the TOTAL slope
+    // variance, and n_pert already resolves the swell + texture part of it
+    // near the camera - so the lobe carries only what the normal does NOT
+    // resolve. resolved = 0 (orbit, backstop) keeps the full distribution;
+    // resolved = 1 leaves the ~15% capillary tail, tightening near-field
+    // glitter that the double-count used to wash wide. d_norm below makes
+    // the width change pure redistribution - no energy is added or lost.
+    let mss_lobe = mss * (1.0 - WATER_MSS_RESOLVED_FRAC * resolved);
+    // Blinn power equivalent to GGX alpha = sqrt(mss): p = 2/alpha^2 - 2.
+    let spec_p = max(2.0 / max(mss_lobe, 1.0e-4) - 2.0, 8.0);
+    // ── THE GLITTER BLOWOUT FIX (operator: "the ocean is getting blown
+    // out white and behaving very weird visually") ──
+    //
+    // The old term was `pow(dot,p) * GAIN` added RAW, and it had two
+    // independent errors that stacked:
+    //
+    // 1. NO FRESNEL. `f` weights the body and the sky mirror, but the
+    //    specular was added unweighted. Physically the glitter carries
+    //    the same Fresnel reflectance, which near the glint point is
+    //    only ~0.02 - so the term ran roughly FORTY TIMES too bright
+    //    exactly where the blowout appears.
+    // 2. NO ENERGY NORMALIZATION. A Blinn lobe must scale its peak by
+    //    (p + 2) / 2pi so that WIDENING the lobe redistributes energy
+    //    rather than adding it. With a fixed peak, total glitter energy
+    //    scaled as 1/mss - i.e. with the WIND. That is why this never
+    //    appeared on the probe rig and always appears in play: every rig
+    //    capture runs "Clear 20C 2 m/s" (p = 149, a 1.6 degree cap, the
+    //    8 px white dot visible in old orbital captures), while live
+    //    weather at 10-15 m/s drops p to 35-23, growing the saturated
+    //    cap 2-2.4x in radius and 4-6x in energy until a quarter of the
+    //    visible disc is clipped pure white.
+    //
+    // Now a proper normalized microfacet lobe: widening with the wind
+    // spreads the glitter path without brightening it, which is what a
+    // real sea does. WATER_SPEC_GAIN stays the single artistic scalar.
+    let d_norm = (spec_p + 2.0) / (2.0 * PI);
+    let f_h = WATER_F0 + (1.0 - WATER_F0)
+        * pow(1.0 - max(dot(view_dir, h), 0.0), 5.0);
+    // The 1/(4 n_l n_v) microfacet denominator must be BOUNDED. A real
+    // Cook-Torrance carries a geometry/shadowing term that suppresses
+    // grazing angles; without one, n_v -> 0 at the horizon amplifies the
+    // lobe without limit - which is where the operator saw banding
+    // across the water near the horizon. Clamping the product caps the
+    // amplification at 5x and stands in for the missing G term.
+    let n_l = max(dot(n_geo, sun_l), 0.0);
+    let n_v = max(dot(n_geo, view_dir), 0.0);
+    let denom = 4.0 * max(n_l * n_v, 0.05);
+    let sparkle = d_norm * pow(max(dot(n_pert, h), 0.0), spec_p) / denom;
+    // The anchor keeps a tight glint on the geometric normal; it rides
+    // the same normalization so it cannot clip on its own either. Gated by
+    // `resolved` (increment 7a): it exists to give the NEAR field a hot
+    // core inside the wide glitter path - at orbit a 220-power lobe is far
+    // narrower than the pixel footprint warrants, and evaluated on
+    // interpolated mesh normals it can only print the vertex lattice.
+    let anchor_p = 220.0;
+    let anchor = ((anchor_p + 2.0) / (2.0 * PI))
+        * pow(max(dot(n_geo, h), 0.0), anchor_p) / denom * (0.06 * resolved);
+    let spec = bsun.rgb * sun_i * WATER_SPEC_GAIN * f_h
+        * (sparkle + anchor) * day * sun_shadow_f;
+    var out: WaterParts;
+    out.body = body;
+    out.sky = sky_term;
+    out.mirrored = refl;
+    out.glint = spec;
+    out.turns_back = f;
+    return out;
+}
+
+// The sky as the water shows it along `refl`, straight up being `n_geo`: with its clouds, and the weather
+// between.
+fn water_sky_along(refl: vec3<f32>, n_geo: vec3<f32>, bsun: vec4<f32>, sun_l: vec3<f32>, day: f32) -> vec3<f32> {
+    let sun_i = bsun.w;
     let elev = clamp(dot(refl, n_geo), 0.0, 1.0);
     // Reflected-sky ramp, SATURATED toward ocean blue (v0.819): the old
     // near-white horizon (0.62,0.7,0.8) made every grazing wave crest flash
@@ -1451,82 +1563,6 @@ fn water_shade(
         );
         sky_term = mix(sky_term, fog_rgb_w, w_fog_w);
     }
-    // And the light of the whole sky, which goes into the water as the Sun's does. (Until 2026-12-23 a
-    // trace that hung on no lamp or sky stood for it, and to eyes used to the night the sea glowed white.)
-    let sky_in = under_clouds(sky_level(), n_geo, g_shade) * (clamp(camera.light1_cone_inner.w, 0.0, 1.0) * camera_sky_here(n_geo));
-    let body = albedo * (bsun.rgb * (sun_i * day_facet / PI) * sun_shadow_f + sky_in);
-    let h = normalize(view_dir + sun_l);
-    // GLITTER WIDTH FROM THE WIND (v0.1055, operator: "the sun reflects but
-    // there is some weird hard lines"). WATER_SPEC_POWER is a fixed 900-power
-    // Blinn lobe - a 2.7 degree half-angle - evaluated on a normal field that is
-    // only piecewise-smooth, so the lobe is far narrower than the surface it
-    // samples and the highlight breaks into hard slivers along the interpolation
-    // seams. Cox and Munk measured the real thing: mean-square slope
-    // 0.003 + 0.00512 * U10, an effective roughness 3-5x wider than this lobe at
-    // any real wind. Widening it to the physical value removes the slivers AND
-    // makes the glitter path spread with the wind the way it does on a real sea.
-    // Wind comes from the sea state already in the uniform - no new plumbing.
-    let u10 = 2.0 + 13.0 * water_sea_state01();
-    let mss = 0.003 + 0.00512 * u10;
-    // SUBTRACTION FORM (increment 7a): Cox-Munk is the TOTAL slope
-    // variance, and n_pert already resolves the swell + texture part of it
-    // near the camera - so the lobe carries only what the normal does NOT
-    // resolve. resolved = 0 (orbit, backstop) keeps the full distribution;
-    // resolved = 1 leaves the ~15% capillary tail, tightening near-field
-    // glitter that the double-count used to wash wide. d_norm below makes
-    // the width change pure redistribution - no energy is added or lost.
-    let mss_lobe = mss * (1.0 - WATER_MSS_RESOLVED_FRAC * resolved);
-    // Blinn power equivalent to GGX alpha = sqrt(mss): p = 2/alpha^2 - 2.
-    let spec_p = max(2.0 / max(mss_lobe, 1.0e-4) - 2.0, 8.0);
-    // ── THE GLITTER BLOWOUT FIX (operator: "the ocean is getting blown
-    // out white and behaving very weird visually") ──
-    //
-    // The old term was `pow(dot,p) * GAIN` added RAW, and it had two
-    // independent errors that stacked:
-    //
-    // 1. NO FRESNEL. `f` weights the body and the sky mirror, but the
-    //    specular was added unweighted. Physically the glitter carries
-    //    the same Fresnel reflectance, which near the glint point is
-    //    only ~0.02 - so the term ran roughly FORTY TIMES too bright
-    //    exactly where the blowout appears.
-    // 2. NO ENERGY NORMALIZATION. A Blinn lobe must scale its peak by
-    //    (p + 2) / 2pi so that WIDENING the lobe redistributes energy
-    //    rather than adding it. With a fixed peak, total glitter energy
-    //    scaled as 1/mss - i.e. with the WIND. That is why this never
-    //    appeared on the probe rig and always appears in play: every rig
-    //    capture runs "Clear 20C 2 m/s" (p = 149, a 1.6 degree cap, the
-    //    8 px white dot visible in old orbital captures), while live
-    //    weather at 10-15 m/s drops p to 35-23, growing the saturated
-    //    cap 2-2.4x in radius and 4-6x in energy until a quarter of the
-    //    visible disc is clipped pure white.
-    //
-    // Now a proper normalized microfacet lobe: widening with the wind
-    // spreads the glitter path without brightening it, which is what a
-    // real sea does. WATER_SPEC_GAIN stays the single artistic scalar.
-    let d_norm = (spec_p + 2.0) / (2.0 * PI);
-    let f_h = WATER_F0 + (1.0 - WATER_F0)
-        * pow(1.0 - max(dot(view_dir, h), 0.0), 5.0);
-    // The 1/(4 n_l n_v) microfacet denominator must be BOUNDED. A real
-    // Cook-Torrance carries a geometry/shadowing term that suppresses
-    // grazing angles; without one, n_v -> 0 at the horizon amplifies the
-    // lobe without limit - which is where the operator saw banding
-    // across the water near the horizon. Clamping the product caps the
-    // amplification at 5x and stands in for the missing G term.
-    let n_l = max(dot(n_geo, sun_l), 0.0);
-    let n_v = max(dot(n_geo, view_dir), 0.0);
-    let denom = 4.0 * max(n_l * n_v, 0.05);
-    let sparkle = d_norm * pow(max(dot(n_pert, h), 0.0), spec_p) / denom;
-    // The anchor keeps a tight glint on the geometric normal; it rides
-    // the same normalization so it cannot clip on its own either. Gated by
-    // `resolved` (increment 7a): it exists to give the NEAR field a hot
-    // core inside the wide glitter path - at orbit a 220-power lobe is far
-    // narrower than the pixel footprint warrants, and evaluated on
-    // interpolated mesh normals it can only print the vertex lattice.
-    let anchor_p = 220.0;
-    let anchor = ((anchor_p + 2.0) / (2.0 * PI))
-        * pow(max(dot(n_geo, h), 0.0), anchor_p) / denom * (0.06 * resolved);
-    let spec = bsun.rgb * sun_i * WATER_SPEC_GAIN * f_h
-        * (sparkle + anchor) * day * sun_shadow_f;
-    return body * (1.0 - f) + sky_term * f + spec;
+    return sky_term;
 }
 

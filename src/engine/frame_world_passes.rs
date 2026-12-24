@@ -304,7 +304,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                         .map(|d| (Vec3::new(fb[0], fb[1], fb[2]), (d.radius * (1.0 + d.atmosphere_scale.max(0.005) as f64 * 2.0)) as f32));
                     if let Some(f) = gpu!(state).renderer.sun_frame.as_mut() {
                         f.air = los;
-                        f.cloud = (-4.0 * sca).exp();
+                        // And by the horizon at sea level: the ground hides the disc by depth, the sea does
+                        // not (it is drawn later, renderer/clear_water.rs).
+                        f.cloud = (-4.0 * sca).exp() * clear;
                         // Out of the picture nothing measures it; the hull round the camera is in its way.
                         f.off_screen = if state.aboard_station { 0.0 } else { clear };
                         f.air_top = air_top;
@@ -396,6 +398,11 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     gpu!(state).renderer.surface_relief.level = state.gui_state.prefs.settings.surface_relief.clone();
                 }
                 state.camera.relief = gpu!(state).renderer.surface_relief.camera_rows();
+                // The sea near the eye (renderer/clear_water.rs).
+                if gpu!(state).renderer.clear_water.level != state.gui_state.prefs.settings.clear_water {
+                    gpu!(state).renderer.clear_water.level = state.gui_state.prefs.settings.clear_water.clone();
+                }
+                state.camera.sea = gpu!(state).renderer.clear_water.here();
                 // Anti-aliasing and its sharpening (renderer/taa.rs).
                 if gpu!(state).renderer.taa.mode != state.gui_state.prefs.settings.anti_aliasing {
                     gpu!(state).renderer.taa.mode = state.gui_state.prefs.settings.anti_aliasing.clone();
@@ -562,6 +569,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // pixels: the sway's amplitude floor is wind-independent, so the wind pin alone
                 // cannot freeze a canopy. tests/rig_pin_lint.rs requires the pin AT every call
                 // site of this function, which is why it is written out here rather than hoisted.
+                let inside_air = gpu!(state).renderer.water_depth_write;
+                gpu!(state).renderer.arm_clear_water(&state.camera, inside_air);
                 let (cloud_ground, ground_at, ocean_at) = (cloud_ground_params(state), ground_anchor(state), ocean_anchor256(state));
                 gpu!(state).renderer.render_celestial_onto(&state.camera, &f.celestial_objects, &f.celestial_transparent, sun_dir_f, state.anim_clock_pin.unwrap_or_else(|| state.start_time.elapsed().as_secs_f32()), cloud_ground, ground_at, ocean_at, &view);
                 // Pass 1.55: how much of the Sun's disc this view can
@@ -583,7 +592,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 gpu!(state).renderer.render_godrays_onto(&state.camera, sun_dir_f, &view, godray);
                 // Pass 1.8: how far off a planet's ground is, before the scene pass clears its depth, for the near
                 // shade and the air in front of it (renderer/view_distance.rs).
-                let on_ground = state.gui_state.world.surface_altitude_m.is_some_and(|m| m < 2_000.0);
+                let on_ground = state.gui_state.world.surface_altitude_m.is_some_and(|m| m < 2_000.0) || gpu!(state).renderer.clear_water.armed();
                 gpu!(state).renderer.read_ground_distance(&state.camera, on_ground);
                 // Pass 2: Scene objects (LoadOp::Load preserves stars + bodies). The home's lists
                 // were put where the home is drawn at Pass 0.84.
@@ -622,6 +631,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // one stands on another, over everything that is not see-through.
                 gpu!(state).renderer.view_distance_scene(&state.camera);
                 gpu!(state).renderer.render_near_shade_onto(&state.camera, &view);
+                // Pass 2.2: THE SEA near the eye (renderer/clear_water.rs), over everything it bends and mirrors.
+                gpu!(state).renderer.render_clear_water_onto(&view);
                 // Pass 2.5: transparent surfaces (glass windows) blended over
                 // the opaque scene so you can see through them. (v0.456)
                 gpu!(state).renderer.render_transparent_onto(&state.camera, &f.transparent_objects, &view, main_view);

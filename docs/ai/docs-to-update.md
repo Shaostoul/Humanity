@@ -27,6 +27,14 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, a sea you can look into
+
+What a person sees: near the shore the bottom shows through the water with a net of light on it, the shore and boats
+stand in its mirror, and under water daylight fades with depth, red first. Settings > Graphics > "Water surface":
+Full, Simplified or Off. For modders: `data/water/clear_water.ron`. Updated in the commit: FEATURES.md, ocean.md,
+quest-chains.md, render-frame.md, renderer-roadmap.md, water-rendering.md. Out of date: a guide on swimming or diving
+in the game that says how it looks under water.
+
 ### 2026-12-23, grass parts round feet
 
 What a person sees: it leans away from whoever walks through it, springs back, and keeps a path for some minutes. It

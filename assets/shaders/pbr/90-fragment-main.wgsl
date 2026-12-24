@@ -213,7 +213,9 @@ fn underwater_apply(color_in: vec3<f32>, world_pos: vec3<f32>, on_surface: bool)
     if (sea_r <= 1.0) {
         return color_in;
     }
-    let h_cam = length(camera.view_pos.xyz - sea_c) - sea_r;
+    // Near the sea the heights are the ones worked out in 64 bits (sea_depth, 92-clear-water.wgsl).
+    let near_sea = camera.sea_more.z > 0.5 && abs(camera.sea.w) < 20000.0;
+    let h_cam = select(length(camera.view_pos.xyz - sea_c) - sea_r, camera.sea.w, near_sea);
     // ── A SURFACE FRAGMENT HAS ZERO DEPTH BY CONSTRUCTION ──
     // The height test above measures against the MEAN sea sphere, but the drawn
     // water surface is not that sphere: vs_main displaces every shell vertex by
@@ -240,7 +242,7 @@ fn underwater_apply(color_in: vec3<f32>, world_pos: vec3<f32>, on_surface: bool)
     // quantization noise even for a fragment exactly at sea level (the
     // documented planet-scale f32 class), which alone was enough to tip a
     // sea-level fragment into "submerged" at random.
-    var h_frag = length(world_pos - sea_c) - sea_r;
+    var h_frag = select(length(world_pos - sea_c) - sea_r, -sea_depth(world_pos), near_sea);
     if (on_surface) {
         h_frag = max(h_frag, 0.0);
     }
@@ -315,8 +317,18 @@ fn underwater_apply(color_in: vec3<f32>, world_pos: vec3<f32>, on_surface: bool)
     // shut with the Sun's own light, so at dusk the shallows went black under a
     // bright sky; now it asks whether the camera's sky is the one over them.
     let up_here = normalize(world_pos - sea_c);
-    let inscatter = vec3<f32>(0.010, 0.0375, 0.069) * open_air_level(up_here) * camera_sky_here(up_here);
-    return color_in * t + inscatter * (vec3<f32>(1.0) - t);
+    //
+    // And the day fails with depth (2026-12-23): the light that is scattered to the eye at each metre of the way
+    // is what is left of the day at that metre's own depth, exp(-sigma * depth). Added up along a way that starts
+    // at depth `from_h` and goes down `falls` metres for each metre: exp(-sigma from_h) * (1 - exp(-x d)) / x
+    // with x = sigma (1 + falls). Twice the colour, since straight down from the surface that sum is half of it
+    // and that is where the colour was chosen. Until then the water shone as brightly 4,000 m down as at the top,
+    // and a wash over the whole screen hid it.
+    let from_h = max(-h_cam, 0.0);
+    let falls = clamp((max(-h_frag, 0.0) - from_h) / d, -1.0, 1.0);
+    let x = sigma * (1.0 + falls) * d;
+    let summed = select((1.0 - exp(-x)) / max(x, vec3<f32>(1.0e-3)), 1.0 - 0.5 * x, x < vec3<f32>(1.0e-3)) * d;
+    return color_in * t + 2.0 * sea_own_light(up_here) * exp(-sigma * from_h) * sigma * summed;
 }
 
 // ── Planetary ocean shell (material type 16, v0.876 real-water Stage 1) ──
@@ -395,7 +407,18 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
     // Shallow water is turquoise: the column is too thin to absorb the
     // seabed's warmth, so mix toward a bright green-blue over the first
     // ~9 m of depth.
+    // Near the eye the sea is clear and its bottom is seen, lit through the water, so it needs no such colour
+    // (`open`, 92-clear-water.wgsl).
+    var open = deep;
     deep = mix(vec3<f32>(0.075, 0.30, 0.30), deep, smoothstep(0.4, 9.0, depth_m));
+    let from_below = dot(n_geo, view_dir) < 0.0;
+    if (sea_has_picture()) {
+        // Something stands in front of this piece of sea: the ground, a hull, a swimmer.
+        let here = sea_on_screen(in.world_position);
+        if (sea_far_at(here.xy) < here.z) { discard; }
+        // The calm layer under the waves hides their gaps from above; from below it would hide the waves.
+        if (material.params.x > 0.5 && from_below) { discard; }
+    }
     // FLAT BACKSTOP shell (v0.1019, params.x = the metallic-slot flag): the
     // coarse deep layer under the wave shell. Body color + regional hue
     // only - no waves, no foam, no texture taps; near-opaque so tears in
@@ -505,6 +528,7 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
     // stepping.
     deep = mix(deep, greener, smoothstep(0.35, 0.85, sea_var));
     deep = deep * (0.9 + 0.25 * sea_var);
+    open = mix(open, greener, smoothstep(0.35, 0.85, sea_var)) * (0.9 + 0.25 * sea_var);
     // STORM SEAS (v0.906, operator: "let's see how very stormy seas would
     // look, white caps if possible"): the same live MODIS weather field
     // the sky draws doubles as sea state - under real storm cloud the
@@ -533,6 +557,7 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
     // Storm water body darkens toward slate (reference: storm seas read
     // dark blue-grey under the cloud deck, not bright blue).
     deep = mix(deep, vec3<f32>(0.012, 0.030, 0.048), sea_state * 0.6);
+    open = mix(open, vec3<f32>(0.012, 0.030, 0.048), sea_state * 0.6);
     // Waves die in the shallows (v0.917): amplitude drains over the last
     // ~7 m of depth, so surf zones read calm-lapping instead of open-sea
     // chop running aground.
@@ -686,7 +711,11 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
         n_pert = normalize((obj_model() * vec4<f32>(n_pert_local, 0.0)).xyz);
     }
     let wsun_ndl = dot(n_geo, normalize(camera.sun_direction.xyz));
-    var rgb = water_shade(
+    let pictured = sea_has_picture();
+    if (pictured && from_below) {
+        return vec4<f32>(sea_from_below(in.world_position, in.clip_position.xy, n_geo, n_pert, view_dir), 1.0);
+    }
+    let parts = water_parts(
         deep,
         n_geo,
         n_pert,
@@ -698,6 +727,7 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
         presence * tex_reach,
         sun_shadow(in.world_position, wsun_ndl),
     );
+    var rgb = water_together(parts);
     // Foam is scattered froth - and froth is DIFFUSE, so it is SUNLIT like
     // everything else (v0.914, operator: "the ocean in night time is
     // bright white, almost like it is glowing" - the old constant foam
@@ -768,6 +798,10 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
     // `true`: same rule as the backstop above - the wave shell IS the interface.
     let rgb_aer =
         underwater_apply(aerial_apply(rgb, in.world_position), in.world_position, true);
+    if (pictured) {
+        return vec4<f32>(sea_surface(in.world_position, in.clip_position.xy, n_geo, n_pert, view_dir, parts,
+            open / max(deep, vec3<f32>(1.0e-4)), clamp(foam, 0.0, 0.5), foam_col, light_seen(rgb_aer), alpha), 1.0);
+    }
     return vec4<f32>(light_seen(rgb_aer), alpha);
 }
 
@@ -2088,6 +2122,8 @@ fn fs_terrain(in: VertexOutput) -> FragOut {
             // Raw imagery BEFORE any detail modulation: the material
             // classifier below reads the photo's own color, not the
             // noise-modulated result.
+            // Under the sea the picture of the Earth from space shows the water, not the floor.
+            albedo = sea_floor(albedo, in.world_position, pt_far(in.world_position), footprint);
             let img = albedo;
             albedo = albedo * land_detail_factor(dir, r_render, footprint);
             // Sub-8 m micro texture (v0.902, operator: "textures for the

@@ -218,8 +218,8 @@ pub struct WorldArea {
     pub carry: humanity_systems::encumbrance::CarryState,
     /// Current mouse-wheel speed gear shown next to the altitude.
     pub surface_speed_mult: f32,
-    /// Camera is below the sea surface (v0.903 diving): the GUI paints the
-    /// underwater tint and the HUD can show depth.
+    /// Camera is below the sea surface (v0.903 diving): the HUD shows how
+    /// deep.
     pub underwater: bool,
     /// World-space offset the scene pass applies to home content (the
     /// orbital station ride, v0.881). Labels/nameplates must project with

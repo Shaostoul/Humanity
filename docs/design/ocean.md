@@ -57,7 +57,8 @@ cosine trains rather than Gerstner waves)
   where the mask says water (reuses the terrain quadtree/skirt machinery).
 - Gerstner wave displacement in the shader; the SAME function on CPU.
 - Player: below `wave_height` = submerged -> buoyancy toward the surface,
-  swim controls (slower, damped), camera underwater tint + fog.
+  swim controls (slower, damped), camera underwater tint + fog (the tint gave way to light that fails with depth on
+  2026-12-23, [water-rendering.md](water-rendering.md) 2.5).
 
 **Stage 2 - things float** (NOT BUILT as of 2026-12-11: the player floats and
 swims; no vehicle, ship or debris buoyancy was found in the code)

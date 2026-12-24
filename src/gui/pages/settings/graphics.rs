@@ -474,6 +474,26 @@ fn draw_surface_relief(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, h
     graphics_hint(ui, theme, hint, "surface_relief");
 }
 
+/// Water surface (2026-12-23, renderer/clear_water.rs, docs/design/water-rendering.md section 2.7): whether the sea
+/// near the eye bends and mirrors what is there.
+fn draw_clear_water(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
+    use crate::gui::widgets::Hint;
+    ui.label(RichText::new(t("graphics.clear_water")).color(theme.text_secondary()).strong());
+    crate::gui::widgets::fitted_grid("clear_water_levels", 2, ui).show(ui, |ui| {
+        for level in crate::renderer::clear_water::levels() {
+            let sel = state.prefs.settings.clear_water == level.id;
+            let name = t_dyn(&format!("graphics.clear_water_choice.{}", level.id));
+            if ui.selectable_label(sel, RichText::new(name).size(theme.font_size_small)).hint("graphics.clear_water_level_hint").clicked() && !sel {
+                state.prefs.settings.clear_water = level.id.clone();
+                state.prefs.settings_dirty = true;
+            }
+            muted(ui, theme, t_dyn(&format!("graphics.clear_water_level.{}", level.id)));
+            ui.end_row();
+        }
+    });
+    graphics_hint(ui, theme, hint, "clear_water");
+}
+
 /// Light in the air (2026-12-23, renderer/lit_air.rs, docs/design/lit-air.md): how finely dust, fog and smoke
 /// that hold light are worked out, and how far off.
 fn draw_lit_air(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
@@ -952,6 +972,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         draw_surface_marks(ui, theme, state, hint);
         draw_near_shade(ui, theme, state, hint);
         draw_surface_relief(ui, theme, state, hint);
+        draw_clear_water(ui, theme, state, hint);
         draw_lit_air(ui, theme, state, hint);
         if widgets::labeled_slider(ui, theme, t("graphics.shadow_strength"), &mut state.prefs.settings.shadow_strength, 0.0..=1.0) {
             state.prefs.settings_dirty = true;

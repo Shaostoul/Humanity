@@ -562,9 +562,9 @@ mod sky_body_tests {
         assert!(tail.contains("bsun.rgb, bsun.w"), "frag_tail does not light with body_sun()");
         assert!(tail.contains("if (!is_sky_body())") && tail.contains("aerial_apply(color, in.world_position)"), "a sky body still takes the near-scene haze");
         let water = read("20-surface-detail.wgsl");
-        let shade = water.split("fn water_shade(").nth(1).expect("water_shade");
+        let shade = water.split("fn water_parts(").nth(1).expect("water_parts");
         let shade = &shade[..shade.find("\n}").unwrap_or(shade.len())];
-        assert!(shade.contains("body_sun()") && !shade.contains("camera.sun_color") && !shade.contains("camera.sun_direction.w"), "water_shade still reads the camera's sun");
+        assert!(shade.contains("body_sun()") && !shade.contains("camera.sun_color") && !shade.contains("camera.sun_direction.w"), "water_parts still reads the camera's sun");
         let main = read("90-fragment-main.wgsl");
         assert!(!main.contains("let old_glint = camera.sun_color.rgb * camera.sun_direction.w"), "the type-12 ocean glint still reads the camera's sun");
     }

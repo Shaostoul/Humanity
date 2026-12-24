@@ -207,7 +207,7 @@ impl Renderer {
     pub fn read_ground_distance(&mut self, camera: &Camera, ground: bool) {
         let (shade, air) = (self.near_shade_wanted(), self.lit_air_wanted());
         let mut v = std::mem::take(&mut self.view_distance);
-        v.wanted = shade || air;
+        v.wanted = shade || air || self.clear_water.armed();
         v.ready = false;
         v.ground = false;
         if v.begin(&self.device, camera, self.depth_size()) && ground {

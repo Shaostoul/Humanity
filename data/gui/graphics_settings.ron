@@ -79,6 +79,9 @@
         "gpu.exposure": "graphics.pass.exposure",
         "gpu.view_distance": "graphics.pass.view_distance",
         "vram.view_distance": "graphics.pass.view_distance",
+        "gpu.scene_copy": "graphics.pass.scene_copy",
+        "gpu.clear_water": "graphics.pass.clear_water",
+        "vram.clear_water": "graphics.pass.clear_water",
         "gpu.near_shade": "graphics.pass.near_shade",
         "gpu.near_shade_over": "graphics.pass.near_shade",
         "vram.near_shade": "graphics.pass.near_shade",
@@ -177,6 +180,8 @@
         // The near shade (2026-12-23, renderer/near_shade.rs): how far off everything is, the answers and laying them
         // over the picture, all measured. The air below reads the same distances.
         (id: "near_shade", cost: [Gpu(["gpu.view_distance", "gpu.near_shade", "gpu.near_shade_over"]), Memory(["vram.near_shade", "vram.view_distance"])]),
+        // Water surface (2026-12-23, renderer/clear_water.rs): a copy of the scene, then the sea over it.
+        (id: "clear_water", cost: [Gpu(["gpu.scene_copy", "gpu.clear_water"]), Memory(["vram.clear_water"])]),
         // Surface relief (2026-12-23, renderer/surface_relief.rs): worked out inside the ground's and the scene's own
         // shading.
         (id: "surface_relief", cost: [Shares(["gpu.celestial", "gpu.scene"])]),

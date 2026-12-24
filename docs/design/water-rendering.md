@@ -3,14 +3,16 @@
 **Checked against the data 2026-12-21:** Agartha's lines (2.6, the known gaps) follow
 `data/planets/agartha.ron`, a desert since 2026-12-20; the rest stands as of the status below.
 
-**Status (2026-12-11):** Built: Earth's connected oceans as two shells of their own (v0.876,
+**Checked against the code 2026-12-23:** 2.4, 2.5, 2.7 and the known gaps, with clear water near the eye.
+
+**Status (2026-12-23):** Built: Earth's connected oceans as two shells of their own (v0.876,
 2026-07-17), waves that move the surface from six height trains (the default) or from a two-cascade
 ocean spectrum (Settings > Graphics > Experimental > "Ocean wave spectrum (experimental)", off by
 default; increments 1, 2, 3a and 3b' of [water-fft.md](water-fft.md) shipped 2026-07-28/29), sun
 glint, a sky mirror read from the real sky, whitecaps, depth colour at the shore, diving and the
 underwater view (v0.903, 2026-07-19), and analytic ocean disaster waves that only a dev pin starts
-(v0.1238-v0.1241, 2026-08-28). Not built: reflections of the scene or refraction of the seabed
-through the surface, sideways (choppy) motion of the waves, the spectrum on the GPU, breaking waves
+(v0.1238-v0.1241, 2026-08-28), and near the eye water you can look into, that bends and mirrors what
+is there (2.7, 2026-12-23). Not built: sideways (choppy) motion of the waves, the spectrum on the GPU, breaking waves
 at the shore, rivers that fall downstream, and a sea on any world but Earth.
 
 **Code:** `src/engine/frame_water.rs` (the two shells), `crates/humanity-terrain/src/water_patches.rs`
@@ -18,8 +20,9 @@ at the shore, rivers that fall downstream, and a sea on any world but Earth.
 `crates/humanity-terrain/src/ocean_fft.rs` (the spectrum), `crates/humanity-terrain/src/ocean_events.rs`
 (disaster waves), `crates/humanity-terrain/src/ocean_mask.rs` (where the sea is), `src/renderer/water.rs`
 (shading constants and tests), `assets/shaders/pbr/00-bindings-vertex.wgsl` (wave height),
-`20-surface-detail.wgsl` (`water_shade`), `90-fragment-main.wgsl` (`ocean_shell`, `fs_water`,
-`underwater_apply`). **Data:** `data/planets/earth_ocean_mask.bin`, `data/planets/earth.ron`
+`20-surface-detail.wgsl` (`water_parts`, `water_shade`), `90-fragment-main.wgsl` (`ocean_shell`,
+`fs_water`, `underwater_apply`); near the eye `src/renderer/clear_water.rs`, `src/renderer/scene_copy.rs`
+and `92-clear-water.wgsl`. **Data:** `data/water/clear_water.ron`, `data/planets/earth_ocean_mask.bin`, `data/planets/earth.ron`
 (`has_water`), `data/gui/graphics_settings.ron`. **Related:** [ocean.md](ocean.md) (the 2026-07-17
 plan for real oceans), [water-fft.md](water-fft.md) (the spectrum plan and its increments),
 [weather-water-roadmap.md](weather-water-roadmap.md), [planet-terrain.md](planet-terrain.md) (the
@@ -139,12 +142,12 @@ weather (rung 3) is not built.
   `00-bindings-vertex.wgsl:1209`). The shading slopes are a separate table from the height trains:
   `WAVE1..6` in `20-surface-detail.wgsl:170-193` (2000/850/360/150/80/50 m), mirrored in
   `src/renderer/water.rs` as `WAVE_OCTAVES`, of which only the first three are summed today.
-- **Colour.** Deep water is a dark blue; water shallower than about 9 m turns turquoise, read from
-  the baked depth; the shore is de-terraced where cells are coarse; a regional hue varies the open
+- **Colour.** Deep water is a dark blue; seen from afar, water shallower than about 9 m turns
+  turquoise, read from the baked depth (near the eye the bottom itself shows, 2.7); the shore is de-terraced where cells are coarse; a regional hue varies the open
   sea.
 - **Sea state.** Storm cells from the live weather map (or the wind pad and pins) raise the slopes
   and whitecaps locally; the spectrum's foam follows Monahan's whitecap coverage law (v0.1051).
-- **Light.** `water_shade` (`20-surface-detail.wgsl:1296`): per-facet diffuse (v0.1054), the sun
+- **Light.** `water_parts` (`20-surface-detail.wgsl`), whose parts `water_shade` adds up: per-facet diffuse (v0.1054), the sun
   shadow (v0.1057), a Cox-Munk glint lobe (the statistical model of sun sparkle on a rough sea), and
   a sky mirror read from the sky-view table the sky itself uses (`sky_at`, `08-sky-light.wgsl`; v0.1055,
   in real units since 2026-12-22). It then goes through the shared ending (`frag_tail`) for aerial haze (see [lighting.md](lighting.md)).
@@ -154,11 +157,20 @@ weather (rung 3) is not built.
 Diving shipped in v0.903: the ocean is enterable down to the Marianas trench, swimming is the move
 mode below the surface (`frame_planet_walk.rs`), and swimming distance trains the "swim" skill. Each
 ray is tested against the sea sphere (`sea_sphere`, cleared each frame in `frame_sky.rs` and set
-by `frame_water.rs:149` while the shells draw; v0.1061), and
-`underwater_apply` (`90-fragment-main.wgsl:252`) applies the water's absorption: at "Underwater
-clarity" 0 red is gone within a few metres, then green, so the world turns blue and then black with
-depth; 1 keeps the old unlimited view. The refraction cap in `water.rs` (test
-`refraction_caps_the_wet_leg_of_a_grazing_entry`) stops a grazing view from piling up absorption.
+by `frame_water.rs` while the shells draw; v0.1061). Two things happen to light there, at every pixel
+and whatever the settings (both since 2026-12-23; until then a blue wash over the whole screen stood in
+for the second, and a lamp in your hand turned as blue as the sea):
+
+- **On its way to the eye** (`underwater_apply`, `90-fragment-main.wgsl`) the water takes red within a few
+  metres, then green, and adds the light it scatters back. That light is the day's, so it fails with the
+  depth of each stretch of the way: the sum along the ray is exact, not stepped.
+- **On its way down** (`day_under`, `92-clear-water.wgsl`) the Sun's light and the sky's lose the same
+  colours over the depth they came through, less what turned back at the surface. A lamp's do not: at
+  twenty metres a torch is the only thing that still shows red.
+
+"Underwater clarity" scales what the water takes; 1 keeps the old unlimited view. The refraction cap in
+`water.rs` (test `refraction_caps_the_wet_leg_of_a_grazing_entry`) stops a grazing view from piling up
+absorption. The number at the top of the screen says how deep you are.
 
 ### 2.6 The sea without shells, and lakes
 
@@ -172,6 +184,49 @@ depth; 1 keeps the old unlimited view. The refraction cap in `water.rs` (test
   flat sheet at its lowest shore point (`RegionMeshKind::WaterInland`), drawn with an ordinary
   dark blue-green material (`map_meshes.rs:169`), not the ocean shading, so a lake has no waves. The
   ocean mask has no lake class yet (`ocean_mask.rs:205`).
+
+### 2.7 Clear water near the eye (2026-12-23)
+
+Up to two kilometres above a sea, its patches are not drawn with the planet. They are drawn after everything
+that is not see-through (the ground, the home, people, furniture), with a picture of all that at hand:
+`scene_copy.rs` copies the light, and in alpha how many metres ahead of the eye each pixel is. That is what
+lets the water show what is in it, and what stands in it be cut by it.
+
+- **Bending.** The line of sight turns at the wave it meets, by Snell's law for water (1.333). Where it goes
+  on depends on how far down the bottom is, which is only known once it is found: the first guess takes the
+  bottom straight behind as level, and two looks at the picture correct it. What stands in front of the water
+  is never drawn in it.
+- **Mirroring.** How much of the light turns back is the angle's (Schlick 1994): 2 of 100 straight down, all
+  of it along the surface. The mirrored line is followed across the picture in 22 growing steps, then halved
+  five times to the place it meets. Where it leaves the picture or meets nothing, the sky's own table answers.
+- **From below** the world above stands in one bright circle, 48.6 degrees round straight up. Outside it no
+  light gets out, and the surface mirrors the bottom and the deep.
+- **The net of light.** Each wave is a lens. How bright a place on the bottom is follows from how much the
+  bend has squeezed the patch of surface its light came through, taken from the same wave pattern the surface
+  shows, so the net moves with the waves. It moves light and makes none: its mean is 1. It fades out below
+  about 14 metres.
+- **The bottom.** The Earth's picture from space shows water there, so near the eye the shelf is sand, with
+  dark beds of weed where there is light for them, and mud further down. Nothing settles on it: no snow, no
+  puddles. These colours are judged by eye.
+- **Goes over.** From one kilometre to 1.9 the near sea turns into the one seen from afar, so nothing pops. A
+  mirror's picture, a camera screen and a map tile always draw the sea from afar.
+
+The water has a depth picture of its own, in which waves hide each other. Heights over the sea are worked out
+in 64 bits on the processor and handed over as one number (`camera.sea`): two lengths of 6,400 km taken from
+each other in 32 bits are half a metre out.
+
+**Settings.** Settings > Graphics > Water surface: Full, Simplified (bends, and mirrors only the sky; no net)
+and Off (the veil it was). The levels are `data/water/clear_water.ron`. The dev request
+`{"clear_water":"off"}` is the red twin.
+
+**Checks.** `clear_water_tests.rs` runs the shader's own functions on a graphics card in a small world whose
+picture is made in the test, each place coloured with where it is: what the water shows is held against
+Snell's law, a mirror and a step-by-step sum worked out by hand. Each test was seen failing with a fault put in.
+
+**Cost** on the RTX 4070 at 2560 x 1440. The sea is drawn in a pass of its own (`gpu.clear_water`, 2.5 to 3.0 ms where water
+fills half the view) and no longer with the see-through things (1.2 to 1.5 ms less there), and the scene is copied once
+(0.06 to 0.09 ms): 1.3 ms more over a stormy sea, 1.6 ms from 150 m up, 1.9 ms on Silverdale's shore, 0.1 ms in a forest
+without water.
 
 ## 3. Data and modding
 
@@ -212,9 +267,11 @@ depth; 1 keeps the old unlimited view. The refraction cap in `water.rs` (test
 
 ## 6. Limits and known gaps
 
-- **No reflections of the scene, no refraction.** The sea mirrors the sky table only: ships, land
-  and clouds do not reflect, and the seabed is not seen bent through the surface (water-fft.md
-  increment 5).
+- **The mirror knows only what is in view.** A ship behind you, or the underside of a pier, is not in the
+  picture the water reads; the sky stands there instead.
+- **Glass bends nothing**, and what is see-through (glass, particles, light in the air) is not in the picture,
+  so it is neither bent nor mirrored.
+- **No bright shafts under water** and no light thrown by the net onto a hull or a pier above it.
 - **Vertical waves only.** Neither model moves water sideways, so crests are rounded, never peaked
   (water-fft.md increment 3b).
 - **The spectrum costs main-thread time** and its cost row in the graphics settings names only the
@@ -234,8 +291,7 @@ depth; 1 keeps the old unlimited view. The refraction cap in `water.rs` (test
 ## 7. What is next
 
 From [water-fft.md](water-fft.md)'s own increment list (still unbuilt): 3b sideways displacement,
-4 the spectrum on the GPU (512 x 512), 5 a depth buffer for water with screen-space reflections and
-refraction, 6 shore waves that break with depth. From [ocean.md](ocean.md): Stage 2 (floating
+4 the spectrum on the GPU (512 x 512), 6 shore waves that break with depth. From [ocean.md](ocean.md): Stage 2 (floating
 vehicles), Stage 3 (pressure ratings for vessels) and Stage 4's lifecycle (rung 3: events driven
 from the weather rather than the dev pin). The spectrum is still off by default; whether to turn it
 on is the operator's call (water-fft.md's fork points).
@@ -250,7 +306,7 @@ modding rule.
   `00-bindings-vertex.wgsl:968-1009`.
 - Seams or holes in the sea: `water_patches.rs`, the geomorph weld in `00-bindings-vertex.wgsl`
   (search "GEOMORPH WELD"), and the backstop in `frame_water.rs`.
-- Wrong colour, glint or foam: `ocean_shell` and `water_shade`.
+- Wrong colour, glint or foam: `ocean_shell` and `water_parts`; near the eye also `sea_surface`.
 - The spectrum: `ocean_fft.rs` (its tests cover periodicity, calm wind, normalization and foam) and
   `frame_env_publish.rs`.
 - The sea looks wrong from orbit: `fs_terrain`'s water branch (`90-fragment-main.wgsl`, search
