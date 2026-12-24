@@ -2241,6 +2241,12 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         };
         log::info!("Showcase: surface_finishes -> {t}");
     }
+    // {"picture_look":"warm"}: a look's id pins it, "natural" is the picture as it is, "auto" is Settings
+    // (renderer/picture_look.rs).
+    if let Some(t) = grab("picture_look") {
+        gpu!(state).renderer.picture_look.pin = (t != "auto").then(|| t.clone());
+        log::info!("Showcase: picture_look -> {t}");
+    }
     // {"depth_of_field":"always"}, {"motion_blur":"all"}: a choice's id pins it, "auto" is Settings
     // (renderer/camera_blur.rs).
     if let Some(t) = grab("depth_of_field") {

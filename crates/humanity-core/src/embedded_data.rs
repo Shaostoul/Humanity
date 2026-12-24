@@ -317,6 +317,8 @@ pub const AIR_KINDS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"),
 pub const AIR_LEVELS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/air/levels.ron"));
 /// Photo mode's leash, lenses and folder (engine/photo_mode.rs, 2026-12-23).
 pub const GUI_PHOTO_MODE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gui/photo_mode.ron"));
+/// The looks of the picture (renderer/picture_look.rs, 2026-12-23).
+pub const LIGHTING_PICTURE_LOOKS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/picture_looks.ron"));
 /// The lens and the shutter (renderer/camera_blur.rs, 2026-12-23).
 pub const LIGHTING_CAMERA_BLUR_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/camera_blur.ron"));
 /// How the sea near the eye is drawn (renderer/clear_water.rs, 2026-12-23).
@@ -743,6 +745,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "materials/surface_relief.ron" => Some(MATERIALS_SURFACE_RELIEF_RON),
         "water/clear_water.ron" => Some(WATER_CLEAR_WATER_RON),
         "lighting/camera_blur.ron" => Some(LIGHTING_CAMERA_BLUR_RON),
+        "lighting/picture_looks.ron" => Some(LIGHTING_PICTURE_LOOKS_RON),
         "gui/photo_mode.ron" => Some(GUI_PHOTO_MODE_RON),
         "marks/kinds.ron" => Some(MARKS_KINDS_RON),
         "marks/feet.ron" => Some(MARKS_FEET_RON),

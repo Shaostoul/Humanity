@@ -86,6 +86,7 @@
         "gpu.motion_blur": "graphics.pass.motion_blur",
         "vram.camera_blur": "graphics.pass.camera_blur",
         "gpu.edges_only": "graphics.pass.edges_only",
+        "gpu.present": "graphics.pass.present",
         "vram.edges_only": "graphics.pass.edges_only",
         "gpu.near_shade": "graphics.pass.near_shade",
         "gpu.near_shade_over": "graphics.pass.near_shade",
@@ -186,6 +187,7 @@
         // over the picture, all measured. The air below reads the same distances.
         (id: "near_shade", cost: [Gpu(["gpu.view_distance", "gpu.near_shade", "gpu.near_shade_over"]), Memory(["vram.near_shade", "vram.view_distance"])]),
         // What a camera blurs (2026-12-23, renderer/camera_blur.rs): off costs nothing. The two share their memory.
+        (id: "picture_look", cost: [Gpu(["gpu.present"])]),
         (id: "depth_of_field", cost: [Gpu(["gpu.depth_of_field"]), Memory(["vram.camera_blur"])]),
         (id: "motion_blur", cost: [Gpu(["gpu.motion_blur"]), Memory(["vram.camera_blur"])]),
         (id: "motion_blur_strength", cost: [Gpu(["gpu.motion_blur"])]),

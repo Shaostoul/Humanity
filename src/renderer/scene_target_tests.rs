@@ -327,9 +327,11 @@ fn display_texture(device: &wgpu::Device, w: u32, h: u32, format: wgpu::TextureF
 
 #[cfg(feature = "native")]
 fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, tex: &wgpu::Texture, w: u32, h: u32) -> Vec<u8> {
+    // The card wants each row to begin on a multiple of 256 bytes.
+    let row = (w * 4).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
     let buffer = device.create_buffer(&wgpu::BufferDescriptor {
         label: Some("present test readback"),
-        size: (w * h * 4) as u64,
+        size: (row * h) as u64,
         usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
         mapped_at_creation: false,
     });
@@ -338,7 +340,7 @@ fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, tex: &wgpu::Texture, w:
         wgpu::TexelCopyTextureInfo { texture: tex, mip_level: 0, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All },
         wgpu::TexelCopyBufferInfo {
             buffer: &buffer,
-            layout: wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(w * 4), rows_per_image: Some(h) },
+            layout: wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(row), rows_per_image: Some(h) },
         },
         wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
     );
@@ -346,9 +348,61 @@ fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, tex: &wgpu::Texture, w:
     let slice = buffer.slice(..);
     slice.map_async(wgpu::MapMode::Read, |_| {});
     let _ = device.poll(wgpu::PollType::wait_indefinitely());
-    let out = slice.get_mapped_range().expect("the readback buffer is mapped").to_vec();
+    let out = slice.get_mapped_range().expect("the readback buffer is mapped").chunks_exact(row as usize).flat_map(|r| r[..(w * 4) as usize].to_vec()).collect();
     buffer.unmap();
     out
+}
+
+/// THE LOOK OF THE PICTURE (2026-12-23, renderer/picture_look.rs) on a real device: every shipped look over a spread
+/// of light and colour comes out as the same sums worked out here, no look leaves no colour in a black and white
+/// picture, middle grey keeps its brightness, and half a look is half way.
+#[cfg(feature = "native")]
+#[test]
+fn a_look_changes_the_light_as_its_numbers_say() {
+    use super::super::picture_look::{looks, PictureLook};
+    let Some(gpu) = device() else {
+        println!("no GPU adapter; skipping the picture look test");
+        return;
+    };
+    let (device, queue) = (&gpu.device, &gpu.queue);
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let mut present = PresentPass::new(device, format);
+    present.set_dither(queue, false);
+    // Seven brightnesses, four stops under middle grey to two over, in four colours.
+    let colours = [[1.0f32, 1.0, 1.0], [1.6, 0.8, 0.4], [0.4, 0.9, 1.8], [0.5, 1.2, 0.6]];
+    let light: Vec<[f32; 3]> = (0..28).map(|i| colours[i / 7].map(|c| c * 0.18 * 2f32.powi(i as i32 % 7 - 4))).collect();
+    let scene = SceneTarget::new(device, &present, 28, 1);
+    upload_f16(queue, &scene, &light.iter().map(|c| [c[0], c[1], c[2], 1.0]).collect::<Vec<_>>(), 28, 1);
+    let weigh = |c: [f32; 3]| c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722;
+    let even = |c: (f32, f32, f32)| [c.0, c.1, c.2].map(|v| v / weigh([c.0, c.1, c.2]));
+    for look in looks().iter() {
+        for strength in [1.0f32, 0.5] {
+            let asked = PictureLook { id: look.id.clone(), strength, pin: None };
+            present.set_look(queue, &asked.rows());
+            let got = present_and_read(device, queue, &present, &scene, format);
+            for (i, was) in light.iter().enumerate() {
+                let stops = (weigh(*was) / 0.18).log2();
+                let s = ((stops + 3.0) / 6.0).clamp(0.0, 1.0);
+                let t = s * s * (3.0 - 2.0 * s);
+                let (dark, bright) = (even(look.dark), even(look.bright));
+                let tinted: [f32; 3] = std::array::from_fn(|k| was[k] * (dark[k] + (bright[k] - dark[k]) * t));
+                let y = weigh(tinted);
+                let wide = (y / 0.18).powf(look.contrast - 1.0);
+                let want: [f32; 3] = std::array::from_fn(|k| {
+                    let done = ((y + (tinted[k] - y) * look.colour) * wide).max(0.0);
+                    super::super::tone_curve::tone_curve(was[k] + (done - was[k]) * strength) * 255.0
+                });
+                let seen: [f32; 3] = std::array::from_fn(|k| f32::from(got[i * 4 + k]));
+                assert!((0..3).all(|k| (seen[k] - want[k]).abs() <= 1.1), "{} at {strength}, {was:?}: {seen:?}, not {want:?}", look.id);
+                if look.colour == 0.0 && strength == 1.0 {
+                    assert!(seen[0] == seen[1] && seen[1] == seen[2], "no colour is left: {seen:?}");
+                }
+            }
+            // Middle grey (the fifth) is as bright as it was, whatever it leans to.
+            let (now, then) = (weigh(std::array::from_fn(|k| f32::from(got[4 * 4 + k]))), super::super::tone_curve::tone_curve(0.18) * 255.0);
+            assert!((now - then).abs() < 4.0, "{}: middle grey went from {then} to {now}", look.id);
+        }
+    }
 }
 
 /// WHAT HAS A LAMP OF ITS OWN KEEPS ITS COLOUR (2026-12-23, renderer/eye_white.rs) on a real device: an eye used to amber street

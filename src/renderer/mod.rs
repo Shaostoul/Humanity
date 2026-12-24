@@ -95,6 +95,7 @@ pub mod lattice_noise;
 pub mod light;
 pub mod surface_finishes;
 pub mod camera_blur;
+pub mod picture_look;
 pub mod clear_water;
 mod scene_copy;
 pub mod surface_relief;
@@ -433,6 +434,8 @@ pub struct Renderer {
     pub clear_water: clear_water::ClearWater,
     /// What is out of focus and what moved (renderer/camera_blur.rs); off until a person turns it on.
     pub camera_blur: camera_blur::CameraBlur,
+    /// How the finished picture is shown (renderer/picture_look.rs); as it is until a person picks a look.
+    pub picture_look: picture_look::PictureLook,
     /// The stains and prints on surfaces (renderer/surface_marks.rs), group 0 binding 14.
     pub surface_marks: surface_marks::SurfaceMarks,
     /// Dust, fog and smoke that hold light (renderer/lit_air.rs).
@@ -1942,7 +1945,7 @@ impl Renderer {
             emission,
             room_gi,
             sun_cascades: Default::default(),
-            local_shadows, film_blur, copies: Default::default(), surface_marks, surface_finishes: Default::default(), surface_relief: Default::default(), clear_water: Default::default(), camera_blur: Default::default(), lit_air: Default::default(), near_shade: Default::default(), view_distance: Default::default(), mirror: Default::default(), plant_impostors,
+            local_shadows, film_blur, copies: Default::default(), surface_marks, surface_finishes: Default::default(), surface_relief: Default::default(), clear_water: Default::default(), camera_blur: Default::default(), picture_look: Default::default(), lit_air: Default::default(), near_shade: Default::default(), view_distance: Default::default(), mirror: Default::default(), plant_impostors,
             tile_counts_buffer,
             tile_indices_buffer,
             tile_px: (0.0, 0.0),

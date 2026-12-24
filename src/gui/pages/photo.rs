@@ -93,6 +93,10 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
             small(ui, tf("photo.about", &[("move", &go), ("up", &up), ("down", &down), ("leave", &leave)]));
             ui.add_space(theme.spacing_sm);
 
+            ui.label(RichText::new(t("graphics.picture_look")).size(theme.font_size_small).color(theme.text_secondary()));
+            crate::gui::pages::settings::graphics::draw_picture_look(ui, theme, state, None);
+            ui.add_space(theme.spacing_sm);
+
             let blurs = state.prefs.settings.depth_of_field != camera_blur::DEFAULT_CHOICE;
             let p = &mut state.world.photo;
             let stops = crate::renderer::exposure::MAX_STOPS;
