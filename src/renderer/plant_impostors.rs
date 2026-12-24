@@ -1266,7 +1266,7 @@ mod tests {
                 layout: &camera_bgl,
                 entries: &[wgpu::BindGroupEntry { binding: 0, resource: cam.as_entire_binding() }],
             });
-            let views = [&colour, &motion, &depth, &near].map(|t| t.create_view(&Default::default()));
+            let views = [&colour, &motion, &depth, &near, &surf].map(|t| t.create_view(&Default::default()));
             let clear = |view| {
                 Some(wgpu::RenderPassColorAttachment {
                     view,
@@ -1279,7 +1279,7 @@ mod tests {
             {
                 let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                     label: Some("plant impostor test"),
-                    color_attachments: &[clear(&views[0]), clear(&views[1]), clear(&views[3])],
+                    color_attachments: &[clear(&views[0]), clear(&views[1]), clear(&views[3]), clear(&views[4])],
                     depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                         view: &views[2],
                         // Reverse-Z, as the scene's: nothing is 0.

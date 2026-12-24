@@ -54,13 +54,13 @@ fn table_at(turn: f32, v: f32, first_row: f32) -> vec3<f32> {
     return root(textureSampleLevel(sky_table, table_samp, (at + vec2<f32>(0.0, first_row)) / u.table.zw, 0.0).rgb);
 }
 
-// How far round `d` stands from the level direction `from`, of half a turn; straight up, a quarter turn.
-fn turned(d: vec3<f32>, from: vec2<f32>) -> f32 {
+// How far round `d` stands from the level direction `mark`, of half a turn; straight up, a quarter turn.
+fn turned(d: vec3<f32>, mark: vec2<f32>) -> f32 {
     let l = length(d.xz);
     if (l < 1.0e-4) {
         return 0.5;
     }
-    return acos(clamp(dot(d.xz / l, from), -1.0, 1.0)) / PI;
+    return acos(clamp(dot(d.xz / l, mark), -1.0, 1.0)) / PI;
 }
 
 // The clear sky along `d` (this cube's frame).

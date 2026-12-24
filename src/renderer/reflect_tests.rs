@@ -169,8 +169,9 @@ fn cut(from: &str, to: &str) -> String {
 }
 
 /// WHAT IS PACKED COMES BACK, on the graphics card: 4,096 surfaces of every facing, gloss and colour
-/// through `surf_pack` and `surf_unpack`, the megashader's own. The normal within a twentieth of a degree,
-/// the rest within half a step of their bits, the place exactly.
+/// through `surf_pack` and `surf_unpack`, the megashader's own. The normal within 0.06 of a degree
+/// (the worst twelve bits each way can do is 0.0591, over four million directions, 2026-12-23), the rest within
+/// half a step of their bits, the place exactly.
 #[cfg(feature = "native")]
 #[test]
 fn what_is_packed_comes_back() {
@@ -203,7 +204,7 @@ fn what_is_packed_comes_back() {
     );
     let got = run(&gpu, &code, 2, None);
     let [normal, rough, f0, open] = got[0];
-    assert!(normal > 0.0 && normal < 0.05_f32.to_radians(), "the normal is off by {normal}");
+    assert!(normal > 0.0 && normal < 0.06_f32.to_radians(), "the normal is off by {normal}");
     assert!(rough < 0.51 / 255.0 && f0 < 0.9 / 255.0 && open < 0.51 / 63.0, "{:?}", got[0]);
     assert_eq!(got[1][0], 0.0, "every place comes back");
 }
