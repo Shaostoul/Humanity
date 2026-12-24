@@ -1,0 +1,40 @@
+name: TEMPORARY the website's node tests, named
+on:
+  push:
+    branches: ['claude/member-list-web']
+permissions:
+  contents: read
+concurrency:
+  group: web-tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - name: The website's tests, the scripted player's and the load test's
+        run: |
+          ls scripts/tests/*web*.test.js > files
+          git grep -l "members-web.js\|chat-send-harness" -- 'scripts/tests/*.test.js' >> files
+          echo scripts/tests/second-player.test.js >> files
+          echo scripts/tests/load-test.test.js >> files
+          echo scripts/tests/voice-room-list-web.test.js >> files
+          echo scripts/tests/chat-home.test.js >> files
+          sort -u files | grep -v "single-column\|site-footer\|top-bar-web" > run
+          node --test --test-reporter=tap $(cat run) > out.tap || true
+          grep -E "^# (tests|pass|fail)" out.tap
+          grep -nE "^ *not ok" out.tap | head -80
+      - if: always()
+        run: grep -E -A28 "^ *not ok" out.tap | head -1500
+      - name: A file that failed as a file, on its own
+        if: always()
+        run: |
+          for f in $(grep -oE "^ *not ok [0-9]+ - scripts/tests/[^ ]+" out.tap | grep -oE "scripts/tests/[^ ]+" | sort -u); do
+            echo "== $f"; node --test --test-reporter=spec "$f" 2>&1 | head -120 || true
+          done
+      - name: Red when one failed
+        run: "! grep -qE '^ *not ok' out.tap"
