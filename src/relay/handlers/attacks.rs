@@ -372,7 +372,9 @@ impl ShipAttacks {
         self.words(dt, &blows)
     }
 
-    /// Where each gun hangs that somebody has their hands on, and the feet of everybody it could reach.
+    /// Where each gun hangs that somebody has their hands on, and the feet of everybody it could reach. How far is asked
+    /// straight here and wherever attackers are: every gun and every way in is by Main Street, half a ring from the line where the
+    /// metres round it start again.
     fn before_the_guns(&self, ground: &AttackGround) -> Vec<Vec3> {
         let (Some(guns), Some(ways)) = (self.data.get::<Guns>(attack_guns::KEY), self.data.get::<Ways>(attacks::WAYS_KEY)) else { return Vec::new() };
         let in_hand = self.people.values().filter_map(|p| guns.get(&p.hand.as_ref()?.gun));

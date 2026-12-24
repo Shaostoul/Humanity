@@ -116,8 +116,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // the same footing as above, read where the walls and the shut gates will
         // have held the body (`footing::Footing::along`), with the walls only
         // where the sweep below applies them (not in the build editor).
-        let walls: &[humanity_ship::wall_collision::WallSegment] =
-            if state.gui_state.build.construction_active { &[] } else { &state.wall_colliders[..] };
+        state.walls_near.gather(&state.wall_colliders, state.gui_state.build.ship_rev, prev_cam_pos);
+        let walls: &[humanity_ship::wall_collision::WallSegment] = if state.gui_state.build.construction_active { &[] } else { state.walls_near.here() };
         let gates = if state.gui_state.build.construction_active {
             Vec::new()
         } else {

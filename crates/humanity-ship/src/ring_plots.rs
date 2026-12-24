@@ -399,8 +399,10 @@ fn layout(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPl
     let last = g.cells_around - 1;
     let mut cells: Vec<(u64, u64)> = Vec::new();
     let columns = homes.columns_of(g.cells_around)?;
+    let kinds = g.cell_kinds(rules);
+    let holds = |row: u64, col: u64| kinds[(row * g.cells_around + col) as usize].1;
     for &col in &columns {
-        cells.extend((0..pairs * 2).filter(|row| (col != 0 || !used.contains(&(row / 2))) && g.cell_kind(rules, *row, col) == CellKind::Home).map(|row| (row, col)));
+        cells.extend((0..pairs * 2).filter(|row| (col != 0 || !used.contains(&(row / 2))) && holds(*row, col) == CellKind::Home).map(|row| (row, col)));
     }
     let square = |m: f64| (m * m) as u64;
     cells.sort_by_key(|&(row, col)| {
@@ -450,7 +452,7 @@ fn layout(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPl
         if used[..n].contains(&pair) {
             return Err(format!("{SHARED_PLACES_FILE}: two places on pair {}", place.pair));
         }
-        if matches!(g.cell_kind(rules, pair * 2, 0), CellKind::Grass(_)) {
+        if matches!(holds(pair * 2, 0), CellKind::Grass(_)) {
             return Err(format!("{SHARED_PLACES_FILE}: {} is on pair {}, where the herds have their grass ({})", place.zone.id, place.pair, ship_gen::SECTIONS_FILE));
         }
         let b = &place.zone.body;
@@ -541,7 +543,7 @@ fn layout(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPl
         let plate = floor.plate_of(col);
         let z = floor.plate(plate).z[0] as f32;
         for row in drawn.iter().filter(|p| col != 0 || !placed.contains(*p)).flat_map(|p| [p * 2, p * 2 + 1]) {
-            let Some(k) = g.cell_kind(rules, row, col).shared() else { continue };
+            let Some(k) = holds(row, col).shared() else { continue };
             let (Some((d, turned)), Some(Some([named, _]))) = (shared_cell_faces(g, rules, designs, k, row, col), designs.get(k)) else { continue };
             if (named.door.1 - named.depth).abs() > 1e-3 || named.depth > around + 1e-3 {
                 return Err(format!(

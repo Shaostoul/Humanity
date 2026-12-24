@@ -223,14 +223,26 @@ fn the_garden_is_walked_onto_from_its_streets() {
 /// one too, and Main Street's edge stopped a body in front of an open lawn. With no permit held, a
 /// body walks onto it from the way it is open on, Main Street or its own street on either side of it, anywhere along
 /// that side, over floor and through the ship's
-/// air, and is stopped at its low wall on the other sides. A home stays shut.
+/// air, and is stopped at its low wall on the other sides. A home stays shut. With twelve columns open there are more of them
+/// than stand as themselves round one spot, and it is so of every one (found by a review, 2026-12-24: only those that stood
+/// were open and had walls).
 #[test]
 fn a_park_is_walked_into_from_the_way_it_is_open_on() {
+    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let shipped = ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles");
+    assert_eq!(parks_are_open(&shipped), std::collections::BTreeMap::from([("aft", 1), ("far", 3), ("fore", 1)]), "three on Main Street, and one on each side of a street");
+    let open = crate::home_cells::Homes { columns: crate::home_cells::outward(12), ..crate::home_cells::Homes::load(&data).expect("homes.ron") };
+    let home = crate::ship_structure::HomeDesign::built_in("homestead").expect("the homestead is built in");
+    let wide = crate::ring_plots::world_ship_of(&data, &open).and_then(|s| s.assemble(home, "r0-32-0")).expect("the ship with twelve columns open");
+    let sides = parks_are_open(&wide);
+    assert!(sides.len() == 3 && sides.values().sum::<usize>() > open.stand.shared, "{sides:?}");
+}
+
+/// Walks onto each park and commons of `s` from every side; how many are open on which.
+fn parks_are_open(s: &ShipStructure) -> std::collections::BTreeMap<&'static str, usize> {
     use crate::ship_space::AirAt;
     use glam::Vec3;
-    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-    let s = ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles");
-    let walls = crate::wall_collision::ship_wall_segments(&s);
+    let walls = crate::wall_collision::ship_wall_segments(s);
     let air = s.air_spaces();
     let stopped = |o: Vec3, a: (f32, f32), b: (f32, f32)| {
         let blockers: Vec<[f32; 4]> = walls.iter().filter(|w| w.stops_body(o.y + 1.7)).map(|w| [w.a.0, w.a.1, w.b.0, w.b.1]).collect();
@@ -248,7 +260,7 @@ fn a_park_is_walked_into_from_the_way_it_is_open_on() {
             ("near", wide, &|along, out| (along, -out)),
             ("far", wide, &|along, out| (along, deep + out)),
         ];
-        let open = if p.door.zone == crate::ring_plots::SPINE_ID { "far" } else if p.half_turn() { "aft" } else { "fore" };
+        let open = if p.door.zone == crate::ring_plots::SPINE_ID || crate::ring_plots::avenue_number(&p.door.zone).is_some() { "far" } else if p.half_turn() { "aft" } else { "fore" };
         *sides.entry(open).or_insert(0) += 1;
         for (side, long, at) in all {
             if side != open {
@@ -265,9 +277,9 @@ fn a_park_is_walked_into_from_the_way_it_is_open_on() {
             }
         }
     }
-    assert_eq!(sides, std::collections::BTreeMap::from([("aft", 1), ("far", 3), ("fore", 1)]), "three on Main Street, and one on each side of a street");
     let p3 = s.plots.iter().find(|p| p.id == "r0-38-0").expect("r0-38-0");
     assert!(stopped(Vec3::from(p3.origin), (-3.5, 20.0), (3.0, 20.0)), "r0-38-0 is walked onto with no permit");
+    sides
 }
 
 /// Seen red (2026-11-13) with `shell_cuts_for_zone` cutting only corridors' mouths: "zone a has

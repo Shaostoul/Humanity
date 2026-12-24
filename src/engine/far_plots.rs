@@ -1,6 +1,6 @@
 //! THE FAR HOMES (ship generator rung 3b, 2026-12-22, docs/design/ship-generator.md section 9): every
 //! plot of the world ship too far away to be drawn as itself shows its home and garden from straight
-//! above, on the ring's floor. A steel ship's ring has 18,144 cells and stands about a dozen homes;
+//! above, on the ring's floor. A steel ship's ring has 18,432 cells and stands about a dozen homes;
 //! until this rung the rest of it was grass.
 //!
 //! WHAT RUNS WHERE. A worker thread reads the ship's files, works out which model home every cell is

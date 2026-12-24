@@ -441,6 +441,7 @@ impl EngineState {
             machine_pick: Vec::new(),
             port_pick: Vec::new(),
             wall_colliders: Vec::new(),
+            walls_near: Default::default(),
             shut_doors: Vec::new(),
             pending_sfx: Vec::new(),
             pending_notice_sfx: Vec::new(),
