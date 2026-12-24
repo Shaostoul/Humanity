@@ -107,9 +107,10 @@ struct CameraUniforms {
     // row 0 = the point of the world ship's axis nearest the camera, w = how far a round bar is drawn
     // as itself for each metre of its width (0: no ship); row 1 = the axis's direction, w = the deep
     // arches round a ring (0: none); row 2 = straight down from the axis, w = the first arch's turn from
-    // there; row 3 = an arch's width, depth and gap off the glass, w = as row 0's for the arches.
+    // there; row 3 = an arch's width, depth and gap off the glass, w = as row 0's for the arches; row 4 =
+    // how many arches stand evenly before a wider gap (0: all of them), and how much wider, radians.
     // 90-fragment-main.wgsl `ship_frame_at`.
-    ship_lines: array<vec4<f32>, 4>,
+    ship_lines: array<vec4<f32>, 5>,
 };
 
 @group(0) @binding(0) var<uniform> camera: CameraUniforms;

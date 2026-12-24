@@ -1026,6 +1026,20 @@ fn ship_strip(p: vec3<f32>, to_eye: vec3<f32>, gain: f32, cos_beam: f32) -> vec3
     return camera.sun_color.rgb * camera.sun_direction.w * (gain * seen);
 }
 
+// Which arch round the ring stands at `t` radians from the first (a whole number is the middle of one), of
+// arches `step` radians apart, with a gap `more` wider after every `every`th (0: none). In a wider gap the count runs
+// on from one side to its middle and back from the other, so no arch is painted where none stands.
+// LOCKSTEP with roof_lines::arch_at.
+fn ship_arch_at(t: f32, step: f32, every: f32, more: f32) -> f32 {
+    if (every < 0.5) {
+        return t / step;
+    }
+    let run = every * step + more;
+    let into = t - floor(t / run) * run;
+    let past = into > (every - 0.5) * step + 0.5 * more;
+    return select(into / step, every + (into - run) / step, past);
+}
+
 struct ShipFrameAt {
     // The way the bars run, and how much of the pixel deep arches cover.
     way: vec3<f32>,
@@ -1056,9 +1070,12 @@ fn ship_frame_at(p: vec3<f32>, n: vec3<f32>, v: vec3<f32>, across: vec3<f32>, wi
         let down = camera.ship_lines[2];
         let arch = camera.ship_lines[3];
         let r = length(q);
-        let every = 6.2831853 * r / count;
+        let gaps = camera.ship_lines[4].xy;
+        // The even step between two, radians: the turn less the wider gaps' share.
+        let step = (6.2831853 - select(0.0, count / max(gaps.x, 1.0) * gaps.y, gaps.x > 0.5)) / count;
+        let every = step * r;
         // Which arch, from straight down round the ring the way uv.y grows.
-        let turn = (atan2(dot(q, cross(down.xyz, along)), dot(q, down.xyz)) - down.w) / 6.2831853 * count;
+        let turn = ship_arch_at(atan2(dot(q, cross(down.xyz, along)), dot(q, down.xyz)) - down.w, step, gaps.x, gaps.y);
         let hides = ship_arch_line(arch.xyz, slope);
         let half_m = 0.5 * (hides.y - hides.x) * ship_bar_painted(arch.x * arch.w, dist);
         let mid = 0.5 * (hides.x + hides.y);

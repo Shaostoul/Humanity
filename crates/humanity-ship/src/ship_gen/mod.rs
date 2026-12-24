@@ -71,6 +71,16 @@ pub struct Vaults {
     pub spring_m: f64,
 }
 
+impl Vaults {
+    /// What its valleys stand over (`Valleys`; a roof whose vaults run along the axis has them over the cross paths).
+    pub fn valleys(&self) -> Valleys {
+        match self.runs {
+            VaultsRun::Round { valleys, .. } => valleys,
+            VaultsRun::Along { .. } => Valleys::Streets,
+        }
+    }
+}
+
 /// Which way a band roof's vaults run. Both ways are built from the same members (round ribs every
 /// 2 m, a deep arch over each pair of columns, gutters along the valleys, columns under them), so the
 /// two can be generated and compared by eye (master plan 1.21, question 40; the operator,
@@ -82,8 +92,52 @@ pub enum VaultsRun {
     Along { blocks_per_vault: u32 },
     /// Each vault runs round the ring, its arch spanning along the axis between valleys over every
     /// `streets_per_vault`th street, the columns in those streets (master plan 1.21): the ribs then
-    /// run toward the ring's open ends instead of across the view of them.
-    Round { streets_per_vault: u32 },
+    /// run toward the ring's open ends instead of across the view of them. `valleys: BackFences` moves
+    /// the valleys and their columns to the fences between the homes' gardens (question 43).
+    Round {
+        streets_per_vault: u32,
+        #[serde(default, skip_serializing_if = "Valleys::over_streets")]
+        valleys: Valleys,
+    },
+}
+
+/// What the valleys of a roof that runs round the ring stand over, and so where its columns come down.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Valleys {
+    /// The middle of the street, clear of each home's car berth and gate (`sizing::round_columns`).
+    #[default]
+    Streets,
+    /// The fence between two rows of homes, back to back, a few columns to each plot (master plan
+    /// question 43; docs/reference/research/2026-12-23-ring-frame).
+    BackFences,
+}
+
+impl Valleys {
+    /// The files leave the usual one out.
+    fn over_streets(&self) -> bool {
+        *self == Valleys::Streets
+    }
+}
+
+/// Things that stand evenly round the ring but for a wider gap after every `every`th: columns on the
+/// plots' fences, which have a cross path between them once a block.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+pub struct WiderGap {
+    pub every: u64,
+    /// How much wider, radians round.
+    pub more: f64,
+}
+
+/// How far round from the first the `k`th of `count` stands, radians.
+pub fn turn_from_first(k: u64, count: u64, wider: Option<WiderGap>) -> f64 {
+    k as f64 * even_step(count, wider) + wider.map_or(0.0, |g| (k / g.every.max(1)) as f64 * g.more)
+}
+
+/// The even step between two of `count` round the ring, radians: the turn less its wider gaps' share.
+pub fn even_step(count: u64, wider: Option<WiderGap>) -> f64 {
+    let n = count.max(1);
+    let extra = wider.map_or(0.0, |g| (n / g.every.max(1)) as f64 * g.more);
+    (std::f64::consts::TAU - extra) / n as f64
 }
 
 /// What faces the open bow above the grass: the fore edge wall of the train's first ring (written
@@ -436,6 +490,8 @@ pub struct StructureRules {
     /// stand evenly round, as near `roof_column_every_m` apart as leaves every span clear
     /// (`sizing::round_columns`).
     pub roof_column_clear_m: Vec<(f64, f64)>,
+    /// Where the valleys stand over the back fences instead (`Valleys::BackFences`).
+    pub roof_fence_columns: FenceColumns,
     /// The deep arches over each pair of columns (every `roof_column_every_m`), which hold the roof
     /// up without its air: a steel box this wide along the axis and deep, its walls this thick.
     pub roof_arch_width_m: f64,
@@ -445,6 +501,15 @@ pub struct StructureRules {
     /// upright bars bend with the air's push, so it stretches them as it does the roof's ribs, and
     /// they stay slim (`sizing::front_wall` sizes them).
     pub front_bow_of_height: f64,
+}
+
+/// The roof's columns on the fences between the gardens: this many to a plot, evenly across it, the
+/// first this far round from the plot's start, metres.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FenceColumns {
+    pub first_m: f64,
+    pub a_plot: u32,
 }
 
 /// The tram's lines along the big rings, under the floor (home-grid.md section 12.6).
@@ -773,7 +838,8 @@ pub enum Shape {
     /// Posts `width_m` square from `r_in` to `r_out`, `count_around` evenly round the axis (the
     /// first `phase` radians round from the cut plane, the way the floor's cells are counted) and
     /// `count_along` along it, `pitch_m` apart, the first centred on `x0`: a band roof's columns.
-    Posts { x0: f64, pitch_m: f64, count_along: u64, count_around: u64, phase: f64, width_m: f64, r_in: f64, r_out: f64 },
+    /// `wider`: evenly round but for these gaps.
+    Posts { x0: f64, pitch_m: f64, count_along: u64, count_around: u64, phase: f64, wider: Option<WiderGap>, width_m: f64, r_in: f64, r_out: f64 },
     /// The floor's cells on ring `ring`'s grid (`RingPlan::grid`), from the grass up to the house's
     /// top; the homes and the shared cells are told apart by `RingGrid::cell_kind`.
     Cells { ring: usize, r_in: f64, r_out: f64 },
@@ -815,8 +881,8 @@ pub enum Shape {
     /// vaults run along the axis the arches stand along it, `first_m` and `pitch_m` in metres
     /// along; where they run round the ring the arches stand round it, in metres round at
     /// `spring_r` from straight down. `round`: a round bar `width_m` across (the ribs, in tension
-    /// while the air is in), else a box (the deep arches).
-    Arches { first_m: f64, pitch_m: f64, count: u64, width_m: f64, depth_m: f64, round: bool, gap_m: f64, spring_r: f64, rise_m: f64, layout: VaultLayout },
+    /// while the air is in), else a box (the deep arches). `wider`: evenly round but for these gaps.
+    Arches { first_m: f64, pitch_m: f64, count: u64, wider: Option<WiderGap>, width_m: f64, depth_m: f64, round: bool, gap_m: f64, spring_r: f64, rise_m: f64, layout: VaultLayout },
 }
 
 /// Where a band roof's vaults meet (its valleys), and so which way they run (`VaultsRun`).
@@ -857,6 +923,16 @@ impl VaultLayout {
         }
     }
 
+    /// How high a vault of this roof rises over a span of its own: `rise_m`, but one narrower than the
+    /// rest (an end vault, from its edge wall to the first valley) only so high that it pulls along the
+    /// ring as hard as its neighbour. Higher, it would drag the last columns sideways (master plan 3.21.3).
+    pub fn rise_over(&self, span_m: f64, rise_m: f64) -> f64 {
+        match *self {
+            VaultLayout::Round { pitch_m, count, .. } if count > 0 && span_m < pitch_m - 1e-6 => sizing::rise_pulling_alike(span_m, pitch_m, rise_m),
+            _ => rise_m,
+        }
+    }
+
     /// How far in from its gutters the roof's glass stands at `theta` round (0 straight down) and
     /// `x` along the axis, for vaults springing at radius `spring_r` and rising `rise_m` at their
     /// middles, each a circular arch across its own span.
@@ -870,7 +946,7 @@ impl VaultLayout {
             VaultLayout::Round { .. } => {
                 let at = self.springs_along().unwrap_or_default();
                 match at.windows(2).find(|w| x <= w[1]).or(at.windows(2).last()) {
-                    Some(w) => arch_height(x - (w[0] + w[1]) / 2.0, w[1] - w[0], rise_m),
+                    Some(w) => arch_height(x - (w[0] + w[1]) / 2.0, w[1] - w[0], self.rise_over(w[1] - w[0], rise_m)),
                     None => 0.0,
                 }
             }

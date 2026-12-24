@@ -247,6 +247,11 @@
         // Two columns a home, 27.5 m apart, 13.75 and 41.25 m from its corner, would. Add a span for anything
         // else a street must keep clear; leave the list empty and they stand every 21 m.
         roof_column_clear_m: [(15.9, 32.5)],
+        // Where an order's vaults have `valleys: BackFences` (master plan question 43), the columns stand on
+        // the fence between two gardens instead: this many to a plot, evenly across it, the first this far
+        // round from the plot's start. Two, at 3 and 30.5 m, miss the house and the pod under it in every
+        // home design (docs/reference/research/2026-12-23-ring-frame).
+        roof_fence_columns: (first_m: 3.0, a_plot: 2),
         // Without its air (before a ring is filled, or after a breach) the roof must stand as arches
         // under its own weight, and a round rib alone buckles at about that load (rib-view.js). So a
         // deep arch over each pair of columns carries it then (master plan 3.21.3, question 39): here

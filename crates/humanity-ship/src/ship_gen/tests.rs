@@ -379,6 +379,66 @@ fn ship_gen_the_first_rings_front_wall_is_glass_over_a_promenade() {
     assert!((glass_t / face_m2 * 1e3 - 790.0).abs() < 10.0, "{} kg a square metre of the wall it stands in", glass_t / face_m2 * 1e3);
 }
 
+/// A NARROW VAULT OVER EVERY STREET, ITS COLUMNS ON THE BACK FENCES (master plan question 43): the
+/// steel ship's order with `Round(streets_per_vault: 1, valleys: BackFences)` and a rise of 18.5 m.
+/// - 36 valleys a ring, one down the middle of every row pair, 74 m apart, the first and last 40 m from
+///   the edge walls, so no column stands in a street.
+/// - Two columns to a plot, 3 and 30.5 m round from its start on every plot of the ring, and a deep arch over
+///   each: 504 round, 27.5 m apart, and a cross path more once a block.
+/// - The end vaults, 39.3 m wide, rise 6.2 m and not 18.5: the pull along the ring at the last column is the
+///   same from both sides.
+#[test]
+fn ship_gen_narrow_vaults_stand_on_the_back_fences() {
+    let d = data();
+    let (_, mut order) = d.orders.iter().find(|(id, _)| id == "steel_ship").cloned().expect("the steel ship");
+    let RingShape::Band { roof: Roof::Vaults { runs, rise_m, .. }, .. } = &mut order.shape else { panic!("a band") };
+    (*runs, *rise_m) = (VaultsRun::Round { streets_per_vault: 1, valleys: Valleys::BackFences }, 18.5);
+    let p = generate("steel_ship", &order, &d.rules, &d.bow);
+    assert!(p.refusals.is_empty(), "{:?}", p.refusals);
+    let part = |role: &str| p.parts.iter().find(|q| q.role == role && q.id.starts_with("car0.ring0.") && !q.id.contains(".fore.")).map(|q| q.shape.clone()).unwrap_or_else(|| panic!("ring 0 has {role}"));
+    let (rp, g) = (&p.rings[0], &d.rules.grid);
+    let grid = &rp.grid;
+
+    let Shape::Vaults { spring_r, rise_m, layout, .. } = part("roof") else { panic!("the roof is vaults") };
+    let springs = layout.springs_along().expect("they run round the ring");
+    assert_eq!(springs.len(), 38, "thirty-six valleys and the edge walls");
+    for (k, x) in springs[1..37].iter().enumerate() {
+        let fence = rp.x0 + grid.row_x(&d.rules, k as u64 * 2) + g.cell_along_m;
+        assert!((x - fence).abs() < 1e-6, "valley {k} over the back fence of pair {k}: {x}, not {fence}");
+    }
+
+    // Every column's place in its plot, and none on a cross path.
+    let Shape::Posts { x0, count_along, count_around, phase, wider, .. } = part("roof_columns") else { panic!("columns are posts") };
+    assert_eq!((count_along, count_around), (36, 504));
+    assert!((x0 - springs[1]).abs() < 1e-9);
+    for k in 0..count_around {
+        let s = (phase + turn_from_first(k, count_around, wider)) * rp.radius_m;
+        let from = s - grid.cell_s(k / 2);
+        let at = [3.0, 30.5][(k % 2) as usize];
+        assert!((from - at).abs() < 0.02, "column {k} stands {from} m into its plot, not {at}");
+    }
+    let Shape::Arches { first_m, count, wider: gaps, width_m, spring_r: at_r, pitch_m, .. } = p.parts.iter().filter(|q| q.id == "car0.ring0.roof_arches").map(|q| q.shape.clone()).next().expect("deep arches") else { panic!() };
+    assert_eq!((count, gaps), (count_around, wider), "an arch over each column");
+    assert!((first_m + width_m / 2.0 - phase * at_r).abs() < 1e-6 && (pitch_m - even_step(count, gaps) * at_r).abs() < 1e-9);
+
+    // The end vaults pull as their neighbours do: the circle's middle as far past the springing line.
+    let end = springs[1] - springs[0];
+    let f = layout.rise_over(end, rise_m);
+    assert!((39.2..39.5).contains(&end) && (6.1..6.4).contains(&f), "an end vault {end} m wide rises {f} m");
+    let past = |span: f64, rise: f64| sizing::vault_radius(span, rise) - rise;
+    assert!((past(end, f) - past(74.0, 18.5)).abs() < 1e-9);
+    let crown = layout.height(spring_r, rise_m, 0.0, (springs[0] + springs[1]) / 2.0);
+    assert!((crown - f).abs() < 1e-9, "the glass over the end vault is that high: {crown}");
+    assert!((layout.height(spring_r, rise_m, 0.0, (springs[1] + springs[2]) / 2.0) - 18.5).abs() < 1e-9);
+
+    // The order's file holds it, and leaves the usual valleys out.
+    let text = "    shape: ";
+    let line = |o: &Order| ron::to_string(&o.shape).map(|s| format!("{text}{s}")).expect("it writes");
+    assert!(line(&order).contains("BackFences"), "{}", line(&order));
+    let usual = d.orders.iter().find(|(id, _)| id == "steel_ship").expect("the steel ship");
+    assert!(!line(&usual.1).contains("valleys"), "{}", line(&usual.1));
+}
+
 /// THE VAULTS TURNED ROUND THE RING (master plan 1.21, question 40; the operator, 2026-12-20: "I
 /// guess we can see how it looks this way."). The steel ship's order runs its vaults round the ring
 /// (`runs: Round(streets_per_vault: 3)`): on each 2,670 m ring of 36 row pairs, a valley over the

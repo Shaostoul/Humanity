@@ -771,7 +771,7 @@ impl StarRenderer {
             lamp_reach: [[0.0; 4]; 2],
             ring_shade: [[0.0; 4]; 3],
             street_lamps: [[0.0; 4]; 6],
-            ship_lines: [[0.0; 4]; 4],
+            ship_lines: [[0.0; 4]; 5],
         };
         queue.write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&uniforms));
     }
