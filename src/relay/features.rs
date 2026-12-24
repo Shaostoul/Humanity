@@ -4521,16 +4521,13 @@ mod tests {
             .unwrap_or_else(|| panic!("no answer to request {req_id}"))
     }
 
-    /// The next whole list of `frame` a socket is sent (`game_pieces`, every part, or a `game_view` that
-    /// names it as empty, one part with nothing in it), other messages passed over: its `seq`, its pieces in the order sent, and each part's (part, parts). Ends
+    /// The next whole list of `frame` a socket is sent (`game_pieces`, every part), other messages
+    /// passed over: its `seq`, its pieces in the order sent, and each part's (part, parts). Ends
     /// at the part numbered as the last, or when nothing more comes for 10 s.
     async fn whole_list(sock: &mut TestSocket, frame: &str) -> (u64, Vec<Value>, Vec<(u64, u64)>) {
         let (mut seq, mut pieces, mut parts) = (0, Vec::new(), Vec::new());
-        let of_it = |g: &Value| (g["type"] == "game_pieces" && g["frame"] == frame) || (g["type"] == "game_view" && g["empty"].get(frame).is_some());
+        let of_it = |g: &Value| g["type"] == "game_pieces" && g["frame"] == frame;
         while let Some(g) = next_frame_with(sock, |v| game_payload(v).filter(of_it)).await {
-            if g["type"] == "game_view" {
-                return (g["empty"][frame].as_u64().unwrap_or(u64::MAX), Vec::new(), vec![(1, 1)]);
-            }
             seq = g["seq"].as_u64().unwrap_or(u64::MAX);
             pieces.extend(g["pieces"].as_array().cloned().unwrap_or_default());
             let (part, of) = (g["part"].as_u64().unwrap_or(0), g["parts"].as_u64().unwrap_or(0));
@@ -4547,11 +4544,9 @@ mod tests {
         pieces.iter().map(|p| p["piece_id"].as_u64().unwrap_or(0)).collect()
     }
 
-    /// The frames `messages` bring into view: those with a list and those named as empty.
+    /// The frames `messages` bring a list of.
     fn frames_come(messages: &[Value]) -> std::collections::BTreeSet<String> {
-        let lists = messages.iter().filter(|g| g["type"] == "game_pieces").filter_map(|g| g["frame"].as_str());
-        let empty = messages.iter().filter(|g| g["type"] == "game_view").filter_map(|g| g["empty"].as_object()).flat_map(|m| m.keys().map(String::as_str));
-        lists.chain(empty).map(String::from).collect()
+        messages.iter().filter(|g| g["type"] == "game_pieces").filter_map(|g| g["frame"].as_str()).map(String::from).collect()
     }
 
     /// The frames `messages` say have left the view.
@@ -5161,11 +5156,11 @@ mod tests {
 
     /// A JOIN GETS THE PLOTS IN VIEW AND NOT THE FAR ONES (increment 4's 250 m and 300 m, by each
     /// frame's floor). Pieces stand on r0-30-0 and on r0-18-0, at the far end of the row of plots, 382 m
-    /// from r0-32-0. A player joining at r0-32-0's door is sent the list of every frame whose floor comes
-    /// within 250 m of where they stand (r0-32-0 to r0-38-0 and the Commons among them, r0-30-0's with its piece),
-    /// and nothing of r0-18-0. Walking along Main Street to 249 m from r0-18-0 brings r0-18-0's list, with its
-    /// piece, and takes out of view every frame in view at the door that is now past 300 m (the
-    /// far end of the row behind them); walking back to 301 m takes r0-18-0 out again.
+    /// from r0-32-0. A player joining at r0-32-0's door has in view every frame whose floor comes
+    /// within 250 m of where they stand (r0-32-0 to r0-38-0 and the Commons among them). They are sent r0-30-0's list, with its
+    /// piece, and not a word of the others, where nobody has built. Walking along Main Street to 249 m from r0-18-0 brings r0-18-0's
+    /// list, with its piece, and takes out of view every frame in view at the door that is now past 300 m (the
+    /// far end of the row behind them); walking back to 301 m takes r0-18-0 out again, and they are told that.
     ///
     /// Until the seed ship was deleted on 2026-12-18 the frames were listed by hand: the Commons,
     /// First Street, r0-32-0 to r0-38-0, the cabin block's hall and its sixteen cabins and General Services
@@ -5191,8 +5186,9 @@ mod tests {
             assert!(in_view.contains(must), "{must} is within 250 m of r0-32-0's door: {in_view:?}");
         }
         assert!(!in_view.contains("plot:r0-18-0"), "r0-18-0 is far from r0-32-0's door: {in_view:?}");
-        assert_eq!(frames_come(&lists), in_view, "the frames in view at r0-32-0's door");
-        assert_eq!(lists.len(), 2, "one message names every empty one, and one has the pieces on r0-30-0: {} for {} frames", lists.len(), in_view.len());
+        let seen = |state: std::sync::Arc<crate::relay::relay::RelayState>, key: String| async move { state.game_world.read().await.pieces.in_view_of(&key) };
+        assert_eq!(seen(state.clone(), j_key.clone()).await, in_view, "the frames in view at r0-32-0's door");
+        assert_eq!(lists.len(), 1, "one message, the pieces on r0-30-0, and nothing of the other {} frames in view: {lists:?}", in_view.len() - 1);
         let p2 = lists.iter().find(|g| g["frame"] == "plot:r0-30-0").unwrap();
         assert_eq!(ids_of(p2["pieces"].as_array().unwrap()), vec![on_p2], "r0-30-0's list has its piece");
 
@@ -5206,16 +5202,16 @@ mod tests {
         let p12 = news.iter().find(|g| g["frame"] == "plot:r0-18-0").expect("r0-18-0 came into view");
         assert_eq!(ids_of(p12["pieces"].as_array().unwrap()), vec![on_p12], "with its piece");
         let still = frames_within(there, 300.0);
-        let want: std::collections::BTreeSet<String> = in_view.iter().filter(|f| !still.contains(*f)).cloned().collect();
-        assert!(!want.is_empty(), "some frame at the door is past 300 m from here");
-        assert_eq!(frames_gone(&news), want, "the far end of the row behind is out of view");
-        assert_eq!(news.len(), 2, "a walk along the ring brings one message and the one list with pieces: {}", news.len());
+        assert!(in_view.iter().any(|f| !still.contains(f)), "some frame at the door is past 300 m from here");
+        let want: std::collections::BTreeSet<String> = in_view.iter().filter(|f| still.contains(*f)).cloned().chain(frames_within(there, 250.0)).collect();
+        assert_eq!(seen(state.clone(), j_key.clone()).await, want, "the far end of the row behind is out of view");
+        assert_eq!(news.len(), 1, "of all that came and went, only r0-18-0 has a piece on it: {news:?}");
 
         // Back to 301 m from r0-18-0's floor.
         stand_at(&state, &j_key, [p12_x - 299.0, 1.7, -0.5]).await;
         step_applied(&mut j, [p12_x - 301.0, 1.7, -0.5], 0).await;
         let news = shared_build_messages_for(&mut j, 1000).await;
-        assert!(frames_gone(&news).contains("plot:r0-18-0"), "r0-18-0 left the view at 301 m: {news:?}");
+        assert_eq!((frames_gone(&news), news.len()), (["plot:r0-18-0".to_string()].into(), 1), "r0-18-0 left the view at 301 m, and that is all they are told: {news:?}");
 
         j.close(None).await.ok();
         server.abort();
@@ -5225,7 +5221,7 @@ mod tests {
     /// written before anyone is told). Ann builds a foundation and a wall on r0-32-0; her socket
     /// closes and a new one joins: her list of r0-32-0 has both, by the same numbers, `mine`. The relay
     /// restarts on the same database: her list has both again, by the same numbers, with the
-    /// frame's count of changes back at 0; and her next piece gets a number higher than any
+    /// frame's count of changes back at 1; and her next piece gets a number higher than any
     /// before.
     ///
     /// Seen red 2026-10-05 with the row's write skipped in `keep` (a number counted in memory):
@@ -5257,7 +5253,7 @@ mod tests {
         let (mut after, _, _) = joiner(&state, port, 59, "KeepAnn").await;
         let (seq, pieces, _) = whole_list(&mut after, "plot:r0-32-0").await;
         assert_eq!(ids_of(&pieces), both, "after a restart / left: {:?} / right: {both:?}", ids_of(&pieces));
-        assert_eq!(seq, 0, "a restarted relay counts changes from 0");
+        assert_eq!(seq, 1, "a restarted relay counts the pieces it finds as the first change");
         assert!(pieces.iter().all(|p| p["mine"] == true), "both still hers: {pieces:?}");
         send_json(&mut after, build_msg(3, "plot:r0-32-0", "wood_foundation", [14.0, 0.0, 20.0], 0)).await;
         let third = answer(&mut after, 3).await["piece"]["piece_id"].as_u64().unwrap();
@@ -5268,7 +5264,7 @@ mod tests {
     }
 
     /// EVERY CHANGE MOVES ITS FRAME'S SEQ BY ONE, AND THE LIST CARRIES IT (shared.rs `seq`). Bo
-    /// joins with r0-32-0 empty: its list says 0. Ann builds three pieces on r0-32-0 (answered 1, 2, 3, and
+    /// joins with nothing built anywhere, and is told nothing. Ann builds three pieces on r0-32-0 (answered 1, 2, 3, and
     /// Bo is told 1, 2, 3) and takes the second down (4, to both). Cy, joining after, is sent r0-32-0's
     /// list at 4 with the two pieces still standing, and Bo, asking for r0-32-0 again, the same. Lists
     /// asked for again come one a second per player, whichever frame (`PIECES_REQUEST_INTERVAL_MS`,
@@ -5286,8 +5282,8 @@ mod tests {
         let clock = limit_clock(&state);
         let (mut ann, _, _) = joiner(&state, port, 61, "SeqAnn").await;
         let (mut bo, _, _) = joiner(&state, port, 62, "SeqBo").await;
-        let (seq, pieces, _) = whole_list(&mut bo, "plot:r0-32-0").await;
-        assert_eq!((seq, pieces.len()), (0, 0), "Bo joins with r0-32-0 empty");
+        let told = shared_build_messages_for(&mut bo, 500).await;
+        assert!(told.is_empty(), "nobody has built anywhere, so Bo is told of no frame: {told:?}");
 
         let mut ids = Vec::new();
         // Inside r0-32-0's 21 m since 2026-12-18 (x 10, 20, 30 on the seed ship's 55 m plots).
@@ -5332,7 +5328,7 @@ mod tests {
 
     /// A LARGE PLOT ARRIVES IN PARTS (shared.rs `PIECES_PER_PART`, 128 to a message). With 300
     /// pieces on r0-32-0, a player joining is sent r0-32-0's list as parts 1, 2 and 3 of 3 (128, 128 and 44
-    /// pieces), each at the frame's count of changes, every piece once; and an empty plot as one
+    /// pieces), each at the frame's count of changes, every piece once; and an empty plot, asked for, as one
     /// part with no pieces.
     ///
     /// Seen red 2026-10-05 with the parts numbered from 0: "p1's list in three parts / left: [(0,
@@ -5349,6 +5345,7 @@ mod tests {
         let mut got = ids_of(&pieces);
         got.sort_unstable();
         assert_eq!(got, kept, "every piece once");
+        send_json(&mut j, serde_json::json!({ "type": "game_pieces_request", "frame": "plot:r0-38-0" })).await;
         let (_, empty, parts) = whole_list(&mut j, "plot:r0-38-0").await;
         assert_eq!((empty.len(), parts), (0, vec![(1, 1)]), "an empty plot is one part with no pieces");
 
@@ -5393,12 +5390,12 @@ mod tests {
         server.abort();
     }
 
-    /// EACH PLAYER'S CHECK NAMES THE FRAMES IN THEIR VIEW, EACH WITH ITS SEQ, AND THEIR RANKS AS THEY
+    /// EACH PLAYER'S CHECK NAMES THE FRAMES IN THEIR VIEW THAT WERE BUILT IN, EACH WITH ITS SEQ, AND THEIR RANKS AS THEY
     /// STAND NOW (the review of increment 5, findings 1 and 5). The relay's 5 s `game_time_sync`
     /// loop calls `send_checks`; here it is called directly. Ann joins at r0-32-0's door with no rank and
-    /// builds a foundation on r0-32-0 (its first change). Her check names the frames in her view, r0-32-0 at
-    /// 1 and the others at 0, and says she may do nothing beyond her own plot; Bo, at the second home, is sent a
-    /// check of his own. An admin gives Ann a role with `can_edit_ship` while she plays: her next
+    /// builds a foundation on r0-32-0 (its first change). Her check names r0-32-0 at 1, and none of the others in her
+    /// view, where nobody has built, and says she may do nothing beyond her own plot; Bo, at the second home, is sent a
+    /// check of his own, the same. An admin gives Ann a role with `can_edit_ship` while she plays: her next
     /// check says so, without a rejoin, and her wall in the Commons is kept. The role taken away
     /// again, the check after says that too.
     ///
@@ -5425,18 +5422,13 @@ mod tests {
 
         crate::relay::handlers::shared_build::send_checks(&state).await;
         let c = next_frame_with(&mut ann, checks).await.expect("Ann's check");
-        // Every frame within 250 m of r0-32-0's door, worked out from the ship since the generated ship
-        // (2026-12-18; until then a list by hand: the Commons, First Street, the second home, r0-30-0, the cabin
-        // block and its sixteen cabins, General Services), all at no change but r0-32-0.
-        let mut want = serde_json::json!({});
-        for f in frames_within(where_stands(&state, &ann_key).await, 250.0) {
-            want[f.as_str()] = serde_json::json!(if f == "plot:r0-32-0" { 1 } else { 0 });
-        }
-        assert!(want.get("zone:commons").is_some() && want.get(second_frame.as_str()).is_some(), "the Commons and {second} are in view of r0-32-0's door: {want}");
-        assert_eq!(c["frames"], want, "the frames in view at r0-32-0's door, r0-32-0 at its one change: {c}");
+        let near = frames_within(where_stands(&state, &ann_key).await, 250.0);
+        assert!(near.contains("zone:commons") && near.contains(&second_frame), "the Commons and {second} are in view of r0-32-0's door: {near:?}");
+        let want = serde_json::json!({ "plot:r0-32-0": 1 });
+        assert_eq!(c["frames"], want, "of the {} frames in view at r0-32-0's door, r0-32-0 at its one change: {c}", near.len());
         assert_eq!(c["ranks"], none, "no rank: {c}");
         let b = next_frame_with(&mut bo, checks).await.expect("Bo's check");
-        assert_eq!(b["frames"][second_frame.as_str()], 0, "Bo's own check, his plot in it: {b}");
+        assert_eq!(b["frames"], want, "Bo's own check: r0-32-0 is in his view too, and nobody has built on his plot: {b}");
         assert_eq!(b["ranks"], none);
 
         state.db.set_role(&ann_key, "shipwright").expect("the rank given");

@@ -89,6 +89,9 @@ pub struct Floor {
     pub ends_x: [f64; 2],
     /// How far from the axis its circle is, metres.
     pub radius_m: f64,
+    /// The ring's own spin (`RingPlan::spin_rad_s`), over 0 when the floor moves towards z growing on the plane: once in 96
+    /// seconds on the steel ship. What a fountain's water and a dropped thing are pushed to the side by, and what the stars pass by.
+    pub spin_rad_s: f64,
     /// How many blocks round, and how many cells to one.
     blocks: i64,
     per: i64,
@@ -119,6 +122,7 @@ impl Floor {
             origin_x,
             ends_x: [ring.x0 - origin_x, ring.x1 - origin_x],
             radius_m: grid.radius_m,
+            spin_rad_s: ring.spin_rad_s,
             blocks: grid.blocks as i64,
             per,
             path_m: grid.path_around_m.round().max(1.0),

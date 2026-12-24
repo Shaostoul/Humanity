@@ -403,11 +403,11 @@ pub mod msg {
     pub const UNBUILT: &str = "game_unbuilt";
     /// Relay to one game: every piece in a frame (in parts).
     pub const PIECES: &str = "game_pieces";
-    /// Relay to one game: which frames came into your view with nothing built in them, and which left it.
+    /// Relay to one game: which frames left your view.
     pub const VIEW: &str = "game_view";
     /// Relay to one game: your request was refused, and why.
     pub const BUILD_REFUSED: &str = "game_build_refused";
-    /// Relay to one game, every [`super::CHECK_INTERVAL_S`] seconds: the frames in its view with
+    /// Relay to one game, every [`super::CHECK_INTERVAL_S`] seconds: the frames in its view that were ever built in, with
     /// each one's `seq`, and what this player may do now (review of increment 5, findings 1 and 5).
     pub const PIECES_CHECK: &str = "game_pieces_check";
     /// Game to relay: does this household permit of mine work now (ship homes 5b)? Asked after
@@ -527,8 +527,13 @@ pub enum ToRelay {
 }
 
 /// A message from the relay to a game. JSON with its `type` ([`msg`]). `seq` counts each frame's
-/// changes: up by exactly one per piece built or taken down there, from 0 when the relay starts
-/// (every rejoin brings fresh lists, so the restart is harmless).
+/// changes: up by exactly one per piece built or taken down there, from 0 when the relay starts, or from 1 where
+/// pieces stood already (every rejoin brings fresh lists, so the restart is harmless).
+///
+/// A FRAME NOBODY HAS BUILT IN IS NOT SPOKEN OF (2026-12-24). With homes standing all round the ring over a hundred frames
+/// are in view, nearly all of them at 0. So a frame no message names is one with nothing in it, at 0: the first news of
+/// it, at 1, needs no list before it. A frame at 1 or more is named in the lists, in the word that it left the view and in
+/// each check.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type")]
 pub enum FromRelay {
@@ -555,25 +560,23 @@ pub enum FromRelay {
         req_id: Option<u32>,
     },
     /// Every piece in `frame` as of `seq`, to one player: when the frame comes into view, on a
-    /// join (one with nothing in it is only named, [`FromRelay::View`]), or asked for. At most [`PIECES_PER_PART`]
-    /// per message, parts numbered from 1; an empty frame asked for is one part with no pieces. Asked for a frame out of
+    /// join (one nobody has built in is not sent), or asked for. At most [`PIECES_PER_PART`]
+    /// per message, parts numbered from 1; an empty frame is one part with no pieces. Asked for a frame out of
     /// the player's view, it comes all the same, followed by a [`FromRelay::View`] that says it is gone: so a game can
     /// settle a build or a take-down whose answer it lost wherever it stands, and then forgets the frame.
     #[serde(rename = "game_pieces")]
     Pieces { frame: String, seq: u64, server_time: f64, part: u32, parts: u32, pieces: Vec<Piece> },
-    /// This player's view changed: the frames that came into it with nothing built in them, each with its `seq`
-    /// (one with pieces comes as its list, [`FromRelay::Pieces`], after this), and those that left it (forget their
-    /// pieces until they come back). One message, however many they are: with homes standing all round the ring over a
-    /// hundred frames are in view, and until 2026-12-24 each was a message, more in one step than the relay's send queue
+    /// These frames left this player's view: forget their pieces until they come back. One message, however many they are.
+    /// Until 2026-12-24 each was a message, and so was each frame that came, more in one step than the relay's send queue
     /// holds for everybody.
     #[serde(rename = "game_view")]
-    View { empty: std::collections::BTreeMap<String, u64>, gone: Vec<String> },
+    View { gone: Vec<String> },
     /// Every [`CHECK_INTERVAL_S`] seconds, to each player in the shared world (review of increment
-    /// 5, findings 1 and 5): each frame in their view with its `seq`, and what they may do now.
+    /// 5, findings 1 and 5): each frame in their view that was ever built in, with its `seq`, and what they may do now.
     /// The relay can skip messages for a socket that fell behind and keep it open (relay.rs
     /// `recv_skipping_lag`), so a game can miss a change, a list, or a frame leaving its view
     /// without a word; this says what it should hold. A frame held at another `seq`, or not held
-    /// at all, is asked for again; a frame held and not listed has left the view. And `ranks`
+    /// at all, is asked for again; a frame held and not listed has left the view (or was never built in). And `ranks`
     /// are the player's ranks as they stand now, so a rank given or taken away mid-session counts
     /// without a rejoin. Sent in order with the frames' news, so the frames' `seq` are exactly
     /// those of the news sent before it.
@@ -1297,7 +1300,7 @@ mod tests {
                 msg::PIECES,
                 vec!["type", "frame", "seq", "server_time", "part", "parts", "pieces"],
             ),
-            (r#"{"type":"game_view","empty":{"plot:r0-32-0":0},"gone":["plot:r0-28-0"]}"#.into(), msg::VIEW, vec!["type", "empty", "gone"]),
+            (r#"{"type":"game_view","gone":["plot:r0-28-0"]}"#.into(), msg::VIEW, vec!["type", "gone"]),
             (
                 r#"{"type":"game_build_refused","req_id":7,"action":"build","reason":"not_allowed","why":"not_your_plot","message":"Wood Wall not built: ..."}"#.into(),
                 msg::BUILD_REFUSED,

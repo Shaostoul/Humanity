@@ -42,9 +42,9 @@
 //! distances, data/ship/shared_world.ron `delivery`: in view once within 250 m of a frame's floor,
 //! out again only past 300 m, the gap keeping someone at the edge from flickering): the whole
 //! list when the frame comes into view or they join (`game_pieces`, in parts of 128), then each
-//! change as it happens (`game_built`, `game_unbuilt`). The frames nobody has built in and those that
-//! leave their view are named together, in one `game_view` a move: with homes standing all round the
-//! ring over a hundred frames are in view. Whoever asked for a change is always answered, frame in view or not. A
+//! change as it happens (`game_built`, `game_unbuilt`). Those that leave their view are named together,
+//! in one `game_view` a move. A frame nobody has built in since the ship was made is never spoken of, and no word
+//! means just that (`PieceBook::spoken_of`): with homes standing all round the ring over a hundred frames are in view. Whoever asked for a change is always answered, frame in view or not. A
 //! change to many pieces at once (a plot given back, an erased account) is told as the frame's
 //! new list, one message per player, rather than a message per piece, which could overrun the
 //! relay's 256-message send queue (relay.rs `DEFAULT_BROADCAST_CAPACITY`).
@@ -52,7 +52,7 @@
 //! WHAT A GAME MISSED (the review of increment 5, findings 1, 2 and 5). A socket that falls
 //! behind that queue skips what it missed and stays open (relay.rs `recv_skipping_lag`), so a game
 //! can lose any of these messages without a word. Every 5 s, with the `game_time_sync`, each
-//! player is sent a check ([`send_checks`], `game_pieces_check`): each frame in their view with
+//! player is sent a check ([`send_checks`], `game_pieces_check`): each frame in their view that was ever built in, with
 //! its `seq`, and their ranks as they stand now. Their game asks again for the list of any frame
 //! it holds at another `seq`, or does not hold, and forgets one the check does not name. A list
 //! asked for (`game_pieces_request`) comes even for a frame out of the asker's view, followed by a
@@ -168,7 +168,18 @@ impl PieceBook {
         self.by_frame.get(frame).map(|f| f.pieces.values().collect()).unwrap_or_default()
     }
 
-    /// `frame`'s count of changes since the relay started.
+    /// Whether players are told of `frame` at all: somebody has built in it, whether or not anything stands there now.
+    fn spoken_of(&self, frame: &str) -> bool {
+        self.seq_of(frame) > 0
+    }
+
+    /// The frames the player with key `key` has in view.
+    #[cfg(test)]
+    pub fn in_view_of(&self, key: &str) -> BTreeSet<String> {
+        self.views.values().find(|v| v.key == key).map(|v| v.frames.clone()).unwrap_or_default()
+    }
+
+    /// `frame`'s count of changes since the relay started, which counts the pieces it found there as the first.
     pub fn seq_of(&self, frame: &str) -> u64 {
         self.by_frame.get(frame).map_or(0, |f| f.seq)
     }
@@ -274,7 +285,9 @@ pub fn load_pieces(world: &mut GameWorld, db: &Storage) {
             left_out += 1;
             continue;
         }
-        book.by_frame.entry(p.frame.clone()).or_default().pieces.insert(p.piece_id, p);
+        let frame = book.by_frame.entry(p.frame.clone()).or_default();
+        frame.seq = 1;
+        frame.pieces.insert(p.piece_id, p);
         kept += 1;
     }
     tracing::info!("Game: ship {ship} keeps {kept} building piece(s) in its shared world ({left_out} left out)");
@@ -641,17 +654,16 @@ pub fn snapshot_messages(book: &PieceBook, frame: &str, viewer_did: &str, server
         .collect()
 }
 
-/// Send `player` the frames that came into their view, those nobody has built in and those that left it named
-/// together in one message, and then the whole list of each of the others.
+/// Send `player` the names of the frames that left their view, in one message, and the whole list of each that came into it:
+/// of those somebody has built in, and not a word of the rest (`PieceBook::spoken_of`).
 fn send_view_changes(state: &RelayState, book: &PieceBook, player: u64, came: &[String], went: &[String]) {
     let Some(v) = book.views.get(&player) else { return };
     let (_, server_time, _) = now();
-    let (empty, built): (Vec<&String>, Vec<&String>) = came.iter().partition(|f| book.pieces_in(f).is_empty());
-    if !empty.is_empty() || !went.is_empty() {
-        let empty = empty.into_iter().map(|f| (f.clone(), book.seq_of(f))).collect();
-        send_to(state, HashSet::from([v.key.clone()]), &wire(&FromRelay::View { empty, gone: went.to_vec() }));
+    let gone: Vec<String> = went.iter().filter(|f| book.spoken_of(f)).cloned().collect();
+    if !gone.is_empty() {
+        send_to(state, HashSet::from([v.key.clone()]), &wire(&FromRelay::View { gone }));
     }
-    for frame in built {
+    for frame in came.iter().filter(|f| book.spoken_of(f)) {
         for m in snapshot_messages(book, frame, &v.did, server_time) {
             send_to(state, HashSet::from([v.key.clone()]), &m);
         }
@@ -670,14 +682,14 @@ fn resend_frame(state: &RelayState, book: &PieceBook, frame: &str) {
 }
 
 /// Each player's check (`game_pieces_check`; the review of increment 5, findings 1 and 5), as (to,
-/// message): every frame in their view with its `seq`, and `ranks`, their ranks as read just now
+/// message): every frame in their view that somebody has built in, with its `seq`, and `ranks`, their ranks as read just now
 /// ([`ranks_of`]). A player whose ranks were not read (they joined since) is left for the next one.
 pub fn check_messages(book: &PieceBook, ranks: &HashMap<String, Ranks>) -> Vec<(HashSet<String>, serde_json::Value)> {
     book.views
         .values()
         .filter_map(|v| {
             let ranks = *ranks.get(&v.key)?;
-            let frames = v.frames.iter().map(|f| (f.clone(), book.seq_of(f))).collect();
+            let frames = v.frames.iter().filter(|f| book.spoken_of(f)).map(|f| (f.clone(), book.seq_of(f))).collect();
             Some((HashSet::from([v.key.clone()]), wire(&FromRelay::Check { frames, ranks })))
         })
         .collect()
@@ -1015,7 +1027,7 @@ async fn pieces_request(state: &Arc<RelayState>, key: &str, raw: &serde_json::Va
         send_to(state, HashSet::from([key.to_string()]), &m);
     }
     if !v.frames.contains(&frame) {
-        send_to(state, HashSet::from([key.to_string()]), &wire(&FromRelay::View { empty: Default::default(), gone: vec![frame] }));
+        send_to(state, HashSet::from([key.to_string()]), &wire(&FromRelay::View { gone: vec![frame] }));
     }
 }
 
