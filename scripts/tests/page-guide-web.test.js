@@ -43,7 +43,8 @@ function MEASURE() {
 // Seen red 2026-12-24. With the strip started a guide's width before the column's end: "mission at 2560: the guide
 // starts at 1367, on the column that ends at 1713". Hung from the window's edge, not the menu's: "library at 2560: the
 // guide ends at 2554, the menu starts at 2506". Placed from the left, the browser's scroll bar put it under the menu:
-// "library at 2560: the guide ends at 2512, the menu starts at 2506".
+// "library at 2560: the guide ends at 2512, the menu starts at 2506". Down to the window's foot: "mission at 2560: the
+// guide runs 48 over the bottom bar".
 test('3. drawn: clear of the column and the menus, the column still in the middle, and a press folds it', { skip }, async () => {
   const server = await PW.serve(), browser = await PW.openBrowser(), faults = [];
   try {
