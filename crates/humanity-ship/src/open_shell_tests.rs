@@ -134,9 +134,9 @@ fn a_fence_on_an_open_line_is_not_walked_through() {
 /// THE GARDEN IS OPEN TO ITS STREETS (2026-12-22, home-grid.md question 14): on the shipped ship, on
 /// every plot, a body walks straight from the street over the metre of verge onto its own garden
 /// anywhere along it, along the street from Main Street, and, where the garden's end is on Main Street (the
-/// homes past it; those before it have their back fence there), from Main Street onto the garden and round
+/// homes past it; those before it have their back fence there) or on another avenue, from there onto the garden and round
 /// the verge's corner between the two, and from a shared place whose far side the garden's end lies along (with more columns
-/// of homes open); the ground and the ship's air are under and round it all the way. It is
+/// of homes open), wherever no building of the place's stands on that line; the ground and the ship's air are under and round it all the way. It is
 /// still stopped at the fence of the hens' grass, at the back fence, and at a neighbour's line. The
 /// front walk is a path on that ground, with no gate and no walls standing alone on the green.
 #[test]
@@ -150,13 +150,15 @@ fn the_garden_is_walked_onto_from_its_streets() {
         let s = ShipStructure::load_and_assemble_shipped(&data, Some(plot)).unwrap_or_else(|e| panic!("{plot}: {e}"));
         let on = s.home_plot().expect("the home's plot").clone();
         let o = Vec3::from(on.origin);
-        // The home's own metres, whichever way round it stands (half_turn.rs): its garden's end is on Main Street on
-        // the even rows past it and on the odd rows before it, and its hens' fence on the others.
+        // The home's own metres, whichever way round it stands (half_turn.rs): its garden's end is on a cross path on
+        // the even rows just past one and on the odd rows just before one, and its hens' fence, or the next column, on the others.
         let at = |p: (f32, f32)| on.home_to_ship(Vec3::new(p.0, 0.0, p.1));
-        let past = (crate::home_cells::PlotKey::of(plot).expect("a home's id is its cell").out == 0) != on.half_turn();
+        let floor = s.floor.expect("the ship has its floor");
+        let plate = floor.plate_at(f64::from(on.origin.2 + on.size.2 / 2.0));
+        let past = floor.cross_path(if on.half_turn() { plate + 1 } else { plate - 1 }).is_some();
         // In the next column round, a garden's end lies along a shared place's low far wall (the square's, 0.45 m), a step over.
         let home = s.zone_index(crate::ship_structure::HOME_ZONE_ID).expect("the home is a zone");
-        let onto_a_place = s.open_span_joins(home).iter().any(|(z, _)| s.zones[*z].purpose != crate::ring_plots::STREET_PURPOSE);
+        let beside = s.open_span_joins(home).into_iter().map(|(z, _)| &s.zones[z]).find(|z| z.purpose != crate::ring_plots::STREET_PURPOSE);
         let walls = crate::wall_collision::ship_wall_segments(&s);
         let air = s.air_spaces();
         let floors = crate::crowd_nav::floor::floor_rects(&s, o.y);
@@ -185,8 +187,15 @@ fn the_garden_is_walked_onto_from_its_streets() {
             open((-0.5, -2.0), (-0.5, 5.0));
             open((-2.0, -2.0), (2.0, 2.0));
             open((-3.5, -4.0), (-3.5, 5.0));
-        } else if onto_a_place {
-            for x in [0.4, 10.0, 33.0] {
+        } else if let Some(place) = beside {
+            // What stands there itself, such as the back of the town hall.
+            let built: Vec<[f32; 4]> = place.body.walls.iter().map(|w| [place.origin.0 + w.a.0, place.origin.2 + w.a.1, place.origin.0 + w.b.0, place.origin.2 + w.b.1]).collect();
+            let (shut, clear): (Vec<f32>, Vec<f32>) = [0.4, 10.0, 21.0, 33.0].into_iter().partition(|&x| {
+                let (a, b) = (at((x, -3.0)), at((x, 3.0)));
+                crate::wall_collision::sight_blocked((a.x, a.z), (b.x, b.z), &built)
+            });
+            assert!(!clear.is_empty(), "{plot}: {} has a building all along its garden's end: {shut:?}", place.id);
+            for x in clear {
                 open((x, -3.0), (x, 3.0));
             }
         } else {
