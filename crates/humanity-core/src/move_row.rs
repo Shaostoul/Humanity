@@ -1,27 +1,65 @@
-//! ONE PERSON'S MOVEMENT AS THE SERVER PASSES IT ON (2026-12-23, docs/design/flood-defense.md
-//! section 14). The relay writes these rows and the game reads them, both here, so they agree.
+//! ONE PERSON'S MOVEMENT AS THE SERVER PASSES IT ON (2026-12-23, docs/design/flood-defense.md sections 14 and 16).
+//! The relay writes these messages (handlers/game_moves.rs) and the game reads them (engine/net_route.rs), both with
+//! this file, so they agree. scripts/lib/move-row.js is the same reader for the scripted players, held to this one by
+//! tests/fixtures/move_rows.json.
 //!
-//! WHY ITS OWN SHORT FORM. A game sends its own movement as a plain object (`game_position_update`,
-//! docs/ai/onboarding.md). Until 2026-12-23 the relay passed each one on as another object, a
-//! message to every person nearby, 15 times a second for each: 311 bytes a time measured, so 100
-//! people in the town square needed 376 Mbit/s, and at 200 the relay fell 23 seconds behind. Now a
-//! person is sent one `game_moves` message per beat with a row for each mover (relay:
-//! handlers/game_moves.rs), and a row is an array of numbers, about 60 bytes:
+//! WHY BYTES. A game sends its own movement as a plain object (`game_position_update`, docs/ai/onboarding.md). Passed on
+//! as text, a person's row was 67 bytes and more, and somebody in a crowd of 200 is sent over a thousand rows a second:
+//! 74 KB a second each, which empties a server's 3,000 GB month in 56 hours. In here a row is about 14 bytes.
+//!
+//! THE MESSAGE is the byte [`KIND`] (an attack's pictures are 1), then for each pace, near to far:
 //!
 //! ```text
-//! [player, x, y, z, qx, qy, qz, qw, vx, vy, vz, seconds]            standing, looking level
-//! [player, ..., seconds, {"stance": 1, "pitch": -30, "act": [...]}]  anything else about them
+//! u8   the longest until the next row about these people while they move, in fiftieths of a second; 0: every move
+//! u16  how many bytes of rows follow
+//! rows
 //! ```
 //!
-//! Position to a millimetre, rotation to a thousandth, velocity to a centimetre a second, and the
-//! sender's own clock to a tenth of a millisecond (net/sync.rs draws by it: a millisecond would
-//! show as a 1.5% wobble in a walk). A number that is whole is written without a point.
+//! A ROW, numbers low byte first:
+//!
+//! ```text
+//! u16     their own clock, in fifths of a millisecond: comes round every 13 s
+//! varint  their number * 8, + 1 when they move over the ground, + 2 up or down, + 4 when more follows
+//! 56 bits x and z in 512ths of a metre, 19 bits each, then y in 256ths, 18 bits: all come round every 1,024 m
+//! u16     the way they face (9 bits, 0.7 of a degree) and how far up they look (7 bits, 1.5 degrees)
+//! u8 u8   (+1) how fast over the ground, in tenths of a metre a second, and which way, 256 to the circle
+//! i8      (+2) how fast up, in tenths of a metre a second
+//! u8 text (+4) how many bytes, and as JSON how they stand and what they use, when there is something to say
+//! ```
+//!
+//! NUMBERS THAT COME ROUND. Nobody is sent a row about somebody farther away than [`MOST_AWAY_M`], so of all the places
+//! a row can mean, the one nearest to the reader is the right one. Of a clock only the differences matter
+//! (net/sync.rs), and somebody silent for a second starts afresh there anyway.
+//!
+//! A person's facing is all of their turn that is sent: a figure stands upright, whatever a sender claims.
 
-use std::fmt::Write;
+use std::collections::HashMap;
 
+use glam::Quat;
 use serde_json::Value;
 
 use crate::stance::{AnchorIds, Doing, Posture};
+
+/// The first byte of every message.
+pub const KIND: u8 = 2;
+/// The farthest somebody may be from whoever is sent a row about them (half of what comes round, and room for a reader
+/// who is not quite where the server has them): `out_of_view_m` in data/ship/shared_world.ron is held to it.
+pub const MOST_AWAY_M: f32 = 400.0;
+
+/// Steps a metre over the ground and how many bits of them, and the same up.
+const ACROSS: (f64, u32) = (512.0, 19);
+const UP: (f64, u32) = (256.0, 18);
+/// Steps a second of a clock.
+const TICKS: f64 = 5_000.0;
+/// Steps a second of how long until the next row.
+const PACE_STEPS: f32 = 50.0;
+/// Steps of a full turn in a facing.
+const FACING: f32 = 512.0;
+/// Degrees a step of how far up somebody looks, and the step that is level.
+const PITCH_STEP: f32 = 1.5;
+const LEVEL: f32 = 64.0;
+/// A clock starts here in the reader, never at 0, which means "no clock" (net/sync.rs `has_clock`).
+const CLOCK_START_S: f64 = 100.0;
 
 /// Where one player was, how they moved and what they were doing, at one moment of their clock.
 #[derive(Debug, Clone, PartialEq)]
@@ -36,113 +74,186 @@ pub struct MoveRow {
     pub doing: Doing,
 }
 
-/// Write `v` rounded to one part in `parts` (1000: a millimetre of a metre), held within `most` either
-/// way: whatever a sender puts in a field (infinity, a number 300 digits long), the row stays a row
-/// and stays short.
-fn number(out: &mut String, v: f64, parts: f64, most: f64) {
-    let v = if v.is_finite() { (v.clamp(-most, most) * parts).round() / parts } else { 0.0 };
-    // (Adding 0 turns a minus nought into nought.)
-    let _ = write!(out, ",{}", v + 0.0);
+/// A number a sender made up (infinity, not a number) counts as nothing.
+fn sound(v: f32) -> f32 {
+    if v.is_finite() { v } else { 0.0 }
+}
+
+/// `v` in steps, the low bits of it.
+fn steps(v: f32, (a_metre, bits): (f64, u32)) -> u64 {
+    (f64::from(sound(v)) * a_metre).round() as i64 as u64 & ((1 << bits) - 1)
+}
+
+/// `raw`, the low bits of a number of steps, as the metres nearest to `near`.
+fn nearest(raw: u64, (a_metre, bits): (f64, u32), near: f32) -> f32 {
+    let round = 1i64 << bits;
+    let here = (f64::from(sound(near)) * a_metre).round() as i64;
+    let off = (raw as i64 - here).rem_euclid(round);
+    let off = if off >= round / 2 { off - round } else { off };
+    ((here + off) as f64 / a_metre) as f32
+}
+
+/// A turn, radians, in `steps` of a full circle.
+fn turn(radians: f32, steps: f32) -> i32 {
+    (radians / std::f32::consts::TAU * steps).round() as i32
 }
 
 impl MoveRow {
     /// The row as it is sent.
-    pub fn to_json(&self) -> String {
-        let mut out = format!("[{}", self.player_id);
-        self.position.iter().for_each(|v| number(&mut out, *v as f64, 1000.0, 1e9));
-        self.rotation.iter().for_each(|v| number(&mut out, *v as f64, 1000.0, 1.0));
-        self.velocity.iter().for_each(|v| number(&mut out, *v as f64, 100.0, 1e4));
-        number(&mut out, self.timestamp, 10_000.0, 1e10);
+    pub fn pack(&self) -> Vec<u8> {
+        let [vx, vy, vz] = self.velocity.map(sound);
+        let speed = (vx.hypot(vz) * 10.0).round().min(255.0) as u8;
+        let climb = (vy * 10.0).round().clamp(-127.0, 127.0) as i8;
+        // How they stand and what they use, but the pitch, which has its bits below. Never cut: nothing the readers of
+        // it (stance.rs) let through is as long as 255 bytes, and what is would be left out.
         let mut more = Value::Object(Default::default());
         if let Some(stance) = self.stance.to_json() {
             more["stance"] = stance;
         }
-        self.doing.write_json(&mut more);
-        if more.as_object().is_some_and(|o| !o.is_empty()) {
-            let _ = write!(out, ",{more}");
+        Doing { pitch: 0.0, ..self.doing.clone() }.write_json(&mut more);
+        let more = if more.as_object().is_some_and(|o| !o.is_empty()) { more.to_string() } else { String::new() };
+        let more = if more.len() > 255 { "" } else { &more };
+
+        let mut out = Vec::with_capacity(18);
+        let at = if self.timestamp.is_finite() { (self.timestamp * TICKS).round() as i64 as u16 } else { 0 };
+        out.extend(at.to_le_bytes());
+        let mut head = self.player_id << 3 | u64::from(speed > 0) | u64::from(climb != 0) << 1 | u64::from(!more.is_empty()) << 2;
+        while head >= 0x80 {
+            out.push(head as u8 | 0x80);
+            head >>= 7;
         }
-        out.push(']');
+        out.push(head as u8);
+        let [x, y, z] = self.position;
+        let place = steps(x, ACROSS) | steps(z, ACROSS) << ACROSS.1 | steps(y, UP) << (2 * ACROSS.1);
+        out.extend(&place.to_le_bytes()[..7]);
+        let [_, qy, _, qw] = self.rotation.map(sound);
+        let facing = turn(2.0 * qy.atan2(qw), FACING) as u16 & 0x1FF;
+        let pitch = (sound(self.doing.pitch).to_degrees() / PITCH_STEP + LEVEL).round().clamp(0.0, 127.0) as u16;
+        out.extend((facing | pitch << 9).to_le_bytes());
+        if speed > 0 {
+            out.extend([speed, turn(vx.atan2(vz), 256.0) as u8]);
+        }
+        if climb != 0 {
+            out.push(climb as u8);
+        }
+        if !more.is_empty() {
+            out.push(more.len() as u8);
+            out.extend(more.as_bytes());
+        }
+        out
+    }
+}
+
+/// True when two packed rows of one person say the same but for the time.
+pub fn same_but_time(a: &[u8], b: &[u8]) -> bool {
+    a.get(2..) == b.get(2..)
+}
+
+/// One message: the rows of each pace, with the longest until the next row about the same people, seconds. None when
+/// there is nothing to tell.
+pub fn message(paces: &[(f32, Vec<u8>)]) -> Option<Vec<u8>> {
+    let mut out = vec![KIND];
+    for (every_s, rows) in paces.iter().filter(|(_, rows)| !rows.is_empty()) {
+        let Ok(len) = u16::try_from(rows.len()) else { continue }; // over 4,000 people: more than a world holds
+        out.push((every_s * PACE_STEPS).round().clamp(0.0, 255.0) as u8);
+        out.extend(len.to_le_bytes());
+        out.extend(rows);
+    }
+    (out.len() > 1).then_some(out)
+}
+
+/// The reading side. It remembers everybody's clock, which comes round.
+#[derive(Debug, Default)]
+pub struct Reader {
+    /// By number: the clock as it came last, and what it stands for, seconds.
+    clocks: HashMap<u64, (u16, f64)>,
+}
+
+impl Reader {
+    /// The rows of a message to somebody at `me`, each with the longest until the next one, seconds. A message that is
+    /// cut short or made wrong gives the rows before the fault.
+    pub fn read(&mut self, message: &[u8], me: [f32; 3]) -> Vec<(MoveRow, f32)> {
+        let mut out = Vec::new();
+        let mut rest = Bytes(message);
+        if rest.u8() != Some(KIND) {
+            return out;
+        }
+        while let Some((every, len)) = rest.u8().zip(rest.u16()) {
+            let Some(rows) = rest.take(usize::from(len)) else { break };
+            let mut rows = Bytes(rows);
+            while !rows.0.is_empty() {
+                let Some(row) = self.row(&mut rows, me) else { return out };
+                out.push((row, f32::from(every) / PACE_STEPS));
+            }
+        }
         out
     }
 
-    /// Read a row; None when it is not one. What a person is doing goes through the same clamping
-    /// readers as everywhere (stance.rs).
-    pub fn from_json(v: &Value) -> Option<Self> {
-        let a = v.as_array()?;
-        let n = |i: usize| a.get(i).and_then(Value::as_f64);
-        let f = |i: usize| n(i).map(|v| v as f32);
-        let more = a.get(12).cloned().unwrap_or(Value::Null);
+    fn row(&mut self, b: &mut Bytes, me: [f32; 3]) -> Option<MoveRow> {
+        let at = b.u16()?;
+        let head = b.varint()?;
+        let player_id = head >> 3;
+        let mut place = [0u8; 8];
+        place[..7].copy_from_slice(b.take(7)?);
+        let place = u64::from_le_bytes(place);
+        let ground = |from: u32| place >> from & ((1 << ACROSS.1) - 1);
+        let look = b.u16()?;
+        let (mut vx, mut vz) = (0.0, 0.0);
+        if head & 1 != 0 {
+            let (speed, way) = (f32::from(b.u8()?) / 10.0, f32::from(b.u8()?) / 256.0 * std::f32::consts::TAU);
+            (vx, vz) = (speed * way.sin(), speed * way.cos());
+        }
+        let vy = if head & 2 != 0 { f32::from(b.u8()? as i8) / 10.0 } else { 0.0 };
+        let more: Value = if head & 4 != 0 {
+            let len = b.u8()?;
+            serde_json::from_slice(b.take(usize::from(len))?).ok()?
+        } else {
+            Value::Null
+        };
+        let clock = self.clocks.entry(player_id).or_insert((at, CLOCK_START_S));
+        *clock = (at, clock.1 + f64::from(at.wrapping_sub(clock.0) as i16) / TICKS);
         Some(MoveRow {
-            player_id: a.first()?.as_u64()?,
-            position: [f(1)?, f(2)?, f(3)?],
-            rotation: [f(4)?, f(5)?, f(6)?, f(7)?],
-            velocity: [f(8)?, f(9)?, f(10)?],
-            timestamp: n(11)?,
+            player_id,
+            position: [nearest(ground(0), ACROSS, me[0]), nearest(place >> (2 * ACROSS.1), UP, me[1]), nearest(ground(ACROSS.1), ACROSS, me[2])],
+            rotation: Quat::from_rotation_y(f32::from(look & 0x1FF) / FACING * std::f32::consts::TAU).to_array(),
+            velocity: [vx, vy, vz],
+            timestamp: clock.1,
+            // Through the same clamping readers as everywhere (stance.rs).
             stance: Posture::from_json(more.get("stance")),
-            doing: Doing::from_json(&more, AnchorIds::shipped()),
+            doing: Doing { pitch: ((f32::from(look >> 9) - LEVEL) * PITCH_STEP).to_radians(), ..Doing::from_json(&more, AnchorIds::shipped()) },
         })
     }
+}
 
-    /// True when nothing about them changed since `before` but the time.
-    pub fn as_still_as(&self, before: &MoveRow) -> bool {
-        MoveRow { timestamp: before.timestamp, ..self.clone() } == *before
+/// Bytes being read.
+struct Bytes<'a>(&'a [u8]);
+
+impl<'a> Bytes<'a> {
+    fn take(&mut self, n: usize) -> Option<&'a [u8]> {
+        let (now, rest) = self.0.split_at_checked(n)?;
+        self.0 = rest;
+        Some(now)
+    }
+    fn u8(&mut self) -> Option<u8> {
+        self.take(1).map(|b| b[0])
+    }
+    fn u16(&mut self) -> Option<u16> {
+        self.take(2).map(|b| u16::from_le_bytes([b[0], b[1]]))
+    }
+    /// Seven bits a byte, low ones first, the last with its top bit clear.
+    fn varint(&mut self) -> Option<u64> {
+        let mut v = 0u64;
+        for i in 0..9 {
+            let b = self.u8()?;
+            v |= u64::from(b & 0x7F) << (7 * i);
+            if b < 0x80 {
+                return Some(v);
+            }
+        }
+        None
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::stance::Stance;
-    use serde_json::json;
-
-    fn walking() -> MoveRow {
-        MoveRow {
-            player_id: 12,
-            position: [53.4567, 1.7, -40.0],
-            rotation: [0.0, 0.70712, 0.0, 0.70711],
-            velocity: [1.234, 0.0, -4.861],
-            timestamp: 103.456_78,
-            stance: Posture::default(),
-            doing: Doing::default(),
-        }
-    }
-
-    /// Seen red 2026-12-23 with the time rounded to 3 places: "a tenth of a millisecond".
-    #[test]
-    fn a_row_is_short_and_reads_back_as_it_was_to_what_it_keeps() {
-        let sent = walking();
-        let text = sent.to_json();
-        assert_eq!(text, "[12,53.457,1.7,-40,0,0.707,0,0.707,1.23,0,-4.86,103.4568]");
-        let got = MoveRow::from_json(&serde_json::from_str(&text).unwrap()).unwrap();
-        for (a, b) in got.position.iter().zip(sent.position) {
-            assert!((a - b).abs() <= 0.0006, "to a millimetre: {a} for {b}");
-        }
-        assert!((got.timestamp - sent.timestamp).abs() <= 0.000_06, "a tenth of a millisecond");
-        assert_eq!((got.player_id, got.stance, got.doing), (12, Posture::default(), Doing::default()));
-
-        let crouching = MoveRow { stance: Posture { stance: Stance::Crouch, airborne: true }, ..walking() };
-        assert!(crouching.to_json().ends_with(",{\"stance\":129}]"), "{}", crouching.to_json());
-        assert_eq!(MoveRow::from_json(&serde_json::from_str(&crouching.to_json()).unwrap()).unwrap().stance, crouching.stance);
-    }
-
-    /// Whatever a sender put in the fields the relay does not judge, everyone near them gets a row
-    /// that reads. Seen red 2026-12-23 without the finite check: "expected value" (`inf`).
-    #[test]
-    fn no_number_a_sender_makes_up_breaks_the_row() {
-        let odd = MoveRow { rotation: [f32::INFINITY, f32::NAN, -0.0, 9.0], velocity: [f32::MAX, f32::NEG_INFINITY, 0.0], timestamp: 1e300, ..walking() };
-        let text = odd.to_json();
-        assert!(text.len() < 90, "{text}");
-        let got = MoveRow::from_json(&serde_json::from_str(&text).unwrap()).expect("a row that reads");
-        assert_eq!(got.rotation, [0.0, 0.0, 0.0, 1.0]);
-        for not_one in [json!(null), json!([]), json!([1, 2, 3]), json!({"player_id": 7}), json!([-1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1]), json!([1, "x", 0, 0, 0, 0, 0, 1, 0, 0, 0, 1])] {
-            assert!(MoveRow::from_json(&not_one).is_none(), "{not_one}");
-        }
-    }
-
-    #[test]
-    fn standing_still_is_told_from_moving_by_everything_but_the_time() {
-        let a = walking();
-        assert!(MoveRow { timestamp: 104.0, ..a.clone() }.as_still_as(&a));
-        assert!(!MoveRow { rotation: [0.0, 0.8, 0.0, 0.6], ..a.clone() }.as_still_as(&a), "turning on the spot is not still");
-    }
-}
+#[path = "move_row_tests.rs"]
+mod tests;

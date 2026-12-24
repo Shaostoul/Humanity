@@ -2865,13 +2865,7 @@ mod tests {
         use futures::StreamExt;
         tokio::time::timeout(std::time::Duration::from_secs(5), async {
             while let Some(Ok(msg)) = sock.next().await {
-                let Some(v) = msg.into_text().ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()) else { continue };
-                let game = v
-                    .get("message")
-                    .and_then(|m| m.as_str())
-                    .and_then(|m| m.strip_prefix("__game__:"))
-                    .and_then(|g| serde_json::from_str::<Value>(g).ok());
-                if let Some(g) = game.filter(|g| types.iter().any(|t| g["type"] == *t)) {
+                if let Some(g) = game_of(msg).filter(|g| types.iter().any(|t| g["type"] == *t)) {
                     return Some(g);
                 }
             }
@@ -2882,24 +2876,39 @@ mod tests {
         .flatten()
     }
 
-    /// The rows of a `game_moves` (humanity_core::move_row), each as an object with its extras.
-    fn moves_in(g: &Value) -> Vec<Value> {
-        let rows = g["moves"].as_array().filter(|_| g["type"] == "game_moves");
-        rows.into_iter()
-            .flatten()
-            .map(|r| {
-                let mut m = r.get(12).cloned().unwrap_or_else(|| serde_json::json!({}));
-                m["player_id"] = r[0].clone();
-                m["position"] = serde_json::json!([r[1], r[2], r[3]]);
-                m
-            })
-            .collect()
+    /// The game message in a frame: the JSON after "__game__:", or for movement, which comes in bytes,
+    /// `{"type": "game_moves", "bytes": [...]}` ([`moves_in`] reads them).
+    fn game_of(msg: tokio_tungstenite::tungstenite::Message) -> Option<Value> {
+        if let tokio_tungstenite::tungstenite::Message::Binary(b) = &msg {
+            return (b.first() == Some(&humanity_core::move_row::KIND)).then(|| serde_json::json!({ "type": "game_moves", "bytes": b.to_vec() }));
+        }
+        let v: Value = serde_json::from_str(&msg.into_text().ok()?).ok()?;
+        serde_json::from_str(v.get("message")?.as_str()?.strip_prefix("__game__:")?).ok()
     }
 
-    /// The next move of another player this socket is sent.
-    async fn next_move(sock: &mut TestSocket) -> Option<Value> {
-        moves_in(&next_game_of(sock, &["game_moves"]).await?).into_iter().next()
+    /// The rows of a `game_moves` (humanity_core::move_row) as somebody at `near` reads them, each as an object with
+    /// how they stand and what they use when it says something.
+    fn moves_in(g: &Value, near: [f32; 3]) -> Vec<Value> {
+        let bytes: Vec<u8> = g["bytes"].as_array().into_iter().flatten().map(|b| b.as_u64().unwrap() as u8).collect();
+        let read = humanity_core::move_row::Reader::default().read(&bytes, near);
+        let rows = read.into_iter().map(|(r, _)| {
+            let mut m = serde_json::json!({ "player_id": r.player_id, "position": r.position });
+            if let Some(stance) = r.stance.to_json() {
+                m["stance"] = stance;
+            }
+            r.doing.write_json(&mut m);
+            m
+        });
+        rows.collect()
     }
+
+    /// The next move of another player this socket, somewhere near `near`, is sent.
+    async fn next_move(sock: &mut TestSocket, near: [f32; 3]) -> Option<Value> {
+        moves_in(&next_game_of(sock, &["game_moves"]).await?, near).into_iter().next()
+    }
+
+    /// How near to where it was a place in a row is, metres (a few millimetres).
+    const ROW_M: f32 = 0.005;
 
     // ── Increment 4: getting around at ship scale ─────────────────────────────
 
@@ -2930,8 +2939,8 @@ mod tests {
         let door = relay_position(&state, &a_key).await;
         let step = [door[0], door[1], door[2] + 0.5];
         step_applied(&mut a, step, 0).await;
-        let seen = next_move(&mut b).await.expect("the other player sees the step");
-        assert!(dist_v(&seen["position"], step) < 1e-3, "{seen}");
+        let seen = next_move(&mut b, step).await.expect("the other player sees the step");
+        assert!(dist_v(&seen["position"], step) < ROW_M, "{seen}");
 
         let far = [step[0], step[1], step[2] + 60.0];
         step_applied(&mut a, far, 0).await;
@@ -2941,15 +2950,15 @@ mod tests {
         assert_eq!(c["position"], serde_json::json!(step), "the correction names where the relay holds them: {c}");
         assert_eq!(c["seq"], 1);
         assert_eq!(c["reason"], "too_fast");
-        let leaked: Vec<Value> = game_messages_for(&mut b, 400).await.into_iter().flat_map(|g| moves_in(&g)).filter(|m| dist_v(&m["position"], far) < 1.0).collect();
+        let leaked: Vec<Value> = game_messages_for(&mut b, 400).await.into_iter().flat_map(|g| moves_in(&g, far)).filter(|m| dist_v(&m["position"], far) < 1.0).collect();
         assert!(leaked.is_empty(), "the jump reached the other player: {leaked:?}");
         assert!(dist(relay_position(&state, &a_key).await, step) < 1e-3, "the relay holds the jumper where they stepped");
 
         // The game stood back at its step, and says so: its next move is passed on.
         let next = [step[0] + 0.5, step[1], step[2]];
         step_applied(&mut a, next, 1).await;
-        let seen = next_move(&mut b).await.expect("the move after the correction reaches the other player");
-        assert!(dist_v(&seen["position"], next) < 1e-3, "{seen}");
+        let seen = next_move(&mut b, next).await.expect("the move after the correction reaches the other player");
+        assert!(dist_v(&seen["position"], next) < ROW_M, "{seen}");
 
         a.close(None).await.ok();
         b.close(None).await.ok();
@@ -2980,11 +2989,8 @@ mod tests {
                 msg["stance"] = s.clone();
             }
             send_json(&mut a, msg).await;
-            let seen = next_move(&mut b).await.expect("the other player sees the step");
-            // To a millimetre: serde_json reads a number back from its text to within its last
-            // bit, and the door's z plus steps of 0.3 can land on one it reads a bit off (seen with the
-            // door at z 23.5 on 2026-12-18: 24.099998474121097 for 24.099998474121094).
-            assert!(dist_v(&seen["position"], at) < 1e-3, "the step as sent, {at:?}: {seen}");
+            let seen = next_move(&mut b, at).await.expect("the other player sees the step");
+            assert!(dist_v(&seen["position"], at) < ROW_M, "the step as sent, {at:?}: {seen}");
             match seen_as {
                 Some(n) => assert_eq!(seen["stance"], serde_json::json!(n), "the crouch reaches the other player (sent {sent:?})"),
                 None => assert!(seen.get("stance").is_none(), "standing, or a stance that is not one ({sent:?}), goes as no field: {seen}"),
@@ -3031,11 +3037,8 @@ mod tests {
                 msg["act"] = x.clone();
             }
             send_json(&mut a, msg).await;
-            let seen = next_move(&mut b).await.expect("the other player sees the step");
-            // To a millimetre: serde_json reads a number back from its text to within its last
-            // bit, and the door's z plus steps of 0.3 can land on one it reads a bit off (seen with the
-            // door at z 23.5 on 2026-12-18: 24.099998474121097 for 24.099998474121094).
-            assert!(dist_v(&seen["position"], at) < 1e-3, "the step as sent, {at:?}: {seen}");
+            let seen = next_move(&mut b, at).await.expect("the other player sees the step");
+            assert!(dist_v(&seen["position"], at) < ROW_M, "the step as sent, {at:?}: {seen}");
             match pitch_seen {
                 Some(n) => assert_eq!(seen["pitch"], serde_json::json!(n), "the pitch reaches the other player (sent {pitch:?})"),
                 None => assert!(seen.get("pitch").is_none(), "level, or a pitch that is not one ({pitch:?}), goes as no field: {seen}"),
@@ -3098,9 +3101,9 @@ mod tests {
         assert_eq!(came["entity"]["components"]["name"], "ViewB", "sent whole, with its name: {came}");
         // And its identity key (2026-10-10), so a player who blocked them can leave them undrawn.
         assert_eq!(came["entity"]["components"]["key"], serde_json::json!(b_key), "and with its key: {came}");
-        let moved = next_move(&mut a).await.expect("and its move followed");
-        // Within a millimetre, which is what a row keeps (humanity_core::move_row).
-        assert!(dist_v(&moved["position"], next) < 1e-3, "its move followed to {}, not {next:?}", moved["position"]);
+        let moved = next_move(&mut a, next).await.expect("and its move followed");
+        // To within what a row keeps (humanity_core::move_row).
+        assert!(dist_v(&moved["position"], next) < ROW_M, "its move followed to {}, not {next:?}", moved["position"]);
         let to_chat: Vec<Value> = game_messages_for(&mut chat, 300).await.into_iter().filter(|g| g["type"] == "game_moves").collect();
         assert!(to_chat.is_empty(), "the chatting socket still gets no moves: {to_chat:?}");
 
@@ -3217,15 +3220,7 @@ mod tests {
         let mut out = Vec::new();
         let _ = tokio::time::timeout(std::time::Duration::from_millis(ms), async {
             while let Some(Ok(msg)) = sock.next().await {
-                let Some(v) = msg.into_text().ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()) else { continue };
-                if let Some(g) = v
-                    .get("message")
-                    .and_then(|m| m.as_str())
-                    .and_then(|m| m.strip_prefix("__game__:"))
-                    .and_then(|g| serde_json::from_str::<Value>(g).ok())
-                {
-                    out.push(g);
-                }
+                out.extend(game_of(msg));
             }
         })
         .await;

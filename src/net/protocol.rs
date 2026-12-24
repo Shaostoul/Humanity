@@ -59,6 +59,10 @@ pub enum NetMessage {
         /// look's pitch and the act), read and clamped by `humanity_core::stance::Doing`.
         #[serde(skip)]
         doing: humanity_core::stance::Doing,
+        /// The longest until the next one while they move, seconds; 0: as often as they send. The server sends
+        /// somebody far off less often (humanity_core::move_row), and they are drawn that much later.
+        #[serde(skip)]
+        next_in_s: f32,
     },
     /// Server spawns a new entity in the world.
     EntitySpawn {

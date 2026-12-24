@@ -12,6 +12,7 @@ use humanity_core::ecs::components::Transform;
 use humanity_core::ecs::systems::System;
 use humanity_core::hot_reload::data_store::DataStore;
 use glam::{Quat, Vec3};
+use humanity_core::stance::{Doing, Posture};
 use super::protocol::NetMessage;
 
 /// Component marking an entity as a remote player (not locally controlled).
@@ -204,6 +205,19 @@ pub fn pick_greeting(lines: &[String], seed: u64) -> Option<&str> {
 // clock it cannot tell a late update from an unevenly sent one, which is why
 // the review of that round measured 2.4 to 6.8 m/s for a 5 m/s walk.
 //
+// SOMEBODY FAR OFF, OR IN A CROWD (2026-12-23, docs/design/flood-defense.md section 16). The relay
+// sends the people nearest to you as often as they send, and the others a few times a second or
+// less, so that a crowd costs a server and your line little. Each update says how long until the
+// next one at the most (`expect_next`), and:
+//   7. The figure is drawn that much further in the past (`behind`), so it is still always between
+//      two real updates. When somebody comes near, the drawing catches up a tenth faster than they
+//      walk; when they go far, it falls back as gently as in step 2.
+//   8. Between two updates that far apart it goes on a curve that leaves the first and reaches the
+//      second at the speed and in the direction they really had there (a cubic Hermite curve), so
+//      a turn is a turn and not a corner.
+//   9. Nothing is sent about somebody who does not move, so an update after a silence means they
+//      stood where they were until just before it (`stood`).
+//
 // The crew NPC loop further down keeps its own simpler smoothing: the relay
 // moves crew about 2 times a second (and on chore changes), so a buffer like
 // this would need a delay near a full second, and crew walk slowly between
@@ -276,6 +290,15 @@ const OFFSET_SETTLE_S: f64 = 1.0;
 /// The most the drawing may run fast or slow while it follows, as a share of
 /// real time.
 const OFFSET_MAX_RATE: f64 = 0.25;
+/// How much faster than they move somebody is drawn while the drawing catches up because they came
+/// nearer (step 7), as a share of real time: a walk of 1.4 m/s at 1.54.
+const CATCH_UP_RATE: f64 = 0.1;
+/// Updates farther apart than this, seconds, are joined by a curve instead of a straight line
+/// (step 8). A desktop's own are at most 0.1 apart.
+const CURVE_FROM_S: f64 = 0.105;
+/// How many of somebody's updates the clock difference is learned from at the least (step 2), when
+/// they come less often than `OFFSET_WINDOW_S` would hold.
+const OFFSET_UPDATES: f64 = 8.0;
 /// A learned clock difference this much SMALLER than the one drawn with,
 /// seconds, is taken at once instead of eased toward. It means the figure is
 /// drawn far further behind than it needs to be (the first update after a
@@ -414,6 +437,13 @@ pub struct SnapshotBuffer {
     learned_at: f64,
     /// What the latest drawn frame was doing.
     pub phase: MotionPhase,
+    /// How long until their next update at the most, seconds (`expect_next`), and how much further in
+    /// the past than `INTERP_DELAY_S` they are drawn for it (step 7): the second follows the first.
+    next_in: f64,
+    behind: f64,
+    /// What came with the updates beside the place, each at its moment of the sender's clock: how
+    /// fast they went, how they stood and what they did (`said`).
+    said: VecDeque<(f64, Vec3, Posture, Doing)>,
 }
 
 impl SnapshotBuffer {
@@ -441,7 +471,40 @@ impl SnapshotBuffer {
             drawn: false,
             learned_at: arrival,
             phase: MotionPhase::Waiting,
+            next_in: 0.0,
+            behind: 0.0,
+            said: VecDeque::new(),
         }
+    }
+
+    /// Their next update is at most this far away, seconds; 0: as often as they send. Said with each
+    /// update, before it is pushed.
+    pub(crate) fn expect_next(&mut self, next_in_s: f32) {
+        self.next_in = f64::from(next_in_s).clamp(0.0, RESYNC_GAP_S);
+        if !self.drawn {
+            self.behind = self.next_in;
+        }
+    }
+
+    /// What came with the newest update beside the place.
+    fn say(&mut self, vel: Vec3, stance: Posture, doing: Doing) {
+        if let Some(newest) = self.snaps.back() {
+            self.said.push_back((newest.s, vel, stance, doing));
+        }
+        if self.said.len() > MAX_SNAPSHOTS {
+            self.said.pop_front();
+        }
+    }
+
+    /// The newest of it that holds by now: at once for somebody whose every update comes, and for
+    /// others as much later as they are drawn, so nobody crouches or stops walking before they do.
+    fn said(&mut self, render_time: f64) -> Option<(Vec3, Posture, Doing)> {
+        let at = self.moment(render_time) + INTERP_DELAY_S + OFFSET_DEADBAND_S;
+        let mut now = None;
+        while self.said.front().is_some_and(|(s, ..)| *s <= at) {
+            now = self.said.pop_front().map(|(_, vel, stance, doing)| (vel, stance, doing));
+        }
+        now
     }
 
     /// Take in an update that arrived at `arrival` (sync clock seconds) and
@@ -459,6 +522,7 @@ impl SnapshotBuffer {
         let before = self.ideal(render_time);
         let s = self.place(arrival, sender_time);
         let snap = Snapshot { s, pos, rot, vel };
+        self.stood(&snap);
 
         // A teleport: a jump no one could walk, run or fly in the time
         // between the two updates. Snap now, and forget the old path.
@@ -488,6 +552,25 @@ impl SnapshotBuffer {
         let after = self.ideal(render_time);
         self.pos_error += before.pos - after.pos;
         self.rot_error = (self.rot_error * before.rot * after.rot.inverse()).normalize();
+    }
+
+    /// Step 9: whoever stood still at the newest update kept, and has moved by `next`, stood there until as long before
+    /// `next` as they needed for the way at the speed they have now.
+    fn stood(&mut self, next: &Snapshot) {
+        let Some(last) = self.snaps.back().copied().filter(|l| l.vel == Vec3::ZERO) else { return };
+        let gap = next.s - last.s;
+        let speed = next.vel.length() as f64;
+        let needed = if speed > 0.0 {
+            next.pos.distance(last.pos) as f64 / speed
+        } else if gap > self.next_in + CURVE_FROM_S {
+            0.0 // it would have been sent before
+        } else {
+            gap
+        };
+        let needed = needed.max(EXPECTED_SEND_INTERVAL_S);
+        if gap > needed {
+            self.snaps.push_back(Snapshot { s: next.s - needed, ..last });
+        }
     }
 
     /// File an update that arrived at `arrival` (sync clock) under the moment
@@ -520,6 +603,7 @@ impl SnapshotBuffer {
             // the old updates where they were on the local timeline, and
             // drop any that would now come after it.
             self.rebase(x);
+            self.behind = self.next_in;
             self.clocked = true;
             self.learned_at = arrival;
             self.samples.clear();
@@ -530,7 +614,8 @@ impl SnapshotBuffer {
             return sender_time;
         }
         self.samples.push_back((arrival, x));
-        while self.samples.len() > 1 && self.samples[0].0 < arrival - OFFSET_WINDOW_S {
+        let window = OFFSET_WINDOW_S.max(OFFSET_UPDATES * self.next_in);
+        while self.samples.len() > 1 && self.samples[0].0 < arrival - window {
             self.samples.pop_front();
         }
         let target = self.offset_target();
@@ -564,6 +649,9 @@ impl SnapshotBuffer {
         let shift = self.offset - offset;
         for snap in self.snaps.iter_mut() {
             snap.s += shift;
+        }
+        for said in self.said.iter_mut() {
+            said.0 += shift;
         }
         self.offset = offset;
     }
@@ -614,12 +702,16 @@ impl SnapshotBuffer {
                 self.offset += err.signum() * (rate * dt as f64).min(excess);
             }
         }
+        // And the time they are drawn behind, toward how long the next update takes (step 7).
+        let to_go = self.next_in - self.behind;
+        let rate = if to_go > 0.0 { OFFSET_MAX_RATE } else { CATCH_UP_RATE };
+        self.behind += to_go.signum() * (rate * dt as f64).min(to_go.abs());
         let keep = (-dt / BLEND_BACK_S).exp();
         self.pos_error *= keep;
         self.rot_error = Quat::IDENTITY.slerp(self.rot_error, keep).normalize();
         // Keep the update the drawn moment is walking away from (the start of
         // its step) and everything after it.
-        let at = render_time - self.offset;
+        let at = self.moment(render_time);
         while self.snaps.len() >= 2 && self.snaps[1].s <= at {
             self.snaps.pop_front();
         }
@@ -637,7 +729,7 @@ impl SnapshotBuffer {
 
     /// Which moment of the sender's own clock is shown at `render_time` (sync clock), seconds.
     pub(crate) fn moment(&self, render_time: f64) -> f64 {
-        render_time - self.offset
+        render_time - self.offset - self.behind
     }
 
     /// Where the buffer says the figure is at `render_time` (sync clock): at
@@ -646,7 +738,7 @@ impl SnapshotBuffer {
     /// velocity (capped).
     fn ideal(&self, render_time: f64) -> Ideal {
         // The drawn moment on the sender's clock.
-        let at = render_time - self.offset;
+        let at = self.moment(render_time);
         let first = self.snaps[0];
         if at <= first.s {
             return Ideal {
@@ -661,10 +753,11 @@ impl SnapshotBuffer {
         for (a, b) in self.snaps.iter().zip(self.snaps.iter().skip(1)) {
             if at < b.s {
                 // Straight line at constant speed: plain linear interpolation,
-                // no easing curve (that easing was the old stop-go).
+                // no easing curve (that easing was the old stop-go). A curve only
+                // between updates far apart (step 8).
                 let f = ((at - a.s) / (b.s - a.s)).clamp(0.0, 1.0) as f32;
                 return Ideal {
-                    pos: a.pos.lerp(b.pos, f),
+                    pos: between(a, b, f),
                     rot: a.rot.slerp(b.rot, f),
                     phase: MotionPhase::Interpolating,
                     from: (a.pos, a.rot),
@@ -690,6 +783,21 @@ impl SnapshotBuffer {
             fraction: 1.0,
         }
     }
+}
+
+/// Where somebody is between two updates, `f` of the way in time (step 8 of the note).
+fn between(a: &Snapshot, b: &Snapshot, f: f32) -> Vec3 {
+    let gap = b.s - a.s;
+    // With no speed at either end there is nothing to curve by.
+    if gap <= CURVE_FROM_S || (a.vel == Vec3::ZERO && b.vel == Vec3::ZERO) {
+        return a.pos.lerp(b.pos, f);
+    }
+    // Never so fast that the curve would swing past either end (three times the straight way: Fritsch and Carlson's
+    // bound for a curve that does not turn back): somebody who ran against a wall did not go through it.
+    let most = 3.0 * a.pos.distance(b.pos);
+    let (leaves, arrives) = ((a.vel * gap as f32).clamp_length_max(most), (b.vel * gap as f32).clamp_length_max(most));
+    let (f2, f3) = (f * f, f * f * f);
+    a.pos * (2.0 * f3 - 3.0 * f2 + 1.0) + leaves * (f3 - 2.0 * f2 + f) + b.pos * (3.0 * f2 - 2.0 * f3) + arrives * (f3 - f2)
 }
 
 /// A received rotation, unit length, or None if it is broken (NaN or zero).
@@ -880,7 +988,14 @@ pub struct NetSyncSystem {
     /// never lazy-spawned, until something brings it back (its join, `game_in_view`, which
     /// arrives as PlayerJoined or NpcProfile, or a welcome). Ship homes increment 4 review, P4.
     gone: std::collections::HashSet<u64>,
+    /// Reads the movement of the people around us (engine/net_route.rs `moves_from`).
+    pub(crate) moves: humanity_core::move_row::Reader,
+    /// Our own newest update as it went out, but its time, and when (`worth_saying`).
+    said: Option<(serde_json::Value, f64)>,
 }
+
+/// How often our own place goes out again while nothing about it changes, seconds.
+const SAY_AGAIN_S: f64 = 1.0;
 
 impl NetSyncSystem {
     pub fn new() -> Self {
@@ -891,7 +1006,24 @@ impl NetSyncSystem {
             local_player_id: None,
             pending_messages: Vec::new(),
             gone: std::collections::HashSet::new(),
+            moves: Default::default(),
+            said: None,
         }
+    }
+
+    /// Whether our own update `msg` is worth sending: it says something else than the one before, or that one is a
+    /// second old. Nobody is told more than that of somebody who stands still (the relay's game_moves.rs).
+    pub(crate) fn worth_saying(&mut self, msg: &serde_json::Value) -> bool {
+        let mut words = msg.clone();
+        if let Some(o) = words.as_object_mut() {
+            o.remove("timestamp");
+        }
+        let now = self.sender.clock;
+        if self.said.as_ref().is_some_and(|(before, at)| *before == words && (0.0..SAY_AGAIN_S).contains(&(now - at))) {
+            return false;
+        }
+        self.said = Some((words, now));
+        true
     }
 
     /// One frame of our own position sending while joined to the shared world
@@ -1073,6 +1205,7 @@ impl System for NetSyncSystem {
                     timestamp,
                     stance,
                     doing,
+                    next_in_s,
                 } => {
                     // Never track ourselves (the relay echoes our own updates back), nor one the
                     // relay took off our screen and has not brought back (`gone`).
@@ -1106,11 +1239,10 @@ impl System for NetSyncSystem {
                         if let Ok((remote, buffer)) =
                             world.query_one_mut::<(&mut RemotePlayer, &mut SnapshotBuffer)>(e)
                         {
+                            buffer.expect_next(next_in_s);
                             buffer.push(pos, rot, vel, now, timestamp);
-                            remote.velocity = clean_velocity(vel);
+                            buffer.say(clean_velocity(vel), stance, doing);
                             remote.last_update_time = now;
-                            remote.posture = stance;
-                            remote.doing = doing;
                         }
                         continue;
                     }
@@ -1119,6 +1251,8 @@ impl System for NetSyncSystem {
                     // is where we first learn of them. Spawn them so co-presence is join-order
                     // independent.
                     let rot = clean_rotation(rot).unwrap_or(Quat::IDENTITY);
+                    let mut buffer = SnapshotBuffer::new(pos, rot, vel, now, timestamp);
+                    buffer.expect_next(next_in_s);
                     world.spawn((
                         Transform { position: pos, rotation: rot, scale: Vec3::ONE },
                         RemotePlayer {
@@ -1136,7 +1270,7 @@ impl System for NetSyncSystem {
                             posture: stance,
                             doing,
                         },
-                        SnapshotBuffer::new(pos, rot, vel, now, timestamp),
+                        buffer,
                     ));
                 }
 
@@ -1306,6 +1440,9 @@ impl System for NetSyncSystem {
             let (pos, rot, ideal) = buffer.advance(render_time, dt);
             transform.position = pos;
             transform.rotation = rot;
+            if let Some((velocity, posture, doing)) = buffer.said(render_time) {
+                (remote.velocity, remote.posture, remote.doing) = (velocity, posture, doing);
+            }
             remote.last_position = ideal.from.0;
             remote.last_rotation = ideal.from.1;
             remote.target_position = ideal.to.0;
@@ -1358,6 +1495,10 @@ fn smooth_step(t: f32) -> f32 {
 }
 
 #[cfg(test)]
+#[path = "sync_pace_tests.rs"]
+mod pace_tests;
+
+#[cfg(test)]
 pub(crate) mod tests {
     use super::*;
     use humanity_core::ecs::systems::System;
@@ -1382,6 +1523,7 @@ pub(crate) mod tests {
                 timestamp: 0.0,
                 stance: Default::default(),
                 doing: Default::default(),
+                next_in_s: 0.0,
             },
         ]);
         sys.tick(&mut world, 0.016, &data);
@@ -1558,6 +1700,7 @@ pub(crate) mod tests {
                     timestamp: d.stamp,
                     stance: Default::default(),
                     doing: Default::default(),
+                    next_in_s: 0.0,
                 });
                 next += 1;
             }
@@ -1935,6 +2078,7 @@ pub(crate) mod tests {
                     timestamp: d.stamp,
                     stance: Default::default(),
                     doing: Default::default(),
+                    next_in_s: 0.0,
                 });
                 next += 1;
             }
@@ -2258,7 +2402,7 @@ pub(crate) mod tests {
         let data = humanity_core::hot_reload::data_store::DataStore::new();
         let mut sys = NetSyncSystem::new();
         let mut world = hecs::World::new();
-        let update = |p: [f32; 3]| NetMessage::PositionUpdate { player_id: 5, position: p, rotation: [0.0, 0.0, 0.0, 1.0], velocity: [0.0, 0.0, 0.0], timestamp: 1.0, stance: Default::default(), doing: Default::default() };
+        let update = |p: [f32; 3]| NetMessage::PositionUpdate { player_id: 5, position: p, rotation: [0.0, 0.0, 0.0, 1.0], velocity: [0.0, 0.0, 0.0], timestamp: 1.0, stance: Default::default(), doing: Default::default(), next_in_s: 0.0 };
         let npc_update = || NetMessage::NpcUpdate { entity_id: 9, name: "Cook Ana".to_string(), position: [80.0, 1.7, 30.0], activity: "Cooking".to_string(), working: true };
         sys.queue_messages(vec![
             NetMessage::Welcome { player_id: 1, world_snapshot: Vec::new() },
@@ -2283,7 +2427,7 @@ pub(crate) mod tests {
         assert_eq!(crew(&mut world), vec![9], "the crew member back in view");
         // A player never seen before still appears from its first update (join-order
         // independence, `a_late_join_message_fixes_a_lazy_spawned_placeholder_name`).
-        sys.queue_messages(vec![NetMessage::PositionUpdate { player_id: 6, position: [0.0, 1.7, 0.0], rotation: [0.0, 0.0, 0.0, 1.0], velocity: [0.0, 0.0, 0.0], timestamp: 1.0, stance: Default::default(), doing: Default::default() }]);
+        sys.queue_messages(vec![NetMessage::PositionUpdate { player_id: 6, position: [0.0, 1.7, 0.0], rotation: [0.0, 0.0, 0.0, 1.0], velocity: [0.0, 0.0, 0.0], timestamp: 1.0, stance: Default::default(), doing: Default::default(), next_in_s: 0.0 }]);
         sys.tick(&mut world, 0.016, &data);
         assert!(players(&mut world).iter().any(|(id, _)| *id == 6), "a player never seen before appears from its first update");
     }

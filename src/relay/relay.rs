@@ -3643,8 +3643,8 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
             // This person's part of what the crowd is sent, some 30 times a second: before the rest.
             if let RelayMessage::GameEach(each) = &msg {
                 let mut open = true;
-                for text in each.for_key(&my_id) {
-                    open = open && ws_tx.send(Message::Text(text.clone())).await.is_ok();
+                for frame in each.for_key(&my_id) {
+                    open = open && ws_tx.send(frame.clone()).await.is_ok();
                 }
                 if !open { break; }
                 continue;

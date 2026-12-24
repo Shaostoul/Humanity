@@ -50,6 +50,7 @@ const path = require("node:path");
 const { performance } = require("node:perf_hooks");
 const { Worker, isMainThread, parentPort, workerData } = require("node:worker_threads");
 const RAW = require("./lib/raw-ws.js");
+const MOVE_ROW = require("./lib/move-row.js");
 const SP = require("./second-player.js");
 
 const REPO = path.resolve(__dirname, "..");
@@ -163,18 +164,14 @@ function kindOf(buf, start, end) {
 /** Frames of megabytes this test only counts. */
 const COUNTED_ONLY = new Set(["full_user_list", "peer_list"]);
 
-/** How many players' rows a `game_moves` frame holds: its brackets but the list's own (nobody in
- *  the crowd sits or climbs, which would put a bracket in a row). Counted and not parsed, because
- *  a crowd of 400 is sent hundreds of thousands of rows a second. */
-function rowsIn(buf, start, end) {
-  let n = -1;
-  for (let i = start; i < end; i++) if (buf[i] === 0x5b) n++;
-  return Math.max(0, n);
-}
-/** Each row's stamp, the walker's own clock in seconds when it sent the move. */
-function stampsIn(buf, start, end) {
-  const game = JSON.parse(JSON.parse(buf.toString("utf8", start, end)).message.slice(GAME_MARK.length));
-  return SP.movesIn(game).map((m) => m.timestamp);
+/** How long ago each row of a message of movement was true, ms: the walker's own clock when it sent
+ *  the move (all of the crowd's is this one) against `now`, seconds. The clock in a row comes round
+ *  every 13 s, and the relay lets go of anything older than one. */
+function agesIn(buf, start, end, now) {
+  const ages = [];
+  // (Up to half a second into the future counts as that, and not as 12.6 s ago.)
+  MOVE_ROW.eachRow(buf, start, end, (row) => ages.push(((now - MOVE_ROW.clockAt(buf, row) + 0.5) % MOVE_ROW.CLOCK_ROUND_S - 0.5) * 1000));
+  return ages;
 }
 
 // ── Delays, counted in bins so threads can add theirs up ──────────────────────
@@ -315,15 +312,22 @@ async function crowdThread({ index, threads }) {
         }
         settle(p, "failed", lastWords || why);
       },
+      onBinary: (buf, start, end) => {
+        const kind = MOVE_ROW.isMoves(buf, start) ? "movement" : "bytes";
+        const k = c().kinds[kind] || (c().kinds[kind] = [0, 0]);
+        k[0]++;
+        k[1] += end - start;
+        if (kind !== "movement") return;
+        // Counted, and the age looked at in one of eight: a crowd of 400 is sent a hundred thousand rows a second.
+        if ((k[0] & 7) !== 0) c().rows += MOVE_ROW.eachRow(buf, start, end);
+        else for (const age of agesIn(buf, start, end, clockS())) c().rows++, c().delay[binOf(age)]++;
+      },
       onText: (buf, start, end, length) => {
         const kind = kindOf(buf, start, end);
         const k = c().kinds[kind] || (c().kinds[kind] = [0, 0]);
         k[0]++;
         k[1] += length;
-        if (kind === "game_moves") {
-          c().rows += rowsIn(buf, start, end);
-          if ((k[0] & 7) === 0) for (const at of stampsIn(buf, start, end)) c().delay[binOf((clockS() - at) * 1000)]++;
-        } else if (kind === "identify_challenge") {
+        if (kind === "identify_challenge") {
           waited();
           const msg = JSON.parse(buf.toString("utf8", start, end));
           const sig = p.identity.sign(new TextEncoder().encode(SP.identifyPreimage(CROWD_HOST, msg.nonce, p.identity.publicKeyHex)));
@@ -834,7 +838,7 @@ async function main() {
   console.log("\n" + report(steps, about));
 }
 
-module.exports = { parseOptions, kindOf, rowsIn, stampsIn, binOf, msOf, binPercentile, percentile, troubles, summarise, report, addressOf, nameOf, BINS, LIVE_FREE_MB };
+module.exports = { parseOptions, kindOf, agesIn, binOf, msOf, binPercentile, percentile, troubles, summarise, report, addressOf, nameOf, BINS, LIVE_FREE_MB };
 
 if (!isMainThread && workerData && workerData.loadTestCrowd) crowdThread(workerData.loadTestCrowd);
 else if (require.main === module) {

@@ -1,5 +1,5 @@
 //! Passing players' movement on: one message a beat to each person, with a row for each mover they
-//! have in view (2026-12-23, docs/design/flood-defense.md section 14).
+//! have in view (2026-12-23, docs/design/flood-defense.md sections 14 and 16).
 //!
 //! WHY. Every accepted move used to be sent on by itself, at once, as a message to every person in
 //! view. Everyone arrives in the same town square, so that is the square of the crowd: 100 people
@@ -7,13 +7,15 @@
 //! everyone was drawn where they had been 23 seconds before (the load test's run 51498859130).
 //!
 //! WHAT HAPPENS NOW. The newest move of each player waits here ([`MovesOut::note`]). On every beat
-//! (`batch_every_s`, about 30 a second) each person is sent, in ONE message, the rows that are new
-//! to them (`{"type": "game_moves", "moves": [row, ...]}`, a row as humanity_core::move_row writes
-//! it): the `nearest` players at every beat they moved in, everyone else, and anyone who has not
-//! changed since their last move, at most every `others_every_s`. The game draws people 0.15 s in
-//! the past and walks them on by their real speed for a quarter second more (net/sync.rs), so a
-//! row every quarter second still draws a steady walk. A row that waits is never lost: the newest
-//! one goes when its time comes, so whoever stops is seen to stand where they stand.
+//! (`batch_every_s`, about 30 a second) each person is sent, in ONE message of a few hundred bytes
+//! (humanity_core::move_row), the rows that are new to them and due: the few players nearest to
+//! them whenever they move, the next ones several times a second, everybody else in view once or
+//! twice (`paces`, `others_every_s`). Each row says how soon the next may be expected, and the game
+//! draws people that much later, on a smooth curve from row to row (net/sync.rs), so nobody is
+//! seen to stop and start. A row that waits is never lost: the newest one goes when its time comes,
+//! with the moment it was true, so whoever stops is seen to stop there and then. Nothing is sent
+//! about somebody who does not move but their place again now and then (`still_every_s`), for a
+//! game that missed it.
 //!
 //! The numbers are the ship's rules (data/ship/shared_world.ron `delivery`). In order with the rest
 //! (the increment 4 review's P4): a beat is built and sent while the world is held, and only of
@@ -23,24 +25,26 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use axum::extract::ws::Message;
 use glam::Vec3;
-use humanity_core::move_row::MoveRow;
+use humanity_core::move_row::{self, MoveRow};
+use humanity_ship::moves::DeliveryRules;
 
 use super::game_interest::Each;
 use super::game_state::GameWorld;
 use crate::relay::flood::key_id;
-use crate::relay::relay::{notice_text, RelayState};
+use crate::relay::relay::RelayState;
 
 /// One player's newest move.
 #[derive(Debug, Clone)]
 struct Newest {
-    /// Which of their moves it is, counted from 1.
+    /// Which of their moves it is, counted from 1. An update that says the same as the one before is
+    /// no move.
     nth: u64,
-    /// Nothing but the time changed since the move before.
-    still: bool,
-    row: MoveRow,
-    /// `row` as it is sent.
-    text: String,
+    /// Where they are.
+    position: [f32; 3],
+    /// The move as it is sent, with the time it was made.
+    row: Vec<u8>,
 }
 
 /// What a viewer was last sent about someone in their view (game_interest.rs `Interest`).
@@ -60,14 +64,13 @@ pub struct MovesOut {
 impl MovesOut {
     /// `row` is where its player is now, in place of whatever of theirs still waited.
     pub fn note(&mut self, row: MoveRow) {
-        let before = self.newest.get(&row.player_id);
-        let new = Newest {
-            nth: before.map_or(1, |b| b.nth + 1),
-            still: before.is_some_and(|b| row.as_still_as(&b.row)),
-            text: row.to_json(),
-            row,
-        };
-        self.newest.insert(new.row.player_id, new);
+        let packed = row.pack();
+        let theirs = self.newest.entry(row.player_id).or_insert(Newest { nth: 0, position: row.position, row: Vec::new() });
+        theirs.position = row.position;
+        if theirs.nth == 0 || !move_row::same_but_time(&packed, &theirs.row) {
+            theirs.nth += 1;
+            theirs.row = packed;
+        }
     }
 
     /// `id` left the world.
@@ -76,36 +79,48 @@ impl MovesOut {
     }
 }
 
+/// How far each pace reaches for somebody with players at these distances (squared, in any order): the first that
+/// reaches past a player is theirs.
+fn reaches(rules: &DeliveryRules, away: &mut [f32]) -> Vec<f32> {
+    let reach = |p: &humanity_ship::moves::Pace| {
+        let within = p.within_m * p.within_m;
+        if away.len() > p.nearest { within.min(*away.select_nth_unstable_by(p.nearest, f32::total_cmp).1) } else { within }
+    };
+    rules.paces.iter().map(reach).collect()
+}
+
 impl GameWorld {
-    /// One beat: the rows due to each viewer, by the viewer's id. Marks them as sent.
-    pub fn moves_due(&mut self) -> Vec<(u64, Vec<&str>)> {
+    /// One beat: the message due to each viewer, by the viewer's id. Marks its rows as sent.
+    pub fn moves_due(&mut self) -> Vec<(u64, Vec<u8>)> {
         self.moves_out.beat += 1;
         let MovesOut { newest, beat } = &self.moves_out;
         let rules = &self.rules.delivery;
-        let wait = (rules.others_every_s / rules.batch_every_s).round() as u64;
+        let beats = |s: f32| (s / rules.batch_every_s).round() as u64;
+        // Each pace, the others last: seconds between two rows, the same in beats, and its rows.
+        let paces: Vec<(f32, u64)> = rules.paces.iter().map(|p| p.every_s).chain([rules.others_every_s]).map(|s| (s, beats(s))).collect();
+        let still = beats(rules.still_every_s);
         let mut out = Vec::new();
         for (viewer, seen) in self.interest.everyone() {
             let Some(me) = self.entities.get(viewer) else { continue };
             let me = Vec3::from(me.position);
-            // How far the last of the nearest is; with fewer than that in view, everyone is near.
-            let off = |m: &Newest| Vec3::from(m.row.position).distance_squared(me);
-            let mut far: Vec<f32> = seen.keys().filter_map(|id| newest.get(id).map(off)).collect();
-            let near = if far.len() > rules.nearest { *far.select_nth_unstable_by(rules.nearest, f32::total_cmp).1 } else { f32::INFINITY };
-            let mut rows = Vec::new();
+            let off = |m: &Newest| Vec3::from(m.position).distance_squared(me);
+            let mut away: Vec<f32> = seen.keys().filter_map(|id| newest.get(id).map(off)).collect();
+            let reaches = reaches(rules, &mut away);
+            let mut rows: Vec<(f32, Vec<u8>)> = paces.iter().map(|(every_s, _)| (*every_s, Vec::new())).collect();
             for (id, sent) in seen.iter_mut() {
-                let Some(m) = newest.get(id).filter(|m| m.nth != sent.nth) else { continue };
+                let Some(m) = newest.get(id) else { continue };
+                let away = off(m);
+                let pace = reaches.iter().position(|reach| away < *reach).unwrap_or(reaches.len());
+                let wait = if m.nth == sent.nth { still } else { paces[pace].1 };
                 // Moved by the relay since (a respawn, their own door): where they were is not news.
-                if self.entities.get(id).is_none_or(|e| e.position != m.row.position) {
+                if beat - sent.beat < wait || self.entities.get(id).is_none_or(|e| e.position != m.position) {
                     continue;
                 }
-                let at_once = !m.still && off(m) < near;
-                if at_once || beat - sent.beat >= wait {
-                    *sent = Sent { nth: m.nth, beat: *beat };
-                    rows.push(m.text.as_str());
-                }
+                *sent = Sent { nth: m.nth, beat: *beat };
+                rows[pace].1.extend(&m.row);
             }
-            if !rows.is_empty() {
-                out.push((*viewer, rows));
+            if let Some(message) = move_row::message(&rows) {
+                out.push((*viewer, message));
             }
         }
         out
@@ -120,12 +135,8 @@ const TOO_OLD: Duration = Duration::from_secs(1);
 /// Send one beat.
 pub async fn pass_on(state: &RelayState) {
     let mut world = state.game_world.write().await;
-    let due: Vec<_> = world
-        .moves_due()
-        .into_iter()
-        .map(|(viewer, rows)| (viewer, notice_text(format!("__game__:{{\"type\":\"game_moves\",\"moves\":[{}]}}", rows.join(",")))))
-        .collect();
-    let to = due.into_iter().filter_map(|(v, text)| Some((key_id(world.entities.get(&v)?.owner.as_deref()?), vec![text]))).collect();
+    let due = world.moves_due();
+    let to = due.into_iter().filter_map(|(v, bytes)| Some((key_id(world.entities.get(&v)?.owner.as_deref()?), vec![Message::Binary(bytes.into())]))).collect();
     Each::new(to, Some(Instant::now() + TOO_OLD)).send(state);
     drop(world);
 }

@@ -585,7 +585,7 @@ async fn a_crowds_check_is_one_message_in_the_relays_queue() {
     send_checks(&st).await;
     let Ok(crate::relay::relay::RelayMessage::GameEach(each)) = rx.try_recv() else { panic!("the checks are not one message") };
     assert!(rx.try_recv().is_err(), "and nothing more");
-    let own = |k: &String| matches!(each.for_key(&crate::relay::flood::key_id(k)), [text] if text.contains("game_pieces_check"));
+    let own = |k: &String| matches!(each.for_key(&crate::relay::flood::key_id(k)), [frame] if frame.to_text().unwrap().contains("game_pieces_check"));
     assert!(keys.iter().all(own), "each player finds their own");
 }
 

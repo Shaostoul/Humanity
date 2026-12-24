@@ -31,7 +31,7 @@
 use super::game_state::{EntitySnapshot, GameWorld};
 use crate::relay::flood::{key_id, KeyId};
 use crate::relay::relay::{notice_text, RelayMessage, RelayState};
-use axum::extract::ws::Utf8Bytes;
+use axum::extract::ws::Message;
 use glam::Vec3;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -242,9 +242,9 @@ pub fn send_each(state: &RelayState, msgs: Vec<(String, serde_json::Value)>) {
 /// crew member coming into a crowd's view), is more than the queue holds once 256 people are in the
 /// world: in the load test with 400 everyone then skipped, every 5 seconds.
 pub fn send_all(state: &RelayState, msgs: Vec<(HashSet<String>, serde_json::Value)>) {
-    let mut to: HashMap<KeyId, Vec<Utf8Bytes>> = HashMap::new();
+    let mut to: HashMap<KeyId, Vec<Message>> = HashMap::new();
     for (keys, msg) in msgs {
-        let text = notice_text(format!("__game__:{msg}"));
+        let text = Message::Text(notice_text(format!("__game__:{msg}")));
         keys.iter().for_each(|key| to.entry(key_id(key)).or_default().push(text.clone()));
     }
     Each::new(to, None).send(state);
@@ -255,13 +255,13 @@ pub fn send_all(state: &RelayState, msgs: Vec<(HashSet<String>, serde_json::Valu
 /// socket was most of the relay's work in a crowd).
 #[derive(Debug, Clone)]
 pub struct Each {
-    to: Arc<HashMap<KeyId, Vec<Utf8Bytes>>>,
+    to: Arc<HashMap<KeyId, Vec<Message>>>,
     /// Not worth sending after this (a beat of movement, game_moves.rs); None: always.
     until: Option<Instant>,
 }
 
 impl Each {
-    pub fn new(to: HashMap<KeyId, Vec<Utf8Bytes>>, until: Option<Instant>) -> Self {
+    pub fn new(to: HashMap<KeyId, Vec<Message>>, until: Option<Instant>) -> Self {
         Self { to: Arc::new(to), until }
     }
 
@@ -273,7 +273,7 @@ impl Each {
     }
 
     /// This person's frames, in order.
-    pub fn for_key(&self, id: &KeyId) -> &[Utf8Bytes] {
+    pub fn for_key(&self, id: &KeyId) -> &[Message] {
         let late = self.until.is_some_and(|until| Instant::now() > until);
         self.to.get(id).filter(|_| !late).map_or(&[], Vec::as_slice)
     }

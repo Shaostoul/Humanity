@@ -92,7 +92,7 @@ fn own(each: &Each, key: &str) -> Vec<Value> {
         let frame: Value = serde_json::from_str(text).unwrap();
         serde_json::from_str(frame["message"].as_str().unwrap().strip_prefix("__game__:").unwrap()).unwrap()
     };
-    each.for_key(&key_id(key)).iter().map(|text| game(text.as_str())).collect()
+    each.for_key(&key_id(key)).iter().map(|frame| game(frame.to_text().unwrap())).collect()
 }
 
 /// A WAVE IN A FULL WORLD TAKES ONE PLACE IN THE RELAY'S QUEUE (2026-12-23), though each of 300 people has a word of
