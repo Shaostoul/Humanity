@@ -4,7 +4,8 @@
 //!
 //! The rules every player plays by in this server's shared world (src/relay/storage/
 //! gameplay_rules.rs): a preset of data/gameplay/presets.json (Forgiving, a new server's, or
-//! Realistic), or Custom, a level for each setting of data/gameplay/levels.json picked here. The
+//! Realistic), or Custom, a level for each setting of data/gameplay/levels.json picked here; and beside
+//! them, whichever they are, Peaceful or Combat (2026-12-23). The
 //! admin picks, then applies: one `server_settings_update` carrying `gameplay_rules`, which the
 //! relay checks is from an admin, saves, and sends to every game in the world at once. The rules
 //! shown come from the server's `server_settings_state`. Inside the admin-gated section (the relay
@@ -30,16 +31,24 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         state.servers.admin_console.rules_draft = None;
     }
     match &current {
-        Some(c) => ui.label(RichText::new(tf("server_rules.now", &[("preset", &super::settings_gameplay::preset_name(&c.preset))])).size(theme.font_size_small).color(theme.text_primary())),
+        Some(c) => ui.label(RichText::new(tf("server_rules.now", &[("preset", &super::settings_gameplay::rules_name(c))])).size(theme.font_size_small).color(theme.text_primary())),
         None => ui.label(RichText::new(t("server_rules.not_connected")).size(theme.font_size_small).color(theme.text_secondary())),
     };
     let chosen = state.servers.admin_console.rules_draft.clone().or_else(|| current.clone()).unwrap_or_default();
+    // What stands apart from every preset, first: it is what a person asks before they join.
+    for s in gameplay_levels::file().settings.iter().filter(|s| s.apart) {
+        draw_level(ui, theme, state, &chosen, s);
+        if let Some(l) = s.level(gameplay_levels::level_of(&chosen.levels, &s.id)) {
+            widgets::body_hint(ui, theme, t_dyn(&l.says));
+        }
+        ui.add_space(theme.spacing_sm);
+    }
     // The presets, then Custom, each saying what it changes.
     ui.horizontal_wrapped(|ui| {
         for p in &gameplay_rules::presets().presets {
             let selected = chosen.preset == p.id;
             if ui.radio(selected, RichText::new(t_dyn(&p.words)).color(theme.text_primary())).hint("server_rules.preset_hint").clicked() && !selected {
-                state.servers.admin_console.rules_draft = GameplayRules::preset(&p.id);
+                state.servers.admin_console.rules_draft = GameplayRules::preset(&p.id).map(|r| r.beside(&chosen));
             }
         }
         let custom = chosen.preset == CUSTOM;
@@ -61,7 +70,7 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.add_enabled_ui(differs, |ui| {
         if widgets::Button::primary(t("server_rules.apply")).hint("server_rules.apply_hint").show(ui, theme) {
             state.servers.game_admin_status = if send(state, &chosen) {
-                tf("server_rules.asked", &[("preset", &super::settings_gameplay::preset_name(&chosen.preset))])
+                tf("server_rules.asked", &[("preset", &super::settings_gameplay::rules_name(&chosen))])
             } else {
                 t("server_rules.not_sent").to_string()
             };
@@ -71,22 +80,27 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
 /// Custom's levels: each setting a server rules, a radio per level, its sentence as the hint.
 fn draw_custom(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, chosen: &GameplayRules) {
-    for s in gameplay_levels::file().settings.iter().filter(|s| !s.personal) {
+    for s in gameplay_levels::file().settings.iter().filter(|s| !s.personal && !s.apart) {
         ui.add_space(theme.spacing_xs);
-        ui.label(RichText::new(t_dyn(&s.words)).color(theme.text_secondary()));
-        let level = gameplay_levels::level_of(&chosen.levels, &s.id);
-        ui.horizontal_wrapped(|ui| {
-            for l in &s.levels {
-                let selected = level == l.id;
-                if ui.radio(selected, RichText::new(t_dyn(&l.words)).color(theme.text_primary())).hint_dyn(&l.says).clicked() && !selected {
-                    let mut next = chosen.clone();
-                    next.levels.insert(s.id.clone(), l.id.clone());
-                    state.servers.admin_console.rules_draft = Some(next);
-                }
-            }
-        });
+        draw_level(ui, theme, state, chosen, s);
     }
     widgets::body_hint(ui, theme, t("server_rules.personal_note"));
+}
+
+/// One setting: its name, and a radio for each of its levels.
+fn draw_level(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, chosen: &GameplayRules, s: &gameplay_levels::Setting) {
+    ui.label(RichText::new(t_dyn(&s.words)).color(theme.text_secondary()));
+    let level = gameplay_levels::level_of(&chosen.levels, &s.id);
+    ui.horizontal_wrapped(|ui| {
+        for l in &s.levels {
+            let selected = level == l.id;
+            if ui.radio(selected, RichText::new(t_dyn(&l.words)).color(theme.text_primary())).hint_dyn(&l.says).clicked() && !selected {
+                let mut next = chosen.clone();
+                next.levels.insert(s.id.clone(), l.id.clone());
+                state.servers.admin_console.rules_draft = Some(next);
+            }
+        }
+    });
 }
 
 /// Send `server_settings_update` with only the rules (the other settings are left as they are).
@@ -145,8 +159,8 @@ mod tests {
         let mut state = GuiState::default();
         state.servers.server_settings = Some(crate::relay::storage::ServerSettings::default());
         let out = frame(&mut state, None);
-        let now = tf("server_rules.now", &[("preset", &t("gameplay.preset.forgiving"))]);
-        assert!(!crate::gui::widgets::tint_section::texts_at(&out, &now).is_empty(), "the panel says the server plays Forgiving");
+        let now = tf("server_rules.now", &[("preset", &"Peaceful, Forgiving")]);
+        assert!(!crate::gui::widgets::tint_section::texts_at(&out, &now).is_empty(), "the panel says the server is Peaceful and plays Forgiving");
         let at = crate::gui::widgets::tint_section::texts_at(&out, t("gameplay.preset.realistic"))[0];
         frame(&mut state, Some(at.left_center() - egui::vec2(10.0, 0.0)));
         let pick = state.servers.admin_console.rules_draft.clone().expect("a click on Realistic picks it");
@@ -163,6 +177,25 @@ mod tests {
         for s in &gameplay_levels::file().settings {
             let drawn = !crate::gui::widgets::tint_section::texts_at(&out, t_dyn(&s.words)).is_empty();
             assert_eq!(drawn, !s.personal, "{}: drawn in Custom only when the server rules it", s.id);
+        }
+    }
+
+    /// COMBAT IS PICKED BESIDE THE PRESET AND STAYS WITH IT (2026-12-23): a click on Combat makes a Forgiving
+    /// server's rules Forgiving and Combat, Realistic picked after it is still Combat, and so is Custom.
+    ///
+    /// Red: see the comment in the commit.
+    #[test]
+    fn combat_stays_whatever_the_preset() {
+        use humanity_systems::harm::Harm;
+        let mut state = GuiState::default();
+        state.servers.server_settings = Some(crate::relay::storage::ServerSettings::default());
+        for (key, preset, levels) in [("gameplay.level.combat", "forgiving", 1), ("gameplay.preset.realistic", "realistic", 1), ("gameplay.preset.custom", CUSTOM, 21)] {
+            let out = frame(&mut state, None);
+            let at = crate::gui::widgets::tint_section::texts_at(&out, t_dyn(key))[0];
+            frame(&mut state, Some(at.left_center() - egui::vec2(10.0, 0.0)));
+            let pick = state.servers.admin_console.rules_draft.clone().expect("picked");
+            assert_eq!((pick.preset.as_str(), pick.harm(), pick.levels.len()), (preset, Harm::Combat, levels), "{key}");
+            assert_eq!(pick.clone().checked(), Some(pick), "the relay takes it as it is");
         }
     }
 }

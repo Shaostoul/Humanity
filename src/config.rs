@@ -986,6 +986,9 @@ pub struct AppConfig {
     /// A line round the thing the use key would work on.
     #[serde(default = "default_true")]
     pub outlines: bool,
+    /// How close a machine must be before it shows its dot, its name and its card, in metres.
+    #[serde(default)]
+    pub label_reach: crate::gui::LabelReach,
     /// Far-tree canopy card sheet (v0.1022-v0.1027). Default OFF: the
     /// clump cards read as "black squares in a grid" at altitude (operator,
     /// twice) - proper far coverage arrives with the instancing/impostor
@@ -1904,6 +1907,7 @@ impl AppConfig {
             effects: state.prefs.settings.effects.clone(),
             look: state.prefs.settings.look.clone(),
             outlines: state.prefs.settings.outlines,
+            label_reach: state.prefs.settings.label_reach,
             far_tree_sheet: state.prefs.settings.far_tree_sheet,
             cloud_quality: state.prefs.settings.cloud_quality.clone(),
             gameplay: state.prefs.settings.gameplay.clone(),
@@ -2307,6 +2311,7 @@ impl AppConfig {
         state.prefs.settings.effects = self.effects.clone();
         state.prefs.settings.look = self.look.clone();
         state.prefs.settings.outlines = self.outlines;
+        state.prefs.settings.label_reach = self.label_reach;
         state.prefs.settings.far_tree_sheet = self.far_tree_sheet;
         // Guard a corrupted saved value: only known tiers pass through;
         // anything else falls back to the high default.

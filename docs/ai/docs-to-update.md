@@ -39,6 +39,21 @@ HumanityOS cannot go back by itself (the steps by hand are now only for when not
 once. Chinese words missing, shown in English until then: `way_back.*`, `app_update.does_not_run`,
 `app_update.went_back*`, `app_update.why.trial_*`, `base.tray_go_back`.
 
+### 2026-12-23, Peaceful or Combat, and nobody steals (game-modes.md section 7)
+
+What a person sees: the first row of Settings > Gameplay is Peaceful or Combat. In Peaceful, the one to start with, a fight
+never takes health or kills anybody: too many blows and you rest for half a minute. A server's card says which it is before
+anybody joins, and in a server's Combat world the word COMBAT is on the screen. In a trade, what the other person offers now
+says how worn it is, its grade, and for food whether it is safe. After they change their offer, Confirm waits three seconds. On
+the website a trade is asked for, answered, watched and cancelled; what you offer is chosen, and confirmed, in the game.
+What an owner sees: the same choice above the presets under Server Settings, ADMIN, Gameplay rules (and in the web chat's Game
+Admin window). On a Peaceful server "Make a hole in the ship" is refused, and open holes close.
+Updated in the commit: game-modes.md, server-rules.md, death-and-your-pack.md, alien-invasions.md, creatures-and-combat.md,
+SELF-HOSTING.md, FEATURES.md. Left: docs/user/ and data/help/ (nothing there says that a fight can or cannot hurt you),
+the how-to "Trade game items with another player" (its "look" step can say that wear, grade and food safety are shown),
+docs/STATUS.md. Chinese: the words that start `gameplay.harm`, `attack.card_rest`, `attack.card_taken`, `attack.card_peaceful`,
+`attack.you_rest`, `server_rules.now_`, `characters.rules`, and the new ones under `market.trades`.
+
 ### 2026-12-23, the Wallet checks coins (money-page.md step 4)
 
 What a person sees: the Wallet page has "Check a coin", in the desktop app beside "Wallet" and on the website as the
@@ -63,6 +78,28 @@ less movement the website stands still from the first visit, until Reduce Motion
 browser set to larger text keeps its own size while nobody chose one. Updated in the commit: BUGS.md, FEATURES.md. To check:
 nothing else says how either behaves.
 
+### 2026-12-23, attacks on a server (alien-invasions.md section 10, rungs 5b to 5d)
+
+What a person sees: in a shared world everybody sees the same attackers and can strike them together. A blow takes health
+from an attacker for everybody; whoever strikes the last one has what it carried, and everybody who struck one that went
+down is thanked. They bite too, and leave somebody who has died alone. In a drill the crew in bright tops can be seen and
+marked. The yard's gun can be aimed by hand there, by one person at a time. One comes by itself while two or more people are on.
+What an owner sees: "Start an attack" beside "Hold a drill" (both need somebody in the shared world, and Attacks in the
+server's gameplay rules on Few or Normal; Drills only allows the drill). To have none by itself: `enough_on: 0` in
+data/attacks/schedule.ron, or Attacks off or on Drills only. Updated in the commit: alien-invasions.md, creatures-and-combat.md (new 2.12),
+FEATURES.md, STATUS.md. Left: docs/admin/SELF-HOSTING.md (a section like the air drill's), docs/user/, data/help/.
+Chinese: the words that start `attack.gun_theirs`.
+
+### 2026-12-23, a drill for everybody on a server (alien-invasions.md section 10, rung 5a)
+
+What a person sees: in a shared world everybody has the same attack at the same moment: one alarm, one card, one door. Two
+people can brace it together, each hurt crew member is treated by whoever gets there first, and whoever helped is thanked in
+their own game.
+What an owner sees: under Admin, a group "Attacks on the ship" with "See how things stand", "Hold a drill" (it needs
+somebody in the shared world, and Attacks not Off in the server's gameplay rules) and "End it". Updated in the commit:
+alien-invasions.md, FEATURES.md, STATUS.md. Left: docs/admin/SELF-HOSTING.md (a section like the air drill's), docs/user/
+(where drills are explained), data/help/.
+
 ### 2026-12-23, every visual effect is a text file, and the game plays them (visual-effects.md)
 
 This takes the place of the entry on the row of particle effects: the guide that one said to wait with is written, and its
@@ -80,7 +117,10 @@ In Developer mode only, the first street outside the home has a row with a stand
 as it is and strong. Each sign gives the effect's name, how many particles it has and what it costs a frame. E at a stand
 opens a panel that changes the effect while it runs, with Save (into its file, notes kept), Put back, "Try it on me" and "Change
 these particles". Two portals stand on the street. The Dev page has a card that shows or hides the row, stops it, and takes you
-to any effect.
+to any effect. The effect you look at goes off first. The street holds 37 effects; as soon as there are more (six are on their
+way for the alien invasions), the row comes in parts: the first stand by the gate, "More effects", shows the next one with the
+use key, and so does **Show the next part** on the Dev page's card. The help page on the row says "every effect in the game at
+once" and needs a sentence on that then.
 
 New for modders, all read again while the game runs: `data/effects/` (one file an effect; its README says what every line means),
 `data/effects/pictures/`, `data/effects_when.ron` (what starts which effect), `data/looks.ron`, `data/gui/effect_levels.json`,

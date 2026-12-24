@@ -3528,7 +3528,7 @@ pub use civilization::CivilizationStats;
 pub use notification_prefs::{sent_or_null, NotifPrefs, NotifPrefsChange, PushKind};
 pub use bugs::BugReport;
 pub use reputation::{ReputationRecord, ReputationEventRecord};
-pub use trading::TradeRecord;
+pub use trading::{Confirmed, TradeRecord};
 // Durable game-world snapshot + per-player progress (relay game-state
 // persistence). See game_persistence.rs for the rationale + schema.
 pub use game_persistence::{GameWorldSnapshot, PlayerProgress};

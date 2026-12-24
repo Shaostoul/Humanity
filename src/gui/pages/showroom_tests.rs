@@ -98,6 +98,7 @@ pub(crate) fn make_operator(gs: &mut GuiState, ws: crate::net::ws_client::WsClie
             member_count: 46,
             accord_compliant: false,
             channels: vec!["global".into(), "announcements".into(), "dev".into()],
+            rules: Some(crate::relay::storage::GameplayRules::default()),
             ..Default::default()
         },
     );
@@ -378,6 +379,25 @@ fn a_server_card_shows_where_you_live_or_the_choice() {
     let out = picker(&ctx, &theme, &mut gs, Vec::new());
     assert_eq!(missing(&out, &[t("where_you_live.needs_identity").to_string()]), Vec::<String>::new());
     assert!(sent(&rx).is_empty(), "nothing asked without an identity");
+}
+
+/// A PERSON READS WHAT A SERVER IS BEFORE THEY JOIN IT (2026-12-23): its card names its rules, Peaceful or Combat first,
+/// and says in a sentence what that means for them; a server too old to say has no such line.
+#[test]
+fn a_server_card_says_whether_it_is_peaceful() {
+    let (ctx, theme) = ctx_and_theme();
+    let (mut gs, _rx) = server_state();
+    let id = gs.servers.server_info_cache.keys().next().unwrap().clone();
+    let mut read = |json: serde_json::Value| {
+        gs.servers.server_info_cache.insert(id.clone(), serde_json::from_value(json).expect("a server's answer"));
+        texts(&picker(&ctx, &theme, &mut gs, Vec::new()))
+    };
+    let has = |t: &[String], what: &str| t.iter().any(|x| x == what);
+    let peaceful = read(serde_json::json!({ "rules": crate::relay::storage::GameplayRules::default().wire() }));
+    assert!(has(&peaceful, "Rules: Peaceful, Forgiving") && has(&peaceful, t("gameplay.harm_peaceful_brief")), "{peaceful:?}");
+    let combat = read(serde_json::json!({ "rules": { "preset": "realistic", "levels": { "harm": "combat" } } }));
+    assert!(has(&combat, "Rules: Combat, Realistic") && has(&combat, t("gameplay.harm_combat_brief")), "{combat:?}");
+    assert!(!read(serde_json::json!({})).iter().any(|x| x.starts_with("Rules:")));
 }
 
 // ── The layout (the operator, 2026-11-02: "The left and right bar areas are small so a lot of

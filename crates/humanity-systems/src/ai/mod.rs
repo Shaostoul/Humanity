@@ -24,10 +24,12 @@ use glam::Vec3;
 use rand::RngExt;
 
 mod hunt;
+mod ship_ground;
 #[cfg(test)]
 mod attacker_tests;
 
-pub use hunt::CreatureGround;
+pub use hunt::{near, CreatureGround, NEAR_M};
+pub use ship_ground::{walk_from_ron, ShipGround};
 
 use humanity_core::ecs::components::{AIBehavior, Controllable, Faction, Health, Transform, Velocity};
 use humanity_core::ecs::systems::System;
@@ -125,8 +127,21 @@ pub const PRACTICE_SHARE: f32 = 0.1;
 pub struct Raider {
     /// Somebody's blow landed on them.
     pub struck: bool,
-    /// Theirs landed on somebody.
-    pub landed: bool,
+    /// Whom theirs landed on.
+    pub landed: Option<hecs::Entity>,
+}
+
+/// The mark of a person who is out of it for now, in a drill or in Peaceful (attacks.rs): nobody goes for them, and
+/// their blows do nothing.
+pub struct OutOfIt;
+
+/// Where everybody's feet are who is a person and not one of the crew: the one player of a person's own
+/// game, and everybody on a server. In a game that is what the engine publishes (`PLAYER_FEET_KEY`); where
+/// nothing is published (a server, the web build) they are under their eye, their `Transform`.
+pub fn people(world: &hecs::World, data: &DataStore) -> Vec<(hecs::Entity, Vec3)> {
+    let published = data.get::<Vec3>(PLAYER_FEET_KEY).copied();
+    let feet = |t: &Transform| published.unwrap_or(t.position - Vec3::Y * EYE_HEIGHT_M);
+    world.query::<(hecs::Entity, &Transform, &Controllable)>().iter().map(|(e, t, _)| (e, feet(t))).collect()
 }
 
 /// Put creature `e` on the attackers' side: it goes for the ship's people. Being an attacker is
@@ -180,9 +195,12 @@ impl System for AISystem {
                 Option<&humanity_core::ecs::components::Name>,
                 Option<&humanity_core::ecs::components::Creature>,
                 Option<&Errand>,
+                Option<&OutOfIt>,
             ))>()
+            // A server moves its own, and they go for nobody here.
+            .without::<&crate::attack_seen::Theirs>()
             .iter()
-            .map(|(entity, (tf, hp, faction, ai, player, name, creature, errand))| EntitySnapshot {
+            .map(|(entity, (tf, hp, faction, ai, player, name, creature, errand, out))| EntitySnapshot {
                 id: entity.to_bits().into(),
                 // Everyone by their feet. With nothing published (the web build), the player's are
                 // under where their eye last was.
@@ -195,7 +213,8 @@ impl System for AISystem {
                 faction: faction.map(|f| f.id.clone()).or_else(|| player.map(|_| SHIP_SIDE.to_string())),
                 behavior_type: ai.map(|a| a.behavior_type.clone()),
                 state: ai.map(|a| a.state.clone()),
-                alive: hp.current > 0.0,
+                // Somebody who is out of a drill is as good as not there.
+                alive: hp.current > 0.0 && out.is_none(),
                 is_player: player.is_some(),
                 name: name.map(|n| n.0.clone()),
                 half_body: creature.map_or(0.0, |c| c.body_side * 0.5),
@@ -320,11 +339,11 @@ impl System for AISystem {
                     if !cooling {
                         self.bite_timers.insert(id, BITE_COOLDOWN_S);
                         if let Ok(mut r) = world.get::<&mut Raider>(entity) {
-                            r.landed = true;
+                            r.landed = hecs::Entity::from_bits(target_id);
                             // Felt like the real thing, and it takes nothing.
                             let from = me.map(|m| m.position);
                             let at = of(target_id).map_or(Vec3::ZERO, |t| t.position);
-                            hit_feel::push(data, Hit { from, share: PRACTICE_SHARE, by: Some(entity), ..Hit::new(What::Taken, at) });
+                            hit_feel::push(data, Hit { from, share: PRACTICE_SHARE, struck: hecs::Entity::from_bits(target_id), by: Some(entity), ..Hit::new(What::Taken, at) });
                             continue;
                         }
                         let (damage, my_name) = me
@@ -346,6 +365,7 @@ impl System for AISystem {
                                         source_name: my_name,
                                         source_is_player: false,
                                         by: Some(id),
+                                        with: None,
                                     },
                                 ));
                             }

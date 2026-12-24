@@ -110,8 +110,12 @@ Both, because each answers a different question:
   out are seen on that file's stand and opened from its panel, which says what else they are used in.
 - **Where the stands go is data**, and they show while Developer mode is on, so a player's street is a
   street. The home's and the street's own files stay as they are.
-- The bursts and the blows on the shields take turns, those by you first (`burst_within_m`), and each waits until
-  nothing flashes any more, so that it is seen whole (section 4).
+- The bursts and the blows on the shields take turns: the stand you come to goes off at once, then the effect you look at, on each of its three stands,
+  then those by you (`burst_within_m`). Each waits until nothing flashes any more, so that it is seen whole
+  (section 4).
+- **More effects than fit** (2026-12-23): no two stand closer than 0.9 m (`least_m`), and at that the street holds
+  37. With more, the row comes in parts, as few and as even as can be, and the first stand by the gate, "More
+  effects", shows the next one when you use it. So does a button on the Dev page.
 - One button stops them all, and each stand shows what it costs a frame.
 - **Measured in the game 2026-12-23** (RTX 4070, 2560x1387, the graphics card's time a frame, one running game,
   the row on, off and on again, each time the same within 0.5 ms), on the version with one tone curve:
@@ -160,7 +164,12 @@ Both, because each answers a different question:
   once, every pair, each beside one that stays), is run by name after a change to an effect, the player or the guard. A file must also fit by
   itself: `every_shipped_effect_fits_by_itself` fails when one asks for more flashes than it can get.
   Not counted yet (2026-12-23): single particles of a stream (a flame's, a welder's sparks), the pictures on wall
-  screens, the sun between posts as you walk, the hour slider and the light changing as you dive.
+  screens (next), the sun between posts as you walk and the light changing as you dive. Left as they are: the hour
+  slider and the build editor's lamp switch, which only your own hand moves.
+- **What the standards say, read 2026-12-23:** `docs/reference/findings/2026-12-23-flash-and-pattern-limits.md`. Film
+  grain is no flash: its specks are one dot, and balanced. Still stripes over the whole picture have a limit of their
+  own, which the scan lines of "Old screen" and the strokes of "Sketch" and "Blueprint" can pass; that is changed
+  together with the rework of the drawn looks.
 - **Reduce motion** turns off bending, shockwaves, the jump's streaks, camera shake, moving scan lines and a
   portal's swirl. Each effect file names its still version, and a file without one does not load. Bends and
   streaks go whatever a file says.
