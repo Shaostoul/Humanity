@@ -1,0 +1,202 @@
+{
+  "id": "publish_your_servers_books",
+  "title": "Publish your server's books",
+  "summary": "Show people what running your server costs and what comes in, on your server's Donate page, signed with your own key.",
+  "for": "The owner of a HumanityOS server, in the desktop app or on the website, who is connected to that server and has unlocked their account on this device.",
+  "audience": "server_owner",
+  "category": "humanityos_server",
+  "tags": [
+    "real",
+    "project",
+    "beginner",
+    "guide"
+  ],
+  "realities": [
+    "real"
+  ],
+  "apps": [
+    "desktop",
+    "website"
+  ],
+  "time": {
+    "active_min": 20,
+    "waiting_min": 0
+  },
+  "difficulty": 2,
+  "hazard": "none",
+  "needs_first": [],
+  "tools": [],
+  "steps": [
+    {
+      "id": "open_settings",
+      "kind": "go",
+      "text": "Open Server Settings and go down to ADMIN, then The server's books.",
+      "page": "server_settings",
+      "detail": [
+        "Only the server's owner can write and publish the books. An admin who is not the owner sees one line saying so."
+      ],
+      "cites": [
+        "editor",
+        "words"
+      ]
+    },
+    {
+      "id": "add_book",
+      "kind": "do",
+      "text": "Press Add a book, check the title, and press Write it down.",
+      "detail": [
+        "The first book is filled in for you as Running this server, and it counts in the server's costs and income."
+      ],
+      "cites": [
+        "editor",
+        "words"
+      ]
+    },
+    {
+      "id": "add_cost",
+      "kind": "do",
+      "text": "For each bill that comes every month or year, press Add a regular cost, fill it in, and press Write it down.",
+      "detail": [
+        "Say Who is paid, What it is for, the Amount and Currency, and whether it comes Every month or Every year."
+      ],
+      "cites": [
+        "editor",
+        "words"
+      ]
+    },
+    {
+      "id": "add_income",
+      "kind": "do",
+      "text": "For money that comes in every month or year, press Add regular income, choose What kind of income it is, and press Write it down.",
+      "detail": [
+        "What people send you through Patreon, PayPal and the like is the kind called Tips."
+      ],
+      "cites": [
+        "editor",
+        "words"
+      ]
+    },
+    {
+      "id": "add_payments",
+      "kind": "do",
+      "text": "For money already paid or received, press Write down a payment made or Write down money received, with its Day.",
+      "cites": [
+        "editor",
+        "words"
+      ]
+    },
+    {
+      "id": "safe_words",
+      "kind": "do",
+      "text": "Read what you wrote and leave out people's names, home addresses, order numbers, and card or account numbers. A published line stays for good.",
+      "cites": [
+        "editor",
+        "words"
+      ]
+    },
+    {
+      "id": "preview",
+      "kind": "do",
+      "text": "Press See it as others will, and read the whole page.",
+      "why": [
+        "Nothing is published until you press Publish from this view. To change something first, press Go back and change something."
+      ],
+      "cites": [
+        "editor",
+        "words"
+      ]
+    },
+    {
+      "id": "publish",
+      "kind": "do",
+      "text": "Press Publish.",
+      "cites": [
+        "editor",
+        "words"
+      ]
+    },
+    {
+      "id": "published",
+      "kind": "check",
+      "text": "Does it say Published, with the address where anyone can read it?",
+      "no": "not_published",
+      "cites": [
+        "editor",
+        "words"
+      ]
+    }
+  ],
+  "worked_if": [
+    "The server's Donate page has a Money part showing your figures.",
+    "On your server's website, the address /money opens it."
+  ],
+  "problems": [
+    {
+      "id": "not_published",
+      "sign": "It says Not published.",
+      "why": "You are not connected to the server, the server does not have you as its owner, or it did not answer.",
+      "fix": "Connect to your server, check you are signed in as its owner, and press Publish again. What you wrote is still on this device.",
+      "cites": [
+        "words"
+      ]
+    },
+    {
+      "id": "locked",
+      "sign": "It says Unlock your account on this device first.",
+      "why": "The books are signed with your key.",
+      "fix": "Unlock your account on this device, then open The server's books again.",
+      "cites": [
+        "editor",
+        "words"
+      ]
+    },
+    {
+      "id": "wrong_line",
+      "sign": "A published line is wrong.",
+      "why": "A published line is never removed or quietly changed.",
+      "fix": "Press Change to correct it, or Take back to mark it as not right. The old line stays on the page, marked. Then publish again.",
+      "cites": [
+        "editor",
+        "words",
+        "design"
+      ]
+    }
+  ],
+  "repeat": null,
+  "makes": null,
+  "sources": [
+    {
+      "key": "editor",
+      "in_project": "src/gui/pages/server_settings/books.rs",
+      "title": "The server's books, in Server Settings",
+      "dated": "undated",
+      "read": "2026-12-23",
+      "note": "The owner-only check, the order of the buttons, the preview before Publish, and marking a published line. The website's twin is web/pages/server-settings-books.js."
+    },
+    {
+      "key": "words",
+      "in_project": "data/i18n/en.json",
+      "title": "The words on that panel (books, books_admin)",
+      "dated": "undated",
+      "read": "2026-12-23",
+      "note": "Every button and message named here."
+    },
+    {
+      "key": "design",
+      "in_project": "docs/design/money-page.md",
+      "title": "The Money page: one address where people see what comes in and what goes out",
+      "dated": "2026-12-23",
+      "read": "2026-12-23",
+      "note": "Only the owner publishes; a published line stays, marked when corrected; /money opens the Donate page at its Money part."
+    }
+  ],
+  "review": {
+    "status": "sourced",
+    "hash": "d637b0defbd8008ecda269aa4fe3aeceedf51355fe2bb68748a52c21f6705831",
+    "checked": "2026-12-23",
+    "by": "written from the code (AI)",
+    "person": null
+  },
+  "written_by": "ai",
+  "updated": "2026-12-23"
+}

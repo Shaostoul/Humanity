@@ -246,6 +246,38 @@
       "search": "mix oral rehydration solution from packet make of salts into the drink that replaces water and lost to diarrhoea give it anyone caring for child or an adult with who has ors wash your hands soap clean read how much does say measure exactly drinking jug empty whole stir until powder dissolved write down time you mixed keeps 24 hours then by spoon baby ask health worker about zinc tablets keep giving stops feeding them breast milk included throw away any left after wrote fresh if is still needed are not sure went in measuring our reading they vomit wait 10 minutes start again more slowly spoonful every vomiting see cup sachet purified"
     },
     {
+      "id": "publish_your_servers_books",
+      "file": "humanityos/publish_your_servers_books.json",
+      "title": "Publish your server's books",
+      "summary": "Show people what running your server costs and what comes in, on your server's Donate page, signed with your own key.",
+      "category": "humanityos_server",
+      "top": "humanityos",
+      "audience": "server_owner",
+      "realities": [
+        "real"
+      ],
+      "apps": [
+        "desktop",
+        "website"
+      ],
+      "time": {
+        "active_min": 20,
+        "waiting_min": 0
+      },
+      "difficulty": 2,
+      "hazard": "none",
+      "review": {
+        "status": "sourced",
+        "checked": "2026-12-23",
+        "person": null
+      },
+      "written_by": "ai",
+      "makes": null,
+      "steps": 9,
+      "hash": "d637b0defbd8008ecda269aa4fe3aeceedf51355fe2bb68748a52c21f6705831",
+      "search": "publish your server's books show people what running server costs and comes in on donate page signed with own key the owner of humanityos desktop app or website who is connected to that has unlocked their account this device open settings go down admin then press add book check title write it for each bill every month year regular cost fill money income choose kind already paid received payment made its day read you wrote leave out people's names home addresses order numbers card published line stays good see as others will whole does say address where anyone can says not connect are again still unlock first wrong change correct take back mark right old marked"
+    },
+    {
       "id": "report_a_bug",
       "file": "humanityos/report_a_bug.json",
       "title": "Report a bug",
@@ -546,7 +578,7 @@
     }
   },
   "counts": {
-    "written": 16,
+    "written": 17,
     "planned": 46
   }
 }
