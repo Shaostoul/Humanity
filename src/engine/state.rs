@@ -724,6 +724,7 @@ pub(crate) struct EngineState {
     pub(crate) air: crate::engine::air::Air,
     /// The storm's lightning, and thunder on its way (engine/lightning.rs).
     pub(crate) lightning: crate::engine::lightning::Lightning,
+    pub(crate) water_sound: crate::engine::water_sound::WaterSound,
     pub(crate) klaxon_s: f32,
     /// How the hits of this moment feel (engine/hit_feel.rs), and their sounds, each with how near it is.
     pub(crate) hit_feel: humanity_systems::hit_feel::Feel,

@@ -1190,6 +1190,20 @@ fn voice_live(gs: &crate::gui::GuiState) -> bool {
     crate::gui::pages::chat::voice_wanted(gs) || gs.calls.call_outgoing.is_some() || gs.calls.call_incoming.is_some()
 }
 
+/// How loud the world's own sounds of places are now, 0 to 1, where the ship's hum may play: all of it in the world, less
+/// on a page opened over it, none on other pages and during a call. As of this frame's `frame`.
+pub(crate) fn world_heard(state: &EngineState) -> f32 {
+    if voice_live(&state.gui_state) {
+        0.0
+    } else if state.music.was_in_world {
+        1.0
+    } else if state.music.over_world.is_some() {
+        10f32.powf(OVER_WORLD_DB / 20.0)
+    } else {
+        0.0
+    }
+}
+
 /// One frame of the music (called from the audio block of lib.rs's frame).
 pub(crate) fn frame(state: &mut EngineState) {
     let now = Instant::now();

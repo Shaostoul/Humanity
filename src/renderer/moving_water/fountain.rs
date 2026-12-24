@@ -80,6 +80,7 @@ pub struct Look {
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Fountains {
+    pub sound: humanity_core::audio::falling_water::Sound,
     pub look: Look,
     pub setups: BTreeMap<String, Setup>,
 }
@@ -87,6 +88,7 @@ pub struct Fountains {
 impl Fountains {
     pub(crate) fn parse(text: &str) -> Result<Self, String> {
         let f: Self = ron::from_str(text).map_err(|e| e.to_string())?;
+        f.sound.check()?;
         let l = &f.look;
         let numbers = [l.shutter_s, l.skin_near, l.lump, l.rough, l.white_jet, l.white_splash, l.press, l.ripples_last_s, l.drag, l.foam, l.foam_lasts_s, l.net];
         if let Some(n) = numbers.iter().find(|n| !(0.0..=1000.0).contains(*n)) {

@@ -232,6 +232,20 @@ Erosion Simulation and Visualization on GPU", 2007 (<https://hgpu.org/?p=2256>).
 
 **Verdict: yes** for the solvers and for virtual pipes. **With care** for the extras of the 2010 paper.
 
+### What the pool in the game uses (added 2026-12-24, 03:20 PST)
+
+- **The flow:** Stelling and Duinmeijer, "A staggered conservative scheme for every Froude number in rapidly varied shallow water flows",
+  International Journal for Numerical Methods in Fluids 43(12), 2003 (<https://doi.org/10.1002/fld.537>, seen through search results). A
+  journal paper of civil engineers, 23 years old: a patent on what it shows had to be filed by about 2004. **None found.**
+- **The ripples:** Tessendorf, "Interactive Water Surfaces", 2004
+  (<https://jtessen.people.clemson.edu/reports/papers_files/Interactive_Water_Surfaces.pdf>): the pull on each place of the surface is a sum over its
+  neighbours with weights worked out beforehand. **None found.** Searched: "Tessendorf", "Rhythm and Hues", "iWave", "convolution", "vertical derivative", with
+  "patent" and "height field". A patent by the author had to be filed by about 2005 and would be over.
+- **Care taken:** both run on the **same** cells, so nothing finer than the simulated grid is laid over it (NVIDIA's claim 23), no splash is
+  started by a cell's change of depth (claim 1), and there is no store of wave profiles (US11010509B2).
+
+**Verdict: yes.**
+
 ### Jeschke and Wojtan 2023
 
 "Generalizing Shallow Water Simulations with Dispersive Surface Waves", NVIDIA and ISTA, ACM Transactions on Graphics 42(4), August 2023.
@@ -367,6 +381,7 @@ step and the half-sphere thickness.
 | Chentanez and Müller 2010 | Yes, with care | The solver is not claimed; its splash trigger and fine ripples are, to 2032 |
 | Virtual pipes, Mei 2007 | **Yes** | None found |
 | Jeschke and Wojtan 2023 | Yes, with care | None found, but the same author's 2018 method was patented |
+| Stelling and Duinmeijer 2003; Tessendorf's ripples 2004 | **Yes** | None found; both older than a patent lasts from its year of filing |
 | Wave particles 2007 | **Yes** | None found; not on top of a coarser simulated height field |
 | Water surface wavelets 2018 | **No** (US) | NVIDIA US11010509B2 to 2039 |
 | Splash as a run of differently built meshes | **No** (US) | Warner Bros. US12033282B2 to 2041 |

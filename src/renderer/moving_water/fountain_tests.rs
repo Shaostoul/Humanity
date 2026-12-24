@@ -34,6 +34,7 @@ fn the_shipped_fountains_read_and_a_broken_file_says_why() {
     assert!(with("way: (0.0, 1.0, 0.0)", "way: (0.0, 0.0, 0.0)").contains("points somewhere"));
     assert!(with("mirror_steps: 22", "mirror_steps: 1000").contains("mirror_steps"));
     assert!(with("net: 1.0", "nets: 1.0").contains("nets"));
+    assert!(with("hiss: ", "hiss: 5").contains("hiss is 5"));
 }
 
 #[test]

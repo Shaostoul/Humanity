@@ -1,7 +1,7 @@
 'use strict';
 /**
  * A stored piece of moving water (`data/water/pieces/*.water`), as scripts/bake-water.js writes it and
- * `crates/humanity-terrain/src/water_pieces.rs` reads it. Little-endian:
+ * `src/renderer/moving_water/pieces.rs` reads it. Little-endian:
  *   "HWP2", then as 32-bit numbers: how many bits (whole), the recipe's mark (whole), how long it lasts, the size and the speed of
  *   the water that made it, and how long until the next part of the same stream (0: it stands alone).
  *   Then each bit as 14 half-precision numbers: start, life, from x y z, speed x y z, push x y z, the radius of its water as a

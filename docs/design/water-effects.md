@@ -1,7 +1,8 @@
 # Fountains, splashes and floods: moving water
 
-**A plan, 2026-12-24. Built so far: the solver that makes the splashes** (`scripts/water/solver.js`) and the slow picture
-maker to judge them by (`scripts/water/picture.js`). The sea and lakes are [water-rendering.md](water-rendering.md); litres in
+**A plan, 2026-12-24. Built so far: the solver that makes the splashes** (`scripts/water/solver.js`), the script that stores them
+(`scripts/bake-water.js`, into `data/water/pieces/`), and the fountain itself (`src/renderer/moving_water/`, its shaders in
+`assets/shaders/moving_water/`, its numbers in `data/water/fountains.ron`). The sea and lakes are [water-rendering.md](water-rendering.md); litres in
 tanks are `crates/humanity-systems/src/fluids.rs`; which published methods we may use is
 [the finding of 2026-12-24](../reference/findings/2026-12-24-water-methods.md).
 
@@ -18,7 +19,7 @@ A splash is hard for a twentieth of a second, while the water hits. After that e
 1. **The hard part is worked out once**, by our own script, far finer than a game could: cells of 3 mm, seven million
    particles, about an hour for each splash on one core. The game never runs it.
 2. **What is stored is the flight, not a film.** For each bit of water that leaves the pool: when, where, how fast, how big,
-   when it is back, and a small correction for how its neighbours pulled at it. About 20 bytes for its whole life.
+   when it is back, and a small correction for how its neighbours pulled at it: 28 bytes for its whole life.
 3. **The game lets it fly by formula**, on the graphics card, along the true path in the turning ring. Nothing is simulated,
    and nothing is remembered from frame to frame.
 
@@ -64,10 +65,10 @@ real one does with its speed.
 make small splashes of their own when they come down.
 
 **The pool.** A grid with cells of 2 to 3 cm that holds how deep the water is and where it goes, over a floor of any shape:
-the shallow water equations (Kurganov and Petrova 2007), whose cells may fall dry. So it sloshes, runs, and can be pressed
+the shallow water equations (the staggered scheme of Stelling and Duinmeijer, 2003), whose cells may fall dry. So it sloshes, runs, and can be pressed
 aside until the bottom lies bare. Those equations let every ripple run at one speed, which is wrong for small ones, and the eye
 knows it: a ring from a drop moves at 0.4 m/s, not 1.9. So on the same grid a second part moves the ripples as deep water does
-(each length at its own speed, the plain wave theory of 1841, by a Fourier transform).
+(each length at its own speed, the plain wave theory of 1841, as Tessendorf's sum over the neighbours of 2004).
 Three kinds of push, and every later effect is made of them:
 
 | Push | What does it | Later |
@@ -78,10 +79,10 @@ Three kinds of push, and every later effect is made of them:
 
 A push can start splashes too. It says so itself; the pool never guesses it from its waves.
 
-**The look.** Jet, splashes and pool are drawn into one picture of the water: how near it is, and how much of it lies behind
-each dot. That is smoothed so that bits flow together into sheets with a rim, and then one pass gives it its light: what lies
-behind it is bent, what stands before it is mirrored (the clear sea's own steps, from the same copy of the scene), sun and
-lamps glint on it and shine through its thin places. Drops are drawn as long as they move while a camera's shutter is open.
+**The look.** The thrown water is drawn into a picture of its own: how near it is, and how much of it lies behind
+each dot. That is smoothed so that bits flow together into sheets with a rim. The pool is drawn first, and the thrown water over
+it: what lies behind each is bent, what stands before it is mirrored (the clear sea's own steps, from the same copy of the
+scene; the pool looks the jet up as well), sun and lamps glint on it and shine through its thin places. Drops are drawn as long as they move while a camera's shutter is open.
 Mist comes from the particle pool at half the size and catches the light. Foam lies where air was beaten in, and fades. Stone
 that is hit darkens and dries.
 
@@ -102,13 +103,13 @@ the RTX 4070, the fountain filling a third of the picture, to be measured with e
 | Together | **1.9 ms** | **0.6 ms** |
 | On the processor, beside the frame | 0.6 ms | 0.3 ms |
 
-Fewer bits are drawn the smaller a splash is in the picture, by a rule in the data. The stored pieces: about 100 KB each, 2 MB
-for all, in `data/water/` (planned).
+Fewer bits are drawn the smaller a splash is in the picture, by a rule in the data. The stored pieces: about 100 KB for a drop's splash,
+400 to 750 KB for a stretch of the jet and about 1 MB for a crown, in `data/water/pieces/`.
 
 ## 4. In what order
 
 1. **The fountain on the town square** (Homesteads makes the basin, the nozzle's pipe and the camera): the pieces, the path, the
-   jet, the pool, the look, the sound. Numbers in `data/water/` (planned), read again while the game runs.
+   jet, the pool, the look, the sound. Numbers in `data/water/fountains.ron`, read again while the game runs.
 2. **Pools and spouts you place yourself**, with the build tools' own handles, on the square and at home: a garden fountain, a
    tap over a sink, a bath.
    - A **pool** starts from one click. It spreads over the floor until walls, rims and things stop it, and its top is cut the
@@ -131,7 +132,7 @@ for all, in `data/water/` (planned).
   out over a dry floor as fast as the known answer says, and a ring from a drop travels at the speed its length has.
 - **Flashes**: water glints. The flash limit counts bright things that come and go together, and a fountain's glints are far
   below a quarter of the picture; the wide test of the effects takes the fountain in.
-- **Reduce motion**: the jet and its pool stand as one still picture, a fountain in a photograph.
+- **Reduce motion**: the jet is shut and the pool lies still.
 - By eye: beside slow-motion films of real fountains, picture by picture.
 
 ## 6. What is simplified, said plainly

@@ -230,9 +230,8 @@ impl Pool {
             })
             .create_view(&Default::default());
         let group = |a: usize| {
-            let whole = |binding, b: &'_ wgpu::Buffer| (binding, b.as_entire_binding());
-            let bound = [whole(0, &step), whole(1, &now), whole(2, &next), whole(3, &ripples[a]), whole(4, &ripples[1 - a]), whole(5, &pressed), whole(6, &presses)];
-            let mut entries: Vec<_> = bound.into_iter().map(|(binding, resource)| wgpu::BindGroupEntry { binding, resource }).collect();
+            let bound = [&step, &now, &next, &ripples[a], &ripples[1 - a], &pressed, &presses];
+            let mut entries: Vec<_> = (0..).zip(bound).map(|(binding, b)| wgpu::BindGroupEntry { binding, resource: b.as_entire_binding() }).collect();
             entries.push(wgpu::BindGroupEntry { binding: 7, resource: wgpu::BindingResource::TextureView(&shown) });
             device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("water_pool"), layout: &steps.layout, entries: &entries })
         };

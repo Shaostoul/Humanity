@@ -5,6 +5,22 @@
 // scripts/bake-water.js. Where the drops fall, how the pool under them moves and how all of it looks is worked out here
 // and now, on your own computer, and never sent to anybody.
 (
+    // How a fountain sounds. It is made from this when the first one comes within hearing: each bubble it beats into
+    // the pool rings at the tone its size gives it, and the drops that break hiss over them. Its volume is Settings,
+    // Music, Ambience Volume.
+    sound: (
+        // How loud it is beside it, 0 to 1; from how near it is that loud, and from where on it is not heard, metres.
+        loud: 0.45,
+        loudest_m: 1.6,
+        heard_m: 28.0,
+        // How many bubbles ring in a second, and how wide the smallest and the largest are, millimetres.
+        bubbles: 380.0,
+        small_mm: 1.2,
+        large_mm: 9.0,
+        // How much hiss lies over them, 0 to 1.
+        hiss: 0.35,
+    ),
+
     look: (
         // How long a camera's shutter would be open, seconds: fast drops are drawn out into streaks that long.
         shutter_s: 0.008,

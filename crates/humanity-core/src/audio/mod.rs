@@ -13,6 +13,7 @@ pub mod start_volume;
 /// The person's own level for each shipped sound (Settings > Audio > Sound levels, 2026-11-06).
 pub mod sound_levels;
 /// Thunder, made from the lightning it belongs to (2026-12-23).
+pub mod falling_water;
 pub mod thunder;
 
 #[cfg(feature = "native")]

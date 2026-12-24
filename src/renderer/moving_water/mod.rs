@@ -169,6 +169,11 @@ impl MovingWater {
         self.standing.clear();
     }
 
+    /// How a fountain sounds (engine/water_sound.rs).
+    pub fn sound(&self) -> &humanity_core::audio::falling_water::Sound {
+        &self.file.sound
+    }
+
     /// Whether a fountain is near enough to be drawn.
     fn near(&self, eye: Vec3) -> bool {
         self.now.iter().any(|f| f.into.w_axis.truncate().distance(eye) < FAR_M)
