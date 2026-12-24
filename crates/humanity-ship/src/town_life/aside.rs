@@ -78,8 +78,7 @@ fn beside(p: &Planned, was: Vec2, mut near: Vec<Vec2>, keep: f32, fits: impl Fn(
     near.sort_by(|a, b| a.length_squared().total_cmp(&b.length_squared()));
     let pace = p.going.length();
     let round = was.length() > ON_THEIR_WAY_M;
-    for i in 0..near.len() {
-        let them = near[i];
+    for &them in &near {
         let mut tries: Vec<Vec2> = Vec::new();
         if pace > STANDS_MPS {
             let ahead = p.going / pace;
