@@ -409,6 +409,14 @@ through the grid of how full the cells are, its thickness is added up along that
 of it by how deep it lies: every one is in the grid. Loose bits add their own volume over the picture they cover, falling off as one minus the
 distance squared, not as the square root of that.
 
+**Water that keeps its volume, read 2026-12-24.** A cell that is crowded or thinned out gets a small term in the pressure equation, so that its
+water spreads or closes up again. The idea is Kim, Liu, Llamas, Jiao and Rossignac, "Simulation of Bubbles in Foam with the Volume Control
+Method", SIGGRAPH 2007 (<https://yingjie.math.gatech.edu/publications/VolumeControl.pdf>), whose term counts how a whole bubble's volume
+has changed; ours counts how full a cell is. **No patent on it was found** in one search of the patent sites (words: divergence, density, particle count,
+volume loss, FLIP). The two nearest are particle methods without a pressure grid, so their steps are not ours: CN109063375A, Sun Yat-sen
+University, China only, in force until 2038-09-07 (<https://patents.google.com/patent/CN109063375A/zh>), and JP4798661B2, University of Tokyo and
+Mizuho, Japan only, shown as expired (<https://patents.google.com/patent/JP4798661B2/en>).
+
 ### Beyond this question, seen on the way
 
 - **The sea we already have.** With the wave spectrum on, it adds long trains and two spectrum layers together. DreamWorks' US8232999B2 (ends

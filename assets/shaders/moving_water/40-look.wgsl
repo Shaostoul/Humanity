@@ -153,12 +153,12 @@ fn water_behind(p: vec3<f32>, way: vec3<f32>, z: f32, xy: vec2<f32>, place: Wate
 }
 
 // The light of the skin at `p`, `z` ahead of the eye and facing `n`: `through` is what is seen through it there, `much` what the
-// picture of how much water there is holds.
-fn skin_light(p: vec3<f32>, v: vec3<f32>, n: vec3<f32>, z: f32, through: vec3<f32>, mirrored: vec3<f32>, much: vec4<f32>, place: WaterPlace) -> SkinLight {
+// picture of how much water there is holds, `loose` how much of it is loose drops, 0 to 1.
+fn skin_light(p: vec3<f32>, v: vec3<f32>, n: vec3<f32>, z: f32, through: vec3<f32>, mirrored: vec3<f32>, much: vec4<f32>, loose: f32, place: WaterPlace) -> SkinLight {
     let back = sea_turns_back(dot(n, v));
     let lit = water_lit(place, p, n, v, water.more.y);
     // Full of air it is white: so many skins one behind the other.
-    let white = 1.0 - exp(-much.g);
+    let white = max(1.0 - exp(-much.g), 0.55 * loose);
     let c = (through * (1.0 - white) + light_seen(lit.white) * white) * (1.0 - back) + mirrored * back + light_seen(lit.glint);
     var out: SkinLight;
     out.color = vec4<f32>(c, 1.0);
@@ -173,8 +173,9 @@ fn skin_light(p: vec3<f32>, v: vec3<f32>, n: vec3<f32>, z: f32, through: vec3<f3
     return out;
 }
 
-// Of thrown water, at the dot `xy`.
-fn skin_of_bits(xy: vec2<f32>, z: f32, much: vec4<f32>) -> SkinLight {
+// Of thrown water, at the dot `xy`. Where it is `loose`, a crowd of drops too small to be seen one by one, no single one of
+// them shows the street upside down: one sees past them, and all of them together as a pale veil.
+fn skin_of_bits(xy: vec2<f32>, z: f32, much: vec4<f32>, loose: f32) -> SkinLight {
     let p = water_dot(xy, z);
     let v = normalize(water.eye.xyz - p);
     let across = water_slope(xy, p, z, vec2<f32>(1.0, 0.0));
@@ -183,21 +184,22 @@ fn skin_of_bits(xy: vec2<f32>, z: f32, much: vec4<f32>) -> SkinLight {
     if (dot(n, v) < 0.0) { n = -n; }
     // Never quite edge on: a ball's rim is seen at a slant, not along it.
     n = normalize(n + v * max(0.06 - dot(n, v), 0.0));
+    n = normalize(mix(n, v, 0.75 * loose));
     let place = water_place(p);
     let ray = -v;
     let bent = refract(ray, n, 1.0 / WATER_BENDS);
     // A sheet sends the light on as it came; a lump, bent in and bent out, throws it far aside.
-    let lump = water.more.w * smoothstep(0.0015, 0.018, much.r);
+    let lump = water.more.w * smoothstep(0.0015, 0.018, much.r) * (1.0 - loose);
     let way = normalize(ray + (bent - ray) * (2.0 * lump + 0.15));
     let through = water_behind(p, way, z, xy, place) * exp(-WATER_TAKES * much.r * 1.5);
-    return skin_light(p, v, n, z, through, light_seen(water_round(p, reflect(ray, n), place)), much, place);
+    return skin_light(p, v, n, z, through, light_seen(water_round(p, reflect(ray, n), place)), much, loose, place);
 }
 
 @fragment
 fn fs_skin(@builtin(position) pos: vec4<f32>) -> SkinLight {
     let z = textureLoad(skin_far, vec2<i32>(pos.xy), 0).r;
     if (z <= 0.0) { discard; }
-    return skin_of_bits(pos.xy, z, textureSampleLevel(skin_much, water_smooth, pos.xy / vec2<f32>(textureDimensions(skin_far)), 0.0));
+    return skin_of_bits(pos.xy, z, textureSampleLevel(skin_much, water_smooth, pos.xy / vec2<f32>(textureDimensions(skin_far)), 0.0), 0.0);
 }
 
 // ── THE POOL ──

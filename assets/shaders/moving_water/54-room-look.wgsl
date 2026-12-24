@@ -91,6 +91,19 @@ fn room_leaves(start: vec3<f32>, into: vec3<f32>) -> Leaves {
     return out;
 }
 
+// How loose the room's bits lie round the dot `xy`, 0 to 1: of eight looks about it, how many meet no water, or other water.
+fn room_loose(xy: vec2<f32>, z: f32) -> f32 {
+    let off = max(1.2 * water.more.z * water.depth.z / z, 1.5);
+    var none = 0.0;
+    for (var k = 0; k < 8; k = k + 1) {
+        let a = 0.7853982 * f32(k);
+        let there = textureLoad(skin_far, vec2<i32>(xy + off * vec2<f32>(cos(a), sin(a))), 0).r;
+        none = none + select(0.125, 0.0, there > 0.0 && abs(there - z) < 2.0 * water.more.z);
+    }
+    // Along a straight edge of still water it is a half.
+    return smoothstep(0.45, 0.8, none);
+}
+
 @fragment
 fn fs_skin_room(@builtin(position) pos: vec4<f32>) -> SkinLight {
     let z = textureLoad(skin_far, vec2<i32>(pos.xy), 0).r;
@@ -106,7 +119,7 @@ fn fs_skin_room(@builtin(position) pos: vec4<f32>) -> SkinLight {
     let into_it = g + ray * 0.75;
     if (any(into_it < vec3<f32>(0.0)) || any(into_it > vec3<f32>(room.cells.xyz)) || room_full_at(into_it) < 0.8 * ROOM_SURFACE) {
         // A bit that has come loose, or one before the rest.
-        return skin_of_bits(pos.xy, z, much);
+        return skin_of_bits(pos.xy, z, much, room_loose(pos.xy, z));
     }
     // Behind a pane it has the pane's own face.
     var face = room_side(g, 0.25);
@@ -135,5 +148,5 @@ fn fs_skin_room(@builtin(position) pos: vec4<f32>) -> SkinLight {
         let met = sea_mirrors(p + n * 0.02, mirrored_way, grain);
         mirrored = mix(mirrored, met.rgb, met.a);
     }
-    return skin_light(p, v, n, z, through, mirrored, much, place);
+    return skin_light(p, v, n, z, through, mirrored, much, 0.0, place);
 }

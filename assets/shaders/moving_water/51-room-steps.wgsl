@@ -249,7 +249,8 @@ fn cs_sides(@builtin(global_invocation_id) id: vec3<u32>) {
     let f = faces[id.x].xyz;
     let out = faces[cell(c + vec3<i32>(1, 0, 0))].x - f.x + faces[cell(c + vec3<i32>(0, 1, 0))].y - f.y + faces[cell(c + vec3<i32>(0, 0, 1))].z - f.z;
     // Bits crowd together in time: where they are too many the water spreads a little. And where it is thinned out though there is
-    // water all round, it closes up again, or it would lie a quarter too deep after a splash. (Not at its face, whose cells
+    // water all round, it closes up again, or it would lie a quarter too deep after a splash (a term in the pressure's own equation, as in Kim and others, "Simulation of Bubbles in
+    // Foam with the Volume Control Method", 2007, there for a whole bubble). (Not at its face, whose cells
     // are never full, nor in spray.)
     var many = clamp(before[id.x].w - 1.0, -0.5, 1.0);
     if (many < 0.0) {
