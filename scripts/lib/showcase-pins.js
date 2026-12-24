@@ -75,6 +75,8 @@ const STICKY_PIN_RESETS = Object.freeze({
   smoke: "0",
   // The marks on surfaces (2026-12-23, engine/marks.rs): "off" is the red twin.
   marks: "auto",
+  // Furniture and people in the bounced light (2026-12-23, renderer/room_blocks.rs): "0" is the red twin.
+  room_things: "auto",
   // The light of screens (2026-12-23, renderer/screen_light.rs): "0" is the red twin.
   screen_light: "auto",
   // The near shade (2026-12-23, renderer/near_shade.rs): "off" is the red twin.

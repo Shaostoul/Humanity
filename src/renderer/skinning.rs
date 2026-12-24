@@ -94,6 +94,8 @@ pub struct SkinnedBody {
     morphs: wgpu::Buffer,
     /// The VS path's group 1 for this body: the identity object uniform, the palette, its morphs.
     vs_bind: wgpu::BindGroup,
+    /// The body in the blocks the bounced light walks through, each spot on its joint (renderer/room_blocks.rs).
+    spots: Vec<super::room_blocks::Spot>,
 }
 
 /// A near place: one body's compute-skinned vertices for this frame, and its regions registered as
@@ -242,6 +244,33 @@ struct OwnPool {
     shared_place_bytes: u64,
 }
 
+impl Skinning {
+    /// The spots of everyone drawn this frame whose body stands where `near` says, in render space and as their joints
+    /// hold them (renderer/room_blocks.rs).
+    #[cfg(feature = "native")]
+    pub(super) fn spots_now(&self, near: impl Fn(Vec3) -> bool) -> Vec<super::room_blocks::Spot> {
+        let mut drawn: Vec<(u32, usize)> = self.jobs.iter().map(|&(body, _, at)| (at, body)).chain(self.middle.iter().map(|m| (m.model_index, m.body))).collect();
+        drawn.sort_unstable();
+        drawn.dedup();
+        let rows = |at: u32| self.staging.get(at as usize * 3..at as usize * 3 + 3);
+        let along = |rows: &[[f32; 4]], v: Vec3, w: f32| Vec3::from([0, 1, 2].map(|k| Vec3::new(rows[k][0], rows[k][1], rows[k][2]).dot(v) + rows[k][3] * w));
+        let mut out = Vec::new();
+        for (at, body) in drawn {
+            let (Some(model), Some(b)) = (rows(at), self.bodies.get(body)) else { continue };
+            if !near(Vec3::new(model[0][3], model[1][3], model[2][3])) {
+                continue;
+            }
+            for s in b.spots.iter().filter(|s| s.joint < b.joint_count) {
+                let Some(joint) = rows(at + JOINTS_AT + s.joint) else { continue };
+                let place = along(model, along(joint, Vec3::from(s.at), 1.0), 1.0);
+                let face = along(model, along(joint, Vec3::from(s.face), 0.0), 0.0);
+                out.push(super::room_blocks::Spot { at: place.to_array(), face: face.to_array(), ..*s });
+            }
+        }
+        out
+    }
+}
+
 impl OwnPool {
     fn handle_of(&self, body: usize) -> Option<usize> {
         body.checked_sub(self.first_body).filter(|&h| h < self.book.handles())
@@ -356,7 +385,7 @@ impl Renderer {
                 mapped_at_creation: false,
             });
             let bind = Skinning::compute_bind_group(&self.device, &sk.compute_layout, (&sk.palette, &sk.prev_palette), &sources, (&outputs, &prev_outputs), &params, &zero_morphs);
-            sk.bodies.push(SkinnedBody { vertices: sources.clone(), base_vertex: 0, vertex_count: 0, joint_count: 0, regions: Vec::new(), morphs: zero_morphs.clone(), vs_bind });
+            sk.bodies.push(SkinnedBody { vertices: sources.clone(), base_vertex: 0, vertex_count: 0, joint_count: 0, regions: Vec::new(), morphs: zero_morphs.clone(), vs_bind, spots: Vec::new() });
             sk.slots.push(vec![NearSlot { params, bind, out: outputs.clone(), prev: prev_outputs.clone(), meshes: Vec::new(), regions: 0 }]);
         }
         // The shared bodies' near places for a full near tier.
@@ -492,6 +521,7 @@ impl Renderer {
         b.vertex_count = vertices.len() as u32;
         b.joint_count = model.joints.len() as u32;
         b.regions = regions;
+        b.spots = super::room_blocks::person_shape(model);
         self.fill_near_slot_over(body, 0, &outputs, &prev_outputs);
     }
 
@@ -575,7 +605,7 @@ impl Renderer {
         });
         let sk = self.skinning.as_ref().expect("made by the caller");
         let vs_bind = Skinning::vs_bind_group(&self.device, &sk.vs_layout, &sk.vs_object, &sk.palette, &sk.prev_palette, &morphs);
-        SkinnedBody { vertices: vb, base_vertex: 0, vertex_count: vertices.len() as u32, joint_count: model.joints.len() as u32, regions, morphs, vs_bind }
+        SkinnedBody { vertices: vb, base_vertex: 0, vertex_count: vertices.len() as u32, joint_count: model.joints.len() as u32, regions, morphs, vs_bind, spots: super::room_blocks::person_shape(model) }
     }
 
     /// Forget every body, near place and the own-mesh pool (a reload of the character data). The
@@ -978,7 +1008,7 @@ impl Renderer {
         let meshes = regions
             .into_iter()
             .map(|(index_buffer, first_index, index_count)| {
-                self.add_mesh(Mesh { vertex_buffer: out.clone(), prev_vertex_buffer: Some(prev.clone()), index_buffer, index_count, first_index, base_vertex, bounds: BODY_BOUNDS, panes: Vec::new() })
+                self.add_mesh(Mesh { vertex_buffer: out.clone(), prev_vertex_buffer: Some(prev.clone()), index_buffer, index_count, first_index, base_vertex, bounds: BODY_BOUNDS, panes: Vec::new(), shape: Default::default() })
             })
             .collect();
         NearSlot { params, bind, out, prev, meshes, regions: n }
@@ -998,7 +1028,7 @@ impl Renderer {
         let mut ids = s.meshes.clone();
         let n = regions.len();
         for (k, (index_buffer, first_index, index_count)) in regions.into_iter().enumerate() {
-            let mesh = Mesh { vertex_buffer: out.clone(), prev_vertex_buffer: Some(prev.clone()), index_buffer, index_count, first_index, base_vertex, bounds: BODY_BOUNDS, panes: Vec::new() };
+            let mesh = Mesh { vertex_buffer: out.clone(), prev_vertex_buffer: Some(prev.clone()), index_buffer, index_count, first_index, base_vertex, bounds: BODY_BOUNDS, panes: Vec::new(), shape: Default::default() };
             if k < ids.len() {
                 self.replace_mesh(ids[k], mesh);
             } else {

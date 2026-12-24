@@ -23374,7 +23374,7 @@
       "too_much": "{{level}} would use {{needs}}, more than a twentieth of this card's {{memory}}. The rest of the world needs that memory, and the game may stutter when the card runs short: a lower level gives it back."
     },
     "bounced_light_detail": "Bounced light detail",
-    "bounced_light_detail_hint": "How finely the light that bounces off walls, floors and ceilings is worked out indoors. The rooms nearest you hold light probes, up to the level's number; rooms farther away show one colour each, worked out from their own lamps and windows, until you come near. Ambient: no probes, every room evenly lit in its own colour. Higher: finer bounced light in more rooms around you. Changes apply live: a short pause, then a few seconds while the light settles.",
+    "bounced_light_detail_hint": "How finely the light that bounces off walls, floors and ceilings is worked out indoors. The rooms nearest you hold light probes, up to the level's number; rooms farther away show one colour each, worked out from their own lamps and windows, until you come near. Ambient: no probes, every room evenly lit in its own colour. Higher: finer bounced light in more rooms around you, and from High on furniture and people block it and colour it: it is darker under a table, and a red sofa throws a little red on the wall. Changes apply live: a short pause, then a few seconds while the light settles.",
     "shadow_strength": "Shadow strength",
     "shadow_strength_hint": "How dark a full shadow gets. 1 is realistic (no direct sun in shadow, only sky light, which looks cool and blue). Lower lets warm sunlight leak into shadows and flattens the scene.",
     "aerial_strength": "Aerial haze strength",

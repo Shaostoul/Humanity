@@ -30,6 +30,7 @@
 //! means the same thing here as it did in materials.rs - both are children of
 //! `renderer` - so no visibility widened.
 
+use super::room_blocks::picture_mean;
 use super::{AlbedoBindGroup, Renderer};
 
 impl Renderer {
@@ -102,7 +103,14 @@ impl Renderer {
             );
         }
         let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
-        self.build_albedo_group_from_view(&view, sampler)
+        AlbedoBindGroup { mean: picture_mean(levels[0]), ..self.build_albedo_group_from_view(&view, sampler) }
+    }
+
+    /// A texture with these pixels, kept so that others can be written over them later, and what draws it.
+    pub(super) fn albedo_of(&self, rgba: &[u8], width: u32, height: u32) -> (AlbedoBindGroup, (wgpu::Texture, u32, u32)) {
+        let texture = self.create_albedo_texture(rgba, width, height);
+        let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
+        (AlbedoBindGroup { mean: picture_mean(rgba), ..self.build_albedo_group_from_view(&view, &self.albedo_sampler) }, (texture, width, height))
     }
 
     /// Build the two group-3 bind groups (colour + shadow) around an
@@ -237,6 +245,7 @@ impl Renderer {
             colour: build(&self.shadow_map_view, "Material Albedo Bind Group"),
             shadow: build(&self.dummy_depth_view, "Material Albedo BG (shadow pass)"),
             picture: view.clone(),
+            mean: None,
         }
     }
 }

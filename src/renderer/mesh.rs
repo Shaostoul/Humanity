@@ -186,6 +186,8 @@ pub struct Mesh {
     pub bounds: [f32; 4],
     /// Its flat pieces when it is drawn see-through (renderer/see_through.rs); none for every other mesh.
     pub panes: Vec<super::see_through::Pane>,
+    /// What it is in the blocks the bounced light walks through (renderer/room_blocks.rs).
+    pub shape: super::room_blocks::Shape,
 }
 
 /// "Unknown" for `Mesh::bounds`: a caster with it is drawn into every shadow view.
@@ -223,7 +225,7 @@ impl Mesh {
     }
 
     pub fn nothing(buffer: &wgpu::Buffer) -> Self {
-        Mesh { vertex_buffer: buffer.clone(), prev_vertex_buffer: None, index_buffer: buffer.clone(), index_count: 0, first_index: 0, base_vertex: 0, bounds: [0.0; 4], panes: Vec::new() }
+        Mesh { vertex_buffer: buffer.clone(), prev_vertex_buffer: None, index_buffer: buffer.clone(), index_count: 0, first_index: 0, base_vertex: 0, bounds: [0.0; 4], panes: Vec::new(), shape: Default::default() }
     }
 
     /// Build a mesh from raw vertex and index data.
@@ -239,6 +241,7 @@ impl Mesh {
             contents: bytemuck::cast_slice(indices),
             usage: wgpu::BufferUsages::INDEX | wgpu::BufferUsages::COPY_SRC,
         });
+        let bounds = bounding_sphere(vertices);
         Self {
             vertex_buffer,
             prev_vertex_buffer: None,
@@ -246,8 +249,9 @@ impl Mesh {
             index_count: indices.len() as u32,
             first_index: 0,
             base_vertex: 0,
-            bounds: bounding_sphere(vertices),
+            bounds,
             panes: Vec::new(),
+            shape: super::room_blocks::shape_of(vertices, indices, bounds),
         }
     }
 
@@ -261,7 +265,7 @@ impl Mesh {
             contents: bytemuck::cast_slice(&turned),
             usage: wgpu::BufferUsages::INDEX | wgpu::BufferUsages::COPY_SRC,
         });
-        Self { vertex_buffer: self.vertex_buffer.clone(), prev_vertex_buffer: None, index_buffer, index_count: turned.len() as u32, first_index: 0, base_vertex: 0, bounds: self.bounds, panes: self.panes.clone() }
+        Self { vertex_buffer: self.vertex_buffer.clone(), prev_vertex_buffer: None, index_buffer, index_count: turned.len() as u32, first_index: 0, base_vertex: 0, bounds: self.bounds, panes: self.panes.clone(), shape: self.shape.clone() }
     }
 
     /// Unit cube centered at origin (side length 1).

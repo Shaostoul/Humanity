@@ -1809,7 +1809,7 @@ pub struct GiRoomGpu {
     pub refl: [[f32; 4]; 6],
 }
 
-/// `GiParams`, 192 bytes, the update dispatch's uniform.
+/// `GiParams`, 224 bytes, the update dispatch's uniform.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable)]
 pub struct GiParamsGpu {
@@ -1838,6 +1838,10 @@ pub struct GiParamsGpu {
     pub outside_above: [f32; 4],
     /// rgb from the ground there; w = what a planet's ground sends back of the light on it.
     pub outside_below: [f32; 4],
+    /// What stands in the rooms (`room_blocks::RoomBlocks::params`): the grid's corner and whether there is one, then
+    /// how near a wall and a lamp count as them, and the frame's number.
+    pub blocks: [f32; 4],
+    pub things: [f32; 4],
 }
 
 /// What a planet's ground outside a window sends back of the light falling on it: grass and soil,
@@ -3243,8 +3247,8 @@ mod tests {
     fn gpu_record_sizes() {
         assert_eq!(HEADER_BYTES, 64);
         assert_eq!(ROOM_BYTES, 160);
-        // 192 since 2026-12-23: what is outside a window, above and below.
-        assert_eq!(std::mem::size_of::<GiParamsGpu>(), 192);
+        // 224 since 2026-12-23: what is outside a window, above and below, and what stands in the rooms.
+        assert_eq!(std::mem::size_of::<GiParamsGpu>(), 224);
     }
 
     // ── FLOORS BETWEEN STOREYS (ship homes increment 7, lane L) ──

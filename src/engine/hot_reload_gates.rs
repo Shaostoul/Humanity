@@ -99,6 +99,10 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::picture_look::FILE)) {
         gpu!(state).renderer.reread_picture_looks();
     }
+    // What stands in the rooms (2026-12-23): the same for data/lighting/room_things.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::room_blocks::FILE)) {
+        gpu!(state).renderer.room_gi.blocks.reread();
+    }
     // The light of screens (2026-12-23): the same for data/lighting/screen_light.ron.
     if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::screen_light::FILE)) {
         gpu!(state).renderer.screen_light.reread();

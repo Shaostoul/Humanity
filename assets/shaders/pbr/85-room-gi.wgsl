@@ -142,9 +142,9 @@ fn gi_atlas_uv(origin: vec2<u32>, n: f32, d: vec3<f32>) -> vec2<f32> {
 // probe's ray toward any point inside it leaves the box no nearer than that
 // point, the stored mean depth is never short of the point's distance, and the
 // weight is 1. The twin proves it
-// (`room_probes::tests::visibility_is_an_identity_inside_a_box`). Rung 2, which
-// traces a room's contents, sets the bit for its rooms; the dev switch
-// showcase {"room_gi_vis":"1"} sets it everywhere for A/B.
+// (`room_probes::tests::visibility_is_an_identity_inside_a_box`). While what
+// stands in the rooms is traced too (room_blocks.wgsl) every room has the bit;
+// the dev switch showcase {"room_gi_vis":"1"} sets it without that, for A/B.
 const GI_ROOM_VISIBILITY: u32 = 1u;
 // Bit 1 (room_probes::ROOM_FLAG_OPEN): the room has no lid and stands open to a ring's deck, whose
 // light frag_tail adds to the room's own (ring_env).
@@ -191,6 +191,7 @@ fn gi_sample_room(ri: u32, p: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
             bf = (dot(to_probe / tp_len, n) + 1.0) * 0.5;
         }
         var w = bf * bf + 0.2;
+        var open = 1.0;
         // Chebyshev visibility from the probe's depth moments.
         if (vis) {
             let p2pt = ps - ppos;
@@ -199,7 +200,9 @@ fn gi_sample_room(ri: u32, p: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
             if (dist > 1.0e-4) {
                 dir = p2pt / dist;
             }
-            let m = textureSampleLevel(room_gi_atlas, room_gi_samp, gi_atlas_uv(gi_depth_origin(probe), GI_DEPTH_N, dir), 0.0).xy;
+            let m = textureSampleLevel(room_gi_atlas, room_gi_samp, gi_atlas_uv(gi_depth_origin(probe), GI_DEPTH_N, dir), 0.0).xyz;
+            // A probe inside a closed thing (cs_trace) sees the dark in there: it says nothing of what is outside.
+            open = max(1.0 - m.z, 0.001);
             if (dist > m.x) {
                 let variance = abs(m.y - m.x * m.x);
                 let excess = dist - m.x;
@@ -211,7 +214,7 @@ fn gi_sample_room(ri: u32, p: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
         if (w < GI_CRUSH) {
             w = w * w * w / (GI_CRUSH * GI_CRUSH);
         }
-        w = w * tri;
+        w = w * tri * open;
         let irr = textureSampleLevel(room_gi_atlas, room_gi_samp, (vec2<f32>(gi_irr_origin(probe)) + n_tile) * inv_size, 0.0).rgb;
         sum = sum + sqrt(max(irr, vec3<f32>(0.0))) * w;
         wsum = wsum + w;

@@ -2438,7 +2438,7 @@ impl Renderer {
 
 /// Whether a material blocks light at all: a surface that gives off light (a lamp's bulb or panel,
 /// a screen) does not, or every lamp would sit inside its own fixture's shadow.
-fn casts(m: &Material) -> bool {
+pub(super) fn casts(m: &Material) -> bool {
     m.emissive.abs() <= 0.05 && m.base_color[3] >= 0.999
 }
 

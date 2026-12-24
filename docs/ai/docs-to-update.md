@@ -27,6 +27,12 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, furniture and people in the light a room throws back
+
+What a person sees: on High and Ultra it is darker under a table, behind a cupboard and in a crowd, and a coloured
+thing tints the wall beside it. For modders: `data/lighting/room_things.ron`. Updated in the commit: FEATURES.md,
+renderer-roadmap.md, room-gi.md. Out of date: nothing known.
+
 ### 2026-12-23, shadows soften the farther they fall
 
 What a person sees: sharp where a thing stands and softer farther off, by how large its lamp is, or by the Sun's half
