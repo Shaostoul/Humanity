@@ -39,6 +39,7 @@
         "gpu.shadow_local": "graphics.pass.shadow_local",
         "gpu.shadow_partial": "graphics.pass.shadow_partial",
         "gpu.shadow_wide": "graphics.pass.shadow_wide",
+        "gpu.open_sky": "graphics.pass.open_sky",
         "cpu.shadow_local": "graphics.pass.shadow_local_cpu",
         "cpu.shadow_near": "graphics.pass.shadow_near_cpu",
         "vram.shadow_atlas": "graphics.pass.shadow_atlas",
@@ -147,6 +148,9 @@
         (id: "bloom_strength", cost: [Gpu(["gpu.bloom"]), Memory(["vram.bloom"])]),
         // ── Light and sky ──
         (id: "sun_shadows", cost: [Gpu(["gpu.shadow", "gpu.shadow_near", "gpu.shadow_wide"])]),
+        // Shade under roofs and trees (2026-12-22, renderer/open_sky.rs): its views, and the looks at them
+        // in the shading.
+        (id: "open_sky", cost: [Gpu(["gpu.open_sky"]), Shares(["gpu.celestial", "gpu.scene"])]),
         // Room light shadows (2026-11-10, renderer/local_shadows.rs): the atlas passes, choosing and
         // drawing the casters, the atlas memory, and each level's own memory worked out beside it.
         // Since shadows rung 1b (2026-11-12) also the scene pass, where the lookups run: Off compiles

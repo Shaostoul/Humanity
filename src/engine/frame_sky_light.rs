@@ -170,6 +170,14 @@ pub(crate) fn run(state: &mut EngineState, sun_rel_earth_m: glam::DVec3, moon_re
     let ground = inside.filter(|_| gi).and_then(|r| crate::engine::far_plots::ground_squares(&mut state.zone_view.far, r.at, eye));
     gpu!(state).renderer.ring_shade = ring.filter(|_| gi).map(|r| r.shade);
     gpu!(state).renderer.ring_ground = ground;
+    // On a world's ground: which way is up there and how high the camera is, for how much of the sky each
+    // place sees (renderer/open_sky.rs).
+    let height = state.gui_state.world.surface_altitude_m.filter(|_| gi && ring.is_none() && state.frame_lock_body.is_some());
+    gpu!(state).renderer.open_ground = height.map(|eye_m| crate::renderer::open_sky::OpenGround {
+        up: humanity_ship::station::to_hull(state.station_ride, state.station_world_rot, up_world).normalize_or_zero().as_vec3(),
+        eye_m,
+    });
+    crate::engine::frame_ground_cover::run(state, mu_sun);
     state.zone_view.sunline_now = inside.map(|r| r.light);
     let (light_dir, light_color, strength) = match inside {
         Some(r) => (r.up_at_camera, r.light.colour, crate::renderer::light::units(r.light.lux, r.light.colour)),

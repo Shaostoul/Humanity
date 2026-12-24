@@ -75,6 +75,11 @@ pub const PBR_PARTS: &[(&str, &str)] = &[
     ("45-cloud-temporal.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/45-cloud-temporal.wgsl"))),
     ("50-brdf.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/50-brdf.wgsl"))),
     ("80-fragment-shared.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/80-fragment-shared.wgsl"))),
+    // How much of the sky a place on a planet sees (2026-12-22, renderer::open_sky).
+    ("82-from-above.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/82-from-above.wgsl"))),
+    ("83-open-sky.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/83-open-sky.wgsl"))),
+    // Wet ground, puddles and lying snow (2026-12-22, humanity_systems::ground_cover).
+    ("84-ground-cover.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/84-ground-cover.wgsl"))),
     // Room GI rung 1 (2026-09-27): the per-room probe sample frag_tail reads
     // behind HAS_ROOM_GI. SHARED TEXT: the probe update compute shader
     // compiles this same file (renderer::room_probes_gpu::UPDATE_SHADER).

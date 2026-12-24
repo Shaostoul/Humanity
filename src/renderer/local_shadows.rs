@@ -63,6 +63,8 @@ pub const DEFAULT_LEVEL: &str = "full";
 /// fades out. LOCKSTEP with `SHADOW_VIEW_ROWS` in 00-bindings-vertex.wgsl
 /// (`table_constants_match_the_shader`).
 pub const VIEW_ROWS: usize = 7;
+/// Rows before the lookup. LOCKSTEP with `SHADOW_HEAD_ROWS` in the shader.
+pub const HEAD_ROWS: usize = 2;
 /// A shadowed light's lookup code is `kind * KIND_STRIDE + first view + 1` (0 = unshadowed), as an
 /// f32 (exact well below 2^24). LOCKSTEP with `SHADOW_KIND_STRIDE` in the shader.
 pub const KIND_STRIDE: u32 = 4096;
@@ -126,6 +128,15 @@ pub struct ShadowLevel {
     pub wide_tile: u32,
     #[serde(default)]
     pub wide_extent_m: f32,
+    /// On a planet, how many directions of the sky each place is asked about, the side of each one's
+    /// view, texels, and half its width, metres (0 = none: every place has the whole sky;
+    /// renderer/open_sky.rs, 2026-12-22).
+    #[serde(default)]
+    pub sky_views: u32,
+    #[serde(default)]
+    pub sky_tile: u32,
+    #[serde(default)]
+    pub sky_extent_m: f32,
     /// Depth comparisons per lookup: 4 (a 2x2 pattern) or 16 (a Poisson disk).
     #[serde(default)]
     pub taps: u32,
@@ -187,6 +198,9 @@ fn built_in_level() -> ShadowLevel {
         sun_extent_m: 16.0,
         wide_tile: 1024,
         wide_extent_m: 128.0,
+        sky_views: 16,
+        sky_tile: 512,
+        sky_extent_m: 64.0,
         taps: 16,
     }
 }
@@ -222,6 +236,9 @@ pub fn parse_levels(text: Option<&str>) -> Vec<ShadowLevel> {
         l.face_min = pow2_within(l.face_min.max(TILE_UNIT), TILE_UNIT, l.face.max(TILE_UNIT));
         l.sun_tile = pow2_within(l.sun_tile, TILE_UNIT, half);
         l.wide_tile = pow2_within(l.wide_tile, TILE_UNIT, half);
+        l.sky_tile = pow2_within(l.sky_tile, TILE_UNIT, half);
+        l.sky_views = l.sky_views.min(32);
+        l.sky_extent_m = if l.sky_extent_m.is_finite() { l.sky_extent_m.clamp(8.0, 256.0) } else { 64.0 };
         l.lights = l.lights.min(64);
         l.sun_extent_m = if l.sun_extent_m.is_finite() { l.sun_extent_m.clamp(2.0, 64.0) } else { 16.0 };
         l.wide_extent_m = if l.wide_extent_m.is_finite() { l.wide_extent_m.clamp(l.sun_extent_m, 512.0) } else { 128.0 };
@@ -232,6 +249,7 @@ pub fn parse_levels(text: Option<&str>) -> Vec<ShadowLevel> {
             l.face_min = 0;
             l.sun_tile = 0;
             l.wide_tile = 0;
+            l.sky_views = 0;
         }
         out.push(l);
     }
@@ -610,22 +628,39 @@ pub struct AtlasView {
     pub partial: bool,
     /// The view that carries this one's shadows on past its edge (the near sun view's: the wide one).
     pub beyond: Option<usize>,
+    /// What an orthographic view's depth from 0 to 1 is, metres (0 for a perspective one).
+    pub deep_m: f32,
+}
+
+/// The views from above that say how open a place is: the one straight down (a ring's wide view, or a
+/// planet's), and a planet's views along the sky's directions (renderer/open_sky.rs).
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct FromAbove {
+    pub over: Option<usize>,
+    pub first_sky: Option<usize>,
+    pub skies: u32,
+    /// `open_sky::look_round`.
+    pub look_round: f32,
 }
 
 /// The table the shader reads (group 0 binding 10, `shadow_table`), as `vec4<f32>` rows:
 /// - row 0: lights the lookup covers, the first view row, the near sun view + 1 (0 = none), the taps;
+/// - row 1: `FromAbove`: the view straight down + 1, the first of the sky's views + 1 (0 = none), how
+///   many, and how far each looks round;
 /// - then the lookup, four lights a row: `kind * KIND_STRIDE + first view + 1`, 0 = unshadowed;
 /// - then `VIEW_ROWS` rows per view (see `VIEW_ROWS`);
 /// - then, with the wide view drawn, the squares of ground round the eye (`GroundSquares::append`).
 /// `lookups` are (light index, code); `filter_texels` the filter's radius.
-pub fn pack_table(lookups: &[(usize, u32)], views: &[AtlasView], near_sun: Option<usize>, atlas: u32, filter_texels: f32, taps: u32) -> Vec<[f32; 4]> {
+pub fn pack_table(lookups: &[(usize, u32)], views: &[AtlasView], near_sun: Option<usize>, above: FromAbove, atlas: u32, filter_texels: f32, taps: u32) -> Vec<[f32; 4]> {
     let covered = lookups.iter().map(|(i, _)| i + 1).max().unwrap_or(0);
     let lookup_rows = covered.div_ceil(4);
-    let first_view = 1 + lookup_rows;
+    let first_view = HEAD_ROWS + lookup_rows;
     let mut rows = vec![[0.0f32; 4]; first_view + views.len() * VIEW_ROWS];
     rows[0] = [covered as f32, first_view as f32, near_sun.map_or(0.0, |v| (v + 1) as f32), taps as f32];
+    let named = |v: Option<usize>| v.map_or(0.0, |v| (v + 1) as f32);
+    rows[1] = [named(above.over), named(above.first_sky), above.skies as f32, above.look_round];
     for &(i, code) in lookups {
-        rows[1 + i / 4][i % 4] = code as f32;
+        rows[HEAD_ROWS + i / 4][i % 4] = code as f32;
     }
     let inv = 1.0 / atlas.max(1) as f32;
     for (k, v) in views.iter().enumerate() {
@@ -636,7 +671,7 @@ pub fn pack_table(lookups: &[(usize, u32)], views: &[AtlasView], near_sun: Optio
         rows[b + 4] = [x as f32 * inv, y as f32 * inv, s as f32 * inv, filter_texels * inv];
         let w = if v.ortho { -v.texel_m } else { v.texel_m };
         rows[b + 5] = [v.origin.x, v.origin.y, v.origin.z, w];
-        rows[b + 6] = [if v.ortho || !v.range.is_finite() { 0.0 } else { v.range }, if v.partial { 1.0 } else { 0.0 }, v.beyond.map_or(0.0, |b| (b + 1) as f32), 0.0];
+        rows[b + 6] = [if v.ortho || !v.range.is_finite() { 0.0 } else { v.range }, if v.partial { 1.0 } else { 0.0 }, v.beyond.map_or(0.0, |b| (b + 1) as f32), v.deep_m];
     }
     rows
 }
@@ -655,8 +690,9 @@ pub struct ShadowStats {
     pub draws: u32,
     pub casters: u32,
     pub near_sun: bool,
-    /// Whether the wide view over a ring's deck was drawn.
+    /// Whether the wide view over a ring's deck was drawn, and how many views of a planet's sky.
     pub wide: bool,
+    pub skies: u32,
     pub atlas: u32,
     /// Whether the shading has the atlas lookups compiled in this frame (`Pipeline::
     /// shadow_atlas_compiled`), and whether the other variant is compiling (shadows rung 1b): at Off
@@ -1099,6 +1135,12 @@ impl LocalShadows {
         self.atlas.as_ref().map_or(&self.dummy_view, |a| &a.1)
     }
 
+    /// The table (`pack_table`), for a pass with bindings of its own that asks 82-from-above.wgsl. It is made
+    /// anew when it grows, as the atlas is with its level: take both whenever the group is made.
+    pub fn table(&self) -> &wgpu::Buffer {
+        &self.table
+    }
+
     /// What the colour passes (and the sun shadow pass) bind at group 0 bindings 8-10.
     pub fn colour_binding<'a>(&'a self, film: &'a film_blur::FilmBlur) -> pipeline::ShadowAtlasBinding<'a> {
         pipeline::ShadowAtlasBinding { atlas: self.atlas_view(), sampler: &self.sampler, table: &self.table, transmit: self.transmit.colour_view(), film_behind: film.view(), film_sampler: &film.read_sampler }
@@ -1213,7 +1255,7 @@ impl Renderer {
 
     /// Write the table, growing its buffer when needed (a grow rebuilds every camera group).
     fn write_shadow_table(&mut self, rows: &[[f32; 4]]) {
-        let need = rows.len().max(1) as u64;
+        let need = rows.len().max(HEAD_ROWS) as u64;
         if need > self.local_shadows.table_rows {
             let grown = need.next_power_of_two();
             self.local_shadows.table = LocalShadows::table_buffer(&self.device, grown);
@@ -1221,7 +1263,7 @@ impl Renderer {
             self.rebuild_camera_bind_groups();
         }
         if rows.is_empty() {
-            self.queue.write_buffer(&self.local_shadows.table, 0, bytemuck::cast_slice(&[[0.0f32; 4]]));
+            self.queue.write_buffer(&self.local_shadows.table, 0, bytemuck::cast_slice(&[[0.0f32; 4]; HEAD_ROWS]));
         } else {
             self.queue.write_buffer(&self.local_shadows.table, 0, bytemuck::cast_slice(rows));
         }
@@ -1287,6 +1329,11 @@ impl Renderer {
         let wide_view = deck.filter(|_| sun_view.is_some() && level.wide_tile > 0 && !self.ring_wide_off).map(|d| {
             view_from_above(d.deck_under(eye, toward_sun.normalize()), toward_sun, level.wide_extent_m, level.wide_tile, d.view_top_m(), WIDE_BELOW_M)
         });
+        // ON A PLANET (2026-12-22, open_sky.rs) the same question is asked of the whole sky: a view straight
+        // down and one along each of its directions. By night too, with no sun view: rain asks as well.
+        let ground = self.open_ground.filter(|_| deck.is_none() && self.open_sky_pin.unwrap_or(self.open_sky_on));
+        let open = ground.map(|g| open_sky::views(level, &g, eye)).unwrap_or_default();
+        let open_planes: Vec<[Vec4; 6]> = open.iter().map(|v| frustum_planes(&v.view_proj)).collect();
         let wide_planes = wide_view.as_ref().map(frustum_planes);
         let sun_planes = sun_view.as_ref().map(frustum_planes);
         let sun_texel = level.sun_extent_m * 2.0 / level.sun_tile.max(1) as f32;
@@ -1334,7 +1381,7 @@ impl Renderer {
                     continue;
                 }
                 let in_sun = sun_planes.as_ref().is_some_and(|p| sphere_in(p, centre, radius));
-                let in_wide = wide_planes.as_ref().is_some_and(|p| sun_keeps(p, WIDE_LEAST_M, centre, radius));
+                let in_wide = wide_planes.iter().chain(&open_planes).any(|p| sun_keeps(p, WIDE_LEAST_M, centre, radius));
                 let in_light = !sun_only && picked.iter().zip(&reaches).any(|(&li, &reach)| !radius.is_finite() || centre.distance(lights[li].pos) < reach + radius);
                 if !in_sun && !in_wide && !in_light {
                     continue;
@@ -1518,14 +1565,17 @@ impl Renderer {
         let mut view_gpu: Vec<u64> = Vec::new();
         let mut view_light: Vec<Option<usize>> = Vec::new();
         let mut near_sun: Option<usize> = None;
-        let mut wide: Option<usize> = None;
-        // The wide view's planes, matrix, side and what it leaves out as too small, after the near one's.
-        let above = [
-            (sun_view, sun_planes.as_ref(), level.sun_tile, sun_texel, sun_texel),
-            (wide_view, wide_planes.as_ref(), level.wide_tile, level.wide_extent_m * 2.0 / level.wide_tile.max(1) as f32, WIDE_LEAST_M),
-        ];
-        for (nth, (vp, planes, side, texel, least)) in above.into_iter().enumerate() {
-            let (Some(vp), Some(planes)) = (vp, planes) else { continue };
+        let mut beyond: Option<usize> = None;
+        // The wide view after the near one, or a planet's views in its place, each with what it leaves
+        // out as too small.
+        let up = toward_sun.normalize_or_zero();
+        let near = sun_view.map(|vp| open_sky::View { view_proj: vp, toward: up, tile: level.sun_tile, texel_m: sun_texel, deep_m: sun_reach + level.sun_extent_m * 1.5 });
+        let wide_texel = level.wide_extent_m * 2.0 / level.wide_tile.max(1) as f32;
+        let wide = deck.and_then(|d| wide_view.map(|vp| open_sky::View { view_proj: vp, toward: up, tile: level.wide_tile, texel_m: wide_texel, deep_m: d.view_top_m() + WIDE_BELOW_M }));
+        let above = near.iter().zip(&sun_planes).map(|(v, p)| (v, p, sun_texel, true));
+        let above = above.chain(wide.iter().zip(&wide_planes).map(|(v, p)| (v, p, WIDE_LEAST_M, false)));
+        let above = above.chain(open.iter().zip(&open_planes).map(|(v, p)| (v, p, WIDE_LEAST_M, false)));
+        for (seen, planes, least, is_near) in above {
             let mut list: Vec<u32> = Vec::new();
             // The plain arena set is taken as present when it has casters (the GPU culls its many);
             // every other set's few casters are tested here, so a set is drawn only where it has one.
@@ -1545,26 +1595,34 @@ impl Renderer {
                     }
                 }
             }
-            if nth > 0 {
+            if !is_near {
                 // Glass and film cast their part of a shadow near you only: seen from above, a
                 // glasshouse is as open to the light as the ground beside it.
                 mask &= !sheet_sets;
                 list.retain(|&i| casters[i as usize].partial.is_none());
             }
             let partial = list.iter().any(|&i| casters[i as usize].partial.is_some()) || mask & sheet_sets != 0;
-            if nth == 0 {
+            if is_near {
                 near_sun = Some(views.len());
-            } else {
-                wide = Some(views.len());
-                if let Some(n) = near_sun {
-                    views[n].beyond = wide;
+                if wide.is_some() {
+                    beyond = Some(views.len() + 1);
                 }
             }
-            views.push(AtlasView { view_proj: vp, tile: (0, 0, side), origin: toward_sun.normalize(), ortho: true, texel_m: texel, range: f32::INFINITY, partial, beyond: None });
+            let carried = beyond.filter(|_| is_near);
+            views.push(AtlasView { view_proj: seen.view_proj, tile: (0, 0, seen.tile), origin: seen.toward, ortho: true, texel_m: seen.texel_m, range: f32::INFINITY, partial, beyond: carried, deep_m: seen.deep_m });
             view_casters.push(list);
             view_gpu.push(mask);
             view_light.push(None);
         }
+        // Every view from above, and those of them past the near one.
+        let sun_views = views.len();
+        let past_near = usize::from(near_sun.is_some())..sun_views;
+        let from_above = FromAbove {
+            over: (!past_near.is_empty()).then_some(past_near.start),
+            first_sky: (!open.is_empty()).then_some(past_near.start + 1),
+            skies: open.len().saturating_sub(1) as u32,
+            look_round: open_sky::look_round(level.sky_views),
+        };
         drop(near_cost);
 
         // ── 4. The picked lights' views, their casters and their places in the atlas. ──
@@ -1619,9 +1677,7 @@ impl Renderer {
             face_lists.clear();
             culled = 0;
             let mut sizes: Vec<u32> = Vec::new();
-            for v in near_sun.into_iter().chain(wide) {
-                sizes.push(views[v].tile.2);
-            }
+            sizes.extend(views[..sun_views].iter().map(|v| v.tile.2));
             let mut owner: Vec<(usize, usize)> = Vec::new();
             for (k, &li) in picked.iter().enumerate() {
                 let l = &lights[li];
@@ -1668,10 +1724,10 @@ impl Renderer {
                 face_lists.push(fl);
             }
             let spots = pack_tiles(&sizes, level.atlas);
-            let base = usize::from(near_sun.is_some()) + usize::from(wide.is_some());
-            for (v, at) in near_sun.into_iter().chain(wide).zip(&spots) {
+            let base = sun_views;
+            for (v, at) in views.iter_mut().zip(&spots) {
                 if let Some((x, y)) = at {
-                    views[v].tile = (*x, *y, views[v].tile.2);
+                    v.tile = (*x, *y, v.tile.2);
                 }
             }
             placed = face_lists.iter().map(|fl| vec![None; fl.len()]).collect();
@@ -1720,7 +1776,7 @@ impl Renderer {
             for (f, (vp, list, mask)) in fl.iter().enumerate() {
                 let tile = p[f].map_or((0, 0, 0), |(x, y)| (x, y, faces[k]));
                 let partial = tile.2 > 0 && (list.iter().any(|&i| casters[i as usize].partial.is_some()) || mask & sheet_sets != 0);
-                views.push(AtlasView { view_proj: *vp, tile, origin: l.pos, ortho: false, texel_m, range: reaches[k], partial, beyond: None });
+                views.push(AtlasView { view_proj: *vp, tile, origin: l.pos, ortho: false, texel_m, range: reaches[k], partial, beyond: None, deep_m: 0.0 });
                 view_casters.push(if tile.2 > 0 { list.clone() } else { Vec::new() });
                 view_gpu.push(if tile.2 > 0 { *mask } else { 0 });
                 view_light.push(Some(k));
@@ -1744,8 +1800,8 @@ impl Renderer {
         }
 
         // ── 5. The table, the views' cameras and the object uniforms of the casters some view draws. ──
-        let mut rows = pack_table(&lookups, &views, near_sun, level.atlas, filter, level.taps);
-        if let (Some(w), Some(ground)) = (wide, &self.ring_ground) {
+        let mut rows = pack_table(&lookups, &views, near_sun, from_above, level.atlas, filter, level.taps);
+        if let (Some(w), Some(ground)) = (wide.as_ref().and(from_above.over), &self.ring_ground) {
             let first = rows[0][1] as usize;
             ground.append(&mut rows, first + w * VIEW_ROWS);
         }
@@ -1758,7 +1814,7 @@ impl Renderer {
         let bodies = self.skinned_shadow_spheres();
         let body_in = |k: usize, c: Vec3, r: f32| sphere_in(&view_planes[k], c, r) && (views[k].ortho || c.distance(views[k].origin) < views[k].range + r);
         let classic: Vec<bool> = (0..views.len())
-            .map(|k| views[k].tile.2 > 0 && (view_casters[k].iter().any(|&ci| !casters[ci as usize].fast && casters[ci as usize].partial.is_none()) || (Some(k) != wide && bodies.iter().any(|&(c, r)| body_in(k, c, r)))))
+            .map(|k| views[k].tile.2 > 0 && (view_casters[k].iter().any(|&ci| !casters[ci as usize].fast && casters[ci as usize].partial.is_none()) || (!past_near.contains(&k) && bodies.iter().any(|&(c, r)| body_in(k, c, r)))))
             .collect();
         self.ensure_view_groups(views.len());
         // Every classic view's camera in its slot of the one buffer, in ONE upload up to the last.
@@ -1814,7 +1870,7 @@ impl Renderer {
                 gpu_index[k] = Some(cull_views.len() as u32);
                 match view_light[k] {
                     None => {
-                        let least = if Some(k) == wide { WIDE_LEAST_M } else { views[k].texel_m };
+                        let least = if past_near.contains(&k) { WIDE_LEAST_M } else { views[k].texel_m };
                         cull_views.push(shadow_gpu::CullView::sun(&view_planes[k], eye, least, k as u32));
                         bound += gpu_casters as u64;
                     }
@@ -1897,11 +1953,12 @@ impl Renderer {
         let mut fast_instances = 0u32;
         let atlas_view = &self.local_shadows.atlas.as_ref().expect("allocated above").1;
         // Three passes so each has its own timer: the near sun tile (clears the atlas), the wide view
-        // over a ring's deck, then the room lights' faces.
+        // over a ring's deck or a planet's views of the sky, then the room lights' faces.
+        let (past_label, past_timer) = if open.is_empty() { ("Wide Shadow Pass", "gpu.shadow_wide") } else { ("Open Sky Pass", "gpu.open_sky") };
         let groups: [(&'static str, &'static str, Vec<usize>); 3] = [
             ("Near Sun Shadow Pass", "gpu.shadow_near", drawn.iter().copied().filter(|&k| Some(k) == near_sun).collect()),
-            ("Wide Shadow Pass", "gpu.shadow_wide", drawn.iter().copied().filter(|&k| Some(k) == wide).collect()),
-            ("Room Light Shadow Pass", "gpu.shadow_local", drawn.iter().copied().filter(|&k| Some(k) != near_sun && Some(k) != wide).collect()),
+            (past_label, past_timer, drawn.iter().copied().filter(|k| past_near.contains(k)).collect()),
+            ("Room Light Shadow Pass", "gpu.shadow_local", drawn.iter().copied().filter(|&k| k >= sun_views).collect()),
         ];
         let mut cleared = false;
         for (label, timer, ks) in groups.iter() {
@@ -2053,7 +2110,7 @@ impl Renderer {
                 }
                 // The skinned bodies the scene list does not hold: the middle tier and the
                 // first-person body's unfolded twin (renderer/skinning.rs).
-                let bodies_drawn = self.draw_skinned_shadow(&mut pass, |c, r| Some(k) != wide && body_in(k, c, r));
+                let bodies_drawn = self.draw_skinned_shadow(&mut pass, |c, r| !past_near.contains(&k) && body_in(k, c, r));
                 draws += bodies_drawn;
                 skinned_draws += bodies_drawn;
             }
@@ -2130,6 +2187,7 @@ impl Renderer {
             casters: casters.len() as u32,
             near_sun: near_sun.is_some(),
             wide: wide.is_some(),
+            skies: from_above.skies,
             atlas: level.atlas,
             lookups_compiled,
             lookups_building,
@@ -2388,27 +2446,29 @@ mod tests {
     /// The table's header, lookup and views sit where the shader reads them.
     #[test]
     fn the_table_is_laid_out_as_the_shader_reads_it() {
-        let v = AtlasView { view_proj: Mat4::IDENTITY, tile: (512, 1024, 256), origin: Vec3::new(1.0, 2.0, 3.0), ortho: false, texel_m: 0.01, range: 7.0, partial: false, beyond: Some(1) };
-        let s = AtlasView { ortho: true, tile: (0, 0, 2048), origin: Vec3::Y, texel_m: 0.015, partial: true, beyond: None, ..v };
-        let rows = pack_table(&[(5, KIND_CUBE * KIND_STRIDE + 2)], &[s, v], Some(0), 4096, 1.75, 16);
-        // Covers lights 0..=5: two lookup rows; views from row 3.
-        assert_eq!(rows[0], [6.0, 3.0, 1.0, 16.0]);
-        assert_eq!(rows[2][1], (KIND_CUBE * KIND_STRIDE + 2) as f32);
-        assert_eq!(rows[1], [0.0; 4]);
-        let b = 3 + VIEW_ROWS;
+        let v = AtlasView { view_proj: Mat4::IDENTITY, tile: (512, 1024, 256), origin: Vec3::new(1.0, 2.0, 3.0), ortho: false, texel_m: 0.01, range: 7.0, partial: false, beyond: Some(1), deep_m: 0.0 };
+        let s = AtlasView { ortho: true, tile: (0, 0, 2048), origin: Vec3::Y, texel_m: 0.015, partial: true, beyond: None, deep_m: 84.0, ..v };
+        let above = FromAbove { over: Some(0), first_sky: Some(1), skies: 12, look_round: 0.5 };
+        let rows = pack_table(&[(5, KIND_CUBE * KIND_STRIDE + 2)], &[s, v], Some(0), above, 4096, 1.75, 16);
+        // Covers lights 0..=5: two lookup rows; views from row 4.
+        assert_eq!(rows[0], [6.0, 4.0, 1.0, 16.0]);
+        assert_eq!(rows[1], [1.0, 2.0, 12.0, 0.5], "the views from above");
+        assert_eq!(rows[3][1], (KIND_CUBE * KIND_STRIDE + 2) as f32);
+        assert_eq!(rows[2], [0.0; 4]);
+        let b = 4 + VIEW_ROWS;
         assert_eq!(rows[b], [1.0, 0.0, 0.0, 0.0]);
         assert_eq!(rows[b + 4], [512.0 / 4096.0, 1024.0 / 4096.0, 256.0 / 4096.0, 1.75 / 4096.0]);
         assert_eq!(rows[b + 5], [1.0, 2.0, 3.0, 0.01]);
-        assert_eq!(rows[3 + 5][3], -0.015, "an orthographic view's texel is negated");
+        assert_eq!(rows[4 + 5][3], -0.015, "an orthographic view's texel is negated");
         assert_eq!(rows[b + 6], [7.0, 0.0, 2.0, 0.0], "a perspective view's shadow reach, and the view after it that carries it on");
-        assert_eq!(rows[3 + 6], [0.0, 1.0, 0.0, 0.0], "an orthographic view has no reach to fade over; this one holds a sheet of glass or film (renderer/shadow_transmit.rs)");
-        assert_eq!(rows.len(), 3 + 2 * VIEW_ROWS);
+        assert_eq!(rows[4 + 6], [0.0, 1.0, 0.0, 84.0], "an orthographic view has no reach to fade over, and says how deep it is; this one holds a sheet of glass or film (renderer/shadow_transmit.rs)");
+        assert_eq!(rows.len(), 4 + 2 * VIEW_ROWS);
         // The squares of ground follow the views, four a row under their head, and the wide view (here
-        // the second) says at which row; without them its row 6 w stays 0.
+        // the second) says at which row; without them its row 6 z stays 0.
         let ground = crate::renderer::ring_shade::GroundSquares { head: [3.5, 60.25, 4.0, 8.0], eye: Vec3::new(1.0, 2.0, 3.0), squares: (0..4096).map(|i| i as f32).collect() };
         let mut with = rows.clone();
         ground.append(&mut with, b);
-        assert_eq!(with[b + 6][3] as usize, rows.len());
+        assert_eq!(with[b + 6][2] as usize, rows.len());
         assert_eq!(with[rows.len()], ground.head);
         assert_eq!(with[rows.len() + 1], [1.0, 2.0, 3.0, 0.0]);
         assert_eq!(with[rows.len() + 2 + 70], [280.0, 281.0, 282.0, 283.0]);

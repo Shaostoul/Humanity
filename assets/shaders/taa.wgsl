@@ -287,8 +287,13 @@ fn fs_sharpen(in: FullOut) -> @location(0) vec4<f32> {
     // (the CAS shape), on squeezed values, which stay below 1 for the headroom term.
     let mxc = max(mx, vec3<f32>(1.0e-4));
     let amp = sqrt(clamp(min(mn, max(vec3<f32>(1.0) - mx, vec3<f32>(0.0))) / mxc, vec3<f32>(0.0), vec3<f32>(1.0)));
+    // NOT FAINT SPECKS. A pixel a few hundredths off its neighbours is what is left of a look that was averaged (a
+    // shadow's blur, the shade under a roof), and this would make it 2.6 times as strong: a woven pattern on every
+    // wall in the shade. An edge or a line of print differs by far more, and is sharpened whole.
+    let differs = (mx - mn) / mxc;
+    let faint = smoothstep(0.04, 0.14, max(differs.x, max(differs.y, differs.z)));
     let peak = -1.0 / mix(8.0, 5.0, s);
-    let wgt = amp * peak;
+    let wgt = amp * (peak * faint);
     let res = (c + (n + so + e + w) * wgt) / (vec3<f32>(1.0) + 4.0 * wgt);
     return vec4<f32>(unsqueeze(res), 1.0);
 }

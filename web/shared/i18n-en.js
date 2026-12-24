@@ -23569,6 +23569,10 @@ window.HOS_I18N_EN = {
     },
     "outlines": "Outline what you can use",
     "outlines_hint": "Draws a line round the thing in front of you when a key press would use it: a machine, a person, an animal, a car. Hold Tab to see a line round everything near you that you can use.",
+    "open_sky": "Shade under roofs and trees",
+    "open_sky_hint": "On a planet, the light in the shade comes from the sky. On: each place gets the light of the part of the sky it can see, so the inside of a hut is darker than its doorstep, the ground under a tree is darker than the open field, and ground in full sun throws light up onto the wall beside it. Off: every place gets the whole sky's light, even inside a closed hut.",
+    "open_sky_needs_shadows": "Room light shadows is off, and this is drawn with it: choose Simplified or Full there to have it.",
+    "open_sky_on": "On: {{views}} small pictures a frame of what stands within {{reach}} m of you, drawn from all over the sky. They use no video memory of their own, and nothing in space or aboard a ship.",
     "pass": {
       "scene": "the scene pass (the home, objects, people and plants)",
       "transparent": "the see-through pass",
@@ -23591,6 +23595,7 @@ window.HOS_I18N_EN = {
       "stars": "the star and Milky Way pass",
       "celestial_lines": "the sky lines pass",
       "outline": "the line round what you can use",
+      "open_sky": "how much of the sky each place on a planet sees",
       "overlay": "the labels and markers pass",
       "cloud_shade": "the clouds' shade on the land",
       "clouds": "the cloud passes",

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "_comment": "Settings > Graphics > Light and sky > Room light shadows (2026-11-10, docs/design/local-light-shadows.md). Each level is one shadow atlas: a square depth texture of side `atlas` texels (video memory atlas x atlas x 4 bytes) holding a cube of six faces for each shadowed point light, one view for each spot light, and the near sun view (an orthographic tile `sun_tile` texels on a side covering `sun_extent_m` metres either side of you, so people, furniture and the home shade the sunlight that reaches them). `lights` is the most room lights shadowed at once: the ones that matter most this frame (bright, and reaching what you see); every other light still lights the room but casts no shadow. A light's faces are `face` texels for the two most important, half that for the next two, a quarter for the rest, never under `face_min`; a light that still does not fit is left unshadowed. A lamp's shadows go as far as its light is still `least_lux` lux (a full Moon is a quarter of a lux, a street lamp's pool about 20); lower reaches further and costs more. The wide view (`wide_tile` texels on a side, `wide_extent_m` metres either side of you; 0 = none) looks down on a ring of the world ship from just under its roof: it says how much of the open air and of the sunlit ground each shaded wall can see, and carries the sunline's shadows on past the near view (docs/design/ship-generator.md, rung 3f); without it every shaded place on the deck is taken to be equally open. `taps` is how many depth comparisons soften each lookup (4 or 16). atlas 0 is Off: no room light shadows and no near sun view (the far sun shadow over the planet is Settings > Graphics > Sun shadows). Values are held on load to what the renderer can do (powers of two, at most an 8192 atlas, at most 64 lights, the near sun tile at most half the atlas). 'full' is the design and the default; src/config.rs falls back to it for an id not listed here. Changing this file takes effect at the next start.",
+  "_comment": "Settings > Graphics > Light and sky > Room light shadows (2026-11-10, docs/design/local-light-shadows.md). Each level is one shadow atlas: a square depth texture of side `atlas` texels (video memory atlas x atlas x 4 bytes) holding a cube of six faces for each shadowed point light, one view for each spot light, and the near sun view (an orthographic tile `sun_tile` texels on a side covering `sun_extent_m` metres either side of you, so people, furniture and the home shade the sunlight that reaches them). `lights` is the most room lights shadowed at once: the ones that matter most this frame (bright, and reaching what you see); every other light still lights the room but casts no shadow. A light's faces are `face` texels for the two most important, half that for the next two, a quarter for the rest, never under `face_min`; a light that still does not fit is left unshadowed. A lamp's shadows go as far as its light is still `least_lux` lux (a full Moon is a quarter of a lux, a street lamp's pool about 20); lower reaches further and costs more. The wide view (`wide_tile` texels on a side, `wide_extent_m` metres either side of you; 0 = none) looks down on a ring of the world ship from just under its roof: it says how much of the open air and of the sunlit ground each shaded wall can see, and carries the sunline's shadows on past the near view (docs/design/ship-generator.md, rung 3f); without it every shaded place on the deck is taken to be equally open. The sky's views (`sky_views` of them, each `sky_tile` texels on a side and `sky_extent_m` metres either side of you; 0 = none) are drawn on a planet only: each looks down along one direction of the sky, and together they say how much of the sky every place near you sees, so the inside of a hut and the ground under a tree are darker than the open (Settings > Graphics > Shade under roofs and trees; docs/design/open-sky.md). `taps` is how many depth comparisons soften each lookup (4 or 16). atlas 0 is Off: no room light shadows and no near sun view (the far sun shadow over the planet is Settings > Graphics > Sun shadows). Values are held on load to what the renderer can do (powers of two, at most an 8192 atlas, at most 64 lights, the near sun tile at most half the atlas). 'full' is the design and the default; src/config.rs falls back to it for an id not listed here. Changing this file takes effect at the next start.",
   "levels": [
     {
       "id": "off",
@@ -15,6 +15,9 @@
       "least_lux": 6.0,
       "sun_tile": 1024,
       "sun_extent_m": 12.0,
+      "sky_views": 8,
+      "sky_tile": 256,
+      "sky_extent_m": 48.0,
       "taps": 4
     },
     {
@@ -28,6 +31,9 @@
       "sun_extent_m": 16.0,
       "wide_tile": 1024,
       "wide_extent_m": 128.0,
+      "sky_views": 16,
+      "sky_tile": 512,
+      "sky_extent_m": 64.0,
       "taps": 16
     }
   ]

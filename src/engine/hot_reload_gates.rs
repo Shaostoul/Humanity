@@ -96,6 +96,11 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
         }
     }
 
+    // How the ground gets wet and white (2026-12-22): data/weather/ground_cover.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").ends_with(crate::engine::frame_ground_cover::FILE)) {
+        state.ground_now.reread();
+    }
+
     // The top menu (docs/design/navigation.md, rung 1): saving data/gui/navigation.json reads it
     // again, so the row changes without a restart; a copy this version cannot read is refused,
     // loudly in the log, and the menu keeps what it had (gui/navigation.rs).

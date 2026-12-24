@@ -760,6 +760,11 @@ pub struct AppConfig {
     /// default, the operator's answer of 2026-11-12) or "off". An unknown id falls back to Temporal.
     #[serde(default = "default_anti_aliasing")]
     pub anti_aliasing: String,
+    /// Shade under roofs and trees on a planet (2026-12-22, Settings > Graphics > Light and sky,
+    /// renderer/open_sky.rs): true = each place is lit by the part of the sky it sees (the default),
+    /// false = by the whole of it, indoors too.
+    #[serde(default = "default_true")]
+    pub open_sky: bool,
     /// Frosted plastic (2026-11-13, Settings > Graphics > Image, renderer/film_blur.rs): true =
     /// Blurred (what is behind a fruiting tent's cover reads as soft shapes, softer the farther
     /// behind it, the default), false = Simple (the cover a plain milky veil over a sharp view).
@@ -1879,6 +1884,7 @@ impl AppConfig {
             grass_detail: state.prefs.settings.grass_detail,
             veg_tree_card_m: state.prefs.settings.veg_tree_card_m,
             sun_shadows: state.prefs.settings.sun_shadows,
+            open_sky: state.prefs.settings.open_sky,
             local_shadows: state.prefs.settings.local_shadows.clone(),
             anti_aliasing: state.prefs.settings.anti_aliasing.clone(),
             film_blur: state.prefs.settings.film_blur,
@@ -2259,6 +2265,7 @@ impl AppConfig {
         state.prefs.settings.grass_detail = self.grass_detail.clamp(0.0, 1.0);
         state.prefs.settings.veg_tree_card_m = self.veg_tree_card_m.clamp(100.0, TREE_CARD_MAX_M);
         state.prefs.settings.sun_shadows = self.sun_shadows;
+        state.prefs.settings.open_sky = self.open_sky;
         state.prefs.settings.film_blur = self.film_blur;
         state.prefs.settings.far_gardens = self.far_gardens;
         // Checked against the levels file the Settings chooser draws (data/gui/mirror_levels.json).

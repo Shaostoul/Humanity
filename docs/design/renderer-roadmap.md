@@ -91,8 +91,8 @@ has a design of its own elsewhere, which this plan had not named.
 | 1 | Furniture, crops and near trees sparkle far away and blur up close: a model's picture has no smaller copies (`src/renderer/materials.rs`, `mip_level_count: 1`) and is held to 1,024 pixels (`src/assets/mod.rs`) | **Built 2026-12-22 but for BC7** (`src/renderer/model_materials.rs`, `picture_levels`): smaller copies, 8x anisotropy, and leaves that keep their cover, for every model, plant and photographed tree. BC7: [blender-models.md](blender-models.md), rung 4 | about 0 ms, a third more picture memory before BC7 | Nothing |
 | 2* | A lit campfire warms you and shows no flame, light or smoke | F3 to F6 of `docs/design/fire-props-and-combustion.md` | 0.3 to 0.6 ms | General particles (`docs/design/visual-effects.md`, block 2) |
 | 3 | On a planet, rain falls through a roof: only the surface mode and the height stop it (`src/engine/frame_particles.rs`) | A height map from above; drops stop at it | about 0.1 ms | Nothing |
-| 4 | A hut on a planet is lit inside by the whole sky, and sunlit ground throws no light up (`sky_ambient`) | How much sky each place sees, from row 3's map; a sun-on-ground term; light probes later | 0.1 ms, probes 0.5 to 1 ms | Row 3 |
-| 5* | Rain never wets the ground and snow never settles (`docs/design/weather-water-roadmap.md`) | Darker, glossier wet ground, puddles in hollows, snow by slope | 0.1 to 0.2 ms | Row 3, rung 3a |
+| 4 | **Built** (2026-12-23, [open-sky.md](open-sky.md)): each place on a planet is lit by the sky it sees, and sunlit ground lights what is over it. Light probes are not built | | | |
+| 5* | **Built** (2026-12-23, [open-sky.md](open-sky.md)): rain wets what is open to the sky, fills hollows and dries; snow settles and melts | | | |
 | 6 | Smoke, steam and dust ignore lamps and cut hard lines into walls | Soft edges, and light from the lamps | 0.2 to 0.6 ms | Block 2 |
 | 7* | The sea mirrors only the sky, the seabed never bends, and clear glass bends nothing (`docs/design/water-rendering.md`) | Refraction and reflection from the scene's copy; caustics | 0.3 to 0.8 ms | Block 5 |
 | 8* | Small objects seem to float (`docs/design/local-light-shadows.md`) | Contact shadows, a short march through the depth | 0.1 to 0.2 ms | A depth pre-pass |
@@ -110,19 +110,17 @@ none of them finished. Ordered by how much a person would notice for the least w
 
 | # | What is wrong or missing | How | Cost | Needs | How to tell it works |
 |---|---|---|---|---|---|
-| O1 | **Clouds never dim the Sun.** A storm keeps full sunlight and crisp shadows; only textured ground darkens, by up to 35% (`fs_terrain`), and the sea, trees, homes and people not at all | The cover overhead dims the Sun and greys the sky's light; then a cloud shadow map everything reads | 0, then 0.1 to 0.2 ms | one of two free picture slots | noon in a storm: no crisp shadows |
-| O3 | The Moon casts no shadow and shines through roofs | The Moon takes over the Sun's shadow maps after dusk | as by day | O2 | a tree's shadow points away from the Moon |
 | O5 | Thunderstorms have no lightning | The cloud lit from inside, the ground lit for a moment, thunder that comes late | 0.05 ms | the flash limit in `docs/design/visual-effects.md` | a cloud glows from inside |
-| O6 | Light shafts ignore clouds: `godrays.wgsl` reads depth, and clouds write none | Shafts read the clouds' cover | 0.05 ms | nothing | beams through the gaps |
-| O7 | No silver path under the Moon; clouds and sky take no moonlight | The Sun's own terms, for the Moon | 0.1 ms | O2 | the path is there |
 | O8 | **Earth has no tilt, so no seasons** (`body_world_rot` turns it about one upright axis): Silverdale's noon Sun stands at 42 degrees all year, when the real one goes from 19 to 66. A game that teaches must not show that | The real tilt, in every place that asks where the Sun is | 0 | the clock, crops and solar power agree | noon Sun at 19 degrees in December |
 | O9 | Underwater is a tint over the screen (`draw_underwater_tint`), not light lost with depth | Light by depth, caustics, shafts, the bright circle overhead | 0.3 to 0.6 ms | the scene's copy (gap 7) | a hand lamp stays bright at depth |
 | O10 | People and furniture past 16 m cast no shadow, and no edge softens with distance | More near tiles to 240 m (`docs/design/sun-cascades.md`, increments 2 and 3), softer edges (Fernando 2005) | 0.5 to 1 ms | nothing | a person at 50 m has a shadow |
 | O11 | The real wave spectrum is built and off: it runs on the main thread, its wind never turns, and it repeats every 64 and 208 m | Three or four sizes of wave on the graphics card (Tessendorf 2001, Bruneton 2010), the same heights for swimming | 0.3 to 0.6 ms | his word on which sea is the default, asked with both as pictures | no repeat seen from 150 m up |
 | O12 | Lakes are flat sheets | The sea's shading, a lake class in the ocean mask | 0.1 ms | nothing | a lake mirrors the sky and ripples |
 
-Built 2026-12-22, with rung 5: O2, moonlight reaching flat ground at night, and O4, the curved air and ozone of
-a real twilight ([lighting.md](lighting.md) 2.2, [atmosphere-and-sky.md](atmosphere-and-sky.md) 2.2).
+Built 2026-12-22, with rung 5: O1, the clouds' shade on everything under them ([clouds.md](clouds.md)); O2, O3
+and O7, the Moon leading by night, with shadows, lit clouds and a path on the sea; O4, the curved air and ozone
+of a real twilight; O6, light shafts that stop at clouds ([lighting.md](lighting.md) 2.2,
+[atmosphere-and-sky.md](atmosphere-and-sky.md) 2.2).
 
 Also missing, smaller: distant rain curtains, rainbows, Saturn's rings, other planets' moons, haze coloured by
 direction, waves that break on a shore. Constructed clouds ("Ultra") wait for increments 14 to 16 of the

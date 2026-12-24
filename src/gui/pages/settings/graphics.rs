@@ -834,6 +834,17 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
             state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "sun_shadows");
+        // Drawn into the shadow atlas, so there is none of it while Room light shadows is off.
+        if widgets::toggle(ui, theme, t("graphics.open_sky"), &mut state.prefs.settings.open_sky) {
+            state.prefs.settings_dirty = true;
+        }
+        graphics_hint(ui, theme, hint, "open_sky");
+        let level = crate::renderer::local_shadows::level(&state.prefs.settings.local_shadows);
+        if state.prefs.settings.open_sky && level.sky_views == 0 {
+            muted(ui, theme, t("graphics.open_sky_needs_shadows"));
+        } else if state.prefs.settings.open_sky {
+            muted(ui, theme, tf("graphics.open_sky_on", &[("views", &level.sky_views.to_string()), ("reach", &format!("{:.0}", level.sky_extent_m))]));
+        }
         draw_local_shadows(ui, theme, state, hint);
         // "Many lights at once" (renamed from "Tiled light lists" on 2026-08-25, renderer
         // jargon nobody would search for; the term is kept in the hint for anyone who knows it).

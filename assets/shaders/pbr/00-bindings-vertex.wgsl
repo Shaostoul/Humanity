@@ -98,6 +98,12 @@ struct CameraUniforms {
     // was chosen), z = the light a glowing material of strength 1 gives, w = the most a white surface in
     // full sun is shown at (0: no such limit).
     exposure: vec4<f32>,
+    // WET GROUND AND SNOW on a planet (2026-12-22; 84-ground-cover.wgsl): how wet, how full the hollows,
+    // the snow's depth in metres, how hard it rains; the eye in the planet's frame, every 64 m the same (w
+    // = 1 where there is any of it); the turn from here into that frame, a quaternion.
+    ground_cover: vec4<f32>,
+    cover_place: vec4<f32>,
+    cover_turn: vec4<f32>,
 };
 
 struct ObjectUniforms {
@@ -178,16 +184,17 @@ struct EnvRegion {
 // atlas a frame holding the shadowed room lights' cube faces and spot views and
 // the near sun view (renderer/local_shadows.rs, drawn before the celestial
 // pass), a comparison sampler, and the table. The table is vec4 rows: row 0 =
-// (lights the lookup covers, first view row, near sun view + 1 or 0, taps), then
-// the lookup four lights a row (kind * SHADOW_KIND_STRIDE + first view + 1, 0 =
+// (lights the lookup covers, first view row, near sun view + 1 or 0, taps), row 1 =
+// (the view straight down + 1 or 0, the first of the sky's views + 1 or 0, how many,
+// how far each looks round: 83-open-sky.wgsl), then the lookup four lights a row (kind * SHADOW_KIND_STRIDE + first view + 1, 0 =
 // unshadowed), then SHADOW_VIEW_ROWS rows per view (the view-projection's four
 // columns, the tile (u0, v0, side, filter radius) in atlas uv, and (the light's
 // position or the direction toward it, the world texel per metre of depth or
 // negated and flat for an orthographic view), and (the light's shadow reach, 0 for
 // an orthographic view; 1 with glass or film in it; the view that carries the near
 // sun view's shadows on + 1, or 0; the wide view's: the row the squares of ground
-// round the eye start at, or 0)), then those squares (`ring_ground`,
-// 80-fragment-shared.wgsl). CPU twin and lockstep test:
+// round the eye start at, or 0; an orthographic view's depth in metres)), then those
+// squares (`ring_ground`, 80-fragment-shared.wgsl). CPU twin and lockstep test:
 // local_shadows::pack_table, table_constants_match_the_shader.
 @group(0) @binding(8) var shadow_atlas: texture_depth_2d;
 @group(0) @binding(9) var shadow_atlas_samp: sampler_comparison;
@@ -214,6 +221,7 @@ var<private> g_shadow_tint: vec3<f32> = vec3<f32>(1.0);
 @group(0) @binding(12) var film_behind: texture_2d_array<f32>;
 @group(0) @binding(13) var film_behind_samp: sampler;
 const SHADOW_VIEW_ROWS: u32 = 7u;
+const SHADOW_HEAD_ROWS: u32 = 2u;
 const SHADOW_KIND_STRIDE: u32 = 4096u;
 const SHADOW_KIND_CUBE: u32 = 1u;
 
@@ -809,7 +817,7 @@ fn local_light_visibility(i: u32, p: vec3<f32>, n: vec3<f32>, ndl: f32) -> f32 {
     if (f32(i) >= shadow_table[0].x) {
         return 1.0;
     }
-    let code = u32(shadow_table[1u + i / 4u][i % 4u] + 0.5);
+    let code = u32(shadow_table[SHADOW_HEAD_ROWS + i / 4u][i % 4u] + 0.5);
     if (code == 0u) {
         return 1.0;
     }

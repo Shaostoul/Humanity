@@ -793,6 +793,7 @@ impl StarRenderer {
             lamp_reach: [[0.0; 4]; 2],
             ring_shade: [[0.0; 4]; 3],
             exposure: super::camera::exposure_row(camera.exposure, camera.sunlit),
+            cover: [[0.0; 4]; 3],
         };
         queue.write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&uniforms));
     }
