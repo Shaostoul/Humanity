@@ -204,7 +204,7 @@ pub(crate) fn step(state: &mut EngineState, ship_stamp: u64) {
             let uploaded = gpu!(state).renderer.upload_plot_pictures(&levels);
             state.zone_view.far.copies.take(&mut gpu!(state).renderer, b.copies);
             let far = &mut state.zone_view.far;
-            let names: Vec<String> = b.names.iter().map(|(kind, plan)| format!("{kind}/{}", plan.as_deref().unwrap_or("bare"))).collect();
+            let names: Vec<String> = b.names.iter().map(|(kind, model)| format!("{kind}/{}", model.map_or("bare".to_string(), |m| m.to_string()))).collect();
             log::info!("the far homes: {} pictures from above in {:.0} ms on the worker ({})", b.pictures.len(), b.ms, names.join(", "));
             far.report = FarReport { pictures: b.pictures.len(), bytes: uploaded.as_ref().map_or(0, |p| p.bytes), bake_ms: b.ms, error: None };
             far.grounds = b.grounds;
