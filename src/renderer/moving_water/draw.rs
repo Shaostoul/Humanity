@@ -5,6 +5,9 @@
 //! 3. a copy of the picture, and the pool drawn over it, which bends and mirrors what is in it (40-look.wgsl);
 //! 4. a copy of that, and the skin drawn over it, and the lone drops.
 //!
+//! A room with water in it (room.rs) is drawn the same way: its bits stand for the thrown ones, and its surface is looked for
+//! into the same skin (53-room-seen.wgsl).
+//!
 //! With no water in the air, 3 is all. Every pass keeps to the part of the picture the fountain can reach.
 
 use bytemuck::{Pod, Zeroable};
@@ -13,6 +16,7 @@ use glam::{Mat4, Vec3};
 use super::flight::Fall;
 use super::fountain::{Look, Playing};
 use super::pool::{buffer_entry, Pool, Steps, SHOWN};
+use super::room::{self, Room};
 use crate::renderer::scene_copy::SceneCopy;
 use crate::renderer::taa;
 
@@ -189,7 +193,68 @@ fn picture(device: &wgpu::Device, label: &str, size: (u32, u32), format: wgpu::T
         .create_view(&Default::default())
 }
 
+/// A pipeline of the water's: `strip` for the corners of a square, else a triangle over everything. `depth`: its format, and
+/// whether it is written.
+#[allow(clippy::too_many_arguments)]
+fn pipe(device: &wgpu::Device, label: &str, layout: &wgpu::PipelineLayout, module: &wgpu::ShaderModule, vs: &str, fs: &str, strip: bool, targets: &[Option<wgpu::ColorTargetState>], depth: Option<(wgpu::TextureFormat, bool)>) -> wgpu::RenderPipeline {
+    device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+        label: Some(label),
+        layout: Some(layout),
+        vertex: wgpu::VertexState { module, entry_point: Some(vs), buffers: &[], compilation_options: Default::default() },
+        fragment: Some(wgpu::FragmentState { module, entry_point: Some(fs), targets, compilation_options: Default::default() }),
+        primitive: wgpu::PrimitiveState { topology: if strip { wgpu::PrimitiveTopology::TriangleStrip } else { wgpu::PrimitiveTopology::TriangleList }, ..Default::default() },
+        // The nearest has the greatest depth here, as in the scene.
+        depth_stencil: depth.map(|(format, writes)| wgpu::DepthStencilState {
+            format,
+            depth_write_enabled: Some(writes),
+            depth_compare: Some(wgpu::CompareFunction::GreaterEqual),
+            stencil: Default::default(),
+            bias: Default::default(),
+        }),
+        multisample: Default::default(),
+        multiview_mask: None,
+        cache: None,
+    })
+}
+
+fn plain(format: wgpu::TextureFormat, blend: Option<wgpu::BlendState>) -> Option<wgpu::ColorTargetState> {
+    Some(wgpu::ColorTargetState { format, blend, write_mask: wgpu::ColorWrites::ALL })
+}
+
+/// What is drawn is added to what is there.
+fn adds() -> Option<wgpu::BlendState> {
+    let one = wgpu::BlendComponent { src_factor: wgpu::BlendFactor::One, dst_factor: wgpu::BlendFactor::One, operation: wgpu::BlendOperation::Add };
+    Some(wgpu::BlendState { color: one, alpha: one })
+}
+
+/// What a room with water in it needs besides, made when the first one comes near.
+pub(super) struct RoomKit {
+    pub steps: room::Kit,
+    near: wgpu::RenderPipeline,
+    much: wgpu::RenderPipeline,
+}
+
+impl RoomKit {
+    /// `balls`: `Kit::balls`. Slow, as that is.
+    pub(super) fn new(device: &wgpu::Device, balls: &wgpu::BindGroupLayout) -> Self {
+        let steps = room::Kit::new(device, WATER);
+        let source = format!("{WATER}\n{}\n{SKIN}\n{}", room::ROOM, room::SEEN);
+        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("water_room_seen"), source: wgpu::ShaderSource::Wgsl(source.into()) });
+        let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some("water_room_seen"), bind_group_layouts: &[Some(balls), Some(&steps.seen_layout)], immediate_size: 0 });
+        Self {
+            near: pipe(device, "water_room_near", &layout, &module, "vs_all", "fs_room_near", false, &[plain(FAR, None)], Some((DEPTH, true))),
+            much: pipe(device, "water_room_much", &layout, &module, "vs_all", "fs_room_much", false, &[plain(MUCH, adds())], None),
+            steps,
+        }
+    }
+}
+
 impl Kit {
+    /// Group 0 of what makes the skin, for `RoomKit`.
+    pub(super) fn balls(&self) -> wgpu::BindGroupLayout {
+        self.ball_layout.clone()
+    }
+
     /// Slow (some seconds): on a thread of its own. `look`: `look_source`.
     pub(super) fn new(device: &wgpu::Device, look: String, into: &Into<'_>) -> Self {
         use wgpu::{BufferBindingType as B, ShaderStages as S};
@@ -236,32 +301,10 @@ impl Kit {
         let ball_pipes = layout("water_skin", &[Some(&ball_layout)]);
         let even_pipes = layout("water_skin_even", &[Some(&ball_layout), Some(&even_layout)]);
         let look_pipes = layout("water_look", &[Some(into.camera), Some(&look_layout), None, Some(into.textures)]);
-        let pipe = |label, layout: &wgpu::PipelineLayout, module: &wgpu::ShaderModule, vs: &str, fs: &str, strip: bool, targets: &[Option<wgpu::ColorTargetState>], depth: Option<(wgpu::TextureFormat, bool)>| {
-            device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-                label: Some(label),
-                layout: Some(layout),
-                vertex: wgpu::VertexState { module, entry_point: Some(vs), buffers: &[], compilation_options: Default::default() },
-                fragment: Some(wgpu::FragmentState { module, entry_point: Some(fs), targets, compilation_options: Default::default() }),
-                primitive: wgpu::PrimitiveState { topology: if strip { wgpu::PrimitiveTopology::TriangleStrip } else { wgpu::PrimitiveTopology::TriangleList }, ..Default::default() },
-                // The nearest has the greatest depth here, as in the scene.
-                depth_stencil: depth.map(|(format, writes)| wgpu::DepthStencilState {
-                    format,
-                    depth_write_enabled: Some(writes),
-                    depth_compare: Some(wgpu::CompareFunction::GreaterEqual),
-                    stencil: Default::default(),
-                    bias: Default::default(),
-                }),
-                multisample: Default::default(),
-                multiview_mask: None,
-                cache: None,
-            })
-        };
-        let plain = |format: wgpu::TextureFormat, blend| Some(wgpu::ColorTargetState { format, blend, write_mask: wgpu::ColorWrites::ALL });
-        let one = wgpu::BlendComponent { src_factor: wgpu::BlendFactor::One, dst_factor: wgpu::BlendFactor::One, operation: wgpu::BlendOperation::Add };
-        let adds = Some(wgpu::BlendState { color: one, alpha: one });
+        let pipe = |label, layout: &wgpu::PipelineLayout, module: &wgpu::ShaderModule, vs: &str, fs: &str, strip, targets: &[Option<wgpu::ColorTargetState>], depth| pipe(device, label, layout, module, vs, fs, strip, targets, depth);
         let scene = |blend, writes| taa::scene_targets(into.scene_format, blend, writes);
         let near = pipe("water_skin_near", &ball_pipes, &balls, "vs_ball", "fs_near", true, &[plain(FAR, None)], Some((DEPTH, true)));
-        let much = pipe("water_skin_much", &ball_pipes, &balls, "vs_ball", "fs_much", true, &[plain(MUCH, adds)], None);
+        let much = pipe("water_skin_much", &ball_pipes, &balls, "vs_ball", "fs_much", true, &[plain(MUCH, adds())], None);
         let across = pipe("water_skin_across", &even_pipes, &balls, "vs_all", "fs_across", false, &[plain(FAR, None)], None);
         let down = pipe("water_skin_down", &even_pipes, &balls, "vs_all", "fs_down", false, &[plain(FAR, None)], None);
         let whole = wgpu::BlendState::REPLACE;
@@ -357,6 +400,13 @@ impl Blocks {
     }
 }
 
+/// A room with water in it, instead of pieces that play.
+pub(super) struct RoomShot<'a> {
+    pub kit: &'a RoomKit,
+    pub room: &'a Room,
+    pub def: &'a room::Def,
+}
+
 /// One fountain as it is now.
 pub(super) struct Shot<'a> {
     pub blocks: &'a Blocks,
@@ -367,6 +417,7 @@ pub(super) struct Shot<'a> {
     /// How high the pool's rim stands over its still water.
     pub rim_m: f32,
     pub playing: &'a [Playing],
+    pub room: Option<RoomShot<'a>>,
     pub clock: f64,
     /// Which part of the bits is shown.
     pub share: f32,
@@ -422,6 +473,7 @@ fn water_row(s: &Shot<'_>, eye: &Eye, pieces: usize) -> WaterRow {
     let g = s.pool.map(|p| &p.grid);
     let l = s.look;
     let ball = s.playing.iter().map(|p| p.piece.ball_m * p.big).fold(0.0, f32::max).max(0.001) * 1.6 * s.share.powf(-0.4);
+    let ball = s.room.as_ref().map_or(ball, |r| 0.5 * r.room.grid.cell_m);
     let mut lamps = [[[0.0; 4]; 2]; LAMPS];
     for (row, l) in lamps.iter_mut().zip(&s.lamps) {
         *row = [l.at.extend(l.reach_m.max(0.01)).to_array(), [l.light[0], l.light[1], l.light[2], 0.0]];
@@ -455,7 +507,7 @@ pub(super) fn draw(device: &wgpu::Device, queue: &wgpu::Queue, encoder: &mut wgp
     let onto = |view, load| Some(wgpu::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load, store: StoreOp::Store } });
     let pool = s.pool.map_or(&kit.blank, |p| p.shown());
     let [x, y, w, h] = s.part;
-    let thrown = !pieces.is_empty();
+    let thrown = !pieces.is_empty() || s.room.is_some();
     let none = LoadOp::Clear(wgpu::Color::TRANSPARENT);
     if thrown {
         queue.write_buffer(&s.blocks.pieces, 0, bytemuck::cast_slice(&pieces));
@@ -475,10 +527,15 @@ pub(super) fn draw(device: &wgpu::Device, queue: &wgpu::Queue, encoder: &mut wgp
         );
         {
             let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor { label: Some("water_thrown"), timestamp_writes: on.fly_timer });
-            pass.set_pipeline(&kit.fly);
-            pass.set_bind_group(0, &fly, &[]);
-            pass.dispatch_workgroups(groups, 1, 1);
+            if let Some(r) = &s.room {
+                r.room.show(device, &mut pass, &r.kit.steps, r.def, &s.blocks.water, [&bits.skin, &bits.drop, &bits.told]);
+            } else {
+                pass.set_pipeline(&kit.fly);
+                pass.set_bind_group(0, &fly, &[]);
+                pass.dispatch_workgroups(groups, 1, 1);
+            }
         }
+        let room = s.room.as_ref().map(|r| (r.kit, r.room.seen(device, &r.kit.steps)));
         let balls = group("water_skin", &kit.ball_layout, &[(0, s.blocks.water.as_entire_binding()), (1, bits.skin.as_entire_binding()), (2, R::TextureView(on.far))]);
         {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
@@ -493,8 +550,13 @@ pub(super) fn draw(device: &wgpu::Device, queue: &wgpu::Queue, encoder: &mut wgp
                 ..Default::default()
             });
             pass.set_scissor_rect(x, y, w, h);
-            pass.set_pipeline(&kit.near);
             pass.set_bind_group(0, &balls, &[]);
+            if let Some((r, seen)) = &room {
+                pass.set_pipeline(&r.near);
+                pass.set_bind_group(1, seen, &[]);
+                pass.draw(0..3, 0..1);
+            }
+            pass.set_pipeline(&kit.near);
             pass.draw_indirect(&bits.told, 0);
         }
         {
@@ -505,8 +567,13 @@ pub(super) fn draw(device: &wgpu::Device, queue: &wgpu::Queue, encoder: &mut wgp
                 ..Default::default()
             });
             pass.set_scissor_rect(x / 2, y / 2, (w / 2).max(1), (h / 2).max(1));
-            pass.set_pipeline(&kit.much);
             pass.set_bind_group(0, &balls, &[]);
+            if let Some((r, seen)) = &room {
+                pass.set_pipeline(&r.much);
+                pass.set_bind_group(1, seen, &[]);
+                pass.draw(0..3, 0..1);
+            }
+            pass.set_pipeline(&kit.much);
             pass.draw_indirect(&bits.told, 0);
         }
         // Across from the first picture to the second, then down and back.

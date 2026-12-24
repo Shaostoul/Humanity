@@ -1,0 +1,45 @@
+// HumanityOS FLOOD HALL: a room of glass whose water is worked out as it happens, from no weight at all to the ring's own
+// (docs/design/water-effects.md, section 6). It stands at the far end of the effects row, along the first street outside your home,
+// while Developer mode is on. Read by src/renderer/moving_water/room.rs; a running game reads it again when it is saved.
+//
+// Nothing of it is sent to anybody: your own graphics card works it out, and only while you look at it.
+(
+    // How large the room is, metres: across the street, high, and along it, which is the way the ring turns.
+    size: (2.7, 2.4, 5.0),
+
+    // THE WORK. How wide the cells are that keep the water from being squeezed, metres (Settings, Graphics, Effects makes them
+    // wider), how many bits of water fill one, and the most bits there is room for: a pipe that would need more runs dry.
+    cell_m: 0.06,
+    bits: 6.0,
+    most: 240000,
+    // How often a second it is worked out, and how many rounds the pressure takes each time. Fewer rounds are quicker, and
+    // the water gives more, like a sponge.
+    steps_a_second: 60.0,
+    rounds: 24,
+
+    // THE WATER. What hangs in the room when it begins without weight: the middle of each lump and how far across it is.
+    lumps: [
+        (at: (1.35, 1.25, 1.55), across: 1.5),
+        (at: (1.20, 1.30, 3.35), across: 1.9),
+        (at: (2.10, 0.55, 2.35), across: 0.5),
+        (at: (0.60, 1.95, 4.35), across: 0.4),
+    ],
+    // How hard its skin pulls together, beside real water's. 1 is real, and a lump this large then takes a minute to
+    // wobble once. The hall says so.
+    skin: 40.0,
+    // How much of its own speed each bit keeps from one step to the next, 0 to 1. Less makes it thick, like oil.
+    lively: 0.965,
+    // How white water is that was torn apart in the air, a metre of it.
+    white: 26.0,
+
+    // THE TURNING. How long the ring takes from rest to its full turn, seconds, when the dial says 1. A real one would take
+    // days. The quicker, the steeper the water stands against the wall that comes toward it.
+    spin_up_s: 14.0,
+    // How far below the axis the floor is where no ring is near, metres.
+    floor_radius_m: 2286.0,
+
+    // The pipe that bursts: where, which way it points, how wide it is, metres, and how fast the water comes, metres a second.
+    pipe: (at: (0.06, 1.95, 4.2), way: (1.0, -0.15, -0.55), wide_m: 0.13, speed_m_s: 7.0),
+    // The drain in the floor: across, along, how wide, metres.
+    drain: (at: (2.0, 0.9), wide_m: 0.42),
+)

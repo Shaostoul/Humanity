@@ -171,7 +171,8 @@ fn fs_skin(@builtin(position) pos: vec4<f32>) -> SkinLight {
     let bent = refract(ray, n, 1.0 / WATER_BENDS);
     // A sheet sends the light on as it came; a lump, bent in and bent out, throws it far aside.
     let lump = water.more.w * smoothstep(0.0015, 0.018, much.r);
-    let way = normalize(ray + (bent - ray) * (2.0 * lump + 0.15));
+    // A whole tank of it is bent into once, as it is.
+    let way = normalize(ray + (bent - ray) * mix(2.0 * lump + 0.15, 1.0, smoothstep(0.08, 0.25, much.r)));
     let through = water_behind(p, way, z, pos.xy, place) * exp(-WATER_TAKES * much.r * 1.5);
     let back = sea_turns_back(dot(n, v));
     let mirrored = light_seen(water_round(p, reflect(ray, n), place));

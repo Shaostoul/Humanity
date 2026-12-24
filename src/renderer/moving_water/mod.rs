@@ -6,6 +6,8 @@
 //! blows on it moves it. What stands where is `data/water/fountains.ron`; what plays when is fountain.rs; the passes are
 //! draw.rs.
 //!
+//! A room full of water (the flood hall, `data/water/flood.ron`) is worked out as it happens instead: room.rs.
+//!
 //! Nothing here is sent to anybody: each computer throws its own drops. Out of sight, or farther off than `FAR_M`, a
 //! fountain costs nothing but its clock.
 
@@ -15,6 +17,7 @@ pub mod fountain;
 mod draw;
 mod pieces;
 mod pool;
+pub mod room;
 
 use std::sync::Arc;
 
@@ -28,6 +31,8 @@ use super::Renderer;
 
 /// Farther off than this a jet is thinner than a dot of the picture, metres.
 const FAR_M: f32 = 120.0;
+/// Farther off than this a room's water is neither worked out nor drawn, metres: it is no less work than near by.
+const ROOM_FAR_M: f32 = 40.0;
 /// The most fountains drawn in one frame: the nearest of them.
 const MOST: usize = 4;
 
@@ -65,6 +70,32 @@ pub struct Fountain {
     pub fall: Fall,
 }
 
+/// A room with water in it (room.rs), as the game says it is this frame.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Hall {
+    /// Which one: the same number from frame to frame.
+    pub id: u64,
+    pub def: Arc<room::Def>,
+    pub now: room::Now,
+    /// From the room's own metres (from its lowest corner) to where the scene is drawn.
+    pub into: Mat4,
+}
+
+impl Hall {
+    fn middle(&self) -> Vec3 {
+        self.into.transform_point3(self.def.size() * 0.5)
+    }
+}
+
+/// Its water between frames.
+struct HallWater {
+    id: u64,
+    def: Arc<room::Def>,
+    wider: f32,
+    room: room::Room,
+    blocks: draw::Blocks,
+}
+
 /// What is made on a thread of its own the first time a fountain comes near.
 struct Made {
     kit: draw::Kit,
@@ -93,11 +124,16 @@ pub struct MovingWater {
     /// The fountains of this frame, and how long it is, seconds (the engine says, every frame).
     pub now: Vec<Fountain>,
     pub dt: f32,
+    /// The rooms with water in them.
+    pub halls: Vec<Hall>,
     /// Which part of the bits is shown and how wide a pool's cells are, metres (Settings > Graphics > Effects).
     pub share: f32,
     pub cell_m: f32,
     made: Option<Made>,
     making: Option<std::sync::mpsc::Receiver<Made>>,
+    room_kit: Option<draw::RoomKit>,
+    making_room: Option<std::sync::mpsc::Receiver<draw::RoomKit>>,
+    rooms: Vec<HallWater>,
     pictures: Option<draw::Pictures>,
     copy: super::scene_copy::SceneCopy,
     standing: Vec<Standing>,
@@ -115,10 +151,14 @@ impl Default for MovingWater {
             file: read(),
             now: Vec::new(),
             dt: 0.0,
+            halls: Vec::new(),
             share: 1.0,
             cell_m: 0.025,
             made: None,
             making: None,
+            room_kit: None,
+            making_room: None,
+            rooms: Vec::new(),
             pictures: None,
             copy: Default::default(),
             standing: Vec::new(),
@@ -210,13 +250,15 @@ impl MovingWater {
         &self.file.sound
     }
 
-    /// Every fountain that runs: where it is, and how strong its jets are together beside the town square's.
+    /// Every fountain that runs, and every pipe that burst: where it is, and how strong its jets are together beside the town
+    /// square's.
     pub fn running(&self) -> impl Iterator<Item = (Vec3, f32)> + '_ {
+        let burst = self.halls.iter().filter(|h| h.now.pipe).map(|h| (h.into.transform_point3(h.def.pipe.at.into()), fountain::strength(h.def.pipe.wide_m, h.def.pipe.speed_m_s)));
         self.now.iter().filter(|f| f.runs).filter_map(|f| {
             let spouts = &self.setup(f)?.spouts;
             let one = |s: &fountain::Spout| fountain::strength(s.wide_m * f.size, s.speed_m_s * f.size.sqrt());
             Some((f.into.w_axis.truncate(), spouts.iter().filter(|s| s.on).map(one).sum()))
-        })
+        }).chain(burst)
     }
 
     /// What a Spout that a person puts somewhere plays (engine/home_water.rs).
@@ -245,7 +287,12 @@ impl MovingWater {
 
     /// Whether a fountain is near enough to be drawn.
     fn near(&self, eye: Vec3) -> bool {
-        self.now.iter().any(|f| f.into.w_axis.truncate().distance(eye) < FAR_M)
+        self.now.iter().any(|f| f.into.w_axis.truncate().distance(eye) < FAR_M) || self.hall_near(eye)
+    }
+
+    /// Whether a room with water in it is.
+    fn hall_near(&self, eye: Vec3) -> bool {
+        self.halls.iter().any(|h| h.middle().distance(eye) < ROOM_FAR_M)
     }
 
     /// The video memory it holds now.
@@ -254,6 +301,7 @@ impl MovingWater {
             + self.pictures.as_ref().map_or(0, |p| p.vram_bytes())
             + self.copy.vram_bytes()
             + self.standing.iter().filter_map(|s| s.pool.as_ref()).map(|p| p.vram_bytes()).sum::<u64>()
+            + self.rooms.iter().map(|r| r.room.vram_bytes()).sum::<u64>()
     }
 }
 
@@ -271,6 +319,23 @@ impl Renderer {
             w.pictures = None;
             w.copy.drop_picture();
             return false;
+        }
+        if !w.hall_near(camera.drawn_from()) {
+            w.rooms.clear();
+        } else if let (Some(m), None) = (&w.made, &w.room_kit) {
+            // The first room that comes near: what it needs besides.
+            let (device, balls) = (self.device.clone(), m.kit.balls());
+            let rx = w.making_room.get_or_insert_with(|| {
+                let (tx, rx) = std::sync::mpsc::channel();
+                std::thread::Builder::new()
+                    .name("water-room".into())
+                    .spawn(move || drop(tx.send(draw::RoomKit::new(&device, &balls))))
+                    .expect("a thread for the room's shaders");
+                rx
+            });
+            if let Ok(kit) = rx.try_recv() {
+                (w.room_kit, w.making_room) = (Some(kit), None);
+            }
         }
         if w.made.is_some() {
             return true;
@@ -325,7 +390,7 @@ impl Renderer {
         let near = |f: &&Fountain| f.into.w_axis.truncate().distance(eye.at) < FAR_M;
         let same = |f: &Fountain, s: &Standing| f.id == s.id && f.size == s.size && (f.source == s.source || matches!((&f.source, &s.source), (Source::Built(_), Source::Built(_))));
         w.retain(|s| s.cell_m == cell_m && water.now.iter().filter(near).any(|f| same(f, s)));
-        let (Some(made), true) = (&water.made, water.now.iter().any(|f| near(&f))) else {
+        let (Some(made), true) = (&water.made, water.near(eye.at)) else {
             humanity_core::frame_costs::set_vram("vram.moving_water", water.vram_bytes());
             return;
         };
@@ -349,7 +414,8 @@ impl Renderer {
         }
         seen.sort_by(|a, b| a.0.total_cmp(&b.0));
         seen.truncate(MOST);
-        if !seen.is_empty() {
+        let halls = water.halls_seen(&self.device, &self.queue, &eye);
+        if !seen.is_empty() || !halls.is_empty() {
             water.copy.fit(&self.device, eye.size);
             if water.pictures.as_ref().is_none_or(|p| p.size() != eye.size) {
                 water.pictures = Some(draw::Pictures::new(&self.device, eye.size));
@@ -358,12 +424,16 @@ impl Renderer {
         // What bends and mirrors looks at the picture with the sea's own functions (92-clear-water.wgsl), which go by the
         // camera's block: straight up there, and how many steps a mirrored ray may take.
         let mut u = self.transparent_uniform(camera, false);
-        if let Some((_, _, n, _, _)) = seen.first() {
-            let up = self.moving_water.now[*n].into.y_axis.truncate().normalize_or(Vec3::Y);
+        let first = seen.first().map(|s| self.moving_water.now[s.2].into).or_else(|| halls.first().map(|h| self.moving_water.halls[h.1].into));
+        if let Some(into) = first {
+            let up = into.y_axis.truncate().normalize_or(Vec3::Y);
             u.sea = [[up.x, up.y, up.z, 1.0e6], [0.0, self.moving_water.file.look.mirror_steps as f32, 0.0, 0.0]];
             self.queue.write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&u));
         }
         // Farthest first: the nearer is drawn over it.
+        let nearest = seen.first().map_or(f32::MAX, |s| s.0);
+        let (beyond, before): (Vec<_>, Vec<_>) = halls.into_iter().partition(|h| h.0 >= nearest);
+        self.draw_halls(eye, view, &beyond);
         for (_, i, n, part, presses) in seen.iter().rev() {
             let s = &mut w[*i];
             let water = &self.moving_water;
@@ -382,6 +452,7 @@ impl Renderer {
                 pool: s.pool.as_ref(),
                 rim_m: s.setup.rim_m(),
                 playing: &s.playback.playing,
+                room: None,
                 clock: s.playback.clock,
                 share: water.share.clamp(0.05, 1.0) * share_at(middle.distance(eye.at), eye.dots()),
                 lamps: self.water_lamps(middle),
@@ -403,8 +474,75 @@ impl Renderer {
             draw::draw(&self.device, &self.queue, &mut encoder, &made.kit, &made.bits, pictures, &water.copy, &shot, onto);
             self.queue.submit([encoder.finish()]);
         }
+        self.draw_halls(eye, view, &before);
         self.moving_water.standing = w;
         humanity_core::frame_costs::set_vram("vram.moving_water", self.moving_water.vram_bytes());
+    }
+
+    /// Take the water of the rooms `halls` on (each how far off, which of them, and the part of the picture it is in) and draw
+    /// it, the farthest first.
+    fn draw_halls(&mut self, eye: draw::Eye, view: &wgpu::TextureView, halls: &[(f32, usize, [u32; 4])]) {
+        let mut rooms = std::mem::take(&mut self.moving_water.rooms);
+        for (_, n, part) in halls.iter().rev() {
+            let water = &self.moving_water;
+            let hall = &water.halls[*n];
+            let Some(h) = rooms.iter_mut().find(|r| r.id == hall.id) else { continue };
+            let (Some(made), Some(kit), Some(pictures), Some(far)) = (&water.made, &water.room_kit, &water.pictures, self.view_distance.view()) else { break };
+            let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("water_room") });
+            h.room.step(&self.queue, &mut encoder, &kit.steps, &hall.def, &hall.now, water.dt.clamp(0.0, 0.25), &|| self.compute_pass_timer("gpu.water_room"));
+            let shot = draw::Shot {
+                blocks: &h.blocks,
+                into: hall.into,
+                fall: Fall { turn: hall.now.axis * hall.now.turns, pull: hall.now.pull().length() },
+                pool: None,
+                rim_m: 0.0,
+                playing: &[],
+                room: Some(draw::RoomShot { kit, room: &h.room, def: &hall.def }),
+                clock: 0.0,
+                share: water.share.clamp(0.05, 1.0),
+                lamps: self.water_lamps(hall.middle()),
+                look: &water.file.look,
+                dt: water.dt,
+                part: *part,
+            };
+            let onto = draw::Onto {
+                eye,
+                scene: view,
+                beside: [&self.beside.motion_view, &self.beside.near_view],
+                depth: &self.depth_view,
+                far,
+                camera: &self.camera_bind_group,
+                textures: &|v| self.build_albedo_group_from_view(v, &self.albedo_sampler).colour,
+                timer: &|id| self.pass_timer(id),
+                fly_timer: self.compute_pass_timer("gpu.water_thrown"),
+            };
+            draw::draw(&self.device, &self.queue, &mut encoder, &made.kit, &made.bits, pictures, &water.copy, &shot, onto);
+            self.queue.submit([encoder.finish()]);
+        }
+        self.moving_water.rooms = rooms;
+    }
+}
+
+impl MovingWater {
+    /// The rooms in sight, the nearest first, each with its water: how far off, which, and the part of the picture it is in.
+    fn halls_seen(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, eye: &draw::Eye) -> Vec<(f32, usize, [u32; 4])> {
+        // Twice as wide cells as the design where a pool's are (Settings > Graphics > Effects).
+        let wider = (self.cell_m / 0.025).clamp(0.7, 4.0);
+        let Some(kit) = &self.room_kit else { return Vec::new() };
+        self.rooms.retain(|r| r.wider == wider && self.halls.iter().any(|h| h.id == r.id && Arc::ptr_eq(&h.def, &r.def)));
+        let mut seen: Vec<_> = (0..).zip(&self.halls).filter_map(|(n, h)| {
+            let far = h.middle().distance(eye.at);
+            Some((far, n, eye.sees(h.into, Vec3::ZERO, h.def.size()).filter(|_| far < ROOM_FAR_M)?))
+        }).collect();
+        seen.sort_by(|a, b| a.0.total_cmp(&b.0));
+        seen.truncate(1);
+        for (_, n, _) in &seen {
+            let h = &self.halls[*n];
+            if self.rooms.iter().all(|r| r.id != h.id) {
+                self.rooms.push(HallWater { id: h.id, def: h.def.clone(), wider, room: room::Room::new(device, queue, &kit.steps, &h.def, wider, &h.now), blocks: draw::Blocks::new(device) });
+            }
+        }
+        seen
     }
 }
 

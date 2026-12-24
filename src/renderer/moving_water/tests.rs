@@ -26,7 +26,7 @@ fn all() -> pieces::Pieces {
     pieces::Pieces::read(&Path::new(env!("HUMANITY_REPO_ROOT")).join("data"))
 }
 
-fn town() -> (Setup, fountain::Look) {
+pub(super) fn town() -> (Setup, fountain::Look) {
     let f = Fountains::parse(humanity_core::embedded_data::WATER_FOUNTAINS_RON).expect("the shipped file reads");
     (f.setups["town"].clone(), f.look)
 }
@@ -91,7 +91,7 @@ fn ask(gpu: &Gpu, fall: Fall, body: &str, answers: usize) -> Vec<[f32; 4]> {
     bytemuck::cast_slice(&read(gpu, &out)).to_vec()
 }
 
-fn read(gpu: &Gpu, from: &wgpu::Buffer) -> Vec<u8> {
+pub(super) fn read(gpu: &Gpu, from: &wgpu::Buffer) -> Vec<u8> {
     let to = gpu.device.create_buffer(&wgpu::BufferDescriptor { label: None, size: from.size(), usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ, mapped_at_creation: false });
     let mut enc = gpu.device.create_command_encoder(&Default::default());
     enc.copy_buffer_to_buffer(from, 0, &to, 0, from.size());
@@ -156,7 +156,7 @@ fn water_place(p: vec3<f32>) -> WaterPlace {
 
 /// The light a picture is taken in.
 #[derive(Clone, Copy)]
-struct Day {
+pub(super) struct Day {
     key: Vec3,
     key_way: Vec3,
     over: Vec3,
@@ -164,7 +164,7 @@ struct Day {
 }
 
 /// A box of one colour, from corner to corner.
-type Block = (Vec3, Vec3, Vec3);
+pub(super) type Block = (Vec3, Vec3, Vec3);
 
 /// Everything round the water: the rim and the floor of the basin, the nozzle, a post, hedges, two houses.
 fn blocks() -> Vec<Block> {
@@ -231,9 +231,9 @@ fn light_along(blocks: &[Block], day: &Day, from: Vec3, way: Vec3) -> (Vec3, f32
     (colour * (lit + round + lamps), t)
 }
 
-struct Studio {
-    gpu: Gpu,
-    kit: Kit,
+pub(super) struct Studio {
+    pub gpu: Gpu,
+    pub kit: Kit,
     bits: Bits,
     pieces: pieces::Pieces,
     camera_layout: wgpu::BindGroupLayout,
@@ -248,7 +248,7 @@ const DEPTH_FILL: &str = "
 ";
 
 impl Studio {
-    fn open(name: &'static str) -> Option<Self> {
+    pub fn open(name: &'static str) -> Option<Self> {
         let gpu = test_gpu::open(Ask::new(name))?;
         let device = &gpu.device;
         let camera_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: None, entries: &[pool::buffer_entry(0, wgpu::ShaderStages::VERTEX_FRAGMENT, wgpu::BufferBindingType::Uniform)] });
@@ -304,15 +304,35 @@ impl Studio {
     }
 
     /// The fountain from `at`, looking at `to`, `high` degrees from top to bottom, as light, dot by dot.
-    fn paint(&self, s: &Standing, f: &Fountain, look: &fountain::Look, day: &Day, (at, to, high): (Vec3, Vec3, f32), size: (u32, u32)) -> Vec<Vec3> {
+    fn paint(&self, s: &Standing, f: &Fountain, look: &fountain::Look, day: &Day, view: (Vec3, Vec3, f32), size: (u32, u32)) -> Vec<Vec3> {
+        let shot = Shot {
+            blocks: &s.blocks,
+            into: f.into,
+            fall: f.fall,
+            pool: s.pool.as_ref(),
+            rim_m: s.setup.rim_m(),
+            playing: &s.playback.playing,
+            room: None,
+            clock: s.playback.clock,
+            share: 1.0,
+            lamps: Vec::new(),
+            look,
+            dt: 1.0 / 60.0,
+            part: [0; 4],
+        };
+        self.paint_shot(shot, (s.lo, s.hi), &blocks(), day, view, size)
+    }
+
+    /// The same of any water that is all between `lo` and `hi`, among `blocks`. Its lamps and its part of the picture are filled in
+    /// here.
+    pub fn paint_shot(&self, mut shot: Shot<'_>, (lo, hi): (Vec3, Vec3), blocks: &[Block], day: &Day, (at, to, high): (Vec3, Vec3, f32), size: (u32, u32)) -> Vec<Vec3> {
         let (device, queue) = (&self.gpu.device, &self.gpu.queue);
         let view = glam::camera::rh::view::look_at_mat4(at, to, Vec3::Y);
         // Far and near changed over, the far plane so far off that depth is 0.05 / metres.
         let proj = glam::camera::rh::proj::directx::perspective(high.to_radians(), size.0 as f32 / size.1 as f32, 1.0e6, 0.05);
         let eye = Eye::new(at, view, proj, [0.0; 2], size);
-        let blocks = blocks();
         let rows: Vec<Vec<([f32; 4], f32)>> = std::thread::scope(|scope| {
-            let (blocks, eye) = (&blocks, &eye);
+            let eye = &eye;
             let workers: Vec<_> = (0..8)
                 .map(|w| {
                     scope.spawn(move || {
@@ -361,7 +381,7 @@ impl Studio {
         let row = |v: Vec3| v.extend(0.0).to_array();
         let under = Vec3::new(0.30, 0.29, 0.27) * (day.key * day.key_way.y.max(0.0) / std::f32::consts::PI + day.over * 0.9);
         let mut block: Vec<[f32; 4]> = [vp, vp].concat();
-        block.extend([row(at), [0.0; 4], [0.0; 4], [0.0, 1.0, 0.0, 1.0e6], [0.0, look.mirror_steps as f32, 0.0, 0.0], row(day.key), row(day.key_way), row(day.over), row(under)]);
+        block.extend([row(at), [0.0; 4], [0.0; 4], [0.0, 1.0, 0.0, 1.0e6], [0.0, shot.look.mirror_steps as f32, 0.0, 0.0], row(day.key), row(day.key_way), row(day.over), row(under)]);
         let block = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: None, contents: bytemuck::cast_slice(&block), usage: wgpu::BufferUsages::UNIFORM });
         let camera = device.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &self.camera_layout, entries: &[wgpu::BindGroupEntry { binding: 0, resource: block.as_entire_binding() }] });
         let sampler = device.create_sampler(&wgpu::SamplerDescriptor { mag_filter: wgpu::FilterMode::Linear, min_filter: wgpu::FilterMode::Linear, ..Default::default() });
@@ -379,21 +399,8 @@ impl Studio {
         let mut copy = SceneCopy::default();
         copy.fit(device, size);
         let pictures = Pictures::new(device, size);
-        let part = eye.sees(f.into, s.lo, s.hi).expect("it is in sight");
-        let shot = Shot {
-            blocks: &s.blocks,
-            into: f.into,
-            fall: f.fall,
-            pool: s.pool.as_ref(),
-            rim_m: s.setup.rim_m(),
-            playing: &s.playback.playing,
-            clock: s.playback.clock,
-            share: 1.0,
-            lamps: day.lamps.iter().flatten().map(|(at, light)| Lamp { at: *at, reach_m: 40.0, light: light.to_array() }).collect(),
-            look,
-            dt: 1.0 / 60.0,
-            part,
-        };
+        shot.part = eye.sees(shot.into, lo, hi).expect("it is in sight");
+        shot.lamps = day.lamps.iter().flatten().map(|(at, light)| Lamp { at: *at, reach_m: 40.0, light: light.to_array() }).collect();
         let onto = Onto {
             eye,
             scene: &scene_view,
@@ -428,7 +435,7 @@ fn a_fountain(runs: bool) -> Fountain {
     Fountain { id: 1, source: Source::Named("town".into()), size: 1.0, runs, into: Mat4::from_rotation_translation(Quat::IDENTITY, Vec3::ZERO), fall: ring() }
 }
 
-const NOON: Day = Day { key: Vec3::new(3.4, 3.2, 2.9), key_way: Vec3::new(0.55, 0.62, -0.56), over: Vec3::new(0.30, 0.40, 0.55), lamps: [None, None] };
+pub(super) const NOON: Day = Day { key: Vec3::new(3.4, 3.2, 2.9), key_way: Vec3::new(0.55, 0.62, -0.56), over: Vec3::new(0.30, 0.40, 0.55), lamps: [None, None] };
 
 #[test]
 fn thrown_water_makes_a_skin_and_drops_and_changes_only_the_picture_it_is_in() {
@@ -456,6 +463,19 @@ fn thrown_water_makes_a_skin_and_drops_and_changes_only_the_picture_it_is_in() {
     assert_eq!(apart(0, 40, 0, 40), 0.0, "it reached into the corner");
 }
 
+/// Write a picture into tests/snapshots. Four dots to one, as the anti-aliasing would.
+pub(super) fn save(big: &[Vec3], (w, h): (u32, u32), gain: f32, name: &str) {
+    let out = image::RgbImage::from_fn(w, h, |x, y| {
+        let c: Vec3 = [(0, 0), (1, 0), (0, 1), (1, 1)].iter().map(|(a, b)| big[((y * 2 + b) * w * 2 + x * 2 + a) as usize].min(Vec3::splat(20.0))).sum::<Vec3>() * 0.25 * gain;
+        image::Rgb(c.to_array().map(|v| {
+            let v = tone_curve(v);
+            ((if v <= 0.003_130_8 { v * 12.92 } else { 1.055 * v.powf(1.0 / 2.4) - 0.055 }) * 255.0).round() as u8
+        }))
+    });
+    std::fs::create_dir_all("tests/snapshots").expect("the folder");
+    out.save(format!("tests/snapshots/{name}.png")).expect("the picture is written");
+}
+
 /// The town square's fountain at noon against the light, close by where it lands, and at night under two lamps.
 #[test]
 #[ignore]
@@ -479,20 +499,11 @@ fn snapshot_fountain() {
     let near = (Vec3::new(-1.9, 1.15, 2.9), Vec3::new(0.05, 0.62, 0.85), 40.0);
     let over = (Vec3::new(-2.2, 2.6, 3.2), Vec3::new(0.0, 0.3, 0.6), 48.0);
     let mut shots = vec![("against_the_light", far, NOON), ("close", near, NOON), ("over", over, NOON), ("light_behind", near, behind), ("night", far, night), ("night_close", near, night)];
-    std::fs::create_dir_all("tests/snapshots").expect("the folder");
     let (w, h) = (960u32, 640u32);
     for (n, (name, view, day)) in shots.drain(..).enumerate() {
-        // Four dots to one, as the anti-aliasing would.
         let big = studio.paint(&s, &f, &look, &day, view, (w * 2, h * 2));
         let gain = if day.key == Vec3::ZERO { 1.6 } else { 0.62 };
-        let out = image::RgbImage::from_fn(w, h, |x, y| {
-            let c: Vec3 = [(0, 0), (1, 0), (0, 1), (1, 1)].iter().map(|(a, b)| big[((y * 2 + b) * w * 2 + x * 2 + a) as usize].min(Vec3::splat(20.0))).sum::<Vec3>() * 0.25 * gain;
-            image::Rgb(c.to_array().map(|v| {
-                let v = tone_curve(v);
-                ((if v <= 0.003_130_8 { v * 12.92 } else { 1.055 * v.powf(1.0 / 2.4) - 0.055 }) * 255.0).round() as u8
-            }))
-        });
-        out.save(format!("tests/snapshots/fountain_{}_{name}.png", n + 1)).expect("the picture is written");
+        save(&big, (w, h), gain, &format!("fountain_{}_{name}", n + 1));
         for _ in 0..7 {
             studio.step(&mut s, &f, &look, 1.0 / 60.0);
         }
