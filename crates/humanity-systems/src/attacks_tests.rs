@@ -31,6 +31,8 @@ mod held;
 mod watch;
 #[path = "attack_controls_tests.rs"]
 mod controls;
+#[path = "attack_growth_tests.rs"]
+mod growth;
 
 const DT: f32 = 1.0 / 20.0;
 const WALL_Z: f32 = 5.0;
@@ -111,6 +113,14 @@ fn jobs() -> attack_jobs::Jobs {
             (id: "net_start_clean", does: Restart(realistic), work_s: 2.0, what: "w", why: "w", did: "attack.job.net_start_did", practice: "cabinet_work.restart", clears: true, sound: none),
             (id: "net_keys", does: Restart(realistic), work_s: 1.0, what: "w", why: "w", practice: "cabinet_work.keys", sound: none),
             (id: "net_plug", does: Plug, work_s: 1.0, what: "w", why: "w", practice: "cabinet_work.unplug", pays: 15, sound: none),
+            (id: "scare_drier", does: Scare("drier"), work_s: 1.0, what: "w", why: "w", did: "attack.job.scare_drier_did", practice: "door_work.scare", sound: none),
+            (id: "scare_wet", does: Scare("water"), work_s: 1.0, what: "w", why: "w", practice: "door_work.scare", sound: none),
+            (id: "scare_light", does: Scare("floodlight"), work_s: 1.0, what: "w", why: "w", practice: "door_work.scare", sound: none),
+            (id: "mould_clear", does: Wipe(forgiving), work_s: 1.0, what: "w", why: "w", did: "attack.job.mould_did", practice: "mould_work.wipe", pays: 1, clears: true, sound: none),
+            (id: "mould_water", does: StopWater, work_s: 1.0, what: "w", why: "w", did: "attack.job.mould_water_did", practice: "mould_work.water", pays: 5, sound: none),
+            (id: "mould_dress", does: Dress, work_s: 1.0, what: "w", why: "w", practice: "mould_work.dress", sound: none),
+            (id: "mould_wash", does: Wipe(realistic), work_s: 1.0, what: "w", why: "w", practice: "mould_work.wipe", clears: true, sound: none),
+            (id: "mould_bag", does: Wipe(realistic), work_s: 1.0, what: "w", why: "w", did: "attack.job.mould_did", practice: "mould_work.wipe", pays: 1, sound: none),
         ],
     )"#,
     )
@@ -509,6 +519,7 @@ fn the_shipped_attacks_name_what_there_is() {
     let kinds = CreatureRegistry::from_csv(&read("creatures.csv")).unwrap();
     let parts = Parts::load(&data).expect("the parts read");
     let cabinets = attack_controls::Cabinets::from_ron(&read(attack_controls::FILE)).expect("the cabinets read");
+    let growths = Growths::from_ron(&read(attack_growth::FILE)).expect("the growths read");
     let en: serde_json::Value = serde_json::from_slice(&read("i18n/en.json")).unwrap();
     let said = |key: &str| key.split('.').try_fold(&en, |v, k| v.get(k)).is_some_and(|v| v.as_str().is_some_and(|w| !w.is_empty()));
     assert!(!s.attacks.is_empty());
@@ -517,6 +528,7 @@ fn the_shipped_attacks_name_what_there_is() {
             Comes::Kind(id) => (kinds.get(id).is_some(), said(&r.wants)),
             Comes::Family(id) => (parts.family(id).is_some(), r.wants.is_empty()),
             Comes::Controls(id) => (cabinets.get(id).is_some_and(|c| c.way == r.way), r.wants.is_empty()),
+            Comes::Growth(id) => (growths.get(id).is_some_and(|b| b.way == r.way && said(&b.place)), r.wants.is_empty()),
         };
         assert!(known, "{}: nobody is {:?}", r.id, r.comes);
         assert!(w.get(&r.way).is_some(), "{}: no way in {}", r.id, r.way);
@@ -539,7 +551,10 @@ fn the_shipped_attacks_name_what_there_is() {
             // Of the steps at a cabinet, the cable that stops it and the start that gets it clean.
             attack_jobs::Does::Unplug => true,
             attack_jobs::Does::Restart(_) => j.clears,
-            attack_jobs::Does::Mend(_) | attack_jobs::Does::Treat(..) | attack_jobs::Does::Clean(_) | attack_jobs::Does::LetIn | attack_jobs::Does::Plug => false,
+            // The water that lives on is stopped, and each patch counts once it is gone.
+            attack_jobs::Does::StopWater => true,
+            attack_jobs::Does::Wipe(mode) => jobs.wiping(mode).last() == Some(j),
+            attack_jobs::Does::Mend(_) | attack_jobs::Does::Treat(..) | attack_jobs::Does::Clean(_) | attack_jobs::Does::LetIn | attack_jobs::Does::Plug | attack_jobs::Does::Dress => false,
         };
         assert_eq!(said(&j.did), counted, "{}: its thanks", j.id);
         if let attack_jobs::Does::Treat(_, hurts) = &j.does {
@@ -560,6 +575,8 @@ fn the_shipped_attacks_name_what_there_is() {
     assert_eq!(pays(Fighting::Forgiving), pays(Fighting::Realistic), "a mended door pays the same in both modes");
     let pays = |mode| jobs.cleaning(mode).map(|j| j.pays).sum::<i64>();
     assert_eq!(pays(Fighting::Forgiving), pays(Fighting::Realistic), "and so does a nest");
+    let pays = |mode| jobs.wiping(mode).map(|j| j.pays).sum::<i64>();
+    assert_eq!(pays(Fighting::Forgiving), pays(Fighting::Realistic), "and a patch of what grows");
     // The setting says the hours the file holds.
     for (level, key) in [(Level::Drills, "attacks_drills"), (Level::Few, "attacks_few"), (Level::Normal, "attacks_normal")] {
         let (from, to) = s.levels[&level].every_h;

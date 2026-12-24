@@ -29,7 +29,8 @@
 //     comes           who: Family("animal_like") is each time another species of that family, made from the parts in
 //                     data/species/ (what it wants is then its own); Kind("hive_drone") is always that one, an id in
 //                     data/creatures.csv; Controls("market_cabinet") is nobody: something gets into the controls of the part of the ship
-//                     that hangs on that cabinet (data/attacks/cabinets.ron). That one has only a warning_s and an inside_s.
+//                     that hangs on that cabinet (data/attacks/cabinets.ron). That one has only a warning_s and an inside_s; and so has
+//                     Growth("yard_mould"), where something grows, each time another species (a row of data/attacks/growths.ron).
 //     way             where they try to get in: an id in data/attacks/ways_in.ron.
 //     most            the most bodies, however strong the defenders are.
 //     sign, wants     words (data/i18n/en.json): what is noticed first, and, for a Kind, what they are after.
@@ -114,6 +115,16 @@
             weight: 0.4,
             sign: "attack.sign.market_controls",
             warning_s: 180.0,
+            inside_s: 900.0,
+        ),
+        // A tank in a crate of salvage leaks, and something that came with it is growing in the wet.
+        (
+            id: "yard_mould",
+            comes: Growth("yard_mould"),
+            way: "mall_goods_door",
+            weight: 0.5,
+            sign: "attack.sign.yard_mould",
+            warning_s: 120.0,
             inside_s: 900.0,
         ),
     ],

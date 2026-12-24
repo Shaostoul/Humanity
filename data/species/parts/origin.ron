@@ -55,6 +55,11 @@
 //   runs_s     how long a machine can be out before its cells are empty, seconds. In the last quarter of it, it gets slower, and
 //              when they are empty it goes home.
 //   loot       what is left of one, as in data/creatures.csv: item:chance:from:to, with | between.
+//   spreads    it has no body, it grows (data/attacks/growths.ron): how often a full-grown patch makes another (every_s, seconds), how far off
+//              at the most (reach_m), and what share of them go after what lies behind the way in (seeks, 0 to 1).
+//   damp       and how damp it has to be for that, as the share of all the water the air can hold, 0 to 1.
+//   mat        and what a patch looks like: hair_m, how long its hairs are, and lump_m, how high its lumps, metres; rim, the colour of its
+//              edge, where it grows; and spots, how much of it is dark spots, 0 to 1. A kind that grows has all three of these.
 //
 // Its worlds are described by what they do to a body, and the numbers are judgement.
 (

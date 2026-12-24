@@ -10,6 +10,7 @@ use humanity_core::hot_reload::data_store::DataStore;
 use serde::{Deserialize, Serialize};
 
 use crate::attack_controls::{self, Cabinets};
+use crate::attack_growth::{self, Growths};
 use crate::attack_jobs::{self, Does, Fighting, Jobs, Target};
 use crate::attacks::{AttackGround, Attacks, Comes, Outcome, Schedule, Sound, Way, Ways, ME, SCHEDULE_KEY, WAYS_KEY};
 use crate::species::{self, Parts};
@@ -35,8 +36,17 @@ pub enum News {
     BackIn(String),
     /// Those it opened the door for are gone, and it is still in the controls behind that way in. `out`: with its cable out.
     StillIn { way: String, out: bool },
-    /// It is over, and how it ended.
-    Over { way: String, drill: bool, how: Outcome },
+    /// What grows has come through a way in, into the section behind it. Or its time is up, and the crew dry the place and clean it.
+    GotIn(String),
+    CrewDry(String),
+    /// It is over, and how it ended. `grew`: it was something that grows.
+    Over {
+        way: String,
+        drill: bool,
+        how: Outcome,
+        #[serde(default)]
+        grew: bool,
+    },
     /// You are marked out of a drill, for so many seconds.
     Out(f32),
     /// You have taken all you can in Peaceful, and rest for so many seconds.
@@ -58,14 +68,18 @@ pub fn tell(a: &mut Attacks, news: &News, world: &mut hecs::World, data: &DataSt
     let section = |id: &str| way(id).and_then(|w| w.section.as_ref()).map(|s| words::t_dyn(&s.place).to_string()).unwrap_or_default();
     // Words for where the cabinet of a way in's section stands.
     let cabinet = |w: Option<&Way>| data.get::<Cabinets>(attack_controls::KEY).and_then(|all| all.cabinets.iter().find(|c| w.is_some_and(|w| c.way == w.id))).map(|c| words::t_dyn(&c.place).to_string());
+    // Words for where something grows that started before a way in.
+    let bed = |id: &str| data.get::<Growths>(attack_growth::KEY).and_then(|all| all.growths.iter().find(|b| b.way == id)).map(|b| words::t_dyn(&b.place).to_string()).unwrap_or_default();
     let door = |w: &Way| data.get::<AttackGround>(AttackGround::KEY)?.at(w, w.door);
     let jobs = data.get::<Jobs>(attack_jobs::KEY);
     match news {
         News::Warned { row, way: id, drill, in_s } => {
             a.part_mut(ME).gave.clear();
             let sign = data.get::<Schedule>(SCHEDULE_KEY).and_then(|s| s.attacks.iter().find(|r| r.id == *row)).map(|r| words::t_dyn(&r.sign).to_string());
-            let controls = data.get::<Schedule>(SCHEDULE_KEY).is_some_and(|s| s.attacks.iter().any(|r| r.id == *row && matches!(r.comes, Comes::Controls(_))));
-            notices::world(data, if controls {
+            let comes = |what: fn(&Comes) -> bool| data.get::<Schedule>(SCHEDULE_KEY).is_some_and(|s| s.attacks.iter().any(|r| r.id == *row && what(&r.comes)));
+            notices::world(data, if comes(|c| matches!(c, Comes::Growth(_))) {
+                words::tf(if *drill { "attack.growth.drill_called" } else { "attack.growth.warned" }, &[("sign", &sign.unwrap_or_default()), ("place", &bed(id)), ("market", &section(id))])
+            } else if comes(|c| matches!(c, Comes::Controls(_))) {
                 let cabinet = cabinet(way(id)).unwrap_or_default();
                 words::tf(if *drill { "attack.controls.drill_called" } else { "attack.controls.warned" }, &[("sign", &sign.unwrap_or_default()), ("place", &section(id)), ("cabinet", &cabinet)])
             } else if *drill {
@@ -101,7 +115,22 @@ pub fn tell(a: &mut Attacks, news: &News, world: &mut hecs::World, data: &DataSt
             let key = if *out { "attack.controls.still_out" } else { "attack.controls.still_in" };
             notices::world(data, words::tf(key, &[("place", &section(id)), ("cabinet", &cabinet(way(id)).unwrap_or_default())]));
         }
-        News::Over { way: id, drill, how } => {
+        News::GotIn(id) => {
+            a.sounds.extend(way(id).and_then(door).map(|at| (Sound::Alarm, at)));
+            notices::world(data, words::tf("attack.growth.got_in", &[("place", &section(id))]));
+        }
+        News::CrewDry(id) => notices::world(data, words::tf("attack.growth.crew_dry", &[("place", &bed(id))])),
+        News::Over { way: id, drill, how, grew: true } => {
+            a.sounds.extend(way(id).and_then(door).map(|at| (Sound::AllClear, at)));
+            let key = match (drill, how) {
+                (true, Outcome::Cleared) => "attack.growth.drill_cleared",
+                (true, _) => "attack.growth.drill_not_cleared",
+                (false, Outcome::Cleared) => "attack.growth.cleared",
+                (false, _) => "attack.growth.crew_cleared",
+            };
+            notices::world(data, words::tf(key, &[("place", &bed(id))]));
+        }
+        News::Over { way: id, drill, how, .. } => {
             a.sounds.extend(way(id).and_then(door).map(|at| (Sound::AllClear, at)));
             let key = match (drill, how) {
                 (true, Outcome::Held) => "attack.drill_held",

@@ -192,6 +192,34 @@ pub struct Part {
     pub voice: Option<Calls>,
     #[serde(default)]
     pub loot: String,
+    #[serde(default)]
+    pub spreads: Option<Spreads>,
+    #[serde(default)]
+    pub damp: Option<f32>,
+    #[serde(default)]
+    pub mat: Option<Mat>,
+}
+
+/// How a kind that grows makes others beside each patch: how often, how far off at the most, and what share of them go after what lies behind
+/// the way in.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Spreads {
+    pub every_s: f32,
+    pub reach_m: f32,
+    pub seeks: f32,
+}
+
+/// What a patch of it looks like: how long its hairs are and how high its lumps, metres; the colour of its rim, where it grows; and how much of
+/// it is dark spots.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Mat {
+    pub hair_m: f32,
+    pub lump_m: f32,
+    pub rim: [f32; 3],
+    #[serde(default)]
+    pub spots: f32,
 }
 
 /// How one calls: which sounds it has, and the syllables of the name people give a kind after its call.
@@ -352,6 +380,12 @@ impl List {
                 "runs_s is the seconds it can be out for, above 0"
             } else if p.voice.as_ref().is_some_and(|v| v.sound.is_empty() || v.first.is_empty() || v.last.is_empty()) {
                 "its voice has no sound, or no syllables to begin or to end a name with"
+            } else if p.spreads.is_some_and(|s| !([s.every_s, s.reach_m].iter().all(|v| v.is_finite() && *v > 0.0) && (0.0..=1.0).contains(&s.seeks))) {
+                "every_s or reach_m of how it spreads is not above 0, or seeks is no share"
+            } else if p.damp.is_some_and(|d| !(d > 0.0 && d < 1.0)) {
+                "damp is a share of all the water the air can hold, between 0 and 1"
+            } else if p.mat.is_some_and(|m| ![m.hair_m, m.lump_m].iter().all(|v| (0.0..=0.1).contains(v)) || !(0.0..=1.0).contains(&m.spots)) {
+                "hair_m and lump_m are up to 0.1 metres, and spots is a share"
             } else {
                 continue;
             };
@@ -442,16 +476,17 @@ impl Parts {
         (sheet.kinds() >= 2).then_some(sheet)
     }
 
-    /// Everything about a species of these parts. None when none of them is a body, or none a weapon.
+    /// Everything about a species of these parts. None when it does not grow, and none of them is a body or none a weapon.
     fn sheet(&self, family: &Family, code: u32, had: &[(&str, &Part)], draws: &mut Draws) -> Option<Sheet> {
         let parts = || had.iter().map(|(_, p)| *p);
         let times = |of: fn(&Part) -> f64| parts().map(of).product::<f64>();
-        let (from, to) = parts().find_map(|p| p.mass_kg)?;
+        let grows = parts().find_map(|p| p.spreads).and_then(|s| Some(Grow { every_s: s.every_s, reach_m: s.reach_m, seeks: s.seeks, damp: parts().find_map(|p| p.damp)?, mat: parts().find_map(|p| p.mat)? }));
+        let (from, to) = parts().find_map(|p| p.mass_kg).or(grows.map(|_| (1.0, 1.0)))?;
         // One that leads them is heavier, and no heavier than such a body can be.
         let leads = parts().find_map(|p| p.leads);
         let to = leads.map_or(to, |by| (to / by).max(from));
-        let build = parts().find_map(|p| p.shape)?;
-        let weapon = parts().find_map(|p| p.strikes)?;
+        let build = parts().find_map(|p| p.shape).or(grows.map(|_| NO_BODY))?;
+        let weapon = parts().find_map(|p| p.strikes).or(grows.map(|_| NO_WEAPON))?;
         // Small ones as likely as large ones.
         let mass = round(from * det_math::powf(to / from, draws.below(1001) as f64 / 1000.0), 10.0);
         let colours: Vec<[f32; 3]> = parts().flat_map(|p| p.colours.iter().copied()).collect();
@@ -516,6 +551,7 @@ impl Parts {
             dreads: parts().find_map(|p| p.dreads.clone()),
             wants: parts().find_map(|p| p.wants.clone()),
             stays: parts().any(|p| p.stays),
+            grows,
             loot: parts().map(|p| p.loot.as_str()).filter(|l| !l.is_empty()).collect::<Vec<_>>().join("|"),
             shape,
             tint,
@@ -604,6 +640,10 @@ fn round(v: f64, to: f64) -> f64 {
     (v * to).round() / to
 }
 
+/// What stands for the body and the weapon of a kind that grows: nobody ever meets one that walks.
+const NO_BODY: Build = Build { pairs: 0, wide: 1.0, high: 0.1, long: 1.0, reach: 0.1, stands: 0.1 };
+const NO_WEAPON: Weapon = Weapon { blow: 0.0, door: 0.0, every_s: 1.0, leaves: Leaves::Nothing };
+
 /// The least share of the time a foot is down when no part says one, and the shortest its legs are, in body sizes.
 const LEAST_DOWN: f64 = 0.2;
 const LEAST_LEG: f64 = 0.1;
@@ -660,11 +700,24 @@ pub struct Sheet {
     /// Does it stay where nobody stops it (`attack_held`)?
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub stays: bool,
+    /// How it grows (`attack_growth`), in place of a body: its size, its speed and its blow are nothing then.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grows: Option<Grow>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub voice: Option<Voice>,
     pub loot: String,
     pub shape: Shape,
     pub tint: [f32; 3],
+}
+
+/// How a kind grows: what its parts say of how it spreads, how damp the air has to be for it, and what it looks like.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Grow {
+    pub every_s: f32,
+    pub reach_m: f32,
+    pub seeks: f32,
+    pub damp: f32,
+    pub mat: Mat,
 }
 
 /// The species a creature in the world is one of.

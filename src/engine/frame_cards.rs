@@ -553,10 +553,12 @@ pub(crate) fn run(state: &mut EngineState) {
                 })
             })
             .unwrap_or(false);
-        // Where a part of the ship is out of use nothing is sold, and the card says why (engine/attack_held.rs, engine/attack_controls.rs).
+        // Where a part of the ship is out of use nothing is sold, and the card says why (engine/attack_held.rs, engine/attack_controls.rs,
+        // engine/attack_growth.rs).
         if state.gui_state.build.machine_card_vendor {
             let at = state.gui_state.build.selected_machine.and_then(|i| state.gui_state.build.machine_labels.get(i)).map(|l| Vec3::new(l.pos.x, l.foot_y, l.pos.z));
-            if let Some(why) = at.and_then(|at| crate::engine::attack_held::closed_at(state, at).or_else(|| crate::engine::attack_controls::closed_at(state, at))) {
+            let why = |at| crate::engine::attack_held::closed_at(state, at).or_else(|| crate::engine::attack_controls::closed_at(state, at)).or_else(|| crate::engine::attack_growth::closed_at(state, at));
+            if let Some(why) = at.and_then(why) {
                 state.gui_state.build.machine_card_vendor = false;
                 state.gui_state.build.machine_card_note = Some(why);
             }

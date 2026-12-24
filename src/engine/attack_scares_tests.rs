@@ -45,9 +45,12 @@ fn a_person_works_each_of_them_aboard() {
     say(&mut s, r#"{"attack":"start:yard_crate"}"#);
     s.step_for(0.5);
     assert!(s.state.gui_state.world.attack.as_ref().is_some_and(|a| a.scare.as_ref().is_some_and(|v| v.is == ScareIs::Free)));
+    let for_these = attacks::with(&s.state.data_store, |a| all.over(a.now.as_ref().unwrap()).all(|o| o.damp >= 0.0));
+    assert_eq!(for_these, Some(true), "the drier is for what grows, and is not offered against these");
     let words = [("horn", "Sound the horn"), ("floodlight", "Switch on the floodlight"), ("water", "Turn on the water spray")];
-    // Those over the yard: those in the market are for when attackers have it (attack_held_tests.rs).
-    for one in all.scares.iter().filter(|s| !s.inside) {
+    // Those over the yard: those in the market are for when attackers have it (attack_held_tests.rs), and the drier is for what grows
+    // (attack_growth_tests.rs).
+    for one in all.scares.iter().filter(|s| !s.inside && s.damp >= 0.0) {
         let way = s.state.data_store.get::<Ways>(attacks::WAYS_KEY).unwrap().get(&one.way).unwrap().clone();
         let (stand, switch) = (ground.at(&way, one.stand).unwrap(), ground.at(&way, one.switch).unwrap());
         let eye = s.state.home_frame().to_render(stand + Vec3::Y * s.state.controller.eye_height());

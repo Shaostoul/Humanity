@@ -46,6 +46,10 @@
 //                       Restart(mode)       there, a step of starting it again from its clean copy, in this order.
 //                       Plug                there: the cable is in again, and it is over. On Realistic that can be done too
 //                                           soon, and what was in there is in there again.
+//                       Wipe(mode)          at a patch of what grows (attacks/growths.ron): a step of wiping it away, in this order. Where it
+//                                           is still damp enough for it, it comes back.
+//                       StopWater           where the water runs that it lives on, with Fighting on Realistic: it runs no more.
+//                       Dress               on Realistic: put on what is worn against it, once, before the first patch.
 //     work_s          seconds of work.
 //     what, why       words (data/i18n/en.json): what you do, and why it is done like that.
 //     did             words for the thanks at the end, with {{n}} for how many. Leave it out for a
@@ -56,14 +60,15 @@
 //     sparks          does it throw sparks?
 //     plate           does it put a steel plate on the torn frame? It is there from then on, until the
 //                     door is mended.
-//     clears          is nothing of the nest left to see once it is done? Of a cabinet: is this the step that starts it clean?
+//     clears          is nothing of the nest or the patch left to see once it is done? Of a cabinet: is this the step that starts it clean?
 //
 // The numbers are judgement, not measurements. The reasons in `why` for welding are how it is taught;
 // those for the hurt are from the first-aid guides in docs/user/skills/ (first_aid_until_help_arrives.md
 // and bleeding_and_wounds.md), which name their sources, and data/medical/wounds.ron; and those for clearing
 // a jam are the United States' rule for working on machines that could start (29 CFR 1910.147). The steps for a nest are
 // what the United States' health agency says about cleaning up after mice and rats, read on 2026-12-23
-// (https://www.cdc.gov/healthy-pets/rodent-control/clean-up.html). Keep it that way:
+// (https://www.cdc.gov/healthy-pets/rodent-control/clean-up.html), and those for what grows are what its environment agency says about mould,
+// read on the same day (https://www.epa.gov/mold/brief-guide-mold-moisture-and-your-home). Keep it that way:
 // somebody may do in life what they learned here.
 (
     helped_pays: 25,
@@ -459,6 +464,70 @@
             why: "attack.job.net_plug_why",
             practice: "cabinet_work.unplug",
             pays: 15,
+            sound: none,
+        ),
+        (
+            id: "scare_drier",
+            does: Scare("drier"),
+            work_s: 2.0,
+            what: "attack.job.scare_drier",
+            why: "attack.job.scare_drier_why",
+            did: "attack.job.scare_drier_did",
+            practice: "door_work.scare",
+            sound: none,
+        ),
+        // A patch of what grows. With Fighting on Forgiving wiping it away is one piece of work; on Realistic it is done as it is in life.
+        (
+            id: "mould_clear",
+            does: Wipe(forgiving),
+            work_s: 5.0,
+            what: "attack.job.mould_clear",
+            why: "attack.job.mould_clear_why",
+            did: "attack.job.mould_did",
+            practice: "mould_work.wipe",
+            pays: 1,
+            clears: true,
+            sound: none,
+        ),
+        (
+            id: "mould_water",
+            does: StopWater,
+            work_s: 6.0,
+            what: "attack.job.mould_water",
+            why: "attack.job.mould_water_why",
+            did: "attack.job.mould_water_did",
+            practice: "mould_work.water",
+            pays: 5,
+            sound: none,
+        ),
+        (
+            id: "mould_dress",
+            does: Dress,
+            work_s: 5.0,
+            what: "attack.job.mould_dress",
+            why: "attack.job.mould_dress_why",
+            practice: "mould_work.dress",
+            sound: none,
+        ),
+        (
+            id: "mould_wash",
+            does: Wipe(realistic),
+            work_s: 5.0,
+            what: "attack.job.mould_wash",
+            why: "attack.job.mould_wash_why",
+            practice: "mould_work.wipe",
+            clears: true,
+            sound: none,
+        ),
+        (
+            id: "mould_bag",
+            does: Wipe(realistic),
+            work_s: 3.0,
+            what: "attack.job.mould_bag",
+            why: "attack.job.mould_bag_why",
+            did: "attack.job.mould_did",
+            practice: "mould_work.wipe",
+            pays: 1,
             sound: none,
         ),
     ],

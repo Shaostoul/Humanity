@@ -1,0 +1,31 @@
+// HOW IT SPREADS (one of a species' parts; what each line means is in origin.ron): how often a full-grown patch makes another, and how far off.
+(
+    slot: "spreads",
+    families: ["fungus_like"],
+    parts: [
+        (
+            id: "puffs",
+            name: "puffs of dust",
+            nick: "puffer",
+            says: "It puffs out a fine dust, and whatever that settles on begins to grow. So the next patch can be anywhere.",
+            spreads: (every_s: 40.0, reach_m: 2.6, seeks: 0.1),
+            answers: [(kind: Hide, says: "Its dust does not go through a shut door. Go round by another one.")],
+        ),
+        (
+            id: "threads",
+            name: "threads",
+            nick: "creeper",
+            says: "It creeps outward in fine threads, always beside itself and always quickly.",
+            spreads: (every_s: 14.0, reach_m: 0.9, seeks: 0.15),
+            answers: [(kind: End, says: "It lies in one piece. Begin at its edge and work inward.")],
+        ),
+        (
+            id: "runners",
+            name: "runners",
+            nick: "runner",
+            says: "It sends out runners, and they make for wherever there is something to eat.",
+            spreads: (every_s: 24.0, reach_m: 1.3, seeks: 0.7),
+            answers: [(kind: Hide, says: "It makes for the goods door. Keep that shut, and go round by another one.")],
+        ),
+    ],
+)

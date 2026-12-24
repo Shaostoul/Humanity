@@ -1,0 +1,28 @@
+// WHAT IT CANNOT STAND BESIDES (one of a species' parts; what each line means is in origin.ron). `dreads` is an id in data/attacks/scares.ron.
+// Dry air ends every one of them; here is what ends it sooner.
+(
+    slot: "dreads",
+    families: ["fungus_like"],
+    learnt: Driven,
+    parts: [
+        (
+            id: "a_draught",
+            name: "a dry wind",
+            says: "It dries up from the outside in.",
+            dreads: "drier",
+            answers: [(kind: Place, says: "While the drier runs, it shrinks twice as fast.")],
+        ),
+        (
+            id: "daylight",
+            name: "bright light",
+            says: "It comes from where it is dark.",
+            dreads: "floodlight",
+            answers: [(kind: Place, says: "Where the floodlight falls it shrinks, however damp it is there.")],
+        ),
+        (
+            id: "only_dryness",
+            name: "nothing but dryness",
+            says: "Light means nothing to it, and nor does noise.",
+        ),
+    ],
+)

@@ -6351,6 +6351,11 @@ somewhere to nest keeps the provisions market when nobody of ours is left in it:
 with the Use key and take it back by a fight, or with the horn or the floodlight inside, or leave it to the crew, who have it back within two hours. Then the
 nests are cleaned away: one job (Forgiving), or the steps for a real nest with the reason for each (Realistic). Data:
 `data/attacks/ways_in.ron` (`section`, `watch`); code: `attack_held.rs` and `attack_watch.rs` in `crates/humanity-systems/src/`, `src/engine/attack_held.rs`.
+**Something that grows (2026-12-23, alien invasions rung 8d):** a tank in the mall's yard leaks, and patches of an unknown kind of mould spread over the floor
+there, a thousand times as fast as in life. Nobody can be hurt. Switch the drier on and wipe the patches away; wiped while it is still damp, they come back. On Realistic shut
+the tap first, then gloves, goggles and a mask, soap and water, and a bag. Keep the goods door shut, or it gets into the market. If nobody does it the crew do. A
+species each time: how it spreads, how much damp it lives on, what it dreads and which of five looks it has. Data: `data/attacks/growths.ron`,
+`data/species/families/fungus_like.ron`, `data/species/parts/fungus_*.ron`; code: `attack_growth.rs` in `crates/humanity-systems/src/` and in `src/engine/`.
 **Machines that walk (2026-12-23, alien invasions rung 8b):** the second family of species made from parts. Each is a hull on four beams, in steel plate, an open frame
 or fired tiles, with a ram or a cutting wheel. It runs on four cells that glow on its back and go dark one after another: slow in the last quarter, home
 with the last. Some came for batteries (the third mark in the yard), some follow the one with a mast, some are driven off by the horn or the water spray.

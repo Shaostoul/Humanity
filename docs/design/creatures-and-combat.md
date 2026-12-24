@@ -448,6 +448,14 @@ families can have a list each for one slot, or share one (`moves`).
 - **What is heard and seen of a blow** on it is by family: `heard_on` in `data/combat/hit_feel.ron`, `hit_on` in `data/effects_when.ron`. Crew who play one in
   a drill are flesh, and are heard and seen as that.
 
+### 2.17 Something that grows (2026-12-23, [alien-invasions.md](alien-invasions.md) rung 8d)
+
+`crates/humanity-systems/src/attack_growth.rs`. A schedule row with `comes: Growth("...")` has no bodies either: `Attack.growth` holds the patches (a place on the floor and
+a size), how damp the place is and whether the water runs. Its species is of a family whose parts have `spreads`, `damp` and `mat` instead of a body, and
+`Sheet.grows` is what they make together. Each step the damp goes towards what the water, the drier and the crew make of it, each patch grows or shrinks by it, and a ripe one makes another beside it,
+never through a wall (`CreatureGround`), a shut door or a machine. The jobs are rows of `jobs.ron` (`Wipe`, `StopWater`, `Dress`).
+`src/engine/attack_growth.rs` draws the patches and the puddle, puts the marks up and says what to do at one.
+
 ## 3. Data and modding
 
 `creatures.csv`, `wild_spawns.ron`, `equipment.csv` and `abilities.csv` all load through

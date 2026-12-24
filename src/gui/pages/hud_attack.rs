@@ -9,7 +9,7 @@ use egui::{CornerRadius, FontId, Painter, Pos2, Rect, Stroke, Vec2};
 use humanity_core::i18n::{t, tf};
 use humanity_systems::attacks::Stage;
 
-use crate::gui::areas::world::{AttackView, ControlsAre, ControlsView, JobView, ScareIs};
+use crate::gui::areas::world::{AttackView, ControlsAre, ControlsView, GrowthView, JobView, ScareIs};
 use crate::gui::theme::Theme;
 
 const WIDTH: f32 = 460.0;
@@ -31,6 +31,9 @@ const JOB_W: f32 = 380.0;
 pub(crate) fn lines(a: &AttackView) -> [String; 4] {
     if let Some(c) = &a.controls {
         return controls_lines(a, c);
+    }
+    if let Some(g) = &a.growth {
+        return growth_lines(a, g);
     }
     let who = |key: &'static str| tf(key, &[("who", &a.who), ("n", &a.about), ("place", &a.place), ("wants", &a.wants), ("percent", &((a.door * 100.0).ceil() as u32))]);
     let mut what = match a.stage {
@@ -120,6 +123,20 @@ pub(crate) fn lines(a: &AttackView) -> [String; 4] {
     if let Some(place) = &a.hurt_place {
         humanity_core::words::add_sentence(&mut choice, &tf("attack.card_hurt", &[("place", place), ("key", &a.key)]));
     }
+    let title = if a.drill {
+        "attack.title_drill"
+    } else if a.stage == Stage::Warning {
+        "attack.title_warning"
+    } else if a.stage == Stage::Held {
+        "attack.title_held"
+    } else {
+        "attack.title"
+    };
+    [tf(title, &[("place", &a.place)]), what, notes_line(a), choice]
+}
+
+/// What is known of their kind.
+fn notes_line(a: &AttackView) -> String {
     let mut known = String::new();
     if let Some(n) = &a.notes {
         if n.again {
@@ -136,16 +153,50 @@ pub(crate) fn lines(a: &AttackView) -> [String; 4] {
             humanity_core::words::add_sentence(&mut known, &tf("attack.notes_unknown", &[("n", &n.unknown)]));
         }
     }
-    let title = if a.drill {
-        "attack.title_drill"
-    } else if a.stage == Stage::Warning {
-        "attack.title_warning"
-    } else if a.stage == Stage::Held {
-        "attack.title_held"
-    } else {
-        "attack.title"
+    known
+}
+
+/// The same of something that grows: how much there is of it, whether the air is damp enough for it, and what ends it.
+fn growth_lines(a: &AttackView, g: &GrowthView) -> [String; 4] {
+    use humanity_core::words::add_sentence;
+    let time = time_left(a.left_s);
+    let crew = a.stage == Stage::Retreat;
+    let mut what = match a.stage {
+        Stage::Warning if a.drill => tf("attack.growth.card_warning_drill", &[("time", &time)]),
+        Stage::Warning => tf("attack.growth.card_warning", &[("sign", &a.sign), ("time", &time)]),
+        _ => String::new(),
     };
-    [tf(title, &[("place", &a.place)]), what, known, choice]
+    if crew {
+        add_sentence(&mut what, &tf("attack.growth.card_crew", &[("n", &g.patches)]));
+    } else {
+        add_sentence(&mut what, &tf(if g.grows { "attack.growth.card_grows" } else { "attack.growth.card_shrinks" }, &[("n", &g.patches), ("damp", &g.damp)]));
+    }
+    if let Some(place) = &g.got_in {
+        add_sentence(&mut what, &tf("attack.growth.card_in", &[("place", place)]));
+    }
+    match g.drier {
+        Some((left_s, true)) => add_sentence(&mut what, &tf("attack.growth.card_drier_on", &[("time", &time_left(left_s))])),
+        Some((_, false)) => add_sentence(&mut what, &tf("attack.scare_no_power", &[("name", &t("attack.scare.drier"))])),
+        None => {}
+    }
+    if g.sprayed {
+        add_sentence(&mut what, t("attack.growth.card_spray"));
+    }
+    let mut choice = String::new();
+    if !crew {
+        if let Some(least) = g.water {
+            add_sentence(&mut choice, &tf("attack.growth.card_water", &[("least", &least), ("key", &a.key)]));
+        }
+        if g.drier.is_none() {
+            add_sentence(&mut choice, t("attack.growth.card_drier"));
+        }
+        add_sentence(&mut choice, &tf("attack.growth.card_wipe", &[("key", &a.key)]));
+        if a.stage == Stage::Inside {
+            add_sentence(&mut choice, &tf(if a.drill { "attack.growth.card_ends_drill" } else { "attack.growth.card_ends" }, &[("time", &time)]));
+        }
+    }
+    add_sentence(&mut choice, t(if a.drill { "attack.growth.card_safe_drill" } else { "attack.growth.card_safe" }));
+    [tf(if a.drill { "attack.growth.title_drill" } else { "attack.growth.title" }, &[("place", &a.place)]), what, notes_line(a), choice]
 }
 
 /// The same of an attack that has nobody in it: how the cabinet stands, and the three things to do at it.
@@ -211,7 +262,7 @@ pub(crate) fn time_left(s: f32) -> String {
 /// Paint it, centred at the top, and say where it is, so that nothing else is drawn over it. `banner` says
 /// a notice's banner is up above it.
 pub(crate) fn paint(painter: &Painter, theme: &Theme, screen: Rect, a: &AttackView, banner: bool) -> Rect {
-    let edge = if a.stage == Stage::Warning || a.drill || a.controls.is_some() { theme.warning() } else { theme.danger() };
+    let edge = if a.stage == Stage::Warning || a.drill || a.nobody() { theme.warning() } else { theme.danger() };
     let width = WIDTH.min(screen.width() - 32.0).max(120.0);
     let inner = width - PAD * 2.0;
     let [title, what, known, choice] = lines(a);
@@ -273,6 +324,7 @@ pub(crate) mod tests {
             notes: None,
             controls: None,
             opened: None,
+            growth: None,
             key: "E".into(),
         }
     }
@@ -453,6 +505,35 @@ pub(crate) mod tests {
         }
         assert!(said(ControlsAre::In, Stage::Warning, false)[1].contains("Something is moving."), "what somebody noticed");
         assert!(!said(ControlsAre::In, Stage::Warning, true)[1].contains("Something is moving."), "in a drill nobody noticed anything");
+    }
+
+    /// SOMETHING THAT GROWS HAS A CARD OF ITS OWN TOO: how much there is of it, how damp it is and whether it grows; what ends it, the
+    /// water first where that has to be stopped; that it is in the market as well; and that it hurts nobody. The drier's switch is spoken of
+    /// until it runs, and what the crew do once they are at it.
+    #[test]
+    fn something_that_grows_has_a_card_of_its_own() {
+        let g = GrowthView { place: "the yard".into(), patches: 7, damp: 85, grows: true, got_in: None, water: None, sprayed: false, drier: None };
+        let said = |g: &GrowthView, stage: Stage, drill: bool| {
+            let l = lines(&AttackView { growth: Some(g.clone()), place: "the yard".into(), drill, scare: Some(ScareView { name: "The drier".into(), is: ScareIs::Free, left_s: 0.0 }), ..view(stage, 312.0) });
+            assert!(l[0].contains("the yard") && l[3].contains("hurts nobody"), "{l:?}");
+            assert_eq!((l[0].contains("Drill"), l[3].contains("practice")), (drill, drill), "{l:?}");
+            assert!(!l.iter().any(|l| ["{", "attack.", "Hive Drone", "the horn", "Settings"].iter().any(|w| l.contains(w))), "{l:?}");
+            l
+        };
+        for drill in [false, true] {
+            let l = said(&g, Stage::Inside, drill);
+            assert!(l[1].contains("Patches of it: 7. The air is 85% damp, and it grows.") && l[3].contains("The drier's switch") && l[3].contains("press E") && l[3].contains("5 min"), "{l:?}");
+            assert!(!l[3].contains("Water still runs"), "{l:?}");
+        }
+        assert!(said(&g, Stage::Warning, false)[1].contains("Something is moving.") && !said(&g, Stage::Warning, true)[1].contains("Something is moving."));
+        let l = said(&GrowthView { grows: false, damp: 45, drier: Some((61.0, true)), got_in: Some("the market".into()), ..g.clone() }, Stage::Inside, false);
+        assert!(l[1].contains("it shrinks") && l[1].contains("The drier runs for another") && l[1].contains("in the market too") && !l[3].contains("The drier's switch"), "{l:?}");
+        assert!(said(&GrowthView { drier: Some((61.0, false)), ..g.clone() }, Stage::Inside, false)[1].contains("no power"));
+        assert!(said(&GrowthView { sprayed: true, ..g.clone() }, Stage::Inside, false)[1].contains("water spray"));
+        let l = said(&GrowthView { water: Some(65), ..g.clone() }, Stage::Inside, false);
+        assert!(l[3].starts_with("Water still runs") && l[3].contains("65%"), "the water comes first: {l:?}");
+        let l = said(&g, Stage::Retreat, false);
+        assert!(l[1].contains("The crew have dried the air") && !l[3].contains("press"), "{l:?}");
     }
 
     /// WHAT CAN BE DONE WITHOUT FIGHTING IS SAID while there is time for it, with the person's own key,

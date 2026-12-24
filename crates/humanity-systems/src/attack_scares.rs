@@ -61,17 +61,25 @@ pub struct Scare {
     pub water: Option<String>,
     pub rests_w: f32,
     pub works_w: f32,
+    #[serde(default)]
+    pub damp: f32,
+    /// How long this one runs and rests, where that is not as long as the others.
+    #[serde(default)]
+    pub runs_s: Option<f32>,
+    #[serde(default)]
+    pub rests_s: Option<f32>,
 }
 
 impl Scares {
     /// They from their file's bytes. A number none could run with is refused with its row.
     pub fn from_ron(bytes: &[u8]) -> Result<Scares, String> {
-        let all: Scares = ron::from_str(std::str::from_utf8(bytes).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+        let all: Scares = crate::species::parse(bytes)?;
         let time = |v: f32| v.is_finite() && v > 0.0;
         if !(time(all.runs_s) && all.rests_s.is_finite() && all.rests_s >= 0.0 && all.enough > 0) {
             return Err(format!("runs_s, rests_s or enough is not a number to go by: {}, {}, {}", all.runs_s, all.rests_s, all.enough));
         }
-        match all.scares.iter().find(|s| !(time(s.reach_m) && time(s.every_s) && s.rests_w >= 0.0 && s.works_w >= 0.0)) {
+        let own = |s: &Scare| s.damp.is_finite() && s.runs_s.is_none_or(time) && s.rests_s.is_none_or(|v| v.is_finite() && v >= 0.0);
+        match all.scares.iter().find(|s| !(time(s.reach_m) && time(s.every_s) && s.rests_w >= 0.0 && s.works_w >= 0.0 && own(s))) {
             Some(s) => Err(format!("{} has a number that is not one: {s:?}", s.id)),
             None => Ok(all),
         }
@@ -82,6 +90,15 @@ impl Scares {
         self.scares.iter().filter(move |s| s.is_over(now))
     }
 
+    /// How long `id` runs once it is on, and how long it rests after that.
+    pub fn runs_s(&self, id: &str) -> f32 {
+        self.scares.iter().find(|s| s.id == id).and_then(|s| s.runs_s).unwrap_or(self.runs_s)
+    }
+
+    fn rests_s(&self, id: &str) -> f32 {
+        self.scares.iter().find(|s| s.id == id).and_then(|s| s.rests_s).unwrap_or(self.rests_s)
+    }
+
     /// And of those the one called `id`.
     pub fn here<'a>(&'a self, now: &Attack, id: &str) -> Option<&'a Scare> {
         self.scares.iter().find(|s| s.id == id && s.is_over(now))
@@ -90,7 +107,8 @@ impl Scares {
 
 impl Scare {
     fn is_over(&self, now: &Attack) -> bool {
-        self.way == now.way && self.inside == now.lost
+        // One that dries the air drives nobody off: it is only for what grows.
+        self.way == now.way && self.inside == now.lost && (self.damp >= 0.0 || now.growth.is_some())
     }
 }
 
@@ -120,7 +138,7 @@ impl ScaresNow {
     }
 
     /// Its clocks run on by `dt`. The one that has just stopped, if one has.
-    pub fn run_on(&mut self, rests_s: f32, dt: f32) -> Option<String> {
+    pub fn run_on(&mut self, all: &Scares, dt: f32) -> Option<String> {
         self.rest.retain(|_, left_s| {
             *left_s -= dt;
             *left_s > 0.0
@@ -134,7 +152,7 @@ impl ScaresNow {
             return None;
         }
         let id = std::mem::take(id);
-        self.rest.insert(id.clone(), rests_s);
+        self.rest.insert(id.clone(), all.rests_s(&id));
         (self.on, self.powered, self.drove) = (None, false, false);
         Some(id)
     }
@@ -146,7 +164,7 @@ pub(crate) fn step(now: &mut Attack, all: &Scares, place: impl Fn((f32, f32, f32
     if let Some(s) = now.scares.on.as_ref().and_then(|(id, _)| all.here(now, id)) {
         now.scares.powered = power(world, &s.machine, s.works_w);
     }
-    let stopped = now.scares.run_on(all.rests_s, dt);
+    let stopped = now.scares.run_on(all, dt);
     if let Some(s) = stopped.and_then(|id| all.here(now, &id)) {
         power(world, &s.machine, s.rests_w);
     }

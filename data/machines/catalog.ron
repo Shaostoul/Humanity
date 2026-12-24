@@ -626,6 +626,14 @@
             stats: [(kind: "power", value: "2 W off, 750 W on", status: "ok")],
             power: Some(Consumer(watts: 2.0, priority: 1)),
         ),
+        // It dries the air (data/attacks/growths.ron): what grows where it is damp shrinks away.
+        "guard_drier": (
+            shape: "box", size: (0.34, 0.44, 0.70), color: (0.70, 0.74, 0.77),
+            label: "Air drier",
+            category: "Defense",
+            stats: [(kind: "power", value: "2 W off, 2,400 W on", status: "ok")],
+            power: Some(Consumer(watts: 2.0, priority: 1)),
+        ),
         "food_mark": (
             shape: "box", size: (1.10, 0.012, 0.90), color: (0.80, 0.52, 0.18),
             label: "Mark for food, for attackers",
@@ -661,6 +669,12 @@
             label: "The water spray's switch",
             category: "Defense",
             stats: [(kind: "use", value: "turns on the spray over the goods door in an attack", status: "ok")],
+        ),
+        "drier_switch": (
+            shape: "box", size: (0.10, 0.28, 0.20), color: (0.70, 0.74, 0.77),
+            label: "The air drier's switch",
+            category: "Defense",
+            stats: [(kind: "use", value: "dries the air in the yard when something grows there", status: "ok")],
         ),
         "desk_monitor": (
             shape: "box",

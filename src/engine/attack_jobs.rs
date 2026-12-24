@@ -1,8 +1,8 @@
 //! THE JOBS OF AN ATTACK, ABOARD (alien invasions rungs 3a and 3b, 2026-12-22; docs/design/alien-invasions.md,
 //! sections 3.5 and 10). `humanity_systems::attack_jobs` knows what there is to do and does it; this
 //! is where a person meets it: standing at the inside of the door, at one of the hurt, at a guard gun's cabinet or at a switch by it and
-//! facing it, at a mark in the yard for what is put out for them, at a nest or a door of a part of the ship that is theirs, or at a
-//! cabinet that something is in
+//! facing it, at a mark in the yard for what is put out for them, at a nest or a door of a part of the ship that is theirs, at a
+//! cabinet that something is in, or at a patch of what grows
 //! (`frame`, once a frame), the Use key (`activate`), the braces across the door and the plate on its
 //! torn frame (`push_steel`), the sparks (`sparks`) and the hurt crew sitting where they were taken (`the_hurt`, `seated`).
 //!
@@ -51,6 +51,8 @@ const RING_UP_M: f32 = 1.65;
 
 /// What a cabinet says while somebody else is at the gun.
 const GUN_THEIRS: &str = "attack.gun_theirs";
+/// Why a patch of what grows is better left where it is for now: it would come back.
+const TOO_DAMP: &str = "attack.growth.too_damp";
 /// What a mark says to somebody who has nothing to put on it.
 const NO_GIFT: &str = "attack.gift_none";
 
@@ -98,7 +100,8 @@ pub(crate) fn frame(state: &mut EngineState) {
                 let gift = now.and_then(|now| crate::engine::attack_gifts::at_mark(state, now, ways, ground, person)).map(|(cos, id)| (cos, Target::Gift(id)));
                 let held = crate::engine::attack_held::at_hand(a, ways, ground, person);
                 let cabinet = crate::engine::attack_controls::at_hand(state, a, (all, ground.fighting), ways, ground, person);
-                gun.into_iter().chain(scare).chain(gift).chain(held).chain(cabinet).max_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, at)| at)
+                let grown = crate::engine::attack_growth::at_hand(state, a, (all, ground.fighting), ways, ground, person);
+                gun.into_iter().chain(scare).chain(gift).chain(held).chain(cabinet).chain(grown).max_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, at)| at)
             };
             let target = match (them, on_the_wall()) {
                 (Some(h), _) => Target::Hurt(h.name.clone()),
@@ -120,7 +123,9 @@ pub(crate) fn frame(state: &mut EngineState) {
                 return Some((target, false, NO_GIFT.to_string(), "attack.gift_none_why".to_string(), false, 0.0, 0.0));
             }
             let work = a.part(ME).work.as_ref().filter(|w| w.at == target && w.job == job.id);
-            Some((target, work.is_some(), job.what.clone(), job.why.clone(), job.sparks, work.map_or(0.0, |w| w.done_s), job.work_s))
+            let back = matches!(job.does, jobs::Does::Wipe(_)) && a.now.as_ref().is_some_and(humanity_systems::attack_growth::thrives);
+            let why = if back { TOO_DAMP.to_string() } else { job.why.clone() };
+            Some((target, work.is_some(), job.what.clone(), why, job.sparks, work.map_or(0.0, |w| w.done_s), job.work_s))
         })?
     });
     let at_work = view.as_ref().is_some_and(|v| v.1);
