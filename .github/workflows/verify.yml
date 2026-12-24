@@ -307,6 +307,7 @@ jobs:
               echo "tests: pieces of names (letters, digits, _ and :) with spaces between, or --crate <member>"; exit 1
             fi
             read -ra asked <<< "$TESTS"
+            asked+=(--verbose --nocapture)
           fi
           ( while true; do free -m | awk 'NR==2{print $3}' >> /tmp/mem.log; sleep 5; done ) &
           sampler=$!

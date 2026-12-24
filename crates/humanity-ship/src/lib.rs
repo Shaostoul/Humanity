@@ -202,6 +202,8 @@ pub mod zone_finder;
 #[cfg(test)]
 mod crossing_tests;
 #[cfg(test)]
+mod column_costs;
+#[cfg(test)]
 mod unread_file_tests;
 #[cfg(all(test, feature = "native"))]
 mod web_plan_tests;

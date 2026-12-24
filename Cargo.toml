@@ -608,6 +608,12 @@ debug = "line-tables-only"
 [profile.dev.package."*"]
 debug = false
 
+[profile.dev.package.humanity-ship]
+opt-level = 3
+
+[profile.dev.package.humanity-core]
+opt-level = 3
+
 [profile.dev.package.rav1d]
 opt-level = 3
 
