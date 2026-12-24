@@ -113,7 +113,7 @@ function UNDER_THE_TAB() {
     const e = n.parentElement;
     // Not the page's: the tab itself, the menus along the window's edges and what opens over a page.
     if (!n.data.trim() || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
-    if (e.closest('#page-guide-tab, .hub-nav, .hos-col, [class*="hos-corner"], .site-footer, dialog, [popover], [role="dialog"], script, style, noscript')) continue;
+    if (e.closest('#page-guide-tab, .hub-nav, .hos-col, [class*="hos-corner"], .site-footer, dialog, [popover], [role="dialog"], #hos-error-banner, script, style, noscript')) continue;
     // Words cut off by a box that scrolls sideways or hides what does not fit are not there to be covered.
     let end = Infinity;
     for (let b = e; b && b !== document.body; b = b.parentElement) if (getComputedStyle(b).overflowX !== 'visible') end = Math.min(end, b.getBoundingClientRect().right);
@@ -137,7 +137,8 @@ test('4. the tab covers no words, on any page that has a guide', { skip }, async
         const run = (fn, arg) => PW.run(browser.cdp, sessionId, fn, arg);
         await browser.cdp('Page.enable', {}, sessionId);
         await browser.cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false }, sessionId);
-        await browser.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.setItem('hos_page_guides', '{"${page}":false}')` }, sessionId);
+        // Folded, and with a key, as Chat sends a visitor with none to its read-only page.
+        await browser.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.setItem('hos_page_guides', '{"${page}":false}'); localStorage.setItem('humanity_key_backup', '{}')` }, sessionId);
         await browser.cdp('Page.navigate', { url: site + page }, sessionId);
         // Until the page says the same three times: its own words come after the menus.
         let words = null, same = 0;

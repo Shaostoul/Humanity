@@ -1,11 +1,10 @@
 /* page-guide.css: each page's guide on the page (/shared/page-guide.js; docs/design/page-guides.md,
-   2026-12-24), the web twin of the app's src/gui/widgets/page_guide.rs. page-guide.js says where it
-   stands (--guide-left, --guide-top, --guide-bottom) and :root[data-guide] how: strip, side, over or folded.
-   Theme variables only. */
+   2026-12-24), the web twin of the app's src/gui/widgets/page_guide.rs. page-guide.js says how it stands
+   (:root[data-guide]: strip, side, over or folded), where (--guide-left) and the sizes. Theme variables only. */
 
 .page-guide {
   position: fixed; z-index: var(--z-page); box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain;
-  left: var(--guide-left); top: var(--guide-top); bottom: var(--guide-bottom); width: var(--guide-width);
+  left: var(--guide-left); top: var(--hos-nav-h, 0px); bottom: var(--hos-bottom-h, 0px); width: var(--guide-width);
   padding: var(--card-padding) 0; color: var(--text-secondary); font-size: var(--text-base); line-height: 1.5;
 }
 .page-guide[hidden], .page-guide-tab[hidden] { display: none; }
@@ -20,13 +19,13 @@
 :root[data-guide="side"] .page-guide { padding-right: var(--page-margin); }
 
 /* A page with things side by side gives its guide the room. */
-:root[data-guide="side"][data-guide] body { padding-right: calc(var(--hos-side-r, 0px) + var(--guide-room)) !important; }
+:root[data-guide="side"][data-guide] body { padding-right: calc(var(--hos-side-r, 0px) + var(--guide-width) + var(--guide-gap)) !important; }
 
 /* Folded: a tab at the page's right edge, its word up along it, in a strip the page gives it. A page that is one
    column gives as much on its left, so its column stays in the middle; so does one with its guide over it. */
 .page-guide-tab {
   position: fixed; z-index: var(--z-page); box-sizing: border-box; display: grid; place-items: center;
-  right: var(--hos-side-r, 0px); top: calc(var(--guide-top) + var(--card-padding)); width: var(--guide-tab); padding: var(--space-md) 0;
+  right: var(--hos-side-r, 0px); top: calc(var(--hos-nav-h, 0px) + var(--card-padding)); width: var(--guide-tab); padding: var(--space-md) 0;
   background: var(--card-ground); border: var(--line); border-right: 0; border-radius: var(--radius) 0 0 var(--radius);
   color: var(--text-secondary); font: inherit; font-size: var(--text-sm); line-height: 1; cursor: pointer;
 }

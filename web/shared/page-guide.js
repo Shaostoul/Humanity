@@ -100,9 +100,9 @@
     for (const t of topics) {
       box.appendChild(el('h2', '', t.title));
       for (const p of t.body || []) {
+        // The one tag the topics have (scripts/tests/help-topics.test.js).
         const line = el('p');
-        // topics.json is this site's own file; its few tags are drawn as the help panel draws them.
-        line.innerHTML = p;
+        line.append(...p.split(/<\/?strong>/).map((words, i) => (i % 2 ? el('strong', '', words) : words)));
         box.appendChild(line);
       }
     }
@@ -125,16 +125,10 @@
     html.dataset.guide = seen.kind;
     tab.hidden = seen.kind !== 'folded';
     box.hidden = phone || !tab.hidden;
-    if (!phone) {
-      const nav = doc.querySelector('.hub-nav');
-      const top = nav ? nav.getBoundingClientRect().bottom : 0;
-      // What stands along the window's foot: the bottom two corners' bar, and the footer while it is open.
-      const below = Array.from(doc.querySelectorAll('.site-footer, #hos-corners-bottom')).filter((e) => e.offsetHeight && getComputedStyle(e).position === 'fixed');
-      const bottom = Math.max(0, ...below.map((e) => innerHeight - e.getBoundingClientRect().top));
-      const put = (e, all) => { for (const name in all) e.style.setProperty('--guide-' + name, all[name] + 'px'); };
-      for (const e of [tab, box]) put(e, { top: Math.max(0, top), bottom: bottom, left: seen.left || 0 });
-      put(html, { width: sizes.width, room: sizes.width + sizes.gap, tab: sizes.tab }); // the page's own room too
-    }
+    html.style.setProperty('--guide-left', (seen.left || 0) + 'px');
+    html.style.setProperty('--guide-width', sizes.width + 'px');
+    html.style.setProperty('--guide-gap', sizes.gap + 'px');
+    html.style.setProperty('--guide-tab', sizes.tab + 'px');
   }
   function again() {
     if (!queued) { queued = true; root.requestAnimationFrame(lay); }

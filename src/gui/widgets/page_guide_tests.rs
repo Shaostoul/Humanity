@@ -123,6 +123,8 @@ fn fresh(page: GuiPage, width: f32) -> Bench {
 }
 
 /// The list of one-column pages here is docs/PAGES.md's.
+///
+/// Seen red 2026-12-24 with Wallet taken out of `one_column`: "Wallet: one_column and docs/PAGES.md disagree".
 #[test]
 fn the_one_column_pages_are_the_listed_ones() {
     let doc = std::fs::read_to_string(concat!(env!("HUMANITY_REPO_ROOT"), "/docs/PAGES.md")).expect("docs/PAGES.md");
@@ -136,6 +138,9 @@ fn the_one_column_pages_are_the_listed_ones() {
 
 /// A ONE-COLUMN PAGE'S GUIDE STANDS RIGHT OF ITS COLUMN, inside the page's room, and folds to its tab in a
 /// window with no strip for it. The column is in the middle either way.
+///
+/// Seen red 2026-12-24 with the tab's strip on the right only: "at 1280 the column starts at 200, not 210: it is
+/// not in the middle".
 #[test]
 fn a_one_column_pages_guide_stands_in_the_empty_strip() {
     let half = crate::gui::theme::load_theme().column_width * 0.5;
@@ -155,6 +160,8 @@ fn a_one_column_pages_guide_stands_in_the_empty_strip() {
 
 /// A PAGE WITH THINGS SIDE BY SIDE GIVES ITS GUIDE A STRIP while it keeps the least width a page needs,
 /// and the pages the file names start folded.
+///
+/// Seen red 2026-12-24 with Chat out of the file's `start_folded`: "Chat at 2560", the guide, not the tab.
 #[test]
 fn a_wide_pages_guide_takes_a_side_strip_or_folds() {
     for (page, width, shows) in [
@@ -169,6 +176,8 @@ fn a_wide_pages_guide_takes_a_side_strip_or_folds() {
 
 /// FOLD LEAVES THE TAB AND THE TAB OPENS THE GUIDE AGAIN, with every top bar and beside both kinds of page, and
 /// the choice is kept for that page.
+///
+/// Seen red 2026-12-24 with every press kept as open: "Mission with Corners: after Fold", the guide still there.
 #[test]
 fn fold_leaves_the_tab_and_the_tab_opens_it_again() {
     for bar in [TopBar::Corners, TopBar::Rows, TopBar::Menu] {
@@ -189,6 +198,8 @@ fn fold_leaves_the_tab_and_the_tab_opens_it_again() {
 
 /// IN A SMALL WINDOW THE TAB OPENS THE GUIDE OVER THE PAGE, for that visit only: the page is not covered when
 /// the person comes back to it, and nothing is kept.
+///
+/// Seen red 2026-12-24 with the visit never ended: "the page is not covered when the person comes back".
 #[test]
 fn a_guide_opened_over_a_page_is_gone_when_the_person_comes_back() {
     let mut b = fresh(GuiPage::Mission, 1280.0);
@@ -204,6 +215,9 @@ fn a_guide_opened_over_a_page_is_gone_when_the_person_comes_back() {
 }
 
 /// THE TAB COVERS NO WORDS, on every page that has a guide, new and used, in a small window.
+///
+/// Seen red 2026-12-24 with the tab beside its strip, on the page: 11 lines, "Studio with nothing yet: Live on
+/// other sites" and "Maps with a used app: Click any planet, moon, or dwarf planet" among them.
 #[test]
 fn the_tab_covers_no_words_on_any_page() {
     let (mut bad, mut seen) = (Vec::new(), 0);
