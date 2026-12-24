@@ -135,7 +135,7 @@ pin `impostors` ("0", "1", "auto") is its red twin for the rigs.
    `a_drawn_picture_is_the_plant`, which bakes and draws a plant with the real shaders and holds
    each pixel to a ray cast at it: the first build's every test passed and it drew no far plant at
    all, which only the game showed.
-   **The copied homes' gardens hand over at 40 m** (built 2026-12-23, BUG-711): every home but the
+   **The copied homes' gardens hand over at 40 m** (built 2026-12-23, BUG-713): every home but the
    dozen drawn as themselves is a copy, the one across your street too, and its trees were these
    pictures at any distance, blocks from a few metres off. Within `COPY_PLANTS_M` its garden's far
    level stands there itself, beds' plants and all, laid on the home's own ground and turned over with
