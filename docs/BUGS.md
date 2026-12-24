@@ -11636,3 +11636,13 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Cause**: the limits of BUG-169 and BUG-650 counted requests, not bytes, and plain commit pages and compares had none.
 - **Fix**: `scripts/nginx/git.united-humanity.us.conf` now lets Forgejo answer only clone, fetch, the front page and what `just brief` reads; every other address is a 302 to GitHub. Applying, testing and undoing it: `docs/admin/forgejo-setup.md`.
 - **Checked live** right after: nine addresses answered as planned, `git ls-remote` and a real shallow clone work, and the server's load fell to about half a core. How much the mirror sends in a whole day is still to be read from the log of 24 December.
+
+## BUG-729: one infinite number from a changed game could cost the server its stored world (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: by a reviewer of the ring's floor step (Colony spaceship), reading the code. Nothing suggests anybody did it.
+- **Cause**: `handle_game_position_update` kept any number JSON can write. 1e39 is infinite as the 32 bits a rotation is kept in; the stored
+  world is JSON, which has no word for that and writes `null`, and the next start could not read the snapshot: the clock, the stores'
+  stock, the ship's holes and unsaved quest progress would begin afresh for everybody.
+- **Fix**: `finite_numbers` (`src/relay/handlers/msg_handlers.rs`) takes a place, a rotation or a speed only when every number of it is finite.
+- **Held by**: `only_finite_numbers_are_taken`.
+- **Still to do**: a stored world with one entry that cannot be read should lose that entry and not the rest.
