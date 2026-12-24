@@ -114,7 +114,8 @@ be, and which are a person's own), `data/gui/backgrounds/` (the patterns and the
     the shade a button takes under the pointer.
   - *Your own*: "Keep this look" puts the look of now under a name, and "Made by" if a person wants it. Each can be put
     on, copied, sent as a file, and removed by holding its button (on the website Space or Enter held does the same).
-  - *From someone else*: open a file, or paste one. It says whose it is, and puts it on at once; Undo goes back.
+  - *From someone else*: open a file, or paste one. It says whose it is, and puts it on at once; Undo goes back,
+    and drops every other change not saved (on the website: since the page was opened), as a ready-made look's hint says.
   - **A theme says only what differs** from the look the app comes with, or from the ready-made light one when its page
     is light, so words stay readable in a light theme that names a page and an accent and nothing more.
   - **What is a person's own is never in one:** the size of the words, the room between letters and lines, the size

@@ -452,7 +452,7 @@ Promise.all(['ranges', 'charts'].map(function (file) {
     var b = words('button', '', 'theme-tile'), look = dress(theme), box = words('span', '', 'theme-tile-box'), button = words('span', 'Aa', 'theme-tile-button'), quiet = words('span', 'Aa'); // i18n-exempt: letters to see the ink by, in every language
     b.type = 'button';
     b.setAttribute('aria-label', name);
-    b.setAttribute('data-tip-desc', t('theme_page.themes.tile_hint'));
+    b.setAttribute('data-tip-desc', t('theme_page.web.themes.tile_hint'));
     b.style.background = look.of('bg_panel');
     b.appendChild(words('strong', name)).style.color = look.of('text_primary');
     Object.assign(box.style, { background: look.of('bg_card'), border: Math.min(3, look.line) + 'px solid ' + look.of('border'), borderRadius: Math.min(12, look.of('border_radius')) + 'px' });
