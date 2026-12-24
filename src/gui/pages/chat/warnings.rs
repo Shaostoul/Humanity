@@ -65,7 +65,7 @@ pub(super) fn draw_under_message(
                 ui.set_max_width(panel_w);
                 Frame::NONE
                     .fill(theme.bg_card())
-                    .stroke(Stroke::new(theme.border_width, theme.warning()))
+                    .stroke(Stroke::new(crate::gui::theme::LINE, theme.warning()))
                     .corner_radius(CornerRadius::same(4))
                     .inner_margin(egui::Margin::same(8))
                     .show(ui, |ui| {

@@ -28,7 +28,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::thread::JoinHandle;
 
 use egui::{FallbackRequest, FontData, FontFamily, FontInsert, FontPriority, FontProvider, InsertFontFamily};
-use fontique::{Collection, CollectionOptions, FallbackKey, GenericFamily, Language, QueryFamily, QueryFont, QueryStatus, Script, SourceCache, SourceCacheOptions};
+use fontique::{Collection, CollectionOptions, FallbackKey, FontStyle, FontWeight, FontWidth, GenericFamily, Language, QueryFamily, QueryFont, QueryStatus, Script, SourceCache, SourceCacheOptions};
 
 /// The prefix of every face this provider installs (`system:Yu Gothic:0:0`).
 pub(crate) const NAME_PREFIX: &str = "system:";
@@ -70,6 +70,58 @@ impl SystemFonts {
         Self { state: SHARED.get_or_init(|| Arc::new(Mutex::new(start()))).clone() }
     }
 
+    /// The fonts installed on this computer, by name, A to Z.
+    pub(crate) fn names(&self) -> Vec<String> {
+        self.with_fonts(|fonts| {
+            // A name that starts with a dot is the system's own; one with @ is a font on its side.
+            let mut names: Vec<String> = fonts.collection.family_names().filter(|n| !n.starts_with(['.', '@'])).map(str::to_owned).collect();
+            names.sort_by_cached_key(|n| n.to_lowercase());
+            names.dedup();
+            Some(names)
+        })
+        .unwrap_or_default()
+    }
+
+    /// The weights the font called `name` comes in, lightest first (100 to 900). Empty: there is none here.
+    pub(crate) fn weights(&self, name: &str) -> Vec<f32> {
+        self.with_fonts(|fonts| {
+            let family = fonts.collection.family_by_name(name)?;
+            let mut all: Vec<f32> = Vec::new();
+            for font in family.fonts().iter().filter(|f| f.style() == FontStyle::Normal) {
+                match weight_axis(font) {
+                    Some(axis) => all.extend((1..=9).map(|w| w as f32 * 100.0).filter(|w| (axis.min..=axis.max).contains(w))),
+                    None => all.push(font.weight().value()),
+                }
+            }
+            all.sort_by(f32::total_cmp);
+            all.dedup();
+            Some(all)
+        })
+        .unwrap_or_default()
+    }
+
+    /// The upright face of the font called `name` nearest `weight`, ready to draw with. None when it is not
+    /// installed here, or draws pictures where the letters are (Wingdings), which nobody could read.
+    pub(crate) fn face(&self, name: &str, weight: f32) -> Option<FontData> {
+        use skrifa::MetadataProvider as _;
+        self.with_fonts(|fonts| {
+            let family = fonts.collection.family_by_name(name)?;
+            let font = family.match_font(FontWidth::NORMAL, FontStyle::Normal, FontWeight::new(weight), false)?;
+            let blob = font.load(Some(&mut fonts.source_cache))?;
+            if skrifa::FontRef::from_index(blob.as_ref(), font.index()).ok()?.charmap().is_symbol() {
+                log::warn!("[Fonts] {name:?} draws pictures, not letters: the words keep the app's own font");
+                return None;
+            }
+            let mut tweak = egui::FontTweak::default();
+            if let Some(axis) = weight_axis(font) {
+                tweak.coords.push(b"wght", weight.clamp(axis.min, axis.max));
+            }
+            let index = font.index();
+            let (bytes, _id) = blob.into_raw_parts();
+            Some(FontData::from_blob(bytes, index).tweak(tweak))
+        })
+    }
+
     /// Run `f` with the enumerated fonts, waiting for the enumeration if it is still running.
     /// `None` when it failed (its thread panicked): logged once, and nothing is found.
     fn with_fonts<R>(&self, f: impl FnOnce(&mut Enumerated) -> Option<R>) -> Option<R> {
@@ -89,6 +141,11 @@ impl SystemFonts {
             _ => None,
         }
     }
+}
+
+/// Where a font that holds every weight in one file keeps them.
+fn weight_axis(font: &fontique::FontInfo) -> Option<&fontique::AxisInfo> {
+    font.axes().iter().find(|a| a.tag.to_be_bytes() == *b"wght")
 }
 
 fn start() -> State {

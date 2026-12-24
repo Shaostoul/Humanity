@@ -45,7 +45,7 @@ test("the frame, the sizes and the columns are the app's, and nothing is bold", 
   assert.match(rule('.md-viewer h2', DOC), /font-size:var\(--text-xl\)/, 'font_size_heading');
   assert.match(rule('.md-viewer h3', DOC), /font-size:var\(--text-base\).*color:var\(--accent\)/, 'font_size_body, in the accent');
   assert.match(rule('.lib-section'), /font-size:var\(--text-base\); color:var\(--text\)/, 'a section: the body size');
-  assert.match(CSS, /\.lib-sec-body, \.lib-cat-docs \{[^}]*border-left:1px solid var\(--border\)/, "the line down what a shelf holds");
+  assert.match(CSS, /\.lib-sec-body, \.lib-cat-docs \{[^}]*border-left:var\(--line\)/, "the line down what a shelf holds");
   const own = CSS.replace(/--lib-cycle-[a-z]+: #[0-9a-f]{6};/g, '');
   assert.doesNotMatch(own, /#[0-9a-fA-F]{6}\b|rgba?\(/, 'theme tokens only, but for the cycle');
 });

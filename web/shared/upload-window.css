@@ -19,7 +19,7 @@
   width: min(680px, 100%);
   height: min(860px, 100%);
   background: var(--bg-card);
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: var(--radius-lg);
   overflow: hidden;
 }
@@ -27,12 +27,12 @@
   display: flex;
   justify-content: flex-end;
   padding: var(--space-xs) var(--space-sm);
-  border-bottom: 1px solid var(--border);
+  border-bottom: var(--line);
 }
 .hos-upload-window-close {
   background: transparent;
   color: var(--text);
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: var(--radius);
   padding: var(--space-xs) var(--space-md);
   font: inherit;

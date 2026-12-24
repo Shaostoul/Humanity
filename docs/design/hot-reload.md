@@ -224,7 +224,7 @@ change shows at the next start.
 | `data/audio/` loudness data (and the audio manager's own catalogue copy, used to match a file to its levels) | first use; every use with reuse off | `crates/humanity-core/src/audio/mod.rs:228` |
 | the registries: `items.csv`, `recipes.csv`, `plants.csv`, `status_effects.csv`, `skills/*`, `equipment.csv`, `creatures.csv`, `abilities.csv`, `entities/*.ron`, `blueprints/basic.ron`, `weather/events.ron`, `trade_goods.ron`, `vehicles/kits.ron`, `containers/*`, `food/item_profiles.ron`, `food_system.ron`, `environment/*.ron`, `garden/nutrients.ron`, `manufacturing.ron`, `crafting/tools.ron`, `quests/*.ron` (every file the load reports reading; Settings > Data says how many) | yes (2026-12-11) | all read again about 300 ms after a save; a saved file that does not read is refused, named on screen with the reason, and the game keeps what it had (`registry_reload.rs`, section 2). A value copied into a thing when it was made keeps the copy |
 | `data/i18n/*.json` (every word on screen) | no | the catalogue is a `OnceLock`, built once a run (`crates/humanity-core/src/i18n.rs:65`) |
-| `data/gui/theme.ron` | no, from a text editor | read at start (`engine_boot.rs:86`); Settings' theme editor changes it live and writes the file. Note `load_theme` and `Theme::save` look for `data/gui/theme.ron` under the working folder and the exe's folder, not the resolved data folder (`src/gui/theme.rs:722`, `:954`) |
+| `data/gui/theme.ron` | yes (2026-12-23) | the look changes on the next frame; a file that does not read is refused in the log and the look stays (`src/gui/theme/file.rs`). The Theme page changes it live and writes the file, and its own save is not taken for an edit |
 | `data/keymaps.ron` (the F1 key list) | no | read at start (`engine_boot.rs:118`) |
 | `data/laws/laws.json` | no | a `OnceLock` (`src/gui/laws.rs:177`) |
 | `data/particles.ron` | yes (2026-12-22) | every effect in the air changes when it is saved; a file that does not read is refused and named on screen, and an effect being changed on the effects row keeps those changes (`src/renderer/particle_defs.rs`) |
@@ -407,7 +407,7 @@ load runs on a worker thread and is swapped in when it arrives (section 2, step 
 
 One gate each, in the same style (read whole, refuse with words, keep what it had), in this order:
 `data/sounds.toml` (the engine's sound catalogue, `engine_boot.rs:291`), `data/particles.ron` (done 2026-12-22),
-`data/keymaps.ron`, `data/gui/theme.ron` from a text editor, `data/laws/laws.json`,
+`data/keymaps.ron`, `data/laws/laws.json`,
 `data/gui/garment_textures.json`, then the words (`data/i18n/*.json`: the catalogue is a `OnceLock`
 and `t()` hands out `&'static str`, so it needs its own design before it can be swapped). The game.csv
 rows with no reader get readers or leave the file (section 6).

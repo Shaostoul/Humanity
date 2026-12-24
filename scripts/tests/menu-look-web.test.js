@@ -14,7 +14,7 @@
 //  2. Every chapter heading is the heading size over a 3 px line in its colour, and every category
 //     of the website's nav tree carries its colour (navigation.json's nav_cat_*, defined in
 //     theme.css), which menu-app.js sets on its chapter.
-//  3. The shared choice rows (theme.css .hos-option, the Menu and Settings > Appearance) are the
+//  3. The shared choice rows (theme.css .hos-option, the Menu and Theme > Menu and corners) are the
 //     app's big radio rows: a drawn ring, the words at the heading size in the regular weight.
 //
 // HOS_WEB_DIR points the web checks at another copy of web/ (used to see each one red).
@@ -82,7 +82,7 @@ test("the shared choice rows are the app's big radio rows", () => {
   assert.match(rule(THEME, '.hos-option input:checked') || '', /border-color:\s*var\(--accent\)/, 'the accent when chosen');
   const words = rule(THEME, '.hos-option strong') || '';
   assert.match(words, /font-size:\s*var\(--text-xl\)/, 'the words at the heading size');
-  assert.match(words, /font-weight:\s*400/, 'in the regular weight');
+  assert.match(words, /font-weight:\s*var\(--text-weight\)/, 'in the regular weight');
   const chosen = rule(THEME, '.hos-option:has(input:checked)') || '';
   assert.match(chosen, /inset 4px 0 0 var\(--accent\)/, 'the chosen row with its accent bar');
   assert.match(chosen, /color-mix\(in srgb-linear, var\(--accent\) 16%/, 'and its tint mixed in linear light');

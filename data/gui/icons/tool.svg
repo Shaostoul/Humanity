@@ -1,0 +1,6 @@
+<!-- A screwdriver. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M7,35 L19,23 L25,29 L13,41 A4.24,4.24 0 0 1 7,35 Z"/>
+  <line x1="22" y1="26" x2="36" y2="12"/>
+  <path d="M34,10 L39,5 L43,9 L38,14 Z" fill="currentColor"/>
+</svg>

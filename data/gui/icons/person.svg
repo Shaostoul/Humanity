@@ -1,0 +1,5 @@
+<!-- A head and shoulders, filled: the outlined one is `profile`. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="24" cy="15" r="8.5" fill="currentColor"/>
+  <path d="M8,41 C8,32 15,28.5 24,28.5 C33,28.5 40,32 40,41 Z" fill="currentColor"/>
+</svg>

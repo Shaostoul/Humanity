@@ -116,7 +116,7 @@ async function maybeShowPrivacyTierModal() {
   overlay.id = 'privacy-tier-modal';
   overlay.style.cssText = 'position:fixed;inset:0;z-index:var(--z-shade);background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;padding:16px;';
   const cards = tiers.map((t) => `
-    <label class="privacy-tier-card" data-tier="${esc(t.id)}" style="display:block;border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer;background:var(--bg-secondary);">
+    <label class="privacy-tier-card" data-tier="${esc(t.id)}" style="display:block;border:var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer;background:var(--bg-secondary);">
       <div style="display:flex;align-items:center;gap:8px;">
         <input type="radio" name="privacy-tier" value="${esc(t.id)}"${t.id === defaultTier ? ' checked' : ''}>
         <span style="font-weight:700;">${esc(tierWords(t.name))}</span>
@@ -125,7 +125,7 @@ async function maybeShowPrivacyTierModal() {
       <div style="margin:4px 0 0 24px;color:var(--text-muted);font-size:0.78rem;line-height:1.4;">${esc(tierWords(t.description))}</div>
     </label>`).join('');
   overlay.innerHTML = `
-    <div style="max-width:520px;width:100%;max-height:90vh;overflow-y:auto;background:var(--bg-primary);border:1px solid var(--border);border-radius:12px;padding:18px;">
+    <div style="max-width:520px;width:100%;max-height:90vh;overflow-y:auto;background:var(--bg-primary);border:var(--line);border-radius:12px;padding:18px;">
       <h2 style="margin:0 0 6px;font-size:1.05rem;">${esc(tierWords('privacy.modal_title'))}</h2>
       <p style="margin:0 0 12px;color:var(--text-muted);font-size:0.8rem;line-height:1.45;">
         ${esc(privacyExplanationText())}
@@ -767,7 +767,7 @@ function contactRequestsSidebarHtml() {
   const store = reachStore();
   const list = store ? store.contactRequestList() : [];
   if (!list.length) return '';
-  return '<div class="dm-requests" style="border-bottom:1px solid var(--border);padding-bottom:var(--space-xs);margin-bottom:var(--space-xs);">'
+  return '<div class="dm-requests" style="border-bottom:var(--line);padding-bottom:var(--space-xs);margin-bottom:var(--space-xs);">'
     + '<div style="font-size:0.6rem;color:var(--text-muted);font-weight:600;letter-spacing:0.05em;padding:var(--space-sm) var(--space-md) 0;">' + reachEsc(i18n.t('chat.safety.requests_caps')) + '</div>'
     + contactRequestsHtml(list, { compact: true })
     + '</div>';
@@ -872,10 +872,10 @@ function safetyPanelHtml(model) {
     html += `<p class="safety-waiting" style="${SAFETY_NOTE}">${reachEsc(i18n.t('chat.safety.reach_waiting'))}</p>`;
   }
   for (const row of model.rows) {
-    html += `<div class="safety-row" data-kind="${row.kind}" style="padding:var(--space-sm) 0;border-top:1px solid var(--border);">`
+    html += `<div class="safety-row" data-kind="${row.kind}" style="padding:var(--space-sm) 0;border-top:var(--line);">`
       + '<div style="display:flex;align-items:center;justify-content:space-between;gap:var(--space-sm);">'
       + `<span style="font-weight:600;color:var(--text);">${reachEsc(row.label)}</span>`
-      + `<select data-reach-kind="${row.kind}" aria-label="${reachEsc(i18n.t('chat.safety.reach_kind', { kind: row.label }))}"${row.disabled ? ' disabled' : ''} style="background:var(--bg-input);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-sm);padding:var(--space-xs);">`
+      + `<select data-reach-kind="${row.kind}" aria-label="${reachEsc(i18n.t('chat.safety.reach_kind', { kind: row.label }))}"${row.disabled ? ' disabled' : ''} style="background:var(--bg-input);color:var(--text);border:var(--line);border-radius:var(--radius-sm);padding:var(--space-xs);">`
       + row.options.map((o) => `<option value="${o.value}"${o.value === row.audience ? ' selected' : ''}>${reachEsc(o.label)}</option>`).join('')
       + '</select></div>'
       + `<div class="safety-explain" style="${SAFETY_NOTE}margin-top:var(--space-xs);">${reachEsc(row.explain)}${row.saving ? ' ' + reachEsc(i18n.t('chat.safety.saving')) : ''}</div>`
@@ -889,7 +889,7 @@ function safetyPanelHtml(model) {
     + `<p class="safety-ticks-use" style="${SAFETY_NOTE}">${reachEsc(model.ticksInUse)}</p>`;
   if (model.chosen.length) {
     html += model.chosen.map((c) =>
-      `<div class="safety-chosen" data-chosen-key="${reachEsc(c.key)}" style="display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-xs) var(--space-md);padding:var(--space-xs) 0;border-top:1px solid var(--border);">`
+      `<div class="safety-chosen" data-chosen-key="${reachEsc(c.key)}" style="display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-xs) var(--space-md);padding:var(--space-xs) 0;border-top:var(--line);">`
       + `<span style="flex:1 1 8rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);">${reachEsc(c.name)}`
       + (c.updating ? ` <span style="color:var(--text-muted);font-size:var(--text-sm);">${reachEsc(i18n.t('chat.safety.updating_pass'))}</span>` : '')
       + '</span>'
@@ -1135,7 +1135,7 @@ function drawFilesInMessages(box) {
     const sel = document.createElement('select');
     sel.dataset.filesSetting = name;
     sel.setAttribute('aria-label', label);
-    sel.style.cssText = 'background:var(--bg-input);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-sm);padding:var(--space-xs);';
+    sel.style.cssText = 'background:var(--bg-input);color:var(--text);border:var(--line);border-radius:var(--radius-sm);padding:var(--space-xs);';
     for (const c of choices) {
       const opt = document.createElement('option');
       opt.value = c;
@@ -1147,7 +1147,7 @@ function drawFilesInMessages(box) {
     return sel;
   };
   const row = (label, control, explain) => {
-    const r = mk('div', 'padding:var(--space-sm) 0;border-top:1px solid var(--border);');
+    const r = mk('div', 'padding:var(--space-sm) 0;border-top:var(--line);');
     r.className = 'safety-files-row';
     const top = mk('div', 'display:flex;align-items:center;justify-content:space-between;gap:var(--space-sm);');
     top.appendChild(mk('span', 'font-weight:600;color:var(--text);', label));
@@ -1238,7 +1238,7 @@ function drawCallConnection(box) {
   if (prot && W.protected_line) box.appendChild(mk('p', SAFETY_NOTE, W.protected_line));
   for (const m of C.MODES) {
     const mw = C.modeWords(W, m);
-    const r = mk('div', 'padding:var(--space-sm) 0;border-top:1px solid var(--border);');
+    const r = mk('div', 'padding:var(--space-sm) 0;border-top:var(--line);');
     r.className = 'safety-calls-row';
     const label = mk('label', 'display:flex;align-items:center;gap:var(--space-sm);font-weight:600;color:var(--text);cursor:pointer;');
     const radio = document.createElement('input');
@@ -1264,7 +1264,7 @@ function drawCallConnection(box) {
     const sel = document.createElement('select');
     sel.dataset.callPublicStun = '1';
     sel.setAttribute('aria-label', W.public_stun_label || i18n.t('settings.calls.which_service'));
-    sel.style.cssText = 'background:var(--bg-input);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-sm);padding:var(--space-xs);';
+    sel.style.cssText = 'background:var(--bg-input);color:var(--text);border:var(--line);border-radius:var(--radius-sm);padding:var(--space-xs);';
     for (const s of services) {
       const opt = document.createElement('option');
       opt.value = s.id;
@@ -1274,7 +1274,7 @@ function drawCallConnection(box) {
     }
     if (picked) sel.value = picked.id;
     sel.onchange = () => chooseCallConnection({ publicStun: sel.value });
-    const r = mk('div', 'display:flex;align-items:center;justify-content:space-between;gap:var(--space-sm);padding:var(--space-sm) 0;border-top:1px solid var(--border);');
+    const r = mk('div', 'display:flex;align-items:center;justify-content:space-between;gap:var(--space-sm);padding:var(--space-sm) 0;border-top:var(--line);');
     r.appendChild(mk('span', 'font-weight:600;color:var(--text);', W.public_stun_label || i18n.t('settings.calls.which_service')));
     r.appendChild(sel);
     box.appendChild(r);

@@ -104,7 +104,7 @@ that caused it):
 | `snapshot_recipe_lint` | `just snapshot <name>` could report a page it did not render |
 | `terminology_lint` | the retired account words ("seed phrase", "no account") or the old Media page's action words appear in anything people read |
 | `text_cut_lint` | text is sliced by bytes where a character may straddle the cut, which panics (BUG-340) |
-| `theme_editor_coverage` | a colour token in `src/gui/theme.rs` has no editable row in Settings > Appearance |
+| `theme_editor_coverage` | a colour token in `src/gui/theme.rs` has no editable row on the Theme page (`src/gui/pages/theme_page/`) |
 | `theme_token_lint` | a hardcoded colour appears under `src/gui/` or `src/renderer/`; add a token to `data/gui/theme.ron` and an accessor in `theme.rs`, never an entry in `LEGACY_OFFENDERS` |
 | `tone_curve_lint` | the scene's tone curve is written a second time, or a shader that draws the scene applies it, so display colours would mix with light |
 | `touch_widgets_lint` | egui's own 16-point small button is used outside the touch module; pages use `widgets::touch::small_button` |

@@ -135,7 +135,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
     let input_bar = ui.scope_builder(egui::UiBuilder::new().max_rect(input_rect), |ui| {
         Frame::NONE
             .fill(theme.bg_sidebar_dark())
-            // Top and bottom padding from the theme's smallest spacing (Settings > Widgets,
+            // Top and bottom padding from the theme's smallest spacing (Theme > Buttons and sizes,
             // `spacing_xs`, 2 px by default), so the box sits a hair above the window's bottom
             // edge and under the bar's top line rather than 8 px off each (operator, 2026-10-14).
             .inner_margin(egui::Margin::symmetric(16, bar_pad_v as i8))

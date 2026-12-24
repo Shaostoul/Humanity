@@ -156,9 +156,9 @@ test('the Widget Playground shows every shared widget, with the shared buttons a
   assert.ok(/<script src="\/shared\/widgets\.js\?v=\d+"><\/script>/.test(page), 'it loads shared/widgets.js');
   assert.ok(!/wg-btn|wg-toggle|class="track"/.test(page), 'its own buttons and slide switch are gone (the app has no slide switch)');
   for (const kind of ['primary', 'secondary', 'ghost', 'danger']) {
-    assert.ok(page.includes('class="hos-button ' + kind + '" data-i18n="settings.widgets.bench_' + kind + '"'), 'the ' + kind + " button is the shared one, in the app's bench words");
+    assert.ok(page.includes('class="hos-button ' + kind + '" data-i18n="theme_page.controls.bench_' + kind + '"'), 'the ' + kind + " button is the shared one, in the app's bench words");
   }
-  assert.ok(/<label class="hos-toggle"><span data-i18n="settings\.widgets\.bench_sample_toggle">[^<]*<\/span><input type="checkbox" class="hos-check"/.test(page), "the toggle is the app's: its words, then a check box");
+  assert.ok(/<label class="hos-toggle"><span data-i18n="theme_page\.controls\.bench_sample_toggle">[^<]*<\/span><input type="checkbox" class="hos-check"/.test(page), "the toggle is the app's: its words, then a check box");
 });
 
 test('no shared or chat stylesheet takes a variable that nothing on the website defines', () => {

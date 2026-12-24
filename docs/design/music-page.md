@@ -711,8 +711,8 @@ Every button is an ICON drawn as vector shapes in the theme's colours (`widgets/
 play, pause, previous, next, shuffle, repeat, repeat one, the list, the heart, the speaker), with its
 name and what it does in words by key as its hint, and the name as its accessible name (the a11y
 walk), so a screen reader hears "Next" and a pointer resting on it reads "Next: plays the next item
-in Up next, or the station when Up next is empty." The website draws the same icons as inline SVG of
-its own, each button with an `aria-label`.
+in Up next, or the station when Up next is empty." Both apps draw the files of `data/gui/icons/`
+(since 2026-12-23; before it each had a drawing of its own), each button with its name.
 
 **The compact bar elsewhere: rung 2.** While music plays, every other app page gets a one-row bar
 along its bottom (Previous, Play or Pause, Next, what plays, and a button to the Music page), hidden on
@@ -873,8 +873,8 @@ As built on the recommendation; none has been answered otherwise.
 Sections 28.2, 28.3, 28.5, 28.6 and the Now playing half of 28.7 are built as written there. In the code:
 `Item` and `Queue` in `queue.rs`; `danger_now` and `danger_choice` in `src/engine/music.rs` (danger is the
 lowest intensity band that names a mood, held with the bands' hysteresis); `TransportIcon` and
-`IconButton` in `src/gui/widgets/transport_icons.rs`, whose twin on the website is
-`web/shared/transport-icons.js`. The seek bar's arrow keys move five seconds while it has the keyboard, and
+`IconButton` in `src/gui/widgets/transport_icons.rs`; the website's buttons take the same files
+through `hosIcon` (`web/shared/icons.js`). The seek bar's arrow keys move five seconds while it has the keyboard, and
 the speaker silences the Music Volume and brings it back to where it was.
 
 **Known limits, for rung 2:** Like on a written piece waits for playlists (the heart is greyed with the

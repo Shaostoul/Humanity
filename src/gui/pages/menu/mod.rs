@@ -41,13 +41,14 @@
 //! needs).
 
 pub mod bar;
+pub mod bell;
 pub mod clock;
 pub mod corners;
 pub mod crumbs;
 pub mod door;
 pub mod language_button;
 pub mod prefs;
-// The strip across a page other pages are folded into (13.23, 2026-12-21).
+// The pages folded together, as tabs in the top bar or a strip under it (13.23, 13.28).
 pub mod parts_strip;
 // A corner's pages as buttons (13.22, 2026-12-21).
 pub mod realm_buttons;
@@ -335,10 +336,9 @@ fn realm_chapters(ui: &mut egui::Ui, theme: &Theme, mode: NavDisplayMode, menu: 
 /// the Menu page (13.6); with the corners chosen its list opens under the four realms as buttons in the
 /// corners' order, two by two: Life top left, System top right, Play bottom left, Society bottom right
 /// (the data's corners, so a moved corner moves its button). Each is its realm's colour with its icon
-/// and word in the corners' white ink, the icon on the side its corner stands, at the screen's edge;
-/// the realm listed is lit (full colour, its word underlined, a white outline), the others dimmed as
-/// unlit corners are (corners.rs `DIM`); under the pointer or the keyboard, full colour and the hover
-/// outline. A finger and a quarter tall, half the width each. Returns the realm pressed.
+/// and word in the corners' ink, the icon on the side its corner stands, at the screen's edge; the
+/// realm listed is in its corner's bright shade (13.26), its word underlined and an outline round it;
+/// under the pointer or the keyboard, the hover outline. A finger and a quarter tall, half the width each. Returns the realm pressed.
 fn realm_grid(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, menu: &Menu, focus: bool) -> Option<String> {
     use crate::gui::navigation::Corner;
     let lit = corners::lit(menu, state);
@@ -346,7 +346,6 @@ fn realm_grid(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, menu: &Menu, f
     let w = ((ui.available_width() - gap) / 2.0).max(1.0);
     let h = theme.touch_target * 1.25;
     let font = FontId::proportional(theme.font_size_heading);
-    let ink = corners::ink(theme);
     let mut pressed = None;
     for row in [[Corner::TopLeft, Corner::TopRight], [Corner::BottomLeft, Corner::BottomRight]] {
         let (line, _) = ui.allocate_exact_size(Vec2::new(w * 2.0 + gap, h), Sense::hover());
@@ -361,13 +360,14 @@ fn realm_grid(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, menu: &Menu, f
                 resp.request_focus();
             }
             let (hover, focused) = (resp.hovered(), resp.has_focus());
-            let full = corners::colour(theme, r);
-            let fill = if is_lit || hover || focused { full } else { full.lerp_to_gamma(theme.bg_card(), corners::DIM) };
+            let shades = corners::shades(theme, r);
+            let fill = if is_lit { shades.bright } else { shades.middle };
+            let ink = theme.realm_ink_on(fill);
             let radius = CornerRadius::same(theme.border_radius as u8);
             let p = ui.painter();
             p.rect_filled(rect, radius, fill);
             if focused {
-                p.rect_stroke(rect, radius, Stroke::new(2.0, theme.border_focus()), egui::StrokeKind::Inside);
+                p.rect_stroke(rect, radius, theme.focus_stroke_on(fill), egui::StrokeKind::Inside);
             } else if hover {
                 p.rect_stroke(rect, radius, theme.hover_stroke_on(fill), egui::StrokeKind::Inside);
             } else if is_lit {
@@ -382,8 +382,8 @@ fn realm_grid(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, menu: &Menu, f
             } else {
                 (rect.right() - pad - icon, rect.right() - pad - icon - theme.spacing_md - gs.x)
             };
-            if let Some(paint_icon) = crate::gui::widgets::icons::named(&r.icon) {
-                paint_icon(p, Rect::from_min_size(egui::pos2(icon_x, rect.center().y - icon / 2.0), Vec2::splat(icon)), ink);
+            if let Some(picture) = crate::gui::widgets::icons::named(&r.icon) {
+                picture.paint(p, Rect::from_min_size(egui::pos2(icon_x, rect.center().y - icon / 2.0), Vec2::splat(icon)), ink);
             }
             let at = egui::pos2(word_x, rect.center().y - gs.y / 2.0);
             p.galley(at, g, ink);
@@ -458,8 +458,8 @@ fn big_row(ui: &mut egui::Ui, theme: &Theme, id: Id, mark: Mark, name: &str, hin
     let mark_rect = Rect::from_min_size(egui::pos2(rect.left() + pad, rect.top() + pad + (name_g.size().y - mark_w) * 0.5), Vec2::splat(mark_w));
     match mark {
         Mark::Icon(icon) if show_mark => {
-            if let Some(paint) = crate::gui::widgets::icons::named(icon) {
-                paint(p, mark_rect.shrink(mark_w * 0.1), theme.text_primary());
+            if let Some(icon) = crate::gui::widgets::icons::named(icon) {
+                icon.paint(p, mark_rect.shrink(mark_w * 0.1), theme.text_primary());
             }
         }
         Mark::Icon(_) => {}
@@ -490,12 +490,12 @@ fn page_row(ui: &mut egui::Ui, theme: &Theme, mode: NavDisplayMode, b: &NavButto
     big_row(ui, theme, id, Mark::Icon(icon), t_dyn(&b.label), &b.hint, here)
 }
 
-/// One radio button of the Menu's last chapter (and Settings > Appearance). True when chosen now.
+/// One radio button of the Menu's last chapter (and Theme > Menu and corners). True when chosen now.
 fn radio(ui: &mut egui::Ui, theme: &Theme, id: &str, on: bool, name: &str, hint: &str) -> bool {
     big_row(ui, theme, Id::unique(("menu_radio", id)), Mark::Radio(on), t_dyn(name), hint, on).clicked() && !on
 }
 
-/// HOW BUTTONS SHOW (the Menu's last chapter; also Settings > Appearance): the three styles of the
+/// HOW BUTTONS SHOW (the Menu's last chapter; also Theme > Menu and corners): the three styles of the
 /// bar's and the pages' buttons (the corners' own while the corners are on, 13.23), the breadcrumb's separator (from data/gui/navigation.json), and
 /// which top bar. True when a choice changed (the caller marks the settings to be saved).
 pub fn bar_choices(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {

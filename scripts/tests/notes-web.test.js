@@ -239,7 +239,7 @@ test('the Settings backup exports the sealed notes, and its import takes them in
   assert.ok(settings.indexOf('const NOTES_BACKUP_KEY', start) > start, 'settings-app.js names the backup\'s notes key, after the keys an import never writes');
   const importCode = settings.slice(start, settings.indexOf('// ── Keyboard Shortcuts', start));
   const ictx = vm.createContext({
-    localStorage: ls, JSON, console, holdConfirm: async () => true, alert: (w) => said.push(w), loadPrefs() {}, applyPrefs() {},
+    localStorage: ls, JSON, console, holdConfirm: async () => true, hosNotice: (w) => said.push(w), loadPrefs() {}, applyPrefs() {},
     notifT: (k) => k, i18n: { t: (k) => k },
     window: { HosNotes: { ...N, here: async () => ({ me: 'abc123', key: k1 }) }, indexedDB: fresh },
     FileReader: class { readAsText(f) { this.onload({ target: { result: f.text } }); } },
@@ -302,7 +302,7 @@ test('a locked note\'s line in the list shows a lock and plain words, never mark
   ]);
   assert.ok(/Bank/.test(html) && /Seeds/.test(html), 'both notes are listed: ' + html.slice(0, 200));
   assert.ok(!/&lt;svg/.test(html), 'the lock is drawn, not printed as text: ' + (html.match(/&lt;svg[^&]{0,40}/) || [''])[0]);
-  assert.match(html, /<svg viewBox="0 0 48 48"/, 'the lock is drawn');
+  assert.match(html, /<svg [^>]*data-icon="lock" viewBox="0 0 48 48"/, 'the lock is drawn');
   assert.notEqual(t('notes.locked_preview'), 'notes.locked_preview', 'the words are in en.json');
   assert.ok(html.includes(t('notes.locked_preview')), 'with plain words by key');
   assert.ok(!/c2FsdA|Y3Q=/.test(html), 'and nothing of the sealed bundle');
