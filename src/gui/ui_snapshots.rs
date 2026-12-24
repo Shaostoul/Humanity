@@ -1350,6 +1350,23 @@ fn snapshot_settings_privacy() {
     });
 }
 
+/// Settings > Graphics with everything at its best chosen, the clouds held back, and the packs that are not here
+/// yet listed under the switch (2026-12-23, graphics_presets.rs, gui/new_packs.rs).
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_settings_graphics_best() {
+    let data = humanity_core::storage::data_dir();
+    crate::instrument_packs::ui::shared().reload(&data);
+    crate::model_packs::ui::shared().reload(&data);
+    crate::gui::garment_textures::ensure_read(&data);
+    render_page_png("settings_graphics_best", 1100, 1700, |ctx, theme, state| {
+        if !state.prefs.settings.best.on {
+            crate::config::change_settings(state, &serde_json::json!({ "graphics_best": true, "graphics_held": ["cloud_quality"], "cloud_quality": "high" }));
+        }
+        settings_panel(ctx, theme, state, crate::gui::pages::settings::graphics::draw_graphics_content);
+    });
+}
+
 /// Theme > Movement mid attack alert (BUG-569, gui/attack_alert.rs): the whole frame as the
 /// app draws it on a page (the top menu, the strip, the page), with its test button, with the alert's strokes set first and its glow last, as
 /// engine/frame_ui_run.rs does, at `time` on the pulse's clock (0 is halfway between bright and
@@ -2619,7 +2636,7 @@ fn snapshot_garment_textures_2k() {
             let line = crate::gui::garment_textures::compressed_line(Some(&card));
             let hint = state.prefs.settings.hint_display;
             let pack = crate::gui::garment_textures::packs::catalog().packs.first().map(|p| (p.id.clone(), p.bytes)).unwrap_or_default();
-            let progress = crate::instrument_packs::install::Progress { done: 40 << 20, total: pack.1, stage: crate::instrument_packs::install::Stage::Downloading };
+            let progress = crate::instrument_packs::install::Progress { done: 40 << 20, total: pack.1, stage: crate::instrument_packs::install::Stage::Downloading, stop: false };
             let partial = Default::default();
             let view = crate::gui::pages::settings::garments::View { plan: Some(&plan), meshes: Some(&meshes), line: line.as_deref(), notice: None, card: Some(&card), installed: &[], download: Some((pack.0, progress)), partial: &partial, read_error: None, remove_error: None };
             crate::gui::pages::settings::garments::draw_with(ui, theme, state, hint, theme.accent(), &view);

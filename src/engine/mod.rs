@@ -422,6 +422,8 @@ pub mod frame_sky_body;
 pub mod frame_sky_orbits;
 pub(crate) mod frame_ground_cover;
 pub mod frame_sky_light;
+/// The larger star catalogues and the sharper Milky Way glow: fetched, checked, taken away (2026-12-23).
+pub(crate) mod sky_downloads;
 pub mod frame_hud_voice;
 pub mod frame_settles;
 pub mod frame_mirrors;
