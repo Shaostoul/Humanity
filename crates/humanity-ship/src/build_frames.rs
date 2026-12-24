@@ -320,7 +320,9 @@ mod tests {
     /// over its floor plan only from a metre under its floor up to its top. Over r0-32-0, a 6 m
     /// homestead plot on the ring at the world's origin (21 x 34 m, 2026-12-18), a point at 6.5 m
     /// is on no frame, one at 5.9 m (a person jumping on a roof) and one at its floor are r0-32-0's;
-    /// 1.5 m under a floor is on none. Every point inside the boxes keeps its answer.
+    /// 1.5 m under a floor is on none. Every point inside the boxes keeps its answer. And every home's plot is whole metres
+    /// both ways, so a home turned half round (half_turn.rs), whose own corner is the far one, stands on the same metre grid as
+    /// the one laid from the plot's corner here.
     ///
     /// Seen red 2026-10-20 with the rule before storeys (across the floor only): "a point 6.5 m
     /// over p1 is on Some(\"plot:r0-32-0\")".
@@ -338,6 +340,7 @@ mod tests {
         // One question on its own answers as the list does.
         let ship = ShipStructure::ship_for_relay(&data_dir()).unwrap();
         for f in &frames.frames {
+            assert!(f.kind != FrameKind::Plot || (f.size.x.fract() == 0.0 && f.size.z.fract() == 0.0), "{} is {} m", f.id, f.size);
             let mid = f.origin + f.size * 0.5;
             assert_eq!((frame_at(&ship, mid).as_ref(), frame_of(&ship, &f.id).as_ref()), (frames.frame_at(mid), frames.get(&f.id)), "{}", f.id);
         }
