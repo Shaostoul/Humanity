@@ -121,6 +121,8 @@ Fibonacci per sender) still applies to chat lines on top of this.
 | Sockets opening at once (not signed in yet); past it, the address's own oldest is closed to make room | 8 | yes |
 | Of those, in the proving pool at once; past it, the address's own oldest there is closed | 2 | no |
 | Sign-in attempts on one socket before it is closed | 5 | no |
+| New accounts an hour before each further one is asked for a puzzle (since 2026-12-24; the sixth was refused before) | 5 | yes |
+| New accounts an hour at the most, puzzle or not | 100 | yes |
 
 **Time a socket has to sign in** (fixed): 30 seconds; 10 in the proving pool; 5 for a socket that
 opened while its address already had 8 opening (it closed the oldest of them, so it is given only a
@@ -165,6 +167,21 @@ times a part's average tries and after 60 seconds, so a hostile server can never
 busy. For a spent address allowance: the first level plus one bit per doubling of the address's
 attempts past its allowance, the same cap. The answer must come within **60 seconds** of the
 challenge.
+
+**New accounts, an address's hour** (2026-12-24, `handlers/sign_ups.rs`). A phone company, a school or a village
+can put hundreds of people behind one address, and the sixth of them in an hour used to be refused. Now that one, and
+each after them, answers the puzzle and is in: the first level up to twice the five, one more bit each time the count
+doubles, the same cap. Somebody with an account here is never asked for this, whoever else is at their address. An
+account counts once its key is proven, never when it is claimed, or a neighbour could spend the hour with names alone;
+and the count is read again after the proof, because a hundred sockets asked for theirs at the same moment would all
+have been too early for the puzzle. Whoever loses that race is asked once more, on the same socket.
+
+What it costs to know: the puzzle is cheap, about a second on a slow phone at its hardest, so it slows a program and
+stops none. **What limits accounts made in bulk from one address is the hundred**, twenty times what it was. That was
+weighed: what an account can take is limited by its address as well (its share of the world's places and of the line,
+section 15), an account counts as known only after 30 days, and whoever has many addresses was never held by the five.
+Nothing is told by the asking that is not public: a puzzle asked of a key says that it has no account here, which the
+member list says too.
 
 ## 4. What is per address and what is per key
 
@@ -326,7 +343,7 @@ Honestly, and so nobody mistakes this for more than it is:
   onion door) keeps the old weakness, 20 sockets a second through the onion, until it moves to it.
 - **Be many addresses through the onion door.** A circuit is cheap to make, and each is a fresh
   address: a fresh sign-in allowance (30 a minute), 8 sockets opening, 2 in the proving pool, the
-  edge's allowances, five new accounts an hour. So one Tor client can do through the onion what a
+  edge's allowances, a hundred new accounts an hour (five of them without a puzzle). So one Tor client can do through the onion what a
   flood from many addresses does (the bullets above), bounded by how fast it makes circuits rather
   than by how many addresses it holds, and it can make accounts in bulk: under the attack state's
   threshold (300 claims a minute) no puzzle is asked at all, so some 18,000 new accounts an hour
@@ -376,8 +393,8 @@ in range when saved, and take effect at once. With nothing set, the defaults abo
 
 Someone asked for the puzzle sees, in place of the usual "connecting" line:
 
-> This server is under heavy load. Your device is doing a short calculation to show it is a
-> person's device. About N seconds.
+> To keep out floods of fake accounts, this server asks your device for a short calculation. About
+> N seconds.
 
 with a progress bar and a **Cancel** button (which closes the connection; trying again later is
 always possible). N is measured on the device itself: the website times its own solver for 40 ms
@@ -439,7 +456,7 @@ Later, when needed:
   setup script); showing whether the door is open and the onion address in the app is GUI-first
   debt, logged in docs/design/in-app-ops.md.
 - If bulk accounts through the onion are ever seen (section 6): a ceiling on new accounts an hour
-  for the onion door as a whole, well above one circuit's five, or Tor's own proof of work
+  for the onion door as a whole, above one circuit's hundred, or Tor's own proof of work
   (`HiddenServicePoWDefensesEnabled`) turned on by the setup script.
 - Signed HTTP requests counted by key as well as address (section 6).
 - A real measurement on a low-end phone, to confirm or lower the 16-bit cap.
@@ -710,10 +727,10 @@ call.
 15 in `data/ship/shared_world.ron` lower the traffic of a crowd; `max_connections` in
 `data/server-config.json` sets how many get in at all. Both are read when the relay starts.
 
-**Two limits that are not the machine.** One address may make five new identities an hour
+**Two limits that are not the machine.** One address could make five new identities an hour
 (`handlers/sign_ups.rs`), and a phone company or a school can put hundreds of people behind one
-address: the sixth newcomer from it is refused. The crowd here had an address each, so the runs do
-not show it. And the ship has 12 homes, so most newcomers are guests in the town square, where the
+address: the sixth newcomer from it was refused. **Since 2026-12-24 they answer a puzzle and are in**, up to 100 an
+hour (section 3). The crowd here had an address each, so the runs do not show it. And the ship has 12 homes, so most newcomers are guests in the town square, where the
 crowd costs the most.
 
 **Where people download the app** (checked 2026-12-23): from GitHub, not from our server. The website's
@@ -722,21 +739,22 @@ too, and turns to our own server (`data/updater/mirrors.json`) only when GitHub 
 does carry is the website: about 0.7 MB for a first look at the home page and 1.6 MB for the chat, by
 the size of the files after compression. A thousand visitors who open both are about 2.3 GB.
 
-**Proposed, not built**, the most useful first:
+**Proposed that day, the most useful first**, and what became of it by 2026-12-24:
 
-1. Measure the live server's line, and choose `max_connections` from it.
-2. A limit of about 200 on people in the shared world, apart from the one on connections, with the chat open
+1. Measure the live server's line, and choose `max_connections` from it. *The month's traffic is counted and kept
+   within what the host allows (section 17); the line's speed is not measured.*
+2. *Built, section 15.* A limit of about 200 on people in the shared world, apart from the one on connections, with the chat open
    to the rest: a person walking in a crowd of 400 is sent eighty times what one who chats is, and past 200
    nobody has seen it hold twice.
-3. Find what fills up between 200 and 400 (a profile of the relay with 400 walking) and do less of it while
+3. *Not done; section 16 took most of the messages away, and 400 walked with 0 skipped after it.* Find what fills up between 200 and 400 (a profile of the relay with 400 walking) and do less of it while
    the world is locked. The cheapest thing to try is `batch_every_s` at 0.066, half as many messages.
-4. A queue with a place number instead of "no room for newcomers", so that nobody has to guess when to
+4. *Built, section 15.* A queue with a place number instead of "no room for newcomers", so that nobody has to guess when to
    try again.
-5. The new-identity limit made a server setting, or replaced past five by the puzzle (section 3), so
+5. *Built, section 3.* The new-identity limit made a server setting, or replaced past five by the puzzle (section 3), so
    people who share an address can join.
-6. The member list without each member's whole key (3,904 of a row's 4,100 bytes): it holds every account
+6. *Built, section 19.* The member list without each member's whole key (3,904 of a row's 4,100 bytes): it holds every account
    ever made here, so with 2,000 members each sign-in is sent 8 MB.
-7. Movement rows in binary, about half the size.
+7. *Built, section 16.* Movement rows in binary, about half the size.
 
 ## 15. The line for the shared world (planned 2026-12-23, built in rungs)
 
@@ -788,7 +806,7 @@ turn gets in where a newcomer is refused, and may use up to half the room kept f
 | 3 | The connection at your turn; the load test with 2,000 waiting (`--waiting`, `--world-people`) | built and measured 2026-12-23 |
 | 4 | Sending less for each player (section 16) | built 2026-12-24 |
 | 5 | The month's traffic (section 17) | built 2026-12-24 |
-| 6 | New accounts an hour as a setting, with a puzzle past it instead of a refusal | planned |
+| 6 | New accounts an hour as a setting, with a puzzle past it instead of a refusal (section 3) | built 2026-12-24 |
 | 7 | A friend's invitation goes ahead, if the owner's setting says so | planned |
 
 **Measured (2026-12-23, GitHub's 4 cores, run 51533870320).** With 200 people in the world and 2,000 in line, all 2,000
@@ -987,14 +1005,14 @@ nobody has measured it: one ordinary download from public.guide answers it. Afte
 is to bring more than united-humanity.us's allowance carries: it is small, the setting, the button, the link and their
 tests.
 
-## 19. Who is here: short rows, and only the people you look at (planned 2026-12-24)
+## 19. Who is here: short rows, and only the people you look at (built 2026-12-24)
 
-**Why.** Every sign-in is sent a row for every account ever made here, and a row is some 4,100 bytes because
-it holds the member's whole key (3,904 letters). Then everybody is told of every person who comes or goes, with
+**Why.** Every sign-in was sent a row for every account ever made here, and a row was some 4,100 bytes because
+it held the member's whole key (3,904 letters). Then everybody was told of every person who came or went, with
 the whole key again, twice. For invite day, thought of as 10,000 accounts, 500 people online and 500 sign-ins an
 hour, that is:
 
-| For one sign-in | Before | Planned |
+| For one sign-in | Before | Now |
 |---|---|---|
 | The list of everybody | 41,000 KB | a page of 100 short rows, about 10 KB, and only when the list is on the screen |
 | The people who are online, again, as devices | 2,000 KB | your own row, and the owner's: 1 to 8 KB |
@@ -1038,8 +1056,19 @@ time on their key card), `devices`.
 **What a person sees** is the same list, sorted the same way, with the next hundred coming as they scroll; a
 search looks through everybody, on the server. A mention finds people who are not on the page.
 
-**How it is checked.** `just load-test` prints what an arrival costs, by message; a relay test holds 10,000
-accounts and 500 sockets and says the KB of one sign-in; the rest as in section 12.
+**What the server learns by it.** An app names the people it looks at: friends, the people it writes with, the
+members of a group on the screen. The server knew most of that from what it carries (it is asked for their key cards
+and handed their letters), and since a friend is watched before anything is written, it can now see a friendship that
+has been silent. It holds the names in the connection's own memory while it lasts; they are never stored, never logged
+and never told to anyone. A name inside a private message, a group's line or a note is not asked about: the app says
+only what the list on this device says. Whoever wants no server to know their friends at all is served by none of it:
+that needs the friends asked for among a crowd of others, which nothing here does.
+
+**How it is checked.** `just load-test` prints what an arrival costs, by message; a relay test
+(`what_one_sign_in_costs`) holds 10,000 accounts and 500 sockets and fails outside 60 to 150 KB a sign-in. The red
+run of 2026-12-24 (51548917872) broke the member list, the packed movement and the month's traffic in 39 places; 38
+were caught. The one that was not (a relay telling of each arrival at once) was a test that could not fail, and is
+mended.
 
 ## 20. One queue for everybody, and a phone with a slow line (planned 2026-12-24)
 
