@@ -9,7 +9,7 @@ use humanity_terrain::planet::PlanetDef;
 
 /// Route a `__game__:`-tagged relay message into the multiplayer sync system (v0.472).
 /// `payload` is the JSON AFTER the `__game__:` prefix. Maps the relay's `game_*` wire types
-/// (game_welcome / game_player_joined / game_moves / game_player_left) to NetMessage
+/// (game_welcome / game_player_joined / game_player_left; movement comes in bytes, `on_moves`) to NetMessage
 /// and queues them for `net_sync` to apply. Other game_* events (quests, perception) are
 /// ignored here -- they are not part of co-presence. Reuses the authenticated chat socket.
 pub(crate) fn route_game_message(state: &mut EngineState, payload: &str) {
@@ -133,7 +133,6 @@ pub(crate) fn route_game_message(state: &mut EngineState, payload: &str) {
                 }]);
             }
         }
-        Some("game_moves") => state.net_sync.queue_messages(moves_from(&v, state.game_joined)),
         Some("game_player_left") => {
             if let Some(id) = v.get("player_id").and_then(|x| x.as_u64()) {
                 state.net_sync.queue_messages(vec![NetMessage::PlayerLeft { player_id: id as u32 }]);
@@ -348,9 +347,20 @@ pub(crate) fn host_clock_from(v: &serde_json::Value, joined: bool) -> Option<hum
     Some(time::HostClock { game_time, time_scale })
 }
 
-/// The movement of everyone around us from a `game_moves` message (one a beat, a row for each
-/// player who moved: the relay's handlers/game_moves.rs, humanity_core::move_row), ready to queue
-/// for `net_sync` when this player is in the shared world. A row that does not read is left out.
+/// The movement of everyone around us, as it came this frame, for the next tick of `net_sync`. After the frame's words:
+/// somebody the relay just put into our view is there before their first move (each comes in the order it was sent, but
+/// words and bytes in queues of their own).
+pub(crate) fn on_moves(state: &mut EngineState, messages: &[Vec<u8>]) {
+    let me = crate::engine::move_check::body_position(state).to_array();
+    for m in messages {
+        let moves = moves_from(&mut state.net_sync.moves, m, me, state.game_joined);
+        state.net_sync.queue_messages(moves);
+    }
+}
+
+/// The movement in one message (one a beat, a row for each player who moved: the relay's
+/// handlers/game_moves.rs, humanity_core::move_row) as somebody at `me` reads it, ready to queue
+/// for `net_sync` when this player is in the shared world; none in a message of another kind.
 ///
 /// Only while joined (2026-10-02, round two): net_sync only ticks once we have joined. Before this,
 /// a client sitting on a menu with chat connected queued every update for as long as it sat there
@@ -360,13 +370,14 @@ pub(crate) fn host_clock_from(v: &serde_json::Value, joined: bool) -> Option<hum
 ///
 /// `timestamp` is passed through as sent: the sender's own steady clock in seconds, or 0 from one
 /// that has none.
-pub(crate) fn moves_from(v: &serde_json::Value, joined: bool) -> Vec<crate::net::protocol::NetMessage> {
-    use humanity_core::move_row::MoveRow;
-    let rows = v.get("moves").and_then(|m| m.as_array()).filter(|_| joined);
-    rows.into_iter()
-        .flatten()
-        .filter_map(MoveRow::from_json)
-        .map(|r| crate::net::protocol::NetMessage::PositionUpdate {
+pub(crate) fn moves_from(reader: &mut humanity_core::move_row::Reader, message: &[u8], me: [f32; 3], joined: bool) -> Vec<crate::net::protocol::NetMessage> {
+    if !joined {
+        return Vec::new();
+    }
+    reader
+        .read(message, me)
+        .into_iter()
+        .map(|(r, next_in_s)| crate::net::protocol::NetMessage::PositionUpdate {
             player_id: r.player_id as u32,
             position: r.position,
             rotation: r.rotation,
@@ -374,6 +385,7 @@ pub(crate) fn moves_from(v: &serde_json::Value, joined: bool) -> Vec<crate::net:
             timestamp: r.timestamp,
             stance: r.stance,
             doing: r.doing,
+            next_in_s,
         })
         .collect()
 }
@@ -676,6 +688,9 @@ pub(crate) fn drive_position_send(state: &mut EngineState, in_world: bool, dt: f
 pub(crate) fn send_game_position(state: &mut EngineState, out: &crate::net::sync::OutgoingPosition) {
     let mut msg = position_update_json(out);
     crate::engine::move_check::stamp(state, &mut msg);
+    if !state.net_sync.worth_saying(&msg) {
+        return;
+    }
     let Some(ref ws) = state.gui_state.chat.ws_client else { return; };
     ws.send(&msg.to_string());
 }
@@ -981,8 +996,8 @@ mod tests {
             stance: Posture::from_json(update.get("stance")),
             doing: Doing::from_json(update, AnchorIds::shipped()),
         };
-        let sent = format!("{{\"type\":\"game_moves\",\"moves\":[{}]}}", row.to_json());
-        super::moves_from(&serde_json::from_str(&sent).expect("the relay's message reads"), joined).pop()
+        let sent = humanity_core::move_row::message(&[(0.5, row.pack())]).expect("a row to tell");
+        super::moves_from(&mut Default::default(), &sent, row.position.map(|v| v + 30.0), joined).pop()
     }
 
     /// THE SERVER IS NEVER ASKED FOR A PRIVATE CONVERSATION'S HISTORY (2026-10-10): a DM, a P2P
@@ -1465,23 +1480,22 @@ mod tests {
         assert!(standing.get("pitch").is_none() && standing.get("act").is_none(), "looking level and using nothing go out as no fields: {standing}");
         assert!(passed_on(&v, 42, false).is_none(), "a chat-only client does not queue another player's position");
         match passed_on(&v, 42, true) {
-            Some(NetMessage::PositionUpdate { player_id, position, rotation, velocity, timestamp, stance, doing }) => {
+            Some(NetMessage::PositionUpdate { player_id, position, rotation, velocity, stance, doing, next_in_s, .. }) => {
                 assert_eq!(stance, crouched, "the crouch comes back");
                 assert_eq!(doing.act, out.doing.act, "the act comes back");
                 assert!((doing.pitch - out.doing.pitch).abs() < 1e-4, "the pitch comes back: {}", doing.pitch.to_degrees());
                 assert_eq!(player_id, 42);
-                assert_eq!(timestamp, 12.345, "the sender's clock goes out as the timestamp");
-                assert_eq!(position, [1.0, 1.7, -2.0]);
+                assert_eq!(v["timestamp"], 12.345, "our clock goes out as the timestamp");
+                assert_eq!(next_in_s, 0.5, "and how long until the next one comes with it");
+                assert!((glam::Vec3::from(position) - glam::Vec3::new(1.0, 1.7, -2.0)).length() < 0.005, "{position:?}");
                 assert_eq!(velocity, [5.0, 0.0, 0.0]);
                 let yaw = 2.0 * rotation[1].atan2(rotation[3]);
-                assert!((yaw - 0.5).abs() < 2e-3, "facing comes back to a tenth of a degree: {rotation:?}");
+                assert!((yaw - 0.5).abs() < 7e-3, "facing comes back to 0.4 of a degree: {rotation:?}");
             }
             other => panic!("a joined client reads it back as a position update, got {other:?}"),
         }
-        // A row that is not one is left out, and the others in its message are still taken.
-        let mixed = serde_json::json!({ "type": "game_moves", "moves": [[7], "x", [8, 1, 1.7, 2, 0, 0, 0, 1, 0, 0, 0, 3.5]] });
-        assert!(matches!(moves_from(&mixed, true)[..], [NetMessage::PositionUpdate { player_id: 8, timestamp: 3.5, .. }]));
-        assert!(moves_from(&serde_json::json!({ "type": "game_moves" }), true).is_empty());
+        // Another kind of message in bytes (an attack's pictures) is no movement.
+        assert!(moves_from(&mut Default::default(), &[1, 2, 3, 4], [0.0; 3], true).is_empty());
     }
 
     /// ANOTHER PLAYER HAS A NAME OVER THEM (2026-09-28). A crew member and a

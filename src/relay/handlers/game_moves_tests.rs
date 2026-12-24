@@ -4,7 +4,9 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::Duration;
 
-use humanity_core::move_row::MoveRow;
+use axum::extract::ws::Message;
+use humanity_core::move_row::{MoveRow, Reader};
+use humanity_ship::moves::Pace;
 
 use super::{pass_on, TOO_OLD};
 use crate::relay::flood::key_id;
@@ -24,73 +26,106 @@ fn walks(world: &mut GameWorld, id: u64, to: [f32; 3], at: f64) {
     world.rejudge_view(id);
 }
 
-/// Whose rows `viewer` is due in the next beat.
-fn beat_for(world: &mut GameWorld, viewer: u64) -> BTreeSet<u64> {
+/// The rows `viewer` is due in the next beat, each with how long until the next one.
+fn rows_for(world: &mut GameWorld, viewer: u64) -> Vec<(MoveRow, f32)> {
+    let me = world.entities[&viewer].position;
     let due = world.moves_due();
-    let rows = due.into_iter().find(|(v, _)| *v == viewer).map(|(_, rows)| rows).unwrap_or_default();
-    rows.iter().map(|r| MoveRow::from_json(&serde_json::from_str(r).expect("a row reads")).expect("a row").player_id).collect()
+    let bytes = due.into_iter().find(|(v, _)| *v == viewer).map(|(_, bytes)| bytes).unwrap_or_default();
+    Reader::default().read(&bytes, me)
 }
 
-/// IN A CROWD THE NEAREST ARE SENT EVERY MOVE AND THE REST LESS OFTEN, BUT EVERYONE'S LAST ONE:
-/// with two nearest and the others every fourth beat, four people walk away from Ann, one farther
-/// than the next. The two nearest are in every beat; the two farthest in one of four. When they
-/// all stop, whoever still waits is sent within four beats, where they stand; then nothing.
-///
-/// Seen red 2026-12-23: with everyone counted as near, "only the two nearest"; with a row dropped
-/// when it was not due (marked sent), "where each of them stopped".
+/// Whose they are.
+fn beat_for(world: &mut GameWorld, viewer: u64) -> BTreeSet<u64> {
+    rows_for(world, viewer).iter().map(|(r, _)| r.player_id).collect()
+}
+
+/// A world whose beat is 0.05 s, with these paces.
+fn paced(paces: &[(usize, f32, f32)], others_every_s: f32) -> GameWorld {
+    let mut world = GameWorld::new();
+    let d = &mut world.rules.delivery;
+    (d.batch_every_s, d.others_every_s, d.still_every_s) = (0.05, others_every_s, 5.0);
+    d.paces = paces.iter().map(|&(nearest, within_m, every_s)| Pace { nearest, within_m, every_s }).collect();
+    world
+}
+
+/// THE NEARER, THE OFTENER, BUT EVERYONE'S LAST MOVE: with one in every beat, two more in every other and the rest in
+/// one of four, five people walk away from Ann, each farther than the one before. Each row says how soon the next may
+/// be expected. When they all stop, whoever still waits is sent within four beats, where they stand; then nothing.
 #[test]
 fn the_nearest_are_in_every_beat_and_nobodys_last_move_is_lost() {
-    let mut world = GameWorld::new();
-    world.rules.delivery.nearest = 2;
-    (world.rules.delivery.batch_every_s, world.rules.delivery.others_every_s) = (0.05, 0.2);
+    let mut world = paced(&[(1, 100.0, 0.0), (3, 100.0, 0.1)], 0.2);
     let at = [60.0, 1.7, 60.0];
     let ann = world.spawn_player("aa", at);
     world.rejudge_view(ann);
-    let others: Vec<u64> = (1..=4).map(|n| world.spawn_player(&format!("b{n}"), at)).collect();
+    let others: Vec<u64> = (1..=5).map(|n| world.spawn_player(&format!("b{n}"), at)).collect();
     let place = |n: usize, t: usize| [60.0 + n as f32 * 5.0, 1.7, 60.0 + t as f32 * 0.1];
     for (n, id) in others.iter().enumerate() {
         walks(&mut world, *id, place(n + 1, 0), 0.0);
     }
     (0..8).for_each(|_| drop(world.moves_due())); // everyone has been sent once, and long enough ago
-    let near: BTreeSet<u64> = others[..2].iter().copied().collect();
-    let all: BTreeSet<u64> = others.iter().copied().collect();
-    let mut heard = Vec::new();
+    let mut heard = vec![0; 5];
     for t in 1..=8 {
         for (n, id) in others.iter().enumerate() {
             walks(&mut world, *id, place(n + 1, t), t as f64);
         }
-        heard.push(beat_for(&mut world, ann));
+        for (row, next_in_s) in rows_for(&mut world, ann) {
+            let n = others.iter().position(|id| *id == row.player_id).unwrap();
+            heard[n] += 1;
+            assert_eq!(next_in_s, [0.0, 0.1, 0.1, 0.2, 0.2][n], "what the game is told of the {n}th");
+        }
     }
-    assert!(heard.iter().all(|h| h.is_superset(&near)), "the two nearest in every beat: {heard:?}");
-    assert_eq!(heard.iter().map(|h| h.len()).collect::<Vec<_>>(), [4, 2, 2, 2, 4, 2, 2, 2], "only the two nearest in most: {heard:?}");
-    let last: BTreeSet<u64> = (0..4).flat_map(|_| beat_for(&mut world, ann)).collect();
-    assert_eq!(last, &all - &near, "where each of them stopped");
+    assert_eq!(heard, [8, 4, 4, 2, 2], "rows in eight beats, near to far");
+    let mut last = BTreeSet::new();
+    for _ in 0..4 {
+        for (row, _) in rows_for(&mut world, ann) {
+            let n = others.iter().position(|id| *id == row.player_id).unwrap();
+            assert!((row.position[2] - place(n + 1, 8)[2]).abs() < 0.01, "where the {n}th stopped: {row:?}");
+            last.insert(n);
+        }
+    }
+    assert_eq!(last, BTreeSet::from([1, 2, 3, 4]), "whose last move waited");
     assert!((0..8).all(|_| beat_for(&mut world, ann).is_empty()), "nobody moves: nothing is sent");
 }
 
-/// Someone who stands still sends the same place 15 times a second; near or not, they are passed on
-/// like the far ones. Turning on the spot is moving.
-///
-/// Seen red 2026-12-23 with `still` left out of `at_once`: [1, 1, 1, 1].
+/// NEAR IS METRES TOO: two people alone in view of each other are not near a hundred metres apart.
 #[test]
-fn someone_standing_still_is_sent_less_often_too() {
-    let mut world = GameWorld::new();
-    (world.rules.delivery.batch_every_s, world.rules.delivery.others_every_s) = (0.05, 0.2);
+fn somebody_far_away_is_sent_less_often_however_few_there_are() {
+    let mut world = paced(&[(8, 25.0, 0.0)], 0.2);
     let ann = world.spawn_player("aa", [60.0, 1.7, 60.0]);
     let bob = world.spawn_player("bb", [62.0, 1.7, 60.0]);
     world.rejudge_view(ann);
-    (0..4).for_each(|_| drop(world.moves_due()));
+    let mut heard = |x: f32| {
+        (0..8).for_each(|_| drop(world.moves_due()));
+        (1..=8).filter(|t| {
+            walks(&mut world, bob, [x, 1.7, 60.0 + *t as f32 * 0.1], *t as f64);
+            !beat_for(&mut world, ann).is_empty()
+        }).count()
+    };
+    assert_eq!((heard(62.0), heard(160.0)), (8, 2));
+}
+
+/// NOTHING IS SENT ABOUT SOMEBODY WHO STANDS STILL, whose game says the same place 15 times a second, but their place
+/// again every few seconds, with the time they came to stand there. Turning on the spot is moving, and somebody who
+/// has stood a while is sent at once when they do, however far away.
+#[test]
+fn nothing_is_sent_about_somebody_who_stands_still() {
+    let mut world = paced(&[(1, 1.0, 0.0)], 0.2); // Bob, 2 m away, is one of the others
+    let ann = world.spawn_player("aa", [60.0, 1.7, 60.0]);
+    let bob = world.spawn_player("bb", [62.0, 1.7, 60.0]);
+    world.rejudge_view(ann);
     walks(&mut world, bob, [62.0, 1.7, 60.0], 1.0);
     assert_eq!(beat_for(&mut world, ann).len(), 1, "the first move is news");
     let mut said = Vec::new();
-    for t in 0..4 {
-        walks(&mut world, bob, [62.0, 1.7, 60.0], 2.0 + t as f64);
-        said.push(beat_for(&mut world, ann).len());
+    for t in 1..=230 {
+        walks(&mut world, bob, [62.0, 1.7, 60.0], 1.0 + t as f64 * 0.05);
+        said.extend(world.moves_due().into_iter().filter(|(v, _)| *v == ann).map(|(_, bytes)| (t, bytes)));
     }
-    assert_eq!(said, [0, 0, 0, 1], "the same place again waits its turn");
-    let turned = MoveRow { rotation: [0.0, 1.0, 0.0, 0.0], ..step(bob, [62.0, 1.7, 60.0], 9.0) };
+    assert_eq!(said.iter().map(|(t, _)| *t).collect::<Vec<_>>(), [100, 200], "every five seconds");
+    let first = step(bob, [62.0, 1.7, 60.0], 1.0).pack();
+    assert_eq!(said[1].1[4..], first[..], "with the time they came to stand there");
+    let turned = MoveRow { rotation: [0.0, 1.0, 0.0, 0.0], ..step(bob, [62.0, 1.7, 60.0], 30.0) };
     world.moves_out.note(turned);
-    assert_eq!(beat_for(&mut world, ann).len(), 1, "turning on the spot is moving");
+    assert_eq!(beat_for(&mut world, ann).len(), 1, "turning on the spot is moving, and at once");
 }
 
 /// NO ROW ABOUT SOMEONE WHO IS NOT THERE: a move that still waits when its player goes out of view,
@@ -138,11 +173,11 @@ async fn each_person_finds_their_own_frame_and_an_old_one_is_let_go() {
     let sent: Vec<Each> = std::iter::from_fn(|| rx.try_recv().ok()).filter_map(|m| if let RelayMessage::GameEach(e) = m { Some(e) } else { None }).collect();
     assert_eq!(sent.len(), 1, "one message for everyone, and none when nobody moved");
     for (key, other) in [("aa", bob), ("bb", ann)] {
-        let [text] = sent[0].for_key(&key_id(key)) else { panic!("{key} has no frame, or two") };
-        let v: serde_json::Value = serde_json::from_str(text).unwrap();
-        let game: serde_json::Value = serde_json::from_str(v["message"].as_str().unwrap().strip_prefix("__game__:").unwrap()).unwrap();
-        assert_eq!((game["type"].as_str(), game["moves"].as_array().unwrap().len()), (Some("game_moves"), 1));
-        assert_eq!(MoveRow::from_json(&game["moves"][0]).unwrap(), step(other, [if other == ann { 60.0 } else { 62.0 }, 1.7, 61.0], 1.0), "the other's move, and not their own");
+        let [Message::Binary(bytes)] = sent[0].for_key(&key_id(key)) else { panic!("{key} has no frame, or two, or words") };
+        let rows = Reader::default().read(bytes, [60.0, 1.7, 60.0]);
+        assert_eq!(rows.len(), 1);
+        let theirs = step(other, [if other == ann { 60.0 } else { 62.0 }, 1.7, 61.0], 1.0);
+        assert_eq!(rows[0].0.pack()[2..], theirs.pack()[2..], "the other's move, and not their own");
     }
     assert!(sent[0].for_key(&key_id("only_chatting")).is_empty());
     tokio::time::sleep(TOO_OLD + Duration::from_millis(50)).await;

@@ -142,6 +142,7 @@ const BUNDLE = path.join(REPO, "web", "shared", "vendor", "noble-pq.bundle.js");
 // The sealed-sender DM, byte for byte the desktop app's (src/net/dm_pq.rs), and the website's own
 // words for a friendship pass and a contact request (classic scripts that are CommonJS under Node).
 const DM = require("./lib/sealed-dm.js");
+const MOVE_ROW = require("./lib/move-row.js");
 const FRIEND_PASS = require("../web/shared/friend-pass.js");
 const REACH = require("../web/shared/reach.js");
 // Key cards (2026-10-22): the website's words for a card, its check and the pin rule.
@@ -625,6 +626,9 @@ async function noteKeyCards(client, msg) {
  *  the `peer_list` that ends the sign-in are asked for too. */
 function wrapSocket(ws) {
   const listeners = new Set();
+  const moves = new MOVE_ROW.Reader();
+  let at = [0, 0, 0];
+  ws.binaryType = "arraybuffer";
   const client = {
     ws,
     /** Each member's DM key, by identity key, from their checked key card (`noteKeyCards`). */
@@ -640,6 +644,7 @@ function wrapSocket(ws) {
     cardsChecked: Promise.resolve(),
     /** Send one JSON message (dropped quietly if the socket has closed). */
     send(obj) {
+      if (obj.type === "game_position_update") at = obj.position;
       if (ws.readyState === 1) ws.send(JSON.stringify(obj));
     },
     /** Call fn(msg, game) for every message; game is the unwrapped game
@@ -659,9 +664,17 @@ function wrapSocket(ws) {
     },
   };
   ws.addEventListener("message", (ev) => {
+    if (typeof ev.data !== "string") {
+      // The movement of the players around us comes in bytes; an attack's pictures too, which no scripted player sees.
+      const bytes = Buffer.from(ev.data);
+      if (!MOVE_ROW.isMoves(bytes)) return;
+      const game = { type: "game_moves", moves: moves.read(bytes, at) };
+      for (const fn of [...listeners]) fn({ type: "game_moves" }, game);
+      return;
+    }
     let msg;
     try {
-      msg = JSON.parse(typeof ev.data === "string" ? ev.data : Buffer.from(ev.data).toString("utf8"));
+      msg = JSON.parse(ev.data);
     } catch {
       return;
     }
@@ -672,6 +685,9 @@ function wrapSocket(ws) {
         game = JSON.parse(msg.message.slice("__game__:".length));
       } catch {}
     }
+    // Where we are, by which a row of movement is read (scripts/lib/move-row.js).
+    if (game && game.type === "game_welcome") at = ((game.world_snapshot || []).find((e) => e.entity_id === game.player_id) || {}).position || at;
+    if (game && game.type === "game_position_correction") at = game.position;
     for (const fn of [...listeners]) fn(msg, game);
   });
   return client;
@@ -787,12 +803,11 @@ function joinWorld(client, name, { look = LOOK, timeoutMs = 15000, ship = null, 
   });
 }
 
-/** The players' movement in a game message the relay sent: a `game_moves` has a row for each player
- *  who moved (crates/humanity-core/src/move_row.rs, its one writer), any other message none. */
+/** The players' movement in a game message the relay sent: `wrapSocket` makes a `game_moves` of the
+ *  bytes it comes in, with a row for each player who moved (scripts/lib/move-row.js `read` says
+ *  what is in one); any other message has none. */
 function movesIn(g) {
-  if (g.type !== "game_moves" || !Array.isArray(g.moves)) return [];
-  return g.moves.filter(Array.isArray).map(([player_id, x, y, z, qx, qy, qz, qw, vx, vy, vz, timestamp]) => (
-    { player_id, position: [x, y, z], rotation: [qx, qy, qz, qw], velocity: [vx, vy, vz], timestamp }));
+  return g.type === "game_moves" ? g.moves : [];
 }
 
 /** Log the OTHER players the relay tells us about, for a rig to read

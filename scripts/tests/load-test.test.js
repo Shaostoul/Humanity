@@ -12,6 +12,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const LT = require("../load-test.js");
 const RAW = require("../lib/raw-ws.js");
+const MOVE_ROW = require("../lib/move-row.js");
 
 // Seen red 2026-12-23 with the refusal taken out of parseOptions: "wss://united-humanity.us must be
 // refused" (it answered "unknown option", which is an accident and not a rule).
@@ -42,12 +43,11 @@ const frame = (text) => {
   return Buffer.concat([head, body]);
 };
 const system = (message) => JSON.stringify({ type: "system", message });
-const moves = (rows) => system(`__game__:${JSON.stringify({ type: "game_moves", moves: rows })}`);
-const row = (id, at) => [id, 53.457, 1.7, -40, 0, 0.707, 0, 0.707, 1.23, 0, -4.86, at];
+const welcome = system(`__game__:${JSON.stringify({ type: "game_welcome", player_id: 7 })}`);
 
 // Seen red 2026-12-23 with `keepHead` dropping a cut header: a split of 1 byte lost every frame.
 test("frames are read whole however the bytes are cut", () => {
-  const texts = [system("hi"), moves([row(7, 12.5), row(8, 3.25)]), JSON.stringify({ type: "full_user_list", users: ["x".repeat(70000)] }), JSON.stringify({ type: "chat", content: "[[" })];
+  const texts = [system("hi"), welcome, JSON.stringify({ type: "full_user_list", users: ["x".repeat(70000)] }), JSON.stringify({ type: "chat", content: "[[" })];
   const all = Buffer.concat(texts.map(frame));
   for (const cut of [1, 2, 3, 7, 64, 100, 4096, all.length]) {
     const got = [];
@@ -56,17 +56,14 @@ test("frames are read whole however the bytes are cut", () => {
       const piece = Buffer.from(all.subarray(i, i + cut));
       r.push(piece, piece.length);
     }
-    assert.deepEqual(got, [["system", texts[0].length], ["game_moves", texts[1].length], ["full_user_list", texts[2].length], ["chat", texts[3].length]], `cut every ${cut} bytes`);
+    assert.deepEqual(got, [["system", texts[0].length], ["game_welcome", texts[1].length], ["full_user_list", texts[2].length], ["chat", texts[3].length]], `cut every ${cut} bytes`);
   }
 });
 
-// Seen red 2026-12-23 with the list's own bracket counted as a row (3 rows of 2).
-test("a beat of movement: how many rows, and how old each is", () => {
-  const b = Buffer.from(moves([row(7, 12.5), row(8, 3.25)]));
-  assert.equal(LT.kindOf(b, 0, b.length), "game_moves");
-  assert.equal(LT.rowsIn(b, 0, b.length), 2);
-  assert.deepEqual(LT.stampsIn(b, 0, b.length), [12.5, 3.25]);
-  assert.equal(LT.rowsIn(Buffer.from(moves([])), 0, moves([]).length), 0);
+test("a beat of movement: how old each row is, past where their clock comes round", () => {
+  const row = (player_id, timestamp) => MOVE_ROW.pack({ player_id, position: [53.457, 1.7, -40], velocity: [1.23, 0, -4.86], timestamp });
+  const b = MOVE_ROW.message([[0, [row(7, 500), row(8, 499.9)]], [0.6, [row(9, 492.0)]]]);
+  assert.deepEqual(LT.agesIn(b, 0, b.length, 500.02).map(Math.round), [20, 120, 8020]);
 });
 
 test("delays: the middle and the slowest, from the bins and from a list", () => {

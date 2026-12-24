@@ -22,6 +22,7 @@ const LOOPBACK = "127.0.0.1";
 const READ_BYTES = 256 * 1024;
 
 const OP_TEXT = 1;
+const OP_BINARY = 2;
 const OP_CLOSE = 8;
 const OP_PING = 9;
 const OP_PONG = 10;
@@ -128,12 +129,13 @@ let shared = null;
  *   forwardedFor   the address it says it comes from (nginx's X-Forwarded-For)
  *   onOpen()       the relay took the upgrade
  *   onText(buf, start, end, length)   one text frame (see FrameReader)
+ *   onBinary(buf, start, end)         one frame of bytes, the same way
  *   onBytes(n)     every read, before its frames
  *   onEnd(why)     once, however it ends
  *   wants          FrameReader's
  * Returns { send(text), close(), open() }.
  */
-function connect({ port, path = "/ws", host = null, forwardedFor = null, onOpen, onText, onBytes = () => {}, onEnd = () => {}, wants }) {
+function connect({ port, path = "/ws", host = null, forwardedFor = null, onOpen, onText, onBinary = () => {}, onBytes = () => {}, onEnd = () => {}, wants }) {
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`raw-ws connects to a port on this computer, got ${JSON.stringify(port)}`);
   if (!shared) shared = Buffer.allocUnsafe(READ_BYTES);
   let upgraded = false;
@@ -148,6 +150,7 @@ function connect({ port, path = "/ws", host = null, forwardedFor = null, onOpen,
   };
   const reader = new FrameReader((op, buf, start, stop, length) => {
     if (op === OP_TEXT) onText(buf, start, stop, length);
+    else if (op === OP_BINARY) onBinary(buf, start, stop);
     else if (op === OP_PING) sock.write(clientFrame(OP_PONG, Buffer.from(buf.subarray(start, stop))));
     else if (op === OP_CLOSE) end("the relay closed the socket");
   }, wants);
