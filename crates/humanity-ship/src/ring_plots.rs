@@ -452,21 +452,21 @@ fn layout(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPl
         zones.push(zone);
     }
 
+    // A street's stretch along a column: the first part from the spine, the second on the spine's other side, and the rest counted
+    // on round the ring from there.
+    let stretch_id = |path_no: u64, col: u64| match col {
+        0 => format!("street-{path_no}"),
+        c => format!("street-{path_no}-part-{}", if c == last { 2 } else { c + 2 }),
+    };
+    let mut paths = std::collections::BTreeSet::new();
     for cell in &cells {
         let pair = cell.row / 2;
         // Turned half round, its door is on its aft side, to the next pair's street.
         let odd = cell.row % 2 == 1;
         let door_z = if odd { around - door.1 } else { door.1 };
-        // Its street past it: the first part from the spine, the second on the spine's other side, which runs
-        // on over the spine's verge to its paving, and the rest counted on round the ring from there.
-        let plate = floor.plate_of(cell.col);
-        let z = floor.plate(plate).z[0] as f32;
-        crossed.extend([plate - 1, plate + 1].into_iter().filter(|&n| floor.cross_path(n).is_some()).map(|n| floor.nearest(n)));
+        let z = floor.plate(floor.plate_of(cell.col)).z[0] as f32;
         let path_no = pair + u64::from(odd);
-        let id = match cell.col {
-            0 => format!("street-{path_no}"),
-            c => format!("street-{path_no}-part-{}", if c == last { 2 } else { c + 2 }),
-        };
+        paths.insert(path_no);
         plots.push(Plot {
             id: cell.to_string(),
             parent: None,
@@ -474,7 +474,7 @@ fn layout(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPl
             origin: (x_of(cell.row), 0.0, z),
             size: (along, PLOT_HEIGHT_M, around),
             door: PlotDoor {
-                zone: id.clone(),
+                zone: stretch_id(path_no, cell.col),
                 lat: z + door_z,
                 width: crate::ship_structure::default_corridor_width(),
                 door_width: crate::ship_structure::default_corridor_door_width(),
@@ -484,16 +484,24 @@ fn layout(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPl
             },
             neighbourhood: String::new(),
         });
-        // One street has homes on both its sides.
-        if streets.insert(id.clone()) {
-            // One that ends at a cross path runs on over that path's verge to its paving.
-            let mut st = street(path_no, if floor.cross_path(plate + 1).is_some() { around + VERGE_M } else { around })?;
-            st.id = id;
-            st.origin.2 = z;
-            zones.push(st);
-        }
         if !used.contains(&pair) {
             used.push(pair);
+        }
+    }
+    // Every street somebody's door is on runs the whole way through the open columns, past the parks too, or a home beyond one
+    // would stand on a stretch joined to nothing.
+    for &col in &columns {
+        let plate = floor.plate_of(col);
+        crossed.extend([plate - 1, plate + 1].into_iter().filter(|&n| floor.cross_path(n).is_some()).map(|n| floor.nearest(n)));
+        for &path_no in &paths {
+            let id = stretch_id(path_no, col);
+            if streets.insert(id.clone()) {
+                // One that ends at a cross path runs on over that path's verge to its paving.
+                let mut st = street(path_no, if floor.cross_path(plate + 1).is_some() { around + VERGE_M } else { around })?;
+                st.id = id;
+                st.origin.2 = floor.plate(plate).z[0] as f32;
+                zones.push(st);
+            }
         }
     }
 

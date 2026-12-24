@@ -3668,7 +3668,7 @@ mod tests {
         if before.segments.len() != after.segments.len() {
             out.push(format!("segment count changed: {} -> {}", before.segments.len(), after.segments.len()));
         }
-        let segs_off = before
+        let segs_off: Vec<_> = before
             .segments
             .iter()
             .zip(&after.segments)
@@ -3678,9 +3678,9 @@ mod tests {
                     || (b.0 + dx - b2.0).abs() > 1e-3
                     || (b.1 + dz - b2.1).abs() > 1e-3
             })
-            .count();
-        if segs_off > 0 {
-            out.push(format!("{segs_off} of {} collision segments did not move with the plot", before.segments.len()));
+            .collect();
+        if !segs_off.is_empty() {
+            out.push(format!("{} of {} collision segments did not move with the plot (first, before and after: {:?})", segs_off.len(), before.segments.len(), &segs_off[..segs_off.len().min(3)]));
         }
         let machines_off: Vec<&str> = before
             .machines

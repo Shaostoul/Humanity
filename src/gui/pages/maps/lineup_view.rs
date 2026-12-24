@@ -551,7 +551,8 @@ pub fn draw_lineup_view(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
         }
     }
     let materials: Vec<(String, String)> = data.rules.hull_materials.iter().map(|m| (m.id.clone(), m.name_key.clone())).collect();
-    order_panel(ui.ctx(), theme, lineup, &materials, &data.rules);
+    let fit = lineup.edit.as_ref().map_or(1, |e| ship_gen::sizing::row_pairs_that_fit(&data.rules, e.radius).max(1));
+    order_panel(ui.ctx(), theme, lineup, &materials, fit);
 }
 
 /// Where each ship goes on the canvas, in the mode's layout.
@@ -701,8 +702,9 @@ fn picked_words(plan: &ShipPlan, data: &GenData, part: usize, cell: Option<CellK
 
 // ─────────────────────────────── The order panel ───────────────────────────────
 
-/// The small form that changes an order and saves it into its file (ship-generator.md section 7).
-fn order_panel(ctx: &egui::Context, theme: &Theme, lineup: &mut LineupState, materials: &[(String, String)], rules: &ship_gen::GenRules) {
+/// The small form that changes an order and saves it into its file (ship-generator.md section 7). `fit`: how many pairs of rows of
+/// homes a ring as wide as the order's may have.
+fn order_panel(ctx: &egui::Context, theme: &Theme, lineup: &mut LineupState, materials: &[(String, String)], fit: u64) {
     let Some(edit) = lineup.edit.as_mut() else { return };
     let mut close = false;
     let mut save = false;
@@ -729,7 +731,6 @@ fn order_panel(ctx: &egui::Context, theme: &Theme, lineup: &mut LineupState, mat
             });
             ui.horizontal(|ui| {
                 ui.label(t("ship_gen.lineup.row_pairs"));
-                let fit = ship_gen::sizing::row_pairs_that_fit(rules, edit.radius).max(1);
                 let mut pairs = edit.row_pairs.map_or(fit, |n| n.min(fit));
                 if ui.add(egui::DragValue::new(&mut pairs).range(1..=fit).speed(0.1)).hint("ship_gen.lineup.row_pairs_hint").changed() {
                     edit.row_pairs = (pairs < fit).then_some(pairs);
