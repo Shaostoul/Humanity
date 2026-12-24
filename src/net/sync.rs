@@ -1358,6 +1358,10 @@ fn smooth_step(t: f32) -> f32 {
 }
 
 #[cfg(test)]
+#[path = "sync_pace_tests.rs"]
+mod pace_tests;
+
+#[cfg(test)]
 pub(crate) mod tests {
     use super::*;
     use humanity_core::ecs::systems::System;
