@@ -21457,12 +21457,11 @@ window.HOS_I18N_EN = {
     "waiting": "Sent. Waiting for the server to check it..."
   },
   "page_guide": {
-    "button": "Guide",
-    "button_hint": "Shows or folds the guide to this page: what the page is for and how to use it.",
-    "button_none": "This page has no guide.",
     "fold": "Fold",
-    "fold_hint": "Folds this guide away. The Guide button at the top of the window brings it back.",
-    "label": "Guide to this page"
+    "fold_hint": "Folds this guide to a tab at the page's edge.",
+    "label": "Guide to this page",
+    "tab": "Guide",
+    "tab_hint": "Opens the guide to this page."
   },
   "page_meta": {
     "image_alt": "HumanityOS: software to unite humanity in peaceful harmony.",

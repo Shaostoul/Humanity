@@ -433,20 +433,17 @@ pub struct TopRightBands {
     pub wip: Option<[Pos2; 4]>,
     /// The language button (language_button.rs).
     pub language: [Pos2; 4],
-    /// The button that folds and opens this page's guide (guide_button.rs).
-    pub guide: [Pos2; 4],
     /// The bell (bell.rs), the last: the pop-up notices come out from under it.
     pub bell: [Pos2; 4],
 }
 
 impl TopRightBands {
-    /// The four on `section`, the top-right corner's.
+    /// The three on `section`, the top-right corner's.
     pub fn of(ctx: &egui::Context, theme: &Theme, section: &[Pos2; 4]) -> Self {
         let icon = icon_band_width(ctx, theme);
         let wip = super::wip_badge::shown().then(|| super::wip_badge::band(ctx, theme, section));
         let language = sliver(wip.as_ref().unwrap_or(section), Corner::TopRight, icon);
-        let guide = sliver(&language, Corner::TopRight, icon);
-        TopRightBands { wip, language, guide, bell: sliver(&guide, Corner::TopRight, icon) }
+        TopRightBands { wip, language, bell: sliver(&language, Corner::TopRight, icon) }
     }
 }
 

@@ -6,16 +6,19 @@
 // The words are the page's topics in /data/help/topics.json (what the help panel shows); how much room
 // they take and which pages start folded are /data/help/page_guides.json. Both are the app's files.
 //
-// WHERE IT STANDS (`place`, the app's rule; the side and over hang from the right edge in page-guide.css): in the empty strip right of a one-column page's column,
-// which never moves for it; else down the right side of the page while the page keeps `least_page`;
-// else folded, and over the page's right side when the person opens it there. Not on a phone, not on
-// the front door, not in the chat box, not on a page with no topic.
+// WHERE IT STANDS (`place`, the app's rule; page-guide.css hangs the side, the tab and the guide over a page
+// from the right edge): in the empty strip right of a one-column page's column, which never moves for it;
+// else down the right side of the page while the page keeps `least_page`; else folded, and over the page's
+// right side when the person opens it there. Not on a phone, not on the front door, not in the chat box, not
+// on a page with no topic.
+//
+// FOLDED IT LEAVES A TAB at the page's right edge, which opens it again. The page gives the tab a strip of its
+// own, so it covers nothing; a one-column page gives one on both sides, so its column stays in the middle.
 //
 // Open or folded is kept in this browser for each page (localStorage `hos_page_guides`), but not for a
 // guide opened over a page. With storage refused it still opens and folds.
 //
-// The Guide button in the top bar calls hosPageGuide.press(). A classic script in the browser, a
-// CommonJS module under Node (the tests).
+// A classic script in the browser, a CommonJS module under Node (the tests).
 // ───────────────────────────────────────────────────────────
 (function (root) {
   'use strict';
@@ -49,7 +52,7 @@
   }
 
   const doc = root.document, html = doc.documentElement;
-  let sizes = null, topics = [], page = '', over = false, seen = { kind: 'folded' }, fits = false, box = null, queued = false;
+  let sizes = null, topics = [], page = '', over = false, seen = { kind: 'none' }, fits = false, box = null, fold = null, tab = null, queued = false;
 
   const say = (key) => (root.i18n ? root.i18n.t(key) : key);
   function kept() {
@@ -71,18 +74,27 @@
     return n;
   }
 
-  /** The guide's box, once: its name and Fold, then the topics. */
+  /** A button of the guide's, with its name and hint. */
+  function button(cls, name, hint) {
+    const b = el('button', cls);
+    b.type = 'button';
+    b.appendChild(el('span', '', say(name)));
+    b.setAttribute('data-tip', say(name));
+    b.setAttribute('data-tip-desc', say(hint));
+    b.addEventListener('click', turn);
+    return b;
+  }
+
+  /** The guide's box and its tab, once: its name and Fold, then the topics. */
   function build() {
+    tab = button('page-guide-tab', 'page_guide.tab', 'page_guide.tab_hint');
+    tab.id = 'page-guide-tab';
+    fold = button('hos-button ghost', 'page_guide.fold', 'page_guide.fold_hint');
     box = el('aside', 'page-guide');
     box.id = 'page-guide';
     box.setAttribute('aria-label', say('page_guide.label'));
     const head = el('div', 'page-guide-head');
     head.appendChild(el('span', '', say('page_guide.label')));
-    const fold = el('button', 'hos-button ghost', say('page_guide.fold'));
-    fold.type = 'button';
-    fold.setAttribute('data-tip', say('page_guide.fold'));
-    fold.setAttribute('data-tip-desc', say('page_guide.fold_hint'));
-    fold.addEventListener('click', press);
     head.appendChild(fold);
     box.appendChild(head);
     for (const t of topics) {
@@ -94,7 +106,7 @@
         box.appendChild(line);
       }
     }
-    doc.body.appendChild(box);
+    doc.body.append(tab, box);
   }
 
   /** Work out the place again and stand the guide there. */
@@ -107,40 +119,36 @@
     const frame = doc.querySelector('.hos-page.column');
     const column = frame && { right: frame.getBoundingClientRect().right - parseFloat(getComputedStyle(frame).paddingRight) };
     const phone = root.matchMedia('(max-width: 768px)').matches;
-    seen = phone ? { kind: 'folded' } : place(sizes, room, column, wanted(), over);
+    seen = phone ? { kind: 'none' } : place(sizes, room, column, wanted(), over);
     fits = !phone && place(sizes, room, column, true, false).kind !== 'folded';
-    if (seen.kind !== 'folded' && !box) build();
+    if (!box) build();
     html.dataset.guide = seen.kind;
-    if (box) {
-      box.hidden = seen.kind === 'folded';
+    tab.hidden = seen.kind !== 'folded';
+    box.hidden = phone || !tab.hidden;
+    if (!phone) {
       const nav = doc.querySelector('.hub-nav');
       const top = nav ? nav.getBoundingClientRect().bottom : 0;
       // What stands along the window's foot: the bottom two corners' bar, and the footer while it is open.
       const below = Array.from(doc.querySelectorAll('.site-footer, #hos-corners-bottom')).filter((e) => e.offsetHeight && getComputedStyle(e).position === 'fixed');
       const bottom = Math.max(0, ...below.map((e) => innerHeight - e.getBoundingClientRect().top));
-      box.style.setProperty('--guide-top', Math.max(0, top) + 'px');
-      box.style.setProperty('--guide-bottom', bottom + 'px');
-      box.style.setProperty('--guide-left', (seen.left || 0) + 'px');
-      html.style.setProperty('--guide-width', sizes.width + 'px');
-      html.style.setProperty('--guide-room', sizes.width + sizes.gap + 'px');
+      const put = (e, all) => { for (const name in all) e.style.setProperty('--guide-' + name, all[name] + 'px'); };
+      for (const e of [tab, box]) put(e, { top: Math.max(0, top), bottom: bottom, left: seen.left || 0 });
+      put(html, { width: sizes.width, room: sizes.width + sizes.gap, tab: sizes.tab }); // the page's own room too
     }
-    root.dispatchEvent(new CustomEvent('hos-page-guide', { detail: seen.kind }));
   }
   function again() {
     if (!queued) { queued = true; root.requestAnimationFrame(lay); }
   }
 
-  /** The Guide button's press: folds a guide that shows, opens one that does not. */
-  function press() {
-    if (!topics.length) return;
+  /** Fold's press and the tab's: folds a guide that shows, opens one that does not. The keyboard stays on it. */
+  function turn() {
     if (seen.kind === 'strip' || seen.kind === 'side') keep(false);
     else if (seen.kind === 'over') over = false;
     else if (fits) keep(true);
     else over = true;
     lay();
+    (tab.hidden ? fold : tab).focus({ preventScroll: true });
   }
-
-  root.hosPageGuide = { press: press, has: () => topics.length > 0, shows: () => seen.kind !== 'folded' };
 
   const read = (file) => root.fetch('/data/help/' + file, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(file + ': HTTP ' + r.status))));
   page = route(root.location.pathname);

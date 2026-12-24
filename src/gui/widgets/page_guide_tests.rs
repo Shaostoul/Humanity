@@ -1,66 +1,125 @@
-// Child of widgets/page_guide.rs (#[path]): where each page's guide stands, measured from what is drawn.
-// Each test is to be seen red once; what it saw is at the test.
+// Child of widgets/page_guide.rs (#[path]): where each page's guide stands and what its tab does, measured from
+// what is drawn and pressed as a person presses. Each test is to be seen red once; what it saw is at the test.
 
 use super::*;
 use crate::gui::pages::menu::prefs::TopBar;
-use egui::{vec2, Rangef, Shape};
+use crate::gui::How;
+use egui::{Event, Rangef, Shape, Vec2};
 
 /// A window like the one the operator reads in, a common one and his whole screen.
 const WIDTHS: [f32; 3] = [1280.0, 1920.0, 2560.0];
 
-struct Shown {
-    /// The page's room between the corners.
+/// A computer again when a test ends however it ends.
+struct AsItWas;
+impl Drop for AsItWas {
+    fn drop(&mut self) {
+        humanity_core::platform::device::set_phone_preview_here(None);
+    }
+}
+
+struct Bench {
+    ctx: Context,
+    theme: Theme,
+    state: GuiState,
+    size: Vec2,
+    /// The page's room between the menus.
     room: Rangef,
-    /// The guide's first heading, left to right; None when it is not drawn.
-    guide: Option<Rangef>,
-    place: Place,
+    shapes: Vec<egui::epaint::ClippedShape>,
+    _as_it_was: AsItWas,
 }
 
-fn texts(shape: &Shape, words: &str, found: &mut Option<Rangef>) {
-    match shape {
-        Shape::Vec(all) => all.iter().for_each(|s| texts(s, words, found)),
-        Shape::Text(text) if text.galley.text() == words => *found = Some(shape.visual_bounding_rect().x_range()),
-        _ => {}
+impl Bench {
+    /// `page` with `bar` round it, in a window this size, with `set` done to it before it first shows.
+    fn new(page: GuiPage, bar: TopBar, size: Vec2, mut state: GuiState, set: impl Fn(&mut GuiState)) -> Self {
+        humanity_core::platform::device::set_phone_preview_here(Some(false));
+        let ctx = crate::gui::headless::context();
+        crate::gui::install_fonts(&ctx);
+        let theme = crate::gui::theme::load_theme();
+        theme.apply_to_egui(&ctx);
+        ctx.all_styles_mut(|s| s.animation_time = 0.0);
+        state.servers.server_url = "http://127.0.0.1:9".into(); // a closed port on this computer: no network
+        state.governance.civ_stats_loaded = true;
+        state.shell.help_registry = super::super::help_modal::load_help_registry(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"));
+        state.go(page, How::Replace);
+        state.shell.nav.top_bar = Some(bar);
+        set(&mut state);
+        let mut b = Bench { ctx, theme, state, size, room: Rangef::NOTHING, shapes: Vec::new(), _as_it_was: AsItWas };
+        b.rest();
+        b
     }
-}
 
-/// `page` between the four corners, `width` wide, after `act` was done to it.
-fn shown(page: GuiPage, width: f32, act: impl Fn(&Context, &mut GuiState)) -> (Shown, GuiState) {
-    let ctx = crate::gui::headless::context();
-    crate::gui::install_fonts(&ctx);
-    let mut theme = crate::gui::theme::load_theme();
-    theme.apply_to_egui(&ctx);
-    let mut state = GuiState::default();
-    state.servers.server_url = "http://127.0.0.1:9".into(); // a closed port on this computer: no network
-    state.governance.civ_stats_loaded = true;
-    state.shell.nav.top_bar = Some(TopBar::Corners);
-    state.shell.active_page = page;
-    state.shell.help_registry = super::super::help_modal::load_help_registry(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"));
-    let title = state.shell.help_registry.topics_for_page(&format!("{page:?}")).first().map(|t| t.title.clone()).expect("the page has a topic");
-    let mut room = Rangef::NOTHING;
-    let mut out = egui::FullOutput::default();
-    for pass in 0..6 {
-        if pass == 3 {
-            act(&ctx, &mut state);
-        }
-        let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(width, 1410.0))), ..Default::default() };
-        out = ctx.run_pass(input, |ctx| {
-            crate::gui::pages::escape_menu::draw_nav_bar(ctx, &mut theme, &mut state);
-            room = ctx.root_ui(|root| root.available_rect_before_wrap().x_range());
-            crate::gui::dispatch::draw_tool_page(ctx, page, &mut theme, &mut state);
+    fn frame(&mut self, events: Vec<Event>) {
+        let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, self.size)), events, ..Default::default() };
+        let Bench { ctx, theme, state, room, .. } = self;
+        let out = ctx.run_pass(input, |ctx| {
+            crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
+            *room = ctx.root_ui(|root| root.available_rect_before_wrap().x_range());
+            crate::gui::dispatch::draw_tool_page(ctx, state.shell.active_page, theme, state);
         });
+        self.shapes = out.shapes;
     }
-    // The page's own title may be the same word: the guide's is the one furthest right.
-    let mut guide: Option<Rangef> = None;
-    for s in &out.shapes {
-        let mut found = None;
-        texts(&s.shape, &title, &mut found);
-        if let Some(f) = found {
-            guide = Some(guide.map_or(f, |g| if f.min > g.min { f } else { g }));
+
+    fn rest(&mut self) {
+        for _ in 0..3 {
+            self.frame(Vec::new());
         }
     }
-    let seen = ctx.data(|d| d.get_temp::<Seen>(Id::unique(SEEN))).expect("the guide was placed");
-    (Shown { room, guide: guide.filter(|_| seen.place != Place::Folded), place: seen.place }, state)
+
+    fn click(&mut self, at: Rect) {
+        let pos = at.center();
+        let press = |pressed| Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+        self.frame(vec![Event::PointerMoved(pos)]);
+        self.frame(vec![press(true)]);
+        self.frame(vec![press(false)]);
+        self.rest();
+    }
+
+    /// Every piece of words drawn, where it can be seen.
+    fn words(&self) -> Vec<(String, Rect)> {
+        fn open(shape: &Shape, clip: Rect, into: &mut Vec<(String, Rect)>) {
+            match shape {
+                Shape::Vec(all) => all.iter().for_each(|s| open(s, clip, into)),
+                Shape::Text(text) => {
+                    let at = shape.visual_bounding_rect().intersect(clip);
+                    if at.is_positive() && !text.galley.text().trim().is_empty() {
+                        into.push((text.galley.text().to_owned(), at));
+                    }
+                }
+                _ => {}
+            }
+        }
+        let mut all = Vec::new();
+        self.shapes.iter().for_each(|c| open(&c.shape, c.clip_rect, &mut all));
+        all
+    }
+
+    fn word(&self, said: &str) -> Option<Rect> {
+        self.words().into_iter().find(|(w, _)| w == said).map(|(_, at)| at)
+    }
+
+    /// The guide, from its name to its Fold button; None while it is folded.
+    fn guide(&self) -> Option<Rect> {
+        Some(self.word(t("page_guide.label"))?.union(self.word(t("page_guide.fold")).expect("a guide that shows has its Fold button")))
+    }
+
+    /// The tab; None while the guide shows.
+    fn tab(&self) -> Option<Rect> {
+        self.ctx.read_response(Id::unique(TAB)).map(|r| r.rect)
+    }
+
+    /// Which of the two shows: always one of them.
+    fn shows(&self) -> &'static str {
+        match (self.guide(), self.tab()) {
+            (Some(_), None) => "guide",
+            (None, Some(_)) => "tab",
+            (None, None) => "neither",
+            (Some(_), Some(_)) => "both",
+        }
+    }
+}
+
+fn fresh(page: GuiPage, width: f32) -> Bench {
+    Bench::new(page, TopBar::Corners, vec2(width, 1410.0), GuiState::default(), |_| {})
 }
 
 /// The list of one-column pages here is docs/PAGES.md's.
@@ -75,20 +134,22 @@ fn the_one_column_pages_are_the_listed_ones() {
     }
 }
 
-/// A ONE-COLUMN PAGE'S GUIDE STANDS RIGHT OF ITS COLUMN, inside the page's room, and folds in a window
-/// with no strip for it.
+/// A ONE-COLUMN PAGE'S GUIDE STANDS RIGHT OF ITS COLUMN, inside the page's room, and folds to its tab in a
+/// window with no strip for it. The column is in the middle either way.
 #[test]
 fn a_one_column_pages_guide_stands_in_the_empty_strip() {
-    let column = crate::gui::theme::load_theme().column_width;
+    let half = crate::gui::theme::load_theme().column_width * 0.5;
     for w in WIDTHS {
-        let (s, _) = shown(GuiPage::Mission, w, |_, _| {});
-        if w < 1500.0 {
-            assert_eq!(s.place, Place::Folded, "at {w} there is no room beside the column");
-            continue;
-        }
-        let guide = s.guide.unwrap_or_else(|| panic!("at {w} the guide is drawn"));
-        assert!(guide.min >= s.room.center() + column * 0.5, "at {w} the guide starts at {:.0}, on the column", guide.min);
-        assert!(guide.max <= s.room.max, "at {w} the guide ends at {:.0}, past the page's {:.0}", guide.max, s.room.max);
+        let b = fresh(GuiPage::Mission, w);
+        let at = match (b.guide(), b.tab()) {
+            (Some(guide), None) if w > 1500.0 => guide,
+            (None, Some(tab)) if w < 1500.0 => tab,
+            _ => panic!("at {w}: {}", b.shows()),
+        };
+        assert!(at.left() >= b.room.center() + half, "at {w} it starts at {:.0}, on the column", at.left());
+        assert!(at.right() <= b.room.max + 0.5, "at {w} it ends at {:.0}, past the page's {:.0}", at.right(), b.room.max);
+        let line = b.word(t("humanity.mission")).expect("the column's first line").left();
+        assert!((line - (b.room.center() - half)).abs() < 8.0, "at {w} the column starts at {line:.0}, not {:.0}: it is not in the middle", b.room.center() - half);
     }
 }
 
@@ -96,26 +157,70 @@ fn a_one_column_pages_guide_stands_in_the_empty_strip() {
 /// and the pages the file names start folded.
 #[test]
 fn a_wide_pages_guide_takes_a_side_strip_or_folds() {
-    for (page, width, open) in [
-        (GuiPage::Colony, 1280.0, false),
-        (GuiPage::Colony, 1920.0, true),
-        (GuiPage::Colony, 2560.0, true),
-        (GuiPage::Chat, 2560.0, false),
+    for (page, width, shows) in [
+        (GuiPage::Colony, 1280.0, "tab"),
+        (GuiPage::Colony, 1920.0, "guide"),
+        (GuiPage::Colony, 2560.0, "guide"),
+        (GuiPage::Chat, 2560.0, "tab"),
     ] {
-        let (s, _) = shown(page, width, |_, _| {});
-        assert_eq!(s.place == Place::Side, open, "{page:?} at {width}: {:?}", s.place);
-        assert_eq!(s.guide.is_some(), open, "{page:?} at {width}: the guide's words");
+        assert_eq!(fresh(page, width).shows(), shows, "{page:?} at {width}");
     }
 }
 
-/// THE PERSON'S CHOICE IS KEPT for the page where the guide stands beside it; a guide opened over a page
-/// is for that visit only.
+/// FOLD LEAVES THE TAB AND THE TAB OPENS THE GUIDE AGAIN, with every top bar and beside both kinds of page, and
+/// the choice is kept for that page.
 #[test]
-fn a_press_folds_and_opens_and_only_a_guide_beside_the_page_is_kept() {
-    let (s, state) = shown(GuiPage::Mission, 2560.0, |ctx, state| press(ctx, state, GuiPage::Mission));
-    assert_eq!(s.place, Place::Folded, "a press folds it");
-    assert_eq!(state.prefs.settings.page_guides.get("mission"), Some(&false), "and it stays folded");
-    let (s, state) = shown(GuiPage::Mission, 1280.0, |ctx, state| press(ctx, state, GuiPage::Mission));
-    assert!(matches!(s.place, Place::Over(_)), "with no strip a press opens it over the page: {:?}", s.place);
-    assert!(state.prefs.settings.page_guides.is_empty(), "which is not kept");
+fn fold_leaves_the_tab_and_the_tab_opens_it_again() {
+    for bar in [TopBar::Corners, TopBar::Rows, TopBar::Menu] {
+        for page in [GuiPage::Mission, GuiPage::Colony] {
+            let what = format!("{page:?} with {bar:?}");
+            let kept = |b: &Bench| b.state.prefs.settings.page_guides.get(crate::gui::dispatch::page_id(page)).copied();
+            let mut b = Bench::new(page, bar, vec2(2560.0, 1440.0), GuiState::default(), |_| {});
+            assert_eq!((b.shows(), kept(&b)), ("guide", None), "{what}: as the page opens");
+            let fold = b.word(t("page_guide.fold")).expect("Fold");
+            b.click(fold);
+            assert_eq!((b.shows(), kept(&b)), ("tab", Some(false)), "{what}: after Fold");
+            let tab = b.tab().expect("the tab");
+            b.click(tab);
+            assert_eq!((b.shows(), kept(&b)), ("guide", Some(true)), "{what}: after the tab");
+        }
+    }
+}
+
+/// IN A SMALL WINDOW THE TAB OPENS THE GUIDE OVER THE PAGE, for that visit only: the page is not covered when
+/// the person comes back to it, and nothing is kept.
+#[test]
+fn a_guide_opened_over_a_page_is_gone_when_the_person_comes_back() {
+    let mut b = fresh(GuiPage::Mission, 1280.0);
+    let tab = b.tab().expect("no room beside the column, so the tab");
+    b.click(tab);
+    assert_eq!(b.shows(), "guide", "the tab opens it over the page");
+    for page in [GuiPage::Colony, GuiPage::Mission] {
+        b.state.go(page, How::Replace);
+        b.rest();
+    }
+    assert_eq!(b.shows(), "tab", "the page is not covered when the person comes back");
+    assert!(b.state.prefs.settings.page_guides.is_empty(), "and nothing is kept");
+}
+
+/// THE TAB COVERS NO WORDS, on every page that has a guide, new and used, in a small window.
+#[test]
+fn the_tab_covers_no_words_on_any_page() {
+    let (mut bad, mut seen) = (Vec::new(), 0);
+    for &page in crate::gui::dispatch::ALL_PAGES.iter().filter(|p| !crate::gui::dispatch::ENGINE_BOUND_PAGES.contains(p)) {
+        for (with, state) in [("nothing yet", GuiState::default()), ("a used app", crate::gui::ui_snapshots::demo_state())] {
+            let folded = |s: &mut GuiState| {
+                s.prefs.settings.page_guides.insert(crate::gui::dispatch::page_id(page).to_string(), false);
+            };
+            let b = Bench::new(page, TopBar::Corners, vec2(1280.0, 720.0), state, folded);
+            let Some(tab) = b.tab() else { continue };
+            seen += 1;
+            let under: Vec<String> = b.words().into_iter().filter(|(w, at)| w != t("page_guide.tab") && at.intersects(tab.shrink(1.0))).map(|(w, _)| w.chars().take(40).collect()).collect();
+            if !under.is_empty() {
+                bad.push(format!("{page:?} with {with}: {}", under.join(" | ")));
+            }
+        }
+    }
+    assert!(seen >= 70, "only {seen} were looked at");
+    assert!(bad.is_empty(), "the tab stands on words:\n{}", bad.join("\n"));
 }

@@ -11,19 +11,24 @@
 //! - down the right side of a page with things side by side, while the page keeps `least_page`;
 //! - folded where neither fits, and over the page's right side when the person opens it there.
 //!
+//! FOLDED, IT LEAVES A TAB at the page's right edge, which opens it again (the operator, 2026-12-24, of a
+//! button in the top bar or this: "Page's edge"). The page gives the tab a strip of its own, so it covers
+//! nothing, the page's scroll bar included; a one-column page gives as much on its left, so its column
+//! stays in the middle.
+//!
 //! The table of pages draws it round every page: [`before`] takes the side strip before the page is
 //! laid out, [`after`] draws the rest. Open or folded is kept for each page (config.json
 //! `page_guides`); a guide opened OVER a page is not kept, so no page starts covered.
 //!
 //! COST: one small file kept until it is saved again, one place worked out and a page of words drawn,
-//! on frames the page draws anyway. Nothing animates; one more frame is asked for when the guide moves or
-//! the page changes, so the Guide button (drawn before the page) shows what the page has.
+//! on frames the page draws anyway. Nothing animates, and one frame is asked for after a press.
 
-use egui::{pos2, Context, Frame, Id, Margin, Rect, RichText, ScrollArea, Ui};
+use egui::{pos2, vec2, Align2, Context, CornerRadius, FontId, Frame, Id, Margin, Panel, Pos2, Rect, RichText, ScrollArea, Sense, Stroke, Ui};
 use humanity_core::i18n::t;
 use serde::Deserialize;
 
 use super::help_modal::{strip_html, HelpTopic};
+use super::hint::Hint;
 use crate::gui::kept_json::KeptJson;
 use crate::gui::layers::{self, Layer};
 use crate::gui::theme::Theme;
@@ -35,6 +40,7 @@ pub struct Sizes {
     pub width: f32,
     pub gap: f32,
     pub least_page: f32,
+    pub tab: f32,
     #[serde(default)]
     pub start_folded: Vec<String>,
 }
@@ -46,27 +52,22 @@ static SIZES: KeptJson<Sizes> = KeptJson::new("help/page_guides.json");
 /// Where a page's guide stands this frame.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Place {
+    /// The page has no guide, or the screen has no room for one (a phone, the world).
+    Nowhere,
+    /// Folded: its tab, from its top left corner. `fits`: whether there is room beside the page to open it.
+    Tab { at: Pos2, fits: bool },
     /// In the empty strip right of a one-column page's column.
     Strip(Rect),
     /// Down the right side of a page with things side by side, which gives it the room.
     Side,
     /// Over the page's right side, opened by hand where there is no room beside it.
     Over(Rect),
-    /// Not shown.
-    Folded,
 }
 
-/// What the last frame drew for a page, for [`press`].
-#[derive(Clone, Copy, PartialEq)]
-struct Seen {
-    page: GuiPage,
-    place: Place,
-    /// Whether there is room beside the page.
-    fits: bool,
-}
-
-const SEEN: &str = "page_guide_seen";
+/// The page a guide is open over, this visit.
 const OVER: &str = "page_guide_over";
+/// The tab, by egui id.
+const TAB: &str = "page_guide_tab";
 
 /// The pages that are one column (`widgets::single_column`), as docs/PAGES.md lists them; a test
 /// holds the two to each other.
@@ -81,70 +82,69 @@ pub fn one_column(page: GuiPage) -> bool {
 /// Where a guide stands in `room` (a page's own, `margin` inside its edges): `column` is a one-column
 /// page's width, `open` the person's choice or the page's start, `over` that they opened it over the page.
 pub fn place(sizes: &Sizes, room: Rect, margin: f32, column: Option<f32>, open: bool, over: bool) -> Place {
-    let (top, bottom) = (room.top() + margin, room.bottom() - margin);
-    if open {
-        match column {
-            Some(column) => {
-                let left = room.center().x + column * 0.5 + sizes.gap;
-                if left + sizes.width + sizes.gap <= room.right() {
-                    return Place::Strip(Rect::from_min_max(pos2(left, top), pos2(left + sizes.width, bottom)));
-                }
-            }
-            None if room.width() - sizes.width - sizes.gap >= sizes.least_page => return Place::Side,
-            None => {}
+    let (top, bottom, right) = (room.top() + margin, room.bottom() - margin, room.right() - margin);
+    let beside = match column {
+        Some(column) => {
+            let left = room.center().x + column * 0.5 + sizes.gap;
+            (left + sizes.width + sizes.gap <= room.right()).then(|| Place::Strip(Rect::from_min_max(pos2(left, top), pos2(left + sizes.width, bottom))))
         }
+        None => (room.width() - sizes.width - sizes.gap >= sizes.least_page).then_some(Place::Side),
+    };
+    match beside {
+        Some(beside) if open => beside,
+        _ if over => Place::Over(Rect::from_min_max(pos2((right - sizes.width).max(room.left() + margin), top), pos2(right, bottom))),
+        _ => Place::Tab { at: pos2(room.right() - sizes.tab, top), fits: beside.is_some() },
     }
-    if over {
-        let right = room.right() - margin;
-        let left = (right - sizes.width).max(room.left() + margin);
-        return Place::Over(Rect::from_min_max(pos2(left, top), pos2(right, bottom)));
-    }
-    Place::Folded
 }
 
-/// Before the page is laid out: works out where its guide stands, and draws the side strip, which
-/// takes its room from the page.
+/// Before the page is laid out: works out where its guide stands, and takes from the page the room it needs:
+/// the side strip, which is drawn here, or the tab's.
 pub fn before(ctx: &Context, theme: &Theme, state: &mut GuiState, page: GuiPage) -> Place {
     let over = Id::unique(OVER);
     if ctx.data(|d| d.get_temp::<GuiPage>(over)).is_some_and(|p| p != page) {
         ctx.data_mut(|d| d.remove::<GuiPage>(over)); // that visit is over
     }
-    let Some(sizes) = SIZES.get() else { return Place::Folded };
+    let Some(sizes) = SIZES.get() else { return Place::Nowhere };
     let name = format!("{page:?}");
     let engine_bound = matches!(page, GuiPage::None | GuiPage::Title);
     if engine_bound || humanity_core::platform::device::phone() || state.shell.help_registry.topics_for_page(&name).is_empty() {
-        return Place::Folded;
+        return Place::Nowhere;
     }
     let room = ctx.root_ui(|root| root.available_rect_before_wrap());
     let column = one_column(page).then_some(theme.column_width);
     let start = !sizes.start_folded.contains(&state.shell.help_registry.route_for_page(&name));
     let open = state.prefs.settings.page_guides.get(crate::gui::dispatch::page_id(page)).copied().unwrap_or(start);
     let over = ctx.data(|d| d.get_temp::<GuiPage>(over)) == Some(page);
-    let at = |open, over| place(&sizes, room, theme.card_padding, column, open, over);
-    let place = at(open, over);
-    let seen = Seen { page, place, fits: at(true, false) != Place::Folded };
-    if ctx.data(|d| d.get_temp::<Seen>(Id::unique(SEEN))) != Some(seen) {
-        ctx.data_mut(|d| d.insert_temp(Id::unique(SEEN), seen));
-        ctx.request_repaint();
-    }
-    if place == Place::Side {
-        let frame = Frame::NONE.fill(theme.bg_panel()).inner_margin(Margin::same(theme.card_padding.round().clamp(0.0, 127.0) as i8));
-        let folded = ctx.root_ui(|root| {
-            egui::Panel::right("page_guide_side")
-                .exact_size(sizes.width + sizes.gap)
-                .resizable(false)
-                .frame(frame)
-                .show(root, |ui| words(ui, theme, &state.shell.help_registry.topics_for_page(&name)))
-                .inner
-        });
-        if folded {
-            press(ctx, state, page);
+    let place = place(&sizes, room, theme.card_padding, column, open, over);
+    let ground = Frame::NONE.fill(theme.bg_panel());
+    match place {
+        Place::Nowhere | Place::Strip(_) => {}
+        Place::Side => {
+            let folded = ctx.root_ui(|root| {
+                Panel::right("page_guide_side")
+                    .exact_size(sizes.width + sizes.gap)
+                    .resizable(false)
+                    .show_separator_line(false)
+                    .frame(ground.inner_margin(Margin::same(theme.card_padding.round().clamp(0.0, 127.0) as i8)))
+                    .show(root, |ui| words(ui, theme, &state.shell.help_registry.topics_for_page(&name)))
+                    .inner
+            });
+            if folded {
+                turn(ctx, state, page, place);
+            }
         }
+        Place::Tab { .. } | Place::Over(_) => ctx.root_ui(|root| {
+            let strip = |side: Panel| side.exact_size(sizes.tab).resizable(false).show_separator_line(false).frame(ground);
+            strip(Panel::right("page_guide_tab_strip")).show(root, |_| {});
+            if column.is_some() {
+                strip(Panel::left("page_guide_tab_strip_left")).show(root, |_| {});
+            }
+        }),
     }
     place
 }
 
-/// After the page: the guide in its strip, or over the page.
+/// After the page: the guide in the strip beside its column or over the page, or its tab.
 pub fn after(ctx: &Context, theme: &Theme, state: &mut GuiState, page: GuiPage, place: Place) {
     let topics = state.shell.help_registry.topics_for_page(&format!("{page:?}"));
     let body = |ui: &mut Ui| {
@@ -152,7 +152,13 @@ pub fn after(ctx: &Context, theme: &Theme, state: &mut GuiState, page: GuiPage, 
         ui.set_height(ui.available_height());
         words(ui, theme, &topics)
     };
-    let folded = match place {
+    let pressed = match place {
+        Place::Nowhere | Place::Side => return,
+        Place::Tab { at, .. } => {
+            let area = layers::area(ctx, Id::unique("page_guide_tab_area"), Layer::Page).fixed_pos(at);
+            let width = SIZES.get().map_or(0.0, |s| s.tab);
+            area.show(ctx, |ui| tab(ui, theme, at, width)).inner
+        }
         Place::Strip(rect) => {
             let area = layers::area(ctx, Id::unique("page_guide_strip"), Layer::Page).fixed_pos(rect.min);
             area.show(ctx, |ui| {
@@ -169,44 +175,55 @@ pub fn after(ctx: &Context, theme: &Theme, state: &mut GuiState, page: GuiPage, 
             })
             .inner
         }
-        Place::Side | Place::Folded => return,
     };
-    if folded {
-        press(ctx, state, page);
+    if pressed {
+        turn(ctx, state, page, place);
     }
+}
+
+/// The folded guide's tab, its word up along the page's edge. True when it was pressed.
+fn tab(ui: &mut Ui, theme: &Theme, at: Pos2, width: f32) -> bool {
+    let word = ui.painter().layout_no_wrap(t("page_guide.tab").to_owned(), FontId::proportional(theme.font_size_small), theme.text_secondary());
+    let rect = Rect::from_min_size(at, vec2(width, word.size().x + 2.0 * theme.spacing_md));
+    ui.allocate_rect(rect, Sense::hover());
+    let resp = ui.interact(rect, Id::unique(TAB), Sense::click());
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, t("page_guide.tab")));
+    let resp = resp.hint("page_guide.tab_hint");
+    let r = theme.border_radius.round().clamp(0.0, 255.0) as u8;
+    let round = CornerRadius { nw: r, sw: r, ne: 0, se: 0 };
+    ui.painter().rect(rect, round, theme.bg_card(), Stroke::new(1.0_f32, theme.border()), egui::StrokeKind::Inside);
+    if resp.hovered() {
+        ui.painter().rect_filled(rect, round, theme.hover_fill());
+    }
+    let shape = egui::epaint::TextShape::new(rect.center() - word.size() * 0.5, word, theme.text_secondary());
+    ui.painter().add(shape.with_angle_and_anchor(-std::f32::consts::FRAC_PI_2, Align2::CENTER_CENTER));
+    super::focus_ring(ui, theme, &resp);
+    resp.clicked()
 }
 
 /// The box a guide over the page stands in: solid, so the page under it does not show through its words.
 fn over_frame(theme: &Theme) -> Frame {
     Frame::NONE
         .fill(theme.bg_card())
-        .stroke(egui::Stroke::new(1.0_f32, theme.border()))
-        .corner_radius(egui::CornerRadius::same(theme.border_radius.round().clamp(0.0, 255.0) as u8))
+        .stroke(Stroke::new(1.0_f32, theme.border()))
+        .corner_radius(CornerRadius::same(theme.border_radius.round().clamp(0.0, 255.0) as u8))
         .inner_margin(Margin::same(theme.card_padding.round().clamp(0.0, 127.0) as i8))
 }
 
-/// Whether `page` has a guide this frame could show, and whether it shows (the Guide button).
-pub fn has(ctx: &Context, page: GuiPage) -> bool {
-    ctx.data(|d| d.get_temp::<Seen>(Id::unique(SEEN))).is_some_and(|s| s.page == page)
-}
-pub fn shows(ctx: &Context, page: GuiPage) -> bool {
-    ctx.data(|d| d.get_temp::<Seen>(Id::unique(SEEN))).is_some_and(|s| s.page == page && s.place != Place::Folded)
-}
-
-/// The Guide button's press: folds a guide that shows; opens one that does not, beside the page where
-/// it fits (kept for the page) and over it where it does not (for this visit).
-pub fn press(ctx: &Context, state: &mut GuiState, page: GuiPage) {
-    let Some(seen) = ctx.data(|d| d.get_temp::<Seen>(Id::unique(SEEN))).filter(|s| s.page == page) else { return };
-    let mut keep = |open: bool| {
-        state.prefs.settings.page_guides.insert(crate::gui::dispatch::page_id(page).to_string(), open);
-        state.prefs.settings_dirty = true;
-    };
-    match seen.place {
-        Place::Strip(_) | Place::Side => keep(false),
-        Place::Over(_) => ctx.data_mut(|d| d.remove::<GuiPage>(Id::unique(OVER))),
-        Place::Folded if seen.fits => keep(true),
-        Place::Folded => {
-            ctx.data_mut(|d| d.insert_temp(Id::unique(OVER), page));
+/// Fold's press and the tab's: folds a guide that shows; opens one that does not, beside the page where it fits
+/// (kept for the page) and over it where it does not (for this visit).
+pub fn turn(ctx: &Context, state: &mut GuiState, page: GuiPage, place: Place) {
+    let over = Id::unique(OVER);
+    match place {
+        Place::Nowhere => return,
+        Place::Over(_) => ctx.data_mut(|d| d.remove::<GuiPage>(over)),
+        Place::Tab { fits: false, .. } => {
+            ctx.data_mut(|d| d.insert_temp(over, page));
+        }
+        Place::Tab { .. } | Place::Strip(_) | Place::Side => {
+            let open = matches!(place, Place::Tab { .. });
+            state.prefs.settings.page_guides.insert(crate::gui::dispatch::page_id(page).to_string(), open);
+            state.prefs.settings_dirty = true;
         }
     }
     ctx.request_repaint();

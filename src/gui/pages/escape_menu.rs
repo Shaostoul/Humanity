@@ -465,9 +465,7 @@ fn primary_row(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, menu: &
             // The language button before it (menu/language_button.rs).
             let lang_w = super::menu::language_button::width(theme).max(least);
             let lang = Rect::from_min_size(egui::pos2(aa.left() - 3.0 - lang_w, aa.top()), Vec2::new(lang_w, bh));
-            // The Guide button before that (menu/guide_button.rs).
-            let guide = lang.translate(Vec2::new(-lang_w - 3.0, 0.0));
-            let fit = fitting(&widths, (guide.left() - 10.0 - x).max(0.0), more_w);
+            let fit = fitting(&widths, (lang.left() - 10.0 - x).max(0.0), more_w);
             for (ci, cat) in menu.desktop.iter().enumerate().take(fit) {
                 let r = Rect::from_min_size(egui::pos2(x, cy - bh / 2.0), Vec2::new(widths[ci], bh));
                 let look = if Some(ci) == docked {
@@ -493,7 +491,6 @@ fn primary_row(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, menu: &
                 out.clicked |= more_button(ui, theme, state, r, Id::unique(PRIMARY_MORE), active.then_some(col), &rest, size);
             }
 
-            super::menu::guide_button::draw(ui, theme, state, guide, super::menu::language_button::At::Bar(rows_height(ctx, theme)));
             super::menu::language_button::draw(ui, theme, state, lang, super::menu::language_button::At::Bar(rows_height(ctx, theme)));
 
             let aa_resp = named(ui.interact(aa, Id::unique("nav_display_mode"), Sense::click()), true, None, t("nav.display_mode"));

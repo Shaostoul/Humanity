@@ -138,8 +138,6 @@
      WIP badge (docs/design/navigation-redesign.md 13.28; realm_shades.rs warning_steps). */
   --warning-dark: #a98612;
   --warning-dark-on: #000000;
-  --warning-between: #907210;
-  --warning-between-on: #000000;
   --warning-deep: #765e0d;
   --warning-deep-on: #ffffff;
   --danger: #e64033;
@@ -440,8 +438,6 @@
   --warning-bg: #fbf0d0;
   --warning-dark: #533a00;
   --warning-dark-on: #ffffff;
-  --warning-between: #322300;
-  --warning-between-on: #ffffff;
   --warning-deep: #110c00;
   --warning-deep-on: #ffffff;
   --danger: #c0281c;

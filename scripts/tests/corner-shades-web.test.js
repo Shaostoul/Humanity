@@ -159,9 +159,7 @@ test('the two darker yellows step down from the badge\'s, each with an ink that 
     const [w, dark, deep] = [warning, v['--warning-dark'], v['--warning-deep']].map((c) => T.parts(c).slice(0, 3));
     for (const [a, b] of [[w, dark], [dark, deep]]) assert.ok(luminance(a) > luminance(b), warning + ': darker each time');
     assert.ok(contrast(w, dark) >= STEP, warning + ': the language button stands off the badge');
-    const between = T.parts(v['--warning-between']).slice(0, 3);
-    assert.ok(luminance(dark) > luminance(between) && luminance(between) > luminance(deep), warning + ': the Guide button between the two');
-    for (const part of ['dark', 'between', 'deep']) {
+    for (const part of ['dark', 'deep']) {
       const ground = T.parts(v['--warning-' + part]).slice(0, 3), ink = T.parts(v[`--warning-${part}-on`]).slice(0, 3);
       assert.ok(contrast(ink, ground) >= 4.5, warning + ' ' + part + ': its icon reads: ' + contrast(ink, ground));
     }

@@ -2266,20 +2266,3 @@ Code: `src/gui/theme/realm_shades.rs` (`COLUMN`, `column`), `src/gui/pages/menu/
 Tests: `realm_shades_tests.rs` (`the_column_of_icons_stands_off_its_corners_word`), `corners_tests.rs`
 (`each_corner_is_painted_in_its_shades`), `scripts/tests/corner-shades-web.test.js`. Pictures: `corners`,
 `corners_tabs`, `corners_society`.
-
-### 13.31 A Guide button between the bell and the language button (2026-12-24)
-
-Each page's guide stands on the page now ([page-guides.md](page-guides.md)), and one folded away needs a way back that
-is in the same place on every page and never over it. So 13.28's order along the top is: the tabs, the notices' room, the
-bell, **the Guide button**, the language button, the WIP badge, System.
-
-1. **Its yellow is halfway between the language button's and the bell's** (`warning_between`), so each is still darker than
-   the one before it and the bell stays the last, with its notices coming out from under it.
-2. **With the two rows** it is left of the language button; **with the one row** it is left of the chat button.
-3. **On a page with no guide it is off** and its hint says so. A phone has none: its Menu's Help shows the same words.
-
-Code: `src/gui/pages/menu/guide_button.rs`, `src/gui/pages/menu/corners.rs` (`TopRightBands`), `web/shared/shell.js`
-(`navGuideButton`), `web/shared/theme-values.js`. Checked against the code 2026-12-24.
-
-Tests: `guide_button_tests.rs`, `corners_tests.rs`, `scripts/tests/corners-web.test.js`, `scripts/tests/top-bar-web.test.js`,
-`scripts/tests/page-guide-web.test.js`. Pictures: `page_guides`.

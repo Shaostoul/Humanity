@@ -3389,9 +3389,9 @@ Immediate-mode UI with theme.ron, 13 reusable widgets, 20+ pages.
 ### Every page's guide, on the page (2026-12-24)
 
 A page's guide stands beside it: in the empty strip right of a one-column page, or down the right side of a page
-with things side by side. Where there is no room it starts folded. The Guide button in the top bar folds it and
-brings it back, and each page remembers which. The words are `data/help/topics.json`, the sizes
-`data/help/page_guides.json`. Code: `src/gui/widgets/page_guide.rs`, `src/gui/pages/menu/guide_button.rs`,
+with things side by side. Where there is no room it starts folded. A folded guide leaves a "Guide" tab at the
+page's right edge, in a strip of its own, which opens it again; each page remembers which. The words are
+`data/help/topics.json`, the sizes `data/help/page_guides.json`. Code: `src/gui/widgets/page_guide.rs`,
 `web/shared/page-guide.js`. Design: `docs/design/page-guides.md`.
 
 ### The Theme page (2026-12-23)

@@ -31,8 +31,8 @@ make sure you inform the duet to update docs as you develop them."
 
 What a person sees on a computer, in the app and on the website: each page's guide is shown beside the page. On a page that is
 one column it fills the empty strip at the right; on a wide page it takes a strip down the right side; in a small window, and on
-Chat, Maps, Studio and Watch, it starts folded. The new Guide button, between the language button and the bell, folds it and brings
-it back, and each page remembers the choice. A phone still has it in the Menu's Help. The boxes behind words are now half
+Chat, Maps, Studio and Watch, it starts folded. Its Fold button folds it to a slim "Guide" tab at the page's right edge, which
+opens it again, and each page remembers the choice. A phone still has it in the Menu's Help. The boxes behind words are now half
 see-through, so the picture behind the page shows softly; the Theme page's "How solid boxes are" sets it, and works over the
 website's own sky too. Out of date: guides that say help opens from the ? button only, and the Theme guide where it says boxes
 are solid until a picture is chosen.
