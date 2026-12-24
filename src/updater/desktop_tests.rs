@@ -901,7 +901,7 @@ fn a_second_update_in_one_run_replaces_the_one_that_waits() {
 
 /// The part file of `d`'s download.
 fn part_of(d: &Download) -> std::path::PathBuf {
-    d.job.place.exe.parent().unwrap().join(format!("{}0.1600.9.part", desktop_part_prefix(&d.job.place)))
+    downloads(&d.job.place).join(format!("{}0.1600.9.part", desktop_part_prefix(&d.job.place)))
 }
 
 /// CHECK NOW KEEPS A DOWNLOAD HALF DONE (2026-12-23, asked by the orchestrator): pressed while it goes on,
