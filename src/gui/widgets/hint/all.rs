@@ -137,9 +137,10 @@ pub(super) fn tell(resp: &Response, at: Pos2, pivot: Align2, name: Option<String
         let own = |id: Id| id == resp.id;
         let said = all.said.take().filter(|(id, _)| own(*id)).map(|(_, n)| n);
         let picture = all.drawn.take().filter(|(id, _)| own(*id)).map(|(_, i)| i);
-        // A row of a list says the name its button shows; a line beside an icon does not say it twice. The
+        // A row of a list says the name its button shows (WIP, where its hint under the pointer opens with
+        // "Unfinished software warning"); a line beside an icon does not say it twice. The
         // further parts of a slanted corner have no name, and no row of their own.
-        let name = if column { name } else { name.or(said) };
+        let name = if column { name } else { said.or(name) };
         if name.is_some() || (column && !words.is_empty()) {
             all.told.push(Told { button: resp.rect, at, pivot, name, words: words.to_string(), picture });
         }

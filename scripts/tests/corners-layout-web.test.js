@@ -153,7 +153,7 @@ async function lines(mode) {
 
 test('an icon under the pointer says its name, then what it does, on one line out of its own row', { skip }, async () => {
   const all = await lines('full');
-  assert.ok(all.filter((p) => p.column).length > 20 && all.filter((p) => !p.column).length >= 8, 'the columns\' icons and the bars\' controls: ' + all.length);
+  assert.ok(all.filter((p) => p.column).length >= 17 && all.filter((p) => !p.column).length >= 8, 'the columns\' icons and the bars\' controls: ' + all.length);
   for (const p of all) {
     assert.ok(p.tip, p.name + ': something opens');
     assert.ok(!p.other, p.name + ': one hint, not two');

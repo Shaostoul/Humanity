@@ -2374,7 +2374,8 @@ for, were among them. Asked whether to cut the menu to the 14 plus those two:
    Society's, whose corner is the chat button. They are still in the lists: the title screen, a phone's Menu, More.
 3. **The groups' headings are gone.** Seventeen words ("Belongings", "Talk", "Place") that only sorted other words. A
    realm's table of contents, the Menu page and the title screen list its pages A to Z in one run.
-4. **A hint is about six words**: what the page is for, and nothing that the page itself says. The longest were four
+4. **A hint is about six words**: what the page is for, and nothing that the page itself says. While Tab is held the
+   warning badge's row is named WIP, the letters on it, and the other rows keep their room in a small window. The longest were four
    sentences. What a person could not find anywhere else was moved, not dropped: the clock's time zone, the bell's
    yellow and the chat button's dot are in the Menu's and Notifications' help, and the WIP badge's warning
    opens in full when it is pressed.

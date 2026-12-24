@@ -1776,7 +1776,7 @@
         { id: "profile", href: "/profile", icon: "profile", label: "Profile", key: "nav.profile", hint: "Who you are, and what others see.", hintKey: "nav.profile_hint" }, // i18n-exempt: en.json's words for its key
         { id: "wallet", href: "/wallet", icon: "coin", label: "Wallet", key: "nav.wallet", hint: "Your balance, your address and sending.", hintKey: "nav.wallet_hint" } // i18n-exempt: en.json's words for its key
       ] }, // i18n-exempt: en.json's words for its key
-      { id: "stuff", href: "/stuff", icon: "box", label: "Stuff and market", key: "realm.stuff_and_market", hint: "Your things, your files, and buying and selling.", hintKey: "realm.stuff_and_market_hint", parts: [ // i18n-exempt: en.json's words for its key
+      { id: "stuff", href: "/stuff", icon: "box", label: "Stuff and market", key: "realm.stuff_and_market", hint: "Your things, files, buying and selling.", hintKey: "realm.stuff_and_market_hint", parts: [ // i18n-exempt: en.json's words for its key
         { id: "stuff", href: "/stuff", icon: "box", label: "Stuff", key: "nav.stuff", hint: "What you own, and where it is.", hintKey: "nav.stuff_hint" }, // i18n-exempt: en.json's words for its key
         { id: "files", href: "/files", icon: "image", label: "Files", key: "nav.files", hint: "Shared files, and your own folders.", hintKey: "nav.files_hint" }, // i18n-exempt: en.json's words for its key
         { id: "market", href: "/market", icon: "market", label: "Market", key: "nav.market", hint: "Buy, sell or give away real things.", hintKey: "nav.market_hint" } // i18n-exempt: en.json's words for its key
@@ -1785,7 +1785,7 @@
     { id: "system", label: "System", key: "realm.system", hint: "Settings, servers, developer tools and help.", hintKey: "realm.system_hint", cornerHint: "Everything you can change, and the theme.", cornerHintKey: "realm.system_corner_hint", page: "settings", icon: "settings", corner: "top_right", colour: "--realm-system", items: [ // i18n-exempt: en.json's words for its key
       { id: "bugs", href: "/bugs", icon: "bug", label: "Bugs", key: "nav.bugs", hint: "Report a problem, or see known ones.", hintKey: "nav.bugs_hint" }, // i18n-exempt: en.json's words for its key
       { id: "cheats", href: "/download", icon: "unlock", label: "Cheats", key: "nav.cheats", hint: "Creatures, travel, flight and stock.", hintKey: "nav.cheats_hint", desktop: true }, // i18n-exempt: en.json's words for its key
-      { id: "dev", href: "/dev", icon: "wrench", label: "Dev", key: "nav.dev", hint: "Testing, performance and the developer's other tools.", hintKey: "realm.dev_hint", parts: [ // i18n-exempt: en.json's words for its key
+      { id: "dev", href: "/dev", icon: "wrench", label: "Dev", key: "nav.dev", hint: "Testing, performance and other tools.", hintKey: "realm.dev_hint", parts: [ // i18n-exempt: en.json's words for its key
         { id: "dev", href: "/dev", icon: "wrench", label: "Dev", key: "nav.dev", hint: "The developer's tools, in one place.", hintKey: "nav.dev_hint" }, // i18n-exempt: en.json's words for its key
         { id: "ai", href: "/download", icon: "robot", label: "AI", key: "nav.ai", hint: "The AI engine's state, and its tests.", hintKey: "nav.ai_hint", desktop: true }, // i18n-exempt: en.json's words for its key
         { id: "claude", href: "/dev#claude", icon: "robot", label: "Claude", key: "nav.claude", hint: "What the AI agents are doing.", hintKey: "nav.claude_hint" }, // i18n-exempt: en.json's words for its key
@@ -1816,7 +1816,7 @@
     { id: "society", label: "Society", key: "realm.society", hint: "Chat, people, rules and HumanityOS itself.", hintKey: "realm.society_hint", cornerHint: "What HumanityOS is, and its pages.", cornerHintKey: "realm.society_corner_hint", page: "humanity", chat: true, icon: "users", corner: "bottom_right", colour: "--realm-society", items: [ // i18n-exempt: en.json's words for its key
       { id: "chat", href: "/chat", icon: "chat", label: "Chat", key: "nav.chat", hint: "Messages with people, groups and servers.", hintKey: "nav.chat_hint" }, // i18n-exempt: en.json's words for its key
       { id: "donate", href: "/donate", icon: "heart", label: "Donate", key: "nav.donate", hint: "Ways to support HumanityOS.", hintKey: "humanity.nav_donate_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "humanity", href: "/humanity", icon: "humanity", label: "HumanityOS", key: "realm.humanityos", hint: "What it is, its roadmap and every update.", hintKey: "realm.humanityos_hint", parts: [ // i18n-exempt: en.json's words for its key
+      { id: "humanity", href: "/humanity", icon: "humanity", label: "HumanityOS", key: "realm.humanityos", hint: "Its mission, roadmap and updates.", hintKey: "realm.humanityos_hint", parts: [ // i18n-exempt: en.json's words for its key
         { id: "humanity", href: "/humanity", icon: "humanity", label: "Humanity", key: "nav.humanity", hint: "What HumanityOS is, and its pages.", hintKey: "nav.humanity_hint" }, // i18n-exempt: en.json's words for its key
         { id: "mission", href: "/mission", icon: "star", label: "Mission", key: "nav.mission", hint: "Why it exists, and how it protects you.", hintKey: "nav.mission_hint" }, // i18n-exempt: en.json's words for its key
         { id: "roadmap", href: "/roadmap", icon: "rocket", label: "Roadmap", key: "nav.roadmap", hint: "What is being built next.", hintKey: "nav.roadmap_hint" }, // i18n-exempt: en.json's words for its key
@@ -2543,7 +2543,8 @@
   function navWipBand() {
     var b = navBand('button', 'wip', {
       type: 'button', 'aria-label': navWord('wip.label'), 'aria-expanded': 'false', 'aria-controls': 'hos-wip-pop',
-      'data-tip-title': navWord('wip.label'), 'data-tip-desc': navWord('wip.badge_hint'),
+      // On its row while Tab is held (13.31), the letters on it: short, so the others keep their room.
+      'data-tip-title': navWord('wip.label'), 'data-name': navWord('wip.badge'), 'data-tip-desc': navWord('wip.badge_hint'),
     });
     b.appendChild(navWords(navWord('wip.badge'), 'hos-wip-letters hos-w-keep'));
     b.addEventListener('click', function (ev) { ev.stopPropagation(); navWipPop(b, !navWipPopOpen()); });

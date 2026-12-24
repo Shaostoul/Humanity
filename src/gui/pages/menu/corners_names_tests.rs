@@ -105,7 +105,7 @@ fn tab_held_shows_every_name_in_the_corners() {
             let b = parts.find(|b| b.id == id).expect("a page's tab");
             assert!(says(red, t_dyn(&b.label)) && says(red, t_dyn(&b.hint)), "{who}: the tab {id} has its row");
         }
-        for name in [t("nav.language"), t("wip.label"), realm(Corner::TopRight)] {
+        for name in [t("nav.language"), t("wip.badge"), realm(Corner::TopRight)] {
             assert!(says(gray, name), "{who}: {name} has its row in the top right corner's list");
         }
         for name in [realm(Corner::BottomLeft), t("realm.door_label")] {
