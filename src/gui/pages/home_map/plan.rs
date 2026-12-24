@@ -58,6 +58,70 @@ pub struct Ring {
     pub kinds: String,
 }
 
+/// What the ship says of its barracks and its emergency transport list, and this person's place on
+/// either. Numbers only: nobody's name is sent (rule P7).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+pub struct Room {
+    pub bunks: usize,
+    pub bunks_free: usize,
+    /// How many people are on the list.
+    pub waiting: usize,
+    /// This person has a bunk.
+    pub bunk: bool,
+    /// This person's number on the list, or 0.
+    pub number: usize,
+}
+
+/// A thing to ask for when no home is free.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Step {
+    TakeBunk,
+    JoinList,
+    LeaveList,
+}
+
+/// What the page says of a person's place aboard, words by key, and what it offers them.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Offer {
+    pub says: &'static str,
+    /// Something better has come free.
+    pub better: Option<&'static str>,
+    pub note: Option<&'static str>,
+    pub can: Vec<Step>,
+}
+
+/// A place for everybody: a home, then a bunk in the barracks, then the emergency transport list for
+/// the next mothership (the operator's order and his name for it, 2026-12-23), so there is always a
+/// next step. `home`: they have a home here; `free`: how many homes are free.
+pub fn offer(room: &Room, home: bool, free: usize) -> Offer {
+    let (home_free, bunk_free) = (free > 0, room.bunks_free > 0);
+    if home {
+        return Offer { says: "home_map.you_live", better: None, note: None, can: Vec::new() };
+    }
+    let better_home = home_free.then_some("home_map.home_free_now");
+    let bunk_note = (!home_free).then_some("home_map.bunk_note");
+    if room.bunk {
+        return Offer { says: "home_map.bunk_mine", better: better_home, note: bunk_note, can: Vec::new() };
+    }
+    let take_bunk = !home_free && bunk_free;
+    if room.number > 0 {
+        return Offer {
+            says: "home_map.list_mine",
+            better: better_home.or(bunk_free.then_some("home_map.bunk_free_now")),
+            note: Some(if take_bunk { "home_map.bunk_note" } else { "home_map.list_note" }),
+            can: if take_bunk { vec![Step::TakeBunk, Step::LeaveList] } else { vec![Step::LeaveList] },
+        };
+    }
+    let (says, note, can) = match (home_free, bunk_free) {
+        (true, _) => ("home_map.no_home", None, Vec::new()),
+        (false, true) => ("home_map.bunk_offer", bunk_note, vec![Step::TakeBunk]),
+        (false, false) if room.bunks > 0 => ("home_map.list_offer", Some("home_map.list_note"), vec![Step::JoinList]),
+        (false, false) => ("home_map.list_offer_no_bunks", Some("home_map.list_note"), vec![Step::JoinList]),
+    };
+    Offer { says, better: None, note, can }
+}
+
 /// The ring's plan, worked out once from what it is said to be.
 #[derive(Clone, Debug)]
 pub struct Plan {
@@ -203,18 +267,20 @@ impl Plan {
 
     /// The free home fewest metres from a place on the ring.
     pub fn nearest_free(&self, st: &[Standing], s: f64, x: f64) -> Option<usize> {
-        self.least_free(st, |i| {
+        self.least(|i| st[i] == Standing::Free, |i| {
             let m = self.middle(i);
             self.round(m.0 - s).hypot(m.1 - x)
         })
     }
-    /// The free home with the shortest walk to the town square.
+    /// The home the map starts at for someone without one: the free one with the shortest walk to the
+    /// town square, or the nearest of all when none is free.
     pub fn nearest_square(&self, st: &[Standing]) -> Option<usize> {
-        self.least_free(st, |i| self.walk_m(i))
+        let none = !st.contains(&Standing::Free);
+        self.least(|i| if none { st[i] != Standing::Shared } else { st[i] == Standing::Free }, |i| self.walk_m(i))
     }
-    fn least_free(&self, st: &[Standing], far: impl Fn(usize) -> f64) -> Option<usize> {
+    fn least(&self, among: impl Fn(usize) -> bool, far: impl Fn(usize) -> f64) -> Option<usize> {
         let mut best: Option<(usize, f64)> = None;
-        for i in (0..st.len()).filter(|i| st[*i] == Standing::Free) {
+        for i in (0..self.plots()).filter(|i| among(*i)) {
             let d = far(i);
             if best.is_none_or(|(_, near)| d < near) {
                 best = Some((i, d));

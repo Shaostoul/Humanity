@@ -7,6 +7,10 @@
 // (/shared/relay-session.js), as the Market does. Without a key the map still shows where the homes are,
 // and the page says in a sentence how to get one.
 //
+// A PLACE FOR EVERYBODY (the operator, 2026-12-23): with no home free the page offers a bunk in the barracks, and
+// with those full a place on the emergency transport list for the next mothership (`M.offer`). The totals say
+// how many homes, bunks and people waiting there are, and never a name.
+//
 // WHAT IT NEVER SHOWS: who lives in a home. The server says that a home is taken and not by whom
 // (docs/design/ship-homes-and-logistics.md, P7), and only the fields `readMap` names are read.
 //
@@ -28,6 +32,10 @@
 
   let plan = null, st = null, mine = -1, chosen = -1, under = -1, view = null, glide = 0;
   let busy = false, waitUntil = 0, ticker = 0;
+  /** What the server says of the barracks and the list, and this person's place on either. */
+  let room = { bunks: 0, bunks_free: 0, waiting: 0, bunk: false, number: 0 };
+  /** Whether the last thing asked for was a home; the answer shows beside the button pressed. */
+  let askedHome = true;
   const at = {};
 
   // ── The parts ───────────────────────────────────────────────────────────────
@@ -49,8 +57,7 @@
   function build() {
     box.textContent = '';
     box.appendChild(i18n.hint(el('h2', 'game-widget-title', i18n.t('where_you_live.heading')), 'home_map.hint'));
-    at.where = el('p', 'home-map-where');
-    box.appendChild(at.where);
+    box.appendChild(placePart());
 
     const bar = el('div', 'home-map-bar');
     const stops = el('div', 'view-toggle');
@@ -71,8 +78,8 @@
     bar.append(far, near);
     at.home = button('find_mine', 'secondary', () => { if (mine >= 0) { choose(mine); goTo(Math.max(M.STREETS, Math.round(view.z))); } });
     bar.appendChild(at.home);
-    at.count = el('span', 'home-map-count');
-    bar.appendChild(at.count);
+    at.totals = el('ul', 'home-map-totals');
+    bar.appendChild(at.totals);
     box.appendChild(bar);
 
     at.map = el('canvas', 'home-map-canvas');
@@ -87,6 +94,38 @@
     listen();
   }
 
+  /** Where this person lives or waits, and what the page offers them when no home is free. */
+  function placePart() {
+    const c = el('div', 'home-map-place'), said = el('div');
+    said.setAttribute('aria-live', 'polite');
+    at.where = el('p', 'home-map-where');
+    at.better = el('p', 'home-map-better');
+    said.append(at.where, at.better);
+    at.can = {
+      take_bunk: button('take_bunk', 'primary', () => ask({ type: 'game_take_bunk' })),
+      join_list: button('join_list', 'primary', () => ask({ type: 'game_transport_list', join: true })),
+      leave_list: button('leave_list', 'secondary', () => ask({ type: 'game_transport_list', join: false })),
+    };
+    const row = el('div', 'home-map-steps');
+    row.append(...Object.values(at.can));
+    at.offers = row;
+    at.placeSay = el('p', 'home-map-say');
+    at.placeSay.setAttribute('role', 'status');
+    at.placeNote = el('p', 'game-note');
+    at.placeKey = noKeyPart();
+    c.append(said, at.placeNote, row, at.placeSay, at.placeKey);
+    return c;
+  }
+
+  /** Without a key in this browser: how to get one, and a link to where it is made. */
+  function noKeyPart() {
+    const p = el('p', 'home-map-nokey'), a = el('a', 'hos-button primary', T('no_key_link'));
+    a.href = '/chat';
+    i18n.hint(a, 'home_map.no_key_link_hint');
+    p.append(el('span', '', T('no_key')), a);
+    return p;
+  }
+
   function chosenCard() {
     const c = el('section', 'home-map-card home-map-chosen');
     at.address = el('h3', 'home-map-address');
@@ -96,7 +135,7 @@
     at.say = el('p', 'home-map-say');
     at.say.setAttribute('role', 'status');
     at.note = el('p', 'game-note', T('move_note'));
-    at.nokey = el('p', 'home-map-nokey');
+    at.nokey = noKeyPart();
     c.append(at.address, at.state, at.walk, at.live, at.say, at.note, at.nokey);
     // What is picked, said aloud as it changes.
     at.aloud = el('p', 'home-map-aloud');
@@ -129,7 +168,8 @@
     at.street.addEventListener('change', go);
     at.number.addEventListener('change', go);
     const step = el('div', 'home-map-steps');
-    step.append(button('prev_free', 'secondary', () => nextFree(-1)), button('next_free', 'secondary', () => nextFree(1)));
+    at.steps = [button('prev_free', 'secondary', () => nextFree(-1)), button('next_free', 'secondary', () => nextFree(1))];
+    step.append(...at.steps);
     c.appendChild(step);
     at.listName = el('h4', 'game-sub');
     at.listName.id = 'home-map-list-name';
@@ -185,36 +225,54 @@
     if (i >= 0) choose(i);
   }
 
+  /** The answer to what was asked last, beside the button that asked. */
   function say(words, kind) {
-    at.say.textContent = words;
-    at.say.dataset.kind = kind || '';
+    const [here, other] = askedHome ? [at.say, at.placeSay] : [at.placeSay, at.say];
+    here.textContent = words;
+    here.dataset.kind = kind || '';
+    other.textContent = '';
   }
+  /** Words that are read aloud when they change, and only then. */
+  const put = (e, words) => { if (e.textContent !== words) e.textContent = words; };
 
   const many = (n) => n.toLocaleString(i18n.getLanguage());
   const waitSeconds = () => Math.max(0, Math.ceil((waitUntil - Date.now()) / 1000));
 
   function paintWords() {
     if (!plan) return;
-    at.where.textContent = mine >= 0 ? T('you_live', { address: addressWords(mine) }) : T('no_home');
+    const free = M.count(st, M.FREE), homes = free + M.count(st, M.TAKEN) + M.count(st, M.MINE);
+    const signed = !!session && session.state.status === 'bound', noKey = !session || session.state.status === 'no_identity';
+    const o = M.offer(room, mine >= 0, free);
+    put(at.where, T(o.says, { address: mine >= 0 ? addressWords(mine) : '', n: many(room.number) }));
+    put(at.better, o.better ? T(o.better) : '');
+    put(at.placeNote, o.note ? T(o.note) : '');
+    for (const [key, b] of Object.entries(at.can)) { b.hidden = !o.can.includes(key); b.disabled = busy || !signed; }
+    at.offers.hidden = noKey || !o.can.length;
+    at.placeKey.hidden = !noKey || !o.can.length;
     at.home.hidden = mine < 0;
-    at.count.textContent = i18n.tn('home_map.free_count', M.count(st, M.FREE), { count: many(M.count(st, M.FREE)) });
+    const totals = [T('total_homes', { free: many(free), all: many(homes) })];
+    if (room.bunks > 0) totals.push(T('total_bunks', { free: many(room.bunks_free), all: many(room.bunks) }));
+    if (room.waiting > 0) totals.push(i18n.tn('home_map.total_waiting', room.waiting, { count: many(room.waiting) }));
+    at.totals.replaceChildren(...totals.map((words) => el('li', '', words)));
+    at.steps.forEach((b) => { b.disabled = free === 0; });
     at.keyShut.hidden = M.count(st, M.SHUT) === 0;
     if (chosen < 0) return;
-    const a = M.address(plan, chosen), signed = session && session.state.status === 'bound', wait = waitSeconds();
+    const a = M.address(plan, chosen), wait = waitSeconds(), is = st[chosen];
     at.address.textContent = addressWords(chosen);
     at.state.textContent = T(stateKey(chosen));
     at.state.dataset.state = stateKey(chosen).slice(6);
     at.walk.textContent = i18n.tn('home_map.walk', M.walkMinutes(plan, chosen));
-    at.live.hidden = st[chosen] === M.MINE;
-    at.live.disabled = st[chosen] !== M.FREE || busy || wait > 0 || !signed;
+    at.live.hidden = is !== M.FREE || noKey;
+    at.live.disabled = busy || wait > 0 || !signed;
     at.note.textContent = wait > 0 ? i18n.tn('home_map.wait', wait) : T('move_note');
-    noKeyWords();
+    at.note.hidden = noKey || !(is === M.FREE || is === M.MINE);
+    at.nokey.hidden = !noKey || is !== M.FREE;
     at.street.max = plan.streets; at.number.max = plan.numbers;
     at.street.value = a.street; at.number.value = a.number;
-    const free = M.freeOnStreet(plan, st, a.street, a.number, LISTED);
-    at.listName.textContent = T(free.length ? 'free_on' : 'none_free_on', { n: a.street });
+    const listed = M.freeOnStreet(plan, st, a.street, a.number, LISTED);
+    at.listName.textContent = T(listed.length ? 'free_on' : 'none_free_on', { n: a.street });
     at.list.textContent = '';
-    free.forEach((i) => {
+    listed.forEach((i) => {
       const b = el('button', 'home-map-row');
       b.type = 'button';
       b.setAttribute('aria-pressed', i === chosen ? 'true' : 'false');
@@ -224,21 +282,8 @@
       li.appendChild(b);
       at.list.appendChild(li);
     });
-    const label = T('map_label', { free: M.count(st, M.FREE), all: M.count(st, M.FREE) + M.count(st, M.TAKEN) + M.count(st, M.MINE) + M.count(st, M.SHUT), where: at.where.textContent });
+    const label = T('map_label', { free: many(free), all: many(homes), where: at.where.textContent });
     at.map.setAttribute('aria-label', label);
-  }
-
-  /** Without a key in this browser: how to get one, and a link to where it is made. */
-  function noKeyWords() {
-    const none = !session || session.state.status === 'no_identity';
-    at.nokey.hidden = !none;
-    at.live.hidden = at.live.hidden || none;
-    at.note.hidden = none;
-    if (!none || at.nokey.childNodes.length) return;
-    const a = el('a', 'hos-button primary', T('no_key_link'));
-    a.href = '/chat';
-    i18n.hint(a, 'home_map.no_key_link_hint');
-    at.nokey.append(el('span', '', T('no_key')), a);
   }
 
   // ── The map ─────────────────────────────────────────────────────────────────
@@ -423,6 +468,10 @@
     const bit = (list) => { const s = new Set(list || []); return (i) => s.has(i); };
     st = M.states(plan, bit(m.taken), bit(m.shut), mine);
     waitUntil = Date.now() + (m.wait_s || 0) * 1000;
+    const n = (v) => (Number.isInteger(v) && v > 0 ? v : 0);
+    room = { bunks: n(m.bunks), bunks_free: n(m.bunks_free), waiting: n(m.waiting), bunk: m.bunk === true, number: n(m.number) };
+    busy = false;
+    say('');
     chosen = was >= 0 ? was : mine >= 0 ? mine : M.nearestSquare(plan, st);
     box.hidden = false;
     if (first) { look = colours(); size(); }
@@ -439,16 +488,23 @@
   }
 
   function liveHere() {
-    if (chosen < 0 || st[chosen] !== M.FREE || busy) return;
+    if (chosen < 0 || st[chosen] !== M.FREE) return;
+    ask(Object.assign({ type: 'game_move_home' }, M.address(plan, chosen)));
+  }
+
+  /** Ask the server for a home, a bunk or a place on the list, one at a time. */
+  function ask(frame) {
+    if (busy || !session) return;
+    askedHome = frame.type === 'game_move_home';
     busy = true;
     say(T('asking'));
     paintWords();
-    session.send(Object.assign({ type: 'game_move_home' }, M.address(plan, chosen)));
+    session.send(frame);
   }
 
   build();
   // Nothing to see until the server has said where the homes are.
   box.hidden = true;
   // For the tests and the pictures: an answer as the server would send it.
-  window.YourHomeMap = { take, goTo, choose: (street, number) => choose(M.plotAt(plan, street, number)), signedIn(yes) { session = yes ? { state: { status: 'bound' }, send() {} } : null; paintWords(); }, get view() { return view; } };
+  window.YourHomeMap = { take, goTo, choose: (street, number) => choose(M.plotAt(plan, street, number)), signedIn(yes, send) { session = yes ? { state: { status: 'bound' }, send: send || (() => {}) } : null; paintWords(); }, get view() { return view; } };
 })();

@@ -294,6 +294,402 @@
    "to": 190
   }
  ],
+ "nearest_square_full": 96,
+ "offers": [
+  {
+   "free": 3,
+   "home": false,
+   "room": {
+    "bunks": 144,
+    "bunks_free": 5,
+    "waiting": 213,
+    "bunk": false,
+    "number": 0
+   },
+   "offer": {
+    "says": "no_home",
+    "better": null,
+    "note": null,
+    "can": []
+   }
+  },
+  {
+   "free": 3,
+   "home": true,
+   "room": {
+    "bunks": 144,
+    "bunks_free": 5,
+    "waiting": 213,
+    "bunk": false,
+    "number": 0
+   },
+   "offer": {
+    "says": "you_live",
+    "better": null,
+    "note": null,
+    "can": []
+   }
+  },
+  {
+   "free": 3,
+   "home": false,
+   "room": {
+    "bunks": 144,
+    "bunks_free": 5,
+    "waiting": 213,
+    "bunk": true,
+    "number": 0
+   },
+   "offer": {
+    "says": "bunk_mine",
+    "better": "home_free_now",
+    "note": null,
+    "can": []
+   }
+  },
+  {
+   "free": 3,
+   "home": false,
+   "room": {
+    "bunks": 144,
+    "bunks_free": 5,
+    "waiting": 213,
+    "bunk": false,
+    "number": 214
+   },
+   "offer": {
+    "says": "list_mine",
+    "better": "home_free_now",
+    "note": "list_note",
+    "can": [
+     "leave_list"
+    ]
+   }
+  },
+  {
+   "free": 3,
+   "home": false,
+   "room": {
+    "bunks": 144,
+    "bunks_free": 0,
+    "waiting": 213,
+    "bunk": false,
+    "number": 0
+   },
+   "offer": {
+    "says": "no_home",
+    "better": null,
+    "note": null,
+    "can": []
+   }
+  },
+  {
+   "free": 3,
+   "home": true,
+   "room": {
+    "bunks": 144,
+    "bunks_free": 0,
+    "waiting": 213,
+    "bunk": false,
+    "number": 0
+   },
+   "offer": {
+    "says": "you_live",
+    "better": null,
+    "note": null,
+    "can": []
+   }
+  },
+  {
+   "free": 3,
+   "home": false,
+   "room": {
+    "bunks": 144,
+    "bunks_free": 0,
+    "waiting": 213,
+    "bunk": true,
+    "number": 0
+   },
+   "offer": {
+    "says": "bunk_mine",
+    "better": "home_free_now",
+    "note": null,
+    "can": []
+   }
+  },
+  {
+   "free": 3,
+   "home": false,
+   "room": {
+    "bunks": 144,
+    "bunks_free": 0,
+    "waiting": 213,
+    "bunk": false,
+    "number": 214
+   },
+   "offer": {
+    "says": "list_mine",
+    "better": "home_free_now",
+    "note": "list_note",
+    "can": [
+     "leave_list"
+    ]
+   }
+  },
+  {
+   "free": 3,
+   "home": false,
+   "room": {
+    "bunks": 0,
+    "bunks_free": 0,
+    "waiting": 213,
+    "bunk": false,
+    "number": 0
+   },
+   "offer": {
+    "says": "no_home",
+    "better": null,
+    "note": null,
+    "can": []
+   }
+  },
+  {
+   "free": 3,
+   "home": true,
+   "room": {
+    "bunks": 0,
+    "bunks_free": 0,
+    "waiting": 213,
+    "bunk": false,
+    "number": 0
+   },
+   "offer": {
+    "says": "you_live",
+    "better": null,
+    "note": null,
+    "can": []
+   }
+  },
+  {
+   "free": 3,
+   "home": false,
+   "room": {
+    "bunks": 0,
+    "bunks_free": 0,
+    "waiting": 213,
+    "bunk": false,
+    "number": 214
+   },
+   "offer": {
+    "says": "list_mine",
+    "better": "home_free_now",
+    "note": "list_note",
+    "can": [
+     "leave_list"
+    ]
+   }
+  },
+  {
+   "free": 0,
+   "home": false,
+   "room": {
+    "bunks": 144,
+    "bunks_free": 5,
+    "waiting": 213,
+    "bunk": false,
+    "number": 0
+   },
+   "offer": {
+    "says": "bunk_offer",
+    "better": null,
+    "note": "bunk_note",
+    "can": [
+     "take_bunk"
+    ]
+   }
+  },
+  {
+   "free": 0,
+   "home": true,
+   "room": {
+    "bunks": 144,
+    "bunks_free": 5,
+    "waiting": 213,
+    "bunk": false,
+    "number": 0
+   },
+   "offer": {
+    "says": "you_live",
+    "better": null,
+    "note": null,
+    "can": []
+   }
+  },
+  {
+   "free": 0,
+   "home": false,
+   "room": {
+    "bunks": 144,
+    "bunks_free": 5,
+    "waiting": 213,
+    "bunk": true,
+    "number": 0
+   },
+   "offer": {
+    "says": "bunk_mine",
+    "better": null,
+    "note": "bunk_note",
+    "can": []
+   }
+  },
+  {
+   "free": 0,
+   "home": false,
+   "room": {
+    "bunks": 144,
+    "bunks_free": 5,
+    "waiting": 213,
+    "bunk": false,
+    "number": 214
+   },
+   "offer": {
+    "says": "list_mine",
+    "better": "bunk_free_now",
+    "note": "bunk_note",
+    "can": [
+     "take_bunk",
+     "leave_list"
+    ]
+   }
+  },
+  {
+   "free": 0,
+   "home": false,
+   "room": {
+    "bunks": 144,
+    "bunks_free": 0,
+    "waiting": 213,
+    "bunk": false,
+    "number": 0
+   },
+   "offer": {
+    "says": "list_offer",
+    "better": null,
+    "note": "list_note",
+    "can": [
+     "join_list"
+    ]
+   }
+  },
+  {
+   "free": 0,
+   "home": true,
+   "room": {
+    "bunks": 144,
+    "bunks_free": 0,
+    "waiting": 213,
+    "bunk": false,
+    "number": 0
+   },
+   "offer": {
+    "says": "you_live",
+    "better": null,
+    "note": null,
+    "can": []
+   }
+  },
+  {
+   "free": 0,
+   "home": false,
+   "room": {
+    "bunks": 144,
+    "bunks_free": 0,
+    "waiting": 213,
+    "bunk": true,
+    "number": 0
+   },
+   "offer": {
+    "says": "bunk_mine",
+    "better": null,
+    "note": "bunk_note",
+    "can": []
+   }
+  },
+  {
+   "free": 0,
+   "home": false,
+   "room": {
+    "bunks": 144,
+    "bunks_free": 0,
+    "waiting": 213,
+    "bunk": false,
+    "number": 214
+   },
+   "offer": {
+    "says": "list_mine",
+    "better": null,
+    "note": "list_note",
+    "can": [
+     "leave_list"
+    ]
+   }
+  },
+  {
+   "free": 0,
+   "home": false,
+   "room": {
+    "bunks": 0,
+    "bunks_free": 0,
+    "waiting": 213,
+    "bunk": false,
+    "number": 0
+   },
+   "offer": {
+    "says": "list_offer_no_bunks",
+    "better": null,
+    "note": "list_note",
+    "can": [
+     "join_list"
+    ]
+   }
+  },
+  {
+   "free": 0,
+   "home": true,
+   "room": {
+    "bunks": 0,
+    "bunks_free": 0,
+    "waiting": 213,
+    "bunk": false,
+    "number": 0
+   },
+   "offer": {
+    "says": "you_live",
+    "better": null,
+    "note": null,
+    "can": []
+   }
+  },
+  {
+   "free": 0,
+   "home": false,
+   "room": {
+    "bunks": 0,
+    "bunks_free": 0,
+    "waiting": 213,
+    "bunk": false,
+    "number": 214
+   },
+   "offer": {
+    "says": "list_mine",
+    "better": null,
+    "note": "list_note",
+    "can": [
+     "leave_list"
+    ]
+   }
+  }
+ ],
  "grain": [
   {
    "x": 0,

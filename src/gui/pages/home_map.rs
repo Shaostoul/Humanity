@@ -8,6 +8,10 @@
 //! round a place and one home, and "Live here" asks the server, which lets a person move once a
 //! minute.
 //!
+//! A PLACE FOR EVERYBODY (the operator, 2026-12-23): with no home free the page offers a bunk in the
+//! barracks, and with those full a place on the emergency transport list for the next mothership
+//! ([`plan::offer`]). The totals say how many homes, bunks and people waiting there are.
+//!
 //! WHO SEES WHAT (rule P7): the map says that a home is taken and never by whom, and its card says so.
 //!
 //! WITHOUT THE MAP. A street and a house number, the previous and the next free home, and a list of
@@ -30,7 +34,7 @@ use crate::gui::widgets::{self, Button, Hint};
 pub mod paint;
 pub mod plan;
 
-use plan::{count, Address, Plan, Standing, View, ONE, STREETS, WHOLE};
+use plan::{count, Address, Plan, Room, Standing, Step, View, ONE, STREETS, WHOLE};
 
 /// How many free homes the list shows at a time.
 const LISTED: usize = 6;
@@ -38,6 +42,15 @@ const LISTED: usize = 6;
 const GLIDE_S: f64 = 0.42;
 /// The least width of a card under the map, points.
 const CARD: f32 = 300.0;
+
+/// What a person asks the ship for on this page.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Ask {
+    /// "Live here", on this home.
+    Home(Address),
+    /// A bunk in the barracks, or on or off the transport list.
+    Place(Step),
+}
 
 /// The map's state: what the ship said of its homes, what is picked and where the map stands.
 #[derive(Default)]
@@ -51,10 +64,12 @@ pub struct HomeMap {
     wait_until: Option<Instant>,
     /// What the last ask came to, and whether it was a yes.
     said: Option<(String, bool)>,
-    /// A home asked for and not answered yet.
+    /// Something asked for and not answered yet.
     asking: bool,
-    /// The home "Live here" was pressed on, until the engine takes it.
-    ask: Option<Address>,
+    /// What was asked for last; the answer shows beside the button pressed.
+    asked: Option<Ask>,
+    /// What was asked for, until the engine takes it.
+    ask: Option<Ask>,
 }
 
 /// The ring's plan and what each plot is to this person.
@@ -62,6 +77,7 @@ struct Homes {
     plan: Plan,
     st: Vec<Standing>,
     mine: Option<usize>,
+    room: Room,
 }
 
 /// A move of the map from one place to another.
@@ -101,15 +117,16 @@ fn standing_words(s: Standing) -> &'static str {
 
 impl HomeMap {
     /// What the ship says of its homes: the ring, which plots are taken, which nobody can live in
-    /// yet, the person's own, and the seconds until they may move again.
-    pub fn take(&mut self, plan: Plan, taken: impl Fn(usize) -> bool, shut: impl Fn(usize) -> bool, mine: Option<Address>, wait_s: u64) {
+    /// yet, the person's own, the barracks and the transport list, and the seconds until they may
+    /// move again.
+    pub fn take(&mut self, plan: Plan, taken: impl Fn(usize) -> bool, shut: impl Fn(usize) -> bool, mine: Option<Address>, room: Room, wait_s: u64) {
         let mine = mine.and_then(|a| plan.plot_at(a));
         let st = plan.standings(taken, shut, mine);
         if self.ring.is_none() {
             self.chosen = mine.or_else(|| plan.nearest_square(&st)).unwrap_or(plan.square());
         }
         self.wait_until = (wait_s > 0).then(|| Instant::now() + Duration::from_secs(wait_s));
-        self.ring = Some(Homes { plan, st, mine });
+        self.ring = Some(Homes { plan, st, mine, room });
     }
 
     /// Whether the ship has said where its homes are, so there is a map to show.
@@ -117,15 +134,22 @@ impl HomeMap {
         self.ring.is_some()
     }
 
-    /// The home "Live here" was pressed on, once.
-    pub fn take_ask(&mut self) -> Option<Address> {
+    /// What was asked for, once.
+    pub fn take_ask(&mut self) -> Option<Ask> {
         self.ask.take()
     }
 
-    /// What asking came to: the words to show, and whether the home moved.
-    pub fn answered(&mut self, words: String, moved: bool) {
+    /// What asking came to: the words to show, and whether it was a yes.
+    pub fn answered(&mut self, words: String, yes: bool) {
         self.asking = false;
-        self.said = Some((words, moved));
+        self.said = Some((words, yes));
+    }
+
+    /// Ask the ship for `what`, one thing at a time.
+    fn ask_for(&mut self, what: Ask) {
+        if !self.asking {
+            (self.ask, self.asked, self.asking, self.said) = (Some(what), Some(what), true, None);
+        }
     }
 
     /// Pick the home at `a` (a test's way in, and the box's).
@@ -234,11 +258,7 @@ pub fn draw(ui: &mut Ui, theme: &Theme, map: &mut HomeMap, still: bool) {
     let Some(ring) = &map.ring else { return };
     let now = ui.input(|i| i.time);
     line(ui, t("where_you_live.heading"), theme.font_size_heading, theme.text_strong()).hint("home_map.hint");
-    let where_ = match ring.mine {
-        Some(m) => tf("home_map.you_live", &[("address", &address_words(ring.plan.address(m)))]),
-        None => t("home_map.no_home").to_string(),
-    };
-    line(ui, &where_, theme.font_size_body, theme.text_primary());
+    let where_ = place(ui, theme, map);
     ui.add_space(theme.spacing_xs);
     bar(ui, theme, map, still, now);
     ui.add_space(theme.spacing_xs);
@@ -258,6 +278,61 @@ pub fn draw(ui: &mut Ui, theme: &Theme, map: &mut HomeMap, still: bool) {
     });
 }
 
+/// Where this person lives or waits, and what the ship offers them when no home is free. Returns the
+/// words that say where, for the map's own name.
+fn place(ui: &mut Ui, theme: &Theme, map: &mut HomeMap) -> String {
+    let Some(ring) = &map.ring else { return String::new() };
+    let o = plan::offer(&ring.room, ring.mine.is_some(), count(&ring.st, Standing::Free));
+    let address = ring.mine.map(|m| address_words(ring.plan.address(m))).unwrap_or_default();
+    let says = tf(o.says, &[("address", &address), ("n", &many(ring.room.number))]);
+    live(&line(ui, &says, theme.font_size_body, theme.text_primary()));
+    if let Some(key) = o.better {
+        live(&line(ui, t(key), theme.font_size_body, theme.map_home_free()));
+    }
+    if let Some(key) = o.note {
+        line(ui, t(key), theme.font_size_small, theme.text_secondary());
+    }
+    let mut pressed = None;
+    if !o.can.is_empty() {
+        ui.add_space(theme.spacing_xs);
+        row(ui, theme, |ui| {
+            for step in o.can {
+                let button = match step {
+                    Step::TakeBunk => Button::primary(t("home_map.take_bunk")).hint("home_map.take_bunk_hint"),
+                    Step::JoinList => Button::primary(t("home_map.join_list")).hint("home_map.join_list_hint"),
+                    Step::LeaveList => Button::secondary(t("home_map.leave_list")).hint("home_map.leave_list_hint"),
+                };
+                if button.disabled(map.asking).show(ui, theme) {
+                    pressed = Some(step);
+                }
+            }
+        });
+    }
+    if let Some(step) = pressed {
+        map.ask_for(Ask::Place(step));
+    }
+    if matches!(map.asked, Some(Ask::Place(_))) {
+        answer(ui, theme, map);
+    }
+    says
+}
+
+/// What the last ask came to, beside the button that asked.
+fn answer(ui: &mut Ui, theme: &Theme, map: &HomeMap) {
+    if map.asking {
+        live(&line(ui, t("home_map.asking"), theme.font_size_body, theme.text_secondary()));
+    } else if let Some((words, yes)) = map.said.as_ref().filter(|(words, _)| !words.is_empty()) {
+        live(&line(ui, words, theme.font_size_body, if *yes { theme.success() } else { theme.warning() }));
+    }
+}
+
+/// A line a screen reader reads out when its words change.
+fn live(resp: &egui::Response) {
+    if resp.ctx.has_accesskit_node(resp.id) {
+        resp.ctx.accesskit_node_builder(resp.id, |n| n.set_live(egui::accesskit::Live::Polite));
+    }
+}
+
 /// How tall a button stands: its words and their padding, or a finger's size on a phone.
 fn button_h(ui: &Ui, theme: &Theme) -> f32 {
     let words = ui.ctx().fonts_mut(|f| f.row_height(&egui::FontId::proportional(theme.font_size_body)));
@@ -272,9 +347,9 @@ fn row(ui: &mut Ui, theme: &Theme, add: impl FnOnce(&mut Ui)) {
     });
 }
 
-/// The three stops, closer and further away, the way back to one's own home, and how many are free.
+/// The three stops, closer and further away, the way back to one's own home, and the totals.
 fn bar(ui: &mut Ui, theme: &Theme, map: &mut HomeMap, still: bool, now: f64) {
-    let (mine, free) = map.ring.as_ref().map_or((None, 0), |r| (r.mine, count(&r.st, Standing::Free)));
+    let (mine, totals) = map.ring.as_ref().map_or((None, Vec::new()), |r| (r.mine, totals(r)));
     row(ui, theme, |ui| {
         let stops = [
             Choice { word: t("home_map.stop_whole"), hint: "home_map.stop_whole_hint", picture: Picture::None },
@@ -298,8 +373,27 @@ fn bar(ui: &mut Ui, theme: &Theme, map: &mut HomeMap, still: bool, now: f64) {
                 map.go_to(stop, still, now);
             }
         }
-        line(ui, &tn("home_map.free_count", free as i64, &[("count", &many(free))]), theme.font_size_body, theme.text_secondary());
+        for words in &totals {
+            line(ui, words, theme.font_size_body, theme.text_secondary());
+        }
     });
+}
+
+/// How many homes and bunks there are, how many of them free, and how many people wait; never who.
+fn totals(r: &Homes) -> Vec<String> {
+    let mut out = vec![tf("home_map.total_homes", &[("free", &many(count(&r.st, Standing::Free))), ("all", &many(homes(r)))])];
+    if r.room.bunks > 0 {
+        out.push(tf("home_map.total_bunks", &[("free", &many(r.room.bunks_free)), ("all", &many(r.room.bunks))]));
+    }
+    if r.room.waiting > 0 {
+        out.push(tn("home_map.total_waiting", r.room.waiting as i64, &[("count", &many(r.room.waiting))]));
+    }
+    out
+}
+
+/// How many homes people can live in: what is not ready yet is not counted.
+fn homes(r: &Homes) -> usize {
+    r.st.iter().filter(|s| !matches!(s, Standing::Shared | Standing::Shut)).count()
 }
 
 /// The map itself: a click, a drag, two fingers, the wheel while it has the keyboard, and the keys.
@@ -331,8 +425,7 @@ fn the_map(ui: &mut Ui, theme: &Theme, map: &mut HomeMap, where_: &str, still: b
     }
     widgets::focus_ring(ui, theme, &resp);
     // To a screen reader: what the map is, and as its value the home picked, read out as it changes.
-    let homes = ring.st.iter().filter(|s| **s != Standing::Shared).count();
-    let name = tf("home_map.map_label", &[("free", &many(count(&ring.st, Standing::Free))), ("all", &many(homes)), ("where", &where_)]);
+    let name = tf("home_map.map_label", &[("free", &many(count(&ring.st, Standing::Free))), ("all", &many(homes(ring))), ("where", &where_)]);
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &name));
     if ui.ctx().has_accesskit_node(resp.id) {
         let picked = map.chosen_words();
@@ -448,15 +541,15 @@ fn chosen_card(ui: &mut Ui, theme: &Theme, map: &mut HomeMap) {
     line(ui, &walk_words(&ring.plan, map.chosen), theme.font_size_body, theme.text_secondary());
     ui.add_space(theme.spacing_sm);
     let wait = map.wait_s();
-    if standing != Standing::Mine && Button::primary(t("home_map.live_here")).disabled(standing != Standing::Free || map.asking || wait > 0).hint("home_map.live_here_hint").show(ui, theme) {
-        map.ask = Some(a);
-        map.asking = true;
-        map.said = None;
+    if standing == Standing::Free && Button::primary(t("home_map.live_here")).disabled(map.asking || wait > 0).hint("home_map.live_here_hint").show(ui, theme) {
+        map.ask_for(Ask::Home(a));
     }
-    if map.asking {
-        line(ui, t("home_map.asking"), theme.font_size_body, theme.text_secondary());
-    } else if let Some((words, yes)) = &map.said {
-        line(ui, words, theme.font_size_body, if *yes { theme.success() } else { theme.warning() });
+    if matches!(map.asked, Some(Ask::Home(_))) {
+        answer(ui, theme, map);
+    }
+    // Moving house is only spoken of where it can be done.
+    if !matches!(standing, Standing::Free | Standing::Mine) {
+        return;
     }
     let note = if wait > 0 { tn("home_map.wait", wait as i64, &[]) } else { t("home_map.move_note").to_string() };
     line(ui, &note, theme.font_size_small, theme.text_secondary());
@@ -469,6 +562,7 @@ fn chosen_card(ui: &mut Ui, theme: &Theme, map: &mut HomeMap) {
 fn find_card(ui: &mut Ui, theme: &Theme, map: &mut HomeMap, still: bool, now: f64) {
     let Some(ring) = &map.ring else { return };
     let (a, streets, numbers) = (ring.plan.address(map.chosen), ring.plan.streets, ring.plan.numbers);
+    let full = !ring.st.contains(&Standing::Free);
     line(ui, t("home_map.find"), theme.font_size_heading, theme.text_strong());
     let mut to = a;
     let wide = Vec2::new(widgets::touch::min(ui).x.max(72.0), button_h(ui, theme));
@@ -482,10 +576,10 @@ fn find_card(ui: &mut Ui, theme: &Theme, map: &mut HomeMap, still: bool, now: f6
         map.pick(to, still, now);
     }
     ui.horizontal_wrapped(|ui| {
-        if Button::secondary(t("home_map.prev_free")).hint("home_map.prev_free_hint").show(ui, theme) {
+        if Button::secondary(t("home_map.prev_free")).disabled(full).hint("home_map.prev_free_hint").show(ui, theme) {
             map.next_free(-1, still, now);
         }
-        if Button::secondary(t("home_map.next_free")).hint("home_map.next_free_hint").show(ui, theme) {
+        if Button::secondary(t("home_map.next_free")).disabled(full).hint("home_map.next_free_hint").show(ui, theme) {
             map.next_free(1, still, now);
         }
     });

@@ -440,14 +440,23 @@ fn snapshot_your_home_phone() {
 }
 
 /// The map of the ship's homes on Your home, wide: the whole ring, its streets and one home, with
-/// made-up neighbours, and the first day's, when only the homes beside Main Street are open.
+/// made-up neighbours, the first day's, when only the homes beside Main Street are open, and a full
+/// ship's: a bunk offered, and a place on the transport list.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_home_map() {
-    use crate::gui::pages::home_map::{plan, tests::made_up};
-    for (name, stop, first_day) in [("home_map", plan::WHOLE, false), ("home_map_streets", plan::STREETS, false), ("home_map_one", plan::ONE, false), ("home_map_first_day", plan::STREETS, true)] {
+    use crate::gui::pages::home_map::{plan, tests::{made_up, Day}};
+    let pictures = [
+        ("home_map", plan::WHOLE, Day::Settled),
+        ("home_map_streets", plan::STREETS, Day::Settled),
+        ("home_map_one", plan::ONE, Day::Settled),
+        ("home_map_first_day", plan::STREETS, Day::First),
+        ("home_map_bunk", plan::WHOLE, Day::BunksLeft),
+        ("home_map_list", plan::STREETS, Day::OnTheList),
+    ];
+    for (name, stop, day) in pictures {
         crate::gui::ui_snapshots::render_page_png(name, 1600, 1100, |ctx, theme, state| {
-            made_up(&mut state.homes.home_map, stop, first_day);
+            made_up(&mut state.homes.home_map, stop, day);
             crate::gui::pages::your_home::draw(ctx, theme, state);
         });
     }
@@ -457,12 +466,18 @@ fn snapshot_home_map() {
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_home_map_phone() {
-    use crate::gui::pages::home_map::{plan, tests::made_up};
+    use crate::gui::pages::home_map::{plan, tests::{made_up, Day}};
     humanity_core::platform::device::set_phone_preview_here(Some(true));
     let bars = crate::gui::visible_area::Covered { left: 0.0, top: 24.0, right: 0.0, bottom: 48.0 };
-    for (name, stop) in [("home_map_phone", plan::WHOLE), ("home_map_phone_streets", plan::STREETS)] {
+    let pictures = [
+        ("home_map_phone", plan::WHOLE, Day::Settled),
+        ("home_map_phone_streets", plan::STREETS, Day::Settled),
+        ("home_map_phone_bunk", plan::WHOLE, Day::BunksLeft),
+        ("home_map_phone_list", plan::WHOLE, Day::OnTheList),
+    ];
+    for (name, stop, day) in pictures {
         crate::gui::ui_snapshots::render_page_png_covered(name, 824, 3000, 200.0, bars, |ctx, theme, state| {
-            made_up(&mut state.homes.home_map, stop, false);
+            made_up(&mut state.homes.home_map, stop, day);
             crate::gui::pages::your_home::draw(ctx, theme, state);
         });
     }

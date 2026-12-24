@@ -4,9 +4,13 @@
 #home-map [hidden] { display: none; }
 #home-map .game-widget-title { margin-top: 0; }
 .home-map-where { margin: 0; color: var(--text); font-size: var(--text-lg); }
+.home-map-better { margin: var(--space-xs) 0 0; color: var(--map-home-free); font-size: var(--text-lg); font-weight: 600; }
+.home-map-better:empty, .home-map-place .game-note:empty { display: none; }
+.home-map-place .game-note { margin: var(--space-xs) 0 0; max-width: 75ch; }
+.home-map-place .home-map-steps, .home-map-place .home-map-nokey { margin-top: var(--space-sm); }
 .home-map-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); margin: var(--space-sm) 0; }
 .home-map-sign { min-width: 2.4em; font-weight: 700; }
-.home-map-count { color: var(--text-secondary); margin-left: auto; }
+.home-map-totals { display: flex; flex-wrap: wrap; gap: 0 var(--space-lg); margin: 0 0 0 auto; padding: 0; list-style: none; color: var(--text-secondary); }
 .home-map-canvas { display: block; width: 100%; border: 1px solid var(--border); border-radius: var(--radius); box-sizing: border-box; background: var(--map-space); }
 .home-map-canvas:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
 .home-map-cards { display: grid; gap: var(--space-md); grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); margin-top: var(--space-md); align-items: stretch; }
@@ -32,6 +36,7 @@
 .home-map-field input { font: inherit; font-size: var(--text-lg); color: var(--text); background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-xs) var(--space-sm); width: 100%; box-sizing: border-box; }
 .home-map-steps { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin: var(--space-md) 0 0; }
 .home-map-steps .hos-button { flex: 1 1 auto; }
+.home-map-place .hos-button { flex: 0 1 auto; }
 .home-map-list { list-style: none; margin: 0; padding: 0; }
 .home-map-list li { border-top: 1px solid var(--border); }
 .home-map-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 var(--space-md); width: 100%; background: none; border: 0; padding: var(--space-sm) var(--space-xs); font: inherit; color: var(--text); text-align: left; cursor: pointer; border-radius: var(--radius-sm); }

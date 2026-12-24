@@ -23,6 +23,8 @@ function answers() {
   const views=[[900,300,0,300,140,0],[900,300,0,300,140,1],[900,300,0,1300,100,1.6],[380,560,0,300,140,0],[380,560,0,700,200,1],[380,560,0,20,60,2]].map(([w,h,_,vs,x,z])=>{const v=M.makeView(p,w,h);v.s=vs;v.x=x;v.z=z;M.settle(p,v);const k=M.scales(p,v),box=M.toBox(p,v,k,330,150);const pts=[[10,10],[w/2,h/2],[w*0.7,h*0.35]];
    return {w,h,s:vs,x,z,settled:r([v.s,v.x,v.z]),scales:r([k.s,k.x]),box_of_330_150:r(box),under:pts.map(q=>[q[0],q[1],M.plotUnder(p,v,q[0],q[1])])}});
   const from=[[2,9],[1,1],[4,48],[5,2]];
+  // Homes free or none, bunks free, full or none built, and a person with nothing, a home, a bunk or a number.
+  const offers=[];for(const free of [3,0])for(const [bunks,bunks_free] of [[144,5],[144,0],[0,0]])for(const [home,bunk,number] of [[false,false,0],[true,false,0],[false,true,0],[false,false,214]]){if(bunk&&!bunks)continue;const room={bunks,bunks_free,waiting:213,bunk,number};offers.push({free,home,room,offer:M.offer(room,home,free)})}
   const out={_:"The answers web/shared/home-map.js and src/gui/pages/home_map/plan.rs must both give (scripts/tests/home-map.test.js, plan_tests.rs). Written by scripts/tests/home-map.test.js --write after a change made on purpose.",
    ring,taken,shut,mine,
    standings:Array.from(st).join(''),
@@ -31,6 +33,7 @@ function answers() {
    free:from.map(([street,number])=>({street,number,next:M.nextFree(p,st,street,number,1),before:M.nextFree(p,st,street,number,-1),list:M.freeOnStreet(p,st,street,number,5)})),
    nearest:[[0,100],[700,20],[1400,250]].map(([a,b])=>({s:a,x:b,i:M.nearestFree(p,st,a,b)})),nearest_square:M.nearestSquare(p,st),
    steps:[[0,-1,0],[0,0,-1],[28,1,0],[28,0,1],[100,12,0],[190,0,1]].map(([i,ds,dx])=>({i,ds,dx,to:M.step(p,st,i,ds,dx)})),
+   nearest_square_full:M.nearestSquare(p,st.map(s=>s===M.FREE?M.TAKEN:s)),offers,
    grain:[[0,0],[7,3],[-4,19]].map(([a,b])=>({x:a,y:b,is:r6(M.grain(a,b))})),cloud:[[0.5,0.25],[3.7,-2.2]].map(([a,b])=>({x:a,y:b,is:r6(M.cloud(a,b))})),
    house:[[0,0],[3,17],[7,23]].map(([a,b])=>{const h=M.houseParts(a,b);return {row:a,col:b,house:r(h.house),glass:r(h.glass),bed:r(h.beds[2]),tree:r(h.trees[3])}}),views};
   return out;
@@ -78,8 +81,22 @@ if (process.argv.includes("--write")) {
     }
     const none = st.map((s) => (s === M.FREE ? M.TAKEN : s));
     assert.strictEqual(M.nextFree(plan, none, 2, 1, 1), -1);
-    assert.strictEqual(M.nearestSquare(plan, none), -1);
+    assert.notStrictEqual(none[M.nearestSquare(plan, none)], M.SHARED, "with no home free the map still starts at one");
     assert.deepStrictEqual(M.freeOnStreet(plan, none, 2, 1, 5), []);
+  });
+
+  // Worked out by hand: nobody is left with nothing to do, and nobody is offered what is not there.
+  test("there is always a next step: a home, then a bunk, then the transport list", () => {
+    const room = { bunks: 144, bunks_free: 1, waiting: 0, bunk: false, number: 0 };
+    assert.deepStrictEqual(M.offer(room, false, 1), { says: "no_home", better: null, note: null, can: [] }, "a free home comes first");
+    assert.deepStrictEqual(M.offer(room, false, 0).can, ["take_bunk"]);
+    assert.deepStrictEqual(M.offer({ ...room, bunks_free: 0 }, false, 0).can, ["join_list"]);
+    assert.strictEqual(M.offer({ ...room, bunks: 0, bunks_free: 0 }, false, 0).says, "list_offer_no_bunks", "no word of bunks where none stand");
+    assert.deepStrictEqual(M.offer({ ...room, number: 214 }, false, 0), { says: "list_mine", better: "bunk_free_now", note: "bunk_note", can: ["take_bunk", "leave_list"] });
+    for (const { offer, home, free, room: r } of kept.offers) {
+      assert.ok(home || r.bunk || r.number || free || offer.can.length, "nothing to do: " + JSON.stringify(r));
+      assert.ok(!offer.can.includes("take_bunk") || r.bunks_free > 0, "a bunk that is not there");
+    }
   });
 
   test("a point of the map answers with the plot drawn there, at every stop and either way up", () => {

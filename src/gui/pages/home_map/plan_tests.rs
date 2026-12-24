@@ -62,6 +62,8 @@ fn the_app_and_the_website_give_the_same_answers() {
         assert_eq!(p.nearest_free(&st, part(&n["s"]), part(&n["x"])), plot(&n["i"]), "{n}");
     }
     assert_eq!(p.nearest_square(&st), plot(&f["nearest_square"]));
+    let full: Vec<Standing> = st.iter().map(|s| if *s == Standing::Free { Standing::Taken } else { *s }).collect();
+    assert_eq!(p.nearest_square(&full), plot(&f["nearest_square_full"]), "with no home free");
     for s in list(&f["steps"]) {
         assert_eq!(p.step(&st, whole(&s["i"]), s["ds"].as_i64().unwrap(), s["dx"].as_i64().unwrap()), whole(&s["to"]), "{s}");
     }
@@ -97,6 +99,24 @@ fn the_app_and_the_website_give_the_same_answers() {
         for u in list(&w["under"]) {
             assert_eq!(v.plot_under(&p, part(&u[0]), part(&u[1])), plot(&u[2]), "{w}");
         }
+    }
+}
+
+/// A home, a bunk, the transport list: the same words and the same buttons on both.
+#[test]
+fn the_app_and_the_website_offer_the_same() {
+    let f = fixture();
+    let cases = list(&f["offers"]);
+    assert!(cases.len() > 10, "{}", cases.len());
+    for c in cases {
+        let room: Room = serde_json::from_value(c["room"].clone()).unwrap();
+        let got = offer(&room, c["home"].as_bool().unwrap(), whole(&c["free"]));
+        let want = &c["offer"];
+        let key = |v: &Value| v.as_str().map(|k| format!("home_map.{k}"));
+        assert_eq!(Some(got.says.to_string()), key(&want["says"]), "{c}");
+        assert_eq!(got.better.map(str::to_string), key(&want["better"]), "{c}");
+        assert_eq!(got.note.map(str::to_string), key(&want["note"]), "{c}");
+        assert_eq!(got.can, serde_json::from_value::<Vec<Step>>(want["can"].clone()).unwrap(), "{c}");
     }
 }
 

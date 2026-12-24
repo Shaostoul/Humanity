@@ -125,11 +125,12 @@
     return best;
   }
 
-  /** The free home with the shortest walk to the town square, or -1. */
+  /** The home the map starts at for someone without one: the free one with the shortest walk to the town square, or the nearest of all when none is free. */
   function nearestSquare(p, st) {
     let best = -1, near = Infinity;
+    const none = count(st, FREE) === 0;
     for (let i = 0; i < st.length; i++) {
-      if (st[i] !== FREE) continue;
+      if (none ? st[i] === SHARED : st[i] !== FREE) continue;
       const d = walkMetres(p, i);
       if (d < near) { near = d; best = i; }
     }
@@ -145,6 +146,28 @@
       if (st[index(p, r, c)] !== SHARED) return index(p, r, c);
     }
     return i;
+  }
+
+  // ── A place for everybody ───────────────────────────────────────────────────
+
+  /**
+   * What the page says of a person's place aboard, and what it offers: a home, then a bunk in the barracks,
+   * then the emergency transport list for the next mothership (the operator's order and his name for it,
+   * 2026-12-23), so there is always a next step. `room` is what the server says: {bunks, bunks_free, waiting,
+   * bunk (this person has one), number (theirs on the list, or 0)}; `home`: they have a home here; `free`: how
+   * many homes are free. The answer is words by key: `says`, `better` (something has come free) and `note`,
+   * each a key or null, and `can`, the buttons.
+   */
+  function offer(room, home, free) {
+    const bunk = room.bunks_free > 0;
+    if (home) return { says: 'you_live', better: null, note: null, can: [] };
+    if (room.bunk) return { says: 'bunk_mine', better: free > 0 ? 'home_free_now' : null, note: free > 0 ? null : 'bunk_note', can: [] };
+    const can = free > 0 ? [] : bunk ? ['take_bunk'] : ['join_list'];
+    const note = free > 0 ? null : bunk ? 'bunk_note' : 'list_note';
+    if (room.number > 0) {
+      return { says: 'list_mine', better: free > 0 ? 'home_free_now' : bunk ? 'bunk_free_now' : null, note: note || 'list_note', can: can.filter((c) => c !== 'join_list').concat('leave_list') };
+    }
+    return { says: free > 0 ? 'no_home' : bunk ? 'bunk_offer' : room.bunks > 0 ? 'list_offer' : 'list_offer_no_bunks', better: null, note, can };
   }
 
   // ── The view ────────────────────────────────────────────────────────────────
@@ -482,7 +505,7 @@
 
   const api = {
     SHARED, FREE, TAKEN, MINE, SHUT, WHOLE, STREETS, ONE, KINDS, WALK_M_S,
-    makePlan, address, plotAt, middle, round, walkMetres, walkMinutes, states, count, nextFree, freeOnStreet, nearestFree, nearestSquare, step,
+    makePlan, address, plotAt, middle, round, walkMetres, walkMinutes, states, count, nextFree, freeOnStreet, nearestFree, nearestSquare, step, offer,
     makeView, scales, toBox, toRing, plotUnder, settle, houseParts, grain, cloud, draw,
   };
   if (typeof module === 'object' && module && module.exports) module.exports = api;

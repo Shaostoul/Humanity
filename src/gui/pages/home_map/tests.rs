@@ -35,22 +35,41 @@ fn steel_ring() -> Plan {
 
 const MINE: Address = Address { street: 18, number: 21 };
 
-/// A map with made-up neighbours, at `stop`; `first_day` opens only the homes beside Main Street,
-/// and the person has none yet. Kept as it is when it is filled already.
-pub(crate) fn made_up(map: &mut HomeMap, stop: f64, first_day: bool) {
+/// The made-up ship's days.
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum Day {
+    /// Most of the ring is lived in, and the person has a home.
+    Settled,
+    /// Only the homes beside Main Street are open, and the person has none yet.
+    First,
+    /// The first day's homes are all taken, and some bunks are free.
+    BunksLeft,
+    /// The bunks are taken too, and the person is number 214 on the transport list.
+    OnTheList,
+}
+
+/// A map with made-up neighbours, at `stop`, on `day`. Kept as it is when it is filled already.
+pub(crate) fn made_up(map: &mut HomeMap, stop: f64, day: Day) {
     if map.ready() {
         return;
     }
+    let (first_day, full) = (day != Day::Settled, matches!(day, Day::BunksLeft | Day::OnTheList));
+    let room = match day {
+        Day::Settled => Room { bunks: 576, bunks_free: 402, ..Room::default() },
+        Day::First => Room { bunks: 144, bunks_free: 144, ..Room::default() },
+        Day::BunksLeft => Room { bunks: 144, bunks_free: 12, ..Room::default() },
+        Day::OnTheList => Room { bunks: 144, waiting: 214, number: 214, ..Room::default() },
+    };
     let p = steel_ring();
     let cols = p.said.cols;
     let near = |i: usize| {
         let (s, x) = p.middle(i);
         (-p.round(s).hypot(x - 1311.0) / 500.0).exp()
     };
-    let taken: Vec<bool> = (0..p.plots()).map(|i| plan::grain(i as i32, 77) < if first_day { 0.3 } else { 0.035 + 0.55 * near(i) }).collect();
+    let taken: Vec<bool> = (0..p.plots()).map(|i| full || plan::grain(i as i32, 77) < if first_day { 0.3 } else { 0.035 + 0.55 * near(i) }).collect();
     let open = |i: usize| !first_day || ((i / cols) % 2 == 0 && (i % cols == 0 || i % cols == cols - 1));
     let q = p.clone();
-    map.take(p, |i| open(i) && taken[i], |i| !open(i), (!first_day).then_some(MINE), 0);
+    map.take(p, |i| open(i) && taken[i], |i| !open(i), (!first_day).then_some(MINE), room, 0);
     if !first_day {
         let at = Address { street: 18, number: 26 };
         map.chosen = q.plot_at(at).filter(|_| stop > WHOLE).unwrap_or(map.chosen);
@@ -70,13 +89,17 @@ struct Window {
 
 impl Window {
     fn new(width: f32, stop: f64) -> Window {
+        Window::on(Day::Settled, width, stop)
+    }
+
+    fn on(day: Day, width: f32, stop: f64) -> Window {
         let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
         ctx.enable_accesskit();
         let mut map = HomeMap::default();
-        made_up(&mut map, stop, false);
+        made_up(&mut map, stop, day);
         let mut w = Window { ctx, theme, map, width, n: 0 };
         w.frame(Vec::new());
         w.frame(Vec::new());
@@ -113,6 +136,11 @@ impl Window {
         let out = self.frame(Vec::new());
         let at = crate::gui::screen_surface::find_text_in_shapes(&out.shapes, words).unwrap_or_else(|| panic!("{words:?} is not drawn")).rect.center();
         self.click(at);
+    }
+
+    fn drawn(&mut self, words: &str) -> bool {
+        let out = self.frame(Vec::new());
+        crate::gui::screen_surface::find_text_in_shapes(&out.shapes, words).is_some()
     }
 
     fn picked(&self) -> Address {
@@ -190,10 +218,53 @@ fn a_home_is_found_and_asked_for_without_the_map() {
     w.click_words(&address_words(third));
     assert_eq!(w.picked(), third);
     w.click_words(t("home_map.live_here"));
-    assert_eq!(w.map.take_ask(), Some(third));
+    assert_eq!(w.map.take_ask(), Some(Ask::Home(third)));
     assert_eq!(w.map.take_ask(), None, "once");
     w.click_words(t("home_map.live_here"));
     assert_eq!(w.map.take_ask(), None, "not again before the server answers");
+}
+
+/// With every home taken there is still a next step: the page offers a bunk, asks for it once, says
+/// so when the person has it, and offers no home it does not have.
+#[test]
+fn with_no_home_free_there_is_a_bunk() {
+    let mut w = Window::on(Day::BunksLeft, 1200.0, WHOLE);
+    assert!(w.drawn(t("home_map.bunk_offer")));
+    assert!(!w.drawn(t("home_map.live_here")), "somebody lives in the home picked");
+    w.click_words(t("home_map.take_bunk"));
+    assert_eq!(w.map.take_ask(), Some(Ask::Place(Step::TakeBunk)));
+    assert!(w.drawn(t("home_map.asking")));
+    w.click_words(t("home_map.take_bunk"));
+    assert_eq!(w.map.take_ask(), None, "not again before the ship answers");
+    w.map.answered(String::new(), true);
+    w.map.ring.as_mut().unwrap().room.bunk = true;
+    assert!(w.drawn(t("home_map.bunk_mine")));
+    assert!(!w.drawn(t("home_map.take_bunk")) && !w.drawn(t("home_map.asking")));
+}
+
+/// With the bunks taken too, the transport list: the person's own number and how many wait, a way
+/// off the list, and word of a bunk or a home the day one comes free.
+#[test]
+fn with_no_bunk_free_there_is_the_transport_list() {
+    let mut w = Window::on(Day::OnTheList, 1200.0, WHOLE);
+    assert!(w.drawn(&tf("home_map.list_mine", &[("n", &214)])));
+    assert!(w.drawn(&tn("home_map.total_waiting", 214, &[("count", &214)])));
+    w.click_words(t("home_map.leave_list"));
+    assert_eq!(w.map.take_ask(), Some(Ask::Place(Step::LeaveList)));
+    w.map.answered(String::new(), true);
+    w.map.ring.as_mut().unwrap().room.number = 0;
+    assert!(w.drawn(t("home_map.list_offer")));
+    w.click_words(t("home_map.join_list"));
+    assert_eq!(w.map.take_ask(), Some(Ask::Place(Step::JoinList)));
+    w.map.answered(String::new(), true);
+    let ring = w.map.ring.as_mut().unwrap();
+    (ring.room.number, ring.room.bunks_free) = (3, 1);
+    assert!(w.drawn(t("home_map.bunk_free_now")) && w.drawn(t("home_map.take_bunk")));
+    let ring = w.map.ring.as_mut().unwrap();
+    let one = ring.st.iter().position(|s| *s == Standing::Taken).unwrap();
+    ring.st[one] = Standing::Free;
+    assert!(w.drawn(t("home_map.home_free_now")));
+    assert!(!w.drawn(t("home_map.take_bunk")), "a home comes before a bunk");
 }
 
 /// The server's minute: no asking until it is over, and the page counts the seconds.
@@ -232,8 +303,8 @@ fn a_click_goes_closer_and_then_picks() {
 /// finger's size.
 #[test]
 fn it_fits_a_narrow_phone() {
-    for width in [206.0, 412.0] {
-        let mut w = Window::new(width, STREETS);
+    for (width, day) in [(206.0, Day::Settled), (412.0, Day::Settled), (206.0, Day::OnTheList), (412.0, Day::BunksLeft)] {
+        let mut w = Window::on(day, width, STREETS);
         widgets::touch::set(&w.ctx, Some(44.0));
         w.frame(Vec::new());
         let out = w.frame(Vec::new());
