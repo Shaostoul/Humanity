@@ -372,6 +372,14 @@ Honestly, and so nobody mistakes this for more than it is:
   more".
 - **Network-level floods** (SYN floods, bandwidth) never reach this code.
 
+Floods too big for the server itself (a full line, a host cutting the server off), and the choices
+for an outer defense, are compared in the
+[DDoS shield research scan](../reference/research/2026-12-23-ddos-shield/README.md).
+
+**Checked 2026-12-23:** the repo's nginx files limit API reads and uploads only (no limit on `/ws`),
+and `scripts/provision-vps.sh` turns on fail2ban for SSH only; what the live servers carry was not
+looked at.
+
 ## 7. Server Settings (GUI-first, both apps)
 
 Every number in section 3 and the attack switch are set by an admin or the owner in Server Settings

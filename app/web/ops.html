@@ -27,12 +27,12 @@
     .ops-facts dt { color: var(--text-muted); }
     .ops-facts dd { margin: 0; overflow-wrap: anywhere; }
     .ops-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
-    .ops-map h3 { margin: var(--space-xs) 0 0; font-size: var(--text-base); font-weight: 400; }
+    .ops-map h3 { margin: var(--space-xs) 0 0; font-size: var(--text-base); font-weight: var(--text-weight); }
     .ops-map p { margin: 0; color: var(--text-muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
     .ops-map .how { font-style: italic; }
     /* Two columns where they fit, one on a phone. */
     .ops-commands { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: var(--space-md) var(--space-lg); }
-    .ops-commands h3 { margin: 0 0 var(--space-xs); font-size: var(--text-base); font-weight: 400; }
+    .ops-commands h3 { margin: 0 0 var(--space-xs); font-size: var(--text-base); font-weight: var(--text-weight); }
     .ops-commands dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px var(--space-md); margin: 0; font-size: var(--text-sm); }
     .ops-commands dt { color: var(--accent); font-family: var(--font-mono, monospace); }
     .ops-commands dd { margin: 0; color: var(--text-muted); }
@@ -49,6 +49,7 @@
 <script src="/shared/icons.js"></script>
 <script src="/shared/shell.js" data-active="ops"></script>
 <script src="/shared/defaults.js"></script>
+<script src="/shared/theme-values.js"></script>
 <script src="/shared/settings.js"></script>
 
 <main id="page-app" class="hos-page column">

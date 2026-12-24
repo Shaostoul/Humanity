@@ -974,11 +974,11 @@ pub struct PlacedLight {
     /// Switched on? A light can be placed but off.
     #[serde(default = "default_true")]
     pub on: bool,
-    /// Optional overrides of the type's colour / intensity / range (None = inherit the preset).
+    /// Optional overrides of the type's colour / lumens / range (None = inherit the preset).
     #[serde(default)]
     pub color: Option<(f32, f32, f32)>,
     #[serde(default)]
-    pub intensity: Option<f32>,
+    pub lumens: Option<f32>,
     #[serde(default)]
     pub range: Option<f32>,
     /// STRIP path (v0.781, Bar lights only): additional home-local points the
@@ -3798,8 +3798,8 @@ mod tests {
     fn placed_lights_round_trip_through_save() {
         let mut h = box_only();
         h.lights = vec![
-            PlacedLight { type_id: "ceiling_panel".into(), pos: (27.5, 2.7, 44.5), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: Some(12.0), range: None, path: vec![(30.0, 2.7, 44.5), (30.0, 2.7, 48.0)], subdivision: 8 },
-            PlacedLight { type_id: "warm_lamp".into(), pos: (5.0, 1.0, 5.0), dir: (0.0, 0.0, 0.0), on: false, color: Some((1.0, 0.5, 0.2)), intensity: None, range: Some(3.0), path: Vec::new(), subdivision: 0 },
+            PlacedLight { type_id: "ceiling_panel".into(), pos: (27.5, 2.7, 44.5), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: Some(1200.0), range: None, path: vec![(30.0, 2.7, 44.5), (30.0, 2.7, 48.0)], subdivision: 8 },
+            PlacedLight { type_id: "warm_lamp".into(), pos: (5.0, 1.0, 5.0), dir: (0.0, 0.0, 0.0), on: false, color: Some((1.0, 0.5, 0.2)), lumens: None, range: Some(3.0), path: Vec::new(), subdivision: 0 },
         ];
         let tmp = std::env::temp_dir().join(format!("humanity_lights_rt_{}.ron", std::process::id()));
         h.save(&tmp).expect("save");
@@ -3807,7 +3807,7 @@ mod tests {
         assert_eq!(back.lights.len(), 2);
         assert_eq!(back.lights[0].type_id, "ceiling_panel");
         assert!((back.lights[0].pos.1 - 2.7).abs() < 1e-4);
-        assert_eq!(back.lights[0].intensity, Some(12.0));
+        assert_eq!(back.lights[0].lumens, Some(1200.0));
         assert_eq!(back.lights[0].subdivision, 8, "corner subdivision survives the round trip");
         assert!(!back.lights[1].on, "a placed-but-off light survives");
         assert_eq!(back.lights[1].color, Some((1.0, 0.5, 0.2)));

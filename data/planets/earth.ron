@@ -24,6 +24,12 @@
     // Density scale height in meters (real Earth value). Controls how fast
     // the air thins with altitude in the scattering shader.
     scale_height_m: Some(8500.0),
+    // The ozone layer, 1 for as much as Earth has (300 Dobson units). It turns the sky overhead blue at
+    // dusk, when the low Sun's light crosses it sideways. 0 for none.
+    ozone: 1.0,
+    // Haze (dust, salt, droplets): the optical depth straight down through all of it. 0.065 is a clear
+    // day, 0.02 a very clean one after rain, 0.3 a thick summer haze. More of it whitens the sky.
+    haze: 0.065,
     // Cloud deck (clouds increment 1): coverage fraction for the animated
     // procedural cloud shell (shader type 15, drawn under the atmosphere
     // shell). Real Earth averages ~0.60-0.67 cloud cover; this is the BASE

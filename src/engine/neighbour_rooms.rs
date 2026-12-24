@@ -221,7 +221,8 @@ mod tests {
     /// A NEIGHBOUR'S ROOM IS LIT WITHIN RANGE AND DARK BEYOND IT. From the street beside r0-30-0 (the
     /// player's home on r0-32-0), r0-30-0's rooms are in the room table, and those with a lamp read lit at
     /// night (no sky, no sun: their lamps alone, through the ambient colour), never black, and at
-    /// least four of them brightly (over 0.01); r0-40-0, about 97 m away
+    /// least four of them brightly (white paper out of the lamps' own light at 1 nit or more: 3 lux
+    /// from the walls alone, enough to find your way by); r0-40-0, about 97 m away
     /// down the row (r0-28-0, 148 m down First Street, on the seed ship), is past the range and has no
     /// room, so it keeps the old floor; the player's own plot, within the range, is never a
     /// neighbour; the budget holds.
@@ -233,7 +234,7 @@ mod tests {
     /// cell home's open grass (21 x 5 x 13 m of open air) holds one warm lamp by its seat, which
     /// lights it to about 0.002 at night ("p2's room Vec3(96.0, 0.0, 0.0)..Vec3(117.0, 5.0, 12.975)
     /// has lamps and reads [0.0019031388, 0.0017894539, 0.0013912634] at night", seen that day):
-    /// lit, not bright, as a yard lamp is. Every room of the acre with a lamp read over 0.01.
+    /// lit, not bright, as a yard lamp is. (Those readings are from before lamps were in lumens.)
     #[test]
     fn a_neighbour_s_room_is_lit_within_range_and_dark_beyond() {
         let ship = ship_on_p1();
@@ -246,6 +247,7 @@ mod tests {
         let owned = assign_lights(&nl.boxes, &nl.lamps);
         let dark = DirectSource::Scene { lights: vec![], sun: None };
         let mut lit = 0;
+        let mut nits = Vec::new();
         for &i in &p2_rooms {
             if owned[i].is_empty() {
                 continue;
@@ -253,9 +255,10 @@ mod tests {
             let lamps: Vec<RoomLight> = owned[i].iter().map(|&k| nl.lamps[k]).collect();
             let amb = room_ambient_with_unlit(&nl.boxes[i], &dark, &lamps, |_| Vec3::ZERO);
             assert!(amb.max_element() > 0.0, "r0-30-0's room {:?}..{:?} has lamps and reads black at night", nl.boxes[i].min, nl.boxes[i].max);
-            lit += usize::from(amb.max_element() > 0.01);
+            nits.push(amb.max_element() * crate::renderer::exposure::curve::LUX_PER_UNIT);
+            lit += usize::from(nits.last().is_some_and(|n| *n > 1.0));
         }
-        assert!(lit >= 4, "{lit} of r0-30-0's rooms are lit brightly by their lamps at night");
+        assert!(lit >= 4, "{lit} of r0-30-0's rooms are lit brightly by their lamps at night: {nits:?} nits");
         let p5 = plot("r0-40-0");
         let far = plot_distance(eye, &p5);
         assert!(far > LIT_RANGE_M + LIT_SLACK_M, "r0-40-0 stands past the range ({far} m)");

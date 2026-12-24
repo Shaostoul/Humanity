@@ -97,7 +97,7 @@ fn street_lamps_light_the_whole_path() {
     let (plan, data, _) = world_plan(&data_dir()).expect("the world ship generates");
     let grid = &plan.rings[0].grid;
     let lamps = shipped();
-    let night = f64::from(Sunline::load(&data_dir()).expect("sunline.ron").night.strength);
+    let night = f64::from(Sunline::load(&data_dir()).expect("sunline.ron").night.lux);
     let (path, main) = (data.rules.grid.path_min_m, grid.path_around_m);
     let lattices = lamps.lattices(grid);
     // One repeat of a street in the middle of a block, and of a Main Street between two streets.
@@ -116,7 +116,7 @@ fn street_lamps_light_the_whole_path() {
             a += 0.25;
         }
         let mean = sum / f64::from(n);
-        eprintln!("{name}: {mean:.3} on average, {least:.3} at its darkest; the night's own light is {night}");
+        eprintln!("{name}: {mean:.3} lux on average, {least:.3} at its darkest; the night's own light is {night}");
         assert!(mean >= 2.0 * night, "{name} gets {mean:.3} on average, the night alone {night}");
         assert!(least >= 0.2 * mean, "{name}'s darkest spot gets {least:.3}, under a fifth of its average {mean:.3}");
     }
@@ -133,7 +133,8 @@ fn on_the_ground(lamps: &StreetLamps, l: &Lattice, a: f64, s: f64) -> f64 {
         let d = (da * da + ds * ds + h * h).sqrt();
         let down = h / d;
         let t = (down / 0.25).clamp(0.0, 1.0);
-        sum += f64::from(lamps.light.strength) / (1.0 + d * d) * (1.0 - d / reach).max(0.0) * down * (t * t * (3.0 - 2.0 * t));
+        let left = (1.0 - (d / reach).powi(4)).max(0.0);
+        sum += f64::from(lamps.light.candela()) / (1.0 + d * d) * left * left * down * (t * t * (3.0 - 2.0 * t));
     }
     sum
 }
@@ -197,7 +198,7 @@ fn street_lamps_say_what_is_wrong() {
     let text = std::fs::read_to_string(data_dir().join(STREET_LAMPS_FILE)).expect("the file reads");
     for (from, to, says) in [
         ("reach_m: 16.0", "reach_m: 3.0", "must reach the ground"),
-        ("strength: 30.0", "strength: -1.0", "strength"),
+        ("lumens: 4800.0", "lumens: -1.0", "lumens"),
         ("first_m: 17.5, count: 4", "first_m: 17.5, count: 0", "one lamp or more"),
         ("height_m: 4.0", "height: 4.0", "height"),
     ] {

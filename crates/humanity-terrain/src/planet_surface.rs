@@ -249,12 +249,12 @@ pub fn classify_color(def: &PlanetDef, elevation: f32, abs_sin_lat: f32) -> [f32
 /// in-disc radiance.
 pub const OCEAN_ORBITAL_FLOOR: [f32; 3] = [0.010, 0.055, 0.22];
 
-/// Land brightness gain on the albedo path. The linear-decoded Blue Marble
-/// land (Amazon green ~0.02 linear) is physically plausible albedo but
-/// reads near-black through this pipeline's sun intensity + ACES tonemap,
-/// where the classifier palette it replaced was authored ~3x brighter.
-/// A flat gain keeps the imagery's hue and relative contrast.
-pub const LAND_ALBEDO_GAIN: f32 = 1.6;
+/// How much of the picture's own brightness the land keeps. The Blue Marble's fresh snow is 0.98 of
+/// white where real snow sends back about 0.8 of the light on it, and its desert sand 0.55, 0.32, 0.14
+/// where sand sends back about 0.44, 0.26, 0.12: at 0.8 both are what they are, and nothing clips. (It was
+/// 1.6 until 2026-12-23, set against a Sun whose brightness was chosen by eye; in real light that made the
+/// Sahara white and, the eye closing for it, the sky over it nearly black.)
+pub const LAND_ALBEDO_GAIN: f32 = 0.8;
 /// Dark-land shadow lift (v0.908): linear-luma knee below which land pixels
 /// ride a hue-preserving power curve toward daylight brightness. Blue
 /// Marble vegetation measures ~20x darker than desert in linear light;

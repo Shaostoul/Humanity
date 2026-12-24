@@ -19,7 +19,7 @@
 //!   the whole world is drawn only aboard (`maps/world_layer.rs`).
 //! * The render. `engine::ipc::render_view_onto_kept` with
 //!   `ViewPasses::Everything` (the hi-res screenshot's passes: sky, planet and
-//!   clouds, celestial lines, god rays, SSAO, scene, transparent, overlay),
+//!   clouds, celestial lines, god rays, scene, near shade, transparent, overlay),
 //!   into a display-format texture registered with the window's egui
 //!   renderer. Its view buffers are kept while the page is open (the same
 //!   size again next render) and released when it closes. Maps increment 2:
@@ -186,10 +186,11 @@ fn render_if_due(state: &mut EngineState, lists: &SceneDrawLists, sky_only: bool
     // pixel and its draw lists would cost their submission for nothing.
     let in_ship_band = (pose.eye - me.ship_centre_m()).length() <= crate::gui::pages::maps::camera::WORLD_LAYER_MAX_M;
     let draw_ship = maps.draw_ship && in_ship_band && !sky_only;
-    let cam_full = render_camera(&pose, &me, full.0 as f32 / full.1 as f32);
+    let mut cam_full = render_camera(&pose, &me, full.0 as f32 / full.1 as f32);
     // The sky depends on the direction only: where the eye is does not count.
     let eye = if sky_only { Vec3::ZERO } else { cam_full.position };
     let level = crate::gui::pages::maps::ship_view::shown_level(maps);
+    if draw_ship && level.is_some() { gpu!(state).renderer.expose_rooms(&mut cam_full); }
     let key = ViewKey { eye: bits(eye), fwd: bits(cam_full.forward()), up: bits(cam_full.up), size: full, draw_ship, sky_only, level, edits: state.home_draw.edits };
 
     let now = Instant::now();

@@ -1071,7 +1071,8 @@ verify-second-player:
 # --headless, temp folder, free port, own database; scripts/lib/throwaway-relay.js)
 # and ONE game instance in its own portable probe-rig sandbox (.probe-rig/copresence,
 # background, never focused, silent) pointed at that relay by the autopilot. It
-# parks the camera at a known home pose, has scripts/second-player.js walk a
+# stands the camera on the open floor of its own plot (planned from what the game
+# reports, scripts/lib/copresence-stage.js), has scripts/second-player.js walk a
 # straight line across the view, records where the game DREW the figure on every
 # frame (debug/remote_players_request.json, src/engine/ipc.rs), takes two
 # screenshots, and judges it (scripts/lib/copresence-judge.js): seen, never
@@ -1091,18 +1092,19 @@ verify-second-player:
 #     the join order, the game's camera is inside the plot it should hold after
 #     joining, every position the game drew for the walker is inside the
 #     walker's plot, and one forward leg of the walk is smooth. Then the two MEET
-#     IN THE COMMONS (meet_* checks): the game reports its door points, is moved
-#     from its door into the Commons in 40 m steps, and the walker walks out of
-#     its home through its own corridor into the Commons and across the game's
-#     view; the view, the smoothness and both screenshots (its teal body counted)
-#     are judged there. Then the game steps out of the shared world and back,
+#     in the shared place both homes reach soonest, the town square today (meet_*
+#     checks): the game reports its door points and walks there from its door, and
+#     the walker walks out of its home through its own corridor to the place and
+#     across the game's view; the view, the smoothness and both screenshots (its
+#     teal body counted) are judged there. The game then tries a jump nobody could
+#     make (jump_*) and looks at the crew at work in the Commons (crew_*). Then it steps out of the shared world and back,
 #     moved over 100 m from its door while out: it must stand where the relay
 #     respawns it, and its next move must reach the walker; Respawn and the build
 #     editor the same way. Last the game boots a SECOND time against the same
 #     relay: it must build its home on the plot it held before joining (reboot_*).
-#     A third run, the GUEST (guest_*): two scripted players take both plots and the
-#     game comes in third; its home is put away with none of its things on a plot,
-#     it stands and respawns in the Commons, B opens no editor and says why,
+#     A third run, the GUEST (guest_*): scripted players take every home plot and the
+#     game comes in after them; its home is put away with none of its things on a plot,
+#     it stands in the Commons and respawns in General Services, B opens no editor and says why,
 #     stepping out brings the home back on the default plot, and a dropped
 #     connection that comes back inside the relay's grace stands it off the plot
 #     its home came back on. --order walker-first|game-first|guest runs one, both
@@ -1110,8 +1112,8 @@ verify-second-player:
 #     the way a returning player does: connected and identified on the title screen
 #     first, then the menu's Enter World pressed (the join gate then runs before
 #     the world has loaded); walker-first by the autopilot. --entry
-#     menu|autopilot picks one for every order. About 3 minutes per order on a
-#     quiet machine, the guest about 1 (2026-10-04).
+#     menu|autopilot picks one for every order. The walks on the ring are longer than
+#     the seed ship's were (3 minutes an order there): each order gives up after 30.
 #   just verify-copresence --dry-verdict <manifest.json>   re-judge without booting
 [positional-arguments]
 verify-copresence *ARGS:

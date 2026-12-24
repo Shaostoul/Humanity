@@ -217,8 +217,8 @@ pub struct WorldArea {
     pub carry: humanity_systems::encumbrance::CarryState,
     /// Current mouse-wheel speed gear shown next to the altitude.
     pub surface_speed_mult: f32,
-    /// Camera is below the sea surface (v0.903 diving): the GUI paints the
-    /// underwater tint and the HUD can show depth.
+    /// Camera is below the sea surface (v0.903 diving): the HUD shows how
+    /// deep.
     pub underwater: bool,
     /// Where the scene pass draws the home's contents this frame. Labels and nameplates must project
     /// through the SAME frame or they float where the home used to be (v0.911, the ghost-markers half of
@@ -322,6 +322,8 @@ pub struct WorldArea {
     /// F11 live weather panel (v0.1050). Permanent operator tooling: the
     /// ocean's character is wind-driven, so this is how the sea gets reviewed.
     pub show_weather_panel: bool,
+    /// Photo mode's knobs (pages/photo.rs, engine/photo_mode.rs).
+    pub photo: crate::gui::pages::photo::PhotoState,
     /// True while the panel is driving the weather (random rolls suspended).
     pub weather_manual: bool,
     pub weather_pick_condition: humanity_systems::weather::WeatherCondition,
@@ -509,6 +511,7 @@ impl Default for WorldArea {
             homes_reach: None,
             zone_view_ship: None,
             show_weather_panel: false,
+            photo: Default::default(),
             weather_manual: false,
             weather_pick_condition: humanity_systems::weather::WeatherCondition::Clear,
             weather_pick_intensity: 0.0,

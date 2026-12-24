@@ -1,0 +1,195 @@
+//! WHAT AN EYE TAKES FOR WHITE (2026-12-23, docs/design/lighting.md section 2.9).
+//!
+//! A sheet of paper looks white by the Sun and nearly white under a lamp whose light holds a third as
+//! much blue, because each of the three kinds of cone in an eye turns itself down to the light it gets.
+//! Without that a picture of a lamp-lit street is orange all over, which is how a camera set for daylight shows
+//! it and how nobody standing there does.
+//!
+//! Von Kries' rule in the cones of CAT16 (Li and others, 2017), but only part of the way, since real eyes
+//! never get all the way there: the white settled on lies between the light's and the screen's own, on the
+//! geometric mean weighted by [`Numbers::share`] (Shen and Fairchild, 2023; how far, CIECAM02 says: 0.83 to 0.87
+//! from a lamp-lit street to a room). More than half of it is there at once and the rest comes with a half-life of about 20 seconds
+//! (Rinner and Gegenfurtner, 2000).
+//!
+//! The light is the light that falls where the eye is (`exposure.rs` `Falls`), not the colour of what is in
+//! view: a forest stays green and a desert stays red. And it is white only for what it lights ([`White::shown`]): before that a
+//! lit window across an amber street was bright blue.
+
+use glam::{Mat3, Vec3};
+use serde::Deserialize;
+
+/// How far and how fast (`white` in data/lighting/exposure.ron).
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Numbers {
+    /// How far an eye goes from the screen's white (0) to the light's (1).
+    pub share: f32,
+    /// How much of that is there at once, 0 to 1.
+    pub at_once: f32,
+    /// Seconds in which half of the rest comes.
+    pub half_life_s: f32,
+}
+
+impl Numbers {
+    /// What is wrong with them.
+    pub fn check(&self) -> Result<(), String> {
+        let share = |v: f32| (0.0..=1.0).contains(&v);
+        if share(self.share) && share(self.at_once) && self.half_life_s >= 0.0 { Ok(()) } else { Err("white: share and at_once are 0 to 1, and half_life_s is not negative".into()) }
+    }
+}
+
+/// "At once" is a half-life of 40 to 70 thousandths of a second.
+const AT_ONCE_S: f32 = 0.06;
+/// Where next to nothing falls an eye goes back to the screen's white: a tenth of a starry sky's light, in the scene's units.
+const HARDLY_ANY: f32 = 4.0e-10;
+
+/// Red, green and blue as a screen has them, to X, Y and Z.
+fn xyz() -> Mat3 {
+    Mat3::from_cols_array(&[0.412_456_4, 0.212_672_9, 0.019_333_9, 0.357_576_1, 0.715_152_2, 0.119_192, 0.180_437_5, 0.072_175, 0.950_304_1])
+}
+
+/// The three cones' answers to a colour of light: CAT16's matrix after [`xyz`].
+fn cones() -> Mat3 {
+    let cat16 = Mat3::from_cols_array(&[0.401_288, -0.250_268, -0.002_079, 0.650_173, 1.204_414, 0.048_952, -0.051_461, 0.045_854, 0.953_127]);
+    cat16 * xyz()
+}
+
+fn luminance(c: Vec3) -> f32 {
+    c.dot(Vec3::new(0.212_672_9, 0.715_152_2, 0.072_175))
+}
+
+/// The cones' answers to a light of this colour and a brightness of one, as powers of e.
+fn answers(light: Vec3) -> Vec3 {
+    let c = cones() * (light / luminance(light));
+    Vec3::new(c.x.ln(), c.y.ln(), c.z.ln())
+}
+
+/// One eye's white. It starts at the screen's own.
+/// reuse: not a reuse: getting used to a light takes time, as it does for an eye; with the reuse switch off
+/// `exposure.rs` takes every step whole.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct White {
+    quick: Vec3,
+    slow: Vec3,
+    /// How much light it is, over pi.
+    bright: f32,
+}
+
+/// How a picture is shown to it (`present.wgsl` `as_used_to`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Shown {
+    /// What the picture's light is multiplied by.
+    pub to: Mat3,
+    /// One over the light of a white page there, as the picture holds it; last, one over how far its colour is from the
+    /// screen's white (in doublings, squared), 0 where it is that white.
+    pub page: [f32; 4],
+}
+
+impl Shown {
+    /// As a camera set for daylight takes it.
+    pub const PLAIN: Self = Self { to: Mat3::IDENTITY, page: [0.0; 4] };
+}
+
+impl Default for White {
+    fn default() -> Self {
+        let screen = answers(Vec3::ONE);
+        Self { quick: screen, slow: screen, bright: 0.0 }
+    }
+}
+
+impl White {
+    /// `dt` seconds under `light` (red, green, blue, in the scene's units); `whole` gets there now.
+    pub fn step(&mut self, light: Vec3, dt: f32, n: &Numbers, whole: bool) {
+        if !light.is_finite() {
+            return;
+        }
+        let to = answers(light.max(Vec3::ZERO) + HARDLY_ANY);
+        let gone = |half: f32| if whole || half <= 0.0 { 1.0 } else { 1.0 - (-dt.max(0.0) / half).exp2() };
+        self.quick += (to - self.quick) * gone(AT_ONCE_S);
+        self.slow += (to - self.slow) * gone(n.half_life_s);
+        self.bright += (luminance(light.max(Vec3::ZERO)) - self.bright) * gone(AT_ONCE_S);
+    }
+
+    /// What the picture's light is multiplied by, so that this eye's white is shown as the screen's. A white thing keeps
+    /// its brightness.
+    pub fn matrix(&self, n: &Numbers) -> Mat3 {
+        let white = self.slow.lerp(self.quick, n.at_once);
+        let turned = (answers(Vec3::ONE) - white) * n.share;
+        let (to, back) = (cones(), cones().inverse());
+        let m = back * Mat3::from_diagonal(turned.exp()) * to;
+        m * (1.0 / luminance(m * (back * white.exp())))
+    }
+}
+
+impl White {
+    /// How a picture multiplied by `exposure` is shown to it. Only what this light can light is seen by it: a thing with a
+    /// lamp of its own keeps that lamp's colour, since each part of an eye gets used to what it looks at.
+    pub fn shown(&self, n: &Numbers, exposure: f32) -> Shown {
+        let colour = cones().inverse() * self.slow.lerp(self.quick, n.at_once).exp();
+        let page = (colour.max(Vec3::splat(1.0e-3)) * (self.bright + HARDLY_ANY) * exposure.max(1.0e-9)).recip();
+        let log = Vec3::new(page.x.log2(), page.y.log2(), page.z.log2());
+        let far = (log - (log.x + log.y + log.z) / 3.0).length_squared();
+        let near = if far > 1.0e-3 && page.is_finite() { page.extend(1.0 / far) } else { glam::Vec4::ZERO };
+        Shown { to: self.matrix(n), page: near.to_array() }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const N: Numbers = Numbers { share: 0.64, at_once: 0.6, half_life_s: 20.0 };
+    /// The light of a lamp of 2,700 K.
+    const LAMP: Vec3 = Vec3::new(1.0, 0.54, 0.16);
+
+    fn used_to(light: Vec3) -> White {
+        let mut w = White::default();
+        w.step(light, 0.0, &N, true);
+        w
+    }
+
+    /// Paper by daylight is left alone, by lamplight it is nearly white and still warm, and as bright as it was.
+    /// Seen red 2026-12-23 with the share left out (white, no warmth) and with the brightness not kept.
+    #[test]
+    fn paper_under_a_lamp_is_nearly_white() {
+        let same = used_to(Vec3::splat(0.7)).matrix(&N) * Vec3::ONE;
+        assert!((same - Vec3::ONE).abs().max_element() < 1e-4, "daylight: {same}");
+        let paper = used_to(LAMP * 0.01).matrix(&N) * LAMP;
+        assert!((luminance(paper) / luminance(LAMP) - 1.0).abs() < 1e-4, "as bright: {paper}");
+        let (was, is) = (LAMP.x / LAMP.z, paper.x / paper.z);
+        assert!((1.3..2.4).contains(&is), "red over blue {was}, then {is}");
+        let all = used_to(LAMP).matrix(&Numbers { share: 1.0, ..N }) * LAMP;
+        assert!((all / luminance(all) - Vec3::ONE).abs().max_element() < 1e-3, "a share of one goes all the way: {all}");
+        let none = used_to(LAMP).matrix(&Numbers { share: 0.0, ..N }) * LAMP;
+        assert!((none - LAMP).abs().max_element() < 1e-4, "a share of none leaves it as it is: {none}");
+    }
+
+    /// A red alarm lamp still makes a red room, and no light gives a colour that is not one.
+    #[test]
+    fn a_strong_colour_stays_that_colour() {
+        for (light, first) in [(Vec3::X, 0), (Vec3::Y, 1), (Vec3::Z, 2), (Vec3::new(1.0, 0.0, 1.0), 0)] {
+            let seen = used_to(light).matrix(&N) * light;
+            assert!(seen.is_finite() && seen[first] >= seen.max_element() * 0.999, "{light} is seen as {seen}");
+        }
+    }
+
+    /// Over half at once, half of the rest in twenty seconds, all of it in two minutes; and in the dark back again.
+    /// Seen red with one half-life for both parts.
+    #[test]
+    fn the_first_half_is_quick_and_the_rest_is_slow() {
+        let (from, to) = (White::default().matrix(&N) * LAMP, used_to(LAMP).matrix(&N) * LAMP);
+        let blue = |w: &White| { let c = w.matrix(&N) * LAMP; ((c.z / c.x).ln() - (from.z / from.x).ln()) / ((to.z / to.x).ln() - (from.z / from.x).ln()) };
+        let mut w = White::default();
+        for (seconds, least, most) in [(0.5, 0.55, 0.68), (19.5, 0.75, 0.85), (100.0, 0.97, 1.0)] {
+            for _ in 0..(seconds * 60.0) as u32 {
+                w.step(LAMP, 1.0 / 60.0, &N, false);
+            }
+            assert!((least..=most).contains(&blue(&w)), "{seconds} s more: {}", blue(&w));
+        }
+        w.step(Vec3::ZERO, 0.0, &N, true);
+        assert!((w.matrix(&N) * Vec3::ONE - Vec3::ONE).abs().max_element() < 1e-4, "in the dark");
+        let kept = w;
+        w.step(Vec3::splat(f32::NAN), 1.0, &N, false);
+        assert_eq!(w, kept, "a reading that is no number changes nothing");
+    }
+}

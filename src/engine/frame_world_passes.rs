@@ -13,6 +13,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
     let scene_result = if page_active {
         // UI-only frame: skip 3D render, clear to dark background
         state.particle_system.hold();
+        if gpu!(state).renderer.world_built() {
+            gpu!(state).renderer.eyes.shut();
+        }
         gpu!(state).renderer.acquire_surface_cleared(wgpu::Color {
             r: 0.07,
             g: 0.07,
@@ -25,6 +28,16 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
             Ok((output, swap_view)) => {
                 // HDR scene target (renderer/scene_target.rs): every pass below draws into the
                 // scene target, and `present_scene` copies it to the swapchain before egui.
+                // Anti-aliasing, its sharpening and how large the world is drawn (renderer/taa.rs, render_scale.rs):
+                // before the first pass, because they decide the pictures it draws into.
+                if gpu!(state).renderer.taa.mode != state.gui_state.prefs.settings.anti_aliasing {
+                    gpu!(state).renderer.taa.mode = state.gui_state.prefs.settings.anti_aliasing.clone();
+                }
+                gpu!(state).renderer.taa.sharpen = state.gui_state.prefs.settings.sharpening.clamp(0.0, 1.0);
+                if gpu!(state).renderer.taa.scale.level != state.gui_state.prefs.settings.render_scale {
+                    gpu!(state).renderer.taa.scale.level = state.gui_state.prefs.settings.render_scale.clone();
+                }
+                gpu!(state).renderer.start_world_size();
                 let view = gpu!(state).renderer.scene_view();
                 // DAYLIGHT GATE (v0.1059): inside an
                 // atmosphere with the sun well up, the
@@ -79,7 +92,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     // the halo vertex buffer at world load).
                     star_r.show_star_halos =
                         state.gui_state.prefs.settings.sky_star_halos;
-                    star_r.update_camera(&gpu!(state).renderer.queue, &state.camera, sky_rot, sky_fades);
+                    let lines = gpu!(state).renderer.world_size().1;
+                    star_r.update_camera(&gpu!(state).renderer.queue, &state.camera, sky_rot, sky_fades, lines);
                     let mut encoder = gpu!(state).renderer.device.create_command_encoder(
                         &wgpu::CommandEncoderDescriptor { label: Some("Star Encoder") },
                     );
@@ -91,7 +105,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                                 view: &view, depth_slice: None,
                                 resolve_target: None,
                                 ops: wgpu::Operations {
-                                    load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+                                    // Alpha 0 is empty sky: it says how much of a pixel is
+                                    // something other than stars (exposure_meter.wgsl).
+                                    load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
                                     store: wgpu::StoreOp::Store,
                                 },
                             })],
@@ -124,8 +140,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                         let locked = door_locked_now(p, dl.get(i));
                         let color = if locked { [1.0, 0.25, 0.28] } else { [0.30, 1.0, 0.45] };
                         let c = p.center;
-                        lights.push(crate::renderer::light::RoomLight::point(
-                            Vec3::new(c.x, c.y + p.size.y * 0.5, c.z), color, 5.0, 4.5,
+                        // What the field gives at the brightness it is drawn (home_meshes.rs).
+                        lights.push(crate::renderer::light::RoomLight::lamp(
+                            Vec3::new(c.x, c.y + p.size.y * 0.5, c.z), color, 400.0, 4.5,
                         ));
                     }
                     // v0.911 (operator: "the full string light...
@@ -157,6 +174,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     // Since rung 6 of world frames 2.2a they turn with the home too
                     // (state::HomeFrame): a line light's second endpoint is a point, a spot's
                     // aim a direction.
+                    // The screens' light (engine/screens/light.rs), home frame as the lamps above are.
+                    lights.extend(crate::engine::screens::light::lamps(state));
                     let home = state.home_frame();
                     for l in lights.iter_mut() {
                         let turn = home.turn_at(l.pos.z);
@@ -171,6 +190,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     // render space: some stand on the home and some on a planet's ground.
                     let still = state.gui_state.prefs.settings.reduce_motion;
                     lights.extend(state.effects.player.lights(still, &crate::engine::effects::frames(state)));
+                    // The light in your hand (engine/held_light.rs), before the cut: past it, it was the one too many
+                    // and cost 23 ms a frame (2026-12-23).
+                    lights.extend(crate::engine::held_light::lamp(state));
                     // The nearest to the camera are kept, the effects' among them: one lamp more than
                     // the slices hold (renderer/lamp_slabs.rs) and every pixel asks every lamp again,
                     // which made two portals cost 24 ms a frame (2026-12-23).
@@ -216,7 +238,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                                         + fwd * ((z - side / 2) as f32 * 4.0 + 20.0);
                                     let hue = (count as f32 * 0.618_034) % 1.0;
                                     let (r, g, b) = hsv_to_rgb(hue, 0.85, 1.0);
-                                    lights.push(crate::renderer::light::RoomLight::point(p, [r, g, b], state.debug_test_light_intensity, 6.0));
+                                    lights.push(crate::renderer::light::RoomLight::lamp(p, [r, g, b], state.debug_test_light_lumens, 6.0));
                                     count += 1;
                                 }
                             }
@@ -242,9 +264,10 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                             );
                         }
                     }
+                    gpu!(state).renderer.local_shadows.kept.home = (home.rot, home.off); // renderer/kept_lamps.rs
                     gpu!(state).renderer.set_point_lights(&lights);
                     let vp = state.camera.view_projection_matrix();
-                    let screen = gpu!(state).renderer.surface_size();
+                    let screen = gpu!(state).renderer.world_size();
                     gpu!(state).renderer.update_light_tiles(&lights, &vp, state.camera.effective_position(), screen, tiled);
                 }
 
@@ -295,8 +318,11 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                         .map(|d| (Vec3::new(fb[0], fb[1], fb[2]), (d.radius * (1.0 + d.atmosphere_scale.max(0.005) as f64 * 2.0)) as f32));
                     if let Some(f) = gpu!(state).renderer.sun_frame.as_mut() {
                         f.air = los;
-                        f.cloud = (-4.0 * sca).exp();
-                        f.off_screen = clear;
+                        // And by the horizon at sea level: the ground hides the disc by depth, the sea does
+                        // not (it is drawn later, renderer/clear_water.rs).
+                        f.cloud = (-4.0 * sca).exp() * clear;
+                        // Out of the picture nothing measures it; the hull round the camera is in its way.
+                        f.off_screen = if state.aboard_station { 0.0 } else { clear };
                         f.air_top = air_top;
                     }
                 }
@@ -330,10 +356,20 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 if gpu!(state).renderer.local_shadows.level != state.gui_state.prefs.settings.local_shadows {
                     gpu!(state).renderer.local_shadows.level = state.gui_state.prefs.settings.local_shadows.clone();
                 }
+                // Shade under roofs and trees on a planet (2026-12-22, renderer/open_sky.rs).
+                gpu!(state).renderer.open_sky_on = state.gui_state.prefs.settings.open_sky;
+                // Skin, cloth and paint (2026-12-23, renderer/surface_finishes.rs).
+                let finishes = state.gui_state.prefs.settings.surface_finishes;
+                let g = gpu!(state);
+                let shown = g.renderer.surface_finishes.pin.unwrap_or(finishes);
+                g.renderer.show_finishes(shown);
                 // Frosted plastic (2026-11-13, renderer/film_blur.rs): Blurred or Simple; the
                 // colour pyramid is made, remade for a new window size, or dropped to match.
                 gpu!(state).renderer.film_blur.on = state.gui_state.prefs.settings.film_blur;
                 gpu!(state).renderer.ensure_film_pyramid();
+                // Glow around bright lights (2026-12-22, renderer/bloom.rs).
+                let glow = state.gui_state.prefs.settings.bloom_strength;
+                gpu!(state).renderer.set_bloom(glow);
                 // Far gardens (2026-12-21, renderer/plant_impostors.rs): the setting, or the pin.
                 let far_gardens = state.gui_state.prefs.settings.far_gardens;
                 let imp = &mut gpu!(state).renderer.plant_impostors;
@@ -347,11 +383,11 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // Settings clarity slider allows. 1 - clarity so
                 // the slider reads as "how far can I see".
                 // Wave shell materials cast shadows (v0.1057).
-                // Only the WAVE shell, never the backstop.
+                // Only the WAVE shell, never the backstop, nor a lake's flat sheet.
                 gpu!(state).renderer.water_caster_mats = state
                     .planet_water_materials
                     .iter()
-                    .filter(|(k, _)| !k.contains("backstop"))
+                    .filter(|(k, _)| !k.contains("backstop") && k.as_str() != crate::engine::map_lakes::WATERS_KEY)
                     .map(|(_, v)| *v)
                     .collect();
                 // v0.1061: no longer gated on the binary
@@ -368,13 +404,37 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // sphere decides per pixel.
                 gpu!(state).renderer.underwater_ext =
                     1.0 - state.gui_state.prefs.settings.water_clarity.clamp(0.0, 1.0);
-                gpu!(state).renderer.ssao_strength =
-                    state.gui_state.prefs.settings.ssao_strength.clamp(0.0, 1.5);
-                // Anti-aliasing and its sharpening (renderer/taa.rs).
-                if gpu!(state).renderer.taa.mode != state.gui_state.prefs.settings.anti_aliasing {
-                    gpu!(state).renderer.taa.mode = state.gui_state.prefs.settings.anti_aliasing.clone();
+                if gpu!(state).renderer.near_shade.level != state.gui_state.prefs.settings.near_shade {
+                    gpu!(state).renderer.near_shade.level = state.gui_state.prefs.settings.near_shade.clone();
                 }
-                gpu!(state).renderer.taa.sharpen = state.gui_state.prefs.settings.sharpening.clamp(0.0, 1.0);
+                // Raised stones, bark, bricks and boards (2026-12-23, renderer/surface_relief.rs).
+                if gpu!(state).renderer.surface_relief.level != state.gui_state.prefs.settings.surface_relief {
+                    gpu!(state).renderer.surface_relief.level = state.gui_state.prefs.settings.surface_relief.clone();
+                }
+                state.camera.relief = gpu!(state).renderer.surface_relief.camera_rows();
+                // The sea near the eye (renderer/clear_water.rs).
+                if gpu!(state).renderer.clear_water.level != state.gui_state.prefs.settings.clear_water {
+                    gpu!(state).renderer.clear_water.level = state.gui_state.prefs.settings.clear_water.clone();
+                }
+                state.camera.sea = gpu!(state).renderer.clear_water.here();
+                state.camera.waves = crate::engine::sea::rows(state);
+                // What a camera blurs, off until a person turns it on (renderer/camera_blur.rs).
+                {
+                    let dt = crate::engine::photo_mode::eye_dt(state);
+                    let blur = &mut gpu!(state).renderer.camera_blur;
+                    if blur.focus != state.gui_state.prefs.settings.depth_of_field {
+                        blur.focus = state.gui_state.prefs.settings.depth_of_field.clone();
+                    }
+                    if blur.motion != state.gui_state.prefs.settings.motion_blur {
+                        blur.motion = state.gui_state.prefs.settings.motion_blur.clone();
+                    }
+                    (blur.strength, blur.dt) = (state.gui_state.prefs.settings.motion_blur_strength, dt);
+                }
+                // The look of the picture (renderer/picture_look.rs).
+                if gpu!(state).renderer.picture_look.id != state.gui_state.prefs.settings.picture_look {
+                    gpu!(state).renderer.picture_look.id = state.gui_state.prefs.settings.picture_look.clone();
+                }
+                gpu!(state).renderer.picture_look.strength = state.gui_state.prefs.settings.picture_look_strength;
                 // (tree_card_hide_m is owned by the near-tree
                 // draw loop since v0.914 - it tracks the
                 // radius models actually cover each frame.)
@@ -495,6 +555,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                         v.position[2] = p.z;
                     }
                 }
+                // Pass 0.845: the marks on surfaces near the player (engine/marks.rs).
+                crate::engine::marks::run(state);
+                crate::engine::air::run(state); // and what is in the air (engine/air.rs)
                 // Pass 0.85: TEMPORAL ANTI-ALIASING's frame start (renderer/taa.rs): this
                 // frame's jitter, last frame's matrices in this frame's render space, and
                 // whether the history survives. The scene list is the home's contents put
@@ -534,8 +597,10 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // pixels: the sway's amplitude floor is wind-independent, so the wind pin alone
                 // cannot freeze a canopy. tests/rig_pin_lint.rs requires the pin AT every call
                 // site of this function, which is why it is written out here rather than hoisted.
-                let (cloud_ground, ground_at, ocean_at) = (cloud_ground_params(state), ground_anchor(state), ocean_anchor256(state));
-                gpu!(state).renderer.render_celestial_onto(&state.camera, &f.celestial_objects, &f.celestial_transparent, sun_dir_f, state.anim_clock_pin.unwrap_or_else(|| state.start_time.elapsed().as_secs_f32()), cloud_ground, ground_at, ocean_at, &view);
+                let inside_air = gpu!(state).renderer.water_depth_write;
+                gpu!(state).renderer.arm_clear_water(&state.camera, inside_air);
+                let (cloud_ground, ground_at) = (cloud_ground_params(state), ground_anchor(state));
+                gpu!(state).renderer.render_celestial_onto(&state.camera, &f.celestial_objects, &f.celestial_transparent, sun_dir_f, state.anim_clock_pin.unwrap_or_else(|| state.start_time.elapsed().as_secs_f32()), cloud_ground, ground_at, &view);
                 // Pass 1.55: how much of the Sun's disc this view can
                 // see, from the celestial depth, before the orbit lines
                 // write theirs (renderer/sun_glare.rs, step 1).
@@ -546,6 +611,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // rings. AU-scale, so the gameplay far would clip them.
                 // (v0.451; empty in the showroom — build is !showroom-gated.)
                 gpu!(state).renderer.draw_celestial_lines_onto(&state.camera, &f.orbit_lines, &view);
+                // Pass 1.65: a flash of lightning in the clouds and under them, behind the land in front of it
+                // (renderer/lightning.rs).
+                gpu!(state).renderer.render_flash_onto(&state.camera, &view);
                 // Pass 1.7: crepuscular god rays (v0.895) —
                 // marches the celestial depth (terrain +
                 // bodies silhouettes) toward the sun BEFORE
@@ -553,11 +621,12 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // self-gates when the sun is off-camera.
                 let godray = godray_scale(state);
                 gpu!(state).renderer.render_godrays_onto(&state.camera, sun_dir_f, &view, godray);
-                // Pass 1.8: SSAO contact shade (v0.901) -
-                // same slot, same depth, multiplies creases
-                // and tree bases darker before the interior
-                // pass draws over its own regions.
-                gpu!(state).renderer.render_ssao_onto(&state.camera, &view);
+                // Pass 1.8: how far off a planet's ground is, before the scene pass clears its depth, for the near
+                // shade and the air in front of it (renderer/view_distance.rs).
+                let on_ground = state.gui_state.world.surface_altitude_m.is_some_and(|m| m < 2_000.0)
+                    || gpu!(state).renderer.clear_water.armed()
+                    || gpu!(state).renderer.camera_blur.wanted();
+                gpu!(state).renderer.read_ground_distance(&state.camera, on_ground);
                 // Pass 2: Scene objects (LoadOp::Load preserves stars + bodies). The home's lists
                 // were put where the home is drawn at Pass 0.84.
                 // The piece in hand on a planet: already in render space (engine/planet_build.rs).
@@ -568,7 +637,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // `gpu.lines`; a camera screen's re-render of the same
                 // lists is keyed `gpu.screen_*` (`render_view_onto`).
                 let main_view = crate::renderer::gpu_costs::SceneView::Main;
-                crate::engine::room_gi::before_scene(state); // room GI probe update (engine/room_gi.rs)
+                crate::engine::room_gi::before_scene(state, &f.all_objects); // room GI probe update (engine/room_gi.rs)
+                state.camera.sky_up = crate::engine::frame_sky_light::sky_up_beside_the_eye(state);
                 crate::engine::furniture_detail::before_scene(state); // a changed Furniture detail or model pack rebuilds the bodies
                 let rooms = crate::engine::closed_rooms::around_the_eye(state);
                 // The homes standing on the ship's far plots, and the ship under them drawn last; in a closed
@@ -590,15 +660,26 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     let impostors = crate::engine::plot_gardens::impostor_instances(state);
                     gpu!(state).renderer.render_impostors_onto(&impostors, &view);
                 }
+                // Pass 2.1: THE NEAR SHADE (renderer/near_shade.rs): the dark in corners, under things and where
+                // one stands on another, over everything that is not see-through.
+                gpu!(state).renderer.view_distance_scene(&state.camera);
+                gpu!(state).renderer.render_near_shade_onto(&state.camera, &view);
+                // Pass 2.2: THE SEA near the eye (renderer/clear_water.rs), over everything it bends and mirrors.
+                gpu!(state).renderer.render_clear_water_onto(&view);
                 // Pass 2.5: transparent surfaces (glass windows) blended over
                 // the opaque scene so you can see through them. (v0.456)
                 gpu!(state).renderer.render_transparent_onto(&state.camera, &f.transparent_objects, &view, main_view);
                 f.all_objects.extend(hidden);
                 f.transparent_objects.extend(hidden_glass);
+                // Pass 2.52: THE AIR (renderer/lit_air.rs): dust, fog and smoke with the light in them,
+                // laid over everything drawn so far and smoothed by the resolve.
+                gpu!(state).renderer.render_lit_air_onto(&state.camera, &view);
                 // Pass 2.55: THE TAA RESOLVE (renderer/taa.rs): blend this frame into the
                 // history and sharpen it back into the scene target. Everything after it (the
                 // overlay, the lines, the particles) writes no motion and draws unjittered.
                 gpu!(state).renderer.taa_resolve();
+                let view = gpu!(state).renderer.scene_view(); // the window's, where the world was drawn smaller
+                gpu!(state).renderer.count_light(&state.camera); // for the eyes, before anything drawn for the screen (renderer/exposure.rs)
                 // Pass 2.6: every effect's particles, surfaces and beams (renderer/particle_pool.rs):
                 // stepped on the graphics card, then blended over everything, tested against its depth.
                 // Before the gizmos, whose pass clears that depth.
@@ -616,6 +697,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 gpu!(state).renderer.render_overlay_onto(&state.camera, &f.overlay_objects, &view, main_view);
                 // Pass 2.8: door auto-open rings as constant-width lines (v0.565).
                 gpu!(state).renderer.draw_lines_onto(&state.camera, &f.ring_lines, &view, main_view);
+                // Pass 2.9: the lens and the shutter (renderer/camera_blur.rs), over everything in the world.
+                gpu!(state).renderer.render_camera_blur(&state.camera);
                 // The present, in the look that was chosen, with the line round what can be used
                 // (engine/looks.rs). With neither it is `present_scene` alone.
                 let finish = crate::engine::looks::finish(state, &crate::engine::effects::frames(state));

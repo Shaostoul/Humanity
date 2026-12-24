@@ -23,7 +23,7 @@
        watched, what is live now, and Watch by name. The frame, the buttons and the box are the shared
        widgets (theme.css). */
     body { background: var(--bg); color: var(--text); min-height: 100vh; }
-    #page-app h1 { margin: 0; font-size: var(--text-3xl); font-weight: 400; }
+    #page-app h1 { margin: 0; font-size: var(--text-3xl); font-weight: var(--text-weight); }
     .watch-small { margin: 0; font-size: var(--text-sm); color: var(--text-muted); }
     .watch-small a { color: var(--accent); }
     .watch-player { margin-top: var(--space-md); }
@@ -39,10 +39,10 @@
     .stage-msg { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--space-md); text-align: center; color: #94949f; } /* theme-exempt: words on the video stage, black in both themes */
     .stage-msg[hidden] { display: none; }
     .watch-stats { display: flex; flex-wrap: wrap; gap: 0 var(--space-lg); }
-    #page-app h2 { margin: var(--space-md) 0 var(--space-sm); font-size: var(--text-xl); font-weight: 400; }
+    #page-app h2 { margin: var(--space-md) 0 var(--space-sm); font-size: var(--text-xl); font-weight: var(--text-weight); }
     .watch-list { display: flex; flex-direction: column; gap: var(--space-xs); }
     .watch-name { color: var(--text); }
-    .watch-by { margin-top: var(--space-md); padding-top: var(--space-sm); border-top: 1px solid var(--border); }
+    .watch-by { margin-top: var(--space-md); padding-top: var(--space-sm); border-top: var(--line); }
     .watch-by label { display: block; margin-bottom: var(--space-xs); font-size: var(--text-sm); color: var(--text-secondary); }
     .watch-by .hos-text { width: 200px; font-size: var(--text-sm); }
     @media (pointer: coarse) { .watch-by .hos-text { font-size: var(--text-base); } }
@@ -54,8 +54,11 @@
   <script src="/shared/i18n.js"></script>
   <script src="/shared/icons.js"></script>
   <script src="/shared/shell.js" data-active="watch"></script>
+  <script src="/shared/defaults.js"></script>
+  <script src="/shared/theme-values.js"></script>
+  <script src="/shared/settings.js"></script>
   <!-- Which server this page is on, held under the nav while the page scrolls (media-round-5-plan.md 3.11). -->
-  <script src="/shared/server-strip.js?v=2026122220"></script>
+  <script src="/shared/server-strip.js?v=2026122306"></script>
 
   <main id="page-app" class="hos-page">
     <h1 data-i18n="watch.title">Watch</h1>
@@ -87,6 +90,8 @@
     </form>
   </main>
 
+  <!-- No stream flashes more than about once in a second (2026-12-23): watch-app.js asks it before it draws. -->
+  <script src="/shared/flash-limit.js?v=2026122301"></script>
   <script src="/pages/watch-app.js"></script>
 </body>
 </html>

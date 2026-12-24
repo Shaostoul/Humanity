@@ -68,9 +68,9 @@ reads the data files' formats itself. Finding:
 not on the machine.
 
 - `makehuman_female.gltf` `614a89ea350e52f82598bae29fda823f0ee8e2602c10abb60076c2b2d3e29276`
-- `makehuman_female.bin` `5e63a1883a96b120bb5e291ddc7bc673a3fc17990fac3835b8f73c0cf9520ff0`
+- `makehuman_female.bin` `396490d62b23bf1c568ed7efe1fb8a3d152c3d35b6ac3b83471ed7e6ac1c302e`
 - `makehuman_female.base.bin` `f0fde90c024955c83bc00b6c6745b13d9002ad31f237a0bee34b06df9de506e8`
 - `makehuman_male.gltf` `f642e2160827a7cd957c0836210ff9e494b002a54e75e1c54d6b636b20bc12f2`
-- `makehuman_male.bin` `995063548f5f244a0bb5cffbe14bf55dd80dced7f5dd998452bf0712672f7fcb`
+- `makehuman_male.bin` `5cb0fde671a7a9d92a32f349638d0aba5805af9a04e232a457739c77e237758e`
 - `makehuman_male.base.bin` `3d0ac43c7db8f4d0827ba6ee9e8117e71c4a35c12f2e3d9ad4ca1d195155269f`
 - `makehuman_base.bin` `e54ed678e7d4cc27132aeafe18b9837d05a2820c0f166dca3bb32bf4dd9bd887`

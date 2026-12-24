@@ -260,6 +260,8 @@ pub(crate) fn frame(state: &mut EngineState, dt: f32, ground: Option<Ground>) {
     let (seen_from, eye) = (frames(state), state.camera.position);
     let lamps = crate::renderer::effect_levels::level(&state.gui_state.prefs.settings.effects).lamps;
     state.effects.player.keep_lamps(still, &seen_from, eye, lamps);
+    // The flash guard counts a lamp as the eyes see it: by night far more.
+    state.effects.player.seen_with(state.camera.exposure);
     let sounds = state.effects.player.step(dt, still, &mut state.particle_system, &mut flash_guard::may);
     let eyes = eyes(state, ground);
     for (play, sound, place) in sounds {

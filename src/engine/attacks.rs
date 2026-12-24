@@ -195,7 +195,7 @@ fn lamp_places(state: &EngineState) -> Vec<(Vec3, glam::Quat, [f32; 3])> {
 
 /// The light the lamps give, for the frame's point lights (engine/frame_world_passes.rs).
 pub(crate) fn lamps(state: &EngineState) -> Vec<crate::renderer::light::RoomLight> {
-    lamp_places(state).into_iter().map(|(at, _, color)| crate::renderer::light::RoomLight::point(at, color, 6.0, LAMP_REACH_M)).collect()
+    lamp_places(state).into_iter().map(|(at, _, color)| crate::renderer::light::RoomLight::lamp(at, color, 800.0, LAMP_REACH_M)).collect()
 }
 
 /// The lamps themselves, lit from within, for the frame's draw list (engine/frame_lists_home.rs).
@@ -207,10 +207,10 @@ pub(crate) fn push_lamps(state: &mut EngineState, out: &mut Vec<crate::renderer:
     let (mesh, material) = *state.attack_lamp.get_or_insert_with(|| {
         (
             gpu.renderer.add_mesh(crate::renderer::mesh::Mesh::box_xyz(&gpu.renderer.device, LAMP_SIZE.x, LAMP_SIZE.y, LAMP_SIZE.z)),
-            gpu.renderer.add_material_full(color, 0.0, 0.4, 1.0, 3.0),
+            gpu.renderer.add_material_full(color, 0.0, 0.4, 1.0, 0.3),
         )
     });
-    gpu.renderer.update_material_full(material, color, 0.0, 0.4, 1.0, 3.0);
+    gpu.renderer.update_material_full(material, color, 0.0, 0.4, 1.0, 0.3);
     out.extend(places.into_iter().map(|(position, rotation, _)| crate::renderer::RenderObject { position, rotation, scale: Vec3::ONE, mesh, material, fade: 0.0 }));
 }
 

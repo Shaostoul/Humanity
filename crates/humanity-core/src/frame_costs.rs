@@ -109,9 +109,10 @@ pub const GPU_IDS_WITHOUT_CPU_TWIN: &[&str] = &[
     "gpu.shadow",
     "gpu.sky_view",
     // The whole cloud deck is encoded inside `render_celestial_onto`, under
-    // `cpu.celestial`; its four (plus two calibration) passes have no
+    // `cpu.celestial`; its five (plus two calibration) passes have no
     // per-pass CPU twin.
     "gpu.cloud_light",
+    "gpu.cloud_shade",
     "gpu.cloud_screen",
     "gpu.cloud_resolve",
     "gpu.cloud_composite",
@@ -120,8 +121,22 @@ pub const GPU_IDS_WITHOUT_CPU_TWIN: &[&str] = &[
     // The fullscreen emission pass (the aurora above the cloud deck), also
     // encoded inside `render_celestial_onto` with no per-pass CPU twin.
     "gpu.aurora",
-    // Dormant (nothing calls BloomPass::apply today) and twin-less.
+    // The glow round bright lights (renderer/bloom.rs), encoded under `cpu.present`.
     "gpu.bloom",
+    // Reading how bright the picture is (renderer/exposure.rs), encoded under `cpu.present` too.
+    "gpu.exposure",
+    // How far off everything is, for the near shade and the air (renderer/view_distance.rs), and the near shade's
+    // second pass (renderer/near_shade.rs), whose `cpu.near_shade` covers both.
+    "gpu.view_distance",
+    "gpu.near_shade_over",
+    // The two halves of `cpu.camera_blur` (renderer/camera_blur.rs).
+    "gpu.depth_of_field",
+    "gpu.motion_blur",
+    // The picture the sea near the eye bends and mirrors (renderer/scene_copy.rs), encoded under `cpu.clear_water`.
+    "gpu.scene_copy",
+    "gpu.lit_air",
+    "gpu.lit_air_sums",
+    "gpu.lit_air_over",
     // The shadow atlas's partial casters (2026-11-13, renderer/shadow_transmit.rs): glass and film
     // drawn into the transmittance atlas, recorded inside `cpu.shadow_local` with the room lights'
     // faces, so no per-pass CPU twin.
@@ -129,9 +144,16 @@ pub const GPU_IDS_WITHOUT_CPU_TWIN: &[&str] = &[
     // The wide view over a ring's deck (2026-12-22, renderer/local_shadows.rs): drawn inside
     // `cpu.shadow_near`'s stages with the near sun view, so no per-pass CPU twin.
     "gpu.shadow_wide",
+    // The small maps kept for every near lamp (2026-12-23, renderer/kept_lamps.rs): drawn inside `cpu.shadow_local`.
+    "gpu.shadow_kept",
+    // What stands over each place on a planet (2026-12-22, renderer/open_sky.rs): drawn in the same stage.
+    "gpu.open_sky",
     // The frosted films' far sides (2026-11-14, renderer/film_blur.rs): recorded inside
     // `cpu.film_blur` with the coverage and the pyramid, so no per-pass CPU twin.
     "gpu.film_far",
+    // The picture on an HDR display (2026-12-23, renderer/hdr_display.rs): the world inside `cpu.present`, the menus
+    // after the interface, so no per-pass CPU twin.
+    "gpu.hdr_display",
     // The far tree cards' cull (2026-11-14, renderer/tree_card_cull.rs): one compute pass recorded
     // inside `cpu.celestial`, so no per-pass CPU twin.
     "gpu.card_cull",
@@ -413,7 +435,7 @@ pub fn record_gpu(id: &'static str, ms: f32) {
 ///     fullscreen passes - and folding each one separately through the EMA
 ///     published something between them instead of their total.
 ///   * an id that did NOT run this frame decays toward zero, the same rule the
-///     CPU column already followed. Without it, turning god rays or SSAO off
+///     CPU column already followed. Without it, turning god rays or the near shade off
 ///     left their last measured cost sitting in the pie forever.
 pub fn publish_gpu_frame(samples: &[(&'static str, f32)]) {
     let mut totals: Vec<(&'static str, f32)> = Vec::new();
@@ -1203,7 +1225,7 @@ mod tests {
         let mut s = Store::default();
         let e = |id: &'static str, value: f64| Entry { id, value };
         let frame = |total: f64, scene: f64| {
-            vec![e("cpu.frame_total", total), e("cpu.scene", scene), e("cpu.present_wait", 20.0), e("cpu.ssao", 0.2), e("cpu.span.world_passes", scene + 1.0)]
+            vec![e("cpu.frame_total", total), e("cpu.scene", scene), e("cpu.present_wait", 20.0), e("cpu.near_shade", 0.2), e("cpu.span.world_passes", scene + 1.0)]
         };
         let own = |v: f64| vec![e("cpu.span.world_passes", v), e("cpu.span.ecs", 0.5)];
         note_spike(&mut s, 1.0, 13.0, &frame(16.5, 3.0), &own(4.0));
@@ -1361,14 +1383,14 @@ mod tests {
     fn gpu_passes_sharing_an_id_sum_within_a_frame() {
         let _g = serial();
         reset_for_test();
-        publish_gpu_frame(&[("gpu.scene", 2.0), ("gpu.scene", 3.0), ("gpu.ssao", 1.0)]);
+        publish_gpu_frame(&[("gpu.scene", 2.0), ("gpu.scene", 3.0), ("gpu.near_shade", 1.0)]);
         let snap = snapshot();
         assert_eq!(snap.value("gpu.scene"), 5.0, "two scene passes must add up");
-        assert_eq!(snap.value("gpu.ssao"), 1.0);
+        assert_eq!(snap.value("gpu.near_shade"), 1.0);
         reset_for_test();
     }
 
-    /// A pass that stops running (SSAO turned off, god rays skipped at night)
+    /// A pass that stops running (the near shade turned off, god rays skipped at night)
     /// must decay to zero instead of leaving its last cost in the pie forever.
     #[test]
     fn gpu_passes_that_stop_running_decay_toward_zero() {

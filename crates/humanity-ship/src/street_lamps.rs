@@ -32,13 +32,20 @@ pub struct StreetLamps {
     pub main_streets: Vec<Row>,
 }
 
-/// What one lamp gives, in the units of data/lighting/light_types.ron.
+/// What one lamp gives, as data/lighting/light_types.ron says a lamp's.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LampLight {
     pub colour: (f32, f32, f32),
-    pub strength: f32,
+    pub lumens: f32,
     pub reach_m: f32,
+}
+
+impl LampLight {
+    /// How much it sends each way, candela: its lumens all round, as every bare lamp's (renderer/light.rs `LightType::intensity`).
+    pub fn candela(&self) -> f32 {
+        self.lumens / (4.0 * std::f32::consts::PI)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -99,8 +106,8 @@ impl StreetLamps {
     fn check(&self) -> Result<(), String> {
         let (l, p) = (&self.light, &self.post);
         let c = [l.colour.0, l.colour.1, l.colour.2];
-        if !(l.strength >= 0.0) || c.iter().any(|v| !(0.0..=1.0).contains(v)) {
-            return Err(format!("{STREET_LAMPS_FILE}: the light's strength must be 0 or more and its colour 0 to 1"));
+        if !(l.lumens >= 0.0) || c.iter().any(|v| !(0.0..=1.0).contains(v)) {
+            return Err(format!("{STREET_LAMPS_FILE}: the light's lumens must be 0 or more and its colour 0 to 1"));
         }
         if !(l.reach_m > p.height_m) || !(p.height_m > 0.5) {
             return Err(format!("{STREET_LAMPS_FILE}: a post is over half a metre tall, and its light (reach_m {}) must reach the ground from {} m up", l.reach_m, p.height_m));

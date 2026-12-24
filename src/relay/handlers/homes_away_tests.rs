@@ -91,13 +91,12 @@ async fn whoever_is_here_keeps_their_home() {
 }
 
 /// WHAT STOOD ON A HOME THAT WENT IS KEPT, AND GOES BACK UP when its holder comes back and has one: on another plot,
-/// as it stood, whoever built it; here on an odd row's, where the home stands turned half round, and they with it. Until then they are told each time that it is kept; once they have a home, once.
+/// as it stood, whoever built it; here from an even row to an odd one or back, where the home stands turned half round, and they with it. Until then they are told each time that it is kept; once they have a home, once.
 #[tokio::test]
 async fn whoever_comes_back_finds_their_things() {
     let (state, plots, ship) = full_ship("back", &[(1, 40)]).await;
     let turns = |plot: &String| humanity_ship::half_turn::turns(plot);
-    assert!(!turns(&plots[1]), "{} is on an even row", plots[1]);
-    let new_home = plots.iter().find(|p| turns(p)).expect("a home on an odd row").clone();
+    let new_home = plots.iter().find(|p| turns(p) != turns(&plots[1])).expect("a home that stands the other way round").clone();
     let frame = shared_build::plot_frame_id(&plots[1]);
     let piece = |blueprint: &str, owner: usize, x: f32, scale: [f32; 3]| NewPiece {
         world_id: ship.clone(), frame: frame.clone(), blueprint_id: blueprint.into(), position: [x, 0.0, 20.0], rotation: [0.0, 0.0, 0.0, 1.0], scale, owner_did: plot_owner_id(&holder(owner)), placed_at_ms: 1,

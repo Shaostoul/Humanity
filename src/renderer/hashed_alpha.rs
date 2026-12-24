@@ -120,10 +120,10 @@ impl Renderer {
     /// Whether a transparent-list draw is left out because hashed alpha draws it in the opaque pass
     /// instead: the hair's blended fringe (type 26 with a negative cut), in the main view's passes
     /// while this frame's camera says hashed alpha is on (`taa_camera` stamps the same flag, so the
-    /// core's shader and this skip always agree; an off-screen view draws the fringe as before).
+    /// core's shader and this skip always agree; a camera screen's view draws the fringe as before).
     pub(crate) fn hashed_skips(&self, material: &Material) -> bool {
         let f = self.taa.now.get();
-        f.live && f.hashed && !self.offscreen_view_active() && is_hair_fringe(material.material_type, material.params2)
+        f.live && f.hashed && (!self.offscreen_view_active() || self.mirror_view_active()) && is_hair_fringe(material.material_type, material.params2)
     }
 }
 

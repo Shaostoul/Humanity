@@ -78,7 +78,7 @@ fn a_lamp_lights_an_effect_by_how_near_it_is() {
     let lamp = RoomLight::point(Vec3::new(0.0, 3.0, 0.0), [1.0, 0.5, 0.25], 10.0, 8.0);
     let at = |p: Vec3, l: &RoomLight| light_at(p, std::slice::from_ref(l), [0.0; 3]);
     let near = at(Vec3::new(0.0, 2.0, 0.0), &lamp);
-    let want = 10.0 / 2.0 * (1.0 - 1.0 / 8.0) / std::f32::consts::PI;
+    let want = 10.0 * falloff(1.0, 8.0) / std::f32::consts::PI;
     assert!((near[0] - want).abs() < 1e-4 && (near[1] - want * 0.5).abs() < 1e-4, "{near:?}");
     assert!(near[0] > at(Vec3::ZERO, &lamp)[0]);
     assert_eq!(at(Vec3::new(0.0, -5.1, 0.0), &lamp), [0.0; 3]);
@@ -101,6 +101,49 @@ fn a_ramp_of_any_length_becomes_eight_steps() {
     let peak = eight(&[[0.0], [1.0], [0.0]]);
     assert!(peak[0] == [0.0] && peak[7] == [0.0] && peak[3][0] > 0.8 && peak[4][0] > 0.8);
     assert_eq!(eight::<1>(&[]), [[0.0]; 8]);
+}
+
+/// A picture of the sky whose sums of light are all `v`, as the sky's own pass writes them.
+pub(in crate::renderer) fn a_sky(device: &wgpu::Device, queue: &wgpu::Queue, v: f32) -> wgpu::TextureView {
+    a_sky_of(device, queue, [v; 4])
+}
+
+/// The same of any colour.
+pub(in crate::renderer) fn a_sky_of(device: &wgpu::Device, queue: &wgpu::Queue, colour: [f32; 4]) -> wgpu::TextureView {
+    use wgpu::util::DeviceExt;
+    let rows = 2 * super::super::sky_view::MOON_ROW;
+    let texel = colour.map(super::super::atmo_luts::f32_to_f16_bits);
+    let texture = device.create_texture_with_data(
+        queue,
+        &wgpu::TextureDescriptor {
+            label: Some("a test's sky"),
+            size: wgpu::Extent3d { width: 1, height: rows, depth_or_array_layers: 1 },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba16Float,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        },
+        Default::default(),
+        bytemuck::cast_slice(&vec![texel; rows as usize]),
+    );
+    texture.create_view(&Default::default())
+}
+
+/// The sky's light is read where the sky's own pass writes it, in its own numbers.
+#[test]
+fn the_effects_read_the_sky_where_it_is_written() {
+    use super::super::{atmo_luts, sky_view};
+    let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/particle_pool.wgsl"));
+    for says in [
+        format!("const SUN_UNITS: f32 = {:?};", atmo_luts::SUN_UNITS),
+        format!("const NIGHT_SKY: f32 = {:e};", atmo_luts::NIGHT_SKY),
+        format!("const SUN_SUM: i32 = {};", sky_view::SKY_VIEW_H),
+        format!("const MOON_SUM: i32 = {};", sky_view::MOON_ROW + sky_view::SKY_VIEW_H),
+    ] {
+        assert!(shader.contains(&says), "particle_pool.wgsl no longer says {says}");
+    }
 }
 
 #[cfg(feature = "native")]
@@ -157,14 +200,18 @@ pub(in crate::renderer) mod on_the_card {
     }
 
     pub(in crate::renderer) fn pool(gpu: &Gpu) -> ParticlePool {
-        let mut pool = ParticlePool::new(&gpu.device, &gpu.queue, scene_format(), &camera_layout(&gpu.device));
+        let mut pool = ParticlePool::new(&gpu.device, &gpu.queue, scene_format(), &camera_layout(&gpu.device), &a_sky(&gpu.device, &gpu.queue, 0.5));
         pool.show(&gpu.device, &gpu.queue, &Pictures::read(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")));
         pool
     }
 
     fn step(gpu: &Gpu, pool: &mut ParticlePool, sources: &[Source], used: u32) {
+        step_under(gpu, pool, sources, used, [0.0; 4]);
+    }
+
+    fn step_under(gpu: &Gpu, pool: &mut ParticlePool, sources: &[Source], used: u32, sky: [f32; 4]) {
         let mut enc = gpu.device.create_command_encoder(&Default::default());
-        pool.step(&gpu.device, &gpu.queue, &mut enc, sources, used, None);
+        pool.step(&gpu.device, &gpu.queue, &mut enc, sources, used, sky, None);
         gpu.queue.submit(Some(enc.finish()));
     }
 
@@ -239,6 +286,11 @@ pub(in crate::renderer) mod on_the_card {
     /// Paint one big particle half a metre in front of a wall that is `gap` metres behind it, seen
     /// straight on, over a grey picture, and read the middle of what comes out.
     fn painted(gpu: &Gpu, covers: f32, soft_m: f32, soft: bool, gap: f32) -> Dot {
+        painted_as(gpu, [covers, soft_m], [1.0, 1.0, 1.0, 0.0], [0.0; 4], soft, gap)
+    }
+
+    /// The same of one lit so (`Source::lit`), under such a sky (`ParticlePool::step`).
+    fn painted_as(gpu: &Gpu, [covers, soft_m]: [f32; 2], lit: [f32; 4], sky: [f32; 4], soft: bool, gap: f32) -> Dot {
         let mut pool = pool(gpu);
         let run = Blocks::default().take(1).unwrap();
         let mut s = source(run);
@@ -247,8 +299,9 @@ pub(in crate::renderer) mod on_the_card {
         s.speed_life[1] = 0.0;
         s.births = [0, 1, 1, 1];
         s.look = [covers, soft_m, 0.0, 0.0];
+        s.lit = lit;
         s.sizes = [4.0; 8];
-        step(gpu, &mut pool, &[s], 1);
+        step_under(gpu, &mut pool, &[s], 1, sky);
         paint(gpu, &pool, soft, 2.0 + gap, &|pass, camera, seen| pool.draw(pass, camera, seen, &[Draw { run, away: 2.0, measured: false }]))[16 * 32 + 16]
     }
 
@@ -342,17 +395,27 @@ pub(in crate::renderer) mod on_the_card {
     #[ignore]
     fn smoke_covers_sparks_add_and_edges_are_soft() {
         let Some(gpu) = open(Ask::new("particle pool draw")) else { return };
-        // What is shown of a part of the particle's colour, in front of that much of the grey wall's light.
-        let near = |a: Dot, (part, wall): (f32, f32), what: &str| {
-            use crate::renderer::tone_curve::{tone_curve, tone_curve_inverse};
-            let (got, want) = ([a[0], a[1], a[2]].map(tone_curve), [1.0, 0.5, 0.25].map(|c| tone_curve(tone_curve_inverse(c * part) + 0.25 * wall)));
+        use crate::renderer::tone_curve::{tone_curve, tone_curve_inverse};
+        // What is shown of a part of the particle's light, in front of that much of the grey wall's.
+        let shows = |a: Dot, light: [f32; 3], wall: f32, what: &str| {
+            let (got, want) = ([a[0], a[1], a[2]].map(tone_curve), light.map(|c| tone_curve(c + 0.25 * wall)));
             assert!((0..3).all(|k| (got[k] - want[k]).abs() < 0.02), "{what}: {got:?}, wanted {want:?}");
         };
+        let near = |a: Dot, (part, wall): (f32, f32), what: &str| shows(a, [1.0, 0.5, 0.25].map(|c| c * part), wall, what);
         near(painted(&gpu, 1.0, 0.0, true, 5.0), (1.0, 0.0), "smoke hides the grey");
         near(painted(&gpu, 0.0, 0.0, true, 5.0), (1.0, 1.0), "a spark adds to it");
         near(painted(&gpu, 1.0, 1.0, true, 5.0), (1.0, 0.0), "far from the wall, whole");
         near(painted(&gpu, 1.0, 1.0, true, 0.5), (0.5, 0.5), "half a metre from it, half");
         near(painted(&gpu, 1.0, 1.0, false, 0.5), (1.0, 0.0), "the simple version is cut at the wall");
         near(painted(&gpu, 1.0, 1.0, true, -0.5), (0.0, 1.0), "behind the wall, unseen");
+        // What shines by itself is the colour it was given on the screen, twice as strong at a glow of one, whatever
+        // light falls on it.
+        let glow = painted_as(&gpu, [0.0, 0.0], [9.0, 9.0, 9.0, 1.0], [5.0; 4], true, 5.0);
+        shows(glow, [2.0, 1.0, 0.5].map(|c: f32| tone_curve_inverse(c / 2.0) * 2.0), 1.0, "a spark's own light");
+        // What does not takes the light of the sky too, as this frame shows it: half to the fourth of the Sun's
+        // two and a half, the Moon's own on top, at an exposure of three.
+        let puff = painted_as(&gpu, [1.0, 0.0], [0.0; 4], [3.0, 0.8, 0.8, 0.8], true, 5.0);
+        shows(puff, [1.0, 0.5, 0.25].map(|c| c * 3.0 * (2.5 + 0.8) / 16.0), 0.0, "a puff under the open sky");
+        shows(painted_as(&gpu, [1.0, 0.0], [0.0; 4], [0.0, 0.8, 0.8, 0.8], true, 5.0), [0.0; 3], 0.0, "the same where there is no sky");
     }
 }

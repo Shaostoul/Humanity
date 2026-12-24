@@ -281,7 +281,7 @@ point at signed distance `s`:
 
 ### 5.3 Lakes and rivers
 
-A lake's surface is the median of `land_h` along its own shoreline, computed on load (deterministic,
+(How the water is drawn: [water-rendering.md](water-rendering.md) 2.8, since 2026-12-23.) A lake's surface is the median of `land_h` along its own shoreline, computed on load (deterministic,
 the same in every tile that holds the lake); its bed follows the same profile from its shore. River
 areas take a surface that only falls downstream (a running minimum along the flow line); line
 rivers carve a channel of their tagged width. Lake depths beyond the profile need a lake bathymetry

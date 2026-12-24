@@ -126,8 +126,7 @@ pub mod links;
 #[cfg(feature = "native")]
 pub(crate) mod log_files;
 
-// The folder the app works in (BUG-725, 2026-12-23): the data folder's parent, whoever started it.
-// Not on a phone, whose entry point (android.rs) goes to the app's own folder itself.
+// The folder the app works in, whoever started it (BUG-725). A phone's entry point (android.rs) does this itself.
 #[cfg(all(feature = "native", not(target_os = "android")))]
 pub(crate) mod start_folder;
 
@@ -1028,18 +1027,15 @@ mod native_app {
             };
 
             crate::engine::world_line::note_input(state, &event); // the person is there
+            crate::renderer::scene_target::hdr_display::note_event(&event); // perhaps on another display now
             match event {
                 WindowEvent::Focused(focused) => {
                     // Drives the foreground/background FPS cap (v0.1016).
                     state.window_focused = focused;
-                    // NOTE (v0.1072): this arm no longer clears
-                    // background_no_cursor. Windows delivers Focused(true)
-                    // during creation with no user action, which disarmed the
-                    // background guard before the boot frame and let
-                    // apply_window_mode's maximize steal focus anyway. The
-                    // deliberate click-in path lives in MouseInput now: the
-                    // launch flag still only means "don't steal focus", never
-                    // "stay half-dead".
+                    // NOTE (v0.1072): this arm no longer clears background_no_cursor. Windows delivers Focused(true)
+                    // during creation with no user action, which disarmed the background guard before the boot frame
+                    // and let apply_window_mode's maximize steal focus anyway. The deliberate click-in path lives in
+                    // MouseInput now: the launch flag still only means "don't steal focus", never "stay half-dead".
                 }
                 WindowEvent::CloseRequested => {
                     // Closing the window quits the game (base service piece 1e): HumanityOS itself
@@ -1096,6 +1092,7 @@ mod native_app {
                     crate::engine::frame_particles::run(state);
                     crate::engine::frame_copresence::run(state);
                     crate::engine::frame_save_editor::run(state);
+                    crate::engine::photo_mode::run(state); // where the picture is taken from
                     crate::engine::frame_lists_home::run(state, &mut f);
                     crate::engine::frame_build_ghosts::run(state, &mut f);
                     crate::engine::frame_build_gizmos::run(state, &mut f);
@@ -1124,6 +1121,7 @@ mod native_app {
                     }
                     match scene_result {
                         Ok((surface_texture, view)) => {
+                            crate::engine::photo_mode::save_if_asked(state, &surface_texture); // before the interface is over it
                             let full_output = crate::engine::frame_ui_run::run(state, event_loop);
                             crate::engine::attack_guns::look_back(state);
                             crate::engine::redraw::after_ui(state, &full_output); // the next frame egui wants, the count

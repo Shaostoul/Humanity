@@ -1,6 +1,6 @@
 //! Every `create_bind_group` gives its layout exactly the bindings the layout declares.
 //!
-//! THE FAILURE (v0.1029-v0.1038, 2026-07-28): binding 15 (the FFT ocean tile) was added to
+//! THE FAILURE (v0.1029-v0.1038, 2026-07-28): binding 15 (the ocean wave texture) was added to
 //! the texture bind group layout in `renderer/pipeline.rs`. Two of the three
 //! `create_bind_group` sites built from that layout were updated; the third, the
 //! per-material albedo group in `renderer/material_bind_groups.rs`, is built LAZILY when a

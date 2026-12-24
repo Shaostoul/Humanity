@@ -522,7 +522,7 @@ function report(sweepExit) {
     console.log("settings  UNRECORDED (this manifest predates settings provenance)");
   } else {
     console.log(
-      `settings  ${m.graphics_source}  ssao ${g.ssao_strength}  veg ${g.veg_density}  ` +
+      `settings  ${m.graphics_source}  near shade ${g.near_shade}  veg ${g.veg_density}  ` +
       `fog ${g.fog_density}  rd ${g.render_distance}  tree ${g.tree_model_distance}  godray ${g.godray_intensity}`
     );
   }

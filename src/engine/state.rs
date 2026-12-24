@@ -185,7 +185,7 @@ pub(crate) struct EngineState {
     pub(crate) debug_test_light_count: usize,
     /// Test-light intensity (lights_intensity IPC field; default 3.0). The
     /// outdoor-attenuation suspect: interiors lit at 3.0, open ground may not.
-    pub(crate) debug_test_light_intensity: f32,
+    pub(crate) debug_test_light_lumens: f32,
     /// The window, the renderer and egui's window and painter: the view's GPU. None when the
     /// engine runs with no GPU (the headless sim runner, increment 4: `EngineState::boot(opts,
     /// None)`), where nothing GPU is created; the view reaches it through `gpu!(state)` /
@@ -727,6 +727,14 @@ pub(crate) struct EngineState {
     pub(crate) own_eye: Option<Box<crate::renderer::camera::Camera>>,
     /// What a server's attack has been told of this person (engine/attack_events.rs).
     pub(crate) attack_said: crate::engine::attack_events::Said,
+    /// The light in your hand (engine/held_light.rs).
+    pub(crate) carried_light: crate::engine::held_light::Carried,
+    /// The prints people leave and the marks places have (engine/marks.rs).
+    pub(crate) marks: crate::engine::marks::Marks,
+    /// What is in the air (engine/air.rs).
+    pub(crate) air: crate::engine::air::Air,
+    /// The storm's lightning, and thunder on its way (engine/lightning.rs).
+    pub(crate) lightning: crate::engine::lightning::Lightning,
     pub(crate) klaxon_s: f32,
     /// How the hits of this moment feel (engine/hit_feel.rs), and their sounds, each with how near it is.
     pub(crate) hit_feel: humanity_systems::hit_feel::Feel,
@@ -849,10 +857,11 @@ pub(crate) struct EngineState {
     pub(crate) light_fixture_sphere: Option<usize>,
     pub(crate) light_fixture_panel: Option<usize>,
     pub(crate) light_fixture_tube: Option<usize>,
-    /// Emissive fixture materials keyed by quantized light color (ON), plus
-    /// one shared dark material for OFF fixtures. Materials are append-only
-    /// in the renderer, so cache per color instead of re-adding per frame.
-    pub(crate) light_fixture_mats: std::collections::HashMap<[u8; 3], usize>,
+    /// Emissive fixture materials keyed by quantized light color and glow in
+    /// sixteenths (ON), plus one shared dark material for OFF fixtures.
+    /// Materials are append-only in the renderer, so cache per key instead of
+    /// re-adding per frame.
+    pub(crate) light_fixture_mats: std::collections::HashMap<([u8; 3], u16), usize>,
     pub(crate) light_fixture_mat_off: Option<usize>,
     /// STRIP tube meshes (v0.781), keyed by (zone index, light index) ->
     /// (renderer mesh index, path hash). A strip's tube is world-space
@@ -966,6 +975,8 @@ pub(crate) struct EngineState {
     /// The ship generator's zone view: its loaded shell, its built patches and what the last frame
     /// did (engine/zone_view.rs).
     pub(crate) zone_view: crate::engine::zone_view::ZoneViewState,
+    /// Wet ground and lying snow where the player stands (engine/frame_ground_cover.rs).
+    pub(crate) ground_now: crate::engine::frame_ground_cover::GroundNow,
     /// The game's half of the relay's speed check (engine/move_check.rs).
     pub(crate) moves: crate::engine::move_check::ClientMoves,
     /// The Maps page's world layer: its textures and when it last rendered (engine/map_view.rs).
@@ -1193,19 +1204,10 @@ pub(crate) struct EngineState {
             Option<(humanity_terrain::planet_surface::SurfaceMeshData, glam::DVec3)>,
         >,
     >,
-    /// FFT-ocean spectrum + per-frame height realization (v0.1029,
-    /// water-fft.md increment 1). Built lazily when the Settings toggle
-    /// turns on near an ocean body; the SAME height array feeds the GPU
-    /// displacement tile and the buoyancy twin (drawn == sampled).
-    pub(crate) ocean_fft: Option<humanity_terrain::ocean_fft::OceanCascades>,
-    /// Smoothed wind (m/s) driving the FFT ocean spectrum (v0.1050). Tracks
-    /// the live weather (or the showcase sea pin) on a ~30 s constant.
-    pub(crate) ocean_fft_wind: f32,
-    /// The wind the resident cascades were actually built for; a ~1 m/s drift
-    /// from the smoothed wind triggers a rebuild.
-    pub(crate) ocean_fft_built_wind: f32,
-    /// Seconds until another spectrum rebuild is allowed (~1 Hz ceiling).
-    pub(crate) ocean_fft_rebuild_cooldown: f32,
+    /// The real waves (engine/sea.rs): made on the first frame that wants them, near a sea.
+    pub(crate) sea_waves: Option<humanity_terrain::sea_waves::SeaWaves>,
+    /// Which half of the waves' movement layers is this frame's; None while the simple waves are drawn.
+    pub(crate) sea_turn: Option<u32>,
     /// Cloud wind-advection (v0.1032): the zonal angle the shader's
     /// weather-map lookup is rotated by. `cloud_advect` integrates the
     /// live wind; `cloud_advect_decaying` holds the offset orphaned by
@@ -1286,6 +1288,8 @@ pub(crate) struct EngineState {
     pub(crate) live_publisher: Option<crate::net::live::LivePublisher>,
     /// A recording in progress (`engine::movie`, the clip maker, 2026-09-30).
     pub(crate) movie: Option<crate::engine::movie::Recorder>,
+    /// Photo mode, while it is open (engine/photo_mode.rs).
+    pub(crate) photo: Option<crate::engine::photo_mode::Photo>,
     /// Reusable async readback slot for the broadcast. Cheap when idle (it holds no
     /// buffer until the first capture).
     pub(crate) stream_capture: crate::renderer::stream_capture::StreamCapture,

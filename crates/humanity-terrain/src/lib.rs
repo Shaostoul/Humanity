@@ -85,9 +85,11 @@ pub mod map_ground;
 /// abyssal-ocean-weather.md). Pure math, relay-safe; the WGSL twin and the
 /// event lifecycle arrive at rungs 2-3.
 pub mod ocean_events;
-pub mod ocean_fft;
 pub mod ocean_mask;
 pub mod ocean_waves;
+/// The sea a wind raises: its spectrum of waves, and how high it stands under what floats (docs/design/sea-waves.md).
+pub mod sea_borders;
+pub mod sea_waves;
 pub mod terrain_tiles;
 pub mod planet_heightmap;
 // planet_registry was deleted 2026-08-12 (artificial-planet increment 5):
