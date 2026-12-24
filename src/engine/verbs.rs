@@ -85,7 +85,8 @@ pub(crate) enum Verb {
     Place { pos: Vec3, yaw: f32, pitch: f32 },
     /// `{"spawn_creature":"hive_drone,6,attacker"}` (alien invasions rung 1, 2026-12-22): the
     /// Cheats page's Spawn, for a rig: one creature of a data/creatures.csv kind that many metres
-    /// ahead of the player (2 when left out), on the attackers' side with the third word.
+    /// ahead of the player (2 when left out), on the attackers' side with the third word. A species made from
+    /// parts goes by its family and its code: `"animal_like:12345,6,attacker"`.
     /// `{"spawn_creature":"0"}` (`None`) takes every creature away, as Despawn all does.
     SpawnCreature(Option<crate::gui::areas::acting::SpawnAsk>),
     /// `{"attack":"start"}` (alien invasions rung 2, 2026-12-22): the Cheats page's attack

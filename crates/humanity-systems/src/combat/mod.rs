@@ -20,12 +20,17 @@ use humanity_core::ecs::components::{Armor, Creature, Dead, Health, LootTable, O
 use humanity_core::ecs::systems::System;
 use humanity_core::hot_reload::data_store::DataStore;
 use crate::words;
-use damage::{DamageEvent, DamageType};
+use damage::{DamageEvent, DamageType, With};
 use effects::StatusEffect;
+use crate::ai::{Fights, Leaves};
+use crate::species::Shape;
 use crate::attack_seen::Theirs;
 use crate::harm::{self, Harm};
 use crate::hit_feel::{self, Hit, What};
 
+/// The share of a blow stopped from which on a person is told so, and the share more let through.
+const MUCH_STOPPED: f32 = 0.3;
+const GOES_DEEP: f32 = -0.1;
 /// Game-seconds a dead creature lingers before despawning.
 const CREATURE_DECAY_S: f32 = 20.0;
 
@@ -46,11 +51,11 @@ fn damage_type_key(t: &DamageType) -> &'static str {
 /// hides a creature from the offer and from the hit alike (BUG-667).
 pub fn faced_creature(world: &hecs::World, eye: glam::Vec3, forward: glam::Vec3, blocked: impl Fn(glam::Vec3) -> bool) -> Option<hecs::Entity> {
     let mut best: Option<(hecs::Entity, f32)> = None;
-    for (e, (c, tf, dead)) in world.query::<(hecs::Entity, (&Creature, &Transform, Option<&Dead>))>().iter() {
+    for (e, (c, tf, dead, shape)) in world.query::<(hecs::Entity, (&Creature, &Transform, Option<&Dead>, Option<&Shape>))>().iter() {
         if dead.is_some() {
             continue; // corpses are not collect/attack targets
         }
-        let at = tf.position + glam::Vec3::Y * (c.body_side * 0.8);
+        let at = tf.position + glam::Vec3::Y * (c.body_side * shape.unwrap_or(&Shape::ANIMAL).middle());
         let to = at - eye;
         let dist = to.length();
         // Wider cone than machines: animals are small and moving.
@@ -148,6 +153,8 @@ pub fn player_swing(world: &mut hecs::World, data: &DataStore, target: hecs::Ent
         .get::<&humanity_core::ecs::components::Name>(target)
         .map(|n| n.0.clone())
         .unwrap_or_else(|_| words::t("combat.the_target").to_string());
+    let with = weapon.id.clone().map(With::Item);
+    let stopped = stops(world, data, target, DamageType::Kinetic, with.as_ref(), true);
     if let Some(chan) = data.get::<std::sync::Mutex<Vec<(u64, DamageEvent)>>>("damage_events") {
         if let Ok(mut q) = chan.lock() {
             q.push((
@@ -158,7 +165,7 @@ pub fn player_swing(world: &mut hecs::World, data: &DataStore, target: hecs::Ent
                     source_name: None,
                     source_is_player: true,
                     by: None,
-                    with: weapon.id.clone().map(damage::With::Item),
+                    with,
                 },
             ));
         }
@@ -170,7 +177,30 @@ pub fn player_swing(world: &mut hecs::World, data: &DataStore, target: hecs::Ent
     if world.get::<&OtherPerson>(target).is_ok() && Harm::from_store(data) == Harm::Peaceful {
         return words::tf("combat.harmless", &[("with", &name), ("target", &target_name)]);
     }
-    words::tf("combat.hits", &[("with", &name), ("target", &target_name), ("damage", &format!("{:.0}", weapon.damage))])
+    // What got through its skin, and whether this was the thing to hit it with.
+    let says = match stopped {
+        s if s >= MUCH_STOPPED => "combat.hits_little",
+        s if s <= GOES_DEEP => "combat.hits_deep",
+        _ => "combat.hits",
+    };
+    words::tf(says, &[("with", &name), ("target", &target_name), ("damage", &format!("{:.0}", weapon.damage * (1.0 - stopped)))])
+}
+
+/// The share of a blow that `e`'s armour or skin stops, below 0 where it lets more through: what it does about the
+/// skill the weapon goes with (`blades`, `impact_weapons`: a species' skin tells them apart, data/species/parts/skin.ron),
+/// or else about the kind of damage. A person's blow with nothing is their bare hands.
+pub fn stops(world: &hecs::World, data: &DataStore, e: hecs::Entity, kind: DamageType, with: Option<&With>, a_person: bool) -> f32 {
+    let Ok(armour) = world.get::<&Armor>(e) else { return 0.0 };
+    let held = |id: Option<&str>| Some(Weapon::held(data.get("equipment_registry"), id).skill);
+    let skill = match with {
+        _ if kind != DamageType::Kinetic => None,
+        Some(With::Ability(_)) => None,
+        Some(With::Item(id)) => held(Some(id)),
+        None => a_person.then(|| held(None)).flatten(),
+    };
+    let of = |key: &str| armour.resistance.get(key).copied();
+    let by_skill = skill.and_then(|s| of(&s));
+    by_skill.or_else(|| of(damage_type_key(&kind))).unwrap_or(0.0).clamp(-1.0, 1.0)
 }
 
 /// Where the blow came from: the one who dealt it, or the player at this computer.
@@ -289,13 +319,7 @@ impl System for CombatSystem {
             }
 
             // Apply armor mitigation: damage *= (1.0 - resistance).
-            let key = damage_type_key(&event.damage_type);
-            let resistance = world
-                .get::<&Armor>(entity)
-                .ok()
-                .and_then(|a| a.resistance.get(key).copied())
-                .unwrap_or(0.0)
-                .clamp(0.0, 1.0);
+            let resistance = stops(world, data, entity, event.damage_type, event.with.as_ref(), event.source_is_player);
             let mitigated = event.amount * (1.0 - resistance);
 
             let most = world.get::<&Health>(entity).map_or(0.0, |h| h.max);
@@ -313,16 +337,21 @@ impl System for CombatSystem {
                 continue;
             }
 
-            // A creature's bite on a body (the player: anything the food
+            // A creature's blow on a body (the player: anything the food
             // system keeps, with status effects) leaves a wound as well as
-            // the health it takes now: bleeding and a bite wound
+            // the health it takes now: a bite, bleeding and a bite wound
             // (first-hour audit S8, systems::wounds, data/medical/wounds.ron).
-            let bite = !event.source_is_player
+            let wounds = !event.source_is_player
                 && event.damage_type == DamageType::Kinetic
                 && mitigated > 0.0
                 && world.get::<&humanity_core::ecs::components::StatusEffects>(entity).is_ok();
-            if bite {
-                crate::wounds::injure(world, entity, crate::wounds::Injury::Bite);
+            if wounds {
+                let by = event.by.and_then(hecs::Entity::from_bits).and_then(|by| world.get::<&Fights>(by).ok().map(|f| f.strikes.leaves));
+                match by.unwrap_or(Leaves::Bite) {
+                    Leaves::Bite => crate::wounds::injure(world, entity, crate::wounds::Injury::Bite),
+                    Leaves::Cut => crate::wounds::injure(world, entity, crate::wounds::Injury::Cut),
+                    Leaves::Nothing => {}
+                }
             }
             // So does another person's blow with a thing (people_blows.rs).
             let person = world.get::<&humanity_core::ecs::components::Controllable>(entity).is_ok();

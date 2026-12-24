@@ -66,3 +66,4 @@ you add a folder.
 - [`2026-12-22-names-in-any-alphabet/`](2026-12-22-names-in-any-alphabet/README.md): Names in any alphabet: which rule, and whose tables (2026-12-22)
 - [`2026-12-22-ore-and-printing/`](2026-12-22-ore-and-printing/README.md): Ore and printing: the sums (2026-12-22)
 - [`2026-12-22-ship-sealing/`](2026-12-22-ship-sealing/README.md): What a hole does to the ship's air, and what should shut (2026-12-22)
+- [`2026-12-23-creature-bodies/`](2026-12-23-creature-bodies/README.md): Bodies for species made from parts: shape, skin, steps (2026-12-23)

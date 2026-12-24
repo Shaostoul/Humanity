@@ -16,18 +16,11 @@ use humanity_core::hot_reload::data_store::DataStore;
 use humanity_systems::ai::PRACTICE_SHARE;
 use humanity_systems::attack_guns::{self, Guns};
 use humanity_systems::attack_seen::{self, doing, Seen, Theirs};
-use humanity_systems::attacks::{self, AttackGround, Body, BodyIs, Runs, Schedule, Sound, Way, Ways};
+use humanity_systems::attacks::{self, AttackGround, Body, BodyIs, Runs, Sound, Ways};
 use humanity_systems::combat::damage::{DamageEvent, DamageType};
 use humanity_systems::hit_feel::{self, Hit, What};
-use humanity_systems::livestock::{CreatureDef, CreatureRegistry};
 
 use crate::net::sync::{SnapshotBuffer, INTERP_DELAY_S};
-
-/// What the attack under way is made of, by its ids.
-fn made_of<'a>(data: &'a DataStore, now: &attacks::Attack) -> Option<(&'a CreatureDef, &'a Way)> {
-    let row = data.get::<Schedule>(attacks::SCHEDULE_KEY)?.attacks.iter().find(|r| r.id == now.row)?;
-    Some((data.get::<CreatureRegistry>("creature_registry")?.get(&row.species)?, data.get::<Ways>(attacks::WAYS_KEY)?.get(&now.way)?))
-}
 
 /// The server's word of where they are, which arrived at `now_s` of this game's own clock.
 pub(crate) fn take(world: &mut World, data: &DataStore, seen: &Seen, now_s: f64) {
@@ -35,16 +28,18 @@ pub(crate) fn take(world: &mut World, data: &DataStore, seen: &Seen, now_s: f64)
     attacks::with(data, |a| {
         // The word that one is under way comes another way, and may be a step behind.
         let Some(now) = &mut a.now else { return };
-        let Some((def, way)) = made_of(data, now) else { return };
+        let Some(way) = data.get::<Ways>(attacks::WAYS_KEY).and_then(|w| w.get(&now.way)) else { return };
         let Some(origin) = ground.places.get(&way.zone).copied() else { return };
         attack_seen::guns(&mut now.guns, &seen.guns, |id| {
             let gun = data.get::<Guns>(attack_guns::KEY).and_then(|g| g.get(id));
             a.sounds.extend(gun.map(|g| (Sound::Shot, origin + Vec3::new(g.at.0, g.at.1, g.at.2))));
         });
-        let mut there = vec![false; now.bodies.len()];
+        // Out of the attack while they are gone through, since the attack says what each of them is.
+        let mut bodies = std::mem::take(&mut now.bodies);
+        let mut there = vec![false; bodies.len()];
         for s in &seen.bodies {
             let i = s.index as usize;
-            let Some(b) = now.bodies.get_mut(i) else { continue };
+            let Some(b) = bodies.get_mut(i) else { continue };
             there[i] = true;
             let (at, turned) = (origin + s.at, Quat::from_rotation_y(s.facing));
             let ahead = turned * Vec3::Z;
@@ -64,7 +59,8 @@ pub(crate) fn take(world: &mut World, data: &DataStore, seen: &Seen, now_s: f64)
                     e
                 }
                 None => {
-                    let e = attacks::enter(world, data, def, now.drill, at);
+                    // Of a kind nobody here knows: their files are older, or its species has not come yet.
+                    let Some(e) = attacks::enter(world, data, now, at) else { continue };
                     let _ = world.insert(e, (Theirs(i), SnapshotBuffer::new(at, turned, ahead * s.speed, now_s, sent_s)));
                     *b = Body { entity: Some(e), ..Body::new(BodyIs::Here) };
                     e
@@ -94,10 +90,11 @@ pub(crate) fn take(world: &mut World, data: &DataStore, seen: &Seen, now_s: f64)
             }
         }
         if seen.whole {
-            for (b, _) in now.bodies.iter_mut().zip(there).filter(|(b, there)| b.is == BodyIs::Here && !there) {
+            for (b, _) in bodies.iter_mut().zip(there).filter(|(b, there)| b.is == BodyIs::Here && !there) {
                 b.is = BodyIs::Gone;
             }
         }
+        now.bodies = bodies;
     });
 }
 

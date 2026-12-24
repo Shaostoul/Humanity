@@ -54,6 +54,8 @@ pub mod harm;
 pub mod people_blows;
 /// An attack on the ship, from its warning to its end (alien invasions rung 2, 2026-12-22).
 pub mod attacks;
+/// Species made from parts, for an attack to be of (rung 6a, 2026-12-23).
+pub mod species;
 pub mod farming;
 pub mod construction;
 pub mod door_anim;

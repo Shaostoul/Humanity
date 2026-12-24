@@ -1,0 +1,25 @@
+// WHAT IT CAME FOR (one of a species' parts; what each line means is in origin.ron). `name` is what the attack's card
+// says it is after.
+(
+    slot: "wants",
+    parts: [
+        (
+            id: "food",
+            name: "food",
+            says: "It is hungry.",
+            weight: 20,
+        ),
+        (
+            id: "water",
+            name: "water",
+            says: "It is thirsty. It drinks and goes.",
+            takes: 0.5,
+        ),
+        (
+            id: "nest",
+            name: "somewhere to nest",
+            says: "It would like to stay, and takes its time looking.",
+            takes: 3.0,
+        ),
+    ],
+)

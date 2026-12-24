@@ -345,11 +345,16 @@ pub fn stop(a: &mut Attacks, who: Who) {
 
 /// The door gave: up to `count` of the crew who were at it are hurt, and taken to the way's seats;
 /// in a drill they act it. `roll` draws a number below the one it is given.
-pub(crate) fn hurt_some(a: &mut Attacks, way: &Way, count: u32, acting: bool, data: &DataStore, mut roll: impl FnMut(usize) -> usize) {
+pub(crate) fn hurt_some(a: &mut Attacks, way: &Way, count: u32, ways: &[String], acting: bool, data: &DataStore, mut roll: impl FnMut(usize) -> usize) {
     let (Some(jobs), Some(crew)) = (data.get::<Jobs>(KEY), data.get::<Vec<String>>(CREW_KEY)) else { return };
     let mut crew: Vec<&String> = crew.iter().filter(|n| !a.hurt.iter().any(|h| h.name == **n)).collect();
     let mut seats: Vec<usize> = (0..way.seats.len()).filter(|s| !a.hurt.iter().any(|h| h.way == way.id && h.seat == *s)).collect();
-    if jobs.hurts.is_empty() {
+    // In the ways their kind hurts, or in any.
+    let mut hurts: Vec<&str> = jobs.hurts.iter().map(|h| h.id.as_str()).filter(|h| ways.iter().any(|w| w == h)).collect();
+    if hurts.is_empty() {
+        hurts = jobs.hurts.iter().map(|h| h.id.as_str()).collect();
+    }
+    if hurts.is_empty() {
         return;
     }
     let mut new: Vec<Hurt> = Vec::new();
@@ -358,7 +363,7 @@ pub(crate) fn hurt_some(a: &mut Attacks, way: &Way, count: u32, acting: bool, da
             break;
         }
         let name = crew.swap_remove(roll(crew.len())).clone();
-        let hurt = jobs.hurts[roll(jobs.hurts.len())].id.clone();
+        let hurt = hurts[roll(hurts.len())].to_string();
         new.push(Hurt { name, hurt, way: way.id.clone(), seat: seats.remove(0), steps: 0, medic_in_s: 0.0, well_s: None, acting });
     }
     if new.is_empty() {

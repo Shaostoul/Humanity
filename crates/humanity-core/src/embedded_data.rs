@@ -409,6 +409,17 @@ pub const PEOPLE_BLOWS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT
 pub const ATTACK_JOBS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/attacks/jobs.ron"));
 /// The ship's guard guns (rung 4a, 2026-12-23).
 pub const ATTACK_GUNS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/attacks/guns.ron"));
+/// The parts a species is made from (rung 6a, 2026-12-23).
+pub const SPECIES_RULES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/rules.ron"));
+pub const SPECIES_ANIMAL_LIKE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/families/animal_like.ron"));
+pub const SPECIES_PART_BODY_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/body.ron"));
+pub const SPECIES_PART_BREATHES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/breathes.ron"));
+pub const SPECIES_PART_MIND_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/mind.ron"));
+pub const SPECIES_PART_MOVES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/moves.ron"));
+pub const SPECIES_PART_ORIGIN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/origin.ron"));
+pub const SPECIES_PART_SKIN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/skin.ron"));
+pub const SPECIES_PART_WANTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/wants.ron"));
+pub const SPECIES_PART_WEAPON_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/weapon.ron"));
 pub const WILD_SPAWNS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/entities/wild_spawns.ron"));
 pub const WEATHER_EVENTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/weather/events.ron"));
 /// Environment Layer 1, each world's climate (systems::env_layer1, 2026-09-27).
@@ -554,6 +565,16 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "attacks/ways_in.ron" => Some(ATTACK_WAYS_RON),
         "attacks/jobs.ron" => Some(ATTACK_JOBS_RON),
         "attacks/guns.ron" => Some(ATTACK_GUNS_RON),
+        "species/rules.ron" => Some(SPECIES_RULES_RON),
+        "species/families/animal_like.ron" => Some(SPECIES_ANIMAL_LIKE_RON),
+        "species/parts/body.ron" => Some(SPECIES_PART_BODY_RON),
+        "species/parts/breathes.ron" => Some(SPECIES_PART_BREATHES_RON),
+        "species/parts/mind.ron" => Some(SPECIES_PART_MIND_RON),
+        "species/parts/moves.ron" => Some(SPECIES_PART_MOVES_RON),
+        "species/parts/origin.ron" => Some(SPECIES_PART_ORIGIN_RON),
+        "species/parts/skin.ron" => Some(SPECIES_PART_SKIN_RON),
+        "species/parts/wants.ron" => Some(SPECIES_PART_WANTS_RON),
+        "species/parts/weapon.ron" => Some(SPECIES_PART_WEAPON_RON),
         "combat/hit_feel.ron" => Some(HIT_FEEL_RON),
         "combat/people.ron" => Some(PEOPLE_BLOWS_RON),
         "entities/wild_spawns.ron" => Some(WILD_SPAWNS_RON),
@@ -907,6 +928,20 @@ pub fn load_kept_file_or_embedded<T>(
             Err(e)
         }
     }
+}
+
+/// Every `.<kind>` file of the folder data/<folder>, each by `load_data_or_embedded`: first those the game ships,
+/// then a person's own beside them, each lot by name. One that does not read is left out, and said. A file added to
+/// the folder later is read again like any other (the load report has the folder).
+pub fn load_folder_or_embedded<T>(data_dir: &std::path::Path, folder: &str, kind: &str, build: impl Fn(&[u8]) -> Result<T, String>) -> Vec<T> {
+    let dot = format!(".{kind}");
+    let shipped: Vec<&str> = EMBEDDED_KEYS.iter().filter_map(|k| k.strip_prefix(folder)?.strip_prefix('/')).filter(|n| n.ends_with(&dot) && !n.contains('/')).collect();
+    note_read_folder(folder);
+    let there = std::fs::read_dir(data_dir.join(folder)).into_iter().flatten().flatten();
+    let mut own: Vec<String> = there.filter_map(|f| f.file_name().into_string().ok()).filter(|n| n.ends_with(&dot) && !shipped.contains(&n.as_str())).collect();
+    own.sort();
+    let names = shipped.iter().copied().chain(own.iter().map(String::as_str));
+    names.filter_map(|name| load_data_or_embedded(data_dir, &format!("{folder}/{name}"), &build).ok()).collect()
 }
 
 /// `load_data_or_embedded` for a parser that takes text.
@@ -1430,6 +1465,16 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "attacks/ways_in.ron",
     "attacks/jobs.ron",
     "attacks/guns.ron",
+    "species/rules.ron",
+    "species/families/animal_like.ron",
+    "species/parts/body.ron",
+    "species/parts/breathes.ron",
+    "species/parts/mind.ron",
+    "species/parts/moves.ron",
+    "species/parts/origin.ron",
+    "species/parts/skin.ron",
+    "species/parts/wants.ron",
+    "species/parts/weapon.ron",
     "combat/hit_feel.ron",
     "combat/people.ron",
     "entities/wild_spawns.ron",

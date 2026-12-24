@@ -16,6 +16,7 @@ use std::collections::HashMap;
 use glam::Vec3;
 use humanity_systems::attack_jobs::{self, Heard, Jobs};
 use humanity_systems::attacks::{self, AttackGround, DoorHold, Level, Runs, Schedule, Sound, Stage, Way, Ways, ME};
+use humanity_systems::species::{self, Parts};
 
 use crate::engine::state::EngineState;
 use crate::gui::areas::world::AttackView;
@@ -117,7 +118,6 @@ pub(crate) fn settle(state: &mut EngineState) {
     }
     state.klaxon_s = (state.klaxon_s - state.clock.dt).max(0.0);
 
-    let species = state.data_store.get::<humanity_systems::livestock::CreatureRegistry>("creature_registry");
     let jobs = state.data_store.get::<Jobs>(attack_jobs::KEY);
     let key = humanity_core::input::bindings::pretty_key_name(state.gui_state.prefs.keybinds.pair(humanity_core::input::bindings::GameAction::Interact).0);
     let peaceful = state.gui_state.prefs.settings.harm() == humanity_systems::harm::Harm::Peaceful;
@@ -128,8 +128,8 @@ pub(crate) fn settle(state: &mut EngineState) {
             left_s: now.left_s,
             place: humanity_core::i18n::t_dyn(&way.place).to_string(),
             sign: humanity_core::i18n::t_dyn(&row.sign).to_string(),
-            wants: humanity_core::i18n::t_dyn(&row.wants).to_string(),
-            who: if now.drill { humanity_core::i18n::t("attack.raider").to_string() } else { species.and_then(|s| s.get(&row.species)).map_or_else(|| row.species.clone(), |d| d.name.clone()) },
+            wants: wants(state, now, row),
+            who: if now.drill { humanity_core::i18n::t("attack.raider").to_string() } else { attacks::who(&state.data_store, now).unwrap_or_default() },
             drill: now.drill,
             peaceful,
             taken: if now.drill || !peaceful { 0.0 } else { taken },
@@ -168,6 +168,13 @@ pub(crate) fn settle(state: &mut EngineState) {
         let mark = (place, state.home_frame().to_render(at), f64::from(at.distance(feet)));
         state.gui_state.world.target_markers.push(mark);
     }
+}
+
+/// What they are after: what their species wants, or what their row says.
+fn wants(state: &EngineState, now: &attacks::Attack, row: &attacks::Row) -> String {
+    let Some(had) = now.kind.as_ref().and_then(|s| s.parts.iter().find(|h| h.slot == "wants")) else { return humanity_core::i18n::t_dyn(&row.wants).to_string() };
+    let what = state.data_store.get::<Parts>(species::KEY).map_or(had.name.as_str(), |p| p.words(had));
+    humanity_core::i18n::tf("attack.wants.what", &[("what", &what)]).to_string()
 }
 
 /// The danger the music plays to, 0 to 1, and whether the ship's klaxon sounds.

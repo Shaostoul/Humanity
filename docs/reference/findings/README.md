@@ -1155,3 +1155,9 @@ what we will say about it.
   what counts as a harmful flash or pattern on a screen, from WCAG 2.2 and ITU-R BT.1702-3: a tenth of white and back,
   three a second at most, a film by a quarter of its picture. Film grain of one dot does not count. Still stripes over
   40% of the screen can be harmful too, and three of our looks drew them. Not medical or legal advice.
+- [`2026-12-23-creature-patents.md`](2026-12-23-creature-patents.md),
+  whether creatures made from parts and numbers, with bodies grown for them and legs that place themselves, use what
+  somebody else's patent claims. Not as planned: each independent claim read in seven United States patents asks for something the plan
+  does not have. Four lines not to cross: a list of other players' creations chosen by comparing them with your own; steps
+  scaled from a reference creature by its time to fall; an incubator that mixes genetic properties and shows an egg; a drawn diagram with a
+  solver picked for each limb. Only the United States' were read, and four searches are not a patent search. Not legal advice.

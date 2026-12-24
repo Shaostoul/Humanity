@@ -34,7 +34,7 @@ fn schedule() -> Schedule {
         peaceful: (out_s: 10.0, forgotten_s: 90.0),
         levels: { drills: (share: 0.5, every_h: (8.0, 14.0)), few: (share: 0.5, every_h: (16.0, 28.0)), normal: (share: 0.9, every_h: (5.0, 10.0)) },
         attacks: [(
-            id: "test", species: "hive_drone", way: "shop", weight: 1.0, most: 6, sign: "attack.sign.yard_crate", wants: "attack.wants.food",
+            id: "test", comes: Kind("hive_drone"), way: "shop", weight: 1.0, most: 6, sign: "attack.sign.yard_crate", wants: "attack.wants.food",
             warning_s: 20.0, approach_s: 30.0, breach_s: 60.0, inside_s: 60.0, take_s: 5.0, retreat_s: 30.0, notice_m: 8.0,
         )],
     )"#,
@@ -446,7 +446,7 @@ fn six_come_out_inside_the_yard_and_clear_of_each_other() {
 /// RED 2026-12-22 with the share left out of `how_many`: 4 for 2.
 #[test]
 fn how_many_come_follows_the_defender() {
-    let drone = points(45.0, ai::bite_dps(45.0));
+    let drone = points(45.0, ai::Strikes::bite(45.0).per_s());
     let bare = points(100.0, crate::combat::UNARMED_DAMAGE / crate::combat::SWING_S);
     let armed = points(100.0, 25.0 / crate::combat::SWING_S);
     assert_eq!(how_many(0.5, bare, drone, 6), 1);
@@ -466,14 +466,19 @@ fn the_shipped_attacks_name_what_there_is() {
     let read = |f: &str| std::fs::read(data.join(f)).unwrap_or_else(|e| panic!("data/{f}: {e}"));
     let s = Schedule::from_ron(&read(SCHEDULE_FILE)).expect("the schedule reads");
     let w = Ways::from_ron(&read(WAYS_FILE)).expect("the ways in read");
-    let species = CreatureRegistry::from_csv(&read("creatures.csv")).unwrap();
+    let kinds = CreatureRegistry::from_csv(&read("creatures.csv")).unwrap();
+    let parts = Parts::load(&data).expect("the parts read");
     let en: serde_json::Value = serde_json::from_slice(&read("i18n/en.json")).unwrap();
     let said = |key: &str| key.split('.').try_fold(&en, |v, k| v.get(k)).is_some_and(|v| v.as_str().is_some_and(|w| !w.is_empty()));
     assert!(!s.attacks.is_empty());
     for r in &s.attacks {
-        assert!(species.get(&r.species).is_some(), "{}: no species {}", r.id, r.species);
+        let (known, wants) = match &r.comes {
+            Comes::Kind(id) => (kinds.get(id).is_some(), said(&r.wants)),
+            Comes::Family(id) => (parts.family(id).is_some(), r.wants.is_empty()),
+        };
+        assert!(known, "{}: nobody is {:?}", r.id, r.comes);
         assert!(w.get(&r.way).is_some(), "{}: no way in {}", r.id, r.way);
-        assert!(said(&r.sign) && said(&r.wants), "{}: {} or {} has no words", r.id, r.sign, r.wants);
+        assert!(said(&r.sign) && wants, "{}: {} or {} has no words", r.id, r.sign, r.wants);
     }
     for way in &w.ways {
         assert!(said(&way.place) && said(&way.hurt_place), "{}: {} or {} has no words", way.id, way.place, way.hurt_place);
@@ -1182,8 +1187,8 @@ fn by_hand_a_gun_hits_what_it_points_at() {
     s.until(Some(Stage::Approach), 60.0);
     s.tick();
     let at = Vec3::new(2.0, 0.0, 3.0);
-    // Half as high as a hive drone is across.
-    let middle = at + Vec3::Y * 0.12;
+    // The middle of a hive drone's body, on its legs: as high as it is across.
+    let middle = at + Vec3::Y * 0.24 * crate::species::Shape::ANIMAL.middle();
     let by_itself = {
         let mut t = guarded(true);
         t.start();
@@ -1367,4 +1372,161 @@ fn a_gun_is_looked_after_on_realistic_and_never_on_forgiving() {
     s.ground(|g| g.fighting = Fighting::Forgiving);
     assert!(run(&mut s, 4.0).0 >= 3 && !s.press_at(gun()), "on Forgiving it needs nobody: {:?}", now(&s));
     assert_eq!((now(&s).left, now(&s).jammed), (60, false));
+}
+
+// ── Species made from parts (rung 6a) ───────────────────────────────────
+
+/// A strong person against a species of the test's own parts (`species::tests::few`).
+fn made() -> Scene {
+    let mut s = Scene::new(60.0, Level::Few);
+    let mut all = schedule();
+    all.attacks[0].comes = Comes::Family("f".into());
+    s.data.insert(SCHEDULE_KEY, all);
+    s.data.insert(species::KEY, species::tests::few());
+    s
+}
+
+/// A species of those parts that `is` what a test needs.
+fn one_that(s: &Scene, is: impl Fn(&Sheet) -> bool) -> Sheet {
+    let parts = s.data.get::<Parts>(species::KEY).unwrap();
+    (0..1000).filter_map(|c| parts.make("f", c)).find(|k| is(k)).expect("one there is")
+}
+
+/// EACH REAL ONE IS OF ANOTHER SPECIES, drawn in the warning and kept to the end: its bodies have its health and its
+/// name, how many come follows how strong one of it is, and the last five are remembered, through a save too. A drill is
+/// held as some species, and is not remembered.
+#[test]
+fn each_attack_is_of_a_species_of_its_own() {
+    let mut s = made();
+    let mut met: Vec<Sheet> = Vec::new();
+    for i in 0..8 {
+        s.start();
+        let now = s.now(|a| a.now.clone()).unwrap();
+        let kind = now.kind.clone().expect("it is of a species");
+        let ours = points(2500.0, crate::combat::UNARMED_DAMAGE / crate::combat::SWING_S);
+        assert_eq!(now.count, how_many(0.5, ours, kind.points(), 6), "attack {i}");
+        s.until(Some(Stage::Approach), 30.0);
+        s.tick();
+        let bodies: Vec<(f32, String)> = s.world.query::<(&Health, &Name, &Attacker)>().iter().map(|(h, n, _)| (h.max, n.0.clone())).collect();
+        assert_eq!(bodies, vec![(kind.health, kind.name(None)); now.count as usize]);
+        met.push(kind);
+        s.now(|a| a.ask = Some(Ask::Stop));
+        s.until(None, 60.0);
+        s.now(|a| a.broken.clear());
+    }
+    let kept = s.now(|a| a.met.clone());
+    assert_eq!(kept, met[3..], "the last five, the newest last");
+    assert!(met.windows(2).all(|w| w[0].parts != w[1].parts));
+
+    s.start();
+    s.now(|a| {
+        let saved: Attacks = serde_json::from_str(&serde_json::to_string(a).unwrap()).unwrap();
+        assert_eq!((&saved.met, &saved.now), (&a.met, &a.now), "a save keeps them");
+        a.ask = Some(Ask::Stop);
+    });
+    s.until(None, 60.0);
+    let before = s.now(|a| a.met.clone());
+    s.now(|a| a.ask = Some(Ask::Drill));
+    s.tick();
+    assert!(s.now(|a| a.now.as_ref().is_some_and(|n| n.drill)), "a drill is held");
+    assert_eq!(s.now(|a| a.met.clone()), before, "a drill is nobody met");
+}
+
+/// SOME HAVE HAD ENOUGH before the last of them is down: a wary kind goes once a quarter of what it came with is lost,
+/// whoever is still well with it; a keen one never; and in a drill, where nobody is hurt, neither.
+#[test]
+fn a_wary_kind_goes_when_a_quarter_of_it_is_lost() {
+    for (mind, lost, goes) in [("wary", 0.2, false), ("wary", 0.3, true), ("keen", 0.9, false)] {
+        let mut s = made();
+        s.start();
+        let kind = one_that(&s, |k| k.part("mind") == Some(mind));
+        s.now(|a| {
+            let now = a.now.as_mut().unwrap();
+            (now.kind, now.count) = (Some(kind.clone()), 4);
+        });
+        s.until(Some(Stage::Approach), 30.0);
+        s.tick();
+        for (h, _) in s.world.query_mut::<(&mut Health, &Attacker)>() {
+            h.current = h.max * (1.0 - lost);
+        }
+        s.tick();
+        s.tick();
+        assert_eq!(s.stage() == Some(Stage::Retreat), goes, "{mind}, {lost} lost: {:?}", s.stage());
+        assert!(s.now(|a| a.now.as_ref().unwrap().bodies.iter().all(|b| b.is != BodyIs::Down)), "all of them still stand");
+    }
+}
+
+/// WHOEVER COMES COULD GET IN. Left alone, every one of a dozen in a row has the door down and what it came for: a kind
+/// that is too weak for the door, or has no time to take anything, is not sent to it.
+#[test]
+fn whoever_comes_gets_in_when_nobody_does_anything() {
+    let mut s = made();
+    s.data.insert(WAYS_KEY, ways(600.0));
+    for i in 0..12 {
+        s.start();
+        let kind = s.now(|a| a.now.as_ref().unwrap().kind.clone()).unwrap();
+        // Where the first of them is every second, for when it goes wrong.
+        let (mut t, mut went) = (0.0, Vec::new());
+        while let Some(now) = s.now(|a| a.now.clone()) {
+            assert!(t < 250.0, "attack {i} never ends: {went:?}");
+            if let Some(b) = now.bodies.first().filter(|_| went.len() as f32 <= t) {
+                went.push((now.stage, now.left_s.round(), [b.at[0], b.at[2]], b.took_s));
+            }
+            s.tick();
+            t += DT;
+        }
+        assert_eq!(s.now(|a| a.last), Some(Outcome::Took), "attack {i}: {kind:?}\n{went:.1?}");
+        s.now(|a| (a.broken.clear(), a.hurt.clear()));
+    }
+}
+
+/// HOW LONG IT KEEPS AT IT IS ITS OWN: one that cannot be long out of water has half as long at the door, and one that
+/// looks for a nest is twice as long inside.
+#[test]
+fn a_kind_has_its_own_time_at_the_door_and_inside() {
+    let mut took = Vec::new();
+    for mind in ["keen", "wary"] {
+        let mut s = made();
+        s.start();
+        let kind = one_that(&s, |k| k.part("mind") == Some(mind) && k.part("body") == Some("tall"));
+        s.now(|a| {
+            let now = a.now.as_mut().unwrap();
+            (now.kind, now.count) = (Some(kind.clone()), 2);
+        });
+        s.until(Some(Stage::Breach), 60.0);
+        let left = s.now(|a| a.now.as_ref().unwrap().left_s);
+        let whole = 60.0 * if mind == "wary" { 0.5 } else { 1.0 };
+        assert!((left - whole).abs() < 0.2, "{mind}: {left} s at the door");
+        s.now(|a| a.ask = Some(Ask::Next));
+        s.until(Some(Stage::Inside), 5.0);
+        let mut most = 0.0f32;
+        while s.stage() == Some(Stage::Inside) {
+            most = s.now(|a| a.now.as_ref().map_or(0.0, |n| n.bodies.iter().map(|b| b.took_s).fold(0.0, f32::max))).max(most);
+            s.tick();
+        }
+        took.push(most);
+    }
+    assert!((took[0] - 5.0).abs() < 0.2 && (took[1] - 10.0).abs() < 0.2, "{took:?} s for what they came for");
+}
+
+/// A SERVER SENDS THE SPECIES WITH EVERY NEW STEP and not with the numbers of every second, and whoever is told has it
+/// all the while.
+#[test]
+fn a_word_of_the_numbers_leaves_the_species_out() {
+    use crate::attack_told::{self as told, Told, Worth};
+    let mut s = made();
+    s.start();
+    let kind = s.now(|a| a.now.as_ref().unwrap().kind.clone());
+    let first = s.now(|a| Told::of(a));
+    let mut there = Attacks::default();
+    told::take(&mut there, first.clone(), &s.data);
+    assert_eq!(there.now.as_ref().unwrap().kind, kind);
+    s.now(|a| a.now.as_mut().unwrap().door -= 5.0);
+    let next = s.now(|a| Told::of(a));
+    assert!(next.worth(&first) == Worth::Soon);
+    let light = serde_json::to_string(&next.light()).unwrap();
+    assert!(!light.contains("mass_kg") && light.len() < 600, "{light}");
+    told::take(&mut there, serde_json::from_str(&light).unwrap(), &s.data);
+    let now = there.now.unwrap();
+    assert_eq!((now.door, &now.kind), (55.0, &kind));
 }

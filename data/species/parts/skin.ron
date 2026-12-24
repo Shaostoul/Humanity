@@ -1,0 +1,57 @@
+// THE SKIN (one of a species' parts; what each line means is in origin.ron). What it stops, and what it does not: so
+// what you strike with matters.
+(
+    slot: "skin",
+    parts: [
+        (
+            id: "hide",
+            name: "bare hide",
+            nick: "bare",
+            gives: ["skin"],
+            stops: {"blades": -0.35, "polearms": -0.25, "archery": -0.25},
+            answers: [(kind: Fight, says: "Its skin is bare: a blade or a point goes deep.")],
+            loot: "alien_meat_0:100:1:1|leather_hide_0:40:1:1",
+        ),
+        (
+            id: "fur",
+            name: "thick fur",
+            nick: "shaggy",
+            gives: ["skin", "burns"],
+            refuses: ["wet", "hot"],
+            stops: {"kinetic": 0.05, "impact_weapons": 0.3, "unarmed": 0.3, "polearms": -0.25, "archery": -0.25, "thermal": -0.5},
+            answers: [(kind: Fight, says: "Blows land soft in its fur. A point goes through it, and fire takes hold of it.")],
+            loot: "alien_meat_0:100:1:1|fur_0:80:1:2",
+        ),
+        (
+            id: "scales",
+            name: "scales",
+            nick: "scaled",
+            gives: ["plated"],
+            speed: 0.85,
+            stops: {"kinetic": 0.2, "blades": 0.5, "archery": 0.3, "impact_weapons": -0.1},
+            answers: [(kind: Fight, says: "Blades slide off its scales. Hit it with something heavy.")],
+            loot: "alien_meat_0:100:1:1|chitin_shard_0:60:1:2",
+        ),
+        (
+            id: "horn_plate",
+            name: "plates of horn",
+            nick: "plated",
+            gives: ["plated", "heavy"],
+            speed: 0.65,
+            stops: {"kinetic": 0.35, "blades": 0.6, "polearms": 0.4, "archery": 0.5, "impact_weapons": -0.15},
+            answers: [(kind: Fight, says: "Its plates stop most things, but they crack: use a hammer or a pick.")],
+            loot: "alien_meat_0:80:1:1|chitin_plate_0:80:1:2",
+        ),
+        (
+            id: "slime",
+            name: "slime",
+            nick: "slick",
+            gives: ["skin", "needs_wet"],
+            needs: ["wet"],
+            stops: {"impact_weapons": 0.5, "unarmed": 0.5, "blades": -0.25, "thermal": -0.4, "chemical": 0.3},
+            weight: 30,
+            answers: [(kind: Fight, says: "Blows slide off its slime. Cut it, or use heat.")],
+            loot: "alien_meat_0:100:1:1|bio_acid_0:40:1:1",
+        ),
+    ],
+)

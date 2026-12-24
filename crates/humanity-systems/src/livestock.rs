@@ -25,7 +25,7 @@ use std::collections::HashMap;
 /// One creatures.csv row. Columns the engine does not consume yet (loot_table,
 /// habitat_biomes, spawn_weight) still parse so later systems read the same
 /// registry instead of re-parsing the file.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize)]
 pub struct CreatureDef {
     pub id: String,
     pub name: String,

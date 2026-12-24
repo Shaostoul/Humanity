@@ -50,6 +50,11 @@ pub struct WorldDevArea {
     pub cheat_edit_scale: f32,
     /// Read-only species id label for the editor header.
     pub cheat_edit_species: String,
+    /// A species made from parts, on the Cheats page: what is typed in its box, whether another is asked for, and the
+    /// sheet of the one by that name, None where nobody has it (engine/species_card.rs).
+    pub cheat_species: String,
+    pub cheat_species_draw: bool,
+    pub cheat_species_sheet: Option<(String, Option<humanity_systems::species::Sheet>)>,
     /// Dev fly mode (free flight: no gravity, no wall collision). Synced into
     /// CameraController.fly_mode each frame; forced off when cheats are off or
     /// a shared world is joined.
@@ -243,6 +248,9 @@ impl Default for WorldDevArea {
             cheat_edit_tint: [0.7, 0.6, 0.5],
             cheat_edit_scale: 0.5,
             cheat_edit_species: String::new(),
+            cheat_species: String::new(),
+            cheat_species_draw: false,
+            cheat_species_sheet: None,
             cheat_fly_mode: false,
             cheat_hover: false,
             cheat_fly_speed_mult: 1.0,

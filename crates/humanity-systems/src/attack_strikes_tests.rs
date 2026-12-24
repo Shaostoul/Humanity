@@ -31,7 +31,7 @@ fn yard() -> Yard {
     let mut world = hecs::World::new();
     let people = [world.spawn(()), world.spawn(())];
     let body = Body { entity: Some(world.spawn((Transform::default(), Health { current: 45.0, max: 45.0 }))), ..Body::new(BodyIs::Here) };
-    let now = Attack { row: "r".into(), way: "w".into(), drill: false, stage: Stage::Inside, left_s: 9.0, count: 1, door: 0.0, braced: 0.0, forced: true, bodies: vec![body], guns: BTreeMap::new() };
+    let now = Attack { row: "r".into(), way: "w".into(), drill: false, stage: Stage::Inside, left_s: 9.0, count: 1, kind: None, door: 0.0, braced: 0.0, forced: true, bodies: vec![body], guns: BTreeMap::new() };
     let mut y = Yard { world, data, now, judge: Judge::default(), at_ms: 900, people };
     for i in 0..10 {
         y.step(Vec3::X * A_STEP * i as f32);

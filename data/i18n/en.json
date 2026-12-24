@@ -578,6 +578,8 @@
     "died": "{{target}} is dead",
     "harmless": "{{with}} hits {{target}}. Nobody is hurt: this is a Peaceful world",
     "hits": "{{with}} hits {{target}} for {{damage}}",
+    "hits_deep": "{{with}} hits {{target}} for {{damage}}. It goes deep",
+    "hits_little": "{{with}} hits {{target}} for {{damage}}. Its skin stops much of it",
     "marks_out": "A hit: {{target}} is marked out",
     "out_of_reach": "Out of reach - step closer",
     "the_target": "the target"
@@ -6578,6 +6580,20 @@
     "spawn_hint": "Puts one of this species about 2 m in front of you.",
     "spawn_intro": "Spawn puts one about 2 m in front of you. Enter the world first so it has somewhere to appear.",
     "spawn_unavailable": "Spawn a creature or person",
+    "species": {
+      "another": "Draw another",
+      "another_hint": "Makes a new species and shows all there is to know of it. Nothing appears in the world yet.",
+      "answers": "What you can do about it",
+      "code_example": "animal_like:12345",
+      "code_hint": "The code of the species shown. Copy it to have the same one again, or type one that somebody gave you.",
+      "heading": "A species made from parts",
+      "intro": "The ones who attack the ship are made from lists of parts: a body, a skin, a weapon, a mind. Each has a code that makes the same one again on any computer.",
+      "nobody": "No species goes by that code. A code is a family and a number, like animal_like:12345.",
+      "numbers": "{{kg}} kg. Health {{health}}. Moves {{speed}} metres a second. A blow takes {{blow}} health, one every {{every}} seconds.",
+      "part": "{{part}}. {{says}}",
+      "spawn": "Put one in front of you",
+      "spawn_hint": "Puts one of this species about 2 m in front of you. It comes after you if Spawn as an attacker is on."
+    },
     "species_meta": "{{kind}} · {{hostility}}",
     "stock_heading": "Stock up",
     "stock_intro": "Puts what testing needs straight into your pack and your garden.",
@@ -16582,7 +16598,8 @@
     "title_drill": "Drill: {{place}}",
     "title_warning": "Attack warning: {{place}}",
     "wants": {
-      "food": "after the food"
+      "food": "after the food",
+      "what": "looking for {{what}}"
     },
     "warned": "Attack warning. {{sign}} The alarm will shut {{place}}.",
     "you_are_out": "You are marked out of the drill for {{n}} seconds. Nobody is hurt.",
@@ -24108,6 +24125,9 @@
     "world_hint": "Where the lift happens. The load weighs its mass times this world's gravity, so the same load on the Moon needs about a sixth of the pull it needs on Earth. The ship's rim is where its spin makes the floor's gravity.",
     "world_choice": "{{world}} ({{pct}}% of Earth's gravity)",
     "world_ship_rim": "The ship's habitat rim (its spin)"
+  },
+  "species": {
+    "nick": "{{looks}} {{kind}}"
   },
   "storage_card": {
     "body": "A browser may clear a site's data to free space, or after weeks without a visit. Here that data is your account's key and the messages kept in this browser. If it is cleared, only your 24-word recovery phrase brings your account back, so keep it written down.",

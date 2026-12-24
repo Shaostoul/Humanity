@@ -86,6 +86,7 @@ pub fn draw(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
                         draw_stock_card(ui, theme, state, why);
                         ui.add_space(theme.spacing_sm);
                         draw_spawn_card(ui, theme, state, why);
+                        draw_species_card(ui, theme, state, why);
                         ui.add_space(theme.spacing_sm);
                         draw_attack_card(ui, theme, state, why);
                     });
@@ -494,6 +495,58 @@ fn draw_spawn_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, why: 
         });
         if let Some(id) = spawn {
             state.acting.pending_cheat_spawn = Some(crate::gui::areas::acting::SpawnAsk { species: id, attacker: state.world_dev.cheat_spawn_attacker, ahead_m: 2.0 });
+        }
+    });
+}
+
+/// A species made from parts (data/species/, alien invasions rung 6a): another one drawn, or the one whose code is
+/// typed, all there is to know of it, and one of them put in front of you. Its parts are the engine's, which reads the
+/// code and hands back the sheet next frame (engine/species_card.rs).
+fn draw_species_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, why: Option<&str>) {
+    widgets::card(ui, theme, |ui| {
+        heading(ui, theme, "cheats.species.heading");
+        note(ui, theme, t("cheats.species.intro"));
+        let page = &mut state.world_dev;
+        ui.horizontal_wrapped(|ui| {
+            if ui.button(t("cheats.species.another")).hint("cheats.species.another_hint").clicked() {
+                page.cheat_species_draw = true;
+            }
+            ui.add(egui::TextEdit::singleline(&mut page.cheat_species).desired_width(220.0).char_limit(60).hint_text(t("cheats.species.code_example")))
+                .hint("cheats.species.code_hint");
+        });
+        let sheet = match &page.cheat_species_sheet {
+            _ if page.cheat_species.trim().is_empty() => return,
+            Some((named, sheet)) if *named == page.cheat_species => sheet.as_ref(),
+            _ => return,
+        };
+        let Some(s) = sheet else {
+            ui.label(RichText::new(t("cheats.species.nobody")).size(theme.font_size_small).color(theme.warning()));
+            return;
+        };
+        ui.add_space(theme.spacing_xs);
+        ui.label(RichText::new(s.name(None)).size(theme.font_size_body).strong().color(theme.text_primary()));
+        let numbers = [
+            ("kg", format!("{:.1}", s.mass_kg)),
+            ("health", format!("{:.0}", s.health)),
+            ("speed", format!("{:.1}", s.speed_mps)),
+            ("blow", format!("{:.0}", s.strikes.blow)),
+            ("every", format!("{:.1}", s.strikes.every_s)),
+        ];
+        let numbers: Vec<(&str, &dyn std::fmt::Display)> = numbers.iter().map(|(k, v)| (*k, v as &dyn std::fmt::Display)).collect();
+        note(ui, theme, &tf("cheats.species.numbers", &numbers));
+        for had in &s.parts {
+            let line = if had.says.is_empty() { had.name.clone() } else { tf("cheats.species.part", &[("part", &had.name), ("says", &had.says)]).to_string() };
+            ui.label(RichText::new(line).size(theme.font_size_small).color(theme.text_secondary()));
+        }
+        ui.label(RichText::new(t("cheats.species.answers")).size(theme.font_size_small).strong().color(theme.text_primary()));
+        for a in &s.answers {
+            ui.label(RichText::new(&a.says).size(theme.font_size_small).color(theme.text_secondary()));
+        }
+        let call = s.call();
+        if let Some(why) = why {
+            widgets::unavailable::show(ui, theme, "cheats_species_spawn", t("cheats.species.spawn"), why, theme.font_size_body, widgets::unavailable::Look::Button);
+        } else if ui.button(t("cheats.species.spawn")).hint("cheats.species.spawn_hint").clicked() {
+            state.acting.pending_cheat_spawn = Some(crate::gui::areas::acting::SpawnAsk { species: call, attacker: state.world_dev.cheat_spawn_attacker, ahead_m: 2.0 });
         }
     });
 }
