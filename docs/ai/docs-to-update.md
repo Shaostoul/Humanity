@@ -27,6 +27,13 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, the colours of the picture
+
+What a person sees: Warm, Cool, Soft, Vivid or Old photograph over Natural, as strong as you like, in Settings >
+Graphics > Image and in photo mode. It is not the Look, which draws the world as a comic or as heat. For modders:
+`data/lighting/picture_looks.ron`. Updated in the commit: FEATURES.md, picture-looks.md, render-frame.md,
+renderer-roadmap.md. Out of date: a guide to the Look setting, which should say how the two differ.
+
 ### 2026-12-23, smooth edges without softness
 
 What a person sees: Settings > Graphics > Image > Anti-aliasing has "Edges only" between Off and Temporal: each frame

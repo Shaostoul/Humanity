@@ -474,6 +474,33 @@ fn draw_surface_relief(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, h
     graphics_hint(ui, theme, hint, "surface_relief");
 }
 
+/// The look of the picture (2026-12-23, renderer/picture_look.rs): "natural" and whatever looks the data file has.
+/// Photo mode's panel shows the same choice, without `hint`: this page's description and cost.
+pub(crate) fn draw_picture_look(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: Option<crate::gui::HintDisplay>) {
+    use crate::gui::widgets::Hint;
+    use crate::renderer::picture_look::{looks, NATURAL};
+    let looks = looks();
+    let mut changed = false;
+    let s = &mut state.prefs.settings;
+    ui.horizontal_wrapped(|ui| {
+        for (id, own_name) in std::iter::once((NATURAL, None)).chain(looks.iter().map(|l| (l.id.as_str(), l.name.as_deref()))) {
+            let name = own_name.unwrap_or_else(|| t_dyn(&format!("graphics.picture_look_choice.{id}")));
+            if ui.selectable_label(s.picture_look == id, RichText::new(name).size(theme.font_size_small)).hint("graphics.picture_look_choice_hint").clicked() {
+                (s.picture_look, changed) = (id.to_string(), true);
+            }
+        }
+    });
+    if s.picture_look != NATURAL {
+        changed |= widgets::with_hint(ui, "graphics.picture_look_strength_hint", |ui| {
+            widgets::labeled_slider(ui, theme, t("graphics.picture_look_strength"), &mut s.picture_look_strength, 0.0..=1.0)
+        });
+    }
+    state.prefs.settings_dirty |= changed;
+    if let Some(hint) = hint {
+        graphics_hint(ui, theme, hint, "picture_look");
+    }
+}
+
 /// Depth of field and motion blur (2026-12-23, renderer/camera_blur.rs, docs/design/camera-blur.md): a camera's look,
 /// both off until a person chooses otherwise.
 fn draw_camera_blur(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
@@ -977,6 +1004,8 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
             state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "bloom_strength");
+        ui.label(RichText::new(t("graphics.picture_look")).color(theme.text_secondary()).strong());
+        draw_picture_look(ui, theme, state, Some(hint));
         draw_camera_blur(ui, theme, state, hint);
         widgets::subsection_header(ui, theme, accent, t("graphics.section_light"), "");
         // Lighting passes (v0.907): the three surface-lighting features

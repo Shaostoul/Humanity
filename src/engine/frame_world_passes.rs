@@ -415,6 +415,11 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     }
                     (blur.strength, blur.dt) = (state.gui_state.prefs.settings.motion_blur_strength, dt);
                 }
+                // The look of the picture (renderer/picture_look.rs).
+                if gpu!(state).renderer.picture_look.id != state.gui_state.prefs.settings.picture_look {
+                    gpu!(state).renderer.picture_look.id = state.gui_state.prefs.settings.picture_look.clone();
+                }
+                gpu!(state).renderer.picture_look.strength = state.gui_state.prefs.settings.picture_look_strength;
                 // Anti-aliasing and its sharpening (renderer/taa.rs).
                 if gpu!(state).renderer.taa.mode != state.gui_state.prefs.settings.anti_aliasing {
                     gpu!(state).renderer.taa.mode = state.gui_state.prefs.settings.anti_aliasing.clone();

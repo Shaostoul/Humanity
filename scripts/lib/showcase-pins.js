@@ -77,6 +77,8 @@ const STICKY_PIN_RESETS = Object.freeze({
   marks: "auto",
   // The near shade (2026-12-23, renderer/near_shade.rs): "off" is the red twin.
   near_shade: "auto",
+  // The look of the picture (2026-12-23, renderer/picture_look.rs): a look's id, "auto" is Settings.
+  picture_look: "auto",
   // The lens and the shutter (2026-12-23, renderer/camera_blur.rs): a choice's id, "auto" is Settings.
   depth_of_field: "auto",
   motion_blur: "auto",

@@ -250,6 +250,9 @@ pub struct SettingsState {
     pub near_shade: String,
     /// How raised surfaces are drawn: a level id of data/materials/surface_relief.ron (renderer/surface_relief.rs).
     pub surface_relief: String,
+    /// The look of the picture, by id, and how much of it (renderer/picture_look.rs).
+    pub picture_look: String,
+    pub picture_look_strength: f32,
     /// When what is out of focus is blurred, what motion is, by id, and how strongly (renderer/camera_blur.rs).
     pub depth_of_field: String,
     pub motion_blur: String,
@@ -561,6 +564,8 @@ impl Default for SettingsState {
             near_shade: crate::renderer::near_shade::DEFAULT_LEVEL.to_string(),
             surface_relief: crate::renderer::surface_relief::DEFAULT_LEVEL.to_string(),
             clear_water: crate::renderer::clear_water::DEFAULT_LEVEL.to_string(),
+            picture_look: crate::renderer::picture_look::NATURAL.to_string(),
+            picture_look_strength: crate::renderer::picture_look::DEFAULT_STRENGTH,
             depth_of_field: crate::renderer::camera_blur::DEFAULT_CHOICE.to_string(),
             motion_blur: crate::renderer::camera_blur::DEFAULT_CHOICE.to_string(),
             motion_blur_strength: crate::renderer::camera_blur::DEFAULT_STRENGTH,

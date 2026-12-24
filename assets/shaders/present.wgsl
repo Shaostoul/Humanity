@@ -22,6 +22,8 @@
 //    `tone_curve` (pbr/07-tone-curve.wgsl, compiled in front of this file by
 //    renderer/scene_target.rs), dithers and writes. No scene shader applies
 //    a curve of its own any more.
+// 7 (2026-12-23): THE LOOK somebody chose for the picture, on the light just
+//    before the curve. See `looked`.
 
 struct PresentParams {
     // x: the dither's code count: 255 for an 8-bit output, 1023 for a 10-bit
@@ -66,6 +68,38 @@ struct PresentParams {
 // glow of its own (a camera screen, a map) has a single black pixel here.
 @group(0) @binding(4) var bloom_tex: texture_2d<f32>;
 @group(0) @binding(5) var bloom_smp: sampler;
+
+// ── THE LOOK OF THE PICTURE (2026-12-23, renderer/picture_look.rs, docs/design/picture-looks.md) ──
+//
+// How a photographer would finish it: a colour for the dark parts and one for the
+// bright, the contrast, and how strong the colours are. On light, before the tone
+// curve, so a lamp still goes to white and a brighter display shows the same look.
+struct Look {
+    // rgb: what the dark parts are multiplied by; w: the contrast.
+    dark: vec4<f32>,
+    // rgb: the bright parts; w: how strong the colours are.
+    bright: vec4<f32>,
+    // x: how much of the look is laid on, 0 leaves the picture as it is; y: middle grey.
+    lay: vec4<f32>,
+};
+@group(0) @binding(6) var<uniform> look: Look;
+
+fn looked(light: vec3<f32>) -> vec3<f32> {
+    // How the eye weighs red, green and blue (ITU-R BT.709).
+    let weights = vec3<f32>(0.2126, 0.7152, 0.0722);
+    let was = dot(light, weights);
+    if (look.lay.x <= 0.0 || was <= 1.0e-7) {
+        return light;
+    }
+    // From dark to bright over three doublings of the light either side of middle grey.
+    let t = smoothstep(-3.0, 3.0, log2(was / look.lay.y));
+    let c = light * mix(look.dark.rgb, look.bright.rgb, t);
+    let y = max(dot(c, weights), 1.0e-7);
+    // Contrast turns about middle grey, on the brightness alone, so no hue shifts with it.
+    let wide = pow(y / look.lay.y, look.dark.w - 1.0);
+    let done = mix(vec3<f32>(y), c, look.bright.w) * wide;
+    return mix(light, max(done, vec3<f32>(0.0)), look.lay.x);
+}
 
 // WHAT AN EYE USED TO THIS LIGHT MAKES OF A COLOUR (renderer/eye_white.rs). The light where the eye is becomes white, but
 // only for what is lit by it: under amber lamps not even paper sends back more than a little blue. What has more than that
@@ -187,7 +221,7 @@ fn fs_main(@builtin(position) frag: vec4<f32>) -> @location(0) vec4<f32> {
         light = light + sun_glare_at(glare, frag.xy / vec2<f32>(textureDimensions(scene_tex))) * textureLoad(sun_vis, vec2<i32>(0, 0), 0).r;
     }
     light = as_used_to(light);
-    var shown = tone_curve(light);
+    var shown = tone_curve(looked(light));
     if (params.flags.x > 0.5) {
         shown = dither(shown, pix, params.flags.x, params.flags.y > 0.5);
     }

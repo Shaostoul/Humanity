@@ -95,6 +95,10 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
         state.air.reread();
     }
 
+    // The looks of the picture (2026-12-23): the same for data/lighting/picture_looks.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::picture_look::FILE)) {
+        gpu!(state).renderer.reread_picture_looks();
+    }
     // The lens and the shutter (2026-12-23): the same for data/lighting/camera_blur.ron.
     if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::camera_blur::FILE)) {
         gpu!(state).renderer.camera_blur.reread();

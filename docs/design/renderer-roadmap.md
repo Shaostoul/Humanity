@@ -63,7 +63,8 @@ stopped, because `docs/PRIORITIES.md` never named it. It does now.
 | 8 Depth of field, motion blur, photo mode | **Built** (2026-12-23, [camera-blur.md](camera-blur.md)); both blurs are off until turned on |
 | 9 Volumetric fog and smoke | **Built** (2026-12-23, [lit-air.md](lit-air.md)): dust, fog and a fire's smoke hold the light of lamps and the Sun |
 | 9 Ambient occlusion indoors | **Built** (2026-12-23, [near-shade.md](near-shade.md)): corners, under furniture and at the foot of small things, for the ship and a planet's ground alike |
-| 9 Order-independent transparency, colour grading | Not built |
+| 9 Colour grading | **Built** (2026-12-23, [picture-looks.md](picture-looks.md)): looks as data, laid on the light before the tone curve |
+| 9 Order-independent transparency | Not built |
 
 **Everything is to be built, starting now** (the operator, 2026-12-22, on the list of what is missing:
 "Let's implement everything. Keep blur off by default."). So depth of field and motion blur are choices a
@@ -722,8 +723,8 @@ timers are `gpu.depth_of_field` and `gpu.motion_blur`.
   section 3. The fire props design (fire-props-and-combustion.md) sets the smoke's own budget.
 - **Order-independent transparency** for glass behind glass, particles and the hair fringe in the
   Off mode: weighted blended OIT (McGuire and Bavoil 2013, JCGT 2(2)).
-- **Colour grading** as a look-up table in the one tonemap (hdr-scene-target.md increment 5), so a
-  grade is data and the HDR output grades the same way.
+- **Colour grading** (built 2026-12-23, [picture-looks.md](picture-looks.md)): sums on the light just before the one
+  tone curve rather than a look-up table, so a look is four numbers in a text file and the HDR output will show the same.
 
 ## 11. Budgets together (estimates)
 

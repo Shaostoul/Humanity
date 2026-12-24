@@ -866,6 +866,12 @@ pub struct AppConfig {
     /// renderer/surface_relief.rs): a level id of data/materials/surface_relief.ron.
     #[serde(default = "default_surface_relief")]
     pub surface_relief: String,
+    /// The look of the picture (2026-12-23, Settings > Graphics > Image, renderer/picture_look.rs): an id of
+    /// data/lighting/picture_looks.ron, or "natural", and how much of it is laid on, 0 to 1.
+    #[serde(default = "default_picture_look")]
+    pub picture_look: String,
+    #[serde(default = "default_picture_look_strength")]
+    pub picture_look_strength: f32,
     /// What a camera blurs (2026-12-23, Settings > Graphics > Image, renderer/camera_blur.rs), both off until a person
     /// turns them on: when what is out of focus is blurred, and what motion is, by id.
     #[serde(default = "default_camera_blur")]
@@ -1471,6 +1477,8 @@ fn default_veg_tree_card_m() -> f32 { 1500.0 }
 fn default_aerial_strength() -> f32 { 1.0 }
 fn default_near_shade() -> String { crate::renderer::near_shade::DEFAULT_LEVEL.to_string() }
 fn default_surface_relief() -> String { crate::renderer::surface_relief::DEFAULT_LEVEL.to_string() }
+fn default_picture_look() -> String { crate::renderer::picture_look::NATURAL.to_string() }
+fn default_picture_look_strength() -> f32 { crate::renderer::picture_look::DEFAULT_STRENGTH }
 fn default_camera_blur() -> String { crate::renderer::camera_blur::DEFAULT_CHOICE.to_string() }
 fn default_motion_blur_strength() -> f32 { crate::renderer::camera_blur::DEFAULT_STRENGTH }
 fn default_clear_water() -> String { crate::renderer::clear_water::DEFAULT_LEVEL.to_string() }
@@ -1950,6 +1958,8 @@ impl AppConfig {
             near_shade: state.prefs.settings.near_shade.clone(),
             surface_relief: state.prefs.settings.surface_relief.clone(),
             clear_water: state.prefs.settings.clear_water.clone(),
+            picture_look: state.prefs.settings.picture_look.clone(),
+            picture_look_strength: state.prefs.settings.picture_look_strength,
             depth_of_field: state.prefs.settings.depth_of_field.clone(),
             motion_blur: state.prefs.settings.motion_blur.clone(),
             motion_blur_strength: state.prefs.settings.motion_blur_strength,
@@ -2366,6 +2376,8 @@ impl AppConfig {
         state.prefs.settings.near_shade = self.near_shade.clone();
         state.prefs.settings.surface_relief = self.surface_relief.clone();
         state.prefs.settings.clear_water = self.clear_water.clone();
+        state.prefs.settings.picture_look = self.picture_look.clone();
+        state.prefs.settings.picture_look_strength = self.picture_look_strength.clamp(0.0, 1.0);
         state.prefs.settings.depth_of_field = self.depth_of_field.clone();
         state.prefs.settings.motion_blur = self.motion_blur.clone();
         state.prefs.settings.motion_blur_strength = self.motion_blur_strength.clamp(0.0, crate::renderer::camera_blur::MAX_STRENGTH);

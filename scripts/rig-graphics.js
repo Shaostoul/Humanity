@@ -285,6 +285,8 @@ const KNOWN_VISUAL = new Set([
   "surface_relief",
   "clear_water",
   "depth_of_field",
+  "picture_look",
+  "picture_look_strength",
   "motion_blur",
   "motion_blur_strength",
   "terrain_builds_per_frame",
