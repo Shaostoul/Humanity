@@ -63,6 +63,9 @@ async function open(width, height = 900, touch = false, still = false) {
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/files` }, sessionId);
   await PW.run(browser.cdp, sessionId, async () => {
     for (let i = 0; i < 80 && !(window.hosNotice && document.querySelector('.hub-nav .hos-bar')); i++) await new Promise((r) => setTimeout(r, 100));
+    // The page's letters first: on a busy computer they came after the notice was in its place, and the bar's
+    // words, a little wider in them, moved the bell 4 px on (2026-12-23).
+    await document.fonts.ready;
     await new Promise((r) => setTimeout(r, 400));
     const box = (e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, right: r.right, bottom: r.bottom, w: r.width, h: r.height }; };
     window.N = {

@@ -148,7 +148,7 @@ function tipFor(mode, attrs, text, tagName = 'SPAN', viaChild = false) {
     querySelectorAll() { return []; },
     addEventListener(type, fn) { listeners[type] = fn; },
   };
-  const ctx = { window: { innerWidth: 1000, innerHeight: 800 }, document, MutationObserver: class { observe() {} }, console };
+  const ctx = { window: { innerWidth: 1000, innerHeight: 800, addEventListener() {} }, document, MutationObserver: class { observe() {} }, console };
   ctx.window.__HOS_RICH_TOOLTIPS__ = false;
   vm.createContext(ctx);
   vm.runInContext(code, ctx);
@@ -232,7 +232,7 @@ function tipEvents(attrs, tagName = 'BUTTON') {
     querySelectorAll() { return []; },
     addEventListener(type, fn) { listeners[type] = fn; },
   };
-  const ctx = { window: { innerWidth: 1000, innerHeight: 800 }, document, MutationObserver: class { observe() {} }, console };
+  const ctx = { window: { innerWidth: 1000, innerHeight: 800, addEventListener() {} }, document, MutationObserver: class { observe() {} }, console };
   ctx.window.__HOS_RICH_TOOLTIPS__ = false;
   vm.createContext(ctx);
   vm.runInContext(code, ctx);

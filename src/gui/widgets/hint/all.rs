@@ -12,8 +12,8 @@
 //!
 //! A quick press of Tab goes on moving the keyboard one control along: the names wait for the key to be
 //! held (`names_after_ms`, data/gui/navigation.json), so walking through a page never flashes them, and
-//! the key's repeats move nothing while they show (engine/frame_keys.rs `keeps_tab`). With Shift, Ctrl or Alt it is another
-//! key. Asked for this plainly, the words show whatever the hint mode is.
+//! the key's repeats move nothing while they show (engine/frame_keys.rs `keeps_tab`). With Shift, Ctrl
+//! or Alt it is another key. Asked for this plainly, the words show whatever the hint mode is.
 //!
 //! COST: nothing kept or laid out until the key has been held; then one line of text for each control,
 //! laid out each frame (egui keeps the layouts). Painted (`painted_card`), so it takes no click.
