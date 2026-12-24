@@ -27,15 +27,8 @@ pub(crate) const PARAMS_KEY: &str = "creature_walk";
 /// or under where they left their body while the build editor or the character showroom has the
 /// camera. Never the player entity's Transform, which walking does not move (BUG-664).
 pub(crate) fn player_feet(state: &EngineState) -> Vec3 {
-    let build = &state.gui_state.build;
-    let eye = if build.showroom_active {
-        state.showroom_return_pos
-    } else if build.construction_active {
-        state.construction_return_pos
-    } else {
-        state.camera.position
-    };
-    crate::engine::ipc::camera_home_position(eye, state.home_frame()) - Vec3::Y * state.controller.eye_height()
+    let eye = if state.gui_state.build.showroom_active { state.home_frame().to_home(state.showroom_return_pos) } else { state.eye_home() };
+    eye - Vec3::Y * state.controller.eye_height()
 }
 
 /// Put this frame's ground into the data store, or take it out when no creature needs it. Where the
