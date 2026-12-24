@@ -2607,6 +2607,10 @@ mod tests {
                         DVec3::new(v.position[0] as f64, v.position[1] as f64, v.position[2] as f64)
                     };
                     let uv = |i: usize| (mesh.vertices[i].uv[0] as f64, mesh.vertices[i].uv[1] as f64);
+                    // The floor homes stand on is flat plates (2026-12-23): a step round the ring by angle is
+                    // longer on a plate the farther it is from the plate's middle, by the tangent squared of the
+                    // angle between them (0.5% on this small drum, 0.02% on the 1,000,000-home ring).
+                    let plates = surf.ground.map_or(0.0, |g| (27.5 / g.floor.radius_m).powi(2));
                     // Steps round (u) and along (v), at the corner and inside.
                     let inside = 2 * cols + 6;
                     for (a, b) in [(0, 1), (0, cols), (inside, inside + 1), (inside, inside + cols)] {
@@ -2614,7 +2618,7 @@ mod tests {
                         let (ua, ub) = (uv(a), uv(b));
                         let du = ((ub.0 - ua.0).powi(2) + (ub.1 - ua.1).powi(2)).sqrt();
                         // A chord against its arc on a cylinder: the arc is a hair longer.
-                        assert!((du - dp).abs() <= dp * 1e-3 + 2e-3, "{id} {cut:?} surface {s}: {du} m in uv for {dp} m");
+                        assert!((du - dp).abs() <= dp * (1e-3 + plates) + 2e-3, "{id} {cut:?} surface {s}: {du} m in uv for {dp} m");
                         checked += 1;
                     }
                     let reach = shell.bound(&key).1;

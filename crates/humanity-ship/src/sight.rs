@@ -868,7 +868,7 @@ mod tests {
             "humanity_ship::sight::walk_up_target(",
             "humanity_ship::sight::ship_solid_slabs(",
             "humanity_ship::sight::ship_solid_pieces(",
-            "humanity_ship::wall_collision::door_panel_segment(p.center + off",
+            "humanity_ship::wall_collision::door_panel_segment(p.center, p.rotation, p.size)",
         ] {
             assert!(lib.contains(wired), "src/lib.rs never has {wired}");
         }
