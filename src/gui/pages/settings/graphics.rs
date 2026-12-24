@@ -1088,6 +1088,10 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
             muted(ui, theme, tf("graphics.open_sky_on", &[("views", &level.sky_views.to_string()), ("reach", &format!("{:.0}", level.sky_extent_m))]));
         }
         draw_local_shadows(ui, theme, state, hint);
+        if widgets::toggle(ui, theme, t("graphics.screens_light"), &mut state.prefs.settings.screens_light) {
+            state.prefs.settings_dirty = true;
+        }
+        graphics_hint(ui, theme, hint, "screens_light");
         // "Many lights at once" (renamed from "Tiled light lists" on 2026-08-25, renderer
         // jargon nobody would search for; the term is kept in the hint for anyone who knows it).
         if widgets::toggle(ui, theme, t("graphics.lights_tiled"), &mut state.prefs.settings.lights_tiled) {

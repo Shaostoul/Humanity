@@ -287,6 +287,7 @@ const KNOWN_VISUAL = new Set([
   "depth_of_field",
   "picture_look",
   "render_scale",
+  "screens_light",
   "hdr_display",
   "hdr_from_display",
   "hdr_peak_nits",

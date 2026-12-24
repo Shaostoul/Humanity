@@ -139,6 +139,7 @@ pub mod surface_marks;
 pub mod lit_air;
 /// The dark close to things: corners, under tables, the foot of a cup (docs/design/near-shade.md).
 pub mod near_shade;
+pub mod screen_light;
 /// How far off the thing in each pixel is, for the two above.
 pub mod view_distance;
 pub mod room_probes;
@@ -445,6 +446,8 @@ pub struct Renderer {
     /// Dust, fog and smoke that hold light (renderer/lit_air.rs).
     pub lit_air: lit_air::LitAir,
     pub near_shade: near_shade::NearShade,
+    /// What the screens send into the room (screen_light.rs).
+    pub screen_light: screen_light::ScreenLight,
     pub view_distance: view_distance::ViewDistance,
     /// The mirror view (renderer/mirror.rs): the reflection's textures, its counter and pins.
     pub mirror: mirror::MirrorView,
@@ -1949,7 +1952,7 @@ impl Renderer {
             emission,
             room_gi,
             sun_cascades: Default::default(),
-            local_shadows, film_blur, copies: Default::default(), surface_marks, surface_finishes: Default::default(), surface_relief: Default::default(), clear_water: Default::default(), camera_blur: Default::default(), picture_look: Default::default(), see_through_listed: false, lit_air: Default::default(), near_shade: Default::default(), view_distance: Default::default(), mirror: Default::default(), plant_impostors,
+            local_shadows, film_blur, copies: Default::default(), surface_marks, surface_finishes: Default::default(), surface_relief: Default::default(), clear_water: Default::default(), camera_blur: Default::default(), picture_look: Default::default(), see_through_listed: false, lit_air: Default::default(), near_shade: Default::default(), screen_light: Default::default(), view_distance: Default::default(), mirror: Default::default(), plant_impostors,
             tile_counts_buffer,
             tile_indices_buffer,
             tile_px: (0.0, 0.0),

@@ -23110,6 +23110,8 @@ window.HOS_I18N_EN = {
     "download_hint": "Download these garment textures from the project's releases on GitHub. The download is checked against the checksum published with it (a short code worked out from the file) before anything is installed, and if it stops it carries on from where it stopped next time."
   },
   "graphics": {
+    "screens_light": "Screens light the room",
+    "screens_light_hint": "Wall screens, televisions and control panels throw the colours of what they show on the floor, the walls and whoever is near, as they do in a dark room at home. Off: a screen shows its picture and lights nothing.",
     "section_general": "General",
     "section_planets": "Planets seen from space",
     "section_planets_note": "Shapes how worlds look from orbit; does nothing while you are on the ground.",
@@ -23179,6 +23181,7 @@ window.HOS_I18N_EN = {
       "godrays": "the light shafts pass",
       "motion_blur": "the streaks of motion",
       "near_shade": "the shade close to things",
+      "screen_light": "what the screens near you show, averaged for the light they throw",
       "view_distance": "how far off everything is",
       "present": "showing the finished picture",
       "render_scale": "the smaller world's own pictures",

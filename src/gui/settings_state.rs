@@ -250,6 +250,8 @@ pub struct SettingsState {
     pub near_shade: String,
     /// How raised surfaces are drawn: a level id of data/materials/surface_relief.ron (renderer/surface_relief.rs).
     pub surface_relief: String,
+    /// Screens light the room (renderer/screen_light.rs).
+    pub screens_light: bool,
     /// HDR displays (renderer/hdr_display.rs): used when the display is in HDR; its brightest and white as Windows says
     /// them, or as the two numbers say, in nits.
     pub hdr_display: bool,
@@ -572,6 +574,7 @@ impl Default for SettingsState {
             near_shade: crate::renderer::near_shade::DEFAULT_LEVEL.to_string(),
             surface_relief: crate::renderer::surface_relief::DEFAULT_LEVEL.to_string(),
             clear_water: crate::renderer::clear_water::DEFAULT_LEVEL.to_string(),
+            screens_light: true,
             hdr_display: true,
             hdr_from_display: true,
             hdr_peak_nits: crate::renderer::scene_target::hdr_display::limits().unknown_peak,

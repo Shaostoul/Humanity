@@ -92,7 +92,7 @@
         // copies the camera view's scratch target into the screen's texture
         // (renderer/scene_target.rs, 2026-09-27).
         sources: [
-            "gpu.screen_ui", "gpu.screen_sky", "gpu.screen_scene",
+            "gpu.screen_ui", "gpu.screen_light", "gpu.screen_sky", "gpu.screen_scene",
             "gpu.screen_transparent", "gpu.screen_overlay", "gpu.screen_lines",
             "gpu.screen_present",
         ],
@@ -331,7 +331,7 @@
         sources: [
             "cpu.screen_ui", "cpu.screen_sky", "cpu.screen_scene",
             "cpu.screen_transparent", "cpu.screen_overlay", "cpu.screen_lines",
-            "cpu.screen_present",
+            "cpu.screen_present", "cpu.screen_light",
         ],
         locked: false,
         base_frac: 0.05,

@@ -95,11 +95,11 @@ fn cloth_all_round(nv: f32, a: f32) -> f32 {
     return 0.5504 - 0.2761 * q - 0.0982 * nv + (0.124 - 0.2793 * q + 0.113 * nv) / a;
 }
 
-// One light on a surface with a finish: the lamp stands at `lamp`, `dist` off, a ceiling panel `panel` half
-// across (shiny_lamp), or 0 for the Sun and every other.
+// One light on a surface with a finish: the lamp stands at `lamp`, `dist` off, `panel` its shape
+// (shiny_lamp), all 0 for the Sun.
 fn finish_light(p: vec3<f32>, flat_n: vec3<f32>, l: vec3<f32>, color: vec3<f32>, strength: f32, n: vec3<f32>,
     v: vec3<f32>, albedo: vec3<f32>, metallic: f32, roughness: f32, f0: vec3<f32>, ao: f32,
-    lamp: vec3<f32>, dist: f32, panel: f32) -> vec3<f32> {
+    lamp: vec3<f32>, dist: f32, panel: vec4<f32>) -> vec3<f32> {
     let h = normalize(v + l);
     let nl = dot(n, l);
     let hv = max(dot(h, v), 0.0);

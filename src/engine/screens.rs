@@ -39,6 +39,7 @@ use glam::{Quat, Vec3};
 /// Providers, one file each: the MJPEG live stream and the in-game camera
 /// (rung 3), the video clip (rung 5) and the readable web (rung 6).
 pub mod camera;
+pub mod light;
 pub mod live;
 pub mod video;
 pub mod web;
@@ -109,6 +110,8 @@ pub struct ScreenQuad {
     /// resized and its body, quad and surface must follow.
     pub body_size: (f32, f32, f32),
     pub px: (u32, u32),
+    /// The display's own brightness (its def's), which its light in the room takes too (screens/light.rs).
+    pub brightness: f32,
 }
 
 /// Local-space basis of one box face: (outward normal, the viewer's right,
@@ -873,6 +876,7 @@ pub(crate) fn sync_screens(state: &mut EngineState, placements: &[PlacedMachine]
             yaw_deg: p.rotation,
             body_size: p.size,
             px: built_px,
+            brightness: def.brightness,
         });
     }
     if !old_surfaces.is_empty() {

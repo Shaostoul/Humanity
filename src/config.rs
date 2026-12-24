@@ -866,6 +866,9 @@ pub struct AppConfig {
     /// renderer/surface_relief.rs): a level id of data/materials/surface_relief.ron.
     #[serde(default = "default_surface_relief")]
     pub surface_relief: String,
+    /// Screens light the room (2026-12-23, Settings > Graphics > Light and sky, renderer/screen_light.rs).
+    #[serde(default = "default_true")]
+    pub screens_light: bool,
     /// HDR displays (2026-12-23, Settings > Graphics > Image, renderer/hdr_display.rs): used when the display is in HDR;
     /// its brightest and its white as Windows says them, or as the two numbers say, in nits.
     #[serde(default = "default_true")]
@@ -1975,6 +1978,7 @@ impl AppConfig {
             near_shade: state.prefs.settings.near_shade.clone(),
             surface_relief: state.prefs.settings.surface_relief.clone(),
             clear_water: state.prefs.settings.clear_water.clone(),
+            screens_light: state.prefs.settings.screens_light,
             hdr_display: state.prefs.settings.hdr_display,
             hdr_from_display: state.prefs.settings.hdr_from_display,
             hdr_peak_nits: state.prefs.settings.hdr_peak_nits,
@@ -2399,6 +2403,7 @@ impl AppConfig {
         state.prefs.settings.surface_relief = self.surface_relief.clone();
         state.prefs.settings.clear_water = self.clear_water.clone();
         let nits = crate::renderer::scene_target::hdr_display::limits();
+        state.prefs.settings.screens_light = self.screens_light;
         state.prefs.settings.hdr_display = self.hdr_display;
         state.prefs.settings.hdr_from_display = self.hdr_from_display;
         state.prefs.settings.hdr_peak_nits = self.hdr_peak_nits.clamp(nits.peak_range.0, nits.peak_range.1);

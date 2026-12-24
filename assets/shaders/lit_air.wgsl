@@ -165,7 +165,7 @@ fn lamps_in_air(p: vec3<f32>, look: vec3<f32>, uv: vec2<f32>, g: f32) -> vec3<f3
         let left = 1.0 - reach * reach * reach * reach;
         var e = l.pos_intensity.w / (1.0 + dist * dist) * left * left;
         if (l.spot.w > -1.0) {
-            e = e * smoothstep(l.spot.w, l.cone_inner.x, dot(normalize(l.spot.xyz), -dir));
+            e = e * smoothstep(l.spot.w, min(l.cone_inner.x, 1.0), dot(normalize(l.spot.xyz), -dir));
         }
         if (e * camera.exposure.x <= 1.0e-4) {
             continue;
