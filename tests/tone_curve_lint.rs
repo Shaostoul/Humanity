@@ -8,9 +8,9 @@
 //! 1. The curve's own numbers appear in two files only: the shared WGSL and its CPU twin. A module
 //!    that needs the curve is built behind the shared file (`tone_curve::with_curve`).
 //! 2. The forward curve is called only where light becomes a shown colour: the present pass, the
-//!    item preview (it draws straight to the interface), and two places inside the scene that need to
-//!    know how bright something will LOOK (the cloud march's history, and that history re-exposed when
-//!    the eye adapts). A scene shader that calls it anywhere else is writing display colours into light.
+//!    item preview (it draws straight to the interface), and three places inside the scene that need to
+//!    know how bright something will LOOK (the cloud march's history, that history re-exposed when
+//!    the eye adapts, and Edges only, which smooths where two pixels will look different). A scene shader that calls it anywhere else is writing display colours into light.
 //!
 //! Std-only, compiled standalone like the other lints (no native bin link):
 //!   CARGO_MANIFEST_DIR=<repo> rustc --test --edition 2021 tests/tone_curve_lint.rs
@@ -34,6 +34,7 @@ const SHOWS: &[(&str, usize)] = &[
     ("src/gui/model_view/model_view.wgsl", 1),
     ("assets/shaders/pbr/45-cloud-temporal.wgsl", 1),
     ("assets/shaders/cloud_resolve.wgsl", 1),
+    ("assets/shaders/edges_only.wgsl", 1),
 ];
 
 /// The shaders that may use the frame's exposure, and how many times: what a lit surface writes, how far the

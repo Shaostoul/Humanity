@@ -53,6 +53,9 @@ use std::collections::HashMap;
 /// this one) so `renderer/mod.rs` stays inside its line budget (tests/file_size_ratchet.rs).
 #[path = "hashed_alpha.rs"]
 pub mod hashed_alpha;
+/// Edges only, the simpler mode (rung 1c, 2026-12-23), which stands where the resolve does.
+#[path = "edges_only.rs"]
+pub mod edges_only;
 
 /// The motion target's format: xy = UV offset from last frame, z = the responsive mask, w = the
 /// sky sentinel (0 where nothing was drawn). Rgba16Float rather than the plan's Rg16Float: the
@@ -64,8 +67,8 @@ pub const HISTORY_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float
 /// How many jitter positions the sequence cycles through (Halton 2,3, indices 1 to 8).
 pub const JITTER_PHASES: u32 = 8;
 /// The Anti-aliasing choices in Settings > Graphics, by id (words: `graphics.anti_aliasing_choice.<id>`).
-/// "edges" (SMAA 1x, the Simplified mode) is rung 1c.
-pub const MODES: &[&str] = &["off", "temporal"];
+/// "edges" is the simpler mode (`edges_only`).
+pub const MODES: &[&str] = &["off", edges_only::MODE, "temporal"];
 /// The operator's answer of 2026-11-12: Temporal on by default.
 pub const DEFAULT_MODE: &str = "temporal";
 /// A moderate sharpening by default (the plan's recommendation 2).
@@ -281,13 +284,15 @@ struct LastFrame {
 pub struct Taa {
     /// Settings > Graphics > Anti-aliasing, by id (`MODES`).
     pub mode: String,
-    /// The rig's showcase pin `taa` ("off" or "temporal"); None = the setting.
+    /// The rig's showcase pin `taa` (an id of `MODES`); None = the setting.
     pub pin: Option<String>,
     /// Settings > Graphics > Sharpening, 0..1.
     pub sharpen: f32,
     /// Hashed alpha under Temporal (rung 1b, renderer/hashed_alpha.rs); the showcase `taa_hashed`
     /// "0" turns it off, the red twin (Temporal with the hair's two passes and the hard cuts).
     pub hashed: bool,
+    /// Edges only's two passes and pictures, while that is the mode.
+    pub edges: edges_only::EdgesOnly,
     frame: u32,
     history: Option<[(wgpu::Texture, wgpu::TextureView); 2]>,
     /// The exposure the history was written at.
@@ -325,6 +330,7 @@ impl Default for Taa {
             pin: None,
             sharpen: DEFAULT_SHARPENING,
             hashed: true,
+            edges: Default::default(),
             frame: 0,
             history: None,
             history_exposure: Cell::new(1.0),
@@ -563,6 +569,9 @@ impl Renderer {
         self.taa.body_last = self.taa.body_now.take();
         self.taa.reset_asked = false;
         self.taa.was_on = moves;
+        let edges = self.taa.mode_in_force() == edges_only::MODE;
+        self.taa.edges.prepare(&self.device, edges.then_some(size));
+        frame_costs::set_vram("vram.edges_only", self.taa.edges.vram_bytes());
         if on {
             self.ensure_taa_resources(size);
         } else if self.taa.history.is_some() {
@@ -758,6 +767,7 @@ impl Renderer {
         (ended.live, ended.moves) = (false, false);
         self.taa.now.set(ended);
         if !f.live {
+            self.smooth_edges();
             return;
         }
         let (Some(history), Some(resolve), Some((sharpen, _)), Some(params), Some(sampler)) = (

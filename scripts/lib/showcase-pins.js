@@ -109,7 +109,7 @@ const STICKY_PIN_RESETS = Object.freeze({
   behind_deck: "0",
   atlas_code: "0",
   // Temporal anti-aliasing (2026-11-13, renderer/taa.rs): {"taa":"off"} is its red twin (the
-  // picture must equal the pre-TAA one), "auto" hands it back to Settings > Graphics; taa_view "0"
+  // picture must equal the pre-TAA one), {"taa":"edges"} is Edges only, "auto" hands it back to Settings > Graphics; taa_view "0"
   // shows the picture again after a Dev view (1 motion, 2 history weight, 3 responsive mask).
   taa: "auto",
   taa_view: "0",
