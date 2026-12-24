@@ -105,6 +105,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Plant impostors: a garden's trees seen from far off, as pictures lit live](plant-impostors.md)
 - [The renderer roadmap: what is missing, the 2030 technique for each, and the order](renderer-roadmap.md)
 - [Visual effects: the unreal ones, and the building blocks every effect shares](visual-effects.md)
+- [Fountains, splashes and floods: moving water](water-effects.md)
 - [The Theme page: how the whole app looks, in one place](theme-page.md)
 - [The frame cost arc: where the frame goes, and the order to take it back](frame-cost-arc.md)
 - [Graphics settings: every one says what it changes and what it costs](graphics-settings.md)

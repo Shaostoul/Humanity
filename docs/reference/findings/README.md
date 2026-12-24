@@ -1159,3 +1159,8 @@ what we will say about it.
   whether anybody holds a patent on the way we plan to draw clouds (blocks of density with distances, from our own simulation, finer
   noise near the eye). Nothing found in the way; a pending Chinese application and three live patents each need a step we leave out,
   and the four steps are listed. A search by hand on the web, not a professional one. Not legal advice.
+- [`2026-12-24-water-methods.md`](2026-12-24-water-methods.md),
+  which published ways of simulating and drawing water are free to use. The older ones are (PIC/FLIP, shallow water by
+  Kurganov and Petrova, Zhu and Bridson's surface, marching cubes). Four famous newer ones are patented in the United
+  States: position based fluids (NVIDIA, 2033), the affine step in MLS-MPM (Disney, 2037), narrow band FLIP (2034) and a
+  splash played back as changing meshes (Warner Bros., 2041). Says what we use instead. Not legal advice.
