@@ -1112,17 +1112,20 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         // ── Machine labels and Home view ──
         widgets::subsection_header(ui, theme, accent, t("graphics.section_labels"), "");
         group_label(ui, theme, "graphics.machine_labels");
-        // These live on GuiState (session-tunable); the defaults (21 / 13 / 8) are the
-        // saved-feel values. Not persisted to settings yet.
+        let mut reach = state.prefs.settings.label_reach;
         with_hint(ui, "settings.graphics.machine_label_dot_hint", |ui| {
-            widgets::labeled_slider(ui, theme, t("graphics.machine_label_dot"), &mut state.build.machine_label_dot_dist, 2.0..=60.0)
+            widgets::labeled_slider(ui, theme, t("graphics.machine_label_dot"), &mut reach.dot_m, 2.0..=60.0)
         });
         with_hint(ui, "settings.graphics.machine_label_name_hint", |ui| {
-            widgets::labeled_slider(ui, theme, t("graphics.machine_label_name"), &mut state.build.machine_label_name_dist, 1.0..=40.0)
+            widgets::labeled_slider(ui, theme, t("graphics.machine_label_name"), &mut reach.name_m, 1.0..=40.0)
         });
         with_hint(ui, "settings.graphics.machine_label_card_hint", |ui| {
-            widgets::labeled_slider(ui, theme, t("graphics.machine_label_card"), &mut state.build.machine_label_card_dist, 1.0..=30.0)
+            widgets::labeled_slider(ui, theme, t("graphics.machine_label_card"), &mut reach.card_m, 1.0..=30.0)
         });
+        if reach != state.prefs.settings.label_reach {
+            state.prefs.settings.label_reach = reach;
+            state.prefs.settings_dirty = true;
+        }
         graphics_hint(ui, theme, hint, "machine_labels");
 
         ui.add_space(theme.spacing_md);

@@ -712,6 +712,8 @@ pub(crate) struct EngineState {
     /// The guard gun the person is at the controls of, and their own eye while the picture is its camera's.
     pub(crate) at_gun: Option<crate::engine::attack_guns::AtGun>,
     pub(crate) own_eye: Option<Box<crate::renderer::camera::Camera>>,
+    /// What a server's attack has been told of this person (engine/attack_events.rs).
+    pub(crate) attack_said: crate::engine::attack_events::Said,
     pub(crate) klaxon_s: f32,
     /// How the hits of this moment feel (engine/hit_feel.rs), and their sounds, each with how near it is.
     pub(crate) hit_feel: humanity_systems::hit_feel::Feel,

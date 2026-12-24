@@ -54,12 +54,6 @@ pub struct BuildArea {
     pub machine_card_vendor: bool,
     /// True when the pinned machine is a mess hall's serving counter (increment 6): the card offers a meal.
     pub machine_card_meal: bool,
-    /// Distance (meters) at which a machine's DOT appears (the coarsest LOD).
-    pub machine_label_dot_dist: f32,
-    /// Distance (meters) at which a machine's NAME appears (closer than the dot).
-    pub machine_label_name_dist: f32,
-    /// Distance (meters) at which the full stat CARD appears (closest). Hold Tab x3 all.
-    pub machine_label_card_dist: f32,
     /// The curated aeroponic tower configs (nutrition + apothecary), browsed on the
     /// Home page. Empty if data/towers/aeroponic_configs.ron is absent.
     pub tower_configs: Vec<TowerConfig>,
@@ -348,9 +342,6 @@ impl Default for BuildArea {
             machine_card_fluid_pending: None,
             machine_card_vendor: false,
             machine_card_meal: false,
-            machine_label_dot_dist: 21.0,
-            machine_label_name_dist: 13.0,
-            machine_label_card_dist: 8.0,
             tower_configs: Vec::new(),
             placed_items: Vec::new(),
             tower_compat: Vec::new(),

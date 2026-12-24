@@ -313,6 +313,12 @@ pub struct RelayState {
     pub solana: crate::relay::api_v2_solana::Nodes,
     /// Server-authoritative game world state.
     pub game_world: RwLock<GameWorld>,
+    /// The attacks on the shared world's ship, once their task runs (handlers/attacks.rs). Never take the
+    /// world's lock while holding this one.
+    pub attacks: tokio::sync::Mutex<Option<super::handlers::attacks::ShipAttacks>>,
+    /// Where its attackers are after the last step, as each connection that is near them is sent it, by its number. Each
+    /// takes the newest when it can: one that is behind misses the ones between, and holds nobody up.
+    pub attack_pictures: tokio::sync::watch::Sender<Arc<HashMap<u64, Vec<u8>>>>,
     /// Maximum concurrent WebSocket connections (from config or default).
     pub max_connections: usize,
     /// How long a disconnected player keeps their place in the world before
@@ -498,6 +504,8 @@ impl RelayState {
             features,
             solana: crate::relay::api_v2_solana::Nodes::from_env(),
             game_world: RwLock::new(game_world),
+            attacks: Default::default(),
+            attack_pictures: Default::default(),
             live: crate::relay::live::LiveRegistry::new(),
             max_connections,
             reconnect_grace: std::time::Duration::from_secs(reconnect_grace_secs),
@@ -2485,6 +2493,8 @@ pub enum RelayMessage {
     #[serde(rename = "trade_confirm")]
     TradeConfirm {
         trade_id: String,
+        /// `TradeDataPayload::offers` as the person was shown it.
+        seen: String,
     },
 
     /// Client cancels a trade.
@@ -2518,7 +2528,7 @@ pub enum RelayMessage {
     },
 }
 
-/// An item in a trade (flexible structure for any tradeable content).
+/// One line of a trade offer: an item of items.csv (handlers/trade_offers.rs holds it to that).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TradeItem {
     pub item_type: String,
@@ -2527,13 +2537,12 @@ pub struct TradeItem {
     pub quantity: u32,
     #[serde(default)]
     pub description: String,
-    /// Optional ID for referencing specific items (listing IDs, etc.). The
-    /// native Trade page puts the items.csv id here, which is what a finished
-    /// trade moves between backpacks (2026-09-29).
+    /// The item's id in items.csv, which is what a finished trade moves between backpacks
+    /// (2026-09-29). An offer without one is refused (handlers/trade_offers.rs).
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub reference_id: Option<String>,
     /// Wear and grade of the offered stack, carried so a worn tool arrives
-    /// worn (2026-09-29). Absent from text-only offers.
+    /// worn (2026-09-29), and shown to the other person before they confirm.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub wear: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none", default)]
@@ -2549,6 +2558,8 @@ pub struct TradeDataPayload {
     pub status: String,
     pub initiator_items: Vec<TradeItem>,
     pub recipient_items: Vec<TradeItem>,
+    /// A number for the two offers as they stand; a confirmation says it back (2026-12-23).
+    pub offers: String,
     pub initiator_confirmed: bool,
     pub recipient_confirmed: bool,
     pub created_at: i64,
@@ -3583,9 +3594,25 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
     // Spawn a task to forward broadcast messages to this client.
     let my_key_for_broadcast = my_key.clone();
     let state_for_broadcast = state.clone();
+    let mut attack_pictures = state.attack_pictures.subscribe();
     let mut send_task = tokio::spawn(async move {
         loop {
-            let Some(msg) = recv_skipping_lag(&mut broadcast_rx).await else {
+            let next = tokio::select! {
+                biased;
+                // Where the attackers near this person are (handlers/attacks.rs): the newest only, and before any word
+                // that was said after it. It comes ten times a second at the most, so the rest never waits long.
+                Ok(()) = attack_pictures.changed() => {
+                    let mine = attack_pictures.borrow_and_update().get(&my_conn_id).cloned();
+                    if let Some(bytes) = mine {
+                        if ws_tx.send(Message::Binary(bytes.into())).await.is_err() {
+                            break;
+                        }
+                    }
+                    continue;
+                }
+                msg = recv_skipping_lag(&mut broadcast_rx) => msg,
+            };
+            let Some(msg) = next else {
                 break; // channel closed: the relay is shutting down
             };
             // Check if this user has been kicked — if so, close the connection.
@@ -4094,6 +4121,11 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                             // Building in the shared world (ship homes 5 and 5b): pieces built, taken down, a frame's list asked for again, a permit checked.
                             Some(kind @ ("game_build" | "game_unbuild" | "game_pieces_request" | "game_permit_check")) => {
                                 super::handlers::shared_build::handle(&state_clone, &my_key_for_recv, kind, &raw).await;
+                                continue;
+                            }
+                            // In an attack on the ship (2026-12-23): at work somewhere or stopped, a blow struck, a guard gun aimed, dead or up again.
+                            Some(kind @ ("game_attack_work" | "game_attack_strike" | "game_attack_aim" | "game_attack_down")) => {
+                                super::handlers::attacks::handle(&state_clone, &my_key_for_recv, kind, &raw).await;
                                 continue;
                             }
                             // Where you live on the ship, and choosing a home while you hold none (ship homes increment 6, home_plots.rs).

@@ -475,6 +475,7 @@ impl EngineState {
             gun_look: None,
             at_gun: None,
             own_eye: None,
+            attack_said: Default::default(),
             klaxon_s: 0.0,
             hit_feel: Default::default(),
             pending_hit_sfx: Vec::new(),

@@ -47,6 +47,10 @@ const NOT_KEYS = new Map([
   ['room_types.kitchen.purpose', 'room_types.rs test: a type with no key keeps its file\'s words'],
   ['instrument_packs.instrument.fixture_upright', 'stream_tests: a test instrument\'s words key, never shown'],
   // The relay's admin action ids (relay/admin), which share a first word with a page's words.
+  ['attack.status', 'admin action id'],
+  ['attack.drill', 'admin action id'],
+  ['attack.start', 'admin action id'],
+  ['attack.stop', 'admin action id'],
   ['flood.status', 'admin action id'],
   ['flood.attack', 'admin action id'],
   ['flood.limits', 'admin action id'],
