@@ -2200,6 +2200,17 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // test, which rung 1 skips because inside a room's own box it is an
     // identity; "0" restores the default. For measuring what the test costs,
     // and for seeing that it changes nothing until rung 2 traces contents.
+    // {"windows_light":"0"} makes every room's walls whole, "1" lets daylight and the next room's
+    // light in by the windows and doorways (renderer/room_openings.rs): what they add and cost.
+    // {"held_light":"1"} turns on the light you carry, "0" off (engine/held_light.rs).
+    if let Some(t) = grab("held_light") {
+        state.carried_light.on = t.trim() == "1";
+        log::info!("Showcase: held_light -> {}", state.carried_light.on);
+    }
+    if let Some(t) = grab("windows_light") {
+        gpu!(state).renderer.room_gi.openings_off = t.trim() == "0";
+        log::info!("Showcase: windows_light off -> {}", gpu!(state).renderer.room_gi.openings_off);
+    }
     if let Some(t) = grab("room_gi_vis") {
         gpu!(state).renderer.room_gi.force_visibility = t == "1";
         log::info!("Showcase: room_gi_vis -> {}", gpu!(state).renderer.room_gi.force_visibility);

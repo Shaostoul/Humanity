@@ -310,6 +310,9 @@ pub(crate) fn level_id(state: &EngineState) -> String {
 pub(crate) fn choose(state: &mut EngineState) {
     tick_probe(state);
     state.mirrors.drawn = false;
+    if let Some(g) = state.gpu.as_mut() {
+        g.renderer.mirror.sees = None;
+    }
     // An empty id is the showcase's "0" (no reflection whatever the levels file lists).
     let id = level_id(state);
     let level = (!id.is_empty()).then(|| rm::level(&id)).filter(|l| l.scale > 0.0);
@@ -347,6 +350,18 @@ pub(crate) fn choose(state: &mut EngineState) {
         let mirrors = state.mirrors.quads.len();
         let pane = if index < mirrors { Pane::Mirror(index) } else { Pane::Door(doors[index - mirrors]) };
         rm::picture_size(level, projected).map(|size| Active { pane, size })
+    });
+    let to_home = state.home_frame().matrix().inverse();
+    let far = state.camera.far;
+    gpu!(state).renderer.mirror.sees = state.mirrors.active.and_then(|a| {
+        let view = match a.pane {
+            Pane::Mirror(i) => {
+                let g = geoms[i];
+                rm::reflected_view(g.origin, g.u_axis, g.v_axis, g.normal, eye, REFLECTION_FAR_M)
+            }
+            Pane::Door(d) => rm::through_view(d.geom.origin, d.geom.u_axis, d.geom.v_axis, d.geom.normal, d.off, eye, far),
+        };
+        view.map(|v| v.proj * v.view * to_home)
     });
 }
 

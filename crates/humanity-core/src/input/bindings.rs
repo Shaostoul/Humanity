@@ -77,6 +77,8 @@ game_actions! {
     /// Swing the held tool (or bare hands) at the faced creature; takes down a piece in hand.
     AttackSwing => "attack_swing",
     Inventory => "inventory",
+    /// The light you carry, on or off (engine/held_light.rs).
+    HeldLight => "held_light",
     /// Held: peek hidden labels through walls.
     RevealPeek => "reveal_peek",
     /// Open the in-world chat panel.

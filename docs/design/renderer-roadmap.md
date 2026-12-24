@@ -136,12 +136,12 @@ light work with limits a person meets. Costs are estimates.
 
 | # | What is wrong or missing | How | Cost | Needs | How to tell it works |
 |---|---|---|---|---|---|
-| I1 | The pictures that prove lamp shadows and bounced light were taken in a home deleted on 2026-12-18, so nothing checks either today (`tests/visual/vantages.json`) | New places to look from: the home, the square and the street at night | 0 | nothing | the check goes red with the shadow maps off |
-| I2 | A post lamp's shadows stop 5.3 m away while its light reaches 16 m (`shadow_reach`) | The reach comes from the light's real brightness | 0.1 to 0.3 ms | nothing | a person 4 m from a post casts a shadow |
-| I3 | The mirror has jagged edges and hard-cut hair, black windows, no sky and no ring in it, and things behind you can lose their lamp shadow in the glass | The main view's jitter and hashed hair, then its sky | about 0 | nothing | smooth edges in `home-mirror` |
-| I4 | Moving things that share one shape can leave a trail: doors, farm animals, vehicle parts (`MotionBook::turn`) | Movement kept for each object, not each shape | 0 | nothing | an opening door leaves no trail |
-| I5 | **No daylight bounces in through windows or doorways;** only a glass roof passes light (`gi_sun_path`), so a roofed room's bounced light is the same at noon and at midnight. Settings says "lamps and windows", which this makes true | Openings in each room's box | 0.05 to 0.15 ms | nothing | the kitchen at noon is brightest by its window |
-| I6 | **A flashlight, headlamp or lantern gives no light at all;** they are only rows in `data/items.csv` | A held light with a beam and a shadow, its reach and life as data | 0.1 to 0.2 ms | nothing | a beam and a shadow on a wall |
+| I1 | **Built** (2026-12-23): six places aboard photograph themselves with the light in question on and off and fail when too little changes: the home's lamps, its bounced light, its windows by day, the square, the street at night, a light you carry | `scripts/lib/off-check.js`, `off_probe` in `tests/visual/vantages.json` | 0 | nothing | the check goes red with the shadow maps off |
+| I2 | **Built** (2026-12-23): a lamp's shadows go as far as its light is 2 lux (`shadow_reach`, `least_lux` in `data/gui/shadow_levels.json`): 11 m for a post lamp, where they stopped at 5.3 m | | | | a person 9 m from a post casts a shadow |
+| I3 | **Built but for the sky** (2026-12-23): the mirror has the main view's smooth edges and hair, and the shadows of the lamps behind you. Windows in it are still black: no sky and no ring | The picture of the open air that rung 3a makes for metal | about 0 | 3a | the ring through the window in `home-mirror` |
+| I4 | **Built** (2026-12-23): things that share one shape (doors, farm animals, vehicle parts) each keep their own movement (`MotionBook`), so they leave no trail | | | | an opening door leaves no trail |
+| I5 | **Built** (2026-12-23, [room-gi.md](room-gi.md)): daylight comes in by the windows and open doors, and a lit room lights the next through its doorway | Openings in each room's box (`renderer/room_openings.rs`) | nothing above the noise | nothing | the kitchen at noon is brightest by its window |
+| I6 | **Built** (2026-12-23, [lighting.md](lighting.md) "A light you carry"): the light key turns on the headlamp, flashlight or lantern you carry, a real beam with shadows that also lights the room by its bounce. Batteries do not run down, and other players do not see it yet | `engine/held_light.rs`, `data/lighting/held_lights.ron` | I6_MEASURED | nothing | a beam and a shadow on a wall |
 | I7 | **Lamps shine through walls.** Eight lamps have shadows (`data/gui/shadow_levels.json`); every other lamp passes walls and shut doors | Shadow maps of what stands still, kept for every near lamp, as another layer of the same atlas, made again when something moves and obeying the one off switch for reuse | 0.5 to 1 ms, 64 MB | nothing | a dark room beside a lit one stays dark |
 | I8 | Streets have no lamps, and near neighbours' gardens stay dark while far ones show their lamps | Street lamps and window glow (Colony spaceship, after the standing homes) | 0.2 to 0.5 ms | I7 to keep them out of rooms | pools of light on the street |
 | I9 | Shadows are as sharp far from a thing as beside it | Softer with distance (Fernando 2005) | 0.3 to 0.5 ms | each lamp's size | a chair leg's shadow is sharp only at the floor |
@@ -763,7 +763,7 @@ same-boot A/B, adds its Settings row with its cost line, and ships its red-twin 
   a parked room 4 pixels of false motion, caught in the Dev page's motion view); wind-moved vegetation evaluates the wind at the
   previous clock as well (`wind_displace`, moved out of `vs_main`); the ocean its displacement at the
   previous clock (the depth-writing water PSO); an object that moved its previous model matrix
-  (`MotionBook`: kept by mesh for meshes drawn once a frame, which includes every near body's region
+  (`MotionBook`: kept for each thing drawn, by its mesh and where it stood, which includes every near body's region
   meshes, so a person's walk is in it). BODIES, all drawn tiers: a PREVIOUS PALETTE (`skin_upload_prev`)
   holds each person's rows from the last frame, found by their key, their placement carried into this
   frame's render space; the near tier's compute pass skins every vertex by it as well into a last-frame

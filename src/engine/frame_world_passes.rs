@@ -177,6 +177,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     // render space: some stand on the home and some on a planet's ground.
                     let still = state.gui_state.prefs.settings.reduce_motion;
                     lights.extend(state.effects.player.lights(still, &crate::engine::effects::frames(state)));
+                    // The light in your hand (engine/held_light.rs), before the cut: past it, it was the one too many
+                    // and cost 23 ms a frame (2026-12-23).
+                    lights.extend(crate::engine::held_light::lamp(state));
                     // The nearest to the camera are kept, the effects' among them: one lamp more than
                     // the slices hold (renderer/lamp_slabs.rs) and every pixel asks every lamp again,
                     // which made two portals cost 24 ms a frame (2026-12-23).

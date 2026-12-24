@@ -166,43 +166,72 @@ pub fn frame_delta(prev: (DVec3, DQuat), cur: (DVec3, DQuat)) -> Mat4 {
     m.as_mat4()
 }
 
-/// THE PER-OBJECT MOTION BOOK: last frame's model matrix of each mesh drawn exactly once, so a
-/// mesh that moved (a vehicle, a held thing, a person's region mesh) writes its own motion. A mesh
-/// drawn more than once a frame (furniture instances, terrain) has no identity across frames and
-/// is taken as still (its motion is the camera's). Reuse data: emptied whenever the history is
-/// discarded, so it obeys the reuse switch.
+/// THE PER-OBJECT MOTION BOOK: where everything drawn stood last frame, so what moved (a vehicle, a
+/// held thing, a door, an animal of a herd) writes its own motion. Things that share one mesh carry no
+/// name, so each is known by its place in the line, which is nearly always the same as last frame's,
+/// and otherwise by being the nearest to where one stood (2026-12-23; until then a mesh drawn twice was
+/// taken as still, and doors and farm animals left trails). Reuse data: emptied whenever the history
+/// is discarded, so it obeys the reuse switch.
 #[derive(Default)]
 pub struct MotionBook {
-    last: HashMap<usize, Mat4>,
-    now: HashMap<usize, (Mat4, u32)>,
+    last: HashMap<usize, Drawn>,
+    now: HashMap<usize, Drawn>,
 }
 
+/// Everything of one mesh drawn in a frame, in the order it was drawn.
+#[derive(Default)]
+struct Drawn {
+    models: Vec<Mat4>,
+    /// Where in last frame's line the next one is looked for: after the one found last.
+    next: usize,
+}
+
+/// Of several alike, one that went farther than this in a frame counts as another, metres.
+const SAME_THING_M: f32 = 1.0;
+/// How far to either side of its place in the line a thing is looked for.
+const LOOK_BESIDE: usize = 32;
+
 impl MotionBook {
-    /// The model matrix `mesh` had last frame, in this frame's render space (`new_from_old` takes
+    /// The model matrix this thing had last frame, in this frame's render space (`new_from_old` takes
     /// last frame's render space to this one's), or `model` itself when it is not known. Records
     /// this frame's `model` for the next frame.
     pub fn prev_model(&mut self, mesh: usize, model: Mat4, new_from_old: Mat4) -> Mat4 {
-        let e = self.now.entry(mesh).or_insert((model, 0));
-        e.0 = model;
-        e.1 += 1;
-        match self.last.get(&mesh) {
-            Some(m) => new_from_old * *m,
-            None => model,
+        let now = self.now.entry(mesh).or_default();
+        let first = now.models.is_empty();
+        now.models.push(model);
+        let Some(last) = self.last.get(&mesh) else { return model };
+        // The only one of its shape is itself, however far it went.
+        if first && last.models.len() == 1 {
+            return new_from_old * last.models[0];
         }
+        let here = model.w_axis.truncate();
+        let off = |m: &Mat4| (new_from_old.transform_point3(m.w_axis.truncate()) - here).length_squared();
+        let mut found = last.models.get(now.next).filter(|m| off(m) < 1.0e-6).map(|_| now.next);
+        if found.is_none() {
+            let (from, to) = (now.next.saturating_sub(LOOK_BESIDE), (now.next + LOOK_BESIDE).min(last.models.len()));
+            let near = (from..to).map(|i| (off(&last.models[i]), i)).min_by(|a, b| a.0.total_cmp(&b.0));
+            found = near.filter(|(d, _)| *d < SAME_THING_M * SAME_THING_M).map(|(_, i)| i);
+        }
+        let Some(i) = found else { return model };
+        now.next = i + 1;
+        new_from_old * last.models[i]
     }
 
-    /// Frame boundary: what was drawn once becomes last frame's; `keep` false forgets everything
+    /// Frame boundary: what was drawn becomes last frame's; `keep` false forgets everything
     /// (a cut, the reuse switch off).
     pub fn turn(&mut self, keep: bool) {
-        self.last.clear();
-        if keep {
-            for (mesh, (m, n)) in self.now.drain() {
-                if n == 1 {
-                    self.last.insert(mesh, m);
-                }
-            }
+        if !keep {
+            self.last.clear();
+            self.now.clear();
+            return;
         }
-        self.now.clear();
+        // A shape nothing drew this frame is forgotten; the lists change places, so their room is used again.
+        self.now.retain(|_, d| !d.models.is_empty());
+        std::mem::swap(&mut self.last, &mut self.now);
+        for d in self.now.values_mut() {
+            d.models.clear();
+            d.next = 0;
+        }
     }
 }
 
@@ -514,7 +543,20 @@ impl Renderer {
         u.prev_view_proj = u.view_proj;
         u.taa = [0.0, 0.0, 0.0, u.sun_color[3]];
         u.taa_hash = [0.0; 4];
-        if !f.live || self.offscreen_view_active() {
+        if !f.live {
+            return;
+        }
+        // A mirror's reflection is averaged with the glass it is seen on, so it takes a step of its own
+        // pixels and the hashed hair with it; nothing reads its motion. Another off-screen view is
+        // shown as it is drawn, and takes neither.
+        if self.mirror_view_active() {
+            let (w, h) = (self.depth_texture.width(), self.depth_texture.height());
+            let j = jitter_ndc(jitter_px(self.taa.frame), w, h);
+            u.taa = [j.x, j.y, 1.0, u.sun_color[3]];
+            u.taa_hash = [f.phase as f32, if f.hashed { 1.0 } else { 0.0 }, 0.0, 0.0];
+            return;
+        }
+        if self.offscreen_view_active() {
             return;
         }
         u.prev_view_proj = if celestial { f.prev_cel } else { f.prev_scene }.to_cols_array_2d();
@@ -834,13 +876,37 @@ mod tests {
         book.turn(true);
         let b = Mat4::from_translation(then + Vec3::X);
         assert_eq!(book.prev_model(7, b, Mat4::IDENTITY), a, "a mesh drawn once remembers where it was");
-        // A mesh drawn twice last frame has no identity: taken as still.
-        let _ = book.prev_model(9, a, Mat4::IDENTITY);
-        let _ = book.prev_model(9, b, Mat4::IDENTITY);
-        book.turn(true);
-        assert_eq!(book.prev_model(9, b, Mat4::IDENTITY), b);
         // Behind the camera last frame: leaves the screen, so the history is rejected.
         assert!(motion_uv(Vec4::new(0.0, 0.0, 0.5, 1.0), Vec4::new(0.0, 0.0, 0.5, -1.0)).x >= 1.0);
+    }
+
+    /// Three doors of one shape: the one that opens is known by where it stood, whichever of the others is
+    /// drawn beside it, and one that was not there last frame is taken as still.
+    #[test]
+    fn things_of_one_shape_each_keep_their_own_movement() {
+        let at = |x: f32, turned: f32| Mat4::from_rotation_translation(glam::Quat::from_rotation_y(turned), Vec3::new(x, 1.0, 0.0));
+        let frame = |book: &mut MotionBook, doors: &[Mat4]| -> Vec<Mat4> {
+            book.turn(true);
+            doors.iter().map(|m| book.prev_model(9, *m, Mat4::IDENTITY)).collect()
+        };
+        let mut book = MotionBook::default();
+        let shut = [at(0.0, 0.0), at(4.0, 0.0), at(8.0, 0.0)];
+        assert_eq!(frame(&mut book, &shut), shut, "nothing is known of a thing never drawn: still");
+        // The middle one starts to open: its leaf turns and slides a little.
+        let ajar = at(4.05, 0.1);
+        assert_eq!(frame(&mut book, &[shut[0], ajar, shut[2]]), shut, "the opening door remembers where it was");
+        // It turns on the spot.
+        let wider = at(4.05, 0.2);
+        assert_eq!(frame(&mut book, &[shut[0], wider, shut[2]]), [shut[0], ajar, shut[2]]);
+        // The first goes out of view and another comes in before the last.
+        let (more, new) = (at(4.1, 0.3), at(6.0, 0.0));
+        assert_eq!(frame(&mut book, &[more, new, shut[2]]), [wider, new, shut[2]], "each is known by where it stood");
+        // A herd on the move, its first animal gone.
+        let cow = |i: usize, step: f32| at(i as f32 * 2.0 + step, 0.0);
+        let herd: Vec<Mat4> = (0..300).map(|i| cow(i, 0.0)).collect();
+        let _ = frame(&mut book, &herd);
+        let moved: Vec<Mat4> = (1..300).map(|i| cow(i, 0.2)).collect();
+        assert_eq!(frame(&mut book, &moved), herd[1..], "every animal of a herd keeps its own");
     }
 
     /// With the reuse switch off the history is thrown away EVERY frame, whatever else holds, and

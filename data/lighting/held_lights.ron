@@ -1,0 +1,20 @@
+// The lights you can carry. The light key (Settings > Controls, L as shipped) turns on the first of
+// these whose item is in your pack; with none of them it is the one marked `always`, so nobody has to
+// own a flashlight to see in the dark. Save this file and the change shows at once.
+//
+// item     its id in data/items.csv
+// lumens   how much light it gives, the number on its box
+// color    linear red, green, blue
+// range_m  how far it is worked out to, metres; past it, no light at all
+// beam_deg from the middle of the beam to where it starts to fade and to where it ends, degrees;
+//          left out, it shines all round, like a lantern
+// place_m  where it is from your eyes, metres: to the right, up, ahead. Keep it ahead of your body,
+//          or your own shadow fills the beam
+[
+    ( item: "headlamp_0", lumens: 250.0, color: (1.0, 0.96, 0.9), range_m: 40.0, beam_deg: (9.0, 32.0), place_m: (0.0, 0.08, 0.2) ),
+    ( item: "flashlight_0", always: true, lumens: 300.0, color: (1.0, 0.96, 0.9), range_m: 50.0, beam_deg: (5.0, 20.0), place_m: (0.22, -0.3, 0.45) ),
+    ( item: "lantern_battery_0", lumens: 500.0, color: (1.0, 0.93, 0.82), range_m: 18.0, place_m: (0.3, -0.5, 0.5) ),
+    ( item: "lantern_0", lumens: 400.0, color: (1.0, 0.9, 0.75), range_m: 16.0, place_m: (0.3, -0.5, 0.5) ),
+    ( item: "lantern_oil_0", lumens: 100.0, color: (1.0, 0.62, 0.28), range_m: 10.0, place_m: (0.3, -0.5, 0.5) ),
+    ( item: "torch_handheld_0", lumens: 150.0, color: (1.0, 0.55, 0.2), range_m: 12.0, place_m: (0.35, 0.05, 0.55) ),
+]

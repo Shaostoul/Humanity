@@ -589,6 +589,41 @@ never nest in each other or in a zone, so the containment rule needs no step
 across them, and `pick_order` (quadratic in rooms, every frame) runs over the own
 rooms only. Held by `a_fragment_outside_every_room_tests_each_plot_once`.
 
+### Windows and doorways (2026-12-23)
+
+Until now only a glass roof let the day in: a room's four walls were whole to its own light, so a
+kitchen with a window onto a sunlit garden was as dark at noon as at midnight, and an open door gave
+the next room nothing. Every window and doorway of the home is now a rectangle on a face of its room's
+box (`engine::room_gi::room_openings`, from the list of doors and windows the home already keeps), with
+how much it passes and what is beyond it. A pane passes what the roof's glass does; a door passes the
+part of the doorway it leaves clear, so opening one lights the room as you watch.
+
+The rows are in a buffer of their own that only the probe update reads (binding 12,
+`renderer/room_openings.rs` `pack_openings`), so the table every surface reads is as it was. The update
+uses them three ways:
+
+- **A probe's ray** that meets a wall inside one brings back what is beyond: over a planet the sky's
+  table above the horizon and the lit ground under it (`GROUND_ALBEDO`), on a ring's deck the two halves
+  of its open air (`renderer/ring_shade.rs`), in space nothing, and through a doorway the other room's own
+  colour. That colour is the mean light arriving at the room's walls, which in a closed room is the mean
+  leaving them, since the box's form factors are reciprocal.
+- **The Sun** reaches the floor or a wall through one, as through a glass roof.
+- **The room's one colour** takes the light entering at each. The Sun's beam is followed IN from 64
+  spots of the opening to the face it meets, never by asking 64 spots of the floor whether they see the
+  Sun: a small window's beam would jump from spot to spot as the Sun moved. A face with a hole in it
+  sends back that much less.
+
+A garden with no roof counts as the open air, and takes the light of the rooms round it: a lit window
+lights the ground before it. Open ground is a box too, but its sides send nothing back except where a wall or a
+building stands along them (`walls_of`). The dev request `{"windows_light":"0"}` makes the walls whole again.
+
+Left out: what stands outside a window (the house next door) does not hide the sky from it; a wall that
+is not square to the room has no openings; nor do a neighbour's rooms, or walls that are glass from end
+to end.
+
+It costs nothing that can be told from the noise: the rays are the same number, and what a wall's opening lets in is worked
+out once a frame (measured 2026-12-23 in the kitchen and in the hut, on and off).
+
 ## 4. Measured
 
 All same-boot A/B with the dev switch, 2026-09-27. Pictures at 1600x900
@@ -664,9 +699,8 @@ world with 0 panics.
   Simplified, `data/gui/shadow_levels.json`) and is off when Room light shadows or Sun shadows is
   Off, so beyond it (on a ring's deck, beyond the wide view's 128 m on Full), or with it off, the old disagreement returns.
 - **Glass walls are opaque to the probes.** A glass partition reflects its
-  `alpha * colour` and passes nothing to the room behind it; light through
-  glass walls and open doorways between rooms is a portal problem for a later
-  rung.
+  `alpha * colour` and passes nothing to the room behind it. Windows and open
+  doorways pass light since 2026-12-23 (section 3).
 - **Rooms are boxes.** An L-shaped room is its bounding box. A room wholly
   inside another's box wins the pick (the commons hall contains nine); where
   two boxes only partly overlap, the one nearer the eye does.
@@ -691,5 +725,5 @@ world with 0 panics.
    against the box, and turn on DDGI's relocation and classification (JCGT
    2021) so a probe that lands inside a rack moves out of it or switches off.
    The storage, the update and the sampling do not change.
-3. **Portals.** Light through glass walls and open doorways into the next room:
-   sample the neighbouring room's probes at the portal as a directional source.
+3. **Portals.** Windows and doorways pass the next room's one colour since 2026-12-23
+   (section 3); glass walls, and the neighbouring room's own probes read at the opening, are next.

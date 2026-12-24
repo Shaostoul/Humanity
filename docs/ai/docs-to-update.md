@@ -27,6 +27,14 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, indoor light: a flashlight, windows that let daylight in, a mirror with the room's light
+
+What a person sees: a light of your own in the dark (the flashlight or lamp you carry, by a key that Settings >
+Controls names), daylight that comes in through windows and glass roofs, and a mirror that shows the room lit as it
+is. For modders: `data/lighting/held_lights.ron`. Updated in the commit: renderer.md, hot-reload.md,
+input-and-key-bindings.md, lighting.md, local-light-shadows.md, mirrors.md, renderer-roadmap.md, room-gi.md. Out of
+date: a list of the keys; a guide that says a lamp in the pack does nothing.
+
 ### 2026-12-23, every light has its real strength, and eyes get used to it
 
 What a person sees: noon, a room under its lamps and a field under the Moon are each as bright as they really are, and

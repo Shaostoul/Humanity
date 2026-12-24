@@ -41,7 +41,8 @@
 //! all reuse"): with reuse off the ranking starts fresh every frame. The atlas texture itself is a
 //! resource made once per level, not a result.
 
-use super::light::{falloff, RoomLight};
+use super::exposure::curve::LUX_PER_UNIT;
+use super::light::{falloff, luminance, RoomLight};
 use super::*;
 use glam::Vec4;
 
@@ -109,6 +110,9 @@ pub struct ShadowLevel {
     /// The smallest face a light is given before it is left unshadowed, texels.
     #[serde(default)]
     pub face_min: u32,
+    /// A lamp's shadows are drawn out to where its light has dropped to this many lux (`shadow_reach`).
+    #[serde(default = "least_lux")]
+    pub least_lux: f32,
     /// The near sun view's side, texels (0 = no near sun view).
     #[serde(default)]
     pub sun_tile: u32,
@@ -125,6 +129,11 @@ pub struct ShadowLevel {
     /// Depth comparisons per lookup: 4 (a 2x2 pattern) or 16 (a Poisson disk).
     #[serde(default)]
     pub taps: u32,
+}
+
+/// The design's: about a fifth of what a street lamp's pool has under foot between two posts.
+fn least_lux() -> f32 {
+    2.0
 }
 
 impl ShadowLevel {
@@ -173,6 +182,7 @@ fn built_in_level() -> ShadowLevel {
         atlas: 4096,
         face: 512,
         face_min: 128,
+        least_lux: least_lux(),
         sun_tile: 2048,
         sun_extent_m: 16.0,
         wide_tile: 1024,
@@ -464,14 +474,16 @@ pub fn pack_tiles(sizes: &[u32], atlas: u32) -> Vec<Option<(u32, u32)>> {
     out
 }
 
-/// How far a light's shadow is worth drawing: where its falloff has dropped to a twentieth of its
-/// value a metre away (or its reach, if that comes first). Past it the light adds a twentieth or less
-/// of what it adds up close, so a shadow there is invisible beside everything else lighting that
-/// spot, while drawing it costs every caster out to the full reach: a 15 m panel's shadows stop at
-/// about 6.1 m, a 4 m lamp's at about 3.3 m. The shader fades the shadow out over the last fifth.
-pub fn shadow_reach(l: &RoomLight) -> f32 {
+/// How far a light's shadow is worth drawing: to where its light has dropped to `least` lux (the
+/// level's `least_lux`), or to its reach, if that comes first. A shadow there is hard to see, while
+/// drawing it costs every caster out to it: a street's post lamp (4,800 lumens) throws shadows for
+/// about 11 m at 2 lux, a room's ceiling panel for about 5.5 m. The shader fades the shadow out over
+/// the last fifth. (Until 2026-12-23 it stopped at a twentieth of the light a metre away whatever the
+/// lamp, so a post lamp's shadows ended 5.3 m off.)
+pub fn shadow_reach(l: &RoomLight, least: f32) -> f32 {
     let r = l.range.max(0.1);
-    let want = 0.05 * falloff(1.0, r);
+    let lux_beside = luminance(l.color).max(0.0) * l.intensity * LUX_PER_UNIT;
+    let want = least.max(0.01) / lux_beside.max(1.0e-6);
     if falloff(r * 0.999, r) >= want {
         return r;
     }
@@ -498,13 +510,13 @@ pub fn view_probes(eye: Vec3, forward: Vec3) -> [Vec3; 4] {
 /// light it puts where the view is (the shader's own falloff at the nearest of `probes`), plus a
 /// thousandth of the share of the view its reach covers, so a lamp lighting only far surfaces in view
 /// still ranks above nothing. None for a light that cannot be shadowed in rung 1 (a line light) or
-/// whose SHADOW reach (`shadow_reach`) the view cannot see: such a light still lights what you see,
+/// whose SHADOW reach (`shadow_reach`) none of the views (the eye's, a mirror's) can see: such a light still lights what you see,
 /// but its shadows would all fall out of view, so it would only spend a slot of the budget.
-pub fn light_importance(l: &RoomLight, probes: &[Vec3], view: &[Vec4; 6]) -> Option<f32> {
+pub fn light_importance(l: &RoomLight, probes: &[Vec3], views: &[[Vec4; 6]], least: f32) -> Option<f32> {
     if l.cos_outer < -1.5 || l.range <= 0.0 || l.intensity <= 0.0 {
         return None;
     }
-    if !sphere_in(view, l.pos, shadow_reach(l)) {
+    if !views.iter().any(|v| sphere_in(v, l.pos, shadow_reach(l, least))) {
         return None;
     }
     let lum = (0.2126 * l.color[0] + 0.7152 * l.color[1] + 0.0722 * l.color[2]).max(0.0) * l.intensity;
@@ -551,8 +563,8 @@ pub fn light_key(l: &RoomLight) -> (i32, i32, i32) {
 
 /// The lights to shadow this frame, most important first: indices into `lights`, at most `budget`.
 /// `prev` (last frame's keys; empty with reuse off) ranks a light shadowed last frame `HYSTERESIS`
-/// times higher.
-pub fn select_lights(lights: &[RoomLight], probes: &[Vec3], view: &[Vec4; 6], budget: usize, prev: &[(i32, i32, i32)]) -> Vec<usize> {
+/// times higher. `least`: the lux a shadow is drawn down to (`shadow_reach`).
+pub fn select_lights(lights: &[RoomLight], probes: &[Vec3], views: &[[Vec4; 6]], budget: usize, prev: &[(i32, i32, i32)], least: f32) -> Vec<usize> {
     if budget == 0 {
         return Vec::new();
     }
@@ -560,7 +572,7 @@ pub fn select_lights(lights: &[RoomLight], probes: &[Vec3], view: &[Vec4; 6], bu
         .iter()
         .enumerate()
         .filter_map(|(i, l)| {
-            let w = light_importance(l, probes, view)?;
+            let w = light_importance(l, probes, views, least)?;
             let w = if prev.contains(&light_key(l)) { w * HYSTERESIS } else { w };
             Some((w, i))
         })
@@ -1243,6 +1255,11 @@ impl Renderer {
         };
         let eye = camera.drawn_from();
         let cam_planes = frustum_planes(&camera.view_projection_matrix());
+        // What a mirror in view reflects is seen as well: the lamps and faces it needs are drawn too, and
+        // every caster is kept (the caster cull knows one view).
+        let mut seen_by = vec![cam_planes];
+        seen_by.extend(self.mirror.sees.as_ref().map(frustum_planes));
+        let cull_off = self.local_shadows.cull_off || seen_by.len() > 1;
         let filter = level.filter_texels();
         let margin = filter + 1.5;
 
@@ -1277,9 +1294,9 @@ impl Renderer {
         let local_cost = frame_costs::stage("cpu.shadow_local");
         let prev: Vec<(i32, i32, i32)> = if humanity_core::reuse::enabled() { std::mem::take(&mut self.local_shadows.prev) } else { Vec::new() };
         let lights: Vec<RoomLight> = self.cur_lights.clone();
-        let candidates = lights.iter().filter(|l| light_importance(l, &probes, &cam_planes).is_some()).count() as u32;
-        let picked = select_lights(&lights, &probes, &cam_planes, level.lights as usize, &prev);
-        let reaches: Vec<f32> = picked.iter().map(|&li| shadow_reach(&lights[li])).collect();
+        let candidates = lights.iter().filter(|l| light_importance(l, &probes, &seen_by, level.least_lux).is_some()).count() as u32;
+        let picked = select_lights(&lights, &probes, &seen_by, level.lights as usize, &prev, level.least_lux);
+        let reaches: Vec<f32> = picked.iter().map(|&li| shadow_reach(&lights[li], level.least_lux)).collect();
         drop(local_cost);
 
         // ── 2. The casters near enough to matter: inside the near sun view or a picked light's reach,
@@ -1623,7 +1640,7 @@ impl Renderer {
                     // casters are not tested here).
                     let mut list: Vec<u32> = Vec::new();
                     let mut mask = 0u64;
-                    if view_touches(&vp, &cam_planes) {
+                    if seen_by.iter().any(|v| view_touches(&vp, v)) {
                         let planes = frustum_planes(&vp);
                         for &i in &in_reach[k] {
                             let c = &casters[i as usize];
@@ -1634,7 +1651,7 @@ impl Renderer {
                             }
                             // Only a caster whose shadow can fall on something in view (the filter's
                             // few texels of spread as the pad).
-                            match (face_test(&planes, &cam_planes, l.pos, reaches[k], texel_m, margin, self.local_shadows.cull_off, c.centre, c.radius), c.gpu) {
+                            match (face_test(&planes, &cam_planes, l.pos, reaches[k], texel_m, margin, cull_off, c.centre, c.radius), c.gpu) {
                                 (FaceTest::Out, _) => {}
                                 (FaceTest::Culled, _) => culled += 1,
                                 (FaceTest::Kept, Some(p)) => mask |= 1 << p.set,
@@ -1808,7 +1825,7 @@ impl Renderer {
                 }
             }
             let cull_casters: Vec<shadow_gpu::CullCaster> = casters.iter().filter_map(|c| c.gpu.map(|p| shadow_gpu::CullCaster::new(c.model, c.centre, c.radius, p.batch, c.sun_only).with_extra(p.extra))).collect();
-            let params = shadow_gpu::CullParams { cam: cam_planes.map(|p| p.to_array()), cull_off: u32::from(self.local_shadows.cull_off), margin, ..Default::default() };
+            let params = shadow_gpu::CullParams { cam: cam_planes.map(|p| p.to_array()), cull_off: u32::from(cull_off), margin, ..Default::default() };
             self.local_shadows.gpu.upload(&self.device, &self.queue, params, &cull_views, &cull_casters, &batches, gpu_sets.len() as u32, bound, humanity_core::reuse::enabled());
             // The sway sets' wind and clock: the per-draw loop's view uniform's own (`lit_uniform`).
             if let (true, Some(dp)) = (gpu_sets.iter().any(|s| matches!(s.kind, shadow_gpu::SetKind::Sway(_))), self.local_shadows.gpu.draw_pipes()) {
@@ -2322,17 +2339,29 @@ mod tests {
             pt(Vec3::new(3.0, 2.7, -8.0), 4.0, 4.0),
             pt(Vec3::new(-11.0, 2.7, 3.0), 10.0, 14.0), // next room: bright, its reach holds the eye
         ];
-        let picked = select_lights(&lights, &probes, &view, 2, &[]);
+        let picked = select_lights(&lights, &probes, &[view], 2, &[], 2.0);
         assert_eq!(picked, vec![0, 4]);
-        assert!(light_importance(&lights[2], &probes, &view).is_none());
-        assert!(light_importance(&lights[3], &probes, &view).is_none());
+        assert!(light_importance(&lights[2], &probes, &[view], 2.0).is_none());
+        assert!(light_importance(&lights[3], &probes, &[view], 2.0).is_none());
         // The hysteresis lets last frame's light hold its place against a slightly stronger rival...
         let rivals = vec![pt(Vec3::new(1.0, 2.7, -10.0), 1.0, 4.0), pt(Vec3::new(-1.0, 2.7, -10.0), 1.15, 4.0)];
-        assert_eq!(select_lights(&rivals, &probes, &view, 1, &[]), vec![1]);
-        assert_eq!(select_lights(&rivals, &probes, &view, 1, &[light_key(&rivals[0])]), vec![0]);
+        assert_eq!(select_lights(&rivals, &probes, &[view], 1, &[], 2.0), vec![1]);
+        assert_eq!(select_lights(&rivals, &probes, &[view], 1, &[light_key(&rivals[0])], 2.0), vec![0]);
         // ... but not against a clearly stronger one.
         let rivals2 = vec![rivals[0], pt(Vec3::new(-1.0, 2.7, -10.0), 2.0, 4.0)];
-        assert_eq!(select_lights(&rivals2, &probes, &view, 1, &[light_key(&rivals2[0])]), vec![1]);
+        assert_eq!(select_lights(&rivals2, &probes, &[view], 1, &[light_key(&rivals2[0])], 2.0), vec![1]);
+    }
+
+    /// A lamp behind you is chosen for the mirror in front of you, which shows the wall it lights.
+    #[test]
+    fn a_mirror_keeps_the_lamps_behind_you() {
+        let (probes, view) = look();
+        let behind = [pt(Vec3::new(0.0, 2.7, 9.0), 8.0, 4.0)];
+        assert!(select_lights(&behind, &probes, &[view], 8, &[], 2.0).is_empty(), "out of the eye's view");
+        // A glass 1 m wide and 2 m tall, 2 m ahead, facing you.
+        let glass = crate::renderer::mirror::reflected_view(Vec3::new(-0.5, 2.0, -2.0), Vec3::X, Vec3::NEG_Y * 2.0, Vec3::Z, Vec3::new(0.0, 1.6, 0.0), 80.0).expect("the eye is in front of it");
+        let mirror = frustum_planes(&(glass.proj * glass.view));
+        assert_eq!(select_lights(&behind, &probes, &[view, mirror], 8, &[], 2.0), vec![0]);
     }
 
     /// A face whose pyramid lies wholly outside the camera's view is skipped (no visible surface can
@@ -2386,18 +2415,27 @@ mod tests {
         assert_eq!(with.len(), rows.len() + 2 + 1024);
     }
 
-    /// A light's shadow stops where its falloff is a twentieth of its value at a metre: for
-    /// a 15 m panel, 6.1 m; a 4 m lamp, 3.3 m; never past the light's own reach.
+    /// A lamp's shadow goes on while its light is worth `least` lux, and never past the lamp's reach: a
+    /// person 4 m from a street's post lamp has a shadow, and one 9 m from it.
     #[test]
     fn the_shadow_reach_is_where_the_light_has_faded() {
-        let r15 = shadow_reach(&pt(Vec3::ZERO, 13.0, 15.0));
-        let r4 = shadow_reach(&pt(Vec3::ZERO, 4.0, 4.0));
-        assert!((5.9..6.3).contains(&r15), "15 m panel: {r15}");
-        assert!((3.1..3.5).contains(&r4), "4 m lamp: {r4}");
-        for r in [0.5f32, 1.0, 2.0, 7.0, 30.0] {
-            let s = shadow_reach(&pt(Vec3::ZERO, 8.0, r));
-            assert!(s <= r + 1e-4 && s > 0.0, "reach {s} for range {r}");
-            assert!(falloff(s * 0.98, r) >= 0.05 * falloff(1.0, r) - 1e-6 || s >= r - 1e-3, "range {r}: the light still matters just inside {s}");
+        let lamp = |id: &str| {
+            let t = crate::renderer::light::light_type(id).expect("a lamp of the catalogue");
+            let c = [t.color.0, t.color.1, t.color.2];
+            RoomLight::point(Vec3::ZERO, c, t.intensity(t.lumens, c), t.range)
+        };
+        let lux = |l: &RoomLight, d: f32| luminance(l.color) * l.intensity * LUX_PER_UNIT * falloff(d, l.range);
+        let (post, panel) = (shadow_reach(&lamp("post_lamp"), 2.0), shadow_reach(&lamp("ceiling_panel"), 2.0));
+        assert!((10.0..12.0).contains(&post), "a post lamp's shadows reach {post} m");
+        assert!((5.0..6.0).contains(&panel), "a ceiling panel's shadows reach {panel} m");
+        for t in crate::renderer::light::light_types() {
+            let l = lamp(&t.id);
+            for least in [0.1f32, 2.0, 20.0] {
+                let s = shadow_reach(&l, least);
+                assert!(s > 0.0 && s <= l.range + 1.0e-4, "{}: reach {s} for range {}", t.id, l.range);
+                let there = lux(&l, s);
+                assert!((there - least).abs() < 0.02 * least || (s >= l.range - 1.0e-3 && there <= least) || s <= 0.5, "{}: {there} lux at {s} m, not {least}", t.id);
+            }
         }
     }
 

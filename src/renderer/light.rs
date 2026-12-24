@@ -111,10 +111,7 @@ impl LightType {
     pub fn intensity(&self, lumens: f32, color: [f32; 3]) -> f32 {
         use std::f32::consts::PI;
         let solid_angle = match self.kind {
-            LightKind::Spot => {
-                let edge = (self.cone_inner_deg.to_radians().cos() + self.cone_outer_deg.to_radians().cos()) * 0.5;
-                (2.0 * PI * (1.0 - edge)).max(0.01)
-            }
+            LightKind::Spot => beam_solid_angle(self.cone_inner_deg, self.cone_outer_deg),
             _ => 4.0 * PI,
         };
         units(lumens / solid_angle, color)
@@ -132,6 +129,13 @@ impl LightType {
         };
         lumens / (PI * area)
     }
+}
+
+/// The solid angle a beam fills, steradians: from full at `inner_deg` off its middle to nothing at
+/// `outer_deg`, bounded by the middle of that edge.
+pub fn beam_solid_angle(inner_deg: f32, outer_deg: f32) -> f32 {
+    let edge = (inner_deg.to_radians().cos() + outer_deg.to_radians().cos()) * 0.5;
+    (2.0 * std::f32::consts::PI * (1.0 - edge)).max(0.01)
 }
 
 /// The sizes lamps are drawn at, metres.
