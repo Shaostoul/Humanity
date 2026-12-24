@@ -13,6 +13,7 @@ ship, and the player's home stands on its first ring, turned onto the plot with 
 street, over the hangars on the underside, its front open and one dry disc at its stern (master plan 1.18). The three colony modules' orders left the
 data the same day (the sector car, Drum 1 train and the steel ship remain; the tests build the
 three colony sizes in code to hold the generator to the master plan's tables).
+**2026-12-23:** section 11 plans living at any plot of either ring; nothing of it is built.
 **Code:** the `ship_gen` module in `crates/humanity-ship/src/ship_gen/` (`mod.rs` the order, the
 rules and the plan; `sizing.rs` the master plan's arithmetic; `parts.rs` the layout; `tests.rs`
 the master plan's numbers pinned; no GPU, no game); `src/gui/pages/maps/lineup_view.rs` (the
@@ -1047,3 +1048,96 @@ cells across and along, never one size in code. Rung 2 below waits for the third
   the view angle are starting values. Each is marked as judgement in `gen_rules.ron`.
 - **The hull materials** for the big rings rest on the drum-limits finding's strengths. Master plan
   3.20 (2026-12-16) sets which materials suit which size, from the materials research.
+
+## 11. Living at any plot of either ring (planned 2026-12-23)
+
+The operator, 2026-12-23: "Let's make every plot assignable." So a player can live on any of the ship's
+33,154 homes, walk out of the door, and walk on round the ring. Today twelve homes can be lived in, all in
+column 0. Homesteads leads the plots (who gets which, the claim, the saved home, the floor map that picks
+one); this section is the ring under them. It was written after reading the code that moves, draws, serves and
+saves; what it says stands there today was read at `2d3fd3fe42`, not measured.
+
+### 11.1 The idea: ship metres are the floor laid flat, and only the picture is curved
+
+Three ways were weighed:
+
+- **Gravity toward the hull, everything in the ring's real metres.** The planets do this. Aboard, every wall,
+  room, stair, lift, door and build check is a box square to the axes with y up, so each would have to learn to
+  stand turned. Most of the game.
+- **A frame for each column, the player moved from one to the next as they walk.** Everything that holds a
+  place between frames (the camera, people, animals, vehicles, death packs, the walk's floor, other players'
+  last places, the server's speed check) would have to be turned at each step across, on both sides of the wire.
+- **The floor laid flat (chosen).** x runs along the ship as now, z is metres round the floor, y is metres over
+  it. Every plot of both rings lies level on one plane, square to the axes. Walking, walls, lifts, building,
+  the server and the saves go on in the flat numbers they use now, and column 0's do not change. The curve is
+  put in where a thing is drawn, and taken out where the screen points at one.
+
+It fits because a home is a flat, rigid thing. **The floor becomes a ring of flat plates**, one under each cell
+and one under each cross path (315 round on the steel ship), each turned a little from the next: 1.38 degrees
+between two homes, 0.79 between a home and a cross path. Within a plate, flat and curved are the same
+thing, to the last digit. Between plates there is one turn and one step, both exact.
+
+- **Nothing floats and nothing steps.** A plate meets its neighbours along their shared edge. Today
+  column 0 is level at Main Street, so its far edge stands 76 cm above the lowest grass, and the second cell of a
+  shared place would have stood 2.08 m above its first. Laid flat, every cell round the ring is at one level.
+- **The soil weighs the same.** A plate's middle lies 5.5 cm above today's curve and its edges 11 cm below it.
+- **True down** leans at most 0.69 degrees from a home's own walls, at the plot's edge. The game leaves
+  that out indoors. Out of doors the view turns with the floor over the last 2 m either side of a joint, so
+  nobody sees a jump.
+- **What it costs:** walls that stand at a joint lean toward each other, 7 cm at 3 m up; 18 m down, two
+  neighbours' pods stand 43 cm further apart than the flat numbers say.
+
+### 11.2 What stands in the way today, and the answer to each
+
+| What | Today | Answer | Rung |
+|---|---|---|---|
+| **Gravity, and walking away from column 0** | Down is -y everywhere aboard. Past the last street a walker keeps the floor they had (`footing.rs` finds none), on an unseen level, while the drawn deck rises past eye height about 106 m from the lowest point | Down stays -y in the flat numbers. The ways run the whole way round, and what is drawn is turned plate by plate | F1, F2 |
+| **Drawing** | One turn and one offset for everything aboard (`state::HomeFrame`), which most drawing already goes through. About ten places use the offset alone (sight lines, screens' aim, the room light's boxes, the editor's handles) | `HomeFrame` looks the plate up by z. The places that use the offset alone are put right one by one | F2, F7 |
+| **Only twelve homes exist** | Every home is a row in a list, made at each load. The list is walked every frame in several places and compared pair by pair at the start: at 33,154 homes about 5 billion pairs | A home is a cell, worked out from the grid when asked for. The homes near you stand as themselves; the rest stay the standing homes and pictures they are now | F3 |
+| **The odd rows' design** | Their street is on their other side. Far off they are drawn as mirror images; nobody can live in one | A half turn, not a mirror image: the same home facing its own street, so no word or model comes out backwards. The home's file is turned once, on moving in, and nothing that runs has to know | F5 |
+| **Building and saving on a turned floor** | Built pieces are kept in the plot's own metres, but the server checks them on the ship's 1 m grid. Vehicles, built pieces and a death pack are saved in ship metres | A plot is never turned in the flat numbers, except by the half turn. The check moves to the plot's own metres. Cross paths count as whole metres (8, drawn at 7.99) | F4, F5 |
+| **The second ring** | Its homes are dealt and drawn, and it is not seen to turn. A plot, a street number and an address name no ring | The same flat plane, further along x. A place names its ring. Its plates take the turn between the rings, so it is seen to turn against yours once in 48 seconds | F6 |
+| **f64 positions all the way** | Ship metres are f32 from p1's corner. Half way round the ring that is steps of 0.5 mm, coarser than the 0.1 mm gap the walk keeps from walls | The flat numbers are f64 on the wire and in the ring's own sums. Each game counts from the block its own home is in, and is moved to the block the person walks in | F4, F8 |
+| **Travel between a far home and the town square** | On foot half way round is 85 minutes. Nothing carries anyone round yet | The floor map (every minute), Respawn, and the trams (home-grid.md 12.6), all Homesteads'. This section gives them the way from any cell to any other | F2 |
+| **Addresses** | Street numbers come from the row pair alone, so they repeat in every column | Homesteads' words: ring, street, and the house number round it | F4 |
+| **The server's lists** | At 33,154 homes, each move would look at every home's build frame, and joining could try every taken plot in turn | The cell a person is in is worked out from x and z, and so are the ones near them | F3, F4 |
+
+**What will still not be true to life** after the last rung, said so nobody has to find it: the push to the side
+you would feel walking round a spinning ring (home-grid.md 4 has it for the lift), and down leaning the last
+0.69 degrees at a plot's edge.
+
+### 11.3 The rungs
+
+Each leaves the game working, and one home works before the next twelve. **M** is mine, **H** is Homesteads'
+(proposed, not agreed yet).
+
+- **F1, the floor in plates (M).** `humanity_ship::floor`: the plates of a ring from its grid, and the exact way
+  from flat to ring metres and back, both rings, f64. The generator draws the ground as plates, and the far
+  pictures, the standing homes, the lamp posts and the fences stand on them. The ring turns 0.79 degrees so that
+  column 0's plate is level. *Proof:* every cell's four corners meet its neighbours' within a millimetre or two; the pictures of a
+  street before and after.
+- **F2, walking right round (M).** The streets and cross paths run the whole ring. Everything drawn aboard is turned
+  by its plate, the view eases over each joint, and the line you aim along bends with the floor. *Proof:* a
+  scripted walk round a whole street back to its own door, in one booted game, the floor under the feet at every
+  step, and pictures at a joint.
+- **F3, the homes near you as themselves (M, with H).** As many as today, chosen by where you are and not from a
+  list, swapped as you walk without a hitch. The ship's check code covers the recipe, not a list of homes.
+  *Proof:* the per-frame cost at column 0 and at column 126 the same.
+- **F4, a home at any cell of an even row (H the claim and the save, M the place).** One key for a home: ring, row,
+  column. The game counts from the home's own block. *Proof:* one save lived in at column 0, then at column 126,
+  with nothing in the home moved.
+- **F5, the odd rows (M the turn, H the home).** `HomeDesign::half_turned` and the same for a household's rows,
+  its garden and its built pieces; the pictures and standing homes follow. *Proof:* turned twice is the same
+  file, and the turned home's meshes are the home's meshes, turned.
+- **F6, the second ring (M).** Its plates, its homes, its turning in the picture, and the way across at the hub
+  (home-grid.md 12.7). *Proof:* a home lived in there, and the first ring seen turning past from its open end.
+- **F7, room light, sight lines and screens on the plates next to yours (M).** They go wrong by up to 1.4
+  degrees across a joint until then, which shows only when you look into a neighbour's rooms.
+- **F8, small numbers all the way round (M).** The count moves with you from block to block, so the far side is as
+  fine as home.
+
+**Budget.** The look-up of a plate is a division and a table of 315 rows, for a few thousand things drawn a frame:
+under 0.05 ms of processor time, nothing on the graphics card, nothing sent. F3 keeps the homes near you at
+today's number, so the frame's cost does not grow with the number of homes.
+
+**Nothing here needs the operator to choose.**
