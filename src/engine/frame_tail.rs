@@ -142,7 +142,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
     // re-grabbed the cursor, and this is the call that did.
     crate::engine::ipc::complete_ui_request(state);
 
-    // Land the connect-time donation-info fetch (spawned in the
+    // Land the connect-time fetch of the addresses for tips (spawned in the
     // `peer_list` WS handler) whenever it finishes -- polled here
     // rather than in the Donate page's own draw fn so it lands even
     // if the user is elsewhere in the app when it completes.
