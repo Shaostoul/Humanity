@@ -554,6 +554,16 @@
       "date": "2026-12-23",
       "decision": "One calendar for each world, by the orchestrator's call and told to him: a new world starts on today's real date (a setting of the world), then the sky, the seasons, the weather and the crops all read it. Light and surfaces builds it with Earth's tilt after its landing.",
       "why": "With Earth tilted, a real December Sun over crops that always start in spring would contradict itself."
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "The floor map in the town square is a rectangle showing the whole drum at once, in the look of drawing 4 (streets with houses you can see); trees and lamp posts move to the square's edges. Two town centres stand half a turn apart, each with the map, a hangar for visitors underneath and the barracks beside it, underground, with screens as windows that show space. The website and Your home get the same map without the players' suns, for choosing a home while the server is full of walkers; whoever gets no home gets a bunk in the barracks, and after that a place on the emergency transport list, whose length shows how many more motherships or servers are needed.",
+      "why": "Operator, evening of 2026-12-23: \"I really like the this one but, the floor is circle instead of a square like the map should be for the drum floor. We want to include the whole drum.\" \"Actually, we might want to have two on opposite sides of the rings for balancing? We could also make that area a visitor hangar area underneath. Including the barracks which could be underground with \"fake windows\" that let people see space from within the ship.\" And for the website: \"maybe the new floor map without players suns?\", \"we could have the emergency transport list of people that need a new server for a mothership so they can have a home, even a barracks.\""
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "Giving something away can also be done by dropping it (weapons included), beside handing it over; it must work with a controller, with keyboard and mouse and in VR. A small program that starts first and can put HumanityOS back is approved, Windows first (the plan of 1a5288109e). A machine shows its dot, name and card from 5, 3 and 1 m; Tab reaches four times as far and through walls; the choice is kept across restarts.",
+      "why": "Operator, 2026-12-23: \"We could also allow dropping the weapon. In VR it's just handing over but, we need to appeal to controller and keyboard/mouse players.\"; \"Could we add like a small recovery thing that starts loading first before anything else?\"; on labels, \"different ranges... 1m 3m 5m or something like that\". A busy screen in every room hid the room."
     }
   ],
   "active_scopes_to_avoid": [
