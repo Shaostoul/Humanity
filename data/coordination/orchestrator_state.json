@@ -587,8 +587,8 @@
     },
     {
       "date": "2026-12-23",
-      "decision": "OPEN: what the town hall's roof should be. It is a sedum roof by the look sedum_roof, a flat pattern of two colours that reads as camouflage paint. Proposed to the operator: a walkable rooftop park with small fruit trees in deep beds, shallow beds, benches, stairs and a lift, a railing over the map; not a forest. He has not answered; nothing is built until he does.",
-      "why": "He asked why the roof is this grass texture, and whether a lush forest there would help the air. By data/ship/air.ron the 1,744 m2 cover about 20 people's breathing of about 16,600 on a ring, which already has about 22 km2 of grass and trees; a metre of wet soil is about 1.6 t/m2 on a 0.25 m slab."
+      "decision": "The town hall's roof is thickly planted all over, with walkways and driveways for repair crews: \"I feel like we should just have dense vegetation throughout. With walkways/driveways for repair crews of course.\" It replaces the sedum look, a flat pattern of two colours that read as camouflage paint. Homesteads plans it (plants, soil depth, what carries it, frame cost, one picture for him first) after the first 56 homes and the floor map. Whether he means the whole ring as well was asked the same evening.",
+      "why": "He asked why the roof is this grass texture and what would realistically make sense there. For the air it changes nothing: the 1,744 m2 cover about 20 people's breathing of about 16,600 on a ring, whose plants already balance everybody's breath (ship-life-support.md 12.3). It is for the place, and because a flat roof inside a ring is floor that somebody paid for."
     }
   ],
   "active_scopes_to_avoid": [
