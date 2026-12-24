@@ -167,7 +167,7 @@ pub(crate) fn run(state: &mut EngineState) {
         if state.game_joined && close.at != state.construction_return_pos {
             crate::engine::move_check::declare(state, humanity_ship::moves::MoveDecl::Editor);
         }
-        state.camera.position = close.at;
+        state.put_eye(close.at);
         crate::engine::home_plot::reseat_floor(state);
         if close.held_back {
             state.gui_state.shell.pending_notices.push(
@@ -462,7 +462,7 @@ pub(crate) fn run(state: &mut EngineState) {
         state.gui_state.build.showroom_return_to_picker = false;
         state.controller.showroom_lock = false;
         state.camera.switch_mode(crate::renderer::camera::CameraMode::FirstPerson);
-        state.camera.position = state.showroom_return_pos;
+        state.put_eye(state.showroom_return_pos);
         if was_picker {
             state.gui_state.leave_world();
         }
@@ -516,7 +516,7 @@ pub(crate) fn run(state: &mut EngineState) {
         state
             .camera
             .switch_mode(crate::renderer::camera::CameraMode::FirstPerson);
-        state.camera.position = state.showroom_return_pos;
+        state.put_eye(state.showroom_return_pos);
         // (cursor re-grabbed by the per-frame reconciliation below)
     }
 

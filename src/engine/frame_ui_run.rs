@@ -275,7 +275,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
                 ctx,
                 &state.theme,
                 &state.screens.quads,
-                state.station_off,
+                &state.gui_state.world.home_frame,
                 &state.camera,
                 state.cursor_pos,
                 (win.width as f32, win.height as f32),
