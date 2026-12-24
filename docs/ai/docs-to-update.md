@@ -27,6 +27,14 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, HumanityOS finds its files whoever starts it (BUG-725, config-and-data-folders.md)
+
+What a person sees: started from the tray, at sign-in or from a shortcut, HumanityOS now has every level in Settings > Graphics
+and reads every file in its data folder, edits included. A choice in the settings is never replaced by itself: a level this
+version does not know is drawn as the usual one and stays chosen. Whoever had clothes, mirrors, shadows, bounced light or
+furniture detail lowered by v0.1598.0 or before chooses it once more. Out of date: nothing known; a line in the guides about
+modding that says to start the app from its own folder can go, if there is one.
+
 ### 2026-12-23, the page's tabs, the bell and the language button in the top bar
 
 What a person sees, with the four corners, in the app and on the website: pages that share a button (Profile and Wallet;

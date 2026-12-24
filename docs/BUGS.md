@@ -11544,7 +11544,36 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: `web/shared/shell.js` also asks whether the frame it is in is the chat box's.
 - **Held by**: `scripts/tests/top-bar-web.test.js` ("a visitor, whose chat has no Notices..."), `scripts/tests/chat-box-web.test.js` 6.
 
-## BUG-725: crawlers took about 8 GB a day from the git mirror, past the limits set for them (FIXED on the server 2026-12-23, 22:41)
+## BUG-725: started from the tray, HumanityOS ran without many of its files and saved lower settings over the person's (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by the orchestrator, in the operator's own logs of v0.1598.0, started with the tray's Play.
+- **What a person met**: Settings > Graphics offered one level each for mirror reflections, room light shadows, bounced light
+  and furniture detail. Clothes were drawn at 1K where the choice was 2K, and that 1K was then **saved over the choice**. The
+  privacy levels were down to one, the words of the call connection choice were gone, and trees, deaths and the languages used
+  the copies built into the program, so an edit to those files did nothing.
+- **Cause**: a program starts in the folder of whatever started it. The data folder is found from the exe's place, but hundreds of
+  readers open `data/...` from the working folder, so they worked only for a start from the app's own folder.
+- **Which starts it touched**:
+  - the start at sign-in, every time: Windows begins it in its system folder, Linux in the home folder, a Mac at the top of the disk;
+  - the tray's Play, a restart after a crash and the restart into an update, whenever the program before them had begun elsewhere;
+  - a shortcut with an empty "Start in", a terminal in another folder, and "Go back to the version before";
+  - **every start, a double-click too**, of a copy whose data is in the person's own folder (`%APPDATA%\HumanityOS\data`): the
+    working folder was the exe's, and the data was not beside it.
+- **Fix**, two parts:
+  - The base service and the game take the data folder's parent as their working folder as soon as they run, before anything reads a
+    file (`src/start_folder.rs`). Both logs say where they were started and where they work. The server (`--headless`), the
+    simulation runs and the command-line tools stay where they were started, since a path given to them is relative to it.
+  - **A choice is never replaced because its list does not hold it** (`src/config.rs` `kept_level`): the default level is drawn, and
+    the choice stays the person's. That covers a list that could not be read, a level a newer version saved before somebody went
+    back to the one before, and "How often" in Settings > Updates.
+- **Held by**: `a_start_from_another_folder_finds_every_file`, `a_choice_outlives_a_list_that_did_not_read` and
+  `each_start_works_where_its_data_is` (`src/start_folder/tests.rs`), the first two in a program of their own started in an empty
+  folder and seen red without the fix; and `just verify-start-folder`, which starts the real exe in an empty folder, on its own and
+  as the base service whose tray's Play starts the game, and once with its data in the person's own folder. On v0.1598.0 it was red
+  both ways in the empty folder: 11 to 13 files unread in each log, and all five of its graphics choices saved over.
+- **Not covered**: what was saved over before this version is not known to it and does not come back by itself.
+
+## BUG-726: crawlers took about 8 GB a day from the git mirror, past the limits set for them (FIXED on the server 2026-12-23, 22:41)
 
 - **Seen**: 8.5 GB under `/shaostoul` on 23 December and 27 GB the day before, against a monthly allowance the host suspends the server for using up.
 - **Cause**: the limits of BUG-169 and BUG-650 counted requests, not bytes, and plain commit pages and compares had none.
