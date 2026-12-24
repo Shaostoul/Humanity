@@ -125,7 +125,7 @@ fn a_blow_at_somebodys_home_takes_nothing() {
     s.play_by(&combat());
     let home = shipped().plots.iter().find(|p| p.id == "r0-32-0").unwrap();
     let (low, _) = home.aabb();
-    let pod = shipped().zones.iter().find(|z| z.id == "pod-r0-32-0").unwrap().origin_vec();
+    let pod = shipped().pod.as_ref().unwrap().under(home).origin_vec();
     let beside = |at: Vec3| [at, at + Vec3::X * 1.2];
     assert_eq!(strikes(&mut s, beside(in_the_mall((50.0, 30.0))), false, 11.0), Ok(true));
     assert_eq!(strikes(&mut s, beside(low + Vec3::new(3.0, 0.0, 3.0)), false, 11.0), Ok(false));

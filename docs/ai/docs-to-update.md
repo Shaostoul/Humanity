@@ -27,6 +27,13 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-24, a home's name and address count outward from Main Street (ship-homes-and-logistics.md section 10)
+
+What a person sees: the home across Main Street from 1 Street 17 is 3 Street 17, where it was 503. The two sides of Main Street take turns,
+so the numbers stay small near the middle and no address moves when more of the ring opens or the ring changes size. Which of the model houses
+stands on a plot goes by its name, so some homes across Main Street are other houses than before. Updated in the commits: the
+design documents, the website's map files and shared-building.md. Nothing known out of date in the guides or the Chinese.
+
 ### 2026-12-23, HumanityOS finds its files whoever starts it (BUG-725, config-and-data-folders.md)
 
 What a person sees: started from the tray, at sign-in or from a shortcut, HumanityOS now has every level in Settings > Graphics

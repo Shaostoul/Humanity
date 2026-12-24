@@ -8,7 +8,7 @@
 use glam::Vec3;
 
 use crate::build_frames::box_holds;
-use crate::ring_plots::{pod_zone_id, shared_cell_plot};
+use crate::ring_plots::shared_cell_plot;
 use crate::ship_structure::ShipStructure;
 
 /// The box of every home: its corner and its size.
@@ -18,13 +18,13 @@ pub struct Homes(Vec<(Vec3, Vec3)>);
 impl Homes {
     pub fn of(ship: &ShipStructure) -> Homes {
         let homes = ship.plots.iter().filter(|p| shared_cell_plot(&p.id).is_none());
+        // How far under a home its pod's floor is: the same under every one, though a ship builds only your own.
+        let down = ship.pod.as_ref().map_or(0.0, |pod| pod.at.1.min(0.0));
         Homes(
             homes
                 .map(|p| {
                     let (low, high) = p.aabb();
-                    let pod = pod_zone_id(&p.id);
-                    let foot = ship.zones.iter().find(|z| z.id == pod).map_or(low.y, |z| z.origin_vec().y.min(low.y));
-                    let low = Vec3::new(low.x, foot, low.z);
+                    let low = low + Vec3::Y * down;
                     (low, high - low)
                 })
                 .collect(),
@@ -62,7 +62,7 @@ mod tests {
             for at in [middle, middle + Vec3::Y * 3.0, low + Vec3::new(0.2, 0.0, 0.2), high - Vec3::new(0.2, high.y - low.y, 0.2)] {
                 assert!(homes.hold(at), "{at} is on {}", p.id);
             }
-            let pod = ship.zones.iter().find(|z| z.id == pod_zone_id(&p.id)).expect("every home has a room at the foot of its lift");
+            let pod = ship.pod.as_ref().expect("every home has a room at the foot of its lift").under(p);
             let foot = pod.origin_vec() + Vec3::new(4.0, 0.0, 4.0);
             assert!(foot.y < low.y - 10.0 && homes.hold(foot), "{foot} is under {}", p.id);
             for (out, d) in [(Vec3::NEG_X, low), (Vec3::X, high), (Vec3::NEG_Z, low), (Vec3::Z, high)] {
