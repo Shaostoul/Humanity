@@ -24,7 +24,7 @@ use crate::refining::Pace;
 pub const FILE: &str = "feedstock/forms.ron";
 /// DataStore key of the table (`Forms`).
 pub const BOOK_KEY: &str = "feedstock_forms";
-/// The recipe category the mill's recipes are in: its own kind on the Crafting page.
+/// The recipe category the mill's recipes are in: its own kind on the Workshop page.
 pub const CATEGORY: &str = "rolling";
 
 /// One metal, or what else a printer lays down: its beads, and the item each other form of it is.

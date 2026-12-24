@@ -625,7 +625,7 @@ dashboard), under its own heading (the widget's picture, "Your things", and a hi
 holds), the sections side by side, as many as fit at the layout's card width, in the order the
 file's `things` lists them, drawn by inventory.rs's own `section` with its own `before` and `after`
 (the item card, the garden and the mining windows). It shows even before the home's view is built,
-since the places come from the save. Avatar keeps You, Quests and the fleet, and Crafting. What opened Avatar at
+since the places come from the save. Avatar keeps You, Quests and the fleet, and Crafting (which went to the Workshop on 2026-12-24, section 11; Skills have its column). What opened Avatar at
 one of them opens this page there (`GuiState::go_your_home_at`: a stored chest's Open storage at
 `things/storage`, an asteroid on the Maps page at `things/mining`, the prefix keeping them apart
 from the dashboard's own Storage widget), scrolled to that section and outlined a moment. The
@@ -700,7 +700,7 @@ Life's. Life's Market (`GuiPage::Market`, `/market`) keeps the real listings and
 traded; a listing carries no Make an offer, since a trade moves game items and a real listing is not one (Message
 the seller stays). The page's place in Play became the Workshop's, and trading stands on Colony: section 11.
 
-## 11. The Workshop, and trading on Colony (planned 2026-12-24)
+## 11. The Workshop, and trading on Colony (rungs 1 and 2 built 2026-12-24)
 
 The operator, 2026-12-24 (relayed by the Desktop pages session, verbatim), once every page was listed and two
 of them were named Market:
@@ -725,13 +725,15 @@ Play's pages are then Avatar, Your home, Workshop, Colony.
 
 | Part | What it holds | From |
 |---|---|---|
-| **Your workshop** | the benches and machines of your home; the recipes; the recipe chosen, with its Craft button or its machine; what is under way | Avatar's Crafting column (`crafting.rs`) |
-| **The colony's laboratory** | the machines the ship shares, and what they make; today that is the dock's printer with the 21 vehicles and the tug, kept out of the first part | `printers.ron`, the machines no home places |
+| **Your workshop** | the benches and machines of your home; the recipes; the recipe chosen, with its Craft button or its machine; what is under way | Avatar's Crafting column (`crafting.rs`, whose parts the page's columns draw) |
+| **The colony's laboratory** | the machines the ship shares, and what they make; today that is the dock's printer with the 21 vehicles and the tug, kept out of the first part | the machines marked `shared` in `data/machines/catalog.ron` |
 | **Gear** (rung 3) | the loadout designer | [loadouts.md](loadouts.md) section 9 |
 
 Wide, a part stands in three columns: the benches, the recipes, the recipe chosen over what is under way.
-Pressing a bench shows its recipes alone. In a narrow window the columns are one at a time, with a button for each,
-as Avatar's are. `data/gui/workshop.ron` (planned) holds the parts, which machines each is for, and the least width of a column.
+Pressing a bench shows its recipes alone. Where only two fit (a phone held sideways) the bench is picked from a list
+over the recipes, and where one fits there is a button for each. `data/gui/workshop.json` holds the columns, their
+words and the least width of each; a machine is in one part or the other by its own `shared`, so no layout file
+lists them (checked against the code 2026-12-24: `src/gui/pages/workshop.rs`).
 
 A bench's line says whether your home has it, whether it has power, how many things it makes, and what it is
 doing when it works by itself. What a machine keeps in stock is still set on Your home, where the home's loops are.
@@ -779,6 +781,7 @@ most ten trades under way at once.
    redirect (the names rule).
 2. **The Workshop**, its first two parts, in the app and as an example on the website. Crafting leaves Avatar. The
    quests' steps and the guides that say where to craft are changed in the same landing or listed for the docs.
+   Built 2026-12-24.
 3. **Gear**: the designer's first cut, after the body as a host (loadouts.md rungs 1 and 2).
 4. **The laboratory's own projects**: things several people build together, each giving parts and work. The first
    is worth making when a second player can stand beside the first; its plan is written then, from what the yard's

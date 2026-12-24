@@ -465,7 +465,7 @@ const ASTEROID_CARD_LEAST: f32 = 170.0;
 /// The width is what is left of THIS Ui, which is its column since Inventory stands in columns
 /// (2026-12-19), and never more than the window from here to its right edge (the v0.687 bound,
 /// from when the place tree's Ui was as wide as its content). Chunked by the window alone, Your
-/// home's rows ran across The fleet and Crafting columns at 2560 wide, painting over them and
+/// home's rows ran across The fleet's and Crafting's columns at 2560 wide, painting over them and
 /// taking their clicks: a vertical ScrollArea does not clip sideways.
 fn cards_per_row(ui: &egui::Ui, card_w: f32, least: usize) -> usize {
     let on_screen = ui.ctx().content_rect().right() - ui.min_rect().left() - 24.0;
@@ -3045,10 +3045,6 @@ pub(crate) fn section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, id
         "vehicles" => vehicles_section(ui, theme, state, trees.force, acts),
         "fleet" => {
             fleet_section(ui, theme, state, trees.force);
-            true
-        }
-        "crafting" => {
-            super::crafting::draw_column(ui, theme, state, trees.force);
             true
         }
         _ => return false,

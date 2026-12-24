@@ -628,7 +628,7 @@ pub fn shared_build_refusal<'a>(bp: &Blueprint, data: &'a DataStore) -> Result<&
 ///
 /// THE ONE PATH every build takes (2026-10-05, BUG-153: moved out of the
 /// ConstructionSystem's tick unchanged, so a building ability, the Campfire,
-/// builds exactly as a piece placed from the Crafting page does). In order:
+/// builds exactly as a piece placed from the Workshop page does). In order:
 /// an unknown blueprint; a build to be kept by the server
 /// (`BuildRequest::shared_frame`) of a piece the server does not keep, or with
 /// nowhere to hand it to ([`shared_build_refusal`]); a piece built only
@@ -708,7 +708,7 @@ pub fn begin_build(world: &mut hecs::World, data: &DataStore, req: BuildRequest)
     let on_planet = req.site.is_some();
     // Aboard, the home's storage counts where a hand craft's does
     // (crafting::home_store): not for a guest, whose home is put away off
-    // this ship. The Crafting page's structures list counts the same way, so
+    // this ship. The Workshop page's structures list counts the same way, so
     // the list and the build agree (the review of BUG-147).
     let away = if on_planet { None } else { crate::crafting::home_store::HomeStore::here(data).not_here };
     let storage_counts = !on_planet && away.is_none();
@@ -1101,7 +1101,7 @@ mod tests {
 
     /// A GUEST BUILDS FROM WHAT THEY CARRY, as a guest crafts (the review of
     /// BUG-147). A guest's home is put away, off this ship, so its storage is
-    /// not in reach for a build aboard either: the Crafting page's structures
+    /// not in reach for a build aboard either: the Workshop page's structures
     /// list already counts it that way (`home_storage_here`), and the build
     /// must agree with the list. Refused with the reason, storage untouched;
     /// with the home back on this ship the same wall comes out of storage.

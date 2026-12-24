@@ -330,7 +330,7 @@ pub(crate) fn age_home_storage(
 /// Home storage for this tick (v0.737 for the automated machines; the build
 /// menu and, since BUG-147, hand crafts count it too): the organize-layer
 /// pool's counts by item, published as "home_stock" for the systems to count
-/// and draw on, and kept on the GUI for the Crafting page. A chest built on a
+/// and draw on, and kept on the GUI for the Workshop page. A chest built on a
 /// planet is left out: it is the player's, but what it holds is on that
 /// planet, not in the home. Returns the snapshot, for
 /// [`take_consumed_home_stock`] after the tick. On the sim's parts (engine/frame_sim.rs).

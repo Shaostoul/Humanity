@@ -103,9 +103,11 @@ pub mod coin_check;
 #[cfg(test)]
 mod coin_check_tests;
 pub mod crafting;
-/// The cooking card on the Crafting page: heat, time and doneness (cooking rung 1, 2026-11-21).
+/// The Workshop (2026-12-24): your home's benches and the colony's laboratory, one place to make things.
+pub mod workshop;
+/// The cooking card on the Workshop page: heat, time and doneness (cooking rung 1, 2026-11-21).
 pub mod cooking_panel;
-/// The preserving card on the Crafting page: drying and canning procedures (preserving rung 1, 2026-11-21).
+/// The preserving card on the Workshop page: drying and canning procedures (preserving rung 1, 2026-11-21).
 pub mod preserving_panel;
 /// The medbay's "Get treated" in the Avatar page's Status section (2026-11-21, botulism).
 pub mod medbay;

@@ -293,7 +293,7 @@ pub struct WorldArea {
     pub water_demand_lpm: f32,
     pub water_stored_l: f32,
     /// Tap-water items and litres per unit (data/containers/fluids.ron), so
-    /// the Crafting page counts what the tanks can supply (2026-09-26). Set by
+    /// the Workshop page counts what the tanks can supply (2026-09-26). Set by
     /// every load and reload of the registries (engine/registry_reload.rs `mirror`).
     pub tap_litres: std::collections::HashMap<String, f32>,
     /// Electric station types with no powered machine right now (2026-09-26).

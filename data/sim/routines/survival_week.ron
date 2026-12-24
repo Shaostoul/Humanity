@@ -14,7 +14,7 @@
 //   Accept   the Avatar page's Quests section's Accept on quest `what`
 //   View     a view on screen: "vitals" is the Avatar page's Status section
 //   Read     opening a guide: "library:<file stem>", or "how_to:<id>" on the How-to page
-//   Craft    the Crafting page's Craft on recipe `what`
+//   Craft    the Workshop page's Craft on recipe `what`
 //   Plant    the backpack's Plant on seed `what` (into a grow machine within reach)
 //   PlantTower  the Garden page's "Plant this tower" on tower design `what`: every empty slot
 //            whose seed the backpack holds

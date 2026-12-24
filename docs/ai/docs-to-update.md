@@ -27,6 +27,20 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-24, one place to make things: the Workshop (docs/design/top-menu-and-game-pages.md section 11)
+
+Play has a page called Workshop, in the app and as an example on the website (`/workshop`). Making things moved there
+from the Avatar page, which now has three columns: You, Quests and the fleet, and Skills. The Workshop has two parts,
+Your workshop (by hand, and a home's own benches) and The colony's laboratory (the big machines everyone shares, such
+as the dock's printer with the vehicles). Structures (walls, a campfire) are in Your workshop, among the recipes' kinds.
+
+- Then out of date: every guide that says "the Avatar page's Crafting section" (about 40 places in `docs/user/skills/`
+  and `docs/user/creating/`: `git grep -n "Crafting section" docs/user`), which is now "the Workshop page"; the
+  sources at their ends that name `src/gui/pages/crafting.rs` are still right. Then `node scripts/build-library.js`.
+- `data/gameplay/activities.json` and `docs/design/` name Avatar's Crafting in passing.
+- `data/i18n/zh/`: the Workshop's words (`workshop.*`, `nav.workshop`), the help topic `workshop` (it was `crafting`),
+  Avatar's topic and hints, and the quest steps that say where to craft.
+
 ### 2026-12-24, trading between players is on Colony; Play has no Market page (docs/design/top-menu-and-game-pages.md section 11)
 
 Two pages were called Market. Life's Market (real things) stays; Play's is gone from the app and the website

@@ -479,7 +479,7 @@ pub enum GuiPage {
     Websites,
     /// Avatar, you in the game, the page the Play button opens (2026-12-20; it was Play's one page
     /// from 2026-12-19, the game's hub from 2026-11-11): the world you will enter, the characters to
-    /// choose from and Enter the world, then the columns of You, Quests and the fleet, and Crafting
+    /// choose from and Enter the world, then the columns of You, Quests and the fleet, and Skills
     /// (the home's things are Your home's since 2026-12-20). It never goes into the world by
     /// itself. pages/avatar.rs.
     Avatar,
@@ -487,6 +487,9 @@ pub enum GuiPage {
     /// the mothership today: its power and your home's tie to it, the way to the Map, and spaces for
     /// its captain, crew and hangars. pages/colony.rs.
     Colony,
+    /// The Workshop (2026-12-24, top-menu-and-game-pages.md section 11): one place to make things, in two parts,
+    /// your home's benches and the machines the ship shares. pages/workshop.rs.
+    Workshop,
     YourHome, // Your home (companion play rung 1, 2026-11-28): the whole home under Play, with Your things (its storage, garden, mining and vehicles) since 2026-12-20. pages/your_home.rs.
     Menu, // The Menu page, every page in one list (docs/design/navigation-redesign.md section 4, 2026-11-30): pages/menu/.
     /// Dev, the developer tools tab (2026-10-20): a section_nav over Bugs,

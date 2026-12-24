@@ -1,7 +1,7 @@
 //! Placing a built piece in the world (2026-09-27): the ghost, the keys, the
 //! hint.
 //!
-//! Build on the Crafting page used to drop the piece 4 m ahead on the floor,
+//! Build on the Workshop page used to drop the piece 4 m ahead on the floor,
 //! unturned, with no preview, so walls only ran east-west and a roof could
 //! never go overhead. Now Build puts the blueprint IN HAND: the page closes,
 //! a see-through scaffold (the ghost) follows the crosshair, the Toggle roof
@@ -133,7 +133,7 @@ pub(crate) fn press_build(state: &mut EngineState) -> bool {
 /// 2. never twice in one spot: a piece or scaffold with its box stands there, or one is on its way
 ///    to the server (`SharedBuild::waiting_at`, Wave 1B's note on a quick double press);
 /// 3. too few materials: said where the player is looking, naming what is missing, instead of
-///    sending a build the ConstructionSystem refuses where only the Crafting page shows it
+///    sending a build the ConstructionSystem refuses where only the Workshop page shows it
 ///    (first-hour audit Friction 8, 2026-10-04);
 /// 4. the build request, kept by the server in the gate's frame or the player's own. Either way
 ///    the ConstructionSystem checks the spot and takes the materials; a shared one then waits in
@@ -1115,7 +1115,7 @@ mod tests {
     /// A BUILD SHORT OF MATERIALS IS REFUSED AT THE CROSSHAIR, BY NAME
     /// (first-hour audit 2026-10-04, Friction 8). Aboard, Interact with too
     /// few planks sent the build, the ConstructionSystem refused it, and the
-    /// reason showed only on the Crafting page, with raw item ids ("need 3x
+    /// reason showed only on the Workshop page, with raw item ids ("need 3x
     /// wood_plank_0 to build Wood Wall"): in the world nothing happened. Now
     /// the press is answered where the player looks, counted the way the build
     /// counts: 2 planks carried and 1 in storage are 3 short of a wall's 6

@@ -7,9 +7,9 @@
 //! `data/printing/printers.ron` says what each printer melts, how fast, and how big a part it has room
 //! for. The answers are ordinary [`Recipe`]s, put in the recipe registry beside the ones recipes.csv
 //! lists and the refinery's (`crate::refining`), so the crafting system, the time away, Your home and
-//! the Crafting page run and show them like any other. A mod adds a printable thing by adding an item.
+//! the Workshop page run and show them like any other. A mod adds a printable thing by adding an item.
 //!
-//! ONLY A MACHINE PRINTS. A print is `by_machine`: the Crafting page puts it on the printer's list
+//! ONLY A MACHINE PRINTS. A print is `by_machine`: the Workshop page puts it on the printer's list
 //! (`home_actions::Act::Order`) and nobody makes one by hand. It comes out a sound standard thing every
 //! time, never a better grade, so the hand crafts stay worth learning.
 //!
@@ -33,7 +33,7 @@ pub const MADE_FILE: &str = "printing/made_how.ron";
 /// DataStore keys of the two (`PrintBook`, `MadeHow`).
 pub const BOOK_KEY: &str = "print_book";
 pub const MADE_KEY: &str = "made_how";
-/// The recipe category every print is in: its own kind on the Crafting page.
+/// The recipe category every print is in: its own kind on the Workshop page.
 pub const CATEGORY: &str = "printing";
 /// How many grams of parts for the workbench are printed at a time.
 const PARTS_G: u32 = 500;

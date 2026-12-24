@@ -235,6 +235,7 @@ changed since it last read them. With nothing changed, it reads nothing.
 | `plants_visual.ron` | how the grown plants look | [plant.md](/library#plant) |
 | `gui/navigation.json` | the app's top menu | [top-menu.md](/library#top-menu) |
 | `gui/avatar.ron` | the Avatar page: which column each section stands in, and in what order (the page's Arrange button writes the same file) | |
+| `gui/workshop.json` | the Workshop page: its columns' order, and how narrow each may get | |
 | `gui/colony.json` | the Colony page: which widgets show, their order and pictures, and the card size | |
 | `market/order_currencies.json` | what a sell order between players can ask for | |
 | `gui/your_home.ron` | the Your home page: which widgets show, their order and pictures, which sections Your things holds, the tile and card sizes, each air reading's good range (with its source), and how far back the power, water and air graphs can go | [tuning-numbers.md](/library#tuning-numbers) |

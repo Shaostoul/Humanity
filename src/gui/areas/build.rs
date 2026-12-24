@@ -66,7 +66,7 @@ pub struct BuildArea {
     /// they grow together" check shown on the Home page.
     pub tower_compat: Vec<TowerCompat>,
     /// Buildable blueprints (data/blueprints/basic.ron), bridged from the
-    /// blueprint_registry for the Crafting page's Structures section
+    /// blueprint_registry for the Workshop page's Structures section
     /// (v0.746, closure ladder rung 2).
     pub blueprints: Vec<GuiBlueprint>,
     /// The blueprint in hand while placing (2026-09-27), None otherwise.

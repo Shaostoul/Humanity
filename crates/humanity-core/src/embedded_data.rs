@@ -51,7 +51,7 @@ pub const FLEET_LEDGER_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT
 pub const GLOSSARY_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/glossary.json"));
 // The How-to page's own words (2026-10-23, pages/how_to/words.rs), so a bare exe's page never
 // shows a bare key. The how-tos themselves are read from data/how_to/ (an index arrives with
-// increment 4, which is when the Crafting page needs one without a data folder).
+// increment 4, which is when the Workshop page needs one without a data folder).
 pub const HOW_TO_WORDS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/how_to/words.json"));
 // v0.199.0: Sol moved to the multi-system shape under data/star_systems/.
 // SOLAR_SYSTEM_JSON now points at the new file. See

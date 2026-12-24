@@ -671,7 +671,7 @@ pub struct GuiTradeGood {
 }
 
 /// A buildable structure blueprint for GUI display (v0.746, ladder rung 2):
-/// the Crafting page's Structures section renders these; Build sends the id
+/// the Workshop page's Structures section renders these; Build sends the id
 /// through pending_build -> the "build_request" channel -> ConstructionSystem.
 #[cfg(feature = "native")]
 #[derive(Debug, Clone)]
@@ -689,7 +689,7 @@ pub struct GuiBlueprint {
 }
 
 /// A blueprint picked up for placement (2026-09-27, `engine::build_place`):
-/// Build on the Crafting page puts it in hand, a see-through ghost follows
+/// Build on the Workshop page puts it in hand, a see-through ghost follows
 /// the crosshair, R turns it, E builds it there, Esc puts it down.
 #[cfg(feature = "native")]
 #[derive(Debug, Clone)]

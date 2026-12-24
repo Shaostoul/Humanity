@@ -856,7 +856,7 @@ fn walk_the_opening(mut game: Game, walk: &str, chest_at: (f32, f32)) {
     let said = game.until_past(2, 2, &format!("{walk}: planting the tower"));
     expect_step_notice(&game, &said, 3);
 
-    // 4. Craft a tool: I > Crafting > Carve Fishing Rod > Craft. A plank
+    // 4. Craft a tool: I > Workshop > Carve Fishing Rod > Craft. A plank
     //    and a wire from the Barn, at the workbench, 30 seconds.
     game.request("craft_request", "craft_fishing_rod");
     let said = game.until_past(3, 40, &format!("{walk}: carving the fishing rod"));
@@ -869,13 +869,13 @@ fn walk_the_opening(mut game: Game, walk: &str, chest_at: (f32, f32)) {
     let said = game.until_past(4, 30, &format!("{walk}: the drone's rock"));
     expect_step_notice(&game, &said, 5);
 
-    // 6. Get iron: Crafting > Refine Metallic Rock, at the home's refinery, which takes the rock from
+    // 6. Get iron: Workshop > Refine Metallic Rock, at the home's refinery, which takes the rock from
     //    home storage: 5 kg in half a minute, and nothing to burn (first-hour audit Friction 4).
     game.request("craft_request", "refine_metal");
     let said = game.until_past(5, 40, &format!("{walk}: refining the rock"));
     expect_step_notice(&game, &said, 6);
 
-    // 7. Build a chest: Crafting > Structures > Build, aim, then E. Eight
+    // 7. Build a chest: Workshop > Structures > Build, aim, then E. Eight
     //    planks from the Barn, placed in the workshop of this plot's home.
     {
         let origin = game.ship.home_plot().expect("the home stands on a plot").origin;
@@ -902,7 +902,7 @@ fn walk_the_opening(mut game: Game, walk: &str, chest_at: (f32, f32)) {
         game.notices(),
         vec![
             "Quest complete: First Steps. You received 6 kg Iron Beads and 30 Smelting and metallurgy XP.".to_string(),
-            "New quest: Toolsmith. Forge a hammer: I > Crafting > Craft Hammer > Craft.".to_string(),
+            "New quest: Toolsmith. Forge a hammer: I > Workshop > Craft Hammer > Craft.".to_string(),
         ],
         "{walk}: the end of the opening says what it gave and what comes next"
     );
@@ -1168,7 +1168,7 @@ fn every_step_of_every_shipped_quest_fits_the_hud_line() {
 /// recipes.csv, items.csv, the tower designs, the blueprints).
 ///
 /// Red, run with the tool step reading "Carve a Fishing Rod": "the opening's
-/// line \"Craft a tool: Esc > Crafting > Carve a Fishing Rod > Craft\" names
+/// line \"Craft a tool: Esc > Workshop > Carve a Fishing Rod > Craft\" names
 /// none of the recipes that make fishing_rod_0".
 ///
 /// EVERY START'S OPENING (2026-10-12, ship homes increment 6): each offered
@@ -1222,11 +1222,13 @@ fn every_step_of_the_opening_names_what_the_game_shows() {
     assert_eq!(kb.key_words(GameAction::MenuBack), "Esc", "Esc opens the menu");
     assert!(keys.contains("keys: \"{interact} (look at a target)\""), "the F1 list shows the interact key");
     assert_eq!(kb.key_words(GameAction::Interact), "E", "E opens what the player looks at");
-    // Crafting is the Avatar page's Crafting column since 2026-12-19 (a page of its own before, then
-    // the Avatar page's column the same day), placed by data/gui/avatar.ron: I opens Play.
-    let lay = crate::gui::pages::avatar::layout::parse(&String::from_utf8(read("gui/avatar.ron")).unwrap()).expect("avatar.ron reads");
-    let col = lay.column_of("crafting").expect("Play has a Crafting column");
-    assert_eq!(humanity_core::i18n::t_dyn(&lay.shown()[col].title), "Crafting", "and it reads Crafting, the word the steps name");
+    // Things are made on the Workshop page since 2026-12-24 (Avatar's Crafting column before): I opens Avatar, and
+    // the Workshop is one of Play's pages beside it.
+    let menu: serde_json::Value = serde_json::from_slice(&read("gui/navigation.json")).expect("the menu reads");
+    let play = menu["realms"]["list"].as_array().unwrap().iter().find(|r| r["id"] == "play").expect("the Play corner");
+    let shows = |page: &str| play["groups"].as_array().unwrap().iter().flat_map(|g| g["items"].as_array().unwrap()).any(|i| i == page || i["id"] == page);
+    assert!(shows("workshop") && shows("your_home"), "Play's pages: {play}");
+    assert_eq!((humanity_core::i18n::t("nav.workshop"), humanity_core::i18n::t("nav.your_home")), ("Workshop", "Your home"), "the words the steps name");
     let starts = Starts::load(&data_dir());
     let mut read_openings = Vec::new();
     for start in starts.offered() {
@@ -1302,7 +1304,7 @@ fn every_step_of_the_opening_names_what_the_game_shows() {
                     );
                 }
                 QuestObjective::Make { item_id, .. } => {
-                    has(t, "Crafting > ", "Avatar's Crafting column");
+                    has(t, "Workshop > ", "the page things are made on");
                     let mut makers = recipes.recipes_producing(item_id);
                     makers.extend(refined.iter().filter(|r| r.outputs.iter().any(|(id, _)| id == item_id)));
                     let named: Vec<&str> = makers.iter().map(|r| r.name.as_str()).filter(|n| t.contains(n)).collect();
@@ -1316,7 +1318,7 @@ fn every_step_of_the_opening_names_what_the_game_shows() {
                     assert!(t.contains("M-12") && belt.contains("name: \"Asteroid M-12\""), "the opening's line {t:?} names an asteroid of the belt");
                 }
                 QuestObjective::Build { blueprint_id } => {
-                    has(t, "Crafting > Structures", "the section");
+                    has(t, "Workshop > Structures", "the kind it is under");
                     has(t, "then E", "the key that builds it");
                     // The word is shown by key since the 2026-10-23 accessibility pass: the page draws
                     // t("crafting.structures"), and data/i18n/en.json says what that key reads.

@@ -3657,7 +3657,7 @@ The operator: "Can we not make all bindings rebindable in a human readable forma
 ### Avatar: you in the game, the page Play opens (2026-12-20; Play's one page from 2026-12-19; the game's hub since 2026-11-11)
 The operator, 2026-12-20: "What if we do play, avatar, and home at the play area? I want a few buttons, maybe 1 or 2 more but, I feel like we could do better." Play names the realm and its button, and the page it opens is Avatar (`GuiPage::Avatar`, page id `avatar`, the website's `/avatar`; `GuiPage::Play`, `pages/play.rs` (renamed), `data/gui/play.ron` (renamed) and `/play` went with no alias, the names rule). Everything below is the same page under its new name (docs/design/top-menu-and-game-pages.md section 10), except that the same day its Your home column (the home's standing and what needs you, its storage, garden, mining and vehicles) went to the Your home page's Your things (the next entry): Avatar is you, with three columns, You, Quests and the fleet, and Crafting.
 The operator, 2026-12-19: "How about instead of just a menu we actually move all of the data onto the play page? I'm sure it'd all fit quite nicely with how much optimizing we're doing. I have such a big TV that I use." Play in the top menu only ever opens this page (no press and hold, since 2026-11-11). On it: a title row (Collapse all, Expand all, Start collapsed, Arrange, Creative mode where the play mode allows it); a magenta banner with the world Enter the world goes into and who goes in, a button per character saved on this computer (which chooses them), Choose who and where (the full character picker) and Enter the world; then the columns of `data/gui/avatar.ron` (Notepad or Arrange): You (status, equipment, pack), Your home (how it stands and what needs you, the same drawing as the Your home page, a press opening that page at the part; then storage, the garden, mining, vehicles), Quests and the fleet (the quest cards, Available and Completed, the chain window; the fleet's stock), and Crafting (the recipe book). The Characters, Quests, Inventory and Crafting pages folded in and are gone; whatever opened one opens Play at its section (`GuiState::go_avatar_at`: I at Status, a chest's Store at storage, the Map's asteroid at mining, Get oriented at the quests), and where only one column fits, that column shows. Your home keeps its own page for what needs the whole width (docs/design/top-menu-and-game-pages.md section 9). The website's Play is `/avatar` (`web/pages/avatar.html`, `avatar-app.js`; `/inventory` until 2026-12-19), since 2026-12-19 a read-only example of this page (the operator: "We can do an example version on the web since people can't really play through the web."): the same columns and sections in the same tints, filled with what a new character of the default start sees (its needs, its kit weighed, its home's furniture and machines room by room, the home's storage, the garden, the asteroids, the Nova, the opening quest, the fleet's ledger) from `data/game_example.json`, which `scripts/gen-game-example.js` writes from the game's data (CI checks it is fresh), with Get the desktop app in the banner and the recipe book searchable. As many columns as fit, one at a time with a button each on a phone. The website's editable on-device items and equipment lists are gone: a person's real things are the Stuff page's. The home's storage was filled out the same day in the game's data, so every new character has it: dishes, cutlery, pots and pans, linens and a pantry in the kitchen, a Bedroom (the bed's linens, a wardrobe of spare clothes, the nightstand), the workshop's garden tools and cleaning cupboard, the bathroom's towels and toiletries (new items' masses: docs/reference/research/2026-12-19-home-items/README.md).
-- Native: `src/gui/pages/avatar.rs` (`draw`, `title_row`, `banner`, `column`, `section`, `next_pairing`, `choose`, `enter_world`), `src/gui/pages/avatar/layout.rs`, the sections in `inventory.rs` (`section`, `before`, `after`), `quests.rs` (`section`), `crafting.rs` (`draw_column`), `src/gui/history.rs` (`go_avatar_at`)
+- Native: `src/gui/pages/avatar.rs` (`draw`, `title_row`, `banner`, `column`, `section`, `next_pairing`, `choose`, `enter_world`), `src/gui/pages/avatar/layout.rs`, the sections in `inventory.rs` (`section`, `before`, `after`), `quests.rs` (`section`), `src/gui/history.rs` (`go_avatar_at`)
 - Data: `data/gui/avatar.ron`
 - Tests: `avatar_tests.rs` (`the_banner_and_every_section_draw_at_his_tv`, `opening_play_at_a_section_shows_its_column_where_one_fits`, `a_character_chosen_in_the_banner_is_who_goes_in`, `the_homes_things_are_on_your_home_not_avatar`, `a_window_shows_as_many_columns_as_fit`), `escape_menu_tests.rs` `play_only_opens_its_hub_and_the_hubs_button_enters`; snapshots `avatar`, `avatar_page`, `phone_avatar`
 
@@ -3824,10 +3824,9 @@ page folded in (its kind picker, the recipe list in two lines when narrow, the c
 the queue). The same day these columns became the Play page's, with Your home's and the quests'
 sections (the Play entry above).
 - Native: `src/gui/pages/inventory.rs` (`section`), `src/gui/pages/avatar/layout.rs`,
-  `src/gui/pages/crafting.rs` (`draw_column`), `src/gui/pages/fleet_ledger.rs` (`draw_stock`);
+  `src/gui/pages/fleet_ledger.rs` (`draw_stock`);
   data `data/gui/avatar.ron`
-- Website: the recipe book is the Avatar page's Crafting tab (`/crafting` until 2026-12-19, then a
-  tab of `/inventory`, which became `/play` the same day and `/avatar` on 2026-12-20), `web/pages/avatar.html`, `web/pages/crafting-app.js`
+- The recipe book left this page for the Workshop on 2026-12-24, in the app and on the website (its entry below).
 
 Every part in a tint section (2026-11-11, the operator: "Tighten it up. Bring in the RGB sections like we have elsewhere"): Status red, The fleet blue, Equipment yellow, You and your places green, Garden cyan, Mining magenta, Vehicles red, each still a fold. The status cards are compact (name and number on one line over a thin bar, up to four across: two short rows for eight vitals), the equipment slots are labelled cards with the worn thing's name or Empty (a click takes it off), and the item tiles are tighter (80 points, a 40-point picture). Words by key.
 - Native: `src/gui/pages/inventory.rs`, `src/gui/widgets/tint_section.rs` (`frame`, the section without a title of its own)
@@ -4769,9 +4768,23 @@ amounts decimal text (`dirDecimal`), never floats; encoder untouched, byte-lock 
 `scripts/group-object-kat.mjs`.
 - Web: `web/pages/market-app.js`, `web/pages/market.html`, `web/shared/canonical-cbor.js`
 
-### Crafting (the recipe book; a page of its own until 2026-12-19)
-Recipe browsing and crafting UI, the Avatar page's Crafting column since 2026-12-19 (see
-Inventory Page). A hand craft takes its inputs from the
+### The Workshop: one place to make things (2026-12-24)
+The operator, 2026-12-24: "For play, let's change the market to the laboratory. That'll make it less confusing.
+Or even the workshop that's in ever player home. We could have a communal lab for bigger projects too." A page of
+Play's in two parts. Your workshop: what a person makes by hand and what a home's benches and printers make. The
+colony's laboratory: the machines the ship shares (`shared` in the machines' file), today the dock's printer with
+the vehicles. Its columns: the benches, each with how many recipes it has and what it is doing (working, stopped and
+why, no power, not in your home); the recipes, narrowed by bench, by kind or by a word typed; and the recipe chosen,
+over what is under way. A phone shows one column at a time. The website's `/workshop` is an example of it, every
+recipe by bench.
+- Native: `src/gui/pages/workshop.rs` (`benches`, `standing`, `draw`), over `src/gui/pages/crafting.rs`
+- Data: `data/gui/workshop.json`, `data/machines/catalog.ron`, `data/crafting/categories.json`
+- Website: `web/pages/workshop.html`, `web/pages/workshop-app.js`
+- Tests: `workshop_tests.rs`; `src/engine/crossing_tests/workshop.rs` (in a real home with every recipe of the game: the same benches as the website, nothing out of its column); snapshots `workshop` (which draws `workshop_recipe`, `workshop_colony` and `workshop_phone` too)
+
+### Crafting (the recipe book, on the Workshop page)
+Recipe browsing and crafting UI (a page of its own until 2026-12-19, then Avatar's Crafting column until
+2026-12-24). A hand craft takes its inputs from the
 backpack first, then home storage, then the tanks for tap water, wherever the
 player is aboard with their own home on the ship (BUG-147, 2026-10-04): the
 Ingredients card shows each input's split ("3 in backpack + 40 in home
@@ -5962,7 +5975,7 @@ File watcher (notify) invalidates asset cache per frame.
 ### The registries live: save a data file, the running game reads it (hot reload rung 1, 2026-12-11)
 Every file the game's registries are read from (items, recipes, plants, skills, status effects, creatures, containers, quests, trade goods and the rest: whatever `load_data_registries` and `load_crafting_recipes` read, reported by the load itself) is read again about 300 ms after a save, on a worker thread (the load costs about 200 ms in a debug build, so the frame never waits; the first frame that finds it finished swaps it in). A saved file that does not read is refused: nothing is swapped, the game keeps what it had, and one toast and Settings > Data name the file, the line and why (BUG-675: one message a save, however many readers met it, `src/gui/unread_files.rs`). Settings > Data, "Live data files": how many files are watched, what the last reload did, "Reload data files now". The dev verb `{"reload_data":"1"}` and the MCP tool `game_reload_data` reload and answer. Design: `docs/design/hot-reload.md` section 2.
 - Native: `src/engine/registry_reload.rs` (+ `_tests.rs`), `crates/humanity-core/src/embedded_data.rs` (`reporting`, `LoadReport`, `settle_builtin_copies`), `crates/humanity-core/src/hot_reload/data_store.rs` (`absorb`), `src/engine/registries.rs` (`seed_registry_state`), `src/gui/pages/settings/data_reload.rs`, `src/engine/verbs.rs` (`ReloadData`), `src/engine/mcp/tools.rs` (`game_reload_data`)
-- Copies that follow: the Crafting page's recipes, quality grades and tap litres, the Inventory card (`GuiState.prefs.item_registry`, no longer its own items.csv parse), the Cheats page's species, the fleet's prices, the trading post's list (`registry_reload::mirror`)
+- Copies that follow: the Workshop page's recipes, quality grades and tap litres, the Inventory card (`GuiState.prefs.item_registry`, no longer its own items.csv parse), the Cheats page's species, the fleet's prices, the trading post's list (`registry_reload::mirror`)
 
 ### The home live, and AI watch: build the home by editing its files while you stand in it (hot reload rung 3, 2026-12-12)
 Saving the home's design (`data/homes/<kind>.ron`), the generated ship's shared places (`data/ship/shared_places.ron`; until 2026-12-18 the seed ship's file, deleted with it) or the household's machines (`data/machines/<file>.ron`, the ship machines it names and the machine catalog `data/machines/catalog.ron`) rebuilds the home in the running game where the player stands, about 300 ms after the save, with the build editor's own rebuild; a file that does not read, or a design that no longer fits its plot, is refused with its reason (toast, game.log) and the home stays as it was. Offline, where the data files are the home (the Dev play mode, or no home of the character's own); it waits while the build editor is open. The Dev page's AI watch card lets an AI session on this computer look at the game (the world without the interface, the player, the home, the logs, the frame costs) while it builds; off at every start. `just validate-data` reads every home file the same way with no game running. docs/design/live-building.md.
@@ -6949,7 +6962,7 @@ page's cooking card; the inventory card says how a dish came out; the `Cook` que
 Cook It Through. Design: docs/design/cooking.md; sources: docs/reference/findings/2026-11-21-cooking-safety-facts.md.
 - Native: `crates/humanity-systems/src/cooking.rs`, `crates/humanity-systems/src/food.rs` (`consume`), `crates/humanity-systems/src/crafting/mod.rs` (`deliver_goods`), `src/gui/pages/cooking_panel.rs`
 - Data: `data/food_system.ron` (`cooking_methods`, `food_classes`, `dishes`, `not_dishes`, `meal_quality_levels`), `data/gameplay/levels.json` (`cooking`), `data/quests/survival.ron` (`food_cook`), `data/how_to/food/cook_meat_to_a_safe_temperature.json`
-- Web: `scripts/gen-recipes-json.js` -> `data/recipes.json` (`dish`), `web/pages/crafting-app.js`
+- Web: `scripts/gen-recipes-json.js` -> `data/recipes.json` (`dish`), `web/pages/workshop-app.js`
 
 ### Preserving: drying and canning against spoilage (preserving rung 1, 2026-11-21)
 Drying and canning are procedures with right and wrong ways (food_system.ron `preserving`).
@@ -6967,12 +6980,12 @@ them from storage. A dried or canned food keeps on its own USDA
 profile's longer clock (dried apples six months, a jar a year); an eaten jar hands back its empty
 jar. Settings > Gameplay > Preserving: Simplified (the station picks the tested process; always
 safe), Guided (choose; told before the start how it will come out), Realistic (choose; the tested
-table only). The Crafting page's preserving card; the inventory card says how a preserved food came
+table only). The recipe book's preserving card; the inventory card says how a preserved food came
 out (never a safe-looking botulism jar); the `Preserve` quest objective; Dry It and Can It after Keep
 It. Design: docs/design/preserving.md; sources: docs/reference/findings/2026-11-21-preserving-safety-facts.md.
 - Native: `crates/humanity-systems/src/preserving.rs`, `crates/humanity-systems/src/food.rs` (`consume`, `freshness_of`), `crates/humanity-systems/src/crafting/mod.rs` (`deliver_goods`, tools kept at home), `src/gui/pages/preserving_panel.rs`, `crates/humanity-systems/src/illness.rs` (`harm`, by mode), `crates/humanity-systems/src/medbay.rs`, `src/engine/medbay.rs`, `src/gui/pages/medbay.rs`
 - Data: `data/food_system.ron` (`preserving`, five preserved profiles), `data/items.csv` (dried apples and carrots, three pint jars, the two canners), `data/medical/illnesses.ron` and `data/status_effects.csv` (`botulism`), `data/gameplay/levels.json` (`preserving`), `data/quests/survival.ron` (`food_keep_dry`, `food_keep_can`)
-- Web: `scripts/gen-recipes-json.js` -> `data/recipes.json` (`preserve`), `web/pages/crafting-app.js`
+- Web: `scripts/gen-recipes-json.js` -> `data/recipes.json` (`preserve`), `web/pages/workshop-app.js`
 
 ### Byproducts and Machine Output to Storage
 Recipes leave real byproducts at sourced ratios (slag, sawdust, bran, press
@@ -6989,7 +7002,7 @@ product is on hand (v0.1351.0).
 A work station's power role can carry `idle_watts` (data/machines/*.ron): it
 draws that until a craft runs at it and its full `watts` while one does. A
 manual craft at an electric station with no powered machine of its type is
-refused (notice, nothing spent) and the Crafting page says the station has no
+refused (notice, nothing spent) and the Workshop page says the station has no
 power (v0.1349.0).
 - Native: `crates/humanity-systems/src/crafting/mod.rs` (`station_unpowered`, the draw pass at the end of the tick), `src/engine/home_spawn.rs` (`MachineType`, `StationLoad`), `crates/humanity-ship/src/machines.rs`
 - Data: `data/machines/home.ron` (stove, oven, electronics bench, sewing machine)
@@ -6999,14 +7012,14 @@ A manual craft needs its hand tools in the backpack (data/crafting/tools.ron:
 rules by station and category, plus per-recipe lists); tools are not consumed
 but each craft wears one use off them, and they break at their items.csv
 durability. The inventory card shows "Uses left". Automated machines need no
-tools. The web Crafting page lists the same tools (v0.1348.0).
+tools. The website's recipe book lists the same tools (v0.1348.0).
 - Native: `crates/humanity-systems/src/crafting/tools.rs`, `crates/humanity-systems/src/crafting/mod.rs`, `crates/humanity-systems/src/inventory/mod.rs` (`wear_item`), `src/gui/pages/crafting.rs`
 - Data: `data/crafting/tools.ron`, `data/items.csv` (durability)
-- Web: `scripts/gen-recipes-json.js` -> `data/recipes.json`, `web/pages/crafting-app.js` (the Crafting tab of `web/pages/avatar.html` since 2026-12-19)
+- Web: `scripts/gen-recipes-json.js` -> `data/recipes.json`, `web/pages/workshop-app.js` (the website's Workshop since 2026-12-24)
 
 ### Tap Water and Water Vessels (fluids as litres)
 A recipe that needs a measure of tap water draws it from the home tanks when
-the backpack has none (the Crafting page counts the tanks too); a water
+the backpack has none (the Workshop page counts the tanks too); a water
 tank's walk-up card fills the empty bottles and jerrycans you carry and
 pours full ones back; drinking a bottle hands the empty back (v0.1347.0).
 - Native: `crates/humanity-systems/src/fluids.rs`, `crates/humanity-systems/src/crafting/mod.rs`, `crates/humanity-systems/src/food.rs`
@@ -7048,7 +7061,7 @@ Blueprint placement, snap-to-grid, timed building, material consumption. **Regis
 2026-09-25). Materials are real item ids (BUG-082, 2026-09-25: the catalog had named items that did not exist,
 so nothing could be built). Finished structures and scaffolds persist in the save. **A built structure is a
 workstation** when its blueprint lists `stations` (a Furnace works as a smelter and a kiln, a Crafting Table as
-a workbench), feeding the same recipe station gate the home's machines do; the Crafting page says "or build a
+a workbench), feeding the same recipe station gate the home's machines do; the Workshop page says "or build a
 Furnace" when a station is missing.
 
 **A built bed and chest do something (2026-09-27).** Looking at a finished structure within 5 m shows an
@@ -7123,7 +7136,7 @@ its parts, so it goes through an open doorway, and a scaffold in front hides wha
 aboard it stops at the home's own walls (`uses::ray_crosses_walls` against `wall_colliders`), so a chest in the next room
 cannot be opened or taken down through one.
 
-**Placing a built piece (2026-09-27).** Build on the Crafting page's Structures now puts the piece IN HAND
+**Placing a built piece (2026-09-27).** Build on the Workshop page's Structures now puts the piece IN HAND
 (`engine/build_place.rs`): the page closes and a half-dithered scaffold ghost follows the crosshair, on the floor
 point the look ray meets (1.5 to 8 m ahead, 4 m when looking level). The Toggle roof key (R) turns it a quarter,
 Interact (E) builds it where the ghost stands and keeps it in hand for the next one, Esc puts it down; the hint

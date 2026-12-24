@@ -32,7 +32,14 @@ impl Page {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, SCREEN)), events, ..Default::default() };
         let (theme, state) = (&self.theme, &mut self.state);
         let out = self.ctx.run_pass(input, |ctx| {
-            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_recipes(ui, theme, state, 600.0)));
+            let stations: Vec<String> = state.acting.craft_recipes.iter().map(|r| station_of(r).to_string()).collect();
+            let scope = Scope { stations: stations.iter().map(String::as_str).collect(), structures: true };
+            ctx.root_ui(|root| {
+                egui::CentralPanel::default().show(root, |ui| {
+                    ui.set_max_height(700.0);
+                    draw_recipes(ui, theme, state, &scope)
+                })
+            });
         });
         out.shapes
             .iter()

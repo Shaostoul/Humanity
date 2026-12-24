@@ -307,11 +307,13 @@
         "The Library is what you read; the How-to page is what you do, step by step."
       ]
     },
-    "crafting": {
-      "title": "Crafting",
+    "workshop": {
+      "title": "Workshop",
       "body": [
-        "Every recipe in the game, in Avatar's Crafting column (on the website too): what it takes, what it makes and where to make it. Pick a kind, then a recipe to see its details.",
-        "In the desktop app, you can make what you have the parts for: it joins the queue, which shows how far along each item is.",
+        "The Workshop is where you make things in the game. Two buttons at the top choose what it shows. <strong>Your workshop</strong> has what you make by hand and what the benches and printers in your home make. <strong>The colony's laboratory</strong> has the big machines everyone shares, for what no home can make, such as vehicles.",
+        "<strong>Benches</strong> lists the places where things are made, with how many recipes each has and what it is doing now. Press one to see only what it makes. <strong>Recipes</strong> is the list: pick a kind or type a word to find one, then press it. <strong>Making</strong> shows the recipe you pressed: what it takes, how much of that you have, and what comes out.",
+        "Press <strong>Craft</strong> to make it by hand. What only a machine can make goes on that machine's list instead. Both show below, with how far along each is. What a machine makes by itself to keep in stock is set on the Your home page.",
+        "The game runs in the desktop app only. On the website this page is an example, with every recipe to look up.",
         "<strong>A campfire</strong> takes 6 Raw Stone and 3 Wood Logs. In the desktop app, pick it under Structures and press <strong>Build</strong>, or use the Campfire ability. The game lets you build one only on a planet's open ground, never aboard the ship or under a roof. In the Normal play mode you never leave the ship; in the Dev play mode, with cheats switched on, Travel on the Cheats page takes you to a planet. While its logs burn it has flames, smoke, a few sparks and a warm light, hot air over it makes what is behind it waver, and it warms you more the closer you stand. When the logs are gone it goes out. Press the Use key (E) at it to put on a Wood Log from your pack; that lights it again too."
       ]
     },
@@ -326,9 +328,9 @@
       "title": "Avatar",
       "body": [
         "Avatar is you in the game, the first of Play's pages. Across the top: the world you will go into and who goes in, the characters saved on this computer (pick one for <strong>Enter the world</strong>), <strong>Choose who and where</strong> for the full character picker, and <strong>Enter the world</strong>. Pressing Play in the menu opens this page: it never starts the game by itself.",
-        "Below, in columns: <strong>You</strong> (how you are, what you wear and what you carry, and how much it weighs, then your skills: each one's stage in words, what it lets you do and what the next stage asks, and the abilities they unlock), <strong>Quests and the fleet</strong> (your quests step by step, then what the fleet has and what you used of it and gave it) and <strong>Crafting</strong>. Pick an item to see its details and what you can do with it. Your home's storage, garden, mining and vehicles are on the Your home page, under Your things.",
+        "Below, in columns: <strong>You</strong> (how you are, what you wear and what you carry, and how much it weighs), <strong>Quests and the fleet</strong> (your quests step by step, then what the fleet has and what you used of it and gave it) and <strong>Skills</strong> (each one's stage in words, what it lets you do and what the next stage asks, and the abilities they unlock). Making things is on the Workshop page. Pick an item to see its details and what you can do with it. Your home's storage, garden, mining and vehicles are on the Your home page, under Your things.",
         "Arrange moves a section to another column or hides it; the same choice is written in data/gui/avatar.ron, which Notepad can change. Collapse all, Expand all and Start collapsed open and close every section at once. A narrower window shows as many columns as fit, the rest under the first ones; a phone held upright shows one at a time, with a button per column.",
-        "This is the game. The things you own in real life go on the Stuff page. The game runs in the desktop app only; on the website this page is an example of it, a new character's Avatar page filled in from the game's own files, with the recipe book to look things up in."
+        "This is the game. The things you own in real life go on the Stuff page. The game runs in the desktop app only; on the website this page is an example of it, a new character's Avatar page filled in from the game's own files."
       ]
     },
     "your-home": {
@@ -595,11 +597,8 @@
       "people",
       "identity"
     ],
-    "/avatar": [
-      "avatar",
-      "crafting",
-      "quests"
-    ],
+    "/avatar": ["avatar", "quests"],
+    "/workshop": ["workshop"],
     "/profile": [
       "profile",
       "identity"

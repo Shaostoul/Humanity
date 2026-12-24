@@ -468,7 +468,7 @@
         category: "cpu",
         // What a page shows, gathered from the game world only on a frame that draws that page
         // (2026-10-30, docs/design/sim-frame-cost.md S1): the Garden on the Avatar page first
-        // (engine/garden_mirror.rs), and the skill rows on the Skills section and Avatar's Crafting column
+        // (engine/garden_mirror.rs), and the skill rows on Avatar's Skills section and the Workshop
         // (engine/skills_mirror.rs, 2026-11-21: only when the skills moved). Zero on a frame that
         // draws no such page. A page open on the main screen hides the world, and those frames are
         // not measured (frame_costs::discard_frame), so this row shows the cost when a wall screen
@@ -477,7 +477,7 @@
         locked: false,
         base_frac: 0.02,
         color: "chart_8",
-        note: "Gathering what an open page shows from the game world: the Garden on the Avatar page, the skills on the Skills section and Avatar's Crafting column. Paid only on a frame that draws that page; measured when a wall screen in view shows it (a page open on the main screen pauses these measurements).",
+        note: "Gathering what an open page shows from the game world: the Garden on the Avatar page, the skills on Avatar's Skills section and the Workshop. Paid only on a frame that draws that page; measured when a wall screen in view shows it (a page open on the main screen pauses these measurements).",
     ),
 
     // ── VRAM pie: tracked graphics-memory allocations ──

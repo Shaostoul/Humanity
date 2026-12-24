@@ -2389,7 +2389,7 @@
     "recipe": {
       "term": "Recipe",
       "category": "gaming",
-      "definition": "The instructions for making one item: which materials it consumes, what it produces, and any workbench or skill level required. The Avatar page's Crafting section shows what you have against what a recipe needs."
+      "definition": "The instructions for making one item: which materials it consumes, what it produces, and any workbench or skill level required. The Workshop page shows what you have against what a recipe needs."
     },
     "drone": {
       "term": "Drone",
