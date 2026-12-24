@@ -25,6 +25,9 @@ pub mod client_addr;
 pub mod ip_limit;
 // Doors by role, the reserved room and the sign-in puzzle (docs/design/flood-defense.md).
 pub mod flood;
+/// Who may be in the shared world, and the line for the rest (docs/design/flood-defense.md section 15).
+pub mod world_line;
+pub mod world_line_api;
 /// The onion door: Tor's onion service on a listener of its own, each circuit counted as its own
 /// address from the PROXY line Tor writes (2026-11-29, docs/admin/tor-onion-service.md).
 pub mod onion;
@@ -1144,6 +1147,11 @@ pub async fn run_relay() {
         tokio::spawn(crate::relay::handlers::attacks::run(state.clone()));
     }
 
+    // Who may be in the shared world, and the line for the rest (world_line.rs).
+    if game_enabled {
+        tokio::spawn(crate::relay::world_line::run(state.clone()));
+    }
+
     // Periodic save: every 30 seconds, persist GameWorld to SQLite so
     // player movement / interactions / game_time survive a relay restart.
     if game_enabled {
@@ -1558,6 +1566,7 @@ pub fn build_router(state: Arc<RelayState>) -> Router {
         .route("/api/members/count", get(api::get_member_count))
         .route("/api/members/{key}", get(api::get_member_by_key))
         .route("/api/server-info", get(api::get_server_info))
+        .route("/api/world-line", get(world_line_api::ask_again).post(world_line_api::stand).delete(world_line_api::leave))
         // Who runs this server and how long it keeps things, for the privacy page (2026-11-30).
         .route("/api/server-operator", get(server_operator::get_server_operator))
         // What it costs and what comes in, signed by its owner, for the Money part (2026-12-22).
