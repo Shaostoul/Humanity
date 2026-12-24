@@ -476,7 +476,9 @@
         { "name": "known_after_days", "label": "An account counts as known after (days; 0 = roles only)", "kind": "number", "required": false, "min": 0, "max": 3650, "hint": "30" },
         { "name": "attack_sign_ins_per_minute", "label": "Newcomer sign-ins a minute that start the defense", "kind": "number", "required": false, "min": 1, "max": 1000000, "hint": "300" },
         { "name": "puzzle_bits", "label": "Puzzle size at first (bits)", "kind": "number", "required": false, "min": 1, "max": 16, "hint": "12" },
-        { "name": "puzzle_max_bits", "label": "Largest puzzle (bits, at most 16)", "kind": "number", "required": false, "min": 1, "max": 16, "hint": "16" }
+        { "name": "puzzle_max_bits", "label": "Largest puzzle (bits, at most 16)", "kind": "number", "required": false, "min": 1, "max": 16, "hint": "16" },
+        { "name": "new_accounts_per_hour", "label": "New accounts an hour per address before the puzzle", "kind": "number", "required": false, "min": 0, "max": 1000, "hint": "5" },
+        { "name": "new_accounts_most_per_hour", "label": "New accounts an hour per address at the most", "kind": "number", "required": false, "min": 1, "max": 1000, "hint": "100" }
       ],
       "run": "here"
     },

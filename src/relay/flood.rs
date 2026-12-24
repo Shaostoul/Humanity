@@ -383,6 +383,11 @@ pub struct FloodSettings {
     pub puzzle_bits: u8,
     /// The most it ever needs (at most [`MAX_BITS_CAP`]).
     pub puzzle_max_bits: u8,
+    /// New accounts an hour one address makes before each further one needs the puzzle (handlers/sign_ups.rs,
+    /// 2026-12-24): a household or a small room. A school, or a phone company, has hundreds of people behind one address.
+    pub new_accounts_per_hour: u32,
+    /// The most new accounts one address makes in an hour, puzzle or not.
+    pub new_accounts_most_per_hour: u32,
     pub allowances: Allowances,
 }
 
@@ -397,6 +402,8 @@ impl Default for FloodSettings {
             attack_sign_ins_per_minute: 300,
             puzzle_bits: 12,
             puzzle_max_bits: MAX_BITS_CAP,
+            new_accounts_per_hour: 5,
+            new_accounts_most_per_hour: 100,
             allowances: Allowances::default(),
         }
     }
@@ -417,6 +424,9 @@ impl FloodSettings {
         s.attack_sign_ins_per_minute = s.attack_sign_ins_per_minute.clamp(1, LIMIT_MAX);
         s.puzzle_max_bits = s.puzzle_max_bits.clamp(1, MAX_BITS_CAP);
         s.puzzle_bits = s.puzzle_bits.clamp(1, s.puzzle_max_bits);
+        // At most 1,000: what an address made in the hour is kept one by one.
+        s.new_accounts_most_per_hour = s.new_accounts_most_per_hour.clamp(1, 1_000);
+        s.new_accounts_per_hour = s.new_accounts_per_hour.min(s.new_accounts_most_per_hour);
         for t in Tier::SETTABLE {
             let a = s.allowances.of(t);
             s.allowances.set(t, Allowance { sign_ins_per_minute: a.sign_ins_per_minute.min(LIMIT_MAX), messages_per_minute: a.messages_per_minute.min(LIMIT_MAX) });
@@ -1031,6 +1041,15 @@ impl Flood {
             live.counts.puzzles_asked += 1;
         }
         Gate::Go { tier, puzzle: bits }
+    }
+
+    /// The harder of the puzzle the gate asked (`gate`) and the one a new account from a busy address needs
+    /// (handlers/sign_ups.rs), counted when only the second asks.
+    pub fn harder(&self, gate: Option<u8>, new_account: Option<u8>) -> Option<u8> {
+        if gate.is_none() && new_account.is_some() {
+            self.live().counts.puzzles_asked += 1;
+        }
+        gate.max(new_account)
     }
 
     /// Seconds a key must wait for a sign-in, or None when it may sign in (0 = no limit).

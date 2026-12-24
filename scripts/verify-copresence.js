@@ -1227,7 +1227,7 @@ const GUEST_SECOND_SEED = "verify-copresence-plots-walker-two";
 // out again (a plot once given is held whether or not its holder stands in the world), until one
 // is given none. Each comes from an address of its own (`--forwarded-for`, FILL_NET.<n>): the
 // relay signs up at most five new accounts an hour from one address (src/relay/handlers/
-// sign_ups.rs NEW_ID_MAX_PER_IP), reading it from X-Forwarded-For as nginx writes it in front of
+// sign_ups.rs), reading it from X-Forwarded-For as nginx writes it in front of
 // the live relay, and the rig's two walkers and the game already share the one every socket
 // with no header has. FILL_MAX stops a ship that never fills.
 const FILL_NAME = "TestBotPlotsFill"; // the TestBot prefix keeps them off the member list
