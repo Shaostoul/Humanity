@@ -83,7 +83,8 @@ struct CameraUniforms {
     taa_hash: vec4<f32>,
     // THE SUNLINE (ship generator rung 3, 2026-12-19; renderer/camera.rs `ring_light`): row 0 = the
     // point of a ring's axis nearest the camera (render frame), w = 1 while the camera is inside a
-    // ring of the world ship; row 1 = the axis's direction. 80-fragment-shared.wgsl `key_light_dir`.
+    // ring of the world ship; row 1 = the axis's direction, w = 1 while the shadow views look along the
+    // ring's light and not the Sun's. 80-fragment-shared.wgsl `ring_up`.
     ring_light: array<vec4<f32>, 2>,
     // THE LAMPS' REACH (2026-12-22; renderer/light.rs `reach_rows`): one box round every scene
     // light's range, row 0 = its centre, w = 1 while it holds, row 1 = its half size. A fragment
@@ -118,6 +119,11 @@ struct CameraUniforms {
     // in the planet's frame (w: 1 while there are waves to read; which half of the movement layers is this frame's);
     // how much of the sea's steepness is in waves of each length.
     waves: array<vec4<f32>, 8>,
+    // WHOSE LIGHT A PLACE HAS near the world ship (2026-12-23, renderer/ring_shade.rs `RingLights`): row 0 = the key
+    // light on the other side of a ring's glass from the camera, rgb and how strong (sun_color and sun_direction.w
+    // are the camera's own side's); row 1 = what of the ship its own light is on: the deck's radius (0: no ring near),
+    // from where to where along the axis from ring_light's point, the hull's radius. 80-fragment-shared.wgsl `ring_up`.
+    ring_key: array<vec4<f32>, 2>,
 };
 
 struct ObjectUniforms {
@@ -668,12 +674,20 @@ fn sun_map_offset(world_pos: vec3<f32>, n_dot_l: f32, n: vec3<f32>) -> f32 {
 // home's inside is drawn) and folds this to the map alone everywhere else;
 // with no slab rows (a one-storey home) it is one compare. 85-room-gi.wgsl
 // holds the test, room_probes::sun_blocked_by_slabs its CPU twin.
+//
+// A place lit by the light on the other side of a ring's glass (80-fragment-shared.wgsl `stand_at`) has its floors
+// asked along ITS light, and no view: every one of them looks along the camera's side's.
+var<private> g_key_dir: vec3<f32>;
+var<private> g_unviewed: bool = false;
 fn sun_shadow_offset(world_pos: vec3<f32>, n_dot_l: f32, n: vec3<f32>) -> f32 {
     g_shadow_tint = vec3<f32>(1.0);
     if (HAS_SLAB_OCCLUSION && room_gi.header.atlas.w > 0u) {
-        if (slab_sun_blocked(world_pos, camera.sun_direction.xyz)) {
+        if (slab_sun_blocked(world_pos, select(camera.sun_direction.xyz, g_key_dir, g_unviewed))) {
             return 0.0;
         }
+    }
+    if (g_unviewed) {
+        return 1.0;
     }
     var vis = sun_map_offset(world_pos, n_dot_l, n);
     // THE NEAR SUN VIEW (2026-11-10, the shadow atlas): the people, furniture

@@ -186,7 +186,9 @@ fn lamps_in_air(p: vec3<f32>, look: vec3<f32>, uv: vec2<f32>, g: f32) -> vec3<f3
 // The Sun at `p`, or the Moon or a ring's sunline: how much of it gets there. In a room only as far as
 // the near view of its shadows reaches, for past it nobody knows what the walls keep out.
 fn sun_in_air(p: vec3<f32>, in_room: bool) -> vec3<f32> {
-    let light = camera.sun_color.rgb * camera.sun_direction.w;
+    // Whose light falls there: a ring's, or the Sun's.
+    stand_at(p);
+    let light = g_key.rgb * g_key.w;
     if (max(light.r, max(light.g, light.b)) <= 0.0) {
         return vec3<f32>(0.0);
     }

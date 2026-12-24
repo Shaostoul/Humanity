@@ -893,10 +893,10 @@ pub struct Renderer {
     /// frame by lib.rs from the live event pin/lifecycle; poked wholesale
     /// after the full uniform write, like every other pad.
     pub ocean_event_rows: [[f32; 4]; 14],
-    /// The sunline's two camera rows (ship generator rung 3, 2026-12-19; `CameraUniforms::
-    /// ring_light`): set each frame by engine/frame_sky_light.rs from `zone_view::ring_light`, all
-    /// zeros outside a ring of the world ship; stamped by `lit_uniform` into every pass it fills.
-    pub ring_light: [[f32; 4]; 2],
+    /// The sunline's camera rows, and whose light each place has (ship generator rung 3, 2026-12-19;
+    /// ring_shade.rs `RingLights`): set each frame by engine/frame_sky_light.rs from `zone_view::ring_light`, all
+    /// zeros far from the world ship; stamped by `lit_uniform` into every pass it fills.
+    pub ring_light: ring_shade::RingLights,
     /// The light in the shade on that ring's deck (renderer/ring_shade.rs, rung 3f), set beside
     /// `ring_light`; None far from every ring (from near outside one, the light of the ring you look into).
     pub ring_shade: Option<ring_shade::RingShade>,
@@ -1392,7 +1392,7 @@ impl Renderer {
                 lamp_reach: [[0.0; 4]; 2],
                 ring_shade: [[0.0; 4]; 3],
                 exposure: camera::exposure_row(1.0, 0.0),
-                cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], sea: [[0.0; 4]; 2], waves: [[0.0; 4]; 8],
+                cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], sea: [[0.0; 4]; 2], waves: [[0.0; 4]; 8], ring_key: [[0.0; 4]; 2],
             }),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC,
         });
@@ -2048,7 +2048,7 @@ impl Renderer {
             sea_state: 0.35,
             sea_crest_m: humanity_terrain::ocean_waves::MAX_WAVE_HEIGHT_M,
             ocean_event_rows: [[0.0; 4]; 14],
-            ring_light: [[0.0; 4]; 2],
+            ring_light: ring_shade::RingLights::default(),
             ring_shade: None,
             ring_ground: None,
             ring_shade_off: false,
@@ -2525,7 +2525,7 @@ impl Renderer {
         u.sun_direction = [sd[0], sd[1], sd[2], si];
         u.sun_color = [sc[0], sc[1], sc[2], 0.0];
         [u.true_sun, u.moonlight] = self.true_sun_rows();
-        u.ring_light = self.ring_light;
+        [u.ring_light, u.ring_key] = self.ring_light.rows;
         u.ring_shade = self.ring_shade_now().map_or([[0.0; 4]; 3], |s| s.rows());
         u.lamp_reach = self.lamp_reach;
         u

@@ -566,7 +566,7 @@ pub fn assign_lights(rooms: &[RoomBox], lights: &[RoomLight]) -> Vec<Vec<usize>>
 }
 
 /// The leading light as the probe update sees it: direction toward it, colour, and
-/// intensity, exactly `Renderer::cur_sun`.
+/// intensity, exactly `Renderer::near_light`.
 #[derive(Debug, Clone, Copy)]
 pub struct Sun {
     pub dir: Vec3,

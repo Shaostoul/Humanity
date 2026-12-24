@@ -1244,14 +1244,14 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         // below - see the BUG-060 note there for why the coefficients are
         // what they are and why NO sun-derived term may skip the shadow map.
         if (abs(material.params.w) > 0.5) {
-            let t19_sun = normalize(camera.sun_direction.xyz);
+            let t19_sun = normalize(body_sun_dir());
             let t19_lt = normalize(t19_sun + normal * 0.4);
             let t19_trans = pow(max(dot(view_dir, -t19_lt), 0.0), 1.6);
             let t19_backlit = max(-dot(normal, t19_sun), 0.0);
             let t19_day = clamp(body_sun().w * 0.4, 0.0, 1.0);
             let t19_shadow = sun_shadow(in.world_position, dot(normal, t19_sun));
             proc_emissive = proc_emissive
-                + albedo * camera.sun_color.rgb
+                + albedo * g_key.rgb
                     * (t19_trans * 0.15 + t19_backlit * 0.06)
                     * t19_day * t19_shadow;
         }
@@ -1471,7 +1471,7 @@ fn fs_surface(in: VertexOutput) -> FragOut {
             let ch_sl = dot(ch_strand, ch_strand);
             if (ch_sl > 1.0e-20) {
                 let ch_T = ch_strand * inverseSqrt(ch_sl);
-                let ch_L = normalize(camera.sun_direction.xyz);
+                let ch_L = normalize(body_sun_dir());
                 let ch_sin_i = clamp(dot(ch_L, ch_T), -1.0, 1.0);
                 let ch_sin_o = clamp(dot(view_dir, ch_T), -1.0, 1.0);
                 let ch_th = 0.5 * (asin(ch_sin_i) + asin(ch_sin_o));
@@ -1494,7 +1494,7 @@ fn fs_surface(in: VertexOutput) -> FragOut {
                 let ch_day = clamp(body_sun().w * 0.4, 0.0, 1.0);
                 let ch_shadow = sun_shadow(in.world_position, max(abs(dot(normal, ch_L)), 0.05));
                 let ch_cos_i = sqrt(max(1.0 - ch_sin_i * ch_sin_i, 0.0));
-                proc_emissive = proc_emissive + ch_spec * camera.sun_color.rgb * ch_cos_i * ch_day * ch_shadow;
+                proc_emissive = proc_emissive + ch_spec * g_key.rgb * ch_cos_i * ch_day * ch_shadow;
             }
         }
     }
@@ -1675,7 +1675,7 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         // Type 5: Ice -- blue-white tint, wrap lighting approx, crystalline noise
         let uv = triplanar_uv(in.world_position, normal);
         let crystal = voronoi(uv * 8.0);
-        let wrap = dot(normal, normalize(camera.sun_direction.xyz)) * 0.5 + 0.5; // wrap lighting for SSS
+        let wrap = dot(normal, normalize(body_sun_dir())) * 0.5 + 0.5; // wrap lighting for SSS
         albedo = mix(vec3<f32>(0.6, 0.8, 1.0), vec3<f32>(0.95, 0.98, 1.0), crystal) * (0.7 + wrap * 0.3);
         roughness = 0.1 + crystal * 0.2;
         metallic = 0.05;
@@ -2409,12 +2409,12 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
         // and shaded crowns glowed. Two of three is how a fix looks when it
         // is applied by search-and-edit instead of by enumerating the term's
         // every occurrence.
-        let cc_sun = normalize(camera.sun_direction.xyz);
+        let cc_sun = normalize(body_sun_dir());
         let cc_backlit = max(-dot(normal, cc_sun), 0.0);
         let cc_day = clamp(body_sun().w * 0.4, 0.0, 1.0);
         let cc_shadow = sun_shadow(in.world_position, dot(normal, cc_sun));
         proc_emissive = proc_emissive
-            + albedo * camera.sun_color.rgb
+            + albedo * g_key.rgb
                 * (cc_backlit * 0.30) * cc_day * cc_shadow * (0.3 + 0.7 * cc_ao);
     }
     if (material_type >= 21.5 && material_type < 22.5) {
@@ -2744,7 +2744,7 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
         // of sky luminance where a real backlit crown holds 10-50%. Venation,
         // mottle, pucker, wax and `micro` stay gated - those ARE detail.
         if (is_leaf) {
-            let sun_l = normalize(camera.sun_direction.xyz);
+            let sun_l = normalize(body_sun_dir());
             // BUG-060 (v0.1095): this lobe was SIGN-INVERTED - it computed
             // dot(V, L - N*d), which peaks FRONT-lit, the opposite of the
             // standard Barre-Brisebois transmission dot(V, -(L + N*d)) that
@@ -2762,7 +2762,7 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
             let leaf_sun_ndl = dot(normal, sun_l);
             let leaf_shadow = sun_shadow(in.world_position, leaf_sun_ndl);
             proc_emissive = proc_emissive
-                + albedo * camera.sun_color.rgb
+                + albedo * g_key.rgb
                     * (trans * 0.15 + backlit * 0.06) * leaf_sun_day * leaf_shadow;
         }
     } else if (material_type >= 22.5 && material_type < 23.5) {
@@ -2796,7 +2796,7 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
             // physical coefficient (1.05 supplied 73% of all grass luminance
             // and made dawn swards glow over dark ground - measured), and the
             // shadow map multiplied in so shaded blades do not transmit.
-            let sun_l = normalize(camera.sun_direction.xyz);
+            let sun_l = normalize(body_sun_dir());
             let lt = normalize(sun_l + normal * 0.4);
             let trans = pow(max(dot(view_dir, -lt), 0.0), 1.6);
             let backlit = max(-dot(normal, sun_l), 0.0);
@@ -2804,7 +2804,7 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
             let g_sun_ndl = dot(normal, sun_l);
             let g_shadow = sun_shadow(in.world_position, g_sun_ndl);
             proc_emissive = proc_emissive
-                + albedo * camera.sun_color.rgb
+                + albedo * g_key.rgb
                     * (trans * 0.15 + backlit * 0.06) * leaf_sun_day * g_shadow;
         }
     }

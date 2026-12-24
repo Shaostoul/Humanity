@@ -97,6 +97,8 @@ fn frag_prologue(in: VertexOutput) -> FragSetup {
     // zero for classic draws, the batched patch's translation + fade for
     // terrain-batch draws).
     g_inst_data = in.inst_data;
+    // Whose light falls here: the ship's own or the Sun's.
+    stand_at(in.world_position);
     // Screen-space derivatives of the world position, taken FIRST - before
     // the Bayer discard below or any non-uniform branch - so they are valid
     // wherever they are later consumed (v0.977: the ground textures rotate
@@ -283,17 +285,17 @@ const OWN_SKY_M: f32 = 200000.0;
 
 // Whether the sunlight on this fragment is held back.
 fn sun_held() -> bool {
-    let sun_i = select(camera.sun_direction.w, material.params2.w, is_sky_body());
+    let sun_i = select(g_key.w, material.params2.w, is_sky_body());
     return sun_shown(sun_i) < sun_i;
 }
 
-// Where the light on this fragment comes from: the leading light, or on a body in the sky (the Moon
-// itself) always the Sun.
+// Where the light on this fragment comes from: the key light of the place it stands in (`stand_at`), or on a
+// body in the sky (the Moon itself) always the Sun.
 fn body_sun_dir() -> vec3<f32> {
     if (is_sky_body()) {
         return true_sun();
     }
-    return camera.sun_direction.xyz;
+    return g_key_dir;
 }
 
 // The sun this fragment is lit by: rgb, w = strength (2.5 at full day).
@@ -301,7 +303,7 @@ fn body_sun() -> vec4<f32> {
     if (is_sky_body()) {
         return vec4<f32>(material.params2.rgb, sun_shown(material.params2.w) * g_shade.x);
     }
-    return vec4<f32>(camera.sun_color.rgb, sun_shown(camera.sun_direction.w) * g_shade.x);
+    return vec4<f32>(g_key.rgb, sun_shown(g_key.w) * g_shade.x);
 }
 
 // ── THE SUN ANOTHER BODY'S AIR AND CLOUDS ARE LIT BY (2026-10-21) ──
@@ -416,27 +418,62 @@ fn sun_corona(rd: vec3<f32>) -> vec3<f32> {
 // ── THE SUNLINE: THE KEY LIGHT FROM A RING'S AXIS (ship generator rung 3, 2026-12-19) ──
 // Inside a ring of the world ship the key light is the ship's own, lighting every point from the
 // ring's axis straight down its own up (data/ship/sunline.ron), so the far side overhead is lit like
-// the floor underfoot. camera.ring_light row 0 = the axis point nearest the camera (w = 1: on), row
-// 1 = the axis's direction (engine/zone_view.rs `ring_light`). Elsewhere (w = 0) the one direction
-// camera.sun_direction carries, as always. Within a few hundred metres of the camera the two agree
-// to a few degrees, which is why the shadows (one direction a view) and the classes that light
-// themselves take camera.sun_direction; this is what the far side needs.
+// the floor underfoot. camera.ring_light row 0 = the axis point nearest the camera, row 1 = the axis's
+// direction (engine/zone_view.rs `ring_light`).
+//
+// WHOSE LIGHT A PLACE HAS is asked of the place, never of the camera (2026-12-23, BUG-726). It was the
+// camera's: looked into from outside, a ring was lit by the Sun straight through its hull, as day at the
+// ship's midnight, and it changed as you passed the glass. camera.sun_color and sun_direction are the key
+// light where the camera is, camera.ring_key row 0 the one on the other side of the glass. The shadow views
+// (one direction a view) look along the ring's from a little before you are in it (camera.ring_light[1].w).
 // (The lamps' slices, renderer/lamp_slabs.rs: how many a side, and how many numbers of 32 lamps each.)
 const LAMP_SLABS: u32 = 64u;
 const LAMP_WORDS: u32 = 8u;
-fn key_light_dir(p: vec3<f32>) -> vec3<f32> {
-    let axis = camera.ring_light[0];
-    if (axis.w < 0.5) {
-        return camera.sun_direction.xyz;
+// Straight toward the axis of the ring `p` stands in, and w = 1; w = 0 where the ship's own light is not: outside
+// it, and under its deck seen from outside. (From inside the hull bounds it: the rooms under the deck are the ring's.)
+fn ring_up(p: vec3<f32>) -> vec4<f32> {
+    let ring = camera.ring_key[1];
+    if (ring.x < 1.0) {
+        return vec4<f32>(0.0);
     }
     let along = normalize(camera.ring_light[1].xyz);
-    let to_axis = axis.xyz - p;
-    let up = to_axis - along * dot(to_axis, along);
-    let len = length(up);
-    if (len < 1.0e-3) {
-        return camera.sun_direction.xyz;
+    let to_axis = camera.ring_light[0].xyz - p;
+    let t = -dot(to_axis, along);
+    let up = to_axis + along * t;
+    let r = length(up);
+    let out = select(ring.x + min(0.3 + 0.002 * length(p - camera.view_pos.xyz), 4.0), ring.w, camera.ring_light[0].w > 0.5);
+    if (t < ring.y || t > ring.z || r > out) {
+        return vec4<f32>(0.0);
     }
-    return up / len;
+    if (r < 1.0e-3) {
+        return vec4<f32>(normalize(camera.sun_direction.xyz), 1.0);
+    }
+    return vec4<f32>(up / r, 1.0);
+}
+// The way to it from `p`: straight up from a ring's deck, else the one way to the Sun or the Moon.
+fn key_light_dir(p: vec3<f32>) -> vec3<f32> {
+    let up = ring_up(p);
+    if (up.w > 0.5) {
+        return up.xyz;
+    }
+    if (camera.ring_light[0].w > 0.5) {
+        return camera.true_sun.xyz;
+    }
+    return camera.sun_direction.xyz;
+}
+// The key light at `p`: rgb, w how strong.
+fn key_light(p: vec3<f32>) -> vec4<f32> {
+    if ((ring_up(p).w > 0.5) != (camera.ring_light[0].w > 0.5)) {
+        return camera.ring_key[0];
+    }
+    return vec4<f32>(camera.sun_color.rgb, camera.sun_direction.w);
+}
+// Ask it all once for this fragment, or this place in the air, before anything about the key light is asked.
+var<private> g_key: vec4<f32>;
+fn stand_at(p: vec3<f32>) {
+    g_key = key_light(p);
+    g_key_dir = key_light_dir(p);
+    g_unviewed = (ring_up(p).w > 0.5) != (camera.ring_light[1].w > 0.5);
 }
 
 // ── THE LIGHT IN THE SHADE ON A RING'S DECK (ship generator rung 3f, 2026-12-22) ──
@@ -743,7 +780,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     // The key light's direction HERE: the Sun's one direction, or inside a ring of the world ship
     // this fragment's own up from the ring's axis (key_light_dir above). A body in the sky takes the Sun
     // itself, whoever leads here: the Moon does not light the Moon.
-    let key_dir = select(key_light_dir(in.world_position), true_sun(), is_sky_body());
+    let key_dir = body_sun_dir();
     let sun_ndl = dot(normal, normalize(key_dir));
     // Where its shade is looked up: itself, but for the ring's floor (g_floor_lift above) and what takes
     // light in past the edge of its own shade (g_soft_out, 88-surface-finishes.wgsl).

@@ -967,6 +967,7 @@ impl Renderer {
         // (room_probes::Residency::begin_frame, "THE REUSE SWITCH").
         let reuse = humanity_core::reuse::enabled();
         let deck = self.ring_shade.filter(|_| !self.ring_shade_off);
+        let near_light = self.near_light();
         let gi = &mut self.room_gi;
         let step = if on && near {
             gi.residency.begin_frame(reuse);
@@ -1153,7 +1154,7 @@ impl Renderer {
         let rot = ray_rotation(gi.frame);
         gi.frame = gi.frame.wrapping_add(1);
         let [blocks, things] = gi.blocks.params(gi.frame);
-        let (sd, sc, si) = self.cur_sun;
+        let (sd, sc, si) = near_light;
         let sun_dir = Vec3::from(sd).normalize_or_zero();
         let up = sky_up.unwrap_or(Vec3::Y).normalize_or_zero();
         let params = GiParamsGpu {

@@ -149,8 +149,9 @@ pub(crate) fn run(state: &mut EngineState, sun_rel_earth_m: glam::DVec3, moon_re
     // Inside a ring of the world ship the floor faces the axis all the way round, so lit by the
     // Sun's one direction the far side overhead faced away and drew black. So there the key light is the ship's own: data/ship/sunline.ron at the hour
     // a person reads aboard (on a 24-hour dial, as the HUD's day and night are), from the ring's
-    // axis. Its direction at the camera (the ring's up there) is the one the shadows and every
-    // single-direction user take; the shader points it at each fragment's own up from the axis
+    // axis, whichever side of the glass the camera is on (ring_shade::RingLights): each place takes the light of
+    // where it stands. Its direction at the camera (the ring's up there) is the one the shadows and every
+    // single-direction user take inside; the shader points it at each fragment's own up from the axis
     // rows (zone_view::ring_light). The construction editor's own sun still wins while it is on.
     let hour = state
         .gui_state
@@ -160,19 +161,22 @@ pub(crate) fn run(state: &mut EngineState, sun_rel_earth_m: glam::DVec3, moon_re
         .map(|t| t.local_hour.unwrap_or(t.hour) * 24.0 / t.hours_per_day.max(1) as f32)
         .unwrap_or(12.0);
     let ring = if construction_sun { None } else { crate::engine::zone_view::ring_light(state, hour) };
-    gpu!(state).renderer.ring_light = ring.map(|r| r.rows).unwrap_or([[0.0; 4]; 2]);
+    let lit = |strength: f32| if gi { strength } else { 0.0 };
+    let own = ring.map(|r| (r.up_at_camera.to_array(), r.light.colour, lit(crate::renderer::light::units(r.light.lux, r.light.colour))));
+    gpu!(state).renderer.ring_light = ring.zip(own).map_or_else(Default::default, |(r, own)| {
+        crate::renderer::ring_shade::RingLights::new(&r.place, own, (sky_light.0.to_array(), sky_light.1, lit(sky_light.2)))
+    });
     // The shade on its deck, lit by the ground and the far side (rung 3f, renderer/ring_shade.rs),
     // with the lighting switched off as the sunline is.
     let eye = state.camera.effective_position();
-    // From outside a ring only that light is its own; the Sun stays the key light, and nothing is
-    // measured round an eye that stands on no deck.
+    // Nothing of the ground is measured round an eye that stands on no deck.
     let inside = ring.filter(|r| r.inside);
     let ground = inside.filter(|_| gi).and_then(|r| crate::engine::far_plots::ground_squares(&mut state.zone_view.far, r.at, eye));
     gpu!(state).renderer.ring_shade = ring.filter(|_| gi).map(|r| r.shade);
     gpu!(state).renderer.ring_ground = ground;
     // On a world's ground: which way is up there and how high the camera is, for how much of the sky each
     // place sees (renderer/open_sky.rs).
-    let height = state.gui_state.world.surface_altitude_m.filter(|_| gi && ring.is_none() && state.frame_lock_body.is_some());
+    let height = state.gui_state.world.surface_altitude_m.filter(|_| gi && inside.is_none() && state.frame_lock_body.is_some());
     gpu!(state).renderer.open_ground = height.map(|eye_m| crate::renderer::open_sky::OpenGround {
         up: humanity_ship::station::to_hull(state.station_ride, state.station_world_rot, up_world).normalize_or_zero().as_vec3(),
         eye_m,

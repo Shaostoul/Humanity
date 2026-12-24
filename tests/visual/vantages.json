@@ -1315,6 +1315,50 @@
       }
     },
     {
+      "id": "ring-from-outside-night",
+      "desc": "From outside, off the bow and below it, looking in through the glass at the first ring in the ship's night.",
+      "expect": "The ring dark inside, with the dots of its street lamps and lit windows; the hull itself as the Sun has it.",
+      "_why": "The operator, 2026-12-23: \"You can you make out how the lighting is weird between the real sun vs what the ship is showing?\" (BUG-726). Until then the Sun lit the floors straight through the hull while the camera was outside.",
+      "regressions": [
+        "the floor lit by the Sun at the ship's night, or dark at its noon",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "time": 9.1667,
+        "pose": "-7600,-314,2600,1.286,0.273"
+      },
+      "showcase": {
+        "clouds": "1",
+        "cloud_cover": "0.35",
+        "weather": "clear",
+        "hud": "0"
+      },
+      "settle_s": 12
+    },
+    {
+      "id": "ring-from-outside-noon",
+      "desc": "The same place at the ship's noon.",
+      "expect": "The whole floor of the ring green and evenly lit by the ship's own light, the far side as the near; the hull itself as the Sun has it.",
+      "_why": "The operator, 2026-12-23: \"You can you make out how the lighting is weird between the real sun vs what the ship is showing?\" (BUG-726). Until then the Sun lit the floors straight through the hull while the camera was outside.",
+      "regressions": [
+        "the floor lit by the Sun at the ship's night, or dark at its noon",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "time": 20.15,
+        "pose": "-7600,-314,2600,1.286,0.273"
+      },
+      "showcase": {
+        "clouds": "1",
+        "cloud_cover": "0.35",
+        "weather": "clear",
+        "hud": "0"
+      },
+      "settle_s": 12
+    },
+    {
       "id": "home-held-light-night",
       "desc": "The warm greenhouse at 00:00 station time with the light you carry on; photographed again with it off.",
       "expect": "A round beam in the middle of the view, brightest at its centre, the plants in it throwing sharp shadows on what stands behind them, and the room round it a little lighter by what comes back. Without it the middle of the view is dark.",

@@ -165,9 +165,9 @@ pub struct CameraUniforms {
     /// stamps it.
     pub taa_hash: [f32; 4],
     /// THE SUNLINE (ship generator rung 3, 2026-12-19): row 0 = the point of a ring's axis nearest
-    /// the camera, the render frame, w = 1 while the camera is inside a ring of the world ship (0:
-    /// the Sun lights as everywhere else); row 1 = the axis's direction. The shader points the key
-    /// light at each fragment's own up from it (80-fragment-shared.wgsl `key_light_dir`). The camera
+    /// the camera, the render frame, w = 1 while the camera is inside a ring of the world ship; row 1 =
+    /// the axis's direction, w = 1 while the shadow views look along the ring's light. The shader points the key
+    /// light at each fragment's own up from it (80-fragment-shared.wgsl `ring_up`). The camera
     /// fills zeros; `Renderer::lit_uniform` stamps `Renderer::ring_light`.
     pub ring_light: [[f32; 4]; 2],
     /// THE LAMPS' REACH (2026-12-22): one box round every scene light's range (`light::reach_rows`):
@@ -202,6 +202,11 @@ pub struct CameraUniforms {
     /// squares of water, the sheet they lie on (row 4's w: 1 while there are waves to read; row 5's: which half of the
     /// movement layers is this frame's), and how much of the sea's steepness is in waves of each length.
     pub waves: [[f32; 4]; 8],
+    /// WHOSE LIGHT A PLACE HAS near the world ship (2026-12-23, `ring_shade::RingLights`): row 0 = the key light on
+    /// the other side of a ring's glass from the camera, rgb and how strong; row 1 = the deck's radius (0: no ring
+    /// near), from where to where along the axis its own light is, the hull's radius. The camera fills zeros;
+    /// `Renderer::lit_uniform` stamps it.
+    pub ring_key: [[f32; 4]; 2],
 }
 
 /// `CameraUniforms::exposure` for an exposure of `x`, with a white surface in full sun held to `sunlit`.
@@ -813,6 +818,7 @@ impl Camera {
             relief: self.relief,
             sea: self.sea.map(|s| s.rows(self.drawn_from().as_dvec3())).unwrap_or_default(),
             waves: self.waves,
+            ring_key: [[0.0; 4]; 2],
         }
     }
 
@@ -2063,8 +2069,8 @@ mod uniform_layout_tests {
         // the hashed-alpha row (16, rung 1b); + the sunline's two rows (32, 2026-12-19); + the
         // lamps' reach (32, 2026-12-22); + the ring's shade (48, 2026-12-22); + the exposure (16,
         // 2026-12-22); + the wet ground and the snow (48, 2026-12-22); + the raised surfaces (48, 2026-12-23);
-        // + the sea (32, 2026-12-23) and its waves (128, 2026-12-23).
-        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16 + 32 + 32 + 48 + 16 + 48 + 48 + 32 + 128);
+        // + the sea (32, 2026-12-23) and its waves (128, 2026-12-23); + whose light a place has (32, 2026-12-23).
+        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16 + 32 + 32 + 48 + 16 + 48 + 48 + 32 + 128 + 32);
     }
 }
 

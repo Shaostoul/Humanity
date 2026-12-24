@@ -11558,3 +11558,22 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Cause**: the box is told by `?box=1` in its address, and a visitor's chat goes on to `/chat/read`, which has none.
 - **Fix**: `web/shared/shell.js` also asks whether the frame it is in is the chat box's.
 - **Held by**: `scripts/tests/top-bar-web.test.js` ("a visitor, whose chat has no Notices..."), `scripts/tests/chat-box-web.test.js` 6.
+
+## BUG-726: seen from outside, a ring was lit by the Sun through its hull (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by the operator, in a video of v0.1598.0, flying out of the ship and back: "You can you make out how the lighting
+  is weird between the real sun vs what the ship is showing?" and "I think the problem is the hull/glass is blocking the light
+  from getting inside".
+- **What a person saw**: looking in at the bow, the homes and gardens of the rings bright green on one half and black on the
+  other, at the ship's midnight, with the line between them running straight along the ring. Inside, a moment later, night.
+  The disc at the stern was black, like a hole.
+- **Cause**: the picture had one key light, the camera's: the sunline while the camera was inside a ring, the Sun while it was not.
+  From outside, the Sun lit the rings' floors by the way they face alone, through 20 m of steel deck and hull. The light in the
+  shade reached one ring only, never the second or the disc.
+- **Fix**: both lights are told to every surface, and each takes the one of the place it stands in
+  (`renderer/ring_shade.rs` `RingLights`, 80-fragment-shared.wgsl `ring_up`, `key_light`, `stand_at`). The ship's own light
+  goes from the first ring to the disc's face. The shadow views look along it from 120 m before the glass.
+- **Held by**: `renderer/ring_shade_tests.rs`, the shader's own functions run on the graphics card from inside, just outside and
+  7.8 km off: seen red with every place given the camera's light.
+- **Not covered**: real sunlight coming in through the open bow, which falls on part of the floor by day. It is the next step
+  (docs/design/ship-generator.md section 9, rung 3f).

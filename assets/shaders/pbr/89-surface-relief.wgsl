@@ -37,7 +37,7 @@ fn sight_at(p: vec3<f32>, flat_n: vec3<f32>, v: vec3<f32>, footprint: f32, frag_
     if (taa_hashed()) {
         chance = taa_hash_threshold(frag_xy);
     }
-    let l = select(key_light_dir(p), true_sun(), is_sky_body());
+    let l = body_sun_dir();
     return Sight(flat_n, v, normalize(l), length(camera.view_pos.xyz - p), footprint, clamp(chance, 0.05, 1.0));
 }
 

@@ -59,14 +59,70 @@ impl GroundSquares {
     }
 }
 
+/// WHERE THE SHIP'S OWN LIGHT IS (2026-12-23, BUG-726): its rings from the first one's fore end to the
+/// disc at the stern, over their floor, from the axis outward. `engine::zone_view::ring_light` works
+/// it out each frame.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RingPlace {
+    /// The point of the axis nearest the camera, and the axis's direction, in the render frame.
+    pub axis: Vec3,
+    pub along: Vec3,
+    pub floor_radius_m: f32,
+    pub hull_radius_m: f32,
+    /// From where to where along the axis from `axis`, metres.
+    pub ends_m: [f32; 2],
+    /// Whether the camera is in one of the rings.
+    pub inside: bool,
+    /// Whether the shadow views look along the ring's light: from in it, and from a little before its glass.
+    pub viewed: bool,
+}
+
+/// A key light: the way to it, its colour, how strong.
+pub type KeyLight = ([f32; 3], [f32; 3], f32);
+
+/// WHOSE LIGHT EACH PLACE HAS (`Renderer::ring_light`). Near the world ship two key lights are there at
+/// once, the ship's own in its rings and the Sun or the Moon outside, and a surface takes the one of the
+/// place it stands in (80-fragment-shared.wgsl `stand_at`), so a ring looks the same from both sides of its glass.
+/// `Renderer::cur_sun` is the light where the camera is.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct RingLights {
+    /// `CameraUniforms::ring_light` and `CameraUniforms::ring_key`; zeros far from the world ship.
+    pub rows: [[[f32; 4]; 2]; 2],
+    /// The ring's light while the shadow views look along it.
+    pub near: Option<KeyLight>,
+}
+
+impl RingLights {
+    /// `own` is the ring's light at the camera, `outside` the one outside.
+    pub fn new(place: &RingPlace, own: KeyLight, outside: KeyLight) -> Self {
+        let (_, c, i) = if place.inside { outside } else { own };
+        let flag = |b: bool| if b { 1.0 } else { 0.0 };
+        let [from, to] = place.ends_m;
+        Self {
+            rows: [
+                [place.axis.extend(flag(place.inside)).to_array(), place.along.extend(flag(place.viewed)).to_array()],
+                [[c[0], c[1], c[2], i], [place.floor_radius_m, from, to, place.hull_radius_m]],
+            ],
+            near: place.viewed.then_some(own),
+        }
+    }
+}
+
+impl super::Renderer {
+    /// The key light round the eye, which the shadow views look along and the rooms' windows let in.
+    pub(super) fn near_light(&self) -> KeyLight {
+        self.ring_light.near.unwrap_or(self.cur_sun)
+    }
+}
+
 /// The shade's light this frame, while the camera is inside a ring of the world ship.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct RingShade {
     /// Mean radiance (irradiance over pi) from overhead and from the ground.
     pub from_above: [f32; 3],
     pub from_below: [f32; 3],
-    /// The deck's radius from the axis, and the ring's two ends along the axis from the point
-    /// nearest the camera (`CameraUniforms::ring_light` row 0), metres.
+    /// The deck's radius from the axis, and the two ends of the rings along the axis from the point
+    /// nearest the camera (`RingPlace::ends_m`), metres.
     pub floor_radius_m: f32,
     pub ends_m: [f32; 2],
     /// How far the camera is over the deck, and the lowest of the roof over it.
@@ -94,3 +150,7 @@ impl RingShade {
         (self.roof_m - 2.0).max(4.0)
     }
 }
+
+#[cfg(all(test, feature = "native"))]
+#[path = "ring_shade_tests.rs"]
+mod tests;
