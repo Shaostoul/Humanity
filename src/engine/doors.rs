@@ -83,7 +83,7 @@ pub(crate) fn tick(state: &mut EngineState) {
     swings.resize(state.door_panels.len(), Default::default());
     for (di, (p, open)) in state.door_panels.iter_mut().enumerate() {
         if let Some(hold) = held.get(&di) {
-            *open = crate::engine::attacks::held_open(*hold, *open, now_s, dt);
+            *open = humanity_systems::attacks::held_open(*hold, *open, now_s, dt);
             continue;
         }
         // An operable DOOR opens on approach; a window or a "fixed"-styled opening stays shut

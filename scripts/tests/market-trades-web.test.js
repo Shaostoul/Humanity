@@ -489,7 +489,6 @@ test("the page answers the challenge with a real signature over the exact words,
   page.el("trade-target-input").value = "c3".repeat(40);
   await page.call("sendTradeRequest");
   page.call("respondToTrade", "trade_1", true);
-  page.call("confirmTrade", "trade_1");
   await page.call("cancelTrade", "trade_1");
   await page.call("createSellOrder");
   await settle();
@@ -745,6 +744,10 @@ test("the band shows the trades in progress, a finished one drops into the histo
   assert.equal(page.el("trade-detail-modal").style.display, "", "the trade box opens");
   const box = page.el("trade-detail-content").textContent;
   assert.ok(box.includes("Your offer") && box.includes("Wheat x20") && box.includes("Their offer"), "with what each side offers");
+  // Offers are made and confirmed in the game, where the backpack is (2026-12-23): here there is nothing to type a
+  // line into and no Confirm, and it says where to go.
+  assert.ok(/in the game/.test(box) && buttonSaying(page.el("trade-detail-content"), "Cancel trade"), "it says where, and can be cancelled");
+  assert.ok(!buttonSaying(page.el("trade-detail-content"), "Confirm trade") && !buttonSaying(page.el("trade-detail-content"), "Add"), "nothing to confirm or add here");
 });
 
 test("the list says where it stands: an empty one stays empty when the socket's state changes after it, and a late one offers Try again (GitHub #54)", async () => {

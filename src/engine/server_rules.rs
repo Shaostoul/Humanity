@@ -8,6 +8,8 @@
 
 use crate::gui::GuiState;
 use crate::relay::storage::GameplayRules;
+use humanity_core::i18n::t;
+use humanity_systems::harm::Harm;
 
 /// A welcome: the server's rules from now on (none from a relay that sends none: then the
 /// person's own levels play).
@@ -28,7 +30,17 @@ pub(crate) fn on_game_message(gui: &mut GuiState, v: &serde_json::Value, in_shar
     if in_shared_world {
         if let Some(r) = v.get("rules").and_then(GameplayRules::from_wire) {
             log::info!("Gameplay: this server's rules are now {}", r.preset);
+            let was = gui.prefs.settings.harm();
             gui.prefs.settings.server_rules = Some(r);
+            // Whoever is in it has to know at once.
+            let is = gui.prefs.settings.harm();
+            if is != was {
+                let key = match is {
+                    Harm::Peaceful => "server_rules.now_peaceful",
+                    Harm::Combat => "server_rules.now_combat",
+                };
+                gui.shell.pending_notices.push(t(key).to_string());
+            }
         }
     }
     true
@@ -95,6 +107,25 @@ mod tests {
         let left = published(&mut gui);
         assert_eq!((left.0, left.1, left.2, left.3), (body_heat::Mode::Off, death_pack::DeathMode::Off, mining::Mode::Off, 0.0), "left the world: the person's own again, and a change heard outside is ignored");
         assert_eq!(gui.prefs.settings.gameplay.get("body_heat").map(String::as_str), Some("off"), "the person's choice was never touched");
+    }
+
+    /// COMBAT IS SAID WHEN IT BEGINS (2026-12-23): a server's owner who changes it to Combat reaches the systems of
+    /// everybody there, who are told once in words, and again when it is Peaceful; the same rules again say nothing.
+    #[test]
+    fn a_change_to_combat_is_said() {
+        let mut gui = GuiState::default();
+        on_welcome(&mut gui, &serde_json::json!({ "type": "game_welcome", "player_id": 7, "rules": GameplayRules::default().wire() }));
+        let mut change = |level: &str| {
+            let rules = GameplayRules { levels: [("harm".to_string(), level.to_string())].into(), ..Default::default() };
+            on_game_message(&mut gui, &crate::relay::handlers::gameplay_rules::rules_message(&rules), true);
+            let mut data = DataStore::new();
+            crate::engine::survival_env::publish_levels(&mut gui, &mut data);
+            (Harm::from_store(&data), std::mem::take(&mut gui.shell.pending_notices))
+        };
+        for (level, is, key) in [("combat", Harm::Combat, "server_rules.now_combat"), ("peaceful", Harm::Peaceful, "server_rules.now_peaceful")] {
+            assert_eq!(change(level), (is, vec![humanity_core::i18n::t_dyn(key).to_string()]));
+            assert_eq!(change(level), (is, vec![]), "said once");
+        }
     }
 
     /// THE ROUTER AND THE LEAVING USE THIS MODULE: net_route hands the welcome and a `game_rules`

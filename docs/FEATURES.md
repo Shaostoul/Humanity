@@ -5201,7 +5201,8 @@ Settings, Graphics, Look shows the whole world as a cartoon, a comic, a pencil s
 
 ### Effects row (2026-12-22)
 In Developer mode, every effect in `data/particles.ron` and `data/effects/` runs on stands along the first street outside the player's own gate, in three rows: calm, as it is, and strong. The stands are low and their signs lean back, so a near one does not hide the names behind it. Each stand's sign gives the effect's name and what it costs a frame on the graphics card. Two portals stand on the street, by the gate and where it meets Main Street, each showing what is at the other. The use key at a stand opens a panel that changes the effect while it runs (amount, size, speed, life, spread, rise or fall, wind, light, colours, and each layer of an effect file, whose particles open from its panel); Save writes that effect into its file with every note and other effect left as it was, and Put back returns it to the file. "Try it on me" plays it full size round you. The Dev page's card shows or hides the row, stops them all, and takes you there. A new effect gets its stands by itself.
-- Bursts go off one stand at a time, first those by you, and the whole screen never flashes more than three times in one second (`src/renderer/flash_guard.rs`).
+- With more effects than the street holds 0.9 m apart (37), the row comes in even parts: the first stand by the gate, "More effects", and a button on the Dev page show the next one.
+- Bursts go off one stand at a time, first the stand you come to, then those of the effect you look at, then those by you, and the whole screen never flashes more than three times in one second (`src/renderer/flash_guard.rs`).
 - Native: `src/engine/effects_row.rs`, `src/gui/effects_row.rs`. Native only: it stands in the 3D world, which the website does not have.
 - Data: `data/dev/effects_row.ron` (where the stands go, what each row multiplies, how an effect too big for a stand is shown), read live.
 - Design: docs/design/visual-effects.md, section 3a. For rigs: `{"effects_row":"go:fire"}` and the verbs beside it (`dev_verb`).
@@ -6191,6 +6192,23 @@ never at people or animals, as long as the ship has power. In a drill it fires p
 By itself it only just stops the largest wave. Press the Use key at the cabinet again to see through its camera and aim it
 yourself, which is quicker. With Fighting on Realistic it has to be loaded, gets too hot and jams. Data: `data/attacks/guns.ron`; code:
 `crates/humanity-systems/src/attack_guns.rs`, `src/engine/attack_guns.rs`.
+**An attack for everybody on a server (2026-12-23, alien invasions rung 5):** in a shared world the server runs one
+attack for all who are on: the same alarm, card, door, braces, hurt crew and attackers for everybody. Two people can brace
+one door or fight one attacker, and the server judges every blow by what the person who struck saw. One comes by itself
+while two or more are on. The server's owner can start one, hold a drill, or end either (Admin, Attacks on the ship). Code:
+`src/relay/handlers/attacks.rs`, `src/engine/attack_events.rs`, `src/engine/attackers.rs`, and
+`attack_told.rs`, `attack_news.rs`, `attack_seen.rs` and `attack_strikes.rs` in `crates/humanity-systems/src/`.
+**Peaceful or Combat (2026-12-23, docs/design/game-modes.md section 7):** whether a fight can hurt people. Settings >
+Gameplay for your own world, and one setting for everybody on a server (Server Settings, Gameplay rules, above the presets),
+which its card says before anybody joins. In Peaceful, the one to start with, blows are felt and take nothing: too many and
+you rest for half a minute, attackers go home when they have had enough, and the ship cannot be holed. In Combat a fight wounds
+and kills, holes leak, and the word COMBAT stays on the screen in a server's world. Code: `crates/humanity-systems/src/harm.rs`,
+`src/relay/handlers/gameplay_rules.rs`, `src/relay/storage/gameplay_rules.rs`; data: `data/gameplay/levels.json` (`harm`),
+`data/gameplay/presets.json` (`apart`), `data/attacks/schedule.ron` (`peaceful`).
+**Nobody steals (2026-12-23, the same section):** a trade's offers hold only items the game knows, shown with their wear, grade
+and state, and a confirmation counts only for the two offers the person was looking at. Offers are made and confirmed in the
+game. Every message a player can send has to say whose things it can change. Code: `src/relay/handlers/trade_offers.rs`,
+`tests/whose_things_lint.rs`.
 **The crew who are hurt (2026-12-22, alien invasions rung 3b):** when the door gives, up to three of the crew
 are hurt and sit in the mall's food hall. Stand by one and press the Use key: one go of first aid
 (Forgiving), or the steps for bleeding, a bite or a broken arm with the reason for each (Realistic). 5 CR a

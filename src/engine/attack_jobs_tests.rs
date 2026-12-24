@@ -82,7 +82,7 @@ fn a_person_braces_and_mends_the_shipped_goods_door() {
 
     stand(&mut s, inside + (inside - door).normalize() * 6.0, door);
     steps(&mut s, 0.5);
-    assert_eq!(attacks::with(&s.state.data_store, |a| a.work.clone()).unwrap(), None, "stepping away stops it");
+    assert_eq!(attacks::with(&s.state.data_store, |a| a.part(ME).work.clone()).unwrap(), None, "stepping away stops it");
 
     // Broken, and mended by one patch in the mode a new player gets.
     attacks::with(&s.state.data_store, |a| {

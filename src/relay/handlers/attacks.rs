@@ -1,0 +1,663 @@
+//! ONE ATTACK FOR EVERYBODY ON THIS SERVER (alien invasions rung 5a, 2026-12-23;
+//! docs/design/alien-invasions.md, section 10). In the shared world the server decides everything about an
+//! attack on the ship: when one comes, how strong it is, when the door gives, how it ends. It runs the very system a
+//! person's own game runs (`humanity_systems::attacks`), in a small world of its own that holds the attackers
+//! and a body for everybody who is on ([`ShipAttacks`]), and tells the games how it stands.
+//!
+//! WHAT IS SENT, all of it `game_attack` messages (read by src/engine/attack_events.rs):
+//!   - to everybody in the world, `told`: how it stands, whole, about a quarter of a kilobyte. At once when it goes into
+//!     another step, once a second while a number in it moves, and never for a clock that only runs down;
+//!   - to one person, `you`: what they are at, and how long they are marked out of a drill;
+//!   - `news`: what happened, said once, which each game puts into its person's language.
+//! What comes back is `game_attack_work`: somebody wants to be at work somewhere, or has stopped. Whether they
+//! stand there is asked here, of where this server has them, then and in every step until it is done.
+//!
+//! THE ATTACKERS THEMSELVES (rungs 5b to 5d). They walk here, among the ship's own walls, doors and furniture. Where they
+//! are goes to everybody near ten times a second, twelve bytes each and down each person's own connection
+//! (`pictures`, humanity_systems::attack_seen), and never through the channel that carries the chat. What comes back:
+//!   - `game_attack_strike`: somebody struck one. Whether they could is judged here (humanity_systems::attack_strikes);
+//!   - `game_attack_aim`: somebody has their hands on a gun, or has let go of it;
+//!   - `game_attack_down`: somebody has died, or is up again. Nobody goes for the dead.
+//! A blow on a person goes to them as `blows`: what their armour stops, and what health they have left, is their own
+//! game's to count.
+//!
+//! One comes by itself only while `enough_on` people are on (data/attacks/schedule.ron); an owner starts one, or
+//! holds a drill, whenever there is somebody (admin/attacks.rs).
+//!
+//! It costs nothing while nobody is on and nothing is under way, broken or hurt.
+
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::sync::{Arc, Mutex};
+
+use glam::Vec3;
+use humanity_core::ecs::components::{AIBehavior, Controllable, Dead, Health, MachineInstanceId, PowerConsumer, Transform};
+use humanity_core::embedded_data::load_data_or_embedded;
+use humanity_core::ecs::systems::System;
+use humanity_core::hot_reload::data_store::DataStore;
+use humanity_systems::abilities::AbilityRegistry;
+use humanity_systems::attack_guns::{self, Guns, Hand};
+use humanity_systems::attack_jobs::{self, Fighting, Jobs, Target};
+use humanity_systems::attack_news::News;
+use humanity_systems::attack_seen::{Blow, Picture};
+use humanity_systems::attack_strikes::{self, Judge, No, Strike, Striker};
+use humanity_systems::attack_told::{self, Told, Worth, Yours};
+use humanity_systems::attacks::{self, AttackGround, AttackSystem, Attacks, Level, Person, Runs, Ways, Who};
+use humanity_systems::ai::{self, AISystem, CreatureGround, ShipGround};
+use humanity_systems::economy::EquipmentRegistry;
+use humanity_systems::harm;
+use humanity_systems::hit_feel::{self, Hit};
+use humanity_systems::{combat, livestock::CreatureRegistry};
+use humanity_ship::crowd_nav::CrowdParams;
+use humanity_ship::machines::MachineHome;
+use humanity_ship::ship_structure::ShipStructure;
+use humanity_ship::wall_collision::EYE_HEIGHT_M;
+use serde::Deserialize;
+use serde_json::{json, Value};
+
+use super::game_interest::send_to;
+use super::game_state::GameWorld;
+use crate::relay::relay::RelayState;
+use crate::relay::storage::{GameplayRules, Storage};
+
+/// How long one step is, seconds.
+const STEP_S: f32 = 0.1;
+/// Numbers that moved are sent this often, seconds.
+const NUMBERS_EVERY_S: f32 = 1.0;
+/// How much further off than their own game asks somebody may be and still be at their work, metres: where the
+/// server has them is a little late.
+const SLACK_M: f32 = 0.8;
+/// How near a gun's cabinet somebody has to stand to have their hands on it, metres, and how long after their last
+/// word they have let go, seconds.
+const HANDS_M: f32 = 2.7;
+const LET_GO_S: f32 = 1.0;
+/// How often how things stand is saved, seconds, and the row they are saved in, beside the world's.
+const SAVED_EVERY_S: f32 = 30.0;
+const SAVED_AS: &str = "ship_attacks";
+/// How often the owner's settings are read, seconds.
+const RULES_EVERY_S: f32 = 2.0;
+/// A person's health in this server's own small world, where it only says how many attackers they are worth.
+const HEALTH: f32 = 100.0;
+
+/// Somebody in the shared world: their key, the number of their body, and where their eye is, in the
+/// ship's metres.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Here {
+    pub key: String,
+    pub who: Who,
+    pub eye: Vec3,
+}
+
+/// Somebody's word of how they want the gun they are at.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Aim {
+    pub gun: String,
+    pub yaw: f32,
+    pub pitch: f32,
+    #[serde(default)]
+    pub fire: bool,
+}
+
+/// Where somebody's feet are, under their eye.
+fn feet(eye: Vec3) -> Vec3 {
+    eye - Vec3::Y * EYE_HEIGHT_M
+}
+
+/// Something to send: to everybody in the world, or to one of them.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Word {
+    pub to: Option<String>,
+    pub message: Value,
+}
+
+/// The attacks on this server's ship.
+pub struct ShipAttacks {
+    data: DataStore,
+    world: hecs::World,
+    systems: Vec<Box<dyn System>>,
+    /// Everybody who is on, by key.
+    people: HashMap<String, Aboard>,
+    places: BTreeMap<String, Vec3>,
+    /// What the attackers walk on, and the walls and doors in their way.
+    ship: ShipGround,
+    /// How fast somebody can run at each walking pace (data/game.csv), m/s.
+    runs: BTreeMap<String, f32>,
+    pub level: Level,
+    pub fighting: Fighting,
+    /// What everybody was last told, how long ago, and what each was last told of their own part.
+    sent: Told,
+    since_s: f32,
+    yours: HashMap<String, Yours>,
+    /// Whoever asked for something, and has to be answered whatever came of it.
+    asked: HashSet<String>,
+    /// The attackers' own clock, seconds, and how many steps they have been about: what everybody's pictures of them go by.
+    clock_s: f64,
+    steps: u32,
+    judge: Judge,
+    /// What each person near is sent of them after this step, by key.
+    pictures: HashMap<String, Vec<u8>>,
+}
+
+/// Somebody who is on: their number, their body in the attack's world, their eye, whether they have died (their own
+/// game says so), and what they have their hands on, if that is a gun.
+struct Aboard {
+    who: Who,
+    body: hecs::Entity,
+    eye: Vec3,
+    down: bool,
+    hand: Option<AtGun>,
+}
+
+/// Somebody's hands on a gun: which, how they want it, and how long ago they said so, seconds.
+struct AtGun {
+    gun: String,
+    hand: Hand,
+    said_s: f32,
+}
+
+impl ShipAttacks {
+    /// Those of `ship`, from the data files in `data_dir`.
+    pub fn new(data_dir: &std::path::Path, ship: &ShipStructure) -> ShipAttacks {
+        let mut data = DataStore::new();
+        attacks::load(&mut data, data_dir);
+        match load_data_or_embedded(data_dir, "creatures.csv", CreatureRegistry::from_csv) {
+            Ok(all) => data.insert("creature_registry", all),
+            Err(e) => tracing::error!("Attacks: no creatures, so none can come: {e}"),
+        }
+        data.insert("damage_events", Mutex::new(Vec::<(u64, combat::damage::DamageEvent)>::new()));
+        data.insert(hit_feel::KEY_HITS, Mutex::new(Vec::<Hit>::new()));
+        // What a blow of somebody's does.
+        match load_data_or_embedded(data_dir, "equipment.csv", EquipmentRegistry::from_csv) {
+            Ok(all) => data.insert(attack_strikes::GEAR_KEY, all),
+            Err(e) => tracing::error!("Attacks: no weapons, so everybody strikes with bare hands: {e}"),
+        }
+        match load_data_or_embedded(data_dir, "abilities.csv", AbilityRegistry::from_csv) {
+            Ok(all) => data.insert(attack_strikes::ABILITIES_KEY, all),
+            Err(e) => tracing::error!("Attacks: no abilities, so none does anything to an attacker: {e}"),
+        }
+        attacks::register(&mut data);
+        let mut world = hecs::World::new();
+        // The machines its guns are, on the ship's own power.
+        for gun in data.get::<Guns>(attack_guns::KEY).iter().flat_map(|g| &g.guns) {
+            world.spawn((MachineInstanceId(gun.machine.clone()), PowerConsumer { draw_watts: gun.rests_w, priority: 1, enabled: true }));
+        }
+        let at = |id: &str| ship.zones.iter().find(|z| z.id == id).map(|z| z.origin_vec());
+        let places = data.get::<Ways>(attacks::WAYS_KEY).map(|w| attack_told::places(w, at)).unwrap_or_default();
+        let walk: CrowdParams = load_data_or_embedded(data_dir, "crowd/creatures.ron", ai::walk_from_ron).unwrap_or_else(|e| {
+            tracing::error!("Attacks: how attackers walk was not read, so they walk as people do: {e}");
+            CrowdParams::default()
+        });
+        let machines = MachineHome::load_file(&data_dir.join("machines").join("ship.ron"));
+        let ground = ShipGround::of(ship, machines.as_ref(), places.values().map(|p| p.y), walk);
+        let (walls, furniture, doors) = ground.counts();
+        tracing::info!("Attacks: the ship has {walls} walls, {furniture} pieces of furniture and {doors} doors in their way");
+        let systems: Vec<Box<dyn System>> = vec![Box::new(AttackSystem::default()), Box::new(AISystem::new()), Box::new(combat::CombatSystem::new())];
+        ShipAttacks {
+            data,
+            world,
+            systems,
+            people: HashMap::new(),
+            places,
+            ship: ground,
+            runs: load_data_or_embedded(data_dir, "game.csv", run_speeds).unwrap_or_default(),
+            level: Level::default(),
+            fighting: Fighting::default(),
+            sent: Told::default(),
+            since_s: 0.0,
+            yours: HashMap::new(),
+            asked: HashSet::new(),
+            clock_s: 1.0,
+            steps: 0,
+            judge: Judge::default(),
+            pictures: HashMap::new(),
+        }
+    }
+
+    /// Read or change how things stand.
+    pub fn with<R>(&self, f: impl FnOnce(&mut Attacks) -> R) -> R {
+        attacks::with(&self.data, f).expect("registered in `new`")
+    }
+
+    /// The owner's rules, as far as an attack goes by them.
+    pub fn play_by(&mut self, rules: &GameplayRules) {
+        let levels = rules.levels_in_play();
+        let of = |setting: &str| levels.get(setting).map_or("", String::as_str);
+        self.level = Level::from_level(of("attacks")).unwrap_or_default();
+        self.fighting = Fighting::from_level(of("fighting")).unwrap_or_default();
+        self.data.insert(harm::KEY, rules.harm());
+        self.ship.run_mps = self.runs.get(of("walk_pace")).copied();
+    }
+
+    /// Can a drill be held now, or a real one started? Why not, in words for the owner.
+    pub fn may_begin(&self, drill: bool) -> Result<(), &'static str> {
+        if self.level == Level::Off {
+            return Err("Attacks are off in this server's gameplay rules.");
+        }
+        if self.level == Level::Drills && !drill {
+            return Err("This server's gameplay rules have drills only. Hold a drill, or change Attacks first.");
+        }
+        if self.people.is_empty() {
+            return Err("Nobody is in the shared world to have it with.");
+        }
+        self.with(|a| match &a.now {
+            Some(_) => Err("One is under way already."),
+            None if drill && !a.broken.is_empty() => Err("The door is really broken. Hold one when it has been mended."),
+            None => Ok(()),
+        })
+    }
+
+    /// Is there nothing to do: nobody on, and nothing under way, broken or hurt?
+    pub fn idle(&self) -> bool {
+        self.people.is_empty() && self.with(|a| a.now.is_none() && a.broken.is_empty() && a.hurt.is_empty() && a.ask.is_none())
+    }
+
+    /// Everybody's body here is where they are now; whoever has gone has none, and no part in it.
+    fn stand(&mut self, here: &[Here]) {
+        let gone: Vec<String> = self.people.iter().filter(|(key, p)| !here.iter().any(|h| h.key == **key && h.who == p.who)).map(|(key, _)| key.clone()).collect();
+        for key in gone {
+            if let Some(p) = self.people.remove(&key) {
+                let _ = self.world.despawn(p.body);
+                self.with(|a| a.people.remove(&p.who));
+            }
+            self.yours.remove(&key);
+            self.asked.remove(&key);
+        }
+        for h in here {
+            let t = Transform { position: h.eye, ..Default::default() };
+            let whole = Health { current: HEALTH, max: HEALTH };
+            match self.people.get_mut(&h.key) {
+                Some(p) => {
+                    p.eye = h.eye;
+                    // Nobody goes for somebody who has died; and whatever hurt them here is their own game's to count.
+                    let health = if p.down { Health { current: 0.0, max: HEALTH } } else { whole };
+                    let _ = self.world.insert(p.body, (t, health));
+                    let _ = self.world.remove_one::<Dead>(p.body);
+                }
+                None => {
+                    let body = self.world.spawn((Controllable, Person(h.who), t, whole));
+                    self.people.insert(h.key.clone(), Aboard { who: h.who, body, eye: h.eye, down: false, hand: None });
+                }
+            }
+        }
+    }
+
+    /// Where attacks can happen now, and with whom.
+    fn places(&self) -> AttackGround {
+        AttackGround {
+            runs: Runs::ForAll,
+            level: self.level,
+            fighting: self.fighting,
+            people: self.people.values().map(|p| (p.who, feet(p.eye))).collect(),
+            places: self.places.clone(),
+        }
+    }
+
+    /// `dt` seconds more, with `here` the people who are on, and what there is to tell of it.
+    pub fn step(&mut self, here: &[Here], dt: f32) -> Vec<Word> {
+        self.stand(here);
+        let ground = self.places();
+        // Whoever walked away from their work has stopped.
+        if let Some(ways) = self.data.get::<Ways>(attacks::WAYS_KEY) {
+            let guns = self.data.get::<Guns>(attack_guns::KEY);
+            self.with(|a| {
+                let at_work: Vec<(Who, Target)> = a.at_work().map(|(who, w)| (who, w.at.clone())).collect();
+                for (who, at) in at_work {
+                    let there = ground.people.iter().find(|(w, _)| *w == who).is_some_and(|(_, feet)| attack_jobs::near(a, ways, guns, &ground, &at, *feet, SLACK_M));
+                    if !there {
+                        attack_jobs::stop(a, who);
+                    }
+                }
+            });
+        }
+        // The walls and doors round the attackers, while there are any.
+        let attackers: Vec<Vec3> = self.world.query::<(&AIBehavior, &Transform)>().iter().map(|(_, t)| t.position).collect();
+        if attackers.is_empty() {
+            self.data.remove(CreatureGround::KEY);
+        } else {
+            let feet: Vec<Vec3> = ground.people.iter().map(|(_, at)| *at).collect();
+            let held = match self.data.get::<Ways>(attacks::WAYS_KEY) {
+                Some(ways) => self.with(|a| a.doors(ways)).into_iter().filter_map(|(way, door, hold)| Some((ground.at(way, door)?, hold))).collect(),
+                None => Vec::new(),
+            };
+            self.ship.step(&feet, &held, dt);
+            let sent_to: Vec<Vec3> = self.world.query::<&ai::Errand>().iter().map(|e| e.to).collect();
+            let after = feet.iter().filter(|f| attackers.iter().any(|a| a.distance(**f) < ai::NEAR_M));
+            let round: Vec<Vec3> = attackers.iter().chain(&sent_to).chain(after).copied().collect();
+            self.data.insert(CreatureGround::KEY, self.ship.round(&round));
+        }
+        self.data.insert(AttackGround::KEY, ground);
+        self.at_the_guns(dt);
+        for system in &mut self.systems {
+            system.tick(&mut self.world, dt, &self.data);
+        }
+        let blows = self.look(dt);
+        self.words(dt, &blows)
+    }
+
+    /// Whoever has their hands on a gun has them there for this step, if they stand at it.
+    fn at_the_guns(&mut self, dt: f32) {
+        let (Some(guns), Some(ways)) = (self.data.get::<Guns>(attack_guns::KEY), self.data.get::<Ways>(attacks::WAYS_KEY)) else { return };
+        let places = &self.places;
+        for p in self.people.values_mut() {
+            let Some(at) = &mut p.hand else { continue };
+            at.said_s += dt;
+            let stand = guns.get(&at.gun).and_then(|g| {
+                let zone = places.get(&ways.get(&g.way)?.zone)?;
+                Some(*zone + Vec3::new(g.stand.0, 0.0, g.stand.1))
+            });
+            let there = stand.is_some_and(|s| s.distance(feet(p.eye)) < HANDS_M);
+            if !there || p.down || at.said_s > LET_GO_S {
+                p.hand = None;
+                continue;
+            }
+            let taken = attacks::with(&self.data, |a| {
+                let g = a.now.as_mut()?.guns.get_mut(&at.gun)?;
+                // One person at a time: whoever had it in the last step, else whoever comes first in this one.
+                if g.hand.is_none() && g.manned.is_none_or(|w| w == p.who) {
+                    g.hand = Some(at.hand);
+                }
+                Some(())
+            });
+            at.hand.fire = false;
+            if taken.flatten().is_none() {
+                p.hand = None;
+            }
+        }
+    }
+
+    /// Everybody's own picture of the attackers after a step, and the blows that landed on people in it.
+    fn look(&mut self, dt: f32) -> Vec<Blow> {
+        self.pictures.clear();
+        let hits = self.data.get::<Mutex<Vec<Hit>>>(hit_feel::KEY_HITS).and_then(|m| m.lock().ok().map(|mut h| std::mem::take(&mut *h))).unwrap_or_default();
+        self.clock_s += f64::from(dt);
+        let at_ms = (self.clock_s * 1000.0) as u64 as u32;
+        let (world, ways, places) = (&self.world, self.data.get::<Ways>(attacks::WAYS_KEY), &self.places);
+        let judge = &mut self.judge;
+        let all = attacks::with(&self.data, |a| {
+            judge.remember(a.now.as_ref(), world, at_ms);
+            let now = a.now.as_ref()?;
+            let origin = places.get(&ways?.get(&now.way)?.zone)?;
+            Some(Picture::of(now, world, *origin, at_ms, &hits, |e| attacks::who_is(world, e)))
+        });
+        let Some(all) = all.flatten().filter(|p| !p.is_empty()) else { return Vec::new() };
+        self.steps = self.steps.wrapping_add(1);
+        for (key, p) in &self.people {
+            if let Some(seen) = all.to(p.who, p.eye, self.steps) {
+                self.pictures.insert(key.clone(), seen.bytes());
+            }
+        }
+        all.blows
+    }
+
+    /// What each person near is sent of the attackers after the last step, by key (`attack_seen::Seen`).
+    pub fn pictures(&self) -> &HashMap<String, Vec<u8>> {
+        &self.pictures
+    }
+
+    /// `key` says they struck one.
+    pub fn strike(&mut self, key: &str, asked: &Strike) -> Result<(), No> {
+        let p = self.people.get(key).filter(|p| !p.down).ok_or(No::Nobody)?;
+        let striker = Striker { who: p.who, body: p.body, feet: feet(p.eye) };
+        let (world, data, judge) = (&self.world, &self.data, &mut self.judge);
+        attacks::with(data, |a| {
+            // Whoever is marked out of a drill marks nobody.
+            if a.part(p.who).out_s > 0.0 {
+                return Err(No::Nobody);
+            }
+            judge.strike(a.now.as_mut().ok_or(No::Nobody)?, striker, asked, world, data)
+        })
+        .unwrap_or(Err(No::Nobody))
+    }
+
+    /// `key` has their hands on a gun, and wants it so; or has let go of it.
+    pub fn aim(&mut self, key: &str, asked: Option<Aim>) {
+        let Some(p) = self.people.get_mut(key) else { return };
+        p.hand = asked.filter(|a| a.yaw.is_finite() && a.pitch.is_finite()).map(|a| {
+            // A burst that was asked for between two steps is not lost to the next word.
+            let fire = a.fire || p.hand.as_ref().is_some_and(|h| h.gun == a.gun && h.hand.fire);
+            AtGun { gun: a.gun, hand: Hand { who: p.who, yaw: a.yaw, pitch: a.pitch, fire }, said_s: 0.0 }
+        });
+    }
+
+    /// `key` has died, or is up again.
+    pub fn down(&mut self, key: &str, down: bool) {
+        let Some(p) = self.people.get_mut(key) else { return };
+        p.down = down;
+        let who = p.who;
+        if down {
+            self.with(|a| attack_jobs::stop(a, who));
+        }
+    }
+
+    /// `key` wants to be at work at `at`, or has stopped. Told again either way in the next step.
+    pub fn work(&mut self, key: &str, at: Option<&Target>) {
+        let Some(p) = self.people.get(key) else { return };
+        let (who, at) = (p.who, at.filter(|_| !p.down));
+        self.asked.insert(key.to_string());
+        let ground = self.places();
+        let (Some(ways), Some(jobs)) = (self.data.get::<Ways>(attacks::WAYS_KEY), self.data.get::<Jobs>(attack_jobs::KEY)) else { return };
+        let guns = self.data.get::<Guns>(attack_guns::KEY);
+        let feet = ground.people.iter().find(|(w, _)| *w == who).map(|(_, f)| *f);
+        self.with(|a| match (at, feet) {
+            (Some(at), Some(feet)) if attack_jobs::near(a, ways, guns, &ground, at, feet, SLACK_M) => {
+                attack_jobs::start(a, who, jobs, ways, at, ground.fighting);
+            }
+            _ => attack_jobs::stop(a, who),
+        });
+    }
+
+    /// What there is to tell after a step: how it stands and what happened to everybody, then to each their own.
+    fn words(&mut self, dt: f32, blows: &[Blow]) -> Vec<Word> {
+        self.since_s += dt;
+        let (told, news) = self.with(|a| {
+            a.sounds.clear();
+            (Told::of(a), std::mem::take(&mut a.news))
+        });
+        let mut words = Vec::new();
+        let mut say = |to: Option<String>, what: (&str, Option<Value>), news: Vec<&News>, blows: Vec<(usize, f32)>| {
+            let mut message = json!({ "type": "game_attack" });
+            if let Some(v) = &what.1 {
+                message[what.0] = v.clone();
+            }
+            if !news.is_empty() {
+                message["news"] = json!(news);
+            }
+            if !blows.is_empty() {
+                message["blows"] = json!(blows);
+            }
+            if what.1.is_some() || !news.is_empty() || !blows.is_empty() {
+                words.push(Word { to, message });
+            }
+        };
+        let send = match told.worth(&self.sent) {
+            Worth::Now => true,
+            Worth::Soon => self.since_s >= NUMBERS_EVERY_S,
+            Worth::Nothing => false,
+        };
+        say(None, ("told", send.then(|| json!(told))), news.iter().filter(|(whom, _)| whom.is_none()).map(|(_, n)| n).collect(), Vec::new());
+        if send {
+            (self.sent, self.since_s) = (told, 0.0);
+        }
+        for (key, Aboard { who, .. }) in &self.people {
+            let yours = self.with(|a| Yours::of(a, *who));
+            let new = yours.is_new(self.yours.get(key).unwrap_or(&Yours::default())) || self.asked.remove(key);
+            say(Some(key.clone()), ("you", new.then(|| json!(yours))), news.iter().filter(|(whom, _)| *whom == Some(*who)).map(|(_, n)| n).collect(), blows.iter().filter(|b| b.on == *who).map(|b| (b.by, b.share)).collect());
+            self.yours.insert(key.clone(), yours);
+        }
+        words
+    }
+
+    /// Where each attacker is that is up, by its place among them.
+    #[cfg(all(test, feature = "native"))]
+    pub(crate) fn up(&self) -> Vec<(usize, Vec3)> {
+        let at = |b: &attacks::Body| self.world.get::<&Transform>(b.entity.filter(|_| b.is == attacks::BodyIs::Here)?).ok().map(|t| t.position);
+        self.with(|a| a.now.iter().flat_map(|n| n.bodies.iter().enumerate()).filter_map(|(i, b)| Some((i, at(b)?))).collect())
+    }
+
+    /// What stands in the attackers' way now, while there are any.
+    #[cfg(all(test, feature = "native"))]
+    pub(crate) fn ground(&self) -> Option<&CreatureGround> {
+        self.data.get(CreatureGround::KEY)
+    }
+
+    /// How it stands, for somebody who has just come in.
+    pub fn welcome(&self) -> Value {
+        json!({ "told": self.with(|a| Told::of(a)) })
+    }
+
+    pub fn save_to_db(&self, db: &Storage) -> Result<(), String> {
+        let mut now = self.with(|a| a.clone());
+        // Nobody's part in it outlives them being here, and a body's number means nothing after a restart.
+        now.people.clear();
+        let json = serde_json::to_string(&now).map_err(|e| format!("serialize: {e}"))?;
+        db.save_game_world(SAVED_AS, &json, 0.0, 0).map_err(|e| format!("save: {e}"))
+    }
+
+    /// As it was when the server stopped, with one that was under way over (`attacks::after_a_stop`).
+    pub fn restore_from_db(&mut self, db: &Storage) {
+        let saved = match db.load_game_world(SAVED_AS) {
+            Ok(Some(s)) => s.snapshot_json,
+            Ok(None) => return,
+            Err(e) => return tracing::warn!("Attacks: how they stood could not be read: {e}"),
+        };
+        match serde_json::from_str::<Attacks>(&saved) {
+            Ok(saved) => attacks::restore(&self.data, &attacks::after_a_stop(saved, self.data.get::<Ways>(attacks::WAYS_KEY))),
+            Err(e) => tracing::warn!("Attacks: how they stood could not be read: {e}"),
+        }
+    }
+}
+
+/// How fast somebody can run at each walking pace, from game.csv's `run_speed_<pace>_mps` rows.
+fn run_speeds(csv: &[u8]) -> Result<BTreeMap<String, f32>, String> {
+    let text = std::str::from_utf8(csv).map_err(|e| e.to_string())?;
+    let row = |line: &str| {
+        let (setting, rest) = line.split_once(',')?;
+        let pace = setting.strip_prefix("run_speed_")?.strip_suffix("_mps")?;
+        Some((pace.to_string(), rest.split(',').next()?.trim().parse().ok()?))
+    };
+    Ok(text.lines().filter_map(row).collect())
+}
+
+/// Everybody in the shared world.
+fn everybody(world: &GameWorld) -> Vec<Here> {
+    let people = world.entities.iter().filter(|(_, e)| e.entity_type == "player");
+    people.filter_map(|(id, e)| Some(Here { key: e.owner.clone()?, who: *id, eye: Vec3::from_array(e.position) })).collect()
+}
+
+/// Run them for as long as the server runs: a step ten times a second, in a task of its own, so an attack never
+/// keeps the world waiting.
+pub async fn run(state: Arc<RelayState>) {
+    // The ship is read off the server's own threads: it takes a while.
+    let read = tokio::task::spawn_blocking(|| {
+        let data_dir = humanity_core::storage::data_dir();
+        ShipStructure::ship_for_relay(&data_dir).map(|ship| ShipAttacks::new(&data_dir, &ship))
+    });
+    let mut ship = match read.await {
+        Ok(Ok(ship)) => ship,
+        Ok(Err(e)) => return tracing::error!("Attacks: the ship did not load, so there are none: {e}"),
+        Err(e) => return tracing::error!("Attacks: not started: {e}"),
+    };
+    ship.restore_from_db(&state.db);
+    *state.attacks.lock().await = Some(ship);
+
+    let mut every = tokio::time::interval(std::time::Duration::from_secs_f32(STEP_S));
+    every.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+    let (mut rules_in_s, mut save_in_s) = (0.0, SAVED_EVERY_S);
+    loop {
+        every.tick().await;
+        let here = everybody(&*state.game_world.read().await);
+        let mut attacks = state.attacks.lock().await;
+        let Some(ship) = attacks.as_mut() else { return };
+        if here.is_empty() && ship.idle() {
+            continue;
+        }
+        (rules_in_s, save_in_s) = (rules_in_s - STEP_S, save_in_s - STEP_S);
+        if rules_in_s <= 0.0 {
+            rules_in_s = RULES_EVERY_S;
+            ship.play_by(&state.db.get_server_settings().unwrap_or_default().gameplay_rules);
+        }
+        let words = ship.step(&here, STEP_S);
+        if save_in_s <= 0.0 {
+            save_in_s = SAVED_EVERY_S;
+            if let Err(e) = ship.save_to_db(&state.db) {
+                tracing::warn!("Attacks: not saved: {e}");
+            }
+        }
+        let pictures = ship.pictures().clone();
+        drop(attacks);
+        if !pictures.is_empty() {
+            // To the one connection of each person that is in the world, whatever else they have open.
+            let conns = state.live_conns.read().await;
+            let all = pictures.into_iter().filter_map(|(key, bytes)| Some((*conns.game_seat.get(&key)?, bytes))).collect();
+            drop(conns);
+            state.attack_pictures.send_replace(Arc::new(all));
+        }
+        for w in words {
+            let to = w.to.map_or_else(|| here.iter().map(|h| h.key.clone()).collect(), |key| HashSet::from([key]));
+            send_to(&state, to, &w.message);
+        }
+    }
+}
+
+/// The welcome's `attack`: how it stands, null on a server that has none.
+pub async fn welcome_field(state: &RelayState) -> Value {
+    state.attacks.lock().await.as_ref().map_or(Value::Null, ShipAttacks::welcome)
+}
+
+/// What somebody says of an attack.
+pub async fn handle(state: &RelayState, key: &str, kind: &str, raw: &Value) {
+    match kind {
+        "game_attack_work" => handle_work(state, key, raw).await,
+        "game_attack_strike" => handle_strike(state, key, raw).await,
+        "game_attack_aim" => handle_aim(state, key, raw).await,
+        _ => handle_down(state, key, raw).await,
+    }
+}
+
+/// A `game_attack_work`.
+async fn handle_work(state: &RelayState, key: &str, raw: &Value) {
+    let at = raw.get("at").and_then(|at| serde_json::from_value::<Target>(at.clone()).ok());
+    if let Some(ship) = state.attacks.lock().await.as_mut() {
+        ship.work(key, at.as_ref());
+    }
+}
+
+/// A `game_attack_strike`.
+async fn handle_strike(state: &RelayState, key: &str, raw: &Value) {
+    let Ok(asked) = serde_json::from_value::<Strike>(raw.clone()) else { return };
+    if let Some(ship) = state.attacks.lock().await.as_mut() {
+        if let Err(no) = ship.strike(key, &asked) {
+            tracing::debug!("Attacks: a strike did nothing: {no:?}");
+        }
+    }
+}
+
+/// A `game_attack_aim`: somebody's hands on a gun, or off it.
+async fn handle_aim(state: &RelayState, key: &str, raw: &Value) {
+    if let Some(ship) = state.attacks.lock().await.as_mut() {
+        ship.aim(key, serde_json::from_value::<Aim>(raw.clone()).ok());
+    }
+}
+
+/// A `game_attack_down`: somebody has died, or is up again.
+async fn handle_down(state: &RelayState, key: &str, raw: &Value) {
+    if let Some(ship) = state.attacks.lock().await.as_mut() {
+        ship.down(key, raw["down"] == true);
+    }
+}
+
+/// The shipped ship, read once for every test about attacks on it, and where a point of its mall is.
+#[cfg(test)]
+pub(crate) fn shipped() -> &'static ShipStructure {
+    static SHIP: std::sync::OnceLock<ShipStructure> = std::sync::OnceLock::new();
+    SHIP.get_or_init(|| ShipStructure::ship_for_relay(&humanity_core::storage::data_dir()).expect("the shipped ship"))
+}
+
+#[cfg(test)]
+pub(crate) fn in_the_mall(p: (f32, f32)) -> Vec3 {
+    let mall = shipped().zones.iter().find(|z| z.id == "mall").expect("the ship has a mall");
+    mall.origin_vec() + Vec3::new(p.0, 0.0, p.1)
+}
+
+#[cfg(test)]
+#[path = "attacks_tests.rs"]
+mod tests;

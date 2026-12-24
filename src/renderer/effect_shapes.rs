@@ -217,15 +217,23 @@ pub struct Instance {
 
 const INSTANCE_BYTES: u64 = std::mem::size_of::<Instance>() as u64;
 
-/// How one is seen now: how bright, how big and how much of it is gone, from its curves; how long it has
-/// been there, and at how many times its file's own pace it moves.
+/// How one is seen now: how strong, how big and how much of it is gone, from its curves; how many times its file's own
+/// light it gives; how long it has been there, and at how many times its file's own pace it moves.
 #[derive(Clone, Copy, Debug)]
 pub struct Now {
-    pub bright: f32,
+    pub strong: f32,
+    pub light: f32,
     pub grown: f32,
     pub gone: f32,
     pub age_s: f32,
     pub speed: f32,
+}
+
+/// How much of what is behind it something hides which hides `covers` at its whole strength. It is a part, whatever a file
+/// says and however much light it gives: past one, the blend would take the picture behind away more than once and show
+/// it in opposite colours.
+pub fn cover(covers: f32, strong: f32) -> f32 {
+    (covers * strong).clamp(0.0, 1.0)
 }
 
 impl Surface {
@@ -250,7 +258,7 @@ impl Instance {
         // A tenth of a millimetre at least each way: the shader divides by it, and what is no number would be
         // spread over the whole picture by the glow.
         let m = Mat3::from_quat(turn) * Mat3::from_diagonal((Vec3::from(s.size) * size * now.grown).max(Vec3::splat(1.0e-4)));
-        let glow = |c: (f32, f32, f32), much: f32| (Vec3::from(c) * s.light * now.bright * much).to_array();
+        let glow = |c: (f32, f32, f32), much: f32| (Vec3::from(c) * s.light * now.strong * now.light * much).to_array();
         let (c, e) = (glow(s.color, 1.0), glow(s.edge_color, 1.0));
         // From a thin line at the rim to the whole of it.
         let sharp = 8.0 * (1.0 - s.edge_width.clamp(0.0, 1.0)) + 0.6;
@@ -261,12 +269,11 @@ impl Instance {
         let row = |i: usize| [m.x_axis[i], m.y_axis[i], m.z_axis[i], at[i]];
         Self {
             model: [row(0), row(1), row(2)],
-            // Stronger is more light, never more than all of what is behind it hidden.
-            color: [c[0], c[1], c[2], s.covers * now.bright.min(1.0)],
+            color: [c[0], c[1], c[2], cover(s.covers, now.strong)],
             edge: [e[0] * s.edge, e[1] * s.edge, e[2] * s.edge, sharp],
             look: [s.face, s.touch_m, s.lines, run_s * s.lines_speed * climb],
             uneven: [s.uneven, 1.0 / s.uneven_m.max(0.01), run_s * s.uneven_speed * drift, now.gone],
-            form: [FORMS.iter().position(|f| *f == s.form).unwrap_or(0) as f32, s.top, if s.form == Form::Tube { s.flare } else { 1.0 }, 0.0],
+            form: [FORMS.iter().position(|f| *f == s.form).unwrap_or(0) as f32, s.top.clamp(0.0, 1.0), if s.form == Form::Tube { s.flare } else { 1.0 }, 0.0],
             hits: told,
         }
     }
@@ -336,6 +343,12 @@ impl Pieces {
         self.corners.iter().map(|c| c.at.into()).collect()
     }
 
+    /// How much of what is behind it each surface and each corner of a strip hides.
+    #[cfg(test)]
+    pub fn covers(&self) -> Vec<f32> {
+        self.surfaces.iter().map(|s| s.color[3]).chain(self.corners.iter().map(|c| c.color[3])).collect()
+    }
+
     /// How much light everything in it gives, as big as it is now: for the tests that watch it flash.
     #[cfg(test)]
     pub fn light(&self) -> f32 {
@@ -381,7 +394,7 @@ impl Pieces {
                 side,
                 way: way.to_array(),
                 half_m: paint.width_m * wide * 0.5,
-                color: (paint.color * *bright).extend(paint.covers * bright.min(1.0)).to_array(),
+                color: (paint.color * *bright).extend(cover(paint.covers, *bright)).to_array(),
                 run: [along, paint.beads, paint.beads_run, 0.0],
             };
             ends.push([corner(-1.0), corner(1.0)]);

@@ -11,9 +11,9 @@
 //!     while the game is closed or held. An attack under way is saved and goes on where it was.
 //!   - Off gives none, and ends one under way at once.
 //!   - A home is never a way in. Nothing here can name a door of one.
-//!   - Solo for now (rung 5 is the server's): in a shared world the engine puts no `AttackGround`,
-//!     and nothing here runs.
-//!   - Off the ship, the crew deal with it. Nobody has to stay for an attack.
+//!   - In a shared world the server runs them, with this same system, for everybody on it. The games there
+//!     only show what it tells them (`Runs`, `attack_told`).
+//!   - With nobody aboard, the crew deal with it. Nobody has to stay for an attack.
 //!
 //! What a person can do about one without fighting is `attack_jobs`.
 //!
@@ -21,22 +21,28 @@
 //! the engine (src/engine/attacks.rs) shuts the doors, sounds the alarm, lights the lamp and says on
 //! the screen what is happening.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Mutex;
 
-use glam::Vec3;
+use glam::{Vec2, Vec3};
 use humanity_core::ecs::components::{AIBehavior, Controllable, Dead, Health, Name, Outfit, Transform};
 use humanity_core::ecs::systems::System;
 use humanity_core::hot_reload::data_store::DataStore;
+use humanity_ship::door_panels::PanelPlacement;
 use rand::RngExt;
 use serde::{Deserialize, Serialize};
 
 use crate::ai::{self, Errand};
 use crate::attack_guns::{self, GunNow, Guns};
 use crate::attack_jobs::{self, Fighting, Hurt, Target, Work};
+use crate::attack_news::{self, News};
+use crate::attack_told;
+use crate::door_anim::ease_open;
+use crate::harm::{self, Harm};
 use crate::hit_feel::{self, Hit, What};
-use crate::livestock::CreatureRegistry;
-use crate::{notices, sim_seed, words};
+use crate::combat::damage::With;
+use crate::livestock::{CreatureDef, CreatureRegistry};
+use crate::{sim_seed, words};
 
 /// data/attacks/schedule.ron and ways_in.ron, and their keys in the data store.
 pub const SCHEDULE_FILE: &str = "attacks/schedule.ron";
@@ -52,8 +58,8 @@ const APART_M: f32 = 0.9;
 /// each other.
 const AT_SPOT_M: f32 = 1.0;
 /// Seconds between two sounds of the door being struck, and of something moving in the warning.
-const BLOW_EVERY_S: f32 = 0.9;
-const RATTLE_EVERY_S: f32 = 5.0;
+pub(crate) const BLOW_EVERY_S: f32 = 0.9;
+pub(crate) const RATTLE_EVERY_S: f32 = 5.0;
 /// When no attack can start (no row fits this ship), look again after this long, seconds played.
 const LOOK_AGAIN_S: f64 = 3600.0;
 
@@ -88,7 +94,10 @@ impl Level {
 #[serde(deny_unknown_fields)]
 pub struct Schedule {
     pub first_after_h: f64,
+    /// How many people have to be on a server before one can come there. None ever comes by itself at 0.
+    pub enough_on: usize,
     pub drill: Drill,
+    pub peaceful: Rest,
     pub levels: BTreeMap<Level, HowOften>,
     pub attacks: Vec<Row>,
 }
@@ -100,6 +109,15 @@ pub struct Drill {
     pub first_after_h: f64,
     pub warning_s: f32,
     pub out_s: f32,
+}
+
+/// Whoever has taken as many blows in Peaceful as would have killed them rests: how long, and how long it takes until
+/// as many are forgotten, seconds.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Rest {
+    pub out_s: f32,
+    pub forgotten_s: f32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
@@ -176,6 +194,9 @@ impl Schedule {
         if !(d.first_after_h.is_finite() && d.first_after_h >= 0.0 && time(d.warning_s) && time(d.out_s)) {
             return Err(format!("drill: {d:?}"));
         }
+        if !(time(s.peaceful.out_s) && time(s.peaceful.forgotten_s) && s.peaceful.forgotten_s > 0.0) {
+            return Err(format!("peaceful: {:?}", s.peaceful));
+        }
         for level in [Level::Drills, Level::Few, Level::Normal] {
             let l = s.levels.get(&level).ok_or_else(|| format!("levels has no {level:?}"))?;
             if !(l.share.is_finite() && l.share > 0.0 && l.every_h.0 > 0.0 && l.every_h.1 >= l.every_h.0 && l.every_h.1.is_finite()) {
@@ -210,24 +231,42 @@ impl Ways {
 
 // ── How things stand ────────────────────────────────────────────────────
 
-/// Where attacks can happen now, put in the data store by the engine every step of a solo world and
-/// taken out in a shared one.
+/// A person, as the computer that runs the attacks knows them: [`ME`] in your own world, and in what your own
+/// game keeps of a server's; on a server, the number of their body in its world.
+pub type Who = u64;
+pub const ME: Who = 0;
+
+/// Whose attacks these are.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Runs {
+    /// This game's own, for one person.
+    #[default]
+    Alone,
+    /// A server's, for everybody on it.
+    ForAll,
+    /// A server's, which tells this game how they stand (`attack_told`). It decides nothing about them.
+    Told,
+}
+
+/// Where attacks can happen now, put in the data store before each step: by the engine in a person's own
+/// game, by the relay on a server.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct AttackGround {
+    pub runs: Runs,
     pub level: Level,
     /// Settings > Gameplay > Fighting.
     pub fighting: Fighting,
-    /// Is the person aboard the ship, and where their feet are in the home's metres.
-    pub aboard: bool,
-    pub feet: Option<Vec3>,
-    /// Where each place named by a way in stands: its body's origin in the home's metres.
+    /// Everybody aboard the ship, and where their feet are, in the metres `places` are in.
+    pub people: Vec<(Who, Vec3)>,
+    /// Where each place named by a way in stands: its body's origin, in the home's metres in a game and in
+    /// the ship's on a server.
     pub places: BTreeMap<String, Vec3>,
 }
 
 impl AttackGround {
     pub const KEY: &'static str = "attack_ground";
 
-    /// The point `p` of `way`'s place, on its floor, in the home's metres.
+    /// The point `p` of `way`'s place, on its floor.
     pub fn at(&self, way: &Way, p: (f32, f32)) -> Option<Vec3> {
         self.places.get(&way.zone).map(|o| *o + Vec3::new(p.0, 0.0, p.1))
     }
@@ -268,16 +307,31 @@ pub struct Attacks {
     /// How many there have been, and how the last one ended.
     pub fought: u32,
     pub last: Option<Outcome>,
-    /// How many drills there have been, and how much longer the person is marked out of this one.
+    /// How many drills there have been.
     pub drilled: u32,
-    pub out_s: f32,
     pub now: Option<Attack>,
+    /// Everybody's own part in it.
+    pub people: BTreeMap<Who, Part>,
     pub broken: Vec<Broken>,
     /// The crew who were hurt, until they are well.
     pub hurt: Vec<Hurt>,
-    /// What the person is at, if they are at one of its jobs. Not saved: they start it again.
+    /// Are these a server's, by its last word? Then how many are about, and where somebody is at work there.
     #[serde(skip)]
-    pub work: Option<Work>,
+    pub told: bool,
+    #[serde(skip)]
+    pub about: u32,
+    #[serde(skip)]
+    pub busy: Vec<Target>,
+    /// What happened in this step, and for whom: None is everybody.
+    #[serde(skip)]
+    pub news: Vec<(Option<Who>, News)>,
+    /// Blows the server says landed on the person at this computer: whose, by its place among the bodies, and the
+    /// share of a whole person's health.
+    #[serde(skip)]
+    pub blows: Vec<(usize, f32)>,
+    /// And theirs, to be asked of the server: whom, and with what.
+    #[serde(skip)]
+    pub strikes: Vec<(usize, Option<With>)>,
     /// Asked for from the Cheats page or by a rig.
     #[serde(skip)]
     pub ask: Option<Ask>,
@@ -285,6 +339,25 @@ pub struct Attacks {
     #[serde(skip)]
     pub sounds: Vec<(Sound, Vec3)>,
 }
+
+/// One person's own part in it.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Part {
+    /// Seconds they are still marked out of a drill, or rest in Peaceful.
+    pub out_s: f32,
+    /// The blows they have taken in Peaceful, as a share of what would have killed them.
+    #[serde(skip)]
+    pub taken: f32,
+    /// The jobs they have done about the one under way, and how many times each (`attack_jobs`).
+    pub did: BTreeMap<String, u32>,
+    /// What they are at, if they are at one of its jobs. Not saved: they start it again.
+    #[serde(skip)]
+    pub work: Option<Work>,
+}
+
+/// Somebody who has had no part in it yet.
+static NO_PART: Part = Part { out_s: 0.0, taken: 0.0, did: BTreeMap::new(), work: None };
 
 /// The attack under way.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -305,10 +378,8 @@ pub struct Attack {
     pub braced: f32,
     /// Has it been forced?
     pub forced: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub bodies: Vec<Body>,
-    /// The jobs the person has done about it, and how many times each (`attack_jobs`).
-    #[serde(default)]
-    pub did: BTreeMap<String, u32>,
     /// The guard guns that are switched on, by their ids, and where each points.
     #[serde(default)]
     pub guns: BTreeMap<String, GunNow>,
@@ -323,11 +394,26 @@ pub struct Body {
     pub health: f32,
     /// Seconds it has spent with what it came for.
     pub took_s: f32,
-    /// Marked out of a drill, and walking back.
+    /// Marked out of a drill, or had enough in Peaceful, and walking back.
     #[serde(default)]
     pub out: bool,
+    /// Everybody who struck it, on a server: the last one last.
+    #[serde(skip)]
+    pub by: Vec<Who>,
     #[serde(skip)]
     pub entity: Option<hecs::Entity>,
+}
+
+impl Body {
+    pub fn new(is: BodyIs) -> Body {
+        Body { is, at: [0.0; 3], health: 1.0, took_s: 0.0, out: false, by: Vec::new(), entity: None }
+    }
+
+    /// `who` struck it. The one who struck it last is the one who brings it down.
+    pub(crate) fn struck_by(&mut self, who: Who) {
+        self.by.retain(|w| *w != who);
+        self.by.push(who);
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -384,7 +470,60 @@ pub enum DoorHold {
     Forced,
 }
 
+/// How near a way in's door point a door's middle has to be to be that door, metres.
+const THE_DOOR_M: f32 = 0.6;
+/// How far a struck door gives, as a share of its way open: about 3 cm of a goods door. Under 0.02,
+/// where a door is taken to be opening.
+const GIVE: f32 = 0.013;
+
+/// Which of `doors` stands at `at`, by its place among them.
+pub fn door_at<'a>(doors: impl Iterator<Item = &'a PanelPlacement>, at: Vec3) -> Option<usize> {
+    doors
+        .enumerate()
+        .filter(|(_, p)| !p.is_window && (p.center.y - at.y).abs() < 1.0)
+        .map(|(i, p)| (i, Vec2::new(p.center.x - at.x, p.center.z - at.z).length()))
+        .filter(|(_, d)| *d < THE_DOOR_M)
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|(i, _)| i)
+}
+
+/// How far open a door that is held stands after this step, from `open`.
+pub fn held_open(hold: DoorHold, open: f32, now_s: f32, dt: f32) -> f32 {
+    match hold {
+        DoorHold::Shut => ease_open(open, 0.0, dt),
+        DoorHold::Forced => ease_open(open, 1.0, dt),
+        // It gives a little at each blow and springs back.
+        DoorHold::Struck if open > GIVE => ease_open(open, 0.0, dt),
+        DoorHold::Struck => GIVE * crate::det_math::sin(now_s * 9.0).max(0.0),
+    }
+}
+
 impl Attacks {
+    /// `who`'s own part in it.
+    pub fn part(&self, who: Who) -> &Part {
+        self.people.get(&who).unwrap_or(&NO_PART)
+    }
+
+    pub fn part_mut(&mut self, who: Who) -> &mut Part {
+        self.people.entry(who).or_default()
+    }
+
+    /// How many attackers are still about.
+    pub fn about(&self) -> usize {
+        if self.told { self.about as usize } else { self.now.as_ref().map_or(0, Attack::here) }
+    }
+
+    /// `way`'s door is broken, until somebody or the crew have mended it.
+    fn break_door(&mut self, way: &Way) {
+        self.broken.retain(|b| b.way != way.id);
+        self.broken.push(Broken { way: way.id.clone(), mended_in_s: way.mend_min as f64 * 60.0, steps: 0 });
+    }
+
+    /// Everybody at work, and what they are at.
+    pub fn at_work(&self) -> impl Iterator<Item = (Who, &Work)> {
+        self.people.iter().filter_map(|(who, p)| Some((*who, p.work.as_ref()?)))
+    }
+
     /// The doors held one way or the other now: which way in, which door of it (its own point in the
     /// place's metres), how.
     pub fn doors<'a>(&self, ways: &'a Ways) -> Vec<(&'a Way, (f32, f32), DoorHold)> {
@@ -395,7 +534,7 @@ impl Attacks {
                 Stage::Breach => Some(DoorHold::Struck),
                 Stage::Approach | Stage::Retreat => Some(DoorHold::Shut),
                 // Braced before they are out: a braced door is a shut one.
-                Stage::Warning if now.braced > 0.0 || self.work.as_ref().is_some_and(|w| w.at == Target::Door(way.id.clone())) => Some(DoorHold::Shut),
+                Stage::Warning if now.braced > 0.0 || self.at_work().any(|(_, w)| w.at == Target::Door(way.id.clone())) || self.busy.contains(&Target::Door(way.id.clone())) => Some(DoorHold::Shut),
                 Stage::Warning | Stage::Inside => None,
             };
             if let Some(hold) = hold.filter(|_| !self.broken.iter().any(|b| b.way == way.id)) {
@@ -419,8 +558,56 @@ impl Attack {
 /// The marker on every body an attack put in the world, so none outlives it.
 pub(crate) struct Attacker;
 
+/// One of them comes into the world, its feet at `at`: a creature of its kind, or one of the crew who plays it.
+pub fn enter(world: &mut hecs::World, data: &DataStore, def: &CreatureDef, drill: bool, at: Vec3) -> hecs::Entity {
+    let e = crate::livestock::spawn_creature_at(world, def, data.get("item_registry"), at, [0.7, 0.6, 0.5]);
+    ai::make_attacker(world, e);
+    let _ = world.insert_one(e, Attacker);
+    if drill {
+        let _ = world.insert(e, (ai::Raider::default(), Name(words::t("attack.raider").to_string())));
+    }
+    e
+}
+
+/// Whose body it is, on a server, where there are many.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Person(pub Who);
+
 pub fn register(data: &mut DataStore) {
     data.insert(STATE_KEY, Mutex::new(Attacks::default()));
+}
+
+/// Every file an attack is run from, into the store: the one in `data_dir`, else the copy in the program.
+pub fn load(store: &mut DataStore, data_dir: &std::path::Path) {
+    fn put<T: Send + Sync + 'static>(store: &mut DataStore, data_dir: &std::path::Path, (rel, key): (&str, &str), parse: fn(&[u8]) -> Result<T, String>) {
+        match humanity_core::embedded_data::load_data_or_embedded(data_dir, rel, parse) {
+            Ok(read) => {
+                store.insert(key, read);
+                log::info!("Loaded {key} (data/{rel})");
+            }
+            Err(e) => log::warn!("{e}; {key} unavailable, so no attack comes"),
+        }
+    }
+    put(store, data_dir, (SCHEDULE_FILE, SCHEDULE_KEY), Schedule::from_ron);
+    put(store, data_dir, (WAYS_FILE, WAYS_KEY), Ways::from_ron);
+    put(store, data_dir, (attack_jobs::FILE, attack_jobs::KEY), attack_jobs::Jobs::from_ron);
+    put(store, data_dir, (attack_jobs::CREW_FILE, attack_jobs::CREW_KEY), attack_jobs::crew_names);
+    put(store, data_dir, (attack_guns::FILE, attack_guns::KEY), Guns::from_ron);
+}
+
+/// What is left of them once a server has stopped: one that was under way ended as they left, with the door
+/// as it was then.
+pub fn after_a_stop(mut a: Attacks, ways: Option<&Ways>) -> Attacks {
+    a.people.clear();
+    a.hurt.retain(|h| !h.acting);
+    let Some(now) = a.now.take().filter(|n| !n.drill) else { return a };
+    a.fought += 1;
+    a.last = Some(if now.forced { Outcome::Stopped } else { Outcome::Held });
+    a.next_in_s = None;
+    if let Some(way) = ways.and_then(|w| w.get(&now.way)).filter(|_| now.forced) {
+        a.break_door(way);
+    }
+    a
 }
 
 /// Read or change how things stand; None where nothing registered it.
@@ -428,8 +615,9 @@ pub fn with<R>(data: &DataStore, f: impl FnOnce(&mut Attacks) -> R) -> Option<R>
     data.get::<Mutex<Attacks>>(STATE_KEY).and_then(|m| m.lock().ok().map(|mut a| f(&mut a)))
 }
 
+/// This world's own, for its save: a server keeps its own.
 pub fn for_save(data: &DataStore) -> Attacks {
-    with(data, |a| a.clone()).unwrap_or_default()
+    with(data, |a| if a.told { Attacks::default() } else { a.clone() }).unwrap_or_default()
 }
 
 /// A saved world's, put back. Its bodies come into the world at the next step.
@@ -458,8 +646,8 @@ pub fn how_many(share: f32, defenders: f32, one: f32, most: u32) -> u32 {
     ((share * defenders / one).round() as u32).clamp(1, most.max(1))
 }
 
-/// The defenders' points: the person, with what is in their hand. (Crew who stand guard count here
-/// once they do; a server's rung adds everybody who is on.)
+/// The defenders' points: everybody who is on, each with what is in their hand. (Crew who stand guard count
+/// here once they do.)
 fn defenders(world: &hecs::World, data: &DataStore) -> f32 {
     let gear = data.get::<crate::economy::EquipmentRegistry>("equipment_registry");
     let mut q = world.query::<(&Health, Option<&Outfit>, &Controllable)>();
@@ -482,11 +670,13 @@ pub struct AttackSystem {
     blows: u32,
     /// Was a guard gun on at the last step?
     guns_on: bool,
+    /// What there is to hear of a server's, between two of its words.
+    told: attack_told::Play,
 }
 
 impl Default for AttackSystem {
     fn default() -> Self {
-        AttackSystem { draws: sim_seed::Stream::new(sim_seed::ATTACKS), heard_in_s: 0.0, blows: 0, guns_on: false }
+        AttackSystem { draws: sim_seed::Stream::new(sim_seed::ATTACKS), heard_in_s: 0.0, blows: 0, guns_on: false, told: attack_told::Play::default() }
     }
 }
 
@@ -517,14 +707,18 @@ impl System for AttackSystem {
         with(data, |a| {
             let ask = a.ask.take();
             match data.get::<AttackGround>(AttackGround::KEY) {
-                // A shared world: not here yet.
+                // No ship to attack.
                 None => {}
+                Some(ground) if ground.runs == Runs::Told => {
+                    self.told.play(a, ways, ground, data, dt);
+                    attack_told::land(a, world, data);
+                }
                 // Off, or a real one where there are only drills now.
                 Some(ground) if ground.level == Level::Off || (ground.level == Level::Drills && a.now.as_ref().is_some_and(|n| !n.drill)) => {
                     if a.now.take().is_some() {
                         log::info!("Attack: ended, Attacks are {:?}", ground.level);
                     }
-                    a.out_s = 0.0;
+                    a.people.clear();
                     a.broken.clear();
                     a.hurt.clear();
                     a.next_in_s = None;
@@ -535,6 +729,15 @@ impl System for AttackSystem {
                     self.step(a, &r, world, ask);
                 }
             }
+            for (whom, news) in std::mem::take(&mut a.news) {
+                // A server sends it to whoever it is for; there is nobody at its own screen.
+                if data.get::<AttackGround>(AttackGround::KEY).is_some_and(|g| g.runs == Runs::ForAll) {
+                    a.news.push((whom, news));
+                } else if whom.is_none_or(|w| w == ME) {
+                    attack_news::tell(a, &news, world, data);
+                }
+            }
+            mark_out(world, a);
             take_away_strays(world, a.now.as_ref());
             let on = a.now.as_ref().is_some_and(|n| !n.guns.is_empty());
             if self.guns_on && !on {
@@ -547,27 +750,32 @@ impl System for AttackSystem {
 
 impl AttackSystem {
     fn step(&mut self, a: &mut Attacks, r: &Reads, world: &mut hecs::World, ask: Option<Ask>) {
-        a.played_s += r.dt as f64;
+        // On a server its clocks run while there are enough people on.
+        let enough = r.ground.runs != Runs::ForAll || (r.schedule.enough_on > 0 && r.ground.people.len() >= r.schedule.enough_on);
+        if enough {
+            a.played_s += r.dt as f64;
+        }
         self.heard_in_s -= r.dt;
-        a.out_s = (a.out_s - r.dt).max(0.0);
+        for p in a.people.values_mut() {
+            p.out_s = (p.out_s - r.dt).max(0.0);
+        }
         for b in &mut a.broken {
             b.mended_in_s -= r.dt as f64;
         }
         a.broken.retain(|b| {
             let mended = b.mended_in_s <= 0.0;
-            if let Some(way) = r.ways.get(&b.way).filter(|_| mended) {
-                notices::world(r.data, words::tf("attack.mended", &[("place", &words::t_dyn(&way.place))]));
+            if mended && r.ways.get(&b.way).is_some() {
+                a.news.push((None, News::Mended(b.way.clone())));
             }
             !mended
         });
-        let seat = |h: &Hurt| {
-            let way = r.ways.get(&h.way)?;
-            r.ground.at(way, *way.seats.get(h.seat)?)
-        };
-        attack_jobs::wait(a, seat, r.ground.feet, r.data, r.dt);
-        attack_jobs::step(a, r.ways, |way| r.ground.at(way, way.door), r.ground.fighting, world, r.data, r.dt);
+        attack_jobs::wait(a, |h| attack_jobs::seat_of(r.ground, r.ways, h), &r.ground.people, r.dt);
+        attack_jobs::step(a, r.ways, |way| r.ground.at(way, way.door), r.ground.fighting, r.data, r.dt);
 
         if a.now.is_none() {
+            if !enough && ask.is_none() {
+                return;
+            }
             let first_s = r.schedule.first_after_h * 3600.0 - a.played_s;
             let longest_s = r.schedule.levels.get(&r.ground.level).map_or(LOOK_AGAIN_S, |l| l.every_h.1 * 3600.0);
             let next = match a.next_in_s {
@@ -585,7 +793,7 @@ impl AttackSystem {
             let drill = match ask {
                 Some(Ask::Drill) => Some(true),
                 Some(Ask::Start) => Some(only_drills),
-                _ if !r.ground.aboard => None,
+                _ if r.ground.people.is_empty() => None,
                 _ if first_drill => Some(true),
                 _ => (next <= 0.0).then_some(only_drills),
             };
@@ -597,13 +805,18 @@ impl AttackSystem {
                 match new {
                     Some(new) => {
                         self.heard_in_s = 0.0;
+                        a.news.push((None, News::Warned { row: new.row.clone(), way: new.way.clone(), drill: new.drill, in_s: new.left_s }));
+                        // What was done about the one before it has had its thanks.
+                        a.people.retain(|_, p| {
+                            p.did.clear();
+                            p.work.is_some() || p.out_s > 0.0
+                        });
                         a.now = Some(new);
                     }
                     // Not the real one's turn: its clock goes on.
                     None if next > 0.0 => {}
                     None => a.next_in_s = Some(LOOK_AGAIN_S),
                 }
-                self.say_warning(a, r);
             }
             return;
         }
@@ -621,7 +834,7 @@ impl AttackSystem {
         };
         if ask == Some(Ask::Stop) {
             now.forced = false;
-            self.over(a, r, world, now, way, None);
+            self.over(a, r, now, way, None);
             return;
         }
         if let Some(guns) = r.data.get::<Guns>(attack_guns::KEY) {
@@ -644,13 +857,13 @@ impl AttackSystem {
             }
         }
         // Off the ship when they come out, or while they are about: the crew deal with it.
-        if !r.ground.aboard {
-            self.over(a, r, world, now, way, Some(Outcome::Crew));
+        if r.ground.people.is_empty() {
+            self.over(a, r, now, way, Some(Outcome::Crew));
             return;
         }
         if now.stage == Stage::Warning {
             let Some(def) = r.species.get(&row.species) else {
-                self.over(a, r, world, now, way, None);
+                self.over(a, r, now, way, None);
                 return;
             };
             // In a row along the way they go, so none starts on the far side of a wall.
@@ -658,7 +871,7 @@ impl AttackSystem {
             now.bodies = (0..now.count)
                 .map(|i| {
                     let at = from + ahead * i as f32;
-                    Body { is: BodyIs::Here, at: at.to_array(), health: def.health_base.max(1.0), took_s: 0.0, out: false, entity: None }
+                    Body { at: at.to_array(), health: def.health_base.max(1.0), ..Body::new(BodyIs::Here) }
                 })
                 .collect();
             a.sounds.push((Sound::Out, from));
@@ -667,6 +880,7 @@ impl AttackSystem {
             (skip, up) = (false, false);
         }
 
+        let peaceful = Harm::from_store(r.data) == Harm::Peaceful;
         // Where each of them is, and how it is. One not in the world yet (just out, or a loaded
         // world) comes into it.
         for b in now.bodies.iter_mut().filter(|b| b.is == BodyIs::Here) {
@@ -675,17 +889,13 @@ impl AttackSystem {
                     (Ok(t), Ok(h)) if h.current > 0.0 && world.get::<&Dead>(e).is_err() => {
                         b.at = t.position.to_array();
                         b.health = h.current;
+                        b.out |= peaceful && h.current <= harm::SPENT;
                     }
                     _ => b.is = BodyIs::Down,
                 },
                 None => match r.species.get(&row.species) {
                     Some(def) => {
-                        let e = crate::livestock::spawn_creature_at(world, def, r.data.get("item_registry"), Vec3::from_array(b.at), [0.7, 0.6, 0.5]);
-                        ai::make_attacker(world, e);
-                        let _ = world.insert_one(e, Attacker);
-                        if now.drill {
-                            let _ = world.insert(e, (ai::Raider::default(), Name(words::t("attack.raider").to_string())));
-                        }
+                        let e = enter(world, r.data, def, now.drill, Vec3::from_array(b.at));
                         if let Ok(mut h) = world.get::<&mut Health>(e) {
                             h.current = b.health.min(h.max);
                         }
@@ -699,14 +909,27 @@ impl AttackSystem {
         if now.drill {
             for b in now.bodies.iter_mut().filter(|b| b.is == BodyIs::Here) {
                 let blows = b.entity.and_then(|e| world.get::<&mut ai::Raider>(e).ok().map(|mut r| std::mem::take(&mut *r))).unwrap_or_default();
-                // Nobody who is marked out marks anybody.
-                if blows.struck && a.out_s <= 0.0 {
-                    b.out = true;
+                b.out |= blows.struck;
+                let whom = blows.landed.and_then(|e| who_is(world, e)).filter(|w| !b.out && a.part(*w).out_s <= 0.0);
+                if let Some(who) = whom {
+                    let out_s = r.schedule.drill.out_s;
+                    a.part_mut(who).out_s = out_s;
+                    a.news.push((Some(who), News::Out(out_s)));
                 }
-                if blows.landed && a.out_s <= 0.0 && !b.out {
-                    a.out_s = r.schedule.drill.out_s;
-                    notices::world(r.data, words::tf("attack.you_are_out", &[("n", &(a.out_s.round() as u32))]));
+            }
+        } else if peaceful {
+            let rest = r.schedule.peaceful;
+            for (who, p) in &mut a.people {
+                if p.taken >= 1.0 {
+                    (p.taken, p.out_s) = (0.0, rest.out_s);
+                    a.news.push((Some(*who), News::Rest(rest.out_s)));
+                } else {
+                    p.taken = (p.taken - r.dt / rest.forgotten_s).max(0.0);
                 }
+            }
+        }
+        if now.drill || peaceful {
+            for b in now.bodies.iter_mut().filter(|b| b.is == BodyIs::Here) {
                 let back = Vec3::from_array(b.at) - from;
                 if b.out && Vec3::new(back.x, 0.0, back.z).length() < AT_SPOT_M + APART_M {
                     b.is = BodyIs::Down;
@@ -779,13 +1002,13 @@ impl AttackSystem {
                 (true, false) => Outcome::Stopped,
                 (true, true) => Outcome::Took,
             };
-            self.over(a, r, world, now, way, Some(how));
+            self.over(a, r, now, way, Some(how));
             return;
         }
 
-        // Each on its way to what this step is about. One that is leaving turns on nobody, and none on
-        // somebody who is marked out.
-        let notice_m = if a.out_s > 0.0 { 0.0 } else { row.notice_m };
+        // Each on its way to what this step is about. One that is leaving turns on nobody.
+        // Where nobody has said where the walls are they would go for people through them: for nobody, then.
+        let notice_m = if r.data.get::<ai::CreatureGround>(ai::CreatureGround::KEY).is_some() { row.notice_m } else { 0.0 };
         let leave = Errand { to: from, facing: from, near_m: AT_SPOT_M, notice_m: 0.0 };
         for b in now.bodies.iter().filter(|b| b.is == BodyIs::Here) {
             let errand = match now.stage {
@@ -838,34 +1061,19 @@ impl AttackSystem {
             braced: 0.0,
             forced: false,
             bodies: Vec::new(),
-            did: BTreeMap::new(),
             guns: BTreeMap::new(),
         })
     }
 
-    /// The warning, in words and sound (the screen's own card stays while it lasts).
-    fn say_warning(&self, a: &mut Attacks, r: &Reads) {
-        let Some(now) = &a.now else { return };
-        let (Some(row), Some(way)) = (r.schedule.attacks.iter().find(|x| x.id == now.row), r.ways.get(&now.way)) else { return };
-        let place = words::t_dyn(&way.place);
-        notices::world(r.data, if now.drill {
-            words::tf("attack.drill_called", &[("place", &place), ("n", &(now.left_s.round() as u32))])
-        } else {
-            words::tf("attack.warned", &[("sign", &words::t_dyn(&row.sign)), ("place", &place)])
-        });
-        if let Some(at) = r.ground.at(way, way.door) {
-            a.sounds.push((Sound::Alarm, at));
-        }
-    }
-
     /// It is over: `how` it ended, or None when it was called off with nothing broken.
-    fn over(&mut self, a: &mut Attacks, r: &Reads, world: &mut hecs::World, now: Attack, way: &Way, how: Option<Outcome>) {
+    fn over(&mut self, a: &mut Attacks, r: &Reads, now: Attack, way: &Way, how: Option<Outcome>) {
         let down = now.bodies.iter().filter(|b| b.is == BodyIs::Down).count();
-        log::info!("Attack {}: over, {how:?}, {down} of {} down, the person did {:?}", now.row, now.count, now.did);
+        let mut did: Vec<(Who, BTreeMap<String, u32>)> = a.people.iter_mut().map(|(who, p)| (*who, std::mem::take(&mut p.did))).collect();
+        log::info!("Attack {}: over, {how:?}, {down} of {} down, done about it: {did:?}", now.row, now.count);
+        a.people.values_mut().for_each(|p| (p.out_s, p.taken) = (0.0, 0.0));
         if now.drill {
             // Everything is as it was: the door, everybody's health, and the clock to the next real one.
             // Whoever played the hurt gets up (`attack_jobs::wait`).
-            a.out_s = 0.0;
             if r.ground.level == Level::Drills && a.next_in_s.is_none_or(|s| s <= 0.0) {
                 a.next_in_s = Some(self.draw_next(r));
             }
@@ -876,35 +1084,27 @@ impl AttackSystem {
             a.hurt.retain(|h| h.way != way.id);
             return;
         };
-        if let Some(at) = r.ground.at(way, way.door) {
-            a.sounds.push((Sound::AllClear, at));
+        a.news.push((None, News::Over { way: way.id.clone(), drill: now.drill, how }));
+        // In your own world whoever was stopped, you stopped. On a server, everybody who struck one that went down.
+        let stopped = |who: Who| match r.ground.runs {
+            Runs::Alone => down as u32,
+            _ => now.bodies.iter().filter(|b| b.is == BodyIs::Down && b.by.contains(&who)).count() as u32,
+        };
+        let struck: BTreeSet<Who> = if r.ground.runs == Runs::Alone { [ME].into() } else { now.bodies.iter().flat_map(|b| b.by.iter().copied()).collect() };
+        for who in struck {
+            if stopped(who) > 0 && !did.iter().any(|(w, _)| *w == who) {
+                did.push((who, BTreeMap::new()));
+            }
         }
+        a.news.extend(did.into_iter().map(|(who, did)| (who, stopped(who), did)).filter(|(_, stopped, did)| *stopped > 0 || !did.is_empty()).map(|(who, stopped, did)| (Some(who), News::Thanks { did, stopped, drill: now.drill })));
         if now.drill {
-            let key = match how {
-                Outcome::Held => "attack.drill_held",
-                Outcome::Stopped => "attack.drill_stopped",
-                Outcome::Took => "attack.drill_took",
-                Outcome::Crew => "attack.drill_crew",
-            };
-            notices::world(r.data, words::tf(key, &[("place", &words::t_dyn(&way.place))]));
-            attack_jobs::thank(&now.did, down, true, world, r.data);
             return;
         }
         a.fought += 1;
         a.last = Some(how);
         if now.forced {
-            a.broken.retain(|b| b.way != way.id);
-            a.broken.push(Broken { way: way.id.clone(), mended_in_s: way.mend_min as f64 * 60.0, steps: 0 });
+            a.break_door(way);
         }
-        let key = match how {
-            Outcome::Held => "attack.over_held",
-            Outcome::Stopped => "attack.over_stopped",
-            Outcome::Took => "attack.over_took",
-            Outcome::Crew => "attack.over_crew",
-        };
-        notices::world(r.data, words::tf(key, &[("place", &words::t_dyn(&way.place))]));
-        // In your own world whoever was stopped, you stopped.
-        attack_jobs::thank(&now.did, down, false, world, r.data);
     }
 }
 
@@ -933,7 +1133,7 @@ pub fn drill_can_be_held(data: &DataStore) -> bool {
         return false;
     };
     let free = |a: &mut Attacks| a.now.is_none() && !can_come(schedule, ways, species, ground, true, &a.broken).is_empty();
-    ground.aboard && ground.level != Level::Off && with(data, free).unwrap_or(false)
+    ground.runs == Runs::Alone && !ground.people.is_empty() && ground.level != Level::Off && with(data, free).unwrap_or(false)
 }
 
 fn turn(now: &mut Attack, to: Stage, lasts_s: f32) {
@@ -942,11 +1142,31 @@ fn turn(now: &mut Attack, to: Stage, lasts_s: f32) {
     now.left_s = lasts_s;
 }
 
+/// Who `e` is, if it is a person's own body.
+pub fn who_is(world: &hecs::World, e: hecs::Entity) -> Option<Who> {
+    world.get::<&Controllable>(e).ok()?;
+    Some(world.get::<&Person>(e).map_or(ME, |p| p.0))
+}
+
+/// Nobody goes for somebody who is out of it, and their blows do nothing (`ai::OutOfIt`).
+fn mark_out(world: &mut hecs::World, a: &Attacks) {
+    let people: Vec<(hecs::Entity, bool)> = world.query::<(hecs::Entity, &Controllable, Option<&Person>, Option<&ai::OutOfIt>)>().iter().map(|(e, _, p, out)| (e, a.part(p.map_or(ME, |p| p.0)).out_s > 0.0, out.is_some())).filter(|(_, out, was)| out != was).map(|(e, out, _)| (e, out)).collect();
+    for (e, out) in people {
+        if out {
+            let _ = world.insert_one(e, ai::OutOfIt);
+        } else {
+            let _ = world.remove_one::<ai::OutOfIt>(e);
+        }
+    }
+}
+
 /// Take away every body an attack put in the world that is not one of this one's still about. The
 /// dead are the combat system's: they lie where they fell for a while, and are looted.
 fn take_away_strays(world: &mut hecs::World, now: Option<&Attack>) {
     let here: Vec<hecs::Entity> = now.map(|n| n.bodies.iter().filter(|b| b.is == BodyIs::Here).filter_map(|b| b.entity).collect()).unwrap_or_default();
-    let strays: Vec<hecs::Entity> = world.query::<(hecs::Entity, &Attacker, Option<&Dead>)>().iter().filter(|(e, _, dead)| dead.is_none() && !here.contains(e)).map(|(e, ..)| e).collect();
+    // Whoever has no health left lies where they fell, though the combat system has yet to say so.
+    let lies = |h: &Health, dead: Option<&Dead>| dead.is_some() || h.current <= 0.0;
+    let strays: Vec<hecs::Entity> = world.query::<(hecs::Entity, &Attacker, &Health, Option<&Dead>)>().iter().filter(|(e, _, h, dead)| !lies(h, *dead) && !here.contains(e)).map(|(e, ..)| e).collect();
     for e in strays {
         let _ = world.despawn(e);
     }

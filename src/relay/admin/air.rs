@@ -11,6 +11,7 @@ use super::{Caller, Inputs, Ran, Refusal};
 use crate::relay::handlers::ship_air_events::{announce, kinds};
 use crate::relay::relay::RelayState;
 use crate::relay::handlers::game_state::GameWorld;
+use humanity_systems::harm::Harm;
 use humanity_systems::sealing::{Cause, Hull, Maker, NoHole};
 use humanity_systems::ship_air::world_ship_rings;
 
@@ -68,6 +69,10 @@ pub async fn change(state: Arc<RelayState>, _caller: Caller, inputs: Inputs, fai
 
 /// `air.hole`: a square hole `wide` metres across in one hall or strip of one ring, now.
 pub async fn hole(state: Arc<RelayState>, _caller: Caller, inputs: Inputs) -> Result<Ran, Refusal> {
+    // In Peaceful no hole lets any air out (humanity_systems::harm).
+    if state.db.get_server_settings().unwrap_or_default().gameplay_rules.harm() == Harm::Peaceful {
+        return Err(Refusal::bad("This server is Peaceful, and in Peaceful the ship never loses its air. Choose Combat in Gameplay rules first."));
+    }
     let ship = Hull::of_ship(&humanity_core::storage::data_dir()).map_err(Refusal::failed)?;
     let count = |name: &str| inputs.number(name).unwrap_or_default();
     let part = format!("{}-{}-{}", inputs.text("kind").unwrap_or_default(), count("ring"), count("number"));
@@ -162,6 +167,10 @@ mod tests {
     #[tokio::test]
     async fn a_hole_is_made_listed_and_patched() {
         let state = Arc::new(RelayState::new(Storage::open_temp("air_hole")));
+        // Only in Combat (handlers/gameplay_rules.rs has a Peaceful one).
+        let mut settings = state.db.get_server_settings().unwrap_or_default();
+        settings.gameplay_rules.levels.insert("harm".into(), "combat".into());
+        state.db.set_server_settings(&settings, "op").expect("set");
         state.game_world.write().await.game_time = 86_400.0 * 3.5;
         let mut rx = state.broadcast_tx.subscribe();
         let mut told = || {

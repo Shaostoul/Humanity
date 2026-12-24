@@ -9,7 +9,7 @@
 //! for a hostile creature (`doors::animals_a_door_opens_for`), so to an attacker a shut door is a
 //! wall until somebody opens it.
 //!
-//! Only while a creature that moves by the behaviour system (`AIBehavior`) is in the world, and only
+//! Only while a creature that moves by the behaviour system (`AIBehavior`, and not a server's attacker) is in the world, and only
 //! aboard: off the ship there is no ground and a creature goes straight, as it always did (a planet
 //! has no walls but the pieces built on it, which rung 1 leaves out).
 
@@ -18,21 +18,10 @@ use glam::Vec3;
 use humanity_core::ecs::components::{AIBehavior, Transform};
 use humanity_ship::crowd_nav::{floor::floor_rects, CrowdParams};
 use humanity_ship::wall_collision::{WallSegment, EYE_HEIGHT_M};
-use humanity_systems::ai::{CreatureGround, PLAYER_FEET_KEY};
+use humanity_systems::ai::{near, CreatureGround, NEAR_M, PLAYER_FEET_KEY};
 
 /// The walking numbers of creatures in the data store (data/crowd/creatures.ron, engine/registries.rs).
 pub(crate) const PARAMS_KEY: &str = "creature_walk";
-
-/// How far round the creatures, where they were sent and a player near one the walls are gathered,
-/// metres: past how far a creature notices somebody (30 m) and the room its path mesh keeps round the
-/// two of them.
-const NEAR_M: f32 = 45.0;
-
-/// The creatures' numbers from data/crowd/creatures.ron's bytes.
-pub(crate) fn params_from_ron(bytes: &[u8]) -> Result<CrowdParams, String> {
-    let text = std::str::from_utf8(bytes).map_err(|e| e.to_string())?;
-    ron::from_str(text).map_err(|e| e.to_string())
-}
 
 /// Where the player's feet are, in the home's metres: under the camera, which is the player on foot,
 /// or under where they left their body while the build editor or the character showroom has the
@@ -55,7 +44,7 @@ pub(crate) fn refresh(state: &mut EngineState) {
     let player = player_feet(state);
     state.data_store.insert(PLAYER_FEET_KEY, player);
     let world = &state.game_world.world;
-    let creatures: Vec<Vec3> = world.query::<(&AIBehavior, &Transform)>().iter().map(|(_, t)| t.position).collect();
+    let creatures: Vec<Vec3> = world.query::<(&AIBehavior, &Transform)>().without::<&humanity_systems::attack_seen::Theirs>().iter().map(|(_, t)| t.position).collect();
     let sent_to: Vec<Vec3> = world.query::<&humanity_systems::ai::Errand>().iter().map(|e| e.to).collect();
     if creatures.is_empty() || !crate::engine::crowd_walk::can_walk_here(state) {
         if state.data_store.contains(CreatureGround::KEY) {
@@ -66,16 +55,10 @@ pub(crate) fn refresh(state: &mut EngineState) {
     crate::engine::crowd_walk::refresh_furniture(state);
 
     let world = &state.game_world.world;
-    let (mut lo, mut hi) = (Vec3::MAX, Vec3::MIN);
     // A player none of them can notice adds no walls: an attack may be a street away from them.
     let player_near = Some(&player).filter(|p| creatures.iter().any(|c| c.distance(**p) < NEAR_M));
-    for p in creatures.iter().chain(&sent_to).chain(player_near) {
-        lo = lo.min(*p);
-        hi = hi.max(*p);
-    }
-    let near = |w: &WallSegment| {
-        w.a.0.max(w.b.0) >= lo.x - NEAR_M && w.a.0.min(w.b.0) <= hi.x + NEAR_M && w.a.1.max(w.b.1) >= lo.z - NEAR_M && w.a.1.min(w.b.1) <= hi.z + NEAR_M
-    };
+    let all_near = near(creatures.iter().chain(&sent_to).chain(player_near).copied());
+    let near = |w: &WallSegment| all_near(w.a, w.b);
     let ship = state.gui_state.build.ship_structure.as_ref();
     let mut walls: Vec<WallSegment> = state.wall_colliders.iter().chain(&state.shut_doors).filter(|w| near(w)).copied().collect();
     walls.extend(crate::engine::footing::shut_gates(ship, &state.elevator_state, false).into_iter().filter(|w| near(w)));
@@ -230,7 +213,7 @@ mod tests {
     #[test]
     fn the_creatures_walking_rules_in_data_parse() {
         let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/crowd/creatures.ron");
-        let p = params_from_ron(&std::fs::read(&path).expect("data/crowd/creatures.ron is there")).expect("it parses");
+        let p = humanity_systems::ai::walk_from_ron(&std::fs::read(&path).expect("data/crowd/creatures.ron is there")).expect("it parses");
         assert!(p.accel > 0.0 && p.turn_rate > 0.0 && p.arrive_m > 0.0 && p.tau > 0.0, "the rules make sense: {p:?}");
         assert!(p.arrive_m < 0.4, "an attacker must come nearer than its bite reaches before it counts as there: {}", p.arrive_m);
     }
