@@ -23204,6 +23204,7 @@ window.HOS_I18N_EN = {
       "taa_history": "the anti-aliasing history",
       "shadow_partial": "the glass and plastic in the shadows",
       "depth_of_field": "the blur out of focus",
+      "edges_only": "smoothing the edges",
       "exposure": "measuring how bright the picture is",
       "film_blur": "the blur behind frosted plastic",
       "film_blur_memory": "the blur behind frosted plastic",
@@ -23544,13 +23545,15 @@ window.HOS_I18N_EN = {
     "local_shadows_code_building": "Rebuilding the shading for this choice in the background, a second or two. Until it is done the shading still carries the shadow lookups, which slow the scene pass a little even with shadows Off.",
     "section_image": "Image",
     "anti_aliasing": "Anti-aliasing",
-    "anti_aliasing_hint": "Smooths the stair-steps on edges ([[anti-aliasing|anti_aliasing]]). Temporal also steadies thin things that shimmer (hair, grass, leaves, far railings) by blending each frame with the last few, which softens the picture slightly; Off blends nothing, so edges stair-step and thin things shimmer as they move.",
+    "anti_aliasing_hint": "Smooths the stair-steps on edges ([[anti-aliasing|anti_aliasing]]). Temporal also steadies thin things that shimmer (hair, grass, leaves, far railings) by blending each frame with the last few, which softens the picture slightly. Edges only works on each frame by itself, so it stays crisp and nothing trails, but thin things still shimmer. Off smooths nothing.",
     "anti_aliasing_choice_hint": "Choose how the picture's edges are smoothed.",
     "anti_aliasing_choice": {
+      "edges": "Edges only",
       "off": "Off",
       "temporal": "Temporal"
     },
     "anti_aliasing_says": {
+      "edges": "Smooth edges and nothing trails; thin things still shimmer as they move.",
       "off": "Stair-stepped edges; thin things shimmer as they move.",
       "temporal": "Smooth edges; hair, grass and leaves hold still. A little softer (Sharpening below)."
     },

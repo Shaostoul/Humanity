@@ -48,7 +48,7 @@ stopped, because `docs/PRIORITIES.md` never named it. It does now.
 | Rung | State |
 |---|---|
 | 1a, 1b Temporal anti-aliasing, hashed alpha | **Built** |
-| 1c Edges only (SMAA) | Not built |
+| 1c Edges only | **Built** (2026-12-23): `edges_only.rs`, with the shares worked out in the shader, so no lookup pictures (section 3.5) |
 | 2 Render scale and upscaling | Not built |
 | 0 A model file's own material | **Built 2026-12-22** for the home's machines and furniture ([blender-models.md](blender-models.md) section 3). Not yet: glow, see-through glass, plants and decorations |
 | 3 Reflections | **Mirrors, and the room's shell for models** (2026-12-22): a model's metal and gloss reflect its room as an empty box, its ceiling panels as squares, and the ring's open deck (`86-shiny.wgsl`). Polished walls and floors, wet ground, the sky on metal outdoors, and other furniture in a reflection wait for 3a to 3c |
@@ -344,9 +344,15 @@ bound it from above.
 
 - **Temporal** (Full, the default): TAA with motion vectors and sharpening; hair in one pass with
   hashed alpha; the render scale offered.
-- **Edges only** (Simplified): SMAA 1x (Jimenez et al. 2012, "SMAA: Enhanced Subpixel Morphological
-  Antialiasing", Eurographics), no history, so no ghosting and no softness; edges smooth, but thin
-  hair, grass and highlights still shimmer, and the hair keeps its two passes.
+- **Edges only** (Simplified): no history, so no ghosting and no softness; edges smooth, but thin
+  hair, grass and highlights still shimmer, and the hair keeps its two passes. **Built 2026-12-23**
+  (`edges_only.rs`, `edges_only.wgsl`) after Reshetov 2009 ("Morphological Antialiasing", HPG) and Jimenez
+  et al. 2012 ("SMAA: Enhanced Subpixel Morphological Antialiasing", Eurographics): the contrast test, the
+  corners kept, one of the two ways blended. The share of each pixel is worked out exactly where SMAA looks
+  it up in two pictures, so nothing is copied from it. Its diagonal shapes are not there: a line at 45
+  degrees is right as it is, one near it keeps a little of its steps. It takes Temporal's place in the frame,
+  12 bytes a pixel (44 MB at 2560 x 1440) and gives back Temporal's 59. It costs 0.39 ms on the RTX 4070 at 2560 x 1440 (`gpu.edges_only`), as much as
+  Temporal's `gpu.taa`.
 - **Off**: as today. Low impact (`HUMANITY_LOW_IMPACT`) keeps Temporal: it is cheap and the rigs need
   their pictures to match the player's.
 

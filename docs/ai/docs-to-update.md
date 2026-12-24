@@ -27,6 +27,12 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, smooth edges without softness
+
+What a person sees: Settings > Graphics > Image > Anti-aliasing has "Edges only" between Off and Temporal: each frame
+by itself, with no trail behind what moves. Updated in the commit: FEATURES.md, graphics-settings.md, render-frame.md,
+renderer-roadmap.md. Out of date: a guide that lists the anti-aliasing choices.
+
 ### 2026-12-23, photo mode, and a camera's two blurs, off until turned on
 
 What a person sees: P in the world opens a camera beside you: fly it, choose its lens, what is sharp and how bright,

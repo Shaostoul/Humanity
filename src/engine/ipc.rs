@@ -1980,7 +1980,8 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         log::info!("Showcase: local_shadows -> {:?} (None = Settings > Graphics)", gpu!(state).renderer.local_shadows.pin);
     }
     // TEMPORAL ANTI-ALIASING'S PINS (2026-11-13, renderer/taa.rs): {"taa":"off"} (or "0") draws without
-    // it, the red twin (the picture must equal the pre-TAA one), {"taa":"temporal"} pins it on, "auto"
+    // it, the red twin (the picture must equal the pre-TAA one), {"taa":"temporal"} pins it on, {"taa":"edges"}
+    // Edges only, "auto"
     // or "1" hands it back to Settings > Graphics. {"taa_view":"1"} shows the motion target, "2" the
     // history's weight, "3" the responsive mask, "0" the picture (the Dev page's Image card).
     // {"taa_reset":"1"} throws the history away once.
@@ -1990,7 +1991,7 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
             "0" => Some("off".to_string()),
             id if crate::renderer::taa::is_mode(id) => Some(id.to_string()),
             other => {
-                log::warn!("Showcase: taa wants \"off\", \"temporal\", \"0\", \"1\" or \"auto\", not {other:?}");
+                log::warn!("Showcase: taa wants \"off\", \"edges\", \"temporal\", \"0\", \"1\" or \"auto\", not {other:?}");
                 gpu!(state).renderer.taa.pin.clone()
             }
         };
