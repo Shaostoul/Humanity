@@ -648,18 +648,21 @@ same town square.
 and an address of their own. They sign in, read a channel, one in twenty writes, and in the walking
 crowd all of them join the world and walk in the town square. It then holds them for 65 seconds. It
 takes no server address and refuses one, because aimed at a live server it would be an attack. The
-runs were on GitHub's 4-core machines (Actions, "Load test"), one run of each. "Position age" is how
+runs were on GitHub's 4-core machines (Actions, "Load test"): one run before the fixes, two or three after. "Position age" is how
 long after somebody moved another person's app was told.
 
 **What gave way first, and what holds now.** Everybody walking in the town square:
 
 | People | Position age, before | now | From the server, before | now | Processor cores, before | now | Memory, before | now |
 |---|---|---|---|---|---|---|---|---|
-| 25 | 7 ms | 21 ms | 23 Mbit/s | 5 Mbit/s | 0.11 | 0.04 | 58 MB | 58 MB |
-| 50 | 11 ms | 23 ms | 93 Mbit/s | 15 Mbit/s | 0.34 | 0.07 | 81 MB | 76 MB |
-| 100 | 6 ms | 26 ms | 376 Mbit/s | 40 Mbit/s | 1.25 | 0.15 | 144 MB | 123 MB |
-| 200 | 22.6 s | 32 ms | 730 Mbit/s | 119 Mbit/s | 2.33 | 0.37 | 490 MB | 263 MB |
-| 400 | 54 s | 75 ms | 714 Mbit/s | 319 Mbit/s | 2.30 | 1.21 | 1,350 MB | 727 MB |
+| 25 | 7 ms | 21 ms | 23 Mbit/s | 5 Mbit/s | 0.11 | 0.04 to 0.06 | 58 MB | 58 MB |
+| 50 | 11 ms | 23 ms | 93 Mbit/s | 15 Mbit/s | 0.34 | 0.07 to 0.12 | 81 MB | 76 MB |
+| 100 | 6 ms | 26 ms | 376 Mbit/s | 40 Mbit/s | 1.25 | 0.15 to 0.24 | 144 MB | 123 MB |
+| 200 | 22.6 s | 32 ms | 730 Mbit/s | 119 Mbit/s | 2.33 | 0.37 to 0.54 | 490 MB | 263 MB |
+| 400 | 54 s | 75 ms in one run, 4.1 s in the next | 714 Mbit/s | 319 and 247 Mbit/s | 2.30 | 1.21 and 1.16 | 1,350 MB | 727 MB |
+
+**In one line: 200 people in one square hold, every time it was run; 400 are past the edge.** 400 who only
+chat hold easily.
 
 Of 600, 400 get in, and since the fixes the other 200 are all told "This server has no room for
 newcomers right now": `max_connections` (500) less the 20% kept for known members (section 3).
@@ -681,14 +684,22 @@ newcomers right now": `max_connections` (500) less the 20% kept for known member
    made this worse, which only the run with 400 showed: it answered each skip with the whole list, and
    that made the socket skip again. It comes ten to twenty seconds after a skip now, and once.
 
-**What gives way next: the server's line.** 400 people in one square need about 320 Mbit/s without a
-break, and 376 while they arrive. Nobody has measured what the live server's line carries,
+**What gives way next: one thing at a time in the relay, between 200 and 400 people in one square.** At 400
+it sent 23 of its 30 messages a second to each person in the better run and 15 in the other, where the
+chat was 4 seconds late too, with only 1.2 of the 4 cores busy. So it is not short of processor: something
+that only one task may do at once is full. Most likely it is what is done while the world is locked (400
+people's moves, and the building of everyone's message), which is read from the code and not measured. The
+two runs differ in the processor (the slower one lagged) and in what main had added meanwhile (attacks on a
+ship, trading), and nothing here tells those apart.
+
+**And the server's line.** 400 people in one square need about 320 Mbit/s without a break, and 376 while
+they arrive. Nobody has measured what the live server's line carries,
 and it has to be known before an invitation. By these figures 100 Mbit/s holds about 175 people in
 the square and 200 Mbit/s about 280. People who only chat cost almost nothing: 400 of them took
 4 Mbit/s and a hundredth of a core.
 
-**How far to trust it.** The bytes up to 200 people came out the same, to 1%, in two runs; the row for
-400 is one run (and the 400 let in of 600 needed 302 Mbit/s). The processor figures are for GitHub's
+**How far to trust it.** Up to 200 people the bytes came out the same, to 1%, in three runs (two for 50 and
+100), and the position ages within a millisecond or two. The processor figures are for GitHub's
 machine, which also ran the crowd, and one of its processor types took half as much again as another;
 the live server's cores were not compared. Fix 3's cause was read from the code and held by a test; it went
 in together with the correction to fix 1, so no run shows what each did alone. There is no real network
@@ -714,12 +725,15 @@ the size of the files after compression. A thousand visitors who open both are a
 **Proposed, not built**, the most useful first:
 
 1. Measure the live server's line, and choose `max_connections` from it.
-2. A queue with a place number instead of "no room for newcomers", so that nobody has to guess when to
+2. A limit of about 200 on people in the shared world, apart from the one on connections, with the chat open
+   to the rest: a person walking in a crowd of 400 is sent eighty times what one who chats is, and past 200
+   nobody has seen it hold twice.
+3. Find what fills up between 200 and 400 (a profile of the relay with 400 walking) and do less of it while
+   the world is locked. The cheapest thing to try is `batch_every_s` at 0.066, half as many messages.
+4. A queue with a place number instead of "no room for newcomers", so that nobody has to guess when to
    try again.
-3. A limit on people in the shared world apart from the one on connections, with the chat open to the
-   rest, since a person walking in a crowd of 400 is sent eighty times what one who chats is.
-4. The new-identity limit made a server setting, or replaced past five by the puzzle (section 3), so
+5. The new-identity limit made a server setting, or replaced past five by the puzzle (section 3), so
    people who share an address can join.
-5. The member list without each member's whole key (3,904 of a row's 4,100 bytes): it holds every account
+6. The member list without each member's whole key (3,904 of a row's 4,100 bytes): it holds every account
    ever made here, so with 2,000 members each sign-in is sent 8 MB.
-6. Movement rows in binary, about half the size.
+7. Movement rows in binary, about half the size.
