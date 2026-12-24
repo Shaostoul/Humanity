@@ -11,6 +11,10 @@
 //!   - Unplugged, it can do nothing more. Plugged in before it is clean, it is in there again.
 //!   - It ends by itself. When its time is up the crew unplug it, and after `crew_h` they have it clean.
 //!
+//! IT CAN ALSO HELP (rung 8c). An attack that somebody comes in can have a cabinet too (`Row::opened_by`): then all it does is hold the
+//! way in's own door open for them (`Attacks::opened`). A brace holds that door whatever its controls say, and with the cable out it is
+//! shut and has to be broken. Once they are gone, what is left in the cabinet is an attack with nobody in it (`left_in_it`).
+//!
 //! It is a step of an attack like any other (`attacks::Attack::controls`): in the warning it tries one thing, from `Stage::Inside` on
 //! all of them, and in `Stage::Retreat` it is unplugged. So it is saved, sent and drilled as every attack is.
 
@@ -238,13 +242,16 @@ impl Controls {
 }
 
 /// Somebody pulls the cable, the crew when `by_crew`: from now on it can do nothing more. A drill goes on for `inside_s`, for whoever
-/// is at it.
+/// is at it. While there are others to deal with, that goes on as it was.
 pub(crate) fn pull(now: &mut Attack, c: &Cabinet, inside_s: f32, by_crew: bool) {
+    let nobody = now.nobody();
     let Some(it) = now.controls.as_mut() else { return };
     it.lets_go(c);
     (it.out, it.by_crew, it.steps, it.since_s) = (true, by_crew, 0, 0.0);
-    (now.stage, now.left_s) = (Stage::Retreat, if now.drill { inside_s } else { c.crew_h * 3600.0 });
-    now.scares.on = None;
+    if nobody {
+        (now.stage, now.left_s) = (Stage::Retreat, if now.drill { inside_s } else { c.crew_h * 3600.0 });
+        now.scares.on = None;
+    }
     log::info!("Attack {}: {} is unplugged{}", now.row, c.id, if by_crew { " by the crew" } else { "" });
 }
 
@@ -259,13 +266,16 @@ pub(crate) fn restarted(now: &mut Attack, c: &Cabinet, job: &Job) {
 
 /// The cable goes in again. Was it clean? If not, it is in there again, and has `inside_s` more.
 pub(crate) fn plug(now: &mut Attack, clean: bool, inside_s: f32) {
+    let nobody = now.nobody();
     let Some(it) = now.controls.as_mut() else { return };
     // Its lamps come up from where they were: low, or up already.
     (it.out, it.by_crew, it.since_s) = (false, false, if it.within { 0.0 } else { LONG_S });
     if !clean {
         (it.within, it.steps, it.up_s) = (true, 0, 0.0);
         it.next_s.clear();
-        (now.stage, now.left_s) = (Stage::Inside, inside_s);
+        if nobody {
+            (now.stage, now.left_s) = (Stage::Inside, inside_s);
+        }
         log::info!("Attack {}: plugged in before it was clean", now.row);
     }
 }
@@ -349,6 +359,18 @@ pub(crate) fn step(now: &mut Attack, c: &Cabinet, way: &Way, inside_s: f32, grou
         it.tricks.insert(t.id.clone(), Going { door, for_s: lasts_s, left_s: lasts_s, pushed_s: 0.0 });
     }
     None
+}
+
+/// Those it helped are gone. What is still in the cabinet, or still to be done at it, as the attack with nobody in it that it is from now on:
+/// one of the row `(id, inside_s)`. None when there is nothing left.
+pub(crate) fn left_in_it(now: &Attack, c: &Cabinet, way: &Way, (id, inside_s): (&str, f32)) -> Option<Attack> {
+    let it = now.controls.as_ref().filter(|it| !it.over())?;
+    let (stage, left_s) = match (it.out, now.drill) {
+        (true, false) => (Stage::Retreat, c.crew_h * 3600.0),
+        (true, true) => (Stage::Retreat, inside_s),
+        (false, _) => (Stage::Inside, inside_s),
+    };
+    Some(Attack { stage, left_s, controls: Some(it.clone()), ..Attack::new(id, way, now.drill) })
 }
 
 /// The doors it holds now, each with whether it holds it open.

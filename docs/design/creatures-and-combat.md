@@ -431,6 +431,10 @@ in the cabinet, whether the cable is out, and what it is doing to which door or 
 section burn by `Controls::lamp` (one smooth line per lamp, so nothing it does can flash), and the scares it runs are the ones a person switches on. The three jobs
 are rows of `jobs.ron` (`Unplug`, `Restart`, `Plug`). What the cabinet looks like while it goes on is `src/engine/attack_controls.rs`.
 
+A row that somebody comes in can have a cabinet too (`opened_by`, rung 8c). `Attack::nobody` tells the two apart. While `Attack::is_opened` and no brace is on the
+door, `Attacks::doors` holds it open, and whoever reaches it walks in (`let_in`: the door is not broken, and stays open until they have gone). When the last of
+them is gone, `left_in_it` makes what is left in the cabinet an attack of the row whose `comes` is that cabinet.
+
 ### 2.16 Machines (2026-12-23, [alien-invasions.md](alien-invasions.md) rung 8b)
 
 A family is a file in `data/species/families/` that names its lists of parts. A list says at its top which families its parts are for (`families:`), so two

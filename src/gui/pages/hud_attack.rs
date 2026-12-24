@@ -45,6 +45,14 @@ pub(crate) fn lines(a: &AttackView) -> [String; 4] {
     if a.braces > 0 {
         humanity_core::words::add_sentence(&mut what, &tf("attack.braces", &[("n", &a.braces)]));
     }
+    if let Some(c) = &a.opened {
+        let says = match c.is {
+            ControlsAre::In if a.braces > 0 => "attack.controls.braced",
+            ControlsAre::In => "attack.controls.opens",
+            _ => "attack.controls.opens_no_more",
+        };
+        humanity_core::words::add_sentence(&mut what, t(says));
+    }
     if let Some((stand, of)) = a.watch {
         let says = if stand > 0 { tf("attack.watch", &[("n", &stand), ("of", &of)]) } else { t("attack.watch_none").to_string() };
         humanity_core::words::add_sentence(&mut what, &says);
@@ -95,6 +103,9 @@ pub(crate) fn lines(a: &AttackView) -> [String; 4] {
     }));
     if matches!(a.stage, Stage::Warning | Stage::Approach | Stage::Breach) {
         humanity_core::words::add_sentence(&mut choice, &tf("attack.card_help", &[("key", &a.key)]));
+    }
+    if let Some(c) = a.opened.as_ref().filter(|c| c.is == ControlsAre::In) {
+        humanity_core::words::add_sentence(&mut choice, &tf("attack.controls.pull", &[("cabinet", &c.cabinet), ("key", &a.key)]));
     }
     if let Some(g) = a.gun.as_ref().filter(|g| g.is == GunIs::Off) {
         humanity_core::words::add_sentence(&mut choice, &tf("attack.gun_off", &[("gun", &g.name), ("key", &a.key)]));
@@ -261,6 +272,7 @@ pub(crate) mod tests {
             cells: None,
             notes: None,
             controls: None,
+            opened: None,
             key: "E".into(),
         }
     }
@@ -303,6 +315,22 @@ pub(crate) mod tests {
         let known = vec!["Keep behind it.".into(), "The horn drives it off.".into()];
         let s = said(Some(NotesView { known, unknown: 2, again: true, called: Some("Grorum".into()) }));
         assert!(s.contains("Hive Drone") && s.contains("Grorum") && s.contains("Keep behind it. The horn drives it off.") && s.contains('2') && !s.contains('{') && !s.contains("attack."), "{s}");
+    }
+
+    /// THE CARD SAYS THAT THE DOOR IS OPENED FOR THEM, and both things that stop that: a brace on it, and the cable at the cabinet. Once the
+    /// cable is out it says that, and asks nobody to pull it.
+    #[test]
+    fn the_card_says_who_opens_the_door() {
+        let said = |is: Option<ControlsAre>, braces: u32| lines(&AttackView { opened: is.map(|is| ControlsView { is, cabinet: "the network cabinet".into() }), braces, ..view(Stage::Approach, 10.0) }).join(" | ");
+        assert!(!said(None, 0).contains("cable"));
+        let open = said(Some(ControlsAre::In), 0);
+        assert!(open.contains("holds the door open") && open.contains("the network cabinet") && open.contains("press E") && open.contains("brace") && !open.contains('{'), "{open}");
+        let braced = said(Some(ControlsAre::In), 2);
+        assert!(!braced.contains("holds the door open") && braced.contains("as soon as the braces give") && braced.contains("the network cabinet"), "{braced}");
+        for is in [ControlsAre::Out, ControlsAre::Starting(3.0), ControlsAre::Clean] {
+            let shut = said(Some(is), 0);
+            assert!(shut.contains("The cable is out") && !shut.contains("the network cabinet"), "{shut}");
+        }
     }
 
     /// THE CARD SAYS HOW MANY OF A MACHINE'S CELLS STILL GLOW, for whoever cannot see them from where they are; of anything else it says

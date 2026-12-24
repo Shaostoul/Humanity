@@ -197,7 +197,7 @@ pub fn take(a: &mut Attacks, told: Told, data: &DataStore) {
         let way = data.get::<Ways>(crate::attacks::WAYS_KEY)?.get(&now.way)?;
         data.get::<AttackGround>(AttackGround::KEY)?.at(way, p(way))
     };
-    if before.stage == Stage::Warning && now.stage != Stage::Warning && now.stage != Stage::Retreat && now.controls.is_none() {
+    if before.stage == Stage::Warning && now.stage != Stage::Warning && now.stage != Stage::Retreat && !now.nobody() {
         a.sounds.extend(at(|w| w.from).map(|p| (Sound::Out, p)));
     }
     if now.forced && !before.forced {
@@ -286,7 +286,7 @@ impl Play {
             now.scares.run_on(all.rests_s, dt);
         }
         self.heard_in_s -= dt;
-        if now.stage == Stage::Warning && now.controls.is_none() && self.heard_in_s <= 0.0 {
+        if now.stage == Stage::Warning && !now.nobody() && self.heard_in_s <= 0.0 {
             a.sounds.extend(ways.get(&now.way).and_then(|w| ground.at(w, w.from)).map(|p| (Sound::Rattle, p)));
             self.heard_in_s = RATTLE_EVERY_S;
         }

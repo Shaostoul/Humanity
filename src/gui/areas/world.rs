@@ -47,6 +47,8 @@ pub struct AttackView {
     pub notes: Option<NotesView>,
     /// How the cabinet stands that something is in: an attack that has nobody in it.
     pub controls: Option<ControlsView>,
+    /// The same where it opens the door for those who come.
+    pub opened: Option<ControlsView>,
     /// The Use key, as the person has it.
     pub key: String,
 }

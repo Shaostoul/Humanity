@@ -21,7 +21,7 @@ use humanity_systems::attacks::{self, AttackGround, DoorHold, Level, Runs, Sched
 use humanity_systems::species::{self, Parts};
 
 use crate::engine::state::EngineState;
-use crate::gui::areas::world::{AttackView, NotesView};
+use crate::gui::areas::world::{AttackView, ControlsAre, NotesView};
 
 /// How far off the fighting is heard, metres.
 const HEARD_M: f32 = 45.0;
@@ -133,9 +133,14 @@ pub(crate) fn settle(state: &mut EngineState) {
     // Once a part of the ship is theirs, the card is for whoever is at it.
     let at_theirs = crate::engine::attack_held::at_theirs(state, feet);
     let view = under_way(state, |now, row, way, door| {
-        let controls = crate::engine::attack_controls::view(state, now);
+        let (controls, opened) = match crate::engine::attack_controls::view(state, now) {
+            it if now.nobody() => (it, None),
+            it => (None, it),
+        };
         let theirs = way.section.as_ref().filter(|_| now.lost || controls.is_some());
         let at = controls.as_ref().and_then(|_| crate::engine::attack_controls::place(state, now, way)).unwrap_or(door + Vec3::Y * 1.2);
+        // What opens the door for them is dealt with somewhere else.
+        let other = opened.as_ref().filter(|it| it.is == ControlsAre::In).and_then(|_| crate::engine::attack_controls::place(state, now, way));
         let view = AttackView {
             stage: now.stage,
             left_s: now.left_s,
@@ -158,17 +163,21 @@ pub(crate) fn settle(state: &mut EngineState) {
             cells: now.kind.as_ref().filter(|k| k.runs_s.is_some() && !matches!(now.stage, Stage::Warning)).map(|_| crate::engine::creature_bodies::cells_lit(now.charge())),
             notes: notes(state, now),
             controls,
+            opened,
             key: key.to_string(),
         };
-        (view, at)
+        (view, at, other)
     });
-    let nobody = view.as_ref().is_some_and(|(v, _)| v.controls.is_some());
+    let nobody = view.as_ref().is_some_and(|(v, ..)| v.controls.is_some());
     // The ring and the distance on the HUD, so anybody who wants to go knows where.
-    state.gui_state.world.attack = view.filter(|_| aboard && at_theirs != Some(false)).map(|(view, at)| {
+    state.gui_state.world.attack = view.filter(|_| aboard && at_theirs != Some(false)).map(|(view, at, other)| {
         if at_theirs.is_none() {
-            let what = if nobody { humanity_core::i18n::t("attack.controls.mark").to_string() } else { view.place.clone() };
-            let mark = (what, state.home_frame().to_render(at), f64::from(at.distance(feet)));
-            state.gui_state.world.target_markers.push(mark);
+            let cabinet = || humanity_core::i18n::t("attack.controls.mark").to_string();
+            let first = (if nobody { cabinet() } else { view.place.clone() }, at);
+            for (what, at) in std::iter::once(first).chain(other.map(|at| (cabinet(), at))) {
+                let mark = (what, state.home_frame().to_render(at), f64::from(at.distance(feet)));
+                state.gui_state.world.target_markers.push(mark);
+            }
         }
         view
     });

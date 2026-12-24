@@ -40,6 +40,9 @@
 //     take_s          how long one of them needs with what it came for.
 //     retreat_s       the longest they take to leave.
 //     notice_m        how near somebody comes before one turns on them, metres.
+//     opened_by       may be left out. Something is in this cabinet of data/attacks/cabinets.ron and opens the door for them, until somebody
+//                     pulls its cable or braces the door. When they are gone, what is in there goes on as the row whose comes is that
+//                     cabinet.
 //
 // Every length ends by itself, so an attack is always over after the sum of them at the latest.
 // The numbers are judgement, not measurements.
@@ -85,6 +88,23 @@
             take_s: 45.0,
             retreat_s: 150.0,
             notice_m: 8.0,
+        ),
+        // The same, and what is in the ship's controls belongs with them.
+        (
+            id: "yard_opened",
+            comes: Family("machine_like"),
+            way: "mall_goods_door",
+            weight: 0.3,
+            most: 5,
+            sign: "attack.sign.yard_opened",
+            warning_s: 480.0,
+            approach_s: 120.0,
+            breach_s: 300.0,
+            inside_s: 300.0,
+            take_s: 45.0,
+            retreat_s: 150.0,
+            notice_m: 8.0,
+            opened_by: Some("market_cabinet"),
         ),
         // Somebody plugged a memory out of a crate of salvage into the ship, to see what was on it.
         (

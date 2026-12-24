@@ -159,6 +159,9 @@ pub struct Row {
     pub retreat_s: f32,
     #[serde(default)]
     pub notice_m: f32,
+    /// Something in this cabinet of data/attacks/cabinets.ron opens the door for them (`attack_controls`).
+    #[serde(default)]
+    pub opened_by: Option<String>,
 }
 
 /// Who comes.
@@ -458,7 +461,10 @@ pub struct Attack {
     /// What there is over the door to drive them off with.
     #[serde(default)]
     pub scares: ScaresNow,
-    /// How the cabinet stands that something got into, in an attack that has nobody in it (`attack_controls`).
+    /// Did they walk in by a door that was opened for them? It stays open until they are gone, and is not broken.
+    #[serde(default)]
+    pub let_in: bool,
+    /// How the cabinet stands that something got into, in an attack that has nobody in it or that it opens the door for (`attack_controls`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub controls: Option<Controls>,
     /// What lies on the marks for them, by its id in data/attacks/gifts.ron.
@@ -624,17 +630,19 @@ impl Attacks {
     /// place's metres), how.
     pub fn doors<'a>(&self, ways: &'a Ways) -> Vec<(&'a Way, (f32, f32), DoorHold)> {
         let mut out: Vec<_> = self.broken.iter().filter_map(|b| ways.get(&b.way)).map(|w| (w, w.door, DoorHold::Forced)).collect();
-        if let Some((it, way)) = self.now.as_ref().and_then(|n| Some((n.controls.as_ref()?, ways.get(&n.way)?))) {
+        if let Some((it, way)) = self.now.as_ref().filter(|n| n.nobody()).and_then(|n| Some((n.controls.as_ref()?, ways.get(&n.way)?))) {
             // One that is broken hangs on nothing.
             let broken = self.broken.iter().any(|b| b.way == way.id);
             out.extend(attack_controls::held(it, way).filter(|(d, _)| !broken || *d != way.door).map(|(d, open)| (way, d, if open { DoorHold::Open } else { DoorHold::Shut })));
         } else if let Some((now, way)) = self.now.as_ref().and_then(|n| Some((n, ways.get(&n.way)?))) {
             let hold = match now.stage {
                 _ if now.forced => Some(DoorHold::Forced),
+                _ if now.let_in => Some(DoorHold::Open),
+                Stage::Warning | Stage::Approach | Stage::Breach if now.is_opened() && !self.held_shut(now) => Some(DoorHold::Open),
                 Stage::Breach => Some(DoorHold::Struck),
                 Stage::Approach | Stage::Retreat => Some(DoorHold::Shut),
                 // Braced before they are out: a braced door is a shut one.
-                Stage::Warning if now.braced > 0.0 || self.at_work().any(|(_, w)| w.at == Target::Door(way.id.clone())) || self.busy.contains(&Target::Door(way.id.clone())) => Some(DoorHold::Shut),
+                Stage::Warning if self.held_shut(now) => Some(DoorHold::Shut),
                 Stage::Warning | Stage::Inside | Stage::Held => None,
             };
             if let Some(hold) = hold.filter(|_| !self.broken.iter().any(|b| b.way == way.id)) {
@@ -651,7 +659,52 @@ impl Attacks {
     }
 }
 
+impl Attacks {
+    /// Do braces hold the door of `now`, or is somebody putting one up?
+    fn held_shut(&self, now: &Attack) -> bool {
+        let door = Target::Door(now.way.clone());
+        now.braced > 0.0 || self.at_work().any(|(_, w)| w.at == door) || self.busy.contains(&door)
+    }
+}
+
 impl Attack {
+    /// The warning of one at `way`, with nobody in it yet.
+    pub(crate) fn new(row: &str, way: &Way, drill: bool) -> Attack {
+        Attack {
+            row: row.to_string(),
+            way: way.id.clone(),
+            drill,
+            stage: Stage::Warning,
+            left_s: 0.0,
+            out_s: 0.0,
+            count: 0,
+            kind: None,
+            door: way.strength,
+            braced: 0.0,
+            forced: false,
+            let_in: false,
+            lost: false,
+            nest_s: 0.0,
+            open: BTreeMap::new(),
+            bodies: Vec::new(),
+            guns: BTreeMap::new(),
+            scares: ScaresNow::default(),
+            controls: None,
+            gifts: BTreeMap::new(),
+            known: Default::default(),
+        }
+    }
+
+    /// Has it nobody in it, only something in the controls (`attack_controls`)?
+    pub fn nobody(&self) -> bool {
+        self.controls.is_some() && self.count == 0
+    }
+
+    /// Does something in the controls open the door for them now?
+    pub fn is_opened(&self) -> bool {
+        self.count > 0 && self.controls.as_ref().is_some_and(|it| it.within && !it.out)
+    }
+
     /// How many of them are still about.
     pub fn here(&self) -> usize {
         self.bodies.iter().filter(|b| b.is == BodyIs::Here).count()
@@ -761,7 +814,7 @@ pub fn after_a_stop(mut a: Attacks, ways: Option<&Ways>) -> Attacks {
     let Some(now) = a.now.take().filter(|n| !n.drill) else { return a };
     attack_notes::keep(&mut a.met, &now);
     a.fought += 1;
-    a.last = Some(if now.controls.is_some() { Outcome::CrewCleared } else if now.lost { Outcome::TakenBack } else if now.forced { Outcome::Stopped } else { Outcome::Held });
+    a.last = Some(if now.nobody() { Outcome::CrewCleared } else if now.lost { Outcome::TakenBack } else if now.forced || now.let_in { Outcome::Stopped } else { Outcome::Held });
     a.next_in_s = None;
     if let Some(way) = ways.and_then(|w| w.get(&now.way)).filter(|_| now.forced) {
         a.break_door(way);
@@ -1019,7 +1072,9 @@ impl AttackSystem {
             let draws = &mut self.draws;
             attack_guns::step(&mut now, guns, door, place, world, r.data, r.ground.fighting, r.dt, &mut a.sounds, &mut a.on_ours, || draws.primed().random_range(0.0..1.0));
         }
-        if now.controls.is_some() {
+        if !now.nobody() {
+            now.controls.iter_mut().for_each(|it| it.run_on(r.dt));
+        } else {
             let Some(c) = r.data.get::<Cabinets>(attack_controls::KEY).and_then(|all| all.of(&now)) else {
                 self.over(a, r, now, way, None);
                 return;
@@ -1170,6 +1225,12 @@ impl AttackSystem {
                     turn(&mut now, Stage::Breach, lasts_s);
                 }
             }
+            // It is open: they walk in, and nobody stood behind it.
+            Stage::Breach if now.is_opened() && !a.held_shut(&now) => {
+                now.let_in = true;
+                let lasts_s = row.inside_s * now.times(|s| s.patience);
+                turn(&mut now, Stage::Inside, lasts_s);
+            }
             Stage::Breach => {
                 let blows: f32 = now.bodies.iter().filter(|b| working(b)).filter_map(|b| ai::strikes(world, b.entity?)).map(|s| s.door_per_s()).sum();
                 let hit = blows * r.dt;
@@ -1250,13 +1311,21 @@ impl AttackSystem {
         let take_s = row.take_s * now.times(|s| s.takes);
         if now.here() == 0 {
             let took = stays.is_none() && now.bodies.iter().any(|b| b.took_s >= take_s);
-            let how = match (now.forced, took) {
+            let how = match (now.forced || now.let_in, took) {
                 _ if now.lost => Outcome::TakenBack,
                 (false, _) => Outcome::Held,
                 (true, false) => Outcome::Stopped,
                 (true, true) => Outcome::Took,
             };
+            // What opened the door for them may still be in the controls.
+            let mut alone = r.schedule.attacks.iter().filter(|x| now.controls.as_ref().is_some_and(|it| matches!(&x.comes, Comes::Controls(id) if *id == it.cabinet)));
+            let cabinet = r.data.get::<Cabinets>(attack_controls::KEY).and_then(|all| all.of(&now));
+            let left = cabinet.zip(alone.next()).and_then(|(c, x)| attack_controls::left_in_it(&now, c, way, (&x.id, x.inside_s)));
             self.over(a, r, now, way, Some(how));
+            if let Some(left) = left {
+                a.news.push((None, News::StillIn { way: way.id.clone(), out: left.stage == Stage::Retreat }));
+                a.now = Some(left);
+            }
             return;
         }
 
@@ -1334,33 +1403,21 @@ impl AttackSystem {
                 (Some(species), one)
             }
         };
-        let controls = if let Comes::Controls(id) = &row.comes { Some(Controls::new(id)) } else { None };
-        let count = if controls.is_some() { 0 } else { how_many(share, defenders, one, row.most) };
+        let (cabinet, count) = match &row.comes {
+            Comes::Controls(id) => (Some(id), 0),
+            _ => (row.opened_by.as_ref(), how_many(share, defenders, one, row.most)),
+        };
         let warning_s = if drill { row.warning_s.min(r.schedule.drill.warning_s) } else { row.warning_s };
         let what = kind.as_ref().map_or_else(|| format!("{:?}", row.comes), |s| format!("{} ({}, {} kg)", s.name(None), s.code, s.mass_kg));
         log::info!("Attack {}: {}warning, {count} {what} at {} in {warning_s:.0} s", row.id, if drill { "a drill, " } else { "" }, way.id);
         Some(Attack {
-            row: row.id.clone(),
-            way: way.id.clone(),
-            drill,
-            stage: Stage::Warning,
             left_s: warning_s,
-            out_s: 0.0,
             count,
-            door: way.strength,
-            braced: 0.0,
-            forced: false,
-            lost: false,
-            nest_s: 0.0,
-            open: BTreeMap::new(),
-            bodies: Vec::new(),
-            guns: BTreeMap::new(),
-            scares: ScaresNow::default(),
-            controls,
-            gifts: BTreeMap::new(),
+            controls: cabinet.map(|id| Controls::new(id)),
             // Whoever plays them knows whom they play.
             known: kind.as_ref().filter(|_| drill).map(attack_notes::all_of).unwrap_or_default(),
             kind,
+            ..Attack::new(&row.id, way, drill)
         })
     }
 
@@ -1470,6 +1527,7 @@ fn lost_its_leader(now: &Attack) -> bool {
 
 /// The rows this ship can have, each with its way in. No drill is held at a door that is really broken.
 fn can_come<'a>(schedule: &'a Schedule, ways: &'a Ways, data: &DataStore, ground: &AttackGround, drill: bool, broken: &[Broken]) -> Vec<(&'a Row, &'a Way)> {
+    let cabinet = |way: &Way, id: &str| way.section.is_some() && data.get::<Cabinets>(attack_controls::KEY).and_then(|all| all.get(id)).is_some_and(|c| c.way == way.id);
     schedule
         .attacks
         .iter()
@@ -1478,9 +1536,9 @@ fn can_come<'a>(schedule: &'a Schedule, ways: &'a Ways, data: &DataStore, ground
             let known = match &row.comes {
                 Comes::Kind(id) => data.get::<CreatureRegistry>("creature_registry").is_some_and(|c| c.get(id).is_some()),
                 Comes::Family(id) => data.get::<Parts>(species::KEY).is_some_and(|p| p.family(id).is_some()),
-                Comes::Controls(id) => way.section.is_some() && data.get::<Cabinets>(attack_controls::KEY).and_then(|all| all.get(id)).is_some_and(|c| c.way == way.id),
+                Comes::Controls(id) => cabinet(way, id),
             };
-            (known && row.weight > 0.0).then_some((row, way))
+            (known && row.opened_by.as_ref().is_none_or(|id| cabinet(way, id)) && row.weight > 0.0).then_some((row, way))
         })
         .collect()
 }

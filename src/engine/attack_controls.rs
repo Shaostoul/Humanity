@@ -102,7 +102,7 @@ pub(crate) fn starting(a: &Attacks) -> Option<f32> {
     a.now.as_ref()?.controls.as_ref().map(|it| it.up_s).filter(|s| *s > 0.0)
 }
 
-/// What the HUD's card says of it. None in every other attack.
+/// How it stands, for the HUD's card. None where nothing is in the controls.
 pub(crate) fn view(state: &EngineState, now: &Attack) -> Option<ControlsView> {
     let c = state.data_store.get::<Cabinets>(controls::KEY)?.of(now)?;
     let it = now.controls.as_ref()?;
@@ -125,7 +125,8 @@ pub(crate) fn place(state: &EngineState, now: &Attack, way: &Way) -> Option<Vec3
 /// Why nothing is sold at `at`, a place in the home's metres, once it is all through the controls there; None where it is.
 pub(crate) fn closed_at(state: &EngineState, at: Vec3) -> Option<String> {
     under(state, |_, it, now, s, origin| {
-        let closed = !now.drill && now.stage != Stage::Warning && s.holds(origin, Vec3::new(at.x, origin.y, at.z));
+        // While it only opens the door for others, the tills go on.
+        let closed = !now.drill && (it.out || now.nobody() && now.stage != Stage::Warning) && s.holds(origin, Vec3::new(at.x, origin.y, at.z));
         closed.then(|| tf(if it.out { "attack.controls.closed_out" } else { "attack.controls.closed" }, &[("place", &t_dyn(&s.place))]))
     })
 }

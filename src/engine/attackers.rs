@@ -146,7 +146,7 @@ fn land(data: &DataStore, all: Vec<Blows>) {
 
 /// It is over: the server says no more of where its watch are, and each goes back to their post by themselves.
 pub(crate) fn let_the_watch_go(world: &mut World, data: &DataStore) {
-    if attacks::with(data, |a| a.now.as_ref().is_some_and(|n| !n.drill && n.controls.is_none() && n.stage != Stage::Warning)).unwrap_or(false) {
+    if attacks::with(data, |a| a.now.as_ref().is_some_and(|n| !n.drill && !n.nobody() && n.stage != Stage::Warning)).unwrap_or(false) {
         return;
     }
     let all: Vec<hecs::Entity> = world.query::<(hecs::Entity, &OnWatch, &SnapshotBuffer)>().iter().map(|(e, _, _)| e).collect();
