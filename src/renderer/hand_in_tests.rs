@@ -266,6 +266,52 @@ fn read_one(device: &wgpu::Device, queue: &wgpu::Queue, from: &wgpu::Buffer, siz
     bytes
 }
 
+/// A PASS THAT ASKS FOR ITS OWN ANSWER (the eye's reading of the light) gets it whenever it is sent: the
+/// question rides in the encoder (`map_buffer_on_submit`), so the buffer is not mapped while the pass still
+/// waits. A `map_async` on the buffer there would come before the submit, which wgpu then refuses.
+#[test]
+fn a_pass_that_asks_for_its_own_answer_gets_it_once_it_is_sent() {
+    use std::sync::atomic::{AtomicU8, Ordering};
+    fn asked(dev: &wgpu::Device, q: &impl TakesWork) -> (wgpu::Buffer, Arc<AtomicU8>) {
+        let bufs = buffers(dev);
+        let out = dev.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("an answer"),
+            size: SIZE,
+            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+            mapped_at_creation: false,
+        });
+        q.write_buffer(&bufs[0], 0, &[9; SIZE as usize]);
+        let mut enc = dev.create_command_encoder(&Default::default());
+        enc.copy_buffer_to_buffer(&bufs[0], 0, &out, 0, SIZE);
+        let come = Arc::new(AtomicU8::new(0));
+        let tell = come.clone();
+        enc.map_buffer_on_submit(&out, wgpu::MapMode::Read, .., move |r| tell.store(if r.is_ok() { 1 } else { 2 }, Ordering::Release));
+        q.hand_in(enc);
+        // Another pass after it, with other numbers in the same buffer.
+        q.write_buffer(&bufs[0], 0, &[4; SIZE as usize]);
+        q.hand_in(recorded(dev, &bufs, &[(0, 0, 1, 0, SIZE)]));
+        (out, come)
+    }
+    let answer = |dev: &wgpu::Device, out: &wgpu::Buffer, come: &AtomicU8| {
+        let _ = dev.poll(wgpu::PollType::wait_indefinitely());
+        assert_eq!(come.load(Ordering::Acquire), 1, "the answer came");
+        let bytes = out.slice(..).get_mapped_range().expect("mapped").to_vec();
+        assert!(bytes.iter().all(|&b| b == 9), "with the numbers its own pass read");
+    };
+    // The old way, one submit a pass.
+    let (dev, bare) = no_card();
+    let (out, come) = asked(&dev, &bare);
+    answer(&dev, &out, &come);
+    // Handed in together.
+    let (dev, bare) = no_card();
+    let q = FrameQueue::new(&dev, bare);
+    let (out, come) = asked(&dev, &q);
+    let _ = dev.poll(wgpu::PollType::wait_indefinitely());
+    assert_eq!((q.waiting(), come.load(Ordering::Acquire)), (2, 0), "both passes wait, and nothing has been answered");
+    q.flush();
+    answer(&dev, &out, &come);
+}
+
 /// Two handles to one queue (the app's slot and the renderer it holds) keep one order.
 #[test]
 fn what_is_given_to_one_handle_is_in_order_with_the_other() {

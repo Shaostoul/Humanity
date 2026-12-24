@@ -20,9 +20,9 @@
 //! picture read back, the present) reaches it through `Deref`, which FLUSHES FIRST. So a pass nobody has
 //! moved over still sees everything before it done, exactly as before; it only costs the main thread the
 //! wait. Moving a pass over is `self.queue.hand_in(encoder)` for its submit, and `&impl TakesWork` for a
-//! `&wgpu::Queue` it is given. Two things to keep out of it: a pass whose own buffer is mapped right after
-//! (`map_async` needs the submit to have happened), and a `&wgpu::Queue` kept from before while work is
-//! handed in beside it.
+//! `&wgpu::Queue` it is given. A pass whose own buffer is read back asks in its encoder, before it is
+//! handed in (`CommandEncoder::map_buffer_on_submit`): a `map_async` right after would come before the
+//! submit. And keep no `&wgpu::Queue` from before while work is handed in beside it.
 //!
 //! ONE CORE ONLY (humanity_core::cores): every write and every pass goes straight to the card as it comes,
 //! the old way and the twin the new one is held against.
