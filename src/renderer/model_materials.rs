@@ -209,6 +209,12 @@ pub fn picture_levels(p: Picture) -> Levels {
     }
 }
 
+/// The pictures of a skin that was painted here and not read from a file (`humanity_animation::grown::skin`): the colour with how
+/// open each spot is, and the relief, roughness and metal, as the GPU takes them, `px` wide and high.
+pub fn painted(colour: Vec<u8>, surface: Vec<u8>, px: u32) -> ModelLook {
+    ModelLook::Surfaced { base: colour_levels(colour, px, px), surface: surface_levels(surface, px, px), relief: true, glow: None, solid: 1.0 }
+}
+
 /// The surface's copies. Where the relief under one texel points several ways, the copy is smoother
 /// than the thing was, so its roughness is raised by as much (Toksvig 2005,
 /// `ground_textures::toksvig_roughness`): without it a brushed panel turns to glitter across a room.

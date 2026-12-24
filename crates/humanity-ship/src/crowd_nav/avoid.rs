@@ -16,6 +16,9 @@ pub struct Neighbour {
     pub pos: Vec2,
     pub vel: Vec2,
     pub radius: f32,
+    /// How much of the way out of a meeting this person takes, the neighbour taking the rest: half, or all of it where the
+    /// neighbour goes first.
+    pub share: f32,
 }
 
 /// Below this a length or a determinant counts as zero.
@@ -30,7 +33,7 @@ fn det(a: Vec2, b: Vec2) -> f32 {
 /// reciprocal collision avoidance (van den Berg, Guy, Lin and Manocha, "Reciprocal n-Body Collision
 /// Avoidance", 2011). For each neighbour, the relative velocities that meet it within `tau` seconds
 /// form a truncated cone; `u` is the smallest change that leaves it, and this person takes half of
-/// it, as the half-plane of velocities through `vel + u / 2` facing out along `u`. Bodies already
+/// it (`Neighbour::share`), as the half-plane of velocities through `vel + u / 2` facing out along `u`. Bodies already
 /// overlapping are pushed apart within the step `dt`. The `statics` (the edge of the walk) are taken
 /// whole, as hard constraints. The velocity nearest `pref` inside every half-plane and under
 /// `max_speed` comes from an incremental linear program; when no velocity is inside them all, the one
@@ -78,7 +81,7 @@ pub fn orca(pos: Vec2, vel: Vec2, pref: Vec2, radius: f32, max_speed: f32, neigh
             dir = Vec2::new(unit_w.y, -unit_w.x);
             u = unit_w * (r * inv_dt - w_len);
         }
-        lines.push(Line { point: vel + u * 0.5, dir });
+        lines.push(Line { point: vel + u * nb.share, dir });
     }
     let (fail, result) = program_2(&lines, max_speed, pref, false);
     if fail < lines.len() {

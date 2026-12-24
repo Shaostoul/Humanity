@@ -17,6 +17,11 @@
 //               leg ever has to move faster than an animal's does. In play nothing goes faster than you can run.
 //               swing and step were fitted to how often real animals step, over 12 to 300 kg (docs/reference/research/
 //               2026-12-23-creature-bodies).
+//   gathers     how fast it gathers speed, and loses it: by x mass^power m/s in a second. 8 at 60 kg.
+//   turns       how fast it can turn round: by x mass^power radians in a second. 5 at 60 kg, so half round in 0.6 s, and 3.4 at
+//               300 kg. A blow lands only in front of it, so a heavy one can be stepped round.
+//               Both powers were measured on land animals and on animals of every kind (Cloyed and others 2021, in the same
+//               research); how fast one of 60 kg does it is judgement.
 //   unlike      a new one differs from the `last` few that came in at least `parts` of the things one notices
 //               (`noticed` in the family's file).
 //   one_at_most how strong a single one may be, against what the whole attack may be: a bigger one waits for more
@@ -31,6 +36,8 @@
     legs: (by: 0.151, power: 0.37),
     swing: (by: 0.149, power: 0.13),
     step: 0.939,
+    gathers: (by: 14.2, power: -0.14),
+    turns: (by: 13.6, power: -0.244),
     unlike: (last: 5, parts: 3),
     one_at_most: 2.0,
     in_by: 0.8,

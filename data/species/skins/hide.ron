@@ -1,0 +1,33 @@
+// A SKIN (alien invasions rung 6b, 2026-12-23; docs/design/alien-invasions.md, section 10): how a body with this skin looks. It is
+// painted onto the body when that is grown, by nobody's hand: patterns laid over each other. Change a number, save, and it is
+// painted again. One skin to a file, named as the part in data/species/parts/skin.ron.
+//
+//   Lengths are in body sizes: a cube that weighs what it weighs has sides of 1.
+//   back, belly  the colour there, as shares of its species' own (red, green, blue). `feet` is how much darker its feet are.
+//   rough        how rough it is on what stands out, and in the lines between: 0 shines like wet glass, 1 not at all.
+//   layers       the patterns. In each, `dark` is how much of the light it takes where it is deep, and `vary` how much lighter and
+//                darker its pieces are than each other.
+//     Cells      fine lines, `deep` and `dark`, that part the skin into pieces of `size`.
+//     Folds      folds across the way the skin runs, one to `every` and about so `long`. `at_joints`: how deep and how dark they are
+//                where it bends.
+//     Scales     each lies over the next: `tilt` is how far it rises to its rear edge and `keel` the ridge along it, in scales.
+//     Warts      round ones, on a `share` of the places there are for them, so `high` and so `light`.
+//     Lumps      broad soft swellings. `hangs` under 1 draws them out downward.
+//     Blotches   darker patches, on a `share` of it.
+//     Hairs      short hair that lies close: how `fine` across and how `long`.
+//   plates       plates of horn, where the body's plan has rows for them: how much of the species' `own` colour is in them (the
+//                rest is grey), how `light` they are, and how `rough`.
+//   fur          tufts of hair, so far `apart`. `long`: on its back, and where it is shortest. `stands`: how far it stands off the
+//                skin, 0 to 1. `light`: against the coat under it.
+(
+    id: "hide",
+    back: (0.42, 0.42, 0.42),
+    belly: (1.15, 1.05, 0.92),
+    feet: 0.45,
+    rough: (0.62, 0.85),
+    layers: [
+        Lumps(size: 0.4, high: 0.004, vary: 0.2),
+        Folds(every: 0.075, long: 0.42, deep: 0.0035, dark: 0.16, at_joints: (0.0165, 0.56)),
+        Cells(size: 0.02, deep: 0.0011, dark: 0.16, vary: 0.05),
+    ],
+)

@@ -460,6 +460,7 @@ impl EngineState {
             pending_livestock_harvest: None,
             livestock_mesh: None,
             livestock_mats: std::collections::HashMap::new(),
+            creature_bodies: Default::default(),
             drone_dock_mats: None,
             drone_dock_anim: 1.0,
             flow_rgb_mats: Vec::new(),

@@ -1485,6 +1485,8 @@ fn whoever_comes_gets_in_when_nobody_does_anything() {
 #[test]
 fn a_kind_has_its_own_time_at_the_door_and_inside() {
     let mut took = Vec::new();
+    // Where each of them is every second, for when it goes wrong.
+    let mut went = Vec::new();
     for mind in ["keen", "wary"] {
         let mut s = made();
         s.start();
@@ -1499,14 +1501,18 @@ fn a_kind_has_its_own_time_at_the_door_and_inside() {
         assert!((left - whole).abs() < 0.2, "{mind}: {left} s at the door");
         s.now(|a| a.ask = Some(Ask::Next));
         s.until(Some(Stage::Inside), 5.0);
-        let mut most = 0.0f32;
+        let (mut most, mut t) = (0.0f32, 0.0);
         while s.stage() == Some(Stage::Inside) {
+            t += DT;
+            if t % 1.0 < DT {
+                went.push(s.now(|a| a.now.as_ref().map_or(Vec::new(), |n| n.bodies.iter().map(|b| (b.is, [b.at[0], b.at[2]], b.took_s)).collect())));
+            }
             most = s.now(|a| a.now.as_ref().map_or(0.0, |n| n.bodies.iter().map(|b| b.took_s).fold(0.0, f32::max))).max(most);
             s.tick();
         }
         took.push(most);
     }
-    assert!((took[0] - 5.0).abs() < 0.2 && (took[1] - 10.0).abs() < 0.2, "{took:?} s for what they came for");
+    assert!((took[0] - 5.0).abs() < 0.2 && (took[1] - 10.0).abs() < 0.2, "{took:?} s for what they came for\n{went:.1?}");
 }
 
 /// A SERVER SENDS THE SPECIES WITH EVERY NEW STEP and not with the numbers of every second, and whoever is told has it

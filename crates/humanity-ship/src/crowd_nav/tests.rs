@@ -208,6 +208,57 @@ fn two_agents_walking_head_on_pass_without_overlapping() {
     assert!(agents.iter().all(|a| a.arrivals == 1), "both arrived: {:?}", agents.iter().map(|a| (a.pos, a.arrivals, a.given_up)).collect::<Vec<_>>());
 }
 
+/// Four bodies of `radius` start in one room, from sixty scattered starts, and each walks to a place of its own in the next, through
+/// the one door. How many times one was not there in 40 s, how long it took on average, and how near two of them ever came,
+/// as a share of their two radii.
+fn four_through_a_door(radius: f32, params: CrowdParams) -> (usize, f32, f32) {
+    let walls = wall_segments(&two_rooms());
+    let nav = NavMesh::build(&NavInput { radius, ..input(10.0, 10.0, &walls, &[], &[]) });
+    let mut n = 1u32;
+    let mut draw = move || {
+        n = n.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        (n >> 8) as f32 / (1u32 << 24) as f32
+    };
+    let dt = 1.0 / 20.0;
+    let (mut jams, mut took, mut nearest) = (0, 0.0, f32::MAX);
+    for _ in 0..60 {
+        let mut starts: Vec<Vec2> = Vec::new();
+        while starts.len() < 4 {
+            let p = Vec2::new(3.7 + draw() * 2.6, 3.0 + draw() * 1.4);
+            if starts.iter().all(|q| q.distance(p) > 2.0 * radius + 0.05) {
+                starts.push(p);
+            }
+        }
+        let mut agents: Vec<Agent> = starts.iter().enumerate().map(|(i, p)| Agent { radius, ..Agent::new(*p, *p, 0.0, 1.4, i as u64 + 1) }).collect();
+        for (i, a) in agents.iter_mut().enumerate() {
+            assert!(a.set_goal(&nav, Vec2::new(1.5 + 2.0 * i as f32, 8.5), &params));
+        }
+        let mut t = 0.0;
+        while t < 40.0 && agents.iter().any(|a| a.arrivals == 0) {
+            step(&nav, &mut agents, dt, &params);
+            t += dt;
+            for (i, a) in agents.iter().enumerate() {
+                nearest = agents[..i].iter().map(|b| a.pos.distance(b.pos) / (2.0 * radius)).fold(nearest, f32::min);
+            }
+        }
+        jams += usize::from(t >= 40.0);
+        took += t / 60.0;
+    }
+    (jams, took, nearest)
+}
+
+/// FOUR GET THROUGH ONE DOOR, people and broader ones, from wherever they start: nobody stands at its edge for ever, nobody
+/// waits there so long that they give up, and none walks through another (BUG-730).
+#[test]
+fn four_get_through_one_door() {
+    for radius in [BODY_RADIUS_M, 0.2, 0.3] {
+        let (jams, took, nearest) = four_through_a_door(radius, CrowdParams { wander: false, ..Default::default() });
+        assert_eq!(jams, 0, "{radius} m: of 60 times ({took:.1} s each)");
+        assert!(took < 8.0, "{radius} m: {took:.1} s");
+        assert!(nearest > 0.9, "{radius} m: two of them came within {nearest:.2} of their widths");
+    }
+}
+
 /// THE MESH IS REBUILT WHEN FURNITURE MOVES AND NOT OTHERWISE: the same inputs keep the mesh, a
 /// table moved 0.2 m builds it again, a table moved far outside the region does not, and with the
 /// reuse switch off (`humanity_core::reuse::enabled()` false, passed in) it is built every frame.

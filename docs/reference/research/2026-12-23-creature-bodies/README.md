@@ -58,11 +58,17 @@ left and right are half a step apart; each leg follows the one behind it by
   scheme for any number of legs: Chong and others 2021. Many legs: Diaz and others 2023 measured a foot down half the time, each 0.14
   of a step after the next, which shows one whole wave along seven pairs. Six legs: a cockroach steps about as often as a mammal of its
   mass would (Full and Tu 1990, the abstract); up to 200 kg is a guess (J).
-- Four legs gallop above about 1.67 x M^0.216 m/s. When each foot falls is in Maes 2008 or Hildebrand 1977, neither read yet.
+- Four legs gallop above about 1.67 x M^0.216 m/s, which is 1.7 x sqrt(g x the hips' height) within a twelfth from 12 to 300 kg. In a transverse
+  gallop the second foot of a pair lands less than half a step after the first, and the first hind foot more than half a step after the first
+  forefoot (Maes and Abourachid 2013, the text; their measured figures are in pictures that were not read). Used: hind feet at 0 and
+  0.2, forefeet at 0.35 and 0.55 (J).
 - **A top speed the legs can do:** v at most S (1 - d) / (d x swing_s), with d the least share of the time a foot is down: 0.3 on four legs,
   0.4 on more (J). That gives 5.9 m/s to a prowler of 60 kg with real legs, and 2.7 to a crawler of 35 kg.
 - **Where a foot is put:** where the hip will be half a stance from now, and a little further when it is speeding up (Raibert's rule), on the
   ground that is there. It stays in that place of the world until its turn comes, and steps early if the leg cannot reach.
+- **Speeding up and turning:** heavier land animals do both more slowly. Acceleration goes as M^-0.139 in running animals, and the
+  fastest turn as M^-0.244 over 46 species of every kind (Cloyed and others 2021, read; their theory says -0.33). Most of those they had
+  turning figures for swim, so only the powers are used. 8 m/s in a second and 5 radians a second at 60 kg are judgement (J).
 - **The body** bobs 2 to 4 cm, pitches as it speeds up and slows, leans into turns, and its back waves with the legs.
 - **Struck:** a push at the joint and one step to catch itself. **Dead:** the feet let go, the joints fall for about a second, then it lies still.
 
@@ -96,6 +102,8 @@ up may be over 1 ms and has to be measured. About 7 MB of pictures a species. Bu
 [Diaz 2023](https://crablab.gatech.edu/pages/publications/pdf/Diaz_et_al_2023_JEB.pdf),
 [Heglund and Taylor 1988, a summary](https://www.originalwisdom.com/tracking-literature/1988-heglund-taylor-speed-stride-frequency-energy/),
 [the gallop's numbers](https://journals.physiology.org/doi/full/10.1152/advan.00045.2013),
+[Maes and Abourachid 2013](https://journals.biologists.com/jeb/article/216/12/2257/11423/Gait-transitions-and-modular-organization-of),
+[Cloyed 2021](https://doi.org/10.1002/ecy.3369),
 [Raibert's rule, as quoted](https://arxiv.org/pdf/1909.06586),
 [Infinigen](https://arxiv.org/pdf/2306.09310),
 [the patent](https://uspto.report/patent/grant/7,789,758).

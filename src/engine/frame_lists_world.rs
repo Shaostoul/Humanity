@@ -144,8 +144,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                 Option<&humanity_systems::ai::Raider>,
             )>()
             .iter()
-            // Crew playing the attackers in a drill are drawn with the people (engine/animation.rs).
-            .filter(|(.., raider)| raider.is_none())
+            // Crew playing the attackers in a drill are drawn with the people (engine/animation.rs), and so is whatever
+            // has a body of its own (engine/creature_bodies.rs).
+            .filter(|(e, .., raider)| raider.is_none() && !state.creature_bodies.drawn.contains(e))
             .map(|(e, c, tf, dead, shape, _)| {
                 (tf.position, tf.rotation, c.body_side, shape.copied().unwrap_or(Shape::ANIMAL), crate::engine::hit_feel::body(state, e, c.body_side, c.tint, dead.map(|d| d.since)))
             })

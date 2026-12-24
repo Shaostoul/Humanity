@@ -15,6 +15,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
+use std::sync::Arc;
 
 use glam::Vec3;
 use humanity_core::ecs::components::Armor;
@@ -48,6 +49,8 @@ pub struct Rules {
     pub legs: Grows,
     pub swing: Grows,
     pub step: f64,
+    pub gathers: Grows,
+    pub turns: Grows,
     pub unlike: Unlike,
     pub one_at_most: f32,
     pub in_by: f32,
@@ -410,6 +413,10 @@ impl Parts {
             mass_kg: mass as f32,
             health: health as f32,
             speed_mps: round(speed * times(|p| p.speed), 100.0) as f32,
+            cover_m: round(reach * r.step, 1000.0) as f32,
+            swing_s: round(swing, 1000.0) as f32,
+            gathers: round(r.gathers.by * det_math::powf(mass, r.gathers.power), 100.0) as f32,
+            turns: round(r.turns.by * det_math::powf(mass, r.turns.power), 100.0) as f32,
             strikes: Strikes {
                 blow: round(blow * weapon.blow, 100.0) as f32,
                 door: round(blow * weapon.door, 100.0) as f32,
@@ -493,7 +500,7 @@ const LEAST_DOWN: f64 = 0.2;
 const LEAST_LEG: f64 = 0.1;
 
 /// The side of the body something this heavy is drawn with, metres (as `CreatureDef::body_side`).
-fn body_side(mass_kg: f32) -> f32 {
+pub fn body_side(mass_kg: f32) -> f32 {
     CreatureDef { weight_kg: mass_kg, ..CreatureDef::default() }.body_side()
 }
 
@@ -513,6 +520,12 @@ pub struct Sheet {
     pub mass_kg: f32,
     pub health: f32,
     pub speed_mps: f32,
+    /// How it steps: the ground it covers while a foot is down, and how long a foot is in the air.
+    pub cover_m: f32,
+    pub swing_s: f32,
+    /// How fast it gathers speed or loses it, m/s a second, and how fast it can turn round, radians a second.
+    pub gathers: f32,
+    pub turns: f32,
     pub strikes: Strikes,
     /// The share it stops of a kind of damage, or of what a kind of weapon does; below 0 it lets more through.
     pub stops: BTreeMap<String, f32>,
@@ -526,6 +539,10 @@ pub struct Sheet {
     pub shape: Shape,
     pub tint: [f32; 3],
 }
+
+/// The species a creature in the world is one of.
+#[derive(Debug, Clone)]
+pub struct MadeOf(pub Arc<Sheet>);
 
 /// One of its parts.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -587,7 +604,7 @@ impl Sheet {
         };
         let e = spawn_creature_at(world, &def, data.get("item_registry"), at, self.tint);
         let armour = Armor { resistance: self.stops.iter().map(|(k, v)| (k.clone(), *v)).collect() };
-        let _ = world.insert(e, (armour, Fights { speed_mps: self.speed_mps, strikes: self.strikes }, self.shape));
+        let _ = world.insert(e, (armour, Fights { speed_mps: self.speed_mps, gathers: self.gathers, turns: self.turns, strikes: self.strikes }, self.shape, MadeOf(Arc::new(self.clone()))));
         e
     }
 }

@@ -234,7 +234,13 @@ impl Agent {
             self.stuck_at = self.pos;
         }
         let last = self.corners.len().saturating_sub(1);
-        while self.corner < last && self.pos.distance(self.corners[self.corner]) < params.corner_m {
+        // A corner is passed once the next is in sight, not only when it is near: turning off before it would walk into the
+        // edge it goes round, and stay there (BUG-730). Within a cell of it there is nothing left to go round.
+        while self.corner < last {
+            let near = self.pos.distance(self.corners[self.corner]);
+            if near >= params.corner_m || (near > mesh.cell && !mesh.sees(self.pos, self.corners[self.corner + 1])) {
+                break;
+            }
             self.corner += 1;
         }
         if self.pos.distance(goal) < params.arrive_m {
@@ -255,6 +261,18 @@ impl Agent {
         let slow = if self.corner >= last { (self.pos.distance(goal) / 0.8).min(1.0) } else { 1.0 };
         to / dist * self.speed * slow.max(0.2)
     }
+}
+
+/// Of two on their way, a and b (where each is, the way it wants to go as a unit vector, and its number), does a go first?
+/// Whoever has the other more ahead of them gives way, as people do, who look out for those in front and not for those
+/// behind; of two who are as much ahead of each other, the later one. So one of any two always goes, and two shoulder to shoulder
+/// at a door never wait for each other for ever. None where one of them stands: then each takes half.
+fn goes_first(a: (Vec2, Vec2, usize), b: (Vec2, Vec2, usize)) -> Option<bool> {
+    if a.1 == Vec2::ZERO || b.1 == Vec2::ZERO {
+        return None;
+    }
+    let to = b.0 - a.0;
+    Some((a.1.dot(to), a.2) < (-b.1.dot(to), b.2))
 }
 
 /// Neighbours by cell: every agent's index sorted into a grid of `cell`-metre squares.
@@ -351,11 +369,13 @@ pub fn step(mesh: &NavMesh, agents: &mut [Agent], dt: f32, params: &CrowdParams)
     let mut prefs = vec![Vec2::ZERO; agents.len()];
     let mut next = vec![Vec2::ZERO; agents.len()];
     let mut near: Vec<u32> = Vec::new();
+    let mut ways = vec![Vec2::ZERO; agents.len()];
     let mut neighbours: Vec<(f32, Neighbour)> = Vec::new();
     let mut flat: Vec<Neighbour> = Vec::new();
     for _ in 0..steps {
-        for (a, p) in agents.iter_mut().zip(prefs.iter_mut()) {
+        for ((a, p), way) in agents.iter_mut().zip(prefs.iter_mut()).zip(ways.iter_mut()) {
             *p = a.behave(mesh, h, params);
+            *way = p.normalize_or_zero();
         }
         let grid = Grid::new(agents, params.neighbour_m);
         for i in 0..agents.len() {
@@ -368,9 +388,14 @@ pub fn step(mesh: &NavMesh, agents: &mut [Agent], dt: f32, params: &CrowdParams)
                     continue;
                 }
                 let b = &agents[j];
+                let share = match goes_first((a.pos, ways[i], i), (b.pos, ways[j], j)) {
+                    Some(true) => continue,
+                    Some(false) => 1.0,
+                    None => 0.5,
+                };
                 let d2 = b.pos.distance_squared(a.pos);
                 if d2 < params.neighbour_m * params.neighbour_m {
-                    neighbours.push((d2, Neighbour { pos: b.pos, vel: b.vel, radius: b.radius + params.personal_m }));
+                    neighbours.push((d2, Neighbour { pos: b.pos, vel: b.vel, radius: b.radius + params.personal_m, share }));
                 }
             }
             if neighbours.len() > params.max_neighbours {
@@ -404,11 +429,24 @@ pub fn step(mesh: &NavMesh, agents: &mut [Agent], dt: f32, params: &CrowdParams)
     }
 }
 
-/// The move from `from` toward `to` kept on the walkable cells: the whole move, else its x or its
-/// z alone (sliding along the edge, the velocity across it dropped), else none.
+/// The move from `from` toward `to` kept on the walkable cells: the whole move, else round the corner of the one cell that is in
+/// the way, else its x or its z alone (sliding along the edge, the velocity across it dropped), else none.
 fn slide(mesh: &NavMesh, from: Vec2, to: Vec2, vel: &mut Vec2) -> Vec2 {
     if mesh.walkable(to) || !mesh.walkable(from) {
         return to;
+    }
+    // Walking along a wall, a foot can catch on the corner of a single cell and stay there (BUG-730). Where the way on is free
+    // one cell over, it goes sideways that far.
+    let along_z = vel.y.abs() > vel.x.abs();
+    let (on, aside, drift) = if along_z { (Vec2::new(from.x, to.y), Vec2::X, vel.x) } else { (Vec2::new(to.x, from.y), Vec2::Y, vel.y) };
+    if !mesh.walkable(on) {
+        let step = from.distance(to).min(mesh.cell);
+        for side in if drift < 0.0 { [-1.0, 1.0] } else { [1.0, -1.0] } {
+            let round = from + aside * side * step;
+            if mesh.walkable(round) && mesh.walkable(on + aside * side * mesh.cell) {
+                return round;
+            }
+        }
     }
     let x_only = Vec2::new(to.x, from.y);
     if mesh.walkable(x_only) {

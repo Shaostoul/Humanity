@@ -1,0 +1,162 @@
+// A BODY PLAN (alien invasions rung 6b, 2026-12-23; docs/design/alien-invasions.md, section 10): how the body of a species
+// with four legs is grown. Nobody models it: the bones are laid out, flesh is put on them, it all runs together into one
+// skin, and that is made as thick as its weight asks. Change a number, save, and the next one that comes has it.
+//
+//   Lengths are in body sizes: a cube that weighs what it weighs has sides of 1. A point is (out to its left, up, ahead),
+//   from the bone it is on.
+//   vary   proportions of which each species draws its own, from the least to the most: 1 is ordinary.
+//   bones  each hangs `under` one before it. The first is measured from the middle of the body at the height of its hips.
+//          `pitch` turns it, and all under it, nose-down by degrees. `size_by` makes it larger with a proportion. `grain` is
+//          how large the pattern of its skin is there: 1 as on its back.
+//   legs   one line for a pair. `hip` is on a bone and `foot` says how far out it stands, and how far ahead of the hip. The
+//          rest are shares of the hip's height: the upper and lower leg, how high above the foot (and how far ahead of
+//          it) the ankle and the ball of the foot are, and which way the `knee` points.
+//          `*` in place of a leg's id is every leg, and `*.on` the bone it hangs on.
+//          `glide` is how far the hip slides after the foot, forward and back: a shoulder blade slides over the ribs.
+//          Its bones are then `hind.upper`, `hind.lower`, `hind.foot` and `hind.toes`, for both sides at once.
+//   sway   how far its back swings from side to side as it goes, in degrees.
+//   flesh  a piece `from` a point `to` another, on another bone if `to_on` says so, as thick as `r` at its two ends.
+//          `flat` under 1 is narrower across than it is high, `soft` is how gently it runs into the rest, and
+//          `both: true` puts the same on the other side. On a leg's bone the middle number of a point is the share of the way down it.
+//          `by` moves its ends, or thickens it, as a proportion grows.
+//   toes   each toe (how far out, how far ahead); `big` for all of them, `claw` how long the claws are.
+//   hard   teeth, claws and horn: `at` a point, from there `to` its tip. Each is fixed to its bone and never bends.
+//   eyes   each sits on the skin that lies `out` from a point inside the head, `sunk` by that much of itself.
+//   plates rows of plates, on one whose skin has them (data/species/skins): `from` a point back `to` another, that many
+//          `plates` each over the front of the next, each of so many `shields` side by side. The middle faces `toward`, up if it
+//          does not say, it goes `round` by so many degrees to each side, and the rear edge stands off by `lift`.
+//   looks  the colour of each thing it is made of and how `rough` it is: 0 shines like wet glass, 1 not at all. The skin has
+//          the colour of its species.
+//   fine   where the skin is made of smaller pieces, `r` round a point.
+//   when   what a part of the species changes: proportions times `set`, bones turned to `pitch`, `toes` (big, claw) by leg,
+//          the hard parts it has `no` more of, and flesh and hard parts that come with it.
+(
+    id: "four_legs",
+    vary: {
+        "withers": (0.4, 1.6),
+        "neck": (0.8, 1.25),
+        "head": (0.9, 1.12),
+        "jaw": (0.85, 1.2),
+        "tail": (0.5, 1.6),
+        "fore": (0.92, 1.12),
+    },
+    bones: [
+        (id: "hips", at: (0.0, 0.0, -0.67)),
+        (id: "spine", under: "hips", at: (0.0, 0.08, 0.51)),
+        (id: "chest", under: "spine", at: (0.0, -0.02, 0.48)),
+        (id: "neck", under: "chest", at: (0.0, 0.15, 0.4), pitch: -2.0, size_by: {"neck": 1.0}, grain: 0.75),
+        (id: "head", under: "neck", at: (0.0, 0.02, 0.61), pitch: 13.0, size_by: {"head": 1.0}, grain: 0.42),
+        (id: "jaw", under: "head", at: (0.0, -0.085, 0.05), pitch: 11.0, size_by: {"jaw": 0.6}, grain: 0.4),
+        (id: "tail1", under: "hips", at: (0.0, 0.08, -0.29), grain: 0.6),
+        (id: "tail2", under: "tail1", at: (0.0, -0.22, -0.26), size_by: {"tail": 1.0}, grain: 0.6),
+        (id: "tail3", under: "tail2", at: (0.0, -0.19, -0.26), grain: 0.6),
+        (id: "tail4", under: "tail3", at: (0.0, -0.11, -0.26), grain: 0.6),
+        (id: "tail5", under: "tail4", at: (0.0, -0.03, -0.26), grain: 0.6),
+    ],
+    legs: [
+        (id: "hind", on: "hips", hip: (0.225, -0.03, 0.0), foot: (0.27, -0.02), upper: 0.435, lower: 0.424, ankle: (0.294, -0.153), ball: (0.059, 0.0), knee: (0.18, 0.0, 1.0), glide: 0.06),
+        (id: "fore", on: "chest", hip: (0.243, -0.1, 0.4), foot: (0.27, -0.13), upper: 0.365, lower: 0.435, ankle: (0.235, -0.041), ball: (0.059, 0.018), knee: (0.22, 0.0, -1.0), glide: 0.28),
+    ],
+    sway: 4.0,
+    flesh: [
+        // The trunk.
+        (on: "hips", from: (0.0, 0.02, -0.03), to_on: "spine", to: (0.0, 0.0, 0.0), r: (0.27, 0.27), flat: 0.95, soft: 0.1),
+        (on: "spine", from: (0.0, 0.0, 0.0), to_on: "chest", to: (0.0, -0.07, -0.06), r: (0.27, 0.415), flat: 0.84, soft: 0.16),
+        (on: "chest", from: (0.0, -0.07, -0.06), to: (0.0, -0.08, 0.26), r: (0.415, 0.36), flat: 0.84, soft: 0.16),
+        (on: "spine", from: (0.0, 0.0, 0.0), to_on: "chest", to: (0.0, 0.21, 0.16), r: (0.15, 0.2), flat: 0.85, soft: 0.18, by: {"withers": (to: (0.0, 0.13, 0.0))}),
+        // The neck.
+        (on: "chest", from: (0.0, 0.21, 0.16), to_on: "neck", to: (0.0, 0.0, 0.34), r: (0.22, 0.2), flat: 0.9, soft: 0.18, by: {"withers": (from: (0.0, 0.13, 0.0))}),
+        (on: "chest", from: (0.0, -0.08, 0.26), to_on: "neck", to: (0.0, 0.0, 0.46), r: (0.29, 0.19), flat: 0.86, soft: 0.18),
+        // The head: brain case, snout, nose, brows, cheeks, lips.
+        (on: "head", from: (0.0, 0.02, -0.02), to: (0.0, 0.035, 0.14), r: (0.165, 0.145), flat: 1.12, soft: 0.09),
+        (on: "head", from: (0.0, 0.045, 0.12), to: (0.0, -0.005, 0.56), r: (0.115, 0.07), flat: 1.1, soft: 0.07),
+        (on: "head", from: (0.0, 0.02, 0.53), to: (0.0, 0.005, 0.575), r: (0.066, 0.056), flat: 1.2, soft: 0.03),
+        (on: "head", both: true, from: (0.075, 0.105, 0.05), to: (0.1, 0.088, 0.225), r: (0.05, 0.034), soft: 0.045),
+        (on: "head", both: true, from: (0.12, -0.03, 0.0), to: (0.085, -0.065, 0.2), r: (0.085, 0.05), soft: 0.06),
+        (on: "head", both: true, from: (0.055, -0.055, 0.18), to: (0.036, -0.045, 0.53), r: (0.034, 0.028), soft: 0.03),
+        // The lower jaw.
+        (on: "jaw", both: true, from: (0.09, -0.02, 0.02), to: (0.04, -0.045, 0.44), r: (0.052, 0.03), soft: 0.03),
+        (on: "jaw", from: (0.0, -0.05, 0.36), to: (0.0, -0.045, 0.46), r: (0.04, 0.034), flat: 1.3, soft: 0.03),
+        (on: "jaw", from: (0.0, -0.045, 0.05), to: (0.0, -0.06, 0.36), r: (0.055, 0.03), flat: 1.3, soft: 0.05),
+        // The tail.
+        (on: "hips", from: (0.0, 0.1, -0.03), to_on: "tail1", to: (0.0, 0.0, 0.0), r: (0.17, 0.105), soft: 0.12),
+        (on: "tail1", from: (0.0, 0.0, 0.0), to_on: "tail2", to: (0.0, 0.0, 0.0), r: (0.105, 0.074), soft: 0.03),
+        (on: "tail2", from: (0.0, 0.0, 0.0), to_on: "tail3", to: (0.0, 0.0, 0.0), r: (0.074, 0.052), soft: 0.03),
+        (on: "tail3", from: (0.0, 0.0, 0.0), to_on: "tail4", to: (0.0, 0.0, 0.0), r: (0.052, 0.036), soft: 0.03),
+        (on: "tail4", from: (0.0, 0.0, 0.0), to_on: "tail5", to: (0.0, 0.0, 0.0), r: (0.036, 0.022), soft: 0.02),
+        // The hind legs.
+        (on: "hind.upper", from: (-0.03, -0.12, -0.03), to: (0.0, 0.8, 0.0), r: (0.235, 0.13), flat: 0.62, soft: 0.14),
+        (on: "hind.upper", from: (0.0, 0.0, 0.0), to: (0.0, 1.0, 0.0), r: (0.17, 0.088), flat: 0.85, soft: 0.09),
+        (on: "hind.upper", from: (0.0, 0.02, -0.21), to_on: "hind.lower", to: (0.0, 0.4, 0.0), r: (0.14, 0.066), flat: 0.6, soft: 0.11),
+        (on: "hind.lower", from: (0.0, 0.0, 0.0), to: (0.0, 0.5, 0.0), r: (0.098, 0.082), flat: 0.8, soft: 0.05),
+        (on: "hind.lower", from: (0.0, 0.35, 0.0), to: (0.0, 1.0, 0.0), r: (0.076, 0.046), soft: 0.04),
+        (on: "hind.lower", from: (0.0, 0.97, 0.01), to: (0.0, 1.05, -0.075), r: (0.04, 0.028), soft: 0.035),
+        (on: "hind.foot", from: (0.0, 0.0, 0.0), to: (0.0, 1.0, 0.0), r: (0.05, 0.046), soft: 0.03),
+        // The fore legs.
+        (on: "chest", both: true, from: (0.153, 0.3, 0.13), to_on: "fore.upper", to: (0.0, 0.0, 0.0), r: (0.13, 0.155), flat: 0.65, soft: 0.14, by: {"withers": (from: (0.0, 0.12, 0.0)), "fore": (thick: 1.0)}),
+        (on: "fore.upper", from: (0.0, 0.0, 0.0), to: (0.0, 1.0, 0.0), r: (0.155, 0.092), flat: 0.78, soft: 0.1, by: {"fore": (thick: 1.0)}),
+        (on: "chest", both: true, from: (0.19, 0.02, 0.04), to_on: "fore.upper", to: (0.0, 1.0, 0.0), r: (0.14, 0.068), flat: 0.6, soft: 0.1, by: {"fore": (thick: 1.0)}),
+        (on: "fore.lower", from: (0.0, 0.0, 0.0), to: (0.0, 0.5, 0.0), r: (0.094, 0.072), soft: 0.04, by: {"fore": (thick: 1.0)}),
+        (on: "fore.lower", from: (0.0, 0.4, 0.0), to: (0.0, 1.0, 0.0), r: (0.072, 0.052), soft: 0.03, by: {"fore": (thick: 1.0)}),
+        (on: "fore.foot", from: (0.0, 0.0, 0.0), to: (0.0, 1.0, 0.0), r: (0.054, 0.05), soft: 0.03, by: {"fore": (thick: 1.0)}),
+    ],
+    toes: [
+        (leg: "hind", each: [(-1.35, 0.115), (-0.46, 0.16), (0.46, 0.16), (1.35, 0.115)], big: 1.0, claw: 0.06),
+        (leg: "fore", each: [(-1.35, 0.115), (-0.46, 0.16), (0.46, 0.16), (1.35, 0.115)], big: 1.05, claw: 0.06),
+    ],
+    hard: [
+        (kind: Tooth, on: "head", both: true, at: (0.043, -0.052, 0.535), to: (0.0, -0.06, -0.009), r: (0.015, 0.002)),
+        (kind: Tooth, on: "head", both: true, at: (0.049, -0.052, 0.475), to: (0.0, -0.034, -0.005), r: (0.012, 0.001)),
+        (kind: Tooth, on: "head", both: true, at: (0.054, -0.052, 0.425), to: (0.0, -0.04, -0.006), r: (0.013, 0.002)),
+        (kind: Tooth, on: "head", both: true, at: (0.059, -0.052, 0.375), to: (0.0, -0.032, -0.005), r: (0.012, 0.001)),
+        (kind: Tooth, on: "head", both: true, at: (0.064, -0.052, 0.325), to: (0.0, -0.028, -0.004), r: (0.012, 0.001)),
+        (kind: Tooth, on: "jaw", both: true, at: (0.032, -0.022, 0.455), to: (0.0, 0.055, -0.006), r: (0.014, 0.002)),
+        (kind: Tooth, on: "jaw", both: true, at: (0.038, -0.022, 0.4), to: (0.0, 0.032, -0.003), r: (0.011, 0.001)),
+        (kind: Tooth, on: "jaw", both: true, at: (0.043, -0.022, 0.35), to: (0.0, 0.034, -0.003), r: (0.012, 0.001)),
+        (kind: Tooth, on: "jaw", both: true, at: (0.048, -0.022, 0.3), to: (0.0, 0.026, -0.003), r: (0.011, 0.001)),
+    ],
+    eyes: [
+        (on: "head", from: (0.03, 0.055, 0.2), out: (1.0, 0.12, 0.28), r: 0.027, sunk: 0.45),
+        (on: "head", from: (0.03, 0.03, 0.09), out: (1.0, 0.05, 0.1), r: 0.017, sunk: 0.4),
+    ],
+    plates: [
+        (on: "head", from: (0.0, 0.0, 0.16), to: (0.0, 0.0, -0.04), plates: 1, shields: 3, round: 80.0, lift: 0.02),
+        (on: "head", from: (0.0, 0.0, 0.0), to_on: "neck", to: (0.0, 0.0, 0.0), plates: 2, shields: 3, round: 88.0, lift: 0.03),
+        (on: "neck", from: (0.0, 0.0, 0.0), to_on: "chest", to: (0.0, 0.05, 0.05), plates: 2, shields: 5, round: 96.0, lift: 0.05),
+        (on: "chest", from: (0.0, 0.05, 0.05), to_on: "spine", to: (0.0, 0.0, 0.0), plates: 2, shields: 7, round: 104.0, lift: 0.06),
+        (on: "spine", from: (0.0, 0.0, 0.0), to_on: "hips", to: (0.0, 0.0, -0.05), plates: 2, shields: 7, round: 104.0, lift: 0.06),
+        (on: "hips", from: (0.0, 0.0, -0.05), to_on: "tail1", to: (0.0, 0.0, -0.1), plates: 2, shields: 5, round: 80.0, lift: 0.05),
+        (on: "tail1", from: (0.0, 0.0, -0.1), to_on: "tail2", to: (0.0, 0.0, 0.0), plates: 2, shields: 3, round: 110.0, lift: 0.03),
+        (on: "tail2", from: (0.0, 0.0, 0.0), to_on: "tail3", to: (0.0, 0.0, 0.0), plates: 2, shields: 3, round: 110.0, lift: 0.03),
+        (on: "hind.upper", from: (0.0, 0.18, 0.0), to: (0.0, 0.97, 0.0), toward: (1.0, 0.0, 0.35), plates: 3, shields: 3, round: 70.0, lift: 0.03),
+        (on: "hind.lower", from: (0.0, 0.04, 0.0), to: (0.0, 0.97, 0.0), toward: (1.0, 0.0, -0.2), plates: 3, shields: 3, round: 75.0, lift: 0.03),
+        (on: "fore.upper", from: (0.0, 0.18, 0.0), to: (0.0, 0.97, 0.0), toward: (1.0, 0.0, 0.55), plates: 3, shields: 3, round: 70.0, lift: 0.03),
+        (on: "fore.lower", from: (0.0, 0.04, 0.0), to: (0.0, 0.97, 0.0), toward: (1.0, 0.0, 0.55), plates: 3, shields: 3, round: 75.0, lift: 0.03),
+    ],
+    looks: {
+        "skin": (rough: 0.6),
+        "tooth": (colour: Some((0.72, 0.66, 0.52)), rough: 0.35),
+        "claw": (colour: Some((0.1, 0.085, 0.075)), rough: 0.4),
+        "horn": (colour: Some((0.2, 0.17, 0.14)), rough: 0.5),
+        "eye": (colour: Some((0.05, 0.02, 0.01)), rough: 0.08),
+    },
+    fine: [
+        (on: "head", at: (0.0, -0.03, 0.28), r: 0.55, by: 0.55),
+    ],
+    when: {
+        // It strikes with its front feet, so they are large and long-clawed and its head is light.
+        "claws": (set: {"head": 0.84, "jaw": 0.8, "fore": 1.18}, toes: {"fore": (1.35, 0.17)}),
+        // It rams: a heavy skull with a boss of horn, its mouth shut and no teeth to break.
+        "ram": (
+            set: {"head": 1.08, "neck": 0.92},
+            pitch: {"jaw": 1.0, "head": 24.0},
+            no: [Tooth],
+            flesh: [
+                (on: "head", both: true, from: (0.03, 0.115, 0.02), to: (0.1, 0.12, 0.18), r: (0.075, 0.085), soft: 0.05),
+            ],
+            hard: [
+                (kind: Horn, on: "head", at: (0.0, 0.14, 0.03), to: (0.0, -0.045, 0.27), r: (0.105, 0.08), flat: 1.9),
+            ],
+        ),
+    },
+)

@@ -757,6 +757,8 @@ pub(crate) fn ensure_loaded(state: &mut EngineState) {
             if !same_models {
                 gpu!(state).renderer.skin_clear_bodies();
                 rt.gpu_bodies = lib.bodies.iter().map(|b| gpu!(state).renderer.skin_register_body(&b.model)).collect();
+                let places = gpu!(state).renderer.skin_register_guests(crate::engine::creature_bodies::GUESTS);
+                state.creature_bodies.placed_anew(places);
                 for (b, &gpu) in lib.bodies.iter().zip(&rt.gpu_bodies) {
                     log::info!(
                         "Characters: body {} as {} ({} joints, {} vertices, {} regions, {} shape targets, {:.2} MB on the GPU), {} clips, graph {}",
@@ -1119,7 +1121,7 @@ fn colour_key(c: [f32; 3]) -> [u8; 3] {
 }
 
 /// A plain character material of this colour and roughness: made once each, keyed by its value.
-fn tinted_material(materials: &mut HashMap<[u8; 4], usize>, renderer: &mut crate::renderer::Renderer, c: [f32; 3], roughness: f32) -> usize {
+pub(crate) fn tinted_material(materials: &mut HashMap<[u8; 4], usize>, renderer: &mut crate::renderer::Renderer, c: [f32; 3], roughness: f32) -> usize {
     let q = colour_key(c);
     let key = [q[0], q[1], q[2], (roughness.clamp(0.0, 1.0) * 63.0).round() as u8];
     *materials.entry(key).or_insert_with(|| renderer.add_material_full([c[0], c[1], c[2], 1.0], 0.0, roughness, crate::renderer::materials::MATERIAL_TYPE_CHARACTER, 0.0))
@@ -2118,6 +2120,7 @@ pub(crate) fn draw_people(
     // The crowd's walkers take their step on the navigation mesh before anyone is placed (crowd
     // navigation rung 1), in both arms of the A/B.
     crate::engine::crowd_walk::step(state, dt);
+    crate::engine::creature_bodies::gather(state, dt);
     if !state.animation.draws_bodies() {
         state.animation.report.people = 0;
         // Nothing of the last bodies frame may be drawn again (the middle list lives on the
@@ -2238,6 +2241,7 @@ pub(crate) fn draw_people(
     // picture), which then shows no player at all.
     let mirror_on = state.mirrors.active.is_some();
     let mirror_me = crate::engine::mirrors::wants_my_body(state);
+    let home = state.home_frame();
     let rt = &mut state.animation;
     let renderer = &mut gpu!(state).renderer;
     let lib = rt.lib.as_ref().expect("draws_bodies checked it");
@@ -3052,6 +3056,11 @@ pub(crate) fn draw_people(
             log::info!("Foot probe: {note}");
             rt.probe = None;
         }
+    }
+    if vs_ready && !showroom {
+        // Off the ship the ground here is a planet's, which the ship's own creatures do not stand on.
+        let theirs = if home.is_identity() { &ground } else { &WorldGround::None };
+        crate::engine::creature_bodies::draw(&mut state.creature_bodies, renderer, &home.matrix(), state.camera.position, theirs, dt);
     }
     renderer.skin_submit();
     true

@@ -272,6 +272,21 @@ fn it_catches_somebody_walking_away() {
     assert!(s.bites() > 0, "it never caught them");
 }
 
+/// A HEAVY ONE CAN BE STEPPED ROUND: a blow lands only in front of it, and it turns no faster than its weight lets it. For whoever
+/// stands behind it that is most of a second, and hardly any for a nimble one.
+#[test]
+fn a_heavy_one_can_be_stepped_round() {
+    let first_blow_s = |turns: f32| {
+        let mut s = Scene::new(CreatureGround::default(), Vec3::new(0.0, 0.0, -1.0));
+        let a = s.attacker("hive_drone", Vec3::ZERO);
+        let strikes = Strikes { blow: 5.0, door: 5.0, every_s: 0.5, leaves: Leaves::Nothing };
+        s.world.insert_one(a, Fights { speed_mps: 4.0, gathers: 6.0, turns, strikes }).unwrap();
+        (1..90).find(|_| { s.tick(); s.bites() > 0 }).map(|n| n as f32 * DT).expect("it never struck")
+    };
+    let (heavy, nimble) = (first_blow_s(3.4), first_blow_s(12.0));
+    assert!((0.6..=0.8).contains(&heavy) && nimble < 0.3, "a heavy one strikes behind it after {heavy:.2} s, a nimble one after {nimble:.2} s");
+}
+
 /// A RAIDER'S BLOW IN A DRILL IS FELT LIKE ANY OTHER, from where they stand, and takes nothing.
 ///
 /// RED 2026-12-23 with the raider's blow not said: nothing was felt in 10 s.

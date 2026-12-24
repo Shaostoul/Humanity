@@ -1,0 +1,13 @@
+// THICK FUR: long tufts over a close coat. What each line means is in hide.ron.
+(
+    id: "fur",
+    back: (0.28, 0.28, 0.28),
+    belly: (0.68, 0.65, 0.6),
+    feet: 0.2,
+    rough: (0.9, 0.95),
+    layers: [
+        Lumps(size: 0.45, high: 0.0, vary: 0.3),
+        Hairs(fine: 0.012, long: 0.16, deep: 0.0015, vary: 0.28),
+    ],
+    fur: Some((apart: 0.115, long: (0.2, 0.035), stands: 0.42, light: 1.3, rough: 0.9)),
+)
