@@ -157,9 +157,11 @@ pub struct ChoreDef {
 }
 
 /// Event emitted by `GameWorld::tick` when a crew NPC's chore state changes
-/// (or, throttled, while it travels). The relay broadcasts these as
+/// (or, throttled, while it travels). The relay sends the first kind as
 /// `game_npc_update` messages so clients can render crew actually doing
-/// things: position + the human-readable chore label.
+/// things: position + the human-readable chore label, and where they walk to
+/// (a straight line at `CHORE_WALK_SPEED`, which each game draws by itself).
+/// The second kind is for judging who has them in view (game_interest.rs).
 #[derive(Debug, Clone, Serialize)]
 pub struct NpcChoreEvent {
     pub entity_id: u64,
@@ -170,14 +172,19 @@ pub struct NpcChoreEvent {
     /// "traveling" | "working" | "completed"
     pub chore_state: String,
     pub room_id: String,
+    /// Where they are walking to.
+    pub to: Option<[f32; 3]>,
+    /// They were walking there already: nothing new but the place.
+    pub on_the_way: bool,
 }
 
 /// Walking speed for a crew NPC traveling to a chore site (m/s). Faster than
 /// the old wander drift (0.4) so travel reads as purposeful walking.
 pub const CHORE_WALK_SPEED: f32 = 1.1;
 
-/// How often traveling NPC positions are broadcast to clients (seconds).
-/// State transitions (assigned / working / completed) always broadcast.
+/// How often a traveling NPC's position is reported (seconds), so that who
+/// has it in view is judged again. State transitions (assigned / working /
+/// completed) always are, and those are what clients are sent.
 pub const NPC_POSITION_BROADCAST_INTERVAL: f64 = 0.5;
 
 /// Deterministic chore rotation: which entry of an NPC's ALLOWED chore list
@@ -1481,6 +1488,7 @@ impl GameWorld {
                     "room_id": def.place,
                     "state": "traveling",
                     "target": target,
+                    "speed": CHORE_WALK_SPEED,
                     "remaining": def.duration_secs,
                     "meal": def.meal,
                 });
@@ -1494,6 +1502,8 @@ impl GameWorld {
                     chore_label: def.label,
                     chore_state: "traveling".to_string(),
                     room_id: def.place,
+                    to: Some(target),
+                    on_the_way: false,
                 });
             }
             // ── Has a chore: travel to it, then dwell "working" ──
@@ -1530,6 +1540,8 @@ impl GameWorld {
                             chore_label: label,
                             chore_state: "working".to_string(),
                             room_id,
+                            to: None,
+                            on_the_way: false,
                         });
                     } else if emit_travel_positions {
                         events.push(NpcChoreEvent {
@@ -1540,6 +1552,8 @@ impl GameWorld {
                             chore_label: label,
                             chore_state: "traveling".to_string(),
                             room_id,
+                            to: Some(target),
+                            on_the_way: true,
                         });
                     }
                 } else {
@@ -1565,6 +1579,8 @@ impl GameWorld {
                             chore_label: label,
                             chore_state: "completed".to_string(),
                             room_id,
+                            to: None,
+                            on_the_way: false,
                         });
                     } else {
                         e.components["chore"]["remaining"] = serde_json::json!(remaining);

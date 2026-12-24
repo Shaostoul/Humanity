@@ -138,26 +138,9 @@ pub(crate) fn route_game_message(state: &mut EngineState, payload: &str) {
                 state.net_sync.queue_messages(vec![NetMessage::PlayerLeft { player_id: id as u32 }]);
             }
         }
-        // Crew chore AI (v0.663): a relay-side crew NPC moved or changed
-        // chores. net_sync spawns/moves RemoteNpc entities the render pass
-        // draws; `chore_label` rides along for the future nameplate pass.
-        Some("game_npc_update") => {
-            if let (Some(id), Some(pos)) = (
-                v.get("entity_id").and_then(|x| x.as_u64()),
-                v.get("position").and_then(&arr3),
-            ) {
-                let name = v.get("name").and_then(|x| x.as_str()).unwrap_or("Crew").to_string();
-                let activity = v.get("chore_label").and_then(|x| x.as_str()).unwrap_or("").to_string();
-                let working = v.get("chore_state").and_then(|x| x.as_str()) == Some("working");
-                state.net_sync.queue_messages(vec![NetMessage::NpcUpdate {
-                    entity_id: id,
-                    name,
-                    position: pos,
-                    activity,
-                    working,
-                }]);
-            }
-        }
+        // Crew chore AI (v0.663): a relay-side crew NPC set off, arrived or
+        // finished. net_sync spawns/moves RemoteNpc entities the render pass draws.
+        Some("game_npc_update") => state.net_sync.queue_messages(crew_messages(&v)),
         // Game admin (v0.474): the relay's private reply to a
         // game_banned_list_request. Admin-only by construction (targeted at
         // the requesting admin). Populates the Game Admin page list.
@@ -214,31 +197,43 @@ pub(crate) fn route_game_message(state: &mut EngineState, payload: &str) {
 /// Out of view: taken off our screen (`EntityDespawn`). Nothing for anything else.
 pub(crate) fn view_change_messages(v: &serde_json::Value) -> Vec<crate::net::protocol::NetMessage> {
     use crate::net::protocol::NetMessage;
-    let arr3 = |val: &serde_json::Value| -> Option<[f32; 3]> {
-        let a = val.as_array()?;
-        if a.len() != 3 { return None; }
-        Some([a[0].as_f64()? as f32, a[1].as_f64()? as f32, a[2].as_f64()? as f32])
-    };
     match v.get("type").and_then(|t| t.as_str()) {
         Some("game_in_view") => {
             let Some(e) = v.get("entity") else { return Vec::new() };
-            let mut msgs = snapshot_entry_messages(e, None);
-            let c = e.get("components");
-            if let (Some(eid), Some(pos), true) = (e.get("entity_id").and_then(|x| x.as_u64()), e.get("position").and_then(arr3), c.is_some_and(|c| c.get("chore_agent").is_some())) {
-                let chore = c.and_then(|c| c.get("chore"));
-                msgs.push(NetMessage::NpcUpdate {
-                    entity_id: eid,
-                    name: c.and_then(|c| c.get("name")).and_then(|n| n.as_str()).unwrap_or("Crew").to_string(),
-                    position: pos,
-                    activity: chore.and_then(|ch| ch.get("label")).and_then(|l| l.as_str()).unwrap_or("").to_string(),
-                    working: chore.and_then(|ch| ch.get("state")).and_then(|s| s.as_str()) == Some("working"),
-                });
-            }
-            msgs
+            snapshot_entry_messages(e, None)
         }
         Some("game_out_of_view") => v.get("entity_id").and_then(|x| x.as_u64()).map(|id| vec![NetMessage::EntityDespawn { entity_id: id }]).unwrap_or_default(),
         _ => Vec::new(),
     }
+}
+
+/// What a message about somebody in the crew asks of the sync: a `game_npc_update` (they set off, are there, or are
+/// done), or a change of who is in view.
+pub(crate) fn crew_messages(v: &serde_json::Value) -> Vec<crate::net::protocol::NetMessage> {
+    if v["type"] != "game_npc_update" {
+        return view_change_messages(v);
+    }
+    let work = [v.get("chore_label"), v.get("chore_state"), v.get("to"), v.get("speed")];
+    crew_work(v, v.get("name"), work).into_iter().collect()
+}
+
+/// Where a crew member is and what they do, from a `game_npc_update` or their entry in a snapshot: `e` has their number
+/// and place, `work` is the chore's label, its state, where it is and how fast they walk there, while they do.
+fn crew_work(e: &serde_json::Value, name: Option<&serde_json::Value>, work: [Option<&serde_json::Value>; 4]) -> Option<crate::net::protocol::NetMessage> {
+    use serde::Deserialize as _;
+    let place = |v: Option<&serde_json::Value>| <[f32; 3]>::deserialize(v?).ok();
+    let words = |v: Option<&serde_json::Value>| v.and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let [label, doing, to, speed] = work;
+    let doing = words(doing);
+    let name = words(name);
+    Some(crate::net::protocol::NetMessage::NpcUpdate {
+        entity_id: e.get("entity_id")?.as_u64()?,
+        name: if name.is_empty() { "Crew".to_string() } else { name },
+        position: place(e.get("position"))?,
+        activity: words(label),
+        working: doing == "working",
+        walks: place(to).zip(speed.and_then(|s| s.as_f64()).map(|s| s as f32)).filter(|_| doing == "traveling"),
+    })
 }
 
 /// What one entity of a welcome's world snapshot (or a `game_in_view`, increment 4) asks of the
@@ -328,6 +323,11 @@ pub(crate) fn snapshot_entry_messages(e: &serde_json::Value, own_id: Option<u32>
         dialog,
         greetings,
     });
+    // And what they are doing now, or where they are on the way to: nothing more comes of it until they are there.
+    if c.get("chore_agent").is_some() {
+        let chore = |field: &str| c.get("chore").and_then(|chore| chore.get(field));
+        msgs.extend(crew_work(e, c.get("name"), [chore("label").or(c.get("activity")), chore("state"), chore("target"), chore("speed")]));
+    }
     msgs
 }
 
@@ -1371,6 +1371,7 @@ mod tests {
             position: [3.0, 7.0, -2.0], // the relay's own deck height: replaced by the local one
             activity: "Walking to hydroponics".into(),
             working: false,
+            walks: None,
         }]);
         sys.tick(&mut world, 0.016, &humanity_core::hot_reload::data_store::DataStore::new());
         let (pos, rot) = world
@@ -1524,6 +1525,7 @@ mod tests {
                 facing: humanity_core::turning::Turn::default(),
                 heading: 0.0,
                 interpolation_t: 1.0,
+                step_s: crate::net::sync::CREW_STEP_S,
             },
         ));
         world.spawn((

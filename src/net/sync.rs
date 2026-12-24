@@ -93,7 +93,12 @@ pub struct RemoteNpc {
     /// once the figure stands still.
     pub heading: f32,
     pub interpolation_t: f32,
+    /// How long the way from `last_position` to `target_position` takes, seconds.
+    pub step_s: f32,
 }
+
+/// How long a crew figure takes from where it is drawn to where an update says it stands, seconds.
+pub(crate) const CREW_STEP_S: f32 = 0.5;
 
 /// The shortest step a crew figure is drawn across that counts as walking somewhere to face, m:
 /// an update that moves it less (one that repeats where it stands) leaves its facing alone.
@@ -1274,14 +1279,15 @@ impl System for NetSyncSystem {
                     ));
                 }
 
-                NetMessage::NpcUpdate { entity_id, name, position, activity, working } => {
+                NetMessage::NpcUpdate { entity_id, name, position, activity, working, walks } => {
                     // Taken off our screen and not brought back (`gone`): nothing to update.
                     if self.gone.contains(&entity_id) {
                         continue;
                     }
-                    // Update-or-spawn the crew NPC. Updates arrive at ~2 Hz
-                    // while traveling (plus on every chore state change), so
-                    // interpolation below smooths movement between them.
+                    // Update-or-spawn the crew NPC. An update comes when it sets
+                    // off for a chore (with where to and how fast: `walks`),
+                    // when it is there, and when it is done; the walk between is
+                    // drawn from the first alone.
                     //
                     // GROUND the Y to the local floor (v0.681, operator screenshot
                     // 2026-07-03): the relay simulates chores on ITS multi-deck ship
@@ -1294,6 +1300,14 @@ impl System for NetSyncSystem {
                     // y 0), so X/Z and this Y agree; the override stays until the
                     // ship has a second deck.
                     let pos = Vec3::new(position[0], NPC_LOCAL_STANDING_Y, position[2]);
+                    // Where it goes from here, and when it is there by the server's reckoning.
+                    let (goal, step_s) = match walks {
+                        Some((to, speed)) if speed > 0.0 => {
+                            let to = Vec3::new(to[0], NPC_LOCAL_STANDING_Y, to[2]);
+                            (to, (to.distance(pos) / speed).max(CREW_STEP_S))
+                        }
+                        _ => (pos, CREW_STEP_S),
+                    };
                     let mut found = false;
                     for (transform, npc) in
                         world.query_mut::<(&mut Transform, &mut RemoteNpc)>()
@@ -1303,7 +1317,8 @@ impl System for NetSyncSystem {
                             // drawn across next. Its facing follows that motion each frame (the
                             // crew loop at the end of `tick`, BUG-166).
                             npc.last_position = transform.position;
-                            npc.target_position = pos;
+                            npc.target_position = goal;
+                            npc.step_s = step_s;
                             npc.activity = activity.clone();
                             npc.working = working;
                             npc.interpolation_t = 0.0;
@@ -1326,11 +1341,12 @@ impl System for NetSyncSystem {
                                 dialog: Vec::new(),
                                 greetings: Vec::new(),
                                 last_position: pos,
-                                target_position: pos,
+                                target_position: goal,
                                 // Facing +z, the transform's identity, until it walks somewhere.
                                 facing: humanity_core::turning::Turn::default(),
                                 heading: 0.0,
-                                interpolation_t: 1.0,
+                                interpolation_t: if goal == pos { 1.0 } else { 0.0 },
+                                step_s,
                             },
                         ));
                         log::info!("Crew NPC {} ({}) appeared: {}", name, entity_id, activity);
@@ -1388,6 +1404,7 @@ impl System for NetSyncSystem {
                                 facing: humanity_core::turning::Turn::default(),
                                 heading: 0.0,
                                 interpolation_t: 1.0,
+                                step_s: CREW_STEP_S,
                             },
                         ));
                         log::info!(
@@ -1455,10 +1472,10 @@ impl System for NetSyncSystem {
             (transform.position, transform.rotation) = buffer.drawn(render_time, step);
         }
 
-        // Interpolate crew NPC positions. Updates arrive at ~2 Hz (see
-        // NPC_POSITION_BROADCAST_INTERVAL relay-side), so complete the lerp
-        // in 0.5s. No dead reckoning: crew walk slowly and stop at chore
-        // sites, so holding the last target beats drifting past it.
+        // Walk the crew: a chore's way at the crew's own even pace, and in half a
+        // second to where an update has them standing (`CREW_STEP_S`), easing in
+        // and out. They stop where they were going: the relay says when they are
+        // there.
         //
         // And turn each figure to face the way it is drawn walking (BUG-166): while it is
         // drawn across a step, that step's way across the floor is its heading, and its facing
@@ -1476,9 +1493,9 @@ impl System for NetSyncSystem {
                 if way.x.hypot(way.z) > CREW_WALKING_STEP_M {
                     npc.heading = way.x.atan2(way.z);
                 }
-                npc.interpolation_t += dt * 2.0;
+                npc.interpolation_t += dt / npc.step_s;
                 npc.interpolation_t = npc.interpolation_t.min(1.0);
-                let t = smooth_step(npc.interpolation_t);
+                let t = if npc.step_s > CREW_STEP_S { npc.interpolation_t } else { smooth_step(npc.interpolation_t) };
                 transform.position = npc.last_position.lerp(npc.target_position, t);
             }
             npc.facing.toward(npc.heading, dt, humanity_core::turning::BODY);
@@ -2356,6 +2373,7 @@ pub(crate) mod tests {
             position: [5.0, 7.0, 2.0],
             activity: "Walking to hydroponics".to_string(),
             working: false,
+            walks: None,
         };
         let data = humanity_core::hot_reload::data_store::DataStore::new();
 
@@ -2403,7 +2421,7 @@ pub(crate) mod tests {
         let mut sys = NetSyncSystem::new();
         let mut world = hecs::World::new();
         let update = |p: [f32; 3]| NetMessage::PositionUpdate { player_id: 5, position: p, rotation: [0.0, 0.0, 0.0, 1.0], velocity: [0.0, 0.0, 0.0], timestamp: 1.0, stance: Default::default(), doing: Default::default(), next_in_s: 0.0 };
-        let npc_update = || NetMessage::NpcUpdate { entity_id: 9, name: "Cook Ana".to_string(), position: [80.0, 1.7, 30.0], activity: "Cooking".to_string(), working: true };
+        let npc_update = || NetMessage::NpcUpdate { entity_id: 9, name: "Cook Ana".to_string(), position: [80.0, 1.7, 30.0], activity: "Cooking".to_string(), working: true, walks: None };
         sys.queue_messages(vec![
             NetMessage::Welcome { player_id: 1, world_snapshot: Vec::new() },
             NetMessage::PlayerJoined { player_id: 5, name: "Ada".to_string(), position: [10.0, 1.7, 10.0], look: None, key: None },

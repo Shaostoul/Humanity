@@ -90,6 +90,9 @@ pub enum NetMessage {
         position: [f32; 3],
         activity: String,
         working: bool,
+        /// Where they walk from there, in a straight line, and how fast, metres a second: nothing more is sent
+        /// until they are there (2026-12-23, flood-defense.md section 16). None: they stand.
+        walks: Option<([f32; 3], f32)>,
     },
     /// A crew NPC's identity + dialogue, captured client-side from the relay's
     /// `game_welcome` world_snapshot (v0.797). The relay authors `dialog[]` and
