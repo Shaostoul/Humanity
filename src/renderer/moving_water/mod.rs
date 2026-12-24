@@ -211,7 +211,7 @@ impl MovingWater {
     }
 
     /// Every fountain that runs: where it is, and how strong its jets are together beside the town square's.
-    pub fn running(&self) -> impl Iterator<Item = (Vec3, f32)> {
+    pub fn running(&self) -> impl Iterator<Item = (Vec3, f32)> + '_ {
         self.now.iter().filter(|f| f.runs).filter_map(|f| {
             let spouts = &self.setup(f)?.spouts;
             let one = |s: &fountain::Spout| fountain::strength(s.wide_m * f.size, s.speed_m_s * f.size.sqrt());

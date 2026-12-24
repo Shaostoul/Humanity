@@ -2,7 +2,7 @@
 
 **A plan, 2026-12-24. Built so far: the solver that makes the splashes** (`scripts/water/solver.js`), the script that stores them
 (`scripts/bake-water.js`, into `data/water/pieces/`), and the fountain itself (`src/renderer/moving_water/`, its shaders in
-`assets/shaders/moving_water/`, its numbers in `data/water/fountains.ron`). The sea and lakes are [water-rendering.md](water-rendering.md); litres in
+`assets/shaders/moving_water/`, its numbers in `data/water/fountains.ron`), and the Pool and Spout tools (section 5). The sea and lakes are [water-rendering.md](water-rendering.md); litres in
 tanks are `crates/humanity-systems/src/fluids.rs`; which published methods we may use is
 [the finding of 2026-12-24](../reference/findings/2026-12-24-water-methods.md).
 
@@ -124,7 +124,44 @@ Fewer bits are drawn the smaller a splash is in the picture, by a rule in the da
    that comes toward it, and calms. Buttons: burst a pipe, open the drain, stop the spin.
 4. **The same water in drills**: a holed pipe at home, a flooded room.
 
-## 5. How it is checked
+## 5. Pools and spouts in your own home
+
+The Pool and Spout tools of the build editor (B, "Pools and spouts" in the row of things to place), 2026-12-24.
+
+**In the home's file** (`crates/humanity-ship/src/home_water.rs`) it is a few numbers, in the home's own metres, so a text editor
+puts a fountain in just as well:
+
+    water: (
+        pools: [(at: (12.0, 0.1, 8.0), level: 0.4)],
+        spouts: [(at: (12.0, 0.45, 8.0), tip: (12.0, 1.65, 8.0), wide_m: 0.012)],
+    ),
+
+`at` is where it was put down, `level` how high the water stands. `tip` is the spout's other end: the direction is the way the water
+goes, and the length is how high it would go straight up. `round_m` gives a pool a stone rim of its own, that wide inside.
+Spouts with the same `set` share one strength, tilt and width.
+
+**Where a pool ends is not in the file.** It is whatever holds the water now, so a rim that is moved takes the pool with it:
+
+1. The home is looked at from straight above (`src/renderer/ground_look.rs`), cut a little over the point that was clicked: 512 by 512
+   heights, over 4 metres first and from farther up, to 64, while no edge is found. This is done once when the home has changed, read
+   back a few frames later, and nothing waits for it.
+2. Panes and thin walls are nothing from straight above, so the walls that people bump into are added.
+3. Water is let rise from the point until it finds a way out (`src/renderer/moving_water/basin.rs`; priority-flood, Soille and Gratin
+   1994). The height where it does is the brim, and the cells under water are the pool. What hangs over it, a tap's arm, is left out;
+   a bowl's side that curves over the table is not.
+
+**What the water does** (`src/engine/home_water.rs`): each spout's flight is worked out along the ring's true path, and it belongs to the
+first pool it comes down in, else it wets the floor. A pool asked to stand higher than its brim stands at the brim. One that is
+full and gets more runs over at the lowest part of its rim, as one stream or up to five side by side, all that it gets, into
+what is below. A chain of bowls is worked out from the highest down.
+
+**The handles** (`src/engine/water_tools.rs`, the panel `src/gui/pages/construction/water.rs`): the water's own height, up and down,
+which holds for a moment at the rim; a spout's end on the surface, which sticks to what the cursor meets; and its end in the
+air. The curve is drawn to where the water lands, and the depth, litres and speed stand beside the handle. Every number is also a
+field on the panel, so nothing here needs a mouse. The game reads no game controller yet; when it does, the fields are what
+one moves through.
+
+## 6. How it is checked
 
 - The path against the straight line in 64 bits: within a millimetre after three seconds.
 - The solver: water at rest stays at rest, a falling lump keeps its speed, none is lost.
@@ -135,9 +172,12 @@ Fewer bits are drawn the smaller a splash is in the picture, by a rule in the da
 - **Reduce motion**: the jet is shut and the pool lies still.
 - By eye: beside slow-motion films of real fountains, picture by picture.
 
-## 6. What is simplified, said plainly
+## 7. What is simplified, said plainly
 
 - A splash does not know what stands in its way: a hand or a wall does not part it. Drops that leave the pool vanish.
-- Real drops are slowed by the air and small ones drift; here only the mist does.
+- Real drops are slowed by the air, small ones more. Here the lumps of a jet fall behind as they do and come apart, but where they
+  land is worked out without the air. Wind moves only the mist.
+- Water that runs over a rim is a few round streams, not one broad sheet, and what runs down the outside of a bowl is not shown.
+- A pool never runs dry from its own spouts, and a spout needs no pipe: the water comes from the ship's round and goes back to it.
 - The pool's water has one height at each place, so its surface cannot turn over. What turns over is a splash.
 - The water in the pipe is not simulated. It is there when it is wanted.

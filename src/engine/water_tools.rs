@@ -344,28 +344,35 @@ pub(crate) fn draw(state: &mut EngineState, f: &mut FrameVars) {
     }
 }
 
-/// What the selected one holds or gives, beside its handle.
-pub(crate) fn labels(ctx: &egui::Context, state: &EngineState) {
+/// What the selected one holds or gives, and where that is written, in render space.
+pub(crate) fn label(state: &EngineState) -> Option<(Vec3, String)> {
+    if !state.gui_state.build.construction_active {
+        return None;
+    }
     let zo = active_zone_origin(state);
-    let Some((w, picked)) = water(state).zip(state.gui_state.build.water.picked) else { return };
+    let (w, picked) = water(state).zip(state.gui_state.build.water.picked)?;
     let (at, words) = match picked {
         Picked::Pool(nth) => {
             let told = state.gui_state.build.water.told.iter().find(|t| t.nth == nth && t.stands.is_some());
-            let Some((p, told)) = w.pools.get(nth).zip(told) else { return };
+            let (p, told) = w.pools.get(nth).zip(told)?;
             (handle(zo, p, told.stands), panel::holds(told))
         }
         Picked::Spout(nth) => {
-            let Some(s) = w.spouts.get(nth) else { return };
+            let s = w.spouts.get(nth)?;
             (zo + Vec3::from(s.tip), panel::gives(s, state.gui_state.build.water.pull))
         }
     };
-    let at = state.home_frame().to_render(at);
-    let Some(p) = crate::engine::screens::edit::project(at, state.camera.view_projection_matrix(), ctx.content_rect()) else { return };
+    Some((state.home_frame().to_render(at), words))
+}
+
+/// Write it beside the handle.
+pub(crate) fn draw_label(ctx: &egui::Context, theme: &crate::gui::theme::Theme, camera: &crate::renderer::camera::Camera, (at, words): (Vec3, String)) {
+    let Some(p) = crate::engine::screens::edit::project(at, camera.view_projection_matrix(), ctx.content_rect()) else { return };
     let painter = crate::gui::layers::painter(ctx, egui::Id::unique("water_labels"), crate::gui::layers::Layer::Page);
-    let words = painter.layout_no_wrap(words, egui::FontId::proportional(state.theme.font_size_small), state.theme.text_primary());
+    let words = painter.layout_no_wrap(words, egui::FontId::proportional(theme.font_size_small), theme.text_primary());
     let from = p + egui::vec2(18.0, -0.5 * words.size().y);
-    painter.rect_filled(egui::Rect::from_min_size(from, words.size()).expand(4.0), 3.0, state.theme.bg_secondary());
-    painter.galley(from, words, state.theme.text_primary());
+    painter.rect_filled(egui::Rect::from_min_size(from, words.size()).expand(4.0), 3.0, theme.bg_secondary());
+    painter.galley(from, words, theme.text_primary());
 }
 
 #[cfg(test)]

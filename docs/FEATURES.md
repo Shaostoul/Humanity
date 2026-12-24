@@ -5280,6 +5280,13 @@ An effect is a text file, `data/effects/<name>.ron`: layers on a timeline, each 
 - Data: `data/effects/` (README.md there says what each line means), `data/effects_when.ron`
 - Not yet: abilities that neither harm, heal nor build are refused by the ability system, so shields, summonings and blinks are seen on the row only; nothing in the game makes the ship jump, so `ship_jump` is too.
 
+### Fountains, and pools and spouts you put in your own home (2026-12-24)
+Water that is thrown up, tears into ropes and drops and falls along the true path in the turning ring, so a jet 5 metres high comes down 88 cm to one side. It splashes, its rings run over the pool and bend the tiles under it, the stone round it gets wet and dries, and it is heard. In the build editor (B, Pools and spouts) a click on a floor or in a bowl fills it to its own edge, and its handle says how high the water stands, with depth and litres; a spout is pressed on and pulled, and the line shows where its water will land. A full bowl runs over into what is below. With Reduce motion the jets are shut and the water lies still.
+- Native: `src/renderer/moving_water/`, `src/renderer/ground_look.rs`, `src/engine/home_water.rs`, `src/engine/water_tools.rs`, `src/engine/water_sound.rs`, `src/gui/pages/construction/water.rs`, `crates/humanity-ship/src/home_water.rs`, `crates/humanity-core/src/audio/falling_water.rs`
+- Data: `data/water/fountains.ron` (read live), `data/water/pieces/` (the splashes, made by `scripts/bake-water.js`), `water` in a home's own file
+- Tests: `src/renderer/moving_water/` (tests, fountain_tests, pool_tests, basin), `src/engine/home_water_tests.rs`
+- Native only: it stands in the 3D world, which the website does not have. Design: docs/design/water-effects.md
+
 ### Players as small suns (2026-12-23)
 On the floor map in the town square every player is to be a sun 5 cm across, with twenty faces: red dwarfs, orange, yellow, white and blue stars and red giants, each with its own colour, bubbles, spots, glow and slow turn, the same one every time for the same person. With Reduce motion they stand still. Built and drawn; the map that places them is not in the game yet.
 - Native: `src/renderer/player_suns.rs`, `assets/shaders/player_sun.wgsl`; data: `data/player_suns.ron` (the kinds of stars), read live

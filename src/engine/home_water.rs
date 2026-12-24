@@ -353,6 +353,7 @@ pub(crate) fn frame(state: &mut EngineState, dt: f32) {
     tell(state, &w);
     state.home_waters = w;
     crate::engine::water_tools::settle_fresh(state);
+    crate::engine::water_tools::frame(state);
 }
 
 /// Work out the fountains anew when something they are made of is another.

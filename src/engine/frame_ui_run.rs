@@ -50,6 +50,8 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
     // every line our widgets draw takes it; egui's own strokes take it in the pass's first step.
     let alert = crate::gui::attack_alert::now(&state.theme, &state.gui_state.acting, state.gui_state.shell.active_page != GuiPage::None);
     state.theme.alert_edges = alert.map(|l| l.line());
+    // What the pool or spout one builds holds or gives, beside its handle (engine/water_tools.rs).
+    let water_label = crate::engine::water_tools::label(state);
     let full_output = state.egui_ctx.run_pass(raw_input, |ctx| {
         crate::gui::attack_alert::begin(ctx, alert);
         // (The `GuiPage::Profile` alias that forwarded to the Real page was normalised here until
@@ -286,7 +288,9 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
                 state.construction_object_grab.as_ref(),
                 state.gui_state.build.construction_machine_selected.as_deref(),
             );
-            crate::engine::water_tools::labels(ctx, state);
+            if let Some(l) = water_label.clone() {
+                crate::engine::water_tools::draw_label(ctx, &state.theme, &state.camera, l);
+            }
             crate::gui::pages::screen_settings::draw(ctx, &state.theme, &mut state.gui_state);
         }
 
