@@ -44,9 +44,9 @@ pub(crate) fn run(state: &mut EngineState) {
     {
         let home = state.home_frame();
         let crew: Vec<Vec3> = state.gui_state.world.crew_labels.iter().map(|l| home.to_home(l.pos)).collect();
+        let eye = state.eye_home();
         let blockers = &mut state.gui_state.world.sight_blockers;
         // Between the eye and the labels there are: a wall anywhere else hides nothing.
-        let eye = state.eye_home();
         let machines = state.gui_state.build.machine_labels.iter().map(|l| l.pos);
         let labels = machines.chain(crew.iter().copied()).chain([eye]);
         blockers.walls.extend(humanity_ship::sight::walls_between(&state.sight_colliders, labels).cloned());

@@ -694,6 +694,7 @@ fn what_was_packed_stands_on_another_plot_as_it_stood() {
     assert_eq!(fit(&world, &there, &[old(1, 6.0), old(2, size.x + 3.0)]).len(), 1, "what reaches past the plot stays packed");
     assert_eq!(fit(&world, &there, &[old(1, 6.0), old(2, 6.0)]).len(), 1, "one box, one piece");
     assert!(fit(&world, &there, &[stored(1, &here, "no_such_piece", [6.0, 0.0, 20.0], "did:hum:ann")]).is_empty());
-    put(&mut world, that_fit(&world, &there, &[old(1, 6.0)]).remove(0));
+    let first = that_fit(&world, &there, &[old(1, 6.0)]).remove(0);
+    put(&mut world, first);
     assert_eq!(fit(&world, &there, &[old(3, 6.0), old(4, 10.0)]).iter().map(|(id, _)| *id).collect::<Vec<_>>(), [4], "beside what stands there, not in it");
 }

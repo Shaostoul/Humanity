@@ -1634,6 +1634,7 @@ pub(crate) mod tests {
                         rotation: [0.0, 0.0, 0.0, 1.0],
                         velocity: [0.0, 0.0, 5.0],
                         timestamp: 100.0 + f64::from(t),
+                        next_in_s: 0.0,
                         stance: Default::default(),
                         doing: Default::default(),
                     }]);
