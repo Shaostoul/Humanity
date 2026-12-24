@@ -479,6 +479,7 @@ impl EngineState {
             attack_said: Default::default(),
             carried_light: Default::default(),
             marks: Default::default(),
+            air: Default::default(),
             klaxon_s: 0.0,
             hit_feel: Default::default(),
             pending_hit_sfx: Vec::new(),

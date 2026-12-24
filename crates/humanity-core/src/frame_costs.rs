@@ -125,6 +125,10 @@ pub const GPU_IDS_WITHOUT_CPU_TWIN: &[&str] = &[
     "gpu.bloom",
     // Reading how bright the picture is (renderer/exposure.rs), encoded under `cpu.present` too.
     "gpu.exposure",
+    "gpu.lit_air_ground",
+    "gpu.lit_air",
+    "gpu.lit_air_sums",
+    "gpu.lit_air_over",
     // The shadow atlas's partial casters (2026-11-13, renderer/shadow_transmit.rs): glass and film
     // drawn into the transmittance atlas, recorded inside `cpu.shadow_local` with the room lights'
     // faces, so no per-pass CPU twin.

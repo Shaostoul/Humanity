@@ -70,6 +70,9 @@ const STICKY_PIN_RESETS = Object.freeze({
   windows_light: "1",
   // The light you carry (2026-12-23, engine/held_light.rs): "1" is on.
   held_light: "0",
+  // Light in the air, and a fire's smoke to see it by (2026-12-23, engine/air.rs): "off" is the red twin.
+  air: "auto",
+  smoke: "0",
   // The marks on surfaces (2026-12-23, engine/marks.rs): "off" is the red twin.
   marks: "auto",
   // The far gardens' impostors (2026-12-21, renderer/plant_impostors.rs): "0" draws no pictures past

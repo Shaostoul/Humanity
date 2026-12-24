@@ -130,6 +130,7 @@ pub mod pipeline;
 /// the math and the CPU twin, then the atlas, the room table and the update.
 pub mod room_openings;
 pub mod surface_marks;
+pub mod lit_air;
 pub mod room_probes;
 pub mod room_probes_gpu;
 pub mod bounced_light_detail;
@@ -415,6 +416,8 @@ pub struct Renderer {
     pub local_shadows: local_shadows::LocalShadows, pub film_blur: film_blur::FilmBlur,
     /// The stains and prints on surfaces (renderer/surface_marks.rs), group 0 binding 14.
     pub surface_marks: surface_marks::SurfaceMarks,
+    /// Dust, fog and smoke that hold light (renderer/lit_air.rs).
+    pub lit_air: lit_air::LitAir,
     /// The mirror view (renderer/mirror.rs): the reflection's textures, its counter and pins.
     pub mirror: mirror::MirrorView,
     /// The far gardens' impostors (renderer/plant_impostors.rs): their pipeline, pictures and instances.
@@ -1924,7 +1927,7 @@ impl Renderer {
             emission,
             room_gi,
             sun_cascades: Default::default(),
-            local_shadows, film_blur, copies: Default::default(), surface_marks, mirror: Default::default(), plant_impostors,
+            local_shadows, film_blur, copies: Default::default(), surface_marks, lit_air: Default::default(), mirror: Default::default(), plant_impostors,
             tile_counts_buffer,
             tile_indices_buffer,
             tile_px: (0.0, 0.0),

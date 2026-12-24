@@ -770,6 +770,10 @@ pub struct AppConfig {
     /// behind it, the default), false = Simple (the cover a plain milky veil over a sharp view).
     #[serde(default = "default_true")]
     pub film_blur: bool,
+    /// Light in the air (2026-12-23, Settings > Graphics > Light and sky, renderer/lit_air.rs): a level id
+    /// from data/air/levels.ron. An id the file does not list is the default.
+    #[serde(default = "default_lit_air")]
+    pub lit_air: String,
     /// Surface marks (2026-12-23, Settings > Graphics > Light and sky, renderer/surface_marks.rs): a level
     /// id from data/marks/levels.ron. An id the file does not list is the default.
     #[serde(default = "default_surface_marks")]
@@ -1364,6 +1368,7 @@ fn default_fps_background() -> u32 { 30 }
 fn default_cloud_quality() -> String { "high".to_string() }
 fn default_bounced_light_detail() -> String { crate::renderer::bounced_light_detail::DEFAULT_DETAIL.to_string() }
 fn default_local_shadows() -> String { crate::renderer::local_shadows::DEFAULT_LEVEL.to_string() }
+fn default_lit_air() -> String { crate::renderer::lit_air::DEFAULT_LEVEL.to_string() }
 fn default_surface_marks() -> String { crate::renderer::surface_marks::DEFAULT_LEVEL.to_string() }
 fn default_mirror_reflections() -> String { crate::renderer::mirror::DEFAULT_LEVEL.to_string() }
 fn default_anti_aliasing() -> String { crate::renderer::taa::DEFAULT_MODE.to_string() }
@@ -1895,6 +1900,7 @@ impl AppConfig {
             film_blur: state.prefs.settings.film_blur,
             far_gardens: state.prefs.settings.far_gardens,
             surface_marks: state.prefs.settings.surface_marks.clone(),
+            lit_air: state.prefs.settings.lit_air.clone(),
             mirror_reflections: state.prefs.settings.mirror_reflections.clone(),
             sharpening: state.prefs.settings.sharpening,
             bloom_strength: state.prefs.settings.bloom_strength,
@@ -2275,6 +2281,7 @@ impl AppConfig {
         state.prefs.settings.film_blur = self.film_blur;
         state.prefs.settings.far_gardens = self.far_gardens;
         state.prefs.settings.surface_marks = crate::renderer::surface_marks::level(&self.surface_marks).id.clone();
+        state.prefs.settings.lit_air = crate::renderer::lit_air::level(&self.lit_air).id.clone();
         // Checked against the levels file the Settings chooser draws (data/gui/mirror_levels.json).
         state.prefs.settings.mirror_reflections = if crate::renderer::mirror::is_level(&self.mirror_reflections) {
             self.mirror_reflections.clone()

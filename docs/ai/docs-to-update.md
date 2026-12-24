@@ -27,6 +27,13 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, light in the air: dust, fog and smoke
+
+What a person sees: sunbeams through a window, a glow round lamps in fog, and smoke over every burning fire, lit by
+its own flames. Settings > Graphics > Light and sky > "Light in the air". For modders: `data/air/`. Updated in the
+commit: FEATURES.md, hot-reload.md, lit-air.md, render-frame.md, renderer-roadmap.md, performance-profiling.md. Out of
+date: nothing known.
+
 ### 2026-12-23, stains, scorch marks and footprints
 
 What a person sees: rings where cups stood, scuffs in doorways, black ground under a campfire, and prints in snow, mud

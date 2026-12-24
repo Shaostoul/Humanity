@@ -37,9 +37,11 @@ const SHOWS: &[(&str, usize)] = &[
 ];
 
 /// The shaders that may use the frame's exposure, and how many times: what a lit surface writes, how far the
-/// sunlight is held back, and which lamps are too faint to matter; the far gardens' copies of the first two.
+/// sunlight is held back, and which lamps are too faint to matter; the far gardens' copies of the first two;
+/// and which lamps are too faint to light the air.
 /// The clouds once took it a second time and turned solid white under the Moon (2026-12-23).
-const EXPOSES: &[(&str, usize)] = &[("assets/shaders/pbr/80-fragment-shared.wgsl", 3), ("assets/shaders/plant_impostor.wgsl", 2)];
+const EXPOSES: &[(&str, usize)] =
+    &[("assets/shaders/lit_air.wgsl", 1), ("assets/shaders/pbr/80-fragment-shared.wgsl", 3), ("assets/shaders/plant_impostor.wgsl", 2)];
 
 fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
     for e in fs::read_dir(dir).into_iter().flatten().flatten() {

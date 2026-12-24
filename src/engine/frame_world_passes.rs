@@ -511,6 +511,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 }
                 // Pass 0.845: the marks on surfaces near the player (engine/marks.rs).
                 crate::engine::marks::run(state);
+                crate::engine::air::run(state); // and what is in the air (engine/air.rs)
                 // Pass 0.85: TEMPORAL ANTI-ALIASING's frame start (renderer/taa.rs): this
                 // frame's jitter, last frame's matrices in this frame's render space, and
                 // whether the history survives. The scene list is the home's contents put
@@ -574,6 +575,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // and tree bases darker before the interior
                 // pass draws over its own regions.
                 gpu!(state).renderer.render_ssao_onto(&state.camera, &view);
+                // Pass 1.9: how far off a planet's ground is, for the air in front of it (renderer/lit_air.rs).
+                let on_ground = state.gui_state.world.surface_altitude_m.is_some_and(|m| m < 2_000.0);
+                gpu!(state).renderer.air_keep_ground(&state.camera, on_ground);
                 // Pass 2: Scene objects (LoadOp::Load preserves stars + bodies). The home's lists
                 // were put where the home is drawn at Pass 0.84.
                 // The piece in hand on a planet: already in render space (engine/planet_build.rs).
@@ -612,6 +616,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 gpu!(state).renderer.render_transparent_onto(&state.camera, &f.transparent_objects, &view, main_view);
                 f.all_objects.extend(hidden);
                 f.transparent_objects.extend(hidden_glass);
+                // Pass 2.52: THE AIR (renderer/lit_air.rs): dust, fog and smoke with the light in them,
+                // laid over everything drawn so far and smoothed by the resolve.
+                gpu!(state).renderer.render_lit_air_onto(&state.camera, &view);
                 // Pass 2.55: THE TAA RESOLVE (renderer/taa.rs): blend this frame into the
                 // history and sharpen it back into the scene target. Everything after it (the
                 // overlay, the lines, the particles) writes no motion and draws unjittered.

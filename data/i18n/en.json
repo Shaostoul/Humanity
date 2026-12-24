@@ -23165,6 +23165,8 @@
       "bends": "hot air and shockwaves bending the picture",
       "open_sky": "how much of the sky each place on a planet sees",
       "outline": "the line round what you can use",
+      "lit_air": "Light in the air",
+      "lit_air_memory": "Light in the air",
       "look": "the look put on the picture"
     },
     "window_mode": "Window mode",
@@ -23311,6 +23313,16 @@
     "planet_atmo_scatter_hint": "Planets' air shaded the way sunlight really scatters: a blue edge seen from orbit, a warm line where day meets night, a pale horizon from inside the air. Off: a simple tinted shell.",
     "planet_clouds": "Cloud layer",
     "planet_clouds_hint": "Drifting sunlit clouds on worlds that have them (Earth). Their shade moves over the land and the sea, and a storm hides the Sun. Off: bare skies with full sunlight, and the cloud passes stop.",
+    "lit_air": "Light in the air",
+    "lit_air_choice": {
+      "full": "Full",
+      "off": "Off",
+      "simplified": "Simplified"
+    },
+    "lit_air_hint": "Shows light held by the air itself: dust in a beam of sunlight, a glow around lamps in fog, and smoke over a fire lit by its flames.",
+    "lit_air_level": "Up to {{reach}} m from you. {{memory}} of video memory.",
+    "lit_air_level_hint": "Choose how finely the air is worked out. The line beside each level says how far off it reaches and the video memory it holds.",
+    "lit_air_level_off": "The air stays empty: no time and no memory.",
     "live_weather": "Live weather (Earth)",
     "live_weather_hint": "Puts the game's clouds where real clouds are right now, from NASA's daily satellite cloud map. Off (the default): made-up skies, one pattern at every height. On: the real map owns the view from space and hands over to the made-up sky on the way down, which can visibly reshuffle the clouds mid-descent.",
     "brightness_stops": "Brightness",

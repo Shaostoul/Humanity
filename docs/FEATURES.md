@@ -5303,6 +5303,13 @@ Every light has a measured strength: lamps in lumens (the number on the box), th
 - Data: `data/lighting/exposure.ron`, `data/lighting/light_types.ron` (`lumens`)
 - Design: docs/design/lighting.md 2.8
 
+### Light in the Air: Dust, Fog and Smoke (2026-12-23)
+Air is seen when something in it catches light: dust in a sunbeam through a window, a glow round lamps in fog, and smoke over every burning fire, lit from below by its own flames and leaning with the wind. How thick the smoke is follows from the grams a fire gives off. Settings > Graphics > Light and sky > "Light in the air": Full, Simplified or Off.
+- Native: `src/renderer/lit_air.rs`, `src/engine/air.rs`
+- Shaders: `assets/shaders/lit_air.wgsl`, `assets/shaders/lit_air_through.wgsl`
+- Data: `data/air/kinds.ron` (reloads live), `data/air/levels.ron`
+- Design: docs/design/lit-air.md
+
 ### Marks on Surfaces (2026-12-23)
 Places show they are lived in: a ring where a cup stood, a splash by the sink, scuffs in a doorway, black ground under a campfire. Feet leave prints in snow and wet ground, and carry mud onto the next floor, fainter each step. A mark is part of the surface before light falls on it, so a wet one shines and a print has a lit side. No pictures: each kind is a shape in data, sharp at any distance. Settings > Graphics > Light and sky > "Surface marks".
 - Native: `src/renderer/surface_marks.rs`, `src/engine/marks.rs`

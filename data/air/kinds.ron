@@ -1,0 +1,32 @@
+// WHAT IS IN THE AIR AND HOW IT TAKES LIGHT (2026-12-23, src/engine/air.rs, docs/design/lit-air.md).
+// Save this file while the game runs and it is read again.
+//
+// m2_per_g   how much light a gram throws aside: 4 for smoke and other fine soft particles, 1 for fine
+//            soil, 0.6 for coarse dust (US EPA, appendix C: the coefficients of the IMPROVE equation,
+//            https://www.epa.gov/sites/default/files/2015-05/documents/appc.pdf)
+// colour     how strongly red, green and blue are scattered beside that. Specks smaller than light's own
+//            waves scatter blue more, so thin smoke is blue before something dark and brown before the sky
+// whiteness  of the light taken out of a beam, the share thrown aside. The rest is soaked up (an estimate)
+// forward    0 throws light every way alike, near 1 almost straight on: why a beam shows best when you
+//            look toward its lamp (estimates)
+(
+    // A lived-in room: 50 micrograms of fine specks and 60 of coarse dust in each cubic metre (an estimate),
+    // together 2.2 m2 for each gram.
+    room_dust: ( m2_per_g: 2.2, colour: (1.0, 1.0, 1.0), whiteness: 0.95, forward: 0.65 ),
+    room_dust_mg_m3: 0.11,
+    // Fog's drops are many times bigger than light's waves, so they throw it almost straight on: a lamp in
+    // fog has a glow round it.
+    fog_forward: 0.8,
+    plumes: [
+        (
+            id: "wood_smoke",
+            // A campfire gives off about 11.8 g of fine smoke for each kg of wood (US EPA's campfire figure,
+            // 23.6 lb a ton: https://gaftp.epa.gov/AIR/nei/test/epa-developed-estimates-19.html). At 3 kg of
+            // wood an hour (an estimate) that is 0.01 g a second. Damp or green wood gives several times more.
+            grams_s: 0.01,
+            of: ( m2_per_g: 4.0, colour: (0.85, 1.0, 1.2), whiteness: 0.85, forward: 0.6 ),
+            radius_m: 0.25, widens: 0.16, starts_m: 0.5, height_m: 14.0, rises_m_s: 1.2, billow_m: 0.3,
+        ),
+    ],
+    fire: "wood_smoke",
+)

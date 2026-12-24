@@ -720,6 +720,8 @@ pub(crate) struct EngineState {
     pub(crate) carried_light: crate::engine::held_light::Carried,
     /// The prints people leave and the marks places have (engine/marks.rs).
     pub(crate) marks: crate::engine::marks::Marks,
+    /// What is in the air (engine/air.rs).
+    pub(crate) air: crate::engine::air::Air,
     pub(crate) klaxon_s: f32,
     /// How the hits of this moment feel (engine/hit_feel.rs), and their sounds, each with how near it is.
     pub(crate) hit_feel: humanity_systems::hit_feel::Feel,

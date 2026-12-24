@@ -150,6 +150,7 @@ reason), or the test names the orphan.
 | `gpu.particles_sim` | the GPU particle compute step | 2026-09-18 |
 | `gpu.godrays`, `gpu.ssao`, `gpu.bloom` | post-process (bloom is a compute pass, 2026-12-22) | |
 | `gpu.exposure` | counting the picture's light for the eyes that adapt | 2026-12-22 |
+| `gpu.lit_air_ground`, `gpu.lit_air`, `gpu.lit_air_sums`, `gpu.lit_air_over` | light in the air: the ground's distance, the cells, adding them up, laying them over the picture | 2026-12-23 |
 | `gpu.lines`, `gpu.celestial_lines` | guide and orbit lines | |
 | `gpu.ui` | the main egui pass | |
 

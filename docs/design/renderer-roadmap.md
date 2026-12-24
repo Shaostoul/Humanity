@@ -61,7 +61,8 @@ stopped, because `docs/PRIORITIES.md` never named it. It does now.
 | 6 Decals | **Built** (2026-12-23, [surface-marks.md](surface-marks.md)): stains, scorches, prints and scuffs as shapes in data, laid on before the light. Pictures (posters, signs) are not built |
 | 7 Surface relief | Not built |
 | 8 Depth of field, motion blur, photo mode | Not built |
-| 9 Ambient occlusion indoors, volumetric fog, order-independent transparency, colour grading | Not built |
+| 9 Volumetric fog and smoke | **Built** (2026-12-23, [lit-air.md](lit-air.md)): dust, fog and a fire's smoke hold the light of lamps and the Sun |
+| 9 Ambient occlusion indoors, order-independent transparency, colour grading | Not built |
 
 **Everything is to be built, starting now** (the operator, 2026-12-22, on the list of what is missing:
 "Let's implement everything. Keep blur off by default."). So depth of field and motion blur are choices a
@@ -702,7 +703,7 @@ out instead of read from an atlas, and found through a hashed grid of the world 
   rung 1b pre-pass), applied to the indirect light only, with specular occlusion from the same
   horizons; it replaces today's SSAO, which shades only the celestial layer and darkens direct light
   too. It can ride a channel of rung 1b's shadow mask, so it needs no binding.
-- **Volumetric fog for room lights and smoke**: froxel-based scattering (Wronski 2014, "Volumetric Fog",
+- **Volumetric fog for room lights and smoke** (built 2026-12-23, [lit-air.md](lit-air.md)): froxel-based scattering (Wronski 2014, "Volumetric Fog",
   SIGGRAPH Advances; Hillaire 2015, "Physically Based and Unified Volumetric Rendering in Frostbite"),
   so lamps in dusty air and the fire props' smoke catch light; it needs temporal history, so after
   section 3. The fire props design (fire-props-and-combustion.md) sets the smoke's own budget.
