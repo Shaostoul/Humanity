@@ -1,0 +1,15 @@
+// HOW A MACHINE SOUNDS (one of a species' parts; what each line means is in origin.ron, and what the syllables have to be like is in
+// voice.ron).
+(
+    slot: "voice",
+    learnt: Turned,
+    families: ["machine_like"],
+    parts: [
+        (
+            id: "hums",
+            name: "hums",
+            says: "Its hum rises when it finds somebody, is short and rough before it strikes, and falls when it goes home.",
+            voice: (sound: "hum", first: ["Vo", "Om", "Ze", "Dro", "En", "Tor", "Mi", "Ul", "Bre", "Va", "Er", "Ne", "Ki", "Sol"], then: ["no", "di", "ma", "re", "ta", "lo", "ve", "ri"], last: ["vane", "dyne", "mond", "zen", "bolt", "dram", "rend", "varn", "loom", "gard", "stel", "mar", "ton", "wick"]),
+        ),
+    ],
+)

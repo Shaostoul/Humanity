@@ -884,6 +884,14 @@
             zone: "mall",
         ),
         (
+            id: "yard_power_mark",
+            machine: "battery_mark",
+            room: "service-yard",
+            offset: (65.95, 0.0, 33.2),
+            rotation: 0.0,
+            zone: "mall",
+        ),
+        (
             id: "yard_horn_switch",
             machine: "horn_switch",
             room: "provisions-market",

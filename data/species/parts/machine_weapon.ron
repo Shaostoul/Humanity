@@ -1,0 +1,22 @@
+// WHAT A MACHINE STRIKES WITH (one of a species' parts; what each line means is in origin.ron). Tools, all of them: these
+// were not made to fight.
+(
+    slot: "weapon",
+    families: ["machine_like"],
+    parts: [
+        (
+            id: "ram_plate",
+            name: "a ram",
+            says: "It leans back and drives its whole weight in. That is slow, and hard on a door.",
+            strikes: (blow: 1.8, door: 4.0, every_s: 3.0, leaves: Nothing),
+            hurts: ["arm"],
+        ),
+        (
+            id: "cutting_wheel",
+            name: "a cutting wheel",
+            says: "A wheel on an arm over its head. It cuts what it touches, a door too.",
+            strikes: (blow: 0.7, door: 1.4, every_s: 1.0, leaves: Cut),
+            hurts: ["bleeding"],
+        ),
+    ],
+)

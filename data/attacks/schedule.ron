@@ -70,6 +70,22 @@
             retreat_s: 120.0,
             notice_m: 8.0,
         ),
+        // A crate of old machines, and one of them was not as dead as it looked.
+        (
+            id: "yard_machines",
+            comes: Family("machine_like"),
+            way: "mall_goods_door",
+            weight: 0.7,
+            most: 5,
+            sign: "attack.sign.yard_machines",
+            warning_s: 480.0,
+            approach_s: 120.0,
+            breach_s: 300.0,
+            inside_s: 300.0,
+            take_s: 45.0,
+            retreat_s: 150.0,
+            notice_m: 8.0,
+        ),
         // Somebody plugged a memory out of a crate of salvage into the ship, to see what was on it.
         (
             id: "market_controls",

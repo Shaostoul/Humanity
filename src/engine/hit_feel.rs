@@ -13,6 +13,7 @@ use std::sync::Mutex;
 use glam::{Quat, Vec3};
 use humanity_core::ecs::components::Name;
 use humanity_systems::hit_feel::{Hit, HitFeel, Mark, What, KEY, KEY_HITS};
+use humanity_systems::{ai::Raider, species::MadeOf};
 
 use crate::engine::animation::{crew_key, FigureKey};
 use crate::engine::state::EngineState;
@@ -65,7 +66,9 @@ pub(crate) fn frame(state: &mut EngineState, now_s: f64) {
     }
     state.hit_feel.take(hits, data, feet);
     let still = state.gui_state.prefs.settings.reduce_motion;
-    state.pending_hit_sfx.extend(state.hit_feel.step(state.clock.dt, data, state.swings_a_thing, || crate::renderer::flash_guard::may_flash(still)));
+    let of = |e| family(&state.game_world.world, e);
+    let flash = || crate::renderer::flash_guard::may_flash(still);
+    state.pending_hit_sfx.extend(state.hit_feel.step(state.clock.dt, data, state.swings_a_thing, of, flash));
     let shift = state.hit_feel.shift(data, strength);
     let marks = state.hit_feel.marks(feet);
     let turn = state.home_frame().rot;
@@ -96,6 +99,12 @@ pub(crate) struct BodyNow {
     pub roll: Quat,
     pub up_m: f32,
     pub tint: [f32; 3],
+}
+
+/// The family of the species `e` is one of, if it is of one that is made from parts. Whoever plays one in a drill is one of the crew.
+pub(crate) fn family(world: &hecs::World, e: hecs::Entity) -> Option<String> {
+    let made = world.get::<&MadeOf>(e).ok()?;
+    world.get::<&Raider>(e).is_err().then(|| made.0.family.clone())
 }
 
 /// The body of creature `e`, `side` metres across, `dead_s` seconds after it died.

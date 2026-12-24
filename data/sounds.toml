@@ -342,6 +342,16 @@ falloff_max = 20.0
 bus = "sfx"
 tags = ["combat", "melee", "weapon"]
 
+[sfx.steel_hit]
+path = "audio/sfx/steel_hit.wav"
+volume = 0.6
+loop = false
+spatial = true
+falloff_min = 1.0
+falloff_max = 30.0
+bus = "sfx"
+tags = ["combat", "impact"]
+
 [sfx.sword_hit]
 path = "audio/sfx/sword_hit.wav"
 volume = 0.65
@@ -1223,6 +1233,56 @@ tags = ["creature", "combat"]
 
 [voice.click_dies]
 path = "audio/sfx/click_dies.wav"
+volume = 0.5
+loop = false
+spatial = true
+falloff_min = 2.0
+falloff_max = 45.0
+bus = "sfx"
+tags = ["creature", "combat"]
+
+[voice.hum_finds]
+path = "audio/sfx/hum_finds.wav"
+volume = 0.5
+loop = false
+spatial = true
+falloff_min = 2.0
+falloff_max = 45.0
+bus = "sfx"
+tags = ["creature", "combat"]
+
+[voice.hum_strikes]
+path = "audio/sfx/hum_strikes.wav"
+volume = 0.6
+loop = false
+spatial = true
+falloff_min = 2.0
+falloff_max = 45.0
+bus = "sfx"
+tags = ["creature", "combat"]
+
+[voice.hum_hurt]
+path = "audio/sfx/hum_hurt.wav"
+volume = 0.5
+loop = false
+spatial = true
+falloff_min = 2.0
+falloff_max = 45.0
+bus = "sfx"
+tags = ["creature", "combat"]
+
+[voice.hum_leaves]
+path = "audio/sfx/hum_leaves.wav"
+volume = 0.4
+loop = false
+spatial = true
+falloff_min = 2.0
+falloff_max = 45.0
+bus = "sfx"
+tags = ["creature", "combat"]
+
+[voice.hum_dies]
+path = "audio/sfx/hum_dies.wav"
 volume = 0.5
 loop = false
 spatial = true

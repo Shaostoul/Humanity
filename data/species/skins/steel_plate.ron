@@ -1,0 +1,23 @@
+// PAINTED STEEL PLATE, for a machine (alien invasions rung 8b, 2026-12-23; docs/design/alien-invasions.md, section 10).
+//
+// What `back` to `layers` mean is in hide.ron. On a machine they are the frame inside, rubber and dark steel, in their own colour
+// and not in its species'. What is seen most is the plating, `shell`:
+//
+//   light       how light it is against its species' colour, and rough how rough where it is clean (0 shines like wet glass).
+//   rough
+//   tiles       how wide each tile is, in body sizes; left out where it is one sheet.
+//   chips       how much of the paint has come off, 0 to 0.5: under it is dark steel. grime, how much of it is dirty, and
+//   grime       scratches, how scratched it is, 0 to 1.
+//   scratches
+//
+// Its edges are worn bare all along (`edge` in the body's own plan, data/species/bodies).
+(
+    id: "steel_plate",
+    back: (0.05, 0.05, 0.055),
+    belly: (0.04, 0.04, 0.045),
+    rough: (0.5, 0.75),
+    layers: [
+        Folds(every: 0.03, long: 0.6, deep: 0.003, dark: 0.3, at_joints: (0.006, 0.4)),
+    ],
+    shell: Some((light: 0.95, rough: 0.5, chips: 0.16, grime: 0.55, scratches: 0.8)),
+)

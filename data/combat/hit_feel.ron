@@ -52,4 +52,8 @@
         (what: door_gave, size: Some(large), shift: 1.0, after_s: 0.0, full_m: 3.0, gone_m: 60.0, heard: Some("sfx.crash"), mark_s: 1.5, says: Some("attack.card_inside")),
         (what: step, size: Some(small), shift: 1.0, after_s: 0.0, full_m: 3.0, gone_m: 30.0, heard: Some("sfx.heavy_step"), mark_s: 0.6, says: None),
     ],
+
+    // What "given", "shot" and "others" are heard as instead on one of a species made from parts, by its family
+    // (data/species/families).
+    heard_on: {"machine_like": "sfx.steel_hit"},
 )

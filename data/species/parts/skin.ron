@@ -2,6 +2,7 @@
 // what you strike with matters.
 (
     slot: "skin",
+    families: ["animal_like"],
     learnt: Struck,
     parts: [
         (

@@ -1126,7 +1126,7 @@ shutters stand in the world ([ship-life-support.md](ship-life-support.md) 13.9, 
 shutter holds them for about 3 minutes and a welded one for 6 (3.3), and holding the next one is the fight. A part's state is
 sent as the 8 bytes that section 9 names.
 
-**Rung 8 comes in six steps** (planned 2026-12-23; 8a built the same day). The machine-like family goes first, and of it the attack with nobody
+**Rung 8 comes in six steps** (planned 2026-12-23; 8a and 8b built the same day). The machine-like family goes first, and of it the attack with nobody
 in it, because that is the one won without a weapon, and because the machines that come later use it.
 
 *8a. The network* (built 2026-12-23). Something gets into the controls of the provisions market. Nothing comes through a door, and nobody is hurt.
@@ -1159,14 +1159,21 @@ in it, because that is the one won without a weapon, and because the machines th
   tried at every door at every moment of it; plugged in too early, it comes back; a drill leaves everything as it was; and with nobody there it ends by
   itself within its longest time.
 
-*8b. One machine that walks.* The family itself: one more file in `data/species/families/`, with its own rows in the lists of parts, and one new body, built hard:
-flat plates, edges, joints that show. What is true of it, each a part with an answer:
+*8b. One machine that walks* (built 2026-12-23). The family itself: one more file, `data/species/families/machine_like.ron`, with lists of parts of its own
+(`data/species/parts/machine_*.ron`), and one new body, built hard: a hull on four beams, with flat plates, edges worn bright, bolts, and joints that show.
+What is true of it, each a part with an answer:
 
-- **It runs on what is in its cells.** It slows down as they empty, and it is there for more: a charged power pack on the mark in the yard, and each takes one and
-  goes.
-- **It follows orders.** One of them carries them. When that one falls, or is called back, the rest go home.
-- **It sees lamps.** Somebody with a lamp lit is seen from far off, and somebody in the dark hardly at all.
-- **Plate stops a blade.** The joints do not: a point goes in there. Water from the spray gets in too, and it is what drives them off.
+- **It runs on what is in its cells.** Four on its back glow, and go dark one after another as they empty. They last nine minutes in one kind and five in another,
+  counted from when it is out of its crate. In the last quarter it is slow, and with the last cell dark it goes home. So a door that holds is an answer by
+  itself. The attack's card says how many still glow, for whoever cannot see them.
+- **Some are here for more.** Any battery you can carry on the third mark in the yard, and each takes one and goes.
+- **Some follow orders.** One of them has a mast on its back and carries them. When that one falls, the rest go home. Others have each their own orders, or count
+  what they have lost, or do one task and hardly look round.
+- **It sees where its lamps point,** and nothing beside them; or it listens, and then the horn is too much for it.
+- **Plate stops a blade.** A point goes in at the joints, and a heavy hammer does it too. Fired tiles shatter; an open frame breaks. Water from the spray gets into the joints of
+  some, and drives them off.
+- **What strikes it rings, and throws sparks instead of dust.** It hums, and the hum tells what it is about to do, as the animals' calls do.
+- **Left out:** that somebody with a lamp lit is seen from far off. Nobody can carry a lit lamp in the game yet; that part is added when they can.
 - *How we know it works:* the same checks as for the animals (100,000 seeds, two answers each), a person who was not told says "a machine" from a picture at
   8 m, and one attack by them is ended with power packs alone.
 

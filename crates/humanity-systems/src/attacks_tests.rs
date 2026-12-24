@@ -18,6 +18,8 @@ use humanity_ship::wall_collision::WallSegment;
 /// What drives them off (rung 6c).
 #[path = "attack_scares_tests.rs"]
 mod scares;
+#[path = "attack_machines_tests.rs"]
+mod machines;
 #[path = "attack_gifts_tests.rs"]
 mod gifts;
 #[path = "attack_notes_tests.rs"]

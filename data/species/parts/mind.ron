@@ -1,6 +1,7 @@
 // HOW IT DECIDES (one of a species' parts; what each line means is in origin.ron).
 (
     slot: "mind",
+    families: ["animal_like"],
     learnt: Turned,
     parts: [
         (

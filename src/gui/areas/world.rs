@@ -41,6 +41,8 @@ pub struct AttackView {
     pub scare: Option<ScareView>,
     /// What can be put out for them.
     pub gift: Option<GiftView>,
+    /// How many of the four cells they run on are not empty, when they are machines and out.
+    pub cells: Option<u32>,
     /// What is known of their kind.
     pub notes: Option<NotesView>,
     /// How the cabinet stands that something is in: an attack that has nobody in it.

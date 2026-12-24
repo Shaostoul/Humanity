@@ -1,6 +1,7 @@
 // WHAT IT NOTICES YOU BY (one of a species' parts; what each line means is in origin.ron).
 (
     slot: "senses",
+    families: ["animal_like"],
     learnt: Turned,
     parts: [
         (

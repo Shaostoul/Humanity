@@ -15,7 +15,7 @@
 //! It is all for the person at this computer, and it runs on real seconds, whatever
 //! speed the game's clock goes at.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::Mutex;
 
 use glam::Vec3;
@@ -66,6 +66,11 @@ pub enum What {
 
 impl What {
     pub const ALL: [What; 9] = [What::Taken, What::Given, What::Missed, What::Died, What::Shot, What::Others, What::DoorHit, What::DoorGave, What::Step];
+
+    /// Is it a blow or a round on the body of somebody else, who may be made of something hard?
+    pub fn on_a_body(self) -> bool {
+        matches!(self, What::Given | What::Others | What::Shot)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
@@ -107,6 +112,9 @@ pub struct HitFeel {
     pub heavy_kg: f32,
     pub sizes: Vec<SizeRow>,
     pub events: Vec<EventRow>,
+    /// What a blow or a round on one of a species made from parts is heard as, by its family, instead of the event's own.
+    #[serde(default)]
+    pub heard_on: BTreeMap<String, String>,
 }
 
 impl HitFeel {
@@ -313,10 +321,11 @@ impl Feel {
         }
     }
 
-    /// `dt` real seconds on; `with` is whether the player has something in their hand. What is heard now.
+    /// `dt` real seconds on; `with` is whether the player has something in their hand, and `family` that of whoever was struck, if
+    /// they are of a species made from parts. What is heard now.
     /// `may_flash` is asked before anybody gets lighter, once for all who do so together: the whole screen
     /// shares three flashes a second (src/renderer/flash_guard.rs), and after a no only the lightening is left out.
-    pub fn step(&mut self, dt: f32, data: &HitFeel, with: bool, mut may_flash: impl FnMut() -> bool) -> Vec<Heard> {
+    pub fn step(&mut self, dt: f32, data: &HitFeel, with: bool, family: impl Fn(Entity) -> Option<String>, mut may_flash: impl FnMut() -> bool) -> Vec<Heard> {
         let mut heard = Vec::new();
         let mut answer = None;
         self.landed.clear();
@@ -328,8 +337,9 @@ impl Feel {
             c.begun = true;
             self.landed.push(c.hit);
             let row = data.event(c.hit.what);
-            let id = if with { row.heard_with.as_ref().or(row.heard.as_ref()) } else { row.heard.as_ref() };
-            heard.extend(id.map(|id| Heard::new(id.clone(), c.near)));
+            let own = if with { row.heard_with.as_ref().or(row.heard.as_ref()) } else { row.heard.as_ref() };
+            let hard = c.hit.struck.filter(|_| row.what.on_a_body() && !data.heard_on.is_empty()).and_then(&family).and_then(|f| data.heard_on.get(&f));
+            heard.extend(hard.or(own).map(|id| Heard::new(id.clone(), c.near)));
             if c.lighter > 0.0 && c.hit.struck.is_some() && !*answer.get_or_insert_with(&mut may_flash) {
                 c.lighter = 0.0;
             }

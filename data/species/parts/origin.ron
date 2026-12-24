@@ -5,7 +5,7 @@
 //
 // THE LIST'S OWN LINES: `slot`, its name, and `learnt`, when people learn which part of it a kind has: Sight (as soon as it is seen,
 // and so where it is left out), Struck (when one is struck), Turned (when one turns on somebody), Driven (when something drives them off) or Taking (when one
-// takes what it came for, or what was put out for it).
+// takes what it came for, or what was put out for it). And `families`: whose parts these are, those of them that say none themselves.
 //
 // ONE RULE: a part is added only when what it says is true in the game. If nothing in play can climb yet, there is no
 // part that climbs.
@@ -52,11 +52,14 @@
 //   leads      one of them leads, so many times as heavy as the others, and larger to look at. When that one falls or goes, they
 //              all go.
 //   gives_up   they go once they have lost this share of all the health they came with.
+//   runs_s     how long a machine can be out before its cells are empty, seconds. In the last quarter of it, it gets slower, and
+//              when they are empty it goes home.
 //   loot       what is left of one, as in data/creatures.csv: item:chance:from:to, with | between.
 //
 // Its worlds are described by what they do to a body, and the numbers are judgement.
 (
     slot: "origin",
+    families: ["animal_like"],
     parts: [
         (
             id: "dark_world",

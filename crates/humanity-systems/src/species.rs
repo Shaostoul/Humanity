@@ -105,6 +105,9 @@ struct List {
     slot: String,
     #[serde(default)]
     learnt: Option<Learnt>,
+    /// The families of those of its parts that say none.
+    #[serde(default)]
+    families: Vec<String>,
     parts: Vec<Part>,
 }
 
@@ -175,6 +178,8 @@ pub struct Part {
     pub takes: f64,
     #[serde(default)]
     pub gives_up: Option<f32>,
+    #[serde(default)]
+    pub runs_s: Option<f32>,
     #[serde(default)]
     pub leads: Option<f64>,
     #[serde(default)]
@@ -317,7 +322,10 @@ impl Rules {
 impl List {
     /// A list from its file's bytes. A part no body could be made with is refused by name.
     fn from_ron(bytes: &[u8]) -> Result<List, String> {
-        let l: List = parse(bytes)?;
+        let mut l: List = parse(bytes)?;
+        for p in l.parts.iter_mut().filter(|p| p.families.is_empty()) {
+            p.families.clone_from(&l.families);
+        }
         for p in &l.parts {
             let times = [p.speed, p.health, p.blow, p.notice, p.patience, p.takes];
             let bad = if p.id.is_empty() || p.name.is_empty() {
@@ -340,6 +348,8 @@ impl List {
                 "a number in senses is not one, or wide_deg is not above 0 and up to 360"
             } else if p.gives_up.is_some_and(|v| !(v > 0.0 && v <= 1.0)) {
                 "gives_up is a share, above 0 and up to 1"
+            } else if p.runs_s.is_some_and(|v| !(v.is_finite() && v > 0.0)) {
+                "runs_s is the seconds it can be out for, above 0"
             } else if p.voice.as_ref().is_some_and(|v| v.sound.is_empty() || v.first.is_empty() || v.last.is_empty()) {
                 "its voice has no sound, or no syllables to begin or to end a name with"
             } else {
@@ -494,6 +504,7 @@ impl Parts {
             patience: times(|p| p.patience) as f32,
             takes: times(|p| p.takes) as f32,
             gives_up: parts().find_map(|p| p.gives_up),
+            runs_s: parts().find_map(|p| p.runs_s),
             leader: leads.map(|by| Leader {
                 mass_kg: round(mass * by, 10.0) as f32,
                 health: round(health * det_math::powf(by, r.health.power), 10.0) as f32,
@@ -634,6 +645,9 @@ pub struct Sheet {
     pub takes: f32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gives_up: Option<f32>,
+    /// How long it can be out before what it runs on is empty, seconds. None: that never happens.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub runs_s: Option<f32>,
     /// The one that leads a pack of them; with that one gone, so are they. None: nobody leads.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub leader: Option<Leader>,
@@ -714,6 +728,17 @@ impl Sheet {
         let Leader { mass_kg, health, cover_m, swing_s, rate } = self.leader?;
         let voice = self.voice.clone().map(|v| Voice { rate, ..v });
         Some(Sheet { mass_kg, health, cover_m, swing_s, voice, ..self.clone() })
+    }
+
+    /// Is it the one that leads them, and not one of the others?
+    pub fn is_the_leader(&self) -> bool {
+        self.leader.is_some_and(|l| l.mass_kg == self.mass_kg)
+    }
+
+    /// How much is left in what it runs on once it has been out for so many seconds: 1 is all of it. A machine alone runs
+    /// down.
+    pub fn charge(&self, out_s: f32) -> f32 {
+        self.runs_s.map_or(1.0, |s| (1.0 - out_s / s).clamp(0.0, 1.0))
     }
 
     /// Is it the same species?

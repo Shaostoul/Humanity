@@ -1,0 +1,17 @@
+// THE BODY OF A MACHINE (one of a species' parts; what each line means is in origin.ron). One so far: a second is made when this
+// one works. How it is drawn is in data/species/bodies/.
+(
+    slot: "body",
+    families: ["machine_like"],
+    parts: [
+        (
+            id: "trestle",
+            name: "a hull on four beams",
+            nick: "trestle",
+            gives: ["legs"],
+            mass_kg: (35.0, 180.0),
+            shape: (pairs: 2, wide: 0.65, high: 0.42, long: 1.9, reach: 1.05, stands: 0.78),
+            down: 0.45,
+        ),
+    ],
+)

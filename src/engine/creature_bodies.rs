@@ -20,14 +20,15 @@ use std::sync::Arc;
 
 use glam::{Mat4, Vec3};
 use humanity_animation::grown::skin::{colour_of, dress, look::SkinPlan, shapes::tuft_picture, FAR, FAR_PX, NEAR_PX};
-use humanity_animation::grown::{grow_with, plan::BodyPlan, steps::{Gait, Walk}, Ask, Grown};
+use humanity_animation::grown::{grow_with, plan::{look_of, BodyPlan, Look, CELLS}, steps::{Gait, Walk}, Ask, Grown};
 use humanity_animation::pose;
 use humanity_core::ecs::components::{Creature, Dead, Transform};
+use humanity_systems::attacks;
 use humanity_systems::species::{body_side, MadeOf, Sheet};
 
 use crate::engine::feet_ground::{PersonGround, WorldGround};
 use crate::engine::state::EngineState;
-use crate::renderer::materials::MATERIAL_TYPE_HAIR;
+use crate::renderer::materials::{MATERIAL_TYPE_CHARACTER, MATERIAL_TYPE_HAIR};
 use crate::renderer::model_materials::{painted, picture_levels, Levels, ModelLook, Picture, MATERIAL_TYPE_MODEL};
 use crate::renderer::Renderer;
 
@@ -87,6 +88,8 @@ struct Kind {
     levels: [Detail; LEVELS.len()],
     growing: Option<Receiver<Made>>,
     unseen_s: f32,
+    /// How much is left in what it runs on, 0 to 1.
+    charge: f32,
 }
 
 /// One creature's own: how it stands on its feet, and which of `LEVELS` it was drawn as.
@@ -114,7 +117,8 @@ fn tuft_levels() -> &'static (Levels, f32) {
 /// a species that has gone are used again.
 #[derive(Default)]
 struct Paints {
-    plain: HashMap<[u8; 4], usize>,
+    /// By their colour, how rough, how much of a metal and how bright.
+    plain: HashMap<[u8; 6], usize>,
     coloured: HashMap<(usize, [u8; 3]), usize>,
     spare: Vec<usize>,
     /// The one with the picture of a tuft of fur.
@@ -154,6 +158,15 @@ impl Paints {
         };
         self.coloured.insert(key, m);
         m
+    }
+
+    /// The one for a part that has no picture: `colour`, or its look's own. `lit`: does what glows on it glow?
+    fn plain(&mut self, renderer: &mut Renderer, look: Option<&Look>, colour: [f32; 3], lit: bool) -> usize {
+        let colour = look.and_then(|l| l.colour).unwrap_or(colour);
+        let (rough, metal, glow) = look.map_or((0.6, 0.0, 0.0), |l| (l.rough, l.metal, if lit { l.glow } else { 0.0 }));
+        let step = |v: f32, most: f32| ((v / most).clamp(0.0, 1.0) * 63.0).round() as u8;
+        let key = [step(colour[0], 1.0), step(colour[1], 1.0), step(colour[2], 1.0), step(rough, 1.0), step(metal, 1.0), step(glow, 16.0)];
+        *self.plain.entry(key).or_insert_with(|| renderer.add_material_full([colour[0], colour[1], colour[2], 1.0], metal, rough, MATERIAL_TYPE_CHARACTER, glow))
     }
 
     fn tuft(&mut self, renderer: &mut Renderer, colour: [f32; 3]) -> usize {
@@ -218,7 +231,9 @@ impl Plans {
 /// What to grow for a species.
 fn ask(s: &Sheet) -> Ask {
     let size_m = body_side(s.mass_kg);
-    Ask { size_m, hips_m: s.shape.middle() * size_m, parts: s.parts.iter().map(|p| p.id.clone()).collect(), code: u64::from(s.code) }
+    // The one that leads them has that to show for it, where its plan says what.
+    let leads = s.is_the_leader().then(|| "leads".to_string());
+    Ask { size_m, hips_m: s.shape.middle() * size_m, parts: s.parts.iter().map(|p| p.id.clone()).chain(leads).collect(), code: u64::from(s.code) }
 }
 
 /// Begin to grow a species' body beside the game, if there is a plan for it: first as it is seen from further off, which is
@@ -237,7 +252,7 @@ fn begin(plans: &Plans, s: &Sheet) -> Option<Receiver<Made>> {
                     tuft_levels();
                 }
                 let worn = dress(&mut body, skin, ask.code, px, one_in);
-                let pictures = [("skin", Some(worn.skin)), ("plate", worn.plate)];
+                let pictures = [("skin", Some(worn.skin)), ("plate", worn.plate), ("shell", worn.shell)];
                 looks.extend(pictures.into_iter().filter_map(|(part, p)| p.map(|p| (part, painted(p.colour, p.surface, p.px)))));
             }
             log::info!("A body for species {}: {} points, after {:.0} ms", ask.code, body.model.vertex_count(), from.elapsed().as_secs_f32() * 1000.0);
@@ -271,7 +286,7 @@ impl CreatureBodies {
             return i;
         }
         let (growing, skin) = self.plans.as_ref().map_or((None, None), |p| (begin(p, sheet), p.skin(sheet)));
-        self.kinds.push(Kind { sheet: sheet.clone(), skin, levels: Default::default(), growing, unseen_s: 0.0 });
+        self.kinds.push(Kind { sheet: sheet.clone(), skin, levels: Default::default(), growing, unseen_s: 0.0, charge: 1.0 });
         self.kinds.len() - 1
     }
 
@@ -342,6 +357,21 @@ impl CreatureBodies {
     }
 }
 
+/// How many of a machine's cells are not empty when so much is left in all of them together.
+pub(crate) fn cells_lit(charge: f32) -> u32 {
+    (charge * CELLS.len() as f32).ceil() as u32
+}
+
+/// Is `part` one of them, and empty? The last goes out first.
+fn is_spent(part: &str, charge: f32) -> bool {
+    CELLS.iter().position(|c| *c == part).is_some_and(|i| i as u32 >= cells_lit(charge))
+}
+
+/// How a part of a machine looks that has stopped, or has nothing in it.
+fn spent(part: &str) -> &str {
+    if look_of(part) == "cell" { "spent" } else { look_of(part) }
+}
+
 /// Which creatures with a species of their own are here this frame, and their bodies begun where they are new.
 pub(crate) fn gather(state: &mut EngineState, dt: f32) {
     state.creature_bodies.drawn.clear();
@@ -363,10 +393,13 @@ pub(crate) fn gather(state: &mut EngineState, dt: f32) {
             (m.0.clone(), Now { e, kind: 0, at: t.position, yaw: ahead.x.atan2(ahead.z), dead_s, body })
         })
         .collect();
+    let attack = if seen.iter().any(|(s, _)| s.runs_s.is_some()) { attacks::with(&state.data_store, |a| a.now.as_ref().and_then(|n| Some((n.kind.clone()?, n.charge())))).flatten() } else { None };
     let b = &mut state.creature_bodies;
     b.now.clear();
     for (sheet, now) in seen {
         let kind = b.kind_of(&sheet);
+        // One that came in no attack is as good as new.
+        b.kinds[kind].charge = attack.as_ref().filter(|(k, _)| k.is_same(&sheet)).map_or(1.0, |(_, left)| *left);
         b.now.push(Now { kind, ..now });
     }
     let here: HashSet<hecs::Entity> = b.now.iter().map(|n| n.e).collect();
@@ -403,11 +436,11 @@ pub(crate) fn draw(b: &mut CreatureBodies, renderer: &mut Renderer, home: &Mat4,
             let picture = l.pictures.iter().find(|p| p.0 == part).map(|p| p.1);
             let material = match (worn, picture) {
                 (Some(colour), Some(picture)) => b.paints.coloured(renderer, picture, colour, MATERIAL_TYPE_MODEL, [1.0, 0.0, 0.0, 0.0]),
-                (Some(colour), None) if part != "skin" && part != "plate" => b.paints.tuft(renderer, colour),
+                (Some(colour), None) if !["skin", "plate", "shell"].contains(&part) => b.paints.tuft(renderer, colour),
                 _ => {
-                    let look = plan.and_then(|p| p.looks.get(part));
-                    let (colour, rough) = look.map_or((n.body.tint, 0.6), |l| (l.colour.unwrap_or(n.body.tint), l.rough));
-                    crate::engine::animation::tinted_material(&mut b.paints.plain, renderer, colour, rough)
+                    let runs = n.dead_s.is_none();
+                    let look = plan.and_then(|p| p.looks.get(if !runs || is_spent(part, k.charge) { spent(part) } else { look_of(part) }));
+                    b.paints.plain(renderer, look, n.body.tint, runs)
                 }
             };
             renderer.skin_middle(guest, region, material, index);
@@ -439,8 +472,11 @@ mod tests {
         let plans = Plans::read(&dir);
         let parts = Parts::load(&dir).expect("the parts read");
         let (mut bodies, mut skins, mut others) = (HashSet::new(), HashSet::new(), HashSet::new());
-        for code in 0..500 {
-            for had in parts.make("animal_like", code).expect("a species").parts {
+        let all = &parts;
+        let made = all.families.iter().flat_map(|f| (0..500).map(move |code| all.make(&f.id, code).expect("a species")));
+        others.insert("leads".to_string());
+        for s in made {
+            for had in s.parts {
                 if had.slot == "body" {
                     bodies.insert(had.id);
                     continue;
@@ -456,5 +492,18 @@ mod tests {
         for p in plans.bodies.values() {
             assert!(p.when.keys().all(|k| others.contains(k)), "{}: {:?} against {others:?}", p.id, p.when.keys());
         }
+    }
+
+    /// A MACHINE'S CELLS GO DARK ONE AFTER ANOTHER, the last first, a quarter of its time each, and none glows on one that is empty.
+    #[test]
+    fn its_cells_go_dark_one_after_another() {
+        let lit = |charge: f32| CELLS.map(|c| !is_spent(c, charge));
+        assert_eq!(lit(1.0), [true; 4]);
+        assert_eq!(lit(0.76), [true; 4]);
+        assert_eq!(lit(0.74), [true, true, true, false]);
+        assert_eq!(lit(0.3), [true, true, false, false]);
+        assert_eq!(lit(0.01), [true, false, false, false]);
+        assert_eq!(lit(0.0), [false; 4]);
+        assert!(!is_spent("lamp", 0.0) && spent("cell_2") == "spent" && spent("lamp") == "lamp");
     }
 }

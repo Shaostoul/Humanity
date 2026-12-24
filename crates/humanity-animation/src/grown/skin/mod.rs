@@ -12,6 +12,7 @@ pub mod look;
 pub mod noise;
 pub mod paint;
 pub mod shapes;
+pub mod shell;
 
 use glam::Vec3;
 use humanity_core::skin_data::SkinnedPrimitiveData;
@@ -32,16 +33,21 @@ pub const FAR: f32 = 2.0;
 pub struct Dressed {
     pub skin: Painted,
     pub plate: Option<Painted>,
+    pub shell: Option<Painted>,
 }
 
 /// The colour a part of a dressed body is drawn in, on one whose species has the colour `own`: its pictures say where it is lighter and
 /// darker. None for what no skin says anything of.
 pub fn colour_of(skin: &SkinPlan, part: &str, own: [f32; 3]) -> Option<[f32; 3]> {
     if part == "skin" {
-        return Some(own.map(|c| c * paint::BRIGHT));
+        // The frame of a machine is the same whatever its plating is painted.
+        return Some(if skin.shell.is_some() { [paint::BRIGHT; 3] } else { own.map(|c| c * paint::BRIGHT) });
     }
     if part == "plate" {
         return skin.plates.as_ref().map(|p| shapes::plate_colour(p, own));
+    }
+    if part == "shell" {
+        return skin.shell.as_ref().map(|s| own.map(|c| c * s.light * paint::BRIGHT));
     }
     let (fur, (_, top)) = (skin.fur.as_ref()?, shapes::TUFTS.iter().find(|t| t.0 == part)?);
     Some((paint::between(skin, *top) * Vec3::from(own) * fur.light).to_array())
@@ -66,6 +72,7 @@ pub fn dress(body: &mut Grown, skin: &SkinPlan, code: u64, px: u32, one_in: u32)
         more.push(shapes::plates(body));
         shapes::plate_picture(p, (px / 2).max(64), code)
     });
+    let shell = skin.shell.as_ref().map(|s| shell::picture(s, (px / 2).max(128), code));
     let vertices = laid.of.iter().zip(&laid.at).map(|(i, at)| {
         let mut v = bare.vertices[*i as usize];
         v.uv = (*at / px as f32).to_array();
@@ -74,7 +81,7 @@ pub fn dress(body: &mut Grown, skin: &SkinPlan, code: u64, px: u32, one_in: u32)
     let covered = SkinnedPrimitiveData { material: "skin".into(), vertices: vertices.collect(), indices: laid.triangles.into_iter().flatten().collect(), morphs: Vec::new() };
     body.model.primitives[i] = covered;
     body.model.primitives.extend(more);
-    Dressed { skin: painted, plate }
+    Dressed { skin: painted, plate, shell }
 }
 
 #[cfg(test)]
