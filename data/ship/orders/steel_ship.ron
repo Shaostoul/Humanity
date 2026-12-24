@@ -9,7 +9,7 @@
 // sector_car.ron.
 (
     name_key: "ship_gen.orders.steel_ship",
-    size: Radius(2286.0),
+    size: Radius(2322.4),
     rings_per_car: 2,
     cars: 1,
     // Master plan 3.21.3's ribbed glass roof, gutters 30 m above the grass, each vault rising 36 m

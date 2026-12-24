@@ -84,7 +84,7 @@
     // to about 1.3 radii; 1.2 keeps a margin). The ring is as long as the whole row pairs that fit in
     // that, and a round path: no floor left over at its ends (master plan 1.13 and 1.14; the fleet
     // research's material-rings.js, the steel ring's 36 row pairs and 2,670 m).
-    length_over_radius: 1.2,
+    length_over_radius: 1.18,
     // An order that names homes instead of a radius is given the smallest radius, in these steps,
     // whose grid holds them (colony-any-size.js steps the radius by 5 m).
     radius_step_m: 5.0,
@@ -247,7 +247,7 @@
     //                      most 148 m along to one. The public stairs stand over them (`shared_cells`).
     //   width_m            a line's two tracks, before the cars' sway (home-grid.md 12.6); the way
     //                      under a cross path is about 8 m
-    trams: (from_radius_m: 1000.0, every_cross_paths: 3, stop_every_pairs: 4, width_m: 5.9),
+    trams: (from_radius_m: 1000.0, every_cross_paths: 4, stop_every_pairs: 4, width_m: 5.9),
 
     // THE UNDERSIDE'S OTHER WAYS (home-grid.md sections 12.5 to 12.9), on the rings that have trams.
     //   fire_wall_m     a 3-hour fire wall this thick runs round the ring along each edge of every

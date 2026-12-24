@@ -1105,3 +1105,30 @@ fn ship_gen_still_shell_and_end_cap_berths_lay_out() {
     let p = generate("band", &band, &d.rules, &d.bow);
     assert!(p.refusals.contains(&Refusal::NoEndCapsToBerthIn));
 }
+
+/// TRIAL, never for main: what a steel ring of 64 cross paths comes out as. It fails on purpose to print.
+#[test]
+fn ship_gen_trial_sixty_four_cross_paths() {
+    let d = data();
+    let mut out = String::new();
+    for (radius, over, every) in [(2286.0, 1.2, 3), (2322.4, 1.18, 4), (2322.4, 1.2, 4), (2322.4, 1.18, 2)] {
+        let mut rules = d.rules.clone();
+        rules.length_over_radius = over;
+        rules.trams.every_cross_paths = every;
+        let mut order = d.orders.iter().find(|(i, _)| i == "steel_ship").unwrap().1.clone();
+        order.size = RingSize::Radius(radius);
+        let p = generate("steel_ship", &order, &rules, &d.bow);
+        let g = &p.rings[0].grid;
+        let mut kinds = vec![0u64; rules.shared_cells.len()];
+        let mut grass = 0u64;
+        for row in 0..g.rows {
+            for col in 0..g.cells_around {
+                match g.cell_kind(&rules, row, col).shared() { Some(k) => kinds[k] += 1, None => grass += 1 }
+            }
+        }
+        let names: Vec<String> = rules.shared_cells.iter().zip(&kinds).map(|(c, n)| format!("{} {n}", c.id)).collect();
+        out += &format!("\n=== R {radius} over {over} every {every}: blocks {} cells {} pairs {} length {} path {:.4} homes {} shared {} grass {} plots {} mid {} lines {} stops {} | {} | not shared {grass}\n{:?}\nrefusals {:?}\n",
+            g.blocks, g.cells, g.pairs, g.length_m, g.path_around_m, g.homes, g.shared, g.grass, g.plots, g.mid_pair(), g.tram_lines(&rules), g.stop_cells(&rules).len(), names.join(", "), p.figures, p.refusals);
+    }
+    panic!("{out}");
+}
