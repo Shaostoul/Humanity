@@ -106,9 +106,6 @@ And 178 more items, 313 references (`node scripts/crate-cards.js --interface hum
 - **BUG-079, reopened:** clouds from orbit drawn as black-and-white static; the speckle near the limb
   and on some coasts is still open. Source: [BUGS.md](../BUGS.md).
 - **BUG-141, open:** the drawn sky stays black through nautical twilight. Source: [BUGS.md](../BUGS.md).
-- **BUG-153's last part:** the campfire gives no light, because point lights are not evaluated in
-  the celestial pass, where a planet's ground and what is built on it are drawn (its light count is 0
-  by design since v0.1155, `80-fragment-shared.wgsl`). Source: [BUGS.md](../BUGS.md).
 - **BUG-050's open gap:** no mechanical check that a buffer struct shared by Rust and WGSL has the
   same layout on both sides. Source: [BUGS.md](../BUGS.md).
 - **BUG-131, mitigated:** a lib-test run that hung for hours; the cause is unproven, and the one

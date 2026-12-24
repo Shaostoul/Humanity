@@ -90,6 +90,11 @@ const RIGS = Object.freeze({
     lowImpact: "1",
     why: "whether the base service's tray answers, closing the game saves and quits it, the base service stays or ends as chosen, the tray's Play and Quit work, and a crashed game brings the tray's offers (start again, the simplest settings, Report this crash): the tray's answers, base.log and game.log, no picture; it sets HUMANITY_TRAY=1 and never HUMANITY_NOTICE_CLICKS, so beside the operator's own game it serves no clicks on his notices",
   },
+  "verify-start-folder": {
+    kind: "behaviour",
+    lowImpact: "1",
+    why: "whether HumanityOS started in a folder that is not its own reads every data file and keeps the person's choices: game.log, base.log and the settings, no picture",
+  },
   "second-player": {
     kind: "no-game",
     why: "a scripted player against a headless relay: no window, no GPU",

@@ -299,6 +299,8 @@ pub fn cause_words(cause: &str) -> String {
         _ => {
             return if let Some(illness) = cause.strip_prefix("dehydration from ") {
                 words::tf("hud.cause.dehydration_from", &[("illness", &illness)])
+            } else if let Some(name) = cause.strip_prefix("struck down by ") {
+                words::tf("hud.cause.struck_down_by", &[("name", &name)])
             } else if let Some(name) = cause.strip_prefix("killed by a ") {
                 words::tf("hud.cause.killed_by", &[("name", &name)])
             } else {

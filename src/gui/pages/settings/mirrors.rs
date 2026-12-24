@@ -30,7 +30,7 @@ pub(super) fn draw_mirror_reflections(ui: &mut egui::Ui, theme: &Theme, state: &
     ui.label(RichText::new(t("graphics.mirror_reflections")).color(theme.text_secondary()).strong());
     crate::gui::widgets::fitted_grid("mirror_reflection_levels", 2, ui).show(ui, |ui| {
         for level in rm::levels() {
-            let sel = state.prefs.settings.mirror_reflections == level.id;
+            let sel = rm::level(&state.prefs.settings.mirror_reflections).id == level.id;
             let name = t_dyn(&format!("graphics.mirror_reflections_choice.{}", level.id));
             if ui.selectable_label(sel, RichText::new(name).size(theme.font_size_small)).hint("graphics.mirror_reflections_level_hint").clicked() && !sel {
                 state.prefs.settings.mirror_reflections = level.id.clone();

@@ -8,7 +8,7 @@
 
 use std::collections::VecDeque;
 
-use humanity_core::ecs::components::Transform;
+use humanity_core::ecs::components::{Name, OtherPerson, Transform};
 use humanity_core::ecs::systems::System;
 use humanity_core::hot_reload::data_store::DataStore;
 use glam::{Quat, Vec3};
@@ -999,11 +999,12 @@ impl System for NetSyncSystem {
                     // two-instance co-presence proof: the roster stayed on the
                     // placeholder instead of the game_join player_name.
                     let mut exists = false;
-                    for r in world.query_mut::<&mut RemotePlayer>() {
+                    for (r, called) in world.query_mut::<(&mut RemotePlayer, &mut Name)>() {
                         if r.player_id == player_id {
                             exists = true;
                             if !name.is_empty() && r.name != name {
                                 r.name = name.clone();
+                                called.0 = name.clone();
                             }
                             // Same for the look: a lazy-spawned figure has none. And the key.
                             if look.is_some() {
@@ -1045,6 +1046,9 @@ impl System for NetSyncSystem {
                             doing: Default::default(),
                         },
                         SnapshotBuffer::new(pos, Quat::IDENTITY, Vec3::ZERO, now, 0.0),
+                        // Somebody a swing can hit, by name (engine/people_blows.rs).
+                        OtherPerson(player_id.into()),
+                        Name(name.clone()),
                     ));
                     log::info!("Player {} ({}) joined", name, player_id);
                 }
@@ -1137,6 +1141,8 @@ impl System for NetSyncSystem {
                             doing,
                         },
                         SnapshotBuffer::new(pos, rot, vel, now, timestamp),
+                        OtherPerson(player_id.into()),
+                        Name(format!("Player {player_id}")),
                     ));
                 }
 

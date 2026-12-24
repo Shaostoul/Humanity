@@ -57,6 +57,8 @@ mod tests {
     /// AN OFFER HOLDS ITEMS AND NOTHING ELSE (2026-12-23): under the name the item has, whatever it was sent as; its wear
     /// and grade kept; a name with no item behind it, an item there is none of, none of an item, and a list without end
     /// are refused.
+    ///
+    /// RED 2026-12-23 with each of: any name is taken; none of an item is taken.
     #[test]
     fn an_offer_holds_items_and_nothing_else() {
         let held = checked(vec![line("A gold bar", Some("rope_0"), 3)]).expect("a rope can be offered");
@@ -72,6 +74,8 @@ mod tests {
     /// NOBODY CONFIRMS WHAT THEY WERE NOT SHOWN (2026-12-23), over the messages themselves: the name Alice makes up is
     /// not taken; Bob's confirmation of three ropes does not count once she offers one, and he is sent the trade again;
     /// with the number he was sent it counts, and the trade is done when Alice has done the same.
+    ///
+    /// RED 2026-12-23 with each of: a confirmation of anything counts; nobody is shown it again.
     #[test]
     fn nobody_confirms_what_they_were_not_shown() {
         let state = Arc::new(RelayState::new(crate::relay::storage::Storage::open_temp("trade_offers")));

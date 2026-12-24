@@ -9,7 +9,8 @@
 //! WHERE THE ATTACKERS ARE comes in bytes of its own (`on_pictures`, rung 5c), and engine/attackers.rs moves them.
 //!
 //! WHAT GOES BACK (rung 5d): work asked for (engine/attack_jobs.rs), and once a frame after the systems (`tell`)
-//! whom this person struck, how they aim the gun they are at, and whether they have died. The server judges.
+//! whom this person struck, how they aim the gun they are at, and whether they have died. The server judges. A blow on
+//! another person goes the same way, and what comes of it is engine/people_blows.rs.
 
 use humanity_core::hot_reload::data_store::DataStore;
 use humanity_systems::attack_guns::Hand;
@@ -19,9 +20,11 @@ use humanity_systems::attack_seen::Seen;
 use humanity_systems::attack_strikes::Strike;
 use humanity_systems::attack_told::{self, Told, Yours};
 use humanity_systems::attacks;
+use humanity_systems::people_blows as people;
 use serde::de::DeserializeOwned;
 use serde_json::{json, Value};
 
+use crate::engine::people_blows;
 use crate::engine::state::EngineState;
 
 /// How often the server is told how somebody aims, seconds.
@@ -105,9 +108,10 @@ fn strike_message(s: &Strike) -> Value {
 /// After the systems, once a frame: whatever the server there has to know of this person. Nothing in a world of
 /// their own.
 pub(crate) fn tell(state: &mut EngineState) {
-    let Some((strikes, about)) = attacks::with(&state.data_store, |a| {
-        let strikes = std::mem::take(&mut a.strikes);
-        a.told.then(|| (strikes, a.now.is_some()))
+    let Some((strikes, at_people)) = attacks::with(&state.data_store, |a| {
+        let struck = (std::mem::take(&mut a.strikes), std::mem::take(&mut a.at_people));
+        a.on_ours.clear();
+        a.told.then_some(struck)
     })
     .flatten() else {
         state.attack_said = Said::default();
@@ -119,10 +123,11 @@ pub(crate) fn tell(state: &mut EngineState) {
         let at_ms = crate::engine::attackers::drawn_at_ms(&state.game_world.world, body, clock_s)?;
         Some(strike_message(&Strike { body: body as u16, with, at_ms }))
     }));
+    words.extend(at_people.into_iter().map(|(whom, with)| people_blows::strike_message(&people::Strike { whom, with })));
     let said = &mut state.attack_said;
     let down = state.gui_state.world.player_death_cause.is_some();
-    // Only while it matters to somebody there.
-    if about && down != said.down {
+    // Nobody there goes for the dead, and no blow of anybody's lands on them.
+    if down != said.down {
         words.push(json!({ "type": "game_attack_down", "down": down }));
         said.down = down;
     }

@@ -6286,7 +6286,7 @@ Data: `data/attacks/jobs.ron`; code: `crates/humanity-systems/src/attack_jobs.rs
 `src/engine/attack_jobs.rs`.
 **The yard gun (2026-12-23, alien invasions rung 4):** a gun on the wall over the mall's service yard. In an attack,
 switch it on at its cabinet inside, by the goods door; it then turns and fires by itself at whatever is attacking,
-never at people or animals, as long as the ship has power. In a drill it fires paint. Its lamp is green while it guards.
+never by itself at people or animals, as long as the ship has power. In a drill it fires paint. Its lamp is green while it guards.
 By itself it only just stops the largest wave. Press the Use key at the cabinet again to see through its camera and aim it
 yourself, which is quicker. With Fighting on Realistic it has to be loaded, gets too hot and jams. Data: `data/attacks/guns.ron`; code:
 `crates/humanity-systems/src/attack_guns.rs`, `src/engine/attack_guns.rs`.
@@ -6296,6 +6296,11 @@ one door or fight one attacker, and the server judges every blow by what the per
 while two or more are on. The server's owner can start one, hold a drill, or end either (Admin, Attacks on the ship). Code:
 `src/relay/handlers/attacks.rs`, `src/engine/attack_events.rs`, `src/engine/attackers.rs`, and
 `attack_told.rs`, `attack_news.rs`, `attack_seen.rs` and `attack_strikes.rs` in `crates/humanity-systems/src/`.
+**People can strike each other on a server (2026-12-23, game-modes.md 7.5):** swing, shoot with the yard gun or cast at another
+player. On a Combat server it takes health, friend or not; on a Peaceful one it is seen on their body and hurts nobody. The
+server judges reach, speed and walls. Nobody can be hurt at a home, whosever it is, nor for ten seconds after they come in,
+come back or wake up; and whoever cannot be hurt hurts nobody. Nothing comes through from somebody you have blocked. Data: `data/combat/people.ron`; code: `crates/humanity-systems/src/people_blows.rs`,
+`src/engine/people_blows.rs`, `src/relay/handlers/attacks.rs`.
 **Peaceful or Combat (2026-12-23, docs/design/game-modes.md section 7):** whether a fight can hurt people. Settings >
 Gameplay for your own world, and one setting for everybody on a server (Server Settings, Gameplay rules, above the presets),
 which its card says before anybody joins. In Peaceful, the one to start with, blows are felt and take nothing: too many and
@@ -6641,7 +6646,7 @@ blueprint builds that piece where a piece in hand would go (the engine's spot,
 `abilities::BUILD_SPOT_SLOT`), through `construction::begin_build`, spending its
 energy only when the build starts. The Campfire ability builds a campfire
 (`construction::fires`: lit with its own logs, burns down, E adds a log, radiates
-heat the body heat model feels; outdoors only).
+heat the body heat model feels, lights the ground and what stands round it; outdoors only).
 - Native: `crates/humanity-systems/src/abilities.rs`, `src/gui/pages/profile.rs` (panel),
   lib.rs bridge (`pending_cast`, `ability_status`, `ability_cooldowns`),
   `src/engine/build_place.rs` (`publish_cast_spot`), `crates/humanity-systems/src/construction/fires.rs`
