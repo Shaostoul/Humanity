@@ -114,6 +114,7 @@ pub(crate) fn run(state: &mut EngineState) {
                             ws.send(&join.to_string());
                         }
                         state.game_joined = true;
+                        state.view_again_at = None; // whatever was skipped before: the welcome says who is in view
                         state.game_welcomed = false; // our plot is not known yet (1b)
                         state.game_pos_timer = 0.0;
                     } else {

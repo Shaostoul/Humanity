@@ -118,6 +118,12 @@ jobs:
           chmod +x target/release/HumanityOS
           # A socket is an open file, for the relay and for the crowd.
           ulimit -n 65536
+          # A phone's line that stops: what is on its way waits in the system first, and on this computer that is several
+          # megabytes, more than twenty seconds of the shared world, so the relay would never notice. A server
+          # keeps some tens of kilobytes for a line that has stopped answering.
+          if [ "$SLOW" != "0" ]; then
+            sudo sysctl -w net.ipv4.tcp_rmem="4096 16384 65536" net.ipv4.tcp_wmem="4096 16384 65536"
+          fi
           mkdir -p load
           node scripts/load-test.js "$STEPS" --rate "$RATE" --world "$WORLD" ${MAX:+--max-connections "$MAX"} ${PEOPLE:+--world-people "$PEOPLE"} --waiting "$WAITING" --slow "$SLOW" --out "load/${{ matrix.crowd }}.json"
 
