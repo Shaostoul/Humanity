@@ -16,10 +16,9 @@
 //! squares stay where they are on the floor and wrap round the window as the eye moves: only the ones
 //! it comes to are worked out.
 
-use std::collections::{BTreeMap, BTreeSet};
 
 use crate::plot_bake::Level;
-use crate::plot_floor::{Picture, PlotFloor};
+use crate::plot_floor::PlotFloor;
 
 /// The window: this many squares a side, each this many metres. LOCKSTEP with `RING_GROUND_SIDE` in
 /// assets/shaders/pbr/80-fragment-shared.wgsl (the step rides in the table's head).
@@ -72,8 +71,6 @@ pub struct RingGround {
     pub round_m: f64,
     /// Each picture the table names.
     pub pictures: Vec<Option<Seen>>,
-    /// The picture that stands for each park, drawn as itself.
-    pub drawn: BTreeMap<(u64, u64), usize>,
     pub places: Vec<Place>,
     /// The floor's own colour, its streets', and what the whole floor sends up on average.
     pub bare: [f32; 3],
@@ -96,8 +93,9 @@ impl RingGround {
         }
         let (round, x) = (round.rem_euclid(whole), along + self.x0);
         let Some(s) = self.floor.spot(round, x) else { return if self.floor.paved(round, x) { self.paving } else { self.bare } };
-        let picture = self.floor.at(s.row, s.col).map(|(n, _)| n).or_else(|| self.drawn.get(&(s.row, s.col)).copied());
-        picture.and_then(|n| self.pictures.get(n)?.as_ref()).map_or(self.bare, |p| p.at(s.along, s.around))
+        let Some((picture, _, turned)) = self.floor.at(s.row, s.col) else { return self.bare };
+        let (along, around) = s.on_design(turned);
+        self.pictures.get(picture).and_then(|p| p.as_ref()).map_or(self.bare, |p| p.at(along, around))
     }
 
     /// One square of the window, packed: the colour of its four quarters over the floor's average.
@@ -109,18 +107,6 @@ impl RingGround {
         }
         pack([0, 1, 2].map(|k| sum[k] / self.mean[k].max(1e-4)))
     }
-}
-
-/// Which picture stands for each drawn cell: the first of its kind the ring shows. `kind` gives a
-/// cell's kind of home; None (a hall, the square) is a `Place` of its own.
-pub fn stand_ins(drawn: &BTreeSet<(u64, u64)>, pictures: &[Picture], kind: &dyn Fn(u64, u64) -> Option<String>) -> BTreeMap<(u64, u64), usize> {
-    drawn
-        .iter()
-        .filter_map(|&(row, col)| {
-            let k = kind(row, col)?;
-            Some(((row, col), pictures.iter().position(|(p, _)| *p == k)?))
-        })
-        .collect()
 }
 
 /// Three averages in one number the shader's table can hold: the square root of each over `MOST`, in
@@ -187,7 +173,6 @@ mod tests {
             x0: 0.0,
             round_m: 400.0,
             pictures: Vec::new(),
-            drawn: BTreeMap::new(),
             places: vec![Place { at: [-20.0, 40.0], size: [40.0, 80.0], seen: paving }],
             bare: [0.05, 0.1, 0.02],
             paving: [0.05, 0.1, 0.02],

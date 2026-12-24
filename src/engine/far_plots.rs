@@ -31,7 +31,7 @@ use humanity_ship::plot_bake::{bake, srgb_to_linear, Ground, Lamp, Level, Paint,
 use humanity_ship::plot_floor::{Deal, Picture, PlotFloor};
 use humanity_ship::ring_ground::{self, GroundWindow, Place, RingGround, Seen};
 use humanity_ship::ring_plots;
-use humanity_ship::ship_gen::{self, CellKind, GenData};
+use humanity_ship::ship_gen::{self, GenData};
 use humanity_ship::ship_looks::{Look, Pattern, ShipLooks};
 use humanity_ship::ship_structure::{HomeDesign, ShipStructure, ShipZone};
 use humanity_systems::grow_machines::GrowMedium;
@@ -258,8 +258,8 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
     let mut names: Vec<Picture> = Vec::new();
     let mut floors = Vec::new();
     for (i, ring) in plan.rings.iter().enumerate() {
-        // The shared places and the parks stand on the first ring alone.
-        let drawn = if i == 0 { ring_plots::shared_cells(&ship, &data.rules, ring.grid.cells_around) } else { BTreeSet::new() };
+        // The shared places stand on the first ring alone.
+        let drawn = if i == 0 { ring_plots::shared_cells(&ship, &data.rules) } else { BTreeSet::new() };
         let deal = Deal {
             rules: &data.rules,
             ship: &plan.order_id,
@@ -286,17 +286,7 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
         .enumerate()
         .map(|(i, (ring, floor))| {
             // The places stand on the first ring alone, as above.
-            let (drawn, places) = if i == 0 {
-                let kind = |row: u64, col: u64| match ring.grid.cell_kind(&data.rules, row, col) {
-                    CellKind::Home => Some(ring_plots::PLOT_KIND.to_string()),
-                    CellKind::Shared(k) => designs.get(k)?.as_ref().map(|d| d.kind.clone()),
-                    CellKind::Grass(_) => None,
-                };
-                let drawn = ring_plots::shared_cells(&ship, &data.rules, ring.grid.cells_around);
-                (ring_ground::stand_ins(&drawn, &names, &kind), places(&ship, finishing.as_ref(), ring.x0, bare))
-            } else {
-                Default::default()
-            };
+            let places = if i == 0 { places(&ship, finishing.as_ref(), ring.x0, bare) } else { Vec::new() };
             RingGround {
                 mean: over_all(floor, &pictures, bare.0),
                 bare: bare.0,
@@ -305,7 +295,6 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
                 x0: ring.x0,
                 round_m: std::f64::consts::TAU * ring.radius_m,
                 pictures: seen.clone(),
-                drawn,
                 places,
             }
         })

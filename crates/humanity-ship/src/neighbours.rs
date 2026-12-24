@@ -97,7 +97,7 @@ pub struct NeighbourView {
 /// What says which plots stand (`ShipStructure::standing_neighbours`): how many, round where, and the open ones.
 #[derive(Clone, PartialEq)]
 struct Asked {
-    stand: Option<usize>,
+    stand: Option<crate::home_cells::Stand>,
     around: Option<(f32, f32)>,
     open: BTreeSet<String>,
 }
@@ -650,7 +650,7 @@ mod tests {
     }
 
     /// WHICH HOMES STAND WHOLE (2026-12-23, home_cells.rs `Homes::stand`): of the ship's 112, the twelve nearest to
-    /// where you are, every park and commons, and an open plot however far; the rest are copies. Nobody having said
+    /// where you are, the few nearest parks and commons, and an open plot however far; the rest are copies. Nobody having said
     /// where you are, that is your own plot. Down the ring they are the twelve there, with your own home, and not
     /// one of those round it.
     #[test]
@@ -662,10 +662,16 @@ mod tests {
         assert_eq!((homes(&at_middle), homes(&at_end)), (12, 12), "{at_middle:?} and {at_end:?}");
         assert!(at_middle.contains("r0-31-0") && at_middle.contains("r0-33-0") && at_middle.contains("r0-32-1"), "across the street, back to back and across Main Street: {at_middle:?}");
         assert!(at_end.contains("r0-1-0") && !at_end.contains("r0-32-0"), "{at_end:?}");
+        // Of the parks and commons as many as the file says, the nearest too.
+        let few = ship.stand.expect("the shipped ship says how many").shared;
+        let all: BTreeSet<&str> = ship.plots.iter().map(|p| p.id.as_str()).filter(|id| crate::ring_plots::shared_cell_plot(id).is_some()).collect();
         for set in [&at_middle, &at_end] {
-            let parks = ship.plots.iter().filter(|p| crate::ring_plots::shared_cell_plot(&p.id).is_some());
-            assert!(parks.into_iter().all(|p| set.contains(&p.id)), "every park stands: {set:?}");
+            assert_eq!(set.iter().filter(|id| all.contains(id.as_str())).count(), few.min(all.len()), "{set:?}");
         }
+        ship.stand = ship.stand.map(|s| crate::home_cells::Stand { shared: 1, ..s });
+        let one: Vec<String> = stands(&ship).into_iter().filter(|id| all.contains(id.as_str())).collect();
+        assert_eq!(one, ["park-r0-35-1"], "with one to stand, the nearest");
+        ship.stand = ship.stand.map(|s| crate::home_cells::Stand { shared: few, ..s });
         // On the ring's end's own plot: the same twelve but for that plot itself, which is a neighbour's here.
         ship.around = Some(end.stands_round());
         let there = stands(&ship);
@@ -710,8 +716,8 @@ mod tests {
     /// street's mesh has an opening there and its collision does not (the wall still stops anyone
     /// walking into a neighbour's corridor). On the generated ring (2026-12-18) every plot has a
     /// street of its own, so each neighbour opens one hole in one street; along First Street from
-    /// 2026-10-04 every neighbour opened its west wall. The parks across Main Street (2026-12-20,
-    /// ring_plots.rs) each open one in Main Street. Seen red 2026-10-04 with the
+    /// 2026-10-04 every neighbour opened its west wall. A park or a commons (2026-12-20,
+    /// ring_plots.rs) opens one in the way it is open on. Seen red 2026-10-04 with the
     /// neighbour cuts left out of `generate_meshes`: "First Street has no hole where p2's corridor
     /// arrives: 0 cuts".
     #[test]
@@ -720,7 +726,7 @@ mod tests {
         let view = neighbour_view(&ship);
         let others: Vec<&Plot> = ship.standing_neighbours();
         let parks = others.iter().filter(|p| crate::ring_plots::shared_cell_plot(&p.id).is_some()).count();
-        assert!(others.len() - parks >= 10 && parks == 3, "the homes that stand and the ring's parks: {} and {parks}", others.len() - parks);
+        assert!(others.len() - parks >= 10 && parks == 5, "the homes that stand and the ring's parks: {} and {parks}", others.len() - parks);
         for p in &others {
             let street = ship.zone_index(&p.door.zone).unwrap_or_else(|| panic!("{}'s street {}", p.id, p.door.zone));
             let cuts: Vec<ShellCut> = view.zone_cuts(street).collect();
@@ -730,13 +736,16 @@ mod tests {
             // This plot's own hole: the whole of its 34 m side, open to the street since 2026-12-22
             // (`ship_structure::OpenGround`; the 2 m of its front walk's door until then). A home's
             // is in its street's aft wall (edge 1, winding +z along x = width), or turned half round in the fore
-            // one (edge 3, winding -z along x = 0); a park's or a commons' in Main Street's near wall (edge 0, winding +x
+            // one (edge 3, winding -z along x = 0); a park's or a commons' on its street the same, the whole 55 m of it; and one on
+            // Main Street in that one's near wall (edge 0, winding +x
             // along z = 0), going on over the verge to a street that ends beside it.
             let mine: Vec<ShellCut> = view.zone_cuts.iter().filter(|(z, _, ni)| *z == street && view.neighbours[*ni].plot.id == p.id).map(|(_, c, _)| *c).collect();
             assert_eq!(mine.len(), 1, "{}'s corridor opens one hole in its street: {mine:?}", p.id);
             let c = mine[0];
             let o = ship.zones[street].origin;
-            let (edge, at, width) = if crate::ring_plots::shared_cell_plot(&p.id).is_some() {
+            let shared = crate::ring_plots::shared_cell_plot(&p.id).is_some();
+            let long = if shared { p.size.2 } else { 34.0 };
+            let (edge, at, width) = if p.door.zone == crate::ring_plots::SPINE_ID {
                 use crate::ring_plots::{STREET_PURPOSE, VERGE_M};
                 let near = |a: f32, b: f32| (a - b).abs() < 1e-3;
                 let verge = |x: f32| {
@@ -748,9 +757,9 @@ mod tests {
             } else if p.half_turn() {
                 // Beside a cross path its street runs on over the verge to it, and so does the open ground.
                 let verge = o.2 + ship.zones[street].body.depth - (p.origin.2 + p.size.2);
-                (3, 0.0, 34.0 + verge)
+                (3, 0.0, long + verge)
             } else {
-                (1, p.origin.2 - o.2, 34.0)
+                (1, p.origin.2 - o.2, long)
             };
             assert_eq!(c.edge, edge, "{}'s hole is in the wall its front walk meets: {c:?}", p.id);
             assert!((c.at - at).abs() < 1e-3 && (c.width - width).abs() < 1e-3, "{}: {} m wide, edge-local at {}, not {width} at {at}", p.id, c.width, c.at);
@@ -960,7 +969,7 @@ mod tests {
     fn neighbour_rebuild_timing() {
         let mut ship = on("r0-32-0");
         for n in [12, 20, 54] {
-            ship.stand = Some(n);
+            ship.stand = Some(crate::home_cells::Stand { homes: n, shared: 6 });
             let t = std::time::Instant::now();
             let view = make_view(&ship, None, true);
             let ms = t.elapsed().as_secs_f64() * 1000.0;

@@ -1203,11 +1203,16 @@ F9 comes last.
   - *The Dev mode's Plots list* shows the twelve plots nearest yours, and any other by its name.
   - *The website's map* holds the two columns beside Main Street however many are open, and says so, because everyone who opens it
     downloads the file (`ring_plots::web_ship`).
-  - *Left, a step of its own before many columns open:* **a park or a commons is walked into only across Main Street.** Anywhere else it is
-    seen, and a person is stopped at its edge; with every column open that is about 640 of them. What it takes: a plot for each in an open
-    column, named by its row and column; a way in from its street, with a gap in its low wall, beside the open side that
-    faces the cross path where there is one (so a plot has more than one front walk); the turn kept on the plot instead of read
-    off its row, so that the open side faces a cross path on either side of it; and only the few nearest standing whole, as with homes.
+  - **A park and a commons in every open column (written 2026-12-24, seen in no game yet).** Until now only the ones across Main Street
+    could be walked into; anywhere else a person was stopped at the edge, about 640 of them with every column open. Each in
+    an open column is a plot now, named by its kind and its cell (`park-r0-24-1`), and called by the address a home there would
+    have: "Park, 3 Street 13". Which way it is open is one function's to say (`ring_plots::shared_cell_faces`): in the column
+    before a cross path its front is on that path, a verge away. Anywhere else a home stands past its front, so that side takes the low
+    wall and the side along its street is open instead, the same design with the two swapped
+    (`HomeDesign::by_its_street`), turned half round in an odd row as a home is. So nothing opens straight onto a cross path
+    from the column after it, where there is no verge to cross. The turn is the plot's own (`Plot::turned`), no longer read
+    off its row, and the far floor's table says it a cell at a time. The few nearest stand whole (homes.ron `stand`, `shared`),
+    and the rest are pictures and copies, as homes are.
 - **F5, the odd rows (M).** `HomeDesign::half_turned` and the same for a household's rows, its garden and its built
   pieces; the pictures and standing homes follow. *Proof:* turned twice is the same file, and the turned home's
   shell is the home's shell, turned.

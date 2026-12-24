@@ -22322,7 +22322,7 @@ window.HOS_I18N_EN = {
       "not_on_deck": "Directions start from where you stand on a floor aboard, and you are not on one now.",
       "on_level": "{{place}}, {{level}}",
       "result_hint": "Fly the map to it and draw the way there from where you stand.",
-      "shared_n": "{{kind}} {{n}}, {{street}}",
+      "shared_at": "{{kind}}, {{address}}",
       "stairs_down": "Stairs down to {{place}}, {{distance}}",
       "stairs_up": "Stairs up to {{place}}, {{distance}}",
       "title": "Find",

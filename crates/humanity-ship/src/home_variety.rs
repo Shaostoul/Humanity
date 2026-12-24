@@ -737,10 +737,10 @@ mod tests {
         }
         let share = 72.0 * 256.0 / n as f32;
         assert!(each.iter().all(|&k| (k as f32 / share - 1.0).abs() < 0.1), "{each:?} homes of each model, {share:.0} apiece");
-        let all = looks_of_plots(&data(), "steel_ship", [("r0-32-0", "homestead"), ("r0-33-0", "homestead"), ("park-r23", "park")].into_iter());
+        let all = looks_of_plots(&data(), "steel_ship", [("r0-32-0", "homestead"), ("r0-33-0", "homestead"), ("park-r0-24-1", "park")].into_iter());
         let alone = looks_of_plots(&data(), "steel_ship", [("r0-32-0", "homestead")].into_iter());
         assert_eq!(all.get("r0-32-0"), alone.get("r0-32-0"));
-        assert!(alone.contains_key("r0-32-0") && !all.contains_key("park-r23"), "a kind with no recipe is dealt nothing");
+        assert!(alone.contains_key("r0-32-0") && !all.contains_key("park-r0-24-1"), "a kind with no recipe is dealt nothing");
     }
 
     /// NO COB HOUSE UNDER STEEL, AND EVERY OPTION KEEPS ITS SHARE (2026-12-22, home-grid.md 13.1's

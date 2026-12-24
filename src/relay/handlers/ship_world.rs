@@ -709,7 +709,7 @@ mod tests {
     fn a_figure_above_a_plots_top_is_not_on_it() {
         let world = GameWorld::new();
         let mut plots = world.ship_plots.plots.clone();
-        plots.push(humanity_ship::ship_structure::PlotArrival { id: "low".into(), kind: "homestead".into(), origin: (200.0, 0.0, 900.0), size: (6.0, 3.0, 4.0) });
+        plots.push(humanity_ship::ship_structure::PlotArrival { turned: false, id: "low".into(), kind: "homestead".into(), origin: (200.0, 0.0, 900.0), size: (6.0, 3.0, 4.0) });
         let on = |p: [f32; 3]| plot_at(&plots, p).map(|pl| pl.id.clone());
         let p1 = plots.iter().find(|p| p.id == "r0-32-0").expect("r0-32-0").clone();
         assert_eq!(p1.size.1, 6.0, "r0-32-0 is a 6 m homestead plot");

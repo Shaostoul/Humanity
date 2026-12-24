@@ -484,7 +484,7 @@ mod tests {
     #[test]
     fn every_plot_is_aboard_and_breathes_its_own_air() {
         let file = ShipStructure::load_ship_file(&data()).expect("the ship file loads");
-        // The homes: the plots a start offers (the parks across Main Street are nobody's home).
+        // The homes: the plots a start offers (the parks are nobody's home).
         let starts = crate::starts::Starts::load(&data());
         let homes: Vec<&crate::ship_structure::Plot> = file.plots.iter().filter(|p| starts.for_plot_kind(&p.kind).is_some()).collect();
         assert!(homes.len() >= 12, "the ring's twelve homes: {}", homes.len());

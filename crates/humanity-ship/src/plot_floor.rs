@@ -7,23 +7,25 @@
 //! measures, each a whole number of millimetres in one texel (red the lowest byte), so the shader
 //! finds a spot's cell by the numbers the ship was generated from (`RingGrid`) and nothing is
 //! written down twice. Each row after it is a row of cells, fore to aft: red the picture's number
-//! plus one (0: the bare ground, for the herds' grass, for a cell with no picture and for a shared place or a
-//! park, which always stands as itself; a home that does lies over its picture, `ring_plots::standing_cells`), green a
-//! number of its own for each plot, so neighbours can differ in tone.
+//! plus one (0: the bare ground, for the herds' grass, for a cell with no picture and for a shared place, which
+//! always stands as itself; a home or a park that does lies over its picture, `ring_plots::standing_cells`), green a
+//! number of its own for each plot, so neighbours can differ in tone, and blue 1 where what stands there is turned half
+//! round (half_turn.rs).
 //!
 //! THE STREETS between the cells are paved all the way, where the streets that stand as themselves
 //! (`ring_plots`) end with the last drawn home: the head says how wide they are and holds the whole look
 //! they are drawn in (data/ship/looks.ron), so the two are one paving.
 //!
 //! WHAT EACH CELL SHOWS. A home's cell the model home its plot is (`home_variety::model_of`, by the plot's own
-//! name), the same as stands there when it stands whole; a park or commons its own design.
+//! name), the same as stands there when it stands whole; a park or commons the design it has there
+//! (`ring_plots::shared_cell_faces`).
 
 use std::collections::BTreeSet;
 
 use crate::drums::FarPlots;
 use crate::home_cells::PlotKey;
 use crate::home_variety::{model_of, seed_of};
-use crate::ring_plots::{CellDesign, PLOT_KIND, VERGE_M};
+use crate::ring_plots::{shared_cell_faces, CellDesign, PLOT_KIND, VERGE_M};
 use crate::ship_gen::sizing::RingGrid;
 use crate::ship_gen::{CellKind, GenRules};
 use crate::ship_looks::Look;
@@ -52,9 +54,9 @@ pub struct Deal<'a> {
     /// The ship's id, and this ring's number, counted from the bow (`PlotKey::ring`).
     pub ship: &'a str,
     pub ring: u64,
-    /// Each shared kind's design (`ring_plots::cell_designs`).
-    pub designs: &'a [Option<CellDesign>],
-    /// The cells the shared places and the parks stand on as themselves (`ring_plots::shared_cells`).
+    /// Each shared kind's designs (`ring_plots::cell_designs`).
+    pub designs: &'a [Option<[CellDesign; 2]>],
+    /// The cells the shared places stand on as themselves (`ring_plots::shared_cells`).
     pub drawn: &'a BTreeSet<(u64, u64)>,
     /// How many model homes a home kind has; None for a kind with no recipe.
     pub models: &'a dyn Fn(&str) -> Option<usize>,
@@ -64,15 +66,20 @@ pub struct Deal<'a> {
     pub paving: &'a Look,
 }
 
-/// Where a spot of the floor is: its cell, and how far across that cell's design, 0 to 1 along the
-/// axis (from the wall its street runs past) and round the ring. In an odd row the design stands half round, so both
-/// run the other way.
+/// Where a spot of the floor is: its cell, and how far across it, 0 to 1 along the axis and round the ring.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Spot {
     pub row: u64,
     pub col: u64,
     pub along: f64,
     pub around: f64,
+}
+
+impl Spot {
+    /// How far across the design standing on the cell it is, `turned` half round or not: along the axis, and round.
+    pub fn on_design(&self, turned: bool) -> (f64, f64) {
+        if turned { (1.0 - self.along, 1.0 - self.around) } else { (self.along, self.around) }
+    }
 }
 
 /// The head: a block and its cross path round the ring; that path; a cell round; a cell along; two
@@ -125,10 +132,10 @@ impl PlotFloor {
                 continue;
             }
             let id = PlotKey::at(deal.ring, row, col, grid.cells_around).to_string();
-            let picture = match kind {
-                CellKind::Home => (PLOT_KIND, homes.map(|n| model_of(ship, &id, n))),
-                CellKind::Shared(k) => match deal.designs.get(k).and_then(|d| d.as_ref()) {
-                    Some(d) => (d.kind.as_str(), None),
+            let (picture, turned) = match kind {
+                CellKind::Home => ((PLOT_KIND, homes.map(|n| model_of(ship, &id, n))), row % 2 == 1),
+                CellKind::Shared(k) => match shared_cell_faces(grid, rules, deal.designs, k, row, col) {
+                    Some((d, turned)) => ((d.kind.as_str(), None), turned),
                     None => continue,
                 },
                 CellKind::Grass(_) => continue,
@@ -140,15 +147,15 @@ impl PlotFloor {
                     pictures.len() - 1
                 })
             });
-            texels[(row as usize + 1) * w + col as usize] = [n.map_or(0, |n| n as u8 + 1), (seed_of(&[ship, &id, "tone"]) >> 56) as u8, 0, 255];
+            texels[(row as usize + 1) * w + col as usize] = [n.map_or(0, |n| n as u8 + 1), (seed_of(&[ship, &id, "tone"]) >> 56) as u8, u8::from(turned), 255];
         }
         PlotFloor { width: w as u32, height: rows as u32 + 1, texels }
     }
 
-    /// Which picture cell (`row`, `col`) shows, and its tone: None for bare ground.
-    pub fn at(&self, row: u64, col: u64) -> Option<(usize, u8)> {
+    /// Which picture cell (`row`, `col`) shows, its tone, and whether it stands turned half round: None for bare ground.
+    pub fn at(&self, row: u64, col: u64) -> Option<(usize, u8, bool)> {
         let t = self.texels.get((row as usize + 1) * self.width as usize + col as usize)?;
-        Some((t[0].checked_sub(1)? as usize, t[1]))
+        Some((t[0].checked_sub(1)? as usize, t[1], t[2] == 1))
     }
 
     /// The cell holding the spot `round_m` round the floor from its lowest point (0 to its whole way
@@ -168,9 +175,7 @@ impl PlotFloor {
         if across >= per || along >= 2.0 || col < 0.0 || row < 0.0 || col >= self.width as f64 || row >= (self.height - 1) as f64 {
             return None;
         }
-        // Two rows stand back to back, each facing its own round path: the odd row's homes stand half round.
-        let way = |f: f64| if along >= 1.0 { 1.0 - f } else { f };
-        Some(Spot { row: row as u64, col: col as u64, along: way(along.fract()), around: way(across.fract()) })
+        Some(Spot { row: row as u64, col: col as u64, along: along.fract(), around: across.fract() })
     }
 
     /// Whether the spot is on a street's paving, the same two ways as `spot`. THE SHADER'S TWIN:
@@ -194,7 +199,7 @@ mod tests {
     use super::*;
     use crate::drums::Drums;
     use crate::home_variety::{looks_of_plots, models, Recipe};
-    use crate::ring_plots::{cell_designs, shared_cell_plot, shared_cells, world_ship};
+    use crate::ring_plots::{cell_designs, cell_of, shared_cells, world_ship};
     use crate::ship_gen::shell::{Cutaway, Face};
     use crate::ship_gen::{generate, GenData, ShipPlan};
     use crate::ship_looks::{Pattern, ShipLooks};
@@ -235,8 +240,8 @@ mod tests {
 
     /// EVERY SPOT FINDS THE CELL THE SHIP WAS GENERATED WITH (2026-12-22): the middle and near each
     /// corner of cells at both ends of the ring, either side of where the floor closes on itself,
-    /// and of every kind of row; the paths belong to none; and each design's street wall is the one
-    /// its own round path runs past.
+    /// and of every kind of row; the paths belong to none; and a home's street wall is the one
+    /// its own round path runs past, which on an odd row is its aft one.
     #[test]
     fn plot_floor_every_spot_finds_its_own_cell() {
         let (drums, d, plan) = steel_ship();
@@ -250,9 +255,13 @@ mod tests {
                     let (x, s) = (ring.x0 + g.row_x(&d.rules, row), g.cell_s(col));
                     for (fx, fs) in [(0.5, 0.5), (0.01, 0.02), (0.99, 0.02), (0.01, 0.98), (0.99, 0.98)] {
                         let at = floor.spot(s + fs * around, x + fx * along).unwrap_or_else(|| panic!("row {row} column {col} at ({fx}, {fs}) is on a path"));
-                        let [street, first] = if row % 2 == 0 { [fx, fs] } else { [1.0 - fx, 1.0 - fs] };
                         assert_eq!((at.row, at.col), (row, col));
-                        assert!((at.along - street).abs() < 1e-3 && (at.around - first).abs() < 1e-3, "row {row} column {col} at ({fx}, {fs}): {at:?}");
+                        assert!((at.along - fx).abs() < 1e-3 && (at.around - fs).abs() < 1e-3, "row {row} column {col} at ({fx}, {fs}): {at:?}");
+                        if g.cell_kind(&d.rules, row, col) == CellKind::Home {
+                            let (_, _, turned) = floor.at(row, col).expect("a home's cell has its picture");
+                            let (street, _) = at.on_design(turned);
+                            assert!((street - if row % 2 == 0 { fx } else { 1.0 - fx }).abs() < 1e-3, "row {row} column {col}: {street} from its street");
+                        }
                     }
                 }
             }
@@ -316,7 +325,7 @@ mod tests {
         let ring = &plan.rings[0];
         let g = &ring.grid;
         let ship = world_ship(&data_dir()).expect("the world ship reads");
-        let drawn = shared_cells(&ship, &d.rules, g.cells_around);
+        let drawn = shared_cells(&ship, &d.rules);
         let (floor, pictures) = floor_of(&drums, &d, &plan, 0, &drawn);
         // Where each stands, worked back from its place in the world.
         let flat = ship.floor.expect("the ship has its floor");
@@ -326,12 +335,14 @@ mod tests {
             (s.row, s.col)
         };
         let on = |p: &crate::ship_structure::Plot| cell(p.origin, p.size.0, p.size.2);
-        for p in ship.plots.iter().filter(|p| p.kind == PLOT_KIND) {
-            assert_eq!(PlotKey::of(&p.id), Some(PlotKey::at(0, on(p).0, on(p).1, g.cells_around)), "{} stands on the cell it is named by", p.id);
+        let mut stand: BTreeSet<(u64, u64)> = BTreeSet::new();
+        for p in &ship.plots {
+            let (row, col) = on(p);
+            assert_eq!(cell_of(&p.id), Some(PlotKey::at(0, row, col, g.cells_around)), "{} stands on the cell it is named by", p.id);
+            // The same design from far away as whole, and the same way round.
+            let (picture, _, turned) = floor.at(row, col).unwrap_or_else(|| panic!("{} has no picture", p.id));
+            assert_eq!((pictures[picture].0.as_str(), turned), (p.kind.as_str(), p.half_turn()), "{}", p.id);
         }
-        let parks: Vec<_> = ship.plots.iter().filter(|p| shared_cell_plot(&p.id).is_some()).collect();
-        let mut stand: BTreeSet<(u64, u64)> = parks.iter().map(|p| on(p)).collect();
-        assert_eq!(stand.len(), parks.len(), "each park on a cell of its own");
         let (along, around) = (d.rules.grid.cell_along_m as f32, d.rules.grid.cell_around_m as f32);
         for c in &ship.corridors {
             let place = ship.zones.iter().find(|z| z.id == c.to_zone).expect("a corridor's place");
@@ -346,7 +357,7 @@ mod tests {
                 }
             }
         }
-        assert_eq!(drawn, stand, "the shared cells are the ones a park or a shared place stands on");
+        assert_eq!(drawn, stand, "the shared cells are the ones a shared place stands on");
         let designs = cell_designs(&d.rules);
         let recipe = Recipe::load(&data_dir(), PLOT_KIND).expect("the homestead's recipe");
         let homes = models(&recipe, &plan.order_id);
@@ -355,7 +366,7 @@ mod tests {
         let (mut each, mut same): (BTreeMap<usize, u64>, usize) = Default::default();
         let mut grass = 0;
         for ((row, col), holds) in g.cell_kinds(&d.rules) {
-            let shows = floor.at(row, col).map(|(p, _)| pictures[p].clone());
+            let shows = floor.at(row, col).map(|(p, _, _)| pictures[p].clone());
             if drawn.contains(&(row, col)) {
                 assert_eq!(shows, None, "({row}, {col}) is drawn as itself");
                 continue;
@@ -371,7 +382,7 @@ mod tests {
                         same += 1;
                     }
                 }
-                CellKind::Shared(k) => assert_eq!(shows.map(|(kind, _)| kind), designs[k].as_ref().map(|c| c.kind.clone()), "({row}, {col})"),
+                CellKind::Shared(k) => assert_eq!(shows.map(|(kind, _)| kind), shared_cell_faces(g, &d.rules, &designs, k, row, col).map(|(c, _)| c.kind.clone()), "({row}, {col})"),
                 CellKind::Grass(_) => {
                     assert_eq!(shows, None, "({row}, {col}) is the herds' grass");
                     grass += 1;
