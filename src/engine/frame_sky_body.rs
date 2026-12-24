@@ -345,6 +345,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, b: &'static humani
                 state.planet_chunk_states.get(&b.id).map(|cs| &cs.last_drawn),
                 &mut gpu!(state).renderer,
                 &mut f.celestial_objects,
+                &mut f.celestial_transparent,
+                &mut state.planet_water_materials,
                 cam_local,
                 render_off,
                 rot_d,

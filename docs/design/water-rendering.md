@@ -3,7 +3,7 @@
 **Checked against the data 2026-12-21:** Agartha's lines (2.6, the known gaps) follow
 `data/planets/agartha.ron`, a desert since 2026-12-20; the rest stands as of the status below.
 
-**Checked against the code 2026-12-23:** 2.4, 2.5, 2.7 and the known gaps, with clear water near the eye.
+**Checked against the code 2026-12-23:** 2.4 to 2.8 and the known gaps, with clear water near the eye and lakes.
 
 **Status (2026-12-23):** Built: Earth's connected oceans as two shells of their own (v0.876,
 2026-07-17), waves that move the surface from six height trains (the default) or from a two-cascade
@@ -12,7 +12,7 @@ default; increments 1, 2, 3a and 3b' of [water-fft.md](water-fft.md) shipped 202
 glint, a sky mirror read from the real sky, whitecaps, depth colour at the shore, diving and the
 underwater view (v0.903, 2026-07-19), and analytic ocean disaster waves that only a dev pin starts
 (v0.1238-v0.1241, 2026-08-28), and near the eye water you can look into, that bends and mirrors what
-is there (2.7, 2026-12-23). Not built: sideways (choppy) motion of the waves, the spectrum on the GPU, breaking waves
+is there (2.7, 2026-12-23), lakes included (2.8). Not built: sideways (choppy) motion of the waves, the spectrum on the GPU, breaking waves
 at the shore, rivers that fall downstream, and a sea on any world but Earth.
 
 **Code:** `src/engine/frame_water.rs` (the two shells), `crates/humanity-terrain/src/water_patches.rs`
@@ -22,7 +22,8 @@ at the shore, rivers that fall downstream, and a sea on any world but Earth.
 (shading constants and tests), `assets/shaders/pbr/00-bindings-vertex.wgsl` (wave height),
 `20-surface-detail.wgsl` (`water_parts`, `water_shade`), `90-fragment-main.wgsl` (`ocean_shell`,
 `fs_water`, `underwater_apply`); near the eye `src/renderer/clear_water.rs`, `src/renderer/scene_copy.rs`
-and `92-clear-water.wgsl`. **Data:** `data/water/clear_water.ron`, `data/planets/earth_ocean_mask.bin`, `data/planets/earth.ron`
+and `92-clear-water.wgsl`; lakes and rivers `src/engine/map_lakes.rs`, `src/engine/map_meshes.rs` and
+`93-lakes.wgsl`. **Data:** `data/water/clear_water.ron`, `data/water/lakes.ron`, `data/planets/earth_ocean_mask.bin`, `data/planets/earth.ron`
 (`has_water`), `data/gui/graphics_settings.ron`. **Related:** [ocean.md](ocean.md) (the 2026-07-17
 plan for real oceans), [water-fft.md](water-fft.md) (the spectrum plan and its increments),
 [weather-water-roadmap.md](weather-water-roadmap.md), [planet-terrain.md](planet-terrain.md) (the
@@ -172,18 +173,13 @@ for the second, and a lamp in your hand turned as blue as the sea):
 `water.rs` (test `refraction_caps_the_wet_leg_of_a_grazing_entry`) stops a grazing view from piling up
 absorption. The number at the top of the screen says how deep you are.
 
-### 2.6 The sea without shells, and lakes
+### 2.6 The sea without shells
 
 - **From far away, and on planets with no mask** (none ships: Agartha has been a desert with
   `has_water: false` since 2026-12-20, so this path draws Earth's sea far away and any modded world
   with `has_water: true` and no mask), terrain faces below sea level are clamped to the sea surface and flagged as water
   (`planet_chunks.rs:1931`), and `fs_terrain` shades them with the three analytic slope octaves and a
   Fresnel sky mirror. Mars, the Moon and Pluto have no water.
-- **Lakes, ponds and river banks** come only from the two shipped map packs
-  (see [planet-terrain.md](planet-terrain.md)): `osm_region.rs` builds each inland water polygon as a
-  flat sheet at its lowest shore point (`RegionMeshKind::WaterInland`), drawn with an ordinary
-  dark blue-green material (`map_meshes.rs:169`), not the ocean shading, so a lake has no waves. The
-  ocean mask has no lake class yet (`ocean_mask.rs:205`).
 
 ### 2.7 Clear water near the eye (2026-12-23)
 
@@ -228,10 +224,37 @@ fills half the view) and no longer with the see-through things (1.2 to 1.5 ms le
 (0.06 to 0.09 ms): 1.3 ms more over a stormy sea, 1.6 ms from 150 m up, 1.9 ms on Silverdale's shore, 0.1 ms in a forest
 without water.
 
+### 2.8 Lakes, ponds and rivers (2026-12-23)
+
+They come only from the shipped map packs ([whole-earth-maps.md](whole-earth-maps.md) 5.3): `osm_region.rs`
+builds each inland water as a flat sheet at its own height, drawn within 25 km. Until 2026-12-23 a sheet was dark
+blue-green paint. Now it is water like the sea near the eye (2.7), drawn in the same pass, with three things of
+its own (`93-lakes.wgsl`):
+
+- **As fine as the wind can make its waves.** Waves grow with the water the wind has to work on. The length of the
+  strongest is worked out from the lake's size by the fetch law measured in the North Sea (JONSWAP, Hasselmann and
+  others 1973, equation 2.4.3): at 5 m/s, 100 m of water makes waves about 0.4 m long, a kilometre 1.7 m, and from 5 km on they are
+  the sea's. A lake is cut at the map tiles' borders, so the size is the whole lake's in its pack. How high they
+  lean follows the wind that blows now, and still air leaves a mirror.
+- **As clear as that lake is.** Lake watchers lower a white disc and note how deep it can still be seen, the Secchi
+  depth. Daylight fails by 1.7 over that depth a metre (Poole and Atkins 1929; Idso and Gilbert 1974 for lakes and
+  ponds). `data/water/lakes.ron` gives 3 m for a lake and 1.5 m for a river, and names measured ones. How the loss
+  is shared between red, green and blue, and the light deep water sends back, are judged, not measured.
+- **What its water takes is worked out on its own sheet**, down to the bottom and back up to the eye: the sea's laws
+  work from the height over the sea, and a lake may lie anywhere.
+
+The Water surface setting is the sea's: Off, and from afar, a lake is drawn with its own colour, the sky's mirror
+and the Sun's glitter. `clear_water_tests.rs` holds what a clear, a murky and a deep lake show of a bottom of known
+brightness against sums by hand.
+
+LAKES_MEASURED
+
 ## 3. Data and modding
 
 - `data/planets/<world>.ron`: `has_water` turns on the clamped sea of 2.6. The water shells need an
   ocean mask, and the code loads only Earth's.
+- `data/water/lakes.ron`: how clear lakes and rivers are, measured lakes by name, and their colour. Saved while the
+  game runs, the lakes near you are built again.
 - `data/planets/earth_ocean_mask.bin`: rebuild with `node scripts/build-ocean-mask.js` after changing
   the heightmap.
 - The wave trains, cascade sizes, colours and foam constants are code, each pinned to its CPU twin
@@ -278,7 +301,9 @@ without water.
   GPU stage `gpu.celestial_t`, not the CPU work.
 - **One sea.** Only Earth has the shells, and since 2026-12-20 it is the only shipped world with a
   sea (Agartha became a desert); a modded world's sea is the clamped one.
-- **Lakes are flat and still**; rivers do not fall downstream.
+- **Rivers do not run**: each stands level at its lowest shore, with waves and no current.
+- **Under a lake's surface the water between is clear as air**: only the sea's takes light from what a diver sees.
+  Lakes have no whitecaps and no ice, and swimming in one is not a thing yet.
 - **Stale comments in code** (not editable from this document): `ocean_waves.rs:4` and the comment
   at `00-bindings-vertex.wgsl:956` say "four" trains (six run); `frame_water.rs:13` says the vertex
   shader adds "the Gerstner height" (plain cosines); `atmosphere.rs`, `water.rs` and

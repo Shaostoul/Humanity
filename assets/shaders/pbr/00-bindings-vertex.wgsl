@@ -1670,6 +1670,11 @@ fn wind_displace(vpos: vec3<f32>, vuv_x: f32, grass_phase: f32, is_grass: bool, 
     return wind_pos;
 }
 
+// A lake's sheet: of the sea's type, flat, and no part of the ball of the sea (93-lakes.wgsl).
+fn is_lake() -> bool {
+    return material.params.w > 0.5;
+}
+
 // The two directions along the ground at a tuft: `GrassInstance::axes` (renderer/mesh.rs) is the same on the other side.
 struct GroundAxes { a: vec3<f32>, b: vec3<f32> };
 fn grass_axes(up: vec3<f32>) -> GroundAxes {
@@ -1842,7 +1847,8 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
     // TAA: the water vertex last frame (its previous displacement), set in the branch below.
     var water_prev = world_pos;
     var disp_prev = 0.0;
-    if (material.params.z >= 15.5 && material.params.z < 16.5) {
+    let is_sea = material.params.z >= 15.5 && material.params.z < 16.5 && !is_lake();
+    if (is_sea) {
         let inv_model = transpose(obj_normal_matrix());
         let dir_world = world_pos.xyz - material.base_color.xyz;
         let r = length(dir_world);
@@ -1983,14 +1989,14 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
     out.motion_cur = cur_clip.xyw;
     var prev_world = vs_prev_model() * vec4<f32>(prev_local, 1.0);
     prev_world = vec4<f32>(prev_world.xyz, 1.0);
-    if (material.params.z >= 15.5 && material.params.z < 16.5) {
+    if (is_sea) {
         prev_world = water_prev;
     }
     out.motion_prev = (camera.prev_view_proj * prev_world).xyw;
     // Water meshes carry the geomorph delta in the normal slot (v0.1041);
     // their geometric normal is the radial, which the water FS re-derives
     // from position anyway - this keeps the interpolated value sane.
-    if (material.params.z >= 15.5 && material.params.z < 16.5) {
+    if (is_sea) {
         out.world_normal = normalize(world_pos.xyz - material.base_color.xyz);
     } else {
         out.world_normal = normalize((vs_rot() * vec4<f32>(vertex.normal, 0.0)).xyz);

@@ -118,7 +118,7 @@ none of them finished. Ordered by how much a person would notice for the least w
 | O9 | **Built** 2026-12-23 ([water-rendering.md](water-rendering.md) 2.5 and 2.7): daylight fails with depth and a lamp keeps its colours, the net of light, the bright circle overhead. Shafts under water are not built | | | | |
 | O10 | People and furniture past 16 m cast no shadow, and no edge softens with distance | More near tiles to 240 m (`docs/design/sun-cascades.md`, increments 2 and 3), softer edges (Fernando 2005) | 0.5 to 1 ms | nothing | a person at 50 m has a shadow |
 | O11 | The real wave spectrum is built and off: it runs on the main thread, its wind never turns, and it repeats every 64 and 208 m | Three or four sizes of wave on the graphics card (Tessendorf 2001, Bruneton 2010), the same heights for swimming | 0.3 to 0.6 ms | his word on which sea is the default, asked with both as pictures | no repeat seen from 150 m up |
-| O12 | Lakes are flat sheets | The sea's shading, a lake class in the ocean mask | 0.1 ms | nothing | a lake mirrors the sky and ripples |
+| O12 | Lakes are flat sheets | Built 2026-12-23 ([water-rendering.md](water-rendering.md) 2.8), on the map's own sheets: no lake class in the mask was needed | 0.1 ms | nothing | a lake mirrors its shore and ripples, and its bottom shows |
 
 Built 2026-12-22, with rung 5: O1, the clouds' shade on everything under them ([clouds.md](clouds.md)); O2, O3
 and O7, the Moon leading by night, with shadows, lit clouds and a path on the sea; O4, the curved air and ozone

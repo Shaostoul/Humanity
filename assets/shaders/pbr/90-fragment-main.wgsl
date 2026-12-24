@@ -360,6 +360,7 @@ fn water_shore_feather_top(cell_m: f32) -> f32 {
 }
 
 fn ocean_shell(in: VertexOutput) -> vec4<f32> {
+    if (is_lake()) { return lake_shell(in); }
     // Planet-local frame via the same center + inverse-rotation trick as
     // the planet imagery branch (material.base_color.xyz = planet center in
     // render space; transpose(normal_matrix) = model^-1).

@@ -27,6 +27,12 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, lakes and rivers are water
+
+What a person sees: a lake shows its bottom near the shore, mirrors the far one and ripples by its size, each as clear
+as `data/water/lakes.ron` says (Lake Washington: 4.6 metres). Updated in the commit: FEATURES.md, renderer-roadmap.md,
+water-rendering.md, whole-earth-maps.md. Out of date: a guide or a picture that shows a lake as a flat sheet.
+
 ### 2026-12-23, HDR displays
 
 What a person sees: on a display with HDR on in Windows the Sun, lamps and fire are truly bright, and the rest looks
