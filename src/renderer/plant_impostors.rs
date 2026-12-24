@@ -1260,6 +1260,8 @@ mod tests {
             let sun = (to_eye + up * 0.3).normalize();
             cam.sun_direction = [sun.x, sun.y, sun.z, 3.0];
             cam.sun_color = [1.0; 4];
+            // Light as it is: at the zeroed exposure every pixel is black.
+            cam.exposure = [1.0, 1.0, 0.0, 0.0];
             let cam = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("camera"), contents: bytemuck::bytes_of(&cam), usage: wgpu::BufferUsages::UNIFORM });
             let camera = device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: Some("camera"),
