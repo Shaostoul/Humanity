@@ -258,7 +258,9 @@ fn line(ui: &mut Ui, words: &str, size: f32, colour: Color32) -> egui::Response 
 /// The whole of it: the heading, the map with its bar, and the three cards under it. Nothing until
 /// the ship has said where its homes are. `still`: Reduce motion is on.
 pub fn draw(ui: &mut Ui, theme: &Theme, map: &mut HomeMap, still: bool) {
-    let Some(ring) = &map.ring else { return };
+    if !map.ready() {
+        return;
+    }
     let now = ui.input(|i| i.time);
     line(ui, t("where_you_live.heading"), theme.font_size_heading, theme.text_strong()).hint("home_map.hint");
     let where_ = place(ui, theme, map);
