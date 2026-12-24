@@ -32,7 +32,7 @@ edit re-checks the least.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `lib.rs` 1,248 of 1,245, `engine/frame_water.rs` 750 of 750, `engine/map_view.rs` 314 of 315, `engine/frame_shells.rs` 1,291 of 1,300, `engine/frame_near_trees.rs` 691 of 700, `engine/frame_sky_body.rs` 1,814 of 1,850, `engine/map_rig.rs` 243 of 250, `engine/map_feed.rs` 193 of 200, `engine/map_rig_ship.rs` 109 of 115, `engine/map_cut.rs` 68 of 75, `engine/map_tiles.rs` 379 of 450.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 38, `relay` 2, `wasm` 1.
 - **May use** (the plan): core, protocol, ship, terrain, systems, relay, net, renderer, gui, music, animation; through those, also first, ai-protocol. **Uses today** (references in non-test code): core 1,053, systems 856, gui 714, ship 495, renderer 485, terrain 184, animation 144, net 74, music 34, protocol 10, relay 3.
-- **May be used by** (the plan): app. **Used today by:** app 3.
+- **May be used by** (the plan): app, big-part. **Used today by:** app 3.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 1,045 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 

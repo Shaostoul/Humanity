@@ -2860,6 +2860,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "humanity-big-part"
+version = "0.1598.0"
+dependencies = [
+ "humanity-engine",
+]
+
+[[package]]
 name = "humanity-core"
 version = "0.1598.0"
 dependencies = [

@@ -132,7 +132,7 @@ else?" The way back below was code of the big program, so it needed that program
 **The file.** `HumanityOS-windows-x64.exe` is one file as before, under the same name, so every version before
 this downloads it and puts it in place as it always did. From the front it holds: the small program
 (`crates/humanity-first`); the big part's source stamp, plain, for the scripts that read it out of an exe; the big
-part, which is all the rest of HumanityOS built as a library (`cargo rustc --lib --crate-type cdylib`), packed with
+part, which is all the rest of HumanityOS built as a library (`crates/humanity-big-part`), packed with
 Zstandard; and a few lines of JSON that say what it is (`pack.rs`, `scripts/join-program.js`). Windows starts an
 exe whatever follows it in its file. Packed it is about 45 MB, not 175, so every update fetches a quarter of what
 it did ([the comparison of packers](../reference/research/2026-12-23-unpacker/README.md)).
@@ -170,13 +170,20 @@ record beside the exe says what the version before is, not the older one in `pro
 like to any other. The next update removes it. Picked in Settings, such an old version takes the exe's place whole
 (`whole_goes_in`), and the big parts go.
 
-**Linux, macOS, a developer's build, `just deliver`, the rigs and the servers** have one plain program as before;
+**Linux, macOS, a developer's build, the rigs and the servers** have one plain program as before;
 the same crate keeps their record beside the exe and goes back by renaming (`whole.rs`).
 
 **The scripts around a release** see one file, as before: the release's file list, the mirror, the download page,
 `just deliver-release` and the hourly pickup go by its name, which has not changed, and `check-delivery.js` and
 `check-fresh-exe.js` by the source stamp, which stands in it plain (`join-program.js` refuses a file with none or two).
-`just deliver` still puts a plain program there. In a checkout git leaves out what an update puts beside it.
+In a checkout git leaves out what an update puts beside it.
+
+**The operator's own copy** is in two parts too (2026-12-24), so what everybody gets is what is tried every day.
+`just deliver` links the big part from the build it just made (a crate of its own, so the engine is compiled once) and
+puts the joined file in the taskbar copy (`scripts/lib/two-parts.js`). The first one put over a plain program keeps
+that program as `.exe.old` and writes down which it was, as the updater does, so "Yes, go back" works from the first
+day. The versioned archives beside it stay plain programs: in two parts an older one, started by hand, would run the
+version already on this computer. `just launch` starts the taskbar copy, not an archive, unless an archive is newer.
 
 ### Going back to the version before
 
@@ -438,7 +445,8 @@ put there by the deploy.
   `big_part`, `whole_goes_in`, `apply_update`, `restart_into_update`, `cleanup_old_versions`.
 - `crates/humanity-first/src/`: `first.rs` (a start on Windows), `pack.rs` (the one file), `place.rs` (where the
   program is, the record), `way_back.rs`, `whole.rs` (a program that is one file), `ask.rs` (the system's window).
-- `src/program.rs`: the command line and the modes; `hos_program`, what the small program calls.
+- `src/program.rs`: the command line and the modes; `in_two_parts`, which the small program calls through
+  `crates/humanity-big-part`.
 - `src/updater/fetch.rs` (resumable, hashed downloads), `data_sync.rs` (the data manifest, staging,
   commit), `desktop.rs` (the desktop's plan, kept edits, undo and roll back), `hold.rs`, `phone.rs`,
   `power.rs`, `choices.rs`, `whats_new.rs`, `trial.rs` (the trial run).

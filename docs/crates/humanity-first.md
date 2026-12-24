@@ -21,7 +21,7 @@ no graphics card, no network. The design: [updater.md](../design/updater.md), "T
 - **Size:** 2,278 lines in 15 files, 766 of them in 5 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `stand-in` 1, `test-support` 1.
 - **May use** (the plan): core. **Uses today** (references in non-test code): core 7.
-- **May be used by** (the plan): gui, engine, base, app. **Used today by:** gui 15, base 5, app 4.
+- **May be used by** (the plan): gui, engine, base, app, big-part. **Used today by:** gui 15, base 5, app 4.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 38 tests, and this runs exactly them, checked against every test's name:
 

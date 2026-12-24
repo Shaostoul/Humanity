@@ -1,6 +1,6 @@
 //! HUMANITYOS'S START: the command line, and the mode it asks for. src/main.rs calls [`main`]; in the Windows release
 //! this library is the big part the small program loads (crates/humanity-first, docs/design/updater.md, "Two parts on Windows"), and
-//! that calls [`hos_program`].
+//! that calls [`in_two_parts`], through crates/humanity-big-part.
 //!
 //! Modes:
 //!   Default (native feature):  A plain launch: hands the game to the person's base service,
@@ -34,11 +34,10 @@ use humanity_first::way_back;
 #[used]
 static SOURCE_STAMP: &str = include_str!(concat!(env!("OUT_DIR"), "/hos_src_stamp.txt"));
 
-/// The one function of HumanityOS as a library, for the small program that loads it. A panic ends it as it ends a
-/// program, with 101.
+/// HumanityOS as a library, loaded by the small program that starts first (crates/humanity-big-part calls it). A panic
+/// ends it as it ends a program, with 101.
 #[cfg(all(feature = "native", not(target_os = "android")))]
-#[no_mangle]
-pub extern "C" fn hos_program() -> i32 {
+pub fn in_two_parts() -> i32 {
     humanity_first::place::loaded_by_the_small_program();
     std::panic::catch_unwind(main).map_or(101, |()| 0)
 }

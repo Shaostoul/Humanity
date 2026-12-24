@@ -8,10 +8,11 @@ Some are Cargo packages of their own, members of the workspace the root `Cargo.t
 `crates/humanity-core/` and `crates/humanity-protocol/` since rung 1 of the split (2026-11-01),
 `crates/humanity-ship/`, `crates/humanity-terrain/` and `crates/humanity-systems/` since rung 2
 (2026-11-02), and the music, animation, AI-protocol and direct-message (`humanity-dm`) crates
-since (the root's `[workspace] members` is the list: nine crates beside the root package,
-checked 2026-12-16). One, `crates/humanity-ai-engine/` (2026-11-09, the AI engine program), has a
-workspace of its own on purpose (`"workspace": "own"` in the plan): the app never depends on it, and
-it builds only through `just ai-engine`. The rest are still parts of the root package, `src/`, and
+since, and the two for Windows, `humanity-first` and `humanity-big-part` (the root's `[workspace]
+members` is the list: eleven crates beside the root package, checked 2026-12-24). One,
+`crates/humanity-ai-engine/` (2026-11-09, the AI engine program), has a workspace of its own on
+purpose (`"workspace": "own"` in the plan): the app never depends on it, and it builds only through
+`just ai-engine`. The rest are still parts of the root package, `src/`, and
 `scripts/crate-layers.json` says which crate each part will go to (a cut crate gives its `dir`
 there instead). These cards are documents, and they live here, in `docs/crates/`, whatever
 happens to the code.
@@ -38,7 +39,8 @@ happens to the code.
 | [humanity-gui](humanity-gui.md) | 376,260 | core, first, protocol, ship, terrain, systems, relay, net, renderer, music, ai-protocol | Everything a person sees and touches in the desktop app's pages: every page and widget (`gui/`, with `GuiState`, the state every page reads, in `gui/mod.rs`, one part per area in `gui/areas/`), the settings that save them (`config`, which also holds the identity vault), notifications, and the pages' backends: the Games and Apps readers (`games`, `software`), the media player (`media`), the readable web (`web_reader`) and the updater that Settings > Updates drives, with `release_update`, the binary's release-signing commands and the launcher's check of a local exe against its signature file (the pure signature check the updater verifies every download by moved down to the protocol's `release_signature` on 2026-11-02, so the server can check a signed release too: docs/design/front-door.md, 3.1). | 0 |
 | [humanity-engine](humanity-engine.md) | 137,473 | core, protocol, ship, terrain, systems, relay, net, renderer, gui, music, animation | THE FRAME: the main loop, and everything that wires the other crates into one running app. | 0 |
 | [humanity-base](humanity-base.md) | 3,953 | core, first, protocol, net, gui, dm | The base service, `HumanityOS --background` ([base-service.md](../design/base-service.md)): the program that stays running in the tray, light, with tools opened from it, while the game (`--play`, Project Universe) is a second program started from it. | 0 |
-| [humanity-app](humanity-app.md) | 420 | core, first, protocol, ship, terrain, systems, music, animation, ai-protocol, dm, relay, net, renderer, gui, engine, base | The program file, `src/main.rs`: it reads the command line and starts one of the programs the one exe holds, the base service (`--background` and its short commands), the game, or the server (`--headless`), plus the headless runs (`--sim`). | 0 |
+| [humanity-app](humanity-app.md) | 419 | core, first, protocol, ship, terrain, systems, music, animation, ai-protocol, dm, relay, net, renderer, gui, engine, base | The program file, `src/main.rs`: it reads the command line and starts one of the programs the one exe holds, the base service (`--background` and its short commands), the game, or the server (`--headless`), plus the headless runs (`--sim`). | 0 |
+| [humanity-big-part](humanity-big-part.md) | 11 | engine, app | All of HumanityOS as one library, `humanity_big_part.dll`, which the small program that starts first on Windows ([humanity-first](humanity-first.md)) loads. | 0 |
 <!-- end generated -->
 
 Crates are named short inside the cards: `core` is `humanity-core`, `gui` is `humanity-gui`.

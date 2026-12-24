@@ -257,6 +257,15 @@
         "humanity-engine",
         "humanity-base"
       ]
+    },
+    {
+      "name": "humanity-big-part",
+      "why": "All of HumanityOS as one library for Windows, which the small program that starts first loads (docs/design/updater.md, Two parts on Windows, 2026-12-24): one function and nothing else. A crate of its own so the engine is compiled once and linked twice, as a plain program and as this library.",
+      "dir": "crates/humanity-big-part",
+      "uses": [
+        "humanity-engine",
+        "humanity-app"
+      ]
     }
   ],
   "budgets": {},

@@ -1,6 +1,6 @@
 //! WHAT HUMANITYOS.EXE DOES AT A START, on Windows (lib.rs says why): it settles which big part runs ([`ready`]), counts
 //! the start (way_back.rs), loads the part into this process and hands over. The part is a library with one function,
-//! `hos_program` (the engine's src/program.rs), which reads the command line itself, so every mode of HumanityOS
+//! `hos_program` (crates/humanity-big-part, the engine's src/program.rs behind it), which reads the command line itself, so every mode of HumanityOS
 //! (the game, the base service, the server, the tools) starts this way and is one process, as before.
 //!
 //! WHEN IT CANNOT: a part that is missing or damaged is taken out of the exe again when the exe still holds that same

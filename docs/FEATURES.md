@@ -3310,9 +3310,9 @@ name. It takes the rest out once, checks it, loads it and hands over. When the r
 Windows or keeps stopping, the small program still runs: it asks, copies the person's files, and goes back to the
 version before. An update of about 45 MB instead of 175 brings only the new big part and never touches the exe, which
 can be moved or renamed and keeps its version.
-- The small program: `crates/humanity-first/` ([its card](crates/humanity-first.md)); the big part: `src/program.rs`
-  `hos_program`, the whole program as a library; joined by `scripts/join-program.js` in
-  `.github/workflows/build-desktop.yml`. Its files: the `program` folder beside the person's settings.
+- The small program: `crates/humanity-first/` ([its card](crates/humanity-first.md)); the big part:
+  `crates/humanity-big-part/`, the whole program as a library; joined by `scripts/join-program.js` in
+  `.github/workflows/build-desktop.yml`, and by `just deliver` for the operator's own copy. Its files: the `program` folder beside the person's settings.
 - Linux, macOS, a developer's build and the servers stay one plain program.
 - Design: `docs/design/updater.md`, "Two parts on Windows". Checks: the crate's tests,
   `scripts/first-program-check.js` (the real small program, every way a start can go, in every release),

@@ -14,10 +14,10 @@ uses it, so the base service and the game stay siblings, neither under the other
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
   - the binary: `main.rs`
   - no gate (every build): `program.rs`
-- **Size:** 420 lines in 2 files, 0 of them in 0 test files.
+- **Size:** 419 lines in 2 files, 0 of them in 0 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 15, `relay` 3.
 - **May use** (the plan): core, first, protocol, ship, terrain, systems, music, animation, ai-protocol, dm, relay, net, renderer, gui, engine, base. **Uses today** (references in non-test code): first 4, engine 3, protocol 3.
-- **May be used by** (the plan): nothing; it is the top of the stack. **Used today by:** nothing.
+- **May be used by** (the plan): big-part. **Used today by:** nothing.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 0 tests, and this runs exactly them, checked against every test's name:
 

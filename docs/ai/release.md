@@ -142,7 +142,7 @@ section 2).
 ## Deliver the exe to the operator
 
 - **Before pushing a release**: `git status --short` and stage any untracked .rs/.ron/.csv. Local builds pass with untracked files; CI fails on fresh checkout.
-- **After pushing a Rust release**: run `just deliver` (build + archive + refresh the taskbar exe), or the operator cannot see the work. `just brief` now prints a DELIVERY row that answers this directly, and `just check-delivery` answers it on demand; the VERSION row above it compares the repo to GitHub, which is NOT the same question and read "in sync" through five undelivered releases. Detail follows. CI builds a Windows exe only for a tag (the Build Desktop workflow), never what he launches by itself, and **`just launch` boots the newest `v*_HumanityOS.exe` ARCHIVE in the repo root**, which only `just deliver` or `node scripts/archive-build.js` creates. A plain `cargo build --features native --release` updates `target/release` and NOTHING else, so an agent can ship five tagged releases while the operator keeps launching the build from before them (this happened 2026-09-21: he was on v0.1326 at v0.1331). Use `node scripts/archive-build.js` on its own when the release build already exists; neither bumps the version (only a release does, since 2026-12-15).
+- **After pushing a Rust release**: run `just deliver` (build + archive + refresh the taskbar exe), or the operator cannot see the work. `just brief` now prints a DELIVERY row that answers this directly, and `just check-delivery` answers it on demand; the VERSION row above it compares the repo to GitHub, which is NOT the same question and read "in sync" through five undelivered releases. Detail follows. CI builds a Windows exe only for a tag (the Build Desktop workflow), never what he launches by itself, and **`just launch` boots the operator's copy, `HumanityOS.exe` in the repo root** (or a newer `v*_HumanityOS.exe` archive beside it), which only `just deliver` or `node scripts/archive-build.js` refreshes. A plain `cargo build --features native --release` updates `target/release` and NOTHING else, so an agent can ship five tagged releases while the operator keeps launching the build from before them (this happened 2026-09-21: he was on v0.1326 at v0.1331). Use `node scripts/archive-build.js` on its own when the release build already exists; neither bumps the version (only a release does, since 2026-12-15).
 - **When development runs on the Linux laptop** (`docs/ai/linux-dev-box.md`, 2026-12-09): `just deliver` there archives the laptop's own build (`~/Humanity/HumanityOS`), and the Windows PC, which no longer compiles, takes the tag's own Windows exe with `just deliver-release` once the tag's Build Desktop run has uploaded it (`archive-build.js --from-release`: fast-forward, download with gh, archive). The laptop cannot reach the PC, so the release's report tells the operator the exe is ready for it.
 
 ## Deploy pipeline
@@ -251,8 +251,9 @@ Windows").** `HumanityOS-windows-x64.exe` is a small program with the rest of Hu
 place in the release, the mirror and the download page are what they were, and every version before it updates to it the
 way it always did. The Build-Desktop workflow builds both, joins them (`scripts/join-program.js`) and then tries every
 way a start can go, windows included (`scripts/first-program-check.js`, about two minutes); a release whose Windows
-job fails there would not start for somebody, so never publish round it. A local release build, `just deliver` and the
-rigs use one plain exe as before: that program's own start is only checked in that job.
+job fails there would not start for somebody, so never publish round it. A local release build and the rigs use one
+plain exe as before. The operator's taskbar copy is the two-part file since 2026-12-24: `just deliver`, and the delivery in
+`just tag`, link it from this tree's build (`scripts/lib/two-parts.js`), about a minute more.
 
 ## The server's copy of each release (the mirror)
 

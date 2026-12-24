@@ -22,6 +22,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { join } = require('./join-program.js');
+const { changeOver } = require('./lib/two-parts.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const WORDS = Object.fromEntries(['en', 'zh'].map((l) => [l, JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'i18n', `${l}.json`), 'utf8')).way_back]));
@@ -160,6 +161,26 @@ const CASES = {
     assert.ok(fs.readFileSync(path.join(pc.data, 'updates', 'data-put-back.txt'), 'utf8').includes('0.1601.0'));
     assert.strictEqual((await pc.start()).code, 0);
     await pc.lastRan('0.1600.0 started', '0.1600.0 ended');
+  },
+
+  async 'delivered over a program that is one file: that one is kept, and Yes goes back to it'(t) {
+    const pc = new Computer(t, 'delivered');
+    // Any program that starts and ends will do for the one before.
+    fs.copyFileSync(path.join(process.env.SystemRoot, 'System32', 'whoami.exe'), pc.exe);
+    const before = fs.readFileSync(pc.exe);
+    const file = path.join(pc.dir, 'delivered.exe');
+    fs.writeFileSync(file, t.release('0.1601.0'));
+    changeOver(pc.exe, file, { version: '0.1601.0', before: '0.1600.0' });
+    pc.tell('0.1601.0', 'crash');
+    for (const n of [1, 2]) assert.ok((await pc.start()).code !== 0, `start ${n} did not crash`);
+    // Built again under the same number and delivered once more: the one to go back to stays.
+    const again = Buffer.from(t.dll('0.1601.0'));
+    again[again.length - 1] ^= 1;
+    fs.writeFileSync(pc.exe, t.release('0.1601.0', again));
+    for (const n of [1, 2]) assert.ok((await pc.start()).code !== 0, `start ${n} of the second build did not crash`);
+    const { code, said } = await pc.start({ press: [[WORDS.en.title, YES]] });
+    assert.ok(code === 0 && said[0].includes('Go back to version 0.1600.0'), `${code} ${said[0]}`);
+    assert.ok(fs.readFileSync(pc.exe).equals(before), 'the program before is not back in its place');
   },
 
   async 'the big part missing, and damaged: Yes goes back'(t) {
@@ -327,7 +348,7 @@ async function main(argv, cases = CASES) {
     work,
     shots: 0,
     dll(version) { const d = Buffer.from(standin); d.write(version.padEnd(22), at + 18, 'latin1'); return d; },
-    release(version) { return join({ small, big: this.dll(version), version, level: 3 }); },
+    release(version, big = this.dll(version)) { return join({ small, big, version, level: 3 }); },
     press(title, button, name) {
       return new Promise((resolve, reject) => {
         const p = spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, '-Title', title, '-Button', String(button), '-Shot', path.join(shots, `${name}.png`), '-Wait', '40']);

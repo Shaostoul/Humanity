@@ -42,7 +42,23 @@ function join({ small, big, version, stamp = '', level = 19 }) {
   return Buffer.concat([small, Buffer.from(stamp), packed, json, length, MARK]);
 }
 
-module.exports = { join, MARK };
+/** `out` made of the two files, with the big part's source stamp; answers a line that says so. */
+function joinFiles(small, big, out, { version, level }) {
+  const { stamps } = readExeStamp(big);
+  if (stamps.length !== 1) throw new Error(`${big} holds ${stamps.length} source stamps, not one: is it HumanityOS built as a library?`);
+  const joined = join({ small: fs.readFileSync(small), big: fs.readFileSync(big), version, stamp: stamps[0].text, level });
+  fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
+  fs.writeFileSync(out, joined);
+  // check-delivery.js and check-fresh-exe.js trust an exe that holds one stamp, and no other.
+  const held = readExeStamp(out).stamps;
+  if (held.length !== 1 || held[0].text !== stamps[0].text) {
+    throw new Error(`${out} holds ${held.length} source stamps, not the big part's one: does the small program hold one of its own?`);
+  }
+  const mb = (n) => (n / 1e6).toFixed(1);
+  return `${out}: HumanityOS ${version}, ${mb(joined.length)} MB (the small program ${mb(fs.statSync(small).size)}, the big part ${mb(fs.statSync(big).size)} before packing)`;
+}
+
+module.exports = { join, joinFiles, MARK };
 
 if (require.main === module) {
   const args = process.argv.slice(2);
@@ -53,20 +69,10 @@ if (require.main === module) {
     console.error('usage: node scripts/join-program.js <small program> <big part> <out> [--version 0.1600.0]');
     process.exit(2);
   }
-  const { stamps } = readExeStamp(big);
-  if (stamps.length !== 1) {
-    console.error(`join-program: ${big} holds ${stamps.length} source stamps, not one: is it HumanityOS built as a library?`);
+  try {
+    console.log(joinFiles(small, big, out, { version }));
+  } catch (e) {
+    console.error(`join-program: ${e.message}`);
     process.exit(1);
   }
-  const joined = join({ small: fs.readFileSync(small), big: fs.readFileSync(big), version, stamp: stamps[0].text });
-  fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
-  fs.writeFileSync(out, joined);
-  // check-delivery.js and check-fresh-exe.js trust an exe that holds one stamp, and no other.
-  const held = readExeStamp(out).stamps;
-  if (held.length !== 1 || held[0].text !== stamps[0].text) {
-    console.error(`join-program: ${out} holds ${held.length} source stamps, not the big part's one: does the small program hold one of its own?`);
-    process.exit(1);
-  }
-  const mb = (n) => (n / 1e6).toFixed(1);
-  console.log(`${out}: HumanityOS ${version}, ${mb(joined.length)} MB (the small program ${mb(fs.statSync(small).size)}, the big part ${mb(fs.statSync(big).size)} before packing)`);
 }

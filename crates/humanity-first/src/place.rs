@@ -81,7 +81,7 @@ pub enum Fault {
 /// The folder of the big parts, once the small program loaded this one ([`Place::here`]).
 static IN_TWO: OnceLock<PathBuf> = OnceLock::new();
 
-/// The small program loaded this copy of HumanityOS (src/program.rs `hos_program`): it is in two parts.
+/// The small program loaded this copy of HumanityOS (src/program.rs `in_two_parts`): it is in two parts.
 pub fn loaded_by_the_small_program() {
     let _ = IN_TWO.set(parts_folder());
 }

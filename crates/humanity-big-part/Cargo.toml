@@ -1,0 +1,27 @@
+# humanity-big-part (docs/crates/humanity-big-part.md; docs/design/updater.md, "Two parts on Windows", 2026-12-24): ALL OF
+# HUMANITYOS AS ONE LIBRARY, `humanity_big_part.dll`, which the small program that starts first (crates/humanity-first)
+# loads. Nothing but the one function it calls.
+#
+# A crate of its own so that nothing is compiled twice: it links the very engine library HumanityOS.exe is linked from.
+# (`cargo rustc --lib --crate-type cdylib` on the engine compiled the whole of it a second time.)
+[package]
+name = "humanity-big-part"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+# No tests here, and a library of this kind has no test program (scripts/lib-tests.js passes over it).
+test = false
+doctest = false
+
+[features]
+# The desktop. Without it (the server's build and check) the crate is empty and pulls nothing in.
+native = ["dep:humanity-engine"]
+
+[dependencies]
+# The engine as a plain `cargo build --features native` builds it, default features and all: any other set would be
+# another engine library, compiled again.
+humanity-engine = { path = "../..", optional = true }
