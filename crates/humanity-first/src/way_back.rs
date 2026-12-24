@@ -208,8 +208,12 @@ impl Start {
 /// Mark `version`'s data files to go back at the next start, before anything reads them.
 pub fn mark_put_back(updates: &Path, version: &str) -> Result<(), String> {
     std::fs::create_dir_all(updates).map_err(|e| format!("{}: {e}", updates.display()))?;
-    let mark = serde_json::json!({ "version": bare(version) }).to_string();
-    humanity_core::atomic_write::write_atomic(&updates.join(PUT_BACK_NAME), mark.as_bytes())
+    humanity_core::atomic_write::write_atomic(&updates.join(PUT_BACK_NAME), put_back_mark(version).as_bytes())
+}
+
+/// What that mark says.
+pub fn put_back_mark(version: &str) -> String {
+    serde_json::json!({ "version": bare(version) }).to_string()
 }
 
 /// Not a script's boot (a rig, `just launch-bg`): those never get a question on the screen.

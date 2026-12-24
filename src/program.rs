@@ -31,6 +31,8 @@ use humanity_first::way_back;
 /// Nothing reads it at runtime: `#[used]` and the one `black_box` in `main`
 /// exist only so no compiler or linker can drop it. If it ever were dropped,
 /// the gate finds no stamp and refuses, so a lost stamp cannot pass as a match.
+/// Not in the library's test program, which is no HumanityOS (gui/pages/dev_agents tests: no marker is in it).
+#[cfg(not(test))]
 #[used]
 static SOURCE_STAMP: &str = include_str!(concat!(env!("OUT_DIR"), "/hos_src_stamp.txt"));
 
@@ -43,6 +45,7 @@ pub fn in_two_parts() -> i32 {
 }
 
 pub fn main() {
+    #[cfg(not(test))]
     std::hint::black_box(&SOURCE_STAMP);
     let args: Vec<String> = std::env::args().collect();
 

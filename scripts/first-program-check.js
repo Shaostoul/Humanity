@@ -22,6 +22,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { join } = require('./join-program.js');
+const { listProcesses } = require('./lib/platform.js');
 const { changeOver } = require('./lib/two-parts.js');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -322,10 +323,10 @@ function seen(shot) {
 $s = [Windows.Forms.Screen]::PrimaryScreen.Bounds
 $b = New-Object Drawing.Bitmap $s.Width, $s.Height
 [Drawing.Graphics]::FromImage($b).CopyFromScreen(0, 0, 0, 0, $b.Size)
-$b.Save('${shot}')
-Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -like '*hos-first*' } | ForEach-Object { "still runs: $($_.ProcessId) $($_.CommandLine)" }`;
+$b.Save('${shot}')`;
   const { stdout, stderr } = spawnSync('powershell', ['-NoProfile', '-Command', look], { encoding: 'utf8' });
   if ((stdout + stderr).trim()) console.log(`        ${(stdout + stderr).trim()}`);
+  for (const p of listProcesses().filter((p) => /hos-first/.test(p.exe || ''))) console.log(`        still runs: ${p.pid} ${p.cmd}`);
 }
 
 async function main(argv, cases = CASES) {

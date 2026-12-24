@@ -386,7 +386,8 @@ impl StageLock {
 /// critic's eighth look: a mark emptied by a power cut read as version "", found nothing to put back,
 /// and was removed, the held version's files left in place).
 pub fn mark_put_back(updates: &Path, version: &str) {
-    if let Err(e) = humanity_first::way_back::mark_put_back(updates, version) {
+    let mark = humanity_first::way_back::put_back_mark(version);
+    if let Err(e) = std::fs::create_dir_all(updates).map_err(|e| e.to_string()).and_then(|()| write_whole(&updates.join(PUT_BACK_NAME), mark.as_bytes())) {
         log::warn!("Updater: could not mark the files of v{version} to go back ({e}); they stay");
     }
 }

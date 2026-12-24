@@ -1695,6 +1695,12 @@ fn a_version_the_person_went_back_from_is_not_installed_by_itself_again() {
     assert!(matches!(&u.state, UpdateState::Downloading { version, .. } if version == "v0.1601.1"), "the version after it waits too: {:?}", u.state);
 }
 
+/// A big part that packing leaves over the smallest size a download may have, as the real one is.
+fn big_part(seed: u64) -> Vec<u8> {
+    let mut x = seed;
+    (0..1_200_000).map(|_| { x ^= x << 13; x ^= x >> 7; x ^= x << 17; x as u8 }).collect()
+}
+
 /// `d`, with the program in two parts: v0.1600.8's big part in a folder of its own, the exe the small program.
 fn now_in_two(d: &mut Download) {
     let parts = d.job.place.exe.with_file_name("program");
@@ -1718,7 +1724,7 @@ fn runs(place: &Place) -> (String, Vec<u8>) {
 /// it back. One that does not run here leaves the record as it was.
 #[test]
 fn in_two_parts_an_update_brings_in_the_big_part_alone() {
-    let big = program(5);
+    let big = big_part(5);
     let file = humanity_first::pack::joined("0.1600.9", &big);
     let mut d = download("dl_in_two", &file, Some(&file));
     now_in_two(&mut d);
@@ -1750,7 +1756,7 @@ fn in_two_parts_an_update_brings_in_the_big_part_alone() {
 /// A download that says it is another version inside than the one signed for never goes in.
 #[test]
 fn in_two_parts_a_big_part_of_another_version_never_goes_in() {
-    let file = humanity_first::pack::joined("0.1600.7", &program(6));
+    let file = humanity_first::pack::joined("0.1600.7", &big_part(6));
     let mut d = download("dl_in_two_other", &file, Some(&file));
     now_in_two(&mut d);
     let got = download_and_apply(&d.job, &reply().0);

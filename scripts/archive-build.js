@@ -435,7 +435,8 @@ function launch(exePath) {
   }
   console.log(`Launching ${path.basename(exePath)}`);
   if (IS_WINDOWS) {
-    execSync(`start "" "${exePath}"`, { shell: true });
+    // No pipe of ours: the base service it starts would keep one open, and this would wait for its end.
+    execSync(`start "" "${exePath}"`, { shell: true, stdio: "ignore" });
   } else {
     spawn(exePath, [], { cwd: BINDIR, detached: true, stdio: "ignore" }).unref();
   }
