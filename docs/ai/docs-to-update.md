@@ -39,6 +39,35 @@ under `graphics.surface_reflections*` and `graphics.pass.room_pictures*`, and `g
 said anew; the Performance page's "God rays + SSAO + bloom + reflections + anti-aliasing + looks" is a new name (its Chinese
 was changed with it, 反射 for reflections: to be read).
 
+### 2026-12-23, HumanityOS can go back to the version before (BUG-713 to BUG-715, updater.md)
+
+What a person sees: an update is started once before it takes its place, and one that does not run on this computer never
+goes in. One that starts and keeps stopping can be left again: the icon beside the clock offers "Go back to the version
+before" once the game stopped unexpectedly twice in a row, and the game asks by itself at the third start in a row that
+did not end well. It asks first, copies the person's own files, and does not install that version by itself again.
+"Install" may be pressed at any moment, in any order. Updated in the commits: getting-started.md, the-icon-beside-the-clock.md,
+updater.md, FEATURES.md. Out of date: the Chinese `data/i18n/zh/library/getting-started.md`, which still says that
+HumanityOS cannot go back by itself (the steps by hand are now only for when nothing opens) and to press Install only
+once. Chinese words missing, shown in English until then: `way_back.*`, `app_update.does_not_run`,
+`app_update.went_back*`, `app_update.why.trial_*`, `base.tray_go_back`.
+
+### 2026-12-23, the Wallet checks coins (money-page.md step 4)
+
+What a person sees: the Wallet page has "Check a coin", in the desktop app beside "Wallet" and on the website as the
+last tab (and there without a wallet too). Paste any coin's address and read what the Solana blockchain says about who
+can change it: make more, freeze it, rename it, take it back, charge a fee on transfers, stop them, and who gets the
+creator fee. It opens on an example, the coin HOS, with the full notice of who earns from it; "Check another coin"
+empties the box. The coin's short name ("$HOS") stands over its address. The last answer is what it trades for
+(2026-12-23): SOL and dollars, always with the money really in the pool, the time and the pool's address to copy, read
+again about once a minute while the page is seen. There is no score. The word for what Shaostoul earns from HOS is
+"commission", and for what people give on the Donate page "tip". Updated in the commit: wallet.md, money-page.md,
+ui-system.md, SELF-HOSTING.md, PAGES.md, FEATURES.md. Out of date: the wallet's help topic in `data/help/topics.json`
+(nothing on checking a coin, and it still says that the website swaps and stakes, which it does not); the website's
+`/wallet-guide`; the glossary, which could explain "creator fee" and "trading pool". The rules for any text about
+this: facts only, never "safe", "risky", "verified" or "scam", and never that a coin funds or supports HumanityOS.
+Chinese: all of `coin_check.*` and `coin_facts.*` (168 lines), with the independent check that words about money get.
+The finding on a price chart (2026-12-23) recommends one source and nothing is built from it.
+
 ### 2026-12-23, the website keeps the text size you choose, and follows a device set to reduce motion
 
 What a person sees: the Font Size chosen in the website's Settings now holds on every page. On a computer or phone set to show
@@ -77,6 +106,27 @@ the notes in the files, and a longer guide could teach them, one example each: t
 Surface, `to`, `jagged` and `beads` of a Beam, `kind` and `push` of a Bend; and in `particles.ron` `burst`, `gravity`, `drag`,
 `swirl`, `bounce`, `covers`, `spin`, `soft_m` and `streak_stretch`. `power` will become `lumens` when the renderer's real light
 units land, so leave teaching that one until then.
+
+### 2026-12-22, a server's books: what it costs and what comes in, at /money
+
+What a person sees: the Donate page has a Money part, with an address of its own (`/money`). A server's owner writes
+down what running the server costs, what comes in and every payment, in Server Settings > ADMIN > The server's books
+(the app and the website), sees the page as others will, and publishes it signed with their own key. A published line
+stays; a correction is marked beside it. A book about a coin is kept apart from the server's money. It replaced Funding
+figures, in the app and in the web chat's Game Admin window. Updated in the commit: `money-page.md`, `live-funding.md`,
+`funding.md`, `server-settings-page.md`, `FEATURES.md`, `PAGES.md`, `SELF-HOSTING.md`, `storage.md`,
+`storage-architecture.md`, `cryptography.md`. Left: `docs/STATUS.md`; the in-app help and the how-tos (how an owner
+publishes the books, what the Money part shows); the glossary ("book", "holding", if they are marked); and
+`docs/outreach/for_funders_and_sponsors.md` ("The books, itemized"), which points at `/money` once the operator has
+published his own figures, not before.
+
+One word changed with it (operator, 2026-12-23: "Let's go with tips"): what people give him through Patreon, GitHub
+Sponsors, PayPal, Cash App or an address is a **tip**, not a gift, a donation or a sponsorship. The page keeps its name,
+Donate, and a charity is still donated to. Changed in the commit: the Donate page, Settings > Account > Addresses for
+tips, `funding.md`, `settings-page.md`. Still saying gift or donation for it: `docs/outreach/for_funders_and_sponsors.md`
+("The mechanics, stated plainly", which has a Library copy), the other pages of `docs/outreach/` and `docs/website/` that
+name his Patreon, the rest of `funding.md`, and code comments in `src/config.rs`, `src/gui/loaders.rs` and
+`src/engine/frame_tail.rs` ("donation address").
 
 Updated in the commit: visual-effects.md, mirrors.md, FEATURES.md and the design docs that name particles.
 

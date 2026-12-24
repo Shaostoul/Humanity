@@ -55,7 +55,7 @@ the name in lower case (`pages/how_to.rs`). The scroll draws each section with t
 
 | Section | Drawn by | What it holds |
 |---|---|---|
-| Account | `draw_account_content` (settings.rs:683) | Your data, Identity (the key, the recovery phrase behind its gate, Restore from recovery phrase), Security (passphrase, how it unlocks), donation addresses; `settings/recovery.rs` (Recovery through trusted people), `own_fingerprint.rs`, `start_at_sign_in.rs` |
+| Account | `draw_account_content` (settings.rs:683) | Your data, Identity (the key, the recovery phrase behind its gate, Restore from recovery phrase), Security (passphrase, how it unlocks), addresses for tips; `settings/recovery.rs` (Recovery through trusted people), `own_fingerprint.rs`, `start_at_sign_in.rs` |
 | Appearance | `draw_appearance_content` (1487) | Basics (Font Size, how hints are shown, language, the menu bar choices, timestamps), the theme editor (every colour token) |
 | Animations | `draw_animations_content` (2022) | The animated border's style (RGB cycle, solid, pulse, off) and speeds |
 | Widgets | `draw_widgets_content` (2302) | Every sizing token of the theme (radii, padding, slider sizes) |

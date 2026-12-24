@@ -460,12 +460,22 @@ fn offered_desktop(version: &str, mode: InstallMode) -> Updater {
     let mut u = Updater::new("0.1578.0");
     u.target = UpdateTarget::Desktop;
     u.feed = no_releases;
-    u.hold_gate = |_| hold::Read::NoHold;
+    // A download it starts ends at the gate: no test asks the network.
+    u.hold_gate = |_| hold::Read::Unreachable("a test asks nobody".into());
     u.dev_build = false;
     u.install_mode = mode;
     u.available_releases = vec![desktop_release(version)];
     u.evaluate_update();
     assert!(matches!(u.state, UpdateState::Available { .. }), "the release was not offered: {:?}", u.state);
+    u
+}
+
+/// A desktop updater with `version` downloading and no download behind it, so all it hears is what the
+/// test sends: a real one's own end comes on the same way back, before the test's or after (BUG-713).
+fn downloading_desktop(version: &str, by_itself: bool) -> Updater {
+    let mut u = offered_desktop(version, InstallMode::ByItself);
+    u.state = UpdateState::Downloading { version: version.into(), progress: 0.4 };
+    u.downloading_by_itself = by_itself;
     u
 }
 
@@ -533,26 +543,127 @@ fn a_boot_a_script_started_never_updates_by_itself() {
 /// fetched whole again every few minutes, forever, under "the connection dropped").
 ///
 /// Seen red 2026-11-29 with every stop tried again: "a final refusal (app_update.not_signed_release)
-/// was tried again: Available { ... }".
+/// was tried again: Available { ... }". It said the same now and then on a busy machine until 2026-12-23
+/// (BUG-713): it had started a real download, whose own end could come first.
 #[test]
 fn the_desktops_download_by_itself_is_tried_again_only_when_the_connection_stopped_it() {
     let v = "v0.1601.4";
-    let mut u = offered_desktop(v, InstallMode::ByItself);
-    u.poll();
-    assert!(matches!(u.state, UpdateState::Downloading { .. }));
+    let mut u = downloading_desktop(v, true);
     u.tx.send(UpdateMsg::Failed("app_update.failed_download", "whether the project held this version back could not be read (timed out); the download is kept".into())).unwrap();
     u.poll();
     assert!(matches!(&u.state, UpdateState::Available { version, .. } if version == v), "the desktop's download by itself stopped with Try again: {:?}", u.state);
     assert!(u.next_network_check.is_some_and(|t| t > std::time::Instant::now() + std::time::Duration::from_secs(30)), "it would try again at once, not after the wait");
 
     for key in ["app_update.not_signed_release", "app_update.release_record_invalid", "app_update.release_not_listed", "app_update.swap_failed"] {
-        let mut u = offered_desktop(v, InstallMode::ByItself);
-        u.poll();
+        let mut u = downloading_desktop(v, true);
         u.tx.send(UpdateMsg::Failed(key, "refused".into())).unwrap();
         u.poll();
         assert!(matches!(&u.state, UpdateState::Failed { key: k, .. } if *k == key), "a final refusal ({key}) was tried again: {:?}", u.state);
         assert!(!humanity_core::i18n::t(key).starts_with("app_update."), "{key} has no words");
     }
+}
+
+/// A CHECK THAT ANSWERS DURING A DOWNLOAD LEAVES IT ALONE (BUG-713): Check now, then Install on a version
+/// in Settings while it still looks. The list it read is kept for later, a newer version on it starts no
+/// second download into the same file, and a check that failed stops nothing.
+///
+/// Seen red 2026-12-23 on the answer taken as after any check: "the list came during a download".
+#[test]
+fn a_check_that_answers_during_a_download_leaves_it_alone() {
+    let (asked, newer) = ("v0.1601.5", "v0.1601.6");
+    let mut u = downloading_desktop(asked, false);
+    let under_way = u.state.clone();
+    u.tx.send(UpdateMsg::Releases(vec![desktop_release(newer), desktop_release(asked)])).unwrap();
+    u.poll();
+    assert_eq!(u.state, under_way, "the list came during a download");
+    assert_eq!(u.available_releases.len(), 2, "the list it read was thrown away");
+    u.tx.send(UpdateMsg::Error("no network".into())).unwrap();
+    u.poll();
+    assert_eq!(u.state, under_way, "a failed check came during a download");
+}
+
+/// `u`'s download of `version` ended with it in place, as download_and_apply ends one.
+fn put_in_place(u: &mut Updater, version: &str) {
+    u.in_place.set(Some(version.into()));
+    u.tx.send(UpdateMsg::Applied(version.into())).unwrap();
+    u.poll();
+}
+
+/// Poll `u` until its check has answered (10 seconds at most).
+fn poll_the_check(u: &mut Updater) {
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    while matches!(u.state, UpdateState::Checking) && std::time::Instant::now() < until {
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        u.poll();
+    }
+    assert!(!matches!(u.state, UpdateState::Checking), "the check never answered");
+}
+
+/// A CHECK LEAVES AN UPDATE IN PLACE AS IT IS (BUG-713): the version put in place waits for the next
+/// start; after Check now, with the network or without it, the line still says so, and the same version
+/// is never downloaded a second time. So too when the timed check asks, after a version chosen in Settings
+/// turned out to have no program for this computer.
+///
+/// Seen red 2026-12-23 with the version in place not remembered: "Check now forgot the update in place".
+#[test]
+fn a_check_leaves_an_update_in_place_as_it_is() {
+    let v = "v0.1601.7";
+    let mut u = downloading_desktop(v, true);
+    put_in_place(&mut u, v);
+    let in_place = UpdateState::Ready { version: v.into() };
+    assert_eq!(u.state, in_place);
+
+    u.feed = || Ok(vec![desktop_release("v0.1601.7"), desktop_release("v0.1578.0")]);
+    u.check_now();
+    poll_the_check(&mut u);
+    assert_eq!(u.state, in_place, "Check now forgot the update in place");
+    assert_eq!(u.available_releases.len(), 2, "Check now read no list");
+    u.feed = || Err("no network".into());
+    u.check_now();
+    poll_the_check(&mut u);
+    assert_eq!(u.state, in_place, "Check now without a network forgot the update in place");
+
+    u.download_version("v0.0.1");
+    assert!(matches!(u.state, UpdateState::Error(_)), "a version not on the list: {:?}", u.state);
+    u.feed = || Ok(vec![desktop_release("v0.1601.7")]);
+    u.check_interval = Some(std::time::Duration::ZERO);
+    u.poll();
+    poll_the_check(&mut u);
+    assert_eq!(u.state, in_place, "the timed check forgot the update in place");
+}
+
+/// THE TIMED CHECK NEVER ASKS WHILE A VERSION IS ON ITS WAY (2026-12-23): offered, downloading, in place or
+/// stopped, it stays as it is however long ago the last check was. One that was asking already when a
+/// download started leaves it alone, like Check now (BUG-713).
+///
+/// Seen red 2026-12-23 with the timed check asking in every step: "the timed check asked during ...".
+#[test]
+fn the_timed_check_never_disturbs_a_version_on_its_way() {
+    let v = "v0.1601.9";
+    let offered = offered_desktop(v, InstallMode::AskFirst).state;
+    let downloading = UpdateState::Downloading { version: v.into(), progress: 0.4 };
+    let stopped = UpdateState::Failed { version: v.into(), key: "app_update.failed_download", detail: "no network".into() };
+    for state in [offered, downloading.clone(), UpdateState::Ready { version: v.into() }, stopped] {
+        let mut u = offered_desktop(v, InstallMode::AskFirst);
+        u.check_interval = Some(std::time::Duration::ZERO);
+        u.state = state.clone();
+        u.poll();
+        assert_eq!(u.state, state, "the timed check asked during {state:?}");
+    }
+    let mut u = offered_desktop(v, InstallMode::ByItself);
+    // Answers only after the test has looked; what it says comes during the download and changes nothing.
+    u.feed = || {
+        std::thread::sleep(std::time::Duration::from_secs(2));
+        Err("no network".into())
+    };
+    u.check_interval = Some(std::time::Duration::ZERO);
+    u.state = UpdateState::UpToDate;
+    u.poll();
+    assert_eq!(u.state, UpdateState::Checking, "the timed check never asked");
+    u.state = downloading.clone();
+    u.tx.send(UpdateMsg::Releases(vec![desktop_release("v0.1602.0"), desktop_release(v)])).unwrap();
+    u.poll();
+    assert_eq!(u.state, downloading, "the timed check's answer came during a download");
 }
 
 /// An exe and the exe a swap replaced, in a folder of their own.
@@ -661,7 +772,7 @@ fn the_exe_a_swap_replaced_is_kept_until_the_next_swap() {
     u.feed = no_releases;
     u.exe_path = exe.clone();
     u.state = UpdateState::Downloading { version: "v0.1600.9".into(), progress: 1.0 };
-    u.tx.send(UpdateMsg::Applied("v0.1600.9".into())).unwrap();
+    put_in_place(&mut u, "v0.1600.9");
     u.tx.send(UpdateMsg::Releases(vec![desktop_release("v0.1600.8"), desktop_release("v0.1600.9")])).unwrap();
     u.poll();
     assert!(old_exe(&exe).exists(), "a clear read of the running version removed the exe it is running from");
@@ -701,9 +812,12 @@ fn download(tag: &str, served: &[u8], listed_as: Option<&[u8]>) -> Download {
         sig_url: Some(format!("{}/v0.1600.9/release-manifest.json.sig.json", server.base)),
         keys: pubs,
         exe_path: exe,
+        in_place: InPlace::default(),
         charging: None,
         files_must_come: false,
         gate: |_| hold::Read::NoHold,
+        trial: None,
+        current: "0.1600.8".into(),
         notes: NotesJob::default(),
         files: None,
     };
@@ -743,13 +857,276 @@ fn the_signed_record_is_checked_before_the_program_downloads_and_a_refusal_is_fi
     let got = download_and_apply(&d.job, &r);
     assert!(matches!(&got, Err(f) if f.key == "app_update.not_signed_release"), "other bytes not refused as not the signed release: {got:?}");
     assert_eq!(std::fs::read(&d.job.exe_path).unwrap(), b"v0.1600.8", "other bytes were swapped in");
-    let leftovers: Vec<_> = std::fs::read_dir(d.job.exe_path.parent().unwrap()).unwrap().flatten().map(|e| e.file_name()).filter(|n| n != "HumanityOS.exe").collect();
+    let leftovers: Vec<_> = std::fs::read_dir(d.job.exe_path.parent().unwrap()).unwrap().flatten().map(|e| e.file_name()).filter(|n| n != "HumanityOS.exe" && n != "HumanityOS.exe.update.lock").collect();
     assert!(leftovers.is_empty(), "the refused bytes were kept: {leftovers:?}");
 
     let d = download("dl_signed", &p, Some(&p));
     download_and_apply(&d.job, &r).expect("the signed program goes in");
     assert_eq!(std::fs::read(&d.job.exe_path).unwrap(), p);
     assert_eq!(std::fs::read(old_exe(&d.job.exe_path)).ok().as_deref(), Some(&b"v0.1600.8"[..]), "the exe before it was not kept");
+}
+
+/// A SECOND UPDATE IN ONE RUN REPLACES THE ONE THAT WAITS, NOT THE PROGRAM RUNNING (BUG-714): with an
+/// update in place for the next start, another version chosen in Settings goes in instead of it, and the
+/// program running stays kept beside it, to go back to if a hold comes. (On Windows nobody can overwrite a
+/// program that runs; the open file stands for it.)
+///
+/// Seen red 2026-12-23 with every swap taken for a run's first: on Windows "the second update of a run:
+/// ...", elsewhere "the version running was thrown away for one that never started".
+#[test]
+fn a_second_update_in_one_run_replaces_the_one_that_waits() {
+    let (waits, chosen) = (program(5), program(6));
+    let d = download("dl_second", &chosen, Some(&chosen));
+    let kept = old_exe(&d.job.exe_path);
+    std::fs::write(&d.job.exe_path, &waits).unwrap();
+    std::fs::write(&kept, b"v0.1600.7, running").unwrap();
+    #[cfg(windows)]
+    let _running = {
+        use std::os::windows::fs::OpenOptionsExt;
+        std::fs::OpenOptions::new().read(true).share_mode(1).open(&kept).unwrap()
+    };
+    d.job.in_place.set(Some("v0.1600.8".into()));
+    let (r, _rx) = reply();
+    let got = download_and_apply(&d.job, &r);
+    assert!(got.is_ok(), "the second update of a run: {got:?}");
+    assert!(std::fs::read(&d.job.exe_path).unwrap() == chosen, "the version chosen is not the one in place");
+    assert_eq!(std::fs::read(&kept).unwrap().len(), 18, "the version running was thrown away for one that never started");
+
+    let v = "v0.1601.8";
+    let mut u = downloading_desktop(v, false);
+    assert_eq!(u.desktop_download(v, false).unwrap().in_place.get(), None, "a run's first update");
+    put_in_place(&mut u, v);
+    assert_eq!(u.desktop_download(v, false).unwrap().in_place.get().as_deref(), Some(v), "a run's second does not know an update waits");
+}
+
+/// The part file of `d`'s download.
+fn part_of(d: &Download) -> std::path::PathBuf {
+    d.job.exe_path.parent().unwrap().join(format!("{}0.1600.9.part", desktop_part_prefix(&d.job.exe_path)))
+}
+
+/// CHECK NOW KEEPS A DOWNLOAD HALF DONE (2026-12-23, asked by the orchestrator): pressed while it goes on,
+/// it does nothing; pressed after it stopped, the version is offered again; and the next try asks only
+/// for the half that is missing.
+///
+/// Seen red 2026-12-23 with Check now asking whatever the step: "Check now took the download under way
+/// away"; and with a try starting its part over: "what was there was fetched again".
+#[test]
+fn check_now_keeps_a_download_half_done() {
+    let (p, half) = (program(8), 600_000);
+    let d = download("dl_half", &p, Some(&p));
+    std::fs::write(part_of(&d), &p[..half]).unwrap();
+    let mut u = downloading_desktop("v0.1600.9", true);
+    u.exe_path = d.job.exe_path.clone();
+    u.feed = || Ok(vec![desktop_release("v0.1600.9")]);
+    let under_way = u.state.clone();
+    u.check_now();
+    assert_eq!(u.state, under_way, "Check now took the download under way away");
+
+    u.tx.send(UpdateMsg::Failed("app_update.failed_download", "the connection dropped".into())).unwrap();
+    u.poll();
+    u.check_now();
+    poll_the_check(&mut u);
+    assert!(matches!(&u.state, UpdateState::Available { version, .. } if version == "v0.1600.9"), "a stopped download is not offered again: {:?}", u.state);
+    assert!(std::fs::read(part_of(&d)).unwrap() == p[..half], "Check now changed the half there was");
+
+    let (r, _rx) = reply();
+    download_and_apply(&d.job, &r).expect("the rest comes in");
+    assert_eq!(d.server.ranges_for(&format!("/v0.1600.9/{ASSET}")), vec![Some(format!("bytes={half}-"))], "what was there was fetched again");
+    assert!(std::fs::read(&d.job.exe_path).unwrap() == p, "the whole program is not in place");
+}
+
+/// Wait until `cond` (20 seconds at most).
+fn wait_until(what: &str, cond: impl Fn() -> bool) {
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    while !cond() {
+        assert!(std::time::Instant::now() < until, "waited 20 s for {what}");
+        std::thread::sleep(std::time::Duration::from_millis(2));
+    }
+}
+
+/// Give `cond` up to a second: a test of two at once leaves the other its chance, and goes on when turns
+/// keep it waiting.
+fn give_a_chance(cond: impl Fn() -> bool) {
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(1);
+    while !cond() && std::time::Instant::now() < until {
+        std::thread::sleep(std::time::Duration::from_millis(2));
+    }
+}
+
+/// The bytes [`slow_program`] sends the first download before it gives a second its chance to ask.
+const FIRST: usize = 400_000;
+
+/// A server of `body` that keeps the first download half done until a second asks (a second at most), and
+/// counts who asks.
+fn slow_program(body: Vec<u8>, asked: std::sync::Arc<std::sync::atomic::AtomicUsize>) -> String {
+    use std::io::Read;
+    use std::sync::atomic::Ordering::SeqCst;
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    std::thread::spawn(move || {
+        for mut s in listener.incoming().flatten() {
+            let (body, asked) = (body.clone(), asked.clone());
+            std::thread::spawn(move || {
+                let mut buf = vec![0u8; 8192];
+                let n = s.read(&mut buf).unwrap_or(0);
+                let request = String::from_utf8_lossy(&buf[..n]).to_lowercase();
+                let from = request.lines().find_map(|l| l.strip_prefix("range: bytes=")?.strip_suffix('-')?.parse::<usize>().ok());
+                let (first, len) = (asked.fetch_add(1, SeqCst) == 0, body.len());
+                let _ = match from {
+                    None => write!(s, "HTTP/1.1 200 OK\r\nContent-Length: {len}\r\nConnection: close\r\n\r\n"),
+                    Some(from) => write!(s, "HTTP/1.1 206 Partial Content\r\nContent-Range: bytes {from}-{}/{len}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", len - 1, len - from),
+                };
+                let mut at = from.unwrap_or(0);
+                if first {
+                    let _ = s.write_all(&body[at..FIRST]);
+                    at = FIRST;
+                    give_a_chance(|| asked.load(SeqCst) > 1);
+                }
+                let _ = s.write_all(&body[at..]);
+            });
+        }
+    });
+    base
+}
+
+/// TWO DOWNLOADS OF ONE VERSION TAKE TURNS (BUG-715): the second waits for the first to be over, so
+/// nothing is written into its file, and then finds the version in place, with nothing fetched again.
+///
+/// Seen red 2026-12-23 with no turns: "the program was asked for 2 times". (On the updater as it was, a
+/// damaged program went in: each download was sent the right bytes and found its own hash right.)
+#[test]
+fn two_downloads_of_one_version_take_turns() {
+    use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
+    let p = program(7);
+    let mut d = download("dl_two", &p, Some(&p));
+    let asked = std::sync::Arc::new(AtomicUsize::new(0));
+    d.job.urls = vec![format!("{}/{ASSET}", slow_program(p.clone(), asked.clone()))];
+    std::thread::scope(|s| {
+        let first = s.spawn(|| download_and_apply(&d.job, &reply().0));
+        wait_until("the first download to write", || std::fs::metadata(part_of(&d)).is_ok_and(|m| m.len() > 0));
+        let second = download_and_apply(&d.job, &reply().0);
+        let first = first.join().unwrap();
+        assert_eq!(asked.load(SeqCst), 1, "the program was asked for {} times ({first:?}, {second:?})", asked.load(SeqCst));
+        assert!(first.is_ok() && second.is_ok(), "{first:?}, {second:?}");
+    });
+    assert!(std::fs::read(&d.job.exe_path).unwrap() == p, "a damaged program was put in place");
+    assert_eq!(std::fs::read(old_exe(&d.job.exe_path)).unwrap(), b"v0.1600.8", "the version running was not kept");
+}
+
+/// What the two downloads of [`two_versions_at_once_each_go_in_as_themselves`] have come to.
+static NINE_READY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static TEN_READY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static HOLD_READS: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+/// The hold's answer, read as a download starts and once more right before its program goes in: that
+/// second time v0.1600.9's gives v0.1600.10's its chance to be as far.
+fn in_step(version: &str) -> hold::Read {
+    use std::sync::atomic::Ordering::SeqCst;
+    let reads = {
+        let mut all = HOLD_READS.lock().unwrap();
+        all.push(version.to_string());
+        all.iter().filter(|v| *v == version).count()
+    };
+    if reads == 2 && version.ends_with(".10") {
+        TEN_READY.store(true, SeqCst);
+    } else if reads == 2 {
+        NINE_READY.store(true, SeqCst);
+        give_a_chance(|| TEN_READY.load(SeqCst));
+    }
+    hold::Read::NoHold
+}
+
+/// TWO VERSIONS AT ONCE EACH GO IN AS THEMSELVES (BUG-715): each has a file of its own and takes its turn,
+/// so the program in place is the one its download says, and the version running stays kept through both.
+///
+/// Seen red 2026-12-23 with no turns: "the version that went in last is not in place" (v0.1600.9 was); and
+/// with every swap taken for a run's first: "the version running was not kept". (On the updater as it was,
+/// both named HumanityOS.exe.update before they went in, v0.1600.9's download said that it went in while
+/// v0.1600.10 stood in its place.)
+#[test]
+fn two_versions_at_once_each_go_in_as_themselves() {
+    use std::sync::atomic::Ordering::SeqCst;
+    let (nine, ten) = (program(9), program(10));
+    let mut a = download("dl_nine", &nine, Some(&nine));
+    let mut b = download("dl_ten", &ten, Some(&ten));
+    let (pubs, sign) = keys();
+    let record = release_manifest("0.1600.10", &[(ASSET, &ten)]);
+    let at = |name: &str| leak(format!("/v0.1600.10/{name}"));
+    let server = serve(vec![(at(ASSET), ten.clone()), (at("release-manifest.json"), record.clone()), (at("release-manifest.json.sig.json"), sign(&record))], Mode::Ranges);
+    b.job.version = "v0.1600.10".into();
+    b.job.urls = vec![format!("{}/v0.1600.10/{ASSET}", server.base)];
+    b.job.manifest_url = Some(format!("{}/v0.1600.10/release-manifest.json", server.base));
+    b.job.sig_url = Some(format!("{}/v0.1600.10/release-manifest.json.sig.json", server.base));
+    b.job.keys = pubs;
+    // One copy of the app: the same program to replace, and the same knowledge of what is in place.
+    b.job.exe_path = a.job.exe_path.clone();
+    b.job.in_place = a.job.in_place.clone();
+    (a.job.gate, b.job.gate) = (in_step, in_step);
+    let exe = a.job.exe_path.clone();
+    let named = |bytes: &[u8]| if bytes == nine { "v0.1600.9" } else if bytes == ten { "v0.1600.10" } else { "neither" };
+    std::thread::scope(|s| {
+        let first = s.spawn(|| (download_and_apply(&a.job, &reply().0), a.job.in_place.get()));
+        wait_until("v0.1600.9 to be checked", || NINE_READY.load(SeqCst));
+        let second = download_and_apply(&b.job, &reply().0);
+        let (first, said) = first.join().unwrap();
+        assert!(first.is_ok() && second.is_ok(), "{first:?}, {second:?}");
+        assert!(said.is_some());
+    });
+    assert_eq!(named(&std::fs::read(&exe).unwrap()), "v0.1600.10", "the version that went in last is not in place");
+    assert_eq!(std::fs::read(old_exe(&exe)).unwrap(), b"v0.1600.8", "the version running was not kept");
+}
+
+thread_local! {
+    /// What [`meddle`] does to a finished file, and how many times the hold was read.
+    static MEDDLE: std::cell::RefCell<Option<(std::path::PathBuf, bool)>> = const { std::cell::RefCell::new(None) };
+    static READS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+/// The hold's answer; the second time, right before the program goes in, something else has written into
+/// the finished file: a byte changed, or bytes added.
+fn meddle(_version: &str) -> hold::Read {
+    READS.set(READS.get() + 1);
+    if READS.get() == 2 {
+        if let Some((file, add)) = MEDDLE.take() {
+            let mut bytes = std::fs::read(&file).unwrap();
+            if add {
+                bytes.extend_from_slice(b"something else");
+            } else {
+                bytes[700_000] ^= 1;
+            }
+            std::fs::write(&file, bytes).unwrap();
+        }
+    }
+    hold::Read::NoHold
+}
+
+/// THE CHECK THAT COUNTS IS OF THE FINISHED FILE, THE LAST THING BEFORE IT GOES IN (BUG-715), for every way
+/// in: a fresh download, one carried on from its part, and a part that was whole already. One that is not
+/// the signed program, by a byte or by its size, is deleted, never put in place, and the next try fetches
+/// it whole.
+///
+/// Seen red 2026-12-23 with no check after the hold's last read: "fresh: other bytes went in".
+#[test]
+fn a_finished_file_that_changed_never_goes_in() {
+    let p = program(11);
+    for (way, there) in [("fresh", 0), ("carried on", 500_000), ("whole already", p.len())] {
+        for add in [false, true] {
+            let mut d = download("dl_meddled", &p, Some(&p));
+            let part = part_of(&d);
+            if there > 0 {
+                std::fs::write(&part, &p[..there]).unwrap();
+            }
+            d.job.gate = meddle;
+            READS.set(0);
+            MEDDLE.set(Some((part.clone(), add)));
+            let got = download_and_apply(&d.job, &reply().0);
+            assert_eq!(std::fs::read(&d.job.exe_path).unwrap(), b"v0.1600.8", "{way}: other bytes went in: {got:?}");
+            assert!(matches!(&got, Err(f) if f.key == "app_update.failed_download"), "{way}: not tried again: {got:?}");
+            assert!(!part.exists(), "{way}: the file that changed was kept");
+            download_and_apply(&d.job, &reply().0).unwrap_or_else(|e| panic!("{way}: the next try: {e:?}"));
+            assert!(std::fs::read(&d.job.exe_path).unwrap() == p, "{way}: the next try did not put the program in");
+        }
+    }
 }
 
 /// ONLY WHILE CHARGING STOPS THE DESKTOP'S DOWNLOAD WHEN THE CHARGER COMES OUT (2026-11-29, the critic:
@@ -862,9 +1239,12 @@ fn files_that_could_not_come_are_tried_again_by_a_download_by_itself() {
             sig_url: Some(format!("{}/v0.1600.9/release-manifest.json.sig.json", server.base)),
             keys: pubs.clone(),
             exe_path: exe.clone(),
+            in_place: InPlace::default(),
             charging: None,
             files_must_come: must,
             gate: |_| hold::Read::NoHold,
+            trial: None,
+            current: "0.1600.8".into(),
             notes: NotesJob::default(),
             files: Some(Job {
                 tag: "v0.1600.9".into(),
@@ -1111,9 +1491,12 @@ fn the_program_is_never_held_behind_the_question() {
         sig_url: Some(format!("{}/v0.1600.9/release-manifest.json.sig.json", server.base)),
         keys: pubs,
         exe_path: exe.clone(),
+        in_place: InPlace::default(),
         charging: None,
         files_must_come: true,
         gate: |_| hold::Read::NoHold,
+        trial: None,
+        current: "0.1600.8".into(),
         notes: NotesJob::default(),
         files: Some(Job {
             tag: "v0.1600.9".into(),
@@ -1254,4 +1637,60 @@ fn a_sync_for_an_older_release_never_touches_a_newer_ones_files() {
     assert!(matches!(got, Synced::Skipped { .. }), "a sync of an older release staged beside a newer one's files: {got:?}");
     assert_eq!(data_sync::ready_of(&newer), Some(ready), "a sync of an older release discarded a newer one's waiting files");
     assert_eq!(std::fs::read(s.job.updates.join(LEFT_OUT_NAME)).ok().as_deref(), Some(&note[..]), "the note of files left out went though nothing was staged");
+}
+
+/// A VERSION THAT DOES NOT RUN ON THIS COMPUTER NEVER GOES IN (2026-12-23): the finished file is started once
+/// first (trial.rs), only after its bytes proved to be the signed ones; when it does not run, the version in
+/// place stays, nothing is kept beside it as if it had been replaced, the refusal is final, and the checked
+/// download is kept so Try again costs none. One that runs goes in, and the way back from it is written down.
+#[test]
+fn a_version_that_does_not_run_here_never_goes_in() {
+    let p = program(1);
+    let (r, _rx) = reply();
+    let mut d = download("dl_trial_no", &p, Some(&p));
+    d.job.trial = Some(|file, version| if std::fs::read(file).unwrap() == program(1) && version == "v0.1600.9" { Err("a library is missing".into()) } else { Ok(()) });
+    let got = download_and_apply(&d.job, &r);
+    assert!(matches!(&got, Err(f) if f.key == "app_update.does_not_run" && f.detail == "a library is missing"), "it went in, or was refused for something else: {got:?}");
+    assert_eq!(std::fs::read(&d.job.exe_path).unwrap(), b"v0.1600.8", "the version in place changed");
+    assert!(!old_exe(&d.job.exe_path).exists(), "the version in place counts as replaced");
+    d.job.trial = Some(|_, _| Ok(()));
+    download_and_apply(&d.job, &r).expect("the program runs now");
+    assert_eq!(std::fs::read(&d.job.exe_path).unwrap(), p);
+    assert_eq!(d.server.ranges_for(&format!("/v0.1600.9/{ASSET}")).len(), 1, "Try again downloaded it again");
+    assert!(crate::updater::way_back::can_go_back(&d.job.exe_path, "0.1600.9"), "the way back from it was not written down");
+
+    let mut d = download("dl_trial_other_bytes", &p, Some(&program(2)));
+    d.job.trial = Some(|_, _| panic!("bytes that are not the signed ones were started"));
+    let got = download_and_apply(&d.job, &r);
+    assert!(matches!(&got, Err(f) if f.key == "app_update.not_signed_release"), "{got:?}");
+}
+
+/// Only a version newer than the one running is tried: an older one, picked by hand in Settings, may not
+/// know the flag, and would open as itself.
+#[test]
+fn an_older_version_is_not_tried_before_it_goes_in() {
+    let mut u = Updater::new("0.1600.8");
+    u.available_releases = vec![desktop_release("v0.1600.9"), desktop_release("v0.1600.7")];
+    assert!(u.desktop_download("v0.1600.9", false).unwrap().trial.is_some(), "a newer version goes in untried");
+    assert!(u.desktop_download("v0.1600.7", false).unwrap().trial.is_none(), "an older version is started to be tried");
+}
+
+/// THE VERSION THE PERSON WENT BACK FROM IS NOT INSTALLED BY ITSELF AGAIN (way_back.rs): found by a check it is
+/// offered in Settings, for them to choose, and neither downloads nor stands on the line; the version after
+/// it installs by itself as always.
+#[test]
+fn a_version_the_person_went_back_from_is_not_installed_by_itself_again() {
+    let found = |version: &str| {
+        let mut u = offered_desktop("v0.1601.0", InstallMode::ByItself);
+        u.went_back = Some(crate::updater::way_back::Record { version: "0.1601.0".into(), ..Default::default() });
+        u.available_releases = vec![desktop_release(version)];
+        u.evaluate_update();
+        u.settle_desktop();
+        u
+    };
+    let u = found("v0.1601.0");
+    assert!(matches!(&u.state, UpdateState::Available { version, .. } if version == "v0.1601.0"), "{:?}", u.state);
+    assert!(!u.offer_shown(), "the line offers it");
+    let u = found("v0.1601.1");
+    assert!(matches!(&u.state, UpdateState::Downloading { version, .. } if version == "v0.1601.1"), "the version after it waits too: {:?}", u.state);
 }

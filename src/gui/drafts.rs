@@ -110,6 +110,11 @@ pub(crate) static DRAFTS: &[Draft] = &[
             new_channel || edited
         },
     },
+    Draft {
+        name: "a line of the server's books not yet written down",
+        files: &["src/gui/pages/server_settings/books.rs"],
+        unsent: |gs| gs.servers.admin_console.books.form.is_some(),
+    },
     Draft { name: "test notes", files: &["src/gui/pages/testing.rs"], unsent: |gs| gs.tools.qa_test_note.values().any(|n| words(n)) },
     Draft { name: "Stuff page's add box, or a list not yet written", files: &["src/gui/pages/stuff.rs"], unsent: |gs| crate::gui::pages::stuff::unsent(gs) },
 ];

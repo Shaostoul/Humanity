@@ -21,13 +21,13 @@ deploy takes.
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
   - `feature = "relay"`: `relay/`, `how_to/`
-- **Size:** 148,778 lines in 320 files, 34,960 of them in 105 test files.
-- **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `relay/handlers/profile.rs` 635 of 650, `relay/files.rs` 1,610 of 1,650, `relay/relay.rs` 6,182 of 6,340, `relay/handlers/msg_handlers.rs` 4,537 of 4,660, `relay/api.rs` 3,216 of 3,383, `relay/api_market.rs` 642 of 800, `relay/handlers/stream.rs` 432 of 550.
+- **Size:** 149,352 lines in 324 files, 35,428 of them in 107 test files.
+- **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `relay/handlers/profile.rs` 635 of 650, `relay/files.rs` 1,610 of 1,650, `relay/relay.rs` 6,179 of 6,340, `relay/handlers/msg_handlers.rs` 4,537 of 4,660, `relay/api.rs` 3,212 of 3,383, `relay/api_market.rs` 642 of 800, `relay/handlers/stream.rs` 432 of 550.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 6, `relay` 5, `mesh` 1.
-- **May use** (the plan): core, protocol, ship, systems; through those, also terrain. **Uses today** (references in non-test code): protocol 198, core 73, ship 45, systems 21.
-- **May be used by** (the plan): gui, engine, base, app. **Used today by:** gui 138, app 4, engine 3.
+- **May use** (the plan): core, protocol, ship, systems; through those, also terrain. **Uses today** (references in non-test code): protocol 204, core 76, ship 45, systems 21.
+- **May be used by** (the plan): gui, engine, base, app. **Used today by:** gui 133, app 4, engine 3.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 1,431 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
+- **Its lib tests:** 1,440 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 
 ```
 just test-lib --crate humanity-engine relay:: how_to:: --skip engine::call_relay:: --skip gui::crossing_tests::how_to:: --skip gui::pages::how_to:: --skip net::call_relay::
@@ -44,7 +44,6 @@ just test-lib --crate humanity-engine relay:: how_to:: --skip engine::call_relay
 | `how_to::library` | 3 | gui 3 |
 | `how_to::runs::Run` | 3 | gui 3 |
 | `relay::admin::Registry` | 3 | gui 3 |
-| `relay::storage::FundingFigures` | 3 | gui 3 |
 | `relay::storage::GameplayRules` | 3 | gui 2, engine 1 |
 | `how_to::library::Library` | 2 | gui 2 |
 | `how_to::library::Loaded` | 2 | gui 2 |
@@ -52,8 +51,9 @@ just test-lib --crate humanity-engine relay:: how_to:: --skip engine::call_relay
 | `how_to::view` | 2 | gui 2 |
 | `how_to::view::View` | 2 | gui 2 |
 | `relay::handlers::live_conns::is_placeholder_name` | 2 | gui 2 |
+| `relay::relay` | 2 | gui 2 |
 
-And 68 more items, 78 references (`node scripts/crate-cards.js --interface humanity-relay` lists them all).
+And 66 more items, 74 references (`node scripts/crate-cards.js --interface humanity-relay` lists them all).
 <!-- end generated -->
 
 ## Rules

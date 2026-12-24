@@ -1547,9 +1547,9 @@ the game; "Keep HumanityOS running in the background" (off by default, needs the
 base service beside the clock after it, with Stay connected's duty. A close from another program
 (taskkill) quits the game, saved. When the game stops unexpectedly (any exit code but 0) the icon
 stays and says so, offering Start Project Universe again and Open the crash log; after two crashes in
-a row, also Start with the simplest settings (`--simplest`: the lowest graphics for that run only,
-never saved) and Report this crash (the Bugs page in a window of its own, Send my log open). No icon
-for a base service a script started (`HUMANITY_TRAY=1` asks for one). Until 2026-12-15 the game
+a row, also Go back to the version before (after an update that never worked here), Start with the
+simplest settings (`--simplest`: the lowest graphics for that run only, never saved) and Report this
+crash (the Bugs page in a window of its own, Send my log open). No icon for a base service a script started (`HUMANITY_TRAY=1` asks for one). Until 2026-12-15 the game
 itself hid in the tray ("Closing the window keeps HumanityOS running in the tray"), retired with the
 base service.
 - Native: `src/base/tray.rs` (the icon, its clicks; `tray-icon` 0.28), `src/base/mod.rs` (`tray_line`,
@@ -2119,6 +2119,19 @@ The wallet's Ed25519 key is derived from the identity seed under its own label (
 - Native: `src/net/identity.rs` (`wallet_address`), `src/gui/pages/wallet.rs`, Settings > Wallet
 - Relay: `src/relay/api_v2_solana.rs` (`/api/v2/solana/read` and `/pay`)
 
+### Coin checker (2026-12-22)
+In the Wallet, "Check a coin": paste any Solana coin's address and read, in plain words, who can make more of it,
+freeze it, rename it, take it back, charge a fee on every transfer or stop them all, who gets its creator fee and who
+can change that, how many there are, which accounts hold the most, and what it trades for with the money really behind
+that price. It opens on an example (HOS, with the notice of who earns from it), and what is shown is read again about
+once a minute. Facts with what each does not rule out: no score, no link to trade, the same for everybody, and "not known" for whatever could not be read. It needs
+no wallet and no unlocking. The largest accounts show only on a server whose owner named a Solana server of their
+own (`SOLANA_RPC_URL`). Design: docs/design/wallet.md, "Checking a coin".
+- Reading: `crates/humanity-protocol/src/coin_facts.rs` and `coin_facts/`; launch sites, pools, the example, where dollar figures come from and who here earns from a coin: `data/coins/known_programs.json`
+- Relay: `src/relay/coin_check.rs` (`/api/v2/solana/read`, `coin`)
+- Native: `src/gui/pages/coin_check.rs`, `src/gui/widgets/coin_facts.rs`
+- Web: `web/shared/coin-facts.js`, `web/shared/coin-facts.css`, `web/pages/wallet.html`
+
 ### Token Swaps (not offered)
 Jupiter's terms rule it out (docs/reference/findings/2026-12-22-jupiter-trades.md); the Swap tab says so.
 
@@ -2149,7 +2162,7 @@ Step-by-step beginner guide for all wallet operations (receive, send, buy, sell,
 - Access: "?" help icon on wallet page tab bar
 
 ### Admin Donation Address Management
-Admin settings UI for adding, editing, removing, and reordering donation addresses.
+Admin settings UI for adding, editing, removing, and reordering the addresses for tips shown on the Donate page.
 - Native: `src/gui/pages/settings.rs` (Donation Addresses section)
 
 ---
@@ -3276,6 +3289,19 @@ and the remaining rungs: `docs/design/platforms.md`, rung A2). Not yet run on a 
   `hold_tests.rs`, `phone_tests.rs`, `crates/humanity-protocol/src/release_hold_tests.rs`,
   `src/release_update.rs` tests, `scripts/tests/program-fingerprint.test.js`, `data-manifest.test.js`,
   `build-android.test.js`, `publish-release.test.js`.
+
+### An update that does not work on this computer is left out, or left again (2026-12-23)
+Computers only. A downloaded version is started once before it goes in, and stays out when it does not run
+here; one that keeps stopping can be left for the version before, always after a question in the system's own
+window, and with a copy of the person's files, saves and messages made first.
+- The trial run: `src/updater/trial.rs` (`HumanityOS --runs-here`, answered first in `src/main.rs`); each
+  release's programs are asked the same as they are built (`.github/workflows/build-desktop.yml`).
+- The way back: `src/updater/way_back.rs` (`HumanityOS --way-back`): offered by the icon beside the clock after
+  two crashes in a row, and by the game at its third start in a row without a good end; the copy goes into
+  `backups/before-going-back-from-<version>/`; Settings > Updates names the version left.
+- Design: `docs/design/updater.md`, "Going back to the version before". The person's guide:
+  `docs/user/getting-started.md`, "If HumanityOS will not open after an update". Checks: `trial_tests.rs`,
+  `way_back_tests.rs`, `desktop_tests.rs`.
 
 ### The native app on Android, rung A4: staying connected while closed (2026-11-20)
 Settings, Notifications, "Stay connected while HumanityOS is closed" (phone only, off by default; the
@@ -4933,7 +4959,7 @@ beside it were removed on 2026-12-15; the list takes any network). Since 2026-10
 leads with the giving routes (`data/donate/routes.json`, see "Donation Page"
 above), and the old fallback that offered an address derived from the VIEWER'S
 OWN key as the place to send money is gone.
-- Native: `src/gui/pages/donate.rs` (`build_donation_sources`), `src/gui/mod.rs` (`ServerInfo.funding`, `DonateAddress::from_funding_json`, `GuiState::apply_server_funding`), `src/lib.rs` (connect-time fetch in the `peer_list` handler + per-frame drain)
+- Native: `src/gui/pages/donate.rs` (`build_tip_sources`), `src/gui/mod.rs` (`ServerInfo.funding`, `DonateAddress::from_funding_json`, `GuiState::apply_server_funding`), `src/lib.rs` (connect-time fetch in the `peer_list` handler + per-frame drain)
 
 ---
 
@@ -9152,10 +9178,11 @@ waits for one funnel (docs/design/cheats.md, section 5). The Dev page keeps the 
   `snapshot_cheats`, `src/gui/navigation_tests.rs`, `scripts/tests/navigation-web.test.js`
 - Design: docs/design/cheats.md
 
-### Live funding figures on the Donate page (2026-11-22)
-The operator: "Can we update the values live? So people can see what current funding is at least via other things not my second job?" A server's owner enters, in Server Settings > ADMIN > Funding figures (mirrored in the web chat's Game Admin window), what each way of giving (Patreon, GitHub Sponsors, CashApp...) brings in each month and what each monthly cost is; the relay holds them to their shape (at most 32 rows each, https links, 0 to 1,000,000 dollars), stamps each new or changed figure with today's date, and serves them in `/api/server-info`'s `funding.channels` and `funding.costs`. The Donate page of both apps shows "This month": the sentence "Donations cover $20 of $241 a month.", each channel and cost with its date; nothing when a server publishes none (the shipped default). Rung 2 (automatic figures from GitHub Sponsors and Patreon) is design only. Design: docs/design/live-funding.md.
-- Relay: `src/relay/storage/funding_figures.rs` (`FundingFigures`, `checked`, `served`), `src/relay/storage/server_settings.rs` (`funding_figures` column), `src/relay/handlers/server_settings_update.rs`, `src/relay/api.rs` (`get_server_info`)
-- Native: `src/gui/pages/donate_figures.rs` (the card), `src/gui/pages/funding_admin.rs` (the editor), `src/gui/mod.rs` (`apply_server_funding`)
-- Web: `web/pages/donate-figures.js`, `web/pages/donate.html`, `web/chat/chat-funding-admin.js`
-- Data: `data/i18n/en.json` (`donate.figures_*`, `funding_admin.*`), `data/admin/ops_registry.json`
-- Tests: `the_shape_validation_refuses_bad_rows`, `the_as_of_date_is_the_relays`, `a_member_who_is_not_an_admin_cannot_change_the_figures` (figures), `an_admins_figures_are_saved_stamped_and_served`, `the_donate_page_shows_the_channels_the_costs_and_the_covered_sentence`, `nothing_shows_when_none_are_published`, `the_panel_shows_the_servers_figures_and_an_edit_becomes_the_update`, scripts/tests/donate-figures-web.test.js
+### A server's books: the Money part of the Donate page, at /money (2026-12-22)
+The operator: "I want people to be able to got to a single URL and see what's what." A server's owner writes down what running the server costs, what comes in and every payment, in Server Settings > ADMIN > The server's books (both apps), sees the page as others will, and publishes it as one object signed with their own key. Everyone reads it as the Money part of the Donate page: an ordinary month with one sentence comparing income and costs, then one bar for each company or way of giving that opens in steps (what is coming up, then every payment by month). Money that came in says what kind it is (tips, ad income, commission or other; `data/donate/income_kinds.json`, another kind with no code), with a plain sentence for each when the bar is open; the owner chooses it for every line of income. `/money` opens the page there, and `/money#<company>` at that bar. Only the owner can publish; a published line stays, and a correction is marked beside it; the reader's app checks the signature and the limits before drawing. A book about a coin is kept apart: its fees, purchases, sales, paid promotions and holdings never enter the server's totals, its note stands above its figures, and words that read as a promise are pointed out while it is written. It replaced the monthly funding figures of 2026-11-22. Not built: the CSV reader; the coin checker's facts in the coin's book. Design: docs/design/money-page.md.
+- Shared: `crates/humanity-protocol/src/server_books.rs` (the shape, the limits, the sums, `refusal_after`), `server_books_edit.rs` (what each press of the editor does)
+- Relay: `src/relay/storage/server_books.rs` (`put_server_books`; table `server_books`), `src/relay/server_books.rs` (`GET /api/server-books`), `POST /api/v2/objects`
+- Native: `src/gui/server_books.rs` (asked for, checked, the owner's sealed copy, publishing), `src/gui/pages/money.rs` (the page), `src/gui/pages/server_settings/books.rs` (the editor)
+- Web: `web/shared/server-books.js`, `web/shared/server-books-edit.js`, `web/shared/books-desk.js`, `web/shared/money-view.js` + `money-view.css`, `web/pages/donate.html`, `web/pages/server-settings-books.js`, `web/pages/money.html`, `docs/website/money.html`
+- Data: `data/donate/income_kinds.json`, `data/i18n/en.json` (`books.*`, `books_admin.*`), `data/admin/ops_registry.json`, `scripts/tests/fixtures/server-books-v1.json`
+- Tests: `server_books_tests.rs` (protocol and relay), `server_books_edit_tests.rs`, `src/gui/server_books_tests.rs`, `money_tests.rs`, `server_settings/books_tests.rs`, `snapshot_money`, scripts/tests/server-books-web.test.js, books-desk-web.test.js, money-web.test.js

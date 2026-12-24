@@ -425,7 +425,9 @@ is what runs now and why.
   that run, never saved, the person's frame rate and window kept; the lowest drawing settings, boxes
   for furniture and the smallest garment textures) and "Report this crash" (the Bugs page in a
   window of its own, `src/base/tool_window.rs` `BUGS_PAGE`, its title saying what happened, the
-  category Crash and the Send my log panel open; nothing goes until the person sends it). Not called
+  category Crash and the Send my log panel open; nothing goes until the person sends it), and, for a
+  version an update put in place that has never ended well, "Go back to the version before" (2026-12-23,
+  [updater.md](updater.md): it asks first). Not called
   "safe mode": that word names Settings' blocking-and-safe-mode feature. Where no icon shows, the base
   service logs that nothing could offer it and ends with the game. A crash counted only as two in a
   row, not "while starting": the first frame is no sign of a good start, since a pages-first start

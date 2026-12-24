@@ -158,18 +158,7 @@ pub struct Wanted {
 
 /// The SHA-256 of the file at `path`, lowercase hex (None when it cannot be read).
 pub fn file_sha256(path: &Path) -> Option<String> {
-    use sha2::{Digest, Sha256};
-    let mut file = std::fs::File::open(path).ok()?;
-    let mut hasher = Sha256::new();
-    let mut buf = vec![0u8; 64 * 1024];
-    loop {
-        let n = file.read(&mut buf).ok()?;
-        if n == 0 {
-            break;
-        }
-        hasher.update(&buf[..n]);
-    }
-    Some(hex::encode(hasher.finalize()))
+    fetch::hash_and_size(path).ok().map(|(sha256, _)| sha256)
 }
 
 /// Whether the file at `path` is already `f`: the same size (read from the disk, never from a record),

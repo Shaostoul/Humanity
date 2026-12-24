@@ -62,7 +62,8 @@ pub enum Feature {
     Federation,
     /// Web push notifications.
     Push,
-    /// Asking Solana about a wallet for the website's Wallet page (api_v2_solana.rs).
+    /// Asking Solana about a wallet for the website's Wallet page (api_v2_solana.rs), and about any coin
+    /// for the Wallet's coin checker in both apps (coin_check.rs).
     Wallet,
     /// Passing on to Solana the payments people sign on their own devices.
     WalletPayments,
@@ -128,7 +129,7 @@ impl Feature {
             Feature::LiveVideo => "live video",
             Feature::Federation => "connecting to peer servers",
             Feature::Push => "web push notifications",
-            Feature::Wallet => "asking Solana about a wallet",
+            Feature::Wallet => "asking Solana about a wallet or a coin",
             Feature::WalletPayments => "passing payments on to Solana",
         }
     }

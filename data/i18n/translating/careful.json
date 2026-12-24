@@ -7,6 +7,8 @@
     "chat.reach",
     "chat.report_dialog",
     "chat.warnings",
+    "coin_check",
+    "coin_facts",
     "content_policy",
     "cooking",
     "data_reload",
