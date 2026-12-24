@@ -13219,6 +13219,7 @@
     "refused_holds_one": "You already have a home on this ship. Moving to another kind of home comes in a later update.",
     "refused_no_ship": "This server's ship did not load, so there is no home to choose.",
     "chosen": "Chosen: this is your home on this server now.",
+    "away_rule": "When every home here is taken, the home of somebody away for more than {{days}} days goes to somebody without one. What they built is kept for them.",
     "choose": "Choose",
     "choose_hint": "Asks this server for a home of this kind. It keeps it for you, and you live there when you enter this server's world.",
     "pick_hint": "Makes this kind of home the one your new character starts in.",
@@ -13237,6 +13238,9 @@
     "water_power_background": "the ship's, counted on your meter.",
     "water_direct": "you collect it.",
     "water_trade": "you buy it.",
+    "went_new": "You were away for more than {{days}} days and the ship was full, so your old home went to somebody without one. This home is yours now, and all your things are safe.",
+    "went_new_kept": "You were away for more than {{days}} days and the ship was full, so your old home went to somebody without one. This home is yours now, and all your things are safe: what does not fit here is kept for you.",
+    "went_none": "You were away for more than {{days}} days and the ship was full, so your old home went to somebody without one. Your things are safe and kept for you, and you get a home again as soon as one can be had.",
     "water_automation": "your machines collect it.",
     "water_cooperative": "shared with your block.",
     "water_background": "the ship's, counted on your meter.",
@@ -16067,6 +16071,13 @@
     "wait_editor": "Saved home files wait until the build editor is closed, so they never change the home under your edits.",
     "wait_own_home": "Your home here is your own, kept in your save, so the home files in the data folder do not change it. In the Dev play mode you can put the home those files make on your plot, from the Home page.",
     "wait_shared": "In a shared world the home and the ship are the server's, so saved home files wait until you play offline."
+  },
+  "homes_admin": {
+    "away_days": "Days a home is kept",
+    "away_days_hint": "How many days somebody may stay away before their home may go to somebody else. Signing in to this server counts as being here: in the game, in the app's chat, or on the website. 0 keeps every home for good.",
+    "intro": "Nobody loses a home on this server's ship while any is free. Once every home is taken and somebody asks for one, the home of the person away longest goes to them, if that person has been away for longer than this. What they had built is kept for them, and they get a home again when they come back and one can be had.",
+    "loading": "Asking the server how long it keeps a home...",
+    "title": "Homes of people who stay away"
   },
   "host_node": {
     "add_to_my_servers": "Add to my servers",

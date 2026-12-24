@@ -664,3 +664,36 @@ fn a_permit_is_taken_only_for_this_relays_own_names() {
     assert_eq!(judge(&bo_afar, &made_for("127.0.0.1:3210")), Err(Why::PermitBad), "this relay's loopback name, from afar");
     assert_eq!(judge(&bo_here, &made_for("127.0.0.1:3210")), Ok(()), "this relay's loopback name, from this computer");
 }
+
+/// WHAT WAS PACKED MOVES ONTO ANOTHER PLOT'S BUILD GRID TOGETHER (2026-12-24, homes_away.rs). The grid is the ship's, a
+/// metre wide; a plot 0.4 m off it takes every piece of a home by the same step, so a wall still stands on its
+/// foundation, and by the step that lets the most of them stand: the foundation against the plot's edge must step
+/// inward. What reaches past the plot stays packed, and is not put a metre off beside the rest at a later join: nothing
+/// goes onto a plot with anything on it.
+#[test]
+fn what_was_packed_moves_onto_the_grid_together() {
+    let (mut world, _db) = ship("that_fit", &[]);
+    let p3 = world.pieces.frames.frames.iter_mut().find(|f| f.id == "plot:p3").expect("p3 is a frame of the ship");
+    p3.origin.x += 0.4;
+    p3.size.x -= 0.4;
+    let wide = p3.size.x;
+    let old = |id: u64, x: f32| stored(id, "plot:p2", "wood_foundation", [x, 0.0, 20.0], "did:hum:ann");
+    let fit = |world: &GameWorld, pieces: &[StoredPiece]| that_fit(world, "plot:p3", pieces).iter().map(|p| (p.piece_id, p.position[0])).collect::<Vec<_>>();
+
+    let inside = fit(&world, &[old(1, 6.0), old(2, 10.0)]);
+    assert_eq!(inside.iter().map(|(id, _)| *id).collect::<Vec<_>>(), [1, 2]);
+    assert!((inside[0].1 - 5.6).abs() < 1e-3 && (inside[1].1 - inside[0].1 - 4.0).abs() < 1e-3, "the nearest step, the same for both: {inside:?}");
+    // Its left edge at 0 on the old plot: the nearest step would put it 0.4 m over the new plot's edge.
+    let edge = fit(&world, &[old(1, 2.0), old(2, 6.0)]);
+    assert_eq!(edge.len(), 2, "all of it stands: {edge:?}");
+    assert!((edge[0].1 - 2.6).abs() < 1e-3, "{edge:?}");
+    let over = fit(&world, &[old(1, 6.0), old(2, wide + 3.0)]);
+    assert_eq!(over.iter().map(|(id, _)| *id).collect::<Vec<_>>(), [1], "what reaches past the plot stays packed");
+    assert_eq!(fit(&world, &[old(1, 6.0), old(2, 6.0)]).len(), 1, "one box, one piece");
+    assert!(fit(&world, &[stored(1, "plot:p2", "no_such_piece", [6.0, 0.0, 20.0], "did:hum:ann")]).is_empty());
+    let left_over = [old(3, 2.0)];
+    assert_eq!(fit(&world, &left_over).len(), 1, "alone, it would go up by the step the others did not take");
+    let there = that_fit(&world, "plot:p3", &[old(1, 6.0)]);
+    put(&mut world, there[0].clone());
+    assert!(fit(&world, &left_over).is_empty(), "with the others standing, it stays packed");
+}

@@ -58,6 +58,7 @@ pub async fn note_signed_in(state: &RelayState, key: &str, conn_id: u64) -> bool
     let set = live.sockets.entry(key.to_string()).or_default();
     let already_here = !set.is_empty();
     set.insert(conn_id);
+    crate::relay::handlers::homes_away::holder_here(state, key);
     already_here
 }
 
@@ -66,6 +67,7 @@ pub async fn note_signed_in(state: &RelayState, key: &str, conn_id: u64) -> bool
 /// owned it and return that socket's id: the caller then tidies nothing else.
 /// None when this was the last socket, so the person really has left.
 pub async fn release_closed(state: &RelayState, key: &str, conn_id: u64) -> Option<u64> {
+    crate::relay::handlers::homes_away::holder_here(state, key);
     let still_open = {
         let mut live = state.live_conns.write().await;
         match live.sockets.get_mut(key) {

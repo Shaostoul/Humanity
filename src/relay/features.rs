@@ -5656,6 +5656,56 @@ mod tests {
         server.abort();
     }
 
+    /// THE HOME OF SOMEBODY AWAY GOES TO WHOEVER ASKS ON A FULL SHIP, AND THEIR THINGS COME BACK (2026-12-24, question
+    /// 19 of ship-homes-and-logistics.md), over real connections: Ann builds a foundation and is away for forty days;
+    /// the ship fills up; Bo joins and is given her plot, with nothing on it; Ann signs in, joins, and her welcome says
+    /// that her home went and that one piece is kept; a home comes free, and her next welcome gives it to her, with
+    /// her foundation on it and nothing left packed. Bo's welcome says nothing of any of it.
+    #[tokio::test]
+    async fn a_home_of_somebody_away_goes_and_their_things_come_back() {
+        let path = plots_db("sb_away");
+        let (state, port, server) = relay_on(&path).await;
+        let (mut ann, ann_key, ann_plot) = joiner(&state, port, 80, "AwayAnn").await;
+        let ann_plot = ann_plot.expect("Ann has a home");
+        send_json(&mut ann, build_msg(1, &format!("plot:{ann_plot}"), "wood_foundation", [6.0, 0.0, 20.0], 0)).await;
+        assert_eq!(answer(&mut ann, 1).await["type"], "game_built");
+        send_json(&mut ann, serde_json::json!({ "type": "game_leave" })).await;
+        assert!(wait_until(|| async { state.game_world.read().await.find_player_entity(&ann_key).is_none() }).await, "Ann stepped out");
+        ann.close(None).await.ok();
+        assert!(wait_until(|| async { !state.live_conns.read().await.sockets.contains_key(&ann_key) }).await, "Ann signed out");
+
+        let (ship, plots) = {
+            let w = state.game_world.read().await;
+            (w.ship_plots.ship_id.clone(), w.ship_plots.plots.iter().map(|p| p.id.clone()).collect::<Vec<_>>())
+        };
+        let ann_did = crate::relay::storage::plot_owner_id(&ann_key);
+        state.db.home_holder_here(&ann_did, crate::relay::storage::homes_away::today() - 40).unwrap();
+        for plot in plots.iter().filter(|p| **p != ann_plot) {
+            state.db.claim_plot(&ship, &format!("did:hum:neighbour-{plot}"), &[plot], &[plot]).unwrap();
+        }
+
+        let (mut bo, _) = bind_socket_from(&state, port, [81u8; 32], Some("AwayBo"), 1, Some("10.55.0.81")).await;
+        let w = welcome_after_join(&mut bo, "AwayBo").await;
+        assert_eq!((welcome_plot(&w), w.get("home_went")), (Some(ann_plot.clone()), None), "Bo is given the home of somebody away: {w}");
+        assert!(rows_in(&state, &format!("plot:{ann_plot}")).is_empty(), "with nothing on it");
+
+        let (mut ann, _) = bind_socket_from(&state, port, [80u8; 32], Some("AwayAnn"), 1, Some("10.55.0.80")).await;
+        let w = welcome_after_join(&mut ann, "AwayAnn").await;
+        assert_eq!((welcome_plot(&w), &w["home_went"]), (None, &serde_json::json!({ "days": 30, "kept": 1 })), "no home is free, and Ann is told what happened: {w}");
+        send_json(&mut ann, serde_json::json!({ "type": "game_leave" })).await;
+        assert!(wait_until(|| async { state.game_world.read().await.find_player_entity(&ann_key).is_none() }).await);
+        let freed = plots.iter().rev().find(|p| **p != ann_plot).unwrap();
+        assert!(state.db.release_plot_by_id(&ship, freed).unwrap());
+        let w = welcome_after_join(&mut ann, "AwayAnn").await;
+        assert_eq!(welcome_plot(&w).as_ref(), Some(freed), "the next free home is hers: {w}");
+        assert_eq!(w["home_went"], serde_json::json!({ "days": 30, "kept": 0 }), "{w}");
+        assert_eq!(rows_in(&state, &format!("plot:{freed}")).len(), 1, "her foundation stands on it");
+
+        ann.close(None).await.ok();
+        bo.close(None).await.ok();
+        server.abort();
+    }
+
     /// GIVING BACK A PLOT TAKES DOWN WHAT STOOD ON IT (decision 2 of the increment 5 plan), and an
     /// erased account's pieces come down wherever they stand. Ann holds p2, Bo p3, Cy p1; Ann and
     /// Cy each give Bo a permit. On p2 stand Ann's foundation and Bo's wall; on p3 Bo's

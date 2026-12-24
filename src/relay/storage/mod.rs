@@ -790,8 +790,8 @@ impl Storage {
         )?;
 
         // Who holds which plot of the ship (increment 1b, storage/plots.rs).
-        // Ownership only: plot geometry stays in the ship file. Its own batch,
-        // every column in the CREATE (no ALTER, so BUG-046 cannot apply).
+        // Ownership only: plot geometry stays in the ship file. Its own batch;
+        // `last_here_day` comes with the ALTER below.
         conn.execute_batch(
             "CREATE TABLE IF NOT EXISTS game_plots (
                 world_id    TEXT NOT NULL,
@@ -806,8 +806,7 @@ impl Storage {
         // The building pieces the server keeps in its shared world (ship homes increment 5,
         // storage/world_pieces.rs): one row per piece, in a FRAME (`plot:p3`, `zone:commons`),
         // its pose measured from the frame's corner, and its builder's `did:hum:`, which is
-        // never sent anywhere. Its own batch, every column in the CREATE (no ALTER, so BUG-046
-        // cannot apply). AUTOINCREMENT, so a piece's number is never given to another piece,
+        // never sent anywhere. Its own batch; `packed_for` comes with the ALTER below. AUTOINCREMENT, so a piece's number is never given to another piece,
         // even after it is taken down or the relay restarts. No index: a ship holds at most
         // 4,096 pieces, read whole when the relay starts.
         conn.execute_batch(
@@ -830,6 +829,28 @@ impl Storage {
                 placed_at    INTEGER NOT NULL,
                 state_json   TEXT NOT NULL DEFAULT '{}'
             );"
+        )?;
+
+        // The homes of people who stay away (2026-12-24, homes_away.rs). 0: nobody wrote the day down, and the home
+        // counts from the day the server next starts (`home_days_pass`).
+        if conn.prepare("SELECT last_here_day FROM game_plots LIMIT 0").is_err() {
+            conn.execute_batch("ALTER TABLE game_plots ADD COLUMN last_here_day INTEGER NOT NULL DEFAULT 0;")?;
+            info!("Migration: added last_here_day (game_plots)");
+        }
+        if conn.prepare("SELECT packed_for FROM world_pieces LIMIT 0").is_err() {
+            conn.execute_batch("ALTER TABLE world_pieces ADD COLUMN packed_for TEXT;")?;
+            info!("Migration: added packed_for (world_pieces)");
+        }
+        conn.execute_batch(
+            "CREATE INDEX IF NOT EXISTS idx_game_plots_owner ON game_plots(owner_did);
+             CREATE INDEX IF NOT EXISTS idx_world_pieces_packed ON world_pieces(packed_for) WHERE packed_for IS NOT NULL;
+             CREATE TABLE IF NOT EXISTS homes_let_go (
+                world_id  TEXT NOT NULL,
+                owner_did TEXT NOT NULL,
+                kind      TEXT NOT NULL,
+                days      INTEGER NOT NULL,
+                PRIMARY KEY (world_id, owner_did)
+             ) WITHOUT ROWID;"
         )?;
 
         // Federation: federated server registry.
@@ -3491,6 +3512,7 @@ mod game_persistence;
 mod game_bans;
 mod plots;
 pub use plots::plot_owner_id;
+pub mod homes_away;
 // The building pieces the server keeps in its shared world (ship homes increment 5).
 mod world_pieces;
 pub use world_pieces::{NewPiece, StoredPiece};

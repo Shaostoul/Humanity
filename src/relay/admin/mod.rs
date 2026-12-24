@@ -47,6 +47,7 @@ pub mod attacks;
 pub mod channels;
 pub mod federation;
 pub mod flood;
+pub mod homes;
 pub mod members;
 pub mod operator;
 pub mod traffic;
@@ -387,6 +388,8 @@ pub const RUNNERS: &[(&str, Runner)] = &[
     ("flood.attack", |s, c, i| boxed(flood::attack(s, c, i))),
     ("flood.limits", |s, c, i| boxed(flood::limits(s, c, i))),
     ("flood.allowance", |s, c, i| boxed(flood::allowance(s, c, i))),
+    ("homes.status", |s, c, i| boxed(homes::status(s, c, i))),
+    ("homes.set", |s, c, i| boxed(homes::set(s, c, i))),
     ("line.status", |s, c, i| boxed(world_line::status(s, c, i))),
     ("line.set", |s, c, i| boxed(world_line::set(s, c, i))),
     ("log.recent", |s, c, i| boxed(log_recent(s, c, i))),

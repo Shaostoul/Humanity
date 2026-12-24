@@ -75,10 +75,12 @@ use humanity_core::ecs::components::Transform;
 use humanity_protocol::pq_crypto::{verify_plot_permit, PlotPermitError};
 use crate::relay::relay::RelayState;
 use crate::relay::storage::{NewPiece, Storage, StoredPiece};
-use humanity_ship::build_frames::{plot_frame_id, BuildFrame, BuildFrames, FrameKind};
+pub use humanity_ship::build_frames::plot_frame_id;
+use humanity_ship::build_frames::{BuildFrame, BuildFrames, FrameKind};
 use humanity_ship::ship_structure::ShipStructure;
 use humanity_systems::construction::shared::{self, Action, FromRelay, Ranks, Reason, Refusal, ToRelay};
 use humanity_core::build_permission::{Permit, Why};
+use humanity_systems::construction::placement::GRID_M;
 use humanity_systems::construction::BlueprintRegistry;
 use glam::{Quat, Vec3};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -741,18 +743,86 @@ pub fn take_down_frame(state: &RelayState, world: &mut GameWorld, db: &Storage, 
             return 0;
         }
     };
-    if let Some(f) = world.pieces.by_frame.get_mut(frame) {
-        let had = f.pieces.len() as u64;
-        f.pieces.clear();
-        f.seq += had;
-        if had > 0 {
-            resend_frame(state, &world.pieces, frame);
-        }
-    }
+    forget_frame(state, world, frame);
     if rows > 0 {
         tracing::info!("Game: {rows} piece(s) on {} came down with the plot", clean(frame));
     }
     rows
+}
+
+/// The relay's copies of every piece in `frame` go, their rows being gone or packed (homes_away.rs): the frame's count
+/// of changes moves on by one for each piece, and every player with it in view is sent its new, empty list.
+pub fn forget_frame(state: &RelayState, world: &mut GameWorld, frame: &str) {
+    let Some(f) = world.pieces.by_frame.get_mut(frame) else { return };
+    let had = f.pieces.len() as u64;
+    f.pieces.clear();
+    f.seq += had;
+    if had > 0 {
+        resend_frame(state, &world.pieces, frame);
+    }
+}
+
+/// Of `pieces`, which stood on plots of the same kind, those that can stand in `frame` now, as they will stand there: the
+/// blueprint is there still, the piece lies on the build grid and inside the plot, and neither the frame nor the ship
+/// is full.
+///
+/// The build grid is the ship's, a metre wide, and two plots need not lie on it alike. So the whole group moves onto it
+/// together, a wall staying on its foundation: by the one of the four nearest steps that lets the most of it stand,
+/// the shortest of those. That is why nothing goes onto a plot with anything on it: what was left over the first time
+/// would move by a step of its own, and stand a metre off the home it belongs to.
+pub fn that_fit(world: &GameWorld, frame: &str, pieces: &[StoredPiece]) -> Vec<StoredPiece> {
+    let book = &world.pieces;
+    let Some(place) = book.frames.get(frame) else { return Vec::new() };
+    if book.by_frame.get(frame).is_some_and(|f| !f.pieces.is_empty()) {
+        return Vec::new();
+    }
+    let room = shared::MAX_PIECES_PER_WORLD.saturating_sub(book.count_all()).min(shared::MAX_PIECES_PER_FRAME);
+    let moved = |p: &StoredPiece, up: (bool, bool)| -> Option<StoredPiece> {
+        let (blueprint, from) = (book.blueprints.get(&p.blueprint_id)?, book.frames.get(&p.frame)?);
+        let mut ship = from.to_ship(&local_pose(p));
+        ship.position += grid_step(place.origin - from.origin, up);
+        let exact = shared::pose_in_frame(blueprint, place, &place.to_local(&ship)).ok()?;
+        let (position, rotation, scale) = (exact.position.to_array(), exact.rotation.to_array(), exact.scale.to_array());
+        Some(StoredPiece { frame: frame.to_string(), position, rotation, scale, ..p.clone() })
+    };
+    let mut best: (Vec<StoredPiece>, f32) = (Vec::new(), f32::INFINITY);
+    for up in [(false, false), (false, true), (true, false), (true, true)] {
+        let mut standing: Vec<Transform> = Vec::new();
+        let mut fit = Vec::new();
+        for p in pieces.iter().filter_map(|p| moved(p, up)).take(room) {
+            let pose = local_pose(&p);
+            if !standing.iter().any(|s| shared::same_box(s, &pose)) {
+                standing.push(pose);
+                fit.push(p);
+            }
+        }
+        let off = pieces.first().and_then(|p| book.frames.get(&p.frame)).map_or(0.0, |from| {
+            let by = place.origin - from.origin;
+            by.distance(grid_step(by, up))
+        });
+        if fit.len() > best.0.len() || (fit.len() == best.0.len() && off < best.1) {
+            best = (fit, off);
+        }
+    }
+    best.0
+}
+
+/// `by`, the way from one plot to another, as whole steps of the build grid: down or up to it along x and z.
+fn grid_step(by: Vec3, up: (bool, bool)) -> Vec3 {
+    let whole = |v: f32, up: bool| if up { (v / GRID_M).ceil() * GRID_M } else { (v / GRID_M).floor() * GRID_M };
+    Vec3::new(whole(by.x, up.0), by.y, whole(by.z, up.1))
+}
+
+/// `pieces`, whose rows stand in `frame` again (homes_away.rs), stand in the relay's copy too, and every player with the
+/// frame in view is sent its new list.
+pub fn put_up(state: &RelayState, world: &mut GameWorld, frame: &str, pieces: Vec<StoredPiece>) {
+    if pieces.is_empty() {
+        return;
+    }
+    let f = world.pieces.by_frame.entry(frame.to_string()).or_default();
+    f.seq += pieces.len() as u64;
+    f.pieces.extend(pieces.into_iter().map(|p| (p.piece_id, p)));
+    resend_frame(state, &world.pieces, frame);
 }
 
 /// [`take_down_frame`] for the plot whose ship-file id is `plot` (`p3`): a plot given back.

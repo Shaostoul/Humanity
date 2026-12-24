@@ -60,7 +60,9 @@ pub(crate) mod admin_api;
 pub(crate) mod alerts;
 // Flood defense (2026-11-27, docs/design/flood-defense.md): the registry's `flood.*` actions.
 pub(crate) mod flood;
-// The line for the shared world (2026-12-23, docs/design/flood-defense.md section 15): the registry's `line.*` actions.
+// What an owner sets of the shared world (docs/design/flood-defense.md sections 15 and 17, and the homes on the ship):
+// the registry's `line.*`, `traffic.*` and `homes.*` actions.
+pub(crate) mod homes;
 pub(crate) mod traffic;
 pub(crate) mod world_line;
 pub(crate) mod federation;
@@ -715,6 +717,13 @@ fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, ro
 
         // ── Traffic this month (2026-12-23): what the host allows, what is used, how long it lasts ──
         traffic::draw(ui, theme, state);
+
+        ui.add_space(theme.spacing_md);
+        ui.separator();
+        ui.add_space(theme.spacing_sm);
+
+        // ── Homes of people who stay away (2026-12-24): how long one is kept once the ship is full ──
+        homes::draw(ui, theme, state);
 
         ui.add_space(theme.spacing_md);
         ui.separator();

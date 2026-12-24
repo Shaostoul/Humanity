@@ -451,6 +451,17 @@ Ship homes increment 6 gave every world its own game save (docs/design/ship-home
   same way a join does. Its answers to `game_home_request` name only your own plot and how many
   homes of each kind are free, and its log lines name the kind of home chosen or why a choice was
   refused, never a key or a plot.
+- **The day you were last here, kept with your home (2026-12-24).** Beside the claim the server keeps
+  the day, and nothing finer, on which you last signed in to it or were connected
+  (`last_here_day`, `src/relay/storage/homes_away.rs`). It is there for one thing: when every home is
+  taken and somebody asks for one, the home of whoever has been away longest goes to them, once that
+  is more than the owner's number of days (30 unless they change it). It is kept also for somebody
+  who hides their presence, is sent to nobody else and shown nowhere; your own export of your account
+  has it. It goes with the home, and with your account.
+- **If your home went to somebody else while you were away,** the server keeps that it did (what kind
+  of home, and how many days the rule said) until you have one again, and what stood on it, whoever
+  built it, packed for you with no end to the time. Erasing your account deletes all of it; so does
+  the erase of whoever built a piece, for that piece.
 - **When your account on that server is erased** (by you or by an admin, finished or not), the app
   sets that server's save aside as soon as it is told: it renames the file beside itself to
   `<name>.erased-<yyyy-mm-dd>.json` (a second one the same day gets `-2`), and never deletes it
