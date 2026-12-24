@@ -483,7 +483,7 @@ fn layout(plan: &ShipPlan, at: glam::DVec3, rules: &GenRules, door: (f32, f32), 
     // The parks and commons across Main Street (the module's doc): on the drawn pairs' rows, in the
     // last column round, the cells the grid gives a kind with a design, fore first.
     // From the first pair a home stands on to the last, and every place joined to them.
-    let home_pairs = || cells.iter().map(|c| c.row / 2);
+    let home_pairs = || cells.iter().map(|(row, _)| row / 2);
     let (mut lo, mut hi) = (home_pairs().min().unwrap_or(mid_pair as u64), home_pairs().max().unwrap_or(mid_pair as u64));
     while lo > 0 && used.contains(&(lo - 1)) {
         lo -= 1;

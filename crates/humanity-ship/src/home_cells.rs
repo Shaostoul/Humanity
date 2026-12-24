@@ -8,7 +8,7 @@
 //! ITS ADDRESS is worked out from the same three numbers, for a person to read: "1 Street 17". A street
 //! runs round the ring between two rows of homes, and the streets are counted from the ring's glass end.
 //! The house numbers go up outward from Main Street, odd on the street's one side and even on the other: 1, 5 and
-//! 9 on this side of Main Street, 3, 7 and 11 past it, so a low number is near the middle of town either way.
+//! 9 on one side of Main Street, 3, 7 and 11 on the other, so a low number is near the middle of town either way.
 //!
 //! A NAME NEVER MOVES (the operator's wish that every plot be somebody's, 2026-12-24). The last number counts how far
 //! out from Main Street a home lies, the two sides taking turns, and not its place right round the ring: until then
