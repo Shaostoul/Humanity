@@ -328,6 +328,8 @@ pub const AIR_LEVELS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT")
 pub const GUI_PHOTO_MODE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gui/photo_mode.ron"));
 /// The looks of the picture (renderer/picture_look.rs, 2026-12-23).
 pub const LIGHTING_PICTURE_LOOKS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/picture_looks.ron"));
+/// The picture on an HDR display (renderer/hdr_display.rs, 2026-12-23).
+pub const LIGHTING_HDR_DISPLAY_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/hdr_display.ron"));
 /// How large the world is drawn (renderer/render_scale.rs, 2026-12-23).
 pub const LIGHTING_RENDER_SCALE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/render_scale.ron"));
 /// The lens and the shutter (renderer/camera_blur.rs, 2026-12-23).
@@ -760,6 +762,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "materials/surface_finishes.ron" => Some(MATERIALS_SURFACE_FINISHES_RON),
         "materials/surface_relief.ron" => Some(MATERIALS_SURFACE_RELIEF_RON),
         "water/clear_water.ron" => Some(WATER_CLEAR_WATER_RON),
+        "lighting/hdr_display.ron" => Some(LIGHTING_HDR_DISPLAY_RON),
         "lighting/render_scale.ron" => Some(LIGHTING_RENDER_SCALE_RON),
         "lighting/camera_blur.ron" => Some(LIGHTING_CAMERA_BLUR_RON),
         "lighting/picture_looks.ron" => Some(LIGHTING_PICTURE_LOOKS_RON),

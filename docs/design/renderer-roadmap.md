@@ -57,7 +57,7 @@ stopped, because `docs/PRIORITIES.md` never named it. It does now.
 | 5b Glow round bright lights (bloom) | **Built** (2026-12-22, section 6.2) |
 | 5a Real light units, eye adaptation | **Built** (2026-12-22, [lighting.md](lighting.md) 2.1 and 2.8) |
 | 5 The sky's real twilight (BUG-141) | **Built** (2026-12-22, [atmosphere-and-sky.md](atmosphere-and-sky.md) 2.2), rows O2 and O4 with it |
-| 5c HDR output | Not built |
+| 5c HDR output | **Built** (2026-12-23, [hdr-display.md](hdr-display.md)); not yet seen on an HDR display |
 | 6 Decals | **Built** (2026-12-23, [surface-marks.md](surface-marks.md)): stains, scorches, prints and scuffs as shapes in data, laid on before the light. Pictures (posters, signs) are not built |
 | 7 Surface relief | **Built** (2026-12-23, [surface-relief.md](surface-relief.md)): the near ground, bark, bricks, boards, slabs and panels. Stones as real shapes, whose outline shows, are not built |
 | 8 Depth of field, motion blur, photo mode | **Built** (2026-12-23, [camera-blur.md](camera-blur.md)); both blurs are off until turned on |
@@ -168,7 +168,7 @@ four corrections (marked).
 | White | from the light where the eye is, part of the way, since 2026-12-23 (until then every light kept its full colour) | `eye_white.rs`, the same file |
 | Tonemap | once, in the present pass; the scene target holds light (built 2026-12-22; until then each shader tone-mapped its own output) | `pbr/07-tone-curve.wgsl`, `present.wgsl` |
 | Bloom | built 2026-12-22 (the first version was never applied) | `bloom.rs`, `data/lighting/bloom.ron` |
-| HDR display output | none: the swapchain is the first sRGB format offered | `renderer/mod.rs` `surface_caps ... find(\|f\| f.is_srgb())` |
+| HDR display output | on a display in HDR, light up to its own brightest (2026-12-23, [hdr-display.md](hdr-display.md)); elsewhere the first sRGB format offered | `hdr_display.rs`, `data/lighting/hdr_display.ron` |
 | Parallax, displacement | parallax with its own shade within 15 m (2026-12-23, [surface-relief.md](surface-relief.md)); no displacement | `89-surface-relief.wgsl`, `surface_relief.rs` |
 | Depth of field, motion blur | both, off by default, and photo mode (2026-12-23, [camera-blur.md](camera-blur.md)) | `camera_blur.rs`, `photo_mode.rs` |
 | Eyes, teeth, tongue | the generated eyeballs, drawn by the shader with an iris behind a cornea; teeth and tongue are "converted nowhere yet" | [surface-finishes.md](surface-finishes.md); character-animation.md, known limits |
@@ -613,34 +613,12 @@ since 2026-12-22 (hdr-scene-target.md section 8).
 
 ### 6.3 HDR display output
 
-- **The technique**: a 16-bit float swapchain in scRGB on Windows (linear, sRGB primaries, 1.0 = 80
-  nits), the scene tonemapped toward the display's own peak brightness (ITU-R BT.2390's EETF or a
-  hue-preserving curve) instead of toward 1.0, and the interface drawn at the person's SDR reference
-  white (Fry 2017, "High Dynamic Range Color Grading and Display in Frostbite", GDC).
-- **How it fits**: wgpu's DirectX 12 surface offers `Rgba16Float` (it did in wgpu 24 when this was
-  written, and still does in wgpu 30), and Microsoft's documentation
-  (updated 2025-09-19) says a float swap chain is "treated as if it uses the
-  DXGI_COLOR_SPACE_RGB_FULL_G10_NONE_P709 color space", that is scRGB, so no colour-space call is
-  needed. wgpu 30 (since 2026-12-07) also makes the colour space explicit: each surface format lists
-  its colour spaces, `Rgba16Float` with `SurfaceColorSpaces::EXTENDED_SRGB_LINEAR` (scRGB) and
-  `Rgb10a2Unorm` with `BT2100_PQ` (HDR10), and `SurfaceConfiguration::color_space` picks one, which
-  wgpu applies with `SetColorSpace1` (wgpu-hal 30.0.2 `dx12/adapter.rs`). Whether the display is in
-  HDR is not in wgpu 30 (that source calls the display-HDR query "upcoming", wgpu issue #9739), so
-  the display's peak and its HDR state still come from Windows (`IDXGIOutput6::GetDesc1`), the SDR
-  white from `QueryDisplayConfig` ("SDR reference white levels are typically set to around 200 nits",
-  the same page). The present pass does the HDR tonemap; egui draws into its own 8-bit target that the
-  present composites at the SDR white, because egui draws after the present today and would otherwise
-  be written as 80-nit scRGB.
-- **Cost**: the present about 0.05 ms more; the float swapchain about 30 to 45 MB more at 2560 x 1440.
-- **Settings > Image > HDR display** (Off, Automatic; with peak brightness and interface brightness
-  sliders read from Windows): "Uses your display's full brightness range: the sun and lamps can be
-  truly bright while dark corners keep their detail. Needs an HDR display with HDR turned on in
-  Windows." `Memory(["swapchain"])`, `Gpu(["gpu.present"])`.
-- **Hardware notice**: an HDR10 display with Windows HDR on, and (Microsoft's list) "AMD Radeon RX 400
-  series (Polaris), or newer" or an NVIDIA GeForce 10 series or newer, so the RX 580 qualifies. Where
-  Windows reports SDR, the control is greyed with the reason: "Your display, or Windows, is in
-  standard range now. Turn on HDR in Windows' display settings if your display supports it." Never a
-  silent failure.
+**Built 2026-12-23**: [hdr-display.md](hdr-display.md). The plan was a float swapchain in scRGB, the scene shown
+toward the display's own brightest instead of toward 1.0, and the interface at the person's own white (Fry 2017, "High
+Dynamic Range Color Grading and Display in Frostbite", GDC), and that is what was built. Two things came out simpler
+than planned: wgpu 30 itself says whether the display is in HDR, its brightest and its white
+(`Surface::display_hdr_info`), so there is no Windows code of ours; and the ordinary picture is still made beside it,
+so screenshots and recordings did not have to change. It has not been seen on an HDR display yet.
 
 ## 7. Decals
 

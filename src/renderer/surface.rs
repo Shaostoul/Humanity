@@ -128,15 +128,18 @@ impl Renderer {
     /// view of a swapchain texture can be alive (see BUG-077). A no-op when
     /// nothing is pending, which is every frame but the one after a toggle.
     pub fn apply_pending_surface_config(&mut self) {
+        // The display, or what Settings wants of it, may have changed (renderer/hdr_display.rs).
+        let mut again = self.follow_display();
         if let Some(mode) = self.pending_present_mode.take() {
             // Logged so a rig or a crash reader can see that the reconfigure
             // ran (the runtime proof of BUG-077 had to infer it from the
             // config save line; this line makes it direct).
             log::info!("[Surface] present mode {:?} -> {mode:?} (applied before the frame)", self.config.present_mode);
             self.config.present_mode = mode;
-            if let Some(s) = &self.surface {
-                s.configure(&self.device, &self.config);
-            }
+            again = true;
+        }
+        if again {
+            self.configure_surface();
         }
     }
 
@@ -148,9 +151,8 @@ impl Renderer {
         }
         self.config.width = width;
         self.config.height = height;
-        if let Some(s) = &self.surface {
-            s.configure(&self.device, &self.config);
-        }
+        self.fit_hdr_display();
+        self.configure_surface();
         self.end_world_size();
         let (tex, view) = Self::create_depth_texture(&self.device, width, height);
         self.depth_texture = tex;
@@ -168,8 +170,8 @@ impl Renderer {
         self.config.width as f32 / self.config.height as f32
     }
 
-    /// The DISPLAY format: the swapchain's, which egui draws in and the
-    /// present pass writes. Scene pipelines use `scene_format()` instead
+    /// The DISPLAY format: the window's 8-bit picture, which egui draws in and the
+    /// present pass writes (the swapchain itself, but on an HDR display: hdr_display.rs). Scene pipelines use `scene_format()` instead
     /// (scene_target.rs; tests/scene_format_lint.rs).
     pub fn surface_format(&self) -> wgpu::TextureFormat {
         self.config.format // display-format: this is the display format's own accessor
@@ -189,8 +191,11 @@ impl Renderer {
         // UI-only frame: no world pass runs, so the budget numbers stay frozen
         // at the last rendered world frame (resource budgets increment 1).
         self.frame_costs_begin(false);
+        let output = next_texture(self.live_surface()?)?;
+        let view = self.frame_view(&output);
         // The one clear pass, shared with the pages' GPU before the world is built (pages_gpu.rs).
-        super::pages_gpu::acquire_cleared(self.live_surface()?, &self.device, &self.queue, clear_color, self.pass_timer("gpu.clear"))
+        super::pages_gpu::clear(&self.device, &self.queue, &view, clear_color, self.pass_timer("gpu.clear"));
+        Ok((output, view))
     }
 
     /// Acquire surface and clear to black, returning the texture for star + scene rendering.
@@ -205,9 +210,7 @@ impl Renderer {
         let wait_t0 = std::time::Instant::now();
         let output = next_texture(self.live_surface()?)?;
         frame_costs::record_cpu("cpu.present_wait", wait_t0.elapsed());
-        let view = output
-            .texture
-            .create_view(&wgpu::TextureViewDescriptor::default());
+        let view = self.frame_view(&output);
         Ok((output, view))
     }
 
@@ -256,6 +259,25 @@ pub fn kept_instance() -> Option<&'static wgpu::Instance> {
     INSTANCE.get()
 }
 
+/// The adapter the window's device is on, kept because wgpu asks for it to say what the window's display can show
+/// (hdr_display.rs) and gives no way back to it from a device.
+#[cfg(feature = "native")]
+static ADAPTER: std::sync::OnceLock<wgpu::Adapter> = std::sync::OnceLock::new();
+
+/// Keep a clone of the adapter whose device draws the window (pages_gpu.rs).
+#[cfg(feature = "native")]
+pub(super) fn remember_adapter(adapter: &wgpu::Adapter) {
+    let _ = ADAPTER.set(adapter.clone());
+}
+
+/// The adapter kept by [`remember_adapter`]; none in a browser.
+pub fn kept_adapter() -> Option<&'static wgpu::Adapter> {
+    #[cfg(feature = "native")]
+    return ADAPTER.get();
+    #[cfg(not(feature = "native"))]
+    None
+}
+
 /// Keep a clone of the instance for [`Renderer::recreate_surface`], and hand it back to `init`.
 #[cfg(feature = "native")]
 pub(super) fn remember_instance(instance: wgpu::Instance) -> wgpu::Instance {
@@ -296,9 +318,7 @@ impl Renderer {
                 let size = window.inner_size();
                 let (w, h) = (size.width.max(1), size.height.max(1));
                 if (w, h) == (self.config.width, self.config.height) {
-                    if let Some(s) = &self.surface {
-                        s.configure(&self.device, &self.config);
-                    }
+                    self.configure_surface();
                 } else {
                     self.resize(w, h);
                 }

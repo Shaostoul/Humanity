@@ -142,6 +142,16 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     // texture exists: reconfiguring the surface while a
     // frame's swapchain view was alive is what killed the
     // app with vsync off (BUG-077).
+    // What an HDR display is given is decided there too (renderer/hdr_display.rs).
+    let hdr = crate::renderer::scene_target::hdr_display::Choice {
+        on: state.gui_state.prefs.settings.hdr_display,
+        from_display: state.gui_state.prefs.settings.hdr_from_display,
+        peak: state.gui_state.prefs.settings.hdr_peak_nits,
+        white: state.gui_state.prefs.settings.hdr_white_nits,
+    };
+    if let Some(r) = gpu!(state).renderer.world_mut() {
+        r.set_hdr_choice(hdr);
+    }
     gpu!(state).renderer.apply_pending_surface_config();
 
     crate::engine::map_view::frame(state, &f.celestial_objects, &f.celestial_transparent, &f.orbit_lines, &f.all_objects, &f.transparent_objects, &f.overlay_objects, &f.ring_lines); // Maps world layer (engine/map_view.rs)

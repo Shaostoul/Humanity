@@ -24,6 +24,8 @@
 //    a curve of its own any more.
 // 7 (2026-12-23): THE LOOK somebody chose for the picture, on the light just
 //    before the curve. See `looked`.
+// 8 (2026-12-23): HDR DISPLAYS. `fs_bright` shows the same light a second time,
+//    on a display that has room above white. See `shown_on`.
 
 struct PresentParams {
     // x: the dither's code count: 255 for an 8-bit output, 1023 for a 10-bit
@@ -198,13 +200,33 @@ fn dither(v: vec3<f32>, pix: vec2<u32>, levels: f32, srgb: bool) -> vec3<f32> {
     return select(d, srgb_decode(d), srgb);
 }
 
-@fragment
-fn fs_main(@builtin(position) frag: vec4<f32>) -> @location(0) vec4<f32> {
-    // frag.xy is the pixel CENTRE (x + 0.5); truncation gives the pixel's own
+// ── A DISPLAY WITH ROOM ABOVE WHITE (2026-12-23, renderer/hdr_display.rs, docs/design/hdr-display.md) ──
+//
+// Up to white paper in the noon Sun the picture is the one every display shows, so nothing in it
+// changes place or colour. Above that the one tone curve presses everything there is into its last
+// quarter; here it goes on rising as steeply as it did, and bends toward the brightest the display
+// can show, `peak` times white, which nothing quite reaches.
+const BRIGHT_FROM: f32 = 0.8;
+// What the tone curve shows there, and how steeply it rises (hdr_display_tests.rs checks both).
+const BRIGHT_SHOWN: f32 = 0.752307;
+const BRIGHT_RISE: f32 = 0.312463;
+
+// What a display shows for `light`, in shares of white. `peak` 1 or less is an ordinary display.
+fn shown_on(light: vec3<f32>, peak: f32) -> vec3<f32> {
+    let usual = tone_curve(light);
+    let room = peak - BRIGHT_SHOWN;
+    let up = max(light - vec3<f32>(BRIGHT_FROM), vec3<f32>(0.0)) * BRIGHT_RISE;
+    let bright = vec3<f32>(BRIGHT_SHOWN) + up * room / (up + vec3<f32>(max(room, 0.01)));
+    return select(usual, bright, (light > vec3<f32>(BRIGHT_FROM)) & vec3<bool>(peak > 1.0));
+}
+
+// The finished frame's light at a pixel: the scene, the glow, the Sun's glare and the look.
+fn light_at(frag: vec2<f32>) -> vec3<f32> {
+    // frag is the pixel CENTRE (x + 0.5); truncation gives the pixel's own
     // integer coordinate. The scene target and the display target are always
     // the same size (the renderer resizes them together, and an off-screen
     // view's scratch is made at the view's size).
-    let pix = vec2<u32>(frag.xy);
+    let pix = vec2<u32>(frag);
     let texel = textureLoad(scene_tex, vec2<i32>(pix), 0);
     // NaN fails every comparison, so `t == t` is false only for NaN: written as
     // 0 rather than left to the hardware's conversion. Blending can still add
@@ -213,19 +235,33 @@ fn fs_main(@builtin(position) frag: vec4<f32>) -> @location(0) vec4<f32> {
     let known = select(vec4<f32>(0.0), texel, texel == texel);
     var light = light_out(known.rgb);
     if (params.flags.z > 0.0 && textureDimensions(bloom_tex).x > 1u) {
-        let uv = frag.xy / vec2<f32>(textureDimensions(scene_tex));
+        let uv = frag / vec2<f32>(textureDimensions(scene_tex));
         // A share leaves the pixel and the same share of what is round it lands.
         light = mix(light, textureSampleLevel(bloom_tex, bloom_smp, uv, 0.0).rgb, params.flags.z);
     }
     if (glare.view.w > 0.5) {
-        light = light + sun_glare_at(glare, frag.xy / vec2<f32>(textureDimensions(scene_tex))) * textureLoad(sun_vis, vec2<i32>(0, 0), 0).r;
+        light = light + sun_glare_at(glare, frag / vec2<f32>(textureDimensions(scene_tex))) * textureLoad(sun_vis, vec2<i32>(0, 0), 0).r;
     }
     light = as_used_to(light);
-    var shown = tone_curve(looked(light));
+    return looked(light);
+}
+
+@fragment
+fn fs_main(@builtin(position) frag: vec4<f32>) -> @location(0) vec4<f32> {
+    var shown = shown_on(light_at(frag.xy), 1.0);
     if (params.flags.x > 0.5) {
-        shown = dither(shown, pix, params.flags.x, params.flags.y > 0.5);
+        shown = dither(shown, vec2<u32>(frag.xy), params.flags.x, params.flags.y > 0.5);
     }
     // The scene's alpha says how much of a pixel is something other than stars
     // (exposure_meter.wgsl); the picture shown is opaque.
     return vec4<f32>(shown, 1.0);
+}
+
+// x: the display's brightest, in shares of white; y: the number white is written as.
+@group(1) @binding(0) var<uniform> display: vec4<f32>;
+
+// The world on an HDR display: linear light, no code to round to and so no dither.
+@fragment
+fn fs_bright(@builtin(position) frag: vec4<f32>) -> @location(0) vec4<f32> {
+    return vec4<f32>(shown_on(light_at(frag.xy), display.x) * display.y, 1.0);
 }

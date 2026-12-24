@@ -73,6 +73,8 @@
         "gpu.taa": "graphics.pass.taa",
         "vram.taa_history": "graphics.pass.taa_history",
         "vram.render_scale": "graphics.pass.render_scale",
+        "gpu.hdr_display": "graphics.pass.hdr_display",
+        "vram.hdr_display": "graphics.pass.hdr_display_memory",
         "gpu.film_blur": "graphics.pass.film_blur",
         "gpu.film_far": "graphics.pass.film_far",
         "vram.film_blur": "graphics.pass.film_blur_memory",
@@ -190,6 +192,12 @@
         // The near shade (2026-12-23, renderer/near_shade.rs): how far off everything is, the answers and laying them
         // over the picture, all measured. The air below reads the same distances.
         (id: "near_shade", cost: [Gpu(["gpu.view_distance", "gpu.near_shade", "gpu.near_shade_over"]), Memory(["vram.near_shade", "vram.view_distance"])]),
+        // HDR display (2026-12-23, renderer/hdr_display.rs): the world and the menus shown a second time; nothing on any
+        // other display.
+        (id: "hdr_display", cost: [Gpu(["gpu.hdr_display"]), Memory(["vram.hdr_display"])]),
+        (id: "hdr_from_display", cost: [Gpu(["gpu.hdr_display"])]),
+        (id: "hdr_peak_nits", cost: [Gpu(["gpu.hdr_display"])]),
+        (id: "hdr_white_nits", cost: [Gpu(["gpu.hdr_display"])]),
         // What a camera blurs (2026-12-23, renderer/camera_blur.rs): off costs nothing. The two share their memory.
         (id: "picture_look", cost: [Gpu(["gpu.present"])]),
         (id: "depth_of_field", cost: [Gpu(["gpu.depth_of_field"]), Memory(["vram.camera_blur"])]),

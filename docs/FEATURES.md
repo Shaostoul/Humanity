@@ -5315,6 +5315,13 @@ For a computer whose graphics card cannot keep up: the world is drawn smaller th
 - Data: `data/lighting/render_scale.ron` (reloads live)
 - Design: docs/design/render-scale.md
 
+### HDR Displays (2026-12-23)
+On a display with HDR turned on in Windows, the Sun, lamps, fire and their shine are as bright as the display can make them, while the rest of the picture and the menus look as they always did. The brightness comes from Windows, or from two sliders of your own. Settings > Graphics > Image > HDR display, which also says why when it is not in use. Screenshots stay ordinary pictures. Not yet seen on a real HDR display.
+- Native: `src/renderer/hdr_display.rs`. Native only: it is about the 3D picture, which the website does not have.
+- Shaders: `fs_bright` in `assets/shaders/present.wgsl`, `assets/shaders/hdr_display.wgsl`
+- Data: `data/lighting/hdr_display.ron` (reloads live)
+- Design: docs/design/hdr-display.md
+
 ### The Colour Look of the Picture (2026-12-23)
 Finish the picture the way a photographer does: Warm, Cool, Soft, Vivid or Old photograph, as strong as you like, over Natural, which changes nothing and is where everyone starts. Settings > Graphics > Image, and in photo mode's panel. A look is four numbers in a text file, so anyone can add their own and it is in the list at once.
 - Native: `src/renderer/picture_look.rs`. Native only: it finishes the 3D picture, which the website does not have.
