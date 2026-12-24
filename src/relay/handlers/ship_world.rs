@@ -1353,8 +1353,11 @@ mod tests {
             assert!(!places.contains(&p.id), "the quest lists the passage {} as a place to visit", p.id);
         }
         assert_eq!(q["total_rooms"].as_u64(), Some(places.len() as u64), "the quest counts the places it lists");
-        let parts = world.rooms.iter().filter(|r| whole_room(&r.id) != r.id).count();
-        assert_eq!(places.len(), world.rooms.len() - passages.len() - parts, "every room but the passages is a place, once");
+        // Every room but the passages and the streets is a place, a room in several parts once.
+        let ways = [humanity_ship::ship_structure::PASSAGE_PURPOSE, humanity_ship::ring_plots::STREET_PURPOSE];
+        let want: std::collections::BTreeSet<&str> = world.rooms.iter().filter(|r| !ways.contains(&r.room_type.as_str())).map(|r| whole_room(&r.id)).collect();
+        assert_eq!(places.len(), places.iter().collect::<std::collections::BTreeSet<_>>().len(), "each once");
+        assert_eq!(places.iter().map(String::as_str).collect::<std::collections::BTreeSet<_>>(), want, "every room but the ways is a place, once");
         let (got, greeting) = world.quest_step_at(id, room_point(&passages[0], None));
         assert!(got.is_none() && greeting.is_none(), "stepping into {} counted a visit: {got:?}", passages[0].id);
     }

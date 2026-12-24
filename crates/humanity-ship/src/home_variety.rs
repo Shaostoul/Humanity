@@ -602,7 +602,7 @@ mod tests {
     #[test]
     fn every_computer_deals_the_same_and_each_option_its_share() {
         assert_eq!(seed_of(&["a", "b"]), 0xab78_f5ec_a36d_0e2b, "the hash of (a, b) moved");
-        assert_eq!(seed_of(&["steel_ship", "r0-32-0", "garden"]), 0x0ff5_f7f5_13da_8053, "the hash of (steel_ship, r0-32-0, garden) moved");
+        assert_eq!(seed_of(&["steel_ship", "r0-32-0", "garden"]), 0xb2f7_8dd6_92e8_72a5, "the hash of (steel_ship, r0-32-0, garden) moved");
         let r = recipe(&[("kitchen_garden", 2.0), ("market_garden", 1.0), ("orchard", 1.0)]);
         for n in 1..=40usize {
             let ids: Vec<String> = (1..=n).map(|i| format!("p{i}")).collect();

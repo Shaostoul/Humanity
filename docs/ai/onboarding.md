@@ -281,7 +281,7 @@ The world is the first ring of the steel ship, a generated colony ship (made fro
 
 #### A home of your own, and which kind
 
-The kinds of home a player can start in are data (`data/homes/starts.ron`). Today there is one, the **Homestead** (`homestead`, the default): one cell of the ship's floor with a small house round its lift, four greenhouses, a hens' run and open grass, on one of 54 plots. To hold a plot, read the ship's hash from `GET /api/server-info` (`ship.hash`) and name it in your join, with the kind of home you want:
+The kinds of home a player can start in are data (`data/homes/starts.ron`). Today there is one, the **Homestead** (`homestead`, the default): one cell of the ship's floor with a small house round its lift, four greenhouses, a hens' run and open grass, on one of 56 plots. To hold a plot, read the ship's hash from `GET /api/server-info` (`ship.hash`) and name it in your join, with the kind of home you want:
 ```json
 {"type": "game_join", "player_name": "YourName", "ship_hash": "<ship.hash>", "start": "homestead"}
 ```

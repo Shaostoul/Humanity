@@ -131,7 +131,7 @@ const DAY: u64 = 86_400;
 
 /// The card in every state of section 3.9 at once: me (a made-up key) in the shared world on
 /// r0-30-0, friends whose permits stand each way, and permits held each way. Also the snapshot's.
-/// Returns the end dates the words are checked against: (Bo's, Hal's, Ada's r0-32-0, Cal's r0-20-0).
+/// Returns the end dates the words are checked against: (Bo's, Hal's, Ada's r0-32-0, Cal's r0-22-0).
 pub(crate) fn every_row(gs: &mut GuiState) -> (u64, u64, u64, u64) {
     let now = now_s();
     let (bo, hal, ada, cal) = (now + 29 * DAY - 3_600, now - 2 * DAY, now + 29 * DAY - 3_600, now - DAY);
@@ -181,8 +181,8 @@ pub(crate) fn every_row(gs: &mut GuiState) -> (u64, u64, u64, u64) {
     gave(gs, "k-jo", "r0-30-0", &serial(9), now - DAY, now + 6 * DAY, GivenState::Taken);
     store(gs).take_back_permits("k-jo", |_| false);
     store(gs).withdrawal_confirmed(&serial(9));
-    // Max: a permit for r0-28-0, a plot that is no longer mine here.
-    gave(gs, "k-max", "r0-28-0", &serial(10), now - DAY, now + 20 * DAY, GivenState::Taken);
+    // Max: a permit for r0-38-0, a plot that is no longer mine here.
+    gave(gs, "k-max", "r0-38-0", &serial(10), now - DAY, now + 20 * DAY, GivenState::Taken);
     // Ned: blocked, which took back his permit.
     gave(gs, "k-ned", "r0-30-0", &serial(11), now - DAY, now + 20 * DAY, GivenState::Taken);
     store(gs).take_back_permits("k-ned", |_| false);
@@ -193,14 +193,14 @@ pub(crate) fn every_row(gs: &mut GuiState) -> (u64, u64, u64, u64) {
         named(gs, key, name);
     }
     held(gs, "k-ada", "r0-32-0", ada, Some(Verdict::Works));
-    held(gs, "k-ada", "r0-28-0", ada, Some(Verdict::Checking));
-    held(gs, "k-ben", "r0-38-0", ada, Some(Verdict::Refused(Why::PermitNotFromHolder)));
-    held(gs, "k-ben", "r0-24-0", ada, Some(Verdict::Refused(Why::PermitBad)));
-    held(gs, "k-ben", "r0-40-0", ada, Some(Verdict::Refused(Why::PermitTooLong)));
-    held(gs, "k-cal", "r0-22-0", ada, Some(Verdict::Refused(Why::PermitWithdrawn)));
-    held(gs, "k-cal", "r0-20-0", cal, Some(Verdict::Works));
+    held(gs, "k-ada", "r0-38-0", ada, Some(Verdict::Checking));
+    held(gs, "k-ben", "r0-28-0", ada, Some(Verdict::Refused(Why::PermitNotFromHolder)));
+    held(gs, "k-ben", "r0-40-0", ada, Some(Verdict::Refused(Why::PermitBad)));
+    held(gs, "k-ben", "r0-24-0", ada, Some(Verdict::Refused(Why::PermitTooLong)));
+    held(gs, "k-cal", "r0-44-0", ada, Some(Verdict::Refused(Why::PermitWithdrawn)));
+    held(gs, "k-cal", "r0-22-0", cal, Some(Verdict::Works));
     held(gs, "k-cal", "p99", ada, Some(Verdict::Works));
-    gs.build.ship_structure = Some(ship(&["r0-32-0", "r0-30-0", "r0-28-0", "r0-38-0", "r0-24-0", "r0-40-0", "r0-22-0", "r0-20-0", "r0-44-0", "r0-18-0", "r0-46-0", "r0-16-0"]));
+    gs.build.ship_structure = Some(ship(&["r0-32-0", "r0-30-0", "r0-38-0", "r0-28-0", "r0-40-0", "r0-24-0", "r0-44-0", "r0-22-0", "r0-46-0", "r0-20-0", "r0-48-0", "r0-18-0"]));
     (bo, hal, ada, cal)
 }
 
@@ -509,7 +509,7 @@ fn give_asks_first_and_the_confirm_gives() {
 
 /// TAKE BACK ASKS FIRST (amendment A1). Ada gave Bo a permit for r0-30-0 that the server took. A click on
 /// the row's Take back sends nothing and changes nothing; it asks "Take back Bo's household permit
-/// for plot p2? Bo can no longer build there or walk in. What Bo built stays; you can take it
+/// for plot 1 Street 16? Bo can no longer build there or walk in. What Bo built stays; you can take it
 /// down.". Cancel closes the question, still sending nothing. Take back, then the question's Take
 /// back, calls the engine once: exactly one `cert_revoke` naming the permit, one note to Ada's
 /// own devices, the row taken back, and the row says "Taking it back..." until the server confirms.
@@ -527,7 +527,7 @@ fn take_back_asks_first() {
     let now = now_s();
     gave(&mut gs, &bo, "r0-30-0", SERIAL, now - DAY, now + 29 * DAY, GivenState::Taken);
     let state = |gs: &GuiState| gs.chat.dm_store.as_ref().unwrap().permits_given()[0].state.clone();
-    let question = "Take back Bo's household permit for plot p2? Bo can no longer build there or walk in. What Bo built stays; you can take it down.";
+    let question = "Take back Bo's household permit for plot 1 Street 16? Bo can no longer build there or walk in. What Bo built stays; you can take it down.";
 
     click(&ctx, &theme, &mut gs, "Take back");
     let out = home_frame(&ctx, &theme, &mut gs, Vec::new());

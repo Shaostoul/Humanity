@@ -676,7 +676,7 @@ fn the_front_door_is_the_door_of_the_plot_you_were_given() {
         // Each home a start offers opens on a street of its own; the parks across Main Street
         // (2026-12-20, nobody's home) all open on Main Street.
         if Starts::load(&data_dir()).for_plot_kind(&plot.kind).is_some() {
-            opens_on.push(door.opens_on.clone());
+            opens_on.push(format!("{} ({})", door.opens_on, plot.door.zone));
         }
         // A draft for developers (`Start::dev`, 2026-11-13; none ships since the room program's
         // six were deleted on 2026-12-11) has no opening yet: its door is checked above, its quest
@@ -702,6 +702,7 @@ fn the_front_door_is_the_door_of_the_plot_you_were_given() {
         assert_eq!(game.step(), steps, "on plot {}, standing on its own doorstep finishes the step", plot.id);
     }
     let streets: std::collections::BTreeSet<&String> = opens_on.iter().collect();
+    // Two homes face each other over Main Street on one street, each on its own part of it.
     assert_eq!(streets.len(), opens_on.len(), "each home opens on a street's part of its own: {opens_on:?}");
     assert!(opens_on.len() >= 12, "the ring's homes: {opens_on:?}");
 

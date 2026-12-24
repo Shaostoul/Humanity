@@ -2058,7 +2058,7 @@ mod tests {
         assert!(near(ann_gs.spawn, gs), "anyone may wake in General Services: {:?}", ann_gs.spawn);
 
         let bo = respawn("b0b0b0", None, serde_json::json!({ "place": bo_street }));
-        assert_eq!(bo.plot.as_ref().map(|p| p.id.as_str()), Some("r0-30-0"), "Bo is given the second homestead");
+        assert_eq!(bo.plot.as_ref().map(|p| p.id.as_str()), Some("r0-32-251"), "Bo is given the second homestead, across Main Street");
         let pod = world.ship_plots.wake_eye(&bo_street, bo.plot.as_ref().map(|p| p.id.as_str())).expect("his street's pod is Bo's");
         assert!(near(bo.spawn, pod), "Bo wakes at his street's pod: {:?}", bo.spawn);
 

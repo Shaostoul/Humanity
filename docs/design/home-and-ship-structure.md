@@ -122,7 +122,7 @@ Which design and which plot the engine asks for (`src/engine/save_slot.rs`, `hom
    design (`HomeDesign::built_in`), so every neighbour on a server draws the same home.
 
 A guest (no plot on a server) has the home **put away** (`put_home_away`) at `HOME_AWAY_ORIGIN`,
-(-1000, -200, 0) ship metres, off the plan and out of view, with everything it holds carried along.
+(-1500, -200, 0) ship metres (x -1000 until 2026-12-23, when the homes came to fill the ring), off the plan and out of view, with everything it holds carried along.
 Whatever moves the home (put away, brought back, another plot), the vehicles parked on its berth go
 with it, though the berth is on the street outside the plot's box (`home_plot.rs`
 `carry_berth_vehicles`, and `carry_saved_berth` for a loaded save; BUG-578).

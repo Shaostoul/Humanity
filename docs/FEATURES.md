@@ -4232,7 +4232,7 @@ ring on both sides, the glass roof's panes letting the sky and the sun through, 
   ring's air to be lost for real (docs/design/ship-life-support.md, section 13.9, rung 3).
   Rules held by crates/humanity-ship/src/refuge_tests.rs.
 - **The ship's places** (crates/humanity-ship/src/ring_plots.rs): the homestead plots people can live on, every
-  even row's beside Main Street on both its sides (54 on the steel ship since 2026-12-23, twelve until then;
+  even row's beside Main Street on both its sides (56 on the steel ship since 2026-12-23, twelve until then;
   data/ship/homes.ron names the columns), each with its street (the path round the ring) and
   front walk. A plot is named by its cell, `r0-32-0`, and a person reads its address, "1 Street 17"
   (crates/humanity-ship/src/home_cells.rs). The nearest few to your home and to the ring's middle stand whole; the rest are
@@ -5877,7 +5877,7 @@ Saving the home's design (`data/homes/<kind>.ron`), the generated ship's shared 
 - Dev: `scripts/mcp-server.js` (never closes a watched game), the MCP tool `game_reload_data` (the home's sentence beside the registries')
 
 ### Homes on the ship: plots (increment 1a of docs/design/ship-homes-and-logistics.md, v0.1442.0)
-**Since 2026-12-18** (ship generator goal 3, on the operator's "Yes, delete them") the plots are the generated colony module's: twelve homestead plots, p1 to p12 (54 since 2026-12-23, each named by its cell: "The ship's places" above), on its first ring beside the shared places (`crates/humanity-ship/src/ring_plots.rs`, `data/ship/shared_places.ron`, docs/design/home-grid.md). The seed ship file below is deleted with its Commons, First Street, districts and cabin plots; this entry records the increment as it was built.
+**Since 2026-12-18** (ship generator goal 3, on the operator's "Yes, delete them") the plots are the generated colony module's: twelve homestead plots, p1 to p12 (56 since 2026-12-23, each named by its cell: "The ship's places" above), on its first ring beside the shared places (`crates/humanity-ship/src/ring_plots.rs`, `data/ship/shared_places.ron`, docs/design/home-grid.md). The seed ship file below is deleted with its Commons, First Street, districts and cabin plots; this entry records the increment as it was built.
 The ship and the home are separate files: `data/blueprints/ship_structure.ron` (removed)
 holds the Commons, street-1, the corridors, 13 districts and a `plots` list
 (twelve homesteads since 2026-10-04: p1 on the Commons and p2 to p12 down the

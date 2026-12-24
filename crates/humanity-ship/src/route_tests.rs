@@ -108,7 +108,7 @@ fn a_walk_into_a_walled_place_goes_round_what_stands_in_it() {
 /// node.
 ///
 /// Seen red 2026-12-22 with a neighbour's lifts let in: "the ways keep out of a neighbour's pod:
-/// ["zone:pod-r0-30-0", "zone:pod-r0-28-0", ...]".
+/// ["zone:pod-r0-30-0", "zone:pod-r0-38-0", ...]".
 #[test]
 fn your_homes_lift_takes_a_route_down_to_your_pod() {
     let ship = shipped();

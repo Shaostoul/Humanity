@@ -213,7 +213,7 @@ mod tests {
     /// Halfway between the player's own r0-32-0 and r0-30-0 along the row, level with r0-30-0's middle round the
     /// floor (since 2026-12-19, when a row pair grew to 74 m and the plots stand one a pair): r0-30-0 and
     /// r0-32-0 each about 57 m off (r0-32-0 inside the range, so its being left out is the own-plot rule, not
-    /// the distance), r0-24-0 about 205 m. From 2026-12-18 it stood in the middle of r0-30-0's own street,
+    /// the distance), r0-40-0 about 205 m. From 2026-12-18 it stood in the middle of r0-30-0's own street,
     /// where r0-32-0 is now 108 m off, past the range; on the seed ship in First Street at (70, 1.7, 150).
     fn eye_of(ship: &ShipStructure) -> Vec3 {
         let plot = |id: &str| ship.plots.iter().find(|p| p.id == id).unwrap_or_else(|| panic!("the ship has {id}"));
@@ -230,8 +230,8 @@ mod tests {
     /// A NEIGHBOUR'S ROOM IS LIT WITHIN RANGE AND DARK BEYOND IT. From the street beside r0-30-0 (the
     /// player's home on r0-32-0), r0-30-0's rooms are in the room table, and those with a lamp read lit at
     /// night (no sky, no sun: their lamps alone, through the ambient colour), never black, and at
-    /// least four of them brightly (over 0.01); r0-24-0, about 97 m away
-    /// down the row (r0-38-0, 148 m down First Street, on the seed ship), is past the range and has no
+    /// least four of them brightly (over 0.01); r0-40-0, about 97 m away
+    /// down the row (r0-28-0, 148 m down First Street, on the seed ship), is past the range and has no
     /// room, so it keeps the old floor; the player's own plot, within the range, is never a
     /// neighbour; the budget holds.
     ///
@@ -265,10 +265,10 @@ mod tests {
             lit += usize::from(amb.max_element() > 0.01);
         }
         assert!(lit >= 4, "{lit} of r0-30-0's rooms are lit brightly by their lamps at night");
-        let p5 = plot("r0-24-0");
+        let p5 = plot("r0-40-0");
         let far = plot_distance(eye, &p5);
-        assert!(far > LIT_RANGE_M + LIT_SLACK_M, "r0-24-0 stands past the range ({far} m)");
-        assert!(nl.boxes.iter().all(|b| !in_plot(b, &p5)), "r0-24-0, {far:.0} m away, is lit beyond the range");
+        assert!(far > LIT_RANGE_M + LIT_SLACK_M, "r0-40-0 stands past the range ({far} m)");
+        assert!(nl.boxes.iter().all(|b| !in_plot(b, &p5)), "r0-40-0, {far:.0} m away, is lit beyond the range");
         assert!(plot_distance(eye, &plot("r0-32-0")) < LIT_RANGE_M, "the player's own plot stands within the range");
         assert!(!nl.plots.iter().any(|p| p == "r0-32-0"), "the player's own plot is lit as a neighbour's");
         assert!(nl.boxes.len() <= MAX_NEIGHBOUR_ROOMS, "{} rooms, over the budget", nl.boxes.len());

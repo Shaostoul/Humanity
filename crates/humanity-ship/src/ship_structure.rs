@@ -641,14 +641,15 @@ pub struct HomeAssembly {
 }
 
 /// Where a guest's home is kept while it is put away (`ShipStructure::put_home_away`), ship
-/// metres: a kilometre off the ship's plan and 200 m below its deck, a footprint nothing of the
+/// metres: 275 m past the ring's glass end and 200 m below its deck, a footprint nothing of the
 /// ship shares (the carry that moves what a home holds tests x and z only, home_plot.rs
 /// `over_plot`), and out of every view from aboard. The home and what it holds (its machines,
 /// animals, plants, built pieces and parked vehicles) are moved there with the same carry a
 /// relay's welcome uses to move a home between plots, so nothing of it is lost or reset, and
-/// they come back the same way. 1.02 km from the origin, inside the 2 km where f32 still
+/// they come back the same way. It stood at x -1000 until 2026-12-23, when the homes and streets came to
+/// fill the ring from x -1191 to 1480 and one of them, Street 3, shared its footprint. 1.5 km from the origin, inside the 2 km where f32 still
 /// resolves a tenth of a millimetre (section 2.2 of the design).
-pub const HOME_AWAY_ORIGIN: (f32, f32, f32) = (-1000.0, -200.0, 0.0);
+pub const HOME_AWAY_ORIGIN: (f32, f32, f32) = (-1500.0, -200.0, 0.0);
 
 /// A box a corridor can end at: a zone, or a plot standing in for the home it will hold.
 #[derive(Debug, Clone, Copy)]
@@ -823,7 +824,7 @@ pub struct ShipStructure {
 /// derives exist only so the field can sit on a serialisable struct.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct OpenPlots {
-    /// The plots by their ship-file id (`r0-28-0`), each walkable: its street or Commons wall open at
+    /// The plots by their ship-file id (`r0-38-0`), each walkable: its street or Commons wall open at
     /// its corridor, its corridor and home walls solid to walk against, its doors opening for
     /// this player.
     pub plots: std::collections::BTreeSet<String>,
@@ -3495,7 +3496,7 @@ mod tests {
     /// Moving a home's plot by (dx, 0, dz) moves every room, collision segment, machine and the
     /// spawn by exactly that, and nothing of the home stays behind (increment 1a,
     /// docs/design/ship-homes-and-logistics.md section 7). Two moves, on the ring (2026-12-18): the
-    /// next plot along the axis, r0-30-0, and the last, r0-16-0, each a cell of its own pair with its own
+    /// next plot along the axis, r0-30-0, and the one at the glass end, r0-0-0, each a cell of its own pair with its own
     /// street.
     ///
     /// SEEN RED FIRST, on the code and data from before the split, with "move the plot" meaning
@@ -3516,7 +3517,7 @@ mod tests {
         // On the ring every home is a cell along the axis from r0-32-0, on this side of Main Street or across it,
         // all at one height.
         let (file, _) = shipped_files();
-        for id in ["r0-30-0", "r0-16-0", "r0-32-251"] {
+        for id in ["r0-30-0", "r0-0-0", "r0-32-251"] {
             let (p1, p) = (file.plots[0].origin, file.plots.iter().find(|p| p.id == id).expect("the plot").origin);
             let there = ShipStructure::load_and_assemble_shipped(&data_dir(), Some(id)).unwrap_or_else(|e| panic!("the homestead assembles at {id}: {e}"));
             let failures = not_moved_by(&before, &home_parts(&there), p.0 - p1.0, p.2 - p1.2);
@@ -3557,20 +3558,20 @@ mod tests {
     /// over the home; with the home on the block, every child was drawn inside it. A plot beside
     /// them stays a neighbour either way, and while the home is put away every plot is one. Seen
     /// red 2026-10-04 on c98c5465b (only the own plot left out): "on the cabin c1, its block is
-    /// drawn as a neighbour: [\"block\", \"g1\", \"r0-44-0\"]".
+    /// drawn as a neighbour: [\"block\", \"g1\", \"r0-46-0\"]".
     #[test]
     fn a_child_plots_parent_is_not_drawn_over_the_home() {
         let child = Plot { parent: Some("block".into()), ..plot("c1", 30.0, 5.0, 32.5) };
         let grandchild = Plot { parent: Some("c1".into()), ..plot("g1", 31.0, 2.0, 32.0) };
-        let mut ship = overlap_fixture(vec![plot("block", 30.0, 20.0, 40.0), child, grandchild, plot("r0-44-0", 60.0, 10.0, 65.0)], vec![]);
+        let mut ship = overlap_fixture(vec![plot("block", 30.0, 20.0, 40.0), child, grandchild, plot("r0-46-0", 60.0, 10.0, 65.0)], vec![]);
         let on = |ship: &mut ShipStructure, id: &str| {
             ship.home = Some(HomeAssembly { plot: id.into(), kind: "test".into(), door: (10.0, 2.5), trunk: (0.0, 0.0), away: false, berth: None, spots: Vec::new() });
             ship.neighbour_plots().map(|p| p.id.clone()).collect::<Vec<_>>()
         };
-        assert_eq!(on(&mut ship, "c1"), ["r0-44-0"], "on the cabin c1, its block is drawn as a neighbour: {:?}", on(&mut ship, "c1"));
-        assert_eq!(on(&mut ship, "block"), ["r0-44-0"], "on the block, its cabins are drawn inside it");
-        assert_eq!(on(&mut ship, "g1"), ["r0-44-0"], "every ancestor, not only the parent");
-        assert_eq!(on(&mut ship, "r0-44-0"), ["block", "c1", "g1"], "a plot beside them sees them all");
+        assert_eq!(on(&mut ship, "c1"), ["r0-46-0"], "on the cabin c1, its block is drawn as a neighbour: {:?}", on(&mut ship, "c1"));
+        assert_eq!(on(&mut ship, "block"), ["r0-46-0"], "on the block, its cabins are drawn inside it");
+        assert_eq!(on(&mut ship, "g1"), ["r0-46-0"], "every ancestor, not only the parent");
+        assert_eq!(on(&mut ship, "r0-46-0"), ["block", "c1", "g1"], "a plot beside them sees them all");
         ship.home.as_mut().unwrap().away = true;
         assert_eq!(ship.neighbour_plots().count(), 4, "a home put away: every plot is a neighbour's");
     }
@@ -3620,10 +3621,10 @@ mod tests {
     fn assembly_refuses_what_does_not_fit_and_splits_back_into_its_files() {
         let (ship, design) = shipped_files();
         assert!(ship.zone_index(HOME_ZONE_ID).is_none(), "the ship file holds no home");
-        // r0-32-0 to r0-16-0, the cells of the ring nearest halfway along (2026-12-18, ring_plots.rs), and
-        // the four parks across Main Street from them (2026-12-20).
+        // Every even row's cell on both sides of Main Street (2026-12-23, home_cells.rs), and the four parks and two
+        // commons across it (2026-12-20).
         let homes: Vec<&str> = ship.plots.iter().filter(|p| crate::ring_plots::shared_cell_plot(&p.id).is_none()).map(|p| p.id.as_str()).collect();
-        assert_eq!((homes.len(), ship.plots.len() - homes.len()), (12, 4), "r0-32-0 to r0-16-0 and four parks");
+        assert_eq!((homes.len(), ship.plots.len() - homes.len()), (56, 6), "the homes, and the parks and commons");
         assert_eq!(ship.default_plot_id().as_deref(), Some("r0-32-0"));
         let refuse = |s: ShipStructure, d: HomeDesign, plot: &str, frag: &str| {
             let e = s.assemble(d, plot).expect_err(frag);
@@ -3741,18 +3742,18 @@ mod tests {
     /// that kind, else the first plot of that kind, else none.
     ///
     /// Seen red 2026-10-12 with the default plot skipped (always the first of the kind): "the
-    /// default plot, when it is a cabin" failed (r0-28-0 for r0-24-0).
+    /// default plot, when it is a cabin" failed (r0-38-0 for r0-40-0).
     #[test]
     fn the_default_plot_of_a_kind_is_the_default_when_it_is_that_kind() {
         let mut ship = ShipStructure::load_ship_file(&data_dir()).expect("the ship file loads");
         assert_eq!(ship.default_plot_of_kind("homestead").as_deref(), Some("r0-32-0"), "the shipped default plot");
         assert_eq!(ship.default_plot_of_kind("palace"), None, "no plot of that kind");
-        for id in ["r0-28-0", "r0-24-0"] {
+        for id in ["r0-38-0", "r0-40-0"] {
             ship.plots.iter_mut().find(|p| p.id == id).expect("the plot").kind = "cabin".into();
         }
-        assert_eq!(ship.default_plot_of_kind("cabin").as_deref(), Some("r0-28-0"), "the first cabin plot");
-        ship.default_plot = Some("r0-24-0".into());
-        assert_eq!(ship.default_plot_of_kind("cabin").as_deref(), Some("r0-24-0"), "the default plot, when it is a cabin");
+        assert_eq!(ship.default_plot_of_kind("cabin").as_deref(), Some("r0-38-0"), "the first cabin plot");
+        ship.default_plot = Some("r0-40-0".into());
+        assert_eq!(ship.default_plot_of_kind("cabin").as_deref(), Some("r0-40-0"), "the default plot, when it is a cabin");
         assert_eq!(ship.default_plot_of_kind("homestead").as_deref(), Some("r0-32-0"), "the first homestead, the default being a cabin");
     }
 
@@ -3938,7 +3939,7 @@ mod plot_handout_tests {
     /// Seen red 2026-10-12 on the ship without the South Commons (its zone and corridor taken out
     /// of the loaded file): "over five minutes from the nearest mess hall: p5 5.0 min (423 m), p6
     /// 6.2 min (522 m), p7 7.4 min (621 m), p8 8.6 min (720 m), p9 9.7 min (819 m), p10 10.9 min
-    /// (918 m), p11 12.1 min (1017 m), p12 13.3 min (1116 m)". With it the farthest is r0-24-0, 4.6
+    /// (918 m), p11 12.1 min (1017 m), p12 13.3 min (1116 m)". With it the farthest was r0-40-0, 4.6
     /// minutes (386 m) from the South Commons.
     #[test]
     fn every_home_reaches_a_mess_hall_in_time() {

@@ -2259,9 +2259,9 @@ mod tests {
             WelcomeHome::Stay { stand_at: Some(at), .. } => outside_p2(at, "held deep in r0-30-0, an arrival on our own plot"),
             other => panic!("{other:?}"),
         }
-        let w = welcome_at(Some("r0-28-0"), &ship.ship_hash(), Some(deep_p2.into()));
+        let w = welcome_at(Some("r0-38-0"), &ship.ship_hash(), Some(deep_p2.into()));
         match plan_welcome(Some(&ship), &w, &arriving(p1_door())) {
-            WelcomeHome::Move { stand_at, .. } => outside_p2(stand_at, "held deep in r0-30-0, a move to r0-28-0"),
+            WelcomeHome::Move { stand_at, .. } => outside_p2(stand_at, "held deep in r0-30-0, a move to r0-38-0"),
             other => panic!("{other:?}"),
         }
         // A park is a plot in the ship's file and everyone's to stand in (2026-12-22): held on its
@@ -3117,10 +3117,10 @@ mod tests {
         let onto = home_back_from_away(&away, place.as_ref()).unwrap().unwrap();
         assert_eq!(onto.home_plot().map(|p| p.id.as_str()), Some("r0-30-0"), "onto the plot the live save stands on");
         // A plot of another kind: a cabin plot (c2) until the cabins went with the seed ship on
-        // 2026-12-18; since then r0-28-0 made one by hand.
+        // 2026-12-18; since then r0-38-0 made one by hand.
         let mut mixed = away.clone();
-        mixed.plots.iter_mut().find(|p| p.id == "r0-28-0").unwrap().kind = crate::engine::save_slot::second_kind::KIND.into();
-        let other = crate::engine::save_slot::place_on(Some(&mixed), "r0-28-0");
+        mixed.plots.iter_mut().find(|p| p.id == "r0-38-0").unwrap().kind = crate::engine::save_slot::second_kind::KIND.into();
+        let other = crate::engine::save_slot::place_on(Some(&mixed), "r0-38-0");
         let back = home_back_from_away(&mixed, other.as_ref()).unwrap().unwrap();
         assert_eq!(back.home_plot().map(|p| p.id.as_str()), Some("r0-32-0"), "a homestead never comes back onto a plot of another kind");
         assert!(!onto.home_is_away());

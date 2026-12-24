@@ -600,7 +600,7 @@ mod tests {
 
     /// How many homes the steel ship's level ground holds: the even rows of the two columns beside Main
     /// Street, less the shared places, the pasture and the crossing stairs.
-    const HOMES: usize = 54;
+    const HOMES: usize = 56;
 
     fn data_dir() -> std::path::PathBuf {
         Path::new(env!("HUMANITY_REPO_ROOT")).join("data")
@@ -665,7 +665,7 @@ mod tests {
         let homes: Vec<&Plot> = ship.plots.iter().filter(|p| p.kind == PLOT_KIND).collect();
         assert_eq!(homes.len(), HOMES);
         let across = homes.iter().filter(|p| PlotKey::of(&p.id).is_some_and(|k| k.col != 0)).count();
-        assert_eq!((homes.len() - across, across), (29, 25), "the homes on each side of Main Street");
+        assert_eq!((homes.len() - across, across), (30, 26), "the homes on each side of Main Street");
         let y = ship.plots[0].origin.1;
         let design = HomeDesign::built_in(PLOT_KIND).expect("the homestead is built in");
         for p in homes {
@@ -937,7 +937,7 @@ mod tests {
     /// its vehicles in the near half of its street (`HomeDesign::berth`, BUG-578). Every drawn
     /// homestead's berth, measured against every column's footprint on the floor, ship metres:
     /// the berth must stand clear of them all. Seen red 2026-12-21 with the columns every 21 m round:
-    /// "4 homestead berths under the roof's columns", r0-30-0's, r0-28-0's, r0-22-0's and r0-16-0's (the homes whose
+    /// "4 homestead berths under the roof's columns", r0-30-0's, r0-38-0's, r0-44-0's and r0-18-0's (the homes whose
     /// street is a valley street), each 1.5 m along and 0.5 m round under a column. So the columns
     /// keep out of gen_rules.ron's `roof_column_clear_m` (sizing::round_columns).
     #[test]
