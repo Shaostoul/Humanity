@@ -113,7 +113,7 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, band: &[Pos2
     // Its hint is the warning's sentence itself; while the warning is open under it, the hint would
     // only say it again over it.
     let (at, pivot) = corners::hint_spot(&ctx, theme, rect);
-    let resp = if was_open { resp } else { resp.called(t("wip.label")).known_as(t("wip.badge")).hint_at(at, pivot, "wip.badge_hint") };
+    let resp = if was_open { resp } else { resp.called(t("wip.label")).known_as(t("wip.badge")).hint_at(at, pivot, theme.tint(theme.warning(), theme.warning()), "wip.badge_hint") };
     paint(ui.painter(), theme, band, rect, resp.hovered() || was_open, resp.has_focus());
     let mut open = was_open;
     if resp.clicked() {

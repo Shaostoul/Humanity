@@ -115,7 +115,8 @@ fn arrow_band(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, band: &[Po
     let r = corners::band_rect(band);
     let (can, resp, hint) = em::arrow_area(ui, state, r, back);
     let (at, pivot) = corners::hint_spot(ui.ctx(), theme, r);
-    let resp = resp.pictured(if back { "arrow-left" } else { "arrow-right" }).hint_at(at, pivot, hint);
+    let tint = theme.tint(ground, corners::band_colour(theme, crate::gui::navigation::Corner::TopLeft));
+    let resp = resp.pictured(if back { "arrow-left" } else { "arrow-right" }).hint_at(at, pivot, tint, hint);
     let ink = theme.realm_ink_on(ground);
     let p = ui.painter();
     p.add(corners::band_shape(theme, band, ground, can && (resp.hovered() || resp.has_focus())));

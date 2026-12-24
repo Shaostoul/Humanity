@@ -3475,12 +3475,13 @@ stuff. Like how in the game world tab reveal interactable GUI elements." Held, e
 shows its name and what it does beside it, and what stands in the bars is a list for each corner: picture, name, what it
 does; Life's under the top bar in the middle, the others at the window's side at the tip of their column (the operator,
 2026-12-24: "The bottom left of the tooltip is the tip of the green arrow. Do the same for blue and gray. Keep red top
-middle."). Let go, they are gone. A quick press still moves the keyboard and shows nothing. In the app it is the game's
+middle."). Let go, they are gone. Each is in its button's own colour, as a corner's tooltip under the pointer
+is ("Color code the tooltips to its button."; 13.34). A quick press still moves the keyboard and shows nothing. In the app it is the game's
 reveal key (Settings > Controls, "Reveal labels (hold)"); how long it is held is `names_after_ms` in
 `data/gui/navigation.json`.
 - Native: `src/gui/widgets/hint/all.rs`, `src/gui/widgets/hint.rs` (`Face::line`), tests
-  `src/gui/pages/menu/corners_names_tests.rs`
-- Web: `web/shared/shell.js` (`namesShow`), tests `scripts/tests/tab-names-web.test.js`
+  `src/gui/pages/menu/corners_names_tests.rs`, `corners_tint_tests.rs`
+- Web: `web/shared/shell.js` (`namesShow`, `tipColours`), tests `scripts/tests/tab-names-web.test.js`
 
 ### Pop-up notices from under the bell (2026-12-23)
 A short line that says something happened ("Theme saved", "Could not reach the server"), gone by itself: 2.6

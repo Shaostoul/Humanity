@@ -41,6 +41,7 @@
 
 use egui::{Id, Response, Ui};
 
+use crate::gui::theme::Tint;
 use crate::gui::HintDisplay;
 
 pub mod all;
@@ -96,7 +97,7 @@ pub trait Hint {
     fn hint_dyn_below(self, y: f32, key: &str) -> Response;
     /// `hint_dyn`, at once and on one line, its `pivot` corner or side at the point `at`: for the
     /// four corners of the window and the icons down its sides ([`line`]).
-    fn hint_at(self, at: egui::Pos2, pivot: egui::Align2, key: &str) -> Response;
+    fn hint_at(self, at: egui::Pos2, pivot: egui::Align2, tint: Tint, key: &str) -> Response;
 }
 
 impl Hint for Response {
@@ -138,8 +139,8 @@ impl Hint for Response {
         show_words(below(&self, y), humanity_core::i18n::t_dyn(key));
         self
     }
-    fn hint_at(self, at: egui::Pos2, pivot: egui::Align2, key: &str) -> Response {
-        line(&self, at, pivot, humanity_core::i18n::t_dyn(key));
+    fn hint_at(self, at: egui::Pos2, pivot: egui::Align2, tint: Tint, key: &str) -> Response {
+        line(&self, at, pivot, tint, humanity_core::i18n::t_dyn(key));
         self
     }
 }
@@ -153,10 +154,9 @@ const LINE_PAD: f32 = 6.0;
 /// The widest a line's description gets before it wraps, in points and as a share of the window.
 const LINE_WIDEST: f32 = 880.0;
 const LINE_SHARE: f32 = 0.45;
-/// The name over what the control does: a size up, and what follows a shade quieter (the share of the
-/// way to the line's ground), so the name is read first (the website's line: 15 points over 13).
+/// The name over what the control does: a size up, and what follows a shade quieter ([`Tint::quiet`]), so
+/// the name is read first (the website's line: 15 points over 13).
 const LINE_NAME: f32 = 1.15;
-const LINE_QUIET: f32 = 0.22;
 
 /// Whose hint the line shows, in which pass, under the pointer or for the keyboard, and whether a press
 /// has shut it (until the pointer leaves).
@@ -173,10 +173,11 @@ struct Shown {
 /// bold when it was `called`, and what it does after it, as if the icon's own row went on into the page.
 /// With the `pivot` on the right (an icon at the window's right side) it runs leftward, the name still
 /// next to its icon. It is there the moment the pointer is on the control, or the keyboard, and gone the
-/// moment it leaves; one line at a time, the pointer's first; a press shuts it. Painted
+/// moment it leaves; one line at a time, the pointer's first; a press shuts it. It is in its button's own
+/// colours (`tint`; 13.34, the operator, 2026-12-24: "Color code the tooltips to its button."). Painted
 /// (`painted_card`), so it takes no click from what is under it. While Tab is held, every control's
 /// shows at once ([`all`]).
-fn line(resp: &Response, at: egui::Pos2, pivot: egui::Align2, words: &str) {
+fn line(resp: &Response, at: egui::Pos2, pivot: egui::Align2, tint: Tint, words: &str) {
     let ctx = &resp.ctx;
     let name = name_of(resp);
     let all = all::on(ctx);
@@ -187,7 +188,7 @@ fn line(resp: &Response, at: egui::Pos2, pivot: egui::Align2, words: &str) {
         ctx.accesskit_node_builder(resp.id, |node| node.set_description(words));
     }
     if all {
-        all::tell(resp, at, pivot, name, words);
+        all::tell(resp, at, pivot, tint, name, words);
         return;
     }
     // A disabled control is never "hovered" to egui; what it would do is worth saying all the same.
@@ -206,26 +207,25 @@ fn line(resp: &Response, at: egui::Pos2, pivot: egui::Align2, words: &str) {
     if shut {
         return;
     }
-    Face::of(ctx).line(ctx, key, LineOf { at, pivot, tall: resp.rect.height(), name: name.as_deref(), words }, None);
+    Face::of(ctx).line(ctx, key, LineOf { at, pivot, tint, tall: resp.rect.height(), name: name.as_deref(), words }, None);
 }
 
-/// One control's line: where it opens and which of its corners or sides stands there, how tall its
-/// button is, and what it says.
+/// One control's line: where it opens and which of its corners or sides stands there, its button's
+/// colours, how tall that button is, and what it says.
 struct LineOf<'a> {
     at: egui::Pos2,
     pivot: egui::Align2,
+    tint: Tint,
     tall: f32,
     name: Option<&'a str>,
     words: &'a str,
 }
 
-/// How a line looks: its card, its words' font and the name's, and their inks.
+/// How a line looks but for its colours ([`Tint`]): its card, its words' font and the name's.
 struct Face {
     frame: egui::Frame,
     font: egui::FontId,
     big: egui::FontId,
-    strong: egui::Color32,
-    ink: egui::Color32,
 }
 
 impl Face {
@@ -235,24 +235,27 @@ impl Face {
         Face {
             frame: egui::Frame::popup(&style).inner_margin(egui::Margin::symmetric(LINE_GAP as i8, LINE_PAD as i8)),
             big: egui::FontId::new(font.size * LINE_NAME, font.family.clone()),
-            strong: style.visuals.strong_text_color(),
-            ink: style.visuals.text_color().lerp_to_gamma(style.visuals.window_fill, LINE_QUIET),
             font,
         }
     }
 
-    /// A name laid out, and how wide it is painted in bold.
-    fn name(&self, ctx: &egui::Context, name: &str) -> std::sync::Arc<egui::Galley> {
-        ctx.fonts_mut(|f| f.layout_no_wrap(name.to_string(), self.big.clone(), self.strong))
+    /// The card in a button's colours.
+    fn card(&self, tint: Tint) -> egui::Frame {
+        self.frame.fill(tint.ground).stroke(egui::Stroke::new(self.frame.stroke.width, tint.edge))
+    }
+
+    /// A name laid out in `ink`, and how wide it is painted in bold.
+    fn name(&self, ctx: &egui::Context, name: &str, ink: egui::Color32) -> std::sync::Arc<egui::Galley> {
+        ctx.fonts_mut(|f| f.layout_no_wrap(name.to_string(), self.big.clone(), ink))
     }
     fn bold_width(&self, name: &egui::Galley) -> f32 {
         name.size().x + (self.big.size * BOLD).max(1.0)
     }
 
-    /// What a control does, `wide` at most, on `rows` rows at most ("…" past them). `right`: its rows end
-    /// level at the right, and it is painted by its right end.
-    fn words(&self, ctx: &egui::Context, words: &str, wide: f32, rows: usize, right: bool) -> std::sync::Arc<egui::Galley> {
-        let mut job = egui::text::LayoutJob::simple(words.to_string(), self.font.clone(), self.ink, wide);
+    /// What a control does in `ink`, `wide` at most, on `rows` rows at most ("…" past them). `right`: its rows
+    /// end level at the right, and it is painted by its right end.
+    fn words(&self, ctx: &egui::Context, words: &str, ink: egui::Color32, wide: f32, rows: usize, right: bool) -> std::sync::Arc<egui::Galley> {
+        let mut job = egui::text::LayoutJob::simple(words.to_string(), self.font.clone(), ink, wide);
         job.wrap.max_rows = rows;
         if right {
             job.halign = egui::Align::RIGHT;
@@ -264,10 +267,11 @@ impl Face {
     /// more rows than its button is tall (every line at once, [`all`]); by itself it has the room it needs.
     fn line(&self, ctx: &egui::Context, key: Id, of: LineOf, within: Option<f32>) -> egui::Rect {
         use super::painted_card::{PaintedCard, Place};
-        let mut frame = self.frame;
+        let tint = of.tint;
+        let mut frame = self.card(tint);
         let edge = frame.stroke.width;
         let right = of.pivot.x() == egui::Align::RIGHT;
-        let name = of.name.map(|n| self.name(ctx, n));
+        let name = of.name.map(|n| self.name(ctx, n, tint.ink));
         let bold = name.as_ref().map_or(0.0, |g| self.bold_width(g));
         let gap = if name.is_some() && !of.words.is_empty() { LINE_GAP } else { 0.0 };
         let (widest, rows) = match within {
@@ -277,7 +281,7 @@ impl Face {
             }
             None => (LINE_WIDEST.min(ctx.content_rect().width() * LINE_SHARE), usize::MAX),
         };
-        let words = (!of.words.is_empty()).then(|| self.words(ctx, of.words, widest, rows, right));
+        let words = (!of.words.is_empty()).then(|| self.words(ctx, of.words, tint.quiet, widest, rows, right));
         let said = words.as_ref().map_or(0.0, |g| g.size().x);
         let text = name.iter().chain(&words).map(|g| g.size().y).fold(0.0, f32::max);
         if within.is_some() {
@@ -294,17 +298,17 @@ impl Face {
             let round = frame.corner_radius;
             frame.corner_radius = if right { egui::CornerRadius { ne: 0, se: 0, ..round } } else { egui::CornerRadius { nw: 0, sw: 0, ..round } };
         }
-        let (size, strong, ink) = (self.big.size, self.strong, self.ink);
+        let size = self.big.size;
         PaintedCard::new(frame)
             .block(egui::vec2(bold + gap + said, text.max(least)), move |p, r| {
                 let y = |g: &egui::Galley| r.center().y - g.size().y * 0.5;
                 if let Some(g) = name {
                     let x = if right { r.right() - bold } else { r.left() };
-                    paint_bold(p, egui::pos2(x, y(&g)), g, size, strong);
+                    paint_bold(p, egui::pos2(x, y(&g)), g, size, tint.ink);
                 }
                 if let Some(g) = words {
                     let x = if right { r.left() + said } else { r.left() + bold + gap };
-                    p.galley(egui::pos2(x, y(&g)), g, ink);
+                    p.galley(egui::pos2(x, y(&g)), g, tint.quiet);
                 }
             })
             .paint(ctx, key, crate::gui::layers::Layer::Tooltip, Place::At(of.at, of.pivot))

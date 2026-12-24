@@ -42,7 +42,9 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, band: &[Pos2
     let rect = corners::band_rect(band);
     let (at, pivot) = corners::hint_spot(ui.ctx(), theme, rect);
     let name = t("realm.door_label");
-    let resp = em::named(ui.interact(rect, Id::unique(DOOR_ID), Sense::click()), true, None, name).called(name).pictured("door").hint_at(at, pivot, "realm.door_hint");
+    let resp = em::named(ui.interact(rect, Id::unique(DOOR_ID), Sense::click()), true, None, name).called(name).pictured("door");
+    let shades = corners::shades_at(theme, Corner::BottomLeft);
+    let resp = resp.hint_at(at, pivot, theme.tint(shades.middle, shades.bright), "realm.door_hint");
     // Its corner's middle shade, edged in it too (white under the pointer).
     let fill = corners::band_colour(theme, Corner::BottomLeft);
     corners::paint_icon_band(ui.painter(), theme, band, fill, theme.realm_ink_on(fill), "door", resp.hovered() || resp.has_focus(), resp.has_focus());

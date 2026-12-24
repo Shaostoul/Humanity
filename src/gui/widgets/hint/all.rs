@@ -15,6 +15,10 @@
 //!   green arrow. Do the same for blue and gray. Keep red top middle."). In a window too low for that, a side's
 //!   lists stand in the middle by their bars.
 //!
+//! Each is in its button's own colours (13.34, 2026-12-24, the operator: "Color code the tooltips to its
+//! button."): an icon's line in its column's, a list's every row in its own control's, so a list fades as
+//! its bar does.
+//!
 //! A quick press of Tab goes on moving the keyboard one control along: the names wait for the key to be
 //! held (`names_after_ms`, data/gui/navigation.json), so walking through a page never flashes them, and
 //! the key's repeats move nothing while they show (engine/frame_keys.rs `keeps_tab`). With Shift, Ctrl
@@ -31,6 +35,7 @@ use super::super::icons::Icon;
 use super::super::painted_card::{PaintedCard, Place};
 use super::{Face, LineOf, LINE_GAP, LINE_PAD, LINE_WIDEST};
 use crate::gui::layers::Layer;
+use crate::gui::theme::Tint;
 
 const KEY: &str = "hos_all_names";
 const TOLD: &str = "hos_all_names_told";
@@ -45,13 +50,14 @@ const MOST_ROWS: usize = 3;
 /// An icon beside its name in a list, as a share of the name's size.
 const PICTURE: f32 = 1.25;
 
-/// One control and its line: where the button is, where the line would open, and what it says (no name
-/// for one in a column whose button shows it: "How buttons show").
+/// One control and its line: where the button is, where the line would open, its colours, and what it says
+/// (no name for one in a column whose button shows it: "How buttons show").
 #[derive(Clone)]
 struct Told {
     button: Rect,
     at: Pos2,
     pivot: Align2,
+    tint: Tint,
     name: Option<String>,
     words: String,
     picture: Option<Icon>,
@@ -131,7 +137,7 @@ pub(super) fn drawn(resp: &Response, icon: impl FnOnce() -> Option<Icon>) {
 }
 
 /// Keep this control's line for [`finish`].
-pub(super) fn tell(resp: &Response, at: Pos2, pivot: Align2, name: Option<String>, words: &str) {
+pub(super) fn tell(resp: &Response, at: Pos2, pivot: Align2, tint: Tint, name: Option<String>, words: &str) {
     let column = pivot.y() == Align::Center;
     with(&resp.ctx, |all| {
         let own = |id: Id| id == resp.id;
@@ -142,7 +148,7 @@ pub(super) fn tell(resp: &Response, at: Pos2, pivot: Align2, name: Option<String
         // further parts of a slanted corner have no name, and no row of their own.
         let name = if column { name } else { said.or(name) };
         if name.is_some() || (column && !words.is_empty()) {
-            all.told.push(Told { button: resp.rect, at, pivot, name, words: words.to_string(), picture });
+            all.told.push(Told { button: resp.rect, at, pivot, tint, name, words: words.to_string(), picture });
         }
     });
 }
@@ -219,7 +225,7 @@ pub fn finish(ctx: &Context, ends: impl FnOnce() -> Ends) {
     for (k, t) in icons.iter().enumerate() {
         let right = t.pivot.x() == Align::RIGHT;
         let past = if right { screen.right() - t.at.x } else { t.at.x - screen.left() };
-        let line = LineOf { at: t.at, pivot: t.pivot, tall: t.button.height(), name: t.name.as_deref(), words: &t.words };
+        let line = LineOf { at: t.at, pivot: t.pivot, tint: t.tint, tall: t.button.height(), name: t.name.as_deref(), words: &t.words };
         let r = face.line(ctx, line_id(k), line, Some(side - past));
         if right {
             to = to.min(r.left() - GAP);
@@ -268,10 +274,18 @@ struct Edge {
     icon: f32,
 }
 
-/// A bar's controls laid out as a list: the picture, the name, what it does; at the window's right side the
-/// same leftwards, as the lines there are.
+/// A control's row in a list: its picture, its name, what it does, and its colours.
+struct Row {
+    picture: Option<Icon>,
+    name: Arc<Galley>,
+    words: Arc<Galley>,
+    tint: Tint,
+}
+
+/// A bar's controls laid out as a list, each on a band of its own button's colour from one side of the card
+/// to the other; at the window's right side the same leftwards, as the lines there are.
 struct List {
-    rows: Vec<(Option<Icon>, Arc<Galley>, Arc<Galley>)>,
+    rows: Vec<Row>,
     edge: Option<Edge>,
     /// From the card's own side: the middle of the pictures, where the names begin, and where the words do.
     picture: f32,
@@ -292,12 +306,13 @@ impl List {
             None if told.iter().any(|t| t.picture.is_some()) => (margin + picture * 0.5, margin + picture + LINE_GAP * 0.75),
             None => (margin, margin),
         };
-        let names: Vec<_> = told.iter().map(|t| face.name(ctx, t.name.as_deref().unwrap_or_default())).collect();
+        let names: Vec<_> = told.iter().map(|t| face.name(ctx, t.name.as_deref().unwrap_or_default(), t.tint.ink)).collect();
         let words = name + names.iter().map(|n| face.bold_width(n)).fold(0.0, f32::max) + LINE_GAP;
         let wide = (room.min(LINE_WIDEST) - words - margin).max(LINE_WIDEST * 0.1);
         let right = edge.is_some_and(|e| e.right);
-        let rows: Vec<_> = told.iter().zip(names).map(|(t, n)| (t.picture.clone(), n, face.words(ctx, &t.words, wide, rows, right))).collect();
-        let said = rows.iter().map(|(_, _, w)| w.size().x).fold(0.0, f32::max);
+        let row = |(t, name): (&Told, Arc<Galley>)| Row { picture: t.picture.clone(), name, words: face.words(ctx, &t.words, t.tint.quiet, wide, rows, right), tint: t.tint };
+        let rows: Vec<Row> = told.iter().zip(names).map(row).collect();
+        let said = rows.iter().map(|r| r.words.size().x).fold(0.0, f32::max);
         let mut list = List { rows, edge, picture, name, words, size: egui::Vec2::ZERO };
         let tall: f32 = (0..list.rows.len()).map(|k| list.tall(face, k)).sum::<f32>() + ROW_GAP * list.rows.len().saturating_sub(1) as f32;
         list.size = egui::vec2(words + said + margin, tall + 2.0 * (LINE_PAD + face.frame.stroke.width));
@@ -324,36 +339,51 @@ impl List {
 
     /// How tall its `k`th row is.
     fn tall(&self, face: &Face, k: usize) -> f32 {
-        let (picture, name, words) = &self.rows[k];
-        let picture = if picture.is_some() { face.big.size * PICTURE } else { 0.0 };
-        picture.max(name.size().y).max(words.size().y)
+        let row = &self.rows[k];
+        let picture = if row.picture.is_some() { face.big.size * PICTURE } else { 0.0 };
+        picture.max(row.name.size().y).max(row.words.size().y)
     }
 
     fn paint(self, ctx: &Context, face: &Face, id: Id, place: Place) -> Rect {
         let margin = egui::vec2(LINE_GAP + face.frame.stroke.width, LINE_PAD + face.frame.stroke.width);
         let right = self.edge.is_some_and(|e| e.right);
-        let mut frame = face.frame;
+        // The card is the first row's, the corner's own: its edge is the whole list's.
+        let mut frame = self.rows.first().map_or(face.frame, |r| face.card(r.tint));
         if self.edge.is_some() {
             // Square where it meets the window's side.
             let round = frame.corner_radius;
             frame.corner_radius = if right { egui::CornerRadius { ne: 0, se: 0, ..round } } else { egui::CornerRadius { nw: 0, sw: 0, ..round } };
         }
+        let line = frame.stroke.width;
         PaintedCard::new(frame)
             .block(self.size - 2.0 * margin, |p, r| {
                 let card = r.expand2(margin);
+                let inside = card.shrink(line);
                 // `from` its own side on, for something `wide`.
                 let x = |from: f32, wide: f32| if right { card.right() - from - wide } else { card.left() + from };
                 let mut y = r.top();
                 for k in 0..self.rows.len() {
                     let tall = self.tall(face, k);
-                    let (picture, name, words) = &self.rows[k];
+                    let Row { picture, name, words, tint } = &self.rows[k];
+                    // Its band: to the middle of the room between two rows, the ends' to the card's own.
+                    let (first, last) = (k == 0, k + 1 == self.rows.len());
+                    let top = if first { inside.top() } else { y - ROW_GAP * 0.5 };
+                    let foot = if last { inside.bottom() } else { y + tall + ROW_GAP * 0.5 };
+                    let mut round = frame.corner_radius - line.round() as u8;
+                    if !first {
+                        (round.nw, round.ne) = (0, 0);
+                    }
+                    if !last {
+                        (round.sw, round.se) = (0, 0);
+                    }
+                    p.rect_filled(Rect::from_x_y_ranges(inside.x_range(), top..=foot), round, tint.ground);
                     if let Some(icon) = picture {
-                        icon.paint(p, Rect::from_center_size(egui::pos2(x(self.picture, 0.0), y + tall * 0.5), egui::Vec2::splat(face.big.size * PICTURE)), face.strong);
+                        icon.paint(p, Rect::from_center_size(egui::pos2(x(self.picture, 0.0), y + tall * 0.5), egui::Vec2::splat(face.big.size * PICTURE)), tint.ink);
                     }
                     let level = |g: &Galley| y + (tall - g.size().y) * 0.5;
-                    super::paint_bold(p, egui::pos2(x(self.name, face.bold_width(name)), level(name)), name.clone(), face.big.size, face.strong);
+                    super::paint_bold(p, egui::pos2(x(self.name, face.bold_width(name)), level(name)), name.clone(), face.big.size, tint.ink);
                     // Words that end at the right are laid out from there.
-                    p.galley(egui::pos2(x(self.words, 0.0), level(words)), words.clone(), face.ink);
+                    p.galley(egui::pos2(x(self.words, 0.0), level(words)), words.clone(), tint.quiet);
                     y += tall + ROW_GAP;
                 }
             })

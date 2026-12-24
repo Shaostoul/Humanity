@@ -2408,3 +2408,32 @@ against the code 2026-12-24.
 Tests: `parts_strip_tests.rs` (what folds into what, and no page lost), `corners_tests.rs`, `corners_names_tests.rs`,
 `title_toc_tests.rs`; `scripts/tests/corners-web.test.js` ("the corners hold sixteen icons, and no page is lost").
 Pictures: every `corners` one.
+
+### 13.34 Every tooltip in its button's own colour (operator, 2026-12-24)
+
+> Color code the tooltips to its button.
+
+1. **The ground of a corner's tooltip is the ground its button has at that moment.** Under the pointer an icon in a
+   column lights up in its corner's lit shade, and its line goes on from it in the same shade: red from Life's, gray from
+   System's, green from Play's, blue from Society's. The page on screen's icon stands on its corner's full colour, and so
+   does its line. A corner's own line is its word's, the clock's and the door's their corner's full colour, Back,
+   Forward and each tab their own step of the fade (13.29), WIP yellow, the language button darker yellow, the bell
+   black while nothing waits and its deep yellow while something does.
+2. **With Tab held** (13.31) every line and every row is coloured the same way. A list is a card of bands, one a
+   control, so Life's fades from the clock down to the last tab as the bar does from left to right, and System's goes
+   from gray through the yellows to the bell's black.
+3. **The words read on all of them**: white, as he asked of the corners (13.12), and black on a yellow, 4.5 to 1 or
+   better (WCAG's least for words); what a button does is a step quieter than its name where the ground leaves room for it.
+4. **The edge** is the corner's full colour, one shade up where the card already is that; the yellows' is a yellow.
+5. **Only the four corners' tooltips.** One on a page stays the dark card it was: a page's buttons are of one colour.
+
+The colour is never the only sign: the name comes first, in bold, as before.
+
+Code: `Theme::tint` (`src/gui/theme/realm_shades.rs`), which each control hands to `Hint::hint_at`
+(`src/gui/widgets/hint.rs`, `src/gui/widgets/hint/all.rs`), so a new control in the corners cannot leave it out; on the
+website `tipColours` (`web/shared/shell.js`) reads the ground the button is drawn on. Checked against the code
+2026-12-24.
+
+Tests: `corners_tint_tests.rs` and `scripts/tests/tab-names-web.test.js` rest the pointer on every control, then hold
+Tab, and compare each tooltip's ground with its button's and its words with the ground. Pictures: `corners_name_*`,
+`corners_tab_held`.

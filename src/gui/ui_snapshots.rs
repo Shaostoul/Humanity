@@ -9464,32 +9464,33 @@ fn snapshot_corners_hover_back() {
 
 /// An icon of each corner under the pointer on the TV over Notes, its name and what it does beside it on
 /// one line (navigation-redesign.md 13.25, 2026-12-22, the operator: "mouse over shows horizontal text
-/// then description continue right"): Life's Library here, then the other three corners.
+/// then description continue right"), in its button's own colour (13.34, 2026-12-24, "Color code the
+/// tooltips to its button."): Life's Library here, then the second icon of the other three corners.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_corners_name_life() {
-    render_page_png_pointer("corners_name_life", 2560, 1440, egui::pos2(24.0, 202.0), |ctx, theme, state| corners_frame(ctx, theme, state, None));
+    render_page_png_pointer("corners_name_life", 2560, 1440, egui::pos2(24.0, 114.0), |ctx, theme, state| corners_frame(ctx, theme, state, None));
 }
 
-/// The same at System's Settings: at the right side, the name by its icon and the rest left of it.
+/// The same in System's column: at the right side, the name by its icon and the rest left of it.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_corners_name_system() {
-    render_page_png_pointer("corners_name_system", 2560, 1440, egui::pos2(2536.0, 290.0), |ctx, theme, state| corners_frame(ctx, theme, state, None));
+    render_page_png_pointer("corners_name_system", 2560, 1440, egui::pos2(2536.0, 114.0), |ctx, theme, state| corners_frame(ctx, theme, state, None));
 }
 
-/// The same at Play's Your home.
+/// The same in Play's column.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_corners_name_play() {
     render_page_png_pointer("corners_name_play", 2560, 1440, egui::pos2(24.0, 1326.0), |ctx, theme, state| corners_frame(ctx, theme, state, None));
 }
 
-/// The same at Society's Chat.
+/// The same in Society's column.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_corners_name_society() {
-    render_page_png_pointer("corners_name_society", 2560, 1440, egui::pos2(2536.0, 1018.0), |ctx, theme, state| corners_frame(ctx, theme, state, None));
+    render_page_png_pointer("corners_name_society", 2560, 1440, egui::pos2(2536.0, 1326.0), |ctx, theme, state| corners_frame(ctx, theme, state, None));
 }
 
 /// Tab held over Notes: every name in the corners at once (navigation-redesign.md 13.31, 2026-12-23, the

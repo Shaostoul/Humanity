@@ -16,6 +16,9 @@
 //  3. A quick press, Shift with Tab, and a box that keeps Tab for itself show nothing; another key, and the
 //     window losing the keyboard, put them away.
 //  4. With hints off they show all the same: the person asked.
+//  5. Each line under the pointer, each icon's line and each row of a list with Tab held is in its button's own
+//     colours, by the theme's own values, and its words read on it (13.34, 2026-12-24, the operator: "Color
+//     code the tooltips to its button.").
 
 'use strict';
 const test = require('node:test');
@@ -41,6 +44,7 @@ async function open(w, h) {
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/calendar` }, sessionId);
   const run = (fn, arg) => PW.run(browser.cdp, sessionId, fn, arg);
   const key = (type, autoRepeat) => browser.cdp('Input.dispatchKeyEvent', { type, key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, autoRepeat: !!autoRepeat }, sessionId);
+  const point = (x, y) => browser.cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, pointerType: 'mouse' }, sessionId);
   await run(async () => {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     for (let i = 0; i < 80 && !document.querySelector('[data-chat-kind="corner"]'); i++) await wait(100);
@@ -54,7 +58,7 @@ async function open(w, h) {
       focus: () => document.activeElement.outerHTML.slice(0, 120),
     };
   });
-  return { run, key };
+  return { run, key, point };
 }
 
 /** What shows, and what lies over what. */
@@ -159,4 +163,54 @@ test('a quick press, Shift with Tab and a box that keeps Tab show nothing; anoth
     return out;
   });
   assert.deepStrictEqual(d, { at_once: false, quick: false, shift: false, box: false, held: true, other: false, again: true, blur: false, off: true });
+});
+
+/** Every control of the corners with the colour it stands on, from the theme's own values; and, `held`, that of
+ *  its line or its row, else of the line that is open. */
+function colours(held) {
+  const root = getComputedStyle(document.documentElement), hex = (n) => root.getPropertyValue(n).trim().match(/[0-9a-f]{2}/gi).map((h) => parseInt(h, 16));
+  const rgb = (c) => { const n = c.match(/[\d.]+/g).slice(0, 3).map(Number); return /^color\(/.test(c) ? n.map((v) => v * 255) : n; };
+  const S = HosTheme.shades, REALM = { top_left: 'life', top_right: 'system', bottom_left: 'play', bottom_right: 'society' };
+  const tabs = [...document.querySelectorAll('.hos-bar-tabs .hos-part')];
+  const ground = (e) => {
+    const under = !held && e.matches(':hover'), at = e.closest('[data-corner]'), r = at && '--realm-' + REALM[at.getAttribute('data-corner')];
+    if (e.classList.contains('hos-corner-page')) return hex(e.hasAttribute('aria-current') ? r : under ? r + '-under' : r + '-column');
+    if (e.classList.contains('hos-corner')) return hex(under ? r + '-under' : r + '-deep');
+    if (tabs.includes(e)) return under && !e.hasAttribute('aria-current') ? hex('--realm-life-under') : S.faded(hex('--realm-life'), S.tab(tabs.indexOf(e), tabs.length));
+    const kind = ['clock', 'back', 'forward', 'wip', 'lang', 'bell', 'door'].find((k) => e.classList.contains('hos-band-' + k));
+    return hex({ clock: '--realm-life', back: '--realm-life-back', forward: '--realm-life-forward', wip: '--warning', lang: '--warning-dark', bell: '--bg', door: '--realm-play' }[kind]);
+  };
+  const own = [...document.querySelectorAll('.hos-bar [data-tip-desc], .hos-corners-bottom [data-tip-desc]')].filter((e) => e.offsetWidth && !e.closest('.hos-wip-pop, .hos-lang-list'));
+  const rows = [...document.querySelectorAll('#hos-names .hos-names-row')], lines = [...document.querySelectorAll('#hos-names .hos-tip-col')];
+  const icons = own.filter((e) => e.closest('.hos-col'));
+  const of = (e) => (!held ? document.getElementById('hos-corner-tip') : icons.includes(e) ? lines[icons.indexOf(e)] : rows.find((r) => r.lastChild.textContent === e.getAttribute('data-tip-desc')));
+  return own.map((e) => {
+    const card = of(e), want = ground(e), r = e.getBoundingClientRect(), here = { name: e.getAttribute('data-tip') || e.getAttribute('aria-label'), want, x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 };
+    if (!card || card.hidden) return here;
+    const is = rgb(getComputedStyle(card).backgroundColor), words = [...card.querySelectorAll('b, span:not(.hos-i)')].filter((w) => w.textContent);
+    return Object.assign(here, { is, reads: Math.min(...words.map((w) => S.contrast(rgb(getComputedStyle(w).color), is))), edge: getComputedStyle(card).borderTopColor });
+  });
+}
+
+test('a tooltip is in its button\'s own colours, under the pointer and with Tab held', { skip }, async () => {
+  const { run, key, point } = await open(1920, 1080);
+  const right = (who, c) => {
+    assert.ok(c.is, `${who}: ${c.name}: something is open`);
+    assert.ok(c.is.every((v, i) => Math.abs(v - c.want[i]) <= 1.5), `${who}: ${c.name}'s is ${c.is.map(Math.round)}, its button ${c.want}`);
+    assert.ok(c.reads >= 4.45, `${who}: ${c.name}'s words are ${c.reads.toFixed(2)} to 1`);
+  };
+  const all = await run(colours, false), seen = new Set();
+  assert.ok(all.length >= 26, 'every control is looked at: ' + all.length);
+  for (const [k, c] of all.entries()) {
+    await point(960, 540);
+    await point(c.x, c.y);
+    const now = (await run(colours, false))[k];
+    right('under the pointer', now);
+    seen.add(now.want.join());
+  }
+  assert.ok(seen.size >= 12, 'of many colours: ' + [...seen].join(' | '));
+  await point(960, 540);
+  await key('rawKeyDown');
+  assert.ok(await run(() => N.until(() => N.shown())), 'the names show');
+  for (const c of await run(colours, true)) right('with Tab held', c);
 });

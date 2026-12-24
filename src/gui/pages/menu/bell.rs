@@ -39,10 +39,11 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, band: &[Pos2
     let rect = corners::band_rect(band);
     let name = chat_button::notices_label(unseen);
     let (at, pivot) = corners::hint_spot(&ctx, theme, rect);
-    let resp = em::named(ui.interact(rect, Id::unique(BELL_ID), Sense::click()), true, Some(open), &name).called(&name).pictured("bell").hint_at(at, pivot, "notifications.bell_hint");
+    let resp = em::named(ui.interact(rect, Id::unique(BELL_ID), Sense::click()), true, Some(open), &name);
     let [_, yellow] = theme.warning_steps();
     let strong = resp.hovered() || resp.has_focus() || open;
     let (fill, ink) = if unseen > 0 { (yellow, Theme::ink_on(yellow)) } else { (theme.bg_primary(), theme.text_primary()) };
+    let resp = resp.called(&name).pictured("bell").hint_at(at, pivot, theme.tint(fill, yellow), "notifications.bell_hint");
     let square = corners::paint_icon_band(ui.painter(), theme, band, fill, ink, "bell", strong, resp.has_focus());
     if unseen == 0 && !strong {
         ui.painter().add(Shape::closed_line(band.to_vec(), Stroke::new(crate::gui::theme::LINE, yellow)));

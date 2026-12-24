@@ -274,10 +274,12 @@ description continue right. Easier on the eyes."): an icon in a corner's column 
 in its own row, the name in bold and then the description after it, as if the row went on into the
 page. In a column on the right side it runs leftwards, the name still next to the icon. What stands in
 the corners' bars opens the same line past its bar, between the columns. A line longer than the room
-wraps under itself, never past the window. In the app that is `.hint_at(spot, pivot, key)`
-(`src/gui/widgets/hint.rs`), on the website `cornerLine` (`web/shared/shell.js`); a new control in the
-corners uses it, and anything on a page keeps the ordinary hint. navigation-redesign.md 13.25 has the
-rest.
+wraps under itself, never past the window. Each is in its button's own
+colours (operator, 2026-12-24: "Color code the tooltips to its button."). In the app that is
+`.hint_at(spot, pivot, tint, key)` (`src/gui/widgets/hint.rs`), the tint from `theme.tint(ground, edge)` with
+the ground the button is drawn on; on the website `cornerLine` (`web/shared/shell.js`), which reads that
+ground itself. A new control in the corners uses it, and anything on a page keeps the ordinary hint.
+navigation-redesign.md 13.25 and 13.34 have the rest.
 
 **Hold Tab and the corners say them all** (operator, 2026-12-23: "press/hold tab and see all the
 titles/description stuff. Like how in the game world tab reveal interactable GUI elements."): every control

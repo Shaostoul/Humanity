@@ -334,12 +334,26 @@ pub(super) fn paint_button(ui: &mut egui::Ui, theme: &Theme, b: &NavButton, id: 
     let words = t_dyn(&b.label);
     let resp = em::named(ui.interact(rect, id, Sense::click()), true, Some(here), words);
     let resp = if name { resp } else { resp.called(words) };
-    let resp = match side.map(|s| s.spot(rect)) {
-        Some((at, pivot)) => resp.hint_at(at, pivot, &b.hint),
-        None => resp.hint_dyn(&b.hint),
+    let resp = match (side.map(|s| s.spot(rect)), ground) {
+        (Some((at, pivot)), Ground::Corner(s)) => {
+            // The line goes on from the button in the colour it has at that moment.
+            let tint = theme.tint(corner_fill(s, here, resp.hovered() || resp.has_focus()), if here { s.bright } else { s.middle });
+            resp.hint_at(at, pivot, tint, &b.hint)
+        }
+        _ => resp.hint_dyn(&b.hint),
     };
     face(ui.painter(), theme, rect, &resp, icon, name.then_some((words, font)), here, ground, side.is_some_and(|s| s.right));
     resp
+}
+
+/// What a button in a corner's column stands on: the corner's own colour while it is the page on screen's,
+/// the lit shade `under` the pointer or the keyboard, else the column's.
+fn corner_fill(s: RealmShades, marked: bool, under: bool) -> egui::Color32 {
+    match (marked, under) {
+        (true, _) => s.middle,
+        (false, true) => s.under(),
+        (false, false) => s.column(),
+    }
 }
 
 /// How a button in a column or a strip looks in `rect`: its icon, its name after it (with its font),

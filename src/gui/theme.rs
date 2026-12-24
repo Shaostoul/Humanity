@@ -28,7 +28,7 @@ pub mod ready;
 pub mod share;
 pub use file::load_theme;
 mod realm_shades;
-pub use realm_shades::RealmShades;
+pub use realm_shades::{RealmShades, Tint};
 
 type C = (f32, f32, f32, f32);
 

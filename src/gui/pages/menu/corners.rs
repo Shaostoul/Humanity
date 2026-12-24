@@ -1120,11 +1120,18 @@ fn corner(ctx: &egui::Context, theme: &Theme, menu: &Menu, r: &NavRealm, cell: R
                 LabelStyle::Diagonal => steps(screen, r.corner, s),
             };
             let id = |k: usize| Id::unique(("nav_corner_part", r.id.as_str(), k));
-            // The first part is the corner's one keyboard stop, named; the rest only take the pointer.
-            let stop = em::named(ui.interact(parts[0], id(0), Sense::click()), true, Some(lit.is_some()), name).pictured(face.icon).hint_at(at, pivot, hint);
+            // The first part is the corner's one keyboard stop, named; the rest only take the pointer. The hint is
+            // in its word's shade, the lit one under the pointer.
+            let of = shades(theme, r);
+            let tint = |resp: &egui::Response| theme.tint(if resp.hovered() || resp.has_focus() { of.under() } else { of.deep }, of.middle);
+            let stop = em::named(ui.interact(parts[0], id(0), Sense::click()), true, Some(lit.is_some()), name).pictured(face.icon);
+            let colours = tint(&stop);
+            let stop = stop.hint_at(at, pivot, colours, hint);
             let (mut hovered, mut clicked, focused) = (stop.hovered(), stop.clicked(), stop.has_focus());
             for (k, part) in parts.iter().enumerate().skip(1) {
-                let resp = ui.interact(*part, id(k), Sense::CLICK).hint_at(at, pivot, hint);
+                let resp = ui.interact(*part, id(k), Sense::CLICK);
+                let colours = tint(&resp);
+                let resp = resp.hint_at(at, pivot, colours, hint);
                 hovered |= resp.hovered();
                 clicked |= resp.clicked();
             }

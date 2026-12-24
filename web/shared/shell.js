@@ -1289,29 +1289,42 @@
     .hos-col.hos-texts .hos-corner-page .hos-i { display: none; }
     /* What a column's icon is, beside it (cornerLine; widgets/hint.rs line): its name in bold, then
        what it does, as one line with it; on the right the same from the right, the name nearest its
-       icon. The bars' own open so past the bar's edge. */
-    .hos-tip-line { position: fixed; z-index: var(--z-tooltip); pointer-events: none; box-sizing: border-box; display: flex; align-items: center; gap: 14px; width: max-content; padding: 6px 14px; font-size: 13px; line-height: 1.35; background: rgba(8,8,10,0.97); border: 1px solid rgba(130,130,140,0.35); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(0,0,0,0.55); } /* theme-exempt: a hint is dark in both themes */
+       icon. The bars' own open so past the bar's edge. Each is in its button's own colours (13.34,
+       2026-12-24, the operator: "Color code the tooltips to its button."): --tip, --tip-ink and --tip-quiet
+       are tipColours' (below), --tip-edge the control's, its corner's colour or its yellow. */
+    .hos-sec, .hos-col, .hos-bar-tabs, .hos-band-back, .hos-band-forward { --tip-edge: var(--realm); }
+    .hos-band-clock, .hos-band-door, .hos-corner-page[aria-current] { --tip-edge: var(--realm-bright); }
+    .hos-band-wip, .hos-band-lang { --tip-edge: var(--warning); }
+    .hos-band-bell { --tip-edge: var(--warning-deep); }
+    .hos-tip-line { position: fixed; z-index: var(--z-tooltip); pointer-events: none; box-sizing: border-box; display: flex; align-items: center; gap: 14px; width: max-content; padding: 6px 14px; font-size: 13px; line-height: 1.35; background: var(--tip, var(--bg-card)); border: 1px solid var(--tip-edge, var(--border)); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(0,0,0,0.55); } /* theme-exempt: a hint is dark in both themes */
     .hos-tip-line[hidden] { display: none; }
     .hos-tip-line.hos-tip-right { flex-direction: row-reverse; text-align: right; }
     .hos-tip-line.hos-tip-col { min-height: var(--hos-row-h); box-shadow: none; border-radius: 0 var(--radius) var(--radius) 0; }
     .hos-tip-line.hos-tip-col.hos-tip-right { border-radius: var(--radius) 0 0 var(--radius); }
-    .hos-tip-line b, .hos-names-list b { flex: none; font-size: 15px; font-weight: 700; color: #fff; white-space: nowrap; } /* theme-exempt: the always-dark hint */
-    .hos-tip-line span, .hos-names-list span { max-width: min(880px, 45vw); color: #b9c2d0; } /* theme-exempt: the always-dark hint */
+    .hos-tip-line b, .hos-names-list b { flex: none; font-size: 15px; font-weight: 700; color: var(--tip-ink, var(--text-strong)); white-space: nowrap; }
+    .hos-tip-line span, .hos-names-list span { max-width: min(880px, 45vw); color: var(--tip-quiet, var(--text-secondary)); }
     /* EVERY NAME AT ONCE, WHILE TAB IS HELD (13.31; namesShow, the app's widgets/hint/all.rs): each icon's
        line beside it, as many rows of words as its button is tall, and a list for each corner of what stands
        in its bar: its picture, its name, what it does. The top left's hangs from the bar in the middle; the
        others stand at the window's side at the tip of their column (.hos-names-tip), the pictures over the
-       column's icons, and on the right the same leftward. */
+       column's icons, and on the right the same leftward. A list's every row is a band in its own control's
+       colours (.hos-names-row), so a list fades as its bar does. */
     #hos-names .hos-tip-col { padding-block: 0; height: var(--hos-row-h); }
     #hos-names .hos-tip-col span, .hos-names-list span { max-width: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--hos-names-rows, 1); overflow: hidden; }
     #hos-names .hos-names-one span:not(.hos-i) { display: block; min-width: 0; white-space: nowrap; text-overflow: ellipsis; }
     :root:has(#hos-names) .hos-skip-link { opacity: 0; } /* where Tab went stands over Life's corner */
-    .hos-tip-line.hos-names-list { display: grid; grid-template-columns: auto auto minmax(0, auto); gap: 7px 14px; }
-    .hos-names-list .hos-i { display: inline-flex; width: 19px; height: 19px; justify-content: center; color: #fff; } /* theme-exempt: the always-dark hint */
+    .hos-tip-line.hos-names-list { display: grid; grid-template-columns: auto auto minmax(0, auto); gap: 0 14px; padding: 0; overflow: hidden; }
+    .hos-names-row { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; padding: 3.5px 14px; background: var(--tip); }
+    .hos-names-row:first-child { padding-top: 6px; }
+    .hos-names-row:last-child { padding-bottom: 6px; }
+    .hos-names-row > * { grid-row: 1; }
+    .hos-names-list .hos-i { display: inline-flex; width: 19px; height: 19px; justify-content: center; color: var(--tip-ink); }
     .hos-names-list .hos-i svg { width: 19px; height: 19px; }
-    .hos-tip-line.hos-names-tip { left: 0; padding-left: 0; grid-template-columns: calc(var(--hos-cb-h) - 1px) auto minmax(0, auto); border-radius: 0 var(--radius) var(--radius) 0; }
+    .hos-tip-line.hos-names-tip { left: 0; grid-template-columns: calc(var(--hos-cb-h) - 1px) auto minmax(0, auto); border-radius: 0 var(--radius) var(--radius) 0; }
+    .hos-names-tip .hos-names-row { padding-left: 0; }
+    .hos-names-tip.hos-tip-right .hos-names-row { padding-left: 14px; padding-right: 0; }
     .hos-names-tip .hos-i { justify-self: center; }
-    .hos-tip-line.hos-names-tip.hos-tip-right { left: auto; right: 0; padding: 6px 0 6px 14px; grid-template-columns: minmax(0, auto) auto calc(var(--hos-cb-h) - 1px); grid-auto-flow: row dense; border-radius: var(--radius) 0 0 var(--radius); }
+    .hos-tip-line.hos-names-tip.hos-tip-right { left: auto; right: 0; grid-template-columns: minmax(0, auto) auto calc(var(--hos-cb-h) - 1px); border-radius: var(--radius) 0 0 var(--radius); }
     .hos-names-tip.hos-tip-right span { grid-column: 1; }
     .hos-names-tip.hos-tip-right b { grid-column: 2; }
     .hos-names-tip.hos-tip-right .hos-i { grid-column: 3; }
@@ -3481,6 +3494,7 @@
       line.textContent = '';
       line.className = 'hos-tip-line';
       lineFill(line, says);
+      tipColours(line, el);
       line.hidden = false;
       var at = el.getBoundingClientRect(), wide = document.documentElement.clientWidth, high = window.innerHeight;
       if (col) { linePlace(line, at, col); return true; }
@@ -3504,6 +3518,26 @@
     }
     function lineFill(box, says) {
       [['b', says.name], ['span', says.desc]].forEach(function (p) { if (p[1]) box.appendChild(navEl(p[0])).textContent = p[1]; });
+    }
+    // In its button's own colours (13.34, 2026-12-24, the operator: "Color code the tooltips to its button.";
+    // the app's realm_shades.rs `tint`): `box`, a line or a list's row about `el`, on the ground `el` has at this
+    // moment, so an icon's goes on from it, in inks that read there.
+    function tipColours(box, el) {
+      if (!window.HosTheme) return;
+      // rgb(r, g, b), or color(srgb r g b) for a mixed one; null where nothing is painted.
+      function rgb(c) {
+        var n = (c.match(/[\d.]+/g) || []).map(Number), of = /^color\(/.test(c) ? 255 : 1;
+        return n.length < 3 || n[3] === 0 ? null : n.slice(0, 3).map(function (v) { return v * of; });
+      }
+      function ground(e, part) { return e && rgb(getComputedStyle(e, part).backgroundColor); }
+      // A band and a tab have theirs inside their edge; an icon and a corner's word at rest lie on their column's
+      // and their section's.
+      var on = ground(el, '::before') || ground(el) || ground(el.closest('.hos-col, .hos-sec'), '::before');
+      if (!on) return;
+      var ink = (getComputedStyle(document.documentElement).getPropertyValue('--realm-ink').match(/[\da-f]{2}/gi) || ['ff', 'ff', 'ff']).slice(0, 3).map(function (h) { return parseInt(h, 16); });
+      var S = window.HosTheme.shades, edge = getComputedStyle(el).getPropertyValue('--tip-edge').trim();
+      [['--tip', on], ['--tip-ink', S.inkOn(on, ink)], ['--tip-quiet', S.quietOn(on, ink)]].forEach(function (p) { box.style.setProperty(p[0], 'rgb(' + p[1].map(Math.round).join(', ') + ')'); });
+      if (edge) box.style.setProperty('--tip-edge', edge); else box.style.removeProperty('--tip-edge');
     }
     // Lay an icon's line `box` beside its column `col`, level with its button at `at`. Whether that is the right side.
     function linePlace(box, at, col) {
@@ -3550,16 +3584,19 @@
       });
     }
     function namesTall(boxes) { return boxes.reduce(function (h, b) { return h + b.offsetHeight; }, 0); }
-    // A list of the controls `told`: each one's picture, its name and what it does.
+    // A list of the controls `told`: each one's picture, its name and what it does, on a band in its colours.
     function namesList(told, kind) {
       var box = names.appendChild(navEl('div', 'hos-tip-line hos-names-list' + (kind || '')));
       told.forEach(function (t) {
         var icon = t.el.querySelector('.hos-i'), word = t.el.querySelector('.hos-corner-word, .hos-corner-page-word');
+        var row = box.appendChild(navEl('div', 'hos-names-row'));
+        tipColours(row, t.el);
         // Forward is Back's picture turned round by its place in the bar.
-        box.appendChild(icon ? icon.cloneNode(true) : navEl('span', 'hos-i')).style.transform = icon ? getComputedStyle(icon).transform : '';
-        box.appendChild(navEl('b')).textContent = t.el.getAttribute('data-name') || t.el.getAttribute('data-tip') || t.el.getAttribute('data-tip-title') || t.el.getAttribute('aria-label') || (word ? word.textContent : '');
-        box.appendChild(navEl('span')).textContent = t.el.getAttribute('data-tip-desc');
+        row.appendChild(icon ? icon.cloneNode(true) : navEl('span', 'hos-i')).style.transform = icon ? getComputedStyle(icon).transform : '';
+        row.appendChild(navEl('b')).textContent = t.el.getAttribute('data-name') || t.el.getAttribute('data-tip') || t.el.getAttribute('data-tip-title') || t.el.getAttribute('aria-label') || (word ? word.textContent : '');
+        row.appendChild(navEl('span')).textContent = t.el.getAttribute('data-tip-desc');
       });
+      tipColours(box, told[0].el); // its edge is its corner's
       namesRows(box, 1);
       return box;
     }
@@ -3610,6 +3647,7 @@
         if (!el.offsetWidth) return;
         var box = names.appendChild(navEl('div', 'hos-tip-line')), col = el.closest('.hos-col'), at = el.getBoundingClientRect(), c = col.getBoundingClientRect();
         lineFill(box, lineWords(el));
+        tipColours(box, el);
         // The words on as many rows as the button is tall.
         namesRows(box, Math.floor((at.height - 2) / (13 * 1.35)));
         box.style.maxWidth = side - (/right$/.test(col.getAttribute('data-corner')) ? wide - c.left : c.right) + 'px';

@@ -84,6 +84,17 @@ fn toward(c: Color32, end: Color32, fits: impl Fn(Color32) -> bool) -> Color32 {
     (0..20).map(|k| c.lerp_to_gamma(end, k as f32 / 20.0)).find(|&c| fits(c)).unwrap_or(end)
 }
 
+/// What a line of words about one of the corners' buttons is drawn in (13.34, 2026-12-24, the operator:
+/// "Color code the tooltips to its button."): the button's own ground as it is drawn at that moment, the
+/// line's edge, and the inks that read on the ground, a name's and a quieter one for what the button does.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Tint {
+    pub ground: Color32,
+    pub edge: Color32,
+    pub ink: Color32,
+    pub quiet: Color32,
+}
+
 /// What words need to be read, and a name at rest, how far it is mixed into its ground.
 const READS: f32 = 4.5;
 const QUIET: f32 = 0.25;
@@ -103,6 +114,11 @@ impl Theme {
     pub fn realm_ink_on(&self, fill: Color32) -> Color32 {
         let ink = Self::c32(&self.realm_ink);
         if Self::contrast(ink, fill) >= READS { ink } else { Self::ink_on(fill) }
+    }
+
+    /// The colours of a line about a button that stands on `ground` ([`Tint`]), edged in `edge`.
+    pub fn tint(&self, ground: Color32, edge: Color32) -> Tint {
+        Tint { ground, edge, ink: self.realm_ink_on(ground), quiet: self.realm_quiet_on(ground) }
     }
 
     /// The two darker yellows beside the WIP badge (13.28, 2026-12-23, the operator: "a darker yellow

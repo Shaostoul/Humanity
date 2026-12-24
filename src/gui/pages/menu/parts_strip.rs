@@ -144,7 +144,7 @@ fn tab(ui: &mut egui::Ui, theme: &Theme, b: &NavButton, spot: &[Pos2; 4], names:
     let resp = em::named(ui.interact(rect, part_id(&b.id), Sense::click()), true, Some(here), words);
     let resp = if names { resp } else { resp.called(words) };
     let (at, pivot) = corners::hint_spot(ui.ctx(), theme, rect);
-    let resp = resp.pictured(&b.icon).hint_at(at, pivot, &b.hint);
+    let resp = resp.pictured(&b.icon);
     let under = resp.hovered() || resp.has_focus();
     let lightest = s.faded(RealmShades::FORWARD);
     let (ground, ink) = match (here, under) {
@@ -152,6 +152,7 @@ fn tab(ui: &mut egui::Ui, theme: &Theme, b: &NavButton, spot: &[Pos2; 4], names:
         (false, true) => (s.under(), theme.realm_ink_on(s.under())),
         (false, false) => (ground, theme.realm_quiet_on(lightest)),
     };
+    let resp = resp.hint_at(at, pivot, theme.tint(ground, s.middle), &b.hint);
     let (line, edge) = (Vec2::new(line_width(theme), 0.0), theme.nav_active_border_width);
     // Up the 45-degree slant as far as over.
     let up = |by: f32| Vec2::new(by, -by);

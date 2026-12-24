@@ -16,6 +16,8 @@ use crate::gui::theme::load_theme;
 
 #[path = "corners_names_tests.rs"]
 mod names;
+#[path = "corners_tint_tests.rs"]
+mod tint;
 
 const TV: Vec2 = egui::vec2(2560.0, 1440.0);
 

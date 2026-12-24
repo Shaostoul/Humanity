@@ -117,7 +117,8 @@ fn an_icons_hint_goes_on_from_it_on_one_line() {
     let (name, hint) = (t("nav.back"), t("nav.back_hint"));
     for right in [false, true] {
         let side = if right { "right" } else { "left" };
-        let (ctx, _theme) = context();
+        let (ctx, theme) = context();
+        let play = theme.realm_play();
         // The ordinary hint's wait, which this one does not keep.
         ctx.global_style_mut(|s| s.interaction.tooltip_delay = 1.0e6);
         let (spot, pivot) = if right { (icon.left_center(), egui::Align2::RIGHT_CENTER) } else { (icon.right_center(), egui::Align2::LEFT_CENTER) };
@@ -126,7 +127,7 @@ fn an_icons_hint_goes_on_from_it_on_one_line() {
             set_mode(ctx, mode.get());
             ctx.root_ui(|root| {
                 egui::CentralPanel::default().show(root, |ui| {
-                    let _ = ui.interact(icon, Id::unique("an icon"), egui::Sense::click()).called(name).hint_at(spot, pivot, "nav.back_hint");
+                    let _ = ui.interact(icon, Id::unique("an icon"), egui::Sense::click()).called(name).hint_at(spot, pivot, theme.tint(play.under(), play.middle), "nav.back_hint");
                 })
             });
         };

@@ -71,7 +71,8 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rect:
         At::Bar(foot) => resp.called(words).hint_below(foot, "nav.language_hint"),
         At::Band(_) => {
             let (spot, pivot) = corners::hint_spot(&ctx, theme, rect);
-            resp.called(words).pictured("translate").hint_at(spot, pivot, "nav.language_hint")
+            let [ground, _] = theme.warning_steps();
+            resp.called(words).pictured("translate").hint_at(spot, pivot, theme.tint(ground, theme.warning()), "nav.language_hint")
         }
     };
     let foot = match at {
