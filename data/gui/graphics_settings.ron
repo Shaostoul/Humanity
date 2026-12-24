@@ -93,6 +93,7 @@
         "gpu.present": "graphics.pass.present",
         "vram.edges_only": "graphics.pass.edges_only",
         "gpu.near_shade": "graphics.pass.near_shade",
+        "gpu.screen_light": "graphics.pass.screen_light",
         "gpu.near_shade_over": "graphics.pass.near_shade",
         "vram.near_shade": "graphics.pass.near_shade",
         "gpu.lit_air": "graphics.pass.lit_air",
@@ -190,6 +191,8 @@
         // nothing while no mirror is in view), preparing it (cpu.mirror_scene), the reflection's
         // memory (vram.mirror), and each level's most memory worked out beside it.
         (id: "mirror_reflections", cost: [Gpu(["gpu.mirror_scene", "gpu.mirror_transparent"]), Cpu(["cpu.mirror_scene", "cpu.mirror_cull"]), Memory(["vram.mirror"]), Computed]),
+        // Screens light the room (2026-12-23, renderer/screen_light.rs): what each shows, averaged, and a lamp for each.
+        (id: "screens_light", cost: [Gpu(["gpu.screen_light"]), Shares(["gpu.scene", "gpu.shadow_local"])]),
         // The near shade (2026-12-23, renderer/near_shade.rs): how far off everything is, the answers and laying them
         // over the picture, all measured. The air below reads the same distances.
         (id: "near_shade", cost: [Gpu(["gpu.view_distance", "gpu.near_shade", "gpu.near_shade_over"]), Memory(["vram.near_shade", "vram.view_distance"])]),

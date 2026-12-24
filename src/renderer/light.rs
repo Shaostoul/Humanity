@@ -153,6 +153,11 @@ pub fn falloff(d: f32, range: f32) -> f32 {
     left * left / (1.0 + d * d)
 }
 
+/// A sheet's half sides are whole numbers of a 128th of a metre, under 4,000 of them (31 m), so two fit one f32
+/// exactly (`RoomLight::sheet`; the shaders read them in 86-shiny.wgsl).
+const SHEET_PARTS: f32 = 128.0;
+const SHEET_MOST: f32 = 4000.0;
+
 /// A light resolved to real GPU-ready values, one per placed (or auto-filled) light (v0.639
 /// spot-cone rebuild). Every light is a point light with an OPTIONAL cone: `cos_outer > -1.0`
 /// marks it spot-shaped; the sentinel `cos_outer == -1.0` means "shine in all directions," and
@@ -167,8 +172,9 @@ pub struct RoomLight {
     pub range: f32,
     /// Aim direction (light-to-illuminated-area sense). Unused unless `cos_outer > -1.0`.
     pub dir: Vec3,
-    /// A spot's inner cone. A point light's half panel in metres (`panel`), or -1 for a bulb: the
-    /// light loop reads it only for a surface smooth enough to show the lamp's shape.
+    /// A spot's inner cone, or 2 and up for a flat sheet (`sheet`). A point light's half panel in metres
+    /// (`panel`), or -1 for a bulb: the light loop reads it only for a surface smooth enough to show the
+    /// lamp's shape.
     pub cos_inner: f32,
     pub cos_outer: f32,
 }
@@ -177,6 +183,15 @@ impl RoomLight {
     /// A lamp that sends `lumens` all round.
     pub fn lamp(pos: Vec3, color: [f32; 3], lumens: f32, range: f32) -> Self {
         Self::point(pos, color, units(lumens / (4.0 * std::f32::consts::PI), color), range)
+    }
+
+    /// A flat sheet that glows on one side (a screen): `half` its half width and half height in metres, `dir` the
+    /// way it faces, `intensity` its candela straight ahead. It is a cone from there to its own plane, whose soft
+    /// edge sends out as much in all as a sheet does; `cos_inner` is 2 and up and carries the size (the shaders and
+    /// `spot_cone_attenuation` read it as 1).
+    pub fn sheet(pos: Vec3, color: [f32; 3], intensity: f32, range: f32, dir: Vec3, half: (f32, f32)) -> Self {
+        let whole = |m: f32| (m * SHEET_PARTS).round().clamp(1.0, SHEET_MOST - 1.0);
+        Self { pos, color, intensity, range, dir: dir.normalize_or_zero(), cos_inner: 2.0 + whole(half.0) * SHEET_MOST + whole(half.1), cos_outer: 0.0 }
     }
 
     /// A plain point light: no cone (the sentinel `cos_outer = -1.0`).
@@ -412,7 +427,7 @@ pub fn spot_cone_attenuation(light_to_fragment: Vec3, dir: Vec3, cos_inner: f32,
         return 1.0;
     }
     let cos_angle = dir.normalize_or_zero().dot(light_to_fragment.normalize_or_zero());
-    smoothstep(cos_outer, cos_inner, cos_angle)
+    smoothstep(cos_outer, cos_inner.min(1.0), cos_angle)
 }
 
 /// WGSL-equivalent `smoothstep(edge0, edge1, x)`: 0 at/below `edge0`, 1 at/above `edge1`, smooth

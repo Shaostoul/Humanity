@@ -3329,6 +3329,7 @@ pub fn apply_graphics_preset(state: &mut GuiState, p: &GraphicsPreset) {
             "near_shade" => { if let Some(x) = v.as_str().filter(|x| crate::renderer::near_shade::levels().iter().any(|l| l.id == *x)) { s.near_shade = x.to_string(); true } else { false } }
             "surface_relief" => { if let Some(x) = v.as_str().filter(|x| crate::renderer::surface_relief::levels().iter().any(|l| l.id == *x)) { s.surface_relief = x.to_string(); true } else { false } }
             "clear_water" => { if let Some(x) = v.as_str().filter(|x| crate::renderer::clear_water::levels().iter().any(|l| l.id == *x)) { s.clear_water = x.to_string(); true } else { false } }
+            "screens_light" => { if let Some(x) = b(v) { s.screens_light = x; true } else { false } }
             "hdr_display" => { if let Some(x) = b(v) { s.hdr_display = x; true } else { false } }
             "render_scale" => { if let Some(x) = v.as_str().filter(|x| crate::renderer::taa::render_scale::levels().iter().any(|l| l.id == *x)) { s.render_scale = x.to_string(); true } else { false } }
             "picture_look" => { if let Some(x) = v.as_str() { s.picture_look = x.to_string(); true } else { false } }

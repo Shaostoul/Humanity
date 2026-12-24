@@ -37,6 +37,7 @@ All compiled into the program (an edit needs a rebuild), except the three star s
 | `sun_vis.wgsl` | `sun_glare.rs` |
 | `godrays.wgsl` | `godrays.rs` |
 | `near_shade.wgsl` | `near_shade.rs` |
+| `screen_light.wgsl` | `screen_light.rs` |
 | `view_distance.wgsl` | `view_distance.rs` |
 | `bloom.wgsl` | `bloom.rs` (built, never applied: bloom is dormant) |
 | `cloud_resolve.wgsl`, `cloud_composite.wgsl` | `cloud_resolve.rs`, `cloud_composite.rs` |

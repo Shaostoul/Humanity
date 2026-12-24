@@ -5277,6 +5277,13 @@ Within 15 metres the ground's stones and clods, a tree's bark, the bricks and bo
 - Data: `data/materials/surface_relief.ron` (reloads live), `joint_mm` and its neighbours in `data/ship/looks.ron`
 - Design: docs/design/surface-relief.md
 
+### Screens Light the Room (2026-12-23)
+A wall screen, a television or a control panel throws the colours of what it shows on the floor, the walls and whoever is near, with real shadows, and a polished table shows its shape. Settings > Graphics > Screens light the room.
+- Native: `src/renderer/screen_light.rs`, `src/engine/screens/light.rs`
+- Shaders: `assets/shaders/screen_light.wgsl`, `assets/shaders/pbr/86-shiny.wgsl`
+- Data: `data/lighting/screen_light.ron` (reloads live)
+- Design: docs/design/lighting.md 2.4c
+
 ### Near Shade: Corners, Under Tables, and Where a Cup Stands (2026-12-23)
 The soft dark that says where a thing stands: in corners, under furniture, along a skirting board and at the foot of a cup on its shelf, aboard the ship and on a planet's ground alike. Only the light that is really in the way is dimmed: a crevice in sunlight keeps its Sun. It took the place of an ambient occlusion that only terrain had. Settings > Graphics > Near shade: Full, Simplified or Off.
 - Native: `src/renderer/near_shade.rs`, `src/renderer/view_distance.rs`

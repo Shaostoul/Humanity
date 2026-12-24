@@ -27,6 +27,12 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, screens light the room
+
+What a person sees: a wall screen, a television or a panel throws the colours of what it shows on the floor, the walls
+and whoever is near. Settings > Graphics > "Screens light the room". For modders: `data/lighting/screen_light.ron`.
+Updated in the commit: FEATURES.md, in-world-screens.md, lighting.md, renderer-roadmap.md. Out of date: nothing known.
+
 ### 2026-12-23, lamps no longer shine through walls
 
 What a person sees: every lamp near you keeps a small shadow of what stands still round it, also those past the number

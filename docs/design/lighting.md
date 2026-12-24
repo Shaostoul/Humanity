@@ -141,6 +141,30 @@ side and ahead of the body, whose own shadow would fill the beam, and crosses th
 `{"held_light":"1"}` turns it on. Batteries do not run down yet, and other players do not see yours.
 HELD_LIGHT_MEASURED
 
+### 2.4c The light of screens (2026-12-23)
+
+A wall screen, a television or a control panel lights the room with the colours of what it shows. Each frame a
+small compute pass averages the pictures of the few nearest screens (`assets/shaders/screen_light.wgsl`, 1,296
+places on each) and the answer is read back two or three frames later without waiting, as the exposure meter's
+is (`src/renderer/screen_light.rs`). `src/engine/screens/light.rs` then puts one lamp in front of each, so
+everything a lamp does a screen does: shadows, the bounce off the walls, eyes that adapt.
+
+- **How strong**: the mean of the picture, times what the screen's white sends out (`screen_white` in
+  `80-fragment-shared.wgsl`, 80 to 2,500 nits as the light around it asks), times its area. That is its candela
+  straight ahead; to the side it falls as a flat sheet's light does and nothing goes behind it
+  (`RoomLight::sheet`).
+- **Its shape**: a surface smooth enough to show a lamp's shape (`86-shiny.wgsl`) shows a rectangle the size of
+  the screen in the screen's mean colour, not a pinprick.
+- **Which screens**: the 8 nearest within 25 m, reaching 8 m (`data/lighting/screen_light.ron`, read again when
+  saved). Setting: "Screens light the room". Dev pin: `{"screen_light":"0"}`.
+
+Budget: under 0.05 ms for the averages, and what the lamps cost the surfaces they reach. Measured on the RTX 4070 at 2560 x 1440: 0.05 to 0.1 ms for the averages
+(`gpu.screen_light`), and in all 0.1 ms on the street at midnight and 0.6 ms in a room at night, where the screens' shadow maps
+are drawn again too.
+
+Left out: a screen lights with one colour, so a picture red on the left and blue on the right throws their
+mix; and the light of a screen on another plot's home.
+
 ### 2.5 Bounced light indoors (room GI)
 
 Ship and home interiors get per-room irradiance probes in the rooms nearest you; rooms farther away

@@ -2291,6 +2291,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         gpu!(state).renderer.surface_relief.pin = (t != "auto").then(|| t.clone());
         log::info!("Showcase: surface_relief -> {t}");
     }
+    // {"screen_light":"0"}: screens light nothing, "1" they do, "auto" is Settings (renderer/screen_light.rs).
+    if let Some(t) = grab("screen_light") {
+        gpu!(state).renderer.screen_light.pin = match t.trim() { "0" => Some(false), "1" => Some(true), _ => None };
+        log::info!("Showcase: screen_light -> {t}");
+    }
     // {"near_shade":"off"}: a level's id pins it, "auto" is Settings (renderer/near_shade.rs).
     if let Some(t) = grab("near_shade") {
         gpu!(state).renderer.near_shade.pin = (t != "auto").then(|| t.clone());

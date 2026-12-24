@@ -755,7 +755,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     var lo = vec3<f32>(0.0);
     if (HAS_FINISHES && g_finish) {
         lo = finish_light(in.world_position, normalize(in.world_normal), normalize(key_dir), bsun.rgb, bsun.w,
-            normal, view_dir, albedo, metallic, roughness, f0, ao, vec3<f32>(0.0), 1.0, 0.0);
+            normal, view_dir, albedo, metallic, roughness, f0, ao, vec3<f32>(0.0), 1.0, vec4<f32>(0.0));
     } else {
         lo = evaluate_light(key_dir, bsun.rgb, bsun.w, normal, view_dir, albedo, metallic, roughness, f0);
     }
@@ -910,7 +910,8 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
         let spot = scene_lights[i].spot;
         let cos_outer = spot.w;
         if (cos_outer > -1.0) {
-            let cos_inner = scene_lights[i].cone_inner.x;
+            // (2 and up is a flat sheet: light.rs `sheet`.)
+            let cos_inner = min(scene_lights[i].cone_inner.x, 1.0);
             // spot.xyz is the aim direction in the light-to-fragment sense; -light_dir (which
             // points fragment-to-light) flips to the same sense for the dot product.
             let cos_angle = dot(normalize(spot.xyz), -light_dir);
@@ -936,15 +937,18 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
                 shadowed_color = light_color * g_shadow_tint;
             }
             let before = lo;
+            // The lamp's shape, for what is smooth enough to show it (86-shiny.wgsl): a ceiling panel faces down.
+            var panel = vec4<f32>(0.0, -1.0, 0.0, select(0.0, scene_lights[i].cone_inner.x, sent > -1.5 && sent <= -1.0));
+            if (sent == 0.0 && scene_lights[i].cone_inner.x >= 2.0) {
+                panel = vec4<f32>(scene_lights[i].spot.xyz, scene_lights[i].cone_inner.x);
+            }
             if (HAS_ROOM_SPECULAR && g_shiny) {
-                // A model with its own metal and gloss sees the lamp's shape (86-shiny.wgsl).
-                let panel = select(0.0, scene_lights[i].cone_inner.x, sent > -1.5 && sent <= -1.0);
+                // A model with its own metal and gloss sees it.
                 lo = lo + shiny_lamp(in.world_position, normalize(in.world_normal), normal, view_dir, albedo, metallic,
                     roughness, f0, ao, light_pos, light_dir, dist, shadowed_color, attenuation, panel);
             } else if (HAS_FINISHES && g_finish) {
                 lo = lo + finish_light(in.world_position, normalize(in.world_normal), light_dir, shadowed_color, attenuation,
-                    normal, view_dir, albedo, metallic, roughness, f0, ao, light_pos, dist,
-                    select(0.0, scene_lights[i].cone_inner.x, sent > -1.5 && sent <= -1.0));
+                    normal, view_dir, albedo, metallic, roughness, f0, ao, light_pos, dist, panel);
             } else {
                 lo = lo + evaluate_light(light_dir, shadowed_color, attenuation, normal, view_dir, albedo, metallic, roughness, f0);
             }

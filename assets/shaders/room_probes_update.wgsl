@@ -166,7 +166,7 @@ fn gi_lights_run(first: u32, count: u32, h: vec3<f32>, n: vec3<f32>) -> vec3<f32
         var att = l.pos_intensity.w / (1.0 + dist * dist) * left * left;
         if (sent > -1.0) {
             let cos_angle = dot(normalize(l.spot.xyz), -ldir);
-            att = att * smoothstep(sent, l.cone_inner.x, cos_angle);
+            att = att * smoothstep(sent, min(l.cone_inner.x, 1.0), cos_angle);
         }
         if (att > 0.001) {
             e = e + l.color_range.xyz * att * max(dot(n, ldir), 0.0);

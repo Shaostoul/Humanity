@@ -174,6 +174,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     // Since rung 6 of world frames 2.2a they turn with the home too
                     // (state::HomeFrame): a line light's second endpoint is a point, a spot's
                     // aim a direction.
+                    // The screens' light (engine/screens/light.rs), home frame as the lamps above are.
+                    lights.extend(crate::engine::screens::light::lamps(state));
                     let home = state.home_frame();
                     for l in lights.iter_mut() {
                         l.pos = home.to_render(l.pos);
