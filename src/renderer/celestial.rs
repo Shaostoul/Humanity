@@ -189,7 +189,7 @@ impl Renderer {
         // which at 90 deg fov over 1387 rows is ~1.44 mrad - the guess
         // under-read the footprint by ~40% and every mip pick with it.
         let pix_ang = 2.0 * (camera.fov_degrees.to_radians() * 0.5).tan()
-            / (self.config.height.max(1) as f32);
+            / (self.world_size().1 as f32);
         self.queue
             .write_buffer(&self.camera_buffer, 552, bytemuck::bytes_of(&pix_ang));
         // The MARCH texture's own pixel angle (far rung): the temporal
@@ -200,7 +200,7 @@ impl Renderer {
         self.cloud_pix_ang_march.set(
             cloud_temporal::CloudProfileFrame::pix_ang_march(
                 camera.fov_degrees as f64,
-                self.config.height,
+                self.world_size().1,
                 self.cloud_res_div,
             ) as f32,
         );
@@ -329,7 +329,7 @@ impl Renderer {
                         let texel_ang = (2.0 * k).sqrt() / 4096.0;
                         let screen_ang = 2.0
                             * (camera.fov_degrees.to_radians() * 0.5).tan()
-                            / (self.config.height.max(1) as f32);
+                            / (self.world_size().1 as f32);
                         let thresh = 2.0 * texel_ang.max(screen_ang) * d_slab;
                         // EDGE-TRIGGERED (v0.1246): require the level AND a
                         // spike vs last frame. Under the sustained planet-
@@ -501,7 +501,7 @@ impl Renderer {
         // over from clear (08-sky-light.wgsl), 368 the frame body's sphere and 384 the
         // Sun before any air (another body's air and clouds take that sun,
         // 80-fragment-shared.wgsl layer_sun).
-        let px_angle = (camera.fov_degrees.max(1.0).to_radians() / self.config.height.max(1) as f32).max(1.0e-6);
+        let px_angle = (camera.fov_degrees.max(1.0).to_radians() / self.world_size().1 as f32).max(1.0e-6);
         let sun_bare = [
             super::key_lights::SUN_RGB[0],
             super::key_lights::SUN_RGB[1],

@@ -101,16 +101,19 @@ fn frag_prologue(in: VertexOutput) -> FragSetup {
     // the Bayer discard below or any non-uniform branch - so they are valid
     // wherever they are later consumed (v0.977: the ground textures rotate
     // these into the pinned domain for textureSampleGrad anisotropy).
-    let wp_dx = dpdx(in.world_position);
-    let wp_dy = dpdy(in.world_position);
+    // A world drawn smaller than it is shown (render_scale.rs) reads its textures as finely as the window's
+    // pixels, not its own: the resolve puts that detail together over the next frames.
+    let shown = 1.0 - camera.taa_hash.z;
+    let wp_dx = dpdx(in.world_position) * shown;
+    let wp_dy = dpdy(in.world_position) * shown;
     // Screen-space derivatives of the TEXTURE coordinate, taken here for the
     // same reason and under the same rule (v0.1089, baked bark): they are what
     // `textureSampleGrad` needs to pick a mip level, and textureSampleGrad is
     // the LOD-selecting sample that is legal inside non-uniform control flow -
     // which every material-type branch below is. Meaningless for the material
     // types whose uv carries a packed integer; those never read it.
-    let uv_dx = dpdx(in.uv);
-    let uv_dy = dpdy(in.uv);
+    let uv_dx = dpdx(in.uv) * shown;
+    let uv_dy = dpdy(in.uv) * shown;
     // GEOMETRIC SPECULAR ANTI-ALIASING (renderer roadmap rung 1a, 2026-11-13; Kaplanyan et al. 2016,
     // "Filtering Distributions of Normals for Shading Antialiasing", HPG; Tokuyoshi and Kaplanyan
     // 2019, "Improved Geometric Specular Antialiasing", I3D): where the surface normal turns fast
@@ -125,6 +128,7 @@ fn frag_prologue(in: VertexOutput) -> FragSetup {
     let gsaa_dy = dpdy(gsaa_n);
     g_turns = dot(gsaa_dx, gsaa_dx) + dot(gsaa_dy, gsaa_dy);
     g_gsaa_kernel = select(0.0, min(2.0 * 0.25 * g_turns, 0.18), camera.taa.z > 1.5);
+    g_turns = g_turns * shown * shown;
     // LOD crossfade (v0.920): model[0].w carries the per-object fade (see
     // RenderObject::fade). 0 = normal. Positive f = fading IN: keep pixels
     // whose 4x4 Bayer threshold is below f. Negative -f = fading OUT: keep

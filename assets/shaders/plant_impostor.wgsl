@@ -85,7 +85,8 @@ struct CameraUniforms {
     taa: vec4<f32>,
     // HASHED ALPHA (renderer roadmap rung 1b, renderer/hashed_alpha.rs): x = the jitter phase (0 to
     // 7), y = 1 while hashed alpha replaces the hard cutouts and the hair's blended fringe (the
-    // main view's colour passes under Temporal; 0 in the shadow passes and the off-screen views).
+    // main view's colour passes under Temporal; 0 in the shadow passes and the off-screen views),
+    // z = how much finer than the pixels it is drawn in the world is shown (render_scale.rs; 0 at Native).
     taa_hash: vec4<f32>,
     // THE SUNLINE (ship generator rung 3, 2026-12-19; renderer/camera.rs `ring_light`): row 0 = the
     // point of a ring's axis nearest the camera (render frame), w = 1 while the camera is inside a
@@ -271,8 +272,9 @@ struct ImpostorOut {
 // once for the three views (one size on screen) before their coordinates are clamped, so a clamped
 // edge never reads as a texture standing still.
 fn picture_lod(uv: vec2<f32>) -> f32 {
-    let dx = dpdx(uv) * FRAMES * FRAME_PX;
-    let dy = dpdy(uv) * FRAMES * FRAME_PX;
+    let shown = 1.0 - camera.taa_hash.z; // as 80-fragment-shared.wgsl has it
+    let dx = dpdx(uv) * FRAMES * FRAME_PX * shown;
+    let dy = dpdy(uv) * FRAMES * FRAME_PX * shown;
     return clamp(0.5 * log2(max(max(dot(dx, dx), dot(dy, dy)), 1.0e-8)), 0.0, LAST_MIP);
 }
 

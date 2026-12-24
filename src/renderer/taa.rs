@@ -56,6 +56,9 @@ pub mod hashed_alpha;
 /// Edges only, the simpler mode (rung 1c, 2026-12-23), which stands where the resolve does.
 #[path = "edges_only.rs"]
 pub mod edges_only;
+// The world drawn smaller than the window, and built up to it by the resolve (render scale).
+#[path = "render_scale.rs"]
+pub mod render_scale;
 
 /// The motion target's format: xy = UV offset from last frame, z = the responsive mask, w = the
 /// sky sentinel (0 where nothing was drawn). Rgba16Float rather than the plan's Rg16Float: the
@@ -117,7 +120,12 @@ pub fn halton(mut index: u32, base: u32) -> f32 {
 /// This frame's jitter in PIXELS, each axis in (-0.5, 0.5): +x to the right, +y down the screen.
 /// Halton (2, 3) at indices 1 to 8, so the first offset is (0, -1/6).
 pub fn jitter_px(frame: u32) -> Vec2 {
-    let i = frame % JITTER_PHASES + 1;
+    jitter_of(frame, JITTER_PHASES)
+}
+
+/// The same with `phases` places in a cycle: a smaller world needs more (render_scale.rs).
+fn jitter_of(frame: u32, phases: u32) -> Vec2 {
+    let i = frame % phases.max(1) + 1;
     Vec2::new(halton(i, 2) - 0.5, halton(i, 3) - 0.5)
 }
 
@@ -269,6 +277,8 @@ pub(super) struct FrameNow {
     pub phase: u32,
     /// The camera's exposure this frame.
     pub exposure: f32,
+    /// How much finer than the pixels it is drawn in the world is shown (render_scale.rs): 0 at Native, 0.5 at half.
+    pub finer: f32,
 }
 
 /// Last frame's camera, for the next frame's previous matrices.
@@ -293,6 +303,8 @@ pub struct Taa {
     pub hashed: bool,
     /// Edges only's two passes and pictures, while that is the mode.
     pub edges: edges_only::EdgesOnly,
+    /// How large the world is drawn, under Temporal.
+    pub scale: render_scale::RenderScale,
     frame: u32,
     history: Option<[(wgpu::Texture, wgpu::TextureView); 2]>,
     /// The exposure the history was written at.
@@ -331,6 +343,7 @@ impl Default for Taa {
             sharpen: DEFAULT_SHARPENING,
             hashed: true,
             edges: Default::default(),
+            scale: Default::default(),
             frame: 0,
             history: None,
             history_exposure: Cell::new(1.0),
@@ -478,7 +491,7 @@ impl Renderer {
     /// Resolved frames since the last reset: a deterministic capture waits for [`SETTLE_FRAMES`].
     /// Always "settled" while TAA is off (nothing to wait for).
     pub fn taa_settled(&self) -> bool {
-        !self.taa_on() || self.taa.settled.get() >= SETTLE_FRAMES
+        !self.taa_on() || self.taa.settled.get() >= SETTLE_FRAMES * self.world_phases() / JITTER_PHASES
     }
 
     /// The celestial loop's placement of the body the player is locked to, this frame
@@ -500,7 +513,7 @@ impl Renderer {
     pub fn taa_begin_frame(&mut self, camera: &Camera, home: Mat4) {
         let on = self.taa_on();
         let moves = on || self.camera_blur.wants_motion();
-        let size = (self.config.width.max(1), self.config.height.max(1));
+        let size = self.world_size();
         let reuse = humanity_core::reuse::enabled();
         // The floating origin: last frame's render space from this frame's.
         let delta = match (self.taa.body_last, self.taa.body_now) {
@@ -542,7 +555,7 @@ impl Renderer {
             self.taa.settled.set(0);
         }
         self.taa.frame = self.taa.frame.wrapping_add(1);
-        let j = if on { jitter_ndc(jitter_px(self.taa.frame), size.0, size.1) } else { Vec2::ZERO };
+        let j = if on { jitter_ndc(jitter_of(self.taa.frame, self.world_phases()), size.0, size.1) } else { Vec2::ZERO };
         let prev_clock = self.taa.clock_now.take().or(self.taa.clock_last);
         self.taa.clock_last = prev_clock;
         self.taa.now.set(FrameNow {
@@ -560,6 +573,7 @@ impl Renderer {
             hashed: on && self.taa.hashed && reuse,
             phase: self.taa.frame % JITTER_PHASES,
             exposure: camera.exposure,
+            finer: 1.0 - size.1 as f32 / self.config.height.max(1) as f32,
         });
         if jumped || self.taa.reset_asked {
             self.eyes.cut();
@@ -573,7 +587,7 @@ impl Renderer {
         self.taa.edges.prepare(&self.device, edges.then_some(size));
         frame_costs::set_vram("vram.edges_only", self.taa.edges.vram_bytes());
         if on {
-            self.ensure_taa_resources(size);
+            self.ensure_taa_resources((self.config.width.max(1), self.config.height.max(1)));
         } else if self.taa.history.is_some() {
             // Off: give the history's memory back (Settings says what Off costs: nothing).
             self.taa.history = None;
@@ -611,7 +625,7 @@ impl Renderer {
         u.taa = [f.jitter_ndc[0], f.jitter_ndc[1], if f.live { 2.0 } else { 1.0 }, u.sun_color[3]];
         // Hashed alpha (rung 1b): the phase picks the threshold's stratum; the flag is the same one
         // `hashed_skips` reads, so the hair's core draws the fringe exactly when its pass is left out.
-        u.taa_hash = [f.phase as f32, if f.hashed { 1.0 } else { 0.0 }, 0.0, 0.0];
+        u.taa_hash = [f.phase as f32, if f.hashed { 1.0 } else { 0.0 }, f.finer, 0.0];
     }
 
     /// The celestial pass's colour uniform (`render_celestial_onto`): the celestial camera with this
@@ -760,12 +774,17 @@ impl Renderer {
 
     /// THE RESOLVE: blend this frame into the history and write the sharpened result back into
     /// the scene target. Call after the transparent pass and before the overlay, the lines and
-    /// the particles. Ends the frame's jitter: every pass after it draws unjittered.
-    pub fn taa_resolve(&self) {
+    /// the particles. Ends the frame's jitter: every pass after it draws unjittered. With a smaller world
+    /// the scene's view is another one afterwards: ask `scene_view` again.
+    pub fn taa_resolve(&mut self) {
         let f = self.taa.now.get();
         let mut ended = f;
         (ended.live, ended.moves) = (false, false);
         self.taa.now.set(ended);
+        if self.world_is_smaller() {
+            self.upscale(&f);
+            return;
+        }
         if !f.live {
             self.smooth_edges();
             return;

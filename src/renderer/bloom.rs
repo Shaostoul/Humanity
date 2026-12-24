@@ -327,8 +327,9 @@ impl Renderer {
 
     /// Make or drop the window's pictures to match the setting and the window's scene target.
     pub(super) fn fit_scene_bloom(&mut self) {
-        let chain = self.bloom.chain_for(&self.device, &self.scene);
-        self.scene.set_bloom(&self.device, &self.present, chain);
+        let scene = self.taa.scale.window_scene().unwrap_or(&mut self.scene);
+        let chain = self.bloom.chain_for(&self.device, scene);
+        scene.set_bloom(&self.device, &self.present, chain);
     }
 
     fn send_bloom(&mut self) {

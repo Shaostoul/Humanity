@@ -27,6 +27,14 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, render scale
+
+What a person sees: for a slower graphics card the world is drawn smaller than the window (Quality, Balanced or
+Performance) and built up to its size over the next frames; menus and text stay whole. Settings > Graphics > Image,
+under Temporal. For modders: `data/lighting/render_scale.ron`. Updated in the commit: FEATURES.md,
+graphics-settings.md, render-frame.md, render-scale.md, renderer-roadmap.md. Out of date: a guide on making the game
+run faster, which should name it first.
+
 ### 2026-12-23, glass in front of glass
 
 What a person sees: windows, film and holograms are drawn farthest first, so a curtain of film behind a window no

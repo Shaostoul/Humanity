@@ -49,7 +49,7 @@ stopped, because `docs/PRIORITIES.md` never named it. It does now.
 |---|---|
 | 1a, 1b Temporal anti-aliasing, hashed alpha | **Built** |
 | 1c Edges only | **Built** (2026-12-23): `edges_only.rs`, with the shares worked out in the shader, so no lookup pictures (section 3.5) |
-| 2 Render scale and upscaling | Not built |
+| 2 Render scale and upscaling | **Built** (2026-12-23, [render-scale.md](render-scale.md)): our own, native resolution unless a person chooses otherwise |
 | 0 A model file's own material | **Built 2026-12-22** for the home's machines and furniture ([blender-models.md](blender-models.md) section 3). Not yet: glow, see-through glass, plants and decorations |
 | 3 Reflections | **Mirrors, and the room's shell for models** (2026-12-22): a model's metal and gloss reflect its room as an empty box, its ceiling panels as squares, and the ring's open deck (`86-shiny.wgsl`). Polished walls and floors, wet ground, the sky on metal outdoors, and other furniture in a reflection wait for 3a to 3c |
 | 4 Skin, cloth, clearcoat, eyes, teeth | **Built** (2026-12-23, [surface-finishes.md](surface-finishes.md)) but for light that crosses from one feature of a face to the next (it waits for rung 3b's targets) and teeth |
@@ -371,8 +371,8 @@ checklist, step 2; the ratchet fails on an id nothing records).
   "gpu.celestial"])` for the motion vectors, `Memory(["taa.history"])`.
 - **Sharpening** (a slider, shown under Temporal): "Restores the crispness the blending softens; too
   much draws bright edges." `Gpu(["gpu.taa"])` (it runs inside the resolve).
-- **Render scale**, levels as data (`data/gui/render_scale_levels.json`: Native, Quality 67%,
-  Balanced 59%, Performance 50%): each level's line names the pixels it renders and the size it is
+- **Render scale** (**built 2026-12-23**, [render-scale.md](render-scale.md)), levels as data
+  (`data/lighting/render_scale.ron`: Native, Quality 67%, Balanced 59%, Performance 50%): each level's line names the pixels it renders and the size it is
   shown at ("renders 1707 x 960, shown at 2560 x 1440"), computed from the window; the measured line
   shows the scene and surface passes at the current level, so picking each and reading the line
   compares them. A level that would render under 720 lines says it is blurry rather than hiding it.

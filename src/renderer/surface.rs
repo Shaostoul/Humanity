@@ -151,6 +151,7 @@ impl Renderer {
         if let Some(s) = &self.surface {
             s.configure(&self.device, &self.config);
         }
+        self.end_world_size();
         let (tex, view) = Self::create_depth_texture(&self.device, width, height);
         self.depth_texture = tex;
         self.depth_view = view;

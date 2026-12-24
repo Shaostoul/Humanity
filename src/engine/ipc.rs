@@ -2247,6 +2247,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         gpu!(state).renderer.see_through_listed = t == "listed";
         log::info!("Showcase: see_through -> {t}");
     }
+    // {"render_scale":"performance"}: a level's id pins it, "auto" is Settings (renderer/render_scale.rs).
+    if let Some(t) = grab("render_scale") {
+        gpu!(state).renderer.taa.scale.pin = (t != "auto").then(|| t.clone());
+        log::info!("Showcase: render_scale -> {t}");
+    }
     // {"picture_look":"warm"}: a look's id pins it, "natural" is the picture as it is, "auto" is Settings
     // (renderer/picture_look.rs).
     if let Some(t) = grab("picture_look") {

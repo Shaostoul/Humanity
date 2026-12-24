@@ -286,6 +286,7 @@ const KNOWN_VISUAL = new Set([
   "clear_water",
   "depth_of_field",
   "picture_look",
+  "render_scale",
   "picture_look_strength",
   "motion_blur",
   "motion_blur_strength",

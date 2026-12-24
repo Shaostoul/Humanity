@@ -79,6 +79,8 @@ const STICKY_PIN_RESETS = Object.freeze({
   near_shade: "auto",
   // The order see-through things are drawn in (2026-12-23, renderer/see_through.rs): "listed" is the red twin.
   see_through: "auto",
+  // How large the world is drawn (2026-12-23, renderer/render_scale.rs): a level's id, "auto" is Settings.
+  render_scale: "auto",
   // The look of the picture (2026-12-23, renderer/picture_look.rs): a look's id, "auto" is Settings.
   picture_look: "auto",
   // The lens and the shutter (2026-12-23, renderer/camera_blur.rs): a choice's id, "auto" is Settings.

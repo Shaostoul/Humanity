@@ -250,6 +250,8 @@ pub struct SettingsState {
     pub near_shade: String,
     /// How raised surfaces are drawn: a level id of data/materials/surface_relief.ron (renderer/surface_relief.rs).
     pub surface_relief: String,
+    /// How large the world is drawn: a level id of data/lighting/render_scale.ron (renderer/render_scale.rs).
+    pub render_scale: String,
     /// The look of the picture, by id, and how much of it (renderer/picture_look.rs).
     pub picture_look: String,
     pub picture_look_strength: f32,
@@ -564,6 +566,7 @@ impl Default for SettingsState {
             near_shade: crate::renderer::near_shade::DEFAULT_LEVEL.to_string(),
             surface_relief: crate::renderer::surface_relief::DEFAULT_LEVEL.to_string(),
             clear_water: crate::renderer::clear_water::DEFAULT_LEVEL.to_string(),
+            render_scale: crate::renderer::taa::render_scale::NATIVE.to_string(),
             picture_look: crate::renderer::picture_look::NATURAL.to_string(),
             picture_look_strength: crate::renderer::picture_look::DEFAULT_STRENGTH,
             depth_of_field: crate::renderer::camera_blur::DEFAULT_CHOICE.to_string(),

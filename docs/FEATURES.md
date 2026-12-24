@@ -5308,6 +5308,13 @@ Windows, glass walls and roofs, garden film and holograms are drawn farthest fir
 - Native: `src/renderer/see_through.rs`. Native only: it orders the 3D picture's glass.
 - Design: docs/design/see-through-order.md
 
+### Render Scale (2026-12-23)
+For a computer whose graphics card cannot keep up: the world is drawn smaller than the window (Quality, Balanced or Performance) and built up to its size over the next frames, so more frames fit in a second for a little sharpness. Settings > Graphics > Image, under Temporal anti-aliasing. Each level says how many pixels it draws for your window. Native, every pixel, is where everyone starts; menus and text are never drawn smaller.
+- Native: `src/renderer/render_scale.rs`. Native only: the website does not draw the 3D world.
+- Shader: `assets/shaders/upscale.wgsl`
+- Data: `data/lighting/render_scale.ron` (reloads live)
+- Design: docs/design/render-scale.md
+
 ### The Colour Look of the Picture (2026-12-23)
 Finish the picture the way a photographer does: Warm, Cool, Soft, Vivid or Old photograph, as strong as you like, over Natural, which changes nothing and is where everyone starts. Settings > Graphics > Image, and in photo mode's panel. A look is four numbers in a text file, so anyone can add their own and it is in the list at once.
 - Native: `src/renderer/picture_look.rs`. Native only: it finishes the 3D picture, which the website does not have.
