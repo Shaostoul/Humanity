@@ -1097,6 +1097,7 @@ thing, to the last digit. Between plates there is one turn and one step, both ex
   floors, y 0, are 6 cm over the grass and 1 cm over the ring's paving, so the paving never shows through a street's.
 - **True down** leans at most 0.69 degrees from a home's own walls, at the plot's edge. The game leaves
   that out. At a joint the picture turns with the floor over half a second (`Camera::tilt`), so nobody sees a jump.
+  The build editor's picture is drawn from the plate it looks at, wherever your body stands.
 - **What it costs:** walls that stand at a joint lean toward each other, 7 cm at 3 m up; 18 m down, two
   neighbours' pods stand 43 cm further apart than the flat numbers say.
 

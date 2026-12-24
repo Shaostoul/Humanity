@@ -276,7 +276,7 @@ pub(crate) fn eye_in(state: &EngineState, space: Space) -> Option<Vec3> {
     let ground = fx.ground.as_ref().zip(fx.placed.as_ref()).filter(|(g, p)| g.0 == p.0).map(|((_, middle), _)| (state.frame_lock_anchor - *middle).as_vec3());
     match space {
         Space::Render => Some(state.camera.position),
-        Space::Home => Some(state.home_frame().to_home(state.camera.position)),
+        Space::Home => Some(state.eye_home()),
         Space::Ground => ground,
     }
 }
@@ -295,7 +295,7 @@ pub(crate) fn fires(state: &EngineState, frames: &Frames) -> Vec<(Vec3, Vec3)> {
 
 /// The player's eye in each frame.
 fn eyes(state: &EngineState, ground: Option<Ground>) -> impl Fn(Space) -> Option<Vec3> {
-    let (scene, home) = (state.camera.position, state.home_frame().to_home(state.camera.position));
+    let (scene, home) = (state.camera.position, state.eye_home());
     move |space| match space {
         Space::Render => Some(scene),
         Space::Home => Some(home),

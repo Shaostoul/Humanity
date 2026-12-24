@@ -28,6 +28,7 @@ pub(crate) fn feed_at(t: f64, origin: DVec3) -> MapSelf {
         ship_pos_m: origin + pos,
         ship_vel_mps: vel,
         ship_rot: rot,
+        floor: None,
         ship_box_m: Some((DVec3::new(-60.0, -10.0, -40.0), DVec3::new(940.0, 90.0, 560.0))),
         earth_spin_rad: 0.0,
         sun_pos_m: DVec3::new(1.496e11, 0.0, 0.0),

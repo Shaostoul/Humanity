@@ -2897,7 +2897,7 @@ pub(crate) fn execute_screenshot_capture(
         // fails the vantage instead of passing as "captured". Off the
         // station the home-frame position is still well defined (the home's
         // offset and turn undone), just far from anything.
-        let home = camera_home_position(state.camera.position, state.home_frame());
+        let home = state.eye_home();
         obj.insert("camera_home".to_string(), serde_json::json!([home.x, home.y, home.z]));
         obj.insert(
             "camera_yaw_pitch".to_string(),

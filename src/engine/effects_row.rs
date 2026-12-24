@@ -526,7 +526,7 @@ pub(crate) fn frame(state: &mut EngineState, dt: f32) {
             Err(_) => return,
         }
     }
-    let eye = state.home_frame().to_home(state.camera.position);
+    let eye = state.eye_home();
     let near = {
         let plan = state.effects_row.plan.as_ref().expect("read above");
         // To the nearest of the stretches, not to its middle: the row can be long.
@@ -870,7 +870,7 @@ fn target(state: &EngineState) -> Option<usize> {
     }
     let plan = state.effects_row.plan.as_ref()?;
     let home = state.home_frame();
-    let eye = home.to_home(state.camera.position);
+    let eye = state.eye_home();
     let look = home.turn_at(eye.z).inverse() * state.camera.forward();
     // Where people look: at the effect, just over its stand.
     let middle = Vec3::Y * (plan.stand.height + 0.3);
@@ -891,7 +891,7 @@ fn prompt(state: &mut EngineState) {
             (s, _) => i18n::tf("effects_row.prompt", &[("key", &key), ("effect", &s.map_or(String::new(), |s| effect_name(&s.effect)))]),
         }
     });
-    let eye = state.home_frame().to_home(state.camera.position);
+    let eye = state.eye_home();
     let left = state.gui_state.world_dev.effects_row.open.as_ref().is_some_and(|o| {
         let foot = state.effects_row.stands.iter().find(|s| s.effect == o.stand && s.row == o.row).map(|s| s.foot);
         foot.is_none_or(|f| f.distance(eye) > 12.0)
