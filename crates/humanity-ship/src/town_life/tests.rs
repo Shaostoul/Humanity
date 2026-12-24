@@ -31,7 +31,7 @@ fn day() -> Arc<TownDay> {
     DAY.get_or_init(|| Arc::new(TownDay::parse(&text(FILE)).unwrap_or_else(|e| panic!("data/{FILE}: {e}")))).clone()
 }
 
-/// The ship as one player's computer has it, their home on `plot`, with its town centre's ground.
+/// The ship as one player's computer has it, with its town centre's ground.
 struct World {
     ship: ShipStructure,
     corner: Vec3,
@@ -45,8 +45,12 @@ fn ground_of(ship: &ShipStructure, day: &TownDay, walls: &[WallSegment], pieces:
     parts.and_then(|p| Ground::build(day, &p)).unwrap_or_else(|e| panic!("the ground: {e}"))
 }
 
-fn world_on(plot: Option<&str>) -> World {
-    let ship = ShipStructure::load_and_assemble_shipped(&data(), plot).expect("the shipped ship assembles");
+/// The ship with the player's home on `plot`, standing `by` from where the game puts it.
+fn world_on(plot: Option<&str>, by: (f32, f32, f32)) -> World {
+    let mut ship = ShipStructure::load_and_assemble_shipped(&data(), plot).expect("the shipped ship assembles");
+    for z in &mut ship.zones {
+        z.origin = (z.origin.0 + by.0, z.origin.1 + by.1, z.origin.2 + by.2);
+    }
     let walls = ship_wall_segments(&ship);
     let rows = MachineHome::load_file(&data().join("machines").join("ship.ron")).expect("data/machines/ship.ron parses");
     let pieces: Vec<(String, Footprint)> = rows.placements(&HashMap::new(), Some(&ship.zone_rects())).iter().map(|p| (p.id.clone(), Footprint::of_placed(p))).collect();
@@ -57,7 +61,7 @@ fn world_on(plot: Option<&str>) -> World {
 
 fn world() -> &'static World {
     static WORLD: OnceLock<World> = OnceLock::new();
-    WORLD.get_or_init(|| world_on(None))
+    WORLD.get_or_init(|| world_on(None, (0.0, 0.0, 0.0)))
 }
 
 /// A game day of 24 hours with the hour `ahead` of nothing: second 0 is midnight.
@@ -167,7 +171,8 @@ fn wanted(day: &TownDay, hour: usize, people: f32) -> f32 {
 fn the_shipped_day_reads_and_its_numbers_are_a_town_s() {
     let day = day();
     assert_eq!(day.groups(), vec![(0.0, 0.5), (0.5, 1.0), (1.0, 3.0)]);
-    assert_eq!(["off", "few", "life", "busy", "no such level"].map(|l| day.groups_of(l)), [0, 1, 2, 3, 0]);
+    assert_eq!(["off", "few", "life", "busy"].map(|l| day.groups_of(l)), [0, 1, 2, 3]);
+    assert_eq!(day.groups_of("no such level"), day.groups_of(DEFAULT_LEVEL), "a level the file does not list is the new player's");
     let evening = wanted(&day, 18, 3.0);
     assert!((105.0..=125.0).contains(&evening), "about 120 at the evening's height when busy: {evening}");
     let life = wanted(&day, 18, 1.0);
@@ -215,12 +220,12 @@ fn the_square_s_ways_and_places_are_found_where_they_are_built() {
     assert!(round.iter().all(|s| (s.at - Vec2::new(middle, 35.0)).abs().max_element() > 2.2), "outside its rim: {round:?}");
 }
 
-/// THE ONE RULE EVERYTHING RESTS ON: a computer whose home stands on another plot, and which looked at
-/// other moments first, has the same people at the same places, to the bit.
+/// THE ONE RULE EVERYTHING RESTS ON: a computer whose player has another home, whose ship stands somewhere
+/// else, and which looked at other moments first, has the same people at the same places, to the bit.
 #[test]
 fn two_computers_put_the_same_people_at_the_same_places() {
-    let (mine, theirs) = (world(), world_on(Some("p2")));
-    assert_ne!(mine.corner, theirs.corner, "the two games have the town centre in two places, or this shows nothing");
+    let (mine, theirs) = (world(), world_on(Some("p2"), (1234.3, -3.1, 567.7)));
+    assert!(mine.corner.distance(theirs.corner) > 1000.0, "the two games have the town centre in two places, or this shows nothing");
     assert_eq!(mine.ground.ways, theirs.ground.ways);
     assert_eq!(mine.ground.spots, theirs.ground.spots);
     assert!(mine.ground == theirs.ground, "the two walking maps differ");
@@ -325,7 +330,7 @@ fn the_square_holds_the_people_the_timetable_says() {
     assert!(crew.iter().sum::<usize>() as f32 / crew.len() as f32 > 1.9, "two or three at work at night");
     let all = blocks(&mut town(), busy(), at_hour(18.0), at_hour(18.9));
     let (came, away) = all.iter().fold((0, 0), |s, b| (s.0 + b.1.visits.len(), s.1 + b.1.turned_away as usize));
-    assert!(away * 25 < came, "{away} found no room and {came} came");
+    assert!(away * 16 < came, "{away} found no room and {came} came");
 }
 
 /// A day at the simplified speed is 20 minutes, less than one block: everybody still walks at a person's

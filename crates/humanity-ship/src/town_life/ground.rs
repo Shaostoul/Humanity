@@ -3,9 +3,10 @@
 //! (`crowd_nav::NavMesh`), made from the walls and the furniture that stand there now, and the places
 //! people stop at are found on it (`Find`), so a planter moved or a fountain built needs no change here.
 //!
-//! THE SAME ON EVERY COMPUTER. A ship is assembled round its player's own home, so one wall has another
-//! place in every game, and taking it off again leaves the last bits different. Everything is measured
-//! from the town centre's corner and rounded to the millimetre before the map is made.
+//! THE SAME WHEREVER THE SHIP STANDS. A ship set down at another place has every wall at other numbers,
+//! and taking the place off again leaves the last bits different. Everything is measured from the town
+//! centre's corner and rounded to the millimetre before the map is made, so the people do not hang on
+//! where a game puts its ship.
 
 use super::{mix, Find, TownDay};
 use crate::crowd_nav::path::find_path;

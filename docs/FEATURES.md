@@ -6547,6 +6547,25 @@ clamping reader at the relay and the app, left out when idle.
   red twins, `anim-fp-legs-no-body`, `anim-crowd-{near,middle}-2b-off`; the rig's judge
   `scripts/lib/anchor-probe-check.js`
 
+### A town square's people, living a day (town life rung 1, 2026-12-24)
+The town square has people on it all day: up from the trams and out of the mall, shopping, eating,
+meeting friends, taking a break and going home, about 120 at the evening's busiest, and the crew
+sweeping, watering and seeing to the lamps at three in the morning
+(`docs/design/crowd-simulation.md`, "One town's day", where the figures and their sources are). Every
+computer works out the same people at the same places from a text file, the ship's walls and the
+clock, so nothing is sent and the relay does nothing. Each person's whole visit is planned round
+everybody already planned: nobody walks through a wall or another person. They still walk through a
+player (rung 2). Near by each shows a name and what brings them, and doors open for them.
+- Settings > Graphics > Townspeople: Nobody, A few, As in life, Busy (the start: three times what a
+  town of this size would show, and it says so)
+- Data: `data/crowd/town_day.ron` (who comes for what at which hour, by which door, where they stop,
+  the shifts, the levels) and `data/crowd/townspeople.ron` (names, skin and hair), both read again
+  when saved
+- Native: `crates/humanity-ship/src/town_life/` (the planner), `src/engine/town_life.rs` (whose eye or
+  camera sees the square, the thread, the clock; its cost is the stage `cpu.town_life` inside
+  `cpu.animation`). The website has no square to show
+- Dev: the showcase key `townspeople` (a level's id); tests `town_life::tests::*` in both
+
 ### Crowd navigation: people who walk somewhere (rung 1, 2026-11-13)
 People walk to destinations through doors, round furniture and round each other
 (`docs/design/crowd-navigation.md`, every rung planned there). A NAVIGATION MESH of one storey of a

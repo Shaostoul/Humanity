@@ -31,6 +31,13 @@ below; it answers two of the open questions. The same evening: the Captain as th
 anyone can follow, the whole ship populated in steps, donor names by the donor's choice and a busy
 hangar feed, in [its own subsection](#following-someone-the-captains-day-the-whole-ship-donor-names-and-a-busy-hangar-2026-12-19).
 
+**Checked against the code 2026-12-24:** the first people who are derived and not streamed exist: the
+town square's, [One town's day](#one-towns-day-2026-12-24), below. Three things this page said were wrong or are
+now out of date. The seed and the timetable need not be sent either: they are a file every computer has. The
+crew's chore timer is counted down in `tick_chore_agent` (`src/relay/handlers/game_state.rs`), no longer at
+line 1161. And a derived crowd cannot use the walkers' steering, which holds where everybody was a step ago: each
+person's whole visit is planned at once instead.
+
 ## The trap to avoid
 
 "Simulate 500 agents" is a dead end at 501. Anything that ticks every inhabitant
@@ -312,7 +319,8 @@ so that every rung's cost is observable before the next rung depends on it.
 3. **The timetable refactor.** Chores stop being countdown timers and become
    schedule entries; `where_is(agent, t)` becomes a pure function. This is the
    keystone: it unlocks tier 2, kills the network bill, and makes promotion and
-   demotion trivial. Do not attempt tiers before this.
+   demotion trivial. Do not attempt tiers before this. (*Begun 2026-12-24* with a town square's people,
+   who were never on the relay: [One town's day](#one-towns-day-2026-12-24). The six crew follow at its rung 4.)
 4. **Promotion and demotion** on a volume boundary, with interest management. Now
    bills 1, 3 and 6 stop scaling with population at all.
 5. **Navigation.** A real flow field or navmesh per deck, replacing both dead
@@ -778,11 +786,136 @@ at the mess hall, sleep at 22:00.
 year's calendar file, read, its events taking the place of routine slots; (c) the admins' events
 editor beside the world clock in both apps, its changes sent as deviations.
 
+## One town's day (2026-12-24)
+
+> "Could we setup a livestream of the town center from some physical camera in game of the map? Then we
+> can simulate at least 1 town hall worth of activity. We could expand this to high traffic hangar door
+> entrances. What other cool places could we put a livestream that'll have AI/human activity?" (operator,
+> 2026-12-23)
+
+**In short.** The people of one town square live a day that a camera on the square can watch: they come
+up from the trams and out of the mall, shop, eat, meet, sit down for a while and go home, and at three in
+the morning somebody is sweeping. Who comes, when, by which door and along which line is worked out by
+every computer for itself from a text file, the ship's own walls and the clock. So two players on the
+square see the same people at the same places, and nothing about them is ever sent.
+
+**State: rung 1 is built** (`crates/humanity-ship/src/town_life/`, `src/engine/town_life.rs`,
+`data/crowd/town_day.ron`, `data/crowd/townspeople.ron`), not yet looked at in the game. A livestream's
+video comes from a computer with a graphics card, never from the server, which has none (section 5 of
+[Following someone](#5-the-busy-hangar-feed)).
+
+### How many people, and why
+
+How many are on the square at once, "as in life", by the hour aboard:
+
+| Hour | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| A few | 5 | 4 | 3 | 3 | 3 | 4 | 7 | 10 | 13 | 15 | 16 | 18 | 21 | 20 | 19 | 20 | 20 | 21 | 23 | 22 | 18 | 14 | 10 | 6 |
+| As in life | 6 | 5 | 4 | 4 | 4 | 5 | 9 | 16 | 21 | 24 | 27 | 32 | 37 | 35 | 33 | 34 | 35 | 39 | 42 | 39 | 33 | 24 | 17 | 10 |
+| Busy (the start) | 13 | 7 | 6 | 5 | 6 | 9 | 19 | 37 | 54 | 63 | 72 | 86 | 104 | 96 | 89 | 93 | 98 | 108 | 117 | 110 | 92 | 67 | 44 | 24 |
+
+- **Whose town.** A ring's 17,055 homes over its eight town centres are 2,132 homes each, one adult a
+  home less a tenth: 1,919 people.
+- **What they do at each hour** is measured: the share of people shopping, eating, with friends and at
+  leisure in each hour of the day, from the [American Time Use Survey for 2025, table A-3](https://www.bls.gov/tus/tables/a3-2025.htm).
+  At six in the evening 15.3 in 100 are eating, 5.8 are with friends and 4.5 are shopping.
+- **How many of those are on the square just then is a judgement**, written in the file as one: 1 in 12
+  of the shoppers, 1 in 25 of those eating, 1 in 12 of those with friends, 1 in 100 of those at leisure.
+- **Two things put more people here than on a town square on the ground** (the Orchestrator's question,
+  2026-12-23), and "As in life" has both in it:
+  1. *Nobody drives.* A person in England makes 862 trips a year, 502 of them in a car ([National Travel
+     Survey 2022](https://www.gov.uk/government/statistics/national-travel-survey-2022/national-travel-survey-2022-introduction-and-main-findings)).
+     Here each of those is a tram's, with an end at this square: 5,280 crossings a day, about 25 seconds
+     each. That is 1.5 people on the average and about 3 in the rush: real, and smaller than it sounds.
+  2. *Many eat out.* Of the 294 people eating at six in the evening, one in five at the mall's food hall
+     and a quarter of those ten minutes on the square before or after is about 5 more people at mealtimes.
+- **Refuted once.** Frome in England, 26,000 people, had 218 passers-by in ten minutes at its busiest
+  spot on a market day and 169 on an ordinary one ([benchmarking report, 2016](https://www.frometowncouncil.gov.uk/wp-content/uploads/2021/02/Frome-People-and-Places-Insight-Limited-2016-Benchmarking-Report-002.pdf)).
+  Scaled to 1,919 people, and with the lengths of stay it gives, that is about 45 people in the whole
+  centre and about 15 on one square in the late morning. The table has 27 to 32 then, twice as many:
+  a car park's worth of Frome's visitors never cross its square, and here everybody does. So "As in life"
+  is at the high end of honest, and **"Busy" is three times what a town of this size would show**. It is
+  where the ship starts, because the operator would "rather get a happy, healthy, thriving, lived in
+  colony ship, then an empty one", and Settings says so in those words.
+- **The quietest hour** is three in the morning: three of the crew on their rounds, one sweeping, one
+  watering, one going from lamp to lamp, each with a short break inside at another time, and one or two
+  who cannot sleep. For a minute or two of a half hour only one of them may be in the picture.
+
+### How it is worked out
+
+- **The day is a file** (`data/crowd/town_day.ron`): who comes for what at which hour, for how long, by
+  which door, the shifts, the places people stop at, the levels. Saved in Notepad while the game runs, the
+  square follows. Settings > Graphics > Townspeople has the levels: Nobody, A few, As in life, Busy, each
+  saying how many people it is and what it costs. A level added to the file shows up there.
+- **Not steering.** The dev crowd's walkers (`crowd_nav::avoid`) step round each other a frame at a time
+  from where everybody was a frame ago. A computer that joins at six in the evening would have to run the
+  whole day to know where they are, and two that draw at different rates never agree. Here a person's
+  whole visit, from the door to the door, is worked out at once and round everybody worked out before them
+  (prioritized planning: Silver, "Cooperative Pathfinding", AIIDE 2005). They wait inside a door, step
+  round whoever is in the way, or let them pass. Where somebody is at a moment is then only looked up. It
+  is also why "nobody walks through anybody" is a test and not a hope.
+- **Joining late costs nothing.** Time is cut into half hours. The even ones are planned without looking
+  at each other, the odd ones round the two beside them, and no visit lasts longer than one. So any moment
+  needs a handful of half hours, never the day before it.
+- **The levels are nested.** "A few" is planned first, "As in life" round them, "Busy" round those. The
+  people of a lower level are the same people at the same places on every computer, whatever its own level.
+- **What stands on the square is taken from the ship,** never from a list: the walls and the furniture
+  that stop a body make the walking map, and the places to stop at are found on it: beside any low wall (a
+  planter's), beside any tall thin one (a lamp post), round anything called `fountain`, and on open ground.
+  When the fountain is built, people stand round it with nothing changed here.
+- **The same on every computer.** A ship set down somewhere else, or another town centre round the ring, has
+  its walls at other numbers. Everything is measured from the town centre's own corner and rounded to the
+  millimetre first, and all the arithmetic is the kind that is the same on every machine
+  (`humanity_core::det_math`).
+- **Where it runs.** On a thread of its own, half an hour ahead, only while a player's eye or a camera
+  whose screen somebody is before is within 130 m of a town square. A frame looks everybody up. The relay
+  does nothing at all, and nothing is sent: not even the seed, which is in the file everybody has.
+- **Reality or simplified** is the levels: "Nobody" is the empty square as it was, for a computer with
+  nothing to spare. The low-impact runs of the rigs use it.
+
+### What it costs
+
+| | |
+|---|---|
+| The relay, the network | nothing; a test looks for the town's name in every file that talks to either |
+| A frame, looking everybody up | to be measured in the game (`cpu.town_life`) |
+| A frame, drawing them | 50 of the dev crowd took 0.6 to 1.2 ms of the processor and 0.2 to 0.6 ms of the graphics card in November (i7-8700K, RTX 4070); 120 is to be measured |
+| Planning a half hour, on its own thread | to be read from the log ("The town's people: ... planned in ... ms") |
+
+### What it does not do yet
+
+- **People walk through a player.** Rung 2, and soon: it is what somebody will notice first.
+- A clock set to another speed starts another plan, so people change places at once. Nobody is about while
+  the clock runs more than 120 times as fast as life, as in a night slept through.
+- A chair somebody pulled out is not walked round, only the furniture as it was placed.
+- Everybody in a shared world needs the same `town_day.ron`. With another, a player sees other people.
+- They stand, walk and look about. Sitting, talking with their hands and carrying things are rung 2.
+
+### The rungs
+
+| Rung | What a person sees | State |
+|---|---|---|
+| 1 | The square with its people through the day, the crew on their rounds at night | built 2026-12-24, not yet seen in the game |
+| 2 | They make way for a player (a player is a deviation: worked out on each computer from where the players are, and only while one is near); they sit on the planters and the fountain's edge, talk, sweep and water with their hands | next |
+| 3 | The people on the trams are the ones who come up the stairs; the mall's food hall and its shops have theirs; the walk home | planned |
+| 4 | The six crew of today live by the same timetable, and the relay stops moving them: it sends only what changed because of a player | planned |
+| 5 | A market day, an evening of music, a shift's change, a repair crew where something broke, children on their way from school (the year's events, section 7 of Following someone) | planned |
+| 6 | The other seven town squares, and the hangar halls' doors, each from its own rows of the same kind of file | planned |
+
+**Other places a camera is worth it,** once their people are there: a hangar hall's lock at the change of
+a shift; the food hall at half past six; the tram stop at eight in the morning; the promenade along the
+turning end cap at sunset; the farm deck at first light; a holodeck arena's stands on a match night.
+
+### How each test was seen to fail
+
+(Filled in as each was seen red on GitHub.)
+
 ## Open questions
 
 - **Where does tier 2 live, relay or client?** Deriving it on both is the whole
   point, but somebody must own deviations. Probably: relay owns the seed, the
-  timetable and the deviation list; clients derive everything else.
+  timetable and the deviation list; clients derive everything else. (*2026-12-24:* the seed and the
+  timetable are a file both have; only the deviations are left to own.)
 - **What is the promotion volume?** A zone, a room, a radius, or a portal-visible
   set. The zone system already partitions the ship, which argues for zone plus
   adjacency, matching the rendering LOD strategy already proposed in
