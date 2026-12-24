@@ -720,8 +720,16 @@ excess to everything in giant studio like rooms. Everyone tends to the garden". 
 **One place for three kinds of people:** those who arrive with no home, those who like living together, and those taken in
 when something goes wrong.
 
-- **Where:** row pair +2, column 0, on Main Street, with the mall across its street. The player's own home on pair -1 stays. The
-  homes give up that pair, two plots.
+- **Where: two places are drawn, and he chooses** (question 15). The same evening he said: "We could also make that area a visitor
+  hangar area underneath. Including the barracks which could be underground with \"fake windows\" that let people see space from
+  within the ship."
+  - *Below (recommended):* in the hangar under the street between the mall and pair +2, 13 m high, beside the hall's road.
+    Every window is a screen that shows space outside. It takes no plot, no roof column stands in it, and the refuges are on
+    its own floor, in the works strip under the mall. Its lifts come up in the mall's service yard. Its garden is 161 m2, under
+    lamps (19 kW), and it has no daylight. One home parks its craft in the next hangar, and craft go round the hall the other way.
+    The hall under the middle street is too narrow for it: the round tram takes 14 m, which leaves 34 for the visitor hangar.
+  - *On the street:* row pair +2, column 0, on Main Street, with the mall across its street. It has the sunline's daylight and
+    the larger garden. It takes two plots. The player's own home on pair -1 stays in either case.
 - **Two bunk numbers, in `data/ship/barracks.ron`:** 144 for good, and 676 more in an emergency. `standing` there says how
   many barracks stand; it is 0 until one is built, so nobody is offered a bunk that is not there. The ship's crops feed 7,268 people
   beyond its homes today, which is 50 barracks.
@@ -731,13 +739,13 @@ when something goes wrong.
 - **Two wings of two storeys**, 16 m deep, with the garden between them. Below the studios stand a kitchen and a mess hall that
   seats all 144, a workshop, a lounge, a quiet room and a sick room with three beds. A washing room to every studio: 4 toilets, 5
   showers and 5 basins, one of each fit for a wheelchair, and a lift in each wing.
-- **The garden:** 357 m2 of beds, 141 of them in a greenhouse, for about 40 kg of vegetables a day. The rest of the food is
+- **The garden** on the street: 357 m2 of beds, 141 of them in a greenhouse, for about 40 kg of vegetables a day; below, 18 kg. The rest of the food is
   what 657 homes grow over their own needs.
 - **It uses** about 62 kW, 12 t of water a day (nearly all of it returned), and 72 m3 of store for a year's dry food.
-- **Below, in the works strip:** four steel refuges for 36 people each, four days' oxygen, and the stores. A stair and two
-  lifts go down from the garden.
-- **An emergency:** 320 people sleep in the building, by its toilets at one for 20. The hangar under its street has only the
-  barracks and the mall over it, no home, so it can always stand ready for 500.
+- **In the works strip:** four steel refuges for 36 people each, four days' oxygen, and the stores. A stair and two
+  lifts join it to the street.
+- **An emergency:** 320 people sleep in the building, by its toilets at one for 20, and 500 in the hangar beside it (below) or under it
+  (on the street).
 
 **Any hangar as a shelter.** 500 beds in 25 screened bays on lanes 1.5 m wide, 25 toilets, 12 showers, 250 seats for two sittings,
 a first aid room with ten beds, and the hall's road kept clear. The craft move out first. 34 such kits a ring let either ring take in
@@ -747,11 +755,11 @@ everyone from the other. Each needs about 4 m3 of fresh air a second; the hangar
 
 **Rungs, each checked before the next:**
 
-1. The building and its garden as a shared place on pair +2, walked through every door, by wheelchair too. `standing` becomes 1.
+1. The building and its garden as a shared place, where he chose, walked through every door, by wheelchair too. `standing` becomes 1.
 2. Bunks someone can live in: the claim offers one when no home is free, with a locker, a share of the garden and a place in the
    queue for a home.
-3. The way down, the refuges and the stores.
-4. The hangar under the street as a standing shelter for 500, and a drill that fills it (section 1.25 of the master plan: nothing
+3. The refuges and the stores.
+4. The shelter hangar standing ready for 500, and a drill that fills it (section 1.25 of the master plan: nothing
    damaged, only simulated).
 5. The second ring's barracks, and more when people wait for a home.
 
@@ -1526,6 +1534,9 @@ Each has a recommendation; the work goes ahead on the recommendation until he sa
     walked over anywhere along the garden, the front walk a path on it with no gate. Until an owner's
     pick is a choice of the recipe (13.2), a fence on the line is one they build: the 1 m and 1.8 m
     fences of `data/blueprints/basic.ron`, which snap onto it.
+15. **Does the barracks stand on the street or below it?** (New, 2026-12-23; both are drawn, 11.6.) *Recommended: below*, as he
+    suggested: it takes no plot, so every plot stays a home, and more can be added without taking any. The price is daylight and
+    half the garden.
 
 ## 17. Decisions carried over from the earlier home docs (folded 2026-12-20)
 

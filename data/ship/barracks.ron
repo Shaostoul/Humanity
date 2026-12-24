@@ -12,7 +12,7 @@
     bunks: 144,
 
     // How many more one barracks takes in an emergency: 176 on its own floors, by its toilets at one for 20
-    // people, and 500 in the hangar under its street.
+    // people, and 500 in the hangar under or beside it.
     emergency_more: 676,
 
     // How many people the ship feeds for good beyond one to a home, as its crops stand today: 33,154 homes

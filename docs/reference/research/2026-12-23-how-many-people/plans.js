@@ -1,9 +1,9 @@
 // plans.js: the barracks (barracks.js) drawn flat and to scale, the shelter hall under its street, and how many people the
 // ship's stores feed for how long (capacity.js). Run: node plans.js <folder>: four .svg files, at once.
-const fs = require('fs'), path = require('path'), B = require('./barracks.js'), dir = process.argv[2] || '.';
+const fs = require('fs'), path = require('path'), B = require('./barracks.js'), dir = process.argv[2] || '.', E = B.E, C2 = E + 8;
 const INK = '#23262b', SOFT = '#5d6470', LINE = '#c9cdd3', BACK = '#fbfaf7';
 const FILL = { wall: '#3a3f47', glass: '#8fc1d6', screen: '#b08a5a', bed: '#6f97bb', locker: '#8aa79a', desk: '#d3b48c', counter: '#c9ab84', table: '#c08a55', bench: '#d9b78f', sofa: '#cf7d63', shelf: '#9c7449', white: '#ffffff', tray: '#bfe0ea', stair: '#d6d3cc', lift: '#a9b1ba', steel: '#b9c0c6', rail: '#7b6a58', planter: '#a9cf8a', soil: '#c7a276', crop: '#8fbf63' };
-const ROOM = { Studio: '#f3e6d2', Washing: '#dbeaee', Welcome: '#efe7d8', Landing: '#efe7d8', Terrace: '#ebe8e0', Kitchen: '#eceae4', 'Mess hall': '#f1e2cd', Workshop: '#e6e5e1', Lounge: '#f0ddd6', 'Sick room': '#e1ece6', 'Quiet room': '#dfe3ee', Passage: '#efe7d8', Lift: '#e4e4e4', Stair: '#eeece6', 'The garden': '#e3efd4', Greenhouse: '#d9ecdf', Down: '#d0d3d8' };
+const ROOM = { Studio: '#f3e6d2', Washing: '#dbeaee', Welcome: '#efe7d8', Landing: '#efe7d8', Terrace: '#ebe8e0', Kitchen: '#eceae4', 'Mess hall': '#f1e2cd', Workshop: '#e6e5e1', Lounge: '#f0ddd6', 'Sick room': '#e1ece6', 'Quiet room': '#dfe3ee', Passage: '#efe7d8', Lift: '#e4e4e4', Stair: '#eeece6', 'The garden': '#e3efd4', Greenhouse: '#d9ecdf', Down: '#d0d3d8', Up: '#d0d3d8' };
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'), n2 = (v) => +v.toFixed(2);
 function sheet(w, h, title, sub) {
   const o = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" font-family="Segoe UI, Arial, sans-serif">`, `<rect width="${w}" height="${h}" fill="${BACK}"/>`];
@@ -24,22 +24,40 @@ const bar = (s, x, y, k, m) => { s.rect(x, y, m * k, 5, INK); s.text(x + m * k /
 function storey(s, level, X0, Y0, k, big) {
   const x = (v) => X0 + v * k, y = (v) => Y0 + (55 - v) * k;
   const R = (a, b, c, d, f, st, sw) => s.rect(x(a), y(d), (b - a) * k, (d - c) * k, f, st, sw);
-  R(0, 68, 0, 55, level === 'ground' ? '#eef3e4' : '#f3f3f0', LINE);
+  B.BELOW ? (R(4, 51.7, 0, 55, '#f2efe8', LINE), R(51.7, 59, 0, 55, '#dcdcda')) : R(0, 68, 0, 55, level === 'ground' ? '#eef3e4' : '#f3f3f0', LINE);
   const mine = (o) => o.level === level || (level === 'ground' && o.level === 'garden');
   for (const r of B.rooms) if (mine(r)) R(r.x0, r.x1, r.z0, r.z1, ROOM[r.name] || '#eee');
-  if (level === 'ground') { R(32, 36, 0, 42, '#efece4'); for (const p of [[20, 32, 22.6, 24.4], [36, 48, 22.4, 24.4], [37.6, 43.8, 32.6, 39.4], [27.8, 32, 31, 35], [64, 68, 22.4, 24.6], [0, 4, 22.4, 24.6]]) R(...p, '#efece4'); }
+  if (level === 'ground' && B.BELOW) for (const p of [[26.3, 29.4, 0, 55], [20, E, 22.6, 24.4], [29.6, 34, 33, 39.2], [25.8, 26.4, 31, 35]]) R(...p, '#efece4');
+  else if (level === 'ground') { R(32, 36, 0, 42, '#efece4'); for (const p of [[20, 32, 22.6, 24.4], [36, 48, 22.4, 24.4], [37.6, 43.8, 32.6, 39.4], [27.8, 32, 31, 35], [64, 68, 22.4, 24.6], [0, 4, 22.4, 24.6]]) R(...p, '#efece4'); }
   for (const o of B.boxes) if (mine(o) && !(o.kind === 'wall' && o.h0 > 2) && !['post', 'leg'].includes(o.kind)) R(o.x0, o.x1, o.z0, o.z1, FILL[o.kind] || '#999', ['bed', 'table', 'soil', 'white', 'locker', 'counter', 'sofa'].includes(o.kind) ? '#6b6f76' : 'none', 0.5);
   if (level === 'ground') {
-    s.rect(x(B.house.x0), y(B.house.z1), 24 * k, 12 * k, 'none', '#4e7d8c', 2); R(33, 35, 41.85, 42.15, '#efece4');
+    if (!B.BELOW) { s.rect(x(B.house.x0), y(B.house.z1), 24 * k, 12 * k, 'none', '#4e7d8c', 2); R(33, 35, 41.85, 42.15, '#efece4'); }
     for (const [a, b, r] of B.trees) s.circle(x(a), y(b), r * k, '#6fa04d', '#4d7a34', 0.55);
     for (const [a, b] of B.columns) s.circle(x(a), y(b), 0.8 * k, '#4b3f35');
     R(B.down.x0, B.down.x1, B.down.z0, B.down.z1, '#b9bec6', INK, 1);
   }
   const t = big ? 15 : 12, L = (a, b, w, note) => s.label(x(a), y(b), w, t, note);
-  for (const [cx, seat] of [[12, 1], [56, -1]]) { L(cx, 43.7, 'Studio', '36 people'); L(cx + seat * 3.4, 28.6, 'Washing'); L(cx, 23.2, level === 'ground' ? 'Welcome' : 'Landing'); }
-  if (level === 'ground') { L(12, 14.6, 'Mess hall', '144 seats'); L(12, 6.3, 'Kitchen'); L(56, 6.4, 'Workshop'); L(53, 14.6, 'Lounge'); L(60.6, 12.8, 'Sick room'); L(60.6, 18.6, 'Quiet room'); L(34, 48, 'Greenhouse'); L(41.5, 16.5, 'Garden beds'); L(26.5, 14.5, 'Garden beds'); L(41.1, 36, 'Tables', 'under fruit trees'); L(26.2, 33.6, 'Down', 'lifts, stair'); }
+  for (const [cx, seat] of [[12, 1], [C2, -1]]) { L(cx, 43.7, 'Studio', '36 people'); L(cx + seat * 3.4, 28.6, 'Washing'); L(cx, 23.2, level === 'ground' ? 'Welcome' : 'Landing'); }
+  if (level === 'ground') { L(12, 14.6, 'Mess hall', '144 seats'); L(12, 6.3, 'Kitchen'); L(C2, 6.4, 'Workshop'); L(E + 5, 14.6, 'Lounge'); L(E + 12.6, 12.8, 'Sick room'); L(E + 12.6, 18.6, 'Quiet room'); if (B.BELOW) { L(27.85, 48, 'Garden, under lamps'); L(27.85, 14.5, 'Garden beds'); L(31.8, 36, 'Tables'); L(24.2, 33.6, 'Up', 'lifts, stair'); } else { L(34, 48, 'Greenhouse'); L(41.5, 16.5, 'Garden beds'); L(26.5, 14.5, 'Garden beds'); L(41.1, 36, 'Tables', 'under fruit trees'); L(26.2, 33.6, 'Down', 'lifts, stair'); } }
   else for (const cx of [12, 56]) L(cx, 12.5, 'Terrace');
   return { x, y };
+}
+if (B.BELOW) { // ---- the same barracks in the hangar, and a cut through the deck to show where it stands ----
+  const k = 17, s = sheet(1500, 1090, 'The barracks below, in the hangar under the street beside the mall', '144 people in the same four studios, two of them upstairs. Every window is a screen that shows space outside the ship.');
+  const { x, y } = storey(s, 'ground', 0, 90, k, true); s.rect(x(4) - 3, y(55), 6, 55 * k, FILL.wall); s.rect(x(59) - 3, y(55), 6, 55 * k, FILL.wall);
+  for (const [v, a, b] of [[4, 22.7, 24.3], [4, 3, 5], [59, 22, 25], [59, 41, 43]]) s.rect(x(v) - 4, y(b), 8, (b - a) * k, BACK);
+  s.text(x(55.4), y(27.5), "THE HALL'S ROAD, KEPT CLEAR", 14, { bold: true, fill: SOFT, turn: -90 }); bar(s, 68, 1046, k, 10); s.text(270, 1056, 'The next hangar round the ring is the shelter for 500 people.', 14, { anchor: 'start', fill: SOFT });
+  const q = 7, X0 = 1065, Y0 = 330, u = (v) => X0 + v * q, w = (h) => Y0 - h * q, H = (a, b, h0, h1, c, st) => s.rect(u(a), w(h1), (b - a) * q, (h1 - h0) * q, c, st);   // the cut: metres along the ship and up from the street
+  s.text(u(0), w(14) - 6, 'Cut through, looking round the ring', 15, { anchor: 'start', bold: true });
+  H(-1, 57, -5, 0, '#cfcac0'); H(-1, 57, -18.6, -18, '#8a8f97'); H(0, 0.6, -18, -5, FILL.wall); H(54.4, 55, -18, -5, FILL.wall); H(47.7, 54.4, -18, -17.7, '#9aa0a8');
+  H(-1, 24.5, 0, 6, '#d9d2c4', LINE); s.text(u(11.7), w(2.2), 'The mall', 14); H(30.5, 57, 0, 3, '#d9d2c4', LINE); s.text(u(43.7), w(0.7), 'A home', 14); s.text(u(27.5), w(8), 'street', 13, { fill: SOFT }); s.line(u(27.5), w(7.4), u(27.5), w(0.4), SOFT);
+  for (const a of [0.6, 31.7]) { H(a, a + 15.6, -18, -11, '#f3e6d2', '#6b6f76'); s.line(u(a), w(-14.4), u(a + 15.6), w(-14.4), '#6b6f76', 1.5); for (const h of [-16.7, -13.1]) for (let i = 0; i < 4; i++) H(a + 1.5 + i * 3.6, a + 3.6 + i * 3.6, h, h + 1.4, '#1c2a4a'); }
+  for (let i = 0; i < 5; i++) H(17.4 + i * 2.7, 19.6 + i * 2.7, -5.7, -5.2, '#ffe9a8', '#c9a33b'); for (const a of [25.6]) H(a, a + 4.2, -18, -17.3, FILL.crop); H(18.6, 21.8, -18, 3, '#b9bec6', '#6b6f76');
+  s.text(u(27.5), w(-22), '55 m of hangar, 13 m high, 18 m under the street', 14, { fill: SOFT });
+  const T = (i, t, bold) => s.text(X0 - 7, 560 + i * 24, t, 15, { anchor: 'start', bold, fill: bold ? INK : SOFT });
+  ['What is different from the one on the street', 'It takes no plot, so every plot stays a home.', 'No roof column stands in it.', 'The refuges are on the same floor.', 'The garden is under half the size, under lamps.', 'No daylight: the lifts come up in the mall.', 'One home parks its craft in the next hangar.', 'Craft cannot pass it: they go round the other way.'].forEach((t, i) => T(i, t, i === 0));
+  s.save('barracks-underground.svg');
+  process.exit(0);
 }
 { // ---- 1. the ground floor ----
   const k = 19, s = sheet(1400, 1240, 'The barracks, ground floor', '144 people in four big studios round a garden. It fills the pair of plots just past the mall, on Main Street: 68 x 55 m.');

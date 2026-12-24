@@ -6,6 +6,7 @@ indefinite capacity?"
 
 `node capacity.js` works out how many. `node barracks.js` holds the barracks, every wall and bunk in metres, checks it against
 the rules, and walks a person and a wheelchair through it. `node plans.js <folder>` draws the plans, `node view.js` the pictures.
+The word `below` after any of the last three gives the barracks in a hangar and not on the street.
 Every input says where it comes from: S a source, D the project's own plans, J judgement. E numbers are the sources below. An
 independent check found faults in the first version; what it changed is at the end.
 
@@ -33,7 +34,7 @@ days the mining law asks. Higher figures need yields that nobody has had over th
 | | One barracks |
 |---|---|
 | Bunks for good | **144**, in four studios of 36 |
-| More in an emergency | **676**: 176 on its own floors, 500 in the hangar under its street |
+| More in an emergency | **676**: 176 on its own floors, 500 in a hangar under or beside it |
 | Barracks the crops can feed today | 50 on the ship, 7,200 bunks |
 
 None stands yet, so the file says `standing: 0` and nobody is offered a bunk that is not there.
@@ -80,7 +81,8 @@ A plot is 1,870 m2, and 80% of it dug leaves 374 m2 for the house, paths and wat
 
 ## The barracks
 
-The design is in [home-grid.md section 11.6](../../../design/home-grid.md). Against the rules read for it:
+The design is in [home-grid.md section 11.6](../../../design/home-grid.md), in two places: on the street, or below it in a
+hangar with screens for windows. Both hold 144. Against the rules read for it:
 
 | | Here | Asked |
 |---|---|---|
@@ -101,7 +103,7 @@ lift and garden bed, on both floors, through every doorway. Every studio can be 
 - **The front gardens are not counted** as food, and the greenhouses' 3,170 kcal is an upper bound (`home_cell.ron` says so).
 - No sum was made for phosphorus, or for the ring's air while the lawns are being dug.
 - Heat, drinking water and waste inside a crowded refuge were not worked out.
-- One barracks' food, 374,400 kcal a day, is the surplus of 657 homes. Its own beds give 275 g of vegetables a person a day, of
+- One barracks' food, 374,400 kcal a day, is the surplus of 657 homes. Its own beds give 275 g of vegetables a person a day on the street, 124 g below, of
   the 400 g of fruit and vegetables the WHO asks.
 
 ## What the first estimates had, and what changed

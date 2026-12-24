@@ -5,6 +5,10 @@
 // and 55 m round it (z, from Main Street). Its door is on its fore street, with the mall across it.
 // Two wings that mirror each other, two storeys, with the garden between them. `a` is measured inside a wing from the
 // garden side (0) to the street side (16).
+// THE SECOND PLACE, `below` as an extra word after any of the three scripts: the same two wings in the hangar under that
+// street, 13 m high, with 47.7 m clear beside the hall's road (x 4 to 51.7; the road to 59). The operator, the same evening:
+// "the barracks which could be underground with \"fake windows\" that let people see space from within the ship."
+const BELOW = process.argv.includes('below'), E = BELOW ? 35.7 : 48;    // where the aft wing begins
 const DEEP = 16, UP = 3.6, HIGH = 3.0, T = 0.3;                        // m: a wing's depth; storey to storey; a room's height; outside walls
 const Z = { hall: 1.5, core: 21.5, wash: 25.5, studio: 30.5, end: 53.5 };   // where each part of a wing begins, from Main Street
 const NOOK = { deep: 2.7, wide: 2.5, each: 9 }, BUNK = [1.95, 0.95, 1.8];   // a bunk two high: data/machines/catalog.ron's
@@ -88,22 +92,24 @@ function wing(name, X) {
   box('garden', 'stair', X(3.1), X(4.3), Z.end + 0.1, Z.end + 1.3, UP - 0.15, UP);
 }
 function table(level, X, a, z, k = 1) { box(level, 'table', X(a - 1.8 * k), X(a + 1.8 * k), z - 0.45, z + 0.45, 0.68, 0.75); for (const e of [-1.5, 1.42]) { box(level, 'leg', X(a + e * k), X(a + e * k + 0.08), z - 0.35, z + 0.35, 0, 0.68); for (const s of [-0.9, 0.7]) box(level, 'leg', X(a + e * k), X(a + e * k + 0.06), z + s, z + s + 0.2, 0, 0.38); } for (const s of [-0.95, 0.65]) box(level, 'bench', X(a - 1.8 * k), X(a + 1.8 * k), z + s, z + s + 0.3, 0.38, 0.45); }
-wing('mess', (a) => 20 - a); wing('work', (a) => 48 + a);          // the mess hall on the mall's side
+wing('mess', (a) => 20 - a); wing('work', (a) => E + a);          // the mess hall on the mall's side
 
 // ---- the garden between the wings ----
 const beds = [], trees = [], G = 'garden';
-room(G, 'The garden', 20, 48, 0, 41, 'everyone tends it');
-for (let i = 0; i < 12; i++) if (i !== 9) beds.push([37, 46, 4.6 + i * 2, 5.8 + i * 2]);
-for (let i = 0; i < 9; i++) beds.push([22, 31, 4.6 + i * 2, 5.8 + i * 2]);
+room(G, 'The garden', 20, E, 0, BELOW ? 55 : 41, 'everyone tends it');
+const [W0, W1, E0, E1] = BELOW ? [21.9, 26.1, 29.6, 33.8] : [22, 31, 37, 46];   // the beds each side of the middle path
+for (let i = 0; i < 12; i++) if (i !== 9) beds.push([E0, E1, 4.6 + i * 2, 5.8 + i * 2]);
+for (let i = 0; i < 9; i++) beds.push([W0, W1, 4.6 + i * 2, 5.8 + i * 2]);
 const house = { x0: 22, x1: 46, z0: 42, z1: 54, h: 4.5 }, inside = [];
-for (let i = 0; i < 6; i++) for (const [a, b] of [[22.8, 32.6], [35.4, 45.2]]) inside.push([a, b, 42.7 + i * 1.9, 43.9 + i * 1.9]);
+for (let i = 0; i < 6; i++) for (const [a, b] of BELOW ? [[W0, W1], [E0, E1]] : [[22.8, 32.6], [35.4, 45.2]]) inside.push([a, b, 42.7 + i * 1.9, 43.9 + i * 1.9]);
 for (const b of [...beds, ...inside]) { box(G, 'soil', ...b, 0, 0.45); box(G, 'crop', b[0] + 0.1, b[1] - 0.1, b[2] + 0.1, b[3] - 0.1, 0.45, 0.6 + 0.12 * ((b[2] * 7 + b[0]) % 4)); }
-room(G, 'Greenhouse', house.x0, house.x1, house.z0, house.z1);
-for (const [x, z, r] of [[44, 31.5, 1.9], [44, 37.5, 2.1], [38.4, 33.5, 1.8], [38.4, 39.2, 1.6], [22, 28.5, 1.7], [21.8, 37.6, 1.8], [2, 8, 1.4], [2, 18, 1.5], [2, 33, 1.4], [2, 45, 1.5], [66, 8, 1.4], [66, 17, 1.5], [66, 33, 1.4], [66, 45, 1.5]]) trees.push([x, z, r]);
-for (const z of [34.4, 37.6]) table(G, (a) => a, 41.2, z, 0.9);
-const columns = [[34, 3], [34, 30.5]];                                 // the narrow roof's, 1.6 m across; with today's roof, two trees
+if (!BELOW) room(G, 'Greenhouse', house.x0, house.x1, house.z0, house.z1);
+for (const [x, z, r] of BELOW ? [[30, 32, 1.5], [33.7, 32.4, 1.4], [30, 40, 1.4], [33.7, 39.6, 1.5]] : [[44, 31.5, 1.9], [44, 37.5, 2.1], [38.4, 33.5, 1.8], [38.4, 39.2, 1.6], [22, 28.5, 1.7], [21.8, 37.6, 1.8], [2, 8, 1.4], [2, 18, 1.5], [2, 33, 1.4], [2, 45, 1.5], [66, 8, 1.4], [66, 17, 1.5], [66, 33, 1.4], [66, 45, 1.5]]) trees.push([x, z, r]);
+for (const z of [34.4, 37.6]) table(G, (a) => a, BELOW ? 31.8 : 41.2, z, 0.9);
+const columns = BELOW ? [] : [[34, 3], [34, 30.5]];                                 // the narrow roof's, 1.6 m across; with today's roof, two trees
 // The way down: the central station's own two lifts and stair, 3.2 x 13.3 m (data/ship/shared_places.ron).
-const down = { x0: 24.6, x1: 27.8, z0: 26.6, z1: 39.9 }; room(G, 'Down', down.x0, down.x1, down.z0, down.z1);
+const down = BELOW ? { x0: 22.6, x1: 25.8, z0: 26.6, z1: 39.9 } :   // it comes up in the mall's service yard
+  { x0: 24.6, x1: 27.8, z0: 26.6, z1: 39.9 }; room(G, BELOW ? 'Up' : 'Down', down.x0, down.x1, down.z0, down.z1);
 box(G, 'wall', down.x0, down.x1, down.z0, down.z1, 0, 3); box(G, 'glass', down.x1, down.x1 + 0.05, down.z0 + 1, down.z1 - 1, 0.1, 2.4);
 
 // ---- below, in the works strip under the middle of the pair (19 m along, from x 24.5) ----
@@ -114,7 +120,7 @@ for (let i = 0; i < 4; i++) refuges.push({ x0: 31.2, x1: 31.2 + R.long, z0: 24.4
 const STEP = 0.05, NX = 1360, NZ = 1120, block = (x0, x1, z0, z1) => ({ x0, x1, z0, z1 });
 function walk(level, wide, from, more = []) {                          // every spot a body `wide` across reaches from `from`, one byte a spot
   const r = wide / 2 - 0.01, shut = new Uint8Array(NX * NZ), seen = new Uint8Array(NX * NZ), here = (o) => o.level === level || (level === 'ground' && o.level === 'garden');
-  const solid = [...boxes.filter((o) => here(o) && o.kind !== 'tray' && o.h1 > 0.1 && o.h0 < 1.9), ...more]; if (level === 'ground') solid.push(...columns.map(([x, z]) => block(x - 0.8, x + 0.8, z - 0.8, z + 0.8)), ...greenhouse);
+  const solid = [...boxes.filter((o) => here(o) && o.kind !== 'tray' && o.h1 > 0.1 && o.h0 < 1.9), ...more]; if (level === 'ground') solid.push(...columns.map(([x, z]) => block(x - 0.8, x + 0.8, z - 0.8, z + 0.8)), ...(BELOW ? [] : greenhouse));
   for (const o of solid) for (let i = Math.max(0, Math.ceil((o.x0 - r) / STEP)); i <= Math.min(NX - 1, (o.x1 + r) / STEP); i++) for (let j = Math.max(0, Math.ceil((o.z0 - r) / STEP)); j <= Math.min(NZ - 1, (o.z1 + r) / STEP); j++) shut[j * NX + i] = 1;
   const go = [Math.round(from[1] / STEP) * NX + Math.round(from[0] / STEP)]; if (shut[go[0]]) return seen; seen[go[0]] = 1;
   while (go.length) { const k = go.pop(), i = k % NX; for (const [ok, n] of [[i > 0, k - 1], [i < NX - 1, k + 1], [k >= NX, k - NX], [k < NX * (NZ - 1), k + NX]]) if (ok && !shut[n] && !seen[n]) { seen[n] = 1; go.push(n); } }
@@ -124,12 +130,12 @@ const beside = (seen, o, d) => { for (let i = Math.max(0, Math.ceil((o.x0 - d) /
 const through = (seen, o) => [-0.75, 0.75].every((d) => { const [x, z] = o.alongZ ? [o.at[0] + d, o.at[1]] : [o.at[0], o.at[1] + d], m = o.wide / 2; for (let s = -m; s <= m; s += STEP) { const i = Math.round((o.alongZ ? x : x + s) / STEP), j = Math.round((o.alongZ ? z + s : z) / STEP); if (i >= 0 && i < NX && j >= 0 && j < NZ && seen[j * NX + i]) return true; } return false; });   // a body stands just inside and just outside it
 const greenhouse = [block(house.x0, 33, house.z0 - 0.1, house.z0 + 0.1), block(35, house.x1, house.z0 - 0.1, house.z0 + 0.1), block(house.x0 - 0.1, house.x0 + 0.1, house.z0, house.z1), block(house.x1 - 0.1, house.x1 + 0.1, house.z0, house.z1), block(house.x0, house.x1, house.z1 - 0.1, house.z1 + 0.1)];   // its door is 2 m wide, on the garden path
 function ways() {
-  const out = [], bad = [], ends = [[20 - 3.7, 20 - 10.35], [48 + 3.7, 48 + 10.35]], S = Z.studio;   // each wing's outside door at the far end, its passage
-  const upper = [[20 - 14.9, Z.wash + 0.6], [48 + 14.9, Z.wash + 0.6]];           // the top of each inside stair
+  const out = [], bad = [], ends = [[20 - 3.7, 20 - 10.35], [E + 3.7, E + 10.35]], S = Z.studio;   // each wing's outside door at the far end, its passage
+  const upper = [[20 - 14.9, Z.wash + 0.6], [E + 14.9, Z.wash + 0.6]];           // the top of each inside stair
   const test = (name, seen, list, d) => { const no = list.filter((o) => !beside(seen, o, d)); out.push(`${name} ${list.length - no.length} of ${list.length}`); if (no.length) bad.push([name, no.map((o) => [o.x0, o.z0].map((v) => +v.toFixed(1)))]); };
-  const of = (level, ...kinds) => boxes.filter((o) => (o.level === level) && kinds.includes(o.kind)), wing = (list, w) => list.filter((o) => (w ? o.x0 > 40 : o.x1 < 28));
+  const of = (level, ...kinds) => boxes.filter((o) => (o.level === level) && kinds.includes(o.kind)), wing = (list, w) => list.filter((o) => (w ? o.x0 >= E - 0.1 : o.x1 <= 20.1));
   for (const [who, wide, d] of [['a person', 0.5, 0.32], ['a wheelchair', 0.9, 0.54]]) {
-    const seen = walk('ground', wide, [2, 23.5]);
+    const seen = walk('ground', wide, [BELOW ? E + DEEP + 2 : 2, 23.5]);
     test(`${who} from the street door, ground floor: bunks`, seen, of('ground', 'bed'), d); test('  seats and sofas', seen, of('ground', 'bench', 'sofa'), d); test('  desks, shelves, lockers, counters', seen, of('ground', 'desk', 'shelf', 'locker', 'counter'), d);
     test('  toilets', seen, of('ground', 'white').filter((o) => o.x1 - o.x0 < 0.6), who === 'a person' ? 0.35 : 1); test('  showers', seen, of('ground', 'tray'), 0); test('  lifts', seen, of('ground', 'lift'), d); test('  garden beds', seen, [...beds, ...inside].map((b) => block(...b)), d);
     { const no = doors.filter((o) => o.level === 'ground' && !through(seen, o)); out.push(`  doorways clear on both sides ${doors.filter((o) => o.level === 'ground').length - no.length} of ${doors.filter((o) => o.level === 'ground').length}`); if (no.length) bad.push(['  doorways', no.map((o) => o.at.map((v) => +v.toFixed(1)))]); }
@@ -141,15 +147,16 @@ function ways() {
   return { out, bad };
 }
 
-module.exports = { ways, DEEP, UP, HIGH, T, Z, boxes, rooms, beds, inside, trees, columns, house, down, refuges, NOOK };
+module.exports = { BELOW, E, ways, DEEP, UP, HIGH, T, Z, boxes, rooms, beds, inside, trees, columns, house, down, refuges, NOOK };
 if (require.main === module) {
   const f = (x, d = 0) => x.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }), people = 4 * 36, len = Z.end - Z.hall;
-  const ground = 2 * DEEP * len, upper = 2 * DEEP * (Z.end - Z.core), studio = DEEP * (Z.end - Z.studio), site = 68 * 55;
+  const ground = 2 * DEEP * len, upper = 2 * DEEP * (Z.end - Z.core), studio = DEEP * (Z.end - Z.studio), site = BELOW ? 47.7 * 55 : 68 * 55;
   console.log(`${people} people in 4 studios of 36; ${f(ground + upper)} m2 on two storeys, ${f((ground + upper) / people, 1)} each; it covers ${f(ground)} of ${f(site)} m2 (${f(ground / site * 100)}%)`);
   console.log(`a studio: ${f(studio)} m2, ${f(studio / 36, 1)} each (6.7 is the Army's normal least, 4.6 a labour camp's); a nook ${NOOK.wide} x ${NOOK.deep} m for two; between bunks ${f(NOOK.wide - 0.95, 2)} m (1.22 asked)`);
   console.log(`washing for 36: toilets 4 (${f(36 / 10, 1)} asked), basins 5 (${f(36 / 10, 1)}), showers 5 (${f(36 / 8, 1)})`);
   const bedM2 = [...beds, ...inside].reduce((s, b) => s + (b[1] - b[0]) * (b[3] - b[2]), 0), veg = [131, 174, 75, 82, 149, 55], g = veg.reduce((a, b) => a + b) / veg.length;
   console.log(`garden: ${f(bedM2)} m2 of beds, ${f(inside.reduce((s, b) => s + (b[1] - b[0]) * (b[3] - b[2]), 0))} of them under glass: at ${f(g)} g a m2 a day (lettuce, tomato, carrot, onion, pepper and kale, survival-garden.md) ${f(bedM2 * g / 1000)} kg a day, ${f(bedM2 * g / people)} g each of the 400 the WHO asks`);
+  if (BELOW) console.log(`its lamps: 28 mol of light a day on each m2 at 2.8 umol a joule is ${f(bedM2 * 28 / 2.8 / 86.4, 0)} kW on average`);
   console.log(`as the whole diet it would feed ${f(bedM2 / 372, 1)} by soil yields; the rest, ${f(people * 2600)} kcal a day, is what ${f(people * 2600 / 570)} homes grow over the plan's 2,600 (570 each)`);
   console.log(`power ${f(people * 0.43)} kW at the most, on a home's 430 W a person; water ${f(people * 85 / 1000, 1)} t a day at 85 litres each; a year's dry food ${f(people * 0.249, 1)} t, ${f(people * 0.5)} m3`);
   const cots = Math.floor(studio / 3.716), byWc = 4 * 20; console.log(`in an emergency a studio's floor sleeps ${cots} at 3.7 m2; its toilets serve ${byWc} at one for 20: ${byWc * 4} in all`);
