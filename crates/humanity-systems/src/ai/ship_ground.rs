@@ -9,11 +9,12 @@
 //! doors stay shut, since attackers ride none; and what somebody has built since is not known here.
 
 use glam::Vec3;
-use humanity_ship::crowd_nav::{floor::floor_rects, CrowdParams, FloorRect, Footprint};
+use humanity_ship::crowd_nav::{floor::floor_rects, ship_climbs, Climb, CrowdParams, FloorRect, Footprint};
 use humanity_ship::door_panels::{door_actor_distance, ship_panel_placements, PanelPlacement};
 use humanity_ship::lifts::{lifts, LANDING_DOOR_REACH_M};
 use humanity_ship::machines::MachineHome;
 use humanity_ship::ship_structure::ShipStructure;
+use humanity_ship::sight::{ship_slabs, SlabBox};
 use humanity_ship::wall_collision::{door_panel_segment, ship_wall_segments, WallSegment};
 
 use super::hunt::{near, CreatureGround};
@@ -40,6 +41,8 @@ pub struct ShipGround {
     walls: Vec<WallSegment>,
     furniture: Vec<Footprint>,
     floors: Vec<(f32, Vec<FloorRect>)>,
+    climbs: Vec<Climb>,
+    slabs: Vec<SlabBox>,
     doors: Vec<Door>,
     params: CrowdParams,
     /// How fast the people here can run, m/s: nothing that is after them is faster.
@@ -47,7 +50,7 @@ pub struct ShipGround {
 }
 
 impl ShipGround {
-    /// That of `ship` with `machines` standing in it, for walkers on the storeys at `heights`.
+    /// That of `ship` with `machines` standing in it, for walkers on the storeys at `heights` and on those its stairs lead to.
     pub fn of(ship: &ShipStructure, machines: Option<&MachineHome>, heights: impl Iterator<Item = f32>, params: CrowdParams) -> ShipGround {
         let placed = machines.map(|m| m.placements(&Default::default(), Some(&ship.zone_rects()))).unwrap_or_default();
         let lifts = lifts(ship);
@@ -56,7 +59,8 @@ impl ShipGround {
             is_operable(&p.style) && p.auto_open && !locked && !lifts.iter().any(|l| l.reaches(p.center.x, p.center.z, LANDING_DOOR_REACH_M))
         };
         let mut floors: Vec<(f32, Vec<FloorRect>)> = Vec::new();
-        for y in heights {
+        let climbs = ship_climbs(ship, |_| true);
+        for y in heights.chain(climbs.iter().flat_map(|k| [k.low.y, k.high.y])) {
             if !floors.iter().any(|(had, _)| (had - y).abs() < 0.1) {
                 floors.push((y, floor_rects(ship, y)));
             }
@@ -65,6 +69,8 @@ impl ShipGround {
             walls: ship_wall_segments(ship),
             furniture: placed.iter().map(Footprint::of_placed).collect(),
             floors,
+            climbs,
+            slabs: ship_slabs(ship).collect(),
             doors: ship_panel_placements(ship).into_iter().filter(|p| !p.is_window).map(|panel| Door { opens: opens(&panel), panel, open: 0.0 }).collect(),
             params,
             run_mps: None,
@@ -100,6 +106,8 @@ impl ShipGround {
                 .copied()
                 .collect(),
             floors: self.floors.clone(),
+            climbs: self.climbs.iter().filter(|k| near((k.low.x, k.low.z), (k.high.x, k.high.z))).copied().collect(),
+            slabs: self.slabs.iter().filter(|s| near((s.min.x, s.min.z), (s.max.x, s.max.z))).copied().collect(),
             params: self.params,
             player_run_mps: self.run_mps,
         }

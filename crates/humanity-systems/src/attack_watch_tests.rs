@@ -133,6 +133,8 @@ fn they_fight_whatever_gets_in() {
 
 /// THEY STAY IN THEIR ROOM: while the attackers are at the door, and after they have gone out again, nobody runs after them, though both
 /// are still on their feet.
+///
+/// RED 2026-12-23 with out after them.
 #[test]
 fn they_do_not_go_out_after_anybody() {
     let mut y = Yard::with(Some(Watch { health: 1.0e6, ..watch() }));

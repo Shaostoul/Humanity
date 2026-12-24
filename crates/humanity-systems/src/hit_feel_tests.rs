@@ -54,6 +54,7 @@ fn the_picture_moves_a_little_and_comes_back() {
 /// further off it is; past `gone_m` it is not there at all.
 /// RED 2026-12-23 with every sound at its full strength: a blow on a door 24 m off was 1.0.
 /// And with what has landed not cleared: the same blow landed in nine frames.
+/// Red again 2026-12-23 with each of: steel sounds like flesh; a punch on stone; a miss rings.
 #[test]
 fn a_blow_is_heard_as_it_lands() {
     let data = shipped();

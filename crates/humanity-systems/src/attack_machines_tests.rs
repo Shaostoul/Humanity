@@ -27,6 +27,9 @@ fn yard(count: u32, fits: impl Fn(&Sheet) -> bool) -> Scene {
 /// WHAT A MACHINE RUNS ON RUNS OUT. While it waits in its crate it uses none; out of it, it is as fast as its sheet says until
 /// a quarter is left, slower from there, and with none it goes home, though nobody touched it and there was time left at the door.
 /// A server says nothing of it to anybody: every game counts for itself.
+///
+/// RED 2026-12-23 with each of: it never runs down; it runs down in its crate; never tired; it stays with nothing left; its
+/// clock is news.
 #[test]
 fn a_machine_runs_down_and_goes_home() {
     let mut s = yard(2, |k| k.leader.is_none() && k.part("moves") == Some("runs"));
@@ -57,6 +60,8 @@ fn a_machine_runs_down_and_goes_home() {
 }
 
 /// ONE THAT WOULD BE EMPTY BEFORE IT IS AT THE GOODS DOES NOT COME, for it would be over by itself.
+///
+/// RED 2026-12-23 with empty before it is there.
 #[test]
 fn its_cells_have_to_last_it_to_the_goods() {
     let s = yard(1, |k| k.part("power") == Some("full_cells"));
@@ -68,6 +73,8 @@ fn its_cells_have_to_last_it_to_the_goods() {
 
 /// AN ATTACK BY MACHINES IS ENDED WITH BATTERIES ALONE: a person puts one out for each of them, and each takes one and goes. Nobody
 /// strikes a blow and the door is not touched.
+///
+/// RED 2026-12-23 with batteries mean nothing to them.
 #[test]
 fn batteries_put_out_for_them_end_it() {
     let mut s = yard(3, |k| k.wants.as_deref() == Some("power"));

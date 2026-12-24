@@ -166,6 +166,8 @@ fn a_grown_body_moves_with_its_bones() {
 
 /// A MACHINE IS HARD. Each of its blocks is closed, faces outward and is fixed to one bone, so none of it bends; what a part of the
 /// species leaves out is gone and what comes with it is there; and one seen from afar has less than half its points.
+///
+/// RED 2026-12-23 with each of: it bends; inside out; an end left open; the plates stay on; as many points from afar.
 #[test]
 fn a_machine_is_hard() {
     let plan = shipped().into_iter().find(|p| p.id == "trestle").expect("it ships");
@@ -213,6 +215,8 @@ fn a_machine_is_hard() {
 
 /// A CRYSTAL HAS SIX FLAT SIDES AND ONE POINT. Every one of them on it is closed, faces outward, is fixed to one bone and is the same
 /// from afar; each of its sides is flat, and what they come to is narrower than a tenth of it. One that grew as cubes has none.
+///
+/// RED 2026-12-23 with each of: no point; inside out; open below.
 #[test]
 fn crystals_have_six_sides_and_a_point() {
     let plan = shipped().into_iter().find(|p| p.id == "cluster").expect("it ships");

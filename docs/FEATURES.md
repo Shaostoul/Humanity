@@ -6268,7 +6268,11 @@ something walks the crowd's paths to it, round walls and furniture and through o
 door keeps it out until somebody opens it, and nothing is bitten through a wall, nor hit by you through one. It moves at its
 species' own speed, never faster than the player runs, and bites about 1.3 m away (it was 5 m). An
 attacker is one because it was put on the attackers' side, never for its species: the Cheats page's
-"Spawn as an attacker", or a rig's `{"spawn_creature":"hive_drone,6,attacker"}`. Solo only.
+"Spawn as an attacker", or a rig's `{"spawn_creature":"hive_drone,6,attacker"}`.
+**Attackers take the stairs (2026-12-23, crowd navigation rung 3a):** somebody upstairs, or down in a tram station, is no longer out of
+reach. Whoever is after them comes by the stairs or a ramp, one behind another and at half the speed, and never through a floor. A
+cupboard or a shut door on the stairs stops them, unless there are other stairs. They take no ladders and no lifts. In your own world and
+on a server alike. Code: `crates/humanity-ship/src/crowd_nav/climb.rs`, `crates/humanity-systems/src/ai/storeys.rs`.
 **An attack on the ship (2026-12-22, alien invasions rung 2):** now and then something tries to get
 into the provisions market by the mall's goods door: a warning ten minutes ahead in words, light and
 sound, then they cross the yard, break the door, eat and leave. It ends by itself, held or not; nobody

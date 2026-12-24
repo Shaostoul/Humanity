@@ -466,6 +466,7 @@ mod tests {
     /// wrong name in either file would leave a species its boxes, or its horn on a head that never rams, and nobody would be told.
     ///
     /// RED 2026-12-23, twice: with the plan for fur called something else, and with a set of claws no part asks for.
+    /// Red again 2026-12-23 with a mast no plan knows.
     #[test]
     fn every_body_and_skin_a_species_can_have_has_a_plan() {
         let dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
@@ -496,6 +497,8 @@ mod tests {
     }
 
     /// A MACHINE'S CELLS GO DARK ONE AFTER ANOTHER, the last first, a quarter of its time each, and none glows on one that is empty.
+    ///
+    /// RED 2026-12-23 with each of: the first cell goes out first; a mast no plan knows; the last spark is not seen.
     #[test]
     fn its_cells_go_dark_one_after_another() {
         let lit = |charge: f32| CELLS.map(|c| !is_spent(c, charge));

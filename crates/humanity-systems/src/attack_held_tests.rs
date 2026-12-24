@@ -83,6 +83,7 @@ fn has_said(s: &Scene, words: &str) -> bool {
 /// is in use again. Whoever stayed at home all the while is as they were.
 ///
 /// RED 2026-12-23 with each of: the crew clean while it is lost; in use with a nest in it.
+/// Red again 2026-12-23 with one nest and no more.
 #[test]
 fn one_that_came_to_stay_keeps_a_room_with_nobody_in_it() {
     let mut s = yard(true);
