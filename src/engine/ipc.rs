@@ -2446,6 +2446,12 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         };
         log::info!("Showcase: godrays -> {:?} (None: Settings, and off above the air)", gpu!(state).renderer.godrays_pin);
     }
+    // {"bloom":"0"}: no glow round bright lights (the red twin, renderer/bloom.rs); a number to 2
+    // holds that strength; "auto" hands it back to Settings > Graphics > Glow around bright lights.
+    if let Some(t) = grab("bloom") {
+        gpu!(state).renderer.bloom.pin = t.trim().parse::<f32>().ok();
+        log::info!("Showcase: bloom -> {:?} (None: Settings)", gpu!(state).renderer.bloom.pin);
+    }
     if let Some(t) = grab("present_dither") {
         let t = t.trim();
         let on = t != "0";

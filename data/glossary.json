@@ -2436,6 +2436,12 @@
       "definition": "Shading that darkens crevices and the places where surfaces meet, because less light reaches into them. It is a cheap way to make objects look planted rather than floating.",
       "link": "https://en.wikipedia.org/wiki/Ambient_occlusion"
     },
+    "bloom": {
+      "term": "Bloom",
+      "category": "gaming",
+      "definition": "The soft glow around something very bright, such as a lamp at night or the Sun on water. In a real eye or camera a little of the light spreads inside the lens, so a bright thing seems to spill over its edges.",
+      "link": "https://en.wikipedia.org/wiki/Bloom_(shader_effect)"
+    },
     "god_rays": {
       "term": "God Rays",
       "category": "gaming",

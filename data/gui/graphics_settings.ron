@@ -74,6 +74,8 @@
         "gpu.film_blur": "graphics.pass.film_blur",
         "gpu.film_far": "graphics.pass.film_far",
         "vram.film_blur": "graphics.pass.film_blur_memory",
+        "gpu.bloom": "graphics.pass.bloom",
+        "vram.bloom": "graphics.pass.bloom_memory",
         "gpu.mirror_scene": "graphics.pass.mirror_scene",
         "gpu.mirror_transparent": "graphics.pass.mirror_transparent",
         "cpu.mirror_scene": "graphics.pass.mirror_scene_cpu",
@@ -135,6 +137,8 @@
         // blending it in (inside the see-through pass), the pyramid's memory, and that memory at
         // this window's size worked out beside the control.
         (id: "film_blur", cost: [Gpu(["gpu.film_blur", "gpu.film_far"]), Shares(["gpu.transparent"]), Memory(["vram.film_blur"]), Computed]),
+        // The glow round bright lights (2026-12-22, renderer/bloom.rs): its passes and its pictures.
+        (id: "bloom_strength", cost: [Gpu(["gpu.bloom"]), Memory(["vram.bloom"])]),
         // ── Light and sky ──
         (id: "sun_shadows", cost: [Gpu(["gpu.shadow", "gpu.shadow_near", "gpu.shadow_wide"])]),
         // Room light shadows (2026-11-10, renderer/local_shadows.rs): the atlas passes, choosing and

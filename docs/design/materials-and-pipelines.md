@@ -258,7 +258,7 @@ Besides the 15 parts, these files under `assets/shaders/` are loaded, each by th
 | `sun_vis.wgsl` | `sun_glare.rs` | the Sun's visibility taps |
 | `godrays.wgsl` | `godrays.rs` | god rays |
 | `ssao.wgsl` | `ssao.rs` | contact shadowing |
-| `bloom.wgsl` | `bloom.rs` | bloom (built at start, never applied: dormant) |
+| `bloom.wgsl` | `bloom.rs` | the glow round bright lights (compute) |
 | `cloud_resolve.wgsl` | `cloud_resolve.rs` | cloud accumulation |
 | `cloud_composite.wgsl` | `cloud_composite.rs` | cloud composite |
 | `sky_view_lut.wgsl` | `sky_view.rs` | the sky-view table |

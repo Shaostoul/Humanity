@@ -5,8 +5,8 @@ float scene target and its one dither are built (2026-09-27), and the scene targ
 shown through one tone curve in the present pass, since 2026-12-22
 ([hdr-scene-target.md](hdr-scene-target.md)). Temporal
 anti-aliasing is built (rung 1a and 1b, 2026-11-13); "Edges only" (rung 1c) is planned. The shadow
-atlas is built (2026-11-10, GPU-driven casters 2026-11-13). Bloom is **dormant**: its pass is built
-at start-up and never called.
+atlas is built (2026-11-10, GPU-driven casters 2026-11-13). The glow round bright lights is built
+(rung 5b, 2026-12-23).
 **Code:** `src/engine/frame_world_passes.rs` (the order), `src/renderer/celestial.rs`,
 `scene_draw.rs`, `overlay_draw.rs`, `local_shadows.rs`, `taa.rs`, `scene_target.rs`,
 `src/engine/frame_ui_paint.rs`, `src/engine/frame_tail.rs`. **Data:** none of its own; it reads the
@@ -117,7 +117,8 @@ Which casters draw into which, the fast path, the GPU-driven draw sets and the m
 **The scene target holds light** (2026-12-22): linear radiance in the render's own units, where white
 paper facing the noon Sun is about 0.8 and the Sun's disc about 36,000. Every scene shader writes it
 through `light_out`, and every blend in the scene adds light as light adds. The present pass
-(`present.wgsl` `fs_main`) adds the Sun's glare, puts the sum through the **one tone curve**
+(`present.wgsl` `fs_main`) mixes in **the glow** (`bloom.rs`: 4 parts in 100 of every pixel's light
+land round it), adds the Sun's glare, puts the sum through the **one tone curve**
 (`tone_curve`, an ACES fit: 7.24 and up shows as white), applies the **one dither** for the 8-bit
 write, and encodes sRGB when the swapchain format asks.
 
@@ -228,10 +229,6 @@ The order of the passes is code, not data, and is not something to mod.
 
 ## 6. Limits and known gaps
 
-- **Bloom is dormant.** `world_build::EffectPasses` builds `BloomPass` at start-up and
-  `bloom_intensity` defaults to 0, but nothing calls `BloomPass::apply` (the Performance page keeps
-  `gpu.bloom` as a pending id and says why, `gui/pages/performance.rs:638`). Its shader still
-  compiles at every start. Rebuilding it is rung 5b of the roadmap.
 - **Three depth spaces** mean no single end-of-frame depth buffer: motion must come from every pass,
   and post effects that want the planet's depth must run early.
 - **The overlay pass clears depth when it draws.** So, while gizmos are on screen, the ring lines
@@ -246,7 +243,7 @@ The order of the passes is code, not data, and is not something to mod.
 
 Written plans only:
 - [renderer-roadmap.md](renderer-roadmap.md) section 12: rung 1c (Edges only), 2 (upscaling), 3
-  (reflections), 4 (skin and cloth), 5 (light in real units, bloom rebuilt, HDR display), 6 to 9.
+  (reflections), 4 (skin and cloth), 5 (light in real units, HDR display), 6 to 9.
 - [local-light-shadows.md](local-light-shadows.md) rung 2 (kept static depth) and
   [sun-cascades.md](sun-cascades.md) increments 2 to 4.
 

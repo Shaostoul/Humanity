@@ -778,6 +778,10 @@ pub struct AppConfig {
     /// Sharpening after the temporal blend, 0..1 (renderer/taa.rs `DEFAULT_SHARPENING`).
     #[serde(default = "default_sharpening")]
     pub sharpening: f32,
+    /// Glow around bright lights (2026-12-22, Settings > Graphics > Image, renderer/bloom.rs), 0..2:
+    /// 1 is a camera lens's own (data/lighting/bloom.ron), 0 is off.
+    #[serde(default = "default_bloom_strength")]
+    pub bloom_strength: f32,
     #[serde(default = "default_shadow_strength")]
     pub shadow_strength: f32,
     /// The camera aperture the Sun's glare is the diffraction of, millimetres (Settings > Graphics
@@ -1344,6 +1348,7 @@ fn default_local_shadows() -> String { crate::renderer::local_shadows::DEFAULT_L
 fn default_mirror_reflections() -> String { crate::renderer::mirror::DEFAULT_LEVEL.to_string() }
 fn default_anti_aliasing() -> String { crate::renderer::taa::DEFAULT_MODE.to_string() }
 fn default_sharpening() -> f32 { crate::renderer::taa::DEFAULT_SHARPENING }
+fn default_bloom_strength() -> f32 { crate::renderer::bloom::DEFAULT_STRENGTH }
 fn default_furniture_detail() -> String { crate::gui::furniture_detail::DEFAULT_LEVEL.to_string() }
 fn default_garment_textures() -> String { crate::gui::garment_textures::DEFAULT_LEVEL.to_string() }
 fn default_vitals_drain() -> f32 { 1.0 }
@@ -1870,6 +1875,7 @@ impl AppConfig {
             far_gardens: state.prefs.settings.far_gardens,
             mirror_reflections: state.prefs.settings.mirror_reflections.clone(),
             sharpening: state.prefs.settings.sharpening,
+            bloom_strength: state.prefs.settings.bloom_strength,
             shadow_strength: state.prefs.settings.shadow_strength,
             sun_aperture_mm: state.prefs.settings.sun_aperture_mm,
             time_speed: state.prefs.settings.time_speed,
@@ -2263,6 +2269,7 @@ impl AppConfig {
             default_anti_aliasing()
         };
         state.prefs.settings.sharpening = self.sharpening.clamp(0.0, 1.0);
+        state.prefs.settings.bloom_strength = self.bloom_strength.clamp(0.0, crate::renderer::bloom::MAX_STRENGTH);
         state.prefs.settings.shadow_strength = self.shadow_strength;
         // Held to what the glare takes; a hand-edited config's nonsense back to the default.
         state.prefs.settings.sun_aperture_mm = if self.sun_aperture_mm.is_finite() {

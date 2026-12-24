@@ -333,6 +333,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // colour pyramid is made, remade for a new window size, or dropped to match.
                 gpu!(state).renderer.film_blur.on = state.gui_state.prefs.settings.film_blur;
                 gpu!(state).renderer.ensure_film_pyramid();
+                // Glow around bright lights (2026-12-22, renderer/bloom.rs).
+                let glow = state.gui_state.prefs.settings.bloom_strength;
+                gpu!(state).renderer.set_bloom(glow);
                 // Far gardens (2026-12-21, renderer/plant_impostors.rs): the setting, or the pin.
                 let far_gardens = state.gui_state.prefs.settings.far_gardens;
                 let imp = &mut gpu!(state).renderer.plant_impostors;

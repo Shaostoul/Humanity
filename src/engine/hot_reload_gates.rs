@@ -76,6 +76,14 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
         crate::engine::home_meshes::rebuild_plant_meshes(state);
     }
 
+    // The glow round bright lights (2026-12-22): saving data/lighting/bloom.ron shows at once
+    // (renderer/bloom.rs).
+    if changes.iter().any(|c| c.replace('\\', "/").ends_with(crate::renderer::bloom::LOOK_PATH)) {
+        if let Some(g) = state.gpu.as_mut().filter(|g| g.renderer.world_built()) {
+            g.renderer.reread_bloom_look();
+        }
+    }
+
     // The top menu (docs/design/navigation.md, rung 1): saving data/gui/navigation.json reads it
     // again, so the row changes without a restart; a copy this version cannot read is refused,
     // loudly in the log, and the menu keeps what it had (gui/navigation.rs).

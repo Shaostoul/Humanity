@@ -511,11 +511,11 @@ pub struct EffectPasses {
 impl EffectPasses {
     /// The six passes, side by side (the type's notes); each one's time and the whole step's are
     /// logged (`[BootPhase]`), so the run's log lays them against the page frames' long-gap lines.
-    pub fn build(device: &wgpu::Device, width: u32, height: u32, scene_format: wgpu::TextureFormat) -> Self {
+    pub fn build(device: &wgpu::Device, scene_format: wgpu::TextureFormat) -> Self {
         use super::pipeline::spawn_compile;
         let t = Instant::now();
         let fx = std::thread::scope(|s| {
-            let bloom = spawn_compile(s, "bloom", || timed_pass("bloom_pass", || super::bloom::BloomPass::new(device, width, height, scene_format)));
+            let bloom = spawn_compile(s, "bloom", || timed_pass("bloom_pass", || super::bloom::BloomPass::new(device)));
             let godray = spawn_compile(s, "godrays", || timed_pass("godray_pass", || super::godrays::GodrayPass::new(device, scene_format)));
             let sun_vis = spawn_compile(s, "sun visibility", || timed_pass("sun_vis_pass", || super::sun_glare::SunVisPass::new(device)));
             let ssao = spawn_compile(s, "ssao", || timed_pass("ssao_pass", || super::ssao::SsaoPass::new(device, scene_format)));

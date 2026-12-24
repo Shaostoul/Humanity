@@ -812,7 +812,7 @@ elsewhere later means editing a row.
 | The atmosphere and sky | single scattering with Hillaire 2020 transmittance and multiple-scattering tables (assets/shaders/pbr/30-atmosphere.wgsl, src/renderer/atmo_luts.rs, src/renderer/sky_view.rs); sunsets; the limb from orbit | yes, for the dawn, the black sky and the limb |
 | Clouds | volumetric ray-marched clouds (assets/shaders/pbr/40-clouds.wgsl, 45-cloud-temporal.wgsl, src/renderer/clouds.rs; FEATURES "Physical Cloud Slab" onward), at real altitudes, seen from orbit as decks | the deck yes; they do not read the scene's lights (no fireball light) and have no ring: both new |
 | Stars | HYG, with optional larger catalogues (src/renderer/stars.rs) | yes, for the pre-dawn sky |
-| HDR | an Rgba16Float scene target with one dither (FEATURES, "Scene Target and Present Pass") | partly: one tone curve for the whole frame since 2026-12-22, exposure is fixed, and bloom is built but never called (FEATURES, "Bloom Post-Process"). "The one tonemap" ([hdr-scene-target.md](hdr-scene-target.md), increment 5), exposure and bloom ([renderer-roadmap.md](renderer-roadmap.md) section 6) come before the flash |
+| HDR | an Rgba16Float scene target with one dither (FEATURES, "Scene Target and Present Pass") | partly: one tone curve for the whole frame since 2026-12-22, and a glow round bright lights since 2026-12-23; exposure is fixed. Exposure ([renderer-roadmap.md](renderer-roadmap.md) section 6) comes before the flash |
 | Local lights | point, spot and capsule, up to 2048, tiled (src/renderer/light.rs, light_tiles.rs) | for the gantry and cabin |
 | Particles | One pool on the graphics card for every effect, with an entry for each source and the floating-origin rebase (src/renderer/particle_pool.rs, 2026-12-22) | the debris is one more effect file; its own motion over a planet is not there |
 | Sitting | the sit interaction and true first person with a visible body (data/characters/interactions.ron) | yes for the seat; sitting in a moving craft is new |
@@ -909,8 +909,7 @@ the gantry are not needed yet.
      the strike point is read from NOAA's 2021 survey grids (4.7). The function takes any diameter,
      so the dream fallback of rung 8 needs nothing new here.
 2. **The flash, the second sun and its light** (A2, extended).
-   - Needs: the one tonemap and exposure (hdr-scene-target increment 5; renderer-roadmap 6) and
-     bloom (fire-props F5).
+   - Needs: exposure (renderer-roadmap 6). The one tone curve and the glow are built.
    - Build: the cloud march, terrain and snow read the transient light; the entry streak's own
      light (4.9); the glass tint; reduced flash; the warning screen; the flash counter as permanent
      dev tooling.

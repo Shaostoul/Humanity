@@ -53,7 +53,7 @@ pub fn dither_levels(output: wgpu::TextureFormat) -> f32 {
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, Debug, PartialEq)]
 pub(super) struct PresentParams {
-    /// x: dither levels (0 = off). y: 1 when the output encodes sRGB. zw spare.
+    /// x: dither levels (0 = off). y: 1 when the output encodes sRGB. z: the glow's share. w spare.
     pub(super) flags: [f32; 4],
 }
 
@@ -63,6 +63,8 @@ pub struct SceneTarget {
     pub(super) texture: wgpu::Texture,
     view: wgpu::TextureView,
     bind_group: wgpu::BindGroup,
+    /// The glow's pictures (renderer/bloom.rs), while this target has one.
+    bloom: Option<super::bloom::BloomChain>,
 }
 
 impl SceneTarget {
@@ -84,8 +86,18 @@ impl SceneTarget {
             view_formats: &[],
         });
         let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
-        let bind_group = present.bind(device, &view);
-        Self { texture, view, bind_group }
+        let bind_group = present.bind(device, &view, None);
+        Self { texture, view, bind_group, bloom: None }
+    }
+
+    /// Give this target its glow's pictures, or take them away.
+    pub(super) fn set_bloom(&mut self, device: &wgpu::Device, present: &PresentPass, chain: Option<super::bloom::BloomChain>) {
+        self.bind_group = present.bind(device, &self.view, chain.as_ref().map(|c| c.view()));
+        self.bloom = chain;
+    }
+
+    pub(super) fn bloom(&self) -> Option<&super::bloom::BloomChain> {
+        self.bloom.as_ref()
     }
 
     pub fn size(&self) -> (u32, u32) {
@@ -107,6 +119,11 @@ pub struct PresentPass {
     /// The one dither (increment 4). On by default; the showcase key
     /// `present_dither` turns it off for the high-frequency gates.
     dither: bool,
+    /// The share of each pixel's light the glow spreads (renderer/bloom.rs), 0 while it is off.
+    bloom_share: f32,
+    /// What a target with no glow binds in its place: one black pixel.
+    no_bloom: wgpu::TextureView,
+    bloom_sampler: wgpu::Sampler,
     /// The Sun's glare (2026-10-21, renderer/sun_glare.rs): its uniform
     /// (`GlareParams`, zero = no glare) and the 1x1 share of the disc the
     /// view can see, written by the sun-visibility taps.
@@ -170,6 +187,23 @@ impl PresentPass {
                     },
                     count: None,
                 },
+                // The glow, half the scene's size, and its sampler (bloom.rs).
+                wgpu::BindGroupLayoutEntry {
+                    binding: 4,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                        view_dimension: wgpu::TextureViewDimension::D2,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 5,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+                    count: None,
+                },
             ],
         });
         let glare = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -188,7 +222,25 @@ impl PresentPass {
             view_formats: &[],
         });
         let sun_vis_view = sun_vis_texture.create_view(&wgpu::TextureViewDescriptor::default());
-        let flags = present_flags(output_format, true);
+        let no_bloom = device
+            .create_texture(&wgpu::TextureDescriptor {
+                label: Some("No Bloom"),
+                size: wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: 1 },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: SCENE_FORMAT,
+                usage: wgpu::TextureUsages::TEXTURE_BINDING,
+                view_formats: &[],
+            })
+            .create_view(&wgpu::TextureViewDescriptor::default());
+        let bloom_sampler = device.create_sampler(&wgpu::SamplerDescriptor {
+            label: Some("Present Bloom Sampler"),
+            mag_filter: wgpu::FilterMode::Linear,
+            min_filter: wgpu::FilterMode::Linear,
+            ..Default::default()
+        });
+        let flags = present_flags(output_format, true, 0.0);
         let params = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("Present Params"),
             contents: bytemuck::bytes_of(&flags),
@@ -232,6 +284,9 @@ impl PresentPass {
             params,
             output_format,
             dither: true,
+            bloom_share: 0.0,
+            no_bloom,
+            bloom_sampler,
             glare,
             _sun_vis_texture: sun_vis_texture,
             sun_vis_view,
@@ -261,13 +316,23 @@ impl PresentPass {
     /// Turn the dither on or off (the showcase key `present_dither`).
     pub fn set_dither(&mut self, queue: &wgpu::Queue, on: bool) {
         self.dither = on;
-        queue.write_buffer(&self.params, 0, bytemuck::bytes_of(&present_flags(self.output_format, on)));
+        self.send_params(queue);
+    }
+
+    /// The share of each pixel's light the glow spreads (renderer/bloom.rs).
+    pub(super) fn set_bloom_share(&mut self, queue: &wgpu::Queue, share: f32) {
+        self.bloom_share = share;
+        self.send_params(queue);
+    }
+
+    fn send_params(&self, queue: &wgpu::Queue) {
+        queue.write_buffer(&self.params, 0, bytemuck::bytes_of(&present_flags(self.output_format, self.dither, self.bloom_share)));
     }
 
     /// THE ONE `create_bind_group` site for the present layout. Every scene
     /// target (the window's, rebuilt on resize, and each view scratch) gets
-    /// its bind group here, through `SceneTarget::new`.
-    fn bind(&self, device: &wgpu::Device, scene_view: &wgpu::TextureView) -> wgpu::BindGroup {
+    /// its bind group here, through `SceneTarget::new` and `set_bloom`.
+    fn bind(&self, device: &wgpu::Device, scene_view: &wgpu::TextureView, glow: Option<&wgpu::TextureView>) -> wgpu::BindGroup {
         device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("Present Bind Group"),
             layout: &self.bind_group_layout,
@@ -276,6 +341,8 @@ impl PresentPass {
                 wgpu::BindGroupEntry { binding: 1, resource: self.params.as_entire_binding() },
                 wgpu::BindGroupEntry { binding: 2, resource: self.glare.as_entire_binding() },
                 wgpu::BindGroupEntry { binding: 3, resource: wgpu::BindingResource::TextureView(&self.sun_vis_view) },
+                wgpu::BindGroupEntry { binding: 4, resource: wgpu::BindingResource::TextureView(glow.unwrap_or(&self.no_bloom)) },
+                wgpu::BindGroupEntry { binding: 5, resource: wgpu::BindingResource::Sampler(&self.bloom_sampler) },
             ],
         })
     }
@@ -307,11 +374,11 @@ impl PresentPass {
     }
 }
 
-/// The present uniform for an output format and the dither switch.
-pub(super) fn present_flags(output: wgpu::TextureFormat, dither: bool) -> PresentParams {
+/// The present uniform for an output format, the dither switch and the glow's share.
+pub(super) fn present_flags(output: wgpu::TextureFormat, dither: bool, bloom_share: f32) -> PresentParams {
     let levels = if dither { dither_levels(output) } else { 0.0 };
     let srgb = if output.is_srgb() { 1.0 } else { 0.0 };
-    PresentParams { flags: [levels, srgb, 0.0, 0.0] }
+    PresentParams { flags: [levels, srgb, bloom_share, 0.0] }
 }
 
 /// The off-screen views' scratch target and whether a view is being drawn.
@@ -360,6 +427,7 @@ impl Renderer {
         // (renderer/sun_glare.rs). Then the present adds the glare, and it is
         // reset for the next view.
         self.encode_sun_vis_scene(&mut encoder);
+        self.encode_bloom(&mut encoder, &self.scene);
         self.present.encode(&mut encoder, &self.scene, display, self.pass_timer(gpu_id));
         self.queue.submit(std::iter::once(encoder.finish()));
         self.end_sun_glare();
@@ -368,6 +436,7 @@ impl Renderer {
     /// Rebuild the window's scene target at a new size (`resize`).
     pub(super) fn resize_scene_target(&mut self, width: u32, height: u32) {
         self.scene = SceneTarget::new(&self.device, &self.present, width, height);
+        self.fit_scene_bloom();
     }
 
     /// Start an off-screen view: returns the view its scene passes draw
@@ -391,6 +460,11 @@ impl Renderer {
     /// the camera screens) or drop it (the one-off screenshot).
     pub fn end_view_scene(&mut self, display: &wgpu::TextureView, who: crate::renderer::gpu_costs::SceneView, retain: bool) {
         if std::mem::take(&mut self.view_scene.in_flight) {
+            // A screenshot shows the glow the window shows. A camera screen and the Maps view do
+            // not: the window's own glow falls on the one, and the other is a page.
+            if !retain {
+                self.fit_view_bloom();
+            }
             if let Some(scratch) = self.view_scene.spare.as_ref() {
                 let (gpu_id, cpu_id) = who.present_ids();
                 let _cost = frame_costs::stage(cpu_id);
@@ -399,6 +473,7 @@ impl Renderer {
                 });
                 // The Sun's glare, step 2, for this view (see present_scene).
                 self.encode_sun_vis_scene(&mut encoder);
+                self.encode_bloom(&mut encoder, scratch);
                 self.present.encode(&mut encoder, scratch, display, self.pass_timer(gpu_id));
                 self.queue.submit(std::iter::once(encoder.finish()));
             }

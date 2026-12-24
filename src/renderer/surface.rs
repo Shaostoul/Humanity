@@ -160,11 +160,8 @@ impl Renderer {
         self.motion_view = mv;
         // The scene target follows the window (scene_target.rs; it keeps
         // its own format, which is not the display's),
-        // and bloom with it.
+        // and the glow's pictures with it.
         self.resize_scene_target(width, height);
-        if let Some(ref mut bloom) = self.bloom {
-            bloom.resize(&self.device, width, height);
-        }
     }
 
     /// Current surface aspect ratio.

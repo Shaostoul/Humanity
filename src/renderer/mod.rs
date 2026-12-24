@@ -433,8 +433,8 @@ pub struct Renderer {
     present: scene_target::PresentPass,
     /// The off-screen views' scratch target (camera screens, hi-res capture).
     view_scene: scene_target::ViewScene,
-    /// Bloom post-processing (dormant; would read the scene target).
-    pub bloom: Option<bloom::BloomPass>,
+    /// The glow round bright lights (renderer/bloom.rs), worked out just before the present.
+    pub bloom: bloom::Bloom,
     /// Crepuscular god rays (v0.895): depth-marched light shafts drawn
     /// between the celestial and interior passes.
     godrays: godrays::GodrayPass,
@@ -467,10 +467,6 @@ pub struct Renderer {
     /// The camera's air toward the Sun on the whole line of sight from the
     /// camera's true position, for its glare (lib.rs, each frame; 1 outside air).
     pub sun_air_los: [f32; 3],
-    /// Bloom intensity (0.0 = off). Set > 0 to enable bloom post-process.
-    pub bloom_intensity: f32,
-    /// Brightness threshold for bloom extraction.
-    pub bloom_threshold: f32,
     /// LIVE local-light state (v0.571). The `_onto` passes rewrite the WHOLE camera uniform at offset
     /// 0 from `camera.uniforms()` (which carries NO lights + a default sun), which used to CLOBBER the
     /// sub-range writes of `set_point_lights`/`set_sun_light`/`set_fill_light` -- so point lights never
@@ -1254,7 +1250,7 @@ impl Renderer {
             ssao: ssao_pass,
             cloud_composite: cloud_composite_pass,
             cloud_resolve: cloud_resolve_pass,
-        } = world_build::EffectPasses::build(&device, width, height, scene_format);
+        } = world_build::EffectPasses::build(&device, scene_format);
 
         // Shader + pipeline. The megashader compiles from the EMBEDDED
         // source; when assets/shaders/pbr_simple.wgsl exists on disk (dev
@@ -2004,7 +2000,7 @@ impl Renderer {
             scene,
             present: present_pass,
             view_scene: Default::default(),
-            bloom: Some(bloom_pass),
+            bloom: bloom::Bloom::new(bloom_pass),
             godrays: godray_pass,
             godray_intensity: 0.55,
             godrays_pin: None,
@@ -2138,8 +2134,6 @@ impl Renderer {
             gpu_timers,
             skinning: None,
             inventory_sampled: std::sync::Mutex::new(None),
-            bloom_intensity: 0.0, // Off by default; set > 0 to enable
-            bloom_threshold: 0.8,
             // Defaults match camera.uniforms()'s former hardcoded sun/fill, so behaviour is unchanged
             // until lights are set (v0.571).
             cur_lights: Vec::new(),

@@ -27,6 +27,15 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, a glow round bright lights (renderer-roadmap.md rung 5b)
+
+What a person sees: lamps, windows seen from a dark place and sunlit cloud edges have a soft glow, as in a camera or an eye.
+Settings > Graphics > Image > "Glow around bright lights", 0 (off) to 2, says what it costs. For modders:
+`data/lighting/bloom.ron` (how much, how far, the ceiling), read again when saved. Updated in the commit: render-frame.md,
+renderer-roadmap.md, lighting.md, materials-and-pipelines.md, graphics-settings.md, fire-props-and-combustion.md,
+intro-departure.md, performance-profiling.md, FEATURES.md, the glossary. Out of date: a modder guide that lists the
+lighting data files.
+
 ### 2026-12-23, the page's tabs, the bell and the language button in the top bar
 
 What a person sees, with the four corners, in the app and on the website: pages that share a button (Profile and Wallet;

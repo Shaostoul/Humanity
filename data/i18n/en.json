@@ -23109,6 +23109,8 @@
       "tree_cards": "the far tree cards (their share of the ground pieces, and the cull's lists)",
       "zone_view": "the zone view's choosing and building of the ships' pieces",
       "zone_view_memory": "the zone view's pieces of the ships",
+      "bloom": "the glow pass",
+      "bloom_memory": "the glow's pictures",
       "card_cull": "the far tree cards' cull (it picks the cards that can show before any is drawn)",
       "celestial": "the world surface pass (ground, planets, sky and water)",
       "celestial_t": "the water pass",
@@ -23266,6 +23268,8 @@
     "sun_shadows_hint": "Terrain, plants and buildings cast real shadows from the sun, and so do the people, furniture and homes near you while Room light shadows is on. Off: flatter light, and nothing casts a sun shadow.",
     "lights_tiled": "Many lights at once",
     "lights_tiled_hint": "Lets far more lamps, fires and glowing things light the scene at once (up to 2048 instead of 256), by sorting them into tiles of the screen (the renderer calls this tiled light lists). Turn it on if lights stop lighting things when several are close together. With 256 lights or fewer it saves no time: each place already asks only the lamps that can reach it. Experimental.",
+    "bloom_strength": "Glow around bright lights",
+    "bloom_strength_hint": "A little of the light from anything very bright lands around it, in a camera and in your eye; it is how you tell a lamp from a white wall ([[bloom|bloom]]). 1 is what a good lens does, 2 is a soft haze, 0 turns it off.",
     "bounced_level": {
       "card_share": "{{card}}: {{memory}} of its own memory; {{level}} uses {{percent}}% of it.",
       "no_probes": "no probes, about {{memory}} of video memory.",

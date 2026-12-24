@@ -217,7 +217,8 @@ change shows at the next start.
 | `data/game.csv`: `gravity_m_s2` and the nine walk, run and crouch speeds | yes | interior gravity and the walking pace set again (`hot_reload_gates.rs:103-110`, `src/engine/walk_pace.rs:47`) |
 | `data/game.csv`: the other 14 rows | no reader | `hold_to_build_time`, `grid_snap_size`, `day_length_minutes`, `crop_growth_multiplier`, `enable_hot_reload` and the rest are read by no code (checked by name, 2026-12-11), so editing them does nothing at all |
 | `assets/shaders/pbr/*.wgsl` | yes | reassembled, validated, pipelines rebuilt, once a second at most (`src/renderer/mod.rs:2172`); the room-probe update pass's copy of `85-room-gi.wgsl` does not reload (`room_probes_gpu.rs:83-86`) |
-| any other `assets/shaders/*.wgsl` | no (rebuild) | compiled into the exe (`include_str!`, e.g. `src/renderer/bloom.rs:136`, `taa.rs:373`) |
+| `data/lighting/bloom.ron` | yes | how much, how far and how bright the glow round bright lights is (`hot_reload_gates.rs`, `src/renderer/bloom.rs` `reread_bloom_look`) |
+| any other `assets/shaders/*.wgsl` | no (rebuild) | compiled into the exe (`include_str!`, e.g. `src/renderer/bloom.rs`, `taa.rs:373`) |
 | `assets/emoji/` | yes | its own watcher (`src/gui/widgets/emoji/pack.rs:75-95`) |
 | `assets/icons/brands/` | yes | its own watcher (`src/gui/widgets/logo_tile.rs:72-90`) |
 | `data/sounds.toml`: which file, volume and bus a sound plays | no | the engine's catalogue is read once at start (`engine_boot.rs:291`) and never again, reuse switch or not; restart after editing it |
