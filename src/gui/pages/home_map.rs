@@ -10,7 +10,8 @@
 //!
 //! A PLACE FOR EVERYBODY (the operator, 2026-12-23): with no home free the page offers a bunk in the
 //! barracks, and with those full a place on the emergency transport list for the next mothership
-//! ([`plan::offer`]). The totals say how many homes, bunks and people waiting there are.
+//! ([`plan::offer`]). The totals say how many homes, bunks and people waiting there are, and how fast
+//! they fill.
 //!
 //! WHO SEES WHAT (rule P7): the map says that a home is taken and never by whom, and its card says so.
 //!
@@ -34,7 +35,7 @@ use crate::gui::widgets::{self, Button, Hint};
 pub mod paint;
 pub mod plan;
 
-use plan::{count, Address, Plan, Room, Standing, Step, View, ONE, STREETS, WHOLE};
+use plan::{count, Address, New7Days, Plan, Room, Standing, Step, Told, View, ONE, STREETS, WHOLE};
 
 /// How many free homes the list shows at a time.
 const LISTED: usize = 6;
@@ -64,6 +65,8 @@ pub struct HomeMap {
     glide: Option<Glide>,
     /// Until when this person cannot move again (the server's minute).
     wait_until: Option<Instant>,
+    /// Days a home picked here waits for its first visit; 0 when the ship says none.
+    kept_days: u64,
     /// What the last ask came to, and whether it was a yes.
     said: Option<(String, bool)>,
     /// Something asked for and not answered yet.
@@ -81,6 +84,7 @@ struct Homes {
     mine: Option<usize>,
     /// The barracks and the transport list; None on a server with neither.
     room: Option<Room>,
+    new_7_days: New7Days,
 }
 
 /// A move of the map from one place to another.
@@ -119,17 +123,16 @@ fn standing_words(s: Standing) -> &'static str {
 }
 
 impl HomeMap {
-    /// What the ship says of its homes: the ring and the letter of every plot, the row and column of
-    /// the person's own, the barracks and the transport list (None without them), and the seconds
-    /// until they may move again.
-    pub fn take(&mut self, plan: Plan, mine: Option<(usize, usize)>, room: Option<Room>, wait_s: u64) {
-        let mine = mine.filter(|(row, col)| *row < plan.said.rows && *col < plan.said.cols).map(|(row, col)| plan.index(row, col));
+    /// What the ship says of its homes: the ring with the letter of every plot, and what goes with it.
+    pub fn take(&mut self, plan: Plan, told: Told) {
+        let mine = told.mine.filter(|(row, col)| *row < plan.said.rows && *col < plan.said.cols).map(|(row, col)| plan.index(row, col));
         let st = plan.standings(mine);
         if self.ring.is_none() {
-            self.chosen = mine.or_else(|| plan.nearest_square(&st)).unwrap_or(plan.square());
+            self.chosen = mine.or_else(|| plan.nearest_square(&st)).or_else(|| plan.squares().next()).unwrap_or(0);
         }
-        self.wait_until = (wait_s > 0).then(|| Instant::now() + Duration::from_secs(wait_s));
-        self.ring = Some(Homes { plan, st, mine, room });
+        self.wait_until = (told.wait_s > 0).then(|| Instant::now() + Duration::from_secs(told.wait_s));
+        self.kept_days = told.kept_days;
+        self.ring = Some(Homes { plan, st, mine, room: told.room, new_7_days: told.new_7_days });
     }
 
     /// Whether the ship has said where its homes are, so there is a map to show.
@@ -239,7 +242,7 @@ impl HomeMap {
         self.wait_until.map_or(0, |u| u.saturating_duration_since(Instant::now()).as_secs_f64().ceil() as u64)
     }
 
-    /// The home picked in words: its address, what it is, and the walk to the town square.
+    /// The home picked in words: its address, what it is, and the walk to the nearest town square.
     fn chosen_words(&self) -> String {
         let Some(r) = &self.ring else { return String::new() };
         [address_words(r.plan.address(self.chosen)), standing_words(r.st[self.chosen]).to_string(), walk_words(&r.plan, self.chosen)].join(". ")
@@ -354,7 +357,7 @@ fn row(ui: &mut Ui, theme: &Theme, add: impl FnOnce(&mut Ui)) {
 
 /// The three stops, closer and further away, the way back to one's own home, and the totals.
 fn bar(ui: &mut Ui, theme: &Theme, map: &mut HomeMap, still: bool, now: f64) {
-    let (mine, totals) = map.ring.as_ref().map_or((None, Vec::new()), |r| (r.mine, totals(r)));
+    let (mine, totals, growth) = map.ring.as_ref().map_or((None, Vec::new(), None), |r| (r.mine, totals(r), growth(r.new_7_days)));
     let beside = ui.available_width() >= TOTALS_BESIDE;
     row(ui, theme, |ui| {
         let stops = [
@@ -387,6 +390,19 @@ fn bar(ui: &mut Ui, theme: &Theme, map: &mut HomeMap, still: bool, now: f64) {
     for words in totals.iter().filter(|_| !beside) {
         line(ui, words, theme.font_size_body, theme.text_secondary());
     }
+    if let Some(words) = growth {
+        line(ui, &words, theme.font_size_small, theme.text_secondary());
+    }
+}
+
+/// How fast the ship fills: what was taken in the last seven days, or None when nothing was.
+fn growth(new: New7Days) -> Option<String> {
+    let parts: Vec<String> = [("home_map.new_homes", new.homes), ("home_map.new_bunks", new.bunks), ("home_map.new_waiting", new.waiting)]
+        .into_iter()
+        .filter(|(_, n)| *n > 0)
+        .map(|(key, n)| tn(key, n as i64, &[("count", &many(n))]))
+        .collect();
+    (!parts.is_empty()).then(|| tf("home_map.growth", &[("what", &parts.join(" \u{b7} "))]))
 }
 
 /// How many homes and bunks there are, how many of them free, and how many people wait; never who.
@@ -561,6 +577,9 @@ fn chosen_card(ui: &mut Ui, theme: &Theme, map: &mut HomeMap) {
     // Moving house is only spoken of where it can be done.
     if !matches!(standing, Standing::Free | Standing::Mine) {
         return;
+    }
+    if map.kept_days > 0 {
+        line(ui, &tn("home_map.kept", map.kept_days as i64, &[]), theme.font_size_small, theme.text_secondary());
     }
     let note = match (wait, settled) {
         (0, true) => t("home_map.move_note").to_string(),

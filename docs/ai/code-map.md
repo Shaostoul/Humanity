@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2352 Rust files (1,094,290 lines) under `src/` and `crates/*/src/`; 241 JavaScript files (145,253 lines) under `web/`.
+2352 Rust files (1,094,385 lines) under `src/` and `crates/*/src/`; 241 JavaScript files (145,320 lines) under `web/`.
 
 ## Folders
 
@@ -1275,7 +1275,7 @@
 - `governance.rs` (1047): Governance page: LIVE proposals + weighted tallies + Dilithium-signed voting and proposal creation (v0.660). Main items: ProposalView, TallyView, ProposalKind, Feed, draw.
 - `herd.rs` (197): Home > Animals (2026-10-12, first-hour audit S6): every farm animal the home keeps, how it is (fed, watered, hungry, sick) and what it needs a day, in plain words. Main items: draw_card, draw_rows, draw_rows_under_counts, VIEW_ID.
 - `home_loops.rs` (454): The Home page's loops as cards (operator, 2026-10-30: "the Closed-loop self-sufficiency areas are brutal walls of text. Main items: Gauge, GaugeKind, gauge_for, draw_home_loops, draw_outline, draw_cannot_close, OUTLINE_VIEW_ID.
-- `home_map.rs` (700): WHERE YOU LIVE, the map (2026-12-23; docs/design/ship-homes-and-logistics.md section 10): the ring's homes on Your home, where a person picks which one is theirs. Main items: Ask, HomeMap, address_words, draw.
+- `home_map.rs` (719): WHERE YOU LIVE, the map (2026-12-23; docs/design/ship-homes-and-logistics.md section 10): the ring's homes on Your home, where a person picks which one is theirs. Main items: Ask, HomeMap, address_words, draw.
 - `home_outside.rs` (415): HOW YOUR HOUSE LOOKS: the house itself, and the roof, the walls, the fence and the paint a person picks for their own home (2026-12-22, docs/design/home-grid.md section 13.6, rungs 5 and 6), a card... Main items: draw_card.
 - `home_whose.rs` (90): WHOSE MACHINES THE FIGURES COUNT (2026-11-21, the operator's "Yes" to "Should a household's figures count only its own machines? Main items: Whose, whose, draw.
 - `homes.rs` (1147): Home: your offline homestead (v0.379). Main items: CannotCloseEntry, CannotCloseData, OutlineRequirement, OutlineLoop, HomeOutline, LoopFigures, load_cannot_close, load_home_outline (+4 more).
@@ -1503,8 +1503,8 @@
 
 ## src/gui/pages/home_map/
 
-- `paint.rs` (406): Drawing the map of the ship's homes (pages/home_map.rs): clouds, the main paths, a point of light a plot far off, and each plot with its house and garden near. Main items: Marks, kind_word, draw.
-- `plan.rs` (499): The sums behind the map of the ship's homes (pages/home_map.rs, 2026-12-23): the ring laid flat, what a plot's address is, which homes are free, and how a place on the ring and a place in the map's... Main items: Standing, Address, Ring, Room, Step, Offer, Plan, View (+14 more).
+- `paint.rs` (421): Drawing the map of the ship's homes (pages/home_map.rs): clouds, the main paths, a point of light a plot far off, and each plot with its house and garden near. Main items: Marks, kind_word, draw.
+- `plan.rs` (529): The sums behind the map of the ship's homes (pages/home_map.rs, 2026-12-23): the ring laid flat, what a plot's address is, which homes are free, and how a place on the ring and a place in the map's... Main items: Standing, Address, Ring, Room, New7Days, Told, Step, Offer (+16 more).
 - tests: `plan_tests.rs`, `tests.rs`
 
 ## src/gui/pages/how_to/
@@ -2430,7 +2430,7 @@
 - `widgets-hold-demo.js` (21): The Widget Playground's press-and-hold samples (/widgets): each fires a line of words and nothing Main items: say, fired.
 - `widgets-states.js` (23): The Widget Playground's "Button states, an earlier idea" (/widgets): a button whose border alone says Main items: now, become.
 - `your-home-app.js` (56): THE WEBSITE'S YOUR HOME PAGE: an example of the desktop app's Your home page (2026-12-20, the second Main items: sectionsOf, heading.
-- `your-home-map.js` (602): WHERE YOU LIVE, on the website's Your home page (2026-12-23): the map of the ship's homes Main items: el, button, build, placePart, noKeyPart, chosenCard, field, findCard (+26 more).
+- `your-home-map.js` (635): WHERE YOU LIVE, on the website's Your home page (2026-12-23): the map of the ship's homes Main items: el, button, build, placePart, noKeyPart, chosenCard, field, findCard (+27 more).
 
 ## web/shared/
 
@@ -2469,10 +2469,10 @@
 - `group-report.js` (359): ── group-report.js ─────────────────────────────────────────────────────── Main items: say, sayN, groupReportFoundBadge, groupReportArrivedLine, groupReportCountTitle, groupReportRemoveConfirm, utf8Length, hasFile (+15 more).
 - `held-seal.js` (437): held-seal.js: the website's twin of crates/humanity-protocol/src/held_seal.rs (2026-11-20, Main items: headerLen, sealedLen, hexOf, partContext, pieceAad, wrapAad, nonceOf, deriveKey (+22 more).
 - `hold-confirm.js` (172): hold-confirm.js, press-and-HOLD confirmation for destructive actions. Main items: say, holdToConfirm, holdConfirm, injectStyle.
-- `home-map.js` (522): THE MAP OF THE SHIP'S HOMES (2026-12-23): a ring of the ship laid flat, every plot on it free or taken, Main items: makePlan, plotOfId, address, plotAt, round, walkMetres, states, nextFree (+26 more).
+- `home-map.js` (536): THE MAP OF THE SHIP'S HOMES (2026-12-23): a ring of the ship laid flat, every plot on it free or taken, Main items: makePlan, plotOfId, address, plotAt, round, walkMetres, states, nextFree (+26 more).
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (25824): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (25844): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (626): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (185): HumanityOS Shared Icon System
 - `kept-files.js` (375): ── kept-files.js ───────────────────────────────────────────────────────── Main items: say, cryptoOf, mbWords, sizeWords, capMb, capBytes, setCapMb, req (+16 more).

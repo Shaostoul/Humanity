@@ -11,17 +11,23 @@
   "cross_m": 7.987,
   "margin_m": 2.5,
   "line_every": 3,
-  "square": [
-   3,
-   0
+  "squares": [
+   [
+    3,
+    0
+   ],
+   [
+    3,
+    14
+   ]
   ],
-  "kinds": "hhthxhhphhhhshhxhthlhhtrhhxthhhhthhhhphhhhshhhhtxlhhtrhhhthxhhthhhhphhxhchhhhthlhxtrhhhthhhhthhhhphhhhsxhhhthlhhtrxhhthhhhthhxhphhhhshhhxthlhhtrhhhthhhhthhhhpxhhhshhhhthlhhtrhhhthhxhthhhhphhhx"
+  "kinds": "hhthxhhphhhhshhxhthlhhtrhhxthhhhthhhhphhhhshhhhtxlhhtrhhhthxhhthhhhphhxhchhhhthlhxtrhhcthhhhthhhhphhhhsxhhhthlhhtrxhhthhhhthhxhphhhhshhhxthlhhtrhhhthhhhthhhhpxhhhshhhhthlhhtrhhhthhxhthhhhphhhx"
  },
  "mine": {
   "street": 2,
   "number": 9
  },
- "standings": "112141101111011412101120114211112111101111011112401130111214112111101141011112101420111211112111101111041112101120411211112114101111011142101120111211112111104111011112101120111211412111101114",
+ "standings": "112141101111011412101120114211112111101111011112401130111214112111101141011112101420110211112111101111041112101120411211112114101111011142101120111211112111104111011112101120111211412111101114",
  "homes": [
   {
    "i": 0,
@@ -104,8 +110,8 @@
     597.4675,
     207.5
    ],
-   "walk_m": 722.961,
-   "minutes": 9
+   "walk_m": 494.974,
+   "minutes": 6
   },
   {
    "i": 191,

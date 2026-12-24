@@ -13,10 +13,10 @@ const FIXTURE = path.join(__dirname, "fixtures", "home-map.json");
 /** A small made-up ring of 8 rows by 24 plots, and what the map says of it. */
 function answers() {
   const rows=8,cols=24;let kinds='';for(let i=0;i<rows*cols;i++)kinds+='hhhhhhhphhhhshhhhhhlhhhrhhhhhhc'[i%30];
-  kinds=kinds.slice(0,3*cols)+'c'+kinds.slice(3*cols+1);
+  for(const c of [0,14])kinds=kinds.slice(0,3*cols+c)+'c'+kinds.slice(3*cols+c+1);
   // The first in five homes is lived in, some of the rest are not ready yet.
   kinds=[...kinds].map((k,i)=>k!=='h'?k:i%5===2?'t':i%11===4?'x':k).join('');
-  const ring={ring:0,rows,cols,block:4,along_m:34,around_m:55,path_m:6,cross_m:7.987,margin_m:2.5,line_every:3,square:[3,0],kinds};
+  const ring={ring:0,rows,cols,block:4,along_m:34,around_m:55,path_m:6,cross_m:7.987,margin_m:2.5,line_every:3,squares:[[3,0],[3,14]],kinds};
   const mine={street:2,number:9};
   const p=M.makePlan(ring),st=M.states(p,M.plotAt(p,2,9));
   const r6=(v)=>+v.toFixed(6),r=(a)=>a.map(r6);
@@ -54,7 +54,7 @@ if (process.argv.includes("--write")) {
   test("the map gives the answers the app gives", () => assert.deepStrictEqual(JSON.parse(JSON.stringify(answers())), kept));
 
   test("every plot of the ship's ring has an address of its own, there and back", () => {
-    const p = M.makePlan({ ...kept.ring, rows: 72, cols: 252, square: [35, 0], kinds: "h".repeat(72 * 252) });
+    const p = M.makePlan({ ...kept.ring, rows: 72, cols: 252, squares: [[35, 0]], kinds: "h".repeat(72 * 252) });
     const seen = new Set();
     for (let i = 0; i < 72 * 252; i++) {
       const a = M.address(p, i);
@@ -71,6 +71,16 @@ if (process.argv.includes("--write")) {
     assert.deepStrictEqual(M.address(plan, 48), { street: 2, number: 1 }, "across the second street from it");
     for (const [street, number] of kept.none) assert.strictEqual(M.plotAt(plan, street, number), -1, street + "/" + number);
     for (const bad of [NaN, 1.5, "2", undefined]) assert.strictEqual(M.plotAt(plan, bad, 1), -1, String(bad));
+  });
+
+  // Worked out by hand: the second square, in column 14, stands by the fourth cross path, at 4 x 227.987 m.
+  test("the walk is to the nearest town square, by the path that square stands on", () => {
+    const near = (i, metres, what) => assert.ok(Math.abs(M.walkMetres(plan, i) - metres) < 1e-6, what + ": " + M.walkMetres(plan, i));
+    near(4 * 24 + 8, 6 * 55 + 7.987, "six plots and a path along the square's own street");
+    near(14, 2 * (4 * 227.987 - 825.4545) + (133.5 - 5.5), "from the first street: to the path, along it, and to the square");
+    near(24 + 1, 58.9935 + 27.5 + 54 + 31.4935, "by Main Street the first one is nearer");
+    const one = M.makePlan({ ...kept.ring, squares: [[3, 0]] });
+    for (let i = 0; i < 192; i++) assert.ok(M.walkMetres(plan, i) <= M.walkMetres(one, i), "a second square makes no walk longer");
   });
 
   test("a taken home is never offered, and a place that is no home never picked", () => {
@@ -90,7 +100,7 @@ if (process.argv.includes("--write")) {
 
   // Worked out by hand: a home that is lived in or not ready is a home all the same, and no other ring's.
   test("a letter a plot says what it is, and an id names one plot of this ring", () => {
-    const p = M.makePlan({ ...kept.ring, rows: 2, cols: 4, square: [0, 0], kinds: "htxcpslz" });
+    const p = M.makePlan({ ...kept.ring, rows: 2, cols: 4, squares: [[0, 0]], kinds: "htxcpslz" });
     assert.deepStrictEqual(Array.from(M.states(p, 1)), [M.FREE, M.MINE, M.SHUT, M.SHARED, M.SHARED, M.SHARED, M.SHARED, M.SHARED], "a letter not known is no home");
     assert.strictEqual(M.states(p, -1)[1], M.TAKEN);
     assert.strictEqual(M.idOf(p, 5), "r0-1-1");

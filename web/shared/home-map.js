@@ -35,7 +35,7 @@
 
   /**
    * A ring's plan from what the server says of it: rows along, plots round, plots in a block, their
-   * metres, one letter a plot (row by row), and the row and column of the town square.
+   * metres, one letter a plot (row by row), and the row and column of each town square.
    */
   function makePlan(m) {
     const rows = m.rows, cols = m.cols, per = m.block;
@@ -43,7 +43,7 @@
     const cross = m.cross_m, pitchS = per * m.around_m + cross;
     return {
       ring: m.ring || 0, rows, cols, per, pairs, blocks, along: m.along_m, around: m.around_m, path: m.path_m,
-      cross, pitchX, pitchS, margin: m.margin_m || 0, kinds: m.kinds, square: m.square, line: m.line_every || 0,
+      cross, pitchX, pitchS, margin: m.margin_m || 0, kinds: m.kinds, squares: m.squares, line: m.line_every || 0,
       C: blocks * pitchS, L: 2 * (m.margin_m || 0) + pairs * pitchX + m.path_m, streets: pairs + 1, numbers: cols * 2,
     };
   }
@@ -80,11 +80,14 @@
     return m > p.C / 2 ? m - p.C : m;
   }
 
-  /** Metres on foot from a plot to the town square: along its street to Main Street, then along that. */
+  /** Metres on foot from a plot to the nearest town square: along its street to the cross path the square stands on, then along that. */
   function walkMetres(p, i) {
-    const sq = middle(p, index(p, p.square[0], p.square[1])), a = address(p, i), m = middle(p, i);
-    if (a.street === address(p, index(p, p.square[0], p.square[1])).street) return Math.abs(round(p, m.s - sq.s));
-    return Math.abs(round(p, m.s)) + Math.abs(streetX(p, a.street) - sq.x) + Math.abs(round(p, sq.s));
+    const a = address(p, i), m = middle(p, i);
+    return Math.min(...p.squares.map(([row, col]) => {
+      const sq = middle(p, index(p, row, col)), way = Math.floor((col + (p.per >> 1)) / p.per) * p.pitchS;
+      if (a.street === address(p, index(p, row, col)).street) return Math.abs(round(p, m.s - sq.s));
+      return Math.abs(round(p, m.s - way)) + Math.abs(streetX(p, a.street) - sq.x) + Math.abs(round(p, sq.s - way));
+    }));
   }
   const walkMinutes = (p, i) => Math.max(1, Math.round(walkMetres(p, i) / WALK_M_S / 60));
 
@@ -132,7 +135,7 @@
     return best;
   }
 
-  /** The home the map starts at for someone without one: the free one with the shortest walk to the town square, or the nearest of all when none is free. */
+  /** The home the map starts at for someone without one: the free one with the shortest walk to a town square, or the nearest of all when none is free. */
   function nearestSquare(p, st) {
     let best = -1, near = Infinity;
     const none = count(st, FREE) === 0;
@@ -368,7 +371,7 @@
       const colour = shared ? look[KIND_COLOUR[kind] || 'quiet'] : s === FREE ? look.free : s === TAKEN ? look.taken : s === MINE ? look.mine : look.quiet;
       const s0 = colS(p, c), x1 = rowX(p, r), edge = [s0 + 0.9, x1 + 0.9, p.around - 1.8, p.along - 1.8];
       const [bx, by, bw, bh] = box(edge[0], edge[1], edge[2], edge[3]);
-      if (shared && names > 0.01 && i !== index(p, p.square[0], p.square[1])) named.push([say.kind(kind), bx + bw / 2, by + bh / 2, colour]);
+      if (shared && names > 0.01 && !p.squares.some(([row, col]) => i === index(p, row, col))) named.push([say.kind(kind), bx + bw / 2, by + bh / 2, colour]);
       const fill = shared ? 0.18 : s === FREE ? 0.05 : s === TAKEN ? 0.20 : s === MINE ? 0.30 : 0.02;
       const line = shared ? 0.55 : s === FREE ? 0.55 : s === TAKEN ? 0.8 : s === MINE ? 1 : 0.22;
       const round_ = Math.min(6, 0.08 * cell);
@@ -433,8 +436,12 @@
     // Far off: which end is the ship's glass front, and every ninth street down the side.
     if (dots > 0.2) {
       g.globalAlpha = dots; g.textAlign = v.tall ? 'center' : 'left';
+      // A town square that stands at the box's edge leaves no room there for its street's name.
+      const squares = p.squares.map(([row, col]) => { const m = middle(p, index(p, row, col)); return toBox(p, v, k, m.s, m.x); });
+      const full = (x, y) => squares.some((q) => Math.abs(q[0] - x) < 40 && Math.abs(q[1] - y) < 12);
       for (let n = 1; n <= p.streets; n += 9) {
         const q = toBox(p, v, k, 0, streetX(p, n)), words = n === 1 ? say.front : say.street(n);
+        if (v.tall ? full(q[0], 8) : full(31, q[1])) continue;
         if (v.tall) label(g, look, n === 1 ? words : String(n), Math.max(4, q[0]), n === 1 ? v.h / 2 : 8, 11, look.line, n === 1);
         else label(g, look, words, 6, q[1] + (n === 1 ? -7 : 0), 11, look.line, false);
       }
@@ -479,15 +486,22 @@
       g.strokeStyle = colour; g.lineWidth = wide; g.beginPath(); g.roundRect(a[0] - w, a[1] - h, w * 2, h * 2, Math.min(8, w)); g.stroke();
       return a;
     };
-    const sq = middle(p, index(p, p.square[0], p.square[1])), q = toBox(p, v, k, sq.s, sq.x);
-    if (cell < 20) {
-      // Its name on the side away from the person's own home: beside it, or over or under it when upright.
-      const right = mark.mine < 0 || round(p, middle(p, mark.mine).s - sq.s) * k.s < 0;
+    // The one nearest the middle of the box comes first: it is always named, and the one an arrow points to.
+    const squares = p.squares.map(([row, col]) => { const m = middle(p, index(p, row, col)); return { s: m.s, x: m.x, at: toBox(p, v, k, m.s, m.x) }; });
+    const off = (q) => Math.hypot(q.at[0] - v.w / 2, q.at[1] - v.h / 2);
+    squares.sort((a, b) => off(a) - off(b));
+    const roomy = p.C * k.s / squares.length > (v.tall ? 60 : 100);
+    squares.forEach((sq, n) => {
+      const q = sq.at;
+      if (cell >= 20) { g.textAlign = 'center'; label(g, look, say.square, q[0], q[1], Math.min(18, Math.max(11, 0.16 * cell)), look.label, v.tall); return; }
       g.fillStyle = look.line; g.save(); g.translate(q[0], q[1]); g.rotate(Math.PI / 4); g.fillRect(-4.5, -4.5, 9, 9); g.restore();
-      g.textAlign = v.tall ? 'center' : right ? 'left' : 'right';
-      const off = right ? 1 : -1;
-      label(g, look, say.square, q[0] + (v.tall ? 0 : 12 * off), q[1] + (v.tall ? 17 * off : 0), 13, look.label, false);
-    } else { g.textAlign = 'center'; label(g, look, say.square, q[0], q[1], Math.min(18, Math.max(11, 0.16 * cell)), look.label, v.tall); }
+      if (n > 0 && !roomy) return;
+      // Its name over it or under it, on the side away from the person's own home, and inside the box.
+      const home = mark.mine < 0 ? null : middle(p, mark.mine);
+      const under = !home || (v.tall ? round(p, home.s - sq.s) : home.x - sq.x) < 0;
+      g.textAlign = 'center';
+      label(g, look, say.square, Math.min(v.w - 46, Math.max(46, q[0])), q[1] + (under ? 17 : -17), 13, look.label, false);
+    });
     if (mark.mine >= 0) {
       const m = middle(p, mark.mine), a = toBox(p, v, k, m.s, m.x), far = 1 - smooth(9, 15, cell);
       if (far > 0.01) {
@@ -502,7 +516,7 @@
       }
     }
     if (cell >= 20) {
-      const first = pointTo(g, v, look, say.square, q, look.label);
+      const first = pointTo(g, v, look, say.square, squares[0].at, look.label);
       if (mark.mine >= 0) { const m = middle(p, mark.mine); pointTo(g, v, look, say.mine, toBox(p, v, k, m.s, m.x), look.mine, first); }
     }
     if (mark.under >= 0 && mark.under !== mark.chosen && cell > 9) ring(mark.under, look.label, 1.5, 0);

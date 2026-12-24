@@ -53,8 +53,8 @@ pub struct Ring {
     pub margin_m: f64,
     /// A tram line runs along every so many blocks' cross path.
     pub line_every: usize,
-    /// The town square's row and column.
-    pub square: (usize, usize),
+    /// The row and column of each town square: the first at Main Street, the rest evenly round the ring.
+    pub squares: Vec<(usize, usize)>,
     /// One letter a plot, row by row: h a free home, t one somebody lives in, x one nobody can live
     /// in yet; c a shared place, p a park, s stairs, r a ramp, l a shaft, a pasture.
     pub kinds: String,
@@ -72,6 +72,30 @@ pub struct Room {
     pub bunk: bool,
     /// This person's number on the list, or 0.
     pub number: usize,
+}
+
+/// What was taken in the last seven days, for the whole ship.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+pub struct New7Days {
+    pub homes: usize,
+    pub bunks: usize,
+    /// People who joined the transport list.
+    pub waiting: usize,
+}
+
+/// What the ship says beside the ring itself: this person's own place aboard, and how fast it fills.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Told {
+    /// The row and column of the person's own home.
+    pub mine: Option<(usize, usize)>,
+    /// The barracks and the transport list; None on a server with neither.
+    pub room: Option<Room>,
+    /// Seconds until they may move again.
+    pub wait_s: u64,
+    /// Days a home picked from afar waits for its first visit before it is free again; 0 once they
+    /// have been there, and where homes are kept for good.
+    pub kept_days: u64,
+    pub new_7_days: New7Days,
 }
 
 /// A thing to ask for when no home is free.
@@ -145,9 +169,9 @@ pub struct Plan {
 }
 
 impl Plan {
-    /// The plan of `ring`, or None when its letters do not cover its plots.
+    /// The plan of `ring`, or None when its letters do not cover its plots or it has no town square.
     pub fn new(ring: Ring) -> Option<Plan> {
-        if ring.rows < 2 || ring.cols == 0 || ring.block == 0 || ring.kinds.len() != ring.rows * ring.cols || !ring.kinds.is_ascii() || ring.square.0 >= ring.rows || ring.square.1 >= ring.cols {
+        if ring.rows < 2 || ring.cols == 0 || ring.block == 0 || ring.kinds.len() != ring.rows * ring.cols || !ring.kinds.is_ascii() || ring.squares.is_empty() || ring.squares.iter().any(|(r, c)| *r >= ring.rows || *c >= ring.cols) {
             return None;
         }
         let (blocks, pairs) = (ring.cols / ring.block, ring.rows / 2);
@@ -197,8 +221,9 @@ impl Plan {
         let (r, c) = self.row_col(i);
         (self.col_s(c) + self.said.around_m / 2.0, self.row_x(r) + self.said.along_m / 2.0)
     }
-    pub fn square(&self) -> usize {
-        self.index(self.said.square.0, self.said.square.1)
+    /// The town squares' plots.
+    pub fn squares(&self) -> impl Iterator<Item = usize> + '_ {
+        self.said.squares.iter().map(|(row, col)| self.index(*row, *col))
     }
 
     /// The street a plot faces and its number on it. A pair's fore row faces the street before it,
@@ -231,14 +256,19 @@ impl Plan {
         }
     }
 
-    /// Metres on foot from a plot to the town square: along its street to Main Street, then along that.
+    /// Metres on foot from a plot to the nearest town square: along its street to the cross path the
+    /// square stands on, then along that.
     pub fn walk_m(&self, i: usize) -> f64 {
-        let ((sq_s, sq_x), (s, _)) = (self.middle(self.square()), self.middle(i));
-        let street = self.address(i).street;
-        if street == self.address(self.square()).street {
-            return self.round(s - sq_s).abs();
-        }
-        self.round(s).abs() + (self.street_x(street) - sq_x).abs() + self.round(sq_s).abs()
+        let (s, street, block) = (self.middle(i).0, self.address(i).street, self.said.block);
+        let to = |square: usize| {
+            let (sq_s, sq_x) = self.middle(square);
+            if street == self.address(square).street {
+                return self.round(s - sq_s).abs();
+            }
+            let way = ((self.row_col(square).1 + block / 2) / block) as f64 * self.pitch_s;
+            self.round(s - way).abs() + (self.street_x(street) - sq_x).abs() + self.round(sq_s - way).abs()
+        };
+        self.squares().map(to).fold(f64::INFINITY, f64::min)
     }
     pub fn walk_minutes(&self, i: usize) -> i64 {
         ((self.walk_m(i) / WALK_M_S / 60.0).round() as i64).max(1)
@@ -279,7 +309,7 @@ impl Plan {
             self.round(m.0 - s).hypot(m.1 - x)
         })
     }
-    /// The home the map starts at for someone without one: the free one with the shortest walk to the
+    /// The home the map starts at for someone without one: the free one with the shortest walk to a
     /// town square, or the nearest of all when none is free.
     pub fn nearest_square(&self, st: &[Standing]) -> Option<usize> {
         let none = !st.contains(&Standing::Free);

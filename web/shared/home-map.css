@@ -11,6 +11,8 @@
 .home-map-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); margin: var(--space-sm) 0; }
 .home-map-sign { min-width: 2.4em; font-weight: 700; }
 .home-map-totals { display: flex; flex-wrap: wrap; gap: 0 var(--space-lg); margin: 0 0 0 auto; padding: 0; list-style: none; color: var(--text-secondary); }
+#home-map .home-map-growth { margin: 0 0 var(--space-sm); text-align: right; }
+.home-map-growth:empty { display: none; }
 .home-map-canvas { display: block; width: 100%; border: 1px solid var(--border); border-radius: var(--radius); box-sizing: border-box; background: var(--map-space); }
 .home-map-canvas:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
 .home-map-cards { display: grid; gap: var(--space-md); grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); margin-top: var(--space-md); align-items: stretch; }
@@ -52,4 +54,6 @@
 .home-map-key .key-way::before { --key: var(--map-reference); width: 11px; height: 11px; margin: 0 2.5px; }
 .home-map-key .key-line::before { --key: var(--map-home-street); width: 16px; height: 3px; margin: 0; border-radius: 0; }
 .home-map-key .key-shut::before { --key: var(--map-label-minor); opacity: 0.5; width: 6px; height: 6px; margin: 0 5px; }
+/* Narrow, the totals stand on the left, one under the other, and so does what they grew by. */
+@media (max-width: 700px) { #home-map .home-map-growth { text-align: left; } .home-map-totals { margin-left: 0; width: 100%; } }
 @media (pointer: coarse) { .home-map-sign { min-width: var(--touch-target); } .home-map-row, .home-map-field input { min-height: var(--touch-target); } .home-map-keys { display: none; } }

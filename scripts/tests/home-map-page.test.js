@@ -2,7 +2,8 @@
 // server, what it does with the answer, and that it never shows more than the answer's own fields. The page
 // runs as in the browser, in its own global scope (node:vm), over a small stand-in for the DOM; the signed-in
 // socket (/shared/relay-session.js, tested by its own file) is a stand-in that keeps what is sent and hands
-// over frames shaped as the server's: `game_home` inside a system message.
+// over frames shaped as the server's: `game_home` inside a system message. What anybody may read without a key
+// (`GET /api/ship/homes`) is a stand-in too.
 //
 // Run: node --test scripts/tests/home-map-page.test.js   (in `just rig-tests`)
 // HOS_WEB_DIR points it at another copy of web/ (used to see each test red).
@@ -46,9 +47,9 @@ class El {
   *seen() { if (this.hidden) return; yield this; for (const k of this.kids) yield* k.seen(); }
 }
 
-/** The page with its server: `sent`, `say(game)` to hand it a private game message, `press`, `text`. */
-function page() {
-  const box = new El("section"), tip = new El("div"), sent = [], timers = [], doc = new El("document");
+/** The page with its server: `sent`, `say(game)` to hand it a private game message, `press`, `text`; `open` is what anybody may read there, null on a server with no map. */
+function page(open = null) {
+  const box = new El("section"), tip = new El("div"), sent = [], timers = [], fetched = [], doc = new El("document");
   let listener = () => {};
   const clock = { ms: 1e12 };
   const session = { state: { status: "idle", refusal: "" }, subscribe: (fn) => { listener = fn; }, start() {}, send: (f) => { sent.push(JSON.parse(JSON.stringify(f))); return true; } };
@@ -57,6 +58,7 @@ function page() {
   const g = {
     window: win, document: doc, i18n, location: {}, console, Date: { now: () => clock.ms }, Math, JSON,
     getComputedStyle: () => ({ getPropertyValue: () => "#112233", fontFamily: "sans" }),
+    fetch: async (url) => { fetched.push(url); return { ok: !!open, json: async () => JSON.parse(JSON.stringify(open)) }; },
     requestAnimationFrame: () => 0, cancelAnimationFrame() {}, performance: { now: () => 0 }, addEventListener() {}, devicePixelRatio: 1,
     ResizeObserver: class { observe() {} }, setTimeout: (fn, ms) => timers.push({ fn, ms }), clearTimeout: (n) => { if (timers[n - 1]) timers[n - 1].fn = null; }, setInterval: () => 0, clearInterval() {},
   };
@@ -67,7 +69,7 @@ function page() {
   vm.runInContext(fs.readFileSync(path.join(WEB, "pages", "your-home-map.js"), "utf8"), g);
   const seen = () => [...box.seen()];
   return {
-    box, tip, sent, timers, doc, clock, M: g.HosHomeMap,
+    box, tip, sent, fetched, timers, doc, clock, M: g.HosHomeMap,
     status(s) { session.state.status = s; listener({ type: "state" }, session.state); },
     say(game) { listener({ type: "frame", msg: { type: "system", message: "__game__:" + JSON.stringify(game) } }, session.state); },
     text: () => seen().map((e) => e.own).filter(Boolean).join(" | "),
@@ -77,7 +79,7 @@ function page() {
 }
 
 /** A small ring, the letters as the server gives them: row 0 has a free home, a lived in one, one not ready and a park. */
-const MAP = { ring: 0, rows: 4, cols: 4, block: 4, along_m: 34, around_m: 55, path_m: 6, cross_m: 8, margin_m: 0, line_every: 1, square: [1, 0], kinds: "htxp" + "ctxx" + "htxx" + "xxxx" };
+const MAP = { ring: 0, rows: 4, cols: 4, block: 4, along_m: 34, around_m: 55, path_m: 6, cross_m: 8, margin_m: 0, line_every: 1, squares: [[1, 0]], kinds: "htxp" + "ctxx" + "htxx" + "xxxx" };
 const answer = (more) => ({ type: "game_home", plot: null, starts: [], map: MAP, ...more });
 function signedIn(more) {
   const p = page();
@@ -97,11 +99,64 @@ test("it asks for the ring once signed in, and shows nothing until there is a ma
   assert.strictEqual(p.box.hidden, true, "a server with no map to give");
   p.say(answer({ map: { ...MAP, kinds: "h" } }));
   assert.strictEqual(p.box.hidden, true, "letters that do not cover the ring");
+  for (const squares of [undefined, [], [[4, 0]]]) p.say(answer({ map: { ...MAP, squares } }));
+  assert.strictEqual(p.box.hidden, true, "no town square on the ring");
   assert.strictEqual(p.tip.textContent, "", "the page's tip promises no map");
   p.say(answer());
   assert.strictEqual(p.box.hidden, false);
   assert.strictEqual(p.tip.textContent, word("home_map.tip"));
   assert.ok(p.text().includes(word("home_map.total_homes", { free: 2, all: 5 })), p.text());
+});
+
+/** Let what was asked of the open read come in. */
+const settle = () => new Promise((done) => setImmediate(done));
+const OPEN = { map: MAP, room: { bunks: 0, bunks_free: 0, waiting: 3 }, free: 2, taken: 3, new_7_days: { homes: 11, bunks: 0, waiting: 1 } };
+
+test("without a key the map shows all the same, with how to get a key and no button that needs one", async () => {
+  const p = page(OPEN);
+  p.status("no_identity");
+  await settle();
+  assert.deepStrictEqual(p.fetched, ["/api/ship/homes?ring=0"]);
+  assert.strictEqual(p.box.hidden, false);
+  assert.ok(p.text().includes(word("home_map.total_homes", { free: 2, all: 5 })), p.text());
+  assert.ok(p.text().includes(word("home_map.no_home")) && p.text().includes(word("home_map.no_key")), p.text());
+  assert.ok(!p.button("home_map.live_here"));
+  assert.deepStrictEqual(p.sent, []);
+});
+
+test("a server with no map to read shows none", async () => {
+  const p = page();
+  p.status("no_identity");
+  await settle();
+  assert.strictEqual(p.box.hidden, true);
+});
+
+test("somebody signing in is not told they have no home before the server has said so", async () => {
+  const p = page(OPEN);
+  p.status("connecting");
+  await settle();
+  assert.strictEqual(p.box.hidden, false);
+  assert.ok(!p.text().includes(word("home_map.no_home")) && !p.text().includes(word("home_map.no_key")), p.text());
+  p.status("bound");
+  p.say(answer({ plot: { id: "r0-2-1", kind: "homestead", start: "homestead" } }));
+  assert.ok(p.text().includes(word("home_map.state_mine")), "the map goes to their own home: " + p.text());
+  // The line to the server drops: what anybody may read says nothing of them, so it is not asked.
+  p.status("connecting");
+  p.clock.ms += 60000;
+  p.doc.on.visibilitychange.forEach((fn) => fn());
+  await settle();
+  assert.strictEqual(p.fetched.length, 1);
+  assert.ok(p.text().includes(word("home_map.state_mine")), p.text());
+});
+
+test("how fast the homes fill, and how long a home waits for its first visit", () => {
+  const p = signedIn({ kept_days: 28, new_7_days: { homes: 11, bunks: 0, waiting: 1 } });
+  const what = [word("home_map.new_homes.other", { count: 11 }), word("home_map.new_waiting.one", { count: 1 })].join(" \u00b7 ");
+  assert.ok(p.text().includes(word("home_map.growth", { what })), p.text());
+  assert.ok(p.text().includes(word("home_map.kept.other", { n: 28 })), p.text());
+  p.say(answer({ plot: { id: "r0-2-1", kind: "homestead", start: "homestead" }, new_7_days: { homes: 0, bunks: 0, waiting: 0 } }));
+  assert.ok(!p.text().includes(word("home_map.kept.other", { n: 28 })), "they have been there");
+  assert.ok(!p.text().includes(word("home_map.growth", { what: "" })), "nothing taken, nothing said");
 });
 
 test("Live here names the plot, and the page says the home is theirs", () => {

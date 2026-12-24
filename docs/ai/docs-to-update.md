@@ -34,7 +34,8 @@ the ship says where the homes are (Homesteads' next landing). Write nothing abou
 person picks their home on it (by the map, by street and house number, or from a list), presses Live here, and can
 move once a minute; with no home free it offers a bunk in the barracks, then a place on the emergency transport list
 for the next mothership, where the server has those. It never says who lives in a home. On the website it needs no
-app, only the key Chat makes in the browser.
+app, only the key Chat makes in the browser; anybody can look at the map without one, with how many homes, bunks and
+people waiting there are and how many were added in the last seven days.
 
 - Then out of date: `docs/user/` and `data/help/` wherever they say how a home on a server is chosen, or that
   moving house comes later.

@@ -13596,8 +13596,11 @@ window.HOS_I18N_EN = {
     "no_answer": "This server has not answered. It may not offer homes yet.",
     "none_offered": "This server has no homes to choose from right now.",
     "refused_again": "The server is busy; try again in a moment.",
+    "refused_bunk_free": "A bunk is free now, so you do not need to wait. Take it instead.",
     "refused_full": "No home of that kind is free on this ship right now.",
     "refused_holds_one": "You already have a home on this ship. Moving to another kind of home comes in a later update.",
+    "refused_home_free": "A home is free now. Pick one on the map.",
+    "refused_no_bunk": "Somebody just took the last bunk.",
     "refused_no_ship": "This server's ship did not load, so there is no home to choose.",
     "chosen": "Chosen: this is your home on this server now.",
     "choose": "Choose",
@@ -16456,12 +16459,17 @@ window.HOS_I18N_EN = {
     "front": "Glass front",
     "further": "Further away",
     "further_hint": "Takes the map further away.",
+    "growth": "In the last 7 days: {{what}}",
     "hint": "Every home on the ship. Pick a free one and your home moves there, with everything in it.",
     "home_free_now": "A home is free now: pick it on the map.",
     "house": "House number",
     "house_hint": "Each side of a street has its own numbers: odd on one side, even on the other. They start at Main Street.",
     "join_list": "Join the list",
     "join_list_hint": "Puts you on the emergency transport list: the people waiting for a home on the next mothership.",
+    "kept": {
+      "one": "Visit it in the game within {{n}} day of picking it, or it becomes free for somebody else.",
+      "other": "Visit it in the game within {{n}} days of picking it, or it becomes free for somebody else."
+    },
     "key": "What the map shows",
     "key_free": "Free",
     "key_line": "Main Street and the other main paths",
@@ -16481,6 +16489,18 @@ window.HOS_I18N_EN = {
     "map_label": "Map of the ship's homes. {{free}} of {{all}} are free. {{where}}",
     "move_note": "Everything in your home comes with you. You can move once a minute.",
     "moved": "Your home is now at {{address}}.",
+    "new_bunks": {
+      "one": "{{count}} bunk taken",
+      "other": "{{count}} bunks taken"
+    },
+    "new_homes": {
+      "one": "{{count}} home taken",
+      "other": "{{count}} homes taken"
+    },
+    "new_waiting": {
+      "one": "{{count}} person joined the list",
+      "other": "{{count}} people joined the list"
+    },
     "next_free": "Next free home",
     "next_free_hint": "Goes to the next free home on this street.",
     "no_home": "You have no home on this ship yet. Pick a free one on the map.",
@@ -16520,8 +16540,8 @@ window.HOS_I18N_EN = {
       "other": "You can move again in {{n}} seconds."
     },
     "walk": {
-      "one": "{{n}} minute's walk to the town square",
-      "other": "{{n}} minutes' walk to the town square"
+      "one": "{{n}} minute's walk to the nearest town square",
+      "other": "{{n}} minutes' walk to the nearest town square"
     },
     "you_live": "You live at {{address}}."
   },

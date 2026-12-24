@@ -4,17 +4,17 @@
 // square, and "Live here". The app's twin is src/gui/pages/home_map.rs on its Your home page.
 //
 // It works without the game: this page signs in with the key Chat keeps in this browser
-// (/shared/relay-session.js), as the Market does. Without a key the map still shows where the homes are,
-// and the page says in a sentence how to get one.
+// (/shared/relay-session.js), as the Market does. Without a key the map still shows where the homes are, from
+// what the server tells anybody, and the page says in a sentence how to get one.
 //
 // A PLACE FOR EVERYBODY (the operator, 2026-12-23): with no home free the page offers a bunk in the barracks, and
 // with those full a place on the emergency transport list for the next mothership (`M.offer`). The totals say
-// how many homes, bunks and people waiting there are, and never a name.
+// how many homes, bunks and people waiting there are and how fast they fill, and never a name.
 //
-// THE WIRE. Signed in, the page asks `game_home_request` with the ring, and again once a minute while somebody
+// THE WIRE. Anybody may read `GET /api/ship/homes?ring=0`: the map, the barracks and the list, once a minute
+// at most; a server without it has no map, and the page shows none. Signed in, the page asks `game_home_request` with the ring, and again once a minute while somebody
 // looks at it (the server tells all changes together, once a minute); the server answers this person alone
-// with `game_home` (crates/humanity-ship/src/starts.rs HomeAnswer). "Live here" is `game_move_home`. A server
-// that says nothing of a map leaves the page without one.
+// with `game_home` (crates/humanity-ship/src/starts.rs HomeAnswer). "Live here" is `game_move_home`.
 //
 // WHAT IT NEVER SHOWS: who lives in a home. The server says that a home is taken and not by whom
 // (docs/design/ship-homes-and-logistics.md, P7), and only the fields `take` names are read.
@@ -45,6 +45,10 @@
   let room = null;
   /** Whether the last thing asked for was a home; the answer shows beside the button pressed. */
   let askedHome = true;
+  /** How many days a home picked from here waits for its first visit, and what was taken in the last seven. */
+  let keptDays = 0, grown = {};
+  /** Whether the server has said which home is this person's, and whether they have picked one on the map. */
+  let own = false, picked = false;
   /** The signed-in socket (/shared/relay-session.js), and when the map was last asked for. */
   let session = null, askedAt = 0, noAnswer = 0;
   const at = {};
@@ -92,6 +96,9 @@
     at.totals = el('ul', 'home-map-totals');
     bar.appendChild(at.totals);
     box.appendChild(bar);
+
+    at.growth = el('p', 'game-note home-map-growth');
+    box.appendChild(at.growth);
 
     at.map = el('canvas', 'home-map-canvas');
     at.map.tabIndex = 0;
@@ -146,8 +153,9 @@
     at.say = el('p', 'home-map-say');
     at.say.setAttribute('role', 'status');
     at.note = el('p', 'game-note', T('move_note'));
+    at.kept = el('p', 'game-note');
     at.nokey = noKeyPart();
-    c.append(at.address, at.state, at.walk, at.live, at.say, at.note, at.nokey);
+    c.append(at.address, at.state, at.walk, at.live, at.say, at.kept, at.note, at.nokey);
     // What is picked, said aloud as it changes.
     at.aloud = el('p', 'home-map-aloud');
     at.aloud.setAttribute('aria-live', 'polite');
@@ -219,6 +227,7 @@
   function choose(i) {
     if (!plan || i < 0 || st[i] === M.SHARED) return;
     chosen = i;
+    picked = true;
     say('');
     const m = M.middle(plan, i);
     if (view.z > 0.02) {
@@ -253,8 +262,9 @@
     if (!plan) return;
     const free = M.count(st, M.FREE), homes = free + M.count(st, M.TAKEN) + M.count(st, M.MINE);
     const signed = !!session && session.state.status === 'bound', noKey = !session || session.state.status === 'no_identity';
-    const o = M.offer(room, mine >= 0, free);
-    put(at.where, T(o.says, { address: mine >= 0 ? addressWords(mine) : '', n: many(room ? room.number : 0) }));
+    // Until the server has said which home is theirs, somebody signing in is told nothing of where they live.
+    const o = own || noKey ? M.offer(room, mine >= 0, free) : { says: null, can: [] };
+    put(at.where, !o.says ? '' : T(o.says, { address: mine >= 0 ? addressWords(mine) : '', n: many(room ? room.number : 0) }));
     put(at.better, o.better ? T(o.better) : '');
     put(at.placeNote, o.note ? T(o.note) : '');
     for (const [key, b] of Object.entries(at.can)) { b.hidden = !o.can.includes(key); b.disabled = busy || !signed; }
@@ -265,6 +275,8 @@
     if (room && room.bunks > 0) totals.push(T('total_bunks', { free: many(room.bunks_free), all: many(room.bunks) }));
     if (room && room.waiting > 0) totals.push(i18n.tn('home_map.total_waiting', room.waiting, { count: many(room.waiting) }));
     at.totals.replaceChildren(...totals.map((words) => el('li', '', words)));
+    const fresh = ['homes', 'bunks', 'waiting'].filter((k) => grown[k] > 0).map((k) => i18n.tn('home_map.new_' + k, grown[k], { count: many(grown[k]) }));
+    put(at.growth, fresh.length ? T('growth', { what: fresh.join(' \u00b7 ') }) : '');
     at.steps.forEach((b) => { b.disabled = free === 0; });
     at.keyShut.hidden = M.count(st, M.SHUT) === 0;
     if (chosen < 0) return;
@@ -277,6 +289,8 @@
     at.live.disabled = busy || wait > 0 || !signed;
     at.note.textContent = wait > 0 ? i18n.tn('home_map.wait', wait) : T(mine >= 0 ? 'move_note' : 'first_note');
     at.note.hidden = noKey || !(is === M.FREE || is === M.MINE);
+    at.kept.textContent = keptDays > 0 ? i18n.tn('home_map.kept', keptDays) : '';
+    at.kept.hidden = at.note.hidden || keptDays === 0;
     at.nokey.hidden = !noKey || is !== M.FREE;
     at.street.max = plan.streets; at.number.max = plan.numbers;
     at.street.value = a.street; at.number.value = a.number;
@@ -465,20 +479,24 @@
 
   /** The ring's plan as the server says it, or null when it is not one. */
   function readMap(m) {
-    if (!m || typeof m !== 'object' || typeof m.kinds !== 'string' || !Array.isArray(m.square)) return null;
+    if (!m || typeof m !== 'object' || typeof m.kinds !== 'string' || !Array.isArray(m.squares) || !m.squares.length) return null;
     const over = ['rows', 'cols', 'block', 'along_m', 'around_m', 'path_m'].every((k) => Number.isFinite(m[k]) && m[k] > 0);
-    return over && Number.isFinite(m.cross_m) && m.kinds.length === m.rows * m.cols ? m : null;
+    return over && Number.isFinite(m.cross_m) && m.kinds.length === m.rows * m.cols && m.squares.every((q) => Array.isArray(q) && q[0] >= 0 && q[0] < m.rows && q[1] >= 0 && q[1] < m.cols) ? m : null;
   }
 
+  /** A whole number of the server's, or 0. */
+  const n = (v) => (Number.isInteger(v) && v > 0 ? v : 0);
   /** The barracks and the transport list as the server says them, or null on a server with neither. */
   function readRoom(r) {
     if (!r || typeof r !== 'object') return null;
-    const n = (v) => (Number.isInteger(v) && v > 0 ? v : 0);
     return { bunks: n(r.bunks), bunks_free: n(r.bunks_free), waiting: n(r.waiting), bunk: r.bunk === true, number: n(r.number) };
   }
 
-  /** The server's answer: the map when it was asked for, this person's home, and what the last ask came to. */
-  function take(msg) {
+  /**
+   * The server's answer: the map when it was asked for, this person's home, and what the last ask came to.
+   * `open`: it is what anybody may read, so it knows nothing of this person.
+   */
+  function take(msg, open) {
     const m = readMap(msg.map), first = !plan;
     if (m) plan = M.makePlan(m);
     if (!plan) return;
@@ -487,7 +505,10 @@
       mine = msg.plot ? M.plotOfId(plan, msg.plot.id) : -1;
       room = readRoom(msg.room);
       waitUntil = Date.now() + (msg.wait_s > 0 ? msg.wait_s : 0) * 1000;
+      keptDays = n(msg.kept_days);
+      grown = Object.fromEntries(['homes', 'bunks', 'waiting'].map((k) => [k, n((msg.new_7_days || {})[k])]));
     }
+    own = own || !open;
     st = M.states(plan, mine);
     // The map comes by itself once a minute; a move's answer says that it moved, or why not.
     if (busy && (msg.moved === true || msg.refused || !askedHome)) {
@@ -497,7 +518,7 @@
       else if (msg.refused) say(refusedWords(msg), 'no');
       else say(askedHome ? T('moved', { address: addressWords(mine) }) : '', 'yes');
     }
-    if (chosen < 0) chosen = mine >= 0 ? mine : M.nearestSquare(plan, st);
+    if (chosen < 0 || (!picked && mine >= 0)) chosen = mine >= 0 ? mine : M.nearestSquare(plan, st);
     box.hidden = false;
     if (first) { look = colours(); size(); tip(); }
     paintWords();
@@ -516,7 +537,7 @@
   /** Why the server did not do it, in this site's words; one it has no words for as the server says it. */
   function refusedWords(msg) {
     if (msg.refused === 'too_soon') return i18n.tn('where_you_live.refused_too_soon', Math.max(1, waitSeconds()));
-    if (['not_a_home', 'taken', 'no_ship', 'full'].includes(msg.refused)) return i18n.t('where_you_live.refused_' + msg.refused);
+    if (['not_a_home', 'taken', 'no_ship', 'full', 'home_free', 'no_bunk', 'bunk_free'].includes(msg.refused)) return i18n.t('where_you_live.refused_' + msg.refused);
     return msg.refused !== 'again' && typeof msg.message === 'string' && msg.message ? msg.message : i18n.t('where_you_live.refused_again');
   }
 
@@ -551,9 +572,20 @@
 
   /** Ask for the map, at most once a minute and only while somebody looks at the page. */
   function askMap() {
-    if (document.hidden || !session || session.state.status !== 'bound' || Date.now() - askedAt < AGAIN_MS - 1000) return;
+    if (document.hidden || Date.now() - askedAt < AGAIN_MS - 1000) return;
     askedAt = Date.now();
-    session.send({ type: 'game_home_request', ring: RING });
+    if (session && session.state.status === 'bound') session.send({ type: 'game_home_request', ring: RING });
+    else if (!own) readOpen();
+  }
+
+  /** What anybody may read without signing in. No such page on the server (404) means it has no map. */
+  async function readOpen() {
+    let said = null;
+    try {
+      const r = await fetch('/api/ship/homes?ring=' + RING);
+      if (r.ok) said = await r.json();
+    } catch (e) { /* asked again in a minute */ }
+    if (said && typeof said === 'object' && !own) take(said, true);
   }
 
   function frame(m) {
@@ -588,8 +620,6 @@
       paintWords();
     });
     session.start();
-    setInterval(askMap, AGAIN_MS);
-    document.addEventListener('visibilitychange', askMap);
   }
 
   build();
@@ -598,4 +628,7 @@
   // For the tests and the pictures: an answer as the server sends it.
   window.YourHomeMap = { take, goTo, choose: (street, number) => choose(M.plotAt(plan, street, number)), signedIn(yes, send) { session = yes ? { state: { status: 'bound' }, send: send || (() => {}) } : null; paintWords(); }, get view() { return view; } };
   signIn();
+  askMap();
+  setInterval(askMap, AGAIN_MS);
+  document.addEventListener('visibilitychange', askMap);
 })();
