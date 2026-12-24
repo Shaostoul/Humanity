@@ -61,7 +61,7 @@ fn drawn(way: &[Vec3], pace: f64, seed: u64) -> Drawn {
     let mut timer = 0.0;
     let mut sends = Vec::new();
     for (n, at) in way.iter().enumerate() {
-        if let Some(u) = sender.frame(FRAME as f32, FRAME as f32, true, *at, 0.0, &mut timer) {
+        if let Some(u) = sender.frame(FRAME as f32, true, *at, 0.0, &mut timer) {
             let row = MoveRow { player_id: 7, position: u.position.to_array(), rotation: [0.0, 0.0, 0.0, 1.0], velocity: u.velocity.to_array(), timestamp: u.timestamp, stance: Default::default(), doing: Default::default() };
             sends.push(((n + 1) as f64 * FRAME + 0.02 + 0.03 * chance.next(), row.pack()));
         }
@@ -131,13 +131,18 @@ fn worst(pace: f64) -> Drawn {
 /// AT EVERY PACE THE SERVER SENDS AT, a figure goes where the person went and as evenly: near people to a few
 /// centimetres; those at the second pace to a hand's breadth; the ones far off, who turn on the spot at a run between
 /// two updates, to less than a step. No figure ever stands still waiting for news of somebody who runs.
+///
+/// "AS SMOOTH AS NOW": until 2026-12-24 every move of the nearest 40 was sent on, and a row every 0.25 s about the rest.
+/// Drawn by the code of then, these same walks were up to 0.033 m off with a step changing by up to 5.4 m/s in a frame,
+/// and the rest 0.95 m and 15.3 m/s (run 51536252019). So nobody may move less evenly now than the nearest did then.
 #[test]
 fn a_figure_goes_where_the_person_went_at_every_pace() {
     let rules = humanity_ship::moves::SharedWorldRules::parse(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/shared_world.ron"))).unwrap().delivery;
     let paces: Vec<f64> = rules.paces.iter().map(|p| f64::from(p.every_s)).chain([f64::from(rules.others_every_s)]).collect();
     assert_eq!(paces.len(), 3);
-    for (pace, off_m, jerk_mps) in [(paces[0], 0.10, 3.0), (paces[1], 0.20, 3.0), (paces[2], 0.90, 3.0)] {
-        let w = worst(pace);
+    let drawn: Vec<Drawn> = paces.iter().map(|pace| worst(*pace)).collect();
+    for ((pace, w), off_m) in paces.iter().zip(drawn).zip([0.05, 0.20, 0.90]) {
+        let jerk_mps = 5.4;
         assert!(w.off_m <= off_m, "a row every {pace} s: {} m from the way they went", w.off_m);
         assert!(w.jerk_mps <= jerk_mps, "a row every {pace} s: the step changed by {} m/s in one frame", w.jerk_mps);
         assert_eq!(w.dry, 0, "a row every {pace} s: stood waiting for news of somebody who walks");
