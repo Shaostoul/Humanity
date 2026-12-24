@@ -315,6 +315,8 @@ const {
   inViewM,
   FAR_VIEW_MARGIN_M,
   judgeMeet,
+  toldEveryS,
+  farWalk,
   judgeReboot,
   judgeGuest,
   judgeCrew,
@@ -446,6 +448,9 @@ const DISTANCE = Number(opt("--distance", "6"));
 const RADIUS = Number(opt("--radius", "4"));
 // second-player.js's own walking pace.
 const SPEED = Number(opt("--speed", "1.4"));
+/** How fast the game walks through the ship (the showcase `walk_to` verb), m/s: a run, well under
+ *  the 25 m/s the relay lets anyone go on foot (data/ship/shared_world.ron). */
+const WALK_MPS = 6;
 // Where the relay puts the walker. Since increment 1b every player whose join
 // names the relay's ship gets a plot of it (src/relay/handlers/game_state.rs
 // assign_home); the walker asks /api/server-info for the ship and names it. The
@@ -1305,9 +1310,6 @@ const BUILD_POSE = "76,1.7,64,3.14159265,-0.05";
  *  check corrects a jump nobody could make, which the `cam` verb's 40 m teleports had been under
  *  the old 100 m rule. */
 const MEET_STEP_M = 40;
-/** How fast the game walks through the ship (the showcase `walk_to` verb), m/s: a run, well under
- *  the 25 m/s the relay lets anyone go on foot (data/ship/shared_world.ron). */
-const WALK_MPS = 6;
 // How long the crew look records, seconds of the game's frame clock.
 const CREW_RECORD_S = 6;
 // How long the game's crew figures are recorded after the step back in and after Respawn.
@@ -1682,7 +1684,11 @@ function meetChecks(m, dir) {
   // The walls every route and the view are checked against: the door points the game reported,
   // the ground storey's (every route walks the deck; a wall upstairs is over its head).
   const walls = (m.door_points && groundWalls(m.door_points)) || undefined;
-  for (const c of judgeMeet({ ...meet, walls, walkerDrawn }).checks) checks.push(c);
+  // The first walker, at home, is who says what the relay passed on: from that far away it is told
+  // only so often.
+  const listener = (meet.walker_route || [])[0];
+  const farM = listener ? Math.max(0, ...(meet.gameSteps || []).map((p) => Math.hypot(p[0] - listener[0], p[2] - listener[2]))) : 0;
+  for (const c of judgeMeet({ ...meet, walls, walkerDrawn, toldEveryS: toldEveryS(farM), gameWalkMps: WALK_MPS }).checks) checks.push(c);
   if (frames.length && meet.line) {
     // The walk is judged on the first forward leg AFTER the pictures (the walker walks the line
     // back and forth): each capture holds the game for one long frame (465 ms on a busy machine,
@@ -1765,7 +1771,11 @@ function plotsVerdict(m, dir) {
     const last = epochs[epochs.length - 1];
     const legMs = ((2 * m.radius) / m.speed) * 1000;
     const leg = forwardLegStart(onLine, m.speed, m.radius, first + 500);
-    const whole = leg + legMs + 500 <= last;
+    // Two homes stand far apart on the ring, so the walker is told of less often and drawn later.
+    const cam = (frames.find((f) => Array.isArray(f.cam)) || {}).cam;
+    const farM = cam ? Math.min(...[m.line.start, m.line.end].map((p) => Math.hypot(Number(p[0]) - cam[0], Number(p[2]) - cam[2]))) : 0;
+    const far = farWalk(farM, m.speed);
+    const whole = leg + legMs + 500 + far.waitMs <= last;
     add(
       "forward_leg_recorded",
       whole,
@@ -1775,7 +1785,7 @@ function plotsVerdict(m, dir) {
     if (whole) {
       // At home the two stand in their own homes and cannot see each other: no view check here
       // (the meeting below has it).
-      const j = judgeCopresence({ frames, walker, line: m.line, speed: m.speed, onLineEpochMs: leg, fromEpochMs: leg, checkView: false });
+      const j = judgeCopresence({ frames, walker, line: m.line, speed: m.speed, onLineEpochMs: leg, fromEpochMs: leg + far.waitMs, checkView: false }, far.limits);
       for (const c of j.checks) checks.push(c);
       stats = j.stats;
     }
