@@ -1,6 +1,6 @@
 // Child of pages/menu/parts_strip.rs (#[path]): the pages folded together (navigation-redesign.md
-// 13.23, 2026-12-21, the operator: "Fold them all") and the strip across them, drawn headless and read
-// back from egui's last pass. Each test was seen red once; what it saw is at the test.
+// 13.23, 2026-12-21, the operator: "Fold them all"), as tabs in the top bar (13.28) and as a strip under it,
+// drawn headless and read back from egui's last pass. Each test was seen red once; what it saw is at the test.
 
 use super::*;
 use crate::gui::pages::menu::prefs::TopBar;
@@ -73,15 +73,15 @@ fn folded(menu: &Menu) -> Vec<NavButton> {
 }
 
 /// THE OPERATOR'S FOLDS: 45 BUTTONS MADE 27, AND NO PAGE LOST (2026-12-21: asked whether to fold the
-/// app's 45 corner buttons down to 27, "Fold them all"). Life 9, System 5 (and More), Play 4, Society
-/// 9; what folds into what as he was shown it; each page still in the realms, the button's own page the
+/// app's 45 corner buttons down to 27, "Fold them all"). Life 9, System 6 (and More; 5 until the Theme
+/// page of 2026-12-23), Play 4, Society 9; what folds into what as he was shown it; each page still in the realms, the button's own page the
 /// first of its parts, by its own name.
 /// Seen red 2026-12-22 with `desktop_realms` leaving the parts out: "what folds into what".
 #[test]
 fn the_operators_folds_lose_no_page() {
     let menu = navigation::menu();
     let count = |id: &str| menu.realms.iter().find(|r| r.id == id).map(|r| r.groups.iter().map(|g| g.items.len()).sum::<usize>());
-    assert_eq!(["life", "system", "play", "society"].map(count), [Some(9), Some(5), Some(4), Some(9)], "27 buttons, a page or several in each");
+    assert_eq!(["life", "system", "play", "society"].map(count), [Some(9), Some(6), Some(4), Some(9)], "27 buttons and Theme (2026-12-23), a page or several in each");
     let got: Vec<(String, Vec<String>)> = folded(&menu).into_iter().map(|b| (b.id, b.parts.into_iter().map(|p| p.id).collect())).collect();
     let mut want: Vec<(&str, Vec<&str>)> = vec![
         ("library", vec!["library", "how_to"]),
@@ -105,17 +105,18 @@ fn the_operators_folds_lose_no_page() {
     }
 }
 
-/// THE STRIP ACROSS A FOLDED PAGE GOES BETWEEN ITS PAGES: on every page folded together, on the TV and
-/// in an 800 wide window, a button for each stands under the top bar, in the file's order, side by side
-/// inside the window, with the names where they fit; the page on screen is marked in the realm's colour
+/// A FOLDED PAGE'S TABS GO BETWEEN ITS PAGES: on every page folded together a button for each, in the
+/// file's order, side by side inside the window: on the TV in the top bar with their names (13.28, the
+/// operator, 2026-12-23: "Let's move the other pages to the top to the right of the back/forward arrows"),
+/// in a 640 wide window, whose bar has no room for them, in the strip under it; the page on screen is marked
 /// and it alone, the corner's button of the fold with it; and a press on another opens that page, with
-/// the strip still there. A page that stands alone has none.
+/// the tabs still there. A page that stands alone has none.
 /// Seen red 2026-12-22 with `draw` drawing nothing: "library: a button for
 /// each page"; and with `here` reading the page without its Dev part: "ai alone is marked".
 #[test]
-fn the_strip_goes_between_the_pages_folded_together() {
+fn the_tabs_go_between_the_pages_folded_together() {
     let menu = navigation::menu();
-    for size in [TV, egui::vec2(800.0, 600.0)] {
+    for size in [TV, egui::vec2(640.0, 480.0)] {
         for b in folded(&menu) {
             for (i, part) in b.parts.iter().enumerate() {
                 let (ctx, mut theme, _p) = app(false);
@@ -124,9 +125,20 @@ fn the_strip_goes_between_the_pages_folded_together() {
                 let at = drawn(&ctx, &b.parts);
                 assert_eq!(at.iter().map(|(id, _)| id.as_str()).collect::<Vec<_>>(), b.parts.iter().map(|p| p.id.as_str()).collect::<Vec<_>>(), "{}: a button for each page", b.id);
                 let (bar, sides) = (corners::row_height(&ctx, &theme), corners::layout(&ctx, &theme, &menu));
+                let in_bar = size == TV;
                 for (id, r) in &at {
-                    assert!((r.top() - bar).abs() < 1.0, "{id} stands under the top bar: {r:?}, the bar {bar}");
+                    if in_bar {
+                        assert!(r.top() >= 0.0 && r.bottom() <= bar + 0.5, "{id} stands in the top bar: {r:?}, the bar {bar}");
+                    } else {
+                        assert!((r.top() - bar).abs() < 1.0, "{id} stands under the top bar: {r:?}, the bar {bar}");
+                    }
                     assert!(r.left() >= sides.left - 0.5 && r.right() <= size.x - sides.right + 0.5, "{id} stands between the corners' columns: {r:?}");
+                }
+                if in_bar {
+                    for p in &b.parts {
+                        let words = places_of(&out, humanity_core::i18n::t_dyn(&p.label));
+                        assert!(words.iter().any(|w| at.iter().any(|(id, r)| *id == p.id && r.contains(*w))), "{}: its name is on it: {words:?}", p.id);
+                    }
                 }
                 for pair in at.windows(2) {
                     assert!(pair[1].1.left() >= pair[0].1.right() - 0.5, "{} then {}", pair[0].0, pair[1].0);
@@ -134,7 +146,8 @@ fn the_strip_goes_between_the_pages_folded_together() {
                 let (ri, here) = menu.realm_button(part.page, part.section.as_deref().unwrap_or("dev")).expect("in a realm");
                 assert_eq!(here.id, b.id, "{}: the corner marks the button it is folded into", part.id);
                 let tint = crate::gui::pages::escape_menu::tint(corners::colour(&theme, &menu.realms[ri]), 40);
-                let marked: Vec<&str> = at.iter().filter(|(_, r)| filled(&out, *r, tint)).map(|(id, _)| id.as_str()).collect();
+                let bright = corners::shades(&theme, &menu.realms[ri]).bright;
+                let marked: Vec<&str> = at.iter().filter(|(_, r)| if in_bar { foot(&out, *r, bright) } else { filled(&out, *r, tint) }).map(|(id, _)| id.as_str()).collect();
                 assert_eq!(marked, [part.id.as_str()], "{} alone is marked", part.id);
                 // A press on the next one.
                 let k = (i + 1) % b.parts.len();
@@ -144,7 +157,7 @@ fn the_strip_goes_between_the_pages_folded_together() {
                 if let Some(s) = &next.section {
                     assert_eq!(&state.shell.active_dev_section, s, "{}: at its part", next.id);
                 }
-                assert_eq!(drawn(&ctx, &b.parts).len(), b.parts.len(), "{}: the strip still there", next.id);
+                assert_eq!(drawn(&ctx, &b.parts).len(), b.parts.len(), "{}: the tabs still there", next.id);
             }
         }
     }
@@ -152,7 +165,84 @@ fn the_strip_goes_between_the_pages_folded_together() {
     let maps = menu.realm_button(GuiPage::Maps, "").expect("Maps is in a realm").1.clone();
     let mut state = on(TopBar::Corners, &maps);
     frames(&ctx, &mut theme, &mut state, TV, Vec::new());
-    assert!(ctx.read_response(part_id("maps")).is_none(), "a page that stands alone has no strip");
+    assert!(ctx.read_response(part_id("maps")).is_none(), "a page that stands alone has no tabs");
+}
+
+/// THE TABS LEAN LIKE THE CLOCK WITH A LINE ON EVERY SLANT (13.28, the operator: "to the right of the
+/// back/forward arrows. Make sure to put a diagnol border between those."): right of Forward and before the
+/// bell; before the first, between each two and after the last a line of the realm's colour as wide as the
+/// sections' edge, at 45 degrees; each tab a step darker than the one before (13.29); the page is not pushed
+/// down by a strip.
+#[test]
+fn slanted_lines_stand_between_the_tabs() {
+    let menu = navigation::menu();
+    let notes = menu.realm_button(GuiPage::Notes, "").expect("Notes is in a realm").1.clone();
+    let part = notes.parts.iter().find(|p| p.page == GuiPage::Notes).expect("Notes is folded into it").clone();
+    let (ctx, mut theme, _p) = app(false);
+    let mut state = on(TopBar::Corners, &part);
+    let out = frames(&ctx, &mut theme, &mut state, TV, Vec::new());
+    let (h, line) = (corners::row_height(&ctx, &theme), line_width(&theme));
+    let shades = theme.realm_life();
+    // The ground under the whole run has no edge of its own; the clock's band, as long, has.
+    let slabs = |fills: &[egui::Color32], edged: bool| -> Vec<Vec<egui::Pos2>> {
+        out.shapes.iter().filter_map(|s| match &s.shape {
+            egui::Shape::Path(p) if p.points.len() == 4 && fills.contains(&p.fill) && (p.stroke.width > 0.0) == edged => Some(p.points.clone()),
+            _ => None,
+        }).collect()
+    };
+    let whole = slabs(&[shades.middle], false).into_iter().find(|s| s[0].y == 0.0 && s[2].y == h).expect("the lines' ground under the whole run");
+    let whole = &whole;
+    let tabs: Vec<Vec<egui::Pos2>> = (0..3).map(|k| {
+        let own = slabs(&[shades.faded(RealmShades::tab(k, 3))], true);
+        assert_eq!(own.len(), 1, "a tab for each of Planner's pages, a step darker than the one before; tab {k}: {own:?}");
+        own.into_iter().next().expect("one")
+    }).collect();
+    for s in tabs.iter().chain([whole]) {
+        for (top, foot) in [(s[0], s[3]), (s[1], s[2])] {
+            assert!(((top.x - foot.x) - (foot.y - top.y)).abs() < 0.01, "its ends lean 45 degrees as the clock's do: {s:?}");
+        }
+    }
+    let gaps: Vec<f32> = [tabs[0][0].x - whole[0].x, tabs[1][0].x - tabs[0][1].x, tabs[2][0].x - tabs[1][1].x, whole[1].x - tabs[2][1].x].into();
+    assert!(gaps.iter().all(|g| (g - line).abs() < 0.01) && line > 1.0, "a line on every slant: {gaps:?}, {line}");
+    let forward = ctx.read_response(Id::unique("nav_forward")).expect("Forward").rect;
+    assert!((whole[3].x - (forward.right() - h / 2.0)).abs() < 0.01 && whole[1].x < corners::top_right_start(&ctx, &theme, &menu), "along Forward's end {forward:?} and before the bell: {whole:?}");
+}
+
+/// WHERE THE NAMES DO NOT FIT THE ICONS STAND ALONE, THEN THE STRIP TAKES OVER: as the window narrows the
+/// tabs of Dev's seven pages keep to the room before the bell, and there is always one row of them.
+#[test]
+fn the_tabs_give_way_as_the_window_narrows() {
+    let menu = navigation::menu();
+    let dev = menu.realm_button(GuiPage::Testing, "").expect("Testing is in a realm").1.clone();
+    let testing = dev.parts.iter().find(|p| p.page == GuiPage::Testing).expect("Testing is folded into Dev").clone();
+    let mut seen = Vec::new();
+    for w in [2560.0_f32, 1920.0, 1600.0, 1280.0, 1024.0, 800.0, 640.0] {
+        let (ctx, mut theme, _p) = app(false);
+        let mut state = on(TopBar::Corners, &testing);
+        let size = egui::vec2(w, 720.0);
+        let out = frames(&ctx, &mut theme, &mut state, size, Vec::new());
+        let at = drawn(&ctx, &dev.parts);
+        assert_eq!(at.len(), dev.parts.len(), "{w}: every page has its button");
+        let bar = corners::row_height(&ctx, &theme);
+        let in_bar = at.iter().all(|(_, r)| r.bottom() <= bar + 0.5);
+        assert!(in_bar || at.iter().all(|(_, r)| r.top() >= bar - 0.5), "{w}: one row of them: {at:?}");
+        let named = places_of(&out, humanity_core::i18n::t_dyn(&testing.label)).iter().any(|p| at.iter().any(|(_, r)| r.contains(*p)));
+        if in_bar {
+            let last = at.last().expect("one at least").1.right() + bar / 2.0;
+            assert!(last <= corners::top_right_start(&ctx, &theme, &menu), "{w}: clear of the bell: {last}");
+        }
+        println!("{w}: {}, names {named}", if in_bar { "in the bar" } else { "a strip" });
+        seen.push((in_bar, named));
+    }
+    assert_eq!(seen.first(), Some(&(true, true)), "on the TV: names, in the bar");
+    assert!(seen.contains(&(true, false)), "somewhere between: the icons alone, in the bar: {seen:?}");
+    assert!(!seen.last().expect("sizes").0, "the narrowest: the strip");
+    assert!(seen.windows(2).all(|p| p[0].0 >= p[1].0), "once out of the bar, out of it: {seen:?}");
+}
+
+/// Whether the frame painted a bright foot under the tab at `r`.
+fn foot(out: &egui::FullOutput, r: Rect, bright: egui::Color32) -> bool {
+    out.shapes.iter().any(|s| matches!(&s.shape, egui::Shape::Path(p) if p.fill == bright && r.x_range().contains(p.visual_bounding_rect().center().x) && p.visual_bounding_rect().height() <= FOOT + 0.5 && p.visual_bounding_rect().bottom() <= r.bottom() + 1.0))
 }
 
 /// Whether the frame painted `r` filled with `colour`.
@@ -167,8 +257,8 @@ fn filled(out: &egui::FullOutput, r: Rect, colour: egui::Color32) -> bool {
     out.shapes.iter().any(|s| any(&s.shape, r, colour))
 }
 
-/// ONLY WHERE THE REALMS ARE HOW THE PAGES ARE REACHED: a phone showing the realms has the strip, a
-/// finger tall, since its Menu lists the buttons alone; the two rows and a phone with its own bar have
+/// ONLY WHERE THE REALMS ARE HOW THE PAGES ARE REACHED: the corners have the tabs; a phone showing the
+/// realms has the strip, a finger tall, since its Menu lists the buttons alone; the two rows and a phone with its own bar have
 /// none (their menus still list every page); and a page drawn while another is on screen (a screen in
 /// the world) has none, as its buttons would move the person's own window.
 /// The last part draws the same page both ways, on screen and beside it, so its count can fail.

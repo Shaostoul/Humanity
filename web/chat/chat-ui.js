@@ -313,7 +313,7 @@ function showNotificationOffer() {
   if (!inputArea || !inputArea.parentNode) return;
   const banner = document.createElement('div');
   banner.id = 'notif-offer-banner';
-  banner.style.cssText = 'padding:var(--space-md) var(--space-xl);border-top:1px solid var(--border);background:var(--bg-panel,#141414);display:flex;align-items:center;gap:var(--space-lg);flex-wrap:wrap;flex-shrink:0;';
+  banner.style.cssText = 'padding:var(--space-md) var(--space-xl);border-top:var(--line);background:var(--bg-panel,#141414);display:flex;align-items:center;gap:var(--space-lg);flex-wrap:wrap;flex-shrink:0;';
   const words = document.createElement('span');
   words.style.cssText = 'font-size:0.85rem;flex:1 1 14rem;';
   words.textContent = i18n.t('chat.notify_offer.ask');
@@ -322,7 +322,7 @@ function showNotificationOffer() {
   yes.style.cssText = 'background:var(--accent);border:none;color:var(--bg,#000);padding:var(--space-sm) var(--space-xl);border-radius:var(--radius);cursor:pointer;font-size:0.82rem;font-weight:600;';
   const no = document.createElement('button');
   no.textContent = i18n.t('calls.mic_not_now');
-  no.style.cssText = 'background:none;border:1px solid var(--border);color:var(--text-muted);padding:var(--space-sm) var(--space-xl);border-radius:var(--radius);cursor:pointer;font-size:0.82rem;';
+  no.style.cssText = 'background:none;border:var(--line);color:var(--text-muted);padding:var(--space-sm) var(--space-xl);border-radius:var(--radius);cursor:pointer;font-size:0.82rem;';
   yes.onclick = function() {
     localStorage.setItem('humanity_notif_asked', '1');
     banner.remove();
@@ -1152,7 +1152,7 @@ function openLoginRestoreModal(opts) {
       #login-restore-overlay [hidden] { display: none !important; }
       #login-restore-overlay .lr-card {
         background: var(--bg-secondary);
-        border: 1px solid var(--border);
+        border: var(--line);
         border-radius: var(--radius-lg);
         padding: var(--space-2xl);
         width: 100%;
@@ -1177,7 +1177,7 @@ function openLoginRestoreModal(opts) {
       #login-restore-overlay .lr-tabs {
         display: flex;
         gap: var(--space-sm);
-        border-bottom: 1px solid var(--border);
+        border-bottom: var(--line);
         margin-bottom: var(--space-xl);
       }
       #login-restore-overlay .lr-tab {
@@ -1210,7 +1210,7 @@ function openLoginRestoreModal(opts) {
       #login-restore-overlay textarea {
         width: 100%;
         background: var(--bg-input);
-        border: 1px solid var(--border);
+        border: var(--line);
         border-radius: var(--radius);
         padding: var(--space-md) var(--space-lg);
         color: var(--text);
@@ -1263,7 +1263,7 @@ function openLoginRestoreModal(opts) {
       }
       #login-restore-overlay .lr-btn {
         background: none;
-        border: 1px solid var(--border);
+        border: var(--line);
         color: var(--text-muted);
         border-radius: var(--radius);
         padding: var(--space-md) var(--space-xl);
@@ -1283,7 +1283,7 @@ function openLoginRestoreModal(opts) {
         border-color: var(--accent-hover);
         color: var(--text-on-accent);
       }
-      #login-restore-overlay .lr-btn[disabled] { opacity: 0.6; cursor: default; }
+      #login-restore-overlay .lr-btn[disabled] { opacity: var(--off-solid); cursor: default; }
       #login-restore-overlay :focus-visible {
         outline: 2px solid var(--accent);
         outline-offset: 2px;

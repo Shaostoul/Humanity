@@ -1,0 +1,5 @@
+<!-- The Rooms arrow on the chat's phone row (2026-11-27, chat-phone.js). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <line x1="40" y1="24" x2="8" y2="24"/>
+  <polyline points="22,10 8,24 22,38" fill="none"/>
+</svg>

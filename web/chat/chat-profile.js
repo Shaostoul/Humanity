@@ -838,13 +838,13 @@ function showViewProfileCard(name, publicKey, profile) {
     else if (following && followsYou) statusText = hosIcon('users', 14) + ' ' + esc(i18n.t('chat.people.friends'));
     else if (following) statusText = hosIcon('eye', 14) + ' ' + esc(i18n.t('chat.card.you_follow'));
     else if (followsYou) statusText = hosIcon('eye', 14) + ' ' + esc(i18n.t('chat.card.follows_you'));
-    html += '<div style="margin-top:var(--space-md);padding-top:var(--space-md);border-top:1px solid var(--border);">';
+    html += '<div style="margin-top:var(--space-md);padding-top:var(--space-md);border-top:var(--line);">';
     if (statusText) html += '<div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:var(--space-sm);">' + statusText + '</div>';
     html += '<div style="display:flex;gap:var(--space-md);flex-wrap:wrap">';
     // Add (a stranger: the contact request), Follow back or Unfollow, and a friend's Invite
     // (chat-people.js; the card's Follow sent frames the relay stopped reading on 2026-08-24).
     if (typeof hosPeople !== 'undefined') html += hosPeople.followHtml(publicKey, name);
-    html += '<button id="profile-endorse-btn" style="background:var(--bg-input);color:var(--text);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-sm) var(--space-xl);font-size:0.78rem;cursor:pointer;" title="' + esc(i18n.t('chat.card.endorse_hint')) + '">🏅 ' + esc(i18n.t('chat.card.endorse')) + '</button>';
+    html += '<button id="profile-endorse-btn" style="background:var(--bg-input);color:var(--text);border:var(--line);border-radius:var(--radius);padding:var(--space-sm) var(--space-xl);font-size:0.78rem;cursor:pointer;" title="' + esc(i18n.t('chat.card.endorse_hint')) + '">🏅 ' + esc(i18n.t('chat.card.endorse')) + '</button>';
     html += '</div></div>';
   }
 
@@ -885,7 +885,7 @@ function showViewProfileCard(name, publicKey, profile) {
       if (!info.owner_key || info.owner_key !== publicKey || !info.funding || !info.funding.enabled) return;
       var funding = info.funding;
       var sources = funding.sources || [];
-      var fhtml = '<div id="profile-funding-section" style="margin-top:var(--space-md);padding-top:var(--space-md);border-top:1px solid var(--border);">';
+      var fhtml = '<div id="profile-funding-section" style="margin-top:var(--space-md);padding-top:var(--space-md);border-top:var(--line);">';
       fhtml += '<div style="font-size:0.72rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:var(--space-sm);">' + esc(i18n.t('chat.card.funding')) + '</div>';
       for (var i = 0; i < sources.length; i++) {
         var src = sources[i];
@@ -897,7 +897,7 @@ function showViewProfileCard(name, publicKey, profile) {
           var shortAddr = src.address.length > 12 ? src.address.substring(0, 4) + '...' + src.address.substring(src.address.length - 4) : src.address;
           var icon = src.type === 'solana' ? '\u25CE' : src.type === 'bitcoin' ? '\u20BF' : '\uD83D\uDCB0';
           fhtml += '<span style="color:var(--text);">' + icon + ' ' + esc(src.label || src.type) + ': <span style="font-family:monospace;font-size:0.72rem;">' + esc(shortAddr) + '</span></span>';
-          fhtml += '<button class="profile-funding-copy" data-addr="' + esc(src.address) + '" style="background:none;border:1px solid var(--border);border-radius:var(--radius);padding:2px 6px;font-size:0.68rem;color:var(--text-muted);cursor:pointer;">' + esc(i18n.t('common.copy')) + '</button>';
+          fhtml += '<button class="profile-funding-copy" data-addr="' + esc(src.address) + '" style="background:none;border:var(--line);border-radius:var(--radius);padding:2px 6px;font-size:0.68rem;color:var(--text-muted);cursor:pointer;">' + esc(i18n.t('common.copy')) + '</button>';
         }
         fhtml += '</div>';
       }
@@ -960,9 +960,9 @@ function personControlsHtml(name, publicKey) {
   const levels = (window.HosNotifyRules && HosNotifyRules.file().person_levels) || [];
   const caption = (key) => `<div class="person-controls-caption" style="font-size:0.72rem;color:var(--text-muted);margin-top:var(--space-sm);">${esc(T(key, { name }))}</div>`;
   const note = (words) => `<div class="person-controls-note" style="font-size:0.72rem;color:var(--text-muted);margin-top:var(--space-xs);">${esc(words)}</div>`;
-  const box = 'width:100%;box-sizing:border-box;background:var(--bg-input);color:var(--text);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-xs) var(--space-sm);font-size:0.8rem;';
+  const box = 'width:100%;box-sizing:border-box;background:var(--bg-input);color:var(--text);border:var(--line);border-radius:var(--radius);padding:var(--space-xs) var(--space-sm);font-size:0.8rem;';
   const tick = (id, key, hintKey, on) => `<label style="display:inline-flex;align-items:center;gap:var(--space-xs);margin:var(--space-xs) var(--space-md) 0 0;font-size:0.8rem;color:var(--text);cursor:pointer;"><input type="checkbox" data-pc="${id}"${on ? ' checked' : ''} data-i18n-tip="${hintKey}" data-tip-desc="${esc(T(hintKey))}"> <span>${esc(T(key))}</span></label>`;
-  let h = `<div id="person-controls" style="margin-top:var(--space-md);padding-top:var(--space-md);border-top:1px solid var(--border);">`;
+  let h = `<div id="person-controls" style="margin-top:var(--space-md);padding-top:var(--space-md);border-top:var(--line);">`;
   h += `<div class="person-controls-heading"${tip('person.heading_hint')} style="font-size:0.75rem;font-weight:700;color:var(--text-muted);">${esc(T('person.heading', { name }))}</div>`;
   // Notifications from them.
   h += caption('person.notices');
@@ -997,7 +997,7 @@ function personControlsHtml(name, publicKey) {
   const until = window.HosChatNotify && typeof HosChatNotify.personMuted === 'function' ? HosChatNotify.personMuted('dm:' + publicKey) : null;
   if (until !== null && until !== undefined) {
     h += `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-sm);margin-top:var(--space-sm);font-size:0.75rem;color:var(--text-muted);"><span>${esc(T('notifications.muted_notice', { until: HosChatNotify.untilWords(until) }))}</span>`
-      + `<button type="button" data-pc="unmute" data-i18n-tip="notifications.unmute_hint" data-tip-desc="${esc(T('notifications.unmute_hint'))}" style="background:none;border:1px solid var(--border);border-radius:var(--radius);padding:2px 8px;font-size:0.72rem;color:var(--text);cursor:pointer;">${esc(T('notifications.unmute_person'))}</button></div>`;
+      + `<button type="button" data-pc="unmute" data-i18n-tip="notifications.unmute_hint" data-tip-desc="${esc(T('notifications.unmute_hint'))}" style="background:none;border:var(--line);border-radius:var(--radius);padding:2px 8px;font-size:0.72rem;color:var(--text);cursor:pointer;">${esc(T('notifications.unmute_person'))}</button></div>`;
   }
   h += note(T('person.kept_here'));
   h += '</div>';
@@ -1092,7 +1092,7 @@ async function openSeedPhraseModal() {
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:var(--z-shade);display:flex;align-items:center;justify-content:center;padding:var(--space-xl);box-sizing:border-box;';
 
   overlay.innerHTML = `
-    <div style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-2xl);width:100%;max-width:600px;font-family:'Segoe UI',system-ui,sans-serif;color:var(--text);max-height:90vh;overflow-y:auto">
+    <div style="background:var(--bg-secondary);border:var(--line);border-radius:var(--radius-lg);padding:var(--space-2xl);width:100%;max-width:600px;font-family:'Segoe UI',system-ui,sans-serif;color:var(--text);max-height:90vh;overflow-y:auto">
       <h2 style="font-size:1rem;font-weight:700;color:var(--accent);margin:0 0 var(--space-sm)">🔑 ${esc(i18n.t('identity.phrase.title'))}</h2>
       <p style="font-size:.76rem;color:var(--text-muted);line-height:1.5;margin:0 0 var(--space-xl)">
         ${wordsWithMarkup(i18n.t('identity.phrase.intro'), { are: `<em>${esc(i18n.t('identity.phrase.intro_are'))}</em>`, never: `<strong style="color:var(--danger)">${esc(i18n.t('identity.phrase.intro_never'))}</strong>` })}
@@ -1105,37 +1105,37 @@ async function openSeedPhraseModal() {
 
       <div style="display:grid;gap:var(--space-md);margin-bottom:var(--space-xl)">
         <!-- Paper -->
-        <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-lg) var(--space-xl);display:flex;align-items:center;justify-content:space-between;gap:var(--space-lg);flex-wrap:wrap">
+        <div style="background:var(--bg);border:var(--line);border-radius:var(--radius);padding:var(--space-lg) var(--space-xl);display:flex;align-items:center;justify-content:space-between;gap:var(--space-lg);flex-wrap:wrap">
           <div>
             <p style="font-size:.8rem;color:var(--text);font-weight:600;margin:0 0 var(--space-xs)">📝 ${esc(i18n.t('identity.phrase.paper'))}</p>
             <p style="font-size:.72rem;color:var(--text-muted);margin:0">${esc(i18n.t('identity.phrase.paper_note'))}</p>
           </div>
           <div style="display:flex;align-items:center;gap:var(--space-md)">
-            <button id="sp-copy-btn" style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-sm) var(--space-xl);font-size:.75rem;cursor:pointer">${hosIcon('copy', 14)} ${esc(i18n.t('common.copy'))}</button>
+            <button id="sp-copy-btn" style="background:none;border:var(--line);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-sm) var(--space-xl);font-size:.75rem;cursor:pointer">${hosIcon('copy', 14)} ${esc(i18n.t('common.copy'))}</button>
             <span id="sp-copy-msg" style="font-size:.68rem;color:var(--success)"></span>
           </div>
         </div>
 
         <!-- Encrypted file -->
-        <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-lg) var(--space-xl)">
+        <div style="background:var(--bg);border:var(--line);border-radius:var(--radius);padding:var(--space-lg) var(--space-xl)">
           <p style="font-size:.8rem;color:var(--text);font-weight:600;margin:0 0 var(--space-xs)">${hosIcon('save', 14)} ${esc(i18n.t('identity.phrase.file'))}</p>
           <p style="font-size:.72rem;color:var(--text-muted);margin:0 0 var(--space-md)">${esc(i18n.t('identity.phrase.file_note'))}</p>
           <div style="display:flex;gap:var(--space-md);align-items:center;flex-wrap:wrap">
             <input id="sp-enc-pass" type="password" placeholder="${esc(i18n.t('identity.phrase.file_passphrase'))}" autocomplete="new-password"
-              style="flex:1;min-width:150px;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-sm) var(--space-lg);color:var(--text);font-size:.76rem;outline:none">
-            <button id="sp-enc-btn" style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-sm) var(--space-xl);font-size:.75rem;cursor:pointer;white-space:nowrap">${hosIcon('save', 14)} ${esc(i18n.t('nav.download'))}</button>
+              style="flex:1;min-width:150px;background:var(--bg-input);border:var(--line);border-radius:var(--radius);padding:var(--space-sm) var(--space-lg);color:var(--text);font-size:.76rem;outline:none">
+            <button id="sp-enc-btn" style="background:none;border:var(--line);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-sm) var(--space-xl);font-size:.75rem;cursor:pointer;white-space:nowrap">${hosIcon('save', 14)} ${esc(i18n.t('nav.download'))}</button>
           </div>
           <span id="sp-enc-msg" style="font-size:.7rem;color:var(--success);display:block;margin-top:var(--space-sm);min-height:1em"></span>
         </div>
 
         <!-- Password manager -->
-        <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-lg) var(--space-xl);display:flex;align-items:center;justify-content:space-between;gap:var(--space-lg);flex-wrap:wrap">
+        <div style="background:var(--bg);border:var(--line);border-radius:var(--radius);padding:var(--space-lg) var(--space-xl);display:flex;align-items:center;justify-content:space-between;gap:var(--space-lg);flex-wrap:wrap">
           <div>
             <p style="font-size:.8rem;color:var(--text);font-weight:600;margin:0 0 var(--space-xs)">🔐 ${esc(i18n.t('identity.phrase.manager'))}</p>
             <p style="font-size:.72rem;color:var(--text-muted);margin:0">${wordsWithMarkup(i18n.t('identity.phrase.manager_note'), { first: '<strong translate="no" style="color:var(--text-muted)">Bitwarden</strong>', second: '<strong translate="no" style="color:var(--text-muted)">1Password</strong>' })}</p>
           </div>
           <div style="display:flex;align-items:center;gap:var(--space-md);flex-shrink:0">
-            <button id="sp-pm-btn" style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-sm) var(--space-xl);font-size:.75rem;cursor:pointer">${hosIcon('copy', 14)} ${esc(i18n.t('common.copy'))}</button>
+            <button id="sp-pm-btn" style="background:none;border:var(--line);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-sm) var(--space-xl);font-size:.75rem;cursor:pointer">${hosIcon('copy', 14)} ${esc(i18n.t('common.copy'))}</button>
             <span id="sp-pm-msg" style="font-size:.68rem;color:var(--success)"></span>
           </div>
         </div>
@@ -1211,31 +1211,31 @@ function openRestoreFromMnemonicModal() {
 
   const fileNote = wordsAround(i18n.t('identity.restore.phrase_file_note'), 'file');
   overlay.innerHTML = `
-    <div style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-2xl);width:100%;max-width:540px;font-family:'Segoe UI',system-ui,sans-serif;color:var(--text);max-height:90vh;overflow-y:auto">
+    <div style="background:var(--bg-secondary);border:var(--line);border-radius:var(--radius-lg);padding:var(--space-2xl);width:100%;max-width:540px;font-family:'Segoe UI',system-ui,sans-serif;color:var(--text);max-height:90vh;overflow-y:auto">
       <h2 style="font-size:1rem;font-weight:700;color:var(--accent);margin:0 0 var(--space-sm)">🔑 ${esc(i18n.t('settings.account.restore_open'))}</h2>
       <p style="font-size:.78rem;color:var(--text-muted);line-height:1.5;margin:0 0 var(--space-xl)">
         ${myIdentity && myIdentity.canSign ? '<strong style="color:var(--danger)">' + esc(i18n.t('identity.restore.replaces_forever')) + '</strong>' : esc(i18n.t('identity.restore.two_methods'))}
       </p>
 
       <!-- Tab: type words -->
-      <div style="border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-xl) var(--space-xs);margin-bottom:var(--space-lg)">
+      <div style="border:var(--line);border-radius:var(--radius);padding:var(--space-xl) var(--space-xs);margin-bottom:var(--space-lg)">
         <p style="font-size:.82rem;color:var(--text);font-weight:600;margin:0 0 var(--space-md)">✍️ ${esc(i18n.t('identity.restore.type_words'))}</p>
         <textarea id="rm-words" rows="3" placeholder="${esc(i18n.t('identity.restore.phrase_placeholder'))}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
-          style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-md) var(--space-lg);color:var(--text);font-size:.85rem;font-family:'Courier New',monospace;resize:vertical;outline:none;box-sizing:border-box;line-height:1.6"></textarea>
+          style="width:100%;background:var(--bg);border:var(--line);border-radius:var(--radius);padding:var(--space-md) var(--space-lg);color:var(--text);font-size:.85rem;font-family:'Courier New',monospace;resize:vertical;outline:none;box-sizing:border-box;line-height:1.6"></textarea>
         <div id="rm-word-count" style="font-size:.7rem;color:var(--text-muted);margin:var(--space-sm) 0 0">${esc(i18n.t('identity.restore.words_typed', { count: 0, total: 24 }))}</div>
       </div>
 
       <!-- Tab: decrypt encrypted file -->
-      <div style="border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-xl) var(--space-xs);margin-bottom:var(--space-xl)">
+      <div style="border:var(--line);border-radius:var(--radius);padding:var(--space-xl) var(--space-xs);margin-bottom:var(--space-xl)">
         <p style="font-size:.82rem;color:var(--text);font-weight:600;margin:0 0 var(--space-sm)">${hosIcon('save', 14)} ${esc(i18n.t('identity.restore.phrase_file'))}</p>
         <p style="font-size:.72rem;color:var(--text-muted);margin:0 0 var(--space-md)">${esc(fileNote[0])}<code>humanity-phrase-backup.json</code>${esc(fileNote[1])}</p>
         <div style="display:flex;gap:var(--space-md);align-items:center;flex-wrap:wrap">
           <input id="rm-file" type="file" accept=".json,application/json"
-            style="flex:1;min-width:120px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-sm) var(--space-md);color:var(--text-muted);font-size:.74rem;cursor:pointer">
+            style="flex:1;min-width:120px;background:var(--bg);border:var(--line);border-radius:var(--radius);padding:var(--space-sm) var(--space-md);color:var(--text-muted);font-size:.74rem;cursor:pointer">
           <input id="rm-file-pass" type="password" placeholder="${esc(i18n.t('identity.restore.passphrase_box'))}" autocomplete="current-password"
-            style="flex:1;min-width:110px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-sm) var(--space-lg);color:var(--text);font-size:.76rem;outline:none">
+            style="flex:1;min-width:110px;background:var(--bg);border:var(--line);border-radius:var(--radius);padding:var(--space-sm) var(--space-lg);color:var(--text);font-size:.76rem;outline:none">
           <button id="rm-file-btn"
-            style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-sm) var(--space-xl);font-size:.74rem;cursor:pointer;white-space:nowrap">${esc(i18n.t('identity.restore.phrase_file_button'))}</button>
+            style="background:none;border:var(--line);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-sm) var(--space-xl);font-size:.74rem;cursor:pointer;white-space:nowrap">${esc(i18n.t('identity.restore.phrase_file_button'))}</button>
         </div>
         <div id="rm-file-msg" style="font-size:.7rem;color:var(--success);min-height:1em;margin-top:var(--space-sm)"></div>
       </div>
@@ -1243,7 +1243,7 @@ function openRestoreFromMnemonicModal() {
       <div id="rm-msg" style="font-size:.75rem;min-height:1.2em;margin-bottom:var(--space-lg)"></div>
       <div style="display:flex;gap:var(--space-lg);justify-content:flex-end">
         <button ${hosOn.attr('click', `hosOn.byId('restore-mnemonic-overlay').remove()`)}
-          style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-md) var(--space-xs);font-size:.82rem;cursor:pointer">${esc(i18n.t('common.cancel'))}</button>
+          style="background:none;border:var(--line);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-md) var(--space-xs);font-size:.82rem;cursor:pointer">${esc(i18n.t('common.cancel'))}</button>
         <button id="rm-btn" ${hosOn.attr('click', `doRestoreFromMnemonic()`)}
           style="background:var(--accent);color:#000;border:none;border-radius:var(--radius);padding:var(--space-md) var(--space-xs);font-size:.82rem;font-weight:700;cursor:pointer">${esc(i18n.t('identity.restore.restore_button'))}</button>
       </div>
@@ -1345,7 +1345,7 @@ function openEncryptedBackupModal() {
   `;
   const intro = wordsAround(i18n.t('identity.backup.intro'), 'separate');
   overlay.innerHTML = `
-    <div style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-2xl);width:100%;max-width:480px;font-family:'Segoe UI',system-ui,sans-serif;color:var(--text)">
+    <div style="background:var(--bg-secondary);border:var(--line);border-radius:var(--radius-lg);padding:var(--space-2xl);width:100%;max-width:480px;font-family:'Segoe UI',system-ui,sans-serif;color:var(--text)">
       <h2 style="font-size:1rem;font-weight:700;color:var(--accent);margin-bottom:var(--space-md)">${hosIcon('lock', 14)} ${esc(i18n.t('identity.backup.title'))}</h2>
       <p style="font-size:.82rem;color:var(--text-muted);line-height:1.6;margin-bottom:var(--space-2xl)">
         ${esc(intro[0])}<strong style="color:var(--text)">${esc(i18n.t('identity.backup.intro_separate'))}</strong>${esc(intro[1])}
@@ -1353,17 +1353,17 @@ function openEncryptedBackupModal() {
       <div style="margin-bottom:var(--space-xl)">
         <label style="display:block;font-size:.72rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:var(--space-sm)">${esc(i18n.t('identity.restore.passphrase'))}</label>
         <input id="eb-passphrase" type="password" placeholder="${esc(i18n.t('identity.backup.passphrase_min'))}" autocomplete="new-password"
-          style="width:100%;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-md) var(--space-lg);color:var(--text);font-size:.85rem;outline:none">
+          style="width:100%;background:var(--bg-input);border:var(--line);border-radius:var(--radius);padding:var(--space-md) var(--space-lg);color:var(--text);font-size:.85rem;outline:none">
       </div>
       <div style="margin-bottom:var(--space-2xl)">
         <label style="display:block;font-size:.72rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:var(--space-sm)">${esc(i18n.t('identity.backup.passphrase_confirm'))}</label>
         <input id="eb-passphrase2" type="password" placeholder="${esc(i18n.t('identity.backup.passphrase_repeat'))}" autocomplete="new-password"
-          style="width:100%;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-md) var(--space-lg);color:var(--text);font-size:.85rem;outline:none">
+          style="width:100%;background:var(--bg-input);border:var(--line);border-radius:var(--radius);padding:var(--space-md) var(--space-lg);color:var(--text);font-size:.85rem;outline:none">
       </div>
       <div id="eb-msg" style="font-size:.75rem;margin-bottom:var(--space-xl)"></div>
       <div style="display:flex;gap:var(--space-lg);justify-content:flex-end">
         <button ${hosOn.attr('click', `this.closest('#encrypted-backup-overlay').remove()`)}
-          style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-md) var(--space-xs);font-size:.82rem;cursor:pointer">${esc(i18n.t('common.cancel'))}</button>
+          style="background:none;border:var(--line);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-md) var(--space-xs);font-size:.82rem;cursor:pointer">${esc(i18n.t('common.cancel'))}</button>
         <button id="eb-btn" ${hosOn.attr('click', `doEncryptedBackup()`)}
           style="background:var(--accent);color:#000;border:none;border-radius:var(--radius);padding:var(--space-md) var(--space-xs);font-size:.82rem;font-weight:700;cursor:pointer">${esc(i18n.t('identity.backup.download_button'))}</button>
       </div>
@@ -1410,7 +1410,7 @@ function openRestoreIdentityModal() {
   `;
   const intro = wordsAround(i18n.t('identity.restore.file_intro'), 'warning');
   overlay.innerHTML = `
-    <div style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-2xl);width:100%;max-width:480px;font-family:'Segoe UI',system-ui,sans-serif;color:var(--text)">
+    <div style="background:var(--bg-secondary);border:var(--line);border-radius:var(--radius-lg);padding:var(--space-2xl);width:100%;max-width:480px;font-family:'Segoe UI',system-ui,sans-serif;color:var(--text)">
       <h2 style="font-size:1rem;font-weight:700;color:var(--accent);margin-bottom:var(--space-md)">${hosIcon('save', 14)} ${esc(i18n.t('identity.restore.restore_button'))}</h2>
       <p style="font-size:.82rem;color:var(--text-muted);line-height:1.6;margin-bottom:var(--space-2xl)">
         ${esc(intro[0])}<strong style="color:var(--danger)">${esc(i18n.t('identity.restore.file_replaces'))}</strong>${esc(intro[1])}
@@ -1418,17 +1418,17 @@ function openRestoreIdentityModal() {
       <div style="margin-bottom:var(--space-xl)">
         <label style="display:block;font-size:.72rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:var(--space-sm)">${esc(i18n.t('identity.restore.file_box'))}</label>
         <input id="ri-file" type="file" accept=".json,application/json"
-          style="width:100%;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-md) var(--space-lg);color:var(--text);font-size:.82rem;cursor:pointer">
+          style="width:100%;background:var(--bg-input);border:var(--line);border-radius:var(--radius);padding:var(--space-md) var(--space-lg);color:var(--text);font-size:.82rem;cursor:pointer">
       </div>
       <div style="margin-bottom:var(--space-2xl)">
         <label style="display:block;font-size:.72rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:var(--space-sm)">${esc(i18n.t('identity.restore.passphrase_if'))}</label>
         <input id="ri-passphrase" type="password" placeholder="${esc(i18n.t('identity.restore.passphrase_blank'))}" autocomplete="current-password"
-          style="width:100%;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-md) var(--space-lg);color:var(--text);font-size:.85rem;outline:none">
+          style="width:100%;background:var(--bg-input);border:var(--line);border-radius:var(--radius);padding:var(--space-md) var(--space-lg);color:var(--text);font-size:.85rem;outline:none">
       </div>
       <div id="ri-msg" style="font-size:.75rem;margin-bottom:var(--space-xl)"></div>
       <div style="display:flex;gap:var(--space-lg);justify-content:flex-end">
         <button ${hosOn.attr('click', `this.closest('#restore-identity-overlay').remove()`)}
-          style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-md) var(--space-xs);font-size:.82rem;cursor:pointer">${esc(i18n.t('common.cancel'))}</button>
+          style="background:none;border:var(--line);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-md) var(--space-xs);font-size:.82rem;cursor:pointer">${esc(i18n.t('common.cancel'))}</button>
         <button id="ri-btn" ${hosOn.attr('click', `doRestoreIdentity()`)}
           style="background:var(--accent);color:#000;border:none;border-radius:var(--radius);padding:var(--space-md) var(--space-xs);font-size:.82rem;font-weight:700;cursor:pointer">${esc(i18n.t('identity.restore.restore_button'))}</button>
       </div>
@@ -1461,7 +1461,7 @@ function openRestoreIdentityModal() {
 async function scanQrWithCamera(onResult, opts) {
   const o = Object.assign({ how: 'scan.web_how_account', unsupported: 'scan.web_unsupported_account', denied: 'scan.web_denied_account', check: null }, opts || {});
   const T = (k) => (window.i18n && window.i18n.t ? window.i18n.t(k) : k);
-  const say = (k) => { if (typeof addNotice === 'function') addNotice(T(k), 'red', 10); else alert(T(k)); };
+  const say = (k) => { if (typeof addNotice === 'function') addNotice(T(k), 'red', 10); else hosNotice(T(k), 'error'); };
   if (!('BarcodeDetector' in window) || !navigator.mediaDevices) {
     say(o.unsupported);
     return;
@@ -1480,7 +1480,7 @@ async function scanQrWithCamera(onResult, opts) {
     <video id="qr-scan-video" playsinline muted style="width:100%;max-width:480px;max-height:70vh;border-radius:var(--radius);object-fit:cover"></video>
     <p id="qr-scan-how" style="color:#fff;font-size:.85rem;margin:var(--space-lg);text-align:center"></p>
     <p id="qr-scan-wrong" hidden style="color:var(--warning);font-size:.85rem;margin:0 var(--space-lg) var(--space-lg);text-align:center"></p>
-    <button id="qr-scan-cancel" style="background:var(--bg-secondary);border:1px solid var(--border);color:var(--text);border-radius:var(--radius);padding:var(--space-md) var(--space-2xl);font-size:.85rem;cursor:pointer">${esc(T('common.close'))}</button>`;
+    <button id="qr-scan-cancel" style="background:var(--bg-secondary);border:var(--line);color:var(--text);border-radius:var(--radius);padding:var(--space-md) var(--space-2xl);font-size:.85rem;cursor:pointer">${esc(T('common.close'))}</button>`;
   document.body.appendChild(overlay);
   document.getElementById('qr-scan-how').textContent = T(o.how);
   document.getElementById('qr-scan-cancel').title = T('scan.close_hint');
@@ -1531,13 +1531,13 @@ function decodeDeviceLinkPayload(str) {
 async function importIdentityFromLinkString(str) {
   let parsed;
   try { parsed = decodeDeviceLinkPayload(str); }
-  catch (e) { alert(i18n.t('identity.link.not_a_code')); return; }
+  catch (e) { hosNotice(i18n.t('identity.link.not_a_code'), 'error'); return; }
   try {
     const result = await importIdentityBackup(parsed);
-    alert(result && result.name ? i18n.t('identity.link.linked_named', { name: result.name }) : i18n.t('identity.link.linked_unnamed'));
-    setTimeout(() => location.reload(), 1200);
+    hosNotice(result && result.name ? i18n.t('identity.link.linked_named', { name: result.name }) : i18n.t('identity.link.linked_unnamed'), 'success');
+    setTimeout(() => location.reload(), 2600); // once the notice has been read
   } catch (e) {
-    alert(i18n.t('identity.link.import_failed', { error: e.message }));
+    hosNotice(i18n.t('identity.link.import_failed', { error: e.message }), 'error');
   }
 }
 
@@ -1553,14 +1553,14 @@ function openLinkThisDeviceModal() {
   overlay.id = 'link-this-device-overlay';
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:calc(var(--z-shade) + 1);display:flex;align-items:center;justify-content:center;padding:var(--space-xl);';
   const method = (icon, title, pro, con, id) => `
-    <button id="${id}" style="display:block;width:100%;text-align:left;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-lg);margin-bottom:var(--space-md);cursor:pointer;color:var(--text)">
+    <button id="${id}" style="display:block;width:100%;text-align:left;background:var(--bg-input);border:var(--line);border-radius:var(--radius);padding:var(--space-lg);margin-bottom:var(--space-md);cursor:pointer;color:var(--text)">
       <div style="font-weight:700;font-size:.9rem;margin-bottom:2px">${icon} ${title}</div>
       <div style="font-size:.72rem;color:var(--success)">${pro}</div>
       <div style="font-size:.72rem;color:var(--text-muted)">${con}</div>
     </button>`;
   const groupLabel = (text) => `<div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted);margin:var(--space-lg) 0 var(--space-sm)">${text}</div>`;
   overlay.innerHTML = `
-    <div style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-2xl);width:100%;max-width:460px;max-height:90vh;overflow-y:auto;font-family:'Segoe UI',system-ui,sans-serif;color:var(--text)">
+    <div style="background:var(--bg-secondary);border:var(--line);border-radius:var(--radius-lg);padding:var(--space-2xl);width:100%;max-width:460px;max-height:90vh;overflow-y:auto;font-family:'Segoe UI',system-ui,sans-serif;color:var(--text)">
       <h2 style="font-size:1rem;font-weight:700;color:var(--accent);margin-bottom:var(--space-sm)">🔗 ${esc(i18n.t('identity.link.title'))}</h2>
       <p style="font-size:.78rem;color:var(--text-muted);line-height:1.55;margin-bottom:0">
         ${wordsWithMarkup(i18n.t('identity.link.intro'), { become: `<em>${esc(i18n.t('identity.link.intro_become'))}</em>` })}
@@ -1577,7 +1577,7 @@ function openLinkThisDeviceModal() {
       ${method('🔗', esc(i18n.t('identity.link.code')), esc(i18n.t('identity.link.code_good')), esc(i18n.t('identity.link.code_needs')), 'ltd-code')}
       <div style="text-align:right;margin-top:var(--space-md)">
         <button ${hosOn.attr('click', `hosOn.byId('link-this-device-overlay').remove()`)}
-          style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-md) var(--space-xl);font-size:.82rem;cursor:pointer">${esc(i18n.t('common.close'))}</button>
+          style="background:none;border:var(--line);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-md) var(--space-xl);font-size:.82rem;cursor:pointer">${esc(i18n.t('common.close'))}</button>
       </div>
     </div>`;
   document.body.appendChild(overlay);
@@ -1608,7 +1608,7 @@ function linkThisDeviceWithCode() {
   const trimmedName = HosNames.tidy(name);
   const refused = HosNames.check(trimmedName);
   if (refused) {
-    alert(i18n.t('names.refused.' + refused));
+    hosNotice(i18n.t('names.refused.' + refused), 'error');
     return;
   }
   const code = prompt(i18n.t('identity.link.code_ask'));
@@ -1627,7 +1627,7 @@ function linkThisDeviceWithCode() {
     ws = null;
   }
   openSocket();
-  alert(i18n.t('identity.link.code_linking', { name: trimmedName }));
+  hosNotice(i18n.t('identity.link.code_linking', { name: trimmedName }), 'info');
 }
 
 async function doRestoreIdentity() {
@@ -1676,24 +1676,24 @@ function openKeyProtectionModal() {
   overlay.id = 'key-protection-overlay';
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:var(--z-shade);display:flex;align-items:center;justify-content:center;';
   overlay.innerHTML = `
-    <div style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-2xl);width:100%;max-width:500px;font-family:'Segoe UI',system-ui,sans-serif;color:var(--text)">
+    <div style="background:var(--bg-secondary);border:var(--line);border-radius:var(--radius-lg);padding:var(--space-2xl);width:100%;max-width:500px;font-family:'Segoe UI',system-ui,sans-serif;color:var(--text)">
       <h2 style="font-size:1rem;font-weight:700;color:var(--accent);margin-bottom:var(--space-md)">${hosIcon('lock', 14)} ${esc(i18n.t('identity.protect.title'))}</h2>
       <div id="kp-state" style="font-size:.78rem;color:var(--text-muted);line-height:1.6;margin-bottom:var(--space-xs)"></div>
       <div style="margin-bottom:var(--space-xl)">
         <label style="display:block;font-size:.72rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:var(--space-sm)">${wrapped ? esc(i18n.t('identity.protect.new_passphrase')) : esc(i18n.t('identity.protect.set_passphrase'))}</label>
         <input id="kp-pass1" type="password" placeholder="${esc(i18n.t('identity.backup.passphrase_min'))}" autocomplete="new-password"
-          style="width:100%;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-md) var(--space-lg);color:var(--text);font-size:.85rem;outline:none;margin-bottom:var(--space-md)">
+          style="width:100%;background:var(--bg-input);border:var(--line);border-radius:var(--radius);padding:var(--space-md) var(--space-lg);color:var(--text);font-size:.85rem;outline:none;margin-bottom:var(--space-md)">
         <input id="kp-pass2" type="password" placeholder="${esc(i18n.t('identity.protect.confirm_passphrase'))}" autocomplete="new-password"
-          style="width:100%;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-md) var(--space-lg);color:var(--text);font-size:.85rem;outline:none">
+          style="width:100%;background:var(--bg-input);border:var(--line);border-radius:var(--radius);padding:var(--space-md) var(--space-lg);color:var(--text);font-size:.85rem;outline:none">
       </div>
       <div id="kp-msg" style="font-size:.75rem;margin-bottom:var(--space-md);min-height:1.2em"></div>
       <div style="display:flex;gap:var(--space-md);flex-wrap:wrap;justify-content:flex-end">
         <button ${hosOn.attr('click', `hosOn.byId('key-protection-overlay').remove()`)}
-          style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-md) var(--space-xs);font-size:.82rem;cursor:pointer">${esc(i18n.t('common.cancel'))}</button>
+          style="background:none;border:var(--line);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-md) var(--space-xs);font-size:.82rem;cursor:pointer">${esc(i18n.t('common.cancel'))}</button>
         ${wrapped ? `<button id="kp-lock-btn" data-i18n-tip="identity.protect.lock_now_hint" data-tip-desc="${esc(i18n.t('identity.protect.lock_now_hint'))}" ${hosOn.attr('click', `HosKey.lock()`)}
-          style="background:none;border:1px solid var(--border);color:var(--text);border-radius:var(--radius);padding:var(--space-md) var(--space-xs);font-size:.82rem;cursor:pointer">${esc(i18n.t('identity.protect.lock_now'))}</button>
+          style="background:none;border:var(--line);color:var(--text);border-radius:var(--radius);padding:var(--space-md) var(--space-xs);font-size:.82rem;cursor:pointer">${esc(i18n.t('identity.protect.lock_now'))}</button>
         <button id="kp-remove-btn" ${hosOn.attr('click', `doRemoveKeyProtection()`)}
-          style="background:none;border:1px solid var(--danger);color:var(--danger);border-radius:var(--radius);padding:var(--space-md) var(--space-xs);font-size:.82rem;cursor:pointer"
+          style="background:none;border:var(--line-edge) var(--line-style) var(--danger);color:var(--danger);border-radius:var(--radius);padding:var(--space-md) var(--space-xs);font-size:.82rem;cursor:pointer"
           title="${esc(i18n.t('identity.protect.remove_hint'))}">${esc(i18n.t('identity.protect.remove'))}</button>` : ''}
         <button id="kp-save-btn" ${hosOn.attr('click', `doEnableKeyProtection()`)}
           style="background:var(--accent);color:#000;border:none;border-radius:var(--radius);padding:var(--space-md) var(--space-xs);font-size:.82rem;font-weight:700;cursor:pointer">
@@ -1815,7 +1815,7 @@ function openSystemInfoModal() {
     [i18n.t('settings.language'), detected.language],
   ];
   container.innerHTML = rows.map(([label, val]) =>
-    `<div style="display:flex;justify-content:space-between;padding:var(--space-sm) 0;border-bottom:1px solid var(--border);font-size:0.8rem;">
+    `<div style="display:flex;justify-content:space-between;padding:var(--space-sm) 0;border-bottom:var(--line);font-size:0.8rem;">
        <span style="color:var(--text-muted)">${esc(label)}</span>
        <span style="color:var(--text);text-align:right;max-width:60%;overflow:hidden;text-overflow:ellipsis">${esc(String(val))}</span>
      </div>`
@@ -1869,12 +1869,12 @@ function copySystemContext() {
 /** Sync system profile to the server using Ed25519 auth (same pattern as vault sync). */
 async function syncSystemProfile() {
   if (!myIdentity || !myIdentity.canSign) {
-    alert(i18n.t('chat.system_info.no_key'));
+    hosNotice(i18n.t('chat.system_info.no_key'), 'error');
     return;
   }
   const saved = loadSystemProfile();
   if (!Object.keys(saved).length) {
-    alert(i18n.t('chat.system_info.nothing_saved'));
+    hosNotice(i18n.t('chat.system_info.nothing_saved'), 'info');
     return;
   }
   // Never my recovery phrase in a field I typed (step F, chat-warnings.js).
@@ -1886,7 +1886,7 @@ async function syncSystemProfile() {
   const profile = JSON.stringify(saved);
   const hash = typeof pqBlake3 === 'function' ? await pqBlake3(new TextEncoder().encode(profile)) : null;
   const sig = hash ? await pqSignMyRequest('system_profile\nPUT\n' + Array.from(hash, (b) => b.toString(16).padStart(2, '0')).join(''), timestamp) : null;
-  if (!sig) { alert(i18n.t('chat.system_info.sign_failed')); return; }
+  if (!sig) { hosNotice(i18n.t('chat.system_info.sign_failed'), 'error'); return; }
 
   try {
     const resp = await fetch('/api/me/system', {
@@ -1902,7 +1902,7 @@ async function syncSystemProfile() {
     if (!resp.ok) throw new Error(await resp.text());
     if (typeof addSystemMessage === 'function') addSystemMessage(i18n.t('chat.system_info.synced'));
   } catch (e) {
-    alert(i18n.t('chat.system_info.sync_failed', { error: e.message }));
+    hosNotice(i18n.t('chat.system_info.sync_failed', { error: e.message }), 'error');
   }
 }
 

@@ -1197,7 +1197,15 @@ impl Galley {
     }
 
     /// Append each galley under the previous one.
-    pub fn concat(job: Arc<LayoutJob>, galleys: &[Arc<Self>], pixels_per_point: f32) -> Self {
+    ///
+    /// HumanityOS patch (text spacing, vendor/README.md): `lines` is [`crate::text::TextSpacing::lines`],
+    /// kept between two paragraphs as it is between two rows of one.
+    pub fn concat(
+        job: Arc<LayoutJob>,
+        galleys: &[Arc<Self>],
+        pixels_per_point: f32,
+        lines: f32,
+    ) -> Self {
         profiling::function_scope!();
 
         let mut merged_galley = Self {
@@ -1213,7 +1221,8 @@ impl Galley {
         };
 
         for (i, galley) in galleys.iter().enumerate() {
-            let current_y_offset = merged_galley.rect.height();
+            let gap = merged_galley.rows.last().map_or(0.0, |row| row.size.y * lines);
+            let current_y_offset = merged_galley.rect.height() + gap;
             let is_last_galley = i + 1 == galleys.len();
 
             merged_galley

@@ -40,6 +40,71 @@ people waiting there are and how many were added in the last seven days.
 - Then out of date: `docs/user/` and `data/help/` wherever they say how a home on a server is chosen, or that
   moving house comes later.
 
+### 2026-12-23, the page's tabs, the bell and the language button in the top bar
+
+What a person sees, with the four corners, in the app and on the website: pages that share a button (Profile and Wallet;
+Tasks, Calendar and Notes) are slanted tabs in the top bar, right of Back and Forward, no longer a row under it (that is
+for a narrow window and a phone). From Life's corner the bar's red steps darker to the right: the clock, Back, Forward
+(slanted bands too, no longer buttons on black), then each tab. Left of the WIP badge stands the language button, on a darker yellow, no longer an icon
+under System; left of it a bell, yellow with a number while a notice waits, black with none, which opens the chat at the
+Notices. The chat button has no number any more, only its dot for a conversation unread. Updated in the commit:
+`navigation-redesign.md` (13.28), `navigation.md`, `notifications.md`, `ui-system.md`, `FEATURES.md`, `tasks.md`,
+`getting-started.md`, `top-menu.md`, `translations.md` and the help topics. Left: any other guide that says to press the
+row across the top of a page, the first icon under System, or the number on the chat button.
+
+### 2026-12-23, pop-up notices from under the bell
+
+What a person sees: with the four corners, a short notice ("Saved", "Could not reach the server") comes out to the left of
+the bell in the top bar instead of over the page; a long one stands just under the bar; on a phone they stay at the
+bottom. The website has the same ones now, in the place of the browser's own boxes that stopped the page until they were
+pressed. Both apps show a sample of each kind (Theme > Buttons and sizes, and `/widgets`). Updated in the commit:
+`navigation-redesign.md` (13.27), `ui-system.md`, `FEATURES.md`, `BUGS.md`. Left: any guide that says a notice or a
+message pops up at the bottom, or that the browser shows a box.
+
+### 2026-12-23, the Theme page
+
+What a person sees: a new page, Theme, in the System corner beside Settings, in the app and on the website (`/theme`). How
+everything looks is there, in eleven parts: Buttons and sizes, Colors, Icons (all 122 with a search), In the game (the app
+only), Lines and borders, Maps and charts, Menu and corners, Movement, Panels and backgrounds, Text, Themes. Settings no longer has Appearance, Animations or Widgets; its section Basics keeps text size, Reduce motion,
+hints, language, times and Developer mode, and a button at its top opens Theme. In the app, Save theme
+keeps the look when the data is in the person's own folder (BUG-719). Theme > Icons also says how the icons are
+drawn, for all or for one: thickness, size, fill, sharp ends, one color, a border that is hard or fades, a glow, a
+shadow, and six ready-made looks. Theme > Text says how the words are drawn (any font of the computer, its weight, the
+space between letters and lines, a border, a shadow) and Theme > Lines and borders how every line is (thickness, dashes, a
+fade, a glow, colors, round corners), each with ready-made looks, and both on every page; the text sizes moved from Buttons
+and sizes to Text, the corners' roundness to Lines and borders. Reading Comfort on the website is that same spacing. Theme >
+Themes has six whole looks (HumanityOS, High contrast, Light, Midnight, Neon, Paper), keeps a person's own under a name, and
+gives one to someone else as a file or by copying; the same file works in the app and on the website. The website's color
+schemes Midnight and OLED are gone (Midnight is a theme, and the dark one is black already), and its page now has every
+color and size the app's has. Theme > Buttons and sizes starts with how a button looks when it is pointed at (a shade, an
+outline, a glow), held down (darker, which it was not before) or off, and how filled a plain button is; an icon can grow or take a color
+when it is pointed at or chosen (Theme > Icons). Theme > Panels and backgrounds puts a pattern, a picture of the galaxy or a
+picture of your own behind every page (the website's Space Background switch is its first two tiles now). Theme > In the game
+changes the crosshair, the bars and the cards of the 3D game. Theme > Maps and charts has three sets of colors for color-blind
+eyes and shows a sample as such eyes see it; the website's Colorblind Mode in Settings > Accessibility is gone, a button there
+leads to them (BUG-722). Updated
+in the commit: `infinite-of-x.md`, `web-shell.md`, `orchestrator.md`, `theme-page.md`, `typography.md`, `web-native-parity.md`,
+`settings-page.md`, `ui-system.md`, `navigation.md`, `PAGES.md`, `FEATURES.md`, `top-menu.md`, `translations.md`,
+`themes.md`, `BUGS.md`. Left:
+
+- any guide that sends a person to Settings for colours, animations or widget sizes (search for "Appearance").
+
+### 2026-12-23, the corners in three shades, and one drawing of each icon
+
+What a person sees: each corner is in three shades of its own colour, the corner itself the brightest, the piece
+beside it (the clock, the door, the chat button) darker, its name darker again and its column of icons a step
+darker than the name (13.30), no longer black. Theme >
+Menu and corners has a colour for each (thirteen rows), and whatever is picked the order holds and the
+icons stay readable. The app's icons are the website's drawings, each a file in `data/gui/icons/` that anyone can open
+and change. For modders: `realm_chat`, `realm_clock` and `realm_door` left `data/gui/theme.ron` for
+`realm_<corner>_bright` and `realm_<corner>_deep`. Updated in the commit: `navigation-redesign.md` (13.26, 13.30),
+`ui-system.md`, `theme-page.md`, `top-menu.md`, `FEATURES.md`. Left:
+
+- `docs/user/creating/themes.md`: a line on the corners' three shades, and one on the icon files, which can be changed
+  the same way;
+- any guide that calls the clock's strip pink, the door's yellow-green or the chat button's light blue: they are their
+  corners' red, green and blue now.
+
 ### 2026-12-23, HumanityOS can go back to the version before (BUG-713 to BUG-715, updater.md)
 
 What a person sees: an update is started once before it takes its place, and one that does not run on this computer never
@@ -156,24 +221,8 @@ units land, so leave teaching that one until then.
 
 ### 2026-12-22, a server's books: what it costs and what comes in, at /money
 
-What a person sees: the Donate page has a Money part, with an address of its own (`/money`). A server's owner writes
-down what running the server costs, what comes in and every payment, in Server Settings > ADMIN > The server's books
-(the app and the website), sees the page as others will, and publishes it signed with their own key. A published line
-stays; a correction is marked beside it. A book about a coin is kept apart from the server's money. It replaced Funding
-figures, in the app and in the web chat's Game Admin window. Updated in the commit: `money-page.md`, `live-funding.md`,
-`funding.md`, `server-settings-page.md`, `FEATURES.md`, `PAGES.md`, `SELF-HOSTING.md`, `storage.md`,
-`storage-architecture.md`, `cryptography.md`. Left: `docs/STATUS.md`; the in-app help and the how-tos (how an owner
-publishes the books, what the Money part shows); the glossary ("book", "holding", if they are marked); and
-`docs/outreach/for_funders_and_sponsors.md` ("The books, itemized"), which points at `/money` once the operator has
-published his own figures, not before.
-
-One word changed with it (operator, 2026-12-23: "Let's go with tips"): what people give him through Patreon, GitHub
-Sponsors, PayPal, Cash App or an address is a **tip**, not a gift, a donation or a sponsorship. The page keeps its name,
-Donate, and a charity is still donated to. Changed in the commit: the Donate page, Settings > Account > Addresses for
-tips, `funding.md`, `settings-page.md`. Still saying gift or donation for it: `docs/outreach/for_funders_and_sponsors.md`
-("The mechanics, stated plainly", which has a Library copy), the other pages of `docs/outreach/` and `docs/website/` that
-name his Patreon, the rest of `funding.md`, and code comments in `src/config.rs`, `src/gui/loaders.rs` and
-`src/engine/frame_tail.rs` ("donation address").
+Left, and only this: `docs/outreach/for_funders_and_sponsors.md` ("The books, itemized") points at `/money` once
+the operator has published his own figures, not before.
 
 Updated in the commit: visual-effects.md, mirrors.md, FEATURES.md and the design docs that name particles.
 

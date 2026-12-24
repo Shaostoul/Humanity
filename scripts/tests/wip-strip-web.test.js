@@ -128,7 +128,7 @@ test('4. the strip is fixed at the very bottom, the footer stands on it, and the
   assert.match(strip, /position: fixed;/);
   assert.match(strip, /bottom: 0;/);
   assert.match(strip, /background: var\(--warning-bg\);/);
-  assert.match(strip, /border-top: 1px solid var\(--warning\);/);
+  assert.match(strip, /border-top: var\(--line-edge\) var\(--line-style\) var\(--warning\);/);
   // Read through the layer scale (theme.css --z-*, navigation rung 3).
   const { scale, resolve } = require('./z-scale.js');
   const sc = scale(WEB);

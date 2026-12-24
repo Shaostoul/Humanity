@@ -12,8 +12,8 @@
 //  2. Files shows the server's own answer (its fields are read from api.rs, so the stand-in cannot
 //     drift): every file, its picture at an address that opens, narrowed by kind and by name, and one
 //     opened with its facts; a refused list says why.
-//  3. The colours and sizes are every name theme.css gives a value, and Settings' ones are marked
-//     from settings.js itself; each tab has its own address.
+//  3. The colours and sizes are every name theme.css gives a value, and the ones a person can
+//     change are marked from settings.js and theme-values.js themselves; each tab has its own address.
 //  4. A phone holds every tab.
 //
 // 2, 3 and 4 run the page in a headless browser and skip, saying so, where there is none. CI has one.
@@ -108,7 +108,7 @@ test('the colours, the sizes and the icons are the ones in use, and each tab has
   assert.ok(names.size > 100, 'read ' + names.size + ' names from theme.css');
   assert.deepEqual([...names].filter((n) => !d.rows[n]), [], 'every name the style sheet gives a value');
   assert.ok(d.swatches > 40, d.swatches + ' colours');
-  assert.deepEqual([d.rows['--accent'][1], d.rows['--space-md'][1], d.rows['--bg'][1]], ['Yes', 'Yes', 'No'], 'what Settings changes, read from settings.js');
+  assert.deepEqual(['--accent', '--space-md', '--bg', '--room', '--line-height', '--touch-target'].map((n) => d.rows[n][1]), ['Yes', 'Yes', 'Yes', 'Yes', 'No', 'No'], 'what the Theme page changes');
   assert.deepEqual([d.hash, d.open, d.icons], ['#icons', ['tab-icons'], d.of]);
 });
 

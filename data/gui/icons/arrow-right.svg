@@ -1,0 +1,5 @@
+<!-- The member list's follow mark (2026-12-19): a shaft across 70% of the box, heads 60% of the half-shaft high. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <line x1="7.2" y1="24" x2="40.8" y2="24"/>
+  <polyline points="29,13.9 40.8,24 29,34.1" fill="none"/>
+</svg>

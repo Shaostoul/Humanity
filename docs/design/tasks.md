@@ -318,8 +318,8 @@ the grid view calendars typically have. I don't mind having multiple view method
 the file browser how we should support tiles of different size, the detailed view, and whatever
 else Windows has."
 
-(2026-12-21: with the four corners the three share one button, Planner, and a strip across each to go
-between them, [navigation-redesign.md](navigation-redesign.md) 13.23. That is a step, not this page.)
+(2026-12-21: with the four corners the three share one button, Planner, and tabs in the top bar to go
+between them, [navigation-redesign.md](navigation-redesign.md) 13.23 and 13.28. That is a step, not this page.)
 
 (2026-12-21, the second mockup, awaiting his word and so not built: one page, Planner, of one kind of
 entry, where a checkbox makes it a task, a time an event, neither a note. The views in one row: Days

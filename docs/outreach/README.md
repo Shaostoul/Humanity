@@ -44,7 +44,7 @@ someone as paper. No permission needed, ever.
 - Truth over polish. Nothing is claimed as shipped unless it is shipped.
   The game is in active development and the docs say so.
 - The money truth is stated plainly: free and open source, no company, no equity,
-  support is a personal gift and not tax-deductible.
+  what people send the maintainer is a tip and not tax-deductible.
 - No partisan or nation-specific framing. Any leader of any community in
   any country can read their brief without feeling targeted.
 - No em dashes, no hype, no manufactured urgency.

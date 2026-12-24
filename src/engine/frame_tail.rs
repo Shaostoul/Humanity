@@ -142,7 +142,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
     // re-grabbed the cursor, and this is the call that did.
     crate::engine::ipc::complete_ui_request(state);
 
-    // Land the connect-time donation-info fetch (spawned in the
+    // Land the connect-time fetch of the addresses for tips (spawned in the
     // `peer_list` WS handler) whenever it finishes -- polled here
     // rather than in the Donate page's own draw fn so it lands even
     // if the user is elsewhere in the app when it completes.
@@ -476,7 +476,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
     // A key changed on Settings > Controls: the person's own key file is written (never
     // config.json, 2026-12-08: config/keybinds_file.rs).
     crate::config::keybinds_file::save_if_changed(&mut state.gui_state);
-    // The Cheats page's switch changed (2026-12-11): the theme file keeps it (`Theme::cheats_enabled`).
+    // The Cheats page's switch (2026-12-11) or Settings' Developer mode changed: the theme file keeps both.
     if std::mem::take(&mut state.gui_state.prefs.pending_theme_save) {
         state.theme.save();
     }

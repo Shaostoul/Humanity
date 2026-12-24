@@ -1,5 +1,5 @@
 //! THE ATTACK ALERT (BUG-569, 2026-12-20): what the screen does when you are hit while a page is
-//! open, and when Settings > Animations' "Test attack pulse for 3s" is pressed. The operator, that
+//! open, and when Theme > Movement's "Test attack pulse for 3s" is pressed. The operator, that
 //! day: "On the settings page we have the attack indicator test pulse but, when I click it nothing
 //! happens. Can we have it flash the vignette red and the lines/edges/borders of the ui elements?"
 //!
@@ -15,7 +15,7 @@
 //!     ([`begin`]). The menu's separator line and its lit word already took the alert's colour
 //!     (escape_menu.rs `channeling_color`, which asks [`look`]).
 //! The colour follows the person's style (data/gui/theme.ron `attack_indicator_style`, picked on
-//! Settings > Animations): Pulse red pulses the theme's danger token between bright and dark,
+//! Theme > Movement): Pulse red pulses the theme's danger token between bright and dark,
 //! Pulse yellow its warning token, Flash white blinks between the strong text token and danger,
 //! Solid (no motion) holds danger still, and so does every style with the Animations master switch
 //! Off. None (sound only) shows nothing. Speed is `attack_indicator_speed`, and no speed takes a style

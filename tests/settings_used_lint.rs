@@ -110,7 +110,7 @@ const KNOWN_OFFENDERS: &[(&str, &str)] = &[];
 /// the field is only the remembered choice: (setting, file, the line that applies it). The
 /// lint fails if the line is not in the file.
 const APPLIED_WHERE_SET: &[(&str, &str, &str)] = &[
-    // Settings > Appearance > Language: the picker applies the code it shows, through the first
+    // Settings > Basics > Language: the picker applies the code it shows, through the first
     // run's language step's `apply` (2026-12-08), which the step itself chooses with too; and the
     // load applies the saved one (a code no file provides falls back to English).
     ("language", "src/gui/pages/settings.rs", "title::language::apply(ui.ctx(), value, code)"),

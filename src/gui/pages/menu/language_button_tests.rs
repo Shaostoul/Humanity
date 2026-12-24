@@ -87,8 +87,8 @@ impl Bench {
 /// languages, each by its own name, every row on the window and a finger tall on a phone; choosing
 /// one changes the words at once, marks the setting to be saved, closes the list, and stays on the
 /// page.
-/// Seen red 2026-12-22 with the corners' list opening under its button, over the icons below: "the
-/// corners: on the window, under the button or beside its column".
+/// Seen red 2026-12-22, when the corners' button stood in System's column, with its list opening over the
+/// icons below; since 13.28 it stands in the bar and every list opens under one.
 #[test]
 fn every_bar_changes_the_language_and_keeps_your_page() {
     for (what, page, bar, phone) in [
@@ -111,8 +111,7 @@ fn every_bar_changes_the_language_and_keeps_your_page() {
         let rows: Vec<Rect> = i18n::languages().iter().map(|(code, _)| b.at(row_id(code)).unwrap_or_else(|| panic!("{what}: {code} is listed"))).collect();
         assert!(rows.len() >= 5 && rows.windows(2).all(|w| w[0].bottom() <= w[1].top()), "{what}: one under another: {rows:?}");
         for r in &rows {
-            let clear = if what == "the corners" { r.right() <= button.left() + 1.0 } else { r.top() >= button.bottom() - 1.0 };
-            assert!(window.contains_rect(*r) && clear, "{what}: on the window, under the button or beside its column: {r:?} / {button:?}");
+            assert!(window.contains_rect(*r) && r.top() >= button.bottom() - 1.0, "{what}: on the window, under the button: {r:?} / {button:?}");
             assert!(r.height() >= em::primary_button_height(&b.ctx, &b.theme) - 0.5, "{what}: tall enough to press: {r:?}");
         }
         b.click(b.at(row_id("es")).expect("Spanish").center());
@@ -145,4 +144,32 @@ fn the_keyboard_opens_it_chooses_and_comes_back() {
     assert_eq!(b.ctx.memory(|m| m.focused()), Some(row_id(codes[1])));
     b.key(Key::Enter);
     assert_eq!((i18n::language(), b.open(), b.ctx.memory(|m| m.focused())), (codes[1], false, Some(button)), "chosen, shut, and back on the button");
+}
+
+/// ON A BAND OF ITS OWN LEFT OF THE WIP BADGE, DARKER THAN THE BADGE'S (13.28, the operator, 2026-12-23: "We
+/// need to add the language selector to the left of the WIP button with a darker yellow background."): the
+/// band lies on the badge's slanted end, filled in the first of the two steps down from the theme's
+/// warning, and its picture in the ink that reads on it.
+#[test]
+fn with_the_corners_it_stands_left_of_wip_on_a_darker_yellow() {
+    let mut b = Bench::new(GuiPage::Notes, TopBar::Corners, false);
+    let menu = crate::gui::navigation::menu();
+    let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, b.size)), ..Default::default() };
+    let Bench { ctx, theme, state, .. } = &mut b;
+    let mut bands = None;
+    let out = ctx.run_pass(input, |ctx| {
+        em::draw_nav_bar(ctx, theme, state);
+        let system = corners::sections_for_test(ctx, theme, &menu, crate::gui::navigation::Corner::TopRight);
+        bands = Some(corners::TopRightBands::of(ctx, theme, &system));
+    });
+    let bands = bands.expect("System's section");
+    let button = ctx.read_response(Id::unique(BUTTON_ID)).expect("it is drawn").rect;
+    assert!(corners::band_rect(&bands.language).contains(button.center()), "it takes clicks on its band: {button:?}");
+    if let Some(wip) = &bands.wip {
+        assert_eq!((bands.language[0], bands.language[3]), (wip[1], wip[2]), "its band lies on the badge's slanted end");
+    }
+    let [dark, _] = theme.warning_steps();
+    let filled = |s: &egui::Shape| matches!(s, egui::Shape::Path(p) if p.points == bands.language.to_vec() && p.fill == dark);
+    assert!(out.shapes.iter().any(|s| filled(&s.shape)), "on the darker yellow {dark:?}");
+    assert!(Theme::luminance(dark) < Theme::luminance(theme.warning()), "darker than the badge's");
 }

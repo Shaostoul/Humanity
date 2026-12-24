@@ -70,7 +70,7 @@ pub enum At {
     Page,
     /// A Settings section, chosen (its sidebar or a link to it).
     Settings(SettingsCategory),
-    /// A Dev page section or a Profile page part, by id.
+    /// A Dev page section, or a part of the Profile or the Theme page, by id.
     Section(String),
     /// A chat channel or conversation on one server (`norm_server_url`). In memory only.
     Chat { server: String, channel: String },
@@ -371,6 +371,7 @@ impl GuiState {
                 self.prefs.settings.scroll_to_section = Some(*c);
             }
             At::Section(id) if place.page == GuiPage::Dev => self.shell.active_dev_section = id.clone(),
+            At::Section(id) if place.page == GuiPage::Theme => self.prefs.theme_page.part = id.clone(),
             At::Section(id) => self.profile.active_profile_section = id.clone(),
             At::Chat { server, channel } => self.return_to_channel(server, channel),
             At::Files { place: p, item } => {
@@ -443,7 +444,7 @@ impl GuiState {
 
     /// The place a page shows now, for the pages whose places are seen (`None`: Settings, whose
     /// section follows the scroll, and the pages with no places of their own).
-    fn observed_at(&self, page: GuiPage) -> Option<At> {
+    pub(crate) fn observed_at(&self, page: GuiPage) -> Option<At> {
         Some(match page {
             GuiPage::Chat => At::Chat {
                 server: crate::gui::pages::chat::norm_server_url(&self.chat.connected_server_url),
@@ -454,6 +455,7 @@ impl GuiState {
             GuiPage::HowTo => self.tools.how_to.open.clone().map_or(At::Page, At::HowTo),
             GuiPage::Maps => At::Maps(self.tools.maps.view),
             GuiPage::Dev => At::Section(self.shell.active_dev_section.clone()),
+            GuiPage::Theme => At::Section(self.prefs.theme_page.part.clone()),
             GuiPage::Profile => At::Section(self.profile.active_profile_section.clone()),
             _ => return None,
         })

@@ -370,7 +370,7 @@ overrule):
 |---|---|
 | The footer | `src/gui/bottom_strip/chat_footer.rs` (removed), drawn by `bottom_strip::draw_at` after the warning |
 | The rows and the composer, one copy each | `src/gui/pages/chat/rows.rs`, `src/gui/pages/chat/composer.rs` (moved whole out of `chat.rs`, 4_366 lines to 2_744) |
-| Setting | config.json `chat_footer` {`mode`, `height`}, read leniently; Settings > Appearance > Chat footer |
+| Setting | config.json `chat_footer` {`mode`, `height`}, read leniently; a Chat footer row in Settings (both removed 2026-12-18 with the footer, section 4.8) |
 | Key | `data/keymaps.ron` (`id`), `pages/keymap.rs` `shortcut` |
 | Words | `data/i18n/en.json` `chat_footer.*` (and the moved rows' and composer's words, `chat.*`) |
 | Tests | `chat_footer_tests.rs` (drawn on a page and not on Chat, the title screen, in the world or signed out; folded is one line; unfolded's box on screen above the warning and with it muted; a typed line through the Chat page's send path; the same draft; Off takes no room; the key; windows stand on it; the unread count; the lenient read), `keymap.rs` (every shortcut row reads) |
