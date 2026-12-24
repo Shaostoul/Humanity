@@ -6530,6 +6530,57 @@ fn snapshot_construction_wall_finish() {
     });
 }
 
+/// The B editor with a garden fountain: a round pool, a bowl over it that is full, and two spouts set together.
+fn water_tools_still(name: &str, picked: crate::gui::pages::construction::water::Picked) {
+    use crate::gui::pages::construction::water::Told;
+    use humanity_ship::home_water::{HomeWater, PlacedPool, PlacedSpout};
+    render_page_png(name, 1280, 1100, |ctx, theme, state| {
+        if state.build.ship_structure.is_none() {
+            let mut ship = finishes_snapshot_ship();
+            let jet = |x: f32| PlacedSpout { at: (x, 0.45, 4.0), tip: (x, 1.65, 4.0), wide_m: 0.012, on: true, set: 1 };
+            ship.zones[0].body.water = HomeWater {
+                pools: vec![PlacedPool { at: (3.0, 0.0, 4.0), level: 0.31, round_m: Some(2.4) }, PlacedPool { at: (3.0, 0.8, 4.0), level: 1.2, round_m: None }],
+                spouts: vec![jet(2.8), jet(3.2)],
+            };
+            state.build.ship_structure = Some(ship);
+        }
+        state.build.construction_active = true;
+        state.build.water.picked = Some(picked);
+        state.build.water.told = vec![
+            Told { nth: 0, stands: Some(0.31), deep_m: 0.31, litres: 1402.0, brim: Some((0.36, glam::Vec3::new(4.2, 0.36, 4.0))), walled_in: false },
+            Told { nth: 1, stands: Some(1.1), deep_m: 0.3, litres: 46.0, brim: Some((1.1, glam::Vec3::new(3.4, 1.1, 4.0))), walled_in: false },
+        ];
+        crate::gui::pages::construction::draw(ctx, theme, state);
+    });
+}
+
+/// `just snapshot water_tools_pool`: the full bowl, which runs over.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_water_tools_pool() {
+    water_tools_still("water_tools_pool", crate::gui::pages::construction::water::Picked::Pool(1));
+}
+
+/// `just snapshot water_tools_spout`: one of two spouts that are set together.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_water_tools_spout() {
+    water_tools_still("water_tools_spout", crate::gui::pages::construction::water::Picked::Spout(0));
+}
+
+/// The flood hall's panel with the pipe burst (gui/flood_hall.rs). `just snapshot flood_panel`.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_flood_panel() {
+    render_page_png("flood_panel", 1280, 800, |ctx, theme, state| {
+        let words = [("n", &200_000 as &dyn std::fmt::Display), ("cm", &4), ("skin", &40), ("s", &30)];
+        let mut p = crate::gui::flood_hall::FloodPanel { open: true, weight: 1.0, now: 0.62, pipe: true, gpu_ms: Some(2.1), ..Default::default() };
+        p.simplified = humanity_core::i18n::tf("flood_hall.simplified", &words);
+        state.world_dev.effects_row.hall = p;
+        crate::gui::flood_hall::draw_panel(ctx, theme, &mut state.world_dev.effects_row.hall, false);
+    });
+}
+
 page_snapshot!(snapshot_tasks, "tasks", tasks, 1280, 900);
 
 /// The Tasks page's suggested cards (2026-10-30) in use: three chains already
