@@ -1029,6 +1029,7 @@ mod native_app {
                 r.consumed
             };
 
+            crate::engine::world_line::note_input(state, &event); // the person is there
             match event {
                 WindowEvent::Focused(focused) => {
                     // Drives the foreground/background FPS cap (v0.1016).

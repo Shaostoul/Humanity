@@ -43,7 +43,7 @@ test("the frame and the controls are the shared ones, in the app's order and wor
   // The panels, in the order the app draws them (server_settings.rs draw_admin_section).
   const rust = read(ROOT, 'src', 'gui', 'pages', 'server_settings.rs');
   const app = rust.slice(rust.indexOf('fn draw_admin_section('));
-  const order = [['draw_system_health_admin(', 'server_settings.page.health_title'], ['alerts::draw(', 'server_settings.alerts.title'], ['flood::draw(', 'flood.title'], ['draw_backups_admin(', 'server_settings.page.backups_title'],
+  const order = [['draw_system_health_admin(', 'server_settings.page.health_title'], ['alerts::draw(', 'server_settings.alerts.title'], ['flood::draw(', 'flood.title'], ['world_line::draw(', 'line_admin.title'], ['draw_backups_admin(', 'server_settings.page.backups_title'],
     ['draw_channels_admin(', 'admin.channels_title'], ['server_settings.page.files_title', 'server_settings.page.files_title'], ['federation::draw(', 'server_settings.federation.title'], ['all_actions::draw(', 'server_settings.all_actions.title']];
   let inApp = 0, onPage = 0;
   for (const [call, key] of order) {
@@ -74,6 +74,7 @@ const MOCK = `(() => {
   const tier = { sign_ins_per_minute: 6, messages_per_minute: 30 };
   const answers = { 'alerts.list': alerts, 'federation.list': fed,
     'flood.status': { attack: { on: false, why: 'Nothing unusual in the last five minutes.' }, slots: { newcomers: 2, known: 5, opening: 1, max: 1000, reserved: 200 }, counts: {}, settings: { attack: 'auto', reserved_percent: 20, known_after_days: 30, allowances: { new: tier, member: tier } } },
+    'line.status': { rules: { people: 200, address_share_percent: 10, turn_seconds: 120, kept_minutes: 5, idle_minutes_in_line: 15, idle_minutes_always: 0, staff_go_ahead: true, members_go_ahead: false }, in_world: 200, waiting: 1356, freed: 12 },
     'channels.list': { channels: [{ id: 'announcements', name: 'announcements', read_level: 'anyone', post_level: 'mods' }, { id: 'lounge', name: 'lounge', read_level: 'members', post_level: 'members', max_chars: 4000 }] },
     'log.recent': { entries: [{ at: now - 125000, who: 'Shaostoul', label: 'Add a peer', summary: 'Added Alpha.', ok: true }, { at: now - 9e6, who: 'Mira', label: 'Send test', summary: 'The address did not answer.', ok: false }] } };
   const backups = { manual_kept: 10, local_backups: [{ file: 'relay-2026-12-22-0100.db.sealed', size_bytes: 52428800, modified_epoch: Math.floor(now / 1000) - 700 }], sending_key: 'cd'.repeat(600),

@@ -331,6 +331,11 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
             crate::gui::effects_row::draw_panel(ctx, &state.theme, &mut state.gui_state);
         }
 
+        // Their turn in the line for the shared world, or "are you still there?" (gui/world_line.rs).
+        if state.gui_state.shell.active_page == GuiPage::None && state.gui_state.world_people.line.asks() {
+            crate::gui::world_line::draw_panel(ctx, &state.theme, &mut state.gui_state);
+        }
+
         // Walk-up NPC dialogue card (v0.797): E on a faced
         // crew member opens it. Cursor-free via the same
         // in-world-modal plumbing as the chat panel; the

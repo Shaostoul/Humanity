@@ -782,14 +782,72 @@ With nobody waiting nobody is asked (a second setting asks always, off as shippe
 | 1 | The line, its requests, turns, idling, the settings' actions, the tests | building |
 | 2 | The app and the website: the place, the time, "Go in", leaving; Server Settings in both | planned |
 | 3 | The connection at your turn; the load test with 2,000 waiting | planned |
-| 4 | The month's traffic (section 16) | planned |
-| 5 | New accounts an hour as a setting, with a puzzle past it instead of a refusal | planned |
-| 6 | A friend's invitation goes ahead, if the owner's setting says so | planned |
+| 4 | Sending less for each player (section 16) | planned |
+| 5 | The month's traffic (section 17) | planned |
+| 6 | New accounts an hour as a setting, with a puzzle past it instead of a refusal | planned |
+| 7 | A friend's invitation goes ahead, if the owner's setting says so | planned |
 
-## 16. The month's traffic (planned 2026-12-23)
+## 16. Sending less for each player (planned 2026-12-23)
 
-Some hosts switch a server off for the rest of the month when its traffic allowance is used up, and 200
-people walking send about 53 GB an hour. So the owner types in the allowance ("Traffic this month", in GB;
+Why: united-humanity.us may send 3,000 GB a month (read from the host's panel, 2026-12-23), and 200 people
+walking in one square send about 53 GB an hour, so a month's allowance is gone in some 56 hours. Everybody
+hears of everybody, so it grows with the square of a crowd: 50 people together around the clock would be some
+2,400 GB a month. **The goal: a tenth of today's bytes at 200 people, and nobody sees a difference.**
+
+What there is to try, each step measured with the load test at 50, 200 and 400 (bytes a person a second,
+before and after) and kept only if it is worth its code:
+
+1. Compression of the connection as it is, the smallest change, if its processor time is small.
+2. Fewer messages by distance: people near you at the full rate, further off fewer times a second, very far,
+   on another deck or in another town centre once every few seconds.
+3. Only what changed, and nothing for somebody who stands still.
+4. Small numbers instead of text: places to the centimetre from a corner, angles in one byte.
+5. The app fills the gaps between messages smoothly, so that a lower rate does not show.
+
+How "no difference" is checked: the path the app draws for a walking person, computed by the app's own code
+from what it is sent, against the path they really walked: the largest distance off and the largest jump
+between two pictures, before and after, no worse than today.
+
+### Does it all have to go through the server? (operator, 2026-12-23)
+
+The question: "Could we do something like P2P based on radius or something for some of it or does it all have to
+go through the server? Is there anything we could handle off server via P2P or some other way the reduces
+bandwidth?" The answer, in the order it is worth building:
+
+| | What | What it gives | Where it stands |
+|---|---|---|---|
+| 1 | Smaller rows (67 bytes of text to about 10 packed) and a lower rate, with the app filling in smoothly | Should reach the tenth by itself | Next after the line: the steps above |
+| 2 | What follows a rule is worked out on each computer from the same clock and seed, and never sent | Little more: most of it is done | The list below |
+| 3 | Movement sent straight between players who are near each other | The server's part of those two people's movement, no more | Not planned. Possible (the app has WebRTC data channels), but off for strangers |
+| 4 | Several servers, each carrying a town centre of its own | The only way past what one server holds | A plan of its own, later |
+
+**2, checked against the code 2026-12-23.** Worked out on each computer already: the trams (from the relay's
+wall clock), the time of day, and flames, smoke and particles. The relay sends no weather at all. Still sent:
+
+| Message | What it is | Follows a rule? |
+|---|---|---|
+| `game_time_sync` | The world's clock and the wall clock, to everybody, every 5 s | It is the clock the rules run by. Every 5 s is more than a steady clock needs |
+| `game_npc_update` | Each crew member's walk and chore, to everyone with them in view | Yes, but for one thing: which chore comes next is decided as the relay runs. Sending "sets off for X at time T" once instead of every few steps would do |
+| `game_ambient_chatter` | A crew member's remark, drawn by chance | It could be drawn from the clock and a seed. Rare and small |
+| the building check | What each player should have in view, every 5 s | No: it is how a lost message is noticed |
+| `game_attack` | An attack's steps | No: people change how it goes |
+
+**3, why not for strangers.** Each of the two would learn the other's internet address. Some networks refuse
+direct links, and those would fall back to this server. And the server must see every move anyway, to judge hits,
+giving and building. So at most a choice for people who trust each other, such as friends who already call each
+other directly.
+
+**4, what it asks of what we build now.** A town centre must be able to live on another server without a person
+noticing more than a moment at the edge. So: a player, their home and their name are known by their key and never
+by a number of this one server's (the numbers in movement rows are only ever good for one connection); places are
+counted from a town centre's own corner, which the packed rows need anyway; a message is about one square and
+never about "everybody in the world"; the line, its places and the limit of people are each server's own; and
+what a person carries over an edge (what they hold, what they are doing) can be put in one signed message.
+Nothing in sections 15 to 17 may assume that there is one world on one server.
+
+## 17. The month's traffic (planned 2026-12-23)
+
+Some hosts switch a server off for the rest of the month when its traffic allowance is used up. So the owner types in the allowance ("Traffic this month", in GB;
 empty: no limit) and the day the month begins, and the server spends it so that it lasts.
 
 **What is counted.** On Linux the network card's own counters (`/proc/net/dev`, every card but the loopback

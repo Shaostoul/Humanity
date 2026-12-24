@@ -99,6 +99,7 @@ pub mod world_prep_choice;
 #[cfg(feature = "native")] pub mod effects_row; // the effects row's panel and Dev page card (engine/effects_row.rs)
 pub mod layers;
 pub mod kept_json; // a data file a page reads, read again when it changes (the Humanity row's pages)
+pub mod world_line; // waiting for a place in a server's shared world (engine/world_line.rs)
 pub mod wake_view; // the death screen's list of where to wake (game-setting-and-intro.md 5.6)
 /// The characters' bodies and animation as the pages see them (`GuiState.player.characters`).
 pub mod characters;
@@ -872,6 +873,7 @@ impl GuiState {
             || self.profile.privacy_tier_prompt_open
             || self.build.selected_machine.is_some_and(|i| i < self.build.machine_labels.len())
             || self.world_dev.effects_row.open.is_some()
+            || self.world_people.line.asks()
     }
 
     /// A page shows `view` this frame (2026-10-04): a quest step that asks

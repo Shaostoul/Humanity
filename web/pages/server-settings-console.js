@@ -253,6 +253,36 @@
     run('flood.status', {}, 'flood-status', function (r) { status('flood-status', '', true); renderFlood(r.data); });
   }
 
+  // ── The line for the shared world (2026-12-23, docs/design/flood-defense.md section 15; the desktop's
+  // twin is src/gui/pages/server_settings/world_line.rs, the same fields in the same order) ──
+
+  const LINE_NUMBERS = ['people', 'address_share_percent', 'turn_seconds', 'kept_minutes', 'idle_minutes_in_line', 'idle_minutes_always'];
+  const LINE_SWITCHES = ['staff_go_ahead', 'members_go_ahead'];
+
+  function renderLine(view) {
+    const box = document.getElementById('line-view');
+    if (!box || !view || !view.rules) return;
+    const drawn = function (r) { renderLine(r.data); };
+    const boxes = {};
+    const numbers = el('div', { cls: 'srv-fields' }, LINE_NUMBERS.map(function (name) {
+      boxes[name] = floodBox(view.rules[name], 'line_admin.' + name + '_hint');
+      return el('label', {}, [el('span', { text: t('line_admin.' + name) }), boxes[name]]);
+    }));
+    const switches = LINE_SWITCHES.map(function (name) {
+      const on = hint(el('input', { type: 'checkbox', cls: 'hos-check' }), 'line_admin.' + name + '_hint');
+      on.checked = view.rules[name] === true;
+      on.addEventListener('change', function () { run('line.set', { [name]: on.checked }, 'line-status', drawn); });
+      return el('label', { cls: 'srv-row' }, [on, el('span', { text: t('line_admin.' + name) })]);
+    });
+    const save = btn('primary', 'line_admin.save', 'line_admin.save_hint', function () { run('line.set', floodTyped(boxes), 'line-status', drawn); });
+    box.replaceChildren(el('p', { text: t('line_admin.now', { inside: view.in_world || 0, waiting: view.waiting || 0 }) }), small(t('line_admin.cost')),
+      numbers, ...switches, small(t('line_admin.empty_keeps')), el('div', { cls: 'srv-row' }, [save]));
+  }
+
+  function loadLine() {
+    run('line.status', {}, 'line-status', function (r) { status('line-status', '', true); renderLine(r.data); });
+  }
+
   // ── Federation ──
 
   function renderFederation(view) {
@@ -726,6 +756,9 @@
     loadFlood();
     const floodRefresh = document.getElementById('flood-refresh');
     if (floodRefresh) floodRefresh.addEventListener('click', loadFlood);
+    loadLine();
+    const lineRefresh = document.getElementById('line-refresh');
+    if (lineRefresh) lineRefresh.addEventListener('click', loadLine);
     loadFederation();
     loadChannels();
     loadRegistry();

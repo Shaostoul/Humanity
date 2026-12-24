@@ -60,6 +60,8 @@ pub(crate) mod admin_api;
 pub(crate) mod alerts;
 // Flood defense (2026-11-27, docs/design/flood-defense.md): the registry's `flood.*` actions.
 pub(crate) mod flood;
+// The line for the shared world (2026-12-23, docs/design/flood-defense.md section 15): the registry's `line.*` actions.
+pub(crate) mod world_line;
 pub(crate) mod federation;
 pub(crate) mod all_actions;
 /// Continuous backup, under Backups (2026-10-22): status, the restore drill, where the copies go,
@@ -698,6 +700,13 @@ fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, ro
 
         // ── Flood defense (2026-11-27): the reserved room, allowances by role, the puzzle ──
         flood::draw(ui, theme, state);
+
+        ui.add_space(theme.spacing_md);
+        ui.separator();
+        ui.add_space(theme.spacing_sm);
+
+        // ── The line for the shared world (2026-12-23): how many at once, how the rest wait ──
+        world_line::draw(ui, theme, state);
 
         ui.add_space(theme.spacing_md);
         ui.separator();

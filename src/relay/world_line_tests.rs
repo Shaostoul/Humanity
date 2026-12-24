@@ -228,7 +228,7 @@ fn the_time_is_from_the_places_that_came_free() {
     for n in 0..300 {
         last = Some(new(&mut l, &format!("w{n}"), &format!("a{n}"), t0));
     }
-    assert_eq!(place(last.unwrap()).minutes, None, "no place came free, so nobody can tell");
+    assert_eq!(place(last.take().unwrap()).minutes, None, "no place came free, so nobody can tell");
     // Four in the quarter of an hour before `at`: the 296th place comes in 1,110 minutes at that rate, give or take half.
     let at = secs(t0, 900);
     for n in 0..4 {
@@ -238,7 +238,7 @@ fn the_time_is_from_the_places_that_came_free() {
     for n in 0..300 {
         last = Some(new(&mut l, &format!("v{n}"), &format!("b{n}"), at));
     }
-    let p = place(last.unwrap());
+    let p = place(last.take().unwrap());
     assert_eq!((p.place, p.minutes), (296, Some((720, 2_220))), "296 places at 4 in 15 minutes: 740 to 2,220");
     // Sixty in the last quarter of an hour, four a minute: the 300th in about 75 minutes.
     let mut l = line(100, 5_000, t0);
@@ -250,7 +250,7 @@ fn the_time_is_from_the_places_that_came_free() {
     for n in 0..300 {
         last = Some(new(&mut l, &format!("w{n}"), &format!("a{n}"), secs(t0, 1_700)));
     }
-    assert_eq!(place(last.unwrap()).minutes, Some((75, 75)));
+    assert_eq!(place(last.take().unwrap()).minutes, Some((75, 75)));
     for (m, says) in [(0.2, 1), (7.4, 7), (23.0, 25), (100.0, 105), (500.0, 480)] {
         assert_eq!(round_minutes(m), says, "{m}");
     }

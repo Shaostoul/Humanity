@@ -155,6 +155,7 @@ fn switching_servers_swaps_saves_before_the_join() {
         world_loaded: true,
         has_ship: true,
         slot_ready: slot_ready(gui),
+        in_line: false,
     };
     let join_start = || {
         let mut join = serde_json::json!({ "type": "game_join" });

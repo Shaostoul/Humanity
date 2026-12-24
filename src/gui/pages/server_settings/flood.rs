@@ -50,7 +50,7 @@ pub(crate) fn typed_numbers<'a>(drafts: &std::collections::HashMap<String, Strin
 }
 
 /// One number box: what was typed, the server's number shown in grey when nothing was.
-fn number_box(ui: &mut egui::Ui, drafts: &mut std::collections::HashMap<String, String>, key: &str, now: &Value, hint_key: &'static str) {
+pub(crate) fn number_box(ui: &mut egui::Ui, drafts: &mut std::collections::HashMap<String, String>, key: &str, now: &Value, hint_key: &'static str) {
     let text = drafts.entry(key.to_string()).or_default();
     let shown = now.as_u64().map(|n| n.to_string()).unwrap_or_default();
     ui.add(egui::TextEdit::singleline(text).desired_width(70.0).hint_text(shown)).hint(hint_key);

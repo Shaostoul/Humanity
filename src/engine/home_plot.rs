@@ -311,6 +311,8 @@ pub(crate) struct JoinGate {
     /// switch of server waits for `save_slot::follow` to take up that server's save, so the join
     /// never asks for the previous server's start, and your own home never joins a server's world.
     pub slot_ready: bool,
+    /// Waiting in line for the shared world, or out of it until the person asks (engine/world_line.rs).
+    pub in_line: bool,
 }
 
 /// What the join gate does this frame.
@@ -330,7 +332,7 @@ pub(crate) enum JoinStep {
 /// world load had cleared refusals, and held until a reconnect. Now it waits for the world and
 /// its ship, and a world with no ship of its own says why instead of joining.
 pub(crate) fn join_step(g: &JoinGate) -> JoinStep {
-    if !g.in_world || g.joined || !g.identified || g.solo || !g.aboard || g.refused_here || !g.slot_ready {
+    if !g.in_world || g.joined || !g.identified || g.solo || !g.aboard || g.refused_here || !g.slot_ready || g.in_line {
         return JoinStep::Wait;
     }
     if !g.world_loaded {
@@ -3449,6 +3451,7 @@ mod tests {
             world_loaded: true,
             has_ship: true,
             slot_ready: true,
+            in_line: false,
         };
         assert_eq!(join_step(&ready), JoinStep::Join);
         let pressed = JoinGate { world_loaded: false, has_ship: false, ..ready };
@@ -3463,6 +3466,7 @@ mod tests {
             ("refused here", JoinGate { refused_here: true, ..ready }),
             ("refused here, no ship", JoinGate { refused_here: true, has_ship: false, ..ready }),
             ("the server's save is not live yet", JoinGate { slot_ready: false, ..ready }),
+            ("waiting in line", JoinGate { in_line: true, ..ready }),
         ] {
             assert_eq!(join_step(&g), JoinStep::Wait, "{what}");
         }
