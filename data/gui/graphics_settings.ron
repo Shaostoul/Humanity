@@ -86,6 +86,8 @@
         "gpu.scene_copy": "graphics.pass.scene_copy",
         "gpu.clear_water": "graphics.pass.clear_water",
         "vram.clear_water": "graphics.pass.clear_water",
+        "gpu.sea_waves": "graphics.pass.sea_waves",
+        "vram.sea_waves": "graphics.pass.sea_waves",
         "gpu.depth_of_field": "graphics.pass.depth_of_field",
         "gpu.motion_blur": "graphics.pass.motion_blur",
         "vram.camera_blur": "graphics.pass.camera_blur",
@@ -210,6 +212,8 @@
         (id: "photo_mode", words: Some("photo.title"), cost: [Free("graphics.free.photo_mode")]),
         // Water surface (2026-12-23, renderer/clear_water.rs): a copy of the scene, then the sea over it.
         (id: "clear_water", cost: [Gpu(["gpu.scene_copy", "gpu.clear_water"]), Memory(["vram.clear_water"])]),
+        // Real waves (2026-12-23, renderer/sea_waves.rs): worked out every frame, then read by the sea's own shading.
+        (id: "real_waves", cost: [Gpu(["gpu.sea_waves"]), Shares(["gpu.celestial_t", "gpu.clear_water"]), Memory(["vram.sea_waves"])]),
         // Surface relief (2026-12-23, renderer/surface_relief.rs): worked out inside the ground's and the scene's own
         // shading.
         (id: "surface_relief", cost: [Shares(["gpu.celestial", "gpu.scene"])]),
@@ -248,7 +252,6 @@
         (id: "star_catalog_tier", cost: [Shares(["gpu.stars"]), Computed]),
         (id: "star_catalog_download", cost: [Download, Computed]),
         // ── Experimental ──
-        (id: "water_fft", cost: [Shares(["gpu.celestial_t"])]),
         (id: "far_tree_sheet", cost: [Shares(["gpu.celestial"])]),
         // ── Furniture and garments (their own files: settings/furniture.rs, settings/garments.rs) ──
         (id: "furniture_detail", words: Some("furniture_detail.title"), hint: Some("furniture_detail.hint"), cost: [Computed]),

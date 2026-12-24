@@ -999,7 +999,7 @@ overlap depth, and the result is order dependent wherever alpha is below 1
 (the code says 0.93 to 1.0). And `cull_mode: None` on a closed shell
 rasterises the underside triangles of every patch. The measurement agrees
 that this is geometry and depth, not shading parameters: sea state pinned
-glassy moves `gpu.celestial_t` 48.3 to 47.3, `water_fft off` moves 1.0, but
+glassy moves `gpu.celestial_t` 48.3 to 47.3, `water_fft off` (the first wave spectrum) moves 1.0, but
 `water_detail_depth` (the mesh depth cap) moves 5.8.
 
 ### (b) The 2030 technique

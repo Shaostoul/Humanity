@@ -113,6 +113,11 @@ struct CameraUniforms {
     // the mirrored ray, 1 while there is a sea.
     sea: vec4<f32>,
     sea_more: vec4<f32>,
+    // THE SEA'S WAVES (2026-12-23, renderer/sea_waves.rs; 94-sea-waves.wgsl): the eye's place in each of the four squares
+    // of water, how many times it repeats in a metre and how many of its points lie in one; the sheet's two directions
+    // in the planet's frame (w: 1 while there are waves to read; which half of the movement layers is this frame's);
+    // how much of the sea's steepness is in waves of each length.
+    waves: array<vec4<f32>, 8>,
 };
 
 struct ObjectUniforms {
@@ -566,14 +571,9 @@ struct ShadowUniforms {
 // Tree-card sprite atlas (v0.961): 3x2 grid of baked conifer sprites the
 // type-12 sprite-card branch samples (gated by material.params.w bit 2).
 @group(3) @binding(14) var tree_atlas_tex: texture_2d<f32>;
-// FFT ocean displacement tile (v0.1029, water-fft.md increment 1): a
-// 128x128 R32Float height field over a 64 m periodic tile, computed on
-// the CPU (terrain/ocean_fft.rs) and re-uploaded each frame. VERTEX
-// stage: the type-16 water branch samples it via manual-bilinear
-// textureLoad so the CPU buoyancy twin reads bit-matching heights from
-// the SAME array. Gated by camera.light0_cone_inner.x (the FFT-mode
-// flag beside the ground anchor in .yzw).
-@group(3) @binding(15) var water_fft_tex: texture_2d<f32>;
+// The sea's waves (renderer/sea_waves.rs): four squares of water worked out anew every frame, twelve layers
+// (94-sea-waves.wgsl says which).
+@group(3) @binding(15) var sea_waves_tex: texture_2d_array<f32>;
 
 // WORLD SIZE OF ONE SHADOW TEXEL, in metres. LOCKSTEP with renderer::mod's
 // SUN_SHADOW_EXTENT_M / SUN_SHADOW_MAP_SIZE (2 * 1500 / 4096); the test
@@ -1335,120 +1335,6 @@ fn ocean_wave_height(p_m: vec3<f32>, p_anch: vec3<f32>, t: f32, cam_dist: f32, c
     return h;
 }
 
-// ---- FFT ocean (increments 1-3) ---------------------------------------
-// TWO cascades since v0.1040 (operator: "the texture repeats A LOT...
-// looks like a grid"): cascade A (64 m tile, short chop) rides the 64 m
-// ground anchor; cascade B (256 m tile, mid/long waves) rides its OWN
-// mod-256 anchor in light4_cone_inner.xyz. Each tile divides its own
-// anchor modulus, so every snap shifts each tile by exactly one period.
-// ONE 128x256 texture: A in rows [0,128), B in rows [128,256). LOCKSTEP
-// with ocean_fft.rs (FFT_TILE_M, FFT_B_TILE_M, FFT_N, FFT_TEX_H,
-// PLANE_OFF, fade lambdas) - a mismatch breaks drawn == sampled.
-const OCEAN_FFT_TILE_M: f32 = 64.0;
-// 208 = 2^4 * 13 (v0.1055): shares only the factor 16 with cascade A's 64 m
-// tile, so the composite sea repeats at LCM(64, 208) = 832 m instead of 256 m.
-// LOCKSTEP with FFT_B_TILE_M and FFT_B_ANCHOR_MOD_M in ocean_fft.rs.
-const OCEAN_FFT_B_TILE_M: f32 = 208.0;
-const OCEAN_FFT_N: i32 = 128;
-const OCEAN_FFT_ROW_B: i32 = 128;
-// Per-cascade resolution fades (via ocean_train_fade): A's short chop
-// dies by ~1 km (the seam fix - under-resolved waves vanish before
-// cross-LOD borders can disagree about them); B's mid waves carry the
-// far field the operator called flat.
-const OCEAN_FFT_A_FADE_LAMBDA: f32 = 16.0;
-const OCEAN_FFT_B_FADE_LAMBDA: f32 = 96.0;
-const OCEAN_FFT_OFF_X: vec2<f32> = vec2<f32>(0.0, 0.0);
-const OCEAN_FFT_OFF_Y: vec2<f32> = vec2<f32>(0.271, 0.417);
-const OCEAN_FFT_OFF_Z: vec2<f32> = vec2<f32>(0.613, 0.129);
-
-// Manual-bilinear tile sample (wraps within one cascade's 128 rows;
-// row_base selects the cascade). textureLoad instead of a sampler:
-// exact texel math the CPU twin reproduces line for line. Returns the
-// packed texel: r = height, g = slope_u, b = slope_v, a = foam.
-fn fft_tile_sample(uv_in: vec2<f32>, row_base: i32) -> vec4<f32> {
-    let nf = f32(OCEAN_FFT_N);
-    let u = fract(uv_in.x) * nf;
-    let v = fract(uv_in.y) * nf;
-    let x0 = i32(floor(u)) % OCEAN_FFT_N;
-    let y0 = i32(floor(v)) % OCEAN_FFT_N;
-    let x1 = (x0 + 1) % OCEAN_FFT_N;
-    let y1 = (y0 + 1) % OCEAN_FFT_N;
-    let fx = fract(u);
-    let fy = fract(v);
-    let a = mix(textureLoad(water_fft_tex, vec2<i32>(x0, row_base + y0), 0),
-                textureLoad(water_fft_tex, vec2<i32>(x1, row_base + y0), 0), fx);
-    let b = mix(textureLoad(water_fft_tex, vec2<i32>(x0, row_base + y1), 0),
-                textureLoad(water_fft_tex, vec2<i32>(x1, row_base + y1), 0), fx);
-    return mix(a, b, fy);
-}
-
-// Triplanar projection of ONE cascade's tile, blended by the squared
-// radial normal: a single 2D parameterization of a sphere always
-// degenerates somewhere (xz collapses at the equator), so - like the
-// trains' three axis-aligned directions - the tile is projected on all
-// three planes. Fixed per-plane UV offsets decorrelate the projections.
-fn fft_cascade_height(p_anch: vec3<f32>, radial: vec3<f32>, tile_m: f32, row_base: i32) -> f32 {
-    let w2 = radial * radial;
-    let q = p_anch / tile_m;
-    var h = w2.x * fft_tile_sample(vec2<f32>(q.y, q.z) + OCEAN_FFT_OFF_X, row_base).x;
-    h = h + w2.y * fft_tile_sample(vec2<f32>(q.x, q.z) + OCEAN_FFT_OFF_Y, row_base).x;
-    h = h + w2.z * fft_tile_sample(vec2<f32>(q.x, q.y) + OCEAN_FFT_OFF_Z, row_base).x;
-    return h;
-}
-
-// Both cascades with their own resolution fades: p64 is the 64 m-anchored
-// position, p256 the 256 m-anchored one.
-fn fft_ocean_height(p64: vec3<f32>, p256: vec3<f32>, radial: vec3<f32>, cam_dist: f32, cell_m: f32) -> f32 {
-    return fft_cascade_height(p64, radial, OCEAN_FFT_TILE_M, 0)
-        * ocean_wave_gate(cam_dist, cell_m, OCEAN_FFT_A_FADE_LAMBDA)
-        + fft_cascade_height(p256, radial, OCEAN_FFT_B_TILE_M, OCEAN_FFT_ROW_B)
-            * ocean_wave_gate(cam_dist, cell_m, OCEAN_FFT_B_FADE_LAMBDA);
-}
-
-// Increment 2 (v0.1031): triplanar-blended shading fields - xyz = the 3D
-// height gradient in the planet-local frame, w = the Jacobian whitecap
-// factor. Slopes are stored per tile axis (g = d h/d u, b = d h/d v);
-// each projection plane maps (u, v) onto its own two world axes before
-// the radial^2 blend, so the summed gradient lives in the same frame as
-// `dir` and can perturb the water normal directly.
-fn fft_cascade_shading(p_anch: vec3<f32>, radial: vec3<f32>, tile_m: f32, row_base: i32) -> vec4<f32> {
-    let w2 = radial * radial;
-    let q = p_anch / tile_m;
-    let sx = fft_tile_sample(vec2<f32>(q.y, q.z) + OCEAN_FFT_OFF_X, row_base);
-    let sy = fft_tile_sample(vec2<f32>(q.x, q.z) + OCEAN_FFT_OFF_Y, row_base);
-    let sz = fft_tile_sample(vec2<f32>(q.x, q.y) + OCEAN_FFT_OFF_Z, row_base);
-    var g = w2.x * vec3<f32>(0.0, sx.y, sx.z);
-    g = g + w2.y * vec3<f32>(sy.y, 0.0, sy.z);
-    g = g + w2.z * vec3<f32>(sz.y, sz.z, 0.0);
-    let foam = w2.x * sx.w + w2.y * sy.w + w2.z * sz.w;
-    return vec4<f32>(g, foam);
-}
-
-// Both cascades' shading, distance-faded like the geometry so normals
-// never carry detail the verts no longer draw.
-fn fft_ocean_shading(p64: vec3<f32>, p256: vec3<f32>, radial: vec3<f32>, cam_dist: f32) -> vec4<f32> {
-    return fft_cascade_shading(p64, radial, OCEAN_FFT_TILE_M, 0)
-        * ocean_train_fade(cam_dist, OCEAN_FFT_A_FADE_LAMBDA)
-        + fft_cascade_shading(p256, radial, OCEAN_FFT_B_TILE_M, OCEAN_FFT_ROW_B)
-            * ocean_train_fade(cam_dist, OCEAN_FFT_B_FADE_LAMBDA);
-}
-
-// FFT-mode total height: the analytic long swells (2000/360/150 m) stay,
-// the two cascades carry everything from 256 m down. The fields carry
-// their own time evolution (the CPU re-uploads each frame), so no t for
-// them. CPU twin: ocean_fft::wave_height_shoaled_fft_m.
-fn ocean_wave_height_fft(p_m: vec3<f32>, p64: vec3<f32>, p256: vec3<f32>, t: f32, cam_dist: f32, radial: vec3<f32>, cell_m: f32) -> f32 {
-    var h = ocean_height_train(p_m, WAVE1_DIR, OCEAN_W1_LAMBDA, OCEAN_W1_CPS, OCEAN_W1_HEIGHT, t)
-        * ocean_cell_gate(cell_m, OCEAN_W1_LAMBDA);
-    h = h + ocean_height_train(p_m, WAVE3_DIR, OCEAN_W2_LAMBDA, OCEAN_W2_CPS, OCEAN_W2_HEIGHT, t)
-        * ocean_cell_gate(cell_m, OCEAN_W2_LAMBDA);
-    h = h + ocean_height_train(p_m, WAVE4_DIR, OCEAN_W3_LAMBDA, OCEAN_W3_CPS, OCEAN_W3_HEIGHT, t)
-        * ocean_wave_gate(cam_dist, cell_m, OCEAN_W3_LAMBDA);
-    h = h + fft_ocean_height(p64, p256, radial, cam_dist, cell_m);
-    return h;
-}
-
-// One call for the active water model (trains or FFT cascades).
 // ── Ocean disaster events (ABYSSAL adoption rung 2, v0.1239) ──
 // Analytic tsunami / rogue / maelstrom / hurricane height fields layered on
 // top of the wave sea. CPU TWIN: src/terrain/ocean_events.rs - the drawn
@@ -1599,13 +1485,6 @@ fn ocean_event_crest_calm(p: vec2<f32>) -> vec2<f32> {
         calm = exp(-x * x * 1.6);
     }
     return vec2<f32>(clamp(crest, 0.0, 1.0), calm);
-}
-
-fn water_disp_height(p_m: vec3<f32>, p64: vec3<f32>, p256: vec3<f32>, t: f32, cam_dist: f32, radial: vec3<f32>, cell_m: f32) -> f32 {
-    if (camera.light0_cone_inner.x > 0.5) {
-        return ocean_wave_height_fft(p_m, p64, p256, t, cam_dist, radial, cell_m);
-    }
-    return ocean_wave_height(p_m, p64, t, cam_dist, cell_m);
 }
 
 // Geomorph weld window (v0.1041), in units of cell * K where K =
@@ -1983,6 +1862,7 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
     // TAA: the water vertex last frame (its previous displacement), set in the branch below.
     var water_prev = world_pos;
     var disp_prev = 0.0;
+    var sea_side_prev = vec3<f32>(0.0);
     let is_sea = material.params.z >= 15.5 && material.params.z < 16.5 && !is_lake();
     if (is_sea) {
         let inv_model = transpose(obj_normal_matrix());
@@ -2049,14 +1929,8 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
                     );
                     let dvw = (inv_model
                         * vec4<f32>(world_pos.xyz - camera.view_pos.xyz, 0.0)).xyz;
-                    let anch256 = vec3<f32>(
-                        camera.light4_cone_inner.x,
-                        camera.light4_cone_inner.y,
-                        camera.light4_cone_inner.z,
-                    );
                     let p_m = dir * r;
                     let p64 = anchw + dvw;
-                    let p256 = anch256 + dvw;
                     let t = camera.sun_color.w;
                     // uv.y carries this patch's measured vertex spacing.
                     let cell_m = vertex.uv.y * WATER_CELL_CODE_SCALE;
@@ -2074,12 +1948,32 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
                     // lesson: value-morphing halves wave resolution over
                     // whole patches on this non-subset lattice).
                     let cell_eff = mix(cell_m, 2.0 * cell_m, weld_w);
-                    let h = water_disp_height(p_m, p64, p256, t, cam_dist, dir, cell_eff);
-                    // TAA: the same surface at the previous clock (p64 and p256 are the vertex's
-                    // own planet-frame position modulo the cascades, so they hold for last frame).
-                    var h_prev = h;
-                    if (camera.taa.z > 0.5) {
-                        h_prev = water_disp_height(p_m, p64, p256, camera.taa.w, cam_dist, dir, cell_eff);
+                    var h = 0.0;
+                    // TAA: the same surface at the previous clock (p64 is the vertex's own
+                    // planet-frame position modulo 64 m, so it holds for last frame).
+                    var h_prev = 0.0;
+                    if (sea_waves_on()) {
+                        // The real waves (94-sea-waves.wgsl): the water moves sideways too, which draws its crests
+                        // together. The fragment stage takes the step back to know which water it looks at.
+                        let ahead = sea_flat(camera.waves[4].xyz, dir);
+                        let aside = sea_flat(camera.waves[5].xyz, dir);
+                        let moved = sea_moved(dvw, cell_eff, false);
+                        let step = ahead * moved.x + aside * moved.y;
+                        h = moved.z;
+                        h_prev = h;
+                        wind_off_w = (vs_model() * vec4<f32>(step * (fade * shoal), 0.0)).xyz;
+                        sea_side_prev = wind_off_w;
+                        if (camera.taa.z > 0.5) {
+                            let was = sea_moved(dvw, cell_eff, true);
+                            h_prev = was.z;
+                            sea_side_prev = (vs_model() * vec4<f32>((ahead * was.x + aside * was.y) * (fade * shoal), 0.0)).xyz;
+                        }
+                    } else {
+                        h = ocean_wave_height(p_m, p64, t, cam_dist, cell_eff);
+                        h_prev = h;
+                        if (camera.taa.z > 0.5) {
+                            h_prev = ocean_wave_height(p_m, p64, camera.taa.w, cam_dist, cell_eff);
+                        }
                     }
                     // Ocean disaster events (rung 2): added OUTSIDE the wave
                     // fade - a tsunami must not die at the 2-8 km wave
@@ -2114,8 +2008,8 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
                 // engine/frame_water.rs `backstop_shader_drop_m` (drawn == sampled).
                 disp = disp - (camera.light5_cone_inner.x + BACKSTOP_CLEARANCE_M);
             }
-            water_prev = vec4<f32>(world_pos.xyz + radial * disp_prev, 1.0);
-            world_pos = vec4<f32>(world_pos.xyz + radial * disp, 1.0);
+            water_prev = vec4<f32>(world_pos.xyz + radial * disp_prev + sea_side_prev, 1.0);
+            world_pos = vec4<f32>(world_pos.xyz + radial * disp + wind_off_w, 1.0);
         }
     }
     out.world_position = world_pos.xyz;

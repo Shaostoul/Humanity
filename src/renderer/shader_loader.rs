@@ -96,6 +96,7 @@ pub const PBR_PARTS: &[(&str, &str)] = &[
     ("92-clear-water.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/92-clear-water.wgsl"))),
     // Lakes, ponds and rivers (2026-12-23, engine/map_lakes.rs).
     ("93-lakes.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/93-lakes.wgsl"))),
+    ("94-sea-waves.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/94-sea-waves.wgsl"))),
     // The fullscreen ADDITIVE emission pass (aurora, 2026-09-27): light that
     // lives above the cloud deck, drawn after the composite. A pass entry
     // (`fs_emission_pass`), not a material class; see renderer::emission_pass.

@@ -79,7 +79,7 @@
       "owns": [
         "src/terrain/ocean_events.rs",
         "src/terrain/ocean_waves.rs",
-        "src/terrain/ocean_fft.rs",
+        "src/terrain/sea_waves.rs",
         "src/renderer/water.rs",
         "src/renderer/lightning.rs",
         "src/renderer/waterspout.rs",

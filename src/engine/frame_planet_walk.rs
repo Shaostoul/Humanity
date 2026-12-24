@@ -561,23 +561,10 @@ pub(crate) fn run(state: &mut EngineState) {
                         // toward the waterline exactly like the
                         // vertex displacement (drawn == sampled).
                         let depth_m = (d.radius - g).max(0.0) as f32;
-                        // FFT-ocean mode swaps in its twin
-                        // (v0.1029): same shoal damping, same
-                        // clock, same array the GPU tile drew
-                        // this frame.
-                        let wave = if let Some(fft) = state
-                            .ocean_fft
-                            .as_ref()
-                            .filter(|_| state.gui_state.prefs.settings.water_fft)
-                        {
-                            humanity_terrain::ocean_fft::wave_height_shoaled_fft_m(
-                                p, t, depth_m, fft,
-                            )
-                        } else {
-                            humanity_terrain::ocean_waves::wave_height_shoaled_m(
-                                p, t, depth_m,
-                            )
-                        }
+                        // The real waves swap in the same water the graphics
+                        // card moved this frame (engine/sea.rs).
+                        let wave = crate::engine::sea::height_at(state, p, depth_m)
+                            .unwrap_or_else(|| humanity_terrain::ocean_waves::wave_height_shoaled_m(p, t, depth_m))
                             as f64;
                         // Ocean disaster events ride the same
                         // float (ABYSSAL rung 2): the RIDE

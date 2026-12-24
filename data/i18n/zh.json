@@ -23815,8 +23815,6 @@
     "star_catalog_download_hint": "较大的星表需要下载，只有按下对应的按钮才会下载。“扩展”为 36 MB，占用约 29 MB 显存；“超高”为 241 MB，占用约 286 MB（计算值：每颗恒星在显存中占 12 字节）。",
     "star_catalog_progress": "{{tier}}：{{status}}（{{done}} / {{total}} MB）",
     "star_catalog_footer": "星表的更改在你下次进入世界时生效。",
-    "water_fft": "海浪频谱（实验性）",
-    "water_fft_hint": "用真实的海洋学波浪频谱代替手工调整的碎浪：同时有数千道波浪，用快速傅里叶变换计算。早期版本：能量相同，结构更丰富。关闭：使用现有的波浪外观。",
     "effects": "效果",
     "effects_choice": {
       "full": "完整",
@@ -49515,8 +49513,6 @@
       "star_catalog_download_hint": "9cbcb9",
       "star_catalog_progress": "74e27d",
       "star_catalog_footer": "6cf6a9",
-      "water_fft": "b95544",
-      "water_fft_hint": "cfc1a9",
       "effects": "2fdd5c",
       "effects_choice": {
         "full": "a5ff23",

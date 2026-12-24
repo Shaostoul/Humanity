@@ -116,7 +116,7 @@ it costs; "Now" is how its cost is known since this audit.
 | Star halos | yes | none | Shares (star pass), measured |
 | Star catalogue to load | yes | none | Shares (star pass), measured; memory computed |
 | Star catalogue downloads | yes | **wrong**: Ultra "~350 MB" for a 241 MB file | Download, sizes from the release record (37,412,217 and 252,662,356 bytes); memory computed (12 bytes a star: about 29 and 286 MB) |
-| Ocean wave spectrum (was "FFT ocean") | yes, jargon | none | Shares (water pass), measured |
+| Real waves (2026-12-23, in place of "Ocean wave spectrum") | yes | none | Gpu and Memory, measured; shares (water pass) |
 | Effects (2026-12-22, in place of "Rain and snow on the graphics card") | yes, each level | none | Gpu, Memory, measured |
 | Look (2026-12-22) | yes, each look | none | Gpu, measured; nothing with none chosen |
 | Outline what you can use (2026-12-22) | yes | none | Gpu, measured |

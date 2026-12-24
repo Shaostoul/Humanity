@@ -1109,6 +1109,11 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         draw_near_shade(ui, theme, state, hint);
         draw_surface_relief(ui, theme, state, hint);
         draw_clear_water(ui, theme, state, hint);
+        // Real waves (2026-12-23, engine/sea.rs): live; what is drawn and what holds a swimmer change together.
+        if widgets::toggle(ui, theme, t("graphics.real_waves"), &mut state.prefs.settings.real_waves) {
+            state.prefs.settings_dirty = true;
+        }
+        graphics_hint(ui, theme, hint, "real_waves");
         draw_lit_air(ui, theme, state, hint);
         if widgets::labeled_slider(ui, theme, t("graphics.shadow_strength"), &mut state.prefs.settings.shadow_strength, 0.0..=1.0) {
             state.prefs.settings_dirty = true;
@@ -1367,13 +1372,6 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
 
         // ── Experimental: default-off features kept for A/B and early access ──
         widgets::subsection_header(ui, theme, accent, t("graphics.section_experimental"), "");
-        // FFT ocean (v0.1029, water-fft.md increment 1). Applies live: the
-        // spectrum builds on first use; the mode flag rides the per-frame
-        // uniform so geometry and buoyancy flip together.
-        if widgets::toggle(ui, theme, t("graphics.water_fft"), &mut state.prefs.settings.water_fft) {
-            state.prefs.settings_dirty = true;
-        }
-        graphics_hint(ui, theme, hint, "water_fft");
         // Far-tree card sheet (v0.1022, default off since v0.1029): kept
         // for A/B against the upcoming impostor system.
         if widgets::toggle(ui, theme, t("graphics.far_tree_sheet"), &mut state.prefs.settings.far_tree_sheet) {

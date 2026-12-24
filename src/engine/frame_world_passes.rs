@@ -416,6 +416,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     gpu!(state).renderer.clear_water.level = state.gui_state.prefs.settings.clear_water.clone();
                 }
                 state.camera.sea = gpu!(state).renderer.clear_water.here();
+                state.camera.waves = crate::engine::sea::rows(state);
                 // What a camera blurs, off until a person turns it on (renderer/camera_blur.rs).
                 {
                     let dt = crate::engine::photo_mode::eye_dt(state);
@@ -596,8 +597,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // site of this function, which is why it is written out here rather than hoisted.
                 let inside_air = gpu!(state).renderer.water_depth_write;
                 gpu!(state).renderer.arm_clear_water(&state.camera, inside_air);
-                let (cloud_ground, ground_at, ocean_at) = (cloud_ground_params(state), ground_anchor(state), ocean_anchor256(state));
-                gpu!(state).renderer.render_celestial_onto(&state.camera, &f.celestial_objects, &f.celestial_transparent, sun_dir_f, state.anim_clock_pin.unwrap_or_else(|| state.start_time.elapsed().as_secs_f32()), cloud_ground, ground_at, ocean_at, &view);
+                let (cloud_ground, ground_at, weld) = (cloud_ground_params(state), ground_anchor(state), water_weld(state));
+                gpu!(state).renderer.render_celestial_onto(&state.camera, &f.celestial_objects, &f.celestial_transparent, sun_dir_f, state.anim_clock_pin.unwrap_or_else(|| state.start_time.elapsed().as_secs_f32()), cloud_ground, ground_at, weld, &view);
                 // Pass 1.55: how much of the Sun's disc this view can
                 // see, from the celestial depth, before the orbit lines
                 // write theirs (renderer/sun_glare.rs, step 1).
