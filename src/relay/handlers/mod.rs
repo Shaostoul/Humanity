@@ -39,6 +39,8 @@ pub mod gameplay_rules;
 mod server_books_tests;
 pub mod held;
 pub mod home_plots;
+/// A full ship and the homes of people who stay away (2026-12-24).
+pub mod homes_away;
 /// The server's owner (2026-11-20): the claim code, the handover, and the owner's protection.
 pub mod owner;
 /// An admin's role and name commands and the role picker, each refused for the owner (2026-11-20).

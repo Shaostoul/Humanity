@@ -240,6 +240,20 @@ pub(crate) fn guest_notice(plan: &WelcomeHome, arriving: bool, previous: Option<
     matches!(plan, WelcomeHome::Guest { join_afresh: false, .. } if arriving || previous != Some("guest"))
 }
 
+/// What a welcome says of a home that went to somebody else while the player was away and the ship was full
+/// (`home_went`, 2026-12-24; the words: where_you_live.rs `went_words`). A server says it once with a new home, and in
+/// every welcome until there is one, so a guest hears it when they are told that they are a guest (`told_guest`). Pure.
+pub(crate) fn home_went(welcome: &serde_json::Value, plan: &WelcomeHome, told_guest: bool) -> Option<String> {
+    let went = serde_json::from_value(welcome.get("home_went")?.clone()).ok()?;
+    let has_home = match plan {
+        WelcomeHome::Refuse { .. } => return None,
+        WelcomeHome::Guest { .. } if !told_guest => return None,
+        WelcomeHome::Guest { .. } => false,
+        WelcomeHome::Stay { .. } | WelcomeHome::Move { .. } => true,
+    };
+    Some(crate::gui::pages::where_you_live::went_words(&went, has_home))
+}
+
 /// What the game knows when a welcome arrives, besides the welcome: the server whose welcome
 /// last stood us where it holds us (`EngineState::home_arrived_on`), the server this welcome
 /// comes from, and where the camera stands (ship metres, the frame the game sends).
@@ -891,6 +905,9 @@ pub(crate) fn apply_welcome_home(state: &mut EngineState, welcome: &serde_json::
     let changes_start = matches!(&plan, WelcomeHome::Move { start: Some(_), .. });
     if let Some(plot) = memory.clone().filter(|_| !changes_start) {
         crate::engine::save_slot::set_ship_place(state, plot);
+    }
+    if let Some(sentence) = home_went(welcome, &plan, told.is_some()) {
+        state.gui_state.shell.pending_notices.push(sentence);
     }
     if let Some(sentence) = told {
         state.gui_state.shell.pending_notices.push(sentence);
@@ -3279,6 +3296,23 @@ mod tests {
         let none = guest_arrival(&serde_json::json!({ "home_full": "cottage", "home_free": { "cottage": 0 } }), &starts);
         assert!(!none.contains(" free:"), "{none}");
         assert!(none.ends_with("open to you."), "{none}");
+    }
+
+    /// WHOEVER COMES BACK AFTER A LONG TIME IS TOLD WHAT BECAME OF THEIR HOME, ONCE (2026-12-24): with a new home from
+    /// the one welcome that says it; as a guest on arriving, and not again when the connection drops and comes back.
+    #[test]
+    fn whoever_comes_back_is_told_what_became_of_their_home() {
+        let welcome = |kept: u32| serde_json::json!({ "type": "game_welcome", "home_went": { "days": 30, "kept": kept } });
+        let stay = WelcomeHome::Stay { door: None, stand_at: None };
+        let guest = WelcomeHome::Guest { door: None, stand_at: None, away: None, join_afresh: false };
+        let refuse = WelcomeHome::Refuse { sentence: String::new(), give_up_plot: false };
+        let new = home_went(&welcome(0), &stay, false).expect("told");
+        assert!(new.contains("away for more than 30 days") && new.ends_with("all your things are safe."), "{new}");
+        assert!(home_went(&welcome(2), &stay, false).unwrap().ends_with("what does not fit here is kept for you."));
+        assert!(home_went(&welcome(2), &guest, true).unwrap().contains("you get a home again as soon as one can be had"));
+        assert_eq!(home_went(&welcome(2), &guest, false), None, "a guest who was told is not told again");
+        assert_eq!(home_went(&welcome(2), &refuse, false), None);
+        assert_eq!(home_went(&serde_json::json!({ "type": "game_welcome" }), &stay, false), None);
     }
 
     /// What each welcome teaches the live save's place (`save_slot::set_ship_place`): a Move or a

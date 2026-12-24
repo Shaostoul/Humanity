@@ -1157,6 +1157,9 @@ pub async fn run_relay() {
     }
     // The month's traffic (traffic.rs).
     tokio::spawn(crate::relay::traffic::run(state.clone()));
+    // Who was here today, for the homes on the ship (handlers/homes_away.rs): the days this server was off first.
+    crate::relay::handlers::homes_away::days_pass(&state).await;
+    tokio::spawn(crate::relay::handlers::homes_away::run(state.clone()));
 
     // Periodic save: every 30 seconds, persist GameWorld to SQLite so
     // player movement / interactions / game_time survive a relay restart.

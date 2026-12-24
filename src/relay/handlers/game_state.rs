@@ -439,8 +439,8 @@ pub struct HomeAssignment {
     /// The start asked for when no plot of its kind was free and the player held none: why they
     /// are a guest. None for a player with a plot, and for a guest whose join named no ship.
     pub full: Option<String>,
-    /// For a guest: every offered start with how many plots of its kind nobody holds, in the
-    /// starts file's order. Empty for a player with a plot. Counts only: never who holds the
+    /// For a guest: every offered start with how many homes of its kind can be had now (homes_away.rs
+    /// `to_be_had`), in the starts file's order. Empty for a player with a plot. Counts only: never who holds the
     /// others (plan 3.11).
     pub free: Vec<(String, u32)>,
 }
@@ -1225,8 +1225,7 @@ impl GameWorld {
     /// plot.
     pub fn assign_home(&self, db: &crate::relay::storage::Storage, owner_key: &str, join: &JoinHome) -> HomeAssignment {
         let sp = &self.ship_plots;
-        // A server never makes a draft for developers (`Start::dev`): asked for one, it gives the default.
-        let asked = Some(self.starts.resolve(join.start.as_deref())).filter(|s| !s.dev).unwrap_or_else(|| self.starts.default_start());
+        let asked = self.start_asked(join);
         let all: Vec<&str> = sp.plots.iter().map(|p| p.id.as_str()).collect();
         let of_kind = self.plot_ids_of_kind(&asked.plot_kind);
         let owner = plot_owner_id(owner_key);
@@ -1266,7 +1265,7 @@ impl GameWorld {
             }
         };
         let start = plot.as_ref().map(|p| start_of_kind(&self.starts, &p.kind)).unwrap_or_default();
-        let free = if plot.is_none() && !all.is_empty() { self.free_by_start(db) } else { Vec::new() };
+        let free = if plot.is_none() && !all.is_empty() { super::homes_away::to_be_had(self, db) } else { Vec::new() };
         HomeAssignment { plot, spawn: [spawn.x, spawn.y, spawn.z], start, full, free }
     }
 
@@ -1276,19 +1275,10 @@ impl GameWorld {
         self.ship_plots.plots.iter().filter(|p| p.kind == kind).map(|p| p.id.as_str()).collect()
     }
 
-    /// Every OFFERED start with how many plots of its kind nobody holds on this ship, in the
-    /// starts file's order (a guest's welcome, `add_to_welcome`). A storage error counts none
-    /// free (logged): it never names who holds anything.
-    pub fn free_by_start(&self, db: &crate::relay::storage::Storage) -> Vec<(String, u32)> {
-        self.starts.offered().map(|s| (s.id.clone(), self.free_of_kind(db, &s.plot_kind))).collect()
-    }
-
-    /// How many of this ship's plots of `kind` nobody holds (0 on a storage error, logged).
-    pub fn free_of_kind(&self, db: &crate::relay::storage::Storage, kind: &str) -> u32 {
-        db.free_of(&self.ship_plots.ship_id, &self.plot_ids_of_kind(kind)).unwrap_or_else(|e| {
-            tracing::warn!("Game: could not count the free {kind} plots: {e}");
-            0
-        })
+    /// The start a join asks for. A server never makes a draft for developers (`Start::dev`): asked for one, it gives
+    /// the default.
+    pub fn start_asked(&self, join: &JoinHome) -> &humanity_ship::starts::Start {
+        Some(self.starts.resolve(join.start.as_deref())).filter(|s| !s.dev).unwrap_or_else(|| self.starts.default_start())
     }
 
     /// Give back the plot the player with `owner_key` holds on this ship (the record only;

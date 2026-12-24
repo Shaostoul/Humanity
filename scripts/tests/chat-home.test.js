@@ -139,19 +139,21 @@ const FIXTURE_RON = `(
 const MADE_UP = startsOf(FIXTURE_RON);
 const madeUp = (id) => MADE_UP.find((s) => s.id === id);
 
-// Answers, shaped as serde writes HomeAnswer::to_message: `why_not`, `chose`, `refused` and
-// `message` only when they say something.
+// Answers, shaped as serde writes HomeAnswer::to_message: `why_not`, `chose`, `refused`,
+// `message`, `away_days` and `went` only when they say something.
 function offer(s, free) {
   const o = { id: s.id, name: s.name, sentence: s.sentence, offered: s.offered };
   if (!s.offered && s.why) o.why_not = s.why;
   o.free = free;
   return o;
 }
-function answer({ plot = null, starts = [], chose = false, refused = null, message = "" } = {}) {
+function answer({ plot = null, starts = [], chose = false, refused = null, message = "", away_days = 0, went = null } = {}) {
   const a = { type: HOME_ANSWER, plot, starts };
   if (chose) a.chose = true;
   if (refused) a.refused = refused;
   if (message) a.message = message;
+  if (away_days) a.away_days = away_days;
+  if (went) a.went = went;
   return a;
 }
 const held = (id, kind, start) => ({ id, kind, start: start || kind });
@@ -264,12 +266,13 @@ function rowLines(page, row) { return page.dom.all(row).map((n) => n._text).filt
 // read and shown" (no "Where you live here" line; every test that reads an answer failed with it).
 test("the wire is starts.rs's: ask, choose and read the answer by its own names", () => {
   // The answers here carry exactly the Rust fields, the optional ones only when they say something.
-  const a = answer({ plot: held("c2", "cabin"), starts: offersOf({ cabin: 15 }), chose: true, refused: "full", message: "x" });
+  const a = answer({ plot: held("c2", "cabin"), starts: offersOf({ cabin: 15 }), chose: true, refused: "full", message: "x", away_days: 30, went: { days: 30, kept: 2 } });
   assert.deepEqual(Object.keys(a).filter((k) => k !== "type").sort(), Object.keys(FIELDS.HomeAnswer).sort(), "the answer's fields are HomeAnswer's");
+  assert.deepEqual(Object.keys(a.went).sort(), Object.keys(rustFields("HomeWent")).sort(), "what became of a home is HomeWent's");
   assert.deepEqual(Object.keys(a.plot).sort(), Object.keys(FIELDS.HeldHome).sort(), "the held home's are HeldHome's");
   const notOffered = a.starts.find((s) => !s.offered);
   assert.deepEqual(Object.keys(notOffered).sort(), Object.keys(FIELDS.StartOffer).sort(), "a start's are StartOffer's");
-  for (const [k, f] of Object.entries(FIELDS.HomeAnswer)) assert.equal(f.optional, ["chose", "refused", "message"].includes(k), `${k} is left out when empty: ${f.optional}`);
+  for (const [k, f] of Object.entries(FIELDS.HomeAnswer)) assert.equal(f.optional, ["chose", "refused", "message", "away_days", "went"].includes(k), `${k} is left out when empty: ${f.optional}`);
   assert.deepEqual(MADE_UP.map((s) => [s.id, s.offered]), [["cabin", true], ["apartment", false], ["homestead", true]], "the made-up server's starts read by the reader that reads data/homes/starts.ron");
   assert.deepEqual(REFUSALS, ["holds_one", "full", "not_offered", "no_ship", "again"]);
 
@@ -282,6 +285,23 @@ test("the wire is starts.rs's: ask, choose and read the answer by its own names"
   page.answer(answer({ plot: held("c2", "cabin"), starts: offersOf({ cabin: 14 }) }));
   assert.ok(page.lines().includes("Where you live here: a Cabin, c2."), "an answer of starts.rs's type is read and shown");
   assert.equal(page.status(), "", "and the asking line goes");
+});
+
+// ── 0a. Homes of people who stay away ──────────────────────────────────────
+
+// 2026-12-24, question 19 of ship-homes-and-logistics.md. The sentences are the desktop's own (where_you_live.rs
+// `went_words`, by the same keys), the number the server's.
+test("how long a home is kept, and what became of one, are said as the server says them", () => {
+  const page = loadPage();
+  const said = (a) => { page.answer(answer(a)); return page.text(); };
+  const starts = offersOf({ cabin: 1 });
+  assert.ok(said({ starts, away_days: 30 }).includes("the home of somebody away for more than 30 days goes to somebody without one"));
+  assert.ok(!said({ starts }).includes("away for more than"), "a server that keeps every home for good says nothing of it");
+  assert.match(said({ starts, away_days: 30, went: { days: 45, kept: 3 } }), /You were away for more than 45 days.*Your things are safe and kept for you/);
+  const plot = held("c2", "cabin");
+  assert.match(said({ plot, starts, went: { days: 30, kept: 0 } }), /This home is yours now, and all your things are safe\.\n/);
+  assert.match(said({ plot, starts, went: { days: 30, kept: 2 } }), /what does not fit here is kept for you\./);
+  assert.ok(!said({ plot, starts, went: { days: "<b>9</b>", kept: 0 } }).includes("<b>"), "a number or nothing");
 });
 
 // ── 0b. The repo's own starts ──────────────────────────────────────────────

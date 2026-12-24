@@ -2823,7 +2823,7 @@ pub async fn handle_game_join(
 
     // A join naming ANOTHER ship, or naming one when this relay has none, is refused before
     // anything is spawned (home_plots.rs).
-    let join_home = crate::relay::handlers::game_state::JoinHome::from_join(raw);
+    let mut join_home = crate::relay::handlers::game_state::JoinHome::from_join(raw);
     if crate::relay::handlers::home_plots::refused_join(state, my_key, &join_home).await {
         return;
     }
@@ -2836,8 +2836,11 @@ pub async fn handle_game_join(
     }
     // Their home on the ship (increment 1b): for a join naming this ship, the plot they hold,
     // else the first free one; else a guest spot in the Commons; at their own door
-    // (game_state.rs JoinHome). Asked on a rejoin too, so every welcome names it.
+    // (game_state.rs JoinHome). Asked on a rejoin too, so every welcome names it. On a full ship a home whose holder
+    // stays away goes to them, and whoever comes back finds their things again (homes_away.rs).
+    super::homes_away::before_join(state, &mut world, my_key, &mut join_home);
     let home = world.assign_home(&state.db, my_key, &join_home);
+    let went = super::homes_away::settle(state, &mut world, my_key, home.plot.as_ref().map(|p| p.id.as_str()));
 
     // A join for an ALREADY-PRESENT player is a RESYNC, not an error (v0.779).
     // The native client re-sends game_join after a local menu round-trip (it
@@ -2994,6 +2997,9 @@ pub async fn handle_game_join(
         "attack": super::attacks::welcome_field(state).await, // the attack on the ship, if one is under way, and what the last one broke (2026-12-23)
     });
     home.add_to_welcome(&mut welcome); // a guest: which kind was full, how many of each are free (increment 6, game_state.rs)
+    if let Some(went) = went {
+        welcome["home_went"] = serde_json::json!(went); // their old home went to somebody else while they were away (2026-12-24)
+    }
     if let Some(q) = current_quest {
         welcome["current_quest"] = q;
     }

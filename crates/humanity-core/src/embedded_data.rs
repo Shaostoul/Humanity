@@ -160,6 +160,8 @@ pub const GAMEPLAY_LEVELS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_
 pub const WORLD_LINE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/server/world_line.ron"));
 /// How much a server may send in a month and how it makes that last (2026-12-23; src/relay/traffic.rs).
 pub const TRAFFIC_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/server/traffic.ron"));
+/// How long a home on the ship is kept for somebody who stays away (2026-12-24; src/relay/handlers/homes_away.rs).
+pub const HOMES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/server/homes.ron"));
 /// The Wallet's coin checker (humanity-protocol, coin_facts.rs): the launch sites and trading pools it
 /// knows by name, who here earns from a coin, and the coin it opens on.
 pub const COINS_KNOWN_PROGRAMS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/coins/known_programs.json"));
@@ -601,6 +603,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "gameplay/levels.json" => Some(GAMEPLAY_LEVELS_JSON),
         "server/world_line.ron" => Some(WORLD_LINE_RON),
         "server/traffic.ron" => Some(TRAFFIC_RON),
+        "server/homes.ron" => Some(HOMES_RON),
         "coins/known_programs.json" => Some(COINS_KNOWN_PROGRAMS_JSON),
         "gui/dm_preview.json" => Some(DM_PREVIEW_JSON),
         "calendar/event_form.json" => Some(CALENDAR_EVENT_FORM_JSON),
@@ -1493,6 +1496,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "coins/known_programs.json",
     "server/world_line.ron",
     "server/traffic.ron",
+    "server/homes.ron",
 ];
 
 #[cfg(test)]
