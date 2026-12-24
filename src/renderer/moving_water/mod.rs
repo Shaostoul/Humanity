@@ -318,6 +318,7 @@ impl Renderer {
     /// Get ready for this frame. Whether moving water will want the picture of distances (view_distance.rs).
     pub(super) fn moving_water_wanted(&mut self, camera: &Camera) -> bool {
         let flat = camera.projection_matrix().w_axis.w > 0.5; // orthographic: a drawing, not an eye
+        let (scene_format, depth_format) = (self.scene_format(), self.depth_texture.format());
         let w = &mut self.moving_water;
         if flat || !w.near(camera.drawn_from()) {
             // Nobody near: give the memory back, all but what was slow to make.
@@ -329,12 +330,17 @@ impl Renderer {
             w.rooms.clear();
         } else if let (Some(m), None) = (&w.made, &w.room_kit) {
             // The first room that comes near: what it needs besides.
-            let (device, balls) = (self.device.clone(), m.kit.balls());
             let rx = w.making_room.get_or_insert_with(|| {
+                let (device, shared) = (self.device.clone(), m.kit.shared());
+                let (camera, textures) = (self.pipeline.camera_bind_group_layout.clone(), self.pipeline.texture_bind_group_layout.clone());
                 let (tx, rx) = std::sync::mpsc::channel();
                 std::thread::Builder::new()
                     .name("water-room".into())
-                    .spawn(move || drop(tx.send(draw::RoomKit::new(&device, &balls))))
+                    .spawn(move || {
+                        let into = draw::Into { scene_format, depth_format, camera: &camera, textures: &textures };
+                        let look = draw::look_source(&super::shader_loader::boot_pbr_source(), None);
+                        drop(tx.send(draw::RoomKit::new(&device, &look, &into, &shared)));
+                    })
                     .expect("a thread for the room's shaders");
                 rx
             });
@@ -355,7 +361,6 @@ impl Renderer {
         let (tx, rx) = std::sync::mpsc::channel();
         w.making = Some(rx);
         let (device, queue) = (self.device.clone(), self.queue.clone());
-        let (scene_format, depth_format) = (self.scene_format(), self.depth_texture.format());
         let (camera, textures) = (self.pipeline.camera_bind_group_layout.clone(), self.pipeline.texture_bind_group_layout.clone());
         std::thread::Builder::new()
             .name("moving-water".into())

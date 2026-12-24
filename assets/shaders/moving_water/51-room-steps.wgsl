@@ -33,7 +33,7 @@ struct Free {
 @group(0) @binding(5) var<storage, read_write> press: array<vec2<f32>>;
 @group(0) @binding(6) var<storage, read_write> wet: Wet;
 @group(0) @binding(7) var<storage, read_write> spare: Free;
-// How full each cell is, evened out, and how white
+// How full each cell is, evened out, and how much of that is white
 @group(1) @binding(0) var full_out: texture_storage_3d<rgba16float, write>;
 @group(1) @binding(1) var full: texture_3d<f32>;
 @group(1) @binding(2) var full_smooth: sampler;
@@ -190,7 +190,7 @@ fn cs_faces(@builtin(global_invocation_id) id: vec3<u32>) {
     before[id.x] = vec4<f32>(v, f32(atomicLoad(&sums[8u * id.x + 6u])) / (FIXED * room.step.w));
 }
 
-// How full every cell is, evened out over those round it (1 2 1 each way, as if the walls were mirrors), and how white.
+// How full every cell is, evened out over those round it (1 2 1 each way, as if the walls were mirrors), and how much of it is white.
 @compute @workgroup_size(4, 4, 4)
 fn cs_full(@builtin(global_invocation_id) id: vec3<u32>) {
     let c = vec3<i32>(id);
@@ -198,7 +198,6 @@ fn cs_full(@builtin(global_invocation_id) id: vec3<u32>) {
     if (any(c >= n)) { return; }
     var sum = 0.0;
     var white = 0.0;
-    var many = 0.0;
     for (var z = -1; z <= 1; z = z + 1) {
         for (var y = -1; y <= 1; y = y + 1) {
             for (var x = -1; x <= 1; x = x + 1) {
@@ -207,11 +206,10 @@ fn cs_full(@builtin(global_invocation_id) id: vec3<u32>) {
                 sum = sum + before[o].w * share;
                 let bits = atomicLoad(&sums[8u * o + 7u]);
                 white = white + share * f32(bits >> 12u) / 255.0;
-                many = many + share * f32(bits & 4095);
             }
         }
     }
-    textureStore(full_out, c, vec4<f32>(sum / 64.0, white / max(many, 1.0), 0.0, 0.0));
+    textureStore(full_out, c, vec4<f32>(sum / 64.0, white / (64.0 * room.step.w), 0.0, 0.0));
 }
 
 fn full_at(g: vec3<f32>) -> f32 {
@@ -386,9 +384,10 @@ fn cs_go(@builtin(global_invocation_id) id: vec3<u32>) {
         p = select(p, select(hi, lo, (p - lo) < (hi - p)), near);
         v = select(v, vec3<f32>(0.0), near);
     }
-    // Water that is torn apart fast takes in air, and is white till that has gone.
-    let round_it = full_at(p / h);
-    let torn = smoothstep(0.25, 0.65, 1.0 - round_it) * smoothstep(1.5, 4.0, length(v));
-    let white = min(d.goes.w * exp(-dt / 1.1) + 6.0 * dt * torn, 1.0);
+    // Where water runs into water that goes another way, near the open air, it takes some of that in, and is white till the
+    // bubbles are out.
+    let open = smoothstep(0.1, 0.45, 1.0 - full_at(p / h));
+    let clash = smoothstep(0.7, 3.0, length((own - f.was) * f.known));
+    let white = min(d.goes.w * exp(-dt / 0.8) + 9.0 * dt * open * clash, 1.0);
     drops[id.x] = Drop(vec4<f32>(p, 1.0), vec4<f32>(v, white));
 }

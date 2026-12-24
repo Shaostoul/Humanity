@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2507 Rust files (1,131,316 lines) under `src/` and `crates/*/src/`; 245 JavaScript files (146,023 lines) under `web/`.
+2507 Rust files (1,131,351 lines) under `src/` and `crates/*/src/`; 245 JavaScript files (146,023 lines) under `web/`.
 
 ## Folders
 
@@ -2366,13 +2366,13 @@
 ## src/renderer/moving_water/
 
 - `basin.rs` (518): WHERE WATER WOULD STAND round a point (2026-12-24, docs/design/water-effects.md, section 5): the Pool tool's own eye. Main items: Edge, Basin.
-- `draw.rs` (648): THE PASSES OF MOVING WATER (2026-12-24, docs/design/water-effects.md, section 3).
+- `draw.rs` (670): THE PASSES OF MOVING WATER (2026-12-24, docs/design/water-effects.md, section 3).
 - `flight.rs` (134): How a thing thrown in a turning ring flies (2026-12-24, docs/design/water-effects.md). Main items: Fall.
 - `fountain.rs` (562): What a fountain is made of (`data/water/fountains.ron`) and what of it plays when (2026-12-24, docs/design/water-effects.md). Main items: PoolDef, Found, Spout, Wets, Setup, Made, Look, Fountains (+4 more).
-- `mod.rs` (557): MOVING WATER (2026-12-24, docs/design/water-effects.md): fountains, splashes and the pools they fall into. Main items: Source, Fountain, Hall, MovingWater.
+- `mod.rs` (562): MOVING WATER (2026-12-24, docs/design/water-effects.md): fountains, splashes and the pools they fall into. Main items: Source, Fountain, Hall, MovingWater.
 - `pieces.rs` (155): The stored pieces of moving water (`data/water/pieces/*.water`): splashes and stretches of a jet that were worked out once in full by scripts/bake-water.js. Main items: Piece, Pieces, DIR, BIT.
 - `pool.rs` (345): THE POOL on the graphics card (2026-12-24, docs/design/water-effects.md, section 2): the grid it stands on, cut from its outline, and the steps assets/shaders/moving_water/10-pool.wgsl takes over it.
-- `room.rs` (597): A ROOM WITH WATER IN IT, worked out as it happens (2026-12-24, docs/design/water-effects.md, section 6; the numbers are in `data/water/flood.ron`): it hangs in lumps without weight, falls and slosh... Main items: Lump, Pipe, Turn, Drain, Def, Now, ball_m, FILE.
+- `room.rs` (598): A ROOM WITH WATER IN IT, worked out as it happens (2026-12-24, docs/design/water-effects.md, section 6; the numbers are in `data/water/flood.ron`): it hangs in lumps without weight, falls and slosh... Main items: Lump, Pipe, Turn, Drain, Def, Now, ball_m, FILE.
 - tests: `fountain_tests.rs`, `pool_tests.rs`, `room_tests.rs`, `tests.rs`
 
 ## src/renderer/shader_loader/

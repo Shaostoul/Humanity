@@ -15,6 +15,7 @@ pub(super) const ROOM: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "
 pub(super) const STEPS: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/moving_water/51-room-steps.wgsl"));
 pub(super) const SHOWN: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/moving_water/52-room-shown.wgsl"));
 pub(super) const SEEN: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/moving_water/53-room-seen.wgsl"));
+pub(super) const ROOM_LOOK: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/moving_water/54-room-look.wgsl"));
 
 /// The file, under the data folder.
 pub const FILE: &str = "water/flood.ron";
@@ -231,7 +232,7 @@ pub(super) struct Kit {
     go: wgpu::ComputePipeline,
     shown_layout: wgpu::BindGroupLayout,
     pub shown: wgpu::ComputePipeline,
-    /// Group 1 of the two draws that look for the surface.
+    /// Group 1 of the two draws that look for the surface, and group 2 of the look.
     pub seen_layout: wgpu::BindGroupLayout,
     smooth: wgpu::Sampler,
 }
@@ -483,7 +484,7 @@ impl Room {
             pipe_at: Vec3::from(d.pipe.at).extend(d.pipe.wide_m).to_array(),
             pipe_goes: way.extend(d.pipe.speed_m_s).to_array(),
             drain: [d.drain.at.0, d.drain.at.1, d.drain.wide_m, f32::from(u8::from(now.drain))],
-            show: [ball_m(h, d.bits), d.white, 6.0, 0.0],
+            show: [ball_m(h, d.bits), d.white, 8.0, 5.0],
             more: [comes, self.n.wrapping_mul(100_003), 0, 0],
             boxes: [[0; 4]; 2 * BOXES],
         }
@@ -573,7 +574,7 @@ impl Room {
         pass.dispatch_workgroups(d.most.div_ceil(64), 1, 1);
     }
 
-    /// Group 1 of the two draws that look for its surface.
+    /// Group 1 of the two draws that look for its surface, and group 2 of the look.
     pub(super) fn seen(&self, device: &wgpu::Device, kit: &Kit) -> wgpu::BindGroup {
         device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("water_room_seen"),

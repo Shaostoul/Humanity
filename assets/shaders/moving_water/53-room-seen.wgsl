@@ -6,9 +6,6 @@
 @group(1) @binding(2) var room_full: texture_3d<f32>;
 @group(1) @binding(3) var room_smooth: sampler;
 
-// The water stands where a cell is half full.
-const SURFACE: f32 = 0.5;
-
 struct Line {
     // Where it starts, in cells, and how many it goes for each metre ahead of the eye
     start: vec3<f32>,
@@ -45,29 +42,36 @@ fn room_at(l: Line, z: f32) -> vec4<f32> {
     return textureSampleLevel(room_full, room_smooth, (l.start + l.way * z) / vec3<f32>(room.cells.xyz), 0.0);
 }
 
+// How full it is there: a quick look, and a smooth one where that may matter.
+fn room_full_on(l: Line, z: f32) -> f32 {
+    let quick = room_at(l, z).r;
+    if (quick < 0.6 * ROOM_SURFACE || quick > 1.7 * ROOM_SURFACE) { return quick; }
+    return room_smoothed(room_full, room_smooth, l.start + l.way * z, vec3<f32>(room.cells.xyz)).x;
+}
+
 @fragment
 fn fs_room_near(@builtin(position) pos: vec4<f32>) -> Near {
     let l = line_through(pos.xy, vec2<f32>(textureDimensions(scene_far)), textureLoad(scene_far, vec2<i32>(pos.xy), 0).r);
     if (l.near >= l.far) { discard; }
     let stride = 0.9 / length(l.way);
     var z = l.near;
-    var was = room_at(l, z).r;
+    var was = room_full_on(l, z);
     // Behind the glass at once, or some way in.
-    if (was < SURFACE) {
+    if (was < ROOM_SURFACE) {
         var met = false;
         for (var i = 0; i < 320; i = i + 1) {
             let on = min(z + stride, l.far);
-            let now = room_at(l, on).r;
-            if (now >= SURFACE) {
+            let now = room_full_on(l, on);
+            if (now >= ROOM_SURFACE) {
                 // Between the two, twice nearer.
                 var lo = vec2<f32>(z, was);
                 var hi = vec2<f32>(on, now);
                 for (var k = 0; k < 2; k = k + 1) {
-                    let mid = mix(lo.x, hi.x, clamp((SURFACE - lo.y) / (hi.y - lo.y), 0.05, 0.95));
-                    let full = room_at(l, mid).r;
-                    if (full >= SURFACE) { hi = vec2<f32>(mid, full); } else { lo = vec2<f32>(mid, full); }
+                    let mid = mix(lo.x, hi.x, clamp((ROOM_SURFACE - lo.y) / (hi.y - lo.y), 0.05, 0.95));
+                    let full = room_full_on(l, mid);
+                    if (full >= ROOM_SURFACE) { hi = vec2<f32>(mid, full); } else { lo = vec2<f32>(mid, full); }
                 }
-                z = mix(lo.x, hi.x, clamp((SURFACE - lo.y) / (hi.y - lo.y), 0.0, 1.0));
+                z = mix(lo.x, hi.x, clamp((ROOM_SURFACE - lo.y) / (hi.y - lo.y), 0.0, 1.0));
                 met = true;
                 break;
             }
@@ -91,11 +95,13 @@ fn fs_room_much(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     if (l.near >= l.far) { discard; }
     let stride = 1.5 / length(l.way);
     var much = vec2<f32>(0.0);
-    var z = l.near + 0.5 * stride;
+    var z = l.near;
     for (var i = 0; i < 200 && z < l.far; i = i + 1) {
-        let t = room_at(l, z);
-        let part = clamp(2.0 * t.r - 0.5, 0.0, 1.0);
-        much = much + vec2<f32>(part, part * t.g);
+        // The last one as short as it is, or the glass would show bands.
+        let long = min(stride, l.far - z);
+        let t = room_at(l, z + 0.5 * long);
+        let part = clamp((t.r - 0.17) * 2.0, 0.0, 1.0);
+        much = much + vec2<f32>(part, part * t.g) * (long / stride);
         z = z + stride;
     }
     much = much * stride * l.long;

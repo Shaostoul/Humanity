@@ -255,7 +255,7 @@ fn snapshot_flood() {
     let Some(studio) = Studio::open("pictures of the flood") else { return };
     let gpu = &studio.gpu;
     println!("flood: drawn by {}", gpu.describe());
-    let kit = draw::RoomKit::new(&gpu.device, &studio.kit.balls());
+    let kit = studio.room_kit();
     // A little coarser than the game's: a processor draws this.
     let def = Def { cell_m: 0.07, ..shipped() };
     let mut now = turning(&def, 0.0);
@@ -271,14 +271,14 @@ fn snapshot_flood() {
     let grows = full / def.spin_up_s;
     let scenes = [
         ("hangs", 0.8, 0.0, false, across),
-        ("begins_to_fall", 1.5, grows, false, across),
-        ("leans", 2.0, grows, false, across),
-        ("sloshes", 3.0, grows, false, near),
-        ("at_full_turn", 7.5, grows, false, across),
-        ("calm", 6.0, 0.0, false, near),
+        ("begins_to_fall", 1.0, grows, false, across),
+        ("leans", 1.5, grows, false, across),
+        ("sloshes", 9.5, grows, false, near),
+        ("at_full_turn", def.spin_up_s - 12.0, grows, false, across),
+        ("calm", 9.0, 0.0, false, near),
         ("a_pipe_bursts", 1.2, 0.0, true, across),
         ("close_to_the_pipe", 0.4, 0.0, true, near),
-        ("the_spin_stops", 1.5, -grows * 4.0, false, across),
+        ("the_spin_stops", 6.0, -grows, false, across),
     ];
     let one = 1.0 / def.steps_a_second;
     for (n, (name, seconds, grows, pipe, view)) in scenes.into_iter().enumerate() {

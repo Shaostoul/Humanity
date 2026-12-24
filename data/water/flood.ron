@@ -30,11 +30,12 @@
     // How much of its own speed each bit keeps from one step to the next, 0 to 1. Less makes it thick, like oil.
     lively: 0.965,
     // How white water is that was torn apart in the air, a metre of it.
-    white: 26.0,
+    white: 20.0,
 
     // THE TURNING. How long the ring takes from rest to its full turn, seconds, when the dial says 1. A real one would take
-    // days. The quicker, the steeper the water stands against the wall that comes toward it.
-    spin_up_s: 14.0,
+    // days. The quicker, the steeper the water stands against the wall that comes toward it: in 15 seconds that wall pushes
+    // it as hard as the floor will in the end, in 30 half as hard.
+    spin_up_s: 30.0,
     // How far below the axis the floor is where no ring is near, metres.
     floor_radius_m: 2286.0,
 
@@ -46,8 +47,8 @@
     // What the ring does by itself until somebody changes something, over and over: for how long, seconds, and how much
     // things are to weigh, 0 to 1 of what they do on Earth.
     by_itself: [
-        (for_s: 9.0, weight: 0.0),
-        (for_s: 34.0, weight: 1.0),
-        (for_s: 12.0, weight: 0.0),
+        (for_s: 8.0, weight: 0.0),
+        (for_s: 50.0, weight: 1.0),
+        (for_s: 40.0, weight: 0.0),
     ],
 )

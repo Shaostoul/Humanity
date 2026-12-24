@@ -40,6 +40,7 @@ fn the_shaders_validate_as_the_game_puts_them_together() {
         ("its skin", [WATER, SKIN].concat()),
         ("the look", look_source(crate::renderer::shader_loader::assembled_pbr_source(), None)),
         ("the look in the test's place", look_source(&surface(), Some(PLAIN_PLACE))),
+        ("a room's look", draw::room_look_source(&look_source(crate::renderer::shader_loader::assembled_pbr_source(), None))),
     ] {
         let module = wgpu::naga::front::wgsl::parse_str(&src).unwrap_or_else(|e| panic!("{name}: {}", e.emit_to_string(&src)));
         wgpu::naga::valid::Validator::new(wgpu::naga::valid::ValidationFlags::all(), wgpu::naga::valid::Capabilities::all())
@@ -249,6 +250,12 @@ const DEPTH_FILL: &str = "
 ";
 
 impl Studio {
+    /// What a room's water needs besides.
+    pub fn room_kit(&self) -> draw::RoomKit {
+        let into = Into { scene_format: scene_target::SCENE_FORMAT, depth_format: wgpu::TextureFormat::Depth32Float, camera: &self.camera_layout, textures: &self.texture_layout };
+        draw::RoomKit::new(&self.gpu.device, &look_source(&surface(), Some(PLAIN_PLACE)), &into, &self.kit.shared())
+    }
+
     pub fn open(name: &'static str) -> Option<Self> {
         let gpu = test_gpu::open(Ask::new(name))?;
         let device = &gpu.device;

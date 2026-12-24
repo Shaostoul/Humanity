@@ -6,7 +6,7 @@
 //! 4. a copy of that, and the skin drawn over it, and the lone drops.
 //!
 //! A room with water in it (room.rs) is drawn the same way: its bits stand for the thrown ones, and its surface is looked for
-//! into the same skin (53-room-seen.wgsl).
+//! into the same skin (53-room-seen.wgsl), and it has a look of its own (54-room-look.wgsl).
 //!
 //! With no water in the air, 3 is all. Every pass keeps to the part of the picture the fountain can reach.
 
@@ -31,8 +31,8 @@ const PLACE: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/sh
 pub(super) const PIECES: usize = 256;
 pub(super) const LAMPS: usize = 8;
 /// Room for the bits in the air: of the skin, and lone drops.
-const SKINS: u32 = 160_000;
-const DROPS: u32 = 100_000;
+const SKINS: u32 = 200_000;
+const DROPS: u32 = 200_000;
 const BIT_BYTES: u64 = 32;
 /// How far off, how thick and how white: the pictures the skin is worked out in.
 const FAR: wgpu::TextureFormat = wgpu::TextureFormat::R32Float;
@@ -233,16 +233,34 @@ pub(super) struct RoomKit {
     pub steps: room::Kit,
     near: wgpu::RenderPipeline,
     much: wgpu::RenderPipeline,
+    skin: wgpu::RenderPipeline,
+}
+
+/// Of `Kit`, what `RoomKit` is made with: group 0 of what makes the skin, and group 1 of the look.
+#[derive(Clone)]
+pub(super) struct Shared {
+    balls: wgpu::BindGroupLayout,
+    look: wgpu::BindGroupLayout,
+}
+
+/// The look's source with a room's on top.
+pub(super) fn room_look_source(look: &str) -> String {
+    format!("{look}\n{}\n{}", room::ROOM, room::ROOM_LOOK)
 }
 
 impl RoomKit {
-    /// `balls`: `Kit::balls`. Slow, as that is.
-    pub(super) fn new(device: &wgpu::Device, balls: &wgpu::BindGroupLayout) -> Self {
+    /// Slow, as `Kit::new` is, and made with the same `look` and `into`.
+    pub(super) fn new(device: &wgpu::Device, look: &str, into: &Into<'_>, shared: &Shared) -> Self {
         let steps = room::Kit::new(device, WATER);
         let source = format!("{WATER}\n{}\n{SKIN}\n{}", room::ROOM, room::SEEN);
-        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("water_room_seen"), source: wgpu::ShaderSource::Wgsl(source.into()) });
-        let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some("water_room_seen"), bind_group_layouts: &[Some(balls), Some(&steps.seen_layout)], immediate_size: 0 });
+        let module = |label, source: String| device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some(label), source: wgpu::ShaderSource::Wgsl(source.into()) });
+        let pipes = |label, groups: &[Option<&wgpu::BindGroupLayout>]| device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some(label), bind_group_layouts: groups, immediate_size: 0 });
+        let layout = pipes("water_room_seen", &[Some(&shared.balls), Some(&steps.seen_layout)]);
+        let looks = pipes("water_room_look", &[Some(into.camera), Some(&shared.look), Some(&steps.seen_layout), Some(into.textures)]);
+        let (module, look) = (module("water_room_seen", source), module("water_room_look", room_look_source(look)));
+        let scene = taa::scene_targets(into.scene_format, wgpu::BlendState::REPLACE, true);
         Self {
+            skin: pipe(device, "water_room_look", &looks, &look, "vs_whole", "fs_skin_room", false, &scene, Some((into.depth_format, true))),
             near: pipe(device, "water_room_near", &layout, &module, "vs_all", "fs_room_near", false, &[plain(FAR, None)], Some((DEPTH, true))),
             much: pipe(device, "water_room_much", &layout, &module, "vs_all", "fs_room_much", false, &[plain(MUCH, adds())], None),
             steps,
@@ -251,9 +269,8 @@ impl RoomKit {
 }
 
 impl Kit {
-    /// Group 0 of what makes the skin, for `RoomKit`.
-    pub(super) fn balls(&self) -> wgpu::BindGroupLayout {
-        self.ball_layout.clone()
+    pub(super) fn shared(&self) -> Shared {
+        Shared { balls: self.ball_layout.clone(), look: self.look_layout.clone() }
     }
 
     /// Slow (some seconds): on a thread of its own. `look`: `look_source`.
@@ -508,6 +525,7 @@ pub(super) fn draw(device: &wgpu::Device, queue: &wgpu::Queue, encoder: &mut wgp
     let [x, y, w, h] = s.part;
     let thrown = !pieces.is_empty() || s.room.is_some();
     let none = LoadOp::Clear(wgpu::Color::TRANSPARENT);
+    let room = s.room.as_ref().map(|r| (r.kit, r.room.seen(device, &r.kit.steps)));
     if thrown {
         queue.write_buffer(&s.blocks.pieces, 0, bytemuck::cast_slice(&pieces));
         queue.write_buffer(&bits.told, 0, bytemuck::cast_slice(&[4u32, 0, 0, 0, 4, 0, 0, 0]));
@@ -534,7 +552,6 @@ pub(super) fn draw(device: &wgpu::Device, queue: &wgpu::Queue, encoder: &mut wgp
                 pass.dispatch_workgroups(groups, 1, 1);
             }
         }
-        let room = s.room.as_ref().map(|r| (r.kit, r.room.seen(device, &r.kit.steps)));
         let balls = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("water_skin"),
             layout: &kit.ball_layout,
@@ -638,7 +655,12 @@ pub(super) fn draw(device: &wgpu::Device, queue: &wgpu::Queue, encoder: &mut wgp
     }
     if thrown {
         over("water_look_thrown", &|pass| {
-            pass.set_pipeline(&kit.skin);
+            if let Some((r, seen)) = &room {
+                pass.set_pipeline(&r.skin);
+                pass.set_bind_group(2, seen, &[]);
+            } else {
+                pass.set_pipeline(&kit.skin);
+            }
             pass.draw(0..3, 0..1);
             pass.set_pipeline(&kit.drops);
             pass.draw_indirect(&bits.told, 16);
