@@ -91,6 +91,7 @@ use humanity_systems::persistence::ShipPlace;
 use humanity_ship::ship_structure::{HomeBerth, ShipStructure};
 use humanity_ship::starts::Starts;
 use glam::Vec3;
+use humanity_core::round_the_ring::apart;
 
 /// The sentence a player reads when the server's ship is not theirs (one copy, shared with
 /// the relay, which refuses such a join with it).
@@ -438,7 +439,7 @@ pub(crate) fn plan_welcome(ship: Option<&ShipStructure>, welcome: &serde_json::V
     // there.
     let held = relay_holds_us(welcome);
     let rejoin = welcome.get("rejoin").and_then(|r| r.as_bool()).unwrap_or(false);
-    let stand = stand_where_held(is_arrival(ctx.arrived_on, ctx.server), rejoin, held.map(|h| h.distance(ctx.camera)));
+    let stand = stand_where_held(is_arrival(ctx.arrived_on, ctx.server), rejoin, held.map(|h| apart(h, ctx.camera, ship.round_m()).length()));
     let stand_at = |door: Option<Vec3>| if stand { held.or(door) } else { None };
     let Some(hp) = welcome.get("home_plot").filter(|v| !v.is_null()) else {
         let door = ship.guest_spawn();
@@ -552,7 +553,7 @@ pub(crate) fn guest_stand(ship: &ShipStructure, held: Option<Vec3>, door: Option
         return (wanted, false);
     }
     match held.filter(|h| !on_plot_ground(ship, *h)).or(door) {
-        Some(at) => (Some(at), held.is_some_and(|h| h.distance(at) > FAR_FROM_HELD_M)),
+        Some(at) => (Some(at), held.is_some_and(|h| apart(h, at, ship.round_m()).length() > FAR_FROM_HELD_M)),
         // No Commons, and the relay holds us on a plot: nowhere better to stand.
         None => (wanted, false),
     }
