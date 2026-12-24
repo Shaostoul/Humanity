@@ -929,8 +929,9 @@ mod tests {
 
     /// MORE COLUMNS, MORE HOMES, THE NEAREST FIRST (2026-12-23, ship-generator.md section 11, F4). Each column opened adds its
     /// homes and leaves every other's name and place as they were; homes are given out from the town square outward, so
-    /// with twelve columns open the first hundred stand within 350 m of it. What each number of columns costs a game to
-    /// make is said, not held to a figure: the ship itself, its own meshes, its walls and its rooms.
+    /// with twelve columns open the first hundred stand within 350 m of it. What each number of columns costs a game is
+    /// said, not held to a figure: the time to make the ship, its own meshes (their bytes are its share of video memory:
+    /// the dozen homes that stand and the ring's copies are as many whatever is open), its walls, doors and rooms.
     #[test]
     fn a_column_opened_adds_its_homes_and_moves_no_other() {
         let (plan, data, _) = world_plan(&data_dir()).expect("the world ship");
@@ -952,17 +953,29 @@ mod tests {
             let own = ship.meshes_in_two(None).own;
             let meshes = ms(clock);
             let clock = std::time::Instant::now();
-            let walls = crate::wall_collision::ship_wall_segments(&ship).len() + crate::wall_collision::ship_sight_segments(&ship).len();
+            let (walls, sight) = (crate::wall_collision::ship_wall_segments(&ship).len(), crate::wall_collision::ship_sight_segments(&ship).len());
             let walls_ms = ms(clock);
+            let doors = crate::door_panels::ship_panel_placements(&ship).len();
+            let mut parts: Vec<(usize, usize)> = own.floors.iter().map(|f| (f.0.len(), f.1.len())).collect();
+            parts.extend(own.material_walls.iter().map(|w| (w.0.len(), w.1.len())));
+            parts.extend(own.trim.iter().map(|t| (t.verts.len(), t.indices.len())));
+            parts.extend([&own.walls, &own.windows, &own.mirrors, &own.ceilings, &own.ceilings_opaque, &own.roof_frame].map(|m| (m.0.len(), m.1.len())));
+            parts.retain(|p| p.1 > 0);
+            let triangles = parts.iter().map(|p| p.1 / 3).sum::<usize>();
+            let bytes = parts.iter().map(|p| p.0 * std::mem::size_of::<humanity_core::vertex::Vertex>() + p.1 * 4).sum::<usize>();
+            let written = ron::ser::to_string(&ship.ship_file()).expect("the ship is written").len();
             let of_homes = |s: &ShipStructure| s.plots.iter().filter(|p| p.kind == PLOT_KIND).map(|p| (p.id.clone(), p.origin, p.door.lat)).collect::<Vec<_>>();
             let homes = of_homes(&ship);
             println!(
-                "{} columns, {} homes: the ship {made:.0} ms, a home on it {assembled:.0} ms; {} places, {} rooms and {} corners of its own in {meshes:.0} ms; {walls} walls in {walls_ms:.1} ms",
+                "OPEN COLUMNS {}: {} homes, {} shared cells; the ship {made:.0} ms, a home on it {assembled:.0} ms; its own {} places, {} rooms, {} draws, {triangles} triangles and {:.2} MB of meshes in {meshes:.0} ms; {walls} walls you walk into and {sight} you cannot see through in {walls_ms:.1} ms, {doors} doors; {} KB written out",
                 2 * n,
                 homes.len(),
+                ship.plots.len() - homes.len(),
                 ship.zones.len(),
                 own.room_info.len(),
-                own.floors.iter().map(|f| f.0.len()).sum::<usize>()
+                parts.len(),
+                bytes as f64 / 1e6,
+                written / 1000
             );
             assert!(homes.len() >= HOMES + (2 * n as usize - 2) * 50, "{} homes in {} columns", homes.len(), 2 * n);
             assert_eq!(homes[0].0, "r0-32-0", "metres are counted from the same corner");
