@@ -162,7 +162,8 @@ sender's own sockets get the line too (multi-device), and each app marks its own
 comes back (frame_ws_poll.rs:210 on the desktop; web/chat/app.js `case 'chat'` on the website). A
 socket that falls more than `broadcast_capacity` messages behind skips to the present and is sent
 `resync` (relay.rs `recv_skipping_lag`), so it fetches its mailbox and history again rather than
-being disconnected.
+being disconnected, and asks who is in view in the shared world (`game_view_again`). How far behind the
+slowest one is and how often one skipped in the last hour: `queue_watch.rs`, shown to the owner under System health.
 
 **Reading history** is not on the socket: an app reads a channel with `POST /api/messages`, a
 signed request (src/net/chat_read.rs; src/relay/chat_access.rs), or `GET` for a channel open to

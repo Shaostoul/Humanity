@@ -111,7 +111,8 @@ refused past five. When every home on the ship is taken, the home of whoever sta
 to the next person who asks; where the owner allows it, somebody in the shared world can bring a friend ahead of the
 line (a button on the friend's card). The things on such a home are kept and put up again on the next home of theirs. For whoever runs
 a server, three new parts of Server Settings in both apps and two new numbers: Line for the shared world, Traffic this month (the host's
-allowance has to be typed in), Homes of people who stay away, and the new accounts an hour under Flood defense. Data files:
+allowance has to be typed in), Homes of people who stay away, and the new accounts an hour under Flood defense; System health there says how far behind the
+slowest connection is. Data files:
 `data/server/world_line.ron`, `traffic.ron` and `homes.ron`. Updated in the commits: flood-defense.md,
 ship-homes-and-logistics.md (question 19), tor-onion-service.md, storage.md, FEATURES.md, the retention document.
 Out of date: `docs/admin/SELF-HOSTING.md` and the server guides name none of these settings; the play guides do not
