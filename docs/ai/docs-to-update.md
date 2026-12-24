@@ -176,6 +176,15 @@ less movement the website stands still from the first visit, until Reduce Motion
 browser set to larger text keeps its own size while nobody chose one. Updated in the commit: BUGS.md, FEATURES.md. To check:
 nothing else says how either behaves.
 
+### 2026-12-23, an attack in the controls, with nobody in it (alien-invasions.md section 10, rung 8a)
+
+What a person sees: the doors of the provisions market open and shut by themselves, its lamps go down and come up slowly, and the horn sounds. A card says that
+nobody can be hurt, and a ring marks the network cabinet on the arcade. There the Use key pulls the cable out, starts the cabinet again from its clean copy and puts
+the cable back in (on Realistic also: check the seal, change who is allowed in). It pays 15 CR for the cabinet and 25 CR for having helped, and practises networking. If nobody does it the crew do, and the
+market's trading posts stay closed for an hour. It can also come as a drill. It is only ever in the game: it never touches the computer. Updated in the commit:
+alien-invasions.md, creatures-and-combat.md (new 2.15), FEATURES.md. Left: docs/user/, data/help/. Chinese: `attack.controls.*`, `attack.job.net_*`,
+`attack.place.market_cabinet`, `attack.sign.market_controls`.
+
 ### 2026-12-23, a part of the ship lost and taken back, and the watch (alien-invasions.md section 10, rungs 7a and 7b)
 
 What a person sees: four of the crew stand inside the mall's goods door, by name, day and night. In an attack they set a brace and fight what gets

@@ -17,7 +17,7 @@ fn now<R>(s: &Session, f: impl FnOnce(&mut Attack) -> R) -> R {
 }
 
 fn ask(s: &mut Session, ask: Ask) {
-    attacks::with(&s.state.data_store, |a| a.ask = Some(ask));
+    attacks::with(&s.state.data_store, |a| (a.ask, a.only) = (Some(ask), Some("yard_crate".into())));
     s.step_for(0.1);
 }
 

@@ -41,6 +41,7 @@ use crate::attack_held::{self, Nest, Section};
 use crate::attack_notes;
 use crate::attack_scares::{self, Scares, ScaresNow};
 use crate::attack_told;
+use crate::attack_controls::{self, Cabinets, Controls};
 use crate::attack_watch::{self, Guard, Watch};
 use crate::door_anim::ease_open;
 use crate::harm::{self, Harm};
@@ -141,16 +142,22 @@ pub struct Row {
     pub comes: Comes,
     pub way: String,
     pub weight: f32,
+    #[serde(default)]
     pub most: u32,
     pub sign: String,
     #[serde(default)]
     pub wants: String,
     pub warning_s: f32,
+    #[serde(default)]
     pub approach_s: f32,
+    #[serde(default)]
     pub breach_s: f32,
     pub inside_s: f32,
+    #[serde(default)]
     pub take_s: f32,
+    #[serde(default)]
     pub retreat_s: f32,
+    #[serde(default)]
     pub notice_m: f32,
 }
 
@@ -161,6 +168,8 @@ pub enum Comes {
     Kind(String),
     /// Each time another species of this family (species.rs).
     Family(String),
+    /// Nobody: something gets into the controls of a part of the ship, at this cabinet of data/attacks/cabinets.ron (`attack_controls`).
+    Controls(String),
 }
 
 /// data/attacks/ways_in.ron.
@@ -223,7 +232,9 @@ impl Schedule {
         }
         for r in &s.attacks {
             let lengths = [r.warning_s, r.approach_s, r.breach_s, r.inside_s, r.take_s, r.retreat_s, r.notice_m, r.weight];
-            if !lengths.iter().all(|v| time(*v)) || r.most == 0 {
+            // Only one with nobody in it can leave out what the others do on the way in and out.
+            let nobody = matches!(r.comes, Comes::Controls(_));
+            if !lengths.iter().all(|v| time(*v)) || !nobody && (r.most == 0 || r.approach_s <= 0.0 || r.breach_s <= 0.0 || r.retreat_s <= 0.0) {
                 return Err(format!("the attack {} has a number that is not one: {r:?}", r.id));
             }
         }
@@ -316,6 +327,9 @@ pub enum Outcome {
     TakenBack,
     /// The person was off the ship; the crew dealt with it.
     Crew,
+    /// What was in the controls of a part of the ship is out of them, or the crew got it out.
+    Cleared,
+    CrewCleared,
 }
 
 /// Every attack so far, the one under way, and what is broken. Saved with the world.
@@ -369,9 +383,11 @@ pub struct Attacks {
     /// The rounds of a gun aimed by hand that hit one of ours, for whoever runs the attack to tell.
     #[serde(skip)]
     pub on_ours: Vec<crate::people_blows::Blow>,
-    /// Asked for from the Cheats page or by a rig.
+    /// Asked for from the Cheats page or by a rig. And which row of the schedule, when only that one is to come.
     #[serde(skip)]
     pub ask: Option<Ask>,
+    #[serde(skip)]
+    pub only: Option<String>,
     /// What was heard since the engine last took them, and where.
     #[serde(skip)]
     pub sounds: Vec<(Sound, Vec3)>,
@@ -439,6 +455,9 @@ pub struct Attack {
     /// What there is over the door to drive them off with.
     #[serde(default)]
     pub scares: ScaresNow,
+    /// How the cabinet stands that something got into, in an attack that has nobody in it (`attack_controls`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub controls: Option<Controls>,
     /// What lies on the marks for them, by its id in data/attacks/gifts.ron.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub gifts: BTreeMap<String, u32>,
@@ -602,7 +621,11 @@ impl Attacks {
     /// place's metres), how.
     pub fn doors<'a>(&self, ways: &'a Ways) -> Vec<(&'a Way, (f32, f32), DoorHold)> {
         let mut out: Vec<_> = self.broken.iter().filter_map(|b| ways.get(&b.way)).map(|w| (w, w.door, DoorHold::Forced)).collect();
-        if let Some((now, way)) = self.now.as_ref().and_then(|n| Some((n, ways.get(&n.way)?))) {
+        if let Some((it, way)) = self.now.as_ref().and_then(|n| Some((n.controls.as_ref()?, ways.get(&n.way)?))) {
+            // One that is broken hangs on nothing.
+            let broken = self.broken.iter().any(|b| b.way == way.id);
+            out.extend(attack_controls::held(it, way).filter(|(d, _)| !broken || *d != way.door).map(|(d, open)| (way, d, if open { DoorHold::Open } else { DoorHold::Shut })));
+        } else if let Some((now, way)) = self.now.as_ref().and_then(|n| Some((n, ways.get(&n.way)?))) {
             let hold = match now.stage {
                 _ if now.forced => Some(DoorHold::Forced),
                 Stage::Breach => Some(DoorHold::Struck),
@@ -659,6 +682,7 @@ pub fn enter(world: &mut hecs::World, data: &DataStore, now: &Attack, i: usize, 
 #[doc(hidden)]
 pub fn always(data: &mut DataStore, kind: &str) {
     let mut all = data.get::<Schedule>(SCHEDULE_KEY).cloned().unwrap_or_else(|| panic!("no attacks are read"));
+    all.attacks.retain(|r| !matches!(r.comes, Comes::Controls(_)));
     all.attacks.iter_mut().for_each(|r| r.comes = Comes::Kind(kind.into()));
     data.insert(SCHEDULE_KEY, all);
 }
@@ -717,6 +741,7 @@ pub fn load(store: &mut DataStore, data_dir: &std::path::Path) {
     put(store, data_dir, (attack_guns::FILE, attack_guns::KEY), Guns::from_ron);
     put(store, data_dir, (attack_scares::FILE, attack_scares::KEY), Scares::from_ron);
     put(store, data_dir, (attack_gifts::FILE, attack_gifts::KEY), Gifts::from_ron);
+    put(store, data_dir, (attack_controls::FILE, attack_controls::KEY), Cabinets::from_ron);
     species::load(store, data_dir);
 }
 
@@ -728,7 +753,7 @@ pub fn after_a_stop(mut a: Attacks, ways: Option<&Ways>) -> Attacks {
     let Some(now) = a.now.take().filter(|n| !n.drill) else { return a };
     attack_notes::keep(&mut a.met, &now);
     a.fought += 1;
-    a.last = Some(if now.lost { Outcome::TakenBack } else if now.forced { Outcome::Stopped } else { Outcome::Held });
+    a.last = Some(if now.controls.is_some() { Outcome::CrewCleared } else if now.lost { Outcome::TakenBack } else if now.forced { Outcome::Stopped } else { Outcome::Held });
     a.next_in_s = None;
     if let Some(way) = ways.and_then(|w| w.get(&now.way)).filter(|_| now.forced) {
         a.break_door(way);
@@ -985,6 +1010,22 @@ impl AttackSystem {
         if let Some(guns) = r.data.get::<Guns>(attack_guns::KEY) {
             let draws = &mut self.draws;
             attack_guns::step(&mut now, guns, door, place, world, r.data, r.ground.fighting, r.dt, &mut a.sounds, &mut a.on_ours, || draws.primed().random_range(0.0..1.0));
+        }
+        if now.controls.is_some() {
+            let Some(c) = r.data.get::<Cabinets>(attack_controls::KEY).and_then(|all| all.of(&now)) else {
+                self.over(a, r, now, way, None);
+                return;
+            };
+            let (draws, was) = (&mut self.draws, now.stage);
+            let how = attack_controls::step(&mut now, c, way, row.inside_s, r.ground, ask == Some(Ask::Next), r.dt, |from, to| if to > from { draws.primed().random_range(from..to) } else { from });
+            if was != Stage::Retreat && now.stage == Stage::Retreat {
+                a.news.push((None, News::CrewUnplugged(way.id.clone())));
+            }
+            match how {
+                Some(how) => self.over(a, r, now, way, Some(how)),
+                None => a.now = Some(now),
+            }
+            return;
         }
         let mut skip = ask == Some(Ask::Next);
         now.left_s -= r.dt;
@@ -1244,7 +1285,8 @@ impl AttackSystem {
     fn begin(&mut self, r: &Reads, world: &hecs::World, drill: bool, a: &Attacks) -> Option<Attack> {
         let met = &a.met;
         let share = r.schedule.levels.get(&r.ground.level)?.share;
-        let can = can_come(r.schedule, r.ways, r.data, r.ground, drill, &a.broken);
+        let mut can = can_come(r.schedule, r.ways, r.data, r.ground, drill, &a.broken);
+        can.retain(|(row, _)| a.only.as_ref().is_none_or(|id| row.id == *id));
         let all: f32 = can.iter().map(|(row, _)| row.weight).sum();
         if can.is_empty() {
             log::warn!("Attack: nothing in data/attacks can come to this ship");
@@ -1262,6 +1304,7 @@ impl AttackSystem {
         let defenders = defenders(world, r.data) + if drill { 0.0 } else { attack_watch::worth(&a.watch, way) };
         let (kind, one) = match &row.comes {
             Comes::Kind(id) => (None, one_of(r.data.get::<CreatureRegistry>("creature_registry")?.get(id)?)),
+            Comes::Controls(_) => (None, 0.0),
             Comes::Family(id) => {
                 let parts = r.data.get::<Parts>(species::KEY)?;
                 let suits = |s: &Sheet| gets_in(row, way, s, how_many(share, defenders, s.points(), row.most), parts.rules.in_by);
@@ -1275,7 +1318,8 @@ impl AttackSystem {
                 (Some(species), one)
             }
         };
-        let count = how_many(share, defenders, one, row.most);
+        let controls = if let Comes::Controls(id) = &row.comes { Some(Controls::new(id)) } else { None };
+        let count = if controls.is_some() { 0 } else { how_many(share, defenders, one, row.most) };
         let warning_s = if drill { row.warning_s.min(r.schedule.drill.warning_s) } else { row.warning_s };
         let what = kind.as_ref().map_or_else(|| format!("{:?}", row.comes), |s| format!("{} ({}, {} kg)", s.name(None), s.code, s.mass_kg));
         log::info!("Attack {}: {}warning, {count} {what} at {} in {warning_s:.0} s", row.id, if drill { "a drill, " } else { "" }, way.id);
@@ -1295,6 +1339,7 @@ impl AttackSystem {
             bodies: Vec::new(),
             guns: BTreeMap::new(),
             scares: ScaresNow::default(),
+            controls,
             gifts: BTreeMap::new(),
             // Whoever plays them knows whom they play.
             known: kind.as_ref().filter(|_| drill).map(attack_notes::all_of).unwrap_or_default(),
@@ -1408,6 +1453,7 @@ fn can_come<'a>(schedule: &'a Schedule, ways: &'a Ways, data: &DataStore, ground
             let known = match &row.comes {
                 Comes::Kind(id) => data.get::<CreatureRegistry>("creature_registry").is_some_and(|c| c.get(id).is_some()),
                 Comes::Family(id) => data.get::<Parts>(species::KEY).is_some_and(|p| p.family(id).is_some()),
+                Comes::Controls(id) => way.section.is_some() && data.get::<Cabinets>(attack_controls::KEY).and_then(|all| all.get(id)).is_some_and(|c| c.way == way.id),
             };
             (known && row.weight > 0.0).then_some((row, way))
         })

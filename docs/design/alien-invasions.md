@@ -1126,6 +1126,57 @@ shutters stand in the world ([ship-life-support.md](ship-life-support.md) 13.9, 
 shutter holds them for about 3 minutes and a welded one for 6 (3.3), and holding the next one is the fight. A part's state is
 sent as the 8 bytes that section 9 names.
 
+**Rung 8 comes in six steps** (planned 2026-12-23; 8a built the same day). The machine-like family goes first, and of it the attack with nobody
+in it, because that is the one won without a weapon, and because the machines that come later use it.
+
+*8a. The network* (built 2026-12-23). Something gets into the controls of the provisions market. Nothing comes through a door, and nobody is hurt.
+
+- **One cabinet, one part of the ship.** The market's doors and lamps, and the horn over its goods door, hang on one cabinet on
+  the arcade, beside the market's own door, so it can be reached whatever the doors do. It is a real machine in the ship's
+  data, with a cable to the rest of the ship and, on a hook on its face, the clean copy: a card that is plugged into nothing until it is needed.
+- **What people notice:** a door that opens with nobody near it. Then more: doors open and shut, lamps go down and come up again, the horn sounds by
+  itself. Each of those is a row of data with how often it happens, and each really happens in the world. Lamps change
+  slowly, a second or more each way, so none of it can flash.
+- **It never locks anybody in.** Any door it shuts gives way to whoever stands at it for a moment and a half, as a ship's door has to, and it shuts none within 3 m of a person. The guard gun is not on it: what can fire has a switch
+  of its own that no cable reaches. It never touches a home. And it is in the game's world only (3.2): never the
+  player's own computer, files, messages or account.
+- **What a person does,** at the cabinet, in this order, which is the order in life:
+  1. **Unplug the cable.** From then on it cannot go further, and it can do nothing to the doors: they are opened by hand, and the lamps burn low.
+  2. **Start it again from the clean copy.** The lamps come back one after another as each part of it is up.
+  3. **Plug the cable in again.**
+
+  On Realistic there are two more: check the copy before using it, by comparing the number on its seal with the one in the book, and change who is allowed
+  in before the cable goes back. Plugged in before it was started clean, it is in there again, and a notice says why; on Forgiving the
+  cable cannot go back too soon.
+- **What is at stake:** the market is out of use for as long as it lasts. If nobody comes, the
+  crew pull the cable themselves after a quarter of an hour: the market stays dark for an hour, and then it is clean. So it always ends, and what nobody did costs an hour of one
+  shop.
+- **Done early it is nearly nothing.** The cable can be pulled while it is only one door, and the tills are not even closed yet.
+- **On a server** it is sent when something about it changes: the step it is at and what it is doing. The clocks are not sent, and there are no bodies to send.
+- **Left for later:** the cold cases, the floodlight and the spray, which need a machine's power to be switched from the attack; and a second cabinet, once
+  this one has been played.
+- *How we know it works:* a person who has never held a weapon ends it from the first sign to the last step and is thanked; nobody can be shut in by it,
+  tried at every door at every moment of it; plugged in too early, it comes back; a drill leaves everything as it was; and with nobody there it ends by
+  itself within its longest time.
+
+*8b. One machine that walks.* The family itself: one more file in `data/species/families/`, with its own rows in the lists of parts, and one new body, built hard:
+flat plates, edges, joints that show. What is true of it, each a part with an answer:
+
+- **It runs on what is in its cells.** It slows down as they empty, and it is there for more: a charged power pack on the mark in the yard, and each takes one and
+  goes.
+- **It follows orders.** One of them carries them. When that one falls, or is called back, the rest go home.
+- **It sees lamps.** Somebody with a lamp lit is seen from far off, and somebody in the dark hardly at all.
+- **Plate stops a blade.** The joints do not: a point goes in there. Water from the spray gets in too, and it is what drives them off.
+- *How we know it works:* the same checks as for the animals (100,000 seeds, two answers each), a person who was not told says "a machine" from a picture at
+  8 m, and one attack by them is ended with power packs alone.
+
+*8c. Both at once.* The machines come to the goods door while the network opens it for them. Braces hold a door whatever its controls say, so
+there are two jobs in two places: somebody at the door, and somebody at the cabinet. *How we know it works:* unplugged, the goods door stays shut and has to be broken; left alone, it opens.
+
+*8d. Fungus-like,* which come as spores in a crate, and are won by keeping them dry and cleaning up in time. *8e. Crystal-like,* which want metal, and
+take scrap. *8f. Demon-like,* last and not second as the table has it, because they come through a makers' device and there is none aboard yet. Each has its own
+plan written before it is built.
+
 Two things building rung 1 showed, for the rungs after it:
 
 - **The home's automatic doors opened for every animal**, so the hens could use the coop's door. An
@@ -1264,6 +1315,12 @@ The sums and the species test are scripts anyone can run:
   2026-12-23: [text](https://www.law.cornell.edu/cfr/text/29/1910.147)). Rounds that break up on hard surfaces, and that they are used
   aboard ships and aircraft: ([page](https://en.wikipedia.org/wiki/Frangible_bullet)). All but the rule were read as
   search extracts, 2026-12-23. How fast it turns, fires, hits, heats and jams is (J).
+- **Getting an intruder out of a building's controls:** the United States' guide to the security of machines that run things, NIST SP
+  800-82 revision 3, September 2023 ([document](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-82r3.pdf)), read 2026-12-23. For an
+  incident it lists taking infected systems off the network and going over to working by hand (pages 115 and 116), with a look first at what
+  unplugging would stop. It wants copies kept where the same incident cannot change or destroy them, and checked before they are needed (page 112). The United States'
+  agency CISA says the same of working by hand ([page](https://www.cisa.gov/resources-tools/resources/primary-mitigations-reduce-cyber-threats-operational-technology)).
+  That the clean start comes before the cable goes back is what the order means, not a line quoted from either. The times are (J).
 - **The ship's sizes:** [mothership-master-plan.md](mothership-master-plan.md) 1.14 to 1.21 and
   3.22.16. **A ring's air:** [ship-life-support.md](ship-life-support.md) section 12.
 

@@ -90,8 +90,9 @@ pub(crate) enum Verb {
     /// `{"spawn_creature":"0"}` (`None`) takes every creature away, as Despawn all does.
     SpawnCreature(Option<crate::gui::areas::acting::SpawnAsk>),
     /// `{"attack":"start"}` (alien invasions rung 2, 2026-12-22): the Cheats page's attack
-    /// buttons, for a rig: `start` one now, end the step it is in (`next`), or `stop` it.
-    Attack(humanity_systems::attacks::Ask),
+    /// buttons, for a rig: `start` one now, end the step it is in (`next`), or `stop` it. `start:yard_crate`, or
+    /// `drill:yard_crate`, starts that row of data/attacks/schedule.ron, and only that one comes from then on.
+    Attack(humanity_systems::attacks::Ask, Option<String>),
     /// `{"attack":"work"}` (rung 3a): what the Use key does at the door of one, to start a job there or
     /// to stop it.
     AttackWork,
@@ -148,14 +149,18 @@ impl Verb {
                 Some(ask) => Ok(Verb::SpawnCreature(ask)),
                 None => Err(format!("spawn_creature wants \"species[,metres ahead[,attacker]]\" or 0, not {raw:?}")),
             },
-            "attack" => match raw.as_str() {
-                "start" => Ok(Verb::Attack(humanity_systems::attacks::Ask::Start)),
-                "drill" => Ok(Verb::Attack(humanity_systems::attacks::Ask::Drill)),
-                "next" => Ok(Verb::Attack(humanity_systems::attacks::Ask::Next)),
-                "stop" => Ok(Verb::Attack(humanity_systems::attacks::Ask::Stop)),
-                "work" => Ok(Verb::AttackWork),
-                _ => Err(format!("attack wants start, drill, next, stop or work, not {raw:?}")),
-            },
+            "attack" => {
+                use humanity_systems::attacks::Ask;
+                let (what, only) = raw.split_once(':').map_or((raw.as_str(), None), |(what, row)| (what, Some(row.to_string())));
+                match (what, only) {
+                    ("start", only) => Ok(Verb::Attack(Ask::Start, only)),
+                    ("drill", only) => Ok(Verb::Attack(Ask::Drill, only)),
+                    ("next", None) => Ok(Verb::Attack(Ask::Next, None)),
+                    ("stop", None) => Ok(Verb::Attack(Ask::Stop, None)),
+                    ("work", None) => Ok(Verb::AttackWork),
+                    _ => Err(format!("attack wants start, drill, start:<row>, drill:<row>, next, stop or work, not {raw:?}")),
+                }
+            }
             "console" => Ok(Verb::Console(raw)),
             "time" => Ok(Verb::TimeOfDay(raw.parse::<f32>().ok()?)),
             "time_scale" => Ok(Verb::TimeSpeed(raw.parse::<f32>().ok()?)),
@@ -261,7 +266,11 @@ impl Verb {
                 state.gui_state.acting.pending_cheat_spawn = Some(ask);
                 Some(said)
             }
-            Verb::Attack(ask) => {
+            Verb::Attack(ask, only) => {
+                use humanity_systems::attacks::Ask;
+                if matches!(ask, Ask::Start | Ask::Drill) {
+                    humanity_systems::attacks::with(&state.data_store, |a| a.only.clone_from(&only));
+                }
                 state.gui_state.acting.pending_attack_ask = Some(ask);
                 Some(format!("attack -> {ask:?}"))
             }

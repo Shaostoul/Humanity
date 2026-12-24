@@ -42,7 +42,7 @@ fn a_person_works_each_of_them_aboard() {
     s.step_for(0.5);
     let all = s.state.data_store.get::<Scares>(scares::KEY).expect("they are read").clone();
     let ground = s.state.data_store.get::<AttackGround>(AttackGround::KEY).expect("a solo world has attacks").clone();
-    say(&mut s, r#"{"attack":"start"}"#);
+    say(&mut s, r#"{"attack":"start:yard_crate"}"#);
     s.step_for(0.5);
     assert!(s.state.gui_state.world.attack.as_ref().is_some_and(|a| a.scare.as_ref().is_some_and(|v| v.is == ScareIs::Free)));
     let words = [("horn", "Sound the horn"), ("floodlight", "Switch on the floodlight"), ("water", "Turn on the water spray")];

@@ -111,6 +111,10 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     // Out where a part of the ship is out of use (engine/attack_held.rs).
                     let dark = crate::engine::attack_held::dark(state);
                     lights.retain(|l| !crate::engine::attack_held::is_out(&dark, l.pos));
+                    // And low where something is in the controls (engine/attack_controls.rs).
+                    if let Some(lamps) = crate::engine::attack_controls::lamps(state) {
+                        lights.iter_mut().for_each(|l| l.intensity *= lamps.level(l.pos));
+                    }
                     // The lamps over a door under attack (engine/attacks.rs).
                     lights.extend(crate::engine::attacks::lamps(state));
                     lights.extend(crate::engine::trams::lamps(state));

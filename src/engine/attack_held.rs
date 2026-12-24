@@ -55,12 +55,15 @@ fn on_floor(origin: Vec3, p: (f32, f32)) -> Vec3 {
     origin + Vec3::new(p.0, 0.0, p.1)
 }
 
-/// The rooms whose lamps are out, corner to corner in the home's metres.
+/// Where the lamps of `s` hang, corner to corner in the home's metres, where its place stands at `origin`.
+pub(crate) fn room(s: &Section, origin: Vec3) -> (Vec3, Vec3) {
+    let (a, b) = s.corners(origin);
+    (Vec3::new(a.x, origin.y, a.y), Vec3::new(b.x, origin.y + LAMPS_M, b.y))
+}
+
+/// The rooms whose lamps are out.
 pub(crate) fn dark(state: &EngineState) -> Vec<(Vec3, Vec3)> {
-    each(state, |_, s, origin, _| {
-        let (a, b) = s.corners(origin);
-        (Vec3::new(a.x, origin.y, a.y), Vec3::new(b.x, origin.y + LAMPS_M, b.y))
-    })
+    each(state, |_, s, origin, _| room(s, origin))
 }
 
 /// Does a lamp at `at` hang in one of those?
@@ -90,12 +93,14 @@ pub(crate) fn closed_at(state: &EngineState, at: Vec3) -> Option<String> {
 
 /// For the ship's map (pages/maps/ship_view.rs), once a frame.
 pub(crate) fn tell_the_map(state: &mut EngineState) {
-    state.gui_state.world.out_of_use = each(state, |w, s, origin, a| {
+    let mut all = each(state, |w, s, origin, a| {
         let (from, to) = s.corners(origin);
         let theirs = a.is_lost(&w.id);
         let nests = a.nests.iter().filter(|n| n.way == w.id).count();
         OutOfUse { from: from.to_array(), to: to.to_array(), floor: origin.y, theirs, says: tf(if theirs { "attack.map_lost" } else { "attack.map_nests" }, &[("n", &nests)]) }
     });
+    all.extend(crate::engine::attack_controls::on_the_map(state));
+    state.gui_state.world.out_of_use = all;
 }
 
 /// A nest is seen until the step that takes it away is done: whether anything of it is left is the job's own line (`clears`).

@@ -1,0 +1,50 @@
+// WHAT HANGS ON ONE CABINET, AND WHAT CAN BE DONE WITH IT (alien invasions rung 8a, 2026-12-23; docs/design/alien-invasions.md,
+// section 10). An attack that gets into the controls of a part of the ship has nobody in it: doors open and shut, lamps go down, and it
+// ends when somebody has unplugged the cabinet, started it again from its clean copy and plugged it in again
+// (data/attacks/jobs.ron). Which attack does that is a row of data/attacks/schedule.ron: comes: Controls("market_cabinet").
+//
+// It is in the game's world only. It never touches the computer you play on, or your files, messages or account.
+//
+//   id           its own name for the game.
+//   place        words for where it stands (data/i18n/en.json).
+//   way          the way in (data/attacks/ways_in.ron) whose section hangs on it: that section's doors and lamps, and the way in's own door.
+//   cable, copy  where on its face its cable goes in, and where the clean copy hangs: (x, up, z) in the place's own metres.
+//   stand        where a person stands to work at it, (x, z).
+//   start_s      seconds until it has started again.
+//   crew_h       hours played until the crew have it clean, once it is unplugged and nobody else does it.
+//   gives_s      a door that is held shut gives way to whoever stands at it, after so many seconds. Nobody is ever shut in.
+//   low          how brightly the lamps burn while it is unplugged, and where they go when they are dimmed: 0 to 1.
+//   fade_s       how long a lamp takes to change, seconds. Less than 0.5 is refused: that would flash.
+//   tricks       what is done with what hangs on it, until it is unplugged:
+//     does         Opens (one of those doors opens and stays open), Shuts (one stays shut), Dims (the lamps go down and come up again) or
+//                  Runs("horn") (one of data/attacks/scares.ron sounds, or lights, by itself).
+//     every_s      seconds from one time to the next, drawn between the two.
+//     lasts_s      how long each time lasts.
+//     early        true, and it does this from the first sign on; everything else once the warning is over.
+//
+// No gun hangs on a cabinet, and there is no trick that fires one: what can hurt has a switch of its own that no cable reaches.
+// The numbers are judgement, not measurements.
+(
+    cabinets: [
+        // The provisions market. It stands on the arcade, beside the market's own door, so it can be reached whatever the doors do.
+        (
+            id: "market_cabinet",
+            place: "attack.place.market_cabinet",
+            way: "mall_goods_door",
+            cable: (37.84, 0.7, 47.0),
+            copy: (37.84, 1.45, 47.3),
+            stand: (37.1, 47.15),
+            start_s: 40.0,
+            crew_h: 1.0,
+            gives_s: 1.5,
+            low: 0.3,
+            fade_s: 1.5,
+            tricks: [
+                (id: "opens", does: Opens, every_s: (8.0, 20.0), lasts_s: (3.0, 8.0), early: true),
+                (id: "shuts", does: Shuts, every_s: (12.0, 30.0), lasts_s: (10.0, 25.0)),
+                (id: "dims", does: Dims, every_s: (15.0, 40.0), lasts_s: (6.0, 14.0)),
+                (id: "horn", does: Runs("horn"), every_s: (40.0, 90.0), lasts_s: (3.0, 6.0)),
+            ],
+        ),
+    ],
+)

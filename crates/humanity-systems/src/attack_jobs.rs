@@ -20,12 +20,13 @@ use humanity_core::ecs::components::{Controllable, Wallet};
 use humanity_core::hot_reload::data_store::DataStore;
 use serde::{Deserialize, Serialize};
 
+use crate::attack_controls::{self, Cabinets};
 use crate::attack_guns::Guns;
 use crate::attack_news::News;
 use crate::attack_gifts::{self, Gifts};
 use crate::attack_held::OPEN_S;
 use crate::attack_scares::{self, Scares};
-use crate::attacks::{Attack, AttackGround, Attacks, Sound, Stage, Way, Ways, Who};
+use crate::attacks::{Attack, AttackGround, Attacks, Schedule, Sound, Stage, Way, Ways, Who, SCHEDULE_KEY};
 use crate::{attack_guns, notices, words};
 
 /// data/attacks/jobs.ron and its key in the data store.
@@ -109,7 +110,7 @@ pub struct Job {
     /// Does it put a plate on the torn frame?
     #[serde(default)]
     pub plate: bool,
-    /// Is nothing of the nest left to see once it is done?
+    /// Is nothing of the nest left to see once it is done? Or, of a cabinet, is it the step that starts it clean?
     #[serde(default)]
     pub clears: bool,
 }
@@ -134,6 +135,11 @@ pub enum Does {
     Scare(String),
     /// Put something out for them, by its id in data/attacks/gifts.ron.
     Give(String),
+    /// Pull the cable of a cabinet that something is in, a step of starting it again from its clean copy, and put the cable back
+    /// (`attack_controls`).
+    Unplug,
+    Restart(Fighting),
+    Plug,
 }
 
 /// What the work sounds like.
@@ -167,6 +173,9 @@ impl Jobs {
             if !all.cleaning(mode).any(|j| j.clears) {
                 return Err(format!("no job clears a nest away in {mode:?}"));
             }
+            if let Some(why) = attack_controls::wrong(&all, mode) {
+                return Err(why);
+            }
             if let Some(h) = all.hurts.iter().find(|h| all.treating(&h.id, mode).next().is_none()) {
                 return Err(format!("no job treats {} in {mode:?}", h.id));
             }
@@ -193,6 +202,11 @@ impl Jobs {
     /// The steps of cleaning a nest away, in order.
     pub fn cleaning(&self, mode: Fighting) -> impl Iterator<Item = &Job> {
         self.jobs.iter().filter(move |j| j.does == Does::Clean(mode))
+    }
+
+    /// The steps of starting a cabinet again from its clean copy, in order.
+    pub fn restarting(&self, mode: Fighting) -> impl Iterator<Item = &Job> {
+        self.jobs.iter().filter(move |j| j.does == Does::Restart(mode))
     }
 
     /// The jobs at a guard gun's cabinet that do `does`, in order.
@@ -261,6 +275,9 @@ pub enum Target {
     Nest(String, usize),
     /// At a door of a section that is theirs: the way in, and which of the section's doors.
     Kept(String, usize),
+    /// At the cable of a cabinet that something is in, or at its clean copy: the cabinet's id (data/attacks/cabinets.ron).
+    Cable(String),
+    Copy(String),
 }
 
 /// The work somebody is at.
@@ -305,6 +322,7 @@ pub fn near(a: &Attacks, data: &DataStore, ways: &Ways, ground: &AttackGround, t
         Target::Nest(way, spot) => by(ways.get(way).and_then(|w| ground.at(w, *w.section.as_ref()?.nests.get(*spot)?)), NEST_M),
         // From either side of it.
         Target::Kept(way, i) => by(ways.get(way).and_then(|w| ground.at(w, *w.section.as_ref()?.doors.get(*i)?)), DOOR_M),
+        Target::Cable(id) | Target::Copy(id) => data.get::<Cabinets>(attack_controls::KEY).and_then(|c| c.get(id)).is_some_and(|c| by(ways.get(&c.way).and_then(|w| ground.at(w, c.stand)), CABINET_M)),
     }
 }
 
@@ -321,6 +339,15 @@ pub fn offer<'a>(a: &Attacks, who: Who, jobs: &'a Jobs, ways: &Ways, target: &Ta
 fn there<'a>(a: &Attacks, who: Who, jobs: &'a Jobs, ways: &Ways, target: &Target, mode: Fighting) -> Option<&'a Job> {
     match target {
         Target::Door(_) | Target::Gun(_) | Target::Scare(_) | Target::Gift(_) if a.part(who).out_s > 0.0 => None,
+        // There is nobody to stop at the door.
+        Target::Gun(_) | Target::Scare(_) | Target::Gift(_) if a.now.as_ref().is_some_and(|n| n.controls.is_some()) => None,
+        Target::Cable(id) => {
+            let it = a.now.as_ref()?.controls.as_ref().filter(|c| c.cabinet == *id)?;
+            // On Realistic it can go back too soon, and what was in there is in there again.
+            let does = if !it.out { Does::Unplug } else if it.clean(jobs, mode) || mode == Fighting::Realistic && it.up_s <= 0.0 { Does::Plug } else { return None };
+            jobs.jobs.iter().find(|j| j.does == does)
+        }
+        Target::Copy(id) => a.now.as_ref()?.controls.as_ref().filter(|c| c.cabinet == *id)?.at_the_copy(jobs, mode),
         // Nobody is left in the yard for it once they have the section.
         Target::Gun(id) => match a.now.as_ref().filter(|n| !n.lost)?.guns.get(id) {
             None => jobs.at_a_gun(Does::SwitchOn).next(),
@@ -364,7 +391,7 @@ fn at_the_door<'a>(a: &Attacks, jobs: &'a Jobs, way: &Way, mode: Fighting) -> Op
     if let Some(b) = a.broken.iter().find(|b| b.way == way.id) {
         return next(jobs.mending(mode), b.steps);
     }
-    let now = a.now.as_ref().filter(|n| n.way == way.id && !n.forced)?;
+    let now = a.now.as_ref().filter(|n| n.way == way.id && !n.forced && n.controls.is_none())?;
     if !matches!(now.stage, Stage::Warning | Stage::Approach | Stage::Breach) {
         return None;
     }
@@ -513,7 +540,7 @@ fn go_on<'a>(a: &mut Attacks, who: Who, w: &mut Work, jobs: &'a Jobs, ways: &Way
         let way = match &w.at {
             Target::Door(way) | Target::Nest(way, _) | Target::Kept(way, _) => Some(way),
             Target::Gun(_) | Target::Scare(_) | Target::Gift(_) => a.now.as_ref().map(|n| &n.way),
-            Target::Hurt(_) => None,
+            Target::Hurt(_) | Target::Cable(_) | Target::Copy(_) => None,
         };
         a.sounds.extend(way.and_then(|w| ways.get(w)).and_then(&at).map(|at| (Sound::Work(job.sound), at)));
     }
@@ -550,16 +577,19 @@ fn work(a: &mut Attacks, who: Who, ways: &Ways, at: impl Fn(&Way) -> Option<Vec3
     let acting = match &w.at {
         Target::Hurt(name) => a.hurt.iter().any(|h| h.name == *name && h.acting),
         // What is put out in a drill stays the person's own.
-        Target::Gift(_) => a.now.as_ref().is_some_and(|n| n.drill),
+        Target::Gift(_) | Target::Cable(_) | Target::Copy(_) => a.now.as_ref().is_some_and(|n| n.drill),
         _ => false,
     };
+    let too_soon = job.does == Does::Plug && !a.now.as_ref().and_then(|n| n.controls.as_ref()).is_some_and(|it| it.clean(jobs, mode));
     let last = match (&job.does, &w.at) {
         (Does::Mend(_), _) => jobs.mending(mode).last().is_some_and(|j| j.id == job.id),
         (Does::Clean(_), _) => jobs.cleaning(mode).last().is_some_and(|j| j.id == job.id),
         (Does::Treat(..), Target::Hurt(name)) => a.hurt.iter().find(|h| h.name == *name).is_some_and(|h| jobs.treating(&h.hurt, mode).last().is_some_and(|j| j.id == job.id)),
         _ => false,
     };
-    a.news.push((Some(who), News::Did { job: job.id.clone(), at: w.at.clone(), last, acting }));
+    if !too_soon {
+        a.news.push((Some(who), News::Did { job: job.id.clone(), at: w.at.clone(), last, acting }));
+    }
     match (&job.does, &w.at) {
         (Does::Brace { adds, most }, Target::Door(way)) => {
             if let Some(now) = a.now.as_mut().filter(|n| n.way == *way) {
@@ -616,6 +646,20 @@ fn work(a: &mut Attacks, who: Who, ways: &Ways, at: impl Fn(&Way) -> Option<Vec3
                 }
             }
             *a.part_mut(who).did.entry(job.id.clone()).or_default() += 1;
+        }
+        (Does::Unplug | Does::Restart(_) | Does::Plug, Target::Cable(id) | Target::Copy(id)) => {
+            let (Some(now), Some(c)) = (a.now.as_mut(), data.get::<Cabinets>(attack_controls::KEY).and_then(|all| all.get(id))) else { return };
+            let inside_s = data.get::<Schedule>(SCHEDULE_KEY).and_then(|s| s.attacks.iter().find(|r| r.id == now.row)).map_or(0.0, |r| r.inside_s);
+            match &job.does {
+                Does::Unplug => attack_controls::pull(now, c, inside_s, false),
+                Does::Restart(_) => attack_controls::restarted(now, c, job),
+                _ => attack_controls::plug(now, !too_soon, inside_s),
+            }
+            if too_soon {
+                a.news.push((None, News::BackIn(c.way.clone())));
+            } else {
+                *a.part_mut(who).did.entry(job.id.clone()).or_default() += 1;
+            }
         }
         (Does::Scare(id), _) => {
             let (Some(now), Some(all)) = (a.now.as_mut(), data.get::<Scares>(attack_scares::KEY)) else { return };

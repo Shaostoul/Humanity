@@ -1,7 +1,8 @@
 //! THE JOBS OF AN ATTACK, ABOARD (alien invasions rungs 3a and 3b, 2026-12-22; docs/design/alien-invasions.md,
 //! sections 3.5 and 10). `humanity_systems::attack_jobs` knows what there is to do and does it; this
 //! is where a person meets it: standing at the inside of the door, at one of the hurt, at a guard gun's cabinet or at a switch by it and
-//! facing it, at a mark in the yard for what is put out for them, or at a nest or a door of a part of the ship that is theirs
+//! facing it, at a mark in the yard for what is put out for them, at a nest or a door of a part of the ship that is theirs, or at a
+//! cabinet that something is in
 //! (`frame`, once a frame), the Use key (`activate`), the braces across the door and the plate on its
 //! torn frame (`push_steel`), the sparks (`sparks`) and the hurt crew sitting where they were taken (`the_hurt`, `seated`).
 //!
@@ -15,6 +16,7 @@ use humanity_core::input::bindings::{pretty_key_name, GameAction};
 use humanity_systems::attack_jobs::{self as jobs, Fighting, Hurt, Jobs, Target};
 use humanity_systems::attacks::{self, AttackGround, Attacks, Way, Ways, ME};
 
+use crate::engine::attack_controls::STARTING;
 use crate::engine::attack_guns::{can_aim, Aim};
 use crate::engine::state::EngineState;
 use crate::gui::areas::world::JobView;
@@ -95,7 +97,8 @@ pub(crate) fn frame(state: &mut EngineState) {
                 let scare = now.and_then(|now| crate::engine::attack_scares::at_switch(state, now, ways, ground, person)).map(|(cos, id)| (cos, Target::Scare(id)));
                 let gift = now.and_then(|now| crate::engine::attack_gifts::at_mark(state, now, ways, ground, person)).map(|(cos, id)| (cos, Target::Gift(id)));
                 let held = crate::engine::attack_held::at_hand(a, ways, ground, person);
-                gun.into_iter().chain(scare).chain(gift).chain(held).max_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, at)| at)
+                let cabinet = crate::engine::attack_controls::at_hand(state, a, (all, ground.fighting), ways, ground, person);
+                gun.into_iter().chain(scare).chain(gift).chain(held).chain(cabinet).max_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, at)| at)
             };
             let target = match (them, on_the_wall()) {
                 (Some(h), _) => Target::Hurt(h.name.clone()),
@@ -103,6 +106,9 @@ pub(crate) fn frame(state: &mut EngineState) {
                 (None, None) => Target::Door(ways.ways.iter().find(|w| at_it(ground, w, feet, eye, look))?.id.clone()),
             };
             let Some(job) = jobs::offer(a, ME, all, ways, &target, ground.fighting) else {
+                if let Some(up_s) = crate::engine::attack_controls::starting(a).filter(|_| matches!(target, Target::Cable(_) | Target::Copy(_))) {
+                    return Some((target, false, STARTING.to_string(), "attack.controls.starting_why".to_string(), false, 0.0, up_s));
+                }
                 let (what, why) = match can_aim(a, &target, me)? {
                     Aim::Free => ("attack.gun_aim", "attack.gun_aim_why"),
                     Aim::Theirs => (GUN_THEIRS, "attack.gun_theirs_why"),
@@ -130,8 +136,8 @@ pub(crate) fn frame(state: &mut EngineState) {
             _ => humanity_core::i18n::t_dyn(&what).to_string(),
         },
         at,
-        why: humanity_core::i18n::t_dyn(&why).to_string(),
-        key: if [GUN_THEIRS, NO_GIFT].contains(&what.as_str()) { String::new() } else { key.to_string() },
+        why: humanity_core::i18n::t_dyn(&why).replace("{{time}}", &crate::gui::pages::hud::attack::time_left(work_s - done_s)),
+        key: if [GUN_THEIRS, NO_GIFT, STARTING].contains(&what.as_str()) { String::new() } else { key.to_string() },
         left_s: (work_s - done_s).max(0.0),
         done: working.then(|| (done_s / work_s).clamp(0.0, 1.0)),
         sparks,

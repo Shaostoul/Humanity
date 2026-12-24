@@ -519,6 +519,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         crate::engine::attack_jobs::push_steel(state, &mut f.all_objects);
         crate::engine::attack_guns::push(state, &mut f.all_objects);
         crate::engine::attack_scares::push(state, &mut f.all_objects);
+        crate::engine::attack_controls::push(state, &mut f.all_objects);
         crate::engine::attack_gifts::push(state, &mut f.all_objects);
         crate::engine::attack_held::push(state, &mut f.all_objects);
 

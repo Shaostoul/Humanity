@@ -9,8 +9,9 @@ use std::collections::BTreeMap;
 use humanity_core::hot_reload::data_store::DataStore;
 use serde::{Deserialize, Serialize};
 
+use crate::attack_controls::{self, Cabinets};
 use crate::attack_jobs::{self, Does, Fighting, Jobs, Target};
-use crate::attacks::{AttackGround, Attacks, Outcome, Schedule, Sound, Way, Ways, ME, SCHEDULE_KEY, WAYS_KEY};
+use crate::attacks::{AttackGround, Attacks, Comes, Outcome, Schedule, Sound, Way, Ways, ME, SCHEDULE_KEY, WAYS_KEY};
 use crate::species::{self, Parts};
 use crate::{attack_gifts, notices, skills, words};
 
@@ -28,6 +29,10 @@ pub enum News {
     /// The section behind a way in is theirs now, or it is clean again.
     Lost(String),
     Cleaned(String),
+    /// The crew have unplugged the cabinet that something was in, of the section behind a way in. Or somebody plugged this cabinet in
+    /// before it was clean, and it is in there again: the way in its section is behind.
+    CrewUnplugged(String),
+    BackIn(String),
     /// It is over, and how it ended.
     Over { way: String, drill: bool, how: Outcome },
     /// You are marked out of a drill, for so many seconds.
@@ -49,13 +54,19 @@ pub fn tell(a: &mut Attacks, news: &News, world: &mut hecs::World, data: &DataSt
     let way = |id: &str| data.get::<Ways>(WAYS_KEY).and_then(|w| w.get(id));
     let place = |id: &str| way(id).map(|w| words::t_dyn(&w.place).to_string()).unwrap_or_default();
     let section = |id: &str| way(id).and_then(|w| w.section.as_ref()).map(|s| words::t_dyn(&s.place).to_string()).unwrap_or_default();
+    // Words for where the cabinet of a way in's section stands.
+    let cabinet = |w: Option<&Way>| data.get::<Cabinets>(attack_controls::KEY).and_then(|all| all.cabinets.iter().find(|c| w.is_some_and(|w| c.way == w.id))).map(|c| words::t_dyn(&c.place).to_string());
     let door = |w: &Way| data.get::<AttackGround>(AttackGround::KEY)?.at(w, w.door);
     let jobs = data.get::<Jobs>(attack_jobs::KEY);
     match news {
         News::Warned { row, way: id, drill, in_s } => {
             a.part_mut(ME).gave.clear();
             let sign = data.get::<Schedule>(SCHEDULE_KEY).and_then(|s| s.attacks.iter().find(|r| r.id == *row)).map(|r| words::t_dyn(&r.sign).to_string());
-            notices::world(data, if *drill {
+            let controls = data.get::<Schedule>(SCHEDULE_KEY).is_some_and(|s| s.attacks.iter().any(|r| r.id == *row && matches!(r.comes, Comes::Controls(_))));
+            notices::world(data, if controls {
+                let cabinet = cabinet(way(id)).unwrap_or_default();
+                words::tf(if *drill { "attack.controls.drill_called" } else { "attack.controls.warned" }, &[("sign", &sign.unwrap_or_default()), ("place", &section(id)), ("cabinet", &cabinet)])
+            } else if *drill {
                 words::tf("attack.drill_called", &[("place", &place(id)), ("n", &(in_s.round() as u32))])
             } else {
                 words::tf("attack.warned", &[("sign", &sign.unwrap_or_default()), ("place", &place(id))])
@@ -79,6 +90,11 @@ pub fn tell(a: &mut Attacks, news: &News, world: &mut hecs::World, data: &DataSt
             a.sounds.extend(way(id).and_then(door).map(|at| (Sound::AllClear, at)));
             notices::world(data, words::tf("attack.cleaned", &[("place", &section(id))]));
         }
+        News::CrewUnplugged(id) => notices::world(data, words::tf("attack.controls.crew_unplugged", &[("place", &section(id)), ("cabinet", &cabinet(way(id)).unwrap_or_default())])),
+        News::BackIn(id) => {
+            a.sounds.extend(way(id).and_then(door).map(|at| (Sound::Alarm, at)));
+            notices::world(data, words::tf("attack.controls.back_in", &[("place", &section(id))]));
+        }
         News::Over { way: id, drill, how } => {
             a.sounds.extend(way(id).and_then(door).map(|at| (Sound::AllClear, at)));
             let key = match (drill, how) {
@@ -86,13 +102,17 @@ pub fn tell(a: &mut Attacks, news: &News, world: &mut hecs::World, data: &DataSt
                 (true, Outcome::Stopped) => "attack.drill_stopped",
                 (true, Outcome::Took | Outcome::TakenBack) => "attack.drill_took",
                 (true, Outcome::Crew) => "attack.drill_crew",
+                (true, Outcome::Cleared) => "attack.controls.drill_cleared",
+                (true, Outcome::CrewCleared) => "attack.controls.drill_not_cleared",
+                (false, Outcome::Cleared) => "attack.controls.cleared",
+                (false, Outcome::CrewCleared) => "attack.controls.crew_cleared",
                 (false, Outcome::Held) => "attack.over_held",
                 (false, Outcome::Stopped) => "attack.over_stopped",
                 (false, Outcome::Took) => "attack.over_took",
                 (false, Outcome::TakenBack) => "attack.over_taken_back",
                 (false, Outcome::Crew) => "attack.over_crew",
             };
-            let place = if *how == Outcome::TakenBack { section(id) } else { place(id) };
+            let place = if matches!(how, Outcome::TakenBack | Outcome::Cleared | Outcome::CrewCleared) { section(id) } else { place(id) };
             notices::world(data, words::tf(key, &[("place", &place)]));
         }
         News::Out(s) => notices::world(data, words::tf("attack.you_are_out", &[("n", &(s.round() as u32))])),

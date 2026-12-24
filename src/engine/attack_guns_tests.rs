@@ -58,7 +58,7 @@ fn a_person_works_the_shipped_yard_gun() {
 
     go(&mut s, stand);
     assert_eq!((job(&s), machine(&s).0), (String::new(), gun.rests_w), "nothing to do at it in peace");
-    say(&mut s, r#"{"attack":"start"}"#);
+    say(&mut s, r#"{"attack":"start:yard_crate"}"#);
     s.step_for(0.5);
     assert!(job(&s).starts_with("Switch on"), "{:?} at {stand}", job(&s));
     assert!(crate::engine::attack_jobs::activate(&mut s.state));

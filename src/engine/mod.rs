@@ -167,6 +167,7 @@ pub(crate) mod attack_jobs;
 pub(crate) mod attack_guns;
 /// The horn, the floodlight and the water spray over a door, as they are seen, heard and worked (rung 6c, 2026-12-23).
 #[cfg(feature = "native")]
+pub(crate) mod attack_controls;
 pub(crate) mod attack_scares;
 /// Food or water put out for attackers, as it is seen and worked (rung 6c, 2026-12-23).
 #[cfg(feature = "native")]

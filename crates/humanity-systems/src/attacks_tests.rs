@@ -27,6 +27,8 @@ mod notes;
 mod held;
 #[path = "attack_watch_tests.rs"]
 mod watch;
+#[path = "attack_controls_tests.rs"]
+mod controls;
 
 const DT: f32 = 1.0 / 20.0;
 const WALL_Z: f32 = 5.0;
@@ -101,6 +103,12 @@ fn jobs() -> attack_jobs::Jobs {
             (id: "nest_clear", does: Clean(forgiving), work_s: 2.0, what: "w", why: "w", practice: "door_work.nest", pays: 10, clears: true, sound: none),
             (id: "nest_soak", does: Clean(realistic), work_s: 2.0, what: "w", why: "w", practice: "door_work.nest", sound: none),
             (id: "nest_bag", does: Clean(realistic), work_s: 2.0, what: "w", why: "w", practice: "door_work.nest", pays: 10, clears: true, sound: none),
+            (id: "net_unplug", does: Unplug, work_s: 1.0, what: "w", why: "w", did: "attack.job.net_unplug_did", practice: "cabinet_work.unplug", sound: none),
+            (id: "net_start", does: Restart(forgiving), work_s: 2.0, what: "w", why: "w", did: "attack.job.net_start_did", practice: "cabinet_work.restart", clears: true, sound: none),
+            (id: "net_check", does: Restart(realistic), work_s: 1.0, what: "w", why: "w", practice: "cabinet_work.restart", sound: none),
+            (id: "net_start_clean", does: Restart(realistic), work_s: 2.0, what: "w", why: "w", did: "attack.job.net_start_did", practice: "cabinet_work.restart", clears: true, sound: none),
+            (id: "net_keys", does: Restart(realistic), work_s: 1.0, what: "w", why: "w", practice: "cabinet_work.keys", sound: none),
+            (id: "net_plug", does: Plug, work_s: 1.0, what: "w", why: "w", practice: "cabinet_work.unplug", pays: 15, sound: none),
         ],
     )"#,
     )
@@ -497,6 +505,7 @@ fn the_shipped_attacks_name_what_there_is() {
     let w = Ways::from_ron(&read(WAYS_FILE)).expect("the ways in read");
     let kinds = CreatureRegistry::from_csv(&read("creatures.csv")).unwrap();
     let parts = Parts::load(&data).expect("the parts read");
+    let cabinets = attack_controls::Cabinets::from_ron(&read(attack_controls::FILE)).expect("the cabinets read");
     let en: serde_json::Value = serde_json::from_slice(&read("i18n/en.json")).unwrap();
     let said = |key: &str| key.split('.').try_fold(&en, |v, k| v.get(k)).is_some_and(|v| v.as_str().is_some_and(|w| !w.is_empty()));
     assert!(!s.attacks.is_empty());
@@ -504,6 +513,7 @@ fn the_shipped_attacks_name_what_there_is() {
         let (known, wants) = match &r.comes {
             Comes::Kind(id) => (kinds.get(id).is_some(), said(&r.wants)),
             Comes::Family(id) => (parts.family(id).is_some(), r.wants.is_empty()),
+            Comes::Controls(id) => (cabinets.get(id).is_some_and(|c| c.way == r.way), r.wants.is_empty()),
         };
         assert!(known, "{}: nobody is {:?}", r.id, r.comes);
         assert!(w.get(&r.way).is_some(), "{}: no way in {}", r.id, r.way);
@@ -523,7 +533,10 @@ fn the_shipped_attacks_name_what_there_is() {
         let counted = match j.does {
             attack_jobs::Does::Brace { .. } | attack_jobs::Does::SwitchOn | attack_jobs::Does::Load | attack_jobs::Does::Scare(_) | attack_jobs::Does::Give(_) => true,
             attack_jobs::Does::Clear => jobs.at_a_gun(attack_jobs::Does::Clear).last() == Some(j),
-            attack_jobs::Does::Mend(_) | attack_jobs::Does::Treat(..) | attack_jobs::Does::Clean(_) | attack_jobs::Does::LetIn => false,
+            // Of the steps at a cabinet, the cable that stops it and the start that gets it clean.
+            attack_jobs::Does::Unplug => true,
+            attack_jobs::Does::Restart(_) => j.clears,
+            attack_jobs::Does::Mend(_) | attack_jobs::Does::Treat(..) | attack_jobs::Does::Clean(_) | attack_jobs::Does::LetIn | attack_jobs::Does::Plug => false,
         };
         assert_eq!(said(&j.did), counted, "{}: its thanks", j.id);
         if let attack_jobs::Does::Treat(_, hurts) = &j.does {
