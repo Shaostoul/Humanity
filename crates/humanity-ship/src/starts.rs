@@ -272,6 +272,9 @@ pub const CHOOSE_HOME: &str = "game_choose_home";
 /// "My home is to be on this plot" (`plot`, its id: home_cells.rs): the home I hold here moves there, and if I
 /// hold none, that one is mine.
 pub const MOVE_HOME: &str = "game_move_home";
+/// A bunk in the barracks, for somebody no home is free for; and on or off the emergency transport list (`join`).
+pub const TAKE_BUNK: &str = "game_take_bunk";
+pub const TRANSPORT_LIST: &str = "game_transport_list";
 /// The answer to either, to the asker alone: `HomeAnswer` plus `type`.
 pub const HOME_ANSWER: &str = "game_home";
 
@@ -329,8 +332,29 @@ pub enum HomeRefusal {
     NotAHome,
     /// Moving house, and somebody lives there. Never who.
     Taken,
+    /// A bunk or the transport list asked for, and a home is free.
+    HomeFree,
+    /// The transport list asked for, and a bunk is free.
+    BunkFree,
+    /// Every bunk in the barracks is taken.
+    NoBunk,
     /// Moving house, and you moved less than the server's wait ago (`HomeAnswer::wait_s` says how long is left).
     TooSoon,
+}
+
+/// WHERE EVERYBODY GOES WHEN NO HOME IS FREE (the operator, 2026-12-23): a bunk in the barracks, and with those full
+/// the emergency transport list for the next mothership. How many there are of each, and the asker's own place on
+/// either: numbers only, nobody is told who the others are.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Room {
+    pub bunks: u32,
+    pub bunks_free: u32,
+    /// How many people are on the list: how many homes the ship is short of.
+    pub waiting: u32,
+    /// The asker has a bunk.
+    pub bunk: bool,
+    /// The asker's number on the list, or 0.
+    pub number: u32,
 }
 
 fn is_false(b: &bool) -> bool {
@@ -347,6 +371,9 @@ pub struct HomeAnswer {
     /// lives where.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub map: Option<crate::home_cells::RingMap>,
+    /// The barracks and the transport list.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub room: Option<Room>,
     #[serde(default, skip_serializing_if = "is_false")]
     pub chose: bool,
     /// Your home is on another plot now, `plot` (with `chose`: your first here).
@@ -355,6 +382,10 @@ pub struct HomeAnswer {
     /// The whole seconds until you may move house; not there when you may.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wait_s: Option<u32>,
+    /// How many whole days your home is still kept for you: come aboard once by then, or it is free again. Not there
+    /// once you have come.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kept_days: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub refused: Option<HomeRefusal>,
     #[serde(default, skip_serializing_if = "String::is_empty")]
@@ -421,6 +452,9 @@ pub fn refusal_words(r: HomeRefusal, asked: &Start, held: Option<&HeldHome>, fre
         HomeRefusal::Again => "The server is busy; try again in a moment.".into(),
         HomeRefusal::NotAHome => "There is no home like yours at that address.".into(),
         HomeRefusal::Taken => "Somebody lives there already.".into(),
+        HomeRefusal::HomeFree => "A home is free. Pick one on the map.".into(),
+        HomeRefusal::BunkFree => "A bunk in the barracks is free. Take that one.".into(),
+        HomeRefusal::NoBunk => "Every bunk in the barracks is taken.".into(),
         // The server adds how long is left (handlers/home_plots.rs).
         HomeRefusal::TooSoon => "You moved house a moment ago.".into(),
     }
@@ -640,6 +674,9 @@ mod tests {
             (HomeRefusal::Again, "again"),
             (HomeRefusal::NotAHome, "not_a_home"),
             (HomeRefusal::Taken, "taken"),
+            (HomeRefusal::HomeFree, "home_free"),
+            (HomeRefusal::BunkFree, "bunk_free"),
+            (HomeRefusal::NoBunk, "no_bunk"),
             (HomeRefusal::TooSoon, "too_soon"),
         ] {
             assert_eq!(serde_json::to_value(r).unwrap(), wire);

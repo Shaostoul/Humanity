@@ -21,13 +21,13 @@ use glam::Vec3;
 use humanity_core::i18n::{t, tf};
 use humanity_ship::home_cells::{address_words, PlotKey, RingMap};
 use humanity_ship::ship_structure::ShipStructure;
-use humanity_ship::starts::HomeAnswer;
+use humanity_ship::starts::{HomeAnswer, Room, TAKE_BUNK, TRANSPORT_LIST};
 use humanity_systems::persistence::live_save::active_home;
 use humanity_systems::persistence::SaveSlot;
 
 use crate::engine::home_plot::{aboard, move_home, off_neighbours_ground, plot_ground_of, put_player_at};
 use crate::engine::state::EngineState;
-use crate::gui::pages::home_map::{plan as map_plan, Ask};
+use crate::gui::pages::home_map::{plan as map_plan, plan::Step, Ask};
 use crate::gui::{GuiPage, GuiState};
 
 /// The ring people live on, whose map the page shows.
@@ -88,7 +88,7 @@ fn tell(gui: &mut GuiState, words: String, yes: bool) {
 }
 
 /// The map of `ring` on the page Your home, with `mine` as the person's own plot and `wait_s` until they may move.
-fn show_map(gui: &mut GuiState, ring: &RingMap, mine: Option<&str>, wait_s: u32) {
+fn show_map(gui: &mut GuiState, ring: &RingMap, mine: Option<&str>, room: Option<Room>, wait_s: u32) {
     let at = |n: u64| usize::try_from(n).unwrap_or(0);
     let said = map_plan::Ring {
         ring: u32::try_from(ring.ring).unwrap_or(0),
@@ -106,8 +106,14 @@ fn show_map(gui: &mut GuiState, ring: &RingMap, mine: Option<&str>, wait_s: u32)
     };
     let own = mine.and_then(PlotKey::of).filter(|k| k.ring == ring.ring).map(|k| (at(k.row), at(k.col)));
     let Some(plan) = map_plan::Plan::new(said) else { return };
-    // No server has barracks or a transport list yet, so none is offered (`None`).
-    gui.homes.home_map.take(plan, own, None, u64::from(wait_s));
+    let room = room.map(|r| map_plan::Room {
+        bunks: r.bunks as usize,
+        bunks_free: r.bunks_free as usize,
+        waiting: r.waiting as usize,
+        bunk: r.bunk,
+        number: r.number as usize,
+    });
+    gui.homes.home_map.take(plan, own, room, u64::from(wait_s));
     gui.homes.home_map_of = Some((gui.player.save_slot.clone(), mine.map(str::to_string)));
 }
 
@@ -115,8 +121,11 @@ fn show_map(gui: &mut GuiState, ring: &RingMap, mine: Option<&str>, wait_s: u32)
 fn feed_map(gui: &mut GuiState) {
     match gui.homes.home_map.take_ask() {
         Some(Ask::Home { row, col }) => gui.homes.move_house = Some(PlotKey { ring: RING, row: row as u64, col: col as u64 }.to_string()),
-        // Never offered (`show_map`); a yes would be a lie.
-        Some(Ask::Place(_)) => gui.homes.home_map.answered(t("where_you_live.refused_again").to_string(), false),
+        Some(Ask::Place(step)) => {
+            if let Err(why) = ask_for_a_place(gui, step) {
+                tell(gui, why, false);
+            }
+        }
         None => {}
     }
     if gui.homes.move_house_asked.is_some_and(|at| at.elapsed() > ANSWER_WITHIN) {
@@ -138,7 +147,8 @@ fn feed_map(gui: &mut GuiState) {
             return;
         }
         let Some(ring) = ship.rings.iter().find(|r| r.ring == RING).cloned() else { return };
-        show_map(gui, &ring, mine.as_deref(), 0);
+        // Your own world has a home for you: no barracks to sleep in, and no list.
+        show_map(gui, &ring, mine.as_deref(), None, 0);
     } else if gui.homes.home_map_asked.is_none_or(|at| at.elapsed() >= MAP_ASKED_EVERY) {
         let Some(ws) = gui.chat.ws_client.as_ref().filter(|w| w.is_connected() && gui.chat.ws_identified) else { return };
         ws.send(&serde_json::json!({ "type": humanity_ship::starts::HOME_REQUEST, "ring": RING }).to_string());
@@ -153,7 +163,7 @@ pub(crate) fn hear(gui: &mut GuiState, answer: &HomeAnswer) {
     // The server the game talks to may not be the one this world is on.
     let here = crate::gui::pages::where_you_live::server_slot(gui).is_some_and(|s| s == gui.player.save_slot);
     if let Some(map) = answer.map.as_ref().filter(|_| here) {
-        show_map(gui, map, answer.plot.as_ref().map(|p| p.id.as_str()), answer.wait_s.unwrap_or(0));
+        show_map(gui, map, answer.plot.as_ref().map(|p| p.id.as_str()), answer.room, answer.wait_s.unwrap_or(0));
     }
     if gui.homes.move_house_asked.is_none() {
         return;
@@ -162,7 +172,25 @@ pub(crate) fn hear(gui: &mut GuiState, answer: &HomeAnswer) {
         tell(gui, crate::gui::pages::where_you_live::refused_words(why, answer.wait_s), false);
     } else if let Some(home) = answer.plot.as_ref().filter(|_| answer.chose) {
         tell(gui, tf("home_map.you_live", &[("address", &address_words(&home.id))]), true);
+    } else if gui.homes.home_map.asking_a_place() && here {
+        // The page says where they stand now by itself.
+        tell(gui, String::new(), true);
     }
+}
+
+/// Ask the server for a bunk, or to be put on the emergency transport list or taken off it, with the ring, so that the
+/// answer brings the map as it is now.
+fn ask_for_a_place(gui: &mut GuiState, step: Step) -> Result<(), String> {
+    let Some(ws) = gui.chat.ws_client.as_ref().filter(|w| w.is_connected() && gui.chat.ws_identified) else {
+        return Err(t("where_you_live.connect_first").to_string());
+    };
+    let ask = match step {
+        Step::TakeBunk => serde_json::json!({ "type": TAKE_BUNK, "ring": RING }),
+        Step::JoinList | Step::LeaveList => serde_json::json!({ "type": TRANSPORT_LIST, "join": step == Step::JoinList, "ring": RING }),
+    };
+    ws.send(&ask.to_string());
+    gui.homes.move_house_asked = Some(Instant::now());
+    Ok(())
 }
 
 fn ask_server(state: &mut EngineState, to: &str) -> Result<(), String> {
@@ -290,6 +318,15 @@ mod tests {
         gui.homes.move_house_asked = Some(Instant::now());
         hear(&mut gui, &refused);
         assert!(!gui.homes.home_map.asking() && gui.homes.move_house_asked.is_none() && gui.shell.pending_notices.is_empty());
+        // A bunk asked for: the answer's own numbers say it, and the next ask is not kept waiting.
+        gui.homes.home_map.ask_for(Ask::Place(Step::TakeBunk));
+        feed_map(&mut gui);
+        assert!(!gui.homes.home_map.asking(), "not connected, and told so");
+        gui.homes.home_map.ask_for(Ask::Place(Step::TakeBunk));
+        gui.homes.home_map.take_ask();
+        gui.homes.move_house_asked = Some(Instant::now());
+        hear(&mut gui, &HomeAnswer { room: Some(Room { bunks: 20, bunks_free: 3, waiting: 0, bunk: true, number: 0 }), ..Default::default() });
+        assert!(!gui.homes.home_map.asking() && gui.shell.pending_notices.is_empty());
         // A server that never answers: the button comes back, and says so.
         gui.homes.home_map.ask_for(Ask::Home { row: 30, col: 0 });
         gui.homes.move_house_asked = Instant::now().checked_sub(ANSWER_WITHIN * 2);

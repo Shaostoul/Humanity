@@ -108,7 +108,9 @@ impl Storage {
             grab("dm_mailbox_cleared", "SELECT received_day AS cleared_day, id AS last_number FROM dm_mailbox WHERE to_key = ?1 AND content = ''", &[&key]);
             // The plot their home stands on (ship homes 1b; the third review: it was neither
             // exported nor erased).
-            grab("ship_plots", "SELECT world_id, plot_id, assigned_at FROM game_plots WHERE owner_did = ?1", &[&plot_owner]);
+            grab("ship_plots", "SELECT world_id, plot_id, assigned_at, came FROM game_plots WHERE owner_did = ?1", &[&plot_owner]);
+            // Their bunk, or their place on the emergency transport list (storage/plots.rs).
+            grab("ship_waiting", "SELECT world_id, bunk, since FROM game_waiting WHERE owner_did = ?1", &[&plot_owner]);
             // The pieces they built in the shared world, on every ship (ship homes increment 5,
             // storage/world_pieces.rs), held under the same DID as the plot. placed_at is Unix ms.
             grab("world_pieces", "SELECT piece_id, world_id, frame, blueprint_id, pos_x, pos_y, pos_z, rot_x, rot_y, rot_z, rot_w, scale_x, scale_y, scale_z, placed_at, state_json FROM world_pieces WHERE owner_did = ?1 ORDER BY piece_id ASC", &[&plot_owner]);
@@ -410,6 +412,7 @@ impl Storage {
             // review: an erased account held its plot for good, and nothing in the app could
             // free it, because the key an admin would name was erased with everything else).
             del("ship_plots", "DELETE FROM game_plots WHERE owner_did = ?1", &[&plot_owner]);
+            del("ship_waiting", "DELETE FROM game_waiting WHERE owner_did = ?1", &[&plot_owner]);
             // Every piece they built in the shared world, on every ship (ship homes increment 5).
             // Pieces OTHER people built on their plot are not theirs and are not found here: they
             // come down with the plot when the relay gives it back (increment 5 plan, 3.3).
@@ -603,6 +606,7 @@ impl Storage {
             OR EXISTS(SELECT 1 FROM registered_names WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM name_release_holds WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM game_plots WHERE owner_did = ?2)
+            OR EXISTS(SELECT 1 FROM game_waiting WHERE owner_did = ?2)
             OR EXISTS(SELECT 1 FROM world_pieces WHERE owner_did = ?2)
             OR EXISTS(SELECT 1 FROM player_progress WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM fleet_ledger WHERE public_key = ?1)

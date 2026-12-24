@@ -405,6 +405,8 @@ pub struct GameWorld {
     /// Each vehicle's own speed, metres a second, by its item id (data/vehicles/kits.ron): what a
     /// move declared as driving may go at, when faster than on foot.
     pub vehicle_speeds: HashMap<String, f32>,
+    /// The bunks that stand on the ship for people no home is free for (data/ship/barracks.ron).
+    pub bunks: u32,
     /// Which homes are lived in, as everyone is told it (home_plots.rs). Never saved.
     pub lived_in: super::home_plots::LivedIn,
     /// Who is in view of whom (game_interest.rs): a player's moves go to the players in view of
@@ -661,6 +663,13 @@ impl GameWorld {
             transit: Vec::new(),
             tracks: Vec::new(),
             vehicle_speeds: super::move_check::vehicle_speeds(std::path::Path::new("data")),
+            bunks: humanity_ship::barracks::Barracks::load(std::path::Path::new("data")).map_or_else(
+                |e| {
+                    tracing::error!("Game: no bunks to give: {e}");
+                    0
+                },
+                |b| b.bunks_standing(),
+            ),
             lived_in: Default::default(),
             interest: Default::default(),
             pieces: Default::default(),
@@ -1243,6 +1252,11 @@ impl GameWorld {
             }
         };
         let plot = held.and_then(|id| sp.plot(&id).cloned());
+        if plot.is_some() {
+            if let Err(e) = db.came_aboard(&sp.ship_id, &owner) {
+                tracing::warn!("Game: could not note that somebody came to their home: {e}");
+            }
+        }
         // A respawn's join wakes them at the respawner they chose, when this relay agrees it is
         // theirs (game-setting-and-intro.md 5.6, rung 2), and writes the new body down.
         let woke = join.wake.as_ref().and_then(|w| wake_spawn(sp, w, plot.as_ref()));

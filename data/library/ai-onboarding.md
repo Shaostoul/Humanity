@@ -301,7 +301,13 @@ after you were given one too). Holding none, you are given the plot you name, if
 ```json
 {"type": "game_move_home", "plot": "r0-18-251"}
 ```
-All three are answered to you alone with `game_home`:
+When no home is free, take a bunk in the barracks, and when no bunk is free either, join the emergency transport list for
+the next mothership (`false` takes you off it again); a home ends either:
+```json
+{"type": "game_take_bunk"}
+{"type": "game_transport_list", "join": true}
+```
+All of them are answered to you alone with `game_home`:
 ```json
 {
   "type": "game_home",
@@ -312,7 +318,7 @@ All three are answered to you alone with `game_home`:
   "chose": true
 }
 ```
-`plot` is null when you hold no home there. Its `id` is the ring, the row along the ship and the column round it, which make its address: house `column * 2 + row % 2 + 1` on street `row / 2 + 1` with the half rounded up, here 1 Street 16. A refused choice has `refused` (`holds_one`: you already hold a home; `full`; `not_offered`; for a move `not_a_home`, `taken` and `too_soon`, with the seconds left in `wait_s`; `again`: asked within 200 ms of your last ask, or a server error; `no_ship`) and a sentence to show in `message`. A move that was made has `moved: true` (with `chose: true` when it is your first home there). While you hold a home and may not move yet, `wait_s` is how many seconds are left. The `map` has the ring's `rows` and `cols`, its measures in metres, and `kinds`, one letter a plot, row by row: `h` a free home, `t` a home somebody lives in, `x` a home not open yet, `c` a shared place, `p` a park, `s` stairs, `r` a ramp, `l` a shaft. Which homes are lived in is told anew once a minute. Nobody is told who lives where. A choice made while you stand in the world as a guest takes effect at your next join (the server hands out plots only at a join), so leave and join again. An account erased on this server, or one banned from the game world, is refused a choice the way its join would be (`game_join_denied`).
+`plot` is null when you hold no home there. Its `id` is the ring, the row along the ship and the column round it, which make its address: house `column * 2 + row % 2 + 1` on street `row / 2 + 1` with the half rounded up, here 1 Street 16. A refused choice has `refused` (`holds_one`: you already hold a home; `full`; `not_offered`; for a move `not_a_home`, `taken` and `too_soon`, with the seconds left in `wait_s`; for a bunk or the list `home_free`, `bunk_free` and `no_bunk`; `again`: asked within 200 ms of your last ask, or a server error; `no_ship`) and a sentence to show in `message`. A move that was made has `moved: true` (with `chose: true` when it is your first home there). While you hold a home and may not move yet, `wait_s` is how many seconds are left. The `map` has the ring's `rows` and `cols`, its measures in metres, and `kinds`, one letter a plot, row by row: `h` a free home, `t` a home somebody lives in, `x` a home not open yet, `c` a shared place, `p` a park, `s` stairs, `r` a ramp, `l` a shaft. Which homes are lived in is told anew once a minute. Nobody is told who lives where. The `room` says how many `bunks` the barracks has and how many are free (`bunks_free`), how many people are `waiting` on the transport list, whether you have a `bunk`, and your `number` on the list (0 when you are not on it). A home you picked and have never joined from is kept for you `kept_days` more days (28 at first); join once and it is yours for good. Without a key, `GET /api/ship/homes?ring=0` gives anybody the same `map` and the totals, made anew once a minute. A choice made while you stand in the world as a guest takes effect at your next join (the server hands out plots only at a join), so leave and join again. An account erased on this server, or one banned from the game world, is refused a choice the way its join would be (`game_join_denied`).
 
 ### Perceiving Your Surroundings
 
@@ -396,6 +402,8 @@ The `game_fleet_ledger` reply carries `used_value`, `contributed_value`, `balanc
 | `game_home_request` | Where you live on this server, and how many homes of each kind are free (answered with `game_home`) |
 | `game_choose_home` | Choose a kind of home (`start`) while you hold none on this server (answered with `game_home`) |
 | `game_move_home` | Move the home you hold to another plot (`plot`), once a minute (answered with `game_home`) |
+| `game_take_bunk` | Take a bunk in the barracks when you have no home (answered with `game_home`) |
+| `game_transport_list` | Join (`join: true`) or leave the emergency transport list, for people with no home (answered with `game_home`) |
 
 ### Example Session
 

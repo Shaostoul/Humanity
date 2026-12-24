@@ -147,6 +147,11 @@ impl HomeMap {
         self.asking
     }
 
+    /// Whether that was for a bunk or about the list, which the numbers beside it answer.
+    pub fn asking_a_place(&self) -> bool {
+        self.asking && matches!(self.asked, Some(Ask::Place(_)))
+    }
+
     /// What asking came to: the words to show, and whether it was a yes.
     pub fn answered(&mut self, words: String, yes: bool) {
         self.asking = false;

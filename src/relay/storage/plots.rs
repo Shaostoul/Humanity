@@ -7,7 +7,7 @@
 //! from here. This table holds ownership only:
 //!
 //! ```text
-//! game_plots (world_id, plot_id, owner_did, assigned_at)
+//! game_plots (world_id, plot_id, owner_did, assigned_at, came)
 //!   PRIMARY KEY (world_id, plot_id)   one holder per plot
 //!   UNIQUE      (world_id, owner_did) one plot per player
 //! ```
@@ -21,6 +21,15 @@
 //! key), and one player can never hold two (the unique pair). Every claim also
 //! runs on the single writer connection, inside one transaction, which reads who
 //! holds what once: a claim costs the same however full the ship is.
+//!
+//! SOMEBODY WITH NO HOME (the operator, 2026-12-23: a bunk in the barracks, then the emergency transport list) has at
+//! most one row in `game_waiting (place, world_id, owner_did, bunk, since)`: a bunk, or a place on the list, which is
+//! in the order of `place`. A home ends it ([`Storage::claim_plot`]).
+//!
+//! A home can be picked from outside the world, on the website or the page Your home. `came` says whether its person has
+//! ever been aboard; until then it is kept only so long ([`Storage::let_go_unlived`]).
+//!
+//! `game_homes_by_day (world_id, day, homes, bunks, waiting)` keeps the totals of each day, for how fast they grow.
 //!
 //! Privacy (design section 5.10): the owner is used for the claim only. No
 //! endpoint lists who lives where.
@@ -48,6 +57,24 @@ fn held_on(conn: &Connection, world: &str) -> Result<HashSet<String>, rusqlite::
     rows.collect()
 }
 
+/// A home somebody holds ([`Storage::held_since`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Held {
+    pub plot: String,
+    /// When it was given them, or they last moved (ms).
+    pub since: i64,
+    /// Its person has been aboard.
+    pub came: bool,
+}
+
+/// How many homes and bunks of a ship are taken, and how many people wait for one.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct HomeCounts {
+    pub homes: i64,
+    pub bunks: i64,
+    pub waiting: i64,
+}
+
 /// What came of asking to move house ([`Storage::move_plot`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PlotMove {
@@ -68,7 +95,78 @@ pub fn wait_left_ms(since: i64, now_ms: i64, wait_ms: i64) -> i64 {
     if (0..wait_ms).contains(&been) { wait_ms - been } else { 0 }
 }
 
+/// Where somebody with no home stands on a ship, and how many others do ([`Storage::waiting`]).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Waiting {
+    pub bunk: bool,
+    /// Their number on the list, from 1; 0 when they are not on it.
+    pub number: u32,
+    pub bunks_taken: u32,
+    pub listed: u32,
+}
+
+/// What somebody with no home asks for ([`Storage::wait_for`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WaitFor {
+    /// One of this many bunks.
+    Bunk { of: u32 },
+    /// The end of the list; whoever is on it, or has a bunk, stays where they are.
+    List,
+    /// Off the list again.
+    Nothing,
+}
+
+fn waiting_on(conn: &Connection, world: &str, owner: &str) -> Result<Waiting, rusqlite::Error> {
+    let own: Option<(bool, i64)> = conn
+        .query_row("SELECT bunk, place FROM game_waiting WHERE world_id = ?1 AND owner_did = ?2", params![world, owner], |r| Ok((r.get(0)?, r.get(1)?)))
+        .optional()?;
+    let count = |bunk: bool, up_to: i64| -> Result<u32, rusqlite::Error> {
+        conn.query_row("SELECT COUNT(*) FROM game_waiting WHERE world_id = ?1 AND bunk = ?2 AND place <= ?3", params![world, bunk, up_to], |r| r.get(0))
+    };
+    Ok(Waiting {
+        bunk: matches!(own, Some((true, _))),
+        number: match own {
+            Some((false, place)) => count(false, place)?,
+            _ => 0,
+        },
+        bunks_taken: count(true, i64::MAX)?,
+        listed: count(false, i64::MAX)?,
+    })
+}
+
 impl Storage {
+    /// Where `owner` stands among the people with no home on `world`, and how many of them there are.
+    pub fn waiting(&self, world: &str, owner: &str) -> Result<Waiting, rusqlite::Error> {
+        self.with_conn(|conn| waiting_on(conn, world, owner))
+    }
+
+    /// Give `owner` what they ask for on `world`; false when every bunk is taken, and nothing changed. The caller has
+    /// seen that they have no home there.
+    pub fn wait_for(&self, world: &str, owner: &str, ask: WaitFor) -> Result<bool, rusqlite::Error> {
+        self.with_conn_mut(|conn| {
+            let tx = conn.transaction()?;
+            let now = waiting_on(&tx, world, owner)?;
+            let insert = "INSERT OR IGNORE INTO game_waiting (world_id, owner_did, bunk, since) VALUES (?1, ?2, ?3, ?4)";
+            let nothing = "DELETE FROM game_waiting WHERE world_id = ?1 AND owner_did = ?2 AND bunk = 0";
+            match ask {
+                WaitFor::Bunk { .. } if now.bunk => {}
+                WaitFor::Bunk { of } if now.bunks_taken >= of => return Ok(false),
+                WaitFor::Bunk { .. } => {
+                    tx.execute(nothing, params![world, owner])?;
+                    tx.execute(insert, params![world, owner, true, now_millis() as i64])?;
+                }
+                WaitFor::List => {
+                    tx.execute(insert, params![world, owner, false, now_millis() as i64])?;
+                }
+                WaitFor::Nothing => {
+                    tx.execute(nothing, params![world, owner])?;
+                }
+            }
+            tx.commit()?;
+            Ok(true)
+        })
+    }
+
     /// Move the home `owner` holds on `world` to the plot `to`, with every building piece kept on it
     /// (`frame_of`: the frame a plot's pieces are kept in, build_frames.rs `plot_frame_id`), unless
     /// someone holds that plot or their last plot was given them less than `wait_ms` before `now_ms`. One
@@ -142,9 +240,11 @@ impl Storage {
             let claimed = free_order.iter().find(|id| !taken.contains(**id)).map(|id| id.to_string());
             if let Some(id) = &claimed {
                 tx.execute(
-                    "INSERT INTO game_plots (world_id, plot_id, owner_did, assigned_at) VALUES (?1, ?2, ?3, ?4)",
+                    "INSERT INTO game_plots (world_id, plot_id, owner_did, assigned_at, came) VALUES (?1, ?2, ?3, ?4, 0)",
                     params![world, id, owner, now_millis() as i64],
                 )?;
+                // A home ends the wait for one: the bunk is free, and the list is shorter.
+                tx.execute("DELETE FROM game_waiting WHERE world_id = ?1 AND owner_did = ?2", params![world, owner])?;
             }
             tx.commit()?;
             Ok(claimed)
@@ -155,19 +255,59 @@ impl Storage {
     /// own `game_home_request` is answered with (handlers/home_plots.rs `handle_home`), and only
     /// ever their own row.
     pub fn held_by(&self, world: &str, owner: &str) -> Result<Option<String>, rusqlite::Error> {
-        Ok(self.held_since(world, owner)?.map(|(plot, _)| plot))
+        Ok(self.held_since(world, owner)?.map(|h| h.plot))
     }
 
     /// The plot `owner` holds on `world` and when it was given them (ms), which is what the wait between two
     /// moves counts from (`move_plot`).
-    pub fn held_since(&self, world: &str, owner: &str) -> Result<Option<(String, i64)>, rusqlite::Error> {
+    pub fn held_since(&self, world: &str, owner: &str) -> Result<Option<Held>, rusqlite::Error> {
         self.with_conn(|conn| {
             conn.query_row(
-                "SELECT plot_id, assigned_at FROM game_plots WHERE world_id = ?1 AND owner_did = ?2",
+                "SELECT plot_id, assigned_at, came FROM game_plots WHERE world_id = ?1 AND owner_did = ?2",
                 params![world, owner],
-                |r| Ok((r.get(0)?, r.get(1)?)),
+                |r| Ok(Held { plot: r.get(0)?, since: r.get(1)?, came: r.get(2)? }),
             )
             .optional()
+        })
+    }
+
+    /// `owner` came aboard: their home on `world` is theirs for good.
+    pub fn came_aboard(&self, world: &str, owner: &str) -> Result<(), rusqlite::Error> {
+        self.with_conn(|conn| conn.execute("UPDATE game_plots SET came = 1 WHERE world_id = ?1 AND owner_did = ?2 AND came = 0", params![world, owner]).map(|_| ()))
+    }
+
+    /// Homes of `world` picked before `before_ms` whose person has never come are free again: how many.
+    pub fn let_go_unlived(&self, world: &str, before_ms: i64) -> Result<usize, rusqlite::Error> {
+        self.with_conn(|conn| conn.execute("DELETE FROM game_plots WHERE world_id = ?1 AND came = 0 AND assigned_at < ?2", params![world, before_ms]))
+    }
+
+    /// The totals of `world` on `day` (days since 1970), written down as that day's, and how much each has grown in the
+    /// `back` days before it. With no day so long ago, everything is new.
+    pub fn count_homes(&self, world: &str, day: i64, back: i64) -> Result<(HomeCounts, HomeCounts), rusqlite::Error> {
+        self.with_conn_mut(|conn| {
+            let tx = conn.transaction()?;
+            let row = |r: &rusqlite::Row| Ok(HomeCounts { homes: r.get(0)?, bunks: r.get(1)?, waiting: r.get(2)? });
+            let now = tx.query_row(
+                "SELECT (SELECT COUNT(*) FROM game_plots WHERE world_id = ?1),
+                        (SELECT COUNT(*) FROM game_waiting WHERE world_id = ?1 AND bunk = 1),
+                        (SELECT COUNT(*) FROM game_waiting WHERE world_id = ?1 AND bunk = 0)",
+                params![world],
+                row,
+            )?;
+            tx.execute(
+                "INSERT OR REPLACE INTO game_homes_by_day (world_id, day, homes, bunks, waiting) VALUES (?1, ?2, ?3, ?4, ?5)",
+                params![world, day, now.homes, now.bunks, now.waiting],
+            )?;
+            let then = tx
+                .query_row(
+                    "SELECT homes, bunks, waiting FROM game_homes_by_day WHERE world_id = ?1 AND day <= ?2 ORDER BY day DESC LIMIT 1",
+                    params![world, day - back],
+                    row,
+                )
+                .optional()?
+                .unwrap_or_default();
+            tx.commit()?;
+            Ok((now, HomeCounts { homes: now.homes - then.homes, bunks: now.bunks - then.bunks, waiting: now.waiting - then.waiting }))
         })
     }
 
@@ -324,6 +464,72 @@ mod tests {
         }
         // A clock set back an hour makes nobody wait an hour.
         assert_eq!(go(ann, "r0-28-0", -3_600_000), PlotMove::Moved { from: "r0-30-0".into() });
+    }
+
+    /// A PLACE FOR EVERYBODY (the operator, 2026-12-23): with two bunks, Ann and Bo have them and Cy and Dee are first and
+    /// second on the list, in the order they came; asking twice changes nothing. When Bo gets a home his bunk is
+    /// free: Cy takes it, and Dee is first now. Off the list and on again is the end of it. Another ship has its own.
+    #[test]
+    fn whoever_has_no_home_has_a_bunk_or_a_number_on_the_list() {
+        let db = temp_db("waiting");
+        let ask = |who: &str, ask: WaitFor| db.wait_for("ship", who, ask).unwrap();
+        let stands = |who: &str| db.waiting("ship", who).map(|w| (w.bunk, w.number)).unwrap();
+        let bunk = WaitFor::Bunk { of: 2 };
+        assert!(ask("ann", bunk) && ask("bo", bunk) && ask("ann", bunk));
+        assert!(!ask("cy", bunk), "both bunks are taken");
+        assert!(ask("cy", WaitFor::List) && ask("dee", WaitFor::List) && ask("cy", WaitFor::List));
+        assert!(ask("ann", WaitFor::List), "whoever has a bunk keeps it");
+        assert_eq!([stands("ann"), stands("bo"), stands("cy"), stands("dee"), stands("eve")], [(true, 0), (true, 0), (false, 1), (false, 2), (false, 0)]);
+        let all = db.waiting("ship", "eve").unwrap();
+        assert_eq!((all.bunks_taken, all.listed), (2, 2));
+
+        db.claim_plot("ship", "bo", &PLOTS, &PLOTS).unwrap().expect("a home came free");
+        assert_eq!(stands("bo"), (false, 0), "no bunk beside a home");
+        assert!(ask("cy", bunk));
+        assert_eq!([stands("cy"), stands("dee")], [(true, 0), (false, 1)]);
+        assert!(ask("eve", WaitFor::List) && ask("dee", WaitFor::Nothing) && ask("dee", WaitFor::List));
+        assert_eq!([stands("eve"), stands("dee")], [(false, 1), (false, 2)], "off the list and on again is its end");
+        assert!(ask("cy", WaitFor::Nothing), "leaving the list is not leaving a bunk");
+        assert_eq!(stands("cy"), (true, 0));
+        assert_eq!(db.waiting("other", "dee").unwrap(), Waiting::default(), "another ship");
+    }
+
+    /// A HOME PICKED FROM OUTSIDE IS KEPT FOR ITS PERSON, NOT FOR EVER (2026-12-24: "a home nobody has ever entered goes back
+    /// after some weeks"): Ann never comes and her home is free again after the time, Bo came once and keeps his. Every
+    /// home from before homes could be picked from outside was given at a join: it stays.
+    #[test]
+    fn a_home_nobody_ever_came_to_is_free_again() {
+        let db = temp_db("unlived");
+        db.claim_plot("ship", "ann", &PLOTS, &PLOTS).unwrap();
+        db.claim_plot("ship", "bo", &PLOTS, &PLOTS).unwrap();
+        db.with_conn(|c| c.execute("UPDATE game_plots SET assigned_at = 1000", [])).unwrap();
+        db.came_aboard("ship", "bo").unwrap();
+        let came = |who: &str| db.held_since("ship", who).unwrap().map(|h| h.came);
+        assert_eq!((came("ann"), came("bo")), (Some(false), Some(true)));
+        assert_eq!(db.let_go_unlived("ship", 1000).unwrap(), 0, "to the day");
+        assert_eq!(db.let_go_unlived("other", 5000).unwrap(), 0, "another ship's");
+        assert_eq!(db.let_go_unlived("ship", 1001).unwrap(), 1);
+        assert_eq!((came("ann"), came("bo")), (None, Some(true)));
+        db.with_conn(|c| c.execute("INSERT INTO game_plots (world_id, plot_id, owner_did, assigned_at) VALUES ('ship', 'r0-32-0', 'eve', 0)", [])).unwrap();
+        assert_eq!(db.let_go_unlived("ship", i64::MAX).unwrap(), 0, "given at a join before");
+    }
+
+    /// HOW FAST IT FILLS: each day's last count is kept, and the growth is against the last day counted at least a week
+    /// back, however many days nobody asked. Somebody leaving counts too.
+    #[test]
+    fn the_totals_of_each_day_tell_how_fast_the_ship_fills() {
+        let db = temp_db("by_day");
+        let c = |homes, bunks, waiting| HomeCounts { homes, bunks, waiting };
+        db.claim_plot("ship", "ann", &PLOTS, &PLOTS).unwrap();
+        assert_eq!(db.count_homes("ship", 100, 7).unwrap(), (c(1, 0, 0), c(1, 0, 0)), "nothing was counted before: all of it is new");
+        db.wait_for("ship", "cy", WaitFor::Bunk { of: 1 }).unwrap();
+        db.wait_for("ship", "dee", WaitFor::List).unwrap();
+        assert_eq!(db.count_homes("ship", 100, 7).unwrap(), (c(1, 1, 1), c(1, 1, 1)), "the same day, counted again");
+        assert_eq!(db.count_homes("ship", 106, 7).unwrap().1, c(1, 1, 1), "six days on, it is all of this week");
+        db.claim_plot("ship", "bo", &PLOTS, &PLOTS).unwrap();
+        db.wait_for("ship", "dee", WaitFor::Nothing).unwrap();
+        assert_eq!(db.count_homes("ship", 110, 7).unwrap(), (c(2, 1, 0), c(1, 0, -1)), "against day 100, the last before day 103");
+        assert_eq!(db.count_homes("other", 110, 7).unwrap(), (c(0, 0, 0), c(0, 0, 0)));
     }
 
     /// The table itself refuses a shared plot and a second plot for one

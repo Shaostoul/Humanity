@@ -5937,6 +5937,12 @@ a minute, all changes together, as a map of the ring in one letter a plot (`Ring
 there. A server's owner frees a home by its address ("503 Street 17"). Offline there is no server and no wait.
 - Native: `src/engine/home_address.rs`, `src/engine/household.rs` (`house_moved`); the map: `crates/humanity-ship/src/home_cells.rs`
 - Relay: `src/relay/handlers/home_plots.rs` (`move_house`, `LivedIn`), `src/relay/storage/plots.rs` (`move_plot`), `src/relay/handlers/move_check.rs` (`house_gone`)
+**Homes from outside, bunks and the transport list (2026-12-24, ship-homes-and-logistics.md 10.3):** `GET
+/api/ship/homes?ring=0` gives anybody the map of free and taken homes with the ship's totals and how fast they
+grow, made once a minute, never who. A home picked from outside the game is kept 28 days for its person
+(`homes.kept_days`). When no home is free: a bunk in the barracks (`data/ship/barracks.ron`), and when no bunk is
+either, a number on the emergency transport list for the next mothership.
+- Relay: `src/relay/handlers/home_plots.rs` (`get_ship_homes`, `wait_aboard`), `src/relay/storage/plots.rs` (`let_go_unlived`, `count_homes`, `wait_for`); app: `src/engine/home_address.rs` (`ask_for_a_place`)
 **Press once instead of holding (2026-12-23):** Settings > Animations (the website: Settings > Accessibility)
 turns every press-and-hold control in the app into one press that runs by itself and a second that stops it.
 - Native: `src/gui/widgets/mod.rs` (`held_on`, `set_press_once`); web: `web/shared/hold-confirm.js`; tests `hold_tests.rs`, `scripts/tests/hold-confirm.test.js`

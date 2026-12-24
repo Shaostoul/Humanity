@@ -13599,8 +13599,11 @@ window.HOS_I18N_EN = {
     "no_answer": "This server has not answered. It may not offer homes yet.",
     "none_offered": "This server has no homes to choose from right now.",
     "refused_again": "The server is busy; try again in a moment.",
+    "refused_bunk_free": "A bunk in the barracks is free. You can take that one.",
     "refused_full": "No home of that kind is free on this ship right now.",
     "refused_holds_one": "You already have a home on this ship. Moving to another kind of home comes in a later update.",
+    "refused_home_free": "A home is free. Pick one on the map.",
+    "refused_no_bunk": "Every bunk in the barracks is taken. You can join the emergency transport list.",
     "refused_no_ship": "This server's ship did not load, so there is no home to choose.",
     "chosen": "Chosen: this is your home on this server now.",
     "choose": "Choose",
@@ -13635,6 +13638,10 @@ window.HOS_I18N_EN = {
     "power_line": "Power: {{what}}",
     "shared": "Shared: {{places}}",
     "shared_place": "the {{place}}",
+    "kept_days": {
+      "one": "This home is kept for you {{n}} more day. Come aboard once before then, or it is free again.",
+      "other": "This home is kept for you {{n}} more days. Come aboard once before then, or it is free again."
+    },
     "live_in": "In this world you live in {{home}} ({{household}}).",
     "held": "Where you live here: {{home}}, {{plot}}.",
     "free": {

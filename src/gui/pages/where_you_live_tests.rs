@@ -511,6 +511,22 @@ fn the_household_choice_is_the_saves() {
     set_active_home(ActiveHome::offline());
 }
 
+/// A home picked from outside says how long it is kept, and nothing of that once its person has come.
+#[test]
+fn a_home_you_have_not_come_to_says_how_long_it_is_kept() {
+    let starts = made_starts();
+    let (ctx, theme) = ctx_and_theme();
+    let says = |kept_days: Option<u32>| {
+        let answer = HomeAnswer { kept_days, ..held_answer(&starts) };
+        texts(&frame(&ctx, Vec::new(), &mut |ui| {
+            draw_server(ui, &theme, &starts, Some(&answer), false);
+        }))
+        .join(" ")
+        .contains("it is free again")
+    };
+    assert_eq!([Some(28), Some(1), None].map(says), [true, true, false]);
+}
+
 /// NO TIER WORD ON THE CHOICE (plan 3.9 "Never written"): wherever the widget is drawn (the
 /// choice, a server's card held, as a guest, refused, with no answer, Settings for a homestead
 /// and a cottage, the Home page's line; over the made starts since 2026-12-18, so every kind's

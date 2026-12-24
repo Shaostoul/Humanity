@@ -1408,6 +1408,31 @@ Built 2026-12-23 as rung 2: `src/relay/handlers/home_plots.rs` (`move_house`), `
   function moves the home with no server and no wait.
 - Two people choose the same plot at once: one gets it, the other is told that it has just been taken.
 
+**From outside the game** (the operator, 2026-12-23: "we have to limit people in the server running around but, we could still
+add an interface to the website"). Built 2026-12-24.
+
+- `GET /api/ship/homes?ring=0` gives anybody, without a key, the same map, how many homes and bunks are free and taken, how
+  many people wait, and how much each grew in the last seven days (`new_7_days`). It is made once a minute and sent from
+  memory. Nothing in it is of any person. A ring the ship has not, or a server with no ship: 404.
+- Picking a home there is the same signed `game_move_home` over the same connection as in the game: once a minute, one home
+  for each identity. New identities from one address are limited already ([sign-ups](../../src/relay/handlers/sign_ups.rs)).
+- A home whose person has never come is kept for `homes.kept_days` days, 28, and is then free again. They are told how many
+  days are left. Coming aboard once makes it theirs for good. Moving to another home starts the days again.
+
+**A place for everybody** (the operator, 2026-12-23: "we could have a barracks. Then we could have the emergency transport list
+of people that need a new server for a mothership so they can have a home, even a barracks"). Nobody is told "full".
+
+- A home while one is free; else a bunk in the barracks (`game_take_bunk`); else a number on the emergency transport list
+  (`game_transport_list`), in the order they asked. The server refuses a bunk while a home is free and the list while a bunk
+  is, so the length of the list says what the ship is really short of. Leaving the list is never refused.
+- One place for each person: picking a home gives the bunk or the number back in the same step.
+- How many bunks there are is the ship's: the barracks that stand, times the bunks in one (`data/ship/barracks.ron`). None
+  stand yet, so after the last home comes the list.
+- When a home comes free it goes to whoever picks it first; the page tells everyone who is waiting that one is free. When a new
+  mothership opens, the people on the list are asked first, in their order, and choose for themselves (not built: there is
+  one ship).
+- The tables are `game_waiting` and `game_homes_by_day`, the totals of each day (`src/relay/storage/plots.rs`).
+
 ### 10.4 The floor map
 
 **The look, picked by the operator (2026-12-23).** Of four drawings he chose the one with streets whose houses you can see: "I

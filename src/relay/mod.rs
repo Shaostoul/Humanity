@@ -1555,6 +1555,7 @@ pub fn build_router(state: Arc<RelayState>) -> Router {
         .route("/api/members/count", get(api::get_member_count))
         .route("/api/members/{key}", get(api::get_member_by_key))
         .route("/api/server-info", get(api::get_server_info))
+        .route("/api/ship/homes", get(handlers::home_plots::get_ship_homes))
         // Who runs this server and how long it keeps things, for the privacy page (2026-11-30).
         .route("/api/server-operator", get(server_operator::get_server_operator))
         // What it costs and what comes in, signed by its owner, for the Money part (2026-12-22).

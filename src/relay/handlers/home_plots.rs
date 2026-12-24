@@ -12,7 +12,9 @@
 //!   - the one dispatch relay.rs makes for every game-admin message (`handle_game_admin`);
 //!   - where you live on this ship, and choosing a home while you have none (`handle_home`,
 //!     ship homes increment 6: `game_home_request` and `game_choose_home`, answered `game_home`);
-//!   - moving that home to another plot (`move_house`, `game_move_home`, answered the same way).
+//!   - moving that home to another plot (`move_house`, `game_move_home`, answered the same way);
+//!   - a bunk in the barracks or a place on the emergency transport list, for somebody no home is free for
+//!     (`wait_aboard`, `game_take_bunk` and `game_transport_list`, answered the same way).
 //!
 //! Its own file because msg_handlers.rs is held to a line budget (tests/file_size_ratchet.rs).
 
@@ -23,10 +25,10 @@ use crate::relay::handlers::msg_handlers::{
 };
 use crate::relay::handlers::shared_build::{came_down_note, pieces_moved, take_down_plot};
 use crate::relay::relay::RelayState;
-use crate::relay::storage::{now_millis, wait_left_ms, PlotMove, Storage};
+use crate::relay::storage::{now_millis, wait_left_ms, PlotMove, Storage, WaitFor};
 use humanity_ship::build_frames::plot_frame_id;
 use humanity_ship::home_cells::{plain_address, PlotKey};
-use humanity_ship::starts::{refusal_words, HeldHome, HomeAnswer, HomeRefusal, Start, StartOffer, CHOOSE_HOME, MOVE_HOME};
+use humanity_ship::starts::{refusal_words, HeldHome, HomeAnswer, HomeRefusal, Room, Start, StartOffer, CHOOSE_HOME, MOVE_HOME, TAKE_BUNK, TRANSPORT_LIST};
 use std::sync::Arc;
 
 /// True when this join was refused before anything is spawned, sent privately as
@@ -315,6 +317,8 @@ pub(crate) enum HomeAsk<'a> {
     Choose(Option<&'a str>),
     /// `game_move_home` with its `plot` (None: none, or not a home's id).
     Move(Option<&'a str>),
+    /// `game_take_bunk`, or `game_transport_list` with its `join`.
+    Wait(WaitFor),
 }
 
 /// `handle_home`'s answer, None when another message went instead (an erased or banned asker's
@@ -328,6 +332,10 @@ pub(crate) async fn home_answer(state: &Arc<RelayState>, my_key: &str, kind: &st
         HomeAsk::Choose(raw.get("start").and_then(|v| v.as_str()).filter(|s| humanity_ship::starts::is_start_id(s)))
     } else if kind == MOVE_HOME {
         HomeAsk::Move(raw.get("plot").and_then(|v| v.as_str()))
+    } else if kind == TRANSPORT_LIST {
+        HomeAsk::Wait(if raw.get("join").and_then(|v| v.as_bool()) == Some(true) { WaitFor::List } else { WaitFor::Nothing })
+    } else if kind == TAKE_BUNK {
+        HomeAsk::Wait(WaitFor::Bunk { of: state.game_world.read().await.bunks })
     } else {
         HomeAsk::Where
     };
@@ -346,7 +354,7 @@ pub(crate) async fn home_answer(state: &Arc<RelayState>, my_key: &str, kind: &st
             let world = state.game_world.read().await;
             with_map(&world, ring, answer_home(&world, &state.db, my_key, ask))
         }
-        HomeAsk::Choose(_) | HomeAsk::Move(_) => {
+        HomeAsk::Choose(_) | HomeAsk::Move(_) | HomeAsk::Wait(_) => {
             let mut world = state.game_world.write().await;
             // An erase records before it takes this lock (sign_ups.rs), as for the join.
             if !my_key.starts_with("bot_") && state.db.erased_account_remembered(my_key) {
@@ -364,6 +372,7 @@ pub(crate) async fn home_answer(state: &Arc<RelayState>, my_key: &str, kind: &st
             refresh_lived_in(&mut world, &state.db);
             let answer = match ask {
                 HomeAsk::Move(to) => move_house(state, &mut world, my_key, to),
+                HomeAsk::Wait(want) => wait_aboard(&world, &state.db, my_key, want),
                 _ => answer_home(&world, &state.db, my_key, ask),
             };
             with_map(&world, ring, answer)
@@ -486,6 +495,36 @@ fn move_house(state: &RelayState, world: &mut GameWorld, my_key: &str, to: Optio
     }
 }
 
+/// A PLACE FOR EVERYBODY (the operator, 2026-12-23: whoever gets no home gets a bunk in the barracks, and after that a
+/// place on the emergency transport list, "whose length shows how many more motherships or servers are needed"). For somebody
+/// with no home here: a bunk of the barracks', or the end of the list, or off it. Never a bunk while a home is free, nor
+/// the list while a bunk is: what is on it is what the ship is short of. Getting a home ends either (`Storage::claim_plot`).
+fn wait_aboard(world: &GameWorld, db: &Storage, my_key: &str, want: WaitFor) -> HomeAnswer {
+    let now = answer_home(world, db, my_key, HomeAsk::Where);
+    if now.refused.is_some() {
+        return now;
+    }
+    let default = world.starts.default_start();
+    let refuse = |r: HomeRefusal| HomeAnswer { refused: Some(r), message: refusal_words(r, default, now.plot.as_ref(), &[]), ..now.clone() };
+    if now.plot.is_some() && want != WaitFor::Nothing {
+        return refuse(HomeRefusal::HoldsOne);
+    }
+    if want != WaitFor::Nothing && now.starts.iter().any(|s| s.free > 0) {
+        return refuse(HomeRefusal::HomeFree);
+    }
+    if want == WaitFor::List && now.room.is_some_and(|r| r.bunks_free > 0 && !r.bunk) {
+        return refuse(HomeRefusal::BunkFree);
+    }
+    match db.wait_for(&world.ship_plots.ship_id, &plot_owner_id(my_key), want) {
+        Ok(true) => answer_home(world, db, my_key, HomeAsk::Where),
+        Ok(false) => refuse(HomeRefusal::NoBunk),
+        Err(e) => {
+            tracing::warn!("Game: could not keep a place for somebody with no home: {e}");
+            refused_alone(HomeRefusal::Again, default)
+        }
+    }
+}
+
 /// How long the server makes someone wait between two moves.
 fn move_wait_ms(world: &GameWorld) -> i64 {
     (world.rules.homes.move_wait_s * 1000.0) as i64
@@ -504,6 +543,8 @@ pub struct LivedIn {
     /// Relay seconds; before it the list stays as it is.
     until_s: f64,
     plots: std::collections::HashSet<String>,
+    /// The same for anybody, a ring each, as it is sent (`homes_for_everybody`).
+    public: Vec<(u64, std::sync::Arc<str>)>,
 }
 
 impl LivedIn {
@@ -525,10 +566,78 @@ fn refresh_lived_in(world: &mut GameWorld, db: &Storage) {
         return;
     }
     let now = crate::relay::handlers::move_check::relay_now_s();
-    match db.held_plots(&world.ship_plots.ship_id) {
-        Ok(plots) => world.lived_in = LivedIn { until_s: now + f64::from(world.rules.homes.shown_every_s), plots },
+    let until_s = now + f64::from(world.rules.homes.shown_every_s);
+    if world.ship_plots.ship_hash.is_empty() {
+        world.lived_in = LivedIn { until_s, ..Default::default() };
+        return;
+    }
+    let ship = &world.ship_plots.ship_id;
+    let kept_ms = i64::from(world.rules.homes.kept_days) * DAY_MS;
+    match db.let_go_unlived(ship, now_millis() as i64 - kept_ms) {
+        Ok(0) => {}
+        Ok(n) => tracing::info!("Game: {n} home(s) nobody ever came to are free again"),
+        Err(e) => tracing::warn!("Game: could not free the homes nobody came to: {e}"),
+    }
+    match db.held_plots(ship) {
+        Ok(plots) => {
+            let public = homes_for_everybody(world, db, &plots);
+            world.lived_in = LivedIn { until_s, plots, public };
+        }
         Err(e) => tracing::warn!("Game: could not read which homes on the ship are lived in: {e}"),
     }
+}
+
+const DAY_MS: i64 = 86_400_000;
+
+/// THE MAP FOR SOMEBODY WITHOUT A KEY (GET /api/ship/homes?ring=0; the operator, 2026-12-23: the floor map "without players
+/// suns" on the website, so that people can pick a home "even when the server is full"), a ring each: its map, how many homes and
+/// bunks are taken and free and how many people wait, and how much that grew in the last seven days. Letters and totals:
+/// nothing in it is of any person. Made once for everybody whenever the lived-in homes are told anew, and sent from memory.
+fn homes_for_everybody(world: &GameWorld, db: &Storage, taken: &std::collections::HashSet<String>) -> Vec<(u64, std::sync::Arc<str>)> {
+    let sp = &world.ship_plots;
+    let (now, grown) = match db.count_homes(&sp.ship_id, now_millis() as i64 / DAY_MS, 7) {
+        Ok(counts) => counts,
+        Err(e) => {
+            tracing::warn!("Game: could not count the ship's homes: {e}");
+            return Vec::new();
+        }
+    };
+    let free: u32 = world.free_by_start(db).iter().map(|(_, n)| n).sum();
+    let bunks = i64::from(world.bunks);
+    let answer = |m: &humanity_ship::home_cells::RingMap| {
+        serde_json::json!({
+            "map": m.lived_in(taken.iter().map(String::as_str)),
+            "room": { "bunks": bunks, "bunks_free": (bunks - now.bunks).max(0), "waiting": now.waiting },
+            "free": free,
+            "taken": now.homes,
+            "new_7_days": { "homes": grown.homes, "bunks": grown.bunks, "waiting": grown.waiting },
+        })
+    };
+    sp.rings.iter().map(|m| (m.ring, answer(m).to_string().into())).collect()
+}
+
+/// GET /api/ship/homes?ring=0 (`homes_for_everybody`): no key asked for, and at most a minute old. 404 when this server
+/// has no ship, or its ship no such ring.
+pub async fn get_ship_homes(
+    axum::extract::State(state): axum::extract::State<Arc<RelayState>>,
+    axum::extract::Query(asked): axum::extract::Query<RingAsked>,
+) -> axum::response::Response {
+    use axum::http::{header, StatusCode};
+    use axum::response::IntoResponse;
+    if state.game_world.read().await.lived_in.due() {
+        refresh_lived_in(&mut *state.game_world.write().await, &state.db);
+    }
+    let found = state.game_world.read().await.lived_in.public.iter().find(|(ring, _)| *ring == asked.ring).map(|(_, text)| text.clone());
+    match found {
+        Some(text) => ([(header::CONTENT_TYPE, "application/json"), (header::CACHE_CONTROL, "public, max-age=30")], text.to_string()).into_response(),
+        None => (StatusCode::NOT_FOUND, axum::Json(serde_json::json!({ "error": "This server has no such ring of homes." }))).into_response(),
+    }
+}
+
+#[derive(Debug, serde::Deserialize)]
+pub struct RingAsked {
+    #[serde(default)]
+    ring: u64,
 }
 
 /// The answer, from the world and the plot table (`home_answer` holds the lock and has checked
@@ -543,18 +652,28 @@ pub(crate) fn answer_home(world: &GameWorld, db: &Storage, my_key: &str, ask: Ho
     // Their own plot, when it is still a plot of this ship (a row whose plot left the ship file
     // is no home: the next claim lets it go, `Storage::claim_plot`).
     let home_on = |id: &str| sp.plot(id).map(|p| HeldHome { id: p.id.clone(), kind: p.kind.clone(), start: start_of_kind(starts, &p.kind) });
-    let (held, wait_s) = match db.held_since(&sp.ship_id, &owner) {
-        Ok(Some((id, since))) => {
-            let left_ms = wait_left_ms(since, now_millis() as i64, move_wait_ms(world));
-            let held = home_on(&id);
+    let kept = world.rules.homes.kept_days;
+    let (held, wait_s, kept_days) = match db.held_since(&sp.ship_id, &owner) {
+        Ok(Some(h)) => {
+            let now = now_millis() as i64;
+            let left_ms = wait_left_ms(h.since, now, move_wait_ms(world));
+            let held = home_on(&h.plot);
             let wait_s = (held.is_some() && left_ms > 0).then(|| whole_seconds(left_ms));
-            (held, wait_s)
+            let days = (wait_left_ms(h.since, now, i64::from(kept) * DAY_MS) + DAY_MS - 1) / DAY_MS;
+            let kept_days = (held.is_some() && !h.came).then_some(days as u32);
+            (held, wait_s, kept_days)
         }
-        Ok(None) => (None, None),
+        Ok(None) => (None, None, None),
         Err(e) => {
             tracing::warn!("Game: could not read a home on the ship: {e}");
             return refused_alone(HomeRefusal::Again, starts.default_start());
         }
+    };
+    // A list that did not read is not told of: the page then offers neither.
+    let bunks = world.bunks;
+    let room = || {
+        let w = db.waiting(&sp.ship_id, &owner).inspect_err(|e| tracing::warn!("Game: could not read who waits for a home: {e}")).ok()?;
+        Some(Room { bunks, bunks_free: bunks.saturating_sub(w.bunks_taken), waiting: w.listed, bunk: w.bunk, number: w.number })
     };
     // Every start in the file's order, with how many plots of its kind nobody holds (none for a
     // start not offered: it cannot be chosen). A draft for developers (`Start::dev`) is not a start
@@ -566,6 +685,8 @@ pub(crate) fn answer_home(world: &GameWorld, db: &Storage, my_key: &str, ask: Ho
         plot,
         starts,
         wait_s,
+        kept_days,
+        room: room(),
         refused,
         message,
         ..Default::default()
@@ -596,7 +717,7 @@ pub(crate) fn answer_home(world: &GameWorld, db: &Storage, my_key: &str, ask: Ho
         Ok(Some(id)) => {
             let plot = home_on(&id);
             let chose = plot.is_some();
-            HomeAnswer { chose, ..answer(plot, offers(world), None, String::new()) }
+            HomeAnswer { chose, kept_days: chose.then_some(kept), ..answer(plot, offers(world), None, String::new()) }
         }
         Ok(None) => {
             let offered = offers(world);
@@ -830,6 +951,126 @@ mod tests {
         assert_eq!(ask(&state, &clock, bo, "game_home_request", None).await.wait_s, None, "he may move");
         assert!(go(bo, homes[0].clone()).await.moved);
         assert_eq!(go(ann, homes[5].clone()).await.refused, Some(HomeRefusal::TooSoon), "the wait starts again at each move");
+    }
+
+    /// A PLACE FOR EVERYBODY: a home while one is free, then a bunk while one is, then the list, so its length is what
+    /// the ship is short of. With one bunk, Ann has it and Bo, refused one, is first on the list; Cy, who has a home, is
+    /// told so and given neither. Bo is told the numbers of both and nobody's name. When a home comes free and Ann picks
+    /// it, her bunk is Bo's to take, and nobody waits any more.
+    #[tokio::test]
+    async fn whoever_no_home_is_free_for_has_a_bunk_or_a_number_on_the_list() {
+        let (state, clock) = relay("waiting");
+        state.game_world.write().await.bunks = 1;
+        let room = |bunks_free, waiting, bunk, number| Some(Room { bunks: 1, bunks_free, waiting, bunk, number });
+        let join = |key: &'static str, join: bool| {
+            let (state, clock) = (state.clone(), clock.clone());
+            async move {
+                clock.advance(Duration::from_millis(250));
+                home_answer(&state, key, TRANSPORT_LIST, &serde_json::json!({ "type": TRANSPORT_LIST, "join": join })).await.expect("a game_home answer")
+            }
+        };
+        let (ann, bo, cy) = ("a11ce0", "b0b0b0", "c1c1c1");
+        assert_eq!(ask(&state, &clock, cy, "game_choose_home", Some("homestead")).await.chose, true);
+        assert_eq!(ask(&state, &clock, ann, TAKE_BUNK, None).await.refused, Some(HomeRefusal::HomeFree));
+        assert_eq!(join(ann, true).await.refused, Some(HomeRefusal::HomeFree), "nobody waits while a home is free");
+        let one = {
+            // Everybody else on the ship.
+            let w = state.game_world.read().await;
+            let all: Vec<&str> = w.ship_plots.plots.iter().map(|p| p.id.as_str()).collect();
+            let free: Vec<&str> = w.starts.offered().flat_map(|s| w.plot_ids_of_kind(&s.plot_kind)).collect();
+            let mut n = 0;
+            while state.db.claim_plot(&w.ship_plots.ship_id, &format!("did:hum:filler{n}"), &all, &free).unwrap().is_some() {
+                n += 1;
+            }
+            state.db.held_by(&w.ship_plots.ship_id, "did:hum:filler0").unwrap().expect("the first of them has a home")
+        };
+        assert_eq!(join(ann, true).await.refused, Some(HomeRefusal::BunkFree), "nor while a bunk is");
+        assert_eq!(ask(&state, &clock, ann, TAKE_BUNK, None).await.room, room(0, 0, true, 0));
+        let a = ask(&state, &clock, bo, TAKE_BUNK, None).await;
+        assert_eq!((a.refused, a.room, a.message.as_str()), (Some(HomeRefusal::NoBunk), room(0, 0, false, 0), "Every bunk in the barracks is taken."));
+        let a = join(bo, true).await;
+        assert_eq!((a.refused, a.room), (None, room(0, 1, false, 1)));
+
+        assert_eq!(join(cy, true).await.refused, Some(HomeRefusal::HoldsOne));
+        assert_eq!(ask(&state, &clock, cy, TAKE_BUNK, None).await.refused, Some(HomeRefusal::HoldsOne));
+
+        let ship = state.game_world.read().await.ship_plots.ship_id.clone();
+        assert!(state.db.release_plot_by_id(&ship, &one).unwrap());
+        clock.advance(Duration::from_millis(250));
+        let a = home_answer(&state, ann, "game_move_home", &serde_json::json!({ "type": "game_move_home", "plot": one })).await.unwrap();
+        assert_eq!((a.moved, a.room), (true, room(1, 1, false, 0)), "her bunk is free");
+        assert_eq!(ask(&state, &clock, bo, TAKE_BUNK, None).await.room, room(0, 0, true, 0));
+        assert_eq!(join("dee0de", true).await.room, room(0, 1, false, 1));
+        assert_eq!(join("dee0de", false).await.room, room(0, 0, false, 0));
+    }
+
+    /// A HOME PICKED FROM OUTSIDE is kept 28 days for its person, who is told so until they come aboard; the day after it is
+    /// free again. Whoever has come keeps theirs, and is told nothing of days.
+    #[tokio::test]
+    async fn a_home_picked_from_outside_waits_for_its_person_and_not_for_ever() {
+        let (state, clock) = relay("kept");
+        let (ann, bo) = ("a11ce0", "b0b0b0");
+        for who in [ann, bo] {
+            let a = ask(&state, &clock, who, "game_choose_home", Some("homestead")).await;
+            assert_eq!((a.chose, a.kept_days), (true, Some(28)));
+        }
+        {
+            let w = state.game_world.read().await;
+            let join = JoinHome { ship_hash: Some(w.ship_plots.ship_hash.clone()), ..Default::default() };
+            assert!(w.assign_home(&state.db, bo, &join).plot.is_some(), "Bo comes aboard");
+        }
+        let days_ago = |days: i64| state.db.with_conn(|c| c.execute("UPDATE game_plots SET assigned_at = ?1", [now_millis() as i64 - days * DAY_MS - 1000])).unwrap();
+        days_ago(27);
+        assert_eq!(ask(&state, &clock, ann, "game_home_request", None).await.kept_days, Some(1), "the last day");
+        assert_eq!(ask(&state, &clock, bo, "game_home_request", None).await.kept_days, None);
+        days_ago(28);
+        state.game_world.write().await.lived_in.until_s = 0.0;
+        assert_eq!(lived_in(&state, &clock, bo).await.len(), 1, "Bo's, and Ann's is free again");
+        let a = ask(&state, &clock, ann, "game_home_request", None).await;
+        assert_eq!((a.plot, a.kept_days), (None, None));
+    }
+
+    /// THE MAP WITHOUT A KEY: the letters, the totals and how they grew, the same for everybody and nobody's own; a new one
+    /// only once a minute; and 404 for a ring the ship has not and for a server with no ship.
+    #[tokio::test]
+    async fn anybody_may_see_which_homes_are_free_and_nobody_whose_they_are() {
+        use axum::extract::{Query, State};
+        let (state, clock) = relay("everybody");
+        let get = |ring: u64| {
+            let state = state.clone();
+            async move {
+                let r = get_ship_homes(State(state), Query(RingAsked { ring })).await;
+                let ok = r.status().is_success();
+                let body = axum::body::to_bytes(r.into_body(), 1 << 20).await.unwrap();
+                (ok, String::from_utf8(body.to_vec()).unwrap())
+            }
+        };
+        let ann = "a11ce0";
+        let home = ask(&state, &clock, ann, "game_choose_home", Some("homestead")).await.plot.expect("Ann's homestead").id;
+        state.game_world.write().await.lived_in.until_s = 0.0;
+        let (ok, text) = get(0).await;
+        let v: serde_json::Value = serde_json::from_str(&text).unwrap();
+        assert!(ok && v["taken"] == 1 && v["new_7_days"]["homes"] == 1 && v["room"]["waiting"] == 0, "{}", &text[text.len() - 300..]);
+        let letters = v["map"]["kinds"].as_str().unwrap();
+        assert_eq!(letters.bytes().filter(|k| *k == humanity_ship::home_cells::TAKEN).count(), 1);
+        let free = v["free"].as_u64().unwrap();
+        assert!(free > 0);
+        for secret in [ann, "did:hum", home.as_str()] {
+            assert!(!text.contains(secret), "{secret} is in it");
+        }
+        ask(&state, &clock, "b0b0b0", "game_choose_home", Some("homestead")).await;
+        assert_eq!(get(0).await.1, text, "the same until the minute is over");
+        state.game_world.write().await.lived_in.until_s = 0.0;
+        let v: serde_json::Value = serde_json::from_str(&get(0).await.1).unwrap();
+        assert_eq!((v["taken"].as_u64(), v["free"].as_u64()), (Some(2), Some(free - 1)));
+
+        assert!(!get(7).await.0, "the ship has no such ring");
+        {
+            let mut w = state.game_world.write().await;
+            w.ship_plots = Default::default();
+            w.lived_in.until_s = 0.0;
+        }
+        assert!(!get(0).await.0, "nor a server without a ship any");
     }
 
     /// The homes of the first ring that `key` is shown as lived in, in the ring's order.

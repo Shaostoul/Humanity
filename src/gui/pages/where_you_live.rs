@@ -146,6 +146,9 @@ pub(crate) fn refused_words(why: HomeRefusal, wait_s: Option<u32>) -> String {
         HomeRefusal::Again => "where_you_live.refused_again",
         HomeRefusal::NotAHome => "where_you_live.refused_not_a_home",
         HomeRefusal::Taken => "where_you_live.refused_taken",
+        HomeRefusal::HomeFree => "where_you_live.refused_home_free",
+        HomeRefusal::BunkFree => "where_you_live.refused_bunk_free",
+        HomeRefusal::NoBunk => "where_you_live.refused_no_bunk",
     })
     .to_string()
 }
@@ -541,6 +544,10 @@ pub fn draw_server(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, answer: Op
                 let sentence = a.starts.iter().find(|o| o.id == start).map(|o| o.sentence.clone()).or_else(|| starts.get(start).map(|s| s.sentence.clone()));
                 if let Some(sentence) = sentence.filter(|s| !s.is_empty()) {
                     say(ui, theme, &sentence, theme.text_secondary());
+                }
+                // Picked from outside, and its person has not been aboard yet.
+                if let Some(days) = a.kept_days {
+                    say(ui, theme, &tn("where_you_live.kept_days", i64::from(days), &[]), theme.warning());
                 }
             } else {
                 ui.label(RichText::new(t("where_you_live.no_home_here")).strong().color(theme.text_primary()));
