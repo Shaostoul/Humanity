@@ -282,13 +282,19 @@ impl Each {
 impl GameWorld {
     /// What the crew's chore events of one tick send, and to whom: each event (`game_npc_update`)
     /// to the players who have that crew member in view, after the move it reports is re-judged
-    /// (a player it just came near is sent it whole, one it left takes it off their screen).
+    /// (a player it just came near is sent it whole, one it left takes it off their screen). A step on
+    /// the way is no news: where they walk to and how fast went out when they set off, and is in what a
+    /// player they came near is sent (until 2026-12-23 every half second was a message of 300 bytes to
+    /// everybody near, 1.5 KB a second each).
     pub fn npc_deliveries(&mut self, events: Vec<super::game_state::NpcChoreEvent>) -> Vec<(HashSet<String>, serde_json::Value)> {
         let mut out = Vec::new();
         for ev in events {
             let changes = self.rejudge_view(ev.entity_id);
             out.extend(self.view_messages(&changes, None).into_iter().map(|(k, m)| (HashSet::from([k]), m)));
-            let payload = serde_json::json!({
+            if ev.on_the_way {
+                continue;
+            }
+            let mut payload = serde_json::json!({
                 "type": "game_npc_update",
                 "entity_id": ev.entity_id,
                 "name": ev.name,
@@ -298,6 +304,9 @@ impl GameWorld {
                 "chore_state": ev.chore_state,
                 "room_id": ev.room_id,
             });
+            if let Some(to) = ev.to {
+                (payload["to"], payload["speed"]) = (serde_json::json!(to), serde_json::json!(super::game_state::CHORE_WALK_SPEED));
+            }
             out.push((self.viewer_keys(ev.entity_id), payload));
         }
         out
@@ -374,6 +383,54 @@ mod tests {
         let crew: Vec<&serde_json::Value> = msgs.iter().filter(|(_, m)| m["type"] == "game_in_view" && m["entity"]["components"].get("dialog").is_some()).map(|(_, m)| m).collect();
         assert!(crew.len() >= 5, "the crew came into view in the Commons: {}", crew.len());
         assert!(crew_in(&world.snapshot_for(p)) >= 5);
+    }
+
+    /// A CREW MEMBER'S WALK IS ONE MESSAGE (2026-12-23, docs/design/flood-defense.md section 16): where they set off to
+    /// and how fast, to who has them in view, and nothing more until they are there. Who they come near on the way is
+    /// sent them whole, with the same.
+    #[test]
+    fn a_crew_members_walk_is_one_message() {
+        let mut world = GameWorld::new();
+        assert!(!world.chores.is_empty(), "the shipped chores");
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let commons = humanity_ship::ship_structure::ShipStructure::load_ship_file(&data).unwrap().guest_spawn().expect("the ship has a Commons");
+        let p = world.spawn_player("e11e00dd", commons.to_array());
+        world.rejudge_view(p);
+        let (mut said, mut on_the_way) = (HashMap::<u64, Vec<serde_json::Value>>::new(), 0);
+        for _ in 0..20 * 120 {
+            let events = world.tick(0.05);
+            on_the_way += events.iter().filter(|e| e.on_the_way).count();
+            for (to, m) in world.npc_deliveries(events) {
+                if m["type"] == "game_npc_update" && to.contains("e11e00dd") {
+                    said.entry(m["entity_id"].as_u64().unwrap()).or_default().push(m);
+                }
+            }
+        }
+        assert!(on_the_way > 100, "nobody walked: {on_the_way}");
+        let mut walks = 0;
+        for (who, all) in &said {
+            for two in all.windows(2).filter(|two| two[0]["chore_state"] == "traveling") {
+                assert_eq!(two[1]["chore_state"], "working", "{who} was heard of on the way: {two:?}");
+                let at = |v: &serde_json::Value| Vec3::from(serde_json::from_value::<[f32; 3]>(v.clone()).unwrap());
+                assert!(at(&two[0]["to"]).distance(at(&two[1]["position"])) < 0.1, "{who} is where they said they would go");
+                assert_eq!(two[0]["speed"], serde_json::json!(super::super::game_state::CHORE_WALK_SPEED));
+                walks += 1;
+            }
+        }
+        assert!(walks >= 3, "walks heard of whole: {walks}");
+        // Somebody on the way, as who comes near is sent them.
+        for _ in 0..20 * 600 {
+            let on_the_way = world.entities.iter().find(|(_, e)| e.components["chore"]["state"] == "traveling").map(|(id, _)| *id);
+            if let Some(id) = on_the_way {
+                let snap = world.snapshot_for(p).into_iter().find(|s| s.entity_id == id);
+                if let Some(s) = snap {
+                    assert!(s.components["chore"]["target"].is_array() && s.components["chore"]["speed"].is_number(), "{:?}", s.components["chore"]);
+                    return;
+                }
+            }
+            world.tick(0.05);
+        }
+        panic!("nobody was on the way in ten minutes");
     }
 
     /// ON THE SHIPPED SHIP NEIGHBOURS SEE EACH OTHER, AND THE FAR END OF FIRST STREET IS OUT OF

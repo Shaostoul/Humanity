@@ -5819,6 +5819,7 @@ mod remote_player_recorder_tests {
                 facing: humanity_core::turning::Turn::default(),
                 heading: 0.0,
                 interpolation_t: 0.5,
+                step_s: crate::net::sync::CREW_STEP_S,
             },
         ));
         let crew = remote_crew_json(&world, None);
