@@ -119,8 +119,8 @@ fn show_map(gui: &mut GuiState, ring: &RingMap, mine: Option<&str>, said_of: &Ho
         mine: own,
         room,
         wait_s: u64::from(said_of.wait_s.unwrap_or(0)),
-        kept_days: u64::from(said_of.kept_days.unwrap_or(0)),
         new_7_days: map_plan::New7Days { homes: more(grown.homes), bunks: more(grown.bunks), waiting: more(grown.waiting) },
+        ..Told::default()
     };
     gui.homes.home_map.take(plan, told);
     gui.homes.home_map_of = Some((gui.player.save_slot.clone(), mine.map(str::to_string)));

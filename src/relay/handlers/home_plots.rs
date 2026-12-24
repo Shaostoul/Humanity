@@ -575,12 +575,6 @@ fn refresh_lived_in(world: &mut GameWorld, db: &Storage) {
         return;
     }
     let ship = &world.ship_plots.ship_id;
-    let kept_ms = i64::from(world.rules.homes.kept_days) * DAY_MS;
-    match db.let_go_unlived(ship, now_millis() as i64 - kept_ms) {
-        Ok(0) => {}
-        Ok(n) => tracing::info!("Game: {n} home(s) nobody ever came to are free again"),
-        Err(e) => tracing::warn!("Game: could not free the homes nobody came to: {e}"),
-    }
     match db.held_plots(ship) {
         Ok(plots) => {
             let counted = db.count_homes(ship, now_millis() as i64 / DAY_MS, 7).inspect_err(|e| tracing::warn!("Game: could not count the ship's homes: {e}")).ok();
@@ -595,8 +589,7 @@ const DAY_MS: i64 = 86_400_000;
 
 /// THE MAP FOR SOMEBODY WITHOUT A KEY (GET /api/ship/homes?ring=0; the operator, 2026-12-23: the floor map "without players
 /// suns" on the website, so that people can pick a home "even when the server is full"), a ring each: its map, how many homes and
-/// bunks are taken and free and how many people wait, how much that grew in the last seven days, and how many days a home
-/// picked now is kept for its person. Letters and totals:
+/// bunks are taken and free and how many people wait, and how much that grew in the last seven days. Letters and totals:
 /// nothing in it is of any person. Made once for everybody whenever the lived-in homes are told anew, and sent from memory.
 fn homes_for_everybody(world: &GameWorld, taken: &std::collections::HashSet<String>, now: HomeCounts, grown: HomeCounts) -> Vec<(u64, std::sync::Arc<str>)> {
     let sp = &world.ship_plots;
@@ -610,7 +603,6 @@ fn homes_for_everybody(world: &GameWorld, taken: &std::collections::HashSet<Stri
             "free": free,
             "taken": now.homes,
             "new_7_days": grown,
-            "kept_days": world.rules.homes.kept_days,
         })
     };
     sp.rings.iter().map(|m| (m.ring, answer(m).to_string().into())).collect()
@@ -652,18 +644,14 @@ pub(crate) fn answer_home(world: &GameWorld, db: &Storage, my_key: &str, ask: Ho
     // Their own plot, when it is still a plot of this ship (a row whose plot left the ship file
     // is no home: the next claim lets it go, `Storage::claim_plot`).
     let home_on = |id: &str| sp.plot(id).map(|p| HeldHome { id: p.id.clone(), kind: p.kind.clone(), start: start_of_kind(starts, &p.kind) });
-    let kept = world.rules.homes.kept_days;
-    let (held, wait_s, kept_days) = match db.held_since(&sp.ship_id, &owner) {
-        Ok(Some(h)) => {
-            let now = now_millis() as i64;
-            let left_ms = wait_left_ms(h.since, now, move_wait_ms(world));
-            let held = home_on(&h.plot);
+    let (held, wait_s) = match db.held_since(&sp.ship_id, &owner) {
+        Ok(Some((id, since))) => {
+            let left_ms = wait_left_ms(since, now_millis() as i64, move_wait_ms(world));
+            let held = home_on(&id);
             let wait_s = (held.is_some() && left_ms > 0).then(|| whole_seconds(left_ms));
-            let days = (wait_left_ms(h.since, now, i64::from(kept) * DAY_MS) + DAY_MS - 1) / DAY_MS;
-            let kept_days = if held.is_none() { Some(kept) } else { (!h.came).then_some(days as u32) };
-            (held, wait_s, kept_days)
+            (held, wait_s)
         }
-        Ok(None) => (None, None, Some(kept)),
+        Ok(None) => (None, None),
         Err(e) => {
             tracing::warn!("Game: could not read a home on the ship: {e}");
             return refused_alone(HomeRefusal::Again, starts.default_start());
@@ -685,7 +673,6 @@ pub(crate) fn answer_home(world: &GameWorld, db: &Storage, my_key: &str, ask: Ho
         plot,
         starts,
         wait_s,
-        kept_days,
         room: room(),
         refused,
         message,
@@ -1004,33 +991,6 @@ mod tests {
         assert_eq!(join("dee0de", false).await.room, room(0, 0, false, 0));
     }
 
-    /// A HOME PICKED FROM OUTSIDE is kept 28 days for its person, who is told so until they come aboard; the day after it is
-    /// free again. Whoever has come keeps theirs, and is told nothing of days.
-    #[tokio::test]
-    async fn a_home_picked_from_outside_waits_for_its_person_and_not_for_ever() {
-        let (state, clock) = relay("kept");
-        let (ann, bo) = ("a11ce0", "b0b0b0");
-        assert_eq!(ask(&state, &clock, ann, "game_home_request", None).await.kept_days, Some(28), "said before the pick");
-        for who in [ann, bo] {
-            let a = ask(&state, &clock, who, "game_choose_home", Some("homestead")).await;
-            assert_eq!((a.chose, a.kept_days), (true, Some(28)));
-        }
-        {
-            let w = state.game_world.read().await;
-            let join = JoinHome { ship_hash: Some(w.ship_plots.ship_hash.clone()), ..Default::default() };
-            assert!(w.assign_home(&state.db, bo, &join).plot.is_some(), "Bo comes aboard");
-        }
-        let days_ago = |days: i64| state.db.with_conn(|c| c.execute("UPDATE game_plots SET assigned_at = ?1", [now_millis() as i64 - days * DAY_MS - 1000])).unwrap();
-        days_ago(27);
-        assert_eq!(ask(&state, &clock, ann, "game_home_request", None).await.kept_days, Some(1), "the last day");
-        assert_eq!(ask(&state, &clock, bo, "game_home_request", None).await.kept_days, None);
-        days_ago(28);
-        state.game_world.write().await.lived_in.until_s = 0.0;
-        assert_eq!(lived_in(&state, &clock, bo).await.len(), 1, "Bo's, and Ann's is free again");
-        let a = ask(&state, &clock, ann, "game_home_request", None).await;
-        assert_eq!((a.plot, a.kept_days), (None, Some(28)));
-    }
-
     /// THE MAP WITHOUT A KEY: the letters, the totals and how they grew, the same for everybody and nobody's own; a new one
     /// only once a minute; and 404 for a ring the ship has not and for a server with no ship.
     #[tokio::test]
@@ -1051,7 +1011,7 @@ mod tests {
         state.game_world.write().await.lived_in.until_s = 0.0;
         let (ok, text) = get(0).await;
         let v: serde_json::Value = serde_json::from_str(&text).unwrap();
-        assert!(ok && v["taken"] == 1 && v["new_7_days"]["homes"] == 1 && v["room"]["waiting"] == 0 && v["kept_days"] == 28, "{}", &text[text.len() - 300..]);
+        assert!(ok && v["taken"] == 1 && v["new_7_days"]["homes"] == 1 && v["room"]["waiting"] == 0, "{}", &text[text.len() - 300..]);
         let letters = v["map"]["kinds"].as_str().unwrap();
         assert_eq!(letters.bytes().filter(|k| *k == humanity_ship::home_cells::TAKEN).count(), 1);
         let free = v["free"].as_u64().unwrap();

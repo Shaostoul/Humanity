@@ -545,10 +545,6 @@ pub fn draw_server(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, answer: Op
                 if let Some(sentence) = sentence.filter(|s| !s.is_empty()) {
                     say(ui, theme, &sentence, theme.text_secondary());
                 }
-                // Picked from outside, and its person has not been aboard yet.
-                if let Some(days) = a.kept_days {
-                    say(ui, theme, &tn("home_map.kept", i64::from(days), &[]), theme.warning());
-                }
             } else {
                 ui.label(RichText::new(t("where_you_live.no_home_here")).strong().color(theme.text_primary()));
                 ui.add_space(theme.spacing_xs);

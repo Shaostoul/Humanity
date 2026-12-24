@@ -7,7 +7,7 @@
 //! from here. This table holds ownership only:
 //!
 //! ```text
-//! game_plots (world_id, plot_id, owner_did, assigned_at, came)
+//! game_plots (world_id, plot_id, owner_did, assigned_at)
 //!   PRIMARY KEY (world_id, plot_id)   one holder per plot
 //!   UNIQUE      (world_id, owner_did) one plot per player
 //! ```
@@ -26,8 +26,8 @@
 //! most one row in `game_waiting (place, world_id, owner_did, bunk, since)`: a bunk, or a place on the list, which is
 //! in the order of `place`. A home ends it ([`Storage::claim_plot`]).
 //!
-//! A home can be picked from outside the world, on the website or the page Your home. `came` says whether its person has
-//! ever been aboard; until then it is kept only so long ([`Storage::let_go_unlived`]).
+//! A home can be picked from outside the world, on the website or the page Your home, and is as much its person's as one
+//! given at a join.
 //!
 //! `game_homes_by_day (world_id, day, homes, bunks, waiting)` keeps the totals of each day, for how fast they grow.
 //!
@@ -56,16 +56,6 @@ fn held_on(conn: &Connection, world: &str) -> Result<HashSet<String>, rusqlite::
     let mut stmt = conn.prepare("SELECT plot_id FROM game_plots WHERE world_id = ?1")?;
     let rows = stmt.query_map(params![world], |r| r.get::<_, String>(0))?;
     rows.collect()
-}
-
-/// A home somebody holds ([`Storage::held_since`]).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Held {
-    pub plot: String,
-    /// When it was given them, or they last moved (ms).
-    pub since: i64,
-    /// Its person has been aboard.
-    pub came: bool,
 }
 
 /// What came of asking to move house ([`Storage::move_plot`]).
@@ -233,7 +223,7 @@ impl Storage {
             let claimed = free_order.iter().find(|id| !taken.contains(**id)).map(|id| id.to_string());
             if let Some(id) = &claimed {
                 tx.execute(
-                    "INSERT INTO game_plots (world_id, plot_id, owner_did, assigned_at, came) VALUES (?1, ?2, ?3, ?4, 0)",
+                    "INSERT INTO game_plots (world_id, plot_id, owner_did, assigned_at) VALUES (?1, ?2, ?3, ?4)",
                     params![world, id, owner, now_millis() as i64],
                 )?;
                 // A home ends the wait for one: the bunk is free, and the list is shorter.
@@ -248,30 +238,20 @@ impl Storage {
     /// own `game_home_request` is answered with (handlers/home_plots.rs `handle_home`), and only
     /// ever their own row.
     pub fn held_by(&self, world: &str, owner: &str) -> Result<Option<String>, rusqlite::Error> {
-        Ok(self.held_since(world, owner)?.map(|h| h.plot))
+        Ok(self.held_since(world, owner)?.map(|(plot, _)| plot))
     }
 
     /// The plot `owner` holds on `world` and when it was given them (ms), which is what the wait between two
     /// moves counts from (`move_plot`).
-    pub fn held_since(&self, world: &str, owner: &str) -> Result<Option<Held>, rusqlite::Error> {
+    pub fn held_since(&self, world: &str, owner: &str) -> Result<Option<(String, i64)>, rusqlite::Error> {
         self.with_conn(|conn| {
             conn.query_row(
-                "SELECT plot_id, assigned_at, came FROM game_plots WHERE world_id = ?1 AND owner_did = ?2",
+                "SELECT plot_id, assigned_at FROM game_plots WHERE world_id = ?1 AND owner_did = ?2",
                 params![world, owner],
-                |r| Ok(Held { plot: r.get(0)?, since: r.get(1)?, came: r.get(2)? }),
+                |r| Ok((r.get(0)?, r.get(1)?)),
             )
             .optional()
         })
-    }
-
-    /// `owner` came aboard: their home on `world` is theirs for good.
-    pub fn came_aboard(&self, world: &str, owner: &str) -> Result<(), rusqlite::Error> {
-        self.with_conn(|conn| conn.execute("UPDATE game_plots SET came = 1 WHERE world_id = ?1 AND owner_did = ?2 AND came = 0", params![world, owner]).map(|_| ()))
-    }
-
-    /// Homes of `world` picked before `before_ms` whose person has never come are free again: how many.
-    pub fn let_go_unlived(&self, world: &str, before_ms: i64) -> Result<usize, rusqlite::Error> {
-        self.with_conn(|conn| conn.execute("DELETE FROM game_plots WHERE world_id = ?1 AND came = 0 AND assigned_at < ?2", params![world, before_ms]))
     }
 
     /// The totals of `world` on `day` (days since 1970), written down as that day's, and how much each has grown since
@@ -489,26 +469,6 @@ mod tests {
         assert!(ask("cy", WaitFor::Nothing), "leaving the list is not leaving a bunk");
         assert_eq!(stands("cy"), (true, 0));
         assert_eq!(db.waiting("other", "dee").unwrap(), Waiting::default(), "another ship");
-    }
-
-    /// A HOME PICKED FROM OUTSIDE IS KEPT FOR ITS PERSON, NOT FOR EVER (2026-12-24: "a home nobody has ever entered goes back
-    /// after some weeks"): Ann never comes and her home is free again after the time, Bo came once and keeps his. Every
-    /// home from before homes could be picked from outside was given at a join: it stays.
-    #[test]
-    fn a_home_nobody_ever_came_to_is_free_again() {
-        let db = temp_db("unlived");
-        db.claim_plot("ship", "ann", &PLOTS, &PLOTS).unwrap();
-        db.claim_plot("ship", "bo", &PLOTS, &PLOTS).unwrap();
-        db.with_conn(|c| c.execute("UPDATE game_plots SET assigned_at = 1000", [])).unwrap();
-        db.came_aboard("ship", "bo").unwrap();
-        let came = |who: &str| db.held_since("ship", who).unwrap().map(|h| h.came);
-        assert_eq!((came("ann"), came("bo")), (Some(false), Some(true)));
-        assert_eq!(db.let_go_unlived("ship", 1000).unwrap(), 0, "to the day");
-        assert_eq!(db.let_go_unlived("other", 5000).unwrap(), 0, "another ship's");
-        assert_eq!(db.let_go_unlived("ship", 1001).unwrap(), 1);
-        assert_eq!((came("ann"), came("bo")), (None, Some(true)));
-        db.with_conn(|c| c.execute("INSERT INTO game_plots (world_id, plot_id, owner_did, assigned_at) VALUES ('ship', 'r0-32-0', 'eve', 0)", [])).unwrap();
-        assert_eq!(db.let_go_unlived("ship", i64::MAX).unwrap(), 0, "given at a join before");
     }
 
     /// HOW FAST IT FILLS: each day's last count is kept, and the growth is against the last day counted at least a week

@@ -394,10 +394,6 @@ pub struct HomeAnswer {
     /// The whole seconds until you may move house; not there when you may.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wait_s: Option<u32>,
-    /// How many whole days your home is still kept for you: come aboard once by then, or it is free again. With no home,
-    /// how many days one you pick now would be. Not there once you have come.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub kept_days: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub refused: Option<HomeRefusal>,
     #[serde(default, skip_serializing_if = "String::is_empty")]

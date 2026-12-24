@@ -1412,13 +1412,14 @@ Built 2026-12-23 as rung 2: `src/relay/handlers/home_plots.rs` (`move_house`), `
 add an interface to the website"). Built 2026-12-24.
 
 - `GET /api/ship/homes?ring=0` gives anybody, without a key, the same map, how many homes and bunks are free and taken, how
-  many people wait, how much each grew in the last seven days (`new_7_days`) and how long a home picked now is kept
-  (`kept_days`). It is made once a minute and sent from
+  many people wait and how much each grew in the last seven days (`new_7_days`). It is made once a minute and sent from
   memory. Nothing in it is of any person. A ring the ship has not, or a server with no ship: 404.
 - Picking a home there is the same signed `game_move_home` over the same connection as in the game: once a minute, one home
   for each identity. New identities from one address are limited already ([sign-ups](../../src/relay/handlers/sign_ups.rs)).
-- A home whose person has never come is kept for `homes.kept_days` days, 28, and is then free again. They are told how many
-  days are left. Coming aboard once makes it theirs for good. Moving to another home starts the days again.
+- A home picked outside is kept by the one rule for every home (the operator, 2026-12-24): "Each home must be tied to a user
+  key. If the key doesn't respond on the chat server within a month the home slot is freed if/when the server(s) is full."
+  Any sign-in counts, in Chat or the game, and nothing is freed while a home is empty. Being built with the line for the
+  shared world. (A second rule, 28 days for a home never visited, was written and taken out the same day.)
 
 **A place for everybody** (the operator, 2026-12-23: "we could have a barracks. Then we could have the emergency transport list
 of people that need a new server for a mothership so they can have a home, even a barracks"). Nobody is told "full".

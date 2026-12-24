@@ -790,24 +790,18 @@ impl Storage {
         )?;
 
         // Who holds which plot of the ship (increment 1b, storage/plots.rs).
-        // Ownership only: plot geometry stays in the ship file. Its own batch, and
-        // no index over `came`, which a database from before 2026-12-24 is given just below (BUG-046).
+        // Ownership only: plot geometry stays in the ship file. Its own batch,
+        // every column in the CREATE (no ALTER, so BUG-046 cannot apply).
         conn.execute_batch(
             "CREATE TABLE IF NOT EXISTS game_plots (
                 world_id    TEXT NOT NULL,
                 plot_id     TEXT NOT NULL,
                 owner_did   TEXT NOT NULL,
                 assigned_at INTEGER NOT NULL DEFAULT 0,
-                came        INTEGER NOT NULL DEFAULT 1,
                 PRIMARY KEY (world_id, plot_id),
                 UNIQUE (world_id, owner_did)
             );"
         )?;
-        // Whether a home's person has ever come aboard (2026-12-24). Every home from before was given at a join: 1.
-        if conn.prepare("SELECT came FROM game_plots LIMIT 0").is_err() {
-            conn.execute_batch("ALTER TABLE game_plots ADD COLUMN came INTEGER NOT NULL DEFAULT 1;")?;
-            info!("Migration: added came (game_plots)");
-        }
 
         // Who has a bunk in the barracks, and who is on the emergency transport list in the order they came
         // (storage/plots.rs `Waiting`). A row goes when its person gets a home.

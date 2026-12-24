@@ -64,9 +64,6 @@
 //                    home a server gives counts as a move.
 //   shown_every_s    How often everyone is told anew which homes are lived in, seconds. All changes show
 //                    together, so nobody can tell who moved in where by watching for the moment. Never who.
-//   kept_days        A home picked from outside, on the website or the page Your home, is kept this many days
-//                    for its person. If they have not come aboard by then it is free again, so that nobody can
-//                    hold homes that no one lives in. Coming once is enough.
 //
 // Every number above is a game rule chosen for this increment from the movement code, not a
 // sourced figure. On the first test ship every place was within 210 m of every other, so with
@@ -94,6 +91,5 @@
     homes: (
         move_wait_s: 60.0,
         shown_every_s: 60.0,
-        kept_days: 28,
     ),
 )

@@ -1252,11 +1252,6 @@ impl GameWorld {
             }
         };
         let plot = held.and_then(|id| sp.plot(&id).cloned());
-        if plot.is_some() {
-            if let Err(e) = db.came_aboard(&sp.ship_id, &owner) {
-                tracing::warn!("Game: could not note that somebody came to their home: {e}");
-            }
-        }
         // A respawn's join wakes them at the respawner they chose, when this relay agrees it is
         // theirs (game-setting-and-intro.md 5.6, rung 2), and writes the new body down.
         let woke = join.wake.as_ref().and_then(|w| wake_spawn(sp, w, plot.as_ref()));

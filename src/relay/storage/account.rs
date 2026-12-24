@@ -108,7 +108,7 @@ impl Storage {
             grab("dm_mailbox_cleared", "SELECT received_day AS cleared_day, id AS last_number FROM dm_mailbox WHERE to_key = ?1 AND content = ''", &[&key]);
             // The plot their home stands on (ship homes 1b; the third review: it was neither
             // exported nor erased).
-            grab("ship_plots", "SELECT world_id, plot_id, assigned_at, came FROM game_plots WHERE owner_did = ?1", &[&plot_owner]);
+            grab("ship_plots", "SELECT world_id, plot_id, assigned_at FROM game_plots WHERE owner_did = ?1", &[&plot_owner]);
             // Their bunk, or their place on the emergency transport list (storage/plots.rs).
             grab("ship_waiting", "SELECT world_id, bunk, since FROM game_waiting WHERE owner_did = ?1", &[&plot_owner]);
             // The pieces they built in the shared world, on every ship (ship homes increment 5,

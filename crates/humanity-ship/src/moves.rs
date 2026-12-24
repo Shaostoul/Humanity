@@ -62,8 +62,6 @@ pub struct HomeRules {
     /// How often everyone is told anew which homes are lived in, seconds: all changes together, so nobody can
     /// tell who moved in where by watching for the moment.
     pub shown_every_s: f32,
-    /// How long a home is kept for somebody who was given it from outside the world and has never come, days.
-    pub kept_days: u32,
 }
 
 impl SharedWorldRules {
@@ -129,9 +127,6 @@ impl SharedWorldRules {
         }
         if d.out_of_view_m < d.in_view_m {
             return Err(format!("out_of_view_m ({}) must be at least in_view_m ({})", d.out_of_view_m, d.in_view_m));
-        }
-        if self.homes.kept_days == 0 {
-            return Err("kept_days must be 1 or more: a home would go back before its person could come".into());
         }
         // At least one in reserve, or no declared jump could ever pass.
         if !(m.jump_burst.is_finite() && m.jump_burst >= 1.0) {

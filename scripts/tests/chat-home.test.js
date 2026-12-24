@@ -150,7 +150,7 @@ function offer(s, free) {
   o.free = free;
   return o;
 }
-function answer({ plot = null, starts = [], map = null, room = null, new_7_days = null, chose = false, moved = false, wait_s = null, kept_days = null, refused = null, message = "" } = {}) {
+function answer({ plot = null, starts = [], map = null, room = null, new_7_days = null, chose = false, moved = false, wait_s = null, refused = null, message = "" } = {}) {
   const a = { type: HOME_ANSWER, plot, starts };
   if (map) a.map = map;
   if (room) a.room = room;
@@ -158,7 +158,6 @@ function answer({ plot = null, starts = [], map = null, room = null, new_7_days 
   if (chose) a.chose = true;
   if (moved) a.moved = true;
   if (wait_s !== null) a.wait_s = wait_s;
-  if (kept_days !== null) a.kept_days = kept_days;
   if (refused) a.refused = refused;
   if (message) a.message = message;
   return a;
@@ -273,7 +272,7 @@ function rowLines(page, row) { return page.dom.all(row).map((n) => n._text).filt
 // read and shown" (no "Where you live here" line; every test that reads an answer failed with it).
 test("the wire is starts.rs's: ask, choose and read the answer by its own names", () => {
   // The answers here carry exactly the Rust fields, the optional ones only when they say something.
-  const a = answer({ plot: held("c2", "cabin"), starts: offersOf({ cabin: 15 }), map: { ring: 0 }, room: { bunks: 0 }, new_7_days: { homes: 1 }, chose: true, moved: true, wait_s: 60, kept_days: 28, refused: "full", message: "x" });
+  const a = answer({ plot: held("c2", "cabin"), starts: offersOf({ cabin: 15 }), map: { ring: 0 }, room: { bunks: 0 }, new_7_days: { homes: 1 }, chose: true, moved: true, wait_s: 60, refused: "full", message: "x" });
   assert.deepEqual(Object.keys(a).filter((k) => k !== "type").sort(), Object.keys(FIELDS.HomeAnswer).sort(), "the answer's fields are HomeAnswer's");
   assert.deepEqual(Object.keys(a.plot).sort(), Object.keys(FIELDS.HeldHome).sort(), "the held home's are HeldHome's");
   const notOffered = a.starts.find((s) => !s.offered);
@@ -476,19 +475,6 @@ test("each refusal shows the server's own sentence, word for word", () => {
   // The next plain answer clears it.
   page.answer(answer({ starts: offers }));
   assert.equal(page.status(), "");
-});
-
-test("a home picked from here says within how many days to visit it, before the pick and until the first visit", () => {
-  const page = loadPage();
-  const says = (n) => page.lines().filter((l) => l.startsWith(`Visit it in the game within ${n} day`)).length;
-  page.answer(answer({ starts: offersOf({ homestead: 4 }), kept_days: 28 }));
-  assert.equal(says(28), 1);
-  page.answer(answer({ plot: held("r0-32-0", "homestead"), starts: offersOf({ homestead: 3 }), kept_days: 1 }));
-  assert.equal(says(1), 1);
-  page.answer(answer({ refused: "again", message: "The server is busy; try again in a moment." }));
-  assert.equal(says(1), 1, "a busy server takes nothing away");
-  page.answer(answer({ plot: held("r0-32-0", "homestead"), starts: offersOf({ homestead: 3 }) }));
-  assert.equal(says(1) + says(28), 0, "they have been there");
 });
 
 // Red (2026-12-22): inThisLanguage's call taken out ("the start's name in Chinese": "Homestead"); the
