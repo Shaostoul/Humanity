@@ -273,7 +273,10 @@ impl Layer {
                 let even = 1.0 + s.uneven.max(0.0);
                 let face = s.face * even * if s.lines > 0.0 { 2.66 } else { 1.0 };
                 let edge = s.edge * even * (1.0 + f32::from(s.touch_m > 0.0) + 2.0 * f32::from(!s.gone.is_empty()));
-                Does::Glow((of(&s.color, s.light * face) + of(&s.edge_color, s.light * edge)).to_array(), s.covers)
+                let own = of(&s.color, s.light * face) + of(&s.edge_color, s.light * edge);
+                // A rainbow has every colour somewhere, each as bright as its own brightest.
+                let all = own.lerp(Vec3::splat(own.max_element()), s.rainbow.clamp(0.0, 1.0));
+                Does::Glow(all.to_array(), s.covers)
             }
             // Its hot middle on its own glow, and a bead there (effect_strip.wgsl).
             Layer::Beam(b) => Does::Glow(of(&b.color, b.light * if b.beads > 0.0 { 2.16 } else { 1.6 }).to_array(), b.covers),
@@ -327,7 +330,7 @@ impl Layer {
                 &three(&s.color),
                 &three(&s.edge_color),
                 &[s.at_s, s.for_s, s.rise_s, s.turns.abs(), s.light, s.covers, s.face, s.edge, s.edge_width, s.top, s.touch_m],
-                &[s.flare, s.lines, s.lines_speed.abs(), s.uneven, s.uneven_m, s.uneven_speed.abs()],
+                &[s.flare, s.lines, s.lines_speed.abs(), s.uneven, s.uneven_m, s.uneven_speed.abs(), s.rainbow],
                 &s.grow,
                 &s.strength,
                 &s.gone,

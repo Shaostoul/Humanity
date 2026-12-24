@@ -88,6 +88,9 @@ pub struct Surface {
     /// How far round it is there through its time, 0 to 1: from the way the effect points, clockwise as you look down on
     /// it. A ring that fills as something is held down. Not beside `gone`.
     pub filled: Vec<f32>,
+    /// How much of its light, 0 to 1, has the rainbow's colours one after another round it, each as bright as its own
+    /// brightest.
+    pub rainbow: f32,
 }
 
 impl Default for Surface {
@@ -119,6 +122,7 @@ impl Default for Surface {
             strength: Vec::new(),
             gone: Vec::new(),
             filled: Vec::new(),
+            rainbow: 0.0,
         }
     }
 }
@@ -219,6 +223,8 @@ pub struct Instance {
     form: [f32; 4],
     /// Where it was hit, and how long ago; less than nothing is no hit.
     hits: [[f32; 4]; HITS],
+    /// How much of its light is a rainbow's.
+    more: [f32; 4],
 }
 
 const INSTANCE_BYTES: u64 = std::mem::size_of::<Instance>() as u64;
@@ -282,6 +288,7 @@ impl Instance {
             uneven: [s.uneven, 1.0 / s.uneven_m.max(0.01), run_s * s.uneven_speed * drift, now.gone],
             form: [FORMS.iter().position(|f| *f == s.form).unwrap_or(0) as f32, s.top.clamp(0.0, 1.0), if s.form == Form::Tube { s.flare } else { 1.0 }, now.filled],
             hits: told,
+            more: [s.rainbow.clamp(0.0, 1.0), 0.0, 0.0, 0.0],
         }
     }
 }
@@ -600,7 +607,8 @@ impl ShapePass {
             step_mode: wgpu::VertexStepMode::Instance,
             attributes: &wgpu::vertex_attr_array![
                 2 => Float32x4, 3 => Float32x4, 4 => Float32x4, 5 => Float32x4, 6 => Float32x4, 7 => Float32x4,
-                8 => Float32x4, 9 => Float32x4, 10 => Float32x4, 11 => Float32x4, 12 => Float32x4, 13 => Float32x4
+                8 => Float32x4, 9 => Float32x4, 10 => Float32x4, 11 => Float32x4, 12 => Float32x4, 13 => Float32x4,
+                14 => Float32x4
             ],
         };
         let strip = wgpu::VertexBufferLayout {

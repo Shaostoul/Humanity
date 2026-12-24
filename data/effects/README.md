@@ -66,6 +66,7 @@ that file.
 | `strength` | How strong it is through its time | whole |
 | `gone` | How much of it is eaten away through its time, with a glowing edge where it goes | none |
 | `filled` | How far round it is there through its time, from the way it points and on as a clock's hands go: a ring that fills as a key is held down. Not beside `gone` | all round |
+| `rainbow` | How much of its light is the rainbow's colours, one after another round it, 0 to 1 | 0 |
 
 **Beam**: a line from `from` to `to`. The game may end it somewhere else (at whom it hits). `width_m`,
 `color`, `light`, `covers`, `strength` and `rise_s` as above. `jagged` makes it lightning: how far it strays, a part

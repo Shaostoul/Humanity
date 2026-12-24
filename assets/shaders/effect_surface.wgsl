@@ -37,6 +37,8 @@ struct In {
     @location(11) hit1: vec4<f32>,
     @location(12) hit2: vec4<f32>,
     @location(13) hit3: vec4<f32>,
+    // x: how much of its light is a rainbow's
+    @location(14) more: vec4<f32>,
 };
 
 struct Out {
@@ -55,6 +57,7 @@ struct Out {
     @location(10) @interpolate(flat) hit1: vec4<f32>,
     @location(11) @interpolate(flat) hit2: vec4<f32>,
     @location(12) @interpolate(flat) hit3: vec4<f32>,
+    @location(13) @interpolate(flat) more: vec4<f32>,
 };
 
 @vertex
@@ -83,6 +86,7 @@ fn vs_main(v: In) -> Out {
     out.hit1 = v.hit1;
     out.hit2 = v.hit2;
     out.hit3 = v.hit3;
+    out.more = v.more;
     return out;
 }
 
@@ -121,6 +125,18 @@ fn ripple(world: vec3<f32>, hit: vec4<f32>) -> f32 {
     let far = distance(world, hit.xyz);
     let front = (far - hit.w * 3.0) / 0.12;
     return exp(-front * front) * exp(-hit.w * 3.0) + exp(-far * 5.0) * exp(-hit.w * 6.0);
+}
+
+// The rainbow's colour `round` of the way about it, 0 to 1 from red over green and violet to red again, its brightest part 1.
+fn rainbow(round: f32) -> vec3<f32> {
+    let c = 0.5 + 0.5 * cos(6.2831853 * (vec3<f32>(round) - vec3<f32>(0.0, 0.3333333, 0.6666667)));
+    let light = c * c;
+    return light / max(light.r, max(light.g, light.b));
+}
+
+// Light in its own colour, or in the rainbow's there, as bright as its own brightest part.
+fn in_colours(light: vec3<f32>, much: f32, round: f32) -> vec3<f32> {
+    return mix(light, rainbow(round) * max(light.r, max(light.g, light.b)), much);
 }
 
 @fragment
@@ -172,8 +188,8 @@ fn fs_main(in: Out) -> @location(0) vec4<f32> {
     }
 
     // Filled only so far round, as a clock's hand goes. A hundredth of the way is the soft end of it.
+    let round = fract(atan2(-in.unit.x, in.unit.z) / 6.2831853 + 1.0);
     if (in.form.w < 1.0) {
-        let round = fract(atan2(-in.unit.x, in.unit.z) / 6.2831853 + 1.0);
         here *= clamp((in.form.w - round) / 0.01, 0.0, 1.0);
     }
 
@@ -181,7 +197,7 @@ fn fs_main(in: Out) -> @location(0) vec4<f32> {
     let near = clamp((away - 0.15) / 0.5, 0.0, 1.0);
     let top = mix(1.0, in.form.y, clamp(in.unit.y, 0.0, 1.0));
     let all = here * near * top;
-    let light = in.color.rgb * face * even + in.edge.rgb * (edge * mix(1.0, even, 0.5) + touch + hit * 2.0 + ember * 2.0);
+    let light = in_colours(in.color.rgb, in.more.x, round) * face * even + in_colours(in.edge.rgb, in.more.x, round) * (edge * mix(1.0, even, 0.5) + touch + hit * 2.0 + ember * 2.0);
     // How much it hides is its own number and not its glow: a black ball is as solid as a white one.
     let covers = in.color.a * clamp(even + edge + ember, 0.0, 1.0);
     return vec4<f32>(light_shown(light * all), covers * all);
