@@ -128,6 +128,22 @@ fn worst(pace: f64) -> Drawn {
     worst
 }
 
+/// What this file asks of data/ship/shared_world.ron; the whole of it is read by `humanity_ship::moves`, which this
+/// crate stands under.
+#[derive(serde::Deserialize)]
+struct World {
+    delivery: Delivery,
+}
+#[derive(serde::Deserialize)]
+struct Delivery {
+    paces: Vec<Pace>,
+    others_every_s: f32,
+}
+#[derive(serde::Deserialize)]
+struct Pace {
+    every_s: f32,
+}
+
 /// AT EVERY PACE THE SERVER SENDS AT, a figure goes where the person went and as evenly: near people to a few
 /// centimetres; those at the second pace to a hand's breadth; the ones far off, who turn on the spot at a run between
 /// two updates, to less than a step. No figure ever stands still waiting for news of somebody who runs.
@@ -137,7 +153,7 @@ fn worst(pace: f64) -> Drawn {
 /// and the rest 0.95 m and 15.3 m/s (run 51536252019). So nobody may move less evenly now than the nearest did then.
 #[test]
 fn a_figure_goes_where_the_person_went_at_every_pace() {
-    let rules = humanity_ship::moves::SharedWorldRules::parse(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/shared_world.ron"))).unwrap().delivery;
+    let rules = ron::from_str::<World>(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/shared_world.ron"))).unwrap().delivery;
     let paces: Vec<f64> = rules.paces.iter().map(|p| f64::from(p.every_s)).chain([f64::from(rules.others_every_s)]).collect();
     assert_eq!(paces.len(), 3);
     let drawn: Vec<Drawn> = paces.iter().map(|pace| worst(*pace)).collect();
