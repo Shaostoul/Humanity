@@ -3,7 +3,7 @@
 //! avoidance that takes the preferred velocity, a cache that always builds); the failures are in each
 //! test's comment.
 
-use super::crowd::{step, Agent, CrowdParams};
+use super::crowd::{slide, step, Agent, CrowdParams};
 use super::mesh::{FloorRect, Footprint, NavCache, NavInput, NavMesh};
 use super::path::find_path;
 use super::BODY_RADIUS_M;
@@ -249,6 +249,8 @@ fn four_through_a_door(radius: f32, params: CrowdParams) -> (usize, f32, f32) {
 
 /// FOUR GET THROUGH ONE DOOR, people and broader ones, from wherever they start: nobody stands at its edge for ever, nobody
 /// waits there so long that they give up, and none walks through another (BUG-730).
+///
+/// RED 2026-12-23 with each of two taking half of the way out of a meeting: two of them came within 0.78 of their widths.
 #[test]
 fn four_get_through_one_door() {
     for radius in [BODY_RADIUS_M, 0.2, 0.3] {
@@ -257,6 +259,30 @@ fn four_get_through_one_door() {
         assert!(took < 8.0, "{radius} m: {took:.1} s");
         assert!(nearest > 0.9, "{radius} m: two of them came within {nearest:.2} of their widths");
     }
+}
+
+/// NO CORNER OF ONE CELL CATCHES ANYBODY (BUG-730): wherever the cell ahead is in a wall and the way on is free one cell over, a step
+/// straight ahead goes round it.
+///
+/// RED 2026-12-23 with a step aside no longer looked for: "caught at [4.45, 4.55], on the way to [4.45, 4.65]".
+#[test]
+fn no_corner_of_one_cell_catches_anybody() {
+    let walls = wall_segments(&two_rooms());
+    let nav = NavMesh::build(&input(10.0, 10.0, &walls, &[], &[]));
+    let (c, mut corners) = (nav.cell, 0);
+    let cells = (10.0 / c) as i32;
+    for (i, j) in (1..cells - 1).flat_map(|i| (1..cells - 1).map(move |j| (i, j))) {
+        let from = Vec2::new((i as f32 + 0.5) * c, (j as f32 + 0.5) * c);
+        for (ahead, aside) in [(Vec2::Y, Vec2::X), (-Vec2::Y, Vec2::X), (Vec2::X, Vec2::Y), (-Vec2::X, Vec2::Y)] {
+            let on = from + ahead * c;
+            let free = |side: f32| nav.walkable(from + aside * side * c) && nav.walkable(on + aside * side * c);
+            if nav.walkable(from) && !nav.walkable(on) && (free(1.0) || free(-1.0)) {
+                corners += 1;
+                assert!(slide(&nav, from, on, &mut (ahead * 1.4)) != from, "caught at {from}, on the way to {on}");
+            }
+        }
+    }
+    assert!(corners > 0, "there is a corner to go round");
 }
 
 /// THE MESH IS REBUILT WHEN FURNITURE MOVES AND NOT OTHERWISE: the same inputs keep the mesh, a

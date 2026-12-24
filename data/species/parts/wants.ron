@@ -2,18 +2,23 @@
 // says it is after.
 (
     slot: "wants",
+    learnt: Taking,
     parts: [
         (
             id: "food",
             name: "food",
             says: "It is hungry.",
             weight: 20,
+            wants: "food",
+            answers: [(kind: End, says: "Food put out on the mark in the yard: each takes one and goes home.")],
         ),
         (
             id: "water",
             name: "water",
             says: "It is thirsty. It drinks and goes.",
             takes: 0.5,
+            wants: "water",
+            answers: [(kind: End, says: "Jerrycans of water put out on the mark in the yard: each takes one and goes home.")],
         ),
         (
             id: "nest",

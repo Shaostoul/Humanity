@@ -24,11 +24,13 @@ use glam::Vec3;
 use rand::RngExt;
 
 mod hunt;
+mod senses;
 mod ship_ground;
 #[cfg(test)]
 mod attacker_tests;
 
 pub use hunt::{near, CreatureGround, NEAR_M};
+pub use senses::Sense;
 pub use ship_ground::{walk_from_ron, ShipGround};
 
 use humanity_core::ecs::components::{AIBehavior, Controllable, Faction, Health, Transform, Velocity};
@@ -92,9 +94,33 @@ pub struct Errand {
     pub facing: Vec3,
     /// How near the spot is near enough, metres.
     pub near_m: f32,
-    /// How near somebody comes, with nothing between, before it turns on them, metres. 0: never.
+    /// How near somebody comes before it turns on them, metres: what its `Sense` goes by. 0: never.
     pub notice_m: f32,
+    /// Does it go for somebody it notices through a wall? Not while the only way to them is the door it is at.
+    pub past_walls: bool,
+    /// Is it so loud where it is that nobody's steps are heard?
+    pub deafened: bool,
+    /// Is it on its way home?
+    pub leaves: bool,
 }
+
+/// What a creature made from parts is about to do, for whoever sees or hears it: its call (engine/creature_voices.rs), and how it
+/// holds itself.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum AboutTo {
+    #[default]
+    Nothing,
+    /// Go for somebody it has noticed.
+    Hunt,
+    /// Strike them, in `WINDS_UP_S` at the most.
+    Strike,
+    /// Go home.
+    Leave,
+}
+
+/// How long one that is made from parts draws back before a blow, seconds: long enough to step out of its reach for somebody who
+/// hears it or sees it (a person answers a sound in about 0.2 s, judged; a step takes 0.25 more).
+pub const WINDS_UP_S: f32 = 0.45;
 
 /// How a creature strikes: what a blow takes from somebody and from a door, how often, and what it leaves.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -140,6 +166,7 @@ pub struct Fights {
     pub gathers: f32,
     pub turns: f32,
     pub strikes: Strikes,
+    pub sense: Sense,
 }
 
 /// How `e` strikes; None for whatever is not alive.
@@ -159,11 +186,15 @@ pub struct AISystem {
     wander_targets: std::collections::HashMap<u64, Vec3>,
     /// Per-entity seconds until the next bite lands. (v0.761)
     bite_timers: std::collections::HashMap<u64, f32>,
+    /// Those that have drawn back for the first blow at whoever they stand before.
+    drew_back: std::collections::HashSet<u64>,
     /// Where a creature wanders next and for how long, drawn from the run's seed when it set one
     /// (BUG-333, `sim_seed::Stream`; primed at the top of each tick, drawn in `wander`).
     draws: crate::sim_seed::Stream,
     /// The creatures on their way to something, and the path meshes they share.
     hunts: hunt::Hunts,
+    /// Whom those who were sent somewhere have noticed on the way.
+    noticed: senses::Noticed,
 }
 
 /// How a blow in a drill feels, as a share of full health: an ordinary one, though it takes nothing.
@@ -213,8 +244,10 @@ impl AISystem {
             timers: std::collections::HashMap::new(),
             wander_targets: std::collections::HashMap::new(),
             bite_timers: std::collections::HashMap::new(),
+            drew_back: std::collections::HashSet::new(),
             draws: crate::sim_seed::Stream::new(crate::sim_seed::CREATURES),
             hunts: hunt::Hunts::default(),
+            noticed: senses::Noticed::default(),
         }
     }
 }
@@ -261,6 +294,7 @@ impl System for AISystem {
                 strikes: fights.map_or_else(|| Strikes::bite(hp.max), |f| f.strikes),
                 facing: yaw_of(tf.rotation * Vec3::Z),
                 nimble: fights.map(|f| (f.gathers, f.turns)),
+                sense: fights.map(|f| f.sense).unwrap_or_default(),
                 faction: faction.map(|f| f.id.clone()).or_else(|| player.map(|_| SHIP_SIDE.to_string())),
                 behavior_type: ai.map(|a| a.behavior_type.clone()),
                 state: ai.map(|a| a.state.clone()),
@@ -280,6 +314,7 @@ impl System for AISystem {
         // A query's order is not stable (docs/ai/code-patterns.md): the same tick from the same
         // world must come out the same.
         snapshots.sort_by_key(|s| s.id);
+        self.noticed.step(&snapshots, dt);
 
         // ── 2. Decide new state + velocity for each AI entity ───────────
         let mut decisions: Vec<(u64, String, Option<u64>, Vec3)> = Vec::new();
@@ -328,12 +363,24 @@ impl System for AISystem {
             *t -= dt;
         }
         self.bite_timers.retain(|_, t| *t > 0.0);
+        self.drew_back.retain(|id| of(*id).is_some_and(|m| m.alive));
 
         for (id, new_state, target, desired_vel) in decisions {
             let entity = hecs::Entity::from_bits(id).expect("valid entity bits");
 
             let attacking = new_state == "attacking";
             let me = of(id);
+            if !attacking {
+                self.drew_back.remove(&id);
+            }
+            if let Ok(mut about) = world.get::<&mut AboutTo>(entity) {
+                *about = match self.bite_timers.get(&id) {
+                    _ if me.and_then(|m| m.errand).is_some_and(|e| e.leaves) => AboutTo::Leave,
+                    Some(left) if attacking && *left <= WINDS_UP_S => AboutTo::Strike,
+                    _ if target.is_some() => AboutTo::Hunt,
+                    _ => AboutTo::Nothing,
+                };
+            }
             // What it stands and faces: whom it bites, or what it works at.
             let faces = match target.and_then(of) {
                 Some(them) => attacking.then_some(them.position),
@@ -384,6 +431,10 @@ impl System for AISystem {
                     let most = m.nimble(ground).1 * dt;
                     let left = angle(yaw_of(d) - m.facing);
                     ready = left.abs() - most <= STRIKES_WITHIN;
+                    // Whoever steps round it has it draw back again once it has turned to them.
+                    if !ready && !self.bite_timers.contains_key(&id) {
+                        self.drew_back.remove(&id);
+                    }
                     if let Ok(mut tf) = world.get::<&mut Transform>(entity) {
                         tf.rotation = glam::Quat::from_rotation_y(m.facing + left.clamp(-most, most));
                     }
@@ -394,6 +445,11 @@ impl System for AISystem {
             if attacking && ready {
                 if let Some(target_id) = target {
                     let cooling = self.bite_timers.contains_key(&id);
+                    // It draws back before its first blow as it does before each after that, so none comes without a warning.
+                    if !cooling && me.is_some_and(|m| m.nimble.is_some()) && self.drew_back.insert(id) {
+                        self.bite_timers.insert(id, WINDS_UP_S);
+                        continue;
+                    }
                     if !cooling {
                         self.bite_timers.insert(id, me.map_or(BITE_COOLDOWN_S, |m| m.strikes.every_s));
                         if let Ok(mut r) = world.get::<&mut Raider>(entity) {
@@ -453,6 +509,8 @@ struct EntitySnapshot {
     /// Which way it faces, about +Y, and how fast it gathers speed and turns; None for one of data/creatures.csv.
     facing: f32,
     nimble: Option<(f32, f32)>,
+    /// What it notices people by.
+    sense: Sense,
     faction: Option<String>,
     behavior_type: Option<String>,
     state: Option<String>,
@@ -549,11 +607,12 @@ impl AISystem {
         ground: Option<&CreatureGround>,
         dt: f32,
     ) -> (String, Option<u64>, Vec3) {
-        // Look for nearest different-faction entity. One on an errand notices only who comes near, and
-        // not through a wall.
-        let notices = me.errand.map_or(DETECT_RANGE, |e| e.notice_m);
-        let seen = |t: &&EntitySnapshot| me.errand.is_none() || !ground.is_some_and(|g| g.between(me.position, t.position));
-        if let Some(target) = nearest_different_faction(me, others, notices).filter(seen) {
+        // Look for nearest different-faction entity. One on an errand goes only for whom it notices on the way.
+        let target = match me.errand {
+            Some(_) => self.noticed.whom(me, others, ground, dt),
+            None => nearest_different_faction(me, others, DETECT_RANGE),
+        };
+        if let Some(target) = target {
             if me.can_bite(target, ground) {
                 // Close enough — attack (face target, zero velocity)
                 return ("attacking".to_string(), Some(target.id), Vec3::ZERO);

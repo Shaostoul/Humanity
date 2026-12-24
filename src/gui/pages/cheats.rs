@@ -539,7 +539,7 @@ fn draw_species_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, why
             ui.label(RichText::new(line).size(theme.font_size_small).color(theme.text_secondary()));
         }
         ui.label(RichText::new(t("cheats.species.answers")).size(theme.font_size_small).strong().color(theme.text_primary()));
-        for a in &s.answers {
+        for a in s.answers() {
             ui.label(RichText::new(&a.says).size(theme.font_size_small).color(theme.text_secondary()));
         }
         let call = s.call();

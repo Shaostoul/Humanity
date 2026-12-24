@@ -64,6 +64,7 @@ fn volume(p: &SkinnedPrimitiveData) -> f32 {
 }
 
 /// IT WEIGHS WHAT ITS SPECIES WEIGHS, whatever its proportions are, and its skin faces outward.
+/// RED 2026-12-23: with a third too much let pass, 1.282 of its weight.
 #[test]
 fn a_grown_body_weighs_what_it_should() {
     for (plan, a) in some(2) {
@@ -74,6 +75,7 @@ fn a_grown_body_weighs_what_it_should() {
 }
 
 /// IT HAS NO HOLES: every edge of its skin is shared by two triangles, or by four where two folds touch.
+/// RED 2026-12-23: with the grid ending at its nose, 8 open edges.
 #[test]
 fn a_grown_body_has_no_holes() {
     for (plan, a) in some(2) {
@@ -93,6 +95,7 @@ fn a_grown_body_has_no_holes() {
 
 /// IT STANDS ON THE FLOOR, and on nothing but its feet: the lowest of each foot's toes is within 2 cm of the floor for one of
 /// 60 kg, and nothing above its insteps comes near.
+/// RED 2026-12-23: with its toes lower, a foot 2.8 cm under the floor.
 #[test]
 fn a_grown_body_stands_on_its_feet() {
     for (plan, a) in some(2) {
@@ -113,6 +116,7 @@ fn a_grown_body_stands_on_its_feet() {
 
 /// EVERY POINT MOVES WITH ITS BONES: their shares come to the whole, no point hangs on a bone far from it, and a body whose
 /// bones are not turned is the body as it was grown.
+/// RED 2026-12-23: with the rounding not made up, 65534 of 65535.
 #[test]
 fn a_grown_body_moves_with_its_bones() {
     let plan = four_legs();
@@ -151,13 +155,15 @@ fn a_grown_body_moves_with_its_bones() {
 }
 
 /// NO TWO SPECIES ARE BUILT ALIKE, the same code is the same body everywhere, and a part of a species shows on it.
+/// RED 2026-12-23: with its code not used, two codes had one body.
 #[test]
 fn a_species_has_a_body_of_its_own() {
     let plan = four_legs();
     let skin = |a: &Ask| part(&grow(&plan, a), "skin").clone();
     let one = skin(&ask(&plan, 60.0, "bite", 1));
-    assert_eq!(one, skin(&ask(&plan, 60.0, "bite", 1)));
-    assert_ne!(one, skin(&ask(&plan, 60.0, "bite", 2)));
+    // Not assert_eq: that prints both bodies whole, some megabytes of them.
+    assert!(one == skin(&ask(&plan, 60.0, "bite", 1)), "one code, two bodies");
+    assert!(one != skin(&ask(&plan, 60.0, "bite", 2)), "two codes, one body");
     let has = |weapon: &str, what: &str| grow(&plan, &ask(&plan, 60.0, weapon, 1)).model.primitives.iter().any(|p| p.material == what);
     assert!(has("bite", "tooth") && !has("bite", "horn"));
     assert!(!has("ram", "tooth") && has("ram", "horn"));
@@ -171,6 +177,8 @@ fn a_species_has_a_body_of_its_own() {
 }
 
 /// A PLAN WITH A MISTAKE IN IT IS REFUSED, in words that say where.
+///
+/// RED 2026-12-23: with nothing found wrong, a bone hung on one that is not there was read.
 #[test]
 fn a_wrong_plan_says_what_is_wrong() {
     let text = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/species/bodies/four_legs.ron")).unwrap();

@@ -35,8 +35,55 @@ pub struct AttackView {
     pub hurt_place: Option<String>,
     /// The guard gun over the door.
     pub gun: Option<GunView>,
+    /// What there is to drive them off with.
+    pub scare: Option<ScareView>,
+    /// What can be put out for them.
+    pub gift: Option<GiftView>,
+    /// What is known of their kind.
+    pub notes: Option<NotesView>,
     /// The Use key, as the person has it.
     pub key: String,
+}
+
+/// What is known of their kind, as a person reads of it (engine/attacks.rs): what can be done about them, one sentence each, how many
+/// more things would help that nobody knows yet, whether they were here before, and what the kind is called once its call is known.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct NotesView {
+    pub known: Vec<String>,
+    pub unknown: usize,
+    pub again: bool,
+    pub called: Option<String>,
+}
+
+/// What can be put out for them, as a person reads of it (engine/attack_gifts.rs): what there are marks for, how many are out,
+/// and whether that draws any of them off; None while nobody can say.
+#[derive(Debug, Clone, PartialEq)]
+pub struct GiftView {
+    pub names: String,
+    pub out: u32,
+    pub draws: Option<bool>,
+}
+
+/// What drives attackers off, as a person reads of it (engine/attack_scares.rs): the one that is on and for how much longer,
+/// or all of those that can be switched on.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ScareView {
+    pub name: String,
+    pub is: ScareIs,
+    pub left_s: f32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ScareIs {
+    /// None is on.
+    Free,
+    /// On, and nobody can say yet what they make of it.
+    Runs,
+    /// On, and it drives them off.
+    Drives,
+    /// On, and they take no notice of it.
+    Nothing,
+    NoPower,
 }
 
 /// The guard gun over a door under attack, as a person reads of it (engine/attack_guns.rs).

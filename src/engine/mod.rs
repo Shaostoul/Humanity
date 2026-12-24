@@ -165,6 +165,15 @@ pub(crate) mod attack_jobs;
 /// The ship's guard guns, as they are seen and worked (alien invasions rung 4a, 2026-12-23).
 #[cfg(feature = "native")]
 pub(crate) mod attack_guns;
+/// The horn, the floodlight and the water spray over a door, as they are seen, heard and worked (rung 6c, 2026-12-23).
+#[cfg(feature = "native")]
+pub(crate) mod attack_scares;
+/// Food or water put out for attackers, as it is seen and worked (rung 6c, 2026-12-23).
+#[cfg(feature = "native")]
+pub(crate) mod attack_gifts;
+/// What creatures made from parts call, and that they draw back before a blow (rung 6d, 2026-12-23).
+#[cfg(feature = "native")]
+pub(crate) mod creature_voices;
 /// A species made from parts, looked at on the Cheats page (alien invasions rung 6a, 2026-12-23).
 #[cfg(feature = "native")]
 pub(crate) mod species_card;

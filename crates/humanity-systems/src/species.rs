@@ -23,7 +23,7 @@ use humanity_core::embedded_data::{load_data_or_embedded, load_folder_or_embedde
 use humanity_core::hot_reload::data_store::DataStore;
 use serde::{Deserialize, Serialize};
 
-use crate::ai::{Fights, Leaves, Strikes};
+use crate::ai::{AboutTo, Fights, Leaves, Sense, Strikes};
 use crate::livestock::{spawn_creature_at, CreatureDef};
 use crate::{det_math, sim_seed, words};
 
@@ -51,9 +51,11 @@ pub struct Rules {
     pub step: f64,
     pub gathers: Grows,
     pub turns: Grows,
+    pub voice: Grows,
     pub unlike: Unlike,
     pub one_at_most: f32,
     pub in_by: f32,
+    pub notes: Notes,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
@@ -77,6 +79,14 @@ pub struct Unlike {
     pub parts: usize,
 }
 
+/// How long a ship remembers a kind, and how often one comes again.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Notes {
+    pub keep: usize,
+    pub again: f32,
+}
+
 /// One file of data/species/families/.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -93,7 +103,24 @@ pub struct Family {
 #[serde(deny_unknown_fields)]
 struct List {
     slot: String,
+    #[serde(default)]
+    learnt: Option<Learnt>,
     parts: Vec<Part>,
+}
+
+/// When people learn which part of a list a kind has.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+pub enum Learnt {
+    #[default]
+    Sight,
+    /// When one of them is struck.
+    Struck,
+    /// When one turns on somebody.
+    Turned,
+    /// When something drives them off.
+    Driven,
+    /// When one takes what it came for, or what was put out for it.
+    Taking,
 }
 
 /// One part; what each line means is in data/species/parts/origin.ron.
@@ -138,6 +165,8 @@ pub struct Part {
     pub strikes: Option<Weapon>,
     #[serde(default)]
     pub hurts: Vec<String>,
+    #[serde(default)]
+    pub senses: Option<Sense>,
     #[serde(default = "one")]
     pub notice: f64,
     #[serde(default = "one")]
@@ -147,7 +176,25 @@ pub struct Part {
     #[serde(default)]
     pub gives_up: Option<f32>,
     #[serde(default)]
+    pub leads: Option<f64>,
+    #[serde(default)]
+    pub dreads: Option<String>,
+    #[serde(default)]
+    pub wants: Option<String>,
+    #[serde(default)]
+    pub voice: Option<Calls>,
+    #[serde(default)]
     pub loot: String,
+}
+
+/// How one calls: which sounds it has, and the syllables of the name people give a kind after its call.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Calls {
+    pub sound: String,
+    pub first: Vec<String>,
+    pub then: Vec<String>,
+    pub last: Vec<String>,
 }
 
 fn ordinary() -> u32 {
@@ -245,6 +292,7 @@ pub struct Parts {
     /// In the order of their files' names.
     pub families: Vec<Family>,
     lists: BTreeMap<String, Vec<Part>>,
+    learnt: BTreeMap<String, Learnt>,
 }
 
 /// A file's bytes, where a line that may be left out is written plainly, without a `Some` round it.
@@ -256,7 +304,7 @@ fn parse<T: serde::de::DeserializeOwned>(bytes: &[u8]) -> Result<T, String> {
 impl Rules {
     fn from_ron(bytes: &[u8]) -> Result<Rules, String> {
         let r: Rules = parse(bytes)?;
-        let above = [r.health.by, r.health.power, r.blow.share, r.blow.most, r.legs.by, r.legs.power, r.swing.by, r.swing.power, r.step, f64::from(r.one_at_most), f64::from(r.in_by)];
+        let above = [r.health.by, r.health.power, r.blow.share, r.blow.most, r.legs.by, r.legs.power, r.swing.by, r.swing.power, r.step, r.voice.by, f64::from(r.one_at_most), f64::from(r.in_by)];
         if !above.iter().all(|v| v.is_finite() && *v > 0.0) {
             return Err(format!("a number a body could not be made with: {r:?}"));
         }
@@ -286,8 +334,12 @@ impl List {
                 "down is the share of the time a foot is on the ground, 0 to 0.95"
             } else if p.shape.is_some_and(|b| b.pairs == 0 || ![f64::from(b.wide), f64::from(b.high), f64::from(b.long), b.reach, b.stands].iter().all(|v| v.is_finite() && *v > 0.0)) {
                 "it has no legs, or a size in shape is not above 0"
+            } else if p.senses.is_some_and(|s| s.wrong()) {
+                "a number in senses is not one, or wide_deg is not above 0 and up to 360"
             } else if p.gives_up.is_some_and(|v| !(v > 0.0 && v <= 1.0)) {
                 "gives_up is a share, above 0 and up to 1"
+            } else if p.voice.as_ref().is_some_and(|v| v.sound.is_empty() || v.first.is_empty() || v.last.is_empty()) {
+                "its voice has no sound, or no syllables to begin or to end a name with"
             } else {
                 continue;
             };
@@ -318,7 +370,9 @@ impl Parts {
 
     fn of(rules: Rules, families: Vec<Family>, files: Vec<List>) -> Parts {
         let mut lists: BTreeMap<String, Vec<Part>> = BTreeMap::new();
+        let mut learnt = BTreeMap::new();
         for file in files {
+            learnt.extend(file.learnt.map(|when| (file.slot.clone(), when)));
             let list = lists.entry(file.slot).or_default();
             for part in file.parts {
                 match list.iter_mut().find(|p| p.id == part.id) {
@@ -327,7 +381,12 @@ impl Parts {
                 }
             }
         }
-        Parts { rules, families, lists }
+        Parts { rules, families, lists, learnt }
+    }
+
+    /// When people learn which part of the list `slot` a kind has.
+    pub fn learnt(&self, slot: &str) -> Learnt {
+        self.learnt.get(slot).copied().unwrap_or_default()
     }
 
     pub fn family(&self, id: &str) -> Option<&Family> {
@@ -376,6 +435,9 @@ impl Parts {
         let parts = || had.iter().map(|(_, p)| *p);
         let times = |of: fn(&Part) -> f64| parts().map(of).product::<f64>();
         let (from, to) = parts().find_map(|p| p.mass_kg)?;
+        // One that leads them is heavier, and no heavier than such a body can be.
+        let leads = parts().find_map(|p| p.leads);
+        let to = leads.map_or(to, |by| (to / by).max(from));
         let build = parts().find_map(|p| p.shape)?;
         let weapon = parts().find_map(|p| p.strikes)?;
         // Small ones as likely as large ones.
@@ -401,15 +463,15 @@ impl Parts {
             *stops.entry(what.clone()).or_default() += share;
         }
         stops.values_mut().for_each(|v| *v = v.clamp(-1.0, 1.0));
+        let rate = |mass: f64| round(r.voice.by * det_math::powf(mass, r.voice.power), 100.0) as f32;
         Some(Sheet {
             code,
             family: family.id.clone(),
             parts: had
                 .iter()
-                .map(|(slot, p)| Had { slot: slot.to_string(), id: p.id.clone(), name: p.name.clone(), says: p.says.clone() })
+                .map(|(slot, p)| Had { slot: slot.to_string(), id: p.id.clone(), name: p.name.clone(), says: p.says.clone(), answers: p.answers.clone() })
                 .collect(),
             nick: family.nick.iter().filter_map(|slot| had.iter().find(|(s, _)| s == slot)).map(|(_, p)| p.nick.clone()).collect(),
-            answers: parts().flat_map(|p| p.answers.iter().cloned()).collect(),
             mass_kg: mass as f32,
             health: health as f32,
             speed_mps: round(speed * times(|p| p.speed), 100.0) as f32,
@@ -425,10 +487,21 @@ impl Parts {
             },
             stops,
             hurts: parts().flat_map(|p| p.hurts.iter().cloned()).collect(),
+            senses: parts().find_map(|p| p.senses).unwrap_or_default(),
             notice: times(|p| p.notice) as f32,
             patience: times(|p| p.patience) as f32,
             takes: times(|p| p.takes) as f32,
             gives_up: parts().find_map(|p| p.gives_up),
+            leader: leads.map(|by| Leader {
+                mass_kg: round(mass * by, 10.0) as f32,
+                health: round(health * det_math::powf(by, r.health.power), 10.0) as f32,
+                cover_m: round(reach * r.step * det_math::powf(by, r.legs.power), 1000.0) as f32,
+                swing_s: round(swing * det_math::powf(by, r.swing.power), 1000.0) as f32,
+                rate: rate(mass * by),
+            }),
+            voice: parts().find_map(|p| p.voice.as_ref()).map(|v| Voice { sound: v.sound.clone(), rate: rate(mass), name: v.named(code) }),
+            dreads: parts().find_map(|p| p.dreads.clone()),
+            wants: parts().find_map(|p| p.wants.clone()),
             loot: parts().map(|p| p.loot.as_str()).filter(|l| !l.is_empty()).collect::<Vec<_>>().join("|"),
             shape,
             tint,
@@ -438,7 +511,7 @@ impl Parts {
     /// A species of `family` to come next: one that `suits`, no stronger than `at_most` points a body
     /// (`attacks::points`), and not like the last few in `met`. `code` draws a code. Where there is none among many, one
     /// that is like them; and where none suits, the weakest.
-    pub fn next(&self, family: &str, met: &[Sheet], at_most: f32, suits: impl Fn(&Sheet) -> bool, mut code: impl FnMut() -> u32) -> Option<Sheet> {
+    pub fn next(&self, family: &str, met: &[Met], at_most: f32, suits: impl Fn(&Sheet) -> bool, mut code: impl FnMut() -> u32) -> Option<Sheet> {
         let (mut like_them, mut weakest): (Option<Sheet>, Option<Sheet>) = (None, None);
         for _ in 0..CODES {
             let s = self.make(family, code())?;
@@ -457,9 +530,9 @@ impl Parts {
     }
 
     /// Would somebody who met the last few take `s` for one of them?
-    fn alike(&self, s: &Sheet, met: &[Sheet]) -> bool {
+    fn alike(&self, s: &Sheet, met: &[Met]) -> bool {
         let Some(family) = self.family(&s.family) else { return false };
-        let last = met.iter().rev().take(self.rules.unlike.last);
+        let last = met.iter().rev().take(self.rules.unlike.last).map(|m| &m.kind);
         last.filter(|m| m.family == s.family).any(|m| family.noticed.iter().filter(|slot| m.part(slot) != s.part(slot)).count() < self.rules.unlike.parts)
     }
 
@@ -475,8 +548,30 @@ impl Parts {
         self.part(had).map_or(&had.name, |p| &p.name)
     }
 
+    pub fn says<'a>(&'a self, had: &'a Had) -> &'a str {
+        self.part(had).map_or(&had.says, |p| &p.says)
+    }
+
+    /// What can be done about `had`, in the same words.
+    pub fn answers<'a>(&'a self, had: &'a Had) -> &'a [Answer] {
+        self.part(had).map_or(&had.answers, |p| &p.answers)
+    }
+
     fn part(&self, had: &Had) -> Option<&Part> {
         self.list(&had.slot).iter().find(|p| p.id == had.id)
+    }
+}
+
+/// Mixed into a code for its name, so that new syllables change no species.
+const NAMES: u64 = 0x6e61_6d65_73;
+
+impl Calls {
+    /// What the kind `code` is called: two of its syllables, or three.
+    fn named(&self, code: u32) -> String {
+        let mut draws = Draws(sim_seed::mix(u64::from(code) ^ NAMES));
+        let mut one = |of: &[String]| if of.is_empty() { String::new() } else { of[draws.below(of.len() as u64) as usize].clone() };
+        let (first, then, last) = (one(&self.first), one(&self.then), one(&self.last));
+        if draws.below(2) == 0 { first + &last } else { first + &then + &last }
     }
 }
 
@@ -516,7 +611,6 @@ pub struct Sheet {
     pub parts: Vec<Had>,
     /// The words of its name, in the order they are said.
     pub nick: Vec<String>,
-    pub answers: Vec<Answer>,
     pub mass_kg: f32,
     pub health: f32,
     pub speed_mps: f32,
@@ -530,11 +624,24 @@ pub struct Sheet {
     /// The share it stops of a kind of damage, or of what a kind of weapon does; below 0 it lets more through.
     pub stops: BTreeMap<String, f32>,
     pub hurts: Vec<String>,
+    /// What it notices people by, and times how near somebody has to be for it.
+    pub senses: Sense,
     pub notice: f32,
     pub patience: f32,
     pub takes: f32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gives_up: Option<f32>,
+    /// The one that leads a pack of them; with that one gone, so are they. None: nobody leads.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub leader: Option<Leader>,
+    /// What drives it off: an id in data/attacks/scares.ron.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dreads: Option<String>,
+    /// What draws it off: an id in data/attacks/gifts.ron.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wants: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub voice: Option<Voice>,
     pub loot: String,
     pub shape: Shape,
     pub tint: [f32; 3],
@@ -544,6 +651,15 @@ pub struct Sheet {
 #[derive(Debug, Clone)]
 pub struct MadeOf(pub Arc<Sheet>);
 
+/// Its call: which sounds, how fast they are played (slower, and so deeper, the heavier it is), and what people call the kind, after
+/// it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Voice {
+    pub sound: String,
+    pub rate: f32,
+    pub name: String,
+}
+
 /// One of its parts.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Had {
@@ -552,6 +668,29 @@ pub struct Had {
     pub name: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub says: String,
+    /// What can be done about it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub answers: Vec<Answer>,
+}
+
+/// The one that leads a pack: as the others are but for these, for it is heavier, so its body and its legs are longer, it
+/// stands more and its call is deeper.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Leader {
+    pub mass_kg: f32,
+    pub health: f32,
+    pub cover_m: f32,
+    pub swing_s: f32,
+    pub rate: f32,
+}
+
+/// A kind that has been here: what the crew know of it (the lists they know its part of), and how often it came.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Met {
+    pub kind: Sheet,
+    #[serde(default)]
+    pub known: BTreeSet<String>,
+    pub times: u32,
 }
 
 impl Sheet {
@@ -564,9 +703,26 @@ impl Sheet {
         self.parts.iter().find(|h| h.slot == slot).map(|h| h.id.as_str())
     }
 
+    /// The sheet of the one that leads them. None where none does.
+    pub fn led_by(&self) -> Option<Sheet> {
+        let Leader { mass_kg, health, cover_m, swing_s, rate } = self.leader?;
+        let voice = self.voice.clone().map(|v| Voice { rate, ..v });
+        Some(Sheet { mass_kg, health, cover_m, swing_s, voice, ..self.clone() })
+    }
+
+    /// Is it the same species?
+    pub fn is_same(&self, other: &Sheet) -> bool {
+        self.code == other.code && self.family == other.family && self.parts == other.parts
+    }
+
+    /// Everything that can be done about it.
+    pub fn answers(&self) -> impl Iterator<Item = &Answer> {
+        self.parts.iter().flat_map(|h| &h.answers)
+    }
+
     /// How many kinds of answer there are to it.
     pub fn kinds(&self) -> usize {
-        self.answers.iter().map(|a| a.kind).collect::<BTreeSet<_>>().len()
+        self.answers().map(|a| a.kind).collect::<BTreeSet<_>>().len()
     }
 
     /// One body's strength (`attacks::points`): what its skin stops of an ordinary blow counts as health.
@@ -604,7 +760,7 @@ impl Sheet {
         };
         let e = spawn_creature_at(world, &def, data.get("item_registry"), at, self.tint);
         let armour = Armor { resistance: self.stops.iter().map(|(k, v)| (k.clone(), *v)).collect() };
-        let _ = world.insert(e, (armour, Fights { speed_mps: self.speed_mps, gathers: self.gathers, turns: self.turns, strikes: self.strikes }, self.shape, MadeOf(Arc::new(self.clone()))));
+        let _ = world.insert(e, (armour, Fights { speed_mps: self.speed_mps, gathers: self.gathers, turns: self.turns, strikes: self.strikes, sense: self.senses }, AboutTo::default(), self.shape, MadeOf(Arc::new(self.clone()))));
         e
     }
 }

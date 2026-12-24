@@ -1,0 +1,15 @@
+// One effect. README.md beside this file says what each line means, and data/effects_when.ron what starts
+// it. Save it while the game runs and the effect changes on the spot.
+
+(
+    lasts_s: 3.0,
+    layers: [
+        // Grit from where it is struck, and dust shaken off the top of the frame on both sides of it.
+        Particles(effect: "grit", for_s: 0.05, from: (0.0, 1.2, 0.15), amount: 8.0),
+        Particles(effect: "dust", for_s: 0.10, from: (0.8, 2.2, 0.25), amount: 4.0, size: 0.6, speed: 0.6),
+        Particles(effect: "dust", for_s: 0.10, from: (-0.8, 2.2, 0.25), amount: 4.0, size: 0.6, speed: 0.6),
+        Particles(effect: "dust", for_s: 0.10, from: (0.8, 2.2, -0.25), amount: 4.0, size: 0.6, speed: 0.6),
+        Particles(effect: "dust", for_s: 0.10, from: (-0.8, 2.2, -0.25), amount: 4.0, size: 0.6, speed: 0.6),
+    ],
+    still: AsItIs,
+)

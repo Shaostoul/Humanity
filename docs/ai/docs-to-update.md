@@ -176,13 +176,27 @@ less movement the website stands still from the first visit, until Reduce Motion
 browser set to larger text keeps its own size while nobody chose one. Updated in the commit: BUGS.md, FEATURES.md. To check:
 nothing else says how either behaves.
 
-### 2026-12-23, attackers of a new kind each time (alien-invasions.md section 10, rung 6a)
+### 2026-12-23, knowing a kind of attacker, and its calls (alien-invasions.md section 10, rungs 6c and 6d)
+
+What a person sees: three switches on the wall inside the goods door, for a horn, a floodlight and a water spray over it. Each drives off
+only a kind that dreads it, one at a time, and then rests. A mark in the yard where food or jerrycans of water can be put down
+for a kind that came for them. The attack's card says what is known of the kind, how much is not known yet, and what the crew
+call it after its call. Some kinds come back. Some see, some hear, some feel steps through the floor. One draws back and calls out before every blow.
+A hit throws up dust, a door that gives throws sparks, and there is a flame at the guard gun's muzzle while it fires
+(`data/effects_when.ron`, `hit` and `firing`). In a pack that is led, the largest one's fall sends the rest home. Settings > Audio > Sound levels lists the new sounds.
+Updated in the commit: alien-invasions.md, creatures-and-combat.md 2.13, FEATURES.md, docs/dev/adding-sounds-music.md.
+Left: docs/user/, data/help/, a modder guide to species in docs/user/creating/. Chinese: `attack.scare_*`, `attack.gift_*`, `attack.notes_*`,
+`sound_names.voice.*`, `sound_names.sfx.guard_*`, and the words of `data/species/` and `data/attacks/`.
+
+### 2026-12-23, attackers of a new kind each time (alien-invasions.md section 10, rungs 6a and 6b)
 
 What a person sees: whoever attacks the ship is another kind each time, made from lists of parts, with its own name ("plated
-prowler"), size, colours, number of legs, speed and blow. What you hit it with matters: a blade slides off scales, a hammer cracks
+prowler"), size, colours, number of legs, speed and blow. Each has a grown body with hide, fur, scales, plates or slime, whose feet
+stay where they step; it gallops, turns like an animal and falls when it dies. Some gather speed slowly and turn wide, so a step aside
+beats them. People and creatures no longer get stuck on each other in a doorway. What you hit it with matters: a blade slides off scales, a hammer cracks
 plates, and the words of the blow say so. Some have had enough before the last of them is down. Cheats > "A species made from
 parts" draws one, shows its sheet and its code, and puts one in front of you. A modder adds a part in `data/species/parts/`
-(every line explained in `origin.ron`). Updated in the commit: alien-invasions.md, creatures-and-combat.md (new 2.13),
+(every line explained in `origin.ron`), a body plan in `data/species/bodies/` or a skin in `data/species/skins/`. Updated in the commit: alien-invasions.md, creatures-and-combat.md (new 2.13),
 FEATURES.md, STATUS.md. Left: a modder guide in docs/user/creating/, data/help/. Chinese: `cheats.species.*`, `species.nick`,
 `attack.wants.what`, `wounds.clawed`, `combat.hits_little`, `combat.hits_deep`, and the words of `data/species/`
 (data files are translated by data/i18n/<language>/<file>.json).

@@ -16,7 +16,7 @@ fn row(n: usize, apart: f32) -> (Attack, hecs::World) {
         Body { entity: Some(world.spawn((at, Health { current: 30.0, max: 45.0 }))), ..Body::new(BodyIs::Here) }
     });
     let bodies = bodies.collect();
-    let now = Attack { row: "r".into(), way: "w".into(), drill: false, stage: Stage::Breach, left_s: 9.0, count: n as u32, kind: None, door: 1.0, braced: 0.0, forced: false, bodies, guns: BTreeMap::new() };
+    let now = Attack { row: "r".into(), way: "w".into(), drill: false, stage: Stage::Breach, left_s: 9.0, count: n as u32, kind: None, door: 1.0, braced: 0.0, forced: false, bodies, guns: BTreeMap::new(), scares: Default::default(), gifts: BTreeMap::new(), known: Default::default() };
     (now, world)
 }
 
@@ -54,6 +54,21 @@ fn a_picture_comes_out_as_it_went_in() {
         assert_eq!(Seen::read(&bytes[..cut]).is_some(), cut >= 17 && (cut - 17) % 12 == 0, "cut to {cut}");
     }
     assert_eq!(Seen::read(&[&[2], &bytes[1..]].concat()), None, "another kind");
+}
+
+/// WHAT ONE IS ABOUT TO DO goes along, so on a server it calls and draws back as it does alone.
+///
+/// RED 2026-12-23 with only the hunt told: a blow and a leave were not.
+#[test]
+fn what_one_is_about_to_do_is_told() {
+    let (now, mut world) = row(4, 2.0);
+    let all = [AboutTo::Nothing, AboutTo::Hunt, AboutTo::Strike, AboutTo::Leave];
+    for (b, about) in now.bodies.iter().zip(all) {
+        world.insert_one(b.entity.unwrap(), about).unwrap();
+    }
+    let mut seen = Seen::read(&of(&now, &world, &[], |_| None).to(ADA, ORIGIN, REST_EVERY).unwrap().bytes()).unwrap();
+    seen.bodies.sort_by_key(|b| b.index);
+    assert_eq!(seen.bodies.iter().map(|b| about_to(b.doing)).collect::<Vec<_>>(), all);
 }
 
 /// EACH IS SENT WHAT THEY CAN SEE: the thirty nearest at every step, everybody within 250 m at every fifth, and which of

@@ -1,6 +1,7 @@
 // HOW IT DECIDES (one of a species' parts; what each line means is in origin.ron).
 (
     slot: "mind",
+    learnt: Turned,
     parts: [
         (
             id: "swarm",
@@ -16,6 +17,13 @@
             answers: [(kind: Fight, says: "Hurt them half as badly as it would take to kill them all, and they go.")],
         ),
         (
+            id: "led",
+            name: "led",
+            says: "The largest of them leads, and the rest do as it does.",
+            leads: 2.0,
+            answers: [(kind: Fight, says: "Bring down the largest, and the rest go home.")],
+        ),
+        (
             id: "wary",
             name: "wary",
             says: "They would rather not be here at all.",
@@ -28,7 +36,7 @@
             name: "single-minded",
             says: "They see only what they came for.",
             notice: 0.4,
-            answers: [(kind: Hide, says: "Stay four metres away and they take no notice of you.")],
+            answers: [(kind: Hide, says: "Walk by four metres off and they take no notice of you.")],
         ),
     ],
 )

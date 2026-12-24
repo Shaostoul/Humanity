@@ -41,6 +41,25 @@
         "teleporter": (effect: "portal"),
     },
 
+    // While it fires, from the first round of a burst to just after the last: a guard gun, by its id in
+    // data/attacks/guns.ron. "from" is measured from its muzzle, and forward is the way it points.
+    firing: {
+        "yard": (effect: "muzzle", along: (0.0, 0.0, 1.0)),
+    },
+
+    // When a hit lands, by what it was: the events of data/combat/hit_feel.ron. At the middle of whoever was struck,
+    // and more of it the bigger they are and the harder the blow; one who falls, and a door, at the foot. Forward
+    // is the way back to where the blow came from. The door is a big steel one that bone and claw knock dust
+    // off; only its tearing off its track throws sparks and light.
+    hit: {
+        given: (effect: "blow", from: (0.0, 0.0, 0.1), along: (0.0, 0.0, 1.0)),
+        others: (effect: "blow", from: (0.0, 0.0, 0.1), along: (0.0, 0.0, 1.0)),
+        shot: (effect: "blow", from: (0.0, 0.0, 0.1), along: (0.0, 0.0, 1.0)),
+        died: (effect: "body_falls"),
+        door_hit: (effect: "door_struck", along: (0.0, 0.0, 1.0)),
+        door_gave: (effect: "door_gives"),
+    },
+
     // Once, when it happens. "wake" is you waking after a death, "leave" and "arrive" a teleporter's two
     // ends. An ability is looked for by its own id (data/abilities.csv), then by "heal" when it heals, by
     // the kind of harm it does, by its tags, by its school, and last by "ability". It plays on whom it was

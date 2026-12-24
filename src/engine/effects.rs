@@ -17,12 +17,14 @@ use std::f32::consts::TAU;
 use std::path::Path;
 
 use glam::{DQuat, DVec3, Quat, Vec3};
-use humanity_core::ecs::components::{MachineType, PowerConsumer, StationLoad, Transform, Vehicle, VehicleRoute};
+use humanity_core::ecs::components::{Creature, MachineType, PowerConsumer, StationLoad, Transform, Vehicle, VehicleRoute};
 use humanity_systems::construction::{fires::FireFuel, site::PlanetSite, BlueprintRegistry, Construction, Structure};
+use humanity_systems::hit_feel::{Hit, What};
+use humanity_systems::species::Shape;
 use serde::Deserialize;
 
 use crate::engine::state::EngineState;
-use crate::renderer::effect_player::{EffectPlayer, Place, PlayId, DIR};
+use crate::renderer::effect_player::{EffectPlayer, Place, PlayId, Scale, DIR};
 use crate::renderer::flash_guard;
 use crate::renderer::particles::{Frames, Space};
 
@@ -60,17 +62,24 @@ pub(crate) struct When {
     working: Starts,
     moving: Starts,
     open: Starts,
+    firing: Starts,
+    hit: BTreeMap<What, Start>,
     once: Starts,
 }
 
 impl When {
+    /// Every line, by its thing.
+    fn all(&self) -> impl Iterator<Item = (String, &Start)> {
+        let named = [&self.burning, &self.building, &self.running, &self.working, &self.moving, &self.open, &self.firing, &self.once];
+        named.into_iter().flatten().map(|(thing, s)| (thing.clone(), s)).chain(self.hit.iter().map(|(what, s)| (format!("{what:?}"), s)))
+    }
+
     fn parse(text: &str) -> Result<Self, String> {
         let w: When = humanity_core::data_parse::parse_ron(text.as_bytes())?;
         if !(1.0..=1000.0).contains(&w.seen_m) {
             return Err("seen_m must be 1 to 1000 metres".into());
         }
-        let starts = [&w.burning, &w.building, &w.running, &w.working, &w.moving, &w.open, &w.once].into_iter().flat_map(|s| s.iter());
-        for (thing, s) in starts {
+        for (thing, s) in w.all() {
             let numbers = [s.from.0, s.from.1, s.from.2, s.along.0, s.along.1, s.along.2];
             if numbers.iter().any(|n| !n.is_finite() || n.abs() > 100.0) {
                 return Err(format!("{thing:?} is placed more than 100 metres from itself"));
@@ -95,12 +104,13 @@ pub(crate) struct Ground {
     pub turn: Quat,
 }
 
-/// What has an effect for as long as it is at it: a thing of the world, a portal by its name, or the
-/// broken door the player is mending.
+/// What has an effect for as long as it is at it: a thing of the world, a portal or a guard gun by its name, or
+/// the broken door the player is mending.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 enum Who {
     Thing(hecs::Entity),
     Door(String),
+    Gun(String),
     Mended,
 }
 
@@ -115,6 +125,8 @@ enum On {
     There(Stand),
 }
 
+/// How high the middle of a person's body is, metres: where a blow on somebody of the crew is seen.
+const PERSON_MIDDLE_M: f32 = 1.1;
 /// How long an effect that goes on until it is ended is shown when nothing says for how long.
 const GOES_ON_S: f32 = 8.0;
 
@@ -153,7 +165,7 @@ pub(crate) fn reload(state: &mut EngineState) {
     state.effects.player.read(&state.data_dir, &|row| defs.get(row).is_some(), &|sound| catalog.get(sound).is_some());
     match read_when(&state.data_dir) {
         Ok(w) => {
-            for (_, s) in [&w.burning, &w.building, &w.running, &w.working, &w.moving, &w.open, &w.once].into_iter().flatten() {
+            for (_, s) in w.all() {
                 if state.effects.player.get(&s.effect).is_none() {
                     log::warn!("[Effects] data/{FILE} starts {:?}, and there is no data/{DIR}/{}.ron", s.effect, s.effect);
                 }
@@ -307,6 +319,7 @@ fn lasting(state: &mut EngineState, ground: Option<Ground>) {
     let eyes = eyes(state, ground);
     let openings = if state.effects.when.open.contains_key(crate::engine::portals::KIND) { crate::engine::portals::openings(state) } else { Vec::new() };
     let mended = crate::engine::attack_jobs::sparks(state).map(|at| state.home_frame().to_home(at));
+    let guns = if state.effects.when.firing.is_empty() { Vec::new() } else { crate::engine::attack_guns::firing(state) };
     let fx = &mut state.effects;
     let when = &fx.when;
     let mut wanted: Vec<(Who, &Start, Place)> = Vec::new();
@@ -321,6 +334,10 @@ fn lasting(state: &mut EngineState, ground: Option<Ground>) {
             let stand = Stand { foot: o.foot, turn: Quat::from_rotation_y(o.yaw), space: Space::Home };
             (Who::Door(o.id), start, Place { along: stand.turn * Vec3::Z, ..stand.place(start) })
         }));
+    }
+    for (id, foot, turn) in guns {
+        let Some(start) = when.firing.get(&id) else { continue };
+        wanted.push((Who::Gun(id), start, Stand { foot, turn, space: Space::Home }.place(start)));
     }
     let world = &state.game_world.world;
     let under = fx.ground.as_ref();
@@ -436,13 +453,40 @@ fn once(state: &mut EngineState, ground: Option<Ground>, dt: f32) {
 /// Something happened at a place of the home and not to anybody: what `data/effects_when.ron` has for it is
 /// played there, standing on `foot`.
 pub(crate) fn at_place(state: &mut EngineState, what: &str, foot: Vec3) {
-    let fx = &mut state.effects;
-    let Some(start) = fx.when.once.get(what).cloned() else { return };
-    let s = Stand { foot, turn: Quat::IDENTITY, space: Space::Home };
-    if let Some(play) = fx.player.play(&start.effect, s.place(&start)) {
-        let goes_on = fx.player.get(&start.effect).is_some_and(|e| e.lasts_s == 0.0);
-        fx.on.push(Seen { play, on: On::There(s), start, left_s: goes_on.then_some(GOES_ON_S) });
+    let Some(start) = state.effects.when.once.get(what).cloned() else { return };
+    there(&mut state.effects, start, Stand { foot, turn: Quat::IDENTITY, space: Space::Home });
+}
+
+fn there(fx: &mut Effects, start: Start, s: Stand) -> Option<PlayId> {
+    let play = fx.player.play(&start.effect, s.place(&start))?;
+    let goes_on = fx.player.get(&start.effect).is_some_and(|e| e.lasts_s == 0.0);
+    fx.on.push(Seen { play, on: On::There(s), start, left_s: goes_on.then_some(GOES_ON_S) });
+    Some(play)
+}
+
+/// What has just landed (engine/hit_feel.rs), each hit where it landed.
+pub(crate) fn hits(state: &mut EngineState) {
+    let (feel, fx) = (&state.hit_feel, &mut state.effects);
+    for hit in feel.landed() {
+        let Some(start) = fx.when.hit.get(&hit.what).cloned() else { continue };
+        let (stand, scale) = landed(&state.game_world.world, hit);
+        if let Some(play) = there(fx, start, stand) {
+            fx.player.scale(play, scale);
+            fx.player.stand_on(play, hit.at.y);
+        }
     }
+}
+
+/// Where a hit is seen, turned to where it came from, and how much of it: at the middle of whoever was struck, more
+/// of it the bigger they are and the harder it was; one that falls, and a door, at the foot.
+fn landed(world: &hecs::World, hit: &Hit) -> (Stand, Scale) {
+    let creature = |e: hecs::Entity| Some((world.get::<&Creature>(e).ok()?.body_side, world.get::<&Shape>(e).map_or(Shape::ANIMAL.middle(), |s| s.middle())));
+    let (side, middle) = hit.struck.and_then(creature).unwrap_or((1.0, PERSON_MIDDLE_M));
+    let up = if hit.struck.is_some() && hit.what != What::Died { side * middle } else { 0.0 };
+    let to = hit.from.map_or(Vec3::ZERO, |from| from - hit.at);
+    let turn = if Vec3::new(to.x, 0.0, to.z).length_squared() > 1e-6 { Quat::from_rotation_y(to.x.atan2(to.z)) } else { Quat::IDENTITY };
+    let size = side.clamp(0.3, 2.5);
+    (Stand { foot: hit.at + Vec3::Y * up, turn, space: Space::Home }, Scale { size, amount: size * (0.7 + 2.0 * hit.share).min(2.0), ..Default::default() })
 }
 
 /// Something happened to the player: what the file has for it goes with them.

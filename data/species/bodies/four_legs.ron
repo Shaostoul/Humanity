@@ -146,16 +146,18 @@
     when: {
         // It strikes with its front feet, so they are large and long-clawed and its head is light.
         "claws": (set: {"head": 0.84, "jaw": 0.8, "fore": 1.18}, toes: {"fore": (1.35, 0.17)}),
-        // It rams: a heavy skull with a boss of horn, its mouth shut and no teeth to break.
+        // It rams: two bosses of horn meet over its brow, and it carries its muzzle tucked under them.
         "ram": (
             set: {"head": 1.08, "neck": 0.92},
-            pitch: {"jaw": 1.0, "head": 24.0},
+            pitch: {"jaw": 1.0, "head": 40.0},
             no: [Tooth],
             flesh: [
-                (on: "head", both: true, from: (0.03, 0.115, 0.02), to: (0.1, 0.12, 0.18), r: (0.075, 0.085), soft: 0.05),
+                (on: "head", from: (0.0, 0.08, -0.05), to: (0.0, 0.08, 0.1), r: (0.11, 0.105), flat: 1.2, soft: 0.06),
             ],
             hard: [
-                (kind: Horn, on: "head", at: (0.0, 0.14, 0.03), to: (0.0, -0.045, 0.27), r: (0.105, 0.08), flat: 1.9),
+                (kind: Horn, on: "head", both: true, at: (0.055, 0.14, -0.06), to: (0.004, -0.015, 0.23), r: (0.095, 0.07), flat: 1.25),
+                (kind: Horn, on: "head", both: true, at: (0.115, 0.13, -0.07), to: (0.075, -0.06, 0.02), r: (0.07, 0.048)),
+                (kind: Horn, on: "head", both: true, at: (0.19, 0.07, -0.05), to: (0.025, -0.09, 0.09), r: (0.048, 0.012)),
             ],
         ),
     },

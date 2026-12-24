@@ -229,7 +229,8 @@ explained in `data/species/parts/origin.ron`):
 
 ### 2.7 How they look and sound
 
-Today every creature is a box figure. The real technique, one body plan at a time:
+Built for the animal-like family on 2026-12-23 (section 10, rung 6b; 6d for the voice); the animals of `data/creatures.csv` are still
+box figures. The technique, one body plan at a time:
 
 - **Modelled parts on a shared skeleton for each body plan**, with sockets where heads, limbs and
   weapons join, and one skin material for each skin part.
@@ -887,8 +888,7 @@ each step, and whoever does it is thanked.
 - **Always full, cold and clean when it is switched on:** the crew see to it between attacks.
 
 *What it leaves for later:* cutting its cable and feeding it another way, which waits for a kind that goes for
-cables (rung 8); more than one gun; building one yourself; and the sparks of its rounds, which are the shared
-effects' (14.5).
+cables (rung 8); more than one gun; and building one yourself.
 
 **Rung 5, on a server, in four parts** (designed 2026-12-23 from what the server has). A server keeps the clock, the
 food stores and the crew's errands, and passes on where people are. It has no creatures, no health, no hits and no doors:
@@ -1023,7 +1023,8 @@ a reference creature; no diagram of it is drawn to animate by; and if players ca
 chosen by what they already have.
 
 *6c. Answers in play.* What it senses with, what it dreads and what it wants begin to matter. In four steps, each checked before
-the next (designed in full 2026-12-23; the numbers are J):
+the next (designed in full and written 2026-12-23, `ai/senses.rs`, `attack_scares.rs`, `attack_gifts.rs` and `attack_notes.rs` in
+`crates/humanity-systems/src/`; not seen in the game yet; the numbers are J):
 
 1. **Senses.** One more list, `senses`. A part of it says how far round it notices somebody (all round, or only in front), whether a wall
    stops that, and how much further or less far by how fast they move: one line of numbers, so a new sense is a few lines in
@@ -1049,13 +1050,65 @@ the next (designed in full 2026-12-23; the numbers are J):
    card and stays with the ship, and on a server it is everybody's. About half of the attacks are then by a kind that was here before (2.3), never the
    same twice in a row, or nobody could use what they learnt. Fighting on Forgiving shows the answers from the start (section 6).
 
-- **More ways of deciding:** one that is led (the largest of them, a third again as heavy, whose fall ends it), beside the pack and the wary.
+- **More ways of deciding:** one that is led (the largest of them, twice as heavy as the others and so larger to look at, whose fall ends it),
+  beside the pack and the wary.
 - *Checked by:* one attack is won in each of the four kinds of way, and somebody who read the notes does better than
   somebody who did not: a test plays both, and compares what is left of the door.
 
-*6d. Its voice and its names.* A few calls for the family, made by us and shifted by size, that say what it is about to do. The crew's
-name for it comes from what one notices first; its own is built from the family's sounds and is checked against
-`names_never.txt`.
+*6d. Its voice and its names* (written 2026-12-23: `src/engine/creature_voices.rs`, `data/species/parts/voice.ron`; not heard in the game yet).
+A few calls for the family, made by us and shifted by size, that say what it is about to do.
+
+- **Three voices:** one growls, one hisses, one clicks. Each has five calls: it has found somebody (rises), it is about to strike
+  (short and rough), it is hurt, it goes home (falls), it dies. `scripts/make-hit-sounds.js` works them out from numbers.
+- **The heavier, the deeper.** One recording is played slower for a heavy one and faster for a light one, by its mass to the power
+  -0.36: the best pitch for an animal to be heard far off goes with its mass to the power -0.4, and the notes of its throat with -0.33
+  ([Fletcher 2004](https://www.phys.unsw.edu.au/music/people/publications/Fletcher2004.pdf)). The one that leads a pack is the deepest of them.
+- **No blow comes without a warning.** One draws back for 0.45 s before every blow, the first too: it calls and leans back, so whoever
+  cannot hear it sees it, and whoever steps out of its reach by then is not hit. On a server that is sent with where it is.
+- **Not a wall of noise.** Three calls at once at the most, the nearest, and those that are about to strike before any other.
+- **Two names.** What the crew call it by its looks ("plated prowler"), and, once one has turned on somebody, a name after its call: two or
+  three syllables that go with the voice ("Grorum", "Shefir", "Chatok"). The syllables are chosen so that no two or three make a rude word, a
+  brand or somebody else's creature, and a test reads every name there can be. So no list of forbidden words is read in play.
+
+**Rung 7, sections held and lost, in three parts** (designed 2026-12-23 from what the mall and an attack are in the game
+today; not built; every number is J). One section first: the provisions market, 24 by 37 m, behind the goods door. It has two
+doors to the walk and windows along it, so whoever passes can see who is in there. Today whatever gets in leaves by itself
+within minutes, one that came to nest too.
+
+*7a. Some stay.*
+
+- **Who:** only a kind that came for somewhere to nest. The others go on taking what they came for and leaving, so most attacks end
+  as they do today.
+- **When it is lost:** their time inside is up, some of them are in there, and nobody of ours is. While somebody stands in the market
+  it is still being fought for, and it is not lost.
+- **What that is:** the market's doors to the walk shut and stay shut to people passing, with a red lamp over each. Its lamps go out,
+  and its trading posts say why they are closed. They settle round the middle and build three nests there. The card on the HUD
+  goes; a line on the map and the ring over the door stay, for whoever wants to do something about it. No other attack comes meanwhile.
+- **What it never is:** a home, a way anybody needs, or somebody's things. The street, the walk, the shops and the food hall go on as before.
+- **Taking it back, whenever anybody likes:** the Use key opens a door, and they are as they were in the yard: they notice people in
+  their own way and dread what they dread. Two of the three scares get a second place, inside. When the last one is down or gone, the market is ours.
+- **If nobody does, the crew do,** after two hours played. That earns nobody anything and costs nobody anything.
+- **Then the clean-up:** each nest is a job of a minute at Forgiving, and at Realistic the steps a person would take: gloves and a mask,
+  spray it down, bag it, wash the floor, wash your hands. The lamps come back with the last one, or after the crew's hour.
+- *Checked by:* a kind that nests holds the market and one that is hungry does not; somebody standing in it keeps it from being lost; it is taken back
+  by a fight and by a scare; a game closed and opened again finds it as it was; and a player who stayed at home finds nothing of theirs
+  changed.
+
+*7b. The crew hold it.* Up to now only the person playing is counted, so an attack far from them always gets in, unless the gun stops it.
+
+- **A watch for each section:** so many crew on it, as a row of data, with an hour for the change of watch. They are a number until somebody is near
+  enough to see them, and then they are people: the same bodies and blows as the raiders of a drill.
+- **Out of sight it is worked out as groups** (3.7), by the same points: each side loses as fast as the other can strike, once a second. The
+  watch at the door brace it first. What a person does comes on top, so somebody who arrives half way changes how it ends.
+- **They wake again** the day after, as people do. Until then the watch is smaller, and the card says how many stand there.
+- **The attack is sized against the watch and the people there,** or a watch would make every attack an easy one.
+- *Checked by:* with nobody near, the share of attacks held is the same worked out as groups as it is fought out as bodies, within a
+  tenth; nobody who is fallen is counted; and what a player does changes the outcome.
+
+*7c. One section after another.* The walk, the food hall and the hall under the mall. Those have no doors that could hold, until the ship's
+shutters stand in the world ([ship-life-support.md](ship-life-support.md) 13.9, rung 5). Then they go on to the next section when one is theirs, a
+shutter holds them for about 3 minutes and a welded one for 6 (3.3), and holding the next one is the fight. A part's state is
+sent as the 8 bytes that section 9 names.
 
 Two things building rung 1 showed, for the rungs after it:
 
@@ -1336,8 +1389,7 @@ circle it swings in must never point at the ship.
 Asked for by the Orchestrator on 2026-12-22, from a list of game tools the operator had asked about. The
 aliens are the first enemies most people will meet, so a hit must be something you can see and hear.
 
-**Built 2026-12-23**, all but the sparks, the light of a hit and the dust, which are shared with other
-work (14.5). How it works in the code: [creatures-and-combat.md](creatures-and-combat.md)
+**Built 2026-12-23**, with the dust, the sparks and the light last (14.5). How it works in the code: [creatures-and-combat.md](creatures-and-combat.md)
 2.10.
 
 **What there was before** (read in the code, 2026-12-22). In the world, a hit you gave was one line of words
@@ -1353,7 +1405,7 @@ Every number here is (J) until it has been tried in the game.
 |---|---|---|---|---|
 | Small | A heavy creature's step near you. A graze: under 5% of full health | 2 mm | nothing | 0.1 s |
 | Medium | An ordinary hit, given or taken: 5 to 25% | 1 cm taken, 4 mm given | the one who strikes leans in, the one struck leans away and lightens | 0.25 s |
-| Large | A door giving way, or over 25%. Something dying is this size too, but moves the picture only 4 mm | 4 cm | it falls over; dust from a door or wall (not built) | 0.6 s |
+| Large | A door giving way, or over 25%. Something dying is this size too, but moves the picture only 4 mm | 4 cm | it falls over; dust from the floor or the door | 0.6 s |
 
 Each is at its full size within 3 m and gone by 30 m; a blow on a door by 45 m, and a door giving way by 60 m. Several at once add
 up, but never past 5 cm.
@@ -1388,7 +1440,7 @@ up, but never past 5 cm.
 | You miss | a swish | your arm passes | "Out of reach - step closer" (there today) |
 | Something dies | it falls (each species' own last call is not built) | it falls over | "Wolf is dead" |
 | A blow lands on a door | a hammer blow | the one who strikes it leans in or swings, a mark at that edge when the door gives | the attack's card |
-| A door gives | a crash | the door is open (dust is not built) | the attack's card |
+| A door gives | a crash | the door is open; sparks, their light and dust | the attack's card |
 | Something heavy walks near you | its steps | a mark at that edge of the screen | the attack's card, when it is part of an attack |
 
 ### 14.3 As data
@@ -1422,11 +1474,20 @@ them: a creature leans into it, a person punches. The punches are real movements
 already walk with, laid over whatever the body is doing ([character-animation.md](character-animation.md) section 18). Your own
 arm swings too, and in first person only your arms move, never your view.
 
-**The sparks, the dust and the light of a hit are not built yet.** The shared building blocks they wait for are,
-since 2026-12-23 ([visual-effects.md](visual-effects.md)): one player for effect files, which holds the three
-flashes a second and Reduce motion for everything on the screen, and one set of particles. This rung adds its files
-and its lines of `data/effects_when.ron` to them. The welding of a broken door plays there already, and a body that
-is hit asks the same count of flashes (`src/renderer/flash_guard.rs`) before it gets lighter.
+**What flies off when a hit lands** (built 2026-12-23, not looked at in the game yet) is played by the shared effects
+([visual-effects.md](visual-effects.md)), which hold the three flashes a second and Reduce motion for everything on the
+screen. Five files of `data/effects/`, and the groups `hit` and `firing` of `data/effects_when.ron`:
+
+| What happens | What is seen |
+|---|---|
+| A blow or a round lands on a body | a puff of dust where it lands, more of it on a bigger body and from a harder blow |
+| Somebody falls | dust off the floor, as they land |
+| A blow on a door | grit where it is struck, and dust shaken off the top of the frame on both sides |
+| A door gives | one shower of sparks with its light, as steel tears off steel, and dust along the floor |
+| The guard gun fires | a flame and a little smoke at its muzzle, and a light that stays up through a burst: one flash, not one a round |
+
+**Sparks only where there would be some.** Bone, claw and fist on steel give none, and a blow on a body gives no light:
+the body itself gets lighter, as before. With Reduce motion the dust stays and the sparks, the flame and the door's flash go.
 
 **Nobody has listened to the sounds yet.** They were made from numbers and checked by measurement alone: how loud,
 how long, how deep. Each can be turned up or down, or heard, in Settings > Audio > Sound levels.

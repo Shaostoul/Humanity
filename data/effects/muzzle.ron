@@ -1,0 +1,23 @@
+// One effect. README.md beside this file says what each line means, and data/effects_when.ron what starts
+// it. Save it while the game runs and the effect changes on the spot.
+
+(
+    lasts_s: 0.0,
+    layers: [
+        Particles(effect: "muzzle_flame"),
+        Particles(effect: "smoke", from: (0.0, 0.0, 0.05), amount: 1.6, size: 0.22, speed: 1.0, tint: (1.6, 1.6, 1.65)),
+        // It stays up through a burst: one flash, and not one for every round.
+        Light(
+            from: (0.0, 0.0, 0.1),
+            color: (1.0, 0.76, 0.44),
+            power: 9.0,
+            reach_m: 9.0,
+            waver: 0.045,
+        ),
+    ],
+    // The same light and the smoke, without the flame.
+    still: Instead([
+        Particles(effect: "smoke", from: (0.0, 0.0, 0.05), amount: 1.6, size: 0.22, speed: 1.0, tint: (1.6, 1.6, 1.65)),
+        Light(from: (0.0, 0.0, 0.1), color: (1.0, 0.76, 0.44), power: 9.0, reach_m: 9.0),
+    ]),
+)

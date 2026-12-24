@@ -60,7 +60,7 @@ pub(crate) fn take(world: &mut World, data: &DataStore, seen: &Seen, now_s: f64)
                 }
                 None => {
                     // Of a kind nobody here knows: their files are older, or its species has not come yet.
-                    let Some(e) = attacks::enter(world, data, now, at) else { continue };
+                    let Some(e) = attacks::enter(world, data, now, i, at) else { continue };
                     let _ = world.insert(e, (Theirs(i), SnapshotBuffer::new(at, turned, ahead * s.speed, now_s, sent_s)));
                     *b = Body { entity: Some(e), ..Body::new(BodyIs::Here) };
                     e
@@ -70,6 +70,9 @@ pub(crate) fn take(world: &mut World, data: &DataStore, seen: &Seen, now_s: f64)
             if let Ok(mut h) = world.get::<&mut Health>(e) {
                 h.current = s.health * h.max;
                 b.health = h.current;
+            }
+            if let Ok(mut about) = world.get::<&mut humanity_systems::ai::AboutTo>(e) {
+                *about = attack_seen::about_to(s.doing);
             }
             let from = Some(at);
             if s.doing & doing::AT_DOOR != 0 {

@@ -17,6 +17,36 @@ measure = "max_momentary"
 true_peak_dbtp = -1.91
 seconds = 0.42
 
+[sounds."audio/sfx/click_dies.wav"]
+loudness_lufs = -10.95
+measure = "max_momentary"
+true_peak_dbtp = -1.07
+seconds = 1.70
+
+[sounds."audio/sfx/click_finds.wav"]
+loudness_lufs = -10.93
+measure = "max_momentary"
+true_peak_dbtp = -0.37
+seconds = 0.95
+
+[sounds."audio/sfx/click_hurt.wav"]
+loudness_lufs = -10.02
+measure = "max_momentary"
+true_peak_dbtp = -0.36
+seconds = 0.36
+
+[sounds."audio/sfx/click_leaves.wav"]
+loudness_lufs = -8.62
+measure = "max_momentary"
+true_peak_dbtp = -0.12
+seconds = 1.15
+
+[sounds."audio/sfx/click_strikes.wav"]
+loudness_lufs = -12.56
+measure = "max_momentary"
+true_peak_dbtp = -0.17
+seconds = 0.34
+
 [sounds."audio/sfx/crash.ogg"]
 loudness_lufs = -20.79
 measure = "max_momentary"
@@ -77,11 +107,59 @@ measure = "max_momentary"
 true_peak_dbtp = -0.91
 seconds = 0.25
 
+[sounds."audio/sfx/growl_dies.wav"]
+loudness_lufs = -5.44
+measure = "max_momentary"
+true_peak_dbtp = -1.92
+seconds = 1.70
+
+[sounds."audio/sfx/growl_finds.wav"]
+loudness_lufs = -5.89
+measure = "max_momentary"
+true_peak_dbtp = -1.92
+seconds = 0.95
+
+[sounds."audio/sfx/growl_hurt.wav"]
+loudness_lufs = -7.32
+measure = "max_momentary"
+true_peak_dbtp = -1.92
+seconds = 0.36
+
+[sounds."audio/sfx/growl_leaves.wav"]
+loudness_lufs = -3.90
+measure = "max_momentary"
+true_peak_dbtp = -1.92
+seconds = 1.15
+
+[sounds."audio/sfx/growl_strikes.wav"]
+loudness_lufs = -7.28
+measure = "max_momentary"
+true_peak_dbtp = -1.92
+seconds = 0.34
+
+[sounds."audio/sfx/guard_floodlight.wav"]
+loudness_lufs = -19.66
+measure = "max_momentary"
+true_peak_dbtp = -1.90
+seconds = 0.55
+
 [sounds."audio/sfx/guard_gun.wav"]
 loudness_lufs = -19.83
 measure = "max_momentary"
 true_peak_dbtp = -1.91
 seconds = 0.50
+
+[sounds."audio/sfx/guard_horn.wav"]
+loudness_lufs = -4.42
+measure = "max_momentary"
+true_peak_dbtp = -1.92
+seconds = 2.20
+
+[sounds."audio/sfx/guard_spray.wav"]
+loudness_lufs = -7.04
+measure = "max_momentary"
+true_peak_dbtp = -1.80
+seconds = 2.40
 
 [sounds."audio/sfx/hammer.ogg"]
 loudness_lufs = -20.04
@@ -94,6 +172,36 @@ loudness_lufs = -17.05
 measure = "max_momentary"
 true_peak_dbtp = -1.93
 seconds = 0.70
+
+[sounds."audio/sfx/hiss_dies.wav"]
+loudness_lufs = -5.73
+measure = "max_momentary"
+true_peak_dbtp = -0.44
+seconds = 1.70
+
+[sounds."audio/sfx/hiss_finds.wav"]
+loudness_lufs = -3.94
+measure = "max_momentary"
+true_peak_dbtp = -0.61
+seconds = 0.95
+
+[sounds."audio/sfx/hiss_hurt.wav"]
+loudness_lufs = -5.93
+measure = "max_momentary"
+true_peak_dbtp = -0.48
+seconds = 0.36
+
+[sounds."audio/sfx/hiss_leaves.wav"]
+loudness_lufs = -3.12
+measure = "max_momentary"
+true_peak_dbtp = -0.72
+seconds = 1.15
+
+[sounds."audio/sfx/hiss_strikes.wav"]
+loudness_lufs = -6.77
+measure = "max_momentary"
+true_peak_dbtp = -1.03
+seconds = 0.34
 
 [sounds."audio/sfx/mining_hit.ogg"]
 loudness_lufs = -16.24

@@ -16,6 +16,7 @@ use std::collections::BTreeMap;
 use glam::Vec3;
 use humanity_core::ecs::components::{Dead, Health, Transform, Velocity};
 
+use crate::ai::AboutTo;
 use crate::attack_guns::GunNow;
 use crate::attacks::{Attack, BodyIs, Who};
 use crate::hit_feel::{Hit, What};
@@ -44,6 +45,25 @@ pub mod doing {
     pub const DOWN: u8 = 8;
     /// And it was the one this is sent to who brought it down.
     pub const BY_YOU: u8 = 16;
+    /// What it is about to do (`ai::AboutTo`): go for somebody, strike them, go home.
+    pub const HUNTS: u8 = 32;
+    pub const DRAWS_BACK: u8 = 64;
+    pub const LEAVES: u8 = 128;
+}
+
+/// What it is about to do, and the same out of what was sent.
+fn about(about: AboutTo) -> u8 {
+    match about {
+        AboutTo::Nothing => 0,
+        AboutTo::Hunt => doing::HUNTS,
+        AboutTo::Strike => doing::DRAWS_BACK,
+        AboutTo::Leave => doing::LEAVES,
+    }
+}
+
+pub fn about_to(sent: u8) -> AboutTo {
+    let all = [AboutTo::Hunt, AboutTo::Strike, AboutTo::Leave];
+    all.into_iter().find(|a| sent & about(*a) != 0).unwrap_or_default()
 }
 
 /// One attacker, as one person sees it.
@@ -200,7 +220,7 @@ impl Picture {
                     facing: crate::det_math::atan2(ahead.x, ahead.z),
                     speed: if down { 0.0 } else { speed },
                     health: if down { 0.0 } else { h.current / h.max.max(1.0) },
-                    doing: if down { doing::DOWN } else { 0 },
+                    doing: if down { doing::DOWN } else { world.get::<&AboutTo>(e).map_or(0, |a| about(*a)) },
                 },
                 struck: Vec::new(),
                 by: Vec::new(),

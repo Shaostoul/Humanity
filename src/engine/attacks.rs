@@ -15,11 +15,12 @@ use std::collections::HashMap;
 
 use glam::Vec3;
 use humanity_systems::attack_jobs::{self, Heard, Jobs};
+use humanity_systems::attack_notes;
 use humanity_systems::attacks::{self, AttackGround, DoorHold, Level, Runs, Schedule, Sound, Stage, Way, Ways, ME};
 use humanity_systems::species::{self, Parts};
 
 use crate::engine::state::EngineState;
-use crate::gui::areas::world::AttackView;
+use crate::gui::areas::world::{AttackView, NotesView};
 
 /// How far off the fighting is heard, metres.
 const HEARD_M: f32 = 45.0;
@@ -109,7 +110,7 @@ pub(crate) fn settle(state: &mut EngineState) {
             Sound::Work(Heard::None) => None,
             // Quieter the further off, as a blow is (engine/hit_feel.rs).
             Sound::Shot if near => {
-                state.pending_hit_sfx.push(humanity_systems::hit_feel::Heard { id: "sfx.guard_gun".into(), near: 1.0 - feet.distance(at) / HEARD_M });
+                state.pending_hit_sfx.push(humanity_systems::hit_feel::Heard::new("sfx.guard_gun", 1.0 - feet.distance(at) / HEARD_M));
                 None
             }
             Sound::Shot => None,
@@ -117,6 +118,7 @@ pub(crate) fn settle(state: &mut EngineState) {
         state.pending_sfx.extend(play);
     }
     state.klaxon_s = (state.klaxon_s - state.clock.dt).max(0.0);
+    crate::engine::attack_scares::sounds(state, feet);
 
     let jobs = state.data_store.get::<Jobs>(attack_jobs::KEY);
     let key = humanity_core::input::bindings::pretty_key_name(state.gui_state.prefs.keybinds.pair(humanity_core::input::bindings::GameAction::Interact).0);
@@ -139,6 +141,9 @@ pub(crate) fn settle(state: &mut EngineState) {
             braces: jobs.map_or(0, |j| attack_jobs::braces(now, j)),
             hurt_place: wait.then(|| humanity_core::i18n::t_dyn(&way.hurt_place).to_string()),
             gun: crate::engine::attack_guns::view(state, now),
+            scare: crate::engine::attack_scares::view(state, now),
+            gift: crate::engine::attack_gifts::view(state, now),
+            notes: notes(state, now),
             key: key.to_string(),
         };
         (view, door + Vec3::Y * 1.2)
@@ -154,6 +159,8 @@ pub(crate) fn settle(state: &mut EngineState) {
     if aboard {
         crate::engine::attack_jobs::push_marks(state, feet);
         crate::engine::attack_guns::push_marks(state, feet);
+        crate::engine::attack_scares::push_marks(state, feet);
+        crate::engine::attack_gifts::push_marks(state, feet);
     }
     // And on a broken door, near it: it can be mended.
     let broken: Vec<(String, Vec3)> = match (state.data_store.get::<Ways>(attacks::WAYS_KEY), state.data_store.get::<AttackGround>(AttackGround::KEY)) {
@@ -173,8 +180,25 @@ pub(crate) fn settle(state: &mut EngineState) {
 /// What they are after: what their species wants, or what their row says.
 fn wants(state: &EngineState, now: &attacks::Attack, row: &attacks::Row) -> String {
     let Some(had) = now.kind.as_ref().and_then(|s| s.parts.iter().find(|h| h.slot == "wants")) else { return humanity_core::i18n::t_dyn(&row.wants).to_string() };
+    if !attack_notes::shown(now, &had.slot, crate::engine::attack_jobs::fighting(state)) {
+        return humanity_core::i18n::t("attack.wants.unknown").to_string();
+    }
     let what = state.data_store.get::<Parts>(species::KEY).map_or(had.name.as_str(), |p| p.words(had));
     humanity_core::i18n::tf("attack.wants.what", &[("what", &what)]).to_string()
+}
+
+/// What can be done about them, as far as anybody knows: for a kind made from parts, once somebody has seen them, or
+/// was here when they came before.
+fn notes(state: &EngineState, now: &attacks::Attack) -> Option<NotesView> {
+    let mode = crate::engine::attack_jobs::fighting(state);
+    let before = !now.drill && !now.known.is_empty();
+    if now.kind.is_none() || (now.stage == Stage::Warning && !before && !now.drill && mode != attack_jobs::Fighting::Forgiving) {
+        return None;
+    }
+    let (known, unknown) = attack_notes::answers(now, state.data_store.get(species::KEY), mode);
+    let kind = now.kind.as_ref()?;
+    let called = kind.voice.as_ref().filter(|_| attack_notes::shown(now, "voice", mode)).map(|v| v.name.clone());
+    Some(NotesView { called, known: known.into_iter().map(|a| a.says.clone()).collect(), unknown, again: before && now.stage == Stage::Warning })
 }
 
 /// The danger the music plays to, 0 to 1, and whether the ship's klaxon sounds.

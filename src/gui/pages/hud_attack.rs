@@ -9,7 +9,7 @@ use egui::{CornerRadius, FontId, Painter, Pos2, Rect, Stroke, Vec2};
 use humanity_core::i18n::{t, tf};
 use humanity_systems::attacks::Stage;
 
-use crate::gui::areas::world::{AttackView, JobView};
+use crate::gui::areas::world::{AttackView, JobView, ScareIs};
 use crate::gui::theme::Theme;
 
 const WIDTH: f32 = 460.0;
@@ -26,8 +26,9 @@ const JOB_DOWN: f32 = 58.0;
 const JOB_UP: f32 = 100.0;
 const JOB_W: f32 = 380.0;
 
-/// The card's lines: its title, what is happening, and what a person may do about it.
-pub(crate) fn lines(a: &AttackView) -> [String; 3] {
+/// The card's lines: its title, what is happening, what is known of them, and what a person may do about it. A line with
+/// nothing to say is empty.
+pub(crate) fn lines(a: &AttackView) -> [String; 4] {
     let who = |key: &'static str| tf(key, &[("who", &a.who), ("n", &a.about), ("place", &a.place), ("wants", &a.wants), ("percent", &((a.door * 100.0).ceil() as u32))]);
     let mut what = match a.stage {
         Stage::Warning if a.drill => tf("attack.card_drill_warning", &[("time", &time_left(a.left_s))]),
@@ -49,6 +50,26 @@ pub(crate) fn lines(a: &AttackView) -> [String; 3] {
             humanity_core::words::add_sentence(&mut what, &tf("attack.gun_rounds", &[("n", &n)]));
         }
     }
+    if let Some(s) = &a.scare {
+        let says = match s.is {
+            ScareIs::Free => None,
+            ScareIs::Runs => Some("attack.scare_runs"),
+            ScareIs::Drives => Some("attack.scare_drives"),
+            ScareIs::Nothing => Some("attack.scare_nothing"),
+            ScareIs::NoPower => Some("attack.scare_no_power"),
+        };
+        if let Some(says) = says {
+            humanity_core::words::add_sentence(&mut what, &tf(says, &[("name", &s.name), ("time", &time_left(s.left_s))]));
+        }
+    }
+    if let Some(g) = a.gift.as_ref().filter(|g| g.out > 0) {
+        let says = match g.draws {
+            None => "attack.gift_out",
+            Some(true) => "attack.gift_draws",
+            Some(false) => "attack.gift_nothing",
+        };
+        humanity_core::words::add_sentence(&mut what, &tf(says, &[("n", &g.out)]));
+    }
     let mut choice = String::new();
     if a.out_s > 0.0 {
         let key = if a.drill { "attack.card_out" } else { "attack.card_rest" };
@@ -67,8 +88,31 @@ pub(crate) fn lines(a: &AttackView) -> [String; 3] {
     if let Some(g) = a.gun.as_ref().filter(|g| g.is == GunIs::Off) {
         humanity_core::words::add_sentence(&mut choice, &tf("attack.gun_off", &[("gun", &g.name), ("key", &a.key)]));
     }
+    if let Some(s) = a.scare.as_ref().filter(|s| s.is == ScareIs::Free) {
+        humanity_core::words::add_sentence(&mut choice, &tf("attack.scare_free", &[("names", &s.name), ("key", &a.key)]));
+    }
+    // While there is still time to go out and come back.
+    if let Some(g) = a.gift.as_ref().filter(|_| a.stage == Stage::Warning) {
+        humanity_core::words::add_sentence(&mut choice, &tf("attack.gift_free", &[("names", &g.names)]));
+    }
     if let Some(place) = &a.hurt_place {
         humanity_core::words::add_sentence(&mut choice, &tf("attack.card_hurt", &[("place", place), ("key", &a.key)]));
+    }
+    let mut known = String::new();
+    if let Some(n) = &a.notes {
+        if n.again {
+            humanity_core::words::add_sentence(&mut known, &tf("attack.notes_again", &[("who", &a.who)]));
+        }
+        if let Some(name) = &n.called {
+            humanity_core::words::add_sentence(&mut known, &tf("attack.notes_called", &[("name", name)]));
+        }
+        if !n.known.is_empty() {
+            humanity_core::words::add_sentence(&mut known, t("attack.notes_known"));
+        }
+        n.known.iter().for_each(|says| humanity_core::words::add_sentence(&mut known, says));
+        if n.unknown > 0 {
+            humanity_core::words::add_sentence(&mut known, &tf("attack.notes_unknown", &[("n", &n.unknown)]));
+        }
     }
     let title = if a.drill {
         "attack.title_drill"
@@ -77,7 +121,7 @@ pub(crate) fn lines(a: &AttackView) -> [String; 3] {
     } else {
         "attack.title"
     };
-    [tf(title, &[("place", &a.place)]), what, choice]
+    [tf(title, &[("place", &a.place)]), what, known, choice]
 }
 
 /// What the person can do where they stand, or how far they are with it, and why it is done like that.
@@ -130,12 +174,15 @@ pub(crate) fn paint(painter: &Painter, theme: &Theme, screen: Rect, a: &AttackVi
     let edge = if a.stage == Stage::Warning || a.drill { theme.warning() } else { theme.danger() };
     let width = WIDTH.min(screen.width() - 32.0).max(120.0);
     let inner = width - PAD * 2.0;
-    let [title, what, choice] = lines(a);
-    let galleys = [
+    let [title, what, known, choice] = lines(a);
+    let mut galleys = vec![
         (painter.layout(title, FontId::proportional(theme.font_size_body), edge, inner), edge),
         (painter.layout(what, FontId::proportional(theme.font_size_small), theme.text_primary(), inner), theme.text_primary()),
         (painter.layout(choice, FontId::proportional(theme.font_size_small), theme.text_secondary(), inner), theme.text_secondary()),
     ];
+    if !known.is_empty() {
+        galleys.insert(2, (painter.layout(known, FontId::proportional(theme.font_size_small), theme.accent(), inner), theme.accent()));
+    }
     let bar = a.stage == Stage::Breach;
     let text_h: f32 = galleys.iter().map(|(g, _)| g.size().y + 2.0).sum();
     let height = text_h + PAD * 2.0 + if bar { BAR_H + 6.0 } else { 0.0 };
@@ -160,7 +207,7 @@ pub(crate) fn paint(painter: &Painter, theme: &Theme, screen: Rect, a: &AttackVi
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use crate::gui::areas::world::GunView;
+    use crate::gui::areas::world::{GiftView, GunView, NotesView, ScareView};
 
     pub(crate) fn view(stage: Stage, left_s: f32) -> AttackView {
         AttackView {
@@ -179,6 +226,9 @@ pub(crate) mod tests {
             out_s: 0.0,
             hurt_place: None,
             gun: None,
+            scare: None,
+            gift: None,
+            notes: None,
             key: "E".into(),
         }
     }
@@ -197,6 +247,42 @@ pub(crate) mod tests {
             assert!(said(Some(is)).contains(words), "{}", said(Some(is)));
         }
         assert!(said(Some(GunIs::NoPower)).contains("no power"), "{}", said(Some(GunIs::NoPower)));
+    }
+
+    /// THE CARD SAYS WHAT THEY MAKE OF THE HORN: where its switch is while none is on, then whether it drives them off or
+    /// they take no notice, and that it has no power when it has none. With nothing over the door it says none of it.
+    #[test]
+    fn the_card_says_what_they_make_of_the_horn() {
+        let said = |is: Option<ScareIs>| lines(&AttackView { scare: is.map(|is| ScareView { name: "The horn".into(), is, left_s: 21.4 }), ..view(Stage::Breach, 10.0) }).join(" | ");
+        assert!(!said(None).contains("horn") && !said(None).contains("switch"));
+        assert!(said(Some(ScareIs::Free)).contains("The horn") && said(Some(ScareIs::Free)).contains("press E"), "{}", said(Some(ScareIs::Free)));
+        assert!(!said(Some(ScareIs::Runs)).contains("press E to switch"), "one runs at a time: {}", said(Some(ScareIs::Runs)));
+        for (is, words) in [(ScareIs::Runs, "22 s"), (ScareIs::Drives, "drives them off"), (ScareIs::Nothing, "no notice"), (ScareIs::NoPower, "no power")] {
+            let s = said(Some(is));
+            assert!(s.contains(words) && s.contains("The horn") && !s.contains('{') && !s.contains("attack."), "{s}");
+        }
+    }
+
+    /// THE CARD SAYS WHAT IS KNOWN OF THEIR KIND, that they were here before when they were, and that there is more to learn.
+    #[test]
+    fn the_card_says_what_is_known_of_them() {
+        let said = |notes: Option<NotesView>| lines(&AttackView { notes, ..view(Stage::Warning, 10.0) })[2].clone();
+        assert_eq!((said(None), said(Some(NotesView::default()))), (String::new(), String::new()));
+        let known = vec!["Keep behind it.".into(), "The horn drives it off.".into()];
+        let s = said(Some(NotesView { known, unknown: 2, again: true, called: Some("Grorum".into()) }));
+        assert!(s.contains("Hive Drone") && s.contains("Grorum") && s.contains("Keep behind it. The horn drives it off.") && s.contains('2') && !s.contains('{') && !s.contains("attack."), "{s}");
+    }
+
+    /// THE CARD SAYS WHAT CAN BE PUT OUT FOR THEM while there is time for it, and once something is, what they make of it.
+    #[test]
+    fn the_card_says_what_can_be_put_out() {
+        let said = |stage: Stage, out: u32, draws: Option<bool>| lines(&AttackView { gift: Some(GiftView { names: "Food, Water".into(), out, draws }), ..view(stage, 10.0) }).join(" | ");
+        assert!(said(Stage::Warning, 0, None).contains("Food, Water"));
+        assert!(!said(Stage::Breach, 0, Some(false)).contains("Food, Water"), "too late to go out");
+        for (stage, draws, words) in [(Stage::Warning, None, "Put out for them: 3"), (Stage::Breach, Some(true), "draws them off"), (Stage::Breach, Some(false), "not what they came for")] {
+            let s = said(stage, 3, draws);
+            assert!(s.contains(words) && !s.contains('{') && !s.contains("attack."), "{s}");
+        }
     }
 
     /// THE CARD SAYS WHAT IS KNOWN, at every step: where, how long or how many, how the door stands,
@@ -226,11 +312,11 @@ pub(crate) mod tests {
         for stage in [Stage::Warning, Stage::Approach, Stage::Breach, Stage::Inside, Stage::Retreat] {
             let real = lines(&view(stage, 10.0));
             let drill = lines(&AttackView { drill: true, who: "Raider".into(), ..view(stage, 10.0) });
-            assert!(drill[0].contains("Drill") && drill[2].contains("practice"), "{drill:?}");
+            assert!(drill[0].contains("Drill") && drill[3].contains("practice"), "{drill:?}");
             assert!(!real.iter().any(|l| l.contains("Drill") || l.contains("practice")), "{real:?}");
             assert!(!drill.iter().any(|l| l.contains('{') || l.contains("attack.") || l.contains("Something is moving")), "{drill:?}");
             let out = lines(&AttackView { drill: true, out_s: 42.3, ..view(stage, 10.0) });
-            assert!(out[2].contains("43 s") && !drill[2].contains("marked out for another"), "{out:?}");
+            assert!(out[3].contains("43 s") && !drill[3].contains("marked out for another"), "{out:?}");
         }
     }
 
@@ -281,7 +367,7 @@ pub(crate) mod tests {
     fn the_jobs_are_said() {
         for stage in [Stage::Warning, Stage::Approach, Stage::Breach, Stage::Inside, Stage::Retreat] {
             let hurt = AttackView { hurt_place: Some("the food hall".into()), ..view(stage, 10.0) };
-            assert!(lines(&hurt)[2].contains("The hurt are in the food hall") && !lines(&view(stage, 10.0))[2].contains("hurt are"));
+            assert!(lines(&hurt)[3].contains("The hurt are in the food hall") && !lines(&view(stage, 10.0))[3].contains("hurt are"));
             let a = AttackView { braces: 2, key: "Q".into(), ..view(stage, 10.0) };
             let s = lines(&a).join(" | ");
             assert_eq!(s.contains("press Q"), matches!(stage, Stage::Warning | Stage::Approach | Stage::Breach), "{s}");

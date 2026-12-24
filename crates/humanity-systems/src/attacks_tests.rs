@@ -15,6 +15,14 @@ use humanity_core::ecs::components::Wallet;
 use humanity_ship::crowd_nav::{CrowdParams, FloorRect};
 use humanity_ship::wall_collision::WallSegment;
 
+/// What drives them off (rung 6c).
+#[path = "attack_scares_tests.rs"]
+mod scares;
+#[path = "attack_gifts_tests.rs"]
+mod gifts;
+#[path = "attack_notes_tests.rs"]
+mod notes;
+
 const DT: f32 = 1.0 / 20.0;
 const WALL_Z: f32 = 5.0;
 const HOUR: f64 = 3600.0;
@@ -491,7 +499,7 @@ fn the_shipped_attacks_name_what_there_is() {
         assert!(practice["practices"].get(&j.practice).is_some(), "{}: {} teaches nothing", j.id, j.practice);
         // The last step of clearing a jam is the one that counts.
         let counted = match j.does {
-            attack_jobs::Does::Brace { .. } | attack_jobs::Does::SwitchOn | attack_jobs::Does::Load => true,
+            attack_jobs::Does::Brace { .. } | attack_jobs::Does::SwitchOn | attack_jobs::Does::Load | attack_jobs::Does::Scare(_) | attack_jobs::Does::Give(_) => true,
             attack_jobs::Does::Clear => jobs.at_a_gun(attack_jobs::Does::Clear).last() == Some(j),
             attack_jobs::Does::Mend(_) | attack_jobs::Does::Treat(..) => false,
         };
@@ -1395,6 +1403,7 @@ fn one_that(s: &Scene, is: impl Fn(&Sheet) -> bool) -> Sheet {
 /// EACH REAL ONE IS OF ANOTHER SPECIES, drawn in the warning and kept to the end: its bodies have its health and its
 /// name, how many come follows how strong one of it is, and the last five are remembered, through a save too. A drill is
 /// held as some species, and is not remembered.
+/// RED 2026-12-23: with a drill remembered, "a drill is nobody met".
 #[test]
 fn each_attack_is_of_a_species_of_its_own() {
     let mut s = made();
@@ -1415,7 +1424,7 @@ fn each_attack_is_of_a_species_of_its_own() {
         s.now(|a| a.broken.clear());
     }
     let kept = s.now(|a| a.met.clone());
-    assert_eq!(kept, met[3..], "the last five, the newest last");
+    assert_eq!(kept.iter().map(|m| m.kind.clone()).collect::<Vec<_>>(), met[3..], "the last five, the newest last");
     assert!(met.windows(2).all(|w| w[0].parts != w[1].parts));
 
     s.start();
@@ -1434,6 +1443,7 @@ fn each_attack_is_of_a_species_of_its_own() {
 
 /// SOME HAVE HAD ENOUGH before the last of them is down: a wary kind goes once a quarter of what it came with is lost,
 /// whoever is still well with it; a keen one never; and in a drill, where nobody is hurt, neither.
+/// RED 2026-12-23: with none giving up, a wary one went on with 0.3 lost.
 #[test]
 fn a_wary_kind_goes_when_a_quarter_of_it_is_lost() {
     for (mind, lost, goes) in [("wary", 0.2, false), ("wary", 0.3, true), ("keen", 0.9, false)] {
@@ -1458,6 +1468,7 @@ fn a_wary_kind_goes_when_a_quarter_of_it_is_lost() {
 
 /// WHOEVER COMES COULD GET IN. Left alone, every one of a dozen in a row has the door down and what it came for: a kind
 /// that is too weak for the door, or has no time to take anything, is not sent to it.
+/// RED 2026-12-23: with anybody sent, the fourth was held by the door alone.
 #[test]
 fn whoever_comes_gets_in_when_nobody_does_anything() {
     let mut s = made();
@@ -1482,6 +1493,7 @@ fn whoever_comes_gets_in_when_nobody_does_anything() {
 
 /// HOW LONG IT KEEPS AT IT IS ITS OWN: one that cannot be long out of water has half as long at the door, and one that
 /// looks for a nest is twice as long inside.
+/// RED 2026-12-23: with one patience for all, 60 s at the door; with one time to take things, 5 s.
 #[test]
 fn a_kind_has_its_own_time_at_the_door_and_inside() {
     let mut took = Vec::new();
@@ -1517,6 +1529,7 @@ fn a_kind_has_its_own_time_at_the_door_and_inside() {
 
 /// A SERVER SENDS THE SPECIES WITH EVERY NEW STEP and not with the numbers of every second, and whoever is told has it
 /// all the while.
+/// RED 2026-12-23: with what was told last not kept, None.
 #[test]
 fn a_word_of_the_numbers_leaves_the_species_out() {
     use crate::attack_told::{self as told, Told, Worth};

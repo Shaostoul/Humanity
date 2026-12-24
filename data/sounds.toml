@@ -435,6 +435,37 @@ falloff_max = 60.0
 bus = "sfx"
 tags = ["combat", "ranged", "loud"]
 
+# What drives attackers off a door (rung 6c; data/attacks/scares.ron says how often each is heard).
+[sfx.guard_horn]
+path = "audio/sfx/guard_horn.wav"
+volume = 0.5
+loop = false
+spatial = true
+falloff_min = 2.0
+falloff_max = 60.0
+bus = "sfx"
+tags = ["combat", "loud"]
+
+[sfx.guard_floodlight]
+path = "audio/sfx/guard_floodlight.wav"
+volume = 0.5
+loop = false
+spatial = true
+falloff_min = 2.0
+falloff_max = 60.0
+bus = "sfx"
+tags = ["combat"]
+
+[sfx.guard_spray]
+path = "audio/sfx/guard_spray.wav"
+volume = 0.4
+loop = false
+spatial = true
+falloff_min = 2.0
+falloff_max = 60.0
+bus = "sfx"
+tags = ["combat"]
+
 [sfx.gun_fire]
 path = "audio/sfx/gun_fire.ogg"
 volume = 0.8
@@ -1045,8 +1076,160 @@ bus = "sfx"
 tags = ["spell", "buff", "crafting"]
 
 # =============================================================================
-#  VOICE (5), character vocalizations
+#  VOICE (20), character vocalizations
 # =============================================================================
+
+# What creatures made from parts call (alien invasions rung 6d; which one has which is data/species/parts/voice.ron). On the
+# effects bus: they are levelled as blows are, not as speech. scripts/make-hit-sounds.js makes them.
+[voice.growl_finds]
+path = "audio/sfx/growl_finds.wav"
+volume = 0.5
+loop = false
+spatial = true
+falloff_min = 2.0
+falloff_max = 45.0
+bus = "sfx"
+tags = ["creature", "combat"]
+
+[voice.growl_strikes]
+path = "audio/sfx/growl_strikes.wav"
+volume = 0.6
+loop = false
+spatial = true
+falloff_min = 2.0
+falloff_max = 45.0
+bus = "sfx"
+tags = ["creature", "combat"]
+
+[voice.growl_hurt]
+path = "audio/sfx/growl_hurt.wav"
+volume = 0.5
+loop = false
+spatial = true
+falloff_min = 2.0
+falloff_max = 45.0
+bus = "sfx"
+tags = ["creature", "combat"]
+
+[voice.growl_leaves]
+path = "audio/sfx/growl_leaves.wav"
+volume = 0.4
+loop = false
+spatial = true
+falloff_min = 2.0
+falloff_max = 45.0
+bus = "sfx"
+tags = ["creature", "combat"]
+
+[voice.growl_dies]
+path = "audio/sfx/growl_dies.wav"
+volume = 0.5
+loop = false
+spatial = true
+falloff_min = 2.0
+falloff_max = 45.0
+bus = "sfx"
+tags = ["creature", "combat"]
+
+[voice.hiss_finds]
+path = "audio/sfx/hiss_finds.wav"
+volume = 0.5
+loop = false
+spatial = true
+falloff_min = 2.0
+falloff_max = 45.0
+bus = "sfx"
+tags = ["creature", "combat"]
+
+[voice.hiss_strikes]
+path = "audio/sfx/hiss_strikes.wav"
+volume = 0.6
+loop = false
+spatial = true
+falloff_min = 2.0
+falloff_max = 45.0
+bus = "sfx"
+tags = ["creature", "combat"]
+
+[voice.hiss_hurt]
+path = "audio/sfx/hiss_hurt.wav"
+volume = 0.5
+loop = false
+spatial = true
+falloff_min = 2.0
+falloff_max = 45.0
+bus = "sfx"
+tags = ["creature", "combat"]
+
+[voice.hiss_leaves]
+path = "audio/sfx/hiss_leaves.wav"
+volume = 0.4
+loop = false
+spatial = true
+falloff_min = 2.0
+falloff_max = 45.0
+bus = "sfx"
+tags = ["creature", "combat"]
+
+[voice.hiss_dies]
+path = "audio/sfx/hiss_dies.wav"
+volume = 0.5
+loop = false
+spatial = true
+falloff_min = 2.0
+falloff_max = 45.0
+bus = "sfx"
+tags = ["creature", "combat"]
+
+[voice.click_finds]
+path = "audio/sfx/click_finds.wav"
+volume = 0.5
+loop = false
+spatial = true
+falloff_min = 2.0
+falloff_max = 45.0
+bus = "sfx"
+tags = ["creature", "combat"]
+
+[voice.click_strikes]
+path = "audio/sfx/click_strikes.wav"
+volume = 0.6
+loop = false
+spatial = true
+falloff_min = 2.0
+falloff_max = 45.0
+bus = "sfx"
+tags = ["creature", "combat"]
+
+[voice.click_hurt]
+path = "audio/sfx/click_hurt.wav"
+volume = 0.5
+loop = false
+spatial = true
+falloff_min = 2.0
+falloff_max = 45.0
+bus = "sfx"
+tags = ["creature", "combat"]
+
+[voice.click_leaves]
+path = "audio/sfx/click_leaves.wav"
+volume = 0.4
+loop = false
+spatial = true
+falloff_min = 2.0
+falloff_max = 45.0
+bus = "sfx"
+tags = ["creature", "combat"]
+
+[voice.click_dies]
+path = "audio/sfx/click_dies.wav"
+volume = 0.5
+loop = false
+spatial = true
+falloff_min = 2.0
+falloff_max = 45.0
+bus = "sfx"
+tags = ["creature", "combat"]
 
 [voice.npc_greeting]
 path = "audio/voice/npc_greeting.ogg"

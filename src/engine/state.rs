@@ -674,6 +674,8 @@ pub(crate) struct EngineState {
     pub(crate) livestock_mats: std::collections::HashMap<u64, usize>,
     /// The bodies of creatures made from parts (engine/creature_bodies.rs).
     pub(crate) creature_bodies: crate::engine::creature_bodies::CreatureBodies,
+    /// What each of them did last, for what it calls (engine/creature_voices.rs).
+    pub(crate) creature_voices: crate::engine::creature_voices::Voices,
     /// Rainbow emissive materials (v0.623) cycled along the SELECTED connection's flow markers, so
     /// the active line reads as highlighted/animated. Created once on the first rebuild.
     pub(crate) flow_rgb_mats: Vec<usize>,
@@ -713,6 +715,10 @@ pub(crate) struct EngineState {
     pub(crate) attack_steel: Option<(usize, usize)>,
     /// How a guard gun looks (engine/attack_guns.rs).
     pub(crate) gun_look: Option<crate::engine::attack_guns::GunLook>,
+    /// What drives attackers off, as this game shows it (engine/attack_scares.rs).
+    pub(crate) scares_seen: crate::engine::attack_scares::Seen,
+    /// How what is put out for attackers looks (engine/attack_gifts.rs).
+    pub(crate) gifts_look: crate::engine::attack_gifts::Look,
     /// The guard gun the person is at the controls of, and their own eye while the picture is its camera's.
     pub(crate) at_gun: Option<crate::engine::attack_guns::AtGun>,
     pub(crate) own_eye: Option<Box<crate::renderer::camera::Camera>>,

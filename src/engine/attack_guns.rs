@@ -30,6 +30,10 @@ const GUN_LAMP: Vec3 = Vec3::new(0.0, 0.20, -0.08);
 const CABINET_LAMP_UP_M: f32 = 1.62;
 /// How far a gun kicks back as it fires, metres.
 const KICK_M: f32 = 0.025;
+/// How far its muzzle is ahead of what it turns about, metres; and how many times the time between two rounds of a
+/// burst it still counts as firing after the last.
+const MUZZLE_M: f32 = 0.78;
+const FIRES_ON: f32 = 1.5;
 /// How near a gun and its cabinet are drawn, and how near the cabinet has its ring on the HUD, metres.
 const DRAWN_M: f32 = 120.0;
 const RING_M: f32 = 40.0;
@@ -78,17 +82,17 @@ fn each<R>(state: &EngineState, mut f: impl FnMut(&Gun, &dyn Fn((f32, f32, f32))
 }
 
 /// The gun a person with their feet at `feet`, looking from `eye` along `look`, can work: the one whose
-/// cabinet they stand at and face, while what it guards is under attack.
-pub(crate) fn at_cabinet(state: &EngineState, now: &Attack, ways: &Ways, ground: &AttackGround, (feet, eye, look): (Vec3, Vec3, Vec3)) -> Option<String> {
+/// cabinet they stand at and face, and how squarely (a cosine), while what it guards is under attack.
+pub(crate) fn at_cabinet(state: &EngineState, now: &Attack, ways: &Ways, ground: &AttackGround, (feet, eye, look): (Vec3, Vec3, Vec3)) -> Option<(f32, String)> {
     let all = state.data_store.get::<Guns>(guns::KEY)?;
-    let at_it = |g: &&Gun| {
-        let Some(way) = ways.get(&g.way) else { return false };
-        let (Some(cabinet), Some(stand)) = (ground.at(way, g.cabinet), ground.at(way, g.stand)) else { return false };
-        (feet.y - stand.y).abs() < 1.0
-            && glam::Vec2::new(feet.x - stand.x, feet.z - stand.z).length() < REACH_M
-            && crate::engine::death_pack::faces(eye.as_dvec3(), look.as_dvec3(), (cabinet + Vec3::Y * LOOK_AT_M).as_dvec3(), 4.0, 0.5).is_some()
+    let faced = |g: &Gun| {
+        let way = ways.get(&g.way)?;
+        let (cabinet, stand) = (ground.at(way, g.cabinet)?, ground.at(way, g.stand)?);
+        let near = (feet.y - stand.y).abs() < 1.0 && glam::Vec2::new(feet.x - stand.x, feet.z - stand.z).length() < REACH_M;
+        let squarely = (cabinet + Vec3::Y * LOOK_AT_M - eye).normalize_or_zero().dot(look.normalize_or_zero());
+        (near && squarely >= 0.5).then(|| (squarely, g.id.clone()))
     };
-    all.over(&now.way).find(at_it).map(|g| g.id.clone())
+    all.over(&now.way).filter_map(faced).max_by(|a, b| a.0.total_cmp(&b.0))
 }
 
 /// Can whoever stands at `target` aim it themselves: is it a gun's cabinet, and is that gun on, if only resting? Then
@@ -215,6 +219,16 @@ pub(crate) fn look_through(state: &mut EngineState) {
     (c.view_drop, c.view_offset, c.hit_shift, c.roll) = (0.0, Vec3::ZERO, Vec3::ZERO, 0.0);
 }
 
+/// Every gun that fires at this moment, by its id: where its muzzle is, in the home's metres, and how it is turned.
+/// The rounds of a burst are one firing, not one each.
+pub(crate) fn firing(state: &EngineState) -> Vec<(String, Vec3, Quat)> {
+    each(state, |g, at, now| {
+        let fires = now.is_some_and(|n| n.fired > 0 && n.since_s < g.apart_s * FIRES_ON);
+        let (_, gun, kick) = pose(g, now);
+        fires.then(|| (g.id.clone(), at(g.at) + gun * Vec3::Z * (MUZZLE_M - kick), gun))
+    })
+}
+
 /// The person's own eye is back, as it was before `look_through`.
 pub(crate) fn look_back(state: &mut EngineState) {
     let Some(own) = state.own_eye.take() else { return };
@@ -273,7 +287,7 @@ fn gun_data() -> (Vec<Vertex>, Vec<u32>) {
         (Mesh::box_xyz_data(0.085, 0.11, 0.42), Vec3::new(0.0, -0.055, 0.0)),
         along(0.20, 0.56, 0.0, 0.030),
         along(0.55, 0.72, 0.0, 0.014),
-        along(0.70, 0.78, 0.0, 0.021),
+        along(0.70, MUZZLE_M, 0.0, 0.021),
         // The pin it tips about, through both arms.
         (Mesh::box_xyz_data(0.27, 0.03, 0.03), Vec3::new(0.0, -0.015, 0.0)),
         (Mesh::box_xyz_data(0.13, 0.17, 0.24), Vec3::new(0.21, -0.10, 0.0)),

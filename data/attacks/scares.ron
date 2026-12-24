@@ -1,0 +1,87 @@
+// WHAT THE SHIP HAS TO DRIVE ATTACKERS OFF WITH (alien invasions rung 6c, 2026-12-23; docs/design/alien-invasions.md,
+// section 10): a horn, a floodlight and a spray of water over a way in. Read by crates/humanity-systems/src/attack_scares.rs,
+// from this file first and else from the copy in the program. Change it with a text editor: the game reads it again
+// while it runs. One more is one more row here, its two machines in data/machines/ship.ron, its job in jobs.ron and a part that
+// dreads it in data/species/parts/dreads.ron.
+//
+// Each is off until somebody presses its switch, which they can from the first warning until the attackers leave. One of
+// them runs at a time. It hurts nobody. A kind that dreads it goes back to where it came from while it runs; any other
+// takes no notice.
+//
+//   runs_s        seconds one runs once it is on, and rests_s how long that one then has to rest.
+//   rests_s
+//   enough        after being driven off this many times they have had enough, and leave.
+//   scares        one row for each:
+//     name          what it is called (words in data/i18n/en.json).
+//     machine       its row in data/machines/ship.ron, which says what it draws its power from. No power, no use.
+//     way           the way in it hangs over: an id in attacks/ways_in.ron. The points below are metres in that way's
+//                   place, as its walls are written in data/ship/shared_places.ron.
+//     at            (x, up, z): where it hangs.
+//     switch        (x, z): the middle of its switch, on a wall, and stand where a person stands to press it.
+//     stand
+//     reach_m       how far off it works, where no wall is between.
+//     drowns_steps  is it so loud that nobody's steps are heard while it runs?
+//     toward        (x, up, z): the point it is turned to. That changes how it looks, not whom it drives off.
+//     sound         what is heard while it runs (a row of data/sounds.toml), again every every_s seconds.
+//     every_s
+//     light         the light it gives (an id in data/lighting/light_types.ron), if it gives any.
+//     water         the water it throws (a row of data/particles.ron), if it throws any.
+//     rests_w       watts it draws while it is off, and
+//     works_w       while it is on.
+//
+// The numbers are judgement, not measurements.
+(
+    runs_s: 30.0,
+    rests_s: 45.0,
+    enough: 3,
+    scares: [
+        (
+            id: "horn",
+            name: "attack.scare.horn",
+            machine: "yard_horn",
+            way: "mall_goods_door",
+            at: (62.20, 2.65, 43.2),
+            switch: (61.71, 48.0),
+            stand: (60.9, 48.0),
+            reach_m: 24.0,
+            drowns_steps: true,
+            toward: (66.0, 1.0, 34.0),
+            sound: "sfx.guard_horn",
+            every_s: 2.6,
+            rests_w: 2.0,
+            works_w: 120.0,
+        ),
+        (
+            id: "floodlight",
+            name: "attack.scare.floodlight",
+            machine: "yard_floodlight",
+            way: "mall_goods_door",
+            at: (62.20, 2.65, 43.7),
+            switch: (61.71, 48.5),
+            stand: (60.9, 48.5),
+            reach_m: 24.0,
+            toward: (65.6, 0.0, 34.0),
+            sound: "sfx.guard_floodlight",
+            every_s: 60.0,
+            light: Some("floodlight"),
+            rests_w: 2.0,
+            works_w: 400.0,
+        ),
+        (
+            id: "water",
+            name: "attack.scare.water",
+            machine: "yard_spray",
+            way: "mall_goods_door",
+            at: (62.20, 2.65, 46.7),
+            switch: (61.71, 49.0),
+            stand: (60.9, 49.0),
+            reach_m: 12.0,
+            toward: (65.6, 2.2, 43.4),
+            sound: "sfx.guard_spray",
+            every_s: 1.9,
+            water: Some("water_spray"),
+            rests_w: 2.0,
+            works_w: 750.0,
+        ),
+    ],
+)

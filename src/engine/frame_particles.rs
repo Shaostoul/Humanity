@@ -69,6 +69,8 @@ pub(crate) fn run(state: &mut EngineState) {
         let bubbles = ground.filter(|_| state.gui_state.world.underwater);
         let ahead = state.camera.forward() * 1.5;
         ambient(&mut state.particle_system, "dive_bubbles", bubbles.map(|g| Here { at: g.eye + g.turn * ahead, space: Space::Ground, up: g.up, way: None, rate: 1.0 }));
+        // The water spray over a door under attack.
+        crate::engine::attack_scares::spray(state);
         // Space dust: a sparse world-anchored mote field ahead
         // of the camera so motion reads against black space.
         let want_dust =

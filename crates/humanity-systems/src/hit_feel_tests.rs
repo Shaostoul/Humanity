@@ -53,6 +53,7 @@ fn the_picture_moves_a_little_and_comes_back() {
 /// YOU HEAR THE BLOW AS YOU SEE IT LAND, once, with the sound of what is in your hand, and quieter the
 /// further off it is; past `gone_m` it is not there at all.
 /// RED 2026-12-23 with every sound at its full strength: a blow on a door 24 m off was 1.0.
+/// And with what has landed not cleared: the same blow landed in nine frames.
 #[test]
 fn a_blow_is_heard_as_it_lands() {
     let data = shipped();
@@ -70,9 +71,14 @@ fn a_blow_is_heard_as_it_lands() {
     for (with, id) in [(false, "sfx.punch"), (true, "sfx.sword_hit")] {
         let all = heard(given(it, 0.1), with);
         let row = data.event(What::Given);
-        assert!(all.len() == 1 && all[0].1 == Heard { id: id.into(), near: 1.0 } && (all[0].0 - row.after_s).abs() < 1.5 * DT, "{all:?}");
+        assert!(all.len() == 1 && all[0].1 == Heard::new(id, 1.0) && (all[0].0 - row.after_s).abs() < 1.5 * DT, "{all:?}");
     }
     let door = |m: f32| heard(Hit::new(What::DoorHit, Vec3::new(m, 0.0, 0.0)), true).first().map(|(_, h)| h.near);
+    // And what is seen of it begins in the same step, once.
+    let (mut f, blow) = (Feel::default(), given(it, 0.1));
+    f.take(vec![blow], &data, Vec3::ZERO);
+    let seen: Vec<bool> = (0..120).map(|_| !f.step(DT, &data, false, || true).is_empty() == (f.landed() == [blow])).collect();
+    assert!(seen.iter().all(|s| *s), "{seen:?}");
     assert!(door(2.0) == Some(1.0) && door(24.0).unwrap() < 0.6 && door(40.0).unwrap() < door(24.0).unwrap(), "{:?}", door(24.0));
     assert_eq!(door(45.0), None);
 }

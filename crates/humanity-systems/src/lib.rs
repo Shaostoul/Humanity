@@ -40,6 +40,11 @@ pub mod sim_seed;
 pub mod notices;
 /// What a person can do about an attack without fighting (alien invasions rung 3a, 2026-12-22).
 pub mod attack_guns;
+pub mod attack_scares;
+/// Food or water put out for them (rung 6c, 2026-12-23).
+pub mod attack_gifts;
+/// What the crew know of whoever attacks (rung 6c, 2026-12-23).
+pub mod attack_notes;
 pub mod attack_jobs;
 /// What happened in one, for whoever it is for, and a server's word of it (rung 5a, 2026-12-23).
 pub mod attack_news;

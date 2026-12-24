@@ -22,6 +22,9 @@
 //               300 kg. A blow lands only in front of it, so a heavy one can be stepped round.
 //               Both powers were measured on land animals and on animals of every kind (Cloyed and others 2021, in the same
 //               research); how fast one of 60 kg does it is judgement.
+//   voice       how fast its call is played: by x mass^power times as it was made, so the heavier the slower and the deeper. 1 at 60 kg.
+//               The pitch an animal can be heard furthest with goes with its mass^-0.4, and the notes of its throat with
+//               mass^-0.33 (Fletcher 2004); this is between the two.
 //   unlike      a new one differs from the `last` few that came in at least `parts` of the things one notices
 //               (`noticed` in the family's file).
 //   one_at_most how strong a single one may be, against what the whole attack may be: a bigger one waits for more
@@ -29,7 +32,10 @@
 //   in_by       whoever comes could get in: left alone, it has the door down and what it came for by this share of the
 //               time it has. A kind that is too slow or too weak for the door does not come to it.
 //
-// health, blow, unlike, one_at_most and in_by are judgement, not measurements.
+//   notes       how many kinds a ship remembers, with what was learnt of them (`keep`), and how often an attack is by one of those
+//               instead of a new one (`again`, 0 to 1). Never by the same one twice in a row.
+//
+// health, blow, unlike, one_at_most, in_by and notes are judgement, not measurements.
 (
     health: (by: 14.0, power: 0.4),
     blow: (share: 0.15, most: 25.0),
@@ -38,7 +44,9 @@
     step: 0.939,
     gathers: (by: 14.2, power: -0.14),
     turns: (by: 13.6, power: -0.244),
+    voice: (by: 4.366, power: -0.36),
     unlike: (last: 5, parts: 3),
     one_at_most: 2.0,
     in_by: 0.8,
+    notes: (keep: 12, again: 0.5),
 )

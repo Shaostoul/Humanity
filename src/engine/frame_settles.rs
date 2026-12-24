@@ -634,6 +634,8 @@ pub(crate) fn run(state: &mut EngineState) {
     crate::engine::attacks::settle(state);
     // On a server's ship: whom this person struck, and how they aim, for it to judge.
     crate::engine::attack_events::tell(state);
+    // What the creatures near by call (engine/creature_voices.rs).
+    crate::engine::creature_voices::frame(state);
     // What was hit, on the picture, the bodies and the ear (engine/hit_feel.rs).
     crate::engine::hit_feel::frame(state, now_s);
 }
