@@ -1277,6 +1277,9 @@ const GUEST_SECOND_SEED = "verify-copresence-plots-walker-two";
 const FILL_NAME = "TestBotPlotsFill"; // the TestBot prefix keeps them off the member list
 const FILL_SEED = "verify-copresence-plots-fill";
 const FILL_NET = "10.77.0";
+/** The name the walkers from an address of their own sign for (second-player.js --as-host): the
+ *  relays below have it in PUBLIC_HOSTS, and no real server can have it (RFC 2606). */
+const OUTSIDE_HOST = "copresence.example";
 const FILL_AT_ONCE = 8;
 const FILL_MAX = 200;
 // How long the guest leg's dropped connection stays down, seconds: long enough for the rig to
@@ -2319,6 +2322,7 @@ async function runPlotsOnce(order, runStamp, cleanups) {
       "--speed", String(SPEED),
       "--seconds", "1",
       "--forwarded-for", `${FILL_NET}.${k}`,
+      "--as-host", OUTSIDE_HOST,
     ];
     const started = Date.now();
     const lines = [];
@@ -2539,6 +2543,7 @@ async function runPlotsOnce(order, runStamp, cleanups) {
       expectSha256: fresh.result && fresh.result.exe_sha256,
       prefix: "verify-copresence-relay-",
       config: { server_name: "verify-copresence plots relay" },
+      env: { PUBLIC_HOSTS: OUTSIDE_HOST },
     });
     manifest.relay = { url: relay.httpUrl, pid: relay.pid, dir: relay.dir, health: relay.health, listening: relay.listening.map((x) => x.line) };
     manifest.steps_ok.relay = relay.health
@@ -5424,6 +5429,7 @@ async function runStartsOnce(runStamp, cleanups) {
       expectSha256: fresh.result && fresh.result.exe_sha256,
       prefix: "verify-copresence-relay-",
       config: { server_name: "verify-copresence starts relay" },
+      env: { PUBLIC_HOSTS: OUTSIDE_HOST },
     });
     manifest.relay = { url: relay.httpUrl, pid: relay.pid, dir: relay.dir, health: relay.health, listening: relay.listening.map((x) => x.line) };
     manifest.steps_ok.relay = relay.health
@@ -5505,7 +5511,7 @@ async function runStartsOnce(runStamp, cleanups) {
     manifest.door_points = dp;
 
     // ── 3. THE WALKER joins asking for a cabin, then asks where it lives.
-    const W = await joinBuilder({ ...STARTS_WALKER, extra: ["--start", data.chosen, "--forwarded-for", STARTS_WALKER_ADDR] });
+    const W = await joinBuilder({ ...STARTS_WALKER, extra: ["--start", data.chosen, "--forwarded-for", STARTS_WALKER_ADDR, "--as-host", OUTSIDE_HOST] });
     const plotLine = linesOf(W, W.from).map((l) => l.match(/home_plot (\{.*\})/)).find(Boolean);
     let homePlot = null;
     try {
@@ -5683,6 +5689,7 @@ async function runStartsOnce(runStamp, cleanups) {
         extra: [
           "--start", data.chosen,
           "--forwarded-for", STARTS_WALKER_ADDR,
+          "--as-host", OUTSIDE_HOST,
           "--center", wStand.join(","),
           "--route", routeArg.map((p) => p.join(",")).join(";"),
           "--route-speed", String(MEET_ROUTE_SPEED),

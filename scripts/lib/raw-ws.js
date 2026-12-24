@@ -195,4 +195,28 @@ function connect({ port, path = "/ws", host = null, forwardedFor = null, onOpen,
   };
 }
 
-module.exports = { LOOPBACK, FrameReader, clientFrame, connect };
+/** The same connection with a WebSocket's face (the part scripts/second-player.js uses): events `open`,
+ *  `message` (text as a string, bytes as an ArrayBuffer), `error` and `close`, `readyState`, `send`
+ *  and `close`. For a client that has to name its `Host`, which Node's own WebSocket overwrites. */
+function asWebSocket(where) {
+  const ws = new EventTarget();
+  const say = (type, data) => ws.dispatchEvent(Object.assign(new Event(type), data));
+  ws.readyState = 0;
+  const line = connect({
+    ...where,
+    onOpen: () => ((ws.readyState = 1), say("open", {})),
+    onText: (buf, start, end) => say("message", { data: buf.toString("utf8", start, end) }),
+    onBinary: (buf, start, end) => say("message", { data: new Uint8Array(buf.subarray(start, end)).slice().buffer }),
+    onEnd: (why) => {
+      const before = ws.readyState;
+      ws.readyState = 3;
+      if (before === 0) say("error", { message: why });
+      say("close", { reason: why });
+    },
+  });
+  ws.send = (text) => line.send(text);
+  ws.close = () => line.close();
+  return ws;
+}
+
+module.exports = { LOOPBACK, FrameReader, clientFrame, connect, asWebSocket };

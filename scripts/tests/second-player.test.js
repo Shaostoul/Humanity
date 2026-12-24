@@ -470,6 +470,23 @@ test("--forwarded-for takes an address and only an address", () => {
   }
 });
 
+// Since 2026-11-21 the relay takes 127.0.0.1 as its own name only from this computer, and a
+// connection with X-Forwarded-For is not that: the guest order's extra players were all refused
+// (first real run, 2026-12-24). They sign for a name in the relay's PUBLIC_HOSTS, and the rig's
+// every use of --forwarded-for gives one, to a relay that has it.
+test("--as-host names the server a player signs for, and the rig gives one beside every address", () => {
+  assert.equal(sp.parseOptions(["--as-host", "Crowd.Example"]).asHost, "crowd.example");
+  assert.equal(sp.parseOptions([]).asHost, null, "none given: the address opened");
+  for (const bad of ["https://crowd.example", "crowd.example/ws", "a b", ""]) {
+    assert.throws(() => sp.parseOptions(["--as-host", bad]), /--as-host must be a host/, JSON.stringify(bad));
+  }
+  const rig = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "verify-copresence.js"), "utf8").split(/\r?\n/).filter((l) => !/^\s*(\/\/|\*)/.test(l)).join("\n");
+  const addresses = rig.match(/"--forwarded-for", [^,\]]+,?\s*[^,\]]*/g);
+  assert.equal(addresses.length, 3, "the uses this test knows");
+  for (const use of addresses) assert.match(use, /"--as-host"/, use);
+  assert.equal(rig.match(/PUBLIC_HOSTS: OUTSIDE_HOST/g).length, 2, "the plots relay and the starts relay");
+});
+
 // ── Building in the shared world (ship homes increment 5, 2026-10-05) ──────────────────────────
 // verify-copresence --build has scripted players build and take down pieces through the relay, so
 // the walker sends `game_build` / `game_unbuild` exactly as the contract has them

@@ -142,6 +142,7 @@ const BUNDLE = path.join(REPO, "web", "shared", "vendor", "noble-pq.bundle.js");
 // The sealed-sender DM, byte for byte the desktop app's (src/net/dm_pq.rs), and the website's own
 // words for a friendship pass and a contact request (classic scripts that are CommonJS under Node).
 const DM = require("./lib/sealed-dm.js");
+const RAW = require("./lib/raw-ws.js");
 const MOVE_ROW = require("./lib/move-row.js");
 const FRIEND_PASS = require("../web/shared/friend-pass.js");
 const REACH = require("../web/shared/reach.js");
@@ -260,6 +261,9 @@ second-player: a scripted second player that walks around the shared world.
                     rig can find the body in a picture by its colour: the
                     co-presence rig sends teal (0.15,0.75,0.85). Without it the
                     player has its fixed, natural look.
+  --as-host HOST      sign for this name of the server's, one in its PUBLIC_HOSTS, instead of
+                      the address opened; --forwarded-for needs one, because the relay takes
+                      127.0.0.1 as its own name only from this computer
   --forwarded-for IP  the address this connection says it comes from, in the
                     X-Forwarded-For header nginx writes in front of a live
                     relay. A relay signs up at most five NEW accounts an hour
@@ -312,7 +316,7 @@ function parseOptions(argv) {
   const known = new Set([
     "--server", "--name", "--seed", "--path", "--axis", "--center", "--radius",
     "--speed", "--seconds", "--chat", "--route", "--route-speed", "--home-spawn",
-    "--forwarded-for", "--start", "--look-colour",
+    "--forwarded-for", "--as-host", "--start", "--look-colour",
   ]);
   const flags = new Set(["--allow-remote", "--help", "-h"]);
   const raw = {};
@@ -369,6 +373,11 @@ function parseOptions(argv) {
     homeSpawn = String(raw["--home-spawn"]).split(",").map((s) => Number(s.trim()));
     if (homeSpawn.length !== 2 || !homeSpawn.every(Number.isFinite)) throw new Error("--home-spawn must be two numbers like 53.5,40.5");
   }
+  let asHost = null;
+  if (raw["--as-host"] !== undefined) {
+    asHost = String(raw["--as-host"]).trim().toLowerCase();
+    if (!/^[a-z0-9.-]+(:\d{1,5})?$/.test(asHost)) throw new Error("--as-host must be a host like crowd.example");
+  }
   let forwardedFor = null;
   if (raw["--forwarded-for"] !== undefined) {
     forwardedFor = String(raw["--forwarded-for"]).trim();
@@ -408,6 +417,7 @@ function parseOptions(argv) {
     routeSpeed: num("--route-speed", null, (v) => v > 0 && v <= 100, "a number of metres per second above 0 and at most 100"),
     homeSpawn,
     forwardedFor,
+    asHost,
     start,
     look,
     chat: raw["--chat"] === undefined ? null : String(raw["--chat"]),
@@ -546,6 +556,13 @@ function identifyPreimage(audience, nonce, publicKeyHex) {
  *  the scheme's default (the WHATWG URL parser drops 80 and 443 for ws, wss, http and https). */
 function audienceOf(url) {
   return new URL(url).host.toLowerCase();
+}
+
+/** The audience for these options: the address opened, or the name of `--as-host`. A connection with
+ *  X-Forwarded-For counts as one from outside this computer, where 127.0.0.1 names no server
+ *  (relay/audience.rs), so `--forwarded-for` needs a name the relay has in its PUBLIC_HOSTS. */
+function audienceFor(opts) {
+  return opts.asHost || audienceOf(opts.server);
 }
 
 /** The exact text the relay checks a chat signature against
@@ -717,13 +734,17 @@ function wrapSocket(ws) {
  *  us in (its `peer_list`); rejects with the relay's own reason otherwise.
  *  `forwardedFor`: the address this connection says it comes from
  *  (X-Forwarded-For, the --forwarded-for option); Node's WebSocket takes
- *  headers in its second argument. */
-function signIn(serverUrl, identity, name, { timeoutMs = 20000, forwardedFor = null } = {}) {
+ *  headers in its second argument, all but `Host`, so `asHost` (--as-host) goes
+ *  through our own small client, which opens only this computer (lib/raw-ws.js). */
+function signIn(serverUrl, identity, name, { timeoutMs = 20000, forwardedFor = null, asHost = null } = {}) {
   if (typeof WebSocket === "undefined") {
     return Promise.reject(new Error("this Node has no built-in WebSocket; use Node 22 or newer"));
   }
   return new Promise((resolve, reject) => {
-    const ws = forwardedFor ? new WebSocket(serverUrl, { headers: { "x-forwarded-for": forwardedFor } }) : new WebSocket(serverUrl);
+    const { port, pathname } = new URL(serverUrl);
+    const ws = asHost
+      ? RAW.asWebSocket({ port: Number(port), path: pathname, host: asHost, forwardedFor })
+      : forwardedFor ? new WebSocket(serverUrl, { headers: { "x-forwarded-for": forwardedFor } }) : new WebSocket(serverUrl);
     const client = wrapSocket(ws);
     let settled = false;
     const finish = (err) => {
@@ -757,8 +778,8 @@ function signIn(serverUrl, identity, name, { timeoutMs = 20000, forwardedFor = n
     const off = client.on((msg) => {
       if (msg.type === "identify_challenge" && typeof msg.nonce === "string") {
         // Prove we hold the key: sign the exact text the relay will check.
-        // Signed for the address this script opened, never one the relay names.
-        const audience = audienceOf(serverUrl);
+        // Signed for the address this script opened (or `--as-host`), never one the relay names.
+        const audience = asHost || audienceOf(serverUrl);
         const sig = identity.sign(new TextEncoder().encode(identifyPreimage(audience, msg.nonce, identity.publicKeyHex)));
         client.send({ type: "identify_response", sig_b64: Buffer.from(sig).toString("base64"), audience });
       } else if (msg.type === "peer_list") {
@@ -2176,7 +2197,7 @@ async function main() {
 
   let client;
   try {
-    client = await signIn(opts.server, identity, opts.name, { forwardedFor: opts.forwardedFor });
+    client = await signIn(opts.server, identity, opts.name, { forwardedFor: opts.forwardedFor, asHost: opts.asHost });
   } catch (e) {
     return fail(2, e.message);
   }
@@ -2202,7 +2223,7 @@ async function main() {
   }
   // Private messages (ship homes 5b, `makeDms`): every DM the relay delivers is opened and acted
   // on from here on, and `befriend` and `give-permit` on our input send them.
-  const dms = makeDms({ noble, identity, name: opts.name, serverDid, audience: audienceOf(opts.server), kyberOf: (key) => client.kyber.get(key) || null, send: (m) => client.send(m), log });
+  const dms = makeDms({ noble, identity, name: opts.name, serverDid, audience: audienceFor(opts), kyberOf: (key) => client.kyber.get(key) || null, send: (m) => client.send(m), log });
   const stopDms = client.on((msg) => {
     dms.received(msg);
   });
@@ -2318,7 +2339,7 @@ async function main() {
       } else if (cmd.kind === "permit") {
         if (!serverDid) throw new Error("the relay named no did:hum at /api/server-info, so no permit can name the server it is good on");
         const expiry = Math.floor(Date.now() / 1000) + Math.round(cmd.days * 86400);
-        log(`permit: ${JSON.stringify(mintPermit(identity, { aud: audienceOf(opts.server), plot: cmd.plot, grantee: cmd.grantee, expiry }))}`);
+        log(`permit: ${JSON.stringify(mintPermit(identity, { aud: audienceFor(opts), plot: cmd.plot, grantee: cmd.grantee, expiry }))}`);
       } else if (cmd.kind === "befriend") {
         const key = cmd.key || client.named.get(cmd.name.toLowerCase());
         if (!key) throw new Error(`no member named ${cmd.name} in the member list this walker was sent`);
