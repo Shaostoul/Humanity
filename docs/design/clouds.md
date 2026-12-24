@@ -211,6 +211,7 @@ The march resolution is the largest single lever: half resolution costs about fo
   `band` and four `params`; for band-0 (cloud slab) kinds, `params[0]` is the coverage floor at full
   intensity and `params[1]` the placement pull. Loaded at startup through the shared registry loader
   (disk first, the built-in copy otherwise): restart to apply.
+- **`data/weather/lightning.ron`**: which storms flash and how ([lightning.md](lightning.md)).
 - **`data/weather/events.ron`**: each event's `cloud: (coverage_boost, tint)`. Loaded at startup.
 - **`data/clouds/archetypes.ron`**: the four constructed genera (humilis, congestus, stratocumulus,
   cumulonimbus): width, aspect, lobe count, size exponent, base flatness, crown bias, blend. **Only the

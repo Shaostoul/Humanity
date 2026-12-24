@@ -151,9 +151,35 @@ fn cloud_shade(p: vec3<f32>) -> vec4<f32> {
 // has none.
 var<private> g_shade: vec4<f32> = vec4<f32>(1.0, 0.0, 0.0, 0.0);
 
+// ── A FLASH OF LIGHTNING ── (2026-12-23, renderer/lightning.rs, docs/design/lightning.md). For a moment a storm's
+// channel is a lamp in the sky. Every surface that takes the sky's light takes this with it, here and nowhere else, so
+// a roof and a wall keep it out as they do the sky.
+const FLASH_COLOR: vec3<f32> = vec3<f32>(0.88, 0.96, 1.2);
+const FLASH_NEAREST_M: f32 = 60.0;
+// The flash on this fragment, set with g_shade: xyz = the way to it, w = its light on a place facing it, over pi.
+var<private> g_flash: vec4<f32> = vec4<f32>(0.0);
+
+fn flash_at(p: vec3<f32>) -> vec4<f32> {
+    if (shadow_u.flash.w <= 0.0) {
+        return vec4<f32>(0.0);
+    }
+    let to = shadow_u.flash.xyz - p;
+    let far = dot(to, to);
+    return vec4<f32>(to / sqrt(max(far, 1.0e-4)), shadow_u.flash.w / max(far, FLASH_NEAREST_M * FLASH_NEAREST_M));
+}
+
+// Its light on a surface facing `n` where straight up is `up`: half straight from it, half from the clouds it lights,
+// all over the sky.
+fn flash_on(n: vec3<f32>, up: vec3<f32>) -> vec3<f32> {
+    return FLASH_COLOR * (g_flash.w * 0.5 * (max(dot(n, g_flash.xyz), 0.0) + 0.5 + 0.5 * dot(n, up)));
+}
+
 // A clear sky's light with the clouds in it: what they leave of it, and their own. Everything is light
 // on a level place over pi; straight up is `up`, and `shade` is cloud_shade's.
 fn under_clouds(clear: vec3<f32>, up: vec3<f32>, shade: vec4<f32>) -> vec3<f32> {
+    return between_clouds(clear, up, shade) + flash_on(up, up);
+}
+fn between_clouds(clear: vec3<f32>, up: vec3<f32>, shade: vec4<f32>) -> vec3<f32> {
     if (shade.y <= 0.0) {
         return clear;
     }
@@ -186,11 +212,11 @@ fn sky_on(n: vec3<f32>, up: vec3<f32>) -> vec3<f32> {
         clear = clear + sky_part_on(n, up, normalize(camera.sun_direction.xyz), MOON_ROW) * camera.moonlight.rgb;
     }
     if (g_shade.y <= 0.0) {
-        return clear;
+        return clear + flash_on(n, up);
     }
     // Clouds light it evenly from above, and the ground under them gives back its share.
-    let grey = under_clouds(vec3<f32>(0.0), up, g_shade);
-    return clear * (1.0 - g_shade.y) + grey * (0.5 + 0.5 * y + CLOUDY_GROUND * (0.5 - 0.5 * y));
+    let grey = between_clouds(vec3<f32>(0.0), up, g_shade);
+    return clear * (1.0 - g_shade.y) + grey * (0.5 + 0.5 * y + CLOUDY_GROUND * (0.5 - 0.5 * y)) + flash_on(n, up);
 }
 // How far the camera's sky is also the sky over a place where straight up is `up`: the table is one sky,
 // and from a height the dark side of the globe is in sight under a lit one. All of it by day and where

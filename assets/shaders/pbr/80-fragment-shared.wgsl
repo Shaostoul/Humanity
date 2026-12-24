@@ -218,6 +218,7 @@ fn frag_prologue(in: VertexOutput) -> FragSetup {
     // The clouds' shade here (08-sky-light.wgsl): on every surface, never on a shell of air or cloud.
     if (!(material_type >= 13.5 && material_type < 15.5)) {
         g_shade = cloud_shade(in.world_position);
+        g_flash = flash_at(in.world_position);
     }
 
     // Hand everything above to the class entry as one value.

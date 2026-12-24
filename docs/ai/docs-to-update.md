@@ -27,6 +27,15 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, lightning and thunder in storms
+
+What a person sees: in a storm the clouds light up from inside, a bolt strikes now and then, the land and the rain are
+lit for a moment, and the thunder comes three seconds later for every kilometre. Settings > Graphics > Lightning in
+storms. For modders: `data/weather/lightning.ron`. Updated in the commit: FEATURES.md, lightning.md, clouds.md,
+graphics-settings.md, render-frame.md, renderer-roadmap.md, visual-effects.md. Out of date: a guide on the weather that
+names rain and wind only, and the accessibility guide (never more than three flashes a second; with Reduce motion the
+clouds only glow and fade).
+
 ### 2026-12-23, people and furniture cast the Sun's shadow far off
 
 What a person sees: out to 240 metres on a planet and 128 on the ship's deck, where shadows ended at 24 metres before.

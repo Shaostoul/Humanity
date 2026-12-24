@@ -165,6 +165,7 @@ Both, because each answers a different question:
   `no_mix_of_the_shipped_effects_flashes_more_than_three_times_in_any_second` (each effect at twenty paces, all at
   once, every pair, each beside one that stays), is run by name after a change to an effect, the player or the guard. A file must also fit by
   itself: `every_shipped_effect_fits_by_itself` fails when one asks for more flashes than it can get.
+  A storm's lightning asks the same guard for every stroke ([lightning.md](lightning.md)).
   Not counted yet (2026-12-23): single particles of a stream (a flame's, a welder's sparks), the sun between posts as
   you walk and the light changing as you dive. Left as they are: the hour slider and the build editor's lamp switch,
   which only your own hand moves.

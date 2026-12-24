@@ -300,6 +300,8 @@ pub struct SettingsState {
     /// in-game sky; background fetch + disk cache; procedural fallback
     /// wherever the satellite map has no data.
     pub live_weather: bool,
+    /// Lightning and thunder in storms (2026-12-23, engine/lightning.rs).
+    pub lightning: bool,
     /// Track the orbital home station (in-world ring + label; the Maps page's Track toggle).
     pub track_station: bool,
     /// Maps opens where it was left instead of on you (Maps increment 1, decision 2).
@@ -592,6 +594,7 @@ impl Default for SettingsState {
             // visibly replaced the deck mid-ascent; procedural is coherent
             // at every altitude. The Settings toggle turns it back on.
             live_weather: false,
+            lightning: true,
             readable_web: false,
             call_connection: crate::net::call_connection::CallConnection::Private,
             call_public_stun: String::new(),

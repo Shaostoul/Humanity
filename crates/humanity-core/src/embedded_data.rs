@@ -439,6 +439,8 @@ pub const ATTACK_GUNS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"
 pub const WILD_SPAWNS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/entities/wild_spawns.ron"));
 pub const WEATHER_GROUND_COVER_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/weather/ground_cover.ron"));
 pub const WEATHER_EVENTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/weather/events.ron"));
+/// Lightning and thunder (engine/lightning.rs, 2026-12-23).
+pub const WEATHER_LIGHTNING_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/weather/lightning.ron"));
 /// Environment Layer 1, each world's climate (systems::env_layer1, 2026-09-27).
 pub const CLIMATE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/environment/climate.ron"));
 /// The environment region kinds (renderer::env_regions) and the craft quality
@@ -585,6 +587,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "combat/hit_feel.ron" => Some(HIT_FEEL_RON),
         "entities/wild_spawns.ron" => Some(WILD_SPAWNS_RON),
         "weather/events.ron" => Some(WEATHER_EVENTS_RON),
+        "weather/lightning.ron" => Some(WEATHER_LIGHTNING_RON),
         "environment/climate.ron" => Some(CLIMATE_RON),
         "environment/region_kinds.ron" => Some(REGION_KINDS_RON),
         "manufacturing.ron" => Some(MANUFACTURING_RON),
@@ -1474,6 +1477,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "combat/hit_feel.ron",
     "entities/wild_spawns.ron",
     "weather/events.ron",
+    "weather/lightning.ron",
     "environment/climate.ron",
     "environment/region_kinds.ron",
     "manufacturing.ron",

@@ -609,6 +609,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // rings. AU-scale, so the gameplay far would clip them.
                 // (v0.451; empty in the showroom — build is !showroom-gated.)
                 gpu!(state).renderer.draw_celestial_lines_onto(&state.camera, &f.orbit_lines, &view);
+                // Pass 1.65: a flash of lightning in the clouds and under them, behind the land in front of it
+                // (renderer/lightning.rs).
+                gpu!(state).renderer.render_flash_onto(&state.camera, &view);
                 // Pass 1.7: crepuscular god rays (v0.895) —
                 // marches the celestial depth (terrain +
                 // bodies silhouettes) toward the sun BEFORE

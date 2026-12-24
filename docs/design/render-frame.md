@@ -65,6 +65,7 @@ When a page covers the world, `frame_world_passes::run` only clears the swapchai
 | 5j | Cloud composite (camera inside the air), then emission (above the floor) | `celestial.rs:1846`, `:1853` | scene colour | depth | as 5g, 5h |
 | 6 | Sun visibility taps | `sun_glare.rs:323` `render_sun_vis_onto` | a 1 x 1 share of the Sun's disc seen | the celestial depth (64 taps) | `gpu.sun_vis` |
 | 7 | Celestial Line Pass | `overlay_draw.rs:336` | scene colour | depth (test only) | `gpu.celestial_lines` |
+| 7b | A flash of lightning (2026-12-23), while there is one | `lightning.rs` `render_flash_onto`, `lightning.wgsl` | scene colour, added | the celestial depth, the clouds' picture and how far off each begins | `gpu.lightning` |
 | 8 | God rays | `scene_draw.rs:596`, `godrays.rs` | scene colour, screen blend | the celestial depth | `gpu.godrays` |
 | 9 | The ground's distance (compute, 2026-12-23), while the near shade is on or there is something in the air | `view_distance.rs` `read_ground_distance`, `view_distance.wgsl` | how far off a planet's ground is, metres | the celestial depth, before row 11 clears it | `gpu.view_distance` |
 | 10 | Room probe update (compute) | `engine/room_gi.rs` `before_scene`, `room_probes_gpu.rs` | the room probe atlas (group 0 binding 5) | the room table | `gpu.room_probes` |

@@ -5267,6 +5267,13 @@ A lake on the map is water you can look into, like the sea: its bottom shows nea
 - Data: `data/water/lakes.ron` (reloads live)
 - Design: docs/design/water-rendering.md 2.8
 
+### Lightning and Thunder (2026-12-23)
+In a storm the clouds light up from inside, a bolt strikes now and then, and for a moment the land, the sea and the rain are lit. The thunder comes three seconds later for every kilometre: a crack from near by, a long roll from far off, made from the very channel that flashed. Never more than three flashes a second; with Reduce motion on the clouds only glow and fade. Settings > Graphics > Lightning in storms.
+- Native: `src/engine/lightning.rs`, `src/renderer/lightning.rs`, `crates/humanity-core/src/audio/thunder.rs`
+- Shaders: `assets/shaders/lightning.wgsl`; `flash_on` in `assets/shaders/pbr/08-sky-light.wgsl`
+- Data: `data/weather/lightning.ron` (reloads live)
+- Design: docs/design/lightning.md
+
 ### Real Waves: a Sea the Wind Makes (2026-12-23)
 The sea takes the waves the wind really raises: glass with an old swell under it in a calm, two metres in a fresh breeze, six and more in a gale, with sharp crests that break white. When the wind turns, the waves turn, and from the air no pattern repeats. A swimmer rides the very water that is drawn. Settings > Graphics > Real waves; off, the sea is the simple one of six fixed waves
 - Native: `crates/humanity-terrain/src/sea_waves.rs`, `src/renderer/sea_waves.rs`, `src/engine/sea.rs`

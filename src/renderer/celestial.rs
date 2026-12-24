@@ -616,7 +616,7 @@ impl Renderer {
                 576,
                 bytemuck::cast_slice(&self.foliage_wind),
             );
-            let mut su = [0.0_f32; 36];
+            let mut su = [0.0_f32; 40];
             su[..16].copy_from_slice(&vp.to_cols_array());
             su[16] = if shadow_on { 1.0 } else { 0.0 };
             su[17] = self.shadow_strength.clamp(0.0, 1.0);
@@ -634,7 +634,8 @@ impl Renderer {
             // classic full light loop.
             su[22] = self.tile_px.0;
             su[23] = self.tile_px.1;
-            su[24..].copy_from_slice(self.cloud_shade_rows(center).as_flattened());
+            su[24..36].copy_from_slice(self.cloud_shade_rows(center).as_flattened());
+            su[36..].copy_from_slice(&self.lightning.row());
             self.queue
                 .write_buffer(&self.shadow_uniform_buffer, 0, bytemuck::cast_slice(&su));
         }

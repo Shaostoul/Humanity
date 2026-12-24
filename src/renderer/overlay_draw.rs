@@ -120,7 +120,9 @@ impl Renderer {
     ) {
         let _cost = frame_costs::stage("cpu.particles");
         self.particle_pool.show(&self.device, &self.queue, &effects.pictures);
-        let (sky, told) = (self.open_light(), self.sky_told(camera.exposure));
+        // (Rain and smoke are lit by a flash too: renderer/lightning.rs.)
+        let sky = (glam::Vec3::from(self.open_light()) + self.lightning.round(camera.drawn_from())).to_array();
+        let told = self.sky_told(camera.exposure);
         effects.prepare(&particles::Scene { frames, eye: camera.drawn_from(), look: camera.forward(), lamps: &self.cur_lights, sky, exposure: camera.exposure, measured });
         let (sources, draws, used) = effects.told();
         let flying = !sources.is_empty() && used > 0;

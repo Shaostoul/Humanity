@@ -1,0 +1,51 @@
+// Lightning and thunder (src/engine/lightning.rs, docs/design/lightning.md). Saved changes show in the running game at
+// once. Every number here was chosen by us from what is known of real storms; the ones marked (guess) most freely.
+(
+    // Which weather flashes: an event's id (weather/events.ron), or the weather's own name in small letters. For each,
+    // how many flashes a minute can be seen or heard from one place, and which part of them comes down to the ground:
+    // about one in four does in a storm over land.
+    storms: {
+        "storm": (a_minute: 4.0, strikes: 0.25),
+        "thunderstorm": (a_minute: 8.0, strikes: 0.30),
+        "tornado": (a_minute: 12.0, strikes: 0.20),
+    },
+    // How far off they are, metres: every square kilometre between has as many.
+    away_m: (500.0, 11000.0),
+    // How high over the clouds' lower side the channel in the cloud lies, and how long it is, metres.
+    over_base_m: (600.0, 2500.0),
+    channel_m: (2000.0, 5000.0),
+    // Where the clouds begin when none are drawn, metres over the ground.
+    base_m: 1200.0,
+    // How many arms a bolt has, and how bright they are beside it.
+    arms: (3, 7),
+    arm_light: 0.25,
+    // What one stroke gives, in lumens times seconds, and how it comes and goes, seconds. A real stroke is over in a
+    // ten-thousandth of a second; the eye, and what glows on in the channel, make a fifth of a second of it. (guess)
+    lumen_seconds: 2.0e8,
+    comes_s: 0.02,
+    goes_s: 0.16,
+    // How often another stroke follows down the same channel, how much later, seconds, and how bright beside the first.
+    // Real ones follow each other up to twenty times a second. Pictures that flicker so fast can cause a seizure in
+    // some people, so here they never do (docs/design/visual-effects.md, the flash limit).
+    again: 0.5,
+    again_s: (0.45, 0.8),
+    again_light: 0.6,
+    // With Reduce motion on: the cloud swells and fades instead, this slowly and this bright beside the others.
+    still: (comes_s: 0.6, goes_s: 1.0, light: 0.3),
+    // The most light a flash puts on a white page, as the eye sees it at that moment: 1 is a bright day. By night a
+    // near one would be thousands of times what the eye is open for.
+    at_most: 1.2,
+    // How wide the glowing channel of a bolt is, metres, with the air close round it.
+    bolt_m: 0.15,
+    // How far light goes in cloud before it has lost its way, and about how deep it gets, metres.
+    cloud: (free_m: 200.0, reaches_m: 900.0),
+    thunder: (
+        // What a metre of the channel gives off, joules: the more, the deeper the thunder.
+        joules_a_metre: 500000.0,
+        // As loud as it gets this near, metres, and not heard from here on.
+        loudest_m: 500.0,
+        heard_m: 15000.0,
+        // How far to one side it is heard, 0 (from everywhere) to 1.
+        wide: 0.6,
+    ),
+)

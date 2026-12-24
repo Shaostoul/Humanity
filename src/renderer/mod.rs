@@ -93,6 +93,7 @@ pub mod hologram;
 /// the INTEGER lattice point, so neighbouring cells can never disagree about a shared corner).
 pub mod lattice_noise;
 pub mod light;
+pub mod lightning;
 pub mod surface_finishes;
 pub mod camera_blur;
 pub mod picture_look;
@@ -1021,6 +1022,8 @@ pub struct Renderer {
     /// The sea's waves (renderer/sea_waves.rs): the texture every group 3 binds, and the water being worked out.
     pub sea_picture: sea_waves::SeaPicture,
     pub sea_water: sea_waves::SeaWater,
+    /// A storm's lightning (renderer/lightning.rs): this frame's flash, and what draws it.
+    pub lightning: lightning::Lightning,
     /// Cloud wind-advection angle (radians, v0.1032): set per frame from
     /// the weather sim (lib.rs), poked into light1_cone_inner.x.
     pub cloud_advect: f32,
@@ -1732,7 +1735,7 @@ impl Renderer {
         let sea_picture = sea_waves::SeaPicture::new(&device);
         let shadow_uniform_buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("Shadow Uniforms"),
-            size: 144, // mat4 (64), params (16), params2 (16), clouds (48)
+            size: 160, // mat4 (64), params (16), params2 (16), clouds (48), flash (16)
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
@@ -1944,6 +1947,7 @@ impl Renderer {
             tree_atlas_ready: false,
             sea_picture,
             sea_water: Default::default(),
+            lightning: Default::default(),
             cloud_advect: 0.0,
             lights_capacity,
             object_buffer,
