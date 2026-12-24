@@ -599,6 +599,26 @@
       "date": "2026-12-23",
       "decision": "The world gets a line to wait in: a number, an honest range of minutes, chat and your own world meanwhile, the place kept when a connection drops (operator: \"Can we add a join queue where people can sit and wait for their spot in line to join?\"). First thing after the crowd fixes, claude/world-line.",
       "why": "200 places in the shared world, and an invitation that could bring many more."
+    },
+    {
+      "date": "2026-12-24",
+      "decision": "v0.1599.0 went out as ONE release with Light and surfaces' 32 layers in it, instead of one without them the evening before and another the same night.",
+      "why": "The operator waits for the lighting before he records a video, a release costs an hour of his one PC, and at most two a day are allowed. The lighting changes nobody had seen in a running game were looked at in the release's own exe before the notes named them: that found the shower's glass opaque white, rooms by day too dim and green, and lit windows without their room. The first two were cured and the exe built again (an hour); the third waits for the next release."
+    },
+    {
+      "date": "2026-12-24",
+      "decision": "The operator's three wishes of the night: stones and everything else softer, fractally detailed and visibly lived in (Homesteads the stones' shape, Light the surface); procedural art on things: fractals, mandalas, fun graffiti, chalk (3D models, six pictures first); a place that looks lovely, lively, happy, healthy, morale boosting (Homesteads, one block of Main Street first).",
+      "why": "\"I wanna make things look lived in and not so bland.\" One wall, one block and six pictures first, because the operator judges by pictures and one working comes before many."
+    },
+    {
+      "date": "2026-12-24",
+      "decision": "The operator's order of work: function and security first, then what makes pictures (townspeople, light, textures, art). 20 frames a second is enough for now; the alien invasion and the coin work wait. New wishes: lines and reflectors on the roads, and chalk, graffiti and sidewalk art that glow in the dark.",
+      "why": "\"I want to focus on what's most important functionally/security first.\" Said when the week's usage stood at 93%."
+    },
+    {
+      "date": "2026-12-24",
+      "decision": "A home belongs to a key; when a server is full, the home of whoever has been away longest, over a month, goes to the next person who asks (operator: \"Each home must be tied to a user key. If the key doesn't respond on the chat server within a month the home slot is freed if/when the server(s) is full.\"). Any sign-in counts, a home keeps its own private date, and what stood on it is packed for its owner. Answers question 19 of ship-homes-and-logistics.md.",
+      "why": "Homes are for people who use them, but nobody should lose one while another is free, nor lose what they built. Hidden people have no last-seen date, so that field cannot decide it."
     }
   ],
   "active_scopes_to_avoid": [
