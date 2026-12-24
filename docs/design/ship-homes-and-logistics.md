@@ -1336,8 +1336,8 @@ invites people to the server, and with twelve homes the thirteenth person is a g
 
 ### 10.1 What there is today
 
-- The steel ship's grid has 18,144 plots a ring: 252 round it by 72 rows along it. 16,577 of them are homes; the rest
-  are parks, commons, tram stops, ramps, lifts and the pasture. Two rings make 33,154 homes.
+- The steel ship's grid has 18,432 plots a ring: 256 round it by 72 rows along it. 16,841 of them are homes; the rest
+  are parks, commons, tram stops, ramps, lifts and the pasture. Two rings make 33,682 homes.
 - 112 can be lived in since 2026-12-23: every home's plot on both sides of Main Street (`data/ship/homes.ron`'s
   `columns`; twelve until that day, listed by hand as `p1` to `p12`, then the 56 of the even rows). The others are drawn as copies nobody can own
   (`plot_copies.rs`).

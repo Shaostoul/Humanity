@@ -377,7 +377,7 @@ The operator, after the steel ship was chosen as the first ship
   performs, through the same systems ([the-mothership.md](the-mothership.md), "Crew, and why they
   come later"), and the crew are how the automated build is prototyped: every loop a player can play
   is exercised by every crew member who does it, on every ship, all day.
-- **The first population is the steel ship's:** 33,154 homes in two rings (the master plan's 1.14).
+- **The first population is the steel ship's:** 33,682 homes in two rings (the master plan's 1.14).
   That is tier 2's scale ("thousands") for the whole ship, so every crew member aboard can be a
   named person with a home, a job and a history, with tier 1 kept for whatever lies beyond.
 

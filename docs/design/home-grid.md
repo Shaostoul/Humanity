@@ -137,10 +137,10 @@ Settled the same day by this lane (one concept, one word):
 
 | Word | What it is | Radius on the steel ship | Gravity |
 |---|---|---|---|
-| **topside** | the ring's floor and everything standing on it under the band roof: homes, gardens, paths, parks, commons, the town centre | the floor at 2,286 m | 1.000 g |
-| **the deck** | the 5 m structure under topside: 1.2 m of soil and drainage, the deck plate, 3.5 m of trusses carrying every main line | 2,286 to 2,291 m | |
-| **underside** | the 13 m clear level under the deck: home pods, yards, hangars and their halls, freight lanes, the trams' lines and stations, the ring's air and water plants | its floor at 2,304 m, 18 m below topside | 1.002 g at its ceiling, 1.008 g at its floor (derived: radius over 2,286) |
-| **the floor zone** | the 2 m double bottom over the hull, with tanks | 2,304 to 2,306 m | |
+| **topside** | the ring's floor and everything standing on it under the band roof: homes, gardens, paths, parks, commons, the town centre | the floor at 2,322 m | 1.000 g |
+| **the deck** | the 5 m structure under topside: 1.2 m of soil and drainage, the deck plate, 3.5 m of trusses carrying every main line | 2,322 to 2,327 m | |
+| **underside** | the 13 m clear level under the deck: home pods, yards, hangars and their halls, freight lanes, the trams' lines and stations, the ring's air and water plants | its floor at 2,340 m, 18 m below topside | 1.002 g at its ceiling, 1.008 g at its floor (derived: radius over 2,286) |
+| **the floor zone** | the 2 m double bottom over the hull, with tanks | 2,340 to 2,342 m | |
 
 **Why these two.** They are the operator's own "top side" and "bottom side", each made one word, and
 a matched pair. "Underside" was already the word most used for the bottom side (61 documents, 44
@@ -417,8 +417,8 @@ the 5 m deck and the 2 m floor zone are judgement, `gen_rules.ron`'s `stack`):
 
 ```
  radius    what                                                gravity
- 2,286     topside: grass, homes, greenhouses, paths           1.000 g
- 2,286-91  the deck, 5 m: 1.2 m of soil and drainage, the deck
+ 2,322     topside: grass, homes, greenhouses, paths           1.000 g
+ 2,322-27  the deck, 5 m: 1.2 m of soil and drainage, the deck
            plate, 3.5 m of trusses with every main line in them
  2,291     the underside's ceiling                             1.002 g
  2,291-304 the underside, 13 m clear
@@ -453,7 +453,7 @@ grass or eating the underside's height.
 
 **Spin does not carry the steel ship's deck by itself.** On Drum 1 a deck spinning with the drum
 could carry its load in pure tension with about 4.3 cm of steel plate (derived in the scan). Tension
-grows with the radius: at 2,286 m it would take about 35 cm (derived: 31 kN/m2 x 2,286 m at 200
+grows with the radius: at 2,322 m it would take about 36 cm (derived: 31 kN/m2 x 2,322 m at 200
 MPa), so the deck stands on its columns and the hull carries it, as master plan 1.14's hull does
 (the floor and the roof, 4.27 t/m2).
 
@@ -469,21 +469,21 @@ needs none. The ring's ends are its edge walls, not part of the grid; the spoke 
 hub end's (section 12.7).
 
 **The circle must close.** Going round the ring, the cells and paths must add up to exactly
-14,363.4 m. 252 cells of 55 m take 13,860 m; the 503.4 m left is shared among the 63 cross paths,
-7.99 m each, wider than the 6 m minimum (`RingGrid`, derived).
+14,592.1 m. 256 cells of 55 m take 14,080 m; the 512.1 m left is shared among the 64 cross paths,
+8.00 m each, wider than the 6 m minimum (`RingGrid`, derived).
 
-**The curve is small at a home's size** (derived, the sag of a chord on a 2,286 m radius):
+**The curve is small at a home's size** (derived, the sag of a chord on a 2,322 m radius):
 
 | Across | The floor sags below a straight line by |
 |---|---|
-| the 8 m house | 3.5 mm |
+| the 8 m house | 3.4 mm |
 | a plot's 34 m along | none: along the axis the floor is straight |
-| a plot's 55 m round | 165 mm |
-| a block, 228 m round | 2.84 m |
+| a plot's 55 m round | 163 mm |
+| a block, 228 m round | 2.80 m |
 
 So the house is built flat and sits on the curve like any building on gentle ground; the plot's
 ground follows the curve; the deck under it is rolled like the hull. Each plot stands level at the
-highest point under it (`ring_plots.rs`: 76 cm over the lowest point at column 0's far edge).
+highest point under it (`ring_plots.rs`: 75 cm over the lowest point at column 0's far edge).
 
 **How many homes a ring holds** (derived, `gen_rules.ron`'s grid). Plots stand back to back in
 pairs with a 6 m street between each pair, and in blocks of four round the ring with a cross path
@@ -491,11 +491,11 @@ between blocks:
 
 | | Round | Along | Cells |
 |---|---|---|---|
-| A ring | 252 (63 blocks of 4) | 72 rows (36 pairs) | 18,144 |
-| Shared, 6% (`shared_fraction`) | | | 1,089 |
-| Plots for homes | | | 17,055 |
-| The herds' pasture, the last row pair (2026-12-23) | 252 | 2 rows | 496: 478 homes' plots, 12 parks, 6 commons |
-| **Homes** | | | **16,577 a ring, 33,154 the ship** |
+| A ring | 256 (64 blocks of 4) | 72 rows (36 pairs) | 18,432 |
+| Shared, 6% (`shared_fraction`) | | | 1,106 |
+| Plots for homes | | | 17,326 |
+| The herds' pasture, the last row pair (2026-12-23) | 256 | 2 rows | 504: 485 homes' plots, 19 parks and commons |
+| **Homes** | | | **16,841 a ring, 33,682 the ship** |
 
 That is 2,313 m2 of floor a home, shared places and the pasture included. The shared cells take turns by the
 generator's weights (commons 2, park 4, stair 2, ramp 1, shaft 1), about 218 commons, 436 parks,
@@ -583,7 +583,7 @@ sound).
 | Hangars and hangar halls | under every street, 55 m along the axis | each pair of facing homes' 55 x 55 m hangar, open to the hall round the ring (master plan 3.22.16) |
 | Freight lanes along | under the 42 cross paths that carry no tram | 8 m, the ring's length, crossing each hangar band on the level |
 | Freight round the ring | in the hangar halls, with the taxiing craft, on signals | two pods back to back take 16 m of the works strip's 19, so no lane runs round the ring in a strip |
-| The trams | the round line in a 14 m strip of the middle hangar band; 21 along lines under every third cross path, their stops in the works strips | section 12.6 |
+| The trams | the round line in a 14 m strip of the middle hangar band; 16 along lines under every fourth cross path, their stops in the works strips | section 12.6 |
 | The ring's air and water plants, batteries | under the shaft cells and the town centre (this page's proposal; where exactly is the generator's) | master plan 3.18.8 sizes them for a ring of 496 homes (about 2,000 m2 of water plant, 500 of air plant); a steel ship ring has 34 times the homes, about 69,000 and 17,000 m2 (derived), together less than half the 204,000 m2 under its 109 shaft cells |
 | Refuges, for a storm or lost air | under every home, in the yard against its pod's aft wall, one door from the lift's landing | 3.5 x 2.6 m, 2.75 m tall inside, 25 m3, steel (built 2026-12-22, data/ship/home_pod.ron) |
 | Feet of the stairs, lifts and ramps | under their cells | section 12 |
@@ -640,9 +640,9 @@ new kind of place. The Commons and the South Commons stay as two of them, the la
   (derived).
 - **Built one cell round at a time** (corrected 2026-12-22; this page first called each block one
   place four cells round). A shared place has one flat floor, and the ring's curves up under it. A
-  cell's floor stands at the path's height at its far edge, so the four cells round stand 0.76,
-  2.84, 6.24 and 10.97 m over the ring's lowest point (the generator's own rule, from the 2,286 m
-  radius): 2.08 m from the first to the second. So each cell round is a place of its own at its
+  cell's floor stands at the path's height at its far edge, so the four cells round stand 0.75,
+  2.80, 6.15 and 10.80 m over the ring's lowest point (the generator's own rule, from the 2,322 m
+  radius): 2.05 m from the first to the second. So each cell round is a place of its own at its
   own level, joined to the next by steps and a ramp, and column 0, the cell on Main Street, comes
   first. A pair holds one place today (`ring_plots.rs`); the ship generator's lane takes on several
   to a pair, each at its own column and height, with the stretch of street between them.
@@ -742,8 +742,8 @@ S38, kept below).
 
 ### 12.1 The spin decides which way is fast
 
-A ring at 1 g turns its floor at 149.6 m/s (derived: 2 pi x 2,286 m / 96 s; the master plan's
-"151 m/s" is the hull's). Anything moving round the floor adds to that speed or takes from it, and
+A ring at 1 g turns its floor at 150.9 m/s (derived: the square root of 9.81 m/s2 x 2,322 m; 149.6 on the
+2,286 m floor this section was worked out for, before 2026-12-23). Anything moving round the floor adds to that speed or takes from it, and
 its weight goes as the square, (149.6 + v)^2 / 149.6^2 (the scan, 1.2). Moving along the axis
 changes nothing: it feels no Coriolis force at all (the scan, 1.3).
 
@@ -834,7 +834,7 @@ cross only the ways that run along the axis, so:
 - a horizontal-exit door every 40 m along each wall, so no point of a hangar band is more than
   27.5 m from a wall and 20 m along it from a door (derived), well inside 122 m; a horizontal exit
   counts as an exit, never the only one (IBC 1025, S3);
-- the openings in each 14,363 m wall: 359 doors, 21 tram crossings and 42 freight lanes, about 900 m
+- the openings in each 14,592 m wall: 359 doors, 16 tram crossings and 42 freight lanes, about 900 m
   in all against the 3,590 m allowed (derived), each crossing closed by a fire shutter;
 - **inside a hangar band**, smoke and fire curtains across it every block (228 m), dropping round
   the taxiway when the alarm sounds: the aircraft-hangar standard (NFPA 409) governs a hall of
@@ -871,13 +871,13 @@ crosses the whole 14.4 km at 7 m/s:
 
 | | The along lines | The round line |
 |---|---|---|
-| How many | 21 a ring | 1 a ring |
-| Route | along the axis the ring's whole 2,670 m, under every third cross path (684 m apart round the ring), Main Street's first | round the ring, 14,363 m a loop, in a 14 m strip of the middle hangar band (under Street 19) given over to it |
-| Stops | in the works strips, at pairs 0 and +1 and every fourth pair outward: 10 a line, 210 a ring, a stair cell over each | at each along line, 21, 684 m apart, the central station under the town centre one of them |
+| How many | 16 a ring (21, 684 m apart, until 2026-12-23) | 1 a ring |
+| Route | along the axis the ring's whole 2,670 m, under every fourth cross path (912 m apart round the ring), Main Street's first, every second one of them under a town centre | round the ring, 14,592 m a loop, in a 14 m strip of the middle hangar band (under Street 19) given over to it |
+| Stops | in the works strips, at pairs 0 and +1 and every fourth pair outward: 10 a line, 160 a ring, a stair cell over each | at each along line, 16, 912 m apart, the central station under the town centre one of them |
 | The car | a short low-floor car of two modules, about 18 m, so a stop fits the works strip's 19 m (judgement: the Avenio is four modules of about 9 m, each on its own bogie, S28), about 116 riders at 4 a m2 (derived); driverless, every 3 minutes | a four-module low-floor tram like the Avenio: 35 m, 2.55 m wide, 232 riders with 64 seats, a 350 mm floor (S28), every 5 minutes, express cars stopping at every third station |
-| Speed | 12 m/s between stops, the car's 1.2 m/s2 to start and stop (S28): the ring's length in about 9 minutes with stops (derived) | cruise 7 m/s, never above 10: halfway round, 7.2 km, in 23 minutes stopping everywhere, 19 by express (derived) |
+| Speed | 12 m/s between stops, the car's 1.2 m/s2 to start and stop (S28): the ring's length in about 9 minutes with stops (derived) | cruise 7 m/s, never above 10: halfway round, 7.3 km, in 22 minutes stopping everywhere, 19 by express (derived) |
 
-- **Gauge** 1,435 mm, the standard (S27). The track round the ring is a vertical curve of 2,286 m
+- **Gauge** 1,435 mm, the standard (S27). The track round the ring is a vertical curve of 2,340 m
   radius, far gentler than mainline rail's 900 m minimum hollow (S27); the junctions between the
   round line and an along line need curves of 25 m or more (S28). Power by battery or from the
   ground, with no wire under the deck (the scan, 9.6, judgement), in a 4.5 m clear tram way.

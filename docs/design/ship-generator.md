@@ -58,6 +58,8 @@ whose scripts this generator ports to Rust.
   material ships follow once it works. Built the same day: the steel ship, its homes on the plot,
   the hangars under them and a dry disc at each end (master plan 1.16); the colony orders removed.
   *Since 2026-12-20* (master plan 1.18): one disc a train, at the stern, the bow open.
+  *Since 2026-12-23* the rings are 2,322.4 m in radius, so that eight town centres stand evenly round each (the operator:
+  "Let's do 8. That way the drum divides evenly easily.").
 - **Rung 0 needs no renderer and no game boot:** the generator plus a 2-D side-view lineup drawn
   by the Maps page. Rung 0 can be dispatched now. The 3D rungs follow ship-geometry's rungs.
 
@@ -94,7 +96,8 @@ An order is a few lines. The steel ship, the world ship (comments shortened):
 // data/ship/orders/steel_ship.ron
 (
     name_key: "ship_gen.orders.steel_ship",
-    size: Radius(2286.0),            // or HomesPerRing(n): the generator finds the smallest radius
+    // or Radius(r), as long as the rules allow; or HomesPerRing(n): the generator finds the smallest radius
+    size: RadiusAndRows(radius_m: 2322.4, row_pairs: 36),
     rings_per_car: 2,                // rings come in pairs that spin opposite ways (3.17.2)
     cars: 1,                         // pairs in a train (Drum 1 is 3)
     // or Drum; front: what faces the open bow, Glazed or Steel (master plan 1.21)
@@ -111,10 +114,11 @@ A bow (the mothership's) and a stern (the jump reactors and the main radiators) 
 and tails, not yet in the order.
 
 **The steel ship** (master plan 1.14, 2026-12-19), on 1.12's plot (34 m along the axis, 55 m round
-the ring), the world ship: two bare rings of S690QL steel, 2,286 m in radius at the floor, each
-2,670 m long (36 row pairs of 74 m and a path) with 252 plots round (63 blocks of four), 17,055
-plots for homes a ring, a turn every 96 s (0.63 rpm). Since 2026-12-23 the last row pair is the herds' pasture
-(`data/ship/animal_sections.ron`, [ship-animals.md](ship-animals.md)), so 16,577 homes stand on a ring. The tests in `tests.rs` pin these.
+the ring), the world ship: two bare rings of S690QL steel, 2,322.4 m in radius at the floor, each
+2,670 m long (36 row pairs of 74 m and a path) with 256 plots round (64 blocks of four), 17,326
+plots for homes a ring, a turn every 97 s (0.62 rpm). (Until 2026-12-23: 2,286 m and 63 blocks. Eight town centres
+stand evenly round 64.) Since the same day the last row pair is the herds' pasture
+(`data/ship/animal_sections.ron`, [ship-animals.md](ship-animals.md)), so 16,841 homes stand on a ring. The tests in `tests.rs` pin these.
 
 **Under the homes** (master plan 1.12, 2026-12-19): the underside is a hangar 55 m long under each
 pair of facing homes, centred under the round path between them and running round the ring
@@ -199,7 +203,7 @@ A new size is a new file in `data/ship/orders/`, never code (infinite-of-x).
 
 **Where the player's home sits is data too:** `world_ship` in `data/ship/drums.ron` names the
 order, `steel_ship` since 2026-12-19 (master plan 1.14; `colony_1m` before, 1.10). At that ring's
-radius a 55 m plot sags about 165 mm below a straight line across it (derived: 55² / (8 x 2,286)),
+radius a 55 m plot sags about 163 mm below a straight line across it (derived: 55² / (8 x 2,322.4)),
 against 1.51 m on Drum 1 (home-grid.md section 8's table), so a home built flat sits on it as on
 gentle ground.
 
@@ -295,13 +299,14 @@ the structural solver or the operator to correct).
    - **Trams along the ring** (home-grid.md 12.6; built 2026-12-22): a walker at 1.4 m/s takes 3.6
      minutes along a 300 m sector ring but 111 minutes along a 9.3 km ring (derived). So rings of 1
      km in radius and up have tram lines along their length on the underside's floor, one under
-     every third cross path, Main Street's first (`gen_rules.ron`'s `trams`; the part
-     `tram_lines`): 21 on the steel ship, 684 m apart. Each stops under the middle row pair and the
+     every fourth cross path, Main Street's first (`gen_rules.ron`'s `trams`; the part
+     `tram_lines`): 16 on the steel ship, 912 m apart (every third, 21 of them, on the 63 blocks it had until
+     2026-12-23). Each stops under the middle row pair and the
      next, and every fourth pair outward, 10 stops a line, and a public stair stands over each of
-     the 210 (`RingGrid::stop_cells`): the stair is the last plot before the line's cross path, or
+     the 160 (`RingGrid::stop_cells`): the stair is the last plot before the line's cross path, or
      the one before it where a park or another shared cell stands there. The other shared cells do
-     not move for them; 8 of the ring's 218 stairs stay evenly spread. A ring whose blocks three does
-     not divide takes the largest number under three that does. The lines are the superstructure's
+     not move for them; the ring's other stairs stay evenly spread. A ring whose blocks four does
+     not divide takes the largest number under four that does. The lines are the superstructure's
      transit line (mothership-superstructure.md, M2). Not yet: the stops and the cars.
    - **The underside's other ways** (home-grid.md 12.5 to 12.9; built 2026-12-22 as parts of the plan,
      `gen_rules.ron`'s `underside_ways`), on the rings that have trams:
