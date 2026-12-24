@@ -3819,6 +3819,7 @@ mod tests {
                 glass_top: true,
             },
             neighbourhood: String::new(),
+            turned: false,
         }
     }
 

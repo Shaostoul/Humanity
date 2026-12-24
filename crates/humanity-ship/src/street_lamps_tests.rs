@@ -54,7 +54,7 @@ fn street_lamps_stand_in_nobodys_way() {
             }
         }
     }
-    let doors: Vec<f64> = cell_designs(rules).into_iter().flatten().map(|d| f64::from(d.door.0)).collect();
+    let doors: Vec<f64> = cell_designs(rules).into_iter().flatten().map(|[d, _]| f64::from(d.door.0)).collect();
     assert!(!doors.is_empty(), "no shared place opens onto Main Street");
     let along = rules.grid.cell_along_m;
     for r in &lamps.main_streets {

@@ -869,7 +869,7 @@ mod tests {
         let mut bodies: Vec<(String, &HomeStructure)> = ship.zones.iter().filter(|z| z.id != home && !below(&z.id)).map(|z| (z.id.clone(), &z.body)).collect();
         // And the design of every kind of shared cell the generator lays out, seen from outside the ring.
         let cells = crate::ring_plots::cell_designs(&crate::ship_gen::GenData::load(&data()).expect("the generator reads").rules);
-        bodies.extend(cells.iter().flatten().filter_map(|c| Some((format!("a {}", c.kind), &crate::ship_structure::HomeDesign::built_in_ref(&c.kind)?.body))));
+        bodies.extend(cells.iter().flatten().flatten().filter_map(|c| Some((format!("a {}", c.kind), &crate::ship_structure::HomeDesign::built_in_ref(&c.kind)?.body))));
         let mut roofs = 0;
         for (id, body) in &bodies {
             let over = |s: &crate::home_structure::FloorSlab| body.floors.iter().any(|o| o.top > s.top + 1.0 && o.rect() == s.rect());
