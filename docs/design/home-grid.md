@@ -647,7 +647,7 @@ new kind of place. The Commons and the South Commons stay as two of them, the la
   first. A pair holds one place today (`ring_plots.rs`); the ship generator's lane takes on several
   to a pair, each at its own column and height, with the stretch of street between them.
 - **General Services folds in**: its public respawner and barracks stand in the town hall's block,
-  and its medbay grows into the clinic.
+  and its medbay grows into the clinic. (*Since 2026-12-23* the barracks is planned as a place of its own, 11.6.)
 - **Under it**, in the middle hangar band given to the round tram line (section 12.6), the central
   station, where the round line meets the along line under Main Street; its stairs, lifts and
   escalators rise into the square.
@@ -708,6 +708,52 @@ programme roughly doubles and is still one community centre.
   (section 13.4); the scan notes Building Bulletin 103's school areas (S29) for then.
 - **A second centre** half a ring round would halve the far side's trip (section 12.8). It waits
   until play shows the trip is too long (one working before many).
+
+### 11.6 The barracks (designed 2026-12-23, not built)
+
+The operator, 2026-12-23: "Let's also design a barracks like location." And: "Like we could have a barracks. Then we could have
+the emergency transport list of people that need a new server for a mothership so they can have a home, even a barracks." So it is
+where someone lives when every home is taken. Earlier he called barracks "the most extreme version of shared housing. Everyone has
+excess to everything in giant studio like rooms. Everyone tends to the garden". The sums, the plans to scale and the sources:
+[2026-12-23-how-many-people](../reference/research/2026-12-23-how-many-people/README.md).
+
+**One place for three kinds of people:** those who arrive with no home, those who like living together, and those taken in
+when something goes wrong.
+
+- **Where:** row pair +2, column 0, on Main Street, with the mall across its street. The player's own home on pair -1 stays. The
+  homes give up that pair, two plots.
+- **Two bunk numbers, in `data/ship/barracks.ron`:** 144 for good, and 676 more in an emergency. `standing` there says how
+  many barracks stand; it is 0 until one is built, so nobody is offered a bunk that is not there. The ship's crops feed 7,268 people
+  beyond its homes today, which is 50 barracks.
+- **Four studios of 36**, one big room each: double bunks along both walls, every pair of people with a curtain, lockers, a
+  desk and a window, and tables, sofas and a kitchen down the middle. 10 m2 a person. A studio is a household. One is kept for
+  newcomers.
+- **Two wings of two storeys**, 16 m deep, with the garden between them. Below the studios stand a kitchen and a mess hall that
+  seats all 144, a workshop, a lounge, a quiet room and a sick room with three beds. A washing room to every studio: 4 toilets, 5
+  showers and 5 basins, one of each fit for a wheelchair, and a lift in each wing.
+- **The garden:** 357 m2 of beds, 141 of them in a greenhouse, for about 40 kg of vegetables a day. The rest of the food is
+  what 657 homes grow over their own needs.
+- **It uses** about 62 kW, 12 t of water a day (nearly all of it returned), and 72 m3 of store for a year's dry food.
+- **Below, in the works strip:** four steel refuges for 36 people each, four days' oxygen, and the stores. A stair and two
+  lifts go down from the garden.
+- **An emergency:** 320 people sleep in the building, by its toilets at one for 20. The hangar under its street has only the
+  barracks and the mall over it, no home, so it can always stand ready for 500.
+
+**Any hangar as a shelter.** 500 beds in 25 screened bays on lanes 1.5 m wide, 25 toilets, 12 showers, 250 seats for two sittings,
+a first aid room with ten beds, and the hall's road kept clear. The craft move out first. 34 such kits a ring let either ring take in
+everyone from the other. Each needs about 4 m3 of fresh air a second; the hangars' ventilation has no figure yet.
+
+**No duplicate:** General Services' bunk room (`gs-barracks`, 20 bunks) goes to the clinic when the barracks stands.
+
+**Rungs, each checked before the next:**
+
+1. The building and its garden as a shared place on pair +2, walked through every door, by wheelchair too. `standing` becomes 1.
+2. Bunks someone can live in: the claim offers one when no home is free, with a locker, a share of the garden and a place in the
+   queue for a home.
+3. The way down, the refuges and the stores.
+4. The hangar under the street as a standing shelter for 500, and a drill that fills it (section 1.25 of the master plan: nothing
+   damaged, only simulated).
+5. The second ring's barracks, and more when people wait for a home.
 
 ## 12. The ways around the ship
 

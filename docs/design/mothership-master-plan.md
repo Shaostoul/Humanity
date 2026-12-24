@@ -1324,6 +1324,30 @@ would be spokes across the open end too, and the generator has them at the hub's
 clear either way, but without them the spine's end sways as well, and the mast with it. It waits for the
 structural pass, with the film's tether.
 
+### 1.27 Worked out 2026-12-23: how many people the ship can hold
+
+The operator, 2026-12-23: "What's the max amount of people that the drum could house in an emergency? How many could it sustain at
+peak indefinite capacity?" Both rings together, by the lowest limit each time
+([the sums and sources](../reference/research/2026-12-23-how-many-people/README.md)):
+
+| | People | What stops it there |
+|---|---|---|
+| Homes, one person each | 33,154 | the plots |
+| An emergency, 9 days | about 1.7 million | toilets, then food; the hangars alone have room for 1.2 million |
+| An emergency, 30 days | about 550,000 | food |
+| The air is lost | 66,308 for 8 days, 132,616 for 4 | the refuges' oxygen |
+| For good, as the crops stand | 40,422 | the homes' greenhouses |
+| For good, every plot dug as beds | about 125,000 | the ground |
+| For good, every plot under water-fed greenhouses | about 215,000 | the ground |
+| The underside farmed by lamp too | about 830,000 | the hull's heat; a ceiling, not a plan |
+
+**Plan on 125,000 for good.** It rests on yields people have had, and four to a home is also what the refuges hold for four days. The
+backup scrubbers, water recyclers and stored seed then have to grow with the people. The stores carry 175,000 people for the 120 days
+until new beds bear, so the ship could take in about 90,000 tomorrow and keep them.
+
+**Where someone lives when every home is taken** is the barracks: 144 bunks for good and 676 more places in an emergency
+([home-grid.md 11.6](home-grid.md)). None stands yet.
+
 ## 2. Where the pieces disagree, and how this plan settles them
 
 | Conflict | The sources | This plan (Proposal unless quoted above) |
