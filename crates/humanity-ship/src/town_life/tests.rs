@@ -4,6 +4,7 @@
 //! Every reader here (`too_near`, `in_a_wall`, `jumps`) is shown something wrong first, so a clean day
 //! means a clean day. How the planner itself was seen to fail them is in the design page.
 
+use super::aside::{Aside, Planned};
 use super::ground::{sites, Ground, Parts};
 use super::people::{person, residents, Folk};
 use super::plan::{block_of, people_at, Block, Here, Rhythm, Town, BLOCK_S};
@@ -378,6 +379,95 @@ fn people_come_and_go_out_of_sight_of_the_square() {
             assert!(end.y < -4.0 || seen_from(end).is_none(), "{:?} ends at {end:?}, in sight of {:?}", way.id, seen_from(end));
         }
     }
+}
+
+/// One person walking along x from nought at 1.3 m a second, 60 frames a second for 8 seconds, with
+/// `other` standing there: how near the two come, how far to a side they went at the most, and how far
+/// they are from their line at the end.
+fn passes(other: Vec3, open: impl Fn(Vec2) -> bool) -> (f32, Vec2, Vec2) {
+    let (mut aside, dt, keep) = (Aside::default(), 1.0 / 60.0, day().make_way_m);
+    let (mut nearest, mut widest, mut was) = (f32::INFINITY, Vec2::ZERO, Vec2::ZERO);
+    for i in 0..480 {
+        let at = Vec3::new(i as f32 * dt * 1.3, 0.0, 0.0);
+        let off = aside.step(&[Planned { id: 7, at, going: Vec2::X * 1.3 }], &[other], keep, &open, dt)[0];
+        assert!(off.distance(was) < 1.25 * dt, "a step aside is walked: {:.3} m in a frame", off.distance(was));
+        assert!(open(flat(at) + off), "into the wall at {off:?}");
+        nearest = nearest.min((flat(at) + off).distance(flat(other)));
+        widest = if off.length() > widest.length() { off } else { widest };
+        was = off;
+    }
+    (nearest, widest, was)
+}
+
+/// Somebody the plan does not know stands on a person's line: they step round on the right, on the left
+/// when there is a wall, and are back on their line after; and nothing happens for anybody else.
+#[test]
+fn people_step_round_a_player_and_back() {
+    let keep = day().make_way_m;
+    let (nearest, widest, end) = passes(Vec3::new(5.0, 0.0, 0.0), |_| true);
+    assert!(nearest > keep - 0.03 && widest.y > keep - 0.03 && end == Vec2::ZERO, "on the right: {nearest:.2} m, {widest:?}, {end:?}");
+    let (nearest, widest, end) = passes(Vec3::new(5.0, 0.0, 0.0), |p| p.y < 0.3);
+    assert!(nearest > keep - 0.03 && widest.y < 0.03 - keep && end == Vec2::ZERO, "on the left, by a wall: {nearest:.2} m, {widest:?}, {end:?}");
+    for (what, other) in [("beside their way", Vec3::new(5.0, 0.0, 1.0)), ("on the deck below", Vec3::new(5.0, -5.0, 0.0))] {
+        assert_eq!(passes(other, |_| true).1, Vec2::ZERO, "nobody steps aside for somebody {what}");
+    }
+    // Somebody standing, whom a player walks up to, stops by for a while, and leaves.
+    let (mut aside, dt, mut nearest, mut off) = (Aside::default(), 1.0 / 60.0, f32::INFINITY, Vec2::ZERO);
+    for i in 0..900 {
+        let s = i as f32 * dt;
+        let player = Vec3::new(if s < 2.0 { -3.0 + 1.4 * s } else if s < 8.0 { -0.2 } else { -0.2 - 1.4 * (s - 8.0) }, 0.0, 0.0);
+        off = aside.step(&[Planned { id: 7, at: Vec3::ZERO, going: Vec2::ZERO }], &[player], keep, |_| true, dt)[0];
+        nearest = nearest.min(off.distance(flat(player)));
+    }
+    assert!(nearest > 0.5 && off == Vec2::ZERO, "{nearest:.2} m from a player who walks up to them, {off:?} at the end");
+    assert_eq!(aside, Aside::default(), "and nobody is kept in mind");
+}
+
+/// The same on the square at its fullest, with a player walking to and fro between the station and the
+/// mall, where everybody goes, and another standing half way: people hardly ever pass through a player
+/// (they would all the time), and nobody is pushed into a wall.
+#[test]
+fn a_full_square_makes_way_for_its_players() {
+    let (w, dt) = (world(), 0.05f32);
+    let ways = |i: usize| w.ground.ways[i].as_ref().expect("a way");
+    let path = w.ground.walk(flat(ways(0).go[0]), flat(ways(3).come[ways(3).come.len() - 1])).expect("from the station to the mall");
+    let long: f32 = path.windows(2).map(|ab| ab[0].distance(ab[1])).sum();
+    let along = |mut m: f32| -> Vec3 {
+        for ab in path.windows(2) {
+            let d = ab[0].distance(ab[1]);
+            if m <= d {
+                let p = ab[0].lerp(ab[1], m / d.max(1e-6));
+                return Vec3::new(p.x, 0.0, p.y);
+            }
+            m -= d;
+        }
+        Vec3::new(path[path.len() - 1].x, 0.0, path[path.len() - 1].y)
+    };
+    let from = at_hour(18.4);
+    let about = blocks(&mut town(), busy(), from, from + 200.0);
+    let (mut aside, mut through, mut would, mut brushed, mut wall, mut jumped) = (Aside::default(), 0, 0, 0, Vec::new(), 0);
+    let mut was: BTreeMap<u32, Vec3> = BTreeMap::new();
+    for i in 0..(200.0 / dt) as u32 {
+        let t = from + f64::from(i) * f64::from(dt);
+        let walked = (i as f32 * dt * 1.4) % (2.0 * long);
+        let players = [along(if walked < long { walked } else { 2.0 * long - walked }), along(long * 0.5)];
+        let mut people = people_at(&about, t);
+        let hits = |people: &[Here]| people.iter().map(|p| players.iter().filter(|q| (p.feet - **q).length() < 0.35).count()).sum::<usize>();
+        would += hits(&people);
+        let planned: Vec<Planned> = people.iter().map(|p| Planned { id: p.id, at: p.feet, going: p.face * p.pace }).collect();
+        let off = aside.step(&planned, &players, day().make_way_m, |p| w.ground.open(p), dt);
+        people.iter_mut().zip(off).for_each(|(p, off)| p.feet += Vec3::new(off.x, 0.0, off.y));
+        through += hits(&people);
+        jumped += people.iter().filter(|p| was.get(&p.id).is_some_and(|b| b.distance(p.feet) > 3.0 * dt + 0.05)).count();
+        was = people.iter().map(|p| (p.id, p.feet)).collect();
+        if i % 5 == 0 {
+            brushed += too_near(&people, t, 0.3).len() * 5;
+            wall.extend(in_a_wall(w, &people, t));
+        }
+    }
+    let told = format!("{through} frames of somebody inside a player, {would} if nobody made way, {brushed} of two people in each other, {jumped} jumps");
+    assert!(would > 200 && through * 8 < would && brushed * 8 < would && jumped * 8 < would, "{told}");
+    assert!(wall.is_empty(), "people in walls, {}", some(&wall));
 }
 
 /// THE PROMISE THAT NOTHING IS SENT: the relay and the app's network code know nothing of the town, and

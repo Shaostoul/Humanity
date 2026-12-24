@@ -31,7 +31,7 @@ const ROUND: f32 = 0.85;
 /// How long somebody turns over as they stop and start, seconds each side.
 const TURN_S: f32 = 0.3;
 /// Two bodies this far apart in height never meet, metres.
-const STOREY_M: f32 = 1.6;
+pub(super) const STOREY_M: f32 = 1.6;
 
 /// How the game's day goes round in real time: `rate` game seconds a second, `day_s` game seconds a day,
 /// and `ahead_h` how many hours of 24 the ship's own clock is ahead of the game's.

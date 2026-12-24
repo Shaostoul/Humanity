@@ -799,7 +799,7 @@ the morning somebody is sweeping. Who comes, when, by which door and along which
 every computer for itself from a text file, the ship's own walls and the clock. So two players on the
 square see the same people at the same places, and nothing about them is ever sent.
 
-**State: rung 1 is built** (`crates/humanity-ship/src/town_life/`, `src/engine/town_life.rs`,
+**State: rung 1 is built, and making way for a player** (`crates/humanity-ship/src/town_life/`, `src/engine/town_life.rs`,
 `data/crowd/town_day.ron`, `data/crowd/townspeople.ron`), not yet looked at in the game. A livestream's
 video comes from a computer with a graphics card, never from the server, which has none (section 5 of
 [Following someone](#5-the-busy-hangar-feed)).
@@ -885,7 +885,8 @@ How many are on the square at once, "as in life", by the hour aboard:
 
 ### What it does not do yet
 
-- **People walk through a player.** Rung 2, and soon: it is what somebody will notice first.
+- They step aside for a player and never stop for one, so a line of players across a doorway is walked
+  through, and so is a player on the station's stair, where there is no room beside.
 - A clock set to another speed starts another plan, so people change places at once. Nobody is about while
   the clock runs more than 120 times as fast as life, as in a night slept through.
 - A chair somebody pulled out is not walked round, only the furniture as it was placed.
@@ -897,19 +898,20 @@ How many are on the square at once, "as in life", by the hour aboard:
 | Rung | What a person sees | State |
 |---|---|---|
 | 1 | The square with its people through the day, the crew on their rounds at night | built 2026-12-24, not yet seen in the game |
-| 2 | They make way for a player (a player is a deviation: worked out on each computer from where the players are, and only while one is near); they sit on the planters and the fountain's edge, talk, sweep and water with their hands | next |
+| 2 | They make way for a player (built 2026-12-24, below). They sit on the planters and the fountain's edge, talk, sweep and water with their hands | the rest is next |
 | 3 | The people on the trams are the ones who come up the stairs; the mall's food hall and its shops have theirs; the walk home | planned |
 | 4 | The six crew of today live by the same timetable, and the relay stops moving them: it sends only what changed because of a player | planned |
 | 5 | A market day, an evening of music, a shift's change, a repair crew where something broke, children on their way from school (the year's events, section 7 of Following someone) | planned |
 | 6 | The other seven town squares, and the hangar halls' doors, each from its own rows of the same kind of file | planned |
 
-**Making way for a player (rung 2, planned),** so that the first thing somebody notices is put right without
-anything being sent: every computer already knows where the players on it are. Somebody whose place, or whose
-line over the next two seconds, comes within a body's width of a player is drawn beside it: up to 0.8 m to
-whichever side is open floor and holds nobody, eased in over half a second and out again when the player has
-gone. The plan itself does not change, so a moment later everybody is back on the line every other computer
-has them on. While a player is near, two computers may differ by a few centimetres, as they do about the
-player. Somebody whose stopping place a player stands on stops beside them.
+**Making way for a player** (rung 2, built 2026-12-24: `crates/humanity-ship/src/town_life/aside.rs`). The
+plan cannot know where a player will be, and walking through one is what somebody would notice first. Nothing
+is sent for it: every computer already knows where the players near it are. Somebody whose line comes within
+0.65 m of a player (`make_way_m` in the timetable) begins to step beside it 0.9 seconds before they would
+meet, on the right if there is room and else on the left, and somebody standing moves off as a player walks up
+to them; never into a wall or a neighbour. The plan itself does not change, so a moment later everybody is
+back on the line every other computer has them on. While a player is near, two computers may have somebody a
+few centimetres apart, as they have the player. The ship's six crew are made way for in the same way.
 
 **Other places a camera is worth it,** once their people are there: a hangar hall's lock at the change of
 a shift; the food hall at half past six; the tram stop at eight in the morning; the promenade along the

@@ -30,6 +30,9 @@
 
     // How near two people ever come, middle to middle: shoulders 0.46 m apart (Fruin, 1971) and some.
     apart_m: 0.55,
+    // How much room they leave a player, middle to middle: whoever would come nearer steps aside. 0 and
+    // they walk through each other.
+    make_way_m: 0.65,
     // The share of their pace people keep on a stair.
     stair_pace: 0.6,
 

@@ -106,6 +106,31 @@ fn the_people_shown_are_the_people_worked_out() {
     assert!(!label.activity.is_empty() && label.activity != day.errands[one.errand].id, "in words: {}", label.activity);
 }
 
+/// A player who stands almost on somebody has room a second later, where the ship's own metres say the
+/// player is, and nobody farther off has moved.
+#[test]
+fn somebody_makes_way_for_a_player_where_the_player_is() {
+    let (day, a) = answered(&mut None, 12.25, false);
+    let ground = a.ground.clone().expect("the ground they stand on");
+    let corner = a.what.site.corner;
+    let middle = corner + Vec3::new(45.0, 1.7, 27.0);
+    let all = everybody(&a, &day, &told().folk, (48.0 + 12.4) * 3600.0, &[middle]);
+    let standing: Vec<usize> = (0..all.len()).filter(|&i| all[i].pace < 0.05).collect();
+    let mut gave_room = 0;
+    for &i in &standing {
+        let player = all[i].feet + Vec3::X * 0.2;
+        let (mut aside, mut here) = (Aside::default(), all.clone());
+        for _ in 0..60 {
+            here = all.clone();
+            make_way(&mut here, &mut aside, &ground, corner, &[player], day.make_way_m, 1.0 / 60.0);
+        }
+        gave_room += usize::from(here[i].feet.distance(player) > 0.6);
+        let far = all.iter().zip(&here).filter(|(was, _)| was.feet.distance(player) > 3.0);
+        assert!(far.into_iter().all(|(was, is)| was == is), "somebody far off moved");
+    }
+    assert!(standing.len() >= 3 && gave_room * 4 >= standing.len() * 3, "{gave_room} of {} standing gave a player room", standing.len());
+}
+
 /// EVERY LEVEL AND EVERY ERRAND HAS ITS WORDS, and the level a new player has is one of them.
 /// Seen red with a level called "crowded" added: "no words for graphics.townspeople_choice.crowded".
 #[test]

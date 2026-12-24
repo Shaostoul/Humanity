@@ -5,14 +5,16 @@
 //! Who comes, when, and the line each walks are worked out by `humanity_ship::town_life` from the
 //! timetable (data/crowd/town_day.ron), the ship as it stands and the clock everybody shares. So nothing
 //! is sent, and two players on one square see the same people. That work is done on a thread of its own,
-//! half an hour ahead; a frame only looks up where everybody is.
+//! half an hour ahead; a frame only looks up where everybody is, and has those a player is in the way of
+//! step round them (`aside`), which each computer does for itself.
 //!
 //! Its cost is the stage `cpu.town_life`, inside `cpu.animation` (the Performance page's "Characters").
 
 use crate::engine::state::{EngineState, HomeFrame};
 use crate::gui::screen_surface::ScreenSource;
-use glam::Vec3;
+use glam::{Vec2, Vec3};
 use humanity_ship::crowd_nav::Footprint;
+use humanity_ship::town_life::aside::{Aside, Planned};
 use humanity_ship::town_life::ground::{sites, Ground, Parts, Site};
 use humanity_ship::town_life::people::{number, Folk};
 use humanity_ship::town_life::plan::{block_of, people_at, Block, Rhythm, Town};
@@ -75,6 +77,14 @@ struct Job {
 struct Answer {
     what: What,
     blocks: Vec<(i64, Arc<Block>)>,
+    /// Where they can stand, for the ones who step aside; None when there is nobody.
+    ground: Option<Arc<Ground>>,
+}
+
+impl Answer {
+    fn nobody(what: What) -> Answer {
+        Answer { what, blocks: Vec::new(), ground: None }
+    }
 }
 
 /// The thread that plans, and what it is at.
@@ -131,6 +141,8 @@ pub(crate) struct TownLife {
     /// reuse: site: what was worked out, shown while it is what is wanted; with the switch off it is
     /// worked out again, from the walls up, as often as the thread can.
     shown: Option<Answer>,
+    /// Who is a step off their line for a player.
+    aside: Aside,
     /// Everybody in sight this frame.
     pub here: Vec<Townsperson>,
 }
@@ -198,7 +210,7 @@ impl TownLife {
             Err(TryRecvError::Disconnected) => {
                 // Whatever it failed at is not tried again until something about it changes.
                 log::error!("The thread that plans the town's people failed; nobody comes for now");
-                self.shown = w.at_it.take().map(|what| Answer { what, blocks: Vec::new() });
+                self.shown = w.at_it.take().map(Answer::nobody);
                 self.worker = None;
             }
         }
@@ -219,7 +231,7 @@ fn answer(town: &mut Option<Town>, job: Job) -> Answer {
         Ok(g) => g,
         Err(e) => {
             log::warn!("Nobody comes to {:?}: {e}", what.site.id);
-            return Answer { what, blocks: Vec::new() };
+            return Answer::nobody(what);
         }
     };
     let seed = seed_of(&what.site.id, day.seed);
@@ -227,20 +239,21 @@ fn answer(town: &mut Option<Town>, job: Job) -> Answer {
     if !town.as_ref().is_some_and(same) {
         *town = Some(Town::new(day, Arc::new(ground), seed, what.rhythm));
     }
-    let Some(t) = town else { return Answer { what, blocks: Vec::new() } };
+    let Some(t) = town else { return Answer::nobody(what) };
     let from = what.block as f64 * humanity_ship::town_life::plan::BLOCK_S;
     t.forget_before(from);
     let blocks = t.around(what.groups, from);
     let visits: usize = blocks.iter().map(|b| b.1.visits.len()).sum();
     let away: u32 = blocks.iter().map(|b| b.1.turned_away).sum();
     log::info!("The town's people: {visits} visits to {:?} round half hour {} planned in {:.0} ms ({away} found no way through)", what.site.id, what.block, began.elapsed().as_secs_f64() * 1000.0);
-    Answer { what, blocks }
+    Answer { what, blocks, ground: Some(t.ground.clone()) }
 }
 
 /// Where somebody looks from: the player's eye while they are aboard, then each camera whose screen was
 /// drawn just now.
 fn eyes(state: &EngineState) -> Vec<Vec3> {
-    let mut out: Vec<Vec3> = state.aboard_station.then(|| state.camera.effective_position()).into_iter().collect();
+    let mine = || crate::engine::ipc::camera_home_position(state.camera.effective_position(), state.home_frame());
+    let mut out: Vec<Vec3> = state.aboard_station.then(mine).into_iter().collect();
     let now = Instant::now();
     for s in &state.screens.surfaces {
         let ScreenSource::Camera(post) = &s.core.source else { continue };
@@ -276,6 +289,26 @@ fn everybody(shown: &Answer, day: &TownDay, folk: &Folk, t: f64, eyes: &[Vec3]) 
     people.filter(|p| eyes.iter().any(|e| e.distance(p.feet) <= day.seen_within_m)).collect()
 }
 
+/// The feet of everybody the day's plan does not know: the players and the ship's own crew.
+fn the_others(state: &EngineState) -> Vec<Vec3> {
+    use humanity_core::ecs::components::{Transform, EYE_HEIGHT_M};
+    let world = &state.game_world.world;
+    let mut out: Vec<Vec3> = state.aboard_station.then(|| crate::engine::creature_ground::player_feet(state)).into_iter().collect();
+    // Nobody steps round somebody the player has blocked and does not see.
+    out.extend(world.query::<(&Transform, &crate::net::sync::RemotePlayer)>().iter().filter(|(_, r)| !crate::engine::block::hides_player(&state.gui_state, r)).map(|(t, _)| t.position - Vec3::Y * EYE_HEIGHT_M as f32));
+    out.extend(world.query::<(&Transform, &crate::net::sync::RemoteNpc)>().iter().map(|(t, _)| t.position - Vec3::Y * crate::engine::animation::CREW_POSITION_OVER_FEET_M));
+    out
+}
+
+/// Whoever of `here` is in the way of one of `others` steps aside, `keep` metres from them.
+fn make_way(here: &mut [Townsperson], aside: &mut Aside, ground: &Ground, corner: Vec3, others: &[Vec3], keep: f32, dt: f32) {
+    let people: Vec<Planned> = here.iter().map(|p| Planned { id: p.id, at: p.feet - corner, going: Vec2::new(p.facing.sin(), p.facing.cos()) * p.pace }).collect();
+    let others: Vec<Vec3> = others.iter().map(|o| *o - corner).collect();
+    for (p, off) in here.iter_mut().zip(aside.step(&people, &others, keep, |at| ground.open(at), dt)) {
+        p.feet += Vec3::new(off.x, 0.0, off.y);
+    }
+}
+
 /// One frame: who is about, and what is wanted of the thread next.
 pub(crate) fn step(state: &mut EngineState, dt: f32, showroom: bool) {
     let _cost = humanity_core::frame_costs::stage("cpu.town_life");
@@ -306,7 +339,12 @@ pub(crate) fn step(state: &mut EngineState, dt: f32, showroom: bool) {
     let what = What { site, ship: (stamp.0, stamp.1), day: stamp.2, groups, rhythm, block: block_of(t) };
 
     let shown = state.town_life.shown.as_ref().filter(|s| s.what.site == what.site && s.what.rhythm == what.rhythm && s.what.day == what.day);
-    let here = shown.map(|s| everybody(s, &day, &files.folk, t, &eyes)).unwrap_or_default();
+    let mut here = shown.map(|s| everybody(s, &day, &files.folk, t, &eyes)).unwrap_or_default();
+    if let Some(ground) = shown.and_then(|s| s.ground.clone()).filter(|_| day.make_way_m > 0.0) {
+        let others = the_others(state);
+        make_way(&mut here, &mut state.town_life.aside, &ground, what.site.corner, &others, day.make_way_m, dt);
+    }
+    let shown = state.town_life.shown.as_ref();
     let wanted = !reuse || shown.is_none_or(|s| s.what != what);
     if wanted && !state.town_life.worker.as_ref().is_some_and(|w| w.at_it.is_some()) {
         let pieces: Vec<(String, Footprint)> = crate::engine::home_meshes::placements_now(state).unwrap_or_default().iter().map(|p| (p.id.clone(), Footprint::of_placed(p))).collect();
@@ -314,7 +352,7 @@ pub(crate) fn step(state: &mut EngineState, dt: f32, showroom: bool) {
             Ok(parts) => state.town_life.ask(Job { what, day, parts, afresh: !reuse }),
             Err(e) => {
                 log::warn!("Nobody comes to the square: {e}");
-                state.town_life.shown = Some(Answer { what, blocks: Vec::new() });
+                state.town_life.shown = Some(Answer::nobody(what));
             }
         }
     }

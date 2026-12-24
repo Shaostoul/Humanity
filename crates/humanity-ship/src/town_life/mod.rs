@@ -28,6 +28,7 @@ use serde::Deserialize;
 use std::path::Path;
 use std::sync::{Arc, RwLock};
 
+pub mod aside;
 pub mod ground;
 pub mod people;
 pub mod plan;
@@ -88,6 +89,7 @@ pub struct TownDay {
     pub seen_within_m: f32,
     pub named_within_m: f32,
     pub apart_m: f32,
+    pub make_way_m: f32,
     pub stair_pace: f32,
     pub square: String,
     pub ground: ((f32, f32), (f32, f32)),
@@ -185,6 +187,9 @@ impl TownDay {
         }
         if !(good(self.apart_m) && self.apart_m <= 2.0 && self.stair_pace > 0.05 && good(self.seen_within_m) && good(self.named_within_m)) {
             return Err("apart_m, stair_pace, seen_within_m or named_within_m is out of range".into());
+        }
+        if !(good(self.make_way_m) && self.make_way_m <= 1.5) {
+            return Err("make_way_m must be from 0 to 1.5".into());
         }
         let ((x0, z0), (x1, z1)) = self.ground;
         if !(x1 > x0 && z1 > z0 && (x1 - x0) * (z1 - z0) < 40_000.0) {

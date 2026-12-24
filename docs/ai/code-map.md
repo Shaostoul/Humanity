@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2415 Rust files (1,106,477 lines) under `src/` and `crates/*/src/`; 245 JavaScript files (145,755 lines) under `web/`.
+2416 Rust files (1,106,761 lines) under `src/` and `crates/*/src/`; 245 JavaScript files (145,755 lines) under `web/`.
 
 ## Folders
 
@@ -32,7 +32,7 @@
 - `crates/humanity-ship/src/machines/` (6 files): Data-driven machine layout for the 3D home (First-Playable groundwork, v0.427).
 - `crates/humanity-ship/src/ship_gen/` (6 files): The SHIP GENERATOR: every size of colony ship from one short order (docs/design/ship-generator.md).
 - `crates/humanity-ship/src/station/` (5 files): Crewed stations: the player's homestead as a real orbiting, pointed object.
-- `crates/humanity-ship/src/town_life/` (5 files): A TOWN'S PEOPLE THROUGH THE DAY (2026-12-23, docs/design/crowd-simulation.md, "One town's day"): who is on a town square at a moment, whe...
+- `crates/humanity-ship/src/town_life/` (6 files): A TOWN'S PEOPLE THROUGH THE DAY (2026-12-23, docs/design/crowd-simulation.md, "One town's day"): who is on a town square at a moment, whe...
 - `crates/humanity-systems/src/` (116 files)
 - `crates/humanity-systems/src/ai/` (4 files): AI system, behavior state machine for NPCs and creatures.
 - `crates/humanity-systems/src/combat/` (3 files): Combat system, damage processing, hit detection, death, status effects.
@@ -494,8 +494,9 @@
 
 ## crates/humanity-ship/src/town_life/
 
+- `aside.rs` (120): MAKING WAY for a player (docs/design/crowd-simulation.md, "One town's day"). Main items: Planned, Aside.
 - `ground.rs` (317): WHERE THEY CAN WALK AND STAND: a town centre's ground as it is built, in metres from its own corner (docs/design/crowd-simulation.md, "One town's day"). Main items: Site, Way, Spot, Parts, Ground, sites, flat.
-- `mod.rs` (301): A TOWN'S PEOPLE THROUGH THE DAY (2026-12-23, docs/design/crowd-simulation.md, "One town's day"): who is on a town square at a moment, where each stands or walks and which way they face, worked out... Main items: Told, TownDay, Level, Shift, WayIn, Place, Find, Errand (+8 more).
+- `mod.rs` (306): A TOWN'S PEOPLE THROUGH THE DAY (2026-12-23, docs/design/crowd-simulation.md, "One town's day"): who is on a town square at a moment, where each stands or walks and which way they face, worked out... Main items: Told, TownDay, Level, Shift, WayIn, Place, Find, Errand (+8 more).
 - `people.rs` (108): WHO THEY ARE: one town's people, each from their number and the town's seed alone (docs/design/crowd-simulation.md, "One town's day"). Main items: Person, Folk, Complexion, within, residents, on_a_round, number, person (+1 more).
 - `plan.rs` (919): WHERE EVERYBODY IS AT A MOMENT (docs/design/crowd-simulation.md, "One town's day"; the reasons are in mod.rs): each half hour's visits to a town square, worked out whole, one after another, each ro... Main items: Rhythm, Visit, Here, Block, Town, people_at, block_of, BLOCK_S (+1 more).
 - tests: `tests.rs`
@@ -1041,7 +1042,7 @@
 - `survival_env.rs` (1092): The survival environment context, published once a frame (moved out of lib.rs 2026-09-27, when it grew the body heat inputs). Main items: ExposedAir, Whereabouts, upwind_from, outside_context, warmed_by_fires, publish_levels, publish, whereabouts (+6 more).
 - `synced_folders.rs` (801): Synced folders: the desktop's half that touches the folders on disk and the sockets (docs/design/synced-folders.md, rung 1, 2026-12-10). Main items: SyncedFolders, FolderDisk, home, ensure, pump, on_mailbox_read, screens_dm, checked_root (+3 more).
 - `talk.rs` (180): The talk card each frame (rung 3 of docs/design/embeddable-ai.md, 2026-11-12): Main items: frame.
-- `town_life.rs` (327): THE TOWN'S PEOPLE IN THE WORLD (2026-12-24, docs/design/crowd-simulation.md, "One town's day"): which town square somebody is looking at, with their own eye or through a camera whose screen they ar... Main items: Townsperson, TownLife, step.
+- `town_life.rs` (365): THE TOWN'S PEOPLE IN THE WORLD (2026-12-24, docs/design/crowd-simulation.md, "One town's day"): which town square somebody is looking at, with their own eye or through a camera whose screen they ar... Main items: Townsperson, TownLife, step.
 - `tram_look.rs` (298): WHAT A TRAM LOOKS LIKE (home-grid.md section 12.6): its car, its doors' leaves and the tunnel it runs in, as boxes and one rounded roof made from the line's own numbers (`humanity_ship::tram::Car`)... Main items: Stuff, Shape, Parts, car, leaf, tunnel, module, lamp_at (+6 more).
 - `trams.rs` (430): RIDING THE TRAM (home-grid.md section 12.6 and section 15 rung 7). Main items: Trams, Rides, on_welcome, hold, hear, tick, built_aboard, walls (+3 more).
 - `tree_card_stage.rs` (219): The tree card stage in the frame loop (BUG-301, 2026-11-14; the terrain half is `humanity_terrain::tree_card_stage`). Main items: set_floor_on, floor_on, floor_for, note, done_json, set_hull_pin, hull_rebuilds, hull_pending.

@@ -6554,8 +6554,9 @@ sweeping, watering and seeing to the lamps at three in the morning
 (`docs/design/crowd-simulation.md`, "One town's day", where the figures and their sources are). Every
 computer works out the same people at the same places from a text file, the ship's walls and the
 clock, so nothing is sent and the relay does nothing. Each person's whole visit is planned round
-everybody already planned: nobody walks through a wall or another person. They still walk through a
-player (rung 2). Near by each shows a name and what brings them, and doors open for them.
+everybody already planned: nobody walks through a wall or another person. They step round a player who
+is in their way (worked out on each computer too). Near by each shows a name and what brings them, and
+doors open for them.
 - Settings > Graphics > Townspeople: Nobody, A few, As in life, Busy (the start: three times what a
   town of this size would show, and it says so)
 - Data: `data/crowd/town_day.ron` (who comes for what at which hour, by which door, where they stop,
