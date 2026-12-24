@@ -26,6 +26,8 @@ pub(crate) mod storeys;
 pub use storeys::StoreyEditor;
 // A room's and a wall's finish (skirting, crown, trim material), in pages/construction/finishes.rs.
 mod finishes;
+// The Pool and Spout tools (docs/design/water-effects.md), in pages/construction/water.rs.
+pub(crate) mod water;
 // The words for the kinds the page shows (wall sides, lock states, utilities, ...), in
 // pages/construction/words.rs.
 mod words;
@@ -942,6 +944,10 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
             }
             if state.build.construction_structure_type.is_some() {
                 draw_held_structure_info(ui, theme, state);
+                return;
+            }
+            // The Pool or the Spout tool, held, or a pool or a spout selected.
+            if water::draw(ui, theme, state) {
                 return;
             }
             // A selected FLOOR SLAB takes the panel (increment 7): every pick of something else lets
@@ -3001,6 +3007,8 @@ fn draw_object_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ConduitNode(String),
         /// A floor slab (increment 7): index into the body's `floors`.
         Slab(usize),
+        /// A pool or a spout: index into the body's `water`.
+        Water(water::Picked),
     }
     struct Row {
         tag: &'static str,
@@ -3063,6 +3071,11 @@ fn draw_object_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             let name = [humanity_ship::storey_edits::slab_name(i, s), humanity_ship::storey_edits::storey_name(hs.storey_of_y(s.top)).to_lowercase()].join(t("common.clause_separator"));
             rows.push(Row { tag: "Floor", key: Key::Slab(i), name, pos: c, selected: state.build.construction_storeys.slab_selected == Some(i), removable: true, on: None, at: world(c, zo) });
         }
+        let pools = hs.water.pools.iter().enumerate().map(|(i, p)| (water::TAGS[0], water::Picked::Pool(i), p.at));
+        let spouts = hs.water.spouts.iter().enumerate().map(|(i, s)| (water::TAGS[1], water::Picked::Spout(i), s.at));
+        for (tag, one, pos) in pools.chain(spouts) {
+            rows.push(Row { tag, key: Key::Water(one), name: water::name(one), pos, selected: state.build.water.picked == Some(one), removable: true, on: None, at: world(pos, zo) });
+        }
     }
     if let Some(h) = state.homes.home_machines.as_ref() {
         // DIRECT instances can be removed; ARRAY-derived ones (from all_instances() but not in
@@ -3100,6 +3113,8 @@ fn draw_object_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             Key::RoadNode(id) => format!("Road:{id}"),
             Key::ConduitNode(id) => format!("Pipe:{id}"),
             Key::Slab(i) => format!("Floor:{i}"),
+            Key::Water(water::Picked::Pool(i)) => format!("{}:{i}", water::TAGS[0]),
+            Key::Water(water::Picked::Spout(i)) => format!("{}:{i}", water::TAGS[1]),
         }
     }
     // Snapshot the multi-set + locked/hidden-types so the row loop can read them without borrowing state.
@@ -3268,6 +3283,7 @@ fn draw_object_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         s.build.construction_connection_selected = None; // v0.626: a list select drops the pipe highlight
         s.build.construction_zone_selected = None; // v0.634: ... and the zone highlight
         s.build.construction_storeys.slab_selected = None; // increment 7: ... and the floor slab
+        (s.build.water.picked, s.build.water.open_at) = (None, None);
     };
     match act {
         Some(Act::Select(k)) => {
@@ -3282,6 +3298,7 @@ fn draw_object_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 Key::ConduitNode(id) => state.build.construction_conduit_node_selected = Some(id),
                 // And works on the storey it is the floor of, so it is in view.
                 Key::Slab(i) => storeys::select_slab(state, i),
+                Key::Water(one) => state.build.water.picked = Some(one),
             }
         }
         Some(Act::ToggleMulti(key)) => {
@@ -3366,6 +3383,7 @@ fn draw_object_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 }
                 // Its storey goes with it when it was that floor's last slab.
                 Key::Slab(i) => storeys::remove_slab_in_editor(state, i),
+                Key::Water(one) => water::remove(state, &[one]),
             }
         }
         None => {}
@@ -3376,6 +3394,8 @@ fn draw_object_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// are removed in DESCENDING index order so earlier removals don't shift later indices; id-keyed types
 /// (machines, road/pipe nodes) remove via the pruning helpers (so connections/edges stay consistent).
 fn group_delete(state: &mut GuiState) {
+    let of_water = water::chosen(state);
+    water::remove(state, &of_water);
     let keys: Vec<String> = state.build.construction_multi.iter().cloned().collect();
     let (mut wall_idx, mut struct_idx, mut light_idx) = (Vec::new(), Vec::new(), Vec::new());
     let (mut machine_ids, mut road_ids, mut pipe_ids) = (Vec::new(), Vec::new(), Vec::new());
@@ -3439,6 +3459,8 @@ fn group_delete(state: &mut GuiState) {
 /// height (v0.612). Walls move both corners; array-derived machines are skipped (only direct instances
 /// can move). Mirrors the per-object drag, just applied to the whole set at once.
 fn group_nudge(state: &mut GuiState, dx: f32, dz: f32) {
+    let of_water = water::chosen(state);
+    water::nudge(state, &of_water, dx, dz);
     let keys: Vec<String> = state.build.construction_multi.iter().cloned().collect();
     let mut struct_dirty = false;
     let mut mach_dirty = false;
@@ -3727,6 +3749,9 @@ fn draw_palette(ctx: &Context, theme: &Theme, state: &mut GuiState) {
             categories.insert(1.min(categories.len()), ("Lights".to_string(), lights));
         }
     }
+    if state.build.ship_structure.is_some() {
+        categories.insert(2.min(categories.len()), water::palette());
+    }
     if let Some(h) = &state.homes.home_machines {
         categories.extend(h.palette_categories());
     }
@@ -3784,9 +3809,13 @@ fn draw_palette(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                             ui.separator();
                             for (cat, items) in &categories {
                                 let selected = cat == &state.build.construction_palette_category;
-                                // The Lights category is this page's own (its name is also its id);
-                                // every other category's id comes from the data, its words by key.
-                                let cat_words = if cat == "Lights" { t("construction.page.palette_lights").to_string() } else { crate::gui::names::kind(cat) };
+                                // The Lights and the pools' categories are this page's own (a name that is
+                                // also an id); every other category's id comes from the data, its words by key.
+                                let cat_words = match cat.as_str() {
+                                    "Lights" => t("construction.page.palette_lights").to_string(),
+                                    water::CATEGORY => t("construction.water.category").to_string(),
+                                    _ => crate::gui::names::kind(cat),
+                                };
                                 let txt = RichText::new(humanity_core::i18n::aside(&cat_words, items.len()))
                                     .color(if selected { theme.text_on_accent() } else { theme.text_secondary() });
                                 if ui.selectable_label(selected, txt).hint("construction.page.palette_tab_hint").clicked() {
@@ -3833,6 +3862,7 @@ fn draw_palette(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                             // section placed on its own would stop nobody.
                             let is_guard_tool = is_structure && id == humanity_ship::storey_edits::GUARD_TYPE;
                             let is_lights = state.build.construction_palette_category == "Lights";
+                            let is_water = state.build.construction_palette_category == water::CATEGORY;
                             let held = if is_wall_tool || is_guard_tool {
                                 // The drawing tool draws floors instead while the slab tool is on.
                                 state.build.construction_wall_mode
@@ -3842,6 +3872,8 @@ fn draw_palette(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                                 state.build.construction_structure_type.as_deref() == Some(id.as_str())
                             } else if is_lights {
                                 state.build.construction_place_light.as_deref() == Some(id.as_str())
+                            } else if is_water {
+                                water::holds_tool(state, id)
                             } else {
                                 state.build.construction_place_type.as_deref() == Some(id.as_str())
                             };
@@ -3864,7 +3896,12 @@ fn draw_palette(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                             {
                                 // Toggle: click the held item to cancel; click another to switch.
                                 // Selecting any one tool clears the others (can't hold two at once).
-                                if is_wall_tool || is_guard_tool {
+                                if !is_water {
+                                    state.build.water.tool = None;
+                                }
+                                if is_water {
+                                    water::hold(state, id);
+                                } else if is_wall_tool || is_guard_tool {
                                     state.build.construction_wall_mode = !held;
                                     state.build.construction_wall_guard = !held && is_guard_tool;
                                     state.build.construction_wall_start = None;

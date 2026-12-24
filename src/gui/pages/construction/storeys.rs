@@ -549,6 +549,7 @@ pub(crate) fn set_slab_tool(g: &mut GuiState, draw: Option<SlabDraw>) {
         g.build.construction_place_light = None;
         g.build.construction_structure_type = None;
         g.build.construction_place_conduit_node = false;
+        g.build.water.tool = None;
     }
 }
 

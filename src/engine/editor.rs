@@ -1610,6 +1610,12 @@ pub(crate) fn apply_object_drag(state: &mut EngineState) {
         crate::engine::screens::edit::apply_drag(state, g);
         return;
     }
+    // So do a pool's water and a spout's ends.
+    if let ObjectGrab::Water(held) = grab {
+        (state.construction_snap_x, state.construction_snap_z) = (None, None);
+        crate::engine::water_tools::apply_drag(state, held);
+        return;
+    }
     // On the plan of the storey being edited (increment 7).
     let Some(StoreyFloorHit { x: hx, y: hy, z: hz, .. }) = cursor_storey_hit(state) else {
         return;
@@ -1748,7 +1754,7 @@ pub(crate) fn apply_object_drag(state: &mut EngineState) {
         }
         // Handled by the early match above (own projection math); unreachable here, kept
         // only so this match stays exhaustive.
-        ObjectGrab::CorridorMouth(_) | ObjectGrab::LightAim { .. } | ObjectGrab::Screen(_) => {}
+        ObjectGrab::CorridorMouth(_) | ObjectGrab::LightAim { .. } | ObjectGrab::Screen(_) | ObjectGrab::Water(_) => {}
     }
 }
 
@@ -2073,6 +2079,7 @@ pub(crate) fn toggle_build_editor(state: &mut EngineState) {
     // the wrong context. (v0.531)
     state.gui_state.build.construction_place_type = None;
     state.gui_state.build.construction_place_light = None; // v0.784
+    state.gui_state.build.water = Default::default(); // the Pool and Spout tools
     state.gui_state.build.construction_place_conduit_node = false; // v0.629
     state.gui_state.build.construction_storeys.draw = None; // and the floor-slab tool (increment 7)
     state.gui_state.build.construction_storeys.draw_start = None;

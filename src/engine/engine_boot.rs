@@ -492,6 +492,8 @@ impl EngineState {
             air: Default::default(),
             lightning: Default::default(),
             water_sound: Default::default(),
+            home_waters: Default::default(),
+            water_tools: Default::default(),
             klaxon_s: 0.0,
             hit_feel: Default::default(),
             pending_hit_sfx: Vec::new(),

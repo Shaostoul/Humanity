@@ -286,6 +286,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
                 state.construction_object_grab.as_ref(),
                 state.gui_state.build.construction_machine_selected.as_deref(),
             );
+            crate::engine::water_tools::labels(ctx, state);
             crate::gui::pages::screen_settings::draw(ctx, &state.theme, &mut state.gui_state);
         }
 

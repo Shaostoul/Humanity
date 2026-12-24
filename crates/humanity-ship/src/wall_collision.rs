@@ -327,6 +327,8 @@ fn segments_impl(home: &HomeStructure, shell_cuts: &[ShellCut], sight: bool) -> 
     // piece, a train platform, a road or a deck was walked through), and the POSTS of every FRAME
     // (an elevator, a teleporter; 2026-10-22: a frame was hollow to the walk, posts and all).
     if !sight {
+        // The rims of the round pools a person put down (home_water.rs).
+        segs.extend(home.water.rim_walls());
         for ps in &home.structures {
             let Some(ty) = structure::structure_type(&ps.type_id) else { continue };
             match ty.kind {

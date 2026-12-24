@@ -346,7 +346,8 @@ pub(crate) fn run(state: &mut EngineState) {
     // rebuild blocks below consume the flags. Coalesces a drag into one undo step.
     {
         let edited = state.gui_state.build.construction_structure_dirty
-            || state.gui_state.build.construction_machines_dirty;
+            || state.gui_state.build.construction_machines_dirty
+            || std::mem::take(&mut state.gui_state.build.water.edited);
         construction_history_tick(state, edited);
         // Arm the autosave (v0.791): any structure/machine edit means there
         // is unsaved ship state. The 60 s autosave + window-close flush

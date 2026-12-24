@@ -1330,6 +1330,8 @@ impl HomeStructure {
         out.structures.retain(|p| p.pos.1 < cut - STOREY_EPS);
         out.lights.retain(|l| l.pos.1 < cut - STOREY_EPS);
         out.zones.retain(|z| z.origin.1 < cut - STOREY_EPS);
+        out.water.pools.retain(|p| p.at.1 < cut - STOREY_EPS);
+        out.water.spouts.retain(|s| s.at.1 < cut - STOREY_EPS);
         Some(out)
     }
 
@@ -1797,6 +1799,12 @@ impl HomeStructure {
         }
         if !tie_geo.0.is_empty() {
             material_walls.push((tie_geo.0, tie_geo.1, Self::material_color(3))); // oak ties
+        }
+
+        // The rims of the round pools, concrete as the town square's.
+        let rims = self.water.rims();
+        if !rims.1.is_empty() {
+            material_walls.push((rims.0, rims.1, Self::material_color(2)));
         }
 
         // ZONE INTERIOR POPULATION (v0.638, superstructure M2c -- the operator's "so the mothership

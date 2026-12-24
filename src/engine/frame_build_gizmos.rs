@@ -427,6 +427,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         }
     }
 
+    // The home's pools and spouts, with the marks made above.
+    crate::engine::water_tools::draw(state, f);
+
     // CORRIDOR DOOR-MOUTH handles (v0.790, operator: "I don't see any widgets/gizmos
     // on the door to actually move the door"): an accent diamond floats over EACH
     // mouth of every corridor that resolves; grab one to slide the corridor along

@@ -87,6 +87,7 @@ pub mod deferred_build;
 /// per-view pass ids and the VRAM walk, publishing into the core's `humanity_core::frame_costs` store
 /// (the two were `renderer::frame_costs` until the crate split's rung 0).
 pub mod gpu_costs;
+pub mod ground_look;
 pub mod ground_textures;
 pub mod hologram;
 /// The megashader's shared 2D lattice value noise and its CPU twin (BUG-103: corners hashed from

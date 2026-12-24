@@ -53,6 +53,7 @@ pub(crate) fn button(state: &mut EngineState, button: winit::event::MouseButton,
         let locked = &state.gui_state.build.construction_locked_types;
         let hidden = &state.gui_state.build.construction_hidden_types;
         let blocked = |t: &str| locked.contains(t) || hidden.contains(t);
+        let blocked_water = [blocked("Pool"), blocked("Spout")];
         let (lock_wall, lock_struct, lock_machine, lock_light, lock_road, lock_pipe, hide_zone) = (
             blocked("Wall"),
             blocked("Struct"),
@@ -68,6 +69,7 @@ pub(crate) fn button(state: &mut EngineState, button: winit::event::MouseButton,
             // GUI clicks (egui_consumed) never reach here, so the right-panel Remove is safe.
             state.gui_state.build.construction_connection_selected = None;
             state.gui_state.build.construction_zone_selected = None;
+            (state.gui_state.build.water.picked, state.gui_state.build.water.open_at) = (None, None);
             // Wall-drawing mode owns the click first (v0.534): drop a corner node.
             // Else holding a palette item -> drop it; else grab a room.
             if state.gui_state.build.construction_place_conduit_node {
@@ -92,6 +94,9 @@ pub(crate) fn button(state: &mut EngineState, button: winit::event::MouseButton,
             } else if state.gui_state.build.construction_structure_type.is_some() {
                 // Holding a STRUCTURAL piece (v0.583) -> drop it on the floor.
                 try_place_structure(state);
+            } else if state.gui_state.build.water.tool.is_some() {
+                // The Pool or the Spout tool: down where the cursor meets something.
+                crate::engine::water_tools::try_place(state);
             } else if state.gui_state.build.ship_structure.is_some() && try_grab_opening_resize(state) {
                 // Grabbed an opening RESIZE handle (v0.578): the per-frame drag resizes
                 // the door/window (width via left/right, height via top/bottom).
@@ -106,6 +111,8 @@ pub(crate) fn button(state: &mut EngineState, button: winit::event::MouseButton,
                 // spawn right there when you leave build mode.
             } else if (!lock_road || !lock_pipe) && try_pick_node(state) {
                 // Clicked a ROAD / CONDUIT node orb (v0.599): select + drag it.
+            } else if state.gui_state.build.ship_structure.is_some() && crate::engine::water_tools::try_pick(state, blocked_water) {
+                // A handle of a pool or a spout: select it, and drag that end or the water's height.
             } else if !lock_light && state.gui_state.build.ship_structure.is_some() && try_pick_strip_point(state) {
                 // Grabbed a STRIP control-point handle (v0.790): drag steers that
                 // path point across the floor. Before try_pick_light so the small
@@ -222,6 +229,7 @@ pub(crate) fn button(state: &mut EngineState, button: winit::event::MouseButton,
             || state.gui_state.build.construction_structure_type.is_some()
             || state.gui_state.build.construction_place_light.is_some()
             || state.gui_state.build.construction_place_conduit_node
+            || state.gui_state.build.water.tool.is_some()
             || state.gui_state.build.construction_wall_mode)
     {
         // Right-click cancels the held placement item / structure / light /
@@ -231,6 +239,7 @@ pub(crate) fn button(state: &mut EngineState, button: winit::event::MouseButton,
         state.gui_state.build.construction_structure_type = None;
         state.gui_state.build.construction_place_light = None;
         state.gui_state.build.construction_place_conduit_node = false;
+        state.gui_state.build.water.tool = None;
         state.gui_state.build.construction_wall_mode = false;
         state.gui_state.build.construction_wall_start = None;
     } else if !egui_consumed && state.gui_state.shell.active_page == GuiPage::None {

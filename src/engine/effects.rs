@@ -24,7 +24,7 @@ use serde::Deserialize;
 use crate::engine::state::EngineState;
 use crate::renderer::effect_player::{EffectPlayer, Place, PlayId, DIR};
 use crate::renderer::flash_guard;
-use crate::renderer::moving_water::{flight::Fall, Fountain};
+use crate::renderer::moving_water::{flight::Fall, Fountain, Source};
 use crate::renderer::particles::{Frames, Space};
 use crate::renderer::player_suns::{self, SunKinds};
 
@@ -299,10 +299,12 @@ pub(crate) fn hand_over_water(state: &mut EngineState) {
         let turning = if w.space == Space::Ground { None } else { crate::engine::zone_view::turning(state, w.into.w_axis.truncate(), aboard) };
         // Its own way of seeing the ring's turn: how it stands is taken out of it.
         let turn = turning.map_or(Vec3::ZERO, |t| Quat::from_mat4(&w.into).inverse() * t);
-        Fountain { id: w.id, setup: w.fountain, size: w.size, runs: w.runs, into: w.into, fall: Fall { turn, pull: if w.space == Space::Ground { planet } else { aboard } } }
+        Fountain { id: w.id, source: Source::Named(w.fountain), size: w.size, runs: w.runs, into: w.into, fall: Fall { turn, pull: if w.space == Space::Ground { planet } else { aboard } } }
     });
-    let now = now.collect();
+    let mut now: Vec<Fountain> = now.collect();
     let dt = state.clock.dt;
+    crate::engine::home_water::frame(state, dt);
+    now.extend(crate::engine::home_water::fountains(state, state.gui_state.prefs.settings.reduce_motion));
     let water = &mut gpu!(state).renderer.moving_water;
     (water.now, water.dt, water.share, water.cell_m) = (now, dt, level.water, level.water_cell_m);
 }

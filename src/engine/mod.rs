@@ -113,7 +113,9 @@ pub mod marks;
 pub(crate) mod tread;
 pub mod air;
 pub mod lightning;
+pub(crate) mod home_water;
 pub(crate) mod water_sound;
+pub(crate) mod water_tools;
 pub mod home_meshes;
 /// The home's reuses and the reuse switch (2026-11-13): when the home, its garden and its stock
 /// piles are built again with the switch off, as pure functions the tests run without a world.

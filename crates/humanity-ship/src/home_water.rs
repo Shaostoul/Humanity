@@ -9,7 +9,11 @@
 //! That is a pool whose water stands 40 cm high and a jet in it that goes up 1.2 m. Where the pool ends is not in the
 //! file: it is whatever stops the water there now (renderer/moving_water/basin.rs), so a rim that is moved takes the pool with it.
 
+use glam::Vec3;
+use humanity_core::vertex::Vertex;
 use serde::{Deserialize, Serialize};
+
+use crate::wall_collision::{SegmentKind, WallSegment};
 
 /// A place in the home's own metres: across, up, along.
 type At = (f32, f32, f32);
@@ -18,6 +22,13 @@ type At = (f32, f32, f32);
 pub const REACHES_M: (f32, f32) = (0.02, 30.0);
 /// The narrowest and the widest one, metres.
 pub const WIDE_M: (f32, f32) = (0.002, 0.2);
+
+/// A round pool's own rim: how high it stands over the floor and how wide its stone is, metres. As the town square's.
+pub const RIM_M: (f32, f32) = (0.45, 0.35);
+/// How wide a round pool can be, metres from side to side of its water.
+pub const ROUND_M: (f32, f32) = (0.4, 12.0);
+/// How many straight pieces go round it.
+const PIECES: usize = 48;
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -91,7 +102,64 @@ impl PlacedSpout {
     }
 }
 
+impl PlacedPool {
+    /// A round pool's rim from its water's side to its outside: how far from the middle each is.
+    fn rim(&self) -> Option<(f32, f32)> {
+        self.round_m.map(|w| 0.5 * w.clamp(ROUND_M.0, ROUND_M.1)).map(|r| (r, r + RIM_M.1))
+    }
+}
+
+/// The corner `k` of a ring `r` wide, seen from its middle.
+fn round_corner(k: usize, r: f32, pieces: usize) -> Vec3 {
+    let (s, c) = humanity_core::det_math::sin_cos(k as f32 / pieces as f32 * std::f32::consts::TAU);
+    Vec3::new(r * c, 0.0, r * s)
+}
+
 impl HomeWater {
+    /// The stone of the round pools: the floor in them, the rim's two sides and its top.
+    pub fn rims(&self) -> (Vec<Vertex>, Vec<u32>) {
+        let (mut v, mut i) = (Vec::new(), Vec::new());
+        let mut face = |corners: [Vec3; 4], out: Vec3, uv: [[f32; 2]; 4]| {
+            let from = v.len() as u32;
+            v.extend(corners.iter().zip(uv).map(|(p, uv)| Vertex { position: p.to_array(), normal: out.to_array(), uv }));
+            // Its front is where it faces, whichever way its corners go round.
+            let turns = (corners[1] - corners[0]).cross(corners[2] - corners[0]).dot(out) > 0.0;
+            i.extend(if turns { [0, 1, 2, 0, 2, 3] } else { [0, 2, 1, 0, 3, 2] }.map(|k| from + k));
+        };
+        for (p, (inner, outer)) in self.pools.iter().filter_map(|p| Some((p, p.rim()?))) {
+            let at = Vec3::from(p.at);
+            let (low, high) = (Vec3::Y * 0.012, Vec3::Y * RIM_M.0);
+            for k in 0..PIECES {
+                let on = |r: f32, k: usize| at + round_corner(k, r, PIECES);
+                let (a, b, c, d) = (on(inner, k), on(inner, k + 1), on(outer, k + 1), on(outer, k));
+                let mid = (round_corner(k, 1.0, PIECES) + round_corner(k + 1, 1.0, PIECES)).normalize();
+                let plan = |p: Vec3| [p.x, p.z];
+                let (w, h) = (a.distance(b) * k as f32, RIM_M.0);
+                let along = |l: f32| [[w, 0.0], [w + l, 0.0], [w + l, h], [w, h]];
+                face([a + high, b + high, c + high, d + high], Vec3::Y, [a, b, c, d].map(plan));
+                face([a, b, b + high, a + high], -mid, along(a.distance(b)));
+                face([d, c, c + high, d + high], mid, along(c.distance(d)));
+                face([at + low, a + low, b + low, at + low], Vec3::Y, [at, a, b, at].map(plan));
+            }
+        }
+        (v, i)
+    }
+
+    /// The round pools' rims as steps: they stop a walk, a jump goes over them, and they hold the water.
+    pub fn rim_walls(&self) -> Vec<WallSegment> {
+        let around = |(p, (inner, outer)): (&PlacedPool, (f32, f32))| {
+            let at = Vec3::from(p.at);
+            let half_thickness = 0.5 * (outer - inner);
+            // Straight pieces, none of them over the water.
+            let r = (inner + half_thickness) / humanity_core::det_math::cos(std::f32::consts::PI / 16.0);
+            (0..16).map(move |k| {
+                let [a, b] = [k, k + 1].map(|k| at + round_corner(k, r, 16));
+                WallSegment { a: (a.x, a.z), b: (b.x, b.z), half_thickness, y0: at.y, y1: at.y + RIM_M.0, kind: SegmentKind::Step }
+            })
+        };
+        self.pools.iter().filter_map(|p| Some((p, p.rim()?))).flat_map(around).collect()
+    }
+
     pub fn is_empty(&self) -> bool {
         self.pools.is_empty() && self.spouts.is_empty()
     }
@@ -158,6 +226,31 @@ mod tests {
         assert_eq!((w.spouts[1].wide_m, w.spouts[1].on), (0.02, true), "the one on its own is left alone");
         w.join(1, 2);
         assert_eq!(w.spouts[1].set, 1);
+    }
+
+    /// A round pool's rim is shut all round and faces outwards, its floor lies in it, and only a pool that asks for one has it.
+    #[test]
+    fn a_round_pool_has_a_rim() {
+        let pool = |round_m| PlacedPool { at: (5.0, 0.1, 6.0), level: 0.4, round_m };
+        let w = HomeWater { pools: vec![pool(None), pool(Some(2.0))], spouts: vec![] };
+        let (v, i) = w.rims();
+        let at = |k: u32| Vec3::from(v[k as usize].position) - Vec3::new(5.0, 0.1, 6.0);
+        let (mut top, mut floor) = (0.0, 0.0);
+        for t in i.chunks_exact(3) {
+            let (a, b, c) = (at(t[0]), at(t[1]), at(t[2]));
+            let n = (b - a).cross(c - a);
+            let faces = Vec3::from(v[t[0] as usize].normal);
+            assert!(n.length() < 1.0e-9 || n.normalize().dot(faces) > 0.99, "a face is seen from its back");
+            if faces.y > 0.5 {
+                *if a.y > 0.2 { &mut top } else { &mut floor } += 0.5 * n.length();
+            }
+        }
+        let ring = |r: f32| std::f32::consts::PI * r * r;
+        assert!((top / (ring(1.35) - ring(1.0)) - 1.0).abs() < 0.01, "the rim's top is {top} m2");
+        assert!((floor / ring(1.0) - 1.0).abs() < 0.01, "its floor is {floor} m2");
+        let walls = w.rim_walls();
+        assert_eq!(walls.len(), 16);
+        assert!(walls.iter().all(|s| s.y0 == 0.1 && (s.y1 - 0.55).abs() < 1.0e-6 && s.half_thickness == 0.175));
     }
 
     /// What a person writes by hand reads, and a home without water has no line about it.

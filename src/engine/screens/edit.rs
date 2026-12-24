@@ -304,7 +304,7 @@ pub fn write_drag(home: &mut humanity_ship::machines::MachineHome, grab: &Screen
 }
 
 /// Project a world point to egui points (the same projection the HUD's labels use).
-fn project(world: Vec3, view_proj: Mat4, screen: egui::Rect) -> Option<egui::Pos2> {
+pub(crate) fn project(world: Vec3, view_proj: Mat4, screen: egui::Rect) -> Option<egui::Pos2> {
     let clip = view_proj * world.extend(1.0);
     if clip.w <= 1.0e-4 {
         return None;
