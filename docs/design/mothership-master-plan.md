@@ -1346,7 +1346,7 @@ backup scrubbers, water recyclers and stored seed then have to grow with the peo
 until new beds bear, so the ship could take in about 90,000 tomorrow and keep them.
 
 **Where someone lives when every home is taken** is the barracks: 144 bunks for good and 676 more places in an emergency
-([home-grid.md 11.6](home-grid.md)). None stands yet.
+([home-grid.md 11.7](home-grid.md)), under each town centre, beside the visitors' hangar. None stands yet.
 
 ## 2. Where the pieces disagree, and how this plan settles them
 
@@ -4002,7 +4002,7 @@ changes is the physics:
 | Weight | the ring's 1 g: craft stand on their gear and are towed or taxied; the underside's 13 m sets the tallest craft | none: craft float, held by clamps, and height is free |
 | Air | inside the hull, at the ring's own air, so craft leave through a lock | may be open to space: craft berth in vacuum, people board through docking tubes, and only a maintenance bay holds air |
 | The way out | down through a lock in the underside's floor, the outer hull: the craft drops out at the rim's speed (151 m/s on the steel ship) as a load leaves a bomb bay | straight out of an open door, at a walking pace |
-| Coming back | matching the rim's speed, then climbing up into the lock against the ring's 1 g, as a jet that lands vertically rises into a hangar above it, onto a cradle that takes its weight | matching the structure's own motion and drifting in, as a ship docks at a space station today |
+| Coming back | for a small craft, matching the rim's speed and coasting up to an arm that catches it (below); for any other, matching the rim's speed, then climbing up into the lock against the ring's 1 g, as a jet that lands vertically rises into a hangar above it, onto a cradle that takes its weight | matching the structure's own motion and drifting in, as a ship docks at a space station today |
 | What it suits | the homes' own craft, near the people who fly them | big craft, cargo, the yard's haulers, the fleet's visitors |
 
 **One craft or many:**
@@ -4036,9 +4036,24 @@ changes is the physics:
 **On still structures:**
 - **The disc's docks** (3.22.5) are the many-craft kind: open berths on the disc's face and rim, a
   maintenance bay that holds air, and docking tubes. With one disc a train (1.18) every large craft
-  and every visitor comes here.
+  comes here, and every visitor whose craft the arm below cannot catch.
 - **A single still berth** with its own door suits a hub station between rings, which already carries
   docking collars (3.18.8).
+
+**The visitors' hangar and its arm** (2026-12-23; the operator: "We could also make that area a visitor hangar area underneath."
+The plan is [home-grid.md 11.8](home-grid.md), the sums [2026-12-23-two-town-centres](../reference/research/2026-12-23-two-town-centres/README.md)):
+- **Under each town centre**, four berths for craft up to about 19 x 13.6 m, with a lock of their own.
+- **The catch.** A craft flies past on a straight line that just touches a circle 8 m under the hull, at that circle's speed, 152 m/s.
+  Seen from the ring it rises like a ball thrown up, is 5 m below one second before, and stands still at the top, where an arm
+  takes it. The airships Akron and Macon took their aeroplanes aboard this way. The ship flies the last seconds: the arm
+  moves 1.5 m in a hundredth of a second, and the craft must pitch 3.75 degrees a second to stay level with the hull. The two rings turn opposite
+  ways, so an approach is cleared for one ring by name.
+- **Why this and not hovering:** the match costs 4.7% of the craft's weight in storable propellant; hovering under the lock costs
+  9.1% more for each half minute. A craft that is not caught falls away from the ship; stopping
+  and matching again costs 9%, so one without that to spare goes to the disc.
+- **The lock** is 17.4 x 21.2 m and 12 m high. Its hatch's two halves lift inward and stand up along the sides. The opening cuts 15.6 m of
+  the hull's hoops, which have to be led round it, as at every lock in the hull; the ring frame's sums do not count that yet.
+- **Why not the disc for all:** by the disc a visitor reaches the square in about 29 minutes, by the arm in about 11.
 
 **Data** (each kind a file, so a modder adds one in Notepad):
 

@@ -382,7 +382,7 @@
 ## crates/humanity-ship/src/
 
 - `assembly.rs` (574): Turning a drawn line into a real wall. Main items: Section, SectionTuple, MemberSpec, SequenceStep, FastenerSpec, SheathingSpec, Assembly, Opening (+7 more).
-- `barracks.rs` (83): THE BARRACKS (docs/design/home-grid.md section 11.6, 2026-12-23): how many people live there for good when every home is taken, and how many more it takes in an emergency. Main items: Barracks, BARRACKS_FILE.
+- `barracks.rs` (83): THE BARRACKS (docs/design/home-grid.md section 11.7, 2026-12-23): how many people live there for good when every home is taken, and how many more it takes in an emergency. Main items: Barracks, BARRACKS_FILE.
 - `build_frames.rs` (262): BUILD FRAMES (increment 5 of docs/design/ship-homes-and-logistics.md, "building only on your own plot", 2026-10-05): the places a piece built in the shared world is kept in, and the one rule for wh... Main items: FrameKind, BuildFrame, BuildFrames, box_holds, parse_frame_id, plot_frame_id, zone_frame_id, PLOT_PREFIX (+5 more).
 - `conduits.rs` (348): Procedural CONDUIT ROUTING (v0.535): the realistic routed pipes/cords the operator asked for -- "the straight lines that pass through everything for the pipes is wrong. Main items: ConduitKind, ConduitFitting, FittingKind, ConduitRoute, route_conduit, add_slab_passthroughs.
 - `door_panels.rs` (701): Door/window PANEL PLACEMENT (v0.537): the static, world-space geometry of the panel that fills each opening cut into a wall. Main items: ResolvedLock, PanelPlacement, Glazed, LeafPiece, ship_panel_placements, neighbour_panel_placements, feet_reach_door, door_actor_distance (+6 more).

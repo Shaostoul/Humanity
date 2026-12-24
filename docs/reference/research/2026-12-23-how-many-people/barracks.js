@@ -48,7 +48,7 @@ function wing(name, X) {
     box(level, 'counter', X(3.6), X(9), S + 0.15, S + 0.8, 0, 0.92); box(level, 'counter', X(4.6), X(8.6), S + 2.0, S + 2.9, 0, 0.92);   // the studio's own kitchen
     for (const z of [S + 5.4, S + 8.2, S + 11]) table(level, X, 8, z);
     for (const [a0, a1, z0, z1] of [[4.6, 5.5, 14.4, 17.4], [10.5, 11.4, 14.4, 17.4], [6.6, 9.4, 18.3, 19.2]]) { box(level, 'sofa', X(a0), X(a1), S + z0, S + z1, 0, 0.45); }
-    box(level, 'desk', X(7), X(9), S + 15.2, S + 16.6, 0.3, 0.4); box(level, 'shelf', X(6), X(10), S + 19.5, S + 20, 0, 1.6);
+    box(level, 'desk', X(7), X(9), S + 15.2, S + 16.6, 0.3, 0.4); box(level, 'shelf', X(6), X(10), S + 19.5, S + 20, 0, BELOW ? 0.8 : 1.6);   // low where the wide window behind it shows space
     // ---- the washing room, 36 people: 4 toilets, 5 showers, 5 basins, one of each for a wheelchair ----
     const W = Z.wash; room(level, 'Washing', X(0), X(9.5), W, S, '4 toilets, 5 showers, 5 basins');
     wall(level, X, 0, W, DEEP, W, 0.12, [[9.65, 11.05, 'open'], [13.45, 15.65, 'open']]); wall(level, X, 0, S, DEEP, S, 0.12, [[9.65, 11.05, 'door']]);
@@ -101,14 +101,14 @@ const [W0, W1, E0, E1] = BELOW ? [21.9, 26.1, 29.6, 33.8] : [22, 31, 37, 46];   
 for (let i = 0; i < 12; i++) if (i !== 9) beds.push([E0, E1, 4.6 + i * 2, 5.8 + i * 2]);
 for (let i = 0; i < 9; i++) beds.push([W0, W1, 4.6 + i * 2, 5.8 + i * 2]);
 const house = { x0: 22, x1: 46, z0: 42, z1: 54, h: 4.5 }, inside = [];
-for (let i = 0; i < 6; i++) for (const [a, b] of BELOW ? [[W0, W1], [E0, E1]] : [[22.8, 32.6], [35.4, 45.2]]) inside.push([a, b, 42.7 + i * 1.9, 43.9 + i * 1.9]);
+for (let i = 0; i < 6; i++) for (const [a, b] of BELOW ? [[W0, W1], [E0, E1]] : [[22.8, 32.6], [35.4, 45.2]]) { const z = BELOW && i === 0 && a === W0 ? 26.9 : 42.7 + i * 1.9; inside.push([a, b, z, z + 1.2]); }
 for (const b of [...beds, ...inside]) { box(G, 'soil', ...b, 0, 0.45); box(G, 'crop', b[0] + 0.1, b[1] - 0.1, b[2] + 0.1, b[3] - 0.1, 0.45, 0.6 + 0.12 * ((b[2] * 7 + b[0]) % 4)); }
 if (!BELOW) room(G, 'Greenhouse', house.x0, house.x1, house.z0, house.z1);
 for (const [x, z, r] of BELOW ? [[30, 32, 1.5], [33.7, 32.4, 1.4], [30, 40, 1.4], [33.7, 39.6, 1.5]] : [[44, 31.5, 1.9], [44, 37.5, 2.1], [38.4, 33.5, 1.8], [38.4, 39.2, 1.6], [22, 28.5, 1.7], [21.8, 37.6, 1.8], [2, 8, 1.4], [2, 18, 1.5], [2, 33, 1.4], [2, 45, 1.5], [66, 8, 1.4], [66, 17, 1.5], [66, 33, 1.4], [66, 45, 1.5]]) trees.push([x, z, r]);
 for (const z of [34.4, 37.6]) table(G, (a) => a, BELOW ? 31.8 : 41.2, z, 0.9);
 const columns = BELOW ? [] : [[34, 3], [34, 30.5]];                                 // the narrow roof's, 1.6 m across; with today's roof, two trees
 // The way down: the central station's own two lifts and stair, 3.2 x 13.3 m (data/ship/shared_places.ron).
-const down = BELOW ? { x0: 22.6, x1: 25.8, z0: 26.6, z1: 39.9 } :   // it comes up in the mall's service yard
+const down = BELOW ? { x0: 22.6, x1: 25.8, z0: 29.6, z1: 42.9 } :   // it comes up in the mall's service yard, between the market's two goods doors
   { x0: 24.6, x1: 27.8, z0: 26.6, z1: 39.9 }; room(G, BELOW ? 'Up' : 'Down', down.x0, down.x1, down.z0, down.z1);
 box(G, 'wall', down.x0, down.x1, down.z0, down.z1, 0, 3); box(G, 'glass', down.x1, down.x1 + 0.05, down.z0 + 1, down.z1 - 1, 0.1, 2.4);
 

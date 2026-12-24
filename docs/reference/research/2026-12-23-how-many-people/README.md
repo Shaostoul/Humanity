@@ -34,7 +34,7 @@ days the mining law asks. Higher figures need yields that nobody has had over th
 | | One barracks |
 |---|---|
 | Bunks for good | **144**, in four studios of 36 |
-| More in an emergency | **676**: 176 on its own floors, 500 in a hangar under or beside it |
+| More in an emergency | **676**: 176 on its own floors, 500 in the hangar beside it |
 | Barracks the crops can feed today | 50 on the ship, 7,200 bunks |
 
 None stands yet, so the file says `standing: 0` and nobody is offered a bunk that is not there.
@@ -81,8 +81,9 @@ A plot is 1,870 m2, and 80% of it dug leaves 374 m2 for the house, paths and wat
 
 ## The barracks
 
-The design is in [home-grid.md section 11.6](../../../design/home-grid.md), in two places: on the street, or below it in a
-hangar with screens for windows. Both hold 144. Against the rules read for it:
+The design is in [home-grid.md section 11.7](../../../design/home-grid.md). It goes below the street, in a hangar with screens for
+windows, one under each town centre ([the level around it](../2026-12-23-two-town-centres/README.md)). A version on the street was
+drawn too. Both hold 144. Against the rules read for it:
 
 | | Here | Asked |
 |---|---|---|

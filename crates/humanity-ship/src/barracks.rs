@@ -1,4 +1,4 @@
-//! THE BARRACKS (docs/design/home-grid.md section 11.6, 2026-12-23): how many people live there for good when every
+//! THE BARRACKS (docs/design/home-grid.md section 11.7, 2026-12-23): how many people live there for good when every
 //! home is taken, and how many more it takes in an emergency. data/ship/barracks.ron, read by the app and the server alike,
 //! so what the server hands out and what a page says are one number.
 //!

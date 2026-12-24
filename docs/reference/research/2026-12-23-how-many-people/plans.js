@@ -6,7 +6,7 @@ const FILL = { wall: '#3a3f47', glass: '#8fc1d6', screen: '#b08a5a', bed: '#6f97
 const ROOM = { Studio: '#f3e6d2', Washing: '#dbeaee', Welcome: '#efe7d8', Landing: '#efe7d8', Terrace: '#ebe8e0', Kitchen: '#eceae4', 'Mess hall': '#f1e2cd', Workshop: '#e6e5e1', Lounge: '#f0ddd6', 'Sick room': '#e1ece6', 'Quiet room': '#dfe3ee', Passage: '#efe7d8', Lift: '#e4e4e4', Stair: '#eeece6', 'The garden': '#e3efd4', Greenhouse: '#d9ecdf', Down: '#d0d3d8', Up: '#d0d3d8' };
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'), n2 = (v) => +v.toFixed(2);
 function sheet(w, h, title, sub) {
-  const o = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" font-family="Segoe UI, Arial, sans-serif">`, `<rect width="${w}" height="${h}" fill="${BACK}"/>`];
+  const o = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" font-family="Arial, Segoe UI, sans-serif">`, `<rect width="${w}" height="${h}" fill="${BACK}"/>`];
   const s = {
     rect: (x, y, a, b, fill, stroke = 'none', sw = 1, op = 1) => o.push(`<rect x="${n2(x)}" y="${n2(y)}" width="${n2(a)}" height="${n2(b)}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" fill-opacity="${op}"/>`),
     line: (a, b, c, d, stroke = SOFT, sw = 1, dash = '') => o.push(`<line x1="${n2(a)}" y1="${n2(b)}" x2="${n2(c)}" y2="${n2(d)}" stroke="${stroke}" stroke-width="${sw}"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`),
@@ -21,7 +21,7 @@ function sheet(w, h, title, sub) {
 }
 const bar = (s, x, y, k, m) => { s.rect(x, y, m * k, 5, INK); s.text(x + m * k / 2, y + 20, `${m} m`, 13); };
 // One storey of the place: x to the right, away from Main Street upward.
-function storey(s, level, X0, Y0, k, big) {
+function storey(s, level, X0, Y0, k, big, words = true) {
   const x = (v) => X0 + v * k, y = (v) => Y0 + (55 - v) * k;
   const R = (a, b, c, d, f, st, sw) => s.rect(x(a), y(d), (b - a) * k, (d - c) * k, f, st, sw);
   B.BELOW ? (R(4, 51.7, 0, 55, '#f2efe8', LINE), R(51.7, 59, 0, 55, '#dcdcda')) : R(0, 68, 0, 55, level === 'ground' ? '#eef3e4' : '#f3f3f0', LINE);
@@ -36,14 +36,17 @@ function storey(s, level, X0, Y0, k, big) {
     for (const [a, b] of B.columns) s.circle(x(a), y(b), 0.8 * k, '#4b3f35');
     R(B.down.x0, B.down.x1, B.down.z0, B.down.z1, '#b9bec6', INK, 1);
   }
+  if (!words) return { x, y };
   const t = big ? 15 : 12, L = (a, b, w, note) => s.label(x(a), y(b), w, t, note);
   for (const [cx, seat] of [[12, 1], [C2, -1]]) { L(cx, 43.7, 'Studio', '36 people'); L(cx + seat * 3.4, 28.6, 'Washing'); L(cx, 23.2, level === 'ground' ? 'Welcome' : 'Landing'); }
   if (level === 'ground') { L(12, 14.6, 'Mess hall', '144 seats'); L(12, 6.3, 'Kitchen'); L(C2, 6.4, 'Workshop'); L(E + 5, 14.6, 'Lounge'); L(E + 12.6, 12.8, 'Sick room'); L(E + 12.6, 18.6, 'Quiet room'); if (B.BELOW) { L(27.85, 48, 'Garden, under lamps'); L(27.85, 14.5, 'Garden beds'); L(31.8, 36, 'Tables'); L(24.2, 33.6, 'Up', 'lifts, stair'); } else { L(34, 48, 'Greenhouse'); L(41.5, 16.5, 'Garden beds'); L(26.5, 14.5, 'Garden beds'); L(41.1, 36, 'Tables', 'under fruit trees'); L(26.2, 33.6, 'Down', 'lifts, stair'); } }
   else for (const cx of [12, 56]) L(cx, 12.5, 'Terrace');
   return { x, y };
 }
+module.exports = { sheet, storey, bar, FILL, ROOM, INK, SOFT, LINE, BACK };   // ../2026-12-23-two-town-centres/sheets.js draws with these
+if (require.main !== module) return;
 if (B.BELOW) { // ---- the same barracks in the hangar, and a cut through the deck to show where it stands ----
-  const k = 17, s = sheet(1500, 1090, 'The barracks below, in the hangar under the street beside the mall', '144 people in the same four studios, two of them upstairs. Every window is a screen that shows space outside the ship.');
+  const k = 17, s = sheet(1500, 1090, 'The barracks below, in the hangar under the street beside the mall', '144 people in the same four studios, two of them upstairs. The windows in the outside walls are screens that show space.');
   const { x, y } = storey(s, 'ground', 0, 90, k, true); s.rect(x(4) - 3, y(55), 6, 55 * k, FILL.wall); s.rect(x(59) - 3, y(55), 6, 55 * k, FILL.wall);
   for (const [v, a, b] of [[4, 22.7, 24.3], [4, 3, 5], [59, 22, 25], [59, 41, 43]]) s.rect(x(v) - 4, y(b), 8, (b - a) * k, BACK);
   s.text(x(55.4), y(27.5), "THE HALL'S ROAD, KEPT CLEAR", 14, { bold: true, fill: SOFT, turn: -90 }); bar(s, 68, 1046, k, 10); s.text(270, 1056, 'The next hangar round the ring is the shelter for 500 people.', 14, { anchor: 'start', fill: SOFT });
