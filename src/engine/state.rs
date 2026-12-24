@@ -185,7 +185,7 @@ pub(crate) struct EngineState {
     pub(crate) debug_test_light_count: usize,
     /// Test-light intensity (lights_intensity IPC field; default 3.0). The
     /// outdoor-attenuation suspect: interiors lit at 3.0, open ground may not.
-    pub(crate) debug_test_light_intensity: f32,
+    pub(crate) debug_test_light_lumens: f32,
     /// The window, the renderer and egui's window and painter: the view's GPU. None when the
     /// engine runs with no GPU (the headless sim runner, increment 4: `EngineState::boot(opts,
     /// None)`), where nothing GPU is created; the view reaches it through `gpu!(state)` /
@@ -864,10 +864,11 @@ pub(crate) struct EngineState {
     pub(crate) light_fixture_sphere: Option<usize>,
     pub(crate) light_fixture_panel: Option<usize>,
     pub(crate) light_fixture_tube: Option<usize>,
-    /// Emissive fixture materials keyed by quantized light color (ON), plus
-    /// one shared dark material for OFF fixtures. Materials are append-only
-    /// in the renderer, so cache per color instead of re-adding per frame.
-    pub(crate) light_fixture_mats: std::collections::HashMap<[u8; 3], usize>,
+    /// Emissive fixture materials keyed by quantized light color and glow in
+    /// sixteenths (ON), plus one shared dark material for OFF fixtures.
+    /// Materials are append-only in the renderer, so cache per key instead of
+    /// re-adding per frame.
+    pub(crate) light_fixture_mats: std::collections::HashMap<([u8; 3], u16), usize>,
     pub(crate) light_fixture_mat_off: Option<usize>,
     /// STRIP tube meshes (v0.781), keyed by (zone index, light index) ->
     /// (renderer mesh index, path hash). A strip's tube is world-space

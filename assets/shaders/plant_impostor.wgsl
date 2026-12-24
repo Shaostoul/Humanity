@@ -58,14 +58,15 @@ struct CameraUniforms {
     light7_cone_inner: vec4<f32>,
     // x = number of active point lights
     light_count: vec4<f32>,
-    // Directional sun light: xyz = direction (toward light), w = intensity
+    // The LEADING light: xyz = direction (toward it), w = intensity. The Sun, or by night the Moon
+    // (key_lights::leading_moon; 08-sky-light.wgsl says who must ask for the Sun itself).
     sun_direction: vec4<f32>,
-    // Sun color: rgb, w = unused
+    // Its color through the air: rgb, w = the clouds' clock
     sun_color: vec4<f32>,
-    // Fill light: xyz = direction, w = intensity
-    fill_direction: vec4<f32>,
-    // Fill color: rgb, w = unused
-    fill_color: vec4<f32>,
+    // The Sun itself: xyz = direction (toward it), w = 1 while the Moon leads
+    true_sun: vec4<f32>,
+    // The Moon's light above the air while it leads: rgb; w = the sea's state
+    moonlight: vec4<f32>,
     // Ocean disaster events (ABYSSAL adoption rung 2, v0.1239). Rows 0..10 =
     // 4 vortices / 2x2 solitons / rogue a+b / hurricane (see the CPU twin's
     // layout doc, src/terrain/ocean_events.rs::to_uniform_vec4s); row 11 =
@@ -99,6 +100,11 @@ struct CameraUniforms {
     // (0 outside every ring); row 1 = the light from the ground; row 2 xy = the ring's ends along
     // the axis from ring_light's point. 80-fragment-shared.wgsl `ring_env`.
     ring_shade: array<vec4<f32>, 3>,
+    // THE EXPOSURE (2026-12-22, renderer/exposure.rs): x = what this frame's light is multiplied by
+    // before it is written, y = one over it (a colour chosen for the screen times this lands as it
+    // was chosen), z = the light a glowing material of strength 1 gives, w = the most a white surface in
+    // full sun is shown at (0: no such limit).
+    exposure: vec4<f32>,
 };
 
 @group(0) @binding(0) var<uniform> camera: CameraUniforms;
@@ -320,25 +326,24 @@ fn fs_impostor(in: VsOut) -> ImpostorOut {
     let surface = in.world + view_dir * ((nd.w * 2.0 - 1.0) * in.centre_radius.w);
 
     // Lit as the megashader lights a plant in the scene pass (frag_tail): the key light from the
-    // ring's axis (or the Sun), the fill light, and the light in the shade of a ring's deck over the
+    // ring's axis (or the Sun, or the Moon), and the light in the shade of a ring's deck over the
     // ambient floor; roughness 0.9, no metal.
     let metallic = 0.0;
     let roughness = 0.9;
     let f0 = mix(vec3<f32>(0.04), albedo, metallic);
     let key_dir = key_light_dir(surface);
     var lo = evaluate_light(
-        key_dir, camera.sun_color.rgb, camera.sun_direction.w,
+        key_dir, camera.sun_color.rgb, sun_shown(camera.sun_direction.w),
         normal, view_dir, albedo, metallic, roughness, f0);
-    lo = lo + evaluate_light(
-        camera.fill_direction.xyz, camera.fill_color.rgb, camera.fill_direction.w,
-        normal, view_dir, albedo, metallic, roughness, f0);
-    var color = albedo * max(ring_env(surface, normal, vec4<f32>(RING_PLANT_SEEN)), AMBIENT_FLOOR) + lo;
+    var color = albedo * max(ring_env(surface, normal, vec4<f32>(RING_PLANT_SEEN)), AMBIENT_FLOOR * camera.exposure.y) + lo;
     // Light, as frag_tail writes it (07-tone-curve.wgsl, compiled in front of this file).
     var out: ImpostorOut;
-    out.color = vec4<f32>(light_out(color), 1.0);
+    out.color = vec4<f32>(light_out(color * camera.exposure.x), 1.0);
     let cur = camera.view_proj * vec4<f32>(surface, 1.0);
     let prev = camera.prev_view_proj * vec4<f32>(surface, 1.0);
-    out.motion = vec4<f32>(taa_motion(cur.xyw, prev.xyw), 0.0, 1.0);
+    // The mark, as frag_tail sets it: 5 where the sunlight was held back.
+    let held = sun_shown(camera.sun_direction.w) < camera.sun_direction.w && dot(lo, vec3<f32>(1.0)) > dot(color - lo, vec3<f32>(1.0));
+    out.motion = vec4<f32>(taa_motion(cur.xyw, prev.xyw), 0.0, select(1.0, 5.0, held));
     out.depth = clamp(cur.z / max(cur.w, 1.0e-6), 0.0, 1.0);
     return out;
 }
@@ -372,6 +377,13 @@ fn taa_motion(c: vec3<f32>, p: vec3<f32>) -> vec2<f32> {
     return (cur - prev) * vec2<f32>(0.5, -0.5);
 }
 
+fn sun_shown(sun_i: f32) -> f32 {
+    let white = sun_i / PI * camera.exposure.x;
+    if (camera.exposure.w <= 0.0 || white <= camera.exposure.w) {
+        return sun_i;
+    }
+    return sun_i * camera.exposure.w / white;
+}
 fn key_light_dir(p: vec3<f32>) -> vec3<f32> {
     let axis = camera.ring_light[0];
     if (axis.w < 0.5) {

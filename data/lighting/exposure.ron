@@ -1,0 +1,52 @@
+// How eyes adapt (src/renderer/exposure.rs). Saved changes show in the running game at once.
+//
+// A noon street holds thousands of times more light than a lamp-lit room. An eye takes both in, one
+// after the other; these numbers say how bright each kind of place looks once it has.
+(
+    // (how much light the view holds, in nits; how bright it is shown). A nit is how bright a surface
+    // looks: a white page under a desk lamp is about 50, a phone screen 500, a sunlit street 8,000.
+    // 0.18 is an ordinary bright day. The smaller the second number, the darker the place feels.
+    shown: [
+        (0.0005, 0.012), // starlight
+        (0.02, 0.03),    // a full Moon
+        (1.0, 0.07),     // a street under its lamps
+        (30.0, 0.12),    // a lit room
+        (800.0, 0.14),   // a dull day, or a room with the Sun coming in
+        (7300.0, 0.18),  // noon
+        (16000.0, 0.32), // a beach
+        (40000.0, 0.50), // snow or cloud tops in full sun: past noon the eye has little left to close
+    ],
+    // Which part of the picture decides, counted from its darkest: a dark corner, a black sky, a bright
+    // window and the Sun itself are left out.
+    from: 0.40,
+    to: 0.88,
+    // How much the edge of the picture counts beside its middle.
+    edge: 0.35,
+    // How much empty sky (space, or a starry night) counts beside something seen. At 0.001 the sunlit
+    // Earth decides once it fills a six-hundredth of the view; at 1 it would be a white hole among stars.
+    empty_sky: 0.001,
+    // How much of all the light in view spreads over everything else inside the eye, like a thin fog. It is
+    // why nobody sees into the dark beside a lit window or past headlights: the eye cannot open for the dark
+    // while something bright is in view. 0.08 is what the usual equation of glare (Stiles and Holladay: ten
+    // times the light over the angle squared, in degrees) adds up to from one degree out to sixty.
+    scatter: 0.08,
+    // How bright a white surface in full sun is shown at most (7.24 is full white). Wide open at night,
+    // an eye still sees the Moon's face, and from a dim room the garden through the window: the small part
+    // that looks at something bright adapts by itself.
+    sunlit: 4.0,
+    // How bright a strong aurora is, in nits. An eye used to a moonless night sees it as its colours were
+    // chosen; beside a full Moon it is faint, and by day it is not there, as in life.
+    aurora: 0.04,
+    // Seconds to get used to a brighter place, and to a darker one. Real eyes need minutes for a dark
+    // night; a game cannot ask for that.
+    to_bright_s: 0.6,
+    to_dark_s: 3.0,
+    // How an eye gets used to the COLOUR of the light where you stand: paper looks nearly white under a warm lamp.
+    white: (
+        // How far: at 0 a lamp-lit street stays orange, at 1 it is as white as noon.
+        share: 0.64,
+        // How much of that happens at once; half of the rest comes in this many seconds.
+        at_once: 0.6,
+        half_life_s: 20.0,
+    ),
+)

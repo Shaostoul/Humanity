@@ -486,7 +486,7 @@ impl Worker {
     }
 }
 
-/// The Effects step's six screen passes (bloom, the god rays, the sun's visibility, SSAO, the cloud
+/// The Effects step's seven screen passes (bloom, the exposure meter, the god rays, the sun's visibility, SSAO, the cloud
 /// composite and the cloud resolve), BUILT SIDE BY SIDE, each on its own compile thread
 /// (2026-11-21). They used to be made one after another on the worker, 1.8 to 2.4 s of serial
 /// pipeline compiles; side by side the step takes 0.4 to 0.5 s (`just verify-phone-start`, run
@@ -500,6 +500,7 @@ impl Worker {
 #[cfg(any(feature = "native", feature = "wasm"))]
 pub struct EffectPasses {
     pub bloom: super::bloom::BloomPass,
+    pub meter: super::exposure::MeterPass,
     pub godray: super::godrays::GodrayPass,
     pub sun_vis: super::sun_glare::SunVisPass,
     pub ssao: super::ssao::SsaoPass,
@@ -509,13 +510,14 @@ pub struct EffectPasses {
 
 #[cfg(any(feature = "native", feature = "wasm"))]
 impl EffectPasses {
-    /// The six passes, side by side (the type's notes); each one's time and the whole step's are
+    /// The seven passes, side by side (the type's notes); each one's time and the whole step's are
     /// logged (`[BootPhase]`), so the run's log lays them against the page frames' long-gap lines.
     pub fn build(device: &wgpu::Device, scene_format: wgpu::TextureFormat) -> Self {
         use super::pipeline::spawn_compile;
         let t = Instant::now();
         let fx = std::thread::scope(|s| {
             let bloom = spawn_compile(s, "bloom", || timed_pass("bloom_pass", || super::bloom::BloomPass::new(device)));
+            let meter = spawn_compile(s, "exposure meter", || timed_pass("meter_pass", || super::exposure::MeterPass::new(device)));
             let godray = spawn_compile(s, "godrays", || timed_pass("godray_pass", || super::godrays::GodrayPass::new(device, scene_format)));
             let sun_vis = spawn_compile(s, "sun visibility", || timed_pass("sun_vis_pass", || super::sun_glare::SunVisPass::new(device)));
             let ssao = spawn_compile(s, "ssao", || timed_pass("ssao_pass", || super::ssao::SsaoPass::new(device, scene_format)));
@@ -525,6 +527,7 @@ impl EffectPasses {
             let cloud_resolve = spawn_compile(s, "cloud resolve", || timed_pass("cloud_resolve_pass", || super::cloud_resolve::CloudResolvePass::new(device)));
             EffectPasses {
                 bloom: joined(bloom, "bloom"),
+                meter: joined(meter, "exposure meter"),
                 godray: joined(godray, "god ray"),
                 sun_vis: joined(sun_vis, "sun visibility"),
                 ssao: joined(ssao, "SSAO"),
@@ -532,7 +535,7 @@ impl EffectPasses {
                 cloud_resolve: joined(cloud_resolve, "cloud resolve"),
             }
         });
-        log::info!("[BootPhase]   effect_passes: {:.0} ms, the six side by side", t.elapsed().as_secs_f64() * 1000.0);
+        log::info!("[BootPhase]   effect_passes: {:.0} ms, the seven side by side", t.elapsed().as_secs_f64() * 1000.0);
         fx
     }
 }

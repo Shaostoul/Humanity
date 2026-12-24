@@ -3239,9 +3239,10 @@ the star layers kept their night brightness under a dawn sky (the Milky Way
 stood in a gold sky with the sun's disc up). `sky_frame::twilight_fades` now
 fades the Milky Way first, then the star field, then the brightest stars, as
 the DRAWN sky brightens over them, through the star camera's spare `sun_color`
-slot in all three sky shaders. The ramps are matched to the drawn sky, not to
-the naked-eye limits (`sky_frame::NAKED_EYE`), because the drawn sky is black
-through nautical twilight (BUG-141) and the real limits left the frame empty.
+slot in all three sky shaders. The ramps were matched to the drawn sky, not to
+the naked-eye limits (`sky_frame::NAKED_EYE`), because the drawn sky was black
+through nautical twilight (BUG-141) and the real limits left the frame empty;
+they are the naked eye's since BUG-141 was fixed (2026-12-22).
 
 **Same change, the pink dome before sunrise:** the sun's corona, a sprite three
 times the disc's width, stood up over the horizon before every sunrise and
@@ -3523,7 +3524,7 @@ half orbit, so L4 and L5 trade places for half of each orbit, and it is NaN
 when the body sits on the Z axis. The reference-orbit rings are drawn in world
 XY, a vertical plane through the poles, not the body's equator.
 
-## BUG-141: the drawn sky stays black through nautical twilight (OPEN, found 2026-10-04)
+## BUG-141: the drawn sky stays black through nautical twilight (FIXED 2026-12-22, found 2026-10-04)
 
 **Seen filming the Silverdale clip** (the probe rig, operator graphics, stills
 looking east at 04:45 to 06:06 local): with the sun 10 degrees below the horizon
@@ -3532,18 +3533,22 @@ the frame over Silverdale is black, sky and ground alike, and still black at
 sky is lit only in the last 2 or 3. A real sky at 10 degrees down is a deep blue
 with an orange band where the sun will rise and a horizon you can see.
 
-**Why, as far as it is known:** the drawn atmosphere is single scattering with a
-flat multiple-scatter stand-in (`renderer/atmosphere.rs` says so: "twilight is a
-little darker than reality"), and the frame has one fixed exposure, with no eye
-adaptation, so a sky ten thousand times dimmer than day draws as black. The
-multiple-scattering LUT in `renderer/atmo_luts.rs` is the physics that is
-missing, and eye adaptation in the HDR present pass is the other half.
+**Why:** four things, each enough to keep a dusk black. (1) The sky-view table asked where the Sun stands
+once, at the camera, for the whole line of sight, so all the air went dark together with the Sun 8.6
+degrees down, though the air 60 km up is still in sunlight then. (2) The light air gives other air after the
+first bounce was multiplied by an extra 1/(4 pi), about 12.6 times too weak, and its table ended with the
+Sun 11 degrees down. (3) The Sun at the camera was shut by a ramp on top of the air's own dimming, and the
+sky's light on the ground was a fixed share of the drawn sky's exposure. (4) The frame had one fixed
+exposure, so what light was left drew as black.
 
-**What depends on it:** the star layers' twilight fades are matched to the
-drawn sky (`sky_frame::DRAWN_SKY`) so the stars carry the frame through the
-black stretch. When this is fixed, switch them to `sky_frame::NAKED_EYE`, the
-real limits (the Milky Way gone 12 degrees down).
-- **Waits (2026-12-17, the bug lane)**: the sky's twilight is the atmosphere renderer's, checked only by booting the game at a set time and place (rigs, screenshots); a renderer session takes it, for the reason BUG-079 waits.
+**Fix:** `atmo_luts.rs` and `sky_view_lut.wgsl` rewritten: every step of the march asks where the Sun stands at
+its own place, the second light is the paper's, ozone turns the dusk blue overhead, and one file
+(`08-sky-light.wgsl`) hands that light to the sky, the shade, the sea, the clouds, the haze and the rooms
+([atmosphere-and-sky.md](design/atmosphere-and-sky.md) 2.2). Eye adaptation brings it to the screen
+([lighting.md](design/lighting.md)). The stars' fades are the naked eye's (`sky_frame::NAKED_EYE`). Tests:
+`atmo_luts_tests.rs`, against published figures from sunset to night, each seen red (with the Sun's angle at
+the camera for the whole line: "12 degrees down: 0 lux, published under 0.03"); `sky_view_tests.rs`, the
+graphics card against the CPU twin. Vantages: `silverdale-dusk-5`, `-7p6`, `-10`.
 
 ## BUG-142: a rig loses a run to EBUSY when its last game is slow to let go of the exe (FIXED v0.1452.0, found 2026-10-04)
 

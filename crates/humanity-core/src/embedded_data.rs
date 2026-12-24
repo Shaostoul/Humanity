@@ -306,8 +306,10 @@ pub const SHIP_SHARED_PLACES_RON: &str = include_str!(concat!(env!("HUMANITY_REP
 pub const SHIP_TRAM_STOP_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/tram_stop.ron"));
 /// The home pod the ship builds under every plot (ring_plots.rs `HomePod`, 2026-12-18).
 pub const SHIP_HOME_POD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/home_pod.ron"));
-/// How much glow round bright things (renderer/bloom.rs, 2026-12-22).
+/// How much glow round bright things (renderer/bloom.rs) and how the eye gets used to the light
+/// (renderer/exposure.rs), 2026-12-22.
 pub const LIGHTING_BLOOM_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/bloom.ron"));
+pub const LIGHTING_EXPOSURE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/exposure.ron"));
 pub const SHIP_LOOKS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/looks.ron"));
 pub const SHIP_ORDER_SECTOR_CAR_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/orders/sector_car.ron"));
 pub const SHIP_ORDER_DRUM1_TRAIN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/orders/drum1_train.ron"));
@@ -710,6 +712,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "ship/tram_stop.ron" => Some(SHIP_TRAM_STOP_RON),
         "ship/home_pod.ron" => Some(SHIP_HOME_POD_RON),
         "lighting/bloom.ron" => Some(LIGHTING_BLOOM_RON),
+        "lighting/exposure.ron" => Some(LIGHTING_EXPOSURE_RON),
         "ship/looks.ron" => Some(SHIP_LOOKS_RON),
         "ship/orders/sector_car.ron" => Some(SHIP_ORDER_SECTOR_CAR_RON),
         "ship/orders/drum1_train.ron" => Some(SHIP_ORDER_DRUM1_TRAIN_RON),
@@ -1379,6 +1382,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "ship/shared_places.ron",
     "ship/tram_stop.ron",
     "lighting/bloom.ron",
+    "lighting/exposure.ron",
     "ship/looks.ron",
     "ship/orders/sector_car.ron",
     "ship/orders/drum1_train.ron",

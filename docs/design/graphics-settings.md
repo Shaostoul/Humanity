@@ -100,6 +100,8 @@ it costs; "Now" is how its cost is known since this audit.
 | Light shafts (was "God ray intensity") | partly | none | Gpu (light shafts pass), measured; "god rays" marked for the glossary |
 | Glow round bright lights (new 2026-12-23, renderer/bloom.rs) | yes, each level | (new) | Gpu (the glow's passes) and Memory (its pictures), measured |
 | Sun glare: camera opening | yes | "costs nothing" | Free |
+| Brightness; Eyes adapt gradually (new 2026-12-22, renderer/exposure.rs) | yes | (new) | Gpu (the exposure meter), measured |
+| Eyes get used to a light's colour (new 2026-12-23, renderer/eye_white.rs) | yes | (new) | Free: nine numbers in a pass that runs anyway |
 | Ambient occlusion | yes | none | Gpu (contact shading pass), measured; marked |
 | Scattering atmosphere | yes | none | Shares (world surface, sky table), measured |
 | Cloud layer | yes | vague ("very old GPUs") | Gpu (cloud passes), measured |

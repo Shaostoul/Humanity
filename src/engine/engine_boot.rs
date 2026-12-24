@@ -320,7 +320,7 @@ impl EngineState {
             prev_stride_anchor: glam::DVec3::ZERO,
             prev_stride_cam: Vec3::ZERO,
             debug_test_light_count: 0,
-            debug_test_light_intensity: 3.0,
+            debug_test_light_lumens: 800.0,
             gpu,
             gpu_dirty: Vec::new(),
             camera,

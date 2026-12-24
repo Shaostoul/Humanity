@@ -590,8 +590,7 @@ impl Renderer {
             + texture_bytes(&self.tree_atlas_texture)
             + texture_bytes(&self.water_fft_texture)
             + texture_bytes(&self.weather_map_tex)
-            + texture_bytes(&self.atmo_trans_tex)
-            + texture_bytes(&self.atmo_ms_tex)
+            + self.sky_view.vram_bytes()
             // Room GI's probe atlas, its scratch and its buffers (2026-09-27).
             + self.room_gi.vram_bytes();
         set_vram("vram.render_targets", targets);
@@ -831,7 +830,7 @@ mod tests {
                     occlusion_query_set: None, multiview_mask: None,
                 });
             }
-            pool.step(&device, &queue, &mut enc, &[source], blocks.used(), timers.compute_writes("gpu.particles_sim"));
+            pool.step(&device, &queue, &mut enc, &[source], blocks.used(), [0.0; 4], timers.compute_writes("gpu.particles_sim"));
             queue.submit(std::iter::once(enc.finish()));
         };
 

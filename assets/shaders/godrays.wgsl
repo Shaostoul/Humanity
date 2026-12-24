@@ -6,8 +6,9 @@
 // Each fragment marches the depth buffer toward the sun's screen position:
 // sky taps (reverse-Z depth == 0, nothing drawn) let light through, terrain
 // taps block it — so ridgelines carve visible shafts at low sun angles.
-// Clouds and the water shell are alpha passes (no depth write), so rays
-// pass through them; cloud-shadowed shafts are a future refinement.
+// Clouds write no depth, so each tap also asks the drawn clouds' own picture how much of the sky is
+// covered there (2026-12-22): beams fan out through the gaps in a deck and from behind a cloud's edge,
+// and an overcast sky throws none. The water shell writes no depth either, and lies under every ray.
 //
 // The Rust side skips the pass entirely when the sun is behind the camera
 // or below the horizon glow window, so the cost is zero at night.
@@ -23,10 +24,15 @@ struct GodrayUniforms {
     // sky (the celestial depth of a point 10,000 km away, camera.rs
     // CELESTIAL_SKY_M, so it follows the near plane).
     color: vec4<f32>,
+    // x = the sunlight here beside noon's, at this frame's exposure: 1 at noon.
+    light: vec4<f32>,
 };
 
 @group(0) @binding(0) var depth_tex: texture_depth_2d;
 @group(0) @binding(1) var<uniform> u: GodrayUniforms;
+// The clouds as drawn (cloud_temporal.rs), at a half or whole of the screen's size: alpha = covered.
+// One clear texel when none are drawn.
+@group(0) @binding(2) var clouds_tex: texture_2d<f32>;
 
 // Fullscreen triangle — no vertex buffer.
 @vertex
@@ -60,6 +66,7 @@ fn fs_main(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     // with a decay so taps near the fragment matter most (the classic
     // radial-blur shaft estimator, but fed by real depth instead of a
     // bright-pass texture).
+    let cloud_dims = vec2<f32>(textureDimensions(clouds_tex));
     let steps = 40u;
     var lit = 0.0;
     var wsum = 0.0;
@@ -87,7 +94,8 @@ fn fs_main(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
         // a still-zero tap is open sky and passes sunlight; so does anything
         // past 10,000 km (the Sun's own disc, far planets).
         let sky = select(0.0, 1.0, d <= u.color.a);
-        lit = lit + sky * decay;
+        let cloud = textureLoad(clouds_tex, vec2<i32>(min(suv * cloud_dims, cloud_dims - 1.0)), 0).a;
+        lit = lit + sky * (1.0 - clamp(cloud, 0.0, 1.0)) * decay;
         wsum = wsum + decay;
         decay = decay * 0.965;
     }
@@ -100,5 +108,7 @@ fn fs_main(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     // adds to a black screen, so it goes through the tone curve backwards. Added as light, the
     // same shaft shows less over a bright cloud than over a dark ridge, because the curve is flat
     // up there: what the old screen blend imitated (v0.897, "blowing out the clouds").
-    return vec4<f32>(tone_curve_inverse(u.color.rgb * a), 0.0);
+    // That is how a shaft looks at noon. It is sunlight, so it follows the Sun and the exposure from there:
+    // a brightness fixed on the screen would read as more light the further the eye closed, without end.
+    return vec4<f32>(light_out(tone_curve_inverse(u.color.rgb * a) * u.light.x), 0.0);
 }

@@ -133,14 +133,14 @@ pub struct CameraUniforms {
     pub light_cone_inner: [[f32; 4]; 8],
     /// x = number of active point lights, yzw = unused.
     pub light_count: [f32; 4],
-    /// Directional sun light: xyz = direction (toward light), w = intensity.
+    /// The leading light, the Sun or by night the Moon: xyz = direction (toward it), w = intensity.
     pub sun_direction: [f32; 4],
-    /// Sun light color: rgb, w = unused.
+    /// Its color through the air: rgb, w = the clouds' clock.
     pub sun_color: [f32; 4],
-    /// Fill light: xyz = direction (toward light), w = intensity.
-    pub fill_direction: [f32; 4],
-    /// Fill light color: rgb, w = unused.
-    pub fill_color: [f32; 4],
+    /// The Sun itself: xyz = direction (toward it), w = 1 while the Moon leads.
+    pub true_sun: [f32; 4],
+    /// The Moon's light above the air while it leads: rgb, w = the sea's state.
+    pub moonlight: [f32; 4],
     /// Ocean disaster events (ABYSSAL adoption rung 2, v0.1239): the analytic
     /// tsunami/rogue/maelstrom/hurricane field uniforms. Rows 0..10 =
     /// ocean_events::OceanEvents::to_uniform_vec4s (4 vortices, 2x2 solitons,
@@ -179,6 +179,17 @@ pub struct CameraUniforms {
     /// the axis (0 while there is none); row 1 = from the ground; row 2 = the ring's two ends along
     /// the axis from `ring_light`'s point. The camera fills zeros; `Renderer::lit_uniform` stamps it.
     pub ring_shade: [[f32; 4]; 3],
+    /// THE EXPOSURE (2026-12-22, renderer/exposure.rs), from `Camera::exposure`: x = what this frame's
+    /// light is multiplied by before it is written, y = one over it (a colour chosen for the screen
+    /// times this lands as it was chosen), z = the light a glowing material of strength 1 gives, w = the
+    /// most a white surface in full sun is shown at (0: no such limit).
+    pub exposure: [f32; 4],
+}
+
+/// `CameraUniforms::exposure` for an exposure of `x`, with a white surface in full sun held to `sunlit`.
+pub fn exposure_row(x: f32, sunlit: f32) -> [f32; 4] {
+    let x = if x.is_finite() && x > 0.0 { x } else { 1.0 };
+    [x, 1.0 / x, super::light::GLOW_UNITS, sunlit.max(0.0)]
 }
 
 // ── Camera mode enum ─────────────────────────────────────────
@@ -282,6 +293,18 @@ pub struct Camera {
     /// the picker's columns rather than of the window (2026-11-02,
     /// docs/design/top-menu-and-game-pages.md section 5; gui/pages/showroom.rs `stage_shift`).
     pub lens_shift_x: f32,
+    /// What this view's light is multiplied by before it is written (renderer/exposure.rs): 1 is a
+    /// noon scene. The engine sets it each frame from the renderer's eye; a view that shares the
+    /// window's picture (a mirror) takes the window's, a page's picture (a map tile, the showroom)
+    /// keeps 1.
+    pub exposure: f32,
+    /// The most a white surface in full sun is shown at (`data/lighting/exposure.ron` `sunlit`); 0 for
+    /// no limit, as a page's picture has.
+    pub sunlit: f32,
+    /// Straight up where this view stands under a planet's sky, for what the scene pass draws beside the
+    /// eye there (your own body, the piece in hand); zero indoors, aboard and in space, where no sky lights
+    /// anything. The celestial pass has its own (`aerial_up`).
+    pub sky_up: Vec3,
     /// How far under `position` the first-person eye is drawn from, metres (character animation
     /// rung 2a, 2026-11-09: a crouch lowers the view, eased by the controller). A VIEW offset only:
     /// `position` stays the standing body's eye, which the walk, the footing, the walls and reach
@@ -359,6 +382,9 @@ impl Camera {
             far: 1_000_000_000_000.0,
             projection: Projection::Perspective,
             lens_shift_x: 0.0,
+            exposure: 1.0,
+            sunlit: 0.0,
+            sky_up: Vec3::ZERO,
             view_drop: 0.0,
             view_offset: Vec3::ZERO,
             hit_shift: Vec3::ZERO,
@@ -644,7 +670,7 @@ impl Camera {
     }
 
     /// Build GPU uniform data from current state (no point lights).
-    /// Uses default directional sun/fill lights matching the former shader constants.
+    /// Uses a default directional sun matching the former shader constants.
     pub fn uniforms(&self) -> CameraUniforms {
         let pos = self.drawn_from();
         let vp = self.view_projection_matrix().to_cols_array_2d();
@@ -659,9 +685,8 @@ impl Camera {
             // Default sun: warm sunlight from upper-right (same as former shader constants)
             sun_direction: [0.3, 1.0, 0.5, 2.5],
             sun_color: [1.0, 0.95, 0.9, 0.0],
-            // Default fill: cool, from lower-left
-            fill_direction: [-0.5, 0.3, -0.3, 0.6],
-            fill_color: [0.4, 0.5, 0.7, 0.0],
+            true_sun: [0.3, 1.0, 0.5, 0.0],
+            moonlight: [0.0; 4],
             // Ocean disaster events: dead calm until the renderer pokes the
             // live rows (row 11 w = 0 means the shader skips the field).
             ocean_event: [[0.0; 4]; 14],
@@ -671,6 +696,7 @@ impl Camera {
             ring_light: [[0.0; 4]; 2],
             lamp_reach: [[0.0; 4]; 2],
             ring_shade: [[0.0; 4]; 3],
+            exposure: exposure_row(self.exposure, self.sunlit),
         }
     }
 
@@ -1886,7 +1912,7 @@ mod uniform_layout_tests {
 
     /// The renderer pokes pads by BYTE OFFSET (renderer/mod.rs
     /// render_celestial_onto), so the ocean_event block appended at the
-    /// struct tail must start exactly where those pokes end (fill_color ends
+    /// struct tail must start exactly where those pokes end (moonlight ends
     /// at 672) and the total size must grow by exactly 14 vec4s. If this
     /// fails, a field was inserted mid-struct and every poke offset after it
     /// is silently corrupt - fix the field order, never the offsets.
@@ -1895,8 +1921,9 @@ mod uniform_layout_tests {
         assert_eq!(std::mem::offset_of!(CameraUniforms, ocean_event), 672);
         // + the TAA tail (2026-11-13): the previous view-projection (64), the jitter row (16) and
         // the hashed-alpha row (16, rung 1b); + the sunline's two rows (32, 2026-12-19); + the
-        // lamps' reach (32, 2026-12-22); + the ring's shade (48, 2026-12-22).
-        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16 + 32 + 32 + 48);
+        // lamps' reach (32, 2026-12-22); + the ring's shade (48, 2026-12-22); + the exposure (16,
+        // 2026-12-22).
+        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16 + 32 + 32 + 48 + 16);
     }
 }
 

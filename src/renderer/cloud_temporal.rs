@@ -93,6 +93,8 @@ pub struct CloudScreen {
     /// drop the (zeroed) history outright instead of fading in from
     /// black over ~1/alpha frames.
     pub fresh: std::cell::Cell<bool>,
+    /// The exposure the accumulated picture was written at (renderer/exposure.rs).
+    pub exposure: std::cell::Cell<f32>,
     /// The march divisor these buffers were built for (v0.1255).
     pub div: u32,
 }
@@ -199,6 +201,7 @@ impl Renderer {
             _dist_tex: dt,
             dist_view: dv,
             fresh: std::cell::Cell::new(true),
+            exposure: std::cell::Cell::new(1.0),
         });
         log::info!(
             "Cloud screen pass ON: {}x{} march -> {}x{} accumulation",
@@ -771,6 +774,15 @@ impl Renderer {
             return None;
         }
         self.cloud_light_cache.as_ref().filter(|lc| lc.state.ready())
+    }
+
+    /// This frame's clouds as drawn, whose alpha says how much of the sky each pixel has covered; None
+    /// when none are marched on the screen. After `render_celestial_onto`.
+    pub fn clouds_drawn(&self) -> Option<&wgpu::TextureView> {
+        if !self.cloud_mode_near || self.cloud_temporal_mat.is_none() || self.pipeline.cloud_screen_pipeline().is_none() {
+            return None;
+        }
+        self.cloud_screen.as_ref().map(|cs| &cs.views[cs.cur.get()])
     }
 }
 

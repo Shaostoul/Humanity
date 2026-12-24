@@ -6,8 +6,9 @@
 //! 1. [`equatorial_to_world`]: the turn that puts the star catalogue's sky
 //!    (J2000 equatorial, x = the vernal equinox, z = the north celestial pole)
 //!    into this engine's world frame (+Y = Earth's spin axis, north).
-//! 2. [`twilight_fades`]: how much of the Milky Way, the star field and the
-//!    brightest stars survive the sky brightening at dawn and dusk.
+//! 2. [`twilight_fades`]: how much of the Milky Way, the constellations' lines
+//!    and the brightest stars' halos survive the sky brightening at dawn and
+//!    dusk. The stars themselves have their own light (`stars::star_light`).
 //!
 //! WHY THE SKY NEEDED A TURN (BUG-139). The star pass drew the catalogue in
 //! its raw axes, so the north celestial pole sat at world +Z while Earth spins
@@ -84,20 +85,22 @@ pub fn equatorial_to_world(sun_world: DVec3, days_since_j2000: f64) -> DQuat {
 pub struct SkyFades {
     /// The Milky Way glow.
     pub glow: f32,
-    /// Every star point, and the constellation figures drawn with them.
-    pub points: f32,
+    /// The constellations' lines.
+    pub figures: f32,
     /// The halos on the brightest stars (magnitude 2 and brighter).
     pub halos: f32,
+    /// The share of a planet's air that is overhead: 1 on the ground, 0 in space.
+    pub air: f32,
 }
 
 impl SkyFades {
-    /// Nothing faded: night, or space.
-    pub const FULL: SkyFades = SkyFades { glow: 1.0, points: 1.0, halos: 1.0 };
+    /// Nothing faded: space.
+    pub const FULL: SkyFades = SkyFades { glow: 1.0, figures: 1.0, halos: 1.0, air: 0.0 };
 
     /// The four floats the shaders read (`camera.sun_color` in the star
-    /// camera's uniform): x = points, y = halos, z = unused, w = glow.
+    /// camera's uniform): x = figures, y = halos, z = unused, w = glow.
     pub fn as_uniform(self) -> [f32; 4] {
-        [self.points, self.halos, 0.0, self.glow]
+        [self.figures, self.halos, 0.0, self.glow]
     }
 }
 
@@ -110,66 +113,49 @@ fn smoothstep(e0: f64, e1: f64, x: f64) -> f64 {
 /// `sun_elevation_deg` (negative below the horizon), standing `altitude_m`
 /// over the ground.
 ///
-/// The renderer has no eye adaptation, so without this the star layers kept
-/// their full night brightness under a dawn sky: the Milky Way stood in a
-/// gold sky with the sun's disc already up (the 2026-10-04 review of the
-/// Silverdale clip). What really hides the stars is the sky getting brighter
+/// What hides the stars is the sky getting brighter
 /// than they are, which follows the sun's depression below the horizon, in
-/// this order: the Milky Way first (it needs a fully dark sky), then the star
-/// field (the points are drawn at one brightness for every naked-eye star, so
-/// they fade as a layer), and the brightest stars, the halo set (magnitude 2
-/// and brighter), last.
+/// this order: the Milky Way first (it needs a fully dark sky), then the lines
+/// drawn between the stars, and the halos of the brightest (magnitude 2 and
+/// brighter) last. Each star goes when the sky outshines its own light.
 ///
-/// WHERE THE RAMPS SIT, AND WHY NOT AT THE NAKED-EYE LIMITS. For a dark-adapted
-/// eye the Milky Way is gone with the sun 12 degrees down, the field is down
-/// to first-magnitude stars by 7 down, and the brightest go at sunrise
-/// ([`NAKED_EYE`]). But the sky this engine DRAWS stays black until the sun
-/// is about 5 degrees down (BUG-141: single scattering and no eye
-/// adaptation; measured on the rig over Silverdale, 2026-10-04: black at
-/// -10 and -7.6, the first orange band at -5, a lit dawn by -2.5), so at
-/// those limits the frame went empty for half an hour of game time: no
-/// stars, and no twilight in their place. So each layer fades
-/// as the DRAWN sky brightens over it ([`DRAWN_SKY`]): the stars never stand
-/// in a lit sky, and the sky is never an empty black. When BUG-141 gives the
-/// sky its real twilight, switch to [`NAKED_EYE`].
+/// The ramps are the naked-eye limits ([`NAKED_EYE`]) since 2026-12-22, when the drawn sky got its
+/// real twilight (BUG-141). Before that it stayed black until the sun was about 5 degrees down, and
+/// the stars had to stay later than they do in life so the frame was never empty.
 ///
 /// Above the air there is no sky to hide them: the fades ease back to full
 /// between 60 and 120 km, so nothing pops at the daylight gate's 120 km line.
 pub fn twilight_fades(sun_elevation_deg: f64, altitude_m: f64) -> SkyFades {
-    fades_with(&DRAWN_SKY, sun_elevation_deg, altitude_m)
+    let up_in_the_air = 1.0 - smoothstep(60_000.0, 120_000.0, altitude_m);
+    let fade = |[full_at, gone_at]: [f64; 2]| {
+        let seen = 1.0 - smoothstep(full_at, gone_at, sun_elevation_deg);
+        (1.0 - up_in_the_air * (1.0 - seen)) as f32
+    };
+    SkyFades { glow: fade(NAKED_EYE.glow), figures: fade(NAKED_EYE.figures), halos: fade(NAKED_EYE.halos), air: up_in_the_air as f32 }
+}
+
+/// How high the Sun would stand, in degrees, in a twilight whose sky is as bright as one the Moon lights
+/// with `moon_lux` on level ground. The sky gives about a fifth as much light as the Moon itself; a
+/// twilight gives 3.4 lux with the Sun 6 degrees down and 0.008 with it 12 down, by a steady factor for
+/// each degree. So a high full Moon's sky is a twilight 10 to 11 degrees down: no Milky Way, and only the
+/// brighter stars.
+pub fn moonlit_as_twilight_deg(moon_lux: f32) -> f64 {
+    const SKY_SHARE: f64 = 0.2;
+    let per_degree = (3.4f64 / 0.008).log10() / 6.0;
+    -6.0 + ((moon_lux as f64 * SKY_SHARE).max(1.0e-9) / 3.4).log10() / per_degree
 }
 
 /// Where each layer is fully seen and where it is gone, as sun elevations in
-/// degrees: `[full, gone]` for the glow, the points and the halos.
+/// degrees: `[full, gone]` for the glow, the lines and the halos.
 pub struct TwilightRamps {
     pub glow: [f64; 2],
-    pub points: [f64; 2],
+    pub figures: [f64; 2],
     pub halos: [f64; 2],
 }
 
-/// The ramps matched to the engine's drawn sky (see [`twilight_fades`]):
-/// the glow is gone as the first colour reaches the drawn sky (about 5
-/// degrees down), the field fades through the drawn sky's dawn glow, and
-/// the brightest stars are gone just after the sun's disc clears the
-/// horizon. A first set, with the Milky Way gone at 8 degrees down, left the
-/// drawn sky black and nearly starless for two and a half seconds of the
-/// Silverdale clip.
-pub const DRAWN_SKY: TwilightRamps = TwilightRamps { glow: [-11.0, -5.0], points: [-8.0, -1.0], halos: [-5.0, 1.5] };
-
-/// The naked-eye limits for a dark-adapted eye, for when the drawn sky has
-/// its real twilight (BUG-141).
-pub const NAKED_EYE: TwilightRamps = TwilightRamps { glow: [-18.0, -12.0], points: [-18.0, -7.0], halos: [-10.0, 0.0] };
-
-/// [`twilight_fades`] on a given set of ramps.
-pub fn fades_with(ramps: &TwilightRamps, sun_elevation_deg: f64, altitude_m: f64) -> SkyFades {
-    let up_in_the_air = 1.0 - smoothstep(60_000.0, 120_000.0, altitude_m);
-    let h = sun_elevation_deg;
-    let fade = |[full_at, gone_at]: [f64; 2]| {
-        let seen = 1.0 - smoothstep(full_at, gone_at, h);
-        (1.0 - up_in_the_air * (1.0 - seen)) as f32
-    };
-    SkyFades { glow: fade(ramps.glow), points: fade(ramps.points), halos: fade(ramps.halos) }
-}
+/// The naked-eye limits for a dark-adapted eye: the Milky Way is gone with the sun 12 degrees down,
+/// the field is down to first-magnitude stars by 7 down, and the brightest go at sunrise.
+pub const NAKED_EYE: TwilightRamps = TwilightRamps { glow: [-18.0, -12.0], figures: [-18.0, -7.0], halos: [-10.0, 0.0] };
 
 #[cfg(test)]
 mod tests {
@@ -340,66 +326,47 @@ mod tests {
         assert!((on_sky - sun.normalize()).length() < 1e-9, "the sun's RA is not on the world sun");
     }
 
-    /// The fades the game draws with: everything at night, nothing in a lit
-    /// sky, and through the drawn sky's dark stretch (BUG-141: black until
-    /// the sun is about 5 degrees down) the Milky Way and the stars stay, so
-    /// the frame is never an empty black.
+    /// THE STARS FADE AS THEY DO FOR AN EYE (naked-eye limits; the ramps are in [`NAKED_EYE`]): all of
+    /// them in full night, no Milky Way once the sun is 12 degrees down, only the brightest stars by 7
+    /// down, nothing at sunrise. The Milky Way goes first, the brightest last, and nothing comes back
+    /// as the sun climbs.
     ///
-    /// Red check, run 2026-10-04 with every fade held at 1 (no twilight, the
-    /// star pass as it was): "the Milky Way is gone once the drawn sky lights"
-    /// failed (left 1.0, right 0.0).
+    /// Red check, run 2026-10-04 with every fade held at 1: "no Milky Way 12 degrees down" failed
+    /// (left 1.0, right 0.0).
     #[test]
-    fn the_sky_fades_with_the_drawn_dawn() {
+    fn the_stars_fade_in_order_through_the_dawn() {
         let ground = 300.0;
-        assert_eq!(twilight_fades(-25.0, ground), SkyFades::FULL, "night");
-        assert_eq!(twilight_fades(-15.0, ground), SkyFades::FULL, "still night in the drawn sky");
-        let dark = twilight_fades(-10.0, ground);
-        assert!(
-            dark.glow > 0.8 && dark.points == 1.0 && dark.halos == 1.0,
-            "the drawn sky is black at -10: keep the sky's night: {dark:?}"
-        );
-        assert_eq!(twilight_fades(-5.0, ground).glow, 0.0, "the Milky Way is gone once the drawn sky lights");
-        let civil = twilight_fades(-1.0, ground);
-        assert_eq!(civil.points, 0.0, "the star field is gone in the dawn glow");
-        assert!(civil.halos > 0.1, "the brightest stars outlast it: {civil:?}");
-        assert_eq!(twilight_fades(1.5, ground).halos, 0.0, "nothing left once the sun is up");
-    }
-
-    /// Both ramp sets fade in the right order and only one way: the Milky
-    /// Way first, the brightest stars last, and nothing comes back as the
-    /// sun climbs. The naked-eye set (for when BUG-141 is fixed) is pinned
-    /// to its limits so a switch to it is a switch to the real thing.
-    ///
-    /// Red check, run 2026-10-04 with `fades_with` ignoring its ramps (every
-    /// fade 1): "naked eye: no Milky Way 12 degrees down" failed (left 1.0,
-    /// right 0.0).
-    #[test]
-    fn the_layers_fade_in_order_and_one_way() {
-        for ramps in [&DRAWN_SKY, &NAKED_EYE] {
-            assert!(ramps.glow[1] <= ramps.points[1] && ramps.points[1] <= ramps.halos[1], "fade order");
-            let mut last = SkyFades::FULL;
-            for tenth in -250..60 {
-                let f = fades_with(ramps, tenth as f64 / 10.0, 300.0);
-                assert!(f.glow <= last.glow && f.points <= last.points && f.halos <= last.halos);
-                last = f;
-            }
+        let night = SkyFades { air: 1.0, ..SkyFades::FULL };
+        assert_eq!(twilight_fades(-25.0, ground), night, "night");
+        assert_eq!(twilight_fades(-12.0, ground).glow, 0.0, "no Milky Way 12 degrees down");
+        assert_eq!(twilight_fades(-7.0, ground).figures, 0.0, "the lines gone by 7 down");
+        assert!(twilight_fades(-7.0, ground).halos > 0.5, "the brightest stars outlast it");
+        assert_eq!(twilight_fades(0.0, ground).halos, 0.0, "nothing at sunrise");
+        // A high full Moon hides the Milky Way and thins the field; a low crescent hardly touches them.
+        let full = twilight_fades(moonlit_as_twilight_deg(0.25), ground);
+        assert!(full.glow == 0.0 && (0.05..0.6).contains(&full.figures) && full.halos > 0.95, "under a full Moon: {full:?}");
+        let crescent = twilight_fades(moonlit_as_twilight_deg(0.0005), ground);
+        assert!(crescent.glow > 0.5 && crescent.figures > 0.8, "under a crescent: {crescent:?}");
+        assert_eq!(twilight_fades(moonlit_as_twilight_deg(0.0), ground), night, "no Moon");
+        let mut last = SkyFades::FULL;
+        for tenth in -250..60 {
+            let f = twilight_fades(tenth as f64 / 10.0, ground);
+            assert!(f.glow <= last.glow && f.figures <= last.figures && f.halos <= last.halos);
+            last = f;
         }
-        assert_eq!(fades_with(&NAKED_EYE, -12.0, 300.0).glow, 0.0, "naked eye: no Milky Way 12 degrees down");
-        assert_eq!(fades_with(&NAKED_EYE, -7.0, 300.0).points, 0.0, "naked eye: the field gone by 7 down");
-        assert_eq!(fades_with(&NAKED_EYE, 0.0, 300.0).halos, 0.0, "naked eye: nothing at sunrise");
     }
 
     /// Space has no sky to hide the stars, and the climb out of the air
     /// brings them back smoothly.
     ///
     /// Red check, run 2026-10-04 with every fade held at 1: "halfway out of
-    /// the air: SkyFades { glow: 1.0, points: 1.0, halos: 1.0 }" (the ramp
+    /// the air: SkyFades { glow: 1.0, figures: 1.0, halos: 1.0 }" (the ramp
     /// assertion; with no fade at all there is nothing to bring back).
     #[test]
     fn above_the_air_nothing_fades() {
         assert_eq!(twilight_fades(30.0, 150_000.0), SkyFades::FULL);
         assert_eq!(twilight_fades(30.0, 120_000.0), SkyFades::FULL);
         let mid = twilight_fades(30.0, 90_000.0);
-        assert!(mid.points > 0.4 && mid.points < 0.6, "halfway out of the air: {mid:?}");
+        assert!(mid.figures > 0.4 && mid.figures < 0.6 && mid.air > 0.4 && mid.air < 0.6, "halfway out of the air: {mid:?}");
     }
 }

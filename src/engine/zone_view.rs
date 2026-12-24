@@ -129,7 +129,7 @@ pub(crate) fn probe_json(state: &EngineState) -> serde_json::Value {
         "ships": r.ships.iter().map(|(id, axis, radius)| serde_json::json!({ "order": id, "axis_middle": [axis.x, axis.y, axis.z], "radius_m": radius })).collect::<Vec<_>>(),
         // The sunline this frame (rung 3a): null outside the world ship's rings, where the Sun lights;
         // "error" says why data/ship/sunline.ron did not read.
-        "sunline": state.zone_view.sunline_now.map(|l| serde_json::json!({ "strength": l.strength, "colour": l.colour })),
+        "sunline": state.zone_view.sunline_now.map(|l| serde_json::json!({ "lux": l.lux, "colour": l.colour })),
         "sunline_error": state.zone_view.loaded.as_ref().and_then(|l| l.result.as_ref().ok()).and_then(|w| w.sunline.as_ref().err()),
     })
 }
@@ -369,7 +369,7 @@ pub(crate) fn ring_light(state: &EngineState, hour: f32) -> Option<RingLight> {
     let up_r = (turn * up).as_vec3();
     let light = sunline.light_at(hour);
     let (from_above, from_below) = lit_by(
-        light.colour.map(|c| c * light.strength),
+        light.colour.map(|c| c * crate::renderer::light::units(light.lux, light.colour)),
         crate::engine::far_plots::ground(&state.zone_view.far, nth, &world.looks),
         ring.far_side.at(cam_ship.x - ring.x0),
     );

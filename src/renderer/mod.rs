@@ -31,6 +31,7 @@ pub mod billboard_bake;
 /// Atmosphere LUT generators (Hillaire stage 1: transmittance, CPU-side).
 pub mod atmo_luts;
 /// Sky-view LUT offscreen pass (sky arc stage 3b-2).
+pub mod cloud_shade;
 pub mod sky_view;
 /// CPU twin + calibration of the megashader's indirect-light terms (v0.1104).
 /// Pure math, no wgpu, so it compiles and tests under the relay feature too.
@@ -52,6 +53,7 @@ pub mod env_regions;
 /// Light that lives ABOVE the cloud deck, drawn after the cloud composite.
 pub mod emission_pass;
 pub mod bloom;
+pub mod exposure;
 pub mod godrays;
 pub mod ssao;
 pub mod camera;
@@ -435,6 +437,8 @@ pub struct Renderer {
     view_scene: scene_target::ViewScene,
     /// The glow round bright lights (renderer/bloom.rs), worked out just before the present.
     pub bloom: bloom::Bloom,
+    /// How much light the eye lets in (renderer/exposure.rs), found from the finished scene.
+    pub eyes: exposure::Eyes,
     /// Crepuscular god rays (v0.895): depth-marched light shafts drawn
     /// between the celestial and interior passes.
     godrays: godrays::GodrayPass,
@@ -469,12 +473,15 @@ pub struct Renderer {
     pub sun_air_los: [f32; 3],
     /// LIVE local-light state (v0.571). The `_onto` passes rewrite the WHOLE camera uniform at offset
     /// 0 from `camera.uniforms()` (which carries NO lights + a default sun), which used to CLOBBER the
-    /// sub-range writes of `set_point_lights`/`set_sun_light`/`set_fill_light` -- so point lights never
+    /// sub-range writes of `set_point_lights`/`set_sun_light`/`set_true_sun` -- so point lights never
     /// lit the interior and the GI toggle did nothing. We now STORE the light state here and inject it
     /// into each home pass via `lit_uniform`, so it survives the full-uniform write.
     cur_lights: Vec<light::RoomLight>,
-    cur_sun: ([f32; 3], [f32; 3], f32), // (direction, color, intensity)
-    cur_fill: ([f32; 3], [f32; 3], f32),
+    /// The leading light: (direction, color, intensity). The Sun, or by night the Moon.
+    cur_sun: ([f32; 3], [f32; 3], f32),
+    /// Toward the Sun itself, and the Moon while it leads in its place (`set_true_sun`).
+    true_sun: Vec3,
+    moon: Option<key_lights::LeadingMoon>,
     /// Whether the swapchain surface was configured with `COPY_SRC` (v0.639, live screenshot
     /// command). Most backends support it; a backend that doesn't gets a clean
     /// `capture_current_frame` error instead of a validation panic.
@@ -543,18 +550,8 @@ pub struct Renderer {
     light_camera_bind_group: wgpu::BindGroup,
     shadow_comparison_sampler: wgpu::Sampler,
     ground_textures: ground_textures::GroundTextures,
-    /// Atmosphere LUT textures (sky arc stage 3a): transmittance +
-    /// multiple-scattering, regenerated per frame-locked body. Only the sky-view
-    /// pass reads them (its own bind group holds their views); updates rewrite the
-    /// SAME textures so it never rebuilds for a planet change.
-    atmo_trans_tex: wgpu::Texture,
-    atmo_ms_tex: wgpu::Texture,
-    /// reuse: site: params of the last LUT upload: kept while they match (`reuse::keeps`); with
-    /// the switch off the tables are built and uploaded every frame (`update_atmo_luts`).
-    atmo_lut_params: Option<atmo_luts::TransLutParams>,
-    /// The per-frame sky-view LUT pass (stage 3b-2). Encoded before the main
-    /// passes whenever the camera is frame-locked near an atmosphere body;
-    /// stage 3c samples its target for the near-surface sky.
+    /// The sky's pass: how bright the sky is in every direction, drawn before the main passes
+    /// whenever the camera is near a body with air (sky_view.rs).
     pub sky_view: sky_view::SkyViewPass,
     /// This frame's sky-view inputs, stashed by the lib.rs atmosphere hook.
     /// None = not near an atmosphere body = the pass is skipped.
@@ -774,6 +771,9 @@ pub struct Renderer {
     /// Bake Pass; off = the full 12-rung ladder per pixel (the A/B twin).
     /// Mirrored from GuiState.world_dev.cloud_dev_light by lib.rs.
     pub cloud_light: bool,
+    /// The clouds' shade on what is under them (cloud_shade.rs). The showcase key `cloud_shade` turns it
+    /// off to compare; Settings > Graphics turns the clouds themselves off.
+    pub cloud_shade: bool,
     /// reuse: site: the atlas + planning state (`ensure_cloud_light`); with the switch off it is
     /// re-anchored and baked whole every frame (`cloud_temporal::CloudLightState::plan`).
     pub(crate) cloud_light_cache: Option<cloud_temporal::CloudLightCache>,
@@ -838,7 +838,7 @@ pub struct Renderer {
     /// Synced from Settings each frame; poked into the view_pos.w pad.
     pub detail_distance: f32,
     /// Sea state 0..1 (v0.909): glassy -> ripples -> storm. Poked into the
-    /// fill_color.w uniform pad each celestial pass.
+    /// moonlight.w uniform pad each celestial pass.
     pub sea_state: f32,
     /// Live sea CREST height in metres (v0.1051): ~3 sigma of the FFT sea, or
     /// the trains' fixed 3.1 m. The shader scales its shoal fade by this so
@@ -911,18 +911,10 @@ pub struct Renderer {
     /// because the shadow pass runs the same vs_main off its own buffer and a
     /// one-buffer poke would cast shadows from a differently-posed tree.
     pub foliage_wind: [f32; 4],
-    /// Camera-local day factor for the celestial pass's sun intensity
-    /// (v0.1083, BUG-057 #1). 1.0 in space / by default; lib.rs writes the
-    /// terminator value each frame when frame-locked to a body. Without it
-    /// the celestial pass lit every tree and prop with a constant-2.5 sun
-    /// all night (terrain has its own per-fragment gate; nothing else did).
-    pub celestial_sun_day: f32,
-    /// Fill-light intensity scale for the CELESTIAL pass (v0.998, operator:
-    /// "trees were still being illuminated at night"): the default cool fill
-    /// never dimmed after sunset, so night forests glowed. lib.rs sets this
-    /// from the camera-local daylight while inside an atmosphere; 1.0 in
-    /// space keeps the approved orbital look.
-    pub fill_scale: f32,
+    /// The leading light of the planets' own pass (direction, colour, intensity): the Sun, or by night
+    /// the Moon (key_lights::leading_moon), as it reaches the camera. The scene's own (`cur_sun`) is the
+    /// same but inside a ring of the ship and in the construction editor.
+    pub celestial_light: (Vec3, [f32; 3], f32),
     /// Terrain patch mega-buffer arena (draw-batching increment 1). Lazy:
     /// created on the first patch upload (a planet approach), so sessions
     /// that never activate chunked terrain pay zero VRAM for it.
@@ -994,8 +986,10 @@ pub struct Renderer {
     /// Aerial slant cap: haze-layer thickness in metres, bounding vertical
     /// sightlines so the sun/orbit stay clear.
     pub aerial_slant_cap: f32,
-    /// Aerial in-scatter (sky) color, day/sunset tinted by lib.rs.
-    pub aerial_sky: [f32; 3],
+    /// The weather's fog this frame: its own colour (white 1), and how far it has taken the air
+    /// over from clear, 0..1. Lit in the shader by the Sun and the sky (08-sky-light.wgsl).
+    pub fog_colour: [f32; 3],
+    pub fog_mix: f32,
     // (cloud_ref_sun() and viewport_size() below expose cur_sun and the
     // surface config for the increment-10 reference-march scene dump.)
     /// WATER sky-mirror altitude gate (environment program W1): how much
@@ -1242,9 +1236,10 @@ impl Renderer {
         let present_pass = scene_target::PresentPass::new(&device, surface_format);
         let scene = scene_target::SceneTarget::new(&device, &present_pass, width, height);
         progress.mark(world_build::Step::Effects);
-        // The six screen passes side by side (world_build.rs `EffectPasses`).
+        // The seven screen passes side by side (world_build.rs `EffectPasses`).
         let world_build::EffectPasses {
             bloom: bloom_pass,
+            meter: meter_pass,
             godray: godray_pass,
             sun_vis,
             ssao: ssao_pass,
@@ -1313,7 +1308,8 @@ impl Renderer {
         // World-space thin-line pipeline — reuses the SAME camera BGL so
         // it can bind the existing camera_bind_group (full view-proj).
         let t_unit = std::time::Instant::now();
-        let particle_pool = particle_pool::ParticlePool::new(&device, &queue, scene_format, &pipeline.camera_bind_group_layout);
+        let sky_view_pass = sky_view::SkyViewPass::new(&device);
+        let particle_pool = particle_pool::ParticlePool::new(&device, &queue, scene_format, &pipeline.camera_bind_group_layout, &sky_view_pass.target_view);
         let shape_pass = effect_shapes::ShapePass::new(&device, &queue, scene_format, &pipeline.camera_bind_group_layout, particle_pool.seen_layout());
         let bend_pass = effect_bend::BendPass::new(&device, scene_format, &pipeline.camera_bind_group_layout, particle_pool.seen_layout());
         // The far gardens' impostors (renderer/plant_impostors.rs): their own pipeline over the same
@@ -1340,8 +1336,8 @@ impl Renderer {
                 // Default directional lights (match former shader constants)
                 sun_direction: [0.3, 1.0, 0.5, 2.5],
                 sun_color: [1.0, 0.95, 0.9, 0.0],
-                fill_direction: [-0.5, 0.3, -0.3, 0.6],
-                fill_color: [0.4, 0.5, 0.7, 0.0],
+                true_sun: [0.3, 1.0, 0.5, 0.0],
+                moonlight: [0.0; 4],
                 ocean_event: [[0.0; 4]; 14],
                 prev_view_proj: Mat4::IDENTITY.to_cols_array_2d(),
                 taa: [0.0; 4],
@@ -1349,6 +1345,7 @@ impl Renderer {
                 ring_light: [[0.0; 4]; 2],
                 lamp_reach: [[0.0; 4]; 2],
                 ring_shade: [[0.0; 4]; 3],
+                exposure: camera::exposure_row(1.0, 0.0),
             }),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
         });
@@ -1669,35 +1666,6 @@ impl Renderer {
         let t_phase = std::time::Instant::now();
         progress.mark(world_build::Step::Sky);
 
-        // Atmosphere LUTs (sky arc stage 3a, v0.945): transmittance 256x64 +
-        // multiple-scattering 32x32, CPU-generated (atmo_luts.rs) and uploaded
-        // as Rgba16Float. Seeded with Earth-like params at boot; refreshed per
-        // frame-locked body via update_atmo_luts (no-op when params repeat).
-        let make_lut_tex = |label: &str, w: u32, h: u32| {
-            let tex = device.create_texture(&wgpu::TextureDescriptor {
-                label: Some(label),
-                size: wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
-                mip_level_count: 1,
-                sample_count: 1,
-                dimension: wgpu::TextureDimension::D2,
-                format: wgpu::TextureFormat::Rgba16Float,
-                usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
-                view_formats: &[],
-            });
-            let view = tex.create_view(&wgpu::TextureViewDescriptor::default());
-            (tex, view)
-        };
-        let (atmo_trans_tex, atmo_trans_view) = make_lut_tex(
-            "Atmo Transmittance LUT",
-            atmo_luts::TRANS_LUT_W as u32,
-            atmo_luts::TRANS_LUT_H as u32,
-        );
-        let (atmo_ms_tex, atmo_ms_view) = make_lut_tex(
-            "Atmo Multiple-Scattering LUT",
-            atmo_luts::MS_LUT_W as u32,
-            atmo_luts::MS_LUT_H as u32,
-        );
-        let sky_view_pass = sky_view::SkyViewPass::new(&device, &atmo_trans_view, &atmo_ms_view);
         // Tree-card sprite atlas (v0.961): fixed-size, zero-filled (alpha 0 =
         // sprite branch discards until the bake lands), swapchain format so
         // bake targets copy_texture_to_texture straight in.
@@ -1738,47 +1706,9 @@ impl Renderer {
             view_formats: &[],
         });
         let water_fft_view = water_fft_texture.create_view(&Default::default());
-        {
-            let (rp, h) = atmosphere::shell_packing(0.06, 8500.0, 6.371e6);
-            let params = atmo_luts::TransLutParams {
-                tint: [0.18, 0.42, 1.0],
-                density_mul: 1.0,
-                rp,
-                h,
-            };
-            let write = |tex: &wgpu::Texture, texels: &[[f32; 4]], w: u32, h_px: u32| {
-                queue.write_texture(
-                    wgpu::TexelCopyTextureInfo {
-                        texture: tex,
-                        mip_level: 0,
-                        origin: wgpu::Origin3d::ZERO,
-                        aspect: wgpu::TextureAspect::All,
-                    },
-                    &atmo_luts::lut_to_f16_bytes(texels),
-                    wgpu::TexelCopyBufferLayout {
-                        offset: 0,
-                        bytes_per_row: Some(8 * w),
-                        rows_per_image: Some(h_px),
-                    },
-                    wgpu::Extent3d { width: w, height: h_px, depth_or_array_layers: 1 },
-                );
-            };
-            write(
-                &atmo_trans_tex,
-                &atmo_luts::transmittance_lut(&params),
-                atmo_luts::TRANS_LUT_W as u32,
-                atmo_luts::TRANS_LUT_H as u32,
-            );
-            write(
-                &atmo_ms_tex,
-                &atmo_luts::multiple_scattering_lut(&params),
-                atmo_luts::MS_LUT_W as u32,
-                atmo_luts::MS_LUT_H as u32,
-            );
-        }
         let shadow_uniform_buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("Shadow Uniforms"),
-            size: 96, // mat4 (64) + params vec4 (16) + params2 vec4 (16)
+            size: 144, // mat4 (64), params (16), params2 (16), clouds (48)
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
@@ -1951,6 +1881,7 @@ impl Renderer {
         log::info!("[BootPhase] luts_buffers_bindgroups: {:.0} ms", t_phase.elapsed().as_secs_f32() * 1000.0);
         progress.mark(world_build::Step::Done);
 
+        let eyes = exposure::Eyes::new(&device, meter_pass);
         Self {
             device,
             queue,
@@ -2001,6 +1932,7 @@ impl Renderer {
             present: present_pass,
             view_scene: Default::default(),
             bloom: bloom::Bloom::new(bloom_pass),
+            eyes,
             godrays: godray_pass,
             godray_intensity: 0.55,
             godrays_pin: None,
@@ -2068,6 +2000,7 @@ impl Renderer {
             cloud_body_cache: true,
             cloud_step_eco: 1.0,
             cloud_light: true,
+            cloud_shade: true,
             cloud_light_cache: None,
             cloud_light_frame: None,
             // Default 0 (off) until gates G0..G6 of the far-rung contract
@@ -2106,8 +2039,7 @@ impl Renderer {
             // Matches the shader's own fallback direction; speed 0 means the
             // shader uses its 4 m/s default until lib.rs stamps live weather.
             foliage_wind: [0.86, 0.0, 0.32, 0.0],
-            celestial_sun_day: 1.0,
-            fill_scale: 1.0,
+            celestial_light: (Vec3::Y, key_lights::SUN_RGB, key_lights::CELESTIAL_SUN_I),
             patch_arena: None,
             patch_indirect,
             dummy_instance_buf,
@@ -2125,7 +2057,8 @@ impl Renderer {
             tree_card_far_m: 1500.0,
             aerial_sigma: 0.0,
             aerial_slant_cap: 25_000.0,
-            aerial_sky: [0.0, 0.0, 0.0],
+            fog_colour: [0.0, 0.0, 0.0],
+            fog_mix: 0.0,
             water_lut_gate: 0.0,
             aerial_up: [0.0, 1.0, 0.0],
             sky_disc: [0.0; 4],
@@ -2138,7 +2071,8 @@ impl Renderer {
             // until lights are set (v0.571).
             cur_lights: Vec::new(),
             cur_sun: ([0.3, 1.0, 0.5], [1.0, 0.95, 0.9], 2.5),
-            cur_fill: ([-0.5, 0.3, -0.3], [0.4, 0.5, 0.7], 0.6),
+            true_sun: Vec3::new(0.3, 1.0, 0.5),
+            moon: None,
             supports_frame_capture,
             albedo_sampler,
             bark_sampler,
@@ -2159,9 +2093,6 @@ impl Renderer {
             ground_textures,
             sky_view: sky_view_pass,
             sky_view_uniform: None,
-            atmo_trans_tex,
-            atmo_ms_tex,
-            atmo_lut_params: None,
             shadow_comparison_sampler,
             sun_shadows: true,
             shadow_strength: 1.0,
@@ -2415,55 +2346,6 @@ impl Renderer {
     /// Upload a fresh live-weather grid (RG8, WEATHER_W x WEATHER_H) into the
     /// persistent weather texture. No bind-group rebuild needed - every group
     /// already references this texture's view.
-    /// Regenerate + upload both atmosphere LUTs for the given planet params.
-    /// Cheap to call per frame: no-ops unless the params changed since the
-    /// last upload (a body switch or a live atmosphere edit). CPU generation
-    /// is ~milliseconds; the textures are rewritten in place so bind groups
-    /// never rebuild. Keeping the tables while the params match is a reuse,
-    /// so with the reuse switch off (`humanity_core::reuse`) they are
-    /// generated and uploaded again on every frame (`reuse::keeps`). That
-    /// costs far more than "milliseconds": cpu.atmo_luts read 66 ms a frame
-    /// at ocean-storm-low with reuse off (2026-11-13, a machine shared with
-    /// builds), the largest share of what the switch costs on a planet.
-    pub fn update_atmo_luts(&mut self, params: atmo_luts::TransLutParams) {
-        let _cost = frame_costs::stage("cpu.atmo_luts");
-        let queue = &self.queue;
-        if humanity_core::reuse::keeps(self.atmo_lut_params, params, humanity_core::reuse::enabled()) {
-            return;
-        }
-        let write = |tex: &wgpu::Texture, texels: &[[f32; 4]], w: u32, h_px: u32| {
-            queue.write_texture(
-                wgpu::TexelCopyTextureInfo {
-                    texture: tex,
-                    mip_level: 0,
-                    origin: wgpu::Origin3d::ZERO,
-                    aspect: wgpu::TextureAspect::All,
-                },
-                &atmo_luts::lut_to_f16_bytes(texels),
-                wgpu::TexelCopyBufferLayout {
-                    offset: 0,
-                    bytes_per_row: Some(8 * w),
-                    rows_per_image: Some(h_px),
-                },
-                wgpu::Extent3d { width: w, height: h_px, depth_or_array_layers: 1 },
-            );
-        };
-        write(
-            &self.atmo_trans_tex,
-            &atmo_luts::transmittance_lut(&params),
-            atmo_luts::TRANS_LUT_W as u32,
-            atmo_luts::TRANS_LUT_H as u32,
-        );
-        write(
-            &self.atmo_ms_tex,
-            &atmo_luts::multiple_scattering_lut(&params),
-            atmo_luts::MS_LUT_W as u32,
-            atmo_luts::MS_LUT_H as u32,
-        );
-        self.atmo_lut_params = Some(params);
-        log::info!("Atmosphere LUTs regenerated (rp={:.4} h={:.6})", params.rp, params.h);
-    }
-
     pub fn update_weather_map(&self, queue: &wgpu::Queue, rg: &[u8]) {
         let _cost = frame_costs::stage("cpu.weather_upload");
         let (w, h) = (
@@ -2625,7 +2507,7 @@ impl Renderer {
         self.emission.layer = emission_pass::emitting_layer_fractions(regions);
     }
 
-    /// Inject the live local-light state (point/spot lights + sun + fill) into a base camera
+    /// Inject the live local-light state (point/spot lights + sun or moon) into a base camera
     /// uniform (v0.571, spot cones added v0.639). The home `_onto` passes call this so the
     /// full-uniform write at offset 0 carries the real lights instead of `camera.uniforms()`'s
     /// empty/default set.
@@ -2642,9 +2524,7 @@ impl Renderer {
         let (sd, sc, si) = self.cur_sun;
         u.sun_direction = [sd[0], sd[1], sd[2], si];
         u.sun_color = [sc[0], sc[1], sc[2], 0.0];
-        let (fd, fc, fi) = self.cur_fill;
-        u.fill_direction = [fd[0], fd[1], fd[2], fi];
-        u.fill_color = [fc[0], fc[1], fc[2], 0.0];
+        [u.true_sun, u.moonlight] = self.true_sun_rows();
         u.ring_light = self.ring_light;
         u.ring_shade = self.ring_shade_now().map_or([[0.0; 4]; 3], |s| s.rows());
         u.lamp_reach = self.lamp_reach;
@@ -2656,18 +2536,22 @@ impl Renderer {
         self.ring_shade.filter(|_| !self.ring_shade_off)
     }
 
-    /// The sun's and the sky's light on something with no side of its own (a raindrop, a puff of smoke):
-    /// their own colour, never more than plain daylight, and never under a small floor, so that rain at
-    /// night is dim and not gone (v0.1154, the operator's "rain glows at night").
+    /// The leading light's part, and a ring's own light all round, on something with no side of its own (a raindrop,
+    /// a puff of smoke), over pi as a plain wall gives it back: half of what a wall facing the Sun has,
+    /// since half of it is in its own shade. The open sky's part is added on the graphics card, which knows it
+    /// (particle_pool.wgsl `open_sky`).
     fn open_light(&self) -> [f32; 3] {
-        let (_, sun, sun_power) = self.cur_sun;
-        let (_, fill, fill_power) = self.cur_fill;
-        let c = Vec3::from_array(sun) * sun_power + Vec3::from_array(fill) * fill_power;
-        let luma = c.dot(Vec3::new(0.2126, 0.7152, 0.0722));
-        if luma < 1.0e-4 {
-            return [0.04; 3];
-        }
-        (c * (luma.clamp(0.04, 1.0) / luma)).to_array()
+        let (_, sun, power) = self.cur_sun;
+        let direct = Vec3::from_array(sun) * (power * 0.5 * std::f32::consts::FRAC_1_PI);
+        let round = self.ring_shade_now().map_or(Vec3::ZERO, |r| (Vec3::from(r.from_above) + Vec3::from(r.from_below)) * 0.5);
+        (direct + round).to_array()
+    }
+
+    /// What the effects' step is told of the open sky: how much light is multiplied by this frame (0 where there
+    /// is no sky), and the Moon's light while it leads.
+    fn sky_told(&self, exposure: f32) -> [f32; 4] {
+        let [_, moon] = self.true_sun_rows();
+        [if self.sky_view_uniform.is_some() { exposure } else { 0.0 }, moon[0], moon[1], moon[2]]
     }
 
     /// How many scene lights are currently uploaded (v0.782): feeds the F2
@@ -2696,24 +2580,26 @@ impl Renderer {
         self.cur_sun = ([direction.x, direction.y, direction.z], color, intensity); // v0.571
     }
 
-    /// Set the fill light for the next render call.
-    /// `direction` points toward the light source (will be normalized in the shader).
-    /// `color` is the RGB color, `intensity` is the brightness multiplier.
-    pub fn set_fill_light(&mut self, direction: Vec3, color: [f32; 3], intensity: f32) {
-        // fill_direction sits at byte offset 640
-        let fill_dir = [direction.x, direction.y, direction.z, intensity];
-        let fill_col = [color[0], color[1], color[2], 0.0_f32];
-        self.queue.write_buffer(
-            &self.camera_buffer,
-            640,
-            bytemuck::cast_slice(&fill_dir),
-        );
-        self.queue.write_buffer(
-            &self.camera_buffer,
-            656,
-            bytemuck::cast_slice(&fill_col),
-        );
-        self.cur_fill = ([direction.x, direction.y, direction.z], color, intensity); // v0.571
+    /// Where the Sun itself is, and the Moon while it leads in its place (`set_sun_light` carries whichever
+    /// leads).
+    pub fn set_true_sun(&mut self, toward: Vec3, moon: Option<key_lights::LeadingMoon>) {
+        self.true_sun = toward;
+        self.moon = moon;
+        let [sun, moonlight] = self.true_sun_rows();
+        // true_sun sits at byte offset 640, moonlight at 656 (its w is the sea's state).
+        self.queue.write_buffer(&self.camera_buffer, 640, bytemuck::cast_slice(&sun));
+        self.queue.write_buffer(&self.camera_buffer, 656, bytemuck::cast_slice(&moonlight[..3]));
+    }
+
+    /// The uniform's `true_sun` and `moonlight` rows.
+    fn true_sun_rows(&self) -> [[f32; 4]; 2] {
+        let light = self.moon.map_or([0.0; 3], |m| m.above);
+        [self.true_sun.extend(if self.moon.is_some() { 1.0 } else { 0.0 }).to_array(), [light[0], light[1], light[2], 0.0]]
+    }
+
+    /// The Moon while it is the leading light.
+    pub fn leading_moon(&self) -> Option<key_lights::LeadingMoon> {
+        self.moon
     }
 
     /// The current sun (direction, color, intensity) for the increment-10

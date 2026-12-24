@@ -580,8 +580,11 @@ mod tests {
         for (i, b) in boxes.iter().enumerate() {
             let direct = DirectSource::Scene { lights: owned[i].iter().map(|&k| lights[k]).collect(), sun: None };
             let amb = room_ambient(b, &direct, |_| Vec3::ZERO);
-            if !owned[i].is_empty() && amb.max_element() <= 1.0e-4 {
-                dark.push(rooms[i].id.clone());
+            // Dark: white paper there sends back no more than under a moonless sky, 0.002 lux. The home's
+            // garden is the dimmest that passes, 0.009 nits: 34 x 55 m with one small lamp.
+            let nits = amb.max_element() * crate::renderer::exposure::curve::LUX_PER_UNIT;
+            if !owned[i].is_empty() && nits <= 0.002 / std::f32::consts::PI {
+                dark.push(format!("{} ({nits:.4} nits)", rooms[i].id));
             }
         }
         assert!(dark.is_empty(), "rooms with lamps but a dark ambient colour: {dark:?}");

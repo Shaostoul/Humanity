@@ -1847,7 +1847,7 @@ fn draw_crowd_boxes(state: &mut EngineState, all_objects: &mut Vec<RenderObject>
         let (hv, hi) = crate::engine::net_route::figure_head_mesh_data(FIGURE_HEAD_MESH_R_M);
         let head = r.add_mesh(crate::renderer::mesh::Mesh::from_vertices(&r.device, &hv, &hi));
         // The crew's amber marker, as lib.rs makes it.
-        let mat = r.add_material_full([0.92, 0.62, 0.18, 1.0], 0.0, 0.55, 1.0, 0.22);
+        let mat = r.add_material_full([0.92, 0.62, 0.18, 1.0], 0.0, 0.55, 1.0, 0.0);
         state.animation.box_meshes = Some((body, head, mat));
     }
     let (body, head, mat) = state.animation.box_meshes.expect("made above");
@@ -2286,8 +2286,8 @@ pub(crate) fn draw_people(
     let skeleton_meshes = show_skeletons.then(|| {
         *rt.skeleton_meshes.get_or_insert_with(|| {
             let unit = renderer.add_mesh(crate::renderer::mesh::Mesh::box_xyz(&renderer.device, 1.0, 1.0, 1.0));
-            let bone = renderer.add_material_full([1.0, 0.85, 0.15, 1.0], 0.0, 0.5, 0.0, 1.0);
-            let joint = renderer.add_material_full([0.2, 0.9, 1.0, 1.0], 0.0, 0.5, 0.0, 1.0);
+            let bone = renderer.add_material_full([1.0, 0.85, 0.15, 1.0], 0.0, 0.5, 0.0, crate::renderer::light::mark(1.0));
+            let joint = renderer.add_material_full([0.2, 0.9, 1.0, 1.0], 0.0, 0.5, 0.0, crate::renderer::light::mark(1.0));
             (unit, bone, joint)
         })
     });

@@ -163,6 +163,8 @@ pub struct Pipeline {
     /// layout changes anywhere. Replaced the dead octa pipeline, whose
     /// `fs_cloud_octa` entry this fragment replaces in the shader.
     pub cloud_light_bake_pipeline: wgpu::RenderPipeline,
+    /// The clouds' shade on what is under them (`fs_cloud_shade`, renderer/cloud_shade.rs).
+    pub cloud_shade_pipeline: wgpu::RenderPipeline,
     // (The near-field screen cloud pass, "Cloud Screen Temporal", lives in
     // `clouds` with the cloud shell's PSO: `cloud_screen_pipeline()`.)
     /// The cloud PROFILE bake (perf increment 4, the far rung): fullscreen
@@ -813,6 +815,7 @@ impl Pipeline {
                 // build as everything above (v0.1322). They used to be
                 // compiled serially right here, which was 4.4 s of every boot.
                 cloud_light_bake: cloud_light_bake_pipeline,
+                cloud_shade: cloud_shade_pipeline,
                 cloud_profile_bake: cloud_profile_bake_pipeline,
                 cloud_profile_mip: cloud_profile_mip_pipeline,
                 cloud_profile_calib: cloud_profile_calib_pipeline,
@@ -862,6 +865,7 @@ impl Pipeline {
             patch_render_pipeline,
             patch_shadow_pipeline,
             cloud_light_bake_pipeline,
+            cloud_shade_pipeline,
             cloud_profile_bake_pipeline,
             cloud_profile_mip_pipeline,
             cloud_profile_calib_pipeline,
@@ -1088,6 +1092,10 @@ impl Pipeline {
         )
     }
 
+    fn build_cloud_shade_pipeline(device: &wgpu::Device, shader: &wgpu::ShaderModule, layout: &wgpu::PipelineLayout) -> wgpu::RenderPipeline {
+        Self::build_cloud_fullscreen_pipeline(device, shader, layout, "Cloud Shade Pipeline", "fs_cloud_shade", &[Some(super::cloud_shade::target())])
+    }
+
     /// Rebuild EVERY PSO compiled from the megashader module (the ten
     /// registry PSOs of `build_all_pipelines` plus the six cloud fullscreen
     /// PSOs) from a NEW module while keeping every bind group layout object
@@ -1214,6 +1222,7 @@ impl Pipeline {
         // already closed; the single `[Pipelines]` line covers them all.
         let cloud_slots = [
             (&mut self.cloud_light_bake_pipeline, fresh.cloud_light_bake),
+            (&mut self.cloud_shade_pipeline, fresh.cloud_shade),
             (&mut self.cloud_profile_bake_pipeline, fresh.cloud_profile_bake),
             (&mut self.cloud_profile_mip_pipeline, fresh.cloud_profile_mip),
             (&mut self.cloud_profile_calib_pipeline, fresh.cloud_profile_calib),
@@ -2148,6 +2157,9 @@ impl Pipeline {
                     Self::build_cloud_light_bake_pipeline(device, shader, pipeline_layout)
                 })
             });
+            let cloud_shade = spawn_compile(s, "Cloud Shade Pipeline", || {
+                timed("Cloud Shade Pipeline", |_| Self::build_cloud_shade_pipeline(device, shader, pipeline_layout))
+            });
             let cloud_profile_bake = spawn_compile(s, "Cloud Profile Bake Pipeline", || {
                 timed("Cloud Profile Bake Pipeline", |l| {
                     Self::build_cloud_profile_pipeline(
@@ -2218,6 +2230,7 @@ impl Pipeline {
             let shell_transparent = join(shell_transparent, "shell transparent");
             let inline_clouds = inline_clouds.map(|h| join(h, "cloud pair"));
             let cloud_light_bake = join(cloud_light_bake, "cloud light bake");
+            let cloud_shade = join(cloud_shade, "cloud shade");
             let cloud_profile_bake = join(cloud_profile_bake, "cloud profile bake");
             let cloud_profile_mip = join(cloud_profile_mip, "cloud profile mip");
             let cloud_profile_calib = join(cloud_profile_calib, "cloud profile calib");
@@ -2242,6 +2255,7 @@ impl Pipeline {
                 patch_render.1,
                 patch_shadow.1,
                 cloud_light_bake.1,
+                cloud_shade.1,
                 cloud_profile_bake.1,
                 cloud_profile_mip.1,
                 cloud_profile_calib.1,
@@ -2268,6 +2282,7 @@ impl Pipeline {
                 patch_render: patch_render.0,
                 patch_shadow: patch_shadow.0,
                 cloud_light_bake: cloud_light_bake.0,
+                cloud_shade: cloud_shade.0,
                 cloud_profile_bake: cloud_profile_bake.0,
                 cloud_profile_mip: cloud_profile_mip.0,
                 cloud_profile_calib: cloud_profile_calib.0,
@@ -2447,6 +2462,7 @@ struct MegashaderPsos {
     patch_render: wgpu::RenderPipeline,
     patch_shadow: wgpu::RenderPipeline,
     cloud_light_bake: wgpu::RenderPipeline,
+    cloud_shade: wgpu::RenderPipeline,
     cloud_profile_bake: wgpu::RenderPipeline,
     cloud_profile_mip: wgpu::RenderPipeline,
     cloud_profile_calib: wgpu::RenderPipeline,
@@ -2596,8 +2612,8 @@ const SHELL_TRANSPARENT_STATE: PsoState = (wgpu::BlendState::PREMULTIPLIED_ALPHA
 // through it, or compile a class's PSO from another class's entry, without
 // a red test.
 //
-// EXEMPT, by fragment entry name: the six cloud fullscreen PSOs
-// (`fs_cloud_screen`, `fs_cloud_light_bake`, `fs_cloud_profile_bake`,
+// EXEMPT, by fragment entry name: the seven cloud fullscreen PSOs
+// (`fs_cloud_screen`, `fs_cloud_light_bake`, `fs_cloud_shade`, `fs_cloud_profile_bake`,
 // `fs_cloud_profile_mip`, `fs_cloud_profile_calib`,
 // `fs_cloud_profile_calib_reduce`, all built through
 // `build_cloud_fullscreen_pipeline`). They compile the same megashader
@@ -4018,7 +4034,7 @@ mod permutation_tests {
     }
 
     /// Fragment entry points allowed to compile the megashader WITHOUT the
-    /// registry's map, by name. These are the six cloud fullscreen passes and
+    /// registry's map, by name. These are the seven cloud fullscreen passes and
     /// the emission pass: their entries are no class entry and reach no
     /// material dispatch (so
     /// there is no shell branch to switch off), and the cloud march is the
@@ -4026,10 +4042,11 @@ mod permutation_tests {
     /// remove. Every other fragment entry compiled from the module must be
     /// wired to `pso_constants(label)` and `pso_fragment_entry(label)`. Add
     /// a name here ONLY for an entry that is not a class entry and cannot
-    /// reach one; the banner above PSO_REGISTRY lists the same seven.
+    /// reach one; the banner above PSO_REGISTRY lists the same eight.
     pub(super) const REGISTRY_EXEMPT_FRAGMENT_ENTRIES: &[&str] = &[
         "fs_cloud_screen",
         "fs_cloud_light_bake",
+        "fs_cloud_shade",
         "fs_cloud_profile_bake",
         "fs_cloud_profile_mip",
         "fs_cloud_profile_calib",

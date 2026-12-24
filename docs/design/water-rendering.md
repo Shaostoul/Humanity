@@ -146,9 +146,8 @@ weather (rung 3) is not built.
   and whitecaps locally; the spectrum's foam follows Monahan's whitecap coverage law (v0.1051).
 - **Light.** `water_shade` (`20-surface-detail.wgsl:1296`): per-facet diffuse (v0.1054), the sun
   shadow (v0.1057), a Cox-Munk glint lobe (the statistical model of sun sparkle on a rough sea), and
-  a sky mirror read from the sky-view table the sky itself uses (`water_sky_lut`, exposure
-  `WATER_SKY_LUT_EXPOSURE` = 15, kept in step with the atmosphere's; v0.1055). It then goes through
-  the shared ending (`frag_tail`) for aerial haze and tonemapping (see [lighting.md](lighting.md)).
+  a sky mirror read from the sky-view table the sky itself uses (`sky_table`, `08-sky-light.wgsl`; v0.1055,
+  in real units since 2026-12-22). It then goes through the shared ending (`frag_tail`) for aerial haze (see [lighting.md](lighting.md)).
 
 ### 2.5 Underwater
 

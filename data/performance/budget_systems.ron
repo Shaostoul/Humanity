@@ -65,12 +65,13 @@
         display: "Clouds",
         category: "gpu",
         // The cloud passes in frame order: the planet-fixed sun-light cache
-        // (cloud_light), the per-ray screen march (cloud_screen), the
+        // (cloud_light), the map of their shade on the ground that is read
+        // out of it (cloud_shade), the per-ray screen march (cloud_screen), the
         // temporal resolve (cloud_resolve) and the composite over the scene
         // (cloud_composite); cloud_profile / cloud_profile_calib are the far
         // rung's calibration-table passes, which run only when it is armed.
         sources: [
-            "gpu.cloud_light", "gpu.cloud_screen", "gpu.cloud_resolve",
+            "gpu.cloud_light", "gpu.cloud_shade", "gpu.cloud_screen", "gpu.cloud_resolve",
             "gpu.cloud_composite", "gpu.cloud_profile", "gpu.cloud_profile_calib",
         ],
         locked: false,
@@ -210,7 +211,7 @@
         category: "gpu",
         // bends, look, outline (2026-12-22, renderer/effect_bend.rs, renderer/effect_looks.rs): hot air and
         // shockwaves, the whole picture's look, and the line round what the use key would work on.
-        sources: ["gpu.godrays", "gpu.ssao", "gpu.bloom", "gpu.sun_vis", "gpu.taa", "gpu.film_blur", "gpu.bends", "gpu.look", "gpu.outline"],
+        sources: ["gpu.godrays", "gpu.ssao", "gpu.bloom", "gpu.exposure", "gpu.sun_vis", "gpu.taa", "gpu.film_blur", "gpu.bends", "gpu.look", "gpu.outline"],
         locked: false,
         base_frac: 0.10,
         color: "success",
@@ -394,7 +395,7 @@
         category: "cpu",
         sources: [
             "cpu.patch_upload", "cpu.grass_upload", "cpu.water_upload",
-            "cpu.weather_upload", "cpu.atmo_luts", "cpu.lights",
+            "cpu.weather_upload", "cpu.lights",
             "cpu.light_tiles", "cpu.room_probes",
         ],
         locked: false,

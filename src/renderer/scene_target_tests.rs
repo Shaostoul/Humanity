@@ -10,12 +10,12 @@ use super::*;
 #[test]
 fn present_flags_follow_the_output_and_the_switch() {
     use wgpu::TextureFormat as F;
-    assert_eq!(present_flags(F::Bgra8UnormSrgb, true, 0.04).flags, [255.0, 1.0, 0.04, 0.0]);
-    assert_eq!(present_flags(F::Bgra8UnormSrgb, false, 0.0).flags, [0.0, 1.0, 0.0, 0.0]);
-    assert_eq!(present_flags(F::Rgba8Unorm, true, 0.0).flags, [255.0, 0.0, 0.0, 0.0]);
-    assert_eq!(present_flags(F::Rgb10a2Unorm, true, 0.0).flags[0], 1023.0);
+    assert_eq!(present_flags(F::Bgra8UnormSrgb, true, 0.04, &Shown::PLAIN).flags, [255.0, 1.0, 0.04, 0.0]);
+    assert_eq!(present_flags(F::Bgra8UnormSrgb, false, 0.0, &Shown::PLAIN).flags, [0.0, 1.0, 0.0, 0.0]);
+    assert_eq!(present_flags(F::Rgba8Unorm, true, 0.0, &Shown::PLAIN).flags, [255.0, 0.0, 0.0, 0.0]);
+    assert_eq!(present_flags(F::Rgb10a2Unorm, true, 0.0, &Shown::PLAIN).flags[0], 1023.0);
     // A float output does not quantise, so there is nothing to dither.
-    assert_eq!(present_flags(F::Rgba16Float, true, 0.0).flags, [0.0, 0.0, 0.0, 0.0]);
+    assert_eq!(present_flags(F::Rgba16Float, true, 0.0, &Shown::PLAIN).flags, [0.0, 0.0, 0.0, 0.0]);
 }
 
 /// The 8-bit formats a surface can pick.
@@ -116,8 +116,8 @@ fn rgb_offsets(format: wgpu::TextureFormat) -> [usize; 3] {
 }
 
 /// THE ONE TONE CURVE, on a real device (increments 5 and 6, 2026-12-22).
-/// 1. The light the curve shows as each code presents as that code, in every channel, alpha
-///    untouched: the GPU's curve is the CPU twin's, and half precision holds it.
+/// 1. The light the curve shows as each code presents as that code, in every channel, and the
+///    picture is opaque whatever the scene's alpha says: the GPU's curve is the CPU twin's, and half precision holds it.
 /// 2. Light past display white shows white, up to the target's own ceiling and infinity; negative
 ///    light and a NaN show black; and black and white stay exact under the dither.
 /// Seen red 2026-12-23 with the present writing `light` instead of `tone_curve(light)`.
@@ -158,7 +158,7 @@ fn the_present_shows_light_through_the_one_curve() {
                 for ch in 0..3u32 {
                     assert_eq!(back[i + rgb[ch as usize]], code_of(x, y, ch), "{format:?}: code at ({x},{y}) ch {ch}");
                 }
-                assert_eq!(back[i + 3], code_of(x, y, 3), "{format:?}: alpha at ({x},{y})");
+                assert_eq!(back[i + 3], 255, "{format:?}: alpha at ({x},{y})");
             }
         }
 
@@ -349,4 +349,42 @@ fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, tex: &wgpu::Texture, w:
     let out = slice.get_mapped_range().expect("the readback buffer is mapped").to_vec();
     buffer.unmap();
     out
+}
+
+/// WHAT HAS A LAMP OF ITS OWN KEEPS ITS COLOUR (2026-12-23, renderer/eye_white.rs) on a real device: an eye used to amber street
+/// light sees a page under it as nearly white and a green thing under it greener, but a white window eight times
+/// as bright as that page is white, not blue; and an amber one that bright is the page's colour.
+/// Seen red with the whole picture whitened: the window's blue twice its red.
+#[cfg(feature = "native")]
+#[test]
+fn what_has_its_own_lamp_keeps_its_colour() {
+    let Some(gpu) = device() else {
+        println!("no GPU adapter; skipping the window across the street");
+        return;
+    };
+    let (device, queue) = (&gpu.device, &gpu.queue);
+    let numbers = super::super::exposure::curve::Look::parse(humanity_core::embedded_data::LIGHTING_EXPOSURE_RON).expect("it reads").white;
+    let amber = glam::Vec3::new(1.0, 0.45, 0.08) * 0.1;
+    let mut eye = super::super::exposure::white::White::default();
+    eye.step(amber, 0.0, &numbers, true);
+    let shown = eye.shown(&numbers, 1.0);
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let mut present = PresentPass::new(device, format);
+    present.set_dither(queue, false);
+    present.set_white(queue, shown);
+    let leaf = amber * glam::Vec3::new(0.1, 0.5, 0.1);
+    let light = [amber, leaf, glam::Vec3::splat(0.4), amber * 8.0, glam::Vec3::splat(0.02)];
+    let scene = SceneTarget::new(device, &present, 5, 1);
+    upload_f16(queue, &scene, &light.map(|c| c.extend(1.0).to_array()), 5, 1);
+    let got = present_and_read(device, queue, &present, &scene, format);
+    let seen = |i: usize| [0, 1, 2].map(|k| f32::from(got[i * 4 + k]));
+    let want = |c: glam::Vec3| c.to_array().map(|v| super::super::tone_curve::tone_curve(v.max(0.0)) * 255.0);
+    let near = |a: [f32; 3], b: [f32; 3]| (0..3).all(|k| (a[k] - b[k]).abs() <= 2.1);
+    for (i, what) in [(0, "a page"), (1, "a leaf"), (3, "an amber window")] {
+        assert!(near(seen(i), want(shown.to * light[i])), "{what}: {:?}, not {:?}", seen(i), want(shown.to * light[i]));
+    }
+    assert!(near(seen(2), want(light[2])), "a white window: {:?}, not {:?}", seen(2), want(light[2]));
+    // Between the two it turns over a couple of doublings, so nothing has an edge of its own.
+    let dim = seen(4);
+    assert!(dim[2] >= want(light[4])[2] - 1.0 && dim[2] <= want(shown.to * light[4])[2] + 1.0, "{dim:?}");
 }

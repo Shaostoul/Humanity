@@ -145,8 +145,7 @@ impl Renderer {
         // Detail-distance factor in the view_pos.w pad (offset 64 + 12).
         self.queue
             .write_buffer(&self.camera_buffer, 76, bytemuck::bytes_of(&self.detail_distance));
-        // Sea state 0..1 in the fill_color.w pad (offset 656 + 12; the fill
-        // light's alpha is never read). 0 = glassy calm, 0.5 = ripples,
+        // Sea state 0..1 in the moonlight.w pad (offset 656 + 12). 0 = glassy calm, 0.5 = ripples,
         // 1 = storm chop + breaking crests. Fed by the game weather's wind
         // at the player (lib.rs) or the showcase {"sea":x} dev override.
         self.queue
@@ -446,6 +445,7 @@ impl Renderer {
                 prev_dpos: [delta_pads[0], delta_pads[1], delta_pads[2]],
                 prev_basis: prev,
                 snap: cloud_resolve::drops_history(resolve_teleport, self.cloud_temporal_off, humanity_core::reuse::enabled()),
+                exposure_ratio: 1.0, // set where the history is read, below
                 motion: self.cloud_resolve_motion.take(),
             });
         }
@@ -468,25 +468,15 @@ impl Renderer {
         // the celestial_uniforms() stamp (same trap as the fill light above).
         self.queue
             .write_buffer(&self.camera_buffer, 576, bytemuck::cast_slice(&self.foliage_wind));
-        // Fill DIRECTION, COLOUR and intensity (v0.998 intensity, v0.1052 the
-        // rest). This pass stamps camera.celestial_uniforms() over the whole
-        // buffer first, which carries the DEFAULT fill - so the fill that
-        // lib.rs sets each frame never reached anything the celestial pass
-        // draws, and planet terrain is drawn in this pass. That is the same
-        // shape of bug as the hardcoded sun below: v0.1052 aims the fill at the
-        // real Moon after sunset to give night a key light, and until now that
-        // aim and colour were silently discarded here while a literal 0.6 was
-        // used for the strength. Re-poke all of it.
-        //
-        // fill_direction xyz+w at offset 640, fill_color rgb at 656.
-        let (fdir, fcol, fint) = self.cur_fill;
-        let fill_dw = [fdir[0], fdir[1], fdir[2], fint * self.fill_scale.clamp(0.0, 1.0)];
-        self.queue
-            .write_buffer(&self.camera_buffer, 640, bytemuck::cast_slice(&fill_dw));
-        self.queue
-            .write_buffer(&self.camera_buffer, 656, bytemuck::cast_slice(&fcol));
+        // Where the Sun itself is and the Moon's light above the air (true_sun, moonlight: offsets 640 and
+        // 656). This pass stamps camera.celestial_uniforms() over the whole buffer first, which carries
+        // defaults, so every light the frame set must be written again (v0.1052: the Moon's aim was
+        // silently lost here).
+        let [true_sun, moonlight] = self.true_sun_rows();
+        self.queue.write_buffer(&self.camera_buffer, 640, bytemuck::cast_slice(&true_sun));
+        self.queue.write_buffer(&self.camera_buffer, 656, bytemuck::cast_slice(&moonlight[..3]));
         // Aerial perspective params (v0.916) in the unused per-light cone
-        // pads: [1].y sigma (484), [1].z slant cap (488), [2].yzw sky color
+        // pads: [1].y sigma (484), [1].z slant cap (488), [2].yzw the fog's colour
         // (500), [3].yzw camera radial up (516). The interior passes'
         // full uniform write zeroes these, so rooms never fog.
         self.queue
@@ -499,7 +489,7 @@ impl Renderer {
         self.queue
             .write_buffer(&self.camera_buffer, 492, bytemuck::bytes_of(&self.water_lut_gate));
         self.queue
-            .write_buffer(&self.camera_buffer, 500, bytemuck::cast_slice(&self.aerial_sky));
+            .write_buffer(&self.camera_buffer, 500, bytemuck::cast_slice(&self.fog_colour));
         self.queue
             .write_buffer(&self.camera_buffer, 516, bytemuck::cast_slice(&self.aerial_up));
         // Sky bodies (2026-10-21), in legacy spot pads no shader read before
@@ -507,7 +497,8 @@ impl Renderer {
         // takes as "none"): 336 the body seen through the camera's air (the
         // dome lets it show, 30-atmosphere.wgsl sky_disc_cover), 352.x one
         // pixel's angle for its edge, 356 (.y) the weather's share of the fog
-        // that hides the stars and the Moon, 368 the frame body's sphere and 384 the
+        // that hides the stars and the Moon, 360 (.z) how far the weather's fog has taken the air
+        // over from clear (08-sky-light.wgsl), 368 the frame body's sphere and 384 the
         // Sun before any air (another body's air and clouds take that sun,
         // 80-fragment-shared.wgsl layer_sun).
         let px_angle = (camera.fov_degrees.max(1.0).to_radians() / self.config.height.max(1) as f32).max(1.0e-6);
@@ -518,7 +509,7 @@ impl Renderer {
             super::key_lights::CELESTIAL_SUN_I,
         ];
         self.queue.write_buffer(&self.camera_buffer, 336, bytemuck::cast_slice(&self.sky_disc));
-        self.queue.write_buffer(&self.camera_buffer, 352, bytemuck::cast_slice(&[px_angle, self.aerial_fog_share, 0.0, 0.0]));
+        self.queue.write_buffer(&self.camera_buffer, 352, bytemuck::cast_slice(&[px_angle, self.aerial_fog_share, self.fog_mix, 0.0]));
         self.queue.write_buffer(&self.camera_buffer, 368, bytemuck::cast_slice(&self.frame_body_sphere));
         self.queue.write_buffer(&self.camera_buffer, 384, bytemuck::cast_slice(&sun_bare));
         // The Sun's disc, light6_spot + light7_spot (sun_disc::camera_pads; zero: no disc).
@@ -529,27 +520,17 @@ impl Renderer {
         // Earth->Sun direction. Now the planets' lit hemisphere faces the visible Sun disc
         // instead of a fixed up-and-right fake light. (The Sun body itself is emissive, so its
         // own shading is unaffected.)
+        // By night the light that leads here is the Moon's.
+        let sun_dir = self.moon.filter(|_| sun_dir != Vec3::ZERO).map_or(sun_dir, |m| m.dir);
         if sun_dir != Vec3::ZERO {
-            // Intensity scaled by the camera-local day factor (BUG-057 #1):
-            // this used to be a bare 2.5 day and night, so everything in the
-            // celestial pass without its own terminator gate (trees, props -
-            // all types except terrain's 12) was sunlit at midnight. The
-            // shaders read w as 2.5 * day and normalize with * 0.4 where they
-            // need the plain day factor.
-            // A body in the sky ignores both this and the tinted colour below
-            // and takes its own sun from its material (key_lights::sky_body_params).
-            let sd = [sun_dir.x, sun_dir.y, sun_dir.z, super::key_lights::CELESTIAL_SUN_I * self.celestial_sun_day];
-            // w carries the cloud clock (written above at 636); this full
-            // vec4 write would stomp it back to a constant otherwise.
-            // RGB is the TRANSMITTANCE-TINTED sun (cur_sun.1, fed by
-            // lib.rs's atmosphere::sun_transmittance since v0.915): a
-            // hardcoded [1.0, 0.97, 0.92] sat here from the v0.639 poke
-            // onward, so sunset DIMMED the celestial pass (clouds,
-            // terrain, water) but never reddened it - the same
-            // stale-literal bug shape as the fake sun direction (v0.451)
-            // and the fill light (v0.1052). Golden hour now reaches
-            // everything this pass draws.
-            let scol = self.cur_sun.1;
+            // The leading light as it reaches the camera (`celestial_light`, frame_sky_light.rs): dimmed by
+            // how much of its disc is up and coloured by the air. This used to be a bare 2.5 day and night,
+            // so trees and props were sunlit at midnight (BUG-057 #1), and a fixed colour, so sunset dimmed
+            // this pass but never reddened it.
+            // A body in the sky ignores it and takes its own sun from its material
+            // (key_lights::sky_body_params). w carries the cloud clock (written above at 636).
+            let (_, scol, strength) = self.celestial_light;
+            let sd = [sun_dir.x, sun_dir.y, sun_dir.z, strength];
             let sc = [scol[0], scol[1], scol[2], cloud_t];
             self.queue.write_buffer(&self.camera_buffer, 608, bytemuck::cast_slice(&sd));
             self.queue.write_buffer(&self.camera_buffer, 624, bytemuck::cast_slice(&sc));
@@ -643,7 +624,7 @@ impl Renderer {
                 576,
                 bytemuck::cast_slice(&self.foliage_wind),
             );
-            let mut su = [0.0_f32; 24];
+            let mut su = [0.0_f32; 36];
             su[..16].copy_from_slice(&vp.to_cols_array());
             su[16] = if shadow_on { 1.0 } else { 0.0 };
             su[17] = self.shadow_strength.clamp(0.0, 1.0);
@@ -661,6 +642,7 @@ impl Renderer {
             // classic full light loop.
             su[22] = self.tile_px.0;
             su[23] = self.tile_px.1;
+            su[24..].copy_from_slice(self.cloud_shade_rows(center).as_flattened());
             self.queue
                 .write_buffer(&self.shadow_uniform_buffer, 0, bytemuck::cast_slice(&su));
         }
@@ -936,7 +918,7 @@ impl Renderer {
         // runs frame-locked near an atmosphere body (the uniform is stashed
         // by the lib.rs atmosphere hook; None elsewhere = zero cost).
         if let Some(u) = self.sky_view_uniform {
-            self.sky_view.encode(&self.queue, &mut encoder, &u, self.pass_timer("gpu.sky_view"));
+            self.sky_view.encode(&self.queue, &mut encoder, &u, self.moon.map(|m| m.mu), self.pass_timer("gpu.sky_view"));
         }
 
         // ── Temporal cloud octa pass (clouds phase 4) ── re-march + EMA the
@@ -1400,6 +1382,7 @@ impl Renderer {
                                 bake.draw(0..3, 0..1);
                             }
                             drop(bake);
+                            self.encode_cloud_shade(&mut encoder, uniform_align as u32 * slot as u32, &material.bind_group, &lc.group.colour);
                         }
                         let mut pass =
                             encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
@@ -1471,6 +1454,7 @@ impl Renderer {
                         if cs.fresh.replace(false) {
                             frame.snap = true;
                         }
+                        frame.exposure_ratio = camera.exposure / cs.exposure.replace(camera.exposure);
                         // Roll-aware basis (v0.1243, audit #19) - same
                         // extraction as the march pads above; the three
                         // consumers must agree or the resolve reprojects

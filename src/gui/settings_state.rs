@@ -186,6 +186,8 @@ pub struct SettingsState {
     pub anti_aliasing: String, pub sharpening: f32, pub film_blur: bool, pub mirror_reflections: String,
     /// Glow around bright lights (2026-12-22, renderer/bloom.rs), 0 (off) to 2.
     pub bloom_strength: f32,
+    /// Eyes that adapt over a moment, and to a light's colour, and the picture's own brightening in stops (2026-12-22, renderer/exposure.rs).
+    pub eyes_adapt_gradually: bool, pub eyes_adapt_colour: bool, pub brightness_stops: f32,
     /// Far gardens (2026-12-21, renderer/plant_impostors.rs): the gardens' trees and bushes as pictures past their 3D models.
     pub far_gardens: bool,
     /// How dark a full sun shadow gets, 0..1 (v0.1104). 1.0 = no direct sun
@@ -523,9 +525,10 @@ impl Default for SettingsState {
             veg_tree_card_m: humanity_core::lod_registry::category("tree").map(|c| c.card_m).unwrap_or(1500.0),
             water_detail_depth: 20.0,
             sun_shadows: true, local_shadows: crate::renderer::local_shadows::DEFAULT_LEVEL.to_string(), anti_aliasing: crate::renderer::taa::DEFAULT_MODE.to_string(), sharpening: crate::renderer::taa::DEFAULT_SHARPENING, film_blur: true, mirror_reflections: crate::renderer::mirror::DEFAULT_LEVEL.to_string(), far_gardens: true,
-            bloom_strength: crate::renderer::bloom::DEFAULT_STRENGTH,
+            bloom_strength: crate::renderer::bloom::DEFAULT_STRENGTH, eyes_adapt_gradually: true, brightness_stops: 0.0,
             shadow_strength: 1.0,
             sun_aperture_mm: crate::renderer::sun_disc::DEFAULT_APERTURE_MM,
+            eyes_adapt_colour: true,
             time_speed: humanity_systems::time::DEFAULT_TIME_SPEED,
             hours_per_day: humanity_systems::time::DEFAULT_HOURS_PER_DAY,
             days_per_year: humanity_systems::time::DEFAULT_DAYS_PER_YEAR,

@@ -4,6 +4,18 @@
 
 use crate::engine::frame_prelude::*;
 
+/// THE EXPOSURE (2026-12-22, renderer/exposure.rs): how much of this frame's light the eye lets in, from
+/// what the last frames showed. Every pass reads it off the camera, a mirror's picture first, so it is
+/// found before any of them.
+fn open_eyes(state: &mut EngineState) {
+    let s = &state.gui_state.prefs.settings;
+    let (gradual, stops, colour) = (s.eyes_adapt_gradually, s.brightness_stops, s.eyes_adapt_colour);
+    let drawn_as = state.gui_state.world.zone_look as u32;
+    gpu!(state).renderer.eyes.takes_white = colour;
+    state.camera.exposure = gpu!(state).renderer.eyes_begin_frame(state.clock.dt, gradual, stops, drawn_as);
+    state.camera.sunlit = gpu!(state).renderer.eyes.look().sunlit;
+}
+
 /// Pumps the network, advances loading and decides whether the world is drawn this frame.
 pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     let dt = state.clock.dt;
@@ -93,6 +105,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     // (a page covering the world frames none): each gives way to a newer Play elsewhere.
     crate::engine::screens::chat_videos_one_at_a_time(&mut state.screens);
     if !page_active {
+        open_eyes(state);
         crate::engine::screens::update(state);
         // The effects row's signs, one picture painted when a word on it changes.
         crate::engine::effects_row::paint_signs(state);

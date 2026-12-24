@@ -51,14 +51,15 @@ struct CameraUniforms {
     light7_cone_inner: vec4<f32>,
     // x = number of active point lights
     light_count: vec4<f32>,
-    // Directional sun light: xyz = direction (toward light), w = intensity
+    // The LEADING light: xyz = direction (toward it), w = intensity. The Sun, or by night the Moon
+    // (key_lights::leading_moon; 08-sky-light.wgsl says who must ask for the Sun itself).
     sun_direction: vec4<f32>,
-    // Sun color: rgb, w = unused
+    // Its color through the air: rgb, w = the clouds' clock
     sun_color: vec4<f32>,
-    // Fill light: xyz = direction, w = intensity
-    fill_direction: vec4<f32>,
-    // Fill color: rgb, w = unused
-    fill_color: vec4<f32>,
+    // The Sun itself: xyz = direction (toward it), w = 1 while the Moon leads
+    true_sun: vec4<f32>,
+    // The Moon's light above the air while it leads: rgb; w = the sea's state
+    moonlight: vec4<f32>,
     // Ocean disaster events (ABYSSAL adoption rung 2, v0.1239). Rows 0..10 =
     // 4 vortices / 2x2 solitons / rogue a+b / hurricane (see the CPU twin's
     // layout doc, src/terrain/ocean_events.rs::to_uniform_vec4s); row 11 =
@@ -92,6 +93,11 @@ struct CameraUniforms {
     // (0 outside every ring); row 1 = the light from the ground; row 2 xy = the ring's ends along
     // the axis from ring_light's point. 80-fragment-shared.wgsl `ring_env`.
     ring_shade: array<vec4<f32>, 3>,
+    // THE EXPOSURE (2026-12-22, renderer/exposure.rs): x = what this frame's light is multiplied by
+    // before it is written, y = one over it (a colour chosen for the screen times this lands as it
+    // was chosen), z = the light a glowing material of strength 1 gives, w = the most a white surface in
+    // full sun is shown at (0: no such limit).
+    exposure: vec4<f32>,
 };
 
 struct ObjectUniforms {
@@ -500,6 +506,10 @@ struct ShadowUniforms {
     // stage's outer distance, the "Tree silhouette distance" Settings
     // slider. yzw reserved for the grass/shrub ladder stages.
     params2: vec4<f32>,
+    // THE CLOUDS' SHADE (2026-12-22; 08-sky-light.wgsl, renderer/cloud_shade.rs): row 0 = straight up
+    // at the camera, w = 1 while this frame's map of it is drawn; row 1 = across the map from there;
+    // row 2 = the planet's centre, w = how far out from it the clouds begin, metres.
+    clouds: array<vec4<f32>, 3>,
 };
 @group(3) @binding(8) var<uniform> shadow_u: ShadowUniforms;
 // Ground PBR texture array (v0.907): the ambientCG CC0 material sets that
@@ -976,7 +986,9 @@ fn taa_motion(c: vec3<f32>, p: vec3<f32>) -> vec2<f32> {
 
 // What every class entry returns: the colour, and the motion target (renderer/taa.rs): xy the
 // motion, z the responsive mask (how much a BLENDED surface covers the pixel; an opaque one says
-// 0), w = 1 (a surface was drawn here; the clear value 0 is the sky sentinel). An opaque PSO
+// 0), w = g_mark (the clear value 0 is the sky sentinel): 1 a lit surface, 3 one whose colour was chosen
+// for the screen and is no light, 5 one mostly lit by sunlight that was held back (sun_shown), both for
+// exposure_meter.wgsl. Odd, so that a share from 0 to 1 can be added to any of them. An opaque PSO
 // writes all four; a blended one writes only z, as the larger of what is there and its own
 // (taa::scene_targets).
 struct FragOut {
@@ -984,10 +996,12 @@ struct FragOut {
     @location(1) motion: vec4<f32>,
 };
 
+var<private> g_mark: f32 = 1.0;
+
 fn frag_out(in: VertexOutput, c: vec4<f32>, responsive: f32) -> FragOut {
     var o: FragOut;
     o.color = c;
-    o.motion = vec4<f32>(taa_motion(in.motion_cur, in.motion_prev), clamp(responsive, 0.0, 1.0), 1.0);
+    o.motion = vec4<f32>(taa_motion(in.motion_cur, in.motion_prev), clamp(responsive, 0.0, 1.0), g_mark);
     return o;
 }
 

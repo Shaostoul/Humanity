@@ -4226,6 +4226,135 @@
       "settle_s": 10
     },
     {
+      "id": "home-kitchen-midnight",
+      "desc": "home-kitchen-noon at 00:00 station time: the kitchen by its own lamps.",
+      "expect": "The kitchen lit by its ceiling lamps alone, its window black. Everything on the counter can be made out; no lamp's own panel is the only thing bright.",
+      "_why": "The renderer had no view of a room at night by its lamps (renderer-roadmap.md I1, 2026-12-22): exposure, bloom and lamps in lumens are judged here.",
+      "regressions": [
+        "the counter can be made out by lamp light",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "32,1.6,37,-1.571,-0.15",
+        "time": 8.15
+      },
+      "showcase": {
+        "clouds": "1",
+        "cloud_cover": "0.35",
+        "weather": "clear"
+      },
+      "settle_s": 10
+    },
+    {
+      "id": "street-midnight",
+      "desc": "street-shade-noon at 00:00 station time: a street of the ship at night.",
+      "expect": "The street with the sunline out: what light there is comes from windows and lamps, and the near houses can be made out.",
+      "_why": "Street lighting and eye adaptation at night (renderer-roadmap.md I1, 2026-12-22).",
+      "regressions": [
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "36,1.7,17,1.5708,0.02",
+        "time": 8.15
+      },
+      "showcase": {
+        "zone_view": "ship",
+        "zone_look": "materials",
+        "weather": "clear",
+        "fov": "75"
+      },
+      "settle_s": 25
+    },
+    {
+      "id": "silverdale-dusk-5",
+      "desc": "The western sky over Silverdale after sunset, the Sun 5 degrees under the horizon, clear.",
+      "expect": "Still light: the sky deep blue overhead, a wide orange and yellow band over the water to the west. Only the very brightest stars.",
+      "_why": "BUG-141 (2026-12-22): the sky went black together when the Sun was 8.6 degrees down. Three frames through one dusk hold the sky's real twilight, its colours and what stars show.",
+      "regressions": [
+        "the sky is lit and blue overhead, orange low in the west",
+        "panics=0"
+      ],
+      "camera": {
+        "body": "earth",
+        "lat": 47.6405,
+        "lon": -122.695,
+        "altitude_km": 0.06,
+        "look_offset_deg": 80,
+        "time": 18.495
+      },
+      "showcase": {
+        "sea": "0.3",
+        "weather": "clear",
+        "cloud_cover": "0",
+        "fov": "90"
+      },
+      "final_showcase": {
+        "stand": "0,60,0,270,25",
+        "stand_at": "47.6405,-122.695"
+      },
+      "settle_s": 14
+    },
+    {
+      "id": "silverdale-dusk-7p6",
+      "desc": "The western sky over Silverdale after sunset, the Sun 7.6 degrees under the horizon, clear.",
+      "expect": "The sky dark blue overhead with the brighter stars, a narrow orange band over the horizon to the west. The land is a dark shape.",
+      "_why": "BUG-141 (2026-12-22): the sky went black together when the Sun was 8.6 degrees down. Three frames through one dusk hold the sky's real twilight, its colours and what stars show.",
+      "regressions": [
+        "the sky is lit and blue overhead, orange low in the west",
+        "panics=0"
+      ],
+      "camera": {
+        "body": "earth",
+        "lat": 47.6405,
+        "lon": -122.695,
+        "altitude_km": 0.06,
+        "look_offset_deg": 80,
+        "time": 18.755
+      },
+      "showcase": {
+        "sea": "0.3",
+        "weather": "clear",
+        "cloud_cover": "0",
+        "fov": "90"
+      },
+      "final_showcase": {
+        "stand": "0,60,0,270,25",
+        "stand_at": "47.6405,-122.695"
+      },
+      "settle_s": 14
+    },
+    {
+      "id": "silverdale-dusk-10",
+      "desc": "The western sky over Silverdale after sunset, the Sun 10 degrees under the horizon, clear.",
+      "expect": "Nearly night: many stars, a low glow over the western horizon and the rest of the sky a very dark blue.",
+      "_why": "BUG-141 (2026-12-22): the sky went black together when the Sun was 8.6 degrees down. Three frames through one dusk hold the sky's real twilight, its colours and what stars show.",
+      "regressions": [
+        "the sky is lit and blue overhead, orange low in the west",
+        "panics=0"
+      ],
+      "camera": {
+        "body": "earth",
+        "lat": 47.6405,
+        "lon": -122.695,
+        "altitude_km": 0.06,
+        "look_offset_deg": 80,
+        "time": 18.995
+      },
+      "showcase": {
+        "sea": "0.3",
+        "weather": "clear",
+        "cloud_cover": "0",
+        "fov": "90"
+      },
+      "final_showcase": {
+        "stand": "0,60,0,270,25",
+        "stand_at": "47.6405,-122.695"
+      },
+      "settle_s": 14
+    },
+    {
       "id": "home-pod-workshop",
       "_staged": "Staged 2026-12-18 with the home pod (the ship generator's goal 3, the furnishing; data/ship/home_pod.ron): the pod stands 18 m under the home's plot, its corner at (26, -18, 38) in the home's metres.",
       "desc": "The home pod under the homestead, 18 m down, from the west end of its workshop at eye height, looking east along the fore wall, at 12:00 station time.",

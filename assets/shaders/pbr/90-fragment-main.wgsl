@@ -9,53 +9,14 @@
 // single missing term is why shaded sides read as black holes rather than as
 // sky-blue shade, and it is upstream of most of the rest of the look.
 //
-// WHAT REPLACES IT. The sky-view LUT for THIS frame is already bound at
-// @group(3) @binding(13) (Hillaire table, rendered per frame from
-// renderer::sky_view, CPU twin `atmo_luts::sky_view_radiance`). It IS the
-// distant-sky radiance at the camera's altitude and sun elevation. A
-// Lambertian surface under a hemisphere of radiance L reflects exactly
-// `albedo * L` (E = pi*L, reflected = rho*E/pi), so the sky's own table is
-// the physically correct source for indirect light - no new binding, no new
-// pass, no new uniform.
-//
-// TWO-LOBE HEMISPHERIC, AND WHY THAT IS A RUNG AND NOT A PLACEHOLDER. The end
-// state is 3-band spherical harmonics projected from the same table on the CPU
-// (Ramamoorthi + Hanrahan, "An Efficient Representation for Irradiance
-// Environment Maps", SIGGRAPH 2001): 9 RGB coefficients, one uniform write per
-// frame, evaluated at THIS call site against THIS normal. The hemispheric form
-// below is the order-1 truncation of exactly that expansion, from exactly that
-// data, at exactly that site - upgrading it means replacing the two taps with
-// a 9-coefficient evaluation and changing nothing else. It is a rung of the
-// real architecture, which is the only kind of intermediate this project
-// accepts (CLAUDE.md, realistic-first).
-//
-// EXPOSURE, DERIVED NOT GUESSED. The DRAWN sky uses SKY_LUT_EXPOSURE = 15,
-// which is a display choice tuned so the sky looks right after ACES, not a
-// lighting calibration - taken literally it would deliver 65% of the sun's
-// peak diffuse as ambient and flatten the world. The lighting exposure comes
-// from the sun instead:
-//   - a white Lambert face in full sun returns 2.5/PI = 0.796 (evaluate_light)
-//   - real clear-sky diffuse horizontal irradiance is ~15% of direct at high
-//     sun (~150 W/m^2 against ~850), so the ambient should return ~0.119
-//   - the 2-tap hemisphere average of the raw table at a noon sun measures
-//     0.03256 green (renderer::sky_ambient::tests, run against the CPU twin)
-//   - 0.119 / 0.03256 = 3.66, so the LIGHTING exposure is 3.6, i.e. 0.24x the
-//     drawn-sky exposure. That is this constant.
-// Measured consequence: a fully shadowed up-facing surface at noon keeps
-// 12.8% of its sunlit value, and does so in SKY BLUE - the physical target
-// (0.10-0.20, blue) that the 0.6 shadow strength used to miss at 0.41-0.43.
-const SKY_AMBIENT_LUT_SCALE: f32 = 0.24; // = 3.6 / SKY_LUT_EXPOSURE(15.0)
-// Cosine-weighted share of the upper hemisphere carried by the zenith tap; the
-// rest is the horizon band. A Lambert surface weights the zenith ~2x the
-// horizon, and the horizon tap is what carries the sunset colour into the
-// shade (measured: 0.19/0.15/0.11 warm at an 8 degree sun, against a
-// 0.06/0.11/0.14 blue zenith at the same moment).
-const SKY_ZENITH_W: f32 = 0.65;
-// Ground-bounce lobe = sky irradiance times a mean terrestrial hemispherical
-// albedo. 0.22 is the global land mean (vegetation 0.15-0.25, soil 0.20-0.30);
-// snow and sand are higher, which is a per-material refinement the SH upgrade
-// can carry properly.
-const SKY_GROUND_BOUNCE: f32 = 0.22;
+// WHAT REPLACES IT: the light of the sky as it is drawn this frame (08-sky-light.wgsl, sky_on). A matt
+// surface under a sky of radiance L gives back exactly `albedo * L` (E = pi*L, reflected = rho*E/pi),
+// so the sky's own picture, added up over the half a surface faces, is the light in the shade. Until
+// 2026-12-22 two looks at that picture stood for the whole dome; now all of it is added up, in the
+// seven numbers of Ramamoorthi and Hanrahan ("An Efficient Representation for Irradiance Environment
+// Maps", SIGGRAPH 2001), with the ground's own light from below (atmo_luts::GROUND_ALBEDO, the mean
+// land albedo of 0.22). A level surface in shade at noon gets about a tenth of what one in the Sun
+// does, as in life (renderer/atmo_luts_tests.rs, against the CPU twin).
 // The pre-v0.1104 ambient, kept EXACTLY, as a floor. Not nostalgia: the sky
 // pads are written only by the celestial pass, so ship interiors and deep
 // space have no sky term at all, and a bare replacement would set their
@@ -63,14 +24,14 @@ const SKY_GROUND_BOUNCE: f32 = 0.22;
 // faces from vanishing into tone-mapping artefacts against the starfield.
 const AMBIENT_FLOOR: vec3<f32> = vec3<f32>(0.005, 0.005, 0.006);
 
-// Cosine-weighted mean sky radiance arriving at a surface with normal `n`
-// under local up `up`, in the same render units the sun light uses.
+// The sky's light on a surface with normal `n` under local up `up`, over pi,
+// in the same render units the sun light uses.
 // Returns EXACTLY zero when there is no sky (no table this frame, or no local
 // up - see the floor above).
 fn sky_ambient(n: vec3<f32>, up: vec3<f32>) -> vec3<f32> {
     // params2.y = "the sky-view table was rendered this frame", the same gate
     // the atmosphere and the water mirror use.
-    if (shadow_u.params2.y < 0.5) {
+    if (!has_sky()) {
         return vec3<f32>(0.0);
     }
     // No local up means this draw is not under a sky: the interior passes'
@@ -79,29 +40,7 @@ fn sky_ambient(n: vec3<f32>, up: vec3<f32>) -> vec3<f32> {
     if (dot(up, up) < 0.5) {
         return vec3<f32>(0.0);
     }
-    let up_n = normalize(up);
-    // Horizon tap at 90 degrees of azimuth from the sun: the azimuthal MEAN of
-    // the horizon band. Taking it toward the sun instead over-weights the
-    // forward-scatter lobe and turns a sunset's shade 7:1 orange.
-    let sun = normalize(camera.sun_direction.xyz);
-    let sun_h = sun - up_n * dot(sun, up_n);
-    let ref_a = select(vec3<f32>(0.0, 0.0, 1.0), vec3<f32>(1.0, 0.0, 0.0), abs(up_n.z) > 0.9);
-    var hor = normalize(cross(up_n, ref_a));
-    if (dot(sun_h, sun_h) > 1.0e-8) {
-        hor = normalize(cross(up_n, normalize(sun_h)));
-    }
-    // water_sky_lut is the ONE sky-table fetch in this shader (part 20). Reuse
-    // it rather than open a third copy of the Hillaire parameterization - the
-    // two that exist already carry a LOCKSTEP note. Its own exposure is the
-    // drawn-sky one, so scale to the lighting exposure derived above.
-    let l_zen = water_sky_lut(up_n, up_n) * SKY_AMBIENT_LUT_SCALE;
-    let l_hor = water_sky_lut(hor, up_n) * SKY_AMBIENT_LUT_SCALE;
-    let sky = l_zen * SKY_ZENITH_W + l_hor * (1.0 - SKY_ZENITH_W);
-    let ground = sky * SKY_GROUND_BOUNCE;
-    // Order-1 SH in disguise: up-facing sees the sky, down-facing sees the
-    // bounce, everything between interpolates.
-    let w = 0.5 + 0.5 * clamp(dot(normalize(n), up_n), -1.0, 1.0);
-    return ground + (sky - ground) * w;
+    return sky_on(normalize(n), normalize(up));
 }
 
 // ── Aerial perspective, shared (v0.1053) ──
@@ -168,11 +107,8 @@ fn aerial_apply(color_in: vec3<f32>, world_pos: vec3<f32>) -> vec3<f32> {
     let slant_cap = camera.light1_cone_inner.z / max(up_dot, 0.035);
     let path = min(aer_dist - near_cut, slant_cap);
     let t_aer = exp(-aer_sigma * path);
-    let sky_aer = vec3<f32>(
-        camera.light2_cone_inner.y,
-        camera.light2_cone_inner.z,
-        camera.light2_cone_inner.w,
-    );
+    let vdir = aer_vec / aer_dist;
+    let sky_aer = haze_light(vdir, aer_up);
     // ── MIE PHASE FUNCTION ON THE IN-SCATTER (v0.1104) ──
     // Until now the in-scattered term was ONE CPU constant per frame, so the
     // haze looking INTO the sun and the haze 180 degrees away were bit-
@@ -196,7 +132,6 @@ fn aerial_apply(color_in: vec3<f32>, world_pos: vec3<f32>) -> vec3<f32> {
     // ambient+direct pair renders a sandstorm blue and undoes v0.1060. Here it
     // is a multiplicand and can never be mixed away: tint, day factor and
     // total energy are all bit-preserved when the phase gain is 1.
-    let vdir = aer_vec / aer_dist;
     let phase = cloud_phase(dot(vdir, normalize(camera.sun_direction.xyz)));
     // Only the SINGLY scattered fraction still remembers where the sun is;
     // light that has bounced several times arrives isotropically. Optically
@@ -207,7 +142,9 @@ fn aerial_apply(color_in: vec3<f32>, world_pos: vec3<f32>) -> vec3<f32> {
     let ss_frac = mix(0.55, 0.30, dense);
     // Gains at these fractions: 3.5x straight at the sun, 0.79x opposite it
     // (clear air); 2.4x / 0.88x (dense fog).
-    let dir_gain = 1.0 + (phase - 1.0) * ss_frac;
+    // Clear air's light comes from the sky's table, which already knows where the Sun is: only the
+    // weather's share takes the gain.
+    let dir_gain = 1.0 + (phase - 1.0) * ss_frac * clamp(camera.light1_spot.z, 0.0, 1.0);
     return color_in * t_aer + sky_aer * dir_gain * (1.0 - t_aer);
 }
 
@@ -348,8 +285,9 @@ fn underwater_apply(color_in: vec3<f32>, world_pos: vec3<f32>, on_surface: bool)
     // INTO rather than staying visible against.
     // SCALED BY DAYLIGHT (BUG-057 #3): this was a bare constant, so the
     // through-water half of a coastal frame was bit-identical at noon and
-    // midnight - the beach glowed all night. In-scatter IS sunlight that
-    // scattered; no sun, no glow. sun_direction.w = 2.5 * day since v0.1083.
+    // midnight - the beach glowed all night. In-scatter IS daylight that
+    // scattered; no daylight, no glow. Since 2026-12-22 it follows the light that falls on the water,
+    // the Sun's and the sky's with their colours (open_air_level): 0.8 at noon, where it was tuned.
     //
     // ── AND THE DAY HAS TO BE THIS FRAGMENT'S DAY (2026-09-24) ──
     //
@@ -373,18 +311,11 @@ fn underwater_apply(color_in: vec3<f32>, world_pos: vec3<f32>, on_surface: bool)
     // the night side was lighting it.
     //
     // The sea sphere this function already reads gives the fragment its own
-    // up, so the gate is local without touching a call site. It uses the
-    // TERRAIN TERMINATOR band on purpose: the seabed under this column is lit
-    // through that same band, so the two go dark together and cannot leave a
-    // glowing column over an unlit seabed at the terminator.
+    // up, so the gate is local without touching a call site. Until 2026-12-22 it
+    // shut with the Sun's own light, so at dusk the shallows went black under a
+    // bright sky; now it asks whether the camera's sky is the one over them.
     let up_here = normalize(world_pos - sea_c);
-    let local_day = smoothstep(
-        TERRAIN_TERMINATOR_LO,
-        TERRAIN_TERMINATOR_HI,
-        dot(up_here, normalize(camera.sun_direction.xyz)),
-    );
-    let sun_day = clamp(camera.sun_direction.w * 0.4, 0.0, 1.0) * local_day;
-    let inscatter = vec3<f32>(0.008, 0.030, 0.055) * sun_day;
+    let inscatter = vec3<f32>(0.010, 0.0375, 0.069) * open_air_level(up_here) * camera_sky_here(up_here);
     return color_in * t + inscatter * (vec3<f32>(1.0) - t);
 }
 
@@ -524,7 +455,7 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
         // to it lies under water unless the CAMERA is submerged.
         let brgb_aer =
             underwater_apply(aerial_apply(brgb, in.world_position), in.world_position, true);
-        return vec4<f32>(light_out(brgb_aer), balpha);
+        return vec4<f32>(light_seen(brgb_aer), balpha);
     }
     // Regional sea variation (v0.902; de-squared v0.906 - the operator saw
     // "very obvious squares"): single low-frequency value noise shows its
@@ -590,14 +521,14 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
     // SEA STATE 0..1 (v0.909, operator: "freely switch between calm glassy
     // ... slight ripples ... intense waves from storms"): the max of the
     // LOCAL storm cell in the live weather field and the CPU game-weather
-    // wind at the player (fill_color.w pad; showcase {"sea":x} overrides).
+    // wind at the player (moonlight.w pad; showcase {"sea":x} overrides).
     // 0 = glassy mirror, ~0.35 = the classic ripple look, 1 = storm.
     let modis_storm = smoothstep(0.5, 0.9, sw.r * (0.3 + 0.7 * sw.g));
     // Pad >= 1.5 = PINNED at (value - 2), ignoring the MODIS cell (v0.922:
     // the old max() meant a dev {"sea":0} could never calm a storm cell).
-    var sea_state = clamp(max(modis_storm, camera.fill_color.w), 0.0, 1.0);
-    if (camera.fill_color.w >= 1.5) {
-        sea_state = clamp(camera.fill_color.w - 2.0, 0.0, 1.0);
+    var sea_state = clamp(max(modis_storm, camera.moonlight.w), 0.0, 1.0);
+    if (camera.moonlight.w >= 1.5) {
+        sea_state = clamp(camera.moonlight.w - 2.0, 0.0, 1.0);
     }
     // Storm water body darkens toward slate (reference: storm seas read
     // dark blue-grey under the cloud deck, not bright blue).
@@ -771,32 +702,21 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
     // everything else (v0.914, operator: "the ocean in night time is
     // bright white, almost like it is glowing" - the old constant foam
     // color ignored the sun entirely). Night foam goes dark with the sea.
-    let foam_day = clamp(dot(n_geo, normalize(camera.sun_direction.xyz)), 0.0, 1.0);
-    // The 0.015 floor is scaled by daylight too (BUG-057 #5): unscaled it
-    // painted a faint glowing surf line along the waterline all night.
-    let foam_sun_day = clamp(camera.sun_direction.w * 0.4, 0.0, 1.0);
+    // It takes the Sun's colour and the sky's light (open_air_level): a red foam at sunset, a blue one
+    // at dusk.
     // ── THE NIGHT-SIDE COAST GLOW (BUG, operator reported twice) ──
     //
-    // The 0.015 ambient floor below is what keeps foam from going pure black at
-    // dusk. It used to be keyed ONLY to camera.sun_direction.w, which is the
-    // sun's GLOBAL intensity and says nothing about whether this particular
-    // stretch of water is in daylight. foam_day correctly went to zero at night,
-    // but that floor did not, so on the dark side every shoreline kept a small
-    // bluish-white value while the sea around it went black. Against a near-black
-    // night ocean that reads as a glowing cyan outline tracing every coast and
-    // shallow shelf, which is exactly what the surf band hugs.
+    // The sky's light is what keeps foam from going black at dusk, and it is the CAMERA's sky. A fixed
+    // floor in its place, keyed only to the sun's strength at the camera, once lit the foam on the dark
+    // side of the globe: every shoreline kept a small bluish-white value while the sea around it went
+    // black, a glowing cyan outline tracing every coast and shallow shelf.
     //
     // It survived four earlier hypotheses (the sky-LUT mirror, sky ambient,
     // ambient forced to zero, water_shade forced black) because it is none of
     // those: it is a MIX toward foam_col applied after them.
     //
-    // Fix: give the floor the same local night the rest of the water gets, with
-    // a soft edge so a dusk coastline keeps its foam instead of switching off at
-    // the terminator.
-    let foam_twilight = smoothstep(-0.22, 0.02, dot(n_geo, normalize(camera.sun_direction.xyz)));
-    let foam_col = vec3<f32>(0.75, 0.81, 0.86)
-        * (foam_day * camera.sun_direction.w * 0.42
-            + 0.015 * foam_sun_day * foam_twilight);
+    // So it takes the camera's sky only where that is the sky over it too.
+    let foam_col = vec3<f32>(0.75, 0.81, 0.86) * open_air_level(n_geo) * camera_sky_here(n_geo);
     // Shoreline surf (v0.917, operator: "the water to land interface is
     // still behaving very weird"): an animated foam band hugs the beach in
     // the 0.2-2.2 m depth band - waves arriving, breaking, and receding.
@@ -848,7 +768,7 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
     // `true`: same rule as the backstop above - the wave shell IS the interface.
     let rgb_aer =
         underwater_apply(aerial_apply(rgb, in.world_position), in.world_position, true);
-    return vec4<f32>(light_out(rgb_aer), alpha);
+    return vec4<f32>(light_seen(rgb_aer), alpha);
 }
 
 // Terrain terminator window, in cos(angle between the local outward radial and
@@ -1156,6 +1076,12 @@ struct ShipHomeAt {
     paved: bool,
 }
 
+// The brightest a lamp-lit spot is stored as, 64 nits (humanity_ship::plot_bake::LIT_NITS), in the
+// render's units.
+const LIT_UNITS: f32 = 0.00125;
+// One nit in those units (1 / light::LUX_PER_UNIT).
+const NIT_UNITS: f32 = 1.953125e-5;
+
 fn ship_homes(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, dist: f32) -> ShipHomeAt {
     var out = ShipHomeAt(vec3<f32>(0.0), 1.0, 1.0, vec2<f32>(0.0), vec3<f32>(0.0), 0.0, false);
     // A floor whose pictures are not baked yet, or of a ship with none, has the 1 x 1 white.
@@ -1202,7 +1128,7 @@ fn ship_homes(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, dist: f32) -> S
     out.albedo = c.rgb * c.rgb * tint;
     out.rough = max(s.b, 0.02);
     out.sky = c.a;
-    out.light = l.rgb * l.rgb * tint;
+    out.light = l.rgb * l.rgb * tint * LIT_UNITS;
     let lean = s.rg * 2.0 - 1.0;
     out.lean = vec2<f32>(lean.y, lean.x * spot.turned);
     out.shown = shown;
@@ -1295,7 +1221,7 @@ fn fs_surface(in: VertexOutput) -> FragOut {
             let t19_lt = normalize(t19_sun + normal * 0.4);
             let t19_trans = pow(max(dot(view_dir, -t19_lt), 0.0), 1.6);
             let t19_backlit = max(-dot(normal, t19_sun), 0.0);
-            let t19_day = clamp(camera.sun_direction.w * 0.4, 0.0, 1.0);
+            let t19_day = clamp(body_sun().w * 0.4, 0.0, 1.0);
             let t19_shadow = sun_shadow(in.world_position, dot(normal, t19_sun));
             proc_emissive = proc_emissive
                 + albedo * camera.sun_color.rgb
@@ -1336,7 +1262,7 @@ fn fs_surface(in: VertexOutput) -> FragOut {
             if (textureNumLayers(plot_pictures) > 1u) {
                 lit = pow(textureSampleGrad(plot_pictures, albedo_sampler, in.uv, 1, uv_dx, uv_dy).rgb, vec3<f32>(2.2));
             }
-            proc_emissive = proc_emissive + light * lit;
+            proc_emissive = proc_emissive + light * lit * camera.exposure.z;
         }
         // Clear glass sends back more of the light the flatter it is seen, and hides as much more of
         // what is behind it.
@@ -1360,8 +1286,8 @@ fn fs_surface(in: VertexOutput) -> FragOut {
             albedo_texture, albedo_sampler, in.uv, uv_dx, uv_dy);
         // A MIRROR's glass (2026-11-21, renderer/mirror.rs, params2.y = 1) takes the same product:
         // its texture is the reflection view's scene target, which holds light since 2026-12-22,
-        // and the glass's tint (base_color) scales it.
-        albedo = albedo * screen_tex.rgb;
+        // and the glass's tint (base_color) scales it. That light is at this frame's exposure already.
+        albedo = albedo * screen_tex.rgb * select(screen_white(), camera.exposure.y, material.params2.y > 0.5);
         metallic = 0.0;
         roughness = 1.0;
         screen_emitter = true;
@@ -1371,7 +1297,7 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         // MATERIAL_TYPE_FLAT_ZONE): the zone kind's colour as it is, unlit. Taken back through the
         // tone curve, so the present's curve lands it on the colour
         // data/ship/zone_kinds.ron writes; the screens' emitter path drops the sun and the shadow.
-        albedo = tone_curve_inverse(material.base_color.rgb);
+        albedo = tone_curve_inverse(material.base_color.rgb) * camera.exposure.y;
         metallic = 0.0;
         roughness = 1.0;
         screen_emitter = true;
@@ -1418,10 +1344,10 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         albedo = albedo * in.inst_data.xyz;
         if (material.base_color.a > 0.998) {
             // A far home's walls, and its glass where it is drawn solid, carry what its own lamps send
-            // them or the rooms behind them, red and blue, where a plain colour has no use for texture
+            // them or the rooms behind them, red and blue in nits, where a plain colour has no use for texture
             // coordinates (humanity_ship::plot_copies::lit): its rooms are lit at night, and by day the
             // sunline drowns them, as the pictures' lamps.
-            proc_emissive = proc_emissive + albedo * max(vec3<f32>(in.uv.x, dot(in.uv, LAMP_GREEN), in.uv.y), vec3<f32>(0.0));
+            proc_emissive = proc_emissive + albedo * max(vec3<f32>(in.uv.x, dot(in.uv, LAMP_GREEN), in.uv.y), vec3<f32>(0.0)) * NIT_UNITS;
         }
     }
     if (material_type >= 24.5 && material_type < 26.5 && material.params2.x > 0.5) {
@@ -1517,7 +1443,7 @@ fn fs_surface(in: VertexOutput) -> FragOut {
                 let ch_NTRT = exp(17.0 * ch_cos_phi - 16.78);
                 let ch_tint = albedo;
                 let ch_spec = vec3<f32>(ch_M.x * ch_NR) + ch_M.y * ch_NTT * ch_tint + ch_M.z * ch_NTRT * ch_tint * ch_tint;
-                let ch_day = clamp(camera.sun_direction.w * 0.4, 0.0, 1.0);
+                let ch_day = clamp(body_sun().w * 0.4, 0.0, 1.0);
                 let ch_shadow = sun_shadow(in.world_position, max(abs(dot(normal, ch_L)), 0.05));
                 let ch_cos_i = sqrt(max(1.0 - ch_sin_i * ch_sin_i, 0.0));
                 proc_emissive = proc_emissive + ch_spec * camera.sun_color.rgb * ch_cos_i * ch_day * ch_shadow;
@@ -1601,7 +1527,7 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         // a small coverage and the light divided by it (the scene target is
         // float, so rgb above 1 is kept): dst is dimmed by at most 0.2%.
         let a = max(d.a, 0.002);
-        let rgb = light_out((disc * d.a + corona * (1.0 - d.a)) / a);
+        let rgb = light_seen((disc * d.a + corona * (1.0 - d.a)) / a);
         if (d.a <= 0.0 && max(corona.r, max(corona.g, corona.b)) < 5.0e-5) {
             discard;
         }
@@ -1735,7 +1661,7 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         let cracks = 1.0 - smoothstep(0.0, 0.12, voronoi(uv * 5.0));
         let heat = cracks * (0.7 + value_noise(uv * 8.0) * 0.3);
         albedo = mix(vec3<f32>(0.05, 0.04, 0.03), vec3<f32>(1.0, 0.35, 0.0), heat);
-        proc_emissive = vec3<f32>(1.0, 0.3, 0.0) * heat * 3.0; // glowing cracks
+        proc_emissive = vec3<f32>(1.0, 0.3, 0.0) * heat * 3.0 * camera.exposure.z; // glowing cracks
         roughness = mix(0.9, 0.3, heat);
         metallic = 0.0;
     }
@@ -1862,6 +1788,11 @@ fn film_covered(b: vec4<f32>) -> vec4<f32> {
     return vec4<f32>(b.rgb / b.a, 1.0);
 }
 
+// A deck of broken cloud with nothing known of it but that it is there: it stops this share of the Sun,
+// and gives the ground this share of the daylight over it.
+const CLOUD_FAR_STOPS: f32 = 0.85;
+const CLOUD_FAR_GLOW: f32 = 0.4;
+
 @fragment
 fn fs_terrain(in: VertexOutput) -> FragOut {
     var s = frag_prologue(in);
@@ -1907,7 +1838,7 @@ fn fs_terrain(in: VertexOutput) -> FragOut {
             // the one place in the shader where a planet-scale fragment knows
             // its own up. rl is at least 1, so this is already unit length.
             frag_up = rad_w / rl;
-            let mu_geo = dot(frag_up, normalize(camera.sun_direction.xyz));
+            let mu_geo = dot(frag_up, normalize(body_sun_dir()));
             sun_gate = smoothstep(TERRAIN_TERMINATOR_LO, TERRAIN_TERMINATOR_HI, mu_geo);
         }
         // params.w REPURPOSED for this type as a BIT FIELD (v0.816; a
@@ -2169,21 +2100,17 @@ fn fs_terrain(in: VertexOutput) -> FragOut {
         // Cloud GROUND shadows (v0.898 - the deferred item noted in
         // renderer/clouds.rs): sample the SAME blended live+procedural
         // coverage field the sky draws, straight down at this fragment's
-        // planet direction, and darken the surface under it. The planet's
+        // planet direction, and shade the surface under it. The planet's
         // cloud seed rides camera.light_count.y, the deck coverage .z, and
         // the enable flag .w (poked by render_celestial_onto right after
-        // its full uniform write). Applied to albedo so fill/ambient dim
-        // with the sun - overcast ground reads flat and grey, like life.
-        if (has_tex && camera.light_count.w > 0.5) {
+        // its full uniform write). Since 2026-12-22 only where the clouds'
+        // own map does not reach (cloud_shade, 08-sky-light.wgsl): land past
+        // 48 km, and all of it from orbit. It takes the same three things a
+        // cloud does to light: less Sun, less blue sky, a grey light of its own.
+        if (has_tex && camera.light_count.w > 0.5 && g_shade.w < 1.0) {
             let cw = cloud_weather(dir, camera.sun_color.w, camera.light_count.y);
-            let ca = cloud_alpha_from_field(cw, camera.light_count.z);
-            // Ceiling eased 0.5 -> 0.35 (v0.908): the MODIS daily mask keeps
-            // most temperate land under SOME deck ~permanently, and a half-
-            // light world at noon read as gloom (Europe-noon-darkness fix,
-            // part 2 -- part 1 is the land_gain shadow lift at bake).
-            // Overcast kills the direct sun but sky-dome ambient keeps real
-            // overcast days far above half-dark.
-            albedo = albedo * (1.0 - 0.35 * ca);
+            let ca = cloud_alpha_from_field(cw, camera.light_count.z) * (1.0 - g_shade.w);
+            g_shade = vec4<f32>(g_shade.x * (1.0 - CLOUD_FAR_STOPS * ca), g_shade.y + ca, g_shade.z + CLOUD_FAR_GLOW * ca, g_shade.w);
         }
         // Ocean sun glint (v0.810): every orbital photo has a bright specular
         // spot where the sun mirrors off the sea; without it the ocean reads
@@ -2203,7 +2130,7 @@ fn fs_terrain(in: VertexOutput) -> FragOut {
         // body, moving sun sparkle). The diffuse albedo hands its energy to
         // the water term as presence rises so nothing double-counts.
         if (is_water) {
-            let sun_l = normalize(camera.sun_direction.xyz);
+            let sun_l = normalize(body_sun_dir());
             let half_v = normalize(view_dir + sun_l);
             // Day gate: the glint fades smoothly at the terminator and never
             // appears on the night side (emissive would otherwise ignore
@@ -2409,7 +2336,7 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
         // every occurrence.
         let cc_sun = normalize(camera.sun_direction.xyz);
         let cc_backlit = max(-dot(normal, cc_sun), 0.0);
-        let cc_day = clamp(camera.sun_direction.w * 0.4, 0.0, 1.0);
+        let cc_day = clamp(body_sun().w * 0.4, 0.0, 1.0);
         let cc_shadow = sun_shadow(in.world_position, dot(normal, cc_sun));
         proc_emissive = proc_emissive
             + albedo * camera.sun_color.rgb
@@ -2747,7 +2674,7 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
             let lt = normalize(sun_l + normal * 0.4);
             let trans = pow(max(dot(view_dir, -lt), 0.0), 1.6);
             let backlit = max(-dot(normal, sun_l), 0.0);
-            let leaf_sun_day = clamp(camera.sun_direction.w * 0.4, 0.0, 1.0);
+            let leaf_sun_day = clamp(body_sun().w * 0.4, 0.0, 1.0);
             let leaf_sun_ndl = dot(normal, sun_l);
             let leaf_shadow = sun_shadow(in.world_position, leaf_sun_ndl);
             proc_emissive = proc_emissive
@@ -2789,7 +2716,7 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
             let lt = normalize(sun_l + normal * 0.4);
             let trans = pow(max(dot(view_dir, -lt), 0.0), 1.6);
             let backlit = max(-dot(normal, sun_l), 0.0);
-            let leaf_sun_day = clamp(camera.sun_direction.w * 0.4, 0.0, 1.0);
+            let leaf_sun_day = clamp(body_sun().w * 0.4, 0.0, 1.0);
             let g_sun_ndl = dot(normal, sun_l);
             let g_shadow = sun_shadow(in.world_position, g_sun_ndl);
             proc_emissive = proc_emissive
@@ -2867,7 +2794,8 @@ fn fs_shell(in: VertexOutput, @builtin(front_facing) front_facing: bool) -> Frag
         // A/B reference + a safety hatch if a GPU dislikes the type-14 math.
         let limb = pow(1.0 - abs(dot(normal, view_dir)), 2.0);
         out_alpha = material.base_color.a * limb;
-        proc_emissive = albedo * limb * 0.6; // limb stays visible on the night side edge
+        // The limb stays visible on the night side's edge: a level on the screen, whatever the exposure.
+        proc_emissive = albedo * limb * 0.6 * camera.exposure.y;
         roughness = 1.0;
         metallic = 0.0;
     }

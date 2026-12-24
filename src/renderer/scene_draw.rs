@@ -102,6 +102,8 @@ impl Renderer {
     /// off-screen view or after the resolve).
     pub(super) fn colour_uniform(&self, camera: &Camera) -> camera::CameraUniforms {
         let mut u = self.lit_uniform(camera.uniforms());
+        // The shader's "up": the row the celestial pass writes `aerial_up` to.
+        u.light_cone_inner[3][1..].copy_from_slice(&camera.sky_up.to_array());
         self.taa_camera(&mut u, false);
         u
     }
@@ -629,16 +631,21 @@ impl Renderer {
         // (reverse-Z, far plane at 1e13) — a mismatched matrix would park
         // the sun uv in the wrong place and bend every shaft.
         let view_proj = camera.celestial_projection() * camera.view_matrix();
+        // The Moon's shafts are far too faint to see, so while it leads there are none.
+        let (_, colour, strength) = self.cloud_ref_sun();
+        let sunlight = if self.leading_moon().is_some() { 0.0 } else { strength * super::light::luminance(colour) };
         self.godrays.render(
             &self.device,
             &self.queue,
             &self.depth_view,
+            self.clouds_drawn(),
             view,
             view_proj,
             camera.drawn_from(),
             sun_dir,
             camera.aspect,
             self.godray_intensity * weather_scale.clamp(0.0, 1.0),
+            sunlight / super::key_lights::CELESTIAL_SUN_I * camera.exposure,
             // The timers, not a claimed slot: the pass has early returns and
             // claims its own slot only once it knows it will draw (a slot
             // claimed here for a pass that skipped read as a frozen 35 ms).

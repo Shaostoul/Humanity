@@ -128,7 +128,7 @@ const SP = require("./lib/station-park-check.js");
 // recorded since it when the vantage fails.
 const PJ = require("./lib/play-journal.js");
 // The sticky showcase pins released before every vantage (shared with probe-hot-ab.js).
-const { STICKY_PIN_RESETS, DIAG_RESETS, holdsStickyPin } = require("./lib/showcase-pins.js");
+const { DIAG_RESETS, holdsStickyPin, stickyResets } = require("./lib/showcase-pins.js");
 // The freshness gate and the boot-copy check (BUG-133), through their one
 // runner so --allow-other-build reaches the gate and comes back as a record.
 const { runFreshGate, requireBootCopy, bootRecord, otherBuildNotice } = require("./lib/src-fingerprint.js");
@@ -504,6 +504,9 @@ async function waitCloudsReady(timeoutMs) {
   return { waited_s: (Date.now() - t0) / 1000, deferred: true, timed_out: true };
 }
 
+// What every view's pins go back to. On settings copied from the operator's, those (prepareGraphics).
+let PIN_RESETS = stickyResets(null);
+
 // ── Graphics provenance ───────────────────────────────────────────────────
 // Runs once, before boot. Two jobs, and the first one is not optional:
 //   1. RECORD what this run will actually render at, into the manifest.
@@ -583,6 +586,7 @@ function prepareGraphics() {
     }
     log("=".repeat(72));
     rigRead = G.readConfig(rigCfgPath);
+    PIN_RESETS = stickyResets(rigRead.cfg);
     rec.graphics_source = "operator-mirrored";
     rec.graphics_operator_config = { path: opRead.path, mtime: opRead.mtime };
     rec.graphics_mirrored = m.copied;
@@ -1029,7 +1033,7 @@ async function main() {
       log(`discarded first pass: ${v0.id}`);
       try {
         if (v0.showcase) {
-          req("showcase_request.json", Object.assign({}, DIAG_RESETS, STICKY_PIN_RESETS, v0.showcase)); // diag channels + the determinism pins are sticky across cells: reset unless the cell pins one
+          req("showcase_request.json", Object.assign({}, DIAG_RESETS, PIN_RESETS, v0.showcase)); // diag channels + the determinism pins are sticky across cells: reset unless the cell pins one
           await sleep(3500);
         }
         clearDone("camera_done.json");
@@ -1077,7 +1081,7 @@ async function main() {
       await waitFile("ui_request_done.json", 8000);
       try {
         if (v.showcase) {
-          req("showcase_request.json", Object.assign({}, DIAG_RESETS, STICKY_PIN_RESETS, v.showcase)); // diag channels + the determinism pins are sticky across cells: reset unless the cell pins one
+          req("showcase_request.json", Object.assign({}, DIAG_RESETS, PIN_RESETS, v.showcase)); // diag channels + the determinism pins are sticky across cells: reset unless the cell pins one
           await sleep(3500);
           // The aurora switch is a pin too: an aurora-OFF twin must never leave
           // the next vantage dark (2026-09-27, scripts/aurora-gate.js).
@@ -1088,7 +1092,7 @@ async function main() {
           // canopy or a frozen sky ends up in a frame nobody asked to freeze.
           // Only sent when a pin is actually live, so an ordinary sweep pays
           // nothing for it.
-          req("showcase_request.json", STICKY_PIN_RESETS);
+          req("showcase_request.json", PIN_RESETS);
           await sleep(1500);
           pinsActive = false;
           log(`  released the previous vantage's sticky pins (wind, anim_clock, aurora, fov, pipe_marking, ...)`);

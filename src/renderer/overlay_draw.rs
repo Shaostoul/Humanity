@@ -120,8 +120,8 @@ impl Renderer {
     ) {
         let _cost = frame_costs::stage("cpu.particles");
         self.particle_pool.show(&self.device, &self.queue, &effects.pictures);
-        let sky = self.open_light();
-        effects.prepare(&particles::Scene { frames, eye: camera.drawn_from(), look: camera.forward(), lamps: &self.cur_lights, sky, measured });
+        let (sky, told) = (self.open_light(), self.sky_told(camera.exposure));
+        effects.prepare(&particles::Scene { frames, eye: camera.drawn_from(), look: camera.forward(), lamps: &self.cur_lights, sky, exposure: camera.exposure, measured });
         let (sources, draws, used) = effects.told();
         let flying = !sources.is_empty() && used > 0;
         if !flying && pieces.is_empty() {
@@ -134,7 +134,7 @@ impl Renderer {
         if flying {
             // Claimed only when it is used: a pair of timers no pass writes reads as an old number.
             let timing = self.gpu_timers.as_deref().and_then(|t| t.compute_writes("gpu.particles_sim"));
-            self.particle_pool.step(&self.device, &self.queue, &mut encoder, sources, used, timing);
+            self.particle_pool.step(&self.device, &self.queue, &mut encoder, sources, used, told, timing);
         }
         let right = camera.right();
         let up = right.cross(camera.forward()).normalize_or_zero();

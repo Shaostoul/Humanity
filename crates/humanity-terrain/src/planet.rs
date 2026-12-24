@@ -133,6 +133,17 @@ pub struct PlanetDef {
     /// SHELL THICKNESS (mesh size) control.
     #[serde(default)]
     pub scale_height_m: Option<f32>,
+    /// How much ozone the air holds high up, 1 for Earth's (300 Dobson units), 0 for none. It takes the
+    /// orange out of light that crosses it sideways, which is why Earth's sky is blue overhead at dusk
+    /// (renderer::atmo_luts). Needs `atmosphere_color`.
+    #[serde(default)]
+    pub ozone: f32,
+    /// How much haze (dust, salt, droplets) stands in the air: the optical depth straight down through all
+    /// of it, so a share of e^-haze of the light from overhead gets past. About 0.065 on a clear day on
+    /// Earth, 0.3 in thick summer haze, 0 for air like a mountain top's. It whitens the sky toward the
+    /// horizon and round the Sun (renderer::atmo_luts). Needs `atmosphere_color`.
+    #[serde(default = "clear_day_haze")]
+    pub haze: f32,
     /// Cloud deck coverage 0..1 (clouds increment 1): the fraction knob for
     /// the animated procedural cloud shell (pbr_simple.wgsl material type
     /// 15; math mirror + tests in `renderer::clouds`). None = no cloud
@@ -178,6 +189,11 @@ pub struct PlanetDef {
 /// applies it since the crate split's rung 0 (it was `renderer::atmosphere`'s,
 /// whose only reader is `scale_height_or_default` below).
 pub const EARTH_SCALE_HEIGHT_RATIO: f64 = 8_500.0 / 6_371_000.0;
+
+/// A clear day's haze, for a planet whose file says nothing.
+fn clear_day_haze() -> f32 {
+    0.065
+}
 
 impl PlanetDef {
     /// Can plants grow in the open on this world? Where a person can breathe the air (`breathable`),

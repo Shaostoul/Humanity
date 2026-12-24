@@ -955,7 +955,7 @@ mod tests {
         let mine = DRAW_WGSL.replace("\r\n", "\n");
         let structs = [("struct CameraUniforms {", "\n};\n")];
         let lines = ["const PI: f32 = ", "const AMBIENT_FLOOR: vec3<f32> = ", "const RING_PLANT_SEEN: f32 = ", "var<private> g_gsaa_kernel: f32 = "];
-        let fns = ["taa_jitter", "taa_hashed", "taa_hash_threshold", "taa_motion", "key_light_dir", "ring_env", "gsaa_roughness", "evaluate_light", "distribution_ggx", "geometry_schlick_ggx", "geometry_smith", "fresnel_schlick"];
+        let fns = ["taa_jitter", "taa_hashed", "taa_hash_threshold", "taa_motion", "sun_shown", "key_light_dir", "ring_env", "gsaa_roughness", "evaluate_light", "distribution_ggx", "geometry_schlick_ggx", "geometry_smith", "fresnel_schlick"];
         for (s, e) in structs {
             assert_eq!(block(&mine, s, e), block(&pbr, s, e), "the impostor's {s} is the megashader's");
         }
@@ -967,7 +967,8 @@ mod tests {
             assert_eq!(block(&mine, &s, "\n}\n"), block(&pbr, &s, "\n}\n"), "the impostor's {f} is the megashader's");
         }
         // Both write their light through the one guard, and neither carries a tone curve.
-        assert!(mine.contains("light_out(color)") && pbr.contains("light_out(color)"), "a plant writes light, near and far");
+        assert!(mine.contains("light_out(color * camera.exposure.x)"), "a far plant writes light at the frame's exposure");
+        assert!(pbr.contains("light_seen(color)") && pbr.contains("return light_out(c * camera.exposure.x);"), "and so does a near one");
         // The fade's Bayer table and the packed-colour decode, as the megashader writes them.
         for line in [
             "let bayer_i = (bx % 2u) * 8u + (by % 2u) * 4u + ((bx / 2u) % 2u) * 2u + (by / 2u) % 2u;",
@@ -1258,8 +1259,6 @@ mod tests {
             let sun = (to_eye + up * 0.3).normalize();
             cam.sun_direction = [sun.x, sun.y, sun.z, 3.0];
             cam.sun_color = [1.0; 4];
-            cam.fill_direction = [to_eye.x, to_eye.y, to_eye.z, 1.0];
-            cam.fill_color = [1.0; 4];
             let cam = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("camera"), contents: bytemuck::bytes_of(&cam), usage: wgpu::BufferUsages::UNIFORM });
             let camera = device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: Some("camera"),

@@ -9,7 +9,7 @@ const { test } = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");
-const { STICKY_PIN_RESETS, DIAG_RESETS, holdsStickyPin } = require("../lib/showcase-pins.js");
+const { STICKY_PIN_RESETS, DIAG_RESETS, holdsStickyPin, stickyResets } = require("../lib/showcase-pins.js");
 
 test("every sticky pin the sweep released before is still released", () => {
   for (const [k, v] of Object.entries({ wind: "auto", anim_clock: "auto", aurora: "1", room_gi: "1", present_dither: "1", sun_shadows: "auto", near_levels: "auto", fov: "auto" })) {
@@ -29,7 +29,7 @@ test("the pipe marking pin is released, and pinning it marks the pins as held", 
 test("both rigs take the shared list rather than a copy of their own", () => {
   for (const rig of ["probe-sweep.js", "probe-hot-ab.js"]) {
     const src = fs.readFileSync(path.join(__dirname, "..", rig), "utf8");
-    assert.ok(src.includes("STICKY_PIN_RESETS"), `${rig} uses the shared STICKY_PIN_RESETS`);
+    assert.ok(/STICKY_PIN_RESETS|stickyResets\(/.test(src), `${rig} uses the shared STICKY_PIN_RESETS`);
     assert.ok(!/wind:\s*"auto",\s*anim_clock:\s*"auto"/.test(src), `${rig} keeps no copy of the list`);
   }
 });
@@ -42,6 +42,24 @@ test("the bounced light detail pin is released to High", () => {
   assert.strictEqual(holdsStickyPin({ bounced_light_detail: "low" }), true, "a vantage on Low holds a sticky pin");
   assert.strictEqual(holdsStickyPin({ bounced_light_detail: "high" }), false, "high is the release, not a pin");
 });
+
+// The clouds' pins (2026-12-23): orbit-terminator-3000km holds Ultra at the full size, and the seventeen
+// views after it in one sweep ran on it: rain clouds "cost" 304 ms a frame.
+test("a view on Ultra clouds hands the clouds back", () => {
+  for (const [k, v] of Object.entries({ cloud_quality: "high", cloud_res: "4", cloud_profile: "0", cloud_cover: "auto", cloud_type: "auto", cloud_clock: "-1" })) {
+    assert.strictEqual(STICKY_PIN_RESETS[k], v, `${k} goes back to ${v}: ${STICKY_PIN_RESETS[k]}`);
+  }
+  assert.strictEqual(holdsStickyPin({ cloud_quality: "ultra" }), true);
+});
+
+// A sweep on the operator's own settings must stay on them past the first pin.
+test("a sweep on copied settings goes back to those, not to the defaults", () => {
+  const own = stickyResets({ cloud_quality: "ultra", cloud_res_div: 2, bounced_light_detail: "low", fov: 90 });
+  assert.deepStrictEqual([own.cloud_quality, own.cloud_res, own.bounced_light_detail], ["ultra", "2", "low"]);
+  assert.strictEqual(own.fov, "auto", "a pin that is no setting goes back as ever");
+  assert.deepStrictEqual({ ...stickyResets(null) }, { ...STICKY_PIN_RESETS });
+});
+
 // The sky's date (2026-12-22, BUG-666): {"sky_date":"2026-12-08"} holds the Moon where it stood that day.
 // Unreleased, every view after it in a sweep would be taken under that day's Sun.
 test("the sky's date is released to the real one", () => {

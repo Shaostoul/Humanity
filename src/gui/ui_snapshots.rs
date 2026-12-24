@@ -6035,6 +6035,8 @@ fn snapshot_planet_tuner() {
                 atmosphere_color: Some((0.75, 0.45, 0.25, 0.12)),
                 atmosphere_scale: 0.012,
                 scale_height_m: Some(11100.0),
+                ozone: 0.0,
+                haze: 0.01,
                 sea_level: 0.0,
                 surface_relief: 0.006,
             )"#,

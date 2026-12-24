@@ -60,12 +60,12 @@ struct GiLight {
     cone_inner: vec4<f32>,
 };
 
-// room_probes::GiParamsGpu, 128 bytes.
+// room_probes::GiParamsGpu, 160 bytes.
 struct GiParams {
     rot0: vec4<f32>,
     rot1: vec4<f32>,
     rot2: vec4<f32>,
-    // xyz = toward the sun, w = sun intensity.
+    // xyz = toward the leading light (the Sun, or by night the Moon), w = its strength.
     sun_dir: vec4<f32>,
     // rgb = sun colour, w = 1 when the sky-view table was rendered this frame.
     sun_color: vec4<f32>,
@@ -78,6 +78,10 @@ struct GiParams {
     // probes cs_seed seeds follow them), y = scratch irradiance tiles per row,
     // z = scratch depth tiles per row, w = first row of the scratch depth region.
     counts: vec4<u32>,
+    // xyz = toward the Sun itself, w = 1 while the Moon leads.
+    true_sun: vec4<f32>,
+    // rgb = the Moon's light above the air, for the sky it lights.
+    moonlight: vec4<f32>,
 };
 
 @group(0) @binding(0) var<uniform> gi_params: GiParams;
@@ -149,7 +153,9 @@ fn gi_lights_run(first: u32, count: u32, h: vec3<f32>, n: vec3<f32>) -> vec3<f32
             continue;
         }
         let ldir = to_light / max(dist, 0.001);
-        var att = l.pos_intensity.w / (1.0 + dist * dist) * max(1.0 - dist / max(radius, 0.001), 0.0);
+        let x = dist / max(radius, 0.001);
+        let left = 1.0 - x * x * x * x;
+        var att = l.pos_intensity.w / (1.0 + dist * dist) * left * left;
         if (sent > -1.0) {
             let cos_angle = dot(normalize(l.spot.xyz), -ldir);
             att = att * smoothstep(sent, l.cone_inner.x, cos_angle);
@@ -173,26 +179,38 @@ fn gi_sun_path(ri: u32, h: vec3<f32>, n: vec3<f32>) -> f32 {
     return select(0.0, tr, u32(hit.y) == 3u);
 }
 
-// Sky radiance along d, in lighting units, from this frame's sky-view table,
-// or 0 when there is no table this frame (no atmosphere near the camera, e.g.
-// a station in orbit, whose lid looks out at space). The mapping is
-// water_sky_lut's in 20-surface-detail.wgsl without the sea-specific horizon
-// dip. LOCKSTEP with it and with sky_view_lut.wgsl.
+// The sky's light along d from this frame's sky table, or 0 when there is none (no air near the
+// camera, e.g. a station in orbit, whose lid looks out at space). LOCKSTEP with 08-sky-light.wgsl's
+// sky_u, sky_v, sky_table and sky_at and with sky_view_lut.wgsl.
+const GI_SKY_COLS: f32 = 200.0;
+const GI_SKY_ROWS: f32 = 100.0;
+const GI_SKY_PICTURE: vec2<f32> = vec2<f32>(456.0, 256.0);
+const GI_MOON_ROW: f32 = 101.0;
 fn gi_sky(d: vec3<f32>) -> vec3<f32> {
     if (gi_params.sun_color.w < 0.5) {
         return vec3<f32>(0.0);
     }
+    if (gi_params.true_sun.w < 0.5) {
+        return gi_sky_part(d, gi_params.sun_dir.xyz, 0.0) * gi_params.sky_up.w;
+    }
+    return gi_sky_part(d, gi_params.true_sun.xyz, 0.0) * gi_params.sky_up.w
+        + gi_sky_part(d, gi_params.sun_dir.xyz, GI_MOON_ROW) * gi_params.moonlight.rgb;
+}
+// The sky as a light of 1 toward `light` makes it, from the picture's rows at `first_row`.
+fn gi_sky_part(d: vec3<f32>, light: vec3<f32>, first_row: f32) -> vec3<f32> {
     let up = gi_params.sky_up.xyz;
     let l = asin(clamp(dot(d, up), -1.0, 1.0));
     let v = 0.5 + 0.5 * sign(l) * sqrt(abs(l) / (GI_PI * 0.5));
-    let s = normalize(gi_params.sun_dir.xyz);
+    let s = normalize(light);
     let sun_h = s - up * dot(s, up);
     let view_h = d - up * dot(d, up);
-    var u = 0.25;
+    var u = 0.5;
     if (length(sun_h) > 1.0e-4 && length(view_h) > 1.0e-4) {
-        u = acos(clamp(dot(normalize(sun_h), normalize(view_h)), -1.0, 1.0)) / (2.0 * GI_PI);
+        u = acos(clamp(dot(normalize(sun_h), normalize(view_h)), -1.0, 1.0)) / GI_PI;
     }
-    return textureSampleLevel(gi_sky_tex, gi_sky_samp, vec2<f32>(u, v), 0.0).rgb * gi_params.sky_up.w;
+    let at = clamp(vec2<f32>(u * GI_SKY_COLS, v * GI_SKY_ROWS), vec2<f32>(0.5), vec2<f32>(GI_SKY_COLS - 0.5, GI_SKY_ROWS - 0.5));
+    let root = textureSampleLevel(gi_sky_tex, gi_sky_samp, (at + vec2<f32>(0.0, first_row)) / GI_SKY_PICTURE, 0.0).rgb;
+    return root * root * root * root;
 }
 
 // Where update slot `slot`'s tiles live in the scratch texture.
