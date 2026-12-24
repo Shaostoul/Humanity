@@ -3715,7 +3715,7 @@ mod tests {
         // On the ring every home is a cell along the axis from r0-32-0, on this side of Main Street or across it,
         // all at one height.
         let (file, _) = shipped_files();
-        for id in ["r0-30-0", "r0-0-0", "r0-32-251"] {
+        for id in ["r0-30-0", "r0-0-0", "r0-32-255"] {
             let (p1, p) = (file.plots[0].origin, file.plots.iter().find(|p| p.id == id).expect("the plot").origin);
             let there = ShipStructure::load_and_assemble_shipped(&data_dir(), Some(id)).unwrap_or_else(|e| panic!("the homestead assembles at {id}: {e}"));
             let (mut was, mut is) = (home_parts(&shipped_ship()), home_parts(&there));

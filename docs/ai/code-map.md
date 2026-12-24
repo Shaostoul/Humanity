@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2412 Rust files (1,108,367 lines) under `src/` and `crates/*/src/`; 245 JavaScript files (145,751 lines) under `web/`.
+2412 Rust files (1,108,399 lines) under `src/` and `crates/*/src/`; 245 JavaScript files (145,753 lines) under `web/`.
 
 ## Folders
 
@@ -396,7 +396,7 @@
 ## crates/humanity-ship/src/
 
 - `assembly.rs` (574): Turning a drawn line into a real wall. Main items: Section, SectionTuple, MemberSpec, SequenceStep, FastenerSpec, SheathingSpec, Assembly, Opening (+7 more).
-- `at_home.rs` (79): WHERE THE HOMES ARE ON A SHIP (2026-12-23): is somebody at a home, whosever it is? Main items: Homes.
+- `at_home.rs` (82): WHERE THE HOMES ARE ON A SHIP (2026-12-23): is somebody at a home, whosever it is? Main items: Homes.
 - `build_frames.rs` (349): BUILD FRAMES (increment 5 of docs/design/ship-homes-and-logistics.md, "building only on your own plot", 2026-10-05): the places a piece built in the shared world is kept in, and the one rule for wh... Main items: FrameKind, BuildFrame, BuildFrames, box_holds, parse_frame_id, plot_frame_id, zone_frame_id, frame_at (+7 more).
 - `conduits.rs` (348): Procedural CONDUIT ROUTING (v0.535): the realistic routed pipes/cords the operator asked for -- "the straight lines that pass through everything for the pipes is wrong. Main items: ConduitKind, ConduitFitting, FittingKind, ConduitRoute, route_conduit, add_slab_passthroughs.
 - `door_panels.rs` (701): Door/window PANEL PLACEMENT (v0.537): the static, world-space geometry of the panel that fills each opening cut into a wall. Main items: ResolvedLock, PanelPlacement, Glazed, LeafPiece, ship_panel_placements, neighbour_panel_placements, feet_reach_door, door_actor_distance (+6 more).
@@ -404,7 +404,7 @@
 - `drums.rs` (540): `data/ship/drums.ron`: the generated ship the world shows, where it stands in the ship's frame, and the patch tree's settings for drawing its shell (docs/design/ship-geometry.md section 9, rung 1;... Main items: PatchSettings, FarPlots, DrawnMember, Lineup, RoleMaterial, Drums, DRUMS_FILE, PATCH_IDLE_FRAMES.
 - `fibonacci.rs` (2025): Room layout generator. Main items: LayoutStyle, WallKind, WallSet, OpeningKind, Opening, RoomConfig, HomesteadLayout, TrimProfiles (+16 more).
 - `finds.rs` (530): FIND ABOARD (Maps increment 4, rungs 1 and 2, 2026-12-20; docs/design/maps-zoom-to-anything.md, "Increment 4: finding your way aboard"). Main items: FindKind, Find, Thing, Hangar, FindInputs, ship_things, things_of, hangars (+11 more).
-- `floor.rs` (461): THE FLOOR LAID FLAT (2026-12-23, docs/design/ship-generator.md section 11; the operator: "Let's make every plot assignable."): the whole floor of a ring as one level plane, and the ring it really is. Main items: Plate, Pose, Floor, HOME.
+- `floor.rs` (462): THE FLOOR LAID FLAT (2026-12-23, docs/design/ship-generator.md section 11; the operator: "Let's make every plot assignable."): the whole floor of a ring as one level plane, and the ring it really is. Main items: Plate, Pose, Floor, HOME.
 - `gardens.rs` (1094): GARDEN PLANS: what fills a home's garden, as data (2026-12-20; docs/design/home-grid.md section 13, "Homes that differ", and its rung 9, "Real plants on the topside"). Main items: GardenPlan, GroundArea, BedBlock, Planting, TrainedRow, Piece, Placed, GARDENS_DIR (+11 more).
 - `greenhouse.rs` (538): REAL GREENHOUSES (2026-12-22; docs/design/home-grid.md section 13.1): a glass roof pitched on bars over a slab that says it is a greenhouse's (`FloorSlab::greenhouse`), and glass walls that stand o... Main items: Builds, Build, Ridge, GreenhouseRoof, House, WallLine, Gap, roofs (+4 more).
 - `half_turn.rs` (308): A HOME TURNED HALF ROUND (2026-12-23, docs/design/ship-generator.md section 11, rung F5). Main items: yaw, point, turns, on_plot, rooms.
@@ -483,11 +483,11 @@
 ## crates/humanity-ship/src/ship_gen/
 
 - `mast.rs` (414): THE BOW MAST (master plan 1.26, 2026-12-23; gen_rules.ron's `mast`): what an order whose head is `Head::Mast` carries on the end of its spine, ahead of its first ring's open end. Main items: MastRules, MirrorRules, PoleRules, DomeRules.
-- `mod.rs` (1092): The SHIP GENERATOR: every size of colony ship from one short order (docs/design/ship-generator.md). Main items: RingSize, Vaults, VaultsRun, Front, Roof, RingShape, Shield, Parking (+40 more).
+- `mod.rs` (1104): The SHIP GENERATOR: every size of colony ship from one short order (docs/design/ship-generator.md). Main items: RingSize, Vaults, VaultsRun, Front, Roof, RingShape, Shield, Parking (+40 more).
 - `parts.rs` (552): The parts every ring, hub and head is made of (docs/design/ship-generator.md, section 4). Main items: PATH_DEPTH_M, LEVEL_M.
 - `shafts.rs` (165): SHAFTS THROUGH A RING'S DECK (2026-12-22, docs/design/ship-geometry.md section 3): where a ring's deck stands open because something goes down through it: the home's lift to its pod, and a public s... Main items: TallWall, tall_walls, closed_off.
 - `shell.rs` (3097): A ship plan's shell as surfaces the patch tree can draw (docs/design/ship-generator.md section 9, rung 1; ship-geometry.md sections 2 and 7): the recipes the plan writes, in memory, never a file. Main items: Cutaway, Face, SurfaceShape, Member, Cut, Ground, ShellSurface, Shell (+2 more).
-- `sizing.rs` (1061): The ship generator's arithmetic, ported from the sizing research's scripts (docs/reference/research/2026-12-15-ship-sizing/: ring-sizes.js, colony-module.js, colony-any-size.js, colony-locomotive.j... Main items: RingGrid, CellKind, GivesWay, HullFigure, FrontWall, MassFigures, PowerFigures, LocomotiveFigure (+18 more).
+- `sizing.rs` (1066): The ship generator's arithmetic, ported from the sizing research's scripts (docs/reference/research/2026-12-15-ship-sizing/: ring-sizes.js, colony-module.js, colony-any-size.js, colony-locomotive.j... Main items: RingGrid, CellKind, GivesWay, HullFigure, FrontWall, MassFigures, PowerFigures, LocomotiveFigure (+19 more).
 - tests: `tests.rs`
 
 ## crates/humanity-ship/src/station/
@@ -1545,7 +1545,7 @@
 - `directions.rs` (168): DIRECTIONS ABOARD (Maps increment 4; docs/design/maps-zoom-to-anything.md, "Increment 4: finding your way aboard"): the way to a find over the ship's ways (`humanity_ship::route`) and the words a p... Main items: distance_words, walk_words, leg_words, directions, way_from, refresh_ways, ARRIVED.
 - `galaxy_view.rs` (380): The Maps page's Galaxy view: the real HYG catalog (`data/stars-map.bin`) drawn top-down around Sol at light-year scale, with the curated nearby list as the fallback when the catalog file is missing.
 - `labels.rs` (155): Names on the Solar System view (Maps increment 2, docs/design/maps-zoom-to-anything.md 5.5): every body's name goes through the map label placer (`widgets/label_placer.rs`, already used by the Gala... Main items: LabelOffer, priority, offered, place_and_paint, paint_with_halo.
-- `lineup_view.rs` (858): The Maps page's COMPARE SHIPS view: every order in data/ship/orders/ side by side, cut in half along its spin axis and painted flat in its parts' zone colours (docs/design/ship-generator.md, sectio... Main items: LineupState, tab, draw_lineup_view.
+- `lineup_view.rs` (868): The Maps page's COMPARE SHIPS view: every order in data/ship/orders/ side by side, cut in half along its spin axis and painted flat in its parts' zone colours (docs/design/ship-generator.md, sectio... Main items: LineupState, tab, draw_lineup_view.
 - `mod.rs` (343): The Maps page: one page, four views (Planet, Solar System, Galaxy, Night Sky), drawn by `draw` from `GuiState.tools.maps` (`gui/state_types/maps.rs`). Main items: MapView, draw.
 - `night_sky.rs` (257): The Maps page's Night Sky view: the celestial sphere from Earth on an RA/Dec grid, the bright-star catalog and the constellation figures (their myths, seasons and key stars on hover).
 - `numbers.rs` (43): How the Maps page writes its numbers and names: distances in km, thousands with commas, a body's name with its first letter capitalised.
@@ -2531,7 +2531,7 @@
 - `hold-confirm.js` (181): hold-confirm.js, press-and-HOLD confirmation for destructive actions. Main items: say, holdToConfirm, holdConfirm, injectStyle.
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (26187): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (26189): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (626): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (283): The website's icons, one drawing each, and how they are drawn. Main items: lookOf, same, make, grow, layer, filterOf, rules.
 - `kept-files.js` (375): ── kept-files.js ───────────────────────────────────────────────────────── Main items: say, cryptoOf, mbWords, sizeWords, capMb, capBytes, setCapMb, req (+16 more).

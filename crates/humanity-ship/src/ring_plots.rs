@@ -702,7 +702,7 @@ mod tests {
         assert!(in_column.values().all(|n| *n >= 50), "{in_column:?}");
         // The one across Main Street from the square is nearer the middle; the ship is still measured from r0-32-0.
         assert_eq!((ship.plots[0].id.as_str(), ship.plots[0].origin.0, ship.plots[0].origin.2), ("r0-32-0", 0.0, 0.0));
-        assert_eq!(homes[1].id, "r0-35-251");
+        assert_eq!(homes[1].id, "r0-35-255");
         let y = ship.plots[0].origin.1;
         let design = HomeDesign::built_in(PLOT_KIND).expect("the homestead is built in");
         for p in homes {

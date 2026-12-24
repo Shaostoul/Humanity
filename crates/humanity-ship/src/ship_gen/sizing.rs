@@ -398,18 +398,23 @@ pub struct GivesWay {
 /// A ring's length for its radius: the whole row pairs that fit in `length_over_radius` radii, and
 /// the round path after the last of them, so no floor is left over at its ends (master plan 1.13
 /// and 1.14; material-rings.js: `rp = floor((1.2 R - lane) / 74)`, the ring `rp x 74 + lane`).
-/// A ring too short for one pair is the steady-spin length itself, with no homes on it.
-pub fn ring_length(rules: &GenRules, radius_m: f64) -> f64 {
+/// A ring too short for one pair is the steady-spin length itself, with no homes on it. `row_pairs`: the most the order wants
+/// (`RingSize::row_pairs`).
+pub fn ring_length(rules: &GenRules, radius_m: f64, row_pairs: Option<u64>) -> f64 {
     let g = &rules.grid;
-    let widest = radius_m * rules.length_over_radius;
-    let pitch = 2.0 * g.cell_along_m + g.path_min_m;
+    let pairs = row_pairs_that_fit(rules, radius_m).min(row_pairs.unwrap_or(u64::MAX).max(1));
+    if pairs < 1 {
+        return radius_m * rules.length_over_radius;
+    }
+    pairs as f64 * (2.0 * g.cell_along_m + g.path_min_m) + g.path_min_m
+}
+
+/// How many row pairs a ring of `radius_m` holds and still spins steadily.
+pub fn row_pairs_that_fit(rules: &GenRules, radius_m: f64) -> u64 {
+    let g = &rules.grid;
     // The small step up keeps a whole number of pairs that is exact in decimal (1.2 x 250 = 300,
     // a hair under in binary) from losing its last pair.
-    let pairs = ((widest - g.path_min_m) / pitch + 1e-9).floor();
-    if pairs < 1.0 {
-        return widest;
-    }
-    pairs * pitch + g.path_min_m
+    ((radius_m * rules.length_over_radius - g.path_min_m) / (2.0 * g.cell_along_m + g.path_min_m) + 1e-9).floor().max(0.0) as u64
 }
 
 /// The smallest radius, in the rules' steps, whose grid holds `homes` homes on one ring
@@ -423,7 +428,7 @@ pub fn radius_for_homes(rules: &GenRules, homes: u64) -> Option<f64> {
             return None;
         }
         // A section's grass only takes homes, so most sizes are told apart without counting it.
-        let length = ring_length(rules, r);
+        let length = ring_length(rules, r, None);
         if RingGrid::without_sections(rules, r, length).homes >= homes && RingGrid::new(rules, r, length).homes >= homes {
             return Some(r);
         }
@@ -871,7 +876,7 @@ pub fn locomotive(rules: &GenRules, bow: &BowProgram, people: u64, diameter_m: f
 /// by `generate` once the parts are laid out). Refusals found on the way go into `refusals`.
 pub fn figures(order: &Order, rules: &GenRules, bow: &BowProgram, radius_m: f64, refusals: &mut Vec<Refusal>) -> Figures {
     let g = rules.gravity_m_s2;
-    let length_m = ring_length(rules, radius_m);
+    let length_m = ring_length(rules, radius_m, order.size.row_pairs());
     let grid = RingGrid::new(rules, radius_m, length_m);
     let rings = order.rings_per_car * order.cars;
     let homes = grid.homes * rings as u64;

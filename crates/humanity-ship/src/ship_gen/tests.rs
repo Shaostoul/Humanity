@@ -120,13 +120,13 @@ fn ship_gen_homes_on_the_grid_match_the_master_plan() {
     let r = &d.rules;
     assert_eq!(RingGrid::new(r, 250.0, 300.0).homes, 496);
     assert_eq!(RingGrid::new(r, 1000.0, 1200.0).homes, 7941);
-    assert_eq!(RingGrid::new(r, 2465.0, ring_length(r, 2465.0)).homes, 50000);
-    assert_eq!(RingGrid::new(r, 7765.0, ring_length(r, 7765.0)).homes, 500395);
+    assert_eq!(RingGrid::new(r, 2465.0, ring_length(r, 2465.0, None)).homes, 50000);
+    assert_eq!(RingGrid::new(r, 7765.0, ring_length(r, 7765.0, None)).homes, 500395);
     // 3.20.1's rings are 1.2 radii long, 2,958 and 9,318 m. Since master plan 1.13 a ring is its
     // whole row pairs and a path: 61 pairs of 48 m and 6 m, 2,934 m, and 194 pairs, 9,318 m still
     // (the homes, on whole pairs only, are the same).
-    assert_eq!(ring_length(r, 2465.0), 2934.0);
-    assert_eq!(ring_length(r, 7765.0), 9318.0);
+    assert_eq!(ring_length(r, 2465.0, None), 2934.0);
+    assert_eq!(ring_length(r, 7765.0, None), 9318.0);
     assert_eq!(radius_for_homes(r, 50000), Some(2465.0), "colony-any-size.js 50000");
     assert_eq!(radius_for_homes(r, 500000), Some(7765.0), "colony-any-size.js 500000");
     assert_eq!(plan(&d, "sector_car").figures.homes, 992);
@@ -143,21 +143,22 @@ fn ship_gen_homes_on_the_grid_match_the_master_plan() {
 fn ship_gen_the_plot_and_the_steel_ring_match_master_plan_1_12_and_1_14() {
     // 1.12: a home's plot is 34 m along the axis and 55 m round the ring; four plots and a 6 m cross
     // path make a block of at least 226 m, and two plots and a 6 m round path a row pair of 74 m.
-    // 1.14: the steel ring, 2,286 m in radius at the floor, holds 252 plots round (63 blocks of four)
-    // and 36 row pairs, is 2,670 m long (36 x 74 m and a path) and held 17,055 homes;
-    // 478 of them gave way to the pasture belt (ship-animals.md section 3), which leaves 16,577.
+    // 1.14: the steel ring, 2,322.4 m in radius at the floor since 2026-12-23 (2,286 m and 63 blocks before, so that eight town
+    // centres stand evenly round it), holds 256 plots round (64 blocks of four) and 36 row pairs, and is 2,670 m long
+    // (36 x 74 m and a path). Its last row pair is the pasture belt (ship-animals.md section 3).
     let d = data();
     let r = &d.rules;
     assert_eq!((r.grid.cell_along_m, r.grid.cell_around_m), (34.0, 55.0));
     assert_eq!(r.grid.block_cells as f64 * r.grid.cell_around_m + r.grid.path_min_m, 226.0);
-    let steel = RingGrid::new(r, 2286.0, ring_length(r, 2286.0));
-    assert_eq!(ring_length(r, 2286.0), 2670.0);
+    let steel = RingGrid::new(r, 2322.4, ring_length(r, 2322.4, Some(36)));
+    assert_eq!(steel.length_m, 2670.0);
     assert_eq!(steel.pair_pitch_m, 74.0);
-    assert_eq!((steel.blocks, steel.cells_around, steel.pairs), (63, 252, 36));
-    assert_eq!((steel.homes, steel.grass), (17_055 - 478, 496));
+    assert_eq!((steel.blocks, steel.cells_around, steel.pairs), (64, 256, 36));
+    assert_eq!((steel.homes, steel.grass), (16_841, 504));
     assert_eq!(steel.margin_m, 0.0, "the ring is its whole row pairs and a path, no floor left at its ends");
-    // 1.2 radii is 2,743.2 m: a 37th pair would need 2,744 m, over the steady-spin length.
-    assert!(ring_length(r, 2286.0) <= 1.2 * 2286.0);
+    // 1.2 radii is 2,786.9 m, room for a 37th pair, which the order leaves out. An order for more rows than spin steadily gets
+    // those that do.
+    assert_eq!((ring_length(r, 2322.4, None), ring_length(r, 2322.4, Some(99)), ring_length(r, 2322.4, Some(35))), (2744.0, 2744.0, 2596.0));
 }
 
 /// THE HANGARS ON THE UNDERSIDE (master plan 1.12, decided 2026-12-19). On the steel ship's first
@@ -863,7 +864,7 @@ fn ship_gen_the_belt_is_grass_and_moves_no_other_cell() {
     println!("{} homes and {} parks and commons are grass; {} homes stay", took.homes, took.shared, g.homes);
     assert_eq!((took.homes, took.shared), (478, 18), "ship-animals.md section 3");
     for r in [250.0, 1000.0, 2260.0] {
-        let small = RingGrid::new(&d.rules, r, ring_length(&d.rules, r));
+        let small = RingGrid::new(&d.rules, r, ring_length(&d.rules, r, None));
         assert_eq!((small.grass, small.homes), (0, small.plots), "a ring of {r} m keeps its homes");
     }
     let mut two = d.rules.clone();
@@ -885,7 +886,7 @@ fn ship_gen_a_public_stair_stands_over_every_tram_stop() {
     let g = &p.rings[0].grid;
     let stair = d.rules.shared_cells.iter().position(|c| c.at_tram_stops).expect("a kind stands at the stops");
     assert_eq!(d.rules.shared_cells[stair].id, "stair");
-    assert_eq!((g.blocks, g.tram_lines(&d.rules), g.mid_pair()), (63, 21, 17));
+    assert_eq!((g.blocks, g.tram_lines(&d.rules), g.mid_pair()), (64, 16, 17));
     let line = p.parts.iter().find(|q| q.role == "tram_lines").expect("the tram's lines are a part");
     let Shape::BarsAround { count, width_m, .. } = line.shape else { panic!("the lines are bars round") };
     assert_eq!((count, width_m), (21, 5.9));
@@ -1022,7 +1023,7 @@ fn ship_gen_a_lift_climbs_the_edge_wall_to_each_lift_to_the_axis() {
 fn ship_gen_trams_fit_any_ring() {
     let d = data();
     let lines = |r: f64| {
-        let g = RingGrid::new(&d.rules, r, ring_length(&d.rules, r));
+        let g = RingGrid::new(&d.rules, r, ring_length(&d.rules, r, None));
         (g.blocks, g.tram_lines(&d.rules), g.stop_cells(&d.rules), g)
     };
     let (_, none, stops, _) = lines(500.0);

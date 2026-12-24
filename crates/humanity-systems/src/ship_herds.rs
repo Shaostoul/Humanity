@@ -341,7 +341,7 @@ mod tests {
         let on = |radius_m: f64, row_pairs: u64| {
             let mut data = shipped().data;
             data.sections[0].row_pairs = row_pairs;
-            ShipHerds::on_ring(data, &RingGrid::new(&gen.rules, radius_m, humanity_ship::ship_gen::sizing::ring_length(&gen.rules, radius_m)), &gen.rules)
+            ShipHerds::on_ring(data, &RingGrid::new(&gen.rules, radius_m, humanity_ship::ship_gen::sizing::ring_length(&gen.rules, radius_m, None)), &gen.rules)
         };
         assert_eq!(on(2286.0, 1).unwrap().animals().count(), 3);
         assert_eq!(on(1000.0, 1).unwrap().animals().count(), 0);

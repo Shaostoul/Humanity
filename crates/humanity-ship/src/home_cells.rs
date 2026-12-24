@@ -133,7 +133,7 @@ mod tests {
         let mut addresses = std::collections::HashSet::new();
         for ring in 0..2 {
             for row in 0..72 {
-                for col in 0..252 {
+                for col in 0..256 {
                     let key = PlotKey { ring, row, col };
                     assert_eq!(PlotKey::of(&key.to_string()), Some(key));
                     assert_eq!(PlotKey::at_address(ring, key.street(), key.house()), Some(key), "{key} from its address");
@@ -141,10 +141,10 @@ mod tests {
                 }
             }
         }
-        assert_eq!(addresses.len(), 2 * 18_144);
+        assert_eq!(addresses.len(), 2 * 18_432);
         let first = PlotKey { ring: 0, row: 32, col: 0 };
         assert_eq!((first.to_string().as_str(), first.house(), first.street()), ("r0-32-0", 1, 17));
-        assert_eq!((PlotKey { col: 251, ..first }.house(), PlotKey { row: 31, ..first }.house()), (503, 2));
+        assert_eq!((PlotKey { col: 255, ..first }.house(), PlotKey { row: 31, ..first }.house()), (511, 2));
         assert_eq!((PlotKey { row: 31, ..first }.street(), PlotKey { row: 33, ..first }.street()), (17, 18), "across the street, and back to back with it");
         assert_eq!(PlotKey::at_address(0, 1, 2), None, "nobody lives before the first street");
     }
@@ -154,7 +154,7 @@ mod tests {
     #[test]
     fn a_person_reads_an_address() {
         assert_eq!(address_words("r0-32-0"), "1 Street 17");
-        assert_eq!(address_words("r0-32-251"), "503 Street 17");
+        assert_eq!(address_words("r0-32-255"), "511 Street 17");
         assert_eq!(address_words("p2"), "p2");
     }
 
@@ -170,16 +170,16 @@ mod tests {
     #[test]
     fn the_columns_count_both_ways_from_main_street() {
         let homes = |columns: &[i64]| Homes { columns: columns.to_vec(), stand: 0 };
-        assert_eq!(homes(&[0, -1, 251]).columns_of(252), Ok(vec![0, 251]), "the last column is the one before Main Street");
-        assert_eq!(homes(&[-252]).columns_of(252), Ok(vec![0]));
-        assert!(homes(&[252]).columns_of(252).is_err() && homes(&[-253]).columns_of(252).is_err());
+        assert_eq!(homes(&[0, -1, 255]).columns_of(256), Ok(vec![0, 255]), "the last column is the one before Main Street");
+        assert_eq!(homes(&[-256]).columns_of(256), Ok(vec![0]));
+        assert!(homes(&[256]).columns_of(256).is_err() && homes(&[-257]).columns_of(256).is_err());
         let data = Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        let file = Homes::load(&data).expect("homes.ron").columns_of(252).expect("columns of the ring");
-        assert_eq!(file[..2], [0, 251], "the two beside Main Street, whatever else is open");
-        // The file says how many: outward from Main Street, and 252 is every column of the ring once.
+        let file = Homes::load(&data).expect("homes.ron").columns_of(256).expect("columns of the ring");
+        assert_eq!(file[..2], [0, 255], "the two beside Main Street, whatever else is open");
+        // The file says how many: outward from Main Street, and 256 is every column of the ring once.
         assert_eq!(outward(5), [0, -1, 1, -2, 2]);
-        let mut all = homes(&outward(252)).columns_of(252).expect("the whole ring");
+        let mut all = homes(&outward(256)).columns_of(256).expect("the whole ring");
         all.sort_unstable();
-        assert_eq!(all, (0..252).collect::<Vec<u64>>());
+        assert_eq!(all, (0..256).collect::<Vec<u64>>());
     }
 }

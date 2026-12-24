@@ -280,7 +280,7 @@ impl Floor {
     /// The plate under a place of the plan's metres, and where the place is on the plane: both counted
     /// the way round that is nearest to r0-32-0.
     pub fn to_plane(&self, p: DVec3) -> (i64, DVec3) {
-        let plate = self.plate_at_turn(det_math::atan2(p.z, -p.y));
+        let plate = self.nearest(self.plate_at_turn(det_math::atan2(p.z, -p.y)));
         (plate, self.pose(plate).back().point(p))
     }
 
@@ -396,7 +396,7 @@ mod tests {
         }
     }
 
-    /// The joints are where the plates change, each once: a block has five, the ring 315.
+    /// The joints are where the plates change, each once: a block has five, the ring 320.
     #[test]
     fn floor_joints_are_where_the_plates_change() {
         let (_, _, floors) = floors();
@@ -420,7 +420,8 @@ mod tests {
     fn floor_goes_to_the_ring_and_back() {
         let (_, _, floors) = floors();
         for f in &floors {
-            for k in f.nearest(158)..=157 {
+            let first = -(f.plates() / 2);
+            for k in first..first + f.plates() {
                 let p = f.plate(k);
                 for share in [0.02, 0.5, 0.98] {
                     let at = DVec3::new(-900.0, 1.7, p.z[0] + share * (p.z[1] - p.z[0]));

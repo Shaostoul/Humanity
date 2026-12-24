@@ -19067,6 +19067,8 @@
       "picked": "{{part}} ({{kind}})",
       "radius": "Radius, metres",
       "radius_hint": "How far the floor is from the spin axis. A bigger ring spins slower for the same gravity.",
+      "row_pairs": "Pairs of rows of homes",
+      "row_pairs_hint": "How many pairs of rows stand along each ring, back to back, with a street after each pair. Fewer makes a shorter ring. The most you can pick is as many as still spin steadily.",
       "save": "Save",
       "save_failed": "Not saved: {{why}}",
       "save_hint": "Writes the change into this ship's order file. Notepad can edit the same file.",
