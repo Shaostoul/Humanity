@@ -216,20 +216,26 @@ Linux the kept version's name ends in `.old` too.
 2. Open the folder HumanityOS is in. Two files there have almost the same name: the program, called
    `HumanityOS-windows-x64` unless you renamed it (Windows may show `.exe` at the end), and the version you
    had before, the same name with `.exe.old` at the end.
-3. Right-click the program, choose Rename, and put `new-` in front of its name.
-4. Right-click the one that ends in `.exe.old`, choose Rename, and delete `.old` from the end. Windows asks
-   whether you are sure about changing the ending: press Yes.
+3. Right-click the program and choose Rename. Press the Home key, type `new-`, and press Enter. (Home goes to
+   the start of the name; without it, what you type replaces the whole name.)
+4. Right-click the one that ends in `.exe.old` and choose Rename. Press the End key, then Backspace four times,
+   so that only `.old` is gone, and press Enter. Windows asks whether you are sure about changing the ending:
+   press Yes.
 5. Double-click that file. It is the version you had before.
 6. Straight away, go to **Settings > Updates** and under **When a new version is found** choose **Ask me
-   first**. Otherwise HumanityOS downloads the version that failed again. When a newer one than that is
+   first**. Otherwise HumanityOS may download the version that failed again. When a newer one than that is
    out, take it, and choose **Install by itself** again if you like.
 
 **If the old one does not open either**, or there is no file that ends in `.old`, download the version
 you had: open [the list of versions](https://github.com/Shaostoul/Humanity/releases), find the one before the
 version that failed, press **Assets** under it, and download `HumanityOS-windows-x64.zip`. Extract it into a
-new folder, open the program there, and do step 6. Your account, your settings and your saved games are kept
-in your own user folder, so the new copy finds them. (If you chose to keep everything next to the app, copy
-the new folder's files into your old folder instead, and let Windows replace the ones that are there.)
+new folder. What you do next depends on where HumanityOS keeps your things:
+
+- **In your own user folder**, as it does unless you changed it: open the program in the new folder, and do
+  step 6. It finds your account, your settings and your saved games.
+- **Next to the app**, if you chose that: do not open the program in the new folder, because it would start
+  without your account. Copy everything in the new folder, folders too, into your old folder, let Windows
+  replace the files that are there, open the program in the old folder, and do step 6.
 
 Then please tell us which version it was, on the Bugs page, so that it can be held back for everyone else.
 

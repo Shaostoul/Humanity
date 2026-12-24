@@ -673,6 +673,7 @@ fn ship_segments_impl(ship: &crate::ship_structure::ShipStructure, sight: bool, 
     // even asked for when there are none.
     let view = (neighbours || !open.is_empty()).then(|| crate::neighbours::neighbour_view(ship));
     let neighbours = view.as_ref().map(|v| (v, neighbours));
+    let runs = ship.corridor_runs();
     for (zi, zone) in ship.zones.iter().enumerate() {
         // A home put away stops nobody (ship homes increment 2, `ShipStructure::put_home_away`):
         // collision tests x and z only, so its walls would stand in the ship's own footprint.
@@ -681,7 +682,7 @@ fn ship_segments_impl(ship: &crate::ship_structure::ShipStructure, sight: bool, 
             continue;
         }
         let origin = Vec3::new(zone.origin.0, zone.origin.1, zone.origin.2);
-        let mut cuts = ship.shell_cuts_for_zone(zi);
+        let mut cuts = ship.shell_cuts_by(zi, &runs);
         match neighbours {
             Some((n, true)) => cuts.extend(n.zone_cuts(zi)),
             Some((n, false)) => cuts.extend(n.zone_cuts_of(zi, open)),
@@ -690,12 +691,8 @@ fn ship_segments_impl(ship: &crate::ship_structure::ShipStructure, sight: bool, 
         // Body-local to world, heights included (a zone on a higher deck has its walls up there).
         segs.extend(segments_impl(&zone.body, &cuts, sight).into_iter().map(|s| s.moved(origin)));
     }
-    for c in &ship.corridors {
-        let Ok(g) = ship.corridor_geometry(c) else {
-            continue; // a broken row blocks nothing (mesh skips it too; the editor shows why)
-        };
-        segs.extend(corridor_side_walls(&g, sight));
-    }
+    // A broken row is not among them and blocks nothing (mesh skips it too; the editor shows why).
+    segs.extend(runs.iter().flat_map(|g| corridor_side_walls(g, sight)));
     match neighbours {
         Some((n, true)) => segs.extend(n.segments(sight)),
         Some((n, false)) => segs.extend(n.segments_of(open, sight)),
@@ -1289,9 +1286,9 @@ mod tests {
         // Another neighbour stays render only, and the eye sees the same either way.
         let flat = |s: Vec<WallSegment>| s.into_iter().map(|w| [w.a.0, w.a.1, w.b.0, w.b.1]).collect::<Vec<_>>();
         assert_eq!(flat(ship_sight_segments(&open)), flat(ship_sight_segments(&closed)), "opening r0-32-0 changed the sight lines");
-        let p3 = plot("r0-28-0");
+        let p3 = plot("r0-38-0");
         let p3_verge_end = Vec3::new(p3.origin.0 - 0.5, p3.origin.1 + 1.7, p3.origin.2 + 34.1);
-        assert!(!pushed(p3_verge_end, &walls), "r0-28-0, not open, collides");
+        assert!(!pushed(p3_verge_end, &walls), "r0-38-0, not open, collides");
     }
 
     /// A GAP NARROWER THAN THE BODY HOLDS IT AT EVERY FRAME RATE (ship homes increment 7 review,

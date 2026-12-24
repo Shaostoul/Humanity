@@ -791,7 +791,7 @@ mod tests {
     /// enough for the whole panel with the shipped plots open (2026-10-04: at 1400 px the
     /// "Add plot" button below them was clipped and not drawn; in the game the panel sits in the
     /// Construction page's scrolling side column, construction.rs `hs_left_scroll`). 30,000 px since the
-    /// ring's 54 homes (2026-12-23).
+    /// ring's 56 homes (2026-12-23).
     fn frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<egui::Event>) -> egui::FullOutput {
         let input = egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(900.0, 30_000.0))),

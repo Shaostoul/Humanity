@@ -4,6 +4,7 @@
 use super::*;
 use crate::engine::sim_verbs::Session;
 use humanity_core::ecs::components::{Creature, Faction, Transform};
+use humanity_systems::attacks::held_open;
 
 fn say(s: &mut Session, verbs: &str) {
     let (r, _) = s.handle(&format!("{{\"do\":\"verbs\",\"verbs\":{verbs}}}"));

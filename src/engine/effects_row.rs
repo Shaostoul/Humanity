@@ -18,7 +18,12 @@
 //! that stand's panel opens it. The
 //! panel a stand opens (gui/effects_row.rs) changes the LIVE effect (`particle_defs::EffectDefs`,
 //! `effect_player::EffectPlayer`), so the change is on all three of its stands and everywhere else it
-//! plays, the same frame; Save writes it. An effect that is over soon plays on one stand at a time.
+//! plays, the same frame; Save writes it. An effect that is over soon plays on one stand at a time, and the one the
+//! player looks at first.
+//!
+//! MORE THAN FIT. No two effects stand closer than `least_m`. While all of them fit so, they are one line; past that
+//! the row comes in parts, as few and as even as can be, and the first stand by the gate shows the next one
+//! ([`More`]).
 //!
 //! COST. The particles live on the graphics card, so that is where an effect costs. It is read
 //! one stand at a time, round the row ([`Measure`]): that stand's particles are drawn in a pass of
@@ -26,6 +31,7 @@
 //! changes. Away from the street nothing of the row runs, is drawn or is kept.
 
 use std::collections::BTreeMap;
+use std::ops::Range;
 
 use glam::{Quat, Vec3};
 use serde::Deserialize;
@@ -132,6 +138,7 @@ struct Plan {
     show_within_m: f32,
     stretches: Vec<Stretch>,
     spacing_m: f32,
+    least_m: f32,
     rows: Vec<Row>,
     burst_every_s: f32,
     burst_within_m: f32,
@@ -157,6 +164,9 @@ impl Plan {
         if !good(p.spacing_m) || !good(p.show_within_m) || !good(p.stand.width) || !good(p.stand.height) || !good(p.stand.depth) || !good(p.widest_m) {
             return Err("spacing_m, show_within_m, widest_m and the stand's sizes must be more than nothing".into());
         }
+        if !good(p.least_m) || p.least_m > p.spacing_m {
+            return Err(format!("least_m is more than nothing and at most spacing_m ({}), not {}", p.spacing_m, p.least_m));
+        }
         if !(0.0..=p.stand.depth).contains(&p.stand.top) {
             return Err(format!("a stand's top is from nothing to its depth at the foot, not {}", p.stand.top));
         }
@@ -172,8 +182,21 @@ impl Plan {
         Ok(p)
     }
 
-    /// Where the stands of `n` effects go, in metres along the street: every stretch filled from its
-    /// start, at `spacing_m`, or closer together when they would not all fit.
+    /// How many effects fit on the street `spacing` metres apart.
+    fn room(&self, spacing: f32) -> usize {
+        self.stretches.iter().map(|s| ((s.to - s.from).abs() / spacing).floor() as usize + 1).sum()
+    }
+
+    /// Which of `n` effects stand there together: all of them while they fit `least_m` apart, and else as few parts
+    /// as hold them, as even as can be. Each part then keeps one place for the stand that shows the next one.
+    fn parts(&self, n: usize) -> Vec<Range<usize>> {
+        let room = self.room(self.least_m);
+        let of = if n <= room { 1 } else { n.div_ceil((room - 1).max(1)) };
+        (0..of).map(|p| p * n / of..(p + 1) * n / of).collect()
+    }
+
+    /// Where `n` stands go, in metres along the street: every stretch filled from its start, at `spacing_m`, or
+    /// closer together when they would not all fit.
     fn along(&self, n: usize) -> Vec<f32> {
         let mut spacing = self.spacing_m;
         loop {
@@ -186,8 +209,13 @@ impl Plan {
             if out.len() >= n {
                 return out;
             }
-            spacing *= 0.95;
+            spacing = if spacing > self.least_m { (spacing * 0.95).max(self.least_m) } else { spacing * 0.95 };
         }
+    }
+
+    /// How often an effect's stand is struck, seconds; 0 is never.
+    fn hit_every_s(&self, id: &str) -> f32 {
+        self.effects.get(id).map_or(0.0, |e| e.hit_every_s)
     }
 
     /// An effect as one row shows it on its stand.
@@ -270,6 +298,16 @@ struct Stand {
     gpu_ms: Option<f32>,
 }
 
+/// The stand that shows the next part of a row too long for the street, in the middle line, first from the gate.
+struct More {
+    foot: Vec3,
+    /// Which part stands there now, of how many, from nought.
+    part: usize,
+    of: usize,
+    /// The first and the last effect of the next part.
+    next: [String; 2],
+}
+
 /// What is going on a stand: a row of particles, or an effect file (None between two goes of one that is
 /// soon over, and while the row is stopped).
 #[derive(Clone, Copy, Debug)]
@@ -310,11 +348,17 @@ pub(crate) struct EffectsRow {
     plan: Option<Plan>,
     street: Option<Street>,
     stands: Vec<Stand>,
+    /// Which part of the row stands there, and the stand that shows the next one, when there is more than one.
+    part: usize,
+    more: Option<More>,
     /// The effects' version the stands' own copies were worked out from.
     from_version: u64,
     measure: Measure,
     burst_wait_s: f32,
     next_burst: usize,
+    /// The stand somebody looked at last, and the one that goes off next because they came to it.
+    seen: Option<usize>,
+    first: Option<usize>,
     /// The next stand a blow is shown on, and when.
     next_strike: usize,
     strike_wait_s: f32,
@@ -333,6 +377,11 @@ impl EffectsRow {
     pub(crate) fn hushes(&self, play: PlayId, away: f32) -> bool {
         let far = self.plan.as_ref().is_some_and(|p| away > p.hear_within_m);
         far && self.stands.iter().any(|s| matches!(s.plays, Plays::File(Some(id)) if id == play))
+    }
+
+    /// Every stand's foot, and last that of the one that shows the next part.
+    fn feet(&self) -> Vec<Vec3> {
+        self.stands.iter().map(|s| s.foot).chain(self.more.iter().map(|m| m.foot)).collect()
     }
 }
 
@@ -436,6 +485,7 @@ fn clear(state: &mut EngineState) {
     take_away(state, going);
     let row = &mut state.effects_row;
     row.street = None;
+    row.more = None;
     row.measure = Measure::default();
     if let Some(d) = &mut row.drawn {
         // The meshes and the picture stay to be used again: a renderer slot is never given back.
@@ -498,8 +548,10 @@ pub(crate) fn frame(state: &mut EngineState, dt: f32) {
     lay_out(state, street);
     asks(state);
     edits(state);
-    strikes(state, dt);
-    bursts(state, dt, eye);
+    come_to(state);
+    let turns = turns(state, eye);
+    strikes(state, dt, &turns);
+    bursts(state, dt, &turns);
     measure(state);
     prompt(state);
 }
@@ -507,16 +559,26 @@ pub(crate) fn frame(state: &mut EngineState, dt: f32) {
 /// Stand the row up, or again when the street, the effects or their number changed, and work out
 /// every stand's own copy of its effect when an effect changed.
 fn lay_out(state: &mut EngineState, street: Street) {
-    let ids = on_stands(&state.particle_system.defs, &state.effects.player);
+    let all = on_stands(&state.particle_system.defs, &state.effects.player);
     let row = &mut state.effects_row;
     let plan = row.plan.as_ref().expect("read by the caller");
-    let same = row.street == Some(street) && row.stands.len() == ids.len() * plan.rows.len() && ids.iter().zip(row.stands.chunks(plan.rows.len())).all(|(id, s)| s[0].effect == *id);
+    let parts = plan.parts(all.len());
+    row.part %= parts.len();
+    let ids = &all[parts[row.part].clone()];
+    let stands_there = row.more.as_ref().map_or((0, 1), |m| (m.part, m.of));
+    let same = row.street == Some(street) && stands_there == (row.part, parts.len()) && row.stands.len() == ids.len() * plan.rows.len() && ids.iter().zip(row.stands.chunks(plan.rows.len())).all(|(id, s)| s[0].effect == *id);
     if !same {
         let going = row.stands.drain(..).map(|s| s.plays).collect();
         take_away(state, going);
         let row = &mut state.effects_row;
         let plan = row.plan.as_ref().expect("read by the caller");
-        for (id, along) in ids.iter().zip(plan.along(ids.len())) {
+        let mut places = plan.along(ids.len() + usize::from(parts.len() > 1));
+        row.more = (parts.len() > 1).then(|| {
+            let next = &all[parts[(row.part + 1) % parts.len()].clone()];
+            More { foot: street.at(places.remove(0), plan.rows[plan.rows.len() / 2].out_m), part: row.part, of: parts.len(), next: [next.first(), next.last()].map(|id| id.map_or(String::new(), |id| effect_name(id))) }
+        });
+        state.gui_state.world_dev.effects_row.part = row.more.as_ref().map_or(String::new(), |m| i18n::tf("effects_row.part_of", &[("n", &(m.part + 1)), ("of", &m.of), ("first", &ids.first().map_or(String::new(), |id| effect_name(id))), ("last", &ids.last().map_or(String::new(), |id| effect_name(id)))]));
+        for (id, along) in ids.iter().zip(places) {
             for (r, line) in plan.rows.iter().enumerate() {
                 let foot = street.at(along, line.out_m);
                 let mut plays = Plays::File(None);
@@ -534,7 +596,7 @@ fn lay_out(state: &mut EngineState, street: Street) {
         row.street = Some(street);
         row.from_version = 0;
         row.measure = Measure::default();
-        log::info!("[Effects row] {} effects on {} stands along the street", ids.len(), row.stands.len());
+        log::info!("[Effects row] {} effects on {} stands along the street, part {} of {}", ids.len(), row.stands.len(), row.part + 1, parts.len());
     }
     let row = &mut state.effects_row;
     let plan = row.plan.as_ref().expect("read by the caller");
@@ -596,6 +658,10 @@ fn asks(state: &mut EngineState) {
                 said = Some(i18n::tf("effects_row.put_back_done", &[("effect", &effect_name(&id))]));
             }
             RowAsk::GoThere => go_there(state, 0),
+            RowAsk::NextPart => {
+                next_part(state);
+                go_there(state, 0);
+            }
             RowAsk::Look(id) => {
                 if let Some(i) = open_stand(&state.effects_row, &state.gui_state) {
                     open(state, i, Some(&id));
@@ -609,18 +675,37 @@ fn asks(state: &mut EngineState) {
     }
 }
 
-/// Stand the player in front of the nth effect's stands, looking at them.
+/// Show the next part of a row too long for the street; after the last comes the first.
+fn next_part(state: &mut EngineState) {
+    let row = &mut state.effects_row;
+    row.part = row.more.as_ref().map_or(0, |m| (m.part + 1) % m.of);
+    row.next_burst = 0;
+    row.first = None;
+}
+
+/// Show the part of the row an effect is in. Its place there, counted from the gate.
+fn part_of(state: &mut EngineState, id: &str) -> Option<usize> {
+    let all = on_stands(&state.particle_system.defs, &state.effects.player);
+    let n = all.iter().position(|i| i == id)?;
+    let parts = state.effects_row.plan.as_ref()?.parts(all.len());
+    let part = parts.iter().position(|p| p.contains(&n))?;
+    state.effects_row.part = part;
+    Some(n - parts[part].start + usize::from(parts.len() > 1))
+}
+
+/// Stand the player in front of the nth stand of the part of the row that is shown, looking at it.
 fn go_there(state: &mut EngineState, n: usize) {
     let Some(plan) = state.effects_row.plan.clone().or_else(|| humanity_core::embedded_data::load_text_or_embedded(&state.data_dir, FILE, Plan::parse).ok()) else { return };
     let Some(street) = state.gui_state.build.ship_structure.as_ref().and_then(Street::of) else { return };
-    let effects = on_stands(&state.particle_system.defs, &state.effects.player).len();
-    let along = plan.along(effects.max(1));
+    let parts = plan.parts(on_stands(&state.particle_system.defs, &state.effects.player).len());
+    let along = plan.along((parts[state.effects_row.part % parts.len()].len() + usize::from(parts.len() > 1)).max(1));
     let n = n.min(along.len() - 1);
     // Step back from the stand toward the start of its stretch (the gate), and face along the street.
     let way = plan.stretches.iter().find(|s| along[n] >= s.from.min(s.to) - 0.01 && along[n] <= s.from.max(s.to) + 0.01).map_or(1.0, |s| (s.to - s.from).signum());
     let middle = plan.rows[plan.rows.len() / 2].out_m;
     let eye = street.at(along[n] - way * 2.4, middle) + Vec3::Y * 1.7;
     crate::engine::home_plot::put_player_at(state, eye);
+    state.effects_row.seen = None;
     state.camera.yaw = if way > 0.0 { std::f32::consts::PI } else { 0.0 };
     state.camera.pitch = -0.15;
 }
@@ -650,9 +735,46 @@ fn edits(state: &mut EngineState) {
     }
 }
 
-/// The bursts take turns: one stand at a time, first those by the player, and each only when nothing flashes on the
-/// screen any more, so that it is seen whole (renderer/flash_guard.rs).
-fn bursts(state: &mut EngineState, dt: f32, eye: Vec3) {
+/// Whose turn it is among the stands that show something now and then, each with its effect and how far it is from the
+/// player: those of the effect they look at, in reach, when it is one of them; else those within `near_m`; else all.
+fn whose_turn(showing: &[(usize, &str, f32)], looked_at: Option<&str>, near_m: f32) -> Vec<usize> {
+    let of = |which: &dyn Fn(&(usize, &str, f32)) -> bool| -> Vec<usize> { showing.iter().filter(|s| which(s)).map(|s| s.0).collect() };
+    let first = [of(&|s| looked_at == Some(s.1)), of(&|s| s.2 < near_m)];
+    first.into_iter().find(|w| !w.is_empty()).unwrap_or_else(|| of(&|_| true))
+}
+
+/// Whose turn is next of those `waiting`: the stand somebody came to, once, then one after another.
+fn next_turn(waiting: &[usize], first: &mut Option<usize>, next: usize) -> usize {
+    match first.take_if(|f| waiting.contains(f)) {
+        Some(stand) => stand,
+        None => waiting[next % waiting.len()],
+    }
+}
+
+/// Somebody comes to another stand, walking or sent there: it goes off next, as soon as nothing flashes any more.
+fn come_to(state: &mut EngineState) {
+    let at = target(state).filter(|i| *i < state.effects_row.stands.len());
+    let row = &mut state.effects_row;
+    if at.is_some() && at != row.seen {
+        (row.seen, row.first) = (at, at);
+        (row.burst_wait_s, row.strike_wait_s) = (0.0, 0.0);
+    }
+}
+
+/// The stands whose turn it is now: of those that go off now and then, and those that are struck.
+fn turns(state: &EngineState, eye: Vec3) -> Vec<usize> {
+    let row = &state.effects_row;
+    let Some(plan) = &row.plan else { return Vec::new() };
+    let (defs, player) = (&state.particle_system.defs, &state.effects.player);
+    let shows = |s: &Stand| goes_off(defs, player, s) || plan.hit_every_s(&s.effect) > 0.0;
+    let showing: Vec<_> = row.stands.iter().enumerate().filter(|(_, s)| shows(s)).map(|(i, s)| (i, s.effect.as_str(), s.foot.distance(eye))).collect();
+    let looked_at = target(state).and_then(|i| row.stands.get(i)).map(|s| s.effect.as_str());
+    whose_turn(&showing, looked_at, plan.burst_within_m)
+}
+
+/// The bursts take turns: one stand at a time, and each only when nothing flashes on the screen any more, so that it is
+/// seen whole (renderer/flash_guard.rs).
+fn bursts(state: &mut EngineState, dt: f32, turns: &[usize]) {
     let still = state.gui_state.prefs.settings.reduce_motion;
     let row = &mut state.effects_row;
     row.burst_wait_s -= dt;
@@ -662,18 +784,17 @@ fn bursts(state: &mut EngineState, dt: f32, eye: Vec3) {
     let Some(plan) = &row.plan else { return };
     let (defs, player) = (&state.particle_system.defs, &mut state.effects.player);
     row.struck = false;
-    let mut waiting: Vec<usize> = (0..row.stands.len()).filter(|i| goes_off(defs, player, &row.stands[*i])).collect();
-    if waiting.iter().any(|i| row.stands[*i].foot.distance(eye) < plan.burst_within_m) {
-        waiting.retain(|i| row.stands[*i].foot.distance(eye) < plan.burst_within_m);
-    }
+    let waiting: Vec<usize> = turns.iter().copied().filter(|i| goes_off(defs, player, &row.stands[*i])).collect();
     if waiting.is_empty() {
         return;
     }
-    let i = waiting[row.next_burst % waiting.len()];
+    let came_to = row.first;
+    let i = next_turn(&waiting, &mut row.first, row.next_burst);
     let s = &mut row.stands[i];
     match &mut s.plays {
         Plays::Particles(id) => {
             if !flash_guard::may_flash(still) {
+                row.first = came_to;
                 return;
             }
             state.particle_system.burst(*id);
@@ -689,17 +810,21 @@ fn bursts(state: &mut EngineState, dt: f32, eye: Vec3) {
 }
 
 /// What a shield does when it is struck, shown at its stands: one after another, from all sides, in turn with the bursts.
-fn strikes(state: &mut EngineState, dt: f32) {
+fn strikes(state: &mut EngineState, dt: f32, turns: &[usize]) {
     let still = state.gui_state.prefs.settings.reduce_motion;
     let row = &mut state.effects_row;
     let Some(plan) = &row.plan else { return };
-    let every = |s: &Stand| plan.effects.get(&s.effect).map_or(0.0, |e| e.hit_every_s);
-    let struck: Vec<(PlayId, f32)> = row.stands.iter().filter_map(|s| if let Plays::File(Some(id)) = s.plays { Some((id, every(s))) } else { None }).filter(|s| s.1 > 0.0).collect();
+    let theirs = || turns.iter().map(|i| (*i, &row.stands[*i]));
+    let struck: Vec<(usize, PlayId, f32)> = theirs().filter_map(|(i, s)| if let Plays::File(Some(id)) = s.plays { Some((i, id, plan.hit_every_s(&s.effect))) } else { None }).filter(|s| s.2 > 0.0).collect();
+    // Turn about with the bursts, when there are any.
+    let bursts_next = row.struck && theirs().any(|(_, s)| goes_off(&state.particle_system.defs, &state.effects.player, s));
     row.strike_wait_s -= dt;
-    if row.strike_wait_s > 0.0 || row.struck || struck.is_empty() || !flash_guard::is_quiet() || state.gui_state.world_dev.effects_row.stopped {
+    if row.strike_wait_s > 0.0 || bursts_next || struck.is_empty() || !flash_guard::is_quiet() || state.gui_state.world_dev.effects_row.stopped {
         return;
     }
-    let (id, every) = struck[row.next_strike % struck.len()];
+    let whose: Vec<usize> = struck.iter().map(|s| s.0).collect();
+    let i = next_turn(&whose, &mut row.first, row.next_strike);
+    let Some(&(_, id, every)) = struck.iter().find(|s| s.0 == i) else { return };
     let (sin, cos) = (row.next_strike as f32 * 2.4).sin_cos();
     state.effects.player.hit(id, Vec3::new(cos, 0.5, sin), still, &mut flash_guard::may);
     row.struck = true;
@@ -738,7 +863,7 @@ fn measure(state: &mut EngineState) {
     g.effects = row.stands.len() / row.plan.as_ref().map_or(1, |p| p.rows.len().max(1));
 }
 
-/// The stand in reach in front of the player.
+/// The stand in reach in front of the player; one past the last is the one that shows the next part.
 fn target(state: &EngineState) -> Option<usize> {
     if crate::engine::death_pack::e_is_taken(state) || !state.gui_state.world.death_pack.prompt.is_empty() {
         return None;
@@ -750,8 +875,8 @@ fn target(state: &EngineState) -> Option<usize> {
     // Where people look: at the effect, just over its stand.
     let middle = Vec3::Y * (plan.stand.height + 0.3);
     let reach = f64::from(plan.reach_m);
-    let found = state.effects_row.stands.iter().enumerate().filter_map(|(i, s)| {
-        let to = s.foot + middle;
+    let found = state.effects_row.feet().into_iter().enumerate().filter_map(|(i, foot)| {
+        let to = foot + middle;
         crate::engine::death_pack::faces(eye.as_dvec3(), look.as_dvec3(), to.as_dvec3(), reach, 0.8).map(|_| (i, (to - eye).normalize_or_zero().dot(look)))
     });
     found.max_by(|a, b| a.1.total_cmp(&b.1)).map(|(i, _)| i)
@@ -761,7 +886,10 @@ fn target(state: &EngineState) -> Option<usize> {
 fn prompt(state: &mut EngineState) {
     let words = target(state).map(|i| {
         let key = humanity_core::input::bindings::pretty_key_name(state.gui_state.prefs.keybinds.pair(humanity_core::input::bindings::GameAction::Interact).0);
-        i18n::tf("effects_row.prompt", &[("key", &key), ("effect", &effect_name(&state.effects_row.stands[i].effect))])
+        match (state.effects_row.stands.get(i), &state.effects_row.more) {
+            (None, Some(m)) => i18n::tf("effects_row.prompt_more", &[("key", &key), ("first", &m.next[0]), ("last", &m.next[1])]),
+            (s, _) => i18n::tf("effects_row.prompt", &[("key", &key), ("effect", &s.map_or(String::new(), |s| effect_name(&s.effect)))]),
+        }
     });
     let eye = state.home_frame().to_home(state.camera.position);
     let left = state.gui_state.world_dev.effects_row.open.as_ref().is_some_and(|o| {
@@ -782,6 +910,10 @@ pub(crate) fn activate(state: &mut EngineState) -> bool {
         return true;
     }
     let Some(i) = target(state) else { return false };
+    if i == state.effects_row.stands.len() {
+        next_part(state);
+        return true;
+    }
     open(state, i, None)
 }
 
@@ -822,7 +954,8 @@ fn open(state: &mut EngineState, i: usize, part: Option<&str>) -> bool {
 
 /// The showcase verb (engine/ipc.rs), for the rigs and for pictures:
 /// `{"effects_row":"stop"}`, `"start"`, `"hide"`, `"show"`, `"go:campfire"`, `"open:campfire:2"` (its
-/// third row), `"open:campfire:1:fire"` (the flames it sends out), `"close"`, `"crowd:fire:50"` (that effect fifty times over behind the row) and `"crowd:0"`.
+/// third row), `"open:campfire:1:fire"` (the flames it sends out), `"close"`, `"next"` (the next part of
+/// a row too long for the street), `"crowd:fire:50"` (that effect fifty times over behind the row) and `"crowd:0"`.
 pub(crate) fn dev_verb(state: &mut EngineState, verb: &str) -> String {
     let mut parts = verb.split(':').map(str::trim);
     let what = parts.next().unwrap_or_default();
@@ -833,15 +966,17 @@ pub(crate) fn dev_verb(state: &mut EngineState, verb: &str) -> String {
         "show" | "hide" => state.gui_state.prefs.settings.effects_row = what == "show",
         "close" => state.gui_state.world_dev.effects_row.open = None,
         "go" => {
-            let n = on_stands(&state.particle_system.defs, &state.effects.player).iter().position(|i| *i == id).unwrap_or(0);
+            let n = part_of(state, &id).unwrap_or(0);
             go_there(state, n);
         }
         "open" => match find(state, n.unwrap_or(1)) {
             Some(i) => {
                 open(state, i, parts.next());
             }
+            None if part_of(state, &id).is_some() => return format!("{id:?} is on part {} of the row, which comes up now: say it again", state.effects_row.part + 1),
             None => return format!("no stand for {id:?}"),
         },
+        "next" => next_part(state),
         "crowd" => {
             let going = std::mem::take(&mut state.effects_row.crowd);
             take_away(state, going);
@@ -871,7 +1006,13 @@ fn sign_words(state: &EngineState) -> Vec<[String; 4]> {
         let count = if n == 0 { String::new() } else { i18n::tf("effects_row.sign_count", &[("n", &n)]) };
         [effect_name(&s.effect), i18n::t_dyn(&plan.rows[s.row].name).to_string(), count, gpu]
     };
-    row.stands.iter().map(words).collect()
+    row.stands.iter().map(words).chain(row.more.iter().map(more_words)).collect()
+}
+
+/// What the sign says that shows the next part of the row.
+fn more_words(m: &More) -> [String; 4] {
+    let [first, last] = &m.next;
+    [i18n::t("effects_row.more").to_string(), i18n::tf("effects_row.more_of", &[("n", &(m.part + 1)), ("of", &m.of)]), i18n::tf("effects_row.more_next", &[("first", first), ("last", last)]), String::new()]
 }
 
 /// Paint the signs' picture when a word on it changed, looked at once a second. With the wall screens
@@ -881,7 +1022,7 @@ pub(crate) fn paint_signs(state: &mut EngineState) {
         return;
     }
     state.effects_row.words_wait_s -= state.clock.dt;
-    let n = state.effects_row.stands.len();
+    let n = state.effects_row.stands.len() + usize::from(state.effects_row.more.is_some());
     let painted = state.effects_row.drawn.as_ref().map_or(0, |d| d.words.len());
     if painted == n && state.effects_row.words_wait_s > 0.0 {
         return;
@@ -989,7 +1130,7 @@ fn meshes(feet: &[Vec3], stand: &Block, size: (u32, u32)) -> [(Vec<Vertex>, Vec<
 
 /// Make the stands' meshes and the signs' picture, or make them again for a row that changed.
 fn build(state: &mut EngineState) {
-    let feet: Vec<Vec3> = state.effects_row.stands.iter().map(|s| s.foot).collect();
+    let feet = state.effects_row.feet();
     let Some(stand) = state.effects_row.plan.as_ref().map(|p| p.stand) else { return };
     if state.effects_row.drawn.as_ref().is_some_and(|d| d.feet == feet && d.stand == stand) {
         return;

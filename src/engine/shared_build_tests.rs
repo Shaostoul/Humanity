@@ -367,7 +367,7 @@ fn a_snapshot_replaces_one_frame_and_leaves_the_others() {
 /// piece 10 built at seq 4 goes up once, though the message comes twice; piece 11 "built" at seq 3
 /// (news the list already holds) does not go up; 10 taken down at seq 5 comes down; piece 12 built
 /// at seq 8 (three ahead: two messages lost) goes up AND the next frame asks for r0-30-0's whole list,
-/// once; and news about r0-22-0, whose list this game does not hold, waits for that list (which it
+/// once; and news about r0-44-0, whose list this game does not hold, waits for that list (which it
 /// asks for: `news_about_a_frame_with_no_list_asks_for_its_list`).
 ///
 /// Seen red 2026-10-05 with the seq compare removed from `SharedBuild::step`: "a game_built at a seq
@@ -396,7 +396,7 @@ fn a_duplicate_is_ignored_and_a_gap_asks_for_that_frame_again() {
     g.frame(0.016);
     g.frame(0.016);
     assert_eq!(g.sent(), vec![serde_json::json!({ "type": "game_pieces_request", "frame": "plot:r0-30-0" })], "and r0-30-0's whole list asked for, once");
-    g.hear(&built("plot:r0-22-0", 1, p(13), None));
+    g.hear(&built("plot:r0-44-0", 1, p(13), None));
     assert_eq!(g.pieces().len(), 1, "news about a frame with no list waits for its list");
     let seqs: Vec<(String, u64)> = g.sb.frame_seqs().map(|(f, s)| (f.clone(), *s)).collect();
     assert_eq!(seqs, vec![("plot:r0-30-0".to_string(), 8)]);
@@ -779,7 +779,7 @@ fn a_lost_message_is_put_right_by_the_next_check() {
     }
     assert!(g.sent().is_empty(), "a check that agrees asks for nothing");
     let seqs: Vec<(String, u64)> = g.sb.frame_seqs().map(|(f, s)| (f.clone(), *s)).collect();
-    assert_eq!(seqs, vec![("plot:r0-32-0".to_string(), 5), ("plot:r0-30-0".to_string(), 0), (street, 0)]);
+    assert_eq!(seqs, vec![("plot:r0-30-0".to_string(), 0), ("plot:r0-32-0".to_string(), 5), (street, 0)]);
 }
 
 /// F ON A PIECE THE SERVER NO LONGER KEEPS TAKES IT DOWN HERE AND ASKS FOR ITS FRAME (review of
@@ -1302,10 +1302,10 @@ fn in_p1() -> Vec3 {
 }
 
 /// EACH HELD PERMIT IS CHECKED AFTER A WELCOME, AND THE ANSWER OPENS ITS PLOT (plan 3.4 and 3.5).
-/// The home on r0-30-0. The game holds five permits: Ada's for r0-32-0, Cy's for r0-28-0, Dee's for r0-38-0 (ran out),
+/// The home on r0-30-0. The game holds five permits: Ada's for r0-32-0, Cy's for r0-38-0, Dee's for r0-28-0 (ran out),
 /// Eve's for p99 (not a plot of this ship) and Fay's for r0-30-0 (this game's own plot). Nothing is
 /// asked before the welcome; the welcome names r0-30-0 as this session's plot, and then exactly r0-32-0 and
-/// r0-28-0 are asked about, one check at a time, a quarter second apart (the relay turns away a second
+/// r0-38-0 are asked about, one check at a time, a quarter second apart (the relay turns away a second
 /// within 200 ms), each carrying its whole permit. The relay says Ada's works and Cy's is not from
 /// the plot's holder: r0-32-0 is usable, and the ship takes it as open, its garden now walked onto from
 /// its street by this player (a ship rebuilt since, with nothing open, takes it again). Thirty seconds after
@@ -1324,8 +1324,8 @@ fn each_held_permit_is_checked_after_a_welcome_and_the_answer_opens_its_plot() {
     let ada = held("ada", "r0-32-0", &serial(1), now + 30 * DAY);
     g.holding(vec![
         ada.clone(),
-        held("cy", "r0-28-0", &serial(2), now + 30 * DAY),
-        held("dee", "r0-38-0", &serial(3), now - DAY),
+        held("cy", "r0-38-0", &serial(2), now + 30 * DAY),
+        held("dee", "r0-28-0", &serial(3), now - DAY),
         held("eve", "p99", &serial(4), now + DAY),
         held("fay", "r0-30-0", &serial(5), now + DAY),
     ]);
@@ -1345,7 +1345,7 @@ fn each_held_permit_is_checked_after_a_welcome_and_the_answer_opens_its_plot() {
     }
     assert!(g.checks().is_empty(), "nothing else is asked");
     let asked: Vec<&str> = first.iter().chain(&second).map(|(_, p)| p.as_str()).collect();
-    assert_eq!(asked, ["r0-32-0", "r0-28-0"], "the permits for neighbours' plots of this ship that have not run out");
+    assert_eq!(asked, ["r0-32-0", "r0-38-0"], "the permits for neighbours' plots of this ship that have not run out");
     // The check carries the whole permit, as the relay reads it.
     g.frame(10.5); // both lapse unanswered; Ada's goes again
     let sent = g.sent();
@@ -1356,12 +1356,12 @@ fn each_held_permit_is_checked_after_a_welcome_and_the_answer_opens_its_plot() {
     let (p3_req, _) = g.checks().pop().expect("Cy's again too");
 
     assert!(g.status(p1_req, "r0-32-0", true, None, false), "the answer is the household's");
-    assert!(g.status(p3_req, "r0-28-0", false, Some(Why::PermitNotFromHolder), false));
+    assert!(g.status(p3_req, "r0-38-0", false, Some(Why::PermitNotFromHolder), false));
     let open = g.open_at(Some(commons()), now);
     assert_eq!(g.gui.homes.household.usable, BTreeSet::from(["r0-32-0".to_string()]), "the relay's answer opens r0-32-0");
     assert_eq!(open.plots, BTreeSet::from(["r0-32-0".to_string()]));
     assert_eq!(g.verdict("ada", "r0-32-0"), Some(Verdict::Works));
-    assert_eq!(g.verdict("cy", "r0-28-0"), Some(Verdict::Refused(Why::PermitNotFromHolder)));
+    assert_eq!(g.verdict("cy", "r0-38-0"), Some(Verdict::Refused(Why::PermitNotFromHolder)));
     let ship = g.gui.build.ship_structure.as_mut().unwrap();
     // Along r0-32-0's front walk, from its street onto its garden, for a body on its deck.
     let walks_in = |s: &ShipStructure| {
@@ -1383,9 +1383,9 @@ fn each_held_permit_is_checked_after_a_welcome_and_the_answer_opens_its_plot() {
     g.frame(2.0);
     g.frame(0.3);
     let rechecked = g.checks();
-    assert_eq!(rechecked.iter().map(|(_, p)| p.as_str()).collect::<Vec<_>>(), ["r0-32-0", "r0-28-0"], "both again after RECHECK_S");
+    assert_eq!(rechecked.iter().map(|(_, p)| p.as_str()).collect::<Vec<_>>(), ["r0-32-0", "r0-38-0"], "both again after RECHECK_S");
     assert!(g.open_at(Some(commons()), now).plots.contains("r0-32-0"), "r0-32-0 stays open while it is asked about");
-    g.status(rechecked[1].0, "r0-28-0", false, Some(Why::PermitNotFromHolder), false);
+    g.status(rechecked[1].0, "r0-38-0", false, Some(Why::PermitNotFromHolder), false);
     assert!(g.status(rechecked[0].0, "r0-32-0", false, None, true), "the relay could not judge it");
     assert_eq!(g.verdict("ada", "r0-32-0"), Some(Verdict::Works), "an again keeps a working permit working");
     assert!(g.open_at(Some(commons()), now).plots.contains("r0-32-0"), "and its door open");
@@ -1429,12 +1429,12 @@ fn the_permit_status_reaches_the_household() {
 }
 
 /// THE GATE OPENS A PLOT YOU HOLD A WORKING PERMIT FOR (plan 3.8). The home on r0-32-0, in a shared
-/// world; permits held for r0-30-0 (the relay said works), r0-28-0 (being checked), r0-38-0 (the relay could not
-/// judge it yet), r0-24-0 (worked, then ran out by this game's clock), r0-40-0 (not from the plot's holder)
-/// and r0-22-0 (taken back); none for r0-20-0. A wall on r0-30-0 goes to the server in `plot:r0-30-0`, with the hint
+/// world; permits held for r0-30-0 (the relay said works), r0-38-0 (being checked), r0-28-0 (the relay could not
+/// judge it yet), r0-40-0 (worked, then ran out by this game's clock), r0-24-0 (not from the plot's holder)
+/// and r0-44-0 (taken back); none for r0-22-0. A wall on r0-30-0 goes to the server in `plot:r0-30-0`, with the hint
 /// naming the permit; a foundation over r0-30-0's line is refused for the plot's edge; a chest on r0-30-0 is
-/// refused for its kind (only shell pieces are built outside your own home); r0-28-0 and r0-38-0 say the
-/// permit is being checked; r0-24-0, r0-40-0 and r0-22-0 say why it does not work; r0-20-0 is someone else's plot as
+/// refused for its kind (only shell pieces are built outside your own home); r0-38-0 and r0-28-0 say the
+/// permit is being checked; r0-40-0, r0-24-0 and r0-44-0 say why it does not work; r0-22-0 is someone else's plot as
 /// before. A guest holding the same permits builds on r0-30-0 too; offline nothing changes.
 ///
 /// Seen red 2026-10-12 with `usable` ignored in `household::plot_permit` (its first check
@@ -1447,20 +1447,22 @@ fn the_gate_opens_a_plot_you_hold_a_working_permit_for() {
     let p1 = ship("r0-32-0");
     let guest = p1.put_home_away().unwrap();
     let now = 1_800_000_000;
-    let at_plot = |n: u32| {
-        let at = in_plot(&format!("p{n}"), 10.0, 17.0);
+    // Eight homes, counted from 1, the first this player's own.
+    let homes = ["r0-32-0", "r0-30-0", "r0-38-0", "r0-28-0", "r0-40-0", "r0-24-0", "r0-44-0", "r0-22-0"];
+    let at_plot = |n: usize| {
+        let at = in_plot(homes[n - 1], 10.0, 17.0);
         (at.x, at.z)
     };
     let permits: Vec<HeldPermit> =
-        (2..=7).map(|n| held("ada", &format!("p{n}"), &serial(n as u8), if n == 5 { now - 60 } else { now + 30 * DAY })).collect();
+        (2..=7usize).map(|n| held("ada", homes[n - 1], &serial(n as u8), if n == 5 { now - 60 } else { now + 30 * DAY })).collect();
     let mut hh = Household { my_plot: Some("r0-32-0".into()), ..Default::default() };
     let verdicts = [
         ("r0-30-0", Verdict::Works),
-        ("r0-28-0", Verdict::Checking),
-        ("r0-38-0", Verdict::Later),
-        ("r0-24-0", Verdict::Works),
-        ("r0-40-0", Verdict::Refused(Why::PermitNotFromHolder)),
-        ("r0-22-0", Verdict::Refused(Why::PermitWithdrawn)),
+        ("r0-38-0", Verdict::Checking),
+        ("r0-28-0", Verdict::Later),
+        ("r0-40-0", Verdict::Works),
+        ("r0-24-0", Verdict::Refused(Why::PermitNotFromHolder)),
+        ("r0-44-0", Verdict::Refused(Why::PermitWithdrawn)),
     ];
     for (plot, v) in verdicts {
         let h = permits.iter().find(|h| h.permit.plot == plot).unwrap();
@@ -1474,12 +1476,12 @@ fn the_gate_opens_a_plot_you_hold_a_working_permit_for() {
         // A 4 m foundation centred on r0-30-0's far edge, 34 m along (21 m until 2026-12-19).
         ("a foundation over r0-30-0's line", true, &p1, "wood_foundation", (in_plot("r0-30-0", 34.0, 17.0).x, at_plot(2).1), Gate::Refused(permit_plot_edge().into())),
         ("a chest on r0-30-0", true, &p1, "storage_chest", at_plot(2), Gate::Refused(shared::only_shell_pieces_words(&reg))),
-        ("r0-28-0, being checked", true, &p1, "wood_wall", at_plot(3), checking.clone()),
-        ("r0-38-0, not judged yet", true, &p1, "wood_wall", at_plot(4), checking),
-        ("r0-24-0, ran out", true, &p1, "wood_wall", at_plot(5), why(Why::PermitExpired)),
-        ("r0-40-0, not from the holder", true, &p1, "wood_wall", at_plot(6), why(Why::PermitNotFromHolder)),
-        ("r0-22-0, taken back", true, &p1, "wood_wall", at_plot(7), why(Why::PermitWithdrawn)),
-        ("r0-20-0, no permit", true, &p1, "wood_wall", at_plot(8), why(Why::NotYourPlot)),
+        ("r0-38-0, being checked", true, &p1, "wood_wall", at_plot(3), checking.clone()),
+        ("r0-28-0, not judged yet", true, &p1, "wood_wall", at_plot(4), checking),
+        ("r0-40-0, ran out", true, &p1, "wood_wall", at_plot(5), why(Why::PermitExpired)),
+        ("r0-24-0, not from the holder", true, &p1, "wood_wall", at_plot(6), why(Why::PermitNotFromHolder)),
+        ("r0-44-0, taken back", true, &p1, "wood_wall", at_plot(7), why(Why::PermitWithdrawn)),
+        ("r0-22-0, no permit", true, &p1, "wood_wall", at_plot(8), why(Why::NotYourPlot)),
         ("a guest, a wall on r0-30-0", true, &guest, "wood_wall", at_plot(2), Gate::Shared("plot:r0-30-0".into())),
         ("offline, a wall on r0-30-0", false, &p1, "wood_wall", at_plot(2), Gate::Refused(build_place::off_plot_reason(false).into())),
     ];
@@ -1506,7 +1508,7 @@ fn the_gate_opens_a_plot_you_hold_a_working_permit_for() {
         }
     }
     assert!(wrong.is_empty(), "{wrong:#?}");
-    assert_eq!(household_glue::plot_permit(&hh, &permits, "r0-20-0", now), PlotPermit::None);
+    assert_eq!(household_glue::plot_permit(&hh, &permits, "r0-22-0", now), PlotPermit::None);
     assert_eq!(kept_words("plot:r0-30-0", &hh), kept_with_your_permit(), "the hint names the permit");
     assert_eq!(kept_words("plot:r0-32-0", &hh), shared::kept_by_the_server());
     assert_eq!(kept_words("zone:commons", &hh), shared::kept_by_the_server());
@@ -1514,7 +1516,7 @@ fn the_gate_opens_a_plot_you_hold_a_working_permit_for() {
 
 /// THE TAKE-DOWN GATE LETS A PERMIT HOLDER TAKE DOWN ONLY THEIR OWN (plan 3.8, the relay's
 /// `may_remove` mirrored). The home on r0-32-0, a working permit for r0-30-0: this player's own piece on r0-30-0
-/// comes down; the piece Ada (r0-30-0's holder) put up there does not, as someone else's piece; on r0-28-0,
+/// comes down; the piece Ada (r0-30-0's holder) put up there does not, as someone else's piece; on r0-38-0,
 /// with no permit, not even their own; their own plot as before. And F's refusal reads as the
 /// contract's take-down sentence.
 ///
@@ -1528,7 +1530,7 @@ fn take_down_gate_lets_a_permit_holder_take_down_only_their_own() {
     let rows: Vec<(&str, SharedPiece, Result<(), Why>)> = vec![
         ("my piece on r0-30-0", kept("plot:r0-30-0", true), Ok(())),
         ("Ada's piece on r0-30-0", kept("plot:r0-30-0", false), Err(Why::NotYourPiece)),
-        ("my piece on r0-28-0, no permit", kept("plot:r0-28-0", true), Err(Why::NotYourPlot)),
+        ("my piece on r0-38-0, no permit", kept("plot:r0-38-0", true), Err(Why::NotYourPlot)),
         ("a piece on my own plot", kept("plot:r0-32-0", false), Ok(())),
     ];
     let mut wrong = Vec::new();
@@ -1660,8 +1662,8 @@ fn a_plot_stays_walkable_until_you_step_off_it() {
 
     let away = g.open_at(None, now);
     assert_eq!((away.plots, away.lit), (p1(), None), "not aboard: the usable plots only");
-    let p3_yard = in_plot("r0-28-0", 10.0, 17.0) + Vec3::Y * 1.7;
-    assert_eq!(g.open_at(Some(p3_yard), now).plots, p1(), "standing on r0-28-0 opens nothing more");
+    let p3_yard = in_plot("r0-38-0", 10.0, 17.0) + Vec3::Y * 1.7;
+    assert_eq!(g.open_at(Some(p3_yard), now).plots, p1(), "standing on r0-38-0 opens nothing more");
     let own = in_plot("r0-30-0", 10.0, 17.0) + Vec3::Y * 1.7;
     let at_home = g.open_at(Some(own), now);
     assert!(!at_home.plots.contains("r0-30-0") && at_home.lit.is_none(), "my own plot is never open: {at_home:?}");
@@ -1669,10 +1671,10 @@ fn a_plot_stays_walkable_until_you_step_off_it() {
 }
 
 /// LEAVING THE SHARED WORLD CLOSES EVERY PLOT BUT THE ONE YOU STAND IN (plan 3.7, 2A's notes). The
-/// home on r0-30-0, working permits for r0-32-0 and r0-28-0, a permit to a friend on its way and the card's last
+/// home on r0-30-0, working permits for r0-32-0 and r0-38-0, a permit to a friend on its way and the card's last
 /// line. The player stands inside r0-32-0, both plots open. The session ends (the game steps out):
 /// this session's plot and what the relay said go, so neither is usable, but r0-32-0, where the player
-/// stands, stays walkable and lit until they step off it; r0-28-0 closes at once. What was on its way to
+/// stands, stays walkable and lit until they step off it; r0-38-0 closes at once. What was on its way to
 /// a friend and the card's line are kept. A late answer to a check of the ended session changes
 /// nothing, and the next welcome asks about both again.
 ///
@@ -1682,7 +1684,7 @@ fn a_plot_stays_walkable_until_you_step_off_it() {
 fn leaving_the_shared_world_closes_every_plot_but_the_one_you_stand_in() {
     let mut g = Game::at("r0-30-0");
     let now = unix_now();
-    g.holding(vec![held("ada", "r0-32-0", &serial(1), now + DAY), held("cy", "r0-28-0", &serial(2), now + DAY)]);
+    g.holding(vec![held("ada", "r0-32-0", &serial(1), now + DAY), held("cy", "r0-38-0", &serial(2), now + DAY)]);
     g.welcome(serde_json::json!({ "type": "game_welcome", "player_id": 3, "home_plot": { "id": "r0-30-0" } }));
     g.frame(0.016);
     g.frame(0.3);
@@ -1702,7 +1704,7 @@ fn leaving_the_shared_world_closes_every_plot_but_the_one_you_stand_in() {
         at: std::time::Instant::now(),
     });
     g.gui.homes.household.line = "Sending Bo a permit...".into();
-    assert_eq!(g.open_at(Some(in_p1()), now).plots, BTreeSet::from(["r0-32-0".to_string(), "r0-28-0".to_string()]));
+    assert_eq!(g.open_at(Some(in_p1()), now).plots, BTreeSet::from(["r0-32-0".to_string(), "r0-38-0".to_string()]));
 
     g.frame(0.3);
     g.sent();

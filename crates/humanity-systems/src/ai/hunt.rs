@@ -20,6 +20,21 @@ use glam::{Vec2, Vec3};
 use humanity_ship::crowd_nav::{crowd, Agent, CrowdParams, FloorRect, Footprint, NavCache, NavInput};
 use humanity_ship::wall_collision::{resolve, sight_blocked, WallSegment, EYE_HEIGHT_M};
 
+/// How far round the creatures, where they were sent and somebody near one the walls are gathered,
+/// metres: past how far a creature notices somebody (30 m) and the room its path mesh keeps round the
+/// two of them.
+pub const NEAR_M: f32 = 45.0;
+
+/// Is what reaches from one corner to the other near any of `points`, or between them? Nothing is, of none.
+pub fn near(points: impl Iterator<Item = Vec3>) -> impl Fn((f32, f32), (f32, f32)) -> bool {
+    let (mut lo, mut hi) = (Vec3::MAX, Vec3::MIN);
+    for p in points {
+        lo = lo.min(p);
+        hi = hi.max(p);
+    }
+    move |a, b| a.0.max(b.0) >= lo.x - NEAR_M && a.0.min(b.0) <= hi.x + NEAR_M && a.1.max(b.1) >= lo.z - NEAR_M && a.1.min(b.1) <= hi.z + NEAR_M
+}
+
 /// Where creatures may walk this frame. In the `DataStore` under `CreatureGround::KEY`, put there
 /// by the engine before the systems tick while creatures that move are aboard, and taken out when
 /// there are none.

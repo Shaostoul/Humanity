@@ -92,6 +92,8 @@
   <script src="/shared/settings.js?v=10"></script>
   <!-- What volume a video posted in chat starts at (Settings > Audio & Video > Videos, 2026-11-06). -->
   <script src="/shared/video-volume.js?v=1"></script>
+  <!-- No video or moving picture flashes more than about once in a second (2026-12-23). -->
+  <script src="/shared/flash-limit.js?v=2026122301"></script>
 
   <!-- Login Screen -->
   <div id="login-screen">
@@ -911,7 +913,7 @@
        (profile privacy merge) and /shared/privacy-tiers.js loaded first. -->
   <script src="/chat/chat-privacy.js?v=2026122251"></script>
   <!-- Game Admin: game-world bans (separate from chat moderation), admin-only -->
-  <script src="/chat/chat-game-admin.js?v=2026122290"></script>
+  <script src="/chat/chat-game-admin.js?v=2026122391"></script>
   <!-- Reports (step D, 2026-10-09): the Report dialog and the Reports view for admins
        and moderators. After chat-privacy.js (Block, which the dialog can run). -->
   <script src="/chat/chat-reports.js?v=2026122246"></script>
@@ -942,7 +944,7 @@
   <!-- Where you live (ship homes increment 6): your own home on this server's ship, or the kinds of
        home it offers with how many are free and a Choose for each; every name and sentence is the
        server's own (command palette). Like chat-fleet.js, it builds its window when first opened. -->
-  <script src="/chat/chat-home.js?v=3"></script>
+  <script src="/chat/chat-home.js?v=4"></script>
   <!-- Onboarding wizard: first-time user guide (ELI5 identity + recovery phrase) -->
   <script src="/chat/chat-onboarding.js?v=2026122242"></script>
   <!-- qrcode-generator (public domain, ~18 KB), used by chat-p2p.js (the device link) and chat-people.js (My code) -->

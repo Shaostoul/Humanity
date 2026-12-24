@@ -581,7 +581,7 @@ mod tests {
         }
     }
 
-    /// The HUD's card reach, metres (gui/mod.rs `machine_label_card_dist`'s default).
+    /// How far these rooms are looked across, metres: the reach a person may set for the HUD's cards.
     const CARD_M: f32 = 8.0;
 
     /// A WALL HIDES ONLY ACROSS ITS OWN HEIGHT. A wall upstairs (3 to 6 m) hides a label on the

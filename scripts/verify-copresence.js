@@ -1222,7 +1222,7 @@ const PLOTS_WALKER_SEED = "verify-copresence-plots-walker";
 // after them all, a guest.
 const GUEST_SECOND_NAME = "TestBotPlotsTwo";
 const GUEST_SECOND_SEED = "verify-copresence-plots-walker-two";
-// THE REST OF THE SHIP, for the guest order (54 homes since 2026-12-23):
+// THE REST OF THE SHIP, for the guest order (56 homes since 2026-12-23):
 // households of second-player.js, FILL_AT_ONCE at a time, each taking the next free plot and stepping
 // out again (a plot once given is held whether or not its holder stands in the world), until one
 // is given none. Each comes from an address of its own (`--forwarded-for`, FILL_NET.<n>): the

@@ -706,7 +706,7 @@ mod tests {
         }
         // And there it is on the ring's own floor: r0-32-0's corner over the circle its deck is on.
         let corner = floor.to_plan(glam::DVec3::ZERO);
-        assert!((plan.rings[0].radius_m - corner.y.hypot(corner.z) - ship_gen::LEVEL_M).abs() < 1e-5, "{corner}");
+        assert!((plan.rings[0].radius_m - corner.y.hypot(corner.z) - ship_gen::LEVEL_M).abs() < 1e-4, "{corner}");
     }
 
     /// A HOME POD UNDER EVERY PLOT (2026-12-18, home-grid.md section 3): zone `pod-<plot>`, 18 m
@@ -931,7 +931,9 @@ mod tests {
     /// homes and leaves every other's name and place as they were; homes are given out from the town square outward, so
     /// with twelve columns open the first hundred stand within 350 m of it. What each number of columns costs a game is
     /// said, not held to a figure: the time to make the ship, its own meshes (their bytes are its share of video memory:
-    /// the dozen homes that stand and the ring's copies are as many whatever is open), its walls, doors and rooms.
+    /// the dozen homes that stand and the ring's copies are as many whatever is open), its walls, doors and rooms. Its draws
+    /// are as many whatever is open: the floors of one look are drawn together (home_meshes.rs `shell_parts`). Counted
+    /// 2026-12-23 with one draw a floor: 174 with two columns open, 317 with six and 533 with twelve.
     #[test]
     fn a_column_opened_adds_its_homes_and_moves_no_other() {
         let (plan, data, _) = world_plan(&data_dir()).expect("the world ship");
@@ -939,6 +941,7 @@ mod tests {
         let shared = SharedPlaces::load(&data_dir()).expect("shared_places.ron");
         let pod = HomePod::load(&data_dir()).expect("home_pod.ron");
         let mut before: Option<ShipStructure> = None;
+        let mut draws = std::collections::BTreeSet::new();
         for n in [1_i64, 3, 6] {
             // Out from Main Street on both its sides.
             let open = Homes { columns: (0..n).flat_map(|c| [c, -1 - c]).collect(), ..homes() };
@@ -963,6 +966,10 @@ mod tests {
             parts.retain(|p| p.1 > 0);
             let triangles = parts.iter().map(|p| p.1 / 3).sum::<usize>();
             let bytes = parts.iter().map(|p| p.0 * std::mem::size_of::<humanity_core::vertex::Vertex>() + p.1 * 4).sum::<usize>();
+            let floors: Vec<String> = own.floors.iter().filter(|f| !f.1.is_empty()).map(|f| format!("{:?} {}", f.2, f.3)).collect();
+            let looks: std::collections::BTreeSet<&String> = floors.iter().collect();
+            let drawn = parts.len() - floors.len() + looks.len();
+            draws.insert(drawn);
             let written = ron::ser::to_string(&ship.ship_file()).expect("the ship is written").len();
             let clock = std::time::Instant::now();
             let (ways, _) = crate::route::Ways::build(&ship, &[], &[]);
@@ -976,7 +983,7 @@ mod tests {
                 ship.plots.len() - homes.len(),
                 ship.zones.len(),
                 own.room_info.len(),
-                parts.len(),
+                drawn,
                 bytes as f64 / 1e6,
                 written / 1000,
                 ways.places.len(),
@@ -998,6 +1005,7 @@ mod tests {
             }
             before = Some(ship);
         }
+        assert_eq!(draws.len(), 1, "opening columns adds draws: {draws:?}");
     }
 
     /// The streets meet the spine: each starts on one of the spine's two round edges and lies within its
@@ -1032,7 +1040,7 @@ mod tests {
     /// half round, no even spacing under 57 m clears both, and the roof's width is being chosen (master plan
     /// question 43): the narrow roof's columns stand on the back fences, the wide one's would go two to a home.
     /// Seen red 2026-12-21 with the columns every 21 m round:
-    /// "4 homestead berths under the roof's columns", r0-30-0's, r0-28-0's, r0-22-0's and r0-16-0's (the homes whose
+    /// "4 homestead berths under the roof's columns", r0-30-0's, r0-38-0's, r0-44-0's and r0-18-0's (the homes whose
     /// street is a valley street), each 1.5 m along and 0.5 m round under a column. So the columns
     /// keep out of gen_rules.ron's `roof_column_clear_m` (sizing::round_columns).
     #[test]

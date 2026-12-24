@@ -6,7 +6,7 @@
 //! blueprints marked `shared: true` in data/blueprints/basic.ron: foundations, walls, the window
 //! wall, the roof) are kept by the server instead of in the player's own save, and everyone near
 //! sees them. The server (the relay) keeps one record per piece in a FRAME (crates/humanity-ship/src/
-//! build_frames.rs: a plot, `plot:r0-28-0`, or one of the ship's shared spaces, `zone:commons`), its
+//! build_frames.rs: a plot, `plot:r0-38-0`, or one of the ship's shared spaces, `zone:commons`), its
 //! pose measured from the frame's corner. Each game puts the pieces it is told about into its
 //! world marked with a [`SharedPiece`], so they draw, block and shelter like any built piece and
 //! never enter the save.
@@ -79,7 +79,7 @@ pub const MAX_PIECES_PER_OWNER: usize = 512;
 pub const MAX_PIECES_PER_WORLD: usize = 4096;
 /// The most pieces one `game_pieces` message carries; a frame with more arrives in numbered parts.
 pub const PIECES_PER_PART: usize = 128;
-/// The longest frame id a message may carry, bytes (`plot:r0-28-0` is 7).
+/// The longest frame id a message may carry, bytes (`plot:r0-38-0` is 7).
 pub const MAX_FRAME_LEN: usize = 64;
 /// The longest blueprint id a message may carry, bytes.
 pub const MAX_BLUEPRINT_ID_LEN: usize = 64;
@@ -621,7 +621,7 @@ pub enum FromRelay {
 pub struct SharedPiece {
     /// The relay's [`Piece::piece_id`].
     pub piece_id: u64,
-    /// The frame it is kept in (`plot:r0-28-0`).
+    /// The frame it is kept in (`plot:r0-38-0`).
     pub frame: String,
     /// This player built it ([`Piece::mine`]).
     pub mine: bool,
@@ -639,7 +639,7 @@ pub struct Spent {
 /// engine to send it as a `game_build`.
 #[derive(Debug, Clone)]
 pub struct SharedBuildIntent {
-    /// The frame it goes to (`plot:r0-28-0`), from the build request's `shared_frame`.
+    /// The frame it goes to (`plot:r0-38-0`), from the build request's `shared_frame`.
     pub frame: String,
     pub blueprint_id: String,
     /// The ghost's pose, in SHIP metres (`BuildFrame::to_local` makes the wire's pose).
@@ -1217,13 +1217,13 @@ mod tests {
         assert_eq!(keys(&serde_json::to_value(&mine).unwrap()), sorted(&with_mine), "the builder's own copy says mine");
         assert_eq!(mine.marker("plot:r0-30-0"), SharedPiece { piece_id: 42, frame: "plot:r0-30-0".into(), mine: true });
 
-        let permit = r#"{"issuer":"aabb","aud":"relay.example","plot":"r0-28-0","grantee":"did:hum:abc","serial":"00112233445566778899aabbccddeeff","expiry":1767225600,"sig":"c2ln"}"#;
+        let permit = r#"{"issuer":"aabb","aud":"relay.example","plot":"r0-38-0","grantee":"did:hum:abc","serial":"00112233445566778899aabbccddeeff","expiry":1767225600,"sig":"c2ln"}"#;
         let p: Permit = serde_json::from_str(permit).expect("the plan's permit parses");
         assert_eq!(keys(&serde_json::to_value(&p).unwrap()), sorted(&["issuer", "aud", "plot", "grantee", "serial", "expiry", "sig"]));
         // (json text, the variant's type constant, the fields it writes back with)
         let to_relay: Vec<(String, &str, Vec<&str>)> = vec![
             (
-                format!(r#"{{"type":"game_build","req_id":7,"frame":"plot:r0-28-0","blueprint_id":"wood_wall","position":[30.0,0.0,42.0],"rotation":[0.0,0.0,0.0,1.0],"scale":[4.0,3.0,0.2],"permit":{permit}}}"#),
+                format!(r#"{{"type":"game_build","req_id":7,"frame":"plot:r0-38-0","blueprint_id":"wood_wall","position":[30.0,0.0,42.0],"rotation":[0.0,0.0,0.0,1.0],"scale":[4.0,3.0,0.2],"permit":{permit}}}"#),
                 msg::BUILD,
                 vec!["type", "req_id", "frame", "blueprint_id", "position", "rotation", "scale", "permit"],
             ),
@@ -1265,7 +1265,7 @@ mod tests {
                 msg::PIECES,
                 vec!["type", "frame", "seq", "server_time", "part", "parts", "pieces"],
             ),
-            (r#"{"type":"game_frame_out_of_view","frame":"plot:r0-38-0"}"#.into(), msg::FRAME_OUT_OF_VIEW, vec!["type", "frame"]),
+            (r#"{"type":"game_frame_out_of_view","frame":"plot:r0-28-0"}"#.into(), msg::FRAME_OUT_OF_VIEW, vec!["type", "frame"]),
             (
                 r#"{"type":"game_build_refused","req_id":7,"action":"build","reason":"not_allowed","why":"not_your_plot","message":"Wood Wall not built: ..."}"#.into(),
                 msg::BUILD_REFUSED,

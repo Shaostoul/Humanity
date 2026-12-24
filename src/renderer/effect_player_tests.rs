@@ -173,8 +173,9 @@ impl Eye {
 /// through what glows and hides, at three points of it, near its middle and far out, where its edge goes over them and
 /// where its lines, its patches and its beads go past, before what is dark, dim, lit and in the sun, by the lamps or
 /// without them. Back come the most flashes in a second at the worst of them, and how many
-/// were let through. One that goes on by itself is ended when it is started again, or with `steady` is started once and stays.
-fn flashes((mut player, mut ps): (EffectPlayer, ParticleSystem), names: &[&str], every_s: f64, fps: f32, lamps: usize, still: bool, steady: bool) -> (usize, usize) {
+/// were let through. One that goes on by itself is ended when it is started again, or with `steady` is started once and stays. All of them give `light` times
+/// their light.
+fn flashes((mut player, mut ps): (EffectPlayer, ParticleSystem), names: &[&str], every_s: f64, fps: f32, lamps: usize, still: bool, steady: bool, light: f32) -> (usize, usize) {
     const WALLS: [f32; 5] = [0.5, 0.32, 0.17, 0.05, 0.01];
     // How much of the lamps' light falls on what is behind, and how light that is already.
     const BEHIND: [(f32, f32); 7] = [(0.0, 0.0), (0.05, 0.0), (0.5, 0.0), (0.0, 0.1), (0.1, 0.3), (0.0, 1.0), (0.0, 5.0)];
@@ -199,6 +200,9 @@ fn flashes((mut player, mut ps): (EffectPlayer, ParticleSystem), names: &[&str],
                 player.end(id);
             }
             *last = player.play(name, Place::home(Vec3::ZERO));
+            if let Some(id) = *last {
+                player.scale(id, Scale { light, ..Default::default() });
+            }
         }
         player.keep_lamps(still, &Frames::default(), Vec3::new(0.0, 1.7, 3.0), lamps);
         player.step(1.0 / fps, still, &mut ps, &mut |ask| {
@@ -212,7 +216,7 @@ fn flashes((mut player, mut ps): (EffectPlayer, ParticleSystem), names: &[&str],
         let mut through = [(1.0_f32, Vec3::ZERO); POINTS];
         for p in &player.playing {
             for (i, (l, run)) in player.live[&p.effect].layers(still).iter().zip(&p.layers).enumerate().filter(|(_, (_, run))| run.bright > 0.0) {
-                let glow = |c: (f32, f32, f32), much: f32| Vec3::from(c) * (much * run.bright);
+                let glow = |c: (f32, f32, f32), much: f32| Vec3::from(c) * (much * run.bright * p.scale.light);
                 let mut lay = |i: usize, light: Vec3, hides: f32, sides: usize| {
                     for _ in 0..sides {
                         let (left, added) = &mut through[i];
@@ -294,20 +298,20 @@ fn no_file_flashes_more_than_three_times_in_any_second() {
         assert!(asked >= least, "{what}: only {asked} were let through");
     };
     for (fps, lamps) in [(30.0, 8), (60.0, 64), (144.0, 8)] {
-        look(format!("all of them at {fps} frames a second, {lamps} lamps"), flashes(shipped(), &all, 0.23, fps, lamps, false, false), 4);
+        look(format!("all of them at {fps} frames a second, {lamps} lamps"), flashes(shipped(), &all, 0.23, fps, lamps, false, false, 1.0), 4);
     }
     for n in &all {
         for every_s in [0.12, 0.35] {
-            look(format!("{n} every {every_s} s"), flashes(shipped(), &[*n], every_s, 60.0, 8, false, false), 0);
+            look(format!("{n} every {every_s} s"), flashes(shipped(), &[*n], every_s, 60.0, 8, false, false, 1.0), 0);
         }
     }
     let strobe = (0..400).map(|i| format!("{}.0", i % 2)).collect::<Vec<_>>().join(", ");
     for color in ["(1.0, 1.0, 1.0)", "(1.0, 0.1, 0.05)", "(0.0, 0.0, 0.0)"] {
         let text = format!("(lasts_s: 10.0, still: AsItIs, layers: [Light(for_s: 10.0, color: {color}, power: 6.0, reach_m: 9.0, strength: [{strobe}]), Surface(for_s: 10.0, covers: 1.0, color: {color}, edge_color: {color}, strength: [{strobe}]), Beam(for_s: 10.0, color: {color}, jagged: 0.2, again_s: 0.05, strength: [{strobe}])])");
-        look(format!("a strobe of {color}"), flashes(one_file(&text), &["x"], 1.0, 60.0, 64, false, false), 6);
+        look(format!("a strobe of {color}"), flashes(one_file(&text), &["x"], 1.0, 60.0, 64, false, false, 1.0), 6);
         for (grows, covers) in ["grow", "gone"].into_iter().flat_map(|g| [(g, 0.0), (g, 1.0)]) {
             let text = format!("(lasts_s: 10.0, still: AsItIs, layers: [Surface(for_s: 10.0, covers: {covers:?}, color: {color}, edge_color: {color}, {grows}: [{strobe}])])");
-            look(format!("a {grows} strobe of {color}, {covers}"), flashes(one_file(&text), &["x"], 1.0, 60.0, 64, false, false), if text.contains("covers: 0.0, color: (0.0") { 0 } else { 3 });
+            look(format!("a {grows} strobe of {color}, {covers}"), flashes(one_file(&text), &["x"], 1.0, 60.0, 64, false, false, 1.0), if text.contains("covers: 0.0, color: (0.0") { 0 } else { 3 });
         }
     }
     assert!(over.is_empty(), "{over:#?}");
@@ -342,6 +346,7 @@ fn every_shipped_effect_fits_by_itself() {
 
 /// WHAT GOES ON COMES UP AND IS QUIET: all the effects that do, begun at once, come up one after another, and then
 /// none of them flashes or asks any more. The bursts on the street wait for that (effects_row.rs).
+/// Seen red 2026-12-23 with a flash held while its light stays up: "the last flash or question at 59.98 s, of 12 effects".
 #[test]
 fn what_goes_on_leaves_the_guard_quiet() {
     let (mut player, mut ps) = shipped();
@@ -364,7 +369,7 @@ fn what_goes_on_leaves_the_guard_quiet() {
     assert!((1.0..25.0).contains(&last), "the last flash or question at {last} s, of {} effects", steady.len());
 }
 
-/// THE SAME OF EVERY MIX: each shipped effect started over every twentieth of a second to every second, all of them at
+/// THE SAME OF EVERY MIX (and of the strong row's light): each shipped effect started over every twentieth of a second to every second, all of them at
 /// once, each with each other one, and each beside one that stays, at both Effects levels, and with Reduce motion. It takes minutes, so it is run by
 /// name, after a change to the guard, to the player or to what an effect gives.
 #[test]
@@ -372,36 +377,38 @@ fn what_goes_on_leaves_the_guard_quiet() {
 fn no_mix_of_the_shipped_effects_flashes_more_than_three_times_in_any_second() {
     let names: Vec<String> = shipped().0.names().map(str::to_string).collect();
     let all: Vec<&str> = names.iter().map(String::as_str).collect();
-    let mut runs: Vec<(Vec<&str>, f64, f32, usize, bool, bool)> = Vec::new();
+    let mut runs: Vec<(Vec<&str>, f64, f32, usize, bool, bool, f32)> = Vec::new();
     for every_s in (1..=20).map(|i| f64::from(i) * 0.05) {
         for n in &all {
-            runs.extend([(64, false), (8, false), (64, true)].map(|(lamps, still)| (vec![*n], every_s, 60.0, lamps, still, false)));
+            runs.extend([(64, false, 1.0), (8, false, 1.0), (64, true, 1.0), (64, false, 2.0)].map(|(lamps, still, light)| (vec![*n], every_s, 60.0, lamps, still, false, light)));
         }
         if every_s > 0.1 {
-            runs.extend([(30.0, 64), (60.0, 8), (144.0, 64)].map(|(fps, lamps)| (all.clone(), every_s, fps, lamps, false, false)));
+            runs.extend([(30.0, 64, 1.0), (60.0, 8, 1.0), (144.0, 64, 1.0), (60.0, 64, 2.0)].map(|(fps, lamps, light)| (all.clone(), every_s, fps, lamps, false, false, light)));
         }
     }
     for (i, a) in all.iter().enumerate() {
         for (k, b) in all[i + 1..].iter().enumerate() {
-            runs.extend([(0.13, 60.0), (0.31, 30.0), (0.47, 60.0)].map(|(every_s, fps)| (vec![*a, *b], every_s, fps, if (i + k) % 2 == 0 { 8 } else { 64 }, false, false)));
+            runs.extend([(0.13, 60.0), (0.31, 30.0), (0.47, 60.0)].map(|(every_s, fps)| (vec![*a, *b], every_s, fps, if (i + k) % 2 == 0 { 8 } else { 64 }, false, false, 1.0)));
         }
     }
     // One that goes on, and beside it one that comes again and again.
     let goes_on = |n: &&&str| shipped().0.get(n).is_some_and(|e| e.lasts_s == 0.0);
     let (stay, come): (Vec<&str>, Vec<&str>) = (all.iter().filter(goes_on).copied().collect(), all.iter().filter(|n| !goes_on(n)).copied().collect());
     for (a, b) in stay.iter().flat_map(|a| come.iter().map(move |b| (*a, *b))) {
-        runs.extend([0.13, 0.35, 0.6, 0.9].map(|every_s| (vec![a, b], every_s, 60.0, 64, false, true)));
+        for light in [1.0, 2.0] {
+            runs.extend([0.13, 0.35, 0.6, 0.9].map(|every_s| (vec![a, b], every_s, 60.0, 64, false, true, light)));
+        }
     }
     let next = std::sync::atomic::AtomicUsize::new(0);
     let over = std::sync::Mutex::new(Vec::new());
     std::thread::scope(|s| {
         for _ in 0..4 {
             s.spawn(|| {
-                while let Some((names, every_s, fps, lamps, still, steady)) = runs.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) {
-                    let (worst, _) = flashes(shipped(), names, *every_s, *fps, *lamps, *still, *steady);
+                while let Some((names, every_s, fps, lamps, still, steady, light)) = runs.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) {
+                    let (worst, _) = flashes(shipped(), names, *every_s, *fps, *lamps, *still, *steady, *light);
                     if worst > MOST_IN_A_SECOND {
                         let who = if names.len() > 2 { "all".to_string() } else { names.join(" and ") };
-                        over.lock().unwrap().push(format!("{worst} flashes in one second: {who} every {every_s:.2} s, {fps} frames, {lamps} lamps, Reduce motion {still}, the first stays {steady}"));
+                        over.lock().unwrap().push(format!("{worst} flashes in one second: {who} every {every_s:.2} s, {fps} frames, {lamps} lamps, Reduce motion {still}, the first stays {steady}, {light} times their light"));
                     }
                 }
             });
@@ -409,6 +416,43 @@ fn no_mix_of_the_shipped_effects_flashes_more_than_three_times_in_any_second() {
     });
     let over = over.into_inner().unwrap();
     assert!(over.is_empty(), "{} of {} mixes: {:#?}", over.len(), runs.len(), &over[..over.len().min(40)]);
+}
+
+/// WHAT HIDES NEVER HIDES MORE THAN ALL, and it hides as much however much light it gives: every shipped effect in the
+/// calm row, as it is and in the strong row, and files that ask for more. Past one, the picture behind is shown in
+/// opposite colours.
+/// RED 2026-12-23 with the light multiplied into it, as the strong row had it.
+#[test]
+fn nothing_hides_more_than_all_of_what_is_behind_it() {
+    let look = |(mut player, mut ps): (EffectPlayer, ParticleSystem), name: &str, light: f32| -> Vec<f32> {
+        let id = player.play(name, Place::home(Vec3::ZERO)).unwrap();
+        player.scale(id, Scale { light, ..Default::default() });
+        let frames = (0..200).flat_map(|_| {
+            player.step(FRAME, false, &mut ps, &mut yes);
+            player.pieces(false, &Frames::default(), Vec3::ZERO, None).covers()
+        });
+        frames.collect()
+    };
+    let names: Vec<String> = shipped().0.names().map(str::to_string).collect();
+    let mut hides = 0;
+    for name in &names {
+        let own = look(shipped(), name, 1.0);
+        hides += usize::from(own.iter().any(|c| *c > 0.2));
+        for light in [2.0, 0.4] {
+            let covers = look(shipped(), name, light);
+            let most = covers.iter().copied().fold(0.0, f32::max);
+            assert!(covers.iter().all(|c| (0.0..=1.0).contains(c)), "{name} gives {light} times its light and hides {most}");
+            assert_eq!(covers, own, "{name} hides as much at {light} times its light");
+        }
+    }
+    assert!(hides >= 5, "{hides} of {} hide something", names.len());
+    for layer in ["Surface(covers: 3.0)", "Beam(covers: 3.0)", "Trail(covers: 3.0, circle_m: 1.0, circle_s: 4.0)"] {
+        let covers = look(one_file(&format!("(still: AsItIs, layers: [{layer}])")), "x", 2.0);
+        assert!(!covers.is_empty() && covers.iter().all(|c| (0.0..=1.0).contains(c)), "{layer}: {covers:?}");
+    }
+    // One that comes up hides more and more, and not all of it at once.
+    let covers = look(one_file("(still: AsItIs, layers: [Beam(covers: 1.0, rise_s: 1.0)])"), "x", 1.0);
+    assert!(covers[0] < 0.05 && covers.last().is_some_and(|c| *c == 1.0), "{:?}", &covers[..4]);
 }
 
 /// THE COUNTING ITSELF: ten blinks a second are ten, a change of nine hundredths is none, one that stays above four

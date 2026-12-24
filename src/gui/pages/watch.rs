@@ -204,7 +204,8 @@ fn draw_directory(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 pub(crate) fn start_watching(state: &mut GuiState, stream_id: &str) {
     let server = state.servers.server_url.trim_end_matches('/').to_string();
     state.tools.watch_texture = None;
-    state.tools.watch_viewer = Some(crate::net::live_viewer::LiveViewer::start(&server, stream_id));
+    let limit = crate::media::flash_limit::for_live();
+    state.tools.watch_viewer = Some(crate::net::live_viewer::LiveViewer::start(&server, stream_id, limit));
 }
 
 /// Drain a finished directory fetch and start a new one on the refresh

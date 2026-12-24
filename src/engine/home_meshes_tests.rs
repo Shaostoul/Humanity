@@ -74,7 +74,7 @@ fn the_open_plot_you_stand_in_is_lit_and_on_nobodys_meter() {
     // Only where you stand, only what is open, only a neighbour's plot.
     for (plots, lit_plot, why) in [
         (&["r0-32-0"][..], None, "r0-32-0 open, nothing lit"),
-        (&["r0-28-0"][..], Some("r0-32-0"), "r0-32-0 lit but not open"),
+        (&["r0-38-0"][..], Some("r0-32-0"), "r0-32-0 lit but not open"),
         (&["r0-30-0"][..], Some("r0-30-0"), "the home's own plot"),
     ] {
         let s = opened(closed.clone(), plots, lit_plot);

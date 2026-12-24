@@ -105,9 +105,9 @@ impl Find {
 /// One thing a person can find aboard (see the module doc).
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Find {
-    /// Stable for the ship as it stands: "zone:commons", "home:p3", "plot:park-r23" (a park or a
+    /// Stable for the ship as it stands: "zone:commons", "home:r0-38-0", "plot:park-r23" (a park or a
     /// commons, by its place's id), "room:<room id>", "lift:<zone>/<id>/<stop>" (its stops from the
-    /// bottom, 0 first), "pod:p1", "hangar:1-17", "thing:<machine id>".
+    /// bottom, 0 first), "pod:r0-32-0", "hangar:1-17", "thing:<machine id>".
     pub id: String,
     pub kind: FindKind,
     /// What a person reads for it.
@@ -471,16 +471,18 @@ pub fn finds(i: &FindInputs) -> Vec<Find> {
 }
 
 /// The entries `query` finds, best first, at most `most`: every word of the query (case aside) is
-/// in the entry's name or its other words. A place whose whole name it is comes first, then a name
-/// that starts with the query, then a name holding it, then the rest; among equals the nearer to `near` (where you stand, ship metres)
-/// first, else by name. An empty query finds nothing.
+/// in the entry's name or its other words. A name that starts with the query comes first, then a
+/// name holding it, then the rest; a park or a commons across Main Street, one of several with a number, comes
+/// after the places that have the word for a name of their own ("commons" is The Commons before "Commons 1, Main
+/// Street"); among equals the nearer to `near` (where you stand, ship metres) first, else by name. An empty query
+/// finds nothing.
 pub fn search<'a>(list: &'a [Find], query: &str, near: Option<Vec3>, most: usize) -> Vec<&'a Find> {
     let q = query.trim().to_lowercase();
     if q.is_empty() {
         return Vec::new();
     }
     let words: Vec<&str> = q.split_whitespace().collect();
-    let mut hits: Vec<(u8, f32, &Find)> = list
+    let mut hits: Vec<(u8, bool, f32, &Find)> = list
         .iter()
         .filter_map(|f| {
             let name = f.name.to_lowercase();
@@ -488,10 +490,8 @@ pub fn search<'a>(list: &'a [Find], query: &str, near: Option<Vec3>, most: usize
             if !words.iter().all(|w| all.contains(w)) {
                 return None;
             }
-            // A place asked for by its whole name, give or take an article ("commons", The Commons),
-            // before the places whose longer names start with it ("Commons 1, Main Street").
-            let whole = f.kind == FindKind::Place && name.contains(&q) && name.chars().count() <= q.chars().count() + 4;
-            let rank = if whole {
+            let numbered = f.id.starts_with("plot:");
+            let rank = if name.starts_with(&q) && !numbered {
                 0
             } else if name.starts_with(&q) {
                 1
@@ -500,11 +500,11 @@ pub fn search<'a>(list: &'a [Find], query: &str, near: Option<Vec3>, most: usize
             } else {
                 3
             };
-            Some((rank, near.map(|n| n.distance(f.at)).unwrap_or(0.0), f))
+            Some((rank, numbered, near.map(|n| n.distance(f.at)).unwrap_or(0.0), f))
         })
         .collect();
-    hits.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)).then_with(|| a.2.name.cmp(&b.2.name)));
-    hits.into_iter().take(most).map(|h| h.2).collect()
+    hits.sort_by(|a, b| (a.0, a.1).cmp(&(b.0, b.1)).then(a.2.total_cmp(&b.2)).then_with(|| a.3.name.cmp(&b.3.name)));
+    hits.into_iter().take(most).map(|h| h.3).collect()
 }
 
 #[cfg(test)]

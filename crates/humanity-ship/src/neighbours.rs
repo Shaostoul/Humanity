@@ -927,7 +927,10 @@ mod tests {
         assert_eq!(view.neighbours.len(), away.standing_neighbours().len());
         let designs: BTreeSet<&str> = view.neighbours.iter().map(|n| n.design_id).collect();
         assert!(designs.len() > 3 && designs.len() < view.neighbours.len(), "the plots are dealt {designs:?}");
-        assert_eq!(view.shells_baked, designs.len(), "{} shells baked for {} neighbours of {} designs, one door each", view.shells_baked, view.neighbours.len(), designs.len());
+        // A home across the street is its design turned half round: a shell of its own.
+        let ways: BTreeSet<(&str, bool)> = view.neighbours.iter().map(|n| (n.design_id, n.plot.half_turn())).collect();
+        assert!(ways.len() > designs.len(), "homes on both sides of the street: {ways:?}");
+        assert_eq!(view.shells_baked, ways.len(), "{} shells baked for {} neighbours of {ways:?}, one door each", view.shells_baked, view.neighbours.len());
         // And all are drawn: each plot carries its share of the geometry (a homestead's walls,
         // rooms and doors are hundreds of vertices; a park's low edge walls about two hundred).
         let m = away.generate_meshes();
@@ -993,7 +996,8 @@ mod tests {
         assert_eq!(view.neighbours.len(), standing - 1, "every other neighbour is still drawn");
         let (lo, hi) = ship.plots[i].aabb();
         let m = ship.generate_meshes();
-        let spill = wall_points(&m).into_iter().filter(|p| inside_xz(*p, lo - Vec3::new(1.0, 0.0, 0.0), hi + Vec3::new(1.0, 0.0, 0.0))).count();
+        // Within the plot's own lines: the fence of the home behind it stands on the one they share.
+        let spill = wall_points(&m).into_iter().filter(|p| inside_xz(*p, lo + Vec3::new(0.3, 0.0, 0.3), hi - Vec3::new(0.3, 0.0, 0.3))).count();
         assert_eq!(spill, 0, "{spill} vertices drawn at r0-30-0");
     }
 

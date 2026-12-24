@@ -33,6 +33,12 @@ impl SettingsState {
         gameplay_levels::value_of(self.levels_for(id), id)
     }
 
+    /// Peaceful or Combat, as it is in play.
+    pub fn harm(&self) -> humanity_systems::harm::Harm {
+        use humanity_systems::harm::{Harm, SETTING};
+        Harm::from_level(self.level(SETTING)).unwrap_or_default()
+    }
+
     /// Choose `level` for the gameplay setting `id`: the person's OWN choice (a rig's verb, a
     /// test, Settings itself), which plays whenever no server rules.
     pub fn set_level(&mut self, id: &str, level: &str) {
@@ -75,8 +81,8 @@ mod tests {
 
     /// EVERY PRESET NAMES REAL LEVELS, AND REALISTIC NAMES EVERY SETTING A SERVER RULES
     /// (2026-11-21): each level a preset of data/gameplay/presets.json names is one its setting
-    /// lists in data/gameplay/levels.json, no preset names a personal setting, and Realistic names
-    /// every other setting, so a setting added to levels.json cannot play softened under Realistic
+    /// lists in data/gameplay/levels.json, no preset names a personal setting or one that stands apart
+    /// (both files say the same ones do), and Realistic names every other setting, so a setting added to levels.json cannot play softened under Realistic
     /// without anyone deciding it.
     ///
     /// Seen red 2026-11-21 with cooking left out of Realistic: "Realistic names no level for
@@ -94,8 +100,10 @@ mod tests {
                 }
             }
         }
+        let apart: Vec<&String> = gameplay_levels::file().settings.iter().filter(|s| s.apart).map(|s| &s.id).collect();
+        assert_eq!(apart, crate::relay::storage::gameplay_rules::presets().apart.iter().collect::<Vec<_>>(), "both files say what stands apart");
         let realistic = crate::relay::storage::gameplay_rules::preset("realistic").expect("Realistic is a preset");
-        for s in gameplay_levels::file().settings.iter().filter(|s| !s.personal) {
+        for s in gameplay_levels::file().settings.iter().filter(|s| !s.personal && !s.apart) {
             if !realistic.levels.contains_key(&s.id) {
                 wrong.push(format!("Realistic names no level for {}", s.id));
             }

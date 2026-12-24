@@ -106,10 +106,10 @@ fn build(world: &mut GameWorld, db: &Storage, who: &Asker, a: &BuildAsk) -> Resu
 }
 
 /// WHO MAY BUILD WHERE (the operator, 2026-10-03 and 2026-10-05; shared_build.rs `may_build`),
-/// row by row. Ann holds r0-32-0, Bo r0-30-0, Cy r0-28-0, Ray (who has the ship-editing rank) r0-38-0; Gil is a
+/// row by row. Ann holds r0-32-0, Bo r0-30-0, Cy r0-38-0, Ray (who has the ship-editing rank) r0-28-0; Gil is a
 /// guest. Ann builds on her own plot; Bo and Gil on hers only with a household permit she
 /// signed for them on THIS relay, and the permit is judged on the relay's own facts: Ann's r0-32-0
-/// permit does nothing on Cy's r0-28-0, Bo's permit does nothing for Cy, one signed for another
+/// permit does nothing on Cy's r0-38-0, Bo's permit does nothing for Cy, one signed for another
 /// server or one whose signature is not one is a bad permit, one run out is expired, one running
 /// past 90 days is too long, and one Cy signed for r0-32-0 is not from its holder. The ship's shared
 /// spaces take the rank, whatever permit comes with the build, and the rank gives no plot.
@@ -120,7 +120,7 @@ fn build(world: &mut GameWorld, db: &Storage, who: &Asker, a: &BuildAsk) -> Resu
 #[test]
 fn who_may_build_where() {
     use base64::{engine::general_purpose::STANDARD as B64, Engine};
-    let (world, db) = ship("may_build", &[(1, Some("r0-32-0")), (2, Some("r0-30-0")), (3, Some("r0-28-0")), (5, Some("r0-38-0")), (4, None)]);
+    let (world, db) = ship("may_build", &[(1, Some("r0-32-0")), (2, Some("r0-30-0")), (3, Some("r0-38-0")), (5, Some("r0-28-0")), (4, None)]);
     let (plain, rank) = (Ranks::default(), Ranks { can_edit_ship: true, take_down_any: false });
     let good = permit(&world, 1, "r0-32-0", 2, NOW + 30 * DAY, NOW);
     let other_server = {
@@ -148,7 +148,7 @@ fn who_may_build_where() {
         ("Gil the guest on Ann's plot", who(&world, 4, plain), "plot:r0-32-0", None, Some(Why::Guest)),
         ("Bo with Ann's permit", who(&world, 2, plain), "plot:r0-32-0", Some(good.clone()), None),
         ("Gil with a permit from Ann", who(&world, 4, plain), "plot:r0-32-0", Some(permit(&world, 1, "r0-32-0", 4, NOW + DAY, NOW)), None),
-        ("Bo with Ann's r0-32-0 permit on Cy's r0-28-0", who(&world, 2, plain), "plot:r0-28-0", Some(good.clone()), Some(Why::PermitBad)),
+        ("Bo with Ann's r0-32-0 permit on Cy's r0-38-0", who(&world, 2, plain), "plot:r0-38-0", Some(good.clone()), Some(Why::PermitBad)),
         ("Cy with the permit Ann gave Bo", who(&world, 3, plain), "plot:r0-32-0", Some(good.clone()), Some(Why::PermitBad)),
         ("Bo with a permit given on another server", who(&world, 2, plain), "plot:r0-32-0", Some(other_server), Some(Why::PermitBad)),
         ("Bo with a permit whose signature is not one", who(&world, 2, plain), "plot:r0-32-0", Some(not_a_signature), Some(Why::PermitBad)),
@@ -190,7 +190,7 @@ fn who_may_build_where() {
 #[test]
 fn who_may_take_down_what() {
     let (mut world, db) =
-        ship("may_remove", &[(1, Some("r0-32-0")), (2, Some("r0-30-0")), (3, Some("r0-28-0")), (5, Some("r0-38-0")), (6, Some("r0-24-0")), (4, None)]);
+        ship("may_remove", &[(1, Some("r0-32-0")), (2, Some("r0-30-0")), (3, Some("r0-38-0")), (5, Some("r0-28-0")), (6, Some("r0-40-0")), (4, None)]);
     let did = |n: u8| plot_owner_id(&key(n));
     let anns = stored(1, "plot:r0-32-0", "wood_foundation", [20.0, 0.0, 20.0], &did(1));
     let bos = stored(2, "plot:r0-32-0", "wood_foundation", [30.0, 0.0, 20.0], &did(2));
@@ -250,7 +250,7 @@ fn who_may_take_down_what() {
 /// foundation with the permit Ann took back: Ok(()), expected Err(PermitWithdrawn)".
 #[test]
 fn a_withdrawn_permit_no_longer_lets_its_holder_in() {
-    let (mut world, db) = ship("withdrawn", &[(1, Some("r0-32-0")), (2, Some("r0-30-0")), (3, Some("r0-28-0"))]);
+    let (mut world, db) = ship("withdrawn", &[(1, Some("r0-32-0")), (2, Some("r0-30-0")), (3, Some("r0-38-0"))]);
     let bos_piece = stored(1, "plot:r0-32-0", "wood_foundation", [30.0, 0.0, 20.0], &plot_owner_id(&key(2)));
     put(&mut world, bos_piece.clone());
     let plain = Ranks::default();
@@ -289,15 +289,15 @@ fn a_withdrawn_permit_no_longer_lets_its_holder_in() {
 }
 
 /// A PERMIT CHECK ANSWERS AS A BUILD WOULD (ship homes 5b, plan section 3.5: `judge_permit_check`
-/// and `permit_status`, the answer to `game_permit_check`). Ann holds r0-32-0, Bo r0-30-0, Cy r0-28-0 and Eve
-/// r0-24-0; Gil is a guest. Row by row, the plot each permit names is judged for the player showing
+/// and `permit_status`, the answer to `game_permit_check`). Ann holds r0-32-0, Bo r0-30-0, Cy r0-38-0 and Eve
+/// r0-40-0; Gil is a guest. Row by row, the plot each permit names is judged for the player showing
 /// it, and the same permit is carried by a wall built on that plot (`judge_build`, the whole
 /// build path): the check must say what the build is told, and what the row expects.
 /// - Ann's 30-day permit for Bo works, and so does hers for Gil the guest.
 /// - Run out: `permit_expired`. Signed by hand to run 92 days: `permit_too_long`.
-/// - Eve's permit for r0-24-0, after Eve gave r0-24-0 back: `permit_not_from_holder`.
+/// - Eve's permit for r0-40-0, after Eve gave r0-40-0 back: `permit_not_from_holder`.
 /// - Ann's permit for Cy, shown by Bo (another grantee); one she signed for another server; her
-///   r0-32-0 permit with its plot changed to r0-28-0 (another plot): each `permit_bad`, as the signature
+///   r0-32-0 permit with its plot changed to r0-38-0 (another plot): each `permit_bad`, as the signature
 ///   is over the relay's own facts.
 /// - Bo's own plot: works whatever the permit says (here Ann's r0-32-0 permit renamed r0-30-0, whose
 ///   signature is no good), as a build on his own plot needs none.
@@ -319,7 +319,7 @@ fn a_withdrawn_permit_no_longer_lets_its_holder_in() {
 #[test]
 fn a_permit_check_answers_as_a_build_would() {
     use base64::{engine::general_purpose::STANDARD as B64, Engine};
-    let (world, db) = ship("permit_check", &[(1, Some("r0-32-0")), (2, Some("r0-30-0")), (3, Some("r0-28-0")), (6, Some("r0-24-0")), (4, None)]);
+    let (world, db) = ship("permit_check", &[(1, Some("r0-32-0")), (2, Some("r0-30-0")), (3, Some("r0-38-0")), (6, Some("r0-40-0")), (4, None)]);
     let ship_id = world.ship_plots.ship_id.clone();
     let plain = Ranks::default();
     let good = permit(&world, 1, "r0-32-0", 2, NOW + 30 * DAY, NOW);
@@ -340,18 +340,18 @@ fn a_permit_check_answers_as_a_build_would() {
     let renamed = |plot: &str| Permit { plot: plot.into(), ..good.clone() };
     let taken_back = permit_named(&world, 1, "r0-32-0", 2, "ffeeddccbbaa99887766554433221100", NOW + 30 * DAY, NOW);
     db.withdraw_friend_cert(&key(1), &taken_back.serial, (NOW / DAY) as i64).expect("Ann's withdrawal is kept");
-    let eves = permit(&world, 6, "r0-24-0", 2, NOW + 30 * DAY, NOW);
-    assert!(db.release_plot_by_id(&ship_id, "r0-24-0").unwrap(), "Eve gives r0-24-0 back");
+    let eves = permit(&world, 6, "r0-40-0", 2, NOW + 30 * DAY, NOW);
+    assert!(db.release_plot_by_id(&ship_id, "r0-40-0").unwrap(), "Eve gives r0-40-0 back");
 
     let rows: Vec<(&str, u8, Permit, Result<(), Why>)> = vec![
         ("Bo, Ann's permit", 2, good.clone(), Ok(())),
         ("Gil the guest, Ann's permit for him", 4, permit(&world, 1, "r0-32-0", 4, NOW + DAY, NOW), Ok(())),
         ("Bo, a permit that ran out", 2, permit(&world, 1, "r0-32-0", 2, NOW - DAY, NOW - 10 * DAY), Err(Why::PermitExpired)),
         ("Bo, a permit running 92 days", 2, too_long, Err(Why::PermitTooLong)),
-        ("Bo, Eve's permit for the r0-24-0 she gave back", 2, eves, Err(Why::PermitNotFromHolder)),
+        ("Bo, Eve's permit for the r0-40-0 she gave back", 2, eves, Err(Why::PermitNotFromHolder)),
         ("Bo, Ann's permit for Cy", 2, permit(&world, 1, "r0-32-0", 3, NOW + DAY, NOW), Err(Why::PermitBad)),
         ("Bo, Ann's permit given on another server", 2, other_server, Err(Why::PermitBad)),
-        ("Bo, Ann's r0-32-0 permit renamed r0-28-0", 2, renamed("r0-28-0"), Err(Why::PermitBad)),
+        ("Bo, Ann's r0-32-0 permit renamed r0-38-0", 2, renamed("r0-38-0"), Err(Why::PermitBad)),
         ("Bo, his own plot", 2, renamed("r0-30-0"), Ok(())),
         ("Bo, the permit Ann took back", 2, taken_back, Err(Why::PermitWithdrawn)),
     ];
@@ -402,9 +402,9 @@ fn a_permit_check_answers_as_a_build_would() {
 
 /// A FRAME COMES INTO VIEW AT 250 M AND LEAVES ONLY PAST 300 M (increment 4's distances,
 /// data/ship/shared_world.ron). At r0-32-0's door the frames in view are the Commons, First Street and
-/// r0-32-0 to r0-28-0, and since ship homes increment 6 the cabin block's hall and its sixteen cabins (89 m
-/// away at the farthest), and r0-38-0 (256.5 m) is not. Walking north along x 53.5, over r0-38-0's floor: at 260 m
-/// from it r0-38-0 is still out, at 249 m it comes in, back at 290 m it stays in (the gap that keeps
+/// r0-32-0 to r0-38-0, and since ship homes increment 6 the cabin block's hall and its sixteen cabins (89 m
+/// away at the farthest), and r0-28-0 (256.5 m) is not. Walking north along x 53.5, over r0-28-0's floor: at 260 m
+/// from it r0-28-0 is still out, at 249 m it comes in, back at 290 m it stays in (the gap that keeps
 /// someone at the edge from flickering), and at 301 m it leaves; nothing else changes on the way.
 ///
 /// Seen red 2026-10-05 with the gap ignored (a frame left past 250 m, `d > in_m`): "290 m keeps
@@ -415,24 +415,27 @@ fn a_permit_check_answers_as_a_build_would() {
 /// places on pairs between them, Main Street across their ends): at r0-32-0's door the frames in view
 /// are every zone and plot whose floor comes within 250 m of it, worked out here across the floor
 /// (as the ship stands: the Commons, General Services, the South Commons, Main Street, most streets,
-/// r0-32-0 to r0-22-0 and r0-44-0), and r0-20-0, past the South Commons, is not. Walking along the row at the door's z
-/// toward r0-20-0: at 260 m r0-20-0 is still out, at 249 m it comes into view with its street (6 m nearer,
-/// out at 254 m and in at 243), back at 290 m both stay in, and at 301 m r0-20-0 leaves while its
+/// r0-32-0 to r0-44-0 and r0-46-0), and r0-22-0, past the South Commons, is not. Walking along the row at the door's z
+/// toward r0-22-0: at 260 m r0-22-0 is still out, at 249 m it comes into view with its street (6 m nearer,
+/// out at 254 m and in at 243), back at 290 m both stay in, and at 301 m r0-22-0 leaves while its
 /// street, at 295 m, stays; nothing else changes on the way.
 ///
-/// Restated 2026-12-19 for the 74 m row pairs (master plan 1.12): r0-20-0 is 444 m along, so walking
+/// Restated 2026-12-19 for the 74 m row pairs (master plan 1.12): r0-22-0 is 444 m along, so walking
 /// to 260 m from it took the player 184 m down the row and the Commons out of view. The plot
-/// first past 250 m is r0-40-0, 296 m along beyond General Services, r0-30-0 and r0-38-0; the same walk toward
-/// it, from 260 m to 301 m, is the one above with r0-40-0 for r0-20-0.
+/// first past 250 m is r0-24-0, 296 m along beyond General Services, r0-30-0 and r0-28-0; the same walk toward
+/// it, from 260 m to 301 m, is the one above with r0-24-0 for r0-22-0.
 ///
 /// Restated again the same day when the homestead turned onto its 34 x 55 m plot: the home's spawn
 /// moved into the house at the plot's back, 31.7 m along from its street door, so the walk back to
-/// 290 m from r0-40-0 went 25.7 m behind the spawn and a fore street came into view ("290 m: nothing
+/// 290 m from r0-24-0 went 25.7 m behind the spawn and a fore street came into view ("290 m: nothing
 /// comes into view on the way back: [\"zone:street-13\"]"). The walk starts at r0-32-0's street door
 /// (the plot's front edge on its corridor's line), where the spawn stood before.
 ///
 /// Restated 2026-12-22, when the mall took the pair beside the town centre and r0-30-0 crossed to the fore
-/// side: the plot first past 250 m aft of r0-32-0's door, 296 m along, is r0-24-0 where it was r0-40-0.
+/// side: the plot first past 250 m aft of r0-32-0's door, 296 m along, is r0-40-0 where it was r0-24-0.
+///
+/// Restated 2026-12-23, when homes came to stand across Main Street as well: they and their streets' parts pass
+/// within view at distances of their own, as the parks do, and are left out of what the walk compares.
 #[test]
 fn a_frame_comes_into_view_at_250_m_and_leaves_past_300() {
     let (mut world, _db) = ship("view", &[(1, Some("r0-32-0"))]);
@@ -445,46 +448,47 @@ fn a_frame_comes_into_view_at_250_m_and_leaves_past_300() {
     let p1 = p1_ship.plots.iter().find(|p| p.id == "r0-32-0").expect("the ship has r0-32-0");
     // r0-32-0's street door: its front edge (the plot's corner's x) on its corridor's centreline.
     let door = Vec3::new(p1.origin.0, spawn.y, p1.door.lat);
-    let x5 = world.ship_plots.plot("r0-24-0").expect("the ship has r0-24-0").origin.0;
-    let p5_street = world.ship_plots.door_zones.iter().find(|(p, _)| p == "r0-24-0").map(|(_, z)| format!("zone:{z}")).expect("r0-24-0's street");
+    let x5 = world.ship_plots.plot("r0-40-0").expect("the ship has r0-40-0").origin.0;
+    let p5_street = world.ship_plots.door_zones.iter().find(|(p, _)| p == "r0-40-0").map(|(_, z)| format!("zone:{z}")).expect("r0-40-0's street");
     // Across the floor from `at` to a frame's box.
     let floor_gap = |f: &humanity_ship::build_frames::BuildFrame, at: Vec3| {
         let dx = (f.origin.x - at.x).max(at.x - (f.origin.x + f.size.x)).max(0.0);
         let dz = (f.origin.z - at.z).max(at.z - (f.origin.z + f.size.z)).max(0.0);
         (dx * dx + dz * dz).sqrt()
     };
-    // The parks across Main Street (2026-12-20) are plots too, each a frame nobody holds, and a walk
-    // along the row passes within view of them at their own distances: this walk is about r0-24-0, so
-    // they are left out of what it compares.
-    let not_a_park = |ids: Vec<String>| -> Vec<String> {
-        ids.into_iter().filter(|f| !f.strip_prefix("plot:").is_some_and(|p| humanity_ship::ring_plots::shared_cell_plot(p).is_some())).collect()
+    // What stands across Main Street (the parks, since 2026-12-20 plots too, each a frame nobody holds; the homes
+    // there and their streets' parts since 2026-12-23) passes within view of a walk along the row at distances of
+    // its own: this walk is about r0-40-0, so it is left out of what the walk compares.
+    let this_side = |ids: Vec<String>| -> Vec<String> {
+        let across = |p: &str| humanity_ship::home_cells::PlotKey::of(p).is_none_or(|k| k.col != 0);
+        ids.into_iter().filter(|f| !f.strip_prefix("plot:").is_some_and(across) && !f.contains("-part-")).collect()
     };
     let want: Vec<String> =
-        not_a_park(world.pieces.frames.frames.iter().filter(|f| floor_gap(f, door) <= in_m).map(|f| f.id.clone()).collect());
-    for must in ["zone:commons", "zone:town-centre", "plot:r0-32-0", "plot:r0-30-0", "plot:r0-28-0"] {
+        this_side(world.pieces.frames.frames.iter().filter(|f| floor_gap(f, door) <= in_m).map(|f| f.id.clone()).collect());
+    for must in ["zone:commons", "zone:town-centre", "plot:r0-32-0", "plot:r0-30-0", "plot:r0-38-0"] {
         assert!(want.iter().any(|w| w == must), "{must} is in view from r0-32-0's door: {want:?}");
     }
-    assert!(!want.iter().any(|w| w == "plot:r0-24-0" || *w == p5_street), "r0-24-0 and its street are out of view from r0-32-0's door: {want:?}");
+    assert!(!want.iter().any(|w| w == "plot:r0-40-0" || *w == p5_street), "r0-40-0 and its street are out of view from r0-32-0's door: {want:?}");
     let book = &mut world.pieces;
     book.views.insert(id, Viewer::new(&key(1)));
     let mut at = |x: f32| {
         let (came, went) = book.rejudge(id, Vec3::new(x, door.y, door.z), in_m, out_m);
-        (not_a_park(came), not_a_park(went))
+        (this_side(came), this_side(went))
     };
     let (came, went) = at(door.x);
     assert_eq!(came, want, "the frames in view at r0-32-0's door");
     assert!(went.is_empty());
-    // r0-24-0's floor starts at x5 and spans the door's z, so standing in the row the distance is x5 - x.
-    assert_eq!(at(x5 - 260.0), (vec![], vec![]), "260 m: r0-24-0 not yet in view");
-    assert_eq!(at(x5 - 249.0), (vec![p5_street.clone(), "plot:r0-24-0".to_string()], vec![]), "249 m: r0-24-0 comes into view, and its street");
+    // r0-40-0's floor starts at x5 and spans the door's z, so standing in the row the distance is x5 - x.
+    assert_eq!(at(x5 - 260.0), (vec![], vec![]), "260 m: r0-40-0 not yet in view");
+    assert_eq!(at(x5 - 249.0), (vec![p5_street.clone(), "plot:r0-40-0".to_string()], vec![]), "249 m: r0-40-0 comes into view, and its street");
     let (came, went) = at(x5 - 290.0);
     assert!(came.is_empty(), "290 m: nothing comes into view on the way back: {came:?}");
-    assert_eq!(went, Vec::<String>::new(), "290 m keeps r0-24-0 in view / left: {went:?} / right: []");
-    assert_eq!(at(x5 - 301.0), (vec![], vec!["plot:r0-24-0".to_string()]), "301 m: r0-24-0 leaves the view, its street stays");
+    assert_eq!(went, Vec::<String>::new(), "290 m keeps r0-40-0 in view / left: {went:?} / right: []");
+    assert_eq!(at(x5 - 301.0), (vec![], vec!["plot:r0-40-0".to_string()]), "301 m: r0-40-0 leaves the view, its street stays");
     let mut still = want.clone();
     still.push(p5_street);
     still.sort();
-    assert_eq!(not_a_park(world.pieces.frames_in_view(id)), still);
+    assert_eq!(this_side(world.pieces.frames_in_view(id)), still);
 }
 
 /// THE CAPS HOLD (shared.rs: 512 pieces to a frame, 512 to a builder, 4,096 to a ship). Ann

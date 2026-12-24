@@ -35,8 +35,8 @@ fn shipped_blueprints() -> BlueprintRegistry {
 /// generator stands them, so the numbers here are read off the ship rather than written down.
 /// Until then the seed ship's file gave the Commons at (65, 0, 20), First Street, the cabin
 /// block's hall, the South Commons and General Services, the twelve 55 x 89 m homesteads and the
-/// sixteen cabins c1 to c16, and the distances from r0-32-0's door at (53.5, 1.7, 40.5): r0-30-0 58.5 m, r0-28-0
-/// 157.5 m, r0-38-0 256.5 m (out of a 250 m view), the Commons 11.5 m.
+/// sixteen cabins c1 to c16, and the distances from r0-32-0's door at (53.5, 1.7, 40.5): r0-30-0 58.5 m, r0-38-0
+/// 157.5 m, r0-28-0 256.5 m (out of a 250 m view), the Commons 11.5 m.
 ///
 /// Seen red 2026-10-05 with the `home` zone not filtered out of `of_ship`: "assembled at p1:
 /// the game's frames are the relay's", left: `BuildFrames { frames: [BuildFrame { id:
@@ -76,19 +76,19 @@ fn frames_of_the_shipped_ship() {
     }
     let commons = frames.get("zone:commons").unwrap();
     assert_eq!(commons.size, Vec3::new(68.0, 5.0, 55.0), "the Commons' body, data/ship/shared_places.ron");
-    let p3 = frames.get("plot:r0-28-0").unwrap();
-    let plot3 = relay.plots.iter().find(|p| p.id == "r0-28-0").unwrap();
+    let p3 = frames.get("plot:r0-38-0").unwrap();
+    let plot3 = relay.plots.iter().find(|p| p.id == "r0-38-0").unwrap();
     // 6 m tall since ship homes increment 7 (two storeys); one plot of the ring, 34 x 55 m since
     // 2026-12-19 (master plan 1.12; 21 x 34 m from 2026-12-18).
     assert_eq!((p3.kind, p3.origin, p3.size), (FrameKind::Plot, Vec3::from(plot3.origin), Vec3::new(34.0, 6.0, 55.0)));
-    assert_eq!((p3.place_id(), p3.plot_id(), commons.plot_id()), ("r0-28-0", Some("r0-28-0"), None));
+    assert_eq!((p3.place_id(), p3.plot_id(), commons.plot_id()), ("r0-38-0", Some("r0-38-0"), None));
 
     // Where a point stands.
     let at = |p: Vec3| frames.frame_at(Vec3::new(p.x, 0.0, p.z)).map(|f| f.id.as_str());
     let p1 = frames.get("plot:r0-32-0").unwrap();
     let plot1 = relay.plots.iter().find(|p| p.id == "r0-32-0").unwrap();
-    assert_eq!(at(p3.origin + Vec3::new(10.0, 0.0, 17.0)), Some("plot:r0-28-0"));
-    assert_eq!(at(p3.origin + Vec3::new(p3.size.x, 0.0, 17.0)), Some("plot:r0-28-0"), "a wall's centre on the plot's line is the plot's");
+    assert_eq!(at(p3.origin + Vec3::new(10.0, 0.0, 17.0)), Some("plot:r0-38-0"));
+    assert_eq!(at(p3.origin + Vec3::new(p3.size.x, 0.0, 17.0)), Some("plot:r0-38-0"), "a wall's centre on the plot's line is the plot's");
     assert_eq!(at(commons.origin + commons.size * 0.5), Some("zone:commons"));
     let street = frames.get(&format!("zone:{}", plot1.door.zone)).expect("r0-32-0's street is a frame");
     assert_eq!(at(street.origin + street.size * 0.5), Some(street.id.as_str()), "r0-32-0's street");
@@ -97,12 +97,12 @@ fn frames_of_the_shipped_ship() {
     assert_eq!(at(Vec3::new(-5000.0, 0.0, -5000.0)), None, "nor off the ship");
 
     // Frame ids.
-    assert_eq!(parse_frame_id("plot:r0-28-0"), Some((FrameKind::Plot, "r0-28-0")));
+    assert_eq!(parse_frame_id("plot:r0-38-0"), Some((FrameKind::Plot, "r0-38-0")));
     assert_eq!(parse_frame_id("zone:commons"), Some((FrameKind::Zone, "commons")));
-    for not_a_frame in ["site:moon-1", "r0-28-0", "plot:", "zone:", "", "home"] {
+    for not_a_frame in ["site:moon-1", "r0-38-0", "plot:", "zone:", "", "home"] {
         assert_eq!(parse_frame_id(not_a_frame), None, "{not_a_frame:?}");
     }
-    assert_eq!((plot_frame_id("r0-28-0"), zone_frame_id("commons")), ("plot:r0-28-0".to_string(), "zone:commons".to_string()));
+    assert_eq!((plot_frame_id("r0-38-0"), zone_frame_id("commons")), ("plot:r0-38-0".to_string(), "zone:commons".to_string()));
 
     // Ship metres to frame metres and back, exactly, for the poses the placer makes.
     let reg = shipped_blueprints();
@@ -110,7 +110,7 @@ fn frames_of_the_shipped_ship() {
     for (id, x, z, turns) in [("wood_foundation", 10.0, 17.0, 0u8), ("wood_wall", 21.0, 20.0, 1), ("roof", 12.0, 30.0, 3)] {
         let ship = placement_pose(reg.get(id).unwrap(), p3.origin + Vec3::new(x, 0.0, z), turns, &world, &reg, None);
         let local = p3.to_local(&ship);
-        assert!((local.position - Vec3::new(x, 0.0, z)).length() < 1e-3, "{id}: measured from r0-28-0's corner: {}", local.position);
+        assert!((local.position - Vec3::new(x, 0.0, z)).length() < 1e-3, "{id}: measured from r0-38-0's corner: {}", local.position);
         let back = p3.to_ship(&local);
         let bits = |t: &Transform| (t.position.to_array().map(f32::to_bits), t.rotation.to_array().map(f32::to_bits), t.scale.to_array().map(f32::to_bits));
         assert_eq!(bits(&back), bits(&ship), "{id}: there and back, to the bit");

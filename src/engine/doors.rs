@@ -85,7 +85,7 @@ pub(crate) fn tick(state: &mut EngineState) {
     swings.resize(state.door_panels.len(), Default::default());
     for (di, (p, open)) in state.door_panels.iter_mut().enumerate() {
         if let Some(hold) = held.get(&di) {
-            *open = crate::engine::attacks::held_open(*hold, *open, now_s, dt);
+            *open = humanity_systems::attacks::held_open(*hold, *open, now_s, dt);
             continue;
         }
         let within_earshot = state.aboard_station && (p.center - state_cam).length_squared() < 25.0 * 25.0;
