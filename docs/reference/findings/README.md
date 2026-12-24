@@ -1139,6 +1139,12 @@ what we will say about it.
   Solana's public endpoint refuses the largest-accounts question, and Pump.fun's developer files have no
   licence. Ends with 27 lines for the page. Nothing newer than 20 December found; sec.gov could not be
   read. Not legal, tax or investment advice.
+- [`2026-12-23-a-price-chart-for-any-coin.md`](2026-12-23-a-price-chart-for-any-coin.md),
+  where past prices for a chart in the coin checker could come from. No source is free, open and complete.
+  Recommended, not adopted: our server's own hourly readings, which start empty. Solana's own record must be walked
+  back trade by trade. CoinGecko's terms (which cover GeckoTerminal) ask for a linked credit, a user agreement
+  naming it and no public statement about it. DexPaprika's free plan is short and not commercial. DefiLlama did not
+  know HOS. Not legal or investment advice.
 - [`2026-12-23-emergency-and-crisis-lines.md`](2026-12-23-emergency-and-crisis-lines.md),
   the numbers for an ambulance, the fire brigade, the police, a poisoning and a crisis of the mind in
   mainland China, Hong Kong, Macao, Singapore and Taiwan, each from an official page. Mainland China's

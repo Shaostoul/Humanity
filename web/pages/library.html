@@ -90,11 +90,8 @@
     .lib-doc.active { color:var(--accent); box-shadow:inset 3px 0 0 currentColor; background:color-mix(in srgb, currentColor 12%, transparent); animation:lib-channeling-text 3s linear infinite; }
     /* Light theme: no tint behind the row, only the cycling text and its bar. */
     [data-theme="light"] .lib-doc.active { background:none; }
-    /* The site's own Reduced motion switch stops the cycling. The OS-level
-       setting does not, matching the top bar's active tab: this is a slow
-       colour change in place, not movement, and on the operator's machine the
-       OS reports reduced motion, so honouring it would have made this the one
-       accent on the page that never changes colour. */
+    /* Reduce Motion stops the cycling: the person's choice in Settings, or the
+       device's own while none is made (shell.js), as for the top bar's tab. */
     /* The site's Disable RGB Effects switch (data-no-rgb on <html>) stops it too,
        like every other colour cycle on the site (web/shared/theme.css). A tint
        behind the row keeps the static entry distinct from the category headings,
@@ -129,7 +126,7 @@
        WHERE they landed instead of guessing which line the scroll stopped on. */
     .lib-jumped { animation:lib-flash 1.2s ease-out; }
     @keyframes lib-flash { from { background:var(--accent); color:var(--bg); } to { background:transparent; } }
-    @media (prefers-reduced-motion: reduce) { .lib-jumped { animation:none; outline:2px solid var(--accent); } }
+    [data-reduced-motion] .lib-jumped { outline:2px solid var(--accent); }
 
     /* What there is to learn: the Library's map of itself. Unwritten topics are dimmed
        rather than hidden, because the gap is the information. */
@@ -205,7 +202,6 @@
       #page-app[data-pane="reading"] :is(.lib-rail, .lib-tags), #page-app[data-pane="shelves"] .lib-content { display:none; }
     }
     @media (pointer:coarse) { .lib-section, .lib-cat-head, .lib-doc, .lib-tag, .lib-toc summary, .cur-subject > summary { min-height:var(--touch-target); } }
-    @media (prefers-reduced-motion: reduce) { .lib-cat-arrow { transition:none; } }
 
     /* ── Things: the catalog of every thing the data holds (2026-12-08) ──
        web/pages/library-things.js draws it; the native twin is src/gui/pages/library/things_view.rs

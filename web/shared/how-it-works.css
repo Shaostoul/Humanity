@@ -24,7 +24,6 @@
   transition: transform 0.12s ease;
 }
 .how-toggle.how-open .how-mark { transform: rotate(90deg); }
-@media (prefers-reduced-motion: reduce) { .how-mark { transition: none; } }
 
 /* The fold. */
 .how-panel {

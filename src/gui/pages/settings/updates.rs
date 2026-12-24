@@ -178,6 +178,15 @@ pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         if let Some(d) = update_offer::detail(&state.updates.updater) {
             ui.label(RichText::new(d).size(theme.font_size_small).color(theme.text_muted()));
         }
+        // The version the person went back from (src/updater/way_back.rs): not installed by itself again,
+        // and where the copy of their files is.
+        if let Some(r) = &state.updates.updater.went_back {
+            let words = match &r.copy {
+                Some(folder) => tf("app_update.went_back", &[("version", &r.version), ("folder", &folder.display())]),
+                None => tf("app_update.went_back_by_hand", &[("version", &r.version)]),
+            };
+            ui.label(RichText::new(words).size(theme.font_size_small).color(theme.warning()));
+        }
         // A newer version the project held back (2026-11-28, src/updater/hold.rs), whatever the line's
         // Close: the version and why.
         if let Some(h) = state.updates.updater.newest_held() {

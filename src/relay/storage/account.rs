@@ -135,6 +135,9 @@ impl Storage {
             // Who can reach them (2026-10-09, storage/reach.rs): the audience they chose for each
             // kind of contact. A kind with no row is at its default, which is not stored.
             grab("reach_settings", "SELECT kind, audience FROM reach_settings WHERE public_key = ?1 ORDER BY kind ASC", &[&key]);
+            // The server's books, when they are its owner and published some (2026-12-22,
+            // storage/server_books.rs): the signed version anyone may read.
+            grab("server_books", "SELECT published_at, object FROM server_books WHERE author_key = ?1", &[&key]);
             // Recovery through trusted people (2026-10-21, storage/recovery.rs), held under their
             // DID like the plot: the pieces of their setup (its shape and times; the pieces are
             // sealed to their trusted people and the notes to themselves, so the bytes are
@@ -417,6 +420,8 @@ impl Storage {
             del("fleet_ledger", "DELETE FROM fleet_ledger WHERE public_key = ?1", &[&key]);
             // Who can reach them (2026-10-09, storage/reach.rs).
             del("reach_settings", "DELETE FROM reach_settings WHERE public_key = ?1", &[&key]);
+            // The books of a server they ran (2026-12-22, storage/server_books.rs).
+            del("server_books", "DELETE FROM server_books WHERE author_key = ?1", &[&key]);
             // Recovery through trusted people (2026-10-21): the answers the requests naming them
             // hold (first: they are found through the requests), the requests, their setup and its
             // floor. With no setup standing, nobody can open a new request for them. A setup made
@@ -602,6 +607,7 @@ impl Storage {
             OR EXISTS(SELECT 1 FROM player_progress WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM fleet_ledger WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM reach_settings WHERE public_key = ?1)
+            OR EXISTS(SELECT 1 FROM server_books WHERE author_key = ?1)
             OR EXISTS(SELECT 1 FROM key_cards WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM media_items WHERE uploader_key = ?1)
             OR EXISTS(SELECT 1 FROM media_licence_log WHERE set_by = ?1)

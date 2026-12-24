@@ -377,10 +377,8 @@ test("D. the Upload button wears the nav bar's RGB border when it would upload a
   assert.ok(btnAnim, "files.css animates .files-btn-rgb");
   assert.equal(btnAnim[1].trim(), navAnim[1].trim(), "the nav bar's own animation");
   assert.ok(/@keyframes channeling\b/.test(shell), "whose keyframes the shell gives every page");
-  assert.ok(/@media \(prefers-reduced-motion: reduce\) \{\s*\.files-btn-rgb \{\s*animation: none;/.test(css), "the system's reduced motion stops it");
-  assert.ok(/\[data-reduced-motion\] \* \{ animation: none !important;/.test(theme), "and so does the site's own setting, as for the nav");
-  assert.ok(/@media \(prefers-reduced-motion: reduce\) \{\s*\.files-btn-rgb \{[^}]*outline: 2px solid var\(--accent\)/.test(css) &&
-    /\[data-reduced-motion\] \.files-btn-rgb \{[^}]*outline: 2px solid var\(--accent\)/.test(css), "still, a ring in the accent colour, as the desktop holds one");
+  assert.ok(/\[data-reduced-motion\] \* \{ animation: none !important;/.test(theme), "Reduce Motion stops it, as it does the nav (the device's own setting while nothing is chosen: shell.js)");
+  assert.ok(/\[data-reduced-motion\] \.files-btn-rgb \{[^}]*outline: 2px solid var\(--accent\)/.test(css), "still, a ring in the accent colour, as the desktop holds one");
 });
 
 // ── E. The upload window ─────────────────────────────────────────────────

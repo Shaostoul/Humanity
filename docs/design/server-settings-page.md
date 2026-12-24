@@ -5,12 +5,12 @@ page dates from the role-tiered rebuild of 2026-05-08 (Channels and Reports merg
 its pieces carry their own dates: System health v0.720, Backups v0.938, Reports 2026-10-09, member
 erase 2026-10-10, role upload limits 2026-10-11, the admin console on the server's action registry
 (Every admin action, Alert channels, Federation, Continuous backup) 2026-10-22, Held copies and the
-owner 2026-11-20, Gameplay rules 2026-11-21, Funding figures 2026-11-22, Flood defense 2026-11-27,
+owner 2026-11-20, Gameplay rules 2026-11-21, The server's books 2026-12-22, Flood defense 2026-11-27,
 Who runs this server 2026-11-30. Planned and not built: the relay to system bridge (restart,
 fail2ban, secrets), listed in [in-app-ops.md](in-app-ops.md).
 **Code:** `src/gui/pages/server_settings.rs` (164 KB) and `src/gui/pages/server_settings/` (14
 files), plus sections drawn from `src/gui/pages/game_admin.rs`, `gameplay_rules_admin.rs`,
-`world_clock_admin.rs`, `fleet_ledger.rs`, `funding_admin.rs`; the website's
+`world_clock_admin.rs`, `fleet_ledger.rs`; the website's
 `web/pages/server-settings.html` with `server-settings-app.js`, `server-settings-console.js`, `backups-admin.js`
 (its Admin map is on Ops, `ops-app.js`). **Data:** `data/admin/ops_registry.json` (the Admin map),
 `data/admin/actions.json` (the server's action registry, read by the relay). **Related:**
@@ -97,7 +97,7 @@ alone gets Legal hold, Destroy now, Export and Restore.
 | Server maintenance | The maintenance commands as buttons | slash commands |
 | Federation | Peer servers: add, trust, pause, resume, re-check, remove; which channels travel | `server_settings/federation.rs` |
 | Game world | Game bans (which never touch chat: the operator, 2026-06-16, "Bans for characters shouldn't ban users from chat"), plot release, the shared world clock, the fleet ledger, gameplay rules | `pages/game_admin.rs` and the files it calls |
-| Funding figures | What donations bring in against what the project costs | `pages/funding_admin.rs` |
+| The server's books | What running the server costs, what comes in and every payment, as its owner writes them, sees them as others will, and publishes them ([money-page.md](money-page.md)). The owner only: an admin reads one line saying so | `server_settings/books.rs`; web `server-settings-books.js` |
 | Every admin action, and the log | Drawn wholly from the server's own registry: every action an admin or moderator can take, grouped, with the role it needs, its danger and a form for its inputs | `server_settings/all_actions.rs` |
 | Admin map | Every server-owner action grouped by where it is done (the groups Server config file and VPS shell are done on the server machine itself; the others never need a terminal) | `draw_admin_map`, from `data/admin/ops_registry.json` |
 
@@ -222,7 +222,8 @@ the action registry (its "Build order").
 - `src/gui/pages/server_settings/reports.rs`, `held.rs`, `owner.rs`, `operator.rs`: moderation,
   held copies, ownership, who runs it.
 - `src/gui/pages/server_settings/admin_erase.rs`, `role_limits.rs`: member erase, upload limits.
-- `src/gui/pages/game_admin.rs`, `funding_admin.rs`: the game and funding parts.
+- `src/gui/pages/game_admin.rs`: the game parts.
+- `src/gui/pages/server_settings/books.rs`: the server's books; `web/pages/server-settings-books.js` on the website.
 - `src/gui/ops_registry.rs`, `data/admin/ops_registry.json`: the Admin map.
 - `src/relay/admin/`, `data/admin/actions.json`: the registry on the server.
 - `web/pages/server-settings.html`, `server-settings-app.js`, `server-settings-console.js`, `backups-admin.js`:

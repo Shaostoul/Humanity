@@ -90,6 +90,8 @@ rm -f "$DST/data/resources.json" "$DST/data/resources/catalog.json" "$DST/data/t
 rm -f "$DST/pages/ops-admin-map.js"
 # The Wallet page loads /shared/qrcode.js itself since 2026-12-22 (BUG-636).
 rm -f "$DST/pages/wallet-qrcode-loader.js"
+# The monthly funding figures became a server's books (2026-12-22, docs/design/money-page.md).
+rm -f "$DST/pages/donate-figures.js" "$DST/chat/chat-funding-admin.js"
 
 # Standalone pages: HTML flattened to the root (the site's URLs are
 # /profile.html style), their JS under pages/.

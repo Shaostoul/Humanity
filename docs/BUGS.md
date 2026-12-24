@@ -11256,13 +11256,12 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   Verified, may not stream live video". Both start on, for a new role too, so nothing changes until an admin turns one off.
 - **The two live servers**: off was the old default and did nothing, so an "off" a server holds from before is no choice of
   its owner's, and would have ended Go Live for everyone the day this went out (what the two hold was not read: their
-  backups are sealed). The first start with this code makes the two columns again with the new default, on. It tells an old column from a new one
-  by the default in the table's own definition, so it happens once, and an off saved later stays. That step in
-  `src/relay/storage/mod.rs` is to be taken out once both servers have started with it (public.guide does so with the first
-  release that carries it), so no upgrade code stays behind.
+  backups are sealed). The first start with this code made the two columns again with the new default, on. Both servers have
+  started with it (united-humanity.us on the day it landed, public.guide with v0.1598.0), so that step was taken out again
+  the same day: no upgrade code stays behind.
 - **Held by**: `who_may_not_go_live_is_told_why_and_is_taken_off_the_air` and
   `both_streaming_settings_start_on_and_an_off_saved_since_stays` (`src/relay/live_access_tests.rs`), over real sockets
-  and on a copy of an older server's database, each seen red without its part.
+  and on a new server's database, each seen red without its part.
 - **Not covered**: someone whose stream is ended by a switch reads "stream dropped" in the Studio; the reason comes when
   they press Go Live again. A person whose role was deleted may not go live until they are given one that exists.
 
@@ -11360,3 +11359,97 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   that number, so at 2 it was taken away twice. Strips and beams had the upper end already.
 - **Fix**: stronger gives more light, never more than all of what is behind it hidden (`Instance::of`, `src/renderer/effect_shapes.rs`).
 - **Held by**: `renderer::effect_shapes::tests::a_strong_surface_never_hides_more_than_all`.
+
+## BUG-711: a text size chosen on the website was gone at the next page (FIXED 2026-12-23, found 2026-12-23)
+
+- **What a person met**: the Font Size slider in the website's Settings grew the words at once, and the next page opened, or
+  Settings itself again, was back at 16 pixels, with the slider still saying the size chosen.
+- **Cause**: two scripts wrote the same thing. `web/shared/accessibility.js` loads after `web/shared/settings.js` and put the
+  page's size to its own font scale, always 100%, which no control anywhere set. And seven pages (the bug reports, How to, the
+  laws, the proposals, the recovery page, Settings and Watch) never loaded `settings.js`, which puts every choice on a page, so
+  there an accent colour or square corners were not shown either.
+- **Fix**: the font scale is gone; `settings.js` alone sets the size, and only when a person chose one, so a browser set to larger
+  text keeps it. Every page with the menu loads it.
+- **Held by**: `scripts/tests/text-size-and-motion-web.test.js` (22 pixels chosen, another page opened, Settings opened again;
+  "every page with the menu shows the look a person chose"). Seen red: 16 pixels, and the seven pages.
+
+## BUG-712: a device set to reduce motion was not followed by the website (FIXED 2026-12-23, found 2026-12-23)
+
+- **What a person met**: Windows, a phone or a browser set to show less movement, and the website moved all the same until Reduce
+  Motion was found and turned on by hand.
+- **Cause**: opening the first page kept "no" as if the person had chosen it, one line before the script looked at whether nothing
+  was chosen yet.
+- **The other half**: ten pages and scripts asked the device themselves, so on a device set to less movement a person who turned
+  Reduce Motion off here still found some things standing still. A browser that opened the site before this day keeps the "no" it
+  was given then, until Reduce Motion is changed.
+- **Fix**: one attribute, `data-reduced-motion` on `<html>`, set by `web/shared/shell.js` before the first picture and kept by
+  `web/shared/accessibility.js`: the person's choice, or the device's own setting while nothing is chosen. Nothing else asks the
+  device.
+- **Held by**: `scripts/tests/text-size-and-motion-web.test.js` ("a device set to reduce motion is followed until the person
+  chooses", "one attribute says what may move"). Seen red.
+
+## BUG-713: "Check now" at the wrong moment started a second download, or forgot an update already in place (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by the bug lane, asked why a test of the updater
+  (`the_desktops_download_by_itself_is_tried_again_only_when_the_connection_stopped_it`) failed once on a busy machine. That
+  was the test's own doing: it started a real download, refused at once in a test, and then said how the download ended on
+  the same way back. When the real end came first, the updater rightly took the test's for old news. The test now has no
+  download behind it. In the app each download has one end, so nobody's download hung on that.
+- **What a person met**: in Settings > Updates, two things. Check now, then Install on a version while it was still looking:
+  the check's answer took the place of the download under way, and with "Install by itself" on, the newest version
+  started downloading as well, for the same version into the same file (what that could do: BUG-715). And Check now while an
+  update was in place and only waited for a restart: the app forgot that it waited and downloaded it again. On a phone with no
+  network, Check now took the Install button of a finished download away until a later check worked.
+- **The timed check** (asked by the orchestrator) could do none of it with nobody pressing anything: it asks only while nothing
+  is offered, downloading, waiting or stopped. It could stand in for Check now, when Install on a version in Settings was
+  pressed in the seconds it was asking; and with an update in place, it downloaded that again after a version was chosen that
+  has no program for this computer. **Check now with a download half done** does nothing, and what has arrived is kept.
+- **Fix**: a check's answer leaves a download under way alone and only brings the list and the holds up to date. A desktop
+  remembers the version it put in place (`src/updater.rs` `in_place`), and every check finds it waiting again, as a phone finds
+  its finished download, also when the check failed.
+- **Held by**: `a_check_that_answers_during_a_download_leaves_it_alone`, `a_check_leaves_an_update_in_place_as_it_is`,
+  `the_timed_check_never_disturbs_a_version_on_its_way` and `check_now_keeps_a_download_half_done`
+  (`src/updater/desktop_tests.rs`), and `a_failed_check_leaves_what_waits_for_install` (`src/updater/update_apk_tests.rs`),
+  each seen red with its part left out.
+
+## BUG-714: a second update in one run could not be put in place on Windows (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by the bug lane, reading what a second download does after BUG-713; tried on Windows with a running program.
+- **What a person met**: with an update in place and waiting for a restart, another version chosen in Settings > Updates
+  downloaded whole (about 180 MB) and then said that "it could not be put in place of this one, so nothing changed". The one
+  that waited was still there, but the files fetched for it had been dropped, so it started without its new data. On Linux
+  and a Mac the second went in, and the program to go back to if a version is held back was gone, replaced by one that had
+  never started.
+- **Cause**: a swap keeps the program it replaces as `HumanityOS.exe.old`. In a run's second swap that file is the program
+  running, and Windows lets nobody overwrite one.
+- **Fix**: a second swap in one run replaces only the update that waits (`src/updater.rs` `apply_update`, `in_place`). The
+  program running stays kept beside it.
+- **Held by**: `a_second_update_in_one_run_replaces_the_one_that_waits` (`src/updater/desktop_tests.rs`), seen red on
+  Windows and on Linux with every swap taken for a run's first.
+- **Not covered**: a second version whose download fails on the way still leaves the first without its new data files, until
+  the next update brings them.
+
+## BUG-715: two downloads at once could put a damaged program, or the wrong version, in place (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by the bug lane, asking what BUG-713's second download could do to the first.
+- **What a person could meet**: after BUG-713's presses (Check now, then Install on a version while it was still looking), two
+  downloads wrote the same version into one file. Each was sent the right bytes and found its own check right, while the file
+  held some of them twice. The one that ended first put that file in place of the program, and the next start would have run
+  it. Two different versions at once could cross as well: each was moved to one shared name before it went in, so the app could
+  say one version was in place while it was the other. Nobody is known to have met either. Nothing but the project's own signed
+  bytes was in any of it.
+- **Cause**: the program was checked by its bytes as they arrived, never by the file they were written to, and nothing kept
+  two downloads apart.
+- **Fix**, so that no order of presses matters:
+  - **The finished file is what is checked.** Once its last byte is in and it is closed, it is read back whole and its hash
+    and size are compared with the signed record (`src/updater/fetch.rs` `hash_and_size`): a fresh download, one carried on, a
+    version picked by hand, the data files and the phone's downloads alike. On a computer it is read once more as the last
+    thing before it goes in (`src/updater.rs` `is_file_of`). One that does not match is deleted and fetched again at the next try.
+  - **One download at a time**, held by the system's own file lock beside the program (`fetch::turn`), another copy of the app
+    included. The next waits, and finds the same version in place already when that is what the one before it did.
+  - **Each version has a file of its own** all the way: the shared name is gone.
+- **Held by**: `two_downloads_of_one_version_take_turns`, `two_versions_at_once_each_go_in_as_themselves` and
+  `a_finished_file_that_changed_never_goes_in` (`src/updater/desktop_tests.rs`), and `the_hash_is_the_finished_files_own`
+  (`src/updater/fetch_tests.rs`): real downloads from a server on this computer, each seen red with its part left out.
+- **Not covered**: a drive whose file system has no locks, and the phone, which takes no turns by a lock. There the app's own one
+  at a time stands alone (BUG-713), and the finished file is still checked; Android checks it once more.

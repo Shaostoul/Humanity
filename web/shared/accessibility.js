@@ -1,9 +1,10 @@
 /**
  * HumanityOS Accessibility (a11y) Module
  *
- * Provides high-contrast mode, reduced motion, font scaling,
- * and colorblind mode filters. Persists preferences in localStorage
- * and auto-applies on page load.
+ * Provides high-contrast mode, reduced motion and colorblind mode filters.
+ * Persists preferences in localStorage and auto-applies on page load. The text
+ * size is shared/settings.js's alone: until 2026-12-23 a font scale here, which
+ * no control set, put every page back to 100% after the chosen size was applied.
  */
 (function () {
   'use strict';
@@ -11,7 +12,6 @@
   var KEYS = {
     highContrast: 'a11y_high_contrast',
     reducedMotion: 'a11y_reduced_motion',
-    fontScale: 'a11y_font_scale',
     colorblindMode: 'a11y_colorblind_mode'
   };
 
@@ -19,15 +19,13 @@
     return localStorage.getItem(key) === 'true';
   }
 
-  function getFloat(key, fb) {
-    var v = localStorage.getItem(key);
-    if (v == null) return fb;
-    var n = parseFloat(v);
-    return isNaN(n) ? fb : n;
-  }
-
   function getString(key, fb) {
     return localStorage.getItem(key) || fb;
+  }
+
+  /** Whether the device itself is set to reduce motion. */
+  function deviceReducesMotion() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
 
   /**
@@ -100,34 +98,20 @@
      * @param {boolean} on
      */
     setReducedMotion: function (on) {
-      on = !!on;
-      localStorage.setItem(KEYS.reducedMotion, String(on));
-      if (on) {
-        document.body.setAttribute('data-reduced-motion', '');
-      } else {
-        document.body.removeAttribute('data-reduced-motion');
-      }
+      localStorage.setItem(KEYS.reducedMotion, String(!!on));
+      this.showReducedMotion();
     },
 
-    /** @returns {boolean} */
+    /** The person's choice, or the device's own while none is made. @returns {boolean} */
     getReducedMotion: function () {
-      return getBool(KEYS.reducedMotion);
+      return localStorage.getItem(KEYS.reducedMotion) === null ? deviceReducesMotion() : getBool(KEYS.reducedMotion);
     },
 
-    /**
-     * Set font scale factor (0.8 to 1.5).
-     * @param {number} factor
-     */
-    setFontScale: function (factor) {
-      factor = Math.max(0.8, Math.min(1.5, Number(factor) || 1));
-      localStorage.setItem(KEYS.fontScale, String(factor));
-      document.documentElement.style.setProperty('--a11y-font-scale', String(factor));
-      document.documentElement.style.fontSize = (factor * 100) + '%';
-    },
-
-    /** @returns {number} */
-    getFontScale: function () {
-      return getFloat(KEYS.fontScale, 1);
+    /** Put it on the page, keeping nothing: data-reduced-motion on <html>, the one thing every page and
+     *  script goes by (theme.css stills all of it). shell.js sets it before the first picture. */
+    showReducedMotion: function () {
+      if (this.getReducedMotion()) document.documentElement.setAttribute('data-reduced-motion', '');
+      else document.documentElement.removeAttribute('data-reduced-motion');
     },
 
     /**
@@ -163,15 +147,10 @@
      */
     apply: function () {
       this.setHighContrast(this.getHighContrast());
-      this.setReducedMotion(this.getReducedMotion());
-      this.setFontScale(this.getFontScale());
+      // Shown and not kept: keeping "false" on the first visit was read as the person's choice, so a
+      // device set to reduce motion was never followed (2026-12-23).
+      this.showReducedMotion();
       this.setColorblindMode(this.getColorblindMode());
-
-      // Respect OS prefers-reduced-motion on first visit
-      if (localStorage.getItem(KEYS.reducedMotion) == null) {
-        var mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-        if (mq.matches) this.setReducedMotion(true);
-      }
     }
   };
 

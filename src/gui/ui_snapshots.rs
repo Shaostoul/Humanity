@@ -5756,17 +5756,66 @@ fn snapshot_donate() {
             crate::gui::DonateAddress { network: "Solana (SOL)".into(), addr_type: "address".into(), value: "So1anaExampleAddress1111111111111111111111".into(), label: "Send SOL or SPL tokens".into() },
             crate::gui::DonateAddress { network: "Bitcoin (BTC)".into(), addr_type: "address".into(), value: "bc1qexamplebitcoinaddress00000000000000".into(), label: "Send BTC".into() },
         ];
-        // The server's published monthly figures (2026-11-22): example numbers, to show the card.
-        use crate::relay::storage::funding_figures::{FundingChannel, FundingCost, FundingFigures};
-        state.governance.donate_figures = FundingFigures {
-            channels: vec![
-                FundingChannel { name: "Patreon".into(), link: "https://www.patreon.com/example".into(), monthly_usd: 20.0, as_of: "2026-11-22".into() },
-                FundingChannel { name: "GitHub Sponsors".into(), link: "https://github.com/sponsors/example".into(), monthly_usd: 0.0, as_of: "2026-11-22".into() },
-            ],
-            costs: vec![FundingCost { name: "Servers and domain names".into(), monthly_usd: 41.0, as_of: "2026-11-22".into() }],
-        };
         crate::gui::pages::donate::draw(ctx, theme, state);
     });
+}
+
+/// The Donate page's Money part (2026-12-22, pages/money.rs) and its editor, with the invented books of
+/// scripts/tests/fixtures/server-books-v1.json: the closed bars, one bar opened to its payments with a
+/// corrected line and one with two kinds of income, the same at a phone's width, and the owner's editor with
+/// a payment that is due.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_money() {
+    use crate::gui::pages::money::{self, bar_key, Step};
+    use humanity_protocol::server_books::Way;
+    let page = |open: bool| {
+        move |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
+            money::tests::show_sample(state);
+            if open {
+                state.governance.books.view.set(&bar_key("running", Way::Out, "Sample Hosting"), Step::Payments);
+                state.governance.books.view.set(&bar_key("running", Way::Out, "Sample Names"), Step::Coming);
+                state.governance.books.view.set(&bar_key("prints", Way::In, "Sample Gallery"), Step::Payments);
+                state.governance.books.view.set("coin/promotions/", Step::Payments);
+            }
+            crate::gui::pages::donate::draw(ctx, theme, state);
+        }
+    };
+    // Tall enough for the coin's part, which is the last on the page, with its paid promotions open.
+    render_page_png("money_closed", 1280, 3000, page(false));
+    render_page_png("money_open", 1280, 4700, page(true));
+    render_page_png("money_open_phone", 412, 5700, page(true));
+    let editor = |preview: bool| {
+        move |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
+            crate::gui::pages::server_settings::books::tests::owner_with_sample(state);
+            state.servers.admin_console.books.preview = preview;
+            ctx.root_ui(|root| {
+                egui::CentralPanel::default().show(root, |ui| {
+                    egui::ScrollArea::vertical().show(ui, |ui| crate::gui::pages::server_settings::books::draw(ui, theme, state, "owner"))
+                })
+            });
+        }
+    };
+    render_page_png("money_editor", 1100, 1500, editor(false));
+    render_page_png("money_editor_phone", 412, 2800, editor(false));
+    // Regular income being written down, a commission; and a paid promotion, in the coin's book.
+    use crate::gui::pages::server_settings::books::{tests::owner_with_sample, Form};
+    use humanity_protocol::server_books::{Entry, Item};
+    let writing = |book: &'static str, form: Form| {
+        move |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
+            owner_with_sample(state);
+            let ed = &mut state.servers.admin_console.books;
+            ed.picked = book.into();
+            if ed.form.is_none() {
+                ed.form = Some(form.clone());
+            }
+            editor(false)(ctx, theme, state);
+        }
+    };
+    let income = Item { book: "running".into(), in_or_out: Way::In, kind: "commission".into(), currency: "USD".into(), ..Default::default() };
+    render_page_png("money_editor_income", 1100, 1700, writing("running", Form::Item(income)));
+    let promotion = Entry { book: "coin".into(), date: "2026-12-20".into(), promotion: true, ..Default::default() };
+    render_page_png("money_editor_promotion", 1100, 1700, writing("coin", Form::Entry(promotion, false)));
 }
 
 /// The Dev tab (2026-10-20, replaced the Platform tab): the side list of the five developer
@@ -7404,6 +7453,37 @@ fn snapshot_library_things_phone_entry() {
 // snapshot_governance is a hand-written test above (needs injected proposal
 // state to show the real feed; the bare macro version rendered an empty page).
 page_snapshot!(snapshot_wallet, "wallet", wallet, 1280, 900);
+
+/// The Wallet's coin checker with a whole report of it below, on a wide window and on a phone, each as
+/// tall as the report is long: the report kept for the tests (tests/fixtures/coins/reports/).
+fn wallet_coin(name: &str, px: (u32, u32), phone: bool, report: &str) {
+    let frame = |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
+        let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("tests/fixtures/coins/reports").join(report);
+        let report: humanity_protocol::coin_facts::Report = serde_json::from_str(&std::fs::read_to_string(path).expect("the kept report")).expect("it parses");
+        state.market.coin_check.address = report.address.clone();
+        state.market.coin_check.told = Some(Ok(report));
+        crate::gui::pages::coin_check::open(ctx, state); // told already, so nobody is asked
+        crate::gui::pages::wallet::draw(ctx, theme, state);
+    };
+    if phone {
+        render_page_png_covered(name, px.0, px.1, 200.0, PHONE_BARS, frame);
+    } else {
+        render_page_png(name, px.0, px.1, frame);
+    }
+}
+
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_wallet_coin() {
+    wallet_coin("wallet_coin", (1280, 2500), false, "pump-fee-to-github.json");
+    wallet_coin("wallet_coin_rules", (1280, 2700), false, "dollar-newer.json");
+}
+
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_wallet_coin_phone() {
+    wallet_coin("wallet_coin_phone", (PHONE_UPRIGHT.0, 8000), true, "pump-fee-to-github.json");
+}
 /// The Avatar page opened at its Quests section (the Quests page folded into Play, 2026-12-19), in a
 /// window with room for three columns: You, Your home and the quests side by side, Crafting under
 /// You, the quests' column scrolled to them.

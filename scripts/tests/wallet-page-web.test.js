@@ -30,7 +30,7 @@ async function open(server, kept, more) {
   const el = (id) => els[id] || (els[id] = {
     id, value: '', textContent: '', innerHTML: '', title: '', disabled: false, className: '', style: { display: '' }, dataset: {},
     classList: { on: new Set(), add(c) { this.on.add(c); }, remove(c) { this.on.delete(c); }, toggle() {}, contains(c) { return this.on.has(c); } },
-    replaceChildren() {}, appendChild() {}, scrollIntoView() {}, querySelector: (q) => el(id + ' ' + q),
+    addEventListener() {}, replaceChildren() {}, appendChild() {}, scrollIntoView() {}, querySelector: (q) => el(id + ' ' + q),
   });
   let start;
   const window = Object.assign({
