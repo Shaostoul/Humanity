@@ -767,9 +767,10 @@ shed. The same water goes round; what evaporates comes back with the ring's cond
 (`data/effects_when.ron`), so its cost for a frame and its still picture for Reduce motion are said with it.
 A drawn drop is never networked: each computer throws its own.
 
-**Which way is spinward.** Taken as z up on the first ring, the way the columns are counted from Main Street,
-and the other way on the second, whose basin is then turned round. No file says it yet; it belongs beside the pair
-in the ship's data, where dropped things and the sky outside can read it too.
+**Which way is spinward.** Toward higher z on the first ring, and the other way on the second, whose basin is
+then turned round (agreed with the ship's lane, 2026-12-24). The sign goes beside the pair in the ship's data, with
+the rate worked out from the floor's radius, and everything that falls or turns reads it there. The table above is
+for 95.9 s a turn; with 64 cross paths it is 96.7 s, and the leans change by at most 2 cm.
 
 ## 12. The ways around the ship
 
