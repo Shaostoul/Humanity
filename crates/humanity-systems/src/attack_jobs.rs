@@ -23,6 +23,7 @@ use serde::{Deserialize, Serialize};
 use crate::attack_guns::Guns;
 use crate::attack_news::News;
 use crate::attack_gifts::{self, Gifts};
+use crate::attack_held::OPEN_S;
 use crate::attack_scares::{self, Scares};
 use crate::attacks::{Attack, AttackGround, Attacks, Sound, Stage, Way, Ways, Who};
 use crate::{attack_guns, notices, words};
@@ -39,10 +40,11 @@ const HEARD_EVERY_S: f32 = 1.1;
 /// before they are gone, metres, so nobody vanishes in front of anybody.
 const RESTS_S: f32 = 60.0;
 const UNSEEN_M: f32 = 25.0;
-/// How near the inside of a door, one of the hurt, or a gun's cabinet somebody has to stand to work there, metres.
+/// How near the inside of a door, one of the hurt, a gun's cabinet or a nest somebody has to stand to work there, metres.
 const DOOR_M: f32 = 2.2;
 const PATIENT_M: f32 = 1.9;
 const CABINET_M: f32 = 1.6;
+const NEST_M: f32 = 2.0;
 /// How far past the middle of a door is still in its doorway, and so inside, metres.
 const DOORWAY_M: f32 = 0.3;
 
@@ -107,6 +109,9 @@ pub struct Job {
     /// Does it put a plate on the torn frame?
     #[serde(default)]
     pub plate: bool,
+    /// Is nothing of the nest left to see once it is done?
+    #[serde(default)]
+    pub clears: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -114,6 +119,10 @@ pub struct Job {
 pub enum Does {
     Brace { adds: f32, most: u32 },
     Mend(Fighting),
+    /// A step of cleaning a nest away.
+    Clean(Fighting),
+    /// Open a door of a section that is theirs, for a moment.
+    LetIn,
     /// A step of treating somebody hurt in one of these ways.
     Treat(Fighting, Vec<String>),
     /// Switch a guard gun on, for as long as the attack lasts.
@@ -155,6 +164,9 @@ impl Jobs {
             if all.mending(mode).next().is_none() {
                 return Err(format!("no job mends a door in {mode:?}"));
             }
+            if !all.cleaning(mode).any(|j| j.clears) {
+                return Err(format!("no job clears a nest away in {mode:?}"));
+            }
             if let Some(h) = all.hurts.iter().find(|h| all.treating(&h.id, mode).next().is_none()) {
                 return Err(format!("no job treats {} in {mode:?}", h.id));
             }
@@ -176,6 +188,11 @@ impl Jobs {
     /// The steps of mending a door, in order.
     pub fn mending(&self, mode: Fighting) -> impl Iterator<Item = &Job> {
         self.jobs.iter().filter(move |j| j.does == Does::Mend(mode))
+    }
+
+    /// The steps of cleaning a nest away, in order.
+    pub fn cleaning(&self, mode: Fighting) -> impl Iterator<Item = &Job> {
+        self.jobs.iter().filter(move |j| j.does == Does::Clean(mode))
     }
 
     /// The jobs at a guard gun's cabinet that do `does`, in order.
@@ -240,6 +257,10 @@ pub enum Target {
     Scare(String),
     /// At the mark for what can be put out for them, by its id (data/attacks/gifts.ron), until they are in.
     Gift(String),
+    /// At a nest: the way in it is behind, and which of its section's it is.
+    Nest(String, usize),
+    /// At a door of a section that is theirs: the way in, and which of the section's doors.
+    Kept(String, usize),
 }
 
 /// The work somebody is at.
@@ -279,8 +300,11 @@ pub fn near(a: &Attacks, data: &DataStore, ways: &Ways, ground: &AttackGround, t
         }),
         Target::Hurt(name) => a.hurt.iter().find(|h| h.name == *name).is_some_and(|h| by(seat_of(ground, ways, h), PATIENT_M)),
         Target::Gun(id) => data.get::<Guns>(attack_guns::KEY).and_then(|g| g.get(id)).is_some_and(|g| by(ways.get(&g.way).and_then(|w| ground.at(w, g.stand)), CABINET_M)),
-        Target::Scare(id) => data.get::<Scares>(attack_scares::KEY).and_then(|s| s.get(id)).is_some_and(|s| by(ways.get(&s.way).and_then(|w| ground.at(w, s.stand)), CABINET_M)),
+        Target::Scare(id) => data.get::<Scares>(attack_scares::KEY).zip(a.now.as_ref()).and_then(|(s, now)| s.here(now, id)).is_some_and(|s| by(ways.get(&s.way).and_then(|w| ground.at(w, s.stand)), CABINET_M)),
         Target::Gift(id) => data.get::<Gifts>(attack_gifts::KEY).and_then(|g| g.get(id)).is_some_and(|g| by(ways.get(&g.way).and_then(|w| ground.at(w, g.at)), CABINET_M)),
+        Target::Nest(way, spot) => by(ways.get(way).and_then(|w| ground.at(w, *w.section.as_ref()?.nests.get(*spot)?)), NEST_M),
+        // From either side of it.
+        Target::Kept(way, i) => by(ways.get(way).and_then(|w| ground.at(w, *w.section.as_ref()?.doors.get(*i)?)), DOOR_M),
     }
 }
 
@@ -297,7 +321,8 @@ pub fn offer<'a>(a: &Attacks, who: Who, jobs: &'a Jobs, ways: &Ways, target: &Ta
 fn there<'a>(a: &Attacks, who: Who, jobs: &'a Jobs, ways: &Ways, target: &Target, mode: Fighting) -> Option<&'a Job> {
     match target {
         Target::Door(_) | Target::Gun(_) | Target::Scare(_) | Target::Gift(_) if a.part(who).out_s > 0.0 => None,
-        Target::Gun(id) => match a.now.as_ref()?.guns.get(id) {
+        // Nobody is left in the yard for it once they have the section.
+        Target::Gun(id) => match a.now.as_ref().filter(|n| !n.lost)?.guns.get(id) {
             None => jobs.at_a_gun(Does::SwitchOn).next(),
             Some(g) if mode == Fighting::Realistic && g.jammed => next(jobs.at_a_gun(Does::Clear), g.steps),
             Some(g) if mode == Fighting::Realistic && g.low => jobs.at_a_gun(Does::Load).next(),
@@ -312,13 +337,21 @@ fn there<'a>(a: &Attacks, who: Who, jobs: &'a Jobs, ways: &Ways, target: &Target
             let coming = match now.stage {
                 Stage::Warning => now.count,
                 Stage::Approach | Stage::Breach => a.about() as u32,
-                Stage::Inside | Stage::Retreat => 0,
+                Stage::Inside | Stage::Held | Stage::Retreat => 0,
             };
             // One for each of them, and no more.
             let room = now.gifts.get(id).copied().unwrap_or(0) < coming;
             jobs.jobs.iter().find(|j| room && matches!(&j.does, Does::Give(g) if g == id))
         }
         Target::Door(way) => at_the_door(a, jobs, ways.get(way)?, mode),
+        Target::Nest(way, spot) => {
+            let n = a.nests.iter().find(|n| n.way == *way && n.spot == *spot && !a.is_lost(way))?;
+            next(jobs.cleaning(mode), n.steps)
+        }
+        Target::Kept(way, i) => {
+            let shut = a.now.as_ref().is_some_and(|n| n.lost && n.way == *way && !n.open.contains_key(i));
+            jobs.jobs.iter().find(|j| shut && j.does == Does::LetIn)
+        }
         Target::Hurt(name) => {
             let h = a.hurt.iter().find(|h| h.name == *name && h.well_s.is_none())?;
             next(jobs.treating(&h.hurt, mode), h.steps)
@@ -337,6 +370,17 @@ fn at_the_door<'a>(a: &Attacks, jobs: &'a Jobs, way: &Way, mode: Fighting) -> Op
     }
     // Room for half a brace at least, so one that is worn can be renewed and a sound one is not.
     jobs.jobs.iter().find(|j| matches!(j.does, Does::Brace { adds, most } if now.braced + adds * 0.5 <= adds * most as f32))
+}
+
+/// `n` more braces hold the door of `now`, as far as there is room for them.
+pub(crate) fn brace(now: &mut Attack, jobs: &Jobs, n: u32) {
+    let one = jobs.jobs.iter().find_map(|j| match j.does {
+        Does::Brace { adds, most } => Some((adds, most)),
+        _ => None,
+    });
+    if let Some((adds, most)) = one {
+        now.braced = (now.braced + adds * n as f32).min(adds * most as f32).max(now.braced);
+    }
 }
 
 /// How many braces hold the door in the attack `now`, the last of them perhaps worn.
@@ -371,11 +415,23 @@ pub fn stop(a: &mut Attacks, who: Who) {
     }
 }
 
-/// The door gave: up to `count` of the crew who were at it are hurt, and taken to the way's seats;
-/// in a drill they act it. `roll` draws a number below the one it is given.
-pub(crate) fn hurt_some(a: &mut Attacks, way: &Way, count: u32, ways: &[String], acting: bool, data: &DataStore, mut roll: impl FnMut(usize) -> usize) {
-    let (Some(jobs), Some(crew)) = (data.get::<Jobs>(KEY), data.get::<Vec<String>>(CREW_KEY)) else { return };
-    let mut crew: Vec<&String> = crew.iter().filter(|n| !a.hurt.iter().any(|h| h.name == **n)).collect();
+/// Which of the crew are hurt: so many of them, or this one.
+pub(crate) enum Hurts<'a> {
+    Some(u32),
+    One(&'a str),
+}
+
+/// `who` of the crew at the door are hurt, and taken to the way's seats, as many as are free. Is there one more at least? In a
+/// drill they act it. `roll` draws a number below the one it is given.
+pub(crate) fn hurt_some(a: &mut Attacks, way: &Way, who: Hurts, ways: &[String], acting: bool, data: &DataStore, mut roll: impl FnMut(usize) -> usize) -> bool {
+    let (Some(jobs), Some(crew)) = (data.get::<Jobs>(KEY), data.get::<Vec<String>>(CREW_KEY)) else { return false };
+    // Those on watch are hurt in their own fight, if they are.
+    let (count, one) = match who {
+        Hurts::Some(n) => (n, None),
+        Hurts::One(name) => (1, Some(name)),
+    };
+    let may = |n: &str| one.map_or_else(|| !a.watch.iter().any(|g| g.name == n), |name| name == n) && !a.hurt.iter().any(|h| h.name == n);
+    let mut crew: Vec<&String> = crew.iter().filter(|n| may(n)).collect();
     let mut seats: Vec<usize> = (0..way.seats.len()).filter(|s| !a.hurt.iter().any(|h| h.way == way.id && h.seat == *s)).collect();
     // In the ways their kind hurts, or in any.
     let mut hurts: Vec<&str> = jobs.hurts.iter().map(|h| h.id.as_str()).filter(|h| ways.iter().any(|w| w == h)).collect();
@@ -383,7 +439,7 @@ pub(crate) fn hurt_some(a: &mut Attacks, way: &Way, count: u32, ways: &[String],
         hurts = jobs.hurts.iter().map(|h| h.id.as_str()).collect();
     }
     if hurts.is_empty() {
-        return;
+        return false;
     }
     let mut new: Vec<Hurt> = Vec::new();
     for _ in 0..count.min(jobs.hurt_most) {
@@ -395,7 +451,7 @@ pub(crate) fn hurt_some(a: &mut Attacks, way: &Way, count: u32, ways: &[String],
         new.push(Hurt { name, hurt, way: way.id.clone(), seat: seats.remove(0), steps: 0, medic_in_s: 0.0, well_s: None, acting });
     }
     if new.is_empty() {
-        return;
+        return false;
     }
     // The medics take the worst first, and then one after another.
     new.sort_by_key(|h| std::cmp::Reverse(worst(jobs, &h.hurt)));
@@ -405,6 +461,7 @@ pub(crate) fn hurt_some(a: &mut Attacks, way: &Way, count: u32, ways: &[String],
     }
     a.news.push((None, News::Hurt { way: way.id.clone(), who: new.iter().map(|h| (h.name.clone(), h.hurt.clone())).collect(), acting }));
     a.hurt.extend(new);
+    true
 }
 
 fn worst(jobs: &Jobs, hurt: &str) -> u32 {
@@ -454,7 +511,7 @@ fn go_on<'a>(a: &mut Attacks, who: Who, w: &mut Work, jobs: &'a Jobs, ways: &Way
         w.heard_in_s = HEARD_EVERY_S;
         // A gun's cabinet is by the door it keeps, and so is a switch.
         let way = match &w.at {
-            Target::Door(way) => Some(way),
+            Target::Door(way) | Target::Nest(way, _) | Target::Kept(way, _) => Some(way),
             Target::Gun(_) | Target::Scare(_) | Target::Gift(_) => a.now.as_ref().map(|n| &n.way),
             Target::Hurt(_) => None,
         };
@@ -498,6 +555,7 @@ fn work(a: &mut Attacks, who: Who, ways: &Ways, at: impl Fn(&Way) -> Option<Vec3
     };
     let last = match (&job.does, &w.at) {
         (Does::Mend(_), _) => jobs.mending(mode).last().is_some_and(|j| j.id == job.id),
+        (Does::Clean(_), _) => jobs.cleaning(mode).last().is_some_and(|j| j.id == job.id),
         (Does::Treat(..), Target::Hurt(name)) => a.hurt.iter().find(|h| h.name == *name).is_some_and(|h| jobs.treating(&h.hurt, mode).last().is_some_and(|j| j.id == job.id)),
         _ => false,
     };
@@ -518,6 +576,18 @@ fn work(a: &mut Attacks, who: Who, ways: &Ways, at: impl Fn(&Way) -> Option<Vec3
                 a.broken.retain(|b| b.way != *way);
             } else if let Some(b) = a.broken.iter_mut().find(|b| b.way == *way) {
                 b.steps += 1;
+            }
+        }
+        (Does::Clean(_), Target::Nest(way, spot)) => {
+            if last {
+                a.cleaned(way, *spot);
+            } else if let Some(n) = a.nests.iter_mut().find(|n| n.way == *way && n.spot == *spot) {
+                n.steps += 1;
+            }
+        }
+        (Does::LetIn, Target::Kept(_, i)) => {
+            if let Some(now) = a.now.as_mut() {
+                now.open.insert(*i, OPEN_S);
             }
         }
         (Does::Treat(..), Target::Hurt(name)) => {

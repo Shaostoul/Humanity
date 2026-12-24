@@ -10,7 +10,7 @@ fn data_dir() -> std::path::PathBuf {
     Path::new(env!("HUMANITY_REPO_ROOT")).join("data")
 }
 
-fn shipped() -> Parts {
+pub(crate) fn shipped() -> Parts {
     Parts::load(&data_dir()).expect("the shipped parts read")
 }
 

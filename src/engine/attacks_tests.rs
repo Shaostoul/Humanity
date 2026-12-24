@@ -4,6 +4,7 @@
 use super::*;
 use crate::engine::sim_verbs::Session;
 use humanity_core::ecs::components::{Creature, Faction, Transform};
+use humanity_systems::attack_watch::Away;
 use humanity_systems::attacks::held_open;
 
 fn say(s: &mut Session, verbs: &str) {
@@ -55,8 +56,15 @@ fn an_attack_on_the_shipped_mall_from_its_warning_to_its_end() {
         }
     }
 
+    // Nobody on watch, and a kind that came for something and not to stay: those have tests of their own (attack_held_tests.rs).
+    attacks::with(&s.state.data_store, |a| a.watch.iter_mut().for_each(|g| g.away = Away::For(1e9))).unwrap();
     say(&mut s, r#"{"attack":"start"}"#);
     s.step_for(0.1);
+    let kind = {
+        let parts = s.state.data_store.get::<Parts>(species::KEY).expect("they are read");
+        (0..500).filter_map(|c| parts.make("animal_like", c)).find(|k| !k.stays).expect("some come for food")
+    };
+    attacks::with(&s.state.data_store, |a| a.now.as_mut().unwrap().kind = Some(kind)).unwrap();
     assert_eq!(stage(&s), Some(Stage::Warning));
     let card = s.state.gui_state.world.attack.clone().expect("the HUD says so");
     assert!(card.left_s > 590.0 && card.about >= 1, "{card:?}");

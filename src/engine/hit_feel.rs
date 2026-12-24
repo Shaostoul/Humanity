@@ -14,7 +14,7 @@ use glam::{Quat, Vec3};
 use humanity_core::ecs::components::Name;
 use humanity_systems::hit_feel::{Hit, HitFeel, Mark, What, KEY, KEY_HITS};
 
-use crate::engine::animation::{raider_key, FigureKey};
+use crate::engine::animation::{crew_key, FigureKey};
 use crate::engine::state::EngineState;
 use crate::gui::areas::world::HitMark;
 
@@ -84,12 +84,9 @@ fn mark(m: &Mark, turn: Quat, ahead: Vec3, right: Vec3) -> HitMark {
     HitMark { bearing: to.dot(right).atan2(to.dot(ahead)), strength: m.strength, hit: m.what == What::Taken }
 }
 
-/// The figure `e` is drawn as, if it is somebody's: a crew member playing an attacker, or another player.
+/// The figure `e` is drawn as, if it is somebody's: one of the crew, or another player.
 fn figure(world: &hecs::World, e: hecs::Entity) -> Option<FigureKey> {
-    if world.get::<&humanity_systems::ai::Raider>(e).is_ok() {
-        return Some(raider_key(e));
-    }
-    world.get::<&crate::net::sync::RemotePlayer>(e).ok().map(|r| FigureKey::Player(r.player_id))
+    crew_key(world, e).or_else(|| world.get::<&crate::net::sync::RemotePlayer>(e).ok().map(|r| FigureKey::Player(r.player_id)))
 }
 
 /// How a creature's body is drawn this frame, about its feet: how it is turned besides the way it faces,

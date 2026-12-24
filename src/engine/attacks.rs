@@ -3,7 +3,7 @@
 //! there are and what the person's Attacks setting is (`refresh`, before the systems), the doors the
 //! alarm shuts and the one that is broken (`door_holds`, read by doors.rs), what is heard and what the
 //! HUD says (`settle`, after the systems), the lamp over the door (`lamps`, `push_lamp`) and the
-//! music's danger (`danger`).
+//! music's danger (`danger`). What happens once a part of the ship is theirs is shown by engine/attack_held.rs.
 //!
 //! In a server's world the server runs the attacks, for everybody there (rung 5a, engine/attack_events.rs),
 //! and what is shown here is what it said last. Between the two, on the way in or out of one, there is
@@ -16,6 +16,7 @@ use std::collections::HashMap;
 use glam::Vec3;
 use humanity_systems::attack_jobs::{self, Heard, Jobs};
 use humanity_systems::attack_notes;
+use humanity_systems::attack_watch;
 use humanity_systems::attacks::{self, AttackGround, DoorHold, Level, Runs, Schedule, Sound, Stage, Way, Ways, ME};
 use humanity_systems::species::{self, Parts};
 
@@ -63,6 +64,7 @@ pub(crate) fn refresh(state: &mut EngineState) {
         places: humanity_systems::attack_told::places(ways, |id| ship.zones.iter().find(|z| z.id == id).map(|z| z.origin_vec())),
     };
     state.data_store.insert(AttackGround::KEY, ground);
+    crate::engine::attackers::let_the_watch_go(&mut state.game_world.world, &state.data_store);
 }
 
 /// The door panel at `at` (home metres), by its place in `door_panels`.
@@ -123,12 +125,19 @@ pub(crate) fn settle(state: &mut EngineState) {
     let jobs = state.data_store.get::<Jobs>(attack_jobs::KEY);
     let key = humanity_core::input::bindings::pretty_key_name(state.gui_state.prefs.keybinds.pair(humanity_core::input::bindings::GameAction::Interact).0);
     let peaceful = state.gui_state.prefs.settings.harm() == humanity_systems::harm::Harm::Peaceful;
-    let (wait, (out_s, taken), about) = attacks::with(&state.data_store, |a| (a.hurt.iter().any(|h| h.well_s.is_none()), (a.part(ME).out_s, a.part(ME).taken), a.about())).unwrap_or_default();
+    let (wait, (out_s, taken), about, watch) = attacks::with(&state.data_store, |a| {
+        let watch = a.now.as_ref().filter(|n| !n.drill).map(|n| attack_watch::standing(&a.watch, &n.way)).filter(|(_, of)| *of > 0);
+        (a.hurt.iter().any(|h| h.well_s.is_none()), (a.part(ME).out_s, a.part(ME).taken), a.about(), watch)
+    })
+    .unwrap_or_default();
+    // Once a part of the ship is theirs, the card is for whoever is at it.
+    let at_theirs = crate::engine::attack_held::at_theirs(state, feet);
     let view = under_way(state, |now, row, way, door| {
+        let theirs = way.section.as_ref().filter(|_| now.lost);
         let view = AttackView {
             stage: now.stage,
             left_s: now.left_s,
-            place: humanity_core::i18n::t_dyn(&way.place).to_string(),
+            place: humanity_core::i18n::t_dyn(theirs.map_or(&way.place, |s| &s.place)).to_string(),
             sign: humanity_core::i18n::t_dyn(&row.sign).to_string(),
             wants: wants(state, now, row),
             who: if now.drill { humanity_core::i18n::t("attack.raider").to_string() } else { attacks::who(&state.data_store, now).unwrap_or_default() },
@@ -140,6 +149,7 @@ pub(crate) fn settle(state: &mut EngineState) {
             door: (now.door / way.strength).clamp(0.0, 1.0),
             braces: jobs.map_or(0, |j| attack_jobs::braces(now, j)),
             hurt_place: wait.then(|| humanity_core::i18n::t_dyn(&way.hurt_place).to_string()),
+            watch,
             gun: crate::engine::attack_guns::view(state, now),
             scare: crate::engine::attack_scares::view(state, now),
             gift: crate::engine::attack_gifts::view(state, now),
@@ -149,11 +159,14 @@ pub(crate) fn settle(state: &mut EngineState) {
         (view, door + Vec3::Y * 1.2)
     });
     // The ring and the distance on the HUD, so anybody who wants to go knows where.
-    state.gui_state.world.attack = view.filter(|_| aboard).map(|(view, at)| {
-        let mark = (view.place.clone(), state.home_frame().to_render(at), f64::from(at.distance(feet)));
-        state.gui_state.world.target_markers.push(mark);
+    state.gui_state.world.attack = view.filter(|_| aboard && at_theirs != Some(false)).map(|(view, at)| {
+        if at_theirs.is_none() {
+            let mark = (view.place.clone(), state.home_frame().to_render(at), f64::from(at.distance(feet)));
+            state.gui_state.world.target_markers.push(mark);
+        }
         view
     });
+    crate::engine::attack_held::tell_the_map(state);
     state.gui_state.world.drill_can = attacks::drill_can_be_held(&state.data_store);
     // On the hurt, who can be seen to.
     if aboard {
@@ -161,6 +174,7 @@ pub(crate) fn settle(state: &mut EngineState) {
         crate::engine::attack_guns::push_marks(state, feet);
         crate::engine::attack_scares::push_marks(state, feet);
         crate::engine::attack_gifts::push_marks(state, feet);
+        crate::engine::attack_held::push_marks(state, feet);
     }
     // And on a broken door, near it: it can be mended.
     let broken: Vec<(String, Vec3)> = match (state.data_store.get::<Ways>(attacks::WAYS_KEY), state.data_store.get::<AttackGround>(AttackGround::KEY)) {
@@ -208,20 +222,32 @@ pub(crate) fn danger(state: &EngineState) -> (f32, bool) {
         Some(_) if state.klaxon_s > 0.0 => 0.75,
         Some(Stage::Warning) => 0.4,
         Some(Stage::Approach | Stage::Breach | Stage::Inside) => 0.8,
+        // They are in there and stay in there.
+        Some(Stage::Held) => 0.6,
         Some(Stage::Retreat) => 0.45,
     };
     (at, state.klaxon_s > 0.0)
 }
 
 /// Where the lamps over the door hang, both sides of its wall, and their colour: amber while it is a
-/// warning, red from then on. Steady: nothing here flashes.
+/// warning, red from then on; over the doors of a part of the ship that is theirs, red. Steady: nothing here flashes.
 fn lamp_places(state: &EngineState) -> Vec<(Vec3, glam::Quat, [f32; 3])> {
-    let Some(stage) = state.gui_state.world.attack.as_ref().map(|a| a.stage) else { return Vec::new() };
-    let color = if stage == Stage::Warning { [1.0, 0.55, 0.08] } else { [1.0, 0.10, 0.06] };
-    let Some((p, _)) = under_way(state, |_, _, _, door| door).and_then(|at| state.door_panels.get(door_at(state, at)?)) else { return Vec::new() };
-    let out = p.rotation * Vec3::Z * LAMP_OUT_M;
-    let over = p.center + Vec3::Y * (p.size.y + LAMP_UP_M);
-    [out, -out].map(|o| (over + o, p.rotation, color)).to_vec()
+    let (mut doors, mut color) = (crate::engine::attack_held::lamp_doors(state), [1.0, 0.10, 0.06]);
+    if doors.is_empty() {
+        let Some(stage) = state.gui_state.world.attack.as_ref().map(|a| a.stage) else { return Vec::new() };
+        if stage == Stage::Warning {
+            color = [1.0, 0.55, 0.08];
+        }
+        doors.extend(under_way(state, |_, _, _, door| door));
+    }
+    let panels = doors.into_iter().filter_map(|at| state.door_panels.get(door_at(state, at)?));
+    let both = |(p, _): &(_, _)| {
+        let p: &humanity_ship::door_panels::PanelPlacement = p;
+        let out = p.rotation * Vec3::Z * LAMP_OUT_M;
+        let over = p.center + Vec3::Y * (p.size.y + LAMP_UP_M);
+        [out, -out].map(|o| (over + o, p.rotation, color))
+    };
+    panels.flat_map(both).collect()
 }
 
 /// The light the lamps give, for the frame's point lights (engine/frame_world_passes.rs).
@@ -248,7 +274,12 @@ pub(crate) fn push_lamps(state: &mut EngineState, out: &mut Vec<crate::renderer:
 /// The attack for the rigs (engine/ipc.rs `recorder_frame`), null when there is none.
 pub(crate) fn json(state: &EngineState) -> serde_json::Value {
     let now = attacks::with(&state.data_store, |a| a.now.clone().map(|n| (n, a.part(ME).did.clone()))).flatten();
-    now.map_or(serde_json::Value::Null, |(n, did)| serde_json::json!({ "row": n.row, "way": n.way, "drill": n.drill, "stage": n.stage, "left_s": n.left_s, "door": n.door, "braced": n.braced, "here": n.here(), "bodies": n.bodies, "did": did, "guns": n.guns }))
+    now.map_or(serde_json::Value::Null, |(n, did)| serde_json::json!({ "row": n.row, "way": n.way, "drill": n.drill, "stage": n.stage, "left_s": n.left_s, "door": n.door, "braced": n.braced, "here": n.here(), "bodies": n.bodies, "did": did, "guns": n.guns, "lost": n.lost, "nest_s": n.nest_s }))
+}
+
+/// Their nests, for the rigs.
+pub(crate) fn nests_json(state: &EngineState) -> serde_json::Value {
+    attacks::with(&state.data_store, |a| serde_json::json!(a.nests)).unwrap_or_default()
 }
 
 /// The crew who are hurt, for the rigs.

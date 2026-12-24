@@ -18,7 +18,8 @@ use humanity_core::ecs::components::{Dead, Health, Transform, Velocity};
 
 use crate::ai::AboutTo;
 use crate::attack_guns::GunNow;
-use crate::attacks::{Attack, BodyIs, Who};
+use crate::attack_watch::Guard;
+use crate::attacks::{Attack, BodyIs, Stage, Who};
 use crate::hit_feel::{Hit, What};
 
 /// The first byte of every message, so another kind can come this way later.
@@ -66,7 +67,10 @@ pub fn about_to(sent: u8) -> AboutTo {
     all.into_iter().find(|a| sent & about(*a) != 0).unwrap_or_default()
 }
 
-/// One attacker, as one person sees it.
+/// The places from this one on are the ship's watch's, by theirs among `Attacks::watch`.
+pub const WATCH_FROM: u16 = 1000;
+
+/// One attacker, or one of the watch, as one person sees it.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SeenBody {
     /// Its place among the attack's bodies.
@@ -168,6 +172,8 @@ fn wrapped(a: f32) -> f32 {
 enum On {
     Door,
     Person(Who),
+    /// One of the watch, or by one of them.
+    Other,
 }
 
 /// One attacker, as it is.
@@ -243,6 +249,14 @@ impl Picture {
                         p.blows.push(Blow { by: i, on, share: h.share });
                     }
                 }
+                What::Others => {
+                    if let Some(w) = from.and_then(|i| at.get(&i)) {
+                        p.bodies[*w].struck.push(On::Other);
+                    }
+                    if let Some(w) = onto.and_then(|i| at.get(&i)) {
+                        p.bodies[*w].by.push(None);
+                    }
+                }
                 What::Given | What::Shot => {
                     if let Some(w) = onto.and_then(|i| at.get(&i)) {
                         p.bodies[*w].by.push(h.by.and_then(&who));
@@ -252,6 +266,29 @@ impl Picture {
             }
         }
         p
+    }
+
+    /// And the ship's watch, once the attackers are out: until then they stand where every game puts them by itself.
+    pub fn and_the_watch(mut self, all: &[Guard], now: &Attack, world: &hecs::World, hits: &[Hit]) -> Picture {
+        for (i, g) in all.iter().enumerate().filter(|(_, g)| g.way == now.way && now.stage != Stage::Warning && !now.drill) {
+            let Some(e) = g.entity else { continue };
+            let Ok(t) = world.get::<&Transform>(e) else { continue };
+            let ahead = t.rotation * Vec3::Z;
+            self.bodies.push(Whole {
+                seen: SeenBody {
+                    index: WATCH_FROM + i as u16,
+                    at: t.position - self.origin,
+                    facing: crate::det_math::atan2(ahead.x, ahead.z),
+                    speed: world.get::<&Velocity>(e).map_or(0.0, |v| v.linear.length()),
+                    health: 1.0,
+                    doing: 0,
+                },
+                struck: hits.iter().filter(|h| h.what == What::Others && h.by == Some(e)).map(|_| On::Other).collect(),
+                by: hits.iter().filter(|h| h.what == What::Others && h.struck == Some(e)).map(|_| None).collect(),
+                felled: None,
+            });
+        }
+        self
     }
 
     /// Is there nothing to see?
@@ -277,6 +314,7 @@ impl Picture {
             for s in &b.struck {
                 match s {
                     On::Door => doing |= doing::AT_DOOR,
+                    On::Other => doing |= doing::STRIKES,
                     On::Person(p) if *p != who => doing |= doing::STRIKES,
                     On::Person(_) => {}
                 }

@@ -45,6 +45,7 @@ use humanity_systems::attack_scares::{self, Scares};
 use humanity_systems::attack_seen::{Blow, Picture};
 use humanity_systems::attack_strikes::{self, Judge, No, Strike, Striker};
 use humanity_systems::attack_told::{self, Told, Worth, Yours};
+use humanity_systems::attack_watch;
 use humanity_systems::attacks::{self, AttackGround, AttackSystem, Attacks, Level, Person, Runs, Ways, Who};
 use humanity_systems::ai::{self, AISystem, CreatureGround, ShipGround};
 use humanity_systems::economy::EquipmentRegistry;
@@ -186,6 +187,12 @@ impl ShipAttacks {
         attacks::always(&mut self.data, kind);
     }
 
+    /// For tests of what else happens in an attack: nobody stands watch.
+    #[cfg(all(test, feature = "native"))]
+    pub(crate) fn unwatched(&mut self) {
+        attacks::unwatched(&mut self.data);
+    }
+
     /// Those of `ship`, from the data files in `data_dir`.
     pub fn new(data_dir: &std::path::Path, ship: &ShipStructure) -> ShipAttacks {
         let mut data = DataStore::new();
@@ -288,7 +295,7 @@ impl ShipAttacks {
 
     /// Is there nothing to do: nobody on, and nothing under way, broken or hurt?
     pub fn idle(&self) -> bool {
-        self.people.is_empty() && self.with(|a| a.now.is_none() && a.broken.is_empty() && a.hurt.is_empty() && a.ask.is_none())
+        self.people.is_empty() && self.with(|a| a.now.is_none() && a.broken.is_empty() && a.nests.is_empty() && a.hurt.is_empty() && a.ask.is_none() && a.watch.iter().all(|g| g.stands()))
     }
 
     /// Everybody's body here is where they are now; whoever has gone has none, and no part in it.
@@ -389,14 +396,14 @@ impl ShipAttacks {
         hangs.flat_map(|(at, reach)| ground.people.iter().map(|(_, feet)| *feet).filter(move |f| f.distance(at) < reach).chain([at])).collect()
     }
 
-    /// The ship's doors, `dt` seconds on: open where somebody stands, and as an attack holds them.
+    /// The ship's doors, `dt` seconds on: open where somebody stands or one of the watch walks out hurt, and as an attack holds them.
     fn move_doors(&mut self, ground: &AttackGround, dt: f32) {
-        let feet: Vec<Vec3> = ground.people.iter().map(|(_, at)| *at).collect();
+        let walk: Vec<Vec3> = ground.people.iter().map(|(_, at)| *at).chain(attack_watch::hurt_on_their_way(&self.world)).collect();
         let held: Vec<_> = match self.data.get::<Ways>(attacks::WAYS_KEY) {
             Some(ways) => self.with(|a| a.doors(ways)).into_iter().filter_map(|(way, door, hold)| Some((ground.at(way, door)?, hold))).collect(),
             None => Vec::new(),
         };
-        self.ship.step(&feet, &held, dt);
+        self.ship.step(&walk, &held, dt);
     }
 
     /// `key` says they struck another person.
@@ -457,7 +464,7 @@ impl ShipAttacks {
             judge.remember(a.now.as_ref(), world, at_ms);
             let now = a.now.as_ref()?;
             let origin = places.get(&ways?.get(&now.way)?.zone)?;
-            Some(Picture::of(now, world, *origin, at_ms, &hits, |e| attacks::who_is(world, e)))
+            Some(Picture::of(now, world, *origin, at_ms, &hits, |e| attacks::who_is(world, e)).and_the_watch(&a.watch, now, world, &hits))
         });
         let Some(all) = all.flatten().filter(|p| !p.is_empty()) else { return Vec::new() };
         self.steps = self.steps.wrapping_add(1);
@@ -586,6 +593,12 @@ impl ShipAttacks {
     pub(crate) fn up(&self) -> Vec<(usize, Vec3)> {
         let at = |b: &attacks::Body| self.world.get::<&Transform>(b.entity.filter(|_| b.is == attacks::BodyIs::Here)?).ok().map(|t| t.position);
         self.with(|a| a.now.iter().flat_map(|n| n.bodies.iter().enumerate()).filter_map(|(i, b)| Some((i, at(b)?))).collect())
+    }
+
+    /// Where each of the watch is that has a body here, by their name.
+    #[cfg(all(test, feature = "native"))]
+    pub(crate) fn watch(&self) -> std::collections::BTreeMap<String, Vec3> {
+        attack_watch::seen(&self.world)
     }
 
     /// What stands in the attackers' way now, while there are any.

@@ -1968,7 +1968,7 @@ pub fn draw_machine_recipe_selector(ctx: &egui::Context, theme: &Theme, state: &
         && state.homes.home_acts.card.is_none()
         && state.build.machine_card_container.is_none()
         && state.build.machine_card_storable.is_empty()
-        && state.build.machine_card_container_note.is_none()
+        && state.build.machine_card_note.is_none()
         && state.build.machine_card_fluid_actions.is_empty()
         && !state.build.machine_card_vendor
         && !state.build.machine_card_meal
@@ -2023,7 +2023,7 @@ pub fn draw_machine_recipe_selector(ctx: &egui::Context, theme: &Theme, state: &
                 // What the vessel remembers (2026-09-26): residue that must be
                 // cleaned before it holds anything else, or a toxic history
                 // that bars food and drinking water for good.
-                if let Some(note) = state.build.machine_card_container_note.clone() {
+                if let Some(note) = state.build.machine_card_note.clone() {
                     ui.label(
                         RichText::new(note)
                             .size(theme.font_size_small)

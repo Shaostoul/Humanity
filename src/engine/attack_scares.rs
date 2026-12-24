@@ -63,7 +63,7 @@ fn each<R>(state: &EngineState, mut f: impl FnMut(&Scare, &dyn Fn((f32, f32, f32
     attacks::with(d, |a| {
         let now = a.now.as_ref()?;
         let origin = *ground.places.get(&ways.get(&now.way)?.zone)?;
-        Some(all.over(&now.way).filter_map(|s| f(s, &|p| origin + Vec3::new(p.0, p.1, p.2), &now.scares)).collect())
+        Some(all.over(now).filter_map(|s| f(s, &|p| origin + Vec3::new(p.0, p.1, p.2), &now.scares)).collect())
     })
     .flatten()
     .unwrap_or_default()
@@ -85,7 +85,7 @@ pub(crate) fn at_switch(state: &EngineState, now: &Attack, ways: &Ways, ground: 
         let squarely = (switch + Vec3::Y * LOOK_AT_M - eye).normalize_or_zero().dot(look.normalize_or_zero());
         (near && squarely >= 0.5).then(|| (squarely, s.id.clone()))
     };
-    all.over(&now.way).filter_map(faced).max_by(|a, b| a.0.total_cmp(&b.0))
+    all.over(now).filter_map(faced).max_by(|a, b| a.0.total_cmp(&b.0))
 }
 
 /// The light of the one that runs, for the frame's lights (engine/frame_world_passes.rs).
@@ -140,7 +140,7 @@ pub(crate) fn view(state: &EngineState, now: &Attack) -> Option<ScareView> {
     let all = state.data_store.get::<Scares>(scares::KEY)?;
     let words = |s: &Scare| humanity_core::i18n::t_dyn(&s.name).to_string();
     let Some((id, left_s)) = &now.scares.on else {
-        let free: Vec<String> = all.over(&now.way).filter(|s| now.scares.free(&s.id)).map(words).collect();
+        let free: Vec<String> = all.over(now).filter(|s| now.scares.free(&s.id)).map(words).collect();
         let is = if now.stage == Stage::Retreat { None } else { Some(ScareIs::Free) };
         return is.filter(|_| !free.is_empty()).map(|is| ScareView { name: free.join(", "), is, left_s: 0.0 });
     };
@@ -150,7 +150,7 @@ pub(crate) fn view(state: &EngineState, now: &Attack) -> Option<ScareView> {
         Some(k) if k.dreads.as_ref() != Some(id) && now.stage != Stage::Warning => ScareIs::Nothing,
         _ => ScareIs::Runs,
     };
-    Some(ScareView { name: words(all.get(id)?), is, left_s: *left_s })
+    Some(ScareView { name: words(all.here(now, id)?), is, left_s: *left_s })
 }
 
 /// One ring for the switches, on the middle one, for whoever is near while one of them can be pressed.

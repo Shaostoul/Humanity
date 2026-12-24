@@ -401,7 +401,7 @@ fn draw_attack_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, why:
         heading(ui, theme, "cheats.attack_heading");
         note(ui, theme, t("cheats.attack_intro"));
         let off = state.prefs.settings.level("attacks") == "off";
-        let on = state.world.attack.is_some();
+        let on = state.world.attack.is_some() || state.world.out_of_use.iter().any(|o| o.theirs);
         note(ui, theme, t(if on { "cheats.attack_on" } else if off { "cheats.attack_off" } else { "cheats.attack_none" }));
         ui.add_space(theme.spacing_xs);
         ui.horizontal_wrapped(|ui| {

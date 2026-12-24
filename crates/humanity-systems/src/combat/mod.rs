@@ -222,6 +222,8 @@ fn felt(world: &hecs::World, data: &DataStore, struck: hecs::Entity, event: &Dam
     let what = match (mine, event.source_is_player) {
         (true, _) => What::Taken,
         (false, true) => What::Given,
+        // A blow of the ship's watch, or one on them (attack_watch.rs).
+        (false, false) if [event.by.and_then(hecs::Entity::from_bits), Some(struck)].into_iter().flatten().any(|e| world.get::<&crate::attack_watch::OnWatch>(e).is_ok()) => What::Others,
         (false, false) => return,
     };
     let at = if mine { hit_feel::player_at(world, data, struck) } else { feet_of(world, struck).unwrap_or_default() };
@@ -317,6 +319,8 @@ impl System for CombatSystem {
                 felt(world, data, entity, &event, crate::ai::PRACTICE_SHARE);
                 continue;
             }
+
+            crate::attack_watch::struck(world, data, entity, &event);
 
             // Apply armor mitigation: damage *= (1.0 - resistance).
             let resistance = stops(world, data, entity, event.damage_type, event.with.as_ref(), event.source_is_player);

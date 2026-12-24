@@ -111,9 +111,10 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                     .collect()
             })
             .unwrap_or_default();
+        let dark = crate::engine::attack_held::dark(state);
         for fx in fixtures {
             use crate::renderer::light::LightKind;
-            let mat = if fx.on {
+            let mat = if fx.on && !crate::engine::attack_held::is_out(&dark, fx.pos) {
                 let key = [
                     (fx.color.0.clamp(0.0, 1.0) * 255.0) as u8,
                     (fx.color.1.clamp(0.0, 1.0) * 255.0) as u8,

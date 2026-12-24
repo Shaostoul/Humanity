@@ -20,6 +20,32 @@
 //   seats        where the crew who were hurt there sit until somebody sees to them: the middle of
 //                a chair. No more are hurt than there are seats.
 //   hurt_place   words for where that is.
+//   section      the part of the ship behind the door, that a kind which came to stay (`stays` in data/species/parts/wants.ron)
+//                can take. It is theirs when nobody of the ship is in it and their time inside is up: its doors shut, its lamps
+//                go out and they build nests in it. They stay in there. Anybody can take it back at any time, and nobody has to.
+//                Leave it out, and they leave as any others do. Never write a home here, nor the only way to somewhere.
+//     place        words for it.
+//     from, to     two corners of its floor.
+//     doors        its own doors to the rest of the ship. They stay shut, but whoever wants in can open one for a moment
+//                  (LetIn in attacks/jobs.ron). The door they broke stays open until the attack is over.
+//     middle       where they keep to, on open floor.
+//     nests        where they build their nests, one after another, on open floor.
+//     nest_s       seconds played for each nest.
+//     crew_h       hours played until the crew take it back, if nobody else has.
+//     clean_min    minutes played until the crew have cleaned away a nest, once the section is ours again, if nobody else has.
+//   watch        the crew who stand watch behind the door, day and night. They fight whatever gets in, in the section and nowhere
+//                else, whether a person comes or not. One who is hurt walks out to the seats, and is back once they are well. The
+//                stronger they are, the more come: the attackers are counted by everybody there is to meet them (schedule.ron).
+//                Leave it out, and nobody stands there.
+//     posts        where they stand, one of the crew each, on open floor inside the door.
+//     health       how much each can take: a person has 100.
+//     speed_mps    how fast they run, metres a second.
+//     blow         how hard each strikes, in the same measure as health; bare hands do 3.
+//     every_s      seconds from one blow to the next.
+//     notice_m     how near an attacker comes before one of them goes for it, metres.
+//     braces       how many braces they have set against the door by the time the attackers come out (attacks/jobs.ron says how
+//                  much each holds). No more than one for each of them.
+//     back_h       hours played until one of them is back when every seat was taken.
 (
     ways: [
         // The provisions market's goods door on the service yard, the one nearer the next street. They
@@ -39,6 +65,28 @@
             // The food hall's last table before the walk.
             seats: [(25.1, 43.25), (26.1, 43.25), (25.1, 44.75)],
             hurt_place: "attack.place.food_hall",
+            // The provisions market, with its two doors to the arcade. They nest in the aisle through its middle.
+            section: (
+                place: "attack.place.provisions_market",
+                from: (38.0, 18.0),
+                to: (62.0, 55.0),
+                doors: [(38.1, 25.5), (38.1, 43.5)],
+                middle: (50.5, 36.3),
+                nests: [(47.5, 36.3), (53.5, 36.3), (50.5, 36.3)],
+                nest_s: 120.0,
+                crew_h: 2.0,
+                clean_min: 20.0,
+            ),
+            watch: (
+                posts: [(59.2, 43.6), (59.2, 46.8), (58.0, 42.0), (58.0, 48.4)],
+                health: 100.0,
+                speed_mps: 3.6,
+                blow: 9.0,
+                every_s: 1.2,
+                notice_m: 12.0,
+                braces: 1,
+                back_h: 1.0,
+            ),
         ),
     ],
 )

@@ -108,6 +108,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // Update point lights (up to 8 nearest to camera)
                 {
                     let mut lights = state.room_lights.clone();
+                    // Out where a part of the ship is out of use (engine/attack_held.rs).
+                    let dark = crate::engine::attack_held::dark(state);
+                    lights.retain(|l| !crate::engine::attack_held::is_out(&dark, l.pos));
                     // The lamps over a door under attack (engine/attacks.rs).
                     lights.extend(crate::engine::attacks::lamps(state));
                     lights.extend(crate::engine::trams::lamps(state));

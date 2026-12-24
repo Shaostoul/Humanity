@@ -55,7 +55,7 @@ impl Yard {
             Velocity::default(),
             Creature { def_id: "x".into(), anchor: Vec3::ZERO, range: 0.0, phase: 0.0, speed: 1.0, tint: [1.0; 3], body_side: 0.5 },
             Fights { speed_mps: 3.0, gathers: 6.0, turns: 4.0, strikes: Strikes { blow: 1.0, door: 1.0, every_s: 1.0, leaves: Leaves::Nothing }, sense },
-            Errand { to: Vec3::ZERO, facing: Vec3::Z, near_m: 1.0, notice_m: 8.0, past_walls, deafened: false, leaves: false },
+            Errand { to: Vec3::ZERO, facing: Vec3::Z, near_m: 1.0, notice_m: 8.0, past_walls, deafened: false, leaves: false, within: None },
         ));
         make_attacker(&mut world, it);
         Yard { world, data, ai: AISystem::new(), it }

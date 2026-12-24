@@ -182,6 +182,8 @@ pub struct Part {
     #[serde(default)]
     pub wants: Option<String>,
     #[serde(default)]
+    pub stays: bool,
+    #[serde(default)]
     pub voice: Option<Calls>,
     #[serde(default)]
     pub loot: String,
@@ -296,7 +298,7 @@ pub struct Parts {
 }
 
 /// A file's bytes, where a line that may be left out is written plainly, without a `Some` round it.
-fn parse<T: serde::de::DeserializeOwned>(bytes: &[u8]) -> Result<T, String> {
+pub(crate) fn parse<T: serde::de::DeserializeOwned>(bytes: &[u8]) -> Result<T, String> {
     let options = ron::Options::default().with_default_extension(ron::extensions::Extensions::IMPLICIT_SOME);
     options.from_str(std::str::from_utf8(bytes).map_err(|e| e.to_string())?).map_err(|e| e.to_string())
 }
@@ -502,6 +504,7 @@ impl Parts {
             voice: parts().find_map(|p| p.voice.as_ref()).map(|v| Voice { sound: v.sound.clone(), rate: rate(mass), name: v.named(code) }),
             dreads: parts().find_map(|p| p.dreads.clone()),
             wants: parts().find_map(|p| p.wants.clone()),
+            stays: parts().any(|p| p.stays),
             loot: parts().map(|p| p.loot.as_str()).filter(|l| !l.is_empty()).collect::<Vec<_>>().join("|"),
             shape,
             tint,
@@ -640,6 +643,9 @@ pub struct Sheet {
     /// What draws it off: an id in data/attacks/gifts.ron.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wants: Option<String>,
+    /// Does it stay where nobody stops it (`attack_held`)?
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub stays: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub voice: Option<Voice>,
     pub loot: String,

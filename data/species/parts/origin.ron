@@ -42,6 +42,8 @@
 //   notice     times how near somebody comes before it turns on them.
 //   patience   times how long they try the door, and stay inside.
 //   takes      times how long one needs with what it came for.
+//   stays      true, and it came to stay: where nobody of the ship is, it keeps the part behind the door it broke
+//              (`section` in data/attacks/ways_in.ron).
 //   dreads     what drives it off: an id in data/attacks/scares.ron.
 //   wants      what draws it off when somebody puts it out for them: an id in data/attacks/gifts.ron.
 //   voice      how it calls. sound: which of the calls in data/sounds.toml (voice.<sound>_finds, _strikes, _hurt, _leaves and

@@ -1071,11 +1071,11 @@ A few calls for the family, made by us and shifted by size, that say what it is 
   brand or somebody else's creature, and a test reads every name there can be. So no list of forbidden words is read in play.
 
 **Rung 7, sections held and lost, in three parts** (designed 2026-12-23 from what the mall and an attack are in the game
-today; not built; every number is J). One section first: the provisions market, 24 by 37 m, behind the goods door. It has two
+today; every number is J). 7a and 7b are written and not seen in the game yet; 7c waits for the ship's shutters. One section first: the provisions market, 24 by 37 m, behind the goods door. It has two
 doors to the walk and windows along it, so whoever passes can see who is in there. Today whatever gets in leaves by itself
 within minutes, one that came to nest too.
 
-*7a. Some stay.*
+*7a. Some stay* (written 2026-12-23: `attack_held.rs`, the `section` of a way in `data/attacks/ways_in.ron`).
 
 - **Who:** only a kind that came for somewhere to nest. The others go on taking what they came for and leaving, so most attacks end
   as they do today.
@@ -1088,24 +1088,40 @@ within minutes, one that came to nest too.
 - **Taking it back, whenever anybody likes:** the Use key opens a door, and they are as they were in the yard: they notice people in
   their own way and dread what they dread. Two of the three scares get a second place, inside. When the last one is down or gone, the market is ours.
 - **If nobody does, the crew do,** after two hours played. That earns nobody anything and costs nobody anything.
-- **Then the clean-up:** each nest is a job of a minute at Forgiving, and at Realistic the steps a person would take: gloves and a mask,
-  spray it down, bag it, wash the floor, wash your hands. The lamps come back with the last one, or after the crew's hour.
+- **Then the clean-up:** each nest is one job at Forgiving (12 s of holding the key), and at Realistic the steps a person would take: gloves on,
+  soak it and wait, bag it, wash the floor, take the gloves off and wash your hands. They are the steps for mouse nests and
+  droppings ([CDC](https://www.cdc.gov/healthy-pets/rodent-control/clean-up.html)): wet first, never swept or vacuumed dry, or what is in it is
+  in the air. The lamps come back with the last one, or when the crew have cleaned it: 20 minutes a nest.
 - *Checked by:* a kind that nests holds the market and one that is hungry does not; somebody standing in it keeps it from being lost; it is taken back
   by a fight and by a scare; a game closed and opened again finds it as it was; and a player who stayed at home finds nothing of theirs
   changed.
 
-*7b. The crew hold it.* Up to now only the person playing is counted, so an attack far from them always gets in, unless the gun stops it.
+*7b. The crew hold it* (written 2026-12-23: `attack_watch.rs`, the `watch` of a way in `data/attacks/ways_in.ron`). Until then only the person
+playing was counted, so an attack far from them always got in, unless the gun stopped it.
 
-- **A watch for each section:** so many crew on it, as a row of data, with an hour for the change of watch. They are a number until somebody is near
-  enough to see them, and then they are people: the same bodies and blows as the raiders of a drill.
-- **Out of sight it is worked out as groups** (3.7), by the same points: each side loses as fast as the other can strike, once a second. The
-  watch at the door brace it first. What a person does comes on top, so somebody who arrives half way changes how it ends.
-- **They wake again** the day after, as people do. Until then the watch is smaller, and the card says how many stand there.
+- **A watch behind the door:** four of the crew inside the goods door, day and night, each by name, as a row of data: where they stand, what they
+  can take and how hard they strike. They are a number until somebody is within 60 m or there is an attack at their door, and then they are
+  people in the world, who cost nothing while they stand.
+- **They set a brace** by the time the attackers come out, and fight whatever gets in. They keep to the market: nobody runs out after
+  anything. While one of them is on their feet in there it is not lost.
+- **Whoever can fight no more walks out** to the seats in the food hall, and nobody goes for them on the way. There they are one of the hurt, for a
+  person to see to or for the medics, and once they are well they are at their post again. Where every seat is taken they are back after an
+  hour. Until then the watch is smaller, and the card says how many stand there. None is hurt for good.
 - **The attack is sized against the watch and the people there,** or a watch would make every attack an easy one.
-- *Checked by:* with nobody near, the share of attacks held is the same worked out as groups as it is fought out as bodies, within a
-  tenth; nobody who is fallen is counted; and what a player does changes the outcome.
+- **It is always fought out as bodies.** The plan was to work it out as groups when nobody sees it (3.7). A handful of guards costs what the
+  handful of attackers does, who were always bodies, and one way of reckoning cannot disagree with another. Groups wait until so many
+  fight in so many places at once that it matters, which is the base (rung 9).
+- **In your own world nobody thanks you for what the watch did:** only for those that you struck yourself, or that no guard touched.
+- **In a drill they stand aside.** It is for whoever plays it.
+- **On a server** the server says who stands, and once the attackers are out, where each of them is, in the same 12 bytes as an attacker. While
+  nothing is on, each game puts them at their posts by itself and nothing is sent.
+- *Left out:* the change of the watch by the hour, which belongs with the crew's own days; and anything in their hands, since they strike as a
+  person with a baton would but hold none yet.
+- *Checked by:* tests with the shipped watch against 24 shipped kinds and nobody else there: on Few they hold more often than on Normal, and
+  most of the time; whoever is out of the fight is not counted; a room with one of them in it is not lost; and in a drill none of
+  them moves.
 
-*7c. One section after another.* The walk, the food hall and the hall under the mall. Those have no doors that could hold, until the ship's
+*7c. One section after another* (not built: it needs the shutters). The walk, the food hall and the hall under the mall. Those have no doors that could hold, until the ship's
 shutters stand in the world ([ship-life-support.md](ship-life-support.md) 13.9, rung 5). Then they go on to the next section when one is theirs, a
 shutter holds them for about 3 minutes and a welded one for 6 (3.3), and holding the next one is the fight. A part's state is
 sent as the 8 bytes that section 9 names.

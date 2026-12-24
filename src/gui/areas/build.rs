@@ -39,7 +39,7 @@ pub struct BuildArea {
     pub machine_card_store_pending: Option<String>,
     /// What the pinned container remembers (2026-09-26): residue that needs
     /// cleaning, or a toxic history that bars food for good. None = nothing.
-    pub machine_card_container_note: Option<String>,
+    pub machine_card_note: Option<String>,
     /// Empty and carrying residue: the card offers Clean.
     pub machine_card_can_clean: bool,
     /// Set by the card's Clean button; lib.rs washes the container next frame.
@@ -335,7 +335,7 @@ impl Default for BuildArea {
             machine_card_take_pending: false,
             machine_card_storable: Vec::new(),
             machine_card_store_pending: None,
-            machine_card_container_note: None,
+            machine_card_note: None,
             machine_card_can_clean: false,
             machine_card_clean_pending: false,
             machine_card_fluid_actions: Vec::new(),

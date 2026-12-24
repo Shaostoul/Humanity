@@ -57,7 +57,7 @@ pub enum What {
     Died,
     /// A round of a guard gun lands on somebody.
     Shot,
-    /// A blow between others, on a server's ship.
+    /// A blow between others: on a server's ship, or one of the ship's watch's.
     Others,
     DoorHit,
     DoorGave,

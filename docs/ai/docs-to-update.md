@@ -176,6 +176,18 @@ less movement the website stands still from the first visit, until Reduce Motion
 browser set to larger text keeps its own size while nobody chose one. Updated in the commit: BUGS.md, FEATURES.md. To check:
 nothing else says how either behaves.
 
+### 2026-12-23, a part of the ship lost and taken back, and the watch (alien-invasions.md section 10, rungs 7a and 7b)
+
+What a person sees: four of the crew stand inside the mall's goods door, by name, day and night. In an attack they set a brace and fight what gets
+in; the attack's card says how many of them are on their feet. Whoever is hurt walks to the food hall and is back later. If nobody of ours is
+left in the provisions market and the kind came for somewhere to nest, they stay: the market's doors shut, its lamps go out, its trading posts
+say why they are closed, the ship map and a ring over the door show it, and nests are built one after another. The Use key opens a door for a moment. It is ours
+again after a fight, after the horn or the floodlight inside (each has a switch by the doors) has driven them off three times, or after two hours,
+by the crew. Then each nest is cleaned away, for 10 CR: one job on Forgiving, five steps on Realistic. Updated in the commit:
+alien-invasions.md, creatures-and-combat.md (new 2.14), FEATURES.md. Left: docs/user/, data/help/. Chinese: `attack.watch`,
+`attack.watch_none`, `attack.lost`, `attack.closed_lost`, `attack.title_held`, `attack.job.let_in*`, `attack.job.nest_*` and the other new
+`attack.*` words.
+
 ### 2026-12-23, knowing a kind of attacker, and its calls (alien-invasions.md section 10, rungs 6c and 6d)
 
 What a person sees: three switches on the wall inside the goods door, for a horn, a floodlight and a water spray over it. Each drives off

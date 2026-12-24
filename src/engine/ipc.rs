@@ -5306,6 +5306,7 @@ pub(crate) fn recorder_frame(state: &EngineState, t: f64, dt: f32) -> serde_json
         "attack": crate::engine::attacks::json(state),
         "hit_feel": crate::engine::hit_feel::json(state),
         "hurt": crate::engine::attacks::hurt_json(state),
+        "nests": crate::engine::attacks::nests_json(state),
     })
 }
 

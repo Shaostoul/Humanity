@@ -1,7 +1,7 @@
 //! THE JOBS OF AN ATTACK, ABOARD (alien invasions rungs 3a and 3b, 2026-12-22; docs/design/alien-invasions.md,
 //! sections 3.5 and 10). `humanity_systems::attack_jobs` knows what there is to do and does it; this
 //! is where a person meets it: standing at the inside of the door, at one of the hurt, at a guard gun's cabinet or at a switch by it and
-//! facing it, or at a mark in the yard for what is put out for them
+//! facing it, at a mark in the yard for what is put out for them, or at a nest or a door of a part of the ship that is theirs
 //! (`frame`, once a frame), the Use key (`activate`), the braces across the door and the plate on its
 //! torn frame (`push_steel`), the sparks (`sparks`) and the hurt crew sitting where they were taken (`the_hurt`, `seated`).
 //!
@@ -84,17 +84,18 @@ pub(crate) fn frame(state: &mut EngineState) {
     let (here, me) = (place(state), crate::engine::attack_guns::me(state));
     let view = here.and_then(|(feet, eye, look)| {
         at_the_ways(state, |a, ways, ground, all| {
-            if a.now.is_none() && a.broken.is_empty() && a.hurt.is_empty() {
+            if a.now.is_none() && a.broken.is_empty() && a.hurt.is_empty() && a.nests.is_empty() {
                 return None;
             }
             let them = a.hurt.iter().filter(|h| h.well_s.is_none()).find(|h| jobs::seat_of(ground, ways, h).is_some_and(|s| at_them(s, feet, eye, look)));
-            // On the wall by the door, or on the yard's floor, whichever they face most squarely.
+            // On the wall by the door, on a floor, or a door of theirs, whichever they face most squarely.
             let on_the_wall = || {
-                let (now, person) = (a.now.as_ref()?, (feet, eye, look));
-                let gun = crate::engine::attack_guns::at_cabinet(state, now, ways, ground, person).map(|(cos, id)| (cos, Target::Gun(id)));
-                let scare = crate::engine::attack_scares::at_switch(state, now, ways, ground, person).map(|(cos, id)| (cos, Target::Scare(id)));
-                let gift = crate::engine::attack_gifts::at_mark(state, now, ways, ground, person).map(|(cos, id)| (cos, Target::Gift(id)));
-                gun.into_iter().chain(scare).chain(gift).max_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, at)| at)
+                let (now, person) = (a.now.as_ref(), (feet, eye, look));
+                let gun = now.and_then(|now| crate::engine::attack_guns::at_cabinet(state, now, ways, ground, person)).map(|(cos, id)| (cos, Target::Gun(id)));
+                let scare = now.and_then(|now| crate::engine::attack_scares::at_switch(state, now, ways, ground, person)).map(|(cos, id)| (cos, Target::Scare(id)));
+                let gift = now.and_then(|now| crate::engine::attack_gifts::at_mark(state, now, ways, ground, person)).map(|(cos, id)| (cos, Target::Gift(id)));
+                let held = crate::engine::attack_held::at_hand(a, ways, ground, person);
+                gun.into_iter().chain(scare).chain(gift).chain(held).max_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, at)| at)
             };
             let target = match (them, on_the_wall()) {
                 (Some(h), _) => Target::Hurt(h.name.clone()),
@@ -126,7 +127,7 @@ pub(crate) fn frame(state: &mut EngineState) {
         what: match &at {
             Target::Hurt(who) => humanity_core::words::labelled(who, humanity_core::i18n::t_dyn(&what)),
             Target::Gift(id) => humanity_core::i18n::t_dyn(&what).replace("{{item}}", &crate::engine::attack_gifts::from_pack(state, id).unwrap_or_default()),
-            Target::Door(_) | Target::Gun(_) | Target::Scare(_) => humanity_core::i18n::t_dyn(&what).to_string(),
+            _ => humanity_core::i18n::t_dyn(&what).to_string(),
         },
         at,
         why: humanity_core::i18n::t_dyn(&why).to_string(),
@@ -229,15 +230,13 @@ pub(crate) fn the_hurt(state: &EngineState) -> Vec<(String, Option<String>, Vec3
 
 /// The hurt on their chairs, for the frame's people (engine/animation.rs `gather`): each by a number
 /// that is theirs from frame to frame, and the seat they are on.
-pub(crate) fn seated(state: &EngineState, lib: &humanity_animation::CharacterLibrary) -> Vec<(u64, crate::engine::interact::Placed)> {
+pub(crate) fn seated(state: &EngineState, lib: &humanity_animation::CharacterLibrary) -> Vec<(crate::engine::animation::FigureKey, crate::engine::interact::Placed)> {
     let hurt = the_hurt(state);
     if hurt.is_empty() {
         return Vec::new();
     }
     let Some(seat) = lib.anchors.index("chair_seat") else { return Vec::new() };
-    // Far from the numbers the server gives its crew (and from u64's end: figure_seed adds to it).
-    let key = |name: &str| name.bytes().fold(0_u64, |k, b| (k ^ u64::from(b)).wrapping_mul(0x100_0000_01b3)) >> 2 | 1 << 62;
-    hurt.iter().filter_map(|(name, _, at)| Some((key(name), crate::engine::interact::machine_anchor_near(state, lib, seat, *at, SEAT_M)?))).collect()
+    hurt.iter().filter_map(|(name, _, at)| Some((crate::engine::animation::named_key(name), crate::engine::interact::machine_anchor_near(state, lib, seat, *at, SEAT_M)?))).collect()
 }
 
 /// The rings on the HUD: each of the hurt who waits, with what is wrong with them.

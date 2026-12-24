@@ -6344,6 +6344,13 @@ it growls, hisses or clicks when it has found somebody, before it strikes, when 
 draws back before every blow, so there is time to step away. Data: `data/attacks/scares.ron`, `data/attacks/gifts.ron`,
 `data/species/parts/`; code: `attack_scares.rs`, `attack_gifts.rs`, `attack_notes.rs` and `ai/senses.rs` in `crates/humanity-systems/src/`,
 `src/engine/creature_voices.rs`.
+**A part of the ship lost and taken back, and the crew who hold it (2026-12-23, alien invasions rungs 7a and 7b):** four of the crew stand watch
+inside the mall's goods door. They set a brace, fight whatever gets in, and keep the market ours while one of them stands in it, so an
+attack far from you is no longer lost before it begins. Whoever is hurt walks to the food hall and is back once they are well. A kind that came for
+somewhere to nest keeps the provisions market when nobody of ours is left in it: its doors shut, its lamps go out and its trading posts close. Open a door
+with the Use key and take it back by a fight, or with the horn or the floodlight inside, or leave it to the crew, who have it back within two hours. Then the
+nests are cleaned away: one job (Forgiving), or the steps for a real nest with the reason for each (Realistic). Data:
+`data/attacks/ways_in.ron` (`section`, `watch`); code: `attack_held.rs` and `attack_watch.rs` in `crates/humanity-systems/src/`, `src/engine/attack_held.rs`.
 **The crew who are hurt (2026-12-22, alien invasions rung 3b):** when the door gives, up to three of the crew
 are hurt and sit in the mall's food hall. Stand by one and press the Use key: one go of first aid
 (Forgiving), or the steps for bleeding, a bite or a broken arm with the reason for each (Realistic). 5 CR a
