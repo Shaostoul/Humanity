@@ -434,6 +434,31 @@ fn draw_local_shadows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hi
     }
 }
 
+/// Light in the air (2026-12-23, renderer/lit_air.rs, docs/design/lit-air.md): how finely dust, fog and smoke
+/// that hold light are worked out, and how far off.
+fn draw_lit_air(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
+    use crate::gui::widgets::Hint;
+    ui.label(RichText::new(t("graphics.lit_air")).color(theme.text_secondary()).strong());
+    crate::gui::widgets::fitted_grid("lit_air_levels", 2, ui).show(ui, |ui| {
+        for level in crate::renderer::lit_air::levels() {
+            let sel = state.prefs.settings.lit_air == level.id;
+            let name = t_dyn(&format!("graphics.lit_air_choice.{}", level.id));
+            if ui.selectable_label(sel, RichText::new(name).size(theme.font_size_small)).hint("graphics.lit_air_level_hint").clicked() && !sel {
+                state.prefs.settings.lit_air = level.id.clone();
+                state.prefs.settings_dirty = true;
+            }
+            let words = if level.on() {
+                tf("graphics.lit_air_level", &[("reach", &format!("{:.0}", level.reach_m)), ("memory", &format!("{:.0} MB", level.bytes() as f64 / 1.0e6))])
+            } else {
+                t("graphics.lit_air_level_off").to_string()
+            };
+            muted(ui, theme, words);
+            ui.end_row();
+        }
+    });
+    graphics_hint(ui, theme, hint, "lit_air");
+}
+
 /// Surface marks (2026-12-23, renderer/surface_marks.rs, docs/design/surface-marks.md): how many stains and
 /// prints are drawn, and how far off.
 fn draw_surface_marks(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
@@ -881,6 +906,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         // Mirror reflections (2026-11-21, docs/design/mirrors.md): its own file.
         mirrors::draw_mirror_reflections(ui, theme, state, hint);
         draw_surface_marks(ui, theme, state, hint);
+        draw_lit_air(ui, theme, state, hint);
         if widgets::labeled_slider(ui, theme, t("graphics.shadow_strength"), &mut state.prefs.settings.shadow_strength, 0.0..=1.0) {
             state.prefs.settings_dirty = true;
         }

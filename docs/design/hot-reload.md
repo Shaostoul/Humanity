@@ -217,6 +217,7 @@ change shows at the next start.
 | `data/game.csv`: `gravity_m_s2` and the nine walk, run and crouch speeds | yes | interior gravity and the walking pace set again (`hot_reload_gates.rs:103-110`, `src/engine/walk_pace.rs:47`) |
 | `data/game.csv`: the other 14 rows | no reader | `hold_to_build_time`, `grid_snap_size`, `day_length_minutes`, `crop_growth_multiplier`, `enable_hot_reload` and the rest are read by no code (checked by name, 2026-12-11), so editing them does nothing at all |
 | `assets/shaders/pbr/*.wgsl` | yes | reassembled, validated, pipelines rebuilt, once a second at most (`src/renderer/mod.rs:2172`); the room-probe update pass's copy of `85-room-gi.wgsl` does not reload (`room_probes_gpu.rs:83-86`) |
+| `data/air/*.ron` | yes, but `levels.ron` at the next start | what is in the air and how it takes light (`hot_reload_gates.rs`, `src/engine/air.rs`) |
 | `data/marks/*.ron` | yes, but `levels.ron` at the next start | the stains, prints and wear on surfaces (`hot_reload_gates.rs`, `src/engine/marks.rs`) |
 | `data/lighting/held_lights.ron` | yes | the lights you can carry: how bright, how wide, how far and where they are held (`hot_reload_gates.rs`, `src/engine/held_light.rs`) |
 | `data/lighting/bloom.ron` | yes | how much, how far and how bright the glow round bright lights is (`hot_reload_gates.rs`, `src/renderer/bloom.rs` `reread_bloom_look`) |

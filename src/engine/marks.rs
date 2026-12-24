@@ -118,7 +118,7 @@ pub(crate) struct Step {
 
 /// Where a mark lies, in a frame that does not move under it.
 #[derive(Debug, Clone, PartialEq)]
-enum Lies {
+pub(crate) enum Lies {
     Home(Vec3, Quat),
     Planet { body: String, at: DVec3, turn: DQuat },
 }
@@ -206,6 +206,46 @@ fn lying(up: Vec3, ahead: Vec3) -> Quat {
     Quat::from_mat3(&glam::Mat3::from_cols(y.cross(z), y, z))
 }
 
+/// The frames a thing can lie still in while the render frame moves under it, this frame.
+pub(crate) struct Frames {
+    home: crate::engine::state::HomeFrame,
+    pub(crate) eye: Vec3,
+    anchor: DVec3,
+    /// Render to the planet's own frame.
+    into: DQuat,
+    /// The planet stood on, if any.
+    pub(crate) body: Option<String>,
+}
+
+impl Frames {
+    pub(crate) fn now(state: &EngineState) -> Self {
+        Self {
+            home: state.home_frame(),
+            eye: state.camera.position,
+            anchor: state.frame_lock_anchor,
+            into: crate::engine::planet_build::frame_body_rot(state).inverse(),
+            body: state.frame_lock_body.clone().filter(|_| state.gui_state.world.surface_altitude_m.is_some()),
+        }
+    }
+    /// Where something at `at` in the render frame lies: on the planet stood on, or else in the home.
+    pub(crate) fn lay(&self, at: Vec3, turn: Quat) -> Lies {
+        match &self.body {
+            Some(b) => Lies::Planet { body: b.clone(), at: self.anchor + self.into * (at - self.eye).as_dvec3(), turn: self.into * turn.as_dquat() },
+            None => Lies::Home(self.home.to_home(at), self.home.rot.inverse() * turn),
+        }
+    }
+    /// Where it is in the render frame now; none on another planet.
+    pub(crate) fn to_render(&self, l: &Lies) -> Option<(Vec3, Quat)> {
+        match l {
+            Lies::Home(at, turn) => Some((self.home.to_render(*at), self.home.rot * *turn)),
+            Lies::Planet { body, at, turn } => (Some(body) == self.body.as_ref()).then(|| {
+                let out = self.into.inverse();
+                (self.eye + (out * (*at - self.anchor)).as_vec3(), (out * *turn).as_quat())
+            }),
+        }
+    }
+}
+
 /// This frame's marks, handed to the renderer. Call before the scene is drawn, with the scene's frames set.
 pub(crate) fn run(state: &mut EngineState) {
     let steps = std::mem::take(&mut state.animation.report.steps);
@@ -219,11 +259,8 @@ pub(crate) fn run(state: &mut EngineState) {
         return;
     }
     let now_s = humanity_systems::time::elapsed_now(&state.data_store);
-    let home = state.home_frame();
-    let (eye, anchor) = (state.camera.position, state.frame_lock_anchor);
-    // Render to the planet's own frame.
-    let into = crate::engine::planet_build::frame_body_rot(state).inverse();
-    let body = state.frame_lock_body.clone().filter(|_| state.gui_state.world.surface_altitude_m.is_some());
+    let at_rest = Frames::now(state);
+    let (eye, body) = (at_rest.eye, &at_rest.body);
     let [wet, hollows, snow, _] = state.camera.cover[0];
     let m = &mut state.marks;
     let files = m.files.get_or_insert_with(Files::read);
@@ -238,8 +275,8 @@ pub(crate) fn run(state: &mut EngineState) {
         };
         let Some((kind, strength)) = left_behind else { continue };
         let turn = lying(s.up, s.ahead);
-        let lies = match &body {
-            Some(b) => Lies::Planet { body: b.clone(), at: anchor + into * (s.at - eye).as_dvec3(), turn: into * turn.as_dquat() },
+        let lies = match body {
+            Some(_) => at_rest.lay(s.at, turn),
             None => Lies::Home(s.at, turn),
         };
         m.seed = m.seed.wrapping_mul(25_173).wrapping_add(13_849);
@@ -253,13 +290,7 @@ pub(crate) fn run(state: &mut EngineState) {
     }
 
     // Everything near the eye, in the render frame: the place's own wear, the fires' scorches, the prints.
-    let to_render = |l: &Lies| match l {
-        Lies::Home(at, turn) => Some((home.to_render(*at), home.rot * *turn)),
-        Lies::Planet { body: b, at, turn } => (Some(b) == body.as_ref()).then(|| {
-            let out = into.inverse();
-            (eye + (out * (*at - anchor)).as_vec3(), (out * *turn).as_quat())
-        }),
-    };
+    let to_render = |l: &Lies| at_rest.to_render(l);
     let sized = |k: &MarkKind, seed: u16| {
         let by = 1.0 + k.vary * (f32::from(seed % 997) / 498.0 - 1.0);
         (k.size_m.0 * by * 0.5, k.size_m.1 * by * 0.5)
@@ -277,8 +308,8 @@ pub(crate) fn run(state: &mut EngineState) {
             add(k, at, false, (i as u16).wrapping_mul(7919).wrapping_add(31), 1.0);
         }
     }
-    if let (Some(k), Some(b)) = (find(SCORCH), &body) {
-        for at in humanity_systems::construction::fires::places(&state.game_world.world, b) {
+    if let (Some(k), Some(b)) = (find(SCORCH), body) {
+        for (at, _) in humanity_systems::construction::fires::places(&state.game_world.world, b) {
             let up = at.normalize_or(DVec3::Y).as_vec3();
             let seed = (at.x.to_bits() >> 20) as u16;
             if let Some(at) = to_render(&Lies::Planet { body: b.clone(), at, turn: lying(up, up.any_orthonormal_vector()).as_dquat() }) {

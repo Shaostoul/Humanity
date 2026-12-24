@@ -84,6 +84,11 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
         }
     }
 
+    // What is in the air (2026-12-23): the same for data/air/.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::engine::air::FOLDER)) {
+        state.air.reread();
+    }
+
     // The marks on surfaces (2026-12-23): saving any file under data/marks/ reads them again.
     if changes.iter().any(|c| c.replace('\\', "/").contains(crate::engine::marks::FOLDER)) {
         state.marks.reread();

@@ -148,6 +148,8 @@ pub struct RoomGi {
     /// The own rooms' windows and doorways in the HOME frame (renderer/room_openings.rs), handed over
     /// with the rooms; the engine sets how far each door stands open every frame.
     pub openings: Vec<super::room_openings::RoomOpening>,
+    /// The eye is within `UPDATE_REACH_M` of a room, as of the last update.
+    pub near: bool,
     /// The dev switch (showcase `{"windows_light":"0"}`): every wall whole, as before them.
     pub openings_off: bool,
     openings_buf: wgpu::Buffer,
@@ -419,6 +421,7 @@ impl RoomGi {
             ),
             params_buf,
             openings: Vec::new(),
+            near: false,
             openings_off: false,
             openings_buf: storage_buffer(device, "Room GI Openings", 16 * 256),
             openings_cap: 256,
@@ -939,6 +942,7 @@ impl Renderer {
         });
         let on = !gi.off && !gi.rooms.is_empty();
         let near = render_rooms.iter().any(|r| r.contains(eye, UPDATE_REACH_M));
+        gi.near = near;
         // The camera's room: the smallest box holding the eye.
         let cam_room = render_rooms
             .iter()

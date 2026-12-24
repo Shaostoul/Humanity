@@ -78,6 +78,11 @@
         "vram.film_blur": "graphics.pass.film_blur_memory",
         "gpu.bloom": "graphics.pass.bloom",
         "gpu.exposure": "graphics.pass.exposure",
+        "gpu.lit_air": "graphics.pass.lit_air",
+        "gpu.lit_air_ground": "graphics.pass.lit_air",
+        "gpu.lit_air_over": "graphics.pass.lit_air",
+        "gpu.lit_air_sums": "graphics.pass.lit_air",
+        "vram.lit_air": "graphics.pass.lit_air_memory",
         "vram.bloom": "graphics.pass.bloom_memory",
         "gpu.mirror_scene": "graphics.pass.mirror_scene",
         "gpu.mirror_transparent": "graphics.pass.mirror_transparent",
@@ -166,6 +171,9 @@
         // nothing while no mirror is in view), preparing it (cpu.mirror_scene), the reflection's
         // memory (vram.mirror), and each level's most memory worked out beside it.
         (id: "mirror_reflections", cost: [Gpu(["gpu.mirror_scene", "gpu.mirror_transparent"]), Cpu(["cpu.mirror_scene", "cpu.mirror_cull"]), Memory(["vram.mirror"]), Computed]),
+        // Light in the air (2026-12-23, renderer/lit_air.rs): the ground's distance, the cells, the sums and
+        // laying them over the picture, all measured; nothing while there is nothing in the air.
+        (id: "lit_air", cost: [Gpu(["gpu.lit_air_ground", "gpu.lit_air", "gpu.lit_air_sums", "gpu.lit_air_over"]), Memory(["vram.lit_air"])]),
         // Surface marks (2026-12-23, renderer/surface_marks.rs): worked out inside the scene's own shading.
         (id: "surface_marks", cost: [Shares(["gpu.scene"])]),
         (id: "shadow_strength", cost: [Free("graphics.free.shader_number")]),

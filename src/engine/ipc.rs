@@ -2220,6 +2220,16 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // {"windows_light":"0"} makes every room's walls whole, "1" lets daylight and the next room's
     // light in by the windows and doorways (renderer/room_openings.rs): what they add and cost.
     // {"held_light":"1"} turns on the light you carry, "0" off (engine/held_light.rs).
+    // {"air":"off"}: no light in the air, a level's id pins it, "auto" is Settings; {"smoke":"1"}: a
+    // fire's smoke 4 m ahead of the eye (engine/air.rs).
+    if let Some(t) = grab("air") {
+        state.air.pin = (t != "auto").then(|| t.clone());
+        log::info!("Showcase: air -> {t}");
+    }
+    if let Some(t) = grab("smoke") {
+        crate::engine::air::show_smoke(state, t == "1");
+        log::info!("Showcase: smoke -> {t}");
+    }
     // {"marks":"off"}: no marks on surfaces, a level's id pins it, "auto" is Settings (engine/marks.rs).
     if let Some(t) = grab("marks") {
         state.marks.pin = (t != "auto").then(|| t.clone());
