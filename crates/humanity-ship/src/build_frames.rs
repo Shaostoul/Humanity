@@ -302,7 +302,7 @@ mod tests {
         let round = ship.floor.expect("the shipped ship has a floor").round_m() as f32;
         ship.plots.truncate(2);
         ship.plots[0].origin.2 = round / 2.0 - 10.0 - ship.plots[0].size.2;
-        ship.plots[1].origin.2 = 10.0 - round / 2.0;
+        ship.plots[1].origin = (ship.plots[0].origin.0, 0.0, 10.0 - round / 2.0);
         let (x, frames) = (ship.plots[0].origin.0 + 1.0, BuildFrames::of_ship(&ship));
         for z in [round / 2.0 - 0.1, 0.1 - round / 2.0] {
             let at = Vec3::new(x, 1.7, z);
