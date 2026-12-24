@@ -210,7 +210,7 @@ impl SunVisPass {
     pub(super) fn encode(
         &self,
         device: &wgpu::Device,
-        queue: &wgpu::Queue,
+        queue: &impl super::hand_in::TakesWork,
         encoder: &mut wgpu::CommandEncoder,
         depth_view: &wgpu::TextureView,
         target: &wgpu::TextureView,
@@ -381,7 +381,7 @@ impl Renderer {
             // claimed for a pass that then skips reads as a frozen cost).
             self.pass_timer("gpu.sun_vis"),
         );
-        self.queue.submit(std::iter::once(encoder.finish()));
+        self.queue.hand_in(encoder);
         self.sun_vis_disc.set(Some(disc));
     }
 

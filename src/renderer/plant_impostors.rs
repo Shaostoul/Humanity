@@ -796,7 +796,7 @@ impl PlantImpostors {
     /// back, their mips made view by view (`picture_mips`) and written into its layer. Never blocks
     /// (`PollType::Poll` only runs the callbacks of work the GPU has done). A readback that failed (a
     /// lost device) leaves the picture unbaked, to be asked for again. Returns whether one finished.
-    pub fn finish(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) -> bool {
+    pub fn finish(&mut self, device: &wgpu::Device, queue: &impl super::hand_in::TakesWork) -> bool {
         let Some(pending) = self.pending.as_ref() else { return false };
         let _ = device.poll(wgpu::PollType::Poll);
         let landed = pending.landed.load(Ordering::SeqCst);
@@ -824,7 +824,7 @@ impl PlantImpostors {
         for (texture, levels) in [(&pictures.colour, &levels_c), (&pictures.normal_depth, &levels_n)] {
             for (l, bytes) in levels.iter().enumerate() {
                 let s = PICTURE_PX >> l;
-                queue.write_texture(
+                queue.bare().write_texture(
                     wgpu::TexelCopyTextureInfo {
                         texture,
                         mip_level: l as u32,
@@ -843,7 +843,7 @@ impl PlantImpostors {
 
     /// The impostors' one draw, into a pass on the scene's colour, motion and depth: `camera` is the
     /// scene passes' group 0. Nothing without pictures or instances.
-    fn draw(&self, device: &wgpu::Device, queue: &wgpu::Queue, pass: &mut wgpu::RenderPass<'_>, camera: &wgpu::BindGroup, instances: &[ImpostorInstance]) {
+    fn draw(&self, device: &wgpu::Device, queue: &impl super::hand_in::TakesWork, pass: &mut wgpu::RenderPass<'_>, camera: &wgpu::BindGroup, instances: &[ImpostorInstance]) {
         let Some(pictures) = self.pictures.as_ref() else { return };
         let mut slot = self.instances.borrow_mut();
         if slot.as_ref().is_none_or(|(_, cap)| *cap < instances.len()) {
@@ -917,7 +917,7 @@ impl Renderer {
             });
             imp.draw(&self.device, &self.queue, &mut pass, &self.camera_bind_group, instances);
         }
-        self.queue.submit([encoder.finish()]);
+        self.queue.hand_in(encoder);
     }
 }
 

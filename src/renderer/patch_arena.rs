@@ -355,7 +355,7 @@ impl PatchArena {
     pub fn upload(
         &mut self,
         device: &wgpu::Device,
-        queue: &wgpu::Queue,
+        queue: &impl super::hand_in::TakesWork,
         vertices: &[Vertex],
         indices: &[u32],
     ) -> Option<PatchSlot> {

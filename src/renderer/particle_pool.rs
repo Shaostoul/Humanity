@@ -337,9 +337,9 @@ impl ParticlePool {
     }
 
     /// Put the pictures on the card, when they are not the ones that are there already.
-    pub fn show(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, pictures: &Pictures) {
+    pub fn show(&mut self, device: &wgpu::Device, queue: &impl super::hand_in::TakesWork, pictures: &Pictures) {
         if self.pictures_read != pictures.read_no() {
-            self.pictures = pictures.upload(device, queue);
+            self.pictures = pictures.upload(device, queue.bare());
             (self.pictures_read, self.pictures_bytes) = (pictures.read_no(), pictures.bytes());
         }
     }
@@ -357,7 +357,7 @@ impl ParticlePool {
     }
 
     /// Step every source by one frame. `used` is `Blocks::used`; a source's `slots` names its run.
-    pub fn step(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, sources: &[Source], used: u32, timing: Option<wgpu::ComputePassTimestampWrites<'_>>) {
+    pub fn step(&mut self, device: &wgpu::Device, queue: &impl super::hand_in::TakesWork, encoder: &mut wgpu::CommandEncoder, sources: &[Source], used: u32, timing: Option<wgpu::ComputePassTimestampWrites<'_>>) {
         if sources.is_empty() || used == 0 {
             return;
         }
@@ -406,7 +406,7 @@ impl ParticlePool {
 
     /// The view the next draws are seen from, and the scene's depth they fade against. `soft` off is
     /// the simple version for a weaker card: hard edges, and nothing read back from the scene.
-    pub fn view_group(&self, device: &wgpu::Device, queue: &wgpu::Queue, right: Vec3, up: Vec3, projection: &glam::Mat4, soft: bool, depth: &wgpu::TextureView) -> wgpu::BindGroup {
+    pub fn view_group(&self, device: &wgpu::Device, queue: &impl super::hand_in::TakesWork, right: Vec3, up: Vec3, projection: &glam::Mat4, soft: bool, depth: &wgpu::TextureView) -> wgpu::BindGroup {
         // How many metres one pixel is, a metre away: a beam is never thinner than that.
         let pixel = 2.0 / (projection.y_axis.y.abs() * depth.texture().height() as f32).max(1.0e-6);
         let v: [[f32; 4]; 3] = [

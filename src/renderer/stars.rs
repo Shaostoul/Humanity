@@ -645,7 +645,7 @@ impl StarRenderer {
     /// visibility toggle + the 0..2 intensity slider. The intensity is a
     /// uniform, so changes apply live; the write is skipped while the value
     /// is unchanged, making a per-frame call nearly free.
-    pub fn set_glow_style(&mut self, queue: &wgpu::Queue, show: bool, intensity: f32) {
+    pub fn set_glow_style(&mut self, queue: &impl super::hand_in::TakesWork, show: bool, intensity: f32) {
         self.show_glow = show;
         if let Some(g) = &mut self.glow {
             if (g.intensity - intensity).abs() > f32::EPSILON {
@@ -718,7 +718,7 @@ impl StarRenderer {
     /// unused `sun_color` slot, which every sky shader reads.
     pub fn update_camera(
         &self,
-        queue: &wgpu::Queue,
+        queue: &impl super::hand_in::TakesWork,
         camera: &super::camera::Camera,
         sky_rot: glam::Quat,
         fades: super::sky_frame::SkyFades,

@@ -2883,6 +2883,7 @@ dependencies = [
  "notify",
  "pbkdf2",
  "rapier3d",
+ "rayon",
  "ron",
  "rusqlite",
  "serde",

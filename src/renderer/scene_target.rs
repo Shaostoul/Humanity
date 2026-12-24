@@ -259,7 +259,7 @@ impl PresentPass {
     }
 
     /// Turn the dither on or off (the showcase key `present_dither`).
-    pub fn set_dither(&mut self, queue: &wgpu::Queue, on: bool) {
+    pub fn set_dither(&mut self, queue: &impl super::hand_in::TakesWork, on: bool) {
         self.dither = on;
         queue.write_buffer(&self.params, 0, bytemuck::bytes_of(&present_flags(self.output_format, on)));
     }
@@ -361,7 +361,7 @@ impl Renderer {
         // reset for the next view.
         self.encode_sun_vis_scene(&mut encoder);
         self.present.encode(&mut encoder, &self.scene, display, self.pass_timer(gpu_id));
-        self.queue.submit(std::iter::once(encoder.finish()));
+        self.queue.hand_in(encoder);
         self.end_sun_glare();
     }
 
@@ -400,7 +400,7 @@ impl Renderer {
                 // The Sun's glare, step 2, for this view (see present_scene).
                 self.encode_sun_vis_scene(&mut encoder);
                 self.present.encode(&mut encoder, scratch, display, self.pass_timer(gpu_id));
-                self.queue.submit(std::iter::once(encoder.finish()));
+                self.queue.hand_in(encoder);
             }
         }
         self.end_sun_glare();

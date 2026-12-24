@@ -1118,7 +1118,7 @@ impl Renderer {
         // pass writes would be read back as a stale sample (particles_gpu's
         // note).
         gi.encode(&mut enc, bgs, work, self.compute_pass_timer("gpu.room_probes"));
-        self.queue.submit(std::iter::once(enc.finish()));
+        self.queue.hand_in(enc);
     }
 }
 

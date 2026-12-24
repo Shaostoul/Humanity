@@ -211,7 +211,7 @@ impl CloudResolvePass {
     pub fn render(
         &self,
         device: &wgpu::Device,
-        queue: &wgpu::Queue,
+        queue: &impl super::hand_in::TakesWork,
         encoder: &mut wgpu::CommandEncoder,
         march_color: &wgpu::TextureView,
         march_dist: &wgpu::TextureView,

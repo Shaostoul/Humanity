@@ -154,6 +154,8 @@ pub mod mirror;
 pub mod plant_impostors;
 /// One mesh drawn at many places: the homes standing on the ship's far plots (ship generator rung 3c).
 pub mod copies;
+/// The frame's writes and passes, kept in order, finished on other cores and sent together (2026-12-23, docs/design/concurrency-roadmap.md).
+pub mod hand_in;
 /// Which objects each view draws: only what is in it (2026-12-23, docs/design/concurrency-roadmap.md).
 pub mod in_view;
 /// Where the stars are (the catalogue's sky turned into the world by the date) and how much of them twilight leaves (2026-10-04, BUG-139).
@@ -345,7 +347,8 @@ pub const WEATHER_MAP_MIPS: u32 = 10;
 
 pub struct Renderer {
     pub device: wgpu::Device,
-    pub queue: wgpu::Queue,
+    /// The one queue, in the frame's own order (hand_in.rs): what is handed in goes to the card together.
+    pub queue: hand_in::FrameQueue,
     surface: Option<wgpu::Surface<'static>>, // None while a phone app is away (surface.rs)
     config: wgpu::SurfaceConfiguration,
     /// A present-mode change waiting for the start of the next frame (see
@@ -1958,8 +1961,8 @@ impl Renderer {
         progress.mark(world_build::Step::Done);
 
         Self {
+            queue: hand_in::FrameQueue::new(&device, queue),
             device,
-            queue,
             surface,
             config,
             depth_texture,

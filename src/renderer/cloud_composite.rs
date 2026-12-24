@@ -217,7 +217,7 @@ impl CloudCompositePass {
     pub fn render(
         &self,
         device: &wgpu::Device,
-        queue: &wgpu::Queue,
+        queue: &impl super::hand_in::TakesWork,
         encoder: &mut wgpu::CommandEncoder,
         depth_view: &wgpu::TextureView,
         view: &wgpu::TextureView,

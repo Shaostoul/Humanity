@@ -679,7 +679,7 @@ impl DrawPipes {
 
     /// The sway sets' wind for this frame: `wind` the camera uniform's `light7_cone_inner` and
     /// `clock` its `sun_color.w`, the values the per-draw loop's view uniform holds.
-    pub fn write_sway(&self, queue: &wgpu::Queue, wind: [f32; 4], clock: f32) {
+    pub fn write_sway(&self, queue: &impl super::hand_in::TakesWork, wind: [f32; 4], clock: f32) {
         queue.write_buffer(&self.sway_params, 0, bytemuck::cast_slice(&[wind, [0.0, 0.0, 0.0, clock]]));
     }
 }
@@ -844,7 +844,7 @@ impl GpuCasters {
     /// the draw counts for `n_sets` sets a view). The casters are written only where they changed
     /// (`changed_runs`), all of them with `reuse` false.
     #[allow(clippy::too_many_arguments)]
-    pub fn upload(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, mut params: CullParams, views: &[CullView], casters: &[CullCaster], batches: &[CullBatch], n_sets: u32, instance_bound: u64, reuse: bool) {
+    pub fn upload(&mut self, device: &wgpu::Device, queue: &impl super::hand_in::TakesWork, mut params: CullParams, views: &[CullView], casters: &[CullCaster], batches: &[CullBatch], n_sets: u32, instance_bound: u64, reuse: bool) {
         self.n_views = views.len() as u32;
         self.n_batches = batches.len() as u32;
         self.n_casters = casters.len() as u32;

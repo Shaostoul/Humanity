@@ -184,7 +184,7 @@ impl BendPass {
     /// Bend `scene`: `camera` and `seen` as the particles were drawn with. `scene` can be copied from and
     /// drawn into.
     #[allow(clippy::too_many_arguments)]
-    pub fn apply(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, scene: &wgpu::Texture, camera: &wgpu::BindGroup, seen: &wgpu::BindGroup, bends: &[Bent], timing: [Option<wgpu::RenderPassTimestampWrites<'_>>; 2]) {
+    pub fn apply(&mut self, device: &wgpu::Device, queue: &impl super::hand_in::TakesWork, encoder: &mut wgpu::CommandEncoder, scene: &wgpu::Texture, camera: &wgpu::BindGroup, seen: &wgpu::BindGroup, bends: &[Bent], timing: [Option<wgpu::RenderPassTimestampWrites<'_>>; 2]) {
         if bends.is_empty() {
             return;
         }

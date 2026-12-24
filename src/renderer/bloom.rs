@@ -176,7 +176,7 @@ impl BloomPass {
     pub fn apply(
         &self,
         device: &wgpu::Device,
-        queue: &wgpu::Queue,
+        queue: &impl super::hand_in::TakesWork,
         scene_view: &wgpu::TextureView,
         output_view: &wgpu::TextureView,
         threshold: f32,
@@ -251,7 +251,7 @@ impl BloomPass {
         // Pass 4: Composite (scene + bloom → output)
         run_fullscreen_pass(&mut encoder, output_view, &self.composite_pipeline, &scene_bg, Some(&bloom_composite_bg), "Bloom Composite", last_writes);
 
-        queue.submit(std::iter::once(encoder.finish()));
+        queue.hand_in(encoder);
     }
 
     /// Resize bloom textures when the window resizes.

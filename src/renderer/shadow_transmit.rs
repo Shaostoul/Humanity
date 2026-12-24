@@ -310,7 +310,7 @@ impl TransmitPass {
     }
 
     /// Write this frame's views and sheet instances, growing a buffer that is too small.
-    pub fn upload(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, views: &[[f32; 20]], instances: &[[f32; 20]]) {
+    pub fn upload(&mut self, device: &wgpu::Device, queue: &impl super::hand_in::TakesWork, views: &[[f32; 20]], instances: &[[f32; 20]]) {
         if views.len() as u64 > self.view_cap {
             self.view_cap = (views.len() as u64).next_power_of_two();
             self.views = Self::buffer(device, "Shadow Transmit Views", self.view_cap * VIEW_BYTES, wgpu::BufferUsages::STORAGE);

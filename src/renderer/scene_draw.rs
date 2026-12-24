@@ -180,7 +180,7 @@ impl Renderer {
             self.draw_opaque_objects(&mut render_pass, objects, &(0..0), "scene opaque pass");
         }
 
-        self.queue.submit(std::iter::once(encoder.finish()));
+        self.queue.hand_in(encoder);
         Ok((output, view))
     }
 
@@ -383,7 +383,7 @@ impl Renderer {
             self.draw_skinned_middle(&mut render_pass);
         }
 
-        self.queue.submit(std::iter::once(encoder.finish()));
+        self.queue.hand_in(encoder);
         // A mirror's reflection pass, counted where it is drawn (renderer/mirror.rs; the mirror
         // probe reads the count, so a test counts real passes rather than reading a flag).
         if who == crate::renderer::gpu_costs::SceneView::Mirror {
@@ -520,7 +520,7 @@ impl Renderer {
             }
         }
 
-        self.queue.submit(std::iter::once(encoder.finish()));
+        self.queue.hand_in(encoder);
     }
 
     /// Render editor GIZMOS on top of everything (v0.560): same as the transparent pass but with the
@@ -610,7 +610,7 @@ impl Renderer {
                 render_pass.draw_indexed(mesh.indices(), mesh.base_vertex, 0..1);
             }
         }
-        self.queue.submit(std::iter::once(encoder.finish()));
+        self.queue.hand_in(encoder);
     }
 
     /// Render CELESTIAL bodies (planet + Sun + solar-system bodies) onto the frame with a

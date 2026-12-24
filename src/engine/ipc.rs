@@ -1916,6 +1916,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         state.closed_rooms_off = t.trim() == "0";
         log::info!("Showcase: closed_rooms -> {}", !state.closed_rooms_off);
     }
+    // {"one_core":"1"} hands nothing to another core (humanity_core::cores, the twin a picture and a time
+    // are held against); anything else uses them all.
+    if let Some(t) = grab("one_core") {
+        humanity_core::cores::set_one_core(t.trim() == "1");
+    }
     // {"draw_unseen":"1"} sends the graphics card everything, in view or not (renderer/in_view.rs, the twin
     // a picture is held against); anything else only what is in view.
     if let Some(t) = grab("draw_unseen") {

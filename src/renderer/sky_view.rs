@@ -171,7 +171,7 @@ impl SkyViewPass {
     /// is a number on the Performance page. `None` = untimed.
     pub fn encode(
         &self,
-        queue: &wgpu::Queue,
+        queue: &impl super::hand_in::TakesWork,
         encoder: &mut wgpu::CommandEncoder,
         uniform: &SkyViewUniform,
         timestamp_writes: Option<wgpu::RenderPassTimestampWrites<'_>>,

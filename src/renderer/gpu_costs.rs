@@ -505,6 +505,7 @@ impl Renderer {
         if let Some(t) = self.gpu_timers.as_ref() {
             t.begin_frame(&self.device, &self.queue, world);
         }
+        self.queue.count_frame();
         // Dev rig hook: `HUMANITY_FRAME_COSTS=1` makes a headless probe run
         // behave as if the Performance page were open and drop the numbers to
         // `debug/frame_costs.json` once a second - the same machine-readable

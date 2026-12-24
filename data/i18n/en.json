@@ -11688,6 +11688,8 @@
     "not_measurable": "not measurable on this adapter",
     "note_not_measurable": "Not measurable here: this adapter has no GPU timestamp queries and none of this row's passes has a CPU-side stage to read instead.",
     "note_partial": "Partial on this adapter: {{missing}} of {{total}} passes have no CPU-side stage and read 0 here.",
+    "one_core": "Use one core only",
+    "one_core_hint": "For chasing a bug that might come from doing several things at once. The game shares a frame's work between your processor's cores: other cores get the drawing ready for the graphics card while the main one goes on. On, one core does all of it, one thing after another: slower, and nothing should look or behave differently. If the bug is still there with this on, the sharing is not the cause. This run only; HUMANITY_ONE_CORE=1 does the same for a rig.",
     "per_frame": "{{ms}} per frame",
     "pie_empty": "No measurements yet: enter the world.",
     "pie_systems": "systems",

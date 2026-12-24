@@ -587,7 +587,7 @@ impl ShapePass {
     }
 
     /// Put this frame's on the card.
-    pub fn write(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, pieces: &Pieces) {
+    pub fn write(&mut self, device: &wgpu::Device, queue: &impl super::hand_in::TakesWork, pieces: &Pieces) {
         let put = |to: &mut wgpu::Buffer, label: &str, bytes: &[u8]| {
             if bytes.len() as u64 > to.size() {
                 *to = vertices(device, label, (bytes.len() as u64).next_power_of_two());

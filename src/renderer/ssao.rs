@@ -121,7 +121,7 @@ impl SsaoPass {
     pub fn render(
         &self,
         device: &wgpu::Device,
-        queue: &wgpu::Queue,
+        queue: &impl super::hand_in::TakesWork,
         depth_view: &wgpu::TextureView,
         view: &wgpu::TextureView,
         m22: f32,
@@ -187,7 +187,7 @@ impl SsaoPass {
             pass.set_bind_group(0, &bind_group, &[]);
             pass.draw(0..3, 0..1);
         }
-        queue.submit(std::iter::once(encoder.finish()));
+        queue.hand_in(encoder);
     }
 }
 

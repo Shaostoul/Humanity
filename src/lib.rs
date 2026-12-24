@@ -305,6 +305,8 @@ mod native_app {
     /// Supports three camera modes (Tab to cycle, F to toggle FP/TP, M for orbit).
     pub fn run() {
         init_logging();
+        // The helpers, before anything else asks for a pool (humanity_core::cores).
+        humanity_core::cores::start();
         // Built with its wake-up and, on Windows, the outside-close hook (engine/event_loop.rs).
         let event_loop = crate::engine::event_loop::event_loop();
         // The line to the base service that started this game, if one did (engine/base_line.rs). A
