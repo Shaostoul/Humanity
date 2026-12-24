@@ -962,7 +962,7 @@ fn a_lamp_beyond_a_portal_is_near_to_the_eye_there() {
         }
         let on = player.lights(false, &Frames::default());
         assert!(on.len() <= 8, "{} are lit", on.len());
-        assert_eq!(on.iter().any(|l| l.pos.x > 100.0 && l.intensity > 1.0), there, "{eyes:?}");
+        assert_eq!(on.iter().any(|l| l.pos.x > 100.0 && l.intensity > A_POWER), there, "{eyes:?}");
     }
 }
 
