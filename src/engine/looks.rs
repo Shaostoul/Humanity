@@ -39,7 +39,7 @@ fn outlined(state: &EngineState) -> Vec<Outlined> {
         return Vec::new();
     }
     let home = state.home_frame();
-    let eye = home.to_home(state.camera.position);
+    let eye = state.eye_home();
     let all = g.chat.reveal_held;
     let near = |at: Vec3| all && at.distance(eye) < REVEAL_M;
     let world = &state.game_world.world;

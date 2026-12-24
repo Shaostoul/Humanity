@@ -126,8 +126,10 @@ fn moved(o: RenderObject, by: Option<Pose>) -> RenderObject {
     RenderObject { position: by.point(o.position.as_dvec3()).as_vec3(), rotation: by.turn.as_quat() * o.rotation, ..o }
 }
 
-/// Lay `list` out from the eye's plate, but for `there`, which is already. `middle` is a mesh's own middle.
-fn lay(list: &mut Vec<RenderObject>, there: &std::ops::Range<usize>, apart: &mut Apart, parts: &PlateParts, middle: &dyn Fn(usize) -> Vec3) {
+/// Lay `list` out from the eye's plate, but for `there`, which is already. `middle` is a mesh's own middle. A split mesh's other
+/// parts go to the end, so that what is counted by its place in the list stays there; `in_order`, they follow the first: the
+/// order see-through things are drawn in is the list's.
+fn lay(list: &mut Vec<RenderObject>, there: &std::ops::Range<usize>, in_order: bool, apart: &mut Apart, parts: &PlateParts, middle: &dyn Fn(usize) -> Vec3) {
     let mut more = Vec::new();
     for (i, o) in list.iter_mut().enumerate() {
         if there.contains(&i) {
@@ -140,7 +142,7 @@ fn lay(list: &mut Vec<RenderObject>, there: &std::ops::Range<usize>, apart: &mut
                 if k == 0 {
                     *o = part;
                 } else {
-                    more.push(part);
+                    more.push((i, part));
                 }
             }
             continue;
@@ -150,7 +152,11 @@ fn lay(list: &mut Vec<RenderObject>, there: &std::ops::Range<usize>, apart: &mut
             *o = moved(o.clone(), by);
         }
     }
-    list.append(&mut more);
+    if in_order {
+        more.into_iter().rev().for_each(|(i, part)| list.insert(i + 1, part));
+    } else {
+        list.extend(more.into_iter().map(|(_, part)| part));
+    }
 }
 
 /// Every list of the home's, laid out from the eye's plate.
@@ -163,9 +169,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     let middle = |m: usize| meshes.get(m).map_or(Vec3::ZERO, |m| Vec3::new(m.bounds[0], m.bounds[1], m.bounds[2]));
     let mut apart = Apart { home, last: None };
     let parts = &state.plate_parts;
-    lay(&mut f.all_objects, &f.ship_solids, &mut apart, parts, &middle);
-    lay(&mut f.transparent_objects, &f.ship_glass, &mut apart, parts, &middle);
-    lay(&mut f.overlay_objects, &(0..0), &mut apart, parts, &middle);
+    lay(&mut f.all_objects, &f.ship_solids, false, &mut apart, parts, &middle);
+    lay(&mut f.transparent_objects, &f.ship_glass, true, &mut apart, parts, &middle);
+    lay(&mut f.overlay_objects, &(0..0), true, &mut apart, parts, &middle);
     for v in f.ring_lines.iter_mut() {
         if let Some(by) = apart.at(v.position[2]) {
             v.position = by.point(Vec3::from(v.position).as_dvec3()).as_vec3().to_array();
@@ -204,7 +210,10 @@ mod tests {
         let thing = |z: f32, mesh: usize| RenderObject { position: Vec3::new(4.0, 0.0, z), rotation: Quat::IDENTITY, scale: Vec3::ONE, mesh, material: 0, fade: 0.0 };
         let mut list = vec![thing(20.0, 0), thing(-40.0, 0), thing(-40.0, 0), RenderObject { position: Vec3::ZERO, ..thing(0.0, 7) }];
         let parts = PlateParts { of: HashMap::from([(7, vec![(-1, 8), (1, 9)])]), ..Default::default() };
-        lay(&mut list, &(2..3), &mut Apart { home, last: None }, &parts, &|_| Vec3::ZERO);
+        let mut glass = [list[3].clone(), list[0].clone()].to_vec();
+        lay(&mut glass, &(0..0), true, &mut Apart { home, last: None }, &parts, &|_| Vec3::ZERO);
+        assert_eq!(glass.iter().map(|o| o.mesh).collect::<Vec<_>>(), [8, 9, 0], "see-through things stay in their order");
+        lay(&mut list, &(2..3), false, &mut Apart { home, last: None }, &parts, &|_| Vec3::ZERO);
         assert_eq!((list[0].position, list[2].position), (Vec3::new(4.0, 0.0, 20.0), Vec3::new(4.0, 0.0, -40.0)), "yours, and the ship's own");
         assert_eq!(list[1].position, home.to_render(Vec3::new(4.0, 0.0, -40.0)));
         assert!(list[1].position.y > 0.3 && (list[1].rotation * Vec3::Y).z > 0.02, "{:?} leans toward you", list[1].position);

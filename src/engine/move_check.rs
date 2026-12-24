@@ -246,7 +246,7 @@ pub(crate) fn on_welcome(state: &mut EngineState, v: &serde_json::Value) {
 /// frame it ends). Called once a frame while joined (net_route.rs `drive_position_send`).
 pub(crate) fn body_position(state: &mut EngineState) -> Vec3 {
     // In ship metres, also while flying across the ring.
-    let here = state.home_frame().to_home(state.camera.position);
+    let here = state.eye_home();
     let (report, stand) = body_report(state.follow_vehicle.is_some(), &mut state.moves.follow_body, here);
     if let Some(body) = stand {
         crate::engine::home_plot::put_player_at(state, body);

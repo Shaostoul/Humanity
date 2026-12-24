@@ -20,7 +20,7 @@
 //! LOOKING FROM ONE PLATE AT ANOTHER: `Floor::seen_from` puts what stands on any plate where it is for
 //! somebody standing on this one (`crate::home_frame` draws with it).
 
-use glam::{DQuat, DVec3};
+use glam::{DQuat, DVec3, Vec3};
 
 use crate::det_math;
 use crate::ship_gen::{RingPlan, LEVEL_M, PATH_DEPTH_M};
@@ -246,6 +246,23 @@ impl Floor {
         z + ((self.nearest(plate) - plate) / self.plates()) as f64 * self.round_m()
     }
 
+    /// A way in ship metres with a point at every joint it goes over, so that each stretch of it lies on one plate.
+    pub fn over_joints(&self, way: &[Vec3]) -> Vec<Vec3> {
+        let mut out: Vec<Vec3> = way.first().copied().into_iter().collect();
+        for w in way.windows(2) {
+            let (a, b) = (self.plate_at(f64::from(w[0].z)), self.plate_at(f64::from(w[1].z)));
+            let joint = |n: i64| self.plate(n).z[0] as f32;
+            let at = |z: f32| w[0].lerp(w[1], ((z - w[0].z) / (w[1].z - w[0].z)).clamp(0.0, 1.0)).with_z(z);
+            if a < b {
+                out.extend((a + 1..=b).map(joint).filter(|z| *z < w[1].z).map(at));
+            } else {
+                out.extend((b + 1..=a).rev().map(joint).filter(|z| *z < w[0].z).map(at));
+            }
+            out.push(w[1]);
+        }
+        out
+    }
+
     /// How many joints there are past `from` and up to `to` radians round.
     pub fn joints_between(&self, from: f64, to: f64) -> usize {
         (self.plate_at_turn(to) - self.plate_at_turn(from)).max(0) as usize
@@ -316,6 +333,30 @@ mod tests {
         let origin = rings[0].x0 + rings[0].grid.row_x(&d.rules, 32);
         let floors = rings.iter().map(|r| Floor::new(r, origin).expect("a ring has a floor")).collect();
         (d, rings, floors)
+    }
+
+    /// A WAY BENDS WHERE THE FLOOR DOES (2026-12-24, found by a review: a way drawn straight from end to end went under the
+    /// floor past a joint): both ways round, each stretch lies on one plate, on the same straight way over the plane, and a way on
+    /// one plate or along a joint is as it was.
+    #[test]
+    fn floor_a_way_has_a_point_at_every_joint() {
+        let (.., floors) = floors();
+        let f = &floors[0];
+        let (a, b) = (Vec3::new(3.0, 0.2, -30.0), Vec3::new(33.0, 0.2, 270.0));
+        for way in [[a, b], [b, a]] {
+            let cut = f.over_joints(&way);
+            assert_eq!((cut[0], cut[cut.len() - 1]), (way[0], way[1]));
+            assert!(cut.len() > 6, "{cut:?}");
+            for w in cut.windows(2) {
+                let mid = (w[0] + w[1]) * 0.5;
+                let [lo, hi] = f.plate(f.plate_at(f64::from(mid.z))).z;
+                assert!(w.iter().all(|p| (lo..=hi).contains(&f64::from(p.z))), "{w:?} over {lo} to {hi}");
+                assert!((mid.x - (3.0 + (mid.z + 30.0) / 10.0)).abs() < 1e-3, "{mid} is off the way");
+            }
+        }
+        let still = [Vec3::new(1.0, 0.0, 3.0), Vec3::new(9.0, 0.0, 55.0), Vec3::new(20.0, 0.0, 55.0)];
+        assert_eq!(f.over_joints(&still), still);
+        assert!(f.over_joints(&[]).is_empty());
     }
 
     /// EVERY PLATE MEETS ITS NEIGHBOUR (section 11.1: nothing floats and nothing steps): the ways' top on

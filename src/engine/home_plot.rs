@@ -1559,7 +1559,7 @@ pub(crate) fn put_player_at(state: &mut EngineState, at: Vec3) {
     };
     stand_player_at(&mut state.game_world.world, standing, at);
     if camera_moves {
-        state.eye_plate.put_down();
+        state.eye_was_put();
         reseat_floor(state);
     }
 }
