@@ -261,6 +261,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                             );
                         }
                     }
+                    gpu!(state).renderer.local_shadows.kept.home = (home.rot, home.off); // renderer/kept_lamps.rs
                     gpu!(state).renderer.set_point_lights(&lights);
                     let vp = state.camera.view_projection_matrix();
                     let screen = gpu!(state).renderer.world_size();

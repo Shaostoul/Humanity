@@ -162,6 +162,7 @@ pub mod shadow_cutout;
 #[cfg(all(test, feature = "native"))] pub(crate) mod test_gpu;
 /// Shadows from the room lights and the sun near you (2026-11-10, docs/design/local-light-shadows.md).
 pub mod local_shadows;
+pub mod kept_lamps;
 /// Beside the shadow atlas (2026-11-13): its GPU-driven casters (the arena, the compute cull, the indirect draws), its partial casters (glass and frosted film in a transmittance atlas), and the blur behind a frosted film (a colour pyramid of the scene behind it).
 pub mod shadow_gpu; pub mod shadow_transmit; pub mod film_blur;
 /// Mirrors: the planar reflection drawn when a mirror is in view (2026-11-21, docs/design/mirrors.md).

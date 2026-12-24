@@ -13,7 +13,7 @@ fn behind_what(v: u32, q: vec3<f32>, o: vec2<f32>) -> vec2<f32> {
     let px = (rect.xy + vec2<f32>(at.x * 0.5 + 0.5, 0.5 - at.y * 0.5) * rect.z) * size + vec2<f32>(o.x, -o.y) / texel;
     let lo = rect.xy * size + vec2<f32>(0.5);
     let hi = (rect.xy + vec2<f32>(rect.z)) * size - vec2<f32>(0.5);
-    let z = textureLoad(shadow_atlas, vec2<i32>(clamp(px, lo, hi)), 0);
+    let z = textureLoad(shadow_atlas, vec2<i32>(clamp(px, lo, hi)), 0, 0);
     return vec2<f32>((at.z - select(z, 1.0e3, z >= 1.0)) * shadow_table[v + 6u].w, max(abs(at.x), abs(at.y)));
 }
 

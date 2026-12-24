@@ -211,7 +211,9 @@ struct EnvRegion {
 // round the eye start at, or 0; an orthographic view's depth in metres)), then those
 // squares (`ring_ground`, 80-fragment-shared.wgsl). CPU twin and lockstep test:
 // local_shadows::pack_table, table_constants_match_the_shader.
-@group(0) @binding(8) var shadow_atlas: texture_depth_2d;
+// The atlas's second layer holds the small maps kept for every near lamp (2026-12-23,
+// renderer/kept_lamps.rs); each has two rows of the table, counted back from the first view's.
+@group(0) @binding(8) var shadow_atlas: texture_depth_2d_array;
 @group(0) @binding(9) var shadow_atlas_samp: sampler_comparison;
 @group(0) @binding(10) var<storage, read> shadow_table: array<vec4<f32>>;
 // THE TRANSMITTANCE ATLAS (2026-11-13, renderer/shadow_transmit.rs): the same
@@ -239,6 +241,9 @@ const SHADOW_VIEW_ROWS: u32 = 7u;
 const SHADOW_HEAD_ROWS: u32 = 2u;
 const SHADOW_KIND_STRIDE: u32 = 4096u;
 const SHADOW_KIND_CUBE: u32 = 1u;
+const SHADOW_KIND_KEPT: u32 = 3u;
+// The nearest a lamp's map sees, metres (local_shadows::NEAR_M).
+const SHADOW_NEAR_M: f32 = 0.05;
 
 // Influence of ONE region at the ground point under sample_dir (expected unit).
 // The CPU twin is EnvRegion::influence; the contract both owe is pinned by
@@ -746,15 +751,15 @@ fn shadow_atlas_view(v: u32, p: vec3<f32>, n: vec3<f32>, ndl: f32) -> f32 {
             let r = sqrt((f32(k) + 0.5) / 16.0) * rect.w;
             let a = f32(k) * 2.3999632;
             let o = vec2<f32>(cos(a), sin(a)) * r;
-            lit = lit + textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv + o, lo, hi), ndc.z);
+            lit = lit + textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv + o, lo, hi), 0, ndc.z);
         }
         lit = lit / 16.0;
     } else {
         let h = rect.w * 0.5;
-        lit = textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv + vec2<f32>(-h, -h), lo, hi), ndc.z)
-            + textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv + vec2<f32>(h, -h), lo, hi), ndc.z)
-            + textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv + vec2<f32>(-h, h), lo, hi), ndc.z)
-            + textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv + vec2<f32>(h, h), lo, hi), ndc.z);
+        lit = textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv + vec2<f32>(-h, -h), lo, hi), 0, ndc.z)
+            + textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv + vec2<f32>(h, -h), lo, hi), 0, ndc.z)
+            + textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv + vec2<f32>(-h, h), lo, hi), 0, ndc.z)
+            + textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv + vec2<f32>(h, h), lo, hi), 0, ndc.z);
         lit = lit * 0.25;
     }
     // What the sheets nearer the light let through, where the point is lit at
@@ -824,9 +829,54 @@ fn shadow_cube_face(d: vec3<f32>) -> u32 {
     return select(5u, 4u, d.z >= 0.0);
 }
 
-// A room light's visibility from a point: 1 for a light the budget left
-// unshadowed (its lookup is 0, or past the lookup's end), else its cube face
-// (picked by the direction from the light) or its one spot view.
+// A place's visibility from a lamp by its small kept map (2026-12-23, renderer/kept_lamps.rs): 1 lit, 0 in
+// shadow. The face and the depth are worked out here as local_shadows::cube_face_view lays them, so a lamp
+// takes two rows of the table: (its place, how far its shadows go) and (its corner in the atlas, a face's side,
+// as shares of the atlas; a texel's size for each metre from the lamp). A texel is 8 cm wide 5 m off, so the
+// place moves out along its normal by it, but toward the lamp by no more than 2 cm: farther and it would pass
+// through a wall, and light a line along the wall's foot on the dark side.
+fn kept_light_visibility(slot: u32, p: vec3<f32>, n: vec3<f32>, ndl: f32) -> f32 {
+    let row = u32(shadow_table[0].y + 0.5) - 2u * (slot + 1u);
+    let lamp = shadow_table[row];
+    let tile = shadow_table[row + 1u];
+    let to = p - lamp.xyz;
+    let far = length(to);
+    let gone = smoothstep(0.8 * lamp.w, lamp.w, far);
+    if (gone >= 1.0 || far < 0.01) {
+        return 1.0;
+    }
+    let texel = tile.w * far;
+    let cosl = clamp(ndl, 0.0, 1.0);
+    var q = to - to / far * min(texel * 1.5, 0.02);
+    if (dot(n, n) > 0.5) {
+        q = q + normalize(n) * (texel * (0.5 + 1.5 * sqrt(max(1.0 - cosl * cosl, 0.0))));
+    }
+    let face = shadow_cube_face(q);
+    var across = vec3<f32>(-sign(q.z) * q.x, q.y, abs(q.z));
+    if (face < 2u) {
+        across = vec3<f32>(sign(q.x) * q.z, q.y, abs(q.x));
+    } else if (face < 4u) {
+        across = vec3<f32>(sign(q.y) * q.x, q.z, abs(q.y));
+    }
+    let side = tile.z * f32(textureDimensions(shadow_atlas).x);
+    let at = vec2<f32>(0.5) + vec2<f32>(across.x, -across.y) / (across.z * tile.w * side);
+    let depth = lamp.w / (lamp.w - SHADOW_NEAR_M) * (1.0 - SHADOW_NEAR_M / max(across.z, SHADOW_NEAR_M));
+    let corner = tile.xy + vec2<f32>(f32(face % 3u), f32(face / 3u)) * tile.z;
+    let one = tile.z / side;
+    let uv = corner + at * tile.z;
+    let lo = corner + vec2<f32>(one);
+    let hi = corner + vec2<f32>(tile.z - one);
+    let h = one * 0.75;
+    let lit = textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv + vec2<f32>(-h, -h), lo, hi), 1, depth)
+        + textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv + vec2<f32>(h, -h), lo, hi), 1, depth)
+        + textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv + vec2<f32>(-h, h), lo, hi), 1, depth)
+        + textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv + vec2<f32>(h, h), lo, hi), 1, depth);
+    return mix(lit * 0.25, 1.0, gone);
+}
+
+// A room light's visibility from a point: 1 for a light without a map
+// (its lookup is 0, or past the lookup's end), else its cube face
+// (picked by the direction from the light), its one spot view, or its small kept map.
 fn local_light_visibility(i: u32, p: vec3<f32>, n: vec3<f32>, ndl: f32) -> f32 {
     g_shadow_tint = vec3<f32>(1.0);
     if (f32(i) >= shadow_table[0].x) {
@@ -837,6 +887,9 @@ fn local_light_visibility(i: u32, p: vec3<f32>, n: vec3<f32>, ndl: f32) -> f32 {
         return 1.0;
     }
     var v = code % SHADOW_KIND_STRIDE - 1u;
+    if (code / SHADOW_KIND_STRIDE == SHADOW_KIND_KEPT) {
+        return kept_light_visibility(v, p, n, ndl);
+    }
     if (code / SHADOW_KIND_STRIDE == SHADOW_KIND_CUBE) {
         let origin = shadow_table[u32(shadow_table[0].y + 0.5) + v * SHADOW_VIEW_ROWS + 5u].xyz;
         v = v + shadow_cube_face(p - origin);

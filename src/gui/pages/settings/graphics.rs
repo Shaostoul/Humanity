@@ -357,6 +357,7 @@ fn draw_local_shadows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hi
                     "graphics.local_shadows_level",
                     &[
                         ("lights", &level.lights.to_string()),
+                        ("kept", &level.kept_lights.to_string()),
                         ("face", &level.face.to_string()),
                         ("sun", &format!("{:.1}", level.sun_texel_cm())),
                         ("taps", &level.taps.to_string()),
@@ -412,6 +413,7 @@ fn draw_local_shadows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hi
                     "graphics.local_shadows_now",
                     &[
                         ("shadowed", &s.shadowed.to_string()),
+                        ("kept", &s.kept.to_string()),
                         ("lights", &s.lights.to_string()),
                         ("over", &s.over_budget.to_string()),
                         ("views", &s.views.to_string()),

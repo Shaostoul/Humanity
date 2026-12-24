@@ -2173,6 +2173,12 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         gpu!(state).renderer.local_shadows.cull_off = t == "0";
         log::info!("Showcase: shadow_cull -> {}", !gpu!(state).renderer.local_shadows.cull_off);
     }
+    // {"kept_lamps":"0"}: only the few lamps that matter most have shadows and every other one shines through the
+    // walls, as before 2026-12-23 (renderer/kept_lamps.rs, the red twin); "1" or "auto" puts the kept maps back.
+    if let Some(t) = grab("kept_lamps") {
+        gpu!(state).renderer.local_shadows.kept.off = t == "0";
+        log::info!("Showcase: kept_lamps -> {t}");
+    }
     // {"ring_env":"0"}: the shade on a ring's deck has the old fixed floor and the sunline's shadows end
     // 16 m away, as before 2026-12-22 (renderer/ring_shade.rs, the red twin); "flat" gives the light one
     // figure for how open the deck is and draws no wide view, as Simplified does; "1" or "auto" is whole.

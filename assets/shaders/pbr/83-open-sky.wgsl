@@ -29,7 +29,7 @@ fn open_there(v: u32, q: vec3<f32>, o: vec2<f32>) -> f32 {
     let px = (rect.xy + vec2<f32>(at.x * 0.5 + 0.5, 0.5 - at.y * 0.5) * rect.z) * size + vec2<f32>(o.x, -o.y) / -shadow_table[v + 5u].w;
     let lo = rect.xy * size + vec2<f32>(1.0);
     let hi = (rect.xy + vec2<f32>(rect.z)) * size - vec2<f32>(1.0);
-    return textureSampleCompareLevel(shadow_atlas, shadow_samp, clamp(px, lo, hi) / size, at.z);
+    return textureSampleCompareLevel(shadow_atlas, shadow_samp, clamp(px, lo, hi) / size, 0, at.z);
 }
 
 // Whether the leading light reaches `p`, in one look at the near sun view and one at the far map.

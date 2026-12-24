@@ -178,7 +178,8 @@ pub struct CullView {
     pub planes: [[f32; 4]; 6],
     /// xyz the light (the eye for the sun tile), w the texel size per metre of depth (flat for the sun).
     pub origin: [f32; 4],
-    /// x the light's shadow reach, y 1 for the orthographic sun tile.
+    /// x the light's shadow reach, y 1 for the orthographic sun tile, z 1 for a face that outlives the view
+    /// (`whole`).
     pub info: [f32; 4],
     /// x the view's index in the atlas's view array.
     pub index: [u32; 4],
@@ -188,6 +189,13 @@ impl CullView {
     /// A light's face: its planes, the light, its shadow reach and texel size per metre.
     pub fn face(planes: &[Vec4; 6], light: Vec3, reach: f32, texel_m: f32, index: u32) -> Self {
         CullView { planes: planes.map(|p| p.to_array()), origin: [light.x, light.y, light.z, texel_m], info: [reach, 0.0, 0.0, 0.0], index: [index, 0, 0, 0] }
+    }
+
+    /// A face kept for whatever way you look next (renderer/kept_lamps.rs): it holds every caster in it, also those
+    /// whose shadow falls out of today's view.
+    pub fn whole(mut self) -> Self {
+        self.info[2] = 1.0;
+        self
     }
 
     /// The near sun tile: its planes and its flat texel size.
@@ -343,7 +351,7 @@ pub fn gpu_keeps(c: &CullCaster, v: &CullView, p: &CullParams) -> bool {
     if !(view_sphere_in() && big_enough(false)) {
         return false;
     }
-    if p.cull_off != 0 || r < 0.0 {
+    if p.cull_off != 0 || v.info[2] > 0.5 || r < 0.0 {
         return true;
     }
     // shadow_reaches_view against the camera's planes.

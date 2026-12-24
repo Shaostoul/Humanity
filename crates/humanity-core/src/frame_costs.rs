@@ -144,6 +144,8 @@ pub const GPU_IDS_WITHOUT_CPU_TWIN: &[&str] = &[
     // The wide view over a ring's deck (2026-12-22, renderer/local_shadows.rs): drawn inside
     // `cpu.shadow_near`'s stages with the near sun view, so no per-pass CPU twin.
     "gpu.shadow_wide",
+    // The small maps kept for every near lamp (2026-12-23, renderer/kept_lamps.rs): drawn inside `cpu.shadow_local`.
+    "gpu.shadow_kept",
     // What stands over each place on a planet (2026-12-22, renderer/open_sky.rs): drawn in the same stage.
     "gpu.open_sky",
     // The frosted films' far sides (2026-11-14, renderer/film_blur.rs): recorded inside

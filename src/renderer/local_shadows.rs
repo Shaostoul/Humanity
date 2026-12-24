@@ -115,6 +115,15 @@ pub struct ShadowLevel {
     /// A lamp's shadows are drawn out to where its light has dropped to this many lux (`shadow_reach`).
     #[serde(default = "least_lux")]
     pub least_lux: f32,
+    /// How many of the lamps nearest you keep a small map each, in a second layer of the atlas (0 = none, and no
+    /// second layer; renderer/kept_lamps.rs, 2026-12-23), how many of those are drawn again each frame, and the
+    /// lux their shadows are drawn down to.
+    #[serde(default)]
+    pub kept_lights: u32,
+    #[serde(default)]
+    pub kept_redraw: u32,
+    #[serde(default = "least_lux")]
+    pub kept_least_lux: f32,
     /// The near sun view's side, texels (0 = no near sun view).
     #[serde(default)]
     pub sun_tile: u32,
@@ -148,10 +157,15 @@ fn least_lux() -> f32 {
 }
 
 impl ShadowLevel {
-    /// The atlas's video memory: one 32-bit depth per texel, and the transmittance atlas beside it
+    /// The atlas's layers: one drawn anew each frame, and one for the kept lamps' maps.
+    pub fn layers(&self) -> u32 {
+        1 + u32::from(self.kept_lights > 0)
+    }
+
+    /// The atlas's video memory: one 32-bit depth per texel of each layer, and the transmittance atlas beside it
     /// (`transmit_bytes`).
     pub fn atlas_bytes(&self) -> u64 {
-        self.atlas as u64 * self.atlas as u64 * 4 + self.transmit_bytes()
+        self.atlas as u64 * self.atlas as u64 * 4 * self.layers() as u64 + self.transmit_bytes()
     }
 
     /// The transmittance atlas's video memory (renderer/shadow_transmit.rs): half the side, eight
@@ -194,6 +208,9 @@ fn built_in_level() -> ShadowLevel {
         face: 512,
         face_min: 128,
         least_lux: least_lux(),
+        kept_lights: 160,
+        kept_redraw: 4,
+        kept_least_lux: 0.1,
         sun_tile: 2048,
         sun_extent_m: 16.0,
         wide_tile: 1024,
@@ -240,11 +257,15 @@ pub fn parse_levels(text: Option<&str>) -> Vec<ShadowLevel> {
         l.sky_views = l.sky_views.min(32);
         l.sky_extent_m = if l.sky_extent_m.is_finite() { l.sky_extent_m.clamp(8.0, 256.0) } else { 64.0 };
         l.lights = l.lights.min(64);
+        l.kept_lights = l.kept_lights.min(kept_lamps::slots_in(l.atlas));
+        l.kept_redraw = l.kept_redraw.clamp(1, 32);
+        l.kept_least_lux = if l.kept_least_lux.is_finite() { l.kept_least_lux.clamp(0.01, 100.0) } else { least_lux() };
         l.sun_extent_m = if l.sun_extent_m.is_finite() { l.sun_extent_m.clamp(2.0, 64.0) } else { 16.0 };
         l.wide_extent_m = if l.wide_extent_m.is_finite() { l.wide_extent_m.clamp(l.sun_extent_m, 512.0) } else { 128.0 };
         l.taps = if l.taps >= 16 { 16 } else { 4 };
         if l.atlas == 0 {
             l.lights = 0;
+            l.kept_lights = 0;
             l.face = 0;
             l.face_min = 0;
             l.sun_tile = 0;
@@ -648,14 +669,17 @@ pub struct FromAbove {
 /// - row 1: `FromAbove`: the view straight down + 1, the first of the sky's views + 1 (0 = none), how
 ///   many, and how far each looks round;
 /// - then the lookup, four lights a row: `kind * KIND_STRIDE + first view + 1`, 0 = unshadowed;
+/// - then `kept`, the kept lamps' rows (`KeptLamps::rows`), which the shader counts back from the views;
 /// - then `VIEW_ROWS` rows per view (see `VIEW_ROWS`);
 /// - then, with the wide view drawn, the squares of ground round the eye (`GroundSquares::append`).
 /// `lookups` are (light index, code); `filter_texels` the filter's radius.
-pub fn pack_table(lookups: &[(usize, u32)], views: &[AtlasView], near_sun: Option<usize>, above: FromAbove, atlas: u32, filter_texels: f32, taps: u32) -> Vec<[f32; 4]> {
+pub fn pack_table(lookups: &[(usize, u32)], kept: &[[f32; 4]], views: &[AtlasView], near_sun: Option<usize>, above: FromAbove, atlas: u32, filter_texels: f32, taps: u32) -> Vec<[f32; 4]> {
     let covered = lookups.iter().map(|(i, _)| i + 1).max().unwrap_or(0);
     let lookup_rows = covered.div_ceil(4);
-    let first_view = HEAD_ROWS + lookup_rows;
+    let first_kept = HEAD_ROWS + lookup_rows;
+    let first_view = first_kept + kept.len();
     let mut rows = vec![[0.0f32; 4]; first_view + views.len() * VIEW_ROWS];
+    rows[first_kept..first_view].copy_from_slice(kept);
     rows[0] = [covered as f32, first_view as f32, near_sun.map_or(0.0, |v| (v + 1) as f32), taps as f32];
     let named = |v: Option<usize>| v.map_or(0.0, |v| (v + 1) as f32);
     rows[1] = [named(above.over), named(above.first_sky), above.skies as f32, above.look_round];
@@ -682,8 +706,11 @@ pub struct ShadowStats {
     /// Room lights this frame, and how many of them could be shadowed (points and spots in view).
     pub lights: u32,
     pub candidates: u32,
-    /// Lights given shadows, and lights left without them for want of budget or atlas room.
+    /// Lights given sharp shadows; lights that look themselves up in a small kept map instead (renderer/kept_lamps.rs)
+    /// and how many of those maps were drawn this frame; lights in view left without either.
     pub shadowed: u32,
+    pub kept: u32,
+    pub kept_drawn: u32,
     pub over_budget: u32,
     /// Views with a tile, and caster draws across them; the casters near enough to be considered.
     pub views: u32,
@@ -992,7 +1019,10 @@ pub struct LocalShadows {
     /// its shadow can reach the view (the shadow-caster cull's red twin, shadows rung 1b: the picture
     /// must not change, only the cost).
     pub cull_off: bool,
-    atlas: Option<(wgpu::Texture, wgpu::TextureView, u32)>,
+    /// The atlas: its texture, the view that samples every layer, each layer to draw into, and its side.
+    atlas: Option<(wgpu::Texture, wgpu::TextureView, Vec<wgpu::TextureView>, u32)>,
+    /// The small maps kept for every near lamp (renderer/kept_lamps.rs).
+    pub kept: kept_lamps::KeptLamps,
     dummy_view: wgpu::TextureView,
     sampler: wgpu::Sampler,
     table: wgpu::Buffer,
@@ -1067,7 +1097,7 @@ impl LocalShadows {
             usage: wgpu::TextureUsages::TEXTURE_BINDING,
             view_formats: &[],
         });
-        let dummy_view = dummy.create_view(&wgpu::TextureViewDescriptor::default());
+        let dummy_view = dummy.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() });
         let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
             label: Some("Shadow Atlas Comparison Sampler"),
             compare: Some(wgpu::CompareFunction::LessEqual),
@@ -1092,6 +1122,7 @@ impl LocalShadows {
             keep_code: false,
             cull_off: false,
             atlas: None,
+            kept: Default::default(),
             dummy_view,
             sampler,
             table,
@@ -1129,8 +1160,8 @@ impl LocalShadows {
         })
     }
 
-    /// What the colour passes bind at group 0 binding 8: the atlas, or the 1x1 stand-in when this
-    /// level has none (the table then says nothing is shadowed, so it is never sampled).
+    /// What the colour passes bind at group 0 binding 8: the atlas with all its layers (`texture_depth_2d_array`), or
+    /// the 1x1 stand-in when this level has none (the table then says nothing is shadowed, so it is never sampled).
     pub fn atlas_view(&self) -> &wgpu::TextureView {
         self.atlas.as_ref().map_or(&self.dummy_view, |a| &a.1)
     }
@@ -1160,13 +1191,13 @@ impl LocalShadows {
     /// Video memory: the atlas and the transmittance atlas beside it, the table and the views'
     /// camera buffers.
     pub fn vram_bytes(&self) -> u64 {
-        let atlas = self.atlas.as_ref().map_or(0, |a| a.2 as u64 * a.2 as u64 * 4);
+        let atlas = self.atlas.as_ref().map_or(0, |a| a.3 as u64 * a.3 as u64 * 4 * a.2.len() as u64);
         atlas + self.table.size() + self.view_cams.as_ref().map_or(0, |b| b.size()) + self.fast.vram_bytes() + self.gpu.vram_bytes() + self.transmit.vram_bytes() + self.pool.vram_bytes()
     }
 
     /// The atlas side in use (0 = none).
     pub fn atlas_side(&self) -> u32 {
-        self.atlas.as_ref().map_or(0, |a| a.2)
+        self.atlas.as_ref().map_or(0, |a| a.3)
     }
 }
 
@@ -1193,15 +1224,16 @@ impl Renderer {
         self.shadow_casters_wanted() && !self.local_shadows.twin_off
     }
 
-    /// Allocate (or drop) the atlas for `side`; true when the colour groups must be rebuilt.
-    fn ensure_atlas(&mut self, side: u32) -> bool {
-        if self.local_shadows.atlas_side() == side {
+    /// Allocate (or drop) the atlas of `layers` layers of `side`; true when the colour groups must be rebuilt.
+    fn ensure_atlas(&mut self, side: u32, layers: u32) -> bool {
+        if self.local_shadows.atlas_side() == side && self.local_shadows.atlas.as_ref().map_or(0, |a| a.2.len() as u32) == if side > 0 { layers } else { 0 } {
             return false;
         }
+        self.local_shadows.kept.forget();
         self.local_shadows.atlas = (side > 0).then(|| {
             let tex = self.device.create_texture(&wgpu::TextureDescriptor {
                 label: Some("Shadow Atlas"),
-                size: wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 1 },
+                size: wgpu::Extent3d { width: side, height: side, depth_or_array_layers: layers },
                 mip_level_count: 1,
                 sample_count: 1,
                 dimension: wgpu::TextureDimension::D2,
@@ -1209,9 +1241,11 @@ impl Renderer {
                 usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
                 view_formats: &[],
             });
-            let view = tex.create_view(&wgpu::TextureViewDescriptor::default());
-            log::info!("[Shadows] shadow atlas {side} x {side} ({:.0} MB)", (side as f64 * side as f64 * 4.0) / 1_048_576.0);
-            (tex, view, side)
+            let view = tex.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() });
+            let each = (0..layers).map(|base_array_layer| tex.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2), base_array_layer, array_layer_count: Some(1), ..Default::default() }));
+            let each: Vec<_> = each.collect();
+            log::info!("[Shadows] shadow atlas {side} x {side}, {layers} layers ({:.0} MB)", (side as f64 * side as f64 * 4.0 * layers as f64) / 1_048_576.0);
+            (tex, view, each, side)
         });
         // The transmittance atlas beside it, at half its side (renderer/shadow_transmit.rs).
         self.local_shadows.transmit.ensure(&self.device, side);
@@ -1283,7 +1317,7 @@ impl Renderer {
         let lookups_compiled = self.pipeline.shadow_atlas_compiled();
         let lookups_building = self.pipeline.shadow_atlas_building();
         let side = level.map_or(0, |l| l.atlas);
-        if self.ensure_atlas(side) {
+        if self.ensure_atlas(side, level.map_or(1, |l| l.layers())) {
             self.rebuild_camera_bind_groups();
         }
         let path = shadow_gpu::draw_path(if self.local_shadows.gpu.available { shadow_gpu::Granted::all() } else { shadow_gpu::Granted::none() }, self.local_shadows.gpu_off);
@@ -1341,9 +1375,13 @@ impl Renderer {
         let local_cost = frame_costs::stage("cpu.shadow_local");
         let prev: Vec<(i32, i32, i32)> = if humanity_core::reuse::enabled() { std::mem::take(&mut self.local_shadows.prev) } else { Vec::new() };
         let lights: Vec<RoomLight> = self.cur_lights.clone();
-        let candidates = lights.iter().filter(|l| light_importance(l, &probes, &seen_by, level.least_lux).is_some()).count() as u32;
+        let candidate: Vec<bool> = lights.iter().map(|l| light_importance(l, &probes, &seen_by, level.least_lux).is_some()).collect();
+        let candidates = candidate.iter().filter(|c| **c).count() as u32;
         let picked = select_lights(&lights, &probes, &seen_by, level.lights as usize, &prev, level.least_lux);
         let reaches: Vec<f32> = picked.iter().map(|&li| shadow_reach(&lights[li], level.least_lux)).collect();
+        // The lamps whose small kept map is drawn this frame (renderer/kept_lamps.rs).
+        let fresh = self.local_shadows.kept.choose(&lights, eye, level, humanity_core::reuse::enabled());
+        self.local_shadows.kept.ready(&self.device);
         drop(local_cost);
 
         // ── 2. The casters near enough to matter: inside the near sun view or a picked light's reach,
@@ -1383,7 +1421,9 @@ impl Renderer {
                 let in_sun = sun_planes.as_ref().is_some_and(|p| sphere_in(p, centre, radius));
                 let in_wide = wide_planes.iter().chain(&open_planes).any(|p| sun_keeps(p, WIDE_LEAST_M, centre, radius));
                 let in_light = !sun_only && picked.iter().zip(&reaches).any(|(&li, &reach)| !radius.is_finite() || centre.distance(lights[li].pos) < reach + radius);
-                if !in_sun && !in_wide && !in_light {
+                // A kept map holds what stands still: no body skinned this frame.
+                let in_kept = !sun_only && mesh.prev_vertex_buffer.is_none() && fresh.iter().any(|f| !radius.is_finite() || centre.distance(f.pos) < f.reach + radius);
+                if !in_sun && !in_wide && !in_light && !in_kept {
                     continue;
                 }
                 let Some(mat) = self.materials.get(o.material) else { continue };
@@ -1637,7 +1677,7 @@ impl Renderer {
             *mark = now;
         };
         // Each picked light's casters (inside its reach), once, before its faces split them.
-        let in_reach: Vec<Vec<u32>> = picked
+        let mut in_reach: Vec<Vec<u32>> = picked
             .iter()
             .zip(&reaches)
             .map(|(&li, &reach)| {
@@ -1798,9 +1838,53 @@ impl Renderer {
         if humanity_core::reuse::enabled() {
             self.local_shadows.prev = shadowed_keys;
         }
+        // The small maps drawn this frame, six faces a lamp, after every other view: they need no rows in the table
+        // (the shader works their faces out). People and glass are not in them.
+        let shadowed = lookups.len() as u32;
+        let kept_from = views.len();
+        for f in &fresh {
+            let near: Vec<u32> = (0..casters.len() as u32)
+                .filter(|&i| {
+                    let c = &casters[i as usize];
+                    let still = c.pool.is_none() && c.partial.is_none() && self.meshes.get(c.obj.mesh).is_some_and(|m| m.prev_vertex_buffer.is_none());
+                    still && !c.sun_only && (!c.radius.is_finite() || c.centre.distance(f.pos) < f.reach + c.radius)
+                })
+                .collect();
+            for face in 0..6 {
+                let vp = f.view(face);
+                let planes = frustum_planes(&vp);
+                let (mut list, mut mask) = (Vec::new(), 0u64);
+                for &i in &near {
+                    let c = &casters[i as usize];
+                    if c.gpu.is_some_and(|p| mask & (1 << p.set) != 0) || face_test(&planes, &cam_planes, f.pos, f.reach, kept_lamps::Fresh::texel_m(), margin, true, c.centre, c.radius) != FaceTest::Kept {
+                        continue;
+                    }
+                    match c.gpu {
+                        Some(p) => mask |= 1 << p.set,
+                        None => list.push(i),
+                    }
+                }
+                views.push(AtlasView { view_proj: vp, tile: f.tile(face, level.atlas), origin: f.pos, ortho: false, texel_m: kept_lamps::Fresh::texel_m(), range: f.reach, partial: false, beyond: None, deep_m: 0.0 });
+                view_casters.push(list);
+                view_gpu.push(mask);
+                view_light.push(Some(in_reach.len()));
+            }
+            in_reach.push(near);
+        }
+        // Every lamp with a kept map looks itself up there, unless it has a sharp one this frame.
+        let mut has_map = vec![false; lights.len()];
+        lookups.iter().for_each(|&(i, _)| has_map[i] = true);
+        for (i, code) in self.local_shadows.kept.lookups() {
+            if !has_map[i] {
+                has_map[i] = true;
+                lookups.push((i, code));
+            }
+        }
+        let kept = lookups.len() as u32 - shadowed;
+        let over_budget = candidate.iter().zip(&has_map).filter(|(c, m)| **c && !**m).count() as u32;
 
         // ── 5. The table, the views' cameras and the object uniforms of the casters some view draws. ──
-        let mut rows = pack_table(&lookups, &views, near_sun, from_above, level.atlas, filter, level.taps);
+        let mut rows = pack_table(&lookups, &self.local_shadows.kept.rows(level.atlas), &views[..kept_from], near_sun, from_above, level.atlas, filter, level.taps);
         if let (Some(w), Some(ground)) = (wide.as_ref().and(from_above.over), &self.ring_ground) {
             let first = rows[0][1] as usize;
             ground.append(&mut rows, first + w * VIEW_ROWS);
@@ -1814,7 +1898,7 @@ impl Renderer {
         let bodies = self.skinned_shadow_spheres();
         let body_in = |k: usize, c: Vec3, r: f32| sphere_in(&view_planes[k], c, r) && (views[k].ortho || c.distance(views[k].origin) < views[k].range + r);
         let classic: Vec<bool> = (0..views.len())
-            .map(|k| views[k].tile.2 > 0 && (view_casters[k].iter().any(|&ci| !casters[ci as usize].fast && casters[ci as usize].partial.is_none()) || (!past_near.contains(&k) && bodies.iter().any(|&(c, r)| body_in(k, c, r)))))
+            .map(|k| views[k].tile.2 > 0 && (view_casters[k].iter().any(|&ci| !casters[ci as usize].fast && casters[ci as usize].partial.is_none()) || (!past_near.contains(&k) && k < kept_from && bodies.iter().any(|&(c, r)| body_in(k, c, r)))))
             .collect();
         self.ensure_view_groups(views.len());
         // Every classic view's camera in its slot of the one buffer, in ONE upload up to the last.
@@ -1875,7 +1959,8 @@ impl Renderer {
                         bound += gpu_casters as u64;
                     }
                     Some(r) => {
-                        cull_views.push(shadow_gpu::CullView::face(&view_planes[k], views[k].origin, views[k].range, views[k].texel_m, k as u32));
+                        let face = shadow_gpu::CullView::face(&view_planes[k], views[k].origin, views[k].range, views[k].texel_m, k as u32);
+                        cull_views.push(if k < kept_from { face } else { face.whole() });
                         bound += arena_in_reach[r];
                     }
                 }
@@ -1951,14 +2036,16 @@ impl Renderer {
         let mut gpu_views = 0u32;
         let mut gpu_commands = 0u32;
         let mut fast_instances = 0u32;
-        let atlas_view = &self.local_shadows.atlas.as_ref().expect("allocated above").1;
-        // Three passes so each has its own timer: the near sun tile (clears the atlas), the wide view
-        // over a ring's deck or a planet's views of the sky, then the room lights' faces.
+        let layers = &self.local_shadows.atlas.as_ref().expect("allocated above").2;
+        // A pass each, so each has its own timer: the near sun tile (clears the first layer), the wide view
+        // over a ring's deck or a planet's views of the sky, the room lights' faces, then the kept lamps' small
+        // ones in the second layer, which is never cleared whole: each face is emptied as its turn comes.
         let (past_label, past_timer) = if open.is_empty() { ("Wide Shadow Pass", "gpu.shadow_wide") } else { ("Open Sky Pass", "gpu.open_sky") };
-        let groups: [(&'static str, &'static str, Vec<usize>); 3] = [
+        let groups: [(&'static str, &'static str, Vec<usize>); 4] = [
             ("Near Sun Shadow Pass", "gpu.shadow_near", drawn.iter().copied().filter(|&k| Some(k) == near_sun).collect()),
             (past_label, past_timer, drawn.iter().copied().filter(|k| past_near.contains(k)).collect()),
-            ("Room Light Shadow Pass", "gpu.shadow_local", drawn.iter().copied().filter(|&k| k >= sun_views).collect()),
+            ("Room Light Shadow Pass", "gpu.shadow_local", drawn.iter().copied().filter(|&k| k >= sun_views && k < kept_from).collect()),
+            ("Kept Lamp Shadow Pass", "gpu.shadow_kept", drawn.iter().copied().filter(|&k| k >= kept_from).collect()),
         ];
         let mut cleared = false;
         for (label, timer, ks) in groups.iter() {
@@ -1970,7 +2057,7 @@ impl Renderer {
                 timestamp_writes: if ks.is_empty() { None } else { self.pass_timer(timer) },
                 color_attachments: &[],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
-                    view: atlas_view,
+                    view: &layers[usize::from(ks.first().is_some_and(|&k| k >= kept_from))],
                     depth_ops: Some(wgpu::Operations {
                         load: if cleared { wgpu::LoadOp::Load } else { wgpu::LoadOp::Clear(1.0) },
                         store: wgpu::StoreOp::Store,
@@ -1994,6 +2081,11 @@ impl Renderer {
                 let (x, y, s) = v.tile;
                 pass.set_viewport(x as f32, y as f32, s as f32, s as f32, 0.0, 1.0);
                 pass.set_scissor_rect(x, y, s, s);
+                if k >= kept_from {
+                    self.local_shadows.kept.empty_face(&mut pass);
+                    fast_bound = false;
+                    gpu_bound = None;
+                }
                 // The GPU-driven casters first: ONE command for each draw set the face holds, the
                 // draws the cull wrote (the sheets go to the transmittance atlas, step 7).
                 if let (Some(g), Some(dp), Some(inst)) = (gpu_index[k], self.local_shadows.gpu.draw_pipes(), self.local_shadows.gpu.instances()) {
@@ -2110,7 +2202,7 @@ impl Renderer {
                 }
                 // The skinned bodies the scene list does not hold: the middle tier and the
                 // first-person body's unfolded twin (renderer/skinning.rs).
-                let bodies_drawn = self.draw_skinned_shadow(&mut pass, |c, r| !past_near.contains(&k) && body_in(k, c, r));
+                let bodies_drawn = self.draw_skinned_shadow(&mut pass, |c, r| !past_near.contains(&k) && k < kept_from && body_in(k, c, r));
                 draws += bodies_drawn;
                 skinned_draws += bodies_drawn;
             }
@@ -2180,8 +2272,10 @@ impl Renderer {
         let stats = ShadowStats {
             lights: lights.len() as u32,
             candidates,
-            shadowed: lookups.len() as u32,
-            over_budget: candidates.saturating_sub(lookups.len() as u32),
+            shadowed,
+            kept,
+            kept_drawn: fresh.len() as u32,
+            over_budget,
             views: drawn.len() as u32,
             draws,
             casters: casters.len() as u32,
@@ -2226,12 +2320,14 @@ impl Renderer {
         };
         if say {
             log::info!(
-                "[Shadows] atlas {}: {} of {} room lights shadowed ({} in view, {} without for the budget), {} views, {} caster draws of {} casters near ({} casters drawn instanced; {} caster-face pairs left out, their shadow out of view), near sun {}",
+                "[Shadows] atlas {}: {} of {} room lights shadowed ({} in view, {} without for the budget; {} more by the small maps kept for the lamps near you, {} of those drawn this frame), {} views, {} caster draws of {} casters near ({} casters drawn instanced; {} caster-face pairs left out, their shadow out of view), near sun {}",
                 stats.atlas,
                 stats.shadowed,
                 stats.lights,
                 stats.candidates,
                 stats.over_budget,
+                stats.kept,
+                stats.kept_drawn,
                 stats.views,
                 stats.draws,
                 stats.casters,
@@ -2449,7 +2545,7 @@ mod tests {
         let v = AtlasView { view_proj: Mat4::IDENTITY, tile: (512, 1024, 256), origin: Vec3::new(1.0, 2.0, 3.0), ortho: false, texel_m: 0.01, range: 7.0, partial: false, beyond: Some(1), deep_m: 0.0 };
         let s = AtlasView { ortho: true, tile: (0, 0, 2048), origin: Vec3::Y, texel_m: 0.015, partial: true, beyond: None, deep_m: 84.0, ..v };
         let above = FromAbove { over: Some(0), first_sky: Some(1), skies: 12, look_round: 0.5 };
-        let rows = pack_table(&[(5, KIND_CUBE * KIND_STRIDE + 2)], &[s, v], Some(0), above, 4096, 1.75, 16);
+        let rows = pack_table(&[(5, KIND_CUBE * KIND_STRIDE + 2)], &[], &[s, v], Some(0), above, 4096, 1.75, 16);
         // Covers lights 0..=5: two lookup rows; views from row 4.
         assert_eq!(rows[0], [6.0, 4.0, 1.0, 16.0]);
         assert_eq!(rows[1], [1.0, 2.0, 12.0, 0.5], "the views from above");
@@ -2506,6 +2602,8 @@ mod tests {
         assert!(src.contains(&format!("const SHADOW_VIEW_ROWS: u32 = {VIEW_ROWS}u;")), "SHADOW_VIEW_ROWS");
         assert!(src.contains(&format!("const SHADOW_KIND_STRIDE: u32 = {KIND_STRIDE}u;")), "SHADOW_KIND_STRIDE");
         assert!(src.contains(&format!("const SHADOW_KIND_CUBE: u32 = {KIND_CUBE}u;")), "SHADOW_KIND_CUBE");
+        assert!(src.contains(&format!("const SHADOW_KIND_KEPT: u32 = {}u;", kept_lamps::KIND_KEPT)), "SHADOW_KIND_KEPT");
+        assert!(src.contains(&format!("const SHADOW_NEAR_M: f32 = {NEAR_M};")), "SHADOW_NEAR_M");
         let at = src.find("fn shadow_cube_face").expect("shadow_cube_face");
         let body = &src[at..at + 600];
         for want in ["a.x >= a.y && a.x >= a.z", "a.y >= a.z"] {

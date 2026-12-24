@@ -27,6 +27,12 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, lamps no longer shine through walls
+
+What a person sees: every lamp near you keeps a small shadow of what stands still round it, also those past the number
+that Settings > Graphics > "Lamp shadows" draws anew each frame. Updated in the commit: FEATURES.md,
+local-light-shadows.md, renderer-roadmap.md. Out of date: nothing known.
+
 ### 2026-12-23, lakes and rivers are water
 
 What a person sees: a lake shows its bottom near the shore, mirrors the far one and ripples by its size, each as clear

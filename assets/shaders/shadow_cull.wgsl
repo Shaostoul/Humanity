@@ -180,7 +180,7 @@ fn keeps(ci: u32, vi: u32) -> bool {
     if (!(view_sphere_in(vi, c, r) && big_enough(c, r, o.xyz, o.w, false))) {
         return false;
     }
-    return params.cull_off != 0u || shadow_reaches_view(o.xyz, c, r, reach, o.w * params.margin);
+    return params.cull_off != 0u || info.z > 0.5 || shadow_reaches_view(o.xyz, c, r, reach, o.w * params.margin);
 }
 
 @compute @workgroup_size(64)
