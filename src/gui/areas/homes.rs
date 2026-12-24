@@ -9,6 +9,9 @@ use crate::gui::*;
 
 pub struct HomesArea {
     pub home_answer: Option<humanity_ship::starts::HomeAnswer>,
+    /// The map of the ship's homes on Your home (pages/home_map.rs): empty until the ship has said
+    /// where its homes are.
+    pub home_map: crate::gui::pages::home_map::HomeMap,
     /// Garden selection in the inventory left tree: "crop:<entity_bits>" or
     /// "tower:<id>". Drives the right detail panel for garden objects; mutually
     /// exclusive with selected_slot (selecting one clears the other).
@@ -143,6 +146,7 @@ impl Default for HomesArea {
     fn default() -> Self {
         Self {
             home_answer: None,
+            home_map: Default::default(),
             garden_selection: None,
             trees_start_collapsed: true,
             mine_tasks: None,

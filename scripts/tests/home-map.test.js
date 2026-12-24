@@ -1,0 +1,94 @@
+// The map of the ship's homes (web/shared/home-map.js), its sums: every address there and back, what is free,
+// and the view. The app's twin (src/gui/pages/home_map/plan.rs) reads the same answers from
+// scripts/tests/fixtures/home-map.json, so the two maps cannot come apart.
+//
+// Run: node --test scripts/tests/home-map.test.js   (in `just rig-tests`)
+// After a change made on purpose: node scripts/tests/home-map.test.js --write
+"use strict";
+const fs = require("fs");
+const path = require("path");
+const M = require(path.join(__dirname, "..", "..", "web", "shared", "home-map.js"));
+const FIXTURE = path.join(__dirname, "fixtures", "home-map.json");
+
+/** A small made-up ring of 8 rows by 24 plots, and what the map says of it. */
+function answers() {
+  const rows=8,cols=24;let kinds='';for(let i=0;i<rows*cols;i++)kinds+='hhhhhhhphhhhshhhhhhlhhhrhhhhhhc'[i%30];
+  kinds=kinds.slice(0,3*cols)+'c'+kinds.slice(3*cols+1);
+  const ring={ring:1,rows,cols,block:4,along_m:34,around_m:55,path_m:6,cross_m:7.987,margin_m:2.5,line_every:3,square:[3,0],kinds};
+  const taken=[],shut=[];for(let i=0;i<rows*cols;i++)if(kinds[i]==='h'){if(i%5===2)taken.push(i);else if(i%11===4)shut.push(i)}
+  const mine={street:2,number:9};
+  const p=M.makePlan(ring),t=new Set(taken),s=new Set(shut),st=M.states(p,i=>t.has(i),i=>s.has(i),M.plotAt(p,2,9));
+  const r6=(v)=>+v.toFixed(6),r=(a)=>a.map(r6);
+  const homes=[0,5,25,47,100,130,191];
+  const views=[[900,300,0,300,140,0],[900,300,0,300,140,1],[900,300,0,1300,100,1.6],[380,560,0,300,140,0],[380,560,0,700,200,1],[380,560,0,20,60,2]].map(([w,h,_,vs,x,z])=>{const v=M.makeView(p,w,h);v.s=vs;v.x=x;v.z=z;M.settle(p,v);const k=M.scales(p,v),box=M.toBox(p,v,k,330,150);const pts=[[10,10],[w/2,h/2],[w*0.7,h*0.35]];
+   return {w,h,s:vs,x,z,settled:r([v.s,v.x,v.z]),scales:r([k.s,k.x]),box_of_330_150:r(box),under:pts.map(q=>[q[0],q[1],M.plotUnder(p,v,q[0],q[1])])}});
+  const from=[[2,9],[1,1],[4,48],[5,2]];
+  const out={_:"The answers web/shared/home-map.js and src/gui/pages/home_map/plan.rs must both give (scripts/tests/home-map.test.js, plan_tests.rs). Written by scripts/tests/home-map.test.js --write after a change made on purpose.",
+   ring,taken,shut,mine,
+   standings:Array.from(st).join(''),
+   homes:homes.map(i=>({i,address:M.address(p,i),middle:r([M.middle(p,i).s,M.middle(p,i).x]),walk_m:r6(M.walkMetres(p,i)),minutes:M.walkMinutes(p,i)})),
+   none:[[0,1],[1,2],[5,1],[6,1],[2,0],[2,49]],
+   free:from.map(([street,number])=>({street,number,next:M.nextFree(p,st,street,number,1),before:M.nextFree(p,st,street,number,-1),list:M.freeOnStreet(p,st,street,number,5)})),
+   nearest:[[0,100],[700,20],[1400,250]].map(([a,b])=>({s:a,x:b,i:M.nearestFree(p,st,a,b)})),nearest_square:M.nearestSquare(p,st),
+   steps:[[0,-1,0],[0,0,-1],[28,1,0],[28,0,1],[100,12,0],[190,0,1]].map(([i,ds,dx])=>({i,ds,dx,to:M.step(p,st,i,ds,dx)})),
+   grain:[[0,0],[7,3],[-4,19]].map(([a,b])=>({x:a,y:b,is:r6(M.grain(a,b))})),cloud:[[0.5,0.25],[3.7,-2.2]].map(([a,b])=>({x:a,y:b,is:r6(M.cloud(a,b))})),
+   house:[[0,0],[3,17],[7,23]].map(([a,b])=>{const h=M.houseParts(a,b);return {row:a,col:b,house:r(h.house),glass:r(h.glass),bed:r(h.beds[2]),tree:r(h.trees[3])}}),views};
+  return out;
+}
+
+if (process.argv.includes("--write")) {
+  fs.writeFileSync(FIXTURE, JSON.stringify(answers(), null, 1) + "\n");
+  console.log("wrote " + FIXTURE);
+} else {
+  const { test } = require("node:test");
+  const assert = require("node:assert");
+  const kept = JSON.parse(fs.readFileSync(FIXTURE, "utf8"));
+  const plan = M.makePlan(kept.ring);
+
+  test("the map gives the answers the app gives", () => assert.deepStrictEqual(JSON.parse(JSON.stringify(answers())), kept));
+
+  test("every plot of the ship's ring has an address of its own, there and back", () => {
+    const p = M.makePlan({ ...kept.ring, rows: 72, cols: 252, square: [35, 0], kinds: "h".repeat(72 * 252) });
+    const seen = new Set();
+    for (let i = 0; i < 72 * 252; i++) {
+      const a = M.address(p, i);
+      assert.strictEqual(M.plotAt(p, a.street, a.number), i);
+      seen.add(a.street + "/" + a.number);
+    }
+    assert.strictEqual(seen.size, 72 * 252);
+  });
+
+  // Worked out by hand, so the answers above cannot be wrong together.
+  test("odd numbers stand on one side of a street and even ones on the other", () => {
+    assert.deepStrictEqual(M.address(plan, 0), { street: 1, number: 1 }, "the first plot faces the first street");
+    assert.deepStrictEqual(M.address(plan, 24), { street: 2, number: 2 }, "the plot behind it faces the second");
+    assert.deepStrictEqual(M.address(plan, 48), { street: 2, number: 1 }, "across the second street from it");
+    for (const [street, number] of kept.none) assert.strictEqual(M.plotAt(plan, street, number), -1, street + "/" + number);
+    for (const bad of [NaN, 1.5, "2", undefined]) assert.strictEqual(M.plotAt(plan, bad, 1), -1, String(bad));
+  });
+
+  test("a taken home is never offered, and a place that is no home never picked", () => {
+    const st = M.states(plan, (i) => kept.taken.includes(i), (i) => kept.shut.includes(i), M.plotAt(plan, 2, 9));
+    let at = M.nearestSquare(plan, st);
+    for (let n = 0; n < 200; n++) {
+      const a = M.address(plan, at);
+      at = M.nextFree(plan, st, a.street, a.number, n % 3 ? 1 : -1);
+      assert.strictEqual(st[at], M.FREE);
+      assert.notStrictEqual(st[M.step(plan, st, at, n % 2 ? 1 : 0, n % 2 ? 0 : 1)], M.SHARED);
+    }
+    const none = st.map((s) => (s === M.FREE ? M.TAKEN : s));
+    assert.strictEqual(M.nextFree(plan, none, 2, 1, 1), -1);
+    assert.strictEqual(M.nearestSquare(plan, none), -1);
+    assert.deepStrictEqual(M.freeOnStreet(plan, none, 2, 1, 5), []);
+  });
+
+  test("a point of the map answers with the plot drawn there, at every stop and either way up", () => {
+    for (const [w, h] of [[1470, 456], [384, 567]]) for (const z of [0, 0.4, 1, 1.5, 2]) for (const i of [0, 30, 95, 191]) {
+      const v = M.makeView(plan, w, h), m = M.middle(plan, i);
+      Object.assign(v, { s: m.s, x: m.x, z });
+      M.settle(plan, v);
+      const at = M.toBox(plan, v, M.scales(plan, v), m.s, m.x);
+      assert.strictEqual(M.plotUnder(plan, v, at[0], at[1]), i, [w, z, i].join(" "));
+    }
+  });
+}

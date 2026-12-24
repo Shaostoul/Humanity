@@ -185,6 +185,15 @@ function buildCss(tokens) {
   lines.push(`  --map-belt: ${c('map_belt')};`);
   lines.push(`  --map-belt-outer: ${c('map_belt_outer')};`);
   lines.push(`  --map-reference: ${c('map_reference')};`);
+  lines.push('  /* The map of the ship\'s homes (web/shared/home-map.js) */');
+  lines.push(`  --map-home-free: ${c('map_home_free')};`);
+  lines.push(`  --map-home-taken: ${c('map_home_taken')};`);
+  lines.push(`  --map-home-yours: ${c('map_home_yours')};`);
+  lines.push(`  --map-home-park: ${c('map_home_park')};`);
+  lines.push(`  --map-home-shared: ${c('map_home_shared')};`);
+  lines.push(`  --map-home-street: ${c('map_home_street')};`);
+  lines.push(`  --map-home-cloud: ${c('map_home_cloud')};`);
+  lines.push(`  --map-home-cloud-2: ${c('map_home_cloud_2')};`);
   lines.push(`  --map-orbit-width: ${n(t.map_orbit_width, 1.2)}px;`);
   lines.push(`  --map-label-size: ${n(t.map_label_size, 12.5)}px;`);
   lines.push('  /* Maps increment 3, the level shown inside the ship: a room with no type colour, the line');
@@ -544,6 +553,14 @@ const LIGHT = {
   '--map-belt': 'same',
   '--map-belt-outer': 'same',
   '--map-reference': 'same',
+  '--map-home-free': 'same',
+  '--map-home-taken': 'same',
+  '--map-home-yours': 'same',
+  '--map-home-park': 'same',
+  '--map-home-shared': 'same',
+  '--map-home-street': 'same',
+  '--map-home-cloud': 'same',
+  '--map-home-cloud-2': 'same',
   '--map-room-fill': 'same',
   '--map-room-edge': 'same',
   // The model inspector's lines over a light view: the axes keep their colours, darkened to read on
