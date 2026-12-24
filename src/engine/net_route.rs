@@ -81,6 +81,8 @@ pub(crate) fn route_game_message(state: &mut EngineState, payload: &str) {
             crate::engine::ship_air_events::on_welcome(&state.data_store, &v);
             // The attack on the ship there, if there is one (2026-12-23).
             crate::engine::attack_events::on_welcome(&state.data_store, &v);
+            // Whether friends may be brought ahead of the line there (2026-12-24).
+            crate::engine::world_line::on_welcome(state, &v);
             if let Some(id) = v.get("player_id").and_then(|x| x.as_u64()) {
                 let own_id = id as u32;
                 // Welcome first (sets our local_player_id so the self-filter +

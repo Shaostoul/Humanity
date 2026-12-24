@@ -14,9 +14,10 @@ use crate::gui::widgets::{self, Button, Hint};
 use crate::gui::GuiState;
 
 /// The numbers, as (the rule's name in data/server/world_line.ron, label key, hint key).
-pub(crate) const NUMBERS: [(&str, &str, &str); 6] = [
+pub(crate) const NUMBERS: [(&str, &str, &str); 7] = [
     ("people", "line_admin.people", "line_admin.people_hint"),
     ("address_share_percent", "line_admin.address_share_percent", "line_admin.address_share_percent_hint"),
+    ("friends_share_percent", "line_admin.friends_share_percent", "line_admin.friends_share_percent_hint"),
     ("turn_seconds", "line_admin.turn_seconds", "line_admin.turn_seconds_hint"),
     ("kept_minutes", "line_admin.kept_minutes", "line_admin.kept_minutes_hint"),
     ("idle_minutes_in_line", "line_admin.idle_minutes_in_line", "line_admin.idle_minutes_in_line_hint"),

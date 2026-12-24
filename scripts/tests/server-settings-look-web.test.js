@@ -74,7 +74,7 @@ const MOCK = `(() => {
   const tier = { sign_ins_per_minute: 6, messages_per_minute: 30 };
   const answers = { 'alerts.list': alerts, 'federation.list': fed,
     'flood.status': { attack: { on: false, why: 'Nothing unusual in the last five minutes.' }, slots: { newcomers: 2, known: 5, opening: 1, max: 1000, reserved: 200 }, counts: {}, settings: { attack: 'auto', reserved_percent: 20, known_after_days: 30, allowances: { new: tier, member: tier } } },
-    'line.status': { rules: { people: 200, address_share_percent: 10, turn_seconds: 120, kept_minutes: 5, idle_minutes_in_line: 15, idle_minutes_always: 0, staff_go_ahead: true, members_go_ahead: false }, in_world: 200, waiting: 1356, freed: 12, people_now: 104 },
+    'line.status': { rules: { people: 200, address_share_percent: 10, friends_share_percent: 0, turn_seconds: 120, kept_minutes: 5, idle_minutes_in_line: 15, idle_minutes_always: 0, staff_go_ahead: true, members_go_ahead: false }, in_world: 200, waiting: 1356, freed: 12, people_now: 104 },
     'homes.status': { rules: { away_days: 30 } },
     'traffic.status': { rules: { allowance_gb: 3000, begins_on: 1, count_incoming: false }, used_gb: 1512.3, percent: 50.4, ends: '2027-01-01', lasts: 'until', until: '2026-12-28', person_kb_s: 7.9, counts: 'machine', people: 104 },
     'channels.list': { channels: [{ id: 'announcements', name: 'announcements', read_level: 'anyone', post_level: 'mods' }, { id: 'lounge', name: 'lounge', read_level: 'members', post_level: 'members', max_chars: 4000 }] },

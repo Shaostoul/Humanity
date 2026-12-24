@@ -4105,6 +4105,10 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                 state_clone.line().here(&my_key_for_recv, Instant::now());
                                 continue;
                             }
+                            Some("game_bring") => {
+                                crate::relay::world_line::bring(&state_clone, &my_key_for_recv, &raw);
+                                continue;
+                            }
                             Some("game_leave") => {
                                 // Deliberate step-out (v0.801): the client leaves the
                                 // shared WORLD but keeps the chat socket (solo play, the

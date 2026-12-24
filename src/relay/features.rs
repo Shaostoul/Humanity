@@ -1310,6 +1310,43 @@ mod tests {
         ticking.abort();
     }
 
+    /// A FRIEND IN THE WORLD BRINGS ONE AHEAD OF THE LINE, over the wire (2026-12-24, world_line.rs `bring`). With one
+    /// place in the world, taken, and two people waiting: the welcome says that friends may go ahead, the message moves the second
+    /// of the two to the front, and whoever asks is told the same for somebody who is not here at all.
+    #[tokio::test]
+    async fn a_friend_in_the_world_brings_one_ahead_of_the_line() {
+        let (state, port) = spawn_relay("friends_ahead", Features::default()).await;
+        let rules = [("people".to_string(), serde_json::json!(1)), ("friends_share_percent".to_string(), serde_json::json!(50))].into_iter().collect();
+        state.line().rules = <crate::relay::world_line::Rules as crate::relay::owner_rules::OwnerRules>::change(&state.db, &rules).unwrap();
+        let join = |name: &str| serde_json::json!({ "type": "game_join", "player_name": name, "character_mode": "local" });
+        let id = |key: &str| humanity_protocol::did::code_of(&humanity_protocol::did::fingerprint_of_text(key));
+
+        let (mut first, first_key) = bind_socket(&state, port, [61u8; 32], Some("First"), 1).await;
+        send_json(&mut first, join("First")).await;
+        let welcome = next_game_of(&mut first, &["game_welcome"]).await.expect("in the world");
+        assert_eq!(welcome["friends_ahead"], true);
+        let (mut waits, _) = bind_socket(&state, port, [62u8; 32], Some("Waits"), 1).await;
+        send_json(&mut waits, join("Waits")).await;
+        assert_eq!(next_game_of(&mut waits, &["game_line"]).await.unwrap()["place"], 1);
+        let (mut friend, friend_key) = bind_socket(&state, port, [63u8; 32], Some("Friend"), 1).await;
+        send_json(&mut friend, join("Friend")).await;
+        let told = next_game_of(&mut friend, &["game_line"]).await.unwrap();
+        assert_eq!((told["place"].as_u64(), told["friend"].as_bool()), (Some(2), Some(false)), "{told}");
+
+        // Whoever waits brings nobody; whoever is in the world does.
+        send_json(&mut waits, serde_json::json!({ "type": "game_bring", "id": id(&friend_key) })).await;
+        assert_eq!(next_game_of(&mut waits, &["game_brought"]).await.unwrap()["why_not"], "outside");
+        for who in [friend_key.as_str(), "somebody-who-is-not-here"] {
+            send_json(&mut first, serde_json::json!({ "type": "game_bring", "id": id(who) })).await;
+            let said = next_game_of(&mut first, &["game_brought"]).await.unwrap();
+            assert_eq!(said, serde_json::json!({ "type": "game_brought", "id": id(who), "why_not": null }), "the same for both");
+        }
+        send_json(&mut first, serde_json::json!({ "type": "game_bring", "id": id(&first_key) })).await;
+        send_json(&mut friend, join("Friend")).await;
+        let told = next_game_of(&mut friend, &["game_line"]).await.unwrap();
+        assert_eq!((told["place"].as_u64(), told["friend"].as_bool()), (Some(1), Some(true)), "{told}");
+    }
+
     /// A GAME BAN TAKES THE PLAYER OUT OF THE WORLD AT ONCE (2026-10-03,
     /// found by the review of the deliberate-leave fix above). The ban
     /// handler used the dropped-socket path, so with the reconnect grace on
