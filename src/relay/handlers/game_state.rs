@@ -741,7 +741,7 @@ impl GameWorld {
                 self.load_ship_rooms(&ship);
                 // Its transit links, by id (increment 4): a declared jump in a shared zone must be one.
                 self.transit = ship.transit_links();
-                self.round_m = ship.floor.map(|f| f.round_m() as f32);
+                self.round_m = ship.round_m();
                 self.tracks = ship.tram_tracks().iter().map(|t| t.kept()).collect();
                 // Where pieces may be built, and what they may be (increment 5, shared_build.rs).
                 self.pieces.set_ship(&ship);

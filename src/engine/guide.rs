@@ -86,7 +86,12 @@ fn there(state: &mut EngineState, guide: &mut Guide) -> bool {
         // minute nearer.
         let tram = g.world.in_tram;
         let on_a_floor = g.tools.maps.find.ways.as_ref().is_some_and(|w| w.stands_on_a_floor(feet));
-        let on_the_way = tram.is_none() && guide.way.as_mut().is_some_and(|w| route::go_on(&mut w.line, feet));
+        let on_the_way = tram.is_none() && guide.way.as_mut().is_some_and(|w| {
+            // Past half way round the ring your numbers start again, and the way's go on.
+            let round = g.build.ship_structure.as_ref().and_then(|s| s.round_m());
+            let here = w.line.first().map_or(feet, |p| humanity_ship::moves::counted_near(feet, *p, round));
+            route::go_on(&mut w.line, here)
+        });
         let moved = |from: Vec3| tram.is_none() && from.distance(feet) > STEP_M;
         if (on_a_floor || !on_the_way) && guide.asked.is_none_or(|(from, to, was)| moved(from) || to != at || was != tram) {
             if guide.steps % CHECK_STEPS == 0 || !humanity_core::reuse::enabled() {

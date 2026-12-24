@@ -199,6 +199,11 @@ pub fn apart(a: Vec3, b: Vec3, round_m: Option<f32>) -> Vec3 {
     Vec3::new(d.x, d.y, short)
 }
 
+/// `p` counted the way round the ring that is nearest to `to`.
+pub fn counted_near(p: Vec3, to: Vec3, round_m: Option<f32>) -> Vec3 {
+    round_m.filter(|r| *r > 0.0).map_or(p, |r| p + Vec3::Z * (((to.z - p.z) / r).round() * r))
+}
+
 /// `p`, and where it comes within `m` metres of the line half way round, where the ring's numbers start again, `p` as it is
 /// counted on that line's other side too: whoever looks for what is near looks from both.
 pub fn counted_both_ways(p: Vec3, m: f32, round_m: Option<f32>) -> impl Iterator<Item = Vec3> {

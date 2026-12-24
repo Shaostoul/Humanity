@@ -248,7 +248,7 @@ impl BuildFrames {
         for (i, f) in frames.iter().enumerate() {
             by_id.entry(f.id.clone()).or_insert(i);
         }
-        BuildFrames { frames, near, by_id, round_m: ship.floor.map(|f| f.round_m() as f32) }
+        BuildFrames { frames, near, by_id, round_m: ship.round_m() }
     }
 
     /// A frame's place in the list, by its id.
