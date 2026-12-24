@@ -228,8 +228,10 @@ test("a line drawn before its writer was known gets their role's letter", () => 
     querySelector: (what) => (what === ".meta .author" ? { after: (el) => beside.push(el) } : null),
     querySelectorAll: () => beside.map((el) => ({ remove: () => beside.splice(beside.indexOf(el), 1) })),
   };
-  const page = ctx.document; // what the page still does as it loads finds its own elements
-  ctx.document = { querySelectorAll: () => [line], createElement: () => ({}), getElementById: (id) => page.getElementById(id) };
+  // Only the question about lines is answered with it: the page still asks others as it loads.
+  const page = ctx.document;
+  const lines = (what) => (what.includes(".message[data-role]") ? [line] : page.querySelectorAll(what));
+  ctx.document = new Proxy({}, { get: (_, asked) => (asked === "querySelectorAll" ? lines : page[asked]) });
   const learned = (key, role) => { vm.runInContext("writersLearned", ctx)([{ public_key: key, role }]); return beside.map((el) => el.textContent).join(""); };
   assert.equal(learned("cy", "mod"), "", "somebody else's role is not theirs");
   assert.equal(learned("bea", "mod"), "M");
