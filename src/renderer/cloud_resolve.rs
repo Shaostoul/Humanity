@@ -30,6 +30,8 @@ pub struct CloudResolveFrame {
     pub prev_basis: [[f32; 3]; 3],
     /// Drop history entirely this frame (teleport / regime entry).
     pub snap: bool,
+    /// This frame's exposure over the one the history was written at (renderer/exposure.rs).
+    pub exposure_ratio: f32,
     /// Exact spin-aware motion split (v0.1251): content rotation +
     /// RAW camera translation, computed f64 in lib.rs. When present it
     /// replaces the folded prev_dpos in the reprojection.
@@ -105,9 +107,7 @@ impl CloudResolvePass {
     pub fn new(device: &wgpu::Device) -> Self {
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("Cloud Resolve Shader"),
-            source: wgpu::ShaderSource::Wgsl(
-                include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/cloud_resolve.wgsl")).into(),
-            ),
+            source: wgpu::ShaderSource::Wgsl(super::tone_curve::with_curve(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/cloud_resolve.wgsl"))).into()),
         });
 
         let tex_entry = |binding: u32, filterable: bool| wgpu::BindGroupLayoutEntry {
@@ -255,7 +255,7 @@ impl CloudResolvePass {
                 if frame.snap { 1.0 } else { 0.0 },
             ],
             prev_dpos: [dpos[0], dpos[1], dpos[2], RESOLVE_CLIP_GAMMA],
-            prev_fwd: [b[0][0], b[0][1], b[0][2], 0.0],
+            prev_fwd: [b[0][0], b[0][1], b[0][2], frame.exposure_ratio],
             prev_right: [b[1][0], b[1][1], b[1][2], 0.0],
             prev_up: [b[2][0], b[2][1], b[2][2], 0.0],
             spin_c0: c0,

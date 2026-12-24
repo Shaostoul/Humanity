@@ -1,30 +1,31 @@
 // HumanityOS LIGHT TYPES -- the catalog of placeable lights. `id` is what a placed light stores.
 // There is no small cap on how many shine at once (docs/design/lighting.md, 2.4). A Spot light
 // renders a REAL cone (v0.639, aim it via the construction editor's yaw/pitch control); a Bar lights
-// along its whole length (v0.786). color is linear RGB; intensity is the brightness multiplier;
-// range is the falloff radius in metres. panel_m is the side of a flat square panel: it is drawn as
-// one, and a mirror-smooth surface reflects one (0 = a round bulb). Add a light by adding a line here -- the construction
+// along its whole length (v0.786). color is linear RGB; lumens is how much light it gives, the
+// number on a lamp's box (a good LED gives about 120 for each watt); range is how far it reaches in
+// metres. panel_m is the side of a flat square panel: it is drawn as one, and a mirror-smooth surface
+// reflects one (0 = a round bulb). Add a light by adding a line here -- the construction
 // editor lists every entry in its Add picker.
 [
     ( id: "ceiling_panel", name: "Ceiling Panel", kind: Point, watts: 18.0,
-      color: (1.0, 0.95, 0.85), intensity: 9.0, range: 7.0, panel_m: 0.6,
+      color: (1.0, 0.95, 0.85), lumens: 2160.0, range: 7.0, panel_m: 0.6,
       note: "Warm general room light; mount near the ceiling centre." ),
     ( id: "hall_panel", name: "Hall Panel", kind: Point, watts: 40.0,
-      color: (1.0, 0.95, 0.85), intensity: 22.0, range: 12.0, panel_m: 0.6,
+      color: (1.0, 0.95, 0.85), lumens: 4800.0, range: 12.0, panel_m: 0.6,
       note: "A large panel for halls, shops and offices; about 6 m apart under a 3 m ceiling." ),
     ( id: "warm_lamp", name: "Warm Lamp", kind: Point, watts: 9.0,
-      color: (1.0, 0.85, 0.6), intensity: 4.0, range: 4.0,
+      color: (1.0, 0.85, 0.6), lumens: 900.0, range: 4.0,
       note: "Soft warm pool of light; a table or floor lamp." ),
     ( id: "post_lamp", name: "Post Lamp", kind: Point, watts: 40.0,
-      color: (1.0, 0.85, 0.6), intensity: 30.0, range: 16.0,
+      color: (1.0, 0.85, 0.6), lumens: 4800.0, range: 16.0,
       note: "The head of a lamp post, 3 to 4 m up; a warm pool on the ground about 12 m across." ),
     ( id: "cool_panel", name: "Cool Panel", kind: Point, watts: 14.0,
-      color: (0.8, 0.9, 1.0), intensity: 8.0, range: 6.0, panel_m: 0.6,
+      color: (0.8, 0.9, 1.0), lumens: 1680.0, range: 6.0, panel_m: 0.6,
       note: "Cool daylight-white work light." ),
     ( id: "spotlight", name: "Spotlight", kind: Spot, watts: 30.0,
-      color: (1.0, 1.0, 1.0), intensity: 12.0, range: 10.0, cone_inner_deg: 18.0, cone_outer_deg: 28.0,
+      color: (1.0, 1.0, 1.0), lumens: 3000.0, range: 10.0, cone_inner_deg: 18.0, cone_outer_deg: 28.0,
       note: "A focused cone -- aim it with the yaw/pitch control in the light's detail panel." ),
     ( id: "strip", name: "Light Strip", kind: Bar, watts: 12.0,
-      color: (0.9, 0.95, 1.0), intensity: 6.0, range: 5.0, length_m: 2.0,
+      color: (0.9, 0.95, 1.0), lumens: 1300.0, range: 5.0, length_m: 2.0,
       note: "A linear strip (renders as a point until bar shading lands)." ),
 ]

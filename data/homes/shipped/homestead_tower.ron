@@ -377,31 +377,31 @@
         lights: [
             // The house: a panel over the living room, one over the kitchen end, one in the wet corner
             // and one at the command center.
-            (type_id: "ceiling_panel", pos: (32.5, 2.7, 36.5), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
-            (type_id: "ceiling_panel", pos: (30.0, 2.7, 36.5), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
-            (type_id: "ceiling_panel", pos: (32.5, 2.7, 40.5), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
-            (type_id: "ceiling_panel", pos: (29.9, 2.7, 40.6), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            (type_id: "ceiling_panel", pos: (32.5, 2.7, 36.5), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
+            (type_id: "ceiling_panel", pos: (30.0, 2.7, 36.5), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
+            (type_id: "ceiling_panel", pos: (32.5, 2.7, 40.5), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
+            (type_id: "ceiling_panel", pos: (29.9, 2.7, 40.6), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
             // The trunk's shaft: a service light.
-            (type_id: "cool_panel", pos: (30.65, 2.6, 39.5), dir: (0.0, -1.0, 0.0), on: false, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            (type_id: "cool_panel", pos: (30.65, 2.6, 39.5), dir: (0.0, -1.0, 0.0), on: false, color: None, lumens: None, range: None, path: [], subdivision: 0),
             // The lift's car.
-            (type_id: "ceiling_panel", pos: (29.55, 2.9, 43.275), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            (type_id: "ceiling_panel", pos: (29.55, 2.9, 43.275), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
             // Upstairs: the bedroom, the landing, the store, and a lamp on the balcony.
-            (type_id: "ceiling_panel", pos: (31.0, 5.7, 36.5), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
-            (type_id: "ceiling_panel", pos: (32.5, 5.7, 40.5), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
-            (type_id: "ceiling_panel", pos: (30.0, 5.7, 40.5), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
-            (type_id: "warm_lamp", pos: (31.5, 5.2, 33.4), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            (type_id: "ceiling_panel", pos: (31.0, 5.7, 36.5), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
+            (type_id: "ceiling_panel", pos: (32.5, 5.7, 40.5), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
+            (type_id: "ceiling_panel", pos: (30.0, 5.7, 40.5), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
+            (type_id: "warm_lamp", pos: (31.5, 5.2, 33.4), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
             // The greenhouses: a grow panel over each one's beds, hung from the girders, under the 3 m
             // line so it lights the ground storey the beds stand on.
-            (type_id: "cool_panel", pos: (25.0, 2.4, 38.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
-            (type_id: "cool_panel", pos: (27.5, 2.9, 50.67), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
-            (type_id: "cool_panel", pos: (17.0, 2.9, 43.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
-            (type_id: "cool_panel", pos: (17.0, 2.9, 51.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            (type_id: "cool_panel", pos: (25.0, 2.4, 38.0), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
+            (type_id: "cool_panel", pos: (27.5, 2.9, 50.67), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
+            (type_id: "cool_panel", pos: (17.0, 2.9, 43.0), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
+            (type_id: "cool_panel", pos: (17.0, 2.9, 51.0), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
             // The coop's lamp, and the grass's by the seat.
-            (type_id: "warm_lamp", pos: (17.0, 2.4, 36.5), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
-            (type_id: "warm_lamp", pos: (7.0, 2.4, 37.6), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            (type_id: "warm_lamp", pos: (17.0, 2.4, 36.5), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
+            (type_id: "warm_lamp", pos: (7.0, 2.4, 37.6), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
             // The garden's, by its gate and by the walk to the front door.
-            (type_id: "warm_lamp", pos: (3.0, 2.4, 29.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
-            (type_id: "warm_lamp", pos: (24.0, 2.4, 31.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            (type_id: "warm_lamp", pos: (3.0, 2.4, 29.0), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
+            (type_id: "warm_lamp", pos: (24.0, 2.4, 31.0), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
         ],
         spawn: Some((31.675, 35.3)),
         structures: [

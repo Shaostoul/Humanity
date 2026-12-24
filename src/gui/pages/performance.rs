@@ -605,15 +605,7 @@ mod tests {
     /// Ids the registry may name before (or after) their recorder exists:
     /// the page shows them at zero until the call site is wired. Each entry
     /// states its debt rather than hiding it.
-    const PENDING_IDS: &[&str] = &[
-        // Wired for timing in `renderer/bloom.rs` (`BloomPass::apply` takes
-        // the slot pair) but DORMANT: nothing calls `apply` today, because
-        // bloom_intensity defaults to 0 and the call site was removed with
-        // it. The row stays so switching bloom back on needs no registry
-        // edit; the source scan cannot see an id that only a doc comment
-        // and a dead parameter carry.
-        "gpu.bloom",
-    ];
+    const PENDING_IDS: &[&str] = &[];
 
     /// One per registered ECS system (`cpu.system.<slug>`), interned at
     /// registration by `ecs::systems::SystemRunner` from the system's own
@@ -706,8 +698,8 @@ mod tests {
 
     /// `frame_costs::GPU_IDS_WITHOUT_CPU_TWIN` is a list ABOUT ids (which
     /// passes have no CPU stage), not a recorder: its literals must not
-    /// count as "the engine records this", or the dormant `gpu.bloom` it
-    /// names would look recorded. The block from its declaration to the
+    /// count as "the engine records this", or an id nothing times any more
+    /// would look recorded. The block from its declaration to the
     /// closing `];` is dropped before scanning.
     fn strip_twin_list(src: &str) -> String {
         let mut out = String::with_capacity(src.len());

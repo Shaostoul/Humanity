@@ -91,7 +91,7 @@ with near-zero impedance.
    (equilibrium = rate*duty/decay), never snaps to 1 ("storm sea becomes a
    snowfield"). Also: a separate BUBBLES channel (raft lingers tens of seconds
    after the whitecap; decay 0.12/s vs foam 0.35/s) and a spray-seed channel.
-   Relevant beside `crates/humanity-terrain/src/ocean_fft.rs` foam pipeline (L350-461).
+   Relevant beside `assets/shaders/sea_waves.wgsl` (its foam).
 
 6. **Backlit crest subsurface scattering** (upstream `src/ocean/OceanMesh.js`). Our gap
    list names missing SSS explicitly. Their worked formulation: `backlit =

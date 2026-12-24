@@ -1035,6 +1035,7 @@ mod native_app {
                 WindowEvent::Focused(focused) => {
                     // Drives the foreground/background FPS cap (v0.1016).
                     state.window_focused = focused;
+                    crate::renderer::scene_target::hdr_display::ask_again(); // back from Windows' display settings, perhaps
                     // NOTE (v0.1072): this arm no longer clears
                     // background_no_cursor. Windows delivers Focused(true)
                     // during creation with no user action, which disarmed the
@@ -1059,7 +1060,9 @@ mod native_app {
                 WindowEvent::Resized(size) => {
                     gpu!(state).renderer.resize(size.width, size.height);
                     state.camera.aspect = gpu!(state).renderer.aspect_ratio();
+                    crate::renderer::scene_target::hdr_display::ask_again();
                 }
+                WindowEvent::Moved(_) => crate::renderer::scene_target::hdr_display::ask_again(), // onto another display
                 WindowEvent::KeyboardInput { event, .. } => {
                     crate::engine::frame_keys::run(state, event, egui_consumed);
                 }
@@ -1099,6 +1102,7 @@ mod native_app {
                     crate::engine::frame_particles::run(state);
                     crate::engine::frame_copresence::run(state);
                     crate::engine::frame_save_editor::run(state);
+                    crate::engine::photo_mode::run(state); // where the picture is taken from
                     crate::engine::frame_lists_home::run(state, &mut f);
                     crate::engine::frame_build_ghosts::run(state, &mut f);
                     crate::engine::frame_build_gizmos::run(state, &mut f);
@@ -1126,6 +1130,7 @@ mod native_app {
                     }
                     match scene_result {
                         Ok((surface_texture, view)) => {
+                            crate::engine::photo_mode::save_if_asked(state, &surface_texture); // before the interface is over it
                             let full_output = crate::engine::frame_ui_run::run(state, event_loop);
                             crate::engine::attack_guns::look_back(state);
                             crate::engine::redraw::after_ui(state, &full_output); // the next frame egui wants, the count

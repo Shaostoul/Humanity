@@ -20,11 +20,11 @@ household permits, low impact). The native app is the source of truth; the websi
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
   - `feature = "native"`: `gui/`, `config.rs` + `config/`, `notifications/`, `links/`, `log_files.rs`, `games/`, `software/`, `media/`, `web_reader/`, `instrument_packs/`, `model_packs/`, `map_packs/`, `ai/`, `updater.rs` + `updater/`, `release_update.rs`, `engine/protected.rs`, `engine/warnings.rs`, `engine/dm.rs`, `engine/block.rs`, `engine/report.rs`, `engine/held.rs`, `engine/owner.rs`, `engine/reach.rs`, `engine/key_cards.rs`, `engine/group_report.rs`, `engine/file_transfer.rs`, `engine/friend_code.rs`, `engine/choice.rs`, `engine/put_answer.rs`, `engine/household.rs`, `engine/low_impact.rs`, `engine/quiet_allow.rs`, `engine/mine_tasks.rs`, `engine/calendar_notes.rs`, `engine/synced_folders.rs`, `engine/org_mail.rs`, `engine/org_door.rs`, `engine/org_chat.rs`, `engine/notify.rs`, `engine/bg_connections.rs`, `engine/mailbox.rs`, `engine/call_relay.rs`, `engine/call_again.rs`, `engine/voice_roster.rs`, `engine/member_rows.rs`, `engine/frame_ws_poll.rs`
-- **Size:** 374,721 lines in 967 files, 95,771 of them in 290 test files.
+- **Size:** 375,379 lines in 968 files, 95,773 of them in 290 test files.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `gui/pages/maps/sky_events.rs` 464 of 465, `gui/state_types.rs` 1,842 of 1,850, `gui/pages/chat.rs` 2,817 of 2,830, `gui/pages/maps/system_view.rs` 786 of 790, `gui/pages/chat/left_panel.rs` 1,890 of 1,900, `gui/loaders.rs` 1,640 of 1,650, `gui/pages/chat/composer.rs` 675 of 680, `gui/pages/maps/planet_view.rs` 430 of 435, `gui/pages/maps/controls.rs` 123 of 125, `gui/pages/maps/camera.rs` 529 of 540, `gui/pages/maps/overlays.rs` 460 of 470, `gui/pages/maps/ship_view.rs` 401 of 410, `gui/pages/maps/bodies.rs` 347 of 355, `gui/pages/maps/body_list.rs` 355 of 365, `gui/pages/maps/scene.rs` 141 of 145, `gui/pages/maps/you_layer.rs` 267 of 275, `gui/widgets/level_picker.rs` 155 of 160, `gui/pages/construction.rs` 4,108 of 4,250, `gui/pages/maps/night_sky.rs` 256 of 265, `gui/pages/chat/p2p_groups.rs` 545 of 565, `gui/pages/maps/mod.rs` 342 of 355, `gui/pages/maps/labels.rs` 154 of 160, `gui/pages/chat/p2p_group_load.rs` 288 of 300, `gui/pages/chat/rows.rs` 1,104 of 1,150, `gui/pages/maps/galaxy_view.rs` 379 of 395, `gui/pages/maps/orbits.rs` 278 of 290, `gui/pages/maps/time_bar.rs` 239 of 250, `gui/pages/maps/diagram.rs` 114 of 120, `gui/pages/maps/world_layer.rs` 134 of 145, `gui/mod.rs` 984 of 1,079, `engine/frame_ws_poll.rs` 1,620 of 1,800, `gui/pages/maps/search.rs` 216 of 240, `gui/pages/maps/stations.rs` 109 of 125, `gui/pages/maps/directions.rs` 167 of 195, `gui/pages/chat/modals.rs` 1,291 of 1,550, `gui/pages/maps/belts.rs` 318 of 385, `gui/pages/chat/right_panel.rs` 354 of 600.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 296.
-- **May use** (the plan): core, protocol, ship, terrain, systems, relay, net, renderer, music, ai-protocol. **Uses today** (references in non-test code): core 1,965, net 709, systems 272, protocol 270, ship 213, relay 137, music 108, renderer 87, terrain 36, ai-protocol 17.
-- **May be used by** (the plan): engine, base, app. **Used today by:** engine 704, base 75, app 13.
+- **May use** (the plan): core, protocol, ship, terrain, systems, relay, net, renderer, music, ai-protocol. **Uses today** (references in non-test code): core 1,969, net 709, systems 272, protocol 270, ship 213, renderer 143, relay 137, music 108, terrain 36, ai-protocol 17.
+- **May be used by** (the plan): engine, base, app. **Used today by:** engine 707, base 75, app 13.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 3,217 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 
@@ -52,7 +52,7 @@ just test-lib --crate humanity-engine gui:: config:: notifications:: links:: log
 | `engine::block::hides_player` | 5 | engine 5 |
 | `gui::Place` | 5 | engine 5 |
 
-And 436 more items, 576 references (`node scripts/crate-cards.js --interface humanity-gui` lists them all).
+And 439 more items, 579 references (`node scripts/crate-cards.js --interface humanity-gui` lists them all).
 <!-- end generated -->
 
 ## Rules

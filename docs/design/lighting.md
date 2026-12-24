@@ -1,21 +1,21 @@
 # Lighting: where the light in a frame comes from and how a surface adds it up
 
-**Status (2026-12-11):** Built: the Sun as a directional light coloured by the air it crosses
-(v0.915), the Moon as the only fill light (daylight fill deleted v0.1104, 2026-08-03), sky light
+**Status (2026-12-22):** Built: the Sun as a directional light coloured by the air it crosses
+(v0.915), the Moon as the leading light by night, with shadows of its own (2026-12-22), clouds that dim
+the Sun over everything under them (2026-12-22), sky light
 as real hemispheric irradiance from the sky table (v0.1104), room lights as data with points, spot
 cones (v0.639) and line lights (v0.786), no cap on the light count (v0.782) with optional screen-tile
 lists for up to 2048 lights (v0.951), per-room bounced light probes (room GI, 2026-09-27), shadows
 from the Sun (a far map plus a near tile, 2026-11-10) and from room lights, ambient occlusion
-(v0.901, rebuilt v0.1100), a scene target that holds light, shown through one tone curve
-(2026-12-22). Not built: light in real
-units (lumens, lux), a physical camera, exposure control and eye adaptation, bloom, HDR display
-output, and emissive surfaces that light their surroundings.
+(v0.901, rebuilt v0.1100), a scene target that holds light, shown through one tone curve, light in real
+units (lamps in lumens, the Sun in lux), eyes that adapt, and a glow round bright lights (all
+2026-12-22). Not built: emissive surfaces that light their surroundings.
 
 **Code:** `assets/shaders/pbr/80-fragment-shared.wgsl` (`frag_tail`, the shared lighting ending),
 `50-brdf.wgsl` (`evaluate_light`), `90-fragment-main.wgsl` (`sky_ambient`), `85-room-gi.wgsl`;
-`src/renderer/key_lights.rs`, `sky_ambient.rs`, `light.rs`, `light_tiles.rs`, `lamp_slabs.rs`,
-`local_shadows.rs`, `room_gi.rs`, `ssao.rs`; `src/engine/frame_sky_light.rs`, `home_meshes.rs` (`home_lights`),
-`frame_world_passes.rs` (the light list). **Data:** `data/lighting/light_types.ron`,
+`src/renderer/key_lights.rs`, `sky_ambient.rs`, `light.rs`, `light_tiles.rs`, `lamp_slabs.rs`, `local_shadows.rs`,
+`room_gi.rs`, `near_shade.rs`, `view_distance.rs`, `exposure.rs`, `exposure_curve.rs`, `eye_white.rs`, `eye_night.rs`, `eye_own.rs`, `bloom.rs`; `src/engine/frame_sky_light.rs`, `home_meshes.rs` (`home_lights`),
+`frame_world_passes.rs` (the light list). **Data:** `data/lighting/light_types.ron`, `data/lighting/exposure.ron`, `data/lighting/bloom.ron`,
 `data/gui/shadow_levels.json`, `data/gui/bounced_light_detail.json`, `data/gui/graphics_settings.ron`.
 **Related:** [atmosphere-and-sky.md](atmosphere-and-sky.md), [room-gi.md](room-gi.md),
 [local-light-shadows.md](local-light-shadows.md), [sun-cascades.md](sun-cascades.md),
@@ -35,16 +35,16 @@ can be traced to one term.
 
 | Source | Kind | Set by | Shader term |
 |---|---|---|---|
-| The Sun | directional, intensity 2.5 | `frame_sky_light.rs` via `set_sun_light` | `evaluate_light(sun, body_sun())` in `frag_tail` |
-| The Moon | directional fill, night only | `key_lights::moon_fill` via `set_fill_light` | the fill term in `frag_tail` |
+| The leading light: the Sun, or by night the Moon | directional, the Sun's intensity 2.5 | `frame_sky_light.rs` via `set_sun_light` (the planets' own pass: `celestial_light`) | `evaluate_light(sun, body_sun())` in `frag_tail` |
 | The sky | hemispheric irradiance | the sky-view table (sky stage) | `sky_ambient` (`90-fragment-main.wgsl:70`) |
 | Room lights | point, spot, line | `home_meshes.rs`, `frame_world_passes.rs` | the light loop in `frag_tail` |
 | Bounced light indoors | per-room probes and room colours | `room_gi.rs` | `room_gi_irradiance` (`85-room-gi.wgsl:297`), `room_gi_ambient` |
-| Occlusion | material cavity and ground AO; screen-space | the material; `ssao.rs` | the `ao` factor multiplies only the indirect term; SSAO multiplies the colour target after the celestial pass |
+| Occlusion | material cavity and ground AO; screen-space | the material; `near_shade.rs` | the `ao` factor multiplies only the indirect term; the near shade dims each pixel's light from everywhere, and its strongest lamp's, by their own shares ([near-shade.md](near-shade.md)) |
 
-All light values are render units, not physical ones: a white surface facing the full Sun reflects
-`2.5 / PI` (`sky_ambient::sunlit_white_reference`), and every other magnitude is calibrated against
-that yardstick.
+**One unit.** Every light value is a real one, divided by 51,200 (`LUX_PER_UNIT`, `exposure_curve.rs`): 1 unit
+is 51,200 lux of light falling on a surface, or 51,200 nits seen. The Sun above the air is 2.5 units, 128,000
+lux; white paper in the noon Sun is 0.8 units, about 41,000 nits; a home's ceiling panel is 2,160 lumens;
+a full Moon is about a quarter of a lux. Nothing is brightened to be seen: that is the exposure's work (2.8).
 
 ### 2.2 The Sun and the Moon as lights (`key_lights.rs`)
 
@@ -55,14 +55,19 @@ tests for every lighting decision about the sky:
 - **The Sun** (`SUN_RGB`, `CELESTIAL_SUN_I` = 2.5): each body is lit by the Sun from its own
   position (`celestial_sun_for`, :208), so the planet under you and the Moon overhead each get the
   right side lit. The camera's own sun is the Sun after the air's transmittance, and is released to
-  full strength above the air (`released_camera_sun`, :245). `camera_day_factor` (:116) turns the
-  Sun's height into a 0 to 1 day factor, `(mu + 0.02) / 0.27`.
-- **The Moon** (`moon_fill`, :62): the one fill slot is moonlight since v0.1104. Its strength is
-  night x moon risen x phase, between `NIGHT_FLOOR_I` (0.12, a moonless night) and `MOON_FULL_I`
-  (0.26, a full moon), coloured `MOON_RGB`. The fill is gated on type-12 terrain by the Sun's angle so
-  it cannot light the day side (`smoothstep(-0.08, 0.12, sun_ndl)` in `frag_tail`).
-  Checked against the code 2026-12-22: that gate falls with the Sun's height, so on flat planet ground it
-  shuts the moonlight out at NIGHT, a fault to fix (renderer-roadmap.md, O2).
+  full strength above the air (`released_camera_sun`). What the air takes from it on the way, and how much
+  of its disc is over the ground's edge, are the sky model's (`atmo_luts::AirParams::sun_colour`,
+  `atmo_luts::sun_share`).
+- **The Moon** (`leading_moon`, 2026-12-22): once the Sun is more than 6.4 degrees under the ground's edge,
+  nothing in sight is sunlit any more (from orbit the edge lies lower, so the Sun leads for longer), and the
+  Moon takes the Sun's place as the ONE leading light. So shadows, light through leaves and windows, the
+  clouds' shade and glitter on the sea are the same code by night as by day. A full Moon gives 0.25 lux
+  above the air (`FULL_MOON_LUX`), less by its phase (`moon_phase_light`) and its distance, coloured
+  `MOON_RGB` and by the air it crosses; it grows from nothing to that between 6.4 and 9 degrees, while the
+  sky's own light still drowns it. The shaders ask for the Sun itself by name (`true_sun()`,
+  `08-sky-light.wgsl`): the sky's light, the bodies in it, the aurora. Without a Moon the Sun keeps the
+  place with no strength, and the light is the sky's (`NIGHT_SKY`). Until then moonlight was a second light
+  with no shadow, which shone through roofs (renderer-roadmap.md, O3 and O7).
 - **What shows by day**: `sky_disc` (:292) picks the daytime Moon to show through the blue sky;
   `fog_share` (:334) and `dome_cover` say how much fog and air hide it.
 
@@ -73,12 +78,13 @@ building, the construction editor can swap the light's direction for a chosen ho
 
 ### 2.3 Sky light and the floor
 
-Since v0.1104 the sky lights everything under it: `sky_ambient` reads the sky-view table at the
-zenith and the horizon (`SKY_ZENITH_W` = 0.65) and adds a ground bounce of 22% albedo
-(`SKY_GROUND_BOUNCE`). Its exposure (`SKY_AMBIENT_LUT_SCALE` = 0.24 of the drawn sky's) is derived,
-not guessed: `sky_ambient.rs` calibrates it so a clear sky gives 15% of the direct Sun as diffuse
-light (`CLEAR_SKY_DIFFUSE_FRACTION`), the middle of the measured clear-sky band. Under no sky (ship
-interiors, deep space) the indirect term is exactly `AMBIENT_FLOOR` = (0.005, 0.005, 0.006), and the
+The sky lights everything under it. `sky_ambient` asks `sky_on` (`assets/shaders/pbr/08-sky-light.wgsl`) for the
+light on a surface facing its way: seven sums over the same sky picture the sky is drawn from, the light
+from the ground (22% albedo) included, so a wall that faces a sunset is lit orange and its other side blue
+([atmosphere-and-sky.md](atmosphere-and-sky.md) 2.2). There is no strength of its own to tune: a brighter sky
+lights more. Under no sky (ship
+interiors, deep space) the indirect term is exactly `AMBIENT_FLOOR` = (0.005, 0.005, 0.006) on the screen,
+whatever the exposure (it is divided by it: a floor to see by, not light), and the
 test `zero_sky_is_bit_exactly_the_old_ambient_floor` holds that. A full shadow therefore shows only
 sky light, which reads cool and blue (`a_noon_shadow_lands_in_the_physical_band_and_is_blue`);
 "Shadow strength" below 1 lets sunlight leak into shadows.
@@ -86,7 +92,7 @@ sky light, which reads cool and blue (`a_noon_shadow_lands_in_the_physical_band_
 ### 2.4 Room lights
 
 **Types are data.** `data/lighting/light_types.ron` lists each kind (`ceiling_panel`, `hall_panel`,
-`warm_lamp`, `post_lamp`, `cool_panel`, `spotlight`, `strip`) with its colour, intensity, range, cone angles, strip length
+`warm_lamp`, `post_lamp`, `cool_panel`, `spotlight`, `strip`) with its colour, lumens, range, cone angles, strip length
 and electrical watts; the watts of the home's own lights and its pod's feed the house power meter
 (`ShipStructure::lighting_watts`; the rest of the ship's lamps are on no home's meter), not the brightness. `LightKind` is a
 closed set because each kind is shader work: `Point`, `Spot` (a real cone, v0.639), `Bar` (a line
@@ -94,8 +100,8 @@ light since v0.786: the shader takes the closest point on the segment) and `Emis
 as a point).
 
 **Which lights exist.** `home_lights` (`home_meshes.rs:3334`) takes every placed light of every zone
-of the home (`placed_room_lights`, :3386, with per-instance colour, intensity and range overrides; a
-strip becomes several line segments sharing its intensity). With none placed, and the global-light
+of the home (`placed_room_lights`, :3386, with per-instance colour, lumens and range overrides; a
+strip becomes several line segments sharing its light). With none placed, and the global-light
 checkbox on, each room gets an automatic light sized to the room. A lit neighbour's plot adds its
 design lights. `frame_world_passes.rs` adds a green or red light at each energy door, sorts all
 lights by how far the camera is outside each light's reach (distance minus range), and keeps 256, or
@@ -103,7 +109,10 @@ lights by how far the camera is outside each light's reach (distance minus range
 
 **How they are evaluated.** `set_point_lights` (`src/renderer/mod.rs`) writes every light into a
 storage buffer that doubles when it fills; nothing in the renderer caps the count. Each light
-attenuates as `intensity / (1 + d^2) * max(1 - d / range, 0)`, spots fade between their inner and
+gives `intensity * falloff(d)`: `LightType::intensity` spreads its lumens over the whole sphere, or a
+spotlight's over its cone, and `falloff` is `1 / (1 + d^2)` brought to nothing at its range by
+`(1 - (d / range)^4)^2`, which leaves the light near a lamp as it is. The same function is written in the
+shader, in the rooms' probes and in the ship's baked lamps, held together by a test. Spots fade between their inner and
 outer cones, and far lights are rejected early.
 
 **A pixel asks only the lamps that can reach it** (checked against the code 2026-12-23). One box round
@@ -118,6 +127,43 @@ bins every light's sphere into a 16 x 9 grid of screen tiles on the CPU (at most
 v0.951), and each pixel loops only its tile's list. That setting is for a scene of more than 256
 lamps; with fewer it saves no time. The tiled loop skips indices at or past the
 pass's declared light count (v0.1155), which fixed interior lights glowing on the night terrain.
+
+### 2.4b A light you carry (2026-12-23)
+
+The light key (L as shipped, Settings > Controls) turns on the light you carry
+(`src/engine/held_light.rs`): the first of `data/lighting/held_lights.ron` whose item is in your pack, a
+headlamp before a flashlight before a lantern, and with none of them a small flashlight, so nobody has
+to own one to see in the dark. It is one more lamp in the frame's list, so everything a lamp does it
+does: a beam in lumens over its own cone, shadows (its one view is drawn again every frame it moves),
+the bounce off the walls of the room it is in, and eyes that adapt to it. It is held a little to one
+side and ahead of the body, whose own shadow would fill the beam, and crosses the middle of the view
+8 m ahead; from over the shoulder it stays in the player's hand, not the camera's. The dev request
+`{"held_light":"1"}` turns it on. Batteries do not run down yet, and other players do not see yours.
+HELD_LIGHT_MEASURED
+
+### 2.4c The light of screens (2026-12-23)
+
+A wall screen, a television or a control panel lights the room with the colours of what it shows. Each frame a
+small compute pass averages the pictures of the few nearest screens (`assets/shaders/screen_light.wgsl`, 1,296
+places on each) and the answer is read back two or three frames later without waiting, as the exposure meter's
+is (`src/renderer/screen_light.rs`). `src/engine/screens/light.rs` then puts one lamp in front of each, so
+everything a lamp does a screen does: shadows, the bounce off the walls, eyes that adapt.
+
+- **How strong**: the mean of the picture, times what the screen's white sends out (`screen_white` in
+  `80-fragment-shared.wgsl`, 80 to 2,500 nits as the light around it asks), times its area. That is its candela
+  straight ahead; to the side it falls as a flat sheet's light does and nothing goes behind it
+  (`RoomLight::sheet`).
+- **Its shape**: a surface smooth enough to show a lamp's shape (`86-shiny.wgsl`) shows a rectangle the size of
+  the screen in the screen's mean colour, not a pinprick.
+- **Which screens**: the 8 nearest within 25 m, reaching 8 m (`data/lighting/screen_light.ron`, read again when
+  saved). Setting: "Screens light the room". Dev pin: `{"screen_light":"0"}`.
+
+Budget: under 0.05 ms for the averages, and what the lamps cost the surfaces they reach. Measured on the RTX 4070 at 2560 x 1440: 0.05 to 0.1 ms for the averages
+(`gpu.screen_light`), and in all 0.1 ms on the street at midnight and 0.6 ms in a room at night, where the screens' shadow maps
+are drawn again too.
+
+Left out: a screen lights with one colour, so a picture red on the left and blue on the right throws their
+mix; and the light of a screen on another plot's home.
 
 ### 2.5 Bounced light indoors (room GI)
 
@@ -137,41 +183,142 @@ video memory (`max_probes x 3,392 B + 712,800 B`) are `data/gui/bounced_light_de
   most where you look. Levels are `data/gui/shadow_levels.json` ("takes effect at the next start").
   Setting: "Room light shadows" (Off, Simplified, Full). Plans: [local-light-shadows.md](local-light-shadows.md)
   and [sun-cascades.md](sun-cascades.md).
-- **Clouds** shade the ground through the cloud coverage field (v0.898) and
-  [cloud-sun-shadow-cache.md](cloud-sun-shadow-cache.md). Checked against the code 2026-12-22: only
-  textured terrain, by up to 35%. The Sun's own strength is the same in a storm, so everything else stays
-  in full sun (renderer-roadmap.md, O1).
+- **Clouds** dim the leading light over everything under them, and grey the sky's (2026-12-22,
+  `cloud_shade.rs`): each frame a 256 x 256 map of the land to 48 km round the camera is worked out from the
+  clouds' own atlas ([cloud-sun-shadow-cache.md](cloud-sun-shadow-cache.md)), and every surface, the haze and
+  the light shafts read it (`cloud_shade`, `08-sky-light.wgsl`): how much of the Sun gets through toward this
+  place, how much of the sky is cloud, and how much daylight the clouds pass on. Until then only textured
+  ground darkened, by up to 35%. Not yet shaded: the rooms' bounced light.
 
 ### 2.7 The order in `frag_tail`
 
 `frag_tail` (`80-fragment-shared.wgsl:349`) is the one lighting ending every material class
-calls: the Sun term (Cook-Torrance GGX, `evaluate_light`, `50-brdf.wgsl:11`) times its shadows and a
+calls: the leading light's term (Cook-Torrance GGX, `evaluate_light`, `50-brdf.wgsl:11`) times its shadows and a
 terminator gate (v0.1052, so the night side of a planet takes no sun); the shadow tint; light
-through frosted film; the Moon fill; the room lights; the indirect term (sky or floor, plus room GI
+through frosted film; the room lights; the indirect term (sky or floor, plus room GI
 indoors, times the material's `ao`, which occludes the hemisphere and nothing else, v0.1104);
 emission; screens (type 24) replace the result; aerial haze (`aerial_apply`) and the underwater fog.
-The result is light: the tone curve is the present pass's (section 2.8). Screen-space ambient occlusion (`ssao.rs`, v0.901, rebuilt v0.1100 for BUG-062) is
-a separate full-screen pass after the light shafts that darkens creases and tree bases in the
-celestial pass's colour (terrain and vegetation). Setting: "Ambient occlusion".
+The result is light: the tone curve is the present pass's (section 2.8). What stands close by keeps off its share after that, on the picture of everything that is
+not see-through, ground and home alike: the near shade ([near-shade.md](near-shade.md), 2026-12-23; it took the place of
+the ambient occlusion of v0.901, which only terrain had). Setting: "Near shade".
 
-### 2.8 Exposure and tonemapping
+### 2.8 Exposure, eyes that adapt, the glow, and the tone curve
 
-There is no exposure control yet. Every scene shader writes light into an `Rgba16Float` scene
-target, and the present pass (`assets/shaders/present.wgsl`) adds the Sun's glare and shows the
-frame through one tone curve, a fixed ACES fit written once in `pbr/07-tone-curve.wgsl`
-([hdr-scene-target.md](hdr-scene-target.md), built 2026-12-22). Several fixed exposures live in
-the sky and water code (`ATMO_EXPOSURE` 4.0, `SKY_LUT_EXPOSURE` 15, `WATER_SKY_LUT_EXPOSURE` 15).
+A noon street is a thousand times brighter than a lamp-lit room and a hundred million times brighter
+than a starlit field; a screen shows about a thousand to one. So every frame has one more number, its
+exposure: how much light is multiplied by before the tone curve (`exposure.rs`, `exposure_curve.rs`).
+
+1. **Counting.** A compute pass (`exposure_meter.wgsl`) counts the finished picture's light into 128 bins, the
+   middle of the view more than its edge. Each pixel says what it is (the motion target's w): a colour chosen
+   for the screen is not counted, and a surface whose sunlight was held back (below) counts as it is shown. The Sun's light
+   spread inside the lens (its glare, `sun_glare.wgsl`) is counted with the rest. The processor reads the
+   counts two or three frames later without waiting.
+2. **Reading.** The middle of what lies between the darkest 40% and the brightest 12% is how bright the view is,
+   so a dark corner, a bright window and the Sun's disc do not decide. Empty sky (space, or a starry night) counts a
+   thousandth of anything else, so a sunlit Earth in a black sky decides once it fills a six-hundredth of
+   the view: the scene target's alpha says how much of a pixel is something other than stars. Over that comes
+   `scatter`, 8 parts in 100 of all the light in view, which spreads inside the eye: beside lit windows an eye
+   cannot open for the dark. Without it a house front at midnight looked like day between its windows.
+3. **Showing.** `shown` in `data/lighting/exposure.ron` says how bright a view of that many nits is shown. A
+   night is shown darker than a day: eyes that adapted fully would make every place look the same.
+4. **Walking there**, in 0.6 seconds toward bright and 3 toward dark; at once after a jump, with "Eyes get
+   used to the light gradually" off, and with the reuse switch off.
+
+Shaders multiply their light by the exposure as they write it (`light_seen`, `07-tone-curve.wgsl`), because
+moonlight is under what a half float holds well. A colour chosen for the screen (a map line, a build guide)
+goes through `tone_curve_inverse` instead and is not multiplied. What is kept from the last frame
+(anti-aliasing's history, the clouds') keeps the exposure it was written at and is brought to this one's.
+
+**What the Sun lights keeps its face.** The Moon's ground is in full sun, so at an exposure that shows our
+ground by moonlight it would be a white hole, and so would the garden seen from a dim room. The sunlight on
+what is drawn is held to where a white surface is shown at `sunlit` (`sun_shown`, `80-fragment-shared.wgsl`),
+as an eye's few cells that look at something bright adapt by themselves. By day nothing is held back.
+
+The present pass then mixes in **the glow** (`bloom.rs`, `bloom.wgsl`): 4 parts in 100 of every pixel's light
+lands round it, as in a lens and an eye (`data/lighting/bloom.ron`), with no threshold, so an evenly lit wall
+is unchanged and a lamp glows. Last, the Sun's glare is added and the one tone curve
+([hdr-scene-target.md](hdr-scene-target.md)) turns light into the screen's colours.
+
+### 2.8b What is much brighter than the rest
+
+One exposure cannot show a midnight street and the room behind a window in it: the room is two hundred times brighter, so it was a white
+hole. An eye there sees the lamp, the furniture and who is home, because the few cells that look at the window close down
+by themselves (that is what `sunlit` above already did for the Sun's light on things). So the present pass holds back what is more than `own.beyond`
+(8.0) times as bright as what the eye is used to, and leaves `own.keeps` (0.25) of every doubling past that
+(`eye_own.rs`, `own_share`). By day nothing on the ground is that bright. An HDR display shows a
+lit window really brighter than the street, so there only half as much is held back.
+
+It goes by the pixel alone. The usual way in games, a blurred picture of the brightness that each part is corrected by ("local
+exposure"), keeps more of the fine contrast inside the window and costs a grid and a blur, but puts a dark or a bright rim round a window's edge
+wherever the blur is wrong. If rooms seen from outside look flat, that is the next step. Both numbers are
+estimates, set by eye on pictures of ten places (street, house front, square, ring, kitchen and noon). Showcase `{"eye_own":"0"}` shows bright things as a camera does.
+
+### 2.9 What an eye takes for white
+
+Until 2026-12-23 a street under its lamps at midnight was orange all over, and a kitchen under grow lights yellow: right for a
+camera set for daylight, wrong for anybody standing there. Each kind of cone in an eye turns itself down to the
+light it gets, so paper looks white by the Sun and nearly white under a lamp with a third as much blue. The
+present pass now does the same to the picture (`eye_white.rs`), just before the tone curve:
+
+- **Von Kries' rule**: the picture's light is turned into the three cones' answers (CAT16's matrix), each is multiplied so
+  that the light's own white comes out as the screen's, and it is turned back. A white thing keeps its brightness.
+- **Part of the way** (`share`, 0.64): real eyes never quite get there. The white settled on lies between the
+  lamp's and the screen's, on their geometric mean weighted by that share: the method and the number are from Shen
+  and Fairchild (2023, PLoS ONE 18(8) e0290017), fitted to people's own answers.
+- **Most of it at once, the rest slowly** (`at_once` 0.6, `half_life_s` 20): Rinner and Gegenfurtner (2000, Vision
+  Research 40) found about 60% of it there within 25 thousandths of a second and the rest coming with a half-life of 15
+  to 20 seconds. After a jump all of it is there.
+
+**The light, not the view.** It goes by the light that falls where you stand, so a forest stays green and a desert red. In
+a room that is its lamps and what its walls send back (one texel of the probes' picture); in the open the lamps
+near, the Sun, a ring's own light and the sky's; in a yard or a street with no roof, both. The compute pass that counts the brightness reads the sky's and the room's
+colour on its way, and the processor reads them with the counts. In next to no light it drifts back to white.
+
+**Only what that light lights** (`White::shown`, `as_used_to` in `present.wgsl`). Each part of an eye gets used to what it looks at, so a lit
+window across an amber street is the colour it is; while the whole picture was whitened for the amber, every such window and glasshouse at night
+was bright blue. Under amber light not even white paper sends back more than a little blue, so the test is how much a pixel holds of what the light
+lacks: up to a white page's share it is seen by that light and whitened in full, from four times that it has a lamp of its own and is
+left as it is, and between them it is part of the way. It must also lean from the page's colour toward white, but a little is
+enough: what a warm street lamp lights is only a third of the way from the ring's amber night, and while that made it a third a lamp's
+own and two thirds the night's, every pool of lamplight was grey.
+
+A camera screen in the world keeps its light's full colour: a camera has no such habit unless it is given one.
+Showcase `{"eye_white":"0"}` and `"1"` compare in one running game.
+
+### 2.10 Colours fade in the dark
+
+An eye's cones see colour and need light; its rods see by starlight and know no colour. So by night in the open reds are nearly
+black, blues are the bright ones and everything leans a little to blue. The present pass does it (`by_night`,
+`eye_night.rs`), on the light, before a person's own colour look and the tone curve:
+
+- **How much colour is left** is `m` of CIE 191:2010, the standard for lighting that dim: 0.7670 + 0.3334 times the
+  logarithm of the brightness, which is all of it at 5 nits and none at 0.005. A street lamp's pool is 1 to 3 nits, a full Moon's
+  ground 0.02, a starlit field 0.0005. The brightness is the middle (by the logarithm) between the pixel's own and what the
+  eye is used to, so a dark coat in a lit room keeps its colour, and the pixel's own where that is more, so a lit window in a dark
+  street does too. The half and half is ours.
+- **Some always is** (`colour_left`, 0.35). By the standard a starlit field has none, and on a screen that reads as an old film
+  and not as a night; painters and film makers keep some. A choice, not a measurement.
+- **What is left without it** is the rods' answer: 0.018, 0.597 and 0.386 of a screen's red, green and blue, the row Google's
+  Filament (Apache-2.0, `ColorGrading.cpp`) works out from the rods' measured curve, so white keeps its brightness.
+- **The tint** (`night.tint` in `exposure.ron`) is an estimate. Rods feed the cones' own paths, blue the most (Cao and others, 2008), but
+  how blue a night looks has no agreed number.
+
+A screen shows even a starlit field at tens of nits, where the person's own eye sees every colour: that is why the picture has to do it.
+Camera screens in the world keep their colours. Showcase `{"night_sight":"0"}` and `"1"` compare in one running game.
 
 ## 3. Data and modding
 
-- `data/lighting/light_types.ron`: add an entry (id, name, kind, colour, intensity, range, cone or
+- `data/lighting/exposure.ron` and `data/lighting/bloom.ron`: how eyes adapt and how bright lights glow. A
+  saved change shows in the running game at once.
+- `data/lighting/light_types.ron`: add an entry (id, name, kind, colour, lumens, range, cone or
   length, watts) and it is placeable. It is compiled in (`include_str!` in `light.rs:65`): a change
   takes a rebuild, which falls short of the "moddable with a text editor" rule.
 - `data/gui/shadow_levels.json` and `data/gui/bounced_light_detail.json`: the shadow and probe
   levels, their sizes and their words; read at start.
 - Graphics settings in "Light and sky" (`data/gui/graphics_settings.ron:124` onward): Sun shadows,
   Room light shadows, Many lights at once, Bounced light detail, Shadow strength, Aerial haze
-  strength, Light shafts, Sun glare, Ambient occlusion. Each row names what it costs.
+  strength, Light shafts, Sun glare, Near shade; and in "Image": Brightness, Eyes get used to the light
+  gradually, Eyes get used to a light's colour, Colours fade in the dark, Glow around bright lights. Each row names what it costs.
 
 ## 4. Interfaces
 
@@ -183,8 +330,10 @@ the sky and water code (`ATMO_EXPOSURE` 4.0, `SKY_LUT_EXPOSURE` 15, `WATER_SKY_L
 
 ## 5. Rules that must stay true
 
-- **The CPU twins move with the shader**: `key_lights.rs` with `body_sun`/`layer_sun`,
-  `sky_ambient.rs` with `sky_ambient`; the lockstep tests fail otherwise.
+- **The CPU twins move with the shader**: `key_lights.rs` with `body_sun`/`layer_sun`, `atmo_luts.rs` with
+  `sky_view_lut.wgsl`, `light::falloff` with its three shader copies; the lockstep tests fail otherwise.
+- **Light is measured, never tuned to be seen.** A lamp has the lumens on its box. If a place looks too dark,
+  it needs another lamp, or `exposure.ron` says the wrong thing about places that dark.
 - **No light cap in software**: the count is bounded by the storage buffer and the 256/2048 list,
   and the F2 overlay shows the live count against the frame rate.
 - **Each pass honours its own light count**, tiled or not (v0.1155).
@@ -193,13 +342,14 @@ the sky and water code (`ATMO_EXPOSURE` 4.0, `SKY_LUT_EXPOSURE` 15, `WATER_SKY_L
 
 ## 6. Limits and known gaps
 
-- **Render units, fixed exposure**: no lumens or lux, no eye adaptation, so night and twilight are
-  darker than life (BUG-141 in [atmosphere-and-sky.md](atmosphere-and-sky.md)).
+- **One exposure for the whole picture**, but for what the Sun lights: from a dim room the sky in the window is
+  white, where an eye would still see it blue. Not built: an exposure of its own for each part of the view.
+- **Sharpness by starlight.** Rods see coarsely, so an eye cannot read by the stars. Not built: a starlit picture is as
+  sharp as any other.
 - **Emissive surfaces do not light their surroundings** (a TV, a screen, lava); `Emissive` lights
   resolve to points, and only the energy door adds a light, hard-coded in `frame_world_passes.rs`.
 - **The global-light checkbox** is construction-page only, unsaved, and its label is an English
   string in code (`construction.rs:815`), outside `data/i18n/en.json`.
-- **Bloom** (`bloom.rs`) is dormant.
 - **Stale comments** (code this document cannot edit): the header of `light.rs`
   says the shader "evaluates up to 8 lights" and that bars render as points (both
   untrue since v0.782 and v0.786); `frame_world_passes.rs:107` says "up to 8 nearest";
@@ -210,19 +360,15 @@ the sky and water code (`ATMO_EXPOSURE` 4.0, `SKY_LUT_EXPOSURE` 15, `WATER_SKY_L
 
 ## 7. What is next
 
-Written plans: [renderer-roadmap.md](renderer-roadmap.md) section 6 and rung 5 (5a photometric
-units, a physical camera and eye adaptation, with every fixed exposure retired into the one camera;
-5b bloom; 5c HDR displays), after the one tonemap of [hdr-scene-target.md](hdr-scene-target.md).
-The operator agreed to the one-time re-tune of every lamp and the sky that real units will need
-(roadmap, "His answers": "Yes."). More near-sun tiles, soft shadows and glass are increments 2 to 4
-of [sun-cascades.md](sun-cascades.md); the later rungs of room light shadows are in
+Written plans: [renderer-roadmap.md](renderer-roadmap.md) section 0, and the two lists of
+what lighting still lacks (0a outdoors, 0b indoors). The later rungs of room light shadows are in
 [local-light-shadows.md](local-light-shadows.md).
 
 ## 8. Where to look
 
 - A surface too dark or too bright: `frag_tail`, then the source's own file in the table of 2.1.
-- Night too black or too lit: `key_lights::moon_fill` and its tests
-  (`night_is_lit_by_the_moon_and_floored_when_there_is_none`, `daylight_has_no_fill_at_all`).
+- Night too black or too lit: `key_lights::leading_moon` and its tests
+  (`key_lights.rs`), then `data/lighting/exposure.ron`.
 - Shadows too blue or too weak: `sky_ambient.rs` tests and the "Shadow strength" setting.
 - A lamp not lighting: the 256/2048 truncation and the tile cap in `frame_world_passes.rs` and
   `light_tiles.rs` (tests `enclosing_light_reaches_every_tile`, `side_light_stays_on_its_side`).

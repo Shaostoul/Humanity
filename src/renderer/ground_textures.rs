@@ -1359,7 +1359,7 @@ mod tests {
     /// Twin of `ground_ungrade` in 20-surface-detail.wgsl: the closed-form
     /// inverse of `planet_surface::land_gain`.
     fn ungrade(img: [f32; 3]) -> [f32; 3] {
-        const GAIN: f32 = 1.6;
+        const GAIN: f32 = humanity_terrain::planet_surface::LAND_ALBEDO_GAIN;
         const KNEE: f32 = 0.15;
         let lg = lum3(img);
         if lg <= 1.0e-6 {

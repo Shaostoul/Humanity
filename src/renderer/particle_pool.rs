@@ -15,7 +15,7 @@ use bytemuck::{Pod, Zeroable};
 use glam::Vec3;
 
 use super::effect_pictures::Pictures;
-use super::light::RoomLight;
+use super::light::{falloff, RoomLight};
 use super::tone_curve::with_curve;
 
 /// Slots in a block; `@workgroup_size` in the shader.
@@ -150,7 +150,7 @@ pub fn light_at(at: Vec3, lamps: &[RoomLight], sky: [f32; 3]) -> [f32; 3] {
         if d >= l.range {
             continue;
         }
-        let mut a = l.intensity / (1.0 + d * d) * (1.0 - d / l.range.max(0.001));
+        let mut a = l.intensity * falloff(d, l.range);
         if l.cos_outer > -1.0 {
             let c = l.dir.dot(-to / d.max(0.001));
             let t = ((c - l.cos_outer) / (l.cos_inner - l.cos_outer).max(1e-4)).clamp(0.0, 1.0);
@@ -196,6 +196,8 @@ pub struct ParticlePool {
     sources: wgpu::Buffer,
     sources_cap: usize,
     frame: wgpu::Buffer,
+    /// The sky's picture with the sums of its light (renderer/sky_view.rs).
+    sky: wgpu::TextureView,
     step_layout: wgpu::BindGroupLayout,
     step_group: Option<wgpu::BindGroup>,
     step: wgpu::ComputePipeline,
@@ -225,7 +227,7 @@ fn whole(ty: wgpu::BufferBindingType) -> wgpu::BindingType {
 const STORED: wgpu::BufferUsages = wgpu::BufferUsages::STORAGE.union(wgpu::BufferUsages::COPY_DST).union(wgpu::BufferUsages::COPY_SRC);
 
 impl ParticlePool {
-    pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, format: wgpu::TextureFormat, camera: &wgpu::BindGroupLayout) -> Self {
+    pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, format: wgpu::TextureFormat, camera: &wgpu::BindGroupLayout, sky: &wgpu::TextureView) -> Self {
         // The plain soft dot, until the folder's own are shown (`show`).
         let dot = Pictures::default();
         use wgpu::{BufferBindingType as B, ShaderStages as S};
@@ -240,6 +242,7 @@ impl ParticlePool {
                 entry(2, S::COMPUTE, whole(B::Storage { read_only: true })),
                 entry(3, S::COMPUTE, whole(B::Storage { read_only: false })),
                 entry(4, S::COMPUTE, whole(B::Storage { read_only: false })),
+                entry(5, S::COMPUTE, wgpu::BindingType::Texture { sample_type: wgpu::TextureSampleType::Float { filterable: false }, view_dimension: wgpu::TextureViewDimension::D2, multisampled: false }),
             ],
         });
         let step = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
@@ -270,7 +273,7 @@ impl ParticlePool {
                 buffers: &[Some(wgpu::VertexBufferLayout {
                     array_stride: SPRITE_BYTES,
                     step_mode: wgpu::VertexStepMode::Instance,
-                    attributes: &wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32, 2 => Float16x4, 3 => Float32x3, 4 => Float32, 5 => Float32, 6 => Float16x2],
+                    attributes: &wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32, 2 => Float16x4, 3 => Float32x3, 4 => Float16x2, 5 => Float32, 6 => Float16x2],
                 })],
             },
             fragment: Some(wgpu::FragmentState {
@@ -312,7 +315,8 @@ impl ParticlePool {
             owners: buffer(device, "Particle pool owners", u64::from(MOST_BLOCKS) * 4, STORED),
             sources: buffer(device, "Particle pool sources", 64 * std::mem::size_of::<Source>() as u64, STORED),
             sources_cap: 64,
-            frame: buffer(device, "Particle pool frame", 16, uniform),
+            frame: buffer(device, "Particle pool frame", 32, uniform),
+            sky: sky.clone(),
             step_layout,
             step_group: None,
             step,
@@ -348,7 +352,7 @@ impl ParticlePool {
     #[cfg(test)]
     pub fn bare(device: &wgpu::Device, queue: &wgpu::Queue) -> Self {
         let camera = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: None, entries: &[entry(0, wgpu::ShaderStages::VERTEX, whole(wgpu::BufferBindingType::Uniform))] });
-        Self::new(device, queue, wgpu::TextureFormat::Rgba16Float, &camera)
+        Self::new(device, queue, wgpu::TextureFormat::Rgba16Float, &camera, &tests::a_sky(device, queue, 0.0))
     }
 
     /// What it holds on the card, in bytes, for the frame-cost page.
@@ -356,8 +360,10 @@ impl ParticlePool {
         self.state.size() + self.sprites.size() + self.owners.size() + self.sources.size() + self.pictures_bytes
     }
 
-    /// Step every source by one frame. `used` is `Blocks::used`; a source's `slots` names its run.
-    pub fn step(&mut self, device: &wgpu::Device, queue: &impl super::hand_in::TakesWork, encoder: &mut wgpu::CommandEncoder, sources: &[Source], used: u32, timing: Option<wgpu::ComputePassTimestampWrites<'_>>) {
+    /// Step every source by one frame. `used` is `Blocks::used`; a source's `slots` names its run; `sky` is
+    /// `Renderer::sky_told`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn step(&mut self, device: &wgpu::Device, queue: &impl super::hand_in::TakesWork, encoder: &mut wgpu::CommandEncoder, sources: &[Source], used: u32, sky: [f32; 4], timing: Option<wgpu::ComputePassTimestampWrites<'_>>) {
         if sources.is_empty() || used == 0 {
             return;
         }
@@ -384,7 +390,7 @@ impl ParticlePool {
         self.salt = self.salt.wrapping_add(1);
         queue.write_buffer(&self.owners, 0, bytemuck::cast_slice(&owners));
         queue.write_buffer(&self.sources, 0, bytemuck::cast_slice(sources));
-        queue.write_buffer(&self.frame, 0, bytemuck::cast_slice(&[self.salt, 0, 0, 0]));
+        queue.write_buffer(&self.frame, 0, bytemuck::cast_slice(&[self.salt, 0, 0, 0, sky[0].to_bits(), sky[1].to_bits(), sky[2].to_bits(), sky[3].to_bits()]));
         let group = self.step_group.get_or_insert_with(|| {
             device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: Some("Particle pool step"),
@@ -395,6 +401,7 @@ impl ParticlePool {
                     wgpu::BindGroupEntry { binding: 2, resource: self.owners.as_entire_binding() },
                     wgpu::BindGroupEntry { binding: 3, resource: self.state.as_entire_binding() },
                     wgpu::BindGroupEntry { binding: 4, resource: self.sprites.as_entire_binding() },
+                    wgpu::BindGroupEntry { binding: 5, resource: wgpu::BindingResource::TextureView(&self.sky) },
                 ],
             })
         });

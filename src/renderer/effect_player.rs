@@ -47,6 +47,8 @@ const RIPPLE: f32 = 1.1;
 const RED: f32 = 1.6;
 /// What neither grows nor is eaten away: how big it is, how much is gone, and whether that will change.
 const AS_IT_IS: (f32, f32, bool) = (1.0, 0.0, false);
+/// `RoomLight::intensity` for a power of 1 in an effect's file: 240 lumens sent all round.
+pub const A_POWER: f32 = 240.0 / (4.0 * std::f32::consts::PI * super::light::LUX_PER_UNIT);
 /// Two flashes closer together than this are one to the eye: an effect's burst and its light.
 const ONE_FLASH_S: f32 = 0.08;
 /// The tone curve (tone_curve.rs) at its steepest: how much more is shown for a little more light, and the most that
@@ -57,8 +59,9 @@ const MOST_FOR_A_PART: f32 = 0.36;
 /// What a layer does to the screen at its full strength, at the point where it does most.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Does {
-    /// It lights the place: so much falls on a white wall right against it (1 lights one to about white).
-    Lamp([f32; 3]),
+    /// It lights the place: so much falls on a white wall right against it (1 lights one to about white), and to the
+    /// eyes that is so many times brighter than in a room under a few lamps ([`EffectPlayer::eyes`]).
+    Lamp([f32; 3], f32),
     /// It glows, told as the screen shows it, and hides a part of what is behind it.
     Glow([f32; 3], f32),
     /// It gives no light of its own and changes the picture, by so much.
@@ -69,7 +72,8 @@ impl Does {
     /// How much of it there is, on its own scale.
     fn size(self) -> f32 {
         match self {
-            Self::Lamp(c) => most(c),
+            // Not as the eyes see it: when they get used to the dark, that is no flash.
+            Self::Lamp(c, _) => most(c),
             Self::Glow(c, hides) => most(c).max(hides),
             Self::Change(much) => much,
         }
@@ -78,7 +82,7 @@ impl Does {
     /// Its light in the scene at a `part` of its strength. A glow is seen twice, its near side and its far one.
     fn light(self, part: f32) -> f32 {
         match self {
-            Self::Lamp(c) => most(c) * part,
+            Self::Lamp(c, eyes) => most(c) * eyes * part,
             Self::Glow(c, _) => 2.0 * light_shown(most(c) * part),
             Self::Change(_) => 0.0,
         }
@@ -86,7 +90,7 @@ impl Does {
 
     /// Saturated red: four fifths of what the screen shows of it, or more, somewhere between dim and bright.
     fn red(self) -> bool {
-        let (Self::Lamp(c) | Self::Glow(c, _)) = self else { return false };
+        let (Self::Lamp(c, _) | Self::Glow(c, _)) = self else { return false };
         let red = |x: f32| {
             let [r, g, b] = c.map(|v| tone_curve(v * x));
             r >= 0.8 * (r + g + b)
@@ -99,7 +103,7 @@ impl Does {
         let light = seen(self.light(part)) * if self.red() { RED } else { 1.0 };
         light
             + match self {
-                Self::Lamp(_) => 0.0,
+                Self::Lamp(..) => 0.0,
                 Self::Glow(_, hides) => hidden(hides * part),
                 Self::Change(much) => much * part,
             }
@@ -174,7 +178,7 @@ pub enum Layer {
         #[serde(default)]
         from: (f32, f32, f32),
         color: (f32, f32, f32),
-        /// As the home's lamps are measured: a ceiling lamp is about 6.
+        /// 240 lumens each: a ceiling lamp is about 6.
         power: f32,
         reach_m: f32,
         /// How bright through its time (`for_s`), 0 to 1, any number of steps; left out, all the way up.
@@ -235,13 +239,14 @@ impl Layer {
         (std::mem::discriminant(self), of)
     }
 
-    /// What it does to the screen at its full strength, `light` times what the file has.
-    fn does(&self, light: f32) -> Does {
+    /// What it does to the screen at its full strength, `light` times what the file has, before eyes that see a lamp
+    /// `eyes` times as bright as in a lit room. (A glow is told as the screen shows it, whatever the eyes.)
+    fn does(&self, light: f32, eyes: f32) -> Does {
         let of = |c: &(f32, f32, f32), much: f32| Vec3::from(*c) * (much * light);
         match self {
             // A wall right against it gets a third of its power (evaluate_light's 1 / PI), and in a small white room
             // about as much again from the other walls.
-            Layer::Light { color, power, .. } => Does::Lamp(of(color, power / 2.0).to_array()),
+            Layer::Light { color, power, .. } => Does::Lamp(of(color, power / 2.0).to_array(), eyes),
             // Its face where its lines and its patches are brightest, and its rim over that, with the line where it
             // touches something and the glow of what is eaten away (effect_surface.wgsl).
             Layer::Surface(s) => {
@@ -647,6 +652,8 @@ pub struct EffectPlayer {
     playing: Vec<Playing>,
     /// How much of each lamp is lit (`keep_lamps`), by whose it is and its layer; one that is not here is whole.
     lit: BTreeMap<(PlayId, usize), f32>,
+    /// What light is multiplied by for the eyes (exposure.rs); None is a room under a few ceiling lamps.
+    exposure: Option<f32>,
     last: PlayId,
     version: u64,
     /// Names asked for that there is no file of, each told once.
@@ -988,10 +995,23 @@ impl EffectPlayer {
         self.lit = on.into_iter().zip(parts).map(|((lamp, _), part)| (lamp, part)).collect();
     }
 
+    /// Before `step`: what light is multiplied by for the eyes this frame. By night a lamp's step is far brighter to them
+    /// than by day, and the flash guard has to know.
+    pub fn seen_with(&mut self, exposure: f32) {
+        self.exposure = Some(exposure);
+    }
+
+    /// How many times brighter the eyes see a lamp than in a room under a few ceiling lamps, where a power of 1 lights a
+    /// white wall beside it about as the screen shows a third of its white. Never less than there: by day a lamp is next
+    /// to nothing, but it is what an effect's other parts come up with as one flash.
+    fn eyes(&self) -> f32 {
+        self.exposure.map_or(1.0, |e| (e * A_POWER).max(1.0))
+    }
+
     /// Let `dt` seconds pass. `still` is Reduce motion; `ask` is the screen's flash guard. The sounds
     /// that begin now come back: whose, which and where.
     pub fn step(&mut self, dt: f32, still: bool, particles: &mut ParticleSystem, ask: &mut dyn FnMut(Ask) -> Option<Yes>) -> Vec<(PlayId, String, Place)> {
-        let mut sounds = Vec::new();
+        let (mut sounds, eyes) = (Vec::new(), self.eyes());
         // What all of them together add to the light now, without having asked.
         let mut unasked: f32 = self.playing.iter().flat_map(|p| &p.layers).map(|l| l.unasked).sum();
         for p in &mut self.playing {
@@ -1041,7 +1061,7 @@ impl EffectPlayer {
             let fade = p.ending_s.map_or(1.0, |s| (1.0 - s / FADE_S).max(0.0));
             for (i, (l, run)) in layers.iter().zip(&mut p.layers).enumerate() {
                 unasked -= run.unasked;
-                let does = l.does(scale.light);
+                let does = l.does(scale.light, eyes);
                 match l {
                     Layer::Particles { effect: row, at_s, for_s, from, amount, size, speed, tint } => {
                         let on = age >= *at_s && (*for_s <= 0.0 || age < at_s + for_s) && p.ending_s.is_none();
@@ -1162,7 +1182,7 @@ impl EffectPlayer {
                     // wall, and the flash guard would not know that it went out.
                     if run.bright > 0.0 {
                         let at = p.place.at + p.place.turn() * (Vec3::from(*from) * p.scale.size);
-                        out.push(RoomLight::point(turn * at + step, (*color).into(), power * p.scale.light * run.bright, reach_m * p.scale.size));
+                        out.push(RoomLight::point(turn * at + step, (*color).into(), power * A_POWER * p.scale.light * run.bright, reach_m * p.scale.size));
                     }
                 }
             }

@@ -26,13 +26,13 @@ shared ship's rules are the same on both sides.
   - `feature = "native"`: `crates/humanity-ship/src/finds.rs`
   - `any(test, feature = "test-support")`: `crates/humanity-ship/src/test_homes.rs`
   - `all(test, feature = "native")`: `crates/humanity-ship/src/web_plan_tests.rs`
-- **Size:** 62,126 lines in 105 files, 9,012 of them in 28 test files.
+- **Size:** 62,155 lines in 105 files, 9,032 of them in 28 test files.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `crates/humanity-ship/src/levels.rs` 200 of 200.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 9, `test-support` 7.
 - **May use** (the plan): core. **Uses today** (references in non-test code): core 126.
-- **May be used by** (the plan): systems, relay, gui, engine, base, app. **Used today by:** engine 495, gui 213, systems 62, relay 54.
+- **May be used by** (the plan): systems, relay, gui, engine, base, app. **Used today by:** engine 500, gui 213, systems 62, relay 54.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 639 tests, and this runs exactly them, checked against every test's name:
+- **Its lib tests:** 640 tests, and this runs exactly them, checked against every test's name:
 
 ```
 just test-lib --crate humanity-ship
@@ -49,16 +49,16 @@ just test-lib --crate humanity-ship
 | `lock_types::LockState` | 15 | engine 8, gui 7 |
 | `machines::PlacedMachine` | 14 | engine 14 |
 | `machines::ConduitEnd` | 13 | gui 9, engine 4 |
+| `door_panels::PanelPlacement` | 12 | engine 11, systems 1 |
 | `home_structure::HomeStructure` | 12 | engine 10, gui 2 |
-| `door_panels::PanelPlacement` | 11 | engine 10, systems 1 |
 | `structure::structure_type` | 11 | engine 6, gui 4, relay 1 |
 | `wall_collision::WallSegment` | 11 | engine 11 |
 | `home_structure` | 10 | gui 6, engine 4 |
 | `neighbours::neighbour_view` | 10 | engine 10 |
 | `ship_space::Aabb` | 10 | engine 8, relay 1, systems 1 |
-| `machines::MachineInstance` | 9 | engine 7, gui 2 |
+| `station::to_hull` | 10 | engine 10 |
 
-And 290 more items, 596 references (`node scripts/crate-cards.js --interface humanity-ship` lists them all).
+And 290 more items, 599 references (`node scripts/crate-cards.js --interface humanity-ship` lists them all).
 <!-- end generated -->
 
 ## Rules

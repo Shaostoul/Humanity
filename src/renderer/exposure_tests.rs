@@ -1,0 +1,124 @@
+//! Tests of the eyes (exposure.rs): what the meter counts, on a graphics card, and what a plan is drawn at.
+
+use super::*;
+
+/// A plan shows its rooms by lamp light at night and does not wash out by day.
+#[test]
+fn a_plan_shows_its_rooms_by_night_and_by_day() {
+    let look = Look::parse(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/exposure.ron"))).expect("exposure.ron reads");
+    // White paper under this much light, before the tone curve (0.8 is noon's, 7.24 full white).
+    let paper = |sun_lux: f32, lux: f32| rooms_exposure(&look, sun_lux / LUX_PER_UNIT) * lux / LUX_PER_UNIT / std::f32::consts::PI;
+    for lux in [100.0, 300.0] {
+        assert!((0.1..1.0).contains(&paper(0.0, lux)), "a room at {lux} lux by night: {}", paper(0.0, lux));
+    }
+    // The sunline in the evening adds nothing to see by, and at noon it is what the plan shows.
+    assert!((paper(10.0, 300.0) - paper(0.0, 300.0)).abs() < 1.0e-6);
+    for sun in [32_000.0, 128_000.0] {
+        assert!((0.3..1.2).contains(&paper(sun, sun)), "{sun} lux on the floor: {}", paper(sun, sun));
+    }
+}
+
+/// WHAT COUNTS (exposure_meter.wgsl): a lit surface by its light; empty sky for next to nothing; a colour
+/// chosen for the screen (3 in the motion target's w) for nothing at all, whatever it shows; sunlight that
+/// was held back (5) for what it was before. A share from 0 to 1 on top of any mark changes nothing.
+#[cfg(feature = "native")]
+#[test]
+fn the_meter_leaves_out_what_was_chosen_for_the_screen() {
+    use crate::renderer::test_gpu;
+    let Some(gpu) = test_gpu::open(test_gpu::Ask::new("exposure meter test")) else {
+        println!("no GPU adapter; skipping the exposure meter test");
+        return;
+    };
+    let (device, queue) = (&gpu.device, &gpu.queue);
+    let look = Look::parse(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/exposure.ron"))).expect("exposure.ron reads");
+    let pass = MeterPass::new(device);
+    let (w, h) = (256u32, 128u32);
+    // A picture whose left half holds one colour and its right half the other.
+    let picture = |format: wgpu::TextureFormat, left: [f32; 4], right: [f32; 4]| -> wgpu::TextureView {
+        use wgpu::util::DeviceExt;
+        let row = (0..w).flat_map(|x| if x < w / 2 { left } else { right }).flat_map(|c| crate::renderer::atmo_luts::f32_to_f16_bits(c).to_le_bytes());
+        let row: Vec<u8> = row.collect();
+        let texture = device.create_texture_with_data(
+            queue,
+            &wgpu::TextureDescriptor {
+                label: Some("exposure test picture"),
+                size: wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format,
+                usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+                view_formats: &[],
+            },
+            Default::default(),
+            &row.repeat(h as usize),
+        );
+        texture.create_view(&Default::default())
+    };
+    // The Sun's glare in the lens: none, or this much light all over the picture (a Sun a radian to the
+    // side, seen through so long a lens that the whole picture is one direction), and the share of the
+    // disc in sight.
+    let veil = |light: f32, share: f32| {
+        use wgpu::util::DeviceExt;
+        let on = if light > 0.0 { 1.0 } else { 0.0 };
+        let params = crate::renderer::sun_glare::GlareParams { sun: [1f32.sin(), 0.0, -1f32.cos(), 0.0047], view: [1.0e3, 2.0, 0.0, on], amp: [light, light, light, 3.0] };
+        let buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("test glare"), contents: bytemuck::bytes_of(&params), usage: wgpu::BufferUsages::UNIFORM });
+        (buffer, picture(super::super::scene_target::SCENE_FORMAT, [share; 4], [share; 4]))
+    };
+    let sky = crate::renderer::particle_pool::tests::a_sky_of(device, queue, [0.5, 0.25, 0.125, 1.0]);
+    let rooms = picture(super::super::scene_target::SCENE_FORMAT, [9.0; 4], [2.0, 3.0, 4.0, 1.0]);
+    // Each half is (light, alpha, the motion target's w).
+    let read_through = |left: (f32, f32, f32), right: (f32, f32, f32), glare: (wgpu::Buffer, wgpu::TextureView)| -> Option<f32> {
+        let scene = picture(super::super::scene_target::SCENE_FORMAT, [left.0, left.0, left.0, left.1], [right.0, right.0, right.0, right.1]);
+        let motion = picture(super::super::taa::MOTION_FORMAT, [0.0, 0.0, 0.0, left.2], [0.0, 0.0, 0.0, right.2]);
+        let mut eye = Eye::new(device);
+        let mut encoder = device.create_command_encoder(&Default::default());
+        // A new eye's exposure is 1: this much sunlight is drawn at an eighth.
+        let sun = 8.0 * look.sunlit * std::f32::consts::PI;
+        assert!(pass.encode(device, queue, &mut encoder, &scene, &motion, (w, h), &eye, &look, sun, (&glare.0, &glare.1), (&sky, &rooms, Some([200, 3])), None));
+        eye.ask(&encoder);
+        queue.submit(std::iter::once(encoder.finish()));
+        let _ = device.poll(wgpu::PollType::wait_indefinitely());
+        eye.begin_frame(&look, 0.016, 0.0, None, true);
+        assert_eq!(eye.snap, SNAP_READS - 1, "the reading came");
+        // And the light round the eye came with it: the sky's sums from the middle of their rows, the room's from its texel.
+        for (got, want) in eye.colours.into_iter().zip([[0.5, 0.25, 0.125], [0.5, 0.25, 0.125], [2.0, 3.0, 4.0]]) {
+            assert!((got - Vec3::from_array(want)).abs().max_element() < 1e-3, "{got} is not {want:?}");
+        }
+        eye.nits()
+    };
+    let read = |left: (f32, f32, f32), right: (f32, f32, f32)| read_through(left, right, veil(0.0, 1.0));
+    let nits = |light: f32| light * LUX_PER_UNIT;
+    let near = |got: Option<f32>, want: f32, what: &str| {
+        let got = got.unwrap_or_else(|| panic!("{what}: no light was read"));
+        assert!((got / want).log2().abs() < 0.45, "{what}: {got} nits, not {want}");
+    };
+    near(read((0.1, 1.0, 1.0), (0.1, 1.0, 1.0)), nits(0.1), "an even wall");
+    near(read((0.1, 1.0, 2.0), (0.1, 1.0, 1.4)), nits(0.1), "an even wall with a share on its mark");
+    near(read((0.1, 1.0, 1.0), (3.0, 1.0, 3.0)), nits(0.1), "a wall beside a bright mark");
+    near(read((0.1, 1.0, 5.0), (0.1, 1.0, 6.0)), nits(0.8), "sunlight drawn at an eighth");
+    near(read((0.1, 1.0, 1.0), (0.0, 0.0, 0.0)), nits(0.1), "a wall beside empty sky");
+    assert_eq!(read((3.0, 1.0, 3.0), (0.2, 1.0, 4.0)), None, "nothing but marks");
+    // Light spread inside the lens counts like any other, by the share of the Sun in sight. Until 2026-12-23
+    // it did not, and an eye used to the night drew a veil it had not counted as solid white.
+    let dark = (0.0, 1.0, 1.0);
+    near(read_through(dark, dark, veil(0.1, 1.0)), nits(0.1), "a black wall behind the Sun's glare");
+    near(read_through(dark, dark, veil(0.1, 0.25)), nits(0.025), "the same with a quarter of the Sun in sight");
+    near(read_through((0.0, 0.0, 0.0), (0.0, 0.0, 0.0), veil(0.1, 1.0)), nits(0.1), "empty sky behind the Sun's glare");
+    near(read_through((3.0, 1.0, 1.0), (0.0, 0.0, 0.0), veil(0.1, 1.0)), nits(3.1), "a sunlit wall beside empty sky");
+}
+
+/// THE LIGHT WHERE THE EYE IS: in the open the lamps', the Sun's and the sky's, in a room the lamps' and what its
+/// walls send back, in a yard all of it, and with no sky no sky. Seen red 2026-12-23 with a yard's sky left out: noon
+/// in the mall was lilac, to an eye used to its orange lamps alone.
+#[test]
+fn the_light_round_the_eye_is_the_rooms_or_the_skys() {
+    let read = [Vec3::splat(0.5), Vec3::splat(0.25), Vec3::new(2048.0, 4096.0, 0.0)];
+    let open = Falls { here: Vec3::X, room: false, sky: Some(Vec3::ZERO) };
+    let near = |a: Vec3, b: Vec3| assert!((a - b).abs().max_element() < 1e-5, "{a}, not {b}");
+    near(open.whole(read), Vec3::new(1.0 + 2.5 / 16.0, 2.5 / 16.0, 2.5 / 16.0));
+    near(Falls { sky: Some(Vec3::Y * 256.0), ..open }.whole(read), Vec3::new(1.0 + 2.5 / 16.0, 1.0 + 2.5 / 16.0, 2.5 / 16.0));
+    near(Falls { room: true, sky: None, ..open }.whole(read), Vec3::new(2.0, 2.0, 0.0));
+    near(Falls { room: true, ..open }.whole(read), Vec3::new(2.0 + 2.5 / 16.0, 2.0 + 2.5 / 16.0, 2.5 / 16.0));
+    near(Falls { sky: None, ..open }.whole(read), Vec3::X);
+}

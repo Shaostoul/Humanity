@@ -9,53 +9,14 @@
 // single missing term is why shaded sides read as black holes rather than as
 // sky-blue shade, and it is upstream of most of the rest of the look.
 //
-// WHAT REPLACES IT. The sky-view LUT for THIS frame is already bound at
-// @group(3) @binding(13) (Hillaire table, rendered per frame from
-// renderer::sky_view, CPU twin `atmo_luts::sky_view_radiance`). It IS the
-// distant-sky radiance at the camera's altitude and sun elevation. A
-// Lambertian surface under a hemisphere of radiance L reflects exactly
-// `albedo * L` (E = pi*L, reflected = rho*E/pi), so the sky's own table is
-// the physically correct source for indirect light - no new binding, no new
-// pass, no new uniform.
-//
-// TWO-LOBE HEMISPHERIC, AND WHY THAT IS A RUNG AND NOT A PLACEHOLDER. The end
-// state is 3-band spherical harmonics projected from the same table on the CPU
-// (Ramamoorthi + Hanrahan, "An Efficient Representation for Irradiance
-// Environment Maps", SIGGRAPH 2001): 9 RGB coefficients, one uniform write per
-// frame, evaluated at THIS call site against THIS normal. The hemispheric form
-// below is the order-1 truncation of exactly that expansion, from exactly that
-// data, at exactly that site - upgrading it means replacing the two taps with
-// a 9-coefficient evaluation and changing nothing else. It is a rung of the
-// real architecture, which is the only kind of intermediate this project
-// accepts (CLAUDE.md, realistic-first).
-//
-// EXPOSURE, DERIVED NOT GUESSED. The DRAWN sky uses SKY_LUT_EXPOSURE = 15,
-// which is a display choice tuned so the sky looks right after ACES, not a
-// lighting calibration - taken literally it would deliver 65% of the sun's
-// peak diffuse as ambient and flatten the world. The lighting exposure comes
-// from the sun instead:
-//   - a white Lambert face in full sun returns 2.5/PI = 0.796 (evaluate_light)
-//   - real clear-sky diffuse horizontal irradiance is ~15% of direct at high
-//     sun (~150 W/m^2 against ~850), so the ambient should return ~0.119
-//   - the 2-tap hemisphere average of the raw table at a noon sun measures
-//     0.03256 green (renderer::sky_ambient::tests, run against the CPU twin)
-//   - 0.119 / 0.03256 = 3.66, so the LIGHTING exposure is 3.6, i.e. 0.24x the
-//     drawn-sky exposure. That is this constant.
-// Measured consequence: a fully shadowed up-facing surface at noon keeps
-// 12.8% of its sunlit value, and does so in SKY BLUE - the physical target
-// (0.10-0.20, blue) that the 0.6 shadow strength used to miss at 0.41-0.43.
-const SKY_AMBIENT_LUT_SCALE: f32 = 0.24; // = 3.6 / SKY_LUT_EXPOSURE(15.0)
-// Cosine-weighted share of the upper hemisphere carried by the zenith tap; the
-// rest is the horizon band. A Lambert surface weights the zenith ~2x the
-// horizon, and the horizon tap is what carries the sunset colour into the
-// shade (measured: 0.19/0.15/0.11 warm at an 8 degree sun, against a
-// 0.06/0.11/0.14 blue zenith at the same moment).
-const SKY_ZENITH_W: f32 = 0.65;
-// Ground-bounce lobe = sky irradiance times a mean terrestrial hemispherical
-// albedo. 0.22 is the global land mean (vegetation 0.15-0.25, soil 0.20-0.30);
-// snow and sand are higher, which is a per-material refinement the SH upgrade
-// can carry properly.
-const SKY_GROUND_BOUNCE: f32 = 0.22;
+// WHAT REPLACES IT: the light of the sky as it is drawn this frame (08-sky-light.wgsl, sky_on). A matt
+// surface under a sky of radiance L gives back exactly `albedo * L` (E = pi*L, reflected = rho*E/pi),
+// so the sky's own picture, added up over the half a surface faces, is the light in the shade. Until
+// 2026-12-22 two looks at that picture stood for the whole dome; now all of it is added up, in the
+// seven numbers of Ramamoorthi and Hanrahan ("An Efficient Representation for Irradiance Environment
+// Maps", SIGGRAPH 2001), with the ground's own light from below (atmo_luts::GROUND_ALBEDO, the mean
+// land albedo of 0.22). A level surface in shade at noon gets about a tenth of what one in the Sun
+// does, as in life (renderer/atmo_luts_tests.rs, against the CPU twin).
 // The pre-v0.1104 ambient, kept EXACTLY, as a floor. Not nostalgia: the sky
 // pads are written only by the celestial pass, so ship interiors and deep
 // space have no sky term at all, and a bare replacement would set their
@@ -63,14 +24,14 @@ const SKY_GROUND_BOUNCE: f32 = 0.22;
 // faces from vanishing into tone-mapping artefacts against the starfield.
 const AMBIENT_FLOOR: vec3<f32> = vec3<f32>(0.005, 0.005, 0.006);
 
-// Cosine-weighted mean sky radiance arriving at a surface with normal `n`
-// under local up `up`, in the same render units the sun light uses.
+// The sky's light on a surface with normal `n` under local up `up`, over pi,
+// in the same render units the sun light uses.
 // Returns EXACTLY zero when there is no sky (no table this frame, or no local
 // up - see the floor above).
 fn sky_ambient(n: vec3<f32>, up: vec3<f32>) -> vec3<f32> {
     // params2.y = "the sky-view table was rendered this frame", the same gate
     // the atmosphere and the water mirror use.
-    if (shadow_u.params2.y < 0.5) {
+    if (!has_sky()) {
         return vec3<f32>(0.0);
     }
     // No local up means this draw is not under a sky: the interior passes'
@@ -79,29 +40,7 @@ fn sky_ambient(n: vec3<f32>, up: vec3<f32>) -> vec3<f32> {
     if (dot(up, up) < 0.5) {
         return vec3<f32>(0.0);
     }
-    let up_n = normalize(up);
-    // Horizon tap at 90 degrees of azimuth from the sun: the azimuthal MEAN of
-    // the horizon band. Taking it toward the sun instead over-weights the
-    // forward-scatter lobe and turns a sunset's shade 7:1 orange.
-    let sun = normalize(camera.sun_direction.xyz);
-    let sun_h = sun - up_n * dot(sun, up_n);
-    let ref_a = select(vec3<f32>(0.0, 0.0, 1.0), vec3<f32>(1.0, 0.0, 0.0), abs(up_n.z) > 0.9);
-    var hor = normalize(cross(up_n, ref_a));
-    if (dot(sun_h, sun_h) > 1.0e-8) {
-        hor = normalize(cross(up_n, normalize(sun_h)));
-    }
-    // water_sky_lut is the ONE sky-table fetch in this shader (part 20). Reuse
-    // it rather than open a third copy of the Hillaire parameterization - the
-    // two that exist already carry a LOCKSTEP note. Its own exposure is the
-    // drawn-sky one, so scale to the lighting exposure derived above.
-    let l_zen = water_sky_lut(up_n, up_n) * SKY_AMBIENT_LUT_SCALE;
-    let l_hor = water_sky_lut(hor, up_n) * SKY_AMBIENT_LUT_SCALE;
-    let sky = l_zen * SKY_ZENITH_W + l_hor * (1.0 - SKY_ZENITH_W);
-    let ground = sky * SKY_GROUND_BOUNCE;
-    // Order-1 SH in disguise: up-facing sees the sky, down-facing sees the
-    // bounce, everything between interpolates.
-    let w = 0.5 + 0.5 * clamp(dot(normalize(n), up_n), -1.0, 1.0);
-    return ground + (sky - ground) * w;
+    return sky_on(normalize(n), normalize(up));
 }
 
 // ── Aerial perspective, shared (v0.1053) ──
@@ -168,11 +107,8 @@ fn aerial_apply(color_in: vec3<f32>, world_pos: vec3<f32>) -> vec3<f32> {
     let slant_cap = camera.light1_cone_inner.z / max(up_dot, 0.035);
     let path = min(aer_dist - near_cut, slant_cap);
     let t_aer = exp(-aer_sigma * path);
-    let sky_aer = vec3<f32>(
-        camera.light2_cone_inner.y,
-        camera.light2_cone_inner.z,
-        camera.light2_cone_inner.w,
-    );
+    let vdir = aer_vec / aer_dist;
+    let sky_aer = haze_light(vdir, aer_up);
     // ── MIE PHASE FUNCTION ON THE IN-SCATTER (v0.1104) ──
     // Until now the in-scattered term was ONE CPU constant per frame, so the
     // haze looking INTO the sun and the haze 180 degrees away were bit-
@@ -196,7 +132,6 @@ fn aerial_apply(color_in: vec3<f32>, world_pos: vec3<f32>) -> vec3<f32> {
     // ambient+direct pair renders a sandstorm blue and undoes v0.1060. Here it
     // is a multiplicand and can never be mixed away: tint, day factor and
     // total energy are all bit-preserved when the phase gain is 1.
-    let vdir = aer_vec / aer_dist;
     let phase = cloud_phase(dot(vdir, normalize(camera.sun_direction.xyz)));
     // Only the SINGLY scattered fraction still remembers where the sun is;
     // light that has bounced several times arrives isotropically. Optically
@@ -207,7 +142,9 @@ fn aerial_apply(color_in: vec3<f32>, world_pos: vec3<f32>) -> vec3<f32> {
     let ss_frac = mix(0.55, 0.30, dense);
     // Gains at these fractions: 3.5x straight at the sun, 0.79x opposite it
     // (clear air); 2.4x / 0.88x (dense fog).
-    let dir_gain = 1.0 + (phase - 1.0) * ss_frac;
+    // Clear air's light comes from the sky's table, which already knows where the Sun is: only the
+    // weather's share takes the gain.
+    let dir_gain = 1.0 + (phase - 1.0) * ss_frac * clamp(camera.light1_spot.z, 0.0, 1.0);
     return color_in * t_aer + sky_aer * dir_gain * (1.0 - t_aer);
 }
 
@@ -276,7 +213,9 @@ fn underwater_apply(color_in: vec3<f32>, world_pos: vec3<f32>, on_surface: bool)
     if (sea_r <= 1.0) {
         return color_in;
     }
-    let h_cam = length(camera.view_pos.xyz - sea_c) - sea_r;
+    // Near the sea the heights are the ones worked out in 64 bits (sea_depth, 92-clear-water.wgsl).
+    let near_sea = camera.sea_more.z > 0.5 && abs(camera.sea.w) < 20000.0;
+    let h_cam = select(length(camera.view_pos.xyz - sea_c) - sea_r, camera.sea.w, near_sea);
     // ── A SURFACE FRAGMENT HAS ZERO DEPTH BY CONSTRUCTION ──
     // The height test above measures against the MEAN sea sphere, but the drawn
     // water surface is not that sphere: vs_main displaces every shell vertex by
@@ -303,7 +242,7 @@ fn underwater_apply(color_in: vec3<f32>, world_pos: vec3<f32>, on_surface: bool)
     // quantization noise even for a fragment exactly at sea level (the
     // documented planet-scale f32 class), which alone was enough to tip a
     // sea-level fragment into "submerged" at random.
-    var h_frag = length(world_pos - sea_c) - sea_r;
+    var h_frag = select(length(world_pos - sea_c) - sea_r, -sea_depth(world_pos), near_sea);
     if (on_surface) {
         h_frag = max(h_frag, 0.0);
     }
@@ -348,8 +287,9 @@ fn underwater_apply(color_in: vec3<f32>, world_pos: vec3<f32>, on_surface: bool)
     // INTO rather than staying visible against.
     // SCALED BY DAYLIGHT (BUG-057 #3): this was a bare constant, so the
     // through-water half of a coastal frame was bit-identical at noon and
-    // midnight - the beach glowed all night. In-scatter IS sunlight that
-    // scattered; no sun, no glow. sun_direction.w = 2.5 * day since v0.1083.
+    // midnight - the beach glowed all night. In-scatter IS daylight that
+    // scattered; no daylight, no glow. Since 2026-12-22 it follows the light that falls on the water,
+    // the Sun's and the sky's with their colours (open_air_level): 0.8 at noon, where it was tuned.
     //
     // ── AND THE DAY HAS TO BE THIS FRAGMENT'S DAY (2026-09-24) ──
     //
@@ -373,19 +313,22 @@ fn underwater_apply(color_in: vec3<f32>, world_pos: vec3<f32>, on_surface: bool)
     // the night side was lighting it.
     //
     // The sea sphere this function already reads gives the fragment its own
-    // up, so the gate is local without touching a call site. It uses the
-    // TERRAIN TERMINATOR band on purpose: the seabed under this column is lit
-    // through that same band, so the two go dark together and cannot leave a
-    // glowing column over an unlit seabed at the terminator.
+    // up, so the gate is local without touching a call site. Until 2026-12-22 it
+    // shut with the Sun's own light, so at dusk the shallows went black under a
+    // bright sky; now it asks whether the camera's sky is the one over them.
     let up_here = normalize(world_pos - sea_c);
-    let local_day = smoothstep(
-        TERRAIN_TERMINATOR_LO,
-        TERRAIN_TERMINATOR_HI,
-        dot(up_here, normalize(camera.sun_direction.xyz)),
-    );
-    let sun_day = clamp(camera.sun_direction.w * 0.4, 0.0, 1.0) * local_day;
-    let inscatter = vec3<f32>(0.008, 0.030, 0.055) * sun_day;
-    return color_in * t + inscatter * (vec3<f32>(1.0) - t);
+    //
+    // And the day fails with depth (2026-12-23): the light that is scattered to the eye at each metre of the way
+    // is what is left of the day at that metre's own depth, exp(-sigma * depth). Added up along a way that starts
+    // at depth `from_h` and goes down `falls` metres for each metre: exp(-sigma from_h) * (1 - exp(-x d)) / x
+    // with x = sigma (1 + falls). Twice the colour, since straight down from the surface that sum is half of it
+    // and that is where the colour was chosen. Until then the water shone as brightly 4,000 m down as at the top,
+    // and a wash over the whole screen hid it.
+    let from_h = max(-h_cam, 0.0);
+    let falls = clamp((max(-h_frag, 0.0) - from_h) / d, -1.0, 1.0);
+    let x = sigma * (1.0 + falls) * d;
+    let summed = select((1.0 - exp(-x)) / max(x, vec3<f32>(1.0e-3)), 1.0 - 0.5 * x, x < vec3<f32>(1.0e-3)) * d;
+    return color_in * t + 2.0 * sea_own_light(up_here) * exp(-sigma * from_h) * sigma * summed;
 }
 
 // ── Planetary ocean shell (material type 16, v0.876 real-water Stage 1) ──
@@ -417,6 +360,9 @@ fn water_shore_feather_top(cell_m: f32) -> f32 {
 }
 
 fn ocean_shell(in: VertexOutput) -> vec4<f32> {
+    if (is_lake()) { return lake_shell(in); }
+    // The calm layer under the waves, painted for a rig to find gaps by ({"sea_gaps":"1"}).
+    if (material.params.x > 1.5) { return vec4<f32>(light_shown(vec3<f32>(1.0, 0.0, 1.0)), 1.0); }
     // Planet-local frame via the same center + inverse-rotation trick as
     // the planet imagery branch (material.base_color.xyz = planet center in
     // render space; transpose(normal_matrix) = model^-1).
@@ -464,7 +410,18 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
     // Shallow water is turquoise: the column is too thin to absorb the
     // seabed's warmth, so mix toward a bright green-blue over the first
     // ~9 m of depth.
+    // Near the eye the sea is clear and its bottom is seen, lit through the water, so it needs no such colour
+    // (`open`, 92-clear-water.wgsl).
+    var open = deep;
     deep = mix(vec3<f32>(0.075, 0.30, 0.30), deep, smoothstep(0.4, 9.0, depth_m));
+    let from_below = dot(n_geo, view_dir) < 0.0;
+    if (sea_has_picture()) {
+        // Something stands in front of this piece of sea: the ground, a hull, a swimmer.
+        let here = sea_on_screen(in.world_position);
+        if (sea_far_at(here.xy) < here.z) { discard; }
+        // The calm layer under the waves hides their gaps from above; from below it would hide the waves.
+        if (material.params.x > 0.5 && from_below) { discard; }
+    }
     // FLAT BACKSTOP shell (v0.1019, params.x = the metallic-slot flag): the
     // coarse deep layer under the wave shell. Body color + regional hue
     // only - no waves, no foam, no texture taps; near-opaque so tears in
@@ -524,7 +481,7 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
         // to it lies under water unless the CAMERA is submerged.
         let brgb_aer =
             underwater_apply(aerial_apply(brgb, in.world_position), in.world_position, true);
-        return vec4<f32>(light_out(brgb_aer), balpha);
+        return vec4<f32>(light_seen(brgb_aer), balpha);
     }
     // Regional sea variation (v0.902; de-squared v0.906 - the operator saw
     // "very obvious squares"): single low-frequency value noise shows its
@@ -574,6 +531,7 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
     // stepping.
     deep = mix(deep, greener, smoothstep(0.35, 0.85, sea_var));
     deep = deep * (0.9 + 0.25 * sea_var);
+    open = mix(open, greener, smoothstep(0.35, 0.85, sea_var)) * (0.9 + 0.25 * sea_var);
     // STORM SEAS (v0.906, operator: "let's see how very stormy seas would
     // look, white caps if possible"): the same live MODIS weather field
     // the sky draws doubles as sea state - under real storm cloud the
@@ -590,18 +548,19 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
     // SEA STATE 0..1 (v0.909, operator: "freely switch between calm glassy
     // ... slight ripples ... intense waves from storms"): the max of the
     // LOCAL storm cell in the live weather field and the CPU game-weather
-    // wind at the player (fill_color.w pad; showcase {"sea":x} overrides).
+    // wind at the player (moonlight.w pad; showcase {"sea":x} overrides).
     // 0 = glassy mirror, ~0.35 = the classic ripple look, 1 = storm.
     let modis_storm = smoothstep(0.5, 0.9, sw.r * (0.3 + 0.7 * sw.g));
     // Pad >= 1.5 = PINNED at (value - 2), ignoring the MODIS cell (v0.922:
     // the old max() meant a dev {"sea":0} could never calm a storm cell).
-    var sea_state = clamp(max(modis_storm, camera.fill_color.w), 0.0, 1.0);
-    if (camera.fill_color.w >= 1.5) {
-        sea_state = clamp(camera.fill_color.w - 2.0, 0.0, 1.0);
+    var sea_state = clamp(max(modis_storm, camera.moonlight.w), 0.0, 1.0);
+    if (camera.moonlight.w >= 1.5) {
+        sea_state = clamp(camera.moonlight.w - 2.0, 0.0, 1.0);
     }
     // Storm water body darkens toward slate (reference: storm seas read
     // dark blue-grey under the cloud deck, not bright blue).
     deep = mix(deep, vec3<f32>(0.012, 0.030, 0.048), sea_state * 0.6);
+    open = mix(open, vec3<f32>(0.012, 0.030, 0.048), sea_state * 0.6);
     // Waves die in the shallows (v0.917): amplitude drains over the last
     // ~7 m of depth, so surf zones read calm-lapping instead of open-sea
     // chop running aground.
@@ -618,9 +577,14 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
     let tex_reach = 1.0 - smoothstep(4.0, 14.0, footprint);
     var n_pert = n_geo;
     var foam = 0.0;
+    // How much of the waves' steepness the normal carries.
+    var seen = presence * tex_reach;
     if (presence > 0.001) {
         // Long-swell analytic shading (2000/360/150 m trains only, v0.922).
-        var grad = water_wave_gradient(p_local, dir, t, footprint) * gscale;
+        var grad = vec3<f32>(0.0);
+        if (!sea_waves_on()) {
+            grad = water_wave_gradient(p_local, dir, t, footprint) * gscale;
+        }
         // Near-field detail from the tiling wave TEXTURE (v0.922 rework,
         // operator: "the ocean texture still doesn't look good up close...
         // the way we're doing it just isn't cutting it"): mipped random-
@@ -643,31 +607,14 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
             camera.light0_cone_inner.w,
         );
         let ptw = anchw + dvw;
-        // FFT-ocean mode (v0.1031, water-fft.md increment 2): the tile's
-        // SPECTRAL slopes + Jacobian whitecap channel replace the wave
-        // texture's normalized detail chop + crest heuristic, so shading
-        // agrees with the FFT geometry the VS actually displaced. Slopes
-        // are physical (rad/m from i*k*h(k)) - no amplitude renorm.
-        if (camera.light0_cone_inner.x > 0.5) {
-            if (tex_reach > 0.003) {
-                // Both cascades (v0.1040): the 256 m-anchored position
-                // and the camera distance for the per-cascade fades.
-                let ptw256 = vec3<f32>(
-                    camera.light4_cone_inner.x,
-                    camera.light4_cone_inner.y,
-                    camera.light4_cone_inner.z,
-                ) + dvw;
-                let fdist = length(in.world_position - camera.view_pos.xyz);
-                let f = fft_ocean_shading(ptw, ptw256, dir, fdist);
-                grad = grad + f.xyz * (shoal * tex_reach);
-                // Jacobian foam is already a 0..1 whitecap factor; feed it
-                // through the same crest channel the texture used so the
-                // downstream foam window + lacework apply unchanged.
-                // No 1.6x amplification any more (v0.1051): the CPU mask is
-                // now coverage-targeted to Monahan's law, so scaling it here
-                // would just break the coverage it was solved for.
-                crest = clamp(f.w, 0.0, 1.0) * tex_reach;
-            }
+        // The real waves (94-sea-waves.wgsl): the slopes and the foam of the very water the vertex stage
+        // moved, down to waves of 16 cm; what is finer than a pixel is left to the glitter's width.
+        if (sea_waves_on()) {
+            let rests = (inv_mw * vec4<f32>(in.world_position - in.wind_offset - camera.view_pos.xyz, 0.0)).xyz;
+            let real = sea_slope(rests, dir, g_water_fp_across, g_water_vt, g_water_ndv);
+            grad = real.grad * shoal;
+            crest = real.foam;
+            seen = min(real.seen / WATER_MSS_RESOLVED_FRAC, 1.0);
         } else if (tex_reach > 0.003) {
             let det = ocean_tex_gradient(ptw, dir, t, footprint);
             // The texture stores slopes NORMALIZED to full channel range for
@@ -684,8 +631,11 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
         // unlit stripes at wave frequency (the operator's zebra ocean).
         // Compressing the gradient magnitude keeps every normal on the
         // correct hemisphere at any sea state.
+        // Real waves break long before their slope reaches that (1 in 7 for a whole wave).
         let gl = length(grad);
-        grad = grad * (1.0 / (1.0 + 1.35 * gl)); // clamp strengthened with it
+        if (!sea_waves_on()) {
+            grad = grad * (1.0 / (1.0 + 1.35 * gl)); // clamp strengthened with it
+        }
         // Ocean disaster events (rung 2b): breaking-lip / shear foam seeds
         // and the hurricane's glassy eye. Evaluated analytically at this
         // fragment's planet-model position (same frame as the vertex event
@@ -707,15 +657,11 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
         let steep = length(grad) * (1.0 + sea_state * 1.4);
         let foam_reach = 1.0 - smoothstep(2.5, 5.0, footprint);
         let cap_tex = smoothstep(0.55, 0.85, crest);
-        // FFT MODE: the Jacobian mask IS the physical whitecap field, solved on
-        // the CPU to Monahan's coverage for the live wind. The steepness term
-        // below is a trains-era heuristic, and stacking it on top double-counts:
-        // once v0.1051 let the spectrum grow 3.5x for a storm, length(grad)
-        // cleared the 0.30-0.50 window EVERYWHERE and the max() pinned foam to
-        // 1.0 across the whole sea - the operator's white-out. Trust the mask
-        // in FFT mode; keep the heuristic exactly as it was for wave trains.
-        if (camera.light0_cone_inner.x > 0.5) {
-            foam = clamp(crest, 0.0, 1.0) * foam_reach * presence;
+        // The real waves bring their own foam, where water really breaks and as much of it as the wind makes
+        // (sea_waves.wgsl): the steepness rule below is for the simple ones, and on top it whitened the whole sea.
+        // Far off it is the mean of what it was near, so it needs no reach.
+        if (sea_waves_on()) {
+            foam = clamp(crest, 0.0, 1.0) * presence;
         } else {
         foam = max(
             // Window raised 0.20-0.36 -> 0.30-0.50 (v0.1017, operator:
@@ -755,48 +701,42 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
         n_pert = normalize((obj_model() * vec4<f32>(n_pert_local, 0.0)).xyz);
     }
     let wsun_ndl = dot(n_geo, normalize(camera.sun_direction.xyz));
-    var rgb = water_shade(
+    let pictured = sea_has_picture();
+    if (pictured && from_below) {
+        return vec4<f32>(sea_from_below(in.world_position, in.clip_position.xy, n_geo, n_pert, view_dir), 1.0);
+    }
+    let parts = water_parts(
         deep,
         n_geo,
         n_pert,
         view_dir,
-        // Resolved slope fraction: the analytic swell survives to
+        // Resolved slope fraction: the simple swell survives to
         // `presence`, the fine chop only as far as the wave texture reads
         // (tex_reach). Their product is how much of the slope spectrum the
-        // normal actually carries at this footprint.
-        presence * tex_reach,
+        // normal actually carries at this footprint; the real waves count it.
+        seen,
         sun_shadow(in.world_position, wsun_ndl),
     );
+    var rgb = water_together(parts);
     // Foam is scattered froth - and froth is DIFFUSE, so it is SUNLIT like
     // everything else (v0.914, operator: "the ocean in night time is
     // bright white, almost like it is glowing" - the old constant foam
     // color ignored the sun entirely). Night foam goes dark with the sea.
-    let foam_day = clamp(dot(n_geo, normalize(camera.sun_direction.xyz)), 0.0, 1.0);
-    // The 0.015 floor is scaled by daylight too (BUG-057 #5): unscaled it
-    // painted a faint glowing surf line along the waterline all night.
-    let foam_sun_day = clamp(camera.sun_direction.w * 0.4, 0.0, 1.0);
+    // It takes the Sun's colour and the sky's light (open_air_level): a red foam at sunset, a blue one
+    // at dusk.
     // ── THE NIGHT-SIDE COAST GLOW (BUG, operator reported twice) ──
     //
-    // The 0.015 ambient floor below is what keeps foam from going pure black at
-    // dusk. It used to be keyed ONLY to camera.sun_direction.w, which is the
-    // sun's GLOBAL intensity and says nothing about whether this particular
-    // stretch of water is in daylight. foam_day correctly went to zero at night,
-    // but that floor did not, so on the dark side every shoreline kept a small
-    // bluish-white value while the sea around it went black. Against a near-black
-    // night ocean that reads as a glowing cyan outline tracing every coast and
-    // shallow shelf, which is exactly what the surf band hugs.
+    // The sky's light is what keeps foam from going black at dusk, and it is the CAMERA's sky. A fixed
+    // floor in its place, keyed only to the sun's strength at the camera, once lit the foam on the dark
+    // side of the globe: every shoreline kept a small bluish-white value while the sea around it went
+    // black, a glowing cyan outline tracing every coast and shallow shelf.
     //
     // It survived four earlier hypotheses (the sky-LUT mirror, sky ambient,
     // ambient forced to zero, water_shade forced black) because it is none of
     // those: it is a MIX toward foam_col applied after them.
     //
-    // Fix: give the floor the same local night the rest of the water gets, with
-    // a soft edge so a dusk coastline keeps its foam instead of switching off at
-    // the terminator.
-    let foam_twilight = smoothstep(-0.22, 0.02, dot(n_geo, normalize(camera.sun_direction.xyz)));
-    let foam_col = vec3<f32>(0.75, 0.81, 0.86)
-        * (foam_day * camera.sun_direction.w * 0.42
-            + 0.015 * foam_sun_day * foam_twilight);
+    // So it takes the camera's sky only where that is the sky over it too.
+    let foam_col = vec3<f32>(0.75, 0.81, 0.86) * open_air_level(n_geo) * camera_sky_here(n_geo);
     // Shoreline surf (v0.917, operator: "the water to land interface is
     // still behaving very weird"): an animated foam band hugs the beach in
     // the 0.2-2.2 m depth band - waves arriving, breaking, and receding.
@@ -848,7 +788,11 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
     // `true`: same rule as the backstop above - the wave shell IS the interface.
     let rgb_aer =
         underwater_apply(aerial_apply(rgb, in.world_position), in.world_position, true);
-    return vec4<f32>(light_out(rgb_aer), alpha);
+    if (pictured) {
+        return vec4<f32>(sea_surface(in.world_position, in.clip_position.xy, n_geo, n_pert, view_dir, parts,
+            open / max(deep, vec3<f32>(1.0e-4)), clamp(foam, 0.0, 0.5), foam_col, light_seen(rgb_aer), alpha), 1.0);
+    }
+    return vec4<f32>(light_seen(rgb_aer), alpha);
 }
 
 // Terrain terminator window, in cos(angle between the local outward radial and
@@ -977,16 +921,21 @@ struct ShipLookAt {
     cover: f32,
 }
 
+// Each way's size and line width, metres: centimetres and millimetres taken apart in whole numbers, since a
+// float division near 2^24 could round up into the next centimetre.
+fn ship_sizes(p2: vec4<f32>) -> vec4<f32> {
+    let u = u32(p2.y);
+    let v = u32(p2.z);
+    return vec4<f32>(f32(u / 1000u) * 0.01, f32(v / 1000u) * 0.01, f32(u % 1000u) * 0.001, f32(v % 1000u) * 0.001);
+}
+
 // The look at `uv`, from the base colour and roughness and the packed params2.
 fn ship_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, base: vec3<f32>, p2: vec4<f32>, rough_in: f32) -> ShipLookAt {
     let code = floor(p2.x / 1000.0);
     let variation = clamp(fract(p2.x) / 0.9, 0.0, 1.0);
-    // Each way's size (centimetres) and line width (millimetres), taken apart in whole numbers: a
-    // float division near 2^24 could round up into the next centimetre.
-    let way_u = u32(p2.y);
-    let way_v = u32(p2.z);
-    let size_m = vec2<f32>(f32(way_u / 1000u), f32(way_v / 1000u)) * 0.01;
-    let line_m = vec2<f32>(f32(way_u % 1000u), f32(way_v % 1000u)) * 0.001;
+    let ways = ship_sizes(p2);
+    let size_m = ways.xy;
+    let line_m = ways.zw;
     let packed = u32(p2.w);
     let second = vec3<f32>(
         ship_srgb(f32((packed >> 16u) & 255u) / 255.0),
@@ -1156,6 +1105,12 @@ struct ShipHomeAt {
     paved: bool,
 }
 
+// The brightest a lamp-lit spot is stored as, 64 nits (humanity_ship::plot_bake::LIT_NITS), in the
+// render's units.
+const LIT_UNITS: f32 = 0.00125;
+// One nit in those units (1 / light::LUX_PER_UNIT).
+const NIT_UNITS: f32 = 1.953125e-5;
+
 fn ship_homes(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, dist: f32) -> ShipHomeAt {
     var out = ShipHomeAt(vec3<f32>(0.0), 1.0, 1.0, vec2<f32>(0.0), vec3<f32>(0.0), 0.0, false);
     // A floor whose pictures are not baked yet, or of a ship with none, has the 1 x 1 white.
@@ -1202,7 +1157,7 @@ fn ship_homes(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, dist: f32) -> S
     out.albedo = c.rgb * c.rgb * tint;
     out.rough = max(s.b, 0.02);
     out.sky = c.a;
-    out.light = l.rgb * l.rgb * tint;
+    out.light = l.rgb * l.rgb * tint * LIT_UNITS;
     let lean = s.rg * 2.0 - 1.0;
     out.lean = vec2<f32>(lean.y, lean.x * spot.turned);
     out.shown = shown;
@@ -1291,14 +1246,14 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         // below - see the BUG-060 note there for why the coefficients are
         // what they are and why NO sun-derived term may skip the shadow map.
         if (abs(material.params.w) > 0.5) {
-            let t19_sun = normalize(camera.sun_direction.xyz);
+            let t19_sun = normalize(body_sun_dir());
             let t19_lt = normalize(t19_sun + normal * 0.4);
             let t19_trans = pow(max(dot(view_dir, -t19_lt), 0.0), 1.6);
             let t19_backlit = max(-dot(normal, t19_sun), 0.0);
-            let t19_day = clamp(camera.sun_direction.w * 0.4, 0.0, 1.0);
+            let t19_day = clamp(body_sun().w * 0.4, 0.0, 1.0);
             let t19_shadow = sun_shadow(in.world_position, dot(normal, t19_sun));
             proc_emissive = proc_emissive
-                + albedo * camera.sun_color.rgb
+                + albedo * g_key.rgb
                     * (t19_trans * 0.15 + t19_backlit * 0.06)
                     * t19_day * t19_shadow;
         }
@@ -1336,7 +1291,7 @@ fn fs_surface(in: VertexOutput) -> FragOut {
             if (textureNumLayers(plot_pictures) > 1u) {
                 lit = pow(textureSampleGrad(plot_pictures, albedo_sampler, in.uv, 1, uv_dx, uv_dy).rgb, vec3<f32>(2.2));
             }
-            proc_emissive = proc_emissive + light * lit;
+            proc_emissive = proc_emissive + light * lit * camera.exposure.z;
         }
         // Clear glass sends back more of the light the flatter it is seen, and hides as much more of
         // what is behind it.
@@ -1360,8 +1315,8 @@ fn fs_surface(in: VertexOutput) -> FragOut {
             albedo_texture, albedo_sampler, in.uv, uv_dx, uv_dy);
         // A MIRROR's glass (2026-11-21, renderer/mirror.rs, params2.y = 1) takes the same product:
         // its texture is the reflection view's scene target, which holds light since 2026-12-22,
-        // and the glass's tint (base_color) scales it.
-        albedo = albedo * screen_tex.rgb;
+        // and the glass's tint (base_color) scales it. That light is at this frame's exposure already.
+        albedo = albedo * screen_tex.rgb * select(screen_white(), camera.exposure.y, material.params2.y > 0.5);
         metallic = 0.0;
         roughness = 1.0;
         screen_emitter = true;
@@ -1371,7 +1326,7 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         // MATERIAL_TYPE_FLAT_ZONE): the zone kind's colour as it is, unlit. Taken back through the
         // tone curve, so the present's curve lands it on the colour
         // data/ship/zone_kinds.ron writes; the screens' emitter path drops the sun and the shadow.
-        albedo = tone_curve_inverse(material.base_color.rgb);
+        albedo = tone_curve_inverse(material.base_color.rgb) * camera.exposure.y;
         metallic = 0.0;
         roughness = 1.0;
         screen_emitter = true;
@@ -1382,7 +1337,28 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         // look's pattern at this point (`ship_look` above).
         // A see-through look (glass, its base alpha under 1, drawn in the transparent list) keeps
         // its frames solid.
-        let look = ship_look(in.uv, uv_dx, uv_dy, material.base_color.rgb, material.params2, roughness);
+        // Its bricks, boards and slabs stand out of their joints, and plaster and earth have a grain
+        // (89-surface-relief.wgsl). Its coordinates are metres along its two ways.
+        var look_at = in.uv;
+        if (relief_on() && dot(material.relief, material.relief) > 0.0) {
+            let ways = picture_ways(normal, wp_dx, wp_dy, uv_dx, uv_dy);
+            let wide = max(length(wp_dx), length(wp_dy));
+            if (material.params2.x >= 1000.0 && material.params2.x < 3000.0) {
+                let sizes = ship_sizes(material.params2);
+                let plates = Plates(max(sizes.xy, vec2<f32>(0.01)), sizes.zw, select(0.0, 1.0, material.params2.x < 2000.0), max(material.relief.y, 0.0005));
+                let sight = sight_at(in.world_position, normal, view_dir, wide, in.clip_position.xy);
+                let raised = plates_relief(in.uv, ways, plates, material.relief, sight, normal);
+                look_at = raised.uv;
+                normal = raised.normal;
+                ao = ao * raised.sky;
+                g_relief_lit = raised.lit;
+            }
+            if (material.relief.w > 0.0) {
+                let lean = grain_lean(look_at, material.relief.w, vec2<f32>(1.0), wide);
+                normal = normalize(normal - ways.u * lean.x - ways.v * lean.y);
+            }
+        }
+        let look = ship_look(look_at, uv_dx, uv_dy, material.base_color.rgb, material.params2, roughness);
         albedo = look.albedo;
         roughness = look.rough;
         // Its panes pass less of the view the more slantwise they are seen (`ship_glass_pass`);
@@ -1418,10 +1394,10 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         albedo = albedo * in.inst_data.xyz;
         if (material.base_color.a > 0.998) {
             // A far home's walls, and its glass where it is drawn solid, carry what its own lamps send
-            // them or the rooms behind them, red and blue, where a plain colour has no use for texture
+            // them or the rooms behind them, red and blue in nits, where a plain colour has no use for texture
             // coordinates (humanity_ship::plot_copies::lit): its rooms are lit at night, and by day the
             // sunline drowns them, as the pictures' lamps.
-            proc_emissive = proc_emissive + albedo * max(vec3<f32>(in.uv.x, dot(in.uv, LAMP_GREEN), in.uv.y), vec3<f32>(0.0));
+            proc_emissive = proc_emissive + albedo * max(vec3<f32>(in.uv.x, dot(in.uv, LAMP_GREEN), in.uv.y), vec3<f32>(0.0)) * NIT_UNITS;
         }
     }
     if (material_type >= 24.5 && material_type < 26.5 && material.params2.x > 0.5) {
@@ -1497,7 +1473,7 @@ fn fs_surface(in: VertexOutput) -> FragOut {
             let ch_sl = dot(ch_strand, ch_strand);
             if (ch_sl > 1.0e-20) {
                 let ch_T = ch_strand * inverseSqrt(ch_sl);
-                let ch_L = normalize(camera.sun_direction.xyz);
+                let ch_L = normalize(body_sun_dir());
                 let ch_sin_i = clamp(dot(ch_L, ch_T), -1.0, 1.0);
                 let ch_sin_o = clamp(dot(view_dir, ch_T), -1.0, 1.0);
                 let ch_th = 0.5 * (asin(ch_sin_i) + asin(ch_sin_o));
@@ -1517,10 +1493,10 @@ fn fs_surface(in: VertexOutput) -> FragOut {
                 let ch_NTRT = exp(17.0 * ch_cos_phi - 16.78);
                 let ch_tint = albedo;
                 let ch_spec = vec3<f32>(ch_M.x * ch_NR) + ch_M.y * ch_NTT * ch_tint + ch_M.z * ch_NTRT * ch_tint * ch_tint;
-                let ch_day = clamp(camera.sun_direction.w * 0.4, 0.0, 1.0);
+                let ch_day = clamp(body_sun().w * 0.4, 0.0, 1.0);
                 let ch_shadow = sun_shadow(in.world_position, max(abs(dot(normal, ch_L)), 0.05));
                 let ch_cos_i = sqrt(max(1.0 - ch_sin_i * ch_sin_i, 0.0));
-                proc_emissive = proc_emissive + ch_spec * camera.sun_color.rgb * ch_cos_i * ch_day * ch_shadow;
+                proc_emissive = proc_emissive + ch_spec * g_key.rgb * ch_cos_i * ch_day * ch_shadow;
             }
         }
     }
@@ -1601,7 +1577,7 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         // a small coverage and the light divided by it (the scene target is
         // float, so rgb above 1 is kept): dst is dimmed by at most 0.2%.
         let a = max(d.a, 0.002);
-        let rgb = light_out((disc * d.a + corona * (1.0 - d.a)) / a);
+        let rgb = light_seen((disc * d.a + corona * (1.0 - d.a)) / a);
         if (d.a <= 0.0 && max(corona.r, max(corona.g, corona.b)) < 5.0e-5) {
             discard;
         }
@@ -1646,26 +1622,50 @@ fn fs_surface(in: VertexOutput) -> FragOut {
     // Types 17, 18, 19 and 24 were handled above; every other type this
     // entry can see (none exist yet) keeps the plain PBR look of its
     // base_color.
+    // Where its pattern is looked up: raised a little (89-surface-relief.wgsl), it is not quite where the
+    // mesh is. The panels have joints; plaster, stone, leather and wood a grain.
+    var at = in.world_position;
+    let face = normal;
+    if (material_type < 11.5 && relief_on() && dot(material.relief, material.relief) > 0.0) {
+        let ways = axis_ways(face);
+        let wide = max(length(wp_dx), length(wp_dy));
+        let there = triplanar_uv(at, face);
+        if (material_type < 0.5 && metallic < 0.1 && roughness > 0.3) {
+            let sight = sight_at(at, face, view_dir, wide, in.clip_position.xy);
+            // The panels are a metre, as grid_pattern lays them.
+            let raised = plates_relief(there, ways, Plates(vec2<f32>(1.0), vec2<f32>(PANEL_JOINT_M), 0.0, max(material.relief.y, 0.0005)), material.relief, sight, face);
+            at = at + ways.u * (raised.uv.x - there.x) + ways.v * (raised.uv.y - there.y);
+            normal = raised.normal;
+            ao = ao * raised.sky;
+            g_relief_lit = raised.lit;
+        }
+        if (material.relief.w > 0.0) {
+            // Wood's grain runs along the board, as wood_pattern draws it.
+            let wood = material_type > 2.5 && material_type < 3.5;
+            let lean = grain_lean(triplanar_uv(at, face), material.relief.w, select(vec2<f32>(1.0), vec2<f32>(20.0, 1.0), wood), wide);
+            normal = normalize(normal - ways.u * lean.x - ways.v * lean.y);
+        }
+    }
     if material_type < 0.5 {
         // Type 0: Default panel grid (walls, floors)
         if metallic < 0.1 && roughness > 0.3 {
-            let panel = grid_pattern(in.world_position, normal);
+            let panel = grid_pattern(at, face);
             albedo = albedo * mix(0.65, 1.0, panel);
             roughness = mix(roughness + 0.1, roughness, panel);
         }
     } else if material_type < 1.5 {
         // Type 1: Brushed metal (metallic surfaces)
-        let scratch = brushed_metal(in.world_position, normal);
+        let scratch = brushed_metal(at, face);
         albedo = albedo * scratch;
         roughness = roughness + (1.0 - scratch) * 0.15;
     } else if material_type < 2.5 {
         // Type 2: Concrete
-        albedo = concrete_pattern(in.world_position, normal) * albedo * 2.0;
-        roughness = roughness + fbm(in.world_position.xz * 5.0) * 0.1;
+        albedo = concrete_pattern(at, face) * albedo * 2.0;
+        roughness = roughness + fbm(at.xz * 5.0) * 0.1;
     } else if material_type < 3.5 {
         // Type 3: Wood
-        albedo = wood_pattern(in.world_position, normal);
-        roughness = 0.5 + value_noise(in.world_position.xz * 10.0) * 0.2;
+        albedo = wood_pattern(at, face);
+        roughness = 0.5 + value_noise(at.xz * 10.0) * 0.2;
         metallic = 0.0;
     } else if material_type < 4.5 {
         // Type 4: Glass -- high reflectivity via Fresnel boost, subtle color shift
@@ -1677,7 +1677,7 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         // Type 5: Ice -- blue-white tint, wrap lighting approx, crystalline noise
         let uv = triplanar_uv(in.world_position, normal);
         let crystal = voronoi(uv * 8.0);
-        let wrap = dot(normal, normalize(camera.sun_direction.xyz)) * 0.5 + 0.5; // wrap lighting for SSS
+        let wrap = dot(normal, normalize(body_sun_dir())) * 0.5 + 0.5; // wrap lighting for SSS
         albedo = mix(vec3<f32>(0.6, 0.8, 1.0), vec3<f32>(0.95, 0.98, 1.0), crystal) * (0.7 + wrap * 0.3);
         roughness = 0.1 + crystal * 0.2;
         metallic = 0.05;
@@ -1693,7 +1693,7 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         metallic = 0.02;
     } else if material_type < 7.5 {
         // Type 7: Leather -- Voronoi pore pattern, warm brown tones
-        let uv = triplanar_uv(in.world_position, normal);
+        let uv = triplanar_uv(at, face);
         let pores = voronoi(uv * 15.0);
         let coarse = fbm(uv * 4.0) * 0.15;
         albedo = mix(vec3<f32>(0.25, 0.13, 0.06), vec3<f32>(0.45, 0.28, 0.14), pores + coarse);
@@ -1714,7 +1714,7 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         metallic = 0.9;
     } else if material_type < 9.5 {
         // Type 9: Rust/Corroded -- FBM-driven orange-brown patches over base metal
-        let uv = triplanar_uv(in.world_position, normal);
+        let uv = triplanar_uv(at, face);
         let rust_mask = smoothstep(0.35, 0.65, fbm(uv * 3.0));
         let rust_color = vec3<f32>(0.5, 0.2, 0.05) + value_noise(uv * 20.0) * 0.1;
         albedo = mix(albedo, rust_color, rust_mask);
@@ -1731,11 +1731,11 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         metallic = mix(metallic, 0.0, coverage);
     } else if material_type < 11.5 {
         // Type 11: Lava -- black rock with glowing orange cracks, emissive in veins
-        let uv = triplanar_uv(in.world_position, normal);
+        let uv = triplanar_uv(at, face);
         let cracks = 1.0 - smoothstep(0.0, 0.12, voronoi(uv * 5.0));
         let heat = cracks * (0.7 + value_noise(uv * 8.0) * 0.3);
         albedo = mix(vec3<f32>(0.05, 0.04, 0.03), vec3<f32>(1.0, 0.35, 0.0), heat);
-        proc_emissive = vec3<f32>(1.0, 0.3, 0.0) * heat * 3.0; // glowing cracks
+        proc_emissive = vec3<f32>(1.0, 0.3, 0.0) * heat * 3.0 * camera.exposure.z; // glowing cracks
         roughness = mix(0.9, 0.3, heat);
         metallic = 0.0;
     }
@@ -1862,6 +1862,11 @@ fn film_covered(b: vec4<f32>) -> vec4<f32> {
     return vec4<f32>(b.rgb / b.a, 1.0);
 }
 
+// A deck of broken cloud with nothing known of it but that it is there: it stops this share of the Sun,
+// and gives the ground this share of the daylight over it.
+const CLOUD_FAR_STOPS: f32 = 0.85;
+const CLOUD_FAR_GLOW: f32 = 0.4;
+
 @fragment
 fn fs_terrain(in: VertexOutput) -> FragOut {
     var s = frag_prologue(in);
@@ -1907,7 +1912,7 @@ fn fs_terrain(in: VertexOutput) -> FragOut {
             // the one place in the shader where a planet-scale fragment knows
             // its own up. rl is at least 1, so this is already unit length.
             frag_up = rad_w / rl;
-            let mu_geo = dot(frag_up, normalize(camera.sun_direction.xyz));
+            let mu_geo = dot(frag_up, normalize(body_sun_dir()));
             sun_gate = smoothstep(TERRAIN_TERMINATOR_LO, TERRAIN_TERMINATOR_HI, mu_geo);
         }
         // params.w REPURPOSED for this type as a BIT FIELD (v0.816; a
@@ -2107,6 +2112,8 @@ fn fs_terrain(in: VertexOutput) -> FragOut {
             // Raw imagery BEFORE any detail modulation: the material
             // classifier below reads the photo's own color, not the
             // noise-modulated result.
+            // Under the sea the picture of the Earth from space shows the water, not the floor.
+            albedo = sea_floor(albedo, in.world_position, pt_far(in.world_position), footprint);
             let img = albedo;
             albedo = albedo * land_detail_factor(dir, r_render, footprint);
             // Sub-8 m micro texture (v0.902, operator: "textures for the
@@ -2148,7 +2155,8 @@ fn fs_terrain(in: VertexOutput) -> FragOut {
                 let up_w = normalize(in.world_position - material.base_color.xyz);
                 let g_x = (inv_m * vec4<f32>(wp_dx, 0.0)).xyz;
                 let g_y = (inv_m * vec4<f32>(wp_dy, 0.0)).xyz;
-                let gd = ground_detail(img, pt, dir, normal, up_w, g_x, g_y, footprint);
+                let sight = sight_turned(sight_at(in.world_position, normalize(in.world_normal), view_dir, footprint, in.clip_position.xy), inv_m);
+                let gd = ground_detail(img, pt, dir, normal, up_w, g_x, g_y, footprint, sight);
                 if (gd.presence > 0.003) {
                     // v0.1104: gd.ao now goes to the tail's `ao` input instead
                     // of into albedo. Folding it into albedo dimmed the DIRECT
@@ -2169,21 +2177,17 @@ fn fs_terrain(in: VertexOutput) -> FragOut {
         // Cloud GROUND shadows (v0.898 - the deferred item noted in
         // renderer/clouds.rs): sample the SAME blended live+procedural
         // coverage field the sky draws, straight down at this fragment's
-        // planet direction, and darken the surface under it. The planet's
+        // planet direction, and shade the surface under it. The planet's
         // cloud seed rides camera.light_count.y, the deck coverage .z, and
         // the enable flag .w (poked by render_celestial_onto right after
-        // its full uniform write). Applied to albedo so fill/ambient dim
-        // with the sun - overcast ground reads flat and grey, like life.
-        if (has_tex && camera.light_count.w > 0.5) {
+        // its full uniform write). Since 2026-12-22 only where the clouds'
+        // own map does not reach (cloud_shade, 08-sky-light.wgsl): land past
+        // 48 km, and all of it from orbit. It takes the same three things a
+        // cloud does to light: less Sun, less blue sky, a grey light of its own.
+        if (has_tex && camera.light_count.w > 0.5 && g_shade.w < 1.0) {
             let cw = cloud_weather(dir, camera.sun_color.w, camera.light_count.y);
-            let ca = cloud_alpha_from_field(cw, camera.light_count.z);
-            // Ceiling eased 0.5 -> 0.35 (v0.908): the MODIS daily mask keeps
-            // most temperate land under SOME deck ~permanently, and a half-
-            // light world at noon read as gloom (Europe-noon-darkness fix,
-            // part 2 -- part 1 is the land_gain shadow lift at bake).
-            // Overcast kills the direct sun but sky-dome ambient keeps real
-            // overcast days far above half-dark.
-            albedo = albedo * (1.0 - 0.35 * ca);
+            let ca = cloud_alpha_from_field(cw, camera.light_count.z) * (1.0 - g_shade.w);
+            g_shade = vec4<f32>(g_shade.x * (1.0 - CLOUD_FAR_STOPS * ca), g_shade.y + ca, g_shade.z + CLOUD_FAR_GLOW * ca, g_shade.w);
         }
         // Ocean sun glint (v0.810): every orbital photo has a bright specular
         // spot where the sun mirrors off the sea; without it the ocean reads
@@ -2203,7 +2207,7 @@ fn fs_terrain(in: VertexOutput) -> FragOut {
         // body, moving sun sparkle). The diffuse albedo hands its energy to
         // the water term as presence rises so nothing double-counts.
         if (is_water) {
-            let sun_l = normalize(camera.sun_direction.xyz);
+            let sun_l = normalize(body_sun_dir());
             let half_v = normalize(view_dir + sun_l);
             // Day gate: the glint fades smoothly at the terminator and never
             // appears on the night side (emissive would otherwise ignore
@@ -2407,12 +2411,12 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
         // and shaded crowns glowed. Two of three is how a fix looks when it
         // is applied by search-and-edit instead of by enumerating the term's
         // every occurrence.
-        let cc_sun = normalize(camera.sun_direction.xyz);
+        let cc_sun = normalize(body_sun_dir());
         let cc_backlit = max(-dot(normal, cc_sun), 0.0);
-        let cc_day = clamp(camera.sun_direction.w * 0.4, 0.0, 1.0);
+        let cc_day = clamp(body_sun().w * 0.4, 0.0, 1.0);
         let cc_shadow = sun_shadow(in.world_position, dot(normal, cc_sun));
         proc_emissive = proc_emissive
-            + albedo * camera.sun_color.rgb
+            + albedo * g_key.rgb
                 * (cc_backlit * 0.30) * cc_day * cc_shadow * (0.3 + 0.7 * cc_ao);
     }
     if (material_type >= 21.5 && material_type < 22.5) {
@@ -2439,7 +2443,16 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
         // linear channel available without a second texture - it carries both
         // the relief this branch differentiates and the roughness break.
         let bk_dim = vec2<f32>(textureDimensions(albedo_texture, 0));
-        let bk = textureSampleGrad(albedo_texture, albedo_sampler, in.uv, uv_dx, uv_dy);
+        // Its plates stand out of its cracks (89-surface-relief.wgsl): from here on the bark is looked up
+        // where the line of sight meets it.
+        var bk_uv = in.uv;
+        if (relief_on() && material.relief.x > 0.0) {
+            let sight = sight_at(in.world_position, normal, view_dir, max(length(wp_dx), length(wp_dy)), in.clip_position.xy);
+            let raised = picture_relief(in.uv, uv_dx, uv_dy, picture_ways(normal, wp_dx, wp_dy, uv_dx, uv_dy), sight, material.relief.x);
+            bk_uv = raised.uv;
+            g_relief_lit = raised.lit;
+        }
+        let bk = textureSampleGrad(albedo_texture, albedo_sampler, bk_uv, uv_dx, uv_dy);
         albedo = albedo * bk.rgb;
         metallic = 0.0;
         // params.w is the emissive slot everywhere; type 22 does not repurpose
@@ -2465,16 +2478,16 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
         );
         let h_l = textureSampleGrad(
             albedo_texture, albedo_sampler,
-            in.uv - vec2<f32>(bk_o.x, 0.0), uv_dx, uv_dy).a;
+            bk_uv - vec2<f32>(bk_o.x, 0.0), uv_dx, uv_dy).a;
         let h_r = textureSampleGrad(
             albedo_texture, albedo_sampler,
-            in.uv + vec2<f32>(bk_o.x, 0.0), uv_dx, uv_dy).a;
+            bk_uv + vec2<f32>(bk_o.x, 0.0), uv_dx, uv_dy).a;
         let h_d = textureSampleGrad(
             albedo_texture, albedo_sampler,
-            in.uv - vec2<f32>(0.0, bk_o.y), uv_dx, uv_dy).a;
+            bk_uv - vec2<f32>(0.0, bk_o.y), uv_dx, uv_dy).a;
         let h_u = textureSampleGrad(
             albedo_texture, albedo_sampler,
-            in.uv + vec2<f32>(0.0, bk_o.y), uv_dx, uv_dy).a;
+            bk_uv + vec2<f32>(0.0, bk_o.y), uv_dx, uv_dy).a;
         // COTANGENT-FRAME TBN (Mikkelsen). The vertex format has no tangent,
         // and adding one would widen every vertex in the engine for bark
         // alone; the screen-space derivatives already taken at the top of this
@@ -2733,7 +2746,7 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
         // of sky luminance where a real backlit crown holds 10-50%. Venation,
         // mottle, pucker, wax and `micro` stay gated - those ARE detail.
         if (is_leaf) {
-            let sun_l = normalize(camera.sun_direction.xyz);
+            let sun_l = normalize(body_sun_dir());
             // BUG-060 (v0.1095): this lobe was SIGN-INVERTED - it computed
             // dot(V, L - N*d), which peaks FRONT-lit, the opposite of the
             // standard Barre-Brisebois transmission dot(V, -(L + N*d)) that
@@ -2747,11 +2760,11 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
             let lt = normalize(sun_l + normal * 0.4);
             let trans = pow(max(dot(view_dir, -lt), 0.0), 1.6);
             let backlit = max(-dot(normal, sun_l), 0.0);
-            let leaf_sun_day = clamp(camera.sun_direction.w * 0.4, 0.0, 1.0);
+            let leaf_sun_day = clamp(body_sun().w * 0.4, 0.0, 1.0);
             let leaf_sun_ndl = dot(normal, sun_l);
             let leaf_shadow = sun_shadow(in.world_position, leaf_sun_ndl);
             proc_emissive = proc_emissive
-                + albedo * camera.sun_color.rgb
+                + albedo * g_key.rgb
                     * (trans * 0.15 + backlit * 0.06) * leaf_sun_day * leaf_shadow;
         }
     } else if (material_type >= 22.5 && material_type < 23.5) {
@@ -2785,15 +2798,15 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
             // physical coefficient (1.05 supplied 73% of all grass luminance
             // and made dawn swards glow over dark ground - measured), and the
             // shadow map multiplied in so shaded blades do not transmit.
-            let sun_l = normalize(camera.sun_direction.xyz);
+            let sun_l = normalize(body_sun_dir());
             let lt = normalize(sun_l + normal * 0.4);
             let trans = pow(max(dot(view_dir, -lt), 0.0), 1.6);
             let backlit = max(-dot(normal, sun_l), 0.0);
-            let leaf_sun_day = clamp(camera.sun_direction.w * 0.4, 0.0, 1.0);
+            let leaf_sun_day = clamp(body_sun().w * 0.4, 0.0, 1.0);
             let g_sun_ndl = dot(normal, sun_l);
             let g_shadow = sun_shadow(in.world_position, g_sun_ndl);
             proc_emissive = proc_emissive
-                + albedo * camera.sun_color.rgb
+                + albedo * g_key.rgb
                     * (trans * 0.15 + backlit * 0.06) * leaf_sun_day * g_shadow;
         }
     }
@@ -2818,7 +2831,7 @@ fn fs_water(in: VertexOutput) -> FragOut {
     let s = frag_prologue(in);
     let material_type = s.material_type;
     // The ocean shell is a whole program of its own (ocean_shell above:
-    // FFT tile sampling, water_shade, the sky mirror and Fresnel) and never
+    // the waves, water_shade, the sky mirror and Fresnel) and never
     // takes the BRDF path.
     if (HAS_OCEAN_BRANCH && material_type >= 15.5 && material_type < 16.5) {
         let fo_c = ocean_shell(in);
@@ -2867,7 +2880,8 @@ fn fs_shell(in: VertexOutput, @builtin(front_facing) front_facing: bool) -> Frag
         // A/B reference + a safety hatch if a GPU dislikes the type-14 math.
         let limb = pow(1.0 - abs(dot(normal, view_dir)), 2.0);
         out_alpha = material.base_color.a * limb;
-        proc_emissive = albedo * limb * 0.6; // limb stays visible on the night side edge
+        // The limb stays visible on the night side's edge: a level on the screen, whatever the exposure.
+        proc_emissive = albedo * limb * 0.6 * camera.exposure.y;
         roughness = 1.0;
         metallic = 0.0;
     }

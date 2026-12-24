@@ -259,8 +259,8 @@ direction since v0.1012, because an f32 unit vector quantizes ground position at
   gizmos) shifted by `station_off`, with the camera's projection (reverse-Z, `renderer/camera.rs`). It
   loads the colour the celestial pass left and clears depth.
 - **Shader anchors** keep sub-metre detail on a planet: `frame_lock::ground_anchor` sends the camera's
-  planet-frame position modulo 64 m, and `ocean_anchor256` modulo the ocean's tile
-  (`ocean_fft::FFT_B_ANCHOR_MOD_M`), so a shader works in small numbers and an anchor re-snap shifts
+  planet-frame position modulo 64 m, and `camera.waves` its place in each of the real waves' four
+  squares (`SeaWaves::rows`), so a shader works in small numbers and an anchor re-snap shifts
   every pattern by whole periods.
 - **Temporal anti-aliasing** re-expresses last frame's matrices in this frame's render space:
   `taa_begin_frame(&camera, station_off)` aboard, `taa_note_body(render_off, rot)` for the body a

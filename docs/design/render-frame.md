@@ -5,8 +5,8 @@ float scene target and its one dither are built (2026-09-27), and the scene targ
 shown through one tone curve in the present pass, since 2026-12-22
 ([hdr-scene-target.md](hdr-scene-target.md)). Temporal
 anti-aliasing is built (rung 1a and 1b, 2026-11-13); "Edges only" (rung 1c) is planned. The shadow
-atlas is built (2026-11-10, GPU-driven casters 2026-11-13). Bloom is **dormant**: its pass is built
-at start-up and never called.
+atlas is built (2026-11-10, GPU-driven casters 2026-11-13). The glow round bright lights is built
+(rung 5b, 2026-12-23).
 **Code:** `src/engine/frame_world_passes.rs` (the order), `src/renderer/celestial.rs`,
 `scene_draw.rs`, `overlay_draw.rs`, `local_shadows.rs`, `taa.rs`, `scene_target.rs`,
 `src/engine/frame_ui_paint.rs`, `src/engine/frame_tail.rs`. **Data:** none of its own; it reads the
@@ -57,7 +57,7 @@ When a page covers the world, `frame_world_passes::run` only clears the swapchai
 | 5b | Sun Shadow Pass | `celestial.rs:727` | the far sun map, 4096 x 4096 depth, standard Z (cleared to 1.0) | the celestial list | `gpu.shadow` |
 | 5c | Sky-view table | `celestial.rs:939`, `sky_view.rs` | the sky-view table (group 3 binding 13) | atmosphere tables | `gpu.sky_view` |
 | 5d | Cloud far-rung calibration, profile bake and mips | `celestial.rs:1179` onward | the cloud profile atlas | cloud noise volumes, weather map | `gpu.cloud_profile_calib`, `gpu.cloud_profile` |
-| 5e | Cloud Light Bake, Cloud March, cloud resolve | `celestial.rs:1356` to `:1500`, `cloud_resolve.rs` | cloud sun-shadow atlas; the quarter-size march pair; the half-size accumulation pair | noise, weather, last frame's accumulation | `gpu.cloud_light`, `gpu.cloud_screen`, `gpu.cloud_resolve` |
+| 5e | Cloud Light Bake, Cloud Shade, Cloud March, cloud resolve | `celestial.rs:1335` to `:1480`, `cloud_shade.rs`, `cloud_resolve.rs` | cloud sun-shadow atlas; the map of the clouds' shade, copied beside the sky's table; the quarter-size march pair; the half-size accumulation pair | noise, weather, last frame's accumulation | `gpu.cloud_light`, `gpu.cloud_shade`, `gpu.cloud_screen`, `gpu.cloud_resolve` |
 | 5f | Celestial Pass | `celestial.rs:1507` | scene colour (loaded), motion (**cleared**), depth (**cleared**) | far sun map, shadow atlas, every group 0 and 3 texture | `gpu.celestial` |
 | 5g | Cloud composite (camera outside the air) | `celestial.rs:1682`, `cloud_composite.rs` | scene colour, premultiplied over | depth, the accumulation | `gpu.cloud_composite` |
 | 5h | Emission pass (camera below the aurora's floor) | `celestial.rs:1693`, `emission_pass.rs` | scene colour, additive | depth | `gpu.aurora` |
@@ -65,19 +65,30 @@ When a page covers the world, `frame_world_passes::run` only clears the swapchai
 | 5j | Cloud composite (camera inside the air), then emission (above the floor) | `celestial.rs:1846`, `:1853` | scene colour | depth | as 5g, 5h |
 | 6 | Sun visibility taps | `sun_glare.rs:323` `render_sun_vis_onto` | a 1 x 1 share of the Sun's disc seen | the celestial depth (64 taps) | `gpu.sun_vis` |
 | 7 | Celestial Line Pass | `overlay_draw.rs:336` | scene colour | depth (test only) | `gpu.celestial_lines` |
+| 7b | A flash of lightning (2026-12-23), while there is one | `lightning.rs` `render_flash_onto`, `lightning.wgsl` | scene colour, added | the celestial depth, the clouds' picture and how far off each begins | `gpu.lightning` |
 | 8 | God rays | `scene_draw.rs:596`, `godrays.rs` | scene colour, screen blend | the celestial depth | `gpu.godrays` |
-| 9 | SSAO | `scene_draw.rs:633`, `ssao.rs` | scene colour, multiplied | the celestial depth | `gpu.ssao` |
+| 9 | The ground's distance (compute, 2026-12-23), while the near shade is on or there is something in the air | `view_distance.rs` `read_ground_distance`, `view_distance.wgsl` | how far off a planet's ground is, metres | the celestial depth, before row 11 clears it | `gpu.view_distance` |
 | 10 | Room probe update (compute) | `engine/room_gi.rs` `before_scene`, `room_probes_gpu.rs` | the room probe atlas (group 0 binding 5) | the room table | `gpu.room_probes` |
 | 11 | Scene Overlay Pass (despite the label, the opaque near scene) | `scene_draw.rs:300` `render_scene_onto` | scene colour (loaded), motion (cleared only if no celestial pass ran), depth (**cleared**) | everything group 0 and 3 hold; compute-skins near bodies first | `gpu.skinning`, `gpu.scene` |
 | 11b | The far gardens' pictures (2026-12-21) | `frame_world_passes.rs` after `render_scene_onto`, `plant_impostors.rs` `render_impostors_onto` | scene colour, motion and depth (all loaded; depth written) | the picture arrays (its own group 1), the camera (group 0); its instances from `plot_gardens::impostor_instances`. Skipped when none are in reach or Far gardens is off | `gpu.impostors` |
-| 12 | Film blur, then Transparent Pass | `scene_draw.rs:376`, `film_blur.rs` | the film colour pyramid; then scene colour (blended), motion mask | scene colour and depth | `gpu.film_far`, `gpu.film_blur`, `gpu.transparent` |
+| 11c | The near shade (2026-12-23): the scene's distances joined to the ground's (compute), the answers, then multiplied over | `view_distance.rs` `view_distance_scene`, `near_shade.rs` `render_near_shade_onto`, `near_shade.wgsl` | the distances and four smaller copies; a picture of answers; then scene colour, multiplied | the scene depth, each surface's word on its light (row 11's third target), the lamps | `gpu.view_distance`, `gpu.near_shade`, `gpu.near_shade_over` |
+| 11d | The sea near the eye (2026-12-23): a copy of the scene with its distances, then the water over it | `clear_water.rs` `render_clear_water_onto`, `scene_copy.rs`, `92-clear-water.wgsl` | the copy; then scene colour, motion, a depth picture of its own | the copy, the joined distances, and the camera and patch blocks kept from the planet's pass (`keep_for_clear_water`), which leaves the sea out while this runs | `gpu.scene_copy`, `gpu.clear_water` |
+| 12 | Film blur, then Transparent Pass, farthest first ([see-through-order.md](see-through-order.md)) | `scene_draw.rs:376`, `see_through.rs`, `film_blur.rs` | the film colour pyramid; then scene colour (blended), motion mask | scene colour and depth | `gpu.film_far`, `gpu.film_blur`, `gpu.transparent` |
+| 12b | Light in the air (2026-12-23): the cells, their sums (compute), then laid over | `lit_air.rs` `render_lit_air_onto`, `lit_air.wgsl`, `lit_air_through.wgsl` | a flat picture of 160 x 90 x 64 cells, its sums front to back; then scene colour (blended) | what the surface shader binds, last frame's cells, depth, row 9b | `gpu.lit_air`, `gpu.lit_air_sums`, `gpu.lit_air_over` |
+| 13a | With Render scale below Native, in 13's place: Upscale (compute), Upscale Stretch, Upscale Sharpen | `render_scale.rs` `upscale`, `upscale.wgsl` | the window-sized history, scene, depth, motion and distances; the two sets of pictures change places | the world-sized ones, last history and last depth | `gpu.taa` |
 | 13 | TAA Resolve (compute) and TAA Sharpen | `taa.rs:644` `taa_resolve` | the history (ping-pong); the sharpened result back into the scene target | scene colour, motion, depth, last history | `gpu.taa` |
+| 13b | Edges only (2026-12-23), in row 13's place when that is the anti-aliasing chosen: the edges found (compute), then smoothed | `edges_only.rs` `smooth_edges`, `edges_only.wgsl` | a copy of the light and a picture of edges; then scene colour | scene colour | `gpu.edges_only` |
 | 14 | Overlay Pass (editor gizmos) | `scene_draw.rs:504` | scene colour, motion (loaded), depth (**cleared**) | none | `gpu.overlay` |
 | 15 | World Line Pass | `overlay_draw.rs:53` | scene colour | depth (test only) | `gpu.lines` |
 | 16 | Effects (2026-12-22): the particles' step (compute), then particles, surfaces, beams and trails together, farthest first | `overlay_draw.rs` `draw_effects_onto`, `particle_pool.rs`, `effect_shapes.rs` | scene colour, blended | depth (test, and read for soft edges) | `gpu.particles_sim`, `gpu.particles` (and `gpu.particles_one`, the one effect the effects row is measuring) |
 | 16b | Bends: how far to push (half size), then the scene pushed. Skipped while nothing bends | `effect_bend.rs` | scene colour | a copy of the scene, depth | `gpu.bends` |
-| 17 | Present. With a look chosen, into a picture the look then draws from; then the line round what can be used | `effect_looks.rs` `finish_scene`, `scene_target.rs` `present_scene`, `present.wgsl` | the swapchain image | scene target, the sun visibility, the glare uniform; the depth, for lines and warmth | `gpu.present`, `gpu.look`, `gpu.outline` |
+| 17a | Counting the light (compute) | `exposure.rs`, `exposure_meter.wgsl` | a histogram, read back frames later | scene target, motion target (what each pixel is) | `gpu.exposure` |
+| 17b | The glow round bright lights (compute) | `bloom.rs` `encode_bloom`, `bloom.wgsl` | its own half-size and smaller pictures | scene target | `gpu.bloom` |
+| 17c | A camera's blur (2026-12-23), only while a person has turned it on: motion, then focus | `camera_blur.rs` `render_camera_blur`, `camera_blur.wgsl` | half-size pictures of its own; then scene target | scene target, motion, the joined distances | `gpu.motion_blur`, `gpu.depth_of_field` |
+| 17d | Present. With an effect's look on, into a picture the look then draws from; then the line round what can be used | `effect_looks.rs` `finish_scene`, `scene_target.rs` `present_scene`, `present.wgsl` | the swapchain image, through the look somebody chose ([picture-looks.md](picture-looks.md)) and the one tone curve | scene target, the glow, the sun visibility, the glare uniform; the depth, for lines and warmth | `gpu.present`, `gpu.look`, `gpu.outline` |
+| 17e | The world on an HDR display (2026-12-23), only on one: the present once more, toward the display's brightest | `hdr_display.rs` `encode_hdr_world`, `present.wgsl` `fs_bright` | the swapchain image, in 16-bit light; 17d and 18 then draw into pictures of our own | as 17d | `gpu.hdr_display` |
 | 18 | egui Render Pass | `frame_ui_paint.rs:94` | the swapchain image (loaded) | egui's textures | `gpu.ui` |
+| 18b | The menus over the world, on an HDR display only | `hdr_display.rs` `show_menus`, `hdr_display.wgsl` | the ordinary picture, then the swapchain image | the menus' own picture | `gpu.hdr_display` |
 | 19 | (queue) present to the screen | `frame_tail.rs:111` `queue.present` | the window | | `cpu.present_wait` |
 
 Step 4 must run before step 5f (the terrain under a person reads this frame's near sun view), step
@@ -117,7 +128,8 @@ Which casters draw into which, the fast path, the GPU-driven draw sets and the m
 **The scene target holds light** (2026-12-22): linear radiance in the render's own units, where white
 paper facing the noon Sun is about 0.8 and the Sun's disc about 36,000. Every scene shader writes it
 through `light_out`, and every blend in the scene adds light as light adds. The present pass
-(`present.wgsl` `fs_main`) adds the Sun's glare, puts the sum through the **one tone curve**
+(`present.wgsl` `fs_main`) mixes in **the glow** (`bloom.rs`: 4 parts in 100 of every pixel's light
+land round it), adds the Sun's glare, puts the sum through the **one tone curve**
 (`tone_curve`, an ACES fit: 7.24 and up shows as white), applies the **one dither** for the 8-bit
 write, and encodes sRGB when the swapchain format asks.
 
@@ -167,8 +179,8 @@ whose controls are rows in `data/gui/graphics_settings.ron` (text, editable, eac
 change takes effect at the next start). The frame reads these each frame in
 `frame_world_passes.rs` (lines 314 to 372): terrain detail distance,
 tree silhouette distance, sun shadows, room light shadows level, frosted plastic, far gardens, shadow strength,
-god ray intensity, water clarity, SSAO strength, anti-aliasing mode and sharpening. A slider at 0
-skips its pass entirely (god rays, SSAO).
+god ray intensity, water clarity, the near shade's level, anti-aliasing mode and sharpening. A slider at 0
+skips its pass entirely (god rays).
 
 The order of the passes is code, not data, and is not something to mod.
 
@@ -228,10 +240,6 @@ The order of the passes is code, not data, and is not something to mod.
 
 ## 6. Limits and known gaps
 
-- **Bloom is dormant.** `world_build::EffectPasses` builds `BloomPass` at start-up and
-  `bloom_intensity` defaults to 0, but nothing calls `BloomPass::apply` (the Performance page keeps
-  `gpu.bloom` as a pending id and says why, `gui/pages/performance.rs:638`). Its shader still
-  compiles at every start. Rebuilding it is rung 5b of the roadmap.
 - **Three depth spaces** mean no single end-of-frame depth buffer: motion must come from every pass,
   and post effects that want the planet's depth must run early.
 - **The overlay pass clears depth when it draws.** So, while gizmos are on screen, the ring lines
@@ -249,9 +257,8 @@ The order of the passes is code, not data, and is not something to mod.
 
 Written plans only:
 - [renderer-roadmap.md](renderer-roadmap.md) section 12: rung 1c (Edges only), 2 (upscaling), 3
-  (reflections), 4 (skin and cloth), 5 (light in real units, bloom rebuilt, HDR display), 6 to 9.
-- [local-light-shadows.md](local-light-shadows.md) rung 2 (kept static depth) and
-  [sun-cascades.md](sun-cascades.md) increments 2 to 4.
+  (reflections), 4 (skin and cloth), 5c (HDR display), 6 to 9.
+- [local-light-shadows.md](local-light-shadows.md) rung 2 (kept static depth).
 
 Suggestion (mine, not a plan): a lint or a startup log line that lists the passes in the order they
 were recorded each frame, so this table can be checked against the code mechanically.
@@ -261,7 +268,7 @@ were recorded each frame, so this table can be checked against the code mechanic
 - `src/engine/frame_world_passes.rs`: the order of the passes (start here).
 - `src/renderer/celestial.rs`: the planet-scale pass and everything inside it (sun map, clouds,
   terrain, shells).
-- `src/renderer/scene_draw.rs`: the scene, transparent and overlay passes, god rays, SSAO.
+- `src/renderer/scene_draw.rs`: the scene, transparent and overlay passes, god rays.
 - `src/renderer/overlay_draw.rs`: lines, particles, celestial lines.
 - `src/renderer/local_shadows.rs`, `shadow_gpu.rs`, `shadow_pool.rs`, `shadow_transmit.rs`: the
   shadow atlas.

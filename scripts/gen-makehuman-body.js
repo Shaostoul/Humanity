@@ -715,7 +715,9 @@ function makeBody(gender, ctx) {
           row[reg].push(pr.pos.length);
           pr.pos.push(add(centre, mul(dir, r)));
           pr.nrm.push(dir);
-          pr.uv.push([s / EYE_SEGMENTS, deg / 180]);
+          // The ball laid flat round its front (0.5, 0.5), the back at half a unit out: no seam and no
+          // pole where the iris is drawn (assets/shaders/pbr/88-finishes.wgsl).
+          pr.uv.push([0.5 + (deg / 360) * Math.cos(ph), 0.5 + (deg / 360) * Math.sin(ph)]);
           pr.skin.push({ joints: [bone, 0, 0, 0], weights: [65535, 0, 0, 0] });
           pr.morph.push(move.map((m) => ({ p: m, n: [0, 0, 0] })));
           const fol = rayFollow(centre, dir, helperTris, P);

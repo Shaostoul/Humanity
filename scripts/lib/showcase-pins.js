@@ -37,6 +37,77 @@ const STICKY_PIN_RESETS = Object.freeze({
   // The blur behind a frosted film (2026-11-13, renderer/film_blur.rs): "0" draws the films whole over
   // a sharp view (the red twin), "1" blurs whatever Settings says; "auto" hands it back to Settings.
   film_blur: "auto",
+  // The shade under roofs and trees on a planet (2026-12-22, renderer/open_sky.rs): "0" is the red twin, every
+  // place lit by the whole sky. And the ground's wet and snow (engine/frame_ground_cover.rs): "0" is dry.
+  open_sky: "auto",
+  ground: "auto",
+  // The clouds' shade on what is under them (2026-12-22, renderer/cloud_shade.rs): "0" is none, the red
+  // twin.
+  cloud_shade: "1",
+  // The clouds' quality, how small a picture they are worked out in, their far picture, how many there
+  // are, of which kind, and their clock (2026-12-23). A view of a cloud from orbit holds Ultra at the full
+  // size; let go by nobody, every view after it in that sweep ran on it, and rain clouds read 300 ms a
+  // frame. The quality and the size are settings: what a sweep that copies the operator's own goes back
+  // to is `stickyResets`.
+  cloud_quality: "high",
+  cloud_res: "4",
+  cloud_profile: "0",
+  cloud_cover: "auto",
+  cloud_type: "auto",
+  cloud_clock: "-1",
+  // The glow round bright lights (2026-12-22, renderer/bloom.rs): "0" is no glow (the red twin), a
+  // number to 2 holds that strength; "auto" hands it back to Settings.
+  bloom: "auto",
+  // Eyes that adapt (2026-12-22, renderer/exposure.rs): a number holds every view's exposure there (1
+  // is a noon scene as it is, the red twin); "auto" lets the view decide.
+  exposure: "auto",
+  // How much light each of the "lights" pin's test lamps gives, in lumens (engine/ipc.rs).
+  lights_lumens: "800",
+  // What eyes take for white (2026-12-23, renderer/eye_white.rs): "0" leaves every light its full colour
+  // (the red twin), "1" holds it on; "auto" hands it back to Settings.
+  eye_white: "auto",
+  // Colours fade in the dark (2026-12-23, renderer/eye_night.rs): "0" keeps them all (the red twin), "1"
+  // holds it on; "auto" hands it back to Settings.
+  night_sight: "auto",
+  eye_own: "auto",
+  // Daylight through windows and doorways (2026-12-23, renderer/room_openings.rs): "0" is its red twin.
+  windows_light: "1",
+  // The light you carry (2026-12-23, engine/held_light.rs): "1" is on.
+  held_light: "0",
+  // Light in the air, and a fire's smoke to see it by (2026-12-23, engine/air.rs): "off" is the red twin.
+  air: "auto",
+  smoke: "0",
+  // The marks on surfaces (2026-12-23, engine/marks.rs): "off" is the red twin.
+  marks: "auto",
+  // Furniture and people in the bounced light (2026-12-23, renderer/room_blocks.rs): "0" is the red twin.
+  room_things: "auto",
+  // The light of screens (2026-12-23, renderer/screen_light.rs): "0" is the red twin.
+  screen_light: "auto",
+  // The near shade (2026-12-23, renderer/near_shade.rs): "off" is the red twin.
+  near_shade: "auto",
+  // The order see-through things are drawn in (2026-12-23, renderer/see_through.rs): "listed" is the red twin.
+  see_through: "auto",
+  // The display the picture is made for (2026-12-23, renderer/hdr_display.rs): "1000:200" in nits, "auto" is Windows' word.
+  hdr_display: "auto",
+  // How large the world is drawn (2026-12-23, renderer/render_scale.rs): a level's id, "auto" is Settings.
+  render_scale: "auto",
+  // The look of the picture (2026-12-23, renderer/picture_look.rs): a look's id, "auto" is Settings.
+  picture_look: "auto",
+  // The lens and the shutter (2026-12-23, renderer/camera_blur.rs): a choice's id, "auto" is Settings.
+  depth_of_field: "auto",
+  motion_blur: "auto",
+  // The calm layer under the waves in magenta, so that any gap in the sea shows (2026-12-23, renderer/sea_borders.rs).
+  sea_gaps: "0",
+  // The sea near the eye (2026-12-23, renderer/clear_water.rs): "off" is the sea as it is drawn from afar.
+  clear_water: "auto",
+  // Raised stones, bark, bricks and boards (2026-12-23, renderer/surface_relief.rs): "off" is the red twin.
+  surface_relief: "auto",
+  // The sea a wind raises (2026-12-23, src/engine/sea.rs): "0" is the simple sea.
+  real_waves: "auto",
+  // Lightning (2026-12-23, src/engine/lightning.rs): "hold bolt 1500 20" holds one, "off" is the red twin.
+  lightning: "auto",
+  // Skin, cloth, clear coats and eyes (2026-12-23, renderer/surface_finishes.rs): "0" is the red twin.
+  surface_finishes: "auto",
   // The far gardens' impostors (2026-12-21, renderer/plant_impostors.rs): "0" draws no pictures past
   // the far mesh level (the red twin), "1" draws them whatever Settings says; "auto" hands it back to
   // Settings > Graphics > Far gardens.
@@ -50,6 +121,13 @@ const STICKY_PIN_RESETS = Object.freeze({
   // shadow can reach the view (no shadow-caster cull), and atlas_code "1" keeps the atlas lookups
   // compiled into the shading at Off: the two red twins.
   shadow_cull: "1",
+  // Shadows that soften with distance (2026-12-23, local_shadows.rs): "0" is as sharp everywhere, the red twin.
+  soft_shadows: "auto",
+  // The Sun's shadows of people and furniture past 16 m (2026-12-23, renderer/sun_steps.rs): "0" is the red twin.
+  sun_steps: "auto",
+  // The small shadow map kept for every near lamp (2026-12-23, renderer/kept_lamps.rs): "0" is the red twin,
+  // lamps that shine through walls.
+  kept_lamps: "1",
   // The light in the shade on a ring's deck (2026-12-22, renderer/ring_shade.rs): "0" is the old fixed
   // floor (the red twin), "flat" the light with no wide view; "1" is whole.
   ring_env: "1",
@@ -60,7 +138,7 @@ const STICKY_PIN_RESETS = Object.freeze({
   behind_deck: "0",
   atlas_code: "0",
   // Temporal anti-aliasing (2026-11-13, renderer/taa.rs): {"taa":"off"} is its red twin (the
-  // picture must equal the pre-TAA one), "auto" hands it back to Settings > Graphics; taa_view "0"
+  // picture must equal the pre-TAA one), {"taa":"edges"} is Edges only, "auto" hands it back to Settings > Graphics; taa_view "0"
   // shows the picture again after a Dev view (1 motion, 2 history weight, 3 responsive mask).
   taa: "auto",
   taa_view: "0",
@@ -179,6 +257,19 @@ const STICKY_PIN_RESETS = Object.freeze({
   pack_within_m: "auto",
 });
 
+// The pins that are settings, and the setting each one writes.
+const SETTING_PINS = Object.freeze({ cloud_quality: "cloud_quality", cloud_res: "cloud_res_div", bounced_light_detail: "bounced_light_detail" });
+
+// What a sweep lets go to: the list above, or, where the rig runs on settings copied from the operator's
+// (`own`), those settings rather than the game's defaults.
+function stickyResets(own) {
+  const out = { ...STICKY_PIN_RESETS };
+  for (const [pin, key] of Object.entries(SETTING_PINS)) {
+    if (own && own[key] !== undefined && own[key] !== null) out[pin] = String(own[key]);
+  }
+  return Object.freeze(out);
+}
+
 // Diagnostic channels, also sticky, reset at the start of every vantage.
 const DIAG_RESETS = Object.freeze({
   map_diag: "0",
@@ -194,4 +285,4 @@ function holdsStickyPin(showcase) {
   return Object.keys(STICKY_PIN_RESETS).some((k) => k in showcase && String(showcase[k]) !== STICKY_PIN_RESETS[k]);
 }
 
-module.exports = { STICKY_PIN_RESETS, DIAG_RESETS, holdsStickyPin };
+module.exports = { STICKY_PIN_RESETS, DIAG_RESETS, holdsStickyPin, stickyResets };

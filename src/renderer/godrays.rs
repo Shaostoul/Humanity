@@ -51,12 +51,16 @@ struct GodrayUniforms {
     /// rgb = the ray tint; a = the depth under which a tap counts as open
     /// sky (`celestial_projection::celestial_depth_at(CELESTIAL_SKY_M)`).
     color: [f32; 4],
+    /// x = the sunlight here beside noon's, at this frame's exposure.
+    light: [f32; 4],
 }
 
 pub struct GodrayPass {
     pipeline: wgpu::RenderPipeline,
     bind_group_layout: wgpu::BindGroupLayout,
     param_buffer: wgpu::Buffer,
+    /// One clear texel: the clouds' picture while none are drawn.
+    no_clouds: wgpu::TextureView,
 }
 
 impl GodrayPass {
@@ -90,8 +94,32 @@ impl GodrayPass {
                     },
                     count: None,
                 },
+                // The drawn clouds (read with textureLoad too).
+                wgpu::BindGroupLayoutEntry {
+                    binding: 2,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        sample_type: wgpu::TextureSampleType::Float { filterable: false },
+                        view_dimension: wgpu::TextureViewDimension::D2,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
             ],
         });
+        // A new texture reads as nought everywhere.
+        let no_clouds = device
+            .create_texture(&wgpu::TextureDescriptor {
+                label: Some("No Clouds"),
+                size: wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: 1 },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: wgpu::TextureFormat::Rgba8Unorm,
+                usage: wgpu::TextureUsages::TEXTURE_BINDING,
+                view_formats: &[],
+            })
+            .create_view(&Default::default());
 
         let param_buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("Godray Params"),
@@ -149,12 +177,14 @@ impl GodrayPass {
             cache: None,
         });
 
-        Self { pipeline, bind_group_layout, param_buffer }
+        Self { pipeline, bind_group_layout, param_buffer, no_clouds }
     }
 
     /// Draw the shafts onto `view`. `view_proj` must be the SAME matrix the
     /// depth buffer was rendered with (the celestial camera), `cam_pos` its
     /// eye position, `sun_dir` the world-space direction TOWARD the sun.
+    /// `clouds` is this frame's clouds as drawn, if any are; `light` the sunlight here beside noon's, at
+    /// this frame's exposure.
     /// Skips itself when the sun projects behind the camera.
     #[allow(clippy::too_many_arguments)]
     pub fn render(
@@ -162,12 +192,14 @@ impl GodrayPass {
         device: &wgpu::Device,
         queue: &impl super::hand_in::TakesWork,
         depth_view: &wgpu::TextureView,
+        clouds: Option<&wgpu::TextureView>,
         view: &wgpu::TextureView,
         view_proj: Mat4,
         cam_pos: Vec3,
         sun_dir: Vec3,
         aspect: f32,
         intensity: f32,
+        light: f32,
         timers: Option<&crate::renderer::gpu_costs::GpuTimers>,
     ) {
         // The timestamp slot is claimed AFTER every early return below, never
@@ -177,7 +209,7 @@ impl GodrayPass {
         // reported a frozen 35 ms that no frame had spent. Same shape as the
         // particle sim's fix; `pass_timer` at the call site is the wrong place
         // for any pass with an early return.
-        if intensity <= 0.001 || sun_dir.length_squared() < 0.5 {
+        if intensity <= 0.001 || light <= 0.0 || sun_dir.length_squared() < 0.5 {
             return;
         }
         // Project a point far along the sun direction into clip space.
@@ -227,6 +259,7 @@ impl GodrayPass {
                     0.62,
                     humanity_terrain::celestial_projection::celestial_depth_at(humanity_terrain::celestial_projection::CELESTIAL_SKY_M),
                 ],
+                light: [light, 0.0, 0.0, 0.0],
             }),
         );
 
@@ -243,6 +276,10 @@ impl GodrayPass {
                 wgpu::BindGroupEntry {
                     binding: 1,
                     resource: self.param_buffer.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: wgpu::BindingResource::TextureView(clouds.unwrap_or(&self.no_clouds)),
                 },
             ],
         });

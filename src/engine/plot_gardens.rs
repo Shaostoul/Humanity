@@ -815,6 +815,7 @@ fn in_look(renderer: &mut crate::renderer::Renderer, material: Option<usize>, lo
     let (r, g, b) = look.colour;
     renderer.update_material_full(m, [srgb(r), srgb(g), srgb(b), 1.0], look.metallic, look.roughness, MATERIAL_TYPE_SHIP_LOOK, 0.0);
     renderer.update_material_params2(m, look.shader_params2());
+    renderer.set_relief(m, look.shader_relief());
     m
 }
 

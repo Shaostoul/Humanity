@@ -132,11 +132,11 @@
         lights: [
             // Panels over the workshop, the stores and the machines beside the lift, one in the lift's
             // car and one in the refuge.
-            (type_id: "ceiling_panel", pos: (6.0, 2.7, 2.5), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
-            (type_id: "ceiling_panel", pos: (1.5, 2.7, 2.5), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
-            (type_id: "ceiling_panel", pos: (3.0, 2.7, 7.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
-            (type_id: "ceiling_panel", pos: (3.555, 2.7, 5.28), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
-            (type_id: "ceiling_panel", pos: (3.2, 2.7, 9.3), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            (type_id: "ceiling_panel", pos: (6.0, 2.7, 2.5), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
+            (type_id: "ceiling_panel", pos: (1.5, 2.7, 2.5), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
+            (type_id: "ceiling_panel", pos: (3.0, 2.7, 7.0), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
+            (type_id: "ceiling_panel", pos: (3.555, 2.7, 5.28), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
+            (type_id: "ceiling_panel", pos: (3.2, 2.7, 9.3), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
         ],
         // The lift: its car's 1.4 x 2.4 m floor on the pod's, rising 18 m to the house's.
         structures: [

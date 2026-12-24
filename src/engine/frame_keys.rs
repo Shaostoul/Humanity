@@ -174,6 +174,10 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             }
         }
 
+        // Photo mode (engine/photo_mode.rs) has the keys while it is open.
+        if crate::engine::photo_mode::key(state, &acts, pressed, event.repeat) {
+            return;
+        }
         // A built piece in hand (engine/build_place.rs): E builds, R turns, Esc stops.
         if pressed && crate::engine::build_place::key(state, &acts, event.repeat) {
             return;
@@ -762,6 +766,15 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             && !state.gui_state.build.showroom_active
         {
             state.gui_state.world.show_roof = !state.gui_state.world.show_roof;
+            return;
+        }
+
+        // L turns the light you carry on and off (2026-12-23, engine/held_light.rs).
+        if does(GA::HeldLight) && pressed
+            && state.gui_state.shell.active_page == GuiPage::None
+            && !state.gui_state.build.showroom_active
+        {
+            crate::engine::held_light::toggle(state);
             return;
         }
 

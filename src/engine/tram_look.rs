@@ -38,7 +38,9 @@ impl Stuff {
             Stuff::Floor => ([0.1, 0.11, 0.12, 1.0], 0.1, 0.8, 0.0, 0.0),
             Stuff::Seat => ([0.03, 0.2, 0.24, 1.0], 0.1, 0.75, 0.0, 0.0),
             Stuff::Metal => ([0.6, 0.62, 0.64, 1.0], 0.9, 0.3, 0.0, 0.0),
-            Stuff::Lamp => ([1.0, 0.96, 0.9, 1.0], 0.0, 0.4, 0.0, 4.0),
+            // As bright as a lit ceiling panel (renderer::light::GLOW_UNITS), which is what 2,200 lumens from
+            // the tunnel lamp's 3 m by 10 cm come to.
+            Stuff::Lamp => ([1.0, 0.96, 0.9, 1.0], 0.0, 0.4, 0.0, 1.0),
             Stuff::Glass => ([0.55, 0.7, 0.75, 0.16], 0.0, 0.05, 1.0, 0.0),
             Stuff::Concrete => ([0.3, 0.31, 0.33, 1.0], 0.0, 0.85, 2.0, 0.0),
         }
@@ -202,6 +204,8 @@ fn inside(p: &mut Parts, c: &Car, l: f32, w: f32, h: f32) {
 
 /// Where the lamp strips run along a car's ceiling, metres from its middle.
 pub(crate) const CAR_LAMPS_Z: [f32; 2] = [-0.34, 0.34];
+/// What each sends: some 100 lux on the car's floor from the two, before the walls send any back.
+pub(crate) const CAR_LAMP_LUMENS: f32 = 3000.0;
 
 /// One leaf of a car's door, its shut edge's foot at the origin and the leaf toward +x: a dark frame round
 /// a tall pane.
@@ -230,6 +234,7 @@ pub(crate) const MODULE_M: f32 = 14.8;
 /// Its lamps: how high on the far wall, how long, and how far apart.
 pub(crate) const LAMP_Y_M: f32 = 2.35;
 pub(crate) const LAMP_LONG_M: f32 = 3.0;
+pub(crate) const LAMP_LUMENS: f32 = 2200.0;
 pub(crate) const LAMP_EVERY_M: f32 = MODULE_M * 0.5;
 pub(crate) const LAMP_Z_M: f32 = FAR_M + 0.14;
 

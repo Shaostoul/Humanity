@@ -36,12 +36,12 @@ that drive one action. A *chord* is a key pressed with modifiers held (Ctrl, Shi
 ### The actions
 
 `GameAction` (`crates/humanity-core/src/input/bindings.rs:62`) lists every action a key can drive:
-54 today, declared by the `game_actions!` macro, one line each with its stable id, the name the files
+55 today, declared by the `game_actions!` macro, one line each with its stable id, the name the files
 use (`Jump => "jump"`). An action exists only if code somewhere does it. Its keys, its group on the
 Controls page and its words are data: the keys in `data/keybinds.toml`, the words in
 `data/i18n/en.json` under `controls.action.<id>` and `controls.action.<id>_hint`.
 
-The 54 sit in 8 groups, the `[group]` lines of `data/keybinds.toml`: movement, interaction, camera,
+The 55 sit in 8 groups, the `[group]` lines of `data/keybinds.toml`: movement, interaction, camera,
 world, hotbar, construction, everywhere (Back, the F1 list, Back and Forward through pages, the text
 size, the chat footer, paste a picture, push to talk), developer (F2 to F12).
 
@@ -260,7 +260,7 @@ problem: it holds only changes.
 How far the code is from "every binding rebindable in a file Notepad can edit, reloaded while
 running" (checked 2026-12-11):
 
-- **Met for the keyboard in the 3D game and the app-wide shortcuts:** all 54 actions, both files,
+- **Met for the keyboard in the 3D game and the app-wide shortcuts:** all 55 actions, both files,
   live reload, refusal with line numbers, the Controls page.
 - **Mouse buttons are not in the keymap.** `src/engine/frame_mouse.rs:11-12` reads the left and right
   buttons directly; the wheel and the side buttons are not bindable. Mouse sensitivity, invert and

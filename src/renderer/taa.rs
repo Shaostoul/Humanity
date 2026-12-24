@@ -53,6 +53,12 @@ use std::collections::HashMap;
 /// this one) so `renderer/mod.rs` stays inside its line budget (tests/file_size_ratchet.rs).
 #[path = "hashed_alpha.rs"]
 pub mod hashed_alpha;
+/// Edges only, the simpler mode (rung 1c, 2026-12-23), which stands where the resolve does.
+#[path = "edges_only.rs"]
+pub mod edges_only;
+// The world drawn smaller than the window, and built up to it by the resolve (render scale).
+#[path = "render_scale.rs"]
+pub mod render_scale;
 
 /// The motion target's format: xy = UV offset from last frame, z = the responsive mask, w = the
 /// sky sentinel (0 where nothing was drawn). Rgba16Float rather than the plan's Rg16Float: the
@@ -64,8 +70,8 @@ pub const HISTORY_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float
 /// How many jitter positions the sequence cycles through (Halton 2,3, indices 1 to 8).
 pub const JITTER_PHASES: u32 = 8;
 /// The Anti-aliasing choices in Settings > Graphics, by id (words: `graphics.anti_aliasing_choice.<id>`).
-/// "edges" (SMAA 1x, the Simplified mode) is rung 1c.
-pub const MODES: &[&str] = &["off", "temporal"];
+/// "edges" is the simpler mode (`edges_only`).
+pub const MODES: &[&str] = &["off", edges_only::MODE, "temporal"];
 /// The operator's answer of 2026-11-12: Temporal on by default.
 pub const DEFAULT_MODE: &str = "temporal";
 /// A moderate sharpening by default (the plan's recommendation 2).
@@ -114,7 +120,12 @@ pub fn halton(mut index: u32, base: u32) -> f32 {
 /// This frame's jitter in PIXELS, each axis in (-0.5, 0.5): +x to the right, +y down the screen.
 /// Halton (2, 3) at indices 1 to 8, so the first offset is (0, -1/6).
 pub fn jitter_px(frame: u32) -> Vec2 {
-    let i = frame % JITTER_PHASES + 1;
+    jitter_of(frame, JITTER_PHASES)
+}
+
+/// The same with `phases` places in a cycle: a smaller world needs more (render_scale.rs).
+fn jitter_of(frame: u32, phases: u32) -> Vec2 {
+    let i = frame % phases.max(1) + 1;
     Vec2::new(halton(i, 2) - 0.5, halton(i, 3) - 0.5)
 }
 
@@ -166,51 +177,83 @@ pub fn frame_delta(prev: (DVec3, DQuat), cur: (DVec3, DQuat)) -> Mat4 {
     m.as_mat4()
 }
 
-/// THE PER-OBJECT MOTION BOOK: last frame's model matrix of each mesh drawn exactly once, so a
-/// mesh that moved (a vehicle, a held thing, a person's region mesh) writes its own motion. A mesh
-/// drawn more than once a frame (furniture instances, terrain) has no identity across frames and
-/// is taken as still (its motion is the camera's). Reuse data: emptied whenever the history is
-/// discarded, so it obeys the reuse switch.
+/// THE PER-OBJECT MOTION BOOK: where everything drawn stood last frame, so what moved (a vehicle, a
+/// held thing, a door, an animal of a herd) writes its own motion. Things that share one mesh carry no
+/// name, so each is known by its place in the line, which is nearly always the same as last frame's,
+/// and otherwise by being the nearest to where one stood (2026-12-23; until then a mesh drawn twice was
+/// taken as still, and doors and farm animals left trails). Reuse data: emptied whenever the history
+/// is discarded, so it obeys the reuse switch.
 #[derive(Default)]
 pub struct MotionBook {
-    last: HashMap<usize, Mat4>,
-    now: HashMap<usize, (Mat4, u32)>,
+    last: HashMap<usize, Drawn>,
+    now: HashMap<usize, Drawn>,
 }
 
+/// Everything of one mesh drawn in a frame, in the order it was drawn.
+#[derive(Default)]
+struct Drawn {
+    models: Vec<Mat4>,
+    /// Where in last frame's line the next one is looked for: after the one found last.
+    next: usize,
+}
+
+/// Of several alike, one that went farther than this in a frame counts as another, metres.
+const SAME_THING_M: f32 = 1.0;
+/// How far to either side of its place in the line a thing is looked for.
+const LOOK_BESIDE: usize = 32;
+
 impl MotionBook {
-    /// The model matrix `mesh` had last frame, in this frame's render space (`new_from_old` takes
+    /// The model matrix this thing had last frame, in this frame's render space (`new_from_old` takes
     /// last frame's render space to this one's), or `model` itself when it is not known. Records
     /// this frame's `model` for the next frame.
     pub fn prev_model(&mut self, mesh: usize, model: Mat4, new_from_old: Mat4) -> Mat4 {
-        let e = self.now.entry(mesh).or_insert((model, 0));
-        e.0 = model;
-        e.1 += 1;
-        match self.last.get(&mesh) {
-            Some(m) => new_from_old * *m,
-            None => model,
+        let now = self.now.entry(mesh).or_default();
+        let first = now.models.is_empty();
+        now.models.push(model);
+        let Some(last) = self.last.get(&mesh) else { return model };
+        // The only one of its shape is itself, however far it went.
+        if first && last.models.len() == 1 {
+            return new_from_old * last.models[0];
         }
+        let here = model.w_axis.truncate();
+        let off = |m: &Mat4| (new_from_old.transform_point3(m.w_axis.truncate()) - here).length_squared();
+        let mut found = last.models.get(now.next).filter(|m| off(m) < 1.0e-6).map(|_| now.next);
+        if found.is_none() {
+            let (from, to) = (now.next.saturating_sub(LOOK_BESIDE), (now.next + LOOK_BESIDE).min(last.models.len()));
+            let near = (from..to).map(|i| (off(&last.models[i]), i)).min_by(|a, b| a.0.total_cmp(&b.0));
+            found = near.filter(|(d, _)| *d < SAME_THING_M * SAME_THING_M).map(|(_, i)| i);
+        }
+        let Some(i) = found else { return model };
+        now.next = i + 1;
+        new_from_old * last.models[i]
     }
 
-    /// Frame boundary: what was drawn once becomes last frame's; `keep` false forgets everything
+    /// Frame boundary: what was drawn becomes last frame's; `keep` false forgets everything
     /// (a cut, the reuse switch off).
     pub fn turn(&mut self, keep: bool) {
-        self.last.clear();
-        if keep {
-            for (mesh, (m, n)) in self.now.drain() {
-                if n == 1 {
-                    self.last.insert(mesh, m);
-                }
-            }
+        if !keep {
+            self.last.clear();
+            self.now.clear();
+            return;
         }
-        self.now.clear();
+        // A shape nothing drew this frame is forgotten; the lists change places, so their room is used again.
+        self.now.retain(|_, d| !d.models.is_empty());
+        std::mem::swap(&mut self.last, &mut self.now);
+        for d in self.now.values_mut() {
+            d.models.clear();
+            d.next = 0;
+        }
     }
 }
 
 /// What this frame's passes stamp into the camera uniform (`Renderer::taa_camera`).
 #[derive(Clone, Copy, Default)]
 pub(super) struct FrameNow {
-    /// Jitter and motion apply (the main view, between `taa_begin_frame` and the resolve).
+    /// Jitter and the history apply (the main view, between `taa_begin_frame` and the resolve).
     pub live: bool,
+    /// The surfaces write how they moved: always while `live`, and without it when the motion blur asks
+    /// (renderer/camera_blur.rs).
+    pub moves: bool,
     pub jitter_ndc: [f32; 2],
     /// Last frame's unjittered view-projections, re-expressed in this frame's render space.
     pub prev_scene: Mat4,
@@ -232,6 +275,10 @@ pub(super) struct FrameNow {
     pub hashed: bool,
     /// The jitter phase, 0 to JITTER_PHASES - 1 (the hashed-alpha threshold's stratum).
     pub phase: u32,
+    /// The camera's exposure this frame.
+    pub exposure: f32,
+    /// How much finer than the pixels it is drawn in the world is shown (render_scale.rs): 0 at Native, 0.5 at half.
+    pub finer: f32,
 }
 
 /// Last frame's camera, for the next frame's previous matrices.
@@ -247,15 +294,21 @@ struct LastFrame {
 pub struct Taa {
     /// Settings > Graphics > Anti-aliasing, by id (`MODES`).
     pub mode: String,
-    /// The rig's showcase pin `taa` ("off" or "temporal"); None = the setting.
+    /// The rig's showcase pin `taa` (an id of `MODES`); None = the setting.
     pub pin: Option<String>,
     /// Settings > Graphics > Sharpening, 0..1.
     pub sharpen: f32,
     /// Hashed alpha under Temporal (rung 1b, renderer/hashed_alpha.rs); the showcase `taa_hashed`
     /// "0" turns it off, the red twin (Temporal with the hair's two passes and the hard cuts).
     pub hashed: bool,
+    /// Edges only's two passes and pictures, while that is the mode.
+    pub edges: edges_only::EdgesOnly,
+    /// How large the world is drawn, under Temporal.
+    pub scale: render_scale::RenderScale,
     frame: u32,
     history: Option<[(wgpu::Texture, wgpu::TextureView); 2]>,
+    /// The exposure the history was written at.
+    history_exposure: Cell<f32>,
     cur: Cell<usize>,
     resolve_pso: Option<wgpu::ComputePipeline>,
     sharpen_pso: Option<(wgpu::RenderPipeline, wgpu::TextureFormat)>,
@@ -289,8 +342,11 @@ impl Default for Taa {
             pin: None,
             sharpen: DEFAULT_SHARPENING,
             hashed: true,
+            edges: Default::default(),
+            scale: Default::default(),
             frame: 0,
             history: None,
+            history_exposure: Cell::new(1.0),
             cur: Cell::new(0),
             resolve_pso: None,
             sharpen_pso: None,
@@ -333,21 +389,27 @@ impl Taa {
     }
 }
 
-/// The colour targets of a megashader PSO that draws into the scene: the scene colour, and the
-/// motion target. `writes_depth` decides the motion: an opaque or depth-writing PSO writes all of
+/// The colour targets of a megashader PSO that draws into the scene: the scene colour, the
+/// motion target, and each surface's word on its light for the near shade (near_shade.rs), which an opaque PSO writes
+/// and a blended one leaves as it is. `writes_depth` decides the motion: an opaque or depth-writing PSO writes all of
 /// it (REPLACE), a blended one writes only the responsive mask (z), as the larger of what is there
 /// and its own coverage. EVERY scene PSO takes its targets from here (`pipeline.rs` tests).
-pub fn scene_targets(scene_format: wgpu::TextureFormat, blend: wgpu::BlendState, writes_depth: bool) -> [Option<wgpu::ColorTargetState>; 2] {
+pub fn scene_targets(scene_format: wgpu::TextureFormat, blend: wgpu::BlendState, writes_depth: bool) -> [Option<wgpu::ColorTargetState>; 3] {
     let motion = if writes_depth {
         wgpu::ColorTargetState { format: MOTION_FORMAT, blend: None, write_mask: wgpu::ColorWrites::ALL }
     } else {
         let max = wgpu::BlendComponent { src_factor: wgpu::BlendFactor::One, dst_factor: wgpu::BlendFactor::One, operation: wgpu::BlendOperation::Max };
         wgpu::ColorTargetState { format: MOTION_FORMAT, blend: Some(wgpu::BlendState { color: max, alpha: max }), write_mask: wgpu::ColorWrites::BLUE }
     };
-    [Some(wgpu::ColorTargetState { format: scene_format, blend: Some(blend), write_mask: wgpu::ColorWrites::ALL }), Some(motion)]
+    let near = wgpu::ColorTargetState {
+        format: super::near_shade::SHARE_FORMAT,
+        blend: None,
+        write_mask: if writes_depth { wgpu::ColorWrites::ALL } else { wgpu::ColorWrites::empty() },
+    };
+    [Some(wgpu::ColorTargetState { format: scene_format, blend: Some(blend), write_mask: wgpu::ColorWrites::ALL }), Some(motion), Some(near)]
 }
 
-/// How a scene pass opens the motion target (`Renderer::motion_attachment`).
+/// How a scene pass opens the motion and near shade targets (`Renderer::motion_attachments`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MotionLoad {
     Clear,
@@ -355,20 +417,45 @@ pub enum MotionLoad {
     Load,
 }
 
-/// One motion target texture (the window's, or an off-screen view's scratch).
-pub(super) fn create_motion_texture(device: &wgpu::Device, width: u32, height: u32) -> (wgpu::Texture, wgpu::TextureView) {
-    let texture = device.create_texture(&wgpu::TextureDescriptor {
-        label: Some("TAA Motion Target"),
-        size: wgpu::Extent3d { width: width.max(1), height: height.max(1), depth_or_array_layers: 1 },
-        mip_level_count: 1,
-        sample_count: 1,
-        dimension: wgpu::TextureDimension::D2,
-        format: MOTION_FORMAT,
-        usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
-        view_formats: &[],
-    });
-    let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
-    (texture, view)
+/// What every scene pass writes beside its colour, at the size of the depth buffer it goes with (the window's, or an
+/// off-screen view's scratch): the motion target and the near shade's word on each surface's light. One value, so the
+/// two are always made, swapped and dropped together.
+#[derive(Clone)]
+pub(super) struct SceneBuffers {
+    pub motion: wgpu::Texture,
+    pub motion_view: wgpu::TextureView,
+    pub near: wgpu::Texture,
+    pub near_view: wgpu::TextureView,
+}
+
+impl SceneBuffers {
+    pub(super) fn new(device: &wgpu::Device, width: u32, height: u32) -> Self {
+        let make = |label: &str, format: wgpu::TextureFormat| {
+            let texture = device.create_texture(&wgpu::TextureDescriptor {
+                label: Some(label),
+                size: wgpu::Extent3d { width: width.max(1), height: height.max(1), depth_or_array_layers: 1 },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format,
+                usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
+                view_formats: &[],
+            });
+            let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
+            (texture, view)
+        };
+        let (motion, motion_view) = make("TAA Motion Target", MOTION_FORMAT);
+        let (near, near_view) = make("Near Shade Target", super::near_shade::SHARE_FORMAT);
+        Self { motion, motion_view, near, near_view }
+    }
+
+    pub(super) fn fits(&self, width: u32, height: u32) -> bool {
+        self.motion.width() == width && self.motion.height() == height
+    }
+
+    pub(super) fn bytes(&self) -> u64 {
+        crate::renderer::gpu_costs::texture_bytes(&self.motion) + crate::renderer::gpu_costs::texture_bytes(&self.near)
+    }
 }
 
 /// The params uniform (taa.wgsl `TaaParams`).
@@ -378,6 +465,8 @@ struct TaaParams {
     size: [f32; 4],
     ctl: [f32; 4],
     sky_reproj: [[f32; 4]; 4],
+    /// x = this frame's exposure over the one the history was written at (renderer/exposure.rs).
+    light: [f32; 4],
 }
 
 const SHADER: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/taa.wgsl"));
@@ -402,7 +491,7 @@ impl Renderer {
     /// Resolved frames since the last reset: a deterministic capture waits for [`SETTLE_FRAMES`].
     /// Always "settled" while TAA is off (nothing to wait for).
     pub fn taa_settled(&self) -> bool {
-        !self.taa_on() || self.taa.settled.get() >= SETTLE_FRAMES
+        !self.taa_on() || self.taa.settled.get() >= SETTLE_FRAMES * self.world_phases() / JITTER_PHASES
     }
 
     /// The celestial loop's placement of the body the player is locked to, this frame
@@ -423,7 +512,8 @@ impl Renderer {
     /// render space (the player on the ground, not aboard): it moves with the body frame too.
     pub fn taa_begin_frame(&mut self, camera: &Camera, home: Mat4) {
         let on = self.taa_on();
-        let size = (self.config.width.max(1), self.config.height.max(1));
+        let moves = on || self.camera_blur.wants_motion();
+        let size = self.world_size();
         let reuse = humanity_core::reuse::enabled();
         // The floating origin: last frame's render space from this frame's.
         let delta = match (self.taa.body_last, self.taa.body_now) {
@@ -447,7 +537,7 @@ impl Renderer {
         }) || body_changed;
         let kept = history_kept(
             reuse,
-            self.taa.last.is_some() && self.taa.history.is_some(),
+            self.taa.last.is_some() && (self.taa.history.is_some() || !on),
             self.taa.last.is_some_and(|l| l.size == size),
             self.taa.reset_asked,
             jumped,
@@ -457,19 +547,20 @@ impl Renderer {
             Some(l) if kept => (l.scene * scene_old_from_new, l.cel * cel_old_from_new),
             _ => (cur_scene, cur_cel),
         };
-        self.taa.book.borrow_mut().turn(kept && on);
+        self.taa.book.borrow_mut().turn(kept && moves);
         // The bodies' previous palette (renderer/skinning.rs): the middle tier's placement rows ride
         // the scene list's render space.
-        self.skin_upload_prev(scene_old_from_new.inverse(), kept && on);
+        self.skin_upload_prev(scene_old_from_new.inverse(), kept && moves);
         if !kept {
             self.taa.settled.set(0);
         }
         self.taa.frame = self.taa.frame.wrapping_add(1);
-        let j = if on { jitter_ndc(jitter_px(self.taa.frame), size.0, size.1) } else { Vec2::ZERO };
+        let j = if on { jitter_ndc(jitter_of(self.taa.frame, self.world_phases()), size.0, size.1) } else { Vec2::ZERO };
         let prev_clock = self.taa.clock_now.take().or(self.taa.clock_last);
         self.taa.clock_last = prev_clock;
         self.taa.now.set(FrameNow {
             live: on,
+            moves,
             jitter_ndc: [j.x, j.y],
             prev_scene,
             prev_cel,
@@ -481,18 +572,47 @@ impl Renderer {
             has_clock: prev_clock.is_some() && kept,
             hashed: on && self.taa.hashed && reuse,
             phase: self.taa.frame % JITTER_PHASES,
+            exposure: camera.exposure,
+            finer: 1.0 - size.1 as f32 / self.config.height.max(1) as f32,
         });
+        if jumped || self.taa.reset_asked {
+            self.eyes.cut();
+        }
         self.taa.motion_cleared.set(false);
         self.taa.last = Some(LastFrame { scene: cur_scene, cel: cur_cel, eye, size });
         self.taa.body_last = self.taa.body_now.take();
         self.taa.reset_asked = false;
-        self.taa.was_on = on;
+        self.taa.was_on = moves;
+        let edges = self.taa.mode_in_force() == edges_only::MODE;
+        self.taa.edges.prepare(&self.device, edges.then_some(size));
+        frame_costs::set_vram("vram.edges_only", self.taa.edges.vram_bytes());
         if on {
-            self.ensure_taa_resources(size);
+            self.ensure_taa_resources((self.config.width.max(1), self.config.height.max(1)));
         } else if self.taa.history.is_some() {
             // Off: give the history's memory back (Settings says what Off costs: nothing).
             self.taa.history = None;
         }
+    }
+
+    /// How far to one side the view being drawn is drawn, in NDC: this frame's jitter, or nothing. A pass that
+    /// shoots its own ray through a pixel and compares it with the depth there takes this off the pixel first
+    /// (cloud_composite.wgsl, pbr/95-emission-pass.wgsl): the depth is that of the ground this far to the side,
+    /// and at a planet's rim a third of a pixel is tens of kilometres (BUG-703).
+    pub(super) fn shift_ndc(&self) -> [f32; 2] {
+        let f = self.taa.now.get();
+        // A mirror's reflection is averaged with the glass it is seen on, so it takes a step of its own
+        // pixels. Another off-screen view is shown as it is drawn, and takes none.
+        let j = if !f.moves {
+            Vec2::ZERO
+        } else if self.mirror_view_active() {
+            let (w, h) = (self.depth_texture.width(), self.depth_texture.height());
+            if f.live { jitter_ndc(jitter_px(self.taa.frame), w, h) } else { Vec2::ZERO }
+        } else if self.offscreen_view_active() {
+            Vec2::ZERO
+        } else {
+            Vec2::from(f.jitter_ndc)
+        };
+        j.into()
     }
 
     /// Stamp this frame's jitter and previous matrices into a camera uniform about to be written
@@ -503,14 +623,28 @@ impl Renderer {
         u.prev_view_proj = u.view_proj;
         u.taa = [0.0, 0.0, 0.0, u.sun_color[3]];
         u.taa_hash = [0.0; 4];
-        if !f.live || self.offscreen_view_active() {
+        if !f.moves {
+            return;
+        }
+        let j = self.shift_ndc();
+        // The mirror's own step (`shift_ndc`) takes the hashed hair with it; nothing reads its motion.
+        // Another off-screen view takes neither.
+        if self.mirror_view_active() {
+            if !f.live {
+                return;
+            }
+            u.taa = [j[0], j[1], 2.0, u.sun_color[3]];
+            u.taa_hash = [f.phase as f32, if f.hashed { 1.0 } else { 0.0 }, 0.0, 0.0];
+            return;
+        }
+        if self.offscreen_view_active() {
             return;
         }
         u.prev_view_proj = if celestial { f.prev_cel } else { f.prev_scene }.to_cols_array_2d();
-        u.taa = [f.jitter_ndc[0], f.jitter_ndc[1], 1.0, u.sun_color[3]];
+        u.taa = [j[0], j[1], if f.live { 2.0 } else { 1.0 }, u.sun_color[3]];
         // Hashed alpha (rung 1b): the phase picks the threshold's stratum; the flag is the same one
         // `hashed_skips` reads, so the hair's core draws the fringe exactly when its pass is left out.
-        u.taa_hash = [f.phase as f32, if f.hashed { 1.0 } else { 0.0 }, 0.0, 0.0];
+        u.taa_hash = [f.phase as f32, if f.hashed { 1.0 } else { 0.0 }, f.finer, 0.0];
     }
 
     /// The celestial pass's colour uniform (`render_celestial_onto`): the celestial camera with this
@@ -535,7 +669,7 @@ impl Renderer {
         }
         self.taa.clock_now.set(Some(clock));
         let f = self.taa.now.get();
-        if f.live && f.has_clock { f.prev_clock } else { clock }
+        if f.moves && f.has_clock { f.prev_clock } else { clock }
     }
 
     /// The previous model matrix for one object about to be uploaded (`upload_object_uniforms`):
@@ -544,7 +678,7 @@ impl Renderer {
     pub(super) fn taa_prev_model(&self, mesh: usize, model: Mat4, list: Option<bool>) -> Mat4 {
         let f = self.taa.now.get();
         match list {
-            Some(celestial) if f.live && !self.offscreen_view_active() => {
+            Some(celestial) if f.moves && !self.offscreen_view_active() => {
                 let nfo = if celestial { f.cel_new_from_old } else { f.scene_new_from_old };
                 self.taa.book.borrow_mut().prev_model(mesh, model, nfo)
             }
@@ -552,11 +686,11 @@ impl Renderer {
         }
     }
 
-    /// The motion attachment a scene pass adds beside its colour. `Clear` (the celestial opaque
-    /// pass, the first of every view) clears it to the sky sentinel; `ClearIfFirst` (the scene
-    /// opaque pass) clears it only when no pass did yet this view (a frame with no celestial
-    /// pass); `Load` keeps what is there.
-    pub(super) fn motion_attachment(&self, how: MotionLoad) -> Option<wgpu::RenderPassColorAttachment<'_>> {
+    /// The motion and near shade attachments a scene pass adds beside its colour, in that order. `Clear` (the
+    /// celestial opaque pass, the first of every view) clears them to the sky sentinel and to nothing;
+    /// `ClearIfFirst` (the scene opaque pass) clears them only when no pass did yet this view (a frame with no
+    /// celestial pass); `Load` keeps what is there.
+    pub(super) fn motion_attachments(&self, how: MotionLoad) -> [Option<wgpu::RenderPassColorAttachment<'_>>; 2] {
         let clear = match how {
             MotionLoad::Clear => {
                 self.taa.motion_cleared.set(true);
@@ -565,13 +699,15 @@ impl Renderer {
             MotionLoad::ClearIfFirst => !self.taa.motion_cleared.replace(true),
             MotionLoad::Load => false,
         };
-        Some(wgpu::RenderPassColorAttachment {
-            view: &self.motion_view, depth_slice: None,
-            resolve_target: None,
-            ops: wgpu::Operations {
-                load: if clear { wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT) } else { wgpu::LoadOp::Load },
-                store: wgpu::StoreOp::Store,
-            },
+        [&self.beside.motion_view, &self.beside.near_view].map(|view| {
+            Some(wgpu::RenderPassColorAttachment {
+                view, depth_slice: None,
+                resolve_target: None,
+                ops: wgpu::Operations {
+                    load: if clear { wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT) } else { wgpu::LoadOp::Load },
+                    store: wgpu::StoreOp::Store,
+                },
+            })
         })
     }
 
@@ -641,7 +777,8 @@ impl Renderer {
                 fragment: Some(wgpu::FragmentState {
                     module: &module,
                     entry_point: Some("fs_sharpen"),
-                    targets: &[Some(wgpu::ColorTargetState { format: fmt, blend: None, write_mask: wgpu::ColorWrites::ALL })],
+                    // The scene's alpha stays what the world's passes wrote (exposure_meter.wgsl reads it).
+                    targets: &[Some(wgpu::ColorTargetState { format: fmt, blend: None, write_mask: wgpu::ColorWrites::COLOR })],
                     compilation_options: Default::default(),
                 }),
                 primitive: wgpu::PrimitiveState::default(),
@@ -656,13 +793,19 @@ impl Renderer {
 
     /// THE RESOLVE: blend this frame into the history and write the sharpened result back into
     /// the scene target. Call after the transparent pass and before the overlay, the lines and
-    /// the particles. Ends the frame's jitter: every pass after it draws unjittered.
-    pub fn taa_resolve(&self) {
+    /// the particles. Ends the frame's jitter: every pass after it draws unjittered. With a smaller world
+    /// the scene's view is another one afterwards: ask `scene_view` again.
+    pub fn taa_resolve(&mut self) {
         let f = self.taa.now.get();
         let mut ended = f;
-        ended.live = false;
+        (ended.live, ended.moves) = (false, false);
         self.taa.now.set(ended);
+        if self.world_is_smaller() {
+            self.upscale(&f);
+            return;
+        }
         if !f.live {
+            self.smooth_edges();
             return;
         }
         let (Some(history), Some(resolve), Some((sharpen, _)), Some(params), Some(sampler)) = (
@@ -684,6 +827,7 @@ impl Renderer {
             size: [w as f32, h as f32, 1.0 / w as f32, 1.0 / h as f32],
             ctl: [if f.reset { 1.0 } else { 0.0 }, self.taa.sharpen.clamp(0.0, 1.0), dev_view() as f32, BLEND_FLOOR],
             sky_reproj: sky.to_cols_array_2d(),
+            light: [f.exposure / self.taa.history_exposure.replace(f.exposure), 0.0, 0.0, 0.0],
         };
         self.queue.write_buffer(params, 0, bytemuck::bytes_of(&p));
         // Bind groups are made per frame (a few microseconds): nothing here can go stale when the
@@ -693,7 +837,7 @@ impl Renderer {
             layout: &resolve.get_bind_group_layout(0),
             entries: &[
                 wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(self.scene.view()) },
-                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&self.motion_view) },
+                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&self.beside.motion_view) },
                 wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::TextureView(&self.depth_view) },
                 wgpu::BindGroupEntry { binding: 3, resource: wgpu::BindingResource::TextureView(&history[read].1) },
                 wgpu::BindGroupEntry { binding: 4, resource: wgpu::BindingResource::TextureView(&history[write].1) },
@@ -705,7 +849,7 @@ impl Renderer {
             label: Some("TAA Sharpen BG"),
             layout: &sharpen.get_bind_group_layout(0),
             entries: &[
-                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&self.motion_view) },
+                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&self.beside.motion_view) },
                 wgpu::BindGroupEntry { binding: 6, resource: params.as_entire_binding() },
                 wgpu::BindGroupEntry { binding: 7, resource: wgpu::BindingResource::TextureView(&history[write].1) },
             ],
@@ -821,13 +965,37 @@ mod tests {
         book.turn(true);
         let b = Mat4::from_translation(then + Vec3::X);
         assert_eq!(book.prev_model(7, b, Mat4::IDENTITY), a, "a mesh drawn once remembers where it was");
-        // A mesh drawn twice last frame has no identity: taken as still.
-        let _ = book.prev_model(9, a, Mat4::IDENTITY);
-        let _ = book.prev_model(9, b, Mat4::IDENTITY);
-        book.turn(true);
-        assert_eq!(book.prev_model(9, b, Mat4::IDENTITY), b);
         // Behind the camera last frame: leaves the screen, so the history is rejected.
         assert!(motion_uv(Vec4::new(0.0, 0.0, 0.5, 1.0), Vec4::new(0.0, 0.0, 0.5, -1.0)).x >= 1.0);
+    }
+
+    /// Three doors of one shape: the one that opens is known by where it stood, whichever of the others is
+    /// drawn beside it, and one that was not there last frame is taken as still.
+    #[test]
+    fn things_of_one_shape_each_keep_their_own_movement() {
+        let at = |x: f32, turned: f32| Mat4::from_rotation_translation(glam::Quat::from_rotation_y(turned), Vec3::new(x, 1.0, 0.0));
+        let frame = |book: &mut MotionBook, doors: &[Mat4]| -> Vec<Mat4> {
+            book.turn(true);
+            doors.iter().map(|m| book.prev_model(9, *m, Mat4::IDENTITY)).collect()
+        };
+        let mut book = MotionBook::default();
+        let shut = [at(0.0, 0.0), at(4.0, 0.0), at(8.0, 0.0)];
+        assert_eq!(frame(&mut book, &shut), shut, "nothing is known of a thing never drawn: still");
+        // The middle one starts to open: its leaf turns and slides a little.
+        let ajar = at(4.05, 0.1);
+        assert_eq!(frame(&mut book, &[shut[0], ajar, shut[2]]), shut, "the opening door remembers where it was");
+        // It turns on the spot.
+        let wider = at(4.05, 0.2);
+        assert_eq!(frame(&mut book, &[shut[0], wider, shut[2]]), [shut[0], ajar, shut[2]]);
+        // The first goes out of view and another comes in before the last.
+        let (more, new) = (at(4.1, 0.3), at(6.0, 0.0));
+        assert_eq!(frame(&mut book, &[more, new, shut[2]]), [wider, new, shut[2]], "each is known by where it stood");
+        // A herd on the move, its first animal gone.
+        let cow = |i: usize, step: f32| at(i as f32 * 2.0 + step, 0.0);
+        let herd: Vec<Mat4> = (0..300).map(|i| cow(i, 0.0)).collect();
+        let _ = frame(&mut book, &herd);
+        let moved: Vec<Mat4> = (1..300).map(|i| cow(i, 0.2)).collect();
+        assert_eq!(frame(&mut book, &moved), herd[1..], "every animal of a herd keeps its own");
     }
 
     /// With the reuse switch off the history is thrown away EVERY frame, whatever else holds, and
@@ -886,5 +1054,101 @@ mod tests {
         let flat: String = body.split_whitespace().collect();
         assert!(flat.contains("(cur-prev)*vec2<f32>(0.5,-0.5)"), "the shader's motion must be (now - then) * (0.5, -0.5): {body}");
         assert!(flat.contains("<=1.0e-6"), "and reject a point behind the camera: {body}");
+    }
+
+    /// FAINT SPECKS ARE LEFT, EDGES AND PRINT ARE SHARPENED (2026-12-23), by the real pass on the graphics card.
+    /// Every other pixel a few hundredths off is what is left of a look that was averaged; made 2.6 times as strong
+    /// it drew a weave on every wall in the shade.
+    #[cfg(feature = "native")]
+    #[test]
+    fn faint_specks_are_left_and_edges_are_sharpened() {
+        use super::super::{atmo_luts::f32_to_f16_bits as half, test_gpu};
+        use wgpu::util::DeviceExt;
+        let Some(gpu) = test_gpu::open(test_gpu::Ask::new("sharpening test")) else {
+            println!("no GPU adapter; skipping the sharpening test");
+            return;
+        };
+        let (device, queue) = (&gpu.device, &gpu.queue);
+        // Specks of 3 in 100 on the left, a step from 0.2 to 0.5 on the right.
+        const SIZE: (u32, u32) = (32, 16);
+        const OUT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba32Float;
+        let light = |x: u32, y: u32| match x {
+            0..16 => 0.4 * (1.0 + if (x + y) % 2 == 0 { 0.015 } else { -0.015 }),
+            16..24 => 0.2,
+            _ => 0.5,
+        };
+        let bytes: Vec<u8> = (0..SIZE.0 * SIZE.1).flat_map(|i| [light(i % SIZE.0, i / SIZE.0); 4]).flat_map(|v: f32| half(v).to_le_bytes()).collect();
+        let size = wgpu::Extent3d { width: SIZE.0, height: SIZE.1, depth_or_array_layers: 1 };
+        let of = |format: wgpu::TextureFormat, usage: wgpu::TextureUsages| wgpu::TextureDescriptor {
+            label: Some("sharpening test"),
+            size,
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format,
+            usage,
+            view_formats: &[],
+        };
+        let seen = device.create_texture_with_data(queue, &of(HISTORY_FORMAT, wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST), Default::default(), &bytes);
+        let out = device.create_texture(&of(OUT, wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC));
+        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: None, source: wgpu::ShaderSource::Wgsl(shader_source().into()) });
+        let pso = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: None,
+            layout: None,
+            vertex: wgpu::VertexState { module: &module, entry_point: Some("vs_full"), buffers: &[], compilation_options: Default::default() },
+            fragment: Some(wgpu::FragmentState { module: &module, entry_point: Some("fs_sharpen"), targets: &[Some(OUT.into())], compilation_options: Default::default() }),
+            primitive: Default::default(),
+            depth_stencil: None,
+            multisample: Default::default(),
+            multiview_mask: None,
+            cache: None,
+        });
+        let params = TaaParams {
+            size: [SIZE.0 as f32, SIZE.1 as f32, 1.0 / SIZE.0 as f32, 1.0 / SIZE.1 as f32],
+            ctl: [0.0, 1.0, 0.0, 0.0],
+            sky_reproj: Mat4::IDENTITY.to_cols_array_2d(),
+            light: [1.0, 0.0, 0.0, 0.0],
+        };
+        let params = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: None, contents: bytemuck::bytes_of(&params), usage: wgpu::BufferUsages::UNIFORM });
+        let (seen, target) = (seen.create_view(&Default::default()), out.create_view(&Default::default()));
+        let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: None,
+            layout: &pso.get_bind_group_layout(0),
+            entries: &[
+                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&seen) },
+                wgpu::BindGroupEntry { binding: 6, resource: params.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 7, resource: wgpu::BindingResource::TextureView(&seen) },
+            ],
+        });
+        let read = device.create_buffer(&wgpu::BufferDescriptor { label: None, size: u64::from(512 * SIZE.1), usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ, mapped_at_creation: false });
+        let mut encoder = device.create_command_encoder(&Default::default());
+        {
+            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: None,
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: &target, depth_slice: None, resolve_target: None, ops: Default::default() })],
+                depth_stencil_attachment: None,
+                timestamp_writes: None,
+                occlusion_query_set: None,
+                multiview_mask: None,
+            });
+            pass.set_pipeline(&pso);
+            pass.set_bind_group(0, &group, &[]);
+            pass.draw(0..3, 0..1);
+        }
+        let layout = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(512), rows_per_image: None };
+        encoder.copy_texture_to_buffer(out.as_image_copy(), wgpu::TexelCopyBufferInfo { buffer: &read, layout }, size);
+        queue.submit([encoder.finish()]);
+        read.slice(..).map_async(wgpu::MapMode::Read, |r| r.expect("the picture maps"));
+        device.poll(wgpu::PollType::wait_indefinitely()).expect("the card finishes");
+        let got = read.slice(..).get_mapped_range().expect("mapped");
+        // Back to the values the pass was given: light over (0.25 + light).
+        let at = |x: usize| {
+            let light = f32::from_le_bytes(got[8 * 512 + x * 16..][..4].try_into().expect("four bytes"));
+            light / (0.25 + light)
+        };
+        let specks = (at(8) - at(9)).abs() / (light(8, 8) - light(9, 8)).abs();
+        assert!((specks - 1.0).abs() < 0.1, "specks come out {specks} times as strong");
+        let (dark, bright) = (at(23), at(24));
+        assert!(dark < 0.19 && bright > 0.51, "a step from 0.2 to 0.5 comes out {dark} to {bright}");
     }
 }

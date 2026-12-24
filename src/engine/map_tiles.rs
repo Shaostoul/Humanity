@@ -336,7 +336,8 @@ fn bake_one(state: &mut EngineState, level: &ShipLevel) {
         view_formats: &[],
     });
     let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
-    let cam = tile_camera(&key, level, &me);
+    let mut cam = tile_camera(&key, level, &me);
+    gpu.renderer.expose_rooms(&mut cam);
     let (opaque, transparent) = tile_lists(state);
     let none: [RenderObject; 0] = [];
     let lines: [crate::renderer::line::LineVertex; 0] = [];

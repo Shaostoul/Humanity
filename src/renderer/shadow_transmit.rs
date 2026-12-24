@@ -88,7 +88,7 @@ impl Partial {
 /// other see-through type (water, holograms, the sky's shells) is None.
 pub fn partial_of(material_type: f32, base_color: [f32; 4], params2: [f32; 4], emissive: f32) -> Option<Partial> {
     let a = base_color[3];
-    if emissive > 0.05 || a >= 0.999 || a <= 0.0 {
+    if emissive != 0.0 || a >= 0.999 || a <= 0.0 {
         return None;
     }
     let hue = {

@@ -48,13 +48,11 @@ use super::camera::CameraUniforms;
 /// 25M-star ultra catalog that is ~700 MB of vertex buffer. Packed it is
 /// ~300 MB. Layout:
 ///
-///   0..8   i16 x4  unit direction, snorm16-quantized (w is ZERO PADDING:
-///          wgpu has `Snorm16x4` but no `Snorm16x3`, and a 6-byte attribute
-///          would misalign the next attribute anyway, so the pad byte pair
-///          buys alignment and a real vertex format at once).
-///   8..12  u8 x4   linear RGB color + sqrt(brightness) in the alpha slot
-///          (gamma-2 encoded — see [`pack_rgba`] for why linear u8 would
-///          visibly band the faint stars that dominate the big catalogs).
+///   0..8   i16 x4  unit direction, snorm16-quantized (w says what it is: 0 a
+///          star, 1 the end of a constellation's line; wgpu has `Snorm16x4`
+///          but no `Snorm16x3`, so the slot is there anyway).
+///   8..12  u8 x4   linear RGB color + the logarithm of the light in the alpha
+///          slot (see [`pack_rgba`]).
 ///
 /// Quantization error math (documented so nobody re-derives it):
 ///   - Direction: snorm16 decode is `max(i/32767, -1)`, so round-to-nearest
@@ -66,15 +64,13 @@ use super::camera::CameraUniforms;
 ///     `packed_star_vertex_layout_and_direction_quantization`). One screen
 ///     pixel at 1080p with a 70 degree FOV spans ~0.036 degrees, so even the
 ///     loose bound is 6x below a pixel; the real error is ~24x below.
-///   - Brightness: encoded as sqrt(b) in u8, decoded as a*a in the vertex
-///     shader. That keeps the worst-case DISPLAY-space step at ~1 8-bit sRGB
-///     quantum across the whole range (see pack_rgba).
+///   - Light: a step is a sixteenth of a magnitude, 6% (see pack_rgba).
 #[repr(C)]
 #[derive(Copy, Clone, Debug, Pod, Zeroable)]
 struct StarVertex {
-    /// Unit direction on the celestial sphere, snorm16-quantized; [3] = 0 pad.
+    /// Unit direction on the celestial sphere, snorm16-quantized; [3] = 1 for a line.
     direction: [i16; 4],
-    /// Linear RGB (unorm8) + sqrt(brightness) (gamma-2 unorm8) in [3].
+    /// Linear RGB (unorm8) + the logarithm of the light in [3].
     color_brightness: [u8; 4],
 }
 
@@ -91,28 +87,52 @@ fn unorm8(v: f32) -> u8 {
     (v.clamp(0.0, 1.0) * 255.0).round() as u8
 }
 
+/// The logarithm (base ten) of the least light a vertex holds, a star of magnitude 14, and how much further
+/// the most goes: magnitude -2, past Sirius. Light 1 is a star of magnitude 6.5. Twins of the shader's.
+const FLUX_LEAST: f32 = -3.0;
+const FLUX_SPAN: f32 = 6.4;
+
+/// What a star of magnitude 6.5 gives, in lux over the air: a magnitude 0 star gives 2.54 millionths
+/// (Allen's Astrophysical Quantities, visual band), and five magnitudes are a factor of a hundred.
+const FAINTEST_LUX: f32 = 6.38e-9;
+
+/// The light a pixel holds of a magnitude 6.5 star, in the picture's own units, seen by an eye open as far as
+/// `exposure`: a star is a point, so all its light falls in one pixel, the brighter the smaller the pixel
+/// (`fov_degrees` from top to bottom over `lines` pixels). `air` is the share of a planet's air overhead: out of
+/// it nothing is near a star's own light, and stars show as they were chosen to ([`IN_SPACE`] holds none back).
+/// Between the two it goes by even steps to an eye, so no star pops on the way up.
+pub(crate) fn star_light(fov_degrees: f32, lines: u32, exposure: f32, air: f32) -> f32 {
+    let side = 2.0 * (fov_degrees.to_radians() * 0.5).tan() / lines.max(1) as f32;
+    let real = FAINTEST_LUX / (side * side) / super::light::LUX_PER_UNIT * exposure;
+    real.max(f32::MIN_POSITIVE).powf(air) * IN_SPACE.powf(1.0 - air)
+}
+
+/// More light than any star is drawn with.
+const IN_SPACE: f32 = 100.0;
+
 /// Pack an rgba color into the vertex's u8x4 slot. RGB stays LINEAR unorm8
-/// (channels sit in ~[0.1, 1.0] where a 1/255 step is invisible), but the
-/// alpha/brightness channel is stored as sqrt(brightness) and decoded as
-/// `a*a` in the shader (gamma-2). WHY: the big catalogs are dominated by
-/// mag 10-14 stars whose linear brightness is 0.001..0.04; through the sRGB
-/// framebuffer curve a LINEAR u8 would crush all of them into ~4 visible
-/// levels (the first linear step 1/255 alone spans ~13 display steps near
-/// black). sqrt encoding equalizes: the display-space error stays at or
-/// below ~1 8-bit display quantum across the entire brightness range
-/// (locked by `packed_brightness_gamma2_encoding_bounds`).
+/// (channels sit in ~[0.1, 1.0] where a 1/255 step is invisible); the light is
+/// kept as its logarithm, because the stars of one catalogue lie a factor of
+/// two million apart and each step of a magnitude counts the same to an eye.
 #[inline]
 fn pack_rgba(rgba: [f32; 4]) -> [u8; 4] {
     [
         unorm8(rgba[0]),
         unorm8(rgba[1]),
         unorm8(rgba[2]),
-        unorm8(rgba[3].clamp(0.0, 1.0).sqrt()),
+        unorm8((rgba[3].log10() - FLUX_LEAST) / FLUX_SPAN),
     ]
 }
 
 impl StarVertex {
-    /// Pack a unit direction + rgba (a = brightness) into the 12-byte form.
+    /// The end of a constellation's line: a star's vertex that says so.
+    fn line(direction: [f32; 3], rgba: [f32; 4]) -> Self {
+        let mut v = Self::pack(direction, rgba);
+        v.direction[3] = i16::MAX;
+        v
+    }
+
+    /// Pack a unit direction + rgba (a = the light, 1 = magnitude 6.5) into the 12-byte form.
     /// The direction is quantized; the shader renormalizes (error math on
     /// the struct doc above).
     #[inline]
@@ -122,7 +142,7 @@ impl StarVertex {
                 snorm16(direction[0]),
                 snorm16(direction[1]),
                 snorm16(direction[2]),
-                0, // pad: Snorm16x3 does not exist as a wgpu vertex format
+                0, // a star
             ],
             color_brightness: pack_rgba(rgba),
         }
@@ -399,7 +419,7 @@ impl StarRenderer {
                         },
                         alpha: wgpu::BlendComponent::OVER,
                     }),
-                    write_mask: wgpu::ColorWrites::ALL,
+                    write_mask: wgpu::ColorWrites::COLOR,
                 })],
                 compilation_options: Default::default(),
             }),
@@ -466,7 +486,7 @@ impl StarRenderer {
                                 },
                                 alpha: wgpu::BlendComponent::OVER,
                             }),
-                            write_mask: wgpu::ColorWrites::ALL,
+                            write_mask: wgpu::ColorWrites::COLOR,
                         })],
                         compilation_options: Default::default(),
                     }),
@@ -596,7 +616,7 @@ impl StarRenderer {
                             },
                             alpha: wgpu::BlendComponent::OVER,
                         }),
-                        write_mask: wgpu::ColorWrites::ALL,
+                        write_mask: wgpu::ColorWrites::COLOR,
                     })],
                     compilation_options: Default::default(),
                 }),
@@ -715,13 +735,15 @@ impl StarRenderer {
     ///
     /// `fades` is what twilight leaves of each layer
     /// (`sky_frame::twilight_fades`); it rides in the uniform's otherwise
-    /// unused `sun_color` slot, which every sky shader reads.
+    /// unused `sun_color` slot, which every sky shader reads. `lines` is the
+    /// picture's height in pixels (`star_light`, in `true_sun.x`).
     pub fn update_camera(
         &self,
         queue: &impl super::hand_in::TakesWork,
         camera: &super::camera::Camera,
         sky_rot: glam::Quat,
         fades: super::sky_frame::SkyFades,
+        lines: u32,
     ) {
         // Build the sky rotation DIRECTLY from the camera's forward/up (which
         // come from yaw/pitch and do NOT depend on position), NOT by extracting
@@ -759,10 +781,10 @@ impl StarRenderer {
             light_cone_inner: [[0.0; 4]; 8],
             light_count: [0.0; 4],
             sun_direction: [0.0; 4],
-            // The sky's fade slot: x = points and figures, y = halos, w = glow.
+            // The sky's fade slot: x = the figures, y = halos, w = glow.
             sun_color: fades.as_uniform(),
-            fill_direction: [0.0; 4],
-            fill_color: [0.0; 4],
+            true_sun: [star_light(camera.fov_degrees, lines, camera.exposure, fades.air), 0.0, 0.0, 0.0],
+            moonlight: [0.0; 4],
             ocean_event: [[0.0; 4]; 14],
             prev_view_proj: star_vp.to_cols_array_2d(),
             taa: [0.0; 4],
@@ -770,6 +792,8 @@ impl StarRenderer {
             ring_light: [[0.0; 4]; 2],
             lamp_reach: [[0.0; 4]; 2],
             ring_shade: [[0.0; 4]; 3],
+            exposure: super::camera::exposure_row(camera.exposure, camera.sunlit),
+            cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], sea: [[0.0; 4]; 2], waves: [[0.0; 4]; 8], ring_key: [[0.0; 4]; 2],
         };
         queue.write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&uniforms));
     }
@@ -1137,7 +1161,7 @@ fn build_glow_layer(
                     },
                     alpha: wgpu::BlendComponent::OVER,
                 }),
-                write_mask: wgpu::ColorWrites::ALL,
+                write_mask: wgpu::ColorWrites::COLOR,
             })],
             compilation_options: Default::default(),
         }),
@@ -1950,12 +1974,8 @@ impl StarCatalog {
         // through 512 MB of realloc churn.
         let mut vertices = Vec::with_capacity(self.stars.len());
         for s in &self.stars {
-            let brightness =
-                10.0_f64.powf((6.5 - s.mag as f64) / 2.5).clamp(0.0, 1.0) as f32;
-            // Skip extremely dim stars (saves GPU). Note the u8 brightness
-            // encoding cannot silently zero a survivor: sqrt(0.001) already
-            // quantizes to 8/255, and a star would need brightness below
-            // (0.5/255)^2 = 3.8e-6 to round to zero -- far under this cutoff.
+            let brightness = 10.0_f64.powf((6.5 - s.mag as f64) / 2.5) as f32;
+            // Skip extremely dim stars (saves GPU).
             if brightness < 0.001 {
                 continue;
             }
@@ -2132,8 +2152,8 @@ fn resolve_constellation_segments(
             resolved += 1;
             // Line endpoints ride the same packed vertex as the stars; the
             // 0.0015 degree direction quantization is invisible on a line.
-            out.push(StarVertex::pack(da, rgba));
-            out.push(StarVertex::pack(db, rgba));
+            out.push(StarVertex::line(da, rgba));
+            out.push(StarVertex::line(db, rgba));
         }
     }
     log::info!(
@@ -2662,7 +2682,7 @@ id,proper,mag,ci,x,y,z,bayer,con
             let th = golden * i as f64;
             let dir = [(r * th.cos()) as f32, (r * th.sin()) as f32, z as f32];
             let v = StarVertex::pack(dir, [1.0, 1.0, 1.0, 1.0]);
-            assert_eq!(v.direction[3], 0, "pad word must be zero");
+            assert_eq!(v.direction[3], 0, "a star is no line");
             let err = angle_deg(unpack_dir(&v), dir);
             if err > worst {
                 worst = err;
@@ -2672,32 +2692,50 @@ id,proper,mag,ci,x,y,z,bayer,con
         assert!(worst < 0.006, "DOCUMENTED quantization bound blown: {worst} deg");
     }
 
-    /// The gamma-2 brightness encoding must round-trip within its analytic
-    /// bound and stay monotonic. Bound: with s = sqrt(b) stored to the
-    /// nearest 1/255, ds <= 0.5/255, so db = (s+ds)^2 - s^2 <=
-    /// 2*sqrt(b)*ds + ds^2. This is what keeps a mag-13.9 star (b ~ 0.0011,
-    /// the ultra catalog's faint edge) at ~1e-4 absolute error instead of
-    /// the ~2e-3 a linear u8 would inflict.
+    /// The light a vertex holds comes back as it went in, to a thirty-second of a magnitude, from Sirius down to
+    /// the faintest star of the largest catalogue, and the shader reads it the same way.
+    ///
+    /// Red check, run 2026-12-23 with the light held to 1 as before: "magnitude -1.46 came back as 6.47".
     #[test]
-    fn packed_brightness_gamma2_encoding_bounds() {
-        let ds = 0.5 / 255.0_f64;
-        let mut prev_q = 0u8;
-        for i in 0..=1000 {
-            let b = i as f64 / 1000.0;
-            let v = StarVertex::pack([0.0, 0.0, 1.0], [1.0, 1.0, 1.0, b as f32]);
-            let q = v.color_brightness[3];
-            assert!(q >= prev_q, "encoding must be monotonic at b={b}");
-            prev_q = q;
-            let decoded = (q as f64 / 255.0) * (q as f64 / 255.0); // shader: a*a
-            let bound = 2.0 * b.sqrt() * ds + ds * ds + 1e-9;
-            assert!(
-                (decoded - b).abs() <= bound,
-                "brightness {b}: decoded {decoded}, bound {bound}"
-            );
+    fn a_vertex_keeps_a_stars_magnitude() {
+        for (name, value) in [("FLUX_LEAST", FLUX_LEAST), ("FLUX_SPAN", FLUX_SPAN)] {
+            assert!(FALLBACK_STAR_SHADER.contains(&format!("const {name}: f32 = {value:?};")), "the shader's {name}");
         }
-        // The skybox cutoff survivor: brightness 0.001 must not encode to 0.
-        let v = StarVertex::pack([0.0, 0.0, 1.0], [1.0, 1.0, 1.0, 0.001]);
-        assert!(v.color_brightness[3] > 0, "faintest kept star quantized to invisible");
+        for tenth in -14..140 {
+            let mag = tenth as f32 / 10.0 - 0.06;
+            let v = StarVertex::pack([0.0, 0.0, 1.0], [1.0, 1.0, 1.0, 10.0f32.powf((6.5 - mag) / 2.5)]);
+            let back = 6.5 - 2.5 * (FLUX_LEAST + FLUX_SPAN * v.color_brightness[3] as f32 / 255.0);
+            assert!((back - mag).abs() < 0.033, "magnitude {mag:.2} came back as {back:.2}");
+        }
+    }
+
+    /// Which stars an eye sees is a matter of their light against the sky's: on a moonless night down to the
+    /// sixth magnitude, under a full Moon to the fourth, at dusk the brightest alone, by day none, and beside a
+    /// lit street few. Skies in nits: 0.0002 with no Moon, 0.02 under a full one, 1 with the Sun 6 degrees down,
+    /// 5,000 at noon. A star shows when its pixel is a third brighter than the sky.
+    ///
+    /// Red check, run 2026-12-23 with `star_light` leaving the exposure out: "a street's lamps".
+    #[test]
+    fn the_sky_hides_the_stars_an_eye_loses() {
+        const LUX: f32 = crate::renderer::light::LUX_PER_UNIT;
+        let faintest = |sky_nits: f32| {
+            let star = star_light(75.0, 1440, 1.0, 1.0) * LUX;
+            6.5 + 2.5 * (star / (sky_nits / 3.0)).log10()
+        };
+        for (sky, low, high) in [(0.0002, 6.5, 12.0), (0.02, 4.0, 6.5), (1.0, 0.5, 3.0), (5_000.0, -12.0, -5.0)] {
+            assert!((low..high).contains(&faintest(sky)), "under {sky} nits the faintest seen is {}", faintest(sky));
+        }
+        // How bright the third magnitude is shown on a dark night and beside a lit street: the eye is used to the lamps.
+        let shown = |nits_used_to: f32| star_light(75.0, 1440, LUX / nits_used_to * 0.03, 1.0) * 25.0;
+        assert!(shown(0.0005) > 1.0 && shown(3.0) < 0.01, "a street's lamps: {} and {}", shown(0.0005), shown(3.0));
+        // The same star over fewer lines falls on larger pixels, and out of the air nothing holds it back.
+        assert!((star_light(75.0, 1440, 1.0, 1.0) / star_light(75.0, 720, 1.0, 1.0) - 4.0).abs() < 1.0e-3);
+        assert!((star_light(75.0, 1440, 1.0e-4, 0.0) - IN_SPACE).abs() < 1.0e-3, "in space");
+        // On the way up by day: a tenth of the air less is never more than a few magnitudes at once.
+        for tenth in 0..10 {
+            let [less, more] = [0.1, 0.0].map(|d| star_light(75.0, 1440, 1.0, tenth as f32 / 10.0 + d));
+            assert!(more > less && more / less < 12.0, "{tenth} tenths of the air: {less} to {more}");
+        }
     }
 
     /// The Gaia fixture (3 known stars, written by
@@ -2764,17 +2802,11 @@ id,proper,mag,ci,x,y,z,bayer,con
                 angle_deg(unpack_dir(v), want) < 0.006,
                 "star {i}: packed direction outside the documented bound"
             );
-            // Brightness through the full pipeline: file mag quantization,
-            // the policy curve, then the gamma-2 u8 -- against the analytic
-            // brightness with both error terms allowed for.
-            let want_b = 10.0_f64.powf((6.5 - mag) / 2.5).clamp(0.0, 1.0);
-            let a = v.color_brightness[3] as f64 / 255.0;
-            let bound = 2.0 * want_b.sqrt() * (0.5 / 255.0) + 1e-4; // pack step + mag quantization slack
-            assert!(
-                (a * a - want_b).abs() <= bound,
-                "star {i}: decoded brightness {} vs {want_b}",
-                a * a
-            );
+            // Its light through the full pipeline: file mag quantization,
+            // then the logarithm in a byte.
+            let a = v.color_brightness[3] as f32 / 255.0;
+            let back = 6.5 - 2.5 * (FLUX_LEAST + FLUX_SPAN * a);
+            assert!((back - *mag as f32).abs() < 0.034, "star {i}: magnitude {back} vs {mag}");
         }
     }
 

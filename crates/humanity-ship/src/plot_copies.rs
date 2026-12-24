@@ -295,7 +295,7 @@ pub fn fence_pieces(body: &HomeStructure, shape: &FenceShape) -> Vec<Piece> {
 }
 
 /// `piece` lit by the home's own `lamps` (rung 3d): each corner of a solid face takes what they send it past
-/// `walls`, red and blue, in its texture coordinates, which a plain colour has no use for. The shader
+/// `walls`, red and blue in nits, in its texture coordinates, which a plain colour has no use for. The shader
 /// makes the green of the two, as every lamp here is some white (`LAMP_GREEN`,
 /// assets/shaders/pbr/90-fragment-main.wgsl). By night a far home's rooms then show lit through its
 /// windows and its glass.
@@ -580,7 +580,7 @@ mod tests {
         let sheet = crate::plot_bake::Sheet { vertices: &piece.vertices, indices: &piece.indices, paint: crate::plot_bake::Paint::Flat { rgb: [0.5; 3], rough: 0.9 }, at: Vec3::ZERO };
         let walls = Walls::of(&[sheet], ground, 512);
         let at = Vec3::new(10.0, 2.4, 13.0);
-        let lamp = Lamp { from: at, to: at, colour: [1.0, 0.85, 0.6], strength: 9.0, reach_m: 7.0, cone: None };
+        let lamp = Lamp { from: at, to: at, colour: [1.0, 0.85, 0.6], candela: 9.0, reach_m: 7.0, cone: None };
         let done = lit(piece.clone(), &[lamp], &walls);
         let of = |n: usize| done.vertices[n * 4].uv;
         assert!(of(0)[0] > 0.05 && (of(0)[1] / of(0)[0] - 0.6).abs() < 1e-3, "the room's own wall: {:?}", of(0));

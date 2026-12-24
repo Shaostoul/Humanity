@@ -5070,6 +5070,7 @@ Reading `data/planets/*.ron`, loading or synthesizing each elevation grid, loadi
 Indirect light inside the ship. Each detected room gets its own lattice of DDGI irradiance probes (Majercik et al., JCGT 2019), about 1 m apart, updated on the GPU every frame: 64 rotated rays per probe traced against the room's own box, each hit lit by that room's lights with exactly the fragment loop's attenuation, by the sun where it comes in through a glass roof, and by the previous frame's probes for every further bounce. A fragment reads only its own room's probes (DDGI's 8-probe sample with backface weights), so one room's lamp never leaks through a wall into the next. Before this the whole indirect term indoors was a 0.005 floor: at `25b-mushroom-racks` a wall no lamp faced read sRGB 4 beside a floor of 146; it now reads 46 (wall/floor 0.17 before the tone map, where interreflection predicts 0.24 to 0.31 for a 10 x 10 x 3 m room), and the shelf undersides at `25c-oyster-rack-close` go from 2 to 76. Screens and clear panes keep the old floor; the fruiting tents' frosted film, which does reflect diffusely, reads its room's probes (2026-11-13). Cost at `great-room-face-6` about 0.6 ms (update 0.21, sampling about 0.4). Storage is DDGI's format (8x8 octahedral irradiance plus 16x16 depth moments per probe in one atlas), so rung 2 (tracing each room's contents, with DDGI's visibility test switched on per room) changes only the intersection. Dev switches `showcase {"room_gi":"0"}` (A/B, the old floor) and `{"room_gi_vis":"1"}` (force the visibility test on); GPU timer `gpu.room_probes`.
 - Native: `src/renderer/room_probes.rs` (layout, math, CPU twin + tests), `src/renderer/room_probes_gpu.rs` (atlas, room table, compute update), `src/engine/room_gi.rs` (rooms to probe boxes from `data/blueprints/wall_materials.ron`), `assets/shaders/pbr/85-room-gi.wgsl` (the sample, behind the `HAS_ROOM_GI` feature switch in `frag_tail`), `assets/shaders/room_probes_update.wgsl`
 - **Bounced light detail (2026-10-20):** Settings > Graphics > Light and sky picks how finely the probes are laid out, live, no restart: Low, Medium, High (the default, the design's 1 m and 32,768 probes) and Ultra, each shown with its probe cap and its video memory (the cap x 3,392 bytes, about 27 to 212 MB). The frame's work is the same at every level. The page names the graphics card and its own memory (read from its driver's install record on Windows) and warns when a level would take more than a twentieth of it. The levels are data (`data/gui/bounced_light_detail.json`); the setting persists (`bounced_light_detail` in config.json); dev request `showcase {"bounced_light_detail":"low"}`. Native: `src/renderer/bounced_light_detail.rs` (the levels, their memory and words, the card's memory), `room_probes_gpu.rs` (`RoomGi::set_budget`, the atlas resize), `room_probes.rs` (`ProbeBudget`, `lattice_for`), `engine/room_gi.rs` (applies it each frame), `gui/pages/settings/graphics.rs` (`draw_bounced_light_detail`). Design: `docs/design/room-gi.md`.
+- **Furniture and people in the bounced light (rung 2, 2026-12-23):** on High and Ultra a room's light no longer passes through what stands in it: darker under a table, behind a cupboard and in a crowd, and a coloured thing tints the wall beside it. Things are dropped every frame into a grid of 25 cm blocks round the eye that the probes' rays walk through, so doors, moved furniture and walking people are where they are drawn. Tuning: `data/lighting/room_things.ron`; levels: `data/gui/bounced_light_detail.json` (`things`). Native: `src/renderer/room_blocks.rs`, `assets/shaders/room_blocks.wgsl`, `src/engine/room_gi.rs`. Dev switch `showcase {"room_things":"0"}`.
 - Rigs: `node scripts/photograph-home.js --ab room_gi`; vantages `25c-oyster-rack-close` (home) and `great-room-face-6-room-gi-off` (probe sweep)
 - Design: `docs/design/room-gi.md` (destination, rung 1 as built, measured, limits, next)
 
@@ -5077,7 +5078,10 @@ Indirect light inside the ship. Each detected room gets its own lattice of DDGI 
 Before this the room lights cast no shadows at all and the near world (the homes, furniture, every person's body) was never drawn into the sun's shadow map, which only the celestial list fills (measured from the rendered pixels: the design doc, section 1). One depth ATLAS a frame, drawn before the celestial pass: the room lights that matter most where you look (brightness times the light each puts at the eye and 2, 4 and 8 m ahead of it, up to a budget: 8 on Full, 4 on Simplified) each get six cube faces (a spot light one view), sized by rank and packed largest first in Morton order; a face with nothing in it, or that nothing in view can look up, gets no tile. Each lamp's shadow reaches only as far as its light stays above a twentieth of its value a metre away (5.2 m for the homestead's 15 m panels), fading out over the last fifth, so a lamp's shadow work stays in the room it lights. Plain opaque casters draw through a FAST PATH (2026-11-11): sorted by mesh, one instanced draw a run with each caster's matrix as an instance attribute, which (with one upload for every view's camera) cut the CPU cost of the ground hall's shadows from 3.4 ms to about 1.7 to 2.0 ms (1.0 in the mess hall); what sways or cuts out keeps the classic path. Measured costs, and the scene pass's share that is paid even at Off until rung 1b: the design doc's section 10. The NEAR SUN VIEW, an orthographic tile around you along the sun that lights the scene (the hull-frame sun aboard), shades the sunlight through a glass roof and outdoors on a planet, multiplied into every sun term after the far map, so the terrain under you and the floor under a chair both get it. Every opaque caster: structure, furniture and model packs, the compute-skinned near bodies (a bounding sphere per mesh, `Mesh::bounds`), card hair and cluster cards through `fs_shadow`, the middle tier and the first-person body's UNFOLDED twin through two skinned shadow PSOs (your shadow keeps the head the eye camera's copy folds away). A surface that gives off light (a lamp's bulb, a screen) never casts. 16 bilinear comparisons on a Vogel disk (Full) or 4 (Simplified), normal-offset bias in world units. Line lights (strips) are not shadowed yet (rung 3). Nothing is kept across frames except which lamps were shadowed (a 1.3x preference against flicker), which obeys the reuse switch.
 - Native: `src/renderer/local_shadows.rs` (levels, light choice, views, packing, culling, table, the pass), group 0 bindings 8-10 (`pipeline::camera_bind_group`), `assets/shaders/pbr/00-bindings-vertex.wgsl` (`shadow_atlas_view`, `local_light_visibility`, `near_sun_visibility`) and the light loop in `80-fragment-shared.wgsl`, behind the feature switch `HAS_SHADOW_ATLAS` (surface, vegetation, terrain); `renderer/skinning.rs` (`skin_shadow_only`, `draw_skinned_shadow`); `engine/animation.rs` (the first-person twin).
 - Settings > Graphics > Light and sky > **Room light shadows** (Off, Simplified, Full; levels in `data/gui/shadow_levels.json`): each level's lamps, face size, near-sun texel and video memory worked out beside it, the measured cost (`gpu.shadow_local`, `gpu.shadow_near`, `cpu.shadow_local`, `cpu.shadow_near`, `vram.shadow_atlas`), the card's memory against the level, and how many lamps cast shadows this frame. Sun shadows also switches the near sun view.
+- A small map kept for every near lamp (2026-12-23): lamps past the budget no longer shine through walls. `src/renderer/kept_lamps.rs`: the 160 lamps nearest you (40 on Simplified) each have six 128-texel faces of what stands still round them in the atlas's second layer, a few drawn again each frame in turn, all of them with reuse off; showcase `kept_lamps`; cost `gpu.shadow_kept`.
+- Softer with distance (2026-12-23): on Full a shadow is sharp where a thing stands and blurs the farther it falls, by how large its lamp is drawn (`RoomLight::radius_m`) or the Sun's half degree (`shadow_soft` in `00-bindings-vertex.wgsl`, `soft` in `data/gui/shadow_levels.json`); showcase `soft_shadows`.
 - Rung 1b (2026-11-12): Off is free (while the level is Off the surface, vegetation and terrain PSOs are twins with the atlas lookups compiled out, `pipeline::ATLAS_TWINS`, built in the background when the level crosses Off; the Settings line says "Off costs nothing in the scene pass", or that the shading is still rebuilding), and a caster is drawn into a lamp's face only if its shadow can reach the view (the shadow-caster cull, `local_shadows::shadow_reaches_view`). `scripts/home-shadow-metrics.mjs --gate` judges the shelves and the hut by the light they keep with and without the shadows.
+- The Sun's shadows of people and furniture reach 240 m on a planet and 128 m on the ship's deck (2026-12-23): `renderer/sun_steps.rs`, two more tiles of the atlas, each handing on to the next (`mid_*`, `far_*` in `data/gui/shadow_levels.json`; docs/design/sun-cascades.md section 5).
 - GPU-driven casters (2026-11-13): the plain casters' meshes copied once into one arena (`renderer/shadow_gpu.rs`, `ArenaBook`, keyed by the serial `add_mesh` and `replace_mesh` give each mesh, behind the reuse switch), a compute cull (`assets/shaders/shadow_cull.wgsl`: the same rule as `local_shadows::face_keeps` / `sun_keeps`) writing each face's indirect draws, and ONE `multi_draw_indexed_indirect_count` per face. Devices without multi-draw indirect, its count variant or a first instance in indirect draws keep the per-draw loop, and Settings > Graphics says so under Room light shadows, naming what the card lacks. Since 2026-11-14 the draws are DRAW SETS (`shadow_gpu::DrawSet`: one pipeline over one vertex source, one command a set a face): plain surfaces, card-hair cutouts per material (`assets/shaders/shadow_atlas_cutout.wgsl`, `fs_shadow`'s type 26 test written again) and the see-through sheets (into the transmittance atlas through shadow_transmit's own pipeline), from the arena or from a compute-skinned body's own buffers (the vertices the main view draws, skinned this frame; never an arena copy), and the caster upload writes only the casters that changed (`changed_runs`, everything with the reuse switch off). Since rung 4 (2026-11-14) the swaying plants (types 19 to 22: photoscanned leaves, procedural plants, cluster cards, baked bark) are sway sets of their own (`assets/shaders/shadow_atlas_sway.wgsl`: vs_main's `wind_displace` copied verbatim and held equal to it by `the_sway_sets_wind_is_vs_mains`, fed the per-draw loop's own wind and clock; fs_shadow's LOD dither and type 19 and 21 cuts), and the middle-tier bodies and the first-person twin are compute-skinned once a frame into a shadow pool (`renderer/shadow_pool.rs`; `skinning.wgsl` gained an output base and a no-motion-target flag; a body's regions are ranges of one index buffer) and drawn as plain and card-hair sets. The sprite tree cards and grass stay on the per-draw loop.
 - Partial casters (2026-11-13): glass and the tents' frosted film cast faint, tinted shadows. A transmittance atlas beside the depth atlas (`renderer/shadow_transmit.rs`, `assets/shaders/shadow_transmit.wgsl`; the same faces and tiles at half the texels, Rgba16Float, group 0 binding 11) holds what the sheets in front let through (multiplied) and how far from the light the nearest is (Min), read in `shadow_atlas_view` (`shadow_transmit_at`, four texels each tested on its own) and coloured into the light loop and the sun term (`g_shadow_tint`). The film passes its `light_transmittance` (0.8 face-on, `data/garden/grow_media.ron`), less at a slant, counted where the light enters the cover; glass (any see-through pane of the procedural types: the home's roof and windows are type 1) its Fresnel (0.92 face-on) on both faces, tinted by its opacity; the see-through list joins the casters as `CasterList::SeeThrough`, whose sheets alone cast. The near sun tile too. Sheets stay on the per-draw loop (`gpu.shadow_partial`); the transmittance atlas is 32 MB at Full and 8 MB at Simplified, counted in the level's memory and said on its own line under Room light shadows. Showcase `partial_shadows` "0" is the red twin.
 - Showcase: `local_shadows` ("0", a level id, "auto"), `near_levels` ("0", "auto"), `fp_shadow_twin` ("0" drops the first-person twin), `shadow_fast` ("0" draws every caster the classic way), `shadow_gpu` ("0" sends every plain caster's draw from the processor, the GPU-driven path's red twin), `shadow_gpu_more` ("0" puts the skinned bodies, the card hair and the sheets back on the per-draw loop, the 2026-11-14 rung's red twin), `shadow_gpu_sway` ("0" puts the swaying plants back on the per-draw loop) and `shadow_gpu_crowd` ("0" puts the middle tier back on it; rung 4's red twins), `shadow_cull` ("0" draws every caster in a face, no shadow-caster cull), `atlas_code` ("1" keeps the lookups compiled in at Off); vantages `shadow-racks-night` (the picture gate: one lamp over the racks), `shadow-hall-chair-night`, `shadow-racks-noon`, `shadow-planet-third`, `shadow-fp-racks-noon` and their `-off` red twins; scored by `node scripts/shadow-metrics.mjs`.
@@ -5162,7 +5166,7 @@ Before this the 3D world had no anti-aliasing at all: every edge stair-stepped a
 - Native: `src/renderer/taa.rs` (jitter, the CPU twin of the motion, the floating origin's `frame_delta`, the per-object `MotionBook`, the resolve), `assets/shaders/taa.wgsl` (resolve and sharpen), `assets/shaders/pbr/00-bindings-vertex.wgsl` (`taa_jitter`, `taa_motion`, `FragOut`/`frag_out`, `wind_displace` evaluated at both clocks, the water at both clocks), `skinning_vs.wgsl`, `renderer/scene_draw.rs` (`colour_uniform`, the motion attachments), `renderer/celestial.rs`, `renderer/view_depth.rs` (the off-screen views' motion target), `engine/planet_build.rs` (`note_body` feeds the floating origin)
 - What writes motion: the camera (each pass with its own previous view-projection), the floating origin (the celestial pass through the locked body's placement, so a planet turning under you does not streak; the scene pass through the home's offset), wind-moved vegetation (classes 19 to 23, the wind at the previous clock), the ocean (its displacement at the previous clock), objects that moved (last frame's model of every mesh drawn once a frame) and the bodies' poses (a previous palette of each person's rows from the last frame, by key: the near tier skins a last-frame copy bound at vertex slot 2, the middle tier skins by it in `vs_skinned`). The sky sentinel (motion w = 0) reprojects by the camera's turn alone. The responsive mask (motion z) lowers the history under blended surfaces (glass, water, atmosphere, the cloud shell). Geometric specular anti-aliasing (the GGX lobe widened by the normal's screen-space change) rides Temporal.
 - Measured (2026-11-13, same boot, medians, RTX 4070 at 2560 x 1387): `gpu.taa` 0.25 to 0.28 ms on the ground hall, the crowd, a planet horizon and a hair close-up; history 54 MiB.
-- Settings > Graphics > Image > **Anti-aliasing** (Off, Temporal) with what each changes, the history's video memory at this window's size against the card's, and why DLSS, XeSS and FSR 4 are not offered (the project's own open-source rule); **Sharpening** under Temporal. Cost rows: `gpu.taa`, `vram.taa_history`, the motion's share of `gpu.scene` and `gpu.celestial`.
+- Settings > Graphics > Image > **Anti-aliasing** (Off, Edges only since 2026-12-23, Temporal) with what each changes, the history's video memory at this window's size against the card's, and why DLSS, XeSS and FSR 4 are not offered (the project's own open-source rule); **Sharpening** under Temporal. Cost rows: `gpu.taa`, `vram.taa_history`, the motion's share of `gpu.scene` and `gpu.celestial`.
 - The reuse switch (Performance page, `HUMANITY_NO_REUSE=1`): the history and the motion book are discarded every frame, so the picture aliases as Off does.
 - Dev page > Image: the motion target, the history's weight and the responsive mask drawn in place of the picture. Showcase: `taa` ("off", "temporal", "auto"; "off" is the red twin), `taa_view` (0 to 3), `taa_reset`. A rig window capture resets the history and waits `taa::SETTLE_FRAMES` resolved frames (the deterministic capture mode).
 - Design: `docs/design/renderer-roadmap.md` sections 2, 3 and 12 (rung 1a as built); engine rules: `docs/ai/renderer.md` (Temporal anti-aliasing)
@@ -5289,10 +5293,138 @@ A film or a live stream never flashes more than once in a second: on a wall scre
 - The app's own pages: `src/gui/page_flash_tests.rs` draws each one for three seconds and counts, so that none flashes by itself on a wall screen.
 - What counts as a flash: docs/reference/findings/2026-12-23-flash-and-pattern-limits.md. Design: docs/design/visual-effects.md, section 4.
 
-### Bloom Post-Process (v0.90.0, built but not run)
-Half-resolution bright-pixel extraction, Gaussian blur, composite. The pass is built at startup and resized with the window, but nothing calls `BloomPass::apply`: the call site was removed when `bloom_intensity` was set to 0.0 (`src/renderer/mod.rs`), so there is no bloom in the frame and no setting that turns it on. Switching it back on means restoring the call site; the `gpu.bloom` timing row is kept for that (`crates/humanity-core/src/frame_costs.rs`).
+### Glow Around Bright Lights (bloom, rebuilt 2026-12-23)
+A few parts in a hundred of every pixel's light lands round it, as in a lens and an eye, so a lamp reads as brighter than a white wall. No threshold: an evenly lit wall is unchanged. One compute pass halves the finished picture into up to eight smaller ones and mixes them back up (Jimenez 2014); the present pass mixes the result into the light before the tone curve. Settings > Graphics > Image > "Glow around bright lights", 0 (off) to 2. The first version (v0.90.0) was built and never applied.
 - Native: `src/renderer/bloom.rs`
-- Shaders: `assets/shaders/bloom.wgsl`
+- Shaders: `assets/shaders/bloom.wgsl`, mixed in by `assets/shaders/present.wgsl`
+- Data: `data/lighting/bloom.ron` (share, spread, ceiling), read again when saved
+
+### Light in Real Units, and Eyes That Adapt (2026-12-22)
+Every light has a measured strength: lamps in lumens (the number on the box), the Sun 128,000 lux above the air, a full Moon a quarter of a lux, the sky from its own model. The picture's exposure follows from the picture: a compute pass counts its light, and a curve says how bright a view of that much light is shown, so a night stays darker than a day. Step from a sunlit street into a dim room and it is dark for a moment, then clears. Settings > Graphics > Image: "Brightness", and "Eyes get used to the light gradually" (off: the right brightness at once).
+- Eyes get used to a light's colour too (2026-12-23): paper is nearly white under a warm lamp, most of it at once and the rest within a minute (`src/renderer/eye_white.rs`, `white` in `data/lighting/exposure.ron`; Settings > Graphics > Image).
+- Colours fade in the dark (2026-12-23): by starlight reds are nearly black and everything is a little blue, while a lit window keeps its colours (`src/renderer/eye_night.rs`, `night` in `data/lighting/exposure.ron`; Settings > Graphics > Image).
+- From a dark street you see into a lit room, not at a white window (2026-12-23): the part of the eye that looks at something much brighter closes down by itself (`src/renderer/eye_own.rs`, `own` in `data/lighting/exposure.ron`).
+- Native: `src/renderer/exposure.rs`, `src/renderer/exposure_curve.rs`, `src/renderer/light.rs` (`units`, `falloff`)
+- Shaders: `assets/shaders/exposure_meter.wgsl`; `light_seen` in `assets/shaders/pbr/80-fragment-shared.wgsl`
+- Data: `data/lighting/exposure.ron`, `data/lighting/light_types.ron` (`lumens`)
+- Design: docs/design/lighting.md 2.8
+
+### Glass in Front of Glass (2026-12-23)
+Windows, glass walls and roofs, garden film and holograms are drawn farthest first, pane by pane, so a curtain of film behind a window no longer dulls the window's shine. It used to depend on the order they were listed in.
+- Native: `src/renderer/see_through.rs`. Native only: it orders the 3D picture's glass.
+- Design: docs/design/see-through-order.md
+
+### Render Scale (2026-12-23)
+For a computer whose graphics card cannot keep up: the world is drawn smaller than the window (Quality, Balanced or Performance) and built up to its size over the next frames, so more frames fit in a second for a little sharpness. Settings > Graphics > Image, under Temporal anti-aliasing. Each level says how many pixels it draws for your window. Native, every pixel, is where everyone starts; menus and text are never drawn smaller.
+- Native: `src/renderer/render_scale.rs`. Native only: the website does not draw the 3D world.
+- Shader: `assets/shaders/upscale.wgsl`
+- Data: `data/lighting/render_scale.ron` (reloads live)
+- Design: docs/design/render-scale.md
+
+### HDR Displays (2026-12-23)
+On a display with HDR turned on in Windows, the Sun, lamps, fire and their shine are as bright as the display can make them, while the rest of the picture and the menus look as they always did. The brightness comes from Windows, or from two sliders of your own. Settings > Graphics > Image > HDR display, which also says why when it is not in use. Screenshots stay ordinary pictures. Not yet seen on a real HDR display.
+- Native: `src/renderer/hdr_display.rs`. Native only: it is about the 3D picture, which the website does not have.
+- Shaders: `fs_bright` in `assets/shaders/present.wgsl`, `assets/shaders/hdr_display.wgsl`
+- Data: `data/lighting/hdr_display.ron` (reloads live)
+- Design: docs/design/hdr-display.md
+
+### The Colour Look of the Picture (2026-12-23)
+Finish the picture the way a photographer does: Warm, Cool, Soft, Vivid or Old photograph, as strong as you like, over Natural, which changes nothing and is where everyone starts. Settings > Graphics > Image, and in photo mode's panel. A look is four numbers in a text file, so anyone can add their own and it is in the list at once.
+- Native: `src/renderer/picture_look.rs`. Native only: it finishes the 3D picture, which the website does not have.
+- Shader: `looked` in `assets/shaders/present.wgsl`
+- Data: `data/lighting/picture_looks.ron` (reloads live)
+- Design: docs/design/picture-looks.md
+
+### Photo Mode, and a Camera's Blur (2026-12-23)
+Press P in the world and a camera of its own opens beside you: fly it a few steps, choose the lens (14 to 200 mm), click on what should be sharp, make it brighter or darker, tilt it, leave yourself out, hold the world still, and save a PNG in your Pictures folder without the interface on it. Your body stays where it was. Settings > Graphics > Image has two blurs, both off until you turn them on: Depth of field (Off, Only in photographs, Always) and Motion blur (Off, Moving things, Everything, with a strength).
+- Native: `src/engine/photo_mode.rs`, `src/gui/pages/photo.rs`, `src/renderer/camera_blur.rs`. Native only: it photographs the 3D world, which the website does not have.
+- Shaders: `assets/shaders/camera_blur.wgsl`
+- Data: `data/lighting/camera_blur.ron` (reloads live), `data/gui/photo_mode.ron`
+- Design: docs/design/camera-blur.md
+
+### Lakes and Rivers That Are Water (2026-12-23)
+A lake on the map is water you can look into, like the sea: its bottom shows near the shore and fades with depth, the far shore stands in its mirror, and the Sun glitters on it. A pond ripples where a big lake has waves, and each lake is as clear as a text file says, which names measured ones (Lake Washington: 4.6 metres). Until now a lake was a sheet of dark paint. Settings > Graphics > Water surface.
+- Native: `src/engine/map_lakes.rs`, `src/engine/map_meshes.rs`, `src/renderer/clear_water.rs`
+- Shaders: `assets/shaders/pbr/93-lakes.wgsl`
+- Data: `data/water/lakes.ron` (reloads live)
+- Design: docs/design/water-rendering.md 2.8
+
+### Lightning and Thunder (2026-12-23)
+In a storm the clouds light up from inside, a bolt strikes now and then, and for a moment the land, the sea and the rain are lit. The thunder comes three seconds later for every kilometre: a crack from near by, a long roll from far off, made from the very channel that flashed. Never more than three flashes a second; with Reduce motion on the clouds only glow and fade. Settings > Graphics > Lightning in storms.
+- Native: `src/engine/lightning.rs`, `src/renderer/lightning.rs`, `crates/humanity-core/src/audio/thunder.rs`
+- Shaders: `assets/shaders/lightning.wgsl`; `flash_on` in `assets/shaders/pbr/08-sky-light.wgsl`
+- Data: `data/weather/lightning.ron` (reloads live)
+- Design: docs/design/lightning.md
+
+### Real Waves: a Sea the Wind Makes (2026-12-23)
+The sea takes the waves the wind really raises: glass with an old swell under it in a calm, two metres in a fresh breeze, six and more in a gale, with sharp crests that break white. When the wind turns, the waves turn, and from the air no pattern repeats. A swimmer rides the very water that is drawn. Settings > Graphics > Real waves; off, the sea is the simple one of six fixed waves
+- Native: `crates/humanity-terrain/src/sea_waves.rs`, `src/renderer/sea_waves.rs`, `src/engine/sea.rs`
+- Shaders: `assets/shaders/sea_waves.wgsl`, `assets/shaders/pbr/94-sea-waves.wgsl`
+- Data: `data/water/sea_waves.ron` (reloads live)
+- Design: docs/design/sea-waves.md
+
+### Clear Water: a Sea You Can Look Into (2026-12-23)
+Near the sea you see the bottom through the water, bent as water bends it, with a moving net of light on the sand. The shore, boats and people in view stand in its mirror, and whoever wades in is cut by the surface. Dive, and daylight fades with depth, red first, while a lamp in your hand keeps its colours; look up, and the world above is one bright circle. Settings > Graphics > Water surface: Full, Simplified or Off.
+- Native: `src/renderer/clear_water.rs`, `src/renderer/scene_copy.rs`
+- Shaders: `assets/shaders/pbr/92-clear-water.wgsl`, `assets/shaders/scene_copy.wgsl`
+- Data: `data/water/clear_water.ron` (reloads live)
+- Design: docs/design/water-rendering.md 2.5 and 2.7
+
+### Surface Relief: Stones, Bark, Bricks and Boards That Stand Out (2026-12-23)
+Within 15 metres the ground's stones and clods, a tree's bark, the bricks and boards of the homes and the slabs of the paving have real depth: they hide what is behind them as you walk past, their sides catch the light, and each shades the hollow beside it. No two bricks lie quite level, plaster and soil have a grain, and rain gathers in what is low, so stones stand out of a puddle. How deep each is, is a number in a text file. Settings > Graphics > Surface relief: Full, Simplified or Off.
+- Native: `src/renderer/surface_relief.rs`
+- Shaders: `assets/shaders/pbr/89-surface-relief.wgsl`
+- Data: `data/materials/surface_relief.ron` (reloads live), `joint_mm` and its neighbours in `data/ship/looks.ron`
+- Design: docs/design/surface-relief.md
+
+### Screens Light the Room (2026-12-23)
+A wall screen, a television or a control panel throws the colours of what it shows on the floor, the walls and whoever is near, with real shadows, and a polished table shows its shape. Settings > Graphics > Screens light the room.
+- Native: `src/renderer/screen_light.rs`, `src/engine/screens/light.rs`
+- Shaders: `assets/shaders/screen_light.wgsl`, `assets/shaders/pbr/86-shiny.wgsl`
+- Data: `data/lighting/screen_light.ron` (reloads live)
+- Design: docs/design/lighting.md 2.4c
+
+### Near Shade: Corners, Under Tables, and Where a Cup Stands (2026-12-23)
+The soft dark that says where a thing stands: in corners, under furniture, along a skirting board and at the foot of a cup on its shelf, aboard the ship and on a planet's ground alike. Only the light that is really in the way is dimmed: a crevice in sunlight keeps its Sun. It took the place of an ambient occlusion that only terrain had. Settings > Graphics > Near shade: Full, Simplified or Off.
+- Native: `src/renderer/near_shade.rs`, `src/renderer/view_distance.rs`
+- Shaders: `assets/shaders/near_shade.wgsl`, `assets/shaders/view_distance.wgsl`
+- Data: `data/lighting/near_shade.ron` (reloads live)
+- Design: docs/design/near-shade.md
+
+### Skin, Cloth, Paint and Eyes (2026-12-23)
+People stop looking like painted plaster. Light soaks into skin, so shade on a face has a soft red edge and an ear glows with the Sun behind it. Cloth catches light along its edges, polished shoes and a car's paint have a clear shine over their colour, and an eye has an iris set back behind a clear, wet front, with a pupil that opens in the dark. A material names a row in a data file. Settings > Graphics > Skin, cloth and paint turns it off.
+- Native: `src/renderer/surface_finishes.rs`
+- Shaders: `assets/shaders/pbr/88-surface-finishes.wgsl`
+- Data: `data/materials/surface_finishes.ron` (reloads live)
+- Design: docs/design/surface-finishes.md
+
+### Light in the Air: Dust, Fog and Smoke (2026-12-23)
+Air is seen when something in it catches light: dust in a sunbeam through a window, a glow round lamps in fog, and smoke over every burning fire, lit from below by its own flames and leaning with the wind. How thick the smoke is follows from the grams a fire gives off. Settings > Graphics > Light and sky > "Light in the air": Full, Simplified or Off.
+- Native: `src/renderer/lit_air.rs`, `src/engine/air.rs`
+- Shaders: `assets/shaders/lit_air.wgsl`, `assets/shaders/lit_air_through.wgsl`
+- Data: `data/air/kinds.ron` (reloads live), `data/air/levels.ron`
+- Design: docs/design/lit-air.md
+
+### Marks on Surfaces (2026-12-23)
+Places show they are lived in: a ring where a cup stood, a splash by the sink, scuffs in a doorway, black ground under a campfire. Feet leave prints in snow and wet ground, and carry mud onto the next floor, fainter each step. Grass leans away from them, springs back, and keeps a path for some minutes. A mark is part of the surface before light falls on it, so a wet one shines and a print has a lit side. No pictures: each kind is a shape in data, sharp at any distance. Settings > Graphics > Light and sky > "Surface marks".
+- Native: `src/renderer/surface_marks.rs`, `src/engine/marks.rs`, `src/engine/tread.rs` (grass)
+- Shaders: `assets/shaders/pbr/87-marks.wgsl`
+- Data: `data/marks/` (`kinds.ron`, `feet.ron`, `placed.ron` reload live; `levels.ron`)
+- Design: docs/design/surface-marks.md
+
+### Open Sky, Wet Ground and Snow (2026-12-23)
+On a planet every place is lit by the part of the sky it can see: a closed hut is dark inside, a porch has shade, and ground in full sun lights the wall over it. Rain darkens and shines the ground that is open to the sky, fills its hollows with puddles that ring under the drops, and dries by the air, the wind and the Sun there; snow settles on what faces up and melts when it thaws. Under a roof the ground stays dry. Settings > Graphics > Light and sky > "Shade under roofs and trees".
+- Native: `src/renderer/open_sky.rs` (17 views of what stands around, in the shadow atlas), `crates/humanity-systems/src/ground_cover.rs` (the sums), `src/engine/frame_ground_cover.rs`
+- Shaders: `assets/shaders/pbr/83-open-sky.wgsl`, `assets/shaders/pbr/84-ground-cover.wgsl`
+- Data: `data/weather/ground_cover.ron`, `data/gui/shadow_levels.json` (`sky_views`)
+- Design: docs/design/open-sky.md
+
+### A Real Twilight (2026-12-22, BUG-141)
+After sunset the sky stays lit from above for an hour: blue overhead (the ozone layer takes out the orange), a band of orange and yellow where the Sun went, the stars coming out in their real order. Each star has the light it really sends, so a full Moon, a dusk or a lit street hides the faint ones and leaves the bright. The same light falls on the ground, the sea, the clouds and into rooms, brighter and warmer on the side that faces the glow.
+- Native: `src/renderer/atmo_luts.rs` (the model, tested against published light levels), `src/renderer/sky_view.rs`
+- Shaders: `assets/shaders/sky_view_lut.wgsl`, `assets/shaders/pbr/08-sky-light.wgsl`
+- Data: `ozone`, `haze`, `atmosphere_color` and `scale_height_m` in `data/planets/<world>.ron`
+- Design: docs/design/atmosphere-and-sky.md 2.2
 
 ### Sun Direction Uniform (v0.90.8)
 Data-driven sun direction passed as shader uniform instead of hardcoded in WGSL.
