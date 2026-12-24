@@ -449,6 +449,7 @@ impl EngineState {
             stock_pile_mats: None,
             stock_pile_cache: (Default::default(), Vec::new()),
             targeted_livestock: None,
+            targeted_person: None,
             pending_livestock_harvest: None,
             livestock_mesh: None,
             livestock_mats: std::collections::HashMap::new(),

@@ -1,0 +1,11 @@
+// WHEN ONE PERSON STRIKES ANOTHER on a server (2026-12-23; docs/design/game-modes.md, section 7; read by
+// crates/humanity-systems/src/people_blows.rs). Whether it hurts is the server's own setting, Peaceful or Combat.
+(
+    // Nobody can be hurt by another person for this long after they come in or wake up again, seconds. A judgement: long
+    // enough to see where you are and to step away.
+    safe_s: 10.0,
+    // Whoever is this near sees it, metres.
+    seen_m: 40.0,
+    // Of all the blows in one tenth of a second, a person is told of the ones on themselves and of this many of the nearest.
+    most: 8,
+)
