@@ -266,6 +266,8 @@ pub struct RelayState {
     pub world_line: std::sync::Mutex<crate::relay::world_line::WorldLine>,
     /// What this server sends in a month (traffic.rs).
     pub traffic: crate::relay::traffic::Traffic,
+    /// Who fell too far behind the queue above (queue_watch.rs).
+    pub queue_watch: crate::relay::queue_watch::QueueWatch,
     /// v0.280.0 anti-spam: per-source-IP tally of DISTINCT NEW pubkeys
     /// registered in the last hour. Returning identities (any pubkey
     /// that already has a `registered_names` row) don't count — this is
@@ -502,6 +504,7 @@ impl RelayState {
             flood,
             world_line,
             traffic,
+            queue_watch: crate::relay::queue_watch::QueueWatch::new(broadcast_capacity),
             new_identity_per_ip: std::sync::Mutex::new(Default::default()),
             object_submit_rate: std::sync::Mutex::new(HashMap::new()),
             announce_rate: std::sync::Mutex::new(Vec::new()),
@@ -3949,6 +3952,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
             // What this socket skipped may have been a voice list (who is in voice now, voice_access.rs), sent
             // afresh at once, or a change about a member: the app asks about those again itself.
             if matches!(msg, RelayMessage::Resync) {
+                state_for_broadcast.queue_watch.skipped(Instant::now());
                 let voices = crate::relay::handlers::voice_access::list_for(&state_for_broadcast, &my_key_for_broadcast).await;
                 if ws_tx.send(Message::Text(serde_json::to_string(&voices).unwrap().into())).await.is_err() { break; }
             }
@@ -4103,6 +4107,11 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                             // "Are you still there?" answered (world_line.rs).
                             Some("game_here") => {
                                 state_clone.line().here(&my_key_for_recv, Instant::now());
+                                continue;
+                            }
+                            // Their connection missed messages: who is in their view now, against whom they draw.
+                            Some("game_view_again") => {
+                                crate::relay::handlers::game_interest::view_again(&state_clone, &my_key_for_recv, &raw).await;
                                 continue;
                             }
                             Some("game_bring") => {

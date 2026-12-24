@@ -554,6 +554,7 @@ impl EngineState {
             net_sync: crate::net::sync::NetSyncSystem::new(),
             game_joined: false,
             game_welcomed: false,
+            view_again_at: None,
             copresence_refused: None,
             home_arrived_on: None,
             copresence_server: String::new(),

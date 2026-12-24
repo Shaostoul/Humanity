@@ -1246,6 +1246,9 @@ pub struct RelayAdminStats {
     /// Newest DB backup age in seconds + total backup count, when present.
     pub backup_age_secs: Option<u64>,
     pub backup_count: Option<u64>,
+    /// The slowest connection: how many messages it is behind, of how many the server keeps for it, and how many
+    /// times in the last hour one was so far behind that it missed some (relay: queue_watch.rs).
+    pub queue: Option<[u64; 3]>,
 }
 
 /// Studio source type variants.

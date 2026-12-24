@@ -159,6 +159,7 @@ fn spawn_admin_stats_fetch(state: &mut GuiState, base: &str) {
                 disk_avail_bytes: sys["disk"]["avail_bytes"].as_u64(),
                 backup_age_secs: sys["backup"]["newest_age_secs"].as_u64(),
                 backup_count: sys["backup"]["count"].as_u64(),
+                queue: (|| Some([v["queue"]["behind"].as_u64()?, v["queue"]["size"].as_u64()?, v["queue"]["skips"].as_u64()?]))(),
             })
         };
         let _ = tx.send(fetch());
@@ -470,6 +471,10 @@ fn draw_health_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sel_u
                         _ => tf("relay_control.disk_used", &[("pct", &pct)]),
                     };
                     row(ui, t("relay_control.row_disk"), detail, dc);
+                }
+                if let Some([behind, size, skips]) = s.queue {
+                    let color = if skips > 0 { theme.warning() } else { theme.text_primary() };
+                    row(ui, t("server_admin_page.row_queue"), tf("server_admin_page.queue_value", &[("behind", &behind), ("size", &size), ("skips", &skips)]), color);
                 }
                 let (wtxt, wcolor) = watchdog_display(theme, &s.watchdog_state);
                 row(ui, t("relay_control.row_watchdog"), wtxt, wcolor);

@@ -918,6 +918,8 @@ pub(crate) struct EngineState {
     /// stands on the plot the relay gave us. Positions are only sent after it, so nobody sees us
     /// at the default plot's door for the moment before the welcome arrives (increment 1b).
     pub(crate) game_welcomed: bool,
+    /// The connection missed messages: when to ask who is in view (engine/net_route.rs `after_a_skip`).
+    pub(crate) view_again_at: Option<Instant>,
     /// The server (`GuiState::active_server_key`) we refused to join: its ship is not ours, it
     /// has none, or our home does not fit the plot it gave us (engine/home_plot.rs). The join
     /// gate skips it until a fresh connection to it, a switch to another server and back, or a
