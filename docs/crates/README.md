@@ -25,7 +25,7 @@ happens to the code.
 | [humanity-protocol](humanity-protocol.md) | 31,276 | core | What the app and the server must agree on, byte for byte. | 0 |
 | [humanity-ship](humanity-ship.md) | 66,990 | core | The home and the ship as places a person stands in. | 0 |
 | [humanity-terrain](humanity-terrain.md) | 32,091 | core | Planets as shapes and numbers. | 0 |
-| [humanity-systems](humanity-systems.md) | 109,896 | core, ship, terrain | The simulation: what happens in the world, and why. | 0 |
+| [humanity-systems](humanity-systems.md) | 109,923 | core, ship, terrain | The simulation: what happens in the world, and why. | 0 |
 | [humanity-music](humanity-music.md) | 25,135 | core | The game's own music, composed live, and the ship's hum (docs/design/music.md). | 0 |
 | [humanity-animation](humanity-animation.md) | 6,682 | core | Character animation, as plain Rust (docs/design/character-animation.md; rungs 0 and 1 built 2026-11-08, the real bodies and clips 2026-11-09). | 0 |
 | [humanity-ai-protocol](humanity-ai-protocol.md) | 453 | nothing | The messages HumanityOS and its AI engine speak to each other. | 0 |

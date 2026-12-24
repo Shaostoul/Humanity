@@ -104,6 +104,26 @@ fn a_blow_that_could_not_land_does_not() {
     assert_eq!(y.slap(2, 1), Err(No::Nobody), "and strikes nobody");
 }
 
+/// PAST HALF WAY ROUND THE RING, where its numbers start again, somebody a step away is a step away: struck, seen to be struck, and
+/// behind a wall that stands on either side of that line.
+#[test]
+fn a_blow_lands_across_the_line_half_way_round_the_ring() {
+    let round = 14_592.0_f32;
+    let (a, b) = (Vec3::new(5.0, 0.0, round / 2.0 - 0.7), Vec3::new(5.0, 0.0, 0.7 - round / 2.0));
+    let mut y = Yard::new(&[(1, a), (2, b), (3, a - Vec3::Z * 4.0)]);
+    assert_eq!(y.slap(1, 2), Err(No::TooFar), "on a ship that is no ring");
+    y.people.round_m = Some(round);
+    // A wall on this side of the line, then one on the other, each in the numbers of its own side.
+    for wall in [round / 2.0 - 0.3, 0.3 - round / 2.0] {
+        for (by, whom) in [(1, 2), (2, 1)] {
+            let walled = |p: Vec3, q: Vec3| (p.z.min(q.z)..p.z.max(q.z)).contains(&wall) && (p - q).length() < 3.0;
+            assert_eq!(y.people.strike(by, &Strike { whom, with: None }, Harm::Combat, &y.data, walled), Err(No::Walled), "{by} at {whom}, a wall at {wall}");
+        }
+    }
+    let blow = y.slap(1, 2).unwrap();
+    assert_eq!(y.people.near(3, &[blow], &y.rules), [blow], "and is seen from this side of it");
+}
+
 /// SOMEBODY WHO WALKS PAST is struck where they were seen a moment ago, and not where they were a second ago.
 ///
 /// RED 2026-12-23 with each of: it reaches anywhere; only where they are now; where they were long ago.
