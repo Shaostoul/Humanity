@@ -2241,6 +2241,12 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         };
         log::info!("Showcase: surface_finishes -> {t}");
     }
+    // {"see_through":"listed"}: glass and film drawn in the order they were listed, the red twin of farthest
+    // first (renderer/see_through.rs); "auto" is farthest first.
+    if let Some(t) = grab("see_through") {
+        gpu!(state).renderer.see_through_listed = t == "listed";
+        log::info!("Showcase: see_through -> {t}");
+    }
     // {"picture_look":"warm"}: a look's id pins it, "natural" is the picture as it is, "auto" is Settings
     // (renderer/picture_look.rs).
     if let Some(t) = grab("picture_look") {

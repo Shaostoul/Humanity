@@ -467,8 +467,10 @@ impl Renderer {
             // cloud one. Switched only when the class changes, so a list of
             // general objects binds one pipeline once, as before.
             let mut bound_class: Option<ShaderClass> = None;
-            for (i, obj) in objects.iter().enumerate() {
-                if i >= MAX_OBJECTS { break; }
+            // Farthest first, pane by pane (renderer/see_through.rs).
+            let near = &objects[..objects.len().min(MAX_OBJECTS)];
+            for piece in super::see_through::order(near, camera.drawn_from(), self.see_through_listed, |o| self.meshes.get(o.mesh)) {
+                let (i, obj) = (piece.object, &objects[piece.object]);
                 let mesh = match self.meshes.get(obj.mesh) { Some(m) => m, None => continue };
                 let material = match self.materials.get(obj.material) { Some(m) => m, None => continue };
                 // Hashed alpha (renderer roadmap rung 1b, renderer/hashed_alpha.rs): under Temporal
@@ -510,7 +512,8 @@ impl Renderer {
                 }
                 mesh.bind_vertices(&mut render_pass);
                 render_pass.set_index_buffer(mesh.index_buffer.slice(..), wgpu::IndexFormat::Uint32);
-                render_pass.draw_indexed(mesh.indices(), mesh.base_vertex, 0..1);
+                let first = mesh.first_index + piece.first;
+                render_pass.draw_indexed(first..first + piece.count, mesh.base_vertex, 0..1);
             }
         }
 
