@@ -16,14 +16,14 @@
 //! `page_guides`); a guide opened OVER a page is not kept, so no page starts covered.
 //!
 //! COST: one small file kept until it is saved again, one place worked out and a page of words drawn,
-//! on frames the page draws anyway. Nothing animates and nothing asks for a repaint.
+//! on frames the page draws anyway. Nothing animates; one more frame is asked for when the guide moves or
+//! the page changes, so the Guide button (drawn before the page) shows what the page has.
 
 use egui::{pos2, Context, Frame, Id, Margin, Rect, RichText, ScrollArea, Ui};
 use humanity_core::i18n::t;
 use serde::Deserialize;
 
 use super::help_modal::{strip_html, HelpTopic};
-use super::hint::Hint;
 use crate::gui::kept_json::KeptJson;
 use crate::gui::layers::{self, Layer};
 use crate::gui::theme::Theme;
@@ -57,7 +57,7 @@ pub enum Place {
 }
 
 /// What the last frame drew for a page, for [`press`].
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 struct Seen {
     page: GuiPage,
     place: Place,
@@ -105,6 +105,10 @@ pub fn place(sizes: &Sizes, room: Rect, margin: f32, column: Option<f32>, open: 
 /// Before the page is laid out: works out where its guide stands, and draws the side strip, which
 /// takes its room from the page.
 pub fn before(ctx: &Context, theme: &Theme, state: &mut GuiState, page: GuiPage) -> Place {
+    let over = Id::unique(OVER);
+    if ctx.data(|d| d.get_temp::<GuiPage>(over)).is_some_and(|p| p != page) {
+        ctx.data_mut(|d| d.remove::<GuiPage>(over)); // that visit is over
+    }
     let Some(sizes) = SIZES.get() else { return Place::Folded };
     let name = format!("{page:?}");
     let engine_bound = matches!(page, GuiPage::None | GuiPage::Title);
@@ -115,10 +119,14 @@ pub fn before(ctx: &Context, theme: &Theme, state: &mut GuiState, page: GuiPage)
     let column = one_column(page).then_some(theme.column_width);
     let start = !sizes.start_folded.contains(&state.shell.help_registry.route_for_page(&name));
     let open = state.prefs.settings.page_guides.get(crate::gui::dispatch::page_id(page)).copied().unwrap_or(start);
-    let over = ctx.data(|d| d.get_temp::<GuiPage>(Id::unique(OVER))) == Some(page);
+    let over = ctx.data(|d| d.get_temp::<GuiPage>(over)) == Some(page);
     let at = |open, over| place(&sizes, room, theme.card_padding, column, open, over);
     let place = at(open, over);
-    ctx.data_mut(|d| d.insert_temp(Id::unique(SEEN), Seen { page, place, fits: at(true, false) != Place::Folded }));
+    let seen = Seen { page, place, fits: at(true, false) != Place::Folded };
+    if ctx.data(|d| d.get_temp::<Seen>(Id::unique(SEEN))) != Some(seen) {
+        ctx.data_mut(|d| d.insert_temp(Id::unique(SEEN), seen));
+        ctx.request_repaint();
+    }
     if place == Place::Side {
         let frame = Frame::NONE.fill(theme.bg_panel()).inner_margin(Margin::same(theme.card_padding.round().clamp(0.0, 127.0) as i8));
         let folded = ctx.root_ui(|root| {
@@ -197,8 +205,11 @@ pub fn press(ctx: &Context, state: &mut GuiState, page: GuiPage) {
         Place::Strip(_) | Place::Side => keep(false),
         Place::Over(_) => ctx.data_mut(|d| d.remove::<GuiPage>(Id::unique(OVER))),
         Place::Folded if seen.fits => keep(true),
-        Place::Folded => ctx.data_mut(|d| d.insert_temp(Id::unique(OVER), page)),
+        Place::Folded => {
+            ctx.data_mut(|d| d.insert_temp(Id::unique(OVER), page));
+        }
     }
+    ctx.request_repaint();
 }
 
 /// The guide: its name and Fold, then the topics, in a list of their own that scrolls when it is longer

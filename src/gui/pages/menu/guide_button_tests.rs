@@ -19,13 +19,14 @@ struct Bench {
     ctx: egui::Context,
     theme: Theme,
     state: GuiState,
+    size: Vec2,
     shapes: Vec<egui::epaint::ClippedShape>,
     _as_it_was: AsItWas,
 }
 
 impl Bench {
-    /// `page` with `bar`, on the operator's TV.
-    fn new(page: GuiPage, bar: TopBar) -> Self {
+    /// `page` with `bar`, in a window this size.
+    fn new(page: GuiPage, bar: TopBar, size: Vec2) -> Self {
         humanity_core::platform::device::set_phone_preview_here(Some(false));
         let ctx = crate::gui::headless::context();
         crate::gui::install_fonts(&ctx);
@@ -38,7 +39,7 @@ impl Bench {
         state.shell.help_registry = crate::gui::widgets::help_modal::load_help_registry(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"));
         state.go(page, How::Replace);
         state.shell.nav.top_bar = Some(bar);
-        let mut b = Bench { ctx, theme, state, shapes: Vec::new(), _as_it_was: AsItWas };
+        let mut b = Bench { ctx, theme, state, size, shapes: Vec::new(), _as_it_was: AsItWas };
         for _ in 0..3 {
             b.frame(Vec::new());
         }
@@ -46,7 +47,7 @@ impl Bench {
     }
 
     fn frame(&mut self, events: Vec<Event>) {
-        let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(2560.0, 1440.0))), events, ..Default::default() };
+        let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, self.size)), events, ..Default::default() };
         let Bench { ctx, theme, state, .. } = self;
         let out = ctx.run_pass(input, |ctx| {
             em::draw_nav_bar(ctx, theme, state);
@@ -73,6 +74,9 @@ impl Bench {
     }
 }
 
+/// The operator's TV.
+const TV: Vec2 = Vec2::new(2560.0, 1440.0);
+
 /// A GUIDE FOLDED AWAY CAN ALWAYS BE OPENED AGAIN, in every bar and beside both kinds of page, and the
 /// choice is kept.
 #[test]
@@ -80,7 +84,7 @@ fn every_bar_folds_the_guide_and_brings_it_back() {
     for bar in [TopBar::Corners, TopBar::Rows, TopBar::Menu] {
         for page in [GuiPage::Mission, GuiPage::Colony] {
             let what = format!("{page:?} with {bar:?}");
-            let mut b = Bench::new(page, bar);
+            let mut b = Bench::new(page, bar, TV);
             assert!(b.shows(), "{what}: the guide shows as the page opens");
             assert!(b.button().bottom() <= em::rows_height(&b.ctx, &b.theme).max(em::primary_height(&b.ctx, &b.theme)) + 1.0, "{what}: in the bar, not over the page: {:?}", b.button());
             b.click();
@@ -92,11 +96,27 @@ fn every_bar_folds_the_guide_and_brings_it_back() {
     }
 }
 
+/// IN A SMALL WINDOW THE BUTTON OPENS THE GUIDE OVER THE PAGE, for that visit only: the page is not covered
+/// when the person comes back to it.
+#[test]
+fn a_guide_opened_over_a_page_is_gone_when_the_person_comes_back() {
+    let mut b = Bench::new(GuiPage::Mission, TopBar::Corners, Vec2::new(1280.0, 720.0));
+    assert!(!b.shows(), "no room beside the column");
+    b.click();
+    assert!(b.shows(), "a press opens it over the page");
+    for page in [GuiPage::Colony, GuiPage::Mission] {
+        b.state.go(page, How::Replace);
+        b.frame(Vec::new());
+        b.frame(Vec::new());
+    }
+    assert!(!b.shows(), "the page is not covered when the person comes back");
+}
+
 /// WITH THE CORNERS IT STANDS BETWEEN THE LANGUAGE BUTTON AND THE BELL, its yellow between theirs, so the bell
 /// stays the last and its notices come out from under it.
 #[test]
 fn with_the_corners_it_stands_between_the_language_and_the_bell() {
-    let mut b = Bench::new(GuiPage::Mission, TopBar::Corners);
+    let mut b = Bench::new(GuiPage::Mission, TopBar::Corners, TV);
     let at = |b: &Bench, id: &str| b.ctx.read_response(Id::unique(id)).unwrap_or_else(|| panic!("{id} is drawn")).rect;
     let (bell, guide, language) = (at(&b, "nav_bell"), b.button(), at(&b, "nav_language"));
     assert!(bell.center().x < guide.center().x && guide.center().x < language.center().x, "bell {bell:?}, guide {guide:?}, language {language:?}");

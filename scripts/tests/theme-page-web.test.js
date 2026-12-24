@@ -114,8 +114,6 @@ test('every choice shows at once, is kept, and is dropped when it is what the we
   // With a pattern behind the pages, so its own rows are there to be tried.
   const run = await open('/theme', { stored: { ground_file: 'dots.svg' } });
   const d = await run(async () => {
-    // The page's guide marks <html> too when it comes (page-guide.js), so it is here before anything is compared.
-    for (let i = 0; i < 400 && !document.documentElement.dataset.guide; i++) await new Promise((r) => setTimeout(r, 50));
     // Every choice is put on <html> or <body>, as an attribute or a value in its style; the icons' look in its own.
     // The lines' fade and glow are in the sheets' own rules: seen on a card.
     const page = () => getComputedStyle(document.getElementById('line-look')).boxShadow + ['hos-icon-looks', 'hos-icon-filters'].map((id) => (document.getElementById(id) || {}).innerHTML || '').join('') + [...document.documentElement.attributes, ...document.body.attributes].map((a) => a.name + '=' + a.value.split(';').map((s) => s.trim()).filter(Boolean).sort().join(';')).sort().join('|');
@@ -132,6 +130,7 @@ test('every choice shows at once, is kept, and is dropped when it is what the we
       const on = document.getElementById('look-' + ON[e.dataset.look]);
       const first = on && (on.type === 'checkbox' ? on.checked : on.value);
       if (on) set(on, on.type === 'checkbox' ? true : 3);
+      await drawn(); // the boxes over the pattern are see-through again a moment after each change (ground.js put)
       const before = page();
       const other = e.type === 'checkbox' ? !was : e.type === 'color' ? '#44cc66' : e.type === 'range' ? (was === e.max ? e.min : e.max) : e.type === 'text' ? 'Another Font' : [...e.options].map((o) => o.value).find((v) => v !== was);
       set(e, other);
