@@ -1997,6 +1997,17 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         };
         log::info!("Showcase: taa -> {:?} (None = Settings > Graphics)", gpu!(state).renderer.taa.pin);
     }
+    // {"reflections":"off"} draws without the reflections pass (2026-12-22, renderer/reflect.rs), the red
+    // twin; another level's id (data/gui/reflection_levels.json) pins that one, "auto" hands it back to
+    // Settings > Graphics > Surface reflections.
+    if let Some(r) = grab("reflections") {
+        if r == "auto" || crate::renderer::reflect::is_level(&r) {
+            gpu!(state).renderer.reflect.pin = (r != "auto").then_some(r);
+        } else {
+            log::warn!("Showcase: no surface reflections level {r:?}");
+        }
+        log::info!("Showcase: reflections -> {:?} (None = Settings > Graphics)", gpu!(state).renderer.reflect.pin);
+    }
     if let Some(t) = grab("taa_view") {
         crate::renderer::taa::set_dev_view(t.parse().unwrap_or(0));
         log::info!("Showcase: taa_view -> {}", crate::renderer::taa::dev_view());
@@ -3509,6 +3520,13 @@ pub(crate) fn render_view_onto_kept(
         gpu!(state).renderer.queue.submit(std::iter::once(encoder.finish()));
     }
 
+    // The view the player sees, drawn big or sent out, reflects as the window does (renderer/reflect.rs);
+    // a camera screen and a map tile draw without the pass.
+    let reflecting = (passes == ViewPasses::Everything).then(|| celestial_sun_dir(state));
+    if reflecting.is_some() {
+        gpu!(state).renderer.reflect_begin_view();
+    }
+
     if passes == ViewPasses::Everything {
         // Passes 1.5 .. 2.7: identical order + inputs to the live frame
         // render (see the in-game branch above `match scene_result`). The
@@ -3551,6 +3569,9 @@ pub(crate) fn render_view_onto_kept(
         if passes == ViewPasses::Everything {
             gpu!(state).renderer.view_distance_scene(camera);
             gpu!(state).renderer.render_near_shade_onto(camera, target);
+        }
+        if let Some(sun_dir) = reflecting {
+            gpu!(state).renderer.render_reflections_onto(camera, sun_dir, target);
         }
         gpu!(state).renderer.render_transparent_onto(camera, lists.transparent, target, who);
         if passes == ViewPasses::Everything {

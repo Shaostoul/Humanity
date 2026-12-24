@@ -42,6 +42,8 @@ mod instruments_tests;
 mod furniture;
 /// Settings > Graphics > Light and sky > Mirror reflections (2026-11-21, docs/design/mirrors.md).
 mod mirrors;
+/// Surface reflections (2026-12-22): its own file.
+mod reflections;
 /// Settings > Graphics > Garment textures (2026-11-10, docs/design/character-animation.md section
 /// 16): the levels as data (512, 1K, 2K) with each one's video memory and download, and the notices.
 pub(crate) mod garments;
@@ -2026,6 +2028,7 @@ pub fn apply_graphics_preset(state: &mut GuiState, p: &GraphicsPreset) {
             "surface_finishes" => { if let Some(x) = b(v) { s.surface_finishes = x; true } else { false } }
             "film_blur" => { if let Some(x) = b(v) { s.film_blur = x; true } else { false } }
             "far_gardens" => { if let Some(x) = b(v) { s.far_gardens = x; true } else { false } }
+            "surface_reflections" => { if let Some(x) = v.as_str().filter(|x| crate::renderer::reflect::is_level(x)) { s.surface_reflections = x.to_string(); true } else { false } }
             "local_shadows" => { if let Some(x) = v.as_str().filter(|x| crate::renderer::local_shadows::is_level(x)) { s.local_shadows = x.to_string(); true } else { false } }
             "real_waves" => { if let Some(x) = b(v) { s.real_waves = x; true } else { false } }
             "effects" => { if let Some(x) = v.as_str().filter(|x| crate::renderer::effect_levels::levels().iter().any(|l| l.id == **x)) { s.effects = x.to_string(); true } else { false } }

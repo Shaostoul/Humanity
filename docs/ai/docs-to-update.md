@@ -27,6 +27,18 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, "Everything glossy mirrors its room" (renderer-roadmap.md rungs 3a and 3b)
+
+What a person sees: every surface in the world, as much as it is smooth, mirrors what is round it. Indoors that is
+the room with its furniture; on the ship's deck the land overhead; on a planet the sky. People do not show in it yet,
+only in a mirror. New setting: Settings > Graphics > Light and sky > Surface reflections (Off, Low, Medium, High; High
+as it ships), its levels in `data/gui/reflection_levels.json`. Updated in the commit: renderer-roadmap.md,
+render-frame.md, materials-and-pipelines.md, mirrors.md, blender-models.md, docs/ai/renderer.md, FEATURES.md. To check:
+any list of the graphics settings, and the modder guides' list of files under `data/gui`. Chinese: thirteen new words
+under `graphics.surface_reflections*` and `graphics.pass.room_pictures*`, and `graphics.surface_reflections_hint`
+said anew; the Performance page's "Screen effects" line names reflections too (its Chinese was changed with it, 反射
+for reflections: to be read).
+
 ### 2026-12-23, lightning and thunder in storms
 
 What a person sees: in a storm the clouds light up from inside, a bolt strikes now and then, the land and the rain are

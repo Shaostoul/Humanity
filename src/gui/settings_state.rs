@@ -194,6 +194,8 @@ pub struct SettingsState {
     pub eyes_adapt_gradually: bool, pub eyes_adapt_colour: bool, pub night_sight: bool, pub brightness_stops: f32,
     /// Far gardens (2026-12-21, renderer/plant_impostors.rs): the gardens' trees and bushes as pictures past their 3D models.
     pub far_gardens: bool,
+    /// Surface reflections' level id (2026-12-22, data/gui/reflection_levels.json): what glossy surfaces mirror.
+    pub surface_reflections: String,
     /// Surface marks' level id (2026-12-23, data/marks/levels.ron).
     pub surface_marks: String,
     /// Light in the air's level id (2026-12-23, data/air/levels.ron).
@@ -555,7 +557,7 @@ impl Default for SettingsState {
             water_detail_depth: 20.0,
             surface_marks: crate::renderer::surface_marks::DEFAULT_LEVEL.to_string(),
             lit_air: crate::renderer::lit_air::DEFAULT_LEVEL.to_string(),
-            sun_shadows: true, open_sky: true, surface_finishes: true, local_shadows: crate::renderer::local_shadows::DEFAULT_LEVEL.to_string(), anti_aliasing: crate::renderer::taa::DEFAULT_MODE.to_string(), sharpening: crate::renderer::taa::DEFAULT_SHARPENING, film_blur: true, mirror_reflections: crate::renderer::mirror::DEFAULT_LEVEL.to_string(), far_gardens: true,
+            sun_shadows: true, open_sky: true, surface_finishes: true, local_shadows: crate::renderer::local_shadows::DEFAULT_LEVEL.to_string(), anti_aliasing: crate::renderer::taa::DEFAULT_MODE.to_string(), sharpening: crate::renderer::taa::DEFAULT_SHARPENING, film_blur: true, surface_reflections: crate::renderer::reflect::DEFAULT_LEVEL.to_string(), mirror_reflections: crate::renderer::mirror::DEFAULT_LEVEL.to_string(), far_gardens: true,
             bloom_strength: crate::renderer::bloom::DEFAULT_STRENGTH, eyes_adapt_gradually: true, brightness_stops: 0.0,
             shadow_strength: 1.0,
             sun_aperture_mm: crate::renderer::sun_disc::DEFAULT_APERTURE_MM,

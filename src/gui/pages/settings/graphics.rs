@@ -1103,6 +1103,8 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         }
         graphics_hint(ui, theme, hint, "lights_tiled");
         draw_bounced_light_detail(ui, theme, state, hint);
+        // Surface reflections (2026-12-22, docs/design/renderer-roadmap.md section 4): its own file.
+        reflections::draw_surface_reflections(ui, theme, state, hint);
         // Mirror reflections (2026-11-21, docs/design/mirrors.md): its own file.
         mirrors::draw_mirror_reflections(ui, theme, state, hint);
         if widgets::toggle(ui, theme, t("graphics.surface_finishes"), &mut state.prefs.settings.surface_finishes) {

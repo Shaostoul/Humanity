@@ -582,8 +582,12 @@ const RING_OUT_M: f32 = 3.0;
 // beds stand higher. At 0.6 m the spots round every column were inside the paving (2026-12-23), so
 // the columns were told they see none of the ground they stand on.
 const RING_GROUND_M: f32 = 1.5;
+// The two shares it last found by themselves, overhead and ground, before the ground's own colour: the
+// reflections pass brings that colour itself (96-reflect.wgsl).
+var<private> g_deck_open: vec2<f32> = vec2<f32>(1.0);
 fn ring_visibility(p: vec3<f32>, n: vec3<f32>, frag_xy: vec2<f32>) -> vec4<f32> {
     let unmeasured = vec4<f32>(RING_FAR_SEEN);
+    g_deck_open = unmeasured.xy;
     let atlas = HAS_SHADOW_ATLAS && shadow_table[0].z > 0.5;
     if (!atlas) {
         return unmeasured;
@@ -645,6 +649,7 @@ fn ring_visibility(p: vec3<f32>, n: vec3<f32>, frag_xy: vec2<f32>) -> vec4<f32> 
         }
         seen[side] = open / max(spots, 1.0);
     }
+    g_deck_open = mix(seen, unmeasured.xy, past);
     var ground = vec3<f32>(seen.y);
     if (faces_up <= 0.96) {
         ground = ground * ring_ground(u32(shadow_table[v + 6u].z + 0.5), p, along, -across, lean, camera.ring_shade[0].w - r);
@@ -1042,6 +1047,9 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     // that stands open to it: the first takes the deck's light, the second that and its own
     // lamps'. Off the ring both terms are zero and the floor stands, bit for bit.
     var gloss = vec3<f32>(0.0);
+    // The reflections pass adds what a glossy surface mirrors, the deck's shine with it (96-reflect.wgsl).
+    // Skin, cloth, a coat and an eye have a gloss of their own, which they light themselves (`finish_ambient`).
+    let by_pass = camera.taa_hash.w > 0.5 && out_alpha >= 0.999 && !screen_emitter && !is_sky_body() && !(HAS_FINISHES && g_finish);
     var room_row = -1;
     // How much of the overhead (x) and of the sunlit ground (yzw) this spot sees, where that was measured.
     var deck = vec4<f32>(1.0);
@@ -1073,8 +1081,13 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
                 seen = vec4<f32>(1.0);
                 if (unseen < 0.999) {
                     seen = mix(ring_visibility(shade_at, normal, in.clip_position.xy), seen, unseen);
+                    g_deck_open = mix(g_deck_open, vec2<f32>(1.0), unseen);
                 }
-                gloss = ring_gloss(in.world_position, normal, view_dir, f0, roughness, seen);
+                if (!by_pass) {
+                    gloss = ring_gloss(in.world_position, normal, view_dir, f0, roughness, seen);
+                }
+            } else {
+                g_deck_open = seen.xy;
             }
             deck = seen;
             room_rgb = room_rgb + ring_env(in.world_position, normal, seen);
@@ -1082,7 +1095,11 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
         indirect = max(room_rgb, floor_light);
     }
     var ambient = albedo * indirect * ao;
-    if (HAS_ROOM_SPECULAR && g_shiny) {
+    if (by_pass) {
+        // This leaves the pass the surface, and lights the rest.
+        ambient = surf_ambient(in.world_position, normalize(in.world_normal), normal, view_dir, albedo, metallic,
+            roughness, f0, ao, indirect, under_sky, room_row, deck);
+    } else if (HAS_ROOM_SPECULAR && g_shiny) {
         // Chalk and mirror both, for a model that says which it is where (86-shiny.wgsl).
         ambient = shiny_ambient(in.world_position, normalize(in.world_normal), normal, view_dir, albedo, metallic,
             roughness, f0, ao, indirect, room_row, deck);
@@ -1096,6 +1113,8 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     }
 
     ambient = ambient * under.sky;
+    // What the pass adds reached this place through the same water.
+    g_surf_seen = g_surf_seen * dot(under.sky, vec3<f32>(1.0 / 3.0));
 
     var color = ambient + lo + gloss * ao;
     if (pane) {

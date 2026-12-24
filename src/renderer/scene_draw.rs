@@ -142,7 +142,7 @@ impl Renderer {
             });
 
         {
-            let [motion, near] = self.motion_attachments(taa::MotionLoad::Clear);
+            let [motion, near, surf] = self.motion_attachments(taa::MotionLoad::Clear);
             let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Main Render Pass"),
                 timestamp_writes: self.pass_timer("gpu.scene"),
@@ -159,7 +159,7 @@ impl Renderer {
                         }),
                         store: wgpu::StoreOp::Store,
                     },
-                }), motion, near],
+                }), motion, near, surf],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                     view: &self.depth_view,
                     depth_ops: Some(wgpu::Operations {
@@ -326,7 +326,7 @@ impl Renderer {
         self.encode_skinning(&mut encoder);
 
         {
-            let [motion, near] = self.motion_attachments(taa::MotionLoad::ClearIfFirst);
+            let [motion, near, surf] = self.motion_attachments(taa::MotionLoad::ClearIfFirst);
             let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Scene Overlay Pass"),
                 timestamp_writes: self.pass_timer(gpu_id),
@@ -337,7 +337,7 @@ impl Renderer {
                         load: wgpu::LoadOp::Load, // preserve star background
                         store: wgpu::StoreOp::Store,
                     },
-                }), motion, near],
+                }), motion, near, surf],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                     view: &self.depth_view,
                     depth_ops: Some(wgpu::Operations {
@@ -427,7 +427,7 @@ impl Renderer {
         );
 
         {
-            let [motion, near] = self.motion_attachments(taa::MotionLoad::Load);
+            let [motion, near, surf] = self.motion_attachments(taa::MotionLoad::Load);
             let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Transparent Pass"),
                 timestamp_writes: self.pass_timer(gpu_id),
@@ -438,7 +438,7 @@ impl Renderer {
                         load: wgpu::LoadOp::Load, // blend over the scene
                         store: wgpu::StoreOp::Store,
                     },
-                }), motion, near],
+                }), motion, near, surf],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                     view: &self.depth_view,
                     depth_ops: Some(wgpu::Operations {
@@ -545,7 +545,7 @@ impl Renderer {
             .device
             .create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("Overlay Encoder") });
         {
-            let [motion, near] = self.motion_attachments(taa::MotionLoad::Load);
+            let [motion, near, surf] = self.motion_attachments(taa::MotionLoad::Load);
             let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Overlay Pass"),
                 timestamp_writes: self.pass_timer(gpu_id),
@@ -553,7 +553,7 @@ impl Renderer {
                     view, depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store },
-                }), motion, near],
+                }), motion, near, surf],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                     view: &self.depth_view,
                     // CLEAR depth (reverse-Z far = 0.0) so gizmos ignore the world but still depth-sort

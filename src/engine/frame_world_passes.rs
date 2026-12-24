@@ -373,6 +373,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 let far_gardens = state.gui_state.prefs.settings.far_gardens;
                 let imp = &mut gpu!(state).renderer.plant_impostors;
                 imp.off = !imp.pin.unwrap_or(far_gardens);
+                // Surface reflections (2026-12-22, renderer/reflect.rs): the setting; the pin is its own.
+                gpu!(state).renderer.reflect.level.clone_from(&state.gui_state.prefs.settings.surface_reflections);
                 gpu!(state).renderer.shadow_strength =
                     state.gui_state.prefs.settings.shadow_strength.clamp(0.0, 1.0);
                 gpu!(state).renderer.godray_intensity =
@@ -662,6 +664,10 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // one stands on another, over everything that is not see-through.
                 gpu!(state).renderer.view_distance_scene(&state.camera);
                 gpu!(state).renderer.render_near_shade_onto(&state.camera, &view);
+                // Pass 2.15: WHAT GLOSSY SURFACES MIRROR (renderer/reflect.rs): added in one full-screen
+                // pass from the surface target every opaque pass so far left. After the near shade, which
+                // dims only the light the surfaces had until here; before the sea, which mirrors what it stands beside.
+                gpu!(state).renderer.render_reflections_onto(&state.camera, sun_dir_f, &view);
                 // Pass 2.2: THE SEA near the eye (renderer/clear_water.rs), over everything it bends and mirrors.
                 gpu!(state).renderer.render_clear_water_onto(&view);
                 // Pass 2.5: transparent surfaces (glass windows) blended over
