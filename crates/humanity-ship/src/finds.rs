@@ -269,7 +269,7 @@ pub fn address<'a>(ship: impl Into<Zones<'a>>, plot: &crate::ship_structure::Plo
 pub fn shared_words(plot: &crate::ship_structure::Plot) -> Option<String> {
     let (kind, key) = ring_plots::shared_cell_plot(&plot.id)?;
     let words = humanity_core::i18n::t_dyn(&format!("ship_gen.shared.{kind}"));
-    Some(humanity_core::i18n::tf("maps.find.shared_at", &[("kind", &words), ("address", &address_of(key))]))
+    Some(humanity_core::i18n::tf("maps.find.shared_at", &[("kind", &words), ("address", &crate::home_cells::address_of(key))]))
 }
 
 /// What a person reads for a plot: a park's or a commons' name by its kind, a home's address.

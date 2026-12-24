@@ -5205,7 +5205,7 @@ mod tests {
         assert!(in_view.iter().any(|f| !still.contains(f)), "some frame at the door is past 300 m from here");
         let want: std::collections::BTreeSet<String> = in_view.iter().filter(|f| still.contains(*f)).cloned().chain(frames_within(there, 250.0)).collect();
         assert_eq!(seen(state.clone(), j_key.clone()).await, want, "the far end of the row behind is out of view");
-        assert_eq!(news.len(), 1, "of all that came and went, only r0-18-0 has a piece on it: {news:?}");
+        assert_eq!((frames_gone(&news), news.len()), (["plot:r0-30-0".to_string()].into(), 2), "of all that came and went, only these two have a piece on them: {news:?}");
 
         // Back to 301 m from r0-18-0's floor.
         stand_at(&state, &j_key, [p12_x - 299.0, 1.7, -0.5]).await;
