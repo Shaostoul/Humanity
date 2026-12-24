@@ -524,3 +524,57 @@ fn a_lit_room_across_a_dark_street_is_no_white_hole() {
         assert!(eye[i][0] > eye[i][2] * 1.2, "{i} keeps its warm colour: {:?}", eye[i]);
     }
 }
+
+/// WHAT STANDS IN A LIT ROOM IS SEEN FROM THE STREET (2026-12-24, renderer/eye_own.rs) on a real device: behind a window two hundred
+/// times as bright as the street, things four times apart are shown well over twice apart (1.4 times while each pixel
+/// was held back by its own light: seen red), its edge is as bright as its middle, and the street right beside it is the same
+/// to the bit.
+#[cfg(feature = "native")]
+#[test]
+fn what_stands_in_a_lit_room_is_seen_from_the_street() {
+    let Some(gpu) = device() else {
+        println!("no GPU adapter; skipping the things in the room across the street");
+        return;
+    };
+    let (device, queue) = (&gpu.device, &gpu.queue);
+    let look = super::super::exposure::curve::Look::parse(humanity_core::embedded_data::LIGHTING_EXPOSURE_RON).expect("it reads");
+    let used_to = 0.4;
+    let exposure = look.exposure_for(used_to);
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let mut present = PresentPass::new(device, format);
+    present.set_dither(queue, false);
+    // A window from 32 to 96, its room a chessboard of squares of 4: 40 nits and 160.
+    let n = 128u32;
+    let inside = |v: u32| (32..96).contains(&v);
+    let nits = |x: u32, y: u32| if !(inside(x) && inside(y)) { 0.4 } else if (x / 4 + y / 4) % 2 == 0 { 40.0 } else { 160.0 };
+    let light: Vec<[f32; 4]> = (0..n * n)
+        .map(|i| {
+            let l = nits(i % n, i / n) * exposure / super::super::exposure::curve::LUX_PER_UNIT;
+            [l, l, l, 1.0]
+        })
+        .collect();
+    let scene = SceneTarget::new(device, &present, n, n);
+    upload_f16(queue, &scene, &light, n, n);
+    let mut seen = |own: [f32; 4]| {
+        present.set_seen(queue, Seen { own, ..Seen::PLAIN });
+        let got = present_and_read(device, queue, &present, &scene, format);
+        move |x: u32, y: u32| super::super::tone_curve::tone_curve_inverse(f32::from(got[((y * n + x) * 4 + 1) as usize]) / 255.0)
+    };
+    let camera = seen([0.0; 4]);
+    let [from, keeps] = look.own.told(exposure, used_to);
+    let eye = seen([from, keeps, 0.0, 0.0]);
+    // The mean of the squares of one kind between two columns, over the window's height.
+    let mean = |a: u32, b: u32, bright: bool| {
+        let all: Vec<f32> = (32..96).flat_map(|y| (a..b).map(move |x| (x, y))).filter(|&(x, y)| (nits(x, y) > 100.0) == bright).map(|(x, y)| eye(x, y)).collect();
+        all.iter().sum::<f32>() / all.len() as f32
+    };
+    let (dark, bright) = (mean(56, 72, false), mean(56, 72, true));
+    assert!(bright / dark > 2.5, "four times apart in the room, {} on the screen: {dark} and {bright}", bright / dark);
+    let edge = mean(32, 40, false);
+    assert!((edge / dark - 1.0).abs() < 0.25, "the window's edge is {edge}, its middle {dark}");
+    for y in 0..n {
+        for x in (0..32).chain(96..n) {
+            assert_eq!(eye(x, y), camera(x, y), "the street at {x}, {y}");
+        }
+    }
+}
