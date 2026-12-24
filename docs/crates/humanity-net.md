@@ -19,7 +19,7 @@ the relay rather than on top of it.
 - **Size:** 43,421 lines in 82 files, 7,270 of them in 25 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 58.
 - **May use** (the plan): core, protocol. **Uses today** (references in non-test code): core 118, protocol 79.
-- **May be used by** (the plan): gui, engine, base, app. **Used today by:** gui 709, engine 78, base 12.
+- **May be used by** (the plan): gui, engine, base, app. **Used today by:** gui 709, engine 74, base 12.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 410 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 
@@ -32,16 +32,16 @@ just test-lib --crate humanity-engine net:: --skip engine::frame_net:: --skip gu
 | Item | References | From |
 |---|---:|---|
 | `net::keys::IdentityKeys` | 56 | gui 52, base 3, engine 1 |
-| `net::http::get` | 30 | gui 28, engine 2 |
 | `net::http::RequestExt` | 28 | gui 28 |
+| `net::http::get` | 28 | gui 28 |
 | `net::http::text` | 21 | gui 21 |
 | `net::file_risk::file_type` | 18 | gui 18 |
 | `net::keys::Signing` | 17 | gui 17 |
 | `net::dm_pq::DmInner` | 16 | gui 16 |
-| `net::http::header` | 16 | gui 14, engine 2 |
 | `net::http::Failed` | 15 | gui 15 |
 | `net::http::post` | 15 | gui 15 |
 | `net::dm_store::DmStore` | 14 | gui 14 |
+| `net::http::header` | 14 | gui 14 |
 | `net::warnings::guard_line` | 14 | gui 13, engine 1 |
 | `net::http::refusal` | 13 | gui 13 |
 | `net::protected::ProtectedAction` | 12 | gui 12 |
