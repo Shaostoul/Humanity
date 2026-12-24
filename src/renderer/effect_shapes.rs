@@ -13,6 +13,7 @@ use glam::{Mat3, Quat, Vec3};
 
 use super::flash_guard::held;
 use super::particle_pool::Draw;
+use super::player_suns;
 
 /// The forms a surface can have, each one metre across before `size`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Deserialize)]
@@ -319,6 +320,8 @@ pub struct Paint {
 enum What {
     Surface(Form, u32),
     Strip(u32, u32),
+    /// All the players' suns together.
+    Suns,
 }
 
 /// One thing to draw: how far away it is, and whether its cost is being read.
@@ -350,12 +353,23 @@ pub struct Pieces {
     pub bends: Vec<super::effect_bend::Bent>,
     surfaces: Vec<Instance>,
     corners: Vec<StripVertex>,
+    suns: Vec<player_suns::Instance>,
     pieces: Vec<Piece>,
 }
 
 impl Pieces {
     pub fn is_empty(&self) -> bool {
         self.pieces.is_empty() && self.bends.is_empty()
+    }
+
+    /// The players' suns, seen from `eye`: one draw for all of them, farthest first, painted where the farthest one is.
+    pub(super) fn suns(&mut self, mut suns: Vec<player_suns::Instance>, eye: Vec3) {
+        let away = |s: &player_suns::Instance| Vec3::new(s.place[0], s.place[1], s.place[2]).distance(eye);
+        suns.sort_by(|a, b| away(b).total_cmp(&away(a)));
+        if let Some(farthest) = suns.first() {
+            self.pieces.push(Piece { away: away(farthest), measured: false, what: What::Suns });
+        }
+        self.suns = suns;
     }
 
     /// Where the corners of its strips are, in the order they were made: for the tests.
@@ -532,11 +546,17 @@ fn corners() -> (Vec<[f32; 6]>, [std::ops::Range<u32>; 7]) {
 pub struct ShapePass {
     surface: wgpu::RenderPipeline,
     strip: wgpu::RenderPipeline,
+    sun: wgpu::RenderPipeline,
     forms: wgpu::Buffer,
     ranges: [std::ops::Range<u32>; 7],
     /// This frame's; made bigger when a frame has more.
     instances: wgpu::Buffer,
     corners: wgpu::Buffer,
+    sun_form: wgpu::Buffer,
+    suns: wgpu::Buffer,
+    /// How many corners one sun has, and how many suns there are now.
+    sun_corners: u32,
+    sun_count: u32,
 }
 
 fn vertices(device: &wgpu::Device, label: &str, size: u64) -> wgpu::Buffer {
@@ -548,7 +568,7 @@ impl ShapePass {
     /// the camera's way, and the scene's depth.
     pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, format: wgpu::TextureFormat, camera: &wgpu::BindGroupLayout, seen: &wgpu::BindGroupLayout) -> Self {
         let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some("Effect shapes"), bind_group_layouts: &[Some(camera), Some(seen)], immediate_size: 0 });
-        let pipeline = |label: &str, text: &'static str, buffers: &[Option<wgpu::VertexBufferLayout<'_>>]| {
+        let pipeline = |label: &str, text: &'static str, buffers: &[Option<wgpu::VertexBufferLayout<'_>>], cull_mode: Option<wgpu::Face>| {
             let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some(label), source: wgpu::ShaderSource::Wgsl(super::tone_curve::with_curve(text).into()) });
             device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
                 label: Some(label),
@@ -561,8 +581,7 @@ impl ShapePass {
                     // What comes out is light already, and how much of what is behind it hides.
                     targets: &[Some(wgpu::ColorTargetState { format, blend: Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING), write_mask: wgpu::ColorWrites::ALL })],
                 }),
-                // Both faces: a shield is seen from inside too, and its far side through its near one.
-                primitive: wgpu::PrimitiveState::default(),
+                primitive: wgpu::PrimitiveState { cull_mode, ..Default::default() },
                 depth_stencil: Some(wgpu::DepthStencilState {
                     format: wgpu::TextureFormat::Depth32Float,
                     depth_write_enabled: Some(false),
@@ -589,22 +608,38 @@ impl ShapePass {
             step_mode: wgpu::VertexStepMode::Vertex,
             attributes: &wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32, 2 => Float32x3, 3 => Float32, 4 => Float32x4, 5 => Float32x4],
         };
+        let sun_form = wgpu::VertexBufferLayout { array_stride: 28, step_mode: wgpu::VertexStepMode::Vertex, attributes: &wgpu::vertex_attr_array![0 => Float32x4, 1 => Float32x3] };
+        let sun = wgpu::VertexBufferLayout {
+            array_stride: player_suns::INSTANCE_BYTES,
+            step_mode: wgpu::VertexStepMode::Instance,
+            attributes: &wgpu::vertex_attr_array![2 => Float32x4, 3 => Float32x4, 4 => Float32x4, 5 => Float32x4, 6 => Float32x4, 7 => Float32x4],
+        };
+        let one_sun = player_suns::corners();
+        let sun_corners = vertices(device, "A player's sun", (one_sun.len() * 28) as u64);
+        queue.write_buffer(&sun_corners, 0, bytemuck::cast_slice(&one_sun));
         let (all, ranges) = corners();
         let forms = vertices(device, "Effect forms", (all.len() * 24) as u64);
         queue.write_buffer(&forms, 0, bytemuck::cast_slice(&all));
         Self {
-            surface: pipeline("Effect surface", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/effect_surface.wgsl")), &[Some(form), Some(instance)]),
-            strip: pipeline("Effect strip", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/effect_strip.wgsl")), &[Some(strip)]),
+            // Both faces: a shield is seen from inside too, and its far side through its near one.
+            surface: pipeline("Effect surface", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/effect_surface.wgsl")), &[Some(form), Some(instance)], None),
+            strip: pipeline("Effect strip", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/effect_strip.wgsl")), &[Some(strip)], None),
+            // Its far faces are behind its near ones, and nothing of it writes the depth.
+            sun: pipeline("Player suns", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/player_sun.wgsl")), &[Some(sun_form), Some(sun)], Some(wgpu::Face::Back)),
             forms,
             ranges,
             instances: vertices(device, "Effect surfaces", 16 * INSTANCE_BYTES),
             corners: vertices(device, "Effect strips", 1024 * STRIP_BYTES),
+            sun_form: sun_corners,
+            suns: vertices(device, "Player suns", 8 * player_suns::INSTANCE_BYTES),
+            sun_corners: one_sun.len() as u32,
+            sun_count: 0,
         }
     }
 
     /// What it holds on the card, in bytes.
     pub fn bytes(&self) -> u64 {
-        self.forms.size() + self.instances.size() + self.corners.size()
+        self.forms.size() + self.instances.size() + self.corners.size() + self.sun_form.size() + self.suns.size()
     }
 
     /// Put this frame's on the card.
@@ -619,6 +654,8 @@ impl ShapePass {
         };
         put(&mut self.instances, "Effect surfaces", bytemuck::cast_slice(&pieces.surfaces));
         put(&mut self.corners, "Effect strips", bytemuck::cast_slice(&pieces.corners));
+        put(&mut self.suns, "Player suns", bytemuck::cast_slice(&pieces.suns));
+        self.sun_count = pieces.suns.len() as u32;
     }
 
     /// Draw one into the effects' pass.
@@ -638,6 +675,14 @@ impl ShapePass {
                 pass.set_bind_group(0, camera, &[]);
                 pass.set_bind_group(1, seen, &[]);
                 pass.draw(from..to, 0..1);
+            }
+            What::Suns => {
+                pass.set_pipeline(&self.sun);
+                pass.set_vertex_buffer(0, self.sun_form.slice(..));
+                pass.set_vertex_buffer(1, self.suns.slice(..));
+                pass.set_bind_group(0, camera, &[]);
+                pass.set_bind_group(1, seen, &[]);
+                pass.draw(0..self.sun_corners, 0..self.sun_count);
             }
         }
     }

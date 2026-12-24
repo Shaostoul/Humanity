@@ -25,6 +25,7 @@ use crate::engine::state::EngineState;
 use crate::renderer::effect_player::{EffectPlayer, Place, PlayId, DIR};
 use crate::renderer::flash_guard;
 use crate::renderer::particles::{Frames, Space};
+use crate::renderer::player_suns::{self, SunKinds};
 
 /// What starts what, under the data folder.
 pub const FILE: &str = "effects_when.ron";
@@ -161,6 +162,10 @@ pub(crate) fn reload(state: &mut EngineState) {
             state.effects.when = w;
         }
         Err(e) => log::error!("data/{FILE} is not used: {e}"),
+    }
+    match humanity_core::embedded_data::load_text_or_embedded(&state.data_dir, player_suns::FILE, SunKinds::parse) {
+        Ok(kinds) => state.effects.player.suns.set_kinds(kinds),
+        Err(e) => log::error!("data/{} is not used: {e}", player_suns::FILE),
     }
     // An open stand's panel shows the effect as it is now.
     crate::engine::effects_row::look_again(state);

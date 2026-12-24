@@ -29,6 +29,7 @@ use super::flash_guard::{held, Ask, Yes, LIVES_S, MOST_PAST};
 use super::light::RoomLight;
 use crate::assets::ron_edit;
 use super::particles::{EmitterDef, EmitterId, Frames, ParticleSystem, Space};
+use super::player_suns::Suns;
 use super::tone_curve::{tone_curve, tone_curve_inverse};
 
 /// The folder of the files, under the data folder.
@@ -658,6 +659,9 @@ pub struct EffectPlayer {
     lit: BTreeMap<(PlayId, usize), f32>,
     /// What light is multiplied by for the eyes (exposure.rs); None is a room under a few ceiling lamps.
     exposure: Option<f32>,
+    /// The suns the players are on the floor map (`player_suns.rs`). They are painted with the effects, and no part of the
+    /// count of flashes: nothing about one is quicker than a turn in half a minute.
+    pub suns: Suns,
     last: PlayId,
     version: u64,
     /// Names asked for that there is no file of, each told once.
@@ -1022,6 +1026,7 @@ impl EffectPlayer {
     /// Let `dt` seconds pass. `still` is Reduce motion; `ask` is the screen's flash guard. The sounds
     /// that begin now come back: whose, which and where.
     pub fn step(&mut self, dt: f32, still: bool, particles: &mut ParticleSystem, ask: &mut dyn FnMut(Ask) -> Option<Yes>) -> Vec<(PlayId, String, Place)> {
+        self.suns.step(dt);
         let (mut sounds, eyes) = (Vec::new(), self.eyes());
         // What all of them together add to the light now, without having asked.
         let mut unasked: f32 = self.playing.iter().flat_map(|p| &p.layers).map(|l| l.unasked).sum();
@@ -1226,6 +1231,7 @@ impl EffectPlayer {
     /// whose cost is being read.
     pub fn pieces(&self, still: bool, frames: &Frames, eye: Vec3, measured: Option<PlayId>) -> Pieces {
         let mut out = Pieces::default();
+        out.suns(self.suns.instances(frames.home, still), eye);
         for p in &self.playing {
             let (Some(effect), Some((turn, step))) = (self.live.get(&p.effect), frames.of(p.place.space)) else { continue };
             let mine = measured == Some(p.id);

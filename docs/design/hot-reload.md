@@ -233,7 +233,7 @@ change shows at the next start.
 | `data/keymaps.ron` (the F1 key list) | no | read at start (`engine_boot.rs:118`) |
 | `data/laws/laws.json` | no | a `OnceLock` (`src/gui/laws.rs:177`) |
 | `data/particles.ron` | yes (2026-12-22) | every effect in the air changes when it is saved; a file that does not read is refused and named on screen, and an effect being changed on the effects row keeps those changes (`src/renderer/particle_defs.rs`) |
-| `data/effects/`, `data/effects_when.ron`, `data/looks.ron`, `data/gui/effect_levels.json` | yes (2026-12-22) | effects being played begin again as the file has them; a file that does not read leaves the last good one in use and the log says why |
+| `data/effects/`, `data/effects_when.ron`, `data/player_suns.ron` (2026-12-23), `data/looks.ron`, `data/gui/effect_levels.json` | yes (2026-12-22) | effects being played begin again as the file has them; a file that does not read leaves the last good one in use and the log says why |
 | `data/dev/effects_row.ron` | yes (2026-12-22) | the effects row is laid out again (`src/engine/effects_row.rs`) |
 | `data/updater/*.json` | no | read once a run (`src/updater/choices.rs:4`) |
 | `data/gui/garment_textures.json` | no | "a change takes effect at the next start" (`src/gui/garment_textures.rs`, `LEVELS_PATH`) |

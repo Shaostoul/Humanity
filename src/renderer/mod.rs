@@ -132,6 +132,7 @@ pub mod flash_guard;
 pub mod particle_defs;
 pub mod particle_pool;
 pub mod particles;
+pub mod player_suns;
 pub mod pipeline;
 /// Room GI rung 1 (2026-09-27): per-room DDGI irradiance probes. The layout,
 /// the math and the CPU twin, then the atlas, the room table and the update.

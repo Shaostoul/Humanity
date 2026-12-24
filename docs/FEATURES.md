@@ -5280,6 +5280,10 @@ An effect is a text file, `data/effects/<name>.ron`: layers on a timeline, each 
 - Data: `data/effects/` (README.md there says what each line means), `data/effects_when.ron`
 - Not yet: abilities that neither harm, heal nor build are refused by the ability system, so shields, summonings and blinks are seen on the row only; nothing in the game makes the ship jump, so `ship_jump` is too.
 
+### Players as small suns (2026-12-23)
+On the floor map in the town square every player is to be a sun 5 cm across, with twenty faces: red dwarfs, orange, yellow, white and blue stars and red giants, each with its own colour, bubbles, spots, glow and slow turn, the same one every time for the same person. With Reduce motion they stand still. Built and drawn; the map that places them is not in the game yet.
+- Native: `src/renderer/player_suns.rs`, `assets/shaders/player_sun.wgsl`; data: `data/player_suns.ron` (the kinds of stars), read live
+
 ### Looks, and a line round what you can use (2026-12-22)
 Settings, Graphics, Look shows the whole world as a cartoon, a comic, a pencil sketch, a painting, a blueprint, big pixels, an old film or screen, in black and white, through night glasses, or by warmth (people, animals, fires and running machines glow, in the dark too). The menus stay as they are. Outline what you can use draws a line round the thing the use key would work on, and round everything in reach while Tab is held.
 - Native: `src/renderer/effect_looks.rs`, `src/engine/looks.rs`; data: `data/looks.ron`, read live, where a new line is a new look

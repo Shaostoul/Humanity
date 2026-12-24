@@ -79,7 +79,8 @@ Each effect is a file that names blocks, so a new one is a text file and no new 
 
 | Effect | Now (2026-12-22) | Blocks (1 drives all) |
 |---|---|---|
-| Your home moves to another plot, on the floor map in the town square (2026-12-23) | `home_hold`: a ring round your feet that fills while you hold the key; `home_moved`: a column of light on the spot. Not started by the game yet: the map is being drawn | 2, 4 |
+| Your home moves to another plot, on the floor map in the town square (2026-12-23) | `home_hold`: a ring round the plot you look at that fills while you hold the key; `home_moved`: a column of light on the spot. Not started by the game yet: the map is being drawn | 2, 4 |
+| The players on that map, each a small sun (2026-12-23) | `src/renderer/player_suns.rs`: twenty faces, a colour from its heat, bubbles, spots, a glow, a slow turn. One number of each person's makes theirs, from the kinds in `data/player_suns.ron`. One draw for all, 500 or more. Not in the game yet: the map says who stands where | 4 |
 | Teleport, and the respawn's burst of light (decided 2026-12-19) | `teleport`, `awakening`: a column of light, sparkle, and the picture itself for whoever is in it | 2, 4, 7 |
 | Abilities and magic | An effect for each kind of harm and for healing, and one of their own for some (`bolt`, `gravity_well`, `singularity`) | 2, 3, 4, 5 |
 | Outlines on things you can use | Built; Settings, Graphics turns them off | 6 |
@@ -229,7 +230,8 @@ Both, because each answers a different question:
 - With Reduce motion on, a frame and the next one differ only by the still version.
 - Each block holds its cost on the frame-cost readout, one effect and fifty at once.
 - What each looks like, without starting the game: `just snapshot effects` paints every file of `data/effects` in a
-  bare room at four moments of its life, `just snapshot particle_rows` every row of `data/particles.ron`
+  bare room at four moments of its life, `just snapshot particle_rows` every row of `data/particles.ron`,
+  `just snapshot effects_through` a portal with a fire beyond it, `just snapshot player_suns` the players' suns
   (`src/renderer/effect_gallery.rs`; GitHub can draw them too, `.github/workflows/pictures.yml`).
 
 ## 6. Known limits

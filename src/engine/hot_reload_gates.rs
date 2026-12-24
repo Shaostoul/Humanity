@@ -220,11 +220,12 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     if saved(crate::renderer::particle_defs::FILE) {
         crate::engine::effects_row::reload_effects(state);
     }
-    // The effect files and what starts each (engine/effects.rs): data/effects/*.ron, data/effects_when.ron. And after
-    // the particles or the looks they name were saved: one that was refused for a name there was none of may read now.
+    // The effect files and what starts each (engine/effects.rs): data/effects/*.ron, data/effects_when.ron, and the
+    // players' suns, data/player_suns.ron. And after the particles or the looks they name were saved: one that was
+    // refused for a name there was none of may read now.
     let an_effect = |c: &String| c.replace('\\', "/").rsplit_once('/').is_some_and(|(dir, f)| dir.ends_with(crate::renderer::effect_player::DIR) && f.ends_with(".ron"));
     let named = saved(crate::renderer::particle_defs::FILE) || saved(crate::renderer::effect_looks::FILE);
-    if changes.iter().any(an_effect) || saved(crate::engine::effects::FILE) || named {
+    if changes.iter().any(an_effect) || saved(crate::engine::effects::FILE) || saved(crate::renderer::player_suns::FILE) || named {
         crate::engine::effects::reload(state);
     }
     if saved(crate::engine::effects_row::FILE) {

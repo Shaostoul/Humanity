@@ -6,6 +6,7 @@
 //!     just snapshot effects          tests/snapshots/effects_1.png and on
 //!     just snapshot particle_rows    tests/snapshots/particle_rows_1.png and on
 //!     just snapshot effects_through  tests/snapshots/effects_through_1.png: a portal with a fire and a beam beyond it
+//!     just snapshot player_suns      tests/snapshots/player_suns_1.png and _2: a dozen players' suns, and five hundred
 //!     gh workflow run pictures.yml --ref <branch> -f names="effects particle_rows"
 //!
 //! Two effects to a line, four moments of each from left to right; which effect is where is printed. The room is
@@ -21,6 +22,7 @@ use crate::renderer::effect_shapes::{farthest_first, Next, ShapePass};
 use crate::renderer::particle_pool::tests::on_the_card::{camera_layout, half, pool, read, scene_format};
 use crate::renderer::particle_pool::{light_at, Draw, ParticlePool};
 use crate::renderer::particles::Scene;
+use crate::renderer::player_suns::{SunKinds, Standing, FILE};
 use crate::renderer::test_gpu::{open, Ask, Gpu};
 use crate::renderer::tone_curve::tone_curve;
 
@@ -70,6 +72,8 @@ struct Eye {
     view: OffAxis,
     axes: (Vec3, Vec3),
     size: (u32, u32),
+    /// How bright the day is in the room it sees.
+    day: f32,
     /// Its numbers for the room's own metres, and for the effects'.
     cameras: [wgpu::BindGroup; 2],
     color: wgpu::Texture,
@@ -110,7 +114,7 @@ impl Eye {
         };
         let color = target(scene_format(), wgpu::TextureUsages::COPY_SRC | wgpu::TextureUsages::COPY_DST);
         let depth = target(wgpu::TextureFormat::Depth32Float, wgpu::TextureUsages::empty()).create_view(&Default::default());
-        Self { axes: told.facing(home.0 * at + home.1), back: (view.proj * view.view).inverse(), view, size, cameras, color, depth }
+        Self { axes: told.facing(home.0 * at + home.1), back: (view.proj * view.view).inverse(), view, size, day: DAYLIGHT, cameras, color, depth }
     }
 
     /// The way a dot of its picture is seen in.
@@ -126,7 +130,7 @@ impl Eye {
         let (floor, wall) = (reach(-eye.y / way.y), reach((WALL_Z - eye.z) / way.z));
         let at = eye + way * floor.min(wall);
         let tile = if floor < wall { at.x.div_euclid(0.5) + at.z.div_euclid(0.5) } else { at.x.div_euclid(0.5) + at.y.div_euclid(0.5) };
-        Vec3::from(light_at(at, lamps, [DAYLIGHT / EXPOSURE; 3])) * EXPOSURE * if tile.rem_euclid(2.0) < 1.0 { 0.22 } else { 0.30 }
+        Vec3::from(light_at(at, lamps, [self.day / EXPOSURE; 3])) * EXPOSURE * if tile.rem_euclid(2.0) < 1.0 { 0.22 } else { 0.30 }
     }
 }
 
@@ -395,6 +399,61 @@ fn snapshot_effects_through() {
     out.save("tests/snapshots/effects_through_1.png").unwrap();
     println!("gallery: in the portal {:.2} of 255 from what an eye there sees, {:.2} without the effects, {dots} dots", off / dots, plain / dots);
     assert!(off / dots < 3.0 && plain / dots > 8.0, "{:.2} with them, {:.2} without", off / dots, plain / dots);
+}
+
+/// A DOZEN PLAYERS' SUNS side by side, two of each kind, then five hundred over a map 24 m across as a person at its edge
+/// sees them, both in a dark hall. None flickers: from one tenth of a second to the next no
+/// patch of 32 by 32 dots changes by a tenth of white. (A single dot may: the ball turns, and its edge goes over it.)
+#[test]
+#[ignore]
+fn snapshot_player_suns() {
+    let Some(gpu) = open(Ask::new("player suns")) else { return };
+    println!("gallery: drawn by {}", gpu.describe());
+    let mut studio = Studio::new(&gpu);
+    let kinds = SunKinds::parse(&std::fs::read_to_string(Path::new(env!("HUMANITY_REPO_ROOT")).join("data").join(FILE)).unwrap()).unwrap();
+    let mut dozen: Vec<(u64, String, f32)> = Vec::new();
+    for seed in 0..500 {
+        let star = kinds.star(seed).unwrap();
+        if dozen.iter().filter(|d| d.1 == star.kind).count() < 2 {
+            dozen.push((seed, star.kind, star.temperature_k));
+        }
+    }
+    dozen.sort_by(|a, b| a.2.total_cmp(&b.2));
+    let near = dozen.iter().enumerate().map(|(i, d)| Standing { seed: d.0, at: Vec3::new((i % 4) as f32 * 0.15 - 0.225, 1.35 - (i / 4) as f32 * 0.15, 0.0), there: 1.0 });
+    // As leaves are laid round a stem, so that they are spread evenly; on the side of the eye where the room has no wall.
+    let crowd = (0..500).map(|i| {
+        let (far, round) = (12.0 * (i as f32 / 500.0).sqrt(), i as f32 * 2.399_963);
+        Standing { seed: i, at: Vec3::new(far * round.cos(), 0.25, far * round.sin() + 13.0), there: 1.0 }
+    });
+    println!("gallery: from the left, line by line: {}", dozen.iter().map(|d| format!("{} {:.0} K", d.1, d.2)).collect::<Vec<_>>().join(", "));
+    std::fs::create_dir_all("tests/snapshots").unwrap();
+    let views = [(near.collect::<Vec<_>>(), Vec3::new(0.0, 1.2, 0.47), Vec3::new(0.0, 1.2, 0.0)), (crowd.collect(), Vec3::new(0.0, 1.7, 0.0), Vec3::new(0.0, 0.4, 8.0))];
+    for (n, (standing, from, at)) in views.into_iter().enumerate() {
+        let size = (1024, 768);
+        let mut view = looking(from, at);
+        view.proj = glam::camera::rh::proj::directx::perspective_infinite_reverse(55f32.to_radians(), 4.0 / 3.0, 0.05);
+        let mut eye = Eye::new(&gpu, &studio, view, at, size, Frames::default().home);
+        eye.day = 0.06;
+        let mut player = EffectPlayer::default();
+        player.suns.set_kinds(kinds.clone());
+        player.suns.stand(standing);
+        let pictures = [0, 1].map(|_| {
+            player.suns.step(0.1);
+            let pieces = player.pieces(false, &Frames::default(), from, None);
+            studio.paint(&gpu, &eye, &[], &pieces, &[]).into_iter().map(on_screen).collect::<Vec<_>>()
+        });
+        let patch = |picture: &[image::Rgb<u8>], n: u32| {
+            let (x, y) = (n % (size.0 / 32) * 32, n / (size.0 / 32) * 32);
+            let dots = (0..32 * 32).map(|i| picture[((y + i / 32) * size.0 + x + i % 32) as usize].0);
+            dots.flat_map(|d| d.map(u32::from)).sum::<u32>() / (32 * 32 * 3)
+        };
+        let most = (0..size.0 * size.1 / 1024).map(|n| patch(&pictures[0], n).abs_diff(patch(&pictures[1], n))).max().unwrap();
+        let lit = pictures[0].iter().filter(|d| d.0.into_iter().max() > Some(120)).count();
+        let path = format!("tests/snapshots/player_suns_{}.png", n + 1);
+        image::RgbImage::from_fn(size.0, size.1, |x, y| pictures[0][(y * size.0 + x) as usize]).save(&path).unwrap();
+        println!("gallery: {path}, {lit} dots are bright, and a patch changes by {most} of 255 at most in a tenth of a second");
+        assert!(lit > 500 && most < 26, "{lit} bright dots, {most} of 255");
+    }
 }
 
 #[test]
