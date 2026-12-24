@@ -154,7 +154,7 @@ fn coming_near_and_going_far_change_nothing_one_can_see() {
     let mut next = 0.0;
     for n in 0..(30.0 / FRAME) as usize {
         let t = n as f64 * FRAME;
-        let pace = if (12.0..20.0).contains(&t) { 0.0 } else if (8.0..22.0).contains(&t) { 0.133 } else { 0.6 };
+        let pace: f64 = if (12.0..20.0).contains(&t) { 0.0 } else if (8.0..22.0).contains(&t) { 0.133 } else { 0.6 };
         if t >= next {
             next = t + pace.max(1.0 / 15.0);
             sys.queue_messages(vec![NetMessage::PositionUpdate {
