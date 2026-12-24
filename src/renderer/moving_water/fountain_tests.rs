@@ -95,6 +95,15 @@ fn a_closed_spout_runs_dry_and_the_pool_is_left_alone() {
 }
 
 #[test]
+fn half_as_large_goes_half_as_high() {
+    let (setup, ..) = town();
+    let small = setup.sized(0.5);
+    let high = |s: &Setup| s.spouts[0].at.1 + s.spouts[0].speed_m_s.powi(2) / (2.0 * 9.80665);
+    assert!((high(&small) - 0.5 * high(&setup)).abs() < 1.0e-3, "{} and {} m high", high(&small), high(&setup));
+    assert_eq!(small.pool.as_ref().unwrap().outline[2], (1.025, 1.475));
+}
+
+#[test]
 fn what_lands_weighs_what_a_jet_weighs() {
     let (setup, look, all) = town();
     let mut p = Playback::new(3);

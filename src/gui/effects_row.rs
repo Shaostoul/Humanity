@@ -136,6 +136,7 @@ fn layers(ui: &mut egui::Ui, theme: &Theme, now: &mut [Layer], file: &[Layer], a
             Layer::Bend(b) => humanity_core::i18n::t_dyn(&format!("effects_row.bend.{:?}", b.kind).to_lowercase()).to_string(),
             Layer::Look { .. } => t("effects_row.layer_look").to_string(),
             Layer::Sound { .. } => t("effects_row.layer_sound").to_string(),
+            Layer::Water { .. } => t("effects_row.layer_water").to_string(),
         };
         ui.add_space(theme.spacing_sm);
         ui.label(RichText::new(name).size(theme.font_size_body).strong().color(theme.text_primary()));
@@ -195,6 +196,9 @@ fn layers(ui: &mut egui::Ui, theme: &Theme, now: &mut [Layer], file: &[Layer], a
             }
             (Layer::Look { .. }, _) => {
                 ui.label(RichText::new(t("effects_row.layer_look_desc")).size(theme.font_size_small).color(theme.text_muted()));
+            }
+            (Layer::Water { .. }, _) => {
+                ui.label(RichText::new(t("effects_row.layer_water_desc")).size(theme.font_size_small).color(theme.text_muted()));
             }
             _ => {
                 ui.label(RichText::new(t("effects_row.layer_sound_desc")).size(theme.font_size_small).color(theme.text_muted()));

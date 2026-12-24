@@ -35,6 +35,8 @@ pub struct Fountain {
     pub id: u64,
     /// Its name in `data/water/fountains.ron`.
     pub setup: String,
+    /// How large it is beside the file's, 1 as it says there.
+    pub size: f32,
     /// Whether its spouts are open; else its water lies still.
     pub runs: bool,
     /// From its own metres (x, z along the floor, y up, from its foot) to where the scene is drawn.
@@ -53,6 +55,7 @@ struct Made {
 struct Standing {
     id: u64,
     name: String,
+    size: f32,
     setup: Setup,
     cell_m: f32,
     playback: Playback,
@@ -127,6 +130,7 @@ fn reaches(s: &Setup, fall: &Fall) -> (Vec3, Vec3) {
 
 impl Standing {
     fn new(device: &wgpu::Device, queue: &wgpu::Queue, made: &Made, f: &Fountain, setup: &Setup, look: &fountain::Look, cell_m: f32) -> Self {
+        let setup = &setup.sized(f.size);
         let mut playback = Playback::new(f.id as u32 ^ (f.id >> 32) as u32);
         // It has been running for as long as anybody can remember.
         for _ in 0..if f.runs { 160 } else { 0 } {
@@ -136,6 +140,7 @@ impl Standing {
         Self {
             id: f.id,
             name: f.setup.clone(),
+            size: f.size,
             setup: setup.clone(),
             cell_m,
             playback,
@@ -244,7 +249,7 @@ impl Renderer {
         let water = &mut self.moving_water;
         let (dt, cell_m) = (water.dt.clamp(0.0, 0.25), water.cell_m);
         let near = |f: &&Fountain| f.into.w_axis.truncate().distance(eye.at) < FAR_M;
-        w.retain(|s| s.cell_m == cell_m && water.now.iter().filter(near).any(|f| f.id == s.id && f.setup == s.name));
+        w.retain(|s| s.cell_m == cell_m && water.now.iter().filter(near).any(|f| f.id == s.id && f.setup == s.name && f.size == s.size));
         let (Some(made), true) = (&water.made, water.now.iter().any(|f| near(&f))) else {
             humanity_core::frame_costs::set_vram("vram.moving_water", water.vram_bytes());
             return;

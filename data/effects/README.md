@@ -38,6 +38,10 @@ and `speed` multiply its own, and `tint` multiplies its colours.
 **Light**: falls on the walls, the floor and the people, as a lamp's does. `color`; `power` (240 lumens
 each: a ceiling lamp is about 6); `reach_m`; `strength` through its time; `waver`, how much it flickers (0.045 at most).
 
+**Water**: a fountain of `../water/fountains.ron`, by `fountain`: water that is thrown, falls and lands in its pool.
+`runs` is whether its spouts are open (`true`); shut, its water lies still. How high it goes and how the water looks is in
+that file.
+
 **Sound**: one of `../sounds.toml`, by `id`, once, quieter the farther away it is.
 
 **Surface**: something that glows. What is left out is as in the last column.

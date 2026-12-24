@@ -85,6 +85,12 @@
         "gpu.view_distance": "graphics.pass.view_distance",
         "vram.view_distance": "graphics.pass.view_distance",
         "gpu.scene_copy": "graphics.pass.scene_copy",
+        "gpu.water_copy": "graphics.pass.water_copy",
+        "gpu.water_look": "graphics.pass.water_look",
+        "gpu.water_pool": "graphics.pass.water_pool",
+        "gpu.water_skin": "graphics.pass.water_skin",
+        "gpu.water_thrown": "graphics.pass.water_thrown",
+        "vram.moving_water": "graphics.pass.moving_water",
         "gpu.clear_water": "graphics.pass.clear_water",
         "vram.clear_water": "graphics.pass.clear_water",
         "gpu.sea_waves": "graphics.pass.sea_waves",
@@ -247,8 +253,9 @@
         (id: "water_clarity", cost: [Free("graphics.free.shader_number")]),
         // Effects (2026-12-22, renderer/particle_pool.rs): the step that moves every particle and the
         // passes that draw them, measured, what bends the picture (renderer/effect_bend.rs, nothing
-        // while nothing bends it), and the pool with its pictures.
-        (id: "effects", cost: [Gpu(["gpu.particles", "gpu.particles_one", "gpu.particles_sim", "gpu.bends"]), Memory(["vram.particles"])]),
+        // while nothing bends it), and the pool with its pictures; and fountains (renderer/moving_water/), nothing
+        // while none is in sight.
+        (id: "effects", cost: [Gpu(["gpu.particles", "gpu.particles_one", "gpu.particles_sim", "gpu.bends", "gpu.water_copy", "gpu.water_look", "gpu.water_pool", "gpu.water_skin", "gpu.water_thrown"]), Memory(["vram.particles", "vram.moving_water"])]),
         // Look (2026-12-22, renderer/effect_looks.rs): one pass over the finished picture, none with no
         // look chosen; and the mask and the line round what can be used, none while nothing is.
         (id: "look", cost: [Gpu(["gpu.look"])]),

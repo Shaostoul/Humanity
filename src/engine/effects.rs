@@ -24,6 +24,7 @@ use serde::Deserialize;
 use crate::engine::state::EngineState;
 use crate::renderer::effect_player::{EffectPlayer, Place, PlayId, DIR};
 use crate::renderer::flash_guard;
+use crate::renderer::moving_water::{flight::Fall, Fountain};
 use crate::renderer::particles::{Frames, Space};
 use crate::renderer::player_suns::{self, SunKinds};
 
@@ -285,6 +286,25 @@ pub(crate) fn eye_in(state: &EngineState, space: Space) -> Option<Vec3> {
         Space::Home => Some(state.home_frame().to_home(state.camera.position)),
         Space::Ground => ground,
     }
+}
+
+/// The fountains the effects have standing now, for the renderer (renderer/moving_water/), and how things fall there: on a
+/// turning ring along a curve, on a planet straight down.
+pub(crate) fn hand_over_water(state: &mut EngineState) {
+    let level = crate::renderer::effect_levels::level(&state.gui_state.prefs.settings.effects);
+    let aboard = state.controller.interior_gravity();
+    let planet = state.gui_state.world.surface_gravity_now.unwrap_or(aboard);
+    let waters = state.effects.player.waters(state.gui_state.prefs.settings.reduce_motion, &frames(state));
+    let now = waters.into_iter().map(|w| {
+        let turning = if w.space == Space::Ground { None } else { crate::engine::zone_view::turning(state, w.into.w_axis.truncate(), aboard) };
+        // Its own way of seeing the ring's turn: how it stands is taken out of it.
+        let turn = turning.map_or(Vec3::ZERO, |t| Quat::from_mat4(&w.into).inverse() * t);
+        Fountain { id: w.id, setup: w.fountain, size: w.size, runs: w.runs, into: w.into, fall: Fall { turn, pull: if w.space == Space::Ground { planet } else { aboard } } }
+    });
+    let now = now.collect();
+    let dt = state.clock.dt;
+    let water = &mut gpu!(state).renderer.moving_water;
+    (water.now, water.dt, water.share, water.cell_m) = (now, dt, level.water, level.water_cell_m);
 }
 
 /// Every fire that burns: its foot and its up, in render space.

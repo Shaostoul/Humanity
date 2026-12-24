@@ -21,7 +21,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use glam::{Mat3, Quat, Vec3};
+use glam::{Mat3, Mat4, Quat, Vec3};
 
 use super::effect_bend::{Bend, Bent};
 use super::effect_shapes::{bolt, cover, forks, Beam, Instance, Now, Paint, Pieces, Surface, Trail};
@@ -218,6 +218,24 @@ pub enum Layer {
         #[serde(default)]
         at_s: f32,
     },
+    /// Water that is thrown, falls and lands, with the pool under it: a fountain of
+    /// `data/water/fountains.ron` (renderer/moving_water/).
+    Water {
+        fountain: String,
+        #[serde(default)]
+        at_s: f32,
+        #[serde(default)]
+        for_s: f32,
+        #[serde(default)]
+        from: (f32, f32, f32),
+        /// Whether its spouts are open. Closed, its water lies still.
+        #[serde(default = "yes")]
+        runs: bool,
+    },
+}
+
+fn yes() -> bool {
+    true
 }
 
 fn one() -> f32 {
@@ -235,6 +253,7 @@ impl Layer {
             Layer::Particles { effect, .. } => effect.as_str(),
             Layer::Look { look, .. } => look.as_str(),
             Layer::Sound { id, .. } => id.as_str(),
+            Layer::Water { fountain, .. } => fountain.as_str(),
             _ => "",
         };
         (std::mem::discriminant(self), of)
@@ -262,7 +281,8 @@ impl Layer {
             // It gives no light, and one that came and went would make light and dark change places.
             Layer::Bend(_) => Does::Change(1.0),
             Layer::Look { look, .. } => Does::Change(super::effect_looks::all().loud(look).max(1.0)),
-            Layer::Particles { .. } | Layer::Sound { .. } => Does::Change(0.0),
+            // Water gives no light of its own.
+            Layer::Particles { .. } | Layer::Sound { .. } | Layer::Water { .. } => Does::Change(0.0),
         }
     }
 
@@ -290,7 +310,7 @@ impl Layer {
             Layer::Beam(b) => vec![("width_m", n(&b.width_m)), ("color", three(&b.color)), ("light", n(&b.light)), ("jagged", n(&b.jagged)), ("forks", b.forks.to_string())],
             Layer::Trail(t) => vec![("width_m", n(&t.width_m)), ("color", three(&t.color)), ("light", n(&t.light)), ("lasts_s", n(&t.lasts_s))],
             Layer::Bend(b) => vec![("size_m", n(&b.size_m)), ("push", n(&b.push))],
-            Layer::Look { .. } | Layer::Sound { .. } => Vec::new(),
+            Layer::Look { .. } | Layer::Sound { .. } | Layer::Water { .. } => Vec::new(),
         }
     }
 
@@ -319,6 +339,7 @@ impl Layer {
             Layer::Bend(b) => [&away(&b.from)[..], &[b.at_s, b.for_s, b.rise_s, b.size_m, b.push], &b.grow, &b.strength].concat(),
             Layer::Look { at_s, for_s, strength, within_m, .. } => [&[*at_s, *for_s, *within_m][..], strength].concat(),
             Layer::Sound { at_s, .. } => vec![*at_s],
+            Layer::Water { at_s, for_s, from, .. } => [&away(from)[..], &[*at_s, *for_s]].concat(),
         }
     }
 }
@@ -452,6 +473,19 @@ impl Asks<'_> {
 
 /// Names one effect being played.
 pub type PlayId = u64;
+
+/// A fountain an effect has standing somewhere (`Layer::Water`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Water {
+    /// The same from frame to frame.
+    pub id: u64,
+    pub fountain: String,
+    pub size: f32,
+    pub runs: bool,
+    /// From its own metres to render space.
+    pub into: Mat4,
+    pub space: Space,
+}
 
 /// Where an effect is played, and which way it faces.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -1163,6 +1197,8 @@ impl EffectPlayer {
                             sounds.push((p.id, id.clone(), place));
                         }
                     }
+                    // What is in the air when it ends still falls: moving_water/ has its own clock.
+                    Layer::Water { at_s, for_s, .. } => run.bright = if strong(age, (*at_s, *for_s, 0.0), &[]) > 0.0 && p.ending_s.is_none() { 1.0 } else { 0.0 },
                 }
                 unasked += run.unasked;
             }
@@ -1286,8 +1322,23 @@ impl EffectPlayer {
                     Layer::Bend(b) => {
                         out.bends.push(Bent::of(b, here(own(b.from)), turn * p.place.turn() * Vec3::Y, p.scale.size * run.grown, bright, age));
                     }
-                    Layer::Particles { .. } | Layer::Light { .. } | Layer::Look { .. } | Layer::Sound { .. } => {}
+                    Layer::Particles { .. } | Layer::Light { .. } | Layer::Look { .. } | Layer::Sound { .. } | Layer::Water { .. } => {}
                 }
+            }
+        }
+        out
+    }
+
+    /// The fountains there are now, each where its foot stands in render space.
+    pub fn waters(&self, still: bool, frames: &Frames) -> Vec<Water> {
+        let mut out = Vec::new();
+        for p in &self.playing {
+            let (Some(effect), Some((turn, step))) = (self.live.get(&p.effect), frames.of(p.place.space)) else { continue };
+            for (i, (l, run)) in effect.layers(still).iter().zip(&p.layers).enumerate() {
+                let Layer::Water { fountain, from, runs, .. } = l else { continue };
+                let at = p.place.at + p.place.turn() * (Vec3::from(*from) * p.scale.size);
+                let into = Mat4::from_rotation_translation(turn * p.place.turn(), turn * at + step);
+                out.push(Water { id: p.id << 4 | i as u64, fountain: fountain.clone(), size: p.scale.size, runs: *runs && run.bright > 0.0, into, space: p.place.space });
             }
         }
         out

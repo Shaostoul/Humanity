@@ -165,6 +165,12 @@ pub const GPU_IDS_WITHOUT_CPU_TWIN: &[&str] = &[
     // what the use key would work on (renderer/effect_looks.rs) inside `cpu.look`.
     "gpu.bends",
     "gpu.outline",
+    // The parts of a fountain (2026-12-24, renderer/moving_water/): all recorded inside `cpu.moving_water`.
+    "gpu.water_copy",
+    "gpu.water_look",
+    "gpu.water_pool",
+    "gpu.water_skin",
+    "gpu.water_thrown",
 ];
 
 /// Whether `gpu.x` has a `cpu.x` stage the no-timestamp fallback can read.

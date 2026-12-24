@@ -85,6 +85,7 @@
         "bolt":           (size: 0.6),
         "drain":          (size: 0.5),
         "force_push":     (size: 0.3),
+        "fountain":       (up_m: 0.0, size: 0.2),
         "frost":          (size: 0.5),
         "gravity_well":   (size: 0.45),
         "singularity":    (size: 0.25),

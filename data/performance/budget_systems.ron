@@ -166,12 +166,12 @@
         category: "gpu",
         // particles_sim is the compute pass that moves every effect's particles; the others draw
         // them (particles_one: the one effect on the effects row whose cost is being read, in a
-        // pass of its own).
-        sources: ["gpu.particles", "gpu.particles_one", "gpu.particles_sim"],
+        // pass of its own). water_* are a fountain's drops, its skin, its pool and its look.
+        sources: ["gpu.particles", "gpu.particles_one", "gpu.particles_sim", "gpu.water_copy", "gpu.water_look", "gpu.water_pool", "gpu.water_skin", "gpu.water_thrown"],
         locked: false,
         base_frac: 0.05,
         color: "chart_8",
-        note: "Fire, smoke, sparks, rain, snow and every other effect made of particles: moving them and drawing them.",
+        note: "Fire, smoke, sparks, rain, snow and every other effect made of particles, and fountains: moving them and drawing them.",
     ),
     (
         id: "world_lines",
@@ -384,7 +384,7 @@
         id: "cpu_post",
         display: "Post-process submit",
         category: "cpu",
-        sources: ["cpu.godrays", "cpu.near_shade", "cpu.clear_water", "cpu.sea_waves", "cpu.lightning", "cpu.camera_blur", "cpu.sun_vis", "cpu.taa", "cpu.edges_only"],
+        sources: ["cpu.godrays", "cpu.near_shade", "cpu.clear_water", "cpu.moving_water", "cpu.sea_waves", "cpu.lightning", "cpu.camera_blur", "cpu.sun_vis", "cpu.taa", "cpu.edges_only"],
         locked: false,
         base_frac: 0.05,
         color: "chart_1",
@@ -540,7 +540,7 @@
         id: "vram_particles",
         display: "Particles",
         category: "vram",
-        sources: ["vram.particles"],
+        sources: ["vram.particles", "vram.moving_water"],
         locked: false,
         base_frac: 0.03,
         color: "chart_6",

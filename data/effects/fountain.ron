@@ -1,0 +1,16 @@
+// One effect. README.md beside this file says what each line means, and data/effects_when.ron what starts
+// it. Save it while the game runs and the effect changes on the spot.
+//
+// The town square's fountain. How high it goes, how wide its pool is and how the water looks is
+// data/water/fountains.ron, under the name given here.
+
+(
+    lasts_s: 0.0,
+    layers: [
+        Water(fountain: "town"),
+    ],
+    // The jet is shut and the pool lies still.
+    still: Instead([
+        Water(fountain: "town", runs: false),
+    ]),
+)

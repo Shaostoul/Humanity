@@ -315,6 +315,23 @@ fn blow(at: Vec3, wide: f32, kilos: f32, fast: f32, dt: f32, pull: f32, part: f3
     Press { x: at.x, z: at.z, wide_m, head_m: head_m.min(4.0), foam: foam * kilos / dt.max(1e-4) }
 }
 
+impl Setup {
+    /// The same fountain `size` times as large in everything one can measure on it: its water goes `size` times as
+    /// high, so it leaves faster only by the root of that.
+    pub fn sized(&self, size: f32) -> Self {
+        let mut s = self.clone();
+        for p in &mut s.pool {
+            p.outline.iter_mut().for_each(|c| *c = (c.0 * size, c.1 * size));
+            (p.bottom_m, p.level_m) = (p.bottom_m * size, p.level_m * size);
+        }
+        for j in &mut s.spouts {
+            j.at = (j.at.0 * size, j.at.1 * size, j.at.2 * size);
+            (j.wide_m, j.drops_within_m, j.speed_m_s) = (j.wide_m * size, j.drops_within_m * size, j.speed_m_s * size.sqrt());
+        }
+        s
+    }
+}
+
 #[cfg(test)]
 #[path = "fountain_tests.rs"]
 mod tests;

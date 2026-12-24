@@ -151,6 +151,7 @@ reason), or the test names the orphan.
 | `gpu.godrays`, `gpu.view_distance`, `gpu.near_shade`, `gpu.near_shade_over`, `gpu.bloom` | post-process (bloom is a compute pass, 2026-12-22) | |
 | `gpu.exposure` | counting the picture's light for the eyes that adapt | 2026-12-22 |
 | `gpu.lit_air`, `gpu.lit_air_sums`, `gpu.lit_air_over` | light in the air: the cells, adding them up, laying them over the picture | 2026-12-23 |
+| `gpu.water_pool`, `gpu.water_thrown`, `gpu.water_skin`, `gpu.water_copy`, `gpu.water_look` | a fountain: its pool's waves, its drops' flight, the skin they make together, the copies of the picture it bends, drawing it | 2026-12-24 |
 | `gpu.lines`, `gpu.celestial_lines` | guide and orbit lines | |
 | `gpu.ui` | the main egui pass | |
 

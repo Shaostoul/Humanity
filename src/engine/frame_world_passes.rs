@@ -660,6 +660,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 }
                 // Pass 2.1: THE NEAR SHADE (renderer/near_shade.rs): the dark in corners, under things and where
                 // one stands on another, over everything that is not see-through.
+                crate::engine::effects::hand_over_water(state);
                 gpu!(state).renderer.view_distance_scene(&state.camera);
                 gpu!(state).renderer.render_near_shade_onto(&state.camera, &view);
                 // Pass 2.2: THE SEA near the eye (renderer/clear_water.rs), over everything it bends and mirrors.
