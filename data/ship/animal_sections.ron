@@ -18,9 +18,9 @@
 
     // THE SECTIONS, one row each.
     //   id          its name
-    //   from_radius_m  the smallest ring that has it, metres in radius. Three flocks that move on every 4.5 days are 90
-    //               days away from a block only on a ring of 63 blocks, which is 2,266 m or more; at 1,000 m
-    //               there are 27, and the ground would rest 36 days. A smaller ring needs a section of its own, with a
+    //   from_radius_m  the smallest ring that has it, metres in radius. Two flocks that move on every 3 days are 93
+    //               days away from a block on a ring of 64 blocks, which is 2,302 m or more; at 1,000 m
+    //               there are 27, and the ground would rest 37 days. A smaller ring needs a section of its own, with a
     //               smaller herd
     //   row_pairs   how many pairs of plot rows it takes, right round the ring, from the disc's end; a second
     //               section takes the next ones in. The ship generator grows grass on them instead of homes
@@ -30,7 +30,8 @@
     //   herds       who grazes it. Each herd walks the ring block by block (a block is the ground between two
     //               cross paths) and comes back to where it began:
     //     id            its name
-    //     flocks        how many groups it is kept in, each on a block of its own, side by side
+    //     flocks        how many groups it is kept in, each on a block of its own, side by side. The ring's blocks
+    //                   must share out evenly among them: 64 by 1, 2 or 4
     //     stay_days     how long it stands before all its flocks move on, past each other
     //     starts        where round the ring it begins, as a share of the way round
     //     animals       (creature, heads: grown animals in all its flocks, young: what their young eat and
@@ -38,16 +39,16 @@
     sections: [
         (
             id: "belt",
-            from_radius_m: 2270.0,
+            from_radius_m: 2302.0,
             row_pairs: 1,
             keeps: ["stair", "ramp", "shaft"],
             herds: [
                 (
                     id: "flock",
-                    flocks: 3,
-                    // Under the 5 days after which worms' eggs have hatched. Once round is 94.5 days, so
-                    // the ground rests 90.
-                    stay_days: 4.5,
+                    flocks: 2,
+                    // Under the 5 days after which worms' eggs have hatched. Once round is 96 days, so
+                    // the ground rests 93.
+                    stay_days: 3.0,
                     starts: 0.0,
                     animals: [
                         (creature: "sheep", heads: 440.0, young: 0.0),
