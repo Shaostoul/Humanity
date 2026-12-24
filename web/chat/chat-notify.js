@@ -687,7 +687,8 @@
       area.insertBefore(v, document.getElementById('messages'));
     }
     noticesOpen = true;
-    markSeen();
+    // Asked for late, once the chat box is closed again, they show nothing: what came stays new (BUG-NEW).
+    if (noticesShown()) markSeen();
     area.classList.add('notices-open');
     document.body.classList.add('notices-open');
     // A phone's room bar names them (chat-phone.js writes the room's name back when one opens).

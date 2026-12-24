@@ -11543,3 +11543,16 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Cause**: the box is told by `?box=1` in its address, and a visitor's chat goes on to `/chat/read`, which has none.
 - **Fix**: `web/shared/shell.js` also asks whether the frame it is in is the chat box's.
 - **Held by**: `scripts/tests/top-bar-web.test.js` ("a visitor, whose chat has no Notices..."), `scripts/tests/chat-box-web.test.js` 6.
+
+## BUG-NEW: on the website a notice that came just after the chat box was closed could still count as read (FIXED 2026-12-24, found 2026-12-24)
+
+- **What a person met**: the bell opened the Notices and closed them again quickly, on a busy computer, and a message that came in that
+  moment put no number on the bell. Rare: it was seen once, as one failure of the bell's own test on GitHub.
+- **Cause**: the bell asks the chat to show the Notices again each time the chat says it is there, so a second request can reach the
+  chat after the box is closed. `openNotices` marked everything seen without asking whether anybody could see it: BUG-723's fix covered
+  a notice as it arrives, not this.
+- **Fix**: `web/chat/chat-notify.js` `openNotices` marks them seen only while they show; in a closed box they are seen when it opens.
+- **Held by**: `scripts/tests/top-bar-web.test.js` ("the bell opens the chat box at the Notices and closes it, and what comes while it
+  is closed waits"), which now sends the late request itself.
+- **Lesson**: the test's 23.6 seconds told it from a slow machine. Each wait gives up after 20 seconds, so one had run out, not both:
+  the notice was there and the bell lost it.

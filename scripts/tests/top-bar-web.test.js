@@ -173,6 +173,10 @@ test('the bell opens the chat box at the Notices and closes it, and what comes w
     // Its rules are a file of their own (notifications.json), which a busy computer brings later.
     let listed = false;
     await B.until(() => (listed = listed || comes('k1')));
+    // The bell asks the chat again each time it says it is there, and a busy computer hears that late:
+    // with the box closed by then, what came stays new (BUG-NEW).
+    B.chat().postMessage({ type: 'hos-open-notices' }, location.origin);
+    await new Promise((r) => setTimeout(r, 300));
     await B.until(() => bell.textContent.trim() === '1');
     const waits = now();
     const chat = B.one('[data-chat-kind="corner"]'), lit = () => chat.classList.contains('hos-lit'), corner = [lit()];
@@ -186,6 +190,7 @@ test('the bell opens the chat box at the Notices and closes it, and what comes w
   });
   assert.deepEqual(d.opened, { box: true, lit: 'true', number: '', notices: true });
   assert.deepEqual(d.closed, { box: false, lit: 'false', number: '' });
+  assert.ok(d.listed, 'the chat took the notice in: its rules came');
   assert.deepEqual(d.waits, { box: false, lit: 'false', number: '1' }, 'the bell says so');
   assert.deepEqual(d.again, { box: true, lit: 'true', number: '' }, 'open again as it was, it is seen');
   assert.deepEqual(d.corner, [false, true], 'the bottom right corner, the chat button, is lit while the box is open');
