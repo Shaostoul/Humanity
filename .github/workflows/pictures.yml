@@ -73,7 +73,7 @@ jobs:
           filters=()
           for name in "${asked[@]}"; do filters+=("snapshot_${name#snapshot_}"); done
           rm -f tests/snapshots/*.png
-          node scripts/lib-tests.js --crate humanity-engine "${filters[@]}" --ignored --test-threads=1 --nocapture --run-timeout-min 40
+          node scripts/lib-tests.js --crate humanity-engine "${filters[@]}" reflect:: plant_impostors --include-ignored --test-threads=1 --nocapture --run-timeout-min 40
           ls -l tests/snapshots/*.png
 
       - uses: actions/upload-artifact@v4
