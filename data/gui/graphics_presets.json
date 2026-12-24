@@ -107,6 +107,7 @@
         "local_shadows": "highest",
         "mirror_reflections": "highest",
         "effects": "highest",
+        "townspeople": "highest",
         "furniture_detail": "highest",
         "garment_textures": "highest",
         "sky_glow_tier": "highest",
