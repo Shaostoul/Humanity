@@ -68,10 +68,10 @@ impl Storage {
     /// Of `plots` on `world`, the ones whose holder was last here before `before`, the longest away first, each with
     /// its holder (`plot_owner_id`: for the server's own check, never sent anywhere).
     pub fn homes_away(&self, world: &str, plots: &[&str], before: i64) -> Result<Vec<(String, String)>, rusqlite::Error> {
-        let mut away: Vec<(String, String)> = self.with_conn(|c| {
+        let mut away = self.with_conn(|c| {
             let mut stmt = c.prepare("SELECT plot_id, owner_did FROM game_plots WHERE world_id = ?1 AND last_here_day > 0 AND last_here_day < ?2 ORDER BY last_here_day, assigned_at, plot_id")?;
             let rows = stmt.query_map(params![world, before], |r| Ok((r.get(0)?, r.get(1)?)))?;
-            rows.collect()
+            rows.collect::<Result<Vec<(String, String)>, _>>()
         })?;
         away.retain(|(plot, _)| plots.contains(&plot.as_str()));
         Ok(away)
