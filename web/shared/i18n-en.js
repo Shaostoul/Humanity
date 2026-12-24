@@ -18986,9 +18986,9 @@ window.HOS_I18N_EN = {
     }
   },
   "ship_cameras": {
+    "camera_fountain": "The fountain on the town square",
     "camera_mess_hall": "The mess hall's kitchen",
-    "camera_square": "The town square, from above",
-    "camera_tram_stop": "The tram's stop on the square"
+    "camera_square": "The town square, from above"
   },
   "ship_gen": {
     "kinds": {

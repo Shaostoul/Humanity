@@ -592,7 +592,7 @@ household's own posts. A small red lamp by each says that it films.
 | Camera | Where | What it sees | State |
 |---|---|---|---|
 | `camera_square` | a mast at the square's end by the homes, 14 m up, looking down 48 degrees | the whole floor map, the town hall's side, the tram's stop, Main Street | placed |
-| `camera_tram_stop` | a post by the town hall's wall, 1.65 m | whoever comes up from the tram, the map's end, Main Street | placed |
+| `camera_fountain` | a post by the town hall's main door, 1.65 m | the whole fountain, its water leaning to the right; behind it the tram's stop, the map's end and Main Street | placed |
 | `camera_mess_hall` | the Commons, on the wall between two windows, 2.8 m | the kitchen, the serving counter, the tables between | placed |
 | The tram's front window | rides in the car | the tunnel, its lamps and the platforms coming | needs a camera that rides (rung 4) |
 | The hangar deck | a hall's way out | craft coming and going | not yet: the halls are drawn as the ship's shape, no place a machine can stand in, and no craft moves in them (crowd-simulation.md, "The busy hangar feed") |
@@ -604,6 +604,12 @@ home beside the square, 13 lines tall for a person in it, at every height up to 
 So the mast stands at the other end and looks away from the homes, across the map to Main Street. The rule is
 a test (`the_ships_cameras_film_public_places_and_no_garden_close_by`): nobody in a garden is more than 12 of a
 camera's 360 lines tall, which is somebody across a wide street. Names are never in a camera's picture.
+
+**The fountain's camera looks along the ship, not round it.** Water thrown up in the ring comes down to
+spinward ([home-grid.md](home-grid.md) 11.9), which is seen from the side and not from in front or behind.
+From its post the 5 m jet is about 165 of the picture's 360 lines tall and lands about 22 dots to the right
+of the nozzle, with a straight rod behind it to compare (worked out 2026-12-23, not seen yet). The mast sees the
+fountain beside the map, and never through it.
 
 **The screens.** `square_screen_1`, 100 inches, on the town hall's wall by its main door, shows the square from
 the mast. The recreation room's screen in the Commons shows it too once rung 2 is in. A home shows any of them

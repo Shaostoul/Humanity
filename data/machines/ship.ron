@@ -756,13 +756,14 @@
             rotation: 0.0,
             zone: "town-centre",
         ),
-        // THE TRAM'S STOP at eye height, by the town hall's wall: its doors, the map's end and Main Street.
+        // THE FOUNTAIN at eye height, from the town hall's wall by its main door: the whole jet, leaning to
+        // the right as the ring's turning makes it, and behind it the tram's stop, the map and Main Street.
         (
-            id: "camera_tram_stop",
+            id: "camera_fountain",
             machine: "camera_post",
             room: "town-square",
-            offset: (34.4, 0.0, 25.3),
-            rotation: 335.0,
+            offset: (34.4, 0.0, 37.4),
+            rotation: 308.0,
             zone: "town-centre",
         ),
         // THE MESS HALL'S KITCHEN, high on the wall between two windows: the stoves, the serving counter
@@ -774,6 +775,65 @@
             offset: (12.0, 2.7, 0.33),
             rotation: 128.0,
             zone: "commons",
+        ),
+        // THE FOUNTAIN (docs/design/home-grid.md "The fountain"): the nozzle in its basin, the basin longer
+        // to spinward (z up), where the water comes down 0.88 m from it. The rod stands 0.6 m behind it as
+        // `camera_fountain` sees it, a metre a band from the square's floor.
+        (
+            id: "square_fountain",
+            machine: "fountain_nozzle",
+            room: "town-square",
+            offset: (41.1, 0.0, 32.1),
+            rotation: 0.0,
+            zone: "town-centre",
+        ),
+        (
+            id: "square_rod_1",
+            machine: "measuring_rod_red",
+            room: "town-square",
+            offset: (41.57, 0.0, 31.73),
+            rotation: 0.0,
+            zone: "town-centre",
+        ),
+        (
+            id: "square_rod_2",
+            machine: "measuring_rod_white",
+            room: "town-square",
+            offset: (41.57, 1.0, 31.73),
+            rotation: 0.0,
+            zone: "town-centre",
+        ),
+        (
+            id: "square_rod_3",
+            machine: "measuring_rod_red",
+            room: "town-square",
+            offset: (41.57, 2.0, 31.73),
+            rotation: 0.0,
+            zone: "town-centre",
+        ),
+        (
+            id: "square_rod_4",
+            machine: "measuring_rod_white",
+            room: "town-square",
+            offset: (41.57, 3.0, 31.73),
+            rotation: 0.0,
+            zone: "town-centre",
+        ),
+        (
+            id: "square_rod_5",
+            machine: "measuring_rod_red",
+            room: "town-square",
+            offset: (41.57, 4.0, 31.73),
+            rotation: 0.0,
+            zone: "town-centre",
+        ),
+        (
+            id: "square_rod_6",
+            machine: "measuring_rod_white",
+            room: "town-square",
+            offset: (41.57, 5.0, 31.73),
+            rotation: 0.0,
+            zone: "town-centre",
         ),
         // THE SQUARE'S SCREEN, 100 inches across, on the town hall's wall by its main door: the square as
         // the mast sees it.

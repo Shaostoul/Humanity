@@ -493,6 +493,41 @@
             camera: Some((0.0, -12.0, 62.0)),
             camera_px: (640, 360),
         ),
+        // THE TOWN SQUARE'S FOUNTAIN (2026-12-23, docs/design/home-grid.md "The fountain"). Its basin is the
+        // place's low walls (data/ship/shared_places.ron); the water it throws is an effect, started by this
+        // type's name (data/effects_when.ron). The pump: a jet 5 m high leaves at 9.9 m/s; through a hole
+        // 20 mm across that is 3.1 litres a second, 152 W of lifting, 280 W at a small pump's 55% (worked out
+        // here, not from a maker's sheet). It takes the ship's power, and is among the first things shed.
+        "fountain_nozzle": (
+            shape: "cylinder",
+            size: (0.09, 0.42, 0.09),
+            color: (0.55, 0.56, 0.58),
+            label: "Fountain",
+            category: "Water",
+            stats: [
+                (kind: "water", value: "a jet 5 m high, 3.1 L/s, the same water round and round", status: "ok"),
+                (kind: "power", value: "-280 W pump (estimate)", status: "ok"),
+            ],
+            power: Some(Consumer(watts: 280.0, priority: 5)),
+        ),
+        // One metre of a surveyor's rod, red or white: stood on one another they show how high the water goes,
+        // and by standing straight, how far it leans.
+        "measuring_rod_red": (
+            shape: "cylinder",
+            size: (0.05, 1.0, 0.05),
+            color: (0.72, 0.09, 0.07),
+            label: "Measuring rod",
+            category: "Tools",
+            stats: [],
+        ),
+        "measuring_rod_white": (
+            shape: "cylinder",
+            size: (0.05, 1.0, 0.05),
+            color: (0.92, 0.92, 0.9),
+            label: "Measuring rod",
+            category: "Tools",
+            stats: [],
+        ),
         "chemistry_set": (
             shape: "box",
             size: (1.0, 0.9, 0.6),

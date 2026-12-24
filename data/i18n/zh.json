@@ -18984,9 +18984,9 @@
     }
   },
   "ship_cameras": {
+    "camera_fountain": "城镇广场的喷泉",
     "camera_mess_hall": "食堂厨房",
-    "camera_square": "城镇广场（俯瞰）",
-    "camera_tram_stop": "广场电车站"
+    "camera_square": "城镇广场（俯瞰）"
   },
   "ship_gen": {
     "kinds": {
@@ -45131,9 +45131,9 @@
       }
     },
     "ship_cameras": {
+      "camera_fountain": "b65b64",
       "camera_mess_hall": "d9589c",
-      "camera_square": "aea9c1",
-      "camera_tram_stop": "0fdbfe"
+      "camera_square": "aea9c1"
     },
     "ship_gen": {
       "kinds": {
