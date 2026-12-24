@@ -49,6 +49,7 @@ pub mod federation;
 pub mod flood;
 pub mod members;
 pub mod operator;
+pub mod world_line;
 #[cfg(test)]
 mod tests;
 
@@ -385,6 +386,8 @@ pub const RUNNERS: &[(&str, Runner)] = &[
     ("flood.attack", |s, c, i| boxed(flood::attack(s, c, i))),
     ("flood.limits", |s, c, i| boxed(flood::limits(s, c, i))),
     ("flood.allowance", |s, c, i| boxed(flood::allowance(s, c, i))),
+    ("line.status", |s, c, i| boxed(world_line::status(s, c, i))),
+    ("line.set", |s, c, i| boxed(world_line::set(s, c, i))),
     ("log.recent", |s, c, i| boxed(log_recent(s, c, i))),
     ("members.kick", |s, c, i| boxed(members::moderate(s, c, i, "/kick"))),
     ("members.mute", |s, c, i| boxed(members::moderate(s, c, i, "/mute"))),

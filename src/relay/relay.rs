@@ -260,6 +260,9 @@ pub struct RelayState {
     /// allowance (v0.279's identify limit, now with the puzzle past it), the allowances by role,
     /// the reserved room for known members and the attack state.
     pub flood: crate::relay::flood::Flood,
+    /// Who may be in the shared world and the line for the rest (world_line.rs). Taken after the world's lock,
+    /// never before it.
+    pub world_line: std::sync::Mutex<crate::relay::world_line::WorldLine>,
     /// v0.280.0 anti-spam: per-source-IP tally of DISTINCT NEW pubkeys
     /// registered in the last hour. Returning identities (any pubkey
     /// that already has a `registered_names` row) don't count — this is
@@ -450,6 +453,7 @@ impl RelayState {
         }
         super::handlers::shared_build::load_pieces(&mut game_world, &db); // the pieces built in its shared world (increment 5)
         let flood = crate::relay::flood::Flood::load(&db); // the owner's flood defense settings (flood.rs)
+        let world_line = std::sync::Mutex::new(crate::relay::world_line::WorldLine::new(crate::relay::world_line::Rules::load(&db), Instant::now()));
         Self {
             peers: RwLock::new(HashMap::new()),
             live_conns: RwLock::new(Default::default()),
@@ -492,6 +496,7 @@ impl RelayState {
             ip_limits: Default::default(),
             fed: Default::default(),
             flood,
+            world_line,
             new_identity_per_ip: std::sync::Mutex::new(Default::default()),
             object_submit_rate: std::sync::Mutex::new(HashMap::new()),
             announce_rate: std::sync::Mutex::new(Vec::new()),
@@ -4084,7 +4089,12 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                             }
                             // ── Game state messages ──
                             Some("game_join") => {
-                                handle_game_join(&state_clone, &my_key_for_recv, my_conn_id, &raw).await;
+                                handle_game_join(&state_clone, &my_key_for_recv, my_conn_id, &raw, (&client_ip, my_tier)).await;
+                                continue;
+                            }
+                            // "Are you still there?" answered (world_line.rs).
+                            Some("game_here") => {
+                                state_clone.line().here(&my_key_for_recv, Instant::now());
                                 continue;
                             }
                             Some("game_leave") => {

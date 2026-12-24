@@ -2775,12 +2775,14 @@ pub async fn handle_trade_list_request(
 ///
 /// `conn_id` is the socket the join arrived on: it takes the identity's game
 /// seat, so that socket's close starts the game departure even while another
-/// socket of theirs (a web tab) stays open (2026-10-02, `live_conns`).
+/// socket of theirs (a web tab) stays open (2026-10-02, `live_conns`). `from` is
+/// their address and tier, for the line when the world is full (world_line.rs).
 pub async fn handle_game_join(
     state: &Arc<RelayState>,
     my_key: &str,
     conn_id: u64,
     raw: &serde_json::Value,
+    from: (&str, crate::relay::flood::Tier),
 ) {
     let character = raw.get("player_name").and_then(|v| v.as_str()).unwrap_or("");
     let player_name = crate::relay::handlers::names::in_the_game(state, my_key, character).await;
@@ -2828,6 +2830,10 @@ pub async fn handle_game_join(
     let mut world = state.game_world.write().await;
     // Again under the lock (BUG-135): an erase records before it takes this lock, so a join whose first check raced it is refused here (sign_ups.rs).
     if !my_key.starts_with("bot_") && state.db.erased_account_remembered(my_key) { drop(world); crate::relay::handlers::sign_ups::refused_erased_join(state, my_key).await; return; }
+    // Room for them, or their place in the line for it (world_line.rs).
+    if !crate::relay::world_line::let_in(state, &world, my_key, from) {
+        return;
+    }
     // Their home on the ship (increment 1b): for a join naming this ship, the plot they hold,
     // else the first free one; else a guest spot in the Commons; at their own door
     // (game_state.rs JoinHome). Asked on a rejoin too, so every welcome names it.
@@ -3449,6 +3455,8 @@ pub async fn sweep_link_dead(state: &Arc<RelayState>) {
     };
     for key in expired {
         tracing::info!("Game: a player's grace period expired; despawning");
+        // Their place in the world is theirs for some minutes more, however long the line (world_line.rs).
+        state.line().keep(&key, Instant::now());
         despawn_player_now(state, &key).await;
     }
 }

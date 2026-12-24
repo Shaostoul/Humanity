@@ -737,3 +737,77 @@ the size of the files after compression. A thousand visitors who open both are a
 6. The member list without each member's whole key (3,904 of a row's 4,100 bytes): it holds every account
    ever made here, so with 2,000 members each sign-in is sent 8 MB.
 7. Movement rows in binary, about half the size.
+
+## 15. The line for the shared world (planned 2026-12-23, built in rungs)
+
+The operator, 2026-12-23: "Can we add a join queue where people can sit and wait for their spot in line to
+join? So they could see like I'm spot 1,356 in line and it might take X minutes to join." Section 14 says
+why there has to be one: past about 200 people in one crowd the server falls behind. Files:
+`data/server/world_line.ron` (every number and time), `src/relay/world_line.rs` (the line),
+`src/relay/world_line_api.rs` (its requests), `src/relay/admin/world_line.rs` (the owner's settings).
+
+**What it is for.** The shared world alone: 200 people at once as shipped. The chat, the website and the map
+of the ship never have a line, and playing in your own world goes on meanwhile.
+
+**The order.** One place a person, by the key they prove. Fair by address: each address's first person
+stands by when they came, its second one round later, and so on, so a thousand people behind one address
+move up as one person does, and somebody who came first is never overtaken by a later newcomer from an
+address of their own. An address holds at most a tenth of the world (never fewer than 5 people); its next
+ones wait for one of their own to leave, and are told that is why. The line takes 5,000; when it is full the
+address with the most waiting loses its last one to somebody from an address with fewer. Moderators, admins
+and the owner go in at once (a setting). Members go before newcomers only if the owner says so.
+
+**Waiting costs next to nothing.** Nobody holds a connection to wait. The app asks with a small request:
+first a signed one that gives a ticket, then `?ticket=` every five seconds at the front and once a minute far
+back. People at one address ask further apart the more of them there are, so an address stays under its
+allowance (`ip_limit.rs`). 5,000 waiting are about 100 small questions a second.
+
+**What a person sees.** "You are number 1,356 in line" and "about 25 minutes", or a range, worked out from
+the places that really came free in the last quarter of an hour: the count n and what chance alone does to
+it (its square root). When none came free: "we can't tell yet". Never a made-up number.
+
+**Their turn.** A sound and a notice, and two minutes to say yes; then the next one gets it. A missed turn
+keeps the place once, the second one loses it. Whoever is away (the connection dropped, the app restarted)
+is passed by and keeps the place five minutes. The line itself is kept over a restart of the server.
+
+**So that places come free.** Somebody who does nothing in the world for 15 minutes while others wait is
+asked whether they are still there, and a minute later steps out of it; the game goes on in their own world.
+With nobody waiting nobody is asked (a second setting asks always, off as shipped). Staff are not asked.
+
+**When the server has no connection left** (500) and it is somebody's turn, their ticket opens the door
+(rung 3): while a line exists, connections without a ticket leave room for the world's free places.
+
+| Rung | What | State |
+|---|---|---|
+| 1 | The line, its requests, turns, idling, the settings' actions, the tests | building |
+| 2 | The app and the website: the place, the time, "Go in", leaving; Server Settings in both | planned |
+| 3 | The connection at your turn; the load test with 2,000 waiting | planned |
+| 4 | The month's traffic (section 16) | planned |
+| 5 | New accounts an hour as a setting, with a puzzle past it instead of a refusal | planned |
+| 6 | A friend's invitation goes ahead, if the owner's setting says so | planned |
+
+## 16. The month's traffic (planned 2026-12-23)
+
+Some hosts switch a server off for the rest of the month when its traffic allowance is used up, and 200
+people walking send about 53 GB an hour. So the owner types in the allowance ("Traffic this month", in GB;
+empty: no limit) and the day the month begins, and the server spends it so that it lasts.
+
+**What is counted.** On Linux the network card's own counters (`/proc/net/dev`, every card but the loopback
+one), which hold everything the machine sends: this server, nginx, the website and downloads. Elsewhere only
+what this server sends over its connections. The page says which one the number is. Kept over a restart of the
+server and of the machine (a card's counter that went back to zero counts on from there). It starts when it is
+first switched on, so the owner can type in what the host says was already used. Hosts differ in whether they
+count what comes in too, so that is a setting of its own.
+
+**What it shows.** Used, allowed, and "at this rate it lasts until the 23rd", from the last day's pace (from
+the hours there are while there is less than a day, and "we can't tell yet" in the first hour).
+
+**What it does.** The numbers are data (`data/server/traffic.ron`):
+
+1. Staff get a notice at half, three quarters and nine tenths, once each a month.
+2. When the pace would use it up before the month ends, the shared world takes fewer people at once: as many
+   as the days that are left can carry, from what a person in the world really cost over the last day. Nobody
+   inside is put out; places that come free are not given again until the number fits, so the line grows
+   instead of the server going dark. Never fewer than a floor (20) until step 3.
+3. Near the end (95%) the shared world takes nobody new but staff, and people are told why and until when.
+   The chat and the website keep the rest.
