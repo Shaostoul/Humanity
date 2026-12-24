@@ -43,8 +43,8 @@ fn walls_crossed(ship: &ShipStructure, line: &[Vec3], floor: f32) -> Vec<String>
 }
 
 /// A WALK FROM YOUR FRONT DOOR REACHES THE COMMONS ALONG THE STREETS, THROUGH NO WALL: out of your
-/// home through its gate onto Street 17, along it to Main Street, and along Main Street to the Commons' own open side on it
-/// (by Street 15 until 2026-12-23, when a way came to use any open side), the places in that order; every leg's metres add up to the route's
+/// home through its gate onto Street 17, along it to Main Street, and along Main Street to Street 15, which the Commons lies
+/// open to beside it (the Commons' middle on Main Street is 9 m further), the places in that order; every leg's metres add up to the route's
 /// length, which is the line's; it is longer than the straight line and shorter than going round
 /// every box; and no piece of the line crosses a wall that stops a body on the deck.
 ///
@@ -59,7 +59,7 @@ fn a_walk_from_your_front_door_reaches_the_commons_along_the_streets_through_no_
     let commons = ways.place_index("zone:commons").expect("the Commons is a place");
     let r = ways.route(start, Goal::Place(commons)).expect("a walk reaches the Commons");
     let places: Vec<&str> = r.legs.iter().map(|l| ways.places[l.place].id.as_str()).collect();
-    assert_eq!(places, ["plot:r0-32-0", "zone:street-16", "zone:spine", "zone:commons"], "the places walked through, in order");
+    assert_eq!(places, ["plot:r0-32-0", "zone:street-16", "zone:spine", "zone:street-14", "zone:commons"], "the places walked through, in order");
     let legs: f32 = r.legs.iter().map(|l| l.length_m).sum();
     assert!((legs - r.length_m).abs() < 0.01 && (line_length(&r.line) - r.length_m).abs() < 0.01, "legs {legs}, line {}, route {}", line_length(&r.line), r.length_m);
     let end = *r.line.last().unwrap();
@@ -80,7 +80,8 @@ fn a_walk_goes_on_past_half_way_round_the_ring() {
     // Five plates a block, four of them columns of homes.
     let half = shipped().floor.expect("the shipped ship has a floor").plates() / 5 * 2;
     let ship = crate::ring_plots::world_ship_of(&data, &crate::home_cells::Homes { columns: vec![0, -1, half - 1, -half], ..file }).expect("the world ship");
-    let (before, past) = (format!("r0-32-{}", half - 1), format!("r0-32-{half}"));
+    let home = |col: i64| crate::home_cells::PlotKey::at(0, 32, col as u64, 2 * half as u64).to_string();
+    let (before, past) = (home(half - 1), home(half));
     let street_by = |id: &str| {
         let door = &ship.plots.iter().find(|p| p.id == id).unwrap_or_else(|| panic!("no plot {id}")).door;
         let z = ship.zones.iter().find(|z| z.id == door.zone).expect("its street");

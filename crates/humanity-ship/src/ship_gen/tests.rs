@@ -229,6 +229,8 @@ fn ship_gen_the_steel_ship_matches_master_plan_1_14() {
     assert!(p.refusals.is_empty(), "the steel ship is refused: {:?}", p.refusals);
     assert_eq!(f.homes, 33_682);
     assert_eq!((60.0 / f.spin_rpm).round(), 97.0);
+    let spins = [p.rings[0].spin_rad_s, p.rings[1].spin_rad_s];
+    assert!((std::f64::consts::TAU / spins[0] - f.turn_s).abs() < 1e-9 && spins[1] == -spins[0], "the pair turns opposite ways, the first towards the way its columns are counted: {spins:?}");
     assert_eq!(round(p.rings[1].x1 - p.rings[0].x0, 3), 5420.0, "the rings and the 80 m between them");
     assert_eq!(f.mass.shield_t, 0.0, "a bare ring carries no water");
     let h = f.hull.as_ref().expect("the steel ship has a hull");

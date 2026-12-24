@@ -907,8 +907,7 @@ pub struct Part {
     pub shape: Shape,
 }
 
-/// One ring of a plan: its id, where it stands along the axis, its radius and its hull's, which way
-/// it spins (+1 or -1: a pair spins opposite ways), and its grid.
+/// One ring of a plan: its id, where it stands along the axis, its radius and its hull's, its spin and its grid.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct RingPlan {
     pub id: String,
@@ -916,7 +915,9 @@ pub struct RingPlan {
     pub x1: f64,
     pub radius_m: f64,
     pub hull_radius_m: f64,
-    pub spin: i8,
+    /// How fast it turns about the axis, radians a second: over 0 when the floor under you moves the way its columns are
+    /// counted from Main Street (z growing, aboard), under 0 the other way. A pair turns opposite ways, the first ring over 0.
+    pub spin_rad_s: f64,
     pub grid: RingGrid,
 }
 

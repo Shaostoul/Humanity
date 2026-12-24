@@ -381,8 +381,8 @@ pub(crate) struct SharedBuild {
     pub(crate) server: String,
     /// Real seconds since the game started (every timer here runs on it).
     now: f64,
-    /// Each frame whose list this game holds, with its `seq`. A frame not here has no list:
-    /// news about it waits for one.
+    /// Each frame whose list this game holds, with its `seq`. A frame not here has no list: nobody has
+    /// built in it (shared.rs `FromRelay`), and its first news is at 1; any later news of it waits for a list.
     seqs: BTreeMap<String, u64>,
     staging: HashMap<String, Staging>,
     /// Each piece's entity, by the relay's id.
@@ -457,7 +457,7 @@ impl SharedBuild {
 
     /// Whether a `game_built` or `game_unbuilt` with `seq` in `frame` is applied, moving the frame's
     /// seq on: never outside a session, never for a frame with no list (the list will hold it,
-    /// and it is asked for), never at or below the frame's seq (a duplicate, or news the list
+    /// and it is asked for) unless it is the frame's very first, never at or below the frame's seq (a duplicate, or news the list
     /// already holds); after a gap (more than one ahead) it is applied, and the frame's whole list
     /// asked for again.
     fn step(&mut self, frame: &str, seq: u64) -> bool {
@@ -465,6 +465,12 @@ impl SharedBuild {
             return false;
         }
         let Some(have) = self.seqs.get_mut(frame) else {
+            // The first piece anybody built there. The relay had nothing to say of the frame until now.
+            if seq == 1 {
+                self.staging.remove(frame);
+                self.seqs.insert(frame.to_string(), seq);
+                return true;
+            }
             // News about a frame this game holds no whole list of: the list, or a part of it,
             // was lost (the relay sends a frame's list before any news of it), or this is our own
             // answer from a frame out of view. The list holds this news too, so it is asked for
@@ -630,16 +636,12 @@ fn receive(cx: &mut Ctx, m: FromRelay) {
                 replace_frame(cx, &frame, seq, server_time, &all);
             }
         }
-        FromRelay::View { empty, gone } => {
+        FromRelay::View { gone } => {
             if !cx.sb.active {
                 return;
             }
             for frame in &gone {
                 forget_frame(cx, frame);
-            }
-            // A frame with nothing in it is its whole list.
-            for (frame, seq) in &empty {
-                replace_frame(cx, frame, *seq, 0.0, &[]);
             }
         }
         FromRelay::Refused { req_id, action, reason, why, message } => refused(cx, req_id, action, reason, why, &message),

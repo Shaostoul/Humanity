@@ -1191,11 +1191,13 @@ F9 comes last.
     | 252 | 103 MB | 0.67 s | 1.7 and 0.11 ms | 5.2 MB and 82 KB |
 
     So past a dozen columns more homes cost the server next to nothing.
-  - *Homes coming into view* are told in one message (`game_view`), not one for each: with twelve columns open a walk of a few
-    hundred metres brought more than a hundred plots into view and took as many out, nearly all with nothing built in them, and
-    the server's send queue holds 256 messages for everybody together. Lists were lost and had to be asked for again.
-  - *The other cross paths* are places too, as Main Street is, each named "Avenue" and its number round the ring from Main
-    Street. A street stops at each and goes on past it, so without them no walk was found to a home past the first four
+  - *Homes coming into view* are not spoken of unless somebody has built in them: the server names only places with news, and no
+    word means nothing was ever built there. Until then each was a message of its own: with twelve columns open a walk of a few
+    hundred metres brought more than a hundred plots into view and took as many out, and the server's send queue holds 256
+    messages for everybody together, so lists were lost and had to be asked for again. The list of all of them also went to
+    every player every five seconds, about 3 KB (derived), or 1.6 GB a month for one person who never leaves.
+  - *The other cross paths* are places too, as Main Street is, each named "Avenue" and its number outward from Main
+    Street, the two sides taking turns: 1 is the first past it, 2 the first before it. A street stops at each and goes on past it, so without them no walk was found to a home past the first four
     columns. The crew are not told of them: every street meets every other on every avenue. Directions go on
     across the joint at the ring's far side, between columns 125 and 126, where the flat numbers start again.
   - *The Dev mode's Plots list* shows the twelve plots nearest yours, and any other by its name.
@@ -1224,7 +1226,9 @@ F9 comes last.
   (`humanity_core::round_the_ring`). Still to do: the walls between you and somebody past it are not
   asked about when you strike at them.
 - **F9, the spin, felt and seen (M; asked for 2026-12-23).** Today aboard has one weight, 9.81 straight down
-  (`gravity_m_s2`), and nothing turns the ring against the stars. The flat numbers know the axis, so:
+  (`gravity_m_s2`), and nothing turns the ring against the stars. The flat numbers know the axis, and which way and how fast the
+  ring turns is `Floor::spin_rad_s` (over 0 is towards growing z, the way columns are counted; the second ring turns the
+  other way), one number for a fountain, a dropped thing and the stars. So:
   - *Weight* is the spin squared times the distance from the axis: 9.79 m/s2 on the floor at a turn in 96 s, 1.3% less
     at the roof, 30 m up.
   - *Thrown and falling things first* get the push to the side: let go 20 m up, a thing lands 1.8 m to one side

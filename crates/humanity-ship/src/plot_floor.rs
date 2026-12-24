@@ -268,7 +268,7 @@ mod tests {
 
     /// THE FAR STREETS LIE WHERE THE NEAR ONES GO ON (2026-12-22): the paving in the table is under every
     /// street that stands as itself, goes on past both its ends, and stops at the same verge; and no
-    /// cell has any.
+    /// cell has any. (Beside a shared place a street that stands as itself is a verge wider: it reaches the place.)
     #[test]
     fn plot_floor_the_streets_go_on_past_the_drawn_ones() {
         let (drums, d, plan) = steel_ship();
@@ -281,10 +281,12 @@ mod tests {
         for zone in ship.zones.iter().filter(|z| z.purpose == "street") {
             let (x0, z0) = (f64::from(zone.origin.0), f64::from(zone.origin.2));
             let (x1, z1) = (x0 + f64::from(zone.body.width), z0 + f64::from(zone.body.depth));
+            let round = zone.id != crate::ring_plots::SPINE_ID && crate::ring_plots::avenue_number(&zone.id).is_none();
+            let x0 = if round { x1 - (d.rules.grid.path_min_m - 2.0 * f64::from(crate::ring_plots::VERGE_M)) } else { x0 };
             for (x, z) in [(x0 + 0.1, z0 + 0.1), (x1 - 0.1, z1 - 0.1), ((x0 + x1) / 2.0, (z0 + z1) / 2.0)] {
                 assert!(paved(x, z), "{} at ({x}, {z}) has no paving under it", zone.id);
             }
-            if zone.id == crate::ring_plots::SPINE_ID || crate::ring_plots::avenue_number(&zone.id).is_some() {
+            if !round {
                 assert!(paved((x0 + x1) / 2.0 + 300.0, (z0 + z1) / 2.0), "Main Street goes on along the ring");
                 assert!(!paved(x0 + 20.0, z0 - 0.5), "its verge is grass");
             } else {
