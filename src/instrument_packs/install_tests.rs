@@ -28,7 +28,7 @@ pub(super) fn fixture_entry() -> PackEntry {
 }
 
 /// A server on 127.0.0.1 that answers one GET with `body`: the address to fetch.
-pub(super) fn serve_once(body: Vec<u8>) -> String {
+pub(crate) fn serve_once(body: Vec<u8>) -> String {
     let listener = TcpListener::bind("127.0.0.1:0").expect("a loopback port");
     let addr = listener.local_addr().expect("its address");
     std::thread::spawn(move || {
@@ -85,6 +85,47 @@ fn a_pack_installs_from_a_loopback_server_and_removes_cleanly() {
     install::remove_pack(&packs, "fixture").expect("removes");
     assert!(names(&packs).is_empty(), "removed cleanly: {:?}", names(&packs));
     assert!(install::installed_packs(&packs).is_empty());
+}
+
+/// A DOWNLOAD THAT IS HELD BACK KEEPS WHAT ARRIVED, and the next one goes on from there (src/gui/new_packs.rs holds one back
+/// when the connection becomes one that is paid by the amount).
+///
+/// Seen red 2026-12-23 with the request not looked at: Ok(()).
+#[test]
+fn a_download_held_back_goes_on_later() {
+    let data = humanity_core::test_temp::dir("instr_held");
+    let packs = packs_dir(&data);
+    let entry = fixture_entry();
+    let held = install::new_progress();
+    held.lock().unwrap().stop = true;
+    let got = install::download_and_install(&entry.url(&serve_once(fixture_tar())), &entry, &packs, &held);
+    assert!(matches!(got, Err(Failure::Network(_))), "it is tried again later: {got:?}");
+    assert!(install::installed_packs(&packs).is_empty());
+    assert_eq!(names(&packs), vec!["fixture.download".to_string()], "what arrived is kept");
+    install::download_and_install(&entry.url(&serve_once(fixture_tar())), &entry, &packs, &install::new_progress()).expect("and later it installs");
+}
+
+/// A PACK THAT IS IN PLACE HOLDS NO FRAME: what is installed is read again on a thread of its own, and until that has
+/// landed the download is still under way, never a pack that did not come.
+///
+/// Seen red 2026-12-23 with the read on the frame, as it was: "read on the frame".
+#[test]
+fn an_arrived_pack_is_read_beside_the_frame() {
+    let data = humanity_core::test_temp::dir("instr_beside");
+    install::install_from_reader(&mut fixture_tar().as_slice(), &fixture_entry(), &packs_dir(&data), &install::new_progress()).expect("installs");
+    let done = install::new_progress();
+    done.lock().unwrap().stage = Stage::Done;
+    let mut ui = super::ui::PacksUi { loaded: true, download: Some(("fixture".into(), done)), ..Default::default() };
+    super::ui::tick(&mut ui, &data);
+    assert!(ui.download.is_some() && ui.installed.is_empty(), "read on the frame");
+    for _ in 0..2000 {
+        super::ui::tick(&mut ui, &data);
+        if ui.download.is_none() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    assert!(ui.download.is_none() && ui.installed.contains_key("fixture"));
 }
 
 /// A DAMAGED PACK IS REFUSED: one byte changed in the middle, or the archive cut short, and the

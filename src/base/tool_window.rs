@@ -280,6 +280,7 @@ impl ToolWindow {
         // A setting changed in this window goes to the one writer (piece 1b), which writes it and
         // passes it on to the game and the other windows; the store sends only what changed.
         if std::mem::take(&mut state.prefs.settings_dirty) {
+            crate::gui::graphics_presets::settle(state);
             state.save_settings_soon();
         }
         // The window's own state never keeps a connection (the module notes): one the page opened
