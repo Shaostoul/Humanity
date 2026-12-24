@@ -2503,7 +2503,9 @@ impl ShipStructure {
 
     /// The home's second front walk, last in the list: on an odd row before Main Street or another cross path the garden's end is
     /// on that path (half_turn.rs), a verge away, and it is walked onto from there as from its own (`OpenGround`). None where that end
-    /// is a fence, or touches the paving (the even rows past it, `open_span_joins`), or is nowhere near.
+    /// is not open its whole width (the far end of the home is a fence and the warm glass's own wall: until 2026-12-24 that glass, on a
+    /// line the design leaves open, was taken for a way in from Main Street), or touches the paving (the even rows past it,
+    /// `open_span_joins`), or is nowhere near.
     fn main_street_walk(&self) -> Option<ShipCorridor> {
         let home = self.zones.iter().find(|z| z.id == HOME_ZONE_ID)?;
         // The path beside it: no more than a verge past one end of the home.
@@ -2522,7 +2524,8 @@ impl ShipStructure {
             glass_top: false,
         };
         let g = tube_between(EndBox::of_zone(home), EndBox::of_zone(spine), &walk, 0, 0).ok().filter(|g| g.axis == CorridorAxis::Z)?;
-        self.open_ground(&self.into(), &g, (&home.body, home.origin), (&spine.body, spine.origin)).map(|_| walk)
+        let ground = self.open_ground(&self.into(), &g, (&home.body, home.origin), (&spine.body, spine.origin))?;
+        (ground.hi - ground.lo > home.body.width - OVERLAP_EPS).then_some(walk)
     }
 
     /// Move plot `id` to `origin` (the Dev Plots panel). Its door moves with it: the door point is
@@ -3712,6 +3715,10 @@ mod tests {
     /// docs/design/ship-homes-and-logistics.md section 7). Two moves, on the ring (2026-12-18): the
     /// next plot along the axis, r0-30-0, and the one at the glass end, r0-0-0, each a cell of its own pair with its own
     /// street.
+    ///
+    /// Seen red 2026-12-24 at r0-32-251, whose far end is a verge from Main Street, with that end taken for an open garden's:
+    /// "1 of 56 collision segments did not move with the plot (first, before and after: [(((34.0, 55.0), (0.0, 55.0)), ((13.0, -8.0),
+    /// (0.0, -8.0)))])".
     ///
     /// SEEN RED FIRST, on the code and data from before the split, with "move the plot" meaning
     /// the home zone's origin plus its corridor's lat moved by (0, 0, 10):
