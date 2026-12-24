@@ -128,7 +128,7 @@ impl GameWorld {
             .entities
             .iter()
             .filter(|(id, e)| **id != moved && (e.entity_type == "player" || is_crew(e)))
-            .map(|(id, e)| (*id, at.distance(Vec3::from(e.position)), e.entity_type == "player"))
+            .map(|(id, e)| (*id, humanity_ship::moves::apart(at, Vec3::from(e.position), self.round_m).length(), e.entity_type == "player"))
             .collect();
         let mut out = Vec::new();
         for (other, d, other_player) in others {
@@ -286,6 +286,19 @@ mod tests {
         assert!(msgs.iter().any(|(k, m)| k == "e11e00aa" && m["type"] == "game_in_view" && m["entity"]["entity_id"] == b));
         let gone = world.view_messages(&went, None);
         assert!(gone.iter().any(|(k, m)| k == "e11e00aa" && m["type"] == "game_out_of_view" && m["entity_id"] == b));
+    }
+
+    /// PEOPLE SEE EACH OTHER ACROSS THE LINE HALF WAY ROUND THE RING, where its numbers start again (`Floor::nearest_z`): two
+    /// players 6 m apart with that line between them are in each other's view, though their z differ by the whole way round.
+    #[test]
+    fn players_across_the_line_half_way_round_see_each_other() {
+        let mut world = GameWorld::new();
+        let half = world.round_m.expect("the shipped ship has a floor") / 2.0;
+        let (a, b) = (world.spawn_player("a11e00aa", [3.0, 1.7, half - 3.0]), world.spawn_player("b0bb00bb", [3.0, 1.7, 3.0 - half]));
+        world.rejudge_view(a);
+        assert!(world.interest.sees(a, b) && world.interest.sees(b, a), "6 m apart across the line");
+        moved(&mut world, b, [3.0, 1.7, 400.0 - half]);
+        assert!(!world.interest.sees(a, b), "400 m past the line is out of view");
     }
 
     /// THE CREW ARE IN VIEW ONLY NEAR THEM: with a 50 m view, a player at the door of a plot far

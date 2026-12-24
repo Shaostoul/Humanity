@@ -250,8 +250,9 @@ impl GameWorld {
     /// The rooms someone arriving at `at` is told of (the welcome's `rooms`): every place of the ship, and the stretches of
     /// street in their view. All the streets of a full ring would be two megabytes for every person who joins.
     pub fn rooms_told(&self, at: [f32; 3]) -> Vec<&ShipRoom> {
-        let (x, z, m) = (at[0], at[2], self.rules.delivery.in_view_m);
-        let near: std::collections::HashSet<usize> = self.room_finder.near.around([x - m, z - m, x + m, z + m]).into_iter().collect();
+        let m = self.rules.delivery.in_view_m;
+        let near: std::collections::HashSet<usize> =
+            humanity_ship::moves::counted_both_ways(at.into(), m, self.round_m).flat_map(|p| self.room_finder.near.around([p.x - m, p.z - m, p.x + m, p.z + m])).collect();
         self.rooms.iter().enumerate().filter(|(i, r)| r.room_type != STREET_PURPOSE || near.contains(i)).map(|(_, r)| r).collect()
     }
 

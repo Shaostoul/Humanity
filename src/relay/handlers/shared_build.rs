@@ -210,7 +210,7 @@ impl PieceBook {
         look.sort_unstable();
         look.dedup();
         for f in look.into_iter().map(|i| &self.frames.frames[i]) {
-            let d = f.floor_distance(at);
+            let d = self.frames.floor_distance(f, at);
             let seen = v.frames.contains(&f.id);
             if !seen && d <= in_m {
                 v.frames.insert(f.id.clone());

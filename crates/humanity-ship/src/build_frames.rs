@@ -37,6 +37,7 @@
 //! metres is good to that tenth of a millimetre, and the relay keeps it exact in the frame's.
 
 use humanity_core::ecs::components::Transform;
+use crate::moves::counted_both_ways;
 use crate::ring_plots::pod_plot;
 use crate::ship_structure::{Plot, ShipStructure, ShipZone, HOME_ZONE_ID};
 use crate::zone_finder::Near;
@@ -232,6 +233,9 @@ pub struct BuildFrames {
     near: Near,
     #[serde(skip)]
     by_id: HashMap<String, usize>,
+    /// How far it is right round the ship's floor (`moves::floor_distance`).
+    #[serde(skip)]
+    round_m: Option<f32>,
 }
 
 impl BuildFrames {
@@ -244,7 +248,7 @@ impl BuildFrames {
         for (i, f) in frames.iter().enumerate() {
             by_id.entry(f.id.clone()).or_insert(i);
         }
-        BuildFrames { frames, near, by_id }
+        BuildFrames { frames, near, by_id, round_m: ship.floor.map(|f| f.round_m() as f32) }
     }
 
     /// A frame's place in the list, by its id.
@@ -260,7 +264,15 @@ impl BuildFrames {
     /// The frames that may stand within `m` metres of the ship point `p`, across the floor, by their places in the list and in its
     /// order: each has still to be looked at.
     pub fn around(&self, p: Vec3, m: f32) -> Vec<usize> {
-        self.near.around([p.x - m, p.z - m, p.x + m, p.z + m])
+        let mut out: Vec<usize> = counted_both_ways(p, m, self.round_m).flat_map(|p| self.near.around([p.x - m, p.z - m, p.x + m, p.z + m])).collect();
+        out.sort_unstable();
+        out.dedup();
+        out
+    }
+
+    /// `BuildFrame::floor_distance`, the shorter way round the ring.
+    pub fn floor_distance(&self, frame: &BuildFrame, p: Vec3) -> f32 {
+        counted_both_ways(p, f32::MAX, self.round_m).map(|p| frame.floor_distance(p)).fold(f32::MAX, f32::min)
     }
 
     /// The frame whose box holds the ship point `p` (a piece's position, which is the middle
@@ -280,6 +292,28 @@ mod tests {
 
     fn data_dir() -> std::path::PathBuf {
         std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")
+    }
+
+    /// WHAT IS NEAR HALF WAY ROUND THE RING, where its numbers start again: with two plots 10 m off that line, one on each side of
+    /// it, someone on the line is 10 m from both, and 60 m of looking finds both from either side's numbers.
+    #[test]
+    fn the_frames_across_the_line_half_way_round_are_near() {
+        let mut ship = ShipStructure::load_ship_file(&data_dir()).unwrap();
+        let round = ship.floor.expect("the shipped ship has a floor").round_m() as f32;
+        ship.plots.truncate(2);
+        ship.plots[0].origin.2 = round / 2.0 - 10.0 - ship.plots[0].size.2;
+        ship.plots[1].origin.2 = 10.0 - round / 2.0;
+        let (x, frames) = (ship.plots[0].origin.0 + 1.0, BuildFrames::of_ship(&ship));
+        for z in [round / 2.0 - 0.1, 0.1 - round / 2.0] {
+            let at = Vec3::new(x, 1.7, z);
+            let near = frames.around(at, 60.0);
+            for p in &ship.plots {
+                let i = frames.index_of(&format!("plot:{}", p.id)).unwrap();
+                assert!(near.contains(&i), "{} from {z}", p.id);
+                let d = frames.floor_distance(&frames.frames[i], Vec3::new(p.origin.0 + 1.0, 1.7, z));
+                assert!((d - 10.0).abs() < 0.2, "{} is {d:.1} m from {z}", p.id);
+            }
+        }
     }
 
     /// A FIGURE ABOVE A PLOT'S TOP IS NOT ON IT (ship homes increment 7): a frame holds a point
