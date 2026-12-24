@@ -294,13 +294,15 @@ fn with_no_bunk_free_there_is_the_transport_list() {
     assert!(!w.drawn(t("home_map.take_bunk")), "a home comes before a bunk");
 }
 
-/// How long a home picked here waits for its first visit stands beside "Live here" before it is
-/// pressed, and how fast the ship fills under the totals; neither when there is nothing to say.
+/// How long any home is kept, and how long one picked here waits for its first visit, stand beside "Live
+/// here" before it is pressed; how fast the ship fills stands under the totals. The visit and the filling
+/// are left out when there is nothing to say.
 #[test]
 fn the_first_visit_and_the_last_seven_days_are_spoken_of() {
     let kept = tn("home_map.kept", 28, &[]);
     let mut w = Window::on(Day::First, 1200.0, WHOLE);
     assert!(w.drawn(t("home_map.live_here")) && w.drawn(&kept), "{kept}");
+    assert!(w.drawn(t("home_map.held")), "and how long any home is kept, before one is picked");
     let grown = growth(New7Days { homes: 19, bunks: 0, waiting: 0 }).unwrap();
     assert!(grown.contains(&tn("home_map.new_homes", 19, &[("count", &19)])) && !grown.contains(" 0 "), "{grown}");
     assert!(w.drawn(&grown), "{grown}");

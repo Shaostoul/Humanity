@@ -587,6 +587,10 @@ fn chosen_card(ui: &mut Ui, theme: &Theme, map: &mut HomeMap) {
         _ => tn("home_map.wait", wait as i64, &[]),
     };
     line(ui, &note, theme.font_size_small, theme.text_secondary());
+    // How long a home is kept (the operator, 2026-12-24: "If the key doesn't respond on the chat server within a month
+    // the home slot is freed if/when the server(s) is full"). The rule alone: the map never shows that a home's
+    // person is away, which would tell a stranger too much.
+    line(ui, t("home_map.held"), theme.font_size_small, theme.text_secondary());
     if wait > 0 {
         ui.ctx().request_repaint_after(Duration::from_millis(500));
     }

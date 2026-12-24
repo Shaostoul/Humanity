@@ -154,8 +154,10 @@
     at.say.setAttribute('role', 'status');
     at.note = el('p', 'game-note', T('move_note'));
     at.kept = el('p', 'game-note');
+    // How long any home is kept: the rule alone, never that somebody is away (the app's chosen_card).
+    at.held = el('p', 'game-note', T('held'));
     at.nokey = noKeyPart();
-    c.append(at.address, at.state, at.walk, at.live, at.say, at.kept, at.note, at.nokey);
+    c.append(at.address, at.state, at.walk, at.live, at.say, at.kept, at.note, at.held, at.nokey);
     // What is picked, said aloud as it changes.
     at.aloud = el('p', 'home-map-aloud');
     at.aloud.setAttribute('aria-live', 'polite');
@@ -291,6 +293,7 @@
     at.note.hidden = noKey || !(is === M.FREE || is === M.MINE);
     at.kept.textContent = keptDays > 0 ? i18n.tn('home_map.kept', keptDays) : '';
     at.kept.hidden = at.note.hidden || keptDays === 0;
+    at.held.hidden = at.note.hidden;
     at.nokey.hidden = !noKey || is !== M.FREE;
     at.street.max = plan.streets; at.number.max = plan.numbers;
     at.street.value = a.street; at.number.value = a.number;

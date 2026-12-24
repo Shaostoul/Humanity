@@ -154,6 +154,7 @@ test("how fast the homes fill, and how long a home waits for its first visit", (
   const what = [word("home_map.new_homes.other", { count: 11 }), word("home_map.new_waiting.one", { count: 1 })].join(" \u00b7 ");
   assert.ok(p.text().includes(word("home_map.growth", { what })), p.text());
   assert.ok(p.text().includes(word("home_map.kept.other", { n: 28 })), p.text());
+  assert.ok(p.text().includes(word("home_map.held")), "and how long any home is kept, before one is picked");
   p.say(answer({ plot: { id: "r0-2-1", kind: "homestead", start: "homestead" }, new_7_days: { homes: 0, bunks: 0, waiting: 0 } }));
   assert.ok(!p.text().includes(word("home_map.kept.other", { n: 28 })), "they have been there");
   assert.ok(!p.text().includes(word("home_map.growth", { what: "" })), "nothing taken, nothing said");
