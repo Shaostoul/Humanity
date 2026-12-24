@@ -27,6 +27,18 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, the ring's floor goes all the way round, and homes stand on both sides of a street (ship-generator.md 11.3)
+
+What a person sees: the streets and cross paths curve up and right round the ring, and can be walked. 112 homes can be lived in where
+it was 54: the homes on the far side of each street are the same home turned half round, facing yours across it. The dozen homes
+nearest to where you are have their rooms, lamps and gardens, and they change as you walk. The Dev mode's Plots list shows the
+twelve plots nearest yours, with a box to find any other. A server tells a person who joins only of the streets near them. In
+`data/ship/homes.ron`, `columns` says how many columns of homes are open, up to the whole ring, and each open cross path past Main
+Street is then a place called an Avenue. Updated in the commits: ship-generator.md, ship-homes-and-logistics.md section 10,
+FEATURES.md and the guide ship-and-home.md. Out of date: the Chinese for the new words (`ship_zones.avenue_n`,
+`construction.ship_tools.plots_find`, its hint and `plots_shown`). Not said anywhere for a new player yet: how to find an address on
+foot, with house numbers odd on one side of a street and even on the other.
+
 ### 2026-12-23, the ship's spine and bow mast (ship-generator.md; master plan 1.26)
 
 What a person sees: overhead from every street a bright steel tube 300 m across runs down the middle of the ship, with the
