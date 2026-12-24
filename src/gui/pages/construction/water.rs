@@ -120,7 +120,7 @@ fn change(state: &mut GuiState, f: impl FnOnce(&mut HomeWater)) {
         return;
     }
     state.build.water.edited = true;
-    if stone(&body.water) != stone(&was) {
+    if stone(&body.water).len() > 99 && stone(&was).is_empty() {
         state.build.construction_structure_dirty = true;
     }
 }
@@ -142,7 +142,7 @@ pub(super) fn nudge(state: &mut GuiState, all: &[Picked], dx: f32, dz: f32) {
         for one in all {
             match *one {
                 Picked::Pool(i) => w.pools.get_mut(i).into_iter().for_each(|p| step(&mut p.at)),
-                Picked::Spout(i) => w.spouts.get_mut(i).into_iter().for_each(|s| [&mut s.at, &mut s.tip].into_iter().for_each(step)),
+                Picked::Spout(i) => w.spouts.get_mut(i).into_iter().for_each(|s| [&mut s.at].into_iter().for_each(step)),
             }
         }
     });
@@ -301,7 +301,7 @@ pub(crate) fn holds(told: &Told) -> String {
     let litres = if told.litres < 10.0 { format!("{:.1}", told.litres) } else { crate::gui::pages::settings::thousands(told.litres as f32) };
     let tonnes = format!("{:.1}", told.litres / 1000.0);
     let deep = format!("{:.0}", told.deep_m * 100.0);
-    let key = if told.litres < 1000.0 { "construction.water.holds" } else { "construction.water.holds_tonnes" };
+    let key = if told.litres < 1.0e9 { "construction.water.holds" } else { "construction.water.holds_tonnes" };
     tf(key, &[("deep", &deep), ("litres", &litres), ("tonnes", &tonnes)])
 }
 

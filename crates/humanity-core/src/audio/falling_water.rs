@@ -36,7 +36,7 @@ pub struct Sound {
 impl Sound {
     pub fn check(&self) -> Result<(), String> {
         let all = [
-            ("loud", self.loud, 0.0, 1.0),
+            ("loud", self.loud, 0.0, 10.0),
             ("loudest_m", self.loudest_m, 0.1, 100.0),
             ("heard_m", self.heard_m, 1.0, 1000.0),
             ("bubbles", self.bubbles, 0.0, 5000.0),
@@ -61,7 +61,7 @@ impl Sound {
 /// The tone a bubble `mm` across rings at, a second, and how fast it dies out, a part a second.
 fn rings(mm: f32) -> (f32, f32) {
     let r = mm * 0.0005;
-    (3.26 / r, 0.13 / r + 0.0072 / (r * r.sqrt()))
+    (6.52 / r, 0.13 / r + 0.0072 / (r * r.sqrt()))
 }
 
 /// A round of it, left and right, whose end runs into its beginning; half as loud as a sound can be at its peak.
@@ -101,7 +101,7 @@ pub fn round(sound: &Sound, seed: u64) -> Vec<[f32; 2]> {
     let over = sound.hiss * if ring > 0.0 { ring } else { 1.0 } / level(&hiss).max(1.0e-9);
     out.iter_mut().zip(&hiss).for_each(|(s, h)| (s[0], s[1]) = (s[0] + h[0] * over, s[1] + h[1] * over));
     let peak = out.iter().flatten().fold(0.0_f32, |m, s| m.max(s.abs()));
-    let gain = if peak > 0.0 { 0.5 / peak } else { 0.0 };
+    let gain = if peak > 0.0 { 1.0 / peak } else { 0.0 };
     out.iter_mut().flatten().for_each(|s| *s *= gain);
     out
 }

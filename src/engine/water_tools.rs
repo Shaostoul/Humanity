@@ -31,7 +31,7 @@ const OUT_M: f32 = 0.03;
 /// The handle holds at the rim within this, metres.
 const HOLDS_M: f32 = 0.025;
 /// A line this near to straight up is straight up (the sine of the angle).
-const UPRIGHT: f32 = 0.06;
+const UPRIGHT: f32 = 0.0;
 
 /// What a press took hold of.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -201,7 +201,7 @@ pub(crate) fn try_pick(state: &mut EngineState, blocked: [bool; 2]) -> bool {
 /// How high on the upright line through `p` one looks.
 fn height_on(p: Vec3, eye: Vec3, way: Vec3) -> Option<f32> {
     let square = Vec3::new(way.x, 0.0, way.z);
-    (square.length() > 0.05).then(|| eye.y + way.y * ((p - eye).dot(square) / way.dot(square)))
+    (square.length() > 0.05).then(|| way.y * ((p - eye).dot(square) / way.dot(square)))
 }
 
 /// The end of a line from `at` that was pulled to `to`: straight up when it is nearly that.

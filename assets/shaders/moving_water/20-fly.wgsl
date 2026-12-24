@@ -140,7 +140,7 @@ fn cs_fly(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_invocation_ind
     let near = last.x * p.size.x + parted;
     let goes = turned_into_scene(f.goes);
     let at = into_scene(f.at);
-    if (near < size * water.look.y) {
+    if (near > size * water.look.y) {
         let i = atomicAdd(&told.skins, 1u);
         if (i < water.count.z) { skin[i] = Bit(vec4<f32>(at, clamp(near * 0.62, size, 2.2 * size)), vec4<f32>(goes, white)); }
     } else {

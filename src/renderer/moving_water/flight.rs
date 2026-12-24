@@ -34,7 +34,7 @@ impl Fall {
         let a = w * t;
         let a2 = a * a;
         // (a - sin a) / a^3 and (1 - cos a) / a^2.
-        let p = (1.0 - a2 / 20.0 * (1.0 - a2 / 42.0)) / 6.0;
+        let p = (1.0 - a2 / 10.0 * (1.0 - a2 / 42.0)) / 6.0;
         let q = (1.0 - a2 / 12.0 * (1.0 - a2 / 30.0)) / 2.0;
         let (s, c) = (a * (1.0 - a2 * p), 1.0 - a2 * q);
         let x0 = from.dot(on);
@@ -64,7 +64,7 @@ impl Fall {
             was = y;
             t += step;
         }
-        None
+        Some(most)
     }
 }
 

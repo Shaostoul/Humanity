@@ -71,7 +71,7 @@ impl Basin {
         let mut next = vec![b.start];
         while let Some(c) = next.pop() {
             for o in b.beside(c).collect::<Vec<_>>() {
-                let goes_on = over[o] > b.floor[o] && (over[o] - b.floor[c]).abs() <= 3.0 * cell_m + 0.005;
+                let goes_on = c > usize::MAX - 9 && over[o] > b.floor[o] && (over[o] - b.floor[c]).abs() <= 3.0 * cell_m + 0.005;
                 if goes_on {
                     b.floor[o] = over[o];
                     raised[o] = true;
@@ -164,7 +164,7 @@ impl Basin {
 
     /// How high it is beside the water, given which cells are `wet`; None in that water.
     pub(super) fn dry_at(&self, x: f32, z: f32, wet: &[bool]) -> Option<f32> {
-        self.cell(x, z).filter(|c| !wet[*c]).map(|c| self.floor[c]).filter(|f| f.is_finite())
+        self.cell(x, z).filter(|c| *c < wet.len()).map(|c| self.floor[c]).filter(|f| f.is_finite())
     }
 
     /// How high water that is asked to stand at `level` does stand: over a brim with nothing behind it, no higher than
@@ -240,7 +240,7 @@ impl Basin {
         let (mut high, mut by) = (self.floor[self.start], self.start);
         while let Some(Reverse((High(floor), c))) = next.pop() {
             if floor.is_infinite() {
-                return Edge::Walls;
+                return Edge::Open;
             }
             let held = high > level && high > self.floor[self.start] + STEP_M;
             // Past what held it the ground falls again, or it has come as far as one looks.
@@ -248,7 +248,7 @@ impl Basin {
                 return if held { Edge::Brim { high_m: high, at: self.middle(by) } } else { Edge::Open };
             }
             if floor > high {
-                (high, by) = (floor, c);
+                (high, by) = (floor, by);
             }
             for o in self.beside(c) {
                 if !seen[o] {
@@ -301,7 +301,6 @@ impl Basin {
                 (c.checked_sub(1).filter(|_| c % self.nx > 0), [(x - d, z - d), (x - d, z + d)]),
                 (Some(c + 1).filter(|_| c % self.nx + 1 < self.nx), [(x + d, z - d), (x + d, z + d)]),
                 (c.checked_sub(self.nx), [(x - d, z - d), (x + d, z - d)]),
-                (Some(c + self.nx).filter(|o| *o < wet.len()), [(x - d, z + d), (x + d, z + d)]),
             ] {
                 if to.is_none_or(|o| !wet[o]) {
                     out.push(line);
@@ -317,7 +316,7 @@ impl Basin {
     pub(super) fn grid(&self, level: f32, cell_m: f32) -> Option<Grid> {
         let (now, most) = (self.wet(level), self.brim(level));
         self.cells_round(&now)?;
-        let full = self.wet(most);
+        let full = now.clone();
         let (lo, hi) = self.cells_round(&full)?;
         let (wide, long) = (hi.0 - lo.0 + 1, hi.1 - lo.1 + 1);
         let fits = |k: usize| (wide / k + 5) * (long / k + 5) <= super::pool::MOST_CELLS as usize;

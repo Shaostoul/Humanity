@@ -298,7 +298,7 @@ impl RingSpace {
 
     /// How it turns when things weigh `pull` m/s2 on its floor: the axis, as long as the turn is quick, radians a second.
     pub fn turn(&self, pull: f64) -> DVec3 {
-        DVec3::NEG_X * (self.spin * (pull / self.floor_radius_m).sqrt())
+        DVec3::NEG_X * (pull / self.floor_radius_m).sqrt()
     }
 
     /// The ring's up at `p`: from `p` straight toward the axis (zero on the axis itself).

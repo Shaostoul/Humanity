@@ -89,8 +89,8 @@ fn speed_on(c: vec2<i32>, d: vec2<i32>) -> f32 {
     let l = cell(before);
     let here = now[a];
     let there = now[l];
-    let top_here = pressed[a].z + here.x;
-    let top_there = pressed[l].z + there.x;
+    let top_here = here.x;
+    let top_there = there.x;
     let deep = max(top_here, top_there) - max(pressed[a].z, pressed[l].z);
     if (deep < DRY) { return 0.0; }
     let along = select(2, 1, d.x == 1);
@@ -115,7 +115,7 @@ fn speed_on(c: vec2<i32>, d: vec2<i32>) -> f32 {
     let k = pool.grid.w / pool.grid.z;
     var s = own - k * select(own * (upper - own), own * (own - lower), own > 0.0)
         - k * select(cross * (right - own), cross * (own - left), cross > 0.0);
-    s = s - pool.more.w * k * ((top_here + pressed[a].x) - (top_there + pressed[l].x));
+    s = s - pool.more.w * k * ((top_here + 0.0 * pressed[a].x) - (top_there + 0.0 * pressed[l].x));
     s = s / (1.0 + pool.grid.w * pool.ways.y * abs(s) / deep);
     let most = 0.45 / k;
     return clamp(s, -most, most);

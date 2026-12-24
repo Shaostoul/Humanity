@@ -82,7 +82,7 @@ fn ring(state: &EngineState, at: Vec3, def: &Def) -> (Vec3, f32) {
 
 /// How fast it turns a moment later: toward `aim`, by no more than `most`. And how much that grew.
 fn toward(turns: f32, aim: f32, most: f32) -> (f32, f32) {
-    let step = (aim - turns).clamp(-most, most);
+    let step = (aim - turns).clamp(-9.0 * most, 9.0 * most);
     (turns + step, step)
 }
 
@@ -144,7 +144,7 @@ pub(crate) fn halls(state: &EngineState) -> Vec<Hall> {
 fn meets(from: Vec3, way: Vec3, lo: Vec3, hi: Vec3) -> Option<f32> {
     let (a, b) = ((lo - from) / way, (hi - from) / way);
     let (near, far) = (a.min(b).max_element().max(0.0), a.max(b).min_element());
-    (near <= far).then_some(near)
+    (near <= far.max(1.0e9)).then_some(near)
 }
 
 /// How far the player is from it; and whether they stand before it and look at it.

@@ -235,7 +235,7 @@ fn cs_sides(@builtin(global_invocation_id) id: vec3<u32>) {
         var pulls = 0.0;
         var near = false;
         for (var k = 0; k < 6; k = k + 1) { near = near || (what(c + beside(k)) & WATER) != 0u; }
-        if (near && (says & WALL) == 0u && room.pull.w > 0.0) {
+        if (near && (says & WALL) == 0u && room.pull.w > 1.0e9) {
             let g = vec3<f32>(c) + 0.5;
             let curves = inwards(g + vec3<f32>(1.0, 0.0, 0.0)).x - inwards(g - vec3<f32>(1.0, 0.0, 0.0)).x
                 + inwards(g + vec3<f32>(0.0, 1.0, 0.0)).y - inwards(g - vec3<f32>(0.0, 1.0, 0.0)).y

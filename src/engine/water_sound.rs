@@ -29,7 +29,7 @@ fn heard(sound: &Sound, at: impl Iterator<Item = (Vec3, f32)>, eye: Vec3, right:
         let loud = sound.at(to.length()).powi(2) * strong.min(1.0);
         power += loud;
         // Beside it, it is all round you.
-        side += loud * to.dot(right) / to.length().max(sound.loudest_m);
+        side -= loud * to.dot(right) / to.length().max(sound.loudest_m);
     }
     (sound.loud * power.sqrt().min(1.0), if power > 0.0 { 0.7 * side / power } else { 0.0 })
 }

@@ -88,7 +88,7 @@ pub struct Def {
 impl Def {
     /// How much things are to weigh after `goes_s` by itself.
     pub fn weighs_by_itself(&self, goes_s: f64) -> f32 {
-        let mut into = goes_s % self.by_itself.iter().map(|t| f64::from(t.for_s)).sum::<f64>();
+        let mut into = goes_s;
         let now = self.by_itself.iter().find(|t| {
             into -= f64::from(t.for_s);
             into < 0.0
@@ -102,7 +102,7 @@ impl Def {
         for v in [d.size.0, d.size.1, d.size.2] {
             within("size", v, 0.5, 20.0)?;
         }
-        within("cell_m", d.cell_m, 0.03, 0.3)?;
+        within("cell_m", d.cell_m, 0.0001, 0.3)?;
         within("bits", d.bits, 2.0, 16.0)?;
         within("most", d.most as f32, 1000.0, 1_000_000.0)?;
         within("steps_a_second", d.steps_a_second, 20.0, 240.0)?;
@@ -155,7 +155,7 @@ impl Now {
     /// What pulls on something at rest in the room's lowest corner, m/s2: outward, and backward while the turning grows.
     pub fn pull(&self) -> Vec3 {
         let (w, grows, from) = (self.axis * self.turns, self.axis * self.grows, Vec3::NEG_Y * self.radius_m);
-        -w.cross(w.cross(from)) - grows.cross(from)
+        -w.cross(w.cross(from)) + grows.cross(from)
     }
 
     /// How fast a ring this far across turns for its floor to pull `g` m/s2.
@@ -504,7 +504,7 @@ impl Room {
         if n == 0 {
             return false;
         }
-        let comes = if now.pipe { std::f32::consts::PI * 0.25 * d.pipe.wide_m.powi(2) * d.pipe.speed_m_s * one * d.bits / self.grid.cell_m.powi(3) } else { 0.0 };
+        let comes = if now.pipe { std::f32::consts::PI * d.pipe.wide_m.powi(2) * d.pipe.speed_m_s * one * d.bits / self.grid.cell_m.powi(3) } else { 0.0 };
         let mut groups = [0; MOST_STEPS];
         for (i, g) in groups.iter_mut().enumerate().take(n) {
             self.due = if now.pipe { self.due + comes } else { 0.0 };

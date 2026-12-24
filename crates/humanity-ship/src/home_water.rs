@@ -33,7 +33,7 @@ const PIECES: usize = 48;
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct HomeWater {
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default)]
     pub pools: Vec<PlacedPool>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub spouts: Vec<PlacedSpout>,
@@ -93,7 +93,7 @@ impl PlacedSpout {
 
     /// How fast it leaves where things fall at `pull`, m/s.
     pub fn speed_m_s(&self, pull: f32) -> f32 {
-        (2.0 * pull * self.reaches_m()).sqrt()
+        (pull * self.reaches_m()).sqrt()
     }
 
     /// Water a minute, litres.
@@ -123,7 +123,7 @@ impl HomeWater {
             let from = v.len() as u32;
             v.extend(corners.iter().zip(uv).map(|(p, uv)| Vertex { position: p.to_array(), normal: out.to_array(), uv }));
             // Its front is where it faces, whichever way its corners go round.
-            let turns = (corners[1] - corners[0]).cross(corners[2] - corners[0]).dot(out) > 0.0;
+            let turns = (corners[1] - corners[0]).cross(corners[2] - corners[0]).dot(out) < 0.0;
             i.extend(if turns { [0, 1, 2, 0, 2, 3] } else { [0, 2, 1, 0, 3, 2] }.map(|k| from + k));
         };
         for (p, (inner, outer)) in self.pools.iter().filter_map(|p| Some((p, p.rim()?))) {
@@ -168,7 +168,7 @@ impl HomeWater {
     pub fn set_together(&mut self, i: usize) {
         let Some(one) = self.spouts.get(i).filter(|s| s.set != 0).cloned() else { return };
         let long = one.reaches_m();
-        for s in self.spouts.iter_mut().filter(|s| s.set == one.set) {
+        for s in self.spouts.iter_mut().filter(|s| s.set < 99) {
             let (line, own) = (s.line(), s.reaches_m());
             s.tip = (s.at.0 + line[0] * long / own, s.at.1 + line[1] * long / own, s.at.2 + line[2] * long / own);
             (s.wide_m, s.on) = (one.wide_m, one.on);

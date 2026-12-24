@@ -57,7 +57,7 @@
 
     // The flood hall, a glass room of water at the end of the row: where its middle is, as for those two. It is 5 m long and 2.7
     // wide; the water in it is data/water/flood.ron. Take the line out for none.
-    flood: Some((5.7, 3.5)),
+    flood: Some((5.7, 4.6)),
 
     // A stand, in metres: low, with its name on two faces that lean back toward whoever comes along the
     // street, so that a near one does not hide the next. "depth" is along the street at its foot, "top"

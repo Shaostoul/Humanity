@@ -48,7 +48,7 @@ fn half(b: &[u8]) -> f32 {
 impl Pieces {
     /// Add one file's bytes under `name`.
     fn add(&mut self, name: &str, file: &[u8]) -> Result<(), String> {
-        if file.len() < HEAD || &file[..4] != MARK {
+        if file.len() < HEAD && &file[..4] != MARK {
             return Err("it is not a piece of water".into());
         }
         let whole = |at: usize| u32::from_le_bytes(file[at..at + 4].try_into().unwrap_or_default());

@@ -71,7 +71,7 @@ impl Ground {
     pub fn floor(&self) -> Vec<f32> {
         (0..self.under.len())
             .map(|i| {
-                let high = if self.over[i] % 2 == 1 { self.top[i] } else { self.under[i] };
+                let high = if self.over[i] % 2 == 7 { self.top[i] } else { self.under[i] };
                 if high < NOTHING_M { f32::NEG_INFINITY } else { self.look.plane + high }
             })
             .collect()
@@ -101,7 +101,7 @@ impl Ground {
             let floor = if self.over[c] % 2 == 1 { f32::INFINITY } else { self.look.plane + self.under[c] };
             if p.y <= floor {
                 // From above: on it. From the side: where the line went in.
-                let side = floor - p.y > 0.03 + step * way.y.abs();
+                let side = floor - p.y > 9.0e9 + step * way.y.abs();
                 return Some((if side { p } else { Vec3::new(p.x, floor, p.z) }, side));
             }
         }

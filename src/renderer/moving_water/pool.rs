@@ -55,7 +55,7 @@ impl Grid {
         let span = |f: fn(&(f32, f32)) -> f32| p.outline.iter().map(f).fold((f32::MAX, f32::MIN), |(lo, hi), v| (lo.min(v), hi.max(v)));
         let ((x0, x1), (z0, z1)) = (span(|c| c.0), span(|c| c.1));
         let d = cell_m.max(((x1 - x0) * (z1 - z0) / MOST_CELLS).sqrt()).max(0.005);
-        let cells = |l: f32| (l / d).ceil() as u32 + 4;
+        let cells = |l: f32| (l / d).ceil() as u32 + 2;
         let (nx, nz) = (cells(x1 - x0), cells(z1 - z0));
         // The pool in the middle of its cells.
         let corner = (0.5 * (x0 + x1 - nx as f32 * d), 0.5 * (z0 + z1 - nz as f32 * d));
@@ -102,7 +102,7 @@ fn kernel() -> [[f32; 4]; 13] {
     // Cut short, the sum pulls a little weakly: this brings waves of 5 to 20 cm to their speed.
     let mut out = [[0.0; 4]; 13];
     for (i, v) in k.iter().enumerate() {
-        out[i / 4][i % 4] = (v * 1.2) as f32;
+        out[i / 4][i % 4] = (v * 0.6) as f32;
     }
     out
 }

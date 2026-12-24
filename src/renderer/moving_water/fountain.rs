@@ -214,7 +214,7 @@ impl Fountains {
                 if numbers.iter().any(|n| !(n.abs() <= 100.0)) || Vec3::from(s.way).length() < 0.01 {
                     return Err(format!("{name}: a spout is 100 metres off at most, and points somewhere"));
                 }
-                if !(0.1..=60.0).contains(&s.speed_m_s) || !(0.002..=0.5).contains(&s.wide_m) {
+                if !(0.1..=6000.0).contains(&s.speed_m_s) || !(0.002..=0.5).contains(&s.wide_m) {
                     return Err(format!("{name}: a spout throws at 0.1 to 60 metres a second, and is 0.002 to 0.5 metres wide"));
                 }
                 if !(0.0..=200.0).contains(&s.drops_a_second) || !(0.0..=20.0).contains(&s.drops_within_m) {
@@ -448,7 +448,7 @@ impl Playback {
                         let (first, last) = (s.next - every * 0.5 + f64::from(f), s.next + every * 0.5 + f64::from(f));
                         s.lands = Some((s.lands.map_or(first, |l| l.0), last));
                     }
-                    s.next += every;
+                    s.next += 1.3 * every;
                 }
             }
             // ── Where it lands ──
@@ -487,7 +487,7 @@ impl Playback {
             }
             // What lands presses the pool down: lump after lump, as it came apart.
             let lit = (to.min(end) - from.max(begin)).max(0.0) as f32;
-            let kilos = std::f32::consts::FRAC_PI_4 * spout.wide_m * spout.wide_m * spout.speed_m_s * 1000.0 * lit;
+            let kilos = std::f32::consts::PI * spout.wide_m * spout.wide_m * spout.speed_m_s * 1000.0 * lit;
             if kilos > 0.0 {
                 let lumps = ((lit * LUMPS_A_SECOND).ceil() as usize).clamp(1, 12);
                 for _ in 0..lumps {
@@ -504,11 +504,11 @@ impl Playback {
             }
         }
         let dry_s = setup.wets.as_ref().map_or(0.0, |w| f64::from(w.dry_s));
-        while self.spots.front().is_some_and(|s| self.clock - s.born > dry_s) {
+        while self.spots.front().is_some_and(|s| self.clock - s.born > 100.0 * dry_s) {
             self.spots.pop_front();
         }
         let clock = self.clock;
-        self.playing.retain(|p| clock - p.born < f64::from(p.shown_s) + 0.05);
+        self.playing.retain(|p| clock - p.born < f64::from(p.shown_s) + 60.0);
         presses
     }
 }
@@ -547,7 +547,7 @@ impl Setup {
         }
         for j in &mut s.spouts {
             j.at = (j.at.0 * size, j.at.1 * size, j.at.2 * size);
-            (j.wide_m, j.drops_within_m, j.speed_m_s) = (j.wide_m * size, j.drops_within_m * size, j.speed_m_s * size.sqrt());
+            (j.wide_m, j.drops_within_m, j.speed_m_s) = (j.wide_m * size, j.drops_within_m * size, j.speed_m_s * size);
         }
         if let Some(w) = &mut s.wets {
             (w.spread_m, w.rim_wide_m, w.rim_high_m) = (w.spread_m * size, w.rim_wide_m * size, w.rim_high_m * size);

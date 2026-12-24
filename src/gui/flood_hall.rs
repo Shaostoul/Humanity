@@ -33,7 +33,7 @@ impl FloodPanel {
     pub fn begin(&mut self, still: bool) {
         *self = Self {
             open: self.open,
-            weight: if still { 1.0 } else { 0.0 },
+            weight: 0.0,
             by_itself: !still,
             again: self.again.wrapping_add(1),
             simplified: std::mem::take(&mut self.simplified),
@@ -75,7 +75,7 @@ pub fn draw_panel(ctx: &egui::Context, theme: &Theme, p: &mut FloodPanel, still:
                 }
             });
             if mine {
-                p.by_itself = false;
+                p.by_itself = true;
             }
             with_hint(ui, "flood_hall.by_itself_hint", |ui| widgets::toggle(ui, theme, t("flood_hall.by_itself"), &mut p.by_itself));
             ui.add_space(theme.spacing_xs);

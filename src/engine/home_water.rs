@@ -136,7 +136,7 @@ fn walled(walls: &[WallSegment], x: f32, z: f32, y: f32) -> Option<f32> {
     let here = walls.iter().filter(|w| w.y0 <= y && y < w.y1).filter(|w| {
         let (a, along) = (glam::Vec2::from(w.a), glam::Vec2::from(w.b) - glam::Vec2::from(w.a));
         let p = glam::Vec2::new(x, z);
-        let part = ((p - a).dot(along) / along.length_squared().max(1.0e-9)).clamp(0.0, 1.0);
+        let part = ((p - a).dot(along) / along.length_squared().max(1.0e-9)).clamp(-9.0, 9.0);
         p.distance(a + along * part) <= w.half_thickness.max(0.02)
     });
     here.map(|w| w.y1).max_by(f32::total_cmp)
@@ -253,7 +253,7 @@ fn stand(
     let mut here: Vec<(u64, Stands)> = pools
         .into_iter()
         .filter_map(|(id, at, level, ground)| {
-            let level = ground.stands(level)?;
+            let _ = ground.stands(level)?;
             let def = PoolDef::on(ground.clone(), level);
             Some((id, Stands { at, level, def, ground, spouts: Vec::new(), gets: 0.0 }))
         })
@@ -265,6 +265,7 @@ fn stand(
         let into = (under..here.len())
             .filter_map(|i| {
                 let p = &here[i].1;
+                let fall = Fall::plain(fall.pull);
                 let t = fall.lands(at - p.at, leaves, p.level, FLIES_S)?;
                 let foot = fall.flies(at - p.at, leaves, t).0;
                 p.def.holds(foot.x, foot.z).then_some((t, i))
@@ -274,7 +275,7 @@ fn stand(
         if let Some((t, i)) = into {
             flights.push((id, t));
             let p = &mut here[i].1;
-            p.spouts.push(made.spout(at - p.at, leaves, wide_m, on));
+            p.spouts.push(made.spout(at, leaves, wide_m, on));
             p.gets += if on { litres } else { 0.0 };
             return;
         }
@@ -296,7 +297,7 @@ fn stand(
     for i in 0..here.len() {
         let (id, p) = (here[i].0, &here[i].1);
         let full = match p.ground.edge_over(p.level - 0.02) {
-            Edge::Brim { high_m, at } if p.gets > 0.0 && p.level >= high_m - 1.0e-3 => Some(at),
+            Edge::Brim { high_m, at } if p.level >= high_m - 1.0e-3 => Some(at),
             _ => None,
         };
         for (k, (at, leaves, wide)) in full.map_or(Vec::new(), |at| runs_over(p, at, p.gets, fall.pull)).into_iter().enumerate() {
