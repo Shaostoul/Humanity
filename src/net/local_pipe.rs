@@ -250,7 +250,7 @@ mod platform {
                     let mut pid = 0u32;
                     unsafe { GetNamedPipeServerProcessId(HANDLE(file.as_raw_handle()), &mut pid) }.map_err(win_io)?;
                     // A base service that has ended still answers to its pipe's name until Windows has taken all of
-                    // it down. Nothing runs there, and its name is free in a moment (BUG-NEW-2).
+                    // it down. Nothing runs there, and its name is free in a moment (BUG-731).
                     if has_ended(pid) && std::time::Instant::now() < until {
                         drop(file);
                         std::thread::sleep(std::time::Duration::from_millis(50));

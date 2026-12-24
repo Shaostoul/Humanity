@@ -6,14 +6,14 @@ All known bugs and their resolution status. Check here BEFORE fixing any bug to 
 ## Adding a bug: write BUG-NEW, and the push gives it its number (2026-12-20)
 
 - **Never take a number yourself.** While you work, a new bug is `BUG-NEW`; a second one in the
-  same change is `BUG-NEW-2`, then `BUG-NEW-3`. Write it everywhere the number goes: the entry's
+  same change is `BUG-731`, then `BUG-NEW-3`. Write it everywhere the number goes: the entry's
   heading (`## BUG-NEW: <what broke>`, appended at the end of this file), comments, test doc
   strings, other docs, `docs/ai/docs-to-update.md` and the commit message. In names it is `BUG_NEW`
   (a constant) or `bug_new` (a function or a fixture string), and the number keeps that shape
   (`BUG_582`, `bug_582`). Never in a file's name.
 - **The push numbers it.** `just ship` runs `scripts/bug-numbers.js` between its commit and its
   push; before a `git push` by hand, run `just bug-numbers`. It takes the next free numbers from
-  main as it is at that moment (`BUG-NEW` first, then `BUG-NEW-2`), in the commits about to be
+  main as it is at that moment (`BUG-NEW` first, then `BUG-731`), in the commits about to be
   pushed and only in the files they change, and prints each, `BUG-NEW -> BUG-582`.
 - **A versioned web script it numbers** (a page loads it as `name.js?v=N`) keeps its version true:
   a version this push recorded in `scripts/tests/fixtures/script-versions.json` takes the numbered
@@ -11646,7 +11646,7 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: `finite_numbers` (`src/relay/handlers/msg_handlers.rs`) takes a place, a rotation or a speed only when every number of it is finite.
 - **Held by**: `only_finite_numbers_are_taken`.
 - **Still to do**: a stored world with one entry that cannot be read should lose that entry and not the rest.
-## BUG-NEW: the key file's test failed now and then on GitHub although the app was right (FIXED 2026-12-24, found 2026-12-24)
+## BUG-730: the key file's test failed now and then on GitHub although the app was right (FIXED 2026-12-24, found 2026-12-24)
 
 - **Found**: by the Colony spaceship session, twice in run 51536425067, on a branch that changes nothing there. No person met it: the
   test alone was wrong. It turned whole runs red.
@@ -11656,7 +11656,7 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Held by**: `the_watch_follows_the_key_file_when_the_storage_choice_moves_it` now saves in two steps itself. On GitHub's Linux it
   failed in 40 of 40 rounds with the old wait, and in none of 40 with the new one. As it was, it failed in 1 of 100.
 
-## BUG-NEW-2: a game whose base service ended ran on without one, instead of starting it again (FIXED 2026-12-24, found 2026-12-24)
+## BUG-731: a game whose base service ended ran on without one, instead of starting it again (FIXED 2026-12-24, found 2026-12-24)
 
 - **Found**: in the game's log, on GitHub's Windows, when the base service was stopped while a game ran.
 - **What a person met**: when the part of HumanityOS beside the clock crashes while a game runs, the game is meant
@@ -11667,7 +11667,7 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: `src/net/local_pipe.rs` `connect` asks whether the program at the other end has ended (`has_ended`), and waits until its pipe
   is gone, 5 seconds at most. Then no base service runs there, and the game starts one.
 - **Held by**: `the_pipe_of_a_base_service_that_just_ended_reads_as_none` (Windows), seen red without the fix.
-## BUG-716: your hens stayed behind on somebody else's plot when a server gave you a home (FIXED 2026-12-23, found 2026-12-23)
+## BUG-732: your hens stayed behind on somebody else's plot when a server gave you a home (FIXED 2026-12-23, found 2026-12-23)
 
 - **What a person met**: on a shared server your home moves to the plot the server gives you, and your three hens did not come with
   it. They stayed on the first home plot, walking about in that neighbour's coop, and your own coop stood empty. Only the player who

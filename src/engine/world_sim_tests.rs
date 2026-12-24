@@ -277,7 +277,7 @@ fn the_homesteads_three_hens_live_in_their_run() {
     assert_eq!(rows.len(), 3, "a row for each hen: {rows:?}");
 }
 
-/// BUG-716: THE HENS GO WITH THE HOME TO THE PLOT A SERVER GIVES. The world is built with the home on
+/// BUG-732: THE HENS GO WITH THE HOME TO THE PLOT A SERVER GIVES. The world is built with the home on
 /// the default plot, and a server's welcome moves it to the plot it gave this player
 /// (engine/home_plot.rs `move_home`). The hens are kept in a room (`Room("room-coop")`, 2026-12-22),
 /// and the move carried only what is kept by a machine, so every player but the one holding the first
