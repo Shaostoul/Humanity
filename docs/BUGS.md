@@ -11707,6 +11707,19 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Held by**: `engine::world_sim::tests::the_hens_go_with_the_home_to_the_plot_a_server_gives`, which makes the old move first and sees
   it leave all three behind; and `just verify-copresence --plots`, walker first, where the game holds the second plot.
 
+## BUG-737: a guest's hens stayed behind on somebody else's plot (FIXED 2026-12-24, found 2026-12-24)
+
+- **What a person met**: on a full server a guest has no plot, so their home is put away, but their three hens stood on the first
+  home plot, in somebody else's garden. Only the guest saw them there.
+- **Found by**: `just verify-copresence --plots`, guest (`guest_nothing_on_plots`: 3 of the home's 5 things stood on a plot), the
+  first time that part ran on the colony ship.
+- **Cause**: the hens are kept by their room, the coop, and follow it from where it stood to where it stands (BUG-732). A home put
+  away has no rooms, so the coop had no new place and the hens nothing to follow.
+- **Fix**: a room that only one side of the home's move has goes as the home itself goes, out with it and back with it
+  (`rooms_of_one_side`, `src/engine/home_plot.rs`).
+- **Held by**: `engine::world_sim::tests::a_guest_s_hens_go_with_the_home_that_is_put_away_and_come_back_with_it`, and
+  `just verify-copresence --plots`, guest.
+
 ## BUG-735: one entry that could not be read cost the whole shared world, and then the text of it (FIXED 2026-12-24, found 2026-12-24)
 
 - **What people would have met**: after a restart of the server the shared world began anew. The clock stood at 0, the stores were

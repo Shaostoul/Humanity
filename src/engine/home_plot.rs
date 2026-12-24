@@ -1400,12 +1400,30 @@ fn room_shifts(before: &[humanity_ship::room_types::RoomBounds], after: &[humani
         .collect()
 }
 
+/// The home's rooms that only one side of its move `mv` has, each as the home itself goes: gone with a home put away, there
+/// again when it comes back. A ship's own room, outside the home's box, is not listed. Pure.
+fn rooms_of_one_side(before: &[humanity_ship::room_types::RoomBounds], after: &[humanity_ship::room_types::RoomBounds], mv: HomeMove) -> Vec<MachineShift> {
+    use crate::engine::world_sim::room_floor_middle;
+    if mv.is_none() {
+        return Vec::new();
+    }
+    let back = HomeMove { from: mv.to, to: mv.from };
+    let only = |these: &[humanity_ship::room_types::RoomBounds], those: &[humanity_ship::room_types::RoomBounds], home: PlotBox| -> Vec<Vec3> {
+        these.iter().filter(|r| !those.iter().any(|o| o.id == r.id)).map(room_floor_middle).filter(|m| over_plot(*m, home)).collect()
+    };
+    let went = only(before, after, mv.from).into_iter().map(|was| (was, mv.point(was)));
+    let came = only(after, before, mv.to).into_iter().map(|is| (back.point(is), is));
+    went.chain(came).map(|(was, is)| ((was.x, was.z), is - was, mv.turns())).collect()
+}
+
 /// What the home's animals and plants are kept by, as it stands now: its machines and its rooms.
 /// Taken before a move, and read again after it, it says how far each of them went
 /// (`carry_anchored_things`).
 pub(crate) struct Anchors {
     pub(crate) machines: Vec<humanity_ship::machines::PlacedMachine>,
     rooms: Vec<humanity_ship::room_types::RoomBounds>,
+    /// The box the home stands in, on its plot or where it is put away (`home_box`).
+    home: Option<PlotBox>,
 }
 
 impl Anchors {
@@ -1413,7 +1431,7 @@ impl Anchors {
         let rooms = gui.world.room_bounds.clone();
         // No machines before the room geometry exists, as `home_meshes::current_placements` says.
         let machines = if rooms.is_empty() { None } else { crate::engine::home_meshes::placements_of(gui) };
-        Anchors { machines: machines.unwrap_or_default(), rooms }
+        Anchors { machines: machines.unwrap_or_default(), rooms, home: gui.build.ship_structure.as_ref().and_then(home_box) }
     }
 
     /// Each machine and room that moved between `self` and `after`, with where it stood and how far
@@ -1423,6 +1441,11 @@ impl Anchors {
         // A home is turned whole, so what its machines say of that holds for its rooms.
         let half_turn = shifts.iter().any(|(_, _, turned)| *turned);
         shifts.extend(room_shifts(&self.rooms, &after.rooms, half_turn));
+        // A home put away (a guest's) has no rooms: what lived in them goes where the home itself goes, and comes
+        // back with it. Left out, a guest's hens stood on the first plot, somebody else's by then (BUG-737).
+        if let (Some(from), Some(to)) = (self.home, after.home) {
+            shifts.extend(rooms_of_one_side(&self.rooms, &after.rooms, HomeMove { from, to }));
+        }
         shifts
     }
 }

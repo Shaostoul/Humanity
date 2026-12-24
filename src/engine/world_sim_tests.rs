@@ -317,6 +317,40 @@ fn the_hens_go_with_the_home_to_the_plot_a_server_gives() {
     }
 }
 
+/// BUG-737: A GUEST'S HENS GO WITH THE HOME PUT AWAY. A full ship has no plot for a guest, so their home is put away off
+/// the ship, and a home put away has no rooms: the hens, kept by their coop, had nothing to go with and stood on the
+/// first plot, somebody else's. Out with the home, onto no plot, and back to where they were when it comes back.
+#[test]
+fn a_guest_s_hens_go_with_the_home_that_is_put_away_and_come_back_with_it() {
+    use crate::engine::home_plot::{carry_animals, over_plot, Anchors};
+    use humanity_core::ecs::components::{Creature, Transform};
+    let mut home = crate::engine::sim_home::enter(&data_dir(), scratch_saves("hens-away"));
+    let hens = |home: &crate::engine::sim_home::Homestead| -> Vec<(Vec3, Vec3)> {
+        let world = &home.sim.game_world.world;
+        world.query::<(&Creature, &Transform, &humanity_systems::livestock::HerdSlot)>().iter().map(|(c, t, _)| (c.anchor, t.position)).collect()
+    };
+    let was = hens(&home);
+    assert_eq!(was.len(), 3, "the homestead's hens");
+    let on_its_plot = home.gui.build.ship_structure.clone().expect("the ship");
+    let rooms = humanity_ship::room_types::RoomTypeRegistry::load(&data_dir());
+    // What `move_home` does, without the pictures.
+    let mut stand = |home: &mut crate::engine::sim_home::Homestead, ship: humanity_ship::ship_structure::ShipStructure| {
+        let before = Anchors::of(&home.gui);
+        home.gui.world.room_bounds = rooms.room_bounds(&ship.generate_meshes().room_info);
+        home.gui.build.ship_structure = Some(ship);
+        carry_animals(&mut home.sim.game_world.world, &before.shifts_to(&Anchors::of(&home.gui)))
+    };
+    let away = on_its_plot.put_home_away().expect("the home is put away");
+    assert_eq!(stand(&mut home, away), 3, "the hens go with the home that is put away");
+    for (_, at) in hens(&home) {
+        assert!(on_its_plot.plots.iter().all(|p| !over_plot(at, p.aabb())), "a guest's hen at {at:?} stands on a plot");
+    }
+    assert_eq!(stand(&mut home, on_its_plot), 3, "and come back with it");
+    for ((anchor, at), (anchor2, at2)) in was.iter().zip(hens(&home)) {
+        assert!((anchor2 - *anchor).length() < 1e-3 && (at2 - *at).length() < 1e-3, "a hen of {at:?} came back to {at2:?}");
+    }
+}
+
 /// BUG-578: THE STARTER CAR PARKS ON ITS HOME'S STREET, at the berth its design names
 /// (data/homes/shipped/homestead.ron `berth`, docs/design/home-grid.md section 12.10), not in the
 /// garden. `sim_boot::starter_vehicles` stood every starter at a fixed (14, 0, 10), which on the
