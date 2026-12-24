@@ -84,6 +84,11 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
         }
     }
 
+    // The marks on surfaces (2026-12-23): saving any file under data/marks/ reads them again.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::engine::marks::FOLDER)) {
+        state.marks.reread();
+    }
+
     // The lights you can carry (2026-12-23): the same for data/lighting/held_lights.ron.
     if changes.iter().any(|c| c.replace('\\', "/").ends_with(crate::engine::held_light::HELD_LIGHTS_PATH)) {
         crate::engine::held_light::reread(state);

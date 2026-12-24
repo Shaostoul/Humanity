@@ -1,0 +1,17 @@
+// WHAT FEET LEAVE BEHIND (2026-12-23, src/engine/marks.rs). On a planet, what lies on the ground decides
+// (data/weather/ground_cover.ron): snow this deep takes `snow`, ground this wet takes `soft` and leaves the
+// soles dirty, standing water leaves them wet. Dirty or wet soles then print `mud` or `wet` on whatever is
+// walked on next, fainter each step, until they are clean.
+(
+    snow_from_m: 0.01,
+    soft_from_wet: 0.25,
+    puddle_from: 0.3,
+    snow: "print_snow",
+    soft: "print_soft",
+    mud: "print_mud",
+    wet: "print_wet",
+    // How many steps until the soles have nothing left to give.
+    clean_after_steps: 14,
+    // At most this many prints are kept; the oldest goes first.
+    keep: 400,
+)

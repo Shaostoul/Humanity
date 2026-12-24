@@ -1142,14 +1142,14 @@ impl LocalShadows {
     }
 
     /// What the colour passes (and the sun shadow pass) bind at group 0 bindings 8-10.
-    pub fn colour_binding<'a>(&'a self, film: &'a film_blur::FilmBlur) -> pipeline::ShadowAtlasBinding<'a> {
-        pipeline::ShadowAtlasBinding { atlas: self.atlas_view(), sampler: &self.sampler, table: &self.table, transmit: self.transmit.colour_view(), film_behind: film.view(), film_sampler: &film.read_sampler }
+    pub fn colour_binding<'a>(&'a self, film: &'a film_blur::FilmBlur, marks: &'a surface_marks::SurfaceMarks) -> pipeline::ShadowAtlasBinding<'a> {
+        pipeline::ShadowAtlasBinding { atlas: self.atlas_view(), sampler: &self.sampler, table: &self.table, transmit: self.transmit.colour_view(), film_behind: film.view(), film_sampler: &film.read_sampler, marks }
     }
 
     /// What the atlas pass's own group 0 binds: the 1x1 stand-in at 8 (the atlas is the pass's depth
     /// attachment), the same sampler and table.
-    pub fn atlas_pass_binding<'a>(&'a self, film: &'a film_blur::FilmBlur) -> pipeline::ShadowAtlasBinding<'a> {
-        pipeline::ShadowAtlasBinding { atlas: &self.dummy_view, sampler: &self.sampler, table: &self.table, transmit: &self.transmit.dummy_view, film_behind: film.view(), film_sampler: &film.read_sampler }
+    pub fn atlas_pass_binding<'a>(&'a self, film: &'a film_blur::FilmBlur, marks: &'a surface_marks::SurfaceMarks) -> pipeline::ShadowAtlasBinding<'a> {
+        pipeline::ShadowAtlasBinding { atlas: &self.dummy_view, sampler: &self.sampler, table: &self.table, transmit: &self.transmit.dummy_view, film_behind: film.view(), film_sampler: &film.read_sampler, marks }
     }
 
     /// The per-view groups bind buffers that just grew: make them again on next need.
@@ -1247,7 +1247,7 @@ impl Renderer {
                 &self.tile_indices_buffer,
                 &self.env_regions_buffer,
                 &self.room_gi,
-                self.local_shadows.atlas_pass_binding(&self.film_blur),
+                self.local_shadows.atlas_pass_binding(&self.film_blur, &self.surface_marks),
             );
             self.local_shadows.view_groups.push(group);
         }

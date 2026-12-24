@@ -903,7 +903,7 @@ impl Renderer {
             &self.tile_indices_buffer,
             &self.env_regions_buffer,
             &self.room_gi,
-            self.local_shadows.colour_binding(&self.film_blur),
+            self.local_shadows.colour_binding(&self.film_blur, &self.surface_marks),
         );
         self.light_camera_bind_group = pipeline::camera_bind_group(
             &self.device,
@@ -915,7 +915,7 @@ impl Renderer {
             &self.tile_indices_buffer,
             &self.env_regions_buffer,
             &self.room_gi,
-            self.local_shadows.colour_binding(&self.film_blur),
+            self.local_shadows.colour_binding(&self.film_blur, &self.surface_marks),
         );
         // The film blur's far-side pass binds its own camera buffer beside the same resources
         // (renderer/film_blur.rs: the film mode rides the camera uniform, and one submit holds both).

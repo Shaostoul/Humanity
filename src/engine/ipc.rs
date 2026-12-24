@@ -2220,6 +2220,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // {"windows_light":"0"} makes every room's walls whole, "1" lets daylight and the next room's
     // light in by the windows and doorways (renderer/room_openings.rs): what they add and cost.
     // {"held_light":"1"} turns on the light you carry, "0" off (engine/held_light.rs).
+    // {"marks":"off"}: no marks on surfaces, a level's id pins it, "auto" is Settings (engine/marks.rs).
+    if let Some(t) = grab("marks") {
+        state.marks.pin = (t != "auto").then(|| t.clone());
+        log::info!("Showcase: marks -> {t}");
+    }
     if let Some(t) = grab("held_light") {
         state.carried_light.on = t.trim() == "1";
         log::info!("Showcase: held_light -> {}", state.carried_light.on);

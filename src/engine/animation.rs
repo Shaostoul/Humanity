@@ -249,6 +249,8 @@ pub(crate) struct CrowdLook {
 /// What the last frame drew (the Dev page and the rigs read it).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub(crate) struct Report {
+    /// The feet that came down this frame, for the prints they leave (engine/marks.rs takes them).
+    pub steps: Vec<crate::engine::marks::Step>,
     pub people: usize,
     pub near: usize,
     pub middle: usize,
@@ -2691,6 +2693,14 @@ pub(crate) fn draw_people(
             FootMode::Off => {}
         }
         report.ground_queries += feet_report.queries;
+        for (f, foot) in feet_report.feet.iter().enumerate().filter(|(_, foot)| foot.landed) {
+            // On the ground under the foot; on a floor someone built over it, on that floor.
+            let ground = |at| humanity_animation::Ground::ground(&person_ground, at);
+            let over = ground(p.feet).map_or(0.0, |g| (p.feet - g.point).dot(p.up));
+            let floor = (foot.sole + p.up * (p.feet - foot.sole).dot(p.up), p.up);
+            let (at, up) = ground(foot.sole).filter(|_| over < crate::engine::marks::ON_THE_GROUND_M).map_or(floor, |g| (g.point, g.normal));
+            report.steps.push(crate::engine::marks::Step { who: p.key, left: f == 0, at, up, ahead: foot.ahead, over_ground_m: over });
+        }
         // HANDS AND FEET ON THEIR CONTACTS (rung 2b): the ladder's rungs, a workbench's surface, a
         // door's handle, by two-bone arm (and, on the ladder, leg) IK with the grips' fingers.
         let to_model = world.inverse();

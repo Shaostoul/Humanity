@@ -5303,6 +5303,13 @@ Every light has a measured strength: lamps in lumens (the number on the box), th
 - Data: `data/lighting/exposure.ron`, `data/lighting/light_types.ron` (`lumens`)
 - Design: docs/design/lighting.md 2.8
 
+### Marks on Surfaces (2026-12-23)
+Places show they are lived in: a ring where a cup stood, a splash by the sink, scuffs in a doorway, black ground under a campfire. Feet leave prints in snow and wet ground, and carry mud onto the next floor, fainter each step. A mark is part of the surface before light falls on it, so a wet one shines and a print has a lit side. No pictures: each kind is a shape in data, sharp at any distance. Settings > Graphics > Light and sky > "Surface marks".
+- Native: `src/renderer/surface_marks.rs`, `src/engine/marks.rs`
+- Shaders: `assets/shaders/pbr/87-marks.wgsl`
+- Data: `data/marks/` (`kinds.ron`, `feet.ron`, `placed.ron` reload live; `levels.ron`)
+- Design: docs/design/surface-marks.md
+
 ### Open Sky, Wet Ground and Snow (2026-12-23)
 On a planet every place is lit by the part of the sky it can see: a closed hut is dark inside, a porch has shade, and ground in full sun lights the wall over it. Rain darkens and shines the ground that is open to the sky, fills its hollows with puddles that ring under the drops, and dries by the air, the wind and the Sun there; snow settles on what faces up and melts when it thaws. Under a roof the ground stays dry. Settings > Graphics > Light and sky > "Shade under roofs and trees".
 - Native: `src/renderer/open_sky.rs` (17 views of what stands around, in the shadow atlas), `crates/humanity-systems/src/ground_cover.rs` (the sums), `src/engine/frame_ground_cover.rs`

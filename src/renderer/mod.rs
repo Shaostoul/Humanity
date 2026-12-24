@@ -129,6 +129,7 @@ pub mod pipeline;
 /// Room GI rung 1 (2026-09-27): per-room DDGI irradiance probes. The layout,
 /// the math and the CPU twin, then the atlas, the room table and the update.
 pub mod room_openings;
+pub mod surface_marks;
 pub mod room_probes;
 pub mod room_probes_gpu;
 pub mod bounced_light_detail;
@@ -412,6 +413,8 @@ pub struct Renderer {
     pub sun_cascades: sun_cascades::SunCascades,
     /// The shadow atlas (renderer/local_shadows.rs), group 0 bindings 8-11 (11 its transmittance atlas); the film blur (renderer/film_blur.rs), 12-13.
     pub local_shadows: local_shadows::LocalShadows, pub film_blur: film_blur::FilmBlur,
+    /// The stains and prints on surfaces (renderer/surface_marks.rs), group 0 binding 14.
+    pub surface_marks: surface_marks::SurfaceMarks,
     /// The mirror view (renderer/mirror.rs): the reflection's textures, its counter and pins.
     pub mirror: mirror::MirrorView,
     /// The far gardens' impostors (renderer/plant_impostors.rs): their pipeline, pictures and instances.
@@ -1391,6 +1394,7 @@ impl Renderer {
             mapped_at_creation: false,
         });
 
+        let surface_marks = surface_marks::SurfaceMarks::new(&device);
         let (local_shadows, film_blur) = (local_shadows::LocalShadows::new(&device, downlevel, &pipeline.texture_bind_group_layout), film_blur::FilmBlur::new(&device)); // before the camera groups bind them
         let camera_bind_group = pipeline::camera_bind_group(
             &device,
@@ -1401,7 +1405,7 @@ impl Renderer {
             &tile_counts_buffer,
             &tile_indices_buffer,
             &env_regions_buffer,
-            &room_gi, local_shadows.colour_binding(&film_blur),
+            &room_gi, local_shadows.colour_binding(&film_blur, &surface_marks),
         );
 
         // Dynamic object uniform buffer — holds up to MAX_OBJECTS entries (module const).
@@ -1735,7 +1739,7 @@ impl Renderer {
             &tile_counts_buffer,
             &tile_indices_buffer,
             &env_regions_buffer,
-            &room_gi, local_shadows.colour_binding(&film_blur),
+            &room_gi, local_shadows.colour_binding(&film_blur, &surface_marks),
         );
 
         // 1x1 dummy depth for the shadow pass's own group 3 (see field doc).
@@ -1920,7 +1924,7 @@ impl Renderer {
             emission,
             room_gi,
             sun_cascades: Default::default(),
-            local_shadows, film_blur, mirror: Default::default(), plant_impostors, copies: Default::default(),
+            local_shadows, film_blur, copies: Default::default(), surface_marks, mirror: Default::default(), plant_impostors,
             tile_counts_buffer,
             tile_indices_buffer,
             tile_px: (0.0, 0.0),

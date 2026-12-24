@@ -1,0 +1,7 @@
+// SETTINGS > GRAPHICS > SURFACE MARKS (2026-12-23, src/renderer/surface_marks.rs): how far from you marks
+// are drawn, metres, and how many at most, the nearest first. 0 of them is Off: nothing is worked out.
+[
+    ( id: "off", reach_m: 0.0, most: 0 ),
+    ( id: "simplified", reach_m: 20.0, most: 128 ),
+    ( id: "full", reach_m: 60.0, most: 512 ),
+]
