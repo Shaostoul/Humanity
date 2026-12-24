@@ -45,7 +45,7 @@
   let room = null;
   /** Whether the last thing asked for was a home; the answer shows beside the button pressed. */
   let askedHome = true;
-  /** How many days a home picked from here waits for its first visit, and what was taken in the last seven. */
+  /** How many days are left for the first visit to a home picked from here, and what was taken in the last seven. */
   let keptDays = 0, grown = {};
   /** Whether the server has said which home is this person's, and whether they have picked one on the map. */
   let own = false, picked = false;

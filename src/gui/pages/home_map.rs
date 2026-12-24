@@ -65,7 +65,7 @@ pub struct HomeMap {
     glide: Option<Glide>,
     /// Until when this person cannot move again (the server's minute).
     wait_until: Option<Instant>,
-    /// Days a home picked here waits for its first visit; 0 when the ship says none.
+    /// Days left for the first visit to a home picked here; 0 when the ship says none.
     kept_days: u64,
     /// What the last ask came to, and whether it was a yes.
     said: Option<(String, bool)>,

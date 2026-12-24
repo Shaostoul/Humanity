@@ -16463,8 +16463,8 @@
     "join_list": "Join the list",
     "join_list_hint": "Puts you on the emergency transport list: the people waiting for a home on the next mothership.",
     "kept": {
-      "one": "Visit it in the game within {{n}} day of picking it, or it becomes free for somebody else.",
-      "other": "Visit it in the game within {{n}} days of picking it, or it becomes free for somebody else."
+      "one": "Visit it in the game within {{n}} day, or it becomes free for somebody else.",
+      "other": "Visit it in the game within {{n}} days, or it becomes free for somebody else."
     },
     "key": "What the map shows",
     "key_free": "Free",
