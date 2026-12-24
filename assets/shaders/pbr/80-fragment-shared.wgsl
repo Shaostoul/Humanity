@@ -812,9 +812,9 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     // itself, whoever leads here: the Moon does not light the Moon.
     let key_dir = body_sun_dir();
     let sun_ndl = dot(normal, normalize(key_dir));
-    // Where its shade is looked up: itself, but for the ring's floor (g_floor_lift above) and what takes
+    // Where its shade is looked up: itself, but for what takes
     // light in past the edge of its own shade (g_soft_out, 88-surface-finishes.wgsl).
-    let shade_at = in.world_position + normalize(in.world_normal) * (g_floor_lift + g_soft_out);
+    let shade_at = in.world_position + normalize(in.world_normal) * g_soft_out;
     // A body in the sky takes its own sun (body_sun above), never the
     // camera's, which is shut at night.
     let bsun = body_sun();

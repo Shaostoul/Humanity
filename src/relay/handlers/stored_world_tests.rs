@@ -11,8 +11,11 @@ fn text(db: &Storage, row: &str) -> Option<String> {
     db.load_game_world(row).unwrap().map(|r| r.snapshot_json)
 }
 
+/// The meals in every store, the fewest first: the world's things are held in no order.
 fn meals(world: &GameWorld) -> Vec<f64> {
-    world.entities.values().filter(|e| e.entity_type == "food_store").map(|e| e.components["meals"].as_f64().unwrap()).collect()
+    let mut all: Vec<f64> = world.entities.values().filter(|e| e.entity_type == "food_store").map(|e| e.components["meals"].as_f64().unwrap()).collect();
+    all.sort_by(f64::total_cmp);
+    all
 }
 
 /// A world two days old: Ann and Bob in it, 37 meals in every store, the lamps of a ring out.

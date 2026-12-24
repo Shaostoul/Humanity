@@ -437,7 +437,7 @@ fn the_router_and_the_leaving_tell_the_attack() {
     assert!(route.contains("crate::engine::attack_events::on_game_message(&state.data_store, &v, in_shared_world)"), "a game_attack is never routed");
     assert!(read("src/engine/home_plot.rs").contains("crate::engine::attack_events::forget(&state.data_store)"), "leaving the shared world keeps its attack");
     let net = read("src/engine/frame_net.rs");
-    let (pictures, words) = (net.find("crate::engine::attack_events::on_pictures(state, &pictures)"), net.find("for raw in messages"));
+    let (pictures, words) = (net.find("crate::engine::attack_events::on_pictures(state, &bytes)"), net.find("for raw in messages"));
     assert!(pictures.is_some() && pictures < words, "where the attackers are is not read, or only after the words that came later");
     assert!(read("src/engine/frame_settles.rs").contains("crate::engine::attack_events::tell(state)"), "whom this person strikes is never said");
 }

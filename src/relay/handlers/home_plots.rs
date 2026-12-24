@@ -647,6 +647,7 @@ mod tests {
         let msg = a.to_message();
         let mut fields: Vec<&str> = msg.as_object().unwrap().keys().map(|k| k.as_str()).collect();
         fields.sort_unstable();
-        assert_eq!(fields, ["plot", "starts", "type"], "only the asker's plot and the starts");
+        // `away_days` is the server's rule, the same for everybody (handlers/homes_away.rs), and nobody's days away.
+        assert_eq!(fields, ["away_days", "plot", "starts", "type"], "only the asker's plot, the starts and the server's rule");
     }
 }

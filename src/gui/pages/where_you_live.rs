@@ -530,8 +530,8 @@ pub fn draw_choice(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, dev: bool)
 /// A server's card (Characters, lane 2B), from that server's last `game_home` answer: where the
 /// person lives there ("Where you live here: a Cabin, c2."), or, holding none, the kinds of home
 /// as cards with each one's free count and a Choose button; the server's refusal sentence, or that
-/// the choice was made; the note that a server starts you fresh; and how long a home is kept there for
-/// somebody who stays away, with what became of theirs (`went_words`). `asking`: a request or a
+/// the choice was made; the note that a server starts you fresh; and, to whoever lives there, how long a home
+/// is kept for somebody who stays away, with what became of theirs (`went_words`). `asking`: a request or a
 /// choice is on its way (Choose waits for it). Returns the start and household whose Choose was
 /// pressed.
 ///
@@ -622,7 +622,9 @@ pub fn draw_server(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, answer: Op
     }
     ui.add_space(theme.spacing_xs);
     say(ui, theme, t("where_you_live.server_note"), theme.text_muted());
-    if let Some(days) = answer.as_ref().map(|a| a.away_days).filter(|d| *d > 0) {
+    // To whoever lives here, whom it is about: under the kinds of home to choose from it made the picker's column scroll at
+    // 1707 x 960 (showroom_tests.rs `the_picker_reads_evenly_at_the_operators_size`, 2026-12-24).
+    if let Some(days) = answer.as_ref().filter(|a| a.plot.is_some()).map(|a| a.away_days).filter(|d| *d > 0) {
         say(ui, theme, &tf("where_you_live.away_rule", &[("days", &days)]), theme.text_muted());
     }
     chosen

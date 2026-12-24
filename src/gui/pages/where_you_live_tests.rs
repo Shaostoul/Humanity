@@ -446,12 +446,13 @@ fn where_you_live_in_words() {
     assert_eq!(missing(&out, &[words.as_str()]), Vec::<String>::new());
     assert_eq!(color_of(&out, &words), Some(theme.warning()));
 
-    // How long a home is kept here for somebody who stays away, and what became of theirs (2026-12-24). A
-    // server that keeps every home for good says nothing of a rule.
+    // How long a home is kept here for somebody who stays away, said to whoever lives here (as soon as they chose: the
+    // choosing itself has no room for it), and what became of theirs (2026-12-24). A server that keeps every home for good
+    // says nothing of a rule.
     let rule = "the home of somebody away for more than 30 days goes to somebody without one";
     let said = |a: &HomeAnswer| texts(&frame(&ctx, Vec::new(), &mut |ui| { draw_server(ui, &theme, &starts, Some(a), false); })).join(" ");
-    assert!(said(&guest_answer(&starts)).contains(rule) && said(&held_answer(&starts)).contains(rule));
-    assert!(!said(&HomeAnswer { away_days: 0, ..guest_answer(&starts) }).contains("away for more than"));
+    assert!(said(&held_answer(&starts)).contains(rule) && !said(&guest_answer(&starts)).contains(rule));
+    assert!(!said(&HomeAnswer { away_days: 0, ..held_answer(&starts) }).contains("away for more than"));
     let went = |a: HomeAnswer, kept: u32| said(&HomeAnswer { went: Some(HomeWent { days: 45, kept }), ..a });
     let none = went(guest_answer(&starts), 3);
     assert!(none.contains("You were away for more than 45 days") && none.contains("Your things are safe and kept for you"), "{none}");
