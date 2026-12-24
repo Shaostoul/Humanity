@@ -404,6 +404,11 @@ swimmers and boats acting through pressure under them and not through displaced 
 how fast a body hits the water, not by a cell's change of depth. Virtual pipes are the simpler mode. Jeschke and Wojtan's waves can come later,
 after a second look for a patent.
 
+**What was built of (b) and (c), 2026-12-24** (`docs/design/water-effects.md`, section 6): the flood is that PIC/FLIP. Its surface is found by a ray
+through the grid of how full the cells are, its thickness is added up along that ray through the same grid, and no bit of water is left out
+of it by how deep it lies: every one is in the grid. Loose bits add their own volume over the picture they cover, falling off as one minus the
+distance squared, not as the square root of that.
+
 ### Beyond this question, seen on the way
 
 - **The sea we already have.** With the wave spectrum on, it adds long trains and two spectrum layers together. DreamWorks' US8232999B2 (ends

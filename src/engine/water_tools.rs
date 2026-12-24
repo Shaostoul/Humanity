@@ -1,4 +1,4 @@
-//! THE POOL AND THE SPOUT IN THE BUILD EDITOR (2026-12-24, docs/design/water-effects.md, section 6): what a click puts down,
+//! THE POOL AND THE SPOUT IN THE BUILD EDITOR (2026-12-24, docs/design/water-effects.md, section 5): what a click puts down,
 //! what a drag moves, and the lines that show both. What water they make is engine/home_water.rs; the panel is
 //! gui/pages/construction/water.rs, where every number here is a field too.
 //!

@@ -2,7 +2,7 @@
 
 **A plan, 2026-12-24. Built so far: the solver that makes the splashes** (`scripts/water/solver.js`), the script that stores them
 (`scripts/bake-water.js`, into `data/water/pieces/`), and the fountain itself (`src/renderer/moving_water/`, its shaders in
-`assets/shaders/moving_water/`, its numbers in `data/water/fountains.ron`), and the Pool and Spout tools (section 5). The sea and lakes are [water-rendering.md](water-rendering.md); litres in
+`assets/shaders/moving_water/`, its numbers in `data/water/fountains.ron`), the Pool and Spout tools (section 5), and the flood hall (section 6). The sea and lakes are [water-rendering.md](water-rendering.md); litres in
 tanks are `crates/humanity-systems/src/fluids.rs`; which published methods we may use is
 [the finding of 2026-12-24](../reference/findings/2026-12-24-water-methods.md).
 
@@ -161,18 +161,64 @@ air. The curve is drawn to where the water lands, and the depth, litres and spee
 field on the panel, so nothing here needs a mouse. The game reads no game controller yet; when it does, the fields are what
 one moves through.
 
-## 6. How it is checked
+## 6. The flood hall
+
+A room of glass, 5 by 2.7 m and 2.4 m high, at the end of the effects row on the first street (Developer mode), 2026-12-24. Its water
+is worked out as it happens, because here the pull itself changes and nothing could be stored for that. Two lumps the size of a
+person's reach hang in it. The ring begins to turn: they fall, pile up against the wall that comes toward them, run back, slosh,
+and in the end lie level.
+
+**What a person can do there** (the use key, `src/gui/flood_hall.rs`): set how much things weigh, from 0 to 1 of what they do on Earth;
+start and stop the spin; burst a pipe; open the drain; start over. Left alone the ring stops and starts by itself, over and over.
+Everything else is in `data/water/flood.ron`, which the running game reads again when it is saved. With Reduce motion the water lies still
+until somebody moves it.
+
+**The method** (`src/renderer/moving_water/room.rs`, shaders 50 to 54 in `assets/shaders/moving_water/`), all on the graphics card, 60 times a second:
+
+1. Some 150,000 bits of water carry their own speed. Each step they give it to a grid with cells of 6 cm.
+2. The grid's pressure takes out what would squeeze or tear the water (24 rounds, red and black cells in turn, over the wet
+   cells only), and its skin pulls it together.
+3. The bits take over what changed, and move. This is PIC/FLIP (Harlow 1964, Brackbill and Ruppel 1986, Zhu and Bridson 2005). The newer
+   step that also carries spin over is Disney's until 2037 and is not here.
+4. The pull is the ring's own arithmetic, for each bit where it is: outward by the turning, aside while the turning grows or
+   ends, and aside again for what moves (`Now` in `room.rs`).
+
+**The look.** The surface is looked for in the picture of how full the cells are, smoothed so that no cell shows. Each line of sight
+is bent into the water, followed through the cells to where it comes out, mirrored back inside where it meets the surface at a
+shallow angle, and bent again. So a hanging ball turns the street upside down and a sheet along the glass turns nothing. How much
+water lies on the way is added up through the cells: no half-spheres (NVIDIA until 2032) and no drops left out (Samsung until 2036).
+Bits that come loose are shown as the handful of drops they would have come apart into. Water is white where it runs into water
+that goes another way near the air, and clears in a second or two.
+
+**What it may cost**, to be measured on the RTX 4070 with everything else on: working it out 1.5 to 2.5 ms, drawing it 1 to 1.5 ms,
+about 22 MB of video memory. Only while the hall is within 40 m and in sight; else nothing. The simplified level (Settings, Graphics,
+Effects) has wider cells: twice as wide is an eighth of the work.
+
+**What is simplified there**, and the panel says it too:
+
+- A bit is about 4 cm across; the finer drops are only drawn.
+- The water's skin pulls forty times as hard as real water's. A real lump this large takes about a minute to wobble once.
+- The ring gets up to speed in 30 seconds, where a real one takes days. So the wall pushes the water half as hard as the
+  floor will in the end, and the wave is far steeper than in a real ring.
+- Air is not worked out: no gulping pipe, no large bubbles rising. White water is only drawn.
+- Water sticks to glass a little in the real world and wets it. Here it does neither.
+- A person cannot wade in it yet, and it wets nothing outside the glass.
+
+## 7. How it is checked
 
 - The path against the straight line in 64 bits: within a millimetre after three seconds.
 - The solver: water at rest stays at rest, a falling lump keeps its speed, none is lost.
 - The pool: a still pool over a rough floor stays still to the last digit, water is neither made nor lost, a wall of water runs
   out over a dry floor as fast as the known answer says, and a ring from a drop travels at the speed its length has.
+- The flood hall: none of its water is lost, it settles level and as deep as that much water lies, a lump without weight stays
+  where it is and grows round, it stands against the wall that comes toward it and against the other when the ring slows, and the
+  pipe gives as many litres as it should. These need a graphics card, so on GitHub they run in the Pictures workflow (`-f tests=`).
 - **Flashes**: water glints. The flash limit counts bright things that come and go together, and a fountain's glints are far
   below a quarter of the picture; the wide test of the effects takes the fountain in.
 - **Reduce motion**: the jet is shut and the pool lies still.
 - By eye: beside slow-motion films of real fountains, picture by picture.
 
-## 7. What is simplified, said plainly
+## 8. What is simplified, said plainly
 
 - A splash does not know what stands in its way: a hand or a wall does not part it. Drops that leave the pool vanish.
 - Real drops are slowed by the air, small ones more. Here the lumps of a jet fall behind as they do and come apart, but where they

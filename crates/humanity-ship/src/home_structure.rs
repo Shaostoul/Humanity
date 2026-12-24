@@ -711,7 +711,7 @@ pub struct HomeStructure {
     /// before.
     #[serde(default, skip_serializing_if = "crate::room_finishes::ShellFinish::is_empty")]
     pub shell_finish: crate::room_finishes::ShellFinish,
-    /// Its fountains, taps and pools (docs/design/water-effects.md, section 6). Left out of the file while there are none.
+    /// Its fountains, taps and pools (docs/design/water-effects.md, section 5). Left out of the file while there are none.
     #[serde(default, skip_serializing_if = "crate::home_water::HomeWater::is_empty")]
     pub water: crate::home_water::HomeWater,
     /// PLACED LIGHTS (v0.571): real local lights the home carries, so a room is lit even with the

@@ -1,4 +1,4 @@
-//! The panel of the Pool and the Spout tools (2026-12-24, docs/design/water-effects.md, section 6): what is held, what is
+//! The panel of the Pool and the Spout tools (2026-12-24, docs/design/water-effects.md, section 5): what is held, what is
 //! selected, and every number of it as a field, so that nothing here needs a mouse. What a click and a drag do is
 //! engine/water_tools.rs; the water itself is engine/home_water.rs, which writes what it found into `WaterEditor::told`.
 

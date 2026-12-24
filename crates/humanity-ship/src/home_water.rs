@@ -1,4 +1,4 @@
-//! WATER PUT INTO A HOME with the Pool and Spout tools (2026-12-24, docs/design/water-effects.md, section 6): a garden
+//! WATER PUT INTO A HOME with the Pool and Spout tools (2026-12-24, docs/design/water-effects.md, section 5): a garden
 //! fountain, a sink and its tap, a bath. A part of the home's own file, so a text editor puts one in just as well:
 //!
 //!     water: (

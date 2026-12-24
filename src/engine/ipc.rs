@@ -1021,7 +1021,8 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         log::info!("Showcase: drop_link -> the connection dropped (no game_leave); reconnecting in {hold} s");
     }
     // {"effects_row":"go:fire"} (2026-12-22): the row of effects along the first street, for the rigs
-    // and for pictures (engine/effects_row.rs `dev_verb` lists the verbs). Permanent dev tooling.
+    // and for pictures (engine/effects_row.rs `dev_verb` lists the verbs; "flood:go", "flood:weight:1",
+    // "flood:pipe", "flood:drain", "flood:again", "flood:alone" and "flood:open" are the flood hall's). Permanent dev tooling.
     if let Some(name) = grab("effect") {
         let did = crate::engine::effects::dev_verb(state, &name);
         log::info!("Showcase: effect -> {did}");

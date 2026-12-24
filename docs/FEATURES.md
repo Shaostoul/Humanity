@@ -5287,6 +5287,13 @@ Water that is thrown up, tears into ropes and drops and falls along the true pat
 - Tests: `src/renderer/moving_water/` (tests, fountain_tests, pool_tests, basin), `src/engine/home_water_tests.rs`
 - Native only: it stands in the 3D world, which the website does not have. Design: docs/design/water-effects.md
 
+### The flood hall (2026-12-24)
+A glass room of water at the end of the effects row on the first street (Developer mode). Its water is worked out as it happens on your own graphics card: without weight it hangs in lumps, and as the ring begins to turn it falls, climbs the wall that comes toward it, sloshes and settles. The use key opens a panel: how much things weigh, start and stop the spin, burst a pipe, open the drain, start over, and in plain words what is simplified. Left alone it stops and starts by itself; with Reduce motion it lies still until you move it.
+- Native: `src/renderer/moving_water/room.rs`, `src/engine/flood_hall.rs`, `src/gui/flood_hall.rs`, `assets/shaders/moving_water/50-room.wgsl` to `54-room-look.wgsl`
+- Data: `data/water/flood.ron` (read live); where it stands is `flood` in `data/dev/effects_row.ron`
+- Tests: `src/renderer/moving_water/room_tests.rs` (they need a graphics card), `src/engine/flood_hall_tests.rs`, `src/gui/flood_hall_tests.rs`
+- Native only: it stands in the 3D world, which the website does not have. Design: docs/design/water-effects.md, section 6
+
 ### Players as small suns (2026-12-23)
 On the floor map in the town square every player is to be a sun 5 cm across, with twenty faces: red dwarfs, orange, yellow, white and blue stars and red giants, each with its own colour, bubbles, spots, glow and slow turn, the same one every time for the same person. With Reduce motion they stand still. Built and drawn; the map that places them is not in the game yet.
 - Native: `src/renderer/player_suns.rs`, `assets/shaders/player_sun.wgsl`; data: `data/player_suns.ron` (the kinds of stars), read live
