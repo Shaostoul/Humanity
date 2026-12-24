@@ -12,6 +12,7 @@
     "keys/{interact} (look at a target)": "{interact}（看着目标）",
     "action/Swing tool / attack": "挥动工具 / 攻击",
     "action/Inventory": "物品栏",
+    "action/Light on / off": "开灯 / 关灯",
     "action/Hotbar abilities": "快捷栏能力",
     "keys/{hotbar_1} to {hotbar_9}": "{hotbar_1} 到 {hotbar_9}",
     "action/Construction editor": "建造编辑器",

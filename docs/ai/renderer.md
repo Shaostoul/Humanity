@@ -168,8 +168,8 @@ just merge chores (`docs/ai/orchestrator.md`, section 4).
   fragment the unjittered clip position now and last frame (`motion_cur`, `motion_prev`).
 - **Last frame's position** is `camera.prev_view_proj` (this frame's render space: the celestial pass
   folds in the locked body's placement, `taa::frame_delta`; the scene pass the home's offset, since the
-  scene list is the home moved by `station_off`) times `vs_prev_model()` (the motion book's model for a
-  mesh drawn once a frame, `ObjectUniforms::prev_model`) times the vertex last frame (vertex slot 2,
+  scene list is the home moved by `station_off`) times `vs_prev_model()` (the motion book's model for each
+  thing drawn, `ObjectUniforms::prev_model`) times the vertex last frame (vertex slot 2,
   `mesh::prev_position_layout`: a near body's last-frame skin, every other mesh's own buffer again; the
   wind at `camera.taa.w`, the previous clock; the water at the previous clock). Bodies take last frame's
   pose from the PREVIOUS PALETTE (`skin_upload_prev`, each person's rows found by the key the engine

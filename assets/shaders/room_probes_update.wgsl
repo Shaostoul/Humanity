@@ -60,7 +60,7 @@ struct GiLight {
     cone_inner: vec4<f32>,
 };
 
-// room_probes::GiParamsGpu, 160 bytes.
+// room_probes::GiParamsGpu, 192 bytes.
 struct GiParams {
     rot0: vec4<f32>,
     rot1: vec4<f32>,
@@ -82,6 +82,10 @@ struct GiParams {
     true_sun: vec4<f32>,
     // rgb = the Moon's light above the air, for the sky it lights.
     moonlight: vec4<f32>,
+    // On a ring's deck the light outdoors: rgb from overhead, w = 1 there.
+    outside_above: vec4<f32>,
+    // rgb from the ground there; w = what a planet's ground sends back of its light.
+    outside_below: vec4<f32>,
 };
 
 @group(0) @binding(0) var<uniform> gi_params: GiParams;
@@ -94,6 +98,10 @@ struct GiParams {
 @group(0) @binding(6) var gi_scratch_out: texture_storage_2d<rgba16float, write>;
 @group(0) @binding(7) var gi_sky_tex: texture_2d<f32>;
 @group(0) @binding(8) var gi_sky_samp: sampler;
+// The windows and doorways (room_openings::pack_openings): a row per room by its own index, x = its
+// first opening's row and y = how many; then two rows an opening, xyz = its corners, w = how much it
+// passes and what is beyond it, the own index of another room or -1 the open air.
+@group(0) @binding(12) var<storage, read> gi_openings: array<vec4<f32>>;
 // cs_resolve's pair: the scratch read back, the atlas written.
 @group(0) @binding(10) var gi_scratch_in: texture_2d<f32>;
 @group(0) @binding(11) var gi_atlas_out: texture_storage_2d<rgba16float, write>;
@@ -167,16 +175,76 @@ fn gi_lights_run(first: u32, count: u32, h: vec3<f32>, n: vec3<f32>) -> vec3<f32
     return e;
 }
 
-// The lid's transmittance if the way from h (facing n) to the sun leaves the
-// box through a glass lid, else 0 (room_probes::sun_path).
-fn gi_sun_path(ri: u32, h: vec3<f32>, n: vec3<f32>) -> f32 {
+// ── WINDOWS AND DOORWAYS (renderer/room_openings.rs says why and how; LOCKSTEP) ──
+const GI_OPENING_TOL: f32 = 0.005;
+
+// The opening of room ri that holds h, a point of its walls: x = how much it passes (0 = there is
+// none, the wall itself), y = what is beyond it.
+fn gi_opening_at(ri: u32, h: vec3<f32>) -> vec2<f32> {
+    let run = vec2<u32>(gi_openings[room_gi.rooms[ri].lights.w].xy);
+    for (var k = 0u; k < run.y; k = k + 1u) {
+        let lo = gi_openings[run.x + k * 2u];
+        let hi = gi_openings[run.x + k * 2u + 1u];
+        if (all(h >= lo.xyz - vec3<f32>(GI_OPENING_TOL)) && all(h <= hi.xyz + vec3<f32>(GI_OPENING_TOL))) {
+            return vec2<f32>(lo.w, hi.w);
+        }
+    }
+    return vec2<f32>(0.0, -1.0);
+}
+
+// How much of the sun reaches h (facing n): x = through a glass lid (room_probes::sun_path), y =
+// through a window or an open door onto the open air (room_openings::sun_by_opening).
+fn gi_sun_ways(ri: u32, h: vec3<f32>, n: vec3<f32>) -> vec2<f32> {
     let s = gi_params.sun_dir.xyz;
     let tr = room_gi.rooms[ri].bmax.w;
-    if (tr <= 0.0 || s.y <= 0.0 || dot(n, s) <= 0.0) {
-        return 0.0;
+    let holes = gi_openings[room_gi.rooms[ri].lights.w].y;
+    if ((tr <= 0.0 && holes < 0.5) || dot(n, s) <= 0.0) {
+        return vec2<f32>(0.0);
     }
-    let hit = gi_trace_box(h + n * 1.0e-3, s, room_gi.rooms[ri].bmin.xyz, room_gi.rooms[ri].bmax.xyz);
-    return select(0.0, tr, u32(hit.y) == 3u);
+    let p = h + n * 1.0e-3;
+    let hit = gi_trace_box(p, s, room_gi.rooms[ri].bmin.xyz, room_gi.rooms[ri].bmax.xyz);
+    let face = u32(hit.y);
+    if (face == 3u) {
+        return vec2<f32>(tr, 0.0);
+    }
+    if (face == 2u) {
+        return vec2<f32>(0.0);
+    }
+    let way = gi_opening_at(ri, p + s * hit.x);
+    return vec2<f32>(0.0, select(0.0, way.x, way.y < -0.5));
+}
+
+// The light outdoors along d: a ring's deck's own two halves, or over a planet the sky's table above
+// the horizon and the lit ground under it. In space none.
+fn gi_outside(d: vec3<f32>) -> vec3<f32> {
+    if (gi_params.outside_above.w > 0.5) {
+        return select(gi_params.outside_below.rgb, gi_params.outside_above.rgb, d.y > 0.0);
+    }
+    if (gi_params.sun_color.w < 0.5) {
+        return vec3<f32>(0.0);
+    }
+    let up = gi_params.sky_up.xyz;
+    if (dot(d, up) > 0.0) {
+        return gi_sky(d);
+    }
+    // The ground's light: the sun on it, and the sky, read halfway up and side on to the sun.
+    let sun = gi_params.sun_dir;
+    var side = cross(up, sun.xyz);
+    if (dot(side, side) < 1.0e-6) {
+        side = cross(up, vec3<f32>(0.0, 0.0, 1.0)) + cross(up, vec3<f32>(1.0, 0.0, 0.0));
+    }
+    let e = gi_params.sun_color.rgb * sun.w * max(dot(up, sun.xyz), 0.0) / GI_PI + gi_sky(normalize(up + normalize(side)));
+    return gi_params.outside_below.w * e;
+}
+
+// What is beyond an opening, along d: the open air, or another room's own colour (the mean light
+// leaving its walls is the mean arriving), last frame's as every bounce is.
+fn gi_beyond(what: f32, d: vec3<f32>) -> vec3<f32> {
+    if (what < -0.5) {
+        return gi_outside(d);
+    }
+    let row = i32(textureDimensions(room_gi_atlas).y) - 1;
+    return textureLoad(room_gi_atlas, vec2<i32>(i32(what + 0.5), row), 0).rgb;
 }
 
 // The sky's light along d from this frame's sky table, or 0 when there is none (no air near the
@@ -273,12 +341,18 @@ fn cs_trace(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_inde
     let nrm = gi_face_normal(face);
     let refl = room_gi.rooms[ri].refl[face].rgb;
     var e = gi_lights_irradiance(ri, h, nrm);
-    e = e + gi_params.sun_color.rgb * gi_params.sun_dir.w * max(dot(nrm, gi_params.sun_dir.xyz), 0.0)
-        * gi_sun_path(ri, h, nrm);
+    let ways = gi_sun_ways(ri, h, nrm);
+    e = e + gi_params.sun_color.rgb * gi_params.sun_dir.w * max(dot(nrm, gi_params.sun_dir.xyz), 0.0) * (ways.x + ways.y);
     var rad = refl / GI_PI * e + refl * gi_sample_room(ri, h, nrm);
     // A ray that meets a glass lid also brings back the sky through it.
     if (face == 3u) {
         rad = rad + room_gi.rooms[ri].bmax.w * gi_sky(d);
+    } else if (face != 2u) {
+        // One that meets a window or an open doorway brings back what is beyond it.
+        let way = gi_opening_at(ri, h);
+        if (way.x > 0.0) {
+            rad = mix(rad, gi_beyond(way.y, d), way.x);
+        }
     }
     wg_dir[li] = d;
     wg_rad[li] = rad;
@@ -437,8 +511,25 @@ fn gi_box_form_factor(size: vec3<f32>, i: u32, j: u32) -> f32 {
 
 // The six faces' direct flux and the sky's mean radiance, summed by the
 // workgroup: wg_amb[k * 64] for face k, wg_amb[6 * 64] for the sky, and
-// wg_amb[7 * 64] the unlit lamps' first arrival over the counted faces.
-var<workgroup> wg_amb: array<vec3<f32>, 512>;
+// wg_amb[7 * 64] the unlit lamps' first arrival over the counted faces,
+// wg_amb[(8 + k) * 64] the light outdoors before wall k (-x, +x, -z, +z), by its cosine.
+var<workgroup> wg_amb: array<vec3<f32>, 768>;
+
+// Which of those a wall's face is (0 to 3), and back.
+fn gi_wall_of(face: u32) -> u32 {
+    return select(face, face - 2u, face > 3u);
+}
+fn gi_wall_face(wall: u32) -> u32 {
+    return select(wall, wall + 2u, wall > 1u);
+}
+// The face an opening is on: the side of the box its rectangle lies in.
+fn gi_opening_face(ri: u32, lo: vec3<f32>, hi: vec3<f32>) -> u32 {
+    let mid = (room_gi.rooms[ri].bmin.xyz + room_gi.rooms[ri].bmax.xyz) * 0.5;
+    if (hi.x - lo.x < hi.z - lo.z) {
+        return select(0u, 1u, lo.x > mid.x);
+    }
+    return select(4u, 5u, lo.z > mid.z);
+}
 
 // Whether the room's lid is no surface a fragment can stand on: glass, or none at all.
 fn gi_no_ceiling(ri: u32) -> bool {
@@ -466,10 +557,28 @@ fn gi_ambient_from_faces(ri: u32, sky_mean: vec3<f32>) -> vec3<f32> {
             }
         }
     }
+    // The windows and doorways (room_openings::faces_with_openings): the light entering at each face
+    // over the whole of it, and the share of it that is wall.
+    var entering: array<vec3<f32>, 6>;
+    var wall = array<f32, 6>(1.0, 1.0, 1.0, 1.0, 1.0, 1.0);
+    let run = vec2<u32>(gi_openings[room_gi.rooms[ri].lights.w].xy);
+    for (var k = 0u; k < run.y; k = k + 1u) {
+        let lo = gi_openings[run.x + k * 2u];
+        let hi = gi_openings[run.x + k * 2u + 1u];
+        let f = gi_opening_face(ri, lo.xyz, hi.xyz);
+        let s = hi.xyz - lo.xyz;
+        let share = lo.w * s.y * (s.x + s.z) / max(gi_face_area(bmin, bmax, f), 1.0e-6);
+        var light = wg_amb[(8u + gi_wall_of(f)) * 64u] / f32(GI_AMB_SKY_DIRS);
+        if (hi.w > -0.5) {
+            light = gi_beyond(hi.w, s);
+        }
+        entering[f] = entering[f] + light * share * GI_PI;
+        wall[f] = max(wall[f] - share, 0.0);
+    }
     var m: array<array<vec3<f32>, 6>, 6>;
     var rhs: array<vec3<f32>, 6>;
     for (var i = 0u; i < 6u; i = i + 1u) {
-        let rho = room_gi.rooms[ri].refl[i].rgb;
+        let rho = room_gi.rooms[ri].refl[i].rgb * wall[i];
         let area = max(gi_face_area(bmin, bmax, i), 1.0e-6);
         for (var j = 0u; j < 6u; j = j + 1u) {
             m[i][j] = select(vec3<f32>(0.0), vec3<f32>(1.0), i == j) - rho * ff[i][j];
@@ -478,7 +587,7 @@ fn gi_ambient_from_faces(ri: u32, sky_mean: vec3<f32>) -> vec3<f32> {
         if (i == 3u) {
             sky = sky_mean * GI_PI * lid_t;
         }
-        rhs[i] = sky + rho * wg_amb[i * 64u] / area;
+        rhs[i] = sky + entering[i] + rho * wg_amb[i * 64u] / area;
     }
     for (var k = 0u; k < 6u; k = k + 1u) {
         for (var i = k + 1u; i < 6u; i = i + 1u) {
@@ -550,10 +659,20 @@ fn cs_ambient(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_in
         let n = gi_face_normal(f);
         let cell_area = gi_face_area(bmin, bmax, f) / f32(GI_AMB_CELLS);
         var e = gi_lights_irradiance(ri, h, n);
-        e = e + sun_e * max(dot(n, sun), 0.0) * gi_sun_path(ri, h, n);
+        let ways = gi_sun_ways(ri, h, n);
+        let sun_here = sun_e * max(dot(n, sun), 0.0);
+        e = e + sun_here * ways.x;
+        // The sun by the windows is followed in below, not asked for here: a small window's beam would
+        // jump from cell to cell as the sun moves.
         wg_amb[f * 64u + li] = e * cell_area;
         if (kept) {
-            sent[f] = room_gi.rooms[ri].refl[f].rgb * (e / GI_PI + gi_room_light(ri, h, n));
+            sent[f] = room_gi.rooms[ri].refl[f].rgb * ((e + sun_here * ways.y) / GI_PI + gi_room_light(ri, h, n));
+            if (f != 2u && f != 3u) {
+                let way = gi_opening_at(ri, h);
+                if (way.x > 0.0) {
+                    sent[f] = mix(sent[f], gi_beyond(way.y, -n), way.x);
+                }
+            }
         }
         if (unlit > 0u && !(f == 3u && bare)) {
             first = first + gi_lights_run(run.x + run.y - unlit, unlit, h, n) * cell_area;
@@ -565,10 +684,39 @@ fn cs_ambient(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_in
     }
     wg_amb[384u + li] = sky;
     wg_amb[448u + li] = first;
+    let holes = vec2<u32>(gi_openings[room_gi.rooms[ri].lights.w].xy);
+    if (holes.y > 0u) {
+        // Along direction li of each wall's outward half: the light outdoors there.
+        let d = gi_amb_sky_dir(li);
+        for (var w = 0u; w < 4u; w = w + 1u) {
+            let out = -gi_face_normal(gi_wall_face(w));
+            wg_amb[(8u + w) * 64u + li] = gi_outside(out * d.y + cross(vec3<f32>(0.0, 1.0, 0.0), out) * d.x + vec3<f32>(0.0, d.z, 0.0));
+        }
+        // Spot li of each opening onto the open air: the sun's beam followed in to the face it meets
+        // (room_openings::sun_flux).
+        for (var k = 0u; k < holes.y; k = k + 1u) {
+            let lo = gi_openings[holes.x + k * 2u];
+            let hi = gi_openings[holes.x + k * 2u + 1u];
+            let inward = gi_face_normal(gi_opening_face(ri, lo.xyz, hi.xyz));
+            let faces_it = -dot(inward, sun);
+            if (hi.w > -0.5 || faces_it <= 0.0) {
+                continue;
+            }
+            let u = (f32(li % GI_AMB_GRID) + 0.5) / f32(GI_AMB_GRID);
+            let v = (f32(li / GI_AMB_GRID) + 0.5) / f32(GI_AMB_GRID);
+            let s = hi.xyz - lo.xyz;
+            let at = lo.xyz + s * vec3<f32>(u, v, u) + inward * 1.0e-3;
+            let hit = gi_trace_box(at, -sun, bmin, bmax);
+            let f = u32(hit.y);
+            wg_amb[f * 64u + li] = wg_amb[f * 64u + li] + sun_e * faces_it * s.y * (s.x + s.z) * lo.w / f32(GI_AMB_CELLS);
+        }
+    }
+    // The four walls' rows are only written, and only read, for a room with openings.
+    let rows = select(8u, 12u, holes.y > 0u);
     workgroupBarrier();
     for (var s = 32u; s > 0u; s = s >> 1u) {
         if (li < s) {
-            for (var k = 0u; k < 8u; k = k + 1u) {
+            for (var k = 0u; k < rows; k = k + 1u) {
                 wg_amb[k * 64u + li] = wg_amb[k * 64u + li] + wg_amb[k * 64u + li + s];
             }
         }

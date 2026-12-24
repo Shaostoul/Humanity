@@ -84,6 +84,11 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
         }
     }
 
+    // The lights you can carry (2026-12-23): the same for data/lighting/held_lights.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").ends_with(crate::engine::held_light::HELD_LIGHTS_PATH)) {
+        crate::engine::held_light::reread(state);
+    }
+
     // How eyes adapt (2026-12-22): the same for data/lighting/exposure.ron (renderer/exposure.rs).
     if changes.iter().any(|c| c.replace('\\', "/").ends_with(crate::renderer::exposure::LOOK_PATH)) {
         if let Some(g) = state.gpu.as_mut().filter(|g| g.renderer.world_built()) {

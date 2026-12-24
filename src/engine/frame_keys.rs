@@ -765,6 +765,15 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             return;
         }
 
+        // L turns the light you carry on and off (2026-12-23, engine/held_light.rs).
+        if does(GA::HeldLight) && pressed
+            && state.gui_state.shell.active_page == GuiPage::None
+            && !state.gui_state.build.showroom_active
+        {
+            crate::engine::held_light::toggle(state);
+            return;
+        }
+
         // Z steps the ship generator's ZONE VIEW (2026-12-18, engine/zone_view.rs): your ship
         // alone, every size beside it, all cut in half along the spin axis, all cut across, and
         // round again. Also Settings > Graphics.

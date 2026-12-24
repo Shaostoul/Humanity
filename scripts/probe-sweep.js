@@ -205,6 +205,8 @@ const AP2 = require("./lib/anchor-probe-check.js");
 const MC = require("./lib/map-centre-check.js");
 // The mirror check (2026-11-21, docs/design/mirrors.md): the vantage's `mirror_probe`.
 const MP = require("./lib/mirror-check.js");
+// The on/off check (2026-12-23): the vantage's `off_probe`, does a feature show in the picture.
+const OC = require("./lib/off-check.js");
 // The Maps overview check (Maps increment 2): the vantage's `map_overview`.
 const MO = require("./lib/map-overview-check.js");
 // The Maps ship check (Maps increment 3): the vantage's `map_ship`.
@@ -1491,6 +1493,26 @@ async function main() {
           rec.mirror_probe = { ok: verdict.ok, misconfigured: verdict.misconfigured, failures: verdict.failures, notes: verdict.notes, change: verdict.change, passes: probe.passes, frames: probe.frames };
           log(`  mirror probe: ${MP.summarize(verdict)}`);
         }
+        // ON/OFF PROBE (2026-12-23): a vantage with `off_probe` is photographed again with one feature
+        // off (<id>-off.png), and the pixels that changed the way that feature must change them are
+        // counted (scripts/lib/off-check.js): lamp shadows, bounced light, a light you carry.
+        if (v.off_probe) {
+          const op = v.off_probe;
+          const wrong = OC.misconfigured(op);
+          if (wrong) throw new Error(`off probe (MISCONFIGURED): ${wrong}`);
+          req("showcase_request.json", op.off);
+          await sleep((op.settle_s ?? 3) * 1000);
+          clearDone("screenshot_done.json");
+          req("screenshot_request.json", {});
+          const shotOff = await waitFile("screenshot_done.json", 60000);
+          if (!shotOff || shotOff.ok !== true) throw new Error(`off probe screenshot: ${JSON.stringify(shotOff)}`);
+          const offName = `${v.id}-off.png`;
+          fs.copyFileSync(path.join(RIG, shotOff.path), path.join(OUT, offName));
+          req("showcase_request.json", OC.back(op, v.showcase));
+          await sleep(1000); // read before the next vantage writes its own request
+          rec.off_probe = OC.judgeFiles(path.join(OUT, destName), path.join(OUT, offName), op);
+          log(`  on/off probe: ${OC.summarize(rec.off_probe)}`);
+        }
         // BED PROBE (whole-Earth maps, the rung between 2 and 3, 2026-11-09, whole-earth-maps.md
         // 6.1 and 6.2): a vantage with `bed_probe` asks the game for a road's cross-section or a
         // building's footing (src/engine/bed_probe.rs), keeps it beside the PNG as <id>-bed.json,
@@ -1593,6 +1615,10 @@ async function main() {
         if (rec.ok && rec.mirror_probe && !rec.mirror_probe.ok) {
           rec.ok = false;
           rec.error = `MIRROR PROBE: ${rec.mirror_probe.failures.join(" | ")}`;
+        }
+        if (rec.ok && rec.off_probe && !rec.off_probe.ok) {
+          rec.ok = false;
+          rec.error = `ON/OFF PROBE: ${rec.off_probe.failures.join(" | ")}`;
         }
         if (rec.ok && rec.bed_probe && !rec.bed_probe.ok) {
           rec.ok = false;

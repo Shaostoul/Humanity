@@ -54,6 +54,7 @@ crouch = ["C"]
 interact = ["E"]
 attack_swing = ["F"]
 inventory = ["I"]
+held_light = ["L"]
 reveal_peek = ["Tab"]
 open_chat = ["Enter"]
 

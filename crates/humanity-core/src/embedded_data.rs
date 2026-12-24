@@ -319,6 +319,8 @@ pub const SHIP_HOME_POD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROO
 /// (renderer/exposure.rs), 2026-12-22.
 pub const LIGHTING_BLOOM_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/bloom.ron"));
 pub const LIGHTING_EXPOSURE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/exposure.ron"));
+/// The lights a person can carry (engine/held_light.rs, 2026-12-23).
+pub const LIGHTING_HELD_LIGHTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/held_lights.ron"));
 pub const SHIP_LOOKS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/looks.ron"));
 pub const SHIP_ORDER_SECTOR_CAR_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/orders/sector_car.ron"));
 pub const SHIP_ORDER_DRUM1_TRAIN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/orders/drum1_train.ron"));
@@ -727,6 +729,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "ship/home_pod.ron" => Some(SHIP_HOME_POD_RON),
         "lighting/bloom.ron" => Some(LIGHTING_BLOOM_RON),
         "lighting/exposure.ron" => Some(LIGHTING_EXPOSURE_RON),
+        "lighting/held_lights.ron" => Some(LIGHTING_HELD_LIGHTS_RON),
         "ship/looks.ron" => Some(SHIP_LOOKS_RON),
         "ship/orders/sector_car.ron" => Some(SHIP_ORDER_SECTOR_CAR_RON),
         "ship/orders/drum1_train.ron" => Some(SHIP_ORDER_DRUM1_TRAIN_RON),

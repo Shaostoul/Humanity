@@ -8240,6 +8240,8 @@
       "font_smaller_hint": "Makes everything in the app smaller.",
       "free_cursor": "Free the mouse (hold)",
       "free_cursor_hint": "While held in the world, frees the mouse pointer so you can click buttons.",
+      "held_light": "Light on / off",
+      "held_light_hint": "Turns on the best light you carry: a headlamp, a flashlight or a lantern. With none in your pack you still get a small flashlight.",
       "history_back": "Back a page",
       "history_back_hint": "Goes back to the page you were on before (not while typing).",
       "history_forward": "Forward a page",

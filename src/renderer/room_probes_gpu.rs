@@ -56,7 +56,7 @@ use super::room_probes::{
     assign_lights, lattice_for, layered_rows, light_anchor, pack_plot, pack_room, ray_rotation, room_ambient, run_plane,
     slabs_touched, AtlasLayout, DirectSource, GiHeaderGpu, GiParamsGpu, GiRoomGpu, OccluderSlab, ProbeBudget, Residency,
     ResidencyStep, RoomBox, Sun, FACE_ROOMS, FACE_TILE, HEADER_BYTES, MAX_AMBIENT_ROOMS, MAX_SEEDS_PER_FRAME, NORMAL_BIAS_M,
-    ROOM_BYTES, ROOM_UNLIT_SHIFT, SKY_LIGHT_UNITS, GI_SCALE, settled_hysteresis, table_order,
+    ROOM_BYTES, ROOM_UNLIT_SHIFT, SKY_LIGHT_UNITS, GI_SCALE, GROUND_ALBEDO, settled_hysteresis, table_order,
 };
 use super::{pipeline, Renderer};
 
@@ -145,6 +145,13 @@ pub struct RoomGi {
     lights_cap: usize,
     updates_buf: wgpu::Buffer,
     params_buf: wgpu::Buffer,
+    /// The own rooms' windows and doorways in the HOME frame (renderer/room_openings.rs), handed over
+    /// with the rooms; the engine sets how far each door stands open every frame.
+    pub openings: Vec<super::room_openings::RoomOpening>,
+    /// The dev switch (showcase `{"windows_light":"0"}`): every wall whole, as before them.
+    pub openings_off: bool,
+    openings_buf: wgpu::Buffer,
+    openings_cap: usize,
     trace_bgl: wgpu::BindGroupLayout,
     resolve_bgl: wgpu::BindGroupLayout,
     trace: wgpu::ComputePipeline,
@@ -323,6 +330,7 @@ impl RoomGi {
                 entry(6, storage_texture_ty()),
                 entry(7, texture_ty()),
                 entry(8, wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering)),
+                entry(12, buffer_ty(read_only)),
             ],
         });
         let resolve_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
@@ -346,7 +354,10 @@ impl RoomGi {
                 layout: Some(&layout),
                 module: &shader,
                 entry_point: Some(entry_point),
-                compilation_options: Default::default(),
+                // The averages' shared memory is not cleared first: all 64 threads write every entry that is read
+                // (rows 8 to 11 only for a room with openings, and only then are they read), and Windows' own
+                // shader compiler took 12 seconds over the clearing, 3 without (2026-12-23).
+                compilation_options: wgpu::PipelineCompilationOptions { zero_initialize_workgroup_memory: entry_point != "cs_ambient", ..Default::default() },
                 cache: None,
             })
         };
@@ -407,6 +418,10 @@ impl RoomGi {
                 8 * (MAX_UPDATES_PER_FRAME + MAX_SEEDS_PER_FRAME) as u64,
             ),
             params_buf,
+            openings: Vec::new(),
+            openings_off: false,
+            openings_buf: storage_buffer(device, "Room GI Openings", 16 * 256),
+            openings_cap: 256,
             trace_bgl,
             resolve_bgl,
             trace,
@@ -457,6 +472,7 @@ impl RoomGi {
             + self.rooms_buf.size()
             + self.lights_buf.size()
             + self.updates_buf.size()
+            + self.openings_buf.size()
             + self.params_buf.size()
     }
 
@@ -616,6 +632,7 @@ impl RoomGi {
                 wgpu::BindGroupEntry { binding: 6, resource: wgpu::BindingResource::TextureView(&self.scratch_view) },
                 wgpu::BindGroupEntry { binding: 7, resource: wgpu::BindingResource::TextureView(sky) },
                 wgpu::BindGroupEntry { binding: 8, resource: wgpu::BindingResource::Sampler(&self.sampler) },
+                wgpu::BindGroupEntry { binding: 12, resource: self.openings_buf.as_entire_binding() },
             ],
         });
         let resolve = device.create_bind_group(&wgpu::BindGroupDescriptor {
@@ -630,6 +647,20 @@ impl RoomGi {
             ],
         });
         (trace, resolve)
+    }
+
+    /// Write this frame's windows and doorways, moved by `off` into render space.
+    fn write_openings(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, off: Vec3) {
+        let none = Vec::new();
+        let rows = super::room_openings::pack_openings(if self.openings_off { &none } else { &self.openings }, self.rooms.len(), off);
+        if rows.len() > self.openings_cap {
+            while self.openings_cap < rows.len() {
+                self.openings_cap *= 2;
+            }
+            self.openings_buf = storage_buffer(device, "Room GI Openings", 16 * self.openings_cap as u64);
+            self.bind_groups = None;
+        }
+        queue.write_buffer(&self.openings_buf, 0, bytemuck::cast_slice(&rows));
     }
 
     /// This frame's trace list: the camera's room first (all of it, or for a
@@ -819,6 +850,11 @@ impl Renderer {
         }
     }
 
+    /// Hand room GI the home's windows and doorways, after the rooms they are in (home frame).
+    pub fn set_room_gi_openings(&mut self, openings: Vec<super::room_openings::RoomOpening>) {
+        self.room_gi.openings = openings;
+    }
+
     /// Hand the renderer the ship's SOLID floor slabs (home frame), after
     /// every home build or edit, beside the rooms (`engine::room_gi::
     /// rooms_changed`). From the next frame they keep lamp light and sunlight
@@ -917,6 +953,8 @@ impl Renderer {
         // resident room comes in, and is seeded, on every frame
         // (room_probes::Residency::begin_frame, "THE REUSE SWITCH").
         let reuse = humanity_core::reuse::enabled();
+        let deck = self.ring_shade.filter(|_| !self.ring_shade_off);
+        let gi = &mut self.room_gi;
         let step = if on && near {
             gi.residency.begin_frame(reuse);
             gi.residency.step(&render_rooms, &gi.probes, eye)
@@ -1080,6 +1118,7 @@ impl Renderer {
             l[3] *= GI_SCALE;
         }
         self.queue.write_buffer(&gi.lights_buf, 0, bytemuck::cast_slice(&packed_lights));
+        gi.write_openings(&self.device, &self.queue, station_off);
         // The list: this frame's traces, then every probe of each room that
         // came in (cs_seed reads its entries after the traced ones). The
         // shader indexes the table, so each entry carries its room's ROW.
@@ -1114,6 +1153,8 @@ impl Renderer {
             counts: [traced, gi.scratch_layout.irr_per_row, gi.scratch_layout.depth_per_row, gi.scratch_layout.depth_y0],
             true_sun: self.true_sun.extend(if self.moon.is_some() { 1.0 } else { 0.0 }).to_array(),
             moonlight: self.moon.map_or([0.0; 4], |m| (Vec3::from(m.above) * GI_SCALE).extend(0.0).to_array()),
+            outside_above: deck.map_or([0.0; 4], |r| (Vec3::from(r.from_above) * GI_SCALE).extend(1.0).to_array()),
+            outside_below: deck.map_or([0.0, 0.0, 0.0, GROUND_ALBEDO], |r| (Vec3::from(r.from_below) * GI_SCALE).extend(0.0).to_array()),
         };
         self.queue.write_buffer(&gi.params_buf, 0, bytemuck::bytes_of(&params));
         // The dev drop, once a second while frame costs are dumped.
@@ -1318,6 +1359,7 @@ mod tests {
         assert_eq!(wgsl_f32("SLAB_EDGE_TOL"), SLAB_EDGE_TOL_M);
         assert_eq!(wgsl_f32("SLAB_SUN_REACH"), SLAB_SUN_REACH_M);
         assert_eq!(wgsl_f32("SLAB_RUN_MANY_LAYERS"), RUN_MANY_LAYERS);
+        assert_eq!(wgsl_f32("GI_OPENING_TOL"), super::super::room_openings::OPENING_TOL_M);
         // And the layer occupancy grid's shape.
         use super::super::room_probes::{LAYER_GRID_X, LAYER_GRID_Z};
         assert!(UPDATE_SHADER.contains(&format!("const SLAB_GRID_X: u32 = {LAYER_GRID_X}u;")));
@@ -1478,9 +1520,10 @@ mod tests {
     fn the_gpu_ambient_colour_seed_and_packing_are_the_twin_s() {
         use super::super::light::RoomLight;
         use super::super::room_probes::{
-            direct_irradiance, face_cell_point, face_normal, probe_grid, probe_position, room_ambient, texel_direction, trace_box, Placement,
-            TileMove, ATLAS_WIDTH, DEPTH_N, IRR_N, NOT_RESIDENT, SEED_COUNT,
+            direct_irradiance, face_cell_point, face_normal, probe_grid, probe_position, room_ambient, room_ambient_open, texel_direction,
+            trace_box, Placement, TileMove, ATLAS_WIDTH, DEPTH_N, IRR_N, NOT_RESIDENT, SEED_COUNT,
         };
+        use super::super::room_openings::{opening_at, sun_by_opening, Beyond, Outside, RoomOpening};
         let Some(gpu) = device() else {
             println!("no GPU adapter; skipping");
             return;
@@ -1513,6 +1556,18 @@ mod tests {
         queue.write_buffer(&gi.rooms_buf, 0, bytemuck::bytes_of(&header));
         queue.write_buffer(&gi.rooms_buf, HEADER_BYTES, bytemuck::cast_slice(&table));
         queue.write_buffer(&gi.lights_buf, 0, bytemuck::cast_slice(&[gpu_packed(&lamp)]));
+        // The glass room has a window onto a ring's deck in its -x wall and an open door to the hall in
+        // its -z one (renderer/room_openings.rs).
+        let (a, b) = (glass_room.min, glass_room.max);
+        let way = |min: Vec3, max: Vec3, face, passes, beyond| RoomOpening { room: 1, min, max, face, passes, beyond, panel: 0 };
+        let ways = [
+            way(Vec3::new(a.x, a.y + 0.9, a.z + 1.0), Vec3::new(a.x, a.y + 2.1, a.z + 3.0), 0, 0.65, Beyond::OpenAir),
+            way(Vec3::new(a.x + 1.0, a.y, a.z), Vec3::new(a.x + 2.0, a.y + 2.1, a.z), 4, 1.0, Beyond::Room(0)),
+        ];
+        assert!(ways.iter().all(|w| w.max.cmple(b).all() && w.area() > 1.0), "both stand in its walls: {a} to {b}");
+        gi.openings = ways.to_vec();
+        gi.write_openings(&device, &queue, Vec3::ZERO);
+        let outside = Outside { above: Vec3::new(0.3, 0.32, 0.36), below: Vec3::new(0.2, 0.18, 0.1) };
         let seeds: Vec<[u32; 2]> = (first..first + n).map(|p| [p, 0]).collect();
         queue.write_buffer(&gi.updates_buf, 0, bytemuck::cast_slice(&seeds));
         let params = GiParamsGpu {
@@ -1522,6 +1577,8 @@ mod tests {
             sky_up: [0.0, 1.0, 0.0, SKY_LIGHT_UNITS],
             misc: [settled_hysteresis(true), 0.0, NORMAL_BIAS_M, 0.0],
             counts: [0, gi.scratch_layout.irr_per_row, gi.scratch_layout.depth_per_row, gi.scratch_layout.depth_y0],
+            outside_above: outside.above.extend(1.0).to_array(),
+            outside_below: outside.below.extend(0.0).to_array(),
             ..Default::default()
         };
         queue.write_buffer(&gi.params_buf, 0, bytemuck::bytes_of(&params));
@@ -1542,7 +1599,8 @@ mod tests {
         let row = read_rows(&device, &queue, &gi._atlas, gi.layout.amb_y0, 1);
         let twin = [
             room_ambient(&hall, &DirectSource::Scene { lights: vec![lamp], sun: Some(sun) }, |_| Vec3::ZERO),
-            room_ambient(&glass_room, &DirectSource::Scene { lights: vec![], sun: Some(sun) }, |_| Vec3::ZERO),
+            // The hall's own colour is not worked out yet in the first pass: its door shows the dark.
+            room_ambient_open(&glass_room, &ways, &outside, &[], &DirectSource::Scene { lights: vec![], sun: Some(sun) }, &[], |_| Vec3::ZERO),
         ];
         for (i, want) in twin.iter().enumerate() {
             let got = Vec3::new(row[i][0], row[i][1], row[i][2]);
@@ -1557,13 +1615,25 @@ mod tests {
         let mut enc = device.create_command_encoder(&Default::default());
         gi.encode(&mut enc, &bgs, PassWork { rooms: 2, traced: 0, seeded: 0 }, None);
         queue.submit(std::iter::once(enc.finish()));
+        // The second pass has the hall's colour in the row, so its light comes through the open door.
+        let row = read_rows(&device, &queue, &gi._atlas, gi.layout.amb_y0, 1);
+        let want = room_ambient_open(&glass_room, &ways, &outside, &twin, &DirectSource::Scene { lights: vec![], sun: Some(sun) }, &[], |_| Vec3::ZERO);
+        let rel = ((Vec3::new(row[1][0], row[1][1], row[1][2]) - want).abs() / want).max_element();
+        assert!(want.x > twin[1].x && rel < 4.0e-3, "through the door: {:?} against {want}", row[1]);
         let faces = read_rows(&device, &queue, &gi._atlas, gi.layout.faces_y0, FACE_TILE);
         for (ri, (room, lights)) in [(&hall, vec![lamp]), (&glass_room, vec![])].into_iter().enumerate() {
             let direct = DirectSource::Scene { lights, sun: Some(sun) };
             for face in 0..6usize {
                 for (tx, ty, cell) in [(4u32, 3u32, 3 + 8 * 2), (0, 1, 0), (FACE_TILE - 1, FACE_TILE - 1, 63)] {
-                    let e = direct_irradiance(room, &direct, face_cell_point(room, face, cell), face_normal(face));
-                    let want = Vec3::from(room.refl[face]) * (e / std::f32::consts::PI + twin[ri]);
+                    let (h, n) = (face_cell_point(room, face, cell), face_normal(face));
+                    let own: &[RoomOpening] = if ri == 1 { &ways } else { &[] };
+                    let by_window = Vec3::from(sun.color) * sun.intensity * n.dot(sun.dir).max(0.0) * sun_by_opening(room, own, h, n, sun.dir);
+                    let e = direct_irradiance(room, &direct, h, n) + by_window;
+                    let mut want = Vec3::from(room.refl[face]) * (e / std::f32::consts::PI + twin[ri]);
+                    if let Some(o) = opening_at(own, h) {
+                        let beyond = if o.beyond == Beyond::OpenAir { outside.along(-n) } else { twin[0] };
+                        want = want.lerp(beyond, o.passes);
+                    }
                     let t = faces[((ty * ATLAS_WIDTH) + (ri as u32 * 6 + face as u32) * FACE_TILE + tx) as usize];
                     let rel = ((Vec3::new(t[0], t[1], t[2]) - want).abs() / want).max_element();
                     assert!(rel < 0.02, "room {ri} face {face} texel ({tx}, {ty}): {t:?} against {want}");

@@ -276,9 +276,12 @@ pub struct MirrorView {
     target: Option<Target>,
     /// The window's depth buffer and motion target while a reflection is drawn into the mirror's.
     parked: Option<((wgpu::Texture, wgpu::TextureView), (wgpu::Texture, wgpu::TextureView))>,
-    /// A reflection is being drawn: its passes take no jitter and write no motion anything reads
+    /// A reflection is being drawn: its passes write no motion anything reads
     /// (`offscreen_view_active`), and the middle tier's pass adds the player's unfolded twin.
     pub(super) active: bool,
+    /// The reflection's view-projection this frame, from render space; None while no mirror reflects.
+    /// The lamps' shadows are kept for what it sees too (local_shadows.rs). Set by the engine each frame.
+    pub sees: Option<Mat4>,
     /// Scene passes drawn into a mirror since the start (what the mirror probe counts).
     pub passes: Cell<u64>,
     /// Meshes drawn only for the player's eye this frame: the first-person body with its head

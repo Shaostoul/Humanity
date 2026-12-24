@@ -221,10 +221,11 @@ Off.
 - **`src/renderer/local_shadows.rs`**: the levels, the light choice (`select_lights`: brightness
   times the shader's own falloff at the eye and at three points ahead of it, 2, 4 and 8 m along the
   view, so the lamp over what you look at outranks a brighter one in the next room; lamps whose
-  reach the view cannot see left out), each light's SHADOW REACH (`shadow_reach`: where its falloff
-  is a twentieth of its value a metre away, 5.2 m for the homestead's 15 m panels, 3.1 m for a 4 m
-  lamp; casters past it are not drawn and the shader fades the shadow out over its last fifth, since
-  the light there is a twentieth of what it is close up), the views (`cube_face_view`, `spot_view`, `view_from_above` for the near sun view
+  reach the view cannot see left out), each light's SHADOW REACH (`shadow_reach`: where its light
+  has dropped to the level's `least_lux`, 2 lux at Full: about 11 m for a street's post lamp, 5.5 m for a
+  ceiling panel, 3.2 m for a table lamp; casters past it are not drawn and the shader fades the shadow
+  out over its last fifth. Until 2026-12-23 it was a twentieth of the light a metre away whatever the
+  lamp, 5.3 m for a post), the views (`cube_face_view`, `spot_view`, `view_from_above` for the near sun view
   and, since 2026-12-22, for a wide one over a ring's deck, 128 m either side at 25 cm a texel, which
   the light in the shade there reads too: ship-generator.md section 9, 3f; each face a little over 90 degrees
   so its filter never leaves it), the Morton packing (`pack_tiles`), the per-view culling, the table
@@ -262,6 +263,11 @@ Off.
   vantages by the rigs.
 
 ### Measured after (2026-11-11, RTX 4070, release build, the rig at 2560 x 1387)
+
+(The two places below stood in the home deleted on 2026-12-18. Since 2026-12-23 `home-lamp-shadows-night`,
+`town-square-night` and `street-lamps-night` stand in for them, and each checks itself: its `off_probe`
+photographs the view again with the atlas off and fails when too little of the picture changes,
+`scripts/lib/off-check.js`.)
 
 Shadow presence, from the rendered pixels (`scripts/shadow-metrics.mjs`: the region the atlas makes
 darker than the same frame with it off, same park, same boot; "before" is main at 3d52baad9 measured

@@ -128,6 +128,19 @@ v0.951), and each pixel loops only its tile's list. That setting is for a scene 
 lamps; with fewer it saves no time. The tiled loop skips indices at or past the
 pass's declared light count (v0.1155), which fixed interior lights glowing on the night terrain.
 
+### 2.4b A light you carry (2026-12-23)
+
+The light key (L as shipped, Settings > Controls) turns on the light you carry
+(`src/engine/held_light.rs`): the first of `data/lighting/held_lights.ron` whose item is in your pack, a
+headlamp before a flashlight before a lantern, and with none of them a small flashlight, so nobody has
+to own one to see in the dark. It is one more lamp in the frame's list, so everything a lamp does it
+does: a beam in lumens over its own cone, shadows (its one view is drawn again every frame it moves),
+the bounce off the walls of the room it is in, and eyes that adapt to it. It is held a little to one
+side and ahead of the body, whose own shadow would fill the beam, and crosses the middle of the view
+8 m ahead; from over the shoulder it stays in the player's hand, not the camera's. The dev request
+`{"held_light":"1"}` turns it on. Batteries do not run down yet, and other players do not see yours.
+HELD_LIGHT_MEASURED
+
 ### 2.5 Bounced light indoors (room GI)
 
 Ship and home interiors get per-room irradiance probes in the rooms nearest you; rooms farther away
