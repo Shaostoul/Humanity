@@ -770,7 +770,8 @@ pub(crate) fn push(state: &mut EngineState, objects: &mut Vec<RenderObject>, tra
                     release(&mut free, &mut renderer, old);
                     None
                 } else {
-                    let mesh = Mesh::from_vertices(&renderer.device, &pm.vertices, &pm.indices);
+                    let build = if see { Mesh::see_through } else { Mesh::from_vertices };
+                    let mesh = build(&renderer.device, &pm.vertices, &pm.indices);
                     Some(match old.or_else(|| free.pop()) {
                         Some(m) => {
                             renderer.replace_mesh(m, mesh);

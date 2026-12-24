@@ -213,9 +213,11 @@ fn park_slot(r: &mut crate::renderer::Renderer, (mi, _): Slot) {
 
 /// Fill `slot` with a mesh of `verts`/`indices` drawn in `look`.
 fn fill_slot(r: &mut crate::renderer::Renderer, (mi, ma): Slot, verts: &[humanity_core::vertex::Vertex], indices: &[u32], look: Look) {
-    let mesh = Mesh::from_vertices(&r.device, verts, indices);
-    r.replace_mesh(mi, mesh);
     let (rgba, metallic, roughness, ty, emissive) = look;
+    // Glass is drawn see-through, so it is built in panes (renderer/see_through.rs).
+    let build = if rgba[3] < 0.999 { Mesh::see_through } else { Mesh::from_vertices };
+    let mesh = build(&r.device, verts, indices);
+    r.replace_mesh(mi, mesh);
     // The slot may have held a finished wall (`fill_group`), whose pattern the update keeps.
     r.update_material_params2(ma, [0.0; 4]);
     r.update_material_full(ma, rgba, metallic, roughness, ty, emissive);
@@ -1097,7 +1099,7 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
                     model_path = Some(m);
                     // Each instance owns its meshes (above), so each one counts.
                     let mut made = |state: &EngineState, part: &ReadPart| {
-                        let mesh = part_mesh(&gpu_ref!(state).renderer.device, &cpu, &part.indices);
+                        let mesh = part_mesh(&gpu_ref!(state).renderer.device, &cpu, part);
                         model_mesh_bytes += mesh.vertex_buffer.size() + mesh.index_buffer.size();
                         mesh
                     };
@@ -2584,7 +2586,9 @@ pub(crate) fn push_grow_enclosures(state: &mut EngineState, opaque: &mut Vec<Ren
                 if !entry.drawn[k] {
                     continue;
                 }
-                let mesh = Mesh::from_vertices(&gpu!(state).renderer.device, &v, &ix);
+                // The film and its seams are see-through; the fittings are not.
+                let build = if k < 2 { Mesh::see_through } else { Mesh::from_vertices };
+                let mesh = build(&gpu!(state).renderer.device, &v, &ix);
                 match entry.slots[k] {
                     Some(slot) => gpu!(state).renderer.replace_mesh(slot, mesh),
                     None => entry.slots[k] = Some(gpu!(state).renderer.add_mesh(mesh)),

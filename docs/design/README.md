@@ -341,6 +341,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Open sky: how much of the sky each place on a planet sees, and what the ground wears](open-sky.md)
 - [A camera's blur, and photo mode](camera-blur.md)
 - [The look of the picture](picture-looks.md)
+- [See-through things in their true order](see-through-order.md)
 - [The near shade: corners, under tables, and where a cup stands](near-shade.md)
 - [Surface relief: stones, bark, bricks and boards that stand out](surface-relief.md)
 - [Light in the air: dust, fog and smoke](lit-air.md)

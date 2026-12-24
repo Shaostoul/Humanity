@@ -27,6 +27,12 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, glass in front of glass
+
+What a person sees: windows, film and holograms are drawn farthest first, so a curtain of film behind a window no
+longer dulls its shine. No setting. Updated in the commit: FEATURES.md, render-frame.md, renderer-roadmap.md,
+see-through-order.md. Out of date: nothing known.
+
 ### 2026-12-23, the colours of the picture
 
 What a person sees: Warm, Cool, Soft, Vivid or Old photograph over Natural, as strong as you like, in Settings >

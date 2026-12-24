@@ -37,16 +37,19 @@ pub(crate) fn part_key(path: &str, part: usize) -> String {
     if part == 0 { path.to_string() } else { format!("{path}#{part}") }
 }
 
-/// The triangles of one part of `cpu` as a mesh of their own.
-pub(crate) fn part_mesh(device: &wgpu::Device, cpu: &GltfCpuMesh, part: &Range<usize>) -> Mesh {
+/// The triangles of one part of `cpu` as a mesh of their own; clear glass in panes, to be drawn in order
+/// (renderer/see_through.rs).
+pub(crate) fn part_mesh(device: &wgpu::Device, cpu: &GltfCpuMesh, part: &ReadPart) -> Mesh {
+    let build = if part.clear { Mesh::see_through } else { Mesh::from_vertices };
+    let part = &part.indices;
     if part.len() == cpu.indices.len() {
-        return Mesh::from_vertices(device, &cpu.vertices, &cpu.indices);
+        return build(device, &cpu.vertices, &cpu.indices);
     }
     // Each part was appended whole (`parse_gltf_model`), so its vertices are one run too.
     let run = &cpu.indices[part.clone()];
     let (first, last) = run.iter().fold((u32::MAX, 0), |(lo, hi), &i| (lo.min(i), hi.max(i)));
     let own: Vec<u32> = run.iter().map(|i| i - first).collect();
-    Mesh::from_vertices(device, &cpu.vertices[first as usize..=last as usize], &own)
+    build(device, &cpu.vertices[first as usize..=last as usize], &own)
 }
 
 /// The material a model's instances share: its slot, the Furniture detail divisor it was drawn at and

@@ -5222,6 +5222,11 @@ Every light has a measured strength: lamps in lumens (the number on the box), th
 - Data: `data/lighting/exposure.ron`, `data/lighting/light_types.ron` (`lumens`)
 - Design: docs/design/lighting.md 2.8
 
+### Glass in Front of Glass (2026-12-23)
+Windows, glass walls and roofs, garden film and holograms are drawn farthest first, pane by pane, so a curtain of film behind a window no longer dulls the window's shine. It used to depend on the order they were listed in.
+- Native: `src/renderer/see_through.rs`. Native only: it orders the 3D picture's glass.
+- Design: docs/design/see-through-order.md
+
 ### The Colour Look of the Picture (2026-12-23)
 Finish the picture the way a photographer does: Warm, Cool, Soft, Vivid or Old photograph, as strong as you like, over Natural, which changes nothing and is where everyone starts. Settings > Graphics > Image, and in photo mode's panel. A look is four numbers in a text file, so anyone can add their own and it is in the list at once.
 - Native: `src/renderer/picture_look.rs`. Native only: it finishes the 3D picture, which the website does not have.
