@@ -1,5 +1,5 @@
-//! PUTTING A THING DOWN, AND PICKING ONE UP (2026-12-23; docs/design/game-modes.md, section 7.6, rung G1). The operator, that
-//! day: "let's make sure people can still give each other stuff freely." And: "We could also allow dropping the weapon."
+//! PUTTING A THING DOWN, PICKING ONE UP, AND HOLDING ONE OUT TO SOMEBODY (2026-12-23; docs/design/game-modes.md, section 7.6,
+//! rungs G1 and G2). The operator, that day: "let's make sure people can still give each other stuff freely." And: "We could also allow dropping the weapon."
 //!
 //! In a world of your own the thing is a `Dropped` in it, saved with it. In a server's shared world the server keeps it
 //! (src/relay/handlers/lying.rs), and a `Dropped` with a `Shared` is how it is seen. Nothing here has a window, so the relay
@@ -35,6 +35,7 @@ pub struct Rules {
     pub facing_cos: f64,
     pub again_s: f64,
     pub lies_minutes: f64,
+    pub offer_s: f64,
     pub most_own: usize,
     pub most_all: usize,
     pub most_a_day: u32,
@@ -44,7 +45,7 @@ pub struct Rules {
 /// For a file that cannot be read: its shipped numbers.
 impl Default for Rules {
     fn default() -> Rules {
-        Rules { hold_s: 0.5, ahead_m: 0.5, reach_m: 3.0, facing_cos: 0.7, again_s: 60.0, lies_minutes: 10.0, most_own: 20, most_all: 200, most_a_day: 300, remember_days: 14 }
+        Rules { hold_s: 0.5, ahead_m: 0.5, reach_m: 3.0, facing_cos: 0.7, again_s: 60.0, lies_minutes: 10.0, offer_s: 60.0, most_own: 20, most_all: 200, most_a_day: 300, remember_days: 14 }
     }
 }
 
@@ -57,12 +58,13 @@ impl Rules {
             && (-1.0..=1.0).contains(&r.facing_cos)
             && (0.0..=3600.0).contains(&r.again_s)
             && (0.1..=1440.0).contains(&r.lies_minutes)
+            && (5.0..=600.0).contains(&r.offer_s)
             && (1..=200).contains(&r.most_own)
             && (r.most_own..=2000).contains(&r.most_all)
             && r.most_a_day >= 1
             && (1..=365).contains(&r.remember_days);
         fits.then_some(r).ok_or_else(|| {
-            "hold_s is 0 to 5 seconds, ahead_m 0 to 2 metres, reach_m 0.5 to 10, facing_cos -1 to 1, again_s up to an hour, lies_minutes 0.1 to 1440, most_own 1 to 200, most_all most_own to 2000, most_a_day 1 or more and remember_days 1 to 365".to_string()
+            "hold_s is 0 to 5 seconds, ahead_m 0 to 2 metres, reach_m 0.5 to 10, facing_cos -1 to 1, again_s up to an hour, lies_minutes 0.1 to 1440, offer_s 5 to 600, most_own 1 to 200, most_all most_own to 2000, most_a_day 1 or more and remember_days 1 to 365".to_string()
         })
     }
 
@@ -159,6 +161,8 @@ pub enum Way {
     Up,
     /// Nobody had picked it up, so it was brought to their storage.
     Home,
+    /// They held it out to somebody who did not take it.
+    Back,
 }
 
 impl Way {
@@ -167,13 +171,17 @@ impl Way {
             Way::Down => "down",
             Way::Up => "up",
             Way::Home => "home",
+            Way::Back => "back",
         }
     }
 
     pub fn parse(s: &str) -> Option<Way> {
-        [Way::Down, Way::Up, Way::Home].into_iter().find(|w| w.as_str() == s)
+        [Way::Down, Way::Up, Way::Home, Way::Back].into_iter().find(|w| w.as_str() == s)
     }
 }
+
+/// The hands, the one a thing leaves first.
+pub const HANDS: [&str; 2] = ["grip_r", "grip_l"];
 
 /// Take what is in `slot` off and put it into `pack`, as worn and as good as it is. False, and it stays where it is, when
 /// there is no room.

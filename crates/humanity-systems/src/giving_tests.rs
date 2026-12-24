@@ -188,7 +188,7 @@ fn a_servers_things_are_shown_as_it_says() {
 /// Every way has a word of its own, and is read back from it.
 #[test]
 fn a_way_is_read_back() {
-    for w in [Way::Down, Way::Up, Way::Home] {
+    for w in [Way::Down, Way::Up, Way::Home, Way::Back] {
         assert_eq!((Way::parse(w.as_str()), serde_json::to_value(w).unwrap()), (Some(w), serde_json::json!(w.as_str())));
     }
     assert_eq!(Way::parse("sideways"), None);

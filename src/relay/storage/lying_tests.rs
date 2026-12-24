@@ -27,8 +27,20 @@ fn thing(key: &str, id: &str, item: &str) -> Lying {
 
 /// `key` puts `item` down `s` seconds after the first moment, as their game's `id`: its id there, and what came home for it.
 fn lies(db: &Storage, key: &str, id: &str, item: &str, s: i64, rules: &Rules) -> (String, Vec<Gone>) {
-    match db.put_down(&format!("home-{key}"), thing(key, id, item), at(s), rules, &is_food).unwrap() {
+    match db.put_down(&format!("home-{key}"), thing(key, id, item), None, at(s), rules, &is_food).unwrap() {
         PutDown::Lies(l, over) => (l.id, over),
+        other => panic!("{id}: {other:?}"),
+    }
+}
+
+/// The same, held out to `to`: its id there, or None if `key` holds something out already.
+fn offers(db: &Storage, key: &str, to: &str, id: &str, item: &str, s: i64, rules: &Rules) -> Option<String> {
+    match db.put_down(&format!("home-{key}"), thing(key, id, item), Some(to), at(s), rules, &is_food).unwrap() {
+        PutDown::Lies(l, over) => {
+            assert!(over.is_empty(), "nothing makes room for it: {over:?}");
+            Some(l.id)
+        }
+        PutDown::HandsFull => None,
         other => panic!("{id}: {other:?}"),
     }
 }
@@ -48,7 +60,7 @@ fn a_thing_is_in_one_place() {
     assert!(over.is_empty() && id != "d1", "it has an id of the server's own");
     assert_eq!(db.all_lying().unwrap(), [Lying { id: id.clone(), ..thing("ada", "d1", "bread_0") }]);
     // Said again, because the answer was lost.
-    assert_eq!(db.put_down("home-ada", thing("ada", "d1", "bread_0"), at(5), &rules, &is_food).unwrap(), PutDown::Already);
+    assert_eq!(db.put_down("home-ada", thing("ada", "d1", "bread_0"), None, at(5), &rules, &is_food).unwrap(), PutDown::Already);
     assert_eq!(db.all_lying().unwrap().len(), 1);
 
     let gone = db.pick_up("ben", "home-ben", &id, at(30), &is_food).unwrap().expect("it lies there");
@@ -97,6 +109,51 @@ fn what_nobody_takes_is_brought_home() {
     assert_eq!(ways(&db, "ada"), [all(Way::Down), all(Way::Home)].concat());
 }
 
+/// WHAT IS HELD OUT TO SOMEBODY IS THEIRS TO TAKE and nobody else's, and it lies nowhere: nobody is shown it. One thing at a
+/// time. The lists do not say whose hand it came from.
+#[test]
+fn what_is_held_out_is_one_persons_to_take() {
+    let (db, rules) = (db("offer"), Rules { most_own: 1, most_all: 1, ..Rules::default() });
+    lies(&db, "ada", "d1", "rope_0", 0, &rules);
+    let id = offers(&db, "ada", "ben", "o1", "bread_0", 0, &rules).unwrap();
+    assert_eq!(db.all_lying().unwrap().iter().map(|l| l.goods.item.as_str()).collect::<Vec<_>>(), ["rope_0"]);
+    assert_eq!(db.lying(&id).unwrap().map(|(l, held_out)| (l.goods, held_out)), Some((goods("bread_0"), true)));
+    assert_eq!(offers(&db, "ada", "cyn", "o2", "hat", 1, &rules), None, "her hand is full");
+    assert_eq!(ways(&db, "ada").len(), 2, "nothing of that is kept");
+    let (_, over) = lies(&db, "ada", "d2", "rope_0", 1, &rules);
+    assert_eq!(over.iter().map(|g| g.line.goods.item.as_str()).collect::<Vec<_>>(), ["rope_0"], "nor does it count among what lies there");
+    assert!(offers(&db, "cyn", "ben", "o1", "hat", 1, &rules).is_some(), "Cyn's is her own");
+    for key in ["cyn", "ada"] {
+        assert_eq!(db.pick_up(key, &format!("home-{key}"), &id, at(2), &is_food).unwrap(), None, "{key}");
+    }
+    let gone = db.pick_up("ben", "home-ben", &id, at(30), &is_food).unwrap().expect("it is held out to him");
+    assert_eq!((gone.between, gone.line.way, gone.line.goods.age_s), (Some(["ada".to_string(), "ben".into()]), Way::Up, 160.0));
+    assert!(offers(&db, "ada", "ben", "o3", "hat", 31, &rules).is_some(), "her hand is free again");
+    // One that lies there was between nobody.
+    let rope = db.all_lying().unwrap().remove(0).id;
+    assert_eq!(db.pick_up("ben", "home-ben", &rope, at(31), &is_food).unwrap().unwrap().between, None);
+}
+
+/// NOT TAKEN, IT IS BACK IN THE HAND of whoever held it out: when either of the two says so, or after its minute.
+#[test]
+fn what_is_not_taken_goes_back() {
+    let (db, rules) = (db("back"), Rules::default());
+    let (floor, _) = lies(&db, "ada", "d1", "rope_0", 0, &rules);
+    assert_eq!(db.call_off("ada", &floor, at(0), &is_food).unwrap(), None, "that lies there for anybody");
+    for (n, key) in ["ada", "ben"].iter().enumerate() {
+        let id = offers(&db, "ada", "ben", &format!("o{n}"), "hat", 0, &rules).unwrap();
+        assert_eq!(db.call_off("cyn", &id, at(1), &is_food).unwrap(), None, "it is none of hers");
+        let gone = db.call_off(key, &id, at(1), &is_food).unwrap().unwrap();
+        assert_eq!((gone.to.as_str(), gone.home.as_str(), gone.line.way, gone.between), ("ada", "home-ada", Way::Back, Some(["ada".to_string(), "ben".into()])));
+        assert_eq!(db.call_off(key, &id, at(1), &is_food).unwrap(), None, "once");
+    }
+    let id = offers(&db, "ada", "ben", "late", "bread_0", 10, &rules).unwrap();
+    assert!(db.tidy_up(at(69), &rules, &is_food).unwrap().is_empty(), "nor does the rope go home yet");
+    let late = db.tidy_up(at(70), &rules, &is_food).unwrap();
+    assert_eq!(late.iter().map(|g| (g.id.as_str(), g.to.as_str(), g.line.way, g.line.goods.age_s)).collect::<Vec<_>>(), [(id.as_str(), "ada", Way::Back, 220.0)]);
+    assert_eq!((ways(&db, "ada").iter().filter(|(w, _)| *w == Way::Back).count(), ways(&db, "ben").len()), (3, 0));
+}
+
 /// A LIST IS IN THE ORDER IN WHICH IT HAPPENED, whatever the lines are called.
 #[test]
 fn a_list_is_in_its_order() {
@@ -138,7 +195,7 @@ fn so_many_a_day_and_no_line_for_ever() {
     let (db, rules) = (db("a_day"), Rules { most_a_day: 2, ..Rules::default() });
     lies(&db, "ada", "a1", "one", 0, &rules);
     lies(&db, "ada", "a2", "two", 0, &rules);
-    assert_eq!(db.put_down("home-ada", thing("ada", "a3", "three"), at(0), &rules, &is_food).unwrap(), PutDown::TooMany);
+    assert_eq!(db.put_down("home-ada", thing("ada", "a3", "three"), None, at(0), &rules, &is_food).unwrap(), PutDown::TooMany);
     assert_eq!((db.all_lying().unwrap().len(), ways(&db, "ada").len()), (2, 2), "nothing of it is kept");
     lies(&db, "ben", "a1", "one", 0, &rules);
     let days_ago = |n: i64| db.with_conn(|c| c.execute("UPDATE thing_moves SET real_day = ?1 WHERE public_key = 'ada'", params![real_day_now() - n])).unwrap();

@@ -6304,6 +6304,10 @@ the backpack's page. Anybody who comes up to it can pick it up with E, and reads
 put it down. A tap on H within a minute takes it back. What nobody picks up is in your home storage after ten minutes, and nothing is
 lost if the line is cut or the game stops. On a server everybody sees it, and one person gets it. Data: `data/world/giving.ron`; code:
 `crates/humanity-systems/src/giving.rs`, `src/engine/giving.rs`, `src/relay/handlers/lying.rs`, `src/relay/storage/lying.rs`.
+**Hold a thing out to somebody (2026-12-23, game-modes.md 7.6):** in a shared world, face a person and press E. Their card lists what you
+carry, with Give at each thing and a Trade button. They read on their screen what it is, how worn and from whom, and take it with E or
+tap H for no thanks. Not taken within a minute, it is back in your backpack. Only the two of you hear of it, and it follows who may
+trade with them (friends, until they choose otherwise). Code: `src/gui/pages/person_card.rs` and the files above.
 **A tool stays as worn as it is (2026-12-23):** taking a tool into the hand and putting it back no longer makes it new, and keeps its
 grade.
 **Peaceful or Combat (2026-12-23, docs/design/game-modes.md section 7):** whether a fight can hurt people. Settings >

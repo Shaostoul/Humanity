@@ -2662,7 +2662,8 @@ pub(crate) fn after(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, ac
         if let Some(idx) = state.acting.selected_slot {
             // The whole stack is put down in front of the person, for anybody to have (engine/giving.rs).
             if let Some(Some(i)) = state.world.inventory_items.get(idx) {
-                state.world.giving.ask = Some(humanity_systems::giving::Goods { item: i.item_id.clone(), qty: i.quantity, wear: i.wear, quality: i.quality, age_s: 0.0 });
+                let goods = humanity_systems::giving::Goods { item: i.item_id.clone(), qty: i.quantity, wear: i.wear, quality: i.quality, age_s: 0.0 };
+                state.world.giving.ask = Some(crate::gui::areas::world::PutDownAsk { from: crate::gui::areas::world::Source::Pack(goods), to: None });
                 state.acting.selected_slot = None;
             }
         }

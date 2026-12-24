@@ -127,6 +127,75 @@ async fn what_is_refused_says_why() {
     assert_eq!(why(&s.says("ada", up(&id, "h-ada")).await), ("ada", "gone"));
 }
 
+/// Ada holds a rope out to `to`, with the pass `cert` from them.
+fn out(id: &str, to: &str, cert: &str) -> Value {
+    let mut m = down(id, 0.5);
+    (m["to"], m["friend_cert"]) = (json!(to), json!(cert));
+    m
+}
+
+/// HELD OUT TO SOMEBODY, ONLY THE TWO HEAR OF IT: she that it is there, he what it is; and when he has it, that it is over. He
+/// takes it from wherever he is by then. Not taken, it is back with her.
+#[tokio::test]
+async fn one_holds_it_out_and_the_other_takes_it() {
+    let mut s = Server::new("out").await;
+    s.state.db.set_reach_settings("ben", &[("trade", "anyone")]).unwrap();
+    let (ada, ben, two) = (vec!["ada".to_string()], vec!["ben".to_string()], vec!["ada".to_string(), "ben".into()]);
+    for (n, taken) in [(0, true), (1, false), (2, false)] {
+        let told = s.says("ada", out(&format!("d{n}"), "ben", "")).await;
+        let id = told[0].1["id"].as_str().unwrap_or_else(|| panic!("{told:?}")).to_string();
+        assert_eq!((&told[0].0, &told[0].1["type"], &told[0].1["held"]), (&ada, &json!("game_offer"), &json!(format!("d{n}"))));
+        assert_eq!((&told[1].0, &told[1].1["type"], &told[1].1["thing"]["id"], &told[1].1["thing"]["by_key"], &told[1].1["thing"]["goods"]["qty"]), (&ben, &json!("game_offer"), &json!(id), &json!("ada"), &json!(2)));
+        assert_eq!((told.len(), &told[2].0, &told[2].1["moves"][0]["way"]), (3, &ada, &json!("down")));
+        assert_eq!(welcome_field(&s.state), json!([]), "it lies nowhere");
+        assert_eq!(why(&s.says("ada", out("more", "ben", "")).await), ("ada", "hands_full"));
+        assert_eq!(why(&s.says("cyn", up(&id, "h-cyn")).await), ("cyn", "gone"));
+        assert!(s.says("cyn", json!({ "type": "game_offer_off", "id": id })).await.is_empty());
+        let told = match n {
+            0 => {
+                for e in s.state.game_world.write().await.entities.values_mut().filter(|e| e.owner.as_deref() == Some("ben")) {
+                    e.position[0] = 40.0;
+                }
+                let told = s.says("ben", up(&id, "h-ben")).await;
+                for e in s.state.game_world.write().await.entities.values_mut().filter(|e| e.owner.as_deref() == Some("ben")) {
+                    e.position[0] = 2.0;
+                }
+                told
+            }
+            1 => s.says("ben", json!({ "type": "game_offer_off", "id": id })).await,
+            _ => {
+                s.state.db.with_conn(|c| c.execute("UPDATE lying_things SET since_s = since_s - ?1", [RULES.offer_s as i64 + 1])).unwrap();
+                tidy_up(&s.state).await;
+                s.told()
+            }
+        };
+        assert_eq!((&told[0].0, &told[0].1["over"], &told[0].1["taken"]), (&two, &json!(id), &json!(taken)), "{told:?}");
+        let (whose, way) = if taken { (&ben, "up") } else { (&ada, "back") };
+        assert_eq!((told.len(), &told[1].0, &told[1].1["moves"][0]["way"]), (2, whose, &json!(way)));
+    }
+}
+
+/// TO WHOM ONE CAN HOLD SOMETHING OUT: whoever is there and near, on the same floor, and trades with them, which is their
+/// friends until they choose. Nobody is told of a try.
+#[tokio::test]
+async fn to_whom_one_can_hold_something_out() {
+    let mut s = Server::new("whom").await;
+    assert_eq!(why(&s.says("ada", out("d1", "ben", "")).await), ("ada", "not_from_you"), "he has given her no pass");
+    s.state.db.set_reach_settings("ben", &[("trade", "anyone")]).unwrap();
+    s.state.db.set_reach_settings("cyn", &[("trade", "anyone")]).unwrap();
+    for to in ["cyn", "ada", "dan", ""] {
+        assert_eq!(why(&s.says("ada", out("d1", to, "")).await), ("ada", "too_far"), "{to:?}");
+    }
+    let up_to = |y: f32| (FLOOR + 1.7 + y, y);
+    for (y, by) in [up_to(4.0), up_to(1.0)] {
+        for e in s.state.game_world.write().await.entities.values_mut().filter(|e| e.owner.as_deref() == Some("ben")) {
+            e.position[1] = y;
+        }
+        let told = s.says("ada", out("d1", "ben", "")).await;
+        assert_eq!(told[0].1["why"] == "too_far", by > 2.0, "{told:?}");
+    }
+}
+
 /// TWO WHO REACH FOR IT AT ONCE: one has it, and the other is told that it has gone.
 #[tokio::test(flavor = "multi_thread")]
 async fn two_who_reach_at_once() {

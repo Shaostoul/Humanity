@@ -789,6 +789,14 @@ fn send_request(gs: &mut GuiState, target: &str, note: &str) -> bool {
     true
 }
 
+/// Ask the person with `key` to trade, from outside this page: it opens on Play's Market, or says there why nothing was sent.
+pub(crate) fn ask_person(gs: &mut GuiState, key: &str) {
+    if send_request(gs, key, "") {
+        gs.market.trade_status = t("market.trades.sent").to_string();
+    }
+    gs.go(crate::gui::GuiPage::GameMarket, crate::gui::How::From);
+}
+
 /// The trade an offer or a request just asked for opens as soon as the relay sends it back: the
 /// first pending trade I started with that person.
 fn open_when_it_arrives(gs: &GuiState) {

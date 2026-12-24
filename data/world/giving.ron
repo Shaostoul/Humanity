@@ -1,4 +1,4 @@
-// Putting a thing down so that somebody else can have it, and picking one up (docs/design/game-modes.md, section 7.6).
+// Putting a thing down so that somebody else can have it, picking one up, and holding one out to somebody (docs/design/game-modes.md, section 7.6).
 //
 // Your game reads this file, and a server reads its own: how long a thing lies there, how many lie about and how far
 // somebody can reach are then the server's.
@@ -15,6 +15,8 @@
     again_s: 60.0,
     // What nobody picks up is brought to its owner's storage after this many minutes.
     lies_minutes: 10.0,
+    // What you hold out to somebody is back with you after this many seconds, if they have not taken it.
+    offer_s: 60.0,
     // The most things of one person's that lie about at once, and of everybody's on a server. One more sends the oldest home.
     most_own: 20,
     most_all: 200,

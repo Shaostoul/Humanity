@@ -4128,8 +4128,8 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                 super::handlers::attacks::handle(&state_clone, &my_key_for_recv, kind, &raw).await;
                                 continue;
                             }
-                            // Putting a thing down, picking one up, and one's own list of both (2026-12-23).
-                            Some(kind @ ("game_put_down" | "game_pick_up" | "game_moves_request" | "game_moves_had")) => {
+                            // Putting a thing down, picking one up, holding one out, and one's own list of them (2026-12-23).
+                            Some(kind @ ("game_put_down" | "game_pick_up" | "game_offer_off" | "game_moves_request" | "game_moves_had")) => {
                                 super::handlers::lying::handle(&state_clone, &my_key_for_recv, kind, &raw).await;
                                 continue;
                             }

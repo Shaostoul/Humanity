@@ -77,12 +77,13 @@ fn what_is_in_the_hand_leaves_it() {
     let (mut world, p) = person();
     world.get::<&mut Outfit>(p).unwrap().put_on("grip_l", "rope_0".into(), 0, 0);
     world.get::<&mut Outfit>(p).unwrap().put_on("head", "rope_0".into(), 0, 0);
-    let (g, worn) = out_of_hand(&mut world, Some(&items)).unwrap();
+    let (g, worn) = out_of_hand(&mut world, Some(&items), None).unwrap();
     assert_eq!((g, worn.equipped.contains_key("grip_r"), hand(&world, p)), (hammer(), false, None));
-    assert_eq!(out_of_hand(&mut world, Some(&items)).unwrap().0, goods("rope_0", 1));
-    assert!(out_of_hand(&mut world, Some(&items)).is_none(), "a hat is not in the hand");
+    assert!(out_of_hand(&mut world, Some(&items), Some("grip_r")).is_none(), "that hand is empty, whatever the other holds");
+    assert_eq!(out_of_hand(&mut world, Some(&items), None).unwrap().0, goods("rope_0", 1));
+    assert!(out_of_hand(&mut world, Some(&items), None).is_none(), "a hat is not in the hand");
     world.get::<&mut Outfit>(p).unwrap().put_on("grip_r", "a_look_and_no_thing".into(), 0, 0);
-    assert!(out_of_hand(&mut world, Some(&items)).is_none());
+    assert!(out_of_hand(&mut world, Some(&items), None).is_none());
 }
 
 /// FROM THE BACKPACK ONLY WHAT IS THERE and has not been promised: all of it, or nothing leaves.
@@ -134,11 +135,60 @@ fn a_line_is_done_once() {
     let list = || vec![line("u1", Way::Up, hammer()), line("h1", Way::Home, goods("rope_0", 2)), line("d1", Way::Down, goods("rope_0", 1))];
     assert_eq!(settle(&mut world, &mut gui, Some(&items()), "another", list()), Came::default());
     let had = vec!["u1".to_string(), "h1".into()];
-    assert_eq!(comes(&mut world, &mut gui, list()), Came { up: vec![hammer()], changed: true, had: had.clone() });
+    assert_eq!(comes(&mut world, &mut gui, list()), Came { up: vec![hammer()], changed: true, had: had.clone(), ..Came::default() });
     assert_eq!(comes(&mut world, &mut gui, list()), Came { had, ..Came::default() }, "the server is told of them again");
     let known = list().into_iter().map(|l| Line { had: true, ..l }).collect();
     assert_eq!(comes(&mut world, &mut gui, known), Came::default());
     assert_eq!((pack(&world, p), stored(&gui)), (vec![goods("rope_0", 4), hammer()], vec![goods("rope_0", 2)]));
+}
+
+/// NOT TAKEN, IT IS IN THE BACKPACK AGAIN as it was, not at home, and it is said once.
+#[test]
+fn what_was_not_taken_is_back_in_the_backpack() {
+    let ((mut world, p), mut gui) = (person(), GuiState::default());
+    let came = comes(&mut world, &mut gui, vec![line("b1", Way::Back, hammer())]);
+    assert_eq!(came, Came { back: vec![hammer()], changed: true, had: vec!["b1".into()], ..Came::default() });
+    assert!(comes(&mut world, &mut gui, vec![line("b1", Way::Back, hammer())]).back.is_empty());
+    assert_eq!((pack(&world, p), stored(&gui)), (vec![goods("rope_0", 5), hammer()], vec![]));
+}
+
+/// WHAT IS HELD OUT TO THIS PERSON stands there until the server says that it is over, each once and no more than a few; from
+/// somebody they have blocked it is called off at once. Of what they hold out themselves they hear whether it was taken.
+#[test]
+fn what_is_held_out_is_heard_of() {
+    let mut g = Giving::default();
+    let to_me = |id: &str, by: &str| json!({ "thing": Lying { id: id.into(), goods: hammer(), at: [0.0; 3], by: by.to_uppercase(), by_key: by.into() } });
+    let over = |id: &str, taken: bool| json!({ "over": id, "taken": taken });
+    let blocked = |key: &str| key == "dan";
+    assert_eq!((g.tap(), g.hear(&to_me("o1", "ada"), blocked), g.tap()), (Tap::Again, Heard::Came, Tap::Off("o1".into())));
+    assert_eq!(g.hear(&to_me("o1", "ada"), blocked), Heard::Nothing, "it is said again");
+    assert_eq!((g.hear(&to_me("o2", "dan"), blocked), g.offers.len()), (Heard::Off("o2".into()), 1));
+    for i in 0..9 {
+        g.hear(&to_me(&format!("m{i}"), "eve"), blocked);
+    }
+    assert_eq!(g.offers.len(), MOST_OFFERS);
+    assert_eq!((g.hear(&over("o1", false), blocked), g.tap()), (Heard::Nothing, Tap::Off("m0".into())));
+    g.offers.clear();
+
+    let out = |id: Option<&str>| HeldOut { held: "d1".into(), id: id.map(str::to_string), what: "a rope".into(), name: "Ben".into() };
+    g.out = Some(out(None));
+    assert_eq!(g.tap(), Tap::Wait, "the server has no id for it yet");
+    g.hear(&json!({ "held": "d0", "id": "s0" }), blocked);
+    assert_eq!(g.out, Some(out(None)), "that is another");
+    g.hear(&json!({ "held": "d1", "id": "s1" }), blocked);
+    assert_eq!(g.tap(), Tap::Off("s1".into()));
+    assert_eq!((g.hear(&over("s0", true), blocked), g.out.is_some()), (Heard::Nothing, true));
+    let mut again = Giving { out: g.out.clone(), ..Default::default() };
+    assert_eq!((g.hear(&over("s1", true), blocked), g.out), (Heard::Taken(out(Some("s1"))), None));
+    assert_eq!((again.hear(&over("s1", false), blocked), again.out), (Heard::Nothing, None));
+}
+
+/// NEAR IS NEAR ON ONE FLOOR: whoever stands above or below is nobody's neighbour, nor is one across the hall.
+#[test]
+fn near_is_on_the_same_floor() {
+    let eye = Vec3::new(10.0, 1.7, 0.0);
+    let at = |x: f32, y: f32| beside(eye, Vec3::new(10.0 + x, y, 0.0), 3.0);
+    assert_eq!([at(2.9, 0.0), at(2.9, 1.7), at(3.1, 0.0), at(0.0, 4.2), at(0.0, -3.0)], [true, true, false, false, false]);
 }
 
 /// WHAT HAS NO ROOM IS IN HOME STORAGE, as worn, as good and as old as it was: of what was picked up, and of what the server
@@ -160,7 +210,7 @@ fn what_has_no_room_is_in_home_storage_as_it_was() {
 /// it leaves the hand or the backpack.
 #[test]
 fn what_was_put_down_is_gone_from_here() {
-    let held = |id: &str| DropHeld { id: id.into(), server: "s".into(), goods: hammer(), at: [0.0; 3] };
+    let held = |id: &str| DropHeld { id: id.into(), server: "s".into(), goods: hammer(), at: [0.0; 3], to: None };
     let mut gui = GuiState::default();
     // The answer came.
     let (mut world, p) = person();
@@ -202,17 +252,17 @@ fn an_older_save_ends_up_with_what_there_is() {
 #[test]
 fn the_server_hears_of_nothing_before_it_is_saved() {
     let mut g = Giving { unsaved: true, had: vec!["u1".into()], ..Default::default() };
-    let held = |id: &str, server: &str| DropHeld { id: id.into(), server: server.into(), goods: hammer(), at: [1.0; 3] };
+    let held = |id: &str, server: &str| DropHeld { id: id.into(), server: server.into(), goods: hammer(), at: [1.0; 3], to: (id == "d2").then(|| "ben".to_string()) };
     let mut ts = TradeSettlements { drops_held: vec![held("d0", "other"), held("d1", "s"), held("d2", "s")], ..Default::default() };
-    let mut word = |g: &mut Giving, now: f64| g.next_word(&mut ts, "h", "s", now).map(|w| (w["type"].as_str().unwrap().to_string(), if w["id"].is_null() { w["ids"].clone() } else { w["id"].clone() }));
+    let mut word = |g: &mut Giving, now: f64| g.next_word(&mut ts, "h", "s", now).map(|w| (w["type"].as_str().unwrap().to_string(), if w["id"].is_null() { w["ids"].clone() } else { w["id"].clone() }, w["to"].as_str().map(str::to_string)));
     assert_eq!((g.wants_save(5.0), word(&mut g, 5.0)), (true, None));
     g.on_saved(false, 5.0);
     assert_eq!((g.wants_save(5.1), word(&mut g, 5.1), g.wants_save(5.0 + SAVE_AGAIN_S)), (false, None, true));
     g.on_saved(true, 15.0);
     assert!(!g.wants_save(15.0));
     let said: Vec<_> = (0..20).filter_map(|i| word(&mut g, 15.0 + f64::from(i) * SPACING_S / 2.0)).collect();
-    let kind = |s: &str| s.to_string();
-    assert_eq!(said, [(kind("game_moves_request"), Value::Null), (kind("game_moves_had"), json!(["u1"])), (kind("game_put_down"), json!("d1")), (kind("game_put_down"), json!("d2"))]);
+    let all = [("game_moves_request", Value::Null, None), ("game_moves_had", json!(["u1"]), None), ("game_put_down", json!("d1"), None), ("game_put_down", json!("d2"), Some("ben"))];
+    assert_eq!(said, all.map(|(kind, id, to)| (kind.to_string(), id, to.map(str::to_string))), "and to whom one is held out");
     // Something new, and a save that was put back.
     g.unsaved = true;
     ts.drops_recheck = true;
@@ -236,7 +286,7 @@ fn refused_it_is_in_the_backpack_again() {
     let ((mut world, p), items) = (person(), items());
     let refused = |world: &mut hecs::World, sent: &mut Vec<String>, id: &str, why: &str| refused(world, &mut GuiState::default(), Some(&items), sent, id, why);
     world.get::<&mut Outfit>(p).unwrap().take_off("grip_r");
-    world.get::<&mut TradeSettlements>(p).unwrap().drops_held = vec![DropHeld { id: "d1".into(), server: "s".into(), goods: hammer(), at: [0.0; 3] }];
+    world.get::<&mut TradeSettlements>(p).unwrap().drops_held = vec![DropHeld { id: "d1".into(), server: "s".into(), goods: hammer(), at: [0.0; 3], to: None }];
     let mut sent = vec!["d1".to_string()];
     assert_eq!(refused(&mut world, &mut sent, "d1", "too_soon"), None);
     assert!(sent.is_empty() && world.get::<&TradeSettlements>(p).unwrap().drops_held.len() == 1);
@@ -250,7 +300,7 @@ fn refused_it_is_in_the_backpack_again() {
 fn a_save_keeps_what_was_put_down() {
     let (mut world, p) = person();
     giving::put_down(&mut world, hammer(), PackPlace::Aboard { at: [1.0, 2.0, 3.0] }, &Rules::default());
-    let held = DropHeld { id: "d1".into(), server: "s".into(), goods: goods("rope_0", 1), at: [4.0; 3] };
+    let held = DropHeld { id: "d1".into(), server: "s".into(), goods: goods("rope_0", 1), at: [4.0; 3], to: Some("ben".into()) };
     world.get::<&mut TradeSettlements>(p).unwrap().drops_held = vec![held.clone()];
     let save = crate::save_load::extract_world_save(&world);
     let save: humanity_systems::persistence::WorldSave = serde_json::from_str(&serde_json::to_string(&save).unwrap()).unwrap();

@@ -89,6 +89,8 @@ pub mod market_publish;
 /// The Market's trades (the Trade page until 2026-11-27, when it joined the Market): the band at the
 /// Market's top, the open trade, an offer on a listing, and the relay flow that runs page open or not.
 pub mod market_trades;
+/// The card of another person in the world: hold something out to them, or ask for a trade.
+pub mod person_card;
 pub mod game_market;
 #[cfg(test)]
 mod market_trades_tests;

@@ -1,6 +1,6 @@
 //! AT THE CROSSHAIR FOR A THING THAT LIES THERE, AND WHILE ONE IS PUT DOWN (engine/giving.rs, 2026-12-23): what the Use key
 //! does at it, under the crosshair where every prompt is, and a ring round the crosshair that fills while the key is held that
-//! puts down what is in the hand. It fills once in half a second and is thin, so it is nothing like a flash.
+//! puts down what is in the hand; and a line of what somebody holds out to this person. The ring fills once in half a second and is thin, so it is nothing like a flash.
 
 use egui::{Align2, Painter, Pos2, Rect, Shape, Stroke, Vec2};
 
@@ -26,6 +26,10 @@ pub(super) fn paint(painter: &Painter, theme: &Theme, screen: Rect, v: &GivingVi
     if !v.prompt.is_empty() && !taken {
         super::text_shadowed(painter, Pos2::new(c.x, c.y + 22.0), Align2::CENTER_TOP, &v.prompt, 13.0, theme.accent());
     }
+    // Under the prompt, whatever the Use key does here.
+    if !v.offer.is_empty() {
+        super::text_shadowed(painter, Pos2::new(c.x, c.y + 48.0), Align2::CENTER_TOP, &v.offer, 13.0, theme.text_primary());
+    }
     if let Some(done) = v.held {
         for (colour, thick) in [(theme.bg_primary(), THICK + 3.0), (theme.accent(), THICK)] {
             painter.add(Shape::line(ring(c, done), Stroke::new(thick, colour)));
@@ -36,6 +40,20 @@ pub(super) fn paint(painter: &Painter, theme: &Theme, screen: Rect, v: &GivingVi
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// WHAT SOMEBODY HOLDS OUT IS READ whatever the Use key does here, and the prompt only when the key is this one's.
+    #[test]
+    fn what_is_held_out_is_read() {
+        let ctx = crate::gui::headless::context();
+        let theme = crate::gui::theme::load_theme();
+        let v = GivingView { prompt: "Give or trade".into(), offer: "Ada holds out a rope".into(), ..Default::default() };
+        for taken in [false, true] {
+            let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1280.0, 900.0))), ..Default::default() };
+            let out = ctx.run_pass(input, |ctx| paint(&ctx.debug_painter(), &theme, ctx.content_rect(), &v, taken));
+            let at = |words: &str| crate::gui::screen_surface::find_text_in_shapes(&out.shapes, words).map(|f| f.rect.top());
+            assert!(at("Ada holds out").is_some_and(|y| at("Give or").is_none_or(|p| p + 13.0 < y)) && at("Give or").is_some() != taken, "{taken}");
+        }
+    }
 
     /// THE RING FILLS FROM THE TOP, TO THE RIGHT, and is whole when the thing is put down.
     #[test]

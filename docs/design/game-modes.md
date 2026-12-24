@@ -348,7 +348,7 @@ A changed game could make goods up. It could not take yours. That ends when the 
 M4 needs walls that break,
 which is alien-invasions.md rung 7 and the ship's sealing ([ship-life-support.md](ship-life-support.md)).
 
-### 7.6 Giving (dropping and picking up built 2026-12-23; the rest planned)
+### 7.6 Giving (dropping, picking up and holding out built 2026-12-23; the rest planned)
 
 > "let's make sure people can still give each other stuff freely."
 
@@ -356,17 +356,17 @@ which is alien-invasions.md rung 7 and the ship's sealing ([ship-life-support.md
 > keyboard/mouse players." (the operator, 2026-12-23)
 
 Until this day nobody could hand another player a thing except by a trade on the Market page. There will be three ways that
-end in the same place, and in each the owner acts first. The first is built. (J) marks a judgement.
+end in the same place, and in each the owner acts first. The first two are built. (J) marks a judgement.
 
 | Way | What the owner does | What the other does |
 |---|---|---|
 | **Drop it** (built) | Holds one key (H) for half a second (J), with the thing in their hand; or presses Drop at it on the backpack's page, for all of that stack | Walks up and presses E |
-| **Offer it** | Points at a person, presses E, chooses Give, then what and how many | Reads what it is and how worn, and says Take it or No thanks |
+| **Hold it out** (built) | Faces a person, presses E, and on the card that opens chooses how many and Give | Reads what it is and how worn, and takes it with E, facing the giver, or taps H for no thanks |
 | **Hand it over, in VR** | Holds it out, and lets go once the other has hold of it | Takes hold of it |
 
 - **It is the same thing that arrives:** as worn, as good, as charged, and for food as old. Whoever takes it reads that before they do.
-- **An offer is today's trade with nothing asked in return** (7.3). So it follows the same rules: who may trade with you, and nothing
-  from somebody you have blocked.
+- **Whom you can hold something out to** is the same as in a trade: whoever lets you trade with them (their friends, until they
+  choose otherwise), and nothing comes from somebody they have blocked. Putting it down for them asks nobody.
 - **It works the same in Peaceful and in Combat,** and in your own world.
 
 **A dropped thing** lies half a metre ahead of you on the same floor, this side of any wall. Whoever looks at it reads its name,
@@ -384,6 +384,15 @@ barrel, by what it is and how much of it there is, because the game has no model
 - **Picked up whole or not at all:** with no room for all of it, it stays where it is, and you are told.
 - **Cannot be dropped:** what you have promised in a trade, a look from the Wardrobe that is no thing, and later what is lent to you (7.7).
 - **On a planet** what you put down is your own world's, as everything there is until other players' ground is shared.
+
+**A thing held out** is a dropped one that only one person can take, and only the two of them hear of it (built 2026-12-23, G2).
+
+- **It costs the other nothing to leave it.** A line on their screen says what it is and who holds it out. Nothing is in their way, and there is no
+  button to press.
+- **Not taken, it goes back into the giver's backpack:** when either of the two taps H, or after a minute (J).
+- **One thing at a time** (J), so nobody's screen fills up. Up to five people can hold something out to the same one.
+- **Both stand near each other** when it is held out: three metres, on the same floor. It can be taken from anywhere after that.
+- **The same card has Trade on it,** for whoever wants something back. It opens Play's Market.
 
 **The server holds a dropped thing,** in a row of its own, so exactly one person can have it. Your game puts it aside, and saves it
 so, until the server says that it has it; when somebody picks it up, the row goes and a line on their own list comes in one step. Each game
@@ -404,9 +413,10 @@ server too, and could have been put down there again and again. Only what the Wa
 
 **What the server writes down about people:** each person's own list (what they put down and picked up, and the day) for 14 days, or
 until their game has saved what came, which their data export shows and deleting their account erases. No line says who had the thing before or after, so nobody can read out of it who
-gives to whom.
+gives to whom. While one thing is held out, its row says to whom, for a minute at the most.
 
 Code: `crates/humanity-systems/src/giving.rs` (the rules), `src/engine/giving.rs` (the key, the prompt, the lists),
+`src/gui/pages/person_card.rs` (the card of a person),
 `src/relay/handlers/lying.rs` and `src/relay/storage/lying.rs` (the server). Checked against the code 2026-12-23.
 
 *What this first part cannot do:* the server does not hold backpacks yet. So a changed game could drop a thing it never had, as it can
@@ -444,7 +454,7 @@ the while, because it never left their own game.
 | # | What is built | How we know it works | Waits for |
 |---|---|---|---|
 | G1 (built 2026-12-23) | **Drop and pick up:** the key, the thing on the ground, the server's row, and how it comes back | One thing and two games: it is only ever in one of them. Both press at once, and one has it. The line is cut at every step, and it is neither lost nor doubled. Nobody comes, and it is back in storage | nothing |
-| G2 | **Point and offer:** E on a person gives Give and Trade | An offer that is refused, or not answered, leaves everything as it was | G1's words |
+| G2 (built 2026-12-23) | **Hold it out:** E on a person gives Give and Trade | What is refused, or not answered, leaves everything as it was. Nobody else can take it, or hears of it | nothing |
 | G3 | **Lent in a fight** | The fight ends with the thing in the borrower's hand, on the ground, in a game that has left: each time the owner has it back | G1 |
 | G4 | **Hand it over in VR** | Two hands on one thing, and the first lets go | hands in VR ([vr-tracking.md](vr-tracking.md)) |
 | G5 | **The server keeps what people carry,** so nothing can be made up | A game offers what it never had, and is refused | [loadouts.md](loadouts.md) section 11 |

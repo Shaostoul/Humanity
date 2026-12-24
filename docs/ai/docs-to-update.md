@@ -100,12 +100,16 @@ and change. For modders: `realm_chat`, `realm_clock` and `realm_door` left `data
 - any guide that calls the clock's strip pink, the door's yellow-green or the chat button's light blue: they are their
   corners' red, green and blue now.
 ### 2026-12-23, putting a thing down and picking it up (game-modes.md section 7.6)
+### 2026-12-23, putting a thing down, picking it up and holding it out to somebody (game-modes.md section 7.6)
 
 What a person sees: hold H to put down what is in your hand, tap H within a minute to take it back, press E at a thing that lies there to
 pick it up. "Drop" on the backpack's page did nothing until now; it puts the stack down in front of you. On a server anybody can pick it up,
 so this is how one person gives another something in the game without a trade. What nobody picks up is in your home storage after
 ten minutes. A tool that was in the hand comes back as worn as it was. What a server keeps of it: each person's own list for 14 days, in
 their export, gone with their account; it does not say who gave to whom.
+E at another person opens their card: Give holds a thing out to them, and Trade asks for a trade. The other reads a line on the screen and takes
+it with E, or taps H for no thanks. Not taken within a minute, it is back in the giver's backpack. Only people they trade with can hold
+things out to them (friends, until they choose otherwise in the privacy settings).
 Updated in the commit: game-modes.md, FEATURES.md, the F1 key list. Left: docs/user/ and data/help/ (a key list, if one names H), a how-to
 "Give somebody a thing in the game", docs/STATUS.md. Chinese: the words that start `giving.` and `controls.action.drop_thing`.
 

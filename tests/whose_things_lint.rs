@@ -23,9 +23,9 @@ enum Whose {
     Own,
     /// The ship's: its stores, its doors and guns, an attack on it.
     Ships,
-    /// What somebody has put down for whoever wants it (docs/design/game-modes.md, section 7.6).
+    /// What somebody has put down for whoever wants it, or holds out to the sender (docs/design/game-modes.md, section 7.6).
     PutDown,
-    /// Both people's, and both agreed to it.
+    /// Both people's, and both agreed to it, or one of them calls it off.
     BothAgreed,
     /// Whoever lives on the plot has said so in a household permit.
     ByPermit,
@@ -61,6 +61,7 @@ const ANSWERS: &[(&str, Whose)] = &[
     ("game_moves_had", Own),
     ("game_moves_request", Nobodys),
     ("game_perceive", Nobodys),
+    ("game_offer_off", BothAgreed),
     ("game_permit_check", Nobodys),
     ("game_pick_up", PutDown),
     ("game_pieces_request", Nobodys),

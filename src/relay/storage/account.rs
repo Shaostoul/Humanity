@@ -122,8 +122,9 @@ impl Storage {
             // else did in between (the review's finding 8).
             grab("fleet_ledger", "SELECT kind, direction, item_id, quantity, value, game_time, real_day, give_id, home, adjusted FROM fleet_ledger WHERE public_key = ?1 ORDER BY id ASC", &[&key]);
             // What they put down in the shared world and nobody has yet, and their own list of what they put down and
-            // picked up (2026-12-23, storage/lying.rs). It does not say who had it before or after.
-            grab("lying_things", "SELECT item, qty, wear, quality, age_s, x, y, z, since_s FROM lying_things WHERE owner_key = ?1 ORDER BY since_s ASC", &[&key]);
+            // picked up (2026-12-23, storage/lying.rs). It does not say who had it before or after, only to whom one is held
+            // out now.
+            grab("lying_things", "SELECT item, qty, wear, quality, age_s, x, y, z, since_s, to_key FROM lying_things WHERE owner_key = ?1 ORDER BY since_s ASC", &[&key]);
             grab("thing_moves", "SELECT way, item, qty, wear, quality, age_s, real_day FROM thing_moves WHERE public_key = ?1 ORDER BY real_day ASC", &[&key]);
             // The friendship passes they took back (2026-10-09, storage/friend_passes.rs): the
             // random serials and the day of each, held under a keyed fingerprint of their key,

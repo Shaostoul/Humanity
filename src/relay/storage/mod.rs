@@ -1720,7 +1720,8 @@ impl Storage {
                 y             REAL    NOT NULL,
                 z             REAL    NOT NULL,
                 since_s       INTEGER NOT NULL,
-                since_world_s REAL    NOT NULL
+                since_world_s REAL    NOT NULL,
+                to_key        TEXT
             ) WITHOUT ROWID;
             CREATE INDEX IF NOT EXISTS idx_lying_things_owner ON lying_things(owner_key);
             CREATE TABLE IF NOT EXISTS thing_moves (

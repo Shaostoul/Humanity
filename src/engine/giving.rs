@@ -1,5 +1,5 @@
-//! PUTTING A THING DOWN AND PICKING ONE UP, IN THE GAME (2026-12-23; docs/design/game-modes.md, section 7.6, rung G1). The
-//! operator, that day: "let's make sure people can still give each other stuff freely." And: "We could also allow dropping the
+//! PUTTING A THING DOWN, PICKING ONE UP AND HOLDING ONE OUT TO SOMEBODY, IN THE GAME (2026-12-23; docs/design/game-modes.md, section
+//! 7.6, rungs G1 and G2). The operator, that day: "let's make sure people can still give each other stuff freely." And: "We could also allow dropping the
 //! weapon. In VR it's just handing over but, we need to appeal to controller and keyboard/mouse players."
 //!
 //! `humanity_systems::giving` has the rules and what lies about. Here a person meets it: the key that is held (`key`), the
@@ -20,15 +20,19 @@
 //! nothing. So it never knows of a thing that has gone from here while the save still has it; and it forgets a line that
 //! brought one only after the game has said that it is saved (`game_moves_had`).
 //!
+//! HELD OUT TO SOMEBODY (G2) it is the same thing in the same row, but only that person hears of it and can take it. The Use key at
+//! a person opens a card with what one carries (gui/pages/person_card.rs); the other reads what is held out to them on the HUD, takes it with
+//! the Use key while they look at the giver, or taps the put-down key for no thanks. Not taken, it goes back into the backpack.
+//!
 //! On a planet, and in a world of one's own, the thing is this world's alone.
 
 use glam::{DVec3, Quat, Vec3};
-use humanity_core::ecs::components::Outfit;
+use humanity_core::ecs::components::{Outfit, Transform};
 use humanity_core::hot_reload::data_store::DataStore;
 use humanity_core::i18n;
 use humanity_core::input::bindings::{pretty_key_name, GameAction};
 use humanity_systems::death_pack::{Landing, PackPlace};
-use humanity_systems::giving::{self, Dropped, Goods, Lying, Rules, Way};
+use humanity_systems::giving::{self, Dropped, Goods, Lying, Rules, Way, HANDS};
 use humanity_systems::inventory::placed::PlacedItem;
 use humanity_systems::inventory::{DropHeld, Inventory, ItemRegistry, TradeSettlements};
 use serde_json::{json, Value};
@@ -37,11 +41,11 @@ use crate::engine::death_pack::BodyAt;
 use crate::engine::fleet::{home_id, player, player_with_settlements};
 use crate::engine::state::EngineState;
 use crate::engine::stock_piles;
+use crate::gui::areas::world::{PersonCard, PutDownAsk, Source};
 use crate::gui::{GuiState, ToastKind};
+use crate::net::sync::RemotePlayer;
 use crate::renderer::RenderObject;
 
-/// The hands, the one a thing is put down from first.
-const HANDS: [&str; 2] = ["grip_r", "grip_l"];
 /// How far from a wall the middle of a thing is put down, metres.
 const FROM_WALL_M: f32 = 0.2;
 /// A floor further than this over or under one's own is another one, metres: then it goes at their feet.
@@ -54,6 +58,12 @@ const SMALLEST: f32 = 0.3;
 const NOT_LONG: f64 = 0.7;
 /// Seconds between two things sent to a server: more than it asks for between two of one person's.
 const SPACING_S: f64 = 0.3;
+/// The most that is held out to one person at once and shown to them: more of it waits until its giver has it back.
+const MOST_OFFERS: usize = 5;
+/// The card of a person closes when they are further away than this, metres.
+const CARD_M: f32 = 5.0;
+/// Whoever is further up or down than this is on another floor, metres.
+const STOREY_M: f32 = 2.2;
 /// Seconds until a save that failed is tried again.
 const SAVE_AGAIN_S: f64 = 10.0;
 
@@ -65,6 +75,10 @@ pub(crate) struct Giving {
     press: Press,
     /// What this person put down last, and when (`FrameClock::elapsed_s`, as every time here).
     last: Option<(Last, f64)>,
+    /// What others hold out to this person, the oldest first, and whether they have reached for it.
+    offers: Vec<(Lying, bool)>,
+    /// What this person holds out.
+    out: Option<HeldOut>,
     /// Sent on this connection, by their ids, and when the last one was.
     sent: Vec<String>,
     sent_at: Option<f64>,
@@ -111,7 +125,7 @@ impl Giving {
         let word = if self.had.is_empty() {
             let h = ts.drops_held.iter().find(|h| h.server == server && !self.sent.contains(&h.id))?;
             self.sent.push(h.id.clone());
-            json!({ "type": "game_put_down", "id": h.id, "home": home, "goods": h.goods, "at": h.at })
+            json!({ "type": "game_put_down", "id": h.id, "home": home, "goods": h.goods, "at": h.at, "to": h.to })
         } else {
             json!({ "type": "game_moves_had", "home": home, "ids": std::mem::take(&mut self.had) })
         };
@@ -155,6 +169,16 @@ impl Press {
             },
         }
     }
+}
+
+/// Something this person holds out to somebody, until the server says that it is over.
+#[derive(Debug, Clone, PartialEq)]
+struct HeldOut {
+    /// This game's id for it, and the server's once that has answered.
+    held: String,
+    id: Option<String>,
+    what: String,
+    name: String,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -205,12 +229,66 @@ fn about(state: &EngineState) -> bool {
 pub(crate) fn frame(state: &mut EngineState) {
     let now = state.clock.elapsed_s;
     with_server(state, now);
-    let prompt = target(state).map(|(e, _)| prompt(state, e)).unwrap_or_default();
-    state.gui_state.world.giving.prompt = prompt;
-    key(state, now);
-    if let Some(goods) = state.gui_state.world.giving.ask.take() {
-        let_go(state, Some(goods), now);
+    let at = target(state);
+    let prompt = at.map(|(e, _)| prompt(state, e)).or_else(|| person(state).map(|(key, name)| person_prompt(state, &key, &name))).unwrap_or_default();
+    let offer = state.giving.offers.first().map(|(l, _)| offer_words(state, l)).unwrap_or_default();
+    let eye = eye(state);
+    let view = &mut state.gui_state.world.giving;
+    (view.prompt, view.offer) = (prompt, offer);
+    if view.person.as_ref().is_some_and(|c| !is_near(&state.game_world.world, &c.key, eye)) {
+        view.person = None;
     }
+    key(state, now);
+    if let Some(ask) = state.gui_state.world.giving.ask.take() {
+        let_go(state, Some(ask), now);
+    }
+}
+
+/// Where this person looks from, in the metres in which other people stand.
+fn eye(state: &EngineState) -> Vec3 {
+    state.home_frame().to_home(state.camera.position)
+}
+
+/// Does somebody who stands at `at` stand within `most` metres of `eye`, on the same floor?
+fn beside(eye: Vec3, at: Vec3, most: f32) -> bool {
+    let d = at - eye;
+    d.x.hypot(d.z) <= most && d.y.abs() <= STOREY_M
+}
+
+/// Is the person with `key` here, near `eye`?
+fn is_near(world: &hecs::World, key: &str, eye: Vec3) -> bool {
+    world.query::<(&Transform, &RemotePlayer)>().iter().any(|(t, p)| p.key.as_deref() == Some(key) && beside(eye, t.position, CARD_M))
+}
+
+/// The person this one faces and could hold something out to: their key and their name. Nobody who is blocked, and nobody
+/// while the Use key belongs to something else.
+fn person(state: &EngineState) -> Option<(String, String)> {
+    if !shared_here(state) || !about(state) || crate::engine::death_pack::e_is_taken(state) || !state.gui_state.world.death_pack.prompt.is_empty() {
+        return None;
+    }
+    let faced = state.targeted_person?;
+    let at = state.game_world.world.get::<&Transform>(faced).ok()?.position;
+    let p = state.game_world.world.get::<&RemotePlayer>(faced).ok()?;
+    if !beside(eye(state), at, rules(state).reach_m as f32) {
+        return None;
+    }
+    let key = p.key.clone().filter(|k| !crate::engine::block::is_blocked(&state.gui_state, k))?;
+    Some((key, p.name.clone()))
+}
+
+/// What the Use key does at a person: takes what they hold out, or opens their card.
+fn person_prompt(state: &EngineState, key: &str, name: &str) -> String {
+    let use_key = key_name(state, GameAction::Interact);
+    match state.giving.offers.iter().find(|(l, _)| l.by_key == key) {
+        Some((l, _)) => i18n::tf("giving.take", &[("key", &use_key), ("items", &described(state, &l.goods)), ("name", &name)]),
+        None => i18n::tf("giving.with", &[("key", &use_key), ("name", &name)]),
+    }
+}
+
+/// What is held out to this person, by whom, and what they can do about it.
+fn offer_words(state: &EngineState, l: &Lying) -> String {
+    let (take, no) = (key_name(state, GameAction::Interact), key_name(state, GameAction::DropThing));
+    i18n::tf("giving.offered", &[("name", &l.by), ("items", &described(state, &l.goods)), ("key", &take), ("no", &no)])
 }
 
 /// Hold it, and what is in the hand is put down; tap it, and what was put down last is picked up again.
@@ -224,22 +302,93 @@ fn key(state: &mut EngineState, now: f64) {
         Does::Nothing => {}
         Does::Fills(share) => state.gui_state.world.giving.held = Some(share),
         Does::PutDown => let_go(state, None, now),
-        Does::PickUpAgain => again(state, now),
+        Does::PickUpAgain => tapped(state, now),
     }
 }
 
-/// Put down `picked` from the backpack, or else what is in the hand, and say so.
-fn let_go(state: &mut EngineState, picked: Option<Goods>, now: f64) {
-    if !about(state) {
+/// What a tap of the key does.
+#[derive(Debug, Clone, PartialEq)]
+enum Tap {
+    /// What is held out under this id goes back to whoever holds it out.
+    Off(String),
+    /// What this person holds out is still on its way there.
+    Wait,
+    /// What they put down last is picked up again.
+    Again,
+}
+
+impl Giving {
+    /// No thanks to what is held out to this person, or else what they hold out is back, or else what they put down last.
+    fn tap(&self) -> Tap {
+        match (self.offers.first(), &self.out) {
+            (Some((l, _)), _) => Tap::Off(l.id.clone()),
+            (None, Some(out)) => out.id.clone().map_or(Tap::Wait, Tap::Off),
+            (None, None) => Tap::Again,
+        }
+    }
+
+    /// The server's word about something held out: to this person (`blocked`: by somebody they have blocked), by them, or that it
+    /// is over.
+    fn hear(&mut self, v: &Value, blocked: impl Fn(&str) -> bool) -> Heard {
+        if let Ok(l) = serde_json::from_value::<Lying>(v["thing"].clone()) {
+            if blocked(&l.by_key) {
+                return Heard::Off(l.id);
+            }
+            if self.offers.len() < MOST_OFFERS && self.offers.iter().all(|(o, _)| o.id != l.id) {
+                self.offers.push((l, false));
+                return Heard::Came;
+            }
+        }
+        if let (Some(held), Some(out)) = (v["held"].as_str(), &mut self.out) {
+            if out.held == held {
+                out.id = v["id"].as_str().map(str::to_string);
+            }
+        }
+        let Some(over) = v["over"].as_str() else { return Heard::Nothing };
+        self.offers.retain(|(l, _)| l.id != over);
+        let out = self.out.take_if(|o| o.id.as_deref() == Some(over));
+        out.filter(|_| v["taken"] == true).map_or(Heard::Nothing, Heard::Taken)
+    }
+}
+
+/// What the server's word about something held out comes to.
+#[derive(Debug, Clone, PartialEq)]
+enum Heard {
+    Nothing,
+    /// Something is held out to this person.
+    Came,
+    /// It is from somebody they have blocked: it is called off, and nothing is said of it.
+    Off(String),
+    /// What they held out was taken.
+    Taken(HeldOut),
+}
+
+fn tapped(state: &mut EngineState, now: f64) {
+    match state.giving.tap() {
+        Tap::Off(id) => send(state, json!({ "type": "game_offer_off", "id": id })),
+        Tap::Wait => {}
+        Tap::Again => again(state, now),
+    }
+}
+
+/// Put down what `asked` says, or else what is in the hand, for anybody or for whoever it says, and say so.
+fn let_go(state: &mut EngineState, asked: Option<PutDownAsk>, now: f64) {
+    let seen = shared_here(state);
+    let (from, to) = asked.map_or((Source::Hand(None), None), |a| (a.from, a.to));
+    if !about(state) || (to.is_some() && !seen) {
         return toast(state, i18n::t("giving.not_here").to_string(), ToastKind::Info);
     }
+    if let (Some(_), Some(out)) = (&to, &state.giving.out) {
+        let said = i18n::tf("giving.hands_full", &[("items", &out.what), ("name", &out.name)]);
+        return toast(state, said, ToastKind::Info);
+    }
     let Some(place) = spot(state, &rules(state)) else { return toast(state, i18n::t("giving.no_floor").to_string(), ToastKind::Info) };
-    let goods = match picked {
-        Some(g) => match out_of_pack(&mut state.game_world.world, &state.gui_state, g) {
+    let goods = match from {
+        Source::Pack(g) => match out_of_pack(&mut state.game_world.world, &state.gui_state, g) {
             Some(g) => g,
             None => return toast(state, i18n::t("giving.not_free").to_string(), ToastKind::Info),
         },
-        None => match out_of_hand(&mut state.game_world.world, items_of(&state.data_store)) {
+        Source::Hand(which) => match out_of_hand(&mut state.game_world.world, items_of(&state.data_store), which) {
             Some((g, outfit)) => {
                 state.gui_state.player.outfit = outfit;
                 g
@@ -251,9 +400,10 @@ fn let_go(state: &mut EngineState, picked: Option<Goods>, now: f64) {
         },
     };
     let what = words(items(state), &goods);
-    let seen = shared_here(state);
+    let name = to.as_ref().map(|(_, name)| name.clone());
     if let (true, PackPlace::Aboard { at }) = (seen, &place) {
-        let held = DropHeld { id: format!("{:016x}", rand::random::<u64>()), server: this_server(state), goods, at: *at };
+        let held = DropHeld { id: format!("{:016x}", rand::random::<u64>()), server: this_server(state), goods, at: *at, to: to.map(|(key, _)| key) };
+        state.giving.out = name.clone().map(|name| HeldOut { held: held.id.clone(), id: None, what: what.clone(), name }).or(state.giving.out.take());
         let world = &mut state.game_world.world;
         if let Some(mut ts) = player_with_settlements(world).and_then(|p| world.get::<&mut TradeSettlements>(p).ok()) {
             ts.drops_held.push(held);
@@ -269,16 +419,19 @@ fn let_go(state: &mut EngineState, picked: Option<Goods>, now: f64) {
     }
     state.pending_sfx.push(("sfx.inventory_drop", "audio/ui/inventory_drop.ogg"));
     let key = key_name(state, GameAction::DropThing);
-    let said = i18n::tf(if seen { "giving.down_shared" } else { "giving.down" }, &[("items", &what), ("key", &key)]);
+    let said = match name {
+        Some(name) => i18n::tf("giving.held_out", &[("items", &what), ("name", &name), ("key", &key)]),
+        None => i18n::tf(if seen { "giving.down_shared" } else { "giving.down" }, &[("items", &what), ("key", &key)]),
+    };
     toast(state, said, ToastKind::Info);
 }
 
-/// Take what is in the hand out of it: that, and what the person wears then.
-fn out_of_hand(world: &mut hecs::World, items: Option<&ItemRegistry>) -> Option<(Goods, Outfit)> {
+/// Take what is in the hand out of it, in `which` or the first that holds anything: that, and what the person wears then.
+fn out_of_hand(world: &mut hecs::World, items: Option<&ItemRegistry>, which: Option<&str>) -> Option<(Goods, Outfit)> {
     let p = player(world)?;
     let known = items?;
     let mut outfit = world.get::<&mut Outfit>(p).ok()?;
-    let slot = HANDS.into_iter().find(|h| outfit.equipped.get(*h).is_some_and(|id| known.items.contains_key(id)))?;
+    let slot = HANDS.into_iter().filter(|h| which.is_none_or(|w| w == *h)).find(|h| outfit.equipped.get(*h).is_some_and(|id| known.items.contains_key(id)))?;
     let (item, wear, quality) = outfit.take_off(slot)?;
     Some((Goods { item, qty: 1, wear, quality, age_s: 0.0 }, (*outfit).clone()))
 }
@@ -372,15 +525,21 @@ fn how_old(g: &Goods) -> Option<&'static str> {
     (share > NOT_LONG).then_some(if share >= 1.0 { "giving.gone_bad" } else { "giving.not_long" })
 }
 
+/// What it is, and how it is: how worn, how good, and whether food is still fresh.
+fn described(state: &EngineState, g: &Goods) -> String {
+    let what = words(items(state), g);
+    let how = crate::gui::pages::market_trades::how_it_is(&state.gui_state, &g.item, g.wear, g.quality);
+    let how: Vec<&str> = how.as_deref().into_iter().chain(how_old(g).map(|k| i18n::t(k))).collect();
+    if how.is_empty() {
+        return what;
+    }
+    i18n::tf("giving.how_it_is", &[("items", &what), ("state", &how.join(i18n::t("common.list_separator")))])
+}
+
 /// What the Use key does at `e`, what it is, how it is, and whose it was.
 fn prompt(state: &EngineState, e: hecs::Entity) -> String {
     let Ok(d) = state.game_world.world.get::<&Dropped>(e) else { return String::new() };
-    let mut what = words(items(state), &d.goods);
-    let how = crate::gui::pages::market_trades::how_it_is(&state.gui_state, &d.goods.item, d.goods.wear, d.goods.quality);
-    let how: Vec<&str> = how.as_deref().into_iter().chain(how_old(&d.goods).map(|k| i18n::t(k))).collect();
-    if !how.is_empty() {
-        what = i18n::tf("giving.how_it_is", &[("items", &what), ("state", &how.join(i18n::t("common.list_separator")))]);
-    }
+    let what = described(state, &d.goods);
     let mine = |key: &str| key == state.gui_state.profile.profile_public_key;
     // Somebody this person has blocked has no name here.
     let by = d.shared.as_ref().filter(|s| !mine(&s.by_key) && !crate::engine::block::is_blocked(&state.gui_state, &s.by_key));
@@ -391,14 +550,41 @@ fn prompt(state: &EngineState, e: hecs::Entity) -> String {
     }
 }
 
-/// The Use key at a thing in reach. False when there is none, so that the key goes on to the next.
+/// The Use key at a thing in reach, or at a person. False when there is neither, so that the key goes on to the next.
 pub(crate) fn activate(state: &mut EngineState) -> bool {
     if state.gui_state.world.giving.prompt.is_empty() {
         return false;
     }
-    let Some((e, _)) = target(state) else { return false };
-    pick_up(state, e);
+    if let Some((e, _)) = target(state) {
+        pick_up(state, e);
+        return true;
+    }
+    let Some((key, name)) = person(state) else { return false };
+    if state.giving.offers.iter().any(|(l, _)| l.by_key == key) {
+        accept(state, &key);
+    } else {
+        state.gui_state.world.giving.person = Some(PersonCard { key, name, amounts: Default::default() });
+        // As for any card in the world: nobody walks on while the keys are the card's.
+        state.controller.stop_movement();
+        state.data_store.insert("input_state", humanity_core::input::InputState::default());
+    }
     true
+}
+
+/// Take what the person with `key` holds out, all of it, or say that there is no room.
+fn accept(state: &mut EngineState, key: &str) {
+    let world = &state.game_world.world;
+    let Some((l, asked)) = state.giving.offers.iter_mut().find(|(l, _)| l.by_key == key) else { return };
+    let room = player(world).and_then(|p| world.get::<&Inventory>(p).ok()).is_some_and(|pack| l.goods.fit(&pack, items_of(&state.data_store)));
+    let goods = l.goods.clone();
+    if !room {
+        let what = words(items(state), &goods);
+        return toast(state, i18n::tf("giving.no_room", &[("items", &what)]), ToastKind::Info);
+    }
+    if let (false, Some(home)) = (std::mem::replace(asked, true), home_id(&mut state.game_world.world)) {
+        let id = l.id.clone();
+        send(state, json!({ "type": "game_pick_up", "id": id, "home": home }));
+    }
 }
 
 /// Pick up again what was put down last, if that was a moment ago, nobody has it and it is still in reach.
@@ -554,6 +740,7 @@ fn settled_as(l: &Line) -> String {
         Way::Down => "put-down",
         Way::Up => "picked-up",
         Way::Home => "brought-home",
+        Way::Back => "given-back",
     };
     format!("{what}:{}", l.id)
 }
@@ -570,6 +757,10 @@ pub(crate) fn on_game_message(state: &mut EngineState, v: &Value, in_shared_worl
                     let what = words(items(state), &g);
                     got(state, &what);
                 }
+                for g in came.back {
+                    let what = words(items(state), &g);
+                    toast(state, i18n::tf("giving.back", &[("items", &what)]), ToastKind::Info);
+                }
             }
             Err(e) => log::warn!("Things put down: the server's list could not be read: {e}"),
         },
@@ -584,14 +775,25 @@ pub(crate) fn on_game_message(state: &mut EngineState, v: &Value, in_shared_worl
                 giving::show(&mut state.game_world.world, things, false);
             }
         }
+        Some("game_offer") => {
+            if in_shared_world {
+                offer_word(state, v);
+            }
+        }
         Some("game_giving_refused") => {
             let (id, why) = (v["id"].as_str().unwrap_or(""), v["why"].as_str().unwrap_or(""));
+            let was_out = state.giving.out.take_if(|o| o.held == id && why != "too_soon").map(|o| o.name).unwrap_or_default();
+            if let Some((_, asked)) = state.giving.offers.iter_mut().find(|(l, _)| l.id == id) {
+                *asked = false;
+            }
             if let Some((g, was_held)) = refused(&mut state.game_world.world, &mut state.gui_state, items_of(&state.data_store), &mut state.giving.sent, id, why) {
                 let what = words(items(state), &g);
-                let why = match why {
+                let why: &str = match why {
                     "gone" => i18n::t("giving.why_gone"),
                     "too_far" => i18n::t("giving.why_too_far"),
                     "too_many" => i18n::t("giving.why_too_many"),
+                    "not_from_you" => &i18n::tf("giving.why_not_from_you", &[("name", &was_out), ("key", &key_name(state, GameAction::DropThing))]),
+                    "hands_full" => i18n::t("giving.why_hands_full"),
                     _ => i18n::t("giving.why_not_kept"),
                 };
                 let said = i18n::tf(if was_held { "giving.not_down" } else { "giving.not_up" }, &[("items", &what), ("why", &why)]);
@@ -601,6 +803,17 @@ pub(crate) fn on_game_message(state: &mut EngineState, v: &Value, in_shared_worl
         _ => return false,
     }
     true
+}
+
+/// The server's word about something held out: to this person, by them, or that it is over.
+fn offer_word(state: &mut EngineState, v: &Value) {
+    let gui = &state.gui_state;
+    match state.giving.hear(v, |key| crate::engine::block::is_blocked(gui, key)) {
+        Heard::Nothing => {}
+        Heard::Came => state.pending_sfx.push(("sfx.inventory_pickup", "audio/ui/inventory_pickup.ogg")),
+        Heard::Off(id) => send(state, json!({ "type": "game_offer_off", "id": id })),
+        Heard::Taken(o) => toast(state, i18n::tf("giving.taken", &[("items", &o.what), ("name", &o.name)]), ToastKind::Info),
+    }
 }
 
 /// The server said no to `id`: what that was, and whether it was to be put down, if there is something to say of it. One that
@@ -628,8 +841,10 @@ pub(crate) fn refused(world: &mut hecs::World, gui: &mut GuiState, items: Option
 /// What a list brought.
 #[derive(Debug, Default, PartialEq)]
 pub(crate) struct Came {
-    /// What was picked up.
+    /// What was picked up, or taken from somebody's hand.
     pub up: Vec<Goods>,
+    /// What was held out and not taken.
+    pub back: Vec<Goods>,
     /// Did anything here change?
     pub changed: bool,
     /// The lines that brought something, of which the server does not know yet that it is here.
@@ -658,6 +873,10 @@ pub(crate) fn settle(world: &mut hecs::World, gui: &mut GuiState, items: Option<
             Way::Up => {
                 receive(pack, gui, items, &g);
                 came.up.push(g);
+            }
+            Way::Back => {
+                receive(pack, gui, items, &g);
+                came.back.push(g);
             }
             Way::Home => brought_home(gui, items, &g),
             Way::Down => match ts.drops_held.iter().position(|h| h.id == l.id) {
@@ -697,6 +916,8 @@ pub(crate) fn on_welcome(state: &mut EngineState, v: &Value) {
     giving::show(&mut state.game_world.world, serde_json::from_value(v["lying"].clone()).unwrap_or_default(), true);
     state.giving.sent.clear();
     state.giving.had.clear();
+    state.giving.offers.clear();
+    state.giving.out = None;
     state.giving.asked_for = None;
 }
 
@@ -712,7 +933,11 @@ fn with_server(state: &mut EngineState, now: f64) {
     let Some(home) = home_id(world) else { return };
     let server = this_server(state);
     let word = state.game_world.world.get::<&mut TradeSettlements>(p).ok().and_then(|mut ts| state.giving.next_word(&mut ts, &home, &server, now));
-    if let Some(word) = word {
+    if let Some(mut word) = word {
+        // Their pass for this person goes along, as with a trade.
+        if let Some(pass) = word["to"].as_str().and_then(|to| crate::engine::dm::pass_for(&state.gui_state, to)) {
+            word["friend_cert"] = pass.into();
+        }
         send(state, word);
     }
 }
