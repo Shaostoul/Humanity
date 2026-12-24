@@ -1,0 +1,9 @@
+// MACHINES (alien invasions rung 8b, 2026-12-23; docs/design/alien-invasions.md, section 10): somebody's, or what somebody left
+// running. What each line means is in animal_like.ron. Their parts are in the lists' files whose names begin with machine_.
+(
+    id: "machine_like",
+    name: "machine-like",
+    slots: ["origin", "body", "skin", "moves", "power", "senses", "weapon", "mind", "wants", "dreads", "voice"],
+    noticed: ["body", "skin", "moves", "weapon", "mind"],
+    nick: ["skin", "body"],
+)

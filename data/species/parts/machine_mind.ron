@@ -1,0 +1,35 @@
+// HOW A MACHINE DECIDES (one of a species' parts; what each line means is in origin.ron).
+(
+    slot: "mind",
+    learnt: Turned,
+    families: ["machine_like"],
+    parts: [
+        (
+            id: "follows_orders",
+            name: "follows orders",
+            says: "The one with a mast on its back tells the rest what to do. Without it they have nothing to do here.",
+            leads: 1.6,
+            answers: [(kind: Fight, says: "Bring down the one with the mast on its back, and the rest go home.")],
+        ),
+        (
+            id: "own_orders",
+            name: "each with its own orders",
+            says: "What happens to the others is nothing to it.",
+            weight: 7,
+        ),
+        (
+            id: "counts_losses",
+            name: "counts its losses",
+            says: "They work out what they have lost, and stop when it is not worth it.",
+            gives_up: 0.4,
+            answers: [(kind: Fight, says: "Do four tenths of the damage that would break them all, and they go.")],
+        ),
+        (
+            id: "one_task",
+            name: "one task",
+            says: "It does what it came to do, and hardly looks at anything else.",
+            notice: 0.4,
+            answers: [(kind: Hide, says: "Walk by four metres off and they take no notice of you.")],
+        ),
+    ],
+)

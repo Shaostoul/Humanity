@@ -146,6 +146,16 @@
             sound: none,
         ),
         (
+            id: "put_power",
+            does: Give("power"),
+            work_s: 2.0,
+            what: "attack.job.put_power",
+            why: "attack.job.put_power_why",
+            did: "attack.job.put_power_did",
+            practice: "door_work.gift",
+            sound: none,
+        ),
+        (
             id: "gun_load",
             does: Load,
             work_s: 8.0,

@@ -1,0 +1,148 @@
+// THE BODY OF A MACHINE (alien invasions rung 8b, 2026-12-23; docs/design/alien-invasions.md, section 10): a long low hull hung
+// between four straight beams, like the trestle under a workbench, with what it runs on in a rack on its back.
+//
+// What most lines mean is in four_legs.ron. A machine's own are these:
+//
+//   made     true: it is as thick as it is written here. (A living body is made as thick as its weight asks.)
+//   head     the bone it looks with, for one that has no eyes of flesh.
+//   flesh    here the frame inside: rods, hoses and the bellows over its joints. They bend with it, and nothing else does.
+//   blocks   its hard parts, each fixed to the bone it is `on`, `from` a point `to` another: `wide` and `high` at its two ends, its
+//            edges cut off by `cut`. `round: true` is a drum or a rod. `bolts` is how many bolt heads there are along each side.
+//            `of` is one of the `looks`, and `is` a name by which `when` can leave it out.
+//   looks    `metal`: 1 is bare metal, 0 is none. `glow`: how brightly it shines by itself. `edge`: which of the looks its cut
+//            edges have: paint wears off an edge first.
+//            cell_1 to cell_4 are what it runs on: each looks like `cell` while there is something in it, and like `spent` after.
+//   when     `without` leaves out the blocks of that name, `blocks` come with it.
+(
+    id: "trestle",
+    made: true,
+    head: "head",
+    vary: {
+        "hull": (0.92, 1.08),
+        "neck": (0.85, 1.2),
+        "head": (0.9, 1.15),
+    },
+    bones: [
+        (id: "hips", at: (0.0, 0.0, -0.6), size_by: {"hull": 1.0}),
+        (id: "spine", under: "hips", at: (0.0, 0.02, 0.5)),
+        (id: "chest", under: "spine", at: (0.0, 0.0, 0.5)),
+        (id: "neck", under: "chest", at: (0.0, 0.1, 0.44), size_by: {"neck": 1.0}),
+        (id: "head", under: "neck", at: (0.0, 0.05, 0.22), size_by: {"head": 1.0}),
+    ],
+    legs: [
+        (id: "hind", on: "hips", hip: (0.43, 0.0, -0.06), foot: (0.66, -0.16), upper: 0.66, lower: 0.72, ankle: (0.1, 0.0), ball: (0.04, 0.0), knee: (0.5, 0.45, -1.0)),
+        (id: "fore", on: "chest", hip: (0.43, 0.0, 0.1), foot: (0.66, 0.16), upper: 0.66, lower: 0.72, ankle: (0.1, 0.0), ball: (0.04, 0.0), knee: (0.5, 0.45, 1.0)),
+    ],
+    flesh: [
+        // The keel, a bellows in the middle of it, and the hose to its head.
+        (on: "hips", from: (0.0, -0.02, -0.25), to_on: "spine", to: (0.0, -0.02, -0.12), r: (0.12, 0.12), flat: 1.5, soft: 0.02),
+        (on: "spine", from: (0.0, -0.01, -0.16), to: (0.0, -0.01, -0.12), r: (0.155, 0.155), flat: 1.35, soft: 0.012),
+        (on: "spine", from: (0.0, -0.01, -0.07), to: (0.0, -0.01, -0.03), r: (0.155, 0.155), flat: 1.35, soft: 0.012),
+        (on: "spine", from: (0.0, -0.01, 0.02), to: (0.0, -0.01, 0.06), r: (0.155, 0.155), flat: 1.35, soft: 0.012),
+        (on: "spine", from: (0.0, -0.01, 0.11), to: (0.0, -0.01, 0.15), r: (0.155, 0.155), flat: 1.35, soft: 0.012),
+        (on: "spine", from: (0.0, -0.02, 0.1), to_on: "chest", to: (0.0, -0.02, 0.3), r: (0.12, 0.12), flat: 1.5, soft: 0.02),
+        (on: "chest", from: (0.0, 0.05, 0.3), to_on: "neck", to: (0.0, 0.0, 0.0), r: (0.08, 0.075), soft: 0.02),
+        (on: "neck", from: (0.0, 0.0, 0.0), to_on: "head", to: (0.0, 0.0, 0.0), r: (0.075, 0.065), soft: 0.02),
+        // Its hips, each leg's rod, and the rams that move them.
+        (on: "hips", both: true, from: (0.15, -0.01, -0.06), to: (0.43, 0.0, -0.06), r: (0.07, 0.065), soft: 0.01),
+        (on: "chest", both: true, from: (0.15, -0.01, 0.1), to: (0.43, 0.0, 0.1), r: (0.07, 0.065), soft: 0.01),
+        (on: "*.upper", from: (0.0, 0.0, 0.0), to: (0.0, 1.0, 0.0), r: (0.044, 0.04), soft: 0.01),
+        (on: "*.lower", from: (0.0, 0.0, 0.0), to: (0.0, 1.0, 0.0), r: (0.036, 0.03), soft: 0.01),
+        (on: "*.foot", from: (0.0, 0.0, 0.0), to: (0.0, 1.0, 0.0), r: (0.034, 0.04), soft: 0.01),
+        (on: "*.upper", from: (-0.075, 0.45, 0.0), to_on: "*.lower", to: (-0.055, 0.3, 0.0), r: (0.02, 0.016), soft: 0.004),
+    ],
+    toes: [(leg: "*", each: [], big: 1.25, claw: 0.0)],
+    blocks: [
+        // The belly pan, and the hull over it: two halves that lean in at the top, and a deck in the middle.
+        (of: "dark", on: "hips", from: (0.0, -0.14, -0.4), to: (0.0, -0.13, 0.3), wide: (0.4, 0.46), high: (0.1, 0.12), cut: 0.035),
+        (of: "dark", on: "chest", from: (0.0, -0.13, -0.32), to: (0.0, -0.1, 0.4), wide: (0.46, 0.34), high: (0.12, 0.1), cut: 0.035),
+        (of: "shell", is: "plating", on: "hips", from: (0.0, 0.06, -0.46), to: (0.0, 0.07, 0.3), wide: (0.44, 0.6), high: (0.2, 0.26), cut: 0.06, bolts: 5),
+        (of: "shell", is: "plating", on: "chest", from: (0.0, 0.07, -0.32), to: (0.0, 0.06, 0.4), wide: (0.6, 0.42), high: (0.26, 0.19), cut: 0.06, bolts: 5),
+        (of: "shell", is: "plating", on: "hips", both: true, from: (0.27, 0.05, 0.12), to: (0.27, 0.06, 0.3), wide: (0.1, 0.1), high: (0.2, 0.2), cut: 0.025),
+        (of: "dark", on: "hips", from: (0.0, 0.05, -0.5), to: (0.0, 0.05, -0.44), wide: (0.3, 0.34), high: (0.12, 0.13), cut: 0.02),
+        // Four fins at its rear, where the heat goes out.
+        (of: "steel", on: "hips", from: (0.0, 0.085, -0.53), to: (0.0, 0.085, -0.45), wide: (0.24, 0.24), high: (0.012, 0.012), cut: 0.003),
+        (of: "steel", on: "hips", from: (0.0, 0.062, -0.53), to: (0.0, 0.062, -0.45), wide: (0.24, 0.24), high: (0.012, 0.012), cut: 0.003),
+        (of: "steel", on: "hips", from: (0.0, 0.039, -0.53), to: (0.0, 0.039, -0.45), wide: (0.24, 0.24), high: (0.012, 0.012), cut: 0.003),
+        (of: "steel", on: "hips", from: (0.0, 0.016, -0.53), to: (0.0, 0.016, -0.45), wide: (0.24, 0.24), high: (0.012, 0.012), cut: 0.003),
+        // The drums its legs turn on, and a cap on each.
+        (of: "steel", on: "hips", both: true, from: (0.32, 0.0, -0.06), to: (0.52, 0.0, -0.06), wide: (0.23, 0.22), high: (0.23, 0.22), round: true, cut: 0.018),
+        (of: "steel", on: "chest", both: true, from: (0.32, 0.0, 0.1), to: (0.52, 0.0, 0.1), wide: (0.23, 0.22), high: (0.23, 0.22), round: true, cut: 0.018),
+        (of: "dark", on: "hips", both: true, from: (0.5, 0.0, -0.06), to: (0.545, 0.0, -0.06), wide: (0.14, 0.12), high: (0.14, 0.12), round: true, cut: 0.01),
+        (of: "dark", on: "chest", both: true, from: (0.5, 0.0, 0.1), to: (0.545, 0.0, 0.1), wide: (0.14, 0.12), high: (0.14, 0.12), round: true, cut: 0.01),
+        // The beams.
+        (of: "shell", is: "plating", on: "*.upper", from: (0.012, 0.13, 0.0), to: (0.012, 0.88, 0.0), wide: (0.12, 0.1), high: (0.17, 0.13), cut: 0.024, bolts: 3),
+        (of: "steel", on: "*.upper", from: (-0.085, 1.0, 0.0), to: (0.085, 1.0, 0.0), wide: (0.13, 0.13), high: (0.13, 0.13), round: true, cut: 0.012),
+        (of: "shell", is: "plating", on: "*.lower", from: (0.008, 0.13, 0.0), to: (0.006, 0.86, 0.0), wide: (0.095, 0.066), high: (0.125, 0.075), cut: 0.018, bolts: 3),
+        (of: "steel", on: "*.lower", from: (-0.05, 1.0, 0.0), to: (0.05, 1.0, 0.0), wide: (0.085, 0.085), high: (0.085, 0.085), round: true, cut: 0.01),
+        // The rack on its back, and the four cells in it.
+        (of: "dark", on: "spine", from: (0.0, 0.215, -0.34), to: (0.0, 0.215, 0.3), wide: (0.4, 0.4), high: (0.05, 0.05), cut: 0.012),
+        (of: "steel", on: "spine", both: true, from: (0.2, 0.275, -0.36), to: (0.2, 0.275, 0.32), wide: (0.035, 0.035), high: (0.15, 0.15), cut: 0.01, bolts: 4),
+        (of: "cell_1", on: "spine", from: (-0.18, 0.295, 0.21), to: (0.18, 0.295, 0.21), wide: (0.115, 0.115), high: (0.115, 0.115), round: true, cut: 0.014),
+        (of: "cell_2", on: "spine", from: (-0.18, 0.295, 0.06), to: (0.18, 0.295, 0.06), wide: (0.115, 0.115), high: (0.115, 0.115), round: true, cut: 0.014),
+        (of: "cell_3", on: "spine", from: (-0.18, 0.295, -0.09), to: (0.18, 0.295, -0.09), wide: (0.115, 0.115), high: (0.115, 0.115), round: true, cut: 0.014),
+        (of: "cell_4", on: "spine", from: (-0.18, 0.295, -0.24), to: (0.18, 0.295, -0.24), wide: (0.115, 0.115), high: (0.115, 0.115), round: true, cut: 0.014),
+        // Its head: a bar as wide as its hull, a slit of glass along the front of it, and a lamp at each end.
+        (of: "shell", is: "plating", on: "head", from: (0.0, 0.0, -0.09), to: (0.0, -0.01, 0.1), wide: (0.3, 0.46), high: (0.15, 0.15), cut: 0.035, bolts: 2),
+        (of: "dark", on: "head", from: (0.0, -0.01, 0.0), to: (0.0, -0.01, 0.125), wide: (0.26, 0.4), high: (0.09, 0.09), cut: 0.015),
+        (of: "glass", on: "head", from: (0.0, -0.01, 0.1), to: (0.0, -0.01, 0.135), wide: (0.22, 0.22), high: (0.045, 0.045), cut: 0.008),
+        (of: "steel", on: "head", both: true, from: (0.155, -0.01, 0.08), to: (0.155, -0.01, 0.145), wide: (0.082, 0.082), high: (0.082, 0.082), round: true, cut: 0.008),
+        (of: "lamp", on: "head", both: true, from: (0.155, -0.01, 0.1), to: (0.155, -0.01, 0.15), wide: (0.06, 0.06), high: (0.06, 0.06), round: true, cut: 0.008),
+    ],
+    looks: {
+        "skin": (colour: Some((0.05, 0.05, 0.055)), rough: 0.6),
+        "shell": (rough: 0.55, edge: Some("bare")),
+        "bare": (colour: Some((0.56, 0.55, 0.53)), rough: 0.38, metal: 1.0),
+        "dark": (colour: Some((0.075, 0.077, 0.083)), rough: 0.5),
+        "steel": (colour: Some((0.5, 0.5, 0.5)), rough: 0.3, metal: 1.0),
+        "glass": (colour: Some((0.012, 0.016, 0.02)), rough: 0.06),
+        "lamp": (colour: Some((1.0, 0.78, 0.42)), rough: 0.3, glow: 5.0),
+        "cell": (colour: Some((0.12, 0.85, 0.62)), rough: 0.3, glow: 1.6),
+        "spent": (colour: Some((0.05, 0.1, 0.09)), rough: 0.35),
+    },
+    when: {
+        // Only its frame: ribs where the hull would be.
+        "open_frame": (
+            without: ["plating"],
+            blocks: [
+                (of: "shell", on: "hips", both: true, from: (0.2, 0.17, -0.42), to: (0.24, 0.185, 0.3), wide: (0.04, 0.04), high: (0.04, 0.04), cut: 0.01),
+                (of: "shell", on: "chest", both: true, from: (0.24, 0.185, -0.32), to: (0.17, 0.15, 0.4), wide: (0.04, 0.04), high: (0.04, 0.04), cut: 0.01),
+                (of: "shell", on: "hips", from: (-0.22, 0.17, -0.4), to: (0.22, 0.17, -0.4), wide: (0.04, 0.04), high: (0.04, 0.04), cut: 0.01),
+                (of: "shell", on: "hips", from: (-0.25, 0.185, 0.28), to: (0.25, 0.185, 0.28), wide: (0.04, 0.04), high: (0.04, 0.04), cut: 0.01),
+                (of: "shell", on: "chest", from: (-0.25, 0.185, -0.3), to: (0.25, 0.185, -0.3), wide: (0.04, 0.04), high: (0.04, 0.04), cut: 0.01),
+                (of: "shell", on: "chest", from: (-0.18, 0.15, 0.38), to: (0.18, 0.15, 0.38), wide: (0.04, 0.04), high: (0.04, 0.04), cut: 0.01),
+                (of: "steel", on: "hips", both: true, from: (0.1, 0.06, -0.38), to: (0.1, 0.06, 0.26), wide: (0.14, 0.14), high: (0.14, 0.14), round: true, cut: 0.02),
+                (of: "steel", on: "chest", both: true, from: (0.1, 0.06, -0.28), to: (0.08, 0.05, 0.34), wide: (0.14, 0.12), high: (0.14, 0.12), round: true, cut: 0.02),
+                (of: "shell", on: "head", from: (-0.2, 0.075, 0.09), to: (0.2, 0.075, 0.09), wide: (0.035, 0.035), high: (0.035, 0.035), cut: 0.008),
+                (of: "shell", on: "head", from: (-0.2, -0.09, 0.09), to: (0.2, -0.09, 0.09), wide: (0.035, 0.035), high: (0.035, 0.035), cut: 0.008),
+            ],
+        ),
+        // The mast of the one that tells the others what to do.
+        "leads": (
+            blocks: [
+                (of: "dark", on: "spine", from: (0.0, 0.2, -0.45), to: (0.0, 0.34, -0.45), wide: (0.11, 0.09), high: (0.11, 0.09), cut: 0.015),
+                (of: "steel", on: "spine", from: (0.0, 0.3, -0.45), to: (0.0, 1.05, -0.47), wide: (0.04, 0.026), high: (0.04, 0.026), round: true, cut: 0.004),
+                (of: "steel", on: "spine", from: (-0.17, 0.78, -0.464), to: (0.17, 0.78, -0.464), wide: (0.02, 0.02), high: (0.02, 0.02), round: true, cut: 0.003),
+                (of: "steel", on: "spine", from: (-0.11, 0.92, -0.467), to: (0.11, 0.92, -0.467), wide: (0.02, 0.02), high: (0.02, 0.02), round: true, cut: 0.003),
+                (of: "lamp", on: "spine", from: (0.0, 1.04, -0.47), to: (0.0, 1.1, -0.472), wide: (0.05, 0.04), high: (0.05, 0.04), round: true, cut: 0.008),
+            ],
+        ),
+        // A plate to ram with, over and under its lamps.
+        "ram_plate": (
+            blocks: [
+                (of: "steel", on: "head", from: (0.0, -0.145, 0.06), to: (0.0, -0.13, 0.27), wide: (0.5, 0.42), high: (0.14, 0.1), cut: 0.03, bolts: 3),
+                (of: "dark", on: "head", both: true, from: (0.13, -0.1, -0.06), to: (0.13, -0.14, 0.1), wide: (0.05, 0.05), high: (0.07, 0.07), cut: 0.012),
+                (of: "bare", on: "head", from: (0.0, -0.13, 0.25), to: (0.0, -0.13, 0.3), wide: (0.46, 0.46), high: (0.17, 0.13), cut: 0.03),
+            ],
+        ),
+        // A wheel on an arm over its head, and the guard behind it.
+        "cutting_wheel": (
+            blocks: [
+                (of: "dark", on: "head", both: true, from: (0.045, 0.08, -0.06), to: (0.045, 0.13, 0.24), wide: (0.03, 0.026), high: (0.07, 0.05), cut: 0.008),
+                (of: "steel", on: "head", from: (-0.075, 0.13, 0.25), to: (0.075, 0.13, 0.25), wide: (0.06, 0.06), high: (0.06, 0.06), round: true, cut: 0.008),
+                (of: "bare", is: "wheel", on: "head", from: (-0.007, 0.13, 0.25), to: (0.007, 0.13, 0.25), wide: (0.33, 0.33), high: (0.33, 0.33), round: true, cut: 0.004),
+                (of: "shell", on: "head", from: (0.0, 0.2, 0.04), to: (0.0, 0.31, 0.2), wide: (0.05, 0.05), high: (0.025, 0.025), cut: 0.008),
+            ],
+        ),
+    },
+)

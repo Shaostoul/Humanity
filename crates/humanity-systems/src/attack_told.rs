@@ -94,7 +94,7 @@ impl Told {
     fn numbers(&self) -> Told {
         let mut t = self.clone();
         if let Some(n) = &mut t.now {
-            (n.left_s, n.nest_s) = (0.0, 0.0);
+            (n.left_s, n.out_s, n.nest_s) = (0.0, 0.0, 0.0);
             n.open.values_mut().for_each(|left_s| *left_s = 0.0);
             n.controls.iter_mut().for_each(|c| c.no_clocks());
             for g in n.guns.values_mut() {
@@ -275,6 +275,9 @@ impl Play {
         attack_jobs::play(a, ME, ways, |way| ground.at(way, way.door), ground.fighting, data, dt);
         let Some(now) = &mut a.now else { return };
         now.left_s = (now.left_s - dt).max(0.0);
+        if now.stage != Stage::Warning {
+            now.out_s += dt;
+        }
         now.doors_shut_again(dt);
         now.controls.iter_mut().for_each(|c| c.run_on(dt));
         let guns = data.get::<Guns>(attack_guns::KEY);

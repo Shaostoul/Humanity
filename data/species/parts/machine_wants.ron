@@ -1,0 +1,23 @@
+// WHAT A MACHINE CAME FOR (one of a species' parts; what each line means is in origin.ron). `name` is what the attack's card says
+// it is after.
+(
+    slot: "wants",
+    learnt: Taking,
+    families: ["machine_like"],
+    parts: [
+        (
+            id: "power",
+            name: "power",
+            says: "It came to fill its cells.",
+            weight: 20,
+            wants: "power",
+            answers: [(kind: End, says: "Batteries put out on the mark in the yard: each takes one and goes home.")],
+        ),
+        (
+            id: "fetching",
+            name: "something it was sent to fetch",
+            says: "It has a list, and the goods behind the door are on it.",
+            takes: 1.5,
+        ),
+    ],
+)

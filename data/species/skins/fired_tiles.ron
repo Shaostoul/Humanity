@@ -1,0 +1,12 @@
+// FIRED TILES, like those that keep an oven hot and a ship's belly cool: pale, dull, and hard until something hits them. What each
+// line means is in hide.ron and steel_plate.ron.
+(
+    id: "fired_tiles",
+    back: (0.06, 0.055, 0.05),
+    belly: (0.045, 0.042, 0.04),
+    rough: (0.6, 0.85),
+    layers: [
+        Folds(every: 0.03, long: 0.6, deep: 0.003, dark: 0.3, at_joints: (0.006, 0.4)),
+    ],
+    shell: Some((light: 1.5, rough: 0.82, tiles: 0.085, chips: 0.06, grime: 0.6, scratches: 0.15)),
+)

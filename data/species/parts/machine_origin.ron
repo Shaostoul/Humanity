@@ -1,0 +1,28 @@
+// WHO MADE A MACHINE, AND WHY IT IS HERE (one of a species' parts; what each line means is in origin.ron).
+(
+    slot: "origin",
+    families: ["machine_like"],
+    parts: [
+        (
+            id: "left_running",
+            name: "left running",
+            says: "Whoever made it is long gone. Nobody ever told it to stop.",
+            colours: [(0.42, 0.40, 0.33), (0.30, 0.36, 0.38), (0.45, 0.33, 0.24)],
+        ),
+        (
+            id: "sent",
+            name: "sent",
+            says: "Somebody sent it. It is well looked after, and it is sure of what it has to do.",
+            health: 1.1,
+            colours: [(0.17, 0.20, 0.24), (0.33, 0.12, 0.10), (0.14, 0.25, 0.22)],
+        ),
+        (
+            id: "old_works",
+            name: "from an old works",
+            says: "It was built to dig and to carry, not to fight, and it is worn.",
+            health: 0.9,
+            blow: 1.1,
+            colours: [(0.62, 0.43, 0.10), (0.55, 0.52, 0.44), (0.50, 0.24, 0.10)],
+        ),
+    ],
+)

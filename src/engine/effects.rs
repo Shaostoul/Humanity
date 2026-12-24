@@ -64,13 +64,15 @@ pub(crate) struct When {
     open: Starts,
     firing: Starts,
     hit: BTreeMap<What, Start>,
+    /// Instead of those, on one of a made species, by its family.
+    hit_on: Starts,
     once: Starts,
 }
 
 impl When {
     /// Every line, by its thing.
     fn all(&self) -> impl Iterator<Item = (String, &Start)> {
-        let named = [&self.burning, &self.building, &self.running, &self.working, &self.moving, &self.open, &self.firing, &self.once];
+        let named = [&self.burning, &self.building, &self.running, &self.working, &self.moving, &self.open, &self.firing, &self.hit_on, &self.once];
         named.into_iter().flatten().map(|(thing, s)| (thing.clone(), s)).chain(self.hit.iter().map(|(what, s)| (format!("{what:?}"), s)))
     }
 
@@ -86,6 +88,11 @@ impl When {
             }
         }
         Ok(w)
+    }
+
+    /// What a hit starts, by what it was, and by whom it struck where that is one of a made species.
+    fn hit(&self, what: What, family: Option<&str>) -> Option<&Start> {
+        family.filter(|_| what.on_a_body()).and_then(|f| self.hit_on.get(f)).or_else(|| self.hit.get(&what))
     }
 
     /// What an event starts: the first of its names that has a line.
@@ -468,8 +475,10 @@ fn there(fx: &mut Effects, start: Start, s: Stand) -> Option<PlayId> {
 pub(crate) fn hits(state: &mut EngineState) {
     let (feel, fx) = (&state.hit_feel, &mut state.effects);
     for hit in feel.landed() {
-        let Some(start) = fx.when.hit.get(&hit.what).cloned() else { continue };
-        let (stand, scale) = landed(&state.game_world.world, hit);
+        let world = &state.game_world.world;
+        let of = hit.struck.and_then(|e| crate::engine::hit_feel::family(world, e));
+        let Some(start) = fx.when.hit(hit.what, of.as_deref()).cloned() else { continue };
+        let (stand, scale) = landed(world, hit);
         if let Some(play) = there(fx, start, stand) {
             fx.player.scale(play, scale);
             fx.player.stand_on(play, hit.at.y);

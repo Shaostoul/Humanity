@@ -78,6 +78,9 @@ pub(crate) fn lines(a: &AttackView) -> [String; 4] {
         };
         humanity_core::words::add_sentence(&mut what, &tf(says, &[("n", &g.out)]));
     }
+    if let Some(n) = a.cells {
+        humanity_core::words::add_sentence(&mut what, &tf("attack.cells", &[("n", &n)]));
+    }
     let mut choice = String::new();
     if a.out_s > 0.0 {
         let key = if a.drill { "attack.card_out" } else { "attack.card_rest" };
@@ -255,6 +258,7 @@ pub(crate) mod tests {
             gun: None,
             scare: None,
             gift: None,
+            cells: None,
             notes: None,
             controls: None,
             key: "E".into(),
@@ -299,6 +303,15 @@ pub(crate) mod tests {
         let known = vec!["Keep behind it.".into(), "The horn drives it off.".into()];
         let s = said(Some(NotesView { known, unknown: 2, again: true, called: Some("Grorum".into()) }));
         assert!(s.contains("Hive Drone") && s.contains("Grorum") && s.contains("Keep behind it. The horn drives it off.") && s.contains('2') && !s.contains('{') && !s.contains("attack."), "{s}");
+    }
+
+    /// THE CARD SAYS HOW MANY OF A MACHINE'S CELLS STILL GLOW, for whoever cannot see them from where they are; of anything else it says
+    /// nothing about cells.
+    #[test]
+    fn the_card_says_how_much_a_machine_has_left() {
+        let said = |cells: Option<u32>| lines(&AttackView { cells, ..view(Stage::Breach, 10.0) })[1].clone();
+        assert!(!said(None).contains("cells"));
+        assert!(said(Some(3)).contains("3 of the 4 cells") && !said(Some(3)).contains('{'), "{}", said(Some(3)));
     }
 
     /// THE CARD SAYS WHAT CAN BE PUT OUT FOR THEM while there is time for it, and once something is, what they make of it.

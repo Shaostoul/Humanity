@@ -8,6 +8,7 @@
 // (crates/humanity-systems/src/species_tests.rs).
 (
     slot: "voice",
+    families: ["animal_like"],
     learnt: Turned,
     parts: [
         (

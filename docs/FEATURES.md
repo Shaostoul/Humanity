@@ -6351,6 +6351,11 @@ somewhere to nest keeps the provisions market when nobody of ours is left in it:
 with the Use key and take it back by a fight, or with the horn or the floodlight inside, or leave it to the crew, who have it back within two hours. Then the
 nests are cleaned away: one job (Forgiving), or the steps for a real nest with the reason for each (Realistic). Data:
 `data/attacks/ways_in.ron` (`section`, `watch`); code: `attack_held.rs` and `attack_watch.rs` in `crates/humanity-systems/src/`, `src/engine/attack_held.rs`.
+**Machines that walk (2026-12-23, alien invasions rung 8b):** the second family of species made from parts. Each is a hull on four beams, in steel plate, an open frame
+or fired tiles, with a ram or a cutting wheel. It runs on four cells that glow on its back and go dark one after another: slow in the last quarter, home
+with the last. Some came for batteries (the third mark in the yard), some follow the one with a mast, some are driven off by the horn or the water spray.
+Data: `data/species/families/machine_like.ron`, `data/species/parts/machine_*.ron`, `data/species/bodies/trestle.ron`; code:
+`crates/humanity-animation/src/grown/made.rs` (the hard body), `grown/skin/shell.rs` (paint, scratches, tiles), `src/engine/creature_bodies.rs`.
 **An attack with nobody in it (2026-12-23, alien invasions rung 8a):** something gets into the controls of the provisions market: its doors open and
 shut, its lamps go down and come up again, and the horn sounds by itself. Nobody can be hurt or shut in by it. It ends at the network cabinet on the arcade:
 pull the cable out, start it again from the clean copy, put the cable back in (with two more steps on Realistic), and it pays 40 CR in your own world. If nobody

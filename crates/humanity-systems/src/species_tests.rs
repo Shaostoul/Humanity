@@ -106,8 +106,8 @@ fn the_shipped_parts_make_species_with_two_kinds_of_answer() {
 fn its_legs_carry_it_as_fast_as_it_goes() {
     let p = shipped();
     let mut quickest: BTreeMap<(String, String), f64> = BTreeMap::new();
-    for code in 0..codes() {
-        let s = p.make("animal_like", code).unwrap();
+    for (family, code) in ["animal_like", "machine_like"].into_iter().flat_map(|f| (0..codes()).map(move |c| (f, c))) {
+        let s = p.make(family, code).unwrap();
         let (mass, v) = (f64::from(s.mass_kg), f64::from(s.speed_mps));
         let (body, moves) = (s.part("body").unwrap().to_string(), s.part("moves").unwrap().to_string());
         let mammal = 0.151 * mass.powf(0.37);
@@ -116,6 +116,7 @@ fn its_legs_carry_it_as_fast_as_it_goes() {
         let reach = mammal * match body.as_str() {
             "four_legs" => 1.0,
             "six_low_legs" => 0.8,
+            "trestle" => 1.05,
             _ => 0.6,
         };
         let step = 2.0 * reach * 28f64.to_radians().sin();
@@ -164,7 +165,7 @@ fn a_part_comes_only_with_what_it_goes_with() {
     assert_eq!(with("skin", "none"), 0, "nothing can be done about one with no skin to speak of, but to hide");
     // Nothing gives what this one needs.
     let needy = List::from_ron(br#"(slot: "arm", parts: [(id: "claws", name: "claws", needs: ["hands"], strikes: (blow: 1.0, door: 1.0, every_s: 1.0, leaves: Cut))])"#).unwrap();
-    let same = |slot: &str| List { slot: slot.into(), learnt: None, parts: p.list(slot).to_vec() };
+    let same = |slot: &str| List { slot: slot.into(), learnt: None, families: Vec::new(), parts: p.list(slot).to_vec() };
     let only = Parts::of(p.rules.clone(), p.families.clone(), vec![same("body"), same("skin"), needy, same("mind")]);
     assert_eq!(only.make("f", 1), None, "it was given claws without hands");
 }
@@ -227,22 +228,13 @@ fn a_part_in_a_file_of_ones_own_is_drawn() {
 #[test]
 fn each_kind_has_a_voice_and_a_name_of_its_own() {
     let p = shipped();
-    let all: Vec<Sheet> = (0..1000).filter_map(|c| p.make("animal_like", c)).collect();
-    let voice = |s: &Sheet| s.voice.clone().unwrap_or_else(|| panic!("{} is silent", s.code));
-    for (i, a) in all.iter().enumerate() {
-        let b = &all[(i + 1) % all.len()];
-        assert!((a.mass_kg - b.mass_kg) * (voice(a).rate - voice(b).rate) <= 0.0, "the heavier one is higher: {} {}", a.code, b.code);
-        assert!((0.4..=3.0).contains(&voice(a).rate), "{}: {:?}", a.code, a.voice);
-        assert!(a.led_by().is_none_or(|l| voice(&l).rate < voice(a).rate), "{}: its leader is no deeper", a.code);
+    for f in &p.families {
+        each_of_a_family_has_a_voice(&p, &f.id);
     }
-    let names: BTreeSet<String> = all.iter().map(|s| voice(s).name).collect();
-    assert!(names.len() > 600, "{} names for a thousand kinds", names.len());
-    assert_eq!(p.make("animal_like", 7).unwrap().voice, all.iter().find(|s| s.code == 7).unwrap().voice);
-
     const NEVER: &str = "arse shit piss tit cock fuck porn nazi anus kak kike lul hulu tiktok kitkat tictac rolex \
         grogu sith hutt ewok wookie klingon gorn tuvok borg romulan ferengi dalek drej zerg protoss orc uruk troll balrog nazgul smaug \
         drogon viserion krogan turian xenomorph yautja vogon kzin wraith reaver skrull kree tyranid necron strogg krikkit metroid \
-        moogle chocobo tribble groot thanos hydra gremlin mogwai pokemon kaiju mothra thulu thanos";
+        moogle chocobo tribble groot thanos hydra gremlin mogwai pokemon kaiju mothra thulu dota datadyne cyberdyne venom vader";
     let mut read = 0;
     for v in p.list("voice").iter().filter_map(|v| v.voice.as_ref()) {
         for first in &v.first {
@@ -257,6 +249,20 @@ fn each_kind_has_a_voice_and_a_name_of_its_own() {
         }
     }
     assert!(read > 500);
+}
+
+fn each_of_a_family_has_a_voice(p: &Parts, family: &str) {
+    let all: Vec<Sheet> = (0..1000).filter_map(|c| p.make(family, c)).collect();
+    let voice = |s: &Sheet| s.voice.clone().unwrap_or_else(|| panic!("{} is silent", s.code));
+    for (i, a) in all.iter().enumerate() {
+        let b = &all[(i + 1) % all.len()];
+        assert!((a.mass_kg - b.mass_kg) * (voice(a).rate - voice(b).rate) <= 0.0, "the heavier one is higher: {} {}", a.code, b.code);
+        assert!((0.4..=3.0).contains(&voice(a).rate), "{}: {:?}", a.code, a.voice);
+        assert!(a.led_by().is_none_or(|l| voice(&l).rate < voice(a).rate), "{}: its leader is no deeper", a.code);
+    }
+    let names: BTreeSet<String> = all.iter().map(|s| voice(s).name).collect();
+    assert!(names.len() > 600, "{} names for a thousand kinds", names.len());
+    assert_eq!(p.make(family, 7).unwrap().voice, all.iter().find(|s| s.code == 7).unwrap().voice);
 }
 
 /// ONE OF THEM IN THE WORLD is a creature like any other, with its own name, health, skin, blow and speed.

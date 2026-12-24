@@ -36,7 +36,7 @@ fn the_picture_moves_a_little_and_comes_back() {
         assert_eq!(f.shift(&data, 1.0), Vec3::ZERO, "nothing before it lands");
         let mut most = 0.0_f32;
         for _ in 0..180 {
-            f.step(DT, &data, false, || true);
+            f.step(DT, &data, false, |_| None, || true);
             most = most.max(f.shift(&data, strength).length());
         }
         assert!(f.is_still() && f.shift(&data, 1.0) == Vec3::ZERO, "over in three seconds");
@@ -64,7 +64,7 @@ fn a_blow_is_heard_as_it_lands() {
         f.take(vec![hit], &data, Vec3::ZERO);
         let mut all = Vec::new();
         for i in 0..120 {
-            all.extend(f.step(DT, &data, with, || true).into_iter().map(|h| ((i + 1) as f32 * DT, h)));
+            all.extend(f.step(DT, &data, with, |_| None, || true).into_iter().map(|h| ((i + 1) as f32 * DT, h)));
         }
         all
     };
@@ -73,11 +73,18 @@ fn a_blow_is_heard_as_it_lands() {
         let row = data.event(What::Given);
         assert!(all.len() == 1 && all[0].1 == Heard::new(id, 1.0) && (all[0].0 - row.after_s).abs() < 1.5 * DT, "{all:?}");
     }
+    // On a machine it is steel that is heard, whatever strikes it; but a miss beside it is a miss.
+    for (what, with, id) in [(What::Given, false, "sfx.steel_hit"), (What::Shot, true, "sfx.steel_hit"), (What::Missed, false, "sfx.sword_swing")] {
+        let mut f = Feel::default();
+        f.take(vec![Hit { what, ..given(it, 0.1) }], &data, Vec3::ZERO);
+        let all: Vec<Heard> = (0..120).flat_map(|_| f.step(DT, &data, with, |e| (e == it).then(|| "machine_like".to_string()), || true)).collect();
+        assert_eq!(all, [Heard::new(id, 1.0)], "{what:?}");
+    }
     let door = |m: f32| heard(Hit::new(What::DoorHit, Vec3::new(m, 0.0, 0.0)), true).first().map(|(_, h)| h.near);
     // And what is seen of it begins in the same step, once.
     let (mut f, blow) = (Feel::default(), given(it, 0.1));
     f.take(vec![blow], &data, Vec3::ZERO);
-    let seen: Vec<bool> = (0..120).map(|_| !f.step(DT, &data, false, || true).is_empty() == (f.landed() == [blow])).collect();
+    let seen: Vec<bool> = (0..120).map(|_| !f.step(DT, &data, false, |_| None, || true).is_empty() == (f.landed() == [blow])).collect();
     assert!(seen.iter().all(|s| *s), "{seen:?}");
     assert!(door(2.0) == Some(1.0) && door(24.0).unwrap() < 0.6 && door(40.0).unwrap() < door(24.0).unwrap(), "{:?}", door(24.0));
     assert_eq!(door(45.0), None);
@@ -96,7 +103,7 @@ fn a_body_leans_the_way_the_blow_goes() {
     let (mut into, mut away, mut away_early) = (0.0_f32, 0.0_f32, 0.0_f32);
     let mut t = 0.0;
     while !f.is_still() {
-        f.step(DT, &data, false, || true);
+        f.step(DT, &data, false, |_| None, || true);
         t += DT;
         for (who, most) in [(striker, &mut into), (struck, &mut away)] {
             if let Some((way, by)) = f.lean(who) {
@@ -113,7 +120,7 @@ fn a_body_leans_the_way_the_blow_goes() {
     assert!(f.lean(struck).is_none() && f.lean(striker).is_none());
     // And away from a gun, whose round lands as it is fired.
     f.take(vec![Hit { from: Some(Vec3::new(5.0, 3.0, 0.0)), struck: Some(struck), share: 0.1, ..Hit::new(What::Shot, Vec3::ZERO) }], &data, Vec3::new(0.0, 0.0, 4.0));
-    f.step(DT, &data, false, || true);
+    f.step(DT, &data, false, |_| None, || true);
     let (way, by) = f.lean(struck).expect("it flinches");
     assert!(way.distance(Vec3::NEG_X) < 1e-5 && by > 0.0, "{way} {by}");
 }
@@ -134,7 +141,7 @@ fn a_body_gets_lighter_only_when_the_screen_may_flash() {
         let (mut f, mut asked, mut lightest, mut heard) = (Feel::default(), 0, 0.0_f32, 0);
         f.take(hits, &data, Vec3::ZERO);
         for _ in 0..60 {
-            heard += f.step(DT, &data, false, || { asked += 1; may }).len();
+            heard += f.step(DT, &data, false, |_| None, || { asked += 1; may }).len();
             lightest = lightest.max(f.lighter(one)).max(f.lighter(other));
         }
         assert_eq!(f.lighter(one), 0.0, "and it is over");
@@ -160,7 +167,7 @@ fn a_rain_of_blows_goes_on_being_seen() {
         if i % 11 == 0 {
             f.take(vec![given(struck, 0.1), Hit { share: 0.5, ..Hit::new(What::Taken, Vec3::ZERO) }], &data, Vec3::ZERO);
         }
-        f.step(DT, &data, false, || { lightened += 1; true });
+        f.step(DT, &data, false, |_| None, || { lightened += 1; true });
     }
     assert!(lightened >= 50, "{lightened} of 55 blows");
 }
@@ -174,14 +181,14 @@ fn a_mark_points_to_where_it_came_from() {
     let mut f = Feel::default();
     f.take(vec![Hit { from: Some(Vec3::new(3.0, 1.0, 0.0)), share: 0.1, ..Hit::new(What::Taken, Vec3::ZERO) }, Hit::new(What::DoorGave, Vec3::new(0.0, 0.0, 9.0)), given(hecs::Entity::DANGLING, 0.1)], &data, Vec3::ZERO);
     for _ in 0..12 {
-        f.step(DT, &data, false, || true);
+        f.step(DT, &data, false, |_| None, || true);
     }
     let marks = f.marks(Vec3::ZERO);
     let find = |w: What| *marks.iter().find(|m| m.what == w).unwrap_or_else(|| panic!("{w:?} has no mark: {marks:?}"));
     assert!(marks.len() == 2 && find(What::Taken).toward == Vec3::X && find(What::DoorGave).toward == Vec3::Z);
     let first = find(What::Taken).strength;
     for _ in 0..30 {
-        f.step(DT, &data, false, || true);
+        f.step(DT, &data, false, |_| None, || true);
     }
     let later = f.marks(Vec3::ZERO).iter().find(|m| m.what == What::Taken).unwrap().strength;
     assert!(first <= 1.0 && later < first, "{first} then {later}");
@@ -255,7 +262,7 @@ fn the_shipped_hits_name_what_there_is() {
         if let Some(key) = &e.says {
             assert!(words.pointer(&format!("/{}", key.replace('.', "/"))).is_some_and(|w| w.is_string()), "{:?}: no words {key}", e.what);
         }
-        for id in e.heard.iter().chain(&e.heard_with) {
+        for id in e.heard.iter().chain(&e.heard_with).chain(data.heard_on.values()) {
             let path = path_of(id);
             assert!(!path.is_empty() && root.join("assets").join(path).exists(), "{:?}: {id} plays {path:?}, which is not there", e.what);
         }

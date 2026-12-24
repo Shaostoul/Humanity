@@ -427,6 +427,9 @@ pub struct Attack {
     pub stage: Stage,
     /// Seconds this step can still last.
     pub left_s: f32,
+    /// How long they have been out, seconds: what a machine runs on is empty after a while (`Sheet::charge`).
+    #[serde(default)]
+    pub out_s: f32,
     /// How many come, settled when the warning starts.
     pub count: u32,
     /// The species they are, when it is one made from parts. A server leaves it out of a word that only says
@@ -652,6 +655,11 @@ impl Attack {
     /// How many of them are still about.
     pub fn here(&self) -> usize {
         self.bodies.iter().filter(|b| b.is == BodyIs::Here).count()
+    }
+
+    /// How much is left in what they run on: 1 is all of it, and that is what everything that is no machine always has.
+    pub fn charge(&self) -> f32 {
+        self.kind.as_ref().map_or(1.0, |s| s.charge(self.out_s))
     }
 
     /// What its species changes, as a number to multiply by; 1 for a kind of data/creatures.csv.
@@ -1029,6 +1037,9 @@ impl AttackSystem {
         }
         let mut skip = ask == Some(Ask::Next);
         now.left_s -= r.dt;
+        if now.stage != Stage::Warning {
+            now.out_s += r.dt;
+        }
         let mut up = skip || now.left_s <= 0.0;
 
         if now.stage == Stage::Warning {
@@ -1098,7 +1109,9 @@ impl AttackSystem {
         let stood_at = now.stage;
         // Some kinds have had enough before the last of them is down, and any that was driven off often enough.
         let driven_off = scares.is_some_and(|s| now.scares.driven >= s.enough);
-        if now.stage != Stage::Retreat && now.here() > 0 && (driven_off || lost_its_leader(&now) || !now.drill && gives_up(&now)) {
+        // And a machine goes while it still can: what it runs on is all but empty.
+        let left = now.charge();
+        if now.stage != Stage::Retreat && now.here() > 0 && (driven_off || left <= 0.0 || lost_its_leader(&now) || !now.drill && gives_up(&now)) {
             turn(&mut now, Stage::Retreat, row.retreat_s);
             (skip, up) = (false, false);
         }
@@ -1270,6 +1283,9 @@ impl AttackSystem {
             };
             if let Some(e) = b.entity {
                 let _ = world.insert_one(e, errand);
+                if let (Some(s), Ok(mut f)) = (now.kind.as_ref().filter(|s| s.runs_s.is_some()), world.get::<&mut ai::Fights>(e)) {
+                    f.speed_mps = s.speed_mps * tired(left);
+                }
             }
         }
         a.now = Some(now);
@@ -1329,6 +1345,7 @@ impl AttackSystem {
             drill,
             stage: Stage::Warning,
             left_s: warning_s,
+            out_s: 0.0,
             count,
             door: way.strength,
             braced: 0.0,
@@ -1413,11 +1430,19 @@ fn one_of(def: &CreatureDef) -> f32 {
 /// Would `count` of this species, left alone, have the door down and what they came for by the share `by` of the time they
 /// have? A kind that would not is only a noise at the door, so it does not come: a claw does little to steel, and
 /// one that cannot be out of its own air for long has no time to build a nest.
+/// What it runs on has to last until it is at the goods, too.
 fn gets_in(row: &Row, way: &Way, s: &Sheet, count: u32, by: f32) -> bool {
     let walk_s = |from: (f32, f32), to: (f32, f32)| Vec2::from(from).distance(Vec2::from(to)) * ROUND_THINGS / s.speed_mps.max(0.01);
     let late_s = (walk_s(way.from, way.outside) - row.approach_s).max(0.0);
-    let door = count as f32 * s.strikes.door_per_s() * (row.breach_s * s.patience * by - late_s);
-    door >= way.strength && walk_s(way.outside, way.inside) + walk_s(way.inside, way.goal) + row.take_s * s.takes <= row.inside_s * s.patience * by
+    let per_s = count as f32 * s.strikes.door_per_s();
+    let within_s = walk_s(way.outside, way.inside) + walk_s(way.inside, way.goal) + row.take_s * s.takes;
+    let runs = s.runs_s.is_none_or(|runs_s| walk_s(way.from, way.outside) + way.strength / per_s.max(1e-3) + within_s <= runs_s * by);
+    runs && per_s * (row.breach_s * s.patience * by - late_s) >= way.strength && within_s <= row.inside_s * s.patience * by
+}
+
+/// The share of its speed one still has with so much of its charge left: the last quarter of it slows it down, to a half.
+fn tired(charge: f32) -> f32 {
+    (0.5 + 2.0 * charge).min(1.0)
 }
 
 /// How much longer the way is than a straight line, round what stands in it.

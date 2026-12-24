@@ -1,0 +1,23 @@
+// WHAT A MACHINE RUNS ON (one of a species' parts; what each line means is in origin.ron). Every one has four cells on its back
+// that glow while there is something in them. They go dark one after another, the last first.
+(
+    slot: "power",
+    families: ["machine_like"],
+    parts: [
+        (
+            id: "full_cells",
+            name: "full cells",
+            says: "It came with its four cells full. They last nine minutes, and the last quarter of that it is slow.",
+            weight: 15,
+            runs_s: 540.0,
+            answers: [(kind: End, says: "Keep the door shut and wait. Each quarter of its nine minutes a cell on its back goes dark, and with the last it goes home.")],
+        ),
+        (
+            id: "worn_cells",
+            name: "worn cells",
+            says: "Its cells are old and hold little. They last five minutes, and the last quarter of that it is slow.",
+            runs_s: 300.0,
+            answers: [(kind: End, says: "Keep the door shut and wait. It has five minutes in it, and goes home when the last cell on its back goes dark.")],
+        ),
+    ],
+)

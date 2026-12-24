@@ -638,6 +638,12 @@
             category: "Defense",
             stats: [(kind: "use", value: "jerrycans of water put down here draw off attackers that came for water", status: "ok")],
         ),
+        "battery_mark": (
+            shape: "box", size: (1.10, 0.012, 0.90), color: (0.16, 0.60, 0.42),
+            label: "Mark for batteries, for attackers",
+            category: "Defense",
+            stats: [(kind: "use", value: "batteries put down here draw off machines that came for power", status: "ok")],
+        ),
         "horn_switch": (
             shape: "box", size: (0.10, 0.28, 0.20), color: (0.72, 0.58, 0.20),
             label: "The horn's switch",

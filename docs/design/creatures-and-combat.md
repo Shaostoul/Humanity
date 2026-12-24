@@ -431,6 +431,19 @@ in the cabinet, whether the cable is out, and what it is doing to which door or 
 section burn by `Controls::lamp` (one smooth line per lamp, so nothing it does can flash), and the scares it runs are the ones a person switches on. The three jobs
 are rows of `jobs.ron` (`Unplug`, `Restart`, `Plug`). What the cabinet looks like while it goes on is `src/engine/attack_controls.rs`.
 
+### 2.16 Machines (2026-12-23, [alien-invasions.md](alien-invasions.md) rung 8b)
+
+A family is a file in `data/species/families/` that names its lists of parts. A list says at its top which families its parts are for (`families:`), so two
+families can have a list each for one slot, or share one (`moves`).
+
+- **It runs down.** A part with `runs_s` says for how many seconds it lasts. `Attack.out_s` counts them from the end of the warning, `Attack::charge` is what is
+  left, `tired` slows it in the last quarter, and at none they turn for home. `gets_in` leaves out a kind that would be empty before it is at the goods. On a server the count is not sent:
+  every game counts for itself.
+- **It is hard.** A body plan with `made: true` has `blocks`: each a box or a drum, fixed to one bone, its edges cut off and drawn in the look its own look names as
+  `edge`. `grown/made.rs` makes them. A part of the species adds blocks to a plan or takes them away (`when`, `without`).
+- **What is heard and seen of a blow** on it is by family: `heard_on` in `data/combat/hit_feel.ron`, `hit_on` in `data/effects_when.ron`. Crew who play one in
+  a drill are flesh, and are heard and seen as that.
+
 ## 3. Data and modding
 
 `creatures.csv`, `wild_spawns.ron`, `equipment.csv` and `abilities.csv` all load through

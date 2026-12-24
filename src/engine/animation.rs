@@ -1136,7 +1136,7 @@ fn colour_key(c: [f32; 3]) -> [u8; 3] {
 }
 
 /// A plain character material of this colour and roughness: made once each, keyed by its value.
-pub(crate) fn tinted_material(materials: &mut HashMap<[u8; 4], usize>, renderer: &mut crate::renderer::Renderer, c: [f32; 3], roughness: f32) -> usize {
+fn tinted_material(materials: &mut HashMap<[u8; 4], usize>, renderer: &mut crate::renderer::Renderer, c: [f32; 3], roughness: f32) -> usize {
     let q = colour_key(c);
     let key = [q[0], q[1], q[2], (roughness.clamp(0.0, 1.0) * 63.0).round() as u8];
     *materials.entry(key).or_insert_with(|| renderer.add_material_full([c[0], c[1], c[2], 1.0], 0.0, roughness, crate::renderer::materials::MATERIAL_TYPE_CHARACTER, 0.0))

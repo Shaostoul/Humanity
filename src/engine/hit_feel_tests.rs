@@ -61,7 +61,7 @@ fn blows_never_flash_more_than_three_times_a_second() {
         if i % 11 == 0 {
             feel.take(vec![Hit { from: Some(Vec3::ZERO), share: 0.1, struck: Some(all[(i / 11) % 4]), ..Hit::new(What::Given, Vec3::NEG_Z) }], &data, Vec3::ZERO);
         }
-        feel.step(1.0 / 60.0, &data, false, || guard.ask(i as f64 / 60.0));
+        feel.step(1.0 / 60.0, &data, false, |_| None, || guard.ask(i as f64 / 60.0));
         for (body, was) in all.iter().zip(&mut was) {
             let now = feel.lighter(*body);
             if now > *was {

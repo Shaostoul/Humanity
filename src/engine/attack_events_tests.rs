@@ -272,7 +272,7 @@ impl Server {
     /// Start a real one of `count`, whose warning is all but over.
     fn attacked_by(&mut self, count: u32) {
         self.step();
-        self.ship.with(|a| a.ask = Some(Ask::Start));
+        self.ship.with(|a| (a.ask, a.only) = (Some(Ask::Start), Some("yard_crate".into())));
         self.step();
         self.ship.with(|a| {
             let now = a.now.as_mut().expect("the warning");
@@ -511,7 +511,8 @@ fn an_attack_on_a_server_goes_as_one_in_your_own_world() {
     ship.unwatched();
     let here = [Here { key: "ada".into(), who: 11, eye: point((20.0, 40.0)) + Vec3::Y * humanity_ship::wall_collision::EYE_HEIGHT_M, away: false }];
     ship.step(&here, DT);
-    ship.with(|a| a.ask = Some(Ask::Start));
+    // The same row of the schedule: each has its own times.
+    ship.with(|a| (a.ask, a.only) = (Some(Ask::Start), Some("yard_crate".into())));
     ship.step(&here, DT);
     ship.with(of_four);
 

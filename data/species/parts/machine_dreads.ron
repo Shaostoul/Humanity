@@ -1,0 +1,25 @@
+// WHAT A MACHINE CANNOT STAND (one of a species' parts; what each line means is in origin.ron). That nothing we have means
+// anything to it is in dreads.ron, for both families.
+(
+    slot: "dreads",
+    learnt: Driven,
+    families: ["machine_like"],
+    parts: [
+        (
+            id: "drowned_out",
+            name: "loud noise",
+            says: "It finds its way by listening, and in a loud noise it is lost.",
+            needs: ["hears"],
+            weight: 20,
+            dreads: "horn",
+            answers: [(kind: Place, says: "The horn over the goods door drives it off. After three times it has had enough.")],
+        ),
+        (
+            id: "wet_joints",
+            name: "water in its joints",
+            says: "Its joints are not sealed. It keeps away from water.",
+            dreads: "water",
+            answers: [(kind: Place, says: "The water spray over the goods door drives it off. After three times it has had enough.")],
+        ),
+    ],
+)

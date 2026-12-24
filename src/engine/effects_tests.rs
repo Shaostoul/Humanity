@@ -56,9 +56,14 @@ fn the_shipped_file_starts_what_there_is() {
     for (what, s) in &when.hit {
         assert!(player.get(&s.effect).is_some(), "hit, {what:?}: there is no data/{DIR}/{}.ron", s.effect);
     }
+    assert!(!when.hit_on.is_empty());
+    for (family, s) in &when.hit_on {
+        assert!(player.get(&s.effect).is_some(), "hit_on, {family:?}: there is no data/{DIR}/{}.ron", s.effect);
+        assert!(data.join(format!("species/families/{family}.ron")).is_file(), "hit_on: there is no family {family:?}");
+    }
     let say = |t: &str| When::parse(t).unwrap_err();
     let far = "(effect: \"b\", from: (0.0, 900.0, 0.0))";
-    let file = |seen_m: &str, burning: &str, hit: &str| format!("(seen_m: {seen_m}, burning: {{{burning}}}, building: {{}}, running: {{}}, working: {{}}, moving: {{}}, open: {{}}, firing: {{}}, hit: {{{hit}}}, once: {{}})");
+    let file = |seen_m: &str, burning: &str, hit: &str| format!("(seen_m: {seen_m}, burning: {{{burning}}}, building: {{}}, running: {{}}, working: {{}}, moving: {{}}, open: {{}}, firing: {{}}, hit: {{{hit}}}, hit_on: {{}}, once: {{}})");
     assert!(say(&file("0.0", "", "")).contains("seen_m"));
     assert!(say(&file("9.0", &format!("\"a\": {far}"), "")).contains("100 metres"));
     assert!(say(&file("9.0", "", &format!("died: {far}"))).contains("100 metres"));

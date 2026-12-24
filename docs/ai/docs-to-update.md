@@ -176,6 +176,15 @@ less movement the website stands still from the first visit, until Reduce Motion
 browser set to larger text keeps its own size while nobody chose one. Updated in the commit: BUGS.md, FEATURES.md. To check:
 nothing else says how either behaves.
 
+### 2026-12-23, machines that walk (alien-invasions.md section 10, rung 8b)
+
+What a person sees: some attacks on the mall's yard are by machines, each a hull on four beams, in plate, an open frame or tiles, that hums. Four cells on
+its back glow and go dark one after another; the attack's card says how many still do. In the last quarter it is slow, and with the last one dark it goes home.
+There is a third mark on the yard's floor, for batteries: put one down for each of them, and if that is what they came for, each takes one and goes. The one with a mast
+on its back leads the others in some kinds. Steel rings when it is struck, and throws sparks. Updated in the commit: alien-invasions.md,
+creatures-and-combat.md (new 2.16), FEATURES.md. Left: docs/user/ (how to add a part in Notepad: `families:` at the top of a list, `runs_s`), data/help/.
+Chinese: `attack.cells`, `attack.gift.power`, `attack.gift_none_why` (changed), `attack.sign.yard_machines`, `attack.job.put_power*`.
+
 ### 2026-12-23, an attack in the controls, with nobody in it (alien-invasions.md section 10, rung 8a)
 
 What a person sees: the doors of the provisions market open and shut by themselves, its lamps go down and come up slowly, and the horn sounds. A card says that

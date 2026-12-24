@@ -43,6 +43,13 @@ const SOUNDS = {
     { kind: 'noise', at: 0, low: 400, high: 2400, rise: 0.001, fade: 0.022, loud: 1.1 },
     { kind: 'ring', at: 0, hz: [612, 1487, 2741], fade: 0.075, loud: 0.3 },
   ] },
+  // Anything on steel plate over a hollow hull: hardly any thump, and the plate ringing at pitches that do not belong together.
+  steel_hit: { seconds: 0.6, parts: [
+    { kind: 'thump', at: 0, from: 210, to: 120, fade: 0.04, loud: 0.45 },
+    { kind: 'noise', at: 0, low: 900, high: 5200, rise: 0.0006, fade: 0.010, loud: 0.9 },
+    { kind: 'ring', at: 0, hz: [327, 871, 1693, 2790], fade: 0.10, loud: 0.8 },
+    { kind: 'noise', at: 0.03, low: 200, high: 700, rise: 0.004, fade: 0.05, loud: 0.25 },
+  ] },
   // A swing that meets nothing.
   sword_swing: { seconds: 0.36, parts: [
     { kind: 'sweep', at: 0, from: 420, peak: 1700, to: 520, width: 0.55, lasts: 0.30, loud: 1.0 },
@@ -117,6 +124,8 @@ const THROATS = {
   growl: { hz: 135, throat: 0.2, bends: 0.1, sharp: 0.22, voice: 1, breath: 0.1, click: 0, rough: 0.35 },
   hiss: { hz: 38, throat: 0.085, bends: 0.95, sharp: 0.3, voice: 0, breath: 1, click: 0, rough: 0.45 },
   click: { hz: 26, throat: 0.055, bends: 0.6, sharp: 0.05, voice: 0, breath: 0, click: 1, rough: 0.3 },
+  // Not a throat but a motor in a steel case: every turn is like the last, and the case rings long at pitches of its own.
+  hum: { hz: 98, throat: 0.31, bends: 0.0, sharp: 0.09, voice: 1, breath: 0.03, click: 0, rough: 0.05 },
 };
 const SOUND_MPS = 350;
 for (const throat of Object.keys(THROATS)) {

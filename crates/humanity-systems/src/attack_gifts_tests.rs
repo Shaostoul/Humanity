@@ -152,6 +152,7 @@ fn what_will_do_is_what_is_meant() {
     assert!(does("food", "bread_0") && does("food", "ration_basic_0") && does("food", "fruit_apple_0"));
     assert!(!does("food", "water_bottle_0") && !does("food", "ors_solution_0") && !does("food", "water_jerrycan_0"));
     assert!(does("water", "water_jerrycan_0") && !does("water", "water_jerrycan_empty_0") && !does("water", "bread_0"));
+    assert!(does("power", "battery_pack_0") && does("power", "battery_large_0") && !does("power", "battery_bank_0") && !does("power", "lantern_battery_0") && !does("power", "bread_0"));
     let parts = Parts::load(&root()).unwrap();
     let wanted: Vec<&str> = parts.list("wants").iter().filter_map(|p| p.wants.as_deref()).collect();
     assert!(wanted.len() >= 2 && wanted.iter().all(|w| all.get(w).is_some()) && all.gifts.iter().all(|g| wanted.contains(&g.id.as_str())), "{wanted:?}");

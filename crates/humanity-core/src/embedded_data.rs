@@ -415,9 +415,20 @@ pub const ATTACK_GIFTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT
 /// The parts a species is made from (rung 6a, 2026-12-23).
 pub const SPECIES_RULES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/rules.ron"));
 pub const SPECIES_ANIMAL_LIKE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/families/animal_like.ron"));
+pub const SPECIES_MACHINE_LIKE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/families/machine_like.ron"));
 pub const SPECIES_PART_BODY_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/body.ron"));
 pub const SPECIES_PART_BREATHES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/breathes.ron"));
 pub const SPECIES_PART_DREADS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/dreads.ron"));
+pub const SPECIES_PART_MACHINE_BODY_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/machine_body.ron"));
+pub const SPECIES_PART_MACHINE_DREADS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/machine_dreads.ron"));
+pub const SPECIES_PART_MACHINE_MIND_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/machine_mind.ron"));
+pub const SPECIES_PART_MACHINE_ORIGIN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/machine_origin.ron"));
+pub const SPECIES_PART_MACHINE_POWER_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/machine_power.ron"));
+pub const SPECIES_PART_MACHINE_SENSES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/machine_senses.ron"));
+pub const SPECIES_PART_MACHINE_SKIN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/machine_skin.ron"));
+pub const SPECIES_PART_MACHINE_VOICE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/machine_voice.ron"));
+pub const SPECIES_PART_MACHINE_WANTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/machine_wants.ron"));
+pub const SPECIES_PART_MACHINE_WEAPON_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/machine_weapon.ron"));
 pub const SPECIES_PART_MIND_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/mind.ron"));
 pub const SPECIES_PART_MOVES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/moves.ron"));
 pub const SPECIES_PART_ORIGIN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/parts/origin.ron"));
@@ -576,9 +587,20 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "attacks/gifts.ron" => Some(ATTACK_GIFTS_RON),
         "species/rules.ron" => Some(SPECIES_RULES_RON),
         "species/families/animal_like.ron" => Some(SPECIES_ANIMAL_LIKE_RON),
+        "species/families/machine_like.ron" => Some(SPECIES_MACHINE_LIKE_RON),
         "species/parts/body.ron" => Some(SPECIES_PART_BODY_RON),
         "species/parts/breathes.ron" => Some(SPECIES_PART_BREATHES_RON),
         "species/parts/dreads.ron" => Some(SPECIES_PART_DREADS_RON),
+        "species/parts/machine_body.ron" => Some(SPECIES_PART_MACHINE_BODY_RON),
+        "species/parts/machine_dreads.ron" => Some(SPECIES_PART_MACHINE_DREADS_RON),
+        "species/parts/machine_mind.ron" => Some(SPECIES_PART_MACHINE_MIND_RON),
+        "species/parts/machine_origin.ron" => Some(SPECIES_PART_MACHINE_ORIGIN_RON),
+        "species/parts/machine_power.ron" => Some(SPECIES_PART_MACHINE_POWER_RON),
+        "species/parts/machine_senses.ron" => Some(SPECIES_PART_MACHINE_SENSES_RON),
+        "species/parts/machine_skin.ron" => Some(SPECIES_PART_MACHINE_SKIN_RON),
+        "species/parts/machine_voice.ron" => Some(SPECIES_PART_MACHINE_VOICE_RON),
+        "species/parts/machine_wants.ron" => Some(SPECIES_PART_MACHINE_WANTS_RON),
+        "species/parts/machine_weapon.ron" => Some(SPECIES_PART_MACHINE_WEAPON_RON),
         "species/parts/mind.ron" => Some(SPECIES_PART_MIND_RON),
         "species/parts/moves.ron" => Some(SPECIES_PART_MOVES_RON),
         "species/parts/origin.ron" => Some(SPECIES_PART_ORIGIN_RON),
@@ -1482,9 +1504,20 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "attacks/gifts.ron",
     "species/rules.ron",
     "species/families/animal_like.ron",
+    "species/families/machine_like.ron",
     "species/parts/body.ron",
     "species/parts/breathes.ron",
     "species/parts/dreads.ron",
+    "species/parts/machine_body.ron",
+    "species/parts/machine_dreads.ron",
+    "species/parts/machine_mind.ron",
+    "species/parts/machine_origin.ron",
+    "species/parts/machine_power.ron",
+    "species/parts/machine_senses.ron",
+    "species/parts/machine_skin.ron",
+    "species/parts/machine_voice.ron",
+    "species/parts/machine_wants.ron",
+    "species/parts/machine_weapon.ron",
     "species/parts/mind.ron",
     "species/parts/moves.ron",
     "species/parts/origin.ron",

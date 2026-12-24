@@ -2,6 +2,7 @@
 // data/attacks/scares.ron.
 (
     slot: "dreads",
+    families: ["animal_like"],
     learnt: Driven,
     parts: [
         (
@@ -32,6 +33,7 @@
         ),
         (
             id: "nothing_here",
+            families: ["animal_like", "machine_like"],
             name: "nothing we have",
             says: "No noise, light or water that we have means anything to it.",
             weight: 8,

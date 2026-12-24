@@ -2,6 +2,7 @@
 // of legs, which is the one kind of body modelled first (rung 6b).
 (
     slot: "body",
+    families: ["animal_like"],
     parts: [
         (
             id: "four_legs",

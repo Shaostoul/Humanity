@@ -14892,6 +14892,7 @@
       "space_dust": "Space dust",
       "sparks": "Sparks",
       "spell": "Spell",
+      "steel_struck": "Blow on a machine",
       "summoning": "Summoning",
       "tailpipe": "Tailpipe",
       "teleport": "Teleport",
@@ -16504,6 +16505,7 @@
     "card_retreat": "{{who}} x {{n}}, leaving.",
     "card_taken": "You have taken {{percent}}% of what you can before you have to rest.",
     "card_warning": "{{sign}} They will be out in about {{time}}.",
+    "cells": "Still glowing on their backs: {{n}} of the 4 cells they run on. When the last goes dark, they go home.",
     "cleaned": "The nests are out of {{place}}. Its lamps are lit and its tills are open again.",
     "closed_lost": "Closed: the attackers have {{place}}.",
     "closed_nests": "Closed until the last nest is out of {{place}}.",
@@ -16548,6 +16550,7 @@
     "drill_treated": "You have treated {{who}}, as practice.",
     "gift": {
       "food": "Food",
+      "power": "Batteries",
       "water": "Water"
     },
     "gift_back": "Nobody took these, so they are back in your pack: {{what}}.",
@@ -16555,7 +16558,7 @@
     "gift_free": "There are marks on the yard's floor for {{names}}. Put one down for each of them before they come, and if it is what they came for, each takes one and goes home.",
     "gift_mark": "Mark for: {{name}}",
     "gift_none": "You carry nothing for this mark",
-    "gift_none_why": "Any food will do on the mark for food, and a full 20 litre jerrycan on the mark for water.",
+    "gift_none_why": "Any food will do on the mark for food, a full 20 litre jerrycan on the mark for water, and any battery you can carry in your pack on the mark for batteries.",
     "gift_nothing": "What was put out is not what they came for.",
     "gift_out": "Put out for them: {{n}}.",
     "gift_times": "{{name}}: {{n}}",
@@ -16645,6 +16648,9 @@
       "put_food": "Put down for them: {{item}}",
       "put_food_did": "food put out for them: {{n}}",
       "put_food_why": "One that came because it is hungry takes one and goes home. Be back inside before they come.",
+      "put_power": "Put down for them: {{item}}",
+      "put_power_did": "batteries put out for them: {{n}}",
+      "put_power_why": "A machine that came because its cells are running out takes one and goes home. Be back inside before they come.",
       "put_water": "Put down for them: {{item}}",
       "put_water_did": "jerrycans of water put out for them: {{n}}",
       "put_water_why": "One that came because it is thirsty takes one and goes home. Be back inside before they come.",
@@ -16712,7 +16718,8 @@
     "seconds": "{{n}} s",
     "sign": {
       "market_controls": "Doors in the provisions market open with nobody near them. Somebody plugged in a memory out of a crate of salvage, to see what was on it.",
-      "yard_crate": "Something is moving inside a crate in the mall's yard."
+      "yard_crate": "Something is moving inside a crate in the mall's yard.",
+      "yard_machines": "Something in the mall's yard is humming, and the ground under it shakes in even steps."
     },
     "thanks": "The ship thanks you: {{did}}. You are paid {{credits}} CR.",
     "title": "Attack: {{place}}",
@@ -20870,6 +20877,7 @@
       "menu_close": "Menu closes",
       "notification": "Notification alert",
       "error": "Something went wrong",
+      "steel_hit": "A blow on a machine",
       "success": "Success chime",
       "chat_message": "Chat message",
       "inventory_pickup": "Item picked up",
@@ -20910,7 +20918,12 @@
       "hiss_finds": "A hiss: it has found somebody",
       "hiss_hurt": "A hiss: it is hurt",
       "hiss_leaves": "A hiss: it goes home",
-      "hiss_strikes": "A hiss: it is about to strike"
+      "hiss_strikes": "A hiss: it is about to strike",
+      "hum_dies": "A hum: it stops",
+      "hum_finds": "A hum: it has found somebody",
+      "hum_hurt": "A hum: it is hurt",
+      "hum_leaves": "A hum: it goes home",
+      "hum_strikes": "A hum: it is about to strike"
     }
   },
   "music": {

@@ -106,7 +106,9 @@ fn no_two_skins_look_alike() {
         assert_eq!(count(&b.model, "plate") > 0, s.id == "horn_plate", "{}", s.id);
         assert_eq!(pictures.plate.is_some(), s.id == "horn_plate", "{}", s.id);
         assert_eq!(shapes::TUFTS.iter().any(|t| count(&b.model, t.0) > 0), s.id == "fur", "{}", s.id);
-        let p = &pictures.skin;
+        // A machine is told by its plating.
+        let p = pictures.shell.as_ref().unwrap_or(&pictures.skin);
+        assert_eq!(pictures.shell.is_some(), s.shell.is_some(), "{}", s.id);
         let n = p.surface.len() as f32 / 4.0;
         let mean = |c: usize, of: &[u8]| of.chunks_exact(4).map(|t| f32::from(t[c]) / 255.0).sum::<f32>() / n;
         let relief = p.surface.chunks_exact(4).map(|t| (f32::from(t[0]) - 128.0).hypot(f32::from(t[1]) - 128.0) / 127.0).sum::<f32>() / n;
@@ -125,7 +127,8 @@ fn no_two_skins_look_alike() {
 /// RED 2026-12-23, twice: with a plate 21 cm off the skin, and with the plates inside out.
 #[test]
 fn plates_lie_on_the_body() {
-    for plan in shipped() {
+    // A machine has none: what is hard of it is its own (made.rs).
+    for plan in shipped().into_iter().filter(|p| !p.made) {
         let mut b = body(&plan.id, 1.6);
         dress(&mut b, &skin("horn_plate"), 3, 64, 1);
         let plates = part(&b, "plate");

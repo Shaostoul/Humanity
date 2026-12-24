@@ -1,0 +1,38 @@
+// WHAT COVERS A MACHINE (one of a species' parts; what each line means is in origin.ron). How each looks is in
+// data/species/skins/.
+(
+    slot: "skin",
+    learnt: Struck,
+    families: ["machine_like"],
+    parts: [
+        (
+            id: "steel_plate",
+            name: "steel plate",
+            nick: "steel",
+            gives: ["heavy"],
+            health: 1.1,
+            stops: {"kinetic": 0.3, "blades": 0.7, "archery": 0.6, "polearms": 0.1, "unarmed": 0.6, "impact_weapons": 0.1, "thermal": 0.3},
+            answers: [(kind: Fight, says: "Blades and fists do nothing to its plates. Put a point into a joint, or use a heavy hammer.")],
+            loot: "steel_scrap_g:100:800:3000|copper_wire_g:60:20:120",
+        ),
+        (
+            id: "open_frame",
+            name: "an open frame",
+            nick: "bare-ribbed",
+            speed: 1.1,
+            health: 0.75,
+            stops: {"blades": 0.2, "archery": 0.3, "unarmed": 0.4, "impact_weapons": -0.35, "polearms": -0.2},
+            answers: [(kind: Fight, says: "Everything that makes it go is open to see. Break it with anything heavy.")],
+            loot: "aluminum_scrap_g:100:400:1500|copper_wire_g:80:40:200|servo_motor_0:15:1:1",
+        ),
+        (
+            id: "fired_tiles",
+            name: "fired tiles",
+            nick: "tiled",
+            speed: 0.9,
+            stops: {"kinetic": 0.2, "blades": 0.6, "archery": 0.45, "polearms": 0.3, "unarmed": 0.5, "impact_weapons": -0.5, "thermal": 0.8, "energy": 0.5},
+            answers: [(kind: Fight, says: "Its tiles stop heat and edges, and shatter under a hammer.")],
+            loot: "ceramic_scrap_g:100:500:2500|copper_wire_g:60:20:120",
+        ),
+    ],
+)

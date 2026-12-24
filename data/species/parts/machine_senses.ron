@@ -1,0 +1,24 @@
+// WHAT A MACHINE NOTICES YOU BY (one of a species' parts; what each line means is in origin.ron).
+(
+    slot: "senses",
+    learnt: Turned,
+    families: ["machine_like"],
+    parts: [
+        (
+            id: "lamps",
+            name: "a lens between two lamps",
+            says: "It sees what is straight in front of its lamps, and nothing beside them or through a wall.",
+            weight: 15,
+            senses: (wide_deg: 75.0),
+            answers: [(kind: Hide, says: "Keep out of the way its lamps point. It sees nothing beside them.")],
+        ),
+        (
+            id: "microphones",
+            name: "microphones",
+            says: "It listens, whichever way it is pointing, and turns to whatever it hears.",
+            gives: ["hears"],
+            senses: (by_ear: true, still: 0.1, walking: 1.0, running: 2.5),
+            answers: [(kind: Hide, says: "Stand still, or creep. Running, you are heard from far off.")],
+        ),
+    ],
+)

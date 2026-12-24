@@ -19,6 +19,25 @@ pub struct SkinPlan {
     pub plates: Option<Plates>,
     #[serde(default)]
     pub fur: Option<Fur>,
+    /// What is on the plating of a machine (its blocks `of: "shell"`). The rest here is then its frame.
+    #[serde(default)]
+    pub shell: Option<Shell>,
+}
+
+/// Paint on steel, or tiles. Lengths are in body sizes, shares from 0 to 1.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Shell {
+    /// How light it is against its species' colour, and how rough where it is clean.
+    pub light: f32,
+    pub rough: f32,
+    /// How wide each of its tiles is; 0 where there are none.
+    #[serde(default)]
+    pub tiles: f32,
+    /// The share of it the paint has come off, how much of it is grimy, and how scratched it is.
+    pub chips: f32,
+    pub grime: f32,
+    pub scratches: f32,
 }
 
 /// One pattern. Lengths are in body sizes; `dark` is how much of the light it takes, `vary` how much its pieces differ.
@@ -94,7 +113,10 @@ impl SkinPlan {
         if self.fur.as_ref().is_some_and(|f| f.apart < 0.05 || f.long.1 <= 0.0) {
             return Some("its tufts of fur stand closer than 0.05, or have no length".into());
         }
-        let shares = [self.rough.0, self.rough.1, self.feet].into_iter().chain(self.fur.iter().map(|f| f.rough)).chain(self.plates.iter().map(|p| p.rough));
+        if let Some(s) = self.shell.as_ref().filter(|s| s.tiles != 0.0 && s.tiles < 0.02 || !(0.0..=0.5).contains(&s.chips)) {
+            return Some(format!("tiles of less than 0.02 of a body's size, or more than half its paint gone: {s:?}"));
+        }
+        let shares = [self.rough.0, self.rough.1, self.feet].into_iter().chain(self.shell.iter().map(|s| s.rough)).chain(self.fur.iter().map(|f| f.rough)).chain(self.plates.iter().map(|p| p.rough));
         if let Some(r) = shares.into_iter().find(|r| !(0.0..=1.0).contains(r)) {
             return Some(format!("`rough` and `feet` are from 0 to 1, not {r}"));
         }

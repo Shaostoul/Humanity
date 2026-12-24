@@ -2,6 +2,7 @@
 // says it is after.
 (
     slot: "wants",
+    families: ["animal_like"],
     learnt: Taking,
     parts: [
         (

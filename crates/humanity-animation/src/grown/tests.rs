@@ -23,6 +23,7 @@ pub(super) fn legs_of(plan: &BodyPlan) -> (f32, f32, f32) {
         "four_legs" => (1.0, 0.85, 0.3),
         "six_low_legs" => (0.8, 0.45, 0.4),
         "many_legs" => (0.6, 0.5, 0.4),
+        "trestle" => (1.05, 0.78, 0.45),
         other => panic!("how long are the legs of {other}?"),
     }
 }
@@ -44,7 +45,8 @@ pub(super) fn bare(plan: &BodyPlan, ask: &Ask) -> Grown {
 fn some(codes: u64) -> Vec<(BodyPlan, Ask)> {
     let mut all = Vec::new();
     for plan in shipped() {
-        for (weapon, kg) in [("bite", 12.0), ("claws", 60.0), ("ram", 200.0)] {
+        let of = if plan.made { [("ram_plate", 40.0), ("cutting_wheel", 90.0), ("ram_plate", 160.0)] } else { [("bite", 12.0), ("claws", 60.0), ("ram", 200.0)] };
+        for (weapon, kg) in of {
             all.extend((0..codes).map(|c| (plan.clone(), ask(&plan, kg, weapon, c * 7919))));
         }
     }
@@ -67,7 +69,8 @@ fn volume(p: &SkinnedPrimitiveData) -> f32 {
 /// RED 2026-12-23: with a third too much let pass, 1.282 of its weight.
 #[test]
 fn a_grown_body_weighs_what_it_should() {
-    for (plan, a) in some(2) {
+    // A machine is as thick as it was drawn.
+    for (plan, a) in some(2).into_iter().filter(|(plan, _)| !plan.made) {
         let g = grow(&plan, &a);
         let share = volume(part(&g, "skin")) / a.size_m.powi(3);
         assert!((0.94..1.06).contains(&share), "{share:.3} of its weight: {a:?}");
@@ -89,7 +92,9 @@ fn a_grown_body_has_no_holes() {
         }
         let open = edges.values().filter(|n| *n % 2 == 1).count();
         assert_eq!(open, 0, "{a:?}");
-        assert!((4_000..16_000).contains(&skin.vertices.len()), "{} points: {a:?}", skin.vertices.len());
+        // The frame inside a machine is thin.
+        let least = if plan.made { 1_500 } else { 4_000 };
+        assert!((least..16_000).contains(&skin.vertices.len()), "{} points: {a:?}", skin.vertices.len());
     }
 }
 
@@ -152,6 +157,53 @@ fn a_grown_body_moves_with_its_bones() {
     assert!(skin.vertices.iter().filter(|v| v.joints[0] == under[2]).all(|v| lifted(v).distance(at(v)) > 0.02), "the foot goes with its knee");
     let still = |v: &&SkinnedVertex| !v.joints.iter().zip(v.weights).any(|(j, w)| w > 0 && under.contains(j));
     assert!(skin.vertices.iter().filter(still).all(|v| lifted(v).distance(at(v)) < 1e-4), "nothing else does");
+}
+
+/// A MACHINE IS HARD. Each of its blocks is closed, faces outward and is fixed to one bone, so none of it bends; what a part of the
+/// species leaves out is gone and what comes with it is there; and one seen from afar has less than half its points.
+#[test]
+fn a_machine_is_hard() {
+    let plan = shipped().into_iter().find(|p| p.made).expect("one ships");
+    let with = |parts: &[&str], coarse: f32| {
+        let a = Ask { parts: parts.iter().map(|p| p.to_string()).collect(), ..ask(&plan, 90.0, "", 3) };
+        grow_with(&plan, &a, coarse, None)
+    };
+    let hard = |g: &Grown| -> Vec<SkinnedPrimitiveData> { g.model.primitives.iter().filter(|p| p.material != "skin").cloned().collect() };
+    let plated = with(&["steel_plate", "ram_plate", "leads"], 1.0);
+    // Its faces share no points, so what is one place is one place to a hundredth of a millimetre.
+    let place = |v: &SkinnedVertex| v.position.map(|x| (x * 1e5).round() as i32);
+    let mut edges: HashMap<_, i32> = HashMap::new();
+    let mut inside = 0.0;
+    for p in hard(&plated) {
+        assert!(p.vertices.iter().all(|v| v.weights == [65535, 0, 0, 0]), "some of its {} bends", p.material);
+        // A bolt's head has no underside.
+        for t in p.indices.chunks_exact(3).filter(|_| p.material != "steel") {
+            let c = [t[0], t[1], t[2]].map(|i| &p.vertices[i as usize]);
+            for (a, b) in [(c[0], c[1]), (c[1], c[2]), (c[2], c[0])] {
+                *edges.entry((place(a), place(b))).or_default() += 1;
+                *edges.entry((place(b), place(a))).or_default() -= 1;
+            }
+            let [a, b, d] = c.map(at);
+            let out = c.iter().map(|v| Vec3::from(v.normal)).sum::<Vec3>();
+            assert!((b - a).cross(d - a).dot(out) >= -1e-9, "a face of its {} looks inward", p.material);
+        }
+        inside += volume(&p);
+    }
+    assert!(edges.values().all(|n| *n == 0), "a block is open: {} edges", edges.values().filter(|n| **n != 0).count());
+    let share = inside / plated.size_m.powi(3);
+    assert!((0.1..0.6).contains(&share), "its hard parts are {share:.3} of its size");
+    let names = |g: &Grown| -> std::collections::BTreeSet<String> { g.model.primitives.iter().map(|p| p.material.clone()).collect() };
+    for cell in plan::CELLS {
+        assert!(names(&plated).contains(cell), "it has no {cell}");
+    }
+    let plating = |g: &Grown| part(g, "shell").vertices.len();
+    let (open, bare) = (with(&["open_frame", "ram_plate"], 1.0), with(&["steel_plate"], 1.0));
+    assert!(part(&plated, "bare").vertices.len() > part(&bare, "bare").vertices.len(), "its ram has an edge of its own");
+    assert!(volume(part(&open, "shell")) < 0.3 * volume(part(&bare, "shell")), "its plating is off: {} points", plating(&open));
+    let count = |g: &Grown| hard(g).iter().map(|p| p.vertices.len()).sum::<usize>();
+    let far = with(&["steel_plate", "ram_plate", "leads"], 2.0);
+    assert!(count(&far) * 2 < count(&plated), "{} points from afar, {} from near", count(&far), count(&plated));
+    assert!(count(&plated) < 24_000, "{} points", count(&plated));
 }
 
 /// NO TWO SPECIES ARE BUILT ALIKE, the same code is the same body everywhere, and a part of a species shows on it.

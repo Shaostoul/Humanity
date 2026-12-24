@@ -2,6 +2,7 @@
 // first-aid guides in the Library do not say what to do about one, and somebody would have to treat it.
 (
     slot: "weapon",
+    families: ["animal_like"],
     parts: [
         (
             id: "bite",

@@ -5,17 +5,19 @@
 //! high it stands and which parts it has, and its code draws the proportions the plan lets vary. The flesh is one smooth
 //! field (`field`), so there is no seam at a joint however many legs there are; the field becomes one mesh (`nets`), and
 //! each of its points moves with the bones whose flesh it lies on. Teeth, claws, horn and eyes are hard: each is fixed to one bone.
+//! So is all of a machine but the frame inside it (`made`).
 //!
 //! The result is what a file of a person's body gives (`SkinnedModelData`, `Skeleton`), so it is drawn the same way. It
 //! takes a moment to grow, so it is made beside the game and never in a frame.
 
 pub mod field;
+mod made;
 pub mod nets;
 pub mod plan;
 pub mod skin;
 pub mod steps;
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use glam::{Mat4, Quat, Vec2, Vec3};
 use humanity_core::skin_data::{SkinJointData, SkinnedModelData, SkinnedPrimitiveData};
@@ -67,7 +69,8 @@ pub struct Leg {
 /// A body ready to be drawn.
 #[derive(Debug, Clone)]
 pub struct Grown {
-    /// Its feet are on the floor at 0 and it looks along +z. Its parts are named `skin`, `tooth`, `claw`, `horn` and `eye`.
+    /// Its feet are on the floor at 0 and it looks along +z. Its parts are named `skin`, `tooth`, `claw`, `horn` and `eye`, and those
+    /// of a machine by what its blocks are `of`.
     pub model: SkinnedModelData,
     /// Its bones, none of them turned when it stands.
     pub skeleton: Skeleton,
@@ -286,6 +289,9 @@ impl<'a> Growing<'a> {
 
     /// The girth at which it weighs what a body of its size weighs: as much as water.
     fn girth(&self, ask: &Ask) -> f32 {
+        if self.plan.made {
+            return 1.0;
+        }
         let (mut lo, mut hi) = (0.5, 1.8);
         for _ in 0..9 {
             let g = (lo + hi) * 0.5;
@@ -391,7 +397,7 @@ impl<'a> Growing<'a> {
     /// It all together.
     fn grown(self, ask: &Ask, model: SkinnedModelData, girth: f32, flesh: Vec<Cone>, eyes: Vec<Vec3>) -> Grown {
         let trunk = self.plan.bones.len();
-        let head = self.plan.eyes.first().map_or(0, |e| self.bone(&e.on));
+        let head = self.bone(self.plan.eyes.first().map_or(&self.plan.head, |e| &e.on));
         let mut back = vec![head];
         while let Some(p) = self.parents[back[0]] {
             back.insert(0, p);
@@ -444,6 +450,8 @@ struct Parts {
     claw: Mesh,
     horn: Mesh,
     eye: Mesh,
+    /// A machine's, by what they are of.
+    blocks: BTreeMap<String, Mesh>,
 }
 
 impl Parts {
@@ -596,6 +604,7 @@ pub fn grow_with(plan: &BodyPlan, ask: &Ask, coarse: f32, girth: Option<f32>) ->
     for (at, r, bone) in &eyes {
         parts.eye.ball(*at, *r, *bone);
     }
+    g.blocks(&mut parts.blocks, coarse > 1.0);
     let skeleton = g.skeleton(&plan.id);
     let joints = (0..skeleton.joint_count())
         .map(|j| SkinJointData {
@@ -608,11 +617,13 @@ pub fn grow_with(plan: &BodyPlan, ask: &Ask, coarse: f32, girth: Option<f32>) ->
             outer: None,
         })
         .collect();
-    let Parts { skin, tooth, claw, horn, eye } = parts;
+    let Parts { skin, tooth, claw, horn, eye, blocks } = parts;
     let primitives = [(skin, "skin"), (tooth, "tooth"), (claw, "claw"), (horn, "horn"), (eye, "eye")]
         .into_iter()
+        .map(|(m, name)| (m, name.to_string()))
+        .chain(blocks.into_iter().map(|(name, m)| (m, name)))
         .filter(|(m, _)| !m.indices.is_empty())
-        .map(|(m, name)| m.primitive(name))
+        .map(|(m, name)| m.primitive(&name))
         .collect();
     g.grown(ask, SkinnedModelData { joints, primitives, ..Default::default() }, girth, cones, eyes.iter().map(|e| e.0).collect())
 }

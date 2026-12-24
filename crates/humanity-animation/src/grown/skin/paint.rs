@@ -21,7 +21,7 @@ pub struct Painted {
     pub px: u32,
     /// The colour (sRGB) as a share of the species' own, over `BRIGHT`; and how open it is to the light round it.
     pub colour: Vec<u8>,
-    /// The relief's x and y (128 is flat), how rough it is, and how much of a metal, which is nothing.
+    /// The relief's x and y (128 is flat), how rough it is, and how much of a metal, which only a machine's plating is.
     pub surface: Vec<u8>,
 }
 
@@ -155,6 +155,11 @@ impl Canvas {
         let c = colour / BRIGHT;
         self.out.colour[i * 4..i * 4 + 4].copy_from_slice(&[to_srgb(c.x), to_srgb(c.y), to_srgb(c.z), byte(open)]);
         self.out.surface[i * 4 + 2] = byte(rough);
+    }
+
+    /// How much of a metal the texel is that was put there.
+    pub(super) fn metal(&mut self, i: usize, share: f32) {
+        self.out.surface[i * 4 + 3] = byte(share);
     }
 
     /// The relief from the heights, and what nobody painted filled from what is near it. `wraps`: its right side goes on at its

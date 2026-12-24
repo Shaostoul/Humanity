@@ -1,6 +1,7 @@
 // HOW IT BREATHES (one of a species' parts; what each line means is in origin.ron).
 (
     slot: "breathes",
+    families: ["animal_like"],
     parts: [
         (
             id: "easily",
