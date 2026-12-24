@@ -9140,6 +9140,7 @@
     "current_version": "当前版本：v{{version}}",
     "declined": "你没有在 Android 的窗口中确认 {{version}}，所以什么都没有改变。准备好后请点“安装”。",
     "dev_build": "这是开发者版本（从源代码文件夹运行，或由脚本为测试而启动），所以从不自动更新。提示条上的“下载”仍然可用。",
+    "does_not_run": "新版本无法在这台电脑上运行，所以你用的仍是现在的版本。什么都没有改变。请在“问题反馈”页面告诉我们，并附上这里显示的那行小字。",
     "download": "下载",
     "download_gone": "下载的文件已经不在了，请重新下载。",
     "download_hint_desktop": "下载新版本，检查无误后用它取代当前版本；然后按“重启生效”启动新版本。你的文件会保留。",
@@ -9263,6 +9264,8 @@
     "versions_install_hint": "下载这个版本，检查无误后用它取代你现有的版本；然后按“重启生效”启动它。你的文件会保留。",
     "versions_none": "按“立即检查”查看有哪些版本。",
     "versions_phone": "Android 不会用旧版本覆盖新版本（这是平台方 Google 的规定），所以手机应用只提供最新版本。",
+    "went_back": "你已从 {{version}} 换回这个版本，所以 {{version}} 不会再自动安装。你仍然可以在版本列表里选择它。换回时，你的文件、存档和消息都复制了一份，放在 {{folder}}。",
+    "went_back_by_hand": "{{version}} 之前的版本已经放回原位，所以 {{version}} 不会再自动安装。你仍然可以在版本列表里选择它。",
     "whats_new": "新内容",
     "whats_new_close_hint": "关闭更新说明。底部提示条上的“关闭”会永久隐藏它。",
     "whats_new_hint": "显示这个版本改动了什么，用的是发布说明的原文。",
@@ -9332,6 +9335,10 @@
       "the_signature": "发布签名：{{error}}",
       "too_large": "{{url}} 超过 {{bytes}} 字节，对发布清单或它的签名来说太大了",
       "too_small": "下载的文件太小（{{bytes}} 字节，应大于 {{least}} 字节）。已中止更新。",
+      "trial_ended": "新版本一启动就停止了，代码是 {{how}}",
+      "trial_not_started": "无法启动新版本：{{error}}",
+      "trial_other": "新版本给出了意料之外的回应：{{said}}",
+      "trial_too_long": "新版本在 {{seconds}} 秒内没有回应",
       "verify_failed": "版本核验失败：拒绝安装。{{why}}",
       "version_not_found": "找不到版本 {{version}}"
     }
@@ -9690,6 +9697,7 @@
     "tray_crash_log": "打开崩溃日志",
     "tray_crash_report": "反馈这次崩溃",
     "tray_crashed": "Project Universe 意外停止了",
+    "tray_go_back": "换回之前的版本",
     "tray_lock": "锁定你的身份",
     "tray_locked": "你的身份已锁定",
     "tray_open_chat": "打开聊天",
@@ -13417,6 +13425,15 @@
     "watch_name_hint": "在这里打开这个人的直播。",
     "watching_now": "正在观看",
     "watching_now_hint": "这就是你正在上面观看的直播。"
+  },
+  "way_back": {
+    "failed": "HumanityOS 没有换回之前的版本：{{why}}\n\n现在用的仍是 {{version}}，你的文件保持原样。",
+    "no": "否",
+    "no_nothing": "否（No）：什么都不会改变。",
+    "no_start": "否（No）：照常启动 HumanityOS {{version}}。",
+    "question": "HumanityOS {{version}} 是通过更新装上的，在这台电脑上已经不止一次意外停止。\n\n要换回你之前用的 {{before}} 吗？\n\n是（Yes）：HumanityOS 会先把你的文件、存档和消息复制一份，放在\n{{folder}}\n然后关闭，再用 {{before}} 这个版本打开。你用 {{version}} 做的东西会留在这台电脑上，但 {{before}} 不一定能全部读取。{{version}} 不会再自动安装。\n\n{{no}}",
+    "title": "HumanityOS：要换回之前的版本吗？",
+    "yes": "是，换回去"
   },
   "weather": {
     "calm": "无风",
@@ -34754,6 +34771,7 @@
       "current_version": "573dcc",
       "declined": "c87b85",
       "dev_build": "9e2d39",
+      "does_not_run": "b20cc6",
       "download": "64bb70",
       "download_gone": "7b828d",
       "download_hint_desktop": "933e54",
@@ -34877,6 +34895,8 @@
       "versions_install_hint": "220a33",
       "versions_none": "5a196f",
       "versions_phone": "9fd4c5",
+      "went_back": "88bc41",
+      "went_back_by_hand": "7ea94b",
       "whats_new": "1ebd3a",
       "whats_new_close_hint": "7804b7",
       "whats_new_hint": "e7729e",
@@ -34946,6 +34966,10 @@
         "the_signature": "aba96f",
         "too_large": "0f1f77",
         "too_small": "754865",
+        "trial_ended": "a18523",
+        "trial_not_started": "4d213a",
+        "trial_other": "f51050",
+        "trial_too_long": "63544a",
         "verify_failed": "4c47d7",
         "version_not_found": "b5f163"
       }
@@ -35304,6 +35328,7 @@
       "tray_crash_log": "48692f",
       "tray_crash_report": "5094ff",
       "tray_crashed": "c1512d",
+      "tray_go_back": "2636c5",
       "tray_lock": "ffac8d",
       "tray_locked": "4d4f3c",
       "tray_open_chat": "b9aebb",
@@ -39031,6 +39056,15 @@
       "watch_name_hint": "e03df1",
       "watching_now": "6e0485",
       "watching_now_hint": "2c69dd"
+    },
+    "way_back": {
+      "failed": "575fcd",
+      "no": "e6be7b",
+      "no_nothing": "f94b7a",
+      "no_start": "5d679b",
+      "question": "a513ba",
+      "title": "1dfa4d",
+      "yes": "2e3ec5"
     },
     "weather": {
       "calm": "f183a4",
