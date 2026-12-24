@@ -137,7 +137,7 @@ fn surface() -> String {
          @group(0) @binding(0) var<uniform> camera: Seen;\n@group(3) @binding(0) var albedo_texture: texture_2d<f32>;\n@group(3) @binding(1) var albedo_sampler: sampler;\n\
          const PI: f32 = 3.14159265;\nconst WATER_F0: f32 = 0.0203;\nconst SEA_BEND_MAX_M: f32 = 30.0;\nconst SEA_SKY: f32 = 6.0e4;\n\
          fn light_seen(c: vec3<f32>) -> vec3<f32> {{ return c; }}\nfn taa_jitter(c: vec4<f32>) -> vec4<f32> {{ return c; }}\nfn taa_motion(a: vec3<f32>, b: vec3<f32>) -> vec2<f32> {{ return a.xy - b.xy; }}\n{}\n{}\n",
-        cut("fn sea_on_screen(", "// How deep a place is under the calm sea") + &cut("struct SeaBehind {", "// The light deep water sends back up"),
+        cut("fn sea_on_screen(", "// How deep a place is under the calm sea") + &cut("fn sea_kept(", "// The light deep water sends back up"),
         cut("fn sea_grain(", "// The parts are"),
     )
 }
