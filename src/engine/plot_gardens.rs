@@ -1805,7 +1805,9 @@ mod tests {
     #[test]
     fn a_greenhouse_grows_wherever_its_house_stands_it() {
         const TEMPERATE: &str = "under_glass_temperate";
-        let ship = ship_on_p1();
+        // Every home, not the dozen round yours: which houses those are changes with what the plots are called.
+        let mut ship = ship_on_p1();
+        ship.stand = None;
         let plans = plot_plans(&ship, &data());
         let view = humanity_ship::neighbours::neighbour_view(&ship);
         let slots = |k: &str| (k == key(TEMPERATE, false)).then(|| vec![(7, 1)]);
