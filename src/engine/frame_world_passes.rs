@@ -631,7 +631,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // `gpu.lines`; a camera screen's re-render of the same
                 // lists is keyed `gpu.screen_*` (`render_view_onto`).
                 let main_view = crate::renderer::gpu_costs::SceneView::Main;
-                crate::engine::room_gi::before_scene(state); // room GI probe update (engine/room_gi.rs)
+                crate::engine::room_gi::before_scene(state, &f.all_objects); // room GI probe update (engine/room_gi.rs)
                 state.camera.sky_up = crate::engine::frame_sky_light::sky_up_beside_the_eye(state);
                 crate::engine::furniture_detail::before_scene(state); // a changed Furniture detail or model pack rebuilds the bodies
                 let rooms = crate::engine::closed_rooms::around_the_eye(state);

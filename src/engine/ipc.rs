@@ -2297,6 +2297,12 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         gpu!(state).renderer.surface_relief.pin = (t != "auto").then(|| t.clone());
         log::info!("Showcase: surface_relief -> {t}");
     }
+    // {"room_things":"0"}: the bounced light sees bare rooms, as before 2026-12-23 (the red twin); "1" or "auto" puts
+    // furniture and people back in it (renderer/room_blocks.rs).
+    if let Some(t) = grab("room_things") {
+        gpu!(state).renderer.room_gi.blocks.off = t.trim() == "0";
+        log::info!("Showcase: room_things -> {t}");
+    }
     // {"screen_light":"0"}: screens light nothing, "1" they do, "auto" is Settings (renderer/screen_light.rs).
     if let Some(t) = grab("screen_light") {
         gpu!(state).renderer.screen_light.pin = match t.trim() { "0" => Some(false), "1" => Some(true), _ => None };

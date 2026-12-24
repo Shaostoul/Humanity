@@ -30,6 +30,7 @@ use glam::{DVec3, Vec3};
 
 use crate::engine::state::EngineState;
 use crate::renderer::room_openings::{Beyond, RoomOpening};
+use crate::renderer::RenderObject;
 use crate::renderer::room_probes::{
     merge_slabs, OccluderSlab, RoomBox, FACE_FLOOR, FACE_LID, FACE_NEG_X, FACE_NEG_Z, FACE_POS_X, FACE_POS_Z,
 };
@@ -202,12 +203,13 @@ pub fn occluder_slabs(ship: Option<&ShipStructure>) -> Vec<OccluderSlab> {
 /// `{"bounced_light_detail":"low"}`) to the renderer: a no-op while it is
 /// unchanged, a relayout of the probes and their atlas the frame it changes.
 fn apply_detail(state: &mut EngineState) {
-    let budget = crate::renderer::bounced_light_detail::detail_level(&state.gui_state.prefs.settings.bounced_light_detail).budget();
-    gpu!(state).renderer.set_room_gi_budget(budget);
+    let level = crate::renderer::bounced_light_detail::detail_level(&state.gui_state.prefs.settings.bounced_light_detail);
+    gpu!(state).renderer.set_room_gi_budget(level.budget());
+    gpu!(state).renderer.room_gi.blocks.on = level.things && level.max_probes > 0;
 }
 
-/// Once a frame, before the scene pass (lib.rs).
-pub(crate) fn before_scene(state: &mut EngineState) {
+/// Once a frame, before the scene pass (engine/frame_world_passes.rs), with what is drawn solid this frame.
+pub(crate) fn before_scene(state: &mut EngineState, drawn: &[RenderObject]) {
     apply_detail(state);
     // The neighbours near the eye, their rooms and lamps (2026-11-14, Row Street's open green).
     crate::engine::neighbour_rooms::before_scene(state);
@@ -223,6 +225,7 @@ pub(crate) fn before_scene(state: &mut EngineState) {
         o.passes = state.door_panels.get(o.panel).map_or(0.0, |(p, open)| light_through(p, *open));
     }
     let eye = state.camera.effective_position();
+    gpu!(state).renderer.gather_room_things(drawn, eye, state.station_off);
     gpu!(state).renderer.update_room_gi(state.station_off, eye, sky_up);
 }
 

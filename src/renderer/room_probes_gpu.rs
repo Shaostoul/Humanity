@@ -78,10 +78,11 @@ pub const MAX_SLAB_RUN_ROWS: usize = 8192;
 /// needs the station's rooms relit every frame.
 pub const UPDATE_REACH_M: f32 = 60.0;
 
-/// The update shader: the sampling part the megashader also compiles, then
-/// the compute entries. One source of truth for how probes are read.
+/// The update shader: the sampling part the megashader also compiles, what
+/// stands in the rooms, then the compute entries. One source of truth for how probes are read.
 pub const UPDATE_SHADER: &str = concat!(
     include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/85-room-gi.wgsl")),
+    include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/room_blocks.wgsl")),
     include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/room_probes_update.wgsl")),
 );
 
@@ -179,6 +180,8 @@ pub struct RoomGi {
     last_residency_log: Option<(usize, u32, usize)>,
     /// The update's bind groups (`make_bind_groups`); None = build them.
     bind_groups: Option<(wgpu::BindGroup, wgpu::BindGroup)>,
+    /// What stands in the rooms, for the rays (renderer/room_blocks.rs, rung 2).
+    pub blocks: super::room_blocks::RoomBlocks,
     /// Every SOLID floor slab of the ship in the HOME frame, adjacent ones
     /// merged (`engine::room_gi::occluder_slabs`); empty for a one-storey home.
     slabs: Vec<OccluderSlab>,
@@ -333,6 +336,7 @@ impl RoomGi {
                 entry(7, texture_ty()),
                 entry(8, wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering)),
                 entry(12, buffer_ty(read_only)),
+                entry(18, buffer_ty(read_only)),
             ],
         });
         let resolve_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
@@ -440,6 +444,7 @@ impl RoomGi {
             last_seeded: 0,
             last_residency_log: None,
             bind_groups: None,
+            blocks: super::room_blocks::RoomBlocks::new(device, &shader),
             slabs: Vec::new(),
             slabs_off: false,
             slabs_sun: true,
@@ -476,6 +481,7 @@ impl RoomGi {
             + self.lights_buf.size()
             + self.updates_buf.size()
             + self.openings_buf.size()
+            + self.blocks.vram_bytes()
             + self.params_buf.size()
     }
 
@@ -636,6 +642,7 @@ impl RoomGi {
                 wgpu::BindGroupEntry { binding: 7, resource: wgpu::BindingResource::TextureView(sky) },
                 wgpu::BindGroupEntry { binding: 8, resource: wgpu::BindingResource::Sampler(&self.sampler) },
                 wgpu::BindGroupEntry { binding: 12, resource: self.openings_buf.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 18, resource: self.blocks.blocks(&self.openings_buf).as_entire_binding() },
             ],
         });
         let resolve = device.create_bind_group(&wgpu::BindGroupDescriptor {
@@ -727,6 +734,7 @@ impl RoomGi {
         timestamp_writes: Option<wgpu::ComputePassTimestampWrites<'_>>,
     ) {
         let (trace_bg, resolve_bg) = bgs;
+        self.blocks.clear(enc);
         let mut pass =
             enc.begin_compute_pass(&wgpu::ComputePassDescriptor { label: Some("Room Probe Update"), timestamp_writes });
         if work.rooms > 0 {
@@ -743,6 +751,7 @@ impl RoomGi {
             pass.dispatch_workgroups(work.seeded, 1, 1);
         }
         if work.traced > 0 {
+            self.blocks.fill(&mut pass);
             pass.set_pipeline(&self.trace);
             pass.set_bind_group(0, trace_bg, &[]);
             pass.dispatch_workgroups(work.traced, 1, 1);
@@ -994,10 +1003,10 @@ impl Renderer {
             packed_lights.extend(owned[i].iter().map(|&k| gpu_packed(&self.cur_lights[k])));
             packed_lights.extend(unlit_of(i).iter().map(|&k| gpu_packed(&render_unlit[k])));
             let unlit = unlit_of(i).len() as u32;
-            // Rung 1 traces only each room's box, where DDGI's visibility test
-            // is an identity, so no room asks for it unless the dev switch
-            // forces it (room_probes::ROOM_FLAG_VISIBILITY).
-            let vis = gi.force_visibility;
+            // Where only each room's box is traced DDGI's visibility test is an
+            // identity, so no room asks for it unless what stands in the rooms is
+            // traced too, or the dev switch forces it (room_probes::ROOM_FLAG_VISIBILITY).
+            let vis = gi.force_visibility || gi.blocks.live();
             let at = gi.residency.placement(i);
             let mut row = pack_room(&render_rooms[i], i as u32, gi.counts[i], at, first_light, owned[i].len() as u32 + unlit, vis);
             row.lights[2] |= unlit << ROOM_UNLIT_SHIFT;
@@ -1143,6 +1152,7 @@ impl Renderer {
         }
         let rot = ray_rotation(gi.frame);
         gi.frame = gi.frame.wrapping_add(1);
+        let [blocks, things] = gi.blocks.params(gi.frame);
         let (sd, sc, si) = self.cur_sun;
         let sun_dir = Vec3::from(sd).normalize_or_zero();
         let up = sky_up.unwrap_or(Vec3::Y).normalize_or_zero();
@@ -1159,8 +1169,13 @@ impl Renderer {
             moonlight: self.moon.map_or([0.0; 4], |m| (Vec3::from(m.above) * GI_SCALE).extend(0.0).to_array()),
             outside_above: deck.map_or([0.0; 4], |r| (Vec3::from(r.from_above) * GI_SCALE).extend(1.0).to_array()),
             outside_below: deck.map_or([0.0, 0.0, 0.0, GROUND_ALBEDO], |r| (Vec3::from(r.from_below) * GI_SCALE).extend(0.0).to_array()),
+            blocks,
+            things,
         };
         self.queue.write_buffer(&gi.params_buf, 0, bytemuck::bytes_of(&params));
+        if gi.blocks.upload(&self.device, &self.queue, &gi.params_buf) {
+            gi.bind_groups = None;
+        }
         // The dev drop, once a second while frame costs are dumped.
         if humanity_core::frame_costs::dump_enabled() && gi.dumped_at.is_none_or(|t| t.elapsed().as_secs_f32() >= 1.0) {
             gi.dumped_at = Some(std::time::Instant::now());
@@ -1258,7 +1273,7 @@ mod tests {
     }
 
     /// The update shader (the shared sampling part plus the compute entries)
-    /// parses and validates the way the device will, with its five entries.
+    /// parses and validates the way the device will, with its seven entries.
     #[test]
     fn the_update_shader_validates() {
         let module = parsed();
@@ -1268,7 +1283,7 @@ mod tests {
         );
         v.validate(&module).expect("the room probe update shader validates");
         let entries: Vec<&str> = module.entry_points.iter().map(|e| e.name.as_str()).collect();
-        for want in ["cs_trace", "cs_resolve", "cs_ambient", "cs_ambient_resolve", "cs_seed"] {
+        for want in ["cs_trace", "cs_resolve", "cs_ambient", "cs_ambient_resolve", "cs_seed", "cs_fill", "cs_pack"] {
             assert!(entries.contains(&want), "{want} missing from {entries:?}");
         }
     }
@@ -1431,7 +1446,7 @@ mod tests {
     /// Read rows `y0..y0 + rows` of a texture back as RGBA f32 (the atlas is
     /// Rgba16Float).
     #[cfg(feature = "native")]
-    fn read_rows(device: &wgpu::Device, queue: &wgpu::Queue, tex: &wgpu::Texture, y0: u32, rows: u32) -> Vec<[f32; 4]> {
+    pub(super) fn read_rows(device: &wgpu::Device, queue: &wgpu::Queue, tex: &wgpu::Texture, y0: u32, rows: u32) -> Vec<[f32; 4]> {
         let width = tex.width();
         let row_bytes = (width * 8).div_ceil(256) * 256;
         let buf = device.create_buffer(&wgpu::BufferDescriptor {
@@ -1716,3 +1731,7 @@ mod tests {
         sign | ((exp as u16) << 10) | mant
     }
 }
+
+#[cfg(all(test, feature = "native"))]
+#[path = "room_blocks_light_tests.rs"]
+mod room_blocks_light_tests;

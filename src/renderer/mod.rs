@@ -144,6 +144,8 @@ pub mod screen_light;
 pub mod view_distance;
 pub mod room_probes;
 pub mod room_probes_gpu;
+/// What stands in a room, for the probes' rays (rung 2, 2026-12-23).
+pub mod room_blocks;
 pub mod bounced_light_detail;
 /// The near-world draw loops: opaque, transparent, overlay, god rays, and the whole-frame
 /// wrappers around them. Extracted from mod.rs in v0.1319 - see the file's header for why this cluster.
@@ -289,6 +291,9 @@ pub struct AlbedoBindGroup {
     /// plants' pictures (`Renderer::bake_impostor`). Held here, as the twin is, so a textured material
     /// cannot be without it (BUG-705: the far trees were drawn white).
     picture: wgpu::TextureView,
+    /// The mean of its colours, as light, for the light a room throws back (renderer/room_blocks.rs). None
+    /// for a picture whose pixels never pass through the processor.
+    mean: Option<[f32; 3]>,
 }
 
 /// Material properties for PBR-lite rendering.

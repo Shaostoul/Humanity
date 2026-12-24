@@ -160,7 +160,7 @@ impl Renderer {
     /// bind-group builders make internally: `add_textured_material` keeps
     /// the returned texture on the `Material` so later pixel updates can
     /// write into it in place.
-    fn create_albedo_texture(&self, rgba: &[u8], width: u32, height: u32) -> wgpu::Texture {
+    pub(super) fn create_albedo_texture(&self, rgba: &[u8], width: u32, height: u32) -> wgpu::Texture {
         assert_eq!(
             rgba.len(),
             width as usize * height as usize * 4,
@@ -256,13 +256,14 @@ impl Renderer {
         if same_size {
             let (tex, _, _) = self.materials[idx].albedo_texture.as_ref().expect("checked above");
             self.write_albedo_pixels(tex, rgba, width, height);
+            if let Some(drawn) = self.materials[idx].albedo_bind_group.as_mut() {
+                drawn.mean = super::room_blocks::picture_mean(rgba);
+            }
             return;
         }
-        let texture = self.create_albedo_texture(rgba, width, height);
-        let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
-        let bg = self.build_albedo_group_from_view(&view, &self.albedo_sampler);
-        self.materials[idx].albedo_bind_group = Some(bg);
-        self.materials[idx].albedo_texture = Some((texture, width, height));
+        let (drawn, texture) = self.albedo_of(rgba, width, height);
+        self.materials[idx].albedo_bind_group = Some(drawn);
+        self.materials[idx].albedo_texture = Some(texture);
         humanity_core::frame_costs::set_vram_keyed(
             "vram.textures",
             idx as u64,
@@ -288,12 +289,10 @@ impl Renderer {
     ) -> usize {
         // Retained form (rung 1): the texture stays on the Material so
         // `update_material_albedo_pixels` can write into it in place later.
-        let texture = self.create_albedo_texture(rgba, width, height);
-        let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
-        let albedo_bind_group = self.build_albedo_group_from_view(&view, &self.albedo_sampler);
+        let (drawn, texture) = self.albedo_of(rgba, width, height);
         let idx = self.add_material_full(base_color, metallic, roughness, material_type, emissive);
-        self.materials[idx].albedo_bind_group = Some(albedo_bind_group);
-        self.materials[idx].albedo_texture = Some((texture, width, height));
+        self.materials[idx].albedo_bind_group = Some(drawn);
+        self.materials[idx].albedo_texture = Some(texture);
         // VRAM inventory (resource budgets increment 1). Keyed by material
         // index so a later in-place albedo swap REPLACES this figure instead of
         // adding to it.
@@ -426,11 +425,9 @@ impl Renderer {
         if idx >= self.materials.len() {
             return;
         }
-        let texture = self.create_albedo_texture(rgba, width, height);
-        let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
-        let bg = self.build_albedo_group_from_view(&view, &self.albedo_sampler);
-        self.materials[idx].albedo_bind_group = Some(bg);
-        self.materials[idx].albedo_texture = Some((texture, width, height));
+        let (drawn, texture) = self.albedo_of(rgba, width, height);
+        self.materials[idx].albedo_bind_group = Some(drawn);
+        self.materials[idx].albedo_texture = Some(texture);
         // The old texture is freed with its bind group, so the inventory
         // REPLACES this material's contribution rather than accumulating.
         humanity_core::frame_costs::set_vram_keyed(
