@@ -595,6 +595,15 @@
             category: "Defense",
             stats: [(kind: "use", value: "switches the gun on in an attack", status: "ok")],
         ),
+        // What a part of the ship's doors and lamps hang on (data/attacks/cabinets.ron). Its lamps, its cable and the clean copy on
+        // its hook are drawn by src/engine/attack_controls.rs.
+        "network_cabinet": (
+            shape: "box", size: (0.16, 1.10, 0.62), color: (0.20, 0.24, 0.30),
+            label: "Network cabinet",
+            category: "Network",
+            stats: [(kind: "power", value: "120 W", status: "ok"), (kind: "use", value: "runs the doors and lamps of this part of the ship", status: "ok")],
+            power: Some(Consumer(watts: 120.0, priority: 2)),
+        ),
         // What drives attackers off (data/attacks/scares.ron), each with a switch in its own colour.
         "guard_horn": (
             shape: "box", size: (0.36, 0.26, 0.26), color: (0.72, 0.58, 0.20),

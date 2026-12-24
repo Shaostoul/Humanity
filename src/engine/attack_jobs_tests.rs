@@ -53,7 +53,7 @@ fn a_person_braces_and_mends_the_shipped_goods_door() {
     assert_eq!(s.state.gui_state.world.attack_job, None, "a whole door with nobody after it needs nothing");
     assert!(!activate(&mut s.state), "and the key is left to other things");
 
-    say(&mut s, r#"{"attack":"start"}"#);
+    say(&mut s, r#"{"attack":"start:yard_crate"}"#);
     steps(&mut s, 0.5);
     let job = s.state.gui_state.world.attack_job.clone().unwrap_or_else(|| panic!("at {:?} nothing to do at {door:?}", crate::engine::creature_ground::player_feet(&s.state)));
     assert!(job.what.starts_with("Brace") && job.done.is_none() && !job.why.contains("attack."), "{job:?}");

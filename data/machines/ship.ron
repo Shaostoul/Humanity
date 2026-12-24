@@ -940,6 +940,15 @@
             rotation: 0.0,
             zone: "mall",
         ),
+        // What the provisions market's doors and lamps hang on (data/attacks/cabinets.ron), past the switches.
+        (
+            id: "market_cabinet",
+            machine: "network_cabinet",
+            room: "mall-arcade",
+            offset: (37.92, 0.55, 47.15),
+            rotation: 0.0,
+            zone: "mall",
+        ),
     ],
     arrays: [
         (

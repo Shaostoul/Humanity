@@ -16,7 +16,7 @@ fn row(n: usize, apart: f32) -> (Attack, hecs::World) {
         Body { entity: Some(world.spawn((at, Health { current: 30.0, max: 45.0 }))), ..Body::new(BodyIs::Here) }
     });
     let bodies = bodies.collect();
-    let now = Attack { row: "r".into(), way: "w".into(), drill: false, stage: Stage::Breach, left_s: 9.0, count: n as u32, kind: None, door: 1.0, braced: 0.0, forced: false, bodies, guns: BTreeMap::new(), scares: Default::default(), gifts: BTreeMap::new(), known: Default::default(), lost: false, nest_s: 0.0, open: BTreeMap::new() };
+    let now = Attack { row: "r".into(), way: "w".into(), drill: false, stage: Stage::Breach, left_s: 9.0, count: n as u32, kind: None, door: 1.0, braced: 0.0, forced: false, bodies, guns: BTreeMap::new(), scares: Default::default(), gifts: BTreeMap::new(), known: Default::default(), lost: false, nest_s: 0.0, open: BTreeMap::new(), controls: None };
     (now, world)
 }
 

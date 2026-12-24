@@ -187,6 +187,7 @@ impl Server {
         let mut ship = ShipAttacks::new(&humanity_core::storage::data_dir(), shipped());
         ship.play_by(&crate::relay::storage::GameplayRules { levels: [(humanity_systems::harm::SETTING.to_string(), "combat".to_string())].into(), ..Default::default() });
         let mut s = Server { ship, games, bytes: 0, biggest: 0, t: 0.0, frames: 0, pictures: 0, took_ms: Vec::new(), lost: Default::default(), landed: (0, 0) };
+        s.ship.with(|a| a.only = Some("yard_crate".into()));
         for i in 0..s.games.len() {
             s.welcome(i);
         }
@@ -501,7 +502,7 @@ fn an_attack_on_a_server_goes_as_one_in_your_own_world() {
     attacks::unwatched(&mut own.state.data_store);
     own.handle(r#"{"do":"verbs","verbs":{"spawn_creature":"0"}}"#);
     own.step_for(0.5);
-    own.handle(r#"{"do":"verbs","verbs":{"attack":"start"}}"#);
+    own.handle(r#"{"do":"verbs","verbs":{"attack":"start:yard_crate"}}"#);
     own.step_for(0.1);
     attacks::with(&own.state.data_store, of_four);
 

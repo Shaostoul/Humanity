@@ -42,6 +42,10 @@
 //                       Scare(id)           at the switch of what drives them off (attacks/scares.ron): it runs.
 //                       Give(id)            at the mark for what can be put out for them (attacks/gifts.ron): one
 //                                           more lies there, out of the person's own pack.
+//                       Unplug              at a cabinet that something is in (attacks/cabinets.ron): the cable is out.
+//                       Restart(mode)       there, a step of starting it again from its clean copy, in this order.
+//                       Plug                there: the cable is in again, and it is over. On Realistic that can be done too
+//                                           soon, and what was in there is in there again.
 //     work_s          seconds of work.
 //     what, why       words (data/i18n/en.json): what you do, and why it is done like that.
 //     did             words for the thanks at the end, with {{n}} for how many. Leave it out for a
@@ -52,7 +56,7 @@
 //     sparks          does it throw sparks?
 //     plate           does it put a steel plate on the torn frame? It is there from then on, until the
 //                     door is mended.
-//     clears          is nothing of the nest left to see once it is done?
+//     clears          is nothing of the nest left to see once it is done? Of a cabinet: is this the step that starts it clean?
 //
 // The numbers are judgement, not measurements. The reasons in `why` for welding are how it is taught;
 // those for the hurt are from the first-aid guides in docs/user/skills/ (first_aid_until_help_arrives.md
@@ -385,6 +389,66 @@
             why: "attack.job.nest_wash_why",
             practice: "door_work.nest",
             pays: 10,
+            sound: none,
+        ),
+        (
+            id: "net_unplug",
+            does: Unplug,
+            work_s: 3.0,
+            what: "attack.job.net_unplug",
+            why: "attack.job.net_unplug_why",
+            did: "attack.job.net_unplug_did",
+            practice: "cabinet_work.unplug",
+            sound: none,
+        ),
+        (
+            id: "net_start",
+            does: Restart(forgiving),
+            work_s: 10.0,
+            what: "attack.job.net_start",
+            why: "attack.job.net_start_why",
+            did: "attack.job.net_start_did",
+            practice: "cabinet_work.restart",
+            clears: true,
+            sound: none,
+        ),
+        (
+            id: "net_check",
+            does: Restart(realistic),
+            work_s: 8.0,
+            what: "attack.job.net_check",
+            why: "attack.job.net_check_why",
+            practice: "cabinet_work.restart",
+            sound: none,
+        ),
+        (
+            id: "net_start_clean",
+            does: Restart(realistic),
+            work_s: 10.0,
+            what: "attack.job.net_start",
+            why: "attack.job.net_start_why",
+            did: "attack.job.net_start_did",
+            practice: "cabinet_work.restart",
+            clears: true,
+            sound: none,
+        ),
+        (
+            id: "net_keys",
+            does: Restart(realistic),
+            work_s: 8.0,
+            what: "attack.job.net_keys",
+            why: "attack.job.net_keys_why",
+            practice: "cabinet_work.keys",
+            sound: none,
+        ),
+        (
+            id: "net_plug",
+            does: Plug,
+            work_s: 3.0,
+            what: "attack.job.net_plug",
+            why: "attack.job.net_plug_why",
+            practice: "cabinet_work.unplug",
+            pays: 15,
             sound: none,
         ),
     ],

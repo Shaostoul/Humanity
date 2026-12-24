@@ -58,7 +58,7 @@ fn an_attack_on_the_shipped_mall_from_its_warning_to_its_end() {
 
     // Nobody on watch, and a kind that came for something and not to stay: those have tests of their own (attack_held_tests.rs).
     attacks::with(&s.state.data_store, |a| a.watch.iter_mut().for_each(|g| g.away = Away::For(1e9))).unwrap();
-    say(&mut s, r#"{"attack":"start"}"#);
+    say(&mut s, r#"{"attack":"start:yard_crate"}"#);
     s.step_for(0.1);
     let kind = {
         let parts = s.state.data_store.get::<Parts>(species::KEY).expect("they are read");

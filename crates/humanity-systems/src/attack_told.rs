@@ -77,7 +77,7 @@ impl Told {
                 busy.push(w.at.clone());
             }
         }
-        let now = a.now.as_ref().map(|n| Attack { bodies: Vec::new(), row: n.row.clone(), way: n.way.clone(), kind: n.kind.clone(), open: n.open.clone(), guns: n.guns.clone(), scares: n.scares.clone(), gifts: n.gifts.clone(), known: n.known.clone(), ..*n });
+        let now = a.now.as_ref().map(|n| Attack { bodies: Vec::new(), row: n.row.clone(), way: n.way.clone(), kind: n.kind.clone(), open: n.open.clone(), guns: n.guns.clone(), scares: n.scares.clone(), gifts: n.gifts.clone(), known: n.known.clone(), controls: n.controls.clone(), ..*n });
         Told { now, about: a.now.as_ref().map_or(0, |n| n.here() as u32), broken: a.broken.clone(), nests: a.nests.clone(), watch: a.watch.iter().map(|g| Guard { entity: None, ..g.clone() }).collect(), hurt: a.hurt.clone(), busy }
     }
 
@@ -96,6 +96,7 @@ impl Told {
         if let Some(n) = &mut t.now {
             (n.left_s, n.nest_s) = (0.0, 0.0);
             n.open.values_mut().for_each(|left_s| *left_s = 0.0);
+            n.controls.iter_mut().for_each(|c| c.no_clocks());
             for g in n.guns.values_mut() {
                 (g.yaw, g.pitch, g.on_s, g.next_s, g.since_s, g.heat) = Default::default();
                 g.held_s = if g.held_s > 0.0 { 1.0 } else { 0.0 };
@@ -196,7 +197,7 @@ pub fn take(a: &mut Attacks, told: Told, data: &DataStore) {
         let way = data.get::<Ways>(crate::attacks::WAYS_KEY)?.get(&now.way)?;
         data.get::<AttackGround>(AttackGround::KEY)?.at(way, p(way))
     };
-    if before.stage == Stage::Warning && now.stage != Stage::Warning && now.stage != Stage::Retreat {
+    if before.stage == Stage::Warning && now.stage != Stage::Warning && now.stage != Stage::Retreat && now.controls.is_none() {
         a.sounds.extend(at(|w| w.from).map(|p| (Sound::Out, p)));
     }
     if now.forced && !before.forced {
@@ -275,13 +276,14 @@ impl Play {
         let Some(now) = &mut a.now else { return };
         now.left_s = (now.left_s - dt).max(0.0);
         now.doors_shut_again(dt);
+        now.controls.iter_mut().for_each(|c| c.run_on(dt));
         let guns = data.get::<Guns>(attack_guns::KEY);
         now.guns.iter_mut().for_each(|(id, g)| g.play(guns.and_then(|all| all.get(id)), dt));
         if let Some(all) = data.get::<Scares>(attack_scares::KEY) {
             now.scares.run_on(all.rests_s, dt);
         }
         self.heard_in_s -= dt;
-        if now.stage == Stage::Warning && self.heard_in_s <= 0.0 {
+        if now.stage == Stage::Warning && now.controls.is_none() && self.heard_in_s <= 0.0 {
             a.sounds.extend(ways.get(&now.way).and_then(|w| ground.at(w, w.from)).map(|p| (Sound::Rattle, p)));
             self.heard_in_s = RATTLE_EVERY_S;
         }

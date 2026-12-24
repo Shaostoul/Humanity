@@ -11,7 +11,7 @@ fn a_person_puts_food_out_aboard() {
     let mut s = Session::boot(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).expect("the homestead entered with no GPU");
     let say = |s: &mut Session, verbs: &str| assert_eq!(s.handle(&format!("{{\"do\":\"verbs\",\"verbs\":{verbs}}}")).0["ok"], true);
     s.step_for(0.5);
-    say(&mut s, r#"{"attack":"start"}"#);
+    say(&mut s, r#"{"attack":"start:yard_crate"}"#);
     s.step_for(0.5);
     // Nothing in the pack but one loaf.
     for (pack, _) in s.state.game_world.world.query_mut::<(&mut humanity_systems::inventory::Inventory, &humanity_core::ecs::components::Controllable)>() {

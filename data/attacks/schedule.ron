@@ -28,7 +28,8 @@
 //   attacks         one row for each attack that can come; a draw picks one, `weight` says how often:
 //     comes           who: Family("animal_like") is each time another species of that family, made from the parts in
 //                     data/species/ (what it wants is then its own); Kind("hive_drone") is always that one, an id in
-//                     data/creatures.csv.
+//                     data/creatures.csv; Controls("market_cabinet") is nobody: something gets into the controls of the part of the ship
+//                     that hangs on that cabinet (data/attacks/cabinets.ron). That one has only a warning_s and an inside_s.
 //     way             where they try to get in: an id in data/attacks/ways_in.ron.
 //     most            the most bodies, however strong the defenders are.
 //     sign, wants     words (data/i18n/en.json): what is noticed first, and, for a Kind, what they are after.
@@ -68,6 +69,16 @@
             take_s: 60.0,
             retreat_s: 120.0,
             notice_m: 8.0,
+        ),
+        // Somebody plugged a memory out of a crate of salvage into the ship, to see what was on it.
+        (
+            id: "market_controls",
+            comes: Controls("market_cabinet"),
+            way: "mall_goods_door",
+            weight: 0.4,
+            sign: "attack.sign.market_controls",
+            warning_s: 180.0,
+            inside_s: 900.0,
         ),
     ],
 )

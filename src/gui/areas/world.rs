@@ -43,8 +43,30 @@ pub struct AttackView {
     pub gift: Option<GiftView>,
     /// What is known of their kind.
     pub notes: Option<NotesView>,
+    /// How the cabinet stands that something is in: an attack that has nobody in it.
+    pub controls: Option<ControlsView>,
     /// The Use key, as the person has it.
     pub key: String,
+}
+
+/// A cabinet that something is in, as a person reads of it (engine/attack_controls.rs): how far they are with it, and words for where
+/// it stands.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ControlsView {
+    pub is: ControlsAre,
+    pub cabinet: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ControlsAre {
+    /// It is in there, and does what it likes.
+    In,
+    /// Its cable is out.
+    Out,
+    /// It is starting again from the clean copy, for so many seconds more.
+    Starting(f32),
+    /// The cable can go back in.
+    Clean,
 }
 
 /// What is known of their kind, as a person reads of it (engine/attacks.rs): what can be done about them, one sentence each, how many

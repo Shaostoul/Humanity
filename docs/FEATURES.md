@@ -6351,6 +6351,11 @@ somewhere to nest keeps the provisions market when nobody of ours is left in it:
 with the Use key and take it back by a fight, or with the horn or the floodlight inside, or leave it to the crew, who have it back within two hours. Then the
 nests are cleaned away: one job (Forgiving), or the steps for a real nest with the reason for each (Realistic). Data:
 `data/attacks/ways_in.ron` (`section`, `watch`); code: `attack_held.rs` and `attack_watch.rs` in `crates/humanity-systems/src/`, `src/engine/attack_held.rs`.
+**An attack with nobody in it (2026-12-23, alien invasions rung 8a):** something gets into the controls of the provisions market: its doors open and
+shut, its lamps go down and come up again, and the horn sounds by itself. Nobody can be hurt or shut in by it. It ends at the network cabinet on the arcade:
+pull the cable out, start it again from the clean copy, put the cable back in (with two more steps on Realistic), and it pays 40 CR in your own world. If nobody
+does it the crew do, with the market closed for an hour. Data: `data/attacks/cabinets.ron`; code: `crates/humanity-systems/src/attack_controls.rs`,
+`src/engine/attack_controls.rs`.
 **The crew who are hurt (2026-12-22, alien invasions rung 3b):** when the door gives, up to three of the crew
 are hurt and sit in the mall's food hall. Stand by one and press the Use key: one go of first aid
 (Forgiving), or the steps for bleeding, a bite or a broken arm with the reason for each (Realistic). 5 CR a

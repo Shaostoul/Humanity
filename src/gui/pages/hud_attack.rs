@@ -9,7 +9,7 @@ use egui::{CornerRadius, FontId, Painter, Pos2, Rect, Stroke, Vec2};
 use humanity_core::i18n::{t, tf};
 use humanity_systems::attacks::Stage;
 
-use crate::gui::areas::world::{AttackView, JobView, ScareIs};
+use crate::gui::areas::world::{AttackView, ControlsAre, ControlsView, JobView, ScareIs};
 use crate::gui::theme::Theme;
 
 const WIDTH: f32 = 460.0;
@@ -29,6 +29,9 @@ const JOB_W: f32 = 380.0;
 /// The card's lines: its title, what is happening, what is known of them, and what a person may do about it. A line with
 /// nothing to say is empty.
 pub(crate) fn lines(a: &AttackView) -> [String; 4] {
+    if let Some(c) = &a.controls {
+        return controls_lines(a, c);
+    }
     let who = |key: &'static str| tf(key, &[("who", &a.who), ("n", &a.about), ("place", &a.place), ("wants", &a.wants), ("percent", &((a.door * 100.0).ceil() as u32))]);
     let mut what = match a.stage {
         Stage::Warning if a.drill => tf("attack.card_drill_warning", &[("time", &time_left(a.left_s))]),
@@ -131,6 +134,22 @@ pub(crate) fn lines(a: &AttackView) -> [String; 4] {
     [tf(title, &[("place", &a.place)]), what, known, choice]
 }
 
+/// The same of an attack that has nobody in it: how the cabinet stands, and the three things to do at it.
+fn controls_lines(a: &AttackView, c: &ControlsView) -> [String; 4] {
+    let time = time_left(a.left_s);
+    let what = match c.is {
+        ControlsAre::In if a.stage == Stage::Warning && a.drill => tf("attack.controls.card_warning_drill", &[("time", &time)]),
+        ControlsAre::In if a.stage == Stage::Warning => tf("attack.controls.card_warning", &[("sign", &a.sign), ("time", &time)]),
+        ControlsAre::In => tf(if a.drill { "attack.controls.card_inside_drill" } else { "attack.controls.card_inside" }, &[("time", &time)]),
+        ControlsAre::Out => tf(if a.drill { "attack.controls.card_out_drill" } else { "attack.controls.card_out" }, &[("time", &time)]),
+        ControlsAre::Starting(s) => tf("attack.controls.card_starting", &[("time", &time_left(s))]),
+        ControlsAre::Clean => t("attack.controls.card_clean").to_string(),
+    };
+    let mut choice = tf("attack.controls.card_steps", &[("cabinet", &c.cabinet), ("key", &a.key)]);
+    humanity_core::words::add_sentence(&mut choice, t(if a.drill { "attack.controls.card_safe_drill" } else { "attack.controls.card_safe" }));
+    [tf(if a.drill { "attack.controls.title_drill" } else { "attack.controls.title" }, &[("place", &a.place)]), what, String::new(), choice]
+}
+
 /// What the person can do where they stand, or how far they are with it, and why it is done like that.
 pub(crate) fn job_lines(j: &JobView) -> [String; 2] {
     let what = match j.done {
@@ -178,7 +197,7 @@ pub(crate) fn time_left(s: f32) -> String {
 /// Paint it, centred at the top, and say where it is, so that nothing else is drawn over it. `banner` says
 /// a notice's banner is up above it.
 pub(crate) fn paint(painter: &Painter, theme: &Theme, screen: Rect, a: &AttackView, banner: bool) -> Rect {
-    let edge = if a.stage == Stage::Warning || a.drill { theme.warning() } else { theme.danger() };
+    let edge = if a.stage == Stage::Warning || a.drill || a.controls.is_some() { theme.warning() } else { theme.danger() };
     let width = WIDTH.min(screen.width() - 32.0).max(120.0);
     let inner = width - PAD * 2.0;
     let [title, what, known, choice] = lines(a);
@@ -237,6 +256,7 @@ pub(crate) mod tests {
             scare: None,
             gift: None,
             notes: None,
+            controls: None,
             key: "E".into(),
         }
     }
@@ -364,6 +384,34 @@ pub(crate) mod tests {
         assert_eq!(marked(Some("peaceful"), PlayMode::Normal), None);
         assert!(marked(Some("combat"), PlayMode::Normal).is_some());
         assert!(marked(Some("combat"), PlayMode::Creative).is_some_and(|t| t.contains("CREATIVE")));
+    }
+
+    /// SOMETHING IN THE CONTROLS HAS A CARD OF ITS OWN: how the cabinet stands, the three things to do at it with the person's own key,
+    /// and that nobody can be hurt or shut in. It speaks of no attackers and of nothing to fight them with.
+    #[test]
+    fn something_in_the_controls_has_a_card_of_its_own() {
+        let said = |is: ControlsAre, stage: Stage, drill: bool| {
+            let controls = Some(ControlsView { is, cabinet: "the cabinet on the arcade".into() });
+            lines(&AttackView { controls, drill, place: "the market".into(), scare: Some(ScareView { name: "The horn".into(), is: ScareIs::Free, left_s: 0.0 }), ..view(stage, 312.0) })
+        };
+        let all = [
+            (ControlsAre::In, Stage::Warning, "5 min"),
+            (ControlsAre::In, Stage::Inside, "5 min"),
+            (ControlsAre::Out, Stage::Retreat, "The cable is out"),
+            (ControlsAre::Starting(21.4), Stage::Retreat, "22 s"),
+            (ControlsAre::Clean, Stage::Retreat, "can go back in"),
+        ];
+        for (is, stage, words) in all {
+            for drill in [false, true] {
+                let l = said(is, stage, drill);
+                assert!(l[0].contains("the market") && l[1].contains(words), "{l:?}");
+                assert!(l[3].contains("the cabinet on the arcade") && l[3].contains("press E") && l[3].contains("no door can hold you"), "{l:?}");
+                assert_eq!((l[0].contains("Drill"), l[3].contains("practice")), (drill, drill), "{l:?}");
+                assert!(!l.iter().any(|l| ["{", "attack.", "Hive Drone", "horn's", "switch", "Settings"].iter().any(|w| l.contains(w))), "{l:?}");
+            }
+        }
+        assert!(said(ControlsAre::In, Stage::Warning, false)[1].contains("Something is moving."), "what somebody noticed");
+        assert!(!said(ControlsAre::In, Stage::Warning, true)[1].contains("Something is moving."), "in a drill nobody noticed anything");
     }
 
     /// WHAT CAN BE DONE WITHOUT FIGHTING IS SAID while there is time for it, with the person's own key,

@@ -424,6 +424,13 @@ lists, by weight and by which parts go together, then a size from its body's ran
   cleaned away, and the section is out of use until then: its lamps, trading posts and doors go by `Attacks::out_of_use`.
 - **Thanks** go to a person for each attacker that is down in their own world, but not for those that only the watch struck (`Body.crew`).
 
+### 2.15 An attack with nobody in it (2026-12-23, [alien-invasions.md](alien-invasions.md) rung 8a)
+
+`crates/humanity-systems/src/attack_controls.rs`. A schedule row with `comes: Controls("...")` has no bodies: `Attack.controls` says whether it is still
+in the cabinet, whether the cable is out, and what it is doing to which door or lamp now. `Attacks::doors` holds those doors, the lamps of the
+section burn by `Controls::lamp` (one smooth line per lamp, so nothing it does can flash), and the scares it runs are the ones a person switches on. The three jobs
+are rows of `jobs.ron` (`Unplug`, `Restart`, `Plug`). What the cabinet looks like while it goes on is `src/engine/attack_controls.rs`.
+
 ## 3. Data and modding
 
 `creatures.csv`, `wild_spawns.ron`, `equipment.csv` and `abilities.csv` all load through

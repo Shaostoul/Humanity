@@ -47,13 +47,44 @@ pub(crate) struct Seen {
     look: Option<Look>,
 }
 
-/// The mesh and the materials, made once: a box of one metre, and a lamp's dark, green and white.
+/// The mesh and the materials of the small things on the ship's walls that have to do with an attack, made once: a box of one metre; a
+/// lamp's dark, green, amber and white; and a network cabinet's cable and its clean copy (engine/attack_controls.rs).
 #[derive(Debug, Clone, Copy)]
-struct Look {
+pub(crate) struct Look {
     cube: usize,
-    dark: usize,
-    green: usize,
+    pub(crate) dark: usize,
+    pub(crate) green: usize,
+    pub(crate) amber: usize,
+    pub(crate) cable: usize,
+    pub(crate) copy: usize,
     white: usize,
+}
+
+impl Look {
+    /// A block with its middle at `middle`. A box's mesh stands on its underside.
+    pub(crate) fn block(&self, middle: Vec3, rotation: Quat, scale: Vec3, material: usize) -> RenderObject {
+        RenderObject { position: middle - Vec3::Y * scale.y * 0.5, rotation, scale, mesh: self.cube, material, fade: 0.0 }
+    }
+}
+
+/// `Look`, as soon as there is something to draw with.
+pub(crate) fn look(state: &mut EngineState) -> Option<Look> {
+    let gpu = state.gpu.as_mut()?;
+    Some(*state.scares_seen.look.get_or_insert_with(|| {
+        let r = &mut gpu.renderer;
+        let cube = Mesh::box_xyz(&r.device, 1.0, 1.0, 1.0);
+        Look {
+            cube: r.add_mesh(cube),
+            // A lamp that is dark; one that is lit, steady; and a floodlight's face.
+            dark: r.add_material_full([0.05, 0.07, 0.05, 1.0], 0.0, 0.3, 0.0, 0.0),
+            green: r.add_material_full([0.15, 1.0, 0.30, 1.0], 0.0, 0.4, 1.0, 3.0),
+            amber: r.add_material_full([1.0, 0.55, 0.08, 1.0], 0.0, 0.4, 1.0, 3.0),
+            // Yellow plastic, and a white card.
+            cable: r.add_material_full([0.80, 0.58, 0.04, 1.0], 0.0, 0.45, 0.0, 0.0),
+            copy: r.add_material_full([0.86, 0.87, 0.85, 1.0], 0.0, 0.5, 0.0, 0.0),
+            white: r.add_material_full([1.0, 0.98, 0.94, 1.0], 0.0, 0.4, 1.0, 6.0),
+        }
+    }))
 }
 
 /// What `f` says of each one over the way under attack, with where its place stands. Nothing while nobody comes.
@@ -184,23 +215,10 @@ pub(crate) fn push(state: &mut EngineState, out: &mut Vec<RenderObject>) {
     if all.is_empty() {
         return;
     }
-    let Some(gpu) = state.gpu.as_mut() else { return };
-    let look = *state.scares_seen.look.get_or_insert_with(|| {
-        let r = &mut gpu.renderer;
-        let cube = Mesh::box_xyz(&r.device, 1.0, 1.0, 1.0);
-        Look {
-            cube: r.add_mesh(cube),
-            // A lamp that is dark; one that is lit, steady; and a floodlight's face.
-            dark: r.add_material_full([0.05, 0.07, 0.05, 1.0], 0.0, 0.3, 0.0, 0.0),
-            green: r.add_material_full([0.15, 1.0, 0.30, 1.0], 0.0, 0.4, 1.0, 3.0),
-            white: r.add_material_full([1.0, 0.98, 0.94, 1.0], 0.0, 0.4, 1.0, 6.0),
-        }
-    });
-    // A box's mesh stands on its underside.
-    let one = |middle: Vec3, rotation: Quat, scale: Vec3, material: usize| RenderObject { position: middle - Vec3::Y * scale.y * 0.5, rotation, scale, mesh: look.cube, material, fade: 0.0 };
+    let Some(look) = look(state) else { return };
     for (lamp, on, face) in all {
-        out.push(one(lamp, Quat::IDENTITY, Vec3::splat(LAMP_M), if on { look.green } else { look.dark }));
-        out.extend(face.map(|(at, turned)| one(at, turned, FACE_M, look.white)));
+        out.push(look.block(lamp, Quat::IDENTITY, Vec3::splat(LAMP_M), if on { look.green } else { look.dark }));
+        out.extend(face.map(|(at, turned)| look.block(at, turned, FACE_M, look.white)));
     }
 }
 
