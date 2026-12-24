@@ -1536,16 +1536,25 @@ impl ShipStructure {
     /// the cut from outside. Fed to `generate_meshes_with_shell_cuts` (mesh) and
     /// `wall_segments_with_shell_cuts` (collision).
     pub fn shell_cuts_for_zone(&self, zi: usize) -> Vec<ShellCut> {
+        self.shell_cuts_by(zi, &self.corridor_runs())
+    }
+
+    /// The ship's corridors resolved, a broken row left out (the corridors panel shows why). For whoever asks room by
+    /// room (`shell_cuts_by`): a corridor over open ground looks at every room, so resolving it again for each room of a
+    /// ring with many columns of homes open is that many rooms squared.
+    pub fn corridor_runs(&self) -> Vec<CorridorGeom> {
+        self.corridors.iter().filter_map(|c| self.corridor_geometry(c).ok()).collect()
+    }
+
+    /// `shell_cuts_for_zone`, by the ship's `corridor_runs`.
+    pub fn shell_cuts_by(&self, zi: usize, runs: &[CorridorGeom]) -> Vec<ShellCut> {
         let Some(zone) = self.zones.get(zi) else {
             return Vec::new();
         };
         let (w, d) = (zone.body.width, zone.body.depth);
         let o = zone.origin_vec();
         let mut cuts = Vec::new();
-        for c in &self.corridors {
-            let Ok(g) = self.corridor_geometry(c) else {
-                continue; // broken rows cut nothing (the corridors panel shows why)
-            };
+        for g in runs {
             // Which end of this corridor (if either) lands in zone `zi`. Both mouths share the
             // corridor-owned door size (door_from == door_to since the rework).
             let (end, other) = if g.from_zone_idx == zi {
@@ -1563,7 +1572,7 @@ impl ShipStructure {
                 // walkable too.
                 // Open ground beside the walk is entered from a zone open at its end too.
                 if let Some(gr) = g.ground {
-                    cuts.extend([gr.lo, gr.hi].into_iter().filter_map(|side| self.ground_side_cut(zi, &g, side)));
+                    cuts.extend([gr.lo, gr.hi].into_iter().filter_map(|side| self.ground_side_cut(zi, g, side)));
                 }
                 let (dw, dh) = g.door_from;
                 // `start`/`end` are the run-axis coordinates of the two mouths.
@@ -1611,7 +1620,7 @@ impl ShipStructure {
                 }
                 continue;
             };
-            cuts.push(end_mouth_cut(o, w, d, zone.body.height, &g, end, other));
+            cuts.push(end_mouth_cut(o, w, d, zone.body.height, g, end, other));
         }
         cuts.extend(self.open_span_cuts(zi));
         cuts.extend(self.platform_edge_cuts(zi));
@@ -1658,6 +1667,10 @@ impl ShipStructure {
                 continue;
             }
             let (oo, ow, od) = (other.origin, other.body.width, other.body.depth);
+            // Most zones are nowhere near this one, whatever plane their edges lie in.
+            if oo.0 > o.0 + w + E || oo.0 + ow < o.0 - E || oo.2 > o.2 + d + E || oo.2 + od < o.2 - E {
+                continue;
+            }
             // This zone's edge and the other's facing edge, when they lie in one plane.
             let facing = [
                 (0usize, 2usize, (o.2 - (oo.2 + od)).abs() < E),
@@ -2629,6 +2642,7 @@ impl ShipStructure {
         let neighbours = crate::neighbours::neighbour_view_at(self, level);
         // What the zones with a finish of their own are finished from (`HomeStructure::finishes`), read once.
         let finishing = self.zones.iter().any(|z| !z.body.finishes.is_empty()).then(|| crate::home_variety::Finishing::load(&humanity_core::storage::data_dir(), &self.id, std::iter::empty())).flatten();
+        let runs = self.corridor_runs();
         for (zi, z) in self.zones.iter().enumerate() {
             // A home put away is drawn nowhere (`put_home_away`).
             if self.is_away_home(zi) {
@@ -2639,7 +2653,7 @@ impl ShipStructure {
             // generates with door-sized holes where corridor tubes meet its box, so a hallway is
             // walkable INTO, not butted against sealed hull. Empty for most zones = the exact
             // pre-B path.
-            let mut cuts = self.shell_cuts_for_zone(zi);
+            let mut cuts = self.shell_cuts_by(zi, &runs);
             cuts.extend(neighbours.zone_cuts(zi));
             // Its floor open where a lift or a stair of the zone below comes up through it.
             let m = z.body.generate_meshes_open(&cuts, &crate::lifts::floor_openings(self, zi), finishing.as_ref());

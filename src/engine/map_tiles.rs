@@ -80,6 +80,7 @@ fn around(x: f32, z: f32, r: f32) -> [f32; 4] {
 pub(crate) fn plan_items(ship: &ShipStructure, level: &ShipLevel, machines: &[(Vec3, f32, usize)], cuts: &Cuts) -> Vec<PlanItem> {
     let mut out = Vec::new();
     let mut push = |rect: [f32; 4], what: &dyn std::fmt::Debug| out.push(PlanItem { rect, hash: hash_of(what) });
+    let runs = ship.corridor_runs();
     for (zi, z) in ship.zones.iter().enumerate().filter(|(zi, _)| !ship.is_away_home(*zi)) {
         let o = z.origin_vec();
         let storeys = z.body.storeys();
@@ -88,7 +89,7 @@ pub(crate) fn plan_items(ship: &ShipStructure, level: &ShipLevel, machines: &[(V
         let b = cut.as_ref().unwrap_or(&z.body);
         let at = |x: f32, zz: f32| (o.x + x, o.z + zz);
         let (w, d) = (b.width, b.depth);
-        let cuts_here = ship.shell_cuts_for_zone(zi);
+        let cuts_here = ship.shell_cuts_by(zi, &runs);
         push([o.x, o.z, o.x + w, o.z + d], &(o, w, d, b.height, b.shell_material, b.roof_material, b.shell_thickness, &cuts_here));
         for wall in &b.walls {
             let m = wall.thickness.unwrap_or(0.3) * 0.5 + 0.25;

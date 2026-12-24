@@ -3,6 +3,7 @@
 //! The plants are built on a worker and uploaded within a frame budget. Shared by the first world
 //! load and the build editor's live rebuild (`rebuild_homestead`, `rebuild_machine_objects`),
 //! which reuses the GPU mesh and material slots in place.
+use std::borrow::Cow;
 use glam::{Quat, Vec3};
 use crate::engine::color::hsv_to_rgb;
 use crate::engine::frame_floor::PlateParts;
@@ -216,12 +217,21 @@ pub(crate) fn assign_slots(
 
 /// One piece of the shell to be: its mesh, how it is drawn, its pattern and what kind of piece it is.
 pub(crate) struct ShellPart<'a> {
-    verts: &'a [humanity_core::vertex::Vertex],
-    indices: &'a [u32],
+    verts: Cow<'a, [humanity_core::vertex::Vertex]>,
+    indices: Cow<'a, [u32]>,
     look: Look,
     params2: [f32; 4],
     clear: bool,
     lid: Lid,
+}
+
+impl ShellPart<'_> {
+    /// Another mesh of the same look, drawn with this one from here on.
+    fn join(&mut self, verts: &[humanity_core::vertex::Vertex], indices: &[u32]) {
+        let past = self.verts.len() as u32;
+        self.verts.to_mut().extend_from_slice(verts);
+        self.indices.to_mut().extend(indices.iter().map(|i| i + past));
+    }
 }
 
 /// The pieces `m` is drawn as: the opaque floors; the combined walls (the legacy layout's); the wall materials, a pane
@@ -231,18 +241,25 @@ pub(crate) struct ShellPart<'a> {
 pub(crate) fn shell_parts(m: &humanity_ship::fibonacci::HomesteadMeshes, roof_glass: bool) -> Vec<ShellPart<'_>> {
     type Buf = (Vec<humanity_core::vertex::Vertex>, Vec<u32>);
     fn part<'a>(verts: &'a [humanity_core::vertex::Vertex], indices: &'a [u32], look: Look) -> ShellPart<'a> {
-        ShellPart { verts, indices, look, params2: [0.0; 4], clear: false, lid: Lid::No }
+        ShellPart { verts: verts.into(), indices: indices.into(), look, params2: [0.0; 4], clear: false, lid: Lid::No }
     }
     fn whole(b: &Buf, look: Look) -> Option<ShellPart<'_>> {
         (!b.0.is_empty()).then(|| part(&b.0, &b.1, look))
     }
     let (gmet, grough, gemis) = GLASS_ROOF_LOOK;
     let mut out: Vec<ShellPart> = Vec::new();
-    // Floors, one mesh a room. A glass floor slab is not one of them: it goes with the glass walls below, in the glass roof's
+    // Floors, one mesh a look. (One a room until 2026-12-23, when every column of homes opened round the ring added 36 draws,
+    // a piece of street each.) A glass floor slab is not one of them: it goes with the glass walls below, in the glass roof's
     // metallic, roughness and emissive (the colour, a face's share of the roof's opacity, comes with the mesh:
     // `home_structure::glass_slab_face_alpha`).
     let (solid, glass): (Vec<_>, Vec<_>) = m.floors.iter().partition(|f| is_opaque_floor(f.2));
-    out.extend(solid.into_iter().map(|(v, i, rgba, ty)| part(v, i, (*rgba, 0.0, 0.8, *ty as f32, 0.0))));
+    for (v, i, rgba, ty) in solid {
+        let look = (*rgba, 0.0, 0.8, *ty as f32, 0.0);
+        match out.iter_mut().find(|p| p.look == look) {
+            Some(p) => p.join(v, i),
+            None => out.push(part(v, i, look)),
+        }
+    }
     // The combined walls (the legacy fibonacci ship path).
     out.extend(whole(&m.walls, ([0.5, 0.5, 0.5, 1.0], 0.1, 0.6, 0.0, 0.0)));
     // Per-material home walls (v0.552): one mesh a picked wall material so each wall renders in its own colour. Glass: low
@@ -301,8 +318,8 @@ struct MadePiece {
 /// `m` on the GPU, laid on `floor` (`shell_parts`).
 pub(crate) fn make_shell(device: &wgpu::Device, floor: Option<&humanity_ship::floor::Floor>, m: &humanity_ship::fibonacci::HomesteadMeshes, roof_glass: bool) -> MadeShell {
     let made = |p: ShellPart| MadePiece {
-        mesh: Mesh::from_vertices(device, p.verts, p.indices),
-        parts: PlateParts::cut(device, floor, p.verts, p.indices),
+        mesh: Mesh::from_vertices(device, &p.verts, &p.indices),
+        parts: PlateParts::cut(device, floor, &p.verts, &p.indices),
         look: p.look,
         params2: p.params2,
         clear: p.clear,

@@ -673,6 +673,7 @@ fn ship_segments_impl(ship: &crate::ship_structure::ShipStructure, sight: bool, 
     // even asked for when there are none.
     let view = (neighbours || !open.is_empty()).then(|| crate::neighbours::neighbour_view(ship));
     let neighbours = view.as_ref().map(|v| (v, neighbours));
+    let runs = ship.corridor_runs();
     for (zi, zone) in ship.zones.iter().enumerate() {
         // A home put away stops nobody (ship homes increment 2, `ShipStructure::put_home_away`):
         // collision tests x and z only, so its walls would stand in the ship's own footprint.
@@ -681,7 +682,7 @@ fn ship_segments_impl(ship: &crate::ship_structure::ShipStructure, sight: bool, 
             continue;
         }
         let origin = Vec3::new(zone.origin.0, zone.origin.1, zone.origin.2);
-        let mut cuts = ship.shell_cuts_for_zone(zi);
+        let mut cuts = ship.shell_cuts_by(zi, &runs);
         match neighbours {
             Some((n, true)) => cuts.extend(n.zone_cuts(zi)),
             Some((n, false)) => cuts.extend(n.zone_cuts_of(zi, open)),
@@ -690,12 +691,8 @@ fn ship_segments_impl(ship: &crate::ship_structure::ShipStructure, sight: bool, 
         // Body-local to world, heights included (a zone on a higher deck has its walls up there).
         segs.extend(segments_impl(&zone.body, &cuts, sight).into_iter().map(|s| s.moved(origin)));
     }
-    for c in &ship.corridors {
-        let Ok(g) = ship.corridor_geometry(c) else {
-            continue; // a broken row blocks nothing (mesh skips it too; the editor shows why)
-        };
-        segs.extend(corridor_side_walls(&g, sight));
-    }
+    // A broken row is not among them and blocks nothing (mesh skips it too; the editor shows why).
+    segs.extend(runs.iter().flat_map(|g| corridor_side_walls(g, sight)));
     match neighbours {
         Some((n, true)) => segs.extend(n.segments(sight)),
         Some((n, false)) => segs.extend(n.segments_of(open, sight)),
