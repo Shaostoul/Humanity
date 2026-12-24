@@ -5,13 +5,14 @@
 (
     // (how much light the view holds, in nits; how bright it is shown). A nit is how bright a surface
     // looks: a white page under a desk lamp is about 50, a phone screen 500, a sunlit street 8,000.
-    // 0.18 is an ordinary bright day. The smaller the second number, the darker the place feels.
+    // 0.18 is what a camera aims at. The smaller the second number, the darker the place feels.
+    // A lit room is shown brighter than noon: its walls and ceiling are paler than a street and a lawn are.
     shown: [
         (0.0005, 0.012), // starlight
         (0.02, 0.03),    // a full Moon
         (1.0, 0.07),     // a street under its lamps
-        (30.0, 0.16),    // a lit room
-        (800.0, 0.175),  // a dull day, or a room with the Sun coming in
+        (30.0, 0.235),   // a lit room
+        (800.0, 0.215),  // a dull day, or a room with the Sun coming in
         (7300.0, 0.19),  // noon
         (16000.0, 0.35), // a beach
         (40000.0, 0.52), // snow or cloud tops in full sun: past noon the eye has little left to close
@@ -47,8 +48,8 @@
     to_dark_s: 3.0,
     // How an eye gets used to the COLOUR of the light where you stand: paper looks nearly white under a warm lamp.
     white: (
-        // How far: at 0 a lamp-lit street stays orange, at 1 it is as white as noon.
-        share: 0.64,
+        // How far: at 0 a lamp-lit street stays orange and a room by a lawn green, at 1 both are as white as noon.
+        share: 0.85,
         // How much of that happens at once; half of the rest comes in this many seconds.
         at_once: 0.6,
         half_life_s: 20.0,

@@ -176,7 +176,8 @@ mod tests {
     }
 
     /// Noon is as bright as a photograph of it or a little brighter, a room and a street keep their own mood, and
-    /// darker places are always shown darker.
+    /// up to a lit room a darker place is shown darker. A room by day is shown a little brighter than noon, its walls being
+    /// paler than a street, and never by half.
     #[test]
     fn noon_is_bright_and_night_stays_night() {
         let l = look();
@@ -186,10 +187,13 @@ mod tests {
         assert!((1.0..1.35).contains(&e), "noon's exposure is {e}");
         let mut last = 0.0;
         for k in -16..=16 {
-            let shown = l.shown_for((k as f32).exp2());
-            assert!(shown >= last, "a view of 2^{k} nits is shown darker than a darker one");
+            let nits = (k as f32).exp2();
+            let shown = l.shown_for(nits);
+            assert!(shown >= last || (30.0..=7300.0 * 2.0).contains(&nits), "a view of 2^{k} nits is shown darker than a darker one");
             last = shown;
         }
+        let (room, noon) = (l.shown_for(30.0), l.shown_for(7300.0));
+        assert!(room > noon && room < noon * 1.5, "a lit room is shown at {room}, noon at {noon}");
         assert!(l.shown_for(0.01) < 0.5 * l.shown_for(5_000.0), "moonlight looks like day");
         // Below the first row nothing is lifted further.
         assert_eq!(l.exposure_for(1e-9), l.exposure_for(1e-12));

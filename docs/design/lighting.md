@@ -262,9 +262,10 @@ present pass now does the same to the picture (`eye_white.rs`), just before the 
 
 - **Von Kries' rule**: the picture's light is turned into the three cones' answers (CAT16's matrix), each is multiplied so
   that the light's own white comes out as the screen's, and it is turned back. A white thing keeps its brightness.
-- **Part of the way** (`share`, 0.64): real eyes never quite get there. The white settled on lies between the
-  lamp's and the screen's, on their geometric mean weighted by that share: the method and the number are from Shen
-  and Fairchild (2023, PLoS ONE 18(8) e0290017), fitted to people's own answers.
+- **Part of the way** (`share`, 0.85): real eyes never quite get there. The white settled on lies between the
+  lamp's and the screen's, on their geometric mean weighted by that share (Shen and Fairchild, 2023, PLoS ONE 18(8)
+  e0290017). The number is CIECAM02's degree of adaptation: 0.83 in a street of one nit, 0.87 in a room of thirty, 0.99 on a
+  dull day. Until 2026-12-24 it was those authors' own fit, 0.64, and rooms lit by day from a lawn were green.
 - **Most of it at once, the rest slowly** (`at_once` 0.6, `half_life_s` 20): Rinner and Gegenfurtner (2000, Vision
   Research 40) found about 60% of it there within 25 thousandths of a second and the rest coming with a half-life of 15
   to 20 seconds. After a jump all of it is there.
