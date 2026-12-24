@@ -2035,6 +2035,10 @@ mod tests {
         let view = GuiView::new(&world, &data);
         assert_eq!(view.row(under), "a circulating fan is working the flowers: about 79% of a full crop under it");
         assert_eq!(view.area("ntower_0").unwrap().waiting, "Flowering, nothing to pollinate it", "the tomato has nothing");
+        // A bed that flowers alone says what helps it (several at once are one short line, BUG-733).
+        let mut alone = watered_world();
+        alone.spawn((crop("strawberry", "ntower_5", "flower"),));
+        step(&mut Pollination::new(), &mut alone, &data, 10.0);
         let said = notices(&data);
         assert!(
             said.iter().any(|n| n.contains("ntower 5") && n.contains("run a circulating fan over them (strawberry sets about 79% of a full crop under one)")),
