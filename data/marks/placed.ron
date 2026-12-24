@@ -4,5 +4,4 @@
 [
     ( kind: "coffee", at: (33.1, 0.0, 37.6), turn_deg: 20.0 ),
     ( kind: "scuff", at: (31.2, 0.0, 33.9), turn_deg: 80.0 ),
-    ( kind: "mud", at: (30.6, 0.0, 33.2), turn_deg: 140.0 ),
 ]
