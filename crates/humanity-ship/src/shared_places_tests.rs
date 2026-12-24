@@ -81,6 +81,9 @@ fn a_rooms_name_covers_most_of_it() {
 /// and a person in any home's garden is at most `MOST_PX` of a camera's 360 lines tall: seen as somebody across a
 /// wide street, too small to know. The gardens are the ship's homes' and those that will stand beside a shared
 /// place as the ring fills. A camera under a roof sees its own room.
+///
+/// Seen red 2026-12-24 with the square's mast turned round (rotation 180): "camera_square shows a person in the garden
+/// at Vec3(129.0, 0.85, 56.0) 32.3 px tall".
 #[test]
 fn the_ships_cameras_film_public_places_and_no_garden_close_by() {
     use crate::machines::MachineHome;
