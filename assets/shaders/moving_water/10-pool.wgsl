@@ -172,7 +172,7 @@ fn cs_depths(@builtin(global_invocation_id) id: vec3<u32>) {
     let own = next[i];
     let on_x = went(c + x).y;
     let on_z = went(c + z).z;
-    let k = pool.grid.w / pool.grid.z;
+    let k = 0.5 * pool.grid.w / pool.grid.z;
     var deep = own.x + k * (carried(c - x, c, own.y) - carried(c, c + x, on_x) + carried(c - z, c, own.z) - carried(c, c + z, on_z));
     // The level is kept: what is missing runs in, what is too much runs off, slowly and everywhere.
     let bottom = pressed[i].z;

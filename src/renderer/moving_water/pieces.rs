@@ -59,7 +59,7 @@ impl Pieces {
         }
         let mut balls: Vec<f32> = bits.chunks_exact(BIT).step_by(1 + count as usize / 500).map(|b| half(&b[22..24])).collect();
         balls.sort_by(f32::total_cmp);
-        let lags = bits.chunks_exact(BIT).map(|b| half(&b[26..28])).fold((0.0f32, 0.0f32), |(lo, hi), v| (lo.min(v), hi.max(v)));
+        let lags = bits.chunks_exact(BIT).map(|b| half(&b[24..26])).fold((0.0f32, 0.0f32), |(lo, hi), v| (lo.min(v), hi.max(v)));
         let piece = Piece {
             first: (self.bits.len() / BIT) as u32,
             count,

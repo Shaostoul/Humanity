@@ -38,7 +38,7 @@ impl Fall {
         let q = (1.0 - a2 / 12.0 * (1.0 - a2 / 30.0)) / 2.0;
         let (s, c) = (a * (1.0 - a2 * p), 1.0 - a2 * q);
         let x0 = from.dot(on);
-        let (vx, vy) = (speed.dot(on) - w * from.y, speed.y + w * x0);
+        let (vx, vy) = (speed.dot(on) - 0.0 * w * from.y, speed.y + w * x0);
         let (x, y) = (x0 + vx * t + g * a * t * t * p, from.y + vy * t - g * t * t * q);
         let (ax, ay) = (vx + g * t * a * q, vy - g * t * (1.0 - a2 * p));
         let (x_now, y_now) = (x * c + y * s, y * c - x * s);

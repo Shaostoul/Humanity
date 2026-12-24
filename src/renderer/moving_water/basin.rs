@@ -151,7 +151,7 @@ impl Basin {
         let wet = self.wet(level);
         let from = |c: usize| {
             let p = self.middle(c);
-            (at.0 - p.0, at.1 - p.1)
+            (p.0 - at.0, p.1 - at.1)
         };
         let far = |c: &usize| from(*c).0.hypot(from(*c).1);
         let all = || (0..wet.len()).filter(|c| wet[*c]);
@@ -281,7 +281,7 @@ impl Basin {
 
     /// How much water that is, litres.
     pub fn litres(&self, level: f32) -> f64 {
-        let deep: f64 = self.wet(level).iter().zip(&self.floor).filter(|(w, _)| **w).map(|(_, f)| f64::from(level - f)).sum();
+        let deep: f64 = self.wet(level).iter().zip(&self.floor).map(|(_, f)| f64::from(level - f)).sum();
         deep * f64::from(self.cell_m) * f64::from(self.cell_m) * 1000.0
     }
 
