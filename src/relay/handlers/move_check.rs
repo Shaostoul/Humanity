@@ -63,6 +63,10 @@ pub fn relay_unix_s() -> f64 {
 /// long has nearly always been given up.
 const RIDE_LATE_S: f64 = 30.0;
 
+/// How far past half way round the ring, where its numbers start again, a game may still count on, metres: the plate that lies on
+/// that line, and a little.
+const PAST_HALF_WAY_M: f32 = 60.0;
+
 /// One player's allowance and corrections (kept by entity id on `GameWorld::moves`, never
 /// saved: a restart reaps every player, and their next join starts afresh).
 #[derive(Debug, Clone, PartialEq)]
@@ -245,6 +249,11 @@ impl MoveState {
         self.bank_v = (self.bank_v + r.vertical_mps * (1.0 + r.jitter_margin) * dt).min(cap_v);
         self.jumps = (self.jumps + dt / r.jump_every_s).min(r.jump_burst);
 
+        // No place on the ring has a number much past half way round. Counted the shorter way round, a huge one would be no
+        // distance from anywhere, and whoever sent two of them could be at any home of the ring.
+        if !ctx.to.is_finite() || ctx.round_m.is_some_and(|r| ctx.to.z.abs() > r / 2.0 + PAST_HALF_WAY_M) {
+            return self.correct(now_s, r.correction_gap_s, "too_fast");
+        }
         let up_down = (ctx.to.y - ctx.held.y).abs();
         // A declared jump (a teleporter, shutting the build editor) needs one in reserve: the relay
         // cannot see a teleporter in anyone's home or an editor being open, so it limits how often
@@ -638,6 +647,27 @@ mod tests {
         assert_eq!((step(7_181.5, -7_181.5), step(-7_181.9, 7_181.9)), (Verdict::Accept, Verdict::Accept), "a metre on, either way");
         assert_ne!(step(7_150.0, -7_150.0), Verdict::Accept, "64 m across it");
         assert_ne!(step(0.0, 7_000.0), Verdict::Accept);
+        // On the plate that lies on the line, counted on past it.
+        assert_eq!((step(7_181.0, 7_190.0), step(-7_181.0, -7_190.0)), (Verdict::Accept, Verdict::Accept));
+    }
+
+    /// NO NUMBER IS NOWHERE (2026-12-24, found by reading): a place whose number is huge is no distance from anywhere when it is counted
+    /// the shorter way round, so somebody could go there, and from there to any home of the ring, in two messages; an
+    /// infinite one passed as a step through a teleporter of one's own. Both are answered as any jump is.
+    #[test]
+    fn a_place_past_every_number_of_the_ring_is_refused() {
+        let r = rules();
+        let home = p1();
+        let pad = home.0 + Vec3::new(3.0, 0.0, 3.0);
+        let link = MoveDecl::Link { zone: humanity_ship::ship_structure::HOME_ZONE_ID.into(), from: "a".into(), to: "b".into(), from_at: pad, to_at: pad + Vec3::X * 2.0 };
+        let held = pad + Vec3::Y * 1.7;
+        for z in [14_364.0 + held.z, 1e15, -1e20, 1e30, 3e33, f32::INFINITY, f32::NEG_INFINITY, f32::NAN] {
+            for declared in [None, Some(&link)] {
+                let c = MoveContext { round_m: Some(14_364.0), own_plot: Some(home), declared, ..ctx(&r, held, Vec3::new(held.x, held.y, z)) };
+                let v = MoveState::fresh(0.0, &r).check(0.0, &c);
+                assert!(matches!(v, Verdict::Correct { .. }), "to z {z}, by a teleporter {}: {v:?}", declared.is_some());
+            }
+        }
     }
 
     /// AN OVERSIZED JUMP IS CORRECTED, NEVER LEFT FROZEN: 60 m in one update (past the 46.9 m a
