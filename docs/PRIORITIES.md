@@ -56,8 +56,8 @@ is the day people are invited to the server. This list outranks the one below it
 1. **Two people playing together**, tested for real (`just verify-copresence`, branch `claude/two-player-check`).
 2. **The crowd:** the waiting line, less traffic, a home freed after a month away when the server is
    full, a stored world that loses one bad entry and not everything.
-3. **Security and privacy bugs:** BUG-437 (blocking on every device), BUG-469 (room messages kept for
-   ever), the trade window's Confirm.
+3. **Security and privacy bugs:** BUG-437 (blocking on every device). BUG-469 is done: rooms keep
+   messages for one year. The trade window and the credits go altogether (no money in the game).
 4. **The bug fixes that wait, then the recovery program** (it starts before the game).
 5. **Pictures:** the townspeople, light, softer stones, chalk and graffiti, colored lines that show
    the way, art that glows in the dark.
