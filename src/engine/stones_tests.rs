@@ -13,7 +13,7 @@ fn laid() -> Laid {
     let sort = sorts.sort(&wall.of).expect("its sort");
     let run = Run { from: Vec3::ZERO, along: Vec3::X, len: 100.0, height: 0.9, ends: (End::Open, End::Open), colour: [1.0; 3] };
     let made = Wall { stones: lay(&run, shape.thick_m, &wall, sort), inside: inside(&run, shape.thick_m), fence: FenceRun { run, shape, look: "field_stone".into() } };
-    let kinds = (0..sort.count()).map(|k| std::array::from_fn(|d| k * 10 + d)).collect();
+    let kinds: Vec<[usize; Detail::ALL.len()]> = (0..sort.count()).map(|k| std::array::from_fn(|d| k * 10 + d)).collect();
     let looks = [("field_stone".to_string(), (1, true)), (wall.inside.clone(), (2, true))].into();
     Laid { kinds: [(wall.of.clone(), kinds)].into(), tile: Some(9999), looks, walls: vec![made], sorts: Some(sorts), ..Laid::default() }
 }

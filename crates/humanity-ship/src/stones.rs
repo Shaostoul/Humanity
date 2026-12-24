@@ -297,7 +297,9 @@ impl Stone {
             _ if self.all_round => self.lines(self.half.z, cell),
             None => vec![-1.0, 1.0],
             Some(c) => {
-                let (seen, edge) = (1.0 - SEEN_M / self.half.z, 1.0 - self.round / self.half.z);
+                let edge = 1.0 - self.round / self.half.z;
+                // A thin stone's side is seen all of it.
+                let seen = (1.0 - SEEN_M / self.half.z).max(-edge);
                 let n = ((SEEN_M - self.round) / c).round().max(1.0) as usize;
                 std::iter::once(-1.0).chain((0..=n).map(|i| seen + (edge - seen) * i as f32 / n as f32)).chain([1.0]).collect()
             }

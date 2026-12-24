@@ -51,6 +51,20 @@ fn every_stone_is_whole_at_every_detail() {
     assert!(bytes < 3_000_000, "{bytes} bytes of stones");
 }
 
+/// A THIN STONE IS NOT TURNED INSIDE OUT: one 4 cm deep, thinner than what is seen of a stone's side, still goes
+/// from its back to its face without turning round.
+#[test]
+fn a_thin_stone_is_whole() {
+    let mut sort = sorts().remove(0);
+    sort.shapes.iter_mut().for_each(|s| s.size_cm.2 = 4.0);
+    for stone in sort.kinds() {
+        let (verts, indices) = stone.mesh(Detail::Chips);
+        let volume: f32 = indices.chunks_exact(3).map(|t| [0, 1, 2].map(|k| Vec3::from(verts[t[k] as usize].position))).map(|[p, q, r]| p.dot(q.cross(r)) / 6.0).sum();
+        let block = stone.size().element_product();
+        assert!(volume > block * 0.3 && volume < block * 1.2, "stone {}: {volume:.5} m3 of a block of {block:.5}", stone.seed);
+    }
+}
+
 /// NO STONE IS A BOX. Close by its face is dented, and its edges are round: nowhere does the way it faces turn by a
 /// right angle from one place to the next, as it does round the edge of a box, and its corners stand inside the
 /// block's.
