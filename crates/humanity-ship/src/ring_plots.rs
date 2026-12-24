@@ -337,8 +337,9 @@ fn layout(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPl
     };
     let mut used = shared.places.iter().map(|p| pair_at(p.pair)).collect::<Result<Vec<u64>, String>>()?;
     // The homes: every cell of the open columns the grid gives to nobody else (a shared place's
-    // pair, a shared cell and the herds' grass hold none), the nearest to the ring's middle first (the
-    // fore one on a tie), column by column in the file's order. But the very first is the file's first
+    // pair, a shared cell and the herds' grass hold none), the nearest to the town square first (the
+    // fore one on a tie, then in the file's order of columns), which is the order they are given out in, so
+    // the first to come live near each other. But the very first is the file's first
     // column's own nearest, whatever opens beside it: the ship's metres are measured from its corner.
     let last = g.cells_around - 1;
     let mut cells: Vec<PlotKey> = Vec::new();
@@ -346,9 +347,12 @@ fn layout(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPl
     for &col in &columns {
         cells.extend((0..pairs * 2).filter(|row| (col != 0 || !used.contains(&(row / 2))) && g.cell_kind(rules, *row, col) == CellKind::Home).map(|row| PlotKey { ring: 0, row, col }));
     }
+    let square = |m: f64| (m * m) as u64;
     cells.sort_by_key(|c| {
         let offset = (c.row / 2) as i64 - mid_pair;
-        (offset.abs(), offset)
+        // The two columns beside Main Street are as near as each other.
+        let round = c.col.min(last - c.col);
+        (square(offset as f64 * (2.0 * grid.cell_along_m + grid.path_min_m)) + square(round as f64 * grid.cell_around_m), offset)
     });
     if let Some(n) = cells.iter().position(|c| columns.first() == Some(&c.col)) {
         cells[..=n].rotate_right(1);
@@ -363,6 +367,7 @@ fn layout(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPl
     let mut zones: Vec<ShipZone> = Vec::new();
     let mut corridors: Vec<ShipCorridor> = Vec::new();
     let mut plots: Vec<Plot> = Vec::new();
+    let mut streets = std::collections::BTreeSet::new();
     // The spine's width, and where the last column round starts, across the spine from column 0.
     let width = -floor.plate(0).z[0] as f32;
     let z_across = -width - around;
@@ -409,6 +414,7 @@ fn layout(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPl
             // solid one the show-roof switch alone draws.
             glass_top: false,
         });
+        streets.insert(st.id.clone());
         zones.push(st);
         zones.push(zone);
     }
@@ -444,7 +450,7 @@ fn layout(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPl
             neighbourhood: String::new(),
         });
         // One street has homes on both its sides.
-        if !zones.iter().any(|z| z.id == st.id) {
+        if streets.insert(st.id.clone()) {
             zones.push(st);
         }
         if !used.contains(&pair) {
@@ -919,6 +925,60 @@ mod tests {
         }
         assert_eq!(count.len(), columns.len(), "a home in every open column: {count:?}");
         assert!(count.values().all(|n| *n >= 25), "{count:?}");
+    }
+
+    /// MORE COLUMNS, MORE HOMES, THE NEAREST FIRST (2026-12-23, ship-generator.md section 11, F4). Each column opened adds its
+    /// homes and leaves every other's name and place as they were; homes are given out from the town square outward, so
+    /// with twelve columns open the first hundred stand within 350 m of it. What each number of columns costs a game to
+    /// make is said, not held to a figure: the ship itself, its own meshes, its walls and its rooms.
+    #[test]
+    fn a_column_opened_adds_its_homes_and_moves_no_other() {
+        let (plan, data, _) = world_plan(&data_dir()).expect("the world ship");
+        let design = HomeDesign::built_in(PLOT_KIND).expect("the homestead is built in");
+        let shared = SharedPlaces::load(&data_dir()).expect("shared_places.ron");
+        let pod = HomePod::load(&data_dir()).expect("home_pod.ron");
+        let mut before: Option<ShipStructure> = None;
+        for n in [1_i64, 3, 6] {
+            // Out from Main Street on both its sides.
+            let open = Homes { columns: (0..n).flat_map(|c| [c, -1 - c]).collect(), ..homes() };
+            let clock = std::time::Instant::now();
+            let ms = |t: std::time::Instant| t.elapsed().as_secs_f64() * 1000.0;
+            let ship = of_plan(&plan, &data.rules, design.door, &shared, &open, &pod, &cell_designs(&data.rules)).expect("the ship");
+            let made = ms(clock);
+            let ship = ship.assemble(design.clone(), "r0-32-0").expect("a home on it");
+            let assembled = ms(clock) - made;
+            let _ = ship.meshes_in_two(None);
+            let clock = std::time::Instant::now();
+            let own = ship.meshes_in_two(None).own;
+            let meshes = ms(clock);
+            let clock = std::time::Instant::now();
+            let walls = crate::wall_collision::ship_wall_segments(&ship).len() + crate::wall_collision::ship_sight_segments(&ship).len();
+            let walls_ms = ms(clock);
+            let of_homes = |s: &ShipStructure| s.plots.iter().filter(|p| p.kind == PLOT_KIND).map(|p| (p.id.clone(), p.origin, p.door.lat)).collect::<Vec<_>>();
+            let homes = of_homes(&ship);
+            println!(
+                "{} columns, {} homes: the ship {made:.0} ms, a home on it {assembled:.0} ms; {} places, {} rooms and {} corners of its own in {meshes:.0} ms; {walls} walls in {walls_ms:.1} ms",
+                2 * n,
+                homes.len(),
+                ship.zones.len(),
+                own.room_info.len(),
+                own.floors.iter().map(|f| f.0.len()).sum::<usize>()
+            );
+            assert!(homes.len() >= HOMES + (2 * n as usize - 2) * 50, "{} homes in {} columns", homes.len(), 2 * n);
+            assert_eq!(homes[0].0, "r0-32-0", "metres are counted from the same corner");
+            if let Some(b) = &before {
+                let now: std::collections::BTreeMap<_, _> = homes.iter().map(|h| (&h.0, h)).collect();
+                for h in &of_homes(b) {
+                    assert_eq!(now.get(&h.0), Some(&h), "{} moved as a column opened", h.0);
+                }
+            }
+            if n == 6 {
+                let square = ship.zones.iter().find(|z| z.id == "town-centre").expect("the town square").origin_vec();
+                let far = homes[..100].iter().map(|h| glam::Vec3::from(h.1).distance(square)).fold(0.0_f32, f32::max);
+                assert!(far < 350.0, "the hundredth home is {far:.0} m from the square");
+            }
+            before = Some(ship);
+        }
     }
 
     /// The streets meet the spine: each starts on one of the spine's two round edges and lies within its

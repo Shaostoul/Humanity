@@ -1184,8 +1184,16 @@ impl ShipStructure {
                 items.push((format!("the corridor from plot '{}' to {}", p.id, p.door.zone), tube_aabb(&g), Some(p.id.as_str()), true));
             }
         }
-        for (i, a) in items.iter().enumerate() {
-            for b in items.iter().skip(i + 1) {
+        // Compared along the ship, each with those that begin before it ends: a ring's homes stand in rows, so a column
+        // more costs a look at its own row's, not at every place there is.
+        let mut order: Vec<usize> = (0..items.len()).collect();
+        order.sort_by(|&i, &j| items[i].1 .0.x.total_cmp(&items[j].1 .0.x));
+        let mut first: Option<(usize, usize)> = None;
+        for (n, &i) in order.iter().enumerate() {
+            let end = items[i].1 .1.x;
+            for &j in order[n + 1..].iter().take_while(|&&j| items[j].1 .0.x < end) {
+                let (i, j) = (i.min(j), i.max(j));
+                let (a, b) = (&items[i], &items[j]);
                 if !boxes_overlap(&a.1, &b.1) {
                     continue;
                 }
@@ -1203,12 +1211,13 @@ impl ShipStructure {
                     }),
                     _ => false,
                 };
-                if !own_tube && !nested {
-                    return Err(format!("{} overlaps {}", a.0, b.0));
+                // Said of the two that come first in the ship's own order.
+                if !own_tube && !nested && first.is_none_or(|f| (i, j) < f) {
+                    first = Some((i, j));
                 }
             }
         }
-        Ok(())
+        first.map_or(Ok(()), |(i, j)| Err(format!("{} overlaps {}", items[i].0, items[j].0)))
     }
 
     /// True when plot `outer` is plot `inner` or one of its parents (a bounded walk, so a
