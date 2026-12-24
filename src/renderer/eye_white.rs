@@ -7,8 +7,8 @@
 //!
 //! Von Kries' rule in the cones of CAT16 (Li and others, 2017), but only part of the way, since real eyes
 //! never get all the way there: the white settled on lies between the light's and the screen's own, on the
-//! geometric mean weighted by [`Numbers::share`] (Shen and Fairchild, 2023, whose fit to people's own answers
-//! is 0.64). More than half of it is there at once and the rest comes with a half-life of about 20 seconds
+//! geometric mean weighted by [`Numbers::share`] (Shen and Fairchild, 2023; how far, CIECAM02 says: 0.83 to 0.87
+//! from a lamp-lit street to a room). More than half of it is there at once and the rest comes with a half-life of about 20 seconds
 //! (Rinner and Gegenfurtner, 2000).
 //!
 //! The light is the light that falls where the eye is (`exposure.rs` `Falls`), not the colour of what is in
