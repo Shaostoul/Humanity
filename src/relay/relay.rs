@@ -711,7 +711,7 @@ pub enum RelayMessage {
         /// This server's own did:hum. Since 2026-11-21 no pass names it: a pass names the address
         /// the issuer's app opened (pq_crypto.rs `friend_cert_preimage`).
         #[serde(default, skip_serializing_if = "String::is_empty")] server_did: String,
-        /// Under heavy load, a newcomer's puzzle (flood.rs, docs/design/flood-defense.md): its seed
+        /// Under heavy load or past its address's new accounts, a newcomer's puzzle (flood.rs, docs/design/flood-defense.md): its seed
         /// is `nonce`; the answer comes back in `identify_response.puzzle`. Absent for known members.
         #[serde(default, skip_serializing_if = "Option::is_none")] puzzle: Option<crate::relay::flood::PuzzleAsk>,
     },

@@ -1743,7 +1743,7 @@ async function handleMessage(msg) {
         // the audience, the nonce, the key), never one the server names: a server passing another
         // server's challenge through gets nothing that server takes (2026-11-21).
         const sock = ws;
-        // Under heavy load the server may ask a newcomer for a short calculation first
+        // Under heavy load, or past its address's new accounts, the server may ask a newcomer for a short calculation first
         // (/shared/puzzle.js, docs/design/flood-defense.md): solved off the page, with a
         // notice and Cancel; known members are never asked.
         const answerP = (msg.puzzle && window.HosPuzzle) ? window.HosPuzzle.forChallenge(msg) : Promise.resolve(undefined);
