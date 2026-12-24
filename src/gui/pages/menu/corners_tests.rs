@@ -1334,12 +1334,12 @@ fn the_tint_runs_to_the_windows_edges_and_round_the_corners() {
         ];
         let top_right = TopRightBands::of(&ctx, &theme, &[Pos2::new(TV.x, 0.0), system.0[2], system.0[1], system.0[0]]);
         bands.push(top_right.bell);
-        // The bands another lies on, and the tabs of the pages folded together (Notes' Planner): nothing on them.
+        // The bands another lies on, and the tabs of the pages folded together (Notes' Planner, Settings and Theme): nothing on them.
         for b in top_right.wip.iter().chain([&top_right.language]).chain(&top_left.clock).chain([&top_left.back, &top_left.forward]) {
             clear(b[0] + (b[2] - b[0]) * 0.5, "a band");
         }
         let tabs: Vec<(String, Rect)> = tabs_drawn(&ctx, &theme);
-        assert_eq!(tabs.len(), if page_id == GuiPage::Notes { 3 } else { 0 }, "{page_id:?}: a tab for each page folded together");
+        assert_eq!(tabs.len(), if page_id == GuiPage::Notes { 3 } else { 2 }, "{page_id:?}: a tab for each page folded together");
         for (id, r) in &tabs {
             clear(r.center(), id);
         }
