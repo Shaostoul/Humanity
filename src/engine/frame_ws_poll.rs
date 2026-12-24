@@ -195,9 +195,8 @@ pub(crate) fn on_frame(
             crate::gui::pages::chat::room_history::trim(&mut gs.chat, 200); // the bound, sparing the room read back (BUG-552)
         }
         Some("peer_list") => {
-            let peer_count = val.get("peers").and_then(|v| v.as_array()).map(|a| a.len()).unwrap_or(0);
-            log::info!("peer_list received: {} peers", peer_count);
-            humanity_core::debug::push_debug(format!("Identified OK, {} peers online", peer_count));
+            log::info!("peer_list received: signed in");
+            humanity_core::debug::push_debug(format!("Identified OK, {} members online", val["online"].as_u64().unwrap_or(0)));
             gs.chat.chat_users.clear();
             crate::gui::pages::chat::note_upload_limit(gs, &val); // this person's own upload limit here
             gs.chat.ws_status = humanity_core::i18n::t("chat.connected").to_string();
@@ -304,33 +303,8 @@ pub(crate) fn on_frame(
                     );
                 }
             }
-        }
-        Some("peer_joined") => {
-            let name = val.get("display_name")
-                .and_then(|v| v.as_str())
-                .unwrap_or("Anonymous")
-                .to_string();
-            let key = val.get("public_key")
-                .and_then(|v| v.as_str())
-                .unwrap_or("")
-                .to_string();
-            let role = val.get("role")
-                .and_then(|v| v.as_str())
-                .unwrap_or("")
-                .to_string();
-            // Their key card's time (engine/key_cards.rs).
-            crate::engine::key_cards::note_listed(gs, &key, val.get("key_card_at").and_then(|v| v.as_u64()));
-            // Add if not already present
-            if !gs.chat.chat_users.iter().any(|u| u.public_key == key) {
-                gs.chat.chat_users.push(
-                    crate::gui::ChatUser { name, public_key: key.clone(), role, status: "online".into() },
-                );
-            }
-        }
-        Some("peer_left") => {
-            if let Some(key) = val.get("public_key").and_then(|v| v.as_str()) {
-                gs.chat.chat_users.retain(|u| u.public_key != key);
-            }
+            // Everybody else, this app asks for as the person comes to them.
+            crate::engine::member_rows::signed_in(gs, &val);
         }
         Some("channel_list") => {
             if let Some(channels) = val.get("channels").and_then(|v| v.as_array()) {
@@ -553,9 +527,11 @@ pub(crate) fn on_frame(
                 crate::engine::friend_code::server_line(gs, msg);
             }
         }
-        // The members: everyone at sign-in, then what changes (engine/member_rows.rs).
-        Some("full_user_list") => crate::engine::member_rows::on_full_list(gs, &val),
-        Some("member_changes") => crate::engine::member_rows::on_changes(gs, &val),
+        // Who is here, as asked for (engine/member_rows.rs).
+        Some("members") => crate::engine::member_rows::on_members(gs, &val),
+        Some("members_page") => crate::engine::member_rows::on_page(gs, &val),
+        Some("members_named") => crate::engine::member_rows::on_named(gs, &val),
+        Some("member_key") => crate::engine::member_rows::on_key(gs, &val),
         // The organisation door (engine/org_door.rs): my own rows, read and changed; a row written
         // is confirmed by the next read, so its cert_revoked needs nothing more.
         Some("cert_revoked") if val.get("org").is_some() => {}
@@ -755,7 +731,7 @@ pub(crate) fn on_frame(
         // position only once that fetch is done (10o O1), and only when it is
         // the very next number; one past that fetches again (BUG-466).
         Some("dm_new") => {
-            if let Some(c) = crate::engine::mailbox::on_new(gs, &val) {
+            if let Some(c) = crate::engine::mailbox::on_new(gs, &val).and_then(|c| crate::engine::member_rows::when_named(gs, c)) {
                 out.push(Deferred::Notify(c));
             }
         }
@@ -764,6 +740,7 @@ pub(crate) fn on_frame(
         // (its lines, reactions, edits and pins) and the server's board are read again.
         Some("resync") => {
             crate::engine::mailbox::on_resync(gs);
+            crate::engine::member_rows::on_resync(gs);
             crate::gui::pages::chat::room_history::on_resync(gs);
             crate::gui::pages::tasks::ask_board_again(gs);
         }

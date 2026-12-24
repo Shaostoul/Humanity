@@ -178,14 +178,12 @@ pub const LATE_ANSWER: &str = "The answer to the server's puzzle came too late. 
 /// The puzzle was asked for and no answer came with the sign-in.
 pub const NO_ANSWER: &str = "This server asked for a short calculation before signing in, and none came. Update the app, or sign in again.";
 
-/// A key as the tables keep it: the first 16 bytes of its BLAKE3, a fixed size whatever was sent.
-pub type KeyId = [u8; 16];
+/// A key as the tables keep it: 16 bytes of its BLAKE3, a fixed size whatever was sent.
+pub type KeyId = humanity_protocol::did::Fingerprint;
 
-/// The digest a table keeps for `key`.
+/// The digest a table keeps for `key`: the fingerprint in the person's DID.
 pub fn key_id(key: &str) -> KeyId {
-    let mut id = [0u8; 16];
-    id.copy_from_slice(&blake3::hash(key.as_bytes()).as_bytes()[..16]);
-    id
+    humanity_protocol::did::fingerprint_of_text(key)
 }
 
 /// Whether `key` has a shape this relay keeps anything for: a full Dilithium3 key in lowercase hex,

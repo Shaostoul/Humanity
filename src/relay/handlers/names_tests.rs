@@ -104,7 +104,7 @@ async fn a_name_is_changed_by_asking_and_never_by_signing_in() {
             break told;
         }
     };
-    let id = hex::encode(crate::relay::flood::key_id(&key));
+    let id = humanity_protocol::did::code_of(&crate::relay::flood::key_id(&key));
     let same = told["rows"].as_array().unwrap().iter().any(|u| u["name"] == "Grok-Bot" && u["id"] == id.as_str());
     assert!(same && told["gone"] == json!([]), "one person under the new name, by the same id: {told}");
     assert_eq!(next_of(&mut bob, "stream_info").await["streamer_name"], "Grok-Bot", "and so does their stream");

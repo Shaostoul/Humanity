@@ -1193,6 +1193,8 @@ pub struct ServerConnection {
     /// The room the user had open on this server; restored on switch-back.
     pub active_channel: String,
     pub users: Vec<ChatUser>,
+    /// What else this app knows of its members (engine/member_rows.rs).
+    pub members: crate::engine::member_rows::Members,
     pub dms: Vec<ChatDm>,
     pub pins: std::collections::HashMap<String, Vec<ChatPin>>,
     pub friends: Vec<ChatUser>,

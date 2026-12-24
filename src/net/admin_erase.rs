@@ -110,27 +110,8 @@ pub struct AdminEraseUi {
     /// The erases this device asked for and has no receipt for yet, one per member ([`ask`]): a
     /// receipt is taken only for one of them ([`on_frame`]).
     pub asked: Vec<EraseAsk>,
-    /// The member list's search box: a name or part of a key. The list draws at most
-    /// `MEMBER_ROWS_SHOWN` rows, so without it the action could never reach anyone past them.
+    /// The member list's search box: part of a name, how a key begins, or a DID.
     pub member_search: String,
-}
-
-/// The most member rows Server Settings > Members draws at once: a server can list thousands, and
-/// every row is drawn every frame. Anyone past them is reached with the search box.
-pub const MEMBER_ROWS_SHOWN: usize = 50;
-
-/// The members the list shows for the search box's `query`: the indexes, in order, of every
-/// `(name, key)` whose name or key holds the typed text, letter case ignored (spaces around it
-/// trimmed); everyone when nothing is typed. Found 2026-10-10: the list drew only the first 50
-/// members and had no search, so "Erase their data" could not reach anyone after them.
-pub fn members_matching(members: &[(String, String)], query: &str) -> Vec<usize> {
-    let q = query.trim().to_lowercase();
-    members
-        .iter()
-        .enumerate()
-        .filter(|(_, (name, key))| q.is_empty() || name.to_lowercase().contains(&q) || key.to_lowercase().contains(&q))
-        .map(|(i, _)| i)
-        .collect()
 }
 
 /// Read an `admin_erase_done` frame. None for any other frame. A receipt row that is not a

@@ -26,6 +26,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use humanity_protocol::did::{code_of, parse_code, DID_HUM_PREFIX};
 use humanity_protocol::names::folded;
 use serde::{Deserialize, Serialize};
 
@@ -53,8 +54,8 @@ const READ_AGAIN: Duration = Duration::from_secs(600);
 /// is not here is an id and a name.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct MemberRow {
-    /// The short id of their key, 32 letters: of the name's first key in the list, and in an answer about
-    /// an id, that id.
+    /// The short id of their key, about 22 letters, the ones after `did:hum:` in their DID: of the name's
+    /// first key in the list, and in an answer about an id, that id.
     pub id: String,
     pub name: String,
     #[serde(skip_serializing_if = "String::is_empty", default)]
@@ -74,6 +75,9 @@ pub struct MemberRow {
     /// fetch it.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub card: Option<u64>,
+    /// A bot of the server's own.
+    #[serde(skip_serializing_if = "std::ops::Not::not", default)]
+    pub bot: bool,
     /// How many devices the name has, from two.
     #[serde(skip_serializing_if = "is_one", default = "one")]
     pub devices: usize,
@@ -112,10 +116,11 @@ struct Member {
 fn member(name: &str, keys: &[String], role: String, now: Now) -> Member {
     let ids: Vec<KeyId> = keys.iter().map(|k| key_id(k)).collect();
     // A bot (a bot_ key) is always shown as online.
-    let online = !now.hidden && (now.online || keys.first().is_some_and(|k| k.starts_with("bot_")));
+    let bot = keys.first().is_some_and(|k| k.starts_with("bot_"));
+    let online = !now.hidden && (now.online || bot);
     let (status, status_text) = now.status.filter(|_| online).unwrap_or_default();
     let row = MemberRow {
-        id: ids.first().map(hex::encode).unwrap_or_default(),
+        id: ids.first().map(code_of).unwrap_or_default(),
         name: name.to_string(),
         role,
         online,
@@ -123,6 +128,7 @@ fn member(name: &str, keys: &[String], role: String, now: Now) -> Member {
         status_text,
         live: now.live,
         card: now.card,
+        bot,
         devices: keys.len(),
     };
     let starts = keys.iter().map(|k| k.chars().take(KEY_START).collect::<String>().to_lowercase()).collect();
@@ -166,16 +172,18 @@ impl Directory {
     /// The row of whoever `id` belongs to, under that id.
     fn row(&self, id: &KeyId) -> Option<MemberRow> {
         let member = self.members.get(self.names.get(id)?)?;
-        Some(MemberRow { id: hex::encode(id), ..member.row.clone() })
+        Some(MemberRow { id: code_of(id), ..member.row.clone() })
     }
 
     /// The list from row `from` on, whoever is here first and then by name; with `search`, only those whose
-    /// name holds it, or a key of whose begins with it. And whether there are more after it.
+    /// name holds it, whose key begins with it, or whose DID it is. And whether there are more after it.
     fn page(&self, search: &str, from: usize) -> (Vec<MemberRow>, bool) {
-        let search = folded(search.trim());
+        let search = search.trim();
+        let did = parse_code(search.strip_prefix(DID_HUM_PREFIX).unwrap_or(search));
+        let search = folded(search);
         let start = search.to_lowercase();
         let by_key = (8..=KEY_START).contains(&start.len()) && start.bytes().all(|b| b.is_ascii_hexdigit());
-        let wanted = |m: &&Member| search.is_empty() || m.spoken.contains(&search) || folded(&m.row.name).contains(&search) || (by_key && m.starts.iter().any(|s| s.starts_with(&start)));
+        let wanted = |m: &&Member| search.is_empty() || m.spoken.contains(&search) || folded(&m.row.name).contains(&search) || (by_key && m.starts.iter().any(|s| s.starts_with(&start))) || did.is_some_and(|id| m.ids.contains(&id));
         let here = self.members.values().filter(|m| m.row.online);
         let away = self.members.values().filter(|m| !m.row.online);
         let mut rows: Vec<MemberRow> = here.chain(away).filter(wanted).skip(from).take(PAGE + 1).map(|m| m.row.clone()).collect();
@@ -359,7 +367,7 @@ impl Ask {
 
     /// The question `raw` asks, or None when it is none or not readable.
     pub fn read(raw: &serde_json::Value) -> Option<Ask> {
-        let id = |v: &serde_json::Value| -> Option<KeyId> { hex::decode(v.as_str()?).ok()?.try_into().ok() };
+        let id = |v: &serde_json::Value| -> Option<KeyId> { parse_code(v.as_str()?) };
         // Nothing typed is longer than a name; a cut one finds nobody, as it should.
         let word = |v: &serde_json::Value| v.as_str().unwrap_or_default().chars().take(64).collect::<String>();
         Some(match raw["type"].as_str()? {
@@ -389,7 +397,7 @@ impl View {
     /// The answer to `ask`; None for a list that was closed.
     pub async fn answer(&mut self, state: &RelayState, ask: Ask) -> Option<RelayMessage> {
         if let Ask::Key { id } = ask {
-            return Some(RelayMessage::MemberKey { id: hex::encode(id), public_key: whole_key(state, &id).await });
+            return Some(RelayMessage::MemberKey { id: code_of(&id), public_key: whole_key(state, &id).await });
         }
         let told = here(state).await;
         let (dir, _) = told.as_ref()?;
@@ -413,7 +421,7 @@ impl View {
                         new.push(id);
                     }
                 }
-                let gone = new.iter().filter(|id| !dir.names.contains_key(*id)).map(hex::encode).collect();
+                let gone = new.iter().filter(|id| !dir.names.contains_key(*id)).map(code_of).collect();
                 RelayMessage::Members { rows: new.iter().filter_map(|id| dir.row(id)).collect(), gone, total, online }
             }
             Ask::Named { names, start } => RelayMessage::MembersNamed { rows: dir.named(&names, &start), start },
@@ -422,18 +430,19 @@ impl View {
     }
 
     /// This socket's part of `moved`: every row while its list is open, and those of the people it watches;
-    /// None when nothing in it is for them.
+    /// and of the server's owner, whom every app knows (it takes an owner's word only from them). None when
+    /// nothing in it is for them.
     pub fn part(&self, moved: &Moved) -> Option<RelayMessage> {
         let told = &moved.0;
         let mut rows = Vec::new();
         for (ids, row) in &told.changed {
             for (n, id) in ids.iter().enumerate() {
-                if self.watch.contains(id) || (self.open && n == 0) {
-                    rows.push(MemberRow { id: hex::encode(id), ..row.clone() });
+                if self.watch.contains(id) || (n == 0 && (self.open || row.role == "owner")) {
+                    rows.push(MemberRow { id: code_of(id), ..row.clone() });
                 }
             }
         }
-        let gone: Vec<String> = told.gone.iter().filter(|id| self.open || self.watch.contains(*id)).map(hex::encode).collect();
+        let gone: Vec<String> = told.gone.iter().filter(|id| self.open || self.watch.contains(*id)).map(code_of).collect();
         (!rows.is_empty() || !gone.is_empty()).then_some(RelayMessage::Members { rows, gone, total: told.total, online: told.online })
     }
 }
