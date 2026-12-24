@@ -113,9 +113,10 @@ impl Renderer {
         // texture at the old resolution.
         let div = self.cloud_res_div.clamp(1, 4);
         let adiv = (div / 2).max(1);
+        let world = self.world_size();
         let want = (
-            (self.config.width / adiv).max(8),
-            (self.config.height / adiv).max(8),
+            (world.0 / adiv).max(8),
+            (world.1 / adiv).max(8),
         );
         if self
             .cloud_screen
@@ -162,8 +163,8 @@ impl Renderer {
             wgpu::TextureFormat::Rgba16Float,
         );
         let (qw, qh) = (
-            (self.config.width / div).max(8),
-            (self.config.height / div).max(8),
+            (world.0 / div).max(8),
+            (world.1 / div).max(8),
         );
         let (mt, mv) = mk(
             &self.device, "Cloud March Color", qw, qh,
@@ -1441,7 +1442,7 @@ pub struct CloudProfileFrame {
     pub slab_rb: f64,
     pub slab_rt: f64,
     /// The MARCH texture's pixel angle: `2 tan(fov/2) / rows` with rows =
-    /// `config.height / cloud_res_div` (the temporal march derives its
+    /// `world_size().1 / cloud_res_div` (the temporal march derives its
     /// footprint from its own rasterizer, so the active-level range must
     /// use the same value, not the screen's).
     pub pix_ang_march: f64,

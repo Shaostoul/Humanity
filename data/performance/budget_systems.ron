@@ -565,7 +565,7 @@
         // holds its transmittance atlas too, renderer/shadow_transmit.rs.)
         display: "Shadow atlas + anti-aliasing history",
         category: "vram",
-        sources: ["vram.shadow_atlas", "vram.taa_history", "vram.edges_only", "vram.film_blur", "vram.bloom", "vram.lit_air", "vram.near_shade", "vram.view_distance", "vram.clear_water", "vram.camera_blur"],
+        sources: ["vram.shadow_atlas", "vram.taa_history", "vram.render_scale", "vram.edges_only", "vram.film_blur", "vram.bloom", "vram.lit_air", "vram.near_shade", "vram.view_distance", "vram.clear_water", "vram.camera_blur"],
         locked: false,
         base_frac: 0.02,
         // Not "warning": Grass sits beside it in the wedge and has that one (the Performance page's

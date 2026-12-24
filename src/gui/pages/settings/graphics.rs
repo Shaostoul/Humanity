@@ -658,6 +658,34 @@ fn draw_film_blur(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: 
     }
 }
 
+/// Render scale (2026-12-23, renderer/render_scale.rs, docs/design/render-scale.md): each level with the pixels it draws
+/// for a window of `window` pixels, and a warning where that is too few to be sharp.
+fn draw_render_scale(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay, window: (u32, u32)) {
+    use crate::renderer::taa::render_scale::{levels, size_at, BLURRY_LINES};
+    group_label(ui, theme, "graphics.render_scale");
+    let size = |(w, h): (u32, u32)| format!("{w} x {h}");
+    let (mut drawn, mut changed) = (window, false);
+    crate::gui::widgets::fitted_grid("render_scale_levels", 2, ui).show(ui, |ui| {
+        let s = &mut state.prefs.settings;
+        for l in levels().iter() {
+            let (name, at) = (t_dyn(&format!("graphics.render_scale_choice.{}", l.id)), size_at(window, l.share));
+            if ui.selectable_label(s.render_scale == l.id, RichText::new(name).size(theme.font_size_small)).hint("graphics.render_scale_choice_hint").clicked() {
+                (s.render_scale, changed) = (l.id.clone(), true);
+            }
+            muted(ui, theme, tf("graphics.render_scale_says", &[("drawn", &size(at)), ("shown", &size(window))]));
+            ui.end_row();
+            if s.render_scale == l.id {
+                drawn = at;
+            }
+        }
+    });
+    state.prefs.settings_dirty |= changed;
+    if drawn.1 < BLURRY_LINES && drawn != window {
+        warn(ui, theme, tf("graphics.render_scale_blurry", &[("lines", &drawn.1.to_string())]));
+    }
+    graphics_hint(ui, theme, hint, "render_scale");
+}
+
 /// Anti-aliasing (2026-11-13, renderer/taa.rs, docs/design/renderer-roadmap.md section 3.6): the
 /// modes with what each changes, the history's video memory at this window's size against the card's
 /// own (the hardware-notice rule: compute shaders and float textures every card runs, so no card is
@@ -699,6 +727,7 @@ fn draw_anti_aliasing(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hi
             }
             None => muted(ui, theme, tf("graphics.anti_aliasing_memory", &[("used", &mb_words(used)), ("size", &size)])),
         }
+        draw_render_scale(ui, theme, state, hint, (w, h));
         if widgets::labeled_slider(ui, theme, t("graphics.sharpening"), &mut state.prefs.settings.sharpening, 0.0..=1.0) {
             state.prefs.settings_dirty = true;
         }

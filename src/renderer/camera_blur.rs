@@ -548,7 +548,7 @@ impl Renderer {
         }
         humanity_core::frame_costs::set_vram("vram.camera_blur", self.camera_blur.vram_bytes());
         let b = &self.camera_blur;
-        let (Some(s), Some(p), Some(far)) = (&b.steps, &b.pictures, self.view_distance.view()) else { return };
+        let (Some(s), Some(p), Some(far)) = (&b.steps, &b.pictures, self.taa.scale.far_view().or(self.view_distance.view())) else { return };
         let (w, h) = (size.0 as f32, size.1 as f32);
         let proj = camera.projection_matrix();
         let fov = 2.0 * (1.0 / proj.y_axis.y.max(1.0e-3)).atan();

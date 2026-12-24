@@ -72,6 +72,7 @@
         "vram.particles": "graphics.pass.particles_memory",
         "gpu.taa": "graphics.pass.taa",
         "vram.taa_history": "graphics.pass.taa_history",
+        "vram.render_scale": "graphics.pass.render_scale",
         "gpu.film_blur": "graphics.pass.film_blur",
         "gpu.film_far": "graphics.pass.film_far",
         "vram.film_blur": "graphics.pass.film_blur_memory",
@@ -153,6 +154,9 @@
         // Anti-aliasing: the resolve and sharpen (gpu.taa, measured), the motion every opaque pass
         // writes (inside the scene and world surface passes), the history's memory.
         (id: "anti_aliasing", cost: [Gpu(["gpu.taa", "gpu.edges_only"]), Shares(["gpu.scene", "gpu.celestial"]), Memory(["vram.taa_history", "vram.edges_only"])]),
+        // Render scale (2026-12-23, renderer/render_scale.rs): the passes whose pixels it leaves out, and the world's
+        // own pictures beside the window's.
+        (id: "render_scale", cost: [Gpu(["gpu.taa"]), Shares(["gpu.scene", "gpu.celestial"]), Memory(["vram.render_scale"])]),
         // Sharpening runs inside the resolve's second step.
         (id: "sharpening", cost: [Gpu(["gpu.taa"])]),
         // Frosted plastic (2026-11-13, renderer/film_blur.rs): the films' far sides (gpu.film_far,

@@ -599,9 +599,11 @@ impl Renderer {
         set_vram("vram.shadow_atlas", self.local_shadows.vram_bytes());
         // Temporal anti-aliasing's history (2026-11-13, renderer/taa.rs): two frames, none while Off.
         set_vram("vram.taa_history", self.taa.history_bytes());
+        // The world's own pictures beside the window's (renderer/render_scale.rs), none at Native.
+        set_vram("vram.render_scale", self.taa.scale.vram_bytes());
         set_vram("vram.film_blur", self.film_blur.vram_bytes());
         // The glow's half-size pictures (2026-12-22, renderer/bloom.rs), none while it is off.
-        set_vram("vram.bloom", self.scene.bloom().map_or(0, |b| b.bytes()));
+        set_vram("vram.bloom", self.taa.scale.window_scene_or(&self.scene).bloom().map_or(0, |b| b.bytes()));
         // The far gardens' pictures (2026-12-21, renderer/plant_impostors.rs): two arrays, a layer a
         // picture, about 2.8 MB each; none while Far gardens is off and nothing asked for them.
         set_vram("vram.impostors", self.plant_impostors.vram_bytes());

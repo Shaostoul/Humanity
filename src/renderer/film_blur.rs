@@ -763,7 +763,7 @@ impl Renderer {
     /// the window's own at that size (`blur_fits`: never in an off-screen view), and a perspective
     /// camera.
     fn film_blur_ready(&self, camera: &Camera) -> bool {
-        let size = (self.config.width.max(1), self.config.height.max(1));
+        let size = self.world_size();
         let depth = (self.depth_texture.width(), self.depth_texture.height());
         let off_screen = matches!(self.view_depth, super::view_depth::ViewDepth::Active(..)) || self.mirror_view_active();
         self.film_blur.wanted()
@@ -774,7 +774,7 @@ impl Renderer {
     /// Make, remake or drop the pyramid to match the setting and the window; rebuilds the camera
     /// groups when it changes. Cheap when nothing changed: call once a frame (lib.rs).
     pub fn ensure_film_pyramid(&mut self) {
-        let size = (self.config.width.max(1), self.config.height.max(1));
+        let size = self.world_size();
         let want = self.film_blur.wanted();
         let have = self.film_blur.pyramid.as_ref().map(|p| p.size);
         if (want && have == Some(size)) || (!want && have.is_none()) {
@@ -821,7 +821,7 @@ impl Renderer {
     /// Set the camera uniform's film mode and the pyramid's numbers (the legacy light4/light5 spot
     /// slots, which no shader read before: `camera.light4_spot`, `camera.light5_spot`).
     fn film_uniform(&self, u: &mut camera::CameraUniforms, mode: f32, camera: &Camera) {
-        let (w, h) = (self.config.width.max(1), self.config.height.max(1));
+        let (w, h) = self.world_size();
         let top = self.film_blur.pyramid.as_ref().map_or(0, |p| p.levels.len() as u32).saturating_sub(1);
         u.light_spot[4] = [mode, focal_texels(&camera.projection_matrix(), h), top as f32, 0.0];
         u.light_spot[5] = [1.0 / w as f32, 1.0 / h as f32, 0.0, 0.0];

@@ -28,6 +28,16 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
             Ok((output, swap_view)) => {
                 // HDR scene target (renderer/scene_target.rs): every pass below draws into the
                 // scene target, and `present_scene` copies it to the swapchain before egui.
+                // Anti-aliasing, its sharpening and how large the world is drawn (renderer/taa.rs, render_scale.rs):
+                // before the first pass, because they decide the pictures it draws into.
+                if gpu!(state).renderer.taa.mode != state.gui_state.prefs.settings.anti_aliasing {
+                    gpu!(state).renderer.taa.mode = state.gui_state.prefs.settings.anti_aliasing.clone();
+                }
+                gpu!(state).renderer.taa.sharpen = state.gui_state.prefs.settings.sharpening.clamp(0.0, 1.0);
+                if gpu!(state).renderer.taa.scale.level != state.gui_state.prefs.settings.render_scale {
+                    gpu!(state).renderer.taa.scale.level = state.gui_state.prefs.settings.render_scale.clone();
+                }
+                gpu!(state).renderer.start_world_size();
                 let view = gpu!(state).renderer.scene_view();
                 // DAYLIGHT GATE (v0.1059): inside an
                 // atmosphere with the sun well up, the
@@ -82,7 +92,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     // the halo vertex buffer at world load).
                     star_r.show_star_halos =
                         state.gui_state.prefs.settings.sky_star_halos;
-                    let lines = gpu!(state).renderer.surface_size().1;
+                    let lines = gpu!(state).renderer.world_size().1;
                     star_r.update_camera(&gpu!(state).renderer.queue, &state.camera, sky_rot, sky_fades, lines);
                     let mut encoder = gpu!(state).renderer.device.create_command_encoder(
                         &wgpu::CommandEncoderDescriptor { label: Some("Star Encoder") },
@@ -253,7 +263,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     }
                     gpu!(state).renderer.set_point_lights(&lights);
                     let vp = state.camera.view_projection_matrix();
-                    let screen = gpu!(state).renderer.surface_size();
+                    let screen = gpu!(state).renderer.world_size();
                     gpu!(state).renderer.update_light_tiles(&lights, &vp, state.camera.effective_position(), screen, tiled);
                 }
 
@@ -420,11 +430,6 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     gpu!(state).renderer.picture_look.id = state.gui_state.prefs.settings.picture_look.clone();
                 }
                 gpu!(state).renderer.picture_look.strength = state.gui_state.prefs.settings.picture_look_strength;
-                // Anti-aliasing and its sharpening (renderer/taa.rs).
-                if gpu!(state).renderer.taa.mode != state.gui_state.prefs.settings.anti_aliasing {
-                    gpu!(state).renderer.taa.mode = state.gui_state.prefs.settings.anti_aliasing.clone();
-                }
-                gpu!(state).renderer.taa.sharpen = state.gui_state.prefs.settings.sharpening.clamp(0.0, 1.0);
                 // (tree_card_hide_m is owned by the near-tree
                 // draw loop since v0.914 - it tracks the
                 // radius models actually cover each frame.)
@@ -664,6 +669,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // history and sharpen it back into the scene target. Everything after it (the
                 // overlay, the lines, the particles) writes no motion and draws unjittered.
                 gpu!(state).renderer.taa_resolve();
+                let view = gpu!(state).renderer.scene_view(); // the window's, where the world was drawn smaller
                 gpu!(state).renderer.count_light(&state.camera); // for the eyes, before anything drawn for the screen (renderer/exposure.rs)
                 // Pass 2.6: every effect's particles, surfaces and beams (renderer/particle_pool.rs):
                 // stepped on the graphics card, then blended over everything, tested against its depth.

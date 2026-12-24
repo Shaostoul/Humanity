@@ -99,6 +99,10 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::picture_look::FILE)) {
         gpu!(state).renderer.reread_picture_looks();
     }
+    // How large the world is drawn (2026-12-23): the same for data/lighting/render_scale.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::taa::render_scale::FILE)) {
+        crate::renderer::taa::render_scale::reread();
+    }
     // The lens and the shutter (2026-12-23): the same for data/lighting/camera_blur.ron.
     if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::camera_blur::FILE)) {
         gpu!(state).renderer.camera_blur.reread();
