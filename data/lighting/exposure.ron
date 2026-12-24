@@ -34,6 +34,10 @@
     // an eye still sees the Moon's face, and from a dim room the garden through the window: the small part
     // that looks at something bright adapts by itself.
     sunlit: 4.0,
+    // A thing much brighter than the rest of the view closes down the part of the eye that looks at it, so from a dark street
+    // you see into a lit room instead of at a white window. `beyond`: from how many times what the eye is used to. `keeps`: how
+    // much of each doubling past that is still seen (1 holds nothing back, 0 all of it).
+    own: (beyond: 8.0, keeps: 0.25),
     // How bright a strong aurora is, in nits. An eye used to a moonless night sees it as its colours were
     // chosen; beside a full Moon it is faint, and by day it is not there, as in life.
     aurora: 0.04,
@@ -49,7 +53,7 @@
         at_once: 0.6,
         half_life_s: 20.0,
     ),
-    // Colours fade in the dark: under 5 nits a little, under 0.005 (a starry night in the open) all of them. This is the
-    // colour a white thing has there: red, green, blue. Only the colour counts, not how bright it is.
-    night: (tint: (0.85, 1.0, 1.3)),
+    // Colours fade in the dark: under 5 nits a little, under 0.005 (a starry night in the open) all but `colour_left` of them.
+    // `tint` is the colour a white thing has there: red, green, blue. Only the colour counts, not how bright it is.
+    night: (tint: (0.93, 1.0, 1.12), colour_left: 0.35),
 )

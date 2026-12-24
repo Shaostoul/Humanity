@@ -46,6 +46,8 @@ pub struct Look {
     /// Seconds to get nine tenths of the way toward a brighter view, and toward a darker one.
     pub to_bright_s: f32,
     pub to_dark_s: f32,
+    /// What it makes of a thing much brighter than the rest (eye_own.rs).
+    pub own: super::own::Numbers,
     /// How an eye gets used to a light's colour (eye_white.rs).
     pub white: super::white::Numbers,
     /// What it sees where there is too little light for colours (eye_night.rs).
@@ -74,6 +76,7 @@ impl Look {
         if !(0.0..=1.0).contains(&l.empty_sky) || !(l.sunlit > 0.0) || !(l.aurora >= 0.0 && l.aurora.is_finite()) {
             return Err("empty_sky is 0 to 1, sunlit is above 0, and aurora is not negative".into());
         }
+        l.own.check()?;
         l.white.check()?;
         l.night.check()?;
         Ok(l)

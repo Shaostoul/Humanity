@@ -425,7 +425,7 @@ fn colours_fade_in_the_dark() {
     upload_f16(queue, &scene, &light.map(|c| [c[0], c[1], c[2], 1.0]), 4, 1);
     let mut seen_at = |nits: f32| {
         // What is shown at 0.2 is this bright, and the eye is used to it.
-        present.set_seen(queue, Seen { night: [0.9, 1.0, 1.3, nits / 0.2 * nits], ..Seen::PLAIN });
+        present.set_seen(queue, Seen { night: [0.9, 1.0, 1.3, nits / 0.2 * nits], own: [0.0, 0.0, 0.0, nits / 0.2], ..Seen::PLAIN });
         let got = present_and_read(device, queue, &present, &scene, format);
         [0, 1, 2, 3].map(|i| [0, 1, 2].map(|k| f32::from(got[i * 4 + k])))
     };
@@ -484,4 +484,43 @@ fn what_has_its_own_lamp_keeps_its_colour() {
     // Between the two it turns over a couple of doublings, so nothing has an edge of its own.
     let dim = seen(4);
     assert!(dim[2] >= want(light[4])[2] - 1.0 && dim[2] <= want(shown.to * light[4])[2] + 1.0, "{dim:?}");
+}
+
+/// A LIT ROOM ACROSS A DARK STREET (2026-12-23, renderer/eye_own.rs) on a real device: its walls and its lamp are shown
+/// one brighter than the other and in their own colour, where a camera set for the street makes them all white; the street itself is the same to the bit.
+/// Seen red with `own_share` always one.
+#[cfg(feature = "native")]
+#[test]
+fn a_lit_room_across_a_dark_street_is_no_white_hole() {
+    let Some(gpu) = device() else {
+        println!("no GPU adapter; skipping the room across the street");
+        return;
+    };
+    let (device, queue) = (&gpu.device, &gpu.queue);
+    let look = super::super::exposure::curve::Look::parse(humanity_core::embedded_data::LIGHTING_EXPOSURE_RON).expect("it reads");
+    let used_to = 0.4;
+    let exposure = look.exposure_for(used_to);
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let mut present = PresentPass::new(device, format);
+    present.set_dither(queue, false);
+    let warm = glam::Vec3::new(1.0, 0.72, 0.42);
+    let warm = warm / warm.dot(glam::Vec3::new(0.2126, 0.7152, 0.0722));
+    // The ground, a pool of light, then a room's floor, wall and lampshade, in nits.
+    let light = [0.4f32, 3.0, 12.0, 40.0, 160.0].map(|nits| warm * nits * exposure / super::super::exposure::curve::LUX_PER_UNIT);
+    let scene = SceneTarget::new(device, &present, 5, 1);
+    upload_f16(queue, &scene, &light.map(|c| c.extend(1.0).to_array()), 5, 1);
+    let mut seen = |own: [f32; 4]| {
+        present.set_seen(queue, Seen { own, ..Seen::PLAIN });
+        let got = present_and_read(device, queue, &present, &scene, format);
+        [0, 1, 2, 3, 4].map(|i| [0, 1, 2].map(|k| f32::from(got[i * 4 + k])))
+    };
+    let camera = seen([0.0; 4]);
+    let [from, keeps] = look.own.told(exposure, used_to);
+    let eye = seen([from, keeps, 0.0, 0.0]);
+    assert_eq!(eye[..2], camera[..2], "the street is as it was");
+    assert!(camera[4].iter().all(|&v| v > 250.0), "a camera's window is a white hole: {:?}", camera[4]);
+    assert!(eye[2][1] + 8.0 < eye[3][1] && eye[3][1] + 8.0 < eye[4][1], "floor, wall and shade each brighter than the last: {eye:?}");
+    for i in 2..4 {
+        assert!(eye[i][0] > eye[i][2] * 1.2, "{i} keeps its warm colour: {:?}", eye[i]);
+    }
 }

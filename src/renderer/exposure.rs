@@ -25,6 +25,8 @@ pub mod curve;
 pub mod white;
 #[path = "eye_night.rs"]
 pub mod night;
+#[path = "eye_own.rs"]
+pub mod own;
 
 use curve::{Look, BINS, LOG2_NITS, LUX_PER_UNIT};
 use super::camera::Camera;
@@ -254,11 +256,14 @@ pub struct Seen {
     pub white: white::Shown,
     /// The colour of things in the dark, and what tells how dark a pixel is (eye_night.rs); 0 last: never.
     pub night: [f32; 4],
+    /// The light from which on it closes down on a thing by itself, and what is left of a doubling past it (eye_own.rs); the
+    /// share of a colour that stays in the dark, and what a pixel's light is multiplied by to be its nits (eye_night.rs).
+    pub own: [f32; 4],
 }
 
 impl Seen {
     /// As a camera set for daylight sees it.
-    pub const PLAIN: Self = Self { white: white::Shown::PLAIN, night: [0.0; 4] };
+    pub const PLAIN: Self = Self { white: white::Shown::PLAIN, night: [0.0; 4], own: [0.0; 4] };
 }
 
 /// The renderer's eyes: the counting pass, the numbers it follows and the window's eye.
@@ -284,6 +289,8 @@ pub struct Eyes {
     night: night::Night,
     pub loses_colour: bool,
     pub night_pin: Option<bool>,
+    /// Dev pin (showcase `eye_own`): whether it closes down on bright things by itself.
+    pub own_pin: Option<bool>,
     /// The last frame was a view of the world (not a page).
     seeing: Cell<bool>,
     /// How the world was drawn last frame (Settings > Graphics > Ship look); another way is a cut.
@@ -292,7 +299,7 @@ pub struct Eyes {
 
 impl Eyes {
     pub fn new(device: &wgpu::Device, meter: MeterPass) -> Self {
-        Self { meter, look: Look::read(), window: Eye::new(device), viewing: None, pin: None, gradual: true, stops: 0.0, white: Default::default(), falls: Falls::default(), takes_white: true, white_pin: None, night: Default::default(), loses_colour: true, night_pin: None, seeing: Cell::new(false), drawn_as: 0 }
+        Self { meter, look: Look::read(), window: Eye::new(device), viewing: None, pin: None, gradual: true, stops: 0.0, white: Default::default(), falls: Falls::default(), takes_white: true, white_pin: None, night: Default::default(), loses_colour: true, night_pin: None, own_pin: None, seeing: Cell::new(false), drawn_as: 0 }
     }
 
     pub fn window(&self) -> &Eye {
@@ -310,9 +317,13 @@ impl Eyes {
             return Seen::PLAIN;
         }
         let on = |pin: Option<bool>, chosen: bool| pin.unwrap_or(chosen);
+        let exposure = self.window.exposure();
+        let [from, keeps] = if on(self.own_pin, true) { self.look.own.told(exposure, self.night.used_to()) } else { [0.0; 2] };
+        let [left, nits] = self.night.told_colours(exposure, &self.look);
         Seen {
-            white: if on(self.white_pin, self.takes_white) { self.white.shown(&self.look.white, self.window.exposure()) } else { white::Shown::PLAIN },
-            night: if on(self.night_pin, self.loses_colour) { self.night.told(self.window.exposure(), &self.look) } else { [0.0; 4] },
+            white: if on(self.white_pin, self.takes_white) { self.white.shown(&self.look.white, exposure) } else { white::Shown::PLAIN },
+            night: if on(self.night_pin, self.loses_colour) { self.night.told(exposure, &self.look) } else { [0.0; 4] },
+            own: [from, keeps, left, nits],
         }
     }
 

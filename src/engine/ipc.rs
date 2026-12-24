@@ -2634,6 +2634,12 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         gpu!(state).renderer.eyes.white_pin = match t.trim() { "0" => Some(false), "1" => Some(true), _ => None };
         log::info!("Showcase: eye_white -> {:?} (None: what Settings says)", gpu!(state).renderer.eyes.white_pin);
     }
+    // {"eye_own":"0"}: a thing much brighter than the rest is shown as a camera does, "1": the eye closes down on it by itself
+    // (renderer/eye_own.rs), which is what "auto" does.
+    if let Some(t) = grab("eye_own") {
+        gpu!(state).renderer.eyes.own_pin = match t.trim() { "0" => Some(false), "1" => Some(true), _ => None };
+        log::info!("Showcase: eye_own -> {:?} (None: on)", gpu!(state).renderer.eyes.own_pin);
+    }
     // {"night_sight":"0"}: colours stay however dark it is, "1": they fade (renderer/eye_night.rs), whatever
     // Settings says; "auto" hands it back.
     if let Some(t) = grab("night_sight") {

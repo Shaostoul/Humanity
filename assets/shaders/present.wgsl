@@ -44,6 +44,9 @@ struct PresentParams {
     // One over the light of a white page where the eye is; w: one over how far its colour is from the screen's
     // white, squared, 0 where it is that white.
     page: vec4<f32>,
+    // x: the light from which on an eye closes down on a thing by itself, 0: never; y: how much of each doubling past
+    // that is left (renderer/eye_own.rs). z: the share of a colour that stays however dark it is (eye_night.rs).
+    own: vec4<f32>,
 };
 
 @group(0) @binding(0) var scene_tex: texture_2d<f32>;
@@ -119,10 +122,11 @@ fn as_used_to(light: vec3<f32>) -> vec3<f32> {
     let page = log2(params.page.rgb);
     let over = log2(max(light, vec3<f32>(1.0e-12))) + page;
     let away = page - vec3<f32>((page.r + page.g + page.b) / 3.0);
-    // How far along that way its colour is, and how much of what the page's light lacks it has: all of it at four times.
+    // How far along that way its colour is (a street lamp's paper is a third of it, and that is enough to tell its light from the
+    // night's), and how much of what the page's light lacks it has: all of it at four times.
     let lacks = max(away, vec3<f32>(0.0));
     let more = dot(over, lacks) / max(lacks.r + lacks.g + lacks.b, 1.0e-6);
-    return mix(whitened, light, clamp(dot(over, away) * params.page.w, 0.0, 1.0) * smoothstep(0.0, 2.0, more));
+    return mix(whitened, light, smoothstep(0.1, 0.6, dot(over, away) * params.page.w) * smoothstep(0.0, 2.0, more));
 }
 
 // One triangle that covers the whole target: (-1,-1), (3,-1), (-1,3).
@@ -229,16 +233,29 @@ fn by_night(light: vec3<f32>, seen: vec3<f32>) -> vec3<f32> {
     if (params.flags.w <= 0.0) {
         return seen;
     }
-    // The middle between how bright this is and what the eye is used to, as a power of ten.
-    let bright = 0.5 * 0.30103 * log2(max(dot(light, vec3<f32>(0.2126, 0.7152, 0.0722)) * params.flags.w, 1.0e-12));
-    let cones = clamp(0.7670 + 0.3334 * bright, 0.0, 1.0);
+    // The middle between how bright this is and what the eye is used to, as a power of two; or its own, where that is more: the
+    // part of an eye that looks at a lit thing is used to that thing.
+    let y = max(dot(light, vec3<f32>(0.2126, 0.7152, 0.0722)), 1.0e-12);
+    let bright = max(0.5 * log2(y * params.flags.w), log2(y * params.own.w));
+    let cones = clamp(0.7670 + 0.3334 * 0.30103 * bright, params.own.z, 1.0);
     // The rods' answer to each colour of a screen, for white of one (Filament, ColorGrading.cpp).
     let rods = dot(light, vec3<f32>(0.0179, 0.5965, 0.3856));
     return mix(rods * vec3<f32>(params.white[0].w, params.white[1].w, params.white[2].w), seen, cones);
 }
 
+// WHAT IS MUCH BRIGHTER THAN THE REST (2026-12-23, renderer/eye_own.rs): how much of its light is shown. The few cells that
+// look at a lit window from a dark street close down by themselves, so the room in it keeps its things and its colours.
+// `keeps` is what is left of each doubling past where it begins.
+fn own_share(light: vec3<f32>, keeps: f32) -> f32 {
+    let y = dot(light, vec3<f32>(0.2126, 0.7152, 0.0722));
+    if (params.own.x <= 0.0 || y <= params.own.x) {
+        return 1.0;
+    }
+    return pow(y / params.own.x, keeps - 1.0);
+}
+
 // The finished frame's light at a pixel: the scene, the glow, the Sun's glare and the look.
-fn light_at(frag: vec2<f32>) -> vec3<f32> {
+fn light_at(frag: vec2<f32>, keeps: f32) -> vec3<f32> {
     // frag is the pixel CENTRE (x + 0.5); truncation gives the pixel's own
     // integer coordinate. The scene target and the display target are always
     // the same size (the renderer resizes them together, and an off-screen
@@ -260,12 +277,12 @@ fn light_at(frag: vec2<f32>) -> vec3<f32> {
         light = light + sun_glare_at(glare, frag / vec2<f32>(textureDimensions(scene_tex))) * textureLoad(sun_vis, vec2<i32>(0, 0), 0).r;
     }
     let seen = as_used_to(light);
-    return looked(by_night(light, seen));
+    return looked(by_night(light, seen) * own_share(light, keeps));
 }
 
 @fragment
 fn fs_main(@builtin(position) frag: vec4<f32>) -> @location(0) vec4<f32> {
-    var shown = shown_on(light_at(frag.xy), 1.0);
+    var shown = shown_on(light_at(frag.xy, params.own.y), 1.0);
     if (params.flags.x > 0.5) {
         shown = dither(shown, vec2<u32>(frag.xy), params.flags.x, params.flags.y > 0.5);
     }
@@ -280,5 +297,6 @@ fn fs_main(@builtin(position) frag: vec4<f32>) -> @location(0) vec4<f32> {
 // The world on an HDR display: linear light, no code to round to and so no dither.
 @fragment
 fn fs_bright(@builtin(position) frag: vec4<f32>) -> @location(0) vec4<f32> {
-    return vec4<f32>(shown_on(light_at(frag.xy), display.x) * display.y, 1.0);
+    // It shows a lit window really brighter than the street, so the eyes in front of it do half of the closing down.
+    return vec4<f32>(shown_on(light_at(frag.xy, 0.5 + 0.5 * params.own.y), display.x) * display.y, 1.0);
 }
