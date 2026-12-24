@@ -777,6 +777,8 @@ mod tests {
     /// A NEW SERVER KEEPS ROOM MESSAGES FOR ONE YEAR (BUG-469): the row it starts with, the column's
     /// own DEFAULT and the code's default all say 365, and nothing is written in the admin log (no
     /// number was moved).
+    ///
+    /// Seen red 2026-12-24 with the table's DEFAULT back at 0: "left: 0 / right: 365".
     #[test]
     fn a_new_server_keeps_room_messages_for_one_year() {
         let db = fresh_db();
@@ -793,6 +795,9 @@ mod tests {
     /// before, at 0 and without the mark, opens at 365 and says so in the admin log, under "this
     /// server" (nobody asked for it). An owner who then sets 0 keeps 0 through the next start, and
     /// one who had chosen a number of their own is never moved.
+    ///
+    /// Seen red 2026-12-24 with the step doing nothing: "a server still at 0 is moved to one year /
+    /// left: 0 / right: 365".
     #[test]
     fn a_server_that_kept_rooms_for_ever_is_moved_to_one_year_once() {
         let path = humanity_core::test_temp::db("srvset_rooms_year");

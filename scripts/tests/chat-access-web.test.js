@@ -238,8 +238,8 @@ test("3. the line above the box says who can read the channel and what I may pos
 });
 
 // BUG-469 (2026-12-24): the same line then says how long the room keeps its messages, from the
-// server's own number (GET /api/server-operator). Seen red with keptWords and its call taken out:
-// "A.keptWords is not a function", and the line ending after who can read.
+// server's own number (GET /api/server-operator). Seen red 2026-12-24 against the website before:
+// "A.keptWords is not a function"; and with only the page's part taken out, "asked once" (left []).
 test("3b. the line above the box says how long the room keeps its messages", async () => {
   const words = (id, days) => { const k = A.keptWords(id, days); return k && t(k.key).replace("{{days}}", k.vars ? k.vars.days : ""); };
   assert.strictEqual(words("global", 365), "Messages here are kept for one year. Pinned ones stay.");

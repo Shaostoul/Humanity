@@ -39,6 +39,8 @@ fn the_line_says_who_reads_and_what_you_may_post() {
 /// THE LINE SAYS HOW LONG THE ROOM KEEPS ITS MESSAGES (BUG-469), in plain words for a year, for
 /// another number and for 0, and never a number of days for #announcements, which is kept whole. It
 /// is drawn above the box once the server has told its settings, and not before.
+///
+/// Seen red 2026-12-24 with `kept_here` always None: "the line says one year" (the expect panicked).
 #[test]
 fn the_line_above_the_box_says_how_long_the_room_keeps_its_messages() {
     assert_eq!(kept_words("global", 365), "Messages here are kept for one year. Pinned ones stay.");

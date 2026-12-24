@@ -1397,6 +1397,9 @@ mod channel_message_tests {
     /// ordinary message older than a year; a pinned one and a post in #announcements of the same
     /// age stay (the front page and the Devlog read every release from there), and so does an
     /// ordinary one 300 days old.
+    ///
+    /// Seen red 2026-12-24 with #announcements not left out of the sweep: "only the ordinary message
+    /// older than a year goes / left: \"pinned | this year\"".
     #[test]
     fn a_year_old_message_goes_and_a_pin_and_an_announcement_stay() {
         let db = fresh_db();
