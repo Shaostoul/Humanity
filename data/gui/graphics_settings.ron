@@ -106,6 +106,7 @@
         "vram.bloom": "graphics.pass.bloom_memory",
         "gpu.mirror_scene": "graphics.pass.mirror_scene",
         "gpu.mirror_transparent": "graphics.pass.mirror_transparent",
+        "gpu.mirror_effects": "graphics.pass.mirror_effects",
         "cpu.mirror_scene": "graphics.pass.mirror_scene_cpu",
         "cpu.mirror_cull": "graphics.pass.mirror_cull",
         "vram.mirror": "graphics.pass.mirror_memory",
@@ -196,10 +197,11 @@
         (id: "lights_tiled", cost: [Cpu(["cpu.light_tiles"]), Shares(["gpu.scene"])]),
         (id: "bounced_light_detail", cost: [Computed, Gpu(["gpu.room_probes"])]),
         // Mirror reflections (2026-11-21, renderer/mirror.rs, docs/design/mirrors.md): the room drawn
-        // again for the nearest mirror in view (gpu.mirror_scene, gpu.mirror_transparent, measured,
+        // again for the nearest mirror in view (gpu.mirror_scene, gpu.mirror_transparent and the
+        // effects over them, gpu.mirror_effects, measured,
         // nothing while no mirror is in view), preparing it (cpu.mirror_scene), the reflection's
         // memory (vram.mirror), and each level's most memory worked out beside it.
-        (id: "mirror_reflections", cost: [Gpu(["gpu.mirror_scene", "gpu.mirror_transparent"]), Cpu(["cpu.mirror_scene", "cpu.mirror_cull"]), Memory(["vram.mirror"]), Computed]),
+        (id: "mirror_reflections", cost: [Gpu(["gpu.mirror_scene", "gpu.mirror_transparent", "gpu.mirror_effects"]), Cpu(["cpu.mirror_scene", "cpu.mirror_cull"]), Memory(["vram.mirror"]), Computed]),
         // Screens light the room (2026-12-23, renderer/screen_light.rs): what each shows, averaged, and a lamp for each.
         (id: "screens_light", cost: [Gpu(["gpu.screen_light"]), Shares(["gpu.scene", "gpu.shadow_local"])]),
         // The near shade (2026-12-23, renderer/near_shade.rs): how far off everything is, the answers and laying them

@@ -209,6 +209,14 @@ impl Emitter {
         self.went_m + def.spawn_radius + def.speed_max * t + def.gravity.length() * t * t * 0.5 + def.size.iter().copied().fold(0.0, f32::max)
     }
 
+    /// How far from an eye it is, for its place among what is drawn; None when nothing of it can be seen from there.
+    fn away(&self, def: &EmitterDef, frames: &Frames, eye: Vec3, look: Vec3) -> Option<f32> {
+        let (turn, step) = frames.of(self.space)?;
+        let from = turn * self.position + step - eye;
+        // Around the eye (rain, drifting leaves) is nearest of all: in front of everything.
+        (from.dot(look) > -self.reach(def)).then(|| (from.length() - def.spawn_radius).max(0.0))
+    }
+
     /// What the card is told about one of its runs of slots this frame.
     fn source(&self, run: Run, births: [u32; 4], def: &EmitterDef, pictures: &Pictures, (dt, clock): (f32, f32), scene: &Scene, at: Vec3) -> Source {
         let (turn, step) = scene.frames.of(self.space).unwrap_or_default();
@@ -322,6 +330,8 @@ pub struct ParticleSystem {
     clock: f32,
     sources: Vec<Source>,
     draws: Vec<Draw>,
+    /// Where the home and the ground were when the card was last told: what is in the air stands there on it.
+    told_in: Option<Frames>,
     /// Effects told once that the pool is full.
     crowded: BTreeSet<String>,
 }
@@ -462,24 +472,43 @@ impl ParticleSystem {
             e.went_m = e.went_m * (1.0 - dt / life_s).max(0.0) + e.position.distance(e.was);
             e.was = e.position;
             if let (Some(def), Some(run)) = (e.def(&self.defs), e.run) {
-                let frame = scene.frames.of(e.space);
-                let at = frame.map_or(e.position, |(turn, step)| turn * e.position + step);
-                let seen = (at - scene.eye).dot(scene.look) > -e.reach(def);
+                let at = scene.frames.of(e.space).map_or(e.position, |(turn, step)| turn * e.position + step);
+                let away = e.away(def, &scene.frames, scene.eye, scene.look);
                 let measured = e.id != 0 && scene.measured.contains(&e.id);
                 let births = [e.next, e.born, u32::from(e.fresh), e.seed];
                 let runs = std::iter::once((run, births, e.quiet_s <= def.life().1)).chain(e.old.iter().map(|o| (o.0, [0, 0, 0, e.seed], true)));
                 for (run, births, flying) in runs {
                     // Stepped whether seen or not: it goes on behind your back.
                     self.sources.push(e.source(run, births, def, &self.pictures, (dt, self.clock), scene, at));
-                    if frame.is_some() && seen && flying {
-                        // Around the eye (rain, drifting leaves) is nearest of all: in front of everything.
-                        self.draws.push(Draw { run, away: (at.distance(scene.eye) - def.spawn_radius).max(0.0), measured });
+                    if let Some(away) = away.filter(|_| flying) {
+                        self.draws.push(Draw { run, away, measured });
                     }
                 }
             }
             e.told();
         }
         self.draws.sort_by(|a, b| b.away.total_cmp(&a.away));
+        self.told_in = Some(scene.frames);
+    }
+
+    /// Where the home and the ground were when the card was last told (`prepare`): a second view of the same particles,
+    /// drawn before the next one, looks at them there.
+    pub fn told_in(&self) -> Option<Frames> {
+        self.told_in
+    }
+
+    /// What there is to draw of them from another eye (a portal's or a mirror's, engine/mirrors.rs), as the card has them
+    /// now. `eye` and `look` are where `told_in` says.
+    pub fn seen_from(&self, eye: Vec3, look: Vec3) -> Vec<Draw> {
+        let Some(frames) = &self.told_in else { return Vec::new() };
+        let mut out = Vec::new();
+        for e in &self.emitters {
+            let Some((def, away)) = e.def(&self.defs).and_then(|d| Some((d, e.away(d, frames, eye, look)?))) else { continue };
+            // Slots handed out since then still hold somebody else's.
+            let now = e.run.filter(|_| !e.fresh && e.quiet_s <= def.life().1);
+            out.extend(now.into_iter().chain(e.old.iter().map(|o| o.0)).map(|run| Draw { run, away, measured: false }));
+        }
+        out
     }
 
     /// What `prepare` worked out, and how many of the pool's blocks are in use.

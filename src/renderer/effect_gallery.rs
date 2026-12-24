@@ -5,6 +5,7 @@
 //!
 //!     just snapshot effects          tests/snapshots/effects_1.png and on
 //!     just snapshot particle_rows    tests/snapshots/particle_rows_1.png and on
+//!     just snapshot effects_through  tests/snapshots/effects_through_1.png: a portal with a fire and a beam beyond it
 //!     gh workflow run pictures.yml --ref <branch> -f names="effects particle_rows"
 //!
 //! Two effects to a line, four moments of each from left to right; which effect is where is printed. The room is
@@ -15,7 +16,8 @@
 use super::*;
 use crate::renderer::effect_bend::BendPass;
 use crate::renderer::effect_pictures::Pictures;
-use crate::renderer::effect_shapes::{Piece, ShapePass};
+use crate::renderer::camera::OffAxis;
+use crate::renderer::effect_shapes::{farthest_first, Next, ShapePass};
 use crate::renderer::particle_pool::tests::on_the_card::{camera_layout, half, pool, read, scene_format};
 use crate::renderer::particle_pool::{light_at, Draw, ParticlePool};
 use crate::renderer::particles::Scene;
@@ -59,31 +61,45 @@ struct Studio {
     shapes: ShapePass,
     bends: BendPass,
     room: wgpu::RenderPipeline,
-    camera: wgpu::BindGroup,
-    seen: wgpu::BindGroup,
+    layout: wgpu::BindGroupLayout,
+}
+
+/// An eye in the room, and the picture it sees.
+struct Eye {
+    /// How it sees the room, and which way a flat thing faces that faces it.
+    view: OffAxis,
+    axes: (Vec3, Vec3),
+    size: (u32, u32),
+    /// Its numbers for the room's own metres, and for the effects'.
+    cameras: [wgpu::BindGroup; 2],
     color: wgpu::Texture,
     depth: wgpu::TextureView,
-    /// From the picture's own square back to the scene.
+    /// From the picture's own square back to the room.
     back: glam::Mat4,
 }
 
-impl Studio {
-    fn new(gpu: &Gpu) -> Self {
+/// An eye at `eye` that looks at `at`, in a picture as wide as it is high.
+fn looking(eye: Vec3, at: Vec3) -> OffAxis {
+    let proj = glam::camera::rh::proj::directx::perspective_infinite_reverse(55f32.to_radians(), 1.0, 0.05);
+    OffAxis { view: glam::camera::rh::view::look_at_mat4(eye, at, Vec3::Y), proj, eye }
+}
+
+impl Eye {
+    /// `at` is the middle of what it looks at, and `home` where the effects' own metres lie to the room's.
+    fn new(gpu: &Gpu, studio: &Studio, view: OffAxis, at: Vec3, size: (u32, u32), home: (Quat, Vec3)) -> Self {
         let device = &gpu.device;
-        let layout = camera_layout(device);
-        let pool = pool(gpu);
-        let scene_format = scene_format();
-        let projection = glam::camera::rh::proj::directx::perspective_infinite_reverse(55f32.to_radians(), 1.0, 0.05);
-        let view_proj = projection * glam::camera::rh::view::look_at_mat4(EYE, AT, Vec3::Y);
-        let mut numbers = view_proj.to_cols_array().to_vec();
-        numbers.extend(EYE.extend(1.0).to_array());
-        let buffer = device.create_buffer(&wgpu::BufferDescriptor { label: Some("Gallery camera"), size: 80, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
-        gpu.queue.write_buffer(&buffer, 0, bytemuck::cast_slice(&numbers));
-        let camera = device.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &layout, entries: &[wgpu::BindGroupEntry { binding: 0, resource: buffer.as_entire_binding() }] });
+        let told = view.moved(home);
+        let cameras = [view, told].map(|v| {
+            let mut numbers = (v.proj * v.view).to_cols_array().to_vec();
+            numbers.extend(v.eye.extend(1.0).to_array());
+            let buffer = device.create_buffer(&wgpu::BufferDescriptor { label: Some("Gallery camera"), size: 80, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
+            gpu.queue.write_buffer(&buffer, 0, bytemuck::cast_slice(&numbers));
+            device.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &studio.layout, entries: &[wgpu::BindGroupEntry { binding: 0, resource: buffer.as_entire_binding() }] })
+        });
         let target = |format, more| {
             device.create_texture(&wgpu::TextureDescriptor {
                 label: Some("Gallery"),
-                size: wgpu::Extent3d { width: DOTS, height: DOTS, depth_or_array_layers: 1 },
+                size: wgpu::Extent3d { width: size.0, height: size.1, depth_or_array_layers: 1 },
                 mip_level_count: 1,
                 sample_count: 1,
                 dimension: wgpu::TextureDimension::D2,
@@ -92,11 +108,33 @@ impl Studio {
                 view_formats: &[],
             })
         };
-        let color = target(scene_format, wgpu::TextureUsages::COPY_SRC | wgpu::TextureUsages::COPY_DST);
+        let color = target(scene_format(), wgpu::TextureUsages::COPY_SRC | wgpu::TextureUsages::COPY_DST);
         let depth = target(wgpu::TextureFormat::Depth32Float, wgpu::TextureUsages::empty()).create_view(&Default::default());
-        let look = (AT - EYE).normalize();
-        let right = look.cross(Vec3::Y).normalize();
-        let seen = pool.view_group(device, &gpu.queue, right, right.cross(look), &projection, true, &depth);
+        Self { axes: told.facing(home.0 * at + home.1), back: (view.proj * view.view).inverse(), view, size, cameras, color, depth }
+    }
+
+    /// The way a dot of its picture is seen in.
+    fn way(&self, x: u32, y: u32) -> Vec3 {
+        let square = |v: u32, of: u32| (v as f32 + 0.5) / of as f32 * 2.0 - 1.0;
+        (self.back.project_point3(Vec3::new(square(x, self.size.0), -square(y, self.size.1), 0.5)) - self.view.eye).normalize()
+    }
+
+    /// The light that comes from the room at a dot of the picture, in `lamps`' light.
+    fn room_at(&self, x: u32, y: u32, lamps: &[RoomLight]) -> Vec3 {
+        let (eye, way) = (self.view.eye, self.way(x, y));
+        let reach = |far: f32| if far > 0.0 { far } else { f32::INFINITY };
+        let (floor, wall) = (reach(-eye.y / way.y), reach((WALL_Z - eye.z) / way.z));
+        let at = eye + way * floor.min(wall);
+        let tile = if floor < wall { at.x.div_euclid(0.5) + at.z.div_euclid(0.5) } else { at.x.div_euclid(0.5) + at.y.div_euclid(0.5) };
+        Vec3::from(light_at(at, lamps, [DAYLIGHT / EXPOSURE; 3])) * EXPOSURE * if tile.rem_euclid(2.0) < 1.0 { 0.22 } else { 0.30 }
+    }
+}
+
+impl Studio {
+    fn new(gpu: &Gpu) -> Self {
+        let device = &gpu.device;
+        let layout = camera_layout(device);
+        let pool = pool(gpu);
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("Gallery room"), source: wgpu::ShaderSource::Wgsl(ROOM.replace("WALL_Z", &format!("({WALL_Z:?})")).into()) });
         let room = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some("Gallery room"),
@@ -116,27 +154,12 @@ impl Studio {
             cache: None,
         });
         Self {
-            shapes: ShapePass::new(device, &gpu.queue, scene_format, &layout, pool.seen_layout()),
-            bends: BendPass::new(device, scene_format, &layout, pool.seen_layout()),
+            shapes: ShapePass::new(device, &gpu.queue, scene_format(), &layout, pool.seen_layout()),
+            bends: BendPass::new(device, scene_format(), &layout, pool.seen_layout()),
             pool,
             room,
-            camera,
-            seen,
-            color,
-            depth,
-            back: view_proj.inverse(),
+            layout,
         }
-    }
-
-    /// The light that comes from the room at a dot of the picture, in `lamps`' light.
-    fn room_at(&self, x: u32, y: u32, lamps: &[RoomLight]) -> Vec3 {
-        let square = |v: u32| (v as f32 + 0.5) / DOTS as f32 * 2.0 - 1.0;
-        let way = (self.back.project_point3(Vec3::new(square(x), -square(y), 0.5)) - EYE).normalize();
-        let reach = |far: f32| if far > 0.0 { far } else { f32::INFINITY };
-        let (floor, wall) = (reach(-EYE.y / way.y), reach((WALL_Z - EYE.z) / way.z));
-        let at = EYE + way * floor.min(wall);
-        let tile = if floor < wall { at.x.div_euclid(0.5) + at.z.div_euclid(0.5) } else { at.x.div_euclid(0.5) + at.y.div_euclid(0.5) };
-        Vec3::from(light_at(at, lamps, [DAYLIGHT / EXPOSURE; 3])) * EXPOSURE * if tile.rem_euclid(2.0) < 1.0 { 0.22 } else { 0.30 }
     }
 
     /// Step the particles by a frame.
@@ -147,60 +170,54 @@ impl Studio {
         gpu.queue.submit(Some(enc.finish()));
     }
 
-    /// The moment as it is now, each dot red, green and blue as a screen takes them.
-    fn paint(&mut self, gpu: &Gpu, lamps: &[RoomLight], pieces: &Pieces, draws: &[Draw]) -> Vec<[u8; 3]> {
+    /// The moment as `eye` sees it, each dot's light.
+    fn paint(&mut self, gpu: &Gpu, eye: &Eye, lamps: &[RoomLight], pieces: &Pieces, draws: &[Draw]) -> Vec<Vec3> {
         let (device, queue) = (&gpu.device, &gpu.queue);
-        let dots: Vec<u16> = (0..DOTS * DOTS).flat_map(|i| self.room_at(i % DOTS, i / DOTS, lamps).extend(1.0).to_array().map(to_half)).collect();
-        let rows = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(DOTS * 8), rows_per_image: Some(DOTS) };
-        queue.write_texture(self.color.as_image_copy(), bytemuck::cast_slice(&dots), rows, self.color.size());
+        let (wide, high) = eye.size;
+        let dots: Vec<u16> = (0..wide * high).flat_map(|i| eye.room_at(i % wide, i / wide, lamps).extend(1.0).to_array().map(to_half)).collect();
+        let rows = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(wide * 8), rows_per_image: Some(high) };
+        queue.write_texture(eye.color.as_image_copy(), bytemuck::cast_slice(&dots), rows, eye.color.size());
         self.shapes.write(device, queue, pieces);
+        let seen = self.pool.view_group(device, queue, eye.axes.0, eye.axes.1, &eye.view.proj, true, &eye.depth);
         let mut enc = device.create_command_encoder(&Default::default());
         {
             let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
-                    view: &self.depth,
+                    view: &eye.depth,
                     depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(0.0), store: wgpu::StoreOp::Store }),
                     stencil_ops: None,
                 }),
                 ..Default::default()
             });
             pass.set_pipeline(&self.room);
-            pass.set_bind_group(0, &self.camera, &[]);
+            pass.set_bind_group(0, &eye.cameras[0], &[]);
             pass.draw(0..4, 0..1);
             pass.draw(4..8, 0..1);
         }
         {
-            let view = self.color.create_view(&Default::default());
+            let view = eye.color.create_view(&Default::default());
             let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: &view, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store } })],
-                depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment { view: &self.depth, depth_ops: None, stencil_ops: None }),
+                depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment { view: &eye.depth, depth_ops: None, stencil_ops: None }),
                 ..Default::default()
             });
-            // Farthest first, as the game draws them (`Renderer::draw_effects_onto`).
-            enum Next<'a> {
-                Particles(&'a Draw),
-                Piece(Piece),
-            }
-            let mut all: Vec<(f32, Next)> = draws.iter().map(|d| (d.away, Next::Particles(d))).collect();
-            all.extend(pieces.sorted().into_iter().map(|p| (p.away, Next::Piece(p))));
-            all.sort_by(|a, b| b.0.total_cmp(&a.0));
-            for (_, next) in &all {
+            for (_, next) in &farthest_first(draws, pieces) {
                 match next {
-                    Next::Particles(d) => self.pool.draw(&mut pass, &self.camera, &self.seen, std::slice::from_ref(*d)),
-                    Next::Piece(p) => self.shapes.draw(&mut pass, &self.camera, &self.seen, p),
+                    Next::Particles(d) => self.pool.draw(&mut pass, &eye.cameras[1], &seen, std::slice::from_ref(*d)),
+                    Next::Piece(p) => self.shapes.draw(&mut pass, &eye.cameras[1], &seen, p),
                 }
             }
         }
-        self.bends.apply(device, queue, &mut enc, &self.color, &self.camera, &self.seen, &pieces.bends, [None, None]);
+        self.bends.apply(device, queue, &mut enc, &eye.color, &eye.cameras[1], &seen, &pieces.bends, [None, None]);
         let back = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("Gallery picture"),
-            size: u64::from(DOTS * DOTS * 8),
+            size: u64::from(wide * high * 8),
             usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC,
             mapped_at_creation: false,
         });
-        enc.copy_texture_to_buffer(self.color.as_image_copy(), wgpu::TexelCopyBufferInfo { buffer: &back, layout: rows }, self.color.size());
+        enc.copy_texture_to_buffer(eye.color.as_image_copy(), wgpu::TexelCopyBufferInfo { buffer: &back, layout: rows }, eye.color.size());
         queue.submit(Some(enc.finish()));
-        read(gpu, &back).chunks_exact(8).map(|d| std::array::from_fn(|k| to_screen(half(u16::from_le_bytes([d[k * 2], d[k * 2 + 1]]))))).collect()
+        read(gpu, &back).chunks_exact(8).map(|d| Vec3::from_array(std::array::from_fn(|k| half(u16::from_le_bytes([d[k * 2], d[k * 2 + 1]]))))).collect()
     }
 }
 
@@ -211,6 +228,11 @@ fn to_half(v: f32) -> u16 {
     }
     let bits = v.min(65_000.0).to_bits();
     (((bits >> 23) - 112) << 10 | bits >> 13 & 0x3ff) as u16
+}
+
+/// A dot's light as a screen takes it.
+fn on_screen(light: Vec3) -> image::Rgb<u8> {
+    image::Rgb(light.to_array().map(to_screen))
 }
 
 /// Light as the screen's own number for it: through the tone curve, as the game shows it, and sRGB.
@@ -227,6 +249,7 @@ fn write(sheet: &str, names: &[String], rows: bool) {
     println!("gallery: drawn by {}", gpu.describe());
     let data = Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
     let mut studio = Studio::new(&gpu);
+    let eye = Eye::new(&gpu, &studio, looking(EYE, AT), AT, (DOTS, DOTS), Frames::default().home);
     let wide = DOTS * (MOMENTS * ACROSS) as u32;
     std::fs::create_dir_all("tests/snapshots").unwrap();
     for (n, on_sheet) in names.chunks(ACROSS * LINES).enumerate() {
@@ -277,13 +300,13 @@ fn write(sheet: &str, names: &[String], rows: bool) {
                     age_s += FRAME;
                 }
                 let pieces = player.pieces(false, &Frames::default(), EYE, None);
-                let picture = studio.paint(&gpu, &lamps, &pieces, ps.told().1);
+                let picture = studio.paint(&gpu, &eye, &lamps, &pieces, ps.told().1);
                 let (x0, y0) = (((i % ACROSS) * MOMENTS + m) as u32 * DOTS, (i / ACROSS) as u32 * DOTS);
                 for (k, dot) in picture.iter().enumerate() {
                     let (x, y) = (k as u32 % DOTS, k as u32 / DOTS);
                     // A dark line between one effect and the next.
                     let edge = y + 2 >= DOTS || (m + 1 == MOMENTS && x + 2 >= DOTS);
-                    out.put_pixel(x0 + x, y0 + y, image::Rgb(if edge { [0; 3] } else { *dot }));
+                    out.put_pixel(x0 + x, y0 + y, if edge { image::Rgb([0; 3]) } else { on_screen(*dot) });
                 }
             }
         }
@@ -293,6 +316,85 @@ fn write(sheet: &str, names: &[String], rows: bool) {
             println!("gallery: {path}, line {}: {}", line + 1, two.join(" | "));
         }
     }
+}
+
+/// A portal in the room, 1.2 m wide and 2.2 m high: where it stands, and where the one it leads to does from there.
+const FRAME_AT: Vec3 = Vec3::new(-0.6, 2.2, -0.4);
+const BEYOND: Vec3 = Vec3::new(30.0, 0.0, 2.8);
+const WIDE: Vec3 = Vec3::new(1.2, 0.0, 0.0);
+const DOWN: Vec3 = Vec3::new(0.0, -2.2, 0.0);
+
+/// WHAT BURNS AND GLOWS BEYOND A PORTAL IS SEEN IN IT, AS AN EYE THERE WOULD SEE IT (BUG-NEW): a campfire and a beam 30 m
+/// away, on a home that is turned and far from the middle of the scene. In the portal's picture each dot has the light an
+/// eye that much farther on has there; without the effects the two are far apart. Writes the portal without and with
+/// them, side by side, to `tests/snapshots/effects_through_1.png`.
+#[test]
+#[ignore]
+fn snapshot_effects_through() {
+    let Some(gpu) = open(Ask::new("effects through a portal")) else { return };
+    println!("gallery: drawn by {}", gpu.describe());
+    let mut studio = Studio::new(&gpu);
+    let (mut player, mut ps) = super::tests::shipped();
+    ps.pictures = Pictures::read(&Path::new(env!("HUMANITY_REPO_ROOT")).join("data"));
+    player.play("campfire", Place::home(Vec3::new(1.0, 0.0, -0.2))).unwrap();
+    player.play("campfire", Place::home(BEYOND + Vec3::new(-0.15, 0.0, -1.7))).unwrap();
+    player.play("beam", Place::home(BEYOND + Vec3::new(-1.6, 1.3, -1.0)).facing(Vec3::X)).unwrap();
+    let frames = Frames { home: (Quat::from_rotation_y(0.7), Vec3::new(120.0, -8.0, 45.0)), ground: None };
+    let there = |p: Vec3| frames.home.0 * p + frames.home.1;
+    let mut lamps = Vec::new();
+    for _ in 0..90 {
+        player.step(FRAME, false, &mut ps, &mut |_| Some(1));
+        ps.tick(FRAME);
+        // The room is lit in its own metres, the smoke in the scene's.
+        lamps = player.lights(false, &Frames::default());
+        ps.prepare(&Scene { frames, eye: there(EYE), look: frames.home.0 * (AT - EYE).normalize(), lamps: &player.lights(false, &frames), sky: [DAYLIGHT / EXPOSURE; 3], exposure: EXPOSURE, measured: Vec::new() });
+        studio.step(&gpu, &ps);
+    }
+    let middle = FRAME_AT + (WIDE + DOWN) * 0.5;
+    let through = crate::renderer::mirror::through_view(FRAME_AT, WIDE, DOWN, Vec3::Z, BEYOND, EYE, 100.0).unwrap();
+    let mut seen = |view: OffAxis, at: Vec3, size: (u32, u32), effects: bool| {
+        let eye = Eye::new(&gpu, &studio, view, at, size, frames.home);
+        let told = view.moved(ps.told_in().unwrap().home);
+        let (draws, mut pieces) = if effects { (ps.seen_from(told.eye, told.look()), player.pieces(false, &frames, told.eye, None)) } else { Default::default() };
+        // What bends the picture is left out of a portal's.
+        pieces.bends.clear();
+        let picture = studio.paint(&gpu, &eye, if effects { &lamps } else { &[] }, &pieces, &draws);
+        (eye, picture)
+    };
+    let size = (384, 704);
+    let [without, with] = [false, true].map(|e| seen(through, middle + BEYOND, size, e).1);
+    let (eye, here) = seen(looking(EYE, AT), AT, (512, 512), true);
+    let (_, direct) = seen(looking(EYE + BEYOND, AT + BEYOND), AT + BEYOND, (512, 512), true);
+    let mut out = image::RgbImage::new(1024, 512);
+    let (mut off, mut plain, mut dots) = (0.0, 0.0, 0.0);
+    for (i, dot) in here.iter().enumerate() {
+        let (x, y) = (i as u32 % 512, i as u32 / 512);
+        let way = eye.way(x, y);
+        let at = EYE + way * ((FRAME_AT.z - EYE.z) / way.z);
+        let (u, v) = ((at.x - FRAME_AT.x) / WIDE.x, (at.y - FRAME_AT.y) / DOWN.y);
+        let rim = |r: f32| (-r / WIDE.x..1.0 + r / WIDE.x).contains(&u) && (-r / 2.2..1.0 + r / 2.2).contains(&v);
+        let [a, b] = [&without, &with].map(|p| {
+            if rim(0.0) {
+                p[(v * size.1 as f32) as usize * size.0 as usize + (u * size.0 as f32) as usize]
+            } else if rim(0.05) {
+                Vec3::splat(0.03)
+            } else {
+                *dot
+            }
+        });
+        out.put_pixel(x, y, on_screen(a));
+        out.put_pixel(512 + x, y, on_screen(b));
+        if rim(-0.02) {
+            let apart = |p: Vec3| on_screen(p).0.iter().zip(on_screen(direct[i]).0).map(|(a, b)| f32::from(a.abs_diff(b))).sum::<f32>() / 3.0;
+            off += apart(b);
+            plain += apart(a);
+            dots += 1.0;
+        }
+    }
+    std::fs::create_dir_all("tests/snapshots").unwrap();
+    out.save("tests/snapshots/effects_through_1.png").unwrap();
+    println!("gallery: in the portal {:.2} of 255 from what an eye there sees, {:.2} without the effects, {dots} dots", off / dots, plain / dots);
+    assert!(off / dots < 3.0 && plain / dots > 8.0, "{:.2} with them, {:.2} without", off / dots, plain / dots);
 }
 
 #[test]

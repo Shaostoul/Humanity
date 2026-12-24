@@ -325,6 +325,26 @@ pub struct OffAxis {
     pub eye: Vec3,
 }
 
+impl OffAxis {
+    /// The same view of the same things once they are turned and moved: `turn` and `step` say where from there.
+    pub fn moved(&self, (turn, step): (Quat, Vec3)) -> Self {
+        Self { view: self.view * Mat4::from_rotation_translation(turn, step).inverse(), eye: turn * self.eye + step, ..*self }
+    }
+
+    /// The way it looks, straight through its opening.
+    pub fn look(&self) -> Vec3 {
+        -self.view.row(2).truncate()
+    }
+
+    /// Right and up of a flat thing (a puff of smoke) that is to face its eye, looking at `at`, the middle of its opening:
+    /// one that faced the opening instead would be seen from the side by whoever looks through at a slant.
+    pub fn facing(&self, at: Vec3) -> (Vec3, Vec3) {
+        let look = (at - self.eye).normalize_or(self.look());
+        let right = look.cross(self.view.row(1).truncate()).normalize_or(self.view.row(0).truncate());
+        (right, right.cross(look))
+    }
+}
+
 // ── Camera ───────────────────────────────────────────────────
 
 /// Unified camera supporting three modes.

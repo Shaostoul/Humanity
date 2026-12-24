@@ -82,6 +82,30 @@ fn a_portal_puts_every_point_where_the_eye_would_see_it_once_through() {
     assert!(through_view(o, u, v, n, off, Vec3::new(0.0, 1.0, -1.0), FAR).is_none(), "from behind, the other side is seen");
 }
 
+/// A VIEW MOVED WITH WHAT IT SHOWS SHOWS THE SAME (BUG-NEW): the home's effects are in the scene's own metres, turned and moved
+/// from the home's, and each point there is in the picture where it was; and a flat thing that faces the eye stands
+/// square to the line from it to the middle of the opening, upright, its right to the right.
+/// Seen red 2026-12-23 with the view moved the wrong way: a point at 1.18 across the opening came to stand at 16.3.
+#[test]
+fn a_view_moved_with_what_it_shows_shows_the_same() {
+    let (o, u, v, n) = glass();
+    let off = Vec3::new(30.0, 3.0, -7.0);
+    let view = through_view(o, u, v, n, off, Vec3::new(0.9, 1.6, 0.8), 100.0).unwrap();
+    let home = (glam::Quat::from_rotation_y(0.7), Vec3::new(120.0, -8.0, 45.0));
+    let there = |p: Vec3| home.0 * p + home.1;
+    let moved = view.moved(home);
+    let see = |w: &crate::renderer::camera::OffAxis, p: Vec3| (w.proj * w.view).project_point3(p);
+    for p in [Vec3::new(0.2, 1.0, -1.0), Vec3::new(-0.4, 0.4, -3.0), Vec3::new(-3.0, 1.7, -4.5)] {
+        assert!((see(&view, p + off) - see(&moved, there(p + off))).length() < 1e-3, "{p:?} is at {} and at {}", see(&view, p + off), see(&moved, there(p + off)));
+    }
+    assert!((moved.eye - there(view.eye)).length() < 1e-4 && (moved.look() - home.0 * Vec3::NEG_Z).length() < 1e-5, "{moved:?}");
+    let middle = o + (u + v) * 0.5 + off;
+    let (right, up) = view.facing(middle);
+    let line = (middle - view.eye).normalize();
+    assert!(right.dot(line).abs() < 1e-5 && up.dot(line).abs() < 1e-5 && right.dot(up).abs() < 1e-5, "{right:?} {up:?}");
+    assert!(right.x > 0.5 && up.y > 0.8 && right.is_normalized() && up.is_normalized(), "{right:?} {up:?}");
+}
+
 /// WHAT LIES BEHIND THE GLASS IS CLIPPED: the wall the mirror stands against, and the mirror's own
 /// body 2 mm behind the glass, are nearer to the reflection camera than its near plane (the glass),
 /// so their depth is past 1 (reverse-Z) and the clipper drops them; a point just in front of the

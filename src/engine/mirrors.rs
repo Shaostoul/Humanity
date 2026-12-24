@@ -16,7 +16,8 @@
 //!    person" off it draws the body the eye never sees.
 //! 3. [`render`], with the camera screens (frame_load_screens.rs, before the live scene pass, so the
 //!    glass samples THIS frame's reflection): the reflection camera (`renderer::mirror::
-//!    reflected_view`) draws the scene's opaque and see-through lists into the mirror's texture.
+//!    reflected_view`) draws the scene's opaque and see-through lists into the mirror's texture, and the
+//!    effects over them (2026-12-23, `Renderer::draw_effects_again`).
 //!
 //! The glass is a quad on the body's face ([`sync`]), drawn with the reflection's material while
 //! its mirror reflects and with plain silvered glass otherwise ([`push_render_objects`]). Only one
@@ -172,6 +173,18 @@ fn tick_probe(state: &mut EngineState) {
 /// The eye in the HOME frame (the live camera's is in the render frame).
 pub(crate) fn eye_home(state: &EngineState) -> Vec3 {
     state.home_frame().to_home(state.camera.effective_position())
+}
+
+/// WHERE YOU SEE FROM, in render space: your eye, and while a portal shows its far side (last frame's, until `choose`), where
+/// that eye would be there. What there is only near you, the effects and their lamps, is near when it is near to either.
+/// A mirror shows what is round you anyway.
+pub(crate) fn eyes(state: &EngineState) -> Vec<Vec3> {
+    let eye = state.camera.position;
+    let beyond = match state.mirrors.active {
+        Some(Active { pane: Pane::Door(d), .. }) => Some(eye + state.home_frame().rot * d.off),
+        _ => None,
+    };
+    std::iter::once(eye).chain(beyond).collect()
 }
 
 /// The glass's rectangle and the body's local quad for a placed mirror.
@@ -411,6 +424,19 @@ pub(crate) fn render(state: &mut EngineState, lists: &SceneDrawLists) {
     // The glass shows the room as the same eye sees it (90-fragment-main.wgsl, type 24).
     camera.exposure = state.camera.exposure;
     camera.sunlit = state.camera.sunlit;
+    // What burns, glows and flies there: the same as in the scene, which the card last stepped a frame ago, so it is
+    // looked at where the home was then.
+    let effects = {
+        let _cost = humanity_core::frame_costs::stage("cpu.mirror_effects");
+        let settings = &state.gui_state.prefs.settings;
+        let told = state.particle_system.told_in().unwrap_or_else(|| crate::engine::effects::frames(state));
+        let seen = view.moved(told.home);
+        let middle = geom.origin + (geom.u_axis + geom.v_axis) * 0.5 + off.unwrap_or(Vec3::ZERO);
+        let axes = seen.facing(told.home.0 * middle + told.home.1);
+        let draws = state.particle_system.seen_from(seen.eye, seen.look());
+        let pieces = state.effects.player.pieces(settings.reduce_motion, &told, seen.eye, None);
+        (seen, axes, draws, pieces, crate::renderer::effect_levels::level(&settings.effects).soft_edges)
+    };
     let renderer = &mut gpu!(state).renderer;
     // What the glass can show: the lists without its own glass and the eye's folded body, culled to
     // the reflection's frustum (the glass is a narrow window onto the room).
@@ -429,6 +455,11 @@ pub(crate) fn render(state: &mut EngineState, lists: &SceneDrawLists) {
     let who = crate::renderer::gpu_costs::SceneView::Mirror;
     renderer.render_scene_onto(&camera, &opaque, &target, who);
     renderer.render_transparent_onto(&camera, &transparent, &target, who);
+    {
+        let _cost = humanity_core::frame_costs::stage("cpu.mirror_effects");
+        let (seen, axes, draws, pieces, soft) = &effects;
+        renderer.draw_effects_again(*seen, *axes, draws, pieces, *soft, &target);
+    }
     renderer.mirror_end();
     // The glass's material: made at the first reflection, bound again when the texture is new,
     // tinted as the reflecting mirror's glass.

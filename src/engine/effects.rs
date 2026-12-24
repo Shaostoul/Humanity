@@ -256,9 +256,9 @@ pub(crate) fn frame(state: &mut EngineState, dt: f32, ground: Option<Ground>) {
     lasting(state, ground);
     once(state, ground, dt);
     let still = state.gui_state.prefs.settings.reduce_motion;
-    let (seen_from, eye) = (frames(state), state.camera.position);
+    let (seen_from, sees) = (frames(state), crate::engine::mirrors::eyes(state));
     let lamps = crate::renderer::effect_levels::level(&state.gui_state.prefs.settings.effects).lamps;
-    state.effects.player.keep_lamps(still, &seen_from, eye, lamps);
+    state.effects.player.keep_lamps(still, &seen_from, &sees, lamps);
     // The flash guard counts a lamp as the eyes see it: by night far more.
     state.effects.player.seen_with(state.camera.exposure);
     let sounds = state.effects.player.step(dt, still, &mut state.particle_system, &mut flash_guard::may);
@@ -307,6 +307,8 @@ fn eyes(state: &EngineState, ground: Option<Ground>) -> impl Fn(Space) -> Option
 /// Everything that is at it now and near enough to see has its effect going, in its place; the rest end.
 fn lasting(state: &mut EngineState, ground: Option<Ground>) {
     let eyes = eyes(state, ground);
+    // What stands beyond the portal you look through is seen too, however far from you.
+    let sees: Vec<Vec3> = crate::engine::mirrors::eyes(state).into_iter().map(|eye| state.home_frame().to_home(eye)).collect();
     let openings = if state.effects.when.open.contains_key(crate::engine::portals::KIND) { crate::engine::portals::openings(state) } else { Vec::new() };
     let mended = crate::engine::attack_jobs::sparks(state).map(|at| state.home_frame().to_home(at));
     let fx = &mut state.effects;
@@ -326,7 +328,10 @@ fn lasting(state: &mut EngineState, ground: Option<Ground>) {
     }
     let world = &state.game_world.world;
     let under = fx.ground.as_ref();
-    let near = |p: &Place| eyes(p.space).is_some_and(|eye| eye.distance(p.at) < when.seen_m);
+    let near = |p: &Place| match p.space {
+        Space::Home => sees.iter().any(|eye| eye.distance(p.at) < when.seen_m),
+        space => eyes(space).is_some_and(|eye| eye.distance(p.at) < when.seen_m),
+    };
     if !when.burning.is_empty() {
         for (e, (fire, s, tf, site)) in world.query::<(hecs::Entity, (&FireFuel, &Structure, &Transform, Option<&PlanetSite>))>().iter() {
             let start = when.burning.get(&s.blueprint_id).filter(|_| fire.burning());

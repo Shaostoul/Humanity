@@ -110,8 +110,12 @@ person in them, and **the player's own body, whole, in first person too**:
 - With Settings' "Show my body in first person" off (or rung 2b off), first person draws no body;
   the player is posed for the glass alone (`Person::mirror_only`) and drawn the same way.
 - In third person the body is in the scene lists already.
-- Other players and the crew are in the lists (near bodies as their meshes, the middle tier skinned
+- Other players, the crew and the animals are in the lists (near bodies as their meshes, the middle tier skinned
   in the vertex stage), so they are reflected as they are drawn.
+- **The effects** (2026-12-23, BUG-NEW): every particle, surface, beam and trail, painted over the rest from the reflected eye
+  (`Renderer::draw_effects_again`, `gpu.mirror_effects`). The card has the particles where they were when it last
+  stepped them, a frame ago, so they are looked at where the home was then (`ParticleSystem::told_in`, `seen_from`,
+  `OffAxis::moved`), and flat ones face the reflected eye (`OffAxis::facing`). No second step, no second flash.
 
 **Not drawn, for now:** the sky and the planets (a window seen in a mirror shows black, as a camera
 screen's does: the celestial pass keeps one temporal history fitted to the player's view, the reason
@@ -124,6 +128,17 @@ glass is averaged over frames with everything else in the window, and the pictur
 **The lamps behind you** (2026-12-23). The shadow maps leave out what cannot fall in view, which used to
 include what only the mirror sees. While a mirror reflects, its view counts too (`MirrorView::sees`):
 the lamps and cube faces it needs are drawn, and no caster is left out for being out of view.
+
+**What else is left out**, listed 2026-12-23, most seen first, and what matters more in a portal, which shows another place,
+than in a mirror:
+
+- **The sky, the sun, the planets and the stars**: black behind every window and roof pane.
+- **The homes and gardens on far plots** (`renderer/copies.rs`, `plant_impostors.rs`): drawn in the player's own view only.
+- **Shadows near by**: the sharp ones of the sun and of lamps are drawn round the player, so a far place has the wide ones or none.
+- **Another picture in it**: a mirror or a portal seen in one shows silver or its shimmer. One picture at a time.
+- **What bends the view** (air over a fire, a shockwave), and the blur behind frosted plastic.
+- **The finest movement of people**: the 16 nearest within 15 m of the player have every joint and foot placed; those beyond a
+  portal are drawn as people farther off are.
 
 ## 4. The frame
 
@@ -144,7 +159,7 @@ by `-station_off` (`engine::mirrors::eye_home`).
    every draw costs the processor about a microsecond whatever it covers), then
    `Renderer::mirror_begin` (the mirror's own colour, depth and motion textures swapped in,
    the colour cleared, the light tiles off), the scene and see-through passes under
-   `SceneView::Mirror`, `Renderer::mirror_end` (the window's depth and motion back, the tiles back).
+   `SceneView::Mirror`, the effects over them, `Renderer::mirror_end` (the window's depth and motion back, the tiles back).
    The glass's material (type 24, `MIRROR_PARAMS2`) samples the texture in the live scene pass.
 
 **The tone curve.** The reflection's texture is a scene target like the window's, so it holds light
@@ -174,7 +189,7 @@ The levels are data (`data/gui/mirror_levels.json`), each saying what it changes
 
 Memory is 20 bytes a pixel: the colour (four 16-bit floats), the depth (32-bit) and the motion target
 every scene pass writes beside its colour. The control's cost line is measured live
-(`gpu.mirror_scene`, `gpu.mirror_transparent`, `cpu.mirror_scene`, `cpu.mirror_cull`, `vram.mirror`),
+(`gpu.mirror_scene`, `gpu.mirror_transparent`, `gpu.mirror_effects`, `cpu.mirror_scene`, `cpu.mirror_cull`, `vram.mirror`),
 and a line under it says what the mirrors were doing in the world ("In the world: a mirror reflects
 at W x H pixels" or "no mirror is in view"; Settings is a page over the world, which draws nothing
 while it is open, so the line keeps the last world frame's answer). The Performance page shows the pass as its own row (Mirrors, in the GPU and CPU pies; its
@@ -214,6 +229,8 @@ rooms rather than by the frustum alone), and the first thing to measure again on
   glass, too far, hidden) is not; the nearest of two reflects; the glass samples left for right; the
   reflection leaves out its own glass and the eye's folded body and nothing else; the bedroom has a
   real mirror and still a Profile screen, in both homes.
+- `snapshot_effects_through` (`src/renderer/effect_gallery.rs`, on a graphics card or a software driver): a fire and a beam
+  beyond a portal are in its picture where an eye there sees them, and as bright; it writes the portal without and with them.
 - `scripts/tests/mirror-check.test.js`: the rig's judge.
 - The rig (`tests/visual/vantages.json`; re-staged 2026-12-18 on the wet corner's mirror of the one-person homestead, renamed from `home-bedroom-mirror` and its twins): `home-mirror` (a pass on every frame, counted by the
   game's mirror probe from the passes the renderer drew; and the player's body in the glass, by the

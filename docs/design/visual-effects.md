@@ -66,6 +66,11 @@ Each effect is a file that names blocks, so a new one is a text file and no new 
    scene again, so one portal at a time.
    **Built:** `portals.rs`. A teleporter with a pair is one: its frame shows the place it leads to, as far as
    the eye reaches. The picture stands 5 cm behind the shimmer: in one plane they show through each other.
+   The effects there are in it (2026-12-23, BUG-NEW): the same ones at the same moment, painted a second time from the eye
+   beyond, with their lamps' light; none is simulated twice or counted twice as a flash. What goes
+   first where a frame costs too much: what bends the view is never in a portal's picture; soft edges go with Effects at Light;
+   the picture gets smaller, and with it the cost of every effect in it, with Mirrors and portals at Low. What else is not in it yet:
+   [mirrors.md](mirrors.md), section 3.
 
 ## 3. The effects, most used first
 

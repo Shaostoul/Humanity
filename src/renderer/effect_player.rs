@@ -978,7 +978,7 @@ impl EffectPlayer {
     /// Before `step`: of the lamps that may be on now, light only the `at_most` that can light the place round `eye` best
     /// (Settings, Graphics, Effects). What each CAN give counts and not what it gives this moment, or one lamp's flash
     /// would put others out and on again; and what comes back is asked about in `step` like any other light.
-    pub fn keep_lamps(&mut self, still: bool, frames: &Frames, eye: Vec3, at_most: usize) {
+    pub fn keep_lamps(&mut self, still: bool, frames: &Frames, eyes: &[Vec3], at_most: usize) {
         let mut on = Vec::new();
         for p in &self.playing {
             let (Some(effect), Some((turn, step))) = (self.live.get(&p.effect), frames.of(p.place.space)) else { continue };
@@ -987,7 +987,8 @@ impl EffectPlayer {
                 let age = p.age_s - at_s;
                 if age >= 0.0 && (*for_s <= 0.0 || age < *for_s) {
                     let at = turn * (p.place.at + p.place.turn() * (Vec3::from(*from) * p.scale.size)) + step;
-                    on.push(((p.id, i), power * most((*color).into()) * p.scale.light / (1.0 + at.distance_squared(eye))));
+                    let near = eyes.iter().map(|eye| at.distance_squared(*eye)).fold(f32::INFINITY, f32::min);
+                    on.push(((p.id, i), power * most((*color).into()) * p.scale.light / (1.0 + near)));
                 }
             }
         }

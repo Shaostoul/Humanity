@@ -197,7 +197,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     // which made two portals cost 24 ms a frame (2026-12-23).
                     let tiled = state.gui_state.prefs.settings.lights_tiled;
                     let most = if tiled { 2048 } else { crate::renderer::lamp_slabs::MOST };
-                    crate::renderer::lamp_slabs::keep_nearest(&mut lights, state.camera.position, most);
+                    crate::renderer::lamp_slabs::keep_nearest(&mut lights, &crate::engine::mirrors::eyes(state), most);
                     // Dev test lights (showcase lights:N): regenerated
                     // around the CURRENT camera position every frame,
                     // because render space rebases with the floating

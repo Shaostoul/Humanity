@@ -12,6 +12,7 @@ use bytemuck::{Pod, Zeroable};
 use glam::{Mat3, Quat, Vec3};
 
 use super::flash_guard::held;
+use super::particle_pool::Draw;
 
 /// The forms a surface can have, each one metre across before `size`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Deserialize)]
@@ -321,6 +322,21 @@ pub struct Piece {
     pub away: f32,
     pub measured: bool,
     what: What,
+}
+
+/// What of the effects is drawn next: one source's particles, or a surface or a strip.
+pub enum Next<'a> {
+    Particles(&'a Draw),
+    Piece(Piece),
+}
+
+/// All there is to draw, farthest first, each with whether its cost is being read. What is equally far keeps the order it
+/// came in.
+pub fn farthest_first<'a>(draws: &'a [Draw], pieces: &Pieces) -> Vec<(bool, Next<'a>)> {
+    let mut all: Vec<(f32, bool, Next)> = draws.iter().map(|d| (d.away, d.measured, Next::Particles(d))).collect();
+    all.extend(pieces.sorted().into_iter().map(|p| (p.away, p.measured, Next::Piece(p))));
+    all.sort_by(|a, b| b.0.total_cmp(&a.0));
+    all.into_iter().map(|(_, measured, next)| (measured, next)).collect()
 }
 
 /// Every surface and strip of this frame, and every bend.

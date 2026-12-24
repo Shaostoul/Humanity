@@ -23235,6 +23235,7 @@ window.HOS_I18N_EN = {
       "patch_build": "building ground pieces",
       "patch_upload": "sending ground pieces to the graphics card",
       "mirror_cull": "choosing what a mirror can show",
+      "mirror_effects": "the effects drawn again for a mirror or a portal",
       "mirror_memory": "a mirror's reflection",
       "mirror_scene": "the room drawn again for a mirror",
       "mirror_scene_cpu": "preparing the room's second drawing for a mirror",
@@ -23373,7 +23374,7 @@ window.HOS_I18N_EN = {
       "low": "Low",
       "off": "Off"
     },
-    "mirror_reflections_hint": "A mirror shows the room and the people in it, you included, even in first person, with your clothes and how you move. When a mirror is in view the room is drawn a second time, from where your eye would be if it stood behind the glass, into a picture the glass shows. A teleporter with a pair shows the place it leads to in the same way, seen from where you would come out. Only the nearest mirror or teleporter in view has a picture; the other mirrors show plain silver, the other teleporters only their shimmer, and so do all of them at Off. A window seen in a mirror shows black for now (the sky and planets are not drawn into the reflection). Works on every graphics card the game runs on.",
+    "mirror_reflections_hint": "A mirror shows the room and the people in it, you included, even in first person, with your clothes and how you move. When a mirror is in view the room is drawn a second time, from where your eye would be if it stood behind the glass, into a picture the glass shows. A teleporter with a pair shows the place it leads to in the same way, seen from where you would come out. Only the nearest mirror or teleporter in view has a picture; the other mirrors show plain silver, the other teleporters only their shimmer, and so do all of them at Off. Fire, smoke, beams and lights are in the picture too; what bends the view, like the air over a fire, is left out of it. A window seen in a mirror shows black for now (the sky and planets are not drawn into the reflection). Works on every graphics card the game runs on.",
     "mirror_reflections_idle": "In the world: no mirror or teleporter is in view, so nothing extra is drawn.",
     "mirror_reflections_level": "Draws the mirror at {{share}}% of your screen's sharpness each way, up to {{side}} pixels on its longer side: up to {{memory}} of video memory, and only while a mirror is in view.",
     "mirror_reflections_level_hint": "Choose how sharp the picture in a mirror or a teleporter is. The line beside each level says how sharp and how much video memory it can take.",

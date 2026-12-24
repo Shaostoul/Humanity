@@ -11646,3 +11646,18 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: `finite_numbers` (`src/relay/handlers/msg_handlers.rs`) takes a place, a rotation or a speed only when every number of it is finite.
 - **Held by**: `only_finite_numbers_are_taken`.
 - **Still to do**: a stored world with one entry that cannot be read should lose that entry and not the rest.
+
+## BUG-NEW: a portal and a mirror showed no fire, smoke, beams or glow (FIXED 2026-12-23, found 2026-12-23)
+
+- **What a person met**: looking through a portal, the effects on the other side were missing: no fire, no smoke, no beam. In a
+  mirror and through a teleporter too. Walk through, and there they were. Reported by the operator after flying through v0.1598.0.
+- **Why**: the picture in the opening was made of the scene's solid and see-through things only (`mirrors::render`). The effects are
+  painted later, over the finished view, and only there. And what is only near you, the effects and their lamps, was near when it
+  was near your own eye: beyond a portal that leads farther than 90 m nothing burned at all.
+- **Fix**: the same particles, surfaces and beams are painted once more into that picture, from the eye there, sorted from the
+  farthest as in your own view and behind whatever stands before them (`Renderer::draw_effects_again`). Nothing is simulated twice,
+  and a flash is counted once, when it starts. While a portal shows its far side, near you means near that eye too
+  (`mirrors::eyes`). What bends the view is left out of the picture.
+- **Held by**: `snapshot_effects_through` (`src/renderer/effect_gallery.rs`: a fire and a beam seen through a portal, compared
+  with what an eye standing there sees), `another_eye_sees_the_same_particles`, `a_view_moved_with_what_it_shows_shows_the_same`,
+  `a_lamp_beyond_a_portal_is_near_to_the_eye_there`.

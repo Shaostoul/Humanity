@@ -108,12 +108,12 @@
         display: "Mirrors",
         category: "gpu",
         // The nearest mirror in view's reflection (2026-11-21, renderer/mirror.rs,
-        // docs/design/mirrors.md): the room's opaque and see-through lists drawn again from the eye
-        // reflected in the glass, nothing while no mirror is in view. mirror_clear / overlay / lines
+        // docs/design/mirrors.md): the room's opaque and see-through lists and the effects drawn again
+        // from the eye reflected in the glass, nothing while no mirror is in view. mirror_clear / overlay / lines
         // / present are the view's other keys (SceneView::Mirror); the reflection draws none of them
         // today, listed so a later one is not summed into another row.
         sources: [
-            "gpu.mirror_scene", "gpu.mirror_transparent", "gpu.mirror_clear",
+            "gpu.mirror_scene", "gpu.mirror_transparent", "gpu.mirror_effects", "gpu.mirror_clear",
             "gpu.mirror_overlay", "gpu.mirror_lines", "gpu.mirror_present",
         ],
         locked: false,
@@ -347,7 +347,7 @@
         // The CPU side of the "mirrors" GPU row: submitting the reflection's passes, one stage per
         // pass so every gpu.mirror_* id has the cpu.mirror_* twin the no-timestamp fallback reads.
         sources: [
-            "cpu.mirror_scene", "cpu.mirror_transparent", "cpu.mirror_clear",
+            "cpu.mirror_scene", "cpu.mirror_transparent", "cpu.mirror_effects", "cpu.mirror_clear",
             "cpu.mirror_overlay", "cpu.mirror_lines", "cpu.mirror_present", "cpu.mirror_cull",
         ],
         locked: false,

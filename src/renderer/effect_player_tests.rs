@@ -214,7 +214,7 @@ fn flashes((mut player, mut ps): (EffectPlayer, ParticleSystem), names: &[&str],
                 player.scale(id, Scale { light, ..Default::default() });
             }
         }
-        player.keep_lamps(still, &Frames::default(), Vec3::new(0.0, 1.7, 3.0), lamps);
+        player.keep_lamps(still, &Frames::default(), &[Vec3::new(0.0, 1.7, 3.0)], lamps);
         player.step(1.0 / fps, still, &mut ps, &mut |ask| {
             let yes = guard.answer(now, ask);
             asked += usize::from(yes.is_some() && matches!(ask, Ask::New { .. }));
@@ -929,7 +929,7 @@ fn a_lamp_that_made_room_for_a_flash_asks_before_it_comes_back() {
     }
     let mut run = |player: &mut EffectPlayer, seconds: f32, yes: bool| {
         for _ in 0..(seconds / FRAME) as usize {
-            player.keep_lamps(false, &Frames::default(), Vec3::new(3.5, 1.7, 3.0), 8);
+            player.keep_lamps(false, &Frames::default(), &[Vec3::new(3.5, 1.7, 3.0)], 8);
             player.step(FRAME, false, &mut ps, &mut |_| yes.then_some(1));
         }
         let on = player.lights(false, &Frames::default());
@@ -942,6 +942,27 @@ fn a_lamp_that_made_room_for_a_flash_asks_before_it_comes_back() {
     let after = run(&mut player, 3.0, false);
     assert!(after < 8, "{after} burn, and nobody was asked");
     assert_eq!(run(&mut player, 1.0, true), 8, "all are back once they may be");
+}
+
+/// A FIRE BEYOND THE PORTAL YOU LOOK THROUGH LIGHTS THE PLACE THERE (BUG-NEW), among the few lamps there may be: its lamp is
+/// near when it is near to where you would stand there. Seen red 2026-12-23 with your own eye asked alone: "left: false,
+/// right: true", its lamp was out.
+#[test]
+fn a_lamp_beyond_a_portal_is_near_to_the_eye_there() {
+    let (mut player, mut ps) = shipped();
+    for i in 0..9 {
+        player.play("campfire", Place::home(Vec3::X * if i == 8 { 200.0 } else { i as f32 }));
+    }
+    let eye = Vec3::new(3.5, 1.7, 3.0);
+    for (eyes, there) in [(vec![eye], false), (vec![eye, eye + Vec3::X * 196.5], true)] {
+        for _ in 0..90 {
+            player.keep_lamps(false, &Frames::default(), &eyes, 8);
+            player.step(FRAME, false, &mut ps, &mut |_| Some(1));
+        }
+        let on = player.lights(false, &Frames::default());
+        assert!(on.len() <= 8, "{} are lit", on.len());
+        assert_eq!(on.iter().any(|l| l.pos.x > 100.0 && l.intensity > 1.0), there, "{eyes:?}");
+    }
 }
 
 /// OF MANY LAMPS THE ONES THAT LIGHT THE PLACE ROUND YOU BEST ARE KEPT, and walking past a street of them
