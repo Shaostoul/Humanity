@@ -37,6 +37,7 @@ use crate::attack_guns::{self, GunNow, Guns};
 use crate::attack_jobs::{self, Fighting, Hurt, Hurts, Target, Work};
 use crate::attack_news::{self, News};
 use crate::attack_gifts::{self, Drawn, Gifts};
+use crate::attack_growth::{self, Around, Growth, Growths};
 use crate::attack_held::{self, Nest, Section};
 use crate::attack_notes;
 use crate::attack_scares::{self, Scares, ScaresNow};
@@ -173,6 +174,8 @@ pub enum Comes {
     Family(String),
     /// Nobody: something gets into the controls of a part of the ship, at this cabinet of data/attacks/cabinets.ron (`attack_controls`).
     Controls(String),
+    /// Nobody: something grows, where this row of data/attacks/growths.ron says (`attack_growth`), each time another species.
+    Growth(String),
 }
 
 /// data/attacks/ways_in.ron.
@@ -236,7 +239,7 @@ impl Schedule {
         for r in &s.attacks {
             let lengths = [r.warning_s, r.approach_s, r.breach_s, r.inside_s, r.take_s, r.retreat_s, r.notice_m, r.weight];
             // Only one with nobody in it can leave out what the others do on the way in and out.
-            let nobody = matches!(r.comes, Comes::Controls(_));
+            let nobody = matches!(r.comes, Comes::Controls(_) | Comes::Growth(_));
             if !lengths.iter().all(|v| time(*v)) || !nobody && (r.most == 0 || r.approach_s <= 0.0 || r.breach_s <= 0.0 || r.retreat_s <= 0.0) {
                 return Err(format!("the attack {} has a number that is not one: {r:?}", r.id));
             }
@@ -330,7 +333,7 @@ pub enum Outcome {
     TakenBack,
     /// The person was off the ship; the crew dealt with it.
     Crew,
-    /// What was in the controls of a part of the ship is out of them, or the crew got it out.
+    /// What was in the controls of a part of the ship is out of them, or what grew there is gone; or the crew saw to it.
     Cleared,
     CrewCleared,
 }
@@ -411,13 +414,16 @@ pub struct Part {
     /// those were, each with its age: only their own game knows that.
     pub put: BTreeMap<String, u32>,
     pub gave: BTreeMap<String, Vec<(String, f64)>>,
+    /// Have they put on what is worn against what grows (`attack_growth`)?
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub dressed: bool,
     /// What they are at, if they are at one of its jobs. Not saved: they start it again.
     #[serde(skip)]
     pub work: Option<Work>,
 }
 
 /// Somebody who has had no part in it yet.
-static NO_PART: Part = Part { out_s: 0.0, taken: 0.0, did: BTreeMap::new(), put: BTreeMap::new(), gave: BTreeMap::new(), work: None };
+static NO_PART: Part = Part { out_s: 0.0, taken: 0.0, did: BTreeMap::new(), put: BTreeMap::new(), gave: BTreeMap::new(), dressed: false, work: None };
 
 /// The attack under way.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -467,6 +473,9 @@ pub struct Attack {
     /// How the cabinet stands that something got into, in an attack that has nobody in it or that it opens the door for (`attack_controls`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub controls: Option<Controls>,
+    /// How it stands that something grows, in an attack that has nobody in it (`attack_growth`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub growth: Option<Growth>,
     /// What lies on the marks for them, by its id in data/attacks/gifts.ron.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub gifts: BTreeMap<String, u32>,
@@ -630,6 +639,10 @@ impl Attacks {
     /// place's metres), how.
     pub fn doors<'a>(&self, ways: &'a Ways) -> Vec<(&'a Way, (f32, f32), DoorHold)> {
         let mut out: Vec<_> = self.broken.iter().filter_map(|b| ways.get(&b.way)).map(|w| (w, w.door, DoorHold::Forced)).collect();
+        // Nothing holds a door against what grows. It is shut to it while nobody stands there.
+        if self.now.as_ref().is_some_and(|n| n.growth.is_some()) {
+            return out;
+        }
         if let Some((it, way)) = self.now.as_ref().filter(|n| n.nobody()).and_then(|n| Some((n.controls.as_ref()?, ways.get(&n.way)?))) {
             // One that is broken hangs on nothing.
             let broken = self.broken.iter().any(|b| b.way == way.id);
@@ -690,14 +703,15 @@ impl Attack {
             guns: BTreeMap::new(),
             scares: ScaresNow::default(),
             controls: None,
+            growth: None,
             gifts: BTreeMap::new(),
             known: Default::default(),
         }
     }
 
-    /// Has it nobody in it, only something in the controls (`attack_controls`)?
+    /// Has it nobody in it, only something in the controls (`attack_controls`) or something that grows (`attack_growth`)?
     pub fn nobody(&self) -> bool {
-        self.controls.is_some() && self.count == 0
+        self.count == 0 && (self.controls.is_some() || self.growth.is_some())
     }
 
     /// Does something in the controls open the door for them now?
@@ -743,7 +757,7 @@ pub fn enter(world: &mut hecs::World, data: &DataStore, now: &Attack, i: usize, 
 #[doc(hidden)]
 pub fn always(data: &mut DataStore, kind: &str) {
     let mut all = data.get::<Schedule>(SCHEDULE_KEY).cloned().unwrap_or_else(|| panic!("no attacks are read"));
-    all.attacks.retain(|r| !matches!(r.comes, Comes::Controls(_)));
+    all.attacks.retain(|r| !matches!(r.comes, Comes::Controls(_) | Comes::Growth(_)));
     all.attacks.iter_mut().for_each(|r| r.comes = Comes::Kind(kind.into()));
     data.insert(SCHEDULE_KEY, all);
 }
@@ -803,6 +817,7 @@ pub fn load(store: &mut DataStore, data_dir: &std::path::Path) {
     put(store, data_dir, (attack_scares::FILE, attack_scares::KEY), Scares::from_ron);
     put(store, data_dir, (attack_gifts::FILE, attack_gifts::KEY), Gifts::from_ron);
     put(store, data_dir, (attack_controls::FILE, attack_controls::KEY), Cabinets::from_ron);
+    put(store, data_dir, (attack_growth::FILE, attack_growth::KEY), Growths::from_ron);
     species::load(store, data_dir);
 }
 
@@ -1024,6 +1039,7 @@ impl AttackSystem {
                         a.people.retain(|_, p| {
                             p.did.clear();
                             p.put.clear();
+                            p.dressed = false;
                             p.work.is_some() || p.out_s > 0.0
                         });
                         if let Some(species) = new.kind.clone().filter(|_| !new.drill) {
@@ -1071,6 +1087,32 @@ impl AttackSystem {
         if let Some(guns) = r.data.get::<Guns>(attack_guns::KEY) {
             let draws = &mut self.draws;
             attack_guns::step(&mut now, guns, door, place, world, r.data, r.ground.fighting, r.dt, &mut a.sounds, &mut a.on_ours, || draws.primed().random_range(0.0..1.0));
+        }
+        if now.growth.is_some() {
+            let bed = r.data.get::<Growths>(attack_growth::KEY).and_then(|all| all.of(&now));
+            // The files no longer have it, or its kind no longer grows.
+            let (Some(bed), true) = (bed, now.kind.as_ref().is_some_and(|k| k.grows.is_some())) else {
+                self.over(a, r, now, way, None);
+                return;
+            };
+            let around = Around { origin: r.ground.places.get(&way.zone).copied().unwrap_or_default(), ground: r.data.get(ai::CreatureGround::KEY), scares, mode: r.ground.fighting, nobody: r.ground.people.is_empty() };
+            let (draws, was) = (&mut self.draws, now.stage);
+            let how = attack_growth::step(&mut now, bed, way, row.inside_s, &around, ask == Some(Ask::Next), r.dt, |from, to| draws.primed().random_range(from..to));
+            if let Some(g) = now.growth.as_mut().filter(|g| !g.got_in && way.section.as_ref().is_some_and(|s| g.is_in(s))) {
+                g.got_in = true;
+                a.news.push((None, News::GotIn(way.id.clone())));
+            }
+            if was != Stage::Retreat && now.stage == Stage::Retreat {
+                a.news.push((None, News::CrewDry(way.id.clone())));
+            }
+            if let Some(parts) = r.data.get::<Parts>(species::KEY) {
+                a.news.extend(attack_notes::step(&mut now, parts, world).into_iter().map(|of| (None, News::Learnt { of })));
+            }
+            match how {
+                Some(how) => self.over(a, r, now, way, Some(how)),
+                None => a.now = Some(now),
+            }
+            return;
         }
         if !now.nobody() {
             now.controls.iter_mut().for_each(|it| it.run_on(r.dt));
@@ -1387,24 +1429,33 @@ impl AttackSystem {
             .or(can.last())?;
         // A drill is for the people alone.
         let defenders = defenders(world, r.data) + if drill { 0.0 } else { attack_watch::worth(&a.watch, way) };
+        // One of this family: one that was here before, but never the one that came last, or a new one.
+        let mut of_family = |id: &str, at_most: f32, suits: &dyn Fn(&Sheet, &Parts) -> bool| {
+            let parts = r.data.get::<Parts>(species::KEY)?;
+            let suits = |s: &Sheet| s.points() <= at_most && suits(s, parts);
+            let draws = self.draws.primed();
+            let before: Vec<&Sheet> = met.split_last().map_or(&[][..], |(_, rest)| rest).iter().map(|m| &m.kind).filter(|k| k.family == *id && suits(k)).collect();
+            let again = !before.is_empty() && draws.random_range(0.0..1.0_f32) < parts.rules.notes.again;
+            if again { Some(before[draws.random_range(0..before.len())].clone()) } else { parts.next(id, met, at_most, suits, || draws.random()) }
+        };
+        let bed = match &row.comes {
+            Comes::Growth(id) => Some(r.data.get::<Growths>(attack_growth::KEY)?.get(id)?),
+            _ => None,
+        };
         let (kind, one) = match &row.comes {
             Comes::Kind(id) => (None, one_of(r.data.get::<CreatureRegistry>("creature_registry")?.get(id)?)),
             Comes::Controls(_) => (None, 0.0),
+            Comes::Growth(_) => (Some(of_family(&bed?.family, f32::MAX, &|_, _| true)?), 0.0),
             Comes::Family(id) => {
-                let parts = r.data.get::<Parts>(species::KEY)?;
-                let suits = |s: &Sheet| gets_in(row, way, s, how_many(share, defenders, s.points(), row.most), parts.rules.in_by);
-                let at_most = share * defenders * parts.rules.one_at_most;
-                let draws = self.draws.primed();
-                // One that was here before, but never the one that came last.
-                let before: Vec<&Sheet> = met.split_last().map_or(&[][..], |(_, rest)| rest).iter().map(|m| &m.kind).filter(|k| k.family == *id && k.points() <= at_most && suits(k)).collect();
-                let again = !before.is_empty() && draws.random_range(0.0..1.0_f32) < parts.rules.notes.again;
-                let species = if again { before[draws.random_range(0..before.len())].clone() } else { parts.next(id, met, at_most, suits, || draws.random())? };
+                let at_most = share * defenders * r.data.get::<Parts>(species::KEY)?.rules.one_at_most;
+                let species = of_family(id, at_most, &|s, parts| gets_in(row, way, s, how_many(share, defenders, s.points(), row.most), parts.rules.in_by))?;
                 let one = species.points();
                 (Some(species), one)
             }
         };
         let (cabinet, count) = match &row.comes {
             Comes::Controls(id) => (Some(id), 0),
+            Comes::Growth(_) => (None, 0),
             _ => (row.opened_by.as_ref(), how_many(share, defenders, one, row.most)),
         };
         let warning_s = if drill { row.warning_s.min(r.schedule.drill.warning_s) } else { row.warning_s };
@@ -1414,6 +1465,7 @@ impl AttackSystem {
             left_s: warning_s,
             count,
             controls: cabinet.map(|id| Controls::new(id)),
+            growth: bed.map(Growth::new),
             // Whoever plays them knows whom they play.
             known: kind.as_ref().filter(|_| drill).map(attack_notes::all_of).unwrap_or_default(),
             kind,
@@ -1453,7 +1505,7 @@ impl AttackSystem {
             a.hurt.retain(|h| h.way != way.id);
             return;
         };
-        a.news.push((None, News::Over { way: way.id.clone(), drill: now.drill, how }));
+        a.news.push((None, News::Over { way: way.id.clone(), drill: now.drill, how, grew: now.growth.is_some() }));
         // In your own world whoever was stopped, you stopped, but those that the watch did without you. On a server, everybody who
         // struck one that went down.
         let stopped = |who: Who| match r.ground.runs {
@@ -1527,6 +1579,7 @@ fn lost_its_leader(now: &Attack) -> bool {
 
 /// The rows this ship can have, each with its way in. No drill is held at a door that is really broken.
 fn can_come<'a>(schedule: &'a Schedule, ways: &'a Ways, data: &DataStore, ground: &AttackGround, drill: bool, broken: &[Broken]) -> Vec<(&'a Row, &'a Way)> {
+    let grows = |way: &Way, id: &str| data.get::<Growths>(attack_growth::KEY).and_then(|all| all.get(id)).zip(data.get::<Parts>(species::KEY)).is_some_and(|(b, parts)| b.way == way.id && parts.family(&b.family).is_some());
     let cabinet = |way: &Way, id: &str| way.section.is_some() && data.get::<Cabinets>(attack_controls::KEY).and_then(|all| all.get(id)).is_some_and(|c| c.way == way.id);
     schedule
         .attacks
@@ -1537,6 +1590,7 @@ fn can_come<'a>(schedule: &'a Schedule, ways: &'a Ways, data: &DataStore, ground
                 Comes::Kind(id) => data.get::<CreatureRegistry>("creature_registry").is_some_and(|c| c.get(id).is_some()),
                 Comes::Family(id) => data.get::<Parts>(species::KEY).is_some_and(|p| p.family(id).is_some()),
                 Comes::Controls(id) => cabinet(way, id),
+                Comes::Growth(id) => grows(way, id),
             };
             (known && row.opened_by.as_ref().is_none_or(|id| cabinet(way, id)) && row.weight > 0.0).then_some((row, way))
         })

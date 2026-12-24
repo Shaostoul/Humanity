@@ -1,0 +1,55 @@
+// WHERE SOMETHING CAN START TO GROW, AND HOW IT GOES THERE (alien invasions rung 8d, 2026-12-23; docs/design/alien-invasions.md,
+// section 10). An attack with nobody in it: a patch lies on the floor, grows, and makes others beside it where it is damp enough. Which attack
+// does that is a row of data/attacks/schedule.ron: comes: Growth("yard_mould"). What grows is another species each time, of the family
+// named here (data/species/families): how it spreads, how damp it has to be for it, what it dreads and what it looks like.
+//
+// It hurts nobody. It is over when the last patch is gone, or once the crew have seen to it.
+//
+//   id           its own name for the game.
+//   place        words for where it starts (data/i18n/en.json).
+//   way          the way in (data/attacks/ways_in.ron) it can come through once its door is open, into the section behind that. A shut door stops it.
+//   family       an id in data/species/families, of a kind that grows.
+//   from, to     the floor it keeps to where it starts, corner to corner: (x, z) in the place's own metres.
+//   first        where the first patch lies.
+//   wet          (x, up, z): the tap of what leaks, and stand where a person stands to shut it. With Settings > Gameplay > Fighting on Realistic that
+//   stand        has to be done; on Forgiving the drier gets the better of the water.
+//   most         the most patches there can be.
+//
+// How damp the place is, is one number: the share of all the water its air can hold, 0 to 1.
+//   soaked       while the water runs. It starts there.
+//   wet_least    on Realistic, the least a drier can do while the water runs.
+//   air          with the water off: what the ship's own air has.
+//   dry          the least a drier can do.
+//   settles_s    how long it takes to go all the way from 0 to 1 by itself, seconds.
+//
+//   full_s       seconds a patch needs to grow, from a trace of it to full size, where it is damp enough for it.
+//   fades_s      seconds a full one needs to shrink away where it is not.
+//   crew_min     how long the crew need for the most there can be, minutes. Fewer take them less.
+//
+// The numbers are judgement, not measurements. Mould does the same in life in days: it lives on damp, and it comes back wherever the damp was
+// left (https://www.epa.gov/mold/brief-guide-mold-moisture-and-your-home, read on 2026-12-23, which says to keep the air below 60 % damp).
+(
+    growths: [
+        // The mall's service yard: a tank in one of the crates of salvage, the one nearest the goods door, leaks.
+        (
+            id: "yard_mould",
+            place: "attack.place.service_yard",
+            way: "mall_goods_door",
+            family: "fungus_like",
+            from: (62.0, 18.3),
+            to: (67.8, 54.7),
+            first: (65.0, 43.3),
+            wet: (65.48, 0.35, 42.4),
+            stand: (64.8, 42.4),
+            most: 40,
+            soaked: 0.85,
+            wet_least: 0.65,
+            air: 0.6,
+            dry: 0.4,
+            settles_s: 300.0,
+            full_s: 60.0,
+            fades_s: 240.0,
+            crew_min: 10.0,
+        ),
+    ],
+)

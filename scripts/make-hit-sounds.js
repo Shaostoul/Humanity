@@ -87,6 +87,11 @@ const SOUNDS = {
     { kind: 'rush', at: 0, low: 900, high: 6500, rise: 0.25, lasts: 1.9, fade: 0.12, loud: 1.0 },
     { kind: 'rush', at: 0, low: 250, high: 900, rise: 0.25, lasts: 1.9, fade: 0.12, loud: 0.35 },
   ] },
+  // The air drier (data/attacks/scares.ron): a big slow fan, and the air it pulls through. Started again before it has died down.
+  guard_drier: { seconds: 3.4, parts: [
+    { kind: 'blast', at: 0, hz: [58, 116], rise: 0.35, lasts: 2.9, fade: 0.15, edge: 1.2, loud: 0.5 },
+    { kind: 'rush', at: 0, low: 180, high: 1400, rise: 0.35, lasts: 2.9, fade: 0.15, loud: 0.8 },
+  ] },
   // A heavy foot on the ship's deck: the weight, and the plates under it answering.
   heavy_step: { seconds: 0.70, parts: [
     { kind: 'thump', at: 0, from: 62, to: 34, fade: 0.16, loud: 1.0 },

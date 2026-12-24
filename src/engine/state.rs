@@ -721,6 +721,8 @@ pub(crate) struct EngineState {
     pub(crate) gifts_look: crate::engine::attack_gifts::Look,
     /// How their nests look (engine/attack_held.rs).
     pub(crate) nests_look: crate::engine::attack_held::Look,
+    /// How what grows looks (engine/attack_growth.rs).
+    pub(crate) growth_look: crate::engine::attack_growth::Look,
     /// The guard gun the person is at the controls of, and their own eye while the picture is its camera's.
     pub(crate) at_gun: Option<crate::engine::attack_guns::AtGun>,
     pub(crate) own_eye: Option<Box<crate::renderer::camera::Camera>>,

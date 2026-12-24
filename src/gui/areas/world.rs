@@ -49,8 +49,35 @@ pub struct AttackView {
     pub controls: Option<ControlsView>,
     /// The same where it opens the door for those who come.
     pub opened: Option<ControlsView>,
+    /// How it stands that something grows there: an attack that has nobody in it either.
+    pub growth: Option<GrowthView>,
     /// The Use key, as the person has it.
     pub key: String,
+}
+
+impl AttackView {
+    /// Has it nobody in it? Then nobody can be hurt either.
+    pub fn nobody(&self) -> bool {
+        self.controls.is_some() || self.growth.is_some()
+    }
+}
+
+/// Something that grows, as a person reads of it (engine/attack_growth.rs).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct GrowthView {
+    /// Words for where it started, and for the part of the ship it has got into.
+    pub place: String,
+    pub got_in: Option<String>,
+    pub patches: usize,
+    /// How damp the air is, in 100, and whether that is enough for it.
+    pub damp: u32,
+    pub grows: bool,
+    /// Does water still run there? Then the drier alone gets the air no drier than this, in 100 (Fighting on Realistic only).
+    pub water: Option<u32>,
+    /// Does the water spray make it damper?
+    pub sprayed: bool,
+    /// The drier, while it is on: for how many seconds more, and whether it has power.
+    pub drier: Option<(f32, bool)>,
 }
 
 /// A cabinet that something is in, as a person reads of it (engine/attack_controls.rs): how far they are with it, and words for where

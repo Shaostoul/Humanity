@@ -9,7 +9,8 @@
 //! for a hostile creature (`doors::animals_a_door_opens_for`), so to an attacker a shut door is a
 //! wall until somebody opens it.
 //!
-//! Only while a creature that moves by the behaviour system (`AIBehavior`, and not a server's attacker) is in the world, and only
+//! Only while a creature that moves by the behaviour system (`AIBehavior`, and not a server's attacker) is in the world, or something grows
+//! there (engine/attack_growth.rs), and only
 //! aboard: off the ship there is no ground and a creature goes straight, as it always did (a planet
 //! has no walls but the pieces built on it, which rung 1 leaves out).
 
@@ -45,8 +46,10 @@ pub(crate) fn refresh(state: &mut EngineState) {
     state.data_store.insert(PLAYER_FEET_KEY, player);
     let world = &state.game_world.world;
     let creatures: Vec<Vec3> = world.query::<(&AIBehavior, &Transform)>().without::<&humanity_systems::attack_seen::Theirs>().iter().map(|(_, t)| t.position).collect();
+    // What grows spreads round the same walls.
+    let growing = crate::engine::attack_growth::places(state);
     let sent_to: Vec<Vec3> = world.query::<&humanity_systems::ai::Errand>().iter().map(|e| e.to).collect();
-    if creatures.is_empty() || !crate::engine::crowd_walk::can_walk_here(state) {
+    if creatures.is_empty() && growing.is_empty() || !crate::engine::crowd_walk::can_walk_here(state) {
         if state.data_store.contains(CreatureGround::KEY) {
             state.data_store.remove(CreatureGround::KEY);
         }
@@ -57,16 +60,16 @@ pub(crate) fn refresh(state: &mut EngineState) {
     let world = &state.game_world.world;
     // A player none of them can notice adds no walls: an attack may be a street away from them.
     let player_near = Some(&player).filter(|p| creatures.iter().any(|c| c.distance(**p) < NEAR_M));
-    let all_near = near(creatures.iter().chain(&sent_to).chain(player_near).copied());
+    let all_near = near(creatures.iter().chain(&growing).chain(&sent_to).chain(player_near).copied());
     let near = |w: &WallSegment| all_near(w.a, w.b);
     let ship = state.gui_state.build.ship_structure.as_ref();
     let mut walls: Vec<WallSegment> = state.wall_colliders.iter().chain(&state.shut_doors).filter(|w| near(w)).copied().collect();
     walls.extend(crate::engine::footing::shut_gates(ship, &state.elevator_state, false).into_iter().filter(|w| near(w)));
 
-    // Each storey a creature stands on: its floors, and the built pieces a body there meets.
+    // Each storey a creature stands on, or something grows on: its floors, and the built pieces a body there meets.
     let blueprints = state.data_store.get::<humanity_systems::construction::BlueprintRegistry>("blueprint_registry");
     let mut floors: Vec<(f32, Vec<_>)> = Vec::new();
-    for c in &creatures {
+    for c in creatures.iter().chain(&growing) {
         if floors.iter().any(|(y, _)| (y - c.y).abs() < 0.1) {
             continue;
         }

@@ -24,6 +24,7 @@ use crate::attack_controls::{self, Cabinets};
 use crate::attack_guns::Guns;
 use crate::attack_news::News;
 use crate::attack_gifts::{self, Gifts};
+use crate::attack_growth::{self, Growths};
 use crate::attack_held::OPEN_S;
 use crate::attack_scares::{self, Scares};
 use crate::attacks::{Attack, AttackGround, Attacks, Schedule, Sound, Stage, Way, Ways, Who, SCHEDULE_KEY};
@@ -46,6 +47,8 @@ const DOOR_M: f32 = 2.2;
 const PATIENT_M: f32 = 1.9;
 const CABINET_M: f32 = 1.6;
 const NEST_M: f32 = 2.0;
+/// How far off the next patch of what grows is still the next one, once one is wiped away, metres.
+const NEXT_PATCH_M: f32 = 1.2;
 /// How far past the middle of a door is still in its doorway, and so inside, metres.
 const DOORWAY_M: f32 = 0.3;
 
@@ -110,7 +113,7 @@ pub struct Job {
     /// Does it put a plate on the torn frame?
     #[serde(default)]
     pub plate: bool,
-    /// Is nothing of the nest left to see once it is done? Or, of a cabinet, is it the step that starts it clean?
+    /// Is nothing of the nest or the patch left to see once it is done? Or, of a cabinet, is it the step that starts it clean?
     #[serde(default)]
     pub clears: bool,
 }
@@ -140,6 +143,11 @@ pub enum Does {
     Unplug,
     Restart(Fighting),
     Plug,
+    /// A step of wiping away a patch of what grows, stop the water that runs where it started, and put on what is worn against it, before
+    /// the first patch (both with Fighting on Realistic; `attack_growth`).
+    Wipe(Fighting),
+    StopWater,
+    Dress,
 }
 
 /// What the work sounds like.
@@ -173,7 +181,7 @@ impl Jobs {
             if !all.cleaning(mode).any(|j| j.clears) {
                 return Err(format!("no job clears a nest away in {mode:?}"));
             }
-            if let Some(why) = attack_controls::wrong(&all, mode) {
+            if let Some(why) = attack_controls::wrong(&all, mode).or_else(|| attack_growth::wrong(&all, mode)) {
                 return Err(why);
             }
             if let Some(h) = all.hurts.iter().find(|h| all.treating(&h.id, mode).next().is_none()) {
@@ -207,6 +215,11 @@ impl Jobs {
     /// The steps of starting a cabinet again from its clean copy, in order.
     pub fn restarting(&self, mode: Fighting) -> impl Iterator<Item = &Job> {
         self.jobs.iter().filter(move |j| j.does == Does::Restart(mode))
+    }
+
+    /// The steps of wiping away a patch of what grows, in order.
+    pub fn wiping(&self, mode: Fighting) -> impl Iterator<Item = &Job> {
+        self.jobs.iter().filter(move |j| j.does == Does::Wipe(mode))
     }
 
     /// The jobs at a guard gun's cabinet that do `does`, in order.
@@ -278,6 +291,9 @@ pub enum Target {
     /// At the cable of a cabinet that something is in, or at its clean copy: the cabinet's id (data/attacks/cabinets.ron).
     Cable(String),
     Copy(String),
+    /// At a patch of what grows, by its number, or where the water runs that it started in, by the row of data/attacks/growths.ron.
+    Patch(u32),
+    Wet(String),
 }
 
 /// The work somebody is at.
@@ -323,6 +339,8 @@ pub fn near(a: &Attacks, data: &DataStore, ways: &Ways, ground: &AttackGround, t
         // From either side of it.
         Target::Kept(way, i) => by(ways.get(way).and_then(|w| ground.at(w, *w.section.as_ref()?.doors.get(*i)?)), DOOR_M),
         Target::Cable(id) | Target::Copy(id) => data.get::<Cabinets>(attack_controls::KEY).and_then(|c| c.get(id)).is_some_and(|c| by(ways.get(&c.way).and_then(|w| ground.at(w, c.stand)), CABINET_M)),
+        Target::Patch(id) => by(a.now.as_ref().and_then(|n| ground.at(ways.get(&n.way)?, n.growth.as_ref()?.patch(*id)?.at.into())), NEST_M),
+        Target::Wet(id) => data.get::<Growths>(attack_growth::KEY).and_then(|g| g.get(id)).is_some_and(|b| by(ways.get(&b.way).and_then(|w| ground.at(w, b.stand)), CABINET_M)),
     }
 }
 
@@ -339,8 +357,9 @@ pub fn offer<'a>(a: &Attacks, who: Who, jobs: &'a Jobs, ways: &Ways, target: &Ta
 fn there<'a>(a: &Attacks, who: Who, jobs: &'a Jobs, ways: &Ways, target: &Target, mode: Fighting) -> Option<&'a Job> {
     match target {
         Target::Door(_) | Target::Gun(_) | Target::Scare(_) | Target::Gift(_) if a.part(who).out_s > 0.0 => None,
-        // There is nobody to stop at the door.
-        Target::Gun(_) | Target::Scare(_) | Target::Gift(_) if a.now.as_ref().is_some_and(|n| n.nobody()) => None,
+        // There is nobody to stop at the door. What runs there can still do something about what grows.
+        Target::Gun(_) | Target::Gift(_) if a.now.as_ref().is_some_and(|n| n.nobody()) => None,
+        Target::Scare(_) if a.now.as_ref().is_some_and(|n| n.nobody() && n.growth.is_none()) => None,
         Target::Cable(id) => {
             let it = a.now.as_ref()?.controls.as_ref().filter(|c| c.cabinet == *id)?;
             // On Realistic it can go back too soon, and what was in there is in there again.
@@ -378,6 +397,17 @@ fn there<'a>(a: &Attacks, who: Who, jobs: &'a Jobs, ways: &Ways, target: &Target
         Target::Kept(way, i) => {
             let shut = a.now.as_ref().is_some_and(|n| n.lost && n.way == *way && !n.open.contains_key(i));
             jobs.jobs.iter().find(|j| shut && j.does == Does::LetIn)
+        }
+        Target::Patch(id) => {
+            let p = a.now.as_ref()?.growth.as_ref()?.patch(*id).filter(|p| p.size >= attack_growth::SEEN || p.steps > 0)?;
+            if mode == Fighting::Realistic && !a.part(who).dressed {
+                return jobs.jobs.iter().find(|j| j.does == Does::Dress);
+            }
+            next(jobs.wiping(mode), p.steps)
+        }
+        Target::Wet(id) => {
+            let runs = a.now.as_ref()?.growth.as_ref().is_some_and(|g| g.bed == *id && g.wet);
+            jobs.jobs.iter().find(|j| runs && mode == Fighting::Realistic && j.does == Does::StopWater)
         }
         Target::Hurt(name) => {
             let h = a.hurt.iter().find(|h| h.name == *name && h.well_s.is_none())?;
@@ -540,7 +570,7 @@ fn go_on<'a>(a: &mut Attacks, who: Who, w: &mut Work, jobs: &'a Jobs, ways: &Way
         let way = match &w.at {
             Target::Door(way) | Target::Nest(way, _) | Target::Kept(way, _) => Some(way),
             Target::Gun(_) | Target::Scare(_) | Target::Gift(_) => a.now.as_ref().map(|n| &n.way),
-            Target::Hurt(_) | Target::Cable(_) | Target::Copy(_) => None,
+            Target::Hurt(_) | Target::Cable(_) | Target::Copy(_) | Target::Patch(_) | Target::Wet(_) => None,
         };
         a.sounds.extend(way.and_then(|w| ways.get(w)).and_then(&at).map(|at| (Sound::Work(job.sound), at)));
     }
@@ -577,14 +607,20 @@ fn work(a: &mut Attacks, who: Who, ways: &Ways, at: impl Fn(&Way) -> Option<Vec3
     let acting = match &w.at {
         Target::Hurt(name) => a.hurt.iter().any(|h| h.name == *name && h.acting),
         // What is put out in a drill stays the person's own.
-        Target::Gift(_) | Target::Cable(_) | Target::Copy(_) => a.now.as_ref().is_some_and(|n| n.drill),
+        Target::Gift(_) | Target::Cable(_) | Target::Copy(_) | Target::Patch(_) | Target::Wet(_) => a.now.as_ref().is_some_and(|n| n.drill),
         _ => false,
     };
-    let too_soon = job.does == Does::Plug && !a.now.as_ref().and_then(|n| n.controls.as_ref()).is_some_and(|it| it.clean(jobs, mode));
     let last = match (&job.does, &w.at) {
         (Does::Mend(_), _) => jobs.mending(mode).last().is_some_and(|j| j.id == job.id),
         (Does::Clean(_), _) => jobs.cleaning(mode).last().is_some_and(|j| j.id == job.id),
+        (Does::Wipe(_), _) => jobs.wiping(mode).last().is_some_and(|j| j.id == job.id),
         (Does::Treat(..), Target::Hurt(name)) => a.hurt.iter().find(|h| h.name == *name).is_some_and(|h| jobs.treating(&h.hurt, mode).last().is_some_and(|j| j.id == job.id)),
+        _ => false,
+    };
+    // The cable goes back before the cabinet is clean, or it is wiped away where it is still damp enough for it: both have to be done again.
+    let too_soon = match job.does {
+        Does::Plug => !a.now.as_ref().and_then(|n| n.controls.as_ref()).is_some_and(|it| it.clean(jobs, mode)),
+        Does::Wipe(_) => last && a.now.as_ref().is_some_and(attack_growth::thrives),
         _ => false,
     };
     if !too_soon {
@@ -661,11 +697,36 @@ fn work(a: &mut Attacks, who: Who, ways: &Ways, at: impl Fn(&Way) -> Option<Vec3
                 *a.part_mut(who).did.entry(job.id.clone()).or_default() += 1;
             }
         }
+        (Does::StopWater, _) => {
+            let Some(g) = a.now.as_mut().and_then(|n| n.growth.as_mut()) else { return };
+            g.wet = false;
+            *a.part_mut(who).did.entry(job.id.clone()).or_default() += 1;
+        }
+        (Does::Dress | Does::Wipe(_), Target::Patch(id)) => {
+            let Some(now) = a.now.as_mut() else { return };
+            let Some((g, at)) = now.growth.as_mut().and_then(|g| g.patch(*id).map(|p| p.at).map(|at| (g, at))) else { return };
+            let mut on = Some(w.at.clone());
+            if job.does == Does::Dress {
+                a.part_mut(who).dressed = true;
+            } else if last {
+                on = attack_growth::next_to(g, *id, at, NEXT_PATCH_M).map(Target::Patch);
+                attack_growth::wiped(now, *id);
+                if !too_soon {
+                    *a.part_mut(who).did.entry(job.id.clone()).or_default() += 1;
+                }
+            } else {
+                g.patches.iter_mut().filter(|p| p.id == *id).for_each(|p| p.steps += 1);
+            }
+            // On with what comes next at it, or with the next one beside it.
+            if let Some(at) = on {
+                start(a, who, jobs, ways, &at, mode);
+            }
+        }
         (Does::Scare(id), _) => {
             let (Some(now), Some(all)) = (a.now.as_mut(), data.get::<Scares>(attack_scares::KEY)) else { return };
             // Somebody at another switch was a moment sooner.
             if now.scares.free(id) {
-                now.scares.on = Some((id.clone(), all.runs_s));
+                now.scares.on = Some((id.clone(), all.runs_s(id)));
                 *a.part_mut(who).did.entry(job.id.clone()).or_default() += 1;
             }
         }

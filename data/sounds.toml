@@ -476,6 +476,17 @@ falloff_max = 60.0
 bus = "sfx"
 tags = ["combat"]
 
+# The drier's fan, for as long as it runs (rung 8d).
+[sfx.guard_drier]
+path = "audio/sfx/guard_drier.wav"
+volume = 0.35
+loop = false
+spatial = true
+falloff_min = 2.0
+falloff_max = 40.0
+bus = "sfx"
+tags = ["combat"]
+
 [sfx.gun_fire]
 path = "audio/sfx/gun_fire.ogg"
 volume = 0.8

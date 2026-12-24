@@ -1,0 +1,41 @@
+// HOW DAMP IT HAS TO BE FOR IT (one of a species' parts; what each line means is in origin.ron). `damp` is the share of all the water the air can
+// hold, 0 to 1: where the place is drier than that it does not grow, and shrinks away. How damp the yard gets is in data/attacks/growths.ron.
+//
+// Moulds are told apart in just this way in life: some need a soaked wall, and some do with hardly any damp at all.
+(
+    slot: "lives_on",
+    families: ["fungus_like"],
+    learnt: Driven,
+    parts: [
+        (
+            id: "the_wet",
+            name: "the wet",
+            says: "It lives only where it is really wet.",
+            damp: 0.75,
+            answers: [
+                (kind: Place, says: "It shrinks as soon as the air is drier than 75%. The drier does that by itself."),
+                (kind: End, says: "Wiped away once it is that dry, it stays away."),
+            ],
+        ),
+        (
+            id: "the_damp",
+            name: "the damp",
+            says: "Damp air is enough for it.",
+            damp: 0.65,
+            answers: [
+                (kind: Place, says: "It shrinks once the air is drier than 65%."),
+                (kind: End, says: "Wiped away once it is that dry, it stays away."),
+            ],
+        ),
+        (
+            id: "hardly_any",
+            name: "hardly any damp",
+            says: "It does with hardly any water: even the ship's own air is damp enough for it.",
+            damp: 0.55,
+            answers: [
+                (kind: Place, says: "It shrinks only once the air is drier than 55%. That takes the drier."),
+                (kind: End, says: "Wiped away once it is that dry, it stays away."),
+            ],
+        ),
+    ],
+)

@@ -31,6 +31,11 @@
 //     water         the water it throws (a row of data/particles.ron), if it throws any.
 //     rests_w       watts it draws while it is off, and
 //     works_w       while it is on.
+//     damp          may be left out. How much damper it makes the air each second, as a share of all the water the air can hold; below 0 it
+//                   dries it. That decides what becomes of something that grows (data/attacks/growths.ron). One that dries drives nobody
+//                   off, so it can be switched on only for what grows.
+//     runs_s        may be left out: how long this one runs, and how long it rests, where that is not as long as the others.
+//     rests_s
 //
 // The numbers are judgement, not measurements.
 (
@@ -66,7 +71,7 @@
             toward: (65.6, 0.0, 34.0),
             sound: "sfx.guard_floodlight",
             every_s: 60.0,
-            light: Some("floodlight"),
+            light: "floodlight",
             rests_w: 2.0,
             works_w: 400.0,
         ),
@@ -82,9 +87,28 @@
             toward: (65.6, 2.2, 43.4),
             sound: "sfx.guard_spray",
             every_s: 1.9,
-            water: Some("water_spray"),
+            water: "water_spray",
             rests_w: 2.0,
             works_w: 750.0,
+            damp: 0.01,
+        ),
+        (
+            id: "drier",
+            name: "attack.scare.drier",
+            machine: "yard_drier",
+            way: "mall_goods_door",
+            at: (62.20, 2.65, 47.6),
+            switch: (61.71, 50.3),
+            stand: (60.9, 50.3),
+            reach_m: 40.0,
+            toward: (65.6, 0.0, 41.0),
+            sound: "sfx.guard_drier",
+            every_s: 2.9,
+            rests_w: 2.0,
+            works_w: 2400.0,
+            damp: -0.012,
+            runs_s: 120.0,
+            rests_s: 30.0,
         ),
         // In the provisions market, by the door nearer the next street. Their switches are on the arcade.
         (
@@ -117,7 +141,7 @@
             toward: (50.5, 0.0, 36.3),
             sound: "sfx.guard_floodlight",
             every_s: 60.0,
-            light: Some("floodlight"),
+            light: "floodlight",
             rests_w: 2.0,
             works_w: 400.0,
         ),

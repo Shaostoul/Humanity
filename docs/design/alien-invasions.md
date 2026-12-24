@@ -1126,7 +1126,7 @@ shutters stand in the world ([ship-life-support.md](ship-life-support.md) 13.9, 
 shutter holds them for about 3 minutes and a welded one for 6 (3.3), and holding the next one is the fight. A part's state is
 sent as the 8 bytes that section 9 names.
 
-**Rung 8 comes in six steps** (planned 2026-12-23; 8a to 8c built the same day). The machine-like family goes first, and of it the attack with nobody
+**Rung 8 comes in six steps** (planned 2026-12-23; 8a to 8d built the same day). The machine-like family goes first, and of it the attack with nobody
 in it, because that is the one won without a weapon, and because the machines that come later use it.
 
 *8a. The network* (built 2026-12-23). Something gets into the controls of the provisions market. Nothing comes through a door, and nobody is hurt.
@@ -1189,28 +1189,48 @@ there are two jobs in two places: somebody at the door, and somebody at the cabi
   plugged in before it is clean, it opens for them after all.
 - In data it is one line of a row in `data/attacks/schedule.ron`: `opened_by`, the cabinet.
 
-*8d. One that grows* (planned 2026-12-23; not built). The fungus-like family. A crate that stood in the wet has something growing in it. Nobody comes through a
-door, and nobody can be hurt.
+*8d. One that grows* (built 2026-12-23). The fungus-like family. A tank in one of the crates of salvage in the mall's yard leaks, and something is growing in
+the wet beside it. Nobody comes through a door, and nobody can be hurt.
 
-- **It spreads.** One patch lies by the crate. Where it is damp each patch makes another beside it, about one a minute; where it is dry none does, and those that are
-  there shrink. That is what mould does, a thousand times as fast.
-- **Damp is one number for a place.** A drier over the goods door, with its switch where the horn's is, brings it down. The water spray brings it up, so what
-  drives off a machine feeds this one, and the card says so.
-- **What a person does.** On Forgiving: switch the drier on, and wipe each patch away. On Realistic, in the order in life: stop the water and dry the place; put on a mask, gloves and
-  goggles; wipe it off with soap and water, not bleach; bag it; and see that the air stays below 60 % humidity. Wiped away with the place still
-  damp, it is back.
-- **What is at stake:** through an open goods door it gets into the provisions market, which is closed until it is clean. A shut door keeps it in the yard.
-- **If nobody comes,** the crew dry the yard and clean it, as they do a nest.
-- **Its species:** how it spreads (puffs, threads or runners), what it lives on (damp, warmth or the dark), what stops it (dry air, light or cold), and how it looks.
-  Each has two kinds of answer, as every species has.
-- **Built from what there is:** a patch is a nest (`attack_held`) with a size, cleaned by the same kind of job; the drier is one more row of `data/attacks/scares.ron`.
-- **On a server** a patch is its place and its size in quarters, sent when one of them changes. Never more than 40 patches.
-- *How we know it works:* with the drier on, all of it goes; wiped with the place damp, it comes back; behind a shut door it never reaches the market; and with nobody there it ends
-  by itself.
+- **It spreads.** One patch lies by the crate. Where it is damp enough for its kind each patch makes others beside it; where it is not, none does, and those that are
+  there shrink away. That is what mould does, a thousand times as fast. There are never more than 40.
+- **Damp is one number for a place.** A drier over the yard, with its switch inside the goods door beside the others, brings it down. The water spray brings it up, so what
+  drives off a machine feeds this one.
+- **What a person does.** On Forgiving: switch the drier on, wait until it says that the place is dry enough, and wipe each patch away; one press goes on to the patch
+  beside it. On Realistic, in the order in life: shut the tap of what leaks, because no drier gets a place dry while the water runs; put on gloves, goggles and a mask; wash it off with
+  soap and water, not bleach; and bag it. Wiped away while it is still damp, it comes back, and pays nothing.
+- **What is at stake:** through an open goods door it gets into the provisions market, whose tills are shut until it is clean. A shut door keeps it in the yard, and the door opens
+  for whoever comes near it, so the thing to watch is where people stand.
+- **If nobody comes,** the crew dry the yard and clean it, patch after patch, after a quarter of an hour.
+- **Its species:** how it spreads (puffs that jump far, threads that creep, or runners that make for the market), how much damp it lives on (wet, damp, or hardly any), what it
+  dreads (a draught, daylight, or nothing but dry air), and which of five looks it has. The one that needs the least damp cannot be dried out on Realistic until the tap is
+  shut. One that dreads daylight shrinks under the floodlight however damp it is.
+- **Left out:** warmth and cold as answers. Nothing aboard can make a yard warm or cold yet. They come as parts of their own when something can.
+- **On a server** a patch is its place to 10 cm and its size in quarters, sent when one of them changes, at most once a second.
+- **Checked by:** tests that with the drier on all of it goes, of every kind; wiped with the place damp, it comes back unpaid; behind a shut door it never reaches the market, and through an
+  open one it does; with nobody there it ends by itself; and a second player's game shows the same patches. *Still to do:* somebody who was not told finds the way to end it from the card alone.
+- In data: `data/attacks/growths.ron` (where one can start and how it goes there), `data/species/families/fungus_like.ron` with its four lists, and the drier, one more row of
+  `data/attacks/scares.ron`.
 
-*8e. Crystal-like,* which want metal, and
-take scrap. *8f. Demon-like,* last and not second as the table has it, because they come through a makers' device and there is none aboard yet. Each has its own
-plan written before it is built.
+*8e. Those that eat metal* (planned 2026-12-23; not built). The crystal-like family: living stone on six legs. They came aboard in the crates of salvage, and a steel
+door is food to them as much as the scrap was.
+
+- **They do not strike the door. They eat it,** all the time they lie at it, with a fine grinding and no blow to hear. So the first sign is quiet, and whoever waits for
+  the banging has waited too long. A brace is steel too, and holds as long as its steel lasts.
+- **What a person can do without fighting.** Scrap metal on a fourth mark in the yard, by weight: two kilograms each, and each takes its share and goes. A light: some go
+  to the brightest there is, so with the floodlight on they lie under that and leave the door alone. The horn, for those that ring with its
+  note until they crack. The spray, for those that are hot inside, because cold water splits hot stone.
+- **In a fight** they are hard and brittle. A blade or a point does nothing. A hammer breaks them.
+- **They have no eyes.** Some feel the floor shake, so whoever stands still is not there for them, and running is noticed from far off.
+- **They leave shards,** which a workshop can use.
+- **Its species:** where it grew (in the dark, by a hot star, or in a hollow stone), what it is made of (milky quartz, smoky quartz, or fool's gold in cubes), what it feels, how it
+  decides, and which light, note or cold it cannot stand. Nothing they are made of is see-through yet: the pictures of creatures cannot show that, and milky stone is not see-through in life
+  either.
+- **New for it:** a block with a point in the bodies' files, a kind that eats a door, a light that draws, and marks that count by weight. The rest is what the machines have.
+- *How we know it works:* the same checks as for the others (100,000 seeds, two answers each); one attack by them is ended with scrap metal alone; with the light on, the door is not touched;
+  nobody hears a blow; and a person who was not told says "stone" or "crystal" from a picture at 8 m.
+
+*8f. Demon-like,* last and not second as the table has it, because they come through a makers' device and there is none aboard yet. It has its own plan written before it is built.
 
 Two things building rung 1 showed, for the rungs after it:
 

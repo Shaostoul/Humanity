@@ -486,6 +486,7 @@ impl EngineState {
             scares_seen: Default::default(),
             gifts_look: Default::default(),
             nests_look: Default::default(),
+            growth_look: Default::default(),
             at_gun: None,
             own_eye: None,
             attack_said: Default::default(),

@@ -46,6 +46,7 @@ pub mod attack_controls;
 pub mod attack_scares;
 /// Food or water put out for them (rung 6c, 2026-12-23).
 pub mod attack_gifts;
+pub mod attack_growth;
 /// What the crew know of whoever attacks (rung 6c, 2026-12-23).
 pub mod attack_notes;
 pub mod attack_jobs;

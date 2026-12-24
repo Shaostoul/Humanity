@@ -473,7 +473,8 @@ mod tests {
         let parts = Parts::load(&dir).expect("the parts read");
         let (mut bodies, mut skins, mut others) = (HashSet::new(), HashSet::new(), HashSet::new());
         let all = &parts;
-        let made = all.families.iter().flat_map(|f| (0..500).map(move |code| all.make(&f.id, code).expect("a species")));
+        // What grows has none.
+        let made = all.families.iter().flat_map(|f| (0..500).map(move |code| all.make(&f.id, code).expect("a species"))).filter(|s| s.grows.is_none());
         others.insert("leads".to_string());
         for s in made {
             for had in s.parts {

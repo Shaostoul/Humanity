@@ -360,7 +360,12 @@ impl ShipAttacks {
             });
         }
         // The walls and doors round the attackers, while there are any, and between a gun in somebody's hands and people.
-        let attackers: Vec<Vec3> = self.world.query::<(&AIBehavior, &Transform)>().iter().map(|(_, t)| t.position).collect();
+        let mut attackers: Vec<Vec3> = self.world.query::<(&AIBehavior, &Transform)>().iter().map(|(_, t)| t.position).collect();
+        // And round what grows.
+        let growing = self.with(|a| a.now.as_ref().and_then(|n| Some((n.way.clone(), n.growth.as_ref()?.patches.iter().map(|p| p.at).collect::<Vec<_>>()))));
+        if let Some((way, at)) = growing.zip(self.data.get::<Ways>(attacks::WAYS_KEY)).and_then(|((id, at), ways)| Some((ways.get(&id)?, at))) {
+            attackers.extend(at.into_iter().filter_map(|p| ground.at(way, p.into())));
+        }
         let aimed = self.before_the_guns(&ground);
         self.doors_now = !attackers.is_empty() || !aimed.is_empty();
         if !self.doors_now {

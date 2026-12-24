@@ -54,6 +54,11 @@ impl Section {
         (at(self.from), at(self.to))
     }
 
+    /// Is `at`, a point on its floor in its place's own metres, in it?
+    pub(crate) fn has(&self, at: Vec2) -> bool {
+        at.cmpgt(self.from.into()).all() && at.cmplt(self.to.into()).all()
+    }
+
     /// Is the point `at` in it, on its floor or over it?
     pub fn holds(&self, origin: Vec3, at: Vec3) -> bool {
         let ((a, b), p) = (self.corners(origin), Vec2::new(at.x, at.z));

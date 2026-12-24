@@ -1,0 +1,12 @@
+// WHAT GROWS (alien invasions rung 8d, 2026-12-23; docs/design/alien-invasions.md, section 10): nobody walks in, a patch of it spreads over the
+// floor. What each line means is in animal_like.ron. Its parts are in the lists' files whose names begin with fungus_. It has no body, no weapon
+// and no voice, and its attack is a row of data/attacks/growths.ron.
+//
+// Two lists of the plan are not here, because nothing aboard can make a yard warm or cold yet: living on warmth, and dreading the cold.
+(
+    id: "fungus_like",
+    name: "fungus-like",
+    slots: ["spreads", "lives_on", "dreads", "looks"],
+    noticed: ["spreads", "lives_on", "dreads", "looks"],
+    nick: ["looks", "spreads"],
+)

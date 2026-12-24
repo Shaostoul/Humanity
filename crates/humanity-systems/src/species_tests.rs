@@ -74,11 +74,17 @@ fn the_shipped_parts_make_species_with_two_kinds_of_answer() {
             let s = p.make(&f.id, code).unwrap_or_else(|| panic!("{} {code} makes nothing", f.id));
             assert!(s.kinds() >= 2, "{code}: {:?}", s.parts);
             assert!(s.nick.len() == f.nick.len() && s.nick.iter().all(|n| !n.is_empty()), "{code}: its name is {:?}", s.nick);
-            assert!((4.0..400.0).contains(&s.mass_kg) && (15.0..250.0).contains(&s.health) && (0.3..25.0).contains(&s.speed_mps), "{code}: {s:?}");
-            assert!((1.0..70.0).contains(&s.strikes.blow) && s.strikes.every_s > 0.3 && s.points() > 4.0, "{code}: {s:?}");
             for h in &s.parts {
                 met.insert((h.slot.clone(), h.id.clone()));
             }
+            // One that grows has no body, and leaves nothing behind.
+            if let Some(g) = s.grows {
+                assert!(g.every_s > 1.0 && (0.5..5.0).contains(&g.reach_m) && s.loot.is_empty() && s.strikes.blow == 0.0, "{code}: {s:?}");
+                assert!(g.mat.rim.iter().chain(&s.tint).all(|c| (0.0..=1.0).contains(c)), "{code}: {s:?}");
+                continue;
+            }
+            assert!((4.0..400.0).contains(&s.mass_kg) && (15.0..250.0).contains(&s.health) && (0.3..25.0).contains(&s.speed_mps), "{code}: {s:?}");
+            assert!((1.0..70.0).contains(&s.strikes.blow) && s.strikes.every_s > 0.3 && s.points() > 4.0, "{code}: {s:?}");
             if code < 500 {
                 for what in s.stops.keys() {
                     let kind = ["kinetic", "thermal", "energy", "chemical", "radiation"].contains(&what.as_str());
@@ -228,7 +234,7 @@ fn a_part_in_a_file_of_ones_own_is_drawn() {
 #[test]
 fn each_kind_has_a_voice_and_a_name_of_its_own() {
     let p = shipped();
-    for f in &p.families {
+    for f in p.families.iter().filter(|f| f.slots.iter().any(|s| s == "voice")) {
         each_of_a_family_has_a_voice(&p, &f.id);
     }
     const NEVER: &str = "arse shit piss tit cock fuck porn nazi anus kak kike lul hulu tiktok kitkat tictac rolex \
