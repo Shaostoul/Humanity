@@ -24,6 +24,9 @@ const street = [
 // ---- the level below: floor at -18, 13 m high
 const CRAFT = { long: 18.9, wide: 13.6, high: 5.1 }, berths = [], below = [];                                     // the F-22's size, the plan's measure of a small craft (master plan 1.12)
 below.push(box('below', 'station', 'Central station', 34.4, 43, 2, 23.5, 0, 4), box('below', 'platform', 'Platform', 24.5, 43.4, -1, 2, 0, 0));
+// The cabs' stand (trips.js), in the empty strip under the town hall: they come in from the road along hall 18, which is its aft edge like every hall's.
+// In by the gate at z 26, out by the one at z 100, both in the fire wall at x 24.5. A bay is a cab and 1.5 m beside it for a wheelchair.
+const cabBays = [...Array(20).keys()].map((i) => 32.4 + i * 3.4).filter((z) => ![[40, 42], [76, 78]].some(([a, b]) => z < b + 0.3 && z + 3.4 > a - 0.3)).flatMap((z) => [25.6, 37.6].map((x) => ({ x, z, long: 4.6, wide: 1.6 }))), cabs = box('below', 'cabs', 'Cabs', 24.8, 43, 25, 107, 0, 0); below.push(cabs, box('below', 'road-18', 'Road', 24.5 - ROAD, 24.2, 0, 110, 0, 0));
 below.push(box('below', 'round-line', 'Round tram', HALL.x0, HALL.x0 + LINE, 0, 110, 0, 0));
 const X0 = HALL.x0 + LINE, LANE = [74, HALL.x1 - ROAD], walk = box('below', 'walk', 'Walk', HALL.x0, STRIP.x1, 0.5, 7.5, 0, 4); below.push(walk);   // the hall's road stays open beside the lane
 // Craft never turn here: a flat mover carries each one sideways out of its berth, then straight along the lane into the lock.
@@ -36,7 +39,7 @@ const refuges = [20.4, 24.8, 32.2, 36.6].map((z, i) => box('below', `refuge-${i 
 below.push(box('below', 'passage', 'Passage', 113, STRIP.x1 - WALL, 20, 41, 0, 0), box('below', 'stores', 'Stores', STRIP.x0 + WALL, STRIP.x1 - WALL, 41, 55, 0, 4));
 below.push(box('below', 'goods', "The mall's goods yard", STRIP.x0 + WALL, STRIP.x1 - WALL, 55, 110, 0, 0));
 // The doors in the fire walls, by the wall's x: [from, to]. The plan asks one every 40 m (home-grid.md 12.5).
-const doors = { 24.5: [[4, 6], [40, 42], [76, 78]], 43.35: [[1, 7], [38, 40], [70, 72], [102, 104]], 98.5: [[0.5, 7.5], [44, 46], [84, 86]], 117.5: [[3, 5], [22.7, 24.3], [56, 58], [90, 92]], 172.5: [[22, 25], [58, 60], [94, 96]] };
+const doors = { 24.5: [[4, 6], [26, 32], [40, 42], [76, 78], [100.6, 106.6]], 43.35: [[1, 7], [38, 40], [70, 72], [102, 104]], 98.5: [[0.5, 7.5], [44, 46], [84, 86]], 117.5: [[3, 5], [22.7, 24.3], [56, 58], [90, 92]], 172.5: [[22, 25], [58, 60], [94, 96]] };
 below.push(box('below', 'barracks', 'The barracks', HALL20.x0, HALL20.x1 - ROAD, 0, 55, 0, 6.6), box('below', 'shelter', 'Shelter for 500', HALL20.x0, HALL20.x1 - ROAD, 55, 110, 0, 0), box('below', 'road-20', 'Road', HALL20.x1 - ROAD, HALL20.x1, 0, 110, 0, 0));
 
 // ---- does it all fit? ----
@@ -50,11 +53,15 @@ if (lock.inside[2] < lock.clear[0] / 2 + 1 || lock.inside[2] < CRAFT.high + 1 + 
 for (const [x, list] of Object.entries(doors)) for (let i = 0; i < list.length; i++) { const from = list[i][1], to = i + 1 < list.length ? list[i + 1][0] : 110; if (to - from > 40) bad.push(`the fire wall at ${x} has no door for ${f(to - from)} m`); }
 for (const z of [3, 30.5, 58, 85.5]) for (const o of below) if (!['walk', 'goods', 'stop-2'].includes(o.id) && o.x0 < 108.8 && o.x1 > 107.2 && o.z0 < z + 0.8 && o.z1 > z - 0.8) bad.push(`a column of the narrow roof would stand in ${o.name}`);
 { const h = street.find((o) => o.id === 'barracks-head'); if (Math.abs(h.x0 - barracks.dx - 22.6) > 1e-6 || h.z0 !== 29.6 || h.z1 !== 42.9) bad.push("the barracks' shaft does not meet its opening above"); }
+{ const gates = doors[24.5].filter(([a, b]) => b - a >= 3.66), side = cabBays.filter((b) => b.x < 30);
+  if (gates.length < 2) bad.push('the cabs have no way in and out of their stand');
+  if (cabBays.some((b) => b.z < cabs.z0 || b.z + 3.4 > cabs.z1) || 37.6 - 25.6 - 4.6 < 7) bad.push('the cabs do not fit in their stand');
+  for (const [a, b] of doors[24.5]) if (side.some((c) => c.z < b && c.z + 3.4 > a)) bad.push(`a cab stands before the door at z ${a}`); }
 { const y = street.find((o) => o.id === 'yard'), h = street.find((o) => o.id === 'barracks-head'); if (y.x1 - h.x1 < 2.5) bad.push('no way past the lifts in the service yard'); }
 
 // ---- 1. two centres on a ring of 63 cross paths and 21 tram lines
 const lines = PATHS / 3, gap = 3 * BLOCK, far = Math.floor(lines / 2) * gap, turn = far / ROUND * 360, half = (ROUND - far) / 2;
-const trip = (round) => 7 + 1 + 2 + 4 + 3 + round + 1, EXPRESS = 19, STOP = 23 / 10.5;                            // home-grid.md 12.8's own steps: walk, lift, wait, along line, change, round, up. Its figures: halfway round in 19 minutes by the express, in 23 stopping at all 10.5 stations
+// how long the trips take, and how many centres would shorten them: trips.js
 // ---- balance: what moves the ring's balance point, and what water answers it
 const RING = 0.35e9, move = (t) => t * R / RING * 1000, two = 2 * Math.cos(turn / 2 * rad);                       // t; mm; two equal weights that far apart leave this share of one
 // ---- 2. arriving: matched with the rim, then caught
@@ -62,12 +69,11 @@ const w = Math.sqrt(g / R), T = 2 * Math.PI / w, vr = w * (HULL + 8), ar = w * w
 // ---- 4. windows
 const deg = w / rad, earth = 2 * Math.asin(6378.137 / 42164) / rad, earthHours = (a) => a / 15;
 
-module.exports = { R, HULL, ROUND, CELL, PATH, HALL, HALL20, STRIP, ROAD, LINE, X0, LANE, street, below, berths, lock, refuges, doors, ARM, CRAFT, ahead, barracks, walk, far, turn, half, T, vr, ar, gapAt: below_, bad, f };
+module.exports = { R, HULL, ROUND, CELL, PATH, HALL, HALL20, STRIP, ROAD, LINE, X0, LANE, street, below, cabs, cabBays, berths, lock, refuges, doors, ARM, CRAFT, ahead, barracks, walk, far, turn, half, T, vr, ar, gapAt: below_, bad, f };
 if (require.main === module) {
   const say = (t) => console.log(t);
   say(`THE GRID: ${f(ROUND)} m round, ${PATHS} cross paths, ${lines} tram lines ${gap} m apart: both odd, so nothing lies exactly half a turn from Main Street (${f(ROUND / 2)} m)`);
   say(`the second centre on tram line ${Math.floor(lines / 2)} (cross path ${Math.floor(lines / 2) * 3}): ${f(far)} m one way and ${f(ROUND - far)} m the other, ${f(turn, 1)} degrees; nobody is more than ${f(half)} m round from a centre (${f(ROUND / 2)} with one)`);
-  say(`the longest trip to a centre: ${f(trip(EXPRESS))} minutes with one, by the express; ${f(trip(5 * STOP))} with two, five stations by the ordinary tram`);
   const prog = { 'town hall': 2000, "the ring's hall": 1500, clinic: 1850, library: 1260, 'sports hall': 1532, 'hearing room': 190, 'faith rooms': 250, 'food court': 1000, mall: 15600 }, sum = Object.values(prog).reduce((a, b) => a + b, 0), one = 2000 + 1500 + 925, other = 1260 + 1532 + 190 + 250 + 925;
   say(`one programme shared by both: ${f(sum)} m2 in all; rooms round the first square ${f(one)}, round the second ${f(other)}, on ${f(3 * 34 * 55)} m2 of plots each; half the mall and food court ${f(16600 / 2)} m2: ${f(54 * 55)} in the one storey that stands and ${f(2 * 54 * 55)} in two storeys behind it; 16 plots a ring either way`);
   say(`\nBALANCE: a ring is ${f(RING / 1e6)} million t`);

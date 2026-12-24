@@ -713,8 +713,11 @@ programme roughly doubles and is still one community centre.
   [2026-12-23-two-town-centres](../reference/research/2026-12-23-two-town-centres/README.md).
   - **Where:** on tram line 10, cross path 30, the same two row pairs. It is 6,840 m from Main Street one way and 7,524 m the
     other. A ring has 21 tram lines, an odd number, so none lies exactly opposite.
-  - **What it gives:** nobody lives more than 3,762 m round from a centre (7,182 with one), and the longest trip is 29 minutes
-    (37 with one). The round line's express stops at both (12.6).
+  - **What it gives:** nobody lives more than 3,762 m round from a centre (7,182 with one), and the longest trip by tram is 28 minutes
+    (about 38 with one). The round line's express stops at both (12.6).
+  - **Seven places, evenly spaced: recommended, waiting for his answer** (question 16, section 12.12). Two are the full centres of this section. Five are small:
+    four plots each, one cell round on both pairs, as large as what stands on Main Street today. Each small one has a square with the floor map, a tram stop, a market
+    with a café, a meeting room, a family doctor, and the cabs' stand below.
   - **It takes no more ground.** Two centres of two cells round take the 16 plots that one of four took. Each has a square with
     the floor map, a station, half the mall, half the clinic, a visitors' hangar and a barracks. The first has the town hall and the
     ring's hall; the second has the library, the sports hall, the hearing room and the faith rooms. The commons, parks and mess
@@ -1027,16 +1030,15 @@ At 1.2 m/s on foot, each wait half the headway, all derived:
 
 | Trip | Nearest home | Farthest home |
 |---|---|---|
-| **Home to the town hall** | a home on Main Street near the middle: 2 to 5 minutes on foot | halfway round the ring at its far end: 7 minutes' walk to a stop, a minute down, 2 minutes' wait and 4 riding the along line to the middle, 3 to change, 19 on the round line's express, a minute up the escalators: **about 37 minutes**. From a home a quarter of the way round, the average, about 22 |
+| **Home to the town hall** | a home on Main Street near the middle: 2 to 5 minutes on foot | halfway round the ring at its far end: 7 minutes' walk to a stop, a minute down, 2 minutes' wait and 4 riding the along line to the middle, 3 to change, 19 on the round line's express, a minute up the escalators: **about 38 minutes** (this page said 37 until every home was counted, 12.12). The average home is about 23 |
 | **Home to the underside** | the home's lift: 18 m in about 20 s, into its own pod | the same: every home has its own |
 | **Home to its hangar** | the lift to the pod, through its roller door, across the yard and into the hangar band beside it: 1 to 2 minutes | the same |
 | **Home to the other ring** | from beside the hub-end stop to its twin on the other ring: about 32 minutes (two spoke lifts at 5 m/s, the edge wall lifts and the transfer car take 23 of them) | from one ring's disc end, far round, to the other's: about 70 minutes |
 
 **The far side is a long trip from its town centre.** The town centre scan accepted 20 to 25
-minutes for a weekly trip; the far side's 37 is longer because the round line cannot go faster than
+minutes for a weekly trip; the far side's 38 is longer because the round line cannot go faster than
 the spin allows. **Answered 2026-12-23: a second town centre across the ring** (11.5), which brings the
-longest trip to about 29 minutes. Two other ways stay open for later: the round line at its 10 m/s ceiling (about 5
-minutes saved, riders 14% heavier one way), or leaving it so. The
+longest trip to about 28 minutes, and faster ways than the tram, which bring it to 16 or less (12.12). The
 daily needs stay within 5 minutes' walk at the commons either way (section 11.1). Between the rings,
 spoke lifts at 10 m/s would save about 7 minutes a trip at 13% of g sideways.
 
@@ -1159,6 +1161,38 @@ a kit.
 - **the ship's freight**, packed as a kit, for a fee.
 
 The time and the price are shown before the sale, as for every shipment (5.6).
+
+### 12.12 Shorter trips: bicycles and cabs (designed 2026-12-23, not built)
+
+The operator, 2026-12-23: "We need to find out other ways we could shrink this timing. If it's a real problem we could put 8 on one ring, 16 for a two
+ring ship. Spaced evenly." The sums, for every plot of a ring: `trips.js` in
+[2026-12-23-two-town-centres](../reference/research/2026-12-23-two-town-centres/README.md).
+
+| The longest trip to a town centre, and the average, in minutes | Two centres | Seven |
+|---|---|---|
+| The trams of 12.6 | 28, average 18 | 19, average 12 |
+| **An electric bicycle** | 16, average 8 | 8, average 5 |
+| **A cab** | 15, average 9 | 9, average 6 |
+
+- **A bicycle at every home,** with a motor or without. It uses the streets and cross paths of 12.2, keeps to 25 km/h (12.1) and gives way to
+  people on foot. The streets stand today, so this comes first. `bicycle_0`, `bike_electric_0` and `scooter_electric_0` are in
+  `data/items.csv` with their recipes, and none can be ridden yet.
+- **A cab from your own pod:** a driverless car for up to four, on the roads of 12.9. No step from your lift to the square's lift, so it is also the way for
+  somebody in a wheelchair or with things to carry. It asks four things of the underside:
+  - an opening 3.66 m wide from each yard onto its hall's road. With 12.5's others that is 1,820 m of the 3,590 m a fire wall may have;
+  - the doors of 12.10 where a lane goes through a fire wall stand open, and shut on an alarm;
+  - the ship tells cabs and trams where craft are taxiing, so a cab slows at a hall and stops only when something is coming. A driver by hand still stops at the
+    line (12.9);
+  - a stand of 34 bays under the town hall, beside the station's lifts, with two gates onto the road of the next hall (drawn in 11.8's plan).
+- **The trams stay, for crowds:** a full square going home needs them.
+- **Seven centres and not eight:** 21 tram lines share out evenly among seven, 2,052 m apart. With eight the gaps are uneven and the longest trip is the same.
+- **What stands once stays far:** the town hall and the library are 27 minutes from the farthest home by electric bicycle and 23 by cab, however many
+  centres there are.
+- **A newcomer is offered the free home nearest a centre first.** 1,108 plots lie within 15 minutes on foot of the first centre.
+- **In the simplified walking pace a person runs at 9.5 m/s,** faster than any of this, so there the bicycle needs a speed of its own.
+
+**Rungs, each checked before the next:** (1) a bicycle you can ride, standing at your house; (2) homes offered nearest first; (3) one cab, from one pod to
+the stand and back, once the roads below can be walked; (4) cabs for a ring; (5) the further centres, one at a time, as people fill them.
 
 ## 13. Homes: copies now, every home its own later
 
@@ -1564,8 +1598,8 @@ Each has a recommendation; the work goes ahead on the recommendation until he sa
    lands. Built that way 2026-12-18.
 8. **Trams under the floor or on it?** *Recommended: under* (section 12.6): topside stays quiet and
    step-free, and an avenue of tram lines topside does not close round the ring.
-9. **One town centre a ring, at its middle on Main Street?** *Recommended: yes* (section 11.2), with
-   a neighbourhood commons within 5 minutes of every home.
+9. **One town centre a ring, at its middle on Main Street?** **Answered 2026-12-23: the first stands there, and a second across the ring** (11.5). Whether
+   more follow is question 16. A neighbourhood commons stays within 5 minutes of every home.
 10. **Does a new owner keep the house the seed made?** *Recommended: yes*, as moving into a real
     house does; they change it from there (section 13.2).
 11. **May the homes' cores be the underside's firefighting shafts?** Built to the firefighting-lift
@@ -1573,7 +1607,7 @@ Each has a recommendation; the work goes ahead on the recommendation until he sa
     55 m of one; standing alone, the shafts would number about 5,300 a ring. *Recommended: yes*,
     checked in a fire engineering pass (section 12.5).
 12. **How short must the far side's trip to the town centre be?** **Answered 2026-12-23: two centres a ring** (11.5), which
-    brings the longest to 29 minutes. As it was asked: about 37 minutes from the
+    brings the longest to 28 minutes by tram, and bicycles and cabs, which bring it to 16 (12.12). As it was asked: about 37 minutes from the
     farthest home, 22 on average. A second centre half a ring round makes it about 29; the round
     line at its 10 m/s ceiling saves about 5. *Recommended: neither yet*; one centre, then
     measure in play (section 12.8).
@@ -1599,6 +1633,8 @@ Each has a recommendation; the work goes ahead on the recommendation until he sa
     fences of `data/blueprints/basic.ron`, which snap onto it.
 15. **Does the barracks stand on the street or below it?** **Answered 2026-12-23: below**, under each town centre, beside the
     visitors' hangar (11.7, 11.8). It takes no plot, so every plot stays a home. The price is daylight and half the garden.
+16. **How many town centres a ring: two, or seven?** *Recommended: set seven places aside, evenly spaced, two of them full size* (11.5, 12.12), and build
+    them one at a time as people come. It costs 20 more plots of a ring's 16,577.
 
 ## 17. Decisions carried over from the earlier home docs (folded 2026-12-20)
 

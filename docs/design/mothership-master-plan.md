@@ -852,12 +852,11 @@ to 16, answering his words of the same day:
 - **The way to the other ring** (sections 12.7 and 12.8): an along line to the hub end, a lift up
   the edge wall's 66 m, a spoke lift 2,220 m up to the still hub, a transfer car matching the
   other ring's spin, and down the same way. That is about 32 minutes from hub end to hub end and
-  about 70 from far end to far end. The farthest home is about 37 minutes from its own town
-  hall, 22 on average.
+  about 70 from far end to far end. The farthest home is about 28 minutes by tram from a town
+  centre, 18 on average, since there are two a ring (2026-12-23); by electric bicycle or cab 16 and 8 (12.12).
 - **Homes are copies now, and every one its own later** (section 13), all of it data.
 - **Open:** home-grid.md section 16's questions are his, each with a recommendation the work
-  follows until he answers; among them one town centre a ring (9), how short the far side's trip
-  must be (12) and no roads topside (13). What the plan asks of the ship generator went to that
+  follows until he answers; among them how many town centres a ring (16) and no roads topside (13). What the plan asks of the ship generator went to that
   lane through the orchestrator (home-grid.md section 14).
 
 ### 1.21 Decided 2026-12-20: a clearer view toward the open end, cost no object (the turned vaults to judge by eye)

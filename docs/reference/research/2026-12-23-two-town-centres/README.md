@@ -7,11 +7,11 @@ barracks which could be underground with \"fake windows\" that let people see sp
 `node centres.js` holds every room of a town centre on both levels, checks that nothing overlaps, and works out the sums below.
 `node sheets.js <folder>` draws the plans and sections to scale. The pictures come from `view.js` of the
 [barracks research](../2026-12-23-how-many-people/README.md) (`node view.js centre 2000 out.png below`, and `bed`, `studio`,
-`garden`). The design as decided is in [home-grid.md](../../../design/home-grid.md), sections 11.5 to 11.9.
+`garden`). `node trips.js` works out how long it takes to reach a centre from every plot. The design as decided is in [home-grid.md](../../../design/home-grid.md), sections 11.5 to 11.9.
 
 ## The answers
 
-1. **Two centres: yes, for the walk and not for the balance.** The longest trip to a town centre falls from 37 minutes to 29. A
+1. **Two centres: yes, for the walk and not for the balance.** The longest trip to a town centre falls from about 38 minutes to 28 by tram. A
    square full of people weighs nothing beside a ring.
 2. **They cannot stand exactly opposite.** A ring has 21 tram lines, an odd number, so the second centre stands on line 10: 6,840 m
    one way, 7,524 m the other. Nobody lives more than 3,762 m round from a centre.
@@ -20,13 +20,15 @@ barracks which could be underground with \"fake windows\" that let people see sp
    Everything bigger docks at the still disc, and its people ride down.
 5. **The barracks lies beside that hangar** and shares its arrivals hall, so a newcomer's first walk is indoors and short.
 6. **The tram station stays where it is.**
+7. **The trip gets short by how you travel, more than by more centres.** An electric bicycle or a cab from under your house makes the
+   longest 16 or 15 minutes with two centres, and 8 or 9 with seven. Eight centres are no faster than seven (below).
 
 ## Two centres
 
 | | One centre | Two |
 |---|---|---|
 | Farthest anyone lives from it, round the ring | 7,182 m | 3,762 m |
-| The longest trip, door to door | 37 minutes, by the express | 29, by the ordinary tram |
+| The longest trip by tram, door to door | about 38 minutes, by the express | 28, by the ordinary tram |
 | Plots taken | 16 | 16 |
 | Steps up between its parts, from Main Street outward | 2.1, 3.4 and 4.7 m | 2.1 m |
 
@@ -40,6 +42,67 @@ barracks which could be underground with \"fake windows\" that let people see sp
 - **The express tram has to stop at both.** Every third station from Main Street would miss line 10. Stops at lines 0, 3, 7, 10, 14 and 17
   serve both centres.
 - **One works before the second is built:** the first centre's front half stands today.
+
+## Making the trip shorter
+
+The operator, 2026-12-23, on hearing that the longest trip was 29 minutes: "We need to find out other ways we could shrink this timing. If
+it's a real problem we could put 8 on one ring, 16 for a two ring ship. Spaced evenly."
+
+**It is a real problem.** The town centre scan accepted 20 to 25 minutes for a weekly trip, and only 27% of homes are within 15.
+`trips.js` times the trip from each of a ring's 18,144 plots. The longest, and the average, in minutes:
+
+| | Two centres | Seven | Eight |
+|---|---|---|---|
+| The trams as planned | 28, average 18 | 19, average 12 | 19, average 12 |
+| The round tram at 10 m/s, its ceiling | 25, average 16 | 19, average 12 | 19, average 11 |
+| A bicycle on the streets | 21, average 11 | 10, average 6 | 10, average 5 |
+| **An electric bicycle on the streets** | **16, average 8** | **8, average 5** | 8, average 4 |
+| **A cab from under your house** | **15, average 9** | **9, average 6** | 9, average 6 |
+
+**Why the trams are slow.** Of the 28 minutes only 15 are spent moving on a tram. The rest is a 6 minute walk to the stop, two lifts, a
+wait and a change. A bicycle or a cab starts at your own house.
+
+**Why seven and not eight.** A ring has 21 tram lines, and 21 is seven times three. So seven centres stand exactly evenly, 2,052 m apart, each on
+a tram line. Eight cannot: some would be 1,368 m apart and others 2,052, so the longest trip stays the same. Every way of placing eight
+on the lines was tried, 77,520 of them, and none does better. Nine also stand evenly, on every seventh cross path, but only three
+of them would have a tram; they would save a bicycle 40 seconds.
+
+**What more centres do not help.** Only what every centre has gets nearer. The town hall, the library or the sports hall stands once, and
+so does a friend's house. Travelling faster helps those too:
+
+| | By tram | By electric bicycle | By cab |
+|---|---|---|---|
+| The one town hall, from the farthest home | about 38 | 27 | 23 |
+| A friend as far away as a ring allows | 51 | 31 | 25 |
+
+**The electric bicycle** needs nothing new: the streets stand today. It keeps to 25 km/h, which the spin sets for anything going round the
+ring (home-grid.md 12.1), and averages 20 with the crossings (J). Dutch commuters in towns averaged 20.1, and 17.8 without the motor (S7).
+
+**The cab** is a small driverless car for up to four, for whoever does not or cannot ride, and for whoever carries things. Your own lift takes
+you down to your pod, and it stands at the door. Heathrow Airport has run such pods since 2011: 21 of them at up to 40 km/h, and
+people wait 10 to 15 seconds on average, by its maker's figures (S8). Here:
+
+- it runs at 25 km/h round the ring on the hall roads, and up to 40 along the ship in the lanes under the cross paths without a tram. The sum
+  counts 29 km/h, for slowing where craft cross. If it had to stop at every hangar hall the longest trip would be 18 minutes and not 15;
+- the doors where a lane goes through a fire wall must stand open and shut on an alarm. A door that opened for each cab would take 32 to
+  48 seconds, some 35 times on the longest trip;
+- each home's yard needs an opening 3.66 m wide onto the hall's road. That makes a fire wall's openings 1,820 m of the 3,590 the code allows;
+- the stand under the town hall has 34 bays, two gates onto the road and the station's lifts beside it;
+- about 540 cabs a ring carry two rides a person a day (J). At four a day two centres would need 46 bays each, and seven would need 13.
+
+**The trams stay, for crowds.** A full square of 1,870 people going home needs them. Trams cannot run straight through to a centre to save the change: with
+two centres one would come every 18 seconds, and a platform needs about 60.
+
+**What seven would cost.** The two full centres take the 16 plots already set aside. Five small ones of four plots each, the size that stands on
+Main Street today, take 20 more: 0.1% of a ring's homes. Each has a square with the floor map, a tram stop, a market with a café, a meeting
+room, a family doctor, and the cabs' stand below. The lock and the barracks stay at the two full ones. The second full centre then stands on
+line 9, not 10.
+
+**Recommended:** bicycles first, then cabs when the roads below can be walked. Set all seven places aside now and build them one at a
+time, as people come to fill them, so that no square stands empty. Until then a place is a park.
+
+**For the first people it is short already.** With one centre, 1,108 plots lie within 15 minutes on foot. So the ship should offer a newcomer the
+free home nearest a centre first.
 
 ## What balance needs
 
@@ -174,6 +237,10 @@ hatch, that no craft could turn from a berth into the lane, that the barracks' s
 door for over 50 m, that goods had no way up, that the 28 minutes used an express tram that does not stop there, and that only half the bunks
 had a window onto space. All of that is changed above. `centres.js` now checks each of them, and each check was made to fail once.
 
+A second check, of `trips.js`, worked the sums out again and got the same times. It found that the cabs had no way into their stand, that trams running
+straight through would come too close together, that a centre's one-of-a-kind halls stay as far away as ever, that electric bicycles had been left out,
+and that a cab which stops at every hall is slower than a bicycle. Those are changed or said above.
+
 ## Sources, read 2026-12-23
 
 - **S1** Smithsonian National Air and Space Museum, airandspace.si.edu/stories/editorial/how-airship-became-flying-aircraft-carrier
@@ -184,3 +251,8 @@ had a window onto space. All of that is changed above. `centres.js` now checks e
   speed at which people begin to feel ill.
 - **S5** Royal Caribbean, royalcaribbean.com/faq/questions/what-is-a-virtual-balcony
 - **S6** KUKA, the maker, on its omniMove at Airbus, kuka.com/industries/solutions-database/2016/07/solution-robotics-airbus
+- **S7** Twisk, Stelling, Van Gent, De Groot and Vlakveld, "Speed characteristics of speed pedelecs, pedelecs and conventional bicycles in naturalistic
+  urban and rural traffic conditions", *Accident Analysis and Prevention* 150, 2021, article 105940, its abstract:
+  repository.tudelft.nl/record/uuid:d9d1b156-28c2-47d1-80d9-42902c5ac9ab. Twelve commuters on bicycles and 14 on electric ones, two weeks each
+- **S8** Heathrow's press release of 19 September 2011 (21 pods, 40 km/h, four passengers), mediacentre.heathrow.com/pressrelease/detail/4048; and the maker's
+  managing director Fraser Brown's slides (the waiting times), zemo.org.uk/assets/presentations/Heathrow Airport PRT - Fraser Brown.pdf
