@@ -774,14 +774,18 @@ is passed by and keeps the place five minutes. The line itself is kept over a re
 asked whether they are still there, and a minute later steps out of it; the game goes on in their own world.
 With nobody waiting nobody is asked (a second setting asks always, off as shipped). Staff are not asked.
 
-**When the server has no connection left** (500) and it is somebody's turn, their ticket opens the door
-(rung 3): while a line exists, connections without a ticket leave room for the world's free places.
+**When the server has no connection left** (500 as shipped). Everybody in line may have the app open and sit in
+the chat, so the chat fills first, and an app that gets no connection asks for its place by the signed request
+(ten seconds without one, then every half minute). While anybody waits, the open share of connections (section 2)
+keeps one free for each free place in the world, but never more than half the share. Whoever holds a place or a
+turn gets in where a newcomer is refused, and may use up to half the room kept for members (`flood.rs`
+`world_has`).
 
 | Rung | What | State |
 |---|---|---|
-| 1 | The line, its requests, turns, idling, the settings' actions, the tests | building |
-| 2 | The app and the website: the place, the time, "Go in", leaving; Server Settings in both | planned |
-| 3 | The connection at your turn; the load test with 2,000 waiting | planned |
+| 1 | The line, its requests, turns, idling, the settings' actions, the tests | built 2026-12-23 |
+| 2 | The app and the website: the place, the time, "Go in", leaving; Server Settings in both | built 2026-12-23 |
+| 3 | The connection at your turn; the load test with 2,000 waiting (`--waiting`, `--world-people`) | built 2026-12-23, to be measured |
 | 4 | Sending less for each player (section 16) | planned |
 | 5 | The month's traffic (section 17) | planned |
 | 6 | New accounts an hour as a setting, with a puzzle past it instead of a refusal | planned |

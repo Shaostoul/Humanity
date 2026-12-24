@@ -781,6 +781,43 @@ fn a_mark_adds_a_puzzle_never_a_refusal() {
     }
 }
 
+/// WHOEVER IS NEXT IN THE WORLD'S LINE GETS A CONNECTION WHILE THE CHAT IS FULL (2026-12-23, world_line.rs): places in
+/// the open share are kept for them, and past it they prove themselves in the pool as a member does. Another
+/// newcomer still has no room, and half the room kept for members stays theirs.
+#[test]
+fn whoever_is_next_in_the_worlds_line_gets_a_connection() {
+    let db = Storage::open_temp("flood_world_line");
+    let t = Instant::now();
+    // 20 slots: open share 16, room kept 4, pool 4. Six places in the world are free for people in line.
+    let flood = Flood::default();
+    let next: Vec<String> = (1..=4).map(fake_key).collect();
+    flood.world_has(6, next.iter().map(|k| key_id(k)).collect());
+    let mut chatting = 0;
+    while let Opened { id, lane: Lane::Open, .. } = flood.open(&format!("10.1.{chatting}.1"), 20, t).unwrap() {
+        flood.signed_in("10.1.0.1", &fake_key(100 + chatting), Tier::New, id, Lane::Open, 20, t).unwrap();
+        chatting += 1;
+    }
+    assert_eq!(chatting, 10, "of the open share's 16, six are kept for them");
+    let come = |key: &str, address: &str| {
+        let o = flood.open(address, 20, t).unwrap();
+        match flood.at_identify(&db, address, key, o.lane, 1, 20, t) {
+            Gate::Go { tier, .. } => flood.signed_in(address, key, tier, o.id, o.lane, 20, t).map_err(|e| e.unwrap_or_default()),
+            Gate::Refuse { words, .. } => Err(words),
+        }
+    };
+    assert_eq!(come(&fake_key(50), "10.2.0.1"), Err(NO_ROOM.to_string()), "nobody else gets one of those");
+    assert_eq!(come(&next[0], "10.2.0.2"), Ok(Lane::Newcomer), "she is next");
+    // The chat had filled the whole open share before anybody waited: half the room kept for members is lent.
+    flood.world_has(0, HashSet::new());
+    for n in 0..5 {
+        assert_eq!(come(&fake_key(200 + n), &format!("10.3.{n}.1")), Ok(Lane::Newcomer));
+    }
+    flood.world_has(1, next.iter().map(|k| key_id(k)).collect());
+    assert_eq!(come(&next[1], "10.2.0.3"), Ok(Lane::Newcomer));
+    assert_eq!(come(&next[2], "10.2.0.4"), Ok(Lane::Newcomer));
+    assert_eq!(come(&next[3], "10.2.0.5"), Err(NO_ROOM.to_string()), "the other half is the members'");
+}
+
 /// With no room kept there is no proving pool, and a socket past the open share is told the server
 /// is full, not that members can still sign in (third round, finding 2: the words must be true).
 /// Red evidence (2026-11-28, the code before this round): "left: Some("This server has no room for

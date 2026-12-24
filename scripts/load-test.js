@@ -18,6 +18,11 @@
 // its position 15 times a second as the game does. One in twenty writes in #global: once at once
 // (new accounts are told to wait a minute, and that is counted) and again when the minute is over.
 //
+// THE LINE (2026-12-23, docs/design/flood-defense.md section 15). With --waiting, that many more people stand in
+// line for the shared world once the others are in, each from an address of its own, by the same small requests
+// both apps make (src/relay/world_line_api.rs), and ask again as often as the relay says. Then five walkers
+// leave the world, and whoever is told that it is their turn connects and goes in, with the chat full or not.
+//
 // WHAT IT MEASURES, in two parts: the ARRIVAL (first person to last) and the HOLD (everyone in,
 // walking): who got in and what the others were told; the sign-in's wait on the relay; how old a
 // position is when another player gets it, and how many times a second each player is sent each
@@ -52,6 +57,10 @@ const DEFAULT_STEPS = [25, 50, 100, 200, 400, 600];
 const SEND_HZ = SP.SEND_HZ;
 /** One in this many people writes in #global. */
 const ONE_WRITER_IN = 20;
+/** People in line come this many a second, whatever --rate says: thousands at 10 a second would take all day. */
+const LINE_RATE = 50;
+/** How many walkers leave the world once people wait for their places. */
+const LEAVERS = 5;
 /** A new account may not post for this long (relay handlers/chat_gate.rs), and a little over. */
 const POST_AFTER_MS = 62_000;
 /** How long a person waits to be let in, or for the world, before the test calls it a failure. */
@@ -77,6 +86,10 @@ load-test: bring a crowd to a relay of its own on this computer, and measure it.
                       account waits before it may post)
   --world SHARE       the share who join the shared world and walk, 0 to 1 (default 1);
                       the others only read and write in #global, as website visitors do
+  --world-people N    how many the shared world takes at once, in place of the shipped number (0: no
+                      limit, to measure past it); the rest are put in line
+  --waiting N         this many more people stand in line for the shared world (default 0); five who
+                      are in it then leave
   --max-connections N the server setting, in place of data/server-config.json's
   --exe PATH          the relay to copy and run (default this tree's target/release build,
                       which must be a build of this tree)
@@ -92,7 +105,7 @@ It takes no server address, on purpose: it only ever tests the relay it starts o
 /** Read the command line. Throws, in words, for anything wrong and for anything that looks like a
  *  server to aim at. */
 function parseOptions(argv) {
-  const o = { steps: DEFAULT_STEPS, rate: 10, hold: 65, world: 1, maxConnections: null, exe: null, anyBuild: false, crowdThreads: 2, maxMemoryMb: 9000, out: null, help: false };
+  const o = { steps: DEFAULT_STEPS, rate: 10, hold: 65, world: 1, maxConnections: null, worldPeople: null, waiting: 0, exe: null, anyBuild: false, crowdThreads: 2, maxMemoryMb: 9000, out: null, help: false };
   const num = (name, v, lo, hi) => {
     const n = Number(v);
     if (v === undefined || v === "" || !Number.isFinite(n) || n < lo || n > hi) throw new Error(`${name} takes a number from ${lo} to ${hi}, got ${JSON.stringify(v)}`);
@@ -108,6 +121,8 @@ function parseOptions(argv) {
     else if (a === "--hold") o.hold = num(a, argv[++i], 1, 3600);
     else if (a === "--world") o.world = num(a, argv[++i], 0, 1);
     else if (a === "--max-connections") o.maxConnections = Math.round(num(a, argv[++i], 1, 20000));
+    else if (a === "--world-people") o.worldPeople = Math.round(num(a, argv[++i], 0, 20000));
+    else if (a === "--waiting") o.waiting = Math.round(num(a, argv[++i], 0, 10000));
     else if (a === "--exe") o.exe = path.resolve(argv[++i] || "");
     else if (a === "--any-build") o.anyBuild = true;
     else if (a === "--crowd-threads") o.crowdThreads = Math.round(num(a, argv[++i], 1, 16));
@@ -197,6 +212,8 @@ async function crowdThread({ index, threads }) {
   const PUZZLE = require("../web/shared/puzzle.js");
   const noble = await SP.loadNoble();
   let people = [];
+  let line = []; // people in line by plain requests, a person each until it is their turn
+  let asks = [];
   let phase = "arrival";
   let counts = { arrival: newCounts(), hold: newCounts() };
   let step = null;
@@ -212,17 +229,51 @@ async function crowdThread({ index, threads }) {
     return { i, name: nameOf(i), identity, card: SP.keyCardOf(identity), walk: null, nextAt: 0, state: "waiting", inWorld: false, waited: 0, askedAt: 0, puzzle: false, corrections: 0, resyncs: 0, httpMs: null, why: null, sayAt: Infinity, says: 0 };
   }
 
-  /** GET a page of the relay as this person's browser does, and how long it took. */
-  function get(p, url) {
+  /** GET a page of the relay as this person's browser does (POST with a `body`), and how long it took. */
+  function get(p, url, body = null) {
     return new Promise((resolve) => {
       const t = performance.now();
-      const req = http.get({ host: RAW.LOOPBACK, port: step.port, path: url, headers: { host: CROWD_HOST, "x-forwarded-for": addressOf(p.i) }, timeout: PATIENCE_MS }, (res) => {
-        res.resume();
-        res.on("end", () => resolve({ status: res.statusCode, ms: performance.now() - t }));
+      const headers = { host: CROWD_HOST, "x-forwarded-for": addressOf(p.i), ...(body ? { "content-type": "application/json", "content-length": Buffer.byteLength(body) } : {}) };
+      const req = http.request({ host: RAW.LOOPBACK, port: step.port, path: url, method: body ? "POST" : "GET", headers, timeout: PATIENCE_MS }, (res) => {
+        const parts = [];
+        res.on("data", (d) => parts.push(d));
+        res.on("end", () => resolve({ status: res.statusCode, ms: performance.now() - t, body: Buffer.concat(parts) }));
       });
       req.on("error", () => resolve({ status: 0, ms: performance.now() - t }));
       req.on("timeout", () => req.destroy());
+      req.end(body);
     });
+  }
+
+  /** Person `p` takes a place in line, or asks where it is now, and asks again when the relay says. */
+  async function ask(p) {
+    if (phase === "closing") return;
+    let body = null;
+    if (!p.ticket) {
+      const at = Date.now();
+      const sig = p.identity.sign(new TextEncoder().encode(`hum/request/v2\n${CROWD_HOST}\nworld_line\n${at}`));
+      body = JSON.stringify({ key: p.identity.publicKeyHex, timestamp: at, sig: Buffer.from(sig).toString("hex") });
+    }
+    const r = await get(p, `/api/world-line${body ? "" : `?ticket=${p.ticket}`}`, body);
+    asks.push({ ms: r.ms, first: !!body, status: r.status });
+    if (r.status !== 200) {
+      p.lineWhy = r.status ? `${r.status} ${String(r.body).slice(0, 120)}` : "no answer";
+      return lineSettled();
+    }
+    const v = JSON.parse(r.body);
+    p.ticket = v.ticket;
+    p.place = v.place ?? null;
+    lineSettled();
+    if (v.turn || v.in) {
+      p.turnAt = performance.now();
+      people.push(p);
+      return arrive(p);
+    }
+    p.again = setTimeout(() => ask(p), (v.again_s + Math.random()) * 1000);
+  }
+  /** Everybody in line has a place, or was told why not. */
+  function lineSettled() {
+    if (line.every((p) => p.ticket || p.lineWhy)) parentPort.postMessage({ settled: true });
   }
 
   const settled = (p) => p.state === "in" || p.state === "failed";
@@ -256,6 +307,12 @@ async function crowdThread({ index, threads }) {
       onOpen: () => p.sock.send(JSON.stringify({ type: "identify", public_key: p.identity.publicKeyHex, display_name: p.name, key_card: p.card })),
       onEnd: (why) => {
         if (p.state === "in") p.dropped = why;
+        // Told that it is their turn, and the connection refused: again in a moment, as the app does.
+        if (p.turnAt && !p.signedIn && (p.tries = (p.tries || 0) + 1) < 10) {
+          clearTimeout(p.patience);
+          setTimeout(() => phase !== "closing" && arrive(p), 2000);
+          return;
+        }
         settle(p, "failed", lastWords || why);
       },
       onText: (buf, start, end, length) => {
@@ -288,6 +345,7 @@ async function crowdThread({ index, threads }) {
           startWalk(p, me.position);
           p.inWorld = true;
           p.joinMs = performance.now() - p.joinedAt;
+          if (p.turnAt) p.turnMs = performance.now() - p.turnAt;
           settle(p, "in");
         } else if (kind === "game_position_correction") {
           const g = JSON.parse(JSON.parse(buf.toString("utf8", start, end)).message.slice(GAME_MARK.length));
@@ -306,6 +364,10 @@ async function crowdThread({ index, threads }) {
           hear(words);
           if (!p.signedIn) lastWords = words;
           else if (p.state === "joining" && /disabled|full/.test(words)) settle(p, "failed", words);
+        } else if (kind === "game_line") {
+          // Put in line by the relay: here they go on chatting, as the game goes on in their own world.
+          p.inLine = true;
+          settle(p, "in");
         } else if (kind === "game_join_denied") {
           const g = JSON.parse(JSON.parse(buf.toString("utf8", start, end)).message.slice(GAME_MARK.length));
           hear(g.message || g.reason);
@@ -322,7 +384,7 @@ async function crowdThread({ index, threads }) {
     p.httpMs = Math.max(...pages.map((r) => r.ms));
     p.httpBad = pages.some((r) => r.status !== 200) ? pages.map((r) => r.status).join(" and ") : null;
     if (settled(p)) return;
-    if (p.i / step.n >= step.world) return settle(p, "in");
+    if (!p.turnAt && p.i / step.n >= step.world) return settle(p, "in");
     // The look of the app before Play is pressed.
     await new Promise((r) => setTimeout(r, 1000));
     if (settled(p)) return;
@@ -359,10 +421,13 @@ async function crowdThread({ index, threads }) {
   }
 
   const doing = {
-    prepare({ n }) {
+    prepare({ n, waiting }) {
       people = [];
+      line = [];
+      asks = [];
       told.clear();
       for (let i = index; i < n; i += threads) people.push(makePerson(i));
+      for (let i = index; i < waiting; i += threads) line.push(makePerson(n + i));
       return {};
     },
     run(s) {
@@ -372,6 +437,19 @@ async function crowdThread({ index, threads }) {
       for (const p of people) setTimeout(() => arrive(p), (p.i / s.rate) * 1000);
       ticker = setInterval(tick, 4);
       if (!people.length) parentPort.postMessage({ settled: true });
+      return {};
+    },
+    line() {
+      line.forEach((p) => setTimeout(() => ask(p), ((p.i - step.n) / LINE_RATE) * 1000));
+      if (!line.length) parentPort.postMessage({ settled: true });
+      return {};
+    },
+    /** The first few walkers leave the world, and stay in the chat. */
+    leave() {
+      for (const p of people.filter((q) => q.i < LEAVERS && q.walk)) {
+        p.walk = null;
+        p.sock.send(JSON.stringify({ type: "game_leave" }));
+      }
       return {};
     },
     phase({ name }) {
@@ -386,14 +464,16 @@ async function crowdThread({ index, threads }) {
     finish() {
       clearInterval(ticker);
       const out = {
+        line: { asks, people: line.map((p) => ({ place: p.place ?? null, turn: !!p.turnAt, turnMs: p.turnMs ?? null, why: p.lineWhy || (p.turnAt && p.state !== "in" ? p.why || "still going in when the step ended" : null) })) },
         counts: Object.fromEntries(PHASES.map((ph) => [ph, counts[ph]])),
         told: [...told],
-        people: people.map((p) => ({ i: p.i, state: p.state, signedIn: !!p.signedIn, inWorld: p.inWorld, why: p.why, waitedMs: p.signedIn ? p.waited : null, signInMs: p.signInMs ?? null, joinMs: p.joinMs ?? null, httpMs: p.httpMs, httpBad: p.httpBad || null, puzzle: p.puzzle, corrections: p.corrections, resyncs: p.resyncs, dropped: p.dropped || null, holdBytes: p.holdBytes || 0, arrivalBytes: p.arrivalBytes || 0 })),
+        people: people.filter((p) => !p.turnAt).map((p) => ({ i: p.i, inLine: !!p.inLine, state: p.state, signedIn: !!p.signedIn, inWorld: p.inWorld, why: p.why, waitedMs: p.signedIn ? p.waited : null, signInMs: p.signInMs ?? null, joinMs: p.joinMs ?? null, httpMs: p.httpMs, httpBad: p.httpBad || null, puzzle: p.puzzle, corrections: p.corrections, resyncs: p.resyncs, dropped: p.dropped || null, holdBytes: p.holdBytes || 0, arrivalBytes: p.arrivalBytes || 0 })),
       };
       phase = "closing";
       counts.closing = newCounts();
-      for (const p of people) {
+      for (const p of [...people, ...line]) {
         clearTimeout(p.patience);
+        clearTimeout(p.again);
         if (p.sock) p.sock.close();
       }
       return out;
@@ -432,7 +512,7 @@ class Crowd {
     });
   }
   ask(what, args = {}) {
-    if (what === "run") this.settledThreads.clear();
+    if (what === "run" || what === "line") this.settledThreads.clear();
     return Promise.all(
       this.workers.map(
         (w) =>
@@ -498,7 +578,7 @@ const sum = (list) => list.reduce((a, b) => a + b, 0);
 async function runStep(n, opts, exe, crowd, say) {
   const { startRelay } = require("./lib/throwaway-relay.js");
   say(`${n} people: making their identities`);
-  await crowd.ask("prepare", { n });
+  await crowd.ask("prepare", { n, waiting: opts.waiting });
   const config = JSON.parse(fs.readFileSync(path.join(REPO, "data", "server-config.json"), "utf8"));
   if (opts.maxConnections) config.max_connections = opts.maxConnections;
   const relay = await startRelay({ sourceExe: exe.path, expectSha256: exe.sha256, prefix: "load-test-relay-", config, env: { PUBLIC_HOSTS: CROWD_HOST } });
@@ -506,6 +586,12 @@ async function runStep(n, opts, exe, crowd, say) {
     const log = relay.logText().slice(-2000);
     await relay.stop();
     throw new Error(`the relay did not start:\n${log}`);
+  }
+  if (opts.worldPeople !== null) {
+    // The relay's own copy of the file, read again within ten seconds (src/relay/world_line.rs).
+    const file = path.join(relay.dir, "data", "server", "world_line.ron");
+    fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/^(\s*people:) \d+,/m, `$1 ${opts.worldPeople},`));
+    await sleep(11_000);
   }
   const before = usageOf(relay.pid);
   const dbBefore = databaseMb(relay.dbPath);
@@ -533,10 +619,17 @@ async function runStep(n, opts, exe, crowd, say) {
     while (!crowd.settled && performance.now() < deadline && !over) await sleep(200);
     const arrivalS = (performance.now() - t0) / 1000;
     if (!over) await sleep(2000);
+    if (opts.waiting && !over) {
+      say(`${n} people: ${opts.waiting} more stand in line for the shared world`);
+      await crowd.ask("line");
+      const until = performance.now() + (opts.waiting / LINE_RATE) * 1000 + PATIENCE_MS;
+      while (!crowd.settled && performance.now() < until && !over) await sleep(200);
+    }
     phase = "hold";
     await crowd.ask("phase", { name: "hold" });
     say(`${n} people: everyone has an answer after ${arrivalS.toFixed(0)} s; holding ${opts.hold} s`);
     const h0 = performance.now();
+    if (opts.waiting) await crowd.ask("leave");
     while (performance.now() - h0 < opts.hold * 1000 && !over) await sleep(200);
     const holdS = (performance.now() - h0) / 1000;
     phase = "closing";
@@ -604,6 +697,20 @@ function summarise({ n, opts, parts, samples, arrivalS, holdS, before, after, db
   const list = (key) => people.map((p) => p[key]).filter((v) => typeof v === "number");
   const behind = [...log.matchAll(/socket fell (\d+) broadcast messages behind/g)].map((m) => Number(m[1]));
   const rss = samples.map((s) => s.rssMb).filter((v) => v !== null);
+  const asks = parts.flatMap((p) => p.line.asks);
+  const inLine = parts.flatMap((p) => p.line.people);
+  const lineWhy = new Map();
+  for (const p of inLine.filter((q) => q.why)) lineWhy.set(p.why, (lineWhy.get(p.why) || 0) + 1);
+  const line = !inLine.length ? null : {
+    waiting: inLine.length,
+    placed: inLine.filter((p) => p.place !== null || p.turn).length,
+    turns: inLine.filter((p) => p.turn).length,
+    wentIn: inLine.filter((p) => p.turnMs !== null).length,
+    turnMs: { median: percentile(inLine.map((p) => p.turnMs).filter((v) => v !== null), 0.5), worst5: percentile(inLine.map((p) => p.turnMs).filter((v) => v !== null), 0.95) },
+    asks: asks.length,
+    askMs: { median: percentile(asks.map((a) => a.ms), 0.5), worst5: percentile(asks.map((a) => a.ms), 0.95) },
+    troubles: [...lineWhy].sort((a, b) => b[1] - a[1]),
+  };
   return {
     people: n,
     over,
@@ -612,6 +719,8 @@ function summarise({ n, opts, parts, samples, arrivalS, holdS, before, after, db
     letIn: people.filter((p) => p.signedIn).length,
     settledIn: inside.length,
     inWorld: walkers.length,
+    putInLine: people.filter((p) => p.inLine).length,
+    line,
     refused: [...refused].sort((a, b) => b[1] - a[1]),
     told: [...words].sort((a, b) => b[1] - a[1]).slice(0, 12),
     askedPuzzle: people.filter((p) => p.puzzle).length,
@@ -643,6 +752,8 @@ function troubles(s) {
   if (s.signInWaitMs.worst5 > 3000) out.push(`sign-in: the slowest 5% waited ${(s.signInWaitMs.worst5 / 1000).toFixed(1)} s or more for the relay`);
   if (s.resyncs) out.push(`messages lost: the relay skipped ${s.skippedMessages} messages to people who had fallen behind, ${s.resyncs} times (a skipped one may be a private message or a chat line)`);
   if (s.hold.delayMs.worst5 !== null && s.hold.delayMs.worst5 > 500) out.push(`movement: the latest 5% of positions were ${s.hold.delayMs.worst5} ms old or more`);
+  if (s.line && s.line.troubles.length) out.push(`the line: ${s.line.troubles.map(([w, k]) => `${k} x "${w}"`).join("; ")}`);
+  if (s.line && !s.line.turns) out.push(`the line: ${LEAVERS} people left the world and nobody in line was told that it was their turn`);
   if (s.dropped) out.push(`${s.dropped} people lost their connection after getting in`);
   if (s.hold.healthMs.unanswered || s.arrival.healthMs.unanswered) out.push(`the relay did not answer /health within 5 s, ${s.hold.healthMs.unanswered + s.arrival.healthMs.unanswered} times`);
   return out;
@@ -665,6 +776,8 @@ function report(steps, about) {
   for (const s of steps) {
     const t = troubles(s);
     lines.push(`- **${s.people} people:** ${t.length ? t.join(". ") + "." : "held."}${s.hold.crowdBusy > 0.85 ? " (The crowd's own threads were over 85% busy: its delays are partly its own.)" : ""}`);
+    if (s.putInLine) lines.push(`  - put in line by the relay when they wanted into the world: ${s.putInLine}`);
+    if (s.line) lines.push(`  - in line: ${s.line.placed} of ${s.line.waiting} got a place; ${s.line.asks} questions, answered in ${pair(s.line.askMs)} ms; ${s.line.turns} were told it was their turn and ${s.line.wentIn} went in, ${pair(s.line.turnMs)} ms after that`);
     const top = (ph) => Object.entries(s[ph].kinds).slice(0, 4).map(([k, v]) => `${k} ${(v.bytes / 1e6).toFixed(1)} MB in ${v.frames}`).join(", ");
     lines.push(`  - most of the arrival's bytes: ${top("arrival")}`);
     lines.push(`  - most of the hold's bytes: ${top("hold")}`);
@@ -701,7 +814,7 @@ async function main() {
   if (opts.help) return console.log(HELP);
   const exe = chooseExe(opts);
   const crowd = new Crowd(opts.crowdThreads);
-  const about = `${new Date().toISOString().slice(0, 16)}Z on ${os.cpus().length} cores (${os.cpus()[0].model.trim()}), ${opts.rate} arriving a second, ${Math.round(opts.world * 100)}% of them walking in the town square, held ${opts.hold} s${opts.maxConnections ? `, max_connections ${opts.maxConnections}` : ""}`;
+  const about = `${new Date().toISOString().slice(0, 16)}Z on ${os.cpus().length} cores (${os.cpus()[0].model.trim()}), ${opts.rate} arriving a second, ${Math.round(opts.world * 100)}% of them walking in the town square, held ${opts.hold} s${opts.maxConnections ? `, max_connections ${opts.maxConnections}` : ""}${opts.worldPeople !== null ? `, at most ${opts.worldPeople || "any number"} in the shared world` : ""}${opts.waiting ? `, ${opts.waiting} more in line for it` : ""}`;
   const steps = [];
   try {
     for (const n of opts.steps) {

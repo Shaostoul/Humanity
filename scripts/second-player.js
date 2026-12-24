@@ -779,6 +779,7 @@ function joinWorld(client, name, { look = LOOK, timeoutMs = 15000, ship = null, 
         else resolve(value);
       };
       if (game && game.type === "game_welcome") done(null, game);
+      else if (game && game.type === "game_line") done(new Error(`the shared world is full: number ${game.place} of ${game.of} in line`));
       else if (game && game.type === "game_join_denied") done(new Error(`the relay refused to let us into the world: ${game.message || game.reason}`));
       else if (msg.type === "system" && /has 'game' disabled/.test(msg.message || "")) done(new Error(msg.message));
     });

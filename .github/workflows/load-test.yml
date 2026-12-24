@@ -24,6 +24,14 @@ on:
         description: 'People arriving a second'
         default: '10'
         type: string
+      waiting:
+        description: 'More people standing in line for the shared world (the walking crowd only)'
+        default: '0'
+        type: string
+      world_people:
+        description: 'How many the shared world takes at once (0: no limit; empty: the shipped number)'
+        default: ''
+        type: string
       max_connections:
         description: 'The max_connections setting to try (empty: the shipped one)'
         default: ''
@@ -99,12 +107,14 @@ jobs:
           RATE: ${{ inputs.rate || '10' }}
           MAX: ${{ inputs.max_connections }}
           WORLD: ${{ matrix.world }}
+          WAITING: ${{ matrix.world != '0' && inputs.waiting || '0' }}
+          PEOPLE: ${{ inputs.world_people }}
         run: |
           chmod +x target/release/HumanityOS
           # A socket is an open file, for the relay and for the crowd.
           ulimit -n 65536
           mkdir -p load
-          node scripts/load-test.js "$STEPS" --rate "$RATE" --world "$WORLD" ${MAX:+--max-connections "$MAX"} --out "load/${{ matrix.crowd }}.json"
+          node scripts/load-test.js "$STEPS" --rate "$RATE" --world "$WORLD" ${MAX:+--max-connections "$MAX"} ${PEOPLE:+--world-people "$PEOPLE"} --waiting "$WAITING" --out "load/${{ matrix.crowd }}.json"
 
       - name: Show the table
         if: always()

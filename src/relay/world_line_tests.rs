@@ -184,10 +184,9 @@ fn a_turn_is_held_and_then_goes_to_the_next() {
     let ben = ticket(new(&mut l, "ben", "ben's", t0));
     a_second(&mut l, &["in0"], t0);
     assert_eq!(l.ask_again(&ada, t0), Some(Answer::Turn { seconds: 120, ticket: ada }));
-    assert_eq!(l.turn_of(&ada, t0), Some(key_id("ada")));
+    assert!(l.connections().1.contains(&key_id("ada")), "a connection for her, whatever else is full");
     assert_eq!(place(l.ask_again(&ben, secs(t0, 1)).unwrap()).place, 1, "the place is hers, so he is next");
     assert_eq!(l.ask_again(&ada, secs(t0, 90)), Some(Answer::Turn { seconds: 30, ticket: ada }), "asking held it for longer");
-    assert!(l.turn_of(&ada, secs(t0, 120)).is_none());
     assert_eq!(l.ask_again(&ben, secs(t0, 121)), Some(Answer::Turn { seconds: 120, ticket: ben }), "a turn nobody took goes to nobody");
     assert_eq!(place(l.ask_again(&ada, secs(t0, 122)).unwrap()).place, 1, "she is next again");
     assert_eq!(l.enter("ben", "ben's", Tier::New, secs(t0, 200)), Answer::In);

@@ -43,7 +43,7 @@
 //! that did not (stricter, never unlimited), as ip_limit.rs. Failures are recorded only for keys
 //! that are known members here, so that table is bounded by the membership too.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::{Duration, Instant};
@@ -525,6 +525,17 @@ struct Unsigned {
     kick: Arc<Notify>,
 }
 
+/// The connections the shared world needs (2026-12-23, world_line.rs `WorldLine::connections`, every second). When
+/// people wait in line, everybody's app sits in the chat meanwhile, so the chat fills first; without this, whoever's
+/// turn it is could not get a connection to go in with.
+#[derive(Debug, Default)]
+struct ForWorld {
+    /// Places in the open share kept for whoever is next.
+    kept: usize,
+    /// Whoever holds a place in the world, by the digest of their key.
+    holders: HashSet<KeyId>,
+}
+
 #[derive(Debug, Default)]
 struct Slots {
     next_id: u64,
@@ -595,6 +606,7 @@ pub struct Counts {
 #[derive(Debug)]
 struct Live {
     slots: Slots,
+    world: ForWorld,
     addr_sign_ins: Table<String, Bucket>,
     key_sign_ins: Table<KeyId, Bucket>,
     key_messages: Table<KeyId, Bucket>,
@@ -614,6 +626,7 @@ impl Default for Live {
     fn default() -> Self {
         Live {
             slots: Slots::default(),
+            world: ForWorld::default(),
             addr_sign_ins: Table::default(),
             key_sign_ins: Table::default(),
             key_messages: Table::default(),
@@ -811,6 +824,12 @@ impl Flood {
         open_cap > 0 && (slots.open_unsigned + slots.newcomers) as f64 >= open_cap as f64 * NEARLY_FULL
     }
 
+    /// Keep `kept` places in the open share for the people `holders`, who may be in the shared world or are next in
+    /// its line, and let them in where a newcomer is refused.
+    pub fn world_has(&self, kept: usize, holders: HashSet<KeyId>) {
+        self.live().world = ForWorld { kept, holders };
+    }
+
     /// Let a new socket in, at `address`, on a server of `max` slots: its lane, or the words it is
     /// refused in. Nothing before this refuses a socket for capacity: a known member must always be
     /// able to open one and prove itself. And nothing here refuses a socket for its ADDRESS (the
@@ -849,7 +868,11 @@ impl Flood {
         // review, finding 6: without the second, members past the room kept let the sockets reach
         // nearly twice `max_connections`).
         let slots = &live.slots;
-        let lane = if slots.open_unsigned + slots.newcomers < open_cap && slots.open_unsigned + slots.newcomers + slots.known < max {
+        // Never more than half of it kept for the world: the chat is for everybody.
+        let open_here = open_cap - live.world.kept.min(open_cap / 2);
+        // Whoever is next proves it in the pool, on a server that keeps no room for members too.
+        let proving_cap = if live.world.holders.is_empty() { proving_cap } else { proving_cap.max((max / 20).max(4)) };
+        let lane = if slots.open_unsigned + slots.newcomers < open_here && slots.open_unsigned + slots.newcomers + slots.known < max {
             Lane::Open
         } else {
             // Past it, only the proving pool is left, for a socket that will prove a known key. A
@@ -969,7 +992,7 @@ impl Flood {
             return Gate::Refuse { words: format!("Too many sign-ins for this account. Try again in {wait} second{}.", if wait == 1 { "" } else { "s" }), close: true };
         }
         // The proving pool is for proving a known key: a newcomer there has no place to sign in to.
-        if lane == Lane::Proving && !tier.known() && !bot {
+        if lane == Lane::Proving && !tier.known() && !bot && !live.world.holders.contains(&kid) {
             live.counts.refused_no_room += 1;
             return Gate::Refuse { words: NO_ROOM.to_string(), close: true };
         }
@@ -1101,7 +1124,13 @@ impl Flood {
         }
         // The proving pool is for proving a known key (`at_identify` already refused a newcomer's
         // claim there; a bot's name is a newcomer's until its secret checks out).
-        if lane == Lane::Proving && !tier.known() {
+        // But for whoever holds a place in the shared world: they have the open share, and up to half the room kept.
+        let holder = lane == Lane::Proving && !tier.known() && live.world.holders.contains(&key_id(key)) && {
+            let (reserve, open_cap, _) = Self::shares(&s, max);
+            let newcomers = live.slots.open_unsigned + live.slots.newcomers;
+            newcomers < open_cap + reserve / 2 && newcomers + live.slots.known < max
+        };
+        if lane == Lane::Proving && !tier.known() && !holder {
             live.counts.refused_no_room += 1;
             return Err(Some(NO_ROOM.to_string()));
         }

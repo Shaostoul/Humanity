@@ -14,7 +14,7 @@
 //! - **A turn is held** for somebody to say yes (a `game_join`), then the next one gets it.
 //! - Who is in the world is read from the world itself once a second ([`run`]), so no way out of it can be missed.
 
-use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -301,12 +301,6 @@ impl WorldLine {
         Some(self.look(id, now))
     }
 
-    /// The person whose turn `ticket` says it is, as the digest of their key (flood.rs lets their connection in).
-    pub fn turn_of(&self, ticket: &KeyId, now: Instant) -> Option<KeyId> {
-        let id = self.tickets.get(ticket)?;
-        self.waiting.get(id)?.turn.filter(|ends| *ends > now).map(|_| *id)
-    }
-
     /// `key` waits no more.
     pub fn leave(&mut self, key: &str) {
         self.leave_id(&key_id(key));
@@ -334,9 +328,12 @@ impl WorldLine {
         }
     }
 
-    /// How many connections to keep for people who are next: the places in the world nobody is in, while anybody waits.
-    pub fn connections_kept(&self) -> usize {
-        if self.waiting.is_empty() { 0 } else { (self.rules.people as usize).saturating_sub(self.inside.len()) }
+    /// The connections the world needs (flood.rs `world_has`): how many to keep for people who are next, which is the
+    /// places in the world nobody is in while anybody waits, and who may have one whatever else is full: whoever
+    /// holds a place, or a turn.
+    pub fn connections(&self) -> (usize, HashSet<KeyId>) {
+        let kept = if self.waiting.is_empty() { 0 } else { (self.rules.people as usize).saturating_sub(self.inside.len()) };
+        (kept, self.inside.keys().map(|k| key_id(k)).chain(self.turns.iter().copied()).collect())
     }
 
     /// What Server Settings shows.
@@ -601,7 +598,11 @@ pub async fn run(state: Arc<RelayState>) {
         let quiet = {
             let world = state.game_world.read().await;
             let present = present(&world);
-            let quiet = state.line().tick(&present, Instant::now());
+            let mut line = state.line();
+            let quiet = line.tick(&present, Instant::now());
+            let (kept, holders) = line.connections();
+            drop(line);
+            state.flood.world_has(kept, holders);
             quiet
         };
         for q in quiet {
