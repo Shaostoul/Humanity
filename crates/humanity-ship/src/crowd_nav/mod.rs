@@ -25,6 +25,7 @@
 //! relay compiles too, so the crew the relay walks can adopt it (the design, section 9).
 
 pub mod avoid;
+pub mod climb;
 pub mod crowd;
 pub mod floor;
 pub mod mesh;
@@ -33,6 +34,7 @@ pub mod path;
 #[cfg(test)]
 mod tests;
 
+pub use climb::{ship_climbs, Climb};
 pub use crowd::{Agent, CrowdParams};
 pub use mesh::{FloorRect, Footprint, NavCache, NavInput, NavMesh};
 

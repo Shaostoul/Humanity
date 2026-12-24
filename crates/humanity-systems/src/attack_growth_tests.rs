@@ -97,6 +97,8 @@ fn ended(s: &Scene) -> Option<Outcome> {
 
 /// WITH THE DRIER ON ALL OF IT GOES, of every kind, however little damp that needs, and with nobody near it: no patch is wiped away, nobody is
 /// hurt, nothing walks in, and whoever pressed the switch is thanked. Without the drier it is there until its time is up.
+///
+/// RED 2026-12-23 with each of: the drier is too weak; it never shrinks.
 #[test]
 fn with_the_drier_on_all_of_it_goes() {
     for damp in [0.75, 0.65, 0.55] {
@@ -119,6 +121,8 @@ fn with_the_drier_on_all_of_it_goes() {
 
 /// WIPED AWAY WHERE IT IS DAMP IT COMES BACK, and nobody is paid for it; where it is dry it is gone, and that is paid. One press goes on from
 /// one patch to the next beside it.
+///
+/// RED 2026-12-23 with each of: it does not come back; paid for what comes back; one press, one patch.
 #[test]
 fn wiped_away_where_it_is_damp_it_comes_back() {
     let mut s = started(Fighting::Forgiving, 0.65, 0.0, None);
@@ -151,6 +155,8 @@ fn wiped_away_where_it_is_damp_it_comes_back() {
 
 /// THE WATER FIRST, with Fighting on Realistic: while it runs no drier gets the place dry enough for a kind that needs little damp. With the
 /// water off it does. What is worn comes before the first patch and is put on once, and wiping is two steps. On Forgiving there is no tap.
+///
+/// RED 2026-12-23 with each of: the water does not matter; the tap is offered on forgiving; still dressed for the next one.
 #[test]
 fn the_water_has_to_be_stopped_first() {
     let mut s = started(Fighting::Realistic, 0.55, 0.0, None);
@@ -197,6 +203,9 @@ fn with_the_door_open(s: &mut Scene) {
 
 /// BEHIND A SHUT DOOR IT NEVER REACHES THE SHOP, not even a kind that is after it: it stays on the yard's floor, and off its walls. With the
 /// door open it goes in, everybody is told so once, and it lies in the shop.
+///
+/// RED 2026-12-23 with each of: through a shut door; on top of each other; never through an open one; told of it again and
+/// again; without end.
 #[test]
 fn behind_a_shut_door_it_never_reaches_the_shop() {
     let shop = held::section();
@@ -234,6 +243,8 @@ fn behind_a_shut_door_it_never_reaches_the_shop() {
 
 /// IT ENDS BY ITSELF: when its time is up the crew dry the place and wipe it away, patch after patch, and are done in the time they need for as
 /// many as there are. With nobody aboard they deal with it as with every attack.
+///
+/// RED 2026-12-23 with each of: the crew do it all at once; the crew never come; it waits for somebody.
 #[test]
 fn it_ends_by_itself() {
     let mut s = started(Fighting::Forgiving, 0.55, 0.0, None);
@@ -263,6 +274,8 @@ fn it_ends_by_itself() {
 
 /// WHAT IT DREADS: under a light it dreads it shrinks however damp it is, and one that does not dread it takes no notice; dry air it dreads
 /// ends it in half the time. The water spray makes the air damper.
+///
+/// RED 2026-12-23 with each of: light does nothing; every kind dreads light; dry air it dreads is any dry air; the spray dries.
 #[test]
 fn what_it_dreads_ends_it_sooner() {
     let under = |dreads: Option<&str>| {
@@ -291,6 +304,8 @@ fn what_it_dreads_ends_it_sooner() {
 }
 
 /// A DRILL IS THE SAME WORK, AND LEAVES ALL AS IT WAS: nobody is paid, no attack is counted, and when its time is up it is over.
+///
+/// RED 2026-12-23 with a drill is cleaned up after.
 #[test]
 fn a_drill_of_it_leaves_all_as_it_was() {
     let drill = || {
@@ -318,6 +333,8 @@ fn a_drill_of_it_leaves_all_as_it_was() {
 }
 
 /// WHAT WAS SAVED GOES ON: every patch where it lay and as big as it was, how damp it is and whether the water runs.
+///
+/// RED 2026-12-23 with forgotten by a save.
 #[test]
 fn what_was_saved_grows_on() {
     let mut s = started(Fighting::Forgiving, 0.65, 0.2, None);
@@ -406,6 +423,8 @@ fn between_two_words_it_grows_on() {
 }
 
 /// A FILE THAT CANNOT WORK IS REFUSED, by its row's name, and so is a jobs file with which nobody could ever wipe it away.
+///
+/// RED 2026-12-23 with each of: a bad file is taken; jobs that cannot end it.
 #[test]
 fn a_bed_that_cannot_work_is_refused() {
     let text = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data").join(attack_growth::FILE)).unwrap();
@@ -425,6 +444,8 @@ fn a_bed_that_cannot_work_is_refused() {
 
 /// THE SHIPPED ONES CAN BE DEALT WITH: every kind there can be shrinks in what the ship's drier can do, with the water off on Realistic; none
 /// lives on air as dry as that, and the wettest kind goes while the water still runs.
+///
+/// RED 2026-12-23 with a drier not worth the wait.
 #[test]
 fn the_ships_drier_is_enough_for_every_kind() {
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");

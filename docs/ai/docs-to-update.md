@@ -100,6 +100,13 @@ and change. For modders: `realm_chat`, `realm_clock` and `realm_door` left `data
 - any guide that calls the clock's strip pink, the door's yellow-green or the chat button's light blue: they are their
   corners' red, green and blue now.
 
+### 2026-12-23, attackers take the stairs (crowd-navigation.md 10.2, rung 3a)
+
+What a person sees: going upstairs is no longer a refuge. Whoever is after somebody comes up the stairs or a ramp, one behind another and at half the
+speed, or down them, and never through a floor. A shut door still stops them, and so does a cupboard on the stairs. They take no ladders and
+no lifts. The same in one's own world and on a server. Updated in the commit: crowd-navigation.md, alien-invasions.md, FEATURES.md. Left:
+docs/user/ and data/help/, where either says how to stay out of an attack's way.
+
 ### 2026-12-23, something that grows (alien-invasions.md section 10, rung 8d)
 
 What a person sees: a tank in a crate of salvage in the mall's yard leaks, and patches of mould spread over the floor there. Nobody can be

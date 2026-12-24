@@ -1240,9 +1240,9 @@ Two things building rung 1 showed, for the rungs after it:
 - **The home's automatic doors opened for every animal**, so the hens could use the coop's door. An
   attacker would have opened the front door by walking up to it. Doors now stay shut to anything
   hostile. A hen can still open a door that an attacker then comes in by.
-- **An attacker stays on its own floor.** It does not climb stairs or ladders or ride a lift yet, so a
-  person upstairs is safe from it. Rung 2's gate is on one level and does not need it. The way up is rung 3a of
-  [crowd-navigation.md](crowd-navigation.md), worth building soon; walls, ceilings and the hull's outside are its rung 7.
+- **An attacker stayed on its own floor,** so a person upstairs was safe from it. Since 2026-12-23 it takes the stairs and the ramps
+  (rung 3a of [crowd-navigation.md](crowd-navigation.md)). It takes no ladders and no lifts, so whoever can lift the ladder or stop the lift
+  still has a safe place. Walls, ceilings and the hull's outside are rung 7 there.
 
 | # | What is built | How we know it works |
 |---|---|---|

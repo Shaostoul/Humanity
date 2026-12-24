@@ -232,6 +232,8 @@ mod tests {
 
     /// NO NAME ON ANOTHER: words that would stand on others go up until they stand on none, over a whole pile of them too; words with room of
     /// their own stay beside their ring. Seen in the game 2026-12-23: "The yard gun: its cabinet" and "Switches" as one line of ink.
+    ///
+    /// RED 2026-12-23 with each of: names stand on each other; every name goes up.
     #[test]
     fn no_name_stands_on_another() {
         let words = |x: f32, y: f32| Rect::from_min_size(pos2(x, y), vec2(150.0, 14.0));

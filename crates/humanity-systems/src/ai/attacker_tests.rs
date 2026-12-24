@@ -14,7 +14,7 @@ use humanity_ship::crowd_nav::{CrowdParams, FloorRect, Footprint};
 use humanity_ship::wall_collision::WallSegment;
 use std::sync::Mutex;
 
-const DT: f32 = 1.0 / 30.0;
+pub(super) const DT: f32 = 1.0 / 30.0;
 const WALL_Z: f32 = 5.0;
 const DOOR: (f32, f32) = (7.0, 8.0);
 
@@ -43,9 +43,9 @@ fn rooms(door_shut: bool) -> CreatureGround {
     }
 }
 
-struct Scene {
-    world: hecs::World,
-    data: DataStore,
+pub(super) struct Scene {
+    pub(super) world: hecs::World,
+    pub(super) data: DataStore,
     ai: AISystem,
     player: hecs::Entity,
 }
@@ -53,7 +53,7 @@ struct Scene {
 impl Scene {
     /// The player's feet are at `player_at`. Their entity's Transform stays where they last appeared,
     /// as it does in the game while they walk: beside the doorway, in the attacker's own room.
-    fn new(ground: CreatureGround, player_at: Vec3) -> Scene {
+    pub(super) fn new(ground: CreatureGround, player_at: Vec3) -> Scene {
         let mut data = DataStore::new();
         data.insert("damage_events", Mutex::new(Vec::<(u64, DamageEvent)>::new()));
         let csv = std::fs::read(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/creatures.csv")).expect("creatures.csv reads");
@@ -75,25 +75,25 @@ impl Scene {
         spawn_creature_at(&mut self.world, &def, None, at, [1.0; 3])
     }
 
-    fn attacker(&mut self, species: &str, at: Vec3) -> hecs::Entity {
+    pub(super) fn attacker(&mut self, species: &str, at: Vec3) -> hecs::Entity {
         let e = self.spawn(species, at);
         make_attacker(&mut self.world, e);
         e
     }
 
-    fn at(&self, e: hecs::Entity) -> Vec3 {
+    pub(super) fn at(&self, e: hecs::Entity) -> Vec3 {
         self.world.get::<&Transform>(e).unwrap().position
     }
 
-    fn state(&self, e: hecs::Entity) -> String {
+    pub(super) fn state(&self, e: hecs::Entity) -> String {
         self.world.get::<&AIBehavior>(e).unwrap().state.clone()
     }
 
-    fn bites(&self) -> usize {
+    pub(super) fn bites(&self) -> usize {
         self.data.get::<Mutex<Vec<(u64, DamageEvent)>>>("damage_events").unwrap().lock().unwrap().len()
     }
 
-    fn tick(&mut self) {
+    pub(super) fn tick(&mut self) {
         self.ai.tick(&mut self.world, DT, &self.data);
     }
 }

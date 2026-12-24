@@ -6,6 +6,8 @@ use crate::engine::sim_verbs::Session;
 /// A PERSON PUTS FOOD OUT ABOARD: on the painted mark for it they are offered one of their own things by its name, and not on the
 /// mark for water beside it, where they are told that they have nothing for it. Pressed, it lies there, on the mark, and the
 /// card says so.
+///
+/// RED 2026-12-23 with the mark is elsewhere.
 #[test]
 fn a_person_puts_food_out_aboard() {
     let mut s = Session::boot(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).expect("the homestead entered with no GPU");

@@ -73,6 +73,8 @@ fn has(s: &Scene, item: &str) -> u32 {
 
 /// THEY ARE BOUGHT OFF WITH SCRAP, BY WEIGHT: two kilograms for each of three, out of a pack with seven. Each takes its share and goes,
 /// and the door is not touched. Too little is not offered at all, and nobody's gold is.
+///
+/// RED 2026-12-23 with each of: one gram is a share; one gram is taken; gold will do too; they want nothing.
 #[test]
 fn scrap_put_out_for_them_ends_it() {
     let mut s = yard(50_000.0, 3, |k| k.leader.is_none());
@@ -96,6 +98,8 @@ fn scrap_put_out_for_them_ends_it() {
 }
 
 /// WHAT NOBODY TOOK COMES BACK AS IT WENT, by weight too.
+///
+/// RED 2026-12-23 with one gram comes back.
 #[test]
 fn scrap_nobody_took_comes_back() {
     let mut s = yard(50_000.0, 2, |_| true);
@@ -113,6 +117,8 @@ fn scrap_nobody_took_comes_back() {
 
 /// THEY EAT THE DOOR AND DO NOT STRIKE IT. It gets less all the time they lie there, it does not shake, what is heard is them eating,
 /// which is gone where a blow is still loud, and when none of it is left they are in.
+///
+/// RED 2026-12-23 with each of: they strike it; it shakes; heard across the mall.
 #[test]
 fn a_door_is_eaten_quietly() {
     let mut s = yard(2000.0, 3, |k| k.leader.is_none());
@@ -138,6 +144,9 @@ fn a_door_is_eaten_quietly() {
 /// THE LIGHT DRAWS THOSE WHO FOLLOW IT. While it is on they lie where it falls and the door is left alone; when it goes out they
 /// come back to the door, and it is known of them from then on. It is not one of the times that make them give up. A kind to
 /// whom light is nothing goes on eating.
+///
+/// RED 2026-12-23 with each of: light is nothing to them; they go to anything that is on; they eat from where they lie; they
+/// stay where they are; nobody learns of it.
 #[test]
 fn those_who_follow_the_light_leave_the_door_alone() {
     for (part, goes) in [("the_brightest_light", true), ("no_light", false)] {
@@ -163,6 +172,8 @@ fn those_who_follow_the_light_leave_the_door_alone() {
 }
 
 /// OUT GOES THE LIGHT, AND NOT ONE BITE IS TAKEN FROM WHERE THEY LAY: they have to get to the door first.
+///
+/// RED 2026-12-23 with a bite from afar.
 #[test]
 fn no_door_is_eaten_from_afar() {
     let mut s = yard(50_000.0, 2, |k| k.follows.is_some() && k.leader.is_none());

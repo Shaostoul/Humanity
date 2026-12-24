@@ -9,7 +9,7 @@
 use glam::Vec3;
 
 use crate::home_structure::{HomeStructure, STOREY_EPS};
-use crate::ship_structure::ShipStructure;
+use crate::ship_structure::{ShipStructure, ShipZone};
 use crate::structure::{self, StructureKind, StructureType};
 
 /// An elevator's key in `ElevatorCars`: its zone's id (`ShipZone::id`) and its own id
@@ -106,6 +106,7 @@ fn stops_through(ship: &ShipStructure, zi: usize, base: Vec3, shaft: f32, stops:
 /// footprint, both where it is walked (engine/footing.rs) and where it is drawn
 /// (`ShipStructure::generate_meshes_at`), so the two can never differ, and no file says it twice: the
 /// opening is where the piece is.
+#[derive(Clone, Copy)]
 pub struct WayUp {
     /// The zone it stands in, an index into `ShipStructure::zones`.
     pub zone: usize,
@@ -134,6 +135,16 @@ impl WayUp {
         structure::in_footprint(self.ty, (self.base.x, self.base.y, self.base.z), self.yaw, x, z)
     }
 
+    /// The way a flight, a ramp or a ladder is walked, world metres: from `before` metres in front of its foot, over its foot and
+    /// its head, to as far past that. It rises from its low end (local -z) to its high end (+z), as `structure::local_mesh`
+    /// builds a flight; a ladder is climbed from its -z side and stepped off on its +z side.
+    pub fn line(&self, before: f32) -> [Vec3; 4] {
+        let (s, c) = crate::det_math::sin_cos(self.yaw);
+        let at = |z: f32, up: f32| self.base + Vec3::new(z * s, up, z * c);
+        let (hd, h) = (self.ty.size.2 * 0.5, self.ty.size.1);
+        [at(-hd - before, 0.0), at(-hd, 0.0), at(hd, h), at(hd + before, h)]
+    }
+
     /// The footprint's bounds, world (min x, min z, max x, max z): the footprint itself for a piece
     /// turned by quarter turns, as every way up is.
     pub fn rect(&self) -> (f32, f32, f32, f32) {
@@ -142,25 +153,43 @@ impl WayUp {
     }
 }
 
-/// Every way up of the ship: its lifts and its flights of stairs (not those of a home put away).
-pub fn ways_up(ship: &ShipStructure) -> impl Iterator<Item = WayUp> + '_ {
-    ship.zones.iter().enumerate().filter(|(zi, _)| !ship.is_away_home(*zi)).flat_map(|(zi, zone)| {
+/// Every piece whose type `is_one` in the zones that are `near` (not those of a home put away), as a way up.
+fn pieces<'a>(ship: &'a ShipStructure, near: impl Fn(&ShipZone) -> bool + 'a, is_one: fn(&StructureType) -> bool) -> impl Iterator<Item = WayUp> + 'a {
+    ship.zones.iter().enumerate().filter(move |(zi, z)| !ship.is_away_home(*zi) && near(*z)).flat_map(move |(zi, zone)| {
         let o = zone.origin_vec();
         zone.body.structures.iter().filter_map(move |ps| {
-            let ty = structure::structure_type(&ps.type_id)?;
-            let way = ty.kind == StructureKind::Elevator || (ty.kind == StructureKind::Stairs && ty.shape == structure::MeshShape::Steps);
-            way.then(|| WayUp { zone: zi, base: Vec3::new(ps.pos.0, ps.pos.1, ps.pos.2) + o, yaw: ps.rot_deg.to_radians(), ty })
+            let ty = structure::structure_type(&ps.type_id).filter(|ty| is_one(ty))?;
+            Some(WayUp { zone: zi, base: Vec3::new(ps.pos.0, ps.pos.1, ps.pos.2) + o, yaw: ps.rot_deg.to_radians(), ty })
         })
     })
+}
+
+/// Every way up of the ship: its lifts and its flights of stairs.
+pub fn ways_up(ship: &ShipStructure) -> impl Iterator<Item = WayUp> + '_ {
+    ways_up_near(ship, |_| true)
+}
+
+/// Those that stand in the zones that are `near`.
+pub fn ways_up_near<'a>(ship: &'a ShipStructure, near: impl Fn(&ShipZone) -> bool + 'a) -> impl Iterator<Item = WayUp> + 'a {
+    pieces(ship, near, |ty| ty.kind == StructureKind::Elevator || (ty.kind == StructureKind::Stairs && ty.shape == structure::MeshShape::Steps))
+}
+
+/// Every flight of stairs, ramp and ladder in the zones that are `near`: what is climbed on foot.
+pub fn climbs<'a>(ship: &'a ShipStructure, near: impl Fn(&ShipZone) -> bool + 'a) -> impl Iterator<Item = WayUp> + 'a {
+    pieces(ship, near, |ty| matches!(ty.kind, StructureKind::Stairs | StructureKind::Ladder))
 }
 
 /// The openings in zone `zi`'s own floor, body-local (min x, min z, max x, max z): where the ways up
 /// of the OTHER zones come through it. Empty for nearly every zone.
 pub fn floor_openings(ship: &ShipStructure, zi: usize) -> Vec<(f32, f32, f32, f32)> {
+    openings_of(ship, zi, ways_up(ship))
+}
+
+/// The same, of these ways up.
+pub fn openings_of(ship: &ShipStructure, zi: usize, ways: impl Iterator<Item = WayUp>) -> Vec<(f32, f32, f32, f32)> {
     let Some(z) = ship.zones.get(zi) else { return Vec::new() };
     let (ox, oy, oz) = z.origin;
-    ways_up(ship)
-        .filter(|w| w.zone != zi && w.opens(oy))
+    ways.filter(|w| w.zone != zi && w.opens(oy))
         .map(|w| w.rect())
         .map(|(x0, z0, x1, z1)| ((x0 - ox).max(0.0), (z0 - oz).max(0.0), (x1 - ox).min(z.body.width), (z1 - oz).min(z.body.depth)))
         .filter(|(x0, z0, x1, z1)| x1 - x0 > STOREY_EPS && z1 - z0 > STOREY_EPS)

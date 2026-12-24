@@ -34,6 +34,9 @@ fn clean(s: &mut Scene) {
 
 /// LEFT ALONE, IT OPENS THE DOOR FOR THEM: it stands open from the first sign, they walk in without a blow, take what they came for and
 /// go, and no door is broken. What is in the controls stays, as the attack with nobody in it, until that is over too.
+///
+/// RED 2026-12-23 with each of: the door stays shut; they break an open door; nothing is left in it; it says it held; it shuts
+/// behind them.
 #[test]
 fn left_alone_it_opens_the_door_for_them() {
     let mut s = both();
@@ -61,6 +64,8 @@ fn left_alone_it_opens_the_door_for_them() {
 /// WITH THE CABLE OUT THEY HAVE TO BREAK IT. The door is shut to them from then on, it takes them their blows, and the time they have
 /// goes on as it was. Started clean and plugged in while they are at it, nothing is left to do when they are gone. Plugged in too soon,
 /// it opens for them after all.
+///
+/// RED 2026-12-23 with each of: the cable is no use; the cable ends it all.
 #[test]
 fn unplugged_they_have_to_break_it() {
     let mut s = both();
@@ -94,6 +99,8 @@ fn unplugged_they_have_to_break_it() {
 
 /// A BRACE HOLDS IT WHATEVER ITS CONTROLS SAY: it is shut while one holds, they have to go through that, and then it opens for them with
 /// the door itself hardly touched.
+///
+/// RED 2026-12-23 with each of: a brace is no use; nobody may stand at it.
 #[test]
 fn a_brace_holds_it_whatever_its_controls_say() {
     let mut s = both();
@@ -114,6 +121,8 @@ fn a_brace_holds_it_whatever_its_controls_say() {
 
 /// ONE THAT IS CALLED OFF, LEFT ALONE BY EVERYBODY OR SAVED AND OPENED AGAIN is as every attack is; and a row whose cabinet is not
 /// there does not come.
+///
+/// RED 2026-12-23 with each of: a cabinet that is not there; it forgets they walked in.
 #[test]
 fn it_ends_and_comes_as_every_attack_does() {
     let mut s = both();

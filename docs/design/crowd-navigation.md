@@ -276,6 +276,7 @@ form a queue or a zipper of two lanes in front of it rather than pressing in.
 | What | Number | Source |
 |---|---|---|
 | Free walking speed, mean | 1.34 m/s | Weidmann, Transporttechnik der Fussganger, ETH Zurich IVT Schriftenreihe 90, 1993 (checked 2026-11-13 in arXiv 1512.01426, which quotes his fundamental diagram's parameters) |
+| Speed up stairs, mean, measured along the floor | 0.610 m/s | Weidmann's mean of 58 studies, as quoted in Schadschneider and others, "Evacuation Dynamics" ([arXiv 0802.1620](https://arxiv.org/pdf/0802.1620), checked 2026-12-23) |
 | Jam density | 5.4 people/m2 (Weidmann); other studies 3.8 to 10 | the same; the spread from the review in the same search |
 | Free speed by purpose | shopping about 1.04 m/s, commuting about 1.45 m/s | quoted in the same review |
 | Body | an ellipse 0.61 m by 0.46 m | Fruin, Pedestrian Planning and Design, 1971 |
@@ -333,7 +334,8 @@ The crew's chore walk (`src/relay/handlers/`, "straight line, no pathfinding yet
 |---|---|---|
 | 1 | Mesh of one storey of a region (rectangles), A* and the funnel, ORCA, the dev crowd walking to destinations on it, doors opening for walkers, the cache by fingerprint obeying the reuse switch | built 2026-11-13 |
 | 2 | Doorway queueing; Recast regions and contours for fewer polygons; the path corridor kept and re-pulled; built pieces and parked vehicles as obstacles | planned |
-| 3 | Storeys joined by stairs, ramps, ladders, elevators (off-mesh links, the acts drawn); area costs; the rooms graph for long trips; personal space by density, side preference, measured speed spread; the power-law anticipation | planned |
+| 3a | **Storeys joined by stairs and ramps**, for whoever attacks (10.2) | built 2026-12-23 |
+| 3b | The rest of rung 3: ladders and elevators, and the crew's own walk on all of them (the acts drawn); area costs; the rooms graph for long trips; personal space by density, side preference, measured speed spread; the power-law anticipation | planned |
 | 4 | Tiled mesh rebuilt per tile on a worker; the relay's crew on it (section 9) | planned |
 | 5 | Flow fields for shared destinations; groups; NPC schedules giving destinations (the mess hall at meals) | planned |
 | 6 | Dense crowds as a continuum; ambient crowds by level of detail to 10,000 aboard | planned |
@@ -342,9 +344,9 @@ The crew's chore walk (`src/relay/handlers/`, "straight line, no pathfinding yet
 
 **The order to build the ways up (2026-12-23): 3a, then 7, then 8.** They do not wait for rungs 2, 4, 5 and 6.
 
-- **3a, the first half of rung 3, is worth building soon:** storeys joined by stairs, ramps, ladders and lifts, and nothing else of that
-  rung. Attackers use this map ([alien-invasions.md](alien-invasions.md) rung 1), and today each stays on its own floor. So
-  anybody upstairs is safe from every attack. What is left of rung 3 (what a way costs, long trips, personal space) is 3b.
+- **3a, the first part of rung 3, is built (10.2):** storeys joined by stairs and ramps. Attackers use this map
+  ([alien-invasions.md](alien-invasions.md) rung 1), and until it each stayed on its own floor, so anybody upstairs was safe from every
+  attack. The rest of rung 3 is 3b.
 - **7 after it,** because a corner between two faces is a link like the foot of a stair, and by then links work.
 - **8 last.** It needs weightless places to be in, and they wait for [gravity-and-movement.md](gravity-and-movement.md): today every place aboard
   has the same weight.
@@ -406,6 +408,26 @@ rung 2's first work. A crowd's first frame also places every walker and plans ev
 once, a one-frame spike (worst seen 68 ms on the shared machine, with the frame's worst at 334 ms);
 rung 2 spreads the first plans over frames.
 
+### 10.2 Rung 3a as built (2026-12-23)
+
+**What a person meets:** whoever comes for them comes up the stairs, or down them, and never through a floor.
+
+- **A flight** (`crates/humanity-ship/src/crowd_nav/climb.rs`, `Climb`) is read from the ship's own stairs and ramps, so a new house with a stair
+  needs nothing written for it. It is shut while something stands on it or right before one of its ends: a cupboard, a wall, a shut door.
+- **Which way** (`crates/humanity-systems/src/ai/storeys.rs`): the quickest over the ends of the flights near it. Every walk between
+  two of them is measured on that storey's own mesh, so a flight behind a shut door is no way. With no way to them, it waits as near as it
+  can get.
+- **On a flight** they go one behind another, all of them one way, at half the speed they have on a floor. People go up stairs at 0.61 m/s
+  on average (section 7), a little under half of a walk.
+- **How high a step it takes:** as high as its hips on two pairs of legs, twice as high on more. Cockroaches climb a step of twice
+  their hips' height by their legs alone, and up to four times it at a run (Gart and Li 2018). That the same holds for a big one is judged.
+  So nearly every kind takes a stair. One too low for it still takes a ramp, and one wider than the flight takes neither.
+- **Through a floor nothing is seen or bitten** (`CreatureGround::between`). The steps of a stair hide nobody who stands on it.
+- **A floor is open where a stair or a lift comes up through it** (`floor.rs`), for the crew who walk there too.
+- **On a server** it is the same: the server knows the ship's stairs and floors from the same files (`ai/ship_ground.rs`).
+
+Left for 3b: ladders, lifts, and the crew's own walk between storeys. Attackers will take no ladders and no lifts then either.
+
 ## 11. Open questions for the operator
 
 Kept in the report of the work that raised them; decided ones move into the sections above.
@@ -429,6 +451,8 @@ Kept in the report of the work that raised them; decided ones move into the sect
   Development 1(1), 2004.
 - van den Berg, J., Guy, S. J., Lin, M., Manocha, D. "Reciprocal n-Body Collision Avoidance".
   Robotics Research (ISRR 2009), Springer Tracts in Advanced Robotics 70, 2011.
+- Gart, S. W., Li, C. "Body-terrain interaction affects large bump traversal of insects and legged robots".
+  Bioinspiration and Biomimetics 13, 026005, 2018 ([arXiv 1911.02527](https://arxiv.org/abs/1911.02527)).
 - Karamouzas, I., Skinner, B., Guy, S. J. "Universal Power Law Governing Pedestrian Interactions".
   Physical Review Letters 113, 238701, 2014 (arXiv 1412.1082).
 - Karamouzas, I., Sohre, N., Narain, R., Guy, S. J. "Implicit Crowds: Optimization Integrator for

@@ -51,7 +51,7 @@ use crate::door_points::door_points;
 use crate::lifts::{lifts, Lift, LANDING_DOOR_REACH_M};
 use crate::ring_plots::pod_plot;
 use crate::ship_structure::{ShipStructure, HOME_ZONE_ID};
-use crate::structure::{structure_type, StructureKind};
+use crate::structure::StructureKind;
 use crate::wall_collision::{everyones_walls, WallSegment, STEP_UP_M};
 
 /// The walking pace a route's time is counted at, metres a second: the design's 1.4 m/s
@@ -253,35 +253,18 @@ struct Climb {
     time_s: f32,
 }
 
-/// Every flight of stairs, ramp and ladder a route may climb (`shared_or_yours`; not a home put
-/// away). A piece rises from its low end (local -z) to its high end (+z), as `structure::local_mesh`
-/// builds a flight; a ladder is climbed from its -z side and stepped off on its +z side.
+/// Every flight of stairs, ramp and ladder a route may climb (`shared_or_yours`).
 fn climbs(ship: &ShipStructure) -> Vec<Climb> {
-    let mut out = Vec::new();
-    for (zi, zone) in ship.zones.iter().enumerate() {
-        if ship.is_away_home(zi) || !shared_or_yours(ship, &zone.id) {
-            continue;
-        }
-        let o = zone.origin_vec();
-        for ps in &zone.body.structures {
-            let Some(ty) = structure_type(&ps.type_id) else { continue };
-            let by = match ty.kind {
-                StructureKind::Stairs => By::Stairs,
-                StructureKind::Ladder => By::Ladder,
-                _ => continue,
-            };
-            let (s, c) = crate::det_math::sin_cos(ps.rot_deg.to_radians());
-            let foot = o + Vec3::new(ps.pos.0, ps.pos.1, ps.pos.2);
-            // The point `z` along the run and `up` over the foot (`structure::structure_mesh`'s turn).
-            let at = |z: f32, up: f32| foot + Vec3::new(z * s, up, z * c);
-            let (hd, h) = (ty.size.2 * 0.5, ty.size.1);
-            let line = vec![at(-hd - STAIR_STEP_M, 0.0), at(-hd, 0.0), at(hd, h), at(hd + STAIR_STEP_M, h)];
+    crate::lifts::climbs(ship, |_| true)
+        .filter(|w| shared_or_yours(ship, &ship.zones[w.zone].id))
+        .map(|w| {
+            let by = if w.ty.kind == StructureKind::Ladder { By::Ladder } else { By::Stairs };
+            let line = w.line(STAIR_STEP_M).to_vec();
             let length_m = line_length(&line);
             let time_s = if by == By::Ladder { 2.0 * STAIR_STEP_M / WALK_MPS + line[1].distance(line[2]) / LADDER_MPS } else { length_m / WALK_MPS };
-            out.push(Climb { by, line, length_m, time_s });
-        }
-    }
-    out
+            Climb { by, line, length_m, time_s }
+        })
+        .collect()
 }
 
 /// The heights of the floors of the place `door_points` names `id`, bottom up from `base`: its body's

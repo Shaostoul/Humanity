@@ -108,6 +108,7 @@ fn the_shipped_parts_make_species_with_two_kinds_of_answer() {
 /// fastest no foot is down for less of the time than an animal's is: 0.3 of it on four legs, 0.4 on more, more than half
 /// for one that only walks. The numbers are the measured ones, not read from the files. One of 60 kg on four legs runs at 5.9 m/s.
 /// RED 2026-12-23: with every body on the least any foot may be down, one had its feet down 0.278 of the time.
+/// Red again 2026-12-23 with an animal with cells.
 #[test]
 fn its_legs_carry_it_as_fast_as_it_goes() {
     let p = shipped();
@@ -232,6 +233,7 @@ fn a_part_in_a_file_of_ones_own_is_drawn() {
 ///
 /// RED 2026-12-23 with eight syllables to begin and to end one, and four between: 530 names for a thousand kinds.
 /// And three times: with the heavier ones higher, with 27 names for a thousand kinds, and with a syllable that made "grogurum".
+/// Red again 2026-12-23 with a name that is somebody elses.
 #[test]
 fn each_kind_has_a_voice_and_a_name_of_its_own() {
     let p = shipped();
