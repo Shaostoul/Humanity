@@ -1089,7 +1089,7 @@ thing, to the last digit. Between plates there is one turn and one step, both ex
 
 ### 11.2 What stands in the way today, and the answer to each
 
-| What | Today | Answer | Rung |
+| What | When this was written | Answer | Rung |
 |---|---|---|---|
 | **Gravity, and walking away from column 0** | Down is -y everywhere aboard. Past the last street a walker keeps the floor they had (`footing.rs` finds none), on an unseen level, while the drawn deck rises past eye height about 106 m from the lowest point | Down stays -y in the flat numbers. The ways run the whole way round, and what is drawn is turned plate by plate | F1, F2 |
 | **Drawing** | One turn and one offset for everything aboard (`state::HomeFrame`), which most drawing already goes through. About ten places use the offset alone (sight lines, screens' aim, the room light's boxes, the editor's handles) | `HomeFrame` looks the plate up by z. The places that use the offset alone are put right one by one | F2, F7 |
@@ -1150,8 +1150,8 @@ F9 comes last.
   column. The game counts from the home's own block. *Proof:* one save lived in at column 0, then at column 126,
   with nothing in the home moved.
   **The place written 2026-12-23, seen in no game yet: any number of columns, one number in `data/ship/homes.ron`
-  (`columns`).** Homes are given out from the town square outward. Two columns are open. All 252 make 16,571 homes and
-  shared cells and 9,046 rooms, nearly all of them stretches of street.
+  (`columns`).** Homes are given out from the town square outward. Two columns are open: 112 homes, 58 this side of
+  Main Street and 54 across it. All 252 make 16,571 homes and shared cells and 9,046 rooms, nearly all of them stretches of street.
   - *What stood in the way was looking things up:* each room, door and home was looked for in the whole list, so the work grew with
     the square of the homes. `crates/humanity-ship/src/zone_finder.rs` notes once where every room is, by its name and by
     64 m squares of floor. The game keeps that until the ship changes (`BuildArea::ship_zones`).

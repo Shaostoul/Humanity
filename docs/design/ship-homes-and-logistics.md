@@ -1338,8 +1338,8 @@ invites people to the server, and with twelve homes the thirteenth person is a g
 
 - The steel ship's grid has 18,144 plots a ring: 252 round it by 72 rows along it. 16,577 of them are homes; the rest
   are parks, commons, tram stops, ramps, lifts and the pasture. Two rings make 33,154 homes.
-- 56 can be lived in since 2026-12-23: the even rows' plots on both sides of Main Street (`data/ship/homes.ron`'s
-  `columns`; until then twelve, listed by hand as `p1` to `p12`). The others are drawn as copies nobody can own
+- 112 can be lived in since 2026-12-23: every home's plot on both sides of Main Street (`data/ship/homes.ron`'s
+  `columns`; twelve until that day, listed by hand as `p1` to `p12`, then the 56 of the even rows). The others are drawn as copies nobody can own
   (`plot_copies.rs`).
 - The relay hands out the first free one (`claim_plot`, `src/relay/storage/plots.rs`). Nobody can choose which, and
   nobody can move. The app can already move a home with its machines, pieces, vehicles and berth when the relay's
@@ -1360,18 +1360,17 @@ old ids go outright (the names rule).
   along the ship and round its floor, every plot is level on one plane, and only the picture is curved. The first
   plan here, a frame for each column with everything moved from one to the next at the line between two plots, is not
   built.
-- Until that floor stands, the two columns beside Main Street can be lived in: their floor is level with it.
+- The floor is written (ship-generator.md 11.3, F1 and F2). Two columns stay open until more have been measured in the game.
 
 **3. Odd rows face the other way.** Their street is on their far side.
 - *The answer:* the same home turned half round about the middle of its plot, its pod, lift and trunks with it. Every box
   stays a box, words and models stay the
-  right way round, and one design serves both. A mirror would turn left-hand doors and words over. The far copies are
-  mirrored today and turn with it. The car's berth moves first: turned, it would lie 3 m over the berth across the
-  street.
+  right way round, and one design serves both. A mirror would turn left-hand doors and words over. Written 2026-12-23
+  (ship-generator.md 11.3, F5), the far copies and the car's berth with it.
 
-**4. Only homes near you can stand with their rooms.** The nearest few to your own home and to the ring's middle stand whole
-(`data/ship/homes.ron`), and the rest stay copies. How many the frame affords is measured in rung 1. Once the curved floor stands they are
-chosen by where you are, and a house becomes real before you can reach its door.
+**4. Only homes near you can stand with their rooms.** The dozen nearest to where you are stand whole
+(`data/ship/homes.ron`, `stand`) and change as you walk, and the rest stay copies (ship-generator.md 11.3, F3). How many the frame
+affords is still to be measured.
 
 **5. The relay tries the free plots one by one.** It reads once which plots are held and takes the first free home in the
 plan's own order, the middle of the ring first. The table `game_plots` stays as it is: one holder
