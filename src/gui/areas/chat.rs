@@ -62,7 +62,12 @@ pub struct ChatArea {
     pub chat_active_channel: String,
     /// A link's channel waiting for its server's channel list (chat/channel_link.rs, 2026-11-03).
     pub chat_link_pending: Option<String>,
+    /// The people whose whole key this app has, on the server it is on (engine/member_rows.rs): itself, the
+    /// owner, and whoever is in front of the person. The list of everybody is `members`.
     pub chat_users: Vec<ChatUser>,
+    pub members: crate::engine::member_rows::Members,
+    /// Notices that wait for their sender's name (engine/member_rows.rs `when_named`).
+    pub unnamed_notices: Vec<crate::engine::member_rows::Unnamed>,
     pub chat_dms: Vec<ChatDm>,
     pub chat_servers: Vec<ChatServer>,
     pub chat_friends: Vec<ChatUser>,
@@ -126,7 +131,7 @@ pub struct ChatArea {
     /// Hold-Tab "reveal" peek (v0.429): triples the label distances and shows labels
     /// through walls across all owned/explored rooms. True only while Tab is held.
     pub reveal_held: bool,
-    /// Each member's public "I'm live" time by key, from the member list (engine/member_rows.rs):
+    /// The public "I'm live" time of each of them by key, from the member list (engine/member_rows.rs):
     /// the member list's and the profile card's live badge.
     pub chat_live: std::collections::HashMap<String, u64>,
     /// The game world's own notices (the systems' `player_notices`, the catch-up's "while you were
@@ -413,6 +418,8 @@ impl Default for ChatArea {
             chat_active_channel: humanity_protocol::chat_access::MAIN_CHANNEL.to_string(),
             chat_link_pending: None,
             chat_users: Vec::new(),
+            members: Default::default(),
+            unnamed_notices: Vec::new(),
             chat_dms: Vec::new(),
             chat_servers: Vec::new(),
             chat_friends: Vec::new(),

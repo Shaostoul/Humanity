@@ -1316,6 +1316,14 @@ Each question has a recommendation.
 17. **Retire the Pioneer** from the relay and move the crew into the shared places (increment 3). Recommend yes. Built in increment 3 (2026-10-04): the relay no longer reads data/ships/starter_fleet.ron.
 18. **Children.** Recommend offering "Cabin + simplified mode" as a suggested pair at the picker, while keeping them two separate settings.
 19. **When does an idle plot go back?** Today a plot is kept until an admin releases it (Server Settings > ADMIN > Homes on the ship) or the player's home does not fit it; nothing releases one by time, so on a busy relay the ship fills with the plots of people who left. This is a policy only the operator can set, and it meets question 5 (absent owners): recommend releasing only after a Server Settings period of absence, only when someone is waiting for a plot, and telling the returning player plainly that their plot went back (their home itself lives in their own save, not on the relay, so nothing of it is lost).
+   **ANSWERED 2026-12-24 (the operator):** "Each home must be tied to a user key. If the key doesn't respond on the chat server within a month the home slot is freed if/when the server(s) is full." One home a key is already so (`game_plots`, UNIQUE on world and owner). The rest, planned that day and not built yet (it follows the member list of flood-defense.md section 19, before invite day):
+   1. Nobody loses a home while any is free. Only when somebody asks for a home and none of its kind is left does the server look for homes whose key has been away for more than 30 days, and it frees the one away longest: exactly one for each person who asks.
+   2. "Responds" is any signed sign-in to this server: the game, the app's chat, or chat on the website or a phone.
+   3. The day of the last sign-in is kept with the plot, in a column of its own: the day only, never sent to anyone or shown, and gone with the plot when the account is erased. `server_members.last_seen` is not read for it: whoever hides their presence has it cleared, so they would seem to be away for ever. A home from before the column counts from the day the server first starts with it.
+   4. The pieces built on a plot are packed when it is freed this way: they stay kept with the key, and are put back when the person returns and gets a home. An admin's release and an erased account take them down for good, as before.
+   5. Whoever comes back gets the next free home of their kind (a bunk, once the barracks are there), and one plain sentence that says what happened and that their things are safe. The rule stands in one line where people choose a home.
+   6. The 30 is a number in a data file, with its field in Server Settings.
+   7. Each server judges for itself. It neither asks nor tells other servers when a key was last there.
 
 ---
 

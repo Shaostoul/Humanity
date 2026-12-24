@@ -59,6 +59,9 @@ pub(crate) enum Section {
 pub(crate) struct Row {
     pub section: Section,
     pub name: String,
+    /// Their id in the server's list, and their whole key once this app has it, else empty
+    /// (engine/member_rows.rs).
+    pub id: String,
     pub key: String,
     /// "online", "away", "busy", "offline", or empty when the server did not say.
     pub status: String,
@@ -90,49 +93,36 @@ fn is_online(status: &str) -> bool {
     status != "offline"
 }
 
-/// Everyone the list holds before any search, in its order: here, friends, everyone else; each
-/// person once (the first part that holds them), yourself left out, and within a part the online
-/// first and then by name.
-pub(crate) fn everyone(state: &GuiState) -> Vec<Row> {
-    let me = state.profile.profile_public_key.as_str();
-    let status_of = |key: &str| -> String {
-        state
-            .chat.chat_users
-            .iter()
-            .find(|u| u.public_key == key)
-            .map(|u| u.status.clone())
-            .or_else(|| state.chat.chat_friends.iter().find(|f| f.public_key == key).map(|f| f.status.clone()))
-            .unwrap_or_else(|| "offline".to_string())
+/// The list as shown for `query`, in its order: here, friends, everyone else; each person once (the first
+/// part that holds them), yourself left out, and within a part whoever is online first and then by name.
+/// The server has searched its own list (`member_rows::listed`); the friends and the open conversation are
+/// searched here.
+pub(crate) fn rows(state: &GuiState, query: &str) -> Vec<Row> {
+    use crate::engine::member_rows::id_of;
+    let of_key = |section: Section, key: &str, name: String| {
+        let known = state.chat.chat_users.iter().chain(&state.chat.chat_friends).find(|u| u.public_key == key);
+        Row { section, name, id: id_of(key), key: key.to_string(), status: known.map_or_else(|| "offline".to_string(), |u| u.status.clone()) }
     };
+    let others: Vec<Row> = crate::engine::member_rows::listed(state, query).into_iter().map(|r| Row { section: Section::Others, name: r.name, id: r.id, key: r.key, status: r.status }).collect();
     let mut here: Vec<Row> = Vec::new();
     let ac = &state.chat.chat_active_channel;
+    let named = |key: &str| of_key(Section::Here, key, crate::engine::dm::dm_display_name(state, key));
     if let Some(gid) = ac.strip_prefix("p2pgroup:") {
-        if let Some(g) = state.chat.p2p_groups.iter().find(|g| g.group_id == gid) {
-            for k in &g.members {
-                here.push(Row { section: Section::Here, name: crate::engine::dm::dm_display_name(state, k), key: k.clone(), status: status_of(k) });
-            }
-        }
+        let members = state.chat.p2p_groups.iter().filter(|g| g.group_id == gid).flat_map(|g| &g.members);
+        here.extend(members.map(|k| named(k)).filter(|r| matches(r, query)));
     } else if let Some(k) = ac.strip_prefix("dm:") {
-        here.push(Row { section: Section::Here, name: crate::engine::dm::dm_display_name(state, k), key: k.to_string(), status: status_of(k) });
+        here.extend(Some(named(k)).filter(|r| matches(r, query)));
     } else {
-        for u in state.chat.chat_users.iter().filter(|u| is_online(&u.status)) {
-            here.push(Row { section: Section::Here, name: u.name.clone(), key: u.public_key.clone(), status: u.status.clone() });
-        }
+        here.extend(others.iter().filter(|r| is_online(&r.status)).map(|r| Row { section: Section::Here, ..r.clone() }));
     }
-    let friends = state.chat.chat_friends.iter().map(|f| Row { section: Section::Friends, name: f.name.clone(), key: f.public_key.clone(), status: status_of(&f.public_key) });
-    let others = state.chat.chat_users.iter().map(|u| Row { section: Section::Others, name: u.name.clone(), key: u.public_key.clone(), status: u.status.clone() });
+    let friends = state.chat.chat_friends.iter().map(|f| of_key(Section::Friends, &f.public_key, f.name.clone())).filter(|r| matches(r, query));
 
+    let me = id_of(&state.profile.profile_public_key);
+    let mut seen: std::collections::HashSet<String> = std::collections::HashSet::from([me, String::new()]);
     let mut out: Vec<Row> = Vec::new();
-    for part in [here, friends.collect(), others.collect::<Vec<_>>()] {
-        let mut part: Vec<Row> = part.into_iter().filter(|r| !r.key.is_empty() && r.key != me && !out.iter().any(|o| o.key == r.key)).collect();
-        // One row per key inside a part too (a member list may name a key twice).
-        let mut seen: Vec<String> = Vec::new();
-        part.retain(|r| {
-            let first = !seen.contains(&r.key);
-            seen.push(r.key.clone());
-            first
-        });
-        part.sort_by(|a, b| is_online(&b.status).cmp(&is_online(&a.status)).then(a.name.to_lowercase().cmp(&b.name.to_lowercase())));
+    for mut part in [here, friends.collect(), others] {
+        part.retain(|r| seen.insert(r.id.clone()));
+        part.sort_by_cached_key(|r| (!is_online(&r.status), r.name.to_lowercase()));
         out.extend(part);
     }
     out
@@ -150,11 +140,6 @@ pub(crate) fn matches(row: &Row, query: &str) -> bool {
         return true;
     }
     q.len() >= KEY_START_LEAST && q.bytes().all(|b| b.is_ascii_hexdigit()) && row.key.to_lowercase().starts_with(&lower)
-}
-
-/// The list as shown for `query`.
-pub(crate) fn rows(state: &GuiState, query: &str) -> Vec<Row> {
-    everyone(state).into_iter().filter(|r| matches(r, query)).collect()
 }
 
 /// Whether the People list is up (egui's memory).
@@ -238,11 +223,16 @@ pub(crate) fn pasted_code(query: &str) -> Option<String> {
 }
 
 /// The list's parts and rows, or a line saying why there is nobody to show.
+/// The next hundred of the server's members are asked for as the end comes near.
 fn draw_rows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, query: &str) {
+    use crate::engine::member_rows;
+    member_rows::shows(state, query);
     let shown = rows(state, query);
     if shown.is_empty() {
         let connected = state.chat.ws_client.as_ref().is_some_and(|c| c.is_connected());
-        let words = if !everyone(state).is_empty() {
+        let words = if member_rows::waiting(state, query) {
+            t("common.loading").to_string()
+        } else if member_rows::counts(state).0 > 1 || !rows(state, "").is_empty() {
             tf("chat.people.no_match", &[("query", &query.trim())])
         } else if !connected {
             t("chat.people.not_connected").to_string()
@@ -258,7 +248,7 @@ fn draw_rows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, query: &str
     }
     let here = here_of(state);
     let server = crate::gui::pages::server_strip::short_label(state);
-    let mut open: Option<(String, String)> = None;
+    let mut open: Option<Row> = None;
     for section in [Section::Here, Section::Friends, Section::Others] {
         let part: Vec<&Row> = shown.iter().filter(|r| r.section == section).collect();
         if part.is_empty() {
@@ -271,7 +261,14 @@ fn draw_rows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, query: &str
             (Section::Friends, _) => t("chat.people.friends").to_string(),
             (Section::Others, _) => tf("chat.people.others", &[("server", &server)]),
         };
-        let heading = tf("chat.people.section", &[("name", &label), ("count", &part.len().to_string())]);
+        // While the server has more of its list than is here, a part that may go on says "100+".
+        let goes_on = match (section, &here) {
+            (Section::Here, Here::OnlineNow) => !shown.iter().any(|r| r.section == Section::Others && !is_online(&r.status)),
+            (Section::Others, _) => true,
+            _ => false,
+        };
+        let count = format!("{}{}", part.len(), if goes_on && member_rows::more(state) { "+" } else { "" });
+        let heading = tf("chat.people.section", &[("name", &label), ("count", &count)]);
         ui.add_space(theme.spacing_sm);
         ui.horizontal(|ui| {
             ui.add_space(theme.spacing_md);
@@ -280,12 +277,14 @@ fn draw_rows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, query: &str
         ui.add_space(theme.spacing_xs);
         for row in part {
             if draw_row(ui, theme, state, row) {
-                open = Some((row.key.clone(), row.name.clone()));
+                open = Some(row.clone());
             }
         }
     }
-    if let Some((key, name)) = open {
-        super::modals::open_profile(state, &key, &name);
+    super::end_of_list(ui, state);
+    if let Some(row) = open {
+        let row = member_rows::Row { id: row.id, key: row.key, name: row.name, ..Default::default() };
+        member_rows::open(state, &row, member_rows::For::Card);
     }
 }
 
@@ -309,7 +308,7 @@ fn standing_words(state: &GuiState, key: &str) -> Option<&'static str> {
 fn draw_row(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, row: &Row) -> bool {
     let h = theme.touch_target;
     let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), h), Sense::hover());
-    let resp = ui.interact(rect, Id::unique(("chat_people_row", row.key.as_str())), Sense::click()).hint("chat.people.row_hint");
+    let resp = ui.interact(rect, Id::unique(("chat_people_row", row.id.as_str())), Sense::click()).hint("chat.people.row_hint");
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, row.name.clone()));
     if !ui.is_rect_visible(rect) {
         return resp.clicked();

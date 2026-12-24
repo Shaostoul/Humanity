@@ -209,6 +209,7 @@ impl GuiState {
             channels: take(&mut self.chat.chat_channels),
             active_channel: std::mem::replace(&mut self.chat.chat_active_channel, humanity_protocol::chat_access::MAIN_CHANNEL.to_string()),
             users: take(&mut self.chat.chat_users),
+            members: take(&mut self.chat.members),
             dms: take(&mut self.chat.chat_dms),
             pins: take(&mut self.chat.chat_pins),
             friends: take(&mut self.chat.chat_friends),
@@ -261,6 +262,7 @@ impl GuiState {
             conn.active_channel
         };
         self.chat.chat_users = conn.users;
+        self.chat.members = conn.members;
         self.chat.chat_dms = conn.dms;
         self.chat.chat_pins = conn.pins;
         self.chat.chat_friends = conn.friends;
@@ -413,6 +415,7 @@ impl GuiState {
         self.chat.ws_status = i18n::t("chat.disconnected").to_string();
         self.chat.ws_manually_disconnected = true;
         self.chat.chat_users.clear();
+        self.chat.members = Default::default();
         self.chat.upload_token = None; // ended with the socket on the server (BUG-446)
         // The self-dropped-socket path that clears this (engine/frame_ws_poll.rs) never runs once
         // `ws_client` is None, so an unanswered request would otherwise stay marked as made.
@@ -735,7 +738,7 @@ impl GuiState {
     /// socket; this person's own profile (BUG-196); the passes the sweep held back and the
     /// organisations' changes, at the server's pace; with `folders`, the synced folders (the game's
     /// alone until they get a duty of their own); my own Calendar events to my other devices; messages
-    /// written offline; device-to-device files; and the key cards wanted.
+    /// written offline; device-to-device files; the key cards wanted; and who is here (engine/member_rows.rs).
     pub fn keep_connections(&mut self, now: std::time::Instant, folders: bool) {
         self.ask_server_settings_once();
         crate::gui::pages::own_profile::pump(self);
@@ -748,13 +751,14 @@ impl GuiState {
         crate::gui::pages::chat::outbox::pump(self, now, false);
         crate::engine::file_transfer::pump(self);
         crate::engine::key_cards::pump(self);
+        crate::engine::member_rows::pump(self, now);
     }
 
     /// The soonest time the connections have work that only time brings, for a program that sleeps
     /// between events (the base service, piece 1d; the game looks every frame): the active server's
     /// reconnect countdown and each background link's, mail to myself due on any of them (BUG-259's
-    /// delay), the server's pace refilling while something waits for it, and the room line's gap
-    /// (chat/outbox.rs `next_due`). A server's frame, a finished history read and a solved sign-in
+    /// delay), the server's pace refilling while something waits for it, the room line's gap
+    /// (chat/outbox.rs `next_due`), and a notice that waits for a name (engine/member_rows.rs). A server's frame, a finished history read and a solved sign-in
     /// puzzle wake the program themselves (net/ws_client.rs `wake`). None when nothing waits.
     pub fn next_connection_due(&mut self, now: std::time::Instant) -> Option<std::time::Instant> {
         let after = |secs: f32| now + std::time::Duration::from_secs_f32(secs.clamp(0.0, 3600.0));
@@ -787,6 +791,7 @@ impl GuiState {
             take(self.chat.pass_pacer.next_put_at(now));
         }
         take(crate::gui::pages::chat::outbox::next_due(self));
+        take(crate::engine::member_rows::next_due(self));
         soonest
     }
 
@@ -867,6 +872,7 @@ impl GuiState {
         // socket's first frame, before sign-in: BUG-446).
         self.chat.upload_token = None;
         self.chat.chat_users.clear();
+        self.chat.members = Default::default();
         self.chat.chat_banned_requested = false;
         self.chat.chat_muted_requested = false;
         // Same for the Game Admin game-ban list (v0.474), and the Backups panel (v0.938).

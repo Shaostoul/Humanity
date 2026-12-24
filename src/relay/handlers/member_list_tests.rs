@@ -15,7 +15,7 @@ fn fresh_state(tag: &str) -> Arc<RelayState> {
 
 /// The id a row goes by.
 fn id(key: &str) -> String {
-    hex::encode(key_id(key))
+    humanity_protocol::did::code_of(&key_id(key))
 }
 
 fn ask(raw: serde_json::Value) -> Ask {
@@ -139,6 +139,11 @@ async fn a_change_goes_only_to_whoever_is_looking() {
     leaves(&st, "k_cy", "Cy").await;
     a_second_and_more().await;
     assert_eq!(part(&friend, &told(&mut rx)[0]), Some((vec![row("Cy", false)], vec![])), "`more` keeps whom one watched");
+
+    // Who the owner is, everybody is told.
+    st.db.claim_owner("k_ann", 0).unwrap();
+    tell_of(&st, &["Ann"]).await;
+    assert_eq!(part(&quiet, &told(&mut rx)[0]), Some((vec![row("Ann", false)], vec![])), "the owner: everybody");
 }
 
 /// A SECOND DEVICE IS THE SAME PERSON (BUG-454): the list has them once, and an app that knows only the
@@ -181,6 +186,7 @@ async fn the_list_comes_a_page_at_a_time() {
     assert_eq!((names(&found).len(), &found["search"]), (10, &json!("WALKER-22")), "the search comes back with its answer");
     assert_eq!(names(&answer(&mut view, &st, json!({ "type": "members_list", "search": "zoë" })).await), ["Zoë"]);
     assert_eq!(names(&answer(&mut view, &st, json!({ "type": "members_list", "search": "0000000F" })).await), ["Walker-015"], "by how their key begins");
+    assert_eq!(names(&answer(&mut view, &st, json!({ "type": "members_list", "search": format!("did:hum:{}", id("k_zoe")) })).await), ["Zoë"], "by their DID");
 }
 
 /// WHO GOES BY A NAME: a mention finds its person whether or not they are in the page an app has, a name

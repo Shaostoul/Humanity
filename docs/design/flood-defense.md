@@ -950,8 +950,8 @@ hour, that is:
 
 At 500 sign-ins an hour that is 25 GB an hour before, of the 3,000 GB a month, and 70 MB after.
 
-**A person's short id** is the first 16 bytes of their key's BLAKE3 hash, 32 letters (`flood.rs` `key_id`, which the
-relay counts people by already). Whoever has the whole key can work it out, and whoever is given a whole key for an
+**A person's short id** is what stands after `did:hum:` in their DID, about 22 letters: 16 bytes of their key's hash
+(`flood.rs` `key_id`, which the relay counts people by already, and the code in their add link). Whoever has the whole key can work it out, and whoever is given a whole key for an
 id can check that it is the right one, so the id is never something to take the server's word for.
 
 **What is said.**
@@ -987,3 +987,54 @@ search looks through everybody, on the server. A mention finds people who are no
 
 **How it is checked.** `just load-test` prints what an arrival costs, by message; a relay test holds 10,000
 accounts and 500 sockets and says the KB of one sign-in; the rest as in section 12.
+
+## 20. One queue for everybody, and a phone with a slow line (planned 2026-12-24)
+
+Everything the relay sends goes into one queue of 256 messages (`broadcast_capacity` in
+`data/server-config.json`), and every connection reads all of it and picks out its own. A connection that
+is more than 256 messages behind skips to the newest and is told so (`resync`).
+
+**How fast that queue fills.** Read from the code, with 15 moves a second from everyone who walks; the crew's
+share is from the load test. The run in section 16 with 200 and with 400 people skipped nothing, but every
+reader in it was a fast one, on the same machine.
+
+| Messages a second in the queue | main, before | With sections 14 and 16 |
+|---|---|---|
+| Moves, 200 walking | 3,000 (each move one message) | 30 (each beat one message, with everybody's rows in it) |
+| Moves, 400 walking | 6,000 | 30 |
+| Crew | 5 | at most 2 |
+| The building check, 200 / 400 | 40 / 80, all in the same instant every 5 s | 0.2 |
+| Somebody comes into view of 200 others | 200 | 1 |
+| **Together, 200 / 400** | **about 3,050 / 6,100** | **about 33, whatever the crowd** |
+| **256 messages are** | **0.08 s / 0.04 s** | **about 8 s** |
+
+So a crowd no longer overruns it. What is left is one connection whose own line stops for longer than that:
+its frames wait in the system's buffers first (tens of KB, some seconds of a crowd), then in the queue for 8
+seconds, and then it skips.
+
+**What a phone on a slow line loses then.**
+
+- *Moves*: nothing worth having. A beat older than a second is dropped and never sent (`TOO_OLD`), so people
+  stand still and then go on from where they are, not through the last ten seconds.
+- *Private messages, the open room, the server's board, who is here*: the app reads them again when it is told it
+  skipped.
+- ***What came into view and went out of view meanwhile: this is lost and nothing repairs it.*** Somebody who walked up
+  during the gap is not drawn; somebody who left stands there until they come and go again. The same holds for a crew
+  member's walk, until the next one. Buildings are compared every 5 seconds and mend themselves.
+
+**In order.**
+
+1. *Measure it*: `scripts/load-test.js --slow N` gives N of the walkers a line that stops for 5, 10 and 20 seconds, as a
+   phone's does in a lift, and counts how often each skipped and how many people its picture then has wrong. The relay
+   counts the messages a second in its queue and how many connections skipped, and shows both to its owner
+   (Server Settings, System health), as this is the first figure to look at when a crowd says the server is slow.
+2. *After a skip, the person's whole view again*: the relay forgets what it told them and tells them of
+   everybody in view in one message that replaces what they had. This is needed with one queue or many, as
+   any queue has an end. It goes in after Colony's `game_view`, which puts all the plot lists of one move into one
+   message, in the same code.
+3. *A queue for each connection, holding only what is meant for that person*, if the measurement shows
+   skips at 400 or slow readers holding the rest up. One task then reads the shared queue, decides once for whom
+   a message is (the conditions that now stand in every connection's loop, some thirty of them), writes it out
+   as text once instead of once a reader, and puts it in those queues. Two things come with it: 400 connections are
+   no longer woken 33 times a second each for what is not theirs, and a full queue is that person's alone. It goes in
+   the place of "what the one busy task does at 400" and before invite day.
