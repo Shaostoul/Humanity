@@ -25606,7 +25606,7 @@ window.HOS_I18N_EN = {
       "replace_hint": "You already have a theme by this name. This puts the look you see now in its place.",
       "theirs": "A theme from someone else",
       "theirs_note": "A theme is colors, sizes and how things are drawn, and never a program. Every value is checked before it is used.",
-      "tile_hint": "Puts this look on everything at once. Undo goes back.",
+      "tile_hint": "Puts this look on everything at once. Undo goes back to the look you last saved, and drops every other change you made since then too.",
       "too_big": "That is too large to be a theme.",
       "unnamed": "The theme",
       "unreadable": "That file could not be read.",
@@ -26055,6 +26055,7 @@ window.HOS_I18N_EN = {
         "not_kept": "This browser would not keep it: its storage for this site is full or turned off.",
         "remove": "Remove",
         "remove_hint": "Takes this theme off your own. Hold it down for a second, so a slip cannot do it.",
+        "tile_hint": "Puts this look on everything at once. Undo goes back to the look when you opened this page, and drops every other change you made since then too.",
         "yours_note": "Keep the look you see now under a name, and switch between your own whenever you like. They are kept in this browser. A theme's file works in the desktop app too."
       },
       "typography": "Words",
