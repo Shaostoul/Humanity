@@ -89,6 +89,8 @@ struct OrderEdit {
     by_homes: bool,
     homes: u64,
     radius: f64,
+    /// Fewer pairs of rows than fit (`RingSize::RadiusAndRows`).
+    row_pairs: Option<u64>,
 }
 
 /// A stamp of every file the generator reads: their names, sizes and modification times.
@@ -546,14 +548,15 @@ pub fn draw_lineup_view(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
         if let Some((_, order)) = data.orders.iter().find(|(i, _)| *i == id) {
             let (by_homes, homes, radius) = match order.size {
                 RingSize::HomesPerRing(n) => (true, n, plans.iter().find(|p| p.order_id == id).map(|p| p.figures.radius_m).unwrap_or(1000.0)),
-                RingSize::Radius(r) => (false, plans.iter().find(|p| p.order_id == id).map(|p| p.figures.homes_per_ring).unwrap_or(1000), r),
+                RingSize::Radius(r) | RingSize::RadiusAndRows { radius_m: r, .. } => (false, plans.iter().find(|p| p.order_id == id).map(|p| p.figures.homes_per_ring).unwrap_or(1000), r),
             };
-            lineup.edit = Some(OrderEdit { id, order: order.clone(), by_homes, homes, radius });
+            lineup.edit = Some(OrderEdit { id, order: order.clone(), by_homes, homes, radius, row_pairs: order.size.row_pairs() });
             lineup.status = None;
         }
     }
     let materials: Vec<(String, String)> = data.rules.hull_materials.iter().map(|m| (m.id.clone(), m.name_key.clone())).collect();
-    order_panel(ui.ctx(), theme, lineup, &materials);
+    let fit = lineup.edit.as_ref().map_or(1, |e| ship_gen::sizing::row_pairs_that_fit(&data.rules, e.radius).max(1));
+    order_panel(ui.ctx(), theme, lineup, &materials, fit);
 }
 
 /// Where each ship goes on the canvas, in the mode's layout.
@@ -703,8 +706,9 @@ fn picked_words(plan: &ShipPlan, data: &GenData, part: usize, cell: Option<CellK
 
 // ─────────────────────────────── The order panel ───────────────────────────────
 
-/// The small form that changes an order and saves it into its file (ship-generator.md section 7).
-fn order_panel(ctx: &egui::Context, theme: &Theme, lineup: &mut LineupState, materials: &[(String, String)]) {
+/// The small form that changes an order and saves it into its file (ship-generator.md section 7). `fit`: how many pairs of rows of
+/// homes a ring as wide as the order's may have.
+fn order_panel(ctx: &egui::Context, theme: &Theme, lineup: &mut LineupState, materials: &[(String, String)], fit: u64) {
     let Some(edit) = lineup.edit.as_mut() else { return };
     let mut close = false;
     let mut save = false;
@@ -728,6 +732,13 @@ fn order_panel(ctx: &egui::Context, theme: &Theme, lineup: &mut LineupState, mat
             ui.horizontal(|ui| {
                 ui.label(t("ship_gen.lineup.radius"));
                 ui.add(egui::DragValue::new(&mut edit.radius).range(50.0..=100_000.0).speed(5.0)).hint("ship_gen.lineup.radius_hint");
+            });
+            ui.horizontal(|ui| {
+                ui.label(t("ship_gen.lineup.row_pairs"));
+                let mut pairs = edit.row_pairs.map_or(fit, |n| n.min(fit));
+                if ui.add(egui::DragValue::new(&mut pairs).range(1..=fit).speed(0.1)).hint("ship_gen.lineup.row_pairs_hint").changed() {
+                    edit.row_pairs = (pairs < fit).then_some(pairs);
+                }
             });
         }
         ui.horizontal(|ui| {
@@ -867,7 +878,7 @@ fn order_panel(ctx: &egui::Context, theme: &Theme, lineup: &mut LineupState, mat
         });
     });
     if save {
-        edit.order.size = if edit.by_homes { RingSize::HomesPerRing(edit.homes) } else { RingSize::Radius(edit.radius) };
+        edit.order.size = if edit.by_homes { RingSize::HomesPerRing(edit.homes) } else { edit.row_pairs.map_or(RingSize::Radius(edit.radius), |row_pairs| RingSize::RadiusAndRows { radius_m: edit.radius, row_pairs }) };
         if let (RingShape::Band { .. }, Head::Locomotive { parking: Parking::InEndCaps, .. }) = (edit.order.shape, edit.order.head) {
             // Saved as asked; the plan shows the refusal (a band has no end caps).
         }

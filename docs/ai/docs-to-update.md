@@ -27,6 +27,15 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-24, a park in every column, and eight town centres round a ring (ship-generator.md 11.3)
+
+What a person sees: the ring is 36 m wider across (2,322 m from its axis to the floor) and has 64 cross paths, so its trams, stops and
+town centres are evenly spaced, eight centres round. A ring holds 16,841 homes, the ship 33,682. Main Street has three parks on its
+far side. Every park and commons in a column that is open can be walked into, from Main Street or an avenue where it stands beside
+one and from its own street where it does not, and Find names it by its address: "Park, 3 Street 13". Updated in the commits: ship-generator.md, home-grid.md,
+the guides ship-and-home.md and how_big_a_ring_can_be.md, FEATURES.md. The mothership's master plan and ship-animals.md are the fleet
+design's own to update. Nothing known out of date.
+
 ### 2026-12-23, the ring's floor goes all the way round, and homes stand on both sides of a street (ship-generator.md 11.3)
 
 What a person sees: the streets and cross paths curve up and right round the ring, and can be walked. 112 homes can be lived in where

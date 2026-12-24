@@ -2054,7 +2054,7 @@ mod tests {
             let (p1, p2) = (plot("r0-32-0"), plot("r0-30-0"));
             let commons = ship.zones.iter().find(|z| z.id == "commons").expect("the ship has the Commons");
             let tube = ship.plot_door_tube(&p1, None).expect("r0-32-0 has a door corridor");
-            // The last home: the parks across Main Street (2026-12-20) come after the homes.
+            // The last home: the parks and commons (2026-12-20) come after the homes.
             let last = ship.plots.iter().rev().find(|p| humanity_ship::ring_plots::shared_cell_plot(&p.id).is_none()).expect("the ship has homes");
             let street = ship.zones.iter().find(|z| z.id == last.door.zone).expect("the last plot's street");
             Places {

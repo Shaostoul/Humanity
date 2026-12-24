@@ -232,7 +232,7 @@ impl ShipAttacks {
             clock_s: 1.0,
             steps: 0,
             judge: Judge::default(),
-            folk: People::default(),
+            folk: People { round_m: ship.round_m(), ..People::default() },
             rules: load_data_or_embedded(data_dir, people_blows::FILE, Rules::from_ron).unwrap_or_else(|e| {
                 tracing::error!("Attacks: the rules for people's blows on each other were not read, so the shipped ones hold: {e}");
                 Rules::default()

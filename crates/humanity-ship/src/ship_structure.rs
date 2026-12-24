@@ -369,6 +369,9 @@ pub struct Plot {
     /// Which neighbourhood it belongs to (none are defined yet; empty).
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub neighbourhood: String,
+    /// Whether what stands here is turned half round (half_turn.rs), so that its front is on its street or its avenue.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub turned: bool,
 }
 
 impl Plot {
@@ -584,7 +587,41 @@ impl HomeDesign {
 
     /// The ids of every shipped design of `kind`, its default first.
     pub fn built_in_of(kind: &str) -> impl Iterator<Item = &'static str> + '_ {
-        humanity_core::embedded_data::SHIPPED_HOMES.iter().map(|(id, _)| *id).filter(move |id| Self::built_in_ref(id).is_some_and(|d| d.kind == kind))
+        let files = humanity_core::embedded_data::SHIPPED_HOMES;
+        let made = Self::parsed().keys().copied().filter(move |id| files.iter().all(|(f, _)| f != id));
+        files.iter().map(|(id, _)| *id).chain(made).filter(move |id| Self::built_in_ref(id).is_some_and(|d| d.kind == kind))
+    }
+
+    /// The kind, and the id, of the design `kind` open on its street (`by_its_street`).
+    pub fn street_kind(kind: &str) -> String {
+        format!("{kind}_street")
+    }
+
+    /// What the grid shares, for a cell with no avenue beside it (`ring_plots::shared_cell_faces`): this design with its open
+    /// front shut by the low wall its street's side had, and that side open, its way in across the middle of it. None for
+    /// a design whose way in is not at its front (its z = depth wall): a home's is on its street already.
+    pub fn by_its_street(&self) -> Option<HomeDesign> {
+        let depth = self.body.depth;
+        if (self.door.1 - depth).abs() > 1e-3 {
+            return None;
+        }
+        let mut d = self.clone();
+        d.kind = Self::street_kind(&self.kind);
+        d.door = (0.0, depth / 2.0);
+        let edges = &self.body.open_shell;
+        let front = edges.iter().find(|s| s.a.1 == depth && s.b.1 == depth)?;
+        let side = edges.iter().find(|s| s.a.0 == 0.0 && s.b.0 == 0.0)?;
+        for s in &mut d.body.open_shell {
+            let as_was = if s.a.1 == depth && s.b.1 == depth {
+                side
+            } else if s.a.0 == 0.0 && s.b.0 == 0.0 {
+                front
+            } else {
+                continue;
+            };
+            *s = crate::home_structure::OpenSpan { a: s.a, b: s.b, ..as_was.clone() };
+        }
+        Some(d)
     }
 
     /// `built_in` without the copy: every shipped design is parsed ONCE per process, the first
@@ -604,10 +641,14 @@ impl HomeDesign {
     fn parsed() -> &'static std::collections::HashMap<&'static str, HomeDesign> {
         static PARSED: std::sync::OnceLock<std::collections::HashMap<&'static str, HomeDesign>> = std::sync::OnceLock::new();
         PARSED.get_or_init(|| {
-            humanity_core::embedded_data::SHIPPED_HOMES
+            let mut all: std::collections::HashMap<&'static str, HomeDesign> = humanity_core::embedded_data::SHIPPED_HOMES
                 .iter()
                 .filter_map(|(k, text)| ron::from_str::<HomeDesign>(text).ok().filter(|d| Self::names_kind(k, &d.kind)).map(|d| (*k, d)))
-                .collect()
+                .collect();
+            // And what the grid shares, open on its street. A handful of names, kept as long as the process.
+            let made: Vec<HomeDesign> = all.values().filter_map(HomeDesign::by_its_street).collect();
+            all.extend(made.into_iter().map(|d| (&*d.kind.clone().leak(), d)));
+            all
         })
     }
 
@@ -820,10 +861,10 @@ pub struct ShipStructure {
     /// data/ship/home_pod.ron's. `assemble` builds the one under your own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pod: Option<crate::ring_plots::HomePod>,
-    /// How many homes stand as themselves (data/ship/homes.ron, `standing_plots`); None, for a ship made
-    /// by hand: every one. A matter of drawing, so never saved and never in the hash.
+    /// How many homes, and how many parks and commons, stand as themselves (data/ship/homes.ron, `standing_plots`); None, for
+    /// a ship made by hand: every one. A matter of drawing, so never saved and never in the hash.
     #[serde(skip)]
-    pub stand: Option<usize>,
+    pub stand: Option<crate::home_cells::Stand>,
     /// The spot on the floor those are the nearest to, ship metres (x, z): where you are, which the game says as
     /// you walk (engine/surroundings.rs). None until it does (`stands_round`). Drawing too.
     #[serde(skip)]
@@ -921,6 +962,8 @@ pub struct PlotArrival {
     pub kind: String,
     pub origin: (f32, f32, f32),
     pub size: (f32, f32, f32),
+    /// `Plot::turned`.
+    pub turned: bool,
 }
 
 /// What a relay needs to hand out plots (increment 1b of docs/design/ship-homes-and-logistics.md):
@@ -992,7 +1035,7 @@ impl ShipPlots {
         let plots = ship
             .plots
             .iter()
-            .map(|p| PlotArrival { id: p.id.clone(), kind: p.kind.clone(), origin: p.origin, size: p.size })
+            .map(|p| PlotArrival { id: p.id.clone(), kind: p.kind.clone(), origin: p.origin, size: p.size, turned: p.turned })
             .collect();
         let door_zones = ship.plots.iter().map(|p| (p.id.clone(), p.door.zone.clone())).collect();
         let by_id = ship.plots.iter().enumerate().map(|(i, p)| (p.id.clone(), i)).collect();
@@ -1009,7 +1052,7 @@ impl PlotArrival {
     /// Ship metres of the point `p` of the home here, its metres as its file has them
     /// (`Plot::home_to_ship`).
     pub fn home_to_ship(&self, p: Vec3) -> Vec3 {
-        Vec3::from(self.origin) + crate::half_turn::on_plot(&self.id, self.size, p)
+        Vec3::from(self.origin) + crate::half_turn::on_plot(self.turned, self.size, p)
     }
 
     /// Where the holder arrives, at eye height. `local` is their own home's door as their game
@@ -2304,10 +2347,9 @@ impl ShipStructure {
         x * x + z * z
     }
 
-    /// The neighbours' plots that stand as themselves (`stand`, home_cells.rs), in the ship's order: every
-    /// park and commons, every open plot (`open`), and of the homes the few nearest to where you are
-    /// (`stands_round`). Every other home of the ring is a copy (plot_copies.rs). All of them on a ship that says no
-    /// number.
+    /// The neighbours' plots that stand as themselves (`stand`, home_cells.rs), in the ship's order: every open plot (`open`),
+    /// and the few homes and the few parks and commons nearest to where you are (`stands_round`). Everything else on the ring
+    /// is a copy (plot_copies.rs). All of them on a ship that says no number.
     pub fn standing_neighbours(&self) -> Vec<&Plot> {
         self.standing_from(self.stands_round())
     }
@@ -2317,15 +2359,17 @@ impl ShipStructure {
         let all: Vec<&Plot> = self.neighbour_plots().collect();
         let Some(few) = self.stand else { return all };
         let shared: Vec<bool> = all.iter().map(|p| crate::ring_plots::shared_cell_plot(&p.id).is_some()).collect();
-        let mut homes: Vec<(f32, usize)> = all.iter().enumerate().filter(|(i, _)| !shared[*i]).map(|(i, p)| (self.off_plot(p, at), i)).collect();
-        // The few nearest, whatever their order, two as near by the ship's.
-        if few < homes.len() {
-            homes.select_nth_unstable_by(few, |a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
-            homes.truncate(few);
+        let mut stands = vec![false; all.len()];
+        for (of, few) in [(false, few.homes), (true, few.shared)] {
+            let mut near: Vec<(f32, usize)> = all.iter().enumerate().filter(|(i, _)| shared[*i] == of).map(|(i, p)| (self.off_plot(p, at), i)).collect();
+            // The few nearest, whatever their order, two as near by the ship's.
+            if few < near.len() {
+                near.select_nth_unstable_by(few, |a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+                near.truncate(few);
+            }
+            near.iter().for_each(|&(_, i)| stands[i] = true);
         }
         // An open one stands however far, and one of the few does not stand for two.
-        let mut stands = shared;
-        homes.iter().for_each(|&(_, i)| stands[i] = true);
         all.into_iter().zip(stands).filter_map(|(p, stands)| (stands || self.open.plots.contains(&p.id)).then_some(p)).collect()
     }
 
@@ -3853,11 +3897,11 @@ mod tests {
     fn assembly_refuses_what_does_not_fit_and_splits_back_into_its_files() {
         let (ship, design) = shipped_files();
         assert!(ship.zone_index(HOME_ZONE_ID).is_none(), "the ship file holds no home");
-        // Every home's cell on both sides of Main Street (2026-12-23, home_cells.rs), and the shared
-        // cells across it: four parks and two commons.
+        // Every home's cell on both sides of Main Street (2026-12-23, home_cells.rs), and what the grid shares among
+        // them: three parks and two commons.
         let homes: Vec<&str> = ship.plots.iter().filter(|p| crate::ring_plots::shared_cell_plot(&p.id).is_none()).map(|p| p.id.as_str()).collect();
         assert!(homes.len() >= 112, "{} homes", homes.len());
-        assert_eq!(ship.plots.len() - homes.len(), 6, "four parks and two commons");
+        assert_eq!(ship.plots.len() - homes.len(), 5, "three parks and two commons");
         assert_eq!(ship.default_plot_id().as_deref(), Some("r0-32-0"));
         let refuse = |s: ShipStructure, d: HomeDesign, plot: &str, frag: &str| {
             let e = s.assemble(d, plot).expect_err(frag);
@@ -4071,7 +4115,7 @@ mod plot_handout_tests {
         assert!(plots.plots.len() >= 2, "two plots at least: {:?}", plots.plots);
         let door = ShipStructure::load_and_assemble_shipped(&data_dir(), None).unwrap().home_arrival_local();
         assert!(door.is_some(), "the shipped home design names its door");
-        // The homes: the plots a start offers (nobody is handed a park across Main Street).
+        // The homes: the plots a start offers (nobody is handed a park).
         let starts = crate::starts::Starts::load(&data_dir());
         for p in plots.plots.iter().filter(|p| starts.for_plot_kind(&p.kind).is_some()) {
             let ship = ShipStructure::load_and_assemble_shipped(&data_dir(), Some(&p.id)).expect("assembles");

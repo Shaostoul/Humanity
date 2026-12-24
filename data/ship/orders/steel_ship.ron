@@ -1,15 +1,18 @@
 // HumanityOS SHIP ORDER: the steel ship (master plan 1.14, decided 2026-12-19: "Let's start with just
 // the steel ship"). Two counter-turning rings of S690QL steel, each as wide as that steel can
-// reasonably make a ring (1.13: half the length a rope of it could hang, the hull at 2,306 m and the
-// floor at 2,286 m) and as long as the whole row pairs that spin steadily (2,670 m, 36 row pairs of
-// 1.12's 34 x 55 m plots). The rings are bare (1.11, question 31). The player's home stands on its
+// reasonably make a ring (1.13: about half the length a rope of it could hang) and 2,670 m long, 36 row
+// pairs of 1.12's 34 x 55 m plots. The rings are bare (1.11, question 31). The player's home stands on its
 // first ring (drums.ron's world_ship). Its front is open, with a mast on the axis, and one still disc ends it past its second
 // ring (master plan 1.18, decided 2026-12-20: "Also, let's only have one disc. That way one side of
 // the ship is always open with a place to see stars or the planet."). The fields are explained in
 // sector_car.ron.
 (
     name_key: "ship_gen.orders.steel_ship",
-    size: Radius(2286.0),
+    // Wide enough for 64 blocks of homes with a cross path of 8 m after each, so that its eight town
+    // centres stand evenly round (the operator, 2026-12-23: "Let's do 8. That way the drum divides
+    // evenly easily."). 63 blocks and 2,286 m until then. One more row pair would fit; it keeps the
+    // 36 every other sum was made for.
+    size: RadiusAndRows(radius_m: 2322.4, row_pairs: 36),
     rings_per_car: 2,
     cars: 1,
     // Master plan 3.21.3's ribbed glass roof, gutters 30 m above the grass, each vault rising 36 m

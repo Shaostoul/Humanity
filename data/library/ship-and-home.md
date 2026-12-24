@@ -561,7 +561,7 @@ on the Maps page's **Compare ships** view. Its sections:
   long each hangar under the homes is along the ship, 55 m: one under each pair of facing homes,
   0 for one open hall).
 - `trams`: the tram lines along the big rings, under the floor. `from_radius_m` (1,000 m): rings this
-  wide and wider have them. `every_cross_paths` (3): a line under every third cross path, Main
+  wide and wider have them. `every_cross_paths` (4): a line under every fourth cross path, Main
   Street's first; 0 for no tram. `stop_every_pairs` (4): each line stops under the middle of the ring
   and every fourth pair of rows outward. `width_m` (5.9 m): a line's two tracks. A public stair
   stands over each stop: the kind in `shared_cells` that says `at_tram_stops: true`.
@@ -657,7 +657,7 @@ dark lines in the glass no longer sit under the ribs.
   are 97 m).
   Most people leave `patches` alone.
 - `far_plots`: every home past the nearest dozen, which are drawn as themselves (the dozen change as you walk; how many
-  is `stand` in `data/ship/homes.ron`). A ring has 18,144
+  is `stand` in `data/ship/homes.ron`). A ring has 18,432
   plots; the ground under every other one shows its home and garden as a picture taken from straight
   above, so looking up at the ring's far side you see a town, and the ones near enough to you stand
   on that picture. A greenhouse's bars are drawn one by one to `bars_m` (120) metres from you, and past

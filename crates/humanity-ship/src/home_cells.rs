@@ -100,7 +100,12 @@ impl std::fmt::Display for PlotKey {
 /// home there). An id that is no cell's is given back as it is.
 #[cfg(feature = "native")]
 pub fn address_words(plot: &str) -> String {
-    let Some(key) = PlotKey::of(plot) else { return plot.to_string() };
+    PlotKey::of(plot).map_or_else(|| plot.to_string(), address_of)
+}
+
+/// The address of a cell, a home's or not.
+#[cfg(feature = "native")]
+pub fn address_of(key: PlotKey) -> String {
     let street = humanity_core::i18n::tf("ship_zones.street_n", &[("n", &key.street())]);
     humanity_core::i18n::tf("maps.find.address", &[("n", &key.house()), ("street", &street)])
 }
@@ -113,8 +118,16 @@ pub struct Homes {
     /// the first before it. The file says how many (`outward`).
     #[serde(deserialize_with = "columns_outward")]
     pub columns: Vec<i64>,
-    /// How many homes stand as themselves, their rooms, doors and gardens and all: the nearest to where you are.
-    pub stand: usize,
+    pub stand: Stand,
+}
+
+/// How many of the ring's plots stand as themselves, their rooms, doors and gardens and all: the nearest to where you are.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Stand {
+    pub homes: usize,
+    /// Parks and commons.
+    pub shared: usize,
 }
 
 /// The nearest `n` columns to Main Street, one past it, one before it, and so on out.
@@ -158,16 +171,16 @@ mod tests {
         let mut addresses = std::collections::HashSet::new();
         for ring in 0..2 {
             for row in 0..72 {
-                for col in 0..252 {
-                    let key = PlotKey::at(ring, row, col, 252);
-                    assert_eq!(key.column(252), Some(col), "{key} from its column");
+                for col in 0..256 {
+                    let key = PlotKey::at(ring, row, col, 256);
+                    assert_eq!(key.column(256), Some(col), "{key} from its column");
                     assert_eq!(PlotKey::of(&key.to_string()), Some(key));
                     assert_eq!(PlotKey::at_address(ring, key.street(), key.house()), Some(key), "{key} from its address");
                     assert!(addresses.insert((ring, key.street(), key.house())), "{key} has an address of its own");
                 }
             }
         }
-        assert_eq!(addresses.len(), 2 * 18_144);
+        assert_eq!(addresses.len(), 2 * 18_432);
         let first = PlotKey { ring: 0, row: 32, out: 0 };
         assert_eq!((first.to_string().as_str(), first.house(), first.street()), ("r0-32-0", 1, 17));
         assert_eq!((PlotKey { out: 1, ..first }.house(), PlotKey { row: 31, ..first }.house()), (3, 2));
@@ -189,7 +202,7 @@ mod tests {
             assert_eq!(PlotKey { ring: 0, row: 32, out: around }.column(around), None);
         }
         // The names go out from Main Street in the order the columns open in, and lead back to the file's own count.
-        let homes = Homes { columns: outward(12), stand: 0 };
+        let homes = Homes { columns: outward(12), stand: Stand::default() };
         let open: Vec<PlotKey> = homes.columns_of(252).expect("the columns").into_iter().map(|c| PlotKey::at(0, 32, c, 252)).collect();
         assert_eq!(open.iter().map(|k| k.out).collect::<Vec<_>>(), (0..12).collect::<Vec<u64>>());
         assert_eq!(open.iter().map(PlotKey::from_main_street).collect::<Vec<_>>(), homes.columns);
@@ -207,7 +220,7 @@ mod tests {
     /// One plot, one name: another spelling of it, a park's plot and the old ids name no cell.
     #[test]
     fn only_a_cell_s_own_name_names_it() {
-        for id in ["p1", "park-r23", "r0-32", "r0-32-0-1", "r0-032-0", "r+0-32-0", "R0-32-0", "r0-32--1", " r0-32-0", "r0-32-0 ", "", "r"] {
+        for id in ["p1", "park-r0-24-1", "r0-32", "r0-32-0-1", "r0-032-0", "r+0-32-0", "R0-32-0", "r0-32--1", " r0-32-0", "r0-32-0 ", "", "r"] {
             assert_eq!(PlotKey::of(id), None, "{id:?}");
         }
         assert_eq!((PlotKey::at_address(0, 0, 1), PlotKey::at_address(0, 1, 0)), (None, None), "no street 0 and no house 0");
@@ -215,17 +228,17 @@ mod tests {
 
     #[test]
     fn the_columns_count_both_ways_from_main_street() {
-        let homes = |columns: &[i64]| Homes { columns: columns.to_vec(), stand: 0 };
-        assert_eq!(homes(&[0, -1, 251]).columns_of(252), Ok(vec![0, 251]), "the last column is the one before Main Street");
-        assert_eq!(homes(&[-252]).columns_of(252), Ok(vec![0]));
-        assert!(homes(&[252]).columns_of(252).is_err() && homes(&[-253]).columns_of(252).is_err());
+        let homes = |columns: &[i64]| Homes { columns: columns.to_vec(), stand: Stand::default() };
+        assert_eq!(homes(&[0, -1, 255]).columns_of(256), Ok(vec![0, 255]), "the last column is the one before Main Street");
+        assert_eq!(homes(&[-256]).columns_of(256), Ok(vec![0]));
+        assert!(homes(&[256]).columns_of(256).is_err() && homes(&[-257]).columns_of(256).is_err());
         let data = Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        let file = Homes::load(&data).expect("homes.ron").columns_of(252).expect("columns of the ring");
-        assert_eq!(file[..2], [0, 251], "the two beside Main Street, whatever else is open");
-        // The file says how many: outward from Main Street, and 252 is every column of the ring once.
+        let file = Homes::load(&data).expect("homes.ron").columns_of(256).expect("columns of the ring");
+        assert_eq!(file[..2], [0, 255], "the two beside Main Street, whatever else is open");
+        // The file says how many: outward from Main Street, and 256 is every column of the ring once.
         assert_eq!(outward(5), [0, -1, 1, -2, 2]);
-        let mut all = homes(&outward(252)).columns_of(252).expect("the whole ring");
+        let mut all = homes(&outward(256)).columns_of(256).expect("the whole ring");
         all.sort_unstable();
-        assert_eq!(all, (0..252).collect::<Vec<u64>>());
+        assert_eq!(all, (0..256).collect::<Vec<u64>>());
     }
 }

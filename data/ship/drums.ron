@@ -69,7 +69,7 @@
         // Fewer means more patches each holding fewer members.
         member_side_per_width: 256.0,
     ),
-    // THE FAR HOMES (ship-generator.md rungs 3b and 3c): a ring holds 18,144 plots and draws about a
+    // THE FAR HOMES (ship-generator.md rungs 3b and 3c): a ring holds 18,432 plots and draws about a
     // dozen as themselves. Every other one stands a copy of its home while it is near enough to you,
     // and the floor under it shows its home and garden from straight above.
     //   px        each picture is this many texels a side, a power of two: 512 is 7 cm along and 11 cm

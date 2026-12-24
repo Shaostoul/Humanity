@@ -54,12 +54,24 @@ pub const SPACE_PROGRAM_FILE: &str = "ship/space_program.toml";
 
 // ─────────────────────────────── The order ───────────────────────────────
 
-/// How big a ring is: a radius, or the homes it must hold (the smallest radius, in the rules'
-/// steps, whose grid holds them).
+/// How big a ring is: a radius, a radius and how many pairs of rows of homes stand along it, or the homes it must hold (the
+/// smallest radius, in the rules' steps, whose grid holds them). A ring told no row pairs has as many as spin steadily, and none
+/// has more (`sizing::ring_length`).
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub enum RingSize {
     Radius(f64),
+    RadiusAndRows { radius_m: f64, row_pairs: u64 },
     HomesPerRing(u64),
+}
+
+impl RingSize {
+    /// The most row pairs the order wants on a ring; None for as many as fit.
+    pub fn row_pairs(self) -> Option<u64> {
+        match self {
+            RingSize::RadiusAndRows { row_pairs, .. } => Some(row_pairs),
+            _ => None,
+        }
+    }
 }
 
 /// The roof of a band: vaults side by side, running the way `runs` says, their gutters `spring_m`
@@ -1053,7 +1065,7 @@ impl ShipPlan {
 pub fn generate(order_id: &str, order: &Order, rules: &GenRules, bow: &BowProgram) -> ShipPlan {
     let mut refusals = Vec::new();
     let radius = match order.size {
-        RingSize::Radius(r) => r,
+        RingSize::Radius(r) | RingSize::RadiusAndRows { radius_m: r, .. } => r,
         RingSize::HomesPerRing(n) => match sizing::radius_for_homes(rules, n) {
             Some(r) => r,
             None => {
