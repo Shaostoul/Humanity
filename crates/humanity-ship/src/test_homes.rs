@@ -20,7 +20,7 @@ pub const TWO_STOREY_HOUSEHOLDS: [&str; 2] = ["home.ron", "home_solo.ron"];
 /// The two-storey homestead's text, compiled into the test program.
 pub const TWO_STOREY_HOMESTEAD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/tests/fixtures/homes/two_storey_homestead.ron"));
 
-/// Its world's text: plot p1 at the origin and the Commons its front door opens into.
+/// Its world's text: plot r0-32-0 at the origin and the Commons its front door opens into.
 pub const TWO_STOREY_SHIP_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/tests/fixtures/homes/two_storey_ship.ron"));
 
 /// The two-storey homestead, parsed.
@@ -28,12 +28,12 @@ pub fn two_storey_homestead() -> HomeDesign {
     ron::from_str(TWO_STOREY_HOMESTEAD_RON).expect("tests/fixtures/homes/two_storey_homestead.ron parses")
 }
 
-/// Its world with nothing on p1 yet.
+/// Its world with nothing on r0-32-0 yet.
 pub fn two_storey_ship_unassembled() -> ShipStructure {
     ShipStructure::parse_ship_file(TWO_STOREY_SHIP_RON).expect("tests/fixtures/homes/two_storey_ship.ron parses").0
 }
 
-/// Its world with the two-storey homestead on p1, at the world's origin.
+/// Its world with the two-storey homestead on r0-32-0, at the world's origin.
 pub fn two_storey_ship() -> ShipStructure {
-    two_storey_ship_unassembled().assemble(two_storey_homestead(), "p1").expect("the two-storey homestead goes on its p1")
+    two_storey_ship_unassembled().assemble(two_storey_homestead(), "r0-32-0").expect("the two-storey homestead goes on its r0-32-0")
 }

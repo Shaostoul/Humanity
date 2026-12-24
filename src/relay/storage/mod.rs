@@ -804,7 +804,7 @@ impl Storage {
         )?;
 
         // The building pieces the server keeps in its shared world (ship homes increment 5,
-        // storage/world_pieces.rs): one row per piece, in a FRAME (`plot:p3`, `zone:commons`),
+        // storage/world_pieces.rs): one row per piece, in a FRAME (`plot:r0-28-0`, `zone:commons`),
         // its pose measured from the frame's corner, and its builder's `did:hum:`, which is
         // never sent anywhere. Its own batch, every column in the CREATE (no ALTER, so BUG-046
         // cannot apply). AUTOINCREMENT, so a piece's number is never given to another piece,

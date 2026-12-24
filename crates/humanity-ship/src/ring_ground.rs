@@ -72,7 +72,7 @@ pub struct RingGround {
     pub round_m: f64,
     /// Each picture the table names.
     pub pictures: Vec<Option<Seen>>,
-    /// The picture that stands for each plot drawn as itself.
+    /// The picture that stands for each park, drawn as itself.
     pub drawn: BTreeMap<(u64, u64), usize>,
     pub places: Vec<Place>,
     /// The floor's own colour, its streets', and what the whole floor sends up on average.

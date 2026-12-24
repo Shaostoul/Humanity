@@ -23,7 +23,9 @@ use glam::Vec3;
 use humanity_core::vertex::Vertex;
 use humanity_ship::drums::Drums;
 use humanity_ship::gardens::GardenPlan;
+use humanity_ship::home_fence::FenceShape;
 use humanity_ship::home_structure::{glass_roof_glazing, HomeStructure, ShellBake, ShellGroup, ShellPart, GLASS_ROOF_RGBA};
+use humanity_ship::home_cells::Homes;
 use humanity_ship::home_variety::{design_of, Finishing, PlotFinish, Recipe, RoofShape, FINISHES_FILE};
 use humanity_ship::plot_bake::{bake, srgb_to_linear, Ground, Lamp, Level, Paint, Sheet};
 use humanity_ship::plot_floor::{Deal, Picture, PlotFloor};
@@ -252,12 +254,13 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
     let order = &data.orders.iter().find(|(id, _)| *id == drums.world_ship).ok_or_else(|| format!("no order {}", drums.world_ship))?.1;
     let plan = ship_gen::generate(&drums.world_ship, order, &data.rules, &data.bow);
     let ship = ring_plots::world_ship(dir)?;
+    let homes = Homes::load(dir)?;
     let designs = ring_plots::cell_designs(&data.rules);
     let mut names: Vec<Picture> = Vec::new();
     let mut floors = Vec::new();
     for (i, ring) in plan.rings.iter().enumerate() {
-        // The homes stand on the first ring alone.
-        let drawn = if i == 0 { ring_plots::drawn_cells(&ship, &data.rules, ring.grid.cells_around) } else { BTreeSet::new() };
+        // The shared places and the parks stand on the first ring alone.
+        let drawn = if i == 0 { ring_plots::shared_cells(&ship, &data.rules, ring.grid.cells_around) } else { BTreeSet::new() };
         let deal = Deal {
             rules: &data.rules,
             ship: &plan.order_id,
@@ -279,21 +282,21 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
     let pictures: Vec<Vec<Level>> = names.iter().map(|p| picture(p, house(finishing.as_ref(), p), &Worn::of(finishing.as_ref(), p), ground, drums.far_plots.px, &looks, inputs)).collect();
     let bare = look_colour(&looks, GRASS);
     let seen: Vec<Option<Seen>> = pictures.iter().map(|p| Seen::of(p)).collect();
-    let frame = ring_plots::frame(&plan, &drums, &data.rules, &ring_plots::SharedPlaces::load(dir)?)?;
+    let frame = ring_plots::frame(&plan, &drums, &data.rules, &ring_plots::SharedPlaces::load(dir)?, &homes)?;
     let grounds = plan
         .rings
         .iter()
         .zip(&floors)
         .enumerate()
         .map(|(i, (ring, floor))| {
-            // The homes and the places stand on the first ring alone, as above.
+            // The places stand on the first ring alone, as above.
             let (drawn, places) = if i == 0 {
                 let kind = |row: u64, col: u64| match ring.grid.cell_kind(&data.rules, row, col) {
                     CellKind::Home => Some(ring_plots::PLOT_KIND.to_string()),
                     CellKind::Shared(k) => designs.get(k)?.as_ref().map(|d| d.kind.clone()),
                     CellKind::Grass(_) => None,
                 };
-                let drawn = ring_plots::drawn_cells(&ship, &data.rules, ring.grid.cells_around);
+                let drawn = ring_plots::shared_cells(&ship, &data.rules, ring.grid.cells_around);
                 (ring_ground::stand_ins(&drawn, &names, &kind), places(&ship, finishing.as_ref(), frame, ring.x0, bare))
             } else {
                 Default::default()
@@ -317,17 +320,17 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
 
 /// The places that stand as themselves (streets, halls, the square) as the light in the shade sees them
 /// from above: `frame` is where the ring's frame stands in the world, `x0` its fore end in it. The home
-/// pods hang under the deck.
+/// pods and the trams' halls and platforms lie under the deck.
 fn places(ship: &ShipStructure, finishing: Option<&Finishing>, frame: glam::DVec3, x0: f64, bare: ([f32; 3], f32)) -> Vec<Place> {
     let of = |z: &ShipZone| {
         let ground = Ground { along_m: z.body.width, around_m: z.body.depth };
         let (shell, worn) = (z.body.bake_shell(&[], true), Worn::of_body(finishing, &z.body));
-        let roof = worn.roof().map(|shape| z.body.bake_roof(shape)).unwrap_or_default();
-        let seen = Seen::of(&bake(&shell_sheets(&shell, &roof, &worn), &[], ground, bare, PLACE_PX))?;
+        let over = worn.over(&z.body);
+        let seen = Seen::of(&bake(&shell_sheets(&shell, &over, &worn), &[], ground, bare, PLACE_PX))?;
         let at = [f64::from(z.origin.2) - frame.z, f64::from(z.origin.0) - frame.x - x0];
         Some(Place { at, size: [f64::from(z.body.depth), f64::from(z.body.width)], seen })
     };
-    ship.zones.iter().filter(|z| !z.is_home_pod()).filter_map(of).collect()
+    ship.zones.iter().filter(|z| !z.is_home_pod() && !ship.is_tram_stop(&z.id)).filter_map(of).collect()
 }
 
 /// What a floor reflects over all, linear: each cell its picture's smallest copy (one texel, the square
@@ -416,13 +419,28 @@ impl<'a> Worn<'a> {
         let (f, finish) = self.0.as_ref()?;
         f.roof(finish)
     }
+
+    /// The hedge or wall on the plot's edges, if it is no boards.
+    pub(crate) fn fence(&self) -> Option<&'a FenceShape> {
+        let (f, finish) = self.0.as_ref()?;
+        f.fence(finish)
+    }
+
+    /// What stands on and round `body`'s shell in this finish: its roof, and its hedge or wall.
+    fn over(&self, body: &HomeStructure) -> Vec<ShellGroup> {
+        let roof = self.roof().map(|shape| body.bake_roof(shape));
+        let fence = self.fence().map(|shape| body.bake_fence(shape, &[], false));
+        roof.into_iter().chain(fence).flatten().collect()
+    }
 }
 
-/// A shell as it is seen from above: its walls, its floors and its `roof` in the finish it wears, and
-/// its glass over them.
-pub(crate) fn shell_sheets<'a>(shell: &'a ShellBake, roof: &'a [ShellGroup], worn: &Worn) -> Vec<Sheet<'a>> {
+/// A shell as it is seen from above: its walls, its floors and what is `over` it (`Worn::over`) in the
+/// finish it wears, and its glass over them.
+pub(crate) fn shell_sheets<'a>(shell: &'a ShellBake, over: &'a [ShellGroup], worn: &Worn) -> Vec<Sheet<'a>> {
+    // The boards on the plot's edges, but where a hedge or a wall stands instead.
+    let boards = worn.fence().is_none();
     let mut sheets: Vec<Sheet> = Vec::new();
-    for g in shell.opaque.iter().chain(roof) {
+    for g in shell.opaque.iter().filter(|g| boards || g.part != ShellPart::Fence).chain(over) {
         let (rgb, rough) = worn.colour(g.part).unwrap_or((g.colour, WALL_ROUGH));
         // Frames, a greenhouse's bars and girders among them, hang over a lamp's light as the glass
         // does: they are drawn with it, and stand between no lamp and its floor.
@@ -453,8 +471,8 @@ fn picture((kind, plan_id): &Picture, house: Option<(&str, &HomeDesign)>, worn: 
     let Some((design_id, design)) = house else { return bake(&[], &[], ground, floor, px) };
     let flat = |rgb: [f32; 3], rough: f32| Paint::Flat { rgb, rough };
     let shell = design.body.bake_shell(&[], true);
-    let roof = worn.roof().map(|shape| design.body.bake_roof(shape)).unwrap_or_default();
-    let mut sheets = shell_sheets(&shell, &roof, worn);
+    let over = worn.over(&design.body);
+    let mut sheets = shell_sheets(&shell, &over, worn);
 
     // The garden: its ground, a mesh a look; its beds; its plants, as many as the near garden's.
     let plans = GardenPlan::for_plot(dir, kind, design_id, plan_id.as_deref());

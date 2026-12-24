@@ -1017,7 +1017,8 @@ pub fn draw(
             // before BUG-236 the card's lines showed past the panel's edge.
             if !state.chat.chat_input_active {
                 let current_room_info = room_card_at(&state.world.room_bounds, state.build.ship_structure.as_ref(), &state.prefs.keybinds, cam_pos);
-                if let Some(room) = current_room_info.as_deref() {
+                // In a tram or on its platform, where it goes and when (engine/trams.rs).
+                if let Some(room) = state.world.tram_card.as_ref().or(current_room_info.as_deref()) {
                     let base = Pos2::new(screen.left() + ROOM_CARD_X, room_card_base(screen, feed_block));
                     paint_room_card(painter, theme, room, base);
                 }
@@ -2309,7 +2310,7 @@ mod room_card_tests {
     }
 
     /// THE HOME'S LIFT IS NAMED AT BOTH ITS STOPS, EACH STOP BY ITS ZONE (2026-12-18): on the
-    /// shipped ship with the home on p1, the lift stands in the home pod 18 m down and stops in the
+    /// shipped ship with the home on r0-32-0, the lift stands in the home pod 18 m down and stops in the
     /// house, so its own body's storey ends at the pod's 3 m ceiling; in the car at the house the
     /// card still names it, and its stops read by their zones, since both their rooms are "Lift".
     ///
@@ -2319,7 +2320,7 @@ mod room_card_tests {
     #[test]
     fn the_home_lift_is_named_at_both_its_stops() {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship on p1");
+        let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship on r0-32-0");
         let rooms: Vec<RoomBounds> = ship
             .generate_meshes()
             .room_info
@@ -2337,7 +2338,7 @@ mod room_card_tests {
                 fill: None,
             })
             .collect();
-        let lift = humanity_ship::lifts::lifts(&ship).into_iter().find(|l| l.key.0 == "pod-p1").expect("p1's pod lift");
+        let lift = humanity_ship::lifts::lifts(&ship).into_iter().find(|l| l.key.0 == "pod-r0-32-0").expect("r0-32-0's pod lift");
         let keys = humanity_core::input::bindings::Keybinds::default();
         let card = |up: f32| super::room_card_at(&rooms, Some(&ship), &keys, lift.base + Vec3::new(0.0, up, 0.0));
         let pod = card(1.7).expect("in the car at the pod");
@@ -2388,7 +2389,7 @@ mod cut_away_label_tests {
     use crate::gui::GuiState;
     use glam::Vec3;
 
-    /// The two-storey homestead's world, its home on p1 (test_homes.rs): the shipped ship until
+    /// The two-storey homestead's world, its home on r0-32-0 (test_homes.rs): the shipped ship until
     /// 2026-12-18, when the generated ship's one-storey home took its place; these rules need a
     /// home with an upstairs.
     fn shipped() -> humanity_ship::ship_structure::ShipStructure {

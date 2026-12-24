@@ -38,9 +38,10 @@ use serde::Serialize;
 
 use crate::crowd_nav::mesh::Footprint;
 use crate::door_points::door_points;
+use crate::home_cells::PlotKey;
 use crate::machines::MachineHome;
 use crate::ring_plots::{self, pod_plot};
-use crate::room_types::{zone_words, RoomBounds};
+use crate::room_types::{whole_room, zone_words, RoomBounds};
 use crate::ship_gen::Shape;
 use crate::ship_structure::{ShipStructure, HOME_POD_ZONE_ID, HOME_ZONE_ID};
 
@@ -245,9 +246,10 @@ pub fn zone_floor(r: &RoomBounds) -> bool {
     r.id.split_once(':').is_some_and(|(_, rest)| rest.starts_with("room_") || rest == "home")
 }
 
-/// The number in a plot's id ("p3" is 3), or 0.
-fn plot_number(id: &str) -> u64 {
-    id.trim_start_matches(|c: char| !c.is_ascii_digit()).parse().unwrap_or(0)
+/// The house number of a home's plot on its street (`PlotKey::house`); on a ship made by hand, the number in its
+/// plot's id ("p3" is 3), or 0.
+fn house_number(id: &str) -> u64 {
+    PlotKey::of(id).map_or_else(|| id.trim_start_matches(|c: char| !c.is_ascii_digit()).parse().unwrap_or(0), |k| k.house())
 }
 
 /// The words of the street a plot's door opens on.
@@ -255,9 +257,9 @@ fn door_street(ship: &ShipStructure, plot: &crate::ship_structure::Plot) -> Stri
     ship.zones.iter().find(|z| z.id == plot.door.zone).map(|z| zone_words(&z.id, &z.label)).unwrap_or_default()
 }
 
-/// A home's address: its number and the words of the street its door opens on ("Home 3, Street 16").
+/// A home's address: its number on the street its door opens on, and that street's words ("Home 1, Street 16").
 pub fn address(ship: &ShipStructure, plot: &crate::ship_structure::Plot) -> String {
-    humanity_core::i18n::tf("maps.find.home_n", &[("n", &plot_number(&plot.id)), ("street", &door_street(ship, plot))])
+    humanity_core::i18n::tf("maps.find.home_n", &[("n", &house_number(&plot.id)), ("street", &door_street(ship, plot))])
 }
 
 /// A park's or a commons' name, for a plot that stands on a shared cell across Main Street
@@ -326,8 +328,9 @@ pub fn finds(i: &FindInputs) -> Vec<Find> {
     };
     let words_of = |place: &str| place_words(ship, place);
 
-    // The shared places, the streets and Main Street, and your home pod.
-    for z in ship.zones.iter().filter(|z| z.id != HOME_ZONE_ID) {
+    // The shared places, the streets and Main Street, and your home pod. A street in two parts is one
+    // street, found where it meets Main Street.
+    for z in ship.zones.iter().filter(|z| z.id != HOME_ZONE_ID && whole_room(&z.id) == z.id) {
         let o = z.origin_vec();
         let centre = o + Vec3::new(z.body.width / 2.0, 0.0, z.body.depth / 2.0);
         let place = format!("zone:{}", z.id);
@@ -339,7 +342,10 @@ pub fn finds(i: &FindInputs) -> Vec<Find> {
             continue;
         }
         let kind = if ring_plots::street_number(&z.id).is_some() || z.id == ring_plots::SPINE_ID { FindKind::Street } else { FindKind::Place };
-        out.push(Find { id: place.clone(), kind, also: kind.word(), place: String::new(), name, at: centre, goal: Some((place, centre)), whole_place: true });
+        // A platform is what "tram" finds.
+        let stop = ship.trams.iter().any(|l| l.calls_at.iter().any(|s| crate::tram::platform_id(s) == z.id));
+        let also = if stop { format!("{} {}", kind.word(), t("maps.find.tram_stop")) } else { kind.word() };
+        out.push(Find { id: place.clone(), kind, also, place: String::new(), name, at: centre, goal: Some((place, centre)), whole_place: true });
     }
 
     // Every home by its address: its number and the street its door opens on. A walk to a

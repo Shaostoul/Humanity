@@ -44,7 +44,7 @@
 //! x 1,500 vertices is about 1.7 M vertices a design (estimate; the plot vertex budget,
 //! data/plants_visual.ron `plot_vertex_budget`, caps any one plot), and the far level a quarter of
 //! that. Draws: a garden's plants, its beds' boards, the soil in them and a trained row's wires, for
-//! the garden and each planted greenhouse of a plot, so twelve plots are at most some 200 draws
+//! the garden and each planted greenhouse of a plot, so the dozen plots that stand are at most some 200 draws
 //! (about 0.2 ms of CPU, renderer.md's 1 us a draw). The bake is the worker's, off the
 //! frame. Memory: two levels a design, tens of megabytes at most. Measured at the noon vantage in
 //! the rig: see docs/design/home-grid.md rung 9.
@@ -68,7 +68,7 @@ use std::rc::Rc;
 
 use glam::{Quat, Vec3};
 use humanity_core::vertex::Vertex;
-use humanity_ship::gardens::{GardenPlan, FADE_SHARE, FAR_M, FAR_SHARE, NEAR_M, PICTURE_M};
+use humanity_ship::gardens::{GardenPlan, COPY_PLANTS_M, FADE_SHARE, FAR_M, FAR_SHARE, NEAR_M, PICTURE_M};
 use humanity_ship::home_structure::{Zone, SLAB_DRAW_LIFT_M};
 use humanity_ship::home_variety::{looks_of_plots, GARDEN_CHOICE};
 use humanity_ship::neighbours::NeighbourView;
@@ -158,6 +158,12 @@ pub struct Bed {
 /// The plant pass key of plan `plan`'s garden at a level.
 pub fn key(plan: &str, far: bool) -> String {
     format!("{GROUP_PREFIX}{plan}:{}", if far { "far" } else { "near" })
+}
+
+/// Whether a plant pass key is a garden's far level, which also stands at the copied homes, turned over
+/// with them in the ring's odd rows (`plot_copies::place`, `Mesh::turned_over`).
+pub(crate) fn stands_turned(key: &str) -> bool {
+    key.starts_with(GROUP_PREFIX) && key.ends_with(":far")
 }
 
 /// Garden plan `plan`'s beds (each a catalog type whose medium is soil: `GrowMedium::soil`,
@@ -353,8 +359,9 @@ pub(crate) fn jobs(state: &EngineState) -> Vec<GroupJob> {
         return Vec::new();
     }
     let near = planted_gardens_now(state);
-    // A garden only far homes have is built at the far level alone: it is never drawn, and brings in
-    // the stage models its trees' pictures are taken of (`prepare_pictures`).
+    // A garden only far homes have is built at the far level alone: drawn at the homes near enough
+    // (`COPY_PLANTS_M`), and it brings in the stage models its trees' pictures are taken of
+    // (`prepare_pictures`).
     let gardens: BTreeSet<Garden> = near.iter().cloned().chain(far_gardens(state)).collect();
     if gardens.is_empty() {
         return Vec::new();
@@ -827,25 +834,28 @@ pub enum Level {
 /// to `NEAR_M`, the far mesh to `FAR_M`, and with `pictures` (the Far gardens setting on, the
 /// `impostors` pin not "0") the pictures to `PICTURE_M`; without them the far mesh is the last.
 pub fn levels_at(d: f32, pictures: bool) -> [Option<(Level, f32)>; 2] {
-    // How far into a level's closing band `d` stands: 0 before it, rising to 1 at the reach.
-    let into = |reach: f32| ((d - reach * (1.0 - FADE_SHARE)) / (reach * FADE_SHARE)).clamp(0.0, 1.0);
-    // A level whole, or in its closing band handing over to the next level out (or to nothing).
-    let level = |this: Level, next: Option<Level>, reach: f32| {
-        let t = into(reach);
-        match next {
-            _ if t <= 0.0 => [Some((this, 0.0)), None],
-            Some(next) => [Some((this, -t)), Some((next, t))],
-            None => [Some((this, -t)), None],
-        }
-    };
-    if d <= NEAR_M {
-        level(Level::Near, Some(Level::Far), NEAR_M)
-    } else if d <= FAR_M {
-        level(Level::Far, pictures.then_some(Level::Picture), FAR_M)
-    } else if pictures && d <= PICTURE_M {
-        level(Level::Picture, None, PICTURE_M)
-    } else {
-        [None, None]
+    let reaches = [(Level::Near, NEAR_M), (Level::Far, FAR_M), (Level::Picture, PICTURE_M)];
+    levels_in(d, if pictures { &reaches } else { &reaches[..2] })
+}
+
+/// Which levels of a copied home's garden are drawn with its plot `d` metres from the eye, as
+/// `levels_at`: the far level's meshes within `COPY_PLANTS_M`, then, with `pictures`, its trees'
+/// pictures, whose own end is the far homes' (`Reach::trees`).
+pub(crate) fn copy_levels_at(d: f32, pictures: bool) -> [Option<(Level, f32)>; 2] {
+    let reaches = [(Level::Far, COPY_PLANTS_M), (Level::Picture, f32::MAX)];
+    levels_in(d, if pictures { &reaches } else { &reaches[..1] })
+}
+
+/// The levels drawn `d` metres off, of `reaches`, each level with how far it reaches, nearest first.
+fn levels_in(d: f32, reaches: &[(Level, f32)]) -> [Option<(Level, f32)>; 2] {
+    let Some(n) = reaches.iter().position(|&(_, reach)| d <= reach) else { return [None, None] };
+    let (this, reach) = reaches[n];
+    // How far into the level's closing band `d` stands: 0 before it, rising to 1 at the reach.
+    let t = ((d - reach * (1.0 - FADE_SHARE)) / (reach * FADE_SHARE)).clamp(0.0, 1.0);
+    match reaches.get(n + 1) {
+        _ if t <= 0.0 => [Some((this, 0.0)), None],
+        Some(&(next, _)) => [Some((this, -t)), Some((next, t))],
+        None => [Some((this, -t)), None],
     }
 }
 
@@ -1124,7 +1134,8 @@ pub(crate) fn impostor_instances(state: &EngineState) -> Vec<crate::renderer::pl
     out
 }
 
-/// The trees of the homes that stand on the ship's far plots (engine/plot_copies.rs `Grove`), each its
+/// The trees of the homes that stand on the ship's far plots, past the nearest, whose plants stand
+/// themselves (`COPY_PLANTS_M`; engine/plot_copies.rs `Grove`), each its
 /// garden's as `impostor_instances` stands a near plot's, bent to the ring's floor and turned over
 /// with its design in the odd rows. A home's trees are worked out once a frame, then moved to each
 /// home of its picture.
@@ -1146,12 +1157,13 @@ fn standing_trees(copies: &crate::engine::plot_copies::PlotCopies, set: &Picture
     };
     let mut made: BTreeMap<(usize, bool), Vec<Tree>> = BTreeMap::new();
     for g in &copies.groves {
+        let Some(fade) = g.trees else { continue };
         let Some(gardens) = copies.gardens.get(g.picture) else { continue };
         for &(at, up, fwd, radius, layer) in made.entry((g.picture, g.turned)).or_insert_with(|| trees(gardens, g.turned)).iter() {
             let (c, up, fwd) = (g.foot + g.turn * at, g.turn * up, g.turn * fwd);
             out.push(crate::renderer::plant_impostors::ImpostorInstance {
                 centre_radius: [c.x, c.y, c.z, radius],
-                up_fade: [up.x, up.y, up.z, g.fade],
+                up_fade: [up.x, up.y, up.z, fade],
                 fwd_layer: [fwd.x, fwd.y, fwd.z, layer],
             });
         }
@@ -1253,11 +1265,11 @@ mod tests {
     /// The homestead's kitchen garden, the garden the older tests build.
     const KITCHEN: &str = "kitchen_garden";
 
-    /// The shipped ship with this game's home on p1: its neighbours are the other homestead plots.
+    /// The shipped ship with this game's home on r0-32-0: its neighbours are the other homestead plots.
     fn ship_on_p1() -> ShipStructure {
         let ship = ShipStructure::load_ship_file(&data()).expect("the shipped ship file");
         let design = HomeDesign::built_in("homestead").expect("the shipped homestead");
-        ship.assemble(design, "p1").expect("it assembles at p1")
+        ship.assemble(design, "r0-32-0").expect("it assembles at r0-32-0")
     }
 
     /// A GARDEN PLAN IS A GARDEN (2026-12-20): `plan_beds` reads the homestead's plan
@@ -1392,7 +1404,7 @@ mod tests {
     fn the_own_plot_shows_its_plan_until_gardened() {
         let ship = ship_on_p1();
         let media = humanity_systems::grow_machines::load_grow_media(&data());
-        let p1 = ship.home_plot().expect("the home stands on p1").clone();
+        let p1 = ship.home_plot().expect("the home stands on r0-32-0").clone();
         assert_eq!(own_unworked(&ship, "room-garden", &[], &media).map(|p| p.id.clone()), Some(p1.id.clone()), "an ungardened own plot shows its plan");
         let o = Vec3::new(p1.origin.0, p1.origin.1, p1.origin.2);
         let in_garden = [("grow_bed".to_string(), o + Vec3::new(10.0, 0.0, 10.0))];
@@ -1434,10 +1446,10 @@ mod tests {
                 None
             }
         };
-        // Standing in the middle of p2: p2 itself within the near range, p4 (37.5 m off) in the far
-        // range, p5 (85.5 m) past it, on the generated ship since 2026-12-18.
-        let (inside, far_off, past) = ("p2", ["p4"], "p5");
-        let p = ship.plots.iter().find(|p| p.id == inside).expect("the ship has p2");
+        // Standing in the middle of r0-30-0: r0-30-0 itself within the near range, r0-38-0 (37.5 m off) in the far
+        // range, r0-24-0 (85.5 m) past it, on the generated ship since 2026-12-18.
+        let (inside, far_off, past) = ("r0-30-0", ["r0-38-0"], "r0-24-0");
+        let p = ship.plots.iter().find(|p| p.id == inside).expect("the ship has r0-30-0");
         let eye = Vec3::new(p.origin.0 + p.size.0 / 2.0, 1.7, p.origin.2 + p.size.2 / 2.0);
         // Every plot dealt the kitchen garden, so this test is the levels', not the deal's.
         let plans: SitePlans = ship.plots.iter().map(|p| (p.id.clone(), vec![(KITCHEN.to_string(), Vec3::ZERO)])).collect();
@@ -1458,15 +1470,15 @@ mod tests {
             assert!(dist(id) > NEAR_M && dist(id) <= FAR_M, "{id} stands in the far range ({} m)", dist(id));
             assert_eq!(at(&out, id), vec![8], "{id}, {:.0} m away, draws the far garden", dist(id));
         }
-        assert!(at(&out, "p1").is_empty(), "the player's own plot draws a garden it was not given");
+        assert!(at(&out, "r0-32-0").is_empty(), "the player's own plot draws a garden it was not given");
         assert!(dist(past) > FAR_M, "{past} stands past the far range");
         assert!(at(&out, past).is_empty(), "{past}, {:.0} m away, draws a garden", dist(past));
-        // Given as the own plot, p1 draws its near garden to an eye in its middle.
-        let own = ship.home_plot().cloned().expect("p1 is the home's");
+        // Given as the own plot, r0-32-0 draws its near garden to an eye in its middle.
+        let own = ship.home_plot().cloned().expect("r0-32-0 is the home's");
         let mid = Vec3::new(own.origin.0 + own.size.0 / 2.0, 1.7, own.origin.2 + own.size.2 / 2.0);
         let mut with_own = Vec::new();
         draws(&ship, &plans, Some(&own), mid, false, &slots, &mut with_own);
-        assert_eq!(at(&with_own, "p1"), vec![7], "the own plot, given, draws its garden");
+        assert_eq!(at(&with_own, "r0-32-0"), vec![7], "the own plot, given, draws its garden");
     }
 
     /// A GARDEN NEVER POPS AT ITS HAND-OFFS (2026-12-20). Walking away from a plot in 1 cm steps,
@@ -1521,12 +1533,37 @@ mod tests {
         assert_eq!(cover(FAR_M + 0.5, false), [0.0; 3], "and without them, nothing (the red twin)");
     }
 
+    /// NOBODY WALKS UP TO A PICTURE (2026-12-23). Every home but the dozen drawn as themselves is a copy,
+    /// the one across your street too, and its trees were pictures made for 72 m and more at any
+    /// distance: a few metres off they were blocks. Now a copy's plants stand themselves within
+    /// `COPY_PLANTS_M`, handing over to the pictures as the near gardens' levels do, never both nor
+    /// neither; with the pictures off the plants end there.
+    #[test]
+    fn nobody_walks_up_to_a_picture() {
+        let kept = |fade: f32| if fade > 0.0 { fade } else if fade < 0.0 { 1.0 + fade } else { 1.0 };
+        assert_eq!(copy_levels_at(0.0, true), [Some((Level::Far, 0.0)), None]);
+        assert_eq!(copy_levels_at(COPY_PLANTS_M * 0.8, true), [Some((Level::Far, 0.0)), None]);
+        assert_eq!(copy_levels_at(COPY_PLANTS_M + 0.1, true), [Some((Level::Picture, 0.0)), None]);
+        assert_eq!(copy_levels_at(COPY_PLANTS_M + 0.1, false), [None, None]);
+        let mut both = 0;
+        for d in (0..1000).map(|i| i as f32 / 10.0) {
+            let levels = copy_levels_at(d, true);
+            let whole: f32 = levels.iter().flatten().map(|(_, f)| kept(*f)).sum();
+            assert!((whole - 1.0).abs() < 1e-4, "{whole} of a garden {d} m away: {levels:?}");
+            both += usize::from(levels[1].is_some());
+        }
+        assert!((30..70).contains(&both), "the two share the screen over the last metres: {both}");
+        // A picture is never drawn much larger than it was taken: 33 pixels tall at `FAR_M` (a 2.5 m tree).
+        let tall = 33.0 * FAR_M / (COPY_PLANTS_M * (1.0 - FADE_SHARE));
+        assert!(tall < 1.1 * crate::renderer::plant_impostors::FRAME_PX as f32, "a picture {tall} pixels tall");
+    }
+
     /// THE FAR GARDENS WANT FEW PICTURES (2026-12-21, docs/design/plant-impostors.md section 4): a
     /// picture is what it shows (`picture_look`): a stage model's is the model its growth's quartile
     /// draws, a recipe plant's is its crop at its growth, whatever garden or plot. So the steel ship's
-    /// lone trees and bushes, in the twelve homes' gardens (dealt five plans between them), the four
-    /// parks' and the town centre's square, want few: at most 20 (about 56 MB of video memory at 2.8 MB a picture, the
-    /// design's budget). Every lone plant stands in the pictures' set once (`pictures_of`), its layer
+    /// lone trees and bushes, in the homes' gardens (dealt five plans between them), the commons' and
+    /// parks', the town centre's square, the arcade and the two greens over the tram's ends, want few: at
+    /// most 21 (about 59 MB of video memory at 2.8 MB a picture, the design's budget is 60). Every lone plant stands in the pictures' set once (`pictures_of`), its layer
     /// the place of its own picture in the keys' order, which is the order they are baked in; and the
     /// growths one model draws share its picture while a recipe plant's grows with it. Whether a stage model exists is
     /// read here from its folder in assets/models/plants/, as `a_design_s_garden_plan_is_its_garden`
@@ -1563,7 +1600,9 @@ mod tests {
         let set = pictures_of(&lone_of, &gardens, &visuals, &has_model).expect("every model is known");
         let pictures: Vec<&String> = set.wanted.keys().collect();
         assert!(plants >= 12, "the gardens have lone plants to picture: {plants}");
-        assert!(pictures.len() <= 20, "{} pictures for {plants} lone plants", pictures.len());
+        // 20 until 2026-12-23, when the Fore Green brought the ring its first olives. Seen red that day with
+        // five growths of each tree on the greens: "31 pictures for 668 lone plants".
+        assert!(pictures.len() <= 21, "{} pictures for {plants} lone plants: {pictures:?}", pictures.len());
         for (garden, lone) in &lone_of {
             let stands = set.stands.get(garden).map_or(&[][..], Vec::as_slice);
             assert_eq!(stands.len(), lone.len(), "{garden:?}: every lone plant stands once");
@@ -1619,11 +1658,12 @@ mod tests {
     }
 
     /// EACH PLOT DRAWS THE GARDEN IT WAS DEALT (2026-12-20, home-grid.md 13.6 rung 3). On the
-    /// shipped ship with the home on p1, the homestead's recipe (data/homes/variety/homestead.ron)
-    /// deals every homestead plot a garden, each offered garden to as many plots as its weight says
-    /// to the nearest plot, so the twelve show every one; the park and the commons, with no recipe,
-    /// keep their default plans; and from the middle of each homestead plot, the near garden drawn
-    /// at that plot is the one it was dealt (the player's own plot given as `own`).
+    /// shipped ship with the home on r0-32-0, the homestead's recipe (data/homes/variety/homestead.ron)
+    /// deals every homestead plot of the ring a garden, each offered garden to as many plots as its weight says
+    /// to the nearest plot, and the homesteads that stand here draw theirs (a copied home's is
+    /// engine/plot_copies.rs's); the park and the commons, with no recipe,
+    /// keep their default plans; and from the middle of each homestead that stands, the near garden drawn
+    /// there is the one it was dealt (the player's own plot given as `own`).
     ///
     /// Seen red 2026-12-21 with every plot dealt the recipe's first option: "kitchen_garden is dealt
     /// to 12 of the 12 homesteads; its weight says 6".
@@ -1636,8 +1676,10 @@ mod tests {
         let offered = &recipe.choices.iter().find(|c| c.choice == GARDEN_CHOICE).expect("the homestead's garden choice").options;
         let homesteads: Vec<&Plot> = ship.plots.iter().filter(|p| p.kind == "homestead").collect();
         let shares = humanity_ship::home_variety::shares(offered, homesteads.len());
+        // Dealt over every homestead of the ring; drawn on those that stand (`ShipStructure::standing_plots`).
+        let looks = looks_of_plots(&data(), &ship.id, ship.plots.iter().map(|p| (p.id.as_str(), p.kind.as_str())));
         for (o, want) in offered.iter().zip(shares) {
-            let got = homesteads.iter().filter(|p| garden_of(&p.id) == Some(&o.pick)).count();
+            let got = homesteads.iter().filter(|p| looks.get(&p.id).and_then(|l| l.pick(GARDEN_CHOICE)) == Some(o.pick.as_str())).count();
             assert_eq!(got, want, "{} is dealt to {got} of the {} homesteads; its weight says {want}", o.pick, homesteads.len());
         }
         for p in ship.plots.iter().filter(|p| p.kind != "homestead") {
@@ -1649,7 +1691,11 @@ mod tests {
         let at_offer = |plan: &str| offered.iter().position(|o| o.pick == plan);
         let slots = |k: &str| offered.iter().position(|o| k == key(&o.pick, false)).map(|i| vec![(100 + i, 1)]);
         let home = ship.home_plot().map(|h| h.id.clone());
-        for p in homesteads {
+        let standing = ship.standing_plots();
+        for p in &homesteads {
+            assert_eq!(plans.contains_key(&p.id), standing.iter().any(|s| s.id == p.id), "{} has a garden here when it stands, and only then", p.id);
+        }
+        for p in standing.into_iter().filter(|p| p.kind == "homestead") {
             let mid = Vec3::new(p.origin.0 + p.size.0 / 2.0, 1.7, p.origin.2 + p.size.2 / 2.0);
             let own = (home.as_ref() == Some(&p.id)).then_some(p);
             let mut out = Vec::new();
@@ -1732,8 +1778,8 @@ mod tests {
         }
     }
 
-    /// EVERY PLANTED PLOT STANDS ON ITS GROUND (2026-12-20). With the home on p1, every homestead
-    /// plot of the ring, the neighbours' and p1's own, has its plan's ground: its garden's 34 x 34 m
+    /// EVERY PLANTED PLOT STANDS ON ITS GROUND (2026-12-20). With the home on r0-32-0, every homestead
+    /// that stands, the neighbours' and r0-32-0's own, has its plan's ground: its garden's 34 x 34 m
     /// and its open grass and its hens' run, wherever its house lays them out, covered whole, whatever looks its plan names (soil, a
     /// lawn, straw), a centimetre over its floor, its uv its ship metres; every vertex of the ground lies inside some plot, or in
     /// the town centre's square. A
@@ -1760,8 +1806,8 @@ mod tests {
             }
             out
         };
-        let homesteads: Vec<Plot> = ship.plots.iter().filter(|p| p.kind == "homestead").cloned().collect();
-        assert!(homesteads.len() >= 2, "the ring has homestead plots");
+        let homesteads: Vec<Plot> = ship.standing_plots().into_iter().filter(|p| p.kind == "homestead").cloned().collect();
+        assert!(homesteads.len() >= 2, "the ring has homesteads standing");
         // How much of `rect`, in p's metres, the ground at its floor covers (no plan's areas overlap):
         // its share, 1 the whole of it.
         let covered = |qs: &[(f32, f32, f32, f32, f32)], p: &Plot, rect: (f32, f32, f32, f32)| -> f32 {
@@ -1783,24 +1829,27 @@ mod tests {
                 assert!(whole(share), "plot {}'s {} stands on the bare deck: {share} of it is covered", p.id, room.id);
             }
         }
-        let rooms = [("town-centre", "town-square"), ("mall", "mall-arcade")].map(|(place, room)| {
+        // Each planted room of a shared place, every part of it.
+        let planted = [("town-centre", "town-square"), ("mall", "mall-arcade"), ("fore-green", "room_lawns"), ("hub-green", "room_lawns"), ("commons", "commons-green"), ("commons-2", "south-green")];
+        let rooms = planted.into_iter().flat_map(|(place, room)| {
             let place = ship.zones.iter().find(|z| z.id == place).unwrap_or_else(|| panic!("no shared place {place}"));
-            let room = place.body.zones.iter().find(|z| z.id == room).unwrap_or_else(|| panic!("no room {room}"));
-            (place.origin.0 + room.origin.0, place.origin.2 + room.origin.2, room.size.0, room.size.2)
+            let parts: Vec<_> = place.body.zones.iter().filter(|z| z.id.starts_with(room)).collect();
+            assert!(!parts.is_empty(), "no room {room}");
+            parts.into_iter().map(|r| (place.origin.0 + r.origin.0, place.origin.2 + r.origin.2, r.size.0, r.size.2)).collect::<Vec<_>>()
         });
         let boxes: Vec<_> = ship.plots.iter().map(|p| (p.origin.0, p.origin.2, p.size.0, p.size.2)).chain(rooms).collect();
         let on_a_site = |x: f32, z: f32| boxes.iter().any(|b| x >= b.0 - 1e-3 && x <= b.0 + b.2 + 1e-3 && z >= b.1 - 1e-3 && z <= b.1 + b.3 + 1e-3);
         for q in &all {
-            assert!(on_a_site(q.0, q.1) && on_a_site(q.2, q.3), "ground off every plot, the square and the arcade: {q:?}");
+            assert!(on_a_site(q.0, q.1) && on_a_site(q.2, q.3), "ground off every plot and every shared place's green: {q:?}");
         }
         // A room where the own garden was: its ground goes, the neighbours' stays.
         let home = ship.zones.iter_mut().find(|z| z.id == HOME_ZONE_ID).expect("the home's zone");
         home.body.zones.iter_mut().filter(|z| z.id == "room-garden").for_each(|z| z.room_type = Some("studio".into()));
-        let p1 = ship.home_plot().cloned().expect("the home stands on p1");
+        let p1 = ship.home_plot().cloned().expect("the home stands on r0-32-0");
         let built_over = quads(&ship);
         assert!(covered(&built_over, &p1, garden) < 1e-3, "the own garden, built over, keeps its ground");
         assert!(whole(covered(&built_over, &p1, grass)), "the own open grass, still a garden, loses its ground");
         let other = homesteads.iter().find(|p| p.id != p1.id).expect("a neighbour's homestead");
-        assert!(whole(covered(&built_over, other, garden)), "{}'s garden lost its ground to p1's room", other.id);
+        assert!(whole(covered(&built_over, other, garden)), "{}'s garden lost its ground to r0-32-0's room", other.id);
     }
 }

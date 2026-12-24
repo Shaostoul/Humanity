@@ -1387,7 +1387,7 @@ window.HOS_I18N_EN = {
       "fleet_stocked": "Stocked (realistic: stores can run empty)",
       "fleet_title": "Fleet supply",
       "fleet_unlimited": "Unlimited (never runs out)",
-      "homes_intro": "Each player who joins holds one plot of the ship for their home, and keeps it when they leave. To give a plot back (someone left for good, and the ship is full), enter the plot's id (p1, p2, ...) or the public key of the player who holds it. It works only while they are out of the world; their own home and saves are untouched, and they get a free plot, or a guest place, when they come back.",
+      "homes_intro": "Each player who joins holds one plot of the ship for their home, and keeps it when they leave. To give a plot back (someone left for good, and the ship is full), enter the plot's id (r0-32-0, say) or the public key of the player who holds it. It works only while they are out of the world; their own home and saves are untouched, and they get a free plot, or a guest place, when they come back.",
       "homes_title": "Homes on the ship",
       "key_placeholder": "player public key (hex)",
       "list_asked": "Requested the latest game-ban list.",
@@ -1395,7 +1395,7 @@ window.HOS_I18N_EN = {
       "no_chat_title": "Game bans do NOT affect chat",
       "no_reason": "(no reason given)",
       "pick_speed": "Pick a speed first.",
-      "plot_placeholder": "plot id (p1) or player public key (hex)",
+      "plot_placeholder": "plot id (r0-32-0) or player public key (hex)",
       "reason_placeholder": "why (shown to admins, optional)",
       "release": "Release plot",
       "release_asked_player": "Asked the server to release the plot of {{key}}.",
@@ -3910,7 +3910,7 @@ window.HOS_I18N_EN = {
       "play_mode_creative_desc": "Free building and free materials within your homestead, kept in your character's save. Pair with the Vitals drain slider below (0 pauses survival needs) if you want vitals off. No Dev tools.",
       "play_mode_desc": "Who gets which powers. Applies immediately: building scope, the Dev page, and free materials all follow the mode. When the mode is not Normal, a CREATIVE / DEV tag shows on the HUD so screenshots stay honest.",
       "play_mode_dev": "Dev",
-      "play_mode_dev_desc": "Everything: whole-ship structural editing while you play offline, the Dev spawn and travel page, and every dev toggle. Build edits are written to the game's data files, the default home every new player starts from, instead of your save.",
+      "play_mode_dev_desc": "Everything: whole-ship structural editing while you play offline, the Dev spawn and travel page, and every dev toggle. Build edits are written to the game's data files, the default home every new player starts from, unless you pick your own home on the Home page.",
       "play_mode_normal": "Normal",
       "play_mode_normal_desc": "Survival rules. Resources are consumed, building stays within your homestead, no cheats, and what you build in your home is kept in your character's save. The default.",
       "shared_world_note": "You are in a shared world. Its ship belongs to the server, so here even the Dev mode builds only on your own plot and edits only your home, not the ship's zones, corridors or plots: a ship changed here would no longer match the server's. Offline (Characters > Your Homes) the Dev mode edits the whole ship. The mode tag stays visible on the HUD.",
@@ -7784,6 +7784,8 @@ window.HOS_I18N_EN = {
     "finish_wall_side_open": "Side facing no room",
     "finish_wall_title": "This wall's finish",
     "keep": {
+      "changes_own": "You are changing your own home.",
+      "changes_shared": "You are changing the home that everyone on this computer starts with.",
       "failed": "Save FAILED: {{error}}",
       "home": "Saved your home.",
       "home_failed": "your home was not saved: {{error}}",
@@ -7794,7 +7796,7 @@ window.HOS_I18N_EN = {
       "no_home_file": "this ship was not assembled from a plot, so it has no home file to save",
       "not_kept": "Not kept: your home did not load from its design (the fallback layout is showing), so outside the Dev mode there is no home of yours to keep these changes in.",
       "not_kept_layout": "Not kept: outside the Dev mode the fallback layout's changes are not saved (your home did not load from its design).",
-      "own_in_dev": "Saved your home in your character's save, because it is your own. Changes to the ship itself were not saved: for those, start the game in Dev mode.",
+      "own_in_dev": "Saved your home in your character's save, because it is your own. Changes to the ship itself were not saved: for those, first pick the home everyone starts with, on the Home page.",
       "ship_machines_failed": "The ship's machines were NOT saved: {{error}}",
       "structure_machines": "Saved home structure + machines.",
       "this_session": "Kept for this session only: \"Start every session from the default home\" is on (Settings > Gameplay), so your next session starts from the default home."
@@ -10529,7 +10531,7 @@ window.HOS_I18N_EN = {
     "warnings_lead": "Warnings on messages.",
     "wider_body": "The roadmap's next federation step: end-to-end federation testing, then vetted third-party peers.",
     "wider_lead": "Opening federation wider.",
-    "world_ship_body": "The relay runs the mothership the game draws, from data files: the Commons and its mess hall, First Street, and twelve homestead plots of 55 by 89 m. Crew characters work and eat aboard from the same food stores as players, on one game clock that runs in real time.",
+    "world_ship_body": "The relay runs the mothership the game draws, from data files: the Commons and its mess hall, the streets, and the plots people's homes stand on. Crew characters work and eat aboard from the same food stores as players, on one game clock that runs in real time.",
     "world_ship_lead": "The world is the ship.",
     "your_call_body": " Anyone can export what a server holds about them and erase it. An erase is remembered for a set window, so a person's offline devices do not sign them up again.",
     "your_call_lead": "Your data, your call.",
@@ -16430,7 +16432,7 @@ window.HOS_I18N_EN = {
     "house": "House: {{name}}",
     "house_hint": "Shows this house here. Nothing changes until you move in.",
     "intro": "Your house stays as it is until you change it here. The homes around you are each given their own look by the ship.",
-    "look_only": "To pick a house of your own, set the play mode to Creative or Normal: Dev mode builds the home that everyone on this computer starts with.",
+    "look_only": "This is the home that everyone on this computer starts with, so its houses are only shown here. Pick your own home to move into another house or change how it looks.",
     "move_failed": "You can't move into that house here: {{why}}",
     "move_in": "Move into this house",
     "move_in_hint": "Your home becomes this house at once, and everything that stands in it comes along. You can move back the same way.",
@@ -16440,12 +16442,20 @@ window.HOS_I18N_EN = {
       "other": "{{n}} of your things had no room in it, so they stand on the open grass."
     },
     "no_home": "your home isn't on the ship right now.",
-    "other_home": "you have another home of your own in your save, and it would be lost. Set the play mode to Creative or Normal to change that one.",
+    "not_yours": "the home everyone starts with stands on your plot. Pick your own home on the Home page first.",
+    "on_plot": "The home on your plot",
+    "on_plot_own": "Your own home",
+    "on_plot_own_hint": "Puts your own home on your plot, as your save has it, for you to change. If you have none yet, it starts out as a copy of the one everyone starts with.",
+    "on_plot_shared": "The one everyone starts with",
+    "on_plot_shared_hint": "Puts that home on your plot. What you build on it in Dev mode changes it for everyone who starts on this computer. If you have your own home, it stays in your save.",
     "own_work": "You have changed this house in the build editor. The walls, doors and lamps you changed stay behind with it.",
     "reset": "Put it all back as it was built",
     "reset_hint": "Takes away every pick on this card.",
     "roof": "Roof: {{name}}",
     "roof_hint": "Puts this roof on your house.",
+    "stands_failed": "That home can't stand on your plot now: {{why}}",
+    "stands_own": "Your own home stands on your plot now.",
+    "stands_shared": "The home everyone starts with stands on your plot now.",
     "tint": "Paint: {{name}}",
     "tint_hint": "Paints the frames of your doors and windows, the edges of your roof, and any walls or fence that are painted.",
     "title": "How your house looks",
@@ -16458,7 +16468,7 @@ window.HOS_I18N_EN = {
     "rebuilt_toast": "Your home was rebuilt from {{files}}.",
     "ship_not_assembled": "The ship did not assemble, so the old default home is showing instead. {{why}}. Your files were kept.",
     "wait_editor": "Saved home files wait until the build editor is closed, so they never change the home under your edits.",
-    "wait_own_home": "Your home here is your own, kept in your save, so the home files in the data folder do not change it. In the Dev play mode the data files are the home.",
+    "wait_own_home": "Your home here is your own, kept in your save, so the home files in the data folder do not change it. In the Dev play mode you can put the home those files make on your plot, from the Home page.",
     "wait_shared": "In a shared world the home and the ship are the server's, so saved home files wait until you play offline."
   },
   "host_node": {
@@ -16715,6 +16725,7 @@ window.HOS_I18N_EN = {
     },
     "pack_soon": "Your pack {{place}} will be gone in {{time}} of play. It holds {{items}}.",
     "pack_take_back": "[{{key}}] Take back your pack ({{items}})",
+    "path_between": "Path between {{a}} and {{b}}",
     "place_aboard": "aboard the ship",
     "place_body": "on {{body}}",
     "place_named": "in {{place}}",
@@ -17400,6 +17411,19 @@ window.HOS_I18N_EN = {
     },
     "close": "Close the 3D view",
     "close_hint": "Stop showing the model here. The file stays where it is."
+  },
+  "tram": {
+    "arrives": "Comes in after {{time}}",
+    "here": "To {{stop}}: here now",
+    "leaves": "Leaves in {{time}}. Its doors shut by themselves.",
+    "next": "To {{stop}}: in {{time}}",
+    "platform": "Trams stop here. The glass doors open once one has come in: walk on, and off again where you want to be.",
+    "to": "Tram to {{stop}}"
+  },
+  "tram_stops": {
+    "fore": "the glass front",
+    "hub": "the hub end",
+    "town": "the town centre"
   },
   "treatment": {
     "ended": "Ended: {{names}}.",
@@ -19586,6 +19610,25 @@ window.HOS_I18N_EN = {
     }
   },
   "ship_rooms": {
+    "commons": {
+      "commons_first_aid": "First-aid room",
+      "commons_glasshouse": "Glasshouse",
+      "commons_green": "The green",
+      "commons_market": "The market",
+      "commons_mending": "Mending room",
+      "commons_mushrooms": "Mushroom room",
+      "commons_shed": "Potting shed",
+      "mess_hall": "Mess hall",
+      "recreation": "Recreation room"
+    },
+    "commons_2": {
+      "mess_hall_2": "South mess hall",
+      "south_first_aid": "First-aid room",
+      "south_green": "The south green",
+      "south_lockers": "Lockers",
+      "south_mending": "Mending room",
+      "south_shed": "Tool shed"
+    },
     "home_pod": {
       "pod_lift": "Lift",
       "pod_printers": "Printers",
@@ -19661,12 +19704,19 @@ window.HOS_I18N_EN = {
   "ship_zones": {
     "commons": "The Commons",
     "commons_2": "The South Commons",
+    "fore_green": "The Fore Green",
+    "fore_platform": "The glass front platform",
+    "fore_station": "The glass front station",
     "home": "your home",
     "home_pod": "Home pod",
+    "hub_green": "The Hub Green",
+    "hub_platform": "The hub end platform",
+    "hub_station": "The hub end station",
     "mall": "The mall",
     "spine": "Main Street",
     "street_n": "Street {{n}}",
     "town_centre": "The town centre",
+    "town_platform": "The town centre platform",
     "town_station": "The central station"
   },
   "skill_families": {
@@ -22662,6 +22712,7 @@ window.HOS_I18N_EN = {
     },
     "find": {
       "aboard": "a place aboard",
+      "address": "{{n}} {{street}}",
       "arrived": "You are there.",
       "below": "It is on the underside, the level below, and the ship has no way down to it from the street yet.",
       "box": "Find aboard",
@@ -22707,10 +22758,15 @@ window.HOS_I18N_EN = {
       "stairs_down": "Stairs down to {{place}}, {{distance}}",
       "stairs_up": "Stairs up to {{place}}, {{distance}}",
       "title": "Find",
+      "tram": "Tram to {{place}}, wait and ride about {{minutes}} min",
+      "tram_on": "Stay on this tram to {{place}}, about {{minutes}} min",
+      "tram_stay": "Stay on this tram: what you are looking for is at its next stop.",
+      "tram_stop": "Tram stop",
       "walk": "{{distance}}, about {{minutes}} min on foot",
       "walk_lift": "{{distance}} on foot and by lift, about {{minutes}} min",
       "walk_lift_short": "{{distance}} on foot and by lift, under a minute",
       "walk_short": "{{distance}}, under a minute on foot",
+      "walk_tram": "{{distance}} on foot, the rest by lift and tram, about {{minutes}} min",
       "your_home": "Your home",
       "your_pod": "Your home pod"
     },
@@ -23871,7 +23927,7 @@ window.HOS_I18N_EN = {
     "banned_count": "{{n}} game-banned",
     "banned_none": "No one is game-banned. A clean slate.",
     "banned_title": "Game-banned players",
-    "homes_intro": "Each player who joins holds one plot of the ship for their home, and keeps it when they leave. To give a plot back (someone left for good, and the ship is full), enter the plot's id (p1, p2, ...) or the public key of the player who holds it. It works only while they are out of the world; their own home and saves are untouched, and they get a free plot, or a guest place, when they come back.",
+    "homes_intro": "Each player who joins holds one plot of the ship for their home, and keeps it when they leave. To give a plot back (someone left for good, and the ship is full), enter the plot's id (r0-32-0, say) or the public key of the player who holds it. It works only while they are out of the world; their own home and saves are untouched, and they get a free plot, or a guest place, when they come back.",
     "homes_title": "Homes on the ship",
     "key_placeholder": "player public key (hex)",
     "list_asked": "Requested the latest game-ban list.",
@@ -23879,7 +23935,7 @@ window.HOS_I18N_EN = {
     "no_chat_title": "Game bans do NOT affect chat",
     "no_reason": "(no reason given)",
     "plot_or_key": "Plot or key",
-    "plot_placeholder": "plot id (p1) or player public key (hex)",
+    "plot_placeholder": "plot id (r0-32-0) or player public key (hex)",
     "reason": "Reason",
     "reason_placeholder": "why (shown to admins; optional)",
     "refresh_hint": "Re-fetch the game-ban list from the server.",
@@ -25669,4 +25725,4 @@ window.HOS_I18N_EN = {
   }
 };
 // The languages there are, each by its own name, English first (data/i18n/*.json).
-window.HOS_I18N_LANGUAGES = [{"code":"en","name":"English"},{"code":"es","name":"Español"},{"code":"fr","name":"Français"},{"code":"ja","name":"日本語"},{"code":"zh","name":"简体中文","texts":["admin/dev_commands.json","admin/ops_registry.json","asteroids/rock.ron.json","attachments.csv.json","chemistry/alloys.csv.json","chemistry/compounds.csv.json","chemistry/elements.csv.json","chemistry/gases.csv.json","chemistry/toxins.csv.json","commands.json","components.csv.json","constellations.json","crafting/categories.json","creatures.csv.json","curriculum/syllabus.json","donate/faq.json","donate/methods.json","donate/routes.json","enchantments.csv.json","equipment.csv.json","external/catalog.json","federation/seed_servers.json","feedstock/forms.ron.json","files/kinds.json","files/labels.json","files/licences.json","fleet.json","front_door/search_words.json","game_example.json","glossary.json","gui/bounced_light_detail.json","gui/graphics_presets.json","gui/humanityos_tools.json","gui/safety_presets.json","help/topics.json","home_outline.json","homes/starts.ron.json","how_to/categories.json","how_to/food/cook_meat_to_a_safe_temperature.json","how_to/food/test_jar_seals.json","how_to/health/mix_ors_packet.json","how_to/household/change_furnace_filter.json","how_to/humanityos/back_up_recovery_phrase.json","how_to/humanityos/change_a_number_in_your_data_folder.json","how_to/humanityos/check_which_data_edits_were_kept.json","how_to/humanityos/join_a_server.json","how_to/humanityos/report_a_bug.json","how_to/humanityos/restore_from_recovery_phrase.json","how_to/humanityos/restore_save_snapshot.json","how_to/humanityos/send_a_direct_message.json","how_to/humanityos/share_a_file.json","how_to/humanityos/start_an_organisation.json","how_to/humanityos/trade_with_another_player.json","how_to/index.json","how_to/planned.json","how_to/water/boil_water_safe.json","how_to/words.json","inventory/equipment_slots.json","items.csv.json","laws/laws.json","library/OVERVIEW.md","library/absolute_prohibitions.md","library/bleeding_and_wounds.md","library/content-policy.md","library/electricity_and_how_it_flows.md","library/first_aid_until_help_arrives.md","library/first_solar_power.md","library/floating_and_boats.md","library/getting-started.md","library/glue_and_joints.md","library/how_humanityos_helps.md","library/how_your_body_works.md","library/humanity_accord.md","library/humanitys_mission.md","library/identifying_wild_plants.md","library/index.json","library/mental_health_under_strain.md","library/privacy_policy.md","library/soap_lye_and_cleaning.md","library/treating_burns.md","library/unfinished_software.md","library/what_is_protected.md","library/what_to_expect_playing.md","library/when_food_or_water_makes_you_sick.md","library/where_your_electrical_work_stops.md","library/who_can_read_your_messages.md","machines/catalog.ron.json","maps/ship_find.json","maps/ship_plan.json","market/categories.json","materials.csv.json","mount_kinds.csv.json","net/call_connection.json","onboarding/quests.json","planets/tooltips.json","plants.csv.json","printing/printers.ron.json","printing/put_together.ron.json","recipes.csv.json","safety/file_risks.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json","solar-system.json","star_systems/sol.json","status_effects.csv.json","studio/scenes.json","studio/sources.json","tasks/scopes.json","things/columns.csv.json","wallet/guide.json","web/sites.json"]}];
+window.HOS_I18N_LANGUAGES = [{"code":"en","name":"English"},{"code":"es","name":"Español"},{"code":"fr","name":"Français"},{"code":"ja","name":"日本語"},{"code":"zh","name":"简体中文","texts":["admin/dev_commands.json","admin/ops_registry.json","asteroids/rock.ron.json","commands.json","constellations.json","crafting/categories.json","curriculum/syllabus.json","donate/faq.json","donate/methods.json","donate/routes.json","external/catalog.json","federation/seed_servers.json","feedstock/forms.ron.json","files/kinds.json","files/labels.json","files/licences.json","fleet.json","front_door/search_words.json","game_example.json","glossary.json","gui/bounced_light_detail.json","gui/graphics_presets.json","gui/humanityos_tools.json","gui/safety_presets.json","help/topics.json","home_outline.json","homes/starts.ron.json","how_to/categories.json","how_to/food/cook_meat_to_a_safe_temperature.json","how_to/food/test_jar_seals.json","how_to/health/mix_ors_packet.json","how_to/household/change_furnace_filter.json","how_to/humanityos/back_up_recovery_phrase.json","how_to/humanityos/change_a_number_in_your_data_folder.json","how_to/humanityos/check_which_data_edits_were_kept.json","how_to/humanityos/join_a_server.json","how_to/humanityos/report_a_bug.json","how_to/humanityos/restore_from_recovery_phrase.json","how_to/humanityos/restore_save_snapshot.json","how_to/humanityos/send_a_direct_message.json","how_to/humanityos/share_a_file.json","how_to/humanityos/start_an_organisation.json","how_to/humanityos/trade_with_another_player.json","how_to/index.json","how_to/planned.json","how_to/water/boil_water_safe.json","how_to/words.json","inventory/equipment_slots.json","items.csv.json","laws/laws.json","library/OVERVIEW.md","library/absolute_prohibitions.md","library/bleeding_and_wounds.md","library/content-policy.md","library/electricity_and_how_it_flows.md","library/first_aid_until_help_arrives.md","library/first_solar_power.md","library/floating_and_boats.md","library/getting-started.md","library/glue_and_joints.md","library/how_humanityos_helps.md","library/how_your_body_works.md","library/humanity_accord.md","library/humanitys_mission.md","library/identifying_wild_plants.md","library/index.json","library/mental_health_under_strain.md","library/privacy_policy.md","library/soap_lye_and_cleaning.md","library/treating_burns.md","library/unfinished_software.md","library/what_is_protected.md","library/what_to_expect_playing.md","library/when_food_or_water_makes_you_sick.md","library/where_your_electrical_work_stops.md","library/who_can_read_your_messages.md","machines/catalog.ron.json","maps/ship_find.json","maps/ship_plan.json","market/categories.json","net/call_connection.json","onboarding/quests.json","planets/tooltips.json","printing/printers.ron.json","printing/put_together.ron.json","recipes.csv.json","safety/file_risks.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json","solar-system.json","star_systems/sol.json","studio/scenes.json","studio/sources.json","tasks/scopes.json","wallet/guide.json","web/sites.json"]}];

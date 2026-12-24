@@ -290,8 +290,11 @@ pub enum ShellPart {
     Fixed,
     /// The house's outside walls.
     Walls,
-    /// A fence.
+    /// A fence. On the plot's edge its plot may have it a hedge or a wall (home_fence.rs).
     Fence,
+    /// A fence inside the plot (the hens' run, a screen, a balcony's rail): what a wall marked `Fence`
+    /// is drawn as, so that no hedge stands there.
+    Screen,
     /// What is painted: the frames of the outside doors and windows, a roof's edges.
     Trim,
     /// A roof's covering (`home_roof.rs`).
@@ -1450,6 +1453,7 @@ impl HomeStructure {
         let builds = self.greenhouse_builds();
         for (i, wseg) in self.walls.iter().enumerate() {
             let f = &feet[i];
+            let part = if wseg.part == ShellPart::Fence { ShellPart::Screen } else { wseg.part };
             if let Some(b) = wseg.greenhouse().and_then(|id| builds.of(id)) {
                 // A GREENHOUSE'S WALL: panes between posts and bars, on a low solid wall.
                 let gaps: Vec<crate::greenhouse::Gap> = wseg
@@ -1460,13 +1464,13 @@ impl HomeStructure {
                 let (frame, low, panes) = crate::greenhouse::wall(b, f.ca, f.cb, wseg.base, wseg.top(), wseg.resolved_thickness(), &gaps);
                 merge(groups.entry((b.frame, ShellPart::Trim)).or_default(), frame);
                 merge(groups.entry((b.low_wall.0, ShellPart::Walls)).or_default(), low);
-                merge(groups.entry((wseg.exposed_material(), wseg.part)).or_default(), panes);
+                merge(groups.entry((wseg.exposed_material(), part)).or_default(), panes);
                 continue;
             }
             if let Some(spec) = guards[i] {
                 // A GUARD: posts, balusters and a top rail from the wall's base to its top, with a
                 // gap at each opening (a gate in it), in the wall's own colour group, one merged mesh.
-                let g = groups.entry((wseg.exposed_material(), wseg.part)).or_default();
+                let g = groups.entry((wseg.exposed_material(), part)).or_default();
                 merge(g, guard_with_openings(spec, f.ca, f.cb, wseg.base, wseg.top(), f.clip_a, &wseg.openings));
                 continue;
             }
@@ -1475,7 +1479,7 @@ impl HomeStructure {
             let half = wseg.resolved_thickness() * 0.5;
             // Group by the EXPOSED material (the top surface layer if any) so a layered wall renders
             // as its coating -- the "rhino-lining" you see. (v0.585)
-            let g = groups.entry((wseg.exposed_material(), wseg.part)).or_default();
+            let g = groups.entry((wseg.exposed_material(), part)).or_default();
             merge(g, wall_with_openings(a, b, wseg.base, wseg.height.max(0.1), half * 2.0, f.clip_a, &wseg.openings, f.al, f.ar, f.bl, f.br));
         }
         // Corner columns at the 3+-wall joins (`corner_columns`), each in its meeting walls' most
@@ -1539,7 +1543,12 @@ impl HomeStructure {
         let roofs: Vec<&FloorSlab> = self.floors.iter().filter(|s| s.roof_eaves.is_some()).collect();
         // One group a material, whatever part each piece is, but for the parts the body finishes itself.
         let mut by_mat: std::collections::BTreeMap<u32, (Vec<Vertex>, Vec<u32>)> = std::collections::BTreeMap::new();
+        let thick = finish.as_ref().is_some_and(|(f, finish)| f.fence(finish).is_some());
         for ((material, part), g) in self.wall_groups(shell_cuts) {
+            // A hedge or a wall stands there instead (`Finishing::own_outside`).
+            if part == ShellPart::Fence && thick {
+                continue;
+            }
             let Some(look) = finish.as_ref().and_then(|(f, finish)| Some(f.look(finish.surface(part)?).as_group())) else {
                 merge(by_mat.entry(material).or_default(), g);
                 continue;
@@ -1552,7 +1561,7 @@ impl HomeStructure {
             }
         }
         if let Some((f, _)) = finish {
-            trims.extend(f.own_outside(self));
+            trims.extend(f.own_outside(self, shell_cuts));
         }
         self.meshes_around(by_mat, open, trims)
     }

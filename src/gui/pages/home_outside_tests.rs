@@ -11,7 +11,7 @@ fn page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 fn at_home() -> GuiState {
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
     let mut state = GuiState::default();
-    state.build.ship_structure = Some(ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles on p1"));
+    state.build.ship_structure = Some(ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles on r0-32-0"));
     state
 }
 
@@ -73,14 +73,16 @@ fn a_house_is_looked_at_first_and_moved_into_with_the_button() {
     assert!(!kit.shows(&mut state, t("home_outside.reset")), "nothing is left to put back");
 }
 
-/// IN THE DEV MODE THE CARD SHOWS EVERY HOUSE AND CHANGES NOTHING (2026-12-23): each of the five is drawn at a
-/// click, no pick and no move is offered, nothing is marked changed (so nothing is saved, in a shared file or
-/// anywhere), and one sentence says why, over a button to the play mode setting. A home that is already the
-/// person's own is theirs to change in Dev too.
+/// IN THE DEV MODE THE CARD PICKS WHICH OF TWO HOMES STANDS ON THE PLOT (2026-12-23). While it is the one
+/// everyone starts with, each of the five houses is drawn at a click, no pick and no move is offered, nothing is
+/// marked changed (so nothing is saved, in a shared file or anywhere), and one sentence says why. The person's own
+/// home is theirs to change, in Dev too. Outside Dev there is nothing to pick between.
 #[test]
-fn in_the_dev_mode_the_card_only_shows_the_houses() {
+fn in_the_dev_mode_the_card_picks_which_home_stands_and_only_shows_the_shared_one() {
     let kit = Kit::new(page);
     let mut state = at_home();
+    let (shared, own) = (t("home_outside.on_plot_shared"), t("home_outside.on_plot_own"));
+    assert!(!kit.shows(&mut state, shared) && !kit.shows(&mut state, own), "one home outside Dev");
     state.prefs.settings.play_mode = crate::config::PlayMode::Dev;
     let offers = [t("home_outside.move_in"), t("home_outside.as_built"), "Brick", "Teal", "Solar tiles, two slopes"];
     for house in ["The barn house", "The courtyard house", "The long house", "The tower house"] {
@@ -93,11 +95,16 @@ fn in_the_dev_mode_the_card_only_shows_the_houses() {
     assert!(picks(&state).is_empty() && state.homes.move_into.is_none() && !state.build.construction_structure_dirty, "looking changes nothing");
     assert!(kit.drawn(&mut state, t("home_outside.look_only")), "it says why");
 
-    state.world.own_home_live = true;
+    kit.click(&mut state, shared);
+    assert!(state.homes.dev_home.is_none(), "it stands there already");
+    kit.click(&mut state, own);
+    assert_eq!(state.homes.dev_home.take(), Some(true));
+    state.prefs.settings.dev_own_home = true;
+    kit.click(&mut state, "The tower house");
     assert!(offers.iter().all(|o| kit.shows(&mut state, o)), "their own home is theirs to change");
-    state.world.own_home_live = false;
-    kit.click(&mut state, t("cheats.change_mode"));
-    assert_eq!(state.shell.active_page, crate::gui::GuiPage::Settings);
+    kit.click(&mut state, shared);
+    assert_eq!(state.homes.dev_home, Some(false));
+    assert!(picks(&state).is_empty() && !state.build.construction_structure_dirty);
 }
 
 /// THE DRAWING SHOWS WHAT IS PICKED: brick walls make the picture redder where the walls are, a roof makes

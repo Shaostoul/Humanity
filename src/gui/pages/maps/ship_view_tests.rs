@@ -7,7 +7,7 @@ use humanity_ship::ship_structure::ShipStructure;
 
 fn shipped() -> (ShipStructure, Vec<RoomBounds>) {
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-    let ship = ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles at p1");
+    let ship = ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles at r0-32-0");
     let rooms = humanity_ship::room_types::RoomTypeRegistry::load(&data).room_bounds(&ship.generate_meshes().room_info);
     (ship, rooms)
 }
@@ -60,7 +60,7 @@ fn the_bedroom_is_upstairs_and_the_dining_room_under_it_is_not() {
 /// (`commons:room_1`) is "The Commons" (since 2026-11-21 a zone's floor reads as the zone, by key;
 /// until then it showed its id and was left unnamed), and the Dining Room is named. Only the zone's
 /// floor counts as `zone_floor`, which the map names once however many pockets it has. Since
-/// 2026-12-18 on the generated ship: the street floor is p1's own street's (First Street's,
+/// 2026-12-18 on the generated ship: the street floor is r0-32-0's own street's (First Street's,
 /// "street-1:home", until then) and the named room of the home any of the shipped homestead's (the
 /// two-storey homestead's Dining Room until then).
 ///
@@ -75,7 +75,7 @@ fn a_corridor_is_not_named_and_a_zones_floor_is_named_as_its_zone() {
     assert!(!room_is_named(by_id("corridor_0")), "corridor_0 is named on the map");
     let floor = by_id("commons:room_1");
     assert!(room_is_named(floor) && floor.display_name == "The Commons", "the Commons' floor: {:?}", floor.display_name);
-    let street = ship.plots.iter().find(|p| p.id == "p1").expect("the ship has p1").door.zone.clone();
+    let street = ship.plots.iter().find(|p| p.id == "r0-32-0").expect("the ship has r0-32-0").door.zone.clone();
     let street_floor = rooms
         .iter()
         .find(|r| r.id.starts_with(&format!("{street}:")))

@@ -43,7 +43,7 @@ const byId = (id) => {
 /** A leg's words with their number taken out, and the number: the file's metres are rounded to a
  *  centimetre an edge, so a sum may read a metre away from the app's. */
 const parts = (words) => {
-  const m = words.match(/^(.*?)([\d.]+) (m|km|s)$/);
+  const m = words.match(/^(.*?)([\d.]+) (m|km|s|min)$/);
   assert.ok(m, `a leg ends in its metres or its seconds: ${words}`);
   return [m[1] + m[3], Number(m[2])];
 };
@@ -68,7 +68,7 @@ test('the way down to your pod rides your lift, and each level shows its own par
   const bench = sf.checks.routes.find((c) => c.from === sf.home && /^Lift down/.test(c.legs[1] || ''));
   assert.ok(bench, 'the app wrote a way down in your lift');
   const way = F.directions(sf, byId(sf.home), byId(bench.to));
-  assert.ok(way.rides, 'it rides');
+  assert.strictEqual(way.rides, F.BY.lift, 'it rides');
   assert.deepStrictEqual([way.line[0][2], way.line[way.line.length - 1][2]], [0, -1], 'from the ground to the level below');
   const ground = F.runs(way.line, 0), below = F.runs(way.line, -1);
   assert.deepStrictEqual([ground.map((r) => r[0]), below.map((r) => r[0])], [[true, false], [false, true]], 'full on the level shown, faint on the other');
@@ -99,10 +99,10 @@ test('distances and minutes read as the app reads them', () => {
   assert.strictEqual(F.distanceWords(t, 42.4), '42 m');
   assert.strictEqual(F.distanceWords(t, 1250), '1.3 km');
   assert.strictEqual(F.distanceWords(t, 1150), '1.2 km', 'a half up, though 1.15 is a hair under it in floating point');
-  const walk = (m) => F.walkWords(t, { length_m: m, time_s: m / sf.walk_mps, rides: false });
+  const walk = (m) => F.walkWords(t, { length_m: m, time_s: m / sf.walk_mps, rides: null });
   assert.strictEqual(walk(60), '60 m, under a minute on foot');
   assert.strictEqual(walk(250), '250 m, about 3 min on foot');
-  assert.strictEqual(F.walkWords(t, { length_m: 30, time_s: 40, rides: true }), '30 m on foot and by lift, under a minute');
+  assert.strictEqual(F.walkWords(t, { length_m: 30, time_s: 40, rides: F.BY.lift }), '30 m on foot and by lift, under a minute');
   assert.strictEqual(F.starts(sf)[0].id, sf.home, 'a walk starts from your home unless you pick another');
   const rack = sf.finds.find((f) => f.name === 'Mushroom rack' && f.place === byId('zone:commons').name);
   assert.strictEqual(F.kindWords(t, rack), 'Machine, ' + rack.place, 'a machine says where it stands');

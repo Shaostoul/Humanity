@@ -189,7 +189,13 @@ impl<'a> Footing<'a> {
                 }
             }
         }
-        let mut floor = highest.or(lowest);
+        // With every room's floor over it (a tram's tunnel under a street), a body stands on what is built
+        // under it before it is lifted to one of those.
+        let built_under = || {
+            let over = |(lo, hi): &&(Vec3, Vec3)| at.x >= lo.x && at.x <= hi.x && at.z >= lo.z && at.z <= hi.z && hi.y <= feet + rise;
+            self.built.iter().filter(over).map(|b| b.1.y).reduce(f32::max)
+        };
+        let mut floor = highest.or_else(built_under).or(lowest);
         let reach = step_from + rise;
         let mut raise = |top: f32| {
             if top <= reach && floor.is_none_or(|f| top > f) {
@@ -1443,7 +1449,7 @@ mod storey_tests {
     }
 
     /// THE HOME'S LIFT RIDES FROM THE HOUSE DOWN TO ITS POD AND BACK (2026-12-18, home-grid.md
-    /// sections 3 and 4), on the shipped ship with the home on p1. The lift stands in the home pod
+    /// sections 3 and 4), on the shipped ship with the home on r0-32-0. The lift stands in the home pod
     /// under the plot, a zone of its own 18 m down, and stops at the pod's floor and the house's
     /// (`lifts::stops_through`). Called from in front of the house's shaft door with its car at the
     /// bottom, the car comes up at 1 m/s; the body walks onto it, Shift takes it down to the pod, it
@@ -1457,12 +1463,12 @@ mod storey_tests {
     #[test]
     fn the_home_lift_rides_from_the_house_down_to_its_pod_and_back() {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        let ship = ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles on p1");
+        let ship = ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles on r0-32-0");
         let mut w = Aboard::of(ship);
-        let lift = lifts(&w.ship).into_iter().find(|l| l.key == ("pod-p1".to_string(), "lift".to_string())).expect("p1's pod has its lift");
+        let lift = lifts(&w.ship).into_iter().find(|l| l.key == ("pod-r0-32-0".to_string(), "lift".to_string())).expect("r0-32-0's pod has its lift");
         assert_eq!(lift.stops, vec![0.0, 18.0], "the lift stops at the pod's floor and the house's");
         let (base, house) = (lift.base, lift.base.y + 18.0);
-        let car = |w: &Aboard| car_of(&w.cars, "pod-p1", "lift").map_or(0.0, |e| e.0);
+        let car = |w: &Aboard| car_of(&w.cars, "pod-r0-32-0", "lift").map_or(0.0, |e| e.0);
         let on_car = |cam: &Camera| structure::in_footprint(lift.ty, (base.x, base.y, base.z), lift.yaw, cam.position.x, cam.position.z);
         let ride = 18 * 60 + 60; // 18 m at 1 m/s, and a second over
         // The shaft's door is on its own -z side, so every point and heading here is in the shaft's
@@ -1518,7 +1524,7 @@ mod storey_tests {
     #[test]
     fn the_public_stair_is_walked_from_the_station_to_the_square_and_back() {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        let ship = ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles on p1");
+        let ship = ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles on r0-32-0");
         let o = Vec3::from(ship.zones.iter().find(|z| z.id == "town-station").expect("the central station").origin);
         let square = ship.zones.iter().find(|z| z.id == "town-centre").expect("the town centre").origin.1;
         assert!((square - o.y - 18.0).abs() < 1e-3, "the station's floor is {} m under the square", square - o.y);
@@ -1561,7 +1567,7 @@ mod storey_tests {
     /// A BODY STANDING IN A DOORWAY STANDS ON ITS OWN DECK, NOT ON THE POD UNDER IT (2026-12-18).
     /// A doorway's cells belong to no room, so the rooms over the point there are the ones under
     /// it: in the house over the home pod, the pod's own rooms 18 m down and its ceiling slabs at
-    /// -15. Every door in the house and in p1's pod, on the shipped ship with the home on p1: a
+    /// -15. Every door in the house and in r0-32-0's pod, on the shipped ship with the home on r0-32-0: a
     /// body put in the middle of its opening and left standing four seconds keeps its feet on the
     /// floor of the zone the door is in. A zone's own deck floors its whole footprint but for a
     /// lift's shaft (`Footing::floor_rising`).
@@ -1572,9 +1578,9 @@ mod storey_tests {
     #[test]
     fn a_body_standing_in_a_doorway_stays_on_its_own_deck() {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        let ship = ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles on p1");
+        let ship = ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles on r0-32-0");
         let mut doors = Vec::new();
-        for zone in ship.zones.iter().filter(|z| z.id == "home" || z.id == "pod-p1") {
+        for zone in ship.zones.iter().filter(|z| z.id == "home" || z.id == "pod-r0-32-0") {
             let o = zone.origin;
             for w in &zone.body.walls {
                 let (dx, dz) = (w.b.0 - w.a.0, w.b.1 - w.a.1);
@@ -1586,9 +1592,9 @@ mod storey_tests {
             }
         }
         assert!(doors.iter().filter(|(z, _)| z == "home").count() >= 5, "found only {} doors in the house", doors.len());
-        assert!(doors.iter().any(|(z, _)| z == "pod-p1"), "found no door in p1's pod");
+        assert!(doors.iter().any(|(z, _)| z == "pod-r0-32-0"), "found no door in r0-32-0's pod");
         for (zone, at) in doors {
-            let mut w = Aboard::of(ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles on p1"));
+            let mut w = Aboard::of(ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles on r0-32-0"));
             let (mut ctl, mut cam) = body_at(Vec3::new(at.x, at.y + EYE, at.z));
             for _ in 0..240 {
                 live_frame(&mut ctl, &mut cam, DT, &mut w);

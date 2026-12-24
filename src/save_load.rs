@@ -2460,7 +2460,7 @@ mod tests {
         use humanity_systems::construction::shared::SharedPiece;
         use humanity_systems::construction::{Construction, Structure};
         let tf = |x: f32| Transform { position: glam::Vec3::new(x, 0.0, 140.0), rotation: glam::Quat::IDENTITY, scale: glam::Vec3::new(4.0, 3.0, 0.2) };
-        let kept = |piece_id: u64, mine: bool| SharedPiece { piece_id, frame: "plot:p2".into(), mine };
+        let kept = |piece_id: u64, mine: bool| SharedPiece { piece_id, frame: "plot:r0-30-0".into(), mine };
         let mut world = hecs::World::new();
         world.spawn((tf(10.0), Structure { blueprint_id: "storage_chest".into(), health: 80.0, max_health: 80.0, provides: Some("storage".into()), uid: 3 }));
         world.spawn((tf(20.0), Structure { blueprint_id: "wood_wall".into(), health: 150.0, max_health: 150.0, provides: Some("shelter".into()), uid: 0 }, kept(42, true)));

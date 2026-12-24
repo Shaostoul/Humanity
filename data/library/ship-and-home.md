@@ -266,7 +266,8 @@ homes around you are drawn again when you save either one:
   gets a steel roof.
 - `data/homes/finishes.ron` says what each finish looks like. `name` is what the Home page calls it.
   `look` is a row of
-  `data/ship/looks.ron`, `painted: true` draws it in the plot's paint, `shape` picks a roof's shape,
+  `data/ship/looks.ron`, `painted: true` draws it in the plot's paint, `shape` picks a roof's shape, or makes a fence a
+  hedge or a dry-stone wall (`fence_shapes` says how thick; `within` says what the fences inside the plot are then),
   and `tints` are the twelve paints, each red, green and blue from 0 to 255. `houses` holds the name and
   the line you read about each house on the Home page.
 
@@ -286,7 +287,11 @@ file is a new size) and the rules in `data/ship/gen_rules.ron`. The **Compare sh
 **Maps** page shows every order side by side, and its **Change** button edits an order's fields in
 place. The shared places are `data/ship/shared_places.ron`, edited the same two ways as a home: the
 build editor in the Dev mode while you are not connected to a server, or a text editor. The pod under
-every home's plot is `data/ship/home_pod.ron`.
+every home's plot is `data/ship/home_pod.ron`. The tram is there too: `trams` at the end of the shared
+places says where it stops, how fast it goes, how long it waits and how big its car is, a place with
+`tram_stop: Some("<id>")` has a stop under it, and `data/ship/tram_stop.ron` is what every stop is
+built from (its glass head, its hall and its platform; the platform's doors must stand opposite the
+car's, and the game says so if they do not).
 
 Before you change it, know what it costs: **a changed ship cannot join a server.** The game checks
 that its ship matches the server's ship, number for number, and refuses to join when it does not
