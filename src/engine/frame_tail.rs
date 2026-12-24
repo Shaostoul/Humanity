@@ -535,7 +535,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
 
         // Persist settings to config file, on the save writer's thread: the save flushes to the
         // disk, which held the boot frame 394 ms beside other agents' compiles (config.rs
-        // `save_order`, 2026-11-21). The exit waits for it (engine/quit.rs).
+        // `save_order`, 2026-11-21). The exit waits for it (engine/quit.rs). What was changed while
+        // everything at its best is chosen is held back from it first (gui/graphics_presets.rs).
+        crate::gui::graphics_presets::settle(&mut state.gui_state);
         state.gui_state.save_settings_soon();
     }
 }

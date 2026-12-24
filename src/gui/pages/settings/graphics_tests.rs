@@ -10,6 +10,7 @@ use super::graphics::{registry, Cost};
 /// The page's file, and the sections it hands to other files (each with the call that draws it).
 const PAGE: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/gui/pages/settings/graphics.rs"));
 const CHILDREN: &[(&str, &str, &str)] = &[
+    ("best.rs", "best::draw_best(", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/gui/pages/settings/best.rs"))),
     ("furniture.rs", "furniture::draw_furniture(", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/gui/pages/settings/furniture.rs"))),
     ("garments.rs", "garments::draw_garment_textures(", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/gui/pages/settings/garments.rs"))),
     ("mirrors.rs", "mirrors::draw_mirror_reflections(", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/gui/pages/settings/mirrors.rs"))),

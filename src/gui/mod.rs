@@ -91,6 +91,7 @@ pub mod splash;
 /// Gameplay draws and the systems read through `SettingsState::level`.
 #[cfg(feature = "native")]
 pub mod gameplay_levels;
+#[cfg(feature = "native")] pub mod graphics_presets;
 /// A server's gameplay rules on the game's side: whose levels the systems read (2026-11-21).
 #[cfg(feature = "native")]
 pub mod server_rules;

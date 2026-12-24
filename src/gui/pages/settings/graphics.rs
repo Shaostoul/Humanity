@@ -567,13 +567,20 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         // The presets' names and notes are the data file's own words.
         group_label(ui, theme, "graphics.presets");
         ui.horizontal_wrapped(|ui| {
-            for p in graphics_presets() {
-                if ui.button(p.name.as_str()).on_hover_text(p.note.as_str()).clicked() {
-                    apply_graphics_preset(state, &p);
+            for p in crate::gui::graphics_presets::listed() {
+                // The one that stays chosen shows it, and a second press ends it.
+                let on = p.kept && state.prefs.settings.best.on;
+                if ui.add(egui::Button::new(p.name.as_str()).selected(on)).on_hover_text(p.note.as_str()).clicked() {
+                    if on {
+                        crate::gui::graphics_presets::end(state);
+                    } else {
+                        crate::gui::graphics_presets::choose(state, &p);
+                    }
                 }
             }
         });
         graphics_hint(ui, theme, hint, "presets");
+        best::draw_best(ui, theme, state, hint);
         if widgets::toggle(ui, theme, t("graphics.vsync"), &mut state.prefs.settings.vsync) {
             state.prefs.settings_dirty = true;
         }
@@ -880,7 +887,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         if state.prefs.settings.planet_clouds {
             ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new(t("graphics.cloud_quality")).color(theme.text_secondary()));
-                for val in ["low", "medium", "high", "ultra"] {
+                for val in crate::renderer::clouds::QUALITIES.iter().copied() {
                     let sel = state.prefs.settings.cloud_quality == val;
                     if ui.selectable_label(sel, RichText::new(t_dyn(&format!("graphics.cloud_quality_choice.{val}"))).size(theme.font_size_small)).hint("settings.graphics.cloud_quality_choice_hint").clicked() && !sel {
                         state.prefs.settings.cloud_quality = val.to_string();

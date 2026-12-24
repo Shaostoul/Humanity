@@ -87,6 +87,9 @@
         // ── General ──
         (id: "window_mode", cost: [Free("graphics.free.window_mode")]),
         (id: "presets", cost: [Free("graphics.free.presets")]),
+        // The preset that stays chosen (2026-12-23, src/gui/pages/settings/best.rs): its own lines add up the
+        // video memory; a frame costs what all of its settings cost together.
+        (id: "best", cost: [Frame, Computed]),
         (id: "vsync", cost: [Frame]),
         (id: "fps_foreground", cost: [Frame]),
         (id: "fps_background", cost: [Free("graphics.free.fps_background")]),

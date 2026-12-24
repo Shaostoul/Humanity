@@ -342,6 +342,8 @@ pub struct SettingsState {
     /// cached per (body, quality) and rebuilt on the next frame the deck
     /// draws. See pbr_simple.wgsl cloud_layer + renderer::clouds.
     pub cloud_quality: String,
+    /// Everything at its best (2026-12-23, gui/graphics_presets.rs): the graphics choice that stays chosen.
+    pub best: crate::gui::graphics_presets::Kept,
     // Audio
     /// Tiled light lists (clustering L1b): bounds per-pixel light cost by
     /// screen tile, lifting the light cap 256 -> 2048. Off = classic loop.
@@ -566,6 +568,7 @@ impl Default for SettingsState {
             label_reach: LabelReach::default(),
             far_tree_sheet: false,
             cloud_quality: "high".to_string(),
+            best: Default::default(),
             lights_tiled: false,
             bounced_light_detail: crate::renderer::bounced_light_detail::DEFAULT_DETAIL.to_string(),
             furniture_detail: crate::gui::furniture_detail::DEFAULT_LEVEL.to_string(),

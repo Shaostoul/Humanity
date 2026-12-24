@@ -852,6 +852,8 @@ pub const GALAXY_GLOW_ULTRA_URL: &str =
 /// The ultra bake's download size in bytes, shown on its button: the release asset's own size, read
 /// from GitHub's release record of `assets-glow-1` on 2026-11-10.
 pub const GALAXY_GLOW_ULTRA_BYTES: u64 = 103_902_016;
+/// The size of the picture that ships with the app (`data/galaxy_glow.png`).
+pub const GALAXY_GLOW_DIMS: (u32, u32) = (8192, 4096);
 /// Exact dimensions of the published ultra bake. The download verifier
 /// rejects anything else (wrong asset / truncation tripwire); update this
 /// alongside the URL if a new bake is ever published.
