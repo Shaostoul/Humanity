@@ -90,9 +90,7 @@ pub(crate) fn made_up(map: &mut HomeMap, stop: f64, day: Day) {
         Day::BunksLeft => New7Days { homes: 46, bunks: 132, waiting: 0 },
         Day::OnTheList => New7Days { homes: 46, bunks: 144, waiting: 214 },
     };
-    // The person of the first days has not been to the ship yet.
-    let kept_days = if first_day { 28 } else { 0 };
-    map.take(q.clone(), Told { mine, room, kept_days, new_7_days, ..Told::default() });
+    map.take(q.clone(), Told { mine, room, new_7_days, ..Told::default() });
     if !first_day {
         let at = Address { street: 18, number: 26 };
         map.chosen = q.plot_at(at).filter(|_| stop > WHOLE).unwrap_or(map.chosen);
@@ -294,20 +292,16 @@ fn with_no_bunk_free_there_is_the_transport_list() {
     assert!(!w.drawn(t("home_map.take_bunk")), "a home comes before a bunk");
 }
 
-/// How long any home is kept, and how long one picked here waits for its first visit, stand beside "Live
-/// here" before it is pressed; how fast the ship fills stands under the totals. The visit and the filling
-/// are left out when there is nothing to say.
+/// How long a home is kept stands beside "Live here" before it is pressed; how fast the ship fills stands
+/// under the totals, and is left out when there is nothing to say.
 #[test]
-fn the_first_visit_and_the_last_seven_days_are_spoken_of() {
-    let kept = tn("home_map.kept", 28, &[]);
+fn how_long_a_home_is_kept_and_the_last_seven_days_are_spoken_of() {
     let mut w = Window::on(Day::First, 1200.0, WHOLE);
-    assert!(w.drawn(t("home_map.live_here")) && w.drawn(&kept), "{kept}");
-    assert!(w.drawn(t("home_map.held")), "and how long any home is kept, before one is picked");
+    assert!(w.drawn(t("home_map.live_here")) && w.drawn(t("home_map.held")), "how long a home is kept, before one is picked");
     let grown = growth(New7Days { homes: 19, bunks: 0, waiting: 0 }).unwrap();
     assert!(grown.contains(&tn("home_map.new_homes", 19, &[("count", &19)])) && !grown.contains(" 0 "), "{grown}");
     assert!(w.drawn(&grown), "{grown}");
     assert_eq!(growth(New7Days::default()), None);
-    assert!(!Window::new(1200.0, WHOLE).drawn(&kept), "somebody who has been there");
 }
 
 /// The server's minute: no asking until it is over, and the page counts the seconds.

@@ -65,8 +65,6 @@ pub struct HomeMap {
     glide: Option<Glide>,
     /// Until when this person cannot move again (the server's minute).
     wait_until: Option<Instant>,
-    /// Days left for the first visit to a home picked here; 0 when the ship says none.
-    kept_days: u64,
     /// What the last ask came to, and whether it was a yes.
     said: Option<(String, bool)>,
     /// Something asked for and not answered yet.
@@ -131,7 +129,6 @@ impl HomeMap {
             self.chosen = mine.or_else(|| plan.nearest_square(&st)).or_else(|| plan.squares().next()).unwrap_or(0);
         }
         self.wait_until = (told.wait_s > 0).then(|| Instant::now() + Duration::from_secs(told.wait_s));
-        self.kept_days = told.kept_days;
         self.ring = Some(Homes { plan, st, mine, room: told.room, new_7_days: told.new_7_days });
     }
 
@@ -577,9 +574,6 @@ fn chosen_card(ui: &mut Ui, theme: &Theme, map: &mut HomeMap) {
     // Moving house is only spoken of where it can be done.
     if !matches!(standing, Standing::Free | Standing::Mine) {
         return;
-    }
-    if map.kept_days > 0 {
-        line(ui, &tn("home_map.kept", map.kept_days as i64, &[]), theme.font_size_small, theme.text_secondary());
     }
     let note = match (wait, settled) {
         (0, true) => t("home_map.move_note").to_string(),

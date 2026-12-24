@@ -92,9 +92,6 @@ pub struct Told {
     pub room: Option<Room>,
     /// Seconds until they may move again.
     pub wait_s: u64,
-    /// Days left for the first visit to a home picked from afar, before it is free again; 0 once they
-    /// have been there, and where homes are kept for good.
-    pub kept_days: u64,
     pub new_7_days: New7Days,
 }
 

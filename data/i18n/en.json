@@ -26132,10 +26132,6 @@
     "house_hint": "Each side of a street has its own numbers: odd on one side, even on the other. They start at Main Street.",
     "join_list": "Join the list",
     "join_list_hint": "Puts you on the emergency transport list: the people waiting for a home on the next mothership.",
-    "kept": {
-      "one": "Visit it in the game within {{n}} day, or it becomes free for somebody else.",
-      "other": "Visit it in the game within {{n}} days, or it becomes free for somebody else."
-    },
     "key": "What the map shows",
     "key_free": "Free",
     "key_line": "Main Street and the other main paths",

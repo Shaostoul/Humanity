@@ -45,8 +45,8 @@
   let room = null;
   /** Whether the last thing asked for was a home; the answer shows beside the button pressed. */
   let askedHome = true;
-  /** How many days are left for the first visit to a home picked from here, and what was taken in the last seven. */
-  let keptDays = 0, grown = {};
+  /** What was taken in the last seven days. */
+  let grown = {};
   /** Whether the server has said which home is this person's, and whether they have picked one on the map. */
   let own = false, picked = false;
   /** The signed-in socket (/shared/relay-session.js), and when the map was last asked for. */
@@ -153,11 +153,10 @@
     at.say = el('p', 'home-map-say');
     at.say.setAttribute('role', 'status');
     at.note = el('p', 'game-note', T('move_note'));
-    at.kept = el('p', 'game-note');
     // How long any home is kept: the rule alone, never that somebody is away (the app's chosen_card).
     at.held = el('p', 'game-note', T('held'));
     at.nokey = noKeyPart();
-    c.append(at.address, at.state, at.walk, at.live, at.say, at.kept, at.note, at.held, at.nokey);
+    c.append(at.address, at.state, at.walk, at.live, at.say, at.note, at.held, at.nokey);
     // What is picked, said aloud as it changes.
     at.aloud = el('p', 'home-map-aloud');
     at.aloud.setAttribute('aria-live', 'polite');
@@ -291,8 +290,6 @@
     at.live.disabled = busy || wait > 0 || !signed;
     at.note.textContent = wait > 0 ? i18n.tn('home_map.wait', wait) : T(mine >= 0 ? 'move_note' : 'first_note');
     at.note.hidden = noKey || !(is === M.FREE || is === M.MINE);
-    at.kept.textContent = keptDays > 0 ? i18n.tn('home_map.kept', keptDays) : '';
-    at.kept.hidden = at.note.hidden || keptDays === 0;
     at.held.hidden = at.note.hidden;
     at.nokey.hidden = !noKey || is !== M.FREE;
     at.street.max = plan.streets; at.number.max = plan.numbers;
@@ -508,7 +505,6 @@
       mine = msg.plot ? M.plotOfId(plan, msg.plot.id) : -1;
       room = readRoom(msg.room);
       waitUntil = Date.now() + (msg.wait_s > 0 ? msg.wait_s : 0) * 1000;
-      keptDays = n(msg.kept_days);
       grown = Object.fromEntries(['homes', 'bunks', 'waiting'].map((k) => [k, n((msg.new_7_days || {})[k])]));
     }
     own = own || !open;
