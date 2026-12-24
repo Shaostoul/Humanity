@@ -132,7 +132,8 @@ pub(crate) fn poll(state: &mut EngineState, lists: &SceneDrawLists) {
         *run = None;
         let _ = std::fs::create_dir_all("debug");
         let _ = std::fs::write(DONE_PATH, done.to_string());
-        log::info!("Same picture: {done:.400}");
+        let said = done.get("verdict").or_else(|| done.get("error")).and_then(|v| v.as_str()).unwrap_or("?");
+        log::info!("Same picture: {said}");
     }
 }
 
@@ -162,7 +163,8 @@ fn one_look(state: &mut EngineState, lists: &SceneDrawLists, r: &mut Run) -> Res
             }
         };
         if n == 0 {
-            sent = (humanity_core::frame_costs::count("draw.scene_sent"), humanity_core::frame_costs::count("draw.scene_all"));
+            let said = |id: &str| humanity_core::frame_costs::count(id).unwrap_or(0);
+            sent = (said("draw.scene_sent"), said("draw.scene_all"));
             first = picture;
             continue;
         }
