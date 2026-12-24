@@ -572,7 +572,7 @@
     },
     {
       "date": "2026-12-23",
-      "decision": "The tray start's missing data files (BUG-NEW with Bug reports) goes into the next release. When that build is delivered: put his graphics at the Ultra preset with clouds at High (his 2K clothing textures were saved as 1K by the broken start) and tell him what changed and what it costs in frames.",
+      "decision": "The tray start's missing data files (with Bug reports) goes into the next release. When that build is delivered: put his graphics at the Ultra preset with clouds at High (his 2K clothing textures were saved as 1K by the broken start) and tell him what changed and what it costs in frames.",
       "why": "Windows starts the base service at sign-in in another folder, the game it starts inherits it, and many readers open data/... from the working folder: his log of 19:33 has the levels files, words and trees 'not found' while the data folder itself was found."
     },
     {
