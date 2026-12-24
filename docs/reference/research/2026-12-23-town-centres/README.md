@@ -1,4 +1,4 @@
-# Two town centres a ring, with the visitors' hangar and the barracks underneath (2026-12-23)
+# Eight town centres a ring, with the visitors' hangar and the barracks under the two full-size ones (2026-12-23)
 
 The operator, 2026-12-23, about the floor map in the square: "Looks like we have to remove trees. Actually, we might want to have
 two on opposite sides of the rings for balancing? We could also make that area a visitor hangar area underneath. Including the
@@ -11,68 +11,82 @@ barracks which could be underground with \"fake windows\" that let people see sp
 
 ## The answers
 
-1. **Two centres: yes, for the walk and not for the balance.** The longest trip to a town centre falls from about 38 minutes to 28 by tram. A
-   square full of people weighs nothing beside a ring.
-2. **They cannot stand exactly opposite.** A ring has 21 tram lines, an odd number, so the second centre stands on line 10: 6,840 m
-   one way, 7,524 m the other. Nobody lives more than 3,762 m round from a centre.
-3. **They share one set of halls**, so the two together take the 16 plots that one centre was planned to take.
+1. **Eight centres a ring, evenly spaced: decided** by the operator the same night, "Let's do 8. That way the drum divides evenly easily." The longest
+   trip to one is 8 minutes by electric bicycle and 19 by tram, instead of 28 with two.
+2. **It needs a ring that divides by eight.** The generator's has 63 cross paths. With 64 the ring is 1.6% wider, and every centre has its twin exactly opposite.
+3. **Two are full size and share one set of halls.** Six are small. Together they take 40 plots of a ring, 24 more than one centre was planned to take.
 4. **A visitor's small craft flies straight in.** It matches the hull's speed and an arm under the town centre catches it.
    Everything bigger docks at the still disc, and its people ride down.
 5. **The barracks lies beside that hangar** and shares its arrivals hall, so a newcomer's first walk is indoors and short.
 6. **The tram station stays where it is.**
-7. **The trip gets short by how you travel, more than by more centres.** An electric bicycle or a cab from under your house makes the
-   longest 16 or 15 minutes with two centres, and 8 or 9 with seven. Eight centres are no faster than seven (below).
+7. **The trip gets short by how you travel, more than by more centres.** With only two centres an electric bicycle already takes 16 minutes at the longest.
 
-## Two centres
+## Eight centres
 
-| | One centre | Two |
-|---|---|---|
-| Farthest anyone lives from it, round the ring | 7,182 m | 3,762 m |
-| The longest trip by tram, door to door | about 38 minutes, by the express | 28, by the ordinary tram |
-| Plots taken | 16 | 16 |
-| Steps up between its parts, from Main Street outward | 2.1, 3.4 and 4.7 m | 2.1 m |
+| | One centre | Two | **Eight** |
+|---|---|---|---|
+| Farthest anyone lives from it, round the ring | 7,265 m | 3,617 m | 881 m |
+| Plots taken | 16 | 16 | 40 |
+| The longest trip by tram, and the average | 39 minutes, 24 | 28, 18 | 19, 12 |
+| **By electric bicycle** | 27, 14 | 16, 8 | **8, 4** |
+| By a cab from under your house | 24, 14 | 15, 9 | 8, 6 |
+| By bicycle | 35, 18 | 21, 11 | 10, 6 |
+| Plots within 15 minutes on foot | 1,108 | 2,216 | 8,640 |
 
-- **What each has:** a square with the floor map, a station, half the mall with its food court, a visitors' hangar and a barracks,
-  and half the clinic. **The first** has the town hall and the ring's hall. **The second** has the library, the sports hall, the
-  hearing room and the faith rooms. Everyone has a reason to see both.
-- **The commons, the parks and the mess halls do not change.** They are the daily needs, within five minutes of every home. A town
-  centre is the weekly trip.
+`node trips.js` times the trip from each of a ring's 18,432 plots, for the ring of 64 cross paths with a tram line under every fourth.
+
+- **Where:** on the middle street at cross paths 0 (Main Street), 8, 16, 24, 32, 40, 48 and 56, 1,824 m apart, each on a tram line.
+- **The two full-size ones** stand at 0 and 32, opposite each other. Each has a square with the floor map, a station, half the mall with its food court, a visitors'
+  hangar and a barracks, and half the clinic. **The first** has the town hall and the ring's hall. **The second** has the library, the sports hall, the hearing room and
+  the faith rooms.
+- **The six small ones** have four plots each, the size that stands on Main Street today: a square with the floor map, a tram stop, a market with a café, a meeting room,
+  a family doctor, and the cabs' stand below.
+- **The commons, the parks and the mess halls do not change.** They are the daily needs, within five minutes of every home.
 - **The mall's second half has two storeys.** Half the mall and its food court need 8,300 m2: 2,970 stand today on one storey, and 5,940
   come behind it on two. Ramps 25 m long climb the 2.1 m to that half, one from the square and one along the mall's walkway.
-- **The express tram has to stop at both.** Every third station from Main Street would miss line 10. Stops at lines 0, 3, 7, 10, 14 and 17
-  serve both centres.
-- **One works before the second is built:** the first centre's front half stands today.
+- **One works before the next is built:** the first centre's front half stands today. Until people fill a small one, its place is a park, so no square stands empty.
+
+## Why the ring gets 64 cross paths
+
+A ring of 63 divides by 3, 7 and 9. Its 21 tram lines share out evenly among seven centres. Eight could not stand evenly on them: some gaps would be 1,368 m and others
+2,052, and of the 77,520 ways of placing eight on the lines none gave a shorter longest trip than seven (`node trips.js 63 3` still works that ring out). 64 divides by 2, 4, 8, 16 and 32.
+
+| | 63 cross paths | 64 |
+|---|---|---|
+| Round the ring | 14,364 m | 14,592 m |
+| The floor's radius | 2,286 m | 2,322.4 m |
+| The hull, as a share of the length a rope of its steel could hang | 50.0% | 50.8% |
+| Homes | 16,577 | 16,841 |
+| The hull's wall | 723 mm | 745 mm |
+| A ring's weight | 432 million t | 446 million t |
+| One turn | 95.9 s | 96.7 s |
+| Tram lines | 21, every third path | 16, every fourth |
+
+The homes, the wall and the weight are the ship generator's own, from a trial of the new ring on 2026-12-23 (GitHub run 51523121312). It refused nothing.
+
+- **The length stays 2,670 m.** At the wider radius the rule of 1.2 radii would let in a 37th pair of rows. It would move the middle street off the middle, and the roof's vaults,
+  one to every three streets, would no longer come out even.
+- **Trams under every fourth path, not every second.** Every second is 32 lines, twice as many, and saves less than a minute on the longest trip (17.8 against 18.6). With every fourth a stop is
+  at most 540 m from a home, and one home in 17 is past the 500 m that bus planners allow.
+- **The other way** was to keep the ring and let one of the eight gaps be a block shorter than the rest: 228 m. Then no centre has a twin opposite, and only three of the eight stand on a
+  tram line.
 
 ## Making the trip shorter
 
 The operator, 2026-12-23, on hearing that the longest trip was 29 minutes: "We need to find out other ways we could shrink this timing. If
 it's a real problem we could put 8 on one ring, 16 for a two ring ship. Spaced evenly."
 
-**It is a real problem.** The town centre scan accepted 20 to 25 minutes for a weekly trip, and only 27% of homes are within 15.
-`trips.js` times the trip from each of a ring's 18,144 plots. The longest, and the average, in minutes:
+**It was a real problem.** The town centre scan accepted 20 to 25 minutes for a weekly trip, and with two centres only a quarter of homes were within 15.
 
-| | Two centres | Seven | Eight |
-|---|---|---|---|
-| The trams as planned | 28, average 18 | 19, average 12 | 19, average 12 |
-| The round tram at 10 m/s, its ceiling | 25, average 16 | 19, average 12 | 19, average 11 |
-| A bicycle on the streets | 21, average 11 | 10, average 6 | 10, average 5 |
-| **An electric bicycle on the streets** | **16, average 8** | **8, average 5** | 8, average 4 |
-| **A cab from under your house** | **15, average 9** | **9, average 6** | 9, average 6 |
-
-**Why the trams are slow.** Of the 28 minutes only 15 are spent moving on a tram. The rest is a 6 minute walk to the stop, two lifts, a
-wait and a change. A bicycle or a cab starts at your own house.
-
-**Why seven and not eight.** A ring has 21 tram lines, and 21 is seven times three. So seven centres stand exactly evenly, 2,052 m apart, each on
-a tram line. Eight cannot: some would be 1,368 m apart and others 2,052, so the longest trip stays the same. Every way of placing eight
-on the lines was tried, 77,520 of them, and none does better. Nine also stand evenly, on every seventh cross path, but only three
-of them would have a tram; they would save a bicycle 40 seconds.
+**Why the trams are slow.** Of the 28 minutes only about 15 are spent moving on a tram. The rest is a walk to the stop, two lifts, a wait and a change. A bicycle or a cab
+starts at your own house.
 
 **What more centres do not help.** Only what every centre has gets nearer. The town hall, the library or the sports hall stands once, and
 so does a friend's house. Travelling faster helps those too:
 
 | | By tram | By electric bicycle | By cab |
 |---|---|---|---|
-| The one town hall, from the farthest home | about 38 | 27 | 23 |
+| The one town hall, from the farthest home | about 39 | 27 | 24 |
 | A friend as far away as a ring allows | 51 | 31 | 25 |
 
 **The electric bicycle** needs nothing new: the streets stand today. It keeps to 25 km/h, which the spin sets for anything going round the
@@ -83,46 +97,40 @@ you down to your pod, and it stands at the door. Heathrow Airport has run such p
 people wait 10 to 15 seconds on average, by its maker's figures (S8). Here:
 
 - it runs at 25 km/h round the ring on the hall roads, and up to 40 along the ship in the lanes under the cross paths without a tram. The sum
-  counts 29 km/h, for slowing where craft cross. If it had to stop at every hangar hall the longest trip would be 18 minutes and not 15;
+  counts 29 km/h, for slowing where craft cross. If it had to stop at every hangar hall the longest trip would be 11 minutes and not 8;
 - the doors where a lane goes through a fire wall must stand open and shut on an alarm. A door that opened for each cab would take 32 to
   48 seconds, some 35 times on the longest trip;
-- each home's yard needs an opening 3.66 m wide onto the hall's road. That makes a fire wall's openings 1,820 m of the 3,590 the code allows;
+- each home's yard needs an opening 3.66 m wide onto the hall's road. That makes a fire wall's openings 1,860 m of the 3,648 the code allows;
 - the stand under the town hall has 34 bays, two gates onto the road and the station's lifts beside it;
-- about 540 cabs a ring carry two rides a person a day (J). At four a day two centres would need 46 bays each, and seven would need 13.
+- about 330 cabs a ring carry two rides a person a day (J), and 6 bays are full at each centre in the busiest hour. At four rides a day it is 650 cabs and 12 bays.
 
 **The trams stay, for crowds.** A full square of 1,870 people going home needs them. Trams cannot run straight through to a centre to save the change: with
-two centres one would come every 18 seconds, and a platform needs about 60.
+two centres one would come every 23 seconds, and a platform needs about 60.
 
-**What seven would cost.** The two full centres take the 16 plots already set aside. Five small ones of four plots each, the size that stands on
-Main Street today, take 20 more: 0.1% of a ring's homes. Each has a square with the floor map, a tram stop, a market with a café, a meeting
-room, a family doctor, and the cabs' stand below. The lock and the barracks stay at the two full ones. The second full centre then stands on
-line 9, not 10.
-
-**Recommended:** bicycles first, then cabs when the roads below can be walked. Set all seven places aside now and build them one at a
-time, as people come to fill them, so that no square stands empty. Until then a place is a park.
+**What comes first:** bicycles, then cabs when the roads below can be walked, then the further centres one at a time.
 
 **For the first people it is short already.** With one centre, 1,108 plots lie within 15 minutes on foot. So the ship should offer a newcomer the
 free home nearest a centre first.
 
 ## What balance needs
 
-A ring is about 350 million tonnes. A weight on one side moves its balance point off the axle; water pumped between tanks moves it
+A ring is 446 million tonnes (this table first took 350, a figure from before the roof was counted whole). A weight on one side moves its balance point off the axle; water pumped between tanks moves it
 back, which the plan has already (master plan 3.22.2).
 
 | On one side of the ring | Tonnes | Moves the balance point | Water moved across to answer it |
 |---|---|---|---|
-| A square crowded with 1,870 people | 140 | 0.9 mm | 70 t |
-| The visitors' hangar full, four craft of 38 t | 152 | 1.0 mm | 76 t |
-| A barracks and its people | 1,355 | 9 mm | 680 t |
-| Everyone on the ring in one square | 1,243 | 8 mm | 620 t |
-| The extra steel round one lock's opening (below) | about 4,100 | 27 mm | 2,100 t |
-| A whole centre, 1 t a m2 heavier than homes | 15,620 | 102 mm | 7,800 t |
-| The same, with the second centre across the ring | 2,335 | 15 mm | 1,170 t |
-| **Every craft of the homes on one half gone, 20 t each** | 105,532 | 689 mm | 53,000 t |
+| A square crowded with 1,870 people | 140 | 0.7 mm | 70 t |
+| The visitors' hangar full, four craft of 38 t | 152 | 0.8 mm | 76 t |
+| A barracks and its people | 1,355 | 7 mm | 680 t |
+| Everyone on the ring in one square | 1,263 | 7 mm | 630 t |
+| The extra steel round one lock's opening (below) | about 4,300 | 22 mm | 2,100 t |
+| A whole centre, 1 t a m2 heavier than homes | 15,620 | 81 mm | 7,800 t |
+| The same, with its twin exactly opposite | 0 | 0 | 0 |
+| **Every craft of the homes on one half gone, 20 t each** | 107,213 | 558 mm | 54,000 t |
 
-Both centres stand at the middle of the ring's length, so they do not tilt it. No plan says yet how far off its axle a ring may run.
+Every centre stands at the middle of the ring's length, so they do not tilt it. No plan says yet how far off its axle a ring may run.
 
-**So the homes' own craft matter, not the visitors'.** If half a ring flew out at once, its tanks would have to move 53,000 t of
+**So the homes' own craft matter, not the visitors'.** If half a ring flew out at once, its tanks would have to move 54,000 t of
 water, 6 t for every home on that half. The water system's designer needs that figure. It also gives a reason to spread a mass launch
 round the ring.
 
@@ -130,7 +138,7 @@ round the ring.
 
 **A small craft, up to about 19 by 13.6 m, uses the lock under the town centre:**
 
-1. It flies past the ring on a straight line that just touches the arm, at the arm's own speed, 152 m a second. It has no weight.
+1. It flies past the ring on a straight line that just touches the arm, at the arm's own speed, 153 m a second. It has no weight.
 2. Seen from the ring it rises like a ball thrown up: 44 m below at three seconds before, 5 m at one, and then it stands still beside
    the arm. It is within a metre of the top for 0.9 seconds.
 3. The arm takes hold. From then on the craft weighs what it does on Earth.
@@ -147,13 +155,13 @@ and was hoisted into the hangar (S1, S2).
 | **Level** | The ring turns under the craft, so the craft pitches 3.75 degrees a second to stay level with the hull. |
 | **How high** | Aimed a metre too high it touches at 4.5 m a second, and the arm gives way like a spring. Eight metres too high it hits the hull at 12.6. |
 | **Which ring** | The two rings turn opposite ways. A craft matched to the wrong one meets this one at 303 m a second. |
-| **Speed not matched** | 20 t at 152 m a second carries 230 MJ, 55 kg of TNT. The ship refuses the approach, and the path misses the hull until the last correction. |
+| **Speed not matched** | 20 t at 153 m a second carries 233 MJ, 56 kg of TNT. The ship refuses the approach, and the path misses the hull until the last correction. |
 
 **A craft that is not caught falls away from the ship** into open space, 14.5 km off after one turn. Trying again costs 9% of its
 weight in propellant, since it has to stop and match again. A craft without that much to spare goes to the disc.
 
 **The first try costs little:** 4.7% of the craft's weight in storable propellant. Hovering under the lock, the other way
-in, costs 9.1% more for every half minute. Leaving is free: the rim lets the craft go at 152 m a second.
+in, costs 9.1% more for every half minute. Leaving is free: the rim lets the craft go at 153 m a second.
 
 **Everything else docks at the still disc**: big ships, craft that cannot match the rim, and anyone who would rather not. Nothing
 moves there, and nothing has weight. Its people take the spine's rail, a spoke lift and a tram: about 29 minutes to the square,
@@ -167,7 +175,7 @@ the berths take, up to a cargo plane's size, can use the big locks of the homes'
   with 17 MN each.
 - The arm is a telescope of five stages from the ceiling, and folds into the 5.9 m over a craft.
 - Pumping the air into tanks and back takes 125 kWh a time, before losses.
-- **The opening cuts the hull's hoops.** 15.6 m of them carried 4 GN, which has to be led round it by about 4,100 t of extra steel. Every other
+- **The opening cuts the hull's hoops.** 15.6 m of them carried 4 GN, which has to be led round it by about 4,300 t of extra steel. Every other
   lock in the hull needs the same, and the [ring frame's sums](../2026-12-23-ring-frame/README.md) name this and leave it out of the weights.
 
 ## The level under the town centre

@@ -43,7 +43,7 @@ function storey(s, level, X0, Y0, k, big, words = true) {
   else for (const cx of [12, 56]) L(cx, 12.5, 'Terrace');
   return { x, y };
 }
-module.exports = { sheet, storey, bar, FILL, ROOM, INK, SOFT, LINE, BACK };   // ../2026-12-23-two-town-centres/sheets.js draws with these
+module.exports = { sheet, storey, bar, FILL, ROOM, INK, SOFT, LINE, BACK };   // ../2026-12-23-town-centres/sheets.js draws with these
 if (require.main !== module) return;
 if (B.BELOW) { // ---- the same barracks in the hangar, and a cut through the deck to show where it stands ----
   const k = 17, s = sheet(1500, 1090, 'The barracks below, in the hangar under the street beside the mall', '144 people in the same four studios, two of them upstairs. The windows in the outside walls are screens that show space.');

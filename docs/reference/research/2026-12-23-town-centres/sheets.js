@@ -33,7 +33,7 @@ function cut(s, top, hi, lo) {
 const frame = (s, Y0) => ({ y: (z) => Y0 - z * k, R: (a, b, c, d, col, st, sw, op) => s.rect(X(a), Y0 - d * k, (b - a) * k, (d - c) * k, col, st, sw, op) });
 
 { // ---- 1. the street ----
-  const s = sheet(1760, 1450, 'The town centre, on the street', 'One of two on every ring. The front half stands today; the back half, marked "planned", is not built. Three shafts come up from the level below.'), Y0 = 1100, { y, R } = frame(s, Y0);
+  const s = sheet(1760, 1450, 'A full-size town centre, on the street', 'One of two on every ring, beside six small ones. The front half stands today; the back half, marked "planned", is not built. Three shafts come up from the level below.'), Y0 = 1100, { y, R } = frame(s, Y0);
   R(-8, 176, 0, 110, LOOK.grass); R(-8, 176, -8, 0, LOOK.path); for (const a of [-6, 68, 142]) R(a, a + 6, 0, 110, LOOK.path);
   R(148, 176, 0, 55, '#e6efd6', LINE); R(148, 176, 55, 110, '#e6efd6', LINE); for (const z of [0, 55]) { R(152, 172, z + 6, z + 18, LOOK.room, INK); for (let i = 0; i < 6; i++) R(152, 172, z + 23 + i * 4.6, z + 25.4 + i * 4.6, '#8fbf63'); s.label(X(162), y(z + 11.5), 'A home', 15); }
   R(34, 68, 0, 55, LOOK.pave, LINE);
@@ -74,15 +74,15 @@ const frame = (s, Y0) => ({ y: (z) => Y0 - z * k, R: (a, b, c, d, col, st, sw, o
   s.save('centre-below.svg');
 }
 { // ---- 3. the ring, and the way in ----
-  const s = sheet(1760, 980, 'Two centres on every ring, and how a visitor comes in', 'A small craft is caught by an arm under the town centre. Everything larger docks at the still disc and its people ride a lift and a tram.');
+  const s = sheet(1760, 980, 'Eight town centres on every ring, and how a visitor comes in', 'A small craft is caught by an arm under the town centre. Everything larger docks at the still disc and its people ride a lift and a tram.');
   const cx = 480, cy = 540, r = 330, at = (deg, q = r) => [cx + q * Math.sin(deg * Math.PI / 180), cy + q * Math.cos(deg * Math.PI / 180)], arc = (a, b, q) => { const [x0, y0] = at(a, q), [x1, y1] = at(b, q); return `M${x0} ${y0}A${q} ${q} 0 ${Math.abs(b - a) > 180 ? 1 : 0} ${b > a ? 0 : 1} ${x1} ${y1}`; };
-  s.circle(cx, cy, r + 8, '#6b7078'); s.circle(cx, cy, r, '#dfeacb'); s.circle(cx, cy, r - 14, '#f6f8f2'); for (let i = 0; i < 18; i++) { const [a, b] = at(i * 20, 12), [c, d] = at(i * 20, r - 12); s.line(a, b, c, d, '#d5d9dd', 1.5); } s.circle(cx, cy, 12, '#9aa0a8');
-  s.path(arc(4, C.turn - 4, r - 40), '#4f7f9b', 3); s.path(arc(-4, C.turn - 360 + 4, r - 40), '#4f7f9b', 3);
-  { const [x, z] = at(86, r - 118); s.label(x, z, `${f(C.far)} m`, 18, 'by the round tram'); } { const [x, z] = at(-94, r - 118); s.label(x, z, `${f(C.ROUND - C.far)} m`, 18, 'by the round tram'); }
-  for (const [d, t, dy] of [[0, 'First centre, on Main Street', -34], [C.turn, 'Second centre', 44]]) { const [x, z] = at(d, r - 3); s.rect(x - 15, z - 10, 30, 20, NEW, INK); s.label(at(d, r - 3)[0], z + dy, t, 17); }
-  { const [x, z] = at(0, r + 11); s.path(`M${x - 400} ${z}L${x - 22} ${z}`, NEW, 4); s.path(`M${x - 40} ${z - 9}L${x - 18} ${z}L${x - 40} ${z + 9}`, NEW, 4); s.text(x - 400, z + 26, '1. A craft flies level with the hull, at the ring\'s own speed: 152 m a second', 16, { anchor: 'start', fill: NEW }); }
+  s.circle(cx, cy, r + 8, '#6b7078'); s.circle(cx, cy, r, '#dfeacb'); s.circle(cx, cy, r - 14, '#f6f8f2'); for (let i = 0; i < 16; i++) { const [a, b] = at(i * 22.5, 12), [c, d] = at(i * 22.5, r - 12); s.line(a, b, c, d, '#d5d9dd', 1.5); } s.circle(cx, cy, 12, '#9aa0a8');
+  { const each = 360 / C.CENTRES; s.path(arc(180 + 5, 180 + each - 4, r - 40), '#4f7f9b', 3); const [x, z] = at(180 + each / 2, r - 92); s.label(x, z, `${f(C.apart)} m`, 18, 'from each to the next'); }
+  for (let i = 0; i < C.CENTRES; i++) { if (i % (C.CENTRES / 2) === 0) continue; const [x, z] = at(i * 360 / C.CENTRES, r - 3); s.circle(x, z, 10, INK); s.circle(x, z, 8, NEW); } { const [x, z] = at(270, r - 112); s.label(x, z, 'Six small ones', 17, 'square, map, shops'); }
+  for (const [d, t, dy] of [[0, 'First centre, on Main Street', -72], [180, 'Second full-size centre', -34]]) { const [x, z] = at(d, r - 3); s.rect(x - 15, z - 10, 30, 20, NEW, INK); s.label(at(d, r - 3)[0], z + dy, t, 17); }
+  { const [x, z] = at(0, r + 11); s.path(`M${x - 400} ${z}L${x - 22} ${z}`, NEW, 4); s.path(`M${x - 40} ${z - 9}L${x - 18} ${z}L${x - 40} ${z + 9}`, NEW, 4); s.text(x - 400, z + 26, '1. A craft flies level with the hull, at the ring\'s own speed: 153 m a second', 16, { anchor: 'start', fill: NEW }); }
   { const [a, b] = at(40, 14), [c, d] = at(40, r - 16); s.path(`M${a} ${b}L${c} ${d}`, '#3f6fa3', 4); s.path(arc(40, 5, r - 20), '#3f6fa3', 4); s.label((a + c) / 2 + 40, (b + d) / 2, '2. Lift from the still middle', 16, 'then the tram to the square'); }
-  { const [x, z] = at(140, r + 30), [a, b] = at(151, r + 30); s.path(arc(150, 122, r + 30), SOFT, 3); s.path(`M${a + 14} ${b - 10}L${a} ${b}L${a + 18} ${b + 5}`, SOFT, 3); s.text(x + 20, z - 6, 'the ring turns once in 96 seconds', 15, { anchor: 'start', fill: SOFT }); }
+  { const [x, z] = at(140, r + 30), [a, b] = at(151, r + 30); s.path(arc(150, 122, r + 30), SOFT, 3); s.path(`M${a + 14} ${b - 10}L${a} ${b}L${a + 18} ${b + 5}`, SOFT, 3); s.text(x + 20, z - 6, `the ring turns once in ${f(C.T)} seconds`, 15, { anchor: 'start', fill: SOFT }); }
   // the lock, cut through along the ring, so a craft flies from left to right with it
   const K = 8.2, LX = 1300, Q = (h) => 352 - h * K, U = (a) => LX + a * K, H = (a, b, h0, h1, c, st, sw) => s.rect(U(a), Q(h1), (b - a) * K, (h1 - h0) * K, c, st, sw), top = -2.35 - 8, i = C.lock.inside;   // heights above the hangar's floor
   s.text(U(-34), 122, '1. The lock, cut through', 18, { anchor: 'start', bold: true });
@@ -93,18 +93,18 @@ const frame = (s, Y0) => ({ y: (z) => Y0 - z * k, R: (a, b, c, d, col, st, sw, o
   s.text(U(12), Q(top - 0.6), 'The arm takes it at the top of its rise,', 16, { anchor: 'start', bold: true }); s.text(U(12), Q(top - 3), 'where it stands still for a moment', 16, { anchor: 'start', bold: true });
   s.text(U(14), Q(8.8), 'Lane, 13 m high', 15, { anchor: 'start' }); s.text(U(-33), Q(14.9), 'deck and soil, then the square above', 15, { anchor: 'start' }); s.text(U(-33), Q(6.4), 'the air is pumped', 14, { anchor: 'start', fill: SOFT }); s.text(U(-33), Q(4.3), 'out before the', 14, { anchor: 'start', fill: SOFT }); s.text(U(-33), Q(2.2), 'floor opens', 14, { anchor: 'start', fill: SOFT });
   s.text(U(-33), Q(-30), 'A craft that misses', 15, { anchor: 'start', fill: SOFT }); s.text(U(-33), Q(-32.4), 'falls away from the', 15, { anchor: 'start', fill: SOFT }); s.text(U(-33), Q(-34.8), 'ship, into open space', 15, { anchor: 'start', fill: SOFT });
-  s.save('two-centres-and-the-way-in.svg');
+  s.save('eight-centres-and-the-way-in.svg');
 }
 { // ---- 4. how long the trip takes from every home: the floor unrolled, one panel a plan ----
   const T = require('./trips.js'), STEPS = ['#cce3fd', '#9dc8f7', '#6aabf1', '#2370cd', '#1757ac', '#0e3d7e'], W = 1580, m = W / T.ROUND, H = T.PAIRS * T.PAIR * m, gap = 92;
-  const PLANS = [['2', 'tram', 'Two centres, by tram: the plan until today'], ['8', 'tram', 'Eight centres, by tram'], ['7', 'tram', 'Seven centres, by tram'], ['2', 'ebike', 'Two centres, by electric bicycle'], ['7', 'ebike', 'Seven centres, by electric bicycle']];
-  const s = sheet(1760, 236 + PLANS.length * (H + gap), 'How long it takes to reach a town centre, from every home on a ring', 'Each strip is one ring\'s whole floor laid out flat: 14.4 km round, 2.7 km along the ship. Its two short ends join. A cab from under your house takes about as long as the bicycle.');
+  const PLANS = [['2', 'tram', 'Two centres, by tram: the plan until today'], ['8', 'tram', 'Eight centres, by tram'], ['8', 'ebike', 'Eight centres, by electric bicycle']];
+  const s = sheet(1760, 236 + PLANS.length * (H + gap), 'How long it takes to reach a town centre, from every home on a ring', 'Each strip is one ring\'s whole floor laid out flat: 14.6 km round, 2.7 km along the ship. Its two short ends join. A cab from under your house takes about as long as the bicycle.');
   STEPS.forEach((c, i) => { s.rect(90 + i * 118, 118, 118, 16, c); s.text(90 + i * 118 + 59, 154, i < 5 ? `${i * 5} to ${i * 5 + 5}` : 'over 25', 15, { fill: SOFT }); }); s.text(90 + 6 * 118 + 22, 132, 'minutes, door to door', 15, { anchor: 'start', fill: SOFT });
   PLANS.forEach(([n, way, name], j) => {
     const y0 = 246 + j * (H + gap), at = T.SETS[n], r = T.look(way, at), rows = new Map(); for (const h of T.homes) { if (!rows.has(h.x)) rows.set(h.x, []); rows.get(h.x).push([h.z, Math.min(5, Math.floor(T.WAYS[way].go(h.x, h.z, at) / 5 - 1e-9))]); }
     s.text(90, y0 - 16, name, 20, { anchor: 'start', bold: true }); s.text(90 + W, y0 - 16, `longest ${f(r.max)} minutes, average ${f(r.mean)}`, 18, { anchor: 'end' });
     // Main Street stands a quarter of the way in, so no centre is cut in two by the strip's ends
-    const px = (z) => 90 + ((z + T.ROUND / 7 / 2) % T.ROUND) * m, half = T.PAIRS * T.PAIR / 2;
+    const px = (z) => 90 + ((z + T.ROUND / 8 / 2) % T.ROUND) * m, half = T.PAIRS * T.PAIR / 2;
     for (const [x, list] of rows) { const a = Math.max(-half, x - T.PAIR / 2), b = Math.min(half, x + T.PAIR / 2); list.sort((p, q) => px(p[0]) - px(q[0])); let from = 90; list.forEach(([z, step], i) => { const next = list[i + 1]; if (next && next[1] === step) return; const to = next ? (px(z) + px(next[0])) / 2 : 90 + W; s.rect(from, y0 + (a + half) * m, to - from + 0.4, (b - a) * m + 0.4, STEPS[step]); from = to; }); }
     for (const l of at) { const cx = px(l * T.PATH); s.circle(cx, y0 + H / 2, 9, '#ffffff'); s.circle(cx, y0 + H / 2, 7, NEW); }
     if (!j) s.text(px(0), y0 + H + 24, 'Main Street', 15, { fill: SOFT });

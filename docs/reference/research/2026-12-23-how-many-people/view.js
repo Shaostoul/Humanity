@@ -39,10 +39,10 @@ const FLOOR = { Studio: lin(196, 164, 126), Washing: lin(176, 196, 200), Welcome
 const BLANKET = [lin(92, 128, 160), lin(170, 96, 84), lin(110, 140, 96), lin(196, 160, 90), lin(130, 104, 146)], LEAF = [lin(70, 122, 54), lin(88, 134, 58), lin(60, 108, 60)], CROP = [lin(98, 150, 62), lin(76, 132, 66), lin(140, 160, 74), lin(110, 140, 90)];
 const over = VIEW === 'over', left = (o) => o.x1 <= 20.5;                // the wing drawn with its upper floor on
 const shows = (o) => o.level === 'garden' || (over ? (left(o) ? true : o.level === 'ground') : VIEW === 'studio' ? o.level === 'ground' : true);
-// The town centre round it (../2026-12-23-two-town-centres/centres.js), for the cut-open picture. Its x and heights are moved to the
+// The town centre round it (../2026-12-23-town-centres/centres.js), for the cut-open picture. Its x and heights are moved to the
 // barracks' own: x less 113.5, and the street 18 m up.
 function town() {
-  const T = require('../2026-12-23-two-town-centres/centres.js'), D = T.barracks.dx, S = 18, put = (o, y, col, g) => cube(o.x0 - D, o.x1 - D, y + o.h0, y + Math.max(o.h1, o.h0 + 0.05), Math.max(o.z0, 0), o.z1, col, g), slab = (a, b, z0, z1, y, col) => flat(a - D, b - D, z0, z1, y, col);
+  const T = require('../2026-12-23-town-centres/centres.js'), D = T.barracks.dx, S = 18, put = (o, y, col, g) => cube(o.x0 - D, o.x1 - D, y + o.h0, y + Math.max(o.h1, o.h0 + 0.05), Math.max(o.z0, 0), o.z1, col, g), slab = (a, b, z0, z1, y, col) => flat(a - D, b - D, z0, z1, y, col);
   const wood = lin(214, 184, 146), roof = lin(150, 168, 122), pave = lin(222, 214, 200), deck = lin(196, 190, 180), dirt = lin(136, 108, 78), steel = lin(158, 162, 168), dark = lin(92, 98, 106);
   cube(-8 - D, 176 - D, -2.4, -0.03, 0, 110, steel); cube(-8 - D, 176 - D, 13, 16.8, 0, 110, deck); cube(-8 - D, 176 - D, 16.8, S - 0.02, 0, 110, dirt); slab(-8, 176, 0, 110, S, grass);
   for (const [a, b] of [[-6, 0], [68, 74], [142, 148]]) slab(a, b, 0, 110, S + 0.02, pave); slab(34, 68, 0, 55, S + 0.02, pave); slab(104, 112, 0, 110, S + 0.02, pave); slab(136, 142, 0, 110, S + 0.02, pave);

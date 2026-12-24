@@ -852,11 +852,11 @@ to 16, answering his words of the same day:
 - **The way to the other ring** (sections 12.7 and 12.8): an along line to the hub end, a lift up
   the edge wall's 66 m, a spoke lift 2,220 m up to the still hub, a transfer car matching the
   other ring's spin, and down the same way. That is about 32 minutes from hub end to hub end and
-  about 70 from far end to far end. The farthest home is about 28 minutes by tram from a town
-  centre, 18 on average, since there are two a ring (2026-12-23); by electric bicycle or cab 16 and 8 (12.12).
+  about 70 from far end to far end. The farthest home is about 19 minutes by tram from a town
+  centre, 12 on average, since there are eight a ring (1.28); by electric bicycle or cab 8 and 5 (home-grid.md 12.12).
 - **Homes are copies now, and every one its own later** (section 13), all of it data.
 - **Open:** home-grid.md section 16's questions are his, each with a recommendation the work
-  follows until he answers; among them how many town centres a ring (16) and no roads topside (13). What the plan asks of the ship generator went to that
+  follows until he answers; among them no roads topside (13). What the plan asks of the ship generator went to that
   lane through the orchestrator (home-grid.md section 14).
 
 ### 1.21 Decided 2026-12-20: a clearer view toward the open end, cost no object (the turned vaults to judge by eye)
@@ -1345,7 +1345,32 @@ backup scrubbers, water recyclers and stored seed then have to grow with the peo
 until new beds bear, so the ship could take in about 90,000 tomorrow and keep them.
 
 **Where someone lives when every home is taken** is the barracks: 144 bunks for good and 676 more places in an emergency
-([home-grid.md 11.7](home-grid.md)), under each town centre, beside the visitors' hangar. None stands yet.
+([home-grid.md 11.7](home-grid.md)), under each of a ring's two full-size town centres, beside the visitors' hangar. None stands yet.
+
+### 1.28 Decided 2026-12-23: eight town centres a ring, and a ring that divides by eight
+
+The operator, offered two or seven: "Let's do 8. That way the drum divides evenly easily." Before that: "If it's a real problem we could put 8 on one ring, 16 for a two
+ring ship. Spaced evenly." What a centre holds and how the trips come out: home-grid.md 11.5 and 12.12. What it does to the ring:
+
+- **64 cross paths instead of 63.** 63 does not divide by eight; 64 divides by 2, 4, 8, 16 and 32. The block, the plots and the paths keep their size, so the ring grows to
+  fit: the floor from 2,286 to 2,322 m in radius, 14,592 m round. The generator, tried with it the same day, gives
+  **16,841 homes a ring and 33,682 on the ship**, 264 more a ring, and refuses nothing.
+- **Its length stays,** 36 row pairs and 2,670 m. At this radius the rule of 1.2 radii would let in a 37th pair. That would move the middle street off the middle, and the
+  roof's vaults, one to every three streets, would no longer come out even.
+- **It is still a steel ring.** 1.13 takes half the length a rope of the steel could hang; this hull, at 2,342 m, is 50.8% of it. The working stress stays the same.
+  Its wall goes from 723 mm to 745, a ring from 432 to 446 Mt, the ship from 0.89 to 0.92 Gt.
+- **It turns once in 96.7 seconds** instead of 95.9, for the same weight on the floor.
+- **Trams under every fourth cross path,** 16 lines instead of 21, every second one at a town centre.
+- **Balance:** each centre has its twin opposite, so equal ones cancel out.
+- **The herds go in two flocks, not three.** Three cannot share 64 blocks evenly. Two of 250 that move on every 3 days come back after 96, and the ground rests 93 of them,
+  over the 90 the worms ask for. The belt takes 485 homes and has 94.2 ha of grass; the milk and the wool stay the same.
+- **Everything else moves by 1 to 2%.** The sums for power, cooling, the lamps, the refuges, the emergency figures and the ring's frame were run again with the new ring. None of their
+  answers changes. Every machine on at once takes 697 MW where it took 686; the gardens' lamps at a stop with everything else running take 1,087 MW where they took 1,070, of the
+  1,020 the 34 reactors make.
+
+The generator still makes the ring of 63 (`data/ship/orders/steel_ship.ron`); its lane changes it after the pasture belt and the curved floor are on main. **It has to land before people are
+invited:** a home's address holds its column, and the plot just before Main Street is column 251 now and 255 then, so a home saved on that side would point at another plot. Until it changes, every figure in this plan for 17,055 or 16,577 homes, 252 plots or 2,286 m is for
+that ring. The reactors stay 34 a ring: one for every 500 homes.
 
 ## 2. Where the pieces disagree, and how this plan settles them
 
@@ -4040,8 +4065,8 @@ changes is the physics:
   docking collars (3.18.8).
 
 **The visitors' hangar and its arm** (2026-12-23; the operator: "We could also make that area a visitor hangar area underneath."
-The plan is [home-grid.md 11.8](home-grid.md), the sums [2026-12-23-two-town-centres](../reference/research/2026-12-23-two-town-centres/README.md)):
-- **Under each town centre**, four berths for craft up to about 19 x 13.6 m, with a lock of their own.
+The plan is [home-grid.md 11.8](home-grid.md), the sums [2026-12-23-town-centres](../reference/research/2026-12-23-town-centres/README.md)):
+- **Under each full-size town centre** (two a ring), four berths for craft up to about 19 x 13.6 m, with a lock of their own.
 - **The catch.** A craft flies past on a straight line that just touches a circle 8 m under the hull, at that circle's speed, 152 m/s.
   Seen from the ring it rises like a ball thrown up, is 5 m below one second before, and stands still at the top, where an arm
   takes it. The airships Akron and Macon took their aeroplanes aboard this way. The ship flies the last seconds: the arm

@@ -82,7 +82,7 @@ A plot is 1,870 m2, and 80% of it dug leaves 374 m2 for the house, paths and wat
 ## The barracks
 
 The design is in [home-grid.md section 11.7](../../../design/home-grid.md). It goes below the street, in a hangar with screens for
-windows, one under each town centre ([the level around it](../2026-12-23-two-town-centres/README.md)). A version on the street was
+windows, one under each full-size town centre ([the level around it](../2026-12-23-town-centres/README.md)). A version on the street was
 drawn too. Both hold 144. Against the rules read for it:
 
 | | Here | Asked |
