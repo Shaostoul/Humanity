@@ -170,10 +170,6 @@ f32 camera does not jitter.
   system is the Maps page's camera, not this one.
 - **Two input paths:** the WASM `process_key` still hard-codes keys (Tab, F) the native bindings
   no longer use; it is not read from `data/keybinds.toml`.
-- **`Camera::uniforms` still fills the old daylight fill light's numbers** (direction
-  (-0.5, 0.3, -0.3), intensity 0.6) as its default, though v0.1104 deleted that fill and the one
-  fill slot now carries moonlight only (`src/renderer/key_lights.rs` header); the renderer writes the
-  real fill over it.
 
 ## 7. What is next
 

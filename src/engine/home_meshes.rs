@@ -497,6 +497,11 @@ impl RebuildParts {
     }
 }
 
+/// How brightly an energy door's field glows, as a share of a lit lamp panel (`light::GLOW_UNITS`):
+/// 80 nits, plain to see in a lamp-lit room and faint in daylight. frame_world_passes.rs lights the
+/// doorway by what a door of it gives.
+const ENERGY_GLOW: f32 = 0.04;
+
 /// The crude one-per-room fill light (`home_lights`' `auto`): a warm point near each room's
 /// ceiling, sized by the room. Each room is its (centre, dimensions). The ceiling is the room's
 /// own (ship homes increment 7, `ceiling_over`): under a floor slab the light hangs under the
@@ -511,8 +516,9 @@ pub(crate) fn auto_room_lights(
             let ceiling = ship.map_or(top, |s| ceiling_over(s, center, top));
             let light_pos = Vec3::new(center.x, ceiling - 0.1, center.z);
             let room_size = dims.x.max(dims.z);
-            let intensity = (room_size * 0.5).clamp(2.0, 15.0);
-            crate::renderer::light::RoomLight::point(light_pos, [1.0, 0.95, 0.85], intensity, room_size * 1.5)
+            // 100 lumens a square metre: a room lit to live in.
+            let lumens = (dims.x * dims.z * 100.0).clamp(600.0, 12_000.0);
+            crate::renderer::light::RoomLight::lamp(light_pos, [1.0, 0.95, 0.85], lumens, room_size * 1.5)
         })
         .collect()
 }
@@ -3058,7 +3064,7 @@ pub(crate) fn rebuild_connection_objects(state: &mut EngineState) {
         for k in 0..16u32 {
             let h = k as f32 / 16.0;
             let (r, g, b) = hsv_to_rgb(h, 0.85, 1.0);
-            let m = gpu!(state).renderer.add_material_full([r, g, b, 1.0], 0.0, 0.55, 0.0, 1.4);
+            let m = gpu!(state).renderer.add_material_full([r, g, b, 1.0], 0.0, 0.55, 0.0, crate::renderer::light::mark(1.4));
             state.flow_rgb_mats.push(m);
         }
     }
@@ -3467,7 +3473,7 @@ pub(crate) fn placed_room_lights(lights: &[humanity_ship::home_structure::Placed
         let c = l.color.unwrap_or(t.color);
         let pos = Vec3::new(l.pos.0, l.pos.1, l.pos.2) + o;
         let color = [c.0, c.1, c.2];
-        let intensity = l.intensity.unwrap_or(t.intensity);
+        let intensity = t.intensity(l.lumens.unwrap_or(t.lumens), color);
         let range = l.range.unwrap_or(t.range);
         Some(match t.kind {
             LightKind::Spot => {
@@ -3576,7 +3582,7 @@ pub(crate) fn render_door_panels(
         Some(m) => m,
         None => {
             // theme-exempt: glowing green energy field.
-            let m = gpu!(state).renderer.add_material_full([0.20, 1.0, 0.40, 0.42], 0.0, 0.3, 1.0, 1.4);
+            let m = gpu!(state).renderer.add_material_full([0.20, 1.0, 0.40, 0.42], 0.0, 0.3, 1.0, ENERGY_GLOW);
             state.door_energy_open_mat = Some(m);
             m
         }
@@ -3585,7 +3591,7 @@ pub(crate) fn render_door_panels(
         Some(m) => m,
         None => {
             // theme-exempt: glowing red energy field (locked).
-            let m = gpu!(state).renderer.add_material_full([1.0, 0.18, 0.20, 0.50], 0.0, 0.3, 1.0, 1.4);
+            let m = gpu!(state).renderer.add_material_full([1.0, 0.18, 0.20, 0.50], 0.0, 0.3, 1.0, ENERGY_GLOW);
             state.door_energy_locked_mat = Some(m);
             m
         }
@@ -3594,7 +3600,7 @@ pub(crate) fn render_door_panels(
         Some(m) => m,
         None => {
             // theme-exempt: metallic gray nanowall, semi-transparent.
-            let m = gpu!(state).renderer.add_material_full([0.62, 0.64, 0.70, 0.60], 0.85, 0.15, 1.0, 0.15);
+            let m = gpu!(state).renderer.add_material_full([0.62, 0.64, 0.70, 0.60], 0.85, 0.15, 1.0, 0.008);
             state.door_nanowall_mat = Some(m);
             m
         }
@@ -3604,7 +3610,7 @@ pub(crate) fn render_door_panels(
     state.door_anim_time += dt.max(0.0);
     let shimmer = 0.5 + 0.5 * (state.door_anim_time * 1.6).sin();
     let g = 0.58 + 0.10 * shimmer;
-    gpu!(state).renderer.update_material_full(nanowall_mat, [g * 0.94, g, g * 1.06, 0.60], 0.85, 0.10 + 0.08 * shimmer, 1.0, 0.08 + 0.16 * shimmer);
+    gpu!(state).renderer.update_material_full(nanowall_mat, [g * 0.94, g, g * 1.06, 0.60], 0.85, 0.10 + 0.08 * shimmer, 1.0, 0.004 + 0.008 * shimmer);
     // v0.547: per-door open distance. The interaction ring shows it in build mode / dev overlay.
     // The ring is a constant-width LINE circle now (v0.568), so there is no polygon-ring mesh.
     let show_widgets = state.gui_state.build.construction_active || state.gui_state.build.construction_dev_overlay;

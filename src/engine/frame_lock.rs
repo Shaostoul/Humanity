@@ -285,7 +285,9 @@ pub(crate) fn godray_scale(state: &EngineState) -> f32 {
     } else {
         0.0
     };
-    occ * godray_weather_scale(state) * in_air
+    // The pass itself asks the drawn clouds, tap by tap; without them on the screen, one guess for all.
+    let clouds = if gpu_ref!(state).renderer.clouds_drawn().is_some() { 1.0 } else { godray_weather_scale(state) };
+    occ * clouds * in_air
 }
 
 /// How far the camera has risen out of the frame body's air, 0..1: 0 inside it

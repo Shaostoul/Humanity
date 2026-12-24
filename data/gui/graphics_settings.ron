@@ -49,6 +49,7 @@
         "gpu.celestial_lines": "graphics.pass.celestial_lines",
         "gpu.overlay": "graphics.pass.overlay",
         "gpu.cloud_light": "graphics.pass.clouds",
+        "gpu.cloud_shade": "graphics.pass.cloud_shade",
         "gpu.cloud_screen": "graphics.pass.clouds",
         "gpu.cloud_resolve": "graphics.pass.clouds",
         "gpu.cloud_composite": "graphics.pass.clouds",
@@ -75,6 +76,7 @@
         "gpu.film_far": "graphics.pass.film_far",
         "vram.film_blur": "graphics.pass.film_blur_memory",
         "gpu.bloom": "graphics.pass.bloom",
+        "gpu.exposure": "graphics.pass.exposure",
         "vram.bloom": "graphics.pass.bloom_memory",
         "gpu.mirror_scene": "graphics.pass.mirror_scene",
         "gpu.mirror_transparent": "graphics.pass.mirror_transparent",
@@ -126,6 +128,10 @@
         (id: "grass_detail", cost: [Shares(["gpu.scene"])]),
         (id: "water_detail_depth", cost: [Shares(["gpu.celestial_t"])]),
         // ── Image (2026-11-13, renderer/taa.rs) ──
+        // Brightness and eyes that adapt (2026-12-22, renderer/exposure.rs): counting the picture's light.
+        (id: "brightness_stops", cost: [Gpu(["gpu.exposure"])]),
+        (id: "eyes_adapt_gradually", cost: [Gpu(["gpu.exposure"])]),
+        (id: "eyes_adapt_colour", cost: [Free("graphics.free.shader_number")]),
         // Anti-aliasing: the resolve and sharpen (gpu.taa, measured), the motion every opaque pass
         // writes (inside the scene and world surface passes), the history's memory.
         (id: "anti_aliasing", cost: [Gpu(["gpu.taa"]), Shares(["gpu.scene", "gpu.celestial"]), Memory(["vram.taa_history"])]),
@@ -162,9 +168,9 @@
         (id: "sun_aperture_mm", cost: [Free("graphics.free.shader_number")]),
         (id: "ssao_strength", cost: [Gpu(["gpu.ssao"])]),
         (id: "planet_atmo_scatter", cost: [Shares(["gpu.celestial", "gpu.sky_view"])]),
-        (id: "planet_clouds", cost: [Gpu(["gpu.cloud_light", "gpu.cloud_screen", "gpu.cloud_resolve", "gpu.cloud_composite"])]),
+        (id: "planet_clouds", cost: [Gpu(["gpu.cloud_light", "gpu.cloud_shade", "gpu.cloud_screen", "gpu.cloud_resolve", "gpu.cloud_composite"])]),
         (id: "live_weather", cost: [Free("graphics.free.live_weather")]),
-        (id: "cloud_quality", cost: [Gpu(["gpu.cloud_light", "gpu.cloud_screen", "gpu.cloud_resolve", "gpu.cloud_composite"])]),
+        (id: "cloud_quality", cost: [Gpu(["gpu.cloud_light", "gpu.cloud_shade", "gpu.cloud_screen", "gpu.cloud_resolve", "gpu.cloud_composite"])]),
         (id: "planet_surface_detail", cost: [Shares(["gpu.celestial", "gpu.celestial_t"])]),
         (id: "water_clarity", cost: [Free("graphics.free.shader_number")]),
         // Effects (2026-12-22, renderer/particle_pool.rs): the step that moves every particle and the

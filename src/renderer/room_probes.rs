@@ -504,8 +504,7 @@ pub fn trace_box(p: Vec3, d: Vec3, min: Vec3, max: Vec3) -> (f32, usize) {
 /// The irradiance ONE light delivers to a surface at `p` with normal `n`: the
 /// fragment loop in 80-fragment-shared.wgsl without the BRDF (the same line
 /// light closest point, range cut, the floor slabs that stand between,
-/// `intensity / (1 + d^2)` falloff with the linear range window, spot cone,
-/// and the 0.001 attenuation floor), in that order.
+/// `light::falloff`, spot cone, and the attenuation floor), in that order.
 ///
 /// `slabs` is the light's RUN of floor slabs (`slabs_touched`), exactly the rows
 /// its GPU record points at (`cone_inner.yz`, `light::gpu_packed_with_slabs`):
@@ -533,11 +532,11 @@ pub fn light_irradiance(l: &RoomLight, slabs: &[OccluderSlab], p: Vec3, n: Vec3)
         return Vec3::ZERO;
     }
     let dir = to_light / dist.max(0.001);
-    let mut att = l.intensity / (1.0 + dist * dist) * (1.0 - dist / l.range.max(0.001)).max(0.0);
+    let mut att = l.intensity * super::light::falloff(dist, l.range);
     if l.cos_outer > -1.0 {
         att *= spot_cone_attenuation(-dir, l.dir, l.cos_inner, l.cos_outer);
     }
-    if att <= 0.001 {
+    if att <= 0.001 / GI_SCALE {
         return Vec3::ZERO;
     }
     Vec3::from(l.color) * att * n.dot(dir).max(0.0)
@@ -565,7 +564,7 @@ pub fn assign_lights(rooms: &[RoomBox], lights: &[RoomLight]) -> Vec<Vec<usize>>
         .collect()
 }
 
-/// The sun as the probe update sees it: direction toward the sun, colour, and
+/// The leading light as the probe update sees it: direction toward it, colour, and
 /// intensity, exactly `Renderer::cur_sun`.
 #[derive(Debug, Clone, Copy)]
 pub struct Sun {
@@ -1787,18 +1786,18 @@ pub struct GiRoomGpu {
     pub refl: [[f32; 4]; 6],
 }
 
-/// `GiParams`, 128 bytes, the update dispatch's uniform.
+/// `GiParams`, 160 bytes, the update dispatch's uniform.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable)]
 pub struct GiParamsGpu {
     /// Rows of this update's ray rotation (xyz).
     pub rot: [[f32; 4]; 3],
-    /// xyz = toward the sun, w = sun intensity.
+    /// xyz = toward the leading light (the Sun, or by night the Moon), w = its intensity.
     pub sun_dir: [f32; 4],
-    /// rgb = sun colour, w = 1 when the sky-view table was rendered this frame.
+    /// rgb = its colour, w = 1 when the sky-view table was rendered this frame.
     pub sun_color: [f32; 4],
-    /// xyz = local up for the sky table (render frame), w = the sky's
-    /// LIGHTING exposure (`SKY_LIGHTING_EXPOSURE`).
+    /// xyz = local up for the sky table (render frame), w = what the table is
+    /// times (`SKY_LIGHT_UNITS`).
     pub sky_up: [f32; 4],
     /// x = settled hysteresis, y = unused, z = normal bias, w = unused.
     pub misc: [f32; 4],
@@ -1807,13 +1806,21 @@ pub struct GiParamsGpu {
     /// per row, z = scratch depth tiles per row, w = first row of the scratch
     /// depth region.
     pub counts: [u32; 4],
+    /// xyz = toward the Sun itself, w = 1 while the Moon leads.
+    pub true_sun: [f32; 4],
+    /// rgb = the Moon's light above the air, for the sky it lights.
+    pub moonlight: [f32; 4],
 }
 
-/// The sky's lighting exposure: `sky_ambient` in 90-fragment-main.wgsl reads
-/// the table through `water_sky_lut` (x15, the DRAWN-sky exposure) and scales
-/// by `SKY_AMBIENT_LUT_SCALE` (0.24), which that comment derives from the sun.
-/// The update shader reads the raw table, so it applies the product. LOCKSTEP.
-pub const SKY_LIGHTING_EXPOSURE: f32 = 15.0 * 0.24;
+/// What the sky's table is times for light in the scene's units: the Sun's own above the air. The table
+/// is for a Sun of strength 1 (atmo_luts.rs). LOCKSTEP with 08-sky-light.wgsl's `SUN_UNITS`.
+pub const SKY_LIGHT_UNITS: f32 = super::atmo_luts::SUN_UNITS;
+
+/// What every light the probes are given is multiplied by (2026-12-22): the atlas holds half floats,
+/// and a lamp-lit wall is 0.0002 of the render's units, close to where those lose their steps. The
+/// readers in 85-room-gi.wgsl (`GI_UNSCALE`) divide it out again. A lit wall then reads near 1 and
+/// full sun 5,000, both well inside a half float. LOCKSTEP.
+pub const GI_SCALE: f32 = 2048.0;
 
 pub const HEADER_BYTES: u64 = std::mem::size_of::<GiHeaderGpu>() as u64;
 pub const ROOM_BYTES: u64 = std::mem::size_of::<GiRoomGpu>() as u64;
@@ -3185,7 +3192,7 @@ mod tests {
     fn gpu_record_sizes() {
         assert_eq!(HEADER_BYTES, 64);
         assert_eq!(ROOM_BYTES, 160);
-        assert_eq!(std::mem::size_of::<GiParamsGpu>(), 128);
+        assert_eq!(std::mem::size_of::<GiParamsGpu>(), 160);
     }
 
     // ── FLOORS BETWEEN STOREYS (ship homes increment 7, lane L) ──

@@ -63,6 +63,7 @@ pub const PBR_PARTS: &[(&str, &str)] = &[
     // The one tone curve, its inverse and `light_out` (2026-12-22). SHARED TEXT: every other module
     // that touches the scene target is built from this same file (renderer::tone_curve).
     ("07-tone-curve.wgsl", super::tone_curve::WGSL),
+    ("08-sky-light.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/08-sky-light.wgsl"))),
     ("10-lighting-patterns.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/10-lighting-patterns.wgsl"))),
     ("20-surface-detail.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/20-surface-detail.wgsl"))),
     ("30-atmosphere.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/30-atmosphere.wgsl"))),

@@ -37,9 +37,31 @@ const STICKY_PIN_RESETS = Object.freeze({
   // The blur behind a frosted film (2026-11-13, renderer/film_blur.rs): "0" draws the films whole over
   // a sharp view (the red twin), "1" blurs whatever Settings says; "auto" hands it back to Settings.
   film_blur: "auto",
+  // The clouds' shade on what is under them (2026-12-22, renderer/cloud_shade.rs): "0" is none, the red
+  // twin.
+  cloud_shade: "1",
+  // The clouds' quality, how small a picture they are worked out in, their far picture, how many there
+  // are, of which kind, and their clock (2026-12-23). A view of a cloud from orbit holds Ultra at the full
+  // size; let go by nobody, every view after it in that sweep ran on it, and rain clouds read 300 ms a
+  // frame. The quality and the size are settings: what a sweep that copies the operator's own goes back
+  // to is `stickyResets`.
+  cloud_quality: "high",
+  cloud_res: "4",
+  cloud_profile: "0",
+  cloud_cover: "auto",
+  cloud_type: "auto",
+  cloud_clock: "-1",
   // The glow round bright lights (2026-12-22, renderer/bloom.rs): "0" is no glow (the red twin), a
   // number to 2 holds that strength; "auto" hands it back to Settings.
   bloom: "auto",
+  // Eyes that adapt (2026-12-22, renderer/exposure.rs): a number holds every view's exposure there (1
+  // is a noon scene as it is, the red twin); "auto" lets the view decide.
+  exposure: "auto",
+  // How much light each of the "lights" pin's test lamps gives, in lumens (engine/ipc.rs).
+  lights_lumens: "800",
+  // What eyes take for white (2026-12-23, renderer/eye_white.rs): "0" leaves every light its full colour
+  // (the red twin), "1" holds it on; "auto" hands it back to Settings.
+  eye_white: "auto",
   // The far gardens' impostors (2026-12-21, renderer/plant_impostors.rs): "0" draws no pictures past
   // the far mesh level (the red twin), "1" draws them whatever Settings says; "auto" hands it back to
   // Settings > Graphics > Far gardens.
@@ -177,6 +199,19 @@ const STICKY_PIN_RESETS = Object.freeze({
   pack_within_m: "auto",
 });
 
+// The pins that are settings, and the setting each one writes.
+const SETTING_PINS = Object.freeze({ cloud_quality: "cloud_quality", cloud_res: "cloud_res_div", bounced_light_detail: "bounced_light_detail" });
+
+// What a sweep lets go to: the list above, or, where the rig runs on settings copied from the operator's
+// (`own`), those settings rather than the game's defaults.
+function stickyResets(own) {
+  const out = { ...STICKY_PIN_RESETS };
+  for (const [pin, key] of Object.entries(SETTING_PINS)) {
+    if (own && own[key] !== undefined && own[key] !== null) out[pin] = String(own[key]);
+  }
+  return Object.freeze(out);
+}
+
 // Diagnostic channels, also sticky, reset at the start of every vantage.
 const DIAG_RESETS = Object.freeze({
   map_diag: "0",
@@ -192,4 +227,4 @@ function holdsStickyPin(showcase) {
   return Object.keys(STICKY_PIN_RESETS).some((k) => k in showcase && String(showcase[k]) !== STICKY_PIN_RESETS[k]);
 }
 
-module.exports = { STICKY_PIN_RESETS, DIAG_RESETS, holdsStickyPin };
+module.exports = { STICKY_PIN_RESETS, DIAG_RESETS, holdsStickyPin, stickyResets };

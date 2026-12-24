@@ -782,6 +782,16 @@ pub struct AppConfig {
     /// 1 is a camera lens's own (data/lighting/bloom.ron), 0 is off.
     #[serde(default = "default_bloom_strength")]
     pub bloom_strength: f32,
+    /// Eyes that adapt (2026-12-22, Settings > Graphics > Image, renderer/exposure.rs): true walks to
+    /// a darker or brighter place's exposure over a moment, false takes it at once.
+    #[serde(default = "default_true")]
+    pub eyes_adapt_gradually: bool,
+    /// Eyes get used to a light's colour (2026-12-23, the same place, renderer/eye_white.rs).
+    #[serde(default = "default_true")]
+    pub eyes_adapt_colour: bool,
+    /// The whole picture brighter or darker, in stops (1 is twice the light), -2 to 2.
+    #[serde(default)]
+    pub brightness_stops: f32,
     #[serde(default = "default_shadow_strength")]
     pub shadow_strength: f32,
     /// The camera aperture the Sun's glare is the diffraction of, millimetres (Settings > Graphics
@@ -1876,6 +1886,9 @@ impl AppConfig {
             mirror_reflections: state.prefs.settings.mirror_reflections.clone(),
             sharpening: state.prefs.settings.sharpening,
             bloom_strength: state.prefs.settings.bloom_strength,
+            eyes_adapt_gradually: state.prefs.settings.eyes_adapt_gradually,
+            eyes_adapt_colour: state.prefs.settings.eyes_adapt_colour,
+            brightness_stops: state.prefs.settings.brightness_stops,
             shadow_strength: state.prefs.settings.shadow_strength,
             sun_aperture_mm: state.prefs.settings.sun_aperture_mm,
             time_speed: state.prefs.settings.time_speed,
@@ -2270,6 +2283,9 @@ impl AppConfig {
         };
         state.prefs.settings.sharpening = self.sharpening.clamp(0.0, 1.0);
         state.prefs.settings.bloom_strength = self.bloom_strength.clamp(0.0, crate::renderer::bloom::MAX_STRENGTH);
+        state.prefs.settings.eyes_adapt_gradually = self.eyes_adapt_gradually;
+        state.prefs.settings.eyes_adapt_colour = self.eyes_adapt_colour;
+        state.prefs.settings.brightness_stops = self.brightness_stops.clamp(-crate::renderer::exposure::MAX_STOPS, crate::renderer::exposure::MAX_STOPS);
         state.prefs.settings.shadow_strength = self.shadow_strength;
         // Held to what the glare takes; a hand-edited config's nonsense back to the default.
         state.prefs.settings.sun_aperture_mm = if self.sun_aperture_mm.is_finite() {

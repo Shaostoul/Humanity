@@ -54,8 +54,10 @@ stopped, because `docs/PRIORITIES.md` never named it. It does now.
 | 3 Reflections | **Mirrors, and the room's shell for models** (2026-12-22): a model's metal and gloss reflect its room as an empty box, its ceiling panels as squares, and the ring's open deck (`86-shiny.wgsl`). Polished walls and floors, wet ground, the sky on metal outdoors, and other furniture in a reflection wait for 3a to 3c |
 | 4 Skin, cloth, clearcoat, eyes, teeth | Not built |
 | 5 One tone curve | **Built** (2026-12-22): the scene target holds light and the present pass shows it ([hdr-scene-target.md](hdr-scene-target.md) section 8) |
-| 5b Glow round bright lights (bloom) | **Built** (2026-12-23, section 6.2) |
-| 5 Real light units, eye adaptation, HDR output | Not built. Units and adaptation are next |
+| 5b Glow round bright lights (bloom) | **Built** (2026-12-22, section 6.2) |
+| 5a Real light units, eye adaptation | **Built** (2026-12-22, [lighting.md](lighting.md) 2.1 and 2.8) |
+| 5 The sky's real twilight (BUG-141) | **Built** (2026-12-22, [atmosphere-and-sky.md](atmosphere-and-sky.md) 2.2), rows O2 and O4 with it |
+| 5c HDR output | Not built |
 | 6 Decals | Not built (the "decal" in the terrain code is a road's height above the ground) |
 | 7 Surface relief | Not built |
 | 8 Depth of field, motion blur, photo mode | Not built |
@@ -109,9 +111,7 @@ none of them finished. Ordered by how much a person would notice for the least w
 | # | What is wrong or missing | How | Cost | Needs | How to tell it works |
 |---|---|---|---|---|---|
 | O1 | **Clouds never dim the Sun.** A storm keeps full sunlight and crisp shadows; only textured ground darkens, by up to 35% (`fs_terrain`), and the sea, trees, homes and people not at all | The cover overhead dims the Sun and greys the sky's light; then a cloud shadow map everything reads | 0, then 0.1 to 0.2 ms | one of two free picture slots | noon in a storm: no crisp shadows |
-| O2 | **Moonlight never reaches flat ground at night**, a fault: `fill_gate` in `80-fragment-shared.wgsl` multiplies it by the Sun's height, so it is 0 once the Sun is down. Trees still get it | Gate it by night and by the Moon being up at that place | 0 | nothing | a full Moon shades the dunes, and the sea stays dark from orbit |
 | O3 | The Moon casts no shadow and shines through roofs | The Moon takes over the Sun's shadow maps after dusk | as by day | O2 | a tree's shadow points away from the Moon |
-| O4 | Twilight is too dark and never blue overhead (part of BUG-141): `sky_view_lut.wgsl` treats the air as flat, stops with the Sun 8.6 degrees down, and has no ozone | Curved air and ozone (Hillaire 2020) | under 0.05 ms | rung 5 for the full effect | Sun 8 degrees down: an orange arch under a blue sky |
 | O5 | Thunderstorms have no lightning | The cloud lit from inside, the ground lit for a moment, thunder that comes late | 0.05 ms | the flash limit in `docs/design/visual-effects.md` | a cloud glows from inside |
 | O6 | Light shafts ignore clouds: `godrays.wgsl` reads depth, and clouds write none | Shafts read the clouds' cover | 0.05 ms | nothing | beams through the gaps |
 | O7 | No silver path under the Moon; clouds and sky take no moonlight | The Sun's own terms, for the Moon | 0.1 ms | O2 | the path is there |
@@ -120,6 +120,9 @@ none of them finished. Ordered by how much a person would notice for the least w
 | O10 | People and furniture past 16 m cast no shadow, and no edge softens with distance | More near tiles to 240 m (`docs/design/sun-cascades.md`, increments 2 and 3), softer edges (Fernando 2005) | 0.5 to 1 ms | nothing | a person at 50 m has a shadow |
 | O11 | The real wave spectrum is built and off: it runs on the main thread, its wind never turns, and it repeats every 64 and 208 m | Three or four sizes of wave on the graphics card (Tessendorf 2001, Bruneton 2010), the same heights for swimming | 0.3 to 0.6 ms | his word on which sea is the default, asked with both as pictures | no repeat seen from 150 m up |
 | O12 | Lakes are flat sheets | The sea's shading, a lake class in the ocean mask | 0.1 ms | nothing | a lake mirrors the sky and ripples |
+
+Built 2026-12-22, with rung 5: O2, moonlight reaching flat ground at night, and O4, the curved air and ozone of
+a real twilight ([lighting.md](lighting.md) 2.2, [atmosphere-and-sky.md](atmosphere-and-sky.md) 2.2).
 
 Also missing, smaller: distant rain curtains, rainbows, Saturn's rings, other planets' moons, haze coloured by
 direction, waves that break on a shore. Constructed clouds ("Ultra") wait for increments 14 to 16 of the
@@ -159,10 +162,11 @@ four corrections (marked).
 | Material lobes | one GGX lobe plus foliage transmission and the hair's Marschner lobes; no subsurface, sheen, clearcoat or anisotropy | `50-brdf.wgsl`; grep finds none of them |
 | Material textures | the ground (colour and normal layers), garments and hair (colour and normal packed side by side); most surfaces are procedural types with one albedo slot | `00-bindings-vertex.wgsl`, `materials.rs` |
 | Decals | none | grep |
-| Light units | intensity is a multiplier; `light_types.ron` carries electrical `watts` but light is `intensity: 9.0` beside them; colour is RGB, not a temperature | `light.rs` ("Brightness multiplier"), `data/lighting/light_types.ron` |
-| Exposure | **fixed constants per shader** (correction: there is no exposure control or eye adaptation) | `30-atmosphere.wgsl` `ATMO_EXPOSURE: f32 = 4.0`, `20-surface-detail.wgsl` `WATER_SKY_LUT_EXPOSURE: f32 = 15.0` |
+| Light units | real since 2026-12-22: lamps in lumens, the Sun in lux; colour is RGB, not a temperature | `light.rs` (`units`), `data/lighting/light_types.ron` |
+| Exposure | from the picture itself, by a histogram, since 2026-12-22 (until then fixed constants per shader) | `exposure.rs`, `data/lighting/exposure.ron` |
+| White | from the light where the eye is, part of the way, since 2026-12-23 (until then every light kept its full colour) | `eye_white.rs`, the same file |
 | Tonemap | once, in the present pass; the scene target holds light (built 2026-12-22; until then each shader tone-mapped its own output) | `pbr/07-tone-curve.wgsl`, `present.wgsl` |
-| Bloom | built 2026-12-23 (the first version was never applied) | `bloom.rs`, `data/lighting/bloom.ron` |
+| Bloom | built 2026-12-22 (the first version was never applied) | `bloom.rs`, `data/lighting/bloom.ron` |
 | HDR display output | none: the swapchain is the first sRGB format offered | `renderer/mod.rs` `surface_caps ... find(\|f\| f.is_srgb())` |
 | Parallax, displacement | none; the ground textures derive a height for blending only | `ground_textures.rs` `derive_height` |
 | Depth of field, motion blur | none | grep |

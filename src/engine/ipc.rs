@@ -503,9 +503,10 @@ pub(crate) fn poll_screenshot_request(
             // frame, whose shapes are scanned for it (the hold below).
             let asks_find = find.is_some();
             crate::engine::capture_find::ask(find);
-            let waits = matches!(s, ScreenshotSize::Window) && capture_waits_for_taa(gpu!(state).renderer.taa_on(), humanity_core::reuse::enabled());
+            let waits = matches!(s, ScreenshotSize::Window) && capture_waits(state);
             if waits {
                 gpu!(state).renderer.taa_reset();
+                gpu!(state).renderer.eyes.cut();
             }
             if waits || asks_find {
                 hold(s, std::time::Instant::now());
@@ -514,10 +515,7 @@ pub(crate) fn poll_screenshot_request(
             (s, std::time::Instant::now())
         }
     };
-    if matches!(size, ScreenshotSize::Window)
-        && capture_waits_for_taa(gpu!(state).renderer.taa_on(), humanity_core::reuse::enabled())
-        && capture_still_waits(gpu!(state).renderer.taa_settled(), since.elapsed())
-    {
+    if matches!(size, ScreenshotSize::Window) && capture_still_waits(capture_settled(state), since.elapsed()) {
         hold(size, since);
         return;
     }
@@ -541,6 +539,20 @@ pub(crate) fn poll_screenshot_request(
 /// HUMANITY_NO_REUSE=1 (BUG-300, found by the reuse switch's part B sweep, 2026-11-14).
 pub(crate) fn capture_waits_for_taa(taa_on: bool, reuse: bool) -> bool {
     taa_on && reuse
+}
+
+/// Does a window capture wait at all? For temporal anti-aliasing's history, and for the eye to have
+/// got used to the view (renderer/exposure.rs): only a view of the world has either.
+fn capture_waits(state: &EngineState) -> bool {
+    let Some(r) = state.gpu.as_ref().map(|g| &g.renderer) else { return false };
+    r.eyes.seeing() || capture_waits_for_taa(r.taa_on(), humanity_core::reuse::enabled())
+}
+
+/// Whether what [`capture_waits`] waits for has come.
+fn capture_settled(state: &EngineState) -> bool {
+    let Some(r) = state.gpu.as_ref().map(|g| &g.renderer) else { return true };
+    let taa = r.taa_settled() || !capture_waits_for_taa(r.taa_on(), humanity_core::reuse::enabled());
+    taa && (r.eyes.settled() || !r.eyes.seeing())
 }
 
 /// The longest a window capture waits for the history to settle: a camera that never stops jumping
@@ -2345,6 +2357,12 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(t) = grab("cloud_light") {
         state.gui_state.world_dev.cloud_dev_light = t == "1";
     }
+    // {"cloud_shade":"0"}: clouds leave the light under them as it is (the red twin,
+    // renderer/cloud_shade.rs); "1" = they shade it.
+    if let Some(t) = grab("cloud_shade") {
+        gpu!(state).renderer.cloud_shade = t.trim() != "0";
+        log::info!("Showcase: cloud_shade -> {}", gpu!(state).renderer.cloud_shade);
+    }
     // {"cloud_profile":"0|1|hard|ref|L0".."L5"}: performance plan increment
     // 4, the far rung (the planet-fixed cloud PROFILE read beyond the
     // footprint band). "0" = the point-sampled field, bit-identical (the
@@ -2452,6 +2470,18 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         gpu!(state).renderer.bloom.pin = t.trim().parse::<f32>().ok();
         log::info!("Showcase: bloom -> {:?} (None: Settings)", gpu!(state).renderer.bloom.pin);
     }
+    // {"exposure":"1"}: every view's light is multiplied by that, whatever it shows (1 is a noon
+    // scene as it is, the red twin of eyes that adapt, renderer/exposure.rs); "auto" lets go.
+    if let Some(t) = grab("exposure") {
+        gpu!(state).renderer.eyes.pin = t.trim().parse::<f32>().ok().filter(|x| x.is_finite() && *x > 0.0);
+        log::info!("Showcase: exposure -> {:?} (None: what the view asks for)", gpu!(state).renderer.eyes.pin);
+    }
+    // {"eye_white":"0"}: every light keeps its full colour, "1": eyes get used to it (renderer/eye_white.rs),
+    // whatever Settings says; "auto" hands it back.
+    if let Some(t) = grab("eye_white") {
+        gpu!(state).renderer.eyes.white_pin = match t.trim() { "0" => Some(false), "1" => Some(true), _ => None };
+        log::info!("Showcase: eye_white -> {:?} (None: what Settings says)", gpu!(state).renderer.eyes.white_pin);
+    }
     if let Some(t) = grab("present_dither") {
         let t = t.trim();
         let on = t != "0";
@@ -2515,9 +2545,9 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         state.debug_test_light_count = n.min(2048);
         log::info!("Test lights: {} (camera-pinned)", state.debug_test_light_count);
     }
-    if let Some(iv) = grab("lights_intensity").and_then(|v| v.parse::<f32>().ok()) {
-        state.debug_test_light_intensity = iv.clamp(0.1, 200.0);
-        log::info!("Test light intensity: {}", state.debug_test_light_intensity);
+    if let Some(lm) = grab("lights_lumens").and_then(|v| v.parse::<f32>().ok()) {
+        state.debug_test_light_lumens = lm.clamp(1.0, 100_000.0);
+        log::info!("Test lights: {} lumens each", state.debug_test_light_lumens);
     }
     // {"look":"cartoon"}, {"look":""}: Settings > Graphics > Look (data/looks.ron); {"outlines":"0"}.
     if let Some(look) = grab("look") {
@@ -2840,7 +2870,7 @@ pub(crate) fn execute_screenshot_capture(
     // Whether a window capture's picture is of a settled history (the wait in `poll_screenshot_request`):
     // false when that wait ran out, or for a Testing page button pressed mid-motion.
     let settled = matches!(size, ScreenshotSize::Window)
-        .then(|| gpu!(state).renderer.taa_settled() || !capture_waits_for_taa(gpu!(state).renderer.taa_on(), humanity_core::reuse::enabled()));
+        .then(|| capture_settled(state));
     // Ok(None) = window capture (size implicit); Ok(Some((w,h))) = hi-res
     // capture at the ACTUAL rendered size (post-clamp), reported in done.json.
     let result: Result<Option<(u32, u32)>, String> = match size {
@@ -2902,19 +2932,30 @@ pub(crate) fn execute_screenshot_capture(
     // Reference-march scene dump (environment program increment 10): write
     // everything renderer::cloud_reference needs to re-march the EXACT
     // captured scene on the CPU - the cloud shell state stashed at the
-    // material fill site, plus camera pose/fov, the world sun, the aerial
-    // sky hue the two-tone ambient reads, and the cloud clock. One file per
+    // material fill site, plus camera pose/fov, the world sun, the sky's
+    // hue the two-tone ambient reads, and the cloud clock. One file per
     // capture beside the done file; consumers pair it with the PNG.
     if let Some(shell) = state.cloud_ref_frame.as_ref() {
         let (sun_dir, sun_col, sun_int) = gpu!(state).renderer.cloud_ref_sun();
         let cam = &state.camera;
         let cam_p = cam.effective_position();
         let gpu = gpu!(state);
+        // The sky's light over the camera, worked out by the CPU twin of what the shader reads.
+        let sky_hue = crate::renderer::clouds::cloud_sky_hue(gpu.renderer.sky_view_uniform.map_or([0.0; 3], |u| {
+            let air = u.air_params();
+            let ms = air.multiple_scattering();
+            let sky = air.sky_light(u.geom[0], u.geom[1], &ms).on_level();
+            let moon = gpu.renderer.leading_moon().map_or([0.0; 3], |m| {
+                let lit = air.sky_light(u.geom[0], m.mu, &ms).on_level();
+                std::array::from_fn(|c| lit[c] / crate::renderer::atmo_luts::SUN_UNITS * m.above[c])
+            });
+            std::array::from_fn(|c| sky[c] + moon[c])
+        }));
         let dump = format!(
             concat!(
                 "{{\"shell\":{},\"clock\":{},",
                 "\"sun_dir\":[{},{},{}],\"sun_color\":[{},{},{}],",
-                "\"sun_intensity\":{},\"aerial_sky\":[{},{},{}],",
+                "\"sun_intensity\":{},\"sky_hue\":[{},{},{}],",
                 "\"cam_pos\":[{},{},{}],",
                 "\"cam_fwd\":[{},{},{}],\"cam_right\":[{},{},{}],",
                 "\"fov_deg\":{},\"aspect\":{},",
@@ -2925,9 +2966,7 @@ pub(crate) fn execute_screenshot_capture(
             sun_dir[0], sun_dir[1], sun_dir[2],
             sun_col[0], sun_col[1], sun_col[2],
             sun_int,
-            gpu.renderer.aerial_sky[0],
-            gpu.renderer.aerial_sky[1],
-            gpu.renderer.aerial_sky[2],
+            sky_hue[0], sky_hue[1], sky_hue[2],
             cam_p.x, cam_p.y, cam_p.z,
             // BASIS VECTORS, not yaw/pitch: the camera has two bases
             // (world + surface tangent) and the dump must be
@@ -3114,7 +3153,12 @@ pub(crate) fn star_fades(state: &EngineState) -> crate::renderer::sky_frame::Sky
                 d.radius,
                 state.sun_world_pos - state.ship_world_pos,
             );
-            crate::renderer::sky_frame::twilight_fades(sun_up.clamp(-1.0, 1.0).asin().to_degrees(), alt)
+            // A moonlit sky hides the faint ones as a twilight does.
+            let moonlit = state.gpu.as_ref().and_then(|g| g.renderer.world()).and_then(|r| r.leading_moon()).map_or(f64::NEG_INFINITY, |m| {
+                let lux = crate::renderer::light::luminance(m.above) * crate::renderer::exposure::curve::LUX_PER_UNIT * m.mu.max(0.0);
+                crate::renderer::sky_frame::moonlit_as_twilight_deg(lux)
+            });
+            crate::renderer::sky_frame::twilight_fades(sun_up.clamp(-1.0, 1.0).asin().to_degrees().max(moonlit), alt)
         })
         .unwrap_or(crate::renderer::sky_frame::SkyFades::FULL)
 }
@@ -3283,7 +3327,7 @@ pub(crate) fn render_view_onto_kept(
         let _cost = humanity_core::frame_costs::stage(sky_cpu);
         let stars = passes != ViewPasses::Plan; // a plan tile clears to black, no sky
         if let Some(ref star_r) = state.star_renderer.as_ref().filter(|_| stars) {
-            star_r.update_camera(&gpu_ref!(state).renderer.queue, camera, sky_rotation(state), fades);
+            star_r.update_camera(&gpu_ref!(state).renderer.queue, camera, sky_rotation(state), fades, h);
         }
         let mut encoder = gpu!(state).renderer.device.create_command_encoder(
             &wgpu::CommandEncoderDescriptor { label: Some("View Star Encoder") },
@@ -3296,7 +3340,8 @@ pub(crate) fn render_view_onto_kept(
                     view: target, depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+                        // Alpha 0 is empty sky (exposure_meter.wgsl).
+                        load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
                         store: wgpu::StoreOp::Store,
                     },
                 })],

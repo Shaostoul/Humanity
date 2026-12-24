@@ -124,7 +124,7 @@ const WATER_F0: f32 = 0.02;
 // the physically unresolvable share.
 const WATER_MSS_RESOLVED_FRAC: f32 = 0.5;
 
-// Sea state 0..1 from the fill_color.w pad, DECODING the pin convention:
+// Sea state 0..1 from the moonlight.w pad, DECODING the pin convention:
 // values >= 1.5 mean "pinned at (value - 2)" (the showcase {"sea":x} dev
 // override, renderer/mod.rs writes pin + 2.0). The sea_state block in
 // 90-fragment-main.wgsl always decoded this; the wind-driven glitter width
@@ -133,7 +133,7 @@ const WATER_MSS_RESOLVED_FRAC: f32 = 0.5;
 // a storm-wide specular lobe on a calm sea. Every rig golden before
 // increment 7 was measured that way.
 fn water_sea_state01() -> f32 {
-    let w = camera.fill_color.w;
+    let w = camera.moonlight.w;
     if (w >= 1.5) {
         return clamp(w - 2.0, 0.0, 1.0);
     }
@@ -545,8 +545,8 @@ const GROUND_SNOW_LUM_HI: f32 = 0.68;
 // bake (`terrain::planet_surface::grade_albedo`) multiplies every above-sea
 // land texel by `land_gain(raw)` -- a calibrated 1.6x, times a shadow lift
 // that pulls dark land up a square-root curve, times up to +50% more for
-// green-dominant cover. Measured on the shipped grid that total ranges from
-// 1.60 (Sahara) to 9.00 (Fuji): a 5.6x spread, and it is a FUNCTION of the
+// green-dominant cover. Measured on the shipped grid while the flat gain was 1.6 (0.8 since
+// 2026-12-23, which halves both ends) that total ranges from 1.60 (Sahara) to 9.00 (Fuji): a 5.6x spread, and it is a FUNCTION of the
 // very luminance being classified. The v0.1101 classifier compared that
 // graded value against thresholds measured in RAW space, so:
 //
@@ -598,7 +598,7 @@ const GROUND_SNOW_LUM_HI: f32 = 0.68;
 //
 // Mirrors terrain::planet_surface::{LAND_ALBEDO_GAIN, LAND_SHADOW_KNEE,
 // LAND_SHADOW_EXP} and the veg-lift block inside `land_gain`.
-const GROUND_LAND_GAIN: f32 = 1.6;
+const GROUND_LAND_GAIN: f32 = 0.8;
 const GROUND_LAND_KNEE: f32 = 0.15;
 const GROUND_LAND_VEG_LO: f32 = 0.1;
 const GROUND_LAND_VEG_BAND: f32 = 0.5;
@@ -1233,15 +1233,8 @@ fn land_detail_factor(dir: vec3<f32>, r_m: f32, footprint_m: f32) -> f32 {
 // why calm water read as flat blue paint rather than glass, and why no cloud
 // colour, sunset or haze ever appeared in it.
 //
-// Same parameterization as 30-atmosphere.wgsl (Hillaire non-linear latitude,
-// azimuth measured from the sun on a symmetric half-circle) and the same
-// exposure, duplicated here only because the shader parts concatenate in
-// filename order and part 20 comes before part 30. LOCKSTEP: if the
-// atmosphere mapping or exposure changes, change both.
-const WATER_SKY_LUT_EXPOSURE: f32 = 15.0;
-
+// The table and how it is read: 08-sky-light.wgsl.
 fn water_sky_lut(dir: vec3<f32>, up_c: vec3<f32>) -> vec3<f32> {
-    let sun_lut = normalize(camera.sun_direction.xyz);
     let l_elev = asin(clamp(dot(dir, up_c), -1.0, 1.0));
     // CLAMP TO THE UPPER HEMISPHERE. A wave tilted at a grazing view reflects
     // slightly BELOW the local horizon, and the lower half of the sky LUT is
@@ -1254,16 +1247,7 @@ fn water_sky_lut(dir: vec3<f32>, up_c: vec3<f32>) -> vec3<f32> {
     // the horizon jumped whole texels of the LUT - which printed the wave
     // mesh's triangle edges as hard grazing bands. At 0.004 rad the
     // derivative is finite (~3.2) and the band collapses below one texel.
-    let v_lut = clamp(0.5 + 0.5 * sqrt(max(l_elev, 0.004) / (PI * 0.5)), 0.5, 1.0);
-    let sun_h = sun_lut - up_c * dot(sun_lut, up_c);
-    let view_h = dir - up_c * dot(dir, up_c);
-    let sh_len = length(sun_h);
-    let vh_len = length(view_h);
-    var u_lut = 0.25;
-    if (sh_len > 1e-4 && vh_len > 1e-4) {
-        let cphi = clamp(dot(sun_h / sh_len, view_h / vh_len), -1.0, 1.0);
-        u_lut = acos(cphi) / (2.0 * PI);
-    }
+    let v_lut = sky_v(max(l_elev, 0.004));
     // BELOW-HORIZON reflections pick up the SEA in front of the wave (one
     // more bounce, Fresnel-dim), not bright horizon sky. The pre-increment-7
     // code got a crude version of this by accident: dipped rays sampled the
@@ -1289,8 +1273,7 @@ fn water_sky_lut(dir: vec3<f32>, up_c: vec3<f32>) -> vec3<f32> {
     //   uniform plateau, and any lattice hides under real facet chaos.
     let dip_w = mix(0.16, 0.04, water_sea_state01());
     let dip = 1.0 - smoothstep(-dip_w, 0.0, l_elev);
-    return textureSampleLevel(sky_view_tex, albedo_sampler, vec2<f32>(u_lut, v_lut), 0.0).rgb
-        * WATER_SKY_LUT_EXPOSURE * mix(1.0, 0.52, dip);
+    return sky_at(dir, up_c, v_lut) * mix(1.0, 0.52, dip);
 }
 
 fn water_shade(
@@ -1315,7 +1298,7 @@ fn water_shade(
     // blocked by a single occluder.
     sun_shadow_f: f32,
 ) -> vec3<f32> {
-    let sun_l = normalize(camera.sun_direction.xyz);
+    let sun_l = normalize(body_sun_dir());
     // The camera's sun, or a sky body's own (Earth's sea seen from the Moon's
     // night side): body_sun in 80-fragment-shared.wgsl.
     let bsun = body_sun();
@@ -1403,12 +1386,11 @@ fn water_shade(
     // 15.64/2.86/16.51, with green unchanged, so the shell was demonstrably
     // drawing there.
     //
-    // The gate is wide on purpose: a dusk sea should keep a bright twilight
-    // reflection, so this only reaches zero once the sun is properly down.
-    let w_lut_day = smoothstep(-0.18, 0.02, dot(n_geo, normalize(camera.sun_direction.xyz)));
-    let w_lut = w_lut_alt * w_lut_day;
+    // Until 2026-12-22 the gate asked how high the Sun is over the water alone, so a sea at the
+    // camera's feet lost its own dusk sky.
+    let w_lut = w_lut_alt * camera_sky_here(n_geo);
     if (shadow_u.params2.y > 0.5 && w_lut > 0.001) {
-        sky_term = mix(sky_term, water_sky_lut(refl, n_geo), w_lut);
+        sky_term = mix(sky_term, under_clouds(water_sky_lut(refl, n_geo), n_geo, g_shade), w_lut);
     }
     // ── THE MIRROR MUST SEE THE WEATHER TOO ──
     // Everything above answers "what is the sky radiance in the reflected
@@ -1438,11 +1420,7 @@ fn water_shade(
     // ocean golden goes through this untouched.
     let fog_sigma_w = camera.light1_cone_inner.y;
     if (fog_sigma_w > 1.0e-4) {
-        let fog_rgb_w = vec3<f32>(
-            camera.light2_cone_inner.y,
-            camera.light2_cone_inner.z,
-            camera.light2_cone_inner.w,
-        );
+        let fog_rgb_w = haze_light(refl, n_geo);
         let layer_w = max(camera.light1_cone_inner.z, 1.0);
         let w_fog_w = clamp(
             1.0 - exp(-fog_sigma_w * (layer_w / max(elev, 0.035))),
@@ -1451,7 +1429,10 @@ fn water_shade(
         );
         sky_term = mix(sky_term, fog_rgb_w, w_fog_w);
     }
-    let body = albedo * bsun.rgb * (sun_i * day_facet / PI) * sun_shadow_f;
+    // And the light of the whole sky, which goes into the water as the Sun's does. (Until 2026-12-23 a
+    // trace that hung on no lamp or sky stood for it, and to eyes used to the night the sea glowed white.)
+    let sky_in = under_clouds(sky_level(), n_geo, g_shade) * (clamp(camera.light1_cone_inner.w, 0.0, 1.0) * camera_sky_here(n_geo));
+    let body = albedo * (bsun.rgb * (sun_i * day_facet / PI) * sun_shadow_f + sky_in);
     let h = normalize(view_dir + sun_l);
     // GLITTER WIDTH FROM THE WIND (v0.1055, operator: "the sun reflects but
     // there is some weird hard lines"). WATER_SPEC_POWER is a fixed 900-power
@@ -1524,6 +1505,6 @@ fn water_shade(
         * pow(max(dot(n_geo, h), 0.0), anchor_p) / denom * (0.06 * resolved);
     let spec = bsun.rgb * sun_i * WATER_SPEC_GAIN * f_h
         * (sparkle + anchor) * day * sun_shadow_f;
-    return body * (1.0 - f) + sky_term * f + spec + albedo * 0.005;
+    return body * (1.0 - f) + sky_term * f + spec;
 }
 

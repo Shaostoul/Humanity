@@ -20,7 +20,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     // panel, spot = bulb + snout tube along its aim, strip = a bar of the
     // type's length_m along the light's horizontal dir (real multi-point strip
     // paths are the next increment). ON fixtures glow with the light's color
-    // (emissive, cached per quantized color); OFF fixtures are dark housings.
+    // (emissive, as bright as its lumens over its size, cached per quantized color and glow); OFF fixtures are dark housings.
     if state.gui_state.build.ship_structure.is_some() && !state.gui_state.build.showroom_active {
         if state.light_fixture_sphere.is_none() {
             let gpu = gpu!(state);
@@ -61,6 +61,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             pos: Vec3,
             dir: Vec3,
             color: (f32, f32, f32),
+            /// How bright its lit part looks, as a material's glow (`LightType::face_nits`).
+            glow: f32,
             on: bool,
             kind: crate::renderer::light::LightKind,
             length: f32,
@@ -94,10 +96,14 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                                     .chain(l.path.iter().map(|p| Vec3::new(p.0, p.1, p.2) + o))
                                     .collect()
                             };
+                            let color = l.color.unwrap_or(t.color);
+                            let length = if path.len() >= 2 { path.windows(2).map(|p| p[0].distance(p[1])).sum() } else { t.length_m };
+                            let nits = t.face_nits(l.lumens.unwrap_or(t.lumens), length);
                             Some(Fx {
                                 pos,
                                 dir: Vec3::new(l.dir.0, l.dir.1, l.dir.2),
-                                color: l.color.unwrap_or(t.color),
+                                color,
+                                glow: crate::renderer::light::units(nits, [color.0, color.1, color.2]) / crate::renderer::light::GLOW_UNITS,
                                 on: l.on,
                                 kind: t.kind,
                                 length: t.length_m.max(0.3),
@@ -112,13 +118,16 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             })
             .unwrap_or_default();
         for fx in fixtures {
-            use crate::renderer::light::LightKind;
+            use crate::renderer::light::{LightKind, BULB_RADIUS_M, SPOT_RADIUS_M, STRIP_RADIUS_M};
             let mat = if fx.on {
-                let key = [
-                    (fx.color.0.clamp(0.0, 1.0) * 255.0) as u8,
-                    (fx.color.1.clamp(0.0, 1.0) * 255.0) as u8,
-                    (fx.color.2.clamp(0.0, 1.0) * 255.0) as u8,
-                ];
+                let key = (
+                    [
+                        (fx.color.0.clamp(0.0, 1.0) * 255.0) as u8,
+                        (fx.color.1.clamp(0.0, 1.0) * 255.0) as u8,
+                        (fx.color.2.clamp(0.0, 1.0) * 255.0) as u8,
+                    ],
+                    (fx.glow * 16.0).round() as u16,
+                );
                 match state.light_fixture_mats.get(&key) {
                     Some(&m) => m,
                     None => {
@@ -128,7 +137,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                             0.0,
                             0.4,
                             0.0,
-                            2.5,
+                            f32::from(key.1) / 16.0,
                         );
                         state.light_fixture_mats.insert(key, m);
                         m
@@ -160,7 +169,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                             let pts = crate::renderer::light::sample_strip_path(
                                 &fx.path, fx.subdivision,
                             );
-                            let m = Mesh::polytube(&gpu!(state).renderer.device, &pts, 0.035, 10);
+                            let m = Mesh::polytube(&gpu!(state).renderer.device, &pts, STRIP_RADIUS_M, 10);
                             let mi = match cached {
                                 Some((mi, _)) => {
                                     gpu!(state).renderer.replace_mesh(mi, m);
@@ -193,7 +202,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                     f.all_objects.push(RenderObject { fade: 0.0,
                         position: fx.pos,
                         rotation: Quat::from_rotation_arc(Vec3::X, axis),
-                        scale: Vec3::new(fx.length, 0.035, 0.035),
+                        scale: Vec3::new(fx.length, STRIP_RADIUS_M, STRIP_RADIUS_M),
                         mesh: tube,
                         material: mat,
                     });
@@ -205,7 +214,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                     f.all_objects.push(RenderObject { fade: 0.0,
                         position: fx.pos,
                         rotation: Quat::IDENTITY,
-                        scale: Vec3::splat(0.07),
+                        scale: Vec3::splat(SPOT_RADIUS_M),
                         mesh: sphere,
                         material: mat,
                     });
@@ -232,7 +241,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                     f.all_objects.push(RenderObject { fade: 0.0,
                         position: fx.pos,
                         rotation: Quat::IDENTITY,
-                        scale: Vec3::splat(0.09),
+                        scale: Vec3::splat(BULB_RADIUS_M),
                         mesh: sphere,
                         material: mat,
                     });
@@ -251,7 +260,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         }
         if state.construction_light_mat.is_none() {
             // theme-exempt: light gizmo marker, emissive so it reads at a glance.
-            let m = gpu!(state).renderer.add_material_full([1.0, 0.95, 0.6, 1.0], 0.0, 0.3, 0.0, 1.2);
+            let m = gpu!(state).renderer.add_material_full([1.0, 0.95, 0.6, 1.0], 0.0, 0.3, 0.0, crate::renderer::light::mark(1.2));
             state.construction_light_mat = Some(m);
         }
         let dmesh = state.construction_light_mesh.unwrap();
@@ -436,7 +445,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             let a = state.theme.accent();
             let m = gpu!(state).renderer.add_material_full(
                 [a.r() as f32 / 255.0, a.g() as f32 / 255.0, a.b() as f32 / 255.0, 1.0],
-                0.0, 0.3, 0.0, 1.2,
+                0.0, 0.3, 0.0, crate::renderer::light::mark(1.2),
             );
             state.construction_corridor_mouth_mat = Some(m);
         }

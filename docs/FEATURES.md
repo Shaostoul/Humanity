@@ -5295,6 +5295,21 @@ A few parts in a hundred of every pixel's light lands round it, as in a lens and
 - Shaders: `assets/shaders/bloom.wgsl`, mixed in by `assets/shaders/present.wgsl`
 - Data: `data/lighting/bloom.ron` (share, spread, ceiling), read again when saved
 
+### Light in Real Units, and Eyes That Adapt (2026-12-22)
+Every light has a measured strength: lamps in lumens (the number on the box), the Sun 128,000 lux above the air, a full Moon a quarter of a lux, the sky from its own model. The picture's exposure follows from the picture: a compute pass counts its light, and a curve says how bright a view of that much light is shown, so a night stays darker than a day. Step from a sunlit street into a dim room and it is dark for a moment, then clears. Settings > Graphics > Image: "Brightness", and "Eyes get used to the light gradually" (off: the right brightness at once).
+- Eyes get used to a light's colour too (2026-12-23): paper is nearly white under a warm lamp, most of it at once and the rest within a minute (`src/renderer/eye_white.rs`, `white` in `data/lighting/exposure.ron`; Settings > Graphics > Image).
+- Native: `src/renderer/exposure.rs`, `src/renderer/exposure_curve.rs`, `src/renderer/light.rs` (`units`, `falloff`)
+- Shaders: `assets/shaders/exposure_meter.wgsl`; `light_seen` in `assets/shaders/pbr/80-fragment-shared.wgsl`
+- Data: `data/lighting/exposure.ron`, `data/lighting/light_types.ron` (`lumens`)
+- Design: docs/design/lighting.md 2.8
+
+### A Real Twilight (2026-12-22, BUG-141)
+After sunset the sky stays lit from above for an hour: blue overhead (the ozone layer takes out the orange), a band of orange and yellow where the Sun went, the stars coming out in their real order. Each star has the light it really sends, so a full Moon, a dusk or a lit street hides the faint ones and leaves the bright. The same light falls on the ground, the sea, the clouds and into rooms, brighter and warmer on the side that faces the glow.
+- Native: `src/renderer/atmo_luts.rs` (the model, tested against published light levels), `src/renderer/sky_view.rs`
+- Shaders: `assets/shaders/sky_view_lut.wgsl`, `assets/shaders/pbr/08-sky-light.wgsl`
+- Data: `ozone`, `haze`, `atmosphere_color` and `scale_height_m` in `data/planets/<world>.ron`
+- Design: docs/design/atmosphere-and-sky.md 2.2
+
 ### Sun Direction Uniform (v0.90.8)
 Data-driven sun direction passed as shader uniform instead of hardcoded in WGSL.
 - Native: `src/renderer/pipeline.rs`

@@ -37,8 +37,8 @@ const STRIP_H_M: f32 = 0.01;
 /// How much of the way ahead of you is drawn as the strip, metres: farther off it would be thinner than the
 /// line, which goes on to the end.
 const STRIP_REACH_M: f32 = 40.0;
-/// How brightly the strip shines of itself.
-const STRIP_GLOW: f32 = 0.8;
+/// How brightly the strip shows: a mark on the screen, as plain by day as by night.
+const STRIP_GLOW: f32 = crate::renderer::light::mark(0.8);
 /// How far ahead of you the ring keeps, metres: nearer a turn than this, it goes on round it.
 const TURN_REACH_M: f32 = 0.6;
 /// How far you move before the way is worked out again, metres: a step.

@@ -292,6 +292,9 @@ fn gi_pick_room(p: vec3<f32>, n: vec3<f32>) -> i32 {
     return best;
 }
 
+// The atlas holds light times room_probes::GI_SCALE, so a dim room keeps its steps in a half float.
+const GI_UNSCALE: f32 = 1.0 / 2048.0;
+
 // frag_tail's entry point into room GI: rgb = the room's PROBES' share of
 // this fragment's indirect light (the probe sample times the room's probe
 // weight, 0 with no fetch at all for a room whose probes are not resident),
@@ -305,7 +308,7 @@ fn room_gi_irradiance(p: vec3<f32>, n: vec3<f32>) -> vec4<f32> {
     let w = room_gi.rooms[ri].bmin.w;
     var probes = vec3<f32>(0.0);
     if (w > 0.0) {
-        probes = gi_sample_room(u32(ri), p, n) * w;
+        probes = gi_sample_room(u32(ri), p, n) * (w * GI_UNSCALE);
     }
     return vec4<f32>(probes, f32(ri) + 1.0);
 }
@@ -330,7 +333,7 @@ fn room_gi_weight(tag: f32) -> f32 {
 fn room_gi_ambient(tag: f32) -> vec3<f32> {
     let ri = u32(tag - 0.5);
     let texel = vec2<i32>(i32(room_gi.rooms[ri].lights.w), i32(room_gi.header.atlas.y) - 1);
-    return textureLoad(room_gi_atlas, texel, 0).rgb * (1.0 - room_gi.rooms[ri].bmin.w);
+    return textureLoad(room_gi_atlas, texel, 0).rgb * ((1.0 - room_gi.rooms[ri].bmin.w) * GI_UNSCALE);
 }
 
 // ── WHAT A SHINY THING SEES OF ITS ROOM (renderer roadmap rung 3, the shell, 2026-12-22) ──
@@ -451,7 +454,7 @@ fn gi_room_seen(ri: u32, p: vec3<f32>, d: vec3<f32>, a: f32, w: f32) -> vec4<f32
         light = mix(light, gi_room_light(ri, q, d), w);
     }
     let open = (room_gi.rooms[ri].lights.z & GI_ROOM_OPEN) != 0u;
-    return vec4<f32>(light, lid * (1.0 - w) * select(room_gi.rooms[ri].bmax.w, 1.0, open));
+    return vec4<f32>(light * GI_UNSCALE, lid * (1.0 - w) * select(room_gi.rooms[ri].bmax.w, 1.0, open));
 }
 
 // How much of a lobe of GGX alpha `a` the probes answer: all of it at the width

@@ -28,6 +28,7 @@
 //!   kept for the camera screens (the same size again in 100 ms), dropped
 //!   after a one-off screenshot (a 7680 x 4320 scratch must not linger).
 
+use super::exposure::white::Shown;
 use super::Renderer;
 use humanity_core::frame_costs;
 use bytemuck::{Pod, Zeroable};
@@ -55,6 +56,10 @@ pub fn dither_levels(output: wgpu::TextureFormat) -> f32 {
 pub(super) struct PresentParams {
     /// x: dither levels (0 = off). y: 1 when the output encodes sRGB. z: the glow's share. w spare.
     pub(super) flags: [f32; 4],
+    /// The eye's white (renderer/eye_white.rs), a row each for red, green and blue.
+    pub(super) white: [[f32; 4]; 3],
+    /// What it lights (`Shown::page`).
+    pub(super) page: [f32; 4],
 }
 
 /// A colour target the scene is drawn into, with its own present bind group
@@ -121,6 +126,8 @@ pub struct PresentPass {
     dither: bool,
     /// The share of each pixel's light the glow spreads (renderer/bloom.rs), 0 while it is off.
     bloom_share: f32,
+    /// What the eye being shown to takes for white (renderer/eye_white.rs).
+    white: Shown,
     /// What a target with no glow binds in its place: one black pixel.
     no_bloom: wgpu::TextureView,
     bloom_sampler: wgpu::Sampler,
@@ -139,7 +146,7 @@ impl PresentPass {
     pub fn new(device: &wgpu::Device, output_format: wgpu::TextureFormat) -> Self {
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("Present Shader"),
-            source: wgpu::ShaderSource::Wgsl(super::tone_curve::with_curve(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/present.wgsl"))).into()),
+            source: wgpu::ShaderSource::Wgsl(super::tone_curve::with_curve(&super::sun_glare::with_glare(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/present.wgsl")))).into()),
         });
         let bind_group_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("Present BGL"),
@@ -240,7 +247,7 @@ impl PresentPass {
             min_filter: wgpu::FilterMode::Linear,
             ..Default::default()
         });
-        let flags = present_flags(output_format, true, 0.0);
+        let flags = present_flags(output_format, true, 0.0, &Shown::PLAIN);
         let params = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("Present Params"),
             contents: bytemuck::bytes_of(&flags),
@@ -265,8 +272,8 @@ impl PresentPass {
                 entry_point: Some("fs_main"),
                 targets: &[Some(wgpu::ColorTargetState {
                     format: output_format,
-                    // Replace, all four channels: the copy must carry alpha
-                    // too, because the capture writes an RGBA PNG.
+                    // Replace, all four channels: the capture writes an RGBA
+                    // PNG, so alpha is written too, as 1.
                     blend: None,
                     write_mask: wgpu::ColorWrites::ALL,
                 })],
@@ -285,6 +292,7 @@ impl PresentPass {
             output_format,
             dither: true,
             bloom_share: 0.0,
+            white: Shown::PLAIN,
             no_bloom,
             bloom_sampler,
             glare,
@@ -325,8 +333,16 @@ impl PresentPass {
         self.send_params(queue);
     }
 
+    /// Show the next picture to an eye that takes this for white (`exposure::Eyes::to_white`).
+    pub(super) fn set_white(&mut self, queue: &wgpu::Queue, white: Shown) {
+        if self.white != white {
+            self.white = white;
+            self.send_params(queue);
+        }
+    }
+
     fn send_params(&self, queue: &wgpu::Queue) {
-        queue.write_buffer(&self.params, 0, bytemuck::bytes_of(&present_flags(self.output_format, self.dither, self.bloom_share)));
+        queue.write_buffer(&self.params, 0, bytemuck::bytes_of(&present_flags(self.output_format, self.dither, self.bloom_share, &self.white)));
     }
 
     /// THE ONE `create_bind_group` site for the present layout. Every scene
@@ -374,11 +390,11 @@ impl PresentPass {
     }
 }
 
-/// The present uniform for an output format, the dither switch and the glow's share.
-pub(super) fn present_flags(output: wgpu::TextureFormat, dither: bool, bloom_share: f32) -> PresentParams {
+/// The present uniform for an output format, the dither switch, the glow's share and the eye's white.
+pub(super) fn present_flags(output: wgpu::TextureFormat, dither: bool, bloom_share: f32, white: &Shown) -> PresentParams {
     let levels = if dither { dither_levels(output) } else { 0.0 };
     let srgb = if output.is_srgb() { 1.0 } else { 0.0 };
-    PresentParams { flags: [levels, srgb, bloom_share, 0.0] }
+    PresentParams { flags: [levels, srgb, bloom_share, 0.0], white: [0, 1, 2].map(|i| white.to.row(i).extend(0.0).to_array()), page: white.page }
 }
 
 /// The off-screen views' scratch target and whether a view is being drawn.
@@ -417,7 +433,8 @@ impl Renderer {
     /// Show the finished scene on `display` (the swapchain view), timed as
     /// `gpu.present` / `cpu.present`. Call after the last scene pass and
     /// before egui.
-    pub fn present_scene(&self, display: &wgpu::TextureView) {
+    pub fn present_scene(&mut self, display: &wgpu::TextureView) {
+        self.present.set_white(&self.queue, self.eyes.to_white());
         let (gpu_id, cpu_id) = crate::renderer::gpu_costs::SceneView::Main.present_ids();
         let _cost = frame_costs::stage(cpu_id);
         let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
@@ -465,6 +482,7 @@ impl Renderer {
             if !retain {
                 self.fit_view_bloom();
             }
+            self.present.set_white(&self.queue, self.eyes.to_white());
             if let Some(scratch) = self.view_scene.spare.as_ref() {
                 let (gpu_id, cpu_id) = who.present_ids();
                 let _cost = frame_costs::stage(cpu_id);
@@ -473,9 +491,13 @@ impl Renderer {
                 });
                 // The Sun's glare, step 2, for this view (see present_scene).
                 self.encode_sun_vis_scene(&mut encoder);
+                let own_eye = self.eyes.viewing().filter(|e| self.encode_meter(&mut encoder, scratch, e));
                 self.encode_bloom(&mut encoder, scratch);
                 self.present.encode(&mut encoder, scratch, display, self.pass_timer(gpu_id));
                 self.queue.submit(std::iter::once(encoder.finish()));
+                if let Some(eye) = own_eye {
+                    eye.sent();
+                }
             }
         }
         self.end_sun_glare();

@@ -98,7 +98,7 @@ impl Renderer {
 
     /// Register a material with an explicit material_type and return its handle (index).
     /// material_type: 0 = default panel grid, 1 = brushed metal, 2 = concrete, 3 = wood.
-    /// emissive: 0.0 = no glow, 1.0+ = self-illuminating (sun, lava, neon lights).
+    /// emissive: 0.0 = no glow, 1.0 = as bright as a lit lamp panel (`light::GLOW_UNITS`).
     pub fn add_material_typed(
         &mut self,
         base_color: [f32; 4],

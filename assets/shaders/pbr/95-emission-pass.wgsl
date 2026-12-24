@@ -65,7 +65,8 @@ struct EmissionPassUniforms {
     // altitudes and aurora_emission are written in.
     center: vec4<f32>,
     // x = planet radius in shell units (rp), y = the top of the highest
-    // emitting layer in shell units (the cheap rejection radius), zw unused.
+    // emitting layer in shell units (the cheap rejection radius), z = the light of an aurora shown at
+    // strength 1, at this frame's exposure (data/lighting/exposure.ron `aurora`), w unused.
     layer: vec4<f32>,
 }
 
@@ -145,8 +146,8 @@ fn fs_emission_pass(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
     // (assets/shaders/present.wgsl), where it sees the final value rather than
     // the aurora's share of it. The strengths in data/ were chosen by how the
     // shoulder shows them, so the shown value goes back through the tone
-    // curve to become light (2026-12-22); real units replace both.
-    let au = tone_curve_inverse(vec3<f32>(1.0) - exp(-au_raw));
+    // curve, and that is how a dark-adapted eye sees it. In nits it fades beside a Moon, a lamp or a day.
+    let au = light_out(tone_curve_inverse(vec3<f32>(1.0) - exp(-au_raw)) * emission_u.layer.z);
     // ADDITIVE (the pipeline blends One/One on colour and leaves alpha alone).
     return vec4<f32>(au, 0.0);
 }

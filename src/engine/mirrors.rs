@@ -393,6 +393,9 @@ pub(crate) fn render(state: &mut EngineState, lists: &SceneDrawLists) {
     camera.aspect = active.size.0 as f32 / active.size.1.max(1) as f32;
     camera.far = far;
     camera.off_axis = Some(view);
+    // The glass shows the room as the same eye sees it (90-fragment-main.wgsl, type 24).
+    camera.exposure = state.camera.exposure;
+    camera.sunlit = state.camera.sunlit;
     let renderer = &mut gpu!(state).renderer;
     // What the glass can show: the lists without its own glass and the eye's folded body, culled to
     // the reflection's frustum (the glass is a narrow window onto the room).

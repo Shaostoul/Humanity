@@ -35,8 +35,8 @@ long to go over into its next way. What asks for more goes that fast and no fast
 effect's stand, whose panel opens it. `effect` is the row's name; `amount`, `size`
 and `speed` multiply its own, and `tint` multiplies its colours.
 
-**Light**: falls on the walls, the floor and the people, as a lamp's does. `color`; `power` (a ceiling lamp
-is about 6); `reach_m`; `strength` through its time; `waver`, how much it flickers (0.045 at most).
+**Light**: falls on the walls, the floor and the people, as a lamp's does. `color`; `power` (240 lumens
+each: a ceiling lamp is about 6); `reach_m`; `strength` through its time; `waver`, how much it flickers (0.045 at most).
 
 **Sound**: one of `../sounds.toml`, by `id`, once, quieter the farther away it is.
 

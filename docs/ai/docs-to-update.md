@@ -27,6 +27,19 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, every light has its real strength, and eyes get used to it
+
+What a person sees: noon, a room under its lamps and a field under the Moon are each as bright as they really are, and
+stepping from one to another takes the moment it takes an eye. White paper looks nearly white under a warm lamp. Far
+more stars show in space than through air, and fewest over a lit street. Settings > Graphics > Image: Brightness,
+"Eyes get used to the light gradually" and "Eyes get used to the light's colour". For modders: a lamp is written in
+`lumens` (the number on its box), no longer in `intensity`; `data/lighting/exposure.ron`. Updated in the commit:
+BUGS.md, FEATURES.md, renderer.md, humanity-renderer.md, atmosphere-and-sky.md, camera-system.md, clouds.md,
+fire-props-and-combustion.md, graphics-settings.md, intro-departure.md, lighting.md, materials-and-pipelines.md,
+plant-impostors.md, render-frame.md, renderer-roadmap.md, ship-lamps.md, visual-effects.md, water-rendering.md,
+performance-profiling.md. Out of date: a guide or a picture that shows how dark a night or how bright a noon is; a
+modder guide that gives a lamp an `intensity`.
+
 ### 2026-12-23, a glow round bright lights (renderer-roadmap.md rung 5b)
 
 What a person sees: lamps, windows seen from a dark place and sunlit cloud edges have a soft glow, as in a camera or an eye.

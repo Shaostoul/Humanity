@@ -32,6 +32,11 @@ struct PresentParams {
     // z: the share of each pixel's light that lands around it (the glow,
     //    bloom.wgsl), 0 while Settings has it off. w spare.
     flags: vec4<f32>,
+    // What an eye used to this light's colour makes of red, green and blue (renderer/eye_white.rs), a row each.
+    white: array<vec4<f32>, 3>,
+    // One over the light of a white page where the eye is; w: one over how far its colour is from the screen's
+    // white, squared, 0 where it is that white.
+    page: vec4<f32>,
 };
 
 @group(0) @binding(0) var scene_tex: texture_2d<f32>;
@@ -53,18 +58,6 @@ struct PresentParams {
 // the closed form sun_disc::disc_glare checks against the brute-force
 // convolution. It is LIGHT, so it is added to the scene's light, before the
 // tone curve. With no glare the branch is skipped outright.
-struct GlareParams {
-    // xyz: the unit direction to the Sun in VIEW space (x right, y up, the
-    // camera looking down -z); w: the disc's drawn angular radius, radians.
-    sun: vec4<f32>,
-    // x: the focal length in pixels; y, z: the image centre in pixels; w: 1
-    // when there is glare to add this frame, 0 when not.
-    view: vec4<f32>,
-    // rgb: the Sun's irradiance through the air and clouds times the far-field
-    // constant, per channel; w: the angle (radians) beyond which the glare is
-    // below a thousandth of a display level and is not evaluated.
-    amp: vec4<f32>,
-};
 @group(0) @binding(2) var<uniform> glare: GlareParams;
 @group(0) @binding(3) var sun_vis: texture_2d<f32>;
 
@@ -74,26 +67,23 @@ struct GlareParams {
 @group(0) @binding(4) var bloom_tex: texture_2d<f32>;
 @group(0) @binding(5) var bloom_smp: sampler;
 
-// The closed-form fit per channel (sun_disc::GLARE_FIT_B / _C / _P, GLARE_S_MAX).
-const SUN_GLARE_B: vec3<f32> = vec3<f32>(0.2320, 0.2537, 0.2903);
-const SUN_GLARE_C: vec3<f32> = vec3<f32>(0.2582, 0.2992, 0.3762);
-const SUN_GLARE_P: vec3<f32> = vec3<f32>(0.7827, 0.7434, 0.6791);
-const SUN_GLARE_S_MAX: f32 = 0.98;
-
-// The glare's radiance at pixel `pix`, scene units, before the visible share.
-fn sun_glare_at(pix: vec2<f32>) -> vec3<f32> {
-    let f = max(glare.view.x, 1.0);
-    let ray = normalize(vec3<f32>((pix.x - glare.view.y) / f, -(pix.y - glare.view.z) / f, -1.0));
-    let theta = 2.0 * asin(clamp(0.5 * length(ray - glare.sun.xyz), 0.0, 1.0));
-    if (theta > glare.amp.w) {
-        return vec3<f32>(0.0);
+// WHAT AN EYE USED TO THIS LIGHT MAKES OF A COLOUR (renderer/eye_white.rs). The light where the eye is becomes white, but
+// only for what is lit by it: under amber lamps not even paper sends back more than a little blue. What has more than that
+// has a lamp of its own, and the part of the eye that looks at it is used to that one: a lit window across a dark amber
+// street is the colour it is, and not blue.
+fn as_used_to(light: vec3<f32>) -> vec3<f32> {
+    let whitened = max(vec3<f32>(dot(params.white[0].xyz, light), dot(params.white[1].xyz, light), dot(params.white[2].xyz, light)), vec3<f32>(0.0));
+    if (params.page.w <= 0.0) {
+        return whitened;
     }
-    let r = max(glare.sun.w, 1.0e-7);
-    let th = max(theta, r / SUN_GLARE_S_MAX);
-    let s = r / th;
-    let s2 = s * s;
-    let h = (vec3<f32>(1.0) + SUN_GLARE_B * s2 + SUN_GLARE_C * (s2 * s2)) / pow(vec3<f32>(1.0 - s2), SUN_GLARE_P);
-    return glare.amp.rgb * h / (th * th * th);
+    // How many times that page's light it is, in doublings, and the way from the page's colour to the screen's white.
+    let page = log2(params.page.rgb);
+    let over = log2(max(light, vec3<f32>(1.0e-12))) + page;
+    let away = page - vec3<f32>((page.r + page.g + page.b) / 3.0);
+    // How far along that way its colour is, and how much of what the page's light lacks it has: all of it at four times.
+    let lacks = max(away, vec3<f32>(0.0));
+    let more = dot(over, lacks) / max(lacks.r + lacks.g + lacks.b, 1.0e-6);
+    return mix(whitened, light, clamp(dot(over, away) * params.page.w, 0.0, 1.0) * smoothstep(0.0, 2.0, more));
 }
 
 // One triangle that covers the whole target: (-1,-1), (3,-1), (-1,3).
@@ -194,11 +184,14 @@ fn fs_main(@builtin(position) frag: vec4<f32>) -> @location(0) vec4<f32> {
         light = mix(light, textureSampleLevel(bloom_tex, bloom_smp, uv, 0.0).rgb, params.flags.z);
     }
     if (glare.view.w > 0.5) {
-        light = light + sun_glare_at(frag.xy) * textureLoad(sun_vis, vec2<i32>(0, 0), 0).r;
+        light = light + sun_glare_at(glare, frag.xy / vec2<f32>(textureDimensions(scene_tex))) * textureLoad(sun_vis, vec2<i32>(0, 0), 0).r;
     }
+    light = as_used_to(light);
     var shown = tone_curve(light);
     if (params.flags.x > 0.5) {
         shown = dither(shown, pix, params.flags.x, params.flags.y > 0.5);
     }
-    return vec4<f32>(shown, clamp(known.a, 0.0, 1.0));
+    // The scene's alpha says how much of a pixel is something other than stars
+    // (exposure_meter.wgsl); the picture shown is opaque.
+    return vec4<f32>(shown, 1.0);
 }

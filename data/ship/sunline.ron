@@ -16,19 +16,12 @@
 //   ramp_h    how long each change takes, centred on its hour
 //
 // EACH LEVEL:
-//   strength  the key light's strength, in the units the Sun's has (2.5 at full day)
 //   colour    linear RGB, the brightest channel 1; each is a black body on the Planckian locus at
 //             the colour temperature named (CIE 1931 chromaticity, through the IEC 61966-2-1
 //             sRGB matrix)
-//   lux       the illuminance the level stands for, at the floor: the number the health rules
-//             are checked against (crates/humanity-ship/src/sunline.rs), and the one the renderer
-//             will take once it has light in real units and eye adaptation (docs/design/
-//             renderer-roadmap.md section 6). Until then the picture has one fixed exposure, so each
-//             strength is what an eye ADAPTED to the level sees, on the scale the planet's lights
-//             are drawn on: an eye takes a few minutes to settle to 32,000 lux, and then the day
-//             looks as bright as daylight; the night is drawn as the planet's moonless night is
-//             (engine/frame_sky_light.rs, renderer/key_lights.rs NIGHT_FLOOR_I, 0.12: dark, and
-//             still a place you can walk), or it would read as a fault, not as a night.
+//   lux       how much light falls on the floor: what is drawn, seen by an eye that adapts
+//             (data/lighting/exposure.ron says how bright each kind of place looks), and what the
+//             health rules are checked against (crates/humanity-ship/src/sunline.rs).
 //
 // Where the numbers come from:
 // - The day: the gardens grow under it, 28 mol of light a square metre a day (decided 2026-11-07,
@@ -36,20 +29,17 @@
 //   second, 30% of full summer sun's about 2,000. About 32,000 lux of daylight-white light (at
 //   about 54 lux per umol/s). The lawns and the paths would do with less (3.18.1's case A); one
 //   light for the whole floor takes the gardens'. 6,500 K, the colour of daylight, which 3.13's
-//   250 lux melanopic by day favours. Drawn at 1.8: the Sun's 2.5 through one roof of glass
-//   (0.72 of the light through), the day an adapted eye sees from under the roof.
-// - The evening: 10 lux at most (3.13), 2,700 K, warm like the street lights it asks for. Drawn
-//   at 0.5, a dim warm evening: forty times the moonlit night's light, as the planet's full
-//   Moon is drawn at three times its moonless floor.
+//   250 lux melanopic by day favours. About a
+//   quarter of the noon Sun's 128,000 lux.
+// - The evening: 10 lux at most (3.13), 2,700 K, warm like the street lights it asks for.
 // - The night: 1 lux at most in sleeping rooms (3.13), so a quarter of that outdoors, 2,200 K.
-//   Drawn at 0.15, a little over the planet's moonless floor: a quarter lux is about full
-//   moonlight's.
+//   A quarter lux is about a full Moon's.
 (
     dawn_h: 6.0,
     dusk_h: 19.0,
     night_h: 22.0,
     ramp_h: 0.5,
-    day: (strength: 1.8, colour: (1.0, 0.944, 0.992), lux: 32000.0),
-    evening: (strength: 0.5, colour: (1.0, 0.415, 0.099), lux: 10.0),
-    night: (strength: 0.15, colour: (1.0, 0.312, 0.033), lux: 0.25),
+    day: (colour: (1.0, 0.944, 0.992), lux: 32000.0),
+    evening: (colour: (1.0, 0.415, 0.099), lux: 10.0),
+    night: (colour: (1.0, 0.312, 0.033), lux: 0.25),
 )

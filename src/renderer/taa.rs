@@ -232,6 +232,8 @@ pub(super) struct FrameNow {
     pub hashed: bool,
     /// The jitter phase, 0 to JITTER_PHASES - 1 (the hashed-alpha threshold's stratum).
     pub phase: u32,
+    /// The camera's exposure this frame.
+    pub exposure: f32,
 }
 
 /// Last frame's camera, for the next frame's previous matrices.
@@ -256,6 +258,8 @@ pub struct Taa {
     pub hashed: bool,
     frame: u32,
     history: Option<[(wgpu::Texture, wgpu::TextureView); 2]>,
+    /// The exposure the history was written at.
+    history_exposure: Cell<f32>,
     cur: Cell<usize>,
     resolve_pso: Option<wgpu::ComputePipeline>,
     sharpen_pso: Option<(wgpu::RenderPipeline, wgpu::TextureFormat)>,
@@ -291,6 +295,7 @@ impl Default for Taa {
             hashed: true,
             frame: 0,
             history: None,
+            history_exposure: Cell::new(1.0),
             cur: Cell::new(0),
             resolve_pso: None,
             sharpen_pso: None,
@@ -378,6 +383,8 @@ struct TaaParams {
     size: [f32; 4],
     ctl: [f32; 4],
     sky_reproj: [[f32; 4]; 4],
+    /// x = this frame's exposure over the one the history was written at (renderer/exposure.rs).
+    light: [f32; 4],
 }
 
 const SHADER: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/taa.wgsl"));
@@ -481,7 +488,11 @@ impl Renderer {
             has_clock: prev_clock.is_some() && kept,
             hashed: on && self.taa.hashed && reuse,
             phase: self.taa.frame % JITTER_PHASES,
+            exposure: camera.exposure,
         });
+        if jumped || self.taa.reset_asked {
+            self.eyes.cut();
+        }
         self.taa.motion_cleared.set(false);
         self.taa.last = Some(LastFrame { scene: cur_scene, cel: cur_cel, eye, size });
         self.taa.body_last = self.taa.body_now.take();
@@ -641,7 +652,8 @@ impl Renderer {
                 fragment: Some(wgpu::FragmentState {
                     module: &module,
                     entry_point: Some("fs_sharpen"),
-                    targets: &[Some(wgpu::ColorTargetState { format: fmt, blend: None, write_mask: wgpu::ColorWrites::ALL })],
+                    // The scene's alpha stays what the world's passes wrote (exposure_meter.wgsl reads it).
+                    targets: &[Some(wgpu::ColorTargetState { format: fmt, blend: None, write_mask: wgpu::ColorWrites::COLOR })],
                     compilation_options: Default::default(),
                 }),
                 primitive: wgpu::PrimitiveState::default(),
@@ -684,6 +696,7 @@ impl Renderer {
             size: [w as f32, h as f32, 1.0 / w as f32, 1.0 / h as f32],
             ctl: [if f.reset { 1.0 } else { 0.0 }, self.taa.sharpen.clamp(0.0, 1.0), dev_view() as f32, BLEND_FLOOR],
             sky_reproj: sky.to_cols_array_2d(),
+            light: [f.exposure / self.taa.history_exposure.replace(f.exposure), 0.0, 0.0, 0.0],
         };
         self.queue.write_buffer(params, 0, bytemuck::bytes_of(&p));
         // Bind groups are made per frame (a few microseconds): nothing here can go stale when the

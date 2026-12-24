@@ -2442,6 +2442,18 @@
       "definition": "The soft glow around something very bright, such as a lamp at night or the Sun on water. In a real eye or camera a little of the light spreads inside the lens, so a bright thing seems to spill over its edges.",
       "link": "https://en.wikipedia.org/wiki/Bloom_(shader_effect)"
     },
+    "exposure": {
+      "term": "Exposure",
+      "category": "gaming",
+      "definition": "How much light an eye or a camera takes in. A pupil opens in the dark and closes in the sun, and a camera does the same with its lens and shutter, so a candle-lit room and a noon street can both be seen, one after the other.",
+      "link": "https://en.wikipedia.org/wiki/Exposure_(photography)"
+    },
+    "lumen": {
+      "term": "Lumen",
+      "category": "engineering",
+      "definition": "How much light a lamp gives out in all directions together, as the eye sees it. It is the number on a bulb's box: a candle gives about 12, a bedside lamp 450, a bright ceiling lamp 2,000.",
+      "link": "https://en.wikipedia.org/wiki/Lumen_(unit)"
+    },
     "god_rays": {
       "term": "God Rays",
       "category": "gaming",

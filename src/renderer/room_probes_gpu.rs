@@ -56,7 +56,7 @@ use super::room_probes::{
     assign_lights, lattice_for, layered_rows, light_anchor, pack_plot, pack_room, ray_rotation, room_ambient, run_plane,
     slabs_touched, AtlasLayout, DirectSource, GiHeaderGpu, GiParamsGpu, GiRoomGpu, OccluderSlab, ProbeBudget, Residency,
     ResidencyStep, RoomBox, Sun, FACE_ROOMS, FACE_TILE, HEADER_BYTES, MAX_AMBIENT_ROOMS, MAX_SEEDS_PER_FRAME, NORMAL_BIAS_M,
-    ROOM_BYTES, ROOM_UNLIT_SHIFT, SKY_LIGHTING_EXPOSURE, settled_hysteresis, table_order,
+    ROOM_BYTES, ROOM_UNLIT_SHIFT, SKY_LIGHT_UNITS, GI_SCALE, settled_hysteresis, table_order,
 };
 use super::{pipeline, Renderer};
 
@@ -192,6 +192,10 @@ pub struct RoomGi {
     /// list) and the lights' runs.
     pub last_slab_rows: u32,
     pub last_run_rows: u32,
+    /// The room the eye is in and its lamps (indices into the scene's), while the rooms are kept up to date.
+    at_eye: Option<(usize, Vec<usize>)>,
+    /// Whether the eye is under the open air: in no room, or in one with no lid (a yard, a street on a ring).
+    eye_outside: bool,
     /// When the dev drop (`debug/room_gi.json`) was last written.
     dumped_at: Option<std::time::Instant>,
 }
@@ -425,6 +429,8 @@ impl RoomGi {
             slab_runs_live: false,
             last_slab_rows: 0,
             last_run_rows: 0,
+            at_eye: None,
+            eye_outside: true,
             dumped_at: None,
         }
     }
@@ -452,6 +458,21 @@ impl RoomGi {
             + self.lights_buf.size()
             + self.updates_buf.size()
             + self.params_buf.size()
+    }
+
+    /// Where the atlas holds the colour of the light in the eye's room (exposure_meter.wgsl).
+    pub(super) fn eye_texel(&self) -> Option<[u32; 2]> {
+        self.at_eye.as_ref().map(|(i, _)| [*i as u32, self.layout.amb_y0])
+    }
+
+    /// Whether the open air's light falls where the eye is.
+    pub(super) fn eye_outside(&self) -> bool {
+        self.eye_outside
+    }
+
+    /// The lamps in the eye's room.
+    pub(super) fn eye_lamps(&self) -> Option<&[usize]> {
+        self.at_eye.as_ref().map(|(_, l)| l.as_slice())
     }
 
     /// The Bounced light detail level's budget, as last set.
@@ -915,6 +936,8 @@ impl Renderer {
             slot_of[i] = slot as u32;
         }
         let owned = assign_lights(&render_rooms, &self.cur_lights);
+        gi.at_eye = cam_room.filter(|&i| on && i < MAX_AMBIENT_ROOMS).map(|i| (i, owned[i].clone()));
+        gi.eye_outside = cam_room.map_or(true, |i| render_rooms[i].open);
         // The neighbours' lamps (2026-11-14), in render space, each to the room it stands in; they
         // go LAST in that room's run and their count into its flags, so cs_ambient adds their first
         // arrival (the fragment loop never lights them).
@@ -1053,6 +1076,9 @@ impl Renderer {
             gi.lights_buf = storage_buffer(&self.device, "Room GI Lights", 64 * gi.lights_cap as u64);
             gi.bind_groups = None;
         }
+        for l in &mut packed_lights {
+            l[3] *= GI_SCALE;
+        }
         self.queue.write_buffer(&gi.lights_buf, 0, bytemuck::cast_slice(&packed_lights));
         // The list: this frame's traces, then every probe of each room that
         // came in (cs_seed reads its entries after the traced ones). The
@@ -1079,13 +1105,15 @@ impl Renderer {
         let up = sky_up.unwrap_or(Vec3::Y).normalize_or_zero();
         let params = GiParamsGpu {
             rot: [rot.row(0).extend(0.0).to_array(), rot.row(1).extend(0.0).to_array(), rot.row(2).extend(0.0).to_array()],
-            sun_dir: [sun_dir.x, sun_dir.y, sun_dir.z, si],
+            sun_dir: [sun_dir.x, sun_dir.y, sun_dir.z, si * GI_SCALE],
             sun_color: [sc[0], sc[1], sc[2], if sky_up.is_some() && self.sky_view_uniform.is_some() { 1.0 } else { 0.0 }],
-            sky_up: [up.x, up.y, up.z, SKY_LIGHTING_EXPOSURE],
+            sky_up: [up.x, up.y, up.z, SKY_LIGHT_UNITS * GI_SCALE],
             // 0 with the reuse switch off: each traced probe takes its fresh
             // estimate whole (room_probes::settled_hysteresis).
             misc: [settled_hysteresis(reuse), 0.0, NORMAL_BIAS_M, 0.0],
             counts: [traced, gi.scratch_layout.irr_per_row, gi.scratch_layout.depth_per_row, gi.scratch_layout.depth_y0],
+            true_sun: self.true_sun.extend(if self.moon.is_some() { 1.0 } else { 0.0 }).to_array(),
+            moonlight: self.moon.map_or([0.0; 4], |m| (Vec3::from(m.above) * GI_SCALE).extend(0.0).to_array()),
         };
         self.queue.write_buffer(&gi.params_buf, 0, bytemuck::bytes_of(&params));
         // The dev drop, once a second while frame costs are dumped.
@@ -1243,6 +1271,47 @@ mod tests {
     /// them): the edge tolerance, the sun's reach, and the many-layers
     /// sentinel the light record carries. Seen red first (2026-10-21) with
     /// SLAB_EDGE_TOL set to 0.02 in the WGSL: "left: 0.02, right: 0.01".
+    #[test]
+    fn every_way_out_of_the_atlas_takes_its_scale_out() {
+        // The atlas holds light times GI_SCALE. A reader of it that hands on what it read is scaled too, and
+        // may be asked by 85-room-gi.wgsl alone; the ones the other parts ask divide it out again. Until
+        // 2026-12-23 what a shiny model mirrored did not, and drew 2,048 times too bright.
+        let dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("assets/shaders/pbr");
+        let code = |f: &std::path::Path| -> String {
+            std::fs::read_to_string(f).expect("a shader part").lines().map(|l| l.split("//").next().unwrap_or("").to_string() + "\n").collect()
+        };
+        let home = code(&dir.join("85-room-gi.wgsl"));
+        // Every function: its name and its body.
+        let functions: Vec<(&str, &str)> = home
+            .split("\nfn ")
+            .skip(1)
+            .map(|f| (f.split('(').next().unwrap_or(""), f.split_once('{').map_or("", |(_, b)| b.split("\n}").next().unwrap_or(""))))
+            .collect();
+        let mut scaled: Vec<&str> = Vec::new();
+        loop {
+            let more: Vec<&str> = functions
+                .iter()
+                .filter(|(name, body)| {
+                    let reads = body.contains("room_gi_atlas") || scaled.iter().any(|s| body.contains(&format!("{s}(")));
+                    reads && !body.contains("GI_UNSCALE") && !scaled.contains(name)
+                })
+                .map(|(name, _)| *name)
+                .collect();
+            if more.is_empty() {
+                break;
+            }
+            scaled.extend(more);
+        }
+        assert!(scaled.contains(&"gi_sample_room") && scaled.contains(&"gi_face_light"), "found {scaled:?}");
+        for part in std::fs::read_dir(&dir).expect("the shader parts").flatten().map(|e| e.path()).filter(|p| !p.ends_with("85-room-gi.wgsl")) {
+            let text = code(&part);
+            assert!(!text.contains("textureLoad(room_gi_atlas") && !text.contains("(room_gi_atlas,"), "{part:?} reads the atlas itself");
+            for s in &scaled {
+                assert!(!text.contains(&format!("{s}(")), "{part:?} asks {s}, whose light is still scaled");
+            }
+        }
+    }
+
     #[test]
     fn the_floor_constants_match_the_cpu_twin() {
         use super::super::room_probes::{RUN_MANY_LAYERS, SLAB_EDGE_TOL_M, SLAB_SUN_REACH_M};
@@ -1450,9 +1519,10 @@ mod tests {
             rot: [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0]],
             sun_dir: [sun.dir.x, sun.dir.y, sun.dir.z, sun.intensity],
             sun_color: [sun.color[0], sun.color[1], sun.color[2], 0.0],
-            sky_up: [0.0, 1.0, 0.0, SKY_LIGHTING_EXPOSURE],
+            sky_up: [0.0, 1.0, 0.0, SKY_LIGHT_UNITS],
             misc: [settled_hysteresis(true), 0.0, NORMAL_BIAS_M, 0.0],
             counts: [0, gi.scratch_layout.irr_per_row, gi.scratch_layout.depth_per_row, gi.scratch_layout.depth_y0],
+            ..Default::default()
         };
         queue.write_buffer(&gi.params_buf, 0, bytemuck::bytes_of(&params));
         let sky = device.create_texture(&wgpu::TextureDescriptor {

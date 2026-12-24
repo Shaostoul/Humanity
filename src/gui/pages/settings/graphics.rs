@@ -807,6 +807,20 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         }
         // Image (2026-11-13, docs/design/renderer-roadmap.md section 3.6): how the picture is finished.
         widgets::subsection_header(ui, theme, accent, t("graphics.section_image"), "");
+        // How bright, and how fast eyes get used to it (2026-12-22, renderer/exposure.rs).
+        let stops = crate::renderer::exposure::MAX_STOPS;
+        if widgets::labeled_slider(ui, theme, t("graphics.brightness_stops"), &mut state.prefs.settings.brightness_stops, -stops..=stops) {
+            state.prefs.settings_dirty = true;
+        }
+        graphics_hint(ui, theme, hint, "brightness_stops");
+        if widgets::toggle(ui, theme, t("graphics.eyes_adapt_gradually"), &mut state.prefs.settings.eyes_adapt_gradually) {
+            state.prefs.settings_dirty = true;
+        }
+        graphics_hint(ui, theme, hint, "eyes_adapt_gradually");
+        if widgets::toggle(ui, theme, t("graphics.eyes_adapt_colour"), &mut state.prefs.settings.eyes_adapt_colour) {
+            state.prefs.settings_dirty = true;
+        }
+        graphics_hint(ui, theme, hint, "eyes_adapt_colour");
         draw_anti_aliasing(ui, theme, state, hint);
         draw_film_blur(ui, theme, state, hint);
         if widgets::labeled_slider(ui, theme, t("graphics.bloom_strength"), &mut state.prefs.settings.bloom_strength, 0.0..=crate::renderer::bloom::MAX_STRENGTH) {

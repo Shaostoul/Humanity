@@ -38,6 +38,8 @@ struct TaaParams {
     // render space) times the inverse of this frame's, both unjittered, applied to the pixel at
     // the far plane.
     sky_reproj: mat4x4<f32>,
+    // x = this frame's exposure over the last one's (renderer/exposure.rs), yzw spare.
+    light: vec4<f32>,
 };
 
 // ── The resolve (compute) ──
@@ -78,6 +80,12 @@ fn squeeze(c: vec3<f32>) -> vec3<f32> {
 fn unsqueeze(s_in: vec3<f32>) -> vec3<f32> {
     let s = clamp(s_in, vec3<f32>(0.0), vec3<f32>(0.9995));
     return s * (SQUEEZE_K / (1.0 - max(s.r, max(s.g, s.b))));
+}
+
+// Squeezed light from a frame exposed 1 / ratio of this one's, as this frame would have squeezed it:
+// squeeze(ratio * unsqueeze(s)), worked out so that nothing leaves 0 to 1 on the way.
+fn re_expose(s: vec3<f32>, ratio: f32) -> vec3<f32> {
+    return s * (ratio / (1.0 + (ratio - 1.0) * clamp(max(s.r, max(s.g, s.b)), 0.0, 1.0)));
 }
 
 fn clamp_px(p: vec2<i32>) -> vec2<i32> {
@@ -195,7 +203,7 @@ fn cs_resolve(@builtin(global_invocation_id) gid: vec3<u32>) {
     var out = cur;
     var history_weight = 0.0;
     if (params.ctl.x < 0.5 && valid) {
-        var hist = rgb_to_ycocg(history_catmull_rom(prev_uv));
+        var hist = rgb_to_ycocg(re_expose(history_catmull_rom(prev_uv), params.light.x));
         // Gamma 1.25: the box is the mean plus and minus 1.25 standard deviations, tight enough
         // to drop history that a disocclusion or a lighting change made wrong, loose enough to
         // keep the sub-pixel detail the jitter accumulates.

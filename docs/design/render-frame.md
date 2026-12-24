@@ -57,7 +57,7 @@ When a page covers the world, `frame_world_passes::run` only clears the swapchai
 | 5b | Sun Shadow Pass | `celestial.rs:727` | the far sun map, 4096 x 4096 depth, standard Z (cleared to 1.0) | the celestial list | `gpu.shadow` |
 | 5c | Sky-view table | `celestial.rs:939`, `sky_view.rs` | the sky-view table (group 3 binding 13) | atmosphere tables | `gpu.sky_view` |
 | 5d | Cloud far-rung calibration, profile bake and mips | `celestial.rs:1179` onward | the cloud profile atlas | cloud noise volumes, weather map | `gpu.cloud_profile_calib`, `gpu.cloud_profile` |
-| 5e | Cloud Light Bake, Cloud March, cloud resolve | `celestial.rs:1356` to `:1500`, `cloud_resolve.rs` | cloud sun-shadow atlas; the quarter-size march pair; the half-size accumulation pair | noise, weather, last frame's accumulation | `gpu.cloud_light`, `gpu.cloud_screen`, `gpu.cloud_resolve` |
+| 5e | Cloud Light Bake, Cloud Shade, Cloud March, cloud resolve | `celestial.rs:1335` to `:1480`, `cloud_shade.rs`, `cloud_resolve.rs` | cloud sun-shadow atlas; the map of the clouds' shade, copied beside the sky's table; the quarter-size march pair; the half-size accumulation pair | noise, weather, last frame's accumulation | `gpu.cloud_light`, `gpu.cloud_shade`, `gpu.cloud_screen`, `gpu.cloud_resolve` |
 | 5f | Celestial Pass | `celestial.rs:1507` | scene colour (loaded), motion (**cleared**), depth (**cleared**) | far sun map, shadow atlas, every group 0 and 3 texture | `gpu.celestial` |
 | 5g | Cloud composite (camera outside the air) | `celestial.rs:1682`, `cloud_composite.rs` | scene colour, premultiplied over | depth, the accumulation | `gpu.cloud_composite` |
 | 5h | Emission pass (camera below the aurora's floor) | `celestial.rs:1693`, `emission_pass.rs` | scene colour, additive | depth | `gpu.aurora` |
@@ -76,7 +76,9 @@ When a page covers the world, `frame_world_passes::run` only clears the swapchai
 | 15 | World Line Pass | `overlay_draw.rs:53` | scene colour | depth (test only) | `gpu.lines` |
 | 16 | Effects (2026-12-22): the particles' step (compute), then particles, surfaces, beams and trails together, farthest first | `overlay_draw.rs` `draw_effects_onto`, `particle_pool.rs`, `effect_shapes.rs` | scene colour, blended | depth (test, and read for soft edges) | `gpu.particles_sim`, `gpu.particles` (and `gpu.particles_one`, the one effect the effects row is measuring) |
 | 16b | Bends: how far to push (half size), then the scene pushed. Skipped while nothing bends | `effect_bend.rs` | scene colour | a copy of the scene, depth | `gpu.bends` |
-| 17 | Present. With a look chosen, into a picture the look then draws from; then the line round what can be used | `effect_looks.rs` `finish_scene`, `scene_target.rs` `present_scene`, `present.wgsl` | the swapchain image | scene target, the sun visibility, the glare uniform; the depth, for lines and warmth | `gpu.present`, `gpu.look`, `gpu.outline` |
+| 17a | Counting the light (compute) | `exposure.rs`, `exposure_meter.wgsl` | a histogram, read back frames later | scene target, motion target (what each pixel is) | `gpu.exposure` |
+| 17b | The glow round bright lights (compute) | `bloom.rs` `encode_bloom`, `bloom.wgsl` | its own half-size and smaller pictures | scene target | `gpu.bloom` |
+| 17c | Present. With an effect's look on, into a picture the look then draws from; then the line round what can be used | `effect_looks.rs` `finish_scene`, `scene_target.rs` `present_scene`, `present.wgsl` | the swapchain image, through the one tone curve | scene target, the glow, the sun visibility, the glare uniform; the depth, for lines and warmth | `gpu.present`, `gpu.look`, `gpu.outline` |
 | 18 | egui Render Pass | `frame_ui_paint.rs:94` | the swapchain image (loaded) | egui's textures | `gpu.ui` |
 | 19 | (queue) present to the screen | `frame_tail.rs:111` `queue.present` | the window | | `cpu.present_wait` |
 
@@ -243,7 +245,7 @@ The order of the passes is code, not data, and is not something to mod.
 
 Written plans only:
 - [renderer-roadmap.md](renderer-roadmap.md) section 12: rung 1c (Edges only), 2 (upscaling), 3
-  (reflections), 4 (skin and cloth), 5 (light in real units, HDR display), 6 to 9.
+  (reflections), 4 (skin and cloth), 5c (HDR display), 6 to 9.
 - [local-light-shadows.md](local-light-shadows.md) rung 2 (kept static depth) and
   [sun-cascades.md](sun-cascades.md) increments 2 to 4.
 

@@ -13,6 +13,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
     let scene_result = if page_active {
         // UI-only frame: skip 3D render, clear to dark background
         state.particle_system.hold();
+        if gpu!(state).renderer.world_built() {
+            gpu!(state).renderer.eyes.shut();
+        }
         gpu!(state).renderer.acquire_surface_cleared(wgpu::Color {
             r: 0.07,
             g: 0.07,
@@ -79,7 +82,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     // the halo vertex buffer at world load).
                     star_r.show_star_halos =
                         state.gui_state.prefs.settings.sky_star_halos;
-                    star_r.update_camera(&gpu!(state).renderer.queue, &state.camera, sky_rot, sky_fades);
+                    let lines = gpu!(state).renderer.surface_size().1;
+                    star_r.update_camera(&gpu!(state).renderer.queue, &state.camera, sky_rot, sky_fades, lines);
                     let mut encoder = gpu!(state).renderer.device.create_command_encoder(
                         &wgpu::CommandEncoderDescriptor { label: Some("Star Encoder") },
                     );
@@ -91,7 +95,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                                 view: &view, depth_slice: None,
                                 resolve_target: None,
                                 ops: wgpu::Operations {
-                                    load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+                                    // Alpha 0 is empty sky: it says how much of a pixel is
+                                    // something other than stars (exposure_meter.wgsl).
+                                    load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
                                     store: wgpu::StoreOp::Store,
                                 },
                             })],
@@ -124,8 +130,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                         let locked = door_locked_now(p, dl.get(i));
                         let color = if locked { [1.0, 0.25, 0.28] } else { [0.30, 1.0, 0.45] };
                         let c = p.center;
-                        lights.push(crate::renderer::light::RoomLight::point(
-                            Vec3::new(c.x, c.y + p.size.y * 0.5, c.z), color, 5.0, 4.5,
+                        // What the field gives at the brightness it is drawn (home_meshes.rs).
+                        lights.push(crate::renderer::light::RoomLight::lamp(
+                            Vec3::new(c.x, c.y + p.size.y * 0.5, c.z), color, 400.0, 4.5,
                         ));
                     }
                     // v0.911 (operator: "the full string light...
@@ -215,7 +222,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                                         + fwd * ((z - side / 2) as f32 * 4.0 + 20.0);
                                     let hue = (count as f32 * 0.618_034) % 1.0;
                                     let (r, g, b) = hsv_to_rgb(hue, 0.85, 1.0);
-                                    lights.push(crate::renderer::light::RoomLight::point(p, [r, g, b], state.debug_test_light_intensity, 6.0));
+                                    lights.push(crate::renderer::light::RoomLight::lamp(p, [r, g, b], state.debug_test_light_lumens, 6.0));
                                     count += 1;
                                 }
                             }
@@ -295,7 +302,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     if let Some(f) = gpu!(state).renderer.sun_frame.as_mut() {
                         f.air = los;
                         f.cloud = (-4.0 * sca).exp();
-                        f.off_screen = clear;
+                        // Out of the picture nothing measures it; the hull round the camera is in its way.
+                        f.off_screen = if state.aboard_station { 0.0 } else { clear };
                         f.air_top = air_top;
                     }
                 }
@@ -570,6 +578,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // lists is keyed `gpu.screen_*` (`render_view_onto`).
                 let main_view = crate::renderer::gpu_costs::SceneView::Main;
                 crate::engine::room_gi::before_scene(state); // room GI probe update (engine/room_gi.rs)
+                state.camera.sky_up = crate::engine::frame_sky_light::sky_up_beside_the_eye(state);
                 crate::engine::furniture_detail::before_scene(state); // a changed Furniture detail or model pack rebuilds the bodies
                 let rooms = crate::engine::closed_rooms::around_the_eye(state);
                 // The homes standing on the ship's far plots, and the ship under them drawn last; in a closed
@@ -600,6 +609,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // history and sharpen it back into the scene target. Everything after it (the
                 // overlay, the lines, the particles) writes no motion and draws unjittered.
                 gpu!(state).renderer.taa_resolve();
+                gpu!(state).renderer.count_light(&state.camera); // for the eyes, before anything drawn for the screen (renderer/exposure.rs)
                 // Pass 2.6: every effect's particles, surfaces and beams (renderer/particle_pool.rs):
                 // stepped on the graphics card, then blended over everything, tested against its depth.
                 // Before the gizmos, whose pass clears that depth.

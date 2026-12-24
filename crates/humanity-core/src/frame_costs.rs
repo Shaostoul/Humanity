@@ -109,9 +109,10 @@ pub const GPU_IDS_WITHOUT_CPU_TWIN: &[&str] = &[
     "gpu.shadow",
     "gpu.sky_view",
     // The whole cloud deck is encoded inside `render_celestial_onto`, under
-    // `cpu.celestial`; its four (plus two calibration) passes have no
+    // `cpu.celestial`; its five (plus two calibration) passes have no
     // per-pass CPU twin.
     "gpu.cloud_light",
+    "gpu.cloud_shade",
     "gpu.cloud_screen",
     "gpu.cloud_resolve",
     "gpu.cloud_composite",
@@ -122,6 +123,8 @@ pub const GPU_IDS_WITHOUT_CPU_TWIN: &[&str] = &[
     "gpu.aurora",
     // The glow round bright lights (renderer/bloom.rs), encoded under `cpu.present`.
     "gpu.bloom",
+    // Reading how bright the picture is (renderer/exposure.rs), encoded under `cpu.present` too.
+    "gpu.exposure",
     // The shadow atlas's partial casters (2026-11-13, renderer/shadow_transmit.rs): glass and film
     // drawn into the transmittance atlas, recorded inside `cpu.shadow_local` with the room lights'
     // faces, so no per-pass CPU twin.

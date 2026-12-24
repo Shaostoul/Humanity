@@ -41,7 +41,7 @@
 //! all reuse"): with reuse off the ranking starts fresh every frame. The atlas texture itself is a
 //! resource made once per level, not a result.
 
-use super::light::RoomLight;
+use super::light::{falloff, RoomLight};
 use super::*;
 use glam::Vec4;
 
@@ -464,17 +464,11 @@ pub fn pack_tiles(sizes: &[u32], atlas: u32) -> Vec<Option<(u32, u32)>> {
     out
 }
 
-/// The shader's falloff for a light at distance `d` (80-fragment-shared.wgsl's light loop, without
-/// the intensity): inverse square, windowed to nothing at the light's reach.
-pub fn falloff(d: f32, range: f32) -> f32 {
-    1.0 / (1.0 + d * d) * (1.0 - d / range.max(1e-3)).max(0.0)
-}
-
 /// How far a light's shadow is worth drawing: where its falloff has dropped to a twentieth of its
 /// value a metre away (or its reach, if that comes first). Past it the light adds a twentieth or less
 /// of what it adds up close, so a shadow there is invisible beside everything else lighting that
 /// spot, while drawing it costs every caster out to the full reach: a 15 m panel's shadows stop at
-/// about 5.2 m, a 4 m lamp's at about 3.1 m. The shader fades the shadow out over the last fifth.
+/// about 6.1 m, a 4 m lamp's at about 3.3 m. The shader fades the shadow out over the last fifth.
 pub fn shadow_reach(l: &RoomLight) -> f32 {
     let r = l.range.max(0.1);
     let want = 0.05 * falloff(1.0, r);
@@ -2232,7 +2226,7 @@ impl Renderer {
 /// Whether a material blocks light at all: a surface that gives off light (a lamp's bulb or panel,
 /// a screen) does not, or every lamp would sit inside its own fixture's shadow.
 fn casts(m: &Material) -> bool {
-    m.emissive <= 0.05 && m.base_color[3] >= 0.999
+    m.emissive.abs() <= 0.05 && m.base_color[3] >= 0.999
 }
 
 #[cfg(test)]
@@ -2393,13 +2387,13 @@ mod tests {
     }
 
     /// A light's shadow stops where its falloff is a twentieth of its value at a metre: for
-    /// a 15 m panel, 5.2 m; a 4 m lamp, 3.1 m; never past the light's own reach.
+    /// a 15 m panel, 6.1 m; a 4 m lamp, 3.3 m; never past the light's own reach.
     #[test]
     fn the_shadow_reach_is_where_the_light_has_faded() {
         let r15 = shadow_reach(&pt(Vec3::ZERO, 13.0, 15.0));
         let r4 = shadow_reach(&pt(Vec3::ZERO, 4.0, 4.0));
-        assert!((5.0..5.5).contains(&r15), "15 m panel: {r15}");
-        assert!((2.9..3.3).contains(&r4), "4 m lamp: {r4}");
+        assert!((5.9..6.3).contains(&r15), "15 m panel: {r15}");
+        assert!((3.1..3.5).contains(&r4), "4 m lamp: {r4}");
         for r in [0.5f32, 1.0, 2.0, 7.0, 30.0] {
             let s = shadow_reach(&pt(Vec3::ZERO, 8.0, r));
             assert!(s <= r + 1e-4 && s > 0.0, "reach {s} for range {r}");

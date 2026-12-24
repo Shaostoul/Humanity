@@ -134,8 +134,9 @@ fn shiny_lamp(
         let over = 0.5 * mix(quick, tail, own);
         let nv = clamp(dot(n, v), 0.001, 1.0);
         let e = env_brdf(r, nv);
-        // The panel's own brightness, from the light it sends here.
-        let glow = color * strength * dist * dist / (4.0 * panel * panel * max(light_dir.y, 0.2));
+        // The panel's face, as bright as it is drawn (light.rs face_nits): the lamp's strength is its lumens
+        // over a whole ball, 4 pi, and a flat face gives them off over pi.
+        let glow = color * strength * (1.0 + dist * dist) / (panel * panel);
         out = out + (f0 * e.x + vec3<f32>(e.y)) * glow
             * (over.x * over.y * (1.0 - point) * shiny_open(nv, ao, a, dot(mirror, flat_n)));
     }
