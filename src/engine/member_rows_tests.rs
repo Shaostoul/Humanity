@@ -230,25 +230,32 @@ fn a_new_owners_key_is_asked_for() {
 
 /// A NAME IS LOOKED FOR AMONG ALL THE MEMBERS: one this app has not come across is asked about, once, and lights up
 /// when the answer is here; a name being written is offered those it could be, a bot's spaces as dashes.
+/// NOTHING OF A PRIVATE MESSAGE is asked about, drawn or being written: the server would learn a word of it.
+///
+/// Seen red 2026-12-24 (claude/member-list-red) without the check of `ask`: "a-secret" was in the question.
 #[test]
 fn a_name_is_looked_for_among_all_the_members() {
     let (mut gs, _sent) = app("k_me");
     let known = by_name(&gs);
-    assert_eq!(called(&gs, &known, "me").map(|r| r.key), Some("k_me".into()));
+    assert_eq!(called(&gs, &known, "me", true).map(|r| r.key), Some("k_me".into()));
     for _ in 0..3 {
-        assert_eq!(called(&gs, &known, "ann"), None);
-        assert_eq!(called(&gs, &known, "nobody"), None);
+        assert_eq!(called(&gs, &known, "ann", true), None);
+        assert_eq!(called(&gs, &known, "nobody", true), None);
+        assert_eq!(called(&gs, &known, "a-secret", false), None);
     }
     assert_eq!(gs.chat.members.ask_names(later(0)), Some(json!({ "type": "members_named", "names": ["ann", "nobody"], "start": "" })));
     assert_eq!(gs.chat.members.ask_names(later(1)), None, "asked once");
     on_frame(&mut gs, json!({ "type": "members_named", "start": "", "rows": [row("k_ann", "Ann", false)] }));
-    let ann = called(&gs, &known, "ann").expect("found");
+    let ann = called(&gs, &known, "ann", false).expect("found");
     assert_eq!((ann.name.as_str(), ann.key.as_str(), ann.id), ("Ann", "", id_of("k_ann")));
 
     assert_eq!(could_be(&mut gs, "a"), ["Ann"], "at once: whom this app knows of");
     assert_eq!(gs.chat.members.ask_names(later(2)), Some(json!({ "type": "members_named", "names": [], "start": "a" })));
     on_frame(&mut gs, json!({ "type": "members_named", "start": "a", "rows": [row("k_ann", "Ann", false), row("bot_air", "Air Watch", true)] }));
     assert_eq!(could_be(&mut gs, "A"), ["Air-Watch", "Ann"]);
+    gs.chat.chat_active_channel = "dm:k_ann".into();
+    assert_eq!(could_be(&mut gs, "an"), ["Ann"]);
+    assert_eq!(gs.chat.members.ask_names(later(9)), None, "what is written in private stays here");
 }
 
 /// A FIRST MESSAGE IS ANNOUNCED BY NAME: the notice of somebody this app has not come across waits a moment for the

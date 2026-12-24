@@ -491,9 +491,10 @@ pub(crate) fn by_name(gs: &GuiState) -> HashMap<String, Row> {
     gs.chat.chat_users.iter().map(|u| (spoken(&u.name), row(u))).collect()
 }
 
-/// Whoever goes by `name` (as a mention has it, folded) of all the server's members. Somebody the server has
-/// not told of is asked about, so the answer may be another one in a moment.
-pub(crate) fn called(gs: &GuiState, known: &HashMap<String, Row>, name: &str) -> Option<Row> {
+/// Whoever goes by `name` (as a mention has it, folded) of all the server's members. With `ask`, somebody the
+/// server has not told of is asked about, so the answer may be another one in a moment. Only for what the
+/// server has seen, a room's line: a name in a private message, a group or a note stays on this device.
+pub(crate) fn called(gs: &GuiState, known: &HashMap<String, Row>, name: &str, ask: bool) -> Option<Row> {
     let members = &gs.chat.members;
     if let Some(row) = known.get(name) {
         return Some(row.clone());
@@ -502,19 +503,20 @@ pub(crate) fn called(gs: &GuiState, known: &HashMap<String, Row>, name: &str) ->
         return Some(members.with_key(row));
     }
     let mut names = members.names.lock().unwrap_or_else(|e| e.into_inner());
-    if gs.chat.ws_identified && names.asked.len() < 5_000 && names.asked.insert(name.to_string()) {
+    if ask && gs.chat.ws_identified && names.asked.len() < 5_000 && names.asked.insert(name.to_string()) {
         names.to_ask.push(name.to_string());
     }
     None
 }
 
 /// The names a mention being written (`typed`) could be, eight at the most: of the people this app knows at
-/// once, and of everybody as soon as the server answers.
+/// once, and in a room of everybody as soon as the server answers. What is written in private is not asked about.
 pub(crate) fn could_be(gs: &mut GuiState, typed: &str) -> Vec<String> {
     let start = folded(typed);
+    let private = crate::gui::pages::chat::is_private_channel(&gs.chat.chat_active_channel);
     let members = &mut gs.chat.members;
     if members.writing.as_ref().is_none_or(|(was, ..)| *was != start) {
-        members.writing = Some((start.clone(), Instant::now(), start.is_empty()));
+        members.writing = Some((start.clone(), Instant::now(), private || start.is_empty()));
     }
     let mut names: Vec<String> = gs.chat.chat_users.iter().map(|u| u.name.replace(' ', "-")).filter(|n| folded(n).starts_with(&start)).collect();
     let mut others: Vec<String> = members.by_name.iter().filter(|(name, _)| name.starts_with(&start)).filter_map(|(_, id)| members.seen.get(id)).map(|r| r.name.replace(' ', "-")).collect();

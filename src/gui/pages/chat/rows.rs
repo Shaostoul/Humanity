@@ -388,10 +388,12 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
             if display_text.contains('@') {
                 use humanity_protocol::names::{folded, mentions};
                 // Of all the server's members: one this app has not come across is asked about, and lights
-                // up a moment later (engine/member_rows.rs).
+                // up a moment later (engine/member_rows.rs). Not in a private conversation: the server never
+                // learns a word of one.
+                let ask = !is_private_channel(&msg.channel);
                 let people = people.get_or_insert_with(|| member_rows::by_name(state));
-                for (at, name) in mentions(&display_text, |n| member_rows::called(state, people, n).is_some()) {
-                    let Some(person) = member_rows::called(state, people, &folded(name)) else { continue };
+                for (at, name) in mentions(&display_text, |n| member_rows::called(state, people, n, ask).is_some()) {
+                    let Some(person) = member_rows::called(state, people, &folded(name), ask) else { continue };
                     mention_ranges.push((display_text[..at.start].chars().count(), 1 + name.chars().count()));
                     mention_targets.push(person);
                 }

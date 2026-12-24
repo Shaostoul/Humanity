@@ -458,6 +458,8 @@ body.notices-open .sidebar-unified-left .unified-scratch-row.active { background
    tertiary colour, 10 px in, a 12 px triangle (down open, right folded) in the secondary text
    colour, the name 6 px after it in the small size, the regular weight, the primary text colour.
    No section colour under the rows: the rail's own. */
+/* The end of the members that have come (chat-members.js): on the screen, it asks for the next ones. */
+.members-end { height: 1px; }
 .people-codes { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 4px; }
 #right-sidebar .unified-section { margin: 0; background: none; }
 #right-sidebar .unified-section > .unified-header {

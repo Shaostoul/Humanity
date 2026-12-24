@@ -9,6 +9,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const H = require("./files-web-harness.js");
+const { MEMBER_SCRIPTS } = require("./members-web.js");
 const ROOT = H.ROOT;
 const WEB = process.env.HOS_WEB_DIR || path.join(ROOT, "web");
 
@@ -93,7 +94,7 @@ function loadChat(opts = {}) {
   };
   const files = ["shared/safe-markup.js", "shared/i18n-en.js", "shared/i18n.js", "shared/events.js", "shared/roles.js", "shared/friend-pass.js", "shared/reach.js", "shared/block.js",
     "shared/strict-json.js", "shared/key-store.js", "chat/crypto.js", "chat/chat-dm-store.js", "chat/view/timestampPill.js", "chat/view/messageRow.js",
-    "shared/key-card.js", "shared/chat-access.js", "shared/chat-links.js", "shared/chat-commands.js", "shared/message-links.js", "shared/names.js", "chat/app.js", "chat/chat-my-name.js", "chat/chat-messages.js", "chat/chat-dms.js", "chat/chat-social.js",
+    "shared/key-card.js", "shared/chat-access.js", "shared/chat-links.js", "shared/chat-commands.js", "shared/message-links.js", "shared/names.js", ...MEMBER_SCRIPTS, "chat/app.js", "chat/chat-my-name.js", "chat/chat-messages.js", "chat/chat-dms.js", "chat/chat-social.js",
     "chat/chat-groups-p2p.js", "shared/notify-rules.js", "chat/chat-notify.js", "chat/chat-ui.js"];
   for (const rel of files) {
     if (opts.withoutUi && rel === "chat/chat-ui.js") continue;

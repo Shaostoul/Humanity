@@ -75,7 +75,7 @@ pub(crate) fn room_line(
     // Somebody else's longer name that begins with mine, where a language writes no spaces. A name this app
     // has not come across is asked about (engine/member_rows.rs), so it is known for the next line.
     let people = std::cell::OnceCell::new();
-    let goes_by = |name: &str| crate::engine::member_rows::called(gs, people.get_or_init(|| crate::engine::member_rows::by_name(gs)), name).is_some();
+    let goes_by = |name: &str| crate::engine::member_rows::called(gs, people.get_or_init(|| crate::engine::member_rows::by_name(gs)), name, true).is_some();
     let kind = if n::is_mention(content, my_name, goes_by) {
         "mention"
     } else if !me.is_empty() && reply_to_from == Some(me) {

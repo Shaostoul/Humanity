@@ -4,8 +4,7 @@
 //
 // What it does differently: every socket of a thread reads into ONE shared buffer, and a frame is
 // handed to its reader as (buffer, start, end) without a copy. The reader looks at the few bytes it
-// wants. Only a frame that arrives in pieces is put together, and one the reader says it only
-// counts (`wants` returns false: a member list of megabytes) is not kept at all.
+// needs. Only a frame that arrives in pieces is put together.
 //
 // THIS COMPUTER ONLY. `connect` opens 127.0.0.1 and takes no host name: a load test pointed at a
 // live server would be an attack on it, so there is no way to say one (scripts/load-test.js, "WHY
@@ -27,16 +26,13 @@ const OP_CLOSE = 8;
 const OP_PING = 9;
 const OP_PONG = 10;
 
-/** Takes a socket's bytes in whatever pieces they come and calls `onFrame(op, buf, start, end,
- *  length)` once a frame. `buf` is only good during the call. `wants(buf, start, end)` is asked
- *  about a frame that arrived in pieces, with the bytes it has so far: false means its body is
- *  counted and dropped, and `onFrame` then gets only those first bytes, with the whole `length`. */
+/** Takes a socket's bytes in whatever pieces they come and calls `onFrame(op, buf, start, end)` once a
+ *  frame. `buf` is only good during the call. */
 class FrameReader {
-  constructor(onFrame, wants = () => true) {
+  constructor(onFrame) {
     this.onFrame = onFrame;
-    this.wants = wants;
     this.head = null; // a frame header cut by the end of a read (at most 14 bytes)
-    this.body = null; // { op, need, got, buf, keep } a frame whose body is still arriving
+    this.body = null; // { op, need, got, buf } a frame whose body is still arriving
   }
 
   push(buf, n) {
@@ -66,17 +62,13 @@ class FrameReader {
       }
       const start = at + h;
       if (start + len <= n) {
-        this.onFrame(op, buf, start, start + len, len);
+        this.onFrame(op, buf, start, start + len);
         at = start + len;
         continue;
       }
-      const got = n - start;
-      // Too little to say what it is: keep it until the next read (at most 64 bytes and a header).
-      if (got < 64) return this.keepHead(buf, at, n);
-      const keep = op !== OP_TEXT || this.wants(buf, start, n);
-      const whole = keep ? Buffer.allocUnsafe(len) : Buffer.from(buf.subarray(start, start + 64));
-      if (keep) buf.copy(whole, 0, start, n);
-      this.body = { op, need: len, got, buf: whole, keep };
+      const whole = Buffer.allocUnsafe(len);
+      buf.copy(whole, 0, start, n);
+      this.body = { op, need: len, got: n - start, buf: whole };
       return;
     }
   }
@@ -89,11 +81,11 @@ class FrameReader {
   more(buf, at, n) {
     const b = this.body;
     const take = Math.min(n - at, b.need - b.got);
-    if (b.keep) buf.copy(b.buf, b.got, at, at + take);
+    buf.copy(b.buf, b.got, at, at + take);
     b.got += take;
     if (b.got < b.need) return n;
     this.body = null;
-    this.onFrame(b.op, b.buf, 0, b.buf.length, b.need);
+    this.onFrame(b.op, b.buf, 0, b.need);
     return at + take;
   }
 }
@@ -128,14 +120,13 @@ let shared = null;
  *                  127.0.0.1), or null for 127.0.0.1:port
  *   forwardedFor   the address it says it comes from (nginx's X-Forwarded-For)
  *   onOpen()       the relay took the upgrade
- *   onText(buf, start, end, length)   one text frame (see FrameReader)
- *   onBinary(buf, start, end)         one frame of bytes, the same way
+ *   onText(buf, start, end)     one text frame (see FrameReader)
+ *   onBinary(buf, start, end)   one frame of bytes, the same way
  *   onBytes(n)     every read, before its frames
  *   onEnd(why)     once, however it ends
- *   wants          FrameReader's
  * Returns { send(text), close(), open() }.
  */
-function connect({ port, path = "/ws", host = null, forwardedFor = null, onOpen, onText, onBinary = () => {}, onBytes = () => {}, onEnd = () => {}, wants }) {
+function connect({ port, path = "/ws", host = null, forwardedFor = null, onOpen, onText, onBinary = () => {}, onBytes = () => {}, onEnd = () => {} }) {
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`raw-ws connects to a port on this computer, got ${JSON.stringify(port)}`);
   if (!shared) shared = Buffer.allocUnsafe(READ_BYTES);
   let upgraded = false;
@@ -148,12 +139,12 @@ function connect({ port, path = "/ws", host = null, forwardedFor = null, onOpen,
     sock.destroy();
     onEnd(why);
   };
-  const reader = new FrameReader((op, buf, start, stop, length) => {
-    if (op === OP_TEXT) onText(buf, start, stop, length);
+  const reader = new FrameReader((op, buf, start, stop) => {
+    if (op === OP_TEXT) onText(buf, start, stop);
     else if (op === OP_BINARY) onBinary(buf, start, stop);
     else if (op === OP_PING) sock.write(clientFrame(OP_PONG, Buffer.from(buf.subarray(start, stop))));
     else if (op === OP_CLOSE) end("the relay closed the socket");
-  }, wants);
+  });
   const take = (n, buf) => {
     if (ended) return false;
     onBytes(n);

@@ -27,6 +27,8 @@ const assert = require("node:assert");
 
 const sp = require("../second-player.js");
 const NAMES = require("../../web/shared/names.js");
+const BLAKE3 = require("../../web/shared/blake3.js");
+const ADD_LINK = require("../../web/shared/add-link.js");
 const { bankedAllowanceM } = require("../lib/copresence-judge.js");
 const fs = require("fs");
 const path = require("path");
@@ -1053,7 +1055,7 @@ test("the walker's permit note is the game's", async (t) => {
 });
 
 // Each member's DM key comes only from their key card, checked here (key cards, 2026-10-22):
-// the member lists carry the card's time, the walker asks for the card, and keeps the key only
+// the member list carries the card's time, the walker asks for the card, and keeps the key only
 // from a card signed by that very member. Red check run 2026-10-22, restored afterwards: the
 // `KEY_CARD.cardFor` check in noteKeyCards replaced by `KEY_CARD.shapeOk`. FAILED at "a card
 // whose key the server swapped gives no key": actual: the swapped key, expected: undefined.
@@ -1074,8 +1076,24 @@ test("each member's DM key comes only from a key card checked here", async () =>
   assert.equal(client.kyber.get(game.publicKeyHex), undefined, "a card whose key the server swapped gives no key");
   await deliver({ type: "key_cards", to: "me", cards: [sp.keyCardOf(game, 5)], missing: [] });
   assert.equal(client.kyber.get(game.publicKeyHex), game.kyberPublicB64, "the member's own card gives their key");
-  await deliver({ type: "peer_joined", public_key: game.publicKeyHex, display_name: "Game", key_card_at: 5 });
+  assert.deepEqual(fakeWs.sent.filter((f) => f.type === "members_list"), [{ type: "members_list", open: true, search: "", from: 0 }], "the list is opened as it signs in");
+  // The list names people by an id: their whole key is asked for, and taken only when it has that id.
+  const id = (who) => ADD_LINK.idOfKey(who.publicKeyHex, BLAKE3.hash);
+  await deliver({ type: "members_page", search: "", from: 0, more: true, total: 3, online: 2, rows: [{ id: id(game), name: "Game", online: true, card: 5 }, { id: id(cy), name: "Cy", online: true, card: 7 }] });
+  assert.deepEqual(fakeWs.sent.at(-1), { type: "members_list", open: true, search: "", from: 2 }, "and its next page");
+  assert.deepEqual(fakeWs.sent.filter((f) => f.type === "member_key").map((f) => f.id), [id(game), id(cy)], "each one's whole key is asked for");
+  await deliver({ type: "member_key", id: id(game), public_key: game.publicKeyHex });
   assert.equal(fakeWs.sent.filter((f) => f.type === "key_card_request").length, 1, "a key once kept is not asked for again");
+  await deliver({ type: "member_key", id: id(cy), public_key: game.publicKeyHex });
+  assert.equal(client.named.get("cy"), cy.publicKeyHex, "from the sign-in: somebody else's key under Cy's id is not taken");
+  assert.equal(client.members.get(id(cy)).key, undefined);
+  await deliver({ type: "member_key", id: id(cy), public_key: cy.publicKeyHex });
+  assert.deepEqual(fakeWs.sent.filter((f) => f.type === "key_card_request").at(-1).keys, [cy.publicKeyHex], "Cy has a card since: it is asked for");
+  // Somebody who comes later.
+  const dee = sp.deriveIdentity(noble, sp.masterSeedFrom(noble, "cards dee", "Dee"));
+  await deliver({ type: "members", rows: [{ id: id(dee), name: "Dee", online: true }], gone: [], total: 4, online: 3 });
+  await deliver({ type: "member_key", id: id(dee), public_key: dee.publicKeyHex });
+  assert.equal(client.named.get("dee"), dee.publicKeyHex, "a newcomer is known by name");
 });
 
 /** A whole cast for the DM tests: the walker Ada (makeDms, as main() makes her), and the game and

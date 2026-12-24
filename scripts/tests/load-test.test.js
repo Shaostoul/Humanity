@@ -47,16 +47,16 @@ const welcome = system(`__game__:${JSON.stringify({ type: "game_welcome", player
 
 // Seen red 2026-12-23 with `keepHead` dropping a cut header: a split of 1 byte lost every frame.
 test("frames are read whole however the bytes are cut", () => {
-  const texts = [system("hi"), welcome, JSON.stringify({ type: "full_user_list", users: ["x".repeat(70000)] }), JSON.stringify({ type: "chat", content: "[[" })];
+  const texts = [system("hi"), welcome, JSON.stringify({ type: "members_page", rows: ["x".repeat(70000)] }), JSON.stringify({ type: "chat", content: "[[" })];
   const all = Buffer.concat(texts.map(frame));
   for (const cut of [1, 2, 3, 7, 64, 100, 4096, all.length]) {
     const got = [];
-    const r = new RAW.FrameReader((op, buf, start, end, length) => got.push([LT.kindOf(buf, start, end), length]), (buf, start, end) => !buf.latin1Slice(start, end).startsWith('{"type":"full_user_list"'));
+    const r = new RAW.FrameReader((op, buf, start, end) => got.push([LT.kindOf(buf, start, end), end - start]));
     for (let i = 0; i < all.length; i += cut) {
       const piece = Buffer.from(all.subarray(i, i + cut));
       r.push(piece, piece.length);
     }
-    assert.deepEqual(got, [["system", texts[0].length], ["game_welcome", texts[1].length], ["full_user_list", texts[2].length], ["chat", texts[3].length]], `cut every ${cut} bytes`);
+    assert.deepEqual(got, [["system", texts[0].length], ["game_welcome", texts[1].length], ["members_page", texts[2].length], ["chat", texts[3].length]], `cut every ${cut} bytes`);
   }
 });
 
