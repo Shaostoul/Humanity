@@ -10,6 +10,7 @@
 
 use std::collections::HashMap;
 
+#[cfg(feature = "native")]
 use crate::room_types::RoomBounds;
 use crate::ship_structure::{ShipStructure, ShipZone};
 
@@ -68,7 +69,8 @@ pub struct ZoneIndex {
     /// The zones with a floor slab or a placed piece in them: a few tens, however many homes stand.
     fitted: Vec<usize>,
     zones: usize,
-    /// The boxes of the rooms it was given (`with_rooms`), and how many they were.
+    /// The boxes of the rooms it was given (`with_rooms`), and how many they were. The server has no rooms to ask about.
+    #[cfg(feature = "native")]
     rooms: (Near, usize),
 }
 
@@ -84,11 +86,13 @@ impl ZoneIndex {
             near: Near::of(ship.zones.iter().map(|z| [z.origin.0, z.origin.2, z.origin.0 + z.body.width, z.origin.2 + z.body.depth])),
             fitted: (0..ship.zones.len()).filter(|&zi| is_fitted(&ship.zones[zi])).collect(),
             zones: ship.zones.len(),
+            #[cfg(feature = "native")]
             rooms: (Near::default(), 0),
         }
     }
 
     /// And where the ship's rooms are, as the game holds them (`RoomTypeRegistry::room_bounds`).
+    #[cfg(feature = "native")]
     pub fn with_rooms(mut self, rooms: &[RoomBounds]) -> Self {
         self.rooms = (Near::of(rooms.iter().map(|r| [r.min.x, r.min.z, r.max.x, r.max.z])), rooms.len());
         self
@@ -153,11 +157,13 @@ impl<'a> Zones<'a> {
     }
 
     /// Those of `rooms` that may stand over the floor point (x, z), in their order.
+    #[cfg(feature = "native")]
     pub fn rooms_over<'r>(&self, rooms: &'r [RoomBounds], x: f32, z: f32) -> impl Iterator<Item = &'r RoomBounds> + 'r {
         self.rooms_near(rooms, [x, z, x, z])
     }
 
     /// Those of `rooms` that may touch the box `b` (low and high x and z, metres), in their order.
+    #[cfg(feature = "native")]
     pub fn rooms_near<'r>(&self, rooms: &'r [RoomBounds], b: [f32; 4]) -> impl Iterator<Item = &'r RoomBounds> + 'r {
         let (near, all) = match self.index.filter(|i| i.rooms.1 == rooms.len()) {
             Some(i) => (i.rooms.0.around(b), 0..0),
@@ -167,7 +173,7 @@ impl<'a> Zones<'a> {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "native"))]
 mod tests {
     use super::*;
 
