@@ -263,7 +263,8 @@ function writersLearned(people) {
     const author = el.querySelector('.meta .author');
     if (author) {
       el.querySelectorAll('.meta .role-badge').forEach((badge) => badge.remove());
-      author.insertAdjacentHTML('afterend', roleBadge(role));
+      const badge = roleBadgeElement(role);
+      if (badge) author.after(badge);
     }
     const words = threadParentWords.get(el);
     if (words === undefined || links(before) === links(role) || el.querySelector('.edit-area')) continue;

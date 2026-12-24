@@ -592,14 +592,29 @@ function closeHelpModal(e) {
 }
 
 // ── Role badge helper ──
+/** The letter beside the name of whoever has a role, and the key of its hint. */
+const ROLE_LETTERS = new Map([
+  ['admin', ['A', 'chat.modals.admin']],
+  ['mod', ['M', 'chat.modals.help_moderator']],
+  ['verified', ['V', 'chat.level_verified']],
+  ['donor', ['D', 'chat.user_menu.donor']],
+]);
+
+/** That letter as markup, '' for whoever has none. */
 function roleBadge(role) {
-  switch (role) {
-    case 'admin': return '<span class="role-badge role-admin" title="' + esc(i18n.t('chat.modals.admin')) + '">A</span>';
-    case 'mod': return '<span class="role-badge role-mod" title="' + esc(i18n.t('chat.modals.help_moderator')) + '">M</span>';
-    case 'verified': return '<span class="role-badge role-verified" title="' + esc(i18n.t('chat.level_verified')) + '">V</span>';
-    case 'donor': return '<span class="role-badge role-donor" title="' + esc(i18n.t('chat.user_menu.donor')) + '">D</span>';
-    default: return '';
-  }
+  const [letter, hint] = ROLE_LETTERS.get(role) || [];
+  return letter ? `<span class="role-badge role-${esc(role)}" title="${esc(i18n.t(hint))}">${esc(letter)}</span>` : '';
+}
+
+/** The same letter as an element, for a line already drawn; null for whoever has none. */
+function roleBadgeElement(role) {
+  const [letter, hint] = ROLE_LETTERS.get(role) || [];
+  if (!letter) return null;
+  const el = document.createElement('span');
+  el.className = 'role-badge role-' + role;
+  el.title = i18n.t(hint);
+  el.textContent = letter;
+  return el;
 }
 
 /** Returns a LIVE badge if the user is streaming live now (they said so under 12 hours ago, 2026-11-29). */

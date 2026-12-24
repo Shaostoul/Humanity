@@ -11,6 +11,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
+const vm = require("node:vm");
 const { loadChat, settle, WEB } = require("./chat-send-harness.js");
 
 const M = require(path.join(WEB, "chat", "chat-members.js"));
@@ -215,4 +216,24 @@ test("somebody opened from the list has their key asked for, and only the right 
   members.keyOfName("ANN").then((k) => { byName = k; });
   await settle();
   assert.equal(byName, ANN, "by name as well");
+});
+
+// A line is drawn before the server has said who wrote it; their role's letter comes when it does (chat-messages.js
+// writersLearned), one letter, the same as a line drawn afterwards has.
+test("a line drawn before its writer was known gets their role's letter", () => {
+  const { ctx } = loadChat();
+  const beside = [];
+  const line = {
+    dataset: { from: "bea", role: "" },
+    querySelector: (what) => (what === ".meta .author" ? { after: (el) => beside.push(el) } : null),
+    querySelectorAll: () => beside.map((el) => ({ remove: () => beside.splice(beside.indexOf(el), 1) })),
+  };
+  ctx.document = { querySelectorAll: () => [line], createElement: () => ({}) };
+  const learned = (key, role) => { vm.runInContext("writersLearned", ctx)([{ public_key: key, role }]); return beside.map((el) => el.textContent).join(""); };
+  assert.equal(learned("cy", "mod"), "", "somebody else's role is not theirs");
+  assert.equal(learned("bea", "mod"), "M");
+  const [m] = beside;
+  assert.equal(vm.runInContext("roleBadge", ctx)("mod"), `<span class="${m.className}" title="${m.title}">${m.textContent}</span>`, "the letter every other line has");
+  assert.equal(learned("bea", "admin"), "A", "one letter, the new one");
+  assert.equal(learned("bea", ""), "", "and none for whoever has no role any more");
 });
