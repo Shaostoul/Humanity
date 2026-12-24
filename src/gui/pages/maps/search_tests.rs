@@ -51,15 +51,16 @@ fn by_id<'a>(list: &'a [Find], id: &str) -> &'a Find {
 /// your front door the Commons is a walk whose legs start in your home and end in the Commons,
 /// read with its minutes on foot; a hangar has no way down to it yet ("below"); outside the ship no
 /// way starts ("not on a floor aboard"); and inside the Commons you are already there ("arrived"), but not
-/// in the street before its open side (2026-12-23: Guide me ended there, 0.7 m short, in the headless walk's
-/// `guided_to_the_commons`).
+/// in the street before its open side, half a metre from its edge (2026-12-23: Guide me ended there, 0.7 m
+/// short, in the headless walk's `guided_to_the_commons`).
 ///
 /// Seen red 2026-12-20 with both "you are there" checks taken out: "left: Walk { line:
 /// [Vec3(-205.0, 0.0, 27.5)], length_m: 0.0, legs: [] }, right: Not("maps.find.arrived")".
 /// And with `directions` leaving its points in the kept ways (no `rewind`): "a request leaves the
 /// kept ways as it found them: left: (61, 151), right: (60, 150)".
 /// And 2026-12-23 with a short way counted as "you are there" for a whole place too: "in the street before
-/// it: Not("maps.find.arrived")".
+/// it: Not("maps.find.arrived")". And with a verge between the Commons and Street 15, so that nothing joined them: "in the
+/// street before it: Walk { ... length_m: 67.599625, ... legs: ["Street 15, 27 m", "Main Street, 39 m", "The Commons, 2 m"] }".
 #[test]
 fn directions_walk_from_your_front_door_and_say_why_when_there_is_none() {
     let (ship, _, prints, list) = shipped();
@@ -89,7 +90,7 @@ fn directions_walk_from_your_front_door_and_say_why_when_there_is_none() {
     let edge = ways.places[ways.place_index("zone:commons").expect("a place")].max.x;
     let beside = |x: f32| Vec3::new(edge + x, commons.at.y, commons.at.z);
     assert_eq!(directions(&ship, &mut ways, beside(-0.5), None, commons), MapDirections::Not("maps.find.arrived"), "a step in from the street");
-    let before_it = directions(&ship, &mut ways, beside(0.7), None, commons);
+    let before_it = directions(&ship, &mut ways, beside(0.5), None, commons);
     assert!(matches!(before_it, MapDirections::Walk { length_m, .. } if length_m < 2.0), "in the street before it: {before_it:?}");
 }
 

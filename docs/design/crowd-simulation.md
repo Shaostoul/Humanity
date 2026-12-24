@@ -589,7 +589,7 @@ people in view stay under the 500 the scaling ladder above calls comfortable at 
 |---|---|---|---|---|---|
 | 1. The Captain | 1 | his day, Follow, the website's live home | 1 tier-3 person | 16 a day | his day once; deviations |
 | 2. The officers | 7 | today's six crew move to the steel ship with homes and days; his meetings have partners | up to 7 | 112 a day | days once; deviations |
-| 3. One hall's neighbourhood | about 470 | the homes over one hangar hall (16,577 homes a ring over 35 row pairs), a roster from the seed, each doing crew rung A's work at home; the hangar feed's traffic | the people in view | about 7,500 a day | the seed and the rules once; deviations |
+| 3. One hall's neighbourhood | about 470 | the homes over one hangar hall (16,841 homes a ring over 35 row pairs), a roster from the seed, each doing crew rung A's work at home; the hangar feed's traffic | the people in view | about 7,500 a day | the seed and the rules once; deviations |
 | 4. One ring | about 15,350 | the ring's roster (its homes less a tenth kept free) | the people in view | about 250,000 a day, 3 a second | the same |
 | 5. The whole ship | about 30,700 | question 35's recommendation (one adult a home less a tenth), crew rung F | the people in view | about 490,000 a day, under 6 a second, about 0.3 a tick: microseconds a tick (estimated) | the same |
 

@@ -86,7 +86,8 @@ Why these seven:
 - relay to game: `game_built` {`frame`, `seq`, `server_time`, `piece`, and `req_id` in the
   builder's copy only}; `game_unbuilt` {`frame`, `seq`, `piece_id`, and `req_id` in the
   remover's copy only}; `game_pieces` {`frame`, `seq`, `server_time`, `part`, `parts`,
-  `pieces`}; `game_frame_out_of_view` {`frame`}; `game_build_refused` {`req_id`, `action`,
+  `pieces`}; `game_view` {`empty`: each frame that came into view with nothing built in it, with its `seq`, and `gone`: those that
+  left it; one message for all of them since 2026-12-24, one each before}; `game_build_refused` {`req_id`, `action`,
   `reason`, `why` with `not_allowed`, `message`};
 - a piece: {`piece_id`, `blueprint_id`, `position`, `rotation`, `scale`, `placed_at`, and
   `mine: true` only in copies sent to the player who built it}, its pose measured from its

@@ -42,8 +42,9 @@
 //! distances, data/ship/shared_world.ron `delivery`: in view once within 250 m of a frame's floor,
 //! out again only past 300 m, the gap keeping someone at the edge from flickering): the whole
 //! list when the frame comes into view or they join (`game_pieces`, in parts of 128), then each
-//! change as it happens (`game_built`, `game_unbuilt`), and `game_frame_out_of_view` when it
-//! leaves their view. Whoever asked for a change is always answered, frame in view or not. A
+//! change as it happens (`game_built`, `game_unbuilt`). The frames nobody has built in and those that
+//! leave their view are named together, in one `game_view` a move: with homes standing all round the
+//! ring over a hundred frames are in view. Whoever asked for a change is always answered, frame in view or not. A
 //! change to many pieces at once (a plot given back, an erased account) is told as the frame's
 //! new list, one message per player, rather than a message per piece, which could overrun the
 //! relay's 256-message send queue (relay.rs `DEFAULT_BROADCAST_CAPACITY`).
@@ -54,8 +55,8 @@
 //! player is sent a check ([`send_checks`], `game_pieces_check`): each frame in their view with
 //! its `seq`, and their ranks as they stand now. Their game asks again for the list of any frame
 //! it holds at another `seq`, or does not hold, and forgets one the check does not name. A list
-//! asked for (`game_pieces_request`) comes even for a frame out of the asker's view, followed by
-//! `game_frame_out_of_view`, so a game can settle a build or take-down whose answer it lost
+//! asked for (`game_pieces_request`) comes even for a frame out of the asker's view, followed by a
+//! `game_view` that says it is gone, so a game can settle a build or take-down whose answer it lost
 //! wherever the player stands.
 //!
 //! WHAT THE RELAY LOGS (the proof rig reads these lines, scripts/lib/shared-build-judge.js; none
@@ -640,18 +641,20 @@ pub fn snapshot_messages(book: &PieceBook, frame: &str, viewer_did: &str, server
         .collect()
 }
 
-/// Send `player` the frames that came into their view (each one's whole list) and tell them of
-/// those that left it.
+/// Send `player` the frames that came into their view, those nobody has built in and those that left it named
+/// together in one message, and then the whole list of each of the others.
 fn send_view_changes(state: &RelayState, book: &PieceBook, player: u64, came: &[String], went: &[String]) {
     let Some(v) = book.views.get(&player) else { return };
     let (_, server_time, _) = now();
-    for frame in came {
+    let (empty, built): (Vec<&String>, Vec<&String>) = came.iter().partition(|f| book.pieces_in(f).is_empty());
+    if !empty.is_empty() || !went.is_empty() {
+        let empty = empty.into_iter().map(|f| (f.clone(), book.seq_of(f))).collect();
+        send_to(state, HashSet::from([v.key.clone()]), &wire(&FromRelay::View { empty, gone: went.to_vec() }));
+    }
+    for frame in built {
         for m in snapshot_messages(book, frame, &v.did, server_time) {
             send_to(state, HashSet::from([v.key.clone()]), &m);
         }
-    }
-    for frame in went {
-        send_to(state, HashSet::from([v.key.clone()]), &wire(&FromRelay::FrameOutOfView { frame: frame.clone() }));
     }
 }
 
@@ -982,9 +985,9 @@ async fn unbuild(state: &Arc<RelayState>, key: &str, raw: &serde_json::Value) {
 /// check that disagrees, a lost part) asks for the frame's whole list again, and one with a build
 /// or take-down whose answer it lost asks for that frame's list to settle it. Once a second per
 /// player, whichever frame (`PIECES_REQUEST_INTERVAL_MS`; the game paces its asks a little slower
-/// and asks again after a `rate_limited`). A frame out of their view is sent all the same, then
-/// `game_frame_out_of_view`, so their game settles what it asked about and keeps nothing of the
-/// frame (the review of increment 5, finding 2: answered with `game_frame_out_of_view` alone, a
+/// and asks again after a `rate_limited`). A frame out of their view is sent all the same, then a
+/// `game_view` that says it is gone, so their game settles what it asked about and keeps nothing of the
+/// frame (the review of increment 5, finding 2: answered with the word that it is out of view alone, a
 /// build in a frame out of view, the player having walked off or respawned at their door, could
 /// never be settled).
 async fn pieces_request(state: &Arc<RelayState>, key: &str, raw: &serde_json::Value) {
@@ -1012,7 +1015,7 @@ async fn pieces_request(state: &Arc<RelayState>, key: &str, raw: &serde_json::Va
         send_to(state, HashSet::from([key.to_string()]), &m);
     }
     if !v.frames.contains(&frame) {
-        send_to(state, HashSet::from([key.to_string()]), &wire(&FromRelay::FrameOutOfView { frame }));
+        send_to(state, HashSet::from([key.to_string()]), &wire(&FromRelay::View { empty: Default::default(), gone: vec![frame] }));
     }
 }
 

@@ -426,11 +426,15 @@ fn out_of_view_takes_only_that_frames_pieces_down() {
     g.hear(&list("plot:r0-32-0", 4, vec![p(1), p(2)]));
     g.hear(&list("zone:commons", 2, vec![p(3)]));
     assert_eq!(g.pieces().len(), 3);
-    g.hear(&FromRelay::FrameOutOfView { frame: "plot:r0-32-0".into() });
+    // It goes, and another comes with nothing built in it: that one's news is drawn from then on.
+    g.hear(&FromRelay::View { empty: [("plot:r0-38-0".to_string(), 7)].into(), gone: vec!["plot:r0-32-0".into()] });
     let now = g.pieces();
     assert_eq!(now, vec![(3, "zone:commons".to_string(), true)], "the Commons' piece went with r0-32-0: left: {now:?}");
     g.hear(&built("plot:r0-32-0", 5, p(4), None));
     assert_eq!(g.pieces().len(), 1, "r0-32-0 has no list: its news waits");
+    g.hear(&built("plot:r0-38-0", 8, p(5), None));
+    assert_eq!(g.pieces().len(), 2, "r0-38-0 came empty, at 7: its news is drawn");
+    g.hear(&FromRelay::View { empty: Default::default(), gone: vec!["plot:r0-38-0".into()] });
     g.hear(&list("plot:r0-32-0", 5, vec![p(1), p(2), p(4)]));
     let ids: Vec<u64> = g.pieces().iter().map(|r| r.0).collect();
     assert_eq!(ids, vec![1, 2, 3, 4], "back in view, r0-32-0 is drawn again");

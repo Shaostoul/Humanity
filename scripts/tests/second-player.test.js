@@ -719,7 +719,7 @@ test("the build lines are logged in the patterns the rig reads", () => {
   emit({ type: "game_build_refused", req_id: 4, action: "build", reason: "not_allowed", why: "not_your_plot", message: "Wood Wall not built: this is someone else's plot." });
   emit({ type: "game_build_refused", req_id: 5, action: "unbuild", reason: "no_such_piece", message: "Piece not taken down: it is already gone." });
   emit({ type: "game_pieces", frame: "zone:commons", seq: 6, server_time: 1759680002, part: 1, parts: 1, pieces: [piece(11, { mine: true })] });
-  emit({ type: "game_frame_out_of_view", frame: "plot:p4" });
+  emit({ type: "game_view", empty: { "plot:p5": 2 }, gone: ["plot:p4"] });
   stop();
   emit({ type: "game_unbuilt", frame: "plot:p1", seq: 5, piece_id: 8 });
   const find = (re) => lines.map((l) => l.match(re)).filter(Boolean);
@@ -734,6 +734,7 @@ test("the build lines are logged in the patterns the rig reads", () => {
   assert.deepEqual(refused, [["build", "not_allowed", "not_your_plot", "4"], ["unbuild", "no_such_piece", undefined, "5"]]);
   assert.deepEqual(find(sp.SNAPSHOT_PIECE_RE).map((m) => [m[1], m[3], m[8]]), [["11", "zone:commons", " (mine)"]]);
   assert.ok(lines.some((l) => l.includes("frame out of view: plot:p4")));
+  assert.ok(lines.some((l) => l.includes("in view with nothing built: plot:p5 seq 2")));
   assert.ok(!lines.some((l) => l.includes("piece 8")), "nothing after the logger stopped");
   // The welcome's ranks, as the walker logs them on joining.
   assert.equal(sp.ranksLine({ ranks: { can_edit_ship: true, take_down_any: false } }), 'ranks {"can_edit_ship":true,"take_down_any":false}');

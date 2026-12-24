@@ -135,7 +135,8 @@ fn a_fence_on_an_open_line_is_not_walked_through() {
 /// every plot, a body walks straight from the street over the metre of verge onto its own garden
 /// anywhere along it, along the street from Main Street, and, where the garden's end is on Main Street (the
 /// homes past it; those before it have their back fence there), from Main Street onto the garden and round
-/// the verge's corner between the two; the ground and the ship's air are under and round it all the way. It is
+/// the verge's corner between the two, and from a shared place whose far side the garden's end lies along (with more columns
+/// of homes open); the ground and the ship's air are under and round it all the way. It is
 /// still stopped at the fence of the hens' grass, at the back fence, and at a neighbour's line. The
 /// front walk is a path on that ground, with no gate and no walls standing alone on the green.
 #[test]
@@ -153,6 +154,9 @@ fn the_garden_is_walked_onto_from_its_streets() {
         // the even rows past it and on the odd rows before it, and its hens' fence on the others.
         let at = |p: (f32, f32)| on.home_to_ship(Vec3::new(p.0, 0.0, p.1));
         let past = (crate::home_cells::PlotKey::of(plot).expect("a home's id is its cell").col == 0) != on.half_turn();
+        // In the next column round, a garden's end lies along a shared place's low far wall (the square's, 0.45 m), a step over.
+        let home = s.zone_index(crate::ship_structure::HOME_ZONE_ID).expect("the home is a zone");
+        let onto_a_place = s.open_span_joins(home).iter().any(|(z, _)| s.zones[*z].purpose != crate::ring_plots::STREET_PURPOSE);
         let walls = crate::wall_collision::ship_wall_segments(&s);
         let air = s.air_spaces();
         let floors = crate::crowd_nav::floor::floor_rects(&s, o.y);
@@ -181,6 +185,10 @@ fn the_garden_is_walked_onto_from_its_streets() {
             open((-0.5, -2.0), (-0.5, 5.0));
             open((-2.0, -2.0), (2.0, 2.0));
             open((-3.5, -4.0), (-3.5, 5.0));
+        } else if onto_a_place {
+            for x in [0.4, 10.0, 33.0] {
+                open((x, -3.0), (x, 3.0));
+            }
         } else {
             assert!(stopped((10.0, -3.0), (10.0, 3.0)), "{plot}: a body walks in from the next column of the ring");
             assert!(stopped((10.0, 58.0), (10.0, 52.0)), "{plot}: a body walks in over the back fence from Main Street");
@@ -219,7 +227,7 @@ fn a_park_is_walked_into_from_main_street() {
         crate::wall_collision::sight_blocked((o.x + a.0, o.z + a.1), (o.x + b.0, o.z + b.1), &blockers)
     };
     let parks: Vec<_> = s.plots.iter().filter(|p| crate::ring_plots::shared_cell_plot(&p.id).is_some()).collect();
-    assert_eq!(parks.len(), 6, "the parks and commons on the ring");
+    assert_eq!(parks.len(), 3, "the parks across Main Street");
     for p in parks {
         let o = Vec3::from(p.origin);
         let front = p.size.2;

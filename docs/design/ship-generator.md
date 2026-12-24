@@ -1179,6 +1179,21 @@ F9 comes last.
     they take (`ship_world.rs` `RoomFinder`, `build_frames.rs` `around`). The welcome of someone who joins names every shared
     place, and of the streets only those in view: all of them would be about 2 MB for each person. A street has one bench and
     one locker in all, not a pair at every home.
+  - *What a column costs the server* (GitHub's computers, 2026-12-24; one person's step is what it works out when they move,
+    several times a second for each person who walks; a welcome is what it sends to one who joins):
+
+    | Columns | Memory held | Work to start | One person's step, before and after | A welcome, before and after |
+    |---|---|---|---|---|
+    | 2 | 45 MB | 0.13 s | 0.023 and 0.028 ms | 90 and 66 KB |
+    | 12 | 56 MB | 0.15 s | 0.11 and 0.090 ms | 297 and 82 KB |
+    | 48 | 74 MB | 0.23 s | 0.32 and 0.11 ms | 1,021 and 82 KB |
+    | 126 | 97 MB | 0.40 s | 0.76 and 0.11 ms | 2.6 MB and 82 KB |
+    | 252 | 103 MB | 0.67 s | 1.7 and 0.11 ms | 5.2 MB and 82 KB |
+
+    So past a dozen columns more homes cost the server next to nothing.
+  - *Homes coming into view* are told in one message (`game_view`), not one for each: with twelve columns open a walk of a few
+    hundred metres brought more than a hundred plots into view and took as many out, nearly all with nothing built in them, and
+    the server's send queue holds 256 messages for everybody together. Lists were lost and had to be asked for again.
   - *The other cross paths* are places too, as Main Street is, each named "Avenue" and its number round the ring from Main
     Street. A street stops at each and goes on past it, so without them no walk was found to a home past the first four
     columns. The crew are not told of them: every street meets every other on every avenue. Directions go on

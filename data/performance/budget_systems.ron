@@ -437,7 +437,7 @@
         sources: ["cpu.surroundings"],
         locked: false,
         base_frac: 0.02,
-        color: "badge_donor",
+        color: "chart_1",
         note: "Putting the homes nearest you in place as you walk along the ring: a moment every few dozen metres, and nothing in between.",
     ),
     (
