@@ -1,115 +1,96 @@
-//! Theme editor coverage test (v0.176.0).
+//! Every value of the theme can be changed inside the app.
 //!
-//! HumanityOS rule: every color token in `src/gui/theme.rs` MUST appear
-//! as an editable row in the Settings → Appearance page. The promise is
-//! "100% of theme tokens editable in-app"; if a token is added but never
-//! wired into the editor, the promise quietly breaks (operator hits this
-//! when they look for the new token and it's missing — see v0.175 →
-//! v0.176 nav_* incident).
+//! HumanityOS rule: every colour and every size in `src/gui/theme.rs` has a row on the Theme page
+//! (`src/gui/pages/theme_page/`, a file for each part; until 2026-12-23 they were in Settings). A value
+//! added and never given a row breaks that quietly: the person looks for it and it is not there (the
+//! nav_* colours, v0.175). This reads the theme's fields and the page's files, and names what is missing.
 //!
-//! This test parses both files and asserts every color field
-//! (`pub <name>: C,`) in `theme.rs` is referenced by at least one
-//! `&mut theme.<name> as *mut _` in `settings.rs`. New token + missing
-//! editor row → test fails with the missing names. Run via:
-//!
-//! ```
-//! cargo test --test theme_editor_coverage
-//! ```
-//!
-//! Sizing tokens (f32) follow the same rule but live in the Widgets
-//! section of the editor, referenced as `&mut theme.<name>`. They're
-//! checked separately so we get clean diagnostics per-category.
+//! That each row is in the part whose "Put this part back" puts it back is held by
+//! `src/gui/theme/parts.rs`.
 
 use std::collections::HashSet;
 use std::fs;
 use std::path::PathBuf;
 
+/// What the page's files say, and Settings' beside them (it holds the Developer mode switch).
+fn editor() -> String {
+    let root = project_root();
+    let folder = root.join("src/gui/pages/theme_page");
+    let mut src = fs::read_to_string(root.join("src/gui/pages/settings.rs")).expect("read src/gui/pages/settings.rs");
+    let mut files = 0;
+    for file in fs::read_dir(&folder).expect("read src/gui/pages/theme_page/").flatten() {
+        if file.path().extension().is_some_and(|e| e == "rs") && file.file_name() != "tests.rs" {
+            src.push('\n');
+            src.push_str(&fs::read_to_string(file.path()).expect("read a part of the Theme page"));
+            files += 1;
+        }
+    }
+    assert!(files >= 5, "the Theme page is a file for each part: {files} read");
+    src
+}
+
+fn theme_src() -> String {
+    fs::read_to_string(project_root().join("src/gui/theme.rs")).expect("read src/gui/theme.rs")
+}
+
 #[test]
 fn every_theme_color_token_has_editor_row() {
-    let root = project_root();
-    let theme_src = fs::read_to_string(root.join("src/gui/theme.rs"))
-        .expect("read src/gui/theme.rs");
-    let editor_src = fs::read_to_string(root.join("src/gui/pages/settings.rs"))
-        .expect("read src/gui/pages/settings.rs");
-
-    let color_tokens = extract_color_fields(&theme_src);
-    let editor_refs = extract_editor_color_refs(&editor_src);
-
-    let missing: Vec<String> = color_tokens
-        .iter()
-        .filter(|t| !editor_refs.contains(*t))
-        .cloned()
-        .collect();
-
-    if !missing.is_empty() {
-        let mut msg = format!(
-            "\n\n❌ {} color token(s) defined in src/gui/theme.rs are NOT editable in src/gui/pages/settings.rs:\n\n",
-            missing.len()
-        );
-        for name in &missing {
-            msg.push_str(&format!("  - theme.{}\n", name));
-        }
-        msg.push_str(
-            "\n\
-             Fix: add a row in `draw_appearance_content` (settings.rs) like:\n\
-             \n\
-                 (\"Friendly Label\", &mut theme.<name> as *mut _),\n\
-             \n\
-             The Settings page color editor uses raw-pointer arrays in\n\
-             two-column layouts; pick the column with the lighter list\n\
-             so they balance. Match the section appropriate to the token's\n\
-             purpose (palette / panel / nav / etc).\n",
-        );
-        panic!("{}", msg);
-    }
+    let color_tokens = extract_color_fields(&theme_src());
+    assert!(color_tokens.len() > 50, "the theme's colours were read: {}", color_tokens.len());
+    let editor_refs = extract_editor_refs(&editor());
+    let missing: Vec<String> = color_tokens.iter().filter(|t| !editor_refs.contains(*t)).map(|n| format!("  theme.{n}")).collect();
+    assert!(
+        missing.is_empty(),
+        "\n\n{} colour(s) of src/gui/theme.rs cannot be changed on the Theme page:\n\n{}\n\n\
+         Add a row, (t(\"theme_page.colors.names.<name>\"), &mut theme.<name>), to the card it belongs to in \
+         src/gui/pages/theme_page/colors.rs (corners.rs for the corners' and the menu's).\n",
+        missing.len(),
+        missing.join("\n")
+    );
 }
 
 #[test]
 fn every_theme_size_token_has_editor_row() {
-    let root = project_root();
-    let theme_src = fs::read_to_string(root.join("src/gui/theme.rs"))
-        .expect("read src/gui/theme.rs");
-    let editor_src = fs::read_to_string(root.join("src/gui/pages/settings.rs"))
-        .expect("read src/gui/pages/settings.rs");
-
-    let size_tokens = extract_size_fields(&theme_src);
-    // Sizing editor uses `&mut theme.<name>` (no `as *mut _` because the
-    // styled_slider helper takes `&mut f32` directly).
-    let editor_refs = extract_editor_direct_refs(&editor_src);
+    let size_tokens = extract_size_fields(&theme_src());
+    assert!(size_tokens.len() > 50, "the theme's sizes were read: {}", size_tokens.len());
+    let editor_refs = extract_editor_refs(&editor());
 
     // Some size-shaped fields are intentionally not user-editable
     // (computed from others, or context-bound). List them here with a
     // reason and they'll be excluded from the coverage requirement.
     // The layer scale (z_*, navigation rung 3) is the order itself, not a look: one changed alone
-    // could put the top menu over a popup, so it is set in theme.ron and nowhere in Settings.
+    // could put the top menu over a popup, so it is set in theme.ron and nowhere in the app.
     // `cheats_enabled` is the cheats switch, edited on the Cheats page beside the cheats it turns on
-    // (src/gui/pages/cheats.rs, 2026-12-11): one switch, so not a second copy in Settings.
+    // (src/gui/pages/cheats.rs, 2026-12-11): one switch, so not a second copy elsewhere.
     let intentionally_omitted: HashSet<&str> = ["cheats_enabled", "max_messages", "z_page", "z_page_float", "z_footer", "z_warning", "z_menu_2", "z_menu_2_drop", "z_menu_1", "z_menu_1_drop", "z_shade", "z_popup", "z_popup_controls", "z_urgent", "z_tooltip"].iter().copied().collect();
 
     let missing: Vec<String> = size_tokens
         .iter()
         .filter(|t| !editor_refs.contains(*t) && !intentionally_omitted.contains(t.as_str()))
-        .cloned()
+        .map(|n| format!("  theme.{n}"))
         .collect();
+    assert!(
+        missing.is_empty(),
+        "\n\n{} value(s) of src/gui/theme.rs cannot be changed on the Theme page:\n\n{}\n\n\
+         Add a look.slider(..) or a switch in the part it belongs to (src/gui/pages/theme_page/controls.rs, \
+         corners.rs or movement.rs). One that is no look goes in `intentionally_omitted` here, with its reason.\n",
+        missing.len(),
+        missing.join("\n")
+    );
+}
 
-    if !missing.is_empty() {
-        let mut msg = format!(
-            "\n\n❌ {} numeric token(s) defined in src/gui/theme.rs are NOT editable in src/gui/pages/settings.rs:\n\n",
-            missing.len()
-        );
-        for name in &missing {
-            msg.push_str(&format!("  - theme.{}\n", name));
-        }
-        msg.push_str(
-            "\n\
-             Fix: add a `styled_slider(ui, &ss, \"Friendly Label\", &mut theme.<name>, MIN..=MAX, label_color);`\n\
-             call inside the appropriate `make_card(ui, \"Section\", ...)` block in\n\
-             `draw_widgets_content` (settings.rs).\n\
-             \n\
-             If the token is intentionally not user-editable, add it to\n\
-             `intentionally_omitted` in this test with a reason comment.\n",
-        );
-        panic!("{}", msg);
+/// Every value of the looks the theme holds as a set (src/gui/theme/icon_look.rs, text_look.rs,
+/// line_look.rs, game_look.rs and ground_look.rs) has its row on the page's part.
+#[test]
+fn every_value_of_a_look_has_a_row() {
+    for (file, held, part, least) in [("icon_look", "icon", "icon_rows", 15), ("text_look", "text", "text", 9), ("line_look", "lines", "lines", 4), ("game_look", "game", "game", 15), ("ground_look", "ground", "panels", 5)] {
+        let src = fs::read_to_string(project_root().join(format!("src/gui/theme/{file}.rs"))).expect("read the look");
+        let mut values = extract_color_fields(&src);
+        values.extend(extract_size_fields(&src));
+        assert!(values.len() >= least, "{file}'s values were read: {values:?}");
+        let rows = fs::read_to_string(project_root().join(format!("src/gui/pages/theme_page/{part}.rs"))).expect("read the part");
+        let missing: Vec<&String> = values.iter().filter(|v| !rows.contains(&format!("&mut {held}.{v})")) && !rows.contains(&format!("&mut {held}.{v},"))).collect();
+        assert!(missing.is_empty(), "no row in src/gui/pages/theme_page/{part}.rs changes {missing:?}");
     }
 }
 
@@ -169,65 +150,15 @@ fn extract_size_fields(theme_src: &str) -> Vec<String> {
     out
 }
 
-/// Find every `&mut theme.<name> as *mut _` reference in settings.rs.
-/// These are the rows in the color-picker grid (see `color_row` callsites).
-fn extract_editor_color_refs(editor_src: &str) -> HashSet<String> {
-    let mut out = HashSet::new();
+/// Every theme value the page changes: `&mut theme.<name>` (a row's own hold on it) and
+/// `theme.<name> = ...` (a switch written back).
+fn extract_editor_refs(editor_src: &str) -> HashSet<String> {
+    let name = |s: &str| -> String { s.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '_').collect() };
+    let mut out: HashSet<String> = editor_src.split("&mut theme.").skip(1).map(name).collect();
     for line in editor_src.lines() {
-        // Pattern: "&mut theme.<name> as *mut _"
-        if let Some(start) = line.find("&mut theme.") {
-            let after = &line[start + "&mut theme.".len()..];
-            if let Some(end) = after.find(|c: char| !(c.is_alphanumeric() || c == '_')) {
-                if line[start..].contains("as *mut _") {
-                    out.insert(after[..end].to_string());
-                }
-            }
-        }
-    }
-    out
-}
-
-/// Find every theme field referenced by the settings editor. Catches:
-/// 1. `&mut theme.<name>` direct mutable references (styled_slider, toggle)
-/// 2. `theme.<name> = <local>` write-back assignments (split-borrow pattern
-///    used by draw_animations_content where `&Theme` and `&mut field` would
-///    conflict — caller snapshots into a local, edits, writes back)
-/// Excludes pointer-cast color-row references (handled separately).
-fn extract_editor_direct_refs(editor_src: &str) -> HashSet<String> {
-    let mut out = HashSet::new();
-    for line in editor_src.lines() {
-        // Pattern 1: `&mut theme.<name>` (not followed by `as *mut _`).
-        let mut idx = 0;
-        while let Some(rel) = line[idx..].find("&mut theme.") {
-            let start = idx + rel;
-            let after = &line[start + "&mut theme.".len()..];
-            if let Some(end) = after.find(|c: char| !(c.is_alphanumeric() || c == '_')) {
-                let name = after[..end].to_string();
-                let tail = &line[start..];
-                let is_pointer_cast = tail.contains("as *mut _")
-                    && tail.find(&name).map(|p| p < tail.find("as *mut _").unwrap_or(usize::MAX)).unwrap_or(false);
-                if !is_pointer_cast {
-                    out.insert(name);
-                }
-                idx = start + "&mut theme.".len() + end;
-            } else {
-                break;
-            }
-        }
-        // Pattern 2: `theme.<name> =` write-back. Indicates the field is
-        // edited (just via a snapshot variable) and persisted back.
-        let trimmed = line.trim_start();
-        if let Some(rest) = trimmed.strip_prefix("theme.") {
-            if let Some(eq_pos) = rest.find('=') {
-                let name_part = rest[..eq_pos].trim();
-                // Skip method-call assignments like `theme.foo() = ...`
-                // and chained accesses like `theme.foo.bar = ...`.
-                if !name_part.contains('(') && !name_part.contains('.')
-                    && !name_part.is_empty()
-                    && name_part.chars().all(|c| c.is_alphanumeric() || c == '_')
-                {
-                    out.insert(name_part.to_string());
-                }
+        if let Some((left, _)) = line.trim_start().strip_prefix("theme.").and_then(|rest| rest.split_once(" = ")) {
+            if left == name(left) {
+                out.insert(left.to_string());
             }
         }
     }

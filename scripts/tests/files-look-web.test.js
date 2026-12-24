@@ -64,7 +64,7 @@ test("the heading row is the app's: the name, the list's actions, the view switc
   assert.deepEqual(row.children.map((c) => c.id || c.className).slice(0, 2), ['files-title', 'files-actions'], 'the actions beside the name');
   assert.deepEqual(byId(doc, 'files-actions').children.map((c) => c.id), ['files-add-btn', 'files-suggest-btn', 'files-refresh', 'files-view-switch'], "in the app's order");
   assert.ok(classes(byId(doc, 'files-refresh')).includes('ghost'), 'Refresh is the quiet one');
-  assert.match(rule(FILES, '.files-head h1'), /font-size:\s*var\(--text-3xl\);\s*font-weight:\s*400/, 'the name at the title size');
+  assert.match(rule(FILES, '.files-head h1'), /font-size:\s*var\(--text-3xl\);\s*font-weight:\s*var\(--text-weight\)/, 'the name at the title size');
   assert.match(rule(FILES, '#files-root'), /max-width:\s*none/, "the page is the window's width");
   byId(doc, 'files-place-shared-files').click();
   assert.equal(byId(doc, 'files-actions').hidden, true, 'Shared files has its own actions');
@@ -78,7 +78,7 @@ test('the Gallery and the Admin section sit beside the places, each in a card', 
   assert.equal(byId(doc, 'files-places').parentNode.id, 'files-tabs-wrap', 'in the Gallery the places are in the left card');
   assert.match(FILES, /\.files-columns:has\(> #files-tabs-wrap > \.files-places\) \{ display: grid; grid-template-columns: minmax\(0, 0\.28fr\) minmax\(0, 0\.72fr\)/, 'the left the list pane\'s share of the width');
   const card = rule(FILES, '.files-columns:has(> #files-tabs-wrap > .files-places) > div');
-  assert.match(card, /background:\s*var\(--bg-card\);\s*border:\s*1px solid var\(--border\)/, 'each a card');
+  assert.match(card, /background:\s*var\(--bg-card\);\s*border:\s*var\(--line\)/, 'each a card');
   const nav = byId(doc, 'files-places');
   assert.deepEqual(nav.children.map((g) => g.className), ['hos-section-nav danger', 'hos-section-nav success', 'hos-section-nav info'], 'the places are the shared side list in red, green and blue');
 });

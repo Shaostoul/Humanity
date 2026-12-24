@@ -259,8 +259,8 @@ Everything else is read once, when the app starts. Among the files people change
 
 - `i18n/<language>.json`: every word on screen (a new language file also appears in the language
   choice);
-- `gui/theme.ron`: the colours and sizes ([themes.md](/library#themes) explains a catch about which copy
-  is read);
+- `gui/theme.ron`: the colours and sizes ([themes.md](/library#themes)), and `gui/icons/`: the icons, a file
+  each;
 - `keymaps.ron`: the list of keys that F1 shows;
 - `sounds.toml`: which sound plays when ([audio-file.md](/library#audio-file));
 - `gameplay/levels.json`: the choices Settings > Gameplay offers;
@@ -388,8 +388,6 @@ below it (section 4).
 5. Check the file's ending: `items.csv.txt` is not `items.csv`.
 6. Some lines are read by nothing yet. In `game.csv`, only the gravity row and the speed rows do
    anything ([tuning-numbers.md](/library#tuning-numbers)).
-7. Colours: in Per-user mode the game does not read the data folder's `theme.ron`
-   ([themes.md](/library#themes)).
 
 **After my change, a whole list went back to how it was** (all the items are the original ones,
 say). When the game started, the file was set aside because one line could not be read, and the

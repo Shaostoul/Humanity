@@ -41,7 +41,7 @@ use std::sync::{Arc, RwLock};
 use egui::Color32;
 use serde::Deserialize;
 
-use crate::gui::theme::Theme;
+use crate::gui::theme::{RealmShades, Theme};
 use crate::gui::GuiPage;
 
 /// The file, under the data folder.
@@ -313,7 +313,7 @@ pub struct Realm {
     pub label: String,
     pub hint: String,
     pub icon: String,
-    /// A theme token by name ([`realm_colour_of`]).
+    /// A theme token by name ([`realm_shades_of`]).
     pub colour: String,
     pub corner: Corner,
     /// The page its corner opens (13.22, the operator, 2026-12-21: "Instead of clicking on life and
@@ -347,8 +347,8 @@ pub enum GroupItem {
 
 /// [`GroupItem::Named`]: an entry's id with the words its page goes by here, and the other pages
 /// FOLDED INTO IT (`parts`, 13.23, the operator, 2026-12-21, asked whether the corners' 45 buttons
-/// could become 27: "Fold them all"). A realm shows one button for the lot, with these words; the
-/// page's own strip across its top (pages/menu/parts_strip.rs) goes between them, this entry's page
+/// could become 27: "Fold them all"). A realm shows one button for the lot, with these words; tabs
+/// in the top bar (pages/menu/parts_strip.rs; 13.28) go between them, this entry's page
 /// first, by its own name, then the parts in this order. No page is lost: a part is a page of its own
 /// still, in one place in the realms.
 #[derive(Debug, Clone, Deserialize)]
@@ -489,7 +489,7 @@ pub struct NavButton {
     /// The part of the page it opens: one of the Dev page's parts, or the world's `picker`.
     pub section: Option<String>,
     /// A realm's button holding pages folded into one (13.23, [`NamedItem::parts`]): each page the
-    /// desktop has, by its own name, the button's own first; what the strip across those pages shows
+    /// desktop has, by its own name, the button's own first; what the tabs of those pages show
     /// (pages/menu/parts_strip.rs). Empty for a button that is one page.
     pub parts: Vec<NavButton>,
 }
@@ -529,7 +529,7 @@ pub struct NavRealm {
     pub hint: String,
     /// Its icon's name (widgets/icons.rs `named`).
     pub icon: String,
-    /// A theme token by name ([`realm_colour_of`]).
+    /// A theme token by name ([`realm_shades_of`]).
     pub colour: String,
     pub corner: Corner,
     /// The id of the page its corner opens, one of its own (13.22; realm_buttons.rs `own_page`).
@@ -642,9 +642,10 @@ pub fn colour_of(name: &str) -> Option<fn(&Theme) -> Color32> {
     })
 }
 
-/// The theme tokens a realm may name (data/gui/theme.ron): one per realm. A name not here is refused
+/// The theme tokens a realm may name (data/gui/theme.ron): one per realm, each with its brighter and
+/// its deeper shade beside it. A name not here is refused
 /// when the file is read, so a typo is an error rather than a grey corner.
-pub fn realm_colour_of(name: &str) -> Option<fn(&Theme) -> Color32> {
+pub fn realm_shades_of(name: &str) -> Option<fn(&Theme) -> RealmShades> {
     Some(match name {
         "realm_life" => Theme::realm_life,
         "realm_system" => Theme::realm_system,
@@ -711,7 +712,7 @@ fn check_realms(file: &File) -> Result<(), String> {
         if !places.iter().any(|p| p.id == realm.page && p.page.is_some()) {
             return Err(format!("{who}: its page `{}` is no desktop page", realm.page));
         }
-        if realm_colour_of(&realm.colour).is_none() {
+        if realm_shades_of(&realm.colour).is_none() {
             return Err(format!("{who}: `{}` is not a theme token a realm may name", realm.colour));
         }
         if crate::gui::widgets::icons::named(&realm.icon).is_none() {

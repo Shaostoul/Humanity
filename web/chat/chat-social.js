@@ -199,7 +199,7 @@ function addFollowContextMenu() {
       document.querySelectorAll('.follow-ctx-menu').forEach(m => m.remove());
       const menu = document.createElement('div');
       menu.className = 'follow-ctx-menu';
-      menu.style.cssText = 'position:fixed;z-index:var(--z-page-float);background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius);padding:4px 0;min-width:140px;box-shadow:0 4px 12px rgba(0,0,0,0.3);';
+      menu.style.cssText = 'position:fixed;z-index:var(--z-page-float);background:var(--bg-secondary);border:var(--line);border-radius:var(--radius);padding:4px 0;min-width:140px;box-shadow:0 4px 12px rgba(0,0,0,0.3);';
       menu.style.left = e.clientX + 'px';
       menu.style.top = e.clientY + 'px';
 
@@ -256,7 +256,7 @@ function renderGroupList() {
     // their count, which opens Settings > Safety where they are listed.
     const reports = typeof groupReportCountFor === 'function' ? groupReportCountFor(g.group_id) : 0;
     const reportCount = reports
-      ? `<span class="group-report-count" data-group-reports="${esc(g.group_id)}" title="${esc(i18n.tn('group_report.count', reports))}" aria-label="${esc(i18n.tn('group_report.count', reports))}" style="font-size:0.6rem;font-weight:700;color:var(--danger);border:1px solid var(--danger);border-radius:var(--radius-sm);padding:0 4px;margin-left:var(--space-xs);">${reports}</span>`
+      ? `<span class="group-report-count" data-group-reports="${esc(g.group_id)}" title="${esc(i18n.tn('group_report.count', reports))}" aria-label="${esc(i18n.tn('group_report.count', reports))}" style="font-size:0.6rem;font-weight:700;color:var(--danger);border:var(--line-edge) var(--line-style) var(--danger);border-radius:var(--radius-sm);padding:0 4px;margin-left:var(--space-xs);">${reports}</span>`
       : '';
     html += `<div class="channel-item${isActiveP2p ? ' active' : ''}" data-p2p-group-id="${esc(g.group_id)}" style="cursor:pointer;">
       <span style="opacity:0.6">${hosIcon('users', 16)} </span>${crown}${esc(g.name)}${reportCount}
@@ -294,7 +294,7 @@ function renderGroupList() {
       if (!g) return;
       const menu = document.createElement('div');
       menu.className = 'group-ctx-menu';
-      menu.style.cssText = 'position:fixed;z-index:var(--z-page-float);background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius);padding:4px 0;min-width:180px;box-shadow:0 4px 12px rgba(0,0,0,0.3);';
+      menu.style.cssText = 'position:fixed;z-index:var(--z-page-float);background:var(--bg-secondary);border:var(--line);border-radius:var(--radius);padding:4px 0;min-width:180px;box-shadow:0 4px 12px rgba(0,0,0,0.3);';
       menu.style.left = e.clientX + 'px';
       menu.style.top = e.clientY + 'px';
       const items = [

@@ -68,6 +68,29 @@ pub struct TextOptions {
     ///
     /// Default: `true`.
     pub subpixel_binning: bool,
+
+    // HumanityOS patch (text spacing, vendor/README.md)
+    /// Extra room in every text, on top of what each asks for itself.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub spacing: TextSpacing,
+}
+
+/// HumanityOS patch (text spacing, vendor/README.md): the extra room a reader asked for, in every
+/// text whatever its size. Changing it lays the text out again; the glyphs drawn so far are kept.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
+pub struct TextSpacing {
+    /// Between two letters, as a share of the font size (CSS `letter-spacing` in `em`). Never
+    /// between the joined letters of Arabic and the other cursive scripts, which it would tear apart.
+    pub letters: f32,
+
+    /// Between two words, on top of `letters` (CSS `word-spacing` in `em`). Not in monospace text,
+    /// whose spaces are a letter wide so that its columns line up.
+    pub words: f32,
+
+    /// Between two rows of one text, as a share of the row's height. A text of one row is as tall as
+    /// before, so a button or a menu does not grow with it.
+    pub lines: f32,
 }
 
 impl Default for TextOptions {
@@ -77,6 +100,7 @@ impl Default for TextOptions {
             color_transfer_function: crate::FontColorTransferFunction::default(),
             font_hinting: true,
             subpixel_binning: true,
+            spacing: TextSpacing::default(),
         }
     }
 }

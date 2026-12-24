@@ -92,6 +92,11 @@ const ALLOWLIST = {
   // first, the built-in copy only when it is missing or does not parse (noted in the log). The
   // tour card draws over pages, never over the 3D world a rig judges.
   "data/onboarding/tour.json": "tour steps, disk first (src/gui/first_minutes.rs steps); never drawn over the world",
+  // The look the app comes with (src/gui/theme/parts.rs as_shipped, 2026-12-23): what the Theme page's Back
+  // to the start puts back. It has to be the built-in copy: the file on disk is where the person's own look
+  // is saved. The look in use is read from disk (src/gui/theme/file.rs), and a rig's data/ is the tree's,
+  // so a rig shows the built-in one only by pressing that button.
+  "data/gui/theme.ron": "the look in use is disk first (src/gui/theme/file.rs); the built-in copy is what Theme > Back to the start puts back",
   // The default keys (2026-12-08, data/keybinds.toml). src/config/keybinds_file.rs `read` and
   // `load_at_boot` read the data folder's copy first and note the built-in one when it is missing or
   // does not read; Keymap::shipped's other readers are Keybinds::default (the keys until boot reads

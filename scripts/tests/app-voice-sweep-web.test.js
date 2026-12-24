@@ -143,7 +143,7 @@ function loadPage() {
     requestAnimationFrame: () => 0, cancelAnimationFrame() {}, requestIdleCallback: () => 0, queueMicrotask: (f) => Promise.resolve().then(f),
     WebSocket: Object.assign(function () { return anything(); }, { OPEN: 1, CONNECTING: 0, CLOSING: 2, CLOSED: 3 }),
     addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => true, matchMedia: () => anything(),
-    alert() {}, confirm: () => false, prompt: () => null, open: () => null,
+    hosNotice() {}, confirm: () => false, prompt: () => null, open: () => null,
     Notification: anything(), innerWidth: 1280, innerHeight: 800, devicePixelRatio: 1,
     crypto: globalThis.crypto, btoa: globalThis.btoa, atob: globalThis.atob,
     TextEncoder, TextDecoder, URLSearchParams, URL, Blob, Uint8Array, ArrayBuffer, DataView, Promise, Map, Set, WeakMap, WeakSet, Symbol, JSON, Math, Date, RegExp, Error, TypeError, Number, String, Boolean, Array, Object, Proxy, Reflect, Intl,

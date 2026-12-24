@@ -160,7 +160,7 @@ build against these copies. Copied 2026-12-06 (0.35.0) and 2026-12-07 (0.36.2,
 0.37.0, 0.38.0) during the egui 0.31 to 0.38 upgrade, by a script that applies the
 patch to each release in turn.
 
-**The patches: egui PRs #8577 and #8698, both open upstream, and three of our own on top of them,
+**The patches: egui PRs #8577 and #8698, both open upstream, and four of our own on top of them,
 every change marked "HumanityOS patch" with its PR's number or its name.**
 
 *PR #8698 (carried since 2026-12-06).* Since 0.35 epaint shapes text with harfrust, and harfrust
@@ -236,6 +236,16 @@ the dot and the slash, and `RowBreakCandidates::add` never offers the place afte
 wraps as before. Pinned by `gui::fonts::tests::a_row_of_chinese_keeps_its_marks_with_their_words`,
 which fails without it. Not offered upstream yet. It goes with the copies: an egui release that passes
 that test without it.
+
+*Text spacing (our own, since 2026-12-23).* The Theme page's Text sets the space between letters, words and lines for the
+whole app, and egui has `extra_letter_spacing` and `line_height` only for one piece of text at a time: some two
+thousand places would each have to ask. `TextOptions` (in `epaint/src/text/mod.rs`, already on `Visuals` and handed to every
+layout) has one more field, `spacing: TextSpacing { letters, words, lines }`, shares of the text's own size, all zero as it
+comes. `text_layout.rs` adds the letters' share after each character of the proportional face, the words' after a space, and
+the lines' to each row; monospace keeps its columns, so only its letters open, and scripts whose letters join (`is_cursive` in
+`unicode.rs`) keep theirs closed. Letters set apart are not drawn as one (fi, ffl). `galley_cache.rs` lays the text out again when it changes. With all zero every layout is
+as it was. Pinned by `gui::fonts::tests::the_readers_room_sets_letters_words_and_lines_apart`. Not offered upstream. It goes
+with the copies: an egui release with a setting of its own for all three.
 
 **Upstream fixes the earlier copies took ahead of their release.** The 0.35 to 0.37 copies also
 dropped `use core::f32;` from `egui/src/containers/scene.rs` (a deprecation warning in every

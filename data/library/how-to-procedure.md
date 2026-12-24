@@ -86,9 +86,9 @@ Here is a complete, small how-to. It passed the checker on 2026-12-11. Save it a
     {
       "id": "open",
       "kind": "go",
-      "text": "Open Settings, Appearance.",
+      "text": "Open Settings, Basics.",
       "page": "settings",
-      "section": "appearance",
+      "section": "basics",
       "cites": ["settings"]
     },
     {
@@ -121,7 +121,7 @@ Here is a complete, small how-to. It passed the checker on 2026-12-11. Save it a
     {
       "key": "settings",
       "in_project": "src/gui/pages/settings.rs",
-      "title": "Settings, Appearance: Hints",
+      "title": "Settings, Basics: Hints",
       "dated": "undated",
       "read": "2026-12-11",
       "note": "The Hints choice, Full, Hover or Off."

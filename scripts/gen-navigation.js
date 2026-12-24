@@ -168,7 +168,9 @@ const BAR_KEYS = [
   'wip.mute', 'wip.mute_hint', 'wip.muted', 'wip.muted_hint', 'wip.muted_session', 'wip.muted_until',
   'wip.show_again', 'wip.show_again_hint', 'wip.mute_unavailable',
   // The chat button and the chat box (shell.js, 13.17, 2026-12-18): drawn as the page loads too.
-  'chat_box.button', 'chat_box.button_hint', 'chat_box.button_hint_chat', 'chat_box.button_hint_phone',
+  'chat_box.button', 'chat_box.button_hint', 'chat_box.button_hint_chat', 'chat_box.button_hint_phone', 'chat_box.button_hint_corners',
+  // The bell beside the WIP badge (shell.js, 13.28, 2026-12-23).
+  'notifications.channel', 'notifications.bell_hint',
   'chat_box.button_notices', 'chat_box.unread_conversations', 'chat_box.close_hint', 'chat_box.open_in_chat',
   'chat_box.open_in_chat_hint', 'chat_box.resize_left_hint', 'chat_box.resize_top_hint', 'chat_box.unread',
   'chat_box.unread_hint',

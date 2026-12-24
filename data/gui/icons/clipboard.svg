@@ -1,0 +1,6 @@
+<!-- A clipboard with one large check: the Testing page (2026-12-22). `clip` is a paper clip. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="9" y="8" width="30" height="36" rx="3"/>
+  <rect x="17" y="4" width="14" height="8" rx="2"/>
+  <polyline points="16,27 22,33 32,21"/>
+</svg>

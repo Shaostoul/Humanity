@@ -1,0 +1,10 @@
+{
+  "_note": "Ready-made looks for the screen of the 3D game: its crosshair, its bars, its cards and the edge around its words. Offered on the Theme page of the desktop app. Each starts from the plain look and changes what it names: the values of src/gui/theme/game_look.rs, a color as #rrggbb, or #rrggbbaa for one that is seen through. Its name on the page is theme_page.game.looks.<id> in data/i18n/en.json; without one there, the id is shown. Save the file and the app's page has it at once.",
+  "looks": [
+    { "id": "plain" },
+    { "id": "cross", "crosshair": "cross", "size": 18, "thick": 2, "gap": 4, "color": "#ffffffe6", "edge": 1 },
+    { "id": "easy", "crosshair": "cross_dot", "size": 28, "thick": 3, "gap": 6, "color": "#ffffff", "edge": 2, "bar_length": 300, "bar_height": 24, "bar_ground": "#000000e6", "card": "#000000", "card_edge": "#ffffff", "words_edge": 2, "words_edge_color": "#000000" },
+    { "id": "quiet", "size": 4, "color": "#ffffff80", "bar_height": 10, "bar_ground": "#00000059", "card": "#00000099", "card_edge": "#ffffff00", "card_round": 10 },
+    { "id": "ring", "crosshair": "ring", "size": 20, "thick": 1.5, "color": "#ffffffcc", "edge": 0.5 }
+  ]
+}

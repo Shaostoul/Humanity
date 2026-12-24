@@ -305,7 +305,7 @@ Settings and the rest) run on the phone; the 3D world does not yet (A5).
   [android/README.md](../../android/README.md), "The Java in the APK".
 - **Touch**: egui lays the pages out at the phone's own scale (about 412 points wide on the
   operator's phone), and every control is at least the theme's `touch_target` high (44 points,
-  Settings > Widgets). Rows that put a label beside a control stack on a phone's width, grids wrap
+  Theme > Buttons and sizes). Rows that put a label beside a control stack on a phone's width, grids wrap
   (`widgets::fitted_grid`), words with a button or a count at the right edge wrap in the room left of it
   (`widgets::words_beside`), a frame or a switch in a wrapping row starts a new line where it does not fit
   (`widgets::wrap_before`), and no page may be laid out wider than the phone (BUG-432).
