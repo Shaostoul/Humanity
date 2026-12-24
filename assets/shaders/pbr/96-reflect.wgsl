@@ -155,7 +155,7 @@ fn fs_reflect(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
                 }
             } else {
                 // A neighbour's room keeps no faces: its light all round.
-                seen = gi_room_light(u32(room), p, d) * GI_UNSCALE;
+                seen = gi_room_all_round(u32(room), p, d);
             }
         }
         if (out > 0.0) {

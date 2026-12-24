@@ -426,6 +426,11 @@ fn gi_room_light(ri: u32, p: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
     return light;
 }
 
+// The same as light, for the parts that are not this one: a room that keeps no faces is mirrored as this.
+fn gi_room_all_round(ri: u32, p: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
+    return gi_room_light(ri, p, n) * GI_UNSCALE;
+}
+
 // The room's light along `d` from a surface at p, for a lobe of GGX alpha `a`:
 // rgb, and in w how much of the way leads out of the room (a lid that is open,
 // or glass, times what the glass passes): the caller adds what is out there.
