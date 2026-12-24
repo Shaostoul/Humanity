@@ -14,12 +14,23 @@ name: Pictures
 # Started by hand only, by someone who may write to the repo; it reads the code and writes nothing back.
 # The names reach the shell through the environment, never pasted into its text, and anything but
 # letters, digits, underscores and spaces is refused (scripts/tests/pictures-workflow.test.js).
+#
+# It is also the one place on GitHub where a test that needs a graphics card runs (2026-12-24): Verify's
+# machines have no driver, so there such a test only says so and passes. By pieces of their names:
+#
+#   gh workflow run pictures.yml --ref <branch> -f tests="moving_water ground_look"
+#
+# One that finds no driver, or stands down for any other reason, fails this run.
 on:
   workflow_dispatch:
     inputs:
       names:
         description: 'The snapshots to draw, by name with spaces between: corners menu_page'
-        required: true
+        required: false
+        type: string
+      tests:
+        description: 'Tests that need a graphics card, by pieces of their names with spaces between: moving_water'
+        required: false
         type: string
 
 permissions:
@@ -59,22 +70,37 @@ jobs:
 
       # Last `ls`: a page skipped for want of a driver, or a name no snapshot has, still passes as a
       # test, so no picture at all fails the step.
-      - name: Draw
+      # The tests come first, and what they find stops nothing: the pictures are drawn either way.
+      - name: Test and draw
         env:
           NAMES: ${{ inputs.names }}
+          TESTS: ${{ inputs.tests }}
           LC_ALL: C
         run: |
+          set -o pipefail
           plain='^[A-Za-z0-9_ ]*[A-Za-z0-9_][A-Za-z0-9_ ]*$'
-          if ! [[ "$NAMES" =~ $plain ]]; then
-            echo "The names may hold only letters, digits, underscores and spaces."
+          if ! [[ "$NAMES$TESTS" =~ $plain ]]; then
+            echo "Give names, tests or both, with only letters, digits, underscores and spaces."
             exit 1
           fi
+          failed=0
+          read -ra asked <<< "$TESTS"
+          if [ ${#asked[@]} -gt 0 ]; then
+            node scripts/lib-tests.js --crate humanity-engine "${asked[@]}" --force --test-threads=1 --nocapture --run-timeout-min 40 | tee /tmp/tests.log || failed=1
+            if grep -F "not run on the GPU" /tmp/tests.log; then
+              echo "Those tests did not run, so this run says nothing about them."
+              failed=1
+            fi
+          fi
           read -ra asked <<< "$NAMES"
-          filters=()
-          for name in "${asked[@]}"; do filters+=("snapshot_${name#snapshot_}"); done
-          rm -f tests/snapshots/*.png
-          node scripts/lib-tests.js --crate humanity-engine "${filters[@]}" --ignored --test-threads=1 --nocapture --run-timeout-min 40
-          ls -l tests/snapshots/*.png
+          if [ ${#asked[@]} -gt 0 ]; then
+            filters=()
+            for name in "${asked[@]}"; do filters+=("snapshot_${name#snapshot_}"); done
+            rm -f tests/snapshots/*.png
+            node scripts/lib-tests.js --crate humanity-engine "${filters[@]}" --ignored --test-threads=1 --nocapture --run-timeout-min 40 || failed=1
+            ls -l tests/snapshots/*.png || failed=1
+          fi
+          exit $failed
 
       - uses: actions/upload-artifact@v4
         if: always()

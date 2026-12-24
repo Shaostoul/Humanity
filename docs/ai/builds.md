@@ -164,6 +164,12 @@ see a page: `gh workflow run pictures.yml --ref <your branch> -f names="corners 
 folder>`. A software driver draws them, so they show where things stand and what they say, never exact
 colours on a real GPU or frame time.
 
+**A test that needs a graphics card runs there too, and nowhere else on GitHub (2026-12-24).** Verify's
+machines have no driver: there every test that opens a device through `src/renderer/test_gpu.rs` only
+prints that it was not run, and counts as passed. So a green Verify says nothing about them. Name them:
+`gh workflow run pictures.yml --ref <your branch> -f tests="moving_water ground_look"` (with `-f names=`
+beside it if you want pictures as well). That run fails when one of them did not run.
+
 ## BUG numbers are given at the push, not at the start (2026-12-20)
 
 <!-- bug-numbers:off (this passage explains the placeholder; scripts/bug-numbers.js leaves it alone) -->

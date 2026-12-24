@@ -31,7 +31,8 @@ test('it is started by hand, and may only read', () => {
 
 test('the names typed never become the shell\'s own text, and only plain ones pass', () => {
   const lines = YML.split('\n').filter((l) => /\$\{\{[^}]*(inputs|github\.event)/.test(l));
-  assert.deepStrictEqual(lines.map((l) => l.trim()), ['NAMES: ${{ inputs.names }}'], 'the names reach the shell through the environment');
+  assert.deepStrictEqual(lines.map((l) => l.trim()), ['NAMES: ${{ inputs.names }}', 'TESTS: ${{ inputs.tests }}'], 'the names reach the shell through the environment');
+  assert.ok(YML.includes('"$NAMES$TESTS" =~ $plain'), 'both are held to it');
   const plain = /plain='([^']+)'/.exec(YML);
   assert.ok(plain && YML.indexOf('=~ $plain') < YML.indexOf('scripts/lib-tests.js --crate'), 'they are checked before they are used');
   const ok = new RegExp(plain[1]);
