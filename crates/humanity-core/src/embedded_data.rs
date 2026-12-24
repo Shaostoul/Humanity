@@ -447,6 +447,8 @@ pub const ATTACK_JOBS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"
 /// The ship's guard guns (rung 4a, 2026-12-23).
 pub const ATTACK_GUNS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/attacks/guns.ron"));
 pub const WILD_SPAWNS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/entities/wild_spawns.ron"));
+/// The sea's waves by size (humanity-terrain sea_waves.rs).
+pub const WATER_SEA_WAVES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/water/sea_waves.ron"));
 pub const WEATHER_GROUND_COVER_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/weather/ground_cover.ron"));
 pub const WEATHER_EVENTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/weather/events.ron"));
 /// Lightning and thunder (engine/lightning.rs, 2026-12-23).
@@ -783,6 +785,9 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "marks/feet.ron" => Some(MARKS_FEET_RON),
         "marks/placed.ron" => Some(MARKS_PLACED_RON),
         "marks/levels.ron" => Some(MARKS_LEVELS_RON),
+        "lighting/near_shade.ron" => Some(LIGHTING_NEAR_SHADE_RON),
+        "weather/ground_cover.ron" => Some(WEATHER_GROUND_COVER_RON),
+        "water/sea_waves.ron" => Some(WATER_SEA_WAVES_RON),
         "ship/looks.ron" => Some(SHIP_LOOKS_RON),
         "ship/orders/sector_car.ron" => Some(SHIP_ORDER_SECTOR_CAR_RON),
         "ship/orders/drum1_train.ron" => Some(SHIP_ORDER_DRUM1_TRAIN_RON),
@@ -1454,6 +1459,9 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "ship/space_program.toml",
     "ship/shared_places.ron",
     "ship/tram_stop.ron",
+    "lighting/near_shade.ron",
+    "weather/ground_cover.ron",
+    "water/sea_waves.ron",
     "lighting/bloom.ron",
     "lighting/exposure.ron",
     "ship/looks.ron",

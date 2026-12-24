@@ -126,8 +126,7 @@ pub mod links;
 #[cfg(feature = "native")]
 pub(crate) mod log_files;
 
-// The folder the app works in (BUG-725, 2026-12-23): the data folder's parent, whoever started it.
-// Not on a phone, whose entry point (android.rs) goes to the app's own folder itself.
+// The folder the app works in, whoever started it (BUG-725). A phone's entry point (android.rs) does this itself.
 #[cfg(all(feature = "native", not(target_os = "android")))]
 pub(crate) mod start_folder;
 
@@ -1034,19 +1033,15 @@ mod native_app {
                 r.consumed
             };
 
+            crate::renderer::scene_target::hdr_display::note_event(&event); // perhaps on another display now
             match event {
                 WindowEvent::Focused(focused) => {
                     // Drives the foreground/background FPS cap (v0.1016).
                     state.window_focused = focused;
-                    crate::renderer::scene_target::hdr_display::ask_again(); // back from Windows' display settings, perhaps
-                    // NOTE (v0.1072): this arm no longer clears
-                    // background_no_cursor. Windows delivers Focused(true)
-                    // during creation with no user action, which disarmed the
-                    // background guard before the boot frame and let
-                    // apply_window_mode's maximize steal focus anyway. The
-                    // deliberate click-in path lives in MouseInput now: the
-                    // launch flag still only means "don't steal focus", never
-                    // "stay half-dead".
+                    // NOTE (v0.1072): this arm no longer clears background_no_cursor. Windows delivers Focused(true)
+                    // during creation with no user action, which disarmed the background guard before the boot frame
+                    // and let apply_window_mode's maximize steal focus anyway. The deliberate click-in path lives in
+                    // MouseInput now: the launch flag still only means "don't steal focus", never "stay half-dead".
                 }
                 WindowEvent::CloseRequested => {
                     // Closing the window quits the game (base service piece 1e): HumanityOS itself
@@ -1063,9 +1058,7 @@ mod native_app {
                 WindowEvent::Resized(size) => {
                     gpu!(state).renderer.resize(size.width, size.height);
                     state.camera.aspect = gpu!(state).renderer.aspect_ratio();
-                    crate::renderer::scene_target::hdr_display::ask_again();
                 }
-                WindowEvent::Moved(_) => crate::renderer::scene_target::hdr_display::ask_again(), // onto another display
                 WindowEvent::KeyboardInput { event, .. } => {
                     crate::engine::frame_keys::run(state, event, egui_consumed);
                 }
