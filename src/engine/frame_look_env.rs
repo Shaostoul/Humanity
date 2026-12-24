@@ -147,8 +147,11 @@ pub(crate) fn run(state: &mut EngineState) {
                 humanity_ship::sight::ReachBlockers { walls: &built, ..Default::default() }.blocked(eye, at)
             }
         };
-        let faced = humanity_systems::combat::faced_creature(&state.game_world.world, eye, state.camera.forward(), blocked);
-        state.targeted_livestock = faced;
+        let faced = humanity_systems::combat::faced_creature(&state.game_world.world, eye, state.camera.forward(), &blocked);
+        // Or another person, who is nearer and in the way (docs/design/game-modes.md, section 7).
+        let hidden = |e| crate::engine::people_blows::hidden(state, e);
+        let person = humanity_systems::combat::faced_person(&state.game_world.world, eye, state.camera.forward(), faced, hidden, &blocked);
+        (state.targeted_livestock, state.targeted_person) = (faced, person);
         // The prompt and, for a cared-for animal, how it is and what it
         // needs (2026-10-12, first-hour S6, systems::animal_care::walk_up_lines).
         let (prompt, care) = match faced {
@@ -203,6 +206,7 @@ pub(crate) fn run(state: &mut EngineState) {
         // talk branch takes first).
         if best.is_some() {
             state.targeted_livestock = None;
+            state.targeted_person = None;
             state.gui_state.world_people.livestock_prompt.clear();
             state.gui_state.world_people.livestock_care.clear();
         }

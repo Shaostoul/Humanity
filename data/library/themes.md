@@ -49,7 +49,8 @@ To give it to someone:
 
 A theme is colors, sizes and how things are drawn, and never a program, so opening one cannot harm your computer. Every
 value is checked, and the page names the ones it left out. A theme never changes the size of your words, the space between
-them, or whether things move: those stay as you set them. If you do not like it, press **Undo**.
+them, or whether things move: those stay as you set them. If you do not like it, press **Undo**. That
+also drops any other change you had not saved, so press **Save theme** first if you were in the middle of something.
 
 ### How the icons look
 
@@ -126,7 +127,8 @@ on its slider; widen one there if you want more.
 ### Keeping it, and going back
 
 - **Without Save theme, a change lasts only until you close the app.** The page says "Not saved yet".
-- **Undo** goes back to the look you last saved.
+- **Undo** goes back to the look you last saved, and drops every change since then. On the website, where each change is
+  kept as you make it, it goes back to the look when you opened the page.
 - **Back to the start** goes back to the look the app comes with. That button is always drawn in the
   app's own look, so you can find it even if you made everything one colour.
 - **Put this part back to the start**, at the end of each part, does the same for that part only.
