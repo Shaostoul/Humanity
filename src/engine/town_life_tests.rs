@@ -55,15 +55,16 @@ fn the_people_s_clock_is_put_right_without_a_jump() {
 fn the_square_shown_is_the_nearest_to_the_first_eye_by_one() {
     let square = humanity_ship::crowd_nav::FloorRect { min: (30.0, 0.0), max: (60.0, 50.0) };
     let at = |id: &str, x: f32| Site { id: id.into(), corner: Vec3::new(x, 10.0, 0.0), square };
-    let squares = [at("a", 0.0), at("b", 1000.0)];
+    // The first two are both in sight of somebody on the first.
+    let squares = [at("c", 90.0), at("a", 0.0), at("b", 1000.0)];
     let name = |eyes: &[Vec3]| choose(&squares, eyes, 130.0).map(|s| s.id.as_str());
     let (by_a, by_b, home) = (Vec3::new(45.0, 11.7, 25.0), Vec3::new(1100.0, 11.7, 25.0), Vec3::new(500.0, 11.7, 25.0));
-    assert_eq!(name(&[by_a, by_b]), Some("a"));
+    assert_eq!(name(&[by_a, by_b]), Some("a"), "the one they stand on, not the one 75 m off");
     assert_eq!(name(&[by_b, by_a]), Some("b"), "40 m outside it");
     assert_eq!(name(&[home, by_b]), Some("b"), "a screen at home shows the camera's");
     assert_eq!(name(&[home]), None);
     assert_eq!(name(&[]), None);
-    assert!(squares[0].off(by_a - Vec3::Y * 1.7) < 0.001, "on the square");
+    assert!(squares[1].off(by_a - Vec3::Y * 1.7) < 0.001, "on the square");
 }
 
 /// What the thread answers is what the planner works out, and working it out afresh changes nothing (the

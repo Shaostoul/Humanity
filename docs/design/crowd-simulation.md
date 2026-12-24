@@ -902,6 +902,14 @@ How many are on the square at once, "as in life", by the hour aboard:
 | 5 | A market day, an evening of music, a shift's change, a repair crew where something broke, children on their way from school (the year's events, section 7 of Following someone) | planned |
 | 6 | The other seven town squares, and the hangar halls' doors, each from its own rows of the same kind of file | planned |
 
+**Making way for a player (rung 2, planned),** so that the first thing somebody notices is put right without
+anything being sent: every computer already knows where the players on it are. Somebody whose place, or whose
+line over the next two seconds, comes within a body's width of a player is drawn beside it: up to 0.8 m to
+whichever side is open floor and holds nobody, eased in over half a second and out again when the player has
+gone. The plan itself does not change, so a moment later everybody is back on the line every other computer
+has them on. While a player is near, two computers may differ by a few centimetres, as they do about the
+player. Somebody whose stopping place a player stands on stops beside them.
+
 **Other places a camera is worth it,** once their people are there: a hangar hall's lock at the change of
 a shift; the food hall at half past six; the tram stop at eight in the morning; the promenade along the
 turning end cap at sunset; the farm deck at first light; a holodeck arena's stands on a match night.
