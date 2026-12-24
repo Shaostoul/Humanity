@@ -11576,3 +11576,13 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   as the base service whose tray's Play starts the game, and once with its data in the person's own folder. On v0.1598.0 it was red
   both ways in the empty folder: 11 to 13 files unread in each log, and all five of its graphics choices saved over.
 - **Not covered**: what was saved over before this version is not known to it and does not come back by itself.
+
+## BUG-NEW: the key file's test failed now and then on GitHub although the app was right (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: by the Colony spaceship session, twice in run 51536425067, on a branch that changes nothing there. No person met it: the
+  test alone was wrong. It turned whole runs red.
+- **Cause**: one save can be more than one event (on Linux the file is made, then written). The test took the first for the save, and
+  the second, which came later, for a change to the old folder's file, which it must not see.
+- **Fix**: `wait_for_change` in `src/config/keybinds_file_tests.rs` waits until nothing has come for half a second.
+- **Held by**: `the_watch_follows_the_key_file_when_the_storage_choice_moves_it` now saves in two steps itself. On GitHub's Linux it
+  failed in 40 of 40 rounds with the old wait, and in none of 40 with the new one. As it was, it failed in 1 of 100.
