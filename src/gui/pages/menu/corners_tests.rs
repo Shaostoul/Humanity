@@ -52,10 +52,7 @@ impl PlayHolding {
     fn reversed(n: usize) -> Self {
         let mut m = super::super::realm_buttons::play_holding(n);
         let play = m.realms.iter_mut().find(|r| r.corner == Corner::BottomLeft).expect("a realm in the bottom left");
-        for g in &mut play.groups {
-            g.items.reverse();
-        }
-        play.groups.reverse();
+        play.items.reverse();
         navigation::set_menu_here(Some(std::sync::Arc::new(m)));
         PlayHolding
     }
@@ -75,7 +72,7 @@ impl Drop for PlayHolding {
 
 /// The page ids of the realm in `corner`, in the file's order.
 fn page_ids(menu: &navigation::Menu, corner: Corner) -> Vec<String> {
-    menu.realms.iter().find(|r| r.corner == corner).map(|r| r.groups.iter().flat_map(|g| g.items.iter().map(|b| b.id.clone())).collect()).unwrap_or_default()
+    menu.realms.iter().find(|r| r.corner == corner).map(|r| r.items.iter().map(|b| b.id.clone()).collect()).unwrap_or_default()
 }
 
 /// A fresh state on `page` with the four corners chosen.
@@ -188,17 +185,17 @@ fn every_page_sits_in_one_realm_and_each_realm_in_its_corner() {
 /// A FILE THAT LOSES A PAGE, PUTS ONE IN TWO PLACES OR TWO REALMS IN ONE CORNER IS REFUSED WHOLE,
 /// SAYING WHAT IS WRONG (13.8; the file is read again when saved, so a mistake in Notepad keeps the
 /// menu it had). Seen red 2026-12-14 with the every-entry loop of `check_realms` taken out: "a page
-/// in no group is refused: Ok(..)".
+/// in no realm is refused: Ok(..)".
 #[test]
 fn a_file_that_loses_or_doubles_a_page_or_a_corner_is_refused() {
     let text = shipped_text();
     assert!(parse(&text).is_ok(), "the shipped file reads");
     let lost = text.replacen(r#""parts": ["wallet"]"#, r#""parts": []"#, 1);
     assert_ne!(lost, text, "the test's edit applies");
-    let e = parse(&lost).err().unwrap_or_else(|| panic!("a page in no group is refused: Ok(..)"));
+    let e = parse(&lost).err().unwrap_or_else(|| panic!("a page in no realm is refused: Ok(..)"));
     assert!(e.contains("`wallet`") && e.contains("no realm"), "it names the page: {e}");
-    let twice = text.replacen(r#""items": ["chat"]"#, r#""items": ["chat", "wallet"]"#, 1);
-    let e = parse(&twice).err().expect("a page in two groups is refused");
+    let twice = text.replacen(r#""chat", "donate""#, r#""chat", "wallet", "donate""#, 1);
+    let e = parse(&twice).err().expect("a page in two realms is refused");
     assert!(e.contains("`wallet`") && e.contains("already"), "it names the page and its first place: {e}");
     // 13.23: a page folded into another keeps the same rules, and a button's own icon has a picture.
     // Seen red 2026-12-22 with the parts left out of `check_realms`: "a page folded in twice is refused".
@@ -217,7 +214,7 @@ fn a_file_that_loses_or_doubles_a_page_or_a_corner_is_refused() {
     let colour = text.replacen(r#""colour": "realm_play""#, r#""colour": "realm_purple""#, 1);
     let e = parse(&colour).err().expect("a colour the theme has no token for is refused");
     assert!(e.contains("realm_purple"), "{e}");
-    let nobody = text.replacen(r#""items": ["chat"]"#, r#""items": ["chat", "no_such_page"]"#, 1);
+    let nobody = text.replacen(r#""chat", "donate""#, r#""chat", "no_such_page", "donate""#, 1);
     assert!(parse(&nobody).err().is_some_and(|e| e.contains("no_such_page")), "an id that is no entry is refused");
     // 13.22: a corner's own page is one of its realm's own, its hint is a key. Seen red 2026-12-21, each check taken out: "a page of another realm's is
     // refused", "words in place of a key are refused".
@@ -238,36 +235,26 @@ fn a_file_that_loses_or_doubles_a_page_or_a_corner_is_refused() {
     assert_eq!(parse(&style).map(|m| m.file.realms.label_style), Ok(LabelStyle::Diagonal), "the slanted words are one word away");
 }
 
-/// GROUPS AND THEIR PAGES READ A TO Z IN THE WORDS SHOWN (ui-system.md principle 7: "Sort in the
-/// language being shown, not by key"), and the sort loses nothing. Seen red 2026-12-14 with the
-/// items' sort taken out of `sorted` (the file's order kept): "system / Server: [\"servers you run\",
-/// \"server settings\"] is A to Z" (the file lists Relay Control first; "server " sorts before
-/// "servers").
+/// A REALM'S PAGES READ A TO Z IN THE WORDS SHOWN (ui-system.md principle 7: "Sort in the language
+/// being shown, not by key"), and the sort loses nothing. Seen red 2026-12-14 with the sort taken out
+/// of `sorted` (the file's order kept).
 #[test]
-fn groups_and_pages_read_a_to_z_in_the_words_shown() {
+fn a_realms_pages_read_a_to_z_in_the_words_shown() {
     let menu = crate::gui::navigation::menu();
     for r in &menu.realms {
-        let groups = sorted(r);
-        let names: Vec<String> = groups.iter().map(|(w, _)| w.to_lowercase()).collect();
-        let mut want = names.clone();
+        let shown: Vec<String> = sorted(r).iter().map(|b| t_dyn(&b.label).to_lowercase()).collect();
+        let mut want = shown.clone();
         want.sort();
-        assert_eq!(names, want, "{}'s groups are A to Z", r.id);
-        let total: usize = r.groups.iter().map(|g| g.items.len()).sum();
-        assert_eq!(groups.iter().map(|(_, items)| items.len()).sum::<usize>(), total, "{}: the sort loses nothing", r.id);
-        for (words, items) in groups {
-            let shown: Vec<String> = items.iter().map(|b| t_dyn(&b.label).to_lowercase()).collect();
-            let mut want = shown.clone();
-            want.sort();
-            assert_eq!(shown, want, "{} / {words}: {shown:?} is A to Z", r.id);
-        }
+        assert_eq!(shown, want, "{}: {shown:?} is A to Z", r.id);
+        assert_eq!(shown.len(), r.items.len(), "{}: the sort loses nothing", r.id);
     }
-    // The own-life category goes by its page's name here (13.8's exception), and so does Play's, whose
-    // page is Avatar (2026-12-20).
+    // The own-life category's page goes by its own name here (13.8's exception), on its tab, its button
+    // naming the pages folded into it (13.33); and so does Play's, whose page is Avatar (2026-12-20).
     let life = &menu.realms[menu.realm_index("life").expect("Life")];
-    let homes = life.groups.iter().flat_map(|g| g.items.iter()).find(|b| b.id == "own_life").expect("the home planner is in Life");
-    assert_eq!(t_dyn(&homes.label), "Home plans", "named for its page, not its category");
+    let homes = life.items.iter().find(|b| b.id == "own_life").expect("the home planner is in Life");
+    assert_eq!((t_dyn(&homes.label), t_dyn(&homes.parts[0].label)), ("Plans and maps", "Home plans"), "its tab is named for its page, not its category");
     let play = &menu.realms[menu.realm_index("play").expect("Play")];
-    let avatar = play.groups.iter().flat_map(|g| g.items.iter()).find(|b| b.id == "play").expect("the Avatar page is in Play");
+    let avatar = play.items.iter().find(|b| b.id == "play").expect("the Avatar page is in Play");
     assert_eq!(t_dyn(&avatar.label), "Avatar", "named for its page, not its category");
     // So no button after a corner says its corner's word again (13.18), and the check sees it when
     // one does: the shipped file with Play's page named by its category, as it was before this
@@ -283,7 +270,7 @@ fn groups_and_pages_read_a_to_z_in_the_words_shown() {
 fn repeats_its_corner(menu: &crate::gui::navigation::Menu) -> Vec<String> {
     menu.realms
         .iter()
-        .flat_map(|r| r.groups.iter().flat_map(|g| g.items.iter()).filter(|b| t_dyn(&b.label) == t_dyn(&r.label)).map(move |b| format!("{}: {}", r.id, b.id)))
+        .flat_map(|r| r.items.iter().filter(|b| t_dyn(&b.label) == t_dyn(&r.label)).map(move |b| format!("{}: {}", r.id, b.id)))
         .collect()
 }
 
@@ -420,9 +407,9 @@ fn a_slanted_corner_opens_its_table_of_contents_or_its_one_page() {
     assert_eq!((state.shell.active_page, state.shell.nav.realm.as_deref()), (GuiPage::Menu, Some("play")), "Enter on the corner opens Play's table of contents");
     // One page opens at once (2026-12-19: a table of contents of one would be a step for nothing);
     // none, or more than one, the table of contents.
-    let one = NavRealm { groups: vec![navigation::NavGroup { id: "one".into(), label: String::new(), items: vec![pages[0].clone()] }], ..play.clone() };
+    let one = NavRealm { items: vec![pages[0].clone()], ..play.clone() };
     assert_eq!(rb::opens(&menu, &one), Opens::Page(pages[0]), "one page: at once");
-    let none = NavRealm { groups: Vec::new(), ..play.clone() };
+    let none = NavRealm { items: Vec::new(), ..play.clone() };
     assert_eq!(rb::opens(&menu, &none), Opens::Contents, "none: the table of contents");
     assert_eq!(rb::opens(&menu, play), Opens::Contents, "three: the table of contents");
 }
@@ -482,7 +469,7 @@ fn every_page_is_an_icon_in_a_column_from_its_corner() {
         assert!(chosen.is_none() || w < 1920.0 || !l.icons, "{w}x{h}: the names, chosen, show");
         let mut row = 0.0_f32;
         for (r, p) in menu.realms.iter().zip(&l.placed) {
-            let pages = rb::pages(r);
+            let pages = rb::column_pages(r);
             let column = p.column.unwrap_or_else(|| panic!("{} has its column", r.id));
             println!("  {}: {:?}", r.id, p.spots.iter().map(|(s, _)| s).collect::<Vec<_>>());
             // From the corner on, one after another along the window's side.
@@ -550,12 +537,14 @@ fn plays_corner_has_its_pages_as_buttons_after_it() {
     let _play = PlayHolding::reversed(3);
     let menu = navigation::menu();
     let play = menu.realms.iter().find(|r| r.corner == Corner::BottomLeft).expect("a realm in the bottom left");
-    let pages = rb::pages(play);
-    let file_order: Vec<String> = play.groups.iter().flat_map(|g| g.items.iter().map(|b| humanity_core::i18n::t_dyn(&b.label).to_lowercase())).collect();
+    // Its column: all but Avatar, the page its corner opens (13.33).
+    let pages = rb::column_pages(play);
+    assert!(pages.len() == 2 && rb::pages(play).len() == 3 && pages.iter().all(|b| b.id != play.page), "the page the corner opens has no icon");
+    let file_order: Vec<String> = pages.iter().map(|b| humanity_core::i18n::t_dyn(&b.label).to_lowercase()).collect();
     let mut a_to_z = file_order.clone();
     a_to_z.sort();
     assert_ne!(file_order, a_to_z, "the test's Play holds its pages in an order no alphabet gives");
-    assert_eq!(rb::in_column(&menu, play).map(|p| p.len()), Some(3), "with the words level, Play's three pages stand in its column");
+    assert_eq!(rb::in_column(&menu, play), Some(pages.clone()), "with the words level, they stand in its column");
     let mut state = on(GuiPage::Settings);
     let out = settle(&ctx, &mut theme, &mut state);
     let s = side(&ctx, &theme, LabelStyle::Level);
@@ -718,7 +707,7 @@ fn the_realm_you_are_in_is_lit_and_the_menu_lists_every_realm() {
     settle(&ctx, &mut theme, &mut state);
     assert_eq!((state.shell.active_page, lit(&menu, &state)), (GuiPage::Menu, None), "every page listed: no realm lit");
     for r in &menu.realms {
-        for b in r.groups.iter().flat_map(|g| g.items.iter()) {
+        for b in &r.items {
             assert!(drawn(&ctx, Id::unique(("menu_page_row", b.id.as_str()))).is_some(), "`{}` ({}) is listed", b.id, r.id);
         }
     }
@@ -1611,7 +1600,7 @@ fn bar_controls(ctx: &egui::Context, theme: &Theme) -> Vec<(String, Id)> {
     let corner = |id: &str| -> Vec<(String, Id)> {
         let mut out = vec![(id.to_string(), corner_id(id))];
         let r = menu.realms.iter().find(|r| r.id == id).expect("a realm");
-        let pages = rb::pages(r);
+        let pages = rb::column_pages(r);
         out.extend(placed(ctx, theme, id).spots.iter().map(|(s, _)| match s {
             rb::Slot::Page(i) => (format!("{id}:{}", pages[*i].id), rb::button_id(&pages[*i].id)),
             rb::Slot::More => (format!("{id}:more"), rb::more_id(id)),
@@ -1633,7 +1622,7 @@ fn bar_controls(ctx: &egui::Context, theme: &Theme) -> Vec<(String, Id)> {
 /// The tabs of the pages folded together that stand in the top bar this frame, by page (13.28).
 fn tabs_drawn(ctx: &egui::Context, theme: &Theme) -> Vec<(String, Rect)> {
     let menu = navigation::menu();
-    let parts = menu.realms.iter().flat_map(|r| r.groups.iter().flat_map(|g| g.items.iter())).flat_map(|b| b.parts.iter());
+    let parts = menu.realms.iter().flat_map(|r| r.items.iter()).flat_map(|b| b.parts.iter());
     parts.filter_map(|p| drawn(ctx, super::super::parts_strip::part_id(&p.id)).map(|r| (p.id.clone(), r))).filter(|(_, r)| r.center().y < row_height(ctx, theme)).collect()
 }
 
@@ -1709,7 +1698,7 @@ fn tab_reads_each_corner_then_its_pages() {
     }
     // Forward is greyed with nothing to go forward to: no keyboard stop.
     let want: Vec<String> = controls.iter().map(|(n, _)| n.clone()).filter(|n| n != "forward").collect();
-    assert!(want.len() >= 35 && want.iter().any(|n| n == "system:more") && want.iter().any(|n| n == "tab calendar"), "every realm's buttons and Planner's tabs are in the walk: {want:?}");
+    assert!(want.len() >= 30 && want.iter().any(|n| n == "system:more") && want.iter().any(|n| n == "tab calendar"), "every realm's buttons and Planner's tabs are in the walk: {want:?}");
     assert_eq!(walk, want, "Tab reads each corner then its pages, the top bar first, then the page");
 }
 

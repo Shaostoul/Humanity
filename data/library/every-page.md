@@ -42,69 +42,69 @@ so it always matches the app. (Contributors: `node scripts/gen-every-page.js` af
 
 | Page | What it is for | Where | Website address |
 |---|---|---|---|
-| **Life** (the category's own page) | Your own life: your home, your profile, your tasks and your maps. | Desktop and website | `/home` |
-| Profile | You: your body and measurements, your identity, your interests and skills, and what others can see. | Desktop and website | `/profile` |
-| Tasks | Your own tasks on a board: to do, in progress, done. | Desktop and website | `/tasks` |
-| Maps | Every map in one place, from the solar system down to the ground. | Desktop and website | `/maps` |
+| **Life** (the category's own page) | Your home, profile, tasks and maps. | Desktop and website | `/home` |
+| Profile | Who you are, and what others see. | Desktop and website | `/profile` |
+| Tasks | To do, in progress and done. | Desktop and website | `/tasks` |
+| Maps | From the solar system to the ground. | Desktop and website | `/maps` |
 
 ### Stuff
 
 | Page | What it is for | Where | Website address |
 |---|---|---|---|
-| **Stuff** (the category's own page) | Your stuff: what you own and where each thing is kept, your files, your money and the market. | Desktop and website | `/stuff` |
-| Files | What people share on this server, the app's own folder, and your folders. | Desktop and website | `/files` |
-| Wallet | Your wallet: its balance, its address and sending. | Desktop and website | `/wallet` |
-| Market | Buy, sell or give away real things: look through what people have listed, and message the seller. | Desktop and website | `/market` |
+| **Stuff** (the category's own page) | What you own, and where it is. | Desktop and website | `/stuff` |
+| Files | Shared files, and your own folders. | Desktop and website | `/files` |
+| Wallet | Your balance, your address and sending. | Desktop and website | `/wallet` |
+| Market | Buy, sell or give away real things. | Desktop and website | `/market` |
 
 ### Chat
 
 | Page | What it is for | Where | Website address |
 |---|---|---|---|
-| **Chat** (the category's own page) | Messages with people, groups and servers, and what people share and stream. | Desktop and website | `/chat` |
-| Watch | Live streams on a server, to watch here. | Desktop and website | `/watch` |
+| **Chat** (the category's own page) | Messages with people, groups and servers. | Desktop and website | `/chat` |
+| Watch | Live streams on this server. | Desktop and website | `/watch` |
 | Studio | Stream live from this computer. | Desktop only |  |
-| Organisations | Groups you run or belong to: members, roles, invitations and a record of every change. | Desktop and website | `/orgs` |
+| Organisations | Groups you run or belong to. | Desktop and website | `/orgs` |
 
 ### Humanity
 
 | Page | What it is for | Where | Website address |
 |---|---|---|---|
-| **Humanity** (the category's own page) | The overview: you, your character and the people here, and what HumanityOS is. | Desktop and website | `/humanity` |
-| Mission | Why HumanityOS exists, how it protects you, and how the work is going. | Desktop and website | `/mission` |
-| People | The people on this server, who looks after it, and the people who build HumanityOS. | Desktop and website | `/people` |
-| Governance | Shows Governance: the proposals people put forward, and where you vote on them. | Desktop and website | `/governance` |
-| Laws | Shows the rules that apply where you live, from HumanityOS down to your town. | Desktop and website | `/laws` |
-| Rules | This server's rules, who moderates it, and how to report a problem or appeal a decision. | Desktop and website | `/rules` |
-| Donate | Shows the ways to support HumanityOS: with money, or with something you made. | Desktop and website | `/donate` |
-| Roadmap | What is being built next, and what changed lately. | Desktop and website | `/roadmap` |
-| Devlog | Every update to HumanityOS, newest first, with what changed in each. | Desktop and website | `/devlog` |
+| **Humanity** (the category's own page) | What HumanityOS is, and its pages. | Desktop and website | `/humanity` |
+| Mission | Why it exists, and how it protects you. | Desktop and website | `/mission` |
+| People | Who is here, and who helps. | Desktop and website | `/people` |
+| Governance | Proposals, and where you vote on them. | Desktop and website | `/governance` |
+| Laws | The rules and laws where you live. | Desktop and website | `/laws` |
+| Rules | This server's rules, reports and appeals. | Desktop and website | `/rules` |
+| Donate | Ways to support HumanityOS. | Desktop and website | `/donate` |
+| Roadmap | What is being built next. | Desktop and website | `/roadmap` |
+| Devlog | Every update, newest first. | Desktop and website | `/devlog` |
 
 ### Apps
 
 | Page | What it is for | Where | Website address |
 |---|---|---|---|
-| **Apps** (the category's own page) | Every program in one place: HumanityOS's own tools, the games on this computer and other free programs. | Desktop and website | `/apps` |
-| Notes | Notes, written and kept here. | Desktop and website | `/notes` |
-| Calendar | A month at a glance, with your events. | Desktop and website | `/calendar` |
-| Calculator | A calculator, with scientific functions and a history. | Desktop and website | `/calculator` |
-| Music | Explore the game's music: endless pieces in each genre, tune them, keep the ones you love and save them as audio files. | Desktop and website | `/music` |
-| Websites | Websites, read here or opened in your browser. | Desktop and website | `/websites` |
+| **Apps** (the category's own page) | Tools, games and other free programs. | Desktop and website | `/apps` |
+| Notes | Your own notes, kept here. | Desktop and website | `/notes` |
+| Calendar | Your month, with its events. | Desktop and website | `/calendar` |
+| Calculator | With scientific functions and a history. | Desktop and website | `/calculator` |
+| Music | Endless music to tune and save. | Desktop and website | `/music` |
+| Websites | Read here, or opened in your browser. | Desktop and website | `/websites` |
 
 ### Library
 
 | Page | What it is for | Where | Website address |
 |---|---|---|---|
-| **Library** (the category's own page) | Everything to read, and the step-by-step how-tos: the Humanity Accord, guides and the dictionary. | Desktop and website | `/library` |
-| How-to | Step-by-step how-tos to follow and tick off, for real life and for this app. | Desktop and website | `/how-to` |
+| **Library** (the category's own page) | Guides, the dictionary and the Humanity Accord. | Desktop and website | `/library` |
+| How-to | Step-by-step how-tos to tick off. | Desktop and website | `/how-to` |
 
 ### Play
 
 | Page | What it is for | Where | Website address |
 |---|---|---|---|
-| **Play** (the category's own page) | Play: the game. Opens Avatar, your character, with the world you go into and its Enter the world button. It never starts the game by itself. | Desktop and website | `/avatar` |
-| Your home | Your home in the game, all on one page: crops, animals, water, power, air, machines and your things. | Desktop and website | `/your-home` |
-| Colony | The colonies: the mothership, where your home stands, and Earth, with what things really cost there. | Desktop and website | `/colony` |
-| Market | Trade game items with other players, and find or post sell orders for game items. | Desktop and website | `/game-market` |
+| **Play** (the category's own page) | Your avatar, and the way into the world. | Desktop and website | `/avatar` |
+| Your home | Crops, animals, machines and your things. | Desktop and website | `/your-home` |
+| Colony | The mothership and Earth, with real prices. | Desktop and website | `/colony` |
+| Market | Trade game items with other players. | Desktop and website | `/game-market` |
 
 Planned, not built yet: Worlds, Servers.
 
@@ -112,30 +112,30 @@ Planned, not built yet: Worlds, Servers.
 
 | Page | What it is for | Where | Website address |
 |---|---|---|---|
-| **Dev** (the category's own page) | The developer's tools: bugs, testing, performance, and what Claude is doing. | Desktop and website | `/dev` |
-| Bugs | Report a problem, and see the problems already reported. | Desktop and website | `/bugs` |
-| Testing | The checklist of features to try by hand, each one marked passed or reported. | Desktop only |  |
-| Performance | Where this computer's graphics card, processor and memory go while the app runs. | Desktop only |  |
-| Planet Tuner | Change how a planet is made, live, and save it to its file. | Desktop only |  |
-| Claude | What the AI agents building HumanityOS are doing, read from this computer's files. | Desktop and website | `/dev#claude` |
-| Journal | The play journal: what the game recorded, and the moments you marked. | Desktop only |  |
-| AI | The AI engine: its state, start and stop it against the fake engine, and pretend less memory to see every notice. | Desktop only |  |
-| Ops | How the servers are running, and the operator's tools for them. | Website only | `/ops` |
-| Widget Playground | Every widget the website uses, on one page, to try and compare. | Website only | `/widgets` |
+| **Dev** (the category's own page) | The developer's tools, in one place. | Desktop and website | `/dev` |
+| Bugs | Report a problem, or see known ones. | Desktop and website | `/bugs` |
+| Testing | Features to try, passed or reported. | Desktop only |  |
+| Performance | Graphics card, processor and memory use. | Desktop only |  |
+| Planet Tuner | Change how a planet is made, live. | Desktop only |  |
+| Claude | What the AI agents are doing. | Desktop and website | `/dev#claude` |
+| Journal | What the game recorded, and your marks. | Desktop only |  |
+| AI | The AI engine's state, and its tests. | Desktop only |  |
+| Ops | How the servers are running. | Website only | `/ops` |
+| Widget Playground | Every widget, to try and compare. | Website only | `/widgets` |
 
 ### Cheats
 
 | Page | What it is for | Where | Website address |
 |---|---|---|---|
-| **Cheats** (the category's own page) | Every cheat in one place: creatures, travel, flight and stock. They work in the Dev play mode with cheats switched on. | Desktop only |  |
+| **Cheats** (the category's own page) | Creatures, travel, flight and stock. | Desktop only |  |
 
 ### Settings
 
 | Page | What it is for | Where | Website address |
 |---|---|---|---|
-| **Settings** (the category's own page) | Everything you can change about this app, and the settings of a server you are on. | Desktop and website | `/settings` |
-| Server settings | The settings of a server you are on: a member's, a moderator's and an admin's. | Desktop and website | `/server-settings` |
-| Theme | How the whole app looks: its colors, icons, sizes, the four corners and what moves. | Desktop and website | `/theme` |
+| **Settings** (the category's own page) | Everything you can change. | Desktop and website | `/settings` |
+| Server settings | The settings of a server you are on. | Desktop and website | `/server-settings` |
+| Theme | Colors, icons, sizes and motion. | Desktop and website | `/theme` |
 
 ### Outside the menu
 
@@ -144,7 +144,7 @@ Pages you reach another way than the two rows.
 | Page | What it is for | Where | Website address |
 |---|---|---|---|
 | Title screen | The first screen: every page in one table of contents, and Play. | Desktop only |  |
-| Servers you run | The servers running on this computer: start them, stop them and look after them. | Desktop only |  |
+| Servers you run | Servers running on this computer. | Desktop only |  |
 | Menu | Opens the list of every page, with help for this page and how the buttons show. | Desktop and website | `/menu` |
 | Download | Opens the Download page: the HumanityOS app for a computer or an Android phone, where the game and every tool work. | Website only |  |
 

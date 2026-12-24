@@ -17,9 +17,9 @@
 //!
 //! THE FOUR CORNERS ([`Menu::realms`], docs/design/navigation-redesign.md 13.8, rung 1,
 //! 2026-12-14): the file's `realms`, the operator's Life, System, Play and Society, each with its
-//! corner, colour token and groups of the file's own entries by id; resolved here into the desktop's
+//! corner, colour token and the file's own entries by id; resolved here into the desktop's
 //! buttons ([`NavRealm`]), and [`Menu::realm_of`] says which realm the page on screen belongs to.
-//! Every category and item is in exactly one group ([`check_realms`]). pages/menu/corners.rs draws them.
+//! Every category and item is in exactly one realm ([`check_realms`]). pages/menu/corners.rs draws them.
 //!
 //! READ once, when the menu is first drawn, and again when the file is saved ([`reload`], from
 //! engine/hot_reload_gates.rs): never each frame, and nothing else is kept. A file this version
@@ -244,8 +244,8 @@ pub struct TodayRow {
 }
 
 /// THE FOUR CORNERS (docs/design/navigation-redesign.md 13.7 and 13.8, rung 1, 2026-12-14): the
-/// operator's Life, System, Play and Society, each in a corner of a computer's window, and every
-/// page sorted into their groups.
+/// operator's Life, System, Play and Society, each in a corner of a computer's window, holding every
+/// page between them.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Realms {
@@ -317,7 +317,7 @@ impl Corner {
     }
 }
 
-/// One realm as written: its words, icon, colour token, corner and groups.
+/// One realm as written: its words, icon, colour token, corner and entries.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Realm {
@@ -338,29 +338,21 @@ pub struct Realm {
     /// Its corner is the chat button instead (13.32; realm_buttons.rs `is_chat`).
     #[serde(default)]
     pub chat_corner: bool,
-    pub groups: Vec<Group>,
+    /// Its buttons, the first nearest its corner. They stood in named groups until 13.33 (2026-12-24,
+    /// the operator: "Cut to 16") made each group one button with its pages as tabs.
+    pub items: Vec<RealmItem>,
 }
 
-/// One group of a realm: its words and the entries in it, by id.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Group {
-    pub id: String,
-    pub label: String,
-    pub items: Vec<GroupItem>,
-}
-
-/// An entry of a group: the id of one of the file's entries, or that id with the words its page has
-/// where the entry's own name its category in the two rows (the own-life category: its button says
-/// Life, its page is Home plans). The second form goes when the two rows go (13.8, rung 2).
+/// A button of a realm: the id of one of the file's entries, or that id with the words its button has
+/// here and the pages folded into it ([`NamedItem`]).
 #[derive(Debug, Clone, Deserialize)]
 #[serde(untagged)]
-pub enum GroupItem {
+pub enum RealmItem {
     Id(String),
     Named(NamedItem),
 }
 
-/// [`GroupItem::Named`]: an entry's id with the words its page goes by here, and the other pages
+/// [`RealmItem::Named`]: an entry's id with the words its page goes by here, and the other pages
 /// FOLDED INTO IT (`parts`, 13.23, the operator, 2026-12-21, asked whether the corners' 45 buttons
 /// could become 27: "Fold them all"). A realm shows one button for the lot, with these words; tabs
 /// in the top bar (pages/menu/parts_strip.rs; 13.28) go between them, this entry's page
@@ -378,21 +370,35 @@ pub struct NamedItem {
     /// The entries folded into this one, by id.
     #[serde(default)]
     pub parts: Vec<String>,
+    /// What this entry's own page is called among its tabs, where the entry's own words name its category
+    /// in the two rows (the own-life category: its button there says Life, its page is Home plans). It
+    /// goes when the two rows go (13.8, rung 2).
+    #[serde(default)]
+    pub tab: Option<TabWords>,
 }
 
-impl GroupItem {
+/// [`NamedItem::tab`]: a tab's words, by key, and its icon.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TabWords {
+    pub label: String,
+    pub hint: String,
+    pub icon: String,
+}
+
+impl RealmItem {
     /// The entry's id.
     pub fn id(&self) -> &str {
         match self {
-            GroupItem::Id(id) => id,
-            GroupItem::Named(n) => &n.id,
+            RealmItem::Id(id) => id,
+            RealmItem::Named(n) => &n.id,
         }
     }
     /// The ids of the entries folded into it ([`NamedItem::parts`]).
     pub fn parts(&self) -> &[String] {
         match self {
-            GroupItem::Id(_) => &[],
-            GroupItem::Named(n) => &n.parts,
+            RealmItem::Id(_) => &[],
+            RealmItem::Named(n) => &n.parts,
         }
     }
 }
@@ -534,7 +540,7 @@ pub struct NavCategory {
 }
 
 /// A realm as the desktop draws it (the four corners): its words, icon, colour token and corner, and
-/// its groups holding the pages the desktop has.
+/// its buttons, for the pages the desktop has.
 #[derive(Debug, Clone, PartialEq)]
 pub struct NavRealm {
     pub id: String,
@@ -553,18 +559,9 @@ pub struct NavRealm {
     pub corner_hint: String,
     /// Its corner is the chat button instead (13.32; realm_buttons.rs `is_chat`).
     pub chat_corner: bool,
-    /// Its groups in the file's order, each with the pages the desktop has (a group with none is
-    /// left out); drawn A to Z in the language shown in its table of contents (pages/menu/corners.rs
-    /// `sorted`), and in the file's order as buttons after its corner (realm_buttons.rs `pages`).
-    pub groups: Vec<NavGroup>,
-}
-
-/// One group of a realm as the desktop draws it.
-#[derive(Debug, Clone, PartialEq)]
-pub struct NavGroup {
-    pub id: String,
-    /// Its words' key in data/i18n/en.json.
-    pub label: String,
+    /// Its buttons in the file's order, for the pages the desktop has; drawn A to Z in the language
+    /// shown in its table of contents (pages/menu/corners.rs `sorted`), and in the file's order as
+    /// icons after its corner (realm_buttons.rs `column_pages`).
     pub items: Vec<NavButton>,
 }
 
@@ -596,7 +593,7 @@ impl Menu {
     }
 
     /// The realm the page on screen belongs to (its corner is lit and its colour lines the top bar).
-    /// `dev_section` as for [`Menu::place_of`]: a Dev part listed in a group is that part's realm,
+    /// `dev_section` as for [`Menu::place_of`]: a Dev part listed in a realm is that part's realm,
     /// any other part the Dev page's. None for a page in no realm (the title screen, the Menu page).
     pub fn realm_of(&self, page: GuiPage, dev_section: &str) -> Option<usize> {
         self.realm_button(page, dev_section).map(|(ri, _)| ri)
@@ -604,13 +601,13 @@ impl Menu {
 
     /// The realm and the button of the page on screen ([`Menu::realm_of`]): the button that names the
     /// page and its part exactly, itself or among the pages folded into it (13.23), else the one that
-    /// names the whole page (the Dev page for a part no group lists). The world's character picker is
+    /// names the whole page (the Dev page for a part no realm lists). The world's character picker is
     /// never the page on screen.
     pub fn realm_button(&self, page: GuiPage, dev_section: &str) -> Option<(usize, &NavButton)> {
         let section = (page == GuiPage::Dev).then_some(dev_section);
         let find = |part: Option<&str>| {
             self.realms.iter().enumerate().find_map(|(ri, r)| {
-                r.groups.iter().flat_map(|g| g.items.iter()).find(|b| b.opens(page, part)).map(|b| (ri, b))
+                r.items.iter().find(|b| b.opens(page, part)).map(|b| (ri, b))
             })
         };
         find(section).or_else(|| find(None))
@@ -692,9 +689,8 @@ pub fn parse(text: &str) -> Result<Menu, String> {
 }
 
 /// The four corners' rules (13.8): each realm's id once and a corner of its own, its words keys, its
-/// colour a realm token, its icon one the desktop draws; each group's id once in its realm, its words
-/// a key, never empty; each item an entry of this file, and every category and every item of the
-/// file in exactly one group (none lost, none twice), an `outside` entry in one at most. A file
+/// colour a realm token, its icon one the desktop draws; each item an entry of this file, and every category and every
+/// item of the file in exactly one realm (none lost, none twice), an `outside` entry in one at most. A file
 /// with no realms at all passes (the corners then have nothing to draw); the shipped one has four.
 fn check_realms(file: &File) -> Result<(), String> {
     let r = &file.realms;
@@ -726,8 +722,8 @@ fn check_realms(file: &File) -> Result<(), String> {
             }
         }
         // The page its corner opens is one of its own, and one the desktop has.
-        if !realm.groups.iter().any(|g| g.items.iter().any(|i| i.id() == realm.page)) {
-            return Err(format!("{who}: its page `{}` is in none of its groups", realm.page));
+        if !realm.items.iter().any(|i| i.id() == realm.page) {
+            return Err(format!("{who}: its page `{}` is none of its buttons", realm.page));
         }
         if !places.iter().any(|p| p.id == realm.page && p.page.is_some()) {
             return Err(format!("{who}: its page `{}` is no desktop page", realm.page));
@@ -738,57 +734,45 @@ fn check_realms(file: &File) -> Result<(), String> {
         if crate::gui::widgets::icons::named(&realm.icon).is_none() {
             return Err(format!("{who}: its icon `{}` has no desktop picture (src/gui/widgets/icons.rs `named`)", realm.icon));
         }
-        let mut groups: HashSet<&str> = HashSet::new();
-        for g in &realm.groups {
-            let who = format!("{who}, group `{}`", g.id);
-            if !is_id(&g.id) || !groups.insert(&g.id) {
-                return Err(format!("{who}: an id is lower-case letters, digits and _, once in its realm"));
+        for item in &realm.items {
+            let id = item.id();
+            if !kinds.contains_key(id) {
+                return Err(format!("{who}: `{id}` is no entry of this file"));
             }
-            if !humanity_core::i18n::has(&g.label) {
-                return Err(format!("{who}: `{}` is not a key in data/i18n/en.json", g.label));
-            }
-            if g.items.is_empty() {
-                return Err(format!("{who} holds nothing"));
-            }
-            for item in &g.items {
-                let id = item.id();
-                if !kinds.contains_key(id) {
-                    return Err(format!("{who}: `{id}` is no entry of this file"));
-                }
-                if let GroupItem::Named(n) = item {
-                    for key in [&n.label, &n.hint] {
-                        if !humanity_core::i18n::has(key) {
-                            return Err(format!("{who}: `{id}`'s words `{key}` are not a key in data/i18n/en.json"));
-                        }
+            if let RealmItem::Named(n) = item {
+                let tab = n.tab.iter().flat_map(|w| [&w.label, &w.hint]);
+                for key in [&n.label, &n.hint].into_iter().chain(tab) {
+                    if !humanity_core::i18n::has(key) {
+                        return Err(format!("{who}: `{id}`'s words `{key}` are not a key in data/i18n/en.json"));
                     }
                 }
-                if let GroupItem::Named(NamedItem { icon: Some(icon), .. }) = item {
+                for icon in n.icon.iter().chain(n.tab.iter().map(|w| &w.icon)) {
                     if crate::gui::widgets::icons::named(icon).is_none() {
                         return Err(format!("{who}: `{id}`'s icon `{icon}` has no desktop picture (src/gui/widgets/icons.rs `named`)"));
                     }
                 }
-                // The entry and each folded into it (13.23), each in one place.
-                for id in std::iter::once(id).chain(item.parts().iter().map(String::as_str)) {
-                    if !kinds.contains_key(id) {
-                        return Err(format!("{who}: the part `{id}` is no entry of this file"));
-                    }
-                    if let Some(first) = placed.insert(id, format!("{}/{}", realm.id, g.id)) {
-                        return Err(format!("{who}: `{id}` is in {first} already (a page sits in one place)"));
-                    }
+            }
+            // The entry and each folded into it (13.23), each in one place.
+            for id in std::iter::once(id).chain(item.parts().iter().map(String::as_str)) {
+                if !kinds.contains_key(id) {
+                    return Err(format!("{who}: the part `{id}` is no entry of this file"));
+                }
+                if let Some(first) = placed.insert(id, realm.id.clone()) {
+                    return Err(format!("{who}: `{id}` is in the realm `{first}` already (a page sits in one place)"));
                 }
             }
         }
     }
     for p in &places {
         if p.kind != Kind::Outside && !placed.contains_key(p.id) {
-            return Err(format!("realms: the entry `{}` is in no realm's group (every category and item is in one)", p.id));
+            return Err(format!("realms: the entry `{}` is in no realm (every category and item is in one)", p.id));
         }
     }
     Ok(())
 }
 
 /// The realms with their items turned into the desktop's buttons (the file is checked first): an
-/// entry with no desktop page is left out, and so is a group left with nothing.
+/// entry with no desktop page is left out.
 fn desktop_realms(file: &File) -> Result<Vec<NavRealm>, String> {
     let places = file.places();
     let icons: BTreeMap<&str, &str> = file
@@ -799,37 +783,35 @@ fn desktop_realms(file: &File) -> Result<Vec<NavRealm>, String> {
         .collect();
     let mut out = Vec::new();
     for realm in &file.realms.list {
-        let mut groups = Vec::new();
-        for g in &realm.groups {
-            let mut items = Vec::new();
-            for item in &g.items {
-                // The entry by its own words, then each folded into it (13.23): the pages the desktop has.
-                let mut held = Vec::new();
-                for id in std::iter::once(item.id()).chain(item.parts().iter().map(String::as_str)) {
-                    let Some(p) = places.iter().find(|p| p.id == id) else { continue };
-                    let (Some(page), Some(label), Some(hint)) = (p.page, p.label, p.hint) else { continue };
-                    let Some(page) = crate::gui::dispatch::page_from_id(page) else {
-                        return Err(format!("realms: `{}`: `{page}` is not a desktop page", p.id));
-                    };
-                    let icon = icons.get(p.id).copied().unwrap_or("").to_string();
-                    held.push(NavButton { id: p.id.to_string(), label: label.to_string(), hint: hint.to_string(), icon, page, section: p.section.map(str::to_string), parts: Vec::new() });
-                }
-                // Its button opens the first of them, under the item's own words where it gives some.
-                let Some(mut b) = held.first().cloned() else { continue };
-                if let GroupItem::Named(n) = item {
-                    (b.label, b.hint) = (n.label.clone(), n.hint.clone());
-                    if let Some(icon) = &n.icon {
-                        b.icon = icon.clone();
-                    }
-                }
-                if held.len() > 1 {
-                    b.parts = held;
-                }
-                items.push(b);
+        let mut items = Vec::new();
+        for item in &realm.items {
+            // The entry by its own words (its tab's where it gives some), then each folded into it
+            // (13.23): the pages the desktop has.
+            let mut held = Vec::new();
+            for id in std::iter::once(item.id()).chain(item.parts().iter().map(String::as_str)) {
+                let Some(p) = places.iter().find(|p| p.id == id) else { continue };
+                let (Some(page), Some(label), Some(hint)) = (p.page, p.label, p.hint) else { continue };
+                let Some(page) = crate::gui::dispatch::page_from_id(page) else {
+                    return Err(format!("realms: `{}`: `{page}` is not a desktop page", p.id));
+                };
+                let icon = icons.get(p.id).copied().unwrap_or("").to_string();
+                held.push(NavButton { id: p.id.to_string(), label: label.to_string(), hint: hint.to_string(), icon, page, section: p.section.map(str::to_string), parts: Vec::new() });
             }
-            if !items.is_empty() {
-                groups.push(NavGroup { id: g.id.clone(), label: g.label.clone(), items });
+            if let (RealmItem::Named(NamedItem { tab: Some(w), .. }), Some(own)) = (item, held.iter_mut().find(|b| b.id == item.id())) {
+                (own.label, own.hint, own.icon) = (w.label.clone(), w.hint.clone(), w.icon.clone());
             }
+            // Its button opens the first of them, under the item's own words where it gives some.
+            let Some(mut b) = held.first().cloned() else { continue };
+            if let RealmItem::Named(n) = item {
+                (b.label, b.hint) = (n.label.clone(), n.hint.clone());
+                if let Some(icon) = &n.icon {
+                    b.icon = icon.clone();
+                }
+            }
+            if held.len() > 1 {
+                b.parts = held;
+            }
+            items.push(b);
         }
         out.push(NavRealm {
             id: realm.id.clone(),
@@ -841,7 +823,7 @@ fn desktop_realms(file: &File) -> Result<Vec<NavRealm>, String> {
             page: realm.page.clone(),
             corner_hint: realm.corner_hint.clone(),
             chat_corner: realm.chat_corner,
-            groups,
+            items,
         });
     }
     Ok(out)

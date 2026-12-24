@@ -1189,7 +1189,7 @@ pub fn nav_icon(page: crate::gui::GuiPage) -> Option<Icon> {
         P::Library => "journal",
         P::HowTo => "steps",
         // None is the game itself; Avatar is the page the Play button opens.
-        P::None | P::Avatar => "games",
+        P::None | P::Avatar => "helmet",
         P::Homes => "home",
         P::Devlog => "refresh",
         P::Roadmap => "rocket",
@@ -1221,7 +1221,9 @@ pub(crate) fn names_in_source() -> Vec<String> {
 pub fn painted(name: &str) -> Option<Painter> {
     Some(match name {
         "humanity" => paint_humanity,
-        "games" => paint_play,
+        // The game (2026-12-24, the operator: "this is the icon we can use for the game on play"): the
+        // helmet of his Project Universe seal, a file; without it the triangle it had before.
+        "games" | "helmet" => paint_play,
         "chat" => paint_chat,
         "home" => paint_house,
         "apps" => paint_apps,
@@ -1269,7 +1271,9 @@ pub fn painted(name: &str) -> Option<Painter> {
         "weather" => paint_weather,
         // The Humanity row's pages the desktop built on 2026-12-17: Mission (a star), Rules (an i in
         // a circle) and the Devlog (a turning arrow), from the website's SVGs on the same 48 grid.
-        "star" => paint_star,
+        // Life's corner (2026-12-24, the operator: "I like the plus shape thing in the middle with the
+        // chevrons"), a file too; without it Mission's star.
+        "star" | "life-star" => paint_star,
         "info" => paint_info,
         "refresh" => paint_refresh,
         // Organisations (2026-12-21): with the icons alone it and People showed the same two heads.

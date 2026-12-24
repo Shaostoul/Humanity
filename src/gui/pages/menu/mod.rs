@@ -25,7 +25,7 @@
 //!
 //! - **With the four corners** (corners.rs, 13.8 rung 1, a computer's choice): the top bar stays
 //!   over the Menu (its Back is the Menu's, so the Menu draws no header of its own); a corner opens
-//!   the Menu holding its realm alone, its groups and their pages A to Z in the language shown, then
+//!   the Menu holding its realm alone, its pages A to Z in the language shown, then
 //!   the chapters the file gives that realm (Help and How buttons show close System's: the corners
 //!   have no Menu button, 13.19). Closed while the keyboard was in it, the keyboard goes back to the
 //!   corner that opened it. With every realm (the Menu opened before the corners were chosen), each
@@ -296,8 +296,8 @@ fn list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, menu: &Menu, und
 }
 
 /// THE FOUR CORNERS' TABLE OF CONTENTS (corners.rs, 13.8 rung 1): with a realm chosen by its corner,
-/// that realm alone: its name over a line in its colour, a line saying what it holds, then its groups
-/// and their pages, A to Z in the language shown (corners.rs `sorted`). With none (the Menu button),
+/// that realm alone: its name over a line in its colour, a line saying what it holds, then its pages,
+/// A to Z in the language shown (corners.rs `sorted`). With none (the Menu button),
 /// every realm in turn the same way, in the operator's order (Life, System, Play, Society).
 #[allow(clippy::too_many_arguments)]
 fn realm_chapters(ui: &mut egui::Ui, theme: &Theme, mode: NavDisplayMode, menu: &Menu, under: Option<&(GuiPage, String)>, one: Option<usize>, first: &mut bool, chosen: &mut Option<NavButton>) {
@@ -316,16 +316,13 @@ fn realm_chapters(ui: &mut egui::Ui, theme: &Theme, mode: NavDisplayMode, menu: 
         if one.is_some() {
             ui.label(RichText::new(corners::view_note(r)).size(theme.font_size_body).color(theme.text_muted()));
         }
-        for (words, items) in corners::sorted(r) {
-            group_heading(ui, theme, words, c);
-            for b in items {
-                let resp = page_row(ui, theme, mode, b, here.as_deref() == Some(b.id.as_str()));
-                if std::mem::take(first) {
-                    resp.request_focus();
-                }
-                if resp.clicked() {
-                    *chosen = Some(b.clone());
-                }
+        for b in corners::sorted(r) {
+            let resp = page_row(ui, theme, mode, b, here.as_deref() == Some(b.id.as_str()));
+            if std::mem::take(first) {
+                resp.request_focus();
+            }
+            if resp.clicked() {
+                *chosen = Some(b.clone());
             }
         }
     }
@@ -398,16 +395,6 @@ fn realm_grid(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, menu: &Menu, f
         ui.add_space(gap);
     }
     pressed
-}
-
-/// A group's heading inside a realm: its words at the body size, strong, a thin line in the realm's
-/// colour under them. Not a control. The title screen's realms use it too (title.rs, 13.20).
-pub(crate) fn group_heading(ui: &mut egui::Ui, theme: &Theme, words: &str, colour: egui::Color32) {
-    ui.add_space(theme.spacing_md);
-    let r = ui.label(RichText::new(words).size(theme.font_size_body).strong().color(theme.text_secondary())).rect;
-    let line = Rect::from_min_size(egui::pos2(r.left(), r.bottom() + 1.0), Vec2::new(ui.available_width(), 1.0));
-    ui.painter().rect_filled(line, CornerRadius::ZERO, colour);
-    ui.add_space(theme.spacing_sm);
 }
 
 /// A chapter's heading: its words at the heading size, a line in its colour under them. Not a

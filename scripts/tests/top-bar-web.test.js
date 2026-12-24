@@ -86,7 +86,7 @@ test('the pages folded together are slanted tabs right of the arrows, no strip u
 test('the top left fades to the right: the clock, Back, Forward and each tab a step darker', { skip }, async () => {
   const T = require(path.join(ROOT, 'web', 'shared', 'theme-values.js')).shades;
   // Life's two and three, seven of System's, and a page that stands alone.
-  for (const [where, realm, tabs] of [['/profile', 'life', 2], ['/notes', 'life', 3], ['/dev', 'system', 8], ['/laws', 'society', 2], ['/files', 'life', 0]]) {
+  for (const [where, realm, tabs] of [['/profile', 'life', 2], ['/notes', 'life', 3], ['/dev', 'system', 8], ['/laws', 'society', 3], ['/donate', 'society', 0]]) {
     const { run } = await open(where, 2560);
     const d = await run((r) => {
       const seen = (e, part) => getComputedStyle(e, part).backgroundColor;
@@ -119,9 +119,9 @@ test('narrower, they are icons, then the strip under the bar, and the clock is n
     return out;
   };
   const look = async (w) => { await B.until(() => innerWidth === w); await B.drawn(); const bar = B.one('.hub-nav .hos-bar'); return { tabs: !!B.at('.hos-bar-tabs'), icons: B.one('.hos-bar-tabs').classList.contains('hos-icons'), strip: !!B.at('.hos-parts'), clock: !!B.at('.hos-band-clock'), over: bar.scrollWidth - bar.clientWidth, all: [...document.querySelectorAll('.hos-part')].length }; };
-  const how = [], dev = await seen('/dev'), files = await seen('/files');
+  const how = [], dev = await seen('/dev'), alone = await seen('/donate');
   for (const [k, w] of widths.entries()) {
-    const [d, n] = [dev[k], files[k]];
+    const [d, n] = [dev[k], alone[k]];
     assert.equal(d.clock, n.clock, w + ': the clock as on a page with no tabs');
     assert.ok(d.over <= 1 && d.tabs !== d.strip && d.all === 8, w + ': every page of it once, inside the bar: ' + JSON.stringify(d));
     assert.ok(!n.tabs && !n.strip, w + ': a page that stands alone has none');

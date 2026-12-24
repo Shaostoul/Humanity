@@ -10,8 +10,7 @@
  *
  * With the four corners (the top bar's third choice on a computer, 2026-12-17) the pages are listed
  * by realm instead, as the app's realm_chapters: /menu#life (a corner's address) holds that realm
- * alone, its groups and their pages A to Z in the language shown (Intl.Collator), each group under a
- * line in its realm's colour; /menu with no realm holds all four, Life, System, Play, Society.
+ * alone, its pages A to Z in the language shown (Intl.Collator), under a line in its realm's colour; /menu with no realm holds all four, Life, System, Play, Society.
  * Desktop-only pages are dimmed and open /download, as Cheats does in the categories.
  *
  * On a phone showing the realms (the corners, chosen or the website's own: navigation-redesign.md
@@ -178,12 +177,9 @@
       sec.classList.add('menu-realm');
       sec.style.setProperty('--realm', 'var(' + r.colour + ')');
       if (one) sec.appendChild(el('p', 'menu-note', t('realm.view_note', { realm: nav.word(r) })));
-      r.groups.map(function (g) { return { g: g, words: nav.word(g) }; }).sort(byWords).forEach(function (x) {
-        sec.appendChild(el('h3', 'menu-group', x.words));
-        var list = el('ul', 'menu-rows');
-        x.g.items.map(function (i) { return { i: i, words: nav.word(i) }; }).sort(byWords).forEach(function (y) { list.appendChild(row(y.i)); });
-        sec.appendChild(list);
-      });
+      var list = el('ul', 'menu-rows');
+      r.items.map(function (i) { return { i: i, words: nav.word(i) }; }).sort(byWords).forEach(function (y) { list.appendChild(row(y.i)); });
+      sec.appendChild(list);
     });
   }
   // The chapters after the pages, and which show: all of them, but with the corners on one realm's

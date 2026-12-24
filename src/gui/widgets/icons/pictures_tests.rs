@@ -42,7 +42,7 @@ fn every_icon_the_menu_names_is_a_file_here() {
     let menu = crate::gui::navigation::menu();
     let mut wanted: Vec<String> = menu.realms.iter().map(|r| r.icon.clone()).collect();
     for r in &menu.realms {
-        for b in r.groups.iter().flat_map(|g| &g.items) {
+        for b in &r.items {
             wanted.push(b.icon.clone());
             wanted.extend(b.parts.iter().map(|p| p.icon.clone()));
         }

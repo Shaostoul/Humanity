@@ -27,6 +27,19 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-24, sixteen icons, the Chat corner, and every name on Tab
+
+What a person sees, with the four corners, in the app and on the website: sixteen icons down the sides in place of 28,
+pages that belong together on one icon with tabs in the top bar (Files and Market under Stuff and market; Home plans and
+Maps under Plans and maps; Colony under Home and colony; Mission, Roadmap and Devlog under HumanityOS; Organisations
+under People and groups; Governance and Laws under Rules). The page a corner opens has no icon of its own: Profile and
+Wallet are behind Life, Settings and Theme behind System, Avatar behind Play. The bottom right corner is the Chat button.
+Holding Tab shows every icon's name and what it does. Play's icon is a helmet, Life's a star; the menu's hints are about
+six words. Updated in the commit: `navigation-redesign.md` (13.31 to 13.33), `navigation.md`, `ui-system.md`,
+`FEATURES.md`, `getting-started.md`, `top-menu.md`, the help topics, and a new `emblems-and-badges.md`. Left: any other
+guide that says to press the Files, Market, Maps, Colony, Roadmap, Theme, Wallet or Governance icon in a corner, or that
+names a group such as Belongings or Talk.
+
 ### 2026-12-23, the page's tabs, the bell and the language button in the top bar
 
 What a person sees, with the four corners, in the app and on the website: pages that share a button (Profile and Wallet;

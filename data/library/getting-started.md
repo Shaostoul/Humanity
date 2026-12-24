@@ -145,12 +145,13 @@ the end of the list that opens):
   clock writes UTC after the time), then Back and Forward. Three
   corners open a page of their own: Life opens your Profile, System opens Settings and Play opens Avatar.
   **Chat** opens the chat in a box at the bottom right of whatever page you are on, and closes it again
-  (Alt+C does the same); a small dot on it means a conversation is unread. Each part's pages are icons in a column along the side of the window (Society's stand above Chat),
+  (Alt+C does the same); a small dot on it means a conversation is unread. Each part's other pages are icons in a column along the side of the window (Society's stand above Chat),
   down from a top corner and up from a bottom one. Rest the pointer on an icon to read its name and
   what it is for, or bring the names back under
   **How buttons show**. Pages that belong together share one icon, and slanted tabs in the top bar,
   after Back and Forward, go between them (in a narrow window they are a row under the bar): for your
-  notes press Planner, then Notes; for your wallet, Profile, then Wallet. On a window too low for all of a part's icons, the last one is **More**, which lists
+  notes press Planner, then Notes; for your wallet, Life, then Wallet; for the mothership, Home and colony, then
+  Colony. On a window too low for all of a part's icons, the last one is **More**, which lists
   every page of that part. Beside Play a door takes you straight
   into the world, as the character you played last (on the website it opens the Download page).
   The **bell**, at

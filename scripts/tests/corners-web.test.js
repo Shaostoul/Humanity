@@ -91,15 +91,15 @@ function made(shell, cls) {
 function playHolding(n, reversed) {
   function held(realms, count, back) {
     var byWord = function (a, b) { return a.label.localeCompare(b.label); };
-    var pagesOf = function (r) { return [].concat.apply([], r.groups.map(function (g) { return g.items; })).sort(byWord); };
+    var pagesOf = function (r) { return r.items.slice().sort(byWord); };
     var play = realms.filter(function (r) { return r.corner === 'bottom_left'; })[0];
     var life = realms.filter(function (r) { return r.corner === 'top_left'; })[0];
     var own = pagesOf(play).slice(0, count);
     var lent = pagesOf(life).slice(0, count - own.length);
-    life.groups.forEach(function (g) { g.items = g.items.filter(function (p) { return lent.indexOf(p) < 0; }); });
+    life.items = life.items.filter(function (p) { return lent.indexOf(p) < 0; });
     var items = own.concat(lent);
     if (back) items.reverse();
-    play.groups = [{ id: 'held', label: play.groups[0].label, key: play.groups[0].key, items: items }];
+    play.items = items;
   }
   return (src) => {
     const at = /\n  var NAV_REALMS = \[[\s\S]*?\n  \];/;
@@ -157,25 +157,22 @@ test('the realms are the file\'s, in its corners and colours', () => {
   for (const o of NAV.outside || []) byId.set(o.id, o);
   for (const r of realms) {
     assert.strictEqual(r.label, GEN.word(EN, NAV.realms.list.find((x) => x.id === r.id).label), r.id + ': its words are en.json\'s');
-    for (const g of r.groups) {
-      assert.ok(g.items.length > 0, r.id + '/' + g.id + ': a group with no website page is left out');
-      for (const i of g.items) {
-        // The button, and each page folded into it (13.23).
-        for (const p of i.parts || [i]) {
-          const entry = byId.get(p.id);
-          assert.ok(entry, r.id + ': `' + p.id + '` is an entry of the file');
-          if (entry.web) assert.strictEqual(p.href, entry.web, p.id + ': its website address');
-          else assert.deepStrictEqual([p.href, p.desktop], ['/download', true], p.id + ': a page the desktop has and the website does not opens /download, marked');
-        }
+    for (const i of r.items) {
+      // The button, and each page folded into it (13.23).
+      for (const p of i.parts || [i]) {
+        const entry = byId.get(p.id);
+        assert.ok(entry, r.id + ': `' + p.id + '` is an entry of the file');
+        if (entry.web) assert.strictEqual(p.href, entry.web, p.id + ': its website address');
+        else assert.deepStrictEqual([p.href, p.desktop], ['/download', true], p.id + ': a page the desktop has and the website does not opens /download, marked');
       }
-      // The desktop's pages (navigation.rs desktop_realms: every entry with a desktop page), and those
-      // with a website address: a page neither app has built is in neither (2026-12-20: the website's
-      // Play showed Worlds, which the desktop has not built, and not the desktop's Your home).
-      const file = NAV.realms.list.find((x) => x.id === r.id).groups.find((x) => x.id === g.id);
-      const has = (id) => byId.get(id).page || byId.get(id).web;
-      const want = file.items.map((it) => (typeof it === 'string' ? [it] : [it.id].concat(it.parts || [])).filter(has)).filter((x) => x.length);
-      assert.deepStrictEqual(g.items.map((i) => (i.parts || [i]).map((p) => p.id)), want, r.id + '/' + g.id + ': the desktop\'s pages, and the website\'s');
     }
+    // The desktop's pages (navigation.rs desktop_realms: every entry with a desktop page), and those
+    // with a website address: a page neither app has built is in neither (2026-12-20: the website's
+    // Play showed Worlds, which the desktop has not built, and not the desktop's Your home).
+    const file = NAV.realms.list.find((x) => x.id === r.id);
+    const has = (id) => byId.get(id).page || byId.get(id).web;
+    const want = file.items.map((it) => (typeof it === 'string' ? [it] : [it.id].concat(it.parts || [])).filter(has)).filter((x) => x.length);
+    assert.deepStrictEqual(r.items.map((i) => (i.parts || [i]).map((p) => p.id)), want, r.id + ': the desktop\'s pages, and the website\'s');
   }
 });
 
@@ -189,14 +186,14 @@ test('each corner opens its realm, named and hinted, the page\'s realm lit', () 
     if (r.chat) {
       // The chat button (13.32; chat-box-web.test.js): no address, and what its corner opened is in its column.
       assert.deepStrictEqual([r.id, c.attrs['data-chat-kind'], c.attrs.href, c.attrs['aria-label']], ['society', 'corner', undefined, t('chat_box.button')]);
-      assert.ok(r.groups.flatMap((g) => g.items).some((p) => p.id === r.page), 'Humanity is one of its column\'s');
+      assert.ok(r.items.some((p) => p.id === r.page), 'Humanity is one of its column\'s');
       continue;
     }
     assert.strictEqual(c.attrs['aria-label'], t(r.key), r.id + ': named by its word');
     const lit = String(c.className).includes('hos-lit');
     assert.strictEqual(lit, r.id === 'life', r.id + ': lit only where the page is (Notes is Life\'s)');
     const own = NAV.realms.list.find((x) => x.id === r.id).page;
-    const page = r.groups.flatMap((g) => g.items).find((p) => p.id === own);
+    const page = r.items.find((p) => p.id === own);
     assert.ok(page, r.id + ': its own page (the file\'s `page`, ' + own + ') is one of its pages');
     assert.strictEqual(c.attrs.href, page.href, r.id + ': opens its own page, ' + own);
     assert.strictEqual(c.attrs['data-tip-desc'], t(r.cornerHintKey), r.id + ': its corner\'s hint, which says so');
@@ -279,10 +276,10 @@ test('a corner opens its realm\'s own page, never a submenu', () => {
   assert.strictEqual(tilted.ctx.location.href, '/menu#' + play.id, 'the press opens Play\'s table of contents');
   assert.strictEqual(tilted.ctx.hosNav.realmOpens(play).kind, 'contents', 'slanted, three pages: the table of contents');
   // One page opens at once; none, the table of contents.
-  const one = { groups: [{ items: [{ id: 'play', href: '/avatar', key: 'nav.play', label: 'Play' }] }] };
+  const one = { items: [{ id: 'play', href: '/avatar', key: 'nav.play', label: 'Play' }] };
   assert.strictEqual(tilted.ctx.hosNav.realmOpens(one).kind, 'page', 'one page: at once');
   assert.strictEqual(tilted.ctx.hosNav.inColumn(one), null, 'one page: no column (its corner opens it)');
-  assert.strictEqual(tilted.ctx.hosNav.realmOpens({ groups: [] }).kind, 'contents', 'none: the table of contents');
+  assert.strictEqual(tilted.ctx.hosNav.realmOpens({ items: [] }).kind, 'contents', 'none: the table of contents');
 });
 
 /**
@@ -299,7 +296,9 @@ test('every realm\'s pages stand as icons in a column from its corner, More afte
   const shipped = cornersOn({ path: '/notes' });
   const has = (e, cls) => String(e.className || '').split(/\s+/).includes(cls);
   for (const r of shipped.ctx.hosNav.realms) {
-    const pages = r.groups.flatMap((g) => g.items);
+    // Every page but the one the corner itself opens (13.33): its own, or Chat in the chat button's.
+    const pages = r.items.filter((p) => p.id !== (r.chat ? 'chat' : r.page));
+    assert.strictEqual(pages.length, r.items.length - 1, r.id + ': one of its pages is its corner\'s');
     const box = made(shipped, 'hos-col').find((b) => b.attrs['data-corner'] === r.corner);
     assert.ok(box, r.id + '\'s ' + pages.length + ' pages stand in its column');
     assert.deepStrictEqual([box.attrs.role, box.attrs['aria-label']], ['group', t(r.key)], r.id + ': a group named for the realm');
@@ -321,7 +320,7 @@ test('every realm\'s pages stand as icons in a column from its corner, More afte
     assert.strictEqual(more.length, chapters ? 1 : 0, r.id + ': More only where it holds the Menu\'s chapters (every page fits here)');
     if (more.length) {
       assert.strictEqual(links[links.length - 1], more[0], r.id + ': More after its pages');
-      assert.deepStrictEqual([more[0].attrs.href, more[0].attrs['aria-label'], more[0].attrs['data-tip-desc']], ['/menu#' + r.id, t('nav.more'), t('realm.more_hint')], r.id + ': More opens its table of contents, named and hinted');
+      assert.deepStrictEqual([more[0].attrs.href, more[0].attrs['aria-label'], more[0].attrs['data-tip-desc']], ['/menu#' + r.id, t('nav.more'), t('realm.more_help_hint')], r.id + ': More opens its table of contents, named and hinted');
       const ev = press(more[0], false);
       assert.ok(ev.prevented, 'More goes to the table of contents itself');
       assert.strictEqual(shipped.ctx.location.href, '/menu#' + r.id, 'More opens ' + r.id + '\'s table of contents');
@@ -333,7 +332,7 @@ test('every realm\'s pages stand as icons in a column from its corner, More afte
   // The file's order, not an alphabet's.
   const held = cornersOn({ path: '/notes', edit: playHolding(3, true) });
   const play = held.ctx.hosNav.realms.find((r) => r.corner === 'bottom_left');
-  const fileOrder = Array.from(play.groups.flatMap((g) => g.items), (p) => t(p.key) || p.label);
+  const fileOrder = Array.from(play.items.filter((p) => p.id !== play.page), (p) => t(p.key) || p.label);
   assert.notDeepStrictEqual(fileOrder, fileOrder.slice().sort((x, y) => x.localeCompare(y)), 'the test\'s Play holds its pages in an order no alphabet gives');
   const playBox = made(held, 'hos-col').find((b) => b.attrs['data-corner'] === 'bottom_left');
   const words = made(held, 'hos-corner-page').filter((a) => inside(held, playBox, a) && !has(a, 'hos-corner-more')).map((a) => a.attrs['data-tip']);
@@ -352,6 +351,18 @@ test('every realm\'s pages stand as icons in a column from its corner, More afte
   assert.strictEqual(made(tilted, 'hos-col').length, 0, 'slanted: no column');
 });
 
+/**
+ * SIXTEEN ICONS (13.33, 2026-12-24, the operator, asked whether to cut the menu to the 14 of a drawing
+ * plus Bugs and Donate: "Cut to 16"), and every page still there: on a tab, or behind a corner.
+ */
+test('the corners hold sixteen icons, and no page is lost', () => {
+  const shell = cornersOn({ path: '/notes' });
+  const count = (r) => r.items.filter((p) => p.id !== (r.chat ? 'chat' : r.page)).length;
+  assert.deepStrictEqual(Array.from(shell.ctx.hosNav.realms, (r) => [r.id, count(r)]), [['life', 5], ['system', 4], ['play', 2], ['society', 5]]);
+  const listed = new Set(shell.ctx.hosNav.realms.flatMap((r) => r.items.flatMap((i) => Array.from(i.parts || [i], (p) => p.id))));
+  for (const c of NAV.categories) for (const e of [c].concat(c.items || [])) if (e.page || e.web) assert.ok(listed.has(e.id), e.id + ' is in a corner');
+});
+
 test('a page others are folded into has a link for each of them (tabs in the bar, or the strip)', () => {
   // Each strip as the shell filled it: [the strip's button, its links].
   const strip = (opts) => {
@@ -360,7 +371,7 @@ test('a page others are folded into has a link for each of them (tabs in the bar
   };
   let folded = 0;
   for (const r of cornersOn().ctx.hosNav.realms) {
-    for (const item of r.groups.flatMap((g) => g.items)) {
+    for (const item of r.items) {
       for (const p of (item.parts || [item]).filter((x) => !x.desktop && x.href.indexOf('#') < 0)) {
         const s = strip({ path: p.href });
         if (!item.parts) {

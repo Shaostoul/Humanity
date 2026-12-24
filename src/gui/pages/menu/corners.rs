@@ -19,10 +19,11 @@
 //!   life and going to a submenu, just go to the life page with its data and what not"): the file's
 //!   `page` for the realm (Life's Profile, System's Settings, Play's Avatar;
 //!   realm_buttons.rs `opens`). With the slanted words a corner opens its table of contents (the Menu
-//!   page holding that realm alone, its groups and their pages A to Z in the language shown,
-//!   [`sorted`]), or its one page. The Menu button still opens every page, grouped by realm while the
+//!   page holding that realm alone, its pages A to Z in the language shown,
+//!   [`sorted`]), or its one page. The Menu button still opens every page, by realm while the
 //!   corners are chosen (mod.rs).
-//! - **Every page of the realm is an icon in a column from its corner** (13.25, 2026-12-22, the
+//! - **Every button of the realm but the page the corner opens is an icon in a column from its corner**
+//!   (13.33, 2026-12-24, "Cut to 16"; 13.25, 2026-12-22, the
 //!   operator: "I'm not happy with the current menu. Let's change how it is. Same 4 corners. Icons go
 //!   vertical from their corner icon with its label. Icons can be by themselves, mouse over shows
 //!   horizontal text then description continue right. Easier on the eyes. The top remains the life
@@ -70,7 +71,7 @@
 //!   click area is the triangle itself (steps inside it, [`steps`]), so the page beside the slope keeps
 //!   its clicks.
 //!
-//! WHAT IS DATA: the realms, their words, icons, colour tokens, corners and groups are
+//! WHAT IS DATA: the realms, their words, icons, colour tokens, corners and buttons are
 //! `data/gui/navigation.json` (`realms`, navigation.rs reads it once and on save); the colours are the
 //! theme's `realm_life`, `realm_system`, `realm_play`, `realm_society`, the sizes the theme's
 //! `nav_primary_height` (the bars and the level triangle), `nav_icon_size` and `realm_corner_size`;
@@ -572,7 +573,7 @@ fn vignette(ctx: &egui::Context, theme: &Theme, state: &GuiState) {
     }
 }
 
-/// The chat's realm colour: the realm whose groups hold the Chat page (Society's, as shipped), for
+/// The chat's realm colour: the realm that holds the Chat page (Society's, as shipped), for
 /// the chat box's edge and its inward tint (13.17). None while no realm holds the Chat page.
 pub fn chat_colour(theme: &Theme) -> Option<Color32> {
     let menu = navigation::menu();
@@ -838,21 +839,12 @@ pub fn open_realm(state: &mut GuiState, id: &str) {
     }
 }
 
-/// A realm's groups with their pages, both A to Z in the language shown (ui-system.md principle 7:
-/// "Sort in the language being shown, not by key"), as the words and the buttons.
-pub fn sorted(r: &NavRealm) -> Vec<(&'static str, Vec<&NavButton>)> {
-    let key = |s: &str| s.to_lowercase();
-    let mut groups: Vec<(&'static str, Vec<&NavButton>)> = r
-        .groups
-        .iter()
-        .map(|g| {
-            let mut items: Vec<&NavButton> = g.items.iter().collect();
-            items.sort_by_cached_key(|b| key(t_dyn(&b.label)));
-            (t_dyn(&g.label), items)
-        })
-        .collect();
-    groups.sort_by_cached_key(|(words, _)| key(words));
-    groups
+/// A realm's buttons, A to Z in the language shown (ui-system.md principle 7: "Sort in the language
+/// being shown, not by key").
+pub fn sorted(r: &NavRealm) -> Vec<&NavButton> {
+    let mut items: Vec<&NavButton> = r.items.iter().collect();
+    items.sort_by_cached_key(|b| t_dyn(&b.label).to_lowercase());
+    items
 }
 
 /// The light or dark text colour, whichever stands out more against `fill` (WCAG's contrast ratio).

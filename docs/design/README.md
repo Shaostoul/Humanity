@@ -272,6 +272,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [An embedded browser engine on an in-world screen: the measurement](embedded-browser.md)
 - [The Readable Web](readable-web.md)
 - [Voice messages](voice-messages.md)
+- [Emblems and badges: his seal's style, on the screen and sewn](emblems-and-badges.md)
 - [Emoji: one set of pictures for both apps](emoji.md)
 - [The 3D model viewer](model-viewer.md)
 - [The model inspector](model-inspector.md)

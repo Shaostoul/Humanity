@@ -58,7 +58,7 @@ fn tab_held_shows_every_name_in_the_corners() {
         for r in &menu.realms {
             let p = layout(&ctx, &theme, &menu).placed[menu.realm_index(&r.id).expect("a realm")].clone();
             let column = p.column.expect("its column");
-            let pages = rb::pages(r);
+            let pages = rb::column_pages(r);
             for (slot, at) in &p.spots {
                 icons += 1;
                 let side = if r.corner.left() { column.right() } else { column.left() };
@@ -66,12 +66,12 @@ fn tab_held_shows_every_name_in_the_corners() {
                 let line = *line.unwrap_or_else(|| panic!("{who}: {}'s icon at {at:?} has its line beside it: {lines:?}", r.id));
                 let (name, words) = match slot {
                     rb::Slot::Page(i) => (t_dyn(&pages[*i].label), t_dyn(&pages[*i].hint)),
-                    rb::Slot::More => (t("nav.more"), t("realm.more_hint")),
+                    rb::Slot::More => (t("nav.more"), t(if r.id == "system" { "realm.more_help_hint" } else { "realm.more_hint" })),
                 };
                 assert!(says(line, name) && says(line, words), "{who}: {name}'s line says its name and what it does");
             }
         }
-        assert!(icons >= 20, "{who}: the columns are there: {icons}");
+        assert!(icons >= 16, "{who}: the columns are there: {icons}");
         assert_eq!(lines.len(), icons, "{who}: a line for each icon and no more");
 
         // The bars: a row for each control, by its name, in its corner's list.
@@ -101,7 +101,7 @@ fn tab_held_shows_every_name_in_the_corners() {
             assert!(says(red, name), "{who}: {name} has its row in the top left corner's list");
         }
         for (id, _) in tabs_drawn(&ctx, &theme) {
-            let mut parts = menu.realms.iter().flat_map(|r| r.groups.iter().flat_map(|g| g.items.iter())).flat_map(|b| b.parts.iter());
+            let mut parts = menu.realms.iter().flat_map(|r| r.items.iter()).flat_map(|b| b.parts.iter());
             let b = parts.find(|b| b.id == id).expect("a page's tab");
             assert!(says(red, t_dyn(&b.label)) && says(red, t_dyn(&b.hint)), "{who}: the tab {id} has its row");
         }

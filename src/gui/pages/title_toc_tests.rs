@@ -183,7 +183,7 @@ fn on_a_phone_enter_world_is_greyed_and_a_tap_says_why() {
 
 /// WITH THE FOUR CORNERS THE TITLE IS THE FOUR REALMS IN THEIR CORNERS (13.20, the operator,
 /// 2026-12-18: "We should make the title menu match the four corners menu"). On the TV: every realm's
-/// heading, groups and pages, from the file's `realms` (on the TV's width, a window tall enough for
+/// heading and pages, from the file's `realms` (on the TV's width, a window tall enough for
 /// all of it: what scrolls past the bottom is not painted); the top left's realm left of the top
 /// right's and above the bottom left's, the bottom right's under the top right's, each row starting
 /// level; a press on a realm's heading opens the realm's own page, as its corner does (13.22, 2026-12-21;
@@ -211,11 +211,8 @@ fn with_the_corners_the_title_is_the_four_realms_in_their_corners() {
     for r in &menu.realms {
         assert!(heading(&ctx, &r.id).is_some(), "{}: its heading is a button", r.id);
         assert!(has(t_dyn(&r.label)), "{}: its name", r.id);
-        for (group, items) in corners::sorted(r) {
-            assert!(has(group), "{}: its group {group}", r.id);
-            for b in items {
-                assert!(has(t_dyn(&b.label)), "{}: its page {}", r.id, b.id);
-            }
+        for b in corners::sorted(r) {
+            assert!(has(t_dyn(&b.label)), "{}: its page {}", r.id, b.id);
         }
     }
     assert!(has(t("title.enter_world")) && has(t("title.quit")), "Enter World and Quit are there");
@@ -226,7 +223,7 @@ fn with_the_corners_the_title_is_the_four_realms_in_their_corners() {
     assert!((bl.top() - br.top()).abs() < 1.0, "the bottom two level: {bl:?} {br:?}");
     // A press on the bottom left's heading opens its own page, never a submenu.
     let play = menu.realms.iter().find(|r| r.corner == Corner::BottomLeft).expect("a realm in the bottom left");
-    let own = play.groups.iter().flat_map(|g| g.items.iter()).find(|b| b.id == play.page).expect("its own page").page;
+    let own = play.items.iter().find(|b| b.id == play.page).expect("its own page").page;
     tap(&ctx, &theme, &mut state, tall, bl.center());
     assert_eq!((state.shell.active_page, state.shell.nav.realm.clone()), (own, None), "its heading opens its own page");
     // A press on a page opens it.

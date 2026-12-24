@@ -10,7 +10,7 @@
 //!   "diagonal"), whose triangle leaves no room in the bar for buttons, it opens the realm's table of
 //!   contents (the Menu page holding the realm), or its one page at once (2026-12-19: a table of
 //!   contents of one would be a step for nothing).
-//! - **Every page of a realm is an icon in a column from its corner** ([`in_column`], [`column`];
+//! - **Every button of a realm is an icon in a column from its corner** ([`in_column`], [`column`];
 //!   13.25, 2026-12-22, the operator: "Icons go vertical from their corner icon with its label. Icons
 //!   can be by themselves, mouse over shows horizontal text then description continue right. Easier on
 //!   the eyes."), with the words level: down the window's side from the top corners, up it from the
@@ -20,6 +20,10 @@
 //!   (widgets/hint.rs `hint_at`). The page on screen is marked in the realm's colour and said
 //!   "selected" to a screen reader. Each button comes with its page: the realm counts the pages this
 //!   app has, so a page not built yet has none.
+//! - **The page the corner itself opens has no icon** ([`column_pages`]; 13.33, 2026-12-24, the
+//!   operator: "Cut to 16"): Profile, Settings and Avatar are a press on their corner, and Chat is the
+//!   chat button in Society's. While such a page is on screen its corner is lit and no icon marked.
+//!   It is a row of the table of contents still.
 //! - **As tall as the window lets them be, then More** ([`columns`]): the two columns on a side of the
 //!   window share its height, every icon as tall as the file's `realms.icon_height` (44 as shipped)
 //!   where they fit, less on a lower window, down to [`ROW_LEAST`]; where even that is too tall, the last place in each column is More, which opens
@@ -54,6 +58,8 @@ pub const ROW_LEAST: f32 = crate::gui::navigation::ICON_LEAST;
 /// More's words and hint (en.json): the Menu's own word, and what More opens.
 const MORE_WORDS: &str = "nav.more";
 const MORE_HINT: &str = "realm.more_hint";
+/// More's hint where the table of contents ends in the Menu's chapters too ([`holds_chapters`]).
+const MORE_HELP_HINT: &str = "realm.more_help_hint";
 
 /// How the corners' buttons show this frame (prefs.rs `corner_display`, 13.23), kept in egui's memory
 /// for the layout's callers, which have no `GuiState`: set each frame before the corners are drawn
@@ -80,10 +86,16 @@ pub enum Opens<'a> {
     Page(&'a NavButton),
 }
 
-/// The realm's pages in the file's order, its groups' one after another (2026-12-20: the operator's
-/// order for Play's, "Avatar · Home · Colony · Market", is no alphabet's).
+/// The realm's buttons in the file's order (2026-12-20: the operator's order for Play's, "Avatar ·
+/// Home · Colony · Market", is no alphabet's).
 pub fn pages(r: &NavRealm) -> Vec<&NavButton> {
-    r.groups.iter().flat_map(|g| g.items.iter()).collect()
+    r.items.iter().collect()
+}
+
+/// The realm's buttons that stand as icons in its column, in the file's order: all of them but the one
+/// its corner opens, its own page, or Chat where the corner is the chat button (13.33).
+pub fn column_pages(r: &NavRealm) -> Vec<&NavButton> {
+    r.items.iter().filter(|b| if r.chat_corner { b.page != GuiPage::Chat } else { b.id != r.page }).collect()
 }
 
 /// A realm whose table of contents ends in the Menu's chapters (Help, How buttons show: 13.19): its
@@ -130,18 +142,17 @@ pub fn opens<'a>(menu: &Menu, r: &'a NavRealm) -> Opens<'a> {
     }
 }
 
-/// `r`'s pages when they stand as buttons in a column from its corner ([`column`]): every one of
-/// them, with the words level and two pages or more. None with the slanted words (the corner opens its
+/// `r`'s pages when they stand as buttons in a column from its corner ([`column`]): [`column_pages`],
+/// with the words level and two pages or more in the realm. None with the slanted words (the corner opens its
 /// table of contents), or for a realm holding one page (its corner opens it) or none.
 pub fn in_column<'a>(menu: &Menu, r: &'a NavRealm) -> Option<Vec<&'a NavButton>> {
     if menu.file.realms.label_style != LabelStyle::Level {
         return None;
     }
-    let all = pages(r);
-    (all.len() >= 2).then_some(all)
+    (pages(r).len() >= 2).then(|| column_pages(r))
 }
 
-/// A place in a corner's column: one of its pages (by its place in [`pages`]), or More.
+/// A place in a corner's column: one of its pages (by its place in [`column_pages`]), or More.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Slot {
     Page(usize),
@@ -198,7 +209,7 @@ pub fn columns(top: Holds, bottom: Holds, room: f32, most: f32) -> (f32, [usize;
 
 /// The width `r`'s column asks for with its names showing ([`display`]): its widest button's.
 pub fn names_width(ctx: &egui::Context, theme: &Theme, r: &NavRealm, slots: &[Slot]) -> f32 {
-    let (all, more, icon) = (pages(r), more_button(), display(ctx).show_icon());
+    let (all, more, icon) = (column_pages(r), more_button(false), display(ctx).show_icon());
     slots
         .iter()
         .map(|s| match s {
@@ -208,9 +219,11 @@ pub fn names_width(ctx: &egui::Context, theme: &Theme, r: &NavRealm, slots: &[Sl
         .fold(0.0, f32::max)
 }
 
-/// More's button: the Menu's word and three lines, opening the realm's table of contents.
-fn more_button() -> NavButton {
-    NavButton { id: String::new(), label: MORE_WORDS.into(), hint: MORE_HINT.into(), icon: String::new(), page: GuiPage::Menu, section: None, parts: Vec::new() }
+/// More's button: the Menu's word and three lines, opening the realm's table of contents (`help`: with
+/// the Menu's chapters after it, which its hint then names).
+fn more_button(help: bool) -> NavButton {
+    let hint = if help { MORE_HELP_HINT } else { MORE_HINT };
+    NavButton { id: String::new(), label: MORE_WORDS.into(), hint: hint.into(), icon: String::new(), page: GuiPage::Menu, section: None, parts: Vec::new() }
 }
 
 /// An icon alone: [`PAD`] before it and after.
@@ -250,7 +263,7 @@ pub enum Pressed {
 pub fn column(ui: &mut egui::Ui, theme: &Theme, r: &NavRealm, spots: &[(Slot, Rect)], rect: Rect, icons: bool, here: Option<&str>) -> Option<Pressed> {
     let ground = Ground::Corner(corners::shades(theme, r));
     let font = FontId::proportional(theme.font_size_body);
-    let (all, more) = (pages(r), more_button());
+    let (all, more) = (column_pages(r), more_button(holds_chapters(&crate::gui::navigation::menu(), r)));
     let pictures = icons || display(ui.ctx()).show_icon();
     let side = Beside { column: rect, right: !r.corner.left() };
     let mut pressed = None;
@@ -386,27 +399,24 @@ pub(super) fn face(p: &Painter, theme: &Theme, rect: Rect, resp: &Response, icon
 /// page stays its own where it is among them, else the first it holds becomes it.
 #[cfg(test)]
 pub(crate) fn play_holding(n: usize) -> Menu {
-    use crate::gui::navigation::{Corner, NavGroup};
+    use crate::gui::navigation::Corner;
     let mut m = (*crate::gui::navigation::menu()).clone();
     let play = m.realms.iter().position(|r| r.corner == Corner::BottomLeft).expect("a realm in the bottom left");
     let life = m.realms.iter().position(|r| r.corner == Corner::TopLeft).expect("a realm in the top left");
     let real = |r: &NavRealm| -> Vec<NavButton> {
-        corners::sorted(r).into_iter().flat_map(|(_, items)| items).filter(|b| b.page != crate::gui::GuiPage::None).cloned().collect()
+        corners::sorted(r).into_iter().filter(|b| b.page != crate::gui::GuiPage::None).cloned().collect()
     };
     let mut held: Vec<NavButton> = real(&m.realms[play]).into_iter().take(n).collect();
     let lent: Vec<NavButton> = real(&m.realms[life]).into_iter().take(n - held.len()).collect();
-    for g in &mut m.realms[life].groups {
-        g.items.retain(|b| !lent.iter().any(|x| x.id == b.id));
-    }
+    m.realms[life].items.retain(|b| !lent.iter().any(|x| x.id == b.id));
     held.extend(lent);
     assert_eq!(held.len(), n, "Play and Life hold {n} pages between them");
     if !held.iter().any(|b| b.id == m.realms[play].page) {
         m.realms[play].page = held.first().map(|b| b.id.clone()).unwrap_or_default();
     }
-    if !m.realms[life].groups.iter().flat_map(|g| g.items.iter()).any(|b| b.id == m.realms[life].page) {
-        m.realms[life].page = m.realms[life].groups.iter().flat_map(|g| g.items.iter()).next().map(|b| b.id.clone()).unwrap_or_default();
+    if !m.realms[life].items.iter().any(|b| b.id == m.realms[life].page) {
+        m.realms[life].page = m.realms[life].items.first().map(|b| b.id.clone()).unwrap_or_default();
     }
-    let label = m.realms[play].groups.first().map(|g| g.label.clone()).unwrap_or_default();
-    m.realms[play].groups = vec![NavGroup { id: "held".into(), label, items: held }];
+    m.realms[play].items = held;
     m
 }

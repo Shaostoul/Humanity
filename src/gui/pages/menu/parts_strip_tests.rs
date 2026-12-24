@@ -69,30 +69,35 @@ fn drawn(ctx: &egui::Context, parts: &[NavButton]) -> Vec<(String, Rect)> {
 
 /// Every button of the realms that holds pages folded together.
 fn folded(menu: &Menu) -> Vec<NavButton> {
-    menu.realms.iter().flat_map(|r| r.groups.iter().flat_map(|g| g.items.iter())).filter(|b| !b.parts.is_empty()).cloned().collect()
+    menu.realms.iter().flat_map(|r| r.items.iter()).filter(|b| !b.parts.is_empty()).cloned().collect()
 }
 
-/// THE OPERATOR'S FOLDS: 45 BUTTONS MADE 27, AND NO PAGE LOST (2026-12-21: asked whether to fold the
-/// app's 45 corner buttons down to 27, "Fold them all"). Life 9, System 6 (and More; 5 until the Theme
-/// page of 2026-12-23), Play 4, Society 9; what folds into what as he was shown it; each page still in the realms, the button's own page the
-/// first of its parts, by its own name.
+/// THE OPERATOR'S FOLDS: 45 BUTTONS MADE 27 (2026-12-21, "Fold them all"), THEN 16 ICONS (13.33,
+/// 2026-12-24, "Cut to 16"), AND NO PAGE LOST: Life 5 icons, System 4 (and More), Play 2, Society 5, and
+/// the page each corner opens, which has none; what folds into what as he was shown it; each page still
+/// in the realms, the button's own page the first of its parts, by its own name.
 /// Seen red 2026-12-22 with `desktop_realms` leaving the parts out: "what folds into what".
 #[test]
 fn the_operators_folds_lose_no_page() {
+    use super::super::realm_buttons as rb;
     let menu = navigation::menu();
-    let count = |id: &str| menu.realms.iter().find(|r| r.id == id).map(|r| r.groups.iter().map(|g| g.items.len()).sum::<usize>());
-    assert_eq!(["life", "system", "play", "society"].map(count), [Some(9), Some(6), Some(4), Some(9)], "27 buttons and Theme (2026-12-23), a page or several in each");
+    let count = |id: &str| menu.realms.iter().find(|r| r.id == id).map(|r| (rb::column_pages(r).len(), rb::pages(r).len()));
+    assert_eq!(["life", "system", "play", "society"].map(count), [Some((5, 6)), Some((4, 5)), Some((2, 3)), Some((5, 6))], "16 icons, and a page behind each corner");
     let got: Vec<(String, Vec<String>)> = folded(&menu).into_iter().map(|b| (b.id, b.parts.into_iter().map(|p| p.id).collect())).collect();
     let mut want: Vec<(&str, Vec<&str>)> = vec![
-        ("library", vec!["library", "how_to"]),
         ("apps", vec!["apps", "calculator", "music", "websites"]),
-        ("tasks", vec!["tasks", "calendar", "notes"]),
+        ("library", vec!["library", "how_to"]),
+        ("own_life", vec!["own_life", "maps"]),
         ("profile", vec!["profile", "wallet"]),
+        ("stuff", vec!["stuff", "files", "market"]),
+        ("tasks", vec!["tasks", "calendar", "notes"]),
         ("dev", vec!["dev", "ai", "claude", "journal", "performance", "planet_tuner", "testing"]),
         ("relay_control", vec!["relay_control", "server_settings"]),
-        ("humanity", vec!["humanity", "mission"]),
-        ("roadmap", vec!["roadmap", "devlog"]),
-        ("rules", vec!["rules", "laws"]),
+        ("settings", vec!["settings", "theme"]),
+        ("your_home", vec!["your_home", "colony"]),
+        ("humanity", vec!["humanity", "mission", "roadmap", "devlog"]),
+        ("people", vec!["people", "orgs"]),
+        ("rules", vec!["rules", "governance", "laws"]),
         ("watch", vec!["watch", "studio"]),
     ];
     let mut got: Vec<(&str, Vec<&str>)> = got.iter().map(|(b, p)| (b.as_str(), p.iter().map(String::as_str).collect())).collect();
@@ -162,10 +167,10 @@ fn the_tabs_go_between_the_pages_folded_together() {
         }
     }
     let (ctx, mut theme, _p) = app(false);
-    let maps = menu.realm_button(GuiPage::Maps, "").expect("Maps is in a realm").1.clone();
-    let mut state = on(TopBar::Corners, &maps);
+    let donate = menu.realm_button(GuiPage::Donate, "").expect("Donate is in a realm").1.clone();
+    let mut state = on(TopBar::Corners, &donate);
     frames(&ctx, &mut theme, &mut state, TV, Vec::new());
-    assert!(ctx.read_response(part_id("maps")).is_none(), "a page that stands alone has no tabs");
+    assert!(ctx.read_response(part_id("donate")).is_none(), "a page that stands alone has no tabs");
 }
 
 /// THE TABS LEAN LIKE THE CLOCK WITH A LINE ON EVERY SLANT (13.28, the operator: "to the right of the

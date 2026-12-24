@@ -162,7 +162,7 @@ const BAR_KEYS = [
   'help.no_guide', 'help.no_shortcuts', 'help.open', 'help.button_hint', 'help.page_title',
   'nav.button_style_both', 'nav.button_style_icon', 'nav.button_style_text',
   // More, at the end of a corner's buttons (13.22, 2026-12-21).
-  'nav.more', 'realm.more_hint', 'realm.parts_label',
+  'nav.more', 'realm.more_hint', 'realm.more_help_hint', 'realm.parts_label',
   'wip.badge', 'wip.label', 'wip.badge_hint', 'wip.badge_heading', 'wip.line', 'wip.more', 'wip.more_hint', 'wip.version',
   // The strip's mute and its menu (BUG-586: the strip's word() gave these as keys before i18n.js).
   'wip.mute', 'wip.mute_hint', 'wip.muted', 'wip.muted_hint', 'wip.muted_session', 'wip.muted_until',
@@ -269,18 +269,17 @@ const REALM_COLOURS = ['realm_life', 'realm_system', 'realm_play', 'realm_societ
 /**
  * The four corners (docs/design/navigation-redesign.md 13.8, rung 8: the website's mirror, 2026-12-17),
  * from the file's `realms`: each realm's words, icon, corner, colour (the CSS custom property
- * gen-theme-css.js writes for its token) and its groups, each group's pages that the website has
+ * gen-theme-css.js writes for its token) and its buttons, for the pages the website has
  * (`entry`'s shape, as NAV_TREE's): a page with a website address as it is; a page the desktop has
  * and the website does not (desktop-only, or not on the website yet) dimmed, opening /download with
  * "In the desktop app" (`desktop: true`), as the Cheats category is; a page neither app has built
- * left out, as the desktop leaves it out (navigation.rs `desktop_realms`), and a group left with
- * none too. So a corner's pages are the desktop's, in the same number (2026-12-20: Play's section
+ * left out, as the desktop leaves it out (navigation.rs `desktop_realms`). So a corner's pages are the desktop's, in the same number (2026-12-20: Play's section
  * holds its pages as buttons on both apps, and the website showed "Worlds", which the desktop has
  * not built, in place of the desktop's "Your home").
- * An item written `{ id, label, hint }` (the own-life category named for its page, 13.8) takes
- * those words, and its `icon` where it gives one. One with `parts` (13.23, navigation.rs
+ * An item written `{ id, label, hint }` takes those words, and its `icon` where it gives one; its
+ * own page's tab the words of `tab` (the own-life category, named there for its page, 13.8). One with `parts` (13.23, navigation.rs
  * `NamedItem`) holds other entries folded into its button: `parts` in the shell is every one of
- * them, the item's own first by its own name, and the button opens the first the website has. The desktop's own rules (every page in one group, the corners and tokens known) are
+ * them, the item's own first by its own name, and the button opens the first the website has. The desktop's own rules (every page in one realm, the corners and tokens known) are
  * src/gui/navigation.rs's; this refuses only what the website cannot draw.
  */
 function webRealms(nav, en, entry, need) {
@@ -296,42 +295,43 @@ function webRealms(nav, en, entry, need) {
     if (seen.has(r.corner)) throw new Error(who + ': another realm stands in the corner `' + r.corner + '` already');
     seen.add(r.corner);
     if (!REALM_COLOURS.includes(r.colour)) throw new Error(who + ': the colour `' + r.colour + '` is none of ' + REALM_COLOURS.join(', '));
-    const groups = (r.groups || []).map((g) => {
-      const items = [];
-      for (const it of g.items || []) {
-        const id = typeof it === 'string' ? it : it.id;
-        const p = byId.get(id);
-        if (!p) throw new Error(who + ': its group `' + g.id + '` names `' + id + '`, which is no entry');
-        // The realm's own words for it, where it gives some (the own-life category: "Home plans"),
-        // and never the top row's web_label then.
-        const own = typeof it === 'string' ? null : it;
-        const held = [];
-        for (const pid of [id].concat((own && own.parts) || [])) {
-          const q = byId.get(pid);
-          if (!q) throw new Error(who + ': its group `' + g.id + '` folds in `' + pid + '`, which is no entry');
-          if (q.web) held.push(entry(q));
-          else if (q.page) { const d = entry(Object.assign({}, q, { web: DOWNLOAD })); d.desktop = true; held.push(d); }
-        }
-        if (!held.length) continue;
-        const e = Object.assign({}, held.find((h) => !h.desktop) || held[0], { id });
-        if (own) {
-          const label = own.label || p.label;
-          const hint = own.hint || p.hint;
-          Object.assign(e, { label: need(label, who), key: label, hint: hint ? need(hint, who) : '', hintKey: hint || '', icon: own.icon || p.icon || '' });
-        }
-        if (held.length > 1) e.parts = held;
-        items.push(e);
+    const items = [];
+    for (const it of r.items || []) {
+      const id = typeof it === 'string' ? it : it.id;
+      const p = byId.get(id);
+      if (!p) throw new Error(who + ' names `' + id + '`, which is no entry');
+      // The realm's own words for it, where it gives some ("Planner"), and never the top row's
+      // web_label then.
+      const own = typeof it === 'string' ? null : it;
+      const held = [];
+      for (const pid of [id].concat((own && own.parts) || [])) {
+        const q = byId.get(pid);
+        if (!q) throw new Error(who + ' folds in `' + pid + '`, which is no entry');
+        let h = null;
+        if (q.web) h = entry(q);
+        else if (q.page) { h = entry(Object.assign({}, q, { web: DOWNLOAD })); h.desktop = true; }
+        if (!h) continue;
+        if (own && own.tab && pid === id) Object.assign(h, { label: need(own.tab.label, who), key: own.tab.label, hint: need(own.tab.hint, who), hintKey: own.tab.hint, icon: own.tab.icon });
+        held.push(h);
       }
-      return { id: g.id, label: need(g.label, who), key: g.label, items };
-    }).filter((g) => g.items.length);
+      if (!held.length) continue;
+      const e = Object.assign({}, held.find((h) => !h.desktop) || held[0], { id });
+      if (own) {
+        const label = own.label || p.label;
+        const hint = own.hint || p.hint;
+        Object.assign(e, { label: need(label, who), key: label, hint: hint ? need(hint, who) : '', hintKey: hint || '', icon: own.icon || p.icon || '' });
+      }
+      if (held.length > 1) e.parts = held;
+      items.push(e);
+    }
     // 13.22: the realm's own page, which its corner opens: one of its own items, the website's
     // entry for it (its address, or /download for a page only the desktop has).
-    const own = r.page ? (r.groups || []).some((g) => (g.items || []).some((it) => (typeof it === 'string' ? it : it.id) === r.page)) : false;
+    const own = r.page ? (r.items || []).some((it) => (typeof it === 'string' ? it : it.id) === r.page) : false;
     if (r.page && !own) throw new Error(who + ': its page `' + r.page + '` is none of its own items');
     return {
       id: r.id, label: need(r.label, who), key: r.label, hint: need(r.hint, who), hintKey: r.hint,
       cornerHint: r.corner_hint ? need(r.corner_hint, who) : '', cornerHintKey: r.corner_hint || '', page: r.page || '', chat: r.chat_corner === true,
-      icon: r.icon || '', corner: r.corner, colour: '--' + r.colour.replace(/_/g, '-'), groups,
+      icon: r.icon || '', corner: r.corner, colour: '--' + r.colour.replace(/_/g, '-'), items,
     };
   });
   // 13.25: how tall each icon stands in a corner's column where the window has the room.
@@ -392,7 +392,7 @@ function block(row, web) {
     keys.forEach((k, i) => lines.push('    ' + q(k) + ': ' + q(web.words[k]) + (i < keys.length - 1 ? ',' : '') + EX));
     lines.push('  };');
     const realms = web.realms || { style: 'level', list: [], iconHeight: 44, namesAfter: 200 };
-    lines.push('  // The four corners (docs/design/navigation-redesign.md 13.8, rung 8): each realm, its corner, colour and groups.');
+    lines.push('  // The four corners (docs/design/navigation-redesign.md 13.8, rung 8): each realm, its corner, colour and buttons.');
     lines.push('  var NAV_REALM_STYLE = ' + q(realms.style) + ';');
     lines.push('  var NAV_REALM_ICON_HEIGHT = ' + Number(realms.iconHeight) + '; // how tall a page\'s icon stands in its corner\'s column, where there is room (13.25)');
     lines.push('  var NAV_NAMES_AFTER_MS = ' + Number(realms.namesAfter) + '; // how long Tab is held before every name in the corners shows (13.31)');
@@ -400,17 +400,13 @@ function block(row, web) {
     realms.list.forEach((r, ri) => {
       lines.push('    { id: ' + q(r.id) + ', label: ' + q(r.label) + ', key: ' + q(r.key) + ', hint: ' + q(r.hint) + ', hintKey: ' + q(r.hintKey) +
         ', cornerHint: ' + q(r.cornerHint) + ', cornerHintKey: ' + q(r.cornerHintKey) + ', page: ' + q(r.page) + (r.chat ? ', chat: true' : '') +
-        ', icon: ' + q(r.icon) + ', corner: ' + q(r.corner) + ', colour: ' + q(r.colour) + ', groups: [' + EX);
-      r.groups.forEach((g, gi) => {
-        lines.push('      { id: ' + q(g.id) + ', label: ' + q(g.label) + ', key: ' + q(g.key) + ', items: [' + EX);
-        g.items.forEach((i, ii) => {
-          const end = ' }' + (ii < g.items.length - 1 ? ',' : '') + EX;
-          if (!i.parts) { lines.push('        ' + one(i) + end); return; }
-          lines.push('        ' + one(i) + ', parts: [' + EX);
-          i.parts.forEach((x, xi) => lines.push('          ' + one(x) + ' }' + (xi < i.parts.length - 1 ? ',' : '') + EX));
-          lines.push('        ]' + end);
-        });
-        lines.push('      ] }' + (gi < r.groups.length - 1 ? ',' : ''));
+        ', icon: ' + q(r.icon) + ', corner: ' + q(r.corner) + ', colour: ' + q(r.colour) + ', items: [' + EX);
+      r.items.forEach((i, ii) => {
+        const end = ' }' + (ii < r.items.length - 1 ? ',' : '') + EX;
+        if (!i.parts) { lines.push('      ' + one(i) + end); return; }
+        lines.push('      ' + one(i) + ', parts: [' + EX);
+        i.parts.forEach((x, xi) => lines.push('        ' + one(x) + ' }' + (xi < i.parts.length - 1 ? ',' : '') + EX));
+        lines.push('      ]' + end);
       });
       lines.push('    ] }' + (ri < realms.list.length - 1 ? ',' : ''));
     });

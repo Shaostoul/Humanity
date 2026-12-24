@@ -133,7 +133,8 @@ fn an_icons_hint_goes_on_from_it_on_one_line() {
         let mut over = |events: Vec<egui::Event>| -> (Vec<Rect>, Vec<Rect>) {
             let mut all = painted(&pass(&ctx, events, &mut draw));
             all.retain(|(_, w)| w.text() == name || w.text() == hint);
-            let of = |s: &str| all.iter().filter(|(_, w)| w.text() == s).map(|(at, w)| Rect::from_min_size(*at, w.size())).collect();
+            // Where it is drawn: words ending level at the right are placed by their right end.
+            let of = |s: &str| all.iter().filter(|(_, w)| w.text() == s).map(|(at, w)| w.rect.translate(at.to_vec2())).collect();
             (of(name), of(hint))
         };
         let (to, away) = (|| vec![egui::Event::PointerMoved(icon.center())], || vec![egui::Event::PointerMoved(Pos2::new(20.0, 20.0))]);

@@ -23,8 +23,8 @@ mock-up that drew this design's pictures (section 15) was deleted with rung 2. T
 are his are in section 16, each with a recommendation; his answers are 16.1. How the frame and
 page model works as built: [gui-architecture.md](gui-architecture.md).
 
-**The four corners (checked against the code 2026-12-21, after
-[navigation-redesign.md](navigation-redesign.md) 13.23).** Since 2026-12-14 a computer has a third
+**The four corners (checked against the code 2026-12-24, after
+[navigation-redesign.md](navigation-redesign.md) 13.33).** Since 2026-12-14 a computer has a third
 choice of top bar beside this document's two rows and the one-row Menu bar: **Four corners**
 (`src/gui/pages/menu/prefs.rs` `TopBar::Corners`; a phone that has it saved shows its Menu bar).
 The two rows are still a computer's default when nothing is chosen (`top_bar`: `None` on a computer
@@ -32,20 +32,21 @@ is `Rows`). The choice is made in the Menu page's How buttons show (with the cor
 System's table of contents, which System's last icon, More, opens) and in
 Theme > Menu and corners, and saved as `nav_top_bar` in config.json. In the corners, `data/gui/navigation.json`'s `realms` place
 every category and item of section 3 in one of four realms: Life top left, System top right, Play
-bottom left, Society bottom right. Each realm has groups (navigation-redesign.md 13.7), and
-`src/gui/navigation.rs` refuses a file where an entry is in no group or in two. A corner opens its
-realm's own page (Life's Profile, System's Settings, Play's Avatar, Society's Humanity: the file's
-`page` for each), and every page of the realm is an icon in a column from it, down the window's side from
+bottom left, Society bottom right, and
+`src/gui/navigation.rs` refuses a file where an entry is in no realm or in two. A corner opens its
+realm's own page (Life's Profile, System's Settings, Play's Avatar: the file's
+`page` for each), or the chat box where the realm says `chat_corner` (Society's: it reads Chat, 13.32), and
+the realm's other pages are icons in a column from it, sixteen in all (13.33), down the window's side from
 a top corner and up it from a bottom one, in the file's order (`icon_height`; 13.25), by its icon alone
 unless "How buttons show" says otherwise. Pages that
 belong together share one button (an item's `parts`), with slanted tabs in the top bar, right of Back and
 Forward, to go between them, or a strip under the bar where they do not fit and on a phone
-(`menu/parts_strip.rs`; 13.23, 13.28). Beside the corners sit eight bands: on Life's
+(`menu/parts_strip.rs`; 13.23, 13.28). Beside the corners sit seven bands: on Life's
 slanted end the clock, which opens the Calendar on today (`menu/clock.rs`), then Back and Forward
 (`menu/bar.rs`), each and then each tab a step darker (13.29); on System's the WIP badge
 (`menu/wip_badge.rs`), then the language button (`menu/language_button.rs`) and the bell, which opens the
-chat at the Notices (`menu/bell.rs`); a door on Play's that goes straight into the world (`menu/door.rs`, through
-`pages/avatar.rs` `enter_world`); and the chat button on Society's, which opens the chat box (13.17).
+chat at the Notices (`menu/bell.rs`); and a door on Play's that goes straight into the world (`menu/door.rs`, through
+`pages/avatar.rs` `enter_world`).
 Tab goes from each corner along its column, the top two first, and on a narrow window the clock gives way.
 The website mirrors the corners from the same file (`web/shared/shell.js`, rung 8, 13.15), its door
 opening the download page. The corners' own design,

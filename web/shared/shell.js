@@ -1554,7 +1554,7 @@
   var NAV_SOURCE = 'data/gui/navigation.json'; // the file this is written from (tests/page_parity_lint.rs looks for this line)
   var NAV_ROW = [
     { cls: "nav-group-sim", tabs: [
-      { id: "play", href: "/avatar", icon: "games", label: "Play", key: "nav.play", active: "play" }, // i18n-exempt: en.json's words for its key
+      { id: "play", href: "/avatar", icon: "helmet", label: "Play", key: "nav.play", active: "play" }, // i18n-exempt: en.json's words for its key
       { id: "apps", href: "/apps", icon: "apps", label: "Apps", key: "nav.apps", active: "apps" } // i18n-exempt: en.json's words for its key
     ] },
     { cls: "nav-group-red", tabs: [
@@ -1589,56 +1589,56 @@
   ];
   // The breadcrumb and the Menu page (docs/design/navigation-redesign.md section 11): every page with a website address.
   var NAV_TREE = [
-    { id: "own_life", href: "/home", icon: "home", label: "Life", key: "nav.own_life", hint: "Your own life: your home, your profile, your tasks and your maps.", hintKey: "nav.home_hint", colour: "--nav-cat-own-life", items: [ // i18n-exempt: en.json's words for its key
-      { id: "profile", href: "/profile", icon: "profile", label: "Profile", key: "nav.profile", hint: "You: your body and measurements, your identity, your interests and skills, and what others can see.", hintKey: "nav.profile_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "tasks", href: "/tasks", icon: "tasklist", label: "Tasks", key: "nav.tasks", hint: "Your own tasks on a board: to do, in progress, done.", hintKey: "nav.tasks_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "maps", href: "/maps", icon: "map", label: "Maps", key: "nav.maps", hint: "Every map in one place, from the solar system down to the ground.", hintKey: "nav.maps_hint" } // i18n-exempt: en.json's words for its key
+    { id: "own_life", href: "/home", icon: "home", label: "Life", key: "nav.own_life", hint: "Your home, profile, tasks and maps.", hintKey: "nav.home_hint", colour: "--nav-cat-own-life", items: [ // i18n-exempt: en.json's words for its key
+      { id: "profile", href: "/profile", icon: "profile", label: "Profile", key: "nav.profile", hint: "Who you are, and what others see.", hintKey: "nav.profile_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "tasks", href: "/tasks", icon: "tasklist", label: "Tasks", key: "nav.tasks", hint: "To do, in progress and done.", hintKey: "nav.tasks_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "maps", href: "/maps", icon: "map", label: "Maps", key: "nav.maps", hint: "From the solar system to the ground.", hintKey: "nav.maps_hint" } // i18n-exempt: en.json's words for its key
     ] },
-    { id: "stuff", href: "/stuff", icon: "box", label: "Stuff", key: "nav.stuff", hint: "Your stuff: what you own and where each thing is kept, your files, your money and the market.", hintKey: "nav.stuff_hint", colour: "--nav-cat-stuff", items: [ // i18n-exempt: en.json's words for its key
-      { id: "files", href: "/files", icon: "image", label: "Files", key: "nav.files", hint: "What people share on this server, the app's own folder, and your folders.", hintKey: "nav.files_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "wallet", href: "/wallet", icon: "coin", label: "Wallet", key: "nav.wallet", hint: "Your wallet: its balance, its address and sending.", hintKey: "nav.wallet_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "market", href: "/market", icon: "market", label: "Market", key: "nav.market", hint: "Buy, sell or give away real things: look through what people have listed, and message the seller.", hintKey: "nav.market_hint" } // i18n-exempt: en.json's words for its key
+    { id: "stuff", href: "/stuff", icon: "box", label: "Stuff", key: "nav.stuff", hint: "What you own, and where it is.", hintKey: "nav.stuff_hint", colour: "--nav-cat-stuff", items: [ // i18n-exempt: en.json's words for its key
+      { id: "files", href: "/files", icon: "image", label: "Files", key: "nav.files", hint: "Shared files, and your own folders.", hintKey: "nav.files_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "wallet", href: "/wallet", icon: "coin", label: "Wallet", key: "nav.wallet", hint: "Your balance, your address and sending.", hintKey: "nav.wallet_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "market", href: "/market", icon: "market", label: "Market", key: "nav.market", hint: "Buy, sell or give away real things.", hintKey: "nav.market_hint" } // i18n-exempt: en.json's words for its key
     ] },
-    { id: "chat", href: "/chat", icon: "chat", label: "Chat", key: "nav.chat", hint: "Messages with people, groups and servers, and what people share and stream.", hintKey: "nav.chat_hint", colour: "--nav-cat-chat", items: [ // i18n-exempt: en.json's words for its key
-      { id: "watch", href: "/watch", icon: "video", label: "Watch", key: "nav.watch", hint: "Live streams on a server, to watch here.", hintKey: "nav.watch_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "orgs", href: "/orgs", icon: "building", label: "Organisations", key: "nav.orgs", hint: "Groups you run or belong to: members, roles, invitations and a record of every change.", hintKey: "nav.orgs_hint" } // i18n-exempt: en.json's words for its key
+    { id: "chat", href: "/chat", icon: "chat", label: "Chat", key: "nav.chat", hint: "Messages with people, groups and servers.", hintKey: "nav.chat_hint", colour: "--nav-cat-chat", items: [ // i18n-exempt: en.json's words for its key
+      { id: "watch", href: "/watch", icon: "video", label: "Watch", key: "nav.watch", hint: "Live streams on this server.", hintKey: "nav.watch_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "orgs", href: "/orgs", icon: "building", label: "Organisations", key: "nav.orgs", hint: "Groups you run or belong to.", hintKey: "nav.orgs_hint" } // i18n-exempt: en.json's words for its key
     ] },
-    { id: "humanity", href: "/humanity", icon: "humanity", label: "Humanity", key: "nav.humanity", hint: "The overview: you, your character and the people here, and what HumanityOS is.", hintKey: "nav.humanity_hint", colour: "--nav-cat-humanity", items: [ // i18n-exempt: en.json's words for its key
-      { id: "mission", href: "/mission", icon: "star", label: "Mission", key: "nav.mission", hint: "Why HumanityOS exists, how it protects you, and how the work is going.", hintKey: "nav.mission_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "people", href: "/people", icon: "users", label: "People", key: "nav.people", hint: "The people on this server, who looks after it, and the people who build HumanityOS.", hintKey: "nav.people_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "governance", href: "/governance", icon: "check", label: "Governance", key: "nav.governance", hint: "Shows Governance: the proposals people put forward, and where you vote on them.", hintKey: "humanity.nav_governance_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "laws", href: "/laws", icon: "shield", label: "Laws", key: "nav.laws", hint: "Shows the rules that apply where you live, from HumanityOS down to your town.", hintKey: "humanity.nav_laws_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "rules", href: "/rules", icon: "info", label: "Rules", key: "nav.rules", hint: "This server's rules, who moderates it, and how to report a problem or appeal a decision.", hintKey: "nav.rules_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "donate", href: "/donate", icon: "heart", label: "Donate", key: "nav.donate", hint: "Shows the ways to support HumanityOS: with money, or with something you made.", hintKey: "humanity.nav_donate_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "roadmap", href: "/roadmap", icon: "rocket", label: "Roadmap", key: "nav.roadmap", hint: "What is being built next, and what changed lately.", hintKey: "nav.roadmap_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "devlog", href: "/devlog", icon: "refresh", label: "Devlog", key: "nav.devlog", hint: "Every update to HumanityOS, newest first, with what changed in each.", hintKey: "nav.devlog_hint" } // i18n-exempt: en.json's words for its key
+    { id: "humanity", href: "/humanity", icon: "humanity", label: "Humanity", key: "nav.humanity", hint: "What HumanityOS is, and its pages.", hintKey: "nav.humanity_hint", colour: "--nav-cat-humanity", items: [ // i18n-exempt: en.json's words for its key
+      { id: "mission", href: "/mission", icon: "star", label: "Mission", key: "nav.mission", hint: "Why it exists, and how it protects you.", hintKey: "nav.mission_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "people", href: "/people", icon: "users", label: "People", key: "nav.people", hint: "Who is here, and who helps.", hintKey: "nav.people_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "governance", href: "/governance", icon: "check", label: "Governance", key: "nav.governance", hint: "Proposals, and where you vote on them.", hintKey: "humanity.nav_governance_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "laws", href: "/laws", icon: "shield", label: "Laws", key: "nav.laws", hint: "The rules and laws where you live.", hintKey: "humanity.nav_laws_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "rules", href: "/rules", icon: "info", label: "Rules", key: "nav.rules", hint: "This server's rules, reports and appeals.", hintKey: "nav.rules_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "donate", href: "/donate", icon: "heart", label: "Donate", key: "nav.donate", hint: "Ways to support HumanityOS.", hintKey: "humanity.nav_donate_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "roadmap", href: "/roadmap", icon: "rocket", label: "Roadmap", key: "nav.roadmap", hint: "What is being built next.", hintKey: "nav.roadmap_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "devlog", href: "/devlog", icon: "refresh", label: "Devlog", key: "nav.devlog", hint: "Every update, newest first.", hintKey: "nav.devlog_hint" } // i18n-exempt: en.json's words for its key
     ] },
-    { id: "apps", href: "/apps", icon: "apps", label: "Apps", key: "nav.apps", hint: "Every program in one place: HumanityOS's own tools, the games on this computer and other free programs.", hintKey: "nav.apps_hint", colour: "--nav-cat-apps", items: [ // i18n-exempt: en.json's words for its key
-      { id: "notes", href: "/notes", icon: "edit", label: "Notes", key: "nav.notes", hint: "Notes, written and kept here.", hintKey: "nav.notes_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "calendar", href: "/calendar", icon: "calendar", label: "Calendar", key: "nav.calendar", hint: "A month at a glance, with your events.", hintKey: "nav.calendar_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "calculator", href: "/calculator", icon: "grid", label: "Calculator", key: "nav.calculator", hint: "A calculator, with scientific functions and a history.", hintKey: "nav.calculator_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "music", href: "/music", icon: "music", label: "Music", key: "nav.music", hint: "Explore the game's music: endless pieces in each genre, tune them, keep the ones you love and save them as audio files.", hintKey: "nav.music_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "websites", href: "/websites", icon: "website", label: "Websites", key: "nav.websites", hint: "Websites, read here or opened in your browser.", hintKey: "nav.websites_hint" } // i18n-exempt: en.json's words for its key
+    { id: "apps", href: "/apps", icon: "apps", label: "Apps", key: "nav.apps", hint: "Tools, games and other free programs.", hintKey: "nav.apps_hint", colour: "--nav-cat-apps", items: [ // i18n-exempt: en.json's words for its key
+      { id: "notes", href: "/notes", icon: "edit", label: "Notes", key: "nav.notes", hint: "Your own notes, kept here.", hintKey: "nav.notes_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "calendar", href: "/calendar", icon: "calendar", label: "Calendar", key: "nav.calendar", hint: "Your month, with its events.", hintKey: "nav.calendar_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "calculator", href: "/calculator", icon: "grid", label: "Calculator", key: "nav.calculator", hint: "With scientific functions and a history.", hintKey: "nav.calculator_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "music", href: "/music", icon: "music", label: "Music", key: "nav.music", hint: "Endless music to tune and save.", hintKey: "nav.music_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "websites", href: "/websites", icon: "website", label: "Websites", key: "nav.websites", hint: "Read here, or opened in your browser.", hintKey: "nav.websites_hint" } // i18n-exempt: en.json's words for its key
     ] },
-    { id: "library", href: "/library", icon: "journal", label: "Library", key: "nav.library", hint: "Everything to read, and the step-by-step how-tos: the Humanity Accord, guides and the dictionary.", hintKey: "nav.library_hint", colour: "--nav-cat-library", items: [ // i18n-exempt: en.json's words for its key
-      { id: "how_to", href: "/how-to", icon: "steps", label: "How-to", key: "nav.how_to", hint: "Step-by-step how-tos to follow and tick off, for real life and for this app.", hintKey: "nav.how_to_hint" } // i18n-exempt: en.json's words for its key
+    { id: "library", href: "/library", icon: "journal", label: "Library", key: "nav.library", hint: "Guides, the dictionary and the Humanity Accord.", hintKey: "nav.library_hint", colour: "--nav-cat-library", items: [ // i18n-exempt: en.json's words for its key
+      { id: "how_to", href: "/how-to", icon: "steps", label: "How-to", key: "nav.how_to", hint: "Step-by-step how-tos to tick off.", hintKey: "nav.how_to_hint" } // i18n-exempt: en.json's words for its key
     ] },
-    { id: "play", href: "/avatar", icon: "games", label: "Play", key: "nav.play", hint: "Play: the game. Opens Avatar, your character, with the world you go into and its Enter the world button. It never starts the game by itself.", hintKey: "nav.play_hint", colour: "--nav-cat-play", items: [ // i18n-exempt: en.json's words for its key
-      { id: "your_home", href: "/your-home", icon: "home", label: "Your home", key: "nav.your_home", hint: "Your home in the game, all on one page: crops, animals, water, power, air, machines and your things.", hintKey: "nav.your_home_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "colony", href: "/colony", icon: "mappin", label: "Colony", key: "nav.colony", hint: "The colonies: the mothership, where your home stands, and Earth, with what things really cost there.", hintKey: "nav.colony_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "game_market", href: "/game-market", icon: "market", label: "Market", key: "nav.game_market", hint: "Trade game items with other players, and find or post sell orders for game items.", hintKey: "nav.game_market_hint" } // i18n-exempt: en.json's words for its key
+    { id: "play", href: "/avatar", icon: "helmet", label: "Play", key: "nav.play", hint: "Your avatar, and the way into the world.", hintKey: "nav.play_hint", colour: "--nav-cat-play", items: [ // i18n-exempt: en.json's words for its key
+      { id: "your_home", href: "/your-home", icon: "home", label: "Your home", key: "nav.your_home", hint: "Crops, animals, machines and your things.", hintKey: "nav.your_home_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "colony", href: "/colony", icon: "mappin", label: "Colony", key: "nav.colony", hint: "The mothership and Earth, with real prices.", hintKey: "nav.colony_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "game_market", href: "/game-market", icon: "market", label: "Market", key: "nav.game_market", hint: "Trade game items with other players.", hintKey: "nav.game_market_hint" } // i18n-exempt: en.json's words for its key
     ] },
-    { id: "dev", href: "/dev", icon: "wrench", label: "Dev", key: "nav.dev", hint: "The developer's tools: bugs, testing, performance, and what Claude is doing.", hintKey: "nav.dev_hint", colour: "--nav-cat-dev", items: [ // i18n-exempt: en.json's words for its key
-      { id: "bugs", href: "/bugs", icon: "bug", label: "Bugs", key: "nav.bugs", hint: "Report a problem, and see the problems already reported.", hintKey: "nav.bugs_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "claude", href: "/dev#claude", icon: "robot", label: "Claude", key: "nav.claude", hint: "What the AI agents building HumanityOS are doing, read from this computer's files.", hintKey: "nav.claude_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "ops", href: "/ops", icon: "ops", label: "Ops", key: "nav.ops", hint: "How the servers are running, and the operator's tools for them.", hintKey: "nav.ops_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "widgets", href: "/widgets", icon: "cube", label: "Widget Playground", key: "nav.widgets", hint: "Every widget the website uses, on one page, to try and compare.", hintKey: "nav.widgets_hint" } // i18n-exempt: en.json's words for its key
+    { id: "dev", href: "/dev", icon: "wrench", label: "Dev", key: "nav.dev", hint: "The developer's tools, in one place.", hintKey: "nav.dev_hint", colour: "--nav-cat-dev", items: [ // i18n-exempt: en.json's words for its key
+      { id: "bugs", href: "/bugs", icon: "bug", label: "Bugs", key: "nav.bugs", hint: "Report a problem, or see known ones.", hintKey: "nav.bugs_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "claude", href: "/dev#claude", icon: "robot", label: "Claude", key: "nav.claude", hint: "What the AI agents are doing.", hintKey: "nav.claude_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "ops", href: "/ops", icon: "ops", label: "Ops", key: "nav.ops", hint: "How the servers are running.", hintKey: "nav.ops_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "widgets", href: "/widgets", icon: "cube", label: "Widget Playground", key: "nav.widgets", hint: "Every widget, to try and compare.", hintKey: "nav.widgets_hint" } // i18n-exempt: en.json's words for its key
     ] },
-    { id: "cheats", href: "/download", icon: "unlock", label: "Cheats", key: "nav.cheats", hint: "Every cheat in one place: creatures, travel, flight and stock. They work in the Dev play mode with cheats switched on.", hintKey: "nav.cheats_hint", desktop: true, colour: "--nav-cat-cheats", items: [ // i18n-exempt: en.json's words for its key
+    { id: "cheats", href: "/download", icon: "unlock", label: "Cheats", key: "nav.cheats", hint: "Creatures, travel, flight and stock.", hintKey: "nav.cheats_hint", desktop: true, colour: "--nav-cat-cheats", items: [ // i18n-exempt: en.json's words for its key
     ] },
-    { id: "settings", href: "/settings", icon: "settings", label: "Settings", key: "nav.settings", hint: "Everything you can change about this app, and the settings of a server you are on.", hintKey: "nav.settings_hint", colour: "--nav-cat-settings", items: [ // i18n-exempt: en.json's words for its key
-      { id: "server_settings", href: "/server-settings", icon: "lock", label: "Server settings", key: "nav.server_settings", hint: "The settings of a server you are on: a member's, a moderator's and an admin's.", hintKey: "nav.server_settings_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "theme", href: "/theme", icon: "palette", label: "Theme", key: "nav.theme", hint: "How the whole app looks: its colors, icons, sizes, the four corners and what moves.", hintKey: "nav.theme_hint" } // i18n-exempt: en.json's words for its key
+    { id: "settings", href: "/settings", icon: "settings", label: "Settings", key: "nav.settings", hint: "Everything you can change.", hintKey: "nav.settings_hint", colour: "--nav-cat-settings", items: [ // i18n-exempt: en.json's words for its key
+      { id: "server_settings", href: "/server-settings", icon: "lock", label: "Server settings", key: "nav.server_settings", hint: "The settings of a server you are on.", hintKey: "nav.server_settings_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "theme", href: "/theme", icon: "palette", label: "Theme", key: "nav.theme", hint: "Colors, icons, sizes and motion.", hintKey: "nav.theme_hint" } // i18n-exempt: en.json's words for its key
     ] }
   ];
   var NAV_OUTSIDE = [
@@ -1657,11 +1657,11 @@
   ];
   var NAV_WORDS = {
     "nav.back": "Back", // i18n-exempt: en.json's words for its key
-    "nav.back_hint": "Goes back to where you were before this. The mouse's back button and Alt+Left do the same.", // i18n-exempt: en.json's words for its key
+    "nav.back_hint": "Where you were before. Alt+Left does it too.", // i18n-exempt: en.json's words for its key
     "nav.back_none_hint": "Nothing to go back to yet.", // i18n-exempt: en.json's words for its key
     "nav.forward": "Forward", // i18n-exempt: en.json's words for its key
-    "nav.forward_hint": "Goes forward again, to where you went back from. The mouse's forward button and Alt+Right do the same.", // i18n-exempt: en.json's words for its key
-    "nav.forward_none_hint": "Nothing to go forward to: you have not gone back.", // i18n-exempt: en.json's words for its key
+    "nav.forward_hint": "Where you went back from. Alt+Right does it too.", // i18n-exempt: en.json's words for its key
+    "nav.forward_none_hint": "Nothing to go forward to.", // i18n-exempt: en.json's words for its key
     "nav.menu": "Menu", // i18n-exempt: en.json's words for its key
     "nav.menu_name": "Menu, opens the list of every page", // i18n-exempt: en.json's words for its key
     "nav.menu_hint": "Opens the list of every page, with help for this page and how the buttons show.", // i18n-exempt: en.json's words for its key
@@ -1676,19 +1676,19 @@
     "nav.breadcrumb_more_hint": "Part of the path is hidden to fit the screen. Opens the Menu, which shows all of it.", // i18n-exempt: en.json's words for its key
     "nav.breadcrumb_current": "{{page}}, current page ({{path}})", // i18n-exempt: en.json's words for its key
     "nav.in_desktop_app": "In the desktop app", // i18n-exempt: en.json's words for its key
-    "nav.in_desktop_app_hint": "This page is in the HumanityOS desktop app, where the game runs. Opens the Download page.", // i18n-exempt: en.json's words for its key
+    "nav.in_desktop_app_hint": "In the desktop app. Opens Download.", // i18n-exempt: en.json's words for its key
     "nav.language": "Language", // i18n-exempt: en.json's words for its key
-    "nav.language_hint": "Changes the language of the words here. Every language is listed by its own name.", // i18n-exempt: en.json's words for its key
+    "nav.language_hint": "Every language, by its own name.", // i18n-exempt: en.json's words for its key
     "realm.clock_format": "{{year}}:{{month}}:{{day}}:{{hour}}:{{minute}}:{{second}}", // i18n-exempt: en.json's words for its key
     "realm.clock_utc": "{{time}} UTC", // i18n-exempt: en.json's words for its key
     "realm.clock_label": "The date and time, {{time}}", // i18n-exempt: en.json's words for its key
     "realm.clock_name": "Clock", // i18n-exempt: en.json's words for its key
-    "realm.clock_hint": "The date and time: year, month, day, hour, minute and second, on a 24-hour clock, in the time zone chosen under Settings > Basics > Time zone (UTC after the time when that is the zone). Press it to open the Calendar on that day.", // i18n-exempt: en.json's words for its key
+    "realm.clock_hint": "The date and time. Opens the Calendar.", // i18n-exempt: en.json's words for its key
     "realm.door_label": "Go into the world", // i18n-exempt: en.json's words for its key
-    "realm.door_hint_web": "The world you walk into is in the desktop app, not the website. Opens the page where you can download it.", // i18n-exempt: en.json's words for its key
+    "realm.door_hint_web": "The game is in the desktop app. Opens Download.", // i18n-exempt: en.json's words for its key
     "realm.bottom_bar_name": "Play and Chat corners", // i18n-exempt: en.json's words for its key
     "realm.view_note": "Everything in {{realm}}, A to Z. The four corners take you to the others.", // i18n-exempt: en.json's words for its key
-    "realm.all_note": "Every page, in the four corners' groups, A to Z.", // i18n-exempt: en.json's words for its key
+    "realm.all_note": "Every page, by corner, A to Z.", // i18n-exempt: en.json's words for its key
     "keymap.close_help": "Close help", // i18n-exempt: en.json's words for its key
     "help.got_it": "Got it", // i18n-exempt: en.json's words for its key
     "help.keyboard": "Keyboard", // i18n-exempt: en.json's words for its key
@@ -1704,11 +1704,12 @@
     "nav.button_style_icon": "Header buttons: icon only", // i18n-exempt: en.json's words for its key
     "nav.button_style_text": "Header buttons: text only", // i18n-exempt: en.json's words for its key
     "nav.more": "More", // i18n-exempt: en.json's words for its key
-    "realm.more_hint": "Opens this corner's table of contents: every page in it, A to Z, with anything else it holds.", // i18n-exempt: en.json's words for its key
+    "realm.more_hint": "Every page in this corner.", // i18n-exempt: en.json's words for its key
+    "realm.more_help_hint": "Every page in this corner, and help.", // i18n-exempt: en.json's words for its key
     "realm.parts_label": "The parts of this page", // i18n-exempt: en.json's words for its key
     "wip.badge": "WIP", // i18n-exempt: en.json's words for its key
     "wip.label": "Unfinished software warning", // i18n-exempt: en.json's words for its key
-    "wip.badge_hint": "Unfinished software: it can be wrong, break, or lose your work. Do not rely on it for health, safety, food or water. It comes as is, with no warranty. Press it to read the warning and what it means.", // i18n-exempt: en.json's words for its key
+    "wip.badge_hint": "Unfinished. Do not rely on it for health or safety.", // i18n-exempt: en.json's words for its key
     "wip.badge_heading": "WIP: work in progress", // i18n-exempt: en.json's words for its key
     "wip.line": "Unfinished software: it can be wrong, break, or lose your work. Do not rely on it for health, safety, food or water. It comes as is, with no [[warranty]].", // i18n-exempt: en.json's words for its key
     "wip.more": "What this means", // i18n-exempt: en.json's words for its key
@@ -1725,11 +1726,11 @@
     "wip.mute_unavailable": "The choices could not be loaded. Try again in a moment.", // i18n-exempt: en.json's words for its key
     "chat_box.button": "Chat", // i18n-exempt: en.json's words for its key
     "chat_box.button_hint": "Opens the chat in a box at the bottom right of this page, and closes it again. The red number is how many notices you have not opened yet: they wait in Notices, at the top of the chat's list. A dot with no number: a conversation has messages you have not read.", // i18n-exempt: en.json's words for its key
-    "chat_box.button_hint_chat": "You are in Chat. Takes you back to the page you were on, where this button opens the chat in a box.", // i18n-exempt: en.json's words for its key
+    "chat_box.button_hint_chat": "Back to the page you were on.", // i18n-exempt: en.json's words for its key
     "chat_box.button_hint_phone": "Opens Chat. The red number is how many notices you have not opened yet: they wait in Notices, at the top of the chat's list. A dot with no number: a conversation has messages you have not read.", // i18n-exempt: en.json's words for its key
-    "chat_box.button_hint_corners": "Opens the chat in a box at the bottom right of this page, and closes it again. A dot means a conversation has messages you have not read. New notices show on the bell, at the top right.", // i18n-exempt: en.json's words for its key
+    "chat_box.button_hint_corners": "Opens and closes the chat box.", // i18n-exempt: en.json's words for its key
     "notifications.channel": "Notices", // i18n-exempt: en.json's words for its key
-    "notifications.bell_hint": "Opens your notices in the chat: messages to you, mentions and replies. Yellow with a number while some are waiting, black when there are none.", // i18n-exempt: en.json's words for its key
+    "notifications.bell_hint": "Messages to you, mentions and replies.", // i18n-exempt: en.json's words for its key
     "chat_box.button_notices": "{{count}} notices not opened yet", // i18n-exempt: en.json's words for its key
     "chat_box.unread_conversations": "unread conversations: {{count}}", // i18n-exempt: en.json's words for its key
     "chat_box.close_hint": "Closes the chat box. The chat button opens it again, as it was.", // i18n-exempt: en.json's words for its key
@@ -1746,120 +1747,94 @@
     "error_banner.what_failed_at": "What failed: {{what}}, in {{file}} at line {{line}}", // i18n-exempt: en.json's words for its key
     "error_banner.why_shown": "You see what failed because Show Expert Details is on in Settings, or because this page runs from a developer's computer." // i18n-exempt: en.json's words for its key
   };
-  // The four corners (docs/design/navigation-redesign.md 13.8, rung 8): each realm, its corner, colour and groups.
+  // The four corners (docs/design/navigation-redesign.md 13.8, rung 8): each realm, its corner, colour and buttons.
   var NAV_REALM_STYLE = "level";
   var NAV_REALM_ICON_HEIGHT = 44; // how tall a page's icon stands in its corner's column, where there is room (13.25)
   var NAV_NAMES_AFTER_MS = 200; // how long Tab is held before every name in the corners shows (13.31)
   var NAV_REALMS = [
-    { id: "life", label: "Life", key: "realm.life", hint: "Your real life: your things and money, your home plans, notes, calendar and what you are learning. Opens everything in Life.", hintKey: "realm.life_hint", cornerHint: "Opens your Profile: who you are, your wallet, your market and your organisations. Life's pages are the icons below it.", cornerHintKey: "realm.life_corner_hint", page: "profile", icon: "home", corner: "top_left", colour: "--realm-life", groups: [ // i18n-exempt: en.json's words for its key
-      { id: "belongings", label: "Belongings", key: "realm.group_belongings", items: [ // i18n-exempt: en.json's words for its key
-        { id: "files", href: "/files", icon: "image", label: "Files", key: "nav.files", hint: "What people share on this server, the app's own folder, and your folders.", hintKey: "nav.files_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "market", href: "/market", icon: "market", label: "Market", key: "nav.market", hint: "Buy, sell or give away real things: look through what people have listed, and message the seller.", hintKey: "nav.market_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "stuff", href: "/stuff", icon: "box", label: "Stuff", key: "nav.stuff", hint: "Your stuff: what you own and where each thing is kept, your files, your money and the market.", hintKey: "nav.stuff_hint" } // i18n-exempt: en.json's words for its key
-      ] },
-      { id: "learning", label: "Learning", key: "realm.group_learning", items: [ // i18n-exempt: en.json's words for its key
-        { id: "library", href: "/library", icon: "journal", label: "Library", key: "nav.library", hint: "Everything to read, and the step-by-step how-tos: the Humanity Accord, guides and the dictionary.", hintKey: "nav.library_hint", parts: [ // i18n-exempt: en.json's words for its key
-          { id: "library", href: "/library", icon: "journal", label: "Library", key: "nav.library", hint: "Everything to read, and the step-by-step how-tos: the Humanity Accord, guides and the dictionary.", hintKey: "nav.library_hint" }, // i18n-exempt: en.json's words for its key
-          { id: "how_to", href: "/how-to", icon: "steps", label: "How-to", key: "nav.how_to", hint: "Step-by-step how-tos to follow and tick off, for real life and for this app.", hintKey: "nav.how_to_hint" } // i18n-exempt: en.json's words for its key
-        ] } // i18n-exempt: en.json's words for its key
-      ] },
-      { id: "place", label: "Place", key: "realm.group_place", items: [ // i18n-exempt: en.json's words for its key
-        { id: "own_life", href: "/home", icon: "plan", label: "Home plans", key: "realm.home_plans", hint: "Plan a real home, for one person or a whole colony: rooms, power, water, parts and what makes it self-sufficient.", hintKey: "realm.home_plans_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "maps", href: "/maps", icon: "map", label: "Maps", key: "nav.maps", hint: "Every map in one place, from the solar system down to the ground.", hintKey: "nav.maps_hint" } // i18n-exempt: en.json's words for its key
-      ] },
-      { id: "tools", label: "Tools", key: "realm.group_tools", items: [ // i18n-exempt: en.json's words for its key
-        { id: "apps", href: "/apps", icon: "apps", label: "Apps", key: "nav.apps", hint: "Every program in one place, with the calculator, the music and the websites.", hintKey: "realm.apps_hint", parts: [ // i18n-exempt: en.json's words for its key
-          { id: "apps", href: "/apps", icon: "apps", label: "Apps", key: "nav.apps", hint: "Every program in one place: HumanityOS's own tools, the games on this computer and other free programs.", hintKey: "nav.apps_hint" }, // i18n-exempt: en.json's words for its key
-          { id: "calculator", href: "/calculator", icon: "grid", label: "Calculator", key: "nav.calculator", hint: "A calculator, with scientific functions and a history.", hintKey: "nav.calculator_hint" }, // i18n-exempt: en.json's words for its key
-          { id: "music", href: "/music", icon: "music", label: "Music", key: "nav.music", hint: "Explore the game's music: endless pieces in each genre, tune them, keep the ones you love and save them as audio files.", hintKey: "nav.music_hint" }, // i18n-exempt: en.json's words for its key
-          { id: "websites", href: "/websites", icon: "website", label: "Websites", key: "nav.websites", hint: "Websites, read here or opened in your browser.", hintKey: "nav.websites_hint" } // i18n-exempt: en.json's words for its key
-        ] } // i18n-exempt: en.json's words for its key
-      ] },
-      { id: "you", label: "You", key: "realm.group_you", items: [ // i18n-exempt: en.json's words for its key
-        { id: "tasks", href: "/tasks", icon: "calendar", label: "Planner", key: "realm.planner", hint: "Your tasks, your calendar and your notes. The row across the top switches between them.", hintKey: "realm.planner_hint", parts: [ // i18n-exempt: en.json's words for its key
-          { id: "tasks", href: "/tasks", icon: "tasklist", label: "Tasks", key: "nav.tasks", hint: "Your own tasks on a board: to do, in progress, done.", hintKey: "nav.tasks_hint" }, // i18n-exempt: en.json's words for its key
-          { id: "calendar", href: "/calendar", icon: "calendar", label: "Calendar", key: "nav.calendar", hint: "A month at a glance, with your events.", hintKey: "nav.calendar_hint" }, // i18n-exempt: en.json's words for its key
-          { id: "notes", href: "/notes", icon: "edit", label: "Notes", key: "nav.notes", hint: "Notes, written and kept here.", hintKey: "nav.notes_hint" } // i18n-exempt: en.json's words for its key
-        ] }, // i18n-exempt: en.json's words for its key
-        { id: "profile", href: "/profile", icon: "profile", label: "Profile", key: "nav.profile", hint: "You: your body and measurements, your identity, your interests and skills, what others can see, and your wallet.", hintKey: "realm.profile_hint", parts: [ // i18n-exempt: en.json's words for its key
-          { id: "profile", href: "/profile", icon: "profile", label: "Profile", key: "nav.profile", hint: "You: your body and measurements, your identity, your interests and skills, and what others can see.", hintKey: "nav.profile_hint" }, // i18n-exempt: en.json's words for its key
-          { id: "wallet", href: "/wallet", icon: "coin", label: "Wallet", key: "nav.wallet", hint: "Your wallet: its balance, its address and sending.", hintKey: "nav.wallet_hint" } // i18n-exempt: en.json's words for its key
-        ] } // i18n-exempt: en.json's words for its key
-      ] }
+    { id: "life", label: "Life", key: "realm.life", hint: "Your things, plans, tools and profile.", hintKey: "realm.life_hint", cornerHint: "Your profile and your wallet.", cornerHintKey: "realm.life_corner_hint", page: "profile", icon: "life-star", corner: "top_left", colour: "--realm-life", items: [ // i18n-exempt: en.json's words for its key
+      { id: "apps", href: "/apps", icon: "apps", label: "Apps", key: "nav.apps", hint: "Calculator, music, websites and other programs.", hintKey: "realm.apps_hint", parts: [ // i18n-exempt: en.json's words for its key
+        { id: "apps", href: "/apps", icon: "apps", label: "Apps", key: "nav.apps", hint: "Tools, games and other free programs.", hintKey: "nav.apps_hint" }, // i18n-exempt: en.json's words for its key
+        { id: "calculator", href: "/calculator", icon: "grid", label: "Calculator", key: "nav.calculator", hint: "With scientific functions and a history.", hintKey: "nav.calculator_hint" }, // i18n-exempt: en.json's words for its key
+        { id: "music", href: "/music", icon: "music", label: "Music", key: "nav.music", hint: "Endless music to tune and save.", hintKey: "nav.music_hint" }, // i18n-exempt: en.json's words for its key
+        { id: "websites", href: "/websites", icon: "website", label: "Websites", key: "nav.websites", hint: "Read here, or opened in your browser.", hintKey: "nav.websites_hint" } // i18n-exempt: en.json's words for its key
+      ] }, // i18n-exempt: en.json's words for its key
+      { id: "library", href: "/library", icon: "journal", label: "Library", key: "nav.library", hint: "Guides, how-tos and the Humanity Accord.", hintKey: "realm.library_hint", parts: [ // i18n-exempt: en.json's words for its key
+        { id: "library", href: "/library", icon: "journal", label: "Library", key: "nav.library", hint: "Guides, the dictionary and the Humanity Accord.", hintKey: "nav.library_hint" }, // i18n-exempt: en.json's words for its key
+        { id: "how_to", href: "/how-to", icon: "steps", label: "How-to", key: "nav.how_to", hint: "Step-by-step how-tos to tick off.", hintKey: "nav.how_to_hint" } // i18n-exempt: en.json's words for its key
+      ] }, // i18n-exempt: en.json's words for its key
+      { id: "tasks", href: "/tasks", icon: "calendar", label: "Planner", key: "realm.planner", hint: "Your tasks, calendar and notes.", hintKey: "realm.planner_hint", parts: [ // i18n-exempt: en.json's words for its key
+        { id: "tasks", href: "/tasks", icon: "tasklist", label: "Tasks", key: "nav.tasks", hint: "To do, in progress and done.", hintKey: "nav.tasks_hint" }, // i18n-exempt: en.json's words for its key
+        { id: "calendar", href: "/calendar", icon: "calendar", label: "Calendar", key: "nav.calendar", hint: "Your month, with its events.", hintKey: "nav.calendar_hint" }, // i18n-exempt: en.json's words for its key
+        { id: "notes", href: "/notes", icon: "edit", label: "Notes", key: "nav.notes", hint: "Your own notes, kept here.", hintKey: "nav.notes_hint" } // i18n-exempt: en.json's words for its key
+      ] }, // i18n-exempt: en.json's words for its key
+      { id: "own_life", href: "/home", icon: "plan", label: "Plans and maps", key: "realm.plans_and_maps", hint: "Plan a real home, and see every map.", hintKey: "realm.plans_and_maps_hint", parts: [ // i18n-exempt: en.json's words for its key
+        { id: "own_life", href: "/home", icon: "plan", label: "Home plans", key: "realm.home_plans", hint: "Plan a real home or a whole colony.", hintKey: "realm.home_plans_hint" }, // i18n-exempt: en.json's words for its key
+        { id: "maps", href: "/maps", icon: "map", label: "Maps", key: "nav.maps", hint: "From the solar system to the ground.", hintKey: "nav.maps_hint" } // i18n-exempt: en.json's words for its key
+      ] }, // i18n-exempt: en.json's words for its key
+      { id: "profile", href: "/profile", icon: "profile", label: "Profile", key: "nav.profile", hint: "Who you are, and your wallet.", hintKey: "realm.profile_hint", parts: [ // i18n-exempt: en.json's words for its key
+        { id: "profile", href: "/profile", icon: "profile", label: "Profile", key: "nav.profile", hint: "Who you are, and what others see.", hintKey: "nav.profile_hint" }, // i18n-exempt: en.json's words for its key
+        { id: "wallet", href: "/wallet", icon: "coin", label: "Wallet", key: "nav.wallet", hint: "Your balance, your address and sending.", hintKey: "nav.wallet_hint" } // i18n-exempt: en.json's words for its key
+      ] }, // i18n-exempt: en.json's words for its key
+      { id: "stuff", href: "/stuff", icon: "box", label: "Stuff and market", key: "realm.stuff_and_market", hint: "Your things, your files, and buying and selling.", hintKey: "realm.stuff_and_market_hint", parts: [ // i18n-exempt: en.json's words for its key
+        { id: "stuff", href: "/stuff", icon: "box", label: "Stuff", key: "nav.stuff", hint: "What you own, and where it is.", hintKey: "nav.stuff_hint" }, // i18n-exempt: en.json's words for its key
+        { id: "files", href: "/files", icon: "image", label: "Files", key: "nav.files", hint: "Shared files, and your own folders.", hintKey: "nav.files_hint" }, // i18n-exempt: en.json's words for its key
+        { id: "market", href: "/market", icon: "market", label: "Market", key: "nav.market", hint: "Buy, sell or give away real things.", hintKey: "nav.market_hint" } // i18n-exempt: en.json's words for its key
+      ] } // i18n-exempt: en.json's words for its key
     ] },
-    { id: "system", label: "System", key: "realm.system", hint: "How the app itself works: its settings, the servers you run, the developer's tools and cheats, help for the page you were on, and how buttons show. Opens everything in System.", hintKey: "realm.system_hint", cornerHint: "Opens Settings. System's pages are the icons below it: how the app looks, the servers you run, the developer's tools, cheats and help.", cornerHintKey: "realm.system_corner_hint", page: "settings", icon: "settings", corner: "top_right", colour: "--realm-system", groups: [ // i18n-exempt: en.json's words for its key
-      { id: "cheats", label: "Cheats", key: "realm.group_cheats", items: [ // i18n-exempt: en.json's words for its key
-        { id: "cheats", href: "/download", icon: "unlock", label: "Cheats", key: "nav.cheats", hint: "Every cheat in one place: creatures, travel, flight and stock. They work in the Dev play mode with cheats switched on.", hintKey: "nav.cheats_hint", desktop: true } // i18n-exempt: en.json's words for its key
-      ] },
-      { id: "dev", label: "Dev", key: "realm.group_dev", items: [ // i18n-exempt: en.json's words for its key
-        { id: "bugs", href: "/bugs", icon: "bug", label: "Bugs", key: "nav.bugs", hint: "Report a problem, and see the problems already reported.", hintKey: "nav.bugs_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "dev", href: "/dev", icon: "wrench", label: "Dev", key: "nav.dev", hint: "The developer's tools: AI, Claude, the journal, performance, the planet tuner and testing.", hintKey: "realm.dev_hint", parts: [ // i18n-exempt: en.json's words for its key
-          { id: "dev", href: "/dev", icon: "wrench", label: "Dev", key: "nav.dev", hint: "The developer's tools: bugs, testing, performance, and what Claude is doing.", hintKey: "nav.dev_hint" }, // i18n-exempt: en.json's words for its key
-          { id: "ai", href: "/download", icon: "robot", label: "AI", key: "nav.ai", hint: "The AI engine: its state, start and stop it against the fake engine, and pretend less memory to see every notice.", hintKey: "nav.ai_hint", desktop: true }, // i18n-exempt: en.json's words for its key
-          { id: "claude", href: "/dev#claude", icon: "robot", label: "Claude", key: "nav.claude", hint: "What the AI agents building HumanityOS are doing, read from this computer's files.", hintKey: "nav.claude_hint" }, // i18n-exempt: en.json's words for its key
-          { id: "journal", href: "/download", icon: "journal", label: "Journal", key: "nav.journal", hint: "The play journal: what the game recorded, and the moments you marked.", hintKey: "nav.journal_hint", desktop: true }, // i18n-exempt: en.json's words for its key
-          { id: "performance", href: "/download", icon: "search", label: "Performance", key: "nav.performance", hint: "Where this computer's graphics card, processor and memory go while the app runs.", hintKey: "nav.performance_hint", desktop: true }, // i18n-exempt: en.json's words for its key
-          { id: "planet_tuner", href: "/download", icon: "weather", label: "Planet Tuner", key: "nav.planet_tuner", hint: "Change how a planet is made, live, and save it to its file.", hintKey: "nav.planet_tuner_hint", desktop: true }, // i18n-exempt: en.json's words for its key
-          { id: "testing", href: "/download", icon: "clipboard", label: "Testing", key: "nav.testing", hint: "The checklist of features to try by hand, each one marked passed or reported.", hintKey: "nav.testing_hint", desktop: true }, // i18n-exempt: en.json's words for its key
-          { id: "widgets", href: "/widgets", icon: "cube", label: "Widget Playground", key: "nav.widgets", hint: "Every widget the website uses, on one page, to try and compare.", hintKey: "nav.widgets_hint" } // i18n-exempt: en.json's words for its key
-        ] } // i18n-exempt: en.json's words for its key
-      ] },
-      { id: "server", label: "Server", key: "realm.group_server", items: [ // i18n-exempt: en.json's words for its key
-        { id: "relay_control", href: "/server-settings", icon: "server", label: "Servers", key: "realm.servers", hint: "The servers you run on this computer, and the settings of the server you are on.", hintKey: "realm.servers_hint", parts: [ // i18n-exempt: en.json's words for its key
-          { id: "relay_control", href: "/download", icon: "server", label: "Servers you run", key: "nav.relay_control", hint: "The servers running on this computer: start them, stop them and look after them.", hintKey: "nav.relay_control_hint", desktop: true }, // i18n-exempt: en.json's words for its key
-          { id: "server_settings", href: "/server-settings", icon: "lock", label: "Server settings", key: "nav.server_settings", hint: "The settings of a server you are on: a member's, a moderator's and an admin's.", hintKey: "nav.server_settings_hint" }, // i18n-exempt: en.json's words for its key
-          { id: "ops", href: "/ops", icon: "ops", label: "Ops", key: "nav.ops", hint: "How the servers are running, and the operator's tools for them.", hintKey: "nav.ops_hint" } // i18n-exempt: en.json's words for its key
-        ] } // i18n-exempt: en.json's words for its key
-      ] },
-      { id: "settings", label: "Settings", key: "realm.group_settings", items: [ // i18n-exempt: en.json's words for its key
-        { id: "settings", href: "/settings", icon: "settings", label: "Settings", key: "nav.settings", hint: "Everything you can change about this app, and the settings of a server you are on.", hintKey: "nav.settings_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "theme", href: "/theme", icon: "palette", label: "Theme", key: "nav.theme", hint: "How the whole app looks: its colors, icons, sizes, the four corners and what moves.", hintKey: "nav.theme_hint" } // i18n-exempt: en.json's words for its key
-      ] }
+    { id: "system", label: "System", key: "realm.system", hint: "Settings, servers, developer tools and help.", hintKey: "realm.system_hint", cornerHint: "Everything you can change, and the theme.", cornerHintKey: "realm.system_corner_hint", page: "settings", icon: "settings", corner: "top_right", colour: "--realm-system", items: [ // i18n-exempt: en.json's words for its key
+      { id: "bugs", href: "/bugs", icon: "bug", label: "Bugs", key: "nav.bugs", hint: "Report a problem, or see known ones.", hintKey: "nav.bugs_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "cheats", href: "/download", icon: "unlock", label: "Cheats", key: "nav.cheats", hint: "Creatures, travel, flight and stock.", hintKey: "nav.cheats_hint", desktop: true }, // i18n-exempt: en.json's words for its key
+      { id: "dev", href: "/dev", icon: "wrench", label: "Dev", key: "nav.dev", hint: "Testing, performance and the developer's other tools.", hintKey: "realm.dev_hint", parts: [ // i18n-exempt: en.json's words for its key
+        { id: "dev", href: "/dev", icon: "wrench", label: "Dev", key: "nav.dev", hint: "The developer's tools, in one place.", hintKey: "nav.dev_hint" }, // i18n-exempt: en.json's words for its key
+        { id: "ai", href: "/download", icon: "robot", label: "AI", key: "nav.ai", hint: "The AI engine's state, and its tests.", hintKey: "nav.ai_hint", desktop: true }, // i18n-exempt: en.json's words for its key
+        { id: "claude", href: "/dev#claude", icon: "robot", label: "Claude", key: "nav.claude", hint: "What the AI agents are doing.", hintKey: "nav.claude_hint" }, // i18n-exempt: en.json's words for its key
+        { id: "journal", href: "/download", icon: "journal", label: "Journal", key: "nav.journal", hint: "What the game recorded, and your marks.", hintKey: "nav.journal_hint", desktop: true }, // i18n-exempt: en.json's words for its key
+        { id: "performance", href: "/download", icon: "search", label: "Performance", key: "nav.performance", hint: "Graphics card, processor and memory use.", hintKey: "nav.performance_hint", desktop: true }, // i18n-exempt: en.json's words for its key
+        { id: "planet_tuner", href: "/download", icon: "weather", label: "Planet Tuner", key: "nav.planet_tuner", hint: "Change how a planet is made, live.", hintKey: "nav.planet_tuner_hint", desktop: true }, // i18n-exempt: en.json's words for its key
+        { id: "testing", href: "/download", icon: "clipboard", label: "Testing", key: "nav.testing", hint: "Features to try, passed or reported.", hintKey: "nav.testing_hint", desktop: true }, // i18n-exempt: en.json's words for its key
+        { id: "widgets", href: "/widgets", icon: "cube", label: "Widget Playground", key: "nav.widgets", hint: "Every widget, to try and compare.", hintKey: "nav.widgets_hint" } // i18n-exempt: en.json's words for its key
+      ] }, // i18n-exempt: en.json's words for its key
+      { id: "relay_control", href: "/server-settings", icon: "server", label: "Servers", key: "realm.servers", hint: "Servers you run, and the one you are on.", hintKey: "realm.servers_hint", parts: [ // i18n-exempt: en.json's words for its key
+        { id: "relay_control", href: "/download", icon: "server", label: "Servers you run", key: "nav.relay_control", hint: "Servers running on this computer.", hintKey: "nav.relay_control_hint", desktop: true }, // i18n-exempt: en.json's words for its key
+        { id: "server_settings", href: "/server-settings", icon: "lock", label: "Server settings", key: "nav.server_settings", hint: "The settings of a server you are on.", hintKey: "nav.server_settings_hint" }, // i18n-exempt: en.json's words for its key
+        { id: "ops", href: "/ops", icon: "ops", label: "Ops", key: "nav.ops", hint: "How the servers are running.", hintKey: "nav.ops_hint" } // i18n-exempt: en.json's words for its key
+      ] }, // i18n-exempt: en.json's words for its key
+      { id: "settings", href: "/settings", icon: "settings", label: "Settings", key: "nav.settings", hint: "Everything you can change, and the theme.", hintKey: "realm.settings_hint", parts: [ // i18n-exempt: en.json's words for its key
+        { id: "settings", href: "/settings", icon: "settings", label: "Settings", key: "nav.settings", hint: "Everything you can change.", hintKey: "nav.settings_hint" }, // i18n-exempt: en.json's words for its key
+        { id: "theme", href: "/theme", icon: "palette", label: "Theme", key: "nav.theme", hint: "Colors, icons, sizes and motion.", hintKey: "nav.theme_hint" } // i18n-exempt: en.json's words for its key
+      ] } // i18n-exempt: en.json's words for its key
     ] },
-    { id: "play", label: "Play", key: "realm.play", hint: "The game: Avatar (you, what you wear and carry, your quests and crafting) and your home. Opens everything in Play.", hintKey: "realm.play_hint", cornerHint: "Opens Avatar: you, what you wear and carry, your quests and crafting. Play's pages are the icons above it.", cornerHintKey: "realm.play_corner_hint", page: "play", icon: "games", corner: "bottom_left", colour: "--realm-play", groups: [ // i18n-exempt: en.json's words for its key
-      { id: "start", label: "Start", key: "realm.group_start", items: [ // i18n-exempt: en.json's words for its key
-        { id: "play", href: "/avatar", icon: "games", label: "Avatar", key: "nav.avatar", hint: "You in the game: your characters, what you wear and carry, your quests and crafting, and the way into the world.", hintKey: "nav.avatar_hint" } // i18n-exempt: en.json's words for its key
-      ] },
-      { id: "your_place", label: "Your place", key: "realm.group_your_place", items: [ // i18n-exempt: en.json's words for its key
-        { id: "your_home", href: "/your-home", icon: "home", label: "Your home", key: "nav.your_home", hint: "Your home in the game, all on one page: crops, animals, water, power, air, machines and your things.", hintKey: "nav.your_home_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "colony", href: "/colony", icon: "mappin", label: "Colony", key: "nav.colony", hint: "The colonies: the mothership, where your home stands, and Earth, with what things really cost there.", hintKey: "nav.colony_hint" } // i18n-exempt: en.json's words for its key
-      ] },
-      { id: "trading", label: "Trading", key: "realm.group_trading", items: [ // i18n-exempt: en.json's words for its key
-        { id: "game_market", href: "/game-market", icon: "market", label: "Market", key: "nav.game_market", hint: "Trade game items with other players, and find or post sell orders for game items.", hintKey: "nav.game_market_hint" } // i18n-exempt: en.json's words for its key
-      ] }
+    { id: "play", label: "Play", key: "realm.play", hint: "Your avatar, your home and the game's market.", hintKey: "realm.play_hint", cornerHint: "Your avatar, gear and quests.", cornerHintKey: "realm.play_corner_hint", page: "play", icon: "helmet", corner: "bottom_left", colour: "--realm-play", items: [ // i18n-exempt: en.json's words for its key
+      { id: "play", href: "/avatar", icon: "helmet", label: "Avatar", key: "nav.avatar", hint: "Your characters, gear and quests.", hintKey: "nav.avatar_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "your_home", href: "/your-home", icon: "home", label: "Home and colony", key: "realm.home_and_colony", hint: "Your home in the game, and the colonies.", hintKey: "realm.home_and_colony_hint", parts: [ // i18n-exempt: en.json's words for its key
+        { id: "your_home", href: "/your-home", icon: "home", label: "Your home", key: "nav.your_home", hint: "Crops, animals, machines and your things.", hintKey: "nav.your_home_hint" }, // i18n-exempt: en.json's words for its key
+        { id: "colony", href: "/colony", icon: "mappin", label: "Colony", key: "nav.colony", hint: "The mothership and Earth, with real prices.", hintKey: "nav.colony_hint" } // i18n-exempt: en.json's words for its key
+      ] }, // i18n-exempt: en.json's words for its key
+      { id: "game_market", href: "/game-market", icon: "market", label: "Market", key: "nav.game_market", hint: "Trade game items with other players.", hintKey: "nav.game_market_hint" } // i18n-exempt: en.json's words for its key
     ] },
-    { id: "society", label: "Society", key: "realm.society", hint: "You and other people: chat, groups and organisations, rules and votes, and HumanityOS itself. Opens everything in Society.", hintKey: "realm.society_hint", cornerHint: "Opens Humanity, with a card for each of Society's pages.", cornerHintKey: "realm.society_corner_hint", page: "humanity", chat: true, icon: "users", corner: "bottom_right", colour: "--realm-society", groups: [ // i18n-exempt: en.json's words for its key
-      { id: "groups", label: "Groups", key: "realm.group_groups", items: [ // i18n-exempt: en.json's words for its key
-        { id: "orgs", href: "/orgs", icon: "building", label: "Organisations", key: "nav.orgs", hint: "Groups you run or belong to: members, roles, invitations and a record of every change.", hintKey: "nav.orgs_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "people", href: "/people", icon: "users", label: "People", key: "nav.people", hint: "The people on this server, who looks after it, and the people who build HumanityOS.", hintKey: "nav.people_hint" } // i18n-exempt: en.json's words for its key
-      ] },
-      { id: "humanityos", label: "HumanityOS itself", key: "realm.group_humanityos", items: [ // i18n-exempt: en.json's words for its key
-        { id: "donate", href: "/donate", icon: "heart", label: "Donate", key: "nav.donate", hint: "Shows the ways to support HumanityOS: with money, or with something you made.", hintKey: "humanity.nav_donate_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "humanity", href: "/humanity", icon: "humanity", label: "Humanity", key: "nav.humanity", hint: "What HumanityOS is, with a card for each of its pages, and its mission.", hintKey: "realm.humanity_hint", parts: [ // i18n-exempt: en.json's words for its key
-          { id: "humanity", href: "/humanity", icon: "humanity", label: "Humanity", key: "nav.humanity", hint: "The overview: you, your character and the people here, and what HumanityOS is.", hintKey: "nav.humanity_hint" }, // i18n-exempt: en.json's words for its key
-          { id: "mission", href: "/mission", icon: "star", label: "Mission", key: "nav.mission", hint: "Why HumanityOS exists, how it protects you, and how the work is going.", hintKey: "nav.mission_hint" } // i18n-exempt: en.json's words for its key
-        ] }, // i18n-exempt: en.json's words for its key
-        { id: "roadmap", href: "/roadmap", icon: "rocket", label: "Roadmap", key: "nav.roadmap", hint: "What is being built next, and every update so far, newest first.", hintKey: "realm.roadmap_hint", parts: [ // i18n-exempt: en.json's words for its key
-          { id: "roadmap", href: "/roadmap", icon: "rocket", label: "Roadmap", key: "nav.roadmap", hint: "What is being built next, and what changed lately.", hintKey: "nav.roadmap_hint" }, // i18n-exempt: en.json's words for its key
-          { id: "devlog", href: "/devlog", icon: "refresh", label: "Devlog", key: "nav.devlog", hint: "Every update to HumanityOS, newest first, with what changed in each.", hintKey: "nav.devlog_hint" } // i18n-exempt: en.json's words for its key
-        ] } // i18n-exempt: en.json's words for its key
-      ] },
-      { id: "rules", label: "Rules", key: "realm.group_rules", items: [ // i18n-exempt: en.json's words for its key
-        { id: "governance", href: "/governance", icon: "check", label: "Governance", key: "nav.governance", hint: "Shows Governance: the proposals people put forward, and where you vote on them.", hintKey: "humanity.nav_governance_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "rules", href: "/rules", icon: "info", label: "Rules", key: "nav.rules", hint: "This server's rules and how to report a problem, and the laws that apply where you live.", hintKey: "realm.rules_hint", parts: [ // i18n-exempt: en.json's words for its key
-          { id: "rules", href: "/rules", icon: "info", label: "Rules", key: "nav.rules", hint: "This server's rules, who moderates it, and how to report a problem or appeal a decision.", hintKey: "nav.rules_hint" }, // i18n-exempt: en.json's words for its key
-          { id: "laws", href: "/laws", icon: "shield", label: "Laws", key: "nav.laws", hint: "Shows the rules that apply where you live, from HumanityOS down to your town.", hintKey: "humanity.nav_laws_hint" } // i18n-exempt: en.json's words for its key
-        ] } // i18n-exempt: en.json's words for its key
-      ] },
-      { id: "share", label: "Share", key: "realm.group_share", items: [ // i18n-exempt: en.json's words for its key
-        { id: "watch", href: "/watch", icon: "video", label: "Watch", key: "nav.watch", hint: "Live streams on a server to watch, and the Studio to stream your own.", hintKey: "realm.watch_hint", parts: [ // i18n-exempt: en.json's words for its key
-          { id: "watch", href: "/watch", icon: "video", label: "Watch", key: "nav.watch", hint: "Live streams on a server, to watch here.", hintKey: "nav.watch_hint" }, // i18n-exempt: en.json's words for its key
-          { id: "studio", href: "/download", icon: "monitor", label: "Studio", key: "nav.studio", hint: "Stream live from this computer.", hintKey: "nav.studio_hint", desktop: true } // i18n-exempt: en.json's words for its key
-        ] } // i18n-exempt: en.json's words for its key
-      ] },
-      { id: "talk", label: "Talk", key: "realm.group_talk", items: [ // i18n-exempt: en.json's words for its key
-        { id: "chat", href: "/chat", icon: "chat", label: "Chat", key: "nav.chat", hint: "Messages with people, groups and servers, and what people share and stream.", hintKey: "nav.chat_hint" } // i18n-exempt: en.json's words for its key
-      ] }
+    { id: "society", label: "Society", key: "realm.society", hint: "Chat, people, rules and HumanityOS itself.", hintKey: "realm.society_hint", cornerHint: "What HumanityOS is, and its pages.", cornerHintKey: "realm.society_corner_hint", page: "humanity", chat: true, icon: "users", corner: "bottom_right", colour: "--realm-society", items: [ // i18n-exempt: en.json's words for its key
+      { id: "chat", href: "/chat", icon: "chat", label: "Chat", key: "nav.chat", hint: "Messages with people, groups and servers.", hintKey: "nav.chat_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "donate", href: "/donate", icon: "heart", label: "Donate", key: "nav.donate", hint: "Ways to support HumanityOS.", hintKey: "humanity.nav_donate_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "humanity", href: "/humanity", icon: "humanity", label: "HumanityOS", key: "realm.humanityos", hint: "What it is, its roadmap and every update.", hintKey: "realm.humanityos_hint", parts: [ // i18n-exempt: en.json's words for its key
+        { id: "humanity", href: "/humanity", icon: "humanity", label: "Humanity", key: "nav.humanity", hint: "What HumanityOS is, and its pages.", hintKey: "nav.humanity_hint" }, // i18n-exempt: en.json's words for its key
+        { id: "mission", href: "/mission", icon: "star", label: "Mission", key: "nav.mission", hint: "Why it exists, and how it protects you.", hintKey: "nav.mission_hint" }, // i18n-exempt: en.json's words for its key
+        { id: "roadmap", href: "/roadmap", icon: "rocket", label: "Roadmap", key: "nav.roadmap", hint: "What is being built next.", hintKey: "nav.roadmap_hint" }, // i18n-exempt: en.json's words for its key
+        { id: "devlog", href: "/devlog", icon: "refresh", label: "Devlog", key: "nav.devlog", hint: "Every update, newest first.", hintKey: "nav.devlog_hint" } // i18n-exempt: en.json's words for its key
+      ] }, // i18n-exempt: en.json's words for its key
+      { id: "people", href: "/people", icon: "users", label: "People and groups", key: "realm.people_and_groups", hint: "Who is here, and your organisations.", hintKey: "realm.people_and_groups_hint", parts: [ // i18n-exempt: en.json's words for its key
+        { id: "people", href: "/people", icon: "users", label: "People", key: "nav.people", hint: "Who is here, and who helps.", hintKey: "nav.people_hint" }, // i18n-exempt: en.json's words for its key
+        { id: "orgs", href: "/orgs", icon: "building", label: "Organisations", key: "nav.orgs", hint: "Groups you run or belong to.", hintKey: "nav.orgs_hint" } // i18n-exempt: en.json's words for its key
+      ] }, // i18n-exempt: en.json's words for its key
+      { id: "rules", href: "/rules", icon: "info", label: "Rules", key: "nav.rules", hint: "Rules, laws, and proposals to vote on.", hintKey: "realm.rules_hint", parts: [ // i18n-exempt: en.json's words for its key
+        { id: "rules", href: "/rules", icon: "info", label: "Rules", key: "nav.rules", hint: "This server's rules, reports and appeals.", hintKey: "nav.rules_hint" }, // i18n-exempt: en.json's words for its key
+        { id: "governance", href: "/governance", icon: "check", label: "Governance", key: "nav.governance", hint: "Proposals, and where you vote on them.", hintKey: "humanity.nav_governance_hint" }, // i18n-exempt: en.json's words for its key
+        { id: "laws", href: "/laws", icon: "shield", label: "Laws", key: "nav.laws", hint: "The rules and laws where you live.", hintKey: "humanity.nav_laws_hint" } // i18n-exempt: en.json's words for its key
+      ] }, // i18n-exempt: en.json's words for its key
+      { id: "watch", href: "/watch", icon: "video", label: "Watch", key: "nav.watch", hint: "Live streams, and a studio for your own.", hintKey: "realm.watch_hint", parts: [ // i18n-exempt: en.json's words for its key
+        { id: "watch", href: "/watch", icon: "video", label: "Watch", key: "nav.watch", hint: "Live streams on this server.", hintKey: "nav.watch_hint" }, // i18n-exempt: en.json's words for its key
+        { id: "studio", href: "/download", icon: "monitor", label: "Studio", key: "nav.studio", hint: "Stream live from this computer.", hintKey: "nav.studio_hint", desktop: true } // i18n-exempt: en.json's words for its key
+      ] } // i18n-exempt: en.json's words for its key
     ] }
   ];
   // END GENERATED NAVIGATION
@@ -2225,7 +2200,7 @@
   }
   function navRealmAt(corner) { return NAV_REALMS.filter(function (r) { return r.corner === corner; })[0] || null; }
   // The realm lit: on the Menu page the one its #part names (none with every page listed); else the
-  // realm whose groups hold the page on screen (an address with its #part exactly, the page exactly,
+  // realm that holds the page on screen (an address with its #part exactly, the page exactly,
   // or a page under it, as navCrumbs matches).
   function navLitRealm() {
     var path = navNormPath(location.pathname);
@@ -2236,7 +2211,7 @@
     }
     return navRealmOfPath(path, hash);
   }
-  // The realm whose groups hold a page (an address with its #part exactly, the page exactly, or a
+  // The realm that holds a page (an address with its #part exactly, the page exactly, or a
   // page under it); '' when none does.
   function navRealmOfPath(path, hash) {
     var at = navButtonOfPath(path, hash);
@@ -2247,13 +2222,11 @@
   function navButtonOfPath(path, hash) {
     var full = path + hash, best = null, score = 0;
     NAV_REALMS.forEach(function (r) {
-      r.groups.forEach(function (g) {
-        g.items.forEach(function (item) {
-          (item.parts || [item]).forEach(function (i) {
-            if (i.desktop) return;
-            var s = i.href === full ? 3 : i.href === path ? 2 : (i.href.indexOf('#') < 0 && i.href !== '/' && path.indexOf(i.href + '/') === 0) ? 1 : 0;
-            if (s > score) { score = s; best = { realm: r, item: item, part: i }; }
-          });
+      r.items.forEach(function (item) {
+        (item.parts || [item]).forEach(function (i) {
+          if (i.desktop) return;
+          var s = i.href === full ? 3 : i.href === path ? 2 : (i.href.indexOf('#') < 0 && i.href !== '/' && path.indexOf(i.href + '/') === 0) ? 1 : 0;
+          if (s > score) { score = s; best = { realm: r, item: item, part: i }; }
         });
       });
     });
@@ -2383,11 +2356,14 @@
   // columns since 13.25, 2026-12-22: "Same 4 corners. Icons go vertical from their corner icon with
   // its label. Icons can be by themselves, mouse over shows horizontal text then description continue
   // right. Easier on the eyes."). With the words level, a realm holding two pages or more has them
-  // so; with the words slanted, none: the corner opens its table of contents.
+  // so, but the one its corner opens; with the words slanted, none: the corner opens its table of contents.
   function navInColumn(r) {
     if (NAV_REALM_STYLE !== 'level') return null;
-    var pages = navRealmPages(r);
-    return pages.length >= 2 ? pages : null;
+    if (navRealmPages(r).length < 2) return null;
+    // Not the page its corner opens, or Chat where the corner is the chat button (13.33, 2026-12-24, the
+    // operator: "Cut to 16"; realm_buttons.rs `column_pages`): a press on the corner is that page already.
+    var corner = r.chat ? 'chat' : r.page;
+    return navRealmPages(r).filter(function (p) { return p.id !== corner; });
   }
   // Realm `r`'s column: a link for each of its pages in the file's order, the first nearest its
   // corner, and More (its table of contents) after them where the realm holds the Menu's chapters
@@ -2416,7 +2392,7 @@
       return a;
     });
     var more = navEl('a', 'hos-corner-page hos-corner-more', {
-      href: '/menu#' + r.id, 'aria-label': navWord('nav.more'), 'data-tip': navWord('nav.more'), 'data-tip-desc': navWord('realm.more_hint'),
+      href: '/menu#' + r.id, 'aria-label': navWord('nav.more'), 'data-tip': navWord('nav.more'), 'data-tip-desc': navWord(navHoldsChapters(r) ? 'realm.more_help_hint' : 'realm.more_hint'),
     });
     more.appendChild(navIcon('menu', 20));
     more.appendChild(navWords(navWord('nav.more'), 'hos-corner-page-word'));
@@ -2500,11 +2476,7 @@
   // A REALM'S PAGES, AND WHAT ITS CORNER OPENS (the desktop's src/gui/pages/menu/realm_buttons.rs,
   // 13.22). Its pages in the file's order (2026-12-20: the operator's order for Play's, "Avatar ·
   // Home · Colony · Market", is no alphabet's), counted from the pages this website lists for it.
-  function navRealmPages(r) {
-    var all = [];
-    r.groups.forEach(function (g) { g.items.forEach(function (i) { all.push(i); }); });
-    return all;
-  }
+  function navRealmPages(r) { return r.items; }
   // A realm whose table of contents ends in the Menu's chapters (Help, How buttons show: 13.19): its
   // pages end in More, which opens it.
   function navHoldsChapters(r) {

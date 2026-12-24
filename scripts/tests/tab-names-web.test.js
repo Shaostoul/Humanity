@@ -100,7 +100,7 @@ test('held, every control in the corners has its name and its words, none over a
     await key('rawKeyDown');
     assert.ok(await run(() => N.until(() => N.shown())), `${w} x ${h}: the names show`);
     const d = await run(look), who = `${w} x ${h}`;
-    assert.ok(d.icons >= 20, `${who}: the columns' icons are there: ${d.icons}`);
+    assert.ok(d.icons >= 16, `${who}: the columns' icons are there: ${d.icons}`);
     assert.deepStrictEqual(d.lines, [], `${who}: these icons' lines are not beside them with their names and words`);
     assert.deepStrictEqual(d.bad, [], who);
     assert.deepStrictEqual(d.rows.map((r) => r.words).sort(), d.bars, `${who}: a row for each control in the bars`);

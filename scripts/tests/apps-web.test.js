@@ -933,7 +933,7 @@ test("10. the nav: Apps beside Play with the four squares, in the phone menu, li
   const sim = require(path.join(ROOT, "scripts", "gen-navigation.js")).shellRow(SHELL)[0];
   assert.ok(sim && sim.cls === "nav-group-sim", "shell.js has the Play group first");
   const tabs = sim.tabs.map((t) => [t.href, t.icon, t.label, t.active]);
-  assert.deepStrictEqual(tabs, [["/avatar", "games", "Play", "play"], ["/apps", "apps", "Apps", "apps"]], "Apps beside the website's Play tab (Play was Download on the website from 2026-11-04 until 2026-12-19, when it opened /avatar)");
+  assert.deepStrictEqual(tabs, [["/avatar", "helmet", "Play", "play"], ["/apps", "apps", "Apps", "apps"]], "Apps beside the website's Play tab (Play was Download on the website from 2026-11-04 until 2026-12-19, when it opened /avatar)");
   assert.match(SHELL, /mobileLink\('\/apps',\s*'Apps', 'nav\.apps'\)/, "in the phone menu");
   assert.match(SHELL, /else if \(p\.startsWith\('\/apps'\)\)\s*active = 'apps';/, "lit on /apps");
   // The icon: four rounded squares, two by two (the app's paint_apps).

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- The ground: Life's red ring (theme.ron realm_life) and the night -->
+  <circle cx="256" cy="256" r="252" fill="#bb5566"/>
+  <circle cx="256" cy="256" r="228" fill="#0b0f1a"/>
+  <!-- Small stars -->
+  <g fill="#ffffff">
+    <circle cx="196" cy="78" r="4"/><circle cx="318" cy="70" r="3"/><circle cx="76" cy="240" r="3"/><circle cx="438" cy="246" r="4"/>
+    <circle cx="190" cy="438" r="3"/><circle cx="324" cy="436" r="4"/>
+  </g>
+  <!-- The chevrons, two between each pair of points, their tips at the middle -->
+  <g fill="none" stroke-width="16" stroke-linejoin="miter" stroke-miterlimit="6">
+    <g stroke="#e8909c">
+      <polyline points="164,98 188,188 98,164"/><polyline points="348,98 324,188 414,164"/>
+      <polyline points="164,414 188,324 98,348"/><polyline points="348,414 324,324 414,348"/>
+    </g>
+    <g stroke="#bb5566">
+      <polyline points="136,112 156,156 112,136"/><polyline points="376,112 356,156 400,136"/>
+      <polyline points="136,400 156,356 112,376"/><polyline points="376,400 356,356 400,376"/>
+    </g>
+  </g>
+  <!-- The star: each point in a light and a shaded half -->
+  <path fill="#ffffff" d="M256 40L276 236L256 256ZM472 256L276 276L256 256ZM256 472L236 276L256 256ZM40 256L236 236L256 256Z"/>
+  <path fill="#c9d3e2" d="M256 40L236 236L256 256ZM472 256L276 236L256 256ZM256 472L276 276L256 256ZM40 256L236 276L256 256Z"/>
+</svg>

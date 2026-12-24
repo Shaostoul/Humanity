@@ -1,6 +1,6 @@
 # Changing the top menu
 
-**Checked against the code 2026-12-23:** `src/gui/navigation.rs` (the reader and its rules),
+**Checked against the code 2026-12-24:** `src/gui/navigation.rs` (the reader and its rules),
 `src/gui/pages/menu/corners.rs` (the four corners), `src/engine/hot_reload_gates.rs` (the live
 reload), `scripts/gen-navigation.js` (the website's copy), and `data/gui/navigation.json` as shipped.
 
@@ -32,16 +32,16 @@ buttons, one for each realm): Life, System, Play and
 Society, each in a corner of the window in its own colour, with the clock, Back and Forward beside
 Life (no Menu button and no path there: the lit corner already says where you are). The corner itself
 opens the part's own page: Life opens your Profile, System Settings and Play Avatar. Society's corner is
-the **Chat** button: it opens the chat in a box over the page, and closes it again. The part's pages stand as icons in a column along the side of the window, down from a top
-corner and up from a bottom one. Resting the pointer on an icon shows its name and what it is for, and
+the **Chat** button: it opens the chat in a box over the page, and closes it again. The part's other pages stand as
+icons in a column along the side of the window, down from a top corner and up from a bottom one. Resting the pointer on an icon shows its name and what it is for, and
 holding Tab shows that for every icon at once, as it shows the labels in the game
 (**Theme**, **Menu and corners**, **How the buttons show** can keep the names in view). Pages that belong
 together share one icon, and slanted tabs in the top bar, right of Back and Forward, go between them:
 Planner holds Tasks, Calendar and Notes (in a narrow window, and on a phone, they are a row under the
 bar). Beside System, from the right: the yellow WIP badge, the language button, and the bell, which is
 yellow while a notice waits. System's column ends with More, which opens
-the list of its pages, ending with Help and How buttons show. Which part and group each page sits
-in, which page each corner opens, the order of the icons and how tall they stand (`icon_height`)
+the list of its pages, ending with Help and How buttons show. Which part each page sits
+in, which pages share an icon, which page each corner opens, the order of the icons and how tall they stand (`icon_height`)
 come from the same file too, under `realms` (below). The language button and the bell do not: they are
 always there.
 
@@ -59,7 +59,7 @@ The file starts with a `_comment` that explains every field. The parts:
 | `timings` | How long the pointer rests on another category before its pages are previewed, and how long the preview stays, in milliseconds. |
 | `breadcrumb` | The one-row bar's path: which category the H button opens (`home`), and the characters you can choose between the levels (`separators`). |
 | `menu` | The Menu page's chapters after the categories (Help, How buttons show), which corner's list each closes (`realm`), and how many columns its title area uses. |
-| `realms` | The four corners: each part's words, picture, colour, corner and groups, and which pages each group holds. |
+| `realms` | The four corners: each part's words, picture, colour and corner, and which pages it holds. |
 | `today_row` | What the **website's** single row shows. The desktop app does not draw it. |
 
 One entry looks like this:
@@ -86,13 +86,11 @@ Each of the four parts looks like this (shortened):
 
 ```json
 {
-  "id": "life", "label": "realm.life", "hint": "realm.life_hint", "icon": "home", "colour": "realm_life", "corner": "top_left",
+  "id": "life", "label": "realm.life", "hint": "realm.life_hint", "icon": "life-star", "colour": "realm_life", "corner": "top_left",
   "page": "profile", "corner_hint": "realm.life_corner_hint",
-  "groups": [
-    { "id": "belongings", "label": "realm.group_belongings", "items": ["files", "market", "stuff"] },
-    { "id": "you", "label": "realm.group_you", "items": [
-      { "id": "profile", "label": "nav.profile", "hint": "realm.profile_hint", "parts": ["wallet"] }
-    ] }
+  "items": [
+    { "id": "tasks", "label": "realm.planner", "hint": "realm.planner_hint", "icon": "calendar", "parts": ["calendar", "notes"] },
+    { "id": "profile", "label": "nav.profile", "hint": "realm.profile_hint", "parts": ["wallet"] }
   ]
 }
 ```
@@ -100,8 +98,9 @@ Each of the four parts looks like this (shortened):
 - `corner`: `top_left`, `top_right`, `bottom_left` or `bottom_right`, each used once. Swap two
   parts' corners to move them. The title screen follows: with the four corners chosen it lists the
   four parts in the same places (top left first), sharing `title_columns` (under `menu`) two a side.
-- `page`: the page the corner opens, by its `id`: any item listed in this same part's groups. To
-  have Life open your Files, write `"page": "files"`.
+- `page`: the page the corner opens, by its `id`: any of this same part's `items`. It gets no icon in the
+  column, since the corner opens it already. To have Life open your Stuff, write `"page": "stuff"`, and
+  Profile comes back as an icon.
 - `chat_corner`: `true` makes the corner the chat button, as Society's is, in place of opening `page`.
   Leave it out and the corner opens `page`. (The title screen's list opens `page` either way.)
 - `corner_hint`: the words that show when the pointer rests on the corner, a key in `en.json`. They
@@ -113,18 +112,17 @@ Each of the four parts looks like this (shortened):
   its name (`realm_life_bright` and `realm_life_deep`, for example); its icons stand on that one made a
   step darker. Pick what you like: the app keeps
   the three in order and turns an icon black or white where it could not be read.
-- `items`: the `id`s of entries elsewhere in the file. To move a page to another group, or to
-  another part, cut its id from one `items` list and paste it into another. **Every category and
-  every item must be in exactly one group**: the file is refused if one is missing or listed twice.
-  The icons in a corner's column stand in the order you write them, group after group, the first
-  nearest the corner. The
-  list page (System's **More**, and the Menu page) shows groups and pages A to Z instead.
+- `items`: the `id`s of entries elsewhere in the file. To move a page to another part, cut its id from
+  one `items` list and paste it into another. **Every category and every item must be in exactly one part**,
+  as an item or among another item's `parts`: the file is refused if one is missing or listed twice.
+  The icons in a corner's column stand in the order you write them, the first nearest the corner. The
+  list page (System's **More**, and the Menu page) shows them A to Z instead.
 - `parts`: the pages that share an item's button. Write the item as
   `{ "id", "label", "hint", "parts" }`: `id` is the page the button opens, `label` and `hint` are the
   button's words (keys in `en.json`), and `parts` lists the other pages by their `id`. Each of them
-  gets a row across its top with a button for every one. To give a page its own button again, take its
+  gets a tab in the top bar for every one. To give a page its own icon again, take its
   `id` out of `parts` and put it in an `items` list. An `icon` beside them gives the button another
-  picture.
+  picture, and `tab` (`{ "label", "hint", "icon" }`) other words for the button's own page on its tab.
 - `label_style`, at the top of `realms`: `level` (the picture in the corner and the word beside
   it) or `diagonal` (the word at 45 degrees on a bigger triangle, whose size is **Corner triangle**
   on the **Theme** page, **Menu and corners**). Save, and the corners change at once.

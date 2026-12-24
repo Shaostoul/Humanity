@@ -667,7 +667,9 @@ states (in the world, real life opened, the system opened) was drawn in the conv
 Written from 13.1 to 13.7 before anything was built, the data shapes first (CLAUDE.md: plan the
 whole feature, then build it in rungs).
 
-**The data.** `data/gui/navigation.json`, the file the top menu already comes from (read once and
+**The data.** (As planned 2026-12-14. Since 2026-12-24 a realm has no `groups`: its `items` stand in it
+directly, and a button that holds several pages says so with `parts`, 13.33.)
+`data/gui/navigation.json`, the file the top menu already comes from (read once and
 again when saved, a copy built into the exe, read by the website's generator), gains `realms`:
 
 ```json
@@ -1685,9 +1687,10 @@ title screen as the four realms' blocks"); the big screen's four cards (section 
    ones the corners and the Menu page draw (`src/gui/navigation.rs` resolves them once; the title
    keeps no list of its own). Each realm's heading, its colour bar beside it, opens what its corner
    opens: its own page since 13.22 (its table of contents until then, and with the words slanted:
-   `realm_buttons.rs` `opens`); its groups follow A to Z under the
-   Menu page's group headings (`menu::group_heading`, a thin line in the realm's colour), each with
-   its pages A to Z (`corners::sorted`), each page its icon (as How buttons show says) and its name,
+   `realm_buttons.rs` `opens`); its pages follow A to Z, with no group headings since 2026-12-24 (13.33;
+   until then its groups followed A to Z under the
+   Menu page's group headings , `menu::group_heading`, a thin line in the realm's colour), sorted by
+   `corners::sorted`, each page its icon (as How buttons show says) and its name,
    its hint by key, greyed where it needs the 3D world and the world cannot run.
 2. **In the corners' places where two columns fit**: Life top left, System top right, Play bottom
    left, Society bottom right (`Corner::ALL`'s order, each corner holding one realm), each row as tall
@@ -1806,7 +1809,7 @@ not. Life could be a combination of things, including profile."
 This replaces 13.18's "a realm holding few pages" (items 1, 2, 5, 6 and 8 there): every realm's
 pages stand as buttons in its own section, however many it holds, and a press on a corner opens
 that realm's own page, never its table of contents. (Since the same evening the pages are 27 buttons,
-not 45, and show as icons alone unless chosen otherwise: 13.23. Item 4's figures are for the 45 with
+not 45, and show as icons alone unless chosen otherwise: 13.23. Since 2026-12-24 they are sixteen: 13.33. Item 4's figures are for the 45 with
 their names.)
 
 1. **A corner opens its realm's own page** (the file's `page` for each realm, one of its own pages,
@@ -1897,7 +1900,8 @@ Tab, pointer, hover and overlap tests over every button; `title_toc_tests.rs`
 
 ### 13.23 Pages folded together, and icons alone (operator, 2026-12-21; the strip built the same day)
 
-(With the four corners the strip of item 3 is tabs in the top bar since 2026-12-23, 13.28.)
+(With the four corners the strip of item 3 is tabs in the top bar since 2026-12-23, 13.28. The table of item 1
+is 2026-12-21's: the pages were folded further, to sixteen icons, on 2026-12-24, 13.33.)
 
 Shown 13.22's two pictures, the TV's with every name and the smaller window's with icons, the
 operator: "Oh, I actually like the one with the with small texture. Do you think we could condense
@@ -2335,9 +2339,9 @@ The operator, the same day, on where this goes next:
 
 > I'm trying to consider different ways we can optimize the menu and tone down information overload.
 
-Put to him, not decided: one icon a group with its pages as tabs in the top bar (28 icons to 17), no icon for a page
+Put to him: one icon a group with its pages as tabs in the top bar (28 icons to 17), no icon for a page
 a corner already opens (Profile, Settings, Avatar, Chat: 28 to 24; with the first, 14), and hints of about six
-words, the full explanation on the page itself.
+words, the full explanation on the page itself. Decided the same night: 13.33.
 
 Code: `src/gui/pages/menu/realm_buttons.rs` (`is_chat`), `src/gui/pages/menu/corners.rs` (`corner`, `word`, `Face`),
 `src/gui/chat_box.rs` (`shown`, `button`), `src/gui/widgets/chat_button.rs` (`paint_dot`); `web/shared/shell.js`
@@ -2346,3 +2350,60 @@ Code: `src/gui/pages/menu/realm_buttons.rs` (`is_chat`), `src/gui/pages/menu/cor
 
 Tests: `corners_tests.rs` (`the_bottom_right_corner_is_the_chat_button`), `scripts/tests/chat-box-web.test.js` (4),
 `scripts/tests/corners-web.test.js`. Pictures: every `corners` one.
+
+### 13.33 Sixteen icons, short hints, and a picture of their own for Play and Life (operator, 2026-12-24)
+
+> I'm trying to consider different ways we can optimize the menu and tone down information overload.
+
+Shown a drawing with 14 icons he asked: "If we do the 14, what pages do we lose? What gets harder to access?" No
+page is lost; nine take two presses in place of one, and Bugs and Donate, the two a newcomer is most likely to look
+for, were among them. Asked whether to cut the menu to the 14 plus those two:
+
+> Cut to 16
+
+1. **What each corner holds** (28 icons before, sixteen now; More, at the end of System's column, is apart):
+
+   | Corner | Opens | Its icons, and the tabs of each |
+   |---|---|---|
+   | Life | Profile (tab: Wallet) | **Apps** (Calculator, Music, Websites) · **Library** (How-to) · **Planner** (Tasks, Calendar, Notes) · **Plans and maps** (Home plans, Maps) · **Stuff and market** (Stuff, Files, Market) |
+   | System | Settings (tab: Theme) | **Bugs** · **Cheats** · **Dev** (AI, Claude, Journal, Performance, Planet Tuner, Testing, Widgets) · **Servers** (the ones you run, Server settings, Ops) |
+   | Play | Avatar | **Home and colony** (Your home, Colony) · **Game market** |
+   | Society | the chat box | **Donate** · **HumanityOS** (Humanity, Mission, Roadmap, Devlog) · **People and groups** (People, Organisations) · **Rules** (Rules, Governance, Laws) · **Watch** (Watch, Studio) |
+
+2. **A corner's own page has no icon in its column**: a press on the corner is that page already. Chat has none in
+   Society's, whose corner is the chat button. They are still in the lists: the title screen, a phone's Menu, More.
+3. **The groups' headings are gone.** Seventeen words ("Belongings", "Talk", "Place") that only sorted other words. A
+   realm's table of contents, the Menu page and the title screen list its pages A to Z in one run.
+4. **A hint is about six words**: what the page is for, and nothing that the page itself says. The longest were four
+   sentences. What a person could not find anywhere else was moved, not dropped: the clock's time zone, the bell's
+   yellow and the chat button's dot are in the Menu's and Notifications' help, and the WIP badge's warning
+   opens in full when it is pressed.
+5. **Play's picture is his emblem's helmet, and Life's his star.** He sent two of his own emblems:
+
+   > this is the icon we can use for the game on play. We can convert it to vector art. I don't know if I have the old
+   > vector art anywhere.
+
+   > And here's one we can use for life. We could remake it so it better fits HOS but, I like the plus shape thing in
+   > the middle with the chevrons.
+
+   The first is the round seal "Project Universe · Research & Development". Its old vector file was on his drive, so
+   nothing was traced: the seal and its helmet are his own shapes (`assets/brand/project-universe/`, with a README).
+   A whole seal is a grey spot at 18 points, so the icon is the helmet alone, its visor filled
+   (`data/gui/icons/helmet.svg`). Life's is redrawn from the picture for this size: the four-pointed star with a chevron
+   between each two points (`data/gui/icons/life-star.svg`). The old pictures, `games` and `home`, stay in the folder.
+
+**The file:** a realm's `items` stand in it directly; the `groups` level is gone from the format. An item that holds
+several pages has `parts`; `tab` names the button's own page among its tabs where the entry's words name something else
+(only the own-life entry: "Home plans").
+
+Put to him with it, not built: badges in the seal's style, printed or embroidered:
+[emblems-and-badges.md](emblems-and-badges.md).
+
+Code: `src/gui/navigation.rs` (`Realm::items`, `RealmItem`, `TabWords`), `src/gui/pages/menu/realm_buttons.rs`
+(`column_pages`), `src/gui/pages/menu/corners.rs` (`sorted`), `src/gui/pages/title.rs` (`realm_block`),
+`scripts/gen-navigation.js` (`webRealms`), `web/shared/shell.js` (`navInColumn`), `web/pages/menu-app.js`. Checked
+against the code 2026-12-24.
+
+Tests: `parts_strip_tests.rs` (what folds into what, and no page lost), `corners_tests.rs`, `corners_names_tests.rs`,
+`title_toc_tests.rs`; `scripts/tests/corners-web.test.js` ("the corners hold sixteen icons, and no page is lost").
+Pictures: every `corners` one.
