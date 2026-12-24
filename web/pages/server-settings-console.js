@@ -181,7 +181,7 @@
   // ── Flood defense (2026-11-27, docs/design/flood-defense.md; the desktop's twin is
   // src/gui/pages/server_settings/flood.rs, the same fields in the same order) ──
 
-  const FLOOD_LIMITS = ['reserved_percent', 'opening_per_address', 'sign_ins_per_minute_per_address', 'known_after_days', 'attack_sign_ins_per_minute', 'puzzle_bits', 'puzzle_max_bits'];
+  const FLOOD_LIMITS = ['reserved_percent', 'opening_per_address', 'sign_ins_per_minute_per_address', 'known_after_days', 'attack_sign_ins_per_minute', 'puzzle_bits', 'puzzle_max_bits', 'new_accounts_per_hour', 'new_accounts_most_per_hour'];
   // The owner's allowance is no limit, always, and has no row (flood.rs Tier::SETTABLE).
   const FLOOD_TIERS = ['new', 'member', 'verified', 'mod', 'admin'];
 

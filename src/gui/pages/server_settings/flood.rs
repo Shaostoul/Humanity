@@ -18,7 +18,7 @@ use crate::gui::widgets::hint::Hint;
 use crate::gui::GuiState;
 
 /// The shared limits, as (settings field, label key, hint key).
-pub(crate) const LIMITS: [(&str, &str, &str); 7] = [
+pub(crate) const LIMITS: [(&str, &str, &str); 9] = [
     ("reserved_percent", "flood.reserved_percent", "flood.reserved_percent_hint"),
     ("opening_per_address", "flood.opening_per_address", "flood.opening_per_address_hint"),
     ("sign_ins_per_minute_per_address", "flood.sign_ins_per_minute_per_address", "flood.sign_ins_per_minute_per_address_hint"),
@@ -26,6 +26,8 @@ pub(crate) const LIMITS: [(&str, &str, &str); 7] = [
     ("attack_sign_ins_per_minute", "flood.attack_sign_ins_per_minute", "flood.attack_sign_ins_per_minute_hint"),
     ("puzzle_bits", "flood.puzzle_bits", "flood.puzzle_bits_hint"),
     ("puzzle_max_bits", "flood.puzzle_max_bits", "flood.puzzle_max_bits_hint"),
+    ("new_accounts_per_hour", "flood.new_accounts_per_hour", "flood.new_accounts_per_hour_hint"),
+    ("new_accounts_most_per_hour", "flood.new_accounts_most_per_hour", "flood.new_accounts_most_per_hour_hint"),
 ];
 
 /// The tiers an admin sets, as (key, label key). The owner's allowance is no limit, always, and

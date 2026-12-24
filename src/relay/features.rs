@@ -928,7 +928,7 @@ mod tests {
     /// the socket says it comes from, in the X-Forwarded-For header nginx writes in
     /// front of a live relay (src/relay/mod.rs `ws_handler`). A test that signs up
     /// more than five NEW identities needs it: the relay lets one address sign up
-    /// five new accounts an hour (handlers/sign_ups.rs `NEW_ID_MAX_PER_IP`), and a
+    /// five new accounts an hour without a puzzle (handlers/sign_ups.rs), and a
     /// socket with no header shares the one "unknown" address with every other.
     /// Twelve households joining a twelve-home ship are twelve connections.
     async fn bind_socket_from(

@@ -446,6 +446,67 @@ async fn under_attack_a_newcomer_needs_the_answer_and_known_members_are_not_aske
     }
 }
 
+/// THE SIXTH NEW ACCOUNT IN AN HOUR FROM ONE ADDRESS COMES IN WITH A PUZZLE (2026-12-24, handlers/sign_ups.rs), with no
+/// attack under way: until then it was refused, and with it the rest of a class or of a phone company's customers.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_sixth_new_account_from_an_address_answers_a_puzzle_and_is_in() {
+    let r = relay("new_accounts", 500, FloodSettings::default()).await;
+    let ip = "192.0.2.61";
+    let mut in_already = Vec::new();
+    for seed in 101..=105u8 {
+        let (kp, key) = keypair(seed);
+        let mut sock = open_from(&r, ip).await;
+        let ch = identify(&mut sock, &key).await;
+        assert!(ch["puzzle"].is_null(), "new account {} is asked for nothing: {ch}", seed - 100);
+        let got = respond(&r, &mut sock, &kp, &key, &ch, None).await;
+        assert!(signed_in(&got), "{got}");
+        in_already.push(sock);
+    }
+    let (kp, key) = keypair(106);
+    let mut sock = open_from(&r, ip).await;
+    let ch = identify(&mut sock, &key).await;
+    assert_eq!(ch["puzzle"]["bits"], 12, "the sixth is asked: {ch}");
+    let got = respond(&r, &mut sock, &kp, &key, &ch, None).await;
+    assert_eq!(got["message"], NO_ANSWER, "and not in without the answer: {got}");
+    let ch = identify(&mut sock, &key).await;
+    let got = respond(&r, &mut sock, &kp, &key, &ch, Some(solve(&ch))).await;
+    assert!(signed_in(&got), "with it, in: {got}");
+    // Somebody else's address is not asked, nor is one of the five when they come back.
+    let (_, elsewhere) = sign_in_from(&r, "192.0.2.62", 107).await;
+    assert!(signed_in(&elsewhere));
+    let (_, key) = keypair(101);
+    let mut again = open_from(&r, ip).await;
+    assert!(identify(&mut again, &key).await["puzzle"].is_null());
+}
+
+/// TWO AT THE SAME MOMENT: both are asked for their proof before either has made an account, so neither with a puzzle.
+/// The second is asked for one after its proof, on the same socket, and is in with the answer. Past the most an
+/// address makes in an hour, nobody new is.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn whoever_loses_the_race_is_asked_again_and_not_refused() {
+    let r = relay("new_accounts_race", 500, FloodSettings { new_accounts_per_hour: 1, new_accounts_most_per_hour: 2, ..Default::default() }).await;
+    let ip = "192.0.2.71";
+    let ((kp1, key1), (kp2, key2), (kp3, key3)) = (keypair(111), keypair(112), keypair(113));
+    let (mut first, mut second) = (open_from(&r, ip).await, open_from(&r, ip).await);
+    let (ch1, ch2) = (identify(&mut first, &key1).await, identify(&mut second, &key2).await);
+    assert!(ch1["puzzle"].is_null() && ch2["puzzle"].is_null(), "neither is asked: {ch1} {ch2}");
+    assert!(signed_in(&respond(&r, &mut first, &kp1, &key1, &ch1, None).await));
+
+    let proof = crate::relay::audience::test_identify_response(&kp2, HOST, ch2["nonce"].as_str().unwrap(), &key2);
+    second.send(WsMsg::Text(proof.to_string().into())).await.unwrap();
+    let now = next_where(&mut second, |f| f["type"] == "identify_challenge" || signed_in(f) || f["type"] == "system").await.expect("an answer");
+    assert_eq!((&now["type"], &now["puzzle"]["bits"]), (&json!("identify_challenge"), &json!(13)), "asked again, with the puzzle: {now}");
+    assert_ne!(now["nonce"], ch2["nonce"], "for a new proof");
+    let got = respond(&r, &mut second, &kp2, &key2, &now, Some(solve(&now))).await;
+    assert!(signed_in(&got), "{got}");
+
+    let mut third = open_from(&r, ip).await;
+    let ch3 = identify(&mut third, &key3).await;
+    assert!(ch3["puzzle"].is_null(), "nobody's device works for a refusal: {ch3}");
+    let got = respond(&r, &mut third, &kp3, &key3, &ch3, None).await;
+    assert_eq!(got["message"], crate::relay::handlers::sign_ups::TOO_MANY_NEW_ACCOUNTS, "{got}");
+}
+
 /// An answer is good once, for its own challenge, in time: another socket's answer is refused (a
 /// replay), and so is an answer for this socket's earlier challenge.
 /// Red evidence (2026-11-27, relay.rs issuing one fixed nonce for every challenge, so an answer
