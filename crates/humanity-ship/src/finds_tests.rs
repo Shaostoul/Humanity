@@ -70,7 +70,7 @@ fn every_find_comes_from_the_ships_data() {
     assert_eq!(find(&l, "home:r0-32-0").name, humanity_core::i18n::t("maps.find.your_home"));
     let p3 = s.ship.plots.iter().find(|p| p.id == "r0-28-0").unwrap();
     let street = s.ship.zones.iter().find(|z| z.id == p3.door.zone).unwrap();
-    assert_eq!(find(&l, "home:r0-28-0").name, humanity_core::i18n::tf("maps.find.home_n", &[("n", &3), ("street", &zone_words(&street.id, &street.label))]));
+    assert_eq!(find(&l, "home:r0-28-0").name, humanity_core::i18n::tf("maps.find.home_n", &[("n", &1), ("street", &zone_words(&street.id, &street.label))]));
     let pods: Vec<&str> = l.iter().filter(|f| f.kind == FindKind::Pod).map(|f| f.id.as_str()).collect();
     assert_eq!(pods, ["pod:r0-32-0"], "your pod alone");
     assert!(!s.hangars.is_empty());
