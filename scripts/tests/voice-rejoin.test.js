@@ -90,6 +90,7 @@ function loadChat() {
   const run = (rel) => vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
   // The globals the voice script patches or reads, as the earlier chat
   // scripts define them in the page (app.js comes before it in index.html).
+  run("shared/safe-markup.js"); // the page's head has it: a sign-in draws who is here (2026-12-24)
   run("shared/i18n-en.js"); // the words, which app.js and the chat's scripts ask for as they load
   run("shared/i18n.js");
   run("shared/events.js");
