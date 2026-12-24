@@ -140,10 +140,10 @@ pub fn shared_cells(ship: &ShipStructure, rules: &GenRules, cells_around: u64) -
     out
 }
 
-/// The cells of ring `ring` whose homes this game draws whole, its own and its neighbours'
+/// The cells of ring `ring`, `cells_around` columns round, whose homes this game draws whole, its own and its neighbours'
 /// (`ShipStructure::standing_plots`), (row, column): a copy standing there too would be a second home.
-pub fn standing_cells(ship: &ShipStructure, ring: u64) -> std::collections::BTreeSet<(u64, u64)> {
-    ship.standing_plots().iter().filter_map(|p| PlotKey::of(&p.id)).filter(|k| k.ring == ring).map(|k| (k.row, k.col)).collect()
+pub fn standing_cells(ship: &ShipStructure, ring: u64, cells_around: u64) -> std::collections::BTreeSet<(u64, u64)> {
+    ship.standing_plots().iter().filter_map(|p| PlotKey::of(&p.id)).filter(|k| k.ring == ring).filter_map(|k| Some((k.row, k.column(cells_around)?))).collect()
 }
 
 /// The kind of home a plot here takes (`Plot::kind`, the design file `data/homes/<kind>.ron`).
@@ -431,25 +431,25 @@ fn layout(plan: &ShipPlan, at: glam::DVec3, rules: &GenRules, door: (f32, f32), 
         used.push(pair);
     }
 
-    // The homes: every even row's cell of the open columns the grid gives to nobody else. The first
+    // The homes, each by its row and its column in the grid: every even row's cell of the open columns the grid gives to nobody else. The first
     // is the nearest to the ring's middle, column by column in the file's order.
-    let mut cells: Vec<PlotKey> = Vec::new();
+    let mut cells: Vec<(u64, u64)> = Vec::new();
     for col in homes.columns_of(g.cells_around)? {
         if col != 0 && col != last {
             log::warn!("data/{}: column {col} stands up the ring's curved floor, which nobody walks yet; its homes stay shut", crate::home_cells::HOMES_FILE);
             continue;
         }
-        cells.extend((0..pairs).filter(|p| (col != 0 || !used.contains(p)) && g.cell_kind(rules, p * 2, col).is_none()).map(|p| PlotKey { ring: 0, row: p * 2, col }));
+        cells.extend((0..pairs).filter(|p| (col != 0 || !used.contains(p)) && g.cell_kind(rules, p * 2, col).is_none()).map(|p| (p * 2, col)));
     }
-    cells.sort_by_key(|c| {
-        let offset = (c.row / 2) as i64 - mid_pair;
+    cells.sort_by_key(|(row, _)| {
+        let offset = (row / 2) as i64 - mid_pair;
         (offset.abs(), offset)
     });
-    for cell in &cells {
-        let pair = cell.row / 2;
+    for &(row, col) in &cells {
+        let pair = row / 2;
         // Its street, or across the spine the street's second part, which runs on over the spine's
         // verge to its paving.
-        let (z, st) = if cell.col == 0 {
+        let (z, st) = if col == 0 {
             (z0, street(pair, y_home, around)?)
         } else {
             let mut st = street(pair, y_home, around + VERGE_M)?;
@@ -458,7 +458,7 @@ fn layout(plan: &ShipPlan, at: glam::DVec3, rules: &GenRules, door: (f32, f32), 
             (z_across, st)
         };
         plots.push(Plot {
-            id: cell.to_string(),
+            id: PlotKey::at(0, row, col, g.cells_around).to_string(),
             parent: None,
             kind: PLOT_KIND.to_string(),
             origin: (row_x(pair), y_home, z),
@@ -664,7 +664,7 @@ mod tests {
         assert!(ship.plots.iter().all(|p| p.kind == PLOT_KIND || cells.contains(&p.kind)), "every plot is a home's or a park's or a commons'");
         let homes: Vec<&Plot> = ship.plots.iter().filter(|p| p.kind == PLOT_KIND).collect();
         assert_eq!(homes.len(), HOMES);
-        let across = homes.iter().filter(|p| PlotKey::of(&p.id).is_some_and(|k| k.col != 0)).count();
+        let across = homes.iter().filter(|p| PlotKey::of(&p.id).is_some_and(|k| k.out != 0)).count();
         assert_eq!((homes.len() - across, across), (30, 26), "the homes on each side of Main Street");
         let y = ship.plots[0].origin.1;
         let design = HomeDesign::built_in(PLOT_KIND).expect("the homestead is built in");

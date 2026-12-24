@@ -333,7 +333,7 @@ mod tests {
         };
         let on = |p: &crate::ship_structure::Plot| cell(p.origin, p.size.0, p.size.2);
         for p in ship.plots.iter().filter(|p| p.kind == PLOT_KIND) {
-            assert_eq!(PlotKey::of(&p.id), Some(PlotKey { ring: 0, row: on(p).0, col: on(p).1 }), "{} stands on the cell it is named by", p.id);
+            assert_eq!(PlotKey::of(&p.id), Some(PlotKey::at(0, on(p).0, on(p).1, g.cells_around)), "{} stands on the cell it is named by", p.id);
         }
         let parks: Vec<_> = ship.plots.iter().filter(|p| shared_cell_plot(&p.id).is_some()).collect();
         let mut stand: BTreeSet<(u64, u64)> = parks.iter().map(|p| on(p)).collect();

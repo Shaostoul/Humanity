@@ -460,7 +460,7 @@ fn a_frame_comes_into_view_at_250_m_and_leaves_past_300() {
     // there and their streets' parts since 2026-12-23) passes within view of a walk along the row at distances of
     // its own: this walk is about r0-40-0, so it is left out of what the walk compares.
     let this_side = |ids: Vec<String>| -> Vec<String> {
-        let across = |p: &str| humanity_ship::home_cells::PlotKey::of(p).is_none_or(|k| k.col != 0);
+        let across = |p: &str| humanity_ship::home_cells::PlotKey::of(p).is_none_or(|k| k.out != 0);
         ids.into_iter().filter(|f| !f.strip_prefix("plot:").is_some_and(across) && !f.contains("-part-")).collect()
     };
     let want: Vec<String> =

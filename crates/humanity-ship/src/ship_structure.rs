@@ -3517,7 +3517,7 @@ mod tests {
         // On the ring every home is a cell along the axis from r0-32-0, on this side of Main Street or across it,
         // all at one height.
         let (file, _) = shipped_files();
-        for id in ["r0-30-0", "r0-0-0", "r0-32-251"] {
+        for id in ["r0-30-0", "r0-0-0", "r0-32-1"] {
             let (p1, p) = (file.plots[0].origin, file.plots.iter().find(|p| p.id == id).expect("the plot").origin);
             let there = ShipStructure::load_and_assemble_shipped(&data_dir(), Some(id)).unwrap_or_else(|e| panic!("the homestead assembles at {id}: {e}"));
             let failures = not_moved_by(&before, &home_parts(&there), p.0 - p1.0, p.2 - p1.2);
@@ -3906,7 +3906,7 @@ mod plot_handout_tests {
     fn a_home_with_no_door_arrives_in_the_middle_of_the_plot_it_is_given() {
         let mut file = ShipStructure::load_ship_file(&data_dir()).unwrap();
         // The last homestead on this side of Main Street, which has the open deck behind it to grow over.
-        let here = |p: &Plot| crate::home_cells::PlotKey::of(&p.id).is_some_and(|k| k.col == 0);
+        let here = |p: &Plot| crate::home_cells::PlotKey::of(&p.id).is_some_and(|k| k.out == 0);
         let big = file.plots.iter().rposition(here).expect("a homestead plot");
         let id = file.plots[big].id.clone();
         // Wider up to the street (x 65) and deeper: 63 x 120 m against r0-32-0's 55 x 89.

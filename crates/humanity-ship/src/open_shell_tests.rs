@@ -146,7 +146,7 @@ fn the_garden_is_walked_onto_from_its_streets() {
     let plots: Vec<String> = crate::ring_plots::world_ship(&data).expect("the ship").plots.into_iter().filter(|p| p.kind == "homestead").map(|p| p.id).collect();
     assert!(plots.len() >= 12, "the homesteads: {plots:?}");
     for plot in &plots {
-        let past = crate::home_cells::PlotKey::of(plot).expect("a home's id is its cell").col == 0;
+        let past = crate::home_cells::PlotKey::of(plot).expect("a home's id is its cell").out == 0;
         let s = ShipStructure::load_and_assemble_shipped(&data, Some(plot)).unwrap_or_else(|e| panic!("{plot}: {e}"));
         let o = Vec3::from(s.home_plot().expect("the home's plot").origin);
         let walls = crate::wall_collision::ship_wall_segments(&s);
