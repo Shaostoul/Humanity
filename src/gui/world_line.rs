@@ -13,7 +13,7 @@ use serde_json::Value;
 
 use super::model_view::load::thousands;
 use super::theme::Theme;
-use super::widgets::{Button, Hint};
+use super::widgets::Button;
 use super::GuiState;
 
 /// A place in line, as the server says it.
