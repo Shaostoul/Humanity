@@ -970,16 +970,15 @@ pub(crate) fn apply_welcome_home(state: &mut EngineState, welcome: &serde_json::
 /// Put the home on the plot `ship` was assembled with: the editor's own rebuild, called
 /// directly rather than through the dirty flag (a plot assignment is not an edit, so it must
 /// not arm the autosave), which carries what the home holds and republishes the save's frame
-/// (`follow_home_box`); then the animals and plants go with their machines, and the editor's
+/// (`follow_home_box`); then the animals and plants go with their machines and rooms, and the editor's
 /// undo history starts again from the moved home (`history_after_move`).
 fn move_home(state: &mut EngineState, ship: ShipStructure) {
-    // Where the machines stood before the move, to carry what was placed around them.
-    let before = crate::engine::home_meshes::current_placements(state).unwrap_or_default();
+    // Where the machines and the rooms stood before the move, to carry what is kept by them.
+    let before = Anchors::of(&state.gui_state);
     state.gui_state.build.construction_zone = ship.home_zone_index();
     state.gui_state.build.ship_structure = Some(ship);
     crate::engine::home_meshes::rebuild_homestead(state);
-    let after = crate::engine::home_meshes::current_placements(state).unwrap_or_default();
-    carry_anchored_things(state, &machine_shifts(&before, &after));
+    carry_anchored_things(state, &before);
     let moved = crate::engine::editor::editor_snapshot(state);
     history_after_move(&mut state.construction_history, moved);
 }
@@ -1291,7 +1290,8 @@ pub(crate) fn carry_loaded_box(
     Some(carry_saved_home(world, Some(b.0), home, berth))
 }
 
-/// One machine the move carried: where it stood (x, z) and how far it went.
+/// One machine or room the move carried: where it stood (x, z; a room, the middle of its floor) and
+/// how far it went.
 pub(crate) type MachineShift = ((f32, f32), Vec3);
 
 /// Every machine whose position changed between two placements of the same machines (by id),
@@ -1309,10 +1309,50 @@ pub(crate) fn machine_shifts(before: &[humanity_ship::machines::PlacedMachine], 
         .collect()
 }
 
-/// How far something anchored at machine position `at` went: that machine's shift, matched on
-/// x and z (a sphere's placement is lifted by its radius, the world load's anchor is not, and
-/// two machines never share a footprint point across zones, which may not overlap). Zero for
-/// an anchor no moved machine stands at. Pure.
+/// Every room whose floor's middle stands elsewhere than before (by id), as `machine_shifts` says the
+/// machines: an animal kept in a room is anchored there (engine/world_sim.rs `herd_place`), and no
+/// machine stands at that point to carry it. The ship's own rooms stay, and so are not listed. Pure.
+fn room_shifts(before: &[humanity_ship::room_types::RoomBounds], after: &[humanity_ship::room_types::RoomBounds]) -> Vec<MachineShift> {
+    use crate::engine::world_sim::room_floor_middle;
+    before
+        .iter()
+        .filter_map(|b| {
+            let was = room_floor_middle(b);
+            let d = room_floor_middle(after.iter().find(|a| a.id == b.id)?) - was;
+            (d != Vec3::ZERO).then_some(((was.x, was.z), d))
+        })
+        .collect()
+}
+
+/// What the home's animals and plants are kept by, as it stands now: its machines and its rooms.
+/// Taken before a move, and read again after it, it says how far each of them went
+/// (`carry_anchored_things`).
+pub(crate) struct Anchors {
+    pub(crate) machines: Vec<humanity_ship::machines::PlacedMachine>,
+    rooms: Vec<humanity_ship::room_types::RoomBounds>,
+}
+
+impl Anchors {
+    pub(crate) fn of(gui: &crate::gui::GuiState) -> Self {
+        let rooms = gui.world.room_bounds.clone();
+        // No machines before the room geometry exists, as `home_meshes::current_placements` says.
+        let machines = if rooms.is_empty() { None } else { crate::engine::home_meshes::placements_of(gui) };
+        Anchors { machines: machines.unwrap_or_default(), rooms }
+    }
+
+    /// Each machine and room that moved between `self` and `after`, with where it stood and how far
+    /// it went.
+    pub(crate) fn shifts_to(&self, after: &Anchors) -> Vec<MachineShift> {
+        let mut shifts = machine_shifts(&self.machines, &after.machines);
+        shifts.extend(room_shifts(&self.rooms, &after.rooms));
+        shifts
+    }
+}
+
+/// How far something anchored at `at` went: the shift of the machine there, or of the room whose
+/// middle it is, matched on x and z (a sphere's placement is lifted by its radius, the world load's
+/// anchor is not, and two machines never share a footprint point across zones, which may not
+/// overlap). Zero for an anchor nothing that moved stands at. Pure.
 pub(crate) fn shift_of(shifts: &[MachineShift], at: Vec3) -> Vec3 {
     shifts
         .iter()
@@ -1405,18 +1445,31 @@ pub(crate) fn built_positions(world: &hecs::World) -> (Vec<Vec3>, Vec<Vec3>) {
     (pieces, vehicles)
 }
 
-/// Carry what the world load placed for the home around its machines and the rebuild does
-/// not redo, by each machine's own shift (`machine_shifts`), so an animal kept near a ship
-/// machine stays put: the farm animals (each grazes around a machine, `Creature.anchor`) and
-/// the decoration plants (each scattered around one). Health, yield timers and which animals
-/// are still alive are kept: they are moved, not spawned again.
-pub(crate) fn carry_anchored_things(state: &mut EngineState, shifts: &[MachineShift]) {
+/// Carry what the world load placed for the home around its machines and in its rooms and the
+/// rebuild does not redo, from where those stood (`before`) to where they stand now, each by its own
+/// machine's or room's shift, so an animal kept near a ship machine stays put: the farm animals
+/// (`carry_animals`) and the decoration plants (each scattered around a machine).
+pub(crate) fn carry_anchored_things(state: &mut EngineState, before: &Anchors) {
+    let shifts = before.shifts_to(&Anchors::of(&state.gui_state));
+    let animals = carry_animals(&mut state.game_world.world, &shifts);
+    let mut plants = 0;
+    for deco in state.decoration_objects.iter_mut() {
+        let d = shift_of(&shifts, deco.5);
+        if d != Vec3::ZERO {
+            deco.2 += d;
+            deco.5 += d;
+            plants += 1;
+        }
+    }
+    log::info!("Co-presence: carried {animals} animals and {plants} plants with the home's machines and rooms");
+}
+
+/// Carry the farm animals with what each is kept by (`Creature.anchor`): the machine it grazes
+/// around, or the room it lives in. Health, yield timers and which are still alive are kept: they are
+/// moved, not spawned again. Returns how many moved. Pure on the world.
+pub(crate) fn carry_animals(world: &mut hecs::World, shifts: &[MachineShift]) -> usize {
     let mut animals = 0;
-    for (c, t) in state
-        .game_world
-        .world
-        .query_mut::<(&mut humanity_core::ecs::components::Creature, &mut humanity_core::ecs::components::Transform)>()
-    {
+    for (c, t) in world.query_mut::<(&mut humanity_core::ecs::components::Creature, &mut humanity_core::ecs::components::Transform)>() {
         let d = shift_of(shifts, c.anchor);
         if d != Vec3::ZERO {
             c.anchor += d;
@@ -1424,16 +1477,7 @@ pub(crate) fn carry_anchored_things(state: &mut EngineState, shifts: &[MachineSh
             animals += 1;
         }
     }
-    let mut plants = 0;
-    for deco in state.decoration_objects.iter_mut() {
-        let d = shift_of(shifts, deco.5);
-        if d != Vec3::ZERO {
-            deco.2 += d;
-            deco.5 += d;
-            plants += 1;
-        }
-    }
-    log::info!("Co-presence: carried {animals} animals and {plants} plants with the home's machines");
+    animals
 }
 
 /// Carry what the home holds that is not anchored to a machine, after the plot it stands on

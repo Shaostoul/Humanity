@@ -11667,3 +11667,16 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: `src/net/local_pipe.rs` `connect` asks whether the program at the other end has ended (`has_ended`), and waits until its pipe
   is gone, 5 seconds at most. Then no base service runs there, and the game starts one.
 - **Held by**: `the_pipe_of_a_base_service_that_just_ended_reads_as_none` (Windows), seen red without the fix.
+## BUG-716: your hens stayed behind on somebody else's plot when a server gave you a home (FIXED 2026-12-23, found 2026-12-23)
+
+- **What a person met**: on a shared server your home moves to the plot the server gives you, and your three hens did not come with
+  it. They stayed on the first home plot, walking about in that neighbour's coop, and your own coop stood empty. Only the player who
+  held the first plot had their hens at home.
+- **Found by**: reading what the co-presence rig checks (`home_things_on_its_plot`: everything of the home stands on the home's plot)
+  while it was staged on the colony ship again. The rig was parked from 2026-12-18, so nothing had asked.
+- **Cause**: since 2026-12-22 the hens live in a room, their coop (`Room("room-coop")`, `data/entities/livestock.ron`), and not beside
+  a machine. The move carried only what is kept beside a machine.
+- **Fix**: the move carries what is kept in a room too (`Anchors`, `src/engine/home_plot.rs`), when a server gives a plot and when you
+  move into another house.
+- **Held by**: `engine::world_sim::tests::the_hens_go_with_the_home_to_the_plot_a_server_gives`, which makes the old move first and sees
+  it leave all three behind; and `just verify-copresence --plots`, walker first, where the game holds the second plot.

@@ -299,19 +299,17 @@ mod tests {
         }
     }
 
-    /// The rig's own tests (scripts/tests/copresence-judge.test.js) route on a copy of this report
-    /// for the shipped ship from p1 (scripts/tests/fixtures/door-points-p1.json); it must be what the
-    /// game really reports, or those tests prove routes on a ship that does not exist. Everything but
-    /// the hash, which the routes never read. When the ship file changes this fails: write the
-    /// report it prints into the fixture. Seen red 2026-10-04 with the steps taken a metre outward
+    /// The co-presence rig plans where everyone stands on a copy of this report for the shipped ship
+    /// from p1 (scripts/tests/fixtures/door-points-p1.json) before it boots anything, and its tests
+    /// plan every stage on it (scripts/tests/copresence-stage.test.js); it must be what the
+    /// game really reports, or they prove stages on a ship that does not exist. Everything but
+    /// the hash, which the routes never read. When the ship changes this fails: rewrite the fixture
+    /// with `write_the_rigs_fixture` (below), then run that test file, which says whether the changed
+    /// ship still has a stage. Seen red 2026-10-04 with the steps taken a metre outward
     /// (the red check above): "the report differs from the rig's fixture; the report is: ...".
-    ///
-    /// PARKED 2026-12-18 (the ship generator's goal 3): the fixture is the seed ship's report, kept
-    /// for the judge's own tests, whose routes and points are that ship's; the copresence rig is
-    /// parked until it is staged on the ring. Re-staging it: `write_the_rigs_fixture`, then the
-    /// judge tests' points (scripts/tests/copresence-judge.test.js) from the new report.
+    /// (Parked from 2026-12-18 to 2026-12-23, while the fixture was the deleted seed ship's; that
+    /// report is kept as door-points-seed-ship.json, for the judge's own routing tests.)
     #[test]
-    #[ignore = "PARKED 2026-12-18: the rig's fixture is the seed ship's until the copresence rig is staged on the ring"]
     fn the_rigs_fixture_is_what_the_game_reports() {
         let ours = serde_json::to_value(door_points(&on("p1"))).unwrap();
         // Through text, so f32 values compare as the decimals they print as.
