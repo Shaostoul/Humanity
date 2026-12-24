@@ -33,6 +33,7 @@ pub(super) fn draw(painter: &egui::Painter, theme: &Theme, state: &GuiState, vie
     // Focus: 1 when looking straight at it. The way you look, from the inverse view-projection, is
     // approximate but monotonic: good enough to brighten the ring as you turn to it.
     let look = (view_proj.inverse() * glam::Vec4::new(0.0, 0.0, 1.0, 0.0)).truncate().normalize_or_zero();
+    let mut taken = Vec::new();
     for ((name, pos, dist_m), next) in marks {
         let Some(mark) = marker_placement(*pos, view_proj, screen) else { continue };
         let ring = mark.pos;
@@ -48,7 +49,15 @@ pub(super) fn draw(painter: &egui::Painter, theme: &Theme, state: &GuiState, vie
             painter.add(egui::Shape::convex_polygon(vec![ring + dir * 25.0, base + side * 6.0, base - side * 6.0], ring_col, egui::Stroke::NONE));
         }
         let (at, align) = words_at(ring, screen);
-        text_shadowed(painter, at, align, &words(name, *dist_m), WORDS, if focused { theme.accent() } else { Color32::WHITE });
+        let whole = words(name, *dist_m);
+        let mut takes = text_rect(painter, at, align, &whole, WORDS);
+        if next.is_some() {
+            takes.max.y += SECOND_LINE.y;
+        }
+        let up = clear_of(&taken, takes);
+        taken.push(takes.translate(up));
+        let at = at + up;
+        text_shadowed(painter, at, align, &whole, WORDS, if focused { theme.accent() } else { Color32::WHITE });
         if let Some(next) = next {
             text_shadowed(painter, at + SECOND_LINE, align, next, WORDS, theme.text_secondary());
         }
@@ -74,6 +83,20 @@ fn words_at(ring: Pos2, screen: Rect) -> (Pos2, Align2) {
     } else {
         (ring + Vec2::new(18.0, 0.0), Align2::LEFT_CENTER)
     }
+}
+
+/// How far words that take this room go up to stand on none of the words there already: two things near each other, as seen from
+/// here, have their names one over the other and not one on the other.
+fn clear_of(taken: &[Rect], words: Rect) -> Vec2 {
+    let mut up = Vec2::ZERO;
+    // Each step clears at least one of them for good.
+    for _ in 0..=taken.len() {
+        match taken.iter().filter(|t| t.intersects(words.translate(up))).map(|t| t.top()).reduce(f32::min) {
+            Some(top) => up.y = top - 1.0 - words.bottom(),
+            None => break,
+        }
+    }
+    up
 }
 
 /// The room a line of text takes.
@@ -205,6 +228,23 @@ mod tests {
     fn place(cam: &Camera, dir: Vec3) -> MarkerPlacement {
         marker_placement(dir.normalize() * 3.6e7, cam.view_projection_matrix(), screen())
             .expect("a finite projection is always placed")
+    }
+
+    /// NO NAME ON ANOTHER: words that would stand on others go up until they stand on none, over a whole pile of them too; words with room of
+    /// their own stay beside their ring. Seen in the game 2026-12-23: "The yard gun: its cabinet" and "Switches" as one line of ink.
+    #[test]
+    fn no_name_stands_on_another() {
+        let words = |x: f32, y: f32| Rect::from_min_size(pos2(x, y), vec2(150.0, 14.0));
+        let mut taken: Vec<Rect> = Vec::new();
+        for (x, y) in [(100.0, 500.0), (120.0, 503.0), (90.0, 495.0), (110.0, 484.0), (115.0, 512.0), (600.0, 500.0)] {
+            let r = words(x, y);
+            let r = r.translate(super::clear_of(&taken, r));
+            assert!(!taken.iter().any(|t| t.intersects(r)), "{r:?} on one of {taken:?}");
+            taken.push(r);
+        }
+        assert_eq!((taken[0], taken[5]), (words(100.0, 500.0), words(600.0, 500.0)));
+        // The fifth stands on the first alone, and going up from there it comes to the others one by one.
+        assert!(taken[..5].iter().all(|r| r.top() > 430.0), "{taken:?}");
     }
 
     /// Dead ahead and 72,000 times past the far plane: the middle of the

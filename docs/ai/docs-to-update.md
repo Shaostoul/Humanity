@@ -99,6 +99,7 @@ and change. For modders: `realm_chat`, `realm_clock` and `realm_door` left `data
   the same way;
 - any guide that calls the clock's strip pink, the door's yellow-green or the chat button's light blue: they are their
   corners' red, green and blue now.
+
 ### 2026-12-23, something that grows (alien-invasions.md section 10, rung 8d)
 
 What a person sees: a tank in a crate of salvage in the mall's yard leaks, and patches of mould spread over the floor there. Nobody can be

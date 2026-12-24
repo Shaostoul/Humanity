@@ -6325,8 +6325,6 @@ and kills, holes leak, and the word COMBAT stays on the screen in a server's wor
 and state, and a confirmation counts only for the two offers the person was looking at. Offers are made and confirmed in the
 game. Every message a player can send has to say whose things it can change. Code: `src/relay/handlers/trade_offers.rs`,
 `tests/whose_things_lint.rs`.
-**Attackers of a new kind each time (2026-12-23, alien invasions rung 6a):** whoever attacks the ship is a species made
-
 **Attackers of a new kind each time (2026-12-23, alien invasions rungs 6a and 6b):** whoever attacks the ship is a species made
 from lists of parts: a body, a skin, a weapon, a mind, what it came for. Never one like the last five, the same for everybody
 on a server, and always with at least two ways to deal with it. Its skin decides what to hit it with, and the words of each blow

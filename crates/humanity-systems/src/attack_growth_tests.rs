@@ -2,7 +2,7 @@
 //! door is the only way out of there.
 
 use super::*;
-use crate::attack_growth::{self, Bed, Growth, Growths, Patch, SEEN};
+use crate::attack_growth::{self, Growth, Growths, Patch, SEEN};
 use crate::attack_scares::{self, Scares};
 use crate::attack_told::{self, Told, Worth};
 use crate::species::Grow;
@@ -22,10 +22,6 @@ fn beds() -> Growths {
         CREW_S / 60.0
     );
     Growths::from_ron(all.as_bytes()).expect("the test's bed reads")
-}
-
-fn bed() -> Bed {
-    beds().growths.remove(0)
 }
 
 fn scares() -> Scares {
