@@ -1331,8 +1331,9 @@ fn hinted(toks: &[Token], i: usize) -> bool {
                 while ident(&toks[j]) == Some("response") && j + 1 < block_end && punct(&toks[j + 1], '.') {
                     j += 2;
                 }
-                // r.called(t("nav.back")).hint(..): a picture's name, then its hint (2026-12-22).
-                if ident(&toks[j]) == Some("called") && punct(&toks[j + 1], '(') {
+                // r.called(t("nav.back")).hint(..): a picture's name, then its hint (2026-12-22); and what
+                // the list of every name says and shows of it, .known_as(..) and .pictured(..) (2026-12-23).
+                while toks.get(j).and_then(ident).is_some_and(|m| matches!(m, "called" | "known_as" | "pictured")) && j + 1 < block_end && punct(&toks[j + 1], '(') {
                     j = matching(toks, j + 1) + 2;
                 }
                 if toks.get(j).and_then(ident).is_some_and(|m| HINT_CALLS.contains(&m)) {
@@ -1574,6 +1575,19 @@ fn draw(ui: &mut Ui) {
 }
 "#;
     assert_eq!(hint_coverage(called), (2, vec![5]), "the cog is hinted, the one with only a name is not");
+
+    // What the list of every name says and shows of a control stands before its hint too (hint/all.rs,
+    // 2026-12-23), in any number. Seen red with only one step before the hint: missing [4, 6].
+    let listed = r#"
+fn draw(ui: &mut Ui) {
+    let (rect, bell) = ui.allocate_exact_size(sz, Sense::click());
+    if bell.called(words).pictured("bell").hint_at(at, pivot, "x.bell_hint").clicked() { go(); }
+    let (rect, bare) = ui.allocate_exact_size(sz, Sense::click());
+    bare.known_as(t("x.name")).pictured("bell");
+}
+"#;
+    let (total, missing) = hint_coverage(listed);
+    assert_eq!((total, missing.len()), (2, 1), "the bell is hinted, the one with only a name and a picture is not");
 
     // The phone's touch helpers (src/gui/widgets/touch.rs, 2026-11-27) are controls like egui's
     // own. Before they were listed, the pages that moved `ui.small_button` to `touch::small_button`

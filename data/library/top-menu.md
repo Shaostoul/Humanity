@@ -33,7 +33,8 @@ Society, each in a corner of the window in its own colour, with the clock, Back 
 Life (no Menu button and no path there: the lit corner already says where you are). The corner itself
 opens the part's own page: Life opens your Profile, System Settings, Play Avatar and Society
 Humanity. The part's pages stand as icons in a column along the side of the window, down from a top
-corner and up from a bottom one. Resting the pointer on an icon shows its name and what it is for
+corner and up from a bottom one. Resting the pointer on an icon shows its name and what it is for, and
+holding Tab shows that for every icon at once, as it shows the labels in the game
 (**Theme**, **Menu and corners**, **How the buttons show** can keep the names in view). Pages that belong
 together share one icon, and slanted tabs in the top bar, right of Back and Forward, go between them:
 Planner holds Tasks, Calendar and Notes (in a narrow window, and on a phone, they are a row under the

@@ -30,6 +30,8 @@
 //! Button::secondary("+").called(t("stuff.more")).hint("stuff.more_hint").show(ui, theme);
 //! ```
 //!
+//! While Tab is held, the four corners say every name and hint at once ([`all`], 2026-12-23).
+//!
 //! `with_hint` is for the project's helpers that return `bool` rather than a
 //! `Response` (`toggle`, `labeled_slider`, `custom_checkbox`, `search_bar`,
 //! `compact_button`, `stepper_button`, the `*_button` functions): the helper
@@ -74,6 +76,9 @@ pub trait Hint {
     /// hint opens with it in bold. Say it just before the hint, in the same frame. A screen reader
     /// reads it as the control's name too.
     fn called(self, name: &str) -> Response;
+    /// What this control is called in the list while Tab is held ([`all`]), for one whose button shows
+    /// something else (the clock: the time).
+    fn known_as(self, name: &str) -> Response;
     /// The picture this control shows, by its file's name (data/gui/icons/): what stands beside its name
     /// while Tab is held ([`all`]). Said, like its name, before its hint.
     fn pictured(self, icon: &str) -> Response;
@@ -109,6 +114,10 @@ impl Hint for Response {
             let pass = self.ctx.cumulative_pass_nr();
             self.ctx.data_mut(|d| d.insert_temp(Id::unique(CALLED_ID), (self.id, pass, name.to_string())));
         }
+        self
+    }
+    fn known_as(self, name: &str) -> Response {
+        all::say(&self, name);
         self
     }
     fn pictured(self, icon: &str) -> Response {

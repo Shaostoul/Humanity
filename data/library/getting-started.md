@@ -156,7 +156,8 @@ the end of the list that opens):
   are on (Alt+C does the same), and a small dot on it means a conversation is unread. The **bell**, at
   the top right, is yellow with a number while there are notices you have not opened, and black when
   there are none: press it to read them in the chat. Buttons light up with an outline under the pointer, and Tab
-  goes from each corner along its column. The small yellow **WIP** band beside
+  goes from each corner along its column. **Hold Tab** to see the name of every icon there and what it does,
+  all at once; let go and they are gone. The small yellow **WIP** band beside
   System is the unfinished-software warning: press it to read what that means. Beside it, on a darker
   yellow, stands the language button (below). System's column always ends in **More**: its list closes with **Help**
   for the page you were on and

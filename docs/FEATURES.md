@@ -3455,6 +3455,17 @@ its word (13.30; "Just different from the life button"), so the word reads as a 
 - Web: `web/shared/shell.js` (`navPartsPlace`, `navCornersTop`, `chatPressBell`), `web/shared/theme-values.js` (`warningCss`), `web/chat/chat-notify.js`
 - Tests: `parts_strip_tests.rs`, `bell_tests.rs`, `language_button_tests.rs`; `scripts/tests/top-bar-web.test.js`
 
+### Hold Tab to see every name in the four corners (2026-12-23, both apps; navigation-redesign.md 13.31)
+The operator: "let's make it so when we're in that menu we can press/hold tab and see all the titles/description
+stuff. Like how in the game world tab reveal interactable GUI elements." Held, every icon in the corners' columns
+shows its name and what it does beside it, and what stands in the bars is a list by each bar: picture, name, what it
+does. Let go, they are gone. A quick press still moves the keyboard and shows nothing. In the app it is the game's
+reveal key (Settings > Controls, "Reveal labels"); how long it is held is `names_after_ms` in
+`data/gui/navigation.json`.
+- Native: `src/gui/widgets/hint/all.rs`, `src/gui/widgets/hint.rs` (`Face::line`), tests
+  `src/gui/pages/menu/corners_names_tests.rs`
+- Web: `web/shared/shell.js` (`namesShow`), tests `scripts/tests/tab-names-web.test.js`
+
 ### Pop-up notices from under the bell (2026-12-23)
 A short line that says something happened ("Theme saved", "Could not reach the server"), gone by itself: 2.6
 seconds, 12 for one to read or an error (docs/design/navigation-redesign.md 13.27; the operator: "Oh, what if we

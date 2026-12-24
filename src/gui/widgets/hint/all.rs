@@ -12,7 +12,7 @@
 //!
 //! A quick press of Tab goes on moving the keyboard one control along: the names wait for the key to be
 //! held (`names_after_ms`, data/gui/navigation.json), so walking through a page never flashes them, and
-//! the key's repeats move nothing while they show (src/lib.rs). With Shift, Ctrl or Alt it is another
+//! the key's repeats move nothing while they show (engine/frame_keys.rs `keeps_tab`). With Shift, Ctrl or Alt it is another
 //! key. Asked for this plainly, the words show whatever the hint mode is.
 //!
 //! COST: nothing kept or laid out until the key has been held; then one line of text for each control,
@@ -101,13 +101,14 @@ pub fn on(ctx: &Context) -> bool {
     held.on && held.pass == ctx.cumulative_pass_nr()
 }
 
-/// Whether the names are on the screen now, asked between frames (src/lib.rs, for the key's repeats).
+/// Whether the names are on the screen now, asked between frames (engine/frame_keys.rs, for the key's repeats).
 pub fn showing(ctx: &Context) -> bool {
     let held = held_now(ctx);
     held.on && held.pass + 1 >= ctx.cumulative_pass_nr()
 }
 
-/// What this control is called, for one that shows its own name (an icon alone says `called`).
+/// What this control is called, for one that shows its own name (an icon alone says `called`), or
+/// something else (`known_as`: the clock).
 pub(crate) fn say(resp: &Response, name: &str) {
     if on(&resp.ctx) {
         with(&resp.ctx, |all| all.said = Some((resp.id, name.to_string())));

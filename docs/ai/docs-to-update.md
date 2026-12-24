@@ -92,6 +92,16 @@ and change. For modders: `realm_chat`, `realm_clock` and `realm_door` left `data
 - any guide that calls the clock's strip pink, the door's yellow-green or the chat button's light blue: they are their
   corners' red, green and blue now.
 
+### 2026-12-23, hold Tab to see every name in the four corners (both apps)
+
+What a person sees: on any page with the four corners, holding Tab shows the name of every icon and what it does,
+beside each icon and as a list for what stands in the bars; letting go puts them away. A quick press still moves the
+keyboard. Updated in the commit: `navigation-redesign.md` (13.31), `ui-system.md`, `FEATURES.md`, `top-menu.md`,
+`getting-started.md`. Left:
+
+- any guide that tells a new person how to find their way round the pages: one line, "hold Tab to see what every icon
+  is called".
+
 ### 2026-12-23, HumanityOS can go back to the version before (BUG-713 to BUG-715, updater.md)
 
 What a person sees: an update is started once before it takes its place, and one that does not run on this computer never

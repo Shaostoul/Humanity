@@ -279,6 +279,12 @@ wraps under itself, never past the window. In the app that is `.hint_at(spot, pi
 corners uses it, and anything on a page keeps the ordinary hint. navigation-redesign.md 13.25 has the
 rest.
 
+**Hold Tab and the corners say them all** (operator, 2026-12-23: "press/hold tab and see all the
+titles/description stuff. Like how in the game world tab reveal interactable GUI elements."): every control
+that uses `hint_at` is in it by itself, an icon's line beside it and a bar's control as a row of a list; one
+in a bar says its picture with `.pictured(icon)` before its hint. On the website the list is made from the
+corners' `data-tip` and `data-tip-desc`. navigation-redesign.md 13.31.
+
 **The hint modes** are the person's (Settings > Basics in the desktop app, Settings > Basics >
 Page Hints on the website, the same three): **Full** shows each setting's description under it
 and every control's hint on hover; **Hover** tucks the descriptions behind a small (?) and keeps

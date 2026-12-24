@@ -2266,3 +2266,37 @@ Code: `src/gui/theme/realm_shades.rs` (`COLUMN`, `column`), `src/gui/pages/menu/
 Tests: `realm_shades_tests.rs` (`the_column_of_icons_stands_off_its_corners_word`), `corners_tests.rs`
 (`each_corner_is_painted_in_its_shades`), `scripts/tests/corner-shades-web.test.js`. Pictures: `corners`,
 `corners_tabs`, `corners_society`.
+
+### 13.31 Hold Tab and every name shows (operator, 2026-12-23)
+
+> Also, let's make it so when we're in that menu we can press/hold tab and see all the titles/description
+> stuff. Like how in the game world tab reveal interactable GUI elements.
+
+Since 13.25 the icons stand alone and one says its name when the pointer rests on it. Holding the key that
+reveals labels in the game now says them all, on every page with the four corners:
+
+1. **An icon in a column** shows the line the pointer would open beside it (13.25), all of them together. A
+   line may reach a third of the window, further where the middle leaves the room, on as many rows as its
+   button is tall ("…" past them, only in a small window).
+2. **What stands in a bar** (a corner, the clock, Back and Forward, the tabs, the bell, the language button,
+   WIP; the door and the chat button below) is a row of a list in the middle of the window by that bar, in
+   the bar's order: its picture, its name, what it does. Their own lines would lie over each other and over
+   the columns'.
+3. **A quick press of Tab still moves the keyboard** to the next control and shows nothing; the names wait
+   until the key has been held a fifth of a second (`names_after_ms`, data/gui/navigation.json), so walking
+   through a page never flashes them. The held key's repeats move nothing. Let go, they are gone.
+4. **It is the game's own key** (`reveal_peek`, data/keybinds.toml): a person who changed it in Settings >
+   Controls holds the key they chose in both. The website, which has no keys to change, uses Tab. With Shift,
+   Ctrl or Alt it is another key, and a box on the website that keeps Tab for itself keeps it.
+5. **The hint mode does not matter**: with hints off the names and the words show all the same, since the
+   person asked for them at that moment. A screen reader has the same words from the controls themselves, so
+   the website's list is hidden from it and the app's is painted.
+
+The two rows of the other top menu and a phone's bar show their names already, or have no key to hold.
+
+Code: `src/gui/widgets/hint/all.rs`, `src/gui/widgets/hint.rs` (`line`, `Face`, `pictured`),
+`src/gui/pages/menu/corners.rs` (`draw_first`, `tint`), `src/engine/frame_keys.rs` (`keeps_tab`, the key's repeats);
+`web/shared/shell.js` (`namesShow`). Checked against the code 2026-12-23.
+
+Tests: `src/gui/pages/menu/corners_names_tests.rs`; `scripts/tests/tab-names-web.test.js` (a browser).
+Pictures: `corners_tab_held`, `corners_tab_held_small`.

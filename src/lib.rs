@@ -178,7 +178,6 @@ mod native_app {
         state::*,
     };
     use humanity_core::ecs::components::Controllable;
-    use crate::gui::GuiPage;
     use humanity_ship::ship_structure::{zone_body, zone_body_mut};
     use humanity_ship::storey_edits::EditStorey;
     use std::path::PathBuf;
@@ -187,7 +186,6 @@ mod native_app {
     use winit::application::ApplicationHandler;
     use winit::event::{DeviceEvent, DeviceId, WindowEvent};
     use winit::event_loop::ActiveEventLoop;
-    use winit::keyboard::{KeyCode, PhysicalKey};
     use winit::window::{Window, WindowId};
 
 
@@ -1009,26 +1007,8 @@ mod native_app {
                 return;
             }
 
-            // Pass events to egui first, EXCEPT the Tab key while in-game (GuiPage::None).
-            // Tab is egui's focus-traversal key; letting egui see it in FPS mode makes egui
-            // grab keyboard focus and then swallow WASD, freezing movement until a menu
-            // round-trip resets focus (v0.429 bug). In-game, Tab is our reveal-peek (handled
-            // in the KeyboardInput arm below), so egui never needs it there.
-            let ingame_tab = state.gui_state.shell.active_page == GuiPage::None
-                && matches!(
-                    &event,
-                    WindowEvent::KeyboardInput { event: ke, .. }
-                        if ke.physical_key == PhysicalKey::Code(KeyCode::Tab)
-                );
-            // Held on a page with the four corners, Tab shows every name in them (widgets/hint/all.rs).
-            // Its first press moved the keyboard as ever; its repeats would run on through the page's
-            // controls meanwhile, so egui does not get them while the names show.
-            let held_tab = matches!(
-                &event,
-                WindowEvent::KeyboardInput { event: ke, .. }
-                    if ke.repeat && ke.state.is_pressed() && ke.physical_key == PhysicalKey::Code(KeyCode::Tab)
-            ) && crate::gui::widgets::hint::all::showing(&state.egui_ctx);
-            let egui_consumed = if ingame_tab || held_tab {
+            // Pass events to egui first, EXCEPT Tab where it is ours (frame_keys.rs `keeps_tab`).
+            let egui_consumed = if crate::engine::frame_keys::keeps_tab(state, &event) {
                 false
             } else {
                 let gpu = gpu!(state);

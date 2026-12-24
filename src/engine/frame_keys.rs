@@ -5,6 +5,24 @@
 
 use crate::engine::frame_prelude::*;
 
+/// Whether `event` is a press of Tab that egui must not see.
+///
+/// In the game (GuiPage::None): Tab is egui's focus-traversal key; letting egui see it in FPS mode makes
+/// egui grab keyboard focus and then swallow WASD, freezing movement until a menu round-trip resets focus
+/// (v0.429 bug). There Tab is our reveal-peek ([`run`]), so egui never needs it.
+///
+/// On a page with the four corners, once Tab has been held long enough that every name in them shows
+/// (widgets/hint/all.rs): its first press moved the keyboard as ever, and its repeats would run on through
+/// the page's controls.
+pub(crate) fn keeps_tab(state: &EngineState, event: &winit::event::WindowEvent) -> bool {
+    let winit::event::WindowEvent::KeyboardInput { event: key, .. } = event else {
+        return false;
+    };
+    key.physical_key == PhysicalKey::Code(KeyCode::Tab)
+        && (state.gui_state.shell.active_page == GuiPage::None
+            || (key.repeat && key.state.is_pressed() && crate::gui::widgets::hint::all::showing(&state.egui_ctx)))
+}
+
 /// One key pressed or released. `egui_consumed` is true when the GUI took the key (Tab in game
 /// never reaches the GUI, see `window_event`).
 pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_consumed: bool) {
