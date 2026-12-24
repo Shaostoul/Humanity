@@ -554,7 +554,7 @@ fn a_skinned_body_casts_from_the_vertices_skinned_this_frame() {
     let usage = wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC;
     let vbuf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("skinned body"), contents: bytemuck::cast_slice(&quad(-0.5)), usage });
     let ibuf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("body indices"), contents: bytemuck::cast_slice(&[0u32, 1, 2, 2, 1, 3]), usage: wgpu::BufferUsages::INDEX | wgpu::BufferUsages::COPY_SRC });
-    let mesh = crate::renderer::mesh::Mesh { vertex_buffer: vbuf.clone(), prev_vertex_buffer: None, index_buffer: ibuf.clone(), index_count: 6, first_index: 0, base_vertex: 0, bounds: [0.0, 0.0, 0.0, 1.0], panes: Vec::new(), shape: Default::default() };
+    let mesh = crate::renderer::mesh::Mesh { vertex_buffer: vbuf.clone(), prev_vertex_buffer: None, index_buffer: ibuf.clone(), index_count: 6, first_index: 0, base_vertex: 0, bounds: [0.0, 0.0, 0.0, 1.0], panes: Vec::new(), shape: Default::default(), told: 0.0 };
     let meshes = vec![mesh];
     // One orthographic view straight down the z axis over the unit square, as the near sun tile.
     let vp = glam::camera::rh::proj::directx::orthographic(-1.0, 1.0, -1.0, 1.0, -1.0, 1.0);
@@ -731,7 +731,7 @@ fn the_sway_set_bends_with_the_wind_and_cuts_by_the_albedo() {
     let usage = wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC;
     let vbuf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("stem"), contents: bytemuck::cast_slice(&quad), usage });
     let ibuf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("stem indices"), contents: bytemuck::cast_slice(&[0u32, 1, 2, 2, 1, 3]), usage: wgpu::BufferUsages::INDEX | wgpu::BufferUsages::COPY_SRC });
-    let meshes = vec![crate::renderer::mesh::Mesh { vertex_buffer: vbuf, prev_vertex_buffer: None, index_buffer: ibuf, index_count: 6, first_index: 0, base_vertex: 0, bounds: [0.0, 0.5, 0.0, 1.0], panes: Vec::new(), shape: Default::default() }];
+    let meshes = vec![crate::renderer::mesh::Mesh { vertex_buffer: vbuf, prev_vertex_buffer: None, index_buffer: ibuf, index_count: 6, first_index: 0, base_vertex: 0, bounds: [0.0, 0.5, 0.0, 1.0], panes: Vec::new(), shape: Default::default(), told: 0.0 }];
     // The tile: x from -6 to 6 m, y from -1 to 13 m (looking down z).
     let (side, x0, x1, y0, y1) = (96u32, -6.0f32, 6.0f32, -1.0f32, 13.0f32);
     let vp = glam::camera::rh::proj::directx::orthographic(x0, x1, y0, y1, -1.0, 1.0);

@@ -11577,3 +11577,22 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   7.8 km off: seen red with every place given the camera's light.
 - **Not covered**: real sunlight coming in through the open bow, which falls on part of the floor by day. It is the next step
   (docs/design/ship-generator.md section 9, rung 3f).
+
+## BUG-727: gaps in the sea where its patches meet (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by the operator, in a video of v0.1598.0: dark lines and triangles in the open sea, seen at a low sight line and
+  from under water. Reported before as "thin black triangles" and "holes through the water along the seams", and mended by a
+  weld in v0.1041 to v0.1044 that left some.
+- **Cause**: two, both at the edge between a finer and a coarser patch. The finer one had points there that the other
+  has not. They moved onto the coarser one's edge at the distance where the levels were expected to change, but
+  over open sea the choice of patches reaches its limit of 1,024, so the levels change nearer than that and the points stayed
+  where they were. And each patch let through only the waves its own points can carry, so a point on the edge had two heights,
+  up to 0.8 m apart.
+- **Fix**: every drawn patch is told its real neighbours each frame (`crates/humanity-terrain/src/sea_borders.rs`). Its triangles use only
+  the points of an edge that the coarser neighbour has too, and a point of a border carries the waves the coarsest patch there
+  carries. Both shells, both seas, and the clear water near the eye go through the same step.
+- **Held by**: `sea_borders_tests.rs`: the whole sphere covered by patches up to four levels apart has no open edge and no point
+  at two heights (seen red without each half: 9,456 open pieces of edge; 0.75 m), and the shader's own reading of a draw's number on
+  the graphics card. In the game: `{"sea_gaps":"1"}`.
+- **Not covered**: patches more than four levels apart, which happens only for moments while patches are still being built
+  after a jump; the log says so.

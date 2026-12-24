@@ -2308,6 +2308,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         };
         log::info!("Showcase: real_waves -> {t}");
     }
+    // {"sea_gaps":"1"}: the calm layer under the waves in magenta, so that any gap in the sea shows; "0" is off.
+    if let Some(t) = grab("sea_gaps") {
+        gpu!(state).renderer.sea_gaps = t == "1";
+        log::info!("Showcase: sea_gaps -> {t}");
+    }
     // {"clear_water":"off"}: a level's id pins it, "auto" is Settings (renderer/clear_water.rs).
     if let Some(t) = grab("clear_water") {
         gpu!(state).renderer.clear_water.pin = (t != "auto").then(|| t.clone());
@@ -3515,7 +3520,7 @@ pub(crate) fn render_view_onto_kept(
         // sun direction is the live path's, from one function (BUG-210:
         // in the render frame, the hull's axes aboard).
         let sun_dir_f = celestial_sun_dir(state);
-        let (cloud_ground, ground_at, weld) = (cloud_ground_params(state), ground_anchor(state), water_weld(state));
+        let (cloud_ground, ground_at) = (cloud_ground_params(state), ground_anchor(state));
         gpu!(state).renderer.render_celestial_onto(
             camera,
             lists.celestial,
@@ -3533,7 +3538,6 @@ pub(crate) fn render_view_onto_kept(
                 .unwrap_or_else(|| state.start_time.elapsed().as_secs_f32()),
             cloud_ground,
             ground_at,
-            weld,
             target,
         );
         // How much of the Sun this view can see, for its glare (same slot as

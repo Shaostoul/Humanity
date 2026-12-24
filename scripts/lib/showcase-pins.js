@@ -95,6 +95,8 @@ const STICKY_PIN_RESETS = Object.freeze({
   // The lens and the shutter (2026-12-23, renderer/camera_blur.rs): a choice's id, "auto" is Settings.
   depth_of_field: "auto",
   motion_blur: "auto",
+  // The calm layer under the waves in magenta, so that any gap in the sea shows (2026-12-23, renderer/sea_borders.rs).
+  sea_gaps: "0",
   // The sea near the eye (2026-12-23, renderer/clear_water.rs): "off" is the sea as it is drawn from afar.
   clear_water: "auto",
   // Raised stones, bark, bricks and boards (2026-12-23, renderer/surface_relief.rs): "off" is the red twin.

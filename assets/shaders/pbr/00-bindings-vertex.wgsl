@@ -510,6 +510,8 @@ fn obj_prev_model() -> mat4x4<f32> { return object.prev_model; }
 // (A copy of a mesh drawn many times, renderer/copies.rs, rides an object slot whose fade is 0 and
 // brings its own; every other draw's per-instance fade is the zero dummy's.)
 fn obj_lod_fade() -> f32 { return object.model[0].w + g_inst_data.w; }
+// One number the mesh tells its draws (mesh::Mesh::told): how a patch of the sea meets its neighbours.
+fn obj_told() -> f32 { return object.model[1].w; }
 // END OBJECT-SOURCE
 @group(2) @binding(0) var<uniform> material: MaterialUniforms;
 // Per-pixel planet albedo imagery (v0.811): an equirectangular sRGB texture
@@ -1515,17 +1517,18 @@ fn ocean_event_crest_calm(p: vec2<f32>) -> vec2<f32> {
     return vec2<f32>(clamp(crest, 0.0, 1.0), calm);
 }
 
-// Geomorph weld window (v0.1041), in units of cell * K where K =
-// px_per_rad / split_px arrives per frame in light4_cone_inner.w - the
-// SELECTION's own pixel-error scale, so the morph tracks the real LOD
-// handoff at any resolution/FOV/split setting. From screen_error_px +
-// the 1.15/0.7 hysteresis: a cell-c leaf is born below ~1.74cK and
-// dies above ~2.86cK; full morph by 1.74cK, and the next level starts
-// morphing at 1.43*(2c)K = 2.86cK - the windows dovetail exactly.
-// (The first attempt hardcoded a guessed scale; every patch collapsed
-// a level early and the sea became giant plates.)
-const WATER_WELD_MORPH_START: f32 = 1.43;
-const WATER_WELD_MORPH_END: f32 = 1.74;
+// HOW FAR APART THE POINTS ARE of the coarsest patch of sea that has this one, metres (2026-12-23,
+// crates/humanity-terrain/src/sea_borders.rs): inside a patch its own spacing (`own_m`), on a border what the draw says of
+// the patch past it (`Borders::code`). It decides which waves lift the point, so every patch that has it puts it at
+// one height. `mark`: 0 inside, 1 to 3 on an edge, 4 to 6 a corner.
+fn sea_cell_m(own_m: f32, mark: f32) -> f32 {
+    let k = u32(mark + 0.5);
+    if (k == 0u) { return own_m; }
+    let code = u32(obj_told() + 0.5);
+    var levels = (code >> (3u * (k - 1u))) & 7u;
+    if (k > 3u) { levels = (code >> (9u + 4u * (k - 4u))) & 15u; }
+    return own_m * f32(1u << levels);
+}
 
 // THE WIND (the v0.1068 foliage wind and its v0.1079/v0.1089 refinements, moved here from
 // vs_main on 2026-11-13 so TAA can evaluate it twice): the object-space position of a vertex of a
@@ -1815,7 +1818,7 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
     // params.x (the metallic slot, unused by water) > 0.5 marks the FLAT
     // BACKSTOP shell (v0.1019): the coarse deep-water layer under the
     // wave shell never takes WAVES - but since v0.1043 it DOES take the
-    // geomorph weld below, so its own cross-LOD cracks close too.
+    // borders (sea_cell_m), so its own patches meet too.
     // ── FOLIAGE WIND (type 20, v0.1068) ──────────────────────────────────
     // Static vegetation reads as dead more than any polygon count does, and
     // this is the cheapest large fidelity win available: it needs NO vertex
@@ -1900,39 +1903,7 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
             let radial = dir_world / r;
             let dir = normalize((inv_model * vec4<f32>(dir_world, 0.0)).xyz);
             let cam_dist = length(camera.view_pos.xyz - world_pos.xyz);
-            // ── GEOMORPH WELD (v0.1042 window, v0.1043 base-position fix) ──
-            // Odd lattice verts carry the half-offset to their two
-            // coarser-level parents in the NORMAL slot (zero on verts that
-            // survive coarsening). weld_w ramps to 1 before the LOD switch
-            // (window = [1.43, 1.74] * |delta| * K, K = px_per_rad/split_px
-            // from the selection itself, in light4_cone_inner.w).
-            let delta = vertex.normal;
-            let dl = length(delta);
-            let weld_k = camera.light4_cone_inner.w;
-            var weld_w = 0.0;
-            if (dl > 0.01 && weld_k > 1.0) {
-                weld_w = smoothstep(
-                    WATER_WELD_MORPH_START * dl * weld_k,
-                    WATER_WELD_MORPH_END * dl * weld_k,
-                    cam_dist,
-                );
-            }
-            // CHORD SAG (v0.1043, the seam the v0.1042 weld still left -
-            // operator: "the vertices seem welded but I keep seeing gaps
-            // along the edges... easiest to notice at dusk/dawn"): this
-            // vert sits ON the sea sphere, but the coarser neighbor draws
-            // that span as a straight triangle EDGE whose midpoint lies
-            // |delta|^2 / 2r INSIDE the sphere (sagitta of a 2|delta|
-            // chord). The v0.1042 weld morphed only the WAVE height, so
-            // the BASE surface still bulged above the coarse chord by
-            // exactly that much at every LOD border - a real crack,
-            // widening with the square of tile size (hence "the slightly
-            // larger tiles"), and at a grazing dusk view a centimetre of
-            // vertical gap smears across many pixels. Drop the vert onto
-            // the chord as it morphs. Applies with NO wave fade gate: far
-            // patches are exact spheres, and exact spheres still crack.
-            var disp = -weld_w * (dl * dl) / (2.0 * r);
-            disp_prev = disp;
+            var disp = 0.0;
             if (material.params.x < 0.5) {
                 // Distance fade (v0.878.2): waves are invisible beyond a
                 // few km, so fading displacement to zero keeps the far
@@ -1960,22 +1931,8 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
                     let p_m = dir * r;
                     let p64 = anchw + dvw;
                     let t = camera.sun_color.w;
-                    // uv.y carries this patch's measured vertex spacing.
-                    let cell_m = vertex.uv.y * WATER_CELL_CODE_SCALE;
-                    // F3 - THE WELD HOLES (environment-program.md 12w): the
-                    // amplitude gates key on per-patch cell_m, which steps
-                    // exactly 2x across a cross-depth border while the gate
-                    // band spans only 1.67x - one side at full wave height,
-                    // the other at zero: a hard displacement crack you can
-                    // see through (worst from underwater). Border verts now
-                    // evaluate the gates at the COARSE neighbour's spacing
-                    // as they geomorph (the same weld_w that already drops
-                    // them onto the coarse chord), so both sides of a seam
-                    // displace identically where they meet. This morphs the
-                    // amplitude GATE only - NOT the wave value (the v0.1044
-                    // lesson: value-morphing halves wave resolution over
-                    // whole patches on this non-subset lattice).
-                    let cell_eff = mix(cell_m, 2.0 * cell_m, weld_w);
+                    // uv.y carries how far apart this patch's points are, the normal where on it this one is.
+                    let cell_m = sea_cell_m(vertex.uv.y * WATER_CELL_CODE_SCALE, vertex.normal.x);
                     var h = 0.0;
                     // TAA: the same surface at the previous clock (p64 is the vertex's own
                     // planet-frame position modulo 64 m, so it holds for last frame).
@@ -1985,22 +1942,22 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
                         // together. The fragment stage takes the step back to know which water it looks at.
                         let ahead = sea_flat(camera.waves[4].xyz, dir);
                         let aside = sea_flat(camera.waves[5].xyz, dir);
-                        let moved = sea_moved(dvw, cell_eff, false);
+                        let moved = sea_moved(dvw, cell_m, false);
                         let step = ahead * moved.x + aside * moved.y;
                         h = moved.z;
                         h_prev = h;
                         wind_off_w = (vs_model() * vec4<f32>(step * (fade * shoal), 0.0)).xyz;
                         sea_side_prev = wind_off_w;
                         if (camera.taa.z > 0.5) {
-                            let was = sea_moved(dvw, cell_eff, true);
+                            let was = sea_moved(dvw, cell_m, true);
                             h_prev = was.z;
                             sea_side_prev = (vs_model() * vec4<f32>((ahead * was.x + aside * was.y) * (fade * shoal), 0.0)).xyz;
                         }
                     } else {
-                        h = ocean_wave_height(p_m, p64, t, cam_dist, cell_eff);
+                        h = ocean_wave_height(p_m, p64, t, cam_dist, cell_m);
                         h_prev = h;
                         if (camera.taa.z > 0.5) {
-                            h_prev = ocean_wave_height(p_m, p64, camera.taa.w, cam_dist, cell_eff);
+                            h_prev = ocean_wave_height(p_m, p64, camera.taa.w, cam_dist, cell_m);
                         }
                     }
                     // Ocean disaster events (rung 2): added OUTSIDE the wave
@@ -2013,18 +1970,6 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
                     if (camera.ocean_event[11].w > 0.5) {
                         event_h = ocean_event_height(ocean_event_p2(p_m));
                     }
-                    // NO wave-height morph here (v0.1044). Collapsing odd
-                    // verts onto their parents' mean is textbook CDLOD,
-                    // but this lattice is normalize(barycentric) per patch,
-                    // so a child's edge verts are NOT a subset of the
-                    // parent's - the morph target is wrong, and visually it
-                    // halves the wave resolution over whole patches: the
-                    // operator's "weird basic simple blue tiles... most
-                    // prominent resting at water level" (v0.1041 + v0.1042,
-                    // reproduced in the rig, proven by toggling the morph
-                    // off live). The waves are a continuous field sampled
-                    // at different rates, so their cross-LOD mismatch is
-                    // small; the CHORD SAG above is the real crack.
                     disp_prev = disp + h_prev * fade * shoal + event_h * shoal;
                     disp = disp + h * fade * shoal + event_h * shoal;
                 }
@@ -2051,7 +1996,7 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
         prev_world = water_prev;
     }
     out.motion_prev = (camera.prev_view_proj * prev_world).xyw;
-    // Water meshes carry the geomorph delta in the normal slot (v0.1041);
+    // A sea patch's points carry where they are on it in the normal slot (`sea_cell_m`);
     // their geometric normal is the radial, which the water FS re-derives
     // from position anyway - this keeps the interpolated value sane.
     if (is_sea) {

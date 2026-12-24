@@ -361,6 +361,8 @@ fn water_shore_feather_top(cell_m: f32) -> f32 {
 
 fn ocean_shell(in: VertexOutput) -> vec4<f32> {
     if (is_lake()) { return lake_shell(in); }
+    // The calm layer under the waves, painted for a rig to find gaps by ({"sea_gaps":"1"}).
+    if (material.params.x > 1.5) { return vec4<f32>(light_shown(vec3<f32>(1.0, 0.0, 1.0)), 1.0); }
     // Planet-local frame via the same center + inverse-rotation trick as
     // the planet imagery branch (material.base_color.xyz = planet center in
     // render space; transpose(normal_matrix) = model^-1).

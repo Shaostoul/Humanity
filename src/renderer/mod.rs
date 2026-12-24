@@ -141,6 +141,7 @@ pub mod lit_air;
 /// The dark close to things: corners, under tables, the foot of a cup (docs/design/near-shade.md).
 pub mod near_shade;
 pub mod screen_light;
+pub mod sea_borders;
 pub mod sea_waves;
 /// How far off the thing in each pixel is, for the two above.
 pub mod view_distance;
@@ -952,6 +953,10 @@ pub struct Renderer {
     /// is what turns underwater extinction from a whole-screen switch into a
     /// per-ray path integral - the over-under waterline.
     pub sea_sphere: [f32; 4],
+    /// The sea's lists of triangles (renderer/sea_borders.rs).
+    pub(crate) sea_lists: sea_borders::SeaLists,
+    /// The showcase pin `sea_gaps`: the calm layer under the waves is painted magenta, so that a gap shows.
+    pub sea_gaps: bool,
     /// Foliage wind for the type-20 vertex branch (v0.1080): xyz = world wind
     /// direction (unit), w = speed m/s. lib.rs sets it each frame from the live
     /// weather; poked into BOTH camera buffers (colour + shadow) at offset 576,
@@ -2064,6 +2069,8 @@ impl Renderer {
             cloud_temporal_mat: None,
             water_depth_write: false,
             sea_sphere: [0.0, 0.0, 0.0, 0.0],
+            sea_lists: Default::default(),
+            sea_gaps: false,
             // Matches the shader's own fallback direction; speed 0 means the
             // shader uses its 4 m/s default until lib.rs stamps live weather.
             foliage_wind: [0.86, 0.0, 0.32, 0.0],

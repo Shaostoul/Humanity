@@ -80,6 +80,9 @@ pub const WATER_CELL_CODE_SCALE: f32 = 65536.0;
 /// slider like terrain_patch_budget rather than raising the default.
 pub const WATER_MAX_LEAVES: usize = 1024;
 
+/// What one patch of the sea takes on the graphics card: its points (their lists of triangles are shared).
+pub const WATER_PATCH_BYTES: usize = crate::sea_borders::POINTS * 32;
+
 /// Conservative radial band for water-shell selection/culling: the sea
 /// sphere plus the worst-case analytic wave height either way (the vertex
 /// shader displaces within this envelope), plus skirt + slop.
@@ -112,29 +115,12 @@ pub fn build_water_patch_mesh(
     build_water_patch_mesh_at(def, ocean, hm, id, 0.0)
 }
 
-/// The two next-coarser-level parents of barycentric lattice vert (r, c),
-/// or None for EVEN verts (they survive coarsening). Parents follow the
-/// triangulation's three lattice axes (+row, +col, and the emit-order
-/// (r,c)->(r+1,c+1) diagonal), so every odd vert lies on a real edge of
-/// the coarse triangulation and its fully-morphed height equals that
-/// edge's linear interpolation - the geomorph weld contract (v0.1041).
-pub fn water_geomorph_parents(r: u32, c: u32) -> Option<((u32, u32), (u32, u32))> {
-    match (r % 2, c % 2) {
-        (1, 0) => Some(((r - 1, c), (r + 1, c))),
-        (0, 1) => Some(((r, c - 1), (r, c + 1))),
-        (1, 1) => Some(((r - 1, c - 1), (r + 1, c + 1))),
-        _ => None,
-    }
-}
-
 /// `lift_offset_m` lowers (negative) or raises the shell radius relative to
-/// the standard SURFACE_LIFT sphere. The BACKSTOP shell (v0.1019, water arc:
-/// "holes through the water along the seams") builds at
-/// -(MAX_WAVE_HEIGHT + 0.5): a coarse, UNDISPLACED deep-water layer under
-/// the wave shell, so any cross-depth T-junction tear in the displaced
-/// surface reveals water-colored backstop instead of pale seafloor or sky -
-/// the long swells (360-2000 m) sag up to ~1.2 m across coarse patch edges
-/// and CANNOT be resolution-faded away (they are the visible sea).
+/// the standard SURFACE_LIFT sphere (the calm layer under the waves).
+///
+/// The mesh is the patch's own points, each once, with the triangles it is drawn with while its neighbours are
+/// as fine as itself. In the normal's place a point carries where it is on the patch (`sea_borders::mark`; the
+/// sea's own normal follows from its place), which is what the vertex step and `Renderer::join_sea` go by.
 pub fn build_water_patch_mesh_at(
     def: &PlanetDef,
     ocean: &crate::ocean_mask::OceanMask,
@@ -183,10 +169,6 @@ pub fn build_water_patch_mesh_at(
         .map(|d| ((*d * radius_m) - anchor).as_vec3())
         .collect();
 
-    let grid_tris = (n * n) as usize;
-    let skirt_tris = (3 * n * 2) as usize;
-    let mut vertices: Vec<SurfaceVertexData> = Vec::with_capacity((grid_tris + skirt_tris) * 3);
-    let mut indices: Vec<u32> = Vec::with_capacity((grid_tris + skirt_tris) * 3);
     // Per-vertex WATER DEPTH baked into the color transport (v0.917,
     // shoreline increment): the builder already knows the seafloor from
     // the heightmap, so the shader gets a smooth interpolated depth field
@@ -220,11 +202,11 @@ pub fn build_water_patch_mesh_at(
     // wave field as big randomly-tilted facets. That is the operator's
     // "flat triangles... only the very furthest", and why ascending makes it
     // worse (a higher eye sees more sea, so the budget cuts coarser).
-    // Measuring the spacing instead of assuming it makes the same gate
+    // Telling the spacing instead of assuming it makes the same gate
     // correct at any budget. color.b -> uv.y (pack_color_to_uv keeps it as a
-    // plain float, and water always wrote 0 there).
-    let cell_m = ((dirs[grid_idx(1, 0)] - dirs[grid_idx(0, 0)]).length() * radius_m) as f32;
-    let cell_code = (cell_m / WATER_CELL_CODE_SCALE).min(1.0);
+    // plain float, and water always wrote 0 there). It is the level's, not the patch's own: a patch
+    // of the next level has exactly half of it, so what two patches make of one point is the same.
+    let cell_code = (vertex_spacing_m(id.depth, radius_m) as f32 / WATER_CELL_CODE_SCALE).min(1.0);
     let depth_colors: Vec<[f32; 3]> = dirs
         .iter()
         .map(|d| {
@@ -233,78 +215,23 @@ pub fn build_water_patch_mesh_at(
             c
         })
         .collect();
-    // Geomorph parent deltas (v0.1041, the WELD fix - operator: "let's
-    // fix the welds on the water polygons"): every ODD-parity lattice
-    // vert disappears at the next-coarser LOD, where the surviving edge
-    // linearly interpolates its two PARENT verts. The half-offset to
-    // those parents rides the NORMAL slot (the water FS derives its
-    // normal from position, so the slot is free transport; even verts
-    // carry zero). The vertex shader morphs displacement toward the
-    // parents' mean as the camera recedes, reaching EXACTLY the coarser
-    // neighbor's edge interpolation before that neighbor can exist -
-    // spatially exact welds with no neighbor bookkeeping (CDLOD).
-    // Parent directions follow the triangulation's three lattice axes
-    // (+row, +col, and the (r,c)->(r+1,c+1) diagonal of emit order), so
-    // every odd vert sits on a real coarse edge. Along shared borders
-    // the parity and parents are intrinsic to the edge, so both sides
-    // compute identical morphs (the border walk is bit-identical).
-    let vpos = |r: u32, c: u32| -> DVec3 { dirs[grid_idx(r, c)] * radius_m };
-    let mut deltas: Vec<glam::Vec3> = Vec::with_capacity(vert_count);
-    for r in 0..=n {
-        for c in 0..=r {
-            deltas.push(match water_geomorph_parents(r, c) {
-                Some(((r1, c1), (r2, c2))) => {
-                    ((vpos(r1, c1) - vpos(r2, c2)) * 0.5).as_vec3()
-                }
-                None => glam::Vec3::ZERO,
-            });
-        }
-    }
-    let emit_face = |ia: usize, ib: usize, ic: usize,
-                         vertices: &mut Vec<SurfaceVertexData>,
-                         indices: &mut Vec<u32>| {
-        for &i in &[ia, ib, ic] {
-            indices.push(vertices.len() as u32);
-            vertices.push(SurfaceVertexData {
-                position: offsets[i].to_array(),
-                normal: deltas[i].to_array(),
-                color: depth_colors[i],
-                water: true,
-                tree_card: false,
-            });
-        }
-    };
-    for r in 0..n {
-        for c in 0..=r {
-            emit_face(
-                grid_idx(r, c),
-                grid_idx(r + 1, c),
-                grid_idx(r + 1, c + 1),
-                &mut vertices,
-                &mut indices,
-            );
-        }
-        for c in 0..r {
-            emit_face(
-                grid_idx(r, c),
-                grid_idx(r + 1, c + 1),
-                grid_idx(r, c + 1),
-                &mut vertices,
-                &mut indices,
-            );
-        }
-    }
+    let vertices: Vec<SurfaceVertexData> = (0..=n)
+        .flat_map(|r| (0..=r).map(move |c| (r, c)))
+        .map(|(r, c)| SurfaceVertexData {
+            position: offsets[grid_idx(r, c)].to_array(),
+            normal: [f32::from(crate::sea_borders::mark(r, c)), 0.0, 0.0],
+            color: depth_colors[grid_idx(r, c)],
+            water: true,
+            tree_card: false,
+        })
+        .collect();
+    let indices = crate::sea_borders::triangles([0; 3]);
 
     // NO skirts on water (v0.878.2, operator: visible triangle seams across
     // the whole ocean). The shell draws in the TRANSPARENT pass (no depth
     // write), so a skirt wall behind the surface blend-stacks along every
-    // patch border - each border became a darker seam line. Cracks are
-    // covered differently here: the shader's vertex wave displacement fades
-    // to ZERO with distance (see ocean_wave_height's fade), so far patches
-    // of any two LODs lie on the exact same sphere (bit-matching borders),
-    // and near-field neighbor depths sample the same smooth analytic field
-    // densely enough that any residual T-junction gap is sub-wave-height
-    // over moving water - invisible where a skirt line was glaring.
+    // patch border - each border became a darker seam line. None are needed: neighbours share every
+    // point of their edge (sea_borders.rs).
 
     Some(PatchMesh {
         mesh: SurfaceMeshData { vertices, indices },

@@ -188,6 +188,9 @@ pub struct Mesh {
     pub panes: Vec<super::see_through::Pane>,
     /// What it is in the blocks the bounced light walks through (renderer/room_blocks.rs).
     pub shape: super::room_blocks::Shape,
+    /// One number its draws tell the vertex step (`obj_told` in 00-bindings-vertex.wgsl): how a patch of the sea
+    /// meets its neighbours (renderer/sea_borders.rs). 0 for every other mesh.
+    pub told: f32,
 }
 
 /// "Unknown" for `Mesh::bounds`: a caster with it is drawn into every shadow view.
@@ -225,7 +228,7 @@ impl Mesh {
     }
 
     pub fn nothing(buffer: &wgpu::Buffer) -> Self {
-        Mesh { vertex_buffer: buffer.clone(), prev_vertex_buffer: None, index_buffer: buffer.clone(), index_count: 0, first_index: 0, base_vertex: 0, bounds: [0.0; 4], panes: Vec::new(), shape: Default::default() }
+        Mesh { vertex_buffer: buffer.clone(), prev_vertex_buffer: None, index_buffer: buffer.clone(), index_count: 0, first_index: 0, base_vertex: 0, bounds: [0.0; 4], panes: Vec::new(), shape: Default::default(), told: 0.0 }
     }
 
     /// Build a mesh from raw vertex and index data.
@@ -252,6 +255,7 @@ impl Mesh {
             bounds,
             panes: Vec::new(),
             shape: super::room_blocks::shape_of(vertices, indices, bounds),
+            told: 0.0,
         }
     }
 
@@ -265,7 +269,7 @@ impl Mesh {
             contents: bytemuck::cast_slice(&turned),
             usage: wgpu::BufferUsages::INDEX | wgpu::BufferUsages::COPY_SRC,
         });
-        Self { vertex_buffer: self.vertex_buffer.clone(), prev_vertex_buffer: None, index_buffer, index_count: turned.len() as u32, first_index: 0, base_vertex: 0, bounds: self.bounds, panes: self.panes.clone(), shape: self.shape.clone() }
+        Self { vertex_buffer: self.vertex_buffer.clone(), prev_vertex_buffer: None, index_buffer, index_count: turned.len() as u32, first_index: 0, base_vertex: 0, bounds: self.bounds, panes: self.panes.clone(), shape: self.shape.clone(), told: self.told }
     }
 
     /// Unit cube centered at origin (side length 1).

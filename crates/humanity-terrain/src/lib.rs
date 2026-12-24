@@ -88,6 +88,7 @@ pub mod ocean_events;
 pub mod ocean_mask;
 pub mod ocean_waves;
 /// The sea a wind raises: its spectrum of waves, and how high it stands under what floats (docs/design/sea-waves.md).
+pub mod sea_borders;
 pub mod sea_waves;
 pub mod terrain_tiles;
 pub mod planet_heightmap;

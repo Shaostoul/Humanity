@@ -810,6 +810,33 @@
       "perf_floor_fps": 12
     },
     {
+      "id": "sea-gaps-low",
+      "desc": "Over the open Pacific, 25 m up, late in the afternoon, looking along the water to the horizon, with the calm layer under the waves painted magenta.",
+      "expect": "Water without a dot of magenta anywhere: neighbouring patches meet.",
+      "_why": "BUG-727, filmed by the operator on 2026-12-23: gaps in the sea where patches of different fineness meet, which come up at a low sight line over open sea, where the limit on patches is reached.",
+      "regressions": [
+        "magenta anywhere in the water",
+        "panics=0"
+      ],
+      "camera": {
+        "body": "earth",
+        "lat": 20,
+        "lon": -140,
+        "altitude_km": 0.025,
+        "look_offset_deg": 88
+      },
+      "showcase": {
+        "time": "2.8",
+        "clouds": "0",
+        "weather": "clear",
+        "hud": "0",
+        "sea": "0.6",
+        "sea_gaps": "1"
+      },
+      "settle_s": 14,
+      "hold_altitude": true
+    },
+    {
       "id": "ocean-150m",
       "desc": "Open ocean from 150 m - the altitude band where the operator sees far-field plates.",
       "expect": "Wave field to the horizon, no flat facets.",
