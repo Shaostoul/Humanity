@@ -267,6 +267,8 @@ const ROUTE_FEATURES: &[(&str, Feature)] = &[
     // ── Tasks + projects.
     ("/api/tasks", Feature::Tasks),
     ("/api/projects", Feature::Tasks),
+    // ── The game world: which homes of the ship are free (home_plots.rs `get_ship_homes`).
+    ("/api/ship", Feature::Game),
     // ── Voice.
     ("/api/turn-credentials", Feature::Voice),
     // ── Live video (both the status endpoint and the binary WS fanout).
@@ -613,6 +615,7 @@ mod tests {
         assert_eq!(route_feature("/api/release-signature"), Some(Feature::Chat));
         assert_eq!(route_feature("/api/tasks/7/comments"), Some(Feature::Tasks));
         assert_eq!(route_feature("/api/projects"), Some(Feature::Tasks));
+        assert_eq!(route_feature("/api/ship/homes"), Some(Feature::Game));
         assert_eq!(route_feature("/api/upload"), Some(Feature::Uploads));
         assert_eq!(route_feature("/api/uploads/delete"), Some(Feature::Uploads));
         // The Media page (2026-10-11). Seen red 2026-10-11 with its row taken out of
