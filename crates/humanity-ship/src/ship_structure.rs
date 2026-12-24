@@ -3718,7 +3718,15 @@ mod tests {
         for id in ["r0-30-0", "r0-0-0", "r0-32-251"] {
             let (p1, p) = (file.plots[0].origin, file.plots.iter().find(|p| p.id == id).expect("the plot").origin);
             let there = ShipStructure::load_and_assemble_shipped(&data_dir(), Some(id)).unwrap_or_else(|e| panic!("the homestead assembles at {id}: {e}"));
-            let failures = not_moved_by(&before, &home_parts(&there), p.0 - p1.0, p.2 - p1.2);
+            let (mut was, mut is) = (home_parts(&shipped_ship()), home_parts(&there));
+            // The garden's end lies open onto Main Street beside it, and past Main Street it is a fence: that wall is left out there.
+            if p.2 != p1.2 {
+                for (h, z) in [(&mut was, p1.2), (&mut is, p.2)] {
+                    h.segments.retain(|(a, b)| (a.1 - z).abs().max((b.1 - z).abs()) > 0.3);
+                }
+                assert!(was.segments.len() > 40, "{} walls left to compare", was.segments.len());
+            }
+            let failures = not_moved_by(&was, &is, p.0 - p1.0, p.2 - p1.2);
             assert!(failures.is_empty(), "moving the plot to {id} left things behind:\n  {}", failures.join("\n  "));
         }
     }

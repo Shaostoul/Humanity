@@ -507,7 +507,7 @@ mod tests {
                 let middle = Vec3::new((b.0.x + b.1.x) * 0.5, b.0.y + 1.7, (b.0.z + b.1.z) * 0.5);
                 assert_eq!(air.at(middle), AirAt::OwnHome, "{}: {middle}, under its own lid", p.id);
             }
-            let garden = Vec3::new(p.origin.0 + 15.0, p.origin.1 + 1.7, p.origin.2 + 15.0);
+            let garden = p.home_to_ship(Vec3::new(15.0, 1.7, 15.0));
             assert_eq!(air.at(garden), AirAt::Ship, "{}: its garden, {garden}", p.id);
             // Out of the door, a metre into the zone its corridor runs to: the ship's air.
             let door_corridor = ship.corridors.iter().find(|c| c.from_zone == HOME_ZONE_ID || c.to_zone == HOME_ZONE_ID).expect("the home has its door corridor");

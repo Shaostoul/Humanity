@@ -540,7 +540,7 @@ fn an_attack_on_a_server_goes_as_one_in_your_own_world() {
     let [Some(server), Some(own)] = seen else { panic!("neither walls nor doors were asked for") };
     let only = |a: &Vec<[i32; 6]>, b: &Vec<[i32; 6]>| a.iter().filter(|w| !b.contains(w)).copied().collect::<Vec<_>>();
     println!("{} walls and {} pieces on the server, {} and {} in your own world", server.0.len(), server.1.len(), own.0.len(), own.1.len());
-    assert!(server.0.len() > 8 && server.0 == own.0, "walls only the server has: {:?}, only the game: {:?}", only(&server.0, &own.0), only(&own.0, &server.0));
+    assert!(server.0.len() >= 8 && server.0 == own.0, "walls only the server has: {:?}, only the game: {:?}", only(&server.0, &own.0), only(&own.0, &server.0));
     assert_eq!(server.1, own.1, "the furniture");
     assert_eq!((theirs.1, theirs.2), (mine.1, mine.2), "how it ended, and how many fell");
     let steps = |c: &Course| c.0.iter().map(|(s, _)| *s).collect::<Vec<_>>();

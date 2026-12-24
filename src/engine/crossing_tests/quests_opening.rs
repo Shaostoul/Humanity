@@ -673,10 +673,10 @@ fn the_front_door_is_the_door_of_the_plot_you_were_given() {
         // The way out leads toward that zone.
         let to_zone = (zone.origin.0 + zone.body.width * 0.5 - door.door.0, zone.origin.2 + zone.body.depth * 0.5 - door.door.1);
         assert!(door.outward.0 * to_zone.0 + door.outward.1 * to_zone.1 > 0.0, "plot {}: out of the door is toward {}", plot.id, zone.label);
-        // Each home a start offers opens on a street of its own; the parks across Main Street
+        // Each home a start offers opens on its own side of its part of a street; the parks across Main Street
         // (2026-12-20, nobody's home) all open on Main Street.
         if Starts::load(&data_dir()).for_plot_kind(&plot.kind).is_some() {
-            opens_on.push(format!("{} ({})", door.opens_on, plot.door.zone));
+            opens_on.push(format!("{} ({}), the {} side", door.opens_on, plot.door.zone, if plot.half_turn() { "aft" } else { "fore" }));
         }
         // A draft for developers (`Start::dev`, 2026-11-13; none ships since the room program's
         // six were deleted on 2026-12-11) has no opening yet: its door is checked above, its quest
@@ -702,8 +702,8 @@ fn the_front_door_is_the_door_of_the_plot_you_were_given() {
         assert_eq!(game.step(), steps, "on plot {}, standing on its own doorstep finishes the step", plot.id);
     }
     let streets: std::collections::BTreeSet<&String> = opens_on.iter().collect();
-    // Two homes face each other over Main Street on one street, each on its own part of it.
-    assert_eq!(streets.len(), opens_on.len(), "each home opens on a street's part of its own: {opens_on:?}");
+    // Two homes face each other over a street, and a street goes on past Main Street in another part.
+    assert_eq!(streets.len(), opens_on.len(), "each home has its own side of its part of a street: {opens_on:?}");
     assert!(opens_on.len() >= 12, "the ring's homes: {opens_on:?}");
 
     // A guest: the home put away, no door aboard, the step stays.

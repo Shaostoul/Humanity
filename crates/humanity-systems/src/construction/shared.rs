@@ -950,9 +950,10 @@ mod tests {
         assert_placer_pose_passes(found_bp, &thick, "levelled taller");
     }
 
-    /// THE GRID IS THE PLOT'S OWN (2026-12-23): the ring's cells are 56.997 m round, so a plot before Main Street
-    /// begins 62.98987 m back, off the ship's whole metres. A piece aimed anywhere on any plot of the ship stands whole metres
-    /// from that plot's corner, as the house on it does, and the relay keeps it.
+    /// THE GRID IS THE PLOT'S OWN (2026-12-23): a piece aimed anywhere on any plot of the ship stands whole metres
+    /// from that plot's corner, as the house on it does, and the relay keeps it. So it does on a plot that stands off the ship's own
+    /// whole metres, as those before Main Street did while the ring's cells were counted in its real metres, and as one on a ship made
+    /// by hand may.
     ///
     /// Seen red 2026-12-23 on GitHub (run 51514793710) while the grid was the ship's: "Ann's r0-32-0 permit on Cy's
     /// r0-32-251: {\"action\":\"build\",\"message\":\"Wood Wall not built: this game and the server disagree about the
@@ -962,9 +963,12 @@ mod tests {
         let reg = shipped();
         let (wall, empty) = (reg.get("wood_wall").unwrap(), hecs::World::new());
         let frames = frames();
-        let mut off_the_ships_own = 0;
-        for f in frames.frames.iter().filter(|f| f.plot_id().is_some()) {
-            off_the_ships_own += usize::from(off_the_grid(f.origin.x) || off_the_grid(f.origin.z));
+        let mut plots: Vec<_> = frames.frames.iter().filter(|f| f.plot_id().is_some()).cloned().collect();
+        let mut off = plots[0].clone();
+        (off.origin.x, off.origin.z) = (off.origin.x + 0.3, off.origin.z - 62.98987);
+        assert!(off_the_grid(off.origin.x) && off_the_grid(off.origin.z));
+        plots.push(off);
+        for f in &plots {
             for (x, z) in [(8.6, 10.4), (14.5, 24.49), (20.2, 41.0)] {
                 let pose = placement_pose_where(wall, f.origin + Vec3::new(x, 0.0, z), f.origin, 0, &empty, &reg, None, any_piece);
                 let kept = pose_in_frame(wall, f, &f.to_local(&pose)).unwrap_or_else(|r| panic!("{} at ({x}, {z}): {r:?}", f.id));
@@ -972,7 +976,6 @@ mod tests {
                 assert!(same_box(&kept, &f.to_local(&pose)), "{}: the game knows its own piece again", f.id);
             }
         }
-        assert!(off_the_ships_own > 20, "the plots before Main Street: {off_the_ships_own}");
     }
 
     /// WHAT THE RULES REFUSE, AND THE POSE THEY KEEP. From a proper pose (a wood wall on the
