@@ -181,7 +181,8 @@ jobs:
           process.exit(bad ? 1 : 0);
           BREAKS
       - run: node scripts/warnings-ratchet.js relay
-      - run: cargo test --workspace --features relay --no-default-features --lib --no-fail-fast 2>&1 | grep -vE " \.\.\. ok$|^\s+(Compiling|Downloaded|Downloading)"
+      - run: |
+          cargo test --workspace --features relay --no-default-features --lib --no-fail-fast 2>&1 | grep -vE " \.\.\. ok$|^\s+(Compiling|Downloaded|Downloading)"
         shell: bash
       - if: success() || failure()
         run: node /tmp/red.js relay
@@ -249,7 +250,8 @@ jobs:
           }
           process.exit(bad ? 1 : 0);
           BREAKS
-      - run: cargo test --lib --no-fail-fast -- engine:: net:: gui::pages::chat 2>&1 | grep -vE " \.\.\. ok$|^\s+(Compiling|Downloaded|Downloading)"
+      - run: |
+          cargo test --lib --no-fail-fast -- engine:: net:: gui::pages::chat 2>&1 | grep -vE " \.\.\. ok$|^\s+(Compiling|Downloaded|Downloading)"
         shell: bash
       - if: success() || failure()
         run: node /tmp/red.js native
