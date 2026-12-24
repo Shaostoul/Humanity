@@ -2907,8 +2907,20 @@ async function runPlotsOnce(order, runStamp, cleanups) {
       manifest.rejoin = { far, relaySpawn, camera, nudged, seen, entity, door, far_target: farTarget };
       manifest.steps_ok.rejoin = { ok: true, detail: `rejoined as entity ${entity}, the relay spawned it at ${relaySpawn ? fmt(relaySpawn) : "(never seen)"}` };
       step("rejoin", true, `${manifest.steps_ok.rejoin.detail}; its camera at ${camera ? fmt(camera) : "(none)"}; ${seen.length} relayed move(s) seen after the nudge to ${nudged ? fmt(nudged) : "(none)"}`);
-      manifest.rejoin.crew_expected = crewExpected(dp, nudged);
-      manifest.rejoin.crew_samples = await recordCrewAfter("rejoin_crew_samples.json", "rejoin_crew", out, step);
+      // The crew drawn again after a way back into the world: recorded where the relay tells of some of them. From the
+      // ring's second home that is a walk towards the Commons and back (copresence-stage.js `crewWatch`, 2026-12-24).
+      const crewAgain = async (leg, at, stepId) => {
+        const sites = CS.crewSites(dp, TREE.crew, TREE.shared);
+        const look = crewStageFrom(dp, on, CS.crewPlace(dp, TREE.crew), at);
+        const watch = look.error ? look : CS.crewWatch(on.route, at, look.cam, sites, inViewM(fs.readFileSync(SHARED_WORLD_RON, "utf8")));
+        if (watch.error) step(stepId, false, `nowhere to look for the crew from ${fmt(at)}: ${watch.error}`);
+        const there = !watch.error && (await walkRoute(watch.points, yaw, pitch, stepId));
+        leg.crew_at = there ? watch.at : at;
+        leg.crew_expected = crewExpected(dp, leg.crew_at);
+        leg.crew_samples = await recordCrewAfter(`${stepId}_samples.json`, stepId, out, step);
+        if (there) await walkRoute(watch.back, yaw, pitch, `${stepId}_back`);
+      };
+      await crewAgain(manifest.rejoin, nudged || door, "rejoin_crew");
       save();
 
       // ── THE HOME'S OWN TELEPORTER (the review of increment 4, R1: no leg stepped on one, so a
@@ -3023,8 +3035,7 @@ async function runPlotsOnce(order, runStamp, cleanups) {
         detail: relayRespawn ? `respawned as entity ${respawnEntity}, the relay spawned it at ${fmt(relayRespawn)}` : "the walker never saw the game join again after Respawn",
       };
       step("respawn", true, `${manifest.steps_ok.respawn.detail}; its camera at ${camera2 ? fmt(camera2) : "(none)"}; ${seen2.length} relayed move(s) seen after the nudge`);
-      manifest.respawn.crew_expected = crewExpected(dp, nudged2);
-      manifest.respawn.crew_samples = await recordCrewAfter("respawn_crew_samples.json", "respawn_crew", out, step);
+      await crewAgain(manifest.respawn, nudged2 || door, "respawn_crew");
       save();
 
       // ── Shutting the build editor far from the build spot (round 5 of the 1b

@@ -171,9 +171,19 @@ for (const [order, game, walker] of [["game-first", FIRST, SECOND], ["walker-fir
     assert.ok(inside(crew.cam, CS.crewPlace(report, TREE.crew)), "the crew look stands in the place the crew work in");
     assert.ok(crew.who >= 4, `${crew.who} of the crew work in view of it`);
     assert.equal(J.routeWalls([meet.cam, ...crew.waypoints], walls), null, "the way there crosses no wall");
-    // The relay tells the game at its door of some of the crew by name, never of nobody.
-    const told = CS.crewInView(CS.crewSites(report, TREE.crew, TREE.shared), step, VIEW_M);
-    assert.ok(told.length >= 3, `at its door the game is told of ${told.length} of the crew: ${told.join(", ")}`);
+    // Where the crew are looked for after the game came back, the relay tells of some of them by name, never of nobody. At
+    // the first home that is its door; the second stands 307 m from where they work, past the relay's view, so the game
+    // walks towards them first.
+    const sites = CS.crewSites(report, TREE.crew, TREE.shared);
+    const watch = CS.crewWatch(on.route, step, crew.cam, sites, VIEW_M);
+    assert.equal(watch.error, undefined, watch.error);
+    const told = CS.crewInView(sites, watch.at, VIEW_M);
+    assert.ok(told.length >= 3, `where it looks for them the game is told of ${told.length} of the crew: ${told.join(", ")}`);
+    assert.equal(watch.points.length > 0, game === SECOND, "only the second home is too far to see them from");
+    for (const way of [[step, ...watch.points], [watch.at, ...watch.back]]) {
+      assert.ok(J.routeWalls(way, walls) === null && J.bodyFits(way, walls), "the way there and back crosses no wall and a body fits");
+    }
+    assert.deepEqual(watch.back[watch.back.length - 1] || step, step, "and it ends where it began");
   });
 }
 
@@ -273,11 +283,17 @@ test("the ring: the deck is the floor the homes open onto, not the lowest one", 
   assert.ok(!under || under.id !== FIRST, "nor is the pod under it the home");
 });
 
-// The first two homes the relay hands out, one with a neighbour on each side, and the farthest.
+// The first two homes the relay hands out, and the nearest and the farthest of the others that stand as themselves round
+// yours. Every home past those is a picture of one until you walk near (crates/humanity-ship/src/home_cells.rs), its
+// street shut, so no way leads out of it in this report.
 test("the ring: from a home a body fits all the way to the square", () => {
   const walls = J.groundWalls(RING);
   const to = [116, 1.7, 7];
-  for (const p of [FIRST, SECOND, HOMES[6], HOMES[HOMES.length - 1]].map((id) => place(id))) {
+  const opens = (id) => RING.doors.some((d) => (d.from === id || d.to === id) && J.routeWalls(d.steps, walls) === null);
+  const away = (id) => Math.hypot(place(id).door[0] - to[0], place(id).door[2] - to[2]);
+  const others = HOMES.filter((id) => id !== FIRST && id !== SECOND && opens(id)).sort((a, b) => away(a) - away(b));
+  assert.ok(others.length >= 10, `${others.length} more homes stand as themselves round the first`);
+  for (const p of [FIRST, SECOND, others[0], others[others.length - 1]].map((id) => place(id))) {
     const r = J.doorRoute(RING, p.door, to);
     assert.equal(r.error, null, p.id);
     const all = [p.door, ...r.waypoints];
