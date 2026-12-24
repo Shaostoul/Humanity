@@ -4087,7 +4087,7 @@ BelowNormal for the length of each capture).
 folder, filed as BUG-159. Not the cause here (opening a file there took the same 42
 microseconds as in an empty folder).
 
-## BUG-153: the Campfire ability promises a fire with warmth and light, and only heals 3 health (PARTLY FIXED (merging in v0.1463.0), found 2026-10-04)
+## BUG-153: the Campfire ability promises a fire with warmth and light, and only heals 3 health (FIXED 2026-12-23, found 2026-10-04)
 
 **Seen (code reading, by the check of the heat, fire and fuel guides; confirmed by the
 orchestrator):** `data/abilities.csv` row `campfire` is described as "Build a campfire that
@@ -4179,14 +4179,18 @@ taking a piece down were brought into line: emergency_shelter, heating_a_home_sa
 making_and_controlling_fire, heat_and_how_it_moves, what_to_do_when_you_are_lost,
 roofs_and_keeping_water_out, repairing_a_building and salvage_and_reuse.
 
-**Still open:** the campfire gives NO LIGHT. The renderer's point lights are not
-evaluated in the celestial pass, where a planet's ground and everything built on it is
-drawn (that pass's light count is 0 by design since v0.1155, `80-fragment-shared.wgsl`),
-so a campfire light needs renderer work, not a data entry. Also not modelled: smoke,
-sparks or spreading, carbon monoxide, and needing a light (tinder, a match, the Campfire
-Kit) to start or relight it. In the Normal play mode nobody leaves the ship, so there the
-ability is always refused; it can be used only where the Dev travel tools reach a planet.
-- **Waits (2026-12-17, the bug lane)**: its light needs the renderer's point lights evaluated in the celestial pass (zero there by design since v0.1155), renderer work rather than data; smoke, sparks and lighting it are the fire props design's rungs (`docs/design/fire-props-and-combustion.md`).
+**The light, the last part (2026-12-23).** This entry said the pass that draws a planet's ground asks no lamps. It
+has asked them since v0.976 (`src/renderer/celestial.rs`); what was missing was a lamp at the fire. Since the visual
+effects of that day (`082418def1`) a burning fire plays `data/effects/campfire.ron`: flames, sparks, smoke and a lamp. Confirmed in the game by
+night on the Sahara, the same place with and without the fire (vantage `planet-campfire-night`, which the test
+tool could not show before: it built a fire that was out, and now lights it as a finished one is lit): without it
+the picture is black; with it the sand is lit a warm orange, brightest beside the fire and dark again some ten
+metres off, and so is the wall 3 m behind it.
+
+**Not modelled, and not this bug:** spreading, carbon monoxide, and needing a light (tinder, a match, the Campfire
+Kit) to start or relight it: the rungs of `docs/design/fire-props-and-combustion.md`. The piece itself is still
+drawn as a plain box. In the Normal play mode nobody leaves the ship, so there the ability is always refused; it can
+be used only where the Dev travel tools reach a planet.
 
 ## BUG-154: the backup generator runs on Paint, Glue or Crude Oil (FIXED (merging in v0.1463.0), found 2026-10-04)
 

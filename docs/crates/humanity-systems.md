@@ -158,8 +158,6 @@ And 561 more items, 969 references (`node scripts/crate-cards.js --interface hum
   Water chain's water-contents model; whether the cold zone should end at 4 C goes with the Keep It
   branch; and every fact still needs the refutation pass. Source: [BUGS.md](../BUGS.md), BUG-216,
   and [quest-chains.md](../design/quest-chains.md).
-- **BUG-153's last part:** the campfire's warmth works, its light does not (the renderer's point
-  lights). Source: [BUGS.md](../BUGS.md), BUG-153, "Still open".
 - **The headless sim runner** runs this crate faster than real time without a GPU: increments 0 to
   4 are built (2026-10-30 to 2026-11-15; `just sim-soak`, `just sim-ladder`), and increment 5 on
   2026-11-20 but for verify-falls aboard. Next: verify-falls aboard headless, then increments 6
