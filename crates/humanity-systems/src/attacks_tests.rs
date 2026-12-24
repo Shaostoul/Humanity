@@ -167,8 +167,9 @@ impl Scene {
             wall((8.0, WALL_Z), (10.0, WALL_Z)),
         ];
         let w = self.data.get::<Ways>(WAYS_KEY).unwrap();
-        let open = |is| self.now(|a| a.doors(w).iter().any(|(.., h)| *h == is));
-        if !open(DoorHold::Forced) {
+        // Broken in, or held open.
+        let open = |at: (f32, f32)| self.now(|a| a.doors(w).iter().any(|(_, d, h)| *d == at && matches!(h, DoorHold::Forced | DoorHold::Open)));
+        if !open((7.5, WALL_Z)) {
             walls.push(wall((7.0, WALL_Z), (8.0, WALL_Z)));
         }
         let walk = w.ways.iter().any(|w| w.section.is_some());
@@ -177,7 +178,7 @@ impl Scene {
         }
         if !walk {
             walls.push(wall((10.0, 10.0), (0.0, 10.0)));
-        } else if !open(DoorHold::Open) {
+        } else if !open((3.0, 10.0)) {
             walls.push(wall((3.5, 10.0), (2.5, 10.0)));
         }
         self.data.insert(

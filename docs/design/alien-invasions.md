@@ -1126,7 +1126,7 @@ shutters stand in the world ([ship-life-support.md](ship-life-support.md) 13.9, 
 shutter holds them for about 3 minutes and a welded one for 6 (3.3), and holding the next one is the fight. A part's state is
 sent as the 8 bytes that section 9 names.
 
-**Rung 8 comes in six steps** (planned 2026-12-23; 8a and 8b built the same day). The machine-like family goes first, and of it the attack with nobody
+**Rung 8 comes in six steps** (planned 2026-12-23; 8a to 8c built the same day). The machine-like family goes first, and of it the attack with nobody
 in it, because that is the one won without a weapon, and because the machines that come later use it.
 
 *8a. The network* (built 2026-12-23). Something gets into the controls of the provisions market. Nothing comes through a door, and nobody is hurt.
@@ -1177,10 +1177,38 @@ What is true of it, each a part with an answer:
 - *How we know it works:* the same checks as for the animals (100,000 seeds, two answers each), a person who was not told says "a machine" from a picture at
   8 m, and one attack by them is ended with power packs alone.
 
-*8c. Both at once.* The machines come to the goods door while the network opens it for them. Braces hold a door whatever its controls say, so
-there are two jobs in two places: somebody at the door, and somebody at the cabinet. *How we know it works:* unplugged, the goods door stays shut and has to be broken; left alone, it opens.
+*8c. Both at once* (built 2026-12-23). The machines come to the goods door while the network opens it for them. Braces hold a door whatever its controls say, so
+there are two jobs in two places: somebody at the door, and somebody at the cabinet.
 
-*8d. Fungus-like,* which come as spores in a crate, and are won by keeping them dry and cleaning up in time. *8e. Crystal-like,* which want metal, and
+- **The first sign is the door itself,** standing open with nobody near it, and a hum from the yard. The card says that it is held open for them, and where
+  the cable is; a second ring marks the cabinet.
+- **Pull the cable and it shuts.** Then they have to break it, as in any attack. The horn, the gun and the marks in the yard work as ever.
+- **Brace it and it is shut too,** for as long as the braces hold. Then it opens for them, and the door is not broken.
+- **When they are gone** what is in the cabinet is still there: the attack goes on as 8a's, with nobody in it, unless somebody has cleaned it by then.
+- *How we know it works:* unplugged, the goods door stays shut and has to be broken; left alone, it opens; braced, it is shut until the last brace gives; and
+  plugged in before it is clean, it opens for them after all.
+- In data it is one line of a row in `data/attacks/schedule.ron`: `opened_by`, the cabinet.
+
+*8d. One that grows* (planned 2026-12-23; not built). The fungus-like family. A crate that stood in the wet has something growing in it. Nobody comes through a
+door, and nobody can be hurt.
+
+- **It spreads.** One patch lies by the crate. Where it is damp each patch makes another beside it, about one a minute; where it is dry none does, and those that are
+  there shrink. That is what mould does, a thousand times as fast.
+- **Damp is one number for a place.** A drier over the goods door, with its switch where the horn's is, brings it down. The water spray brings it up, so what
+  drives off a machine feeds this one, and the card says so.
+- **What a person does.** On Forgiving: switch the drier on, and wipe each patch away. On Realistic, in the order in life: stop the water and dry the place; put on a mask, gloves and
+  goggles; wipe it off with soap and water, not bleach; bag it; and see that the air stays below 60 % humidity. Wiped away with the place still
+  damp, it is back.
+- **What is at stake:** through an open goods door it gets into the provisions market, which is closed until it is clean. A shut door keeps it in the yard.
+- **If nobody comes,** the crew dry the yard and clean it, as they do a nest.
+- **Its species:** how it spreads (puffs, threads or runners), what it lives on (damp, warmth or the dark), what stops it (dry air, light or cold), and how it looks.
+  Each has two kinds of answer, as every species has.
+- **Built from what there is:** a patch is a nest (`attack_held`) with a size, cleaned by the same kind of job; the drier is one more row of `data/attacks/scares.ron`.
+- **On a server** a patch is its place and its size in quarters, sent when one of them changes. Never more than 40 patches.
+- *How we know it works:* with the drier on, all of it goes; wiped with the place damp, it comes back; behind a shut door it never reaches the market; and with nobody there it ends
+  by itself.
+
+*8e. Crystal-like,* which want metal, and
 take scrap. *8f. Demon-like,* last and not second as the table has it, because they come through a makers' device and there is none aboard yet. Each has its own
 plan written before it is built.
 
@@ -1328,6 +1356,11 @@ The sums and the species test are scripts anyone can run:
   unplugging would stop. It wants copies kept where the same incident cannot change or destroy them, and checked before they are needed (page 112). The United States'
   agency CISA says the same of working by hand ([page](https://www.cisa.gov/resources-tools/resources/primary-mitigations-reduce-cyber-threats-operational-technology)).
   That the clean start comes before the cable goes back is what the order means, not a line quoted from either. The times are (J).
+- **Mould:** the United States' environment agency, EPA, read as search extracts 2026-12-23: dry what is wet within 24 to 48 hours, keep the
+  air below 60 % humidity, wear an N-95 mask, gloves and goggles, wash hard surfaces with mild detergent and water, and do not reach for bleach
+  ([guide](https://www.epa.gov/mold/brief-guide-mold-moisture-and-your-home),
+  [slides](https://www.epa.gov/mold/mold-information-slideshow),
+  [directory](https://www.epa.gov/indoor-air-quality-iaq/tribal-iaq-resource-directory-mold-and-moisture)). How fast ours grows is (J).
 - **The ship's sizes:** [mothership-master-plan.md](mothership-master-plan.md) 1.14 to 1.21 and
   3.22.16. **A ring's air:** [ship-life-support.md](ship-life-support.md) section 12.
 

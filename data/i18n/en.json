@@ -16511,6 +16511,7 @@
     "closed_nests": "Closed until the last nest is out of {{place}}.",
     "controls": {
       "back_in": "It is back: {{place}} was plugged in before its controls were clean. Pull the cable out and start again.",
+      "braced": "Something in the ship's controls opens the door for them as soon as the braces give.",
       "card_clean": "The cabinet is clean. The cable can go back in.",
       "card_inside": "It opens and shuts the doors, dims the lamps and sounds the horn. In about {{time}} the crew pull the cable themselves.",
       "card_inside_drill": "It opens and shuts the doors, dims the lamps and sounds the horn. The drill ends in about {{time}}.",
@@ -16532,8 +16533,13 @@
       "drill_not_cleared": "The drill is over: it was still in the controls of {{place}} when the time was up. Everything is as it was.",
       "map": "Its controls have gone wrong",
       "mark": "Network cabinet",
+      "opens": "Something in the ship's controls holds the door open for them.",
+      "opens_no_more": "The cable is out, so nothing opens the door for them now: they would have to break it.",
+      "pull": "To shut it, somebody has to pull the cable: stand at {{cabinet}} and press {{key}}. A brace on the door holds it too.",
       "starting": "It is starting again",
       "starting_why": "Its lamps come back one after another. Wait until it is all up before the cable goes back in: about {{time}}.",
+      "still_in": "They are gone, but something is still in the controls of {{place}}. Pull the cable: {{cabinet}}.",
+      "still_out": "They are gone. The controls of {{place}} still have to be cleaned before its cable goes back in: {{cabinet}}.",
       "title": "Something is in the controls: {{place}}",
       "title_drill": "Drill, in the controls: {{place}}",
       "warned": "Something is in the controls of {{place}}. {{sign}} Nobody is in danger, and every door opens by hand. It ends once somebody pulls the cable: {{cabinet}}."
@@ -16719,7 +16725,8 @@
     "sign": {
       "market_controls": "Doors in the provisions market open with nobody near them. Somebody plugged in a memory out of a crate of salvage, to see what was on it.",
       "yard_crate": "Something is moving inside a crate in the mall's yard.",
-      "yard_machines": "Something in the mall's yard is humming, and the ground under it shakes in even steps."
+      "yard_machines": "Something in the mall's yard is humming, and the ground under it shakes in even steps.",
+      "yard_opened": "The mall's goods door has opened by itself, with nobody near it, and something in the yard is humming."
     },
     "thanks": "The ship thanks you: {{did}}. You are paid {{credits}} CR.",
     "title": "Attack: {{place}}",

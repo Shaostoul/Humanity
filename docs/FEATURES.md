@@ -6356,6 +6356,10 @@ or fired tiles, with a ram or a cutting wheel. It runs on four cells that glow o
 with the last. Some came for batteries (the third mark in the yard), some follow the one with a mast, some are driven off by the horn or the water spray.
 Data: `data/species/families/machine_like.ron`, `data/species/parts/machine_*.ron`, `data/species/bodies/trestle.ron`; code:
 `crates/humanity-animation/src/grown/made.rs` (the hard body), `grown/skin/shell.rs` (paint, scratches, tiles), `src/engine/creature_bodies.rs`.
+**An attack from two sides (2026-12-23, alien invasions rung 8c):** machines come to the mall's goods door, and something in the ship's controls holds it open for
+them. Pull the cable at the network cabinet and the door shuts, so they have to break it; a brace on it holds too. A second ring marks the cabinet, and the card
+says which of the two is needed. What is left in the cabinet once they are gone goes on as the attack with nobody in it. Data: `opened_by` in
+`data/attacks/schedule.ron`; code: `Attacks::doors` in `crates/humanity-systems/src/attacks.rs`, `left_in_it` in `attack_controls.rs`.
 **An attack with nobody in it (2026-12-23, alien invasions rung 8a):** something gets into the controls of the provisions market: its doors open and
 shut, its lamps go down and come up again, and the horn sounds by itself. Nobody can be hurt or shut in by it. It ends at the network cabinet on the arcade:
 pull the cable out, start it again from the clean copy, put the cable back in (with two more steps on Realistic), and it pays 40 CR in your own world. If nobody

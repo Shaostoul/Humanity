@@ -176,6 +176,14 @@ less movement the website stands still from the first visit, until Reduce Motion
 browser set to larger text keeps its own size while nobody chose one. Updated in the commit: BUGS.md, FEATURES.md. To check:
 nothing else says how either behaves.
 
+### 2026-12-23, an attack from two sides (alien-invasions.md section 10, rung 8c)
+
+What a person sees: the mall's goods door opens by itself with nobody near it, and machines come for it. The card says that something in the ship's controls holds
+the door open and where the cable is, and a second ring marks the network cabinet. With the cable out, or a brace on the door, it is shut and they have to break it
+or wait for the brace to give. Once they are gone, what is still in the cabinet has to be cleaned as in rung 8a. Updated in the commit: alien-invasions.md,
+creatures-and-combat.md (2.15), FEATURES.md. Left: docs/user/, data/help/. Chinese: `attack.controls.{opens,braced,opens_no_more,pull,still_in,still_out}`,
+`attack.sign.yard_opened`.
+
 ### 2026-12-23, machines that walk (alien-invasions.md section 10, rung 8b)
 
 What a person sees: some attacks on the mall's yard are by machines, each a hull on four beams, in plate, an open frame or tiles, that hums. Four cells on

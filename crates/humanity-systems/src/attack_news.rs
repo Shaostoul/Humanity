@@ -33,6 +33,8 @@ pub enum News {
     /// before it was clean, and it is in there again: the way in its section is behind.
     CrewUnplugged(String),
     BackIn(String),
+    /// Those it opened the door for are gone, and it is still in the controls behind that way in. `out`: with its cable out.
+    StillIn { way: String, out: bool },
     /// It is over, and how it ended.
     Over { way: String, drill: bool, how: Outcome },
     /// You are marked out of a drill, for so many seconds.
@@ -94,6 +96,10 @@ pub fn tell(a: &mut Attacks, news: &News, world: &mut hecs::World, data: &DataSt
         News::BackIn(id) => {
             a.sounds.extend(way(id).and_then(door).map(|at| (Sound::Alarm, at)));
             notices::world(data, words::tf("attack.controls.back_in", &[("place", &section(id))]));
+        }
+        News::StillIn { way: id, out } => {
+            let key = if *out { "attack.controls.still_out" } else { "attack.controls.still_in" };
+            notices::world(data, words::tf(key, &[("place", &section(id)), ("cabinet", &cabinet(way(id)).unwrap_or_default())]));
         }
         News::Over { way: id, drill, how } => {
             a.sounds.extend(way(id).and_then(door).map(|at| (Sound::AllClear, at)));

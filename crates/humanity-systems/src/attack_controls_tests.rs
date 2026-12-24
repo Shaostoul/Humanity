@@ -6,6 +6,9 @@ use crate::attack_controls::{self, Cabinet, Cabinets, Controls};
 use crate::attack_scares::{self, Scares};
 use crate::attack_told::{self, Told, Worth};
 
+#[path = "attack_opened_tests.rs"]
+mod opened;
+
 /// The shop's back door, and where a person stands at the cabinet, on the walk behind that.
 const BACK: (f32, f32) = (3.0, 10.0);
 const STAND: Vec3 = Vec3::new(6.0, 0.0, 11.0);

@@ -170,7 +170,7 @@ pub(crate) fn step(a: &mut Attacks, ways: &Ways, ground: &AttackGround, world: &
         };
         g.entity = g.entity.filter(|e| world.contains(*e));
         let seat = way.seats.first().and_then(|s| ground.at(way, *s)).unwrap_or(post);
-        let here = a.now.as_ref().filter(|n| n.way == g.way && n.controls.is_none());
+        let here = a.now.as_ref().filter(|n| n.way == g.way && !n.nobody());
         let real = here.is_some_and(|n| !n.drill);
         let stage = here.map(|n| n.stage);
         let hurts = here.and_then(|n| n.kind.as_ref()).map(|k| k.hurts.clone()).unwrap_or_default();

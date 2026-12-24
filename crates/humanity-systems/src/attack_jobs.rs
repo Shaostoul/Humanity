@@ -340,7 +340,7 @@ fn there<'a>(a: &Attacks, who: Who, jobs: &'a Jobs, ways: &Ways, target: &Target
     match target {
         Target::Door(_) | Target::Gun(_) | Target::Scare(_) | Target::Gift(_) if a.part(who).out_s > 0.0 => None,
         // There is nobody to stop at the door.
-        Target::Gun(_) | Target::Scare(_) | Target::Gift(_) if a.now.as_ref().is_some_and(|n| n.controls.is_some()) => None,
+        Target::Gun(_) | Target::Scare(_) | Target::Gift(_) if a.now.as_ref().is_some_and(|n| n.nobody()) => None,
         Target::Cable(id) => {
             let it = a.now.as_ref()?.controls.as_ref().filter(|c| c.cabinet == *id)?;
             // On Realistic it can go back too soon, and what was in there is in there again.
@@ -391,7 +391,7 @@ fn at_the_door<'a>(a: &Attacks, jobs: &'a Jobs, way: &Way, mode: Fighting) -> Op
     if let Some(b) = a.broken.iter().find(|b| b.way == way.id) {
         return next(jobs.mending(mode), b.steps);
     }
-    let now = a.now.as_ref().filter(|n| n.way == way.id && !n.forced && n.controls.is_none())?;
+    let now = a.now.as_ref().filter(|n| n.way == way.id && !(n.forced || n.let_in || n.nobody()))?;
     if !matches!(now.stage, Stage::Warning | Stage::Approach | Stage::Breach) {
         return None;
     }
