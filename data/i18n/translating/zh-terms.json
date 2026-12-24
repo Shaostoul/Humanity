@@ -497,6 +497,13 @@
     "pressed wood": { "zh": "人造板" },
     "tax-deductible": { "zh": "可以抵税" },
     "health department": { "zh": "卫生部门" },
-    "softwood": { "zh": "软木", "note": "针叶木; never the cork of a bottle, which is 软木塞" }
+    "softwood": { "zh": "软木", "note": "针叶木; never the cork of a bottle, which is 软木塞" },
+    "coin (on a blockchain)": { "zh": "代币", "note": "a meme coin is 迷因币（meme coin）" },
+    "tip (money given)": { "zh": "打赏", "note": "never 捐款 for money that goes to one person" },
+    "commission (a part of a sale)": { "zh": "佣金" },
+    "blockchain right (a power over a coin, such as to freeze or stop it)": { "zh": "权限", "note": "权利 only for a claim on money" },
+    "payment in the books (paid or received)": { "zh": "款项", "note": "付款 only for money that goes out" },
+    "paid promotion": { "zh": "付费推广", "note": "never 付费的帖子, which reads as a post you pay to open" },
+    "heat view": { "zh": "热成像" }
   }
 }
