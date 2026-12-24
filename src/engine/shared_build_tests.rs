@@ -375,7 +375,7 @@ fn a_snapshot_replaces_one_frame_and_leaves_the_others() {
 /// (news the list already holds) does not go up; 10 taken down at seq 5 comes down; piece 12 built
 /// at seq 8 (three ahead: two messages lost) goes up AND the next frame asks for r0-30-0's whole list,
 /// once; and news about r0-44-0, whose list this game does not hold, waits for that list (which it
-/// asks for: `news_about_a_frame_with_no_list_asks_for_its_list`).
+/// asks for, but for the first news of a frame, which is all there is to know of it: `news_about_a_frame_with_no_list_asks_for_its_list`).
 ///
 /// Seen red 2026-10-05 with the seq compare removed from `SharedBuild::step`: "a game_built at a seq
 /// the list already holds drew piece 11: [(10, \"plot:r0-30-0\", true), (11, \"plot:r0-30-0\", true)]".
@@ -403,7 +403,7 @@ fn a_duplicate_is_ignored_and_a_gap_asks_for_that_frame_again() {
     g.frame(0.016);
     g.frame(0.016);
     assert_eq!(g.sent(), vec![serde_json::json!({ "type": "game_pieces_request", "frame": "plot:r0-30-0" })], "and r0-30-0's whole list asked for, once");
-    g.hear(&built("plot:r0-44-0", 1, p(13), None));
+    g.hear(&built("plot:r0-44-0", 2, p(13), None));
     assert_eq!(g.pieces().len(), 1, "news about a frame with no list waits for its list");
     let seqs: Vec<(String, u64)> = g.sb.frame_seqs().map(|(f, s)| (f.clone(), *s)).collect();
     assert_eq!(seqs, vec![("plot:r0-30-0".to_string(), 8)]);
