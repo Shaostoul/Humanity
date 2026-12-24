@@ -550,6 +550,12 @@ mod tests {
              row; a row of its own would count it twice",
         ),
         (
+            "cpu.town_life",
+            "where the town square's people are this frame (engine/town_life.rs; who comes is planned \
+             on a thread of its own), run INSIDE cpu.animation, the Characters row; a row of its own \
+             would count it twice",
+        ),
+        (
             "cpu.frame_total",
             "the whole frame (RedrawRequested entry to the last submit); the CPU pie's \
              rows are its parts, so a row would count everything twice",

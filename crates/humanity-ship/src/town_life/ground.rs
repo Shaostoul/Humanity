@@ -28,16 +28,31 @@ const WAY_CLEAR_M: f32 = 2.5;
 /// of the station's stair is seen through its glass.
 const ON_THE_SQUARE_M: f32 = 1.0;
 
-/// A town centre as it stands in a ship: its zone and the ship's place of its low corner.
+/// A town centre as it stands in a ship: its zone, the ship's place of its low corner, and its square's
+/// floor as measured from there.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Site {
     pub id: String,
     pub corner: Vec3,
+    pub square: FloorRect,
+}
+
+impl Site {
+    /// How far `p`, in the ship's own metres, is from the square; 0 over it.
+    pub fn off(&self, p: Vec3) -> f32 {
+        let p = p - self.corner;
+        let away = |v: f32, lo: f32, hi: f32| (lo - v).max(v - hi).max(0.0);
+        Vec3::new(away(p.x, self.square.min.0, self.square.max.0), p.y, away(p.z, self.square.min.1, self.square.max.1)).length()
+    }
 }
 
 /// Every town centre of `ship`: the places that hold a room called `day.square`.
 pub fn sites(ship: &ShipStructure, day: &TownDay) -> Vec<Site> {
-    ship.zones.iter().filter(|z| square_in(z, day).is_some()).map(|z| Site { id: z.id.clone(), corner: z.origin_vec() }).collect()
+    ship.zones.iter().filter_map(|z| Some(Site { id: z.id.clone(), corner: z.origin_vec(), square: floor_of(square_in(z, day)?) })).collect()
+}
+
+fn floor_of(room: &Zone) -> FloorRect {
+    FloorRect { min: (room.origin.0, room.origin.2), max: (room.origin.0 + room.size.0, room.origin.2 + room.size.2) }
 }
 
 fn square_in<'a>(zone: &'a ShipZone, day: &TownDay) -> Option<&'a Zone> {
@@ -58,6 +73,50 @@ pub struct Spot {
     pub toward: Option<Vec2>,
 }
 
+/// What a town centre's ground is made from, taken out of the ship in a moment, so that the making
+/// can be done on another thread.
+#[derive(Clone, Debug)]
+pub struct Parts {
+    /// The town centre, and which of its rooms is the square.
+    zone: ShipZone,
+    room: usize,
+    /// Where each of `TownDay::ways_in` is measured from; None when the ship has no such place.
+    from: Vec<Option<Vec3>>,
+    walls: Vec<WallSegment>,
+    pieces: Vec<(String, Footprint)>,
+}
+
+impl Parts {
+    /// The parts of `site`: `walls` (`wall_collision::ship_wall_segments`) and `pieces` (each machine's
+    /// id and footprint) in the ship's own metres. Err says what is missing.
+    pub fn of<'a>(ship: &ShipStructure, day: &TownDay, site: &Site, walls: &[WallSegment], pieces: impl Iterator<Item = (&'a str, Footprint)>) -> Result<Parts, String> {
+        let zone = ship.zones.iter().find(|z| z.id == site.id).ok_or_else(|| format!("the ship has no {:?}", site.id))?;
+        let room = zone.body.zones.iter().position(|z| z.id == day.square).ok_or_else(|| format!("{:?} has no {:?}", site.id, day.square))?;
+        let (min, max) = day.ground;
+        // Only what stands near the ground is measured again; the mesh takes the rest out itself.
+        let near = |x0: f32, z0: f32, x1: f32, z1: f32| x1 > min.0 - 2.0 && x0 < max.0 + 2.0 && z1 > min.1 - 2.0 && z0 < max.1 + 2.0;
+        Ok(Parts {
+            zone: zone.clone(),
+            room,
+            from: day.ways_in.iter().map(|w| from_of(ship, site, w)).collect(),
+            walls: walls.iter().map(|w| wall_from(w, site.corner)).filter(|w| near(w.a.0.min(w.b.0), w.a.1.min(w.b.1), w.a.0.max(w.b.0), w.a.1.max(w.b.1))).collect(),
+            pieces: pieces.map(|(id, f)| (id, piece_from(&f, site.corner))).filter(|(_, f)| near(f.bounds().0, f.bounds().1, f.bounds().2, f.bounds().3)).map(|(id, f)| (id.to_string(), f)).collect(),
+        })
+    }
+}
+
+/// Where `way` is measured from, from the town centre's corner: the nearest place of the name it gives,
+/// for a ring has one by each of its town centres.
+fn from_of(ship: &ShipStructure, site: &Site, way: &super::WayIn) -> Option<Vec3> {
+    let Some(of) = &way.of else { return Some(Vec3::ZERO) };
+    let named = |z: &&ShipZone| z.id == *of || z.id.strip_prefix(of.as_str()).is_some_and(|rest| rest.starts_with('-'));
+    let off = |z: &ShipZone| z.origin_vec() - site.corner;
+    let near = ship.zones.iter().filter(named).min_by(|a, b| off(a).length_squared().total_cmp(&off(b).length_squared()))?;
+    let o = off(near);
+    Some(Vec3::new(mm(o.x), mm(o.y), mm(o.z)))
+}
+
+/// Where a town's people can walk and stand.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Ground {
     pub mesh: NavMesh,
@@ -87,19 +146,11 @@ fn piece_from(f: &Footprint, corner: Vec3) -> Footprint {
 }
 
 impl Ground {
-    /// The ground of `site`: `walls` (`wall_collision::ship_wall_segments`) and `pieces` (each machine's
-    /// id and footprint) in the ship's own metres. Err says what is missing.
-    pub fn build(ship: &ShipStructure, day: &TownDay, site: &Site, walls: &[WallSegment], pieces: &[(String, Footprint)]) -> Result<Ground, String> {
-        let zone = ship.zones.iter().find(|z| z.id == site.id).ok_or_else(|| format!("the ship has no {:?}", site.id))?;
-        let room = square_in(zone, day).ok_or_else(|| format!("{:?} has no {:?}", site.id, day.square))?;
-        let square = FloorRect { min: (room.origin.0, room.origin.2), max: (room.origin.0 + room.size.0, room.origin.2 + room.size.2) };
+    pub fn build(day: &TownDay, parts: &Parts) -> Result<Ground, String> {
+        let square = floor_of(&parts.zone.body.zones[parts.room]);
         let (min, max) = day.ground;
-        // Only what stands near the ground is measured again; the mesh takes the rest out itself.
-        let near = |x0: f32, z0: f32, x1: f32, z1: f32| x1 > min.0 - 2.0 && x0 < max.0 + 2.0 && z1 > min.1 - 2.0 && z0 < max.1 + 2.0;
-        let walls: Vec<WallSegment> = walls.iter().map(|w| wall_from(w, site.corner)).filter(|w| near(w.a.0.min(w.b.0), w.a.1.min(w.b.1), w.a.0.max(w.b.0), w.a.1.max(w.b.1))).collect();
-        let pieces: Vec<(&str, Footprint)> = pieces.iter().map(|(id, f)| (id.as_str(), piece_from(f, site.corner))).filter(|(_, f)| near(f.bounds().0, f.bounds().1, f.bounds().2, f.bounds().3)).collect();
-        let footprints: Vec<Footprint> = pieces.iter().map(|p| p.1).collect();
-        let mesh = NavMesh::build(&NavInput { min, max, feet_y: 0.0, walls: &walls, footprints: &footprints, floor: &[], radius: BODY_RADIUS_M });
+        let footprints: Vec<Footprint> = parts.pieces.iter().map(|p| p.1).collect();
+        let mesh = NavMesh::build(&NavInput { min, max, feet_y: 0.0, walls: &parts.walls, footprints: &footprints, floor: &[], radius: BODY_RADIUS_M });
 
         // The square's own floor is the piece most of it is in: the ground inside a planter is another.
         let mut pieces_of_floor: BTreeMap<u32, u32> = BTreeMap::new();
@@ -117,23 +168,12 @@ impl Ground {
         let main = pieces_of_floor.into_iter().max_by_key(|&(k, n)| (n, std::cmp::Reverse(k))).ok_or("nothing on the square can be walked on")?.0;
         let mut ground = Ground { mesh, square, ways: Vec::new(), spots: Vec::new(), main };
 
-        ground.ways = day.ways_in.iter().map(|w| ground.way(ship, site, w)).collect();
-        ground.spots = day.places.iter().map(|p| ground.find(&p.find, zone, room, &pieces)).collect();
+        ground.ways = day.ways_in.iter().zip(&parts.from).map(|(w, from)| ground.way(w, (*from)?)).collect();
+        ground.spots = day.places.iter().map(|p| ground.find(&p.find, parts)).collect();
         Ok(ground)
     }
 
-    fn way(&self, ship: &ShipStructure, site: &Site, way: &super::WayIn) -> Option<Way> {
-        let from = match &way.of {
-            None => Vec3::ZERO,
-            // The nearest place of that name: a ring has one by each of its town centres.
-            Some(of) => {
-                let named = |z: &&ShipZone| z.id == *of || z.id.strip_prefix(of.as_str()).is_some_and(|rest| rest.starts_with('-'));
-                let off = |z: &ShipZone| z.origin_vec() - site.corner;
-                let near = ship.zones.iter().filter(named).min_by(|a, b| off(a).length_squared().total_cmp(&off(b).length_squared()))?;
-                let o = off(near);
-                Vec3::new(mm(o.x), mm(o.y), mm(o.z))
-            }
-        };
+    fn way(&self, way: &super::WayIn, from: Vec3) -> Option<Way> {
         let points = |list: &[(f32, f32, f32)]| -> Vec<Vec3> { list.iter().map(|p| from + Vec3::new(p.0, p.1, p.2)).collect() };
         let (mut come, mut go) = (points(&way.come), points(&way.go));
         for end in [come.last_mut()?, go.first_mut()?] {
@@ -188,7 +228,8 @@ impl Ground {
         on
     }
 
-    fn find(&self, find: &Find, zone: &ShipZone, room: &Zone, pieces: &[(&str, Footprint)]) -> Vec<Spot> {
+    fn find(&self, find: &Find, parts: &Parts) -> Vec<Spot> {
+        let (zone, room) = (&parts.zone, &parts.zone.body.zones[parts.room]);
         let inside = |p: (f32, f32)| p.0 >= self.square.min.0 - 0.3 && p.0 <= self.square.max.0 + 0.3 && p.1 >= self.square.min.1 - 0.3 && p.1 <= self.square.max.1 + 0.3;
         match find {
             Find::Walls { high, long, gap_m } => {
@@ -214,7 +255,7 @@ impl Ground {
                     let (x0, z0, x1, z1) = (z.origin.0, z.origin.2, z.origin.0 + z.size.0, z.origin.2 + z.size.2);
                     corners.push([Vec2::new(x0, z0), Vec2::new(x1, z0), Vec2::new(x1, z1), Vec2::new(x0, z1)]);
                 }
-                for (_, f) in pieces.iter().filter(|(id, f)| called(id) && inside(f.centre)) {
+                for (_, f) in parts.pieces.iter().filter(|(id, f)| called(id) && inside(f.centre)) {
                     let w = f.walls();
                     corners.push([w[0].a, w[1].a, w[2].a, w[3].a].map(|p| Vec2::new(p.0, p.1)));
                 }

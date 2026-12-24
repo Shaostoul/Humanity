@@ -125,6 +125,7 @@ pub(crate) fn key_name(k: FigureKey) -> String {
         FigureKey::Player(id) => format!("player:{id}"),
         FigureKey::Crew(id) => format!("crew:{id}"),
         FigureKey::Crowd(i) => format!("crowd:{i}"),
+        FigureKey::Town(n) => format!("town:{n:x}"),
     }
 }
 

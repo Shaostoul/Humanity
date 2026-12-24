@@ -176,6 +176,11 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
             crate::engine::state::HomeFrame { rot: state.home_rot, off: state.station_off },
             &|p| crate::engine::block::hides_player(&state.gui_state, p),
         );
+        // And the town's people near by (engine/town_life.rs).
+        if state.aboard_station {
+            let home = crate::engine::state::HomeFrame { rot: state.home_rot, off: state.station_off };
+            state.gui_state.world.crew_labels.extend(state.town_life.labels(state.camera.position, home));
+        }
 
         // Draw HUD when in-game. SKIP it during the showroom AND the
         // construction editor: the HUD allocates a full-screen Area

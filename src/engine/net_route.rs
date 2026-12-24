@@ -397,6 +397,12 @@ pub(crate) fn position_update_from(v: &serde_json::Value, joined: bool) -> Optio
     })
 }
 
+/// Where the name of somebody whose feet are at `feet` goes, over a crew member's figure.
+pub(crate) fn over_the_head(feet: glam::Vec3) -> glam::Vec3 {
+    let top = figure_top(&figure_parts(feet, glam::Quat::IDENTITY, None));
+    glam::Vec3::new(feet.x, top + PLAYER_NAMEPLATE_OVER_HEAD_M, feet.z)
+}
+
 /// The names that float over people in the world (2026-09-28): each crew
 /// member (`RemoteNpc`, with their chore under the name) and each other
 /// player (`RemotePlayer`, name only). The relay has always sent a player's

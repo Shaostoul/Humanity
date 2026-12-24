@@ -23,7 +23,10 @@
 //! All places here are metres from the town centre's own corner, x along the ship and z round the ring,
 //! as (x, z), and heights over its floor.
 
+use people::Folk;
 use serde::Deserialize;
+use std::path::Path;
+use std::sync::{Arc, RwLock};
 
 pub mod ground;
 pub mod people;
@@ -34,8 +37,46 @@ mod tests;
 
 /// The timetable, under the data folder.
 pub const FILE: &str = "crowd/town_day.ron";
-/// The names its people are given.
-pub const NAMES_FILE: &str = "crowd/names.ron";
+/// The names and the colours its people are given.
+pub const FOLK_FILE: &str = "crowd/townspeople.ron";
+/// The level of Settings > Graphics > Townspeople a new player has, and the one an unknown name falls back to.
+pub const DEFAULT_LEVEL: &str = "busy";
+
+/// What the two files said when they were last read, and how often they were.
+#[derive(Clone, Debug, Default)]
+pub struct Told {
+    pub times: u64,
+    /// None until the file has been read and was right.
+    pub day: Option<Arc<TownDay>>,
+    pub folk: Arc<Folk>,
+}
+
+static TOLD: RwLock<Option<Told>> = RwLock::new(None);
+
+/// What the files say, read the first time it is asked for.
+pub fn told() -> Told {
+    if let Some(t) = TOLD.read().unwrap_or_else(|e| e.into_inner()).as_ref() {
+        return t.clone();
+    }
+    reload(&humanity_core::storage::data_dir())
+}
+
+/// Read the files again (one was saved). One that does not read changes nothing, and the log says why.
+pub fn reload(data_dir: &Path) -> Told {
+    let text = |file: &str| std::fs::read_to_string(data_dir.join(file)).map_err(|e| e.to_string());
+    let day = text(FILE).and_then(|t| TownDay::parse(&t)).map_err(|e| log::error!("data/{FILE} is not used: {e}"));
+    let folk = text(FOLK_FILE).and_then(|t| Folk::parse(&t)).map_err(|e| log::error!("data/{FOLK_FILE} is not used: {e}"));
+    let mut told = TOLD.write().unwrap_or_else(|e| e.into_inner());
+    let now = told.get_or_insert_with(Told::default);
+    if let Ok(day) = day {
+        now.day = Some(Arc::new(day));
+    }
+    if let Ok(folk) = folk {
+        now.folk = Arc::new(folk);
+    }
+    now.times += 1;
+    now.clone()
+}
 
 /// The day's timetable (data/crowd/town_day.ron, which says what each number is).
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -193,9 +234,11 @@ impl TownDay {
         tops.into_iter().map(|to| (std::mem::replace(&mut from, to), to)).collect()
     }
 
-    /// How many of those groups the level `id` shows; none for a level the file does not list.
+    /// How many of those groups the level `id` shows; for a level the file does not list, the new
+    /// player's.
     pub fn groups_of(&self, id: &str) -> usize {
-        let people = self.levels.iter().find(|l| l.id == id).map_or(0.0, |l| l.people);
+        let level = |id: &str| self.levels.iter().find(|l| l.id == id);
+        let people = level(id).or_else(|| level(DEFAULT_LEVEL)).map_or(0.0, |l| l.people);
         self.groups().iter().filter(|g| g.1 <= people).count()
     }
 }

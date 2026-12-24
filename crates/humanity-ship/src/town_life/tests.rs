@@ -4,10 +4,10 @@
 //! Every reader here (`too_near`, `in_a_wall`, `jumps`) is shown something wrong first, so a clean day
 //! means a clean day. How the planner itself was seen to fail them is in the design page.
 
-use super::ground::{sites, Ground};
-use super::people::{person, residents, Names};
+use super::ground::{sites, Ground, Parts};
+use super::people::{person, residents, Folk};
 use super::plan::{block_of, people_at, Block, Here, Rhythm, Town, BLOCK_S};
-use super::{seed_of, TownDay, FILE, NAMES_FILE};
+use super::{seed_of, TownDay, DEFAULT_LEVEL, FILE, FOLK_FILE};
 use crate::crowd_nav::{Footprint, BODY_RADIUS_M};
 use crate::machines::MachineHome;
 use crate::ship_structure::ShipStructure;
@@ -40,13 +40,18 @@ struct World {
     ground: Arc<Ground>,
 }
 
+fn ground_of(ship: &ShipStructure, day: &TownDay, walls: &[WallSegment], pieces: &[(String, Footprint)]) -> Ground {
+    let parts = Parts::of(ship, day, &sites(ship, day)[0], walls, pieces.iter().map(|(id, f)| (id.as_str(), *f)));
+    parts.and_then(|p| Ground::build(day, &p)).unwrap_or_else(|e| panic!("the ground: {e}"))
+}
+
 fn world_on(plot: Option<&str>) -> World {
     let ship = ShipStructure::load_and_assemble_shipped(&data(), plot).expect("the shipped ship assembles");
     let walls = ship_wall_segments(&ship);
     let rows = MachineHome::load_file(&data().join("machines").join("ship.ron")).expect("data/machines/ship.ron parses");
     let pieces: Vec<(String, Footprint)> = rows.placements(&HashMap::new(), Some(&ship.zone_rects())).iter().map(|p| (p.id.clone(), Footprint::of_placed(p))).collect();
     let site = sites(&ship, &day()).into_iter().next().expect("the ship has a town centre");
-    let ground = Ground::build(&ship, &day(), &site, &walls, &pieces).unwrap_or_else(|e| panic!("the ground: {e}"));
+    let ground = ground_of(&ship, &day(), &walls, &pieces);
     World { corner: site.corner, ship, walls, pieces, ground: Arc::new(ground) }
 }
 
@@ -176,9 +181,9 @@ fn the_shipped_day_reads_and_its_numbers_are_a_town_s() {
     assert!(TownDay::parse(&broken).is_err_and(|e| e.contains("shop-hmoe")), "a way in that is not there is named");
     assert!(TownDay::parse("(").is_err());
 
-    let names = Names::parse(&text(NAMES_FILE)).unwrap_or_else(|e| panic!("data/{NAMES_FILE}: {e}"));
+    let folk = Folk::parse(&text(FOLK_FILE)).unwrap_or_else(|e| panic!("data/{FOLK_FILE}: {e}"));
     let seed = seed_of("town-centre", day.seed);
-    let all: std::collections::BTreeSet<String> = (0..day.people).map(|id| names.of(seed, id)).collect();
+    let all: std::collections::BTreeSet<String> = (0..day.people).map(|id| folk.name(seed, id)).collect();
     assert!(all.len() > day.people as usize * 8 / 10, "most people's name is theirs alone: {} names for {}", all.len(), day.people);
     assert_ne!(seed, seed_of("town-centre-2", day.seed), "another town has other people");
     let nights = (0..residents(&day)).filter(|id| person(&day, seed, *id).shift == 2).count();
@@ -204,8 +209,7 @@ fn the_square_s_ways_and_places_are_found_where_they_are_built() {
     let mut with = w.pieces.clone();
     let middle = w.ground.square.min.0 + 20.0;
     with.push(("fountain_0".into(), Footprint { centre: (w.corner.x + middle, w.corner.z + 35.0), half: (2.0, 2.0), yaw: 0.0, y0: w.corner.y, y1: w.corner.y + 0.5 }));
-    let site = sites(&w.ship, &day).remove(0);
-    let there = Ground::build(&w.ship, &day, &site, &w.walls, &with).expect("the ground with a fountain");
+    let there = ground_of(&w.ship, &day, &w.walls, &with);
     let round = &there.spots[2];
     assert!(round.len() >= 16, "people can stop all round a fountain 4 m across: {}", round.len());
     assert!(round.iter().all(|s| (s.at - Vec2::new(middle, 35.0)).abs().max_element() > 2.2), "outside its rim: {round:?}");

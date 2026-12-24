@@ -2525,6 +2525,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         state.gui_state.prefs.settings.effects = id.to_string();
         log::info!("Showcase: effects -> {:?}", crate::renderer::effect_levels::level(&id));
     }
+    // {"townspeople":"off"}: one of the levels of Settings > Graphics > Townspeople (data/crowd/town_day.ron).
+    if let Some(id) = grab("townspeople") {
+        log::info!("Showcase: townspeople -> {id:?}");
+        state.gui_state.prefs.settings.townspeople = id.to_string();
+    }
     // {"lamp_slabs":"0"}: every pixel in the lamps' box asks every lamp again, as before 2026-12-22
     // (renderer/lamp_slabs.rs), "1" only those that can reach it: what the slices save, and that they
     // change no pixel.

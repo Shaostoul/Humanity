@@ -273,7 +273,7 @@ impl Town {
                 by[m + 1] = by[m] + rate(m as f32 * 60.0 + 30.0) * 60.0;
             }
             let first = Dice(salt(e, u64::MAX)).unit();
-            let mut k = 0;
+            let mut k = 0u32;
             while k as f32 + first < by[MINUTES] {
                 let mut dice = Dice(salt(e, u64::from(k)));
                 let nth = (k as f32 + first + (dice.unit() - 0.5) * 0.9).clamp(0.0, by[MINUTES]);

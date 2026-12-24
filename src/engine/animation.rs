@@ -56,6 +56,8 @@ pub(crate) enum FigureKey {
     Player(u32),
     Crew(u64),
     Crowd(u32),
+    /// One of a town's people, by the number that is theirs alone (engine/town_life.rs).
+    Town(u64),
 }
 
 /// The figure of a crew member playing an attacker in a drill: a number of its own, apart from the
@@ -179,6 +181,7 @@ fn figure_seed(key: FigureKey) -> u64 {
         FigureKey::Player(id) => 2 + id as u64,
         FigureKey::Crew(id) => 7 + id,
         FigureKey::Crowd(i) => 11 + i as u64,
+        FigureKey::Town(number) => number,
     }
 }
 
@@ -1617,6 +1620,16 @@ fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
         }
         out.push(p);
     }
+    // The people of the town square in sight, each in clothes of their own, the ones at work as the crew
+    // are (engine/town_life.rs). Somebody the player comes near looks at them.
+    for p in &state.town_life.here {
+        let key = FigureKey::Town(p.number);
+        let to_me = my_head - (p.feet + Vec3::Y * 1.5);
+        let ahead = Vec3::new(p.facing.sin(), 0.0, p.facing.cos());
+        let look = (to_me.length() < CREW_LOOK_M && to_me.normalize_or_zero().dot(ahead) > 0.2).then_some(my_head);
+        let wearer = if p.at_work { "crew" } else { "other" };
+        out.push(Person { key, feet: p.feet, facing: p.facing, height: 1.0, shape: no_look(key), wearer, body: None, skin: p.colours.map(|c| c.0), hair: p.colours.map(|c| c.1), eyes: None, outfit: None, up: Vec3::Y, crouch: false, airborne: false, detail: Default::default(), dress: Default::default(), act: None, look, first_person: false, mirror_only: false, held: [None, None], second_hand: None });
+    }
     // Crew playing the attackers in a drill, in bright tops (`raider` in characters.ron).
     for (e, t, _) in world.query::<(hecs::Entity, &humanity_core::ecs::components::Transform, &humanity_systems::ai::Raider)>().iter() {
         let key = raider_key(e);
@@ -2118,6 +2131,8 @@ pub(crate) fn draw_people(
     // The crowd's walkers take their step on the navigation mesh before anyone is placed (crowd
     // navigation rung 1), in both arms of the A/B.
     crate::engine::crowd_walk::step(state, dt);
+    // The town's people are put where the clock says they are (engine/town_life.rs).
+    crate::engine::town_life::step(state, dt, showroom);
     if !state.animation.draws_bodies() {
         state.animation.report.people = 0;
         // Nothing of the last bodies frame may be drawn again (the middle list lives on the
