@@ -131,7 +131,7 @@ pub(super) fn build(order: &Order, rules: &GenRules, fig: &Figures, radius_m: f6
                 x1,
                 radius_m,
                 hull_radius_m: hull_r,
-                spin: if k % 2 == 0 { 1 } else { -1 },
+                spin_rad_s: sizing::spin_rad_s(rules, radius_m, order.gravity_g) * if k % 2 == 0 { 1.0 } else { -1.0 },
                 grid,
             });
             x = x1;

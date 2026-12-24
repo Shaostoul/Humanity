@@ -1219,7 +1219,9 @@ F9 comes last.
   (`humanity_core::round_the_ring`). Still to do: the walls between you and somebody past it are not
   asked about when you strike at them.
 - **F9, the spin, felt and seen (M; asked for 2026-12-23).** Today aboard has one weight, 9.81 straight down
-  (`gravity_m_s2`), and nothing turns the ring against the stars. The flat numbers know the axis, so:
+  (`gravity_m_s2`), and nothing turns the ring against the stars. The flat numbers know the axis, and which way and how fast the
+  ring turns is `Floor::spin_rad_s` (over 0 is towards growing z, the way columns are counted; the second ring turns the
+  other way), one number for a fountain, a dropped thing and the stars. So:
   - *Weight* is the spin squared times the distance from the axis: 9.79 m/s2 on the floor at a turn in 96 s, 1.3% less
     at the roof, 30 m up.
   - *Thrown and falling things first* get the push to the side: let go 20 m up, a thing lands 1.8 m to one side
