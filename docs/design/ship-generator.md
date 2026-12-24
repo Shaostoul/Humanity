@@ -1196,6 +1196,11 @@ F9 comes last.
   - *The Dev mode's Plots list* shows the twelve plots nearest yours, and any other by its name.
   - *The website's map* holds the two columns beside Main Street however many are open, and says so, because everyone who opens it
     downloads the file (`ring_plots::web_ship`).
+  - *Left, a step of its own before many columns open:* **a park or a commons is walked into only across Main Street.** Anywhere else it is
+    seen, and a person is stopped at its edge; with every column open that is about 640 of them. What it takes: a plot for each in an open
+    column, named by its row and column; a way in from its street, with a gap in its low wall, beside the open side that
+    faces the cross path where there is one (so a plot has more than one front walk); the turn kept on the plot instead of read
+    off its row, so that the open side faces a cross path on either side of it; and only the few nearest standing whole, as with homes.
 - **F5, the odd rows (M).** `HomeDesign::half_turned` and the same for a household's rows, its garden and its built
   pieces; the pictures and standing homes follow. *Proof:* turned twice is the same file, and the turned home's
   shell is the home's shell, turned.
