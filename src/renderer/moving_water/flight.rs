@@ -110,7 +110,10 @@ mod tests {
 
     #[test]
     fn a_jet_comes_down_ahead_and_a_drop_behind() {
-        let v = (2.0f32 * 9.80665 * 5.0).sqrt();
+        // Up there it weighs less, but the floor turns away from under it: 5 m take 9.919 m/s and not the 9.903 of a planet.
+        let v = 9.919f32;
+        let high = (0..100).map(|i| ring().flies(Vec3::ZERO, Vec3::Y * v, i as f32 * 0.02).0.y).fold(0.0, f32::max);
+        assert!((high - 5.0).abs() < 0.002, "it goes {high} m high");
         let t = ring().lands(Vec3::ZERO, Vec3::Y * v, 0.0, 5.0).expect("it comes down");
         let x = ring().flies(Vec3::ZERO, Vec3::Y * v, t).0.x;
         assert!((x - 0.8815).abs() < 0.002, "5 m up it lands {x} m on, not 0.8815");

@@ -408,7 +408,7 @@ impl Setup {
     /// high, so it leaves faster only by the root of that.
     pub fn sized(&self, size: f32) -> Self {
         let mut s = self.clone();
-        for p in &mut s.pool {
+        if let Some(p) = &mut s.pool {
             p.outline.iter_mut().for_each(|c| *c = (c.0 * size, c.1 * size));
             (p.bottom_m, p.level_m) = (p.bottom_m * size, p.level_m * size);
         }
@@ -416,7 +416,7 @@ impl Setup {
             j.at = (j.at.0 * size, j.at.1 * size, j.at.2 * size);
             (j.wide_m, j.drops_within_m, j.speed_m_s) = (j.wide_m * size, j.drops_within_m * size, j.speed_m_s * size.sqrt());
         }
-        for w in &mut s.wets {
+        if let Some(w) = &mut s.wets {
             (w.spread_m, w.rim_wide_m, w.rim_high_m) = (w.spread_m * size, w.rim_wide_m * size, w.rim_high_m * size);
         }
         s

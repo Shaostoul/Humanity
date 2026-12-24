@@ -98,7 +98,7 @@ fn a_look_is_seen_from_inside_only() {
 
 /// Whether it has a surface, a beam or a trail to draw now.
 fn drawn(player: &EffectPlayer, still: bool) -> bool {
-    !player.pieces(still, &Frames::default(), Vec3::ZERO, None).is_empty()
+    !player.pieces(still, &Frames::default(), Vec3::ZERO, None).is_empty() || !player.waters(still, &Frames::default()).is_empty()
 }
 
 const FRAME: f32 = 1.0 / 60.0;

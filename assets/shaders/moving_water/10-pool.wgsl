@@ -146,11 +146,11 @@ fn gives(c: vec2<i32>) -> f32 {
 // The water that goes from `a` to `b` a second and a metre of their face, at the speed `s` from the one to the other.
 fn carried(a: vec2<i32>, b: vec2<i32>, s: f32) -> f32 {
     if (!inside(a) || !inside(b)) { return 0.0; }
-    let from = select(b, a, s > 0.0);
-    let i = cell(from);
+    let giver = select(b, a, s > 0.0);
+    let i = cell(giver);
     let deep = next[i].x;
     let sill = max(pressed[cell(a)].z, pressed[cell(b)].z);
-    return s * min(deep, max(0.0, pressed[i].z + deep - sill)) * gives(from);
+    return s * min(deep, max(0.0, pressed[i].z + deep - sill)) * gives(giver);
 }
 
 fn foam_at(p: vec2<f32>) -> f32 {

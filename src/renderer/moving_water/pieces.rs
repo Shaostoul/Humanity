@@ -114,7 +114,9 @@ mod tests {
     #[test]
     fn every_stored_piece_reads_and_holds_flights_that_can_be() {
         let all = shipped();
-        assert!(all.named.len() >= 10, "{} pieces", all.named.len());
+        for kind in ["jet", "crown", "drop"] {
+            assert!(all.meant(&[kind.into()]).len() >= 2, "there is no choice of {kind}s");
+        }
         for (name, p) in &all.named {
             for b in all.bits[p.first as usize * BIT..][..p.count as usize * BIT].chunks_exact(BIT) {
                 let v: Vec<f32> = b.chunks_exact(2).map(half).collect();
@@ -123,7 +125,8 @@ mod tests {
                 assert!(v[2..5].iter().all(|x| x.abs() < 1.0), "{name}: a bit starts at {:?}", &v[2..5]);
                 assert!(v[5..8].iter().all(|x| x.abs() < 30.0), "{name}: a bit goes {:?}", &v[5..8]);
                 assert!((1.0e-4..0.03).contains(&v[11]), "{name}: a ball of {} m", v[11]);
-                assert!(v[12] > 0.0 && v[12] <= 0.0161 && v[13].abs() < 0.4, "{name}: near {}, lag {}", v[12], v[13]);
+                // Water that has run together into one drop is nought apart.
+                assert!((0.0..=0.0161).contains(&v[12]) && v[13].abs() < 0.4, "{name}: near {}, lag {}", v[12], v[13]);
             }
             assert!((5.0e-4..0.012).contains(&p.ball_m), "{name}: its balls are {} m", p.ball_m);
             assert!(if name.starts_with("jet") { (0.3..0.5).contains(&p.tall_m) } else { p.tall_m == 0.0 }, "{name} is {} m long", p.tall_m);

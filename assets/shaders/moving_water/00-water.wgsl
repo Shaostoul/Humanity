@@ -54,7 +54,7 @@ struct Flight {
 
 // Where water thrown from `from` at `speed` is after `t` seconds, and how fast, in a place that turns: it flies
 // straight on while the floor curves up round it (renderer/moving_water/flight.rs is the same, and says how).
-fn flies(from: vec3<f32>, speed: vec3<f32>, t: f32) -> Flight {
+fn flies(start: vec3<f32>, speed: vec3<f32>, t: f32) -> Flight {
     let w = length(water.fall.xyz);
     let up = vec3<f32>(0.0, 1.0, 0.0);
     var axis = vec3<f32>(0.0, 0.0, 1.0);
@@ -68,18 +68,18 @@ fn flies(from: vec3<f32>, speed: vec3<f32>, t: f32) -> Flight {
     let q = (1.0 - a2 / 12.0 * (1.0 - a2 / 30.0)) / 2.0;
     let s = a * (1.0 - a2 * p);
     let c = 1.0 - a2 * q;
-    let x0 = dot(from, on);
-    let vx = dot(speed, on) - w * from.y;
+    let x0 = dot(start, on);
+    let vx = dot(speed, on) - w * start.y;
     let vy = speed.y + w * x0;
     let x = x0 + vx * t + g * a * t * t * p;
-    let y = from.y + vy * t - g * t * t * q;
+    let y = start.y + vy * t - g * t * t * q;
     let ax = vx + g * t * a * q;
     let ay = vy - g * t * (1.0 - a2 * p);
     let x_now = x * c + y * s;
     let y_now = y * c - x * s;
     let side = dot(speed, axis);
     var out: Flight;
-    out.at = on * x_now + up * y_now + axis * (dot(from, axis) + side * t);
+    out.at = on * x_now + up * y_now + axis * (dot(start, axis) + side * t);
     out.goes = on * (ax * c + ay * s + w * y_now) + up * (ay * c - ax * s - w * x_now) + axis * side;
     return out;
 }
