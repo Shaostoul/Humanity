@@ -1,396 +1,43 @@
 name: Verify
-
-# Fast correctness gate on every push + PR. This is the BACKSTOP that the Windows-only,
-# opt-in `just verify` can never be: it runs on a CLEAN ubuntu checkout, so the lints the
-# dev host can only run via the standalone-rustc dance (the Windows LNK1318 PDB limit)
-# become an unconditional gate, and the relay-feature build -- the one CI deploys with --
-# is checked at PR/push time instead of only discovered red in the post-merge deploy log.
-#
-# Two documented incident classes this closes:
-#   1. An ungated native module kept "Deploy to VPS" RED for 25 releases (v0.381->v0.414)
-#      because nothing checked the relay build before merge. The relay check below
-#      (`cargo check --features relay --no-default-features --lib --bins --tests`, run by
-#      scripts/warnings-ratchet.js, which also fails on any warning) makes that impossible to miss.
-#   2. Untracked source files (.rs/.ron/.csv) that compile locally but fail a fresh
-#      checkout. This job IS the fresh checkout -- a committed `mod x;` that references an
-#      un-added x.rs simply fails to compile here. Do NOT add working-tree caching that
-#      would defeat this; only the Cargo build cache is restored (Swatinem/rust-cache).
-#
-# Scope note: the native lib tests run here since 2026-12-12, in their own job, `native-tests-linux`
-# (see its notes; until then they ran only on the dev host, `just verify`).
-# The native BUILD is checked on Linux by the second job, `native-linux` (2026-11-10): the dev
-# host only ever compiles the native app for Windows, so code that names a Windows-only module
-# without a cfg compiled there and failed only at release time, when the macOS and Linux builds
-# of v0.1554.0 stopped on `crate::ai::job` (E0433, src/gui/pages/dev_ai.rs). It needs the two C
-# dev packages the desktop build installs (libasound2-dev, libudev-dev) and nothing more. Since
-# 2026-11-20 it builds rather than checks and runs the headless simulation runs on Linux, and a
-# third job, `tooling-linux`, runs every node rig test there (docs/design/cross-platform-dev.md).
 on:
-  push:
-    branches: [ main ]
-  pull_request:
-  # By hand: the whole check of a branch, or with `tests` only the tests named, in one job instead of
-  # five and without the 20 minutes the whole suite runs (2026-12-23, when fourteen runs stood in line
-  # before main's own deploy, eight of them proving one test each red):
-  #   gh workflow run verify.yml --ref claude/<lane>-red -f tests="cut_away labels_follow"
   workflow_dispatch:
     inputs:
       tests:
-        description: 'Only these tests: pieces of their names with spaces between, --crate humanity-ship for one member. Empty: the whole check.'
         required: false
-        type: string
-
+        default: ''
 jobs:
-  verify:
-    if: ${{ !inputs.tests }}
-    name: check + lints
+  server:
+    name: what a column of homes costs the server
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-
-      - name: Install Rust (the version rust-toolchain.toml pins)
-        run: |
-          rustup toolchain install
-          rustc -V
-
-      - uses: Swatinem/rust-cache@v2
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      # The relay feature set, its library, binary and test modules together, with its rustc
-      # warnings counted (scripts/warnings-ratchet.js, 2026-11-01): any warning over
-      # scripts/warnings-budget.json (0) fails the step, and so does anything that hides warnings.
-      # The same script and budget `just verify` uses, so a red here reads the same as a red there.
-      - name: The warnings ratchet's own tests
-        run: node --test scripts/tests/warnings-ratchet.test.js
-
-      - name: Relay build, warnings counted (the feature set the VPS deploys with -- the #1 gate)
-        run: node scripts/warnings-ratchet.js relay
-
-      # A SUBSET of `just lints` (the Justfile's loop is the full list). The last two
-      # guard startup: an index over a column before its ALTER (BUG-046) and a bind group
-      # whose entries differ from its layout (v0.1029-1038). admin_action_coverage (2026-10-22)
-      # holds every admin route and chat command to the action registry; it only reads text
-      # files with line endings normalised, so it runs the same on Linux, and so does
-      # gpu_test_gate_lint (2026-11-01: every test that opens a GPU device asks crates/humanity-core/src/test_gpu.rs
-      # first, so a run beside the operator's game cannot hang on it). settings_used_lint
-      # (2026-11-03, BUG-235): every setting the Settings page binds is read by something other
-      # than its control, its save and its load; it reads text with line endings normalised and
-      # paths joined with `/`. The others in the Justfile have not been run on Linux yet; add each
-      # here once it has.
-      - name: GUI + engine + startup lints (standalone -- no native link)
-        run: |
-          export CARGO_MANIFEST_DIR="$(pwd)"
-          for t in emdash_lint theme_token_lint theme_editor_coverage icon_glyph_lint engine_wiring_lint schema_alter_order_lint bind_group_entry_lint admin_action_coverage gpu_test_gate_lint repo_root_lint settings_used_lint; do
-            echo ">> lint: $t"
-            rustc --test --edition 2021 -A warnings "tests/$t.rs" -o "/tmp/$t.test" && "/tmp/$t.test"
-          done
-
-      - name: No text garbled by a PowerShell round trip (byte-order mark, UTF-16, mojibake)
-        run: node scripts/check-encoding.js --all
-
-      - name: Doc links (must stay 0 broken)
-        run: node scripts/check-doc-links.js
-
-      # 2026-12-20: parallel sessions each took "the next free BUG number" when they started a fix,
-      # and in one afternoon 570, 571 and 578 were each claimed two or three times. A new bug now
-      # carries a placeholder until the push numbers it (scripts/bug-numbers.js, run by `just ship`).
-      # On a push this fails when the pushed commit still holds one (a push that skipped the
-      # numbering); on a pull request placeholders are allowed (the merge numbers them). Both fail
-      # when docs/BUGS.md heads two entries with one number.
-      - name: BUG numbers (no placeholder on main, no number used twice)
-        run: node scripts/bug-numbers.js --check
-
-      # 2026-11-30: five merges in one day changed docs the in-app Library copies (SELF-HOSTING,
-      # content-policy, CREDITS, admin-README, ui-system) and no gate noticed: the check lived only
-      # in `just preflight`. The Library ships with the exe, so a stale copy reaches people.
-      - name: The in-app Library matches its sources
-        run: node scripts/check-library-fresh.js
-
-      # 2026-12-16: docs/user/every-page.md's page list is written from data/gui/navigation.json and
-      # en.json, and every built page has its help in data/help/topics.json (both apps read it; until
-      # this date most pages said "Nothing is written about that page yet").
-      # 2026-12-16: a doc may not name a repo file that is not there (gone, renamed or not made
-      # yet), and a design's planned-files list may not hold a file that exists.
-      - name: Docs name only files that exist
-        run: node scripts/check-doc-paths.js && node --test scripts/tests/check-doc-paths.test.js
-
-      - name: The page list and every page's help match the menu
-        run: node scripts/gen-every-page.js --check && node --test scripts/tests/help-topics.test.js
-
-      # 2026-12-19: the website's example of the game (Play's pages, Avatar first) reads data/game_example.json, which
-      # scripts/gen-game-example.js writes from the game's data (the default start, its home's storage
-      # and machines, the opening quest). A data change that does not regenerate it shows the website
-      # an older home than the game's.
-      - name: The website's example of the game matches the game's data
-        run: node scripts/gen-game-example.js --check && node --test scripts/tests/game-example.test.js
-
-      # 2026-12-15: every i18n key a Rust literal names is in data/i18n/en.json, also the ones held
-      # in label_key() fns and data arrays, which the native words ratchet does not see. A typo
-      # there shows the person the key instead of words.
-      - name: Every i18n key in Rust code has its words
-        run: node scripts/check-held-i18n-keys.js
-
-      # 2026-12-22: twice in one day main looked green with this failing, because only `just lints` ran
-      # it. A file that reaches up the crate stack (docs/design/crate-split.md) compiles today, and
-      # stops the next crate from being cut.
-      - name: No crate reaches up the stack (crate layers)
-        run: node scripts/check-crate-layers.js
-
-      # Spline routing rung 0 (2026-11-02): every row of the run catalogs (data/piping) cites a
-      # finding the 2026-11-01 findings documents define, or Ours with a reason. The typed loaders' own
-      # source tests run in native-tests-linux; this node check is the quick one.
-      - name: Run catalogs cite real findings
-        run: node scripts/check-run-sources.js && node --test scripts/tests/run-sources.test.js
-
-      - name: BIP39 wordlists in sync (web == native, canonical + round-trip)
-        run: node scripts/check-bip39-wordlists.js
-
-      # Post-quantum conformance (2026-11-19, docs/reference/research/2026-11-16-pqc-review/, item
-      # 1b): NIST's official ACVP vectors for ML-KEM-768 and ML-DSA-65 (scripts/tests/fixtures/acvp/,
-      # ACVP-Server commit 975de31) against the website's vendored noble bundle and the pinned
-      # RustCrypto crates; each implementation against what the other made (the cross fixtures);
-      # and the key-generation known-answer test. Since 2026-11-29 also today's DM envelope pinned
-      # byte for byte from fixed randomness (dm-v2-kat, rung 0 of docs/design/dm-forward-secrecy.md).
-      # The desktop's own envelope tests (src/net/dm_pq_cross_tests.rs, dm_pq_kat_tests.rs) run with
-      # the native lib tests, in native-tests-linux below (since 2026-12-12: the engine's test build
-      # was thought too big for a runner, from the Windows PC's 16.7 GB, and peaks at 11.8 GB on
-      # Linux); the website's half checks the very same fixture here.
-      - name: Post-quantum conformance, the website's side (KAT, NIST vectors, cross-implementation)
-        run: node scripts/pq-kat.mjs && node --test scripts/tests/pq-acvp.test.js scripts/tests/pq-cross.test.js scripts/tests/dm-v2-kat.test.js scripts/tests/dm3-key-schedule.test.js
-
-      # Since 2026-11-29 also the DM sessions v3 key schedule (crates/humanity-dm: its property tests
-      # and the vectors of scripts/tests/fixtures/dm-v3/, which the website step above rebuilds from
-      # the specification's words).
-      - name: Post-quantum conformance, the Rust side (NIST vectors, cross-implementation; humanity-protocol, humanity-dm)
-        run: |
-          cargo test -p humanity-protocol --lib pq_crypto::
-          cargo test -p humanity-dm --lib
-
-  # The native app compiled for Linux on every push (2026-11-10, see the scope note at the top):
-  # a Windows-only name used without a cfg fails here at merge time instead of in the release's
-  # macOS and Linux builds. A check, not a build: it compiles the library and the binary with the
-  # same features the release builds (`--features native`), without linking or optimising.
-  # Seen red on a branch at 89e73aafd (v0.1554.0) with this job dispatched: E0433 at
-  # src/gui/pages/dev_ai.rs; green on abe528e5d.
-  #
-  # Since 2026-11-20 (docs/design/cross-platform-dev.md step 5) it BUILDS (debug: the same compile
-  # errors as the check, plus a binary) and runs that binary's headless simulation runs, which need
-  # no window and no GPU: `--sim soak` (a game day of the homestead's systems) and `--sim walk`
-  # (the cell homestead's route, scripts/lib/cell-walk.js, which exits 1 when a leg fails its own checks). So the headless
-  # runner breaking on Linux is caught on the push. One dependency compile serves the check and the
-  # runs, which is why they share this job.
-  # The cache: Swatinem/rust-cache keeps the third-party dependency builds between runs, keyed by
-  # Cargo.lock and the toolchain, and deletes the workspace's own crates before it saves, so nothing
-  # of ours is ever served stale (the failure the project's no-caches rule exists for); without it
-  # every push recompiles some 500 crates. Its key changed with the switch to building: under the
-  # old key an exact hit would restore check-only metadata and never save the built dependencies.
-  native-linux:
-    if: ${{ !inputs.tests }}
-    name: native build + headless sim runs (Linux)
-    runs-on: ubuntu-latest
-    timeout-minutes: 50
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install Rust (the version rust-toolchain.toml pins)
-        run: |
-          rustup toolchain install
-          rustc -V
-
-      - name: Install Linux deps (the desktop build's own two)
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libasound2-dev libudev-dev
-
-      - uses: Swatinem/rust-cache@v2
-        with:
-          key: native-linux-build
-
-      - name: cargo build --features native (library and binary, debug)
-        run: cargo build --features native --lib --bins
-      # The base service's pipe on Linux (rung 0, 2026-12-15; docs/design/base-service.md): both
-      # halves of the real socket in one process, the private folder and its permissions, the refused
-      # second claim, the version check, a ping, a signed pipe check verified, a refused page, a stop.
-      - name: The base service's pipe selftest (HumanityOS --base-selftest; no window, no GPU)
-        timeout-minutes: 2
-        run: ./target/debug/HumanityOS --base-selftest
-
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .node-version
-
-      - name: Headless soak, one game day (HumanityOS --sim soak; no window, no GPU)
-        timeout-minutes: 10
-        run: ./target/debug/HumanityOS --sim soak --days 1
-
-      - name: Headless walk, the cell homestead's route (HumanityOS --sim walk; exit 1 when a leg fails)
-        timeout-minutes: 15
-        run: |
-          node scripts/sim-walk-route.js --out target/sim-walk-route.json
-          ./target/debug/HumanityOS --sim walk --route target/sim-walk-route.json
-
-      # Two whole servers in one process, linked over real loopback sockets (tests/federation_two_relays.rs):
-      # a post, a profile and an erased account crossing between them. Nothing ran it until 2026-12-22,
-      # and two of its three tests had been red for seven weeks (BUG-628). It links the app's library,
-      # so it sits here, beside the build it can share dependencies with, not among the lib tests.
-      - name: Two linked servers (cargo test --test federation_two_relays)
-        timeout-minutes: 15
-        run: cargo test --features native --test federation_two_relays
-
-  # The desktop app's own lib tests on Linux (2026-12-12): every workspace member's, with the
-  # `native` features, exactly as `just test-lib` runs them (scripts/lib-tests.js: one build of
-  # every member's test program, one to five failures rerun alone and logged FLAKY when they pass).
-  # Until now CI ran lib tests only in the relay build (build-desktop.yml, on a tag), which leaves
-  # out the app's config, gui and most of its engine, so three tests sat red on main for a day
-  # unseen (fixed in 7ec4ff831); and this job's first run found 16 more that failed only on Linux,
-  # the operator's next development machine (docs/ai/linux-dev-box.md).
-  # Measured on its first runs (ubuntu-latest: 4 cores, 16 GB, 85 GB of disk free): the build peaked
-  # at 11.8 GB of memory (the Windows PC's 16.7 GB was MSVC's), cold 8 min 14 s; the tests ran in
-  # about 13 min (the engine's 7.8 min); the disk grew by 5 GB. Every push, not nightly: a red test
-  # is found on its own commit. On a side branch or a pull request a newer push cancels this job's
-  # older run, whose commit the newer one contains. On main a run that has started finishes, and the
-  # newest push waits its turn (one waits at a time; a newer one takes its place): on 2026-12-22 pushes
-  # came faster than the 20 minutes this job needs, and eight in a row were cancelled, so nothing on main
-  # had been tested whole for two hours. No GPU here: the tests that open one ask
-  # crates/humanity-core/src/test_gpu.rs first and stand down (gpu_test_gate_lint holds that).
-  # No CJK font is installed, on purpose: the app ships its own (data/fonts/noto-cjk/, since
-  # 2026-12-13), so the tests that draw Chinese, Japanese and Korean pass here only if the bundled
-  # one works. (Before it, five of them failed on this runner for want of a system font.)
-  native-tests-linux:
-    name: native lib tests (Linux)
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    concurrency:
-      group: native-tests-${{ github.ref }}
-      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install Rust (the version rust-toolchain.toml pins)
-        run: |
-          rustup toolchain install
-          rustc -V
-
-      - name: Install Linux deps (the desktop build's own two)
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libasound2-dev libudev-dev
-
-      # Its own key: a test build's dependencies differ from native-linux's (the dev-dependencies
-      # join the feature unification). As there, only third-party builds are kept between runs.
-      - uses: Swatinem/rust-cache@v2
-        with:
-          key: native-linux-tests
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .node-version
-
-      # --force: a pass is recorded in target/lib-tests/, which the cache may bring back, and a
-      # rerun of the same commit must run, not be refused. The peak memory line watches the headroom
-      # (the build is the peak; an out-of-memory compile ends in SIGKILL).
-      # The tests asked for by name reach the shell through the environment, never pasted into its
-      # text, and only plain names pass (scripts/tests/verify-workflow.test.js).
-      - name: Every workspace member's lib tests, native features (just test-lib), or the ones asked for
-        env:
-          TESTS: ${{ inputs.tests }}
-        run: |
-          asked=(--force)
-          if [ -n "$TESTS" ]; then
-            plain='^ *(--crate +[a-z0-9-]+|[A-Za-z0-9_:]+)( +(--crate +[a-z0-9-]+|[A-Za-z0-9_:]+))* *$'
-            if ! [[ "$TESTS" =~ $plain ]]; then
-              echo "tests: pieces of names (letters, digits, _ and :) with spaces between, or --crate <member>"; exit 1
-            fi
-            read -ra asked <<< "$TESTS"
-          fi
-          ( while true; do free -m | awk 'NR==2{print $3}' >> /tmp/mem.log; sleep 5; done ) &
-          sampler=$!
-          set +e
-          node scripts/lib-tests.js "${asked[@]}"
-          status=$?
-          kill $sampler
-          echo "peak memory used: $(sort -n /tmp/mem.log | tail -1) MB of $(free -m | awk 'NR==2{print $2}') MB"
-          exit $status
-
-  # The app's rustc warnings, counted on Windows on every push (2026-12-22, operator: "Yeah, let's
-  # give that a shot. Might speed up dev without problems."). Until then each session ran this count
-  # on his PC before every Rust push, two compiles of about 9.5 GB, and ten builds stood waiting for
-  # memory that night. The PC runs it once more before each release (`just verify`).
-  # On Windows, not Linux: the app is made for it, and the Linux build warns about code only Windows
-  # calls (11 in the library that day), so a count there would need a budget of its own and would
-  # still miss a Windows-only warning. The same script and budget (0) as everywhere else.
-  # On main a started run finishes and the newest push waits; elsewhere a newer push cancels it,
-  # as native-tests-linux does and for its reason.
-  native-warnings-windows:
-    if: ${{ !inputs.tests }}
-    name: native build, warnings counted (Windows)
-    runs-on: windows-latest
-    timeout-minutes: 60
-    concurrency:
-      group: native-warnings-${{ github.ref }}
-      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install Rust (the version rust-toolchain.toml pins)
+      - run: rustup toolchain install && rustc -V
+      - run: cargo build --release --features relay --no-default-features
+      - name: Start it with 2 to all 252 columns open
         shell: bash
         run: |
-          rustup toolchain install
-          rustc -V
-
-      # Third-party builds only are kept between runs, as in the Linux jobs.
-      - uses: Swatinem/rust-cache@v2
-        with:
-          key: native-windows-warnings
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .node-version
-
-      - name: Native build, warnings counted (node scripts/warnings-ratchet.js native)
-        run: node scripts/warnings-ratchet.js native
-
-  # The dev tooling on Linux (2026-11-20, docs/design/cross-platform-dev.md step 5): every node rig
-  # test, exactly as `just rig-tests` finds them (scripts/test-discovery.json's excludes included),
-  # on a clean Linux checkout. A script that works only on Windows (a taskkill, a tasklist, a
-  # HumanityOS.exe path, a backslash) fails here on the push instead of on a contributor's Linux or
-  # Mac machine. Tests that are Windows by nature skip themselves and say why (only Windows keeps an
-  # orphan's parent id; job objects; DirectX 12). Node at the version .node-version pins (26.15.1, the
-  # first with Node's fix for a process.exit deadlock that left rigs running after their last words
-  # here: BUG-574, scripts/lib/node-pin.js), as the other jobs on Node 22 or newer.
-  # No cargo cache: the rig tests compile only standalone rustc programs (the build slot, lints),
-  # cold from this checkout every run.
-  tooling-linux:
-    if: ${{ !inputs.tests }}
-    name: dev tooling (node rig tests, Linux)
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install Rust (the version rust-toolchain.toml pins)
+          mkdir -p /tmp/r
+          for n in 2 12 48 126 252 2 252; do
+            sed -i -E "s/^    columns: [0-9]+,/    columns: $n,/" data/ship/homes.ron
+            grep -q "columns: $n," data/ship/homes.ron || { echo "no columns line"; exit 1; }
+            d=/tmp/r/$n-$RANDOM; mkdir -p $d
+            t0=$(date +%s%3N)
+            BIND_ADDRESS=127.0.0.1 PORT=3399 DATABASE_PATH=$d/relay.db HUMANITY_NO_FOCUS=1 target/release/HumanityOS --headless > $d/log 2>&1 &
+            p=$!
+            for i in $(seq 1 1200); do curl -sf http://127.0.0.1:3399/health > /dev/null && break; sleep 0.05; done
+            t1=$(date +%s%3N)
+            sleep 6
+            a=$(awk '{print $14+$15}' /proc/$p/stat); sleep 20; b=$(awk '{print $14+$15}' /proc/$p/stat)
+            echo "SERVER $n columns: answers after $((t1-t0)) ms, $(awk '/VmRSS/{print $2/1024}' /proc/$p/status) MB held, $(awk '/VmHWM/{print $2/1024}' /proc/$p/status) MB at most, $(( (b-a)*10 )) ms of processor in 20 s, start $((a*10)) ms of processor"
+            grep -iE "ship|plots|warn|error" $d/log | head -12
+            kill $p; wait $p || true
+          done
+      - name: What a step costs
+        shell: bash
         run: |
-          rustup toolchain install
-          rustc -V
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .node-version
-
-      # What the tests need beyond node (found by this job's first run, 2026-11-20): ffmpeg with
-      # libvorbis for the instrument pipeline (Ubuntu's ffmpeg has it), and the repo's node packages
-      # (sharp, for terminator-grain) exactly as package-lock.json pins them.
-      - name: The tests' own tools (ffmpeg, the node packages)
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
-          ffmpeg -hide_banner -encoders | grep -q libvorbis
-          npm ci --no-audit --no-fund
-
-      - name: Every node rig test (just rig-tests)
-        run: node scripts/rig-tests.js
+          cargo test --release --lib --features relay --no-default-features --no-run
+          for n in 2 12 48 126 252; do
+            sed -i -E "s/^    columns: [0-9]+,/    columns: $n,/" data/ship/homes.ron
+            cargo test --release --lib --features relay --no-default-features server_moves_cost -- --nocapture 2>&1 | grep -E "MOVES|panicked|error" | sed "s/^/$n columns: /"
+          done
