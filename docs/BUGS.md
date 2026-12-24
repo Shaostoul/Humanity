@@ -11590,3 +11590,26 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   as the base service whose tray's Play starts the game, and once with its data in the person's own folder. On v0.1598.0 it was red
   both ways in the empty folder: 11 to 13 files unread in each log, and all five of its graphics choices saved over.
 - **Not covered**: what was saved over before this version is not known to it and does not come back by itself.
+
+## BUG-735: one entry that could not be read cost the whole shared world, and then the text of it (FIXED 2026-12-24, found 2026-12-24)
+
+- **What people would have met**: after a restart of the server the shared world began anew. The clock stood at 0, the stores were
+  full, the ship's air had forgotten what had failed, and whoever was on when it stopped had lost what they had done since it was last
+  written down.
+- **Found by**: Colony, reading the code after BUG-729, which closed the one known way to bring such an entry in. Nobody has reported it.
+- **Why**: the stored world is one text and was read in one go, and an infinite number is stored as nothing. Half a minute later the
+  first save wrote the fresh world over the row, so it could not be mended by hand either.
+- **Fix**: `src/relay/handlers/stored_world.rs` reads it entry by entry, keeps a copy to go back to, keeps what it could not read, and
+  tells the owner.
+- **Held by**: `one_thing_that_cannot_be_read_costs_that_thing`, `a_row_that_is_no_world_gives_way_to_the_copy_before_it`,
+  `with_no_copy_the_clock_and_the_ids_still_go_on`.
+
+## BUG-736: an erased account stayed in the stored world of a server whose game is switched off (FIXED 2026-12-24, found 2026-12-24)
+
+- **What a person would have met**: nothing they could see. Whoever stood in the shared world when the owner switched the game off, and
+  then erased their account, was still in the stored world, by key, with their place and progress; when the game was switched on
+  again, the progress was written down for that key once more.
+- **Found by**: asking, before the stored world got a copy, who else could be left in one.
+- **Why**: the erase wrote the world again without them only where the game runs.
+- **Fix**: `Storage::erase_from_stored_worlds` takes the account out of every stored world, whether the game runs or not.
+- **Held by**: `an_erased_account_stands_in_no_stored_world` and `an_erase_then_a_crash_does_not_bring_back_the_erased_progress`.
