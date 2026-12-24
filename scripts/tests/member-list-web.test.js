@@ -11,6 +11,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
+const vm = require("node:vm");
 const { loadChat, settle, WEB } = require("./chat-send-harness.js");
 
 const M = require(path.join(WEB, "chat", "chat-members.js"));
