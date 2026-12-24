@@ -1607,8 +1607,7 @@
     ] },
     { id: "play", href: "/avatar", icon: "games", label: "Play", key: "nav.play", hint: "Play: the game. Opens Avatar, your character, with the world you go into and its Enter the world button. It never starts the game by itself.", hintKey: "nav.play_hint", colour: "--nav-cat-play", items: [ // i18n-exempt: en.json's words for its key
       { id: "your_home", href: "/your-home", icon: "home", label: "Your home", key: "nav.your_home", hint: "Your home in the game, all on one page: crops, animals, water, power, air, machines and your things.", hintKey: "nav.your_home_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "colony", href: "/colony", icon: "mappin", label: "Colony", key: "nav.colony", hint: "The colonies: the mothership, where your home stands, and Earth, with what things really cost there.", hintKey: "nav.colony_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "game_market", href: "/game-market", icon: "market", label: "Market", key: "nav.game_market", hint: "Trade game items with other players, and find or post sell orders for game items.", hintKey: "nav.game_market_hint" } // i18n-exempt: en.json's words for its key
+      { id: "colony", href: "/colony", icon: "mappin", label: "Colony", key: "nav.colony", hint: "The colonies: the mothership, where your home stands, and Earth, with what things really cost there. Trade game items with other players here too.", hintKey: "nav.colony_hint" } // i18n-exempt: en.json's words for its key
     ] },
     { id: "dev", href: "/dev", icon: "wrench", label: "Dev", key: "nav.dev", hint: "The developer's tools: bugs, testing, performance, and what Claude is doing.", hintKey: "nav.dev_hint", colour: "--nav-cat-dev", items: [ // i18n-exempt: en.json's words for its key
       { id: "bugs", href: "/bugs", icon: "bug", label: "Bugs", key: "nav.bugs", hint: "Report a problem, and see the problems already reported.", hintKey: "nav.bugs_hint" }, // i18n-exempt: en.json's words for its key
@@ -1802,10 +1801,7 @@
       ] },
       { id: "your_place", label: "Your place", key: "realm.group_your_place", items: [ // i18n-exempt: en.json's words for its key
         { id: "your_home", href: "/your-home", icon: "home", label: "Your home", key: "nav.your_home", hint: "Your home in the game, all on one page: crops, animals, water, power, air, machines and your things.", hintKey: "nav.your_home_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "colony", href: "/colony", icon: "mappin", label: "Colony", key: "nav.colony", hint: "The colonies: the mothership, where your home stands, and Earth, with what things really cost there.", hintKey: "nav.colony_hint" } // i18n-exempt: en.json's words for its key
-      ] },
-      { id: "trading", label: "Trading", key: "realm.group_trading", items: [ // i18n-exempt: en.json's words for its key
-        { id: "game_market", href: "/game-market", icon: "market", label: "Market", key: "nav.game_market", hint: "Trade game items with other players, and find or post sell orders for game items.", hintKey: "nav.game_market_hint" } // i18n-exempt: en.json's words for its key
+        { id: "colony", href: "/colony", icon: "mappin", label: "Colony", key: "nav.colony", hint: "The colonies: the mothership, where your home stands, and Earth, with what things really cost there. Trade game items with other players here too.", hintKey: "nav.colony_hint" } // i18n-exempt: en.json's words for its key
       ] }
     ] },
     { id: "society", label: "Society", key: "realm.society", hint: "You and other people: chat, groups and organisations, rules and votes, and HumanityOS itself. Opens everything in Society.", hintKey: "realm.society_hint", cornerHint: "Opens Humanity, with a card for each of Society's pages. Those pages are the icons above it.", cornerHintKey: "realm.society_corner_hint", page: "humanity", icon: "users", corner: "bottom_right", colour: "--realm-society", groups: [ // i18n-exempt: en.json's words for its key

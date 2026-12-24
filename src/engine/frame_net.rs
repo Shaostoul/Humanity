@@ -286,7 +286,7 @@ pub(crate) fn poll_relay_messages(state: &mut EngineState) {
     // completed trade a save load undid settled again into the loaded home.
     let reg = state.data_store.get::<humanity_systems::inventory::ItemRegistry>("item_registry");
     let known = |id: &str| reg.map_or(true, |r| r.items.contains_key(id));
-    crate::gui::pages::market_trades::tick(&mut state.gui_state, &mut state.game_world.world, known);
+    crate::gui::pages::trading::tick(&mut state.gui_state, &mut state.game_world.world, known);
 }
 
 /// Do what a frame asked of the engine beyond the GUI state ([`crate::engine::frame_ws_poll::Deferred`]),

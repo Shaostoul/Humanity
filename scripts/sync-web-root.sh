@@ -49,7 +49,7 @@ rm -f "$DST/platform.html"
 # page had no script of its own.
 rm -f "$DST/guilds.html"
 # Retired 2026-11-27: the Trade page joined the Market (its trades and sell orders are on /market,
-# market-trades.js); /trade went with no redirect (CLAUDE.md 2026-10-19).
+# pages/market-trades.js; trading.js on /colony since 2026-12-24); /trade went with no redirect (CLAUDE.md 2026-10-19).
 rm -f "$DST/trade.html" "$DST/pages/trade-app.js"
 # Retired 2026-12-11: one name each (docs/design/navigation.md 16.1): Web became Websites
 # (websites.html at /websites) and Admin became Server settings (server-settings.html at
@@ -84,6 +84,9 @@ rm -f "$DST/play.html" "$DST/pages/play-app.js" "$DST/data/play_example.json"
 # Retired 2026-12-22: the Onboarding page folded into Tasks (tasks.html, "My tasks"), which shows the
 # learn-by-doing guides without a sign-up too; /onboarding went with no redirect (CLAUDE.md 2026-10-19).
 rm -f "$DST/onboarding.html" "$DST/pages/onboarding-app.js" "$DST/pages/onboarding-icons.js"
+# Retired 2026-12-24: Play's Market page went, and trading between players is a card on Colony (colony.html,
+# pages/trading.js); /game-market went with no redirect (CLAUDE.md 2026-10-19).
+rm -f "$DST/game-market.html" "$DST/pages/market-trades.js"
 # Retired 2026-07-30: three catalogs merged into data/external/catalog.json.
 rm -f "$DST/data/resources.json" "$DST/data/resources/catalog.json" "$DST/data/tools/catalog.json"
 # Ops draws the admin map itself since 2026-12-21 (ops-app.js).

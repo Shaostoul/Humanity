@@ -15,7 +15,8 @@ which is BUG-225. **Section 7 (2026-11-11)** is the operator's newer answer for 
 game's hub and never goes into the world by itself. **Section 9 (2026-12-19)**: Play's page holds all
 of Play, and the Characters, Quests, Inventory and Crafting pages folded into it. **Section 10
 (2026-12-20)** is the newest: Play names the realm and its button, and its pages are Avatar (the page
-section 9 built, renamed), Your home, Colony and Play's Market.
+section 9 built, renamed), Your home and Colony. **Section 11 (2026-12-24)** adds the Workshop, and trading
+between players on Colony.
 
 Checked against the code 2026-12-20 (src/gui/pages/avatar.rs, avatar/layout.rs, data/gui/avatar.ron).
 
@@ -566,7 +567,7 @@ job, and the banner says so with a link to it.
   keep their places in the tree (a save's storage names a container by its place), the new ones
   follow them.
 
-## 10. Play's pages: Avatar, Your home, Colony and Play's Market (2026-12-20)
+## 10. Play's pages: Avatar, Your home and Colony (2026-12-20)
 
 The operator, 2026-12-20 (relayed by the orchestrator, verbatim, in order):
 
@@ -693,51 +694,11 @@ the same switch and cards from `data/game_example.json` (`colonies`, `colony_lay
 `colony_plant`), its Map button the website's own Map page, and says what the desktop adds (the
 address, the meter). Checked against the code 2026-12-21.
 
-**Play's Market (built 2026-12-20).** The brief: "trading game items between players"; the operator: "I
-feel like we should incorporate the market already. That way we can start testing trading between
-players." Until then one Market page, a page of Life's, held both the game's trades (backpack items,
-both people confirming) and the real listings (the Directory and the Classifieds). Under the
-two-realities rule ([two-realities.md](two-realities.md)) the game's things are Play's and real goods
-Life's, so the game's trading is a page of Play's: `GuiPage::GameMarket`, page id `game_market`,
-`src/gui/pages/game_market.rs` (+ `game_market/orders.rs`), named Market under Play; on the website
-`/game-market` (`game-market.html`, whose script is `market-trades.js`). Top to bottom:
-
-- **How a trade works**: what two players need, then the steps, open at first and folded away with one press.
-- **Your trades** (`market_trades::draw_band`): the trades in progress, Trade with someone, and the
-  history folded beneath. An open trade takes the place of what follows until Back
-  (`market_trades::draw_open_trade`).
-- **Sell orders**: the order book the website alone had until then, now in both apps
-  (`game_market/orders.rs`, over `/api/trade/*`): find the open orders for an item type, buy from one,
-  post your own, take it down, and what you bought and sold. The server keeps only the record of a sale:
-  no item and no money moves, and the words say so. The currencies an order can ask for are a data file
-  both apps read, `data/market/order_currencies.json`.
-
-Life's Market (`GuiPage::Market`, `/market`) keeps the real listings and says where game items are
-traded; a listing no longer carries Make an offer, since a trade moves game items and a real listing is
-not one (Message the seller stays). One code path each: the trades are `market_trades.rs` and
-`market-trades.js`, drawn on Play's Market only, and both web pages sign in on one socket,
-`web/shared/market-session.js`.
-
-What two people need to trade game items on united-humanity.us:
-
-1. The desktop app, both of them: items move only in the game (`market_trades.rs` `settle_completed`).
-   The website can ask someone to trade, write an offer as text and use sell orders, but no item moves
-   from a trade made there.
-2. Both signed in to the same server (united-humanity.us, the app's default) and both online: the relay
-   refuses a request to someone it cannot reach (`handle_trade_request`), unless they hide that they are
-   online.
-3. A way through to each other: the one being asked gave the other their friendship pass (become
-   friends in Chat first), or set Trades to Anyone under Safety in Chat. Trades are set to Friends by
-   default, and a request from someone else is refused (`reach::admit`).
-4. Something in the backpack to give.
-
-Then: one presses Trade with someone on Play's Market and pastes the other's public key (their profile
-in Chat shows it) with a note; the other sees the request on their own Play's Market and presses
-Accept; each opens the trade and adds what they give from their backpack; both press Confirm. When both
-have confirmed, the server marks the trade done and each game hands its side over. Each person has at
-most ten trades under way at once.
-
-Checked against the code 2026-12-20.
+**Play's Market (built 2026-12-20, gone 2026-12-24).** The game's trading left Life's Market for a page of Play's
+under the two-realities rule ([two-realities.md](two-realities.md)): the game's things are Play's and real goods
+Life's. Life's Market (`GuiPage::Market`, `/market`) keeps the real listings and says where game items are
+traded; a listing carries no Make an offer, since a trade moves game items and a real listing is not one (Message
+the seller stays). The page's place in Play became the Workshop's, and trading stands on Colony: section 11.
 
 ## 11. The Workshop, and trading on Colony (planned 2026-12-24)
 
@@ -774,6 +735,42 @@ as Avatar's are. `data/gui/workshop.ron` (planned) holds the parts, which machin
 
 A bench's line says whether your home has it, whether it has power, how many things it makes, and what it is
 doing when it works by itself. What a machine keeps in stock is still set on Your home, where the home's loops are.
+
+**Trading on Colony (rung 1, built 2026-12-24).** A wide card, `trading` (`src/gui/pages/trading/card.rs`), in any
+colony, since people meet in all of them. It stands before the market's tables. In a wide window the trades are beside
+the sell orders, in a narrow one above them:
+
+- **How a trade works**: what two players need, then the steps; folded once you have a trade.
+- **Your trades** (`trading::draw_band`): the trades in progress, Trade with someone, and the history folded beneath.
+- **An open trade** (`trading::draw_open_trade`) in place of the sell orders until Back.
+- **Sell orders** (`trading/orders.rs`, over `/api/trade/*`): find the open orders for an item type, buy from one,
+  post your own, take it down, and what you bought and sold. The server keeps only the record of a sale: no item and
+  no money moves, and the words say so. The currencies an order can ask for are a data file both apps read,
+  `data/market/order_currencies.json`.
+
+Life's Market opens Colony at the card (`GuiState::go_colony_at`, drawn by `widgets::jump`, which Your home's own
+jumps use too). On the website the card is live, unlike the example around it: `web/pages/colony.html` holds it,
+`trading.js` fills it on the one signed-in socket it shares with Life's Market (`web/shared/market-session.js`), and
+`/colony#trading` opens the page there.
+
+What two people need to trade game items on united-humanity.us:
+
+1. The desktop app, both of them: items move only in the game (`trading.rs` `settle_completed`).
+   On the website a person asks, answers, watches and cancels, and uses the sell orders; an offer is chosen and
+   confirmed in the game.
+2. Both signed in to the same server (united-humanity.us, the app's default) and both online: the relay
+   refuses a request to someone it cannot reach (`handle_trade_request`), unless they hide that they are
+   online.
+3. A way through to each other: the one being asked gave the other their friendship pass (become
+   friends in Chat first), or set Trades to Anyone under Safety in Chat. Trades are set to Friends by
+   default, and a request from someone else is refused (`reach::admit`).
+4. Something in the backpack to give.
+
+Then: one presses Trade with someone on Colony and pastes the other's public key (their profile
+in Chat shows it) with a note; the other sees the request on their own Colony page and presses
+Accept; each opens the trade and adds what they give from their backpack; both press Confirm. When both
+have confirmed, the server marks the trade done and each game hands its side over. Each person has at
+most ten trades under way at once.
 
 **The rungs.**
 

@@ -6616,14 +6616,13 @@ fn snapshot_market() {
     });
 }
 
-/// Play's Market (2026-12-20, docs/design/top-menu-and-game-pages.md section 10): how a trade works,
-/// your trades in progress (a request to you with Accept and Decline, a trade under way), the history
-/// folded with one finished trade, then the sell orders.
-#[test]
-#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
-fn snapshot_game_market() {
-    render_page_png("game_market", 1280, 1100, |ctx, theme, state| {
+/// Trading between players on Colony (docs/design/top-menu-and-game-pages.md section 11), opened at its card as
+/// Life's Market opens it: your trades in progress (a request to you with Accept and Decline, a trade under way), the
+/// history folded with one finished trade, and the sell orders beside them.
+fn colony_trading(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
+    {
         if state.market.trades.is_empty() {
+            state.shell.colony_focus = Some("trading");
             let me = state.profile.profile_public_key.clone();
             let trade = |id: &str, from: &str, to: &str, status: &str| crate::gui::GuiTrade {
                 id: id.into(),
@@ -6640,7 +6639,23 @@ fn snapshot_game_market() {
             making.recipient_items = vec![item("Hand axe", 1)];
             state.market.trades = vec![asked, making, trade("t-3", &me, "cy-key-90be4410", "completed")];
         }
-        crate::gui::pages::game_market::draw(ctx, theme, state);
+        crate::gui::pages::colony::draw(ctx, theme, state);
+    }
+}
+
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_colony_trading() {
+    render_page_png("colony_trading", 1600, 1000, |ctx, theme, state| colony_trading(ctx, theme, state));
+}
+
+/// The same on a phone upright, in one long picture.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_colony_trading_phone() {
+    render_page_png_covered("colony_trading_phone", PHONE_UPRIGHT.0, 7000, 200.0, PHONE_BARS, |ctx, theme, state| {
+        theme.touch_style(ctx);
+        colony_trading(ctx, theme, state);
     });
 }
 

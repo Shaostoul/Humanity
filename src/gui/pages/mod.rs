@@ -88,12 +88,9 @@ pub mod herd;
 pub mod market;
 pub mod market_directory;
 pub mod market_publish;
-/// The Market's trades (the Trade page until 2026-11-27, when it joined the Market): the band at the
-/// Market's top, the open trade, an offer on a listing, and the relay flow that runs page open or not.
-pub mod market_trades;
-pub mod game_market;
-#[cfg(test)]
-mod market_trades_tests;
+/// Trading game items between players: Colony's trading card (the trades, an open trade, the sell orders), and the
+/// relay flow that runs whatever page is open.
+pub mod trading;
 pub mod calculator;
 pub mod calendar;
 pub mod notes;

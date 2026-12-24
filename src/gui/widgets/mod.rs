@@ -110,6 +110,8 @@ pub mod panes;
 pub mod one_pane;
 // A page that is one column of reading or settings: the column in the middle of the page (2026-12-23).
 pub mod single_column;
+// Going to one part of a page: scrolled to and outlined a moment (2026-12-24; Your home and Colony).
+pub mod jump;
 // "How this page works" (2026-10-20): a page's explanations folded behind one small toggle, the
 // reasons kept one click away (the Apps and Files pages).
 pub mod how_it_works;

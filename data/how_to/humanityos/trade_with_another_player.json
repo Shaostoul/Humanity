@@ -44,10 +44,10 @@
       "cites": ["card"]
     },
     {
-      "id": "open_market",
+      "id": "open_trading",
       "kind": "go",
-      "text": "Open Market, under Play.",
-      "page": "game_market",
+      "text": "Open Colony, under Play, and scroll to Trading between players.",
+      "page": "colony",
       "cites": ["page"]
     },
     {
@@ -59,7 +59,7 @@
     {
       "id": "accepted",
       "kind": "check",
-      "text": "Has the other person pressed Accept? They see your request on their own Market page under Play, in Your trades.",
+      "text": "Has the other person pressed Accept? They see your request on their own Colony page, in Your trades.",
       "no": "no_answer",
       "cites": ["trades"]
     },
@@ -94,7 +94,7 @@
   ],
   "worked_if": [
     "What they offered is in your backpack, on the Avatar page, and what you offered has left it.",
-    "The trade is listed as Done in Your trade history, on the Market page under Play."
+    "The trade is listed as Done in Your trade history, on the Colony page."
   ],
   "problems": [
     {
@@ -107,8 +107,8 @@
     {
       "id": "no_answer",
       "sign": "Your trade still says Waiting for them to answer, or you were told they are not online.",
-      "why": "They have not opened the Market page under Play, or are not connected to the same server.",
-      "fix": "Send them a message in Chat. Ask them to connect to the server you are on and look at Your trades on the Market page under Play.",
+      "why": "They have not opened the Colony page, or are not connected to the same server.",
+      "fix": "Send them a message in Chat. Ask them to connect to the server you are on and look at Your trades on the Colony page.",
       "cites": ["relay", "words"]
     },
     {
@@ -139,21 +139,21 @@
     {
       "key": "needs",
       "in_project": "docs/design/top-menu-and-game-pages.md",
-      "title": "Section 10: what two people need to trade game items",
+      "title": "Section 11: what two people need to trade game items",
       "dated": "undated",
       "read": "2026-12-21",
       "note": "The desktop app for both, the same server, both online, a way through to each other, and something in the backpack to give."
     },
     {
       "key": "page",
-      "in_project": "src/gui/pages/game_market.rs",
-      "title": "Play's Market: how a trade works, your trades, sell orders",
+      "in_project": "src/gui/pages/trading/card.rs",
+      "title": "Trading between players, on Colony: how a trade works, your trades, sell orders",
       "dated": "undated",
-      "read": "2026-12-21"
+      "read": "2026-12-24"
     },
     {
       "key": "trades",
-      "in_project": "src/gui/pages/market_trades.rs",
+      "in_project": "src/gui/pages/trading.rs",
       "title": "The trade request, the offers, the confirmation and the settling",
       "dated": "undated",
       "read": "2026-12-21",

@@ -103,8 +103,8 @@ use layout::Layout;
 const BATTERY_LOW_PCT: f32 = 20.0;
 /// Days of stored water under which a home using more than it makes is running short.
 const WATER_SHORT_DAYS: f32 = 1.0;
-/// How long a widget the page jumped to stays outlined, seconds.
-const FLASH_S: f64 = 2.0;
+/// This page's name to `widgets::jump`, which goes to a widget and outlines it a moment.
+const JUMP: &str = "your_home";
 
 /// How a part of the home stands: its words' colour (never the colour alone: the words say it too).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -499,44 +499,14 @@ fn heading(ui: &mut Ui, theme: &Theme, icon: &str, title: &str, words: &str, s: 
 
 // ── Going to a widget ───────────────────────────────────────────────────────────────────────
 
-/// Where a click on the status band or a need's line asked the page to go, and when.
-#[derive(Debug, Clone, PartialEq)]
-struct Jump {
-    to: String,
-    at: f64,
-    scrolled: bool,
-}
-
-fn jump_id() -> egui::Id {
-    egui::Id::unique("your_home_jump")
-}
-
-/// Ask the page to go to widget (or crops group) `to`: it scrolls there and outlines it a moment.
+/// Ask the page to go to widget (or crops group) `to`, as a click on the status band or a need's line does.
 fn jump_to(ctx: &egui::Context, to: &str) {
-    let at = ctx.input(|i| i.time);
-    ctx.data_mut(|m| m.insert_temp(jump_id(), Jump { to: to.to_string(), at, scrolled: false }));
+    widgets::jump::to(ctx, JUMP, to);
 }
 
-/// Called with the rect of widget `id` just drawn: when the page was asked to go there, scroll it
-/// into view once and outline it in the accent for [`FLASH_S`].
+/// Called with the rect of widget `id` just drawn, so the page can go to it.
 fn mark_target(ui: &Ui, theme: &Theme, id: &str, rect: Rect) {
-    let Some(mut j) = ui.ctx().data(|m| m.get_temp::<Jump>(jump_id())) else { return };
-    if j.to != id {
-        return;
-    }
-    if !j.scrolled {
-        ui.scroll_to_rect(rect, Some(Align::Min));
-        j.scrolled = true;
-        ui.ctx().data_mut(|m| m.insert_temp(jump_id(), j.clone()));
-    }
-    let now = ui.ctx().input(|i| i.time);
-    if now - j.at < FLASH_S {
-        let r = corners(theme);
-        ui.painter().rect_stroke(rect.expand(3.0), r, egui::Stroke::new(3.0, theme.accent()), egui::StrokeKind::Outside);
-        ui.ctx().request_repaint();
-    } else {
-        ui.ctx().data_mut(|m| m.remove::<Jump>(jump_id()));
-    }
+    widgets::jump::mark(ui, theme, JUMP, id, rect);
 }
 
 /// Does the home have anything of `d` to show? Crops, air and storage always (each says when it

@@ -396,8 +396,8 @@ You have more honey than the household needs and want to sell some.
 
 ## How the game models it
 
-(Checked against the code on 2026-12-22: trades with other players are on Play's Market since
-20 December 2026, `src/gui/pages/game_market.rs` and `market_trades.rs`; what the trading post pays
+(Checked against the code on 2026-12-24: trades with other players are on the Colony page,
+`src/gui/pages/trading.rs`; what the trading post pays
 and the freight door, `src/gui/pages/vendor.rs` and `crates/humanity-systems/src/economy/`.)
 
 The game has two ways to trade, and both teach something.
@@ -440,7 +440,7 @@ The game has two ways to trade, and both teach something.
   work. The grades are in `data/manufacturing.ron` and the
   rule in `crates/humanity-systems/src/economy/parts.rs`. Condition is part of value, in
   the game as in life.
-- **Trades with other players.** Play's Market, the Market page under
+- **Trades with other players.** The Colony page, under
   Play, lets you trade game items directly with another player: press
   Trade with someone. (The Market page under Life is for real things,
   and moves nothing in the game.) You both need the desktop app, the
@@ -454,7 +454,7 @@ The game has two ways to trade, and both teach something.
   game hands over its own side. A worn tool arrives worn and a graded
   item keeps its grade, so trading is not a free repair. Food is the
   exception: a trade carries no food's age, so it arrives fresh however
-  old it was (`src/gui/pages/market_trades.rs`). The server
+  old it was (`src/gui/pages/trading.rs`). The server
   records the trade, but it does not hold the goods; the check that
   you still carry what you offered is the guard.
 - **What a trade does not show you.** It lists the other
@@ -478,7 +478,7 @@ skill a little each time (`data/skills/practice.json`).
 The trading post's prices are in `crates/humanity-systems/src/economy/mod.rs`,
 `crates/humanity-systems/src/economy/parts.rs` (what a better grade fetches) and
 `src/gui/pages/vendor.rs`, and the player-to-player trade in
-`src/gui/pages/market_trades.rs` and `src/relay/storage/trading.rs`.
+`src/gui/pages/trading.rs` and `src/relay/storage/trading.rs`.
 
 ## You own this when
 
@@ -616,7 +616,7 @@ public domain. Web pages were read on 3 October 2026.
   and `crates/humanity-systems/src/crafting/quality.rs`; what the post pays for a
   better grade, and the parts' price that limits it,
   `crates/humanity-systems/src/economy/parts.rs`.
-- Player-to-player trades: `src/gui/pages/market_trades.rs`,
+- Player-to-player trades: `src/gui/pages/trading.rs`,
   `src/gui/trade_types.rs` and `src/relay/storage/trading.rs` (any
   change to an offer clears both confirmations).
 - The starting balance of 10,000 credits until a birth date is known:

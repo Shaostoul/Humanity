@@ -27,6 +27,18 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-24, trading between players is on Colony; Play has no Market page (docs/design/top-menu-and-game-pages.md section 11)
+
+Two pages were called Market. Life's Market (real things) stays; Play's is gone from the app and the website
+(`/game-market` has no redirect). What it held is a wide card on Colony: how a trade works, your trades, Trade with
+someone, the sell orders. Life's Market has a button to it, and `/colony#trading` opens it on the website. On the
+website you ask, answer, watch and cancel a trade and use the sell orders; what you offer is chosen and confirmed in
+the desktop app.
+
+- Then out of date: anything in `docs/user/`, `docs/admin/` and the outreach notes that says "Play's Market" or "the
+  Market page under Play" (the two trading guides are done).
+- `data/i18n/zh/`: the glossary's Listing and Sell order, the Colony help topic, and the how-to about trading.
+
 ### 2026-12-23, a map of the ship's homes on Your home, waiting for its server (docs/FEATURES.md, "Where you live: a map of the ship's homes")
 
 The code for the map is in the app and on the website's `/your-home`, and it stays out of sight until a server or

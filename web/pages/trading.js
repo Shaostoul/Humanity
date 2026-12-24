@@ -1,18 +1,16 @@
-/* market-trades.js: Play's Market (pages/game-market.html), the trades and sell orders of game
- * items between players; the website's twin of src/gui/pages/game_market.rs and market_trades.rs.
+/* trading.js: TRADING BETWEEN PLAYERS, on Colony (pages/colony.html): the trades and sell orders of game
+ * items; the website's twin of src/gui/pages/trading.rs and its trading/ folder.
  *
- * PLAY'S MARKET (2026-12-20). The Trade page joined the one Market on 2026-11-27; on 2026-12-20 the
- * operator's four Play pages (Avatar, Home, Colony, Market) gave the game's trading a page of its own
- * under Play, and Life's Market kept the real listings (two realities: docs/design/two-realities.md).
- * The operator: "I feel like we should incorporate the market already. That way we can start testing
- * trading between players." On the page:
- *   - your trades in progress at the top (the band, renderTradeBand), with the one Trade with
+ * Trading had a page of Play's to itself, called Market, from 2026-12-20 to 2026-12-24; Life's Market keeps
+ * the real listings (two realities: docs/design/two-realities.md). The operator: "I feel like we should
+ * incorporate the market already. That way we can start testing trading between players." In the card:
+ *   - your trades in progress (the band, renderTradeBand), with the one Trade with
  *     someone button (the start form);
  *   - an open trade in a box over the page (the trade box, viewTrade);
  *   - a finished trade drops into your trade history, folded under the band;
  *   - sell orders (the order book, /api/trade/*): game items at a price per unit, and what you
  *     bought and sold from them.
- * Offers are made and confirmed only in the game (market_trades.rs), where your backpack is: this page cannot see what
+ * Offers are made and confirmed only in the game (trading.rs), where your backpack is: this page cannot see what
  * you carry, nor how worn the other person's tool is. Until 2026-12-23 an offer could be typed here as text, which
  * named goods that never arrived (docs/design/game-modes.md, "No stealing"). Here you ask, answer, watch and cancel.
  *
@@ -37,9 +35,6 @@ var mtPendingTarget = '';     // who the last request or offer went to, until th
 var mtOpenNextWith = '';      // whose new trade opens by itself when it arrives (a request you sent)
 var mtLastOrderSearch = '';
 
-/** The longest note an offer on a listing carries: the relay keeps a trade note to one short line
- *  (80 characters) for people who have not befriended the sender (msg_handlers.rs
- *  TRADE_NOTE_MAX_CHARS_NON_FRIEND); the native twin is market_trades.rs OFFER_NOTE_MAX. */
 // A public key as the relay holds it: lowercase hex (a Dilithium3 key is 3904 characters).
 var MT_KEY_RE = /^[0-9a-f]{64,}$/;
 
@@ -132,7 +127,7 @@ function mtSay(text, opts) {
   el.style.display = text ? '' : 'none';
   if (text && opts && opts.retry) {
     el.appendChild(document.createTextNode(' '));
-    el.appendChild(mtButton('btn btn-sm mt-retry', 'market.trades.try_again', 'market.trades.try_again_hint', function() {
+    el.appendChild(mtButton('hos-button secondary mt-retry', 'market.trades.try_again', 'market.trades.try_again_hint', function() {
       if (typeof marketRetry === 'function') marketRetry();
     }));
   }
@@ -198,7 +193,7 @@ function mtShowList() {
     list.textContent = '';
     var p = mtEl('p', 'mt-empty', i18n.t('market.trades.list_late'));
     p.appendChild(document.createTextNode(' '));
-    p.appendChild(mtButton('btn btn-sm mt-retry', 'market.trades.try_again', 'market.trades.list_try_again_hint', mtAskForList));
+    p.appendChild(mtButton('hos-button secondary mt-retry', 'market.trades.try_again', 'market.trades.list_try_again_hint', mtAskForList));
     list.appendChild(p);
     return;
   }
@@ -315,7 +310,7 @@ function renderTradeBand() {
     row.appendChild(mtStatusPill(t));
     var s = mtSides(t);
     row.appendChild(mtEl('span', 'mt-card-counts', i18n.t('market.trades.counts', { give: s.myItems.length, get: s.theirItems.length })));
-    row.appendChild(mtButton('btn btn-sm', 'market.trades.open', 'market.trades.open_hint', function() { viewTrade(t.id); }));
+    row.appendChild(mtButton('hos-button secondary', 'market.trades.open', 'market.trades.open_hint', function() { viewTrade(t.id); }));
     hist.appendChild(row);
   });
 }
@@ -331,10 +326,10 @@ function tradeCard(t) {
   if (t.message) card.appendChild(mtEl('div', 'mt-card-msg', '"' + t.message + '"'));
   var actions = mtEl('div', 'mt-card-actions');
   if (t.status === 'pending' && t.initiator_key !== marketMyKey) {
-    actions.appendChild(mtButton('btn btn-clickable btn-sm', 'market.trades.accept', 'market.trades.accept_hint', function() { respondToTrade(t.id, true); }));
-    actions.appendChild(mtButton('btn btn-sm', 'market.trades.decline', 'market.trades.decline_hint', function() { respondToTrade(t.id, false); }));
+    actions.appendChild(mtButton('hos-button primary', 'market.trades.accept', 'market.trades.accept_hint', function() { respondToTrade(t.id, true); }));
+    actions.appendChild(mtButton('hos-button secondary', 'market.trades.decline', 'market.trades.decline_hint', function() { respondToTrade(t.id, false); }));
   }
-  actions.appendChild(mtButton('btn btn-sm', 'market.trades.open', 'market.trades.open_hint', function() { viewTrade(t.id); }));
+  actions.appendChild(mtButton('hos-button secondary', 'market.trades.open', 'market.trades.open_hint', function() { viewTrade(t.id); }));
   card.appendChild(actions);
   return card;
 }
@@ -362,9 +357,9 @@ function renderTradeDetail() {
   var t = mtActive;
   var s = mtSides(t);
   box.textContent = '';
-  box.appendChild(mtButton('detail-close', 'market.trades.back', 'market.trades.close_hint', closeTradeDetail));
+  box.appendChild(mtButton('hos-button secondary', 'market.trades.back', 'market.trades.close_hint', closeTradeDetail));
   var head = mtEl('div', 'mt-detail-head');
-  head.appendChild(mtEl('h3', 'detail-title', i18n.t('market.trades.detail_title', { name: mtShort(mtPartner(t), 16) })));
+  head.appendChild(mtEl('h3', 'mt-title', i18n.t('market.trades.detail_title', { name: mtShort(mtPartner(t), 16) })));
   head.appendChild(mtStatusPill(t));
   box.appendChild(head);
   if (t.message) box.appendChild(mtEl('p', 'mt-card-msg', '"' + t.message + '"'));
@@ -377,13 +372,13 @@ function renderTradeDetail() {
   var actions = mtEl('div', 'trade-actions');
   if (t.status === 'pending' && t.initiator_key === marketMyKey) {
     box.appendChild(mtEl('p', 'mt-empty', i18n.t('market.trades.waiting_accept')));
-    actions.appendChild(mtButton('btn-cancel', 'market.trades.cancel_request', 'market.trades.cancel_request_hint', function() { cancelTrade(t.id); }));
+    actions.appendChild(mtButton('hos-button secondary', 'market.trades.cancel_request', 'market.trades.cancel_request_hint', function() { cancelTrade(t.id); }));
   } else if (t.status === 'pending') {
-    actions.appendChild(mtButton('btn-confirm', 'market.trades.accept', 'market.trades.accept_hint', function() { respondToTrade(t.id, true); }));
-    actions.appendChild(mtButton('btn-cancel', 'market.trades.decline', 'market.trades.decline_hint', function() { respondToTrade(t.id, false); }));
+    actions.appendChild(mtButton('hos-button primary', 'market.trades.accept', 'market.trades.accept_hint', function() { respondToTrade(t.id, true); }));
+    actions.appendChild(mtButton('hos-button secondary', 'market.trades.decline', 'market.trades.decline_hint', function() { respondToTrade(t.id, false); }));
   } else if (t.status === 'active') {
     box.appendChild(mtEl('p', 'mt-empty', i18n.t(s.myConfirmed ? 'market.trades.waiting_them_confirm' : 'market.trades.in_the_game')));
-    actions.appendChild(mtButton('btn-cancel', 'market.trades.cancel_trade', 'market.trades.cancel_trade_hint', function() { cancelTrade(t.id); }));
+    actions.appendChild(mtButton('hos-button secondary', 'market.trades.cancel_trade', 'market.trades.cancel_trade_hint', function() { cancelTrade(t.id); }));
   } else {
     box.appendChild(mtEl('p', 'mt-empty', i18n.t('market.trades.finished', { status: mtStatusWords(t) })));
   }
@@ -576,8 +571,8 @@ function renderOrderBook(orders, itemType, marketPrice) {
     row.appendChild(mtEl('td', null, o.currency));
     row.appendChild(mtEl('td', null, (o.remaining_qty * o.price_per_unit).toFixed(2)));
     var act = mtEl('td');
-    if (mine) act.appendChild(mtButton('cancel-order-btn', 'market.orders.cancel', 'market.orders.cancel_hint', function() { cancelOrder(o.id); }));
-    else if (mtSignedIn()) act.appendChild(mtButton('buy-btn', 'market.orders.buy', 'market.orders.buy_hint', function() { promptBuyOrder(o.id, o.remaining_qty, o.price_per_unit); }));
+    if (mine) act.appendChild(mtButton('hos-button secondary', 'market.orders.cancel', 'market.orders.cancel_hint', function() { cancelOrder(o.id); }));
+    else if (mtSignedIn()) act.appendChild(mtButton('hos-button primary', 'market.orders.buy', 'market.orders.buy_hint', function() { promptBuyOrder(o.id, o.remaining_qty, o.price_per_unit); }));
     row.appendChild(act);
     body.appendChild(row);
   });
@@ -718,7 +713,7 @@ function renderOrderHistory(history) {
 }
 
 /** The sell-order form's currencies from data/market/order_currencies.json (the desktop reads the
- *  same file, game_market/orders.rs): what an order carries, and its words by key, or the id as it
+ *  same file, trading/orders.rs): what an order carries, and its words by key, or the id as it
  *  is (SOL is a name). The page's own options stay when the file does not load. */
 function fillOrderCurrencies() {
   fetch('/data/market/order_currencies.json', { cache: 'no-cache' })
@@ -740,7 +735,7 @@ function fillOrderCurrencies() {
 
 // ── The page's start ──
 
-// What Play's Market does with the one signed-in socket (/shared/market-session.js): reads the trade
+// What trading does with the page's one signed-in socket (/shared/market-session.js): reads the trade
 // frames, asks for this person's trades and sales once signed in, and says how signing in goes.
 marketOn('frame', handleTradeMessage);
 marketOn('bound', mtSignedInNow);

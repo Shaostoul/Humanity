@@ -31,7 +31,7 @@
         { "id": "files", "label": "nav.files", "hint": "nav.files_hint", "icon": "image", "page": "files", "web": "/files" },
         { "id": "wallet", "label": "nav.wallet", "hint": "nav.wallet_hint", "icon": "coin", "page": "wallet", "web": "/wallet" },
         { "id": "market", "label": "nav.market", "hint": "nav.market_hint", "icon": "market", "page": "market", "web": "/market",
-          "_note": "Life's Market: the real listings. The Trade page joined it on 2026-11-27 (its address went with no redirect); on 2026-12-20 the game's trading left it for Play's Market (game_market), under the two-realities rule." }
+          "_note": "Life's Market: the real listings. The Trade page joined it on 2026-11-27 (its address went with no redirect); on 2026-12-20 the game's trading left it, under the two-realities rule (on Colony since 2026-12-24)." }
       ]
     },
     {
@@ -88,8 +88,6 @@
       "items": [
         { "id": "your_home", "label": "nav.your_home", "hint": "nav.your_home_hint", "icon": "home", "page": "your_home", "web": "/your-home", "_note": "Companion play rung 1 (docs/design/companion-play.md): first, so tending is one tap from Play. Native on the desktop and the phone (where it says the 3D world is not there yet). Since 2026-12-20 the second of Play's pages (top-menu-and-game-pages.md section 10): it holds Your things, the home's storage, garden, mining and vehicles, which left Avatar; the website's /your-home is a read-only example of it." },
         { "id": "colony", "label": "nav.colony", "hint": "nav.colony_hint", "icon": "mappin", "page": "colony", "web": "/colony", "_note": "The third of Play's pages (2026-12-20, top-menu-and-game-pages.md section 10): the place your home stands in, the mothership today." },
-        { "id": "game_market", "label": "nav.game_market", "hint": "nav.game_market_hint", "icon": "market", "page": "game_market", "web": "/game-market",
-          "_note": "Play's Market (2026-12-20, docs/design/top-menu-and-game-pages.md section 10, the fourth of Play's pages): trading game items with other players and sell orders for them; Life's Market keeps the real listings." },
         { "id": "worlds", "label": "nav.worlds", "hint": "nav.worlds_hint", "icon": "globe", "page": null, "web": null, "desktop_only": true, "new": true,
           "_note": "New on the desktop (section 8, rung 7)." },
         { "id": "servers", "label": "nav.servers", "hint": "nav.servers_hint", "icon": "server", "page": null, "web": null, "new": true,
@@ -195,8 +193,7 @@
         "id": "play", "label": "realm.play", "hint": "realm.play_hint", "icon": "games", "colour": "realm_play", "corner": "bottom_left", "page": "play", "corner_hint": "realm.play_corner_hint",
         "groups": [
           { "id": "start", "label": "realm.group_start", "items": [{ "id": "play", "label": "nav.avatar", "hint": "nav.avatar_hint" }, "servers", "worlds"] },
-          { "id": "your_place", "label": "realm.group_your_place", "items": ["your_home", "colony"] },
-          { "id": "trading", "label": "realm.group_trading", "items": ["game_market"] }
+          { "id": "your_place", "label": "realm.group_your_place", "items": ["your_home", "colony"] }
         ]
       },
       {

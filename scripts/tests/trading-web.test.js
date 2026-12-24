@@ -1,10 +1,10 @@
-// Play's Market on the website (pages/game-market.html): the page signs in as the person, shows their
+// Trading between players on the website (pages/colony.html, trading.js): the page signs in as the person, shows their
 // trades in progress at the top and their finished ones in the history, starts a trade with a person,
 // and reaches friends with their pass (2026-10-10 as the Trade page's test; the Market's from
 // 2026-11-27, when the Trade page joined the Market, docs/design/page-audit-2026-11-24.md; Play's
 // Market's since 2026-12-20, when the game's trading left Life's Market, docs/design/two-realities.md).
 //
-// Run: node --test scripts/tests/market-trades-web.test.js   (in `just rig-tests`)
+// Run: node --test scripts/tests/trading-web.test.js   (in `just rig-tests`)
 //
 // Before 2026-10-10, web/pages/trade-app.js sent `identify` with an old key (or a made-up
 // `viewer_...` one) and never answered the relay's `identify_challenge`, so its socket was never
@@ -17,11 +17,11 @@
 // /shared/relay-session.js, BUG-411.)
 //
 // The page's scripts run as they do in the browser, in one shared global scope (node:vm), in
-// game-market.html's order: the words (i18n-en.js, i18n.js), the real /chat/pq.js (its
+// colony.html's order: the words (i18n-en.js, i18n.js), the real /chat/pq.js (its
 // `import(` of the vendored noble bundle pointed at the same bundle, which node:vm cannot import
 // by itself), /shared/pq-relay-auth.js, /shared/relay-session.js, /shared/reach.js,
 // /chat/chat-dm-store.js (over a stand-in IndexedDB), /shared/market-session.js and
-// /pages/market-trades.js (marketConnect called as DOMContentLoaded would), with the DOM, the
+// /pages/trading.js (marketConnect called as DOMContentLoaded would), with the DOM, the
 // WebSocket, fetch and the timers replaced by stand-ins the test drives. The
 // identity is REAL: derived from a seed Chat's own crypto.js saved in this browser, and the
 // signatures are real ML-DSA-65, checked here the way the relay checks them. The friendship pass
@@ -31,7 +31,7 @@
 // of web/ (used to see each test red).
 //
 // What it proves:
-//  1. game-market.html loads what the page needs, in order, and starts with Trade with someone
+//  1. colony.html loads what the page needs, in order, and starts with Trade with someone
 //     hidden; Life's Market (market.html) loads none of the trades' code.
 //  2. The page answers the challenge with a Dilithium3 signature over exactly
 //     "hum/identify/v2\n{audience}\n{nonce}\n{public_key}" that verifies under the key it
@@ -323,7 +323,7 @@ function buttonSaying(el, words) {
 
 async function loadMarketPage({ storage, idb, members }) {
   const n = await noble();
-  const html = fs.readFileSync(path.join(WEB, "pages", "game-market.html"), "utf8");
+  const html = fs.readFileSync(path.join(WEB, "pages", "colony.html"), "utf8");
   const document = fakeDocument(html);
   const sockets = [];
   const timers = new Map();
@@ -333,7 +333,7 @@ async function loadMarketPage({ storage, idb, members }) {
   const ctx = {
     console: { log() {}, warn() {}, error() {}, info() {}, debug() {} },
     document,
-    location: { protocol: "https:", host: HOST, pathname: "/game-market" },
+    location: { protocol: "https:", host: HOST, pathname: "/colony" },
     localStorage: storage,
     indexedDB: idb,
     WebSocket: fakeWebSocketClass(sockets),
@@ -369,7 +369,7 @@ async function loadMarketPage({ storage, idb, members }) {
     if (rewrite) src = rewrite(src);
     vm.runInContext(src, ctx, { filename: rel });
   };
-  // game-market.html's own scripts, in its order (test 1 holds the page to it).
+  // colony.html's own scripts, in its order (test 1 holds the page to it).
   run("shared/i18n-en.js");
   run("shared/i18n.js");
   run("chat/pq.js", (s) => s.replace(/\bimport\(/g, "__testImport("));
@@ -381,7 +381,7 @@ async function loadMarketPage({ storage, idb, members }) {
   run("chat/chat-dm-store.js");
   run("shared/market-session.js");
   run("shared/amount.js");
-  run("pages/market-trades.js");
+  run("pages/trading.js");
   // What DOMContentLoaded does for the socket.
   vm.runInContext("marketConnect()", ctx);
   const el = (id) => document.getElementById(id);
@@ -428,26 +428,26 @@ function stringsIn(v, out = []) {
 
 // ── Tests ────────────────────────────────────────────────────────────────
 
-test("game-market.html loads what the page needs, in order, with Trade with someone hidden", () => {
-  const html = fs.readFileSync(path.join(WEB, "pages", "game-market.html"), "utf8");
+test("colony.html loads what the page needs, in order, with Trade with someone hidden", () => {
+  const html = fs.readFileSync(path.join(WEB, "pages", "colony.html"), "utf8");
   const scriptsOf = (h) => [...h.matchAll(/<script[^>]*\bsrc="?([^"\s>]+)/g)].map((m) => m[1].replace(/\?.*$/, ""));
   const srcs = scriptsOf(html);
-  const need = ["/chat/pq.js", "/shared/pq-relay-auth.js", "/shared/relay-session.js", "/shared/reach.js", "/chat/chat-dm-store.js", "/shared/market-session.js", "/shared/amount.js", "/pages/market-trades.js"];
+  const need = ["/chat/pq.js", "/shared/pq-relay-auth.js", "/shared/relay-session.js", "/shared/reach.js", "/chat/chat-dm-store.js", "/shared/market-session.js", "/shared/amount.js", "/pages/trading.js"];
   const at = need.map((s) => srcs.indexOf(s));
-  assert.ok(at.every((i) => i >= 0), "game-market.html loads " + need.join(", ") + "; it loads " + srcs.join(", "));
+  assert.ok(at.every((i) => i >= 0), "colony.html loads " + need.join(", ") + "; it loads " + srcs.join(", "));
   assert.deepEqual([...at].sort((a, b) => a - b), at, "in that order, the page last");
   assert.ok(!srcs.includes("/chat/crypto.js"), "not Chat's crypto.js: the page reads the store with its own copy of the key");
   const btn = html.match(/<button[^>]*id="mt-start-btn"[^>]*>/);
   assert.ok(btn && /display:\s*none/.test(btn[0]), "Trade with someone starts hidden");
-  assert.ok(/id="market-trades"/.test(html) && html.indexOf('id="market-trades"') < html.indexOf('id="market-section-orders"'),
+  assert.ok(/id="trading-trades"/.test(html) && html.indexOf('id="trading-trades"') < html.indexOf('id="trading-orders"'),
     "the trades sit above the sell orders, where the person sees them first");
   // Life's Market keeps the real listings and none of the game's trading (two realities).
   const life = fs.readFileSync(path.join(WEB, "pages", "market.html"), "utf8");
   const lifeSrcs = scriptsOf(life);
   assert.ok(lifeSrcs.includes("/shared/market-session.js") && lifeSrcs.includes("/pages/market-app.js"), "Life's Market signs in on the same shared socket");
-  assert.ok(!lifeSrcs.includes("/pages/market-trades.js") && !/id="market-trades"|id="market-section-orders"|id="trade-detail-modal"/.test(life),
+  assert.ok(!lifeSrcs.includes("/pages/trading.js") && !/id="trading-trades"|id="trading-orders"|id="trade-detail-modal"/.test(life),
     "and holds no trades, sell orders or trade box");
-  assert.ok(/href="\/game-market"/.test(life), "it says where game items are traded");
+  assert.ok(/href="\/colony#trading"/.test(life), "it says where game items are traded");
 });
 
 test("the page answers the challenge with a real signature over the exact words, and sends nothing else before peer_list", async () => {

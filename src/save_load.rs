@@ -471,7 +471,7 @@ fn settled_trades(world: &hecs::World) -> Vec<String> {
 /// set is ADDED to the live one, and a trade still queued keeps its moves
 /// unless the save already counts it settled.
 ///
-/// "Must settle again" is done by `gui::pages::market_trades::tick`, which settles
+/// "Must settle again" is done by `gui::pages::trading::tick`, which settles
 /// every completed trade in hand that the backpack has not (2026-10-02, round
 /// 2). The relay connects at the title screen, so a trade could settle there and
 /// then be undone by Play loading the save; nothing settled it again, and the
@@ -3509,7 +3509,7 @@ mod tests {
             }],
             ..Default::default()
         });
-        assert!(crate::gui::pages::market_trades::settle_completed(&mut gs, &mut fresh, "t-1", |_: &str| true).is_none());
+        assert!(crate::gui::pages::trading::settle_completed(&mut gs, &mut fresh, "t-1", |_: &str| true).is_none());
         assert!(settled(&fresh, q).pending.is_empty());
 
         // A save from before the field loads with none settled.

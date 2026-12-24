@@ -44,7 +44,7 @@ here.
 | Hide and keep | Rungs 1 to 5 built (2026-11-20) | Rung 6 decided, not built | [hide-and-keep.md](design/hide-and-keep.md) |
 | Tasks | Rung 1, Mine, in both apps (2026-11-02) | Later rungs | [tasks.md](design/tasks.md) |
 | Stuff | Rung 1 (2026-12-10): your things, kept encrypted on the device | Later rungs | [stuff.md](design/stuff.md) |
-| Market | Real listings, in the Directory and the Classifieds; game items trade on Play's Market since 2026-12-20 (The game, below) | The federated directory of providers | [market-directory.md](design/market-directory.md) |
+| Market | Real listings, in the Directory and the Classifieds; game items trade on Colony since 2026-12-24 (The game, below) | The federated directory of providers | [market-directory.md](design/market-directory.md) |
 | Wallet | A wallet key under its own label from the same seed, never the identity's root (since 2026-11-19) | The phases its design lists | [wallet.md](design/wallet.md) |
 | Organisations | Rung 1 (members, roles, invitations, the directory, the audit log) and rung 2, both apps | Organisation votes (rung 6), not built | [organisations.md](design/organisations.md) |
 | Laws | The page, the data model and nested jurisdictions (v0.496); the web mirror (2026-07-01) | More content, location auto-detect | [laws.md](design/laws.md) |

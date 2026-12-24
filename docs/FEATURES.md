@@ -1841,23 +1841,23 @@ the listing_messages table is dropped by migration). The relay stores no
 marketplace correspondence.
 - Native: `src/gui/pages/market.rs` (Contact card -> `chat::open_dm_conversation`)
 
-### P2P Trading: both people confirm (on Play's Market since 2026-12-20)
+### P2P Trading: both people confirm (on Colony since 2026-12-24)
 Direct player-to-player item exchange with dual confirmation. Not escrow: the server holds nobody's
 items (each player's backpack lives in their own game). What guards a trade is that it happens only
 when both people confirm, a changed offer clears both confirmations (`update_trade_items`), and the
 desktop game will not let you confirm items you no longer carry, withdrawing a confirmation whose
-items have left the backpack (`market_trades::tick`). It is on Play's Market (see Play's Market
-below), a page of its own until 2026-11-27 and part of Life's Market until 2026-12-20: your trades in
+items have left the backpack (`trading::tick`). It is a card on Colony (see Trading between
+players below), a page of its own until 2026-11-27, part of Life's Market until 2026-12-20 and a page of Play's until 2026-12-24: your trades in
 progress, Trade with someone, the trade box, and the finished trades in your trade history, with the
 sell orders (`/api/trade/*`) beneath, in both apps. A listing on Life's Market has no Make an offer
 any more: its buyer messages the seller. Buying from a sell order only RECORDS the sale (no items and no money move), and the page says so and how to get
 the items, a trade with the seller (`market.orders.sale_recorded`; 2026-11-28, BUG-421). The web
 page now signs in through `/shared/relay-session.js` for listings and trades alike (BUG-411).
-- Native: `src/gui/pages/market_trades.rs` (the band, the open trade, and the relay flow: `tick`,
-  `route_trade_frame`, `settle_completed`), `src/gui/pages/game_market.rs`, `game_market/orders.rs`
-- Web: `web/pages/game-market.html`, `web/pages/market-trades.js`, `web/shared/market-session.js`
+- Native: `src/gui/pages/trading.rs` (the trades, the open trade, and the relay flow: `tick`,
+  `route_trade_frame`, `settle_completed`), `src/gui/pages/trading/card.rs`, `src/gui/pages/trading/orders.rs`
+- Web: `web/pages/colony.html`, `web/pages/trading.js`, `web/shared/market-session.js`
 - Server: `src/relay/storage/trading.rs`, `src/relay/relay.rs`
-- Tests: `scripts/tests/market-trades-web.test.js`, `src/gui/pages/market_trades_tests.rs`,
+- Tests: `scripts/tests/trading-web.test.js`, `src/gui/pages/trading/page_tests.rs`,
   `tests/market_merge_lint.rs` (nothing routes to a Trade page again)
 
 ---
@@ -4041,18 +4041,18 @@ Wallet management in native UI: balance, address, history and tokens; no send ye
 
 ### Market Page
 Life's Market: the listings, the Directory (default) and free-form Classifieds. Trading game items
-was part of it from 2026-11-27 (when the Trade page joined it) until 2026-12-20, when it became
-Play's Market (below).
+was part of it from 2026-11-27 (when the Trade page joined it) until 2026-12-20; it is on Colony now
+(below).
 - Native: `src/gui/pages/market.rs`
 
-### Play's Market: trading game items between players (2026-12-20)
-The fourth of Play's pages (docs/design/top-menu-and-game-pages.md section 10), named Market under Play:
+### Trading between players, on Colony (a page of Play's 2026-12-20, a card since 2026-12-24)
+A wide card on Colony (docs/design/top-menu-and-game-pages.md section 11), in any colony:
 how a trade works, your trades (in progress, Trade with someone, the history), and the sell orders,
 in both apps for the first time (find, buy, post, take down, what you bought and sold; the server keeps
 only the record of a sale). Currencies: `data/market/order_currencies.json`. The website's
-`/game-market` signs in on the socket it shares with Life's Market (`web/shared/market-session.js`).
-- Native: `src/gui/pages/game_market.rs`, `src/gui/pages/game_market/orders.rs`, `src/gui/pages/market_trades.rs`
-- Web: `web/pages/game-market.html`, `web/pages/market-trades.js`
+`/colony#trading` signs in on the socket it shares with Life's Market (`web/shared/market-session.js`).
+- Native: `src/gui/pages/trading/card.rs`, `src/gui/pages/trading/orders.rs`, `src/gui/pages/trading.rs`
+- Web: `web/pages/colony.html`, `web/pages/trading.js`, `web/shared/trading.css`
 
 ### Market Directory (v0.1141)
 The read side of the signed catalog: background REST fetch of
@@ -4782,13 +4782,13 @@ a shared ship, only the backpack counts, and the column says why.
 - Native: `src/gui/pages/crafting.rs`, `crates/humanity-systems/src/crafting/home_store.rs`
   (`HomeStore`, `Draw`), `src/engine/built_uses.rs` (`home_storage_here`)
 
-### Trades on Play's Market (the Trade page until 2026-11-27, the Market's until 2026-12-20)
-P2P trading, on Play's Market since 2026-12-20 (see P2P Trading: both people confirm). Since v0.1433.0
+### Trades move real items (on Colony since 2026-12-24)
+P2P trading (see P2P Trading: both people confirm). Since v0.1433.0
 a trade moves real items: an offer line names an item you carry (by name or id), Confirm waits until
 you carry the whole offer, and when the trade completes each player's game hands over its side, with
-the item's wear and grade (`market_trades::settle_completed`). The web page's offers are text and do
-not move.
-- Native: `src/gui/pages/market_trades.rs`, types in `src/gui/trade_types.rs`
+the item's wear and grade (`trading::settle_completed`). An offer is made and
+confirmed only in the game.
+- Native: `src/gui/pages/trading.rs`, types in `src/gui/trade_types.rs`
 
 ### Studio Page
 Content creation / streaming rehearsal tools: scenes, sources, resolution/bitrate/FPS,

@@ -1,6 +1,6 @@
 // The web Market page's script (pages/market.html): the signed Directory and the classified listings with their reviews and ratings, the categories beside both, and what you open in its list's place, as the app draws them (src/gui/pages/market.rs).
-// The listings ride ONE signed-in socket (/shared/market-session.js, shared with Play's Market); the Directory reads /api/v2/objects and decodes its CBOR here (native: market_directory.rs).
-// A buyer reaches a seller through an encrypted direct message in web chat (Message Seller), as in the app. Trading game items is Play's Market (pages/game-market.html) since 2026-12-20.
+// The listings ride ONE signed-in socket (/shared/market-session.js, shared with Colony's trading); the Directory reads /api/v2/objects and decodes its CBOR here (native: market_directory.rs).
+// A buyer reaches a seller through an encrypted direct message in web chat (Message Seller), as in the app. Trading game items is on Colony (pages/colony.html, trading.js) since 2026-12-20.
 const API_BASE = '';
 // marketSession and marketMyKey are /shared/market-session.js's.
 let marketListings = [];
