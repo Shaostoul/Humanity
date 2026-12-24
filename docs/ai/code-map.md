@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2412 Rust files (1,108,500 lines) under `src/` and `crates/*/src/`; 245 JavaScript files (145,751 lines) under `web/`.
+2413 Rust files (1,108,518 lines) under `src/` and `crates/*/src/`; 245 JavaScript files (145,751 lines) under `web/`.
 
 ## Folders
 
@@ -14,7 +14,7 @@
 - `crates/humanity-ai-engine/src/llama/` (2 files): llama.cpp inside the engine: the brains' runtime (docs/design/embeddable-ai.md, 7.1; rung 2, 2026-11-09).
 - `crates/humanity-ai-protocol/src/` (2 files)
 - `crates/humanity-animation/src/` (18 files)
-- `crates/humanity-core/src/` (53 files)
+- `crates/humanity-core/src/` (54 files)
 - `crates/humanity-core/src/audio/` (9 files): Audio manager powered by kira.
 - `crates/humanity-core/src/ecs/` (4 files): ECS, thin wrapper around hecs::World with system scheduling.
 - `crates/humanity-core/src/hot_reload/` (3 files): Hot-reload coordinator, watches data files and reports which changed.
@@ -193,7 +193,7 @@
 - `frame_costs.rs` (1414): Live per-system resource measurement (resource budgets, increment 1 - MEASURE; see `docs/design/resource-budgets.md`). Main items: GpuTiming, Entry, Snapshot, Spike, StageTimer, gpu_id_has_cpu_twin, spikes, thread_times (+37 more).
 - `i18n_texts.rs` (416): The longer texts in the person's language (2026-12-21, docs/design/words-i18n.md section 10): the dictionary, the help topics, the how-tos, the Library's documents, and any other words that live in... Main items: data, json, said, markdown.
 - `i18n.rs` (891): Every word a person reads in the app, by key, from `data/i18n/<language>.json` (the ELI5 mandate, docs/PRIORITIES.md TIER 3). Main items: Segment, plain, segments, fingerprint, t, t_dyn, t_marked, t_marked_dyn (+13 more).
-- `lib.rs` (157): humanity-core: the bottom of the stack, which every other crate of the workspace uses (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-core.md).
+- `lib.rs` (158): humanity-core: the bottom of the stack, which every other crate of the workspace uses (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-core.md).
 - `lod_registry.rs` (89): Per-ITEM-TYPE LOD category registry (v0.971 generalization of the vegetation rung-2a registry): every kind of thing with detail stages - vegetation, creatures, water, planet terrain - gets a row in... Main items: LodCategory, categories, category.
 - `look_data.rs` (419): THE LOOK'S DATA, read (character animation, "the look", 2026-11-09; docs/design/character-animation.md section 16). Main items: BaseShared, BodyBase, DetailTargets, Binding, GarmentData, DETAIL_UNIT_M.
 - `merge_patch.rs` (138): JSON Merge Patch, RFC 7396 (https://www.rfc-editor.org/rfc/rfc7396): how one program tells another what changed in a JSON document without sending the whole of it. Main items: apply, diff.
@@ -204,6 +204,7 @@
 - `raw_frame.rs` (19): A frame of pixels read back from the GPU for the live stream. Main items: RawFrame.
 - `reactions.rs` (121): Reaction emoji palette registry: the data-driven source of truth for which emoji can be used as message reactions, loaded from `data/reactions.json` (compile-time embedded, mirroring the `lock_type... Main items: normalize, top, all, is_allowed.
 - `reuse.rs` (94): The one "turn off all reuse" switch (CLAUDE.md, the reuse rule, refined 2026-10-30). Main items: enabled, keeps, set_enabled.
+- `round_the_ring.rs` (51): COUNTING ROUND A RING: a ring ship's floor is written down flat, x along the ring and z round it, and z runs from Main Street half way round each way, where the numbers start again (docs/design/shi... Main items: apart, counted_near, counted_both_ways.
 - `row_source.rs` (186): Where a data row's numbers come from (2026-11-02, spline routing rung 0, `docs/design/spline-routing.md` sections 5.3 and 7.1). Main items: Source, Findings, finding_numbers, shape_problems, problems, OURS_REASON_MIN_CHARS, ROUTING_FINDINGS, DOOR_FINDINGS.
 - `run_materials.rs` (556): THE ONE CATALOG of what a run is made of: `data/piping/pipe_materials.ron` (2026-10-04, the pipe looks; grown into the one catalog 2026-11-02, spline routing rung 0, `docs/design/spline-routing.md`... Main items: Behaviour, Form, BendMethod, TagRow, KindMaterial, Look, BendRadius, RunSize (+5 more).
 - `scenic_views.rs` (116): Scenic views (v0.825): curated named viewpoints on planet surfaces, the data foundation for the camera-hub arc (task #77). Main items: ScenicView, ScenicViews.
@@ -421,7 +422,7 @@
 - `lifts.rs` (269): The ship's ELEVATORS as plain data (v0.590, ship homes increment 7): each one aboard with its key, its base, its turn, its type and the STOPS its shaft spans, read from the ship's zones. Main items: LiftKey, Lift, WayUp, ways_up, floor_openings, lifts, LANDING_DOOR_REACH_M, ELEVATOR_SPEED_M_S.
 - `lock_types.rs` (120): Lock TYPES registry (v0.570): the data-driven catalog of locks a door (or wall) can carry, loaded from `data/blueprints/lock_types.ron`. Main items: LockType, LockInteraction, DefeatMethod, LockState, lock_types, lock_type.
 - `machines.rs` (6399): Data-driven machine layout for the 3D home (First-Playable groundwork, v0.427). Main items: MachineStat, MachinePower, MachineDef, MirrorDef, FuelBurn, CameraPose, ScreenDef, MachineStorage (+54 more).
-- `moves.rs` (416): Moving aboard the shared ship (increment 4 of docs/design/ship-homes-and-logistics.md, "getting around at ship scale", and its section 5.10): how fast the relay lets a person go, how a game says a... Main items: SharedWorldRules, MovingRules, DeliveryRules, MoveDecl, floor_distance, apart, counted_near, counted_both_ways (+10 more).
+- `moves.rs` (382): Moving aboard the shared ship (increment 4 of docs/design/ship-homes-and-logistics.md, "getting around at ship scale", and its section 5.10): how fast the relay lets a person go, how a game says a... Main items: SharedWorldRules, MovingRules, DeliveryRules, MoveDecl, floor_distance, feet_y, on_my_storey, in_reach (+7 more).
 - `neighbours.rs` (1128): NEIGHBOURS (increment 2 of docs/design/ship-homes-and-logistics.md, "Meet in the Commons"). Main items: Neighbour, NeighbourView, MadeView, glass_drawn, set_glass_drawn, views_made, views_alone, neighbour_view (+2 more).
 - `pasture_fence.rs` (252): THE PASTURE BELT'S FENCE (docs/design/ship-animals.md section 3, rung 3, 2026-12-23): posts, rails and gates round every block of a ring's grass for its herds. Main items: PastureFence, Kind, Panel, RingFence, PASTURE_FENCE_FILE.
 - `pipe_marking.rs` (918): Pipe MARKING (2026-10-04): the coloured bands that say what flows inside a pipe, the way real piping is marked, generated from what the line actually carries. Main items: MarkingMode, PlacementRules, SchemeColour, ContentMarking, MarkingScheme, MarkingSchemes, MarkerReason, MarkerSite (+7 more).

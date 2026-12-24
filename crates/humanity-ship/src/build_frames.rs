@@ -37,7 +37,7 @@
 //! metres is good to that tenth of a millimetre, and the relay keeps it exact in the frame's.
 
 use humanity_core::ecs::components::Transform;
-use crate::moves::counted_both_ways;
+use humanity_core::round_the_ring::counted_both_ways;
 use crate::ring_plots::pod_plot;
 use crate::ship_structure::{Plot, ShipStructure, ShipZone, HOME_ZONE_ID};
 use crate::zone_finder::Near;

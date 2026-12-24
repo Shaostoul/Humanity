@@ -44,12 +44,12 @@ use std::cmp::Ordering;
 use std::collections::{BTreeMap, BinaryHeap, HashMap};
 
 use glam::{Vec2, Vec3};
+use humanity_core::round_the_ring::counted_near;
 
 use crate::crowd_nav::mesh::{FloorRect, Footprint, NavInput, NavMesh};
 use crate::crowd_nav::path::find_path;
 use crate::door_points::door_points;
 use crate::lifts::{lifts, Lift, LANDING_DOOR_REACH_M};
-use crate::moves::counted_near;
 use crate::ring_plots::pod_plot;
 use crate::ship_structure::{ShipStructure, HOME_ZONE_ID};
 use crate::structure::{structure_type, StructureKind};

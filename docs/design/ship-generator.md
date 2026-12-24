@@ -1196,7 +1196,7 @@ F9 comes last.
 - **F8, small numbers all the way round (M).** The count moves with you from block to block, so the far side is as
   fine as home. The flat numbers also start again half way round, between columns 125 and 126. Walking over that line, being drawn
   there, directions, the room light, a friend a step past it, and who and what the server says is near are right already
-  (`moves::apart`, `counted_both_ways`, `counted_near`). Still to do: the walls between you and somebody past it are not
+  (`humanity_core::round_the_ring`). Still to do: the walls between you and somebody past it are not
   asked about when you strike at them.
 - **F9, the spin, felt and seen (M; asked for 2026-12-23).** Today aboard has one weight, 9.81 straight down
   (`gravity_m_s2`), and nothing turns the ring against the stars. The flat numbers know the axis, so:

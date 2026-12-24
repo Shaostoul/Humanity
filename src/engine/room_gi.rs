@@ -113,7 +113,7 @@ impl ShipRooms {
             let there = self.near.around([at.x - r, at.z - r, at.x + r, at.z + r]);
             there.into_iter().map(|i| &self.boxes[i]).filter(move |b| away(b) <= r).map(move |b| b.shifted(eye - at)).collect::<Vec<_>>()
         };
-        humanity_ship::moves::counted_both_ways(eye, r, round_m).flat_map(near).collect()
+        humanity_core::round_the_ring::counted_both_ways(eye, r, round_m).flat_map(near).collect()
     }
 }
 

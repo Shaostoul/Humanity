@@ -11,8 +11,8 @@ use std::collections::VecDeque;
 use humanity_core::ecs::components::{Name, OtherPerson, Transform};
 use humanity_core::ecs::systems::System;
 use humanity_core::hot_reload::data_store::DataStore;
+use humanity_core::round_the_ring::counted_near;
 use glam::{Quat, Vec3};
-use humanity_ship::moves::counted_near;
 use super::protocol::NetMessage;
 
 /// Component marking an entity as a remote player (not locally controlled).

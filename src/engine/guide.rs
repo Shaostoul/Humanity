@@ -89,7 +89,7 @@ fn there(state: &mut EngineState, guide: &mut Guide) -> bool {
         let on_the_way = tram.is_none() && guide.way.as_mut().is_some_and(|w| {
             // Past half way round the ring your numbers start again, and the way's go on.
             let round = g.build.ship_structure.as_ref().and_then(|s| s.round_m());
-            let here = w.line.first().map_or(feet, |p| humanity_ship::moves::counted_near(feet, *p, round));
+            let here = w.line.first().map_or(feet, |p| humanity_core::round_the_ring::counted_near(feet, *p, round));
             route::go_on(&mut w.line, here)
         });
         let moved = |from: Vec3| tram.is_none() && from.distance(feet) > STEP_M;
