@@ -723,7 +723,7 @@ async function handleVoiceRoomSignal(msg) {
 (function() {
   const style = document.createElement('style');
   style.textContent = `
-    .vr-btn { font-size:0.7rem; padding:var(--space-xs) var(--space-md); cursor:pointer; border-radius:var(--radius-sm); border:1px solid var(--border); background:var(--bg-input); color:var(--text); }
+    .vr-btn { font-size:0.7rem; padding:var(--space-xs) var(--space-md); cursor:pointer; border-radius:var(--radius-sm); border:var(--line); background:var(--bg-input); color:var(--text); }
     .vr-btn:hover { background:var(--bg-hover); }
     .vr-join { color:var(--success); border-color:var(--success); }
     .vr-leave { color:var(--danger); border-color:var(--danger); }

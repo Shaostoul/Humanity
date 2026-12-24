@@ -334,7 +334,7 @@ impl MapFooter {
             self.backing,
             theme.border_radius,
             theme.bg_panel().gamma_multiply(0.85),
-            Stroke::new(theme.border_width, theme.border()),
+            Stroke::new(crate::gui::theme::LINE, theme.border()),
             egui::StrokeKind::Inside,
         );
         paint.galley(self.text_rect.min, self.galley, theme.text_muted());

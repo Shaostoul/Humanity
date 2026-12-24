@@ -25,7 +25,7 @@
     #page-app [hidden] { display: none; }
     .hos-page > .hos-card + .hos-card, #dashboard > * + * { margin-top: var(--space-sm); }
     #page-app .hos-card > h2 { margin: 0 0 var(--space-xs); }
-    #page-app h3 { margin: var(--space-md) 0 var(--space-xs); font-size: var(--text-base); font-weight: 400; }
+    #page-app h3 { margin: var(--space-md) 0 var(--space-xs); font-size: var(--text-base); font-weight: var(--text-weight); }
     .srv-small { margin: 0 0 var(--space-xs); color: var(--text-muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
     span.srv-small { margin: 0; }
     .srv-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); min-width: 0; margin: 0 0 var(--space-xs); }
@@ -57,11 +57,11 @@
     /* The last day, a bar an hour; the one under the pointer says its number. */
     .srv-chart { display: flex; align-items: flex-end; gap: 2px; height: 96px; }
     .srv-bar { position: relative; flex: 1; min-width: 2px; border-radius: 2px 2px 0 0; background: var(--accent); }
-    .srv-bar:hover::after { content: attr(data-count); position: absolute; bottom: 100%; left: 50%; padding: 2px var(--space-xs); border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card); color: var(--text); font-size: var(--text-sm); white-space: nowrap; transform: translateX(-50%); z-index: calc(var(--z-page) + 1); }
+    .srv-bar:hover::after { content: attr(data-count); position: absolute; bottom: 100%; left: 50%; padding: 2px var(--space-xs); border: var(--line); border-radius: var(--radius); background: var(--bg-card); color: var(--text); font-size: var(--text-sm); white-space: nowrap; transform: translateX(-50%); z-index: calc(var(--z-page) + 1); }
     .srv-bar:nth-child(-n+3):hover::after { left: 0; transform: none; } .srv-bar:nth-last-child(-n+3):hover::after { right: 0; left: auto; transform: none; }
     .srv-hours { display: flex; justify-content: space-between; }
     /* The server's books: each box under its words, as wide as the form. */
-    .books-ruled { padding-bottom: var(--space-xs); border-bottom: 1px solid var(--border); }
+    .books-ruled { padding-bottom: var(--space-xs); border-bottom: var(--line); }
     .books-form { margin: 0 0 var(--space-sm); }
     #page-app .books-form > h3 { margin: 0 0 var(--space-xs); }
     .books-field { display: block; margin: 0 0 var(--space-xs); }
@@ -70,7 +70,7 @@
     .books-field > textarea { resize: vertical; }
     .books-tick { display: flex; margin: var(--space-xs) 0; }
     .books-note { white-space: pre-line; }
-    .books-line { margin: var(--space-md) 0 var(--space-sm); border: 0; border-top: 1px solid var(--border); }
+    .books-line { margin: var(--space-md) 0 var(--space-sm); border: 0; border-top: var(--line); }
     .books-said { margin: var(--space-sm) 0 0; overflow-wrap: anywhere; }
     #page-app #books-admin h3 { overflow-wrap: anywhere; }
     .srv-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 0 var(--space-lg); }
@@ -87,7 +87,7 @@
     .channel-access-lines p { margin: 0; }
     #adminlog-scroll { overflow-x: auto; }
     #adminlog-scroll table { border-collapse: collapse; font-size: var(--text-sm); }
-    #adminlog-scroll th { color: var(--text-secondary); font-weight: 400; text-align: left; }
+    #adminlog-scroll th { color: var(--text-secondary); font-weight: var(--text-weight); text-align: left; }
     #adminlog-scroll th, #adminlog-scroll td { padding: 2px var(--space-md) 2px 0; vertical-align: top; }
     #dashboard .hos-fold { margin-bottom: var(--space-xs); }
     @media (max-width: 600px) { .srv-fields { grid-template-columns: minmax(0, 1fr); gap: 2px; } .srv-fields > label > .hos-text, .srv-fields > label > .hos-select, .srv-fields > label > .hos-check { margin-bottom: var(--space-sm); } .srv-under { margin-left: 0; } }
@@ -102,8 +102,9 @@
 <script src="/shared/icons.js"></script>
 <script src=/shared/shell.js data-active=ops></script>
 <!-- Which server this page is on, held under the nav while the page scrolls (media-round-5-plan.md 3.11). -->
-<script src="/shared/server-strip.js?v=2026122220"></script>
+<script src="/shared/server-strip.js?v=2026122306"></script>
 <script src="/shared/defaults.js"></script>
+<script src="/shared/theme-values.js"></script>
 <script src="/shared/settings.js"></script>
 
 <main id="page-app" class="hos-page column">
@@ -336,7 +337,7 @@
 <!-- `pq-relay-auth.js` installs window.getPqSignedAuth which the page uses. -->
 <script src="/chat/pq.js?v=2026121301"></script>
 <!-- key-store.js: the account's key in this browser, and the passphrase it can be locked with. -->
-<script src="/shared/key-store.js?v=2"></script>
+<script src="/shared/key-store.js?v=9"></script>
 <script src="/shared/pq-relay-auth.js?v=2026122290"></script>
 <!-- The action registry (2026-10-22): BLAKE3 for the signed purpose, the shared rules, the panels. -->
 <script src="/shared/blake3.js?v=3"></script>

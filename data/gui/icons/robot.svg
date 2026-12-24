@@ -1,0 +1,9 @@
+<!-- A robot's head: the pages about AI (2026-12-22). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="8" y="16" width="32" height="24" rx="5"/>
+  <line x1="24" y1="16" x2="24" y2="9"/>
+  <circle cx="24" cy="7" r="2" fill="currentColor"/>
+  <circle cx="17.5" cy="26" r="2" fill="currentColor"/>
+  <circle cx="30.5" cy="26" r="2" fill="currentColor"/>
+  <line x1="18" y1="33.5" x2="30" y2="33.5"/>
+</svg>

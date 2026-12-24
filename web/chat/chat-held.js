@@ -423,7 +423,7 @@
 
   function itemNode(item, owner) {
     const box = make('div', 'held-item');
-    box.style.border = '1px solid var(--border)';
+    box.style.border = 'var(--line)';
     box.style.borderRadius = 'var(--radius-sm)';
     box.style.padding = 'var(--space-md)';
     box.style.marginBottom = 'var(--space-md)';

@@ -9,8 +9,8 @@ Settings > Notifications' Stay connected while HumanityOS is closed) are where i
 
 (Finding your way around and the icon beside the clock checked against the code on 2026-12-16, and
 the four corners again on 2026-12-23: the page each corner opens, the icons in a column down the
-side from it, the pages that share a button, the language button, and System's **More** with each
-page's help and the choice of top bar in it (`data/gui/navigation.json`, `src/gui/pages/menu/`,
+side from it, the tabs of the pages that share a button, the language button and the bell beside the
+WIP badge, and System's **More** with each page's help and the choice of top bar in it (`data/gui/navigation.json`, `src/gui/pages/menu/`,
 `web/shared/shell.js`). The words come from the app's own word list, `data/i18n/en.json`.)
 
 ---
@@ -130,7 +130,7 @@ Everything in HumanityOS sits in one of four groups:
 - **System**: how the app itself works. Its settings, the servers you run, and the developer's
   tools.
 
-The bar at the top of the window can show these three ways. Pick one in Settings > Appearance,
+The bar at the top of the window can show these three ways. Pick one in Theme > Menu and corners,
 under **Top bar**, or under **How buttons show** at the end of the Menu (with the four corners there
 is no Menu button: press **More**, the last icon in the column under System, top right, and it is at
 the end of the list that opens):
@@ -141,31 +141,32 @@ the end of the list that opens):
   where you are.
 - **Four corners** (what the website starts with on a computer): Life top left, System top right, Play bottom left and
   Society bottom right, each in its own colour. Beside Life stand the date and time (press them to
-  open the Calendar on the day they show; with Settings > Appearance > Time zone set to UTC, the
+  open the Calendar on the day they show; with Settings > Basics > Time zone set to UTC, the
   clock writes UTC after the time), then Back and Forward. Each corner
   opens a page of its own: Life opens your Profile, System opens Settings, Play opens Avatar and
   Society opens Humanity. The part's other pages are icons in a column along the side of the window,
   down from a top corner and up from a bottom one. Rest the pointer on an icon to read its name and
   what it is for, or bring the names back under
-  **How buttons show**. Pages that belong together share one icon, and a row across the top of the
-  page goes between them: for your notes press Planner, then Notes; for your wallet, Profile, then
-  Wallet. On a window too low for all of a part's icons, the last one is **More**, which lists
+  **How buttons show**. Pages that belong together share one icon, and slanted tabs in the top bar,
+  after Back and Forward, go between them (in a narrow window they are a row under the bar): for your
+  notes press Planner, then Notes; for your wallet, Profile, then Wallet. On a window too low for all of a part's icons, the last one is **More**, which lists
   every page of that part. Beside Play a door takes you straight
   into the world, as the character you played last (on the website it opens the Download page).
   Beside Society, the chat button opens the chat in a box at the bottom right of whatever page you
-  are on (Alt+C does the same): its red number counts the notices you have not opened, and a small
-  dot means a conversation is unread. Buttons light up with an outline under the pointer, and Tab
+  are on (Alt+C does the same), and a small dot on it means a conversation is unread. The **bell**, at
+  the top right, is yellow with a number while there are notices you have not opened, and black when
+  there are none: press it to read them in the chat. Buttons light up with an outline under the pointer, and Tab
   goes from each corner along its column. The small yellow **WIP** band beside
-  System is the unfinished-software warning: press it to read what that means. System's column
-  begins with the language button (below) and always ends in **More**: its list closes with **Help**
+  System is the unfinished-software warning: press it to read what that means. Beside it, on a darker
+  yellow, stands the language button (below). System's column always ends in **More**: its list closes with **Help**
   for the page you were on and
   **How buttons show**, where you can choose another top bar. On a phone (the app or the website) the bar stays one row, but each part keeps its colour: the Menu opens on four big buttons, Life, System, Play and Society, placed as the corners stand on a computer, and each page shows its part's colour at the screen's edges.
 
 **To change the language**, press the button that shows two scripts side by side. With the four
-corners it is the first icon under System, top right; with the two rows it stands near the right end
+corners it is on the dark yellow beside the WIP band, top right; with the two rows it stands near the right end
 of the bar; on a phone, or with Menu and path, it is at the top right of the Menu page. Its list
 gives every language by its own name, and the words change as soon as you choose one. The same choice
-is in Settings > Appearance > Language (on the website, Settings > App).
+is in Settings > Basics > Language (on the website, Settings > App).
 
 ## The icon beside the clock (computers)
 
@@ -263,7 +264,7 @@ Then please tell us which version it was, on the Bugs page, so that it can be he
   from, never what it says unless you choose that.
 - **If you are hit in the game while a page is open,** the app shows it for 3 seconds: the
   screen's edges glow and every outline turns the alert's colour (red pulsing by default). Pick
-  another style in Settings > Animations: Pulse yellow, Flash white, **Solid (no motion)**, a steady
+  another style in Theme > Movement: Pulse yellow, Flash white, **Solid (no motion)**, a steady
   colour for anyone bothered by flashing, or None (sound only). Two sliders set the glow's strength
   and depth, and **Test attack pulse for 3s** shows it. Turning Animations enabled off holds every
   moving colour still.

@@ -90,6 +90,8 @@ rm -f "$DST/data/resources.json" "$DST/data/resources/catalog.json" "$DST/data/t
 rm -f "$DST/pages/ops-admin-map.js"
 # The Wallet page loads /shared/qrcode.js itself since 2026-12-22 (BUG-636).
 rm -f "$DST/pages/wallet-qrcode-loader.js"
+# The music page's buttons are the app's icon files since 2026-12-23 (shared/icons.js), as every icon is.
+rm -f "$DST/shared/transport-icons.js"
 # The monthly funding figures became a server's books (2026-12-22, docs/design/money-page.md).
 rm -f "$DST/pages/donate-figures.js" "$DST/chat/chat-funding-admin.js"
 
@@ -179,7 +181,7 @@ fi
 web_data_files() {
   lists=$(grep -v '^#' "$SRC/data/things/categories.csv" | tail -n +2 | cut -d, -f3 | tr -d '\r' | sed -e '/^$/d' -e 's#^#data/#')
   # shellcheck disable=SC2086 # one name per word: the lists' file names hold no spaces
-  src_git ls-files -z -- 'data/*.json' 'data/i18n/*/library/*.md' data/things/categories.csv data/things/columns.csv data/skills/skills.csv $lists
+  src_git ls-files -z -- 'data/*.json' 'data/i18n/*/library/*.md' data/things/categories.csv data/things/columns.csv data/skills/skills.csv data/gui/backgrounds $lists
 }
 web_data_files | rsync -a --from0 --files-from=- "$SRC/" "$DST/"
 # The Library ships its markdown so the web library renders the SAME documents
@@ -190,7 +192,7 @@ rsync -a --delete "$SRC/data/library/" "$DST/data/library/"
 # this checkout, which a deploy has just set to main: so the tab never asks GitHub's API and never
 # sends a reader's address to GitHub (BUG-281, 2026-11-07). The commit's subject is one line; its
 # backslashes and quotes are escaped for JSON and any control character dropped. Outside data/, on
-# purpose: the website's data/ holds only the tracked JSON and CSV above.
+# purpose: the website's data/ holds only the tracked files above.
 mkdir -p "$DST/dev-info"
 if subject=$(src_git log -1 --format=%s 2>/dev/null) && at=$(src_git log -1 --format=%cI 2>/dev/null); then
   subject=$(printf '%s' "$subject" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' | tr -d '\000-\037')

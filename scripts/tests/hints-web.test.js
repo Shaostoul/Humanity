@@ -1,7 +1,7 @@
 // A plain-language hint on every control of the website (the ELI5 mandate, docs/PRIORITIES.md
 // TIER 3, 2026-10-22): what each button, box and link does, in words a person new to computers
 // understands, shown by web/shared/shell.js on hover and on keyboard focus through the person's
-// hint mode (Settings > Appearance > Page Hints). The native twin is native_hint_coverage_only_grows
+// hint mode (Settings > Basics > Page Hints). The native twin is native_hint_coverage_only_grows
 // in tests/i18n_lint.rs.
 //
 // Run: node --test scripts/tests/hints-web.test.js

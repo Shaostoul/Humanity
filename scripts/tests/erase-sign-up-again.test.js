@@ -104,7 +104,7 @@ function loadChat(storage) {
     requestAnimationFrame: () => 0,
     Notification: anything(),
     crypto: new Proxy(anything(), { get: (t, p) => (p === "getRandomValues" ? (a) => globalThis.crypto.getRandomValues(a) : t[p]) }), // safe-markup.js draws its handler tokens from it
-    alert: () => {},
+    hosNotice: () => {},
     TextEncoder,
     TextDecoder,
     URLSearchParams,

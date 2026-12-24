@@ -5,7 +5,7 @@
 //! steps in the world; then where help lives (the hints, the underlined words).
 //!
 //! It is SKIPPABLE (Skip the tour, any time) and RESUMABLE (Hide for now keeps
-//! the place; Settings > Appearance > "Continue the tour" brings it back, and it
+//! the place; Settings > Basics > "Continue the tour" brings it back, and it
 //! comes back by itself after a restart while unfinished). A step that the app
 //! can see is done (the words written down, a message sent, the world entered)
 //! ticks itself; the others move on with Next.
@@ -64,7 +64,7 @@ pub struct Place {
     /// A page id (`dispatch::page_id`), "none" for the world.
     #[serde(default)]
     pub page: Option<String>,
-    /// A Settings section ("account", "appearance").
+    /// A Settings section ("account", "basics").
     #[serde(default)]
     pub settings: Option<String>,
 }
@@ -144,7 +144,7 @@ pub fn step_done(state: &GuiState, step: &Step) -> bool {
 /// Go where a step points ("Take me there").
 fn go(state: &mut GuiState, place: &Place) {
     let section = place.settings.as_deref().map(|section| match section {
-        "appearance" => SettingsCategory::Appearance,
+        "basics" => SettingsCategory::Basics,
         "privacy" => SettingsCategory::Privacy,
         _ => SettingsCategory::Account,
     });

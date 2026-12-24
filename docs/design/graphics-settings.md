@@ -124,8 +124,8 @@ it costs; "Now" is how its cost is known since this audit.
 | Machine label distances (three sliders) | yes, but the description sat above the sliders | none | Shares (labels pass), measured; description under them |
 | Show roof, Show hull | yes | none | Shares (scene pass), measured |
 
-Elsewhere: the Dev page's graphics controls are developer tools and exempt (the brief); Settings >
-Appearance and Animations shape the interface, not the 3D world. Every control on Settings > Graphics
+Elsewhere: the Dev page's graphics controls are developer tools and exempt (the brief); the
+Theme page shapes the interface, not the 3D world. Every control on Settings > Graphics
 now takes its words from `data/i18n/en.json` (`settings.rs` 420 to 280 literal words; the new
 `settings/graphics.rs` none), and five more controls have their description straight after them.
 

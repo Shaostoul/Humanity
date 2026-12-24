@@ -107,7 +107,7 @@ async function bootTasks(tasks, chains) {
     setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, crypto: globalThis.crypto, Date, URLSearchParams,
     hosOn: { attr: (ev, code) => 'data-on-' + ev + '="' + code + '"', set() {}, ifSelf() {} },
     hosArg: (v) => JSON.stringify(v).replace(/"/g, "'"), hosNum: (n) => String(Number(n)),
-    alert() {},
+    hosNotice() {},
   };
   ctx.window = ctx;
   vm.createContext(ctx);
@@ -189,7 +189,7 @@ test("the columns and cards are the app's, and Priority: shows only the tasks of
   const head = rule(CSS, '.col-header') || '';
   assert.match(head, /font-size:\s*var\(--text-xl\)/, 'the column\'s name at the heading size');
   assert.match(head, /color:\s*var\(--text\)/, 'in the text colour');
-  assert.match(head, /border-bottom:\s*1px solid var\(--border\)/, 'with egui\'s line under it');
+  assert.match(head, /border-bottom:\s*var\(--line\)/, 'with egui\'s line under it');
   assert.doesNotMatch(head, /background/, 'no colour band');
   const count = rule(CSS, '.col-count') || '';
   assert.match(count, /background:\s*var\(--bg-secondary\)/, 'the count in the app\'s badge colour');
@@ -287,7 +287,7 @@ test("the details are the app's: a side panel beside the board, Task Detail and 
   assert.match(panel, /padding:\s*12px/, 'with its 12 point margin');
   assert.match(panel, /min-width:\s*280px/, 'at least 280 points wide');
   assert.match(panel, /max-width:\s*360px/, 'at most 360');
-  assert.match(panel, /border-left:\s*1px solid var\(--border\)/, 'egui\'s line at its edge');
+  assert.match(panel, /border-left:\s*var\(--line\)/, 'egui\'s line at its edge');
   assert.doesNotMatch(panel, /position:\s*(fixed|absolute)/, 'beside the board, not over it');
   assert.doesNotMatch(BODY, /detail-overlay/, 'no darkened page under it');
   assert.ok(BODY.indexOf('id="detail-panel"') > BODY.indexOf('id="board-area"') && BODY.indexOf('id="detail-panel"') < BODY.indexOf('id="quests-content"'), 'it sits beside the board');

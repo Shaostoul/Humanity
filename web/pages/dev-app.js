@@ -1,7 +1,7 @@
 // The website's Dev page (web/pages/dev.html), beside the app's Dev (src/gui/pages/dev.rs): the
 // website's own tools, in the app's look since 2026-12-21 (docs/design/web-native-parity.md, rung 4).
 // Its lists are read, never typed here: the icons from icons.js, the files from the server, the
-// colours and sizes from the style sheet as it is now, and which of those Settings changes from
+// colours and sizes from the style sheet as it is now, and which of those the Theme page changes from
 // settings.js itself. Every word is data/i18n/en.json's `dev_page` group.
 (function () {
   'use strict';
@@ -76,7 +76,7 @@
       SAMPLES.forEach(function (name) {
         var one = el('div');
         one.insertAdjacentHTML('beforeend', hosIcon(name, size));
-        one.style.setProperty('--icon-weight', w);
+        one.firstChild.style.setProperty('--icon-weight', w); // over the look the person chose
         one.appendChild(el('span', '', name));
         row.appendChild(one);
       });
@@ -271,10 +271,17 @@
       }
     });
   }
-  var changes = null; // the names Settings changes, read once from settings.js itself
+  // The names a person's own choices change (the Theme page sets them), read once: the ones the values of a
+  // theme are (/shared/theme-values.js), and each one settings.js writes in single quotes, one ending in a
+  // dash standing for every name that starts so.
+  var changes = null;
   function drawColours() {
     changes = changes || fetch('/shared/settings.js').then(function (r) { return r.text(); }).then(function (code) {
-      return (code.match(/setProperty\('--[\w-]+'/g) || []).map(function (m) { return m.slice("setProperty('".length, -1); });
+      var list = (code.match(/'--[\w-]+'/g) || []).map(function (m) { return m.slice(1, -1); });
+      Object.keys(HosTheme.colors).map(function (part) { return HosTheme.colors[part]; }).concat(HosTheme.sizes).forEach(function (names) {
+        Object.keys(names).forEach(function (name) { HosTheme.variables(name).forEach(function (v) { list.push('--' + v); }); });
+      });
+      return list;
     });
     $('swatches').textContent = '';
     $('vars').textContent = '';
@@ -291,7 +298,7 @@
       row.appendChild(el('td', '', name));
       row.appendChild(el('td', '', value));
       var said = el('td', '', '');
-      changes.then(function (list) { said.textContent = list.indexOf(name) >= 0 ? T('yes') : T('no'); }, function () {});
+      changes.then(function (list) { said.textContent = list.some(function (n) { return n === name || (/-$/.test(n) && name.indexOf(n) === 0); }) ? T('yes') : T('no'); }, function () {});
       row.appendChild(said);
       $('vars').appendChild(row);
     });

@@ -38,7 +38,7 @@ async function open(server, kept, more) {
     console: { log() {}, warn() {}, error() {} }, navigator: {}, setTimeout, Date, encodeURIComponent,
     document: { getElementById: el, querySelector: el, querySelectorAll: () => [], createElement: () => el('made'), addEventListener: (name, f) => { start = f; } },
     i18n: { t: (key, values) => key + (values ? ' ' + JSON.stringify(values) : ''), apply() {} },
-    hosOn: { attr: () => '' }, hosArg: String, holdConfirm: async () => true, prompt: () => null, alert() {},
+    hosOn: { attr: () => '' }, hosArg: String, holdConfirm: async () => true, prompt: () => null, hosNotice() {},
     qrcode: () => ({ addData() {}, make() {}, createDataURL: () => '' }),
   }, more);
   window.window = window; // what the page sets on it is a global, as in a browser

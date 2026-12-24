@@ -689,12 +689,12 @@ fn tool_tile(ui: &mut Ui, theme: &Theme, page: &AppsState, i: usize, width: f32,
 /// first letter would be (the letter, when its page has no icon).
 pub(super) fn paint_tool_cover(painter: &egui::Painter, theme: &Theme, rect: Rect, tool: &own_tools::OwnTool, title_size: f32, radius: f32) {
     match tool.gui_page().and_then(icons::nav_icon) {
-        Some(paint) => {
+        Some(icon) => {
             cover_tile::paint_cover_without_letter(painter, theme, rect, &tool.name, &tool.page, title_size, radius);
             let side = (rect.height() * 0.34).round();
             let pad = (rect.height() * 0.09).clamp(theme.spacing_xs, theme.spacing_md);
             let at = Rect::from_min_size(egui::pos2(rect.right() - pad - side, rect.top() + pad), Vec2::splat(side));
-            paint(&painter.with_clip_rect(rect), at, theme.text_strong().gamma_multiply(0.85));
+            icon.paint(&painter.with_clip_rect(rect), at, theme.text_strong().gamma_multiply(0.85));
         }
         None => cover_tile::paint_cover(painter, theme, rect, None, None, &tool.name, &tool.page, title_size, radius),
     }

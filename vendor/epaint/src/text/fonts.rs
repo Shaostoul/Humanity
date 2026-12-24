@@ -174,7 +174,14 @@ impl Fonts {
     ///
     /// This function will react to changes in [`TextOptions`],
     /// as well as notice when the font atlas is getting full, and handle that.
-    pub fn begin_pass(&mut self, options: TextOptions, viewport_key: ViewportKey) {
+    pub fn begin_pass(&mut self, mut options: TextOptions, viewport_key: ViewportKey) {
+        // HumanityOS patch (text spacing, vendor/README.md): no reason to draw the glyphs again.
+        let spacing = core::mem::take(&mut options.spacing);
+        if self.fonts.spacing != spacing {
+            self.fonts.spacing = spacing;
+            self.galley_caches.clear();
+        }
+
         if self.fonts.options() != &options {
             self.fonts.set_options(options);
             self.galley_caches.clear(); // Galleys point into the old atlas.
@@ -482,6 +489,9 @@ impl FontsView<'_> {
 ///
 /// Required in order to paint text.
 pub(crate) struct FontsImpl {
+    /// HumanityOS patch (text spacing, vendor/README.md): the extra room in every text.
+    pub(super) spacing: crate::text::TextSpacing,
+
     definitions: Arc<FontDefinitions>,
     glyphs: GlyphAtlas,
     faces: FaceStore,
@@ -508,8 +518,11 @@ pub(crate) struct FontsImpl {
 impl FontsImpl {
     /// Create a new [`FontsImpl`] for text layout.
     /// This call is expensive, so only create one [`FontsImpl`] and then reuse it.
-    pub fn new(options: TextOptions, definitions: FontDefinitions) -> Self {
+    pub fn new(mut options: TextOptions, definitions: FontDefinitions) -> Self {
+        // HumanityOS patch (text spacing, vendor/README.md): kept apart from the glyphs' options.
+        let spacing = core::mem::take(&mut options.spacing);
         let mut slf = Self {
+            spacing,
             definitions: Arc::new(definitions),
             glyphs: GlyphAtlas::new(options),
             faces: FaceStore::new(options),

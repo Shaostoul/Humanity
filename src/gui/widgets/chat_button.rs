@@ -11,6 +11,8 @@
 //! room is at mentions unless you set it otherwise. The dot says something is new without saying
 //! it called for you, as a chat program's unread mark beside its mention count. The notices wait
 //! in the chat's Notices (pages/chat/notices.rs), whose row shows the same pill ([`paint_pill`]).
+//! With the four corners the count is the bell's (pages/menu/bell.rs, 2026-12-23) and this button
+//! shows the dot alone (gui/chat_box.rs `counted`).
 //!
 //! The website's twin is `.hos-chat-button` (web/shared/shell.js). Every colour is a theme token: the
 //! button as the help button beside it (`bg_secondary`, `border`, `accent` while the box is open),
@@ -88,7 +90,7 @@ fn button(ui: &mut Ui, theme: &Theme, size: f32, shown: &Shown, band: Option<(Co
     }
     let p = ui.painter();
     if let Some(band) = band {
-        crate::gui::widgets::icons::paint_chat(p, rect.shrink(size * 0.22), Theme::ink_on(band));
+        crate::gui::widgets::icons::paint_chat(p, rect.shrink(size * 0.22), theme.realm_ink_on(band));
     } else {
         // Under the pointer, the hover tokens' fill and outline (2026-12-17); something waiting
         // brightens the icon.
@@ -107,7 +109,7 @@ fn button(ui: &mut Ui, theme: &Theme, size: f32, shown: &Shown, band: Option<(Co
         crate::gui::widgets::icons::paint_chat(p, rect.shrink(size * 0.22), ink);
     }
     if let Some(text) = count_text(shown.unseen) {
-        paint_count(ui, theme, rect, &text);
+        paint_count(ui.painter(), theme, rect, &text);
     } else if shown.chats > 0 {
         paint_dot(ui, theme, rect, size);
     }
@@ -122,10 +124,11 @@ fn paint_dot(ui: &Ui, theme: &Theme, button: Rect, size: f32) {
     ui.painter().circle(at, r, theme.accent(), Stroke::new(1.5, theme.bg_primary()));
 }
 
-/// The count's pill over the button's top-right corner, in the unread colour.
-fn paint_count(ui: &Ui, theme: &Theme, button: Rect, text: &str) {
-    let (w, h) = pill_size(ui.painter(), theme, text);
-    pill(ui.painter(), theme, Rect::from_center_size(egui::pos2(button.right() - w * 0.25, button.top() + h * 0.25), Vec2::new(w, h)), text);
+/// The count's pill over the top-right corner of `button`, in the unread colour: this button's, and the
+/// bell's with the four corners (pages/menu/bell.rs).
+pub fn paint_count(p: &Painter, theme: &Theme, button: Rect, text: &str) {
+    let (w, h) = pill_size(p, theme, text);
+    pill(p, theme, Rect::from_center_size(egui::pos2(button.right() - w * 0.25, button.top() + h * 0.25), Vec2::new(w, h)), text);
 }
 
 /// The unread pill with its right end at `right_middle` (the Notices row in the chat's list,

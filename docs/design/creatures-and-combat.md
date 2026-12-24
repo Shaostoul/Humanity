@@ -289,7 +289,7 @@ reaches the person, once a frame after the systems. Everything it goes by is `da
 - **`DamageEvent.by`** is the entity that dealt the damage, so that a blow comes from somewhere.
 - **The picture:** `Camera::hit_shift` moves where the world is drawn from (`drawn_from`, which every pass under
   `src/renderer/` asks), 5 cm at most. `position`, `effective_position` and the ways of looking never change, so
-  the aim, the reach and the walk cannot. Settings > Animations > Camera shake scales it, Reduce motion
+  the aim, the reach and the walk cannot. Theme > Movement > Camera shake scales it, Reduce motion
   takes it away.
 - **The bodies:** a creature leans, gets lighter and falls over as it is drawn (`frame_lists_world.rs`), and it gets
   lighter only if the screen may flash now (`renderer/flash_guard.rs`, three a second for everything); a person
