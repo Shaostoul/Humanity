@@ -25,6 +25,8 @@ pub struct Place {
     pub minutes: Option<(u64, u64)>,
     /// The place is among the people of this internet address, which has all the places it may.
     pub address: bool,
+    /// Whether a friend in the world brought them ahead. None: on this server nobody goes ahead for a friend.
+    pub friend: Option<bool>,
 }
 
 /// What stands between this person and the shared world.
@@ -86,6 +88,10 @@ pub struct Line {
     pub asked: Option<Ask>,
     /// Since when they have been in the world without a signed-in connection to the server.
     pub alone_since: Option<Instant>,
+    /// In the shared world, on a server that lets them bring friends ahead of the line (the welcome says so).
+    pub friends_ahead: bool,
+    /// The key of a friend to bring ahead (the button on their card).
+    pub bring: Option<String>,
 }
 
 /// What a `game_line`, or the answer about a ticket, says, and how long until the next question. None for words this
@@ -103,7 +109,7 @@ pub fn read(v: &Value, now: Instant) -> Option<(Wait, Duration)> {
         return Some((Wait::Turn { until: now + Duration::from_secs(left) }, Duration::from_secs(left.min(10) + 1)));
     }
     let minutes = v["minutes"].as_array().and_then(|m| Some((m.first()?.as_u64()?, m.get(1)?.as_u64()?)));
-    let place = Place { place: n("place")?, of: n("of")?, minutes, address: v["why"] == "address" };
+    let place = Place { place: n("place")?, of: n("of")?, minutes, address: v["why"] == "address", friend: v["friend"].as_bool() };
     Some((Wait::InLine(place), Duration::from_secs(n("again_s").unwrap_or(10).clamp(2, 600))))
 }
 
@@ -142,6 +148,23 @@ fn why_words(why: Why) -> String {
 fn left(then: Instant, now: Instant) -> String {
     let s = then.saturating_duration_since(now).as_secs();
     format!("{}:{:02}", s / 60, s % 60)
+}
+
+/// Beside a place in line, where friends may go ahead: that one brought them, or that one can.
+pub fn friend_words(p: &Place) -> Option<&'static str> {
+    p.friend.map(|brought| t(if brought { "line.friend_ahead" } else { "line.friend_may" }))
+}
+
+/// What came of bringing a friend ahead (`game_brought`).
+pub fn brought_words(why_not: Option<&str>) -> &'static str {
+    t(match why_not {
+        None => "line.bring_done",
+        Some("off") => "line.bring_off",
+        Some("enough") => "line.bring_enough",
+        Some("full") => "line.bring_full",
+        // "outside", or a word this app does not know.
+        Some(_) => "line.bring_outside",
+    })
 }
 
 impl Line {
@@ -192,6 +215,9 @@ fn body(ui: &mut egui::Ui, theme: &Theme, line: &Line) -> Option<Ask> {
             text(ui, &time_words(p.minutes));
             if p.address {
                 small(ui, t("line.address"));
+            }
+            if let Some(words) = friend_words(p) {
+                small(ui, words);
             }
             small(ui, t("line.meanwhile"));
             asked = leave(ui);
@@ -271,5 +297,14 @@ mod tests {
         let Wait::Out(why) = wait else { panic!("not out: {wait:?}") };
         assert!(why_words(why).starts_with("The shared world takes nobody new until 1 January 2027:"), "{}", why_words(why));
         assert_eq!(answer(json!({ "something": "new" })), None);
+        // Friends who may go ahead: nothing said where nobody does.
+        for (sent, says) in [(json!(null), None), (json!(false), Some("line.friend_may")), (json!(true), Some("line.friend_ahead"))] {
+            let (wait, _) = answer(json!({ "place": 1, "of": 1, "friend": sent })).unwrap();
+            let Wait::InLine(p) = wait else { panic!("not in line: {wait:?}") };
+            assert_eq!(friend_words(&p), says.map(t));
+        }
+        // Each reason the relay gives (world_line.rs `NotAhead`) has words of its own.
+        let said: std::collections::HashSet<_> = [None, Some("off"), Some("enough"), Some("full"), Some("outside")].into_iter().map(brought_words).collect();
+        assert_eq!(said.len(), 5);
     }
 }

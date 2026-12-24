@@ -217,6 +217,56 @@ fn who_goes_ahead_is_the_owners_to_say() {
     assert_eq!(l.enter("ada", "ada's", Tier::New, now), Answer::In);
 }
 
+/// A FRIEND GOES AHEAD ONLY AS FAR AS THE OWNER SAYS (2026-12-24): nobody as shipped. Where it is allowed, somebody in the
+/// world brings one ahead who waits, or who comes within the hour; two an hour each; and never more at one time than a
+/// share of the places, so that friends of friends cannot keep the world to themselves.
+#[test]
+fn a_friend_goes_ahead_only_as_far_as_the_owner_says() {
+    let t0 = Instant::now();
+    let mut l = line(10, 100, t0);
+    fill(&mut l, 10, t0);
+    for who in ["ada", "ben", "fay"] {
+        new(&mut l, who, who, t0);
+    }
+    assert_eq!(l.bring("in0", key_id("fay"), t0), Err(NotAhead::Off), "as shipped nobody goes ahead");
+    assert_eq!(place(new(&mut l, "fay", "fay", t0)).friend, None);
+    l.rules.friends_share_percent = 20; // two of the ten places
+    assert_eq!(l.bring("ada", key_id("fay"), t0), Err(NotAhead::Outside), "nobody in the line brings anybody");
+
+    assert_eq!(l.bring("in0", key_id("fay"), t0), Ok(()));
+    let fay = place(new(&mut l, "fay", "fay", t0));
+    assert_eq!((fay.place, fay.friend), (1, Some(true)));
+    let ada = place(new(&mut l, "ada", "ada", t0));
+    assert_eq!((ada.place, ada.friend), (2, Some(false)));
+
+    // Somebody who is not in line yet: the same answer, and the hour to come in.
+    assert_eq!(l.bring("in0", key_id("guy"), t0), Ok(()));
+    assert_eq!(l.bring("in0", key_id("ben"), t0), Err(NotAhead::Enough), "two an hour each");
+    assert_eq!(place(new(&mut l, "guy", "guy", secs(t0, 60))).place, 2, "behind fay, before ada");
+    assert_eq!(l.bring("in1", key_id("ben"), t0), Err(NotAhead::Full), "fay and guy hold the two places for friends");
+    assert_eq!(place(new(&mut l, "ben", "ben", t0)).place, 4);
+
+    // In the world they still hold them, over a restart of the server too; and whoever leaves makes room for another.
+    let mut after = line(10, 100, t0);
+    after.rules.friends_share_percent = 20;
+    after.restore(&l.places(), t0);
+    assert_eq!(after.friends_now(), 2);
+    a_second(&mut l, &["in5"], secs(t0, 61));
+    assert_eq!(l.enter("fay", "fay", Tier::New, secs(t0, 61)), Answer::In);
+    assert_eq!(l.bring("in1", key_id("ben"), secs(t0, 61)), Err(NotAhead::Full));
+    a_second(&mut l, &["fay"], secs(t0, 62));
+    assert_eq!(l.bring("in1", key_id("ben"), secs(t0, 62)), Ok(()));
+    assert_eq!(place(new(&mut l, "fay", "fay", secs(t0, 63))).friend, Some(false), "brought once, not for ever");
+    assert_eq!(l.enter("guy", "guy", Tier::New, secs(t0, 63)), Answer::In, "the place fay left is guy's");
+
+    // An invitation nobody used is over after the hour.
+    l.rules.friends_share_percent = 50;
+    assert_eq!(l.bring("in2", key_id("late"), secs(t0, 64)), Ok(()));
+    a_second(&mut l, &[], secs(t0, 3_665));
+    assert_eq!(place(new(&mut l, "late", "late", secs(t0, 3_665))).friend, Some(false));
+    assert!(l.invited.keys().all(|who| *who != key_id("late")));
+}
+
 /// WHEN THE MONTH'S TRAFFIC WOULD NOT LAST THE WORLD TAKES FEWER (2026-12-23, traffic.rs): nobody in it is put out, a
 /// place that comes free is not given again until the number fits, and one address still gets no more than its share of
 /// the smaller number. Near the month's end it takes nobody new, and says until when; staff still go in.

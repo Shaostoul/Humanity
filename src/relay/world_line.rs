@@ -12,6 +12,8 @@
 //! - **Waiting costs next to nothing.** Nobody holds a connection: the app asks for its place with a ticket
 //!   (world_line_api.rs) when it was told to, every few seconds at the front and once a minute far back.
 //! - **A turn is held** for somebody to say yes (a `game_join`), then the next one gets it.
+//! - **A friend goes ahead** when somebody in the world brings them ([`WorldLine::bring`]) and the owner allows it, up
+//!   to a share of the places, so the rest of them always go to the line.
 //! - Who is in the world is read from the world itself once a second ([`run`]), so no way out of it can be missed.
 
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
@@ -33,6 +35,8 @@ const READ_EVERY_S: u64 = 10;
 /// Farther than this, or turned by more than this, since the last look: they are there.
 const MOVED_M: f32 = 0.1;
 const TURNED: f32 = 0.01;
+/// How long a friend who may go ahead has to come, and over how long the friends one person brings are counted.
+const FRIENDS_HOUR: Duration = Duration::from_secs(3_600);
 
 /// The numbers (data/server/world_line.ron says what each one does; owner_rules.rs).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -42,6 +46,8 @@ pub struct Rules {
     pub address_share_percent: u32,
     pub staff_go_ahead: bool,
     pub members_go_ahead: bool,
+    pub friends_share_percent: u32,
+    pub friends_an_hour: u32,
     pub turn_seconds: u32,
     pub turns: u32,
     pub kept_minutes: u32,
@@ -63,6 +69,8 @@ impl OwnerRules for Rules {
     fn in_range(mut self) -> Rules {
         self.people = self.people.min(100_000);
         self.address_share_percent = self.address_share_percent.clamp(1, 100);
+        self.friends_share_percent = self.friends_share_percent.min(100);
+        self.friends_an_hour = self.friends_an_hour.clamp(1, 1_000);
         self.turn_seconds = self.turn_seconds.clamp(20, 900);
         self.turns = self.turns.clamp(1, 20);
         self.kept_minutes = self.kept_minutes.clamp(1, 60);
@@ -104,6 +112,8 @@ struct Waiting {
     turn: Option<Instant>,
     /// How many turns they had.
     turns: u32,
+    /// A friend brought them ahead.
+    brought: bool,
 }
 
 /// Somebody in the shared world.
@@ -112,6 +122,8 @@ struct Inside {
     /// None for whoever was in the world before this server started.
     address: Option<KeyId>,
     staff: bool,
+    /// A friend brought them ahead of the line.
+    brought: bool,
     at: ([f32; 3], [f32; 4]),
     /// When they last moved, looked round or answered.
     there: Instant,
@@ -134,6 +146,32 @@ pub struct Place {
     pub minutes: Option<(u32, u32)>,
     /// Their address holds all it may, so this is their place among the people of that address.
     pub address: bool,
+    /// Whether a friend in the world brought them ahead. None: here nobody goes ahead for a friend.
+    pub friend: Option<bool>,
+}
+
+/// Why a friend is not brought ahead.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NotAhead {
+    /// The owner allows it to nobody.
+    Off,
+    /// Whoever asks is not in the shared world.
+    Outside,
+    /// They brought as many as they may in an hour.
+    Enough,
+    /// People brought ahead hold all the places they may.
+    Full,
+}
+
+impl NotAhead {
+    fn word(self) -> &'static str {
+        match self {
+            NotAhead::Off => "off",
+            NotAhead::Outside => "outside",
+            NotAhead::Enough => "enough",
+            NotAhead::Full => "full",
+        }
+    }
 }
 
 /// The answer to somebody at the door.
@@ -161,7 +199,7 @@ impl Answer {
             Answer::In => json!({ "in": true }),
             Answer::Turn { seconds, ticket } => json!({ "turn": true, "seconds": seconds, "ticket": hex::encode(ticket) }),
             Answer::Wait { place: p, ticket } => json!({
-                "place": p.place, "of": p.of, "again_s": p.again_s, "minutes": p.minutes, "why": if p.address { "address" } else { "full" }, "ticket": hex::encode(ticket),
+                "place": p.place, "of": p.of, "again_s": p.again_s, "minutes": p.minutes, "why": if p.address { "address" } else { "full" }, "friend": p.friend, "ticket": hex::encode(ticket),
             }),
             Answer::Full => json!({ "full": true, "message": LINE_FULL }),
             Answer::Closed { until } => json!({ "closed": true, "until": humanity_protocol::calendar::date_string(*until), "message": CLOSED }),
@@ -199,6 +237,10 @@ pub struct WorldLine {
     freed: VecDeque<(Instant, Option<KeyId>)>,
     /// Whose turn it is now.
     turns: Vec<KeyId>,
+    /// Who may go ahead when they come, until then.
+    invited: HashMap<KeyId, Instant>,
+    /// When each person brought a friend, in the last hour.
+    brought_by: HashMap<KeyId, Vec<Instant>>,
     since: Instant,
     swept: Option<Instant>,
 }
@@ -222,6 +264,8 @@ impl WorldLine {
             inside: HashMap::new(),
             freed: VecDeque::new(),
             turns: Vec::new(),
+            invited: HashMap::new(),
+            brought_by: HashMap::new(),
             since: now,
             swept: None,
         }
@@ -238,6 +282,58 @@ impl WorldLine {
         match self.people() {
             usize::MAX => usize::MAX,
             n => (n * self.rules.address_share_percent as usize / 100).max(5),
+        }
+    }
+
+    /// How many places people brought ahead by friends may hold: at least one, when the owner allows it at all.
+    fn friends_share(&self) -> usize {
+        match (self.rules.friends_share_percent as usize, self.people()) {
+            (0, _) => 0,
+            (_, usize::MAX) => usize::MAX,
+            (percent, n) => (n * percent / 100).max(1),
+        }
+    }
+
+    /// How many hold one, or are about to.
+    fn friends_now(&self) -> usize {
+        self.inside.values().filter(|i| i.brought).count() + self.waiting.values().filter(|w| w.brought).count()
+    }
+
+    /// `by` asks for `friend` to go ahead of the others, now or when they come within the hour. The answer never
+    /// says whether the friend is waiting: that would tell of somebody who hides their presence.
+    pub fn bring(&mut self, by: &str, friend: KeyId, now: Instant) -> Result<(), NotAhead> {
+        let most = self.friends_share();
+        if most == 0 {
+            return Err(NotAhead::Off);
+        }
+        if !self.inside.contains_key(by) {
+            return Err(NotAhead::Outside);
+        }
+        let mine = self.brought_by.entry(key_id(by)).or_default();
+        mine.retain(|at| now.saturating_duration_since(*at) < FRIENDS_HOUR);
+        if mine.len() >= self.rules.friends_an_hour as usize {
+            return Err(NotAhead::Enough);
+        }
+        if self.friends_now() >= most {
+            return Err(NotAhead::Full);
+        }
+        self.brought_by.entry(key_id(by)).or_default().push(now);
+        self.invited.insert(friend, now + FRIENDS_HOUR);
+        Ok(())
+    }
+
+    /// `id` waits and was invited: before everybody nobody brought, while friends hold fewer places than they may.
+    fn go_ahead(&mut self, id: KeyId, now: Instant) {
+        if self.invited.get(&id).is_none_or(|until| *until <= now) || self.friends_now() >= self.friends_share() {
+            return;
+        }
+        let Some((old, address)) = self.waiting.get(&id).filter(|w| w.spot.0 && w.turn.is_none()).map(|w| (w.spot, w.address)) else { return };
+        let spot = self.last_spot(&address, false);
+        self.invited.remove(&id);
+        self.order.remove(&old);
+        self.order.insert(spot, id);
+        if let Some(w) = self.waiting.get_mut(&id) {
+            (w.spot, w.brought) = (spot, true);
         }
     }
 
@@ -258,13 +354,14 @@ impl WorldLine {
             return answer;
         }
         let id = key_id(key);
+        let brought = self.waiting.get(&id).is_some_and(|w| w.brought);
         if let Some(w) = self.waiting.get(&id) {
             // Their round is served: whoever comes now stands behind those who waited in it.
             let served = &mut self.round[w.spot.0 as usize];
             *served = w.spot.1.max(*served);
         }
         self.leave_id(&id);
-        self.inside.insert(key.to_string(), Inside { address: Some(key_id(address)), staff, at: Default::default(), there: now, asked: None, kept: None });
+        self.inside.insert(key.to_string(), Inside { address: Some(key_id(address)), staff, brought, at: Default::default(), there: now, asked: None, kept: None });
         Answer::In
     }
 
@@ -336,8 +433,10 @@ impl WorldLine {
     }
 
     fn look(&mut self, id: KeyId, now: Instant) -> Answer {
+        self.go_ahead(id, now);
         let Some(me) = self.waiting.get(&id) else { return Answer::Full };
         let (spot, address, ticket) = (me.spot, me.address, me.ticket);
+        let friend = (self.friends_share() > 0).then_some(me.brought);
         if let Some(ends) = me.turn {
             return Answer::Turn { seconds: ends.saturating_duration_since(now).as_secs(), ticket };
         }
@@ -381,7 +480,7 @@ impl WorldLine {
         if let Some(me) = self.waiting.get_mut(&id) {
             (me.due, me.kept_until) = (now + Duration::from_secs(again_s * 2 + 5), now + kept);
         }
-        Answer::Wait { place: Place { place, of, again_s, minutes, address: shut_out }, ticket }
+        Answer::Wait { place: Place { place, of, again_s, minutes, address: shut_out, friend }, ticket }
     }
 
     /// How long until `place` places come free, going by the last quarter of an hour (`rate_minutes`): those of
@@ -418,19 +517,25 @@ impl WorldLine {
         if getrandom::fill(&mut ticket).is_err() {
             return false;
         }
-        let rest = !ahead;
-        let mine = self.here.get(&address).into_iter().flatten().map(|w| self.waiting[w].spot).filter(|s| s.0 == rest).map(|s| s.1).max().unwrap_or(0);
-        self.came += 1;
-        self.put(id, (rest, mine.max(self.round[rest as usize]) + 1, self.came), address, ticket, now);
+        let spot = self.last_spot(&address, !ahead);
+        self.put(id, spot, address, ticket, false, now);
         true
     }
 
-    fn put(&mut self, id: KeyId, spot: Spot, address: KeyId, ticket: KeyId, now: Instant) {
+    /// The last place for somebody from `address`: one round behind those of it who wait already, among whoever goes
+    /// ahead or (`rest`) the others.
+    fn last_spot(&mut self, address: &KeyId, rest: bool) -> Spot {
+        let mine = self.here.get(address).into_iter().flatten().map(|w| self.waiting[w].spot).filter(|s| s.0 == rest).map(|s| s.1).max().unwrap_or(0);
+        self.came += 1;
+        (rest, mine.max(self.round[rest as usize]) + 1, self.came)
+    }
+
+    fn put(&mut self, id: KeyId, spot: Spot, address: KeyId, ticket: KeyId, brought: bool, now: Instant) {
         let kept_until = now + Duration::from_secs(u64::from(self.rules.kept_minutes) * 60);
         self.order.insert(spot, id);
         self.here.entry(address).or_default().push(id);
         self.tickets.insert(ticket, id);
-        self.waiting.insert(id, Waiting { spot, address, ticket, due: now, kept_until, turn: None, turns: 0 });
+        self.waiting.insert(id, Waiting { spot, address, ticket, due: now, kept_until, turn: None, turns: 0, brought });
     }
 
     fn leave_id(&mut self, id: &KeyId) {
@@ -454,6 +559,8 @@ impl WorldLine {
             return;
         }
         self.swept = Some(now);
+        self.invited.retain(|_, until| *until > now);
+        self.brought_by.retain(|_, at| at.last().is_some_and(|last| now.saturating_duration_since(*last) < FRIENDS_HOUR));
         let kept = Duration::from_secs(u64::from(self.rules.kept_minutes) * 60);
         let mut gone = Vec::new();
         for (id, w) in &mut self.waiting {
@@ -493,7 +600,7 @@ impl WorldLine {
         for (key, at) in present {
             let Some(i) = self.inside.get_mut(*key) else {
                 // In the world before this server started.
-                self.inside.insert(key.to_string(), Inside { address: None, staff: false, at: *at, there: now, asked: None, kept: None });
+                self.inside.insert(key.to_string(), Inside { address: None, staff: false, brought: false, at: *at, there: now, asked: None, kept: None });
                 continue;
             };
             let far = |a: &[f32], b: &[f32], by: f32| a.iter().zip(b).any(|(a, b)| (a - b).abs() > by);
@@ -525,18 +632,18 @@ impl WorldLine {
 
     /// Everybody's place, for the database: digests and tickets, no key and no address. Empty when nobody waits.
     fn places(&self) -> String {
-        let all: Vec<_> = self.order.iter().map(|(spot, id)| (hex::encode(id), hex::encode(self.waiting[id].address), spot, hex::encode(self.waiting[id].ticket))).collect();
+        let all: Vec<_> = self.order.iter().map(|(spot, id)| (hex::encode(id), hex::encode(self.waiting[id].address), spot, hex::encode(self.waiting[id].ticket), self.waiting[id].brought)).collect();
         if all.is_empty() { String::new() } else { json!(all).to_string() }
     }
 
     /// The line as it stood before this server restarted. Everybody has the usual minutes to ask again.
     fn restore(&mut self, places: &str, now: Instant) {
-        let Ok(all) = serde_json::from_str::<Vec<(String, String, Spot, String)>>(places) else { return };
+        let Ok(all) = serde_json::from_str::<Vec<(String, String, Spot, String, bool)>>(places) else { return };
         let id = |s: &str| hex::decode(s).ok().and_then(|b| KeyId::try_from(b).ok());
-        for (who, address, spot, ticket) in &all {
+        for (who, address, spot, ticket, brought) in &all {
             if let (Some(who), Some(address), Some(ticket)) = (id(who), id(address), id(ticket)) {
                 self.came = self.came.max(spot.2);
-                self.put(who, *spot, address, ticket, now);
+                self.put(who, *spot, address, ticket, *brought, now);
             }
         }
         // The round being served is the one before the first who waits, of either kind.
@@ -571,6 +678,18 @@ pub fn let_in(state: &RelayState, world: &GameWorld, key: &str, (address, tier):
         tell(state, key, place);
     }
     answer == Answer::In
+}
+
+/// `game_bring {id}`: `key` asks for the person of that short id to go ahead of the line, and is told whether they do.
+pub fn bring(state: &RelayState, key: &str, asked: &Value) {
+    let Some(friend) = asked["id"].as_str().and_then(humanity_protocol::did::parse_code).filter(|id| *id != key_id(key)) else { return };
+    let said = state.line().bring(key, friend, Instant::now());
+    tell(state, key, json!({ "type": "game_brought", "id": asked["id"], "why_not": said.err().map(NotAhead::word) }));
+}
+
+/// Whether somebody who comes into the world may bring friends ahead, for the welcome.
+pub fn friends_ahead(state: &RelayState) -> bool {
+    state.line().friends_share() > 0
 }
 
 /// Everybody in the shared world, for [`WorldLine::tick`].

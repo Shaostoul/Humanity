@@ -15,7 +15,7 @@ use std::time::{Duration, Instant};
 use serde_json::{json, Value};
 
 use crate::engine::state::EngineState;
-use crate::gui::world_line::{read, Ask, Heard, Line, Wait, Why};
+use crate::gui::world_line::{brought_words, read, Ask, Heard, Line, Wait, Why};
 use crate::gui::GuiPage;
 use crate::net::http::{self, RequestExt};
 use humanity_core::i18n::t;
@@ -44,7 +44,12 @@ pub(crate) fn done(state: &mut EngineState) {
     *line = Line { last_input: line.last_input, ..Default::default() };
 }
 
-/// `game_line`, `game_idle` and `game_idle_out`. True when it was one of them.
+/// In the shared world: whether friends may be brought ahead of the line there.
+pub(crate) fn on_welcome(state: &mut EngineState, v: &Value) {
+    state.gui_state.world_people.line.friends_ahead = v["friends_ahead"] == true;
+}
+
+/// `game_line`, `game_idle`, `game_idle_out` and `game_brought`. True when it was one of them.
 pub(crate) fn on_game_message(state: &mut EngineState, v: &Value) -> bool {
     let now = Instant::now();
     match v["type"].as_str() {
@@ -65,6 +70,7 @@ pub(crate) fn on_game_message(state: &mut EngineState, v: &Value) -> bool {
             }
         }
         Some("game_idle_out") => out_of_the_world(state, Wait::Out(Why::Quiet)),
+        Some("game_brought") => state.gui_state.shell.pending_notices.push(brought_words(v["why_not"].as_str()).to_string()),
         _ => return false,
     }
     true
@@ -120,6 +126,11 @@ pub(crate) fn note_input(state: &mut EngineState, event: &winit::event::WindowEv
 pub(crate) fn tick(state: &mut EngineState) {
     let now = Instant::now();
     ask_without_connection(state, now);
+    if let Some(friend) = state.gui_state.world_people.line.bring.take() {
+        if let Some(ws) = state.gui_state.chat.ws_client.as_ref() {
+            ws.send(&json!({ "type": "game_bring", "id": crate::engine::member_rows::id_of(&friend) }).to_string());
+        }
+    }
     let line = &state.gui_state.world_people.line;
     if line.wait.is_none() && line.still_there.is_none() && line.asked.is_none() && line.answer.is_none() {
         return;

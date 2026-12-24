@@ -21,7 +21,7 @@
     if (v.turn === true) return { kind: 'turn', seconds: Number(v.seconds) || 0, again: Math.min(Number(v.seconds) || 0, 10) + 1 };
     if (!Number.isInteger(v.place) || !Number.isInteger(v.of)) return null;
     const m = Array.isArray(v.minutes) && v.minutes.length === 2 ? v.minutes : null;
-    return { kind: 'line', place: v.place, of: v.of, minutes: m, address: v.why === 'address', again: Math.min(Math.max(Number(v.again_s) || 10, 2), 600) };
+    return { kind: 'line', place: v.place, of: v.of, minutes: m, address: v.why === 'address', friend: typeof v.friend === 'boolean' ? v.friend : null, again: Math.min(Math.max(Number(v.again_s) || 10, 2), 600) };
   }
 
   /** "You are number 1,356 of 4,210 in line". */
@@ -72,6 +72,8 @@
       if (kind === 'line') {
         parts.push(el('strong', '', placeWords(i18n, now)), el('p', '', timeWords(i18n, now.minutes)));
         if (now.address) parts.push(el('p', '', t('line.address')));
+        // On a server where friends go ahead: that one did bring them, or that one can (from the app: the game runs there).
+        if (now.friend !== null) parts.push(el('p', '', t(now.friend ? 'line.friend_ahead' : 'line.friend_may')));
         parts.push(el('p', '', t('line.web_meanwhile')), button('line.leave', leave));
       } else if (kind === 'turn') {
         const s = Math.max(Math.round((until - Date.now()) / 1000), 0);

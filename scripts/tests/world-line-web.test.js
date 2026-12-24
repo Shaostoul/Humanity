@@ -28,7 +28,7 @@ test("a place and a time are said as the desktop app says them", () => {
   new Function('window', fs.readFileSync(path.join(WEB, 'shared', 'world-line.js'), 'utf8'))(window);
   const L = window.HosWorldLine;
   const p = L.read({ place: 1356, of: 4210, again_s: 60, minutes: [25, 25], why: 'full', ticket: 'ab' });
-  assert.deepEqual(p, { kind: 'line', place: 1356, of: 4210, minutes: [25, 25], address: false, again: 60 });
+  assert.deepEqual(p, { kind: 'line', place: 1356, of: 4210, minutes: [25, 25], address: false, friend: null, again: 60 });
   assert.equal(L.placeWords(i18n, p), 'You are number 1,356 of 4,210 in line');
   for (const [m, says] of [[[25, 25], 'About 25 minutes'], [[1, 1], 'About 1 minute'], [[20, 45], '20 to 45 minutes'], [[90, 150], '90 to 150 minutes'], [[100, 300], '2 to 5 hours'], [[180, 180], 'About 3 hours'], [null, EN.time_unknown]]) {
     assert.equal(L.timeWords(i18n, m), says);
@@ -98,9 +98,9 @@ test('a place is taken, moves, and becomes a turn; a missed turn and leaving are
   assert.deepEqual(await run(() => window.asked), ['POST /api/world-line s world_line', 'GET /api/world-line?ticket=' + id]);
   await until(EN.out_missed);
 
-  await press(EN.stand, [[200, { place: 3, of: 4, again_s: 60, minutes: [20, 45], why: 'address', ticket: id }], [204, {}]]);
+  await press(EN.stand, [[200, { place: 3, of: 4, again_s: 60, minutes: [20, 45], why: 'address', friend: false, ticket: id }], [204, {}]]);
   const said = await until('You are number 3 of 4 in line');
-  assert.ok(said.includes('20 to 45 minutes') && said.includes(EN.address), said);
+  assert.ok(said.includes('20 to 45 minutes') && said.includes(EN.address) && said.includes(EN.friend_may), said);
   await press(EN.leave, [[204, {}]]);
   await until(EN.out_left);
   assert.equal(await run(() => window.asked.at(-1)), 'DELETE /api/world-line?ticket=' + id);
