@@ -2892,6 +2892,9 @@ mod play_mode_tests {
     /// The server is the official one, as in his file (read 2026-10-05). It was `""` here, a
     /// stand-in the load used to replace with the official server; since BUG-160's second fix
     /// an empty saved address is no server and stays so, which is not what this test is about.
+    ///
+    /// Seen red 2026-12-23 with the pick not read back: "which home the Dev mode stands on the plot comes
+    /// through a load".
     #[test]
     fn a_config_holding_dev_and_the_default_home_keeps_them_through_a_load_and_a_save() {
         let json = r#"{"server_url":"https://united-humanity.us","user_name":"","public_key_hex":"","completed_onboarding":true,"play_mode":"Dev","fresh_world_each_launch":true,"dev_own_home":true}"#;

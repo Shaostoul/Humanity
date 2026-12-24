@@ -782,6 +782,9 @@ mod tests {
     /// A COPIED HOME'S PLANTS STAND WHERE ITS BEDS DO (2026-12-23): a garden's flat mesh, laid (`lay`),
     /// puts a plant within 10 cm of the spot the home's own pieces are bent to, for a garden and a
     /// greenhouse, plain and turned over; and the eye's way to a plot is 0 on it and right beside it.
+    ///
+    /// Seen red 2026-12-23 with a turned home laid as a plain one: "[0.5, 0, 0.5] from [0, 0, 0] (turned
+    /// true) is laid at [0.50000006, 0.10169203, -26.99978], its bed at [33.5, 0.15944697, -26.999372]".
     #[test]
     fn a_copied_home_s_plants_stand_where_its_beds_do() {
         let (d, plan, floor, _) = ring();

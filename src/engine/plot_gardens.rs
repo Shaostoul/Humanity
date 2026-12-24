@@ -1538,6 +1538,9 @@ mod tests {
     /// distance: a few metres off they were blocks. Now a copy's plants stand themselves within
     /// `COPY_PLANTS_M`, handing over to the pictures as the near gardens' levels do, never both nor
     /// neither; with the pictures off the plants end there.
+    ///
+    /// Seen red 2026-12-23 with every copy's plants a picture: "left: [Some((Picture, 0.0)), None],
+    /// right: [Some((Far, 0.0)), None]".
     #[test]
     fn nobody_walks_up_to_a_picture() {
         let kept = |fade: f32| if fade > 0.0 { fade } else if fade < 0.0 { 1.0 + fade } else { 1.0 };
