@@ -1744,6 +1744,10 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
                     (t("settings.appearance.colors.map_orbit_moon"), &mut theme.map_orbit_moon as *mut _),
                     (t("settings.appearance.colors.map_orbit_minor"), &mut theme.map_orbit_minor as *mut _),
                     (t("settings.appearance.colors.map_reference"), &mut theme.map_reference as *mut _),
+                    (t("settings.appearance.colors.map_home_free"), &mut theme.map_home_free as *mut _),
+                    (t("settings.appearance.colors.map_home_taken"), &mut theme.map_home_taken as *mut _),
+                    (t("settings.appearance.colors.map_home_yours"), &mut theme.map_home_yours as *mut _),
+                    (t("settings.appearance.colors.map_home_park"), &mut theme.map_home_park as *mut _),
                 ];
                 for (label, ptr) in labels_left {
                     // SAFETY: as above, we hold &mut theme and each pointer is a distinct field.
@@ -1758,6 +1762,10 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
                     (t("settings.appearance.colors.map_label_halo"), &mut theme.map_label_halo as *mut _),
                     (t("settings.appearance.colors.map_belt"), &mut theme.map_belt as *mut _),
                     (t("settings.appearance.colors.map_belt_outer"), &mut theme.map_belt_outer as *mut _),
+                    (t("settings.appearance.colors.map_home_shared"), &mut theme.map_home_shared as *mut _),
+                    (t("settings.appearance.colors.map_home_street"), &mut theme.map_home_street as *mut _),
+                    (t("settings.appearance.colors.map_home_cloud"), &mut theme.map_home_cloud as *mut _),
+                    (t("settings.appearance.colors.map_home_cloud_2"), &mut theme.map_home_cloud_2 as *mut _),
                     (t("settings.appearance.colors.map_room_fill"), &mut theme.map_room_fill as *mut _),
                     (t("settings.appearance.colors.map_room_edge"), &mut theme.map_room_edge as *mut _),
                     (t("settings.appearance.colors.axis_x"), &mut theme.axis_x as *mut _),

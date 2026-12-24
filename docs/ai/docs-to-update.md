@@ -27,6 +27,17 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, a map of the ship's homes on Your home, which shows now (docs/FEATURES.md, "Where you live: a map of the ship's homes")
+
+The page Your home, in the app and on the website (`/your-home`), has a map of the ship's homes, in a person's own world
+and on a server that says where they are. A person picks their home on it (by the map, by street and house number, or from a list), presses Live here, and can
+move once a minute; with no home free it offers a bunk in the barracks, then a place on the emergency transport list
+for the next mothership, where the server has those. It never says who lives in a home. On the website it needs no
+app, only the key Chat makes in the browser.
+
+- Then out of date: `docs/user/` and `data/help/` wherever they say how a home on a server is chosen, or that
+  moving house comes later.
+
 ### 2026-12-23, HumanityOS can go back to the version before (BUG-713 to BUG-715, updater.md)
 
 What a person sees: an update is started once before it takes its place, and one that does not run on this computer never

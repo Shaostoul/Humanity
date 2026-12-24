@@ -79,6 +79,8 @@ pub mod household;
 /// Choose where you live: the start and household of the live save, in Settings > Gameplay, on
 /// the Home page and in Characters (ship homes increment 6, 2026-10-12).
 pub mod where_you_live;
+/// The map of the ship's homes on Your home, where a person picks theirs (2026-12-23).
+pub mod home_map;
 /// Home > Animals: each farm animal, how it is and what it needs (2026-10-12, first-hour audit S6).
 pub mod herd;
 pub mod market;

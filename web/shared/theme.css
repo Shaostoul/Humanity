@@ -154,6 +154,15 @@
   --map-belt: rgba(209, 189, 158, 0.7);
   --map-belt-outer: rgba(158, 189, 224, 0.7);
   --map-reference: rgba(89, 158, 242, 0.85);
+  /* The map of the ship's homes (web/shared/home-map.js) */
+  --map-home-free: #bfe3ff;
+  --map-home-taken: #ffb347;
+  --map-home-yours: #ff6bdb;
+  --map-home-park: #4acc7a;
+  --map-home-shared: #ff8061;
+  --map-home-street: #edbd66;
+  --map-home-cloud: #574dad;
+  --map-home-cloud-2: #9e459e;
   --map-orbit-width: 1.2px;
   --map-label-size: 12.5px;
   /* Maps increment 3, the level shown inside the ship: a room with no type colour, the line

@@ -439,6 +439,51 @@ fn snapshot_your_home_phone() {
     humanity_core::platform::device::set_phone_preview_here(None);
 }
 
+/// The map of the ship's homes on Your home, wide: the whole ring, its streets and one home, with
+/// made-up neighbours, the first day's, when only the homes beside Main Street are open, and a full
+/// ship's: a bunk offered, and a place on the transport list.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_home_map() {
+    use crate::gui::pages::home_map::{plan, tests::{made_up, Day}};
+    let pictures = [
+        ("home_map", plan::WHOLE, Day::Settled),
+        ("home_map_streets", plan::STREETS, Day::Settled),
+        ("home_map_one", plan::ONE, Day::Settled),
+        ("home_map_first_day", plan::STREETS, Day::First),
+        ("home_map_bunk", plan::WHOLE, Day::BunksLeft),
+        ("home_map_list", plan::STREETS, Day::OnTheList),
+    ];
+    for (name, stop, day) in pictures {
+        crate::gui::ui_snapshots::render_page_png(name, 1600, 1100, |ctx, theme, state| {
+            made_up(&mut state.homes.home_map, stop, day);
+            crate::gui::pages::your_home::draw(ctx, theme, state);
+        });
+    }
+}
+
+/// The same on a phone, where the ring stands upright and the map shows though the home does not.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_home_map_phone() {
+    use crate::gui::pages::home_map::{plan, tests::{made_up, Day}};
+    humanity_core::platform::device::set_phone_preview_here(Some(true));
+    let bars = crate::gui::visible_area::Covered { left: 0.0, top: 24.0, right: 0.0, bottom: 48.0 };
+    let pictures = [
+        ("home_map_phone", plan::WHOLE, Day::Settled),
+        ("home_map_phone_streets", plan::STREETS, Day::Settled),
+        ("home_map_phone_bunk", plan::WHOLE, Day::BunksLeft),
+        ("home_map_phone_list", plan::WHOLE, Day::OnTheList),
+    ];
+    for (name, stop, day) in pictures {
+        crate::gui::ui_snapshots::render_page_png_covered(name, 824, 3000, 200.0, bars, |ctx, theme, state| {
+            made_up(&mut state.homes.home_map, stop, day);
+            crate::gui::pages::your_home::draw(ctx, theme, state);
+        });
+    }
+    humanity_core::platform::device::set_phone_preview_here(None);
+}
+
 /// Your home on a phone (the phone preview): the plain notice of why there is no home to show
 /// there yet, what works instead and what is coming (CLAUDE.md, the hardware-notice rule).
 #[test]

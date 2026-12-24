@@ -33,6 +33,7 @@
   "your_home_layout": {
     "card_width": 540,
     "widgets": [
+      "where",
       "status",
       "needs",
       "crops",

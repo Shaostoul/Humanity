@@ -758,7 +758,9 @@ pub(crate) fn set_ship_place(state: &mut EngineState, plot: Option<String>) {
 /// (engine/home_address.rs). True when it was one.
 pub(crate) fn on_game_message(state: &mut EngineState, v: &serde_json::Value) -> bool {
     let Some(answer) = HomeAnswer::from_message(v) else { return false };
-    let moved_to = answer.plot.as_ref().filter(|_| answer.moved).map(|p| p.id.clone());
+    // A first home (`chose`) is built by the welcome that gives its plot, as one chosen in Characters is.
+    let moved_to = answer.plot.as_ref().filter(|_| answer.moved && !answer.chose).map(|p| p.id.clone());
+    crate::engine::home_address::hear(&mut state.gui_state, &answer);
     if let Some((slot, choice)) = take_answer(&mut state.gui_state, answer) {
         took_home(state, &slot, choice);
     }

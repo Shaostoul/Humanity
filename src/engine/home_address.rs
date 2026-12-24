@@ -8,18 +8,34 @@
 //! two moves (`game_move_home`, relay/handlers/home_plots.rs `move_house`); its answer moves the home
 //! ([`on_server`]). In a person's own world nobody else lives aboard, so the home moves at once.
 //!
+//! THE MAP on the page Your home (gui/pages/home_map.rs) is fed from here ([`feed_map`], [`hear`]): in a person's
+//! own world from the ship itself, on a server from its answers, asked for while the page is open and again once
+//! a minute. A home picked on it goes the one way in.
+//!
 //! The person stays where they stand, except in the house that goes from around them, when they are stood
 //! on the street by its old door, and on the ground it comes to, when they are stood at its new one.
 
+use std::time::{Duration, Instant};
+
 use glam::Vec3;
 use humanity_core::i18n::{t, tf};
-use humanity_ship::home_cells::address_words;
+use humanity_ship::home_cells::{address_words, PlotKey, RingMap};
 use humanity_ship::ship_structure::ShipStructure;
+use humanity_ship::starts::HomeAnswer;
 use humanity_systems::persistence::live_save::active_home;
 use humanity_systems::persistence::SaveSlot;
 
 use crate::engine::home_plot::{aboard, move_home, off_neighbours_ground, plot_ground_of, put_player_at};
 use crate::engine::state::EngineState;
+use crate::gui::pages::home_map::{plan as map_plan, Ask};
+use crate::gui::{GuiPage, GuiState};
+
+/// The ring people live on, whose map the page shows.
+const RING: u64 = 0;
+/// An open map asks its server again this often, as often as a server tells anew which homes are lived in.
+const MAP_ASKED_EVERY: Duration = Duration::from_secs(60);
+/// A server that has not answered a move after this long is not going to.
+const ANSWER_WITHIN: Duration = Duration::from_secs(10);
 
 /// The home on another plot, and what its move does with the person.
 #[derive(Debug)]
@@ -50,22 +66,113 @@ fn plan(ship: &ShipStructure, to: &str, standing: Option<Vec3>) -> Result<Moving
 
 /// Do what a page or the map asked for, if it asked. Once a frame.
 pub(crate) fn poll(state: &mut EngineState) {
+    feed_map(&mut state.gui_state);
     let Some(to) = state.gui_state.homes.move_house.take() else { return };
     let said = match &state.gui_state.player.save_slot {
         SaveSlot::Offline => go(state, &to),
         _ => ask_server(state, &to),
     };
     if let Err(why) = said {
-        state.gui_state.shell.pending_notices.push(why);
+        tell(&mut state.gui_state, why, false);
     }
 }
 
-fn ask_server(state: &EngineState, to: &str) -> Result<(), String> {
-    let gui = &state.gui_state;
+/// Say what asking to move came to: beside the button on the map when it was asked there, else as a notice.
+fn tell(gui: &mut GuiState, words: String, yes: bool) {
+    gui.homes.move_house_asked = None;
+    if gui.homes.home_map.asking() {
+        gui.homes.home_map.answered(words, yes);
+    } else {
+        gui.shell.pending_notices.push(words);
+    }
+}
+
+/// The map of `ring` on the page Your home, with `mine` as the person's own plot and `wait_s` until they may move.
+fn show_map(gui: &mut GuiState, ring: &RingMap, mine: Option<&str>, wait_s: u32) {
+    let at = |n: u64| usize::try_from(n).unwrap_or(0);
+    let said = map_plan::Ring {
+        ring: u32::try_from(ring.ring).unwrap_or(0),
+        rows: at(ring.rows),
+        cols: at(ring.cols),
+        block: at(ring.block),
+        along_m: ring.along_m,
+        around_m: ring.around_m,
+        path_m: ring.path_m,
+        cross_m: ring.cross_m,
+        margin_m: ring.margin_m,
+        line_every: at(ring.line_every),
+        square: (at(ring.square.0), at(ring.square.1)),
+        kinds: ring.kinds.clone(),
+    };
+    let own = mine.and_then(PlotKey::of).filter(|k| k.ring == ring.ring).map(|k| (at(k.row), at(k.col)));
+    let Some(plan) = map_plan::Plan::new(said) else { return };
+    // No server has barracks or a transport list yet, so none is offered (`None`).
+    gui.homes.home_map.take(plan, own, None, u64::from(wait_s));
+    gui.homes.home_map_of = Some((gui.player.save_slot.clone(), mine.map(str::to_string)));
+}
+
+/// Keep the map on Your home true while the page is open, and pass on what was picked on it. Once a frame.
+fn feed_map(gui: &mut GuiState) {
+    match gui.homes.home_map.take_ask() {
+        Some(Ask::Home { row, col }) => gui.homes.move_house = Some(PlotKey { ring: RING, row: row as u64, col: col as u64 }.to_string()),
+        // Never offered (`show_map`); a yes would be a lie.
+        Some(Ask::Place(_)) => gui.homes.home_map.answered(t("where_you_live.refused_again").to_string(), false),
+        None => {}
+    }
+    if gui.homes.move_house_asked.is_some_and(|at| at.elapsed() > ANSWER_WITHIN) {
+        tell(gui, t("where_you_live.refused_again").to_string(), false);
+    }
+    let slot = gui.player.save_slot.clone();
+    if gui.homes.home_map_of.as_ref().is_some_and(|(of, _)| *of != slot) {
+        // Another world: those were not its homes.
+        gui.homes.home_map = Default::default();
+        (gui.homes.home_map_of, gui.homes.home_map_asked) = (None, None);
+    }
+    if gui.shell.active_page != GuiPage::YourHome {
+        return;
+    }
+    if slot == SaveSlot::Offline {
+        let Some(ship) = &gui.build.ship_structure else { return };
+        let mine = ship.home_plot().map(|p| p.id.clone());
+        if gui.homes.home_map_of.as_ref().is_some_and(|(_, of)| *of == mine) {
+            return;
+        }
+        let Some(ring) = ship.rings.iter().find(|r| r.ring == RING).cloned() else { return };
+        show_map(gui, &ring, mine.as_deref(), 0);
+    } else if gui.homes.home_map_asked.is_none_or(|at| at.elapsed() >= MAP_ASKED_EVERY) {
+        let Some(ws) = gui.chat.ws_client.as_ref().filter(|w| w.is_connected() && gui.chat.ws_identified) else { return };
+        ws.send(&serde_json::json!({ "type": humanity_ship::starts::HOME_REQUEST, "ring": RING }).to_string());
+        gui.homes.home_map_asked = Some(Instant::now());
+    }
+}
+
+/// A server's `game_home` answer, for the map and for whoever asked to move (engine/save_slot.rs
+/// `on_game_message`): the map it brings is shown, and a refusal or a first home is said. A home that moved says so
+/// when it has ([`go`]).
+pub(crate) fn hear(gui: &mut GuiState, answer: &HomeAnswer) {
+    // The server the game talks to may not be the one this world is on.
+    let here = crate::gui::pages::where_you_live::server_slot(gui).is_some_and(|s| s == gui.player.save_slot);
+    if let Some(map) = answer.map.as_ref().filter(|_| here) {
+        show_map(gui, map, answer.plot.as_ref().map(|p| p.id.as_str()), answer.wait_s.unwrap_or(0));
+    }
+    if gui.homes.move_house_asked.is_none() {
+        return;
+    }
+    if let Some(why) = answer.refused {
+        tell(gui, crate::gui::pages::where_you_live::refused_words(why, answer.wait_s), false);
+    } else if let Some(home) = answer.plot.as_ref().filter(|_| answer.chose) {
+        tell(gui, tf("home_map.you_live", &[("address", &address_words(&home.id))]), true);
+    }
+}
+
+fn ask_server(state: &mut EngineState, to: &str) -> Result<(), String> {
+    let gui = &mut state.gui_state;
     let Some(ws) = gui.chat.ws_client.as_ref().filter(|w| w.is_connected() && gui.chat.ws_identified) else {
         return Err(t("where_you_live.connect_first").to_string());
     };
-    ws.send(&serde_json::json!({ "type": humanity_ship::starts::MOVE_HOME, "plot": to }).to_string());
+    // With the ring, so the answer brings its map as it is now.
+    ws.send(&serde_json::json!({ "type": humanity_ship::starts::MOVE_HOME, "plot": to, "ring": RING }).to_string());
+    gui.homes.move_house_asked = Some(Instant::now());
     log::info!("Moving house: asked the server");
     Ok(())
 }
@@ -77,6 +184,7 @@ pub(crate) fn on_server(state: &mut EngineState, slot: &SaveSlot, to: &str) {
         if let Err(why) = go(state, to) {
             // The server's word stands: the next welcome builds the home there.
             log::warn!("Moving house: {why}");
+            tell(&mut state.gui_state, why, false);
         }
         return;
     }
@@ -101,7 +209,7 @@ fn go(state: &mut EngineState, to: &str) -> Result<(), String> {
     if let Some(at) = plan.stand_at {
         put_player_at(state, at);
     }
-    state.gui_state.shell.pending_notices.push(tf("move_home.done", &[("address", &address_words(to))]));
+    tell(&mut state.gui_state, tf("move_home.done", &[("address", &address_words(to))]), true);
     if let Some(line) = crate::engine::household::house_moved(&mut state.gui_state, to) {
         state.gui_state.shell.pending_notices.push(line);
     }
@@ -143,5 +251,49 @@ mod tests {
 
         assert!(plan(&ship, "park-r23", None).is_err() && plan(&ship, "p1", None).is_err());
         assert!(plan(&ship.put_home_away().unwrap(), "r0-18-251", None).is_err(), "a guest");
+    }
+
+    /// THE MAP ON YOUR HOME, IN YOUR OWN WORLD: nothing before the page is open; then the ship's homes with yours among
+    /// them; and a home picked on it is asked for the one way in. On a server it is that server's word alone: nothing of
+    /// your own world's map, and what it says of a move stands beside the button, not in a notice.
+    #[test]
+    fn the_map_is_the_worlds_own_and_a_home_picked_on_it_is_asked_for() {
+        let mut gui = GuiState::default();
+        gui.build.ship_structure = Some(at_home("r0-32-0"));
+        gui.shell.active_page = GuiPage::None;
+        feed_map(&mut gui);
+        assert!(!gui.homes.home_map.ready(), "nobody looks at it");
+        gui.shell.active_page = GuiPage::YourHome;
+        feed_map(&mut gui);
+        assert!(gui.homes.home_map.ready());
+        assert_eq!(gui.homes.home_map_of, Some((SaveSlot::Offline, Some("r0-32-0".into()))));
+        gui.homes.home_map.ask_for(Ask::Home { row: 18, col: 251 });
+        feed_map(&mut gui);
+        assert_eq!(gui.homes.move_house.take().as_deref(), Some("r0-18-251"));
+        tell(&mut gui, "done".into(), true);
+        assert!(!gui.homes.home_map.asking() && gui.shell.pending_notices.is_empty(), "said beside the button");
+
+        // The same person on a server: its homes are not these, and none show until it has said so.
+        gui.profile.profile_public_key = "ab".repeat(32);
+        gui.chat.connected_server_url = "https://a.example/".into();
+        gui.player.save_slot = crate::gui::pages::where_you_live::server_slot(&gui).expect("a server");
+        feed_map(&mut gui);
+        assert!(!gui.homes.home_map.ready() && gui.homes.home_map_asked.is_none(), "not connected, so not asked");
+        let ring = gui.build.ship_structure.as_ref().unwrap().rings[0].lived_in(["r0-30-0"]);
+        hear(&mut gui, &HomeAnswer { map: Some(ring), wait_s: Some(7), ..Default::default() });
+        assert!(gui.homes.home_map.ready() && gui.homes.home_map_of.as_ref().is_some_and(|(_, mine)| mine.is_none()), "a guest's");
+
+        let refused = HomeAnswer { refused: Some(humanity_ship::starts::HomeRefusal::Taken), ..Default::default() };
+        gui.homes.home_map.ask_for(Ask::Home { row: 30, col: 0 });
+        hear(&mut gui, &refused);
+        assert!(gui.homes.home_map.asking(), "not the answer to a move that was never sent");
+        gui.homes.move_house_asked = Some(Instant::now());
+        hear(&mut gui, &refused);
+        assert!(!gui.homes.home_map.asking() && gui.homes.move_house_asked.is_none() && gui.shell.pending_notices.is_empty());
+        // A server that never answers: the button comes back, and says so.
+        gui.homes.home_map.ask_for(Ask::Home { row: 30, col: 0 });
+        gui.homes.move_house_asked = Instant::now().checked_sub(ANSWER_WITHIN * 2);
+        feed_map(&mut gui);
+        assert!(!gui.homes.home_map.asking() && gui.homes.move_house_asked.is_none());
     }
 }
