@@ -108,7 +108,8 @@ What a person sees: when 200 people are in the shared world, whoever comes next 
 wait and "Go in" at their turn, while the chat stays open to them. The member list comes a hundred at a time as one scrolls, and
 its search looks through everybody. Many new accounts from one address in an hour each do a short calculation instead of being
 refused past five. When every home on the ship is taken, the home of whoever stayed away longest, more than 30 days, goes
-to the next person who asks; the things on it are kept and put up again on the next home of theirs. For whoever runs
+to the next person who asks; where the owner allows it, somebody in the shared world can bring a friend ahead of the
+line (a button on the friend's card). The things on such a home are kept and put up again on the next home of theirs. For whoever runs
 a server, three new parts of Server Settings in both apps and two new numbers: Line for the shared world, Traffic this month (the host's
 allowance has to be typed in), Homes of people who stay away, and the new accounts an hour under Flood defense. Data files:
 `data/server/world_line.ron`, `traffic.ron` and `homes.ron`. Updated in the commits: flood-defense.md,
