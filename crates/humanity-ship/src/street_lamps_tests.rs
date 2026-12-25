@@ -99,7 +99,7 @@ fn street_lamps_stand_in_nobodys_way() {
 /// it reaches over the street's: every post of every row keeps clear of both edges of its street by the thickest of
 /// them, its leaves and stones, and the post's own half.
 ///
-/// The fault (BUG-NEW-22, 2026-12-25): the row 12 cm from the plots' line stood in the grass's wall along the home street.
+/// The fault (BUG-789, 2026-12-25): the row 12 cm from the plots' line stood in the grass's wall along the home street.
 ///
 /// Seen red 2026-12-25 with that row put back: "Row { across_m: 0.12, first_m: 16.15, count: 8 } stands 0.12 m from a
 /// plot's edge, where a hedge or a wall may reach 0.41 m".

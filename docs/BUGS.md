@@ -11865,14 +11865,6 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   backpack holds some.
 - **Held by**: `gui::pages::workshop::tests::a_machines_materials_are_counted_in_home_storage_alone`.
 
-## BUG-NEW-17: walking along a street counted as visiting a place of the first quest (FIXED 2026-12-24, found 2026-12-24)
-
-- **Found**: while the town centres past Main Street's were kept out of "Find your bearings".
-- **What a person met**: the quest lists the ship's places and, since 2026-12-23, no street, but every stretch of street walked
-  along still counted toward its number, so it could finish with places never seen.
-- **Fix**: only a place the quest lists counts (`quest_step_at` in `src/relay/handlers/ship_world.rs`).
-- **Held by**: `the_explore_quest_lists_no_passage`, which steps into a street too.
-
 ## BUG-748: two people who followed each other were not friends until one pressed Accept (FIXED 2026-12-24, found 2026-12-24)
 
 - **Found**: by a check of the block list with a real server and real browsers, where a message between two people who followed each
@@ -12209,45 +12201,47 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   by its name's colour, and shared rooms by the row's sign.
 - **Held by**: `a_servers_name_comes_before_its_tag` (src/gui/pages/chat/server_row_tests.rs).
 
-## BUG-NEW-21: a neighbour's hedge stood in your living room and your warm glass (FIXED 2026-12-25, found 2026-12-25)
+## BUG-774: "Drop" on the backpack's page did nothing (FIXED 2026-12-23, found 2026-12-23)
 
-- **Found**: on the tour of the ship, along the plot's edge at x 34: seen from (31.5, 1.7, 34.8) and (33, 1.7, 54).
-- **What a person met**: a hedge, or a dry-stone wall, along the inside of their own back wall.
-- **Cause**: a house and its warm glass stand with their backs on the plot's edge, and the home behind has its garden's
-  fence along the whole of that line. Boards 6 cm thick are hidden in the wall. A hedge or a stone wall is half a metre
-  thick, so a quarter of a metre of it was in the room, with its leaves. Yours stood in theirs the same way.
-- **Fix**: a thick fence ends where a wall of the home on the other side stands on the line (`Lines`,
-  crates/humanity-ship/src/home_fence.rs), your own home's and its neighbours'. Between two gardens it still stands. The copies
-  far off keep theirs whole: nobody is inside those.
-- **Test**: `no_thick_fence_stands_in_a_house` (crates/humanity-ship/src/home_fence_tests.rs).
+- **Found**: by the alien invasions lane, reading what the button does before building the key that puts a thing down.
+- **What a person met**: they chose a stack, pressed Drop, and it stayed in the backpack.
+- **Cause**: the button emptied the page's own copy of the slot, which is filled again from the real backpack every frame
+  (`src/engine/frame_mirrors.rs`). There was no such thing as a dropped thing for it to make.
+- **Fix**: the stack is put down in the world in front of the person, where anybody can pick it up (`src/engine/giving.rs`).
+- **Held by**: `only_what_is_free_leaves_the_backpack` (`src/engine/giving_tests.rs`). The press on the page itself is not in a test.
 
-## BUG-NEW-22: a street lamp stood in a stone wall (FIXED 2026-12-25, found 2026-12-25)
+## BUG-775: a worn tool was new again once it had been in the hand (FIXED 2026-12-23, found 2026-12-23)
 
-- **Found**: on the tour of the ship, on the home street, seen from (-4.9, 1.4, 14).
-- **Cause**: one row of lamps stood 12 cm from the edge of the homes' plots, and one along Main Street 13 cm. A hedge or a
-  stone wall stands half over its plot's edge, 25 cm. The lamps were placed when every fence was boards.
-- **Fix**: both rows stand 50 cm off the edge, as the rows across from them do (data/ship/street_lamps.ron).
-- **Test**: `street_lamps_stand_in_no_thick_fence` (crates/humanity-ship/src/street_lamps_tests.rs).
+- **Found**: by the alien invasions lane, asking what a tool that is put down would be like for whoever picks it up.
+- **What a person met**: take a hammer with a few blows left into the hand and put it back: it was as good as new, and a well-made
+  one had lost its grade.
+- **Cause**: what is worn and held was kept by its name alone, so its wear and its grade were gone the moment it left the backpack.
+- **Fix**: `Outfit` keeps both for each slot (`crates/humanity-core/src/ecs/components.rs`), and they go back with it
+  (`put_away` in `crates/humanity-systems/src/giving.rs`).
+- **Held by**: `a_thing_is_as_it_was_when_it_is_picked_up` and `what_has_no_room_stays_where_it_is`
+  (`crates/humanity-systems/src/giving_tests.rs`).
+- **Not covered**: a tool that is in the hand does not wear by being used, as before; only the one in the backpack does.
 
-## BUG-NEW-23: the town hall's window and door frames sank into its wall on Main Street (FIXED 2026-12-25, found 2026-12-25)
+## BUG-776: what one held or wore at home was there on every server too (FIXED 2026-12-23, found 2026-12-23)
 
-- **Found**: in the game, on Main Street in front of the town hall, seen from 5 m.
-- **What a person met**: the white frames showed up to 95 cm above the ground, and above that the painted wall hid them.
-- **Cause**: the ring's floor is flat plates, each leaning a little to the next, and a mesh is shared out over them by each triangle's
-  middle (`by_plate`, src/engine/frame_floor.rs). The hall's wall stands on its plot's line and a frame 2 cm proud of it, so the
-  frame's front lay over the street's plate, was turned with it, and leaned into the wall.
-- **Fix**: a triangle goes by a place 5 cm behind its face, where the thing it belongs to is.
-- **Test**: `frame_floor_a_face_goes_with_what_is_behind_it`.
+- **Found**: by a review of putting things down, asking how a changed or an unchanged game could make one thing into two.
+- **What a person met**: a tool in the hand at home was also in the hand in a server's world, a copy of it, and whatever they had
+  held there was gone. Looking at a character on the Characters page while on a server did the same.
+- **Cause**: the look that crosses into every world (`Look`, `src/engine/save_slot.rs`) carried the whole outfit, and an outfit
+  holds looks from the Wardrobe and real things alike.
+- **Fix**: only looks cross, and every real thing stays in the world it is in (`change_looks`,
+  `crates/humanity-core/src/cosmetics.rs`). The Wardrobe says when a thing is worn where a look would go.
+- **Held by**: `a_look_goes_along_and_a_thing_stays`, `a_fresh_server_save_carries_only_the_look`, `the_look_crosses_at_every_entry`.
+- **Not covered**: that Enter on the Characters page keeps what is worn is not in a test.
 
-## BUG-NEW-25: the lamps in the gardens and the parks floated in the air (FIXED 2026-12-25, found 2026-12-25)
+## BUG-777: taking a fresh tool in the hand could give back the worn one (FIXED 2026-12-23, found 2026-12-23)
 
-- **Found**: by the Colony session on a visit in the game: round bulbs 2.4 m up over a home's garden, with nothing under them.
-- **Cause**: a lamp in a home's design is a light with a bulb drawn at it. The town squares' lamps have a post, which is a
-  wall 10 cm long; those of the homes' gardens, the parks and the commons hall's yard never got one, 27 lamps in seven
-  designs. The tower house's balcony lamp hung 65 cm in front of the wall.
-- **Fix**: a post under each of them, on every plot of that design, and the balcony's lamp is on its wall (data/homes/).
-- **Left**: a lamp that a player places outdoors still hangs in the air.
-- **Test**: `every_round_lamp_is_held_by_something` (crates/humanity-ship/src/lamps_tests.rs).
+- **Found**: by the same review.
+- **What a person met**: with a worn hammer in the hand and a fresh one in the backpack, Equip could put the worn one straight back.
+- **Cause**: the worn one went into the backpack first, and the one to hold was then looked for from the end of it.
+- **Fix**: the new one leaves the backpack before the old one goes in, and nothing moves unless all of it can (`put_on`,
+  `crates/humanity-systems/src/giving.rs`).
+- **Held by**: `one_tool_is_swapped_for_another` (`crates/humanity-systems/src/giving_tests.rs`).
 
 ## BUG-778: the name of whoever stands there was written across a card opened a second time (FIXED 2026-12-25, found 2026-12-25)
 
@@ -12383,47 +12377,53 @@ on red, green and blue (`renderer/eye_white.rs`), and what is far brighter than 
 `a_spot_on_a_street_has_the_light_of_the_lamps_beside_it`, `a_paint_is_its_own_colour_beside_the_page`,
 `a_painted_room_across_a_dark_street_keeps_its_paints`.
 
-## BUG-774: "Drop" on the backpack's page did nothing (FIXED 2026-12-23, found 2026-12-23)
+## BUG-788: a neighbour's hedge stood in your living room and your warm glass (FIXED 2026-12-25, found 2026-12-25)
 
-- **Found**: by the alien invasions lane, reading what the button does before building the key that puts a thing down.
-- **What a person met**: they chose a stack, pressed Drop, and it stayed in the backpack.
-- **Cause**: the button emptied the page's own copy of the slot, which is filled again from the real backpack every frame
-  (`src/engine/frame_mirrors.rs`). There was no such thing as a dropped thing for it to make.
-- **Fix**: the stack is put down in the world in front of the person, where anybody can pick it up (`src/engine/giving.rs`).
-- **Held by**: `only_what_is_free_leaves_the_backpack` (`src/engine/giving_tests.rs`). The press on the page itself is not in a test.
+- **Found**: on the tour of the ship, along the plot's edge at x 34: seen from (31.5, 1.7, 34.8) and (33, 1.7, 54).
+- **What a person met**: a hedge, or a dry-stone wall, along the inside of their own back wall.
+- **Cause**: a house and its warm glass stand with their backs on the plot's edge, and the home behind has its garden's
+  fence along the whole of that line. Boards 6 cm thick are hidden in the wall. A hedge or a stone wall is half a metre
+  thick, so a quarter of a metre of it was in the room, with its leaves. Yours stood in theirs the same way.
+- **Fix**: a thick fence ends where a wall of the home on the other side stands on the line (`Lines`,
+  crates/humanity-ship/src/home_fence.rs), your own home's and its neighbours'. Between two gardens it still stands. The copies
+  far off keep theirs whole: nobody is inside those.
+- **Test**: `no_thick_fence_stands_in_a_house` (crates/humanity-ship/src/home_fence_tests.rs).
 
-## BUG-775: a worn tool was new again once it had been in the hand (FIXED 2026-12-23, found 2026-12-23)
+## BUG-789: a street lamp stood in a stone wall (FIXED 2026-12-25, found 2026-12-25)
 
-- **Found**: by the alien invasions lane, asking what a tool that is put down would be like for whoever picks it up.
-- **What a person met**: take a hammer with a few blows left into the hand and put it back: it was as good as new, and a well-made
-  one had lost its grade.
-- **Cause**: what is worn and held was kept by its name alone, so its wear and its grade were gone the moment it left the backpack.
-- **Fix**: `Outfit` keeps both for each slot (`crates/humanity-core/src/ecs/components.rs`), and they go back with it
-  (`put_away` in `crates/humanity-systems/src/giving.rs`).
-- **Held by**: `a_thing_is_as_it_was_when_it_is_picked_up` and `what_has_no_room_stays_where_it_is`
-  (`crates/humanity-systems/src/giving_tests.rs`).
-- **Not covered**: a tool that is in the hand does not wear by being used, as before; only the one in the backpack does.
+- **Found**: on the tour of the ship, on the home street, seen from (-4.9, 1.4, 14).
+- **Cause**: one row of lamps stood 12 cm from the edge of the homes' plots, and one along Main Street 13 cm. A hedge or a
+  stone wall stands half over its plot's edge, 25 cm. The lamps were placed when every fence was boards.
+- **Fix**: both rows stand 50 cm off the edge, as the rows across from them do (data/ship/street_lamps.ron).
+- **Test**: `street_lamps_stand_in_no_thick_fence` (crates/humanity-ship/src/street_lamps_tests.rs).
 
-## BUG-776: what one held or wore at home was there on every server too (FIXED 2026-12-23, found 2026-12-23)
+## BUG-790: the town hall's window and door frames sank into its wall on Main Street (FIXED 2026-12-25, found 2026-12-25)
 
-- **Found**: by a review of putting things down, asking how a changed or an unchanged game could make one thing into two.
-- **What a person met**: a tool in the hand at home was also in the hand in a server's world, a copy of it, and whatever they had
-  held there was gone. Looking at a character on the Characters page while on a server did the same.
-- **Cause**: the look that crosses into every world (`Look`, `src/engine/save_slot.rs`) carried the whole outfit, and an outfit
-  holds looks from the Wardrobe and real things alike.
-- **Fix**: only looks cross, and every real thing stays in the world it is in (`change_looks`,
-  `crates/humanity-core/src/cosmetics.rs`). The Wardrobe says when a thing is worn where a look would go.
-- **Held by**: `a_look_goes_along_and_a_thing_stays`, `a_fresh_server_save_carries_only_the_look`, `the_look_crosses_at_every_entry`.
-- **Not covered**: that Enter on the Characters page keeps what is worn is not in a test.
+- **Found**: in the game, on Main Street in front of the town hall, seen from 5 m.
+- **What a person met**: the white frames showed up to 95 cm above the ground, and above that the painted wall hid them.
+- **Cause**: the ring's floor is flat plates, each leaning a little to the next, and a mesh is shared out over them by each triangle's
+  middle (`by_plate`, src/engine/frame_floor.rs). The hall's wall stands on its plot's line and a frame 2 cm proud of it, so the
+  frame's front lay over the street's plate, was turned with it, and leaned into the wall.
+- **Fix**: a triangle goes by a place 5 cm behind its face, where the thing it belongs to is.
+- **Test**: `frame_floor_a_face_goes_with_what_is_behind_it`.
 
-## BUG-777: taking a fresh tool in the hand could give back the worn one (FIXED 2026-12-23, found 2026-12-23)
+## BUG-791: the lamps in the gardens and the parks floated in the air (FIXED 2026-12-25, found 2026-12-25)
 
-- **Found**: by the same review.
-- **What a person met**: with a worn hammer in the hand and a fresh one in the backpack, Equip could put the worn one straight back.
-- **Cause**: the worn one went into the backpack first, and the one to hold was then looked for from the end of it.
-- **Fix**: the new one leaves the backpack before the old one goes in, and nothing moves unless all of it can (`put_on`,
-  `crates/humanity-systems/src/giving.rs`).
-- **Held by**: `one_tool_is_swapped_for_another` (`crates/humanity-systems/src/giving_tests.rs`).
+- **Found**: by the Colony session on a visit in the game: round bulbs 2.4 m up over a home's garden, with nothing under them.
+- **Cause**: a lamp in a home's design is a light with a bulb drawn at it. The town squares' lamps have a post, which is a
+  wall 10 cm long; those of the homes' gardens, the parks and the commons hall's yard never got one, 27 lamps in seven
+  designs. The tower house's balcony lamp hung 65 cm in front of the wall.
+- **Fix**: a post under each of them, on every plot of that design, and the balcony's lamp is on its wall (data/homes/).
+- **Left**: a lamp that a player places outdoors still hangs in the air.
+- **Test**: `every_round_lamp_is_held_by_something` (crates/humanity-ship/src/lamps_tests.rs).
+
+## BUG-NEW-17: walking along a street counted as visiting a place of the first quest (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: while the town centres past Main Street's were kept out of "Find your bearings".
+- **What a person met**: the quest lists the ship's places and, since 2026-12-23, no street, but every stretch of street walked
+  along still counted toward its number, so it could finish with places never seen.
+- **Fix**: only a place the quest lists counts (`quest_step_at` in `src/relay/handlers/ship_world.rs`).
+- **Held by**: `the_explore_quest_lists_no_passage`, which steps into a street too.
 
 ## BUG-NEW-10: past the last open home of a street there was no air (FIXED 2026-12-25, found 2026-12-25)
 
