@@ -1037,7 +1037,7 @@ impl Renderer {
         // offset by it before `set_point_lights` earlier this frame. Written
         // whether or not room GI is on: a floor is lighting, not bounce.
         let render_slabs: Vec<OccluderSlab> =
-            if gi.slabs_off { Vec::new() } else { gi.slabs.iter().map(|s| s.shifted(shift((s.min + s.max) * 0.5))).collect() };
+            if gi.slabs_off { Vec::new() } else { gi.slabs.iter().filter_map(|s| s.laid(shift)).collect() };
         // The sun's list (`room_probes::layered_rows`): the slabs grouped into
         // layers behind a layer row each, so a fragment crosses each layer's
         // plane once and skips a layer its path misses (a low sun's), and

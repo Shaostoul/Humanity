@@ -567,9 +567,11 @@ fn slab_blocks_light(p: vec3<f32>, q: vec3<f32>, run: vec4<f32>) -> bool {
         let n = room_gi.rooms[lr].counts.x;
         let lmin = room_gi.rooms[lr].bmin.xyz;
         let lmax = room_gi.rooms[lr].bmax.xyz;
-        let m = (lmin.y + lmax.y) * 0.5;
-        let dp = p.y - m;
-        let dq = q.y - m;
+        // The layer's plane: its height where z is 0, and how much it leans (on another plate of a ring than the eye's).
+        let lean = room_gi.rooms[lr].bmin.w;
+        let at_0 = room_gi.rooms[lr].bmax.w;
+        let dp = p.y - lean * p.z - at_0;
+        let dq = q.y - lean * q.z - at_0;
         if (dp * dq < 0.0) {
             // Opposite sides, so dp - dq is never 0.
             let c = p + (q - p) * (dp / (dp - dq));
@@ -592,7 +594,8 @@ fn slab_blocks_light(p: vec3<f32>, q: vec3<f32>, run: vec4<f32>) -> bool {
 // trees, seen from orbit, never walk the list.
 //
 // The sun's list is grouped into LAYERS (room_probes::layered_rows): a layer row
-// (bmin/bmax = the union box of its slabs, counts.x = how many slab rows
+// (bmin/bmax = the union box of its slabs, their w its plane: how much it leans
+// and its height where z is 0; counts.x = how many slab rows
 // follow), then its slabs. Every slab of a layer has the same mid-plane, so
 // the path crosses them all at one point c, computed once; a c outside the
 // layer's union box skips the whole layer, which is where a low sun's path
@@ -612,10 +615,12 @@ fn slab_sun_blocked(p: vec3<f32>, d: vec3<f32>) -> bool {
         let n = room_gi.rooms[lr].counts.x;
         let lmin = room_gi.rooms[lr].bmin.xyz;
         let lmax = room_gi.rooms[lr].bmax.xyz;
-        let dp = p.y - (lmin.y + lmax.y) * 0.5;
-        if (dp * d.y < 0.0) {
-            // Opposite sides of the layer's plane, so d.y is not 0.
-            let c = p + d * (-dp / d.y);
+        let lean = room_gi.rooms[lr].bmin.w;
+        let dp = p.y - lean * p.z - room_gi.rooms[lr].bmax.w;
+        let climb = d.y - lean * d.z;
+        if (dp * climb < 0.0) {
+            // Opposite sides of the layer's plane, so climb is not 0.
+            let c = p + d * (-dp / climb);
             if (c.x > lmin.x && c.x < lmax.x && c.z > lmin.z && c.z < lmax.z && slab_layer_may_hold(lr, c, lmin, lmax)) {
                 for (var j = 1u; j <= n; j = j + 1u) {
                     if (slab_rect_holds(lr + j, c)) {
