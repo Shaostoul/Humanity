@@ -92,7 +92,7 @@ impl Renderer {
     pub fn write_rows<T: bytemuck::Pod>(&self, buffer: &wgpu::Buffer, cuts: &[usize], work: &(impl Fn(usize, &mut Rows<'_, T>) + Sync)) {
         let bytes = cuts.last().map_or(0, |n| n * std::mem::size_of::<T>()) as u64;
         let Some(size) = wgpu::BufferSize::new(bytes) else { return };
-        if let Some(mut to) = self.queue.write_buffer_with(buffer, 0, size) {
+        if let Some(mut to) = self.queue.fill(buffer, size) {
             write_pieces(to.slice(..), cuts, cores::hands(), work);
         }
     }

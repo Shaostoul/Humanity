@@ -49,8 +49,9 @@ use crate::renderer::Renderer;
 pub(crate) struct RendererSlot {
     /// The device every page and every pass draws with (a clone of the one device).
     pub(crate) device: wgpu::Device,
-    /// Its queue (a clone of the one queue).
-    pub(crate) queue: wgpu::Queue,
+    /// Its queue, in the frame's own order: one order with the world renderer's, which is given a handle to this one when it is
+    /// put in place (renderer/hand_in.rs).
+    pub(crate) queue: crate::renderer::hand_in::FrameQueue,
     /// The pages' GPU until the world is built, which takes it over (surface and all).
     pages: RefCell<Option<PagesGpu>>,
     /// The world's renderer, once built.
@@ -82,7 +83,7 @@ impl RendererSlot {
         let pages_only = prep != Choice::AtStart || !core.world_drawable;
         let slot = Self {
             device: core.device.clone(),
-            queue: core.queue.clone(),
+            queue: crate::renderer::hand_in::FrameQueue::new(&core.device, core.queue.clone()),
             pages: RefCell::new(Some(core)),
             world: OnceCell::new(),
             pages_only,
@@ -150,6 +151,7 @@ impl RendererSlot {
         };
         r.adopt_surface(core);
         crate::engine::low_impact::hold_renderer(&mut r);
+        r.queue.join(&self.queue);
         log::info!("[PagesOnly] the world's renderer built for {reason}: {} ms (on a worker thread)", took.as_millis());
         let _ = self.world.set(r);
     }
@@ -208,6 +210,7 @@ impl RendererSlot {
         let t0 = std::time::Instant::now();
         let mut r = Renderer::build_world(core);
         crate::engine::low_impact::hold_renderer(&mut r);
+        r.queue.join(&self.queue);
         if self.pages_only {
             log::info!("[PagesOnly] the world's renderer built for {reason}: {} ms", t0.elapsed().as_millis());
         }

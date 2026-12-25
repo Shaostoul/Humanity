@@ -340,7 +340,7 @@ impl Renderer {
         let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("near_shade") });
         let timers = [self.pass_timer("gpu.near_shade"), self.pass_timer("gpu.near_shade_over")];
         passes.encode(&self.device, &mut encoder, &self.camera_bind_group, far, &self.beside.near_view, shade, view, timers);
-        self.queue.submit([encoder.finish()]);
+        self.queue.hand_in(encoder);
     }
 }
 

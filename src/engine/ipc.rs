@@ -3679,7 +3679,7 @@ pub(crate) fn render_view_onto_kept(
                 star_r.render_pass(&mut pass, daylight);
             }
         }
-        gpu!(state).renderer.queue.submit(std::iter::once(encoder.finish()));
+        gpu!(state).renderer.queue.hand_in(encoder);
     }
 
     if passes == ViewPasses::Everything {

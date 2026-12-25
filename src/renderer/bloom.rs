@@ -17,6 +17,7 @@
 //! NOTHING IS KEPT ACROSS FRAMES: every level is written afresh each frame it is used. The textures
 //! are resources of the window's size, made when the setting is on and dropped when it is off.
 
+use super::hand_in::TakesWork;
 use super::scene_target::SceneTarget;
 use super::Renderer;
 use serde::Deserialize;
@@ -186,7 +187,7 @@ impl BloomPass {
         }
     }
 
-    pub fn set_look(&self, queue: &wgpu::Queue, look: &BloomLook) {
+    pub fn set_look(&self, queue: &impl TakesWork, look: &BloomLook) {
         queue.write_buffer(&self.params, 0, bytemuck::cast_slice(&[look.ceiling, look.spread, 0.0, 0.0]));
     }
 

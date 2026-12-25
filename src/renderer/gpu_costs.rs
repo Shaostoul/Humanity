@@ -510,6 +510,7 @@ impl Renderer {
         } else {
             discard_frame();
         }
+        self.queue.count_frame();
         if let Some(t) = self.gpu_timers.as_ref() {
             t.begin_frame(&self.device, &self.queue, world);
         }
