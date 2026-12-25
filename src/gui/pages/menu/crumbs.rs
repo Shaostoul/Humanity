@@ -36,6 +36,8 @@ pub struct Crumb {
 /// The path to `page` (with the Dev page's open part `dev_section`), Home first. Empty only for a
 /// menu that could not be read at all (no categories).
 pub fn crumbs(menu: &Menu, page: GuiPage, dev_section: &str) -> Vec<Crumb> {
+    // A page the menus leave out (Developer mode off) has its path all the same.
+    let menu = menu.whole();
     let home_id = &menu.file.breadcrumb.home;
     let Some((hi, home)) = menu.desktop.iter().enumerate().find(|(_, c)| &c.id == home_id).or_else(|| menu.desktop.iter().enumerate().next()) else {
         return Vec::new();

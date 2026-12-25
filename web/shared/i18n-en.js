@@ -3650,8 +3650,8 @@ window.HOS_I18N_EN = {
     },
     "sections_title": "Settings",
     "show_dev": "Developer mode",
-    "show_dev_hint": "Shows or hides the Dev pages in the menu: testing, bugs and diagnostics.",
-    "show_dev_note": "Shows the Dev pages in the menu (testing, bugs, the journal, performance). On by default while the app is being built; turn it off for a shorter menu.",
+    "show_dev_hint": "Shows or hides the developer's pages in the menus: testing, performance and diagnostics. Bugs stays, so you can always report a problem.",
+    "show_dev_note": "Lists the developer's pages in the menus (testing, the journal, performance). On by default while the app is being built; turn it off for shorter menus. Bugs stays, so you can always report a problem.",
     "show_expert": "Show Expert Details",
     "show_expert_desc": "Technical info for developers and power users",
     "audio": {

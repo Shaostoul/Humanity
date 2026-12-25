@@ -1715,6 +1715,11 @@ title screen as the four realms' blocks"); the big screen's four cards (section 
    would stand the title where the old window size put it.
    Measured the same day: the first frame already had its full width and four columns. The jump was
    the centring alone, not the columns.
+7. **Where the four realms do not fit at their usual spacing they stand closer together** (2026-12-25,
+   BUG-759: with the text at 200% on the TV, Play and Society were off the bottom). `corners_height`
+   works out how tall the title is at the theme's spacing; when that is more than the window has, the
+   gaps between and inside the groups shrink and Quit goes beside Enter World. The words, the icons
+   and their size stay the same. Where even that is not enough the title scrolls, as before.
 
 Checked against the code 2026-12-19: `src/gui/pages/title.rs` (`draw_hub`, `realm_block`,
 `by_corner`, `corner_split`, `toc_row`, `CORNER_SIDES`, the hidden first pass in `draw_hub`), `src/gui/pages/menu/mod.rs` (`group_heading`),
@@ -2266,3 +2271,25 @@ Code: `src/gui/theme/realm_shades.rs` (`COLUMN`, `column`), `src/gui/pages/menu/
 Tests: `realm_shades_tests.rs` (`the_column_of_icons_stands_off_its_corners_word`), `corners_tests.rs`
 (`each_corner_is_painted_in_its_shades`), `scripts/tests/corner-shades-web.test.js`. Pictures: `corners`,
 `corners_tabs`, `corners_society`.
+
+### 13.31 Developer mode off shortens every menu (2026-12-25, BUG-764)
+
+Settings > Basics > Developer mode has said since the two rows that turning it off gives a shorter menu.
+Only the How-to page's list still asked it: the one row, the Menu page, the four corners and the title
+screen, each drawn since, listed the Dev pages whatever it said.
+
+1. **The file marks the developer's pages** (`developer` on a category or an item of
+   `data/gui/navigation.json`): Dev, Testing, Performance, Planet Tuner, Claude, Journal and AI. A page
+   added later gets the mark in the file, and no menu's code changes.
+2. **One place asks the switch**: `navigation::menu()`, where every menu takes its pages. With it off the
+   marked ones are left out, with no empty icon, group or category behind them.
+3. **Bugs stays**, because people report problems there. In the rows it stands in Dev's place. **Cheats
+   stays**: it has a switch of its own.
+4. **Nothing is taken away.** A developer's page opens by its address, by a link and as the page the app
+   starts on, and then has its corner, its tabs and its path (`Menu::whole`).
+5. **On unless a person turns it off**, as before.
+6. **The website** has no such switch and lists every page it has.
+
+Code: `src/gui/navigation/developer.rs` (`show_developer`, `without`, `check`, and the tests),
+`src/gui/navigation.rs` (`menu`, `Menu::whole`), `src/engine/frame_ui_run.rs` (told once a frame).
+Checked against the code 2026-12-25.
