@@ -50,7 +50,7 @@ pub fn entries<'a>(state: &GuiState, lib: &'a Library, dev: bool) -> Vec<Entry<'
             .planned
             .iter()
             .filter(|p| in_branch(&p.category) && shows(p.audience, &p.category))
-            .filter(|p| typed.is_empty() || humanity_core::plain_words::found(&format!("{} {}", p.title, p.summary).to_lowercase(), &typed))
+            .filter(|p| typed.is_empty() || humanity_core::plain_words::found(&humanity_core::plain_words::plain(&format!("{} {}", p.title, p.summary)), &typed))
             .collect();
         planned.sort_by(|a, b| order(&a.category).cmp(&order(&b.category)).then(a.title.cmp(&b.title)));
         out.extend(planned.into_iter().map(Entry::Planned));
