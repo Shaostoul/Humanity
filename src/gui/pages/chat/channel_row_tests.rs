@@ -208,7 +208,7 @@ fn the_open_room_can_be_read_in_every_theme() {
     assert!(made.iter().any(|m| m.worn.look.is_light()) && made.len() >= 6);
     for one in made.iter() {
         let look = &one.worn.look;
-        let (open, rest) = (open_fill(look), look.server_row_bg());
+        let (open, rest) = (channel_row::open_fill(look), look.server_row_bg());
         let read = Theme::contrast(look.text_primary(), open);
         assert!(read >= 4.5, "{}: the open room's name is {read:.2} to 1", one.id);
         let apart: u32 = open.to_array().iter().zip(rest.to_array()).map(|(a, b)| u32::from(a.abs_diff(b))).sum();
