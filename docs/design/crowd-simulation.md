@@ -855,7 +855,8 @@ How many are on the square at once, "as in life", by the hour aboard:
   (prioritized planning: Silver, "Cooperative Pathfinding", AIIDE 2005). They wait inside a door, step
   round whoever is in the way, or let them pass. Where somebody is at a moment is then only looked up. It
   is also why "nobody walks through anybody" is a test and not a hope. Somebody who finds no way or no
-  room stays at home: 113 of 2,479 round six in the evening on Busy, the fullest hour.
+  room stays at home: 134 of 2,475 round six in the evening on Busy, the fullest hour (2026-12-25, with the room
+  for shoulders below; 113 of 2,479 before it).
 - **Joining late costs nothing.** Time is cut into half hours. The even ones are planned without looking
   at each other, the odd ones round the two beside them, and no visit lasts longer than one. So any moment
   needs a handful of half hours, never the day before it.
