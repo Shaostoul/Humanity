@@ -317,6 +317,8 @@ fn touching_zones_open_over_the_same_stretch_are_joined_for_the_walk() {
 /// A STREET GOES ON PAST THE LAST OPEN HOMES (BUG-NEW-11): with eight columns open, and with the shipped file's, the last homes on
 /// each side end at a cross path. Down the middle of every street round the ring nothing stands across the way. (With two columns the
 /// squares' street ends at Main Street: past it nobody's door is on that street, only the stream and a park beside it.)
+///
+/// Seen red 2026-12-25 with only a way's two ends open: "507 plots: street-13 is shut at", the last cross path's far side.
 #[test]
 fn a_street_goes_on_past_the_last_cross_path() {
     let shipped = ShipStructure::load_ship_file(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).expect("the world ship");

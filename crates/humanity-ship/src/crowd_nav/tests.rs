@@ -139,17 +139,14 @@ fn next(seed: &mut u64) -> f32 {
     (*seed >> 40) as f32 / (1u64 << 24) as f32
 }
 
-/// How long the shortest walk from cell to cell is, straight and slantwise: no shortest walk is longer than this.
-fn cell_walk(nav: &NavMesh, from: Vec2, to: Vec2) -> f32 {
+/// How long the shortest walk from cell to cell is, straight and slantwise, from `from` to wherever is asked: no shortest walk is
+/// longer than this. The floor is gone over once for all the places asked about.
+fn cell_walks<'a>(nav: &'a NavMesh, from: Vec2) -> impl Fn(Vec2) -> f32 + 'a {
     let free = |i: i64, j: i64| i >= 0 && j >= 0 && nav.walkable(nav.cell_centre(i as u32, j as u32));
-    let (start, end) = (nav.cell_at(from).unwrap(), nav.cell_at(to).unwrap());
+    let start = nav.cell_at(from).unwrap();
     let mut best = std::collections::HashMap::from([(start, 0u32)]);
     let mut open = std::collections::BinaryHeap::from([(std::cmp::Reverse(0u32), start)]);
     while let Some((std::cmp::Reverse(gone), at)) = open.pop() {
-        if at == end {
-            // The two ends stand up to half a cell's diagonal off their cells' middles.
-            return gone as f32 / 1000.0 * nav.cell + 2.0 * nav.cell;
-        }
         if gone > best[&at] {
             continue;
         }
@@ -165,7 +162,8 @@ fn cell_walk(nav: &NavMesh, from: Vec2, to: Vec2) -> f32 {
             }
         }
     }
-    f32::INFINITY
+    // The two ends stand up to half a cell's diagonal off their cells' middles.
+    move |to| best.get(&nav.cell_at(to).unwrap()).map_or(f32::INFINITY, |gone| *gone as f32 / 1000.0 * nav.cell + 2.0 * nav.cell)
 }
 
 /// THE WAY IS THE SHORTEST THERE IS, AND ASKING FOR IT AGAIN ON THE WAY NEVER TURNS ANYBODY ROUND: over floors with boxes
@@ -192,7 +190,7 @@ fn the_way_asked_for_again_is_never_longer() {
             let Some(mut path) = find_path(&nav, from, to) else { continue };
             ways += 1;
             let long = |p: &[Vec2]| p.windows(2).map(|l| l[0].distance(l[1])).sum::<f32>();
-            let least = cell_walk(&nav, from, to);
+            let least = cell_walks(&nav, from)(to);
             assert!(long(&path) <= least, "from {from} to {to}: {:.2} m, and from cell to cell it is {least:.2}: {path:?}", long(&path));
             for l in path.windows(2) {
                 let steps = (l[0].distance(l[1]) / 0.02).ceil() as usize;
@@ -252,13 +250,14 @@ fn a_way_is_found_from_the_line_between_two_cells() {
             })
             .collect();
         for (i, a) in spots.iter().enumerate() {
+            let least_to = cell_walks(&nav, *a);
             for b in &spots[i + 1..] {
                 let of = |p: &Vec2| nav.component(nav.poly_at(*p).expect("on the floor"));
                 let way = find_path(&nav, *a, *b);
                 assert_eq!(way.is_some(), of(a) == of(b), "from {a} to {b}");
                 if let Some(way) = way {
                     let long: f32 = way.windows(2).map(|l| l[0].distance(l[1])).sum();
-                    let least = cell_walk(&nav, *a, *b);
+                    let least = least_to(*b);
                     assert!(long <= least + 0.01, "from {a} to {b}: {long:.2} m, and from cell to cell it is {least:.2}: {way:?}");
                     ways += 1;
                 }
