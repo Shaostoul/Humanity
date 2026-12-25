@@ -831,6 +831,59 @@ mod tests {
         }
     }
 
+    /// A ROOM ON ANOTHER PLATE OF THE RING KEEPS ITS LAMPS AND ITS CORNERS (BUG-NEW-10): the town centre's and the mall's rooms,
+    /// seen from their own plate and from up to the reach of the room light either way. Every lamp is still in the room it hangs
+    /// in, and the corners of each floor and ceiling are near enough to the box the pixels ask.
+    #[test]
+    fn a_room_on_another_plate_keeps_its_lamps_and_its_corners() {
+        use crate::renderer::light::RoomLight;
+        use crate::renderer::room_probes::{light_anchor, ROOM_PICK_MARGIN_M, ROOM_PICK_OFFSET_M};
+        use crate::renderer::room_turn::{lights_of_turned, RoomTurn};
+        use humanity_ship::home_frame::HomeFrame;
+        let ship = shipped_ship();
+        let floor = ship.floor.expect("the ring's floor");
+        let info = ship.generate_meshes().room_info;
+        let every = room_boxes(Some(&ship), &info);
+        let lamps = crate::engine::home_meshes::home_lights(Some(&ship), Vec::new, true);
+        for name in ["town-centre", "mall"] {
+            let zone_z = ship.zones.iter().find(|z| z.id == name).expect("it stands on the ship").origin_vec().z;
+            let of_it = format!("{name}:");
+            let rooms: Vec<RoomBox> = info.iter().zip(&every).filter(|(r, b)| r.id.starts_with(&of_it) && !b.open).map(|(_, b)| b.clone()).collect();
+            // Which lamps hang in which room, to a centimetre either side of the 5 a lamp may stand off.
+            let hung = |give: f32| -> Vec<Vec<usize>> {
+                rooms.iter().map(|b| (0..lamps.len()).filter(|&k| b.contains(light_anchor(&lamps[k]), give)).collect()).collect()
+            };
+            let (surely, at_most) = (hung(0.04), hung(0.06));
+            let held: usize = surely.iter().map(|o| o.len()).sum();
+            assert!(rooms.len() > 4 && held > 4, "{name}: {} rooms, {held} lamps in them", rooms.len());
+            for away in [20.0, 90.0, 150.0, 200.0, -80.0, -150.0] {
+                let home = HomeFrame { on: Some((floor, floor.plate_at(f64::from(zone_z + away)))), ..HomeFrame::at(Vec3::new(3.0, -2.0, 5.0)) };
+                let turns: Vec<RoomTurn> = rooms.iter().map(|b| RoomTurn::of(b, &|p| home.laid(p) - p + home.off)).collect();
+                // The lamps as the frame gives them to the renderer (frame_world_passes.rs).
+                let drawn: Vec<RoomLight> = lamps
+                    .iter()
+                    .map(|l| {
+                        let dir = if l.cos_outer <= -1.5 { home.to_render(l.dir) } else { home.turn_at(l.pos.z) * l.dir };
+                        RoomLight { pos: home.to_render(l.pos), dir, ..*l }
+                    })
+                    .collect();
+                let there = lights_of_turned(&rooms, &turns, &drawn);
+                let missing = |want: &[Vec<usize>], have: &[Vec<usize>]| -> usize { want.iter().zip(have).map(|(w, h)| w.iter().filter(|k| !h.contains(k)).count()).sum() };
+                assert_eq!(missing(&surely, &there), 0, "lamps out of their own rooms, of {held}, seen from {away} m off {name}");
+                assert_eq!(missing(&there, &at_most), 0, "lamps in rooms they do not hang in, seen from {away} m off {name}");
+                for (b, t) in rooms.iter().zip(&turns) {
+                    let laid = t.laid(b);
+                    for (y, n) in [(b.min.y, Vec3::Y), (b.max.y, Vec3::NEG_Y)] {
+                        for z in [b.min.z + 0.05, b.max.z - 0.05] {
+                            let out = laid.outside_distance(home.to_render(Vec3::new((b.min.x + b.max.x) * 0.5, y, z) + n * ROOM_PICK_OFFSET_M));
+                            assert!(out <= ROOM_PICK_MARGIN_M, "an end {out} m past its box, seen from {away} m off {name}: {b:?}");
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /// WHERE NO WALL STANDS NOTHING COMES BACK (2026-12-23): a yard open on two sides beside a hall. Its box
     /// was taken for four walls, so the windows of a house on an open verge lit the house's own front.
     #[test]

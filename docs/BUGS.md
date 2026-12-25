@@ -11952,3 +11952,14 @@ over islands it cannot resolve. With cells of 3 to 25 km that is 150 to 1,250 m 
 **Fix:** each point of such a patch carries how much of the cell round it is sea (`sea_share` in `crates/humanity-terrain/src/water_patches.rs`), and the
 paint goes by that: none where half of it is land, all from nine tenths on. Fine patches, at the beach, go by the depth as before.
 Test: `a_shallow_sea_is_painted_to_its_coast_from_afar`.
+
+## BUG-NEW-10: at night a room further round the ring lost the light of its far lamps (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** none reported; found by reading the code after BUG-NEW-6, not seen in the game. A lit room two or more plates of the ring's floor away
+is dimmer than when you stand beside it, and the ends of a deep hall's floor and ceiling take no light of the room from 66 m on.
+
+**Cause:** the ring's floor is flat plates, each turned a little to the next. What stands on another plate is drawn turned, but the room light only
+moved its boxes. A lamp under the ceiling at the far end was then outside its own room, and a lamp counts only for the room it hangs in.
+
+**Fix:** each room says how it is turned, its lamps are asked and sent as they hang in its own box, and a deep far room's box is taller by what its ends
+rise (`src/renderer/room_turn.rs`). Test: `a_room_on_another_plate_keeps_its_lamps_and_its_corners`.

@@ -149,6 +149,8 @@ pub mod sea_waves;
 pub mod view_distance;
 pub mod room_probes;
 pub mod room_probes_gpu;
+/// A room on another plate of a ring's floor than the eye's.
+pub mod room_turn;
 /// What stands in a room, for the probes' rays (rung 2, 2026-12-23).
 pub mod room_blocks;
 pub mod bounced_light_detail;
