@@ -125,3 +125,20 @@ test('distances and minutes read as the app reads them', () => {
   assert.strictEqual(F.kindWords(t, rack), 'Machine, ' + rack.place, 'a machine says where it stands');
   assert.strictEqual(F.kindWords(t, byId(sf.home)), 'Home', 'a home says only what it is');
 });
+
+// Grok, issue 116 (BUG-745): 22 names stood twice in the From list with nothing to tell them apart. Seen
+// red 2026-12-24 on the names alone: "Composter", "First-aid room", "Lift, The Fore Green" and 19 more.
+test('no two places to start from read the same', () => {
+  const list = F.startNames(t, sf);
+  const twice = list.map((f) => f.name).filter((n, i, all) => all.indexOf(n) !== i);
+  assert.deepStrictEqual(twice, []);
+  assert.strictEqual(list[0].id, sf.home, 'your home first');
+  const named = (n) => list.filter((f) => f.name.startsWith(n)).map((f) => f.name);
+  assert.deepStrictEqual(named('First-aid room'), ['First-aid room, The Commons', 'First-aid room, The South Commons']);
+  // Only a pair of lifts side by side is left out, never a place that stands somewhere else.
+  const kept = new Set(list.map((f) => f.id));
+  for (const f of F.starts(sf).filter((x) => !kept.has(x.id))) {
+    const twin = F.starts(sf).find((x) => x.name === f.name && kept.has(x.id));
+    assert.ok(twin && Math.hypot(...f.at.map((v, i) => v - twin.at[i])) < 5, f.id + ' stands beside the one listed');
+  }
+});
