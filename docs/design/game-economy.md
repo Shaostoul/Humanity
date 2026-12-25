@@ -232,7 +232,7 @@ which exists; the component is `Wallet` and no transaction history is kept.
   top of the parts cap later (`parts.rs:40-56`).
 - **Trades between players move items, never credits.** A Market trade is guarded by both people
   confirming, not held in escrow: the relay keeps no inventories (`src/relay/storage/trading.rs`,
-  `src/gui/pages/market_trades.rs`). An order-book "fill" only records the sale; no items and no
+  `src/gui/pages/trading.rs`). An order-book "fill" only records the sale; no items and no
   money move. The fleet ledger values what a player used from the ship and gave it in CR
   (`data/ship/fleet_ledger.ron`), as a balance shown to them, never taken from their wallet.
 - **A graded item loses its grade when equipped** and taken off again (BUG-475, open), which also

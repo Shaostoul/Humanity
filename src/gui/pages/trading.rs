@@ -1,12 +1,12 @@
-//! Play's Market's trades: live trades against the connected relay, both people confirming (not escrow:
+//! TRADING BETWEEN PLAYERS (Colony's `trading` card, `trading/card.rs`): live trades against the connected relay, both people confirming (not escrow:
 //! the relay holds nobody's items, TRADES MOVE ITEMS below says what guards them) (v0.756, closure ladder
 //! rung 5; the Trade page, `pages/trade.rs`, until 2026-11-27, when it joined the Market page,
-//! docs/design/page-audit-2026-11-24.md section 5 item 1; on Play's Market since 2026-12-20,
-//! `game_market.rs`, when the game's trading left Life's Market). The relay stores the whole flow
+//! docs/design/page-audit-2026-11-24.md section 5 item 1; on a Market page of Play's from 2026-12-20, when the
+//! game's trading left Life's Market; on Colony since 2026-12-24). The relay stores the whole flow
 //! (request, accept/reject, per-side item offers, dual confirm, cancel) and delivers state through
 //! targeted `__trade_data__:` / `__trade_list__:` private wrappers that the relay pump routes into
-//! GuiState.trades. Play's Market renders that live state ([`draw_band`] at its top, [`draw_open_trade`]
-//! in place of its sell orders) and sends the typed WS
+//! GuiState.trades. The card renders that live state ([`draw_band`], and [`draw_open_trade`]
+//! in place of the sell orders, `trading/orders.rs`) and sends the typed WS
 //! requests back - the round-trip is the truth, no local echo.
 //!
 //! TRADES MOVE ITEMS (2026-09-29). An offer line names an item you carry (typed
@@ -50,6 +50,12 @@ use crate::gui::{GuiItemSlot, GuiState, GuiTrade, GuiTradeItem};
 use humanity_core::i18n::{t, t_marked, tf, tn};
 use humanity_systems::inventory::{Inventory, ItemRegistry, TradeSettlements, TransferOp};
 use egui::{Color32, RichText, ScrollArea, Vec2};
+
+pub mod card;
+pub mod orders;
+#[cfg(test)]
+#[path = "trading/page_tests.rs"]
+mod page_tests;
 
 /// Colour for a relay trade status string.
 fn status_color(theme: &Theme, status: &str) -> Color32 {
@@ -643,7 +649,7 @@ pub(crate) fn route_trade_frame(
 /// the Market): which trade is open, who a request just went to, and the form drafts. The live
 /// trade data itself lives in GuiState (bridged from the relay), never here.
 struct TradesState {
-    /// The open trade by ID (broadcasts reorder the vector). While one is open Play's Market draws
+    /// The open trade by ID (broadcasts reorder the vector). While one is open Colony's card draws
     /// it in place of the sell orders ([`draw_open_trade`]).
     selected: Option<String>,
     /// The person a request just went to (their key): the trade the relay sends back
@@ -699,13 +705,13 @@ fn with_state<R>(f: impl FnOnce(&mut TradesState) -> R) -> R {
     STATE.with(|s| f(&mut s.borrow_mut()))
 }
 
-// ── Play's Market's trades (2026-11-27; Play's since 2026-12-20) ──────────────────────────────
+// ── The trades (2026-11-27) ──────────────────────────────
 //
 // The Trade page joined the Market by the flow a person follows (operator, 2026-11-24: "Let's go
 // with Market."; and, about another merge, 2026-11-27: "How do you propose combining it without
-// just adding 3 tabs?"), and on 2026-12-20 the game's trading became Play's Market (the operator:
+// just adding 3 tabs?"), and on 2026-12-20 the game's trading left it for Play (the operator:
 // "I feel like we should incorporate the market already. That way we can start testing trading
-// between players."). Your trades in progress sit at its top, where you see them first
+// between players."), on Colony since 2026-12-24. Your trades in progress sit at its top, where you see them first
 // ([`draw_band`]); a trade starts with a person from the one Trade with someone button; a finished
 // trade drops into your trade history under the band; an open trade takes the place of the sell
 // orders until Back ([`draw_open_trade`]). The offer on a listing went with the listings: a trade
@@ -747,7 +753,7 @@ fn counts(tr: &GuiTrade, me: &str) -> (usize, usize) {
     }
 }
 
-/// Open a trade: Play's Market draws it in place of the sell orders until Back.
+/// Open a trade: Colony's card draws it in place of the sell orders until Back.
 pub(crate) fn open(id: &str) {
     with_state(|ts| ts.selected = Some(id.to_string()));
 }
@@ -803,7 +809,7 @@ fn send_frame(gs: &GuiState, frame: serde_json::Value) {
     }
 }
 
-/// THE TOP OF THE MARKET: your trades in progress, where you see them first; the one clear button
+/// THE TRADES: your trades in progress, where you see them first; the one clear button
 /// that starts a trade with a person; and your finished trades folded into a history beneath.
 /// The trade list itself is fetched on every connect by `tick`, page open or not.
 pub(crate) fn draw_band(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
@@ -840,7 +846,7 @@ pub(crate) fn draw_band(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
             ui.label(RichText::new(t("market.trades.none")).color(theme.text_muted()).size(theme.font_size_small));
         }
     } else {
-        ScrollArea::vertical().id_salt("market_trades_live").max_height(230.0).show(ui, |ui| {
+        ScrollArea::vertical().id_salt("trades_live").max_height(230.0).show(ui, |ui| {
             // A wrapping row with the cards' tops in line (horizontal_wrapped centres them).
             ui.with_layout(egui::Layout::left_to_right(egui::Align::TOP).with_main_wrap(true), |ui| {
                 for tr in &live {
@@ -852,7 +858,7 @@ pub(crate) fn draw_band(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
 
     let header = tf("market.trades.history", &[("n", &done.len())]);
     egui::CollapsingHeader::new(RichText::new(header).color(theme.text_secondary()).size(theme.font_size_small))
-        .id_salt("market_trade_history")
+        .id_salt("trade_history")
         .default_open(false)
         .show(ui, |ui| {
             if done.is_empty() {
@@ -950,9 +956,12 @@ fn draw_start_form(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     }
 }
 
-/// THE OPEN TRADE, in place of the listings: what they offer, your offer (editable while the trade
+/// The least width one side's offer reads in, points: an item's name, how many, and Remove.
+const OFFER_W: f32 = 340.0;
+
+/// THE OPEN TRADE, in place of the sell orders: what they offer, your offer (editable while the trade
 /// is active), and what is left to do. True when a trade is open and was drawn; false when none is
-/// (the Market then draws its listings).
+/// (the card then draws the sell orders).
 pub(crate) fn draw_open_trade(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
     let Some(sel_id) = with_state(|ts| ts.selected.clone()) else { return false };
     let Some(tr) = state.market.trades.iter().find(|x| x.id == sel_id).cloned() else {
@@ -988,7 +997,7 @@ pub(crate) fn draw_open_trade(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
         now - ts.theirs.1
     });
 
-    ScrollArea::vertical().id_salt("market_open_trade").show(ui, |ui| {
+    ScrollArea::vertical().id_salt("open_trade").show(ui, |ui| {
         if widgets::Button::secondary(t("market.trades.back")).hint("market.trades.back_hint").show(ui, theme) {
             with_state(|ts| ts.selected = None);
         }
@@ -1006,7 +1015,9 @@ pub(crate) fn draw_open_trade(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
         }
         ui.add_space(theme.spacing_sm);
 
-        ui.columns(2, |cols| {
+        // The two offers side by side where both fit, else one above the other.
+        let across = if ui.available_width() >= 2.0 * OFFER_W { 2 } else { 1 };
+        ui.columns(across, |cols| {
             // Their offer (read-only).
             widgets::card_with_header(&mut cols[0], theme, t("market.trades.their_offer"), |ui| {
                 if their_items.is_empty() {
@@ -1020,7 +1031,7 @@ pub(crate) fn draw_open_trade(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                 }
             });
             // My offer: editable while the trade is active.
-            widgets::card_with_header(&mut cols[1], theme, t("market.trades.your_offer"), |ui| {
+            widgets::card_with_header(&mut cols[1 % across], theme, t("market.trades.your_offer"), |ui| {
                 if tr.status == "active" {
                     draw_offer_editor(ui, theme, state, &tr.id);
                 } else {

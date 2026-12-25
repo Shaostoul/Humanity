@@ -17,8 +17,8 @@
 //                                 2026-12-20);
 //                    "quests"     the quests you are on, their steps, and the ones waiting;
 //                    "fleet"      what the fleet holds, and what you used from it and gave it;
-//                    "crafting"   the recipe book: what you can make, and the queue.
 //                  A section in no column is not shown. A column with no sections is left out.
+//                  Making things is on the Workshop page since 2026-12-24 (data/gui/workshop.json).
 //                  Your home's things (its storage, garden, mining and vehicles) are on the Your
 //                  home page since 2026-12-20, under Your things (data/gui/your_home.ron).
 //   column_width   the least width of a column, points. As many columns stand side by side as
@@ -29,9 +29,9 @@
 //                  they ran past their column into the next.
 (
     columns: [
-        (title: "avatar.col_you", hint: "avatar.col_you_hint", sections: ["status", "equipment", "pack", "skills"]),
+        (title: "avatar.col_you", hint: "avatar.col_you_hint", sections: ["status", "equipment", "pack"]),
         (title: "avatar.col_quests", hint: "avatar.col_quests_hint", sections: ["quests", "fleet"]),
-        (title: "avatar.col_crafting", hint: "avatar.col_crafting_hint", sections: ["crafting"]),
+        (title: "avatar.col_skills", hint: "avatar.col_skills_hint", sections: ["skills"]),
     ],
     column_width: 420.0,
 )

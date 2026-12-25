@@ -1,10 +1,9 @@
-// The two Markets (2026-12-20, docs/design/top-menu-and-game-pages.md section 10): headless frames
-// of Play's Market and Life's Market, read from the shapes they draw. Until that day one Market held
-// both (the Trade page joined it on 2026-11-27, docs/design/page-audit-2026-11-24.md section 5 item
-// 1); under the two-realities rule the game's trading went to Play's Market and the real listings
-// stayed on Life's.
+// Trading on Colony, and Life's Market without it (docs/design/top-menu-and-game-pages.md section 11):
+// headless frames of both pages, read from the shapes they draw. One Market held both until 2026-12-20;
+// under the two-realities rule the real listings stayed on Life's, and the game's trading went to a page of
+// Play's, then to Colony on 2026-12-24.
 //
-// - Play's Market draws how a trade works, your trades in progress (each in words from your side),
+// - Colony's card draws how a trade works, your trades in progress (each in words from your side),
 //   counts the finished ones in a folded history, and the sell orders below.
 // - A trade starts with Trade with someone: the request goes to the key typed, and the trade opens
 //   in place of the sell orders when the relay sends it back, until Back.
@@ -18,7 +17,7 @@
 // - (skills_mirror_tests, the same build) `sheet_drawn` reading only the main screen: "a wall
 //   screen's Profile page on the Skills part".
 
-use crate::gui::pages::{game_market, market};
+use crate::gui::pages::{colony, market};
 use crate::gui::screen_surface::find_text_in_shapes;
 use crate::gui::theme::Theme;
 use crate::gui::{GuiListing, GuiState, GuiTrade, GuiTradeItem};
@@ -27,10 +26,13 @@ const ME: &str = "me-key-0000000000000000";
 const ANN: &str = "ann-key-1111111111111111";
 const CY: &str = "cy-key-2222222222222222";
 
-/// Which Market a frame draws.
+/// Tall enough for the whole of Colony at once.
+const SCREEN: egui::Vec2 = egui::vec2(1400.0, 3600.0);
+
+/// Which page a frame draws.
 #[derive(Clone, Copy)]
 enum Page {
-    Play,
+    Colony,
     Life,
 }
 
@@ -43,18 +45,18 @@ fn ctx_and_theme() -> (egui::Context, Theme) {
     (ctx, theme)
 }
 
-/// One frame of a Market, `later` seconds after the last. A click's press and release go out in
+/// One frame of a page, `later` seconds after the last. A click's press and release go out in
 /// frames with no time between them: egui takes a press held longer than its click time as a drag.
 fn frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, page: Page, later: f64, events: Vec<egui::Event>) -> egui::FullOutput {
     let time = Some(ctx.input(|i| i.time) + later);
     let input = egui::RawInput {
-        screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400.0, 1400.0))),
+        screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, SCREEN)),
         time,
         events,
         ..Default::default()
     };
     ctx.run_pass(input, |ctx| match page {
-        Page::Play => game_market::draw(ctx, theme, state),
+        Page::Colony => colony::draw(ctx, theme, state),
         Page::Life => market::draw(ctx, theme, state),
     })
 }
@@ -100,7 +102,7 @@ fn market_state() -> GuiState {
 }
 
 #[test]
-fn plays_market_draws_how_to_your_trades_and_the_sell_orders() {
+fn colony_draws_how_to_trade_your_trades_and_the_sell_orders() {
     let (ctx, theme) = ctx_and_theme();
     let mut gs = market_state();
     let mut asked = trade("t-asked", ANN, ME, "pending");
@@ -110,7 +112,8 @@ fn plays_market_draws_how_to_your_trades_and_the_sell_orders() {
     let done = trade("t-done", ME, CY, "completed");
     gs.market.trades = vec![asked, making, done];
 
-    let out = settled(&ctx, &theme, &mut gs, Page::Play);
+    let out = settled(&ctx, &theme, &mut gs, Page::Colony);
+    assert!(drawn(&out, "Trading between players"), "the card's heading");
     assert!(drawn(&out, "How a trade works"), "how two players trade, first");
     assert!(drawn(&out, "Your trades"), "the band's heading is drawn");
     assert!(drawn(&out, "Asks to trade with you"), "a request to me, in words from my side");
@@ -133,11 +136,11 @@ fn a_trade_with_someone_opens_when_it_arrives() {
     gs.chat.ws_client = Some(client);
     gs.market.trades_synced = true;
 
-    click(&ctx, &theme, &mut gs, Page::Play, "Trade with someone");
-    click(&ctx, &theme, &mut gs, Page::Play, "Paste the other person's public key");
-    type_text(&ctx, &theme, &mut gs, Page::Play, ANN);
+    click(&ctx, &theme, &mut gs, Page::Colony, "Trade with someone");
+    click(&ctx, &theme, &mut gs, Page::Colony, "Paste the other person's public key");
+    type_text(&ctx, &theme, &mut gs, Page::Colony, ANN);
     while sent.try_recv().is_ok() {}
-    click(&ctx, &theme, &mut gs, Page::Play, "Send request");
+    click(&ctx, &theme, &mut gs, Page::Colony, "Send request");
     let frames: Vec<serde_json::Value> = sent.try_iter().filter_map(|s| serde_json::from_str(&s).ok()).collect();
     let req = frames.iter().find(|f| f["type"] == "trade_request").expect("Send request sends a trade request");
     assert_eq!(req["target_key"], ANN, "to the key typed");
@@ -145,12 +148,12 @@ fn a_trade_with_someone_opens_when_it_arrives() {
 
     // The relay sends the trade back: it opens in place of the sell orders.
     gs.market.trades.insert(0, trade("t-ask", ME, ANN, "pending"));
-    let out = settled(&ctx, &theme, &mut gs, Page::Play);
+    let out = settled(&ctx, &theme, &mut gs, Page::Colony);
     assert!(drawn(&out, "Waiting for them to accept."), "the new trade opens by itself");
     assert!(!drawn(&out, "Sell orders"), "in place of the sell orders");
-    assert!(drawn(&out, "Back to the market"), "with the way back");
-    click(&ctx, &theme, &mut gs, Page::Play, "Back to the market");
-    let out = settled(&ctx, &theme, &mut gs, Page::Play);
+    assert!(drawn(&out, "Back to the sell orders"), "with the way back");
+    click(&ctx, &theme, &mut gs, Page::Colony, "Back to the sell orders");
+    let out = settled(&ctx, &theme, &mut gs, Page::Colony);
     assert!(!drawn(&out, "Waiting for them to accept.") && drawn(&out, "Sell orders"), "Back closes it");
 }
 
@@ -166,7 +169,7 @@ fn lifes_market_draws_its_listings_and_none_of_the_games_trading() {
 
     let out = settled(&ctx, &theme, &mut gs, Page::Life);
     assert!(!drawn(&out, "Your trades") && !drawn(&out, "Trade with someone"), "no trades on Life's Market");
-    assert!(drawn(&out, "Trading game items with other players is on Play's Market."), "it says where they are");
+    assert!(drawn(&out, "Trading game items with other players is on Colony, under Play."), "it says where they are");
     click(&ctx, &theme, &mut gs, Page::Life, "Classifieds");
     let out = settled(&ctx, &theme, &mut gs, Page::Life);
     assert!(drawn(&out, "Felling axe"), "the listings draw");

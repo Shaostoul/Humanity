@@ -901,8 +901,8 @@ who is hurt and needs you.
   `crates/humanity-systems/src/attack_jobs.rs`).
 - **Medical items put health back, treat wounds, or say why not.** The
   item list includes a Bandage, a Medkit, a Splint, Antiseptic,
-  Painkillers and a Defibrillator (`data/items.csv`), and the Avatar
-  page's Crafting section has recipes that make some of them (`data/recipes.csv`). In your
+  Painkillers and a Defibrillator (`data/items.csv`), and the Workshop
+  page has recipes that make some of them (`data/recipes.csv`). In your
   pack, on the same page, each one has a Use button. A Bandage puts back 5 health, a
   Medkit 30 and an Advanced Medkit 50, up to full; each stops Bleeding and
   cleans and covers your wounds, and so does Antiseptic. Antibiotics end

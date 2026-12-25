@@ -42,7 +42,7 @@ pub(crate) fn frame(state: &mut EngineState) {
 
 /// Once per frame: the crafting stations WHERE THE PLAYER IS, for
 /// CraftingSystem's station gate (`placed_machine_types`, `stations_where`)
-/// and the Crafting page's mirror of it (v0.749 station gate; built
+/// and the Workshop page's mirror of it (v0.749 station gate; built
 /// structures since 2026-09-25; by place since 2026-09-27, the planet-build
 /// review). Aboard: the home's placed machines and the stations built in
 /// the home, none of which count for a guest whose home is put away
@@ -55,9 +55,18 @@ pub(crate) fn publish_stations(state: &mut EngineState) {
         Some(f) => f.site.map_or(StationsWhere::Home, StationsWhere::Site),
         None => StationsWhere::Nowhere,
     };
-    let world = &state.game_world.world;
-    let machines: Vec<(&str, &str)> = state
-        .gui_state
+    publish_stations_at(&state.game_world.world, &mut state.data_store, &mut state.gui_state, here);
+}
+
+/// [`publish_stations`] with the player `here`: what a home entered with no window calls (crossing_tests/workshop.rs).
+pub(crate) fn publish_stations_at(
+    world: &hecs::World,
+    data: &mut humanity_core::hot_reload::data_store::DataStore,
+    gui: &mut crate::gui::GuiState,
+    here: humanity_systems::construction::StationsWhere,
+) {
+    use humanity_systems::construction::StationsWhere;
+    let machines: Vec<(&str, &str)> = gui
         .homes.home_machines
         .iter()
         .flat_map(|hm| {
@@ -72,12 +81,12 @@ pub(crate) fn publish_stations(state: &mut EngineState) {
         .collect();
     let types = station_types_here(
         world,
-        state.data_store.get::<BlueprintRegistry>("blueprint_registry"),
+        data.get::<BlueprintRegistry>("blueprint_registry"),
         &here,
         &machines,
-        state.gui_state.build.ship_structure.as_ref(),
+        gui.build.ship_structure.as_ref(),
     );
-    // Electric stations here with no power, for the Crafting page.
+    // Electric stations here with no power, for the Workshop page.
     let mut unpowered = std::collections::HashSet::new();
     if let Some(frame) = here.frame() {
         use humanity_core::ecs::components::{MachineType, WorksAs};
@@ -90,22 +99,22 @@ pub(crate) fn publish_stations(state: &mut EngineState) {
         }
     }
     // Fail-open without a home layout (headless worlds), as before.
-    if state.gui_state.homes.home_machines.is_some() {
-        state.data_store.insert("placed_machine_types", std::sync::Mutex::new(types.clone()));
+    if gui.homes.home_machines.is_some() {
+        data.insert("placed_machine_types", std::sync::Mutex::new(types.clone()));
     }
-    state.data_store.insert("stations_where", std::sync::Mutex::new(here.clone()));
+    data.insert("stations_where", std::sync::Mutex::new(here.clone()));
     // A hand craft also draws on the home's storage (BUG-147), aboard with
     // the home on this ship: a guest's home is put away, not here.
-    let home_away = state.gui_state.build.ship_structure.as_ref().is_some_and(|s| s.home_is_away());
+    let home_away = gui.build.ship_structure.as_ref().is_some_and(|s| s.home_is_away());
     let storage_here = here == StationsWhere::Home && !home_away;
-    state.data_store.insert(
+    data.insert(
         humanity_systems::crafting::home_store::HOME_STORAGE_HERE,
         std::sync::Mutex::new(storage_here),
     );
-    state.gui_state.homes.home_storage_here = storage_here;
-    state.gui_state.world.stations_here = types;
-    state.gui_state.world.stations_where = here;
-    state.gui_state.world.unpowered_station_types = unpowered;
+    gui.homes.home_storage_here = storage_here;
+    gui.world.stations_here = types;
+    gui.world.stations_where = here;
+    gui.world.unpowered_station_types = unpowered;
 }
 
 /// The crafting station types where the player is (`publish_stations`):

@@ -514,7 +514,7 @@ pub(crate) fn on_frame(
                 // wrappers arrive HERE; they only ever reached the
                 // private arm below, which never runs, and so were
                 // printed into chat. The Trade page takes them.
-                if crate::gui::pages::market_trades::route_trade_frame(gs, world, known, val) {
+                if crate::gui::pages::trading::route_trade_frame(gs, world, known, val) {
                     return;
                 }
                 if msg.starts_with("__sync_data__")
@@ -1354,7 +1354,7 @@ pub(crate) fn on_frame(
                     return;
                 }
                 // P2P trades: same bridge as the system arm.
-                if crate::gui::pages::market_trades::route_trade_frame(gs, world, known, val) {
+                if crate::gui::pages::trading::route_trade_frame(gs, world, known, val) {
                     return;
                 }
                 // Filter out profile validation noise (not relevant to chat)

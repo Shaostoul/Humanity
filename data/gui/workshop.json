@@ -1,0 +1,15 @@
+{
+  "_doc": [
+    "The Workshop page's columns, left to right (src/gui/pages/workshop.rs; docs/design/top-menu-and-game-pages.md section 11).",
+    "Edit this file in Notepad and save: the page reads it again at once.",
+    "id: benches (where things are made), recipes (what each makes) or making (the recipe chosen, and what is under way). Each once.",
+    "title, hint: the column's heading and what it holds, both keys of data/i18n/en.json.",
+    "least: the least width the column can be read at, in points. The columns share a wider window in these proportions.",
+    "In a window too narrow for all three, benches becomes a list to pick from over the recipes; in one too narrow for two, the page shows one column at a time with a button for each."
+  ],
+  "columns": [
+    { "id": "benches", "title": "workshop.col_benches", "hint": "workshop.col_benches_hint", "least": 260 },
+    { "id": "recipes", "title": "workshop.col_recipes", "hint": "workshop.col_recipes_hint", "least": 420 },
+    { "id": "making", "title": "workshop.col_making", "hint": "workshop.col_making_hint", "least": 400 }
+  ]
+}

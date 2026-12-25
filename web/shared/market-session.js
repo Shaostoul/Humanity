@@ -1,15 +1,15 @@
 // THE MARKETS' ONE SIGNED-IN SOCKET (2026-12-20): Life's Market (pages/market.html, market-app.js: the
-// listings, their reviews) and Play's Market (pages/game-market.html, market-trades.js: the trades and
+// listings, their reviews) and Colony (pages/colony.html, trading.js: the trades and
 // sell orders) each open one socket to the server, signed in as the person Chat keeps in this browser,
 // through /shared/relay-session.js (BUG-411: the Market's socket used to send `identify` with an old
-// key and was never signed in). Both pages were one page until Play's Market was split off under the
+// key and was never signed in). Both were one page until the game's trading was split off under the
 // two-realities rule (docs/design/top-menu-and-game-pages.md section 10), so the socket's code is
 // here, once, and each page adds what it does with it:
 //   marketOn('frame', fn(msg))   every frame the server sends
 //   marketOn('bound', fn(st))    the moment the socket is signed in (st.key is this person's key)
 //   marketOn('state', fn(st))    every change of the session's state (signing in, refused, offline)
 // With no identity in this browser the page opens no socket, and its own words say to open Chat
-// first (market-trades.js mtSessionState).
+// first (trading.js mtSessionState).
 //
 // Needs, before it: /chat/pq.js (window.pqSignMessage, pqSignRequest), /shared/pq-relay-auth.js
 // (window.getPqIdentity), /shared/blake3.js and /shared/puzzle.js (the sign-in puzzle a busy server
@@ -65,7 +65,7 @@ function marketSend(frame) {
   return !!marketSession && marketSession.send(frame);
 }
 
-/** Try again pressed (market-trades.js mtSay): an earlier refusal gets one more try. */
+/** Try again pressed (trading.js mtSay): an earlier refusal gets one more try. */
 function marketRetry() {
   if (marketSession) marketSession.retry();
   else marketConnect();
@@ -76,7 +76,7 @@ function marketMe() {
   return marketSession ? marketSession.me() : null;
 }
 
-/** This person's identity, for signed REST requests (market-trades.js tradeRestAuth). */
+/** This person's identity, for signed REST requests (trading.js tradeRestAuth). */
 function marketIdentity() {
   return _marketIdentity;
 }
