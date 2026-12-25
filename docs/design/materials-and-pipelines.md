@@ -4,7 +4,7 @@
 megashader's source was split into numbered parts on v0.973 (2026-07-26); its pipelines were cut by
 material class in the frame-cost arc's P1 to P3 (2026-09-18); the skinned-body pipelines joined the
 registry on 2026-11-08 and 2026-11-10; the shadow atlas twins on 2026-11-12. There are **31
-material types (0 to 30)**, **6 shader classes**, **16 registered megashader pipelines** (plus 7
+material types (0 to 30)**, **7 shader classes** (the grass on its own since 2026-12-25), **18 registered megashader pipelines** (plus 8
 shadow atlas twins and 7 registry-exempt fullscreen pipelines), **22 megashader parts** (types and parts counted again 2026-12-23), and **37 of
 the 73 `.wgsl` files under `assets/shaders/` are loaded** (36 are loaded by nothing; section 2.9).
 **Code:** `src/renderer/pipeline.rs`, `materials.rs`, `material_bind_groups.rs`, `shader_loader.rs`
@@ -92,7 +92,7 @@ A material's type is `material.params.z` (group 2), tested in half-open bands at
 | 20 | procedural plant mesh | Vegetation | negative `params.w` = rigid |
 | 21 | baked foliage cluster card | Vegetation | |
 | 22 | baked bark | Vegetation | |
-| 23 | grass strand (instanced) | Vegetation | per-instance data on vertex slot 1 |
+| 23 | grass strand (instanced) | Grass | per-instance data on vertex slot 1; `params.w` 1: a patch of a lawn aboard, a copy (`is_lawn`, `src/engine/lawns.rs`) |
 | 24 | in-world screen | Surface | `params.w` brightness; `params2.y = 1` is a mirror's glass |
 | 25 | character clothes, shoes, hats | Surface | `params2.x > 0.5`: a character pack texture (colour left, normal map right); `params2.y` the normal map on |
 | 26 | card hair, brows, lashes | Surface | as 25, plus `params2.z` the alpha cut (its sign picks the opaque core or the blended fringe) and `params2.w` the texture's mean luminance |
@@ -119,17 +119,24 @@ So the type space is cut into **classes** (`pipeline.rs:2714` `ShaderClass`), ea
 |---|---|---|---|
 | Surface | `fs_surface` | 0 to 11, 17, 18, 19, 24 to 27, and any type no other class claims | yes |
 | Terrain | `fs_terrain` | 12 | yes |
-| Vegetation | `fs_vegetation` | 20 to 23 | yes |
+| Vegetation | `fs_vegetation` | 20 to 22 | yes |
+| Grass | `fs_grass` | 23 | yes |
 | Water | `fs_water` | 16 | no |
 | Shell | `fs_shell` | 13, 14 | no |
 | Cloud | `fs_cloud` | 15 | no |
+
+`fs_grass` (2026-12-25) is the one opaque entry that never drops a pixel: it takes `frag_setup` alone, where the
+others take `frag_prologue`, which is `frag_setup` and then the crossfade's discard (`dissolve`). While a program may
+still drop a pixel, a card cannot tell what is hidden before the pixel is worked out, and blades stand one before
+another many times over. A lawn's patches therefore come and go blade by blade in the vertex stage (`lawn_stands`).
+Its test: `nothing_the_grass_reaches_drops_a_pixel`.
 
 `fs_shadow` is one union entry for the alpha-cutout sun and atlas shadow pipelines: it repeats each
 class entry's cutout discard (pinned by `pipeline::shadow_cutout_tests` and
 `shadow_cutout::type_casts_cutout_shadow`). `shader_class(material_type)` (`pipeline.rs:2866`) maps a
 type to its class with the same bands the entries test; every draw loop picks its pipeline with it
 (`Pipeline::opaque_for`, `transparent_for`, `overlay_for`). The opaque loops walk classes in
-`OPAQUE_CLASS_ORDER` (Surface, Vegetation, Terrain: cheap fragments first so the expensive terrain
+`OPAQUE_CLASS_ORDER` (Surface, Vegetation, Grass, Terrain: cheap fragments first so the expensive terrain
 behind them is rejected by depth). A material drawn through an entry without its branch renders the
 default panel grid, with no error.
 
@@ -144,10 +151,10 @@ dead branch away before the GPU compiler sees it:
 | `HAS_ATMOSPHERE_BRANCH` | shell dispatch | Shell |
 | `HAS_CLOUD_BRANCH` | shell dispatch | Cloud |
 | `HAS_OCEAN_BRANCH` | shell dispatch | Water |
-| `HAS_ROOM_GI` | feature (in the shared tail) | Surface, Vegetation |
-| `HAS_SLAB_OCCLUSION` | feature | Surface, Vegetation |
-| `HAS_ROOM_AMBIENT` | feature | Surface, Vegetation |
-| `HAS_SHADOW_ATLAS` | feature | Surface, Vegetation, Terrain |
+| `HAS_ROOM_GI` | feature (in the shared tail) | Surface, Vegetation, Grass |
+| `HAS_SLAB_OCCLUSION` | feature | Surface, Vegetation, Grass |
+| `HAS_ROOM_AMBIENT` | feature | Surface, Vegetation, Grass |
+| `HAS_SHADOW_ATLAS` | feature | Surface, Vegetation, Grass, Terrain |
 
 A guard always puts the switch first: `if (HAS_X && type_test)`. Naga ignores an unknown constant key,
 so `shader_loader::validate_wgsl` refuses a module that does not declare every switch as a `bool`
@@ -157,7 +164,7 @@ defaulting to `true` (`check_permutation_switches`).
 
 `PSO_REGISTRY` (`pipeline.rs:2938`) names every pipeline compiled from a class entry or `fs_shadow`:
 its label, class, entry and dead switches. A builder asks the registry for its constants and entry by
-label, and an unregistered label panics at start. The 16 rows:
+label, and an unregistered label panics at start. The 18 rows:
 
 | Label | Class | Entry | State | Built by |
 |---|---|---|---|---|
@@ -166,6 +173,8 @@ label, and an unregistered label panics at start. The 16 rows:
 | PBR-lite Surface Overlay | Surface | `fs_surface` | overlay: alpha blend, no cull, depth write (editor gizmos) | same |
 | PBR-lite Terrain Render | Terrain | `fs_terrain` | opaque (sphere planet bodies, per-object type 12) | same |
 | PBR-lite Vegetation Render | Vegetation | `fs_vegetation` | opaque | same |
+| PBR-lite Grass Render | Grass | `fs_grass` | opaque | same |
+| PBR-lite Grass Depth | none | `fs_grass_depth` | opaque, every colour write off, a hair farther off (`GRASS_BIAS`): the lawns' blades for their depth, before they are lit | same |
 | PBR-lite Water Transparent | Water | `fs_water` | transparent (the sea from orbit) | same |
 | PBR-lite Water Overlay | Water | `fs_water` | overlay (the sea while `water_depth_write` holds) | same |
 | PBR-lite Shell Transparent | Shell | `fs_shell` | premultiplied blend | same |
@@ -180,7 +189,7 @@ label, and an unregistered label panics at start. The 16 rows:
 
 (Every label ends in " Pipeline" in the code.) Beside the registry:
 
-- **The shadow atlas twins** (`ATLAS_TWINS`, `pipeline.rs:2503`): the seven rows that keep
+- **The shadow atlas twins** (`ATLAS_TWINS`, `pipeline.rs:2503`): the eight rows that keep
   `HAS_SHADOW_ATLAS` live each have a twin with it compiled out, installed while Room light shadows
   is Off and built on a background thread when the level crosses Off (`Pipeline::want_shadow_atlas`).
   A start builds only the variant asked for.
@@ -188,7 +197,7 @@ label, and an unregistered label panics at start. The 16 rows:
   pipelines (`fs_cloud_screen`, `fs_cloud_light_bake`, `fs_cloud_profile_bake`,
   `fs_cloud_profile_mip`, `fs_cloud_profile_calib`, `fs_cloud_profile_calib_reduce`) and the emission
   pass (`fs_emission_pass`). The test `every_megashader_pso_builder_asks_the_registry` lists them.
-- **At start**, `Pipeline::new` compiles 18 pipelines side by side on threads with 64 MiB stacks
+- **At start**, `Pipeline::new` compiles 20 pipelines side by side on threads with 64 MiB stacks
   (`COMPILE_STACK_BYTES`) and leaves the cloud pair (Cloud Transparent and the cloud march) to a
   background thread; the frame draws no clouds until `poll_deferred_pipelines` installs them.
 

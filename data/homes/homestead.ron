@@ -422,6 +422,11 @@
                 layers: [],
                 part: Fence,
             ),
+            // Its lamp posts, each lamp at its head (`lights`).
+            (a: (16.95, 36.5), b: (17.05, 36.5), height: 2.3, material: 1, thickness: Some(0.1)),
+            (a: (6.95, 37.6), b: (7.05, 37.6), height: 2.3, material: 1, thickness: Some(0.1)),
+            (a: (2.95, 29.0), b: (3.05, 29.0), height: 2.3, material: 1, thickness: Some(0.1)),
+            (a: (23.95, 31.0), b: (24.05, 31.0), height: 2.3, material: 1, thickness: Some(0.1)),
         ],
         floors: [
             // The house's ceiling: 3 m over its floor, its own roof.
