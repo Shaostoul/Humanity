@@ -248,7 +248,7 @@ is unchanged and a lamp glows. Last, the Sun's glare is added and the one tone c
 One exposure cannot show a midnight street and the room behind a window in it: the room is two hundred times brighter, so it was a white
 hole. An eye there sees the lamp, the furniture and who is home, because the few cells that look at the window close down
 by themselves (that is what `sunlit` above already did for the Sun's light on things). So the present pass holds back what is more than `own.beyond`
-(8.0) times as bright as what the eye is used to, and leaves `own.keeps` (0.1) of every doubling past that
+times as bright as what the eye is used to (8; in a street under its lamps 4.5, or the brown wood in a lit room is shown so bright that it is pink), and leaves `own.keeps` (0.1) of every doubling past that
 (`eye_own.rs`, `own_share`). By day nothing on the ground is that bright. An HDR display shows a
 lit window really brighter than the street, so there only half as much is held back.
 
