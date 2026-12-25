@@ -331,18 +331,22 @@ fn redial_dropped(gs: &mut GuiState) {
 /// Load the per-(identity, server) DM store for a parked connection.
 /// On-demand — no cached handle on the connection struct: DM events are
 /// rare, the file is small, and only the ACTIVE server keeps a cached
-/// store on GuiState.
+/// store on GuiState. What a block took back since it was last open goes first (engine/block.rs
+/// `catch_up`).
 fn bg_dm_store(gs: &GuiState, ci: usize) -> Option<crate::net::dm_store::DmStore> {
     let keys = gs.identity.identity_keys.as_ref()?;
     if gs.profile.profile_public_key.is_empty() {
         return None;
     }
     let conn = gs.chat.connections.get(ci)?;
-    Some(crate::net::dm_store::DmStore::load(
-        keys,
-        &gs.profile.profile_public_key,
-        &conn.url,
-    ))
+    let mut store = crate::net::dm_store::DmStore::load(keys, &gs.profile.profile_public_key, &conn.url);
+    crate::engine::block::catch_up(gs, &mut store);
+    Some(store)
+}
+
+/// The latest date of anything given `key` on a server we are parked on (`DmStore::given_at`).
+pub(crate) fn given_at(gs: &GuiState, key: &str) -> u64 {
+    (0..gs.chat.connections.len()).filter_map(|ci| bg_dm_store(gs, ci)).map(|s| s.given_at(key)).max().unwrap_or(0)
 }
 
 /// "Who can reach me" (step B, 2026-10-09) on a parked server's store: a contact request is
@@ -350,10 +354,8 @@ fn bg_dm_store(gs: &GuiState, ci: usize) -> Option<crate::net::dm_store::DmStore
 /// there would refuse is listed in its place, name only. True when the DM was taken either way,
 /// so the caller stores nothing as a message.
 ///
-/// Block (step C, 2026-10-09) first: a note to ourselves about the block list is applied (the
-/// list is the identity's, so a note that came by way of a parked server counts everywhere, and
-/// a block also takes back what we gave on that server), and anything from a key we blocked is
-/// dropped before it is listed or stored.
+/// Block (step C, 2026-10-09) first: anything from a key we blocked is dropped before it is listed
+/// or stored.
 fn bg_screen(gs: &mut GuiState, store: &mut crate::net::dm_store::DmStore, inner: &crate::net::dm_pq::DmInner) -> bool {
     if crate::engine::block::screens_dm_parked(gs, store, inner) {
         return true;
@@ -382,6 +384,9 @@ fn bg_screen(gs: &mut GuiState, store: &mut crate::net::dm_store::DmStore, inner
     if crate::engine::org_mail::screens_dm(gs, inner) {
         return true;
     }
+    if crate::engine::dm::ingest_control_parked(gs, store, inner) {
+        return true;
+    }
     // Ship homes 5b: a household permit note is kept in, or listed as given in, that server's
     // store (engine/household.rs), never stored or shown as a message.
     if crate::engine::household::screens_dm_parked(gs, store, inner) {
@@ -402,7 +407,7 @@ fn bg_screen(gs: &mut GuiState, store: &mut crate::net::dm_store::DmStore, inner
         return true;
     }
     // A file offer, answer or cancel (files-showcase.md, answer 10) goes into that server's records.
-    crate::engine::file_transfer::screens_dm_parked(gs, store, inner)
+    crate::engine::file_transfer::screens_dm_parked(gs, store, inner) || crate::net::dm_pq::is_unknown_note(inner)
 }
 
 /// Fold one verified sealed-sender DM into a parked connection's sidebar
@@ -667,6 +672,8 @@ fn handle_bg_message(gs: &mut GuiState, ci: usize, raw: &str, notices: &mut Vec<
             let Some(channels) = val.get("channels").and_then(|v| v.as_array()) else {
                 return;
             };
+            let url = gs.chat.connections[ci].url.clone();
+            crate::engine::block::on_signed_in(gs, &url);
             let conn = &mut gs.chat.connections[ci];
             // Preserve unread marks across rebuilds, same as the active arm.
             let unread_ids: std::collections::HashSet<String> = conn
@@ -690,11 +697,7 @@ fn handle_bg_message(gs: &mut GuiState, ci: usize, raw: &str, notices: &mut Vec<
                         .and_then(|v| v.as_str())
                         .unwrap_or("")
                         .to_string(),
-                    category: ch
-                        .get("category_name")
-                        .and_then(|v| v.as_str())
-                        .unwrap_or("Text")
-                        .to_string(),
+                    heading: ch.get("heading").and_then(|v| v.as_str()).unwrap_or("").to_string(),
                     voice_enabled: ch.get("voice_enabled").and_then(|v| v.as_bool()).unwrap_or(true),
                     read_level: humanity_protocol::chat_access::ReadLevel::from_stored(ch.get("read_level").and_then(|v| v.as_str()).unwrap_or("")),
                     post_level: humanity_protocol::chat_access::PostLevel::from_stored(ch.get("post_level").and_then(|v| v.as_str()).unwrap_or("")),
@@ -702,6 +705,8 @@ fn handle_bg_message(gs: &mut GuiState, ci: usize, raw: &str, notices: &mut Vec<
                     local_only: ch.get("local_only").and_then(|v| v.as_bool()).unwrap_or(false),
                     // The room's own longest line (GitHub #85); 0 when it has none.
                     max_chars: ch.get("max_chars").and_then(|v| v.as_u64()).map_or(0, |n| n.min(humanity_protocol::chat_access::CHANNEL_LINE_CEILING as u64) as u32),
+                    pinned_text: ch.get("pinned_text").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                    keep_minutes: ch.get("keep_minutes").and_then(|v| v.as_i64()).and_then(humanity_protocol::keep_time::room_time),
                     unread: unread_ids.contains(&id),
                     id,
                     ..Default::default()
@@ -846,6 +851,11 @@ fn handle_bg_message(gs: &mut GuiState, ci: usize, raw: &str, notices: &mut Vec<
                 notices.push(c);
             }
         }
+        // What was past its room's time is gone from that server: from its lines here too.
+        Some("messages_expired") => {
+            let conn = &mut gs.chat.connections[ci];
+            crate::gui::pages::chat::keep_time::take_off(&mut conn.messages, &conn.channels, &conn.pins, &val);
+        }
         // Sealed-sender DMs on a parked server: only its own fetch pages count, and a live DM moves
         // its read position only once that fetch is done (10o O1), and only to the very next
         // number; one past that fetches again (BUG-466).
@@ -880,6 +890,11 @@ fn handle_bg_message(gs: &mut GuiState, ci: usize, raw: &str, notices: &mut Vec<
                 store.set_reach_settings(settings);
                 store.save();
             }
+        }
+        // Whom I blocked, on any of my devices: the list is the identity's, not a server's.
+        Some("block_list") => {
+            let url = gs.chat.connections[ci].url.clone();
+            crate::engine::block::on_held(gs, &url, &val);
         }
         // How long my lines may be there, and a Commons line of mine it refused (2026-10-24,
         // gui/pages/chat/line_limit.rs), kept under that server's address.

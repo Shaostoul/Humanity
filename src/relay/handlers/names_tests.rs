@@ -79,17 +79,6 @@ async fn a_name_is_changed_by_asking_and_never_by_signing_in() {
     let (mut bob, _, _) = sign_in(port, 2, Some("Bob")).await;
     say(&mut bob, json!({ "type": "members_list" })).await;
     assert_eq!(next_of(&mut bob, "members_page").await["more"], false, "Bob has the list open");
-    *state.active_stream.write().await = Some(crate::relay::relay::ActiveStream {
-        streamer_key: key.clone(),
-        streamer_name: "QA-Tester".into(),
-        title: "Testing".into(),
-        category: "testing".into(),
-        started_at: 1,
-        viewer_keys: Default::default(),
-        peak_viewers: 0,
-        external_urls: Vec::new(),
-        db_id: None,
-    });
 
     say(&mut settings, json!({ "type": "name_change", "name": "Grok-Bot" })).await;
     for sock in [&mut settings, &mut chat] {
@@ -107,7 +96,6 @@ async fn a_name_is_changed_by_asking_and_never_by_signing_in() {
     let id = humanity_protocol::did::code_of(&crate::relay::flood::key_id(&key));
     let same = told["rows"].as_array().unwrap().iter().any(|u| u["name"] == "Grok-Bot" && u["id"] == id.as_str());
     assert!(same && told["gone"] == json!([]), "one person under the new name, by the same id: {told}");
-    assert_eq!(next_of(&mut bob, "stream_info").await["streamer_name"], "Grok-Bot", "and so does their stream");
 
     // Another device, with the old name still saved, signs in: it is told the name, and changes nothing.
     let (_late, _, mine) = sign_in(port, 1, Some("QA-Tester")).await;

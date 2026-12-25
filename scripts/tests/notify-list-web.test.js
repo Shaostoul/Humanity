@@ -447,3 +447,39 @@ test('10. the Notices: a row under the scratch pad, the list where a conversatio
   assert.ok(!N.noticesOpen(), 'an entry closes the list');
   assert.deepStrictEqual(plain(opened[1]), ['dm', 'k1', 'Ben'], 'and opens its conversation');
 });
+
+test('11. a word from the page around the chat box that comes once the box is closed marks nothing seen', () => {
+  // The box's page hears that its box is open, or that the bell was pressed, by a message, which comes a
+  // moment later: closed again by then, nobody sees the Notices. Red first, 2026-12-24, for each word, with
+  // markSeen as it was: 'hos-chat-box-shown, late' and 'hos-open-notices, late' (0 !== 1).
+  for (const word of ['hos-chat-box-shown', 'hos-open-notices']) {
+    const dom = stubDom();
+    const box = { hidden: false };
+    const heard = [];
+    const { ctx } = chatPage({}, (c) => {
+      c.document.getElementById = dom.byId;
+      c.document.createElement = dom.el;
+      c.document.body = dom.body;
+      const area = dom.el('div');
+      area.id = 'chat-area';
+      dom.body.appendChild(area);
+      c.location.origin = 'https://example.test';
+      c.parent = { postMessage() {} };
+      c.frameElement = { closest: (sel) => (sel === '#hos-chat-box' ? box : null) };
+      c.addEventListener = (type, fn) => { if (type === 'message') heard.push(fn); };
+    });
+    const say = (type) => heard.forEach((fn) => fn({ origin: 'https://example.test', source: ctx.parent, data: { type } }));
+    const N = ctx.HosChatNotify;
+    N.prefsData(PREFS);
+    say('hos-open-notices');
+    assert.ok(N.noticesOpen(), 'the bell opens them');
+    box.hidden = true;
+    N.decide(dm('k1', 'hi'), AWAY);
+    assert.strictEqual(N.unseen(), 1, 'closed, it waits');
+    say(word);
+    assert.strictEqual(N.unseen(), 1, word + ', late');
+    box.hidden = false;
+    say('hos-chat-box-shown');
+    assert.strictEqual(N.unseen(), 0, 'open again, it is seen');
+  }
+});

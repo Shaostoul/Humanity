@@ -1147,18 +1147,19 @@ function chatLevelBadgeHtml(ch) {
   return '<span class="ch-badge ch-level" data-level="' + esc(b.read) + '" role="img" aria-label="' + esc(b.tip) + '" data-tip-desc="' + esc(b.tip) + '">' + svg + '</span>';
 }
 
-/** How many days this server keeps room messages (GET /api/server-operator), or null until it says. */
-let roomMessageDays = null;
-let roomDaysAsked = false;
+/** How many minutes this server keeps the messages of a room without a time of its own (GET
+ *  /api/server-operator; 0: forever), or null until it says (/shared/keep-time.js). */
+let serverKeepMinutes = null;
+let keepTimeAsked = false;
 
 /** Ask that once, the first time a room is shown; the line above the box then says it. */
-function askRoomDays() {
-  if (roomDaysAsked) return;
-  roomDaysAsked = true;
+function askKeepTime() {
+  if (keepTimeAsked) return;
+  keepTimeAsked = true;
   fetch('/api/server-operator').then((r) => (r.ok ? r.json() : null)).then((d) => {
-    const days = d && d.keeps ? d.keeps.room_message_days : null;
-    if (typeof days !== 'number') return;
-    roomMessageDays = days;
+    const minutes = d && d.keeps ? d.keeps.room_message_minutes : null;
+    if (typeof minutes !== 'number') return;
+    serverKeepMinutes = minutes;
     renderAudienceLine();
   }).catch(() => {}); // no answer: the line says only who can read
 }
@@ -1199,15 +1200,16 @@ function renderAudienceLine() {
     el.appendChild(document.createTextNode(' '));
     el.appendChild(more);
   }
-  const kept = A.keptWords(ch.id, roomMessageDays);
-  if (kept) {
+  const K = window.HosKeepTime;
+  const kept = K ? K.kept(ch.keep_minutes, serverKeepMinutes) : null;
+  if (kept !== null) {
     const words = document.createElement('span');
-    words.textContent = i18n.t(kept.key, kept.vars);
+    words.textContent = K.roomLine(kept);
     el.appendChild(document.createTextNode(' '));
     el.appendChild(words);
   }
   el.hidden = false;
-  askRoomDays();
+  askKeepTime();
 }
 
 /**
@@ -1506,8 +1508,7 @@ async function handleDmNew(msg) {
     else if (id > hw + 1) sendDmFetch(hw);
   }
   if (!inner) return; // not ours / tampered / spoofed — never rendered
-  // Block (step C, 2026-10-09): a note to myself from another of my devices is
-  // acted on, never rendered; anything from someone I blocked (a message, a
+  // Block (step C, 2026-10-09): anything from someone I blocked (a message, a
   // follow notice, a pass, a contact request) is dropped here, before it is
   // stored or notified (chat-privacy.js).
   if (typeof blockScreenDm === 'function' && blockScreenDm(inner)) return;
@@ -1728,7 +1729,7 @@ async function handleMessage(msg) {
       // and fetch our server mailbox (once per connection).
       if (!dmFetchSent && myKey && window.hosDmStore) {
         dmFetchSent = true;
-        hosDmStore.init(myKey, location.host).then((ok) => {
+        hosDmStore.init(myKey, location.host).then(async (ok) => {
           // The key cards I pinned are loaded with the store: ask for the ones I lack.
           if (ok && typeof hosKeyCards !== 'undefined') hosKeyCards.onStoreReady();
           if (ok && typeof loadDmListFromStore === 'function') loadDmListFromStore();
@@ -1736,14 +1737,14 @@ async function handleMessage(msg) {
           // Social badges come from the local store now (follows
           // removal 2026-08-24).
           if (ok && typeof syncSocialFromStore === 'function') syncSocialFromStore();
+          // The block list is loaded: hide what was drawn before it was, and take in what my other
+          // devices blocked, before any mail is read (chat-privacy.js).
+          if (ok && typeof onBlockListLoaded === 'function') await onBlockListLoaded();
           // With a fresh ref (10o O1): only the pages carrying it are this connection's.
           sendDmFetch((ok && hosDmStore.highWater) || 0);
           // Friendship passes owed and withdrawals unconfirmed (chat-social.js
           // sweepFriendPasses) wait for that fetch's last page (10n N7,
           // handleDmBatch), so this device hears my notes before it sends.
-          // The block list is loaded: hide what was drawn before it was, and send
-          // any note to my other devices that could not go earlier (chat-privacy.js).
-          if (ok && typeof onBlockListLoaded === 'function') onBlockListLoaded();
           // The scratch pad's notes are in the store (10n N8): draw them if it is open.
           if (ok && scratchPadOpen()) renderScratchPadNotes();
         });
@@ -1915,18 +1916,23 @@ async function handleMessage(msg) {
       applyEditToDOM('fed:' + msg.from, msg.timestamp, msg.new_content);
       break;
     }
+    case 'messages_expired': {
+      // Past their room's keep time and gone from the server (chat-keep-time.js).
+      if (typeof takeOffExpired === 'function') takeOffExpired(msg);
+      break;
+    }
     case 'pins_sync': {
       // Full pin list for a channel.
       if (msg.channel === activeChannel) {
         currentPins = msg.pins || [];
-        renderPinBar();
+        renderPins();
       }
       break;
     }
     case 'pin_added': {
       if (msg.channel === activeChannel) {
         currentPins.push(msg.pin);
-        renderPinBar();
+        renderPins();
       }
       break;
     }
@@ -1937,7 +1943,7 @@ async function handleMessage(msg) {
         if (idx >= 0 && idx < currentPins.length) {
           currentPins.splice(idx, 1);
         }
-        renderPinBar();
+        renderPins();
       }
       break;
     }
@@ -3469,6 +3475,7 @@ function updateChannelHeader() {
     header.style.display = 'none';
   }
   updateRulesBanner();
+  if (typeof renderPinnedText === 'function') renderPinnedText(); // chat-messages.js: the room's text, once the channel list names it
 }
 
 // ── #rules agree/disagree banner ──

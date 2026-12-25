@@ -123,9 +123,9 @@ does the server-wide `video_streaming_enabled`, the **master kill-switch**:
 if it's off, nobody streams regardless of role; if on, the per-role
 `can_stream` decides. Go Live asks both when a stream starts and every two
 seconds while it runs, and says which of the two refused
-(`handlers/stream.rs` `stream_refusal`, asked by `live.rs` `kept_off`). Until
-that day the two started off and only the older screen-sharing messages,
-which no app sends any more, asked them.
+(`live.rs` `stream_refusal`, asked by its `kept_off`). Until that day the two
+started off, and only the older screen-sharing messages asked them, which no
+app sent any more and which left the server on 2026-12-25.
 
 Same kill-switch composition for upload (`image_sharing_enabled` /
 `file_sharing_enabled`) and voice (`voice_channels_enabled`):

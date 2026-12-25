@@ -647,9 +647,6 @@ fn people_here(gs: &GuiState) -> Vec<String> {
     crate::engine::key_cards::people_to_seal_to(gs).iter().for_each(|key| add(key));
     chat.p2p_groups.iter().flat_map(|g| &g.members).for_each(|key| add(key));
     chat.members.fetched.iter().rev().for_each(|key| add(key));
-    if let Some(list) = chat.block_list.as_ref() {
-        list.entries().iter().for_each(|(key, _)| add(key));
-    }
     out
 }
 

@@ -55,7 +55,7 @@ fn a_knock_i_do_not_want_to_hear_is_not_heard() {
     gs.homes.door = Default::default();
 
     let mut list = crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(&[66; 32]).expect("a seed"), "me", "knock");
-    assert!(list.block("b0b0", 1));
+    assert!(list.block("b0b0", "Bo", 1));
     list.remove_file_for_test();
     let mut list = Some(list);
     let said = |gs: &GuiState| (gs.shell.pending_toasts.len(), gs.shell.pending_notices.len());

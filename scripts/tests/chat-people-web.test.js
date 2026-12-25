@@ -190,6 +190,13 @@ test('the card\'s Add sends the contact request only when tapped', async () => {
   for (const fn of byId['profile-follow-btn'].listeners.click) await fn({});
   assert.deepStrictEqual(follows, [[key(5), true]], 'Follow back sends the follow notice');
   assert.deepStrictEqual(sent, [key(3)], 'and no request');
+
+  // Somebody blocked is neither added nor followed back before Unblock (the desktop's draw_follow).
+  context.isBlockedKey = (k) => k === key(5);
+  mount(context.hosPeople.followHtml(key(5), 'Dan'));
+  assert.ok(byId['profile-follow-btn'].disabled, 'no Follow back for somebody blocked');
+  mount(context.hosPeople.followHtml(key(4), 'Eve'));
+  assert.ok(!byId['profile-follow-btn'].disabled);
 });
 
 test('a scanned code opens as a pasted code does; a browser without a reader says so', async () => {

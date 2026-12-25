@@ -587,6 +587,10 @@ pub struct AppConfig {
     /// Order itself persists via saved_servers.
     #[serde(default)]
     pub server_folds: std::collections::BTreeMap<String, bool>,
+    /// The rooms whose pinned text the person folded to one line, with the fingerprint of the words
+    /// they folded (gui/areas/chat.rs `pinned_folded`).
+    #[serde(default)]
+    pub pinned_folded: std::collections::BTreeMap<String, String>,
     /// Servers whose account an identity erased, keyed "<public key> <normalized URL>"
     /// (gui/connections.rs `erased_entry`, BUG-135), with whether the erase finished. The app
     /// never dials one by itself, so a restart does not sign up again there; the Chat page's
@@ -1909,6 +1913,7 @@ impl AppConfig {
             host_node_lan_too: state.servers.host_node.lan_too,
             host_node_tailnet: state.servers.host_node.tailnet,
             server_folds: state.chat.chat_server_folds.iter().map(|(k, v)| (k.clone(), *v)).collect(),
+            pinned_folded: state.chat.pinned_folded.iter().map(|(k, v)| (k.clone(), v.clone())).collect(),
             account_erased_on: state.identity.account_erased_on.clone(),
             render_distance: state.prefs.settings.render_distance,
             water_detail_depth: state.prefs.settings.water_detail_depth,
@@ -2245,6 +2250,7 @@ impl AppConfig {
         state.servers.host_node.lan_too = self.host_node_lan_too;
         state.servers.host_node.tailnet = self.host_node_tailnet;
         state.chat.chat_server_folds = self.server_folds.iter().map(|(k, v)| (k.clone(), *v)).collect();
+        state.chat.pinned_folded = self.pinned_folded.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
         state.identity.account_erased_on = self.account_erased_on.clone();
         state.prefs.settings.render_distance = self.render_distance.clamp(50.0, 2000.0);
         state.prefs.settings.water_detail_depth = self.water_detail_depth.clamp(14.0, 20.0);

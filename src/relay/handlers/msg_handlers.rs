@@ -2,7 +2,6 @@
 //! Each function handles one logical group of WebSocket message types.
 //! Pure refactor — no behavior changes.
 
-use std::collections::HashSet;
 use std::sync::Arc;
 
 use crate::relay::relay::*;
@@ -2232,17 +2231,6 @@ pub async fn handle_federation_hello(
 // A linked server's chat line (`FederatedLine`, `take_federated_line`, `handle_federated_chat`)
 // moved to federation.rs on 2026-12-20 (BUG-580), beside the frames that carry it, under the
 // file-size ratchet.
-
-// ── Stream handlers ──
-//
-// Livestreaming moved to its own file in 2026-09-19 under the file-size
-// ratchet: eleven handlers, a WebRTC signalling triangle and their own test
-// module, all talking only to each other and to `state.live_streams`. A
-// `#[path]` CHILD, so `use super::*` gives it everything this file has and
-// the re-export keeps every `handle_stream_*` call in relay.rs resolving.
-#[path = "stream.rs"]
-mod stream;
-pub use stream::*;
 
 // ── Project handlers ──
 

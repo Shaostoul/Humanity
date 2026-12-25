@@ -28,13 +28,13 @@ edit re-checks the least.
   - `all(feature = "native", target_os = "android")`: `android.rs`
   - the crate root: `lib.rs`
   - test builds only: `save_load_body_tests.rs`, `save_load_slot_tests.rs`, `save_load_farm_tests.rs`
-- **Size:** 144,179 lines in 314 files, 25,045 of them in 85 test files.
+- **Size:** 144,279 lines in 314 files, 25,145 of them in 85 test files.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `engine/map_view.rs` 315 of 315, `lib.rs` 1,241 of 1,245, `engine/frame_shells.rs` 1,287 of 1,300, `engine/frame_near_trees.rs` 691 of 700, `engine/map_feed.rs` 197 of 200, `engine/frame_sky_body.rs` 1,820 of 1,850, `engine/map_rig.rs` 243 of 250, `engine/frame_water.rs` 720 of 750, `engine/map_rig_ship.rs` 109 of 115, `engine/map_cut.rs` 68 of 75, `engine/map_tiles.rs` 374 of 450.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 38, `relay` 2, `wasm` 1.
 - **May use** (the plan): core, protocol, ship, terrain, systems, relay, net, renderer, gui, music, animation; through those, also first, ai-protocol. **Uses today** (references in non-test code): core 1,103, systems 870, gui 746, ship 580, renderer 562, terrain 188, animation 148, net 83, music 34, protocol 10, relay 3.
 - **May be used by** (the plan): app, big-part. **Used today by:** app 3.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 1,110 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
+- **Its lib tests:** 1,112 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 
 ```
 just test-lib --crate humanity-engine engine:: save_load:: wasm_entry:: android:: --skip engine::bg_connections:: --skip engine::block:: --skip engine::calendar_notes:: --skip engine::call_again:: --skip engine::call_relay:: --skip engine::choice:: --skip engine::dm:: --skip engine::file_transfer:: --skip engine::frame_ws_poll:: --skip engine::friend_code:: --skip engine::group_report:: --skip engine::held:: --skip engine::household:: --skip engine::key_cards:: --skip engine::low_impact:: --skip engine::mailbox:: --skip engine::member_rows:: --skip engine::mine_tasks:: --skip engine::notify:: --skip engine::org_chat:: --skip engine::org_door:: --skip engine::org_mail:: --skip engine::owner:: --skip engine::protected:: --skip engine::put_answer:: --skip engine::quiet_allow:: --skip engine::reach:: --skip engine::report:: --skip engine::synced_folders:: --skip engine::voice_roster:: --skip engine::warnings:: --skip gui::pages::chat::attach_android::

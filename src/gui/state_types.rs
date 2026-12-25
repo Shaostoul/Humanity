@@ -927,7 +927,8 @@ pub struct ChatChannel {
     pub id: String,
     pub name: String,
     pub description: String,
-    pub category: String,
+    /// The heading it stands under in the list of rooms (chat/headings.rs); empty: none.
+    pub heading: String,
     /// Whether voice is currently active/joined for this channel.
     pub voice_joined: bool,
     /// Whether voice is enabled for this channel (shows mic icon).
@@ -952,25 +953,13 @@ pub struct ChatChannel {
     /// 2026-12-21; the relay's `ChannelInfo::max_chars`); 0: each poster's own. The message box
     /// counts against it in this room (chat/line_limit.rs `limit_here`).
     pub max_chars: u32,
+    /// The text pinned at the room's top (2026-12-24, chat/pinned_text.rs); empty: none.
+    pub pinned_text: String,
+    /// Minutes the room keeps its messages (chat/keep_time.rs); 0: forever; None: as the server.
+    pub keep_minutes: Option<i64>,
 }
 
-/// In-flight edit state for one row of the Server Settings → Channels
-/// spreadsheet (v0.188.0). Held only while the row differs from its channel
-/// (2026-12-19): an untouched row shows the channel as the server last sent
-/// it, and the table's one Save sends each row that has a draft as
-/// `channel_update`.
-#[cfg(feature = "native")]
-#[derive(Debug, Clone, Default)]
-pub struct ChannelDraft {
-    pub name: String,
-    pub description: String,
-    pub read_level: humanity_protocol::chat_access::ReadLevel,
-    pub post_level: humanity_protocol::chat_access::PostLevel,
-    pub federated: bool,
-    pub voice_enabled: bool,
-    /// The channel's own longest line (GitHub #85); 0: each poster's role limit.
-    pub max_chars: u32,
-}
+pub use crate::gui::areas::servers::ChannelDraft;
 
 /// View mode of the in-world chat panel (unified-chat increment 1c). The
 /// Enter-opened panel over the 3D world can show public channels (the v0.772

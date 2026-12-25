@@ -34,7 +34,7 @@ pub(super) fn draw_dm_header_block(ui: &mut egui::Ui, theme: &Theme, state: &mut
 /// A person's profile (opened from the member list, a message or a mention): Block, or a line
 /// saying they are blocked and Unblock.
 pub(super) fn draw_profile_block(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, key: &str) {
-    if key.is_empty() || key == state.profile.profile_public_key {
+    if !crate::engine::block::blockable(state, key) {
         return;
     }
     ui.add_space(theme.spacing_sm);
@@ -59,7 +59,7 @@ pub(super) fn draw_profile_block(ui: &mut egui::Ui, theme: &Theme, state: &mut G
 
 /// The Block (or Unblock) entry of a member row's right-click menu.
 pub(super) fn member_menu(ui: &mut egui::Ui, state: &mut GuiState, key: &str) {
-    if key.is_empty() || key == state.profile.profile_public_key {
+    if !crate::engine::block::blockable(state, key) {
         return;
     }
     if crate::engine::block::is_blocked(state, key) {

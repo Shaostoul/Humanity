@@ -198,6 +198,9 @@ pub(crate) mod notices;
 // What is open under the header, the conversation or the Notices: one drawer for the Chat page, a
 // phone and the chat box (gui/chat_box.rs, 2026-12-18).
 mod conversation;
+mod pinned_text; // the text pinned at the top of a room (2026-12-24)
+mod headings; // the headings rooms stand under in the list (2026-12-24)
+pub(crate) mod keep_time; // how long a room keeps its messages, and lines whose time is up (2026-12-24)
 pub(crate) use conversation::draw_open;
 #[cfg(test)]
 mod composer_tests; // the composer grows upward and stays on screen (2026-10-10)
@@ -2553,12 +2556,16 @@ pub(crate) fn send_slash_command(state: &mut GuiState, command: &str) {
 ///   - `"missing_peer_key"`  — no key for them from a key card checked here (engine/key_cards.rs)
 ///   - `"bad_own_key"`       — keypair derivation failed
 ///   - `"encryption_failed"` — signing or sealing errored
+///   - `"blocked"`           — I blocked them: nothing is ever sent to them until Unblock
 fn build_dm_puts(
     state: &GuiState,
     partner_key: &str,
     content: &str,
     ts: u64,
 ) -> Result<(String, String, crate::net::dm_pq::DmInner), &'static str> {
+    if crate::engine::block::is_blocked(state, partner_key) {
+        return Err("blocked");
+    }
     let keys = state.identity.identity_keys.as_ref().ok_or("no_own_key")?;
     let my_kp = keys.dm_keypair()
         .map_err(|_| "bad_own_key")?;
