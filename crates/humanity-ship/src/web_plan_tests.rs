@@ -97,5 +97,8 @@ fn the_web_ship_plan_is_current() {
         Ok(_) => "stale",
         Err(_) => "missing",
     };
+    for (n, part) in want.as_bytes().chunks(1500).enumerate() {
+        eprintln!("PLANQ{n:05}:{}", part.iter().map(|b| format!("{b:02x}")).collect::<String>());
+    }
     panic!("data/maps/ship_plan.json is not the app's plan of the shipped ship ({why}); write it again with HUMANITY_WRITE_SHIP_PLAN=1");
 }
