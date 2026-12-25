@@ -11,7 +11,7 @@ use crate::engine::home_spawn::spawn_home_machine_entity;
 use crate::engine::state::{EngineState, GrowSpot};
 use crate::renderer::mesh::Mesh;
 use crate::renderer::model_materials::Levels;
-use crate::renderer::tree_mesh::ClusterLayer;
+use humanity_terrain::tree_registry::ClusterLayer;
 use crate::renderer::RenderObject;
 use humanity_ship::ship_structure::{zone_body, ShipStructure};
 use humanity_ship::zone_finder::{ZoneIndex, Zones};
