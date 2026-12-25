@@ -241,12 +241,13 @@ const STICKY_PIN_RESETS = Object.freeze({
   animation_mode: "realistic",
   // The look (2026-11-09, docs/design/character-animation.md section 16): each near person's own
   // mesh, garments hiding the body under them, soles measured with the shoes on, the garments'
-  // textures (each a same-boot A/B), and the player's detail sliders and what they wear ("-": none;
+  // textures, the shared clothes past the near tier (each a same-boot A/B), and the player's detail sliders and what they wear ("-": none;
   // the look_wear default puts back the wearer kind's defaults).
   own_mesh: "1",
   covers: "1",
   soles: "1",
   garment_textures: "1",
+  shared_clothes: "1",
   look_detail: "-",
   look_wear: "hair=,brows=,lashes=,wear:chest=,wear:feet=,wear:head=",
   // Interactions (2026-11-10, character animation rung 2b, engine/interact.rs): the player's grant

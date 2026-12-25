@@ -69,7 +69,7 @@ Until now a person's skin was one flat colour, so a face had no lips, freckles, 
   at 2048 a half, 10.7 MB each, 128 MB in all. Video memory: 32 MB more at the 1K texture level, 128 MB at 2K.
 - **A shaved head** shows the scalp's own stubble. Under hair the scalp keeps the hair's colour, as before.
 
-Limits: middle bodies (15 m and further) keep flat colours; the eyes, teeth and tongue are still the simple ones, though
+Limits: from 15 m on (the shared body) skin keeps flat colours; the eyes, teeth and tongue are still the simple ones, though
 MakeHuman has photographed ones beside the skins.
 
 ## What was missing most (ranked 2026-12-24)
@@ -94,6 +94,7 @@ what one notices:
 | The darkest skins looked grey, most of all in the shade | Skin is measured with its shine on it, and the game laid another shine over that | The shine is taken out of the measured colour first (`FinishTable::drawn`). On the darkest, red over blue: 1.7 before, 2.6 now, 2.5 measured (worked out, not photographed yet) |
 | Faces like masks | Four of the twelve pairs of brows are thin as a pencil line, and a quarter of the people had one of those | The others are what people get; the thin ones are there to choose |
 | From 15 m on, blue jeans turned pale grey | One mean colour for a whole outfit, of its whole picture | One above the waist and one below, of the cloth as it is worn |
+| From 15 m on, and past the sixteenth person, everybody walked barefoot, their toes in the colour of their shoes | Clothes out there were painted on the shared body | They wear the same clothes as people near, each garment sewn once for the body ([character-animation.md](character-animation.md) section 16, "The shared wardrobe") |
 | Eyes without a glint, hair that shines only in sunlight, no pores up close, painted folds | Shading and textures | Next, in this order |
 
 **Skin tones.** Every tone is set by measured skin, in L*a*b* (how light, how red, how yellow). The European and Asian ones are

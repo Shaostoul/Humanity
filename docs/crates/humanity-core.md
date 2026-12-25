@@ -30,7 +30,7 @@ edit here re-checks all of the code: keep it small, stable and free of anything 
 - **Size:** 32,766 lines in 95 files, 1,959 of them in 9 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 79, `test-support` 19, `wasm` 4.
 - **May use** (the plan): nothing; it is the bottom of the stack. **Uses today** (references in non-test code): nothing.
-- **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, first, relay, net, renderer, gui, engine, base, app, big-part. **Used today by:** gui 2,021, engine 1,151, systems 646, renderer 170, ship 148, net 122, relay 103, animation 33, base 19, terrain 19, first 7.
+- **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, first, relay, net, renderer, gui, engine, base, app, big-part. **Used today by:** gui 2,021, engine 1,152, systems 646, renderer 172, ship 148, net 122, relay 103, animation 34, base 19, terrain 19, first 7.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 390 tests, and this runs exactly them, checked against every test's name:
 
@@ -54,11 +54,11 @@ just test-lib --crate humanity-core
 | `embedded_data::load_data_or_embedded` | 84 | systems 25, engine 15, gui 15, renderer 14, net 6, relay 4, ship 4, terrain 1 |
 | `debug::push_debug` | 79 | gui 44, net 25, engine 10 |
 | `vertex::Vertex` | 73 | engine 32, renderer 19, ship 19, terrain 3 |
-| `frame_costs::stage` | 71 | engine 38, systems 16, renderer 13, gui 4 |
+| `frame_costs::stage` | 72 | engine 39, systems 16, renderer 13, gui 4 |
 | `ecs::components::Transform` | 64 | engine 47, systems 14, gui 1, relay 1, ship 1 |
 | `ecs::components::Controllable` | 62 | systems 32, engine 29, gui 1 |
 
-And 445 more items, 2,126 references (`node scripts/crate-cards.js --interface humanity-core` lists them all).
+And 446 more items, 2,129 references (`node scripts/crate-cards.js --interface humanity-core` lists them all).
 <!-- end generated -->
 
 ## Rules

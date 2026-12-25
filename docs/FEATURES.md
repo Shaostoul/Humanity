@@ -6749,7 +6749,7 @@ for hair style, brows and lashes; the wardrobe lists the MakeHuman garments. The
 players when Done is pressed, at most once every 10 seconds, read through one clamping reader at
 the relay and in the app (unknown sliders, garments and cosmetics dropped, values clamped, counts
 capped), and passed only to players who can see you. Middle bodies keep the shared body with its shape
-on the GPU. Settings > Controls > Crouch: Hold or Toggle. **Garment textures (2026-11-10)**: each garment's
+on the GPU, in the same clothes and shoes since 2026-12-25 (the shared wardrobe, below). Settings > Controls > Crouch: Hold or Toggle. **Garment textures (2026-11-10)**: each garment's
 texture is packed and BC7-encoded at conversion time by our own encoder (a DDS beside its source
 PNGs, a quarter of the uncompressed memory), and lives in a slot of a GARMENT TEXTURE POOL (one array
 texture per slot shape, allocated once, slots handed from garment to garment as people come and go,
@@ -6772,6 +6772,11 @@ newcomer takes the room of a person out of the near tier (one whose room alone f
 longest out), and when the free room is in
 pieces the people near are packed down one a frame; a mesh past the plan is drawn with the shared
 body and logged. Its memory shows under the garment textures in Settings > Graphics.
+**The shared wardrobe (2026-12-25; `docs/design/character-animation.md` section 16)**: everybody past the near tier wears real
+clothes and shoes too, where until then they were painted on the body: each garment is sewn once for a body with the body's own
+shape targets, and all who wear it draw the same points; the body under the clothes is not drawn. Code:
+`crates/humanity-animation/src/wardrobe.rs`, `src/engine/shared_clothes.rs`, `src/renderer/skin_wardrobe.rs`; showcase verb
+`shared_clothes` 0 paints them again.
 **Muscles and photographed skin (2026-12-24; `docs/design/bodies-from-bones.md`)**: the character page's Muscles
 group has a slider for each of thirteen muscle groups (neck, neck to shoulders, shoulders, chest, back, belly, front
 and back of the upper arms, forearms, bottom, front and back of the thighs, calves), both sides together or each side
@@ -6816,7 +6821,7 @@ talking with small gestures when somebody faces them. The fighter's stance is fo
   `assets/models/characters/makehuman/` (base files, details, garments with their source textures and
   their BC7 `<id>.dds`, `LOOK-SOURCE.md` with each texture's quality), the encoder scan
   `docs/reference/research/2026-11-10-bc7-encoders/`
-- Dev: showcase verbs `own_mesh`, `covers`, `soles`, `garment_textures`, `look_detail`, `look_wear`,
+- Dev: showcase verbs `own_mesh`, `covers`, `soles`, `garment_textures`, `shared_clothes`, `look_detail`, `look_wear`,
   the `lineup` verb's `d:`, `hair=`, `wear:`; vantages `anim-look-face-{female,male}`,
   `anim-look-covers-off`, `anim-shoes` and `anim-shoes-soles-off` (the shod foot probe and its red
   twin), `anim-stairs-soles-off`, `anim-crowd-near-look-off`; costs

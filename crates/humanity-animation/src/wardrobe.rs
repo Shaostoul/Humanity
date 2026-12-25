@@ -138,11 +138,11 @@ pub fn outfit(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, humanoid: 
         let bare = at(&body.model, body.foot_vertices.clone());
         let mut shod = at(&shoes, feet_of(&shoes, &rig));
         shod.iter_mut().zip(&bare).for_each(|(s, b)| s.extend(b));
-        let (on_skin, _) = rig.clone().with_soles(&body.skeleton, &bare);
+        let (heel, ball) = (rig.heel_h, rig.ball_h);
         let (in_shoes, lift) = rig.with_soles(&body.skeleton, &shod);
         out.lift = lift;
-        out.heel = [0, 1].map(|i| in_shoes.heel_h[i] - on_skin.heel_h[i]);
-        out.ball = [0, 1].map(|i| in_shoes.ball_h[i] - on_skin.ball_h[i]);
+        out.heel = [0, 1].map(|i| in_shoes.heel_h[i] - heel[i]);
+        out.ball = [0, 1].map(|i| in_shoes.ball_h[i] - ball[i]);
     }
     out
 }
