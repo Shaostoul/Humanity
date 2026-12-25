@@ -430,9 +430,22 @@
         category: "cpu",
         sources: ["cpu.zone_view"],
         locked: false,
-        base_frac: 0.02,
+        base_frac: 0.01,
         color: "chart_4",
         note: "Choosing and building the generated ship's shell patches while the zone view is on (the Z key). Off, it takes nothing.",
+    ),
+    (
+        // What stands on the ship's floors in the scene's one list of copies (engine/plot_copies.rs `place`), chosen anew each
+        // picture: walls' stones and lawns; the far homes; the lamp posts, fences and house numbers; their order. Inside
+        // `cpu.zone_view` until 2026-12-25.
+        id: "cpu_standing",
+        display: "Homes, lawns and lamp posts",
+        category: "cpu",
+        sources: ["cpu.standing.lawns", "cpu.standing.homes", "cpu.standing.posts", "cpu.standing.order"],
+        locked: false,
+        base_frac: 0.01,
+        color: "chart_6",
+        note: "Choosing which homes, lawns, lamp posts, fences and house numbers across the ship are near enough to draw, and in what order.",
     ),
     (
         // The homes that stand round you follow you (2026-12-23, engine/surroundings.rs): the frame's
