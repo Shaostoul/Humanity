@@ -1,7 +1,7 @@
 // Where the co-presence rig stands (scripts/lib/copresence-stage.js), on the ship the game ships and on
 // stages spoiled on purpose. Pure node, no game, no relay: runs in `just rig-tests`.
 //
-// The ship here is fixtures/door-points-r0-32-0.json: what the running game reports of it from the first home
+// The ship here is fixtures/door-points-r0-33-0.json: what the running game reports of it from the first home
 // plot, written by the game's own code (crates/humanity-ship door_points::write_the_rigs_fixture) and held
 // to it by a Rust test (the_rigs_fixture_is_what_the_game_reports). The homes, the furniture, the crew and
 // their chores are the tree's own files. So when a home, a wall, a bed or a square changes and takes the
@@ -19,10 +19,12 @@ const CS = require("../lib/copresence-stage.js");
 const J = require("../lib/copresence-judge.js");
 
 const REPO = path.resolve(__dirname, "..", "..");
-const RING = require("./fixtures/door-points-r0-32-0.json");
-// The homes in the order the relay hands them out, which is the report's; the parks and commons after them are nobody's.
+const RING = require("./fixtures/door-points-r0-33-0.json");
+// The homes; the parks and commons after them are nobody's. The relay gives out the nearest to the town hall first: the game's own, then
+// the one back to back with it.
 const HOMES = RING.places.filter((p) => /^plot:r\d+-\d+-\d+$/.test(p.id)).map((p) => p.id);
-const [FIRST, SECOND] = HOMES;
+const FIRST = RING.places.find((p) => p.kind === "plot" && p.own).id;
+const SECOND = HOMES.find((id) => id !== FIRST);
 const TREE = CS.readTree(REPO);
 /** The rig's own line: 6 m in front of the camera, 4 m each way, at walking pace; the walk it is judged
  *  on in one recording. */

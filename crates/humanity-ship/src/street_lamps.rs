@@ -155,7 +155,7 @@ impl StreetLamps {
     /// Where each row's lamps stand on a ring: the streets' first, then the avenues'.
     pub fn lattices(&self, grid: &RingGrid) -> Vec<Lattice> {
         let ways = grid.ways_round();
-        let (half, wider) = (ways.path / 2.0, (ways.town - ways.path) / 2.0);
+        let half = ways.path / 2.0;
         let streets = self.streets.iter().map(|r| Lattice {
             along: (grid.round_path_x(0) + r.across_m, grid.pair_pitch_m),
             round: (half + r.first_m, ways.block() / f64::from(r.count)),

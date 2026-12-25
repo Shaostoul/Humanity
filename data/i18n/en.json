@@ -16170,8 +16170,20 @@
   "homes_admin": {
     "away_days": "Days a home is kept",
     "away_days_hint": "How many days somebody may stay away before their home may go to somebody else. Signing in to this server counts as being here: in the game, in the app's chat, or on the website. 0 keeps every home for good.",
+    "held_intro": "A home you hold for a person goes to them and to nobody else, the next time they join without a home here, however long they stay away. To everybody else it reads as lived in.",
+    "held_row": "Home {{home}}, {{address}}: {{person}}",
+    "held_title": "Homes held for somebody",
+    "hold": "Hold it for them",
+    "hold_hint": "Keeps this home for that person. Whoever lives there now stays until they move.",
+    "home": "Which home",
+    "home_hint": "Its number on the list of homes, 1 being the nearest to the first town hall, or its address, such as 2 Street 18.",
     "intro": "Nobody loses a home on this server's ship while any is free. Once every home is taken and somebody asks for one, the home of the person away longest goes to them, if that person has been away for longer than this. What they had built is kept for them, and they get a home again when they come back and one can be had.",
+    "let_go": "Let go",
+    "let_go_hint": "Anybody may have this home again. If the person already lives there, they stay.",
     "loading": "Asking the server how long it keeps a home...",
+    "no_such_home": "not on this ship",
+    "person": "For whom",
+    "person_hint": "Their name on this server, or their public key if they have more than one device.",
     "title": "Homes of people who stay away"
   },
   "host_node": {

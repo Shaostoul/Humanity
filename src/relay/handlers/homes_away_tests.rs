@@ -52,13 +52,13 @@ async fn the_home_away_longest_goes_to_whoever_asks_and_only_on_a_full_ship() {
     assert!(holds(1) && holds(2), "nobody lost theirs while one was free");
     assert_eq!(joins(&state, &mut world, &holder(4)), (Some(plots[4].clone()), None));
     assert!(holds(2), "whoever has a home asks for none");
-    assert_eq!(to_be_had(&world, &state.db), [("homestead".to_string(), 2)], "two could be had by asking");
+    assert_eq!(to_be_had(&world, &state.db, "c0ffee02"), [("homestead".to_string(), 2)], "two could be had by asking");
     assert_eq!(joins(&state, &mut world, "c0ffee02").0, Some(plots[2].clone()), "the one away longest");
     assert!(holds(1), "one home for one person");
     assert_eq!(joins(&state, &mut world, "c0ffee03").0, Some(plots[1].clone()));
     assert_eq!(joins(&state, &mut world, "c0ffee04"), (None, None), "thirty days is not more than thirty: a guest");
     assert!(holds(3));
-    assert_eq!(to_be_had(&world, &state.db), [("homestead".to_string(), 0)]);
+    assert_eq!(to_be_had(&world, &state.db, "c0ffee04"), [("homestead".to_string(), 0)]);
 }
 
 /// WHOEVER STANDS IN THE WORLD, SIGNS IN, OR STAYS CONNECTED KEEPS THEIR HOME, also somebody who hides whether they
@@ -199,11 +199,71 @@ async fn a_choice_frees_one_too_and_says_how_long_a_home_is_kept() {
     assert_eq!(state.db.home_let_go(&ship, &plot_owner_id("aa000001")).unwrap(), None);
 }
 
+/// HOME NUMBER 1 IS THE NEAREST TO THE FIRST TOWN HALL, AND A HOME HELD FOR SOMEBODY GOES TO NOBODY ELSE: not to whoever joins first, not to
+/// one who picks it on the map, and not to anybody on a full ship while its holder is away for a year. The map shows it as lived in
+/// to the others and free to them, and their first home here is that one. Let go, anybody may have it.
+#[tokio::test]
+async fn a_held_home_goes_to_its_person_and_to_nobody_else() {
+    let state = Arc::new(RelayState::new(Storage::open_temp("homes_held")));
+    let clock = humanity_core::test_clock::ManualClock::new();
+    assert!(state.perception_clock.set(clock.clone()).is_ok(), "a new relay has no test clock yet");
+    let (first, second, ship, homes) = {
+        let w = state.game_world.read().await;
+        let of = |name: &str| w.ship_plots.home_named(name).map(|p| p.id.clone());
+        let ids = w.plot_ids_of_kind("homestead");
+        assert_eq!((of("1").as_deref(), of("2").as_deref()), (Some(ids[0]), Some(ids[1])), "the list of homes is the order they are given in");
+        assert_eq!((of("2 Street 18"), of("r0-33-0")), (of("1"), of("1")), "the nearest to the town hall, by its address too");
+        assert_eq!((of("0"), of("99999"), of("park-r0-31-1")), (None, None, None));
+        (ids[0].to_string(), ids[1].to_string(), w.ship_plots.ship_id.clone(), ids.len())
+    };
+    // The website's map is made anew when it is next asked for.
+    let map = |state: Arc<RelayState>, key: &'static str| {
+        let clock = clock.clone();
+        async move {
+            clock.advance(Duration::from_millis(250));
+            let v = home_answer(&state, key, "game_home_request", &serde_json::json!({ "type": "game_home_request", "ring": 0 })).await.expect("an answer");
+            v.map.expect("the ring's map")
+        }
+    };
+    let letter = |m: &humanity_ship::home_cells::RingMap, id: &str| {
+        let key = humanity_ship::home_cells::PlotKey::of(id).unwrap();
+        m.kinds.as_bytes()[(key.row * m.cols + key.column(m.cols).unwrap()) as usize]
+    };
+    const MINE: &str = "0a0a0a01";
+    let hold = |home: &str| Rules::change(&state.db, &serde_json::from_value(serde_json::json!({ "held": [{ "home": home, "person": plot_owner_id(MINE) }] })).unwrap()).unwrap();
+    hold("1");
+    let (taken, free) = (humanity_ship::home_cells::TAKEN, humanity_ship::home_cells::FREE);
+    assert_eq!((letter(&map(state.clone(), "bb000001").await, &first), letter(&map(state.clone(), MINE).await, &first)), (taken, free));
+    {
+        let mut world = state.game_world.write().await;
+        assert_eq!(to_be_had(&world, &state.db, "bb000001")[0].1 as usize, homes - 1, "one is not to be had");
+        assert_eq!(joins(&state, &mut world, "bb000001").0.as_ref(), Some(&second), "the first to join gets the second on the list");
+    }
+    clock.advance(Duration::from_millis(250));
+    let pick = serde_json::json!({ "type": "game_move_home", "plot": first });
+    let picked = home_answer(&state, "bb000001", "game_move_home", &pick).await.expect("an answer");
+    assert_eq!((picked.moved, picked.refused), (false, Some(humanity_ship::starts::HomeRefusal::Taken)), "nobody else moves onto it");
+    {
+        let mut world = state.game_world.write().await;
+        assert_eq!(joins(&state, &mut world, MINE).0.as_ref(), Some(&first), "it is theirs");
+        // Every other home is lived in, and they are away a year.
+        for (n, plot) in world.plot_ids_of_kind("homestead").into_iter().enumerate().skip(2) {
+            state.db.claim_plot(&ship, &plot_owner_id(&holder(n)), &[plot], &[plot]).unwrap();
+        }
+        state.db.home_holder_here(&plot_owner_id(MINE), today() - 365).unwrap();
+        assert_eq!(joins(&state, &mut world, "bb000002").0, None, "a guest on a full ship");
+        assert_eq!(state.db.plot_holder(&ship, &first).unwrap(), Some(plot_owner_id(MINE)));
+        // Held for nobody any more, it goes the way of the others.
+        Rules::change(&state.db, &serde_json::from_value(serde_json::json!({ "held": [] })).unwrap()).unwrap();
+        assert_eq!(joins(&state, &mut world, "bb000002").0.as_ref(), Some(&first));
+    }
+}
+
 /// A SERVER'S OWNER SETS THE DAYS in the file or in Server Settings, within what the server works with.
 #[test]
 fn the_days_are_the_owners_to_set() {
     let db = Storage::open_temp("homes_away_rules");
-    assert_eq!(Rules::load(&db), Rules { away_days: 30 }, "data/server/homes.ron");
+    assert_eq!(Rules::load(&db), Rules { away_days: 30, held: Vec::new() }, "data/server/homes.ron");
     let set = |days: i64| Rules::change(&db, &serde_json::from_value(serde_json::json!({ "away_days": days })).unwrap()).unwrap().away_days;
     assert_eq!((set(60), set(99_999), set(0)), (60, 3650, 0));
     assert_eq!(Rules::load(&db).away_days, 0, "kept");

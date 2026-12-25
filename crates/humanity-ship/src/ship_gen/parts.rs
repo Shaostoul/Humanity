@@ -255,7 +255,7 @@ fn ring_parts(p: &mut Parts, id: &str, order: &Order, rules: &GenRules, fig: &Fi
         r_in: r - PATH_DEPTH_M,
         r_out: r,
     });
-    p.add(id, "cross_paths", "ways", Shape::BarsAround { x0, x1, r_in: r - PATH_DEPTH_M, r_out: r, count: grid.blocks, width_m: grid.path_around_m });
+    p.add(id, "cross_paths", "ways", Shape::BarsAround { x0, x1, r_in: r - PATH_DEPTH_M, r_out: r, count: grid.blocks, width_m: grid.mean_path_m() });
     p.add(id, "cores", "ways", Shape::CellCores { ring: index, r_in: r - g.house_height_m, r_out: underside_floor });
     // The tram's lines along the ring, on the underside's floor under every third cross path
     // (home-grid.md 12.6). Freight goes round the ring in the hangar halls: the strips between them

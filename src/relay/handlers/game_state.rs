@@ -1250,7 +1250,6 @@ impl GameWorld {
         let sp = &self.ship_plots;
         let asked = self.start_asked(join);
         let all: Vec<&str> = sp.plots.iter().map(|p| p.id.as_str()).collect();
-        let of_kind = self.plot_ids_of_kind(&asked.plot_kind);
         let owner = plot_owner_id(owner_key);
         let mut full = None;
         let held = if all.is_empty() {
@@ -1259,7 +1258,7 @@ impl GameWorld {
             tracing::info!("Game: a player names no ship (or not ours, {}); a guest, no plot claimed", sp.ship_hash);
             None
         } else {
-            match db.claim_plot(&sp.ship_id, &owner, &all, &of_kind) {
+            match db.claim_plot(&sp.ship_id, &owner, &all, &super::homes_away::homes_for(self, db, &asked.plot_kind, owner_key)) {
                 Ok(None) => {
                     full = Some(asked.id.clone());
                     None
@@ -1288,14 +1287,14 @@ impl GameWorld {
             }
         };
         let start = plot.as_ref().map(|p| start_of_kind(&self.starts, &p.kind)).unwrap_or_default();
-        let free = if plot.is_none() && !all.is_empty() { super::homes_away::to_be_had(self, db) } else { Vec::new() };
+        let free = if plot.is_none() && !all.is_empty() { super::homes_away::to_be_had(self, db, owner_key) } else { Vec::new() };
         HomeAssignment { plot, spawn: [spawn.x, spawn.y, spawn.z], start, full, free }
     }
 
-    /// The ids of this ship's plots of `kind`, in the ship file's order: where a start of that
-    /// kind is claimed from.
+    /// The ids of this ship's plots of `kind`, in the order they are given out (`ShipPlots::nearest_first`): where a start of that
+    /// kind is claimed from, but for the ones held for somebody (homes_away.rs `homes_for`).
     pub fn plot_ids_of_kind(&self, kind: &str) -> Vec<&str> {
-        self.ship_plots.plots.iter().filter(|p| p.kind == kind).map(|p| p.id.as_str()).collect()
+        self.ship_plots.nearest_first().filter(|p| p.kind == kind).map(|p| p.id.as_str()).collect()
     }
 
     /// The start a join asks for. A server never makes a draft for developers (`Start::dev`): asked for one, it gives

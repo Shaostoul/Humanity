@@ -221,9 +221,8 @@ pub struct RingMap {
 }
 
 impl RingMap {
-    /// The ring `ring` of the grid `g` with nobody living on it. `open`: can people live on this cell;
-    /// `shared`: do the shared places stand on it.
-    pub fn of(rules: &crate::ship_gen::GenRules, g: &crate::ship_gen::RingGrid, ring: u64, squares: Vec<(u64, u64)>, open: impl Fn(PlotKey) -> bool, shared: &std::collections::BTreeSet<(u64, u64)>) -> RingMap {
+    /// The ring `ring` of the grid `g` with nobody living on it. `open`: can people live on this cell.
+    pub fn of(rules: &crate::ship_gen::GenRules, g: &crate::ship_gen::RingGrid, ring: u64, squares: Vec<(u64, u64)>, open: impl Fn(PlotKey) -> bool) -> RingMap {
         let block = g.cells_around / g.blocks.max(1);
         let letter = |(row, col): (u64, u64), kind: CellKind| match kind {
             CellKind::Shared(k) => match rules.shared_cells[k].id.as_str() {
@@ -236,7 +235,6 @@ impl RingMap {
             CellKind::Grass(_) => 'a',
             CellKind::Kept(_) => 'm',
             CellKind::Centre(_) => 'c',
-            CellKind::Home if shared.contains(&(row, col)) => 'c',
             CellKind::Home => char::from(if open(PlotKey::at(ring, row, col, g.cells_around)) { FREE } else { SHUT }),
         };
         RingMap {
@@ -281,17 +279,18 @@ mod tests {
         let ship = crate::ring_plots::world_ship(&Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).expect("the world ship");
         assert_eq!(ship.rings.len(), 2);
         let map = &ship.rings[0];
-        assert_eq!((map.ring, map.rows, map.cols, map.block, map.kinds.len()), (0, 72, 252, 4, 18_144));
-        assert_eq!((map.along_m, map.around_m, map.path_m, map.line_every), (34.0, 55.0, 6.0, 3));
+        assert_eq!((map.ring, map.rows, map.cols, map.block, map.kinds.len()), (0, 72, 256, 4, 18_432));
+        assert_eq!((map.along_m, map.around_m, map.path_m, map.line_every), (34.0, 55.0, 6.0, 4));
         let at = |map: &RingMap, row: u64, col: u64| map.kinds.as_bytes()[(row * map.cols + col) as usize];
         let all = |map: &RingMap, letter: u8| map.kinds.bytes().enumerate().filter(|(_, k)| *k == letter).map(|(i, _)| PlotKey::at(map.ring, i as u64 / map.cols, i as u64 % map.cols, map.cols).to_string()).collect::<std::collections::BTreeSet<_>>();
         let homes: std::collections::BTreeSet<String> = ship.plots.iter().filter(|p| PlotKey::of(&p.id).is_some()).map(|p| p.id.clone()).collect();
         assert_eq!(all(map, FREE), homes, "the homes that can be lived in");
-        assert_eq!(map.squares, [(35, 0)]);
+        assert_eq!(all(map, SHUT).len() + homes.len(), 16_005, "every home of the ring");
+        assert_eq!(map.squares, (0..8).map(|k| (35, 32 * k)).collect::<Vec<_>>(), "a square in each of the eight town centres");
         for (row, col) in &map.squares {
             assert_eq!(at(map, *row, *col), b'c', "the town square at row {row}, column {col}");
         }
-        for (row, col, what) in [(34, 0, b'c'), (36, 0, b'c'), (26, 0, b'c'), (23, 251, b'p'), (0, 1, SHUT)] {
+        for (row, col, what) in [(34, 0, b'c'), (36, 0, b'c'), (26, 0, b'c'), (31, 255, b'p'), (0, 1, b'm'), (35, 1, b'm')] {
             assert_eq!(char::from(at(map, row, col)), char::from(what), "row {row}, column {col}");
         }
         for letter in [b's', b'r', b'l', b'a', b'm'] {
@@ -301,7 +300,7 @@ mod tests {
 
         let lived = map.lived_in(["r0-30-0", "r0-32-1", "park-r23", "r1-30-0", "r0-34-0", "r9-9-999", "r0-9-999", "p1"]);
         assert_eq!(all(&lived, TAKEN).into_iter().collect::<Vec<_>>(), ["r0-30-0", "r0-32-1"]);
-        assert_eq!((at(&lived, 30, 0), at(&lived, 32, 251)), (TAKEN, TAKEN), "each side of Main Street");
+        assert_eq!((at(&lived, 30, 0), at(&lived, 32, 255)), (TAKEN, TAKEN), "each side of Main Street");
         assert_eq!(all(&lived, FREE).len(), homes.len() - 2);
         assert_eq!(RingMap { kinds: map.kinds.clone(), ..lived }, *map, "and nothing else changed");
         let sent: RingMap = serde_json::from_str(&serde_json::to_string(map).unwrap()).unwrap();

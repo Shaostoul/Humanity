@@ -561,6 +561,19 @@
       "run": "here"
     },
     {
+      "id": "homes.hold",
+      "label": "Hold a home for somebody",
+      "description": "That home on the ship goes to this person and to nobody else, the next time they join without a home here, however long they stay away. With nobody named, anybody may have it again. Whoever lives there now keeps it.",
+      "category": "homes",
+      "role": "admin",
+      "danger": "safe",
+      "inputs": [
+        { "name": "home", "label": "Which home", "kind": "text", "required": true, "max_len": 40, "hint": "1 (the nearest to the first town hall), or an address such as 2 Street 18" },
+        { "name": "person", "label": "For whom (empty = nobody)", "kind": "text", "required": false, "max_len": 3904, "hint": "Their name here, or their public key" }
+      ],
+      "run": "here"
+    },
+    {
       "id": "flood.allowance",
       "label": "Flood defense: one tier's allowance",
       "description": "How many sign-ins a minute and messages a minute one tier may use, counted by each person's key, never their address. 0 means no limit. A field left empty keeps what it has. Tiers: new, member (an account here old enough to count as known), verified, mod, admin. The owner's allowance is always no limit and cannot be set.",

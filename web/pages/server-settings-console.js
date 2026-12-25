@@ -326,14 +326,29 @@
   }
 
   // ── Homes of people who stay away (2026-12-24, docs/design/ship-homes-and-logistics.md question 19; the desktop's
-  // twin is src/gui/pages/server_settings/homes.rs, the same field) ──
+  // twin is src/gui/pages/server_settings/homes.rs, the same fields) ──
 
   function renderHomes(view) {
     const box = document.getElementById('homes-view');
     if (!box || !view || !view.rules) return;
     const boxes = { away_days: floodBox(view.rules.away_days, 'homes_admin.away_days_hint') };
     const save = btn('primary', 'line_admin.save', 'line_admin.save_hint', function () { run('homes.set', floodTyped(boxes), 'homes-status', function (r) { renderHomes(r.data); }); });
-    box.replaceChildren(el('div', { cls: 'srv-fields' }, [el('label', {}, [el('span', { text: t('homes_admin.away_days') }), boxes.away_days])]), el('div', { cls: 'srv-row' }, [save]));
+    const hold = function (inputs) { run('homes.hold', inputs, 'homes-status', function (r) { renderHomes(r.data); }); };
+    const held = (view.held || []).map(function (h) {
+      const words = t('homes_admin.held_row', { home: h.home, address: h.address || t('homes_admin.no_such_home'), person: h.person });
+      return el('div', { cls: 'srv-row' }, [el('span', { text: words }), btn('secondary', 'homes_admin.let_go', 'homes_admin.let_go_hint', function () { hold({ home: h.home }); })]);
+    });
+    const who = {};
+    const fields = el('div', { cls: 'srv-fields' }, ['home', 'person'].map(function (name) {
+      who[name] = hint(el('input', { type: 'text', cls: 'hos-text' }), 'homes_admin.' + name + '_hint');
+      return el('label', {}, [el('span', { text: t('homes_admin.' + name) }), who[name]]);
+    }));
+    const give = btn('secondary', 'homes_admin.hold', 'homes_admin.hold_hint', function () {
+      const inputs = { home: who.home.value.trim(), person: who.person.value.trim() };
+      if (inputs.home && inputs.person) hold(inputs);
+    });
+    box.replaceChildren(el('div', { cls: 'srv-fields' }, [el('label', {}, [el('span', { text: t('homes_admin.away_days') }), boxes.away_days])]), el('div', { cls: 'srv-row' }, [save]),
+      el('h3', { text: t('homes_admin.held_title') }), small(t('homes_admin.held_intro')), ...held, fields, el('div', { cls: 'srv-row' }, [give]));
   }
 
   function loadHomes() {

@@ -15,10 +15,15 @@
 //! - Whoever comes back is told in one sentence ([`HomeWent`], in the welcome and in `game_home`); their own game
 //!   says it in their language. Each server judges for itself: no other server is asked or told.
 //!
-//! The number: data/server/homes.ron and Server Settings (`Rules`). What is kept, and for how long: storage/homes_away.rs.
+//! A HOME HELD FOR ONE PERSON (2026-12-24; the operator: "I want to be the first home in the list closest to the town hall"): the server's
+//! owner names a home and whose it is ([`HeldFor`]). It is the first given to that person, and to nobody else, by a join, a choice or a
+//! move, on a full ship or not, however long they stay away; to the rest it reads as lived in. Whoever lives on it when it is named
+//! keeps it.
+//!
+//! The number and the held homes: data/server/homes.ron and Server Settings (`Rules`). What is kept, and for how long: storage/homes_away.rs.
 //! Every function here that takes `world` is called with the game world's write lock held, as every claim is.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -33,11 +38,30 @@ use crate::relay::relay::RelayState;
 use crate::relay::storage::homes_away::today;
 use crate::relay::storage::{plot_owner_id, Storage, StoredPiece};
 
-/// How long the homes of people who stay away are kept (data/server/homes.ron).
+/// How long the homes of people who stay away are kept, and which are held for whom (data/server/homes.ron).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Rules {
     pub away_days: u32,
+    pub held: Vec<HeldFor>,
+}
+
+/// A home of the ship held for one person.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HeldFor {
+    /// Which: its number on the list of homes, or its address (`ShipPlots::home_named`).
+    pub home: String,
+    /// Whose: their `did:hum:` id, or their public key.
+    pub person: String,
+}
+
+impl HeldFor {
+    /// The id a plot of theirs is held under.
+    pub fn owner(&self) -> String {
+        let person = self.person.trim();
+        if person.starts_with("did:hum:") { person.to_string() } else { plot_owner_id(person) }
+    }
 }
 
 impl OwnerRules for Rules {
@@ -45,7 +69,7 @@ impl OwnerRules for Rules {
     const KEY: &'static str = "homes";
 
     fn in_range(self) -> Rules {
-        Rules { away_days: self.away_days.min(3650) }
+        Rules { away_days: self.away_days.min(3650), ..self }
     }
 }
 
@@ -75,13 +99,42 @@ pub async fn run(state: Arc<RelayState>) {
     }
 }
 
-/// How many homes of each kind on offer somebody without one can have now, as (start id, how many), in the starts
+/// Every home held for somebody, by its plot's id: whose it is, as plots are held. Of two rows for one home the first holds; one that names
+/// no home of this ship holds nothing.
+pub fn held(world: &GameWorld, db: &Storage) -> HashMap<String, String> {
+    let mut held = HashMap::new();
+    for h in Rules::load(db).held {
+        if let Some(plot) = world.ship_plots.home_named(&h.home) {
+            held.entry(plot.id.clone()).or_insert_with(|| h.owner());
+        }
+    }
+    held
+}
+
+/// The homes held for somebody else than the person with `key`, by plot id.
+pub fn held_for_others(world: &GameWorld, db: &Storage, key: &str) -> HashSet<String> {
+    let me = plot_owner_id(key);
+    held(world, db).into_iter().filter(|(_, owner)| *owner != me).map(|(plot, _)| plot).collect()
+}
+
+/// The homes of `kind` that may go to the person with `key`, in the order they are given: the one held for them, then the rest as
+/// `GameWorld::plot_ids_of_kind` has them, without the ones held for others.
+pub fn homes_for<'a>(world: &'a GameWorld, db: &Storage, kind: &str, key: &str) -> Vec<&'a str> {
+    let (held, me) = (held(world, db), plot_owner_id(key));
+    let whose = |id: &str| held.get(id).map(|owner| *owner == me);
+    let mut ids = world.plot_ids_of_kind(kind);
+    ids.retain(|id| whose(id) != Some(false));
+    ids.sort_by_key(|id| whose(id).is_none());
+    ids
+}
+
+/// How many homes of each kind on offer the person with `key`, without one, can have now, as (start id, how many), in the starts
 /// file's order: the free ones, and, when there is none of any kind, the ones that would go to whoever asks. Counts,
 /// never whose.
-pub fn to_be_had(world: &GameWorld, db: &Storage) -> Vec<(String, u32)> {
+pub fn to_be_had(world: &GameWorld, db: &Storage, key: &str) -> Vec<(String, u32)> {
     let kinds: Vec<(&str, &str)> = world.starts.offered().map(|s| (s.id.as_str(), s.plot_kind.as_str())).collect();
     let count = || -> Result<Vec<(String, u32)>, rusqlite::Error> {
-        let free = kinds.iter().map(|(id, kind)| Ok((id.to_string(), free_of(world, db, kind)?))).collect::<Result<Vec<_>, rusqlite::Error>>()?;
+        let free = kinds.iter().map(|(id, kind)| Ok((id.to_string(), free_of(world, db, kind, key)?))).collect::<Result<Vec<_>, rusqlite::Error>>()?;
         if free.iter().any(|(_, n)| *n > 0) {
             return Ok(free);
         }
@@ -94,18 +147,20 @@ pub fn to_be_had(world: &GameWorld, db: &Storage) -> Vec<(String, u32)> {
     })
 }
 
-fn free_of(world: &GameWorld, db: &Storage, kind: &str) -> Result<u32, rusqlite::Error> {
-    db.free_of(&world.ship_plots.ship_id, &world.plot_ids_of_kind(kind))
+fn free_of(world: &GameWorld, db: &Storage, kind: &str, key: &str) -> Result<u32, rusqlite::Error> {
+    db.free_of(&world.ship_plots.ship_id, &homes_for(world, db, kind, key))
 }
 
 /// The homes of `kind` whose holders have been away longer than `days` and are not in the world, the longest away
-/// first, each with its holder.
+/// first, each with its holder. Never one held for somebody.
 fn away(world: &GameWorld, db: &Storage, kind: &str, days: u32) -> Result<Vec<(String, String)>, rusqlite::Error> {
     if days == 0 {
         return Ok(Vec::new());
     }
     let mut away = db.homes_away(&world.ship_plots.ship_id, &world.plot_ids_of_kind(kind), today() - i64::from(days))?;
     if !away.is_empty() {
+        let held = held(world, db);
+        away.retain(|(plot, _)| !held.contains_key(plot));
         let here: HashSet<String> = world.entities.values().filter(|e| e.entity_type == "player").filter_map(|e| e.owner.as_deref()).map(plot_owner_id).collect();
         away.retain(|(_, holder)| !here.contains(holder));
     }
@@ -140,7 +195,7 @@ fn try_make_room(state: &RelayState, world: &mut GameWorld, key: &str, kind: &st
         return Ok(());
     }
     for start in world.starts.offered() {
-        if free_of(world, db, &start.plot_kind)? > 0 {
+        if free_of(world, db, &start.plot_kind, key)? > 0 {
             return Ok(());
         }
     }

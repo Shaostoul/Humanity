@@ -410,8 +410,7 @@ fn ring_maps(plan: &ShipPlan, rules: &GenRules, shared: &SharedPlaces, ship: &Sh
             if squares.is_empty() {
                 squares.push((mid * 2, 0));
             }
-            let places = if i == 0 { shared_cells(ship, rules, g.cells_around) } else { Default::default() };
-            RingMap::of(rules, g, i as u64, squares, |k| homes.contains(&k), &places)
+            RingMap::of(rules, g, i as u64, squares, |k| homes.contains(&k))
         })
         .collect()
 }

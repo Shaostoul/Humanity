@@ -13,8 +13,8 @@
 //! round (half_turn.rs).
 //!
 //! THE STREETS between the cells go on all the way, where the streets that stand as themselves
-//! (`ring_plots`) end with the last drawn home: the head holds the bands each is laid in, sidewalks, road and
-//! grass (`streets`), and the whole looks they are drawn in (data/ship/looks.ron), so the two are one street.
+//! (`ring_plots`) end with the last drawn home: the head holds the bands each is laid in, sidewalks, planted strips, road
+//! and grass (`streets`), where the strips stand open, and the whole looks they are drawn in (data/ship/looks.ron), so the two are one street.
 //!
 //! WHAT EACH CELL SHOWS. A home's cell the model home its plot is (`home_variety::model_of`, by the plot's own
 //! name), the same as stands there when it stands whole; a park or commons the design it has there
@@ -25,15 +25,15 @@ use crate::home_cells::PlotKey;
 use crate::home_variety::{model_of, seed_of};
 use crate::ring_plots::{shared_cell_faces, CellDesign, PLOT_KIND};
 use crate::ship_gen::sizing::RingGrid;
-use crate::ship_gen::{CellKind, GenRules};
+use crate::ship_gen::{CellKind, GenRules, WaysRound};
 use crate::ship_looks::ShipLooks;
-use crate::streets::{Laid, Streets, MOST_BANDS, MOST_LOOKS};
+use crate::streets::{Laid, Streets, Way, MOST_BANDS, MOST_LOOKS, MOST_OPENINGS};
 
-/// Where the head's bands and looks begin (`head`). LOCKSTEP with `plot_bands` and `ship_homes` in
-/// assets/shaders/pbr/90-fragment-main.wgsl.
-const ALONG_AT: usize = 10;
-const ROUND_AT: usize = ALONG_AT + MOST_BANDS;
-const LOOKS_AT: usize = ROUND_AT + MOST_BANDS;
+/// Where the head's bands (each kind of street's, as `Way::ALL` has them), the strips' openings and the looks begin (`head`).
+/// LOCKSTEP with `plot_street`, `plot_open` and `ship_homes` in assets/shaders/pbr/90-fragment-main.wgsl.
+const BANDS_AT: usize = 12;
+const OPENINGS_AT: usize = BANDS_AT + Way::ALL.len() * MOST_BANDS;
+const LOOKS_AT: usize = OPENINGS_AT + MOST_OPENINGS;
 /// The texels one look takes.
 const LOOK: usize = 5;
 
@@ -90,12 +90,13 @@ impl Spot {
     }
 }
 
-/// The head: a block and its cross path round the ring; that path; a cell round; a cell along; two
+/// The head: a block and its cross path round the ring; that path, a plain avenue's; a cell round; a cell along; two
 /// rows and their round path; the fore edge of row 0 from the ring's fore end; the ring's fore end;
 /// the cells in a block (a count, not millimetres); how far from the eye the pictures begin to show;
-/// and how far they show fully; the bands across a path along the ring, then those across a street round it, each
-/// where it ends in the low three bytes and the number of its look, from 1, in the highest (0 is the bare ground;
-/// a band that ends at 0 is none); then the looks, each the four numbers any ship look hands the shader (as an
+/// and how far they show fully; a town centre's avenue; every how many blocks one is (a count); the bands across a town
+/// centre's avenue, another avenue and a street round the ring, each where it ends in the low three bytes and the number of
+/// its look, from 1, in the highest, that of its look where the strips stand open above it in the same byte (0 is the bare
+/// ground; a band that ends at 0 is none); where the strips stand open, from and to in centimetres; then the looks, each the four numbers any ship look hands the shader (as an
 /// f32's bits) and its colour and roughness, a byte each.
 fn head(grid: &RingGrid, rules: &GenRules, ring_x0: f64, deal: &Deal) -> [u32; HEAD] {
     let mm = |m: f64| (m * 1000.0).round().max(0.0) as u32;
@@ -111,13 +112,21 @@ fn head(grid: &RingGrid, rules: &GenRules, ring_x0: f64, deal: &Deal) -> [u32; H
         rules.grid.block_cells,
         mm(far.from_m),
         mm(far.full_m),
+        mm(grid.town_path_m),
+        grid.town_every as u32,
     ];
     let mut out = [0; HEAD];
-    out[..ALONG_AT].copy_from_slice(&first);
-    for (at, bands) in [(ALONG_AT, deal.streets.laid(true, grid.path_around_m)), (ROUND_AT, deal.streets.laid(false, rules.grid.path_min_m))] {
-        for (t, &(_, to, look)) in out[at..at + MOST_BANDS].iter_mut().zip(&bands) {
-            *t = mm(to) | (look.map_or(0, |l| l as u32 + 1) << 24);
+    out[..BANDS_AT].copy_from_slice(&first);
+    for (row, way) in out[BANDS_AT..OPENINGS_AT].chunks_exact_mut(MOST_BANDS).zip(Way::ALL) {
+        let wide = [grid.town_path_m, grid.path_around_m, rules.grid.path_min_m][way as usize];
+        let number = |look: Option<usize>| look.map_or(0, |l| l as u32 + 1);
+        for (t, b) in row.iter_mut().zip(deal.streets.laid(way, wide)) {
+            *t = mm(b.to) | (number(b.look) << 24) | (number(b.open) << 28);
         }
+    }
+    for (t, &(from, to)) in out[OPENINGS_AT..LOOKS_AT].iter_mut().zip(&deal.streets.openings_m) {
+        let cm = |m: f64| (m * 100.0).round() as u32;
+        *t = cm(from) | (cm(to) << 16);
     }
     for (t, name) in out[LOOKS_AT..].chunks_exact_mut(LOOK).zip(deal.streets.looks()) {
         let look = deal.looks.of(name);
@@ -134,7 +143,8 @@ impl PlotFloor {
     /// it needs that is not there yet.
     pub fn new(grid: &RingGrid, ring_x0: f64, deal: &Deal, pictures: &mut Vec<Picture>) -> PlotFloor {
         let (rules, ship) = (deal.rules, deal.ship);
-        let (w, rows) = (grid.cells_around as usize, grid.rows as usize);
+        // A ring of few cells still has room for the head, its last columns bare.
+        let (w, rows) = ((grid.cells_around as usize).max(HEAD), grid.rows as usize);
         let mut texels = vec![[0u8; 4]; w * (rows + 1)];
         for (t, mm) in texels.iter_mut().zip(head(grid, rules, ring_x0, deal)) {
             *t = mm.to_le_bytes();
@@ -178,19 +188,30 @@ impl PlotFloor {
         Some((t[0].checked_sub(1)? as usize, t[1], t[2] == 1))
     }
 
+    /// The head's texel `i`, a length.
+    fn metres(&self, i: usize) -> f64 {
+        f64::from(u32::from_le_bytes(self.texels[i])) / 1000.0
+    }
+
+    /// The ways round the ring as the head has them (`RingGrid::ways_round`).
+    fn ways(&self) -> WaysRound {
+        let count = |i: usize| i64::from(u32::from_le_bytes(self.texels[i])).max(1);
+        WaysRound { town: self.metres(10), path: self.metres(1), cell: self.metres(2), per: count(7), every: count(11) }
+    }
+
     /// The cell holding the spot `round_m` round the floor from its lowest point (0 to its whole way
     /// round) and `x` along the ship's axis, or None on a path. THE SHADER'S TWIN: `plot_spot` in
     /// assets/shaders/pbr/90-fragment-main.wgsl does these same steps on this same head.
     pub fn spot(&self, round_m: f64, x: f64) -> Option<Spot> {
-        let mm = |i: usize| u32::from_le_bytes(self.texels[i]) as f64 / 1000.0;
-        let (block, path, cell_round, cell_along, pair) = (mm(0), mm(1), mm(2), mm(3), mm(4));
-        let per = u32::from_le_bytes(self.texels[7]) as f64;
-        let s = round_m - path / 2.0;
+        let mm = |i| self.metres(i);
+        let ways = self.ways();
+        let (block, per, pair) = (mm(0), ways.per as f64, mm(4));
+        let s = ways.evened(round_m) - ways.path / 2.0;
         let b = (s / block).floor();
-        let across = (s - b * block) / cell_round;
+        let across = (s - b * block) / ways.cell;
         let a = x - mm(6) - mm(5);
         let p = (a / pair).floor();
-        let along = (a - p * pair) / cell_along;
+        let along = (a - p * pair) / mm(3);
         let (col, row) = (b * per + across.floor(), p * 2.0 + along.floor());
         if across >= per || along >= 2.0 || col < 0.0 || row < 0.0 || col >= self.width as f64 || row >= (self.height - 1) as f64 {
             return None;
@@ -198,15 +219,16 @@ impl PlotFloor {
         Some(Spot { row: row as u64, col: col as u64, along: along.fract(), around: across.fract() })
     }
 
-    /// The bands across a path along the ring (`along`) or a street round it, as the head holds them.
-    fn bands(&self, along: bool) -> Vec<Laid> {
-        let at = if along { ALONG_AT } else { ROUND_AT };
+    /// The bands across a street of a kind, as the head holds them.
+    fn bands(&self, way: Way) -> Vec<Laid> {
+        let at = BANDS_AT + way as usize * MOST_BANDS;
         let mut from = 0.0;
         self.texels[at..at + MOST_BANDS]
             .iter()
             .map_while(|t| {
                 let to = f64::from(u32::from_le_bytes([t[0], t[1], t[2], 0])) / 1000.0;
-                (to > from).then(|| (std::mem::replace(&mut from, to), to, (t[3] as usize).checked_sub(1)))
+                let look = |n: u8| (n as usize).checked_sub(1);
+                (to > from).then(|| Laid { from: std::mem::replace(&mut from, to), to, look: look(t[3] & 15), open: look(t[3] >> 4) })
             })
             .collect()
     }
@@ -214,16 +236,30 @@ impl PlotFloor {
     /// Which of the streets' looks (`Streets::looks`) lies on the spot, found the same two ways as `spot`: None on a
     /// street's grass and off the streets. THE SHADER'S TWIN: `plot_street`, beside `plot_spot`.
     pub fn street(&self, round_m: f64, x: f64) -> Option<usize> {
-        let mm = |i: usize| u32::from_le_bytes(self.texels[i]) as f64 / 1000.0;
-        let (block, pair) = (mm(0), mm(4));
-        let s = round_m - mm(1) / 2.0;
+        let mm = |i| self.metres(i);
+        let (ways, block, pair) = (self.ways(), mm(0), mm(4));
+        let v = ways.evened(round_m);
+        // How far into the avenue nearest it round the ring the spot is, and into the street that follows its pair of rows,
+        // or from the last one's fore edge. The avenue goes over the street where they cross.
+        let k = (v / block).round();
+        let (way, off, wide) = if ways.is_town(k as i64) { (Way::TownAvenue, round_m - ways.from_evened(k * block), ways.town) } else { (Way::Avenue, v - k * block, ways.path) };
+        let across = off + wide / 2.0;
         let a = x - mm(6) - mm(5);
-        // How far into the way that follows the block's cells, and into the one that follows a pair's. The first goes
-        // over the second where they cross.
-        let across = s - (s / block).floor() * block - (block - mm(1));
         let along = a - (a / pair).floor() * pair - 2.0 * mm(3);
-        let (bands, at) = if across >= 0.0 { (self.bands(true), across) } else { (self.bands(false), along) };
-        bands.into_iter().find(|b| (b.0..b.1).contains(&at))?.2
+        let on = |way: Way, at: f64| self.bands(way).into_iter().find(|b| (b.from..b.to).contains(&at));
+        if !(0.0..wide).contains(&across) {
+            return on(Way::Street, along)?.look;
+        }
+        let band = on(way, across)?;
+        if self.open_at(along.rem_euclid(pair)) { band.open } else { band.look }
+    }
+
+    /// Whether the planted strips stand open `along` metres from the last street's fore edge (`Streets::open_at`).
+    fn open_at(&self, along: f64) -> bool {
+        self.texels[OPENINGS_AT..LOOKS_AT].iter().any(|t| {
+            let [from, to] = [[t[0], t[1]], [t[2], t[3]]].map(|b| f64::from(u16::from_le_bytes(b)) / 100.0);
+            (from..to).contains(&along)
+        })
     }
 }
 

@@ -1000,6 +1000,10 @@ pub struct ShipPlots {
     pub door_zones: Vec<(String, String)>,
     /// Where each plot stands in `plots` and `door_zones`, by its id: a ring with every column open has 16,571.
     by_id: std::collections::HashMap<String, usize>,
+    /// THE LIST OF HOMES, in the order they are given out: where each stands in `plots`, the nearest to the first town hall
+    /// first (straight across the floor, from middle to middle; the file's order on a tie). Its first is home number 1. The file's own order on a ship
+    /// without a town hall.
+    nearest_first: Vec<usize>,
     /// `ShipStructure::rings`.
     pub rings: Vec<crate::home_cells::RingMap>,
 }
@@ -1054,12 +1058,36 @@ impl ShipPlots {
             .collect();
         let door_zones = ship.plots.iter().map(|p| (p.id.clone(), p.door.zone.clone())).collect();
         let by_id = ship.plots.iter().enumerate().map(|(i, p)| (p.id.clone(), i)).collect();
-        ShipPlots { ship_id: ship.id.clone(), ship_hash: ship.ship_hash(), plots, guest_spawn: ship.guest_spawn(), wake: Vec::new(), door_zones, by_id, rings: ship.rings.clone() }
+        let mut nearest_first: Vec<usize> = (0..ship.plots.len()).collect();
+        if let Some(hall) = ship.first_town_hall() {
+            let far = |i: &usize| {
+                let p = &ship.plots[*i];
+                let (x, z) = (f64::from(p.origin.0 + p.size.0 / 2.0) - hall.0, f64::from(p.origin.2 + p.size.2 / 2.0) - hall.1);
+                x * x + z * z
+            };
+            nearest_first.sort_by(|a, b| far(a).total_cmp(&far(b)));
+        }
+        ShipPlots { ship_id: ship.id.clone(), ship_hash: ship.ship_hash(), plots, guest_spawn: ship.guest_spawn(), wake: Vec::new(), door_zones, by_id, nearest_first, rings: ship.rings.clone() }
     }
 
     /// A plot by id.
     pub fn plot(&self, id: &str) -> Option<&PlotArrival> {
         self.plots.get(*self.by_id.get(id)?)
+    }
+
+    /// Every plot, the nearest to the first town hall first: the order homes are given out in.
+    pub fn nearest_first(&self) -> impl Iterator<Item = &PlotArrival> {
+        self.nearest_first.iter().filter_map(|&i| self.plots.get(i))
+    }
+
+    /// The home `name` means: its number on the list of homes, 1 for the nearest to the first town hall; or its address, "2 Street 18".
+    /// None for a park, and for one this ship does not have.
+    pub fn home_named(&self, name: &str) -> Option<&PlotArrival> {
+        let home = |p: &&PlotArrival| crate::home_cells::PlotKey::of(&p.id).is_some();
+        match name.trim().parse::<usize>() {
+            Ok(n) => self.nearest_first().filter(home).nth(n.checked_sub(1)?),
+            Err(_) => self.plot(&crate::home_cells::PlotKey::named(name)?.to_string()).filter(home),
+        }
     }
 }
 
@@ -1121,6 +1149,20 @@ pub fn zone_origin(ship: &Option<ShipStructure>, idx: usize) -> Vec3 {
 }
 
 impl ShipStructure {
+    /// The middle of the ship's first town hall, along the ring and round it in ship metres: the rooms of that type in the first zone that
+    /// has any. The town centres stand in the ship file's order, Main Street's first.
+    fn first_town_hall(&self) -> Option<(f64, f64)> {
+        let middle = |z: &ShipZone| {
+            let halls: Vec<_> = z.body.zones.iter().filter(|r| r.room_type.as_deref() == Some("town_hall")).collect();
+            let ends = |lo: fn(&crate::home_structure::Zone) -> f32, wide: fn(&crate::home_structure::Zone) -> f32| {
+                let (a, b) = halls.iter().fold((f32::MAX, f32::MIN), |(a, b), r| (a.min(lo(r)), b.max(lo(r) + wide(r))));
+                f64::from((a + b) / 2.0)
+            };
+            (!halls.is_empty()).then(|| (f64::from(z.origin.0) + ends(|r| r.origin.0, |r| r.size.0), f64::from(z.origin.2) + ends(|r| r.origin.2, |r| r.size.2)))
+        };
+        self.zones.iter().find_map(middle)
+    }
+
     /// Total electrical draw of the HOUSEHOLD's switched-ON placed lights, in watts
     /// (v0.967, homestead increment 5): the home's and its own pod's (BUG-663). The lamps of the
     /// streets and the shared places are the ship's, whose reactor feeds its

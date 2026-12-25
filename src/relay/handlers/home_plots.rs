@@ -357,7 +357,7 @@ pub(crate) async fn home_answer(state: &Arc<RelayState>, my_key: &str, kind: &st
                 refresh_lived_in(&mut *state.game_world.write().await, &state.db);
             }
             let world = state.game_world.read().await;
-            with_map(&world, ring, answer_home(&world, &state.db, my_key, ask))
+            with_map(&world, &state.db, my_key, ring, answer_home(&world, &state.db, my_key, ask))
         }
         HomeAsk::Choose(_) | HomeAsk::Move(_) | HomeAsk::Wait(_) => {
             let mut world = state.game_world.write().await;
@@ -393,7 +393,7 @@ pub(crate) async fn home_answer(state: &Arc<RelayState>, my_key: &str, kind: &st
             if answer.chose {
                 answer.went = homes_away::settle(state, &mut world, my_key, answer.plot.as_ref().map(|p| p.id.as_str()));
             }
-            with_map(&world, ring, answer)
+            with_map(&world, &state.db, my_key, ring, answer)
         }
     };
     if matches!(ask, HomeAsk::Move(_)) {
@@ -476,6 +476,9 @@ fn move_house(state: &RelayState, world: &mut GameWorld, my_key: &str, to: Optio
     let Some(plot) = to.and_then(|id| world.ship_plots.plot(id)).filter(|p| fits(&p.kind)).cloned() else {
         return refuse(now, HomeRefusal::NotAHome);
     };
+    if homes_away::held_for_others(world, &state.db, my_key).contains(&plot.id) {
+        return refuse(now, HomeRefusal::Taken);
+    }
     let (ship, owner) = (world.ship_plots.ship_id.clone(), plot_owner_id(my_key));
     if now.plot.is_none() {
         let all: Vec<&str> = world.ship_plots.plots.iter().map(|p| p.id.as_str()).collect();
@@ -582,10 +585,13 @@ impl LivedIn {
 }
 
 /// `answer` with the map of ring `ring` in it, when one was asked for and the ship has it: the homes lived in as
-/// everyone is told it, and the asker's own.
-fn with_map(world: &GameWorld, ring: Option<u64>, mut answer: HomeAnswer) -> HomeAnswer {
+/// everyone is told it, and the asker's own. A home held for somebody else reads as lived in; one held for them is free.
+fn with_map(world: &GameWorld, db: &Storage, my_key: &str, ring: Option<u64>, mut answer: HomeAnswer) -> HomeAnswer {
     let map = ring.and_then(|r| world.ship_plots.rings.iter().find(|m| m.ring == r)).filter(|_| answer.refused != Some(HomeRefusal::Again));
-    answer.map = map.map(|m| m.lived_in(world.lived_in.plots.iter().map(String::as_str).chain(answer.plot.as_ref().map(|p| p.id.as_str()))));
+    answer.map = map.map(|m| {
+        let held = homes_away::held_for_others(world, db, my_key);
+        m.lived_in(world.lived_in.plots.iter().chain(&held).map(String::as_str).chain(answer.plot.as_ref().map(|p| p.id.as_str())))
+    });
     answer.new_7_days = answer.map.as_ref().and(world.lived_in.grown);
     answer
 }
@@ -604,7 +610,8 @@ fn refresh_lived_in(world: &mut GameWorld, db: &Storage) {
     match db.held_plots(ship) {
         Ok(plots) => {
             let counted = db.count_homes(ship, now_millis() as i64 / DAY_MS, 7).inspect_err(|e| tracing::warn!("Game: could not count the ship's homes: {e}")).ok();
-            let public = counted.map(|(now, grown)| homes_for_everybody(world, &plots, now, grown)).unwrap_or_default();
+            let not_free = plots.iter().cloned().chain(homes_away::held(world, db).into_keys()).collect();
+            let public = counted.map(|(now, grown)| homes_for_everybody(world, &not_free, now, grown)).unwrap_or_default();
             world.lived_in = LivedIn { until_s, plots, grown: counted.map(|(_, grown)| grown), public };
         }
         Err(e) => tracing::warn!("Game: could not read which homes on the ship are lived in: {e}"),
@@ -616,7 +623,8 @@ const DAY_MS: i64 = 86_400_000;
 /// THE MAP FOR SOMEBODY WITHOUT A KEY (GET /api/ship/homes?ring=0; the operator, 2026-12-23: the floor map "without players
 /// suns" on the website, so that people can pick a home "even when the server is full"), a ring each: its map, how many homes and
 /// bunks are taken and free and how many people wait, and how much that grew in the last seven days. Letters and totals:
-/// nothing in it is of any person. Made once for everybody whenever the lived-in homes are told anew, and sent from memory.
+/// nothing in it is of any person. Made once for everybody whenever the lived-in homes are told anew, and sent from memory. `taken`: the homes
+/// lived in, and the ones held for somebody.
 fn homes_for_everybody(world: &GameWorld, taken: &std::collections::HashSet<String>, now: HomeCounts, grown: HomeCounts) -> Vec<(u64, std::sync::Arc<str>)> {
     let sp = &world.ship_plots;
     let offered = |kind: &str| world.starts.offered().any(|s| !s.dev && s.plot_kind == kind);
@@ -693,7 +701,7 @@ pub(crate) fn answer_home(world: &GameWorld, db: &Storage, my_key: &str, ask: Ho
     // start not offered: it cannot be chosen). A draft for developers (`Start::dev`) is not a start
     // a server has at all.
     let offers = |world: &GameWorld| -> Vec<StartOffer> {
-        let had = homes_away::to_be_had(world, db);
+        let had = homes_away::to_be_had(world, db, my_key);
         starts.starts.iter().filter(|s| !s.dev).map(|s| StartOffer::of(s, had.iter().find(|(id, _)| *id == s.id).map_or(0, |(_, n)| *n))).collect()
     };
     let answer = |plot: Option<HeldHome>, starts: Vec<StartOffer>, refused: Option<HomeRefusal>, message: String| HomeAnswer {
@@ -729,7 +737,7 @@ pub(crate) fn answer_home(world: &GameWorld, db: &Storage, my_key: &str, ask: Ho
         return answer(held, offers(world), Some(HomeRefusal::HoldsOne), message);
     }
     let all: Vec<&str> = sp.plots.iter().map(|p| p.id.as_str()).collect();
-    match db.claim_plot(&sp.ship_id, &owner, &all, &world.plot_ids_of_kind(&start.plot_kind)) {
+    match db.claim_plot(&sp.ship_id, &owner, &all, &homes_away::homes_for(world, db, &start.plot_kind, my_key)) {
         Ok(Some(id)) => {
             let plot = home_on(&id);
             let chose = plot.is_some();
