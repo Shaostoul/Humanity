@@ -210,7 +210,7 @@
         // blur behind a frosted film (2026-11-13, renderer/film_blur.rs): its colour pyramid. And what
         // glossy surfaces mirror (2026-12-22, renderer/reflect.rs), with the sky cube it reads.
         id: "post_process",
-        display: "Screen effects (shade, glow, rays, reflections, anti-aliasing, looks)",
+        display: "Screen effects (shade, glow, reflections, anti-aliasing)",
         category: "gpu",
         // bends, look, outline (2026-12-22, renderer/effect_bend.rs, renderer/effect_looks.rs): hot air and
         // shockwaves, the whole picture's look, and the line round what the use key would work on.

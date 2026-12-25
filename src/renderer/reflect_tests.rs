@@ -100,9 +100,15 @@ fn the_mirror_half_is_added_once() {
     assert_eq!((layer.matches("surf_ambient(").count(), layer.matches("shiny_ambient(").count()), (1, 1));
     // The three of them in the whole shader: the tail's, the finishes', and its own definition.
     assert_eq!(flat.matches("surf_ambient(").count(), 3);
-    // The deck's own shine on a ring (`ring_gloss`) is the same light: none of it where the pass follows.
-    assert_eq!(tail.matches("ring_gloss(").count(), 1);
+    // The deck's own shine on a ring (`ring_gloss`) is the same light: none of it where the pass follows. A far
+    // roof's painted bars take it for themselves, so the pass never follows on them.
+    assert_eq!(tail.matches("ring_gloss(").count(), 2);
     assert!(tail.contains("if(!by_pass){gloss=ring_gloss("), "the deck's shine only where the pass adds none");
+    let bars = tail.find("if(HAS_ROOM_GI&&g_bar>0.0&&").expect("the far bars' own branch");
+    let next = bars + tail[bars..].find("}elseif(").expect("everything else is the other branch");
+    assert_eq!(tail[bars..next].matches("ring_gloss(").count(), 1);
+    let follows = &tail[tail.find("letfollows=").expect("whether the pass follows")..];
+    assert!(follows[..follows.find(';').expect("its end")].ends_with("&&g_bar<=0.0"), "the pass leaves the far bars alone");
     assert_eq!(flat.matches("surf_pack(").count(), 2, "one definition, one writer");
 }
 
