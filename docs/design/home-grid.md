@@ -1696,6 +1696,32 @@ house's are, so the side that looks out wears the place's own finish with painte
 the rooms stay wood. The town hall is sunflower yellow, the mall coral, the Commons sky blue, the South Commons brick, and
 the neighbourhoods' commons barn red. Every one is a word in a text file.
 
+**Somewhere to sit (2026-12-25).** The square was bare paving round a fountain, and the greens had steel benches made for a
+refuge. The operator: "fun lively beautiful and morale boosting". Seven new kinds, made here in the way of blender-models.md
+and rows of `data/machines/catalog.ron`, so a home can have them too:
+
+| Kind | Where |
+|---|---|
+| Bench | three round the fountain and one at the reading room's wall; four in the mall's arcade, each with its back to a planter; four along the Commons' green, the flower beds behind them; three before the South Commons' lawn |
+| Café table, parasol, café chair | three tables and seven chairs where the square meets Main Street |
+| Picnic table | four on the Commons' terrace, in place of the mess hall's tables and the refuge benches; four on the playing field, between its trees |
+| Book box | one, by the reading room: take a book, leave a book |
+| Market stall | two on the square; six in the Commons' market, in turn with its tables |
+
+- **You sit on them** as on a chair or a couch: three on a bench, four on a picnic table, one on a café chair
+  (`data/characters/interactions.ron`). At a picnic table people sit facing out: sitting with your legs under the top takes a
+  step over the bench, and there is no movement for that yet.
+- **You walk under a parasol**: it is a piece of its own over the table's pole, its lowest edge 1.98 m up.
+- **Kept clear**: the way from Main Street to the station's doors and from there to the town hall, the camera's view of the
+  fountain, and the floor map's place from x 46.5 on (11.5).
+- **A stall is for giving**: nothing has a price. What is on it is only seen for now; the stores hatches between the stalls are where
+  food is really handed out.
+- **What it costs, stated before it was built** and not measured yet: 2,300 triangles for a chair, about 4,000 for a bench, a table
+  or the book box, 12,900 for a stall. On the square 86,000 in all, 0.2 ms a frame; on the Commons 124,000, 0.3 ms with every
+  one in view.
+- **Left**: the same in the other seven town centres, which stand as copies; the neighbourhoods' commons and parks; people of the
+  crew sitting on them through their day (crew with lives); a stall you can really put things on.
+
 **Murals (planned 2026-12-25, not built).** The big bare pieces of wall get paintings. What draws them is what draws the chalk
 and the paint on the streets (`crates/humanity-art` (planned) and `data/art/drawings.ron` (planned), by Visual effects, not on main yet), so there
 is one kind of drawing, one file of them and one way to add your own.
