@@ -830,7 +830,10 @@ cells across and along, never one size in code. Rung 2 below waits for the third
      - **Their rooms are lit at night** (`plot_copies::lit`): each corner of a far home's walls carries
        what its own lamps send it past the walls between, worked out once as the pictures are baked.
      - **The streets go on past the drawn ones:** the floor's shader paves the same strips between the
-       plots, in the paving's own look, from where the near streets' slabs stop.
+       plots, in the paving's own look, from where the near streets' slabs stop. Which look that is stands in
+       one place for both, the `floor` of the zone type "street" (`data/blueprints/zone_types.ron`); the near
+       streets, the front walks and the paths of the shared places are laid in it by `paved_ways.rs`
+       (2026-12-24, BUG-NEW-4: until then the near ones were bare steel, white at noon).
      - **Neighbours differ** as their pictures do: each plot's own garden and tone. The odd rows' homes stand
        half round to their own street: the same meshes, so the homes take half the memory they did while the odd
        rows' were mirror images (2026-12-23).
