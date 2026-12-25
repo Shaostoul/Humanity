@@ -46,7 +46,7 @@ fn a_file_that_cannot_be_drawn_is_refused_with_the_reason() {
     assert!(with("most: 32, least: 8", "most: 32, least: 40").contains("least"));
     assert!(with("\"grass\": 18.0", "\"grass\": -1.0").contains("grass"));
     assert!(with("\"leather\":", "\"lether\":").contains("lether"));
-    assert!(with("grain_mm: 0.5", "grain_mm: -0.5").contains("concrete"));
+    assert!(with("grain_mm: 0.2", "grain_mm: -0.2").contains("leather"));
     assert!(with("sizes: 8", "sizes: 80").contains("full"));
     assert!(with("    edge_mm: 1.5,", "    edge_mm: -1.5,").contains("edge_mm"));
 }
