@@ -12130,6 +12130,30 @@ day the ring's light drowned it.
 **Fix:** a far home's materials say that their corners carry light (`LIT_CORNERS` in `src/engine/plot_copies.rs`) and the shader asks for that mark.
 Test: `only_a_far_homes_corners_are_read_as_light`.
 
+## BUG-NEW-15: a black triangle in one corner of every greenhouse's gable (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** the glass over a greenhouse's end wall has one small pane, down by the eaves, that is drawn flat black. Seen from the street in front of
+home number 1 and in every picture with a greenhouse's end in it.
+
+**Cause:** the pane in a gable's tip is a triangle, made as a four-cornered pane with two corners in one place. Its direction was worked out from its
+first three corners, and in one of the two tips those hold the doubled corner: no direction, so no light.
+
+**Fix:** the direction comes from the pane's two diagonals, as the house's own gables have it (`across`, crates/humanity-ship/src/greenhouse.rs).
+Test: `every_pane_of_a_greenhouse_looks_somewhere`. Not seen in the game yet.
+
+## BUG-NEW-16: a ragged dark edge inside every window and door (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** with Surface relief on Full, the wall's thickness round a window is bright outside and dark inside, and where the two meet the
+line is torn, like ripped paper. With the relief off the same line is straight.
+
+**Cause:** a spot's room is looked up half a metre out along its normal, and since the fine detail came that normal is the one the bumps lean. Half a
+metre out, a lean of a few degrees moves the asked place some centimetres, so the spots near the middle of the wall fell by chance into
+the room or out of doors.
+
+**Fix:** the room is asked along the surface's own flat side, and only the light is read along the leaning one (`room_gi_irradiance`,
+85-room-gi.wgsl). Checked in the running game with the shader exchanged live: the same window, torn before and straight after. Test:
+`the_room_gi_sample_is_guarded_by_its_switch_in_the_tail`.
+
 ## BUG-NEW-14: if the thread that builds the 3D world failed, Play waited for good (FIXED 2026-12-25, found 2026-12-25)
 
 **Symptom:** none seen. Found by reading, after a rig's start had not opened the world in three minutes. That start had not failed: its journal shows
@@ -12152,7 +12176,8 @@ ones are dark frames with a lit window or two. Seen from a home's garden, from M
 room 1, the lit one nearest the player. A pane's x stays 0 so that the fragment knows it is no copy, and the fragment never looked.
 
 **Fix:** it looks (80-fragment-shared.wgsl). What is left at night is each far home's own light: its lit windows, and its lamps seen
-through clear glass. Test: `copies_shade_is_no_rooms_number`. Not seen in the game yet.
+through clear glass. Test: `copies_shade_is_no_rooms_number`. Seen right in the game on 25 December, from a home's
+garden, from Main Street and from over the roof.
 
 ## BUG-NEW-12: from above, the roof's dark arches stopped at a line and went pale (FIXED 2026-12-25, found 2026-12-25)
 
@@ -12167,7 +12192,7 @@ edge that way was 0 / 0.
 
 **Fix:** `ship_pane_across` (turned the right way, and a way of its own for those strips), and an arch is lit by the two faces you see
 of it, as much of each as you see. The far homes' roofs leaned backward for the same reason. Tests:
-`roof_lines_the_way_across_is_the_way_it_grows`, `roof_lines_far_arches_show_you_their_sides`. Not seen in the game yet.
+`roof_lines_the_way_across_is_the_way_it_grows`, `roof_lines_far_arches_show_you_their_sides`. Seen right in the game on 25 December: the arches run on dark all the way round.
 
 ## BUG-NEW-11: past the last open homes a wall nobody could see stood across every street (FIXED 2026-12-25, found 2026-12-25)
 

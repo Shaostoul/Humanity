@@ -3484,6 +3484,16 @@ mod permutation_tests {
             next_line.contains("room_gi_irradiance("),
             "the line after the guard must call room_gi_irradiance, found {next_line:?}"
         );
+        // Which room is asked by the surface's own side, never by the normal its bumps lean (BUG-NEW-16).
+        assert!(
+            next_line.contains("room_gi_irradiance(in.world_position, normalize(in.world_normal), normal)"),
+            "the flat side comes before the bumped one, found {next_line:?}"
+        );
+        let (start, end) = function_body(&main, "room_gi_irradiance");
+        assert!(
+            main[start..end].contains("gi_pick_room(p, select(-flat_n, flat_n, dot(flat_n, n) >= 0.0))"),
+            "room_gi_irradiance picks its room along the flat side"
+        );
         let uses: Vec<usize> = identifier_sites(&main, "room_gi_irradiance")
             .into_iter()
             .filter(|&p| !main[..p].ends_with("fn "))
