@@ -6,7 +6,7 @@ rung below is one increment, checked and committed on its own.
 
 **Checked against the code 2026-12-20:** Play's page is Avatar, the first of Play's four pages
 ([top-menu-and-game-pages.md](top-menu-and-game-pages.md) section 10); Your home, Colony and
-Play's Market follow as pages of their own. Rung P4's Characters section is Avatar's banner.
+the Workshop follow as pages of their own. Rung P4's Characters section is Avatar's banner.
 **Checked against the code 2026-12-19:** Play's page now holds all of Play
 ([top-menu-and-game-pages.md](top-menu-and-game-pages.md) section 9): the Characters, Quests,
 Inventory and Crafting pages folded into it, and its banner has a button per saved character, the

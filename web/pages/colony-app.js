@@ -13,7 +13,11 @@
 // the Map (the website's own Map page), what things cost in a colony that keeps a market (Earth's is
 // the real world's, drawn by colony-market.js), and the spaces for the captain, the crew and the
 // hangars, which say what will be there. The figures come from data/game_example.json
-// (scripts/gen-game-example.js `colonies`, `colony_layout` and `colony_plant`). It saves nothing.
+// (scripts/gen-game-example.js `colonies`, `colony_layout` and `colony_plant`).
+//
+// Trading between players is live, not an example: its card holds the page's own trading part, which trading.js
+// fills once this browser is signed in. /colony#trading opens the page at it (any card's id does the same).
+//
 // A ship colony's Spec sheet button opens the ship's sheet (/shared/spec-sheet.js), as the desktop's does.
 (function () {
   'use strict';
@@ -25,7 +29,10 @@
   var sheetEl = document.getElementById('colony-sheet');
 
   // Each widget's tint, the desktop's (colony.rs `widget`).
-  var TINT = { where: 'green', planet: 'magenta', power: 'red', air: 'cyan', yard: 'magenta', ways: 'blue', captain: 'yellow', crew: 'yellow', hangars: 'cyan', market: 'yellow' };
+  var TINT = { where: 'green', planet: 'magenta', power: 'red', air: 'cyan', yard: 'magenta', ways: 'blue', captain: 'yellow', crew: 'yellow', hangars: 'cyan', trading: 'cyan', market: 'yellow' };
+
+  // The trading part of the page (colony.html), moved into its card and kept here while another colony's cards are drawn.
+  var tradingEl = document.getElementById('trading');
 
   function note(parent, words) {
     parent.appendChild(G.el('p', 'game-note', words));
@@ -63,6 +70,10 @@
       var a = G.el('a', 'game-get', i18n.t('colony.ways_open'));
       a.href = '/maps';
       b.appendChild(i18n.hint(a, 'colony.ways_open_web_hint'));
+    },
+    trading: function (b) {
+      tradingEl.hidden = false;
+      b.appendChild(tradingEl);
     },
     market: function (b, data, c) { ColonyMarket.card(b, c.market); },
     captain: function (b) { note(b, i18n.t('colony.captain_empty')); },
@@ -107,12 +118,24 @@
     });
   }
 
+  /** /colony#<card>: bring that card into view. */
+  function goToHash() {
+    var at = location.hash.length > 1 && document.getElementById('sec-' + location.hash.slice(1));
+    if (at) at.scrollIntoView({ block: 'start' });
+  }
+
   G.load()
     .then(function (data) {
       document.getElementById('game-lead').textContent = i18n.t('colony.example_lead');
       cardsEl.style.setProperty('--card-least', data.colony_layout.card_width + 'px');
       if (!data.colonies.length) throw new Error('no colonies');
       show(data, data.colonies[0]);
+      goToHash();
+      window.addEventListener('hashchange', goToHash);
     })
-    .catch(function () { G.failed(cardsEl); });
+    .catch(function () {
+      G.failed(cardsEl);
+      // Trading needs none of the example's file.
+      tradingEl.hidden = false;
+    });
 })();

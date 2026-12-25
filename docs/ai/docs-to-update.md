@@ -45,6 +45,45 @@ see-through, so the picture behind the page shows softly; the Theme page's "How 
 website's own sky too. Out of date: guides that say help opens from the ? button only, and the Theme guide where it says boxes
 are solid until a picture is chosen.
 
+### 2026-12-24, one place to make things: the Workshop (docs/design/top-menu-and-game-pages.md section 11)
+
+Play has a page called Workshop, in the app and as an example on the website (`/workshop`). Making things moved there
+from the Avatar page, which now has three columns: You, Quests and the fleet, and Skills. The Workshop has two parts,
+Your workshop (by hand, and a home's own benches) and The colony's laboratory (the big machines everyone shares, such
+as the dock's printer with the vehicles). Structures (walls, a campfire) are in Your workshop, among the recipes' kinds.
+
+- Done in the same change: every guide that said "the Avatar page's Crafting section" now says "the Workshop page"
+  (`docs/user/skills/`, `docs/user/creating/`, `docs/design/`), by the phrase alone. Worth a read: a sentence that says
+  where on the page something stands ("on the right", "the column").
+- `data/gameplay/activities.json` and `data/help/topics.json`'s other topics name crafting in passing.
+- `data/i18n/zh/`: the Workshop's words (`workshop.*`, `nav.workshop`), the help topic `workshop` (it was `crafting`),
+  Avatar's topic and hints, and the quest steps that say where to craft.
+
+### 2026-12-24, trading between players is on Colony; Play has no Market page (docs/design/top-menu-and-game-pages.md section 11)
+
+Two pages were called Market. Life's Market (real things) stays; Play's is gone from the app and the website
+(`/game-market` has no redirect). What it held is a wide card on Colony: how a trade works, your trades, Trade with
+someone, the sell orders. Life's Market has a button to it, and `/colony#trading` opens it on the website. On the
+website you ask, answer, watch and cancel a trade and use the sell orders; what you offer is chosen and confirmed in
+the desktop app.
+
+- Then out of date: anything in `docs/user/`, `docs/admin/` and the outreach notes that says "Play's Market" or "the
+  Market page under Play" (the two trading guides are done).
+- `data/i18n/zh/`: the glossary's Listing and Sell order, the Colony help topic, and the how-to about trading.
+
+### 2026-12-23, a map of the ship's homes on Your home, waiting for its server (docs/FEATURES.md, "Where you live: a map of the ship's homes")
+
+The code for the map is in the app and on the website's `/your-home`, and it stays out of sight until a server or
+the ship says where the homes are (Homesteads' next landing). Write nothing about it until then. When it shows, a
+person picks their home on it (by the map, by street and house number, or from a list), presses Live here, and can
+move once a minute; with no home free it offers a bunk in the barracks, then a place on the emergency transport list
+for the next mothership, where the server has those. It never says who lives in a home. On the website it needs no
+app, only the key Chat makes in the browser; anybody can look at the map without one, with how many homes, bunks and
+people waiting there are and how many were added in the last seven days.
+
+- Then out of date: `docs/user/` and `data/help/` wherever they say how a home on a server is chosen, or that
+  moving house comes later.
+
 ### 2026-12-23, HumanityOS starts with a small program first, on Windows (updater.md, "Two parts on Windows")
 
 What a person sees: nothing new on a good day, besides an update of about 45 MB where it was 175. When the new version is

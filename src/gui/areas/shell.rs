@@ -126,6 +126,9 @@ pub struct ShellArea {
     /// "things/" and one of pages/your_home/layout.rs `THINGS`), set by `GuiState::go_your_home_at` and taken by the
     /// page's next frame, which scrolls there and outlines it a moment.
     pub your_home_focus: Option<&'static str>,
+    /// The Colony page's card to open at (one of pages/colony.rs `KINDS`), set by `GuiState::go_colony_at` and
+    /// taken the same way.
+    pub colony_focus: Option<&'static str>,
 }
 
 impl Default for ShellArea {
@@ -165,6 +168,7 @@ impl Default for ShellArea {
             onboarding_quest_progress: std::collections::HashMap::new(),
             avatar_focus: None,
             your_home_focus: None,
+            colony_focus: None,
         }
     }
 }

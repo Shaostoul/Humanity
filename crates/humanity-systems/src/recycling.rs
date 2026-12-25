@@ -29,7 +29,7 @@ use crate::words;
 pub const FILE: &str = "printing/recycler.ron";
 /// DataStore key of the table (`Recycler`).
 pub const BOOK_KEY: &str = "recycler_book";
-/// The recipe category everything taken apart is in: its own kind on the Crafting page.
+/// The recipe category everything taken apart is in: its own kind on the Workshop page.
 pub const CATEGORY: &str = "recycling";
 
 /// One material: what it comes back as.

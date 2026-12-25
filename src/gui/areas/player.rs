@@ -25,7 +25,7 @@ pub struct PlayerArea {
     /// AppConfig::apply_to_gui_state re-presets it from the persisted mode at
     /// startup.
     pub creative_mode: bool,
-    /// Every skill with the player's level and XP, for the Skills section and the Crafting page:
+    /// Every skill with the player's level and XP, for the Skills section and the Workshop page:
     /// built from PlayerSkills only on a frame that draws one of them (engine/skills_mirror.rs).
     pub skills: Vec<GuiSkill>,
     /// Practice quality in words (skills rung 2): the rules, the HUD's teacher lines, a guide read.

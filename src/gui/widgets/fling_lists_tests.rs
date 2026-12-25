@@ -109,3 +109,47 @@ fn a_flick_keeps_settings_scrolling() {
         assert!(half_second > 150.0, "the list keeps going after the finger lifts: {half_second} points in half a second ({ys:?})");
     }
 }
+
+/// A LIST INSIDE A PAGE THAT SCROLLS: the finger moves the one it is on, never both. On a list with nothing more to
+/// show, it moves the page. (2026-12-24, the Workshop on a phone held sideways.)
+#[test]
+fn a_finger_on_a_list_inside_another_moves_that_one_alone() {
+    let run = |rows: usize, from: f32| -> (f32, f32) {
+        let ctx = crate::gui::headless::context();
+        let mut t = 0.0;
+        let mut tick = |events: Vec<egui::Event>| -> (f32, f32) {
+            t += 0.05;
+            let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(400.0, 400.0))), time: Some(t), events, ..Default::default() };
+            let mut at = (0.0, 0.0);
+            let _ = ctx.run_pass(input, |ctx| {
+                ctx.root_ui(|ui| {
+                    let page = super::vertical(ui, "page", true, egui::ScrollArea::vertical().auto_shrink([false, false]), |ui| {
+                        ui.allocate_space(egui::vec2(400.0, 200.0));
+                        let mut list_ui = ui.new_child(egui::UiBuilder::new().max_rect(egui::Rect::from_min_size(ui.cursor().min, egui::vec2(400.0, 400.0))));
+                        let list = super::vertical(&mut list_ui, "list", true, egui::ScrollArea::vertical().auto_shrink([false, false]), |ui| {
+                            ui.allocate_space(egui::vec2(300.0, 20.0 * rows as f32));
+                        });
+                        ui.allocate_space(egui::vec2(400.0, 400.0));
+                        list.state.clamped_offset().y
+                    });
+                    at = (page.state.clamped_offset().y, page.inner);
+                });
+            });
+            at
+        };
+        let button = |y: f32, pressed: bool| egui::Event::PointerButton { pos: egui::pos2(100.0, y), button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::default() };
+        for _ in 0..3 {
+            tick(vec![]);
+        }
+        tick(vec![egui::Event::PointerMoved(egui::pos2(100.0, from)), button(from, true)]);
+        for step in 1..=4 {
+            tick(vec![egui::Event::PointerMoved(egui::pos2(100.0, from - 20.0 * step as f32))]);
+        }
+        tick(vec![button(from - 80.0, false)])
+    };
+    let near = |got: (f32, f32), want: (f32, f32)| (got.0 - want.0).abs() < 1.0 && (got.1 - want.1).abs() < 1.0;
+    let (on_list, above_it, short_list) = (run(100, 300.0), run(100, 150.0), run(2, 300.0));
+    assert!(near(on_list, (0.0, 80.0)), "a finger on the list moves the list alone: page and list {on_list:?}");
+    assert!(near(above_it, (80.0, 0.0)), "a finger above it moves the page alone: {above_it:?}");
+    assert!(near(short_list, (80.0, 0.0)), "a list with nothing more to show lets the page move: {short_list:?}");
+}

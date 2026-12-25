@@ -14,7 +14,7 @@ never ran (see the end of this page). Which check to run for which change, and h
 
 | Family | What it is | Run them all | Run one |
 |---|---|---|---|
-| Std-only lints | 51 small Rust programs in `tests/*.rs` (52 files, one left out: below) that read the source as text | `just lints` | `node scripts/run-lints.js emdash_lint` |
+| Std-only lints | 52 small Rust programs in `tests/*.rs` (53 files, one left out: below) that read the source as text | `just lints` | `node scripts/run-lints.js emdash_lint` |
 | Node checks inside `just lints` | encoding, how-tos, crate layers, crate cards, run catalogues, unreferenced items, held i18n keys | `just lints` | the script itself, e.g. `node scripts/check-unreferenced.js` |
 | Node tests | about 340 `node --test` files in `scripts/tests/`: the website's checks, the rigs' judges, the scripts' own tests | `just rig-tests` | `node --test scripts/tests/tool-guard.test.js` |
 | Library tests | the Rust unit tests of every workspace member | `just test-lib` | `just test-lib <name piece>` |
@@ -289,7 +289,7 @@ terminal is not guarded; the same rules apply by hand.
 
 | Workflow | When | What |
 |---|---|---|
-| `verify.yml`, job "check + lints" | every push to main and every pull request | the relay build with warnings counted (`warnings-ratchet.js relay`) and its own tests; **11** of the lints (`emdash_lint`, `theme_token_lint`, `theme_editor_coverage`, `icon_glyph_lint`, `engine_wiring_lint`, `schema_alter_order_lint`, `bind_group_entry_lint`, `admin_action_coverage`, `gpu_test_gate_lint`, `repo_root_lint`, `settings_used_lint`); encoding; doc links (must be 0 broken); BUG numbers (no placeholder on main, no number heading two entries: `bug-numbers.js --check`); the in-app Library matches its sources; every i18n key in Rust code has its words; the run catalogues' sources; the recovery-phrase wordlists in sync; post-quantum conformance on the website's side and two Rust crates' (`humanity-protocol`, `humanity-dm`) |
+| `verify.yml`, job "check + lints" | every push to main and every pull request | the relay build with warnings counted (`warnings-ratchet.js relay`) and its own tests; everything `just lints` runs, which is every lint and its node checks (since 2026-12-24; 11 lints before); encoding; doc links (must be 0 broken); BUG numbers (no placeholder on main, no number heading two entries: `bug-numbers.js --check`); the in-app Library matches its sources; every i18n key in Rust code has its words; the run catalogues' sources; the recovery-phrase wordlists in sync; post-quantum conformance on the website's side and two Rust crates' (`humanity-protocol`, `humanity-dm`) |
 | `verify.yml`, job "native build + headless sim runs (Linux)" | same | `cargo build --features native` on Linux, then one game day of `--sim soak` and the cell homestead's route through `--sim walk`, with no window and no GPU |
 | `verify.yml`, job "native build, warnings counted (Windows)" | same (a newer push cancels an older run's, except on main) | `warnings-ratchet.js native` on Windows (since 2026-12-22; until then only on a developer's own computer) |
 | `verify.yml`, job "dev tooling (Linux)" | same | every node test, exactly as `just rig-tests` finds them |
@@ -302,7 +302,7 @@ terminal is not guarded; the same rules apply by hand.
 | `build-dxc.yml` | by hand | the shader compiler DLLs the Windows download carries, built from source |
 | `uptime.yml` | every 15 minutes | an off-server health check of the live site |
 
-What CI does **not** run: 38 of the 49 lints (CI's lints step names 11), the lib tests that need a GPU (they stand down
+What CI does **not** run: the lib tests that need a GPU (they stand down
 without one), and anything that boots the game. Those are `just
 verify` and the runtime checks on a developer's machine, which is why a green CI is not the whole bar.
 

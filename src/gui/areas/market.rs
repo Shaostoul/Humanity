@@ -33,9 +33,9 @@ pub struct MarketArea {
     /// Review form drafts (detail view).
     pub review_rating_draft: i32,
     pub review_comment_draft: String,
-    /// P2P trades (v0.756): wrappers that arrive as `system` frames (pages::market_trades::route_trade_frame).
+    /// P2P trades (v0.756): wrappers that arrive as `system` frames (pages::trading::route_trade_frame).
     pub trades: Vec<GuiTrade>,
-    /// Set once trade_list_request has been sent this connection (by pages::market_trades::tick since 2026-10-02).
+    /// Set once trade_list_request has been sent this connection (by pages::trading::tick since 2026-10-02).
     pub trades_synced: bool,
     /// One-line trade feedback ("Trade completed", errors).
     pub trade_status: String,

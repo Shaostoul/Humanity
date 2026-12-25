@@ -1501,8 +1501,8 @@ the play button. ... The Play directory feels excessive if we can get this down 
 
 Play's pages are being cut down in their own lane (the plan of 2026-12-18: Play, the hub, taking in
 Characters, Quests and the Worlds and Servers picker; Your home, taking in Ship status; Inventory;
-since the evening of 2026-12-20, the operator's four: Avatar, Home, Colony and Play's Market, item
-6). This part is the corner's: what a press on a corner does once its realm holds few pages, and
+since the evening of 2026-12-20, the operator's four: Avatar, Home, Colony and a Market, whose place the Workshop takes since
+2026-12-24, item 6). This part is the corner's: what a press on a corner does once its realm holds few pages, and
 where those pages stand.
 
 1. **A number in the data, not code**: `realms.buttons_up_to` in `data/gui/navigation.json`, 4 as
@@ -1557,7 +1557,7 @@ where those pages stand.
    `data/gui/navigation.json`, so a page joins the row by being listed in the realm, and a page not
    built yet is not counted (item 1): there is never a button to a page that is not there. Play's
    four of the evening of 2026-12-20 (Avatar, today's Play page renamed; Home, Your home; Colony;
-   Play's Market, the game's trades split from Life's Market) join it as the Your home lane lands
+   and a Market of the game's trades, since 2026-12-24 the Workshop, the trades on Colony) join it as the Your home lane lands
    each page. The row shows only while the realm holds `buttons_up_to` pages or fewer (4 as
    shipped): the four fit; Play's list also names Servers and Worlds, built on neither app and so
    not counted, and if either is built while Play holds the four, it leaves Play's list (or the

@@ -113,6 +113,8 @@ pub mod single_column;
 /// A thing's spec sheet: a model of it you can turn and its numbers, worked out from its own data
 /// (docs/design/spec-sheets.md, 2026-12-24).
 pub mod spec_sheet;
+// Going to one part of a page: scrolled to and outlined a moment (2026-12-24; Your home and Colony).
+pub mod jump;
 // "How this page works" (2026-10-20): a page's explanations folded behind one small toggle, the
 // reasons kept one click away (the Apps and Files pages).
 pub mod how_it_works;

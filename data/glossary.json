@@ -1356,12 +1356,12 @@
     "sell order": {
       "term": "Sell Order",
       "category": "platform",
-      "definition": "A standing offer, on Play's Market, to sell a number of one kind of game item, such as wood or iron, at a set price for each one, in Credits or SOL. Orders are listed cheapest first, and other players can buy some or all of what is left of one until it runs out or the seller takes it down. For now the server only records each sale and the last price paid; it holds no one's items or money, so nothing changes hands by itself: to get the items, trade with the seller."
+      "definition": "A standing offer, on the Colony page, to sell a number of one kind of game item, such as wood or iron, at a set price for each one, in Credits or SOL. Orders are listed cheapest first, and other players can buy some or all of what is left of one until it runs out or the seller takes it down. For now the server only records each sale and the last price paid; it holds no one's items or money, so nothing changes hands by itself: to get the items, trade with the seller."
     },
     "listing": {
       "term": "Listing",
       "category": "platform",
-      "definition": "One real thing offered on the Market page under Life, such as an item, a service or something given away, with a title, a price, up to 5 photos and the seller's reviews. Anyone signed in on that server can publish one, and a buyer messages the seller privately. Game items are traded on Play's Market instead."
+      "definition": "One real thing offered on the Market page under Life, such as an item, a service or something given away, with a title, a price, up to 5 photos and the seller's reviews. Anyone signed in on that server can publish one, and a buyer messages the seller privately. Game items are traded on Colony instead."
     },
     "trust_score": {
       "term": "Trust Score",
@@ -2389,7 +2389,7 @@
     "recipe": {
       "term": "Recipe",
       "category": "gaming",
-      "definition": "The instructions for making one item: which materials it consumes, what it produces, and any workbench or skill level required. The Avatar page's Crafting section shows what you have against what a recipe needs."
+      "definition": "The instructions for making one item: which materials it consumes, what it produces, and any workbench or skill level required. The Workshop page shows what you have against what a recipe needs."
     },
     "drone": {
       "term": "Drone",

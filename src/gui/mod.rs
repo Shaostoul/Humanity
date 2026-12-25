@@ -389,7 +389,7 @@ pub enum GuiPage {
     /// The Market (one page since 2026-11-27, when the Trade page and its `Trade` variant joined it,
     /// page audit 2026-11-24): the listings, your trades in progress at the top, a trade started from
     /// a listing or with a person, the finished ones in your history. pages/market.rs, its trades part
-    /// pages/market_trades.rs.
+    /// pages/trading.rs.
     Market,
     /// Profile, your own page (called `Real` in code until 2026-11-27, renamed to what people see):
     /// one page with a section_nav sidebar folding in the profile's sections (body, identity,
@@ -485,7 +485,7 @@ pub enum GuiPage {
     Websites,
     /// Avatar, you in the game, the page the Play button opens (2026-12-20; it was Play's one page
     /// from 2026-12-19, the game's hub from 2026-11-11): the world you will enter, the characters to
-    /// choose from and Enter the world, then the columns of You, Quests and the fleet, and Crafting
+    /// choose from and Enter the world, then the columns of You, Quests and the fleet, and Skills
     /// (the home's things are Your home's since 2026-12-20). It never goes into the world by
     /// itself. pages/avatar.rs.
     Avatar,
@@ -493,12 +493,10 @@ pub enum GuiPage {
     /// the mothership today: its power and your home's tie to it, the way to the Map, and spaces for
     /// its captain, crew and hangars. pages/colony.rs.
     Colony,
+    /// The Workshop (2026-12-24, top-menu-and-game-pages.md section 11): one place to make things, in two parts,
+    /// your home's benches and the machines the ship shares. pages/workshop.rs.
+    Workshop,
     YourHome, // Your home (companion play rung 1, 2026-11-28): the whole home under Play, with Your things (its storage, garden, mining and vehicles) since 2026-12-20. pages/your_home.rs.
-    /// Play's Market (2026-12-20, docs/design/top-menu-and-game-pages.md section 10, the fourth of
-    /// Play's pages): trading game items with other players (the trades, `market_trades.rs`) and the
-    /// sell orders (`game_market/orders.rs`). Life's Market ([`GuiPage::Market`]) keeps the real
-    /// listings. Page id `game_market`, web `/game-market`.
-    GameMarket,
     Menu, // The Menu page, every page in one list (docs/design/navigation-redesign.md section 4, 2026-11-30): pages/menu/.
     /// Dev, the developer tools tab (2026-10-20): a section_nav over Bugs,
     /// Testing, Performance, Dev and Planet Tuner (pages/dev_tab.rs). It

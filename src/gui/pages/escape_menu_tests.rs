@@ -342,7 +342,7 @@ fn play_only_opens_its_hub_and_the_hubs_button_enters() {
     r.state.shell.active_page = GuiPage::Avatar;
     r.frame(Vec::new());
     let out = r.frame(Vec::new());
-    for want in ["avatar.col_you", "avatar.col_quests", "avatar.col_crafting", "inventory.status"] {
+    for want in ["avatar.col_you", "avatar.col_quests", "avatar.col_skills", "inventory.status"] {
         at(&out, t(want));
     }
     assert_eq!(r.state.shell.active_page, GuiPage::Avatar, "and nothing goes into the world");

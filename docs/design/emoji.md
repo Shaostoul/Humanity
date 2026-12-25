@@ -170,7 +170,7 @@ egui's layouter (and a shown secret's picture would say nothing its text does no
   name (`pages/orgs.rs`).
 - Writing: notes' title and body (`pages/notes.rs`), tasks, calendar events and proposals' titles and
   descriptions (`tasks.rs`, `calendar.rs`, `governance.rs`), listings, reviews and offers
-  (`market.rs`, `market_publish.rs`), a trade's note (`market_trades.rs`), file titles,
+  (`market.rs`, `market_publish.rs`), a trade's note (`trading.rs`), file titles,
   descriptions, names and notes (`files/add.rs`, `files/edit.rs`), the profile's bio, private
   notes, pronouns, location, website and interests (`pages/profile.rs`), a bug report's title and
   description (`pages/bugs.rs`), the AI chat box (`gui/talk/card.rs`). Every box drawn through
