@@ -15,7 +15,8 @@
 //! metre over it, each leaf two triangles, and each takes its own shade, because it reads its look's
 //! patches (data/ship/looks.ron) at a place of its own. A dry-stone wall is its core, a plain body narrower
 //! at the top than at the foot and a little inside its faces: its stones are laid over that one by one
-//! round the eye (stone_wall.rs), since one home's are some ten thousand. Far (`near` false): either one's
+//! round the eye (stone_wall.rs), since one home's are some ten thousand. Within a few steps a hedge's body is
+//! covered the same way, leaf by leaf (hedge_leaves.rs). Far (`near` false): either one's
 //! outline in a few faces.
 //!
 //! THE WALK is stopped at the edge's own line, as by any fence there (wall_collision.rs), which holds a
@@ -24,10 +25,11 @@
 //! The leaves are placed by a fixed count of numbers (`Chance`), so every computer lays the
 //! same hedge.
 
-use glam::Vec3;
+use glam::{Vec2, Vec3};
 use humanity_core::vertex::Vertex;
 use serde::{Deserialize, Serialize};
 
+use crate::hedge_leaves::Leaves;
 use crate::home_exterior::{face, plain_face, smooth_face};
 use crate::home_structure::{perimeter_pieces, HomeStructure, ShellCut, ShellGroup, ShellPart};
 use crate::stone_wall::LaidStones;
@@ -48,6 +50,9 @@ pub struct FenceShape {
     pub id: String,
     pub form: FenceForm,
     pub thick_m: f32,
+    /// A hedge's leaves, drawn one by one close by (hedge_leaves.rs).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub leaves: Option<Leaves>,
     /// A dry-stone wall's stones, laid one by one near the eye (stone_wall.rs).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stones: Option<LaidStones>,
@@ -88,7 +93,7 @@ impl Chance {
     }
 
     /// A direction, any.
-    fn way(&mut self) -> Vec3 {
+    pub(crate) fn way(&mut self) -> Vec3 {
         Vec3::new(self.within(-1.0, 1.0), self.within(-1.0, 1.0), self.within(-1.0, 1.0)).try_normalize().unwrap_or(Vec3::Y)
     }
 
@@ -139,7 +144,7 @@ impl Run {
 }
 
 /// A run of thick fence as it stands: what it is and the look it is drawn in. What is too fine for a home's own
-/// meshes, a wall's stones, is laid along these near the eye.
+/// meshes, a wall's stones or a hedge's leaves, is laid along these near the eye.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FenceRun {
     pub run: Run,
@@ -207,7 +212,7 @@ impl HomeStructure {
     /// The thick fences on this body's edges as `shape`, in `look`, less the `cuts`, in the body's own metres:
     /// what is laid along them near the eye goes by these. Empty for a shape with nothing laid along it.
     pub fn fence_runs(&self, shape: &FenceShape, look: &str, cuts: &[ShellCut]) -> Vec<FenceRun> {
-        if shape.stones.is_none() {
+        if shape.stones.is_none() && shape.leaves.is_none() {
             return Vec::new();
         }
         self.edge_fences(shape.thick_m, cuts).into_iter().map(|run| FenceRun { run, shape: shape.clone(), look: look.to_string() }).collect()
@@ -262,19 +267,56 @@ impl HomeStructure {
     }
 }
 
+/// A clipped hedge's outline across, from one foot over the top to the other: a little narrower as it
+/// rises, so that light reaches its foot, and rounded over.
+pub(crate) struct Outline {
+    /// How far across from its middle line, and how high.
+    pub(crate) points: Vec<(f32, f32)>,
+    /// The way it faces at each point: across, and up.
+    pub(crate) normal: Vec<Vec2>,
+    /// How far each point is from the first foot, metres along the outline.
+    pub(crate) up: Vec<f32>,
+}
+
+impl Outline {
+    pub(crate) fn of(thick: f32, h: f32) -> Outline {
+        let half = thick * 0.5;
+        let side = [(1.0, 0.0), (0.94, h - 0.14), (0.7, h - 0.04)];
+        let points: Vec<(f32, f32)> = side.iter().map(|(s, y)| (-s * half, *y)).chain([(0.0, h)]).chain(side.iter().rev().map(|(s, y)| (s * half, *y))).collect();
+        let last = points.len() - 1;
+        let out = |k: usize| {
+            let ((s0, y0), (s1, y1)) = (points[k], points[k + 1]);
+            Vec2::new(y0 - y1, s1 - s0).normalize_or_zero()
+        };
+        let normal = (0..=last).map(|k| (out(k.saturating_sub(1)) + out(k.min(last - 1))).normalize_or_zero()).collect();
+        let mut up = vec![0.0];
+        for k in 0..last {
+            up.push(up[k] + Vec2::new(points[k + 1].0 - points[k].0, points[k + 1].1 - points[k].1).length());
+        }
+        Outline { points, normal, up }
+    }
+
+    /// Its length, from foot to foot.
+    pub(crate) fn length(&self) -> f32 {
+        self.up[self.up.len() - 1]
+    }
+
+    /// The place `r` along it: across, up, and the way it faces there.
+    pub(crate) fn spot(&self, r: f32) -> (f32, f32, Vec2) {
+        let k = self.up.iter().rposition(|u| *u <= r).unwrap_or(0).min(self.points.len() - 2);
+        let f = (r - self.up[k]) / (self.up[k + 1] - self.up[k]).max(1e-4);
+        let ((s0, y0), (s1, y1)) = (self.points[k], self.points[k + 1]);
+        (s0 + (s1 - s0) * f, y0 + (y1 - y0) * f, self.normal[k].lerp(self.normal[k + 1], f).normalize_or_zero())
+    }
+}
+
 /// A clipped hedge along `run`: its body, and with `chance` the unevenness and the leaves of one near by.
 fn hedge(mesh: &mut Mesh, run: &Run, thick: f32, chance: Option<&mut Chance>) {
-    let (half, h) = (thick * 0.5, run.height);
-    // Its outline across, from one foot over the top to the other: a little narrower as it rises, so
-    // that light reaches its foot, and rounded over.
-    let side = [(1.0, 0.0), (0.94, h - 0.14), (0.7, h - 0.04)];
-    let outline: Vec<(f32, f32)> = side.iter().map(|(s, y)| (-s * half, *y)).chain([(0.0, h)]).chain(side.iter().rev().map(|(s, y)| (s * half, *y))).collect();
+    let line = Outline::of(thick, run.height);
+    let (outline, up) = (&line.points, &line.up);
     let last = outline.len() - 1;
-    let out = |k: usize| {
-        let ((s0, y0), (s1, y1)) = (outline[k], outline[k + 1]);
-        (run.across() * (y0 - y1) + Vec3::Y * (s1 - s0)).normalize_or_zero()
-    };
-    let normal: Vec<Vec3> = (0..=last).map(|k| (out(k.saturating_sub(1)) + out(k.min(last - 1))).normalize_or_zero()).collect();
+    let way = |n: Vec2| run.across() * n.x + Vec3::Y * n.y;
+    let normal: Vec<Vec3> = line.normal.iter().map(|n| way(*n)).collect();
     let steps = if chance.is_some() { (run.len / 0.3).ceil().max(1.0) as usize } else { 1 };
     let mut chance = chance;
     let rows: Vec<Vec<Vec3>> = (0..=steps)
@@ -284,10 +326,6 @@ fn hedge(mesh: &mut Mesh, run: &Run, thick: f32, chance: Option<&mut Chance>) {
             (0..=last).map(|k| run.at(t, outline[k].0, outline[k].1) + normal[k] * chance.as_deref_mut().filter(|_| k > 0 && k < last).map_or(0.0, uneven)).collect()
         })
         .collect();
-    let mut up = vec![0.0];
-    for k in 0..last {
-        up.push(up[k] + glam::Vec2::new(outline[k + 1].0 - outline[k].0, outline[k + 1].1 - outline[k].1).length());
-    }
     for (i, pair) in rows.windows(2).enumerate() {
         let (t0, t1) = (run.len * i as f32 / steps as f32, run.len * (i + 1) as f32 / steps as f32);
         for k in 0..last {
@@ -305,11 +343,9 @@ fn hedge(mesh: &mut Mesh, run: &Run, thick: f32, chance: Option<&mut Chance>) {
     // The leaves, each a flat lozenge as long as a hornbeam's (4 to 9 cm), turned any way but inward.
     for _ in 0..(up[last] * run.len * LEAVES_PER_M2) as usize {
         let (t, r) = (chance.within(0.0, run.len), chance.within(0.03, up[last] - 0.03));
-        let k = up.iter().rposition(|u| *u <= r).unwrap_or(0).min(last - 1);
-        let f = (r - up[k]) / (up[k + 1] - up[k]).max(1e-4);
-        let ((s0, y0), (s1, y1)) = (outline[k], outline[k + 1]);
-        let n = normal[k].lerp(normal[k + 1], f).normalize_or_zero();
-        let mid = run.at(t, s0 + (s1 - s0) * f, y0 + (y1 - y0) * f) + n * chance.within(0.0, LEAF_OUT_M - 0.02);
+        let (s, y, n) = line.spot(r);
+        let n = way(n);
+        let mid = run.at(t, s, y) + n * chance.within(0.0, LEAF_OUT_M - 0.02);
         let faces = (n + chance.way() * 0.7).normalize_or_zero();
         let long = faces.cross(chance.way()).try_normalize().unwrap_or(run.along);
         let wide = faces.cross(long);

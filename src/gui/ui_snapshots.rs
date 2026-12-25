@@ -4797,10 +4797,10 @@ fn snapshot_title_phrase_phone() {
 }
 
 /// The operator's phone in pixels at 2x: upright and turned.
-const PHONE_UPRIGHT: (u32, u32) = (824, 1830);
+pub(crate) const PHONE_UPRIGHT: (u32, u32) = (824, 1830);
 const PHONE_TURNED: (u32, u32) = (1830, 824);
 /// Its status bar and navigation bar, upright.
-const PHONE_BARS: crate::gui::visible_area::Covered = crate::gui::visible_area::Covered { left: 0.0, top: 24.0, right: 0.0, bottom: 48.0 };
+pub(crate) const PHONE_BARS: crate::gui::visible_area::Covered = crate::gui::visible_area::Covered { left: 0.0, top: 24.0, right: 0.0, bottom: 48.0 };
 
 /// The Chat page on the phone at `px` with `cover` over it, as the app's frame draws a page
 /// (engine/frame_ui_run.rs: the top menu unless the conversation takes a short screen, the bottom
