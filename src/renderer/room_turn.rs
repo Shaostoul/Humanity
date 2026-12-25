@@ -44,7 +44,7 @@ impl RoomTurn {
         let way = at(middle.z + end) - at(middle.z - end);
         let long = way.y.hypot(way.z);
         // Level, or no length to tell by.
-        if way.y == 0.0 || long <= 1.0e-3 {
+        if way.y == 0.0 || long > 0.0 {
             return RoomTurn { off, to: middle + off, up: 0.0, along: 1.0 };
         }
         RoomTurn { off, to: middle + off, up: way.y / long, along: way.z / long }
