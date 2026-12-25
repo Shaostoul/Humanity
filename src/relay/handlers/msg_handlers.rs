@@ -1458,7 +1458,7 @@ async fn mod_action_carry_out(state: &Arc<RelayState>, my_key: &str, action: &st
                     public_key: target.to_string(),
                     reason: action.to_string(),
                 });
-                crate::relay::handlers::broadcast::broadcast_full_user_list(state).await;
+                crate::relay::handlers::member_list::tell_of_key(state, target).await;
                 // Past-tense verb, spelled out so "ban" -> "banned"
                 // (not "baned") and "kick" -> "kicked".
                 let past = if action == "ban" { "Banned" } else { "Kicked" };
@@ -1549,7 +1549,7 @@ async fn mod_action_carry_out(state: &Arc<RelayState>, my_key: &str, action: &st
                 return false;
             }
             crate::relay::handlers::broadcast::send_line_limit(state, target); // their new role's line limit
-            crate::relay::handlers::broadcast::broadcast_full_user_list(state).await;
+            crate::relay::handlers::member_list::tell_of_key(state, target).await;
             let private = RelayMessage::Private {
                 to: my_key.to_string(),
                 message: format!("✓ Promoted {target_name} to moderator."),
@@ -1602,7 +1602,7 @@ async fn mod_action_carry_out(state: &Arc<RelayState>, my_key: &str, action: &st
             crate::relay::handlers::broadcast::send_line_limit(state, target);
             // Push the fresh role to every client NOW -- without this the V
             // badge only appeared after a reconnect (range-review follow-up).
-            crate::relay::handlers::broadcast::broadcast_full_user_list(state).await;
+            crate::relay::handlers::member_list::tell_of_key(state, target).await;
             let verbed = if action == "verify" { "Verified" } else { "Unverified" };
             let private = RelayMessage::Private {
                 to: my_key.to_string(),
@@ -1617,7 +1617,7 @@ async fn mod_action_carry_out(state: &Arc<RelayState>, my_key: &str, action: &st
                 return false;
             }
             crate::relay::handlers::broadcast::send_line_limit(state, target); // their new role's line limit
-            crate::relay::handlers::broadcast::broadcast_full_user_list(state).await;
+            crate::relay::handlers::member_list::tell_of_key(state, target).await;
             let private = RelayMessage::Private {
                 to: my_key.to_string(),
                 message: format!("✓ Demoted {target_name} to member."),
@@ -2775,12 +2775,14 @@ pub async fn handle_trade_list_request(
 ///
 /// `conn_id` is the socket the join arrived on: it takes the identity's game
 /// seat, so that socket's close starts the game departure even while another
-/// socket of theirs (a web tab) stays open (2026-10-02, `live_conns`).
+/// socket of theirs (a web tab) stays open (2026-10-02, `live_conns`). `from` is
+/// their address and tier, for the line when the world is full (world_line.rs).
 pub async fn handle_game_join(
     state: &Arc<RelayState>,
     my_key: &str,
     conn_id: u64,
     raw: &serde_json::Value,
+    from: (&str, crate::relay::flood::Tier),
 ) {
     let character = raw.get("player_name").and_then(|v| v.as_str()).unwrap_or("");
     let player_name = crate::relay::handlers::names::in_the_game(state, my_key, character).await;
@@ -2821,17 +2823,24 @@ pub async fn handle_game_join(
 
     // A join naming ANOTHER ship, or naming one when this relay has none, is refused before
     // anything is spawned (home_plots.rs).
-    let join_home = crate::relay::handlers::game_state::JoinHome::from_join(raw);
+    let mut join_home = crate::relay::handlers::game_state::JoinHome::from_join(raw);
     if crate::relay::handlers::home_plots::refused_join(state, my_key, &join_home).await {
         return;
     }
     let mut world = state.game_world.write().await;
     // Again under the lock (BUG-135): an erase records before it takes this lock, so a join whose first check raced it is refused here (sign_ups.rs).
     if !my_key.starts_with("bot_") && state.db.erased_account_remembered(my_key) { drop(world); crate::relay::handlers::sign_ups::refused_erased_join(state, my_key).await; return; }
+    // Room for them, or their place in the line for it (world_line.rs).
+    if !crate::relay::world_line::let_in(state, &world, my_key, from) {
+        return;
+    }
     // Their home on the ship (increment 1b): for a join naming this ship, the plot they hold,
     // else the first free one; else a guest spot in the Commons; at their own door
-    // (game_state.rs JoinHome). Asked on a rejoin too, so every welcome names it.
+    // (game_state.rs JoinHome). Asked on a rejoin too, so every welcome names it. On a full ship a home whose holder
+    // stays away goes to them, and whoever comes back finds their things again (homes_away.rs).
+    super::homes_away::before_join(state, &mut world, my_key, &mut join_home);
     let home = world.assign_home(&state.db, my_key, &join_home);
+    let went = super::homes_away::settle(state, &mut world, my_key, home.plot.as_ref().map(|p| p.id.as_str()));
 
     // A join for an ALREADY-PRESENT player is a RESYNC, not an error (v0.779).
     // The native client re-sends game_join after a local menu round-trip (it
@@ -2986,9 +2995,13 @@ pub async fn handle_game_join(
         "ranks": super::shared_build::ranks_of(state, my_key), // what they may build or take down beyond their own plot (increment 5)
         "rules": super::gameplay_rules::welcome_field(state), // the gameplay rules everyone here plays by (2026-11-21)
         "ship_air": super::ship_air_events::welcome_field(&world), // what has failed in the ship's air, and where it is holed (2026-12-22)
+        "friends_ahead": crate::relay::world_line::friends_ahead(state), // whether they may bring a friend ahead of the line (2026-12-24)
         "attack": super::attacks::welcome_field(state).await, // the attack on the ship, if one is under way, and what the last one broke (2026-12-23)
     });
     home.add_to_welcome(&mut welcome); // a guest: which kind was full, how many of each are free (increment 6, game_state.rs)
+    if let Some(went) = went {
+        welcome["home_went"] = serde_json::json!(went); // their old home went to somebody else while they were away (2026-12-24)
+    }
     if let Some(q) = current_quest {
         welcome["current_quest"] = q;
     }
@@ -3216,7 +3229,6 @@ pub async fn handle_game_position_update(
     world.update_position(player_id, position, rotation);
     // Who sees them now, and who just came into or went out of their view (game_interest.rs).
     let changes = world.rejudge_view(player_id);
-    let viewers = world.viewer_keys(player_id);
     let view_msgs = world.view_messages(&changes, None);
 
     // Quest progress on the explore_ship quest: a first visit to a room of the ship (with its
@@ -3224,32 +3236,18 @@ pub async fn handle_game_position_update(
     // ("find your home", increment 3). Some(progress) only when something actually changed.
     let (quest_progress, greeting) = world.quest_step_at(player_id, position);
 
-    // Relay to the players who have them in view, and nobody else (increment 4).
-    let mut update = serde_json::json!({
-        "type": "game_position_update",
-        "player_id": player_id,
-        "position": position,
-        "rotation": rotation,
-        "velocity": velocity,
-        "timestamp": timestamp,
-    });
-    // How they stand (character animation rung 2a, 2026-11-09: crouching, off the ground), clamped
-    // by the shared reader and passed on only when it is not plain standing, so a standing player's
-    // update is the same bytes as before (humanity_core::stance).
-    if let Some(stance) = humanity_core::stance::Posture::from_json(raw.get("stance")).to_json() {
-        update["stance"] = stance;
-    }
-    // Where they look and what they are using (character animation rung 2b, 2026-11-10): the look's
-    // pitch (whole degrees, clamped) and the act (an anchor the shipped game knows and a phase 0 to
-    // 2), each through its one reader and passed on only when it says something, so an idle
-    // player's update is still the same bytes (humanity_core::stance::Doing).
-    humanity_core::stance::Doing::from_json(raw, humanity_core::stance::AnchorIds::shipped()).write_json(&mut update);
-    // Whoever just came into view is sent whole first, so their game draws them before the move.
-    // Both go out before the world is let go (increment 4 review, P4): sent after it, another
-    // player's move could take this one out of a viewer's view in between, and this update would
-    // then reach them after their `game_out_of_view` and stand a figure there for good.
+    // To the players who have them in view, and nobody else (increment 4), with the next beat
+    // (game_moves.rs). How they stand (rung 2a: crouching, off the ground), where they look and what
+    // they are using (rung 2b) are each clamped by their one reader (humanity_core::stance).
+    use humanity_core::stance::{AnchorIds, Doing, Posture};
+    let (stance, doing) = (Posture::from_json(raw.get("stance")), Doing::from_json(raw, AnchorIds::shipped()));
+    let round_m = world.round_m;
+    world.moves_out.note(humanity_core::move_row::MoveRow { player_id, position, rotation, velocity, timestamp, stance, doing }, round_m);
+    // Whoever just came into view is sent whole first, so their game draws them before the move:
+    // before the world is let go, as a beat is too (increment 4 review, P4). Sent after it, another
+    // player's move could take this one out of a viewer's view in between, and this would reach
+    // them after their `game_out_of_view` and stand a figure there for good.
     super::game_interest::send_each(state, view_msgs);
-    super::game_interest::send_to(state, viewers, &update);
     super::shared_build::on_move(state, &mut world, player_id); // building pieces in frames that came into or left their view (increment 5)
     drop(world);
 
@@ -3444,6 +3442,8 @@ pub async fn sweep_link_dead(state: &Arc<RelayState>) {
     };
     for key in expired {
         tracing::info!("Game: a player's grace period expired; despawning");
+        // Their place in the world is theirs for some minutes more, however long the line (world_line.rs).
+        state.line().keep(&key, std::time::Instant::now());
         despawn_player_now(state, &key).await;
     }
 }

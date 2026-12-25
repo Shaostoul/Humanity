@@ -58,7 +58,7 @@ use humanity_ship::wall_collision::EYE_HEIGHT_M;
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-use super::game_interest::send_to;
+use super::game_interest::send_all;
 use super::game_state::GameWorld;
 use crate::relay::relay::RelayState;
 use crate::relay::storage::{GameplayRules, Storage};
@@ -674,11 +674,15 @@ pub async fn run(state: Arc<RelayState>) {
             drop(conns);
             state.attack_pictures.send_replace(Arc::new(all));
         }
-        for w in words {
-            let to = w.to.map_or_else(|| here.iter().map(|h| h.key.clone()).collect(), |key| HashSet::from([key]));
-            send_to(&state, to, &w.message);
-        }
+        tell(&state, &here, words);
     }
+}
+
+/// Send a step's words, all of them as one message in the relay's queue: in a wave everybody may have one of their
+/// own, and a message a person is more than the queue holds once 256 are on (game_interest.rs `send_all`, 2026-12-23).
+fn tell(state: &RelayState, here: &[Here], words: Vec<Word>) {
+    let all = || -> HashSet<String> { here.iter().map(|h| h.key.clone()).collect() };
+    send_all(state, words.into_iter().map(|w| (w.to.map_or_else(all, |key| HashSet::from([key])), w.message)).collect());
 }
 
 /// The welcome's `attack`: how it stands, null on a server that has none.

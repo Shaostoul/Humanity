@@ -4470,9 +4470,11 @@ mod storey_fields_tests {
             // became greenhouses under pitched roofs (home-grid.md 13.1, 2026-12-22; they were
             // 1a26e07484c8d4db and 3a3258dfc7f99249). Then its vehicles' berth moved short of the plot's
             // middle, so that the homes facing it across the street park clear of them (the odd rows' homes,
-            // 2026-12-23; they were 37e68f8b0b75726f and 989f885efea7fbad).
-            "53b1764f6d1d428f",
-            "69b36635f1747589",
+            // 2026-12-23; they were 37e68f8b0b75726f and 989f885efea7fbad). Then each lamp said its own
+            // strength in `lumens`, no longer `intensity` (lighting.md 2.2, 2026-12-22; they were 53b1764f6d1d428f
+            // and 69b36635f1747589).
+            "7eab6266b044637d",
+            "dae1ec2a6e661815",
         ];
         let moved: Vec<String> = now
             .iter()

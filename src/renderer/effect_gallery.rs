@@ -34,6 +34,8 @@ const EYE: Vec3 = Vec3::new(0.0, 1.5, 3.4);
 const AT: Vec3 = Vec3::new(0.0, 0.9, 0.0);
 const WALL_Z: f32 = -1.6;
 const DAYLIGHT: f32 = 0.45;
+/// What light is multiplied by in the pictures: an eye used to a room under a few ceiling lamps.
+const EXPOSURE: f32 = 1.0 / crate::renderer::effect_player::A_POWER;
 /// How far from the middle a row of particles may start, in metres.
 const WIDEST_M: f32 = 1.0;
 /// The way the effects point: across the picture, a little toward the eye.
@@ -134,14 +136,14 @@ impl Studio {
         let (floor, wall) = (reach(-EYE.y / way.y), reach((WALL_Z - EYE.z) / way.z));
         let at = EYE + way * floor.min(wall);
         let tile = if floor < wall { at.x.div_euclid(0.5) + at.z.div_euclid(0.5) } else { at.x.div_euclid(0.5) + at.y.div_euclid(0.5) };
-        Vec3::from(light_at(at, lamps, [DAYLIGHT; 3])) * if tile.rem_euclid(2.0) < 1.0 { 0.22 } else { 0.30 }
+        Vec3::from(light_at(at, lamps, [DAYLIGHT / EXPOSURE; 3])) * EXPOSURE * if tile.rem_euclid(2.0) < 1.0 { 0.22 } else { 0.30 }
     }
 
     /// Step the particles by a frame.
     fn step(&mut self, gpu: &Gpu, ps: &ParticleSystem) {
         let (sources, _, used) = ps.told();
         let mut enc = gpu.device.create_command_encoder(&Default::default());
-        self.pool.step(&gpu.device, &gpu.queue, &mut enc, sources, used, None);
+        self.pool.step(&gpu.device, &gpu.queue, &mut enc, sources, used, [0.0; 4], None);
         gpu.queue.submit(Some(enc.finish()));
     }
 
@@ -270,7 +272,7 @@ fn write(sheet: &str, names: &[String], rows: bool) {
                     player.step(FRAME, false, &mut ps, &mut |_| Some(1));
                     ps.tick(FRAME);
                     lamps = player.lights(false, &Frames::default());
-                    ps.prepare(&Scene { frames: Frames::default(), eye: EYE, look: (AT - EYE).normalize(), lamps: &lamps, sky: [DAYLIGHT; 3], measured: Vec::new() });
+                    ps.prepare(&Scene { frames: Frames::default(), eye: EYE, look: (AT - EYE).normalize(), lamps: &lamps, sky: [DAYLIGHT / EXPOSURE; 3], exposure: EXPOSURE, measured: Vec::new() });
                     studio.step(&gpu, &ps);
                     age_s += FRAME;
                 }

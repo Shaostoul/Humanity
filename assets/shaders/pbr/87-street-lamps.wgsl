@@ -45,7 +45,10 @@ fn street_lamps(p: vec3<f32>, n: vec3<f32>, v: vec3<f32>, albedo: vec3<f32>, met
                 let dir = to_lamp / dist;
                 // The shade: all of its light well under it, none level with it.
                 let shaded = smoothstep(0.0, 0.25, -dot(dir, fall));
-                let falls = max(1.0 - dist / lamp.w, 0.0) / (1.0 + dist * dist) * shaded;
+                // Eased to nothing at its reach as every lamp is (light::falloff).
+                let reach_x = dist / lamp.w;
+                let left = max(1.0 - reach_x * reach_x * reach_x * reach_x, 0.0);
+                let falls = left * left / (1.0 + dist * dist) * shaded;
                 if (falls > 0.0) {
                     lit = lit + evaluate_light(dir, lamp.rgb, falls, n, v, albedo, metallic, roughness, f0);
                 }

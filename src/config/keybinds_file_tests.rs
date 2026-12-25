@@ -28,16 +28,21 @@ fn does(gui: &crate::gui::GuiState, code: &str) -> Vec<GameAction> {
     gui.prefs.keybinds.actions_for(code, Mods::NONE, true)
 }
 
-/// Poll the watcher until it reports a change, or give up after a few seconds.
+/// Poll the watcher until it reports a change and then nothing more for a moment, or give up after a few seconds. One
+/// save is more than one event (on Linux the file made, then written), and the later ones are still that save's: taken
+/// for the next one's, they failed `the_watch_follows_the_key_file_...` on GitHub now and then (2026-12-24).
 fn wait_for_change(watch: &humanity_core::hot_reload::HotReloadCoordinator) -> Vec<String> {
     let start = std::time::Instant::now();
-    loop {
+    let (mut seen, mut last) = (Vec::new(), start);
+    while start.elapsed() < std::time::Duration::from_secs(5) && (seen.is_empty() || last.elapsed() < std::time::Duration::from_millis(500)) {
         let got = watch.poll();
-        if !got.is_empty() || start.elapsed() > std::time::Duration::from_secs(5) {
-            return got;
+        if !got.is_empty() {
+            last = std::time::Instant::now();
         }
+        seen.extend(got);
         std::thread::sleep(std::time::Duration::from_millis(25));
     }
+    seen
 }
 
 /// EDITING THE PERSON'S FILE WHILE THE GAME RUNS CHANGES WHAT A KEY DOES: the one data watcher
@@ -222,8 +227,17 @@ fn the_watch_follows_the_key_file_when_the_storage_choice_moves_it() {
 
     // Portable chosen: the key file is now beside the exe.
     follow_key_file_at(&mut watch, &mut gui, &data, &new);
-    save(&new, "[interaction]\ninventory = [\"T\"]\n");
+    // One save in two events, a moment apart, as Linux reports it now and then: both belong to this save.
+    save(&new, "");
+    let written = std::thread::spawn({
+        let new = new.clone();
+        move || {
+            std::thread::sleep(std::time::Duration::from_millis(100));
+            save(&new, "[interaction]\ninventory = [\"T\"]\n");
+        }
+    });
     let changes = wait_for_change(&watch);
+    written.join().unwrap();
     assert!(changes.iter().any(|c| c == PERSON_TAG), "a save to the key file in its new place was not seen: {changes:?}");
     assert!(apply_changes_at(&mut gui, &changes, &data, &new));
     assert_eq!(does(&gui, "KeyT"), vec![GameAction::Inventory], "the edit in the new place works");

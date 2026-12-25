@@ -29,11 +29,14 @@
 use glam::{DVec3, Vec3};
 
 use crate::engine::state::EngineState;
+use crate::renderer::room_openings::{Beyond, RoomOpening};
+use crate::renderer::RenderObject;
 use crate::renderer::room_probes::{
     merge_slabs, OccluderSlab, RoomBox, FACE_FLOOR, FACE_LID, FACE_NEG_X, FACE_NEG_Z, FACE_POS_X, FACE_POS_Z,
 };
+use humanity_ship::door_panels::PanelPlacement;
 use humanity_ship::fibonacci::RoomInfo;
-use humanity_ship::home_structure::{FloorSlab, HomeStructure, OPAQUE_CEILING_RGBA, ROOM_DIVIDER_MIN_M, STOREY_EPS};
+use humanity_ship::home_structure::{perimeter_pieces, FloorSlab, HomeStructure, OPAQUE_CEILING_RGBA, ROOM_DIVIDER_MIN_M, STOREY_EPS};
 use humanity_ship::ship_structure::ShipStructure;
 use humanity_ship::zone_finder::{Near, ZoneIndex, Zones};
 
@@ -73,6 +76,8 @@ pub(crate) fn rooms_changed(state: &mut EngineState, room_info: &[RoomInfo]) {
             );
         }
     }
+    // The level first, so the rooms are laid out once, at the chosen detail.
+    apply_detail(state);
     state.ship_rooms = ShipRooms::of(boxes);
     // The floors between storeys: the same build, so a slab added or removed
     // in the editor changes what it blocks on the next frame.
@@ -128,7 +133,98 @@ fn give_rooms(state: &mut EngineState) {
     state.ship_rooms.at = Some(eye);
     let round_m = state.gui_state.build.ship_structure.as_ref().and_then(|s| s.round_m());
     let near = state.ship_rooms.round(eye, round_m);
+    // Their windows and doorways, by the rooms' numbers in this list, each door by its number among the ship's
+    // (engine/home_meshes.rs `rebuild_door_panels`), so each frame each door says how far it stands open.
+    let openings = room_openings(state.gui_state.build.ship_structure.as_ref(), &near);
     gpu!(state).renderer.set_room_gi_rooms(near);
+    gpu!(state).renderer.set_room_gi_openings(openings);
+}
+
+/// How far beyond a wall the other side is looked at, metres past the wall's own face: over the
+/// probe boxes' own snap.
+const BEYOND_M: f32 = 0.6;
+
+/// The home's windows and doorways as light sees them (renderer/room_openings.rs): one for each room
+/// it opens into, on that room's face, with what is beyond. `boxes` are the rooms' (`room_boxes`).
+/// A panel that is not square to the room, or that no room stands behind, has none.
+pub fn room_openings(ship: Option<&ShipStructure>, boxes: &[RoomBox]) -> Vec<RoomOpening> {
+    let Some(ship) = ship else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for (panel, p) in humanity_ship::door_panels::ship_panel_placements(ship).iter().enumerate() {
+        let normal = p.rotation * Vec3::Z;
+        let axis = if normal.x.abs() > 0.999 {
+            Vec3::X
+        } else if normal.z.abs() > 0.999 {
+            Vec3::Z
+        } else {
+            continue;
+        };
+        let along = Vec3::new(axis.z, 0.0, axis.x);
+        let mid = p.center + Vec3::Y * p.size.y * 0.5;
+        let half = along * p.size.x * 0.5 + Vec3::Y * p.size.y * 0.5;
+        // The smallest room each side of the wall, a little way in from it.
+        let side = |s: f32| {
+            let at = mid + axis * s * (p.size.z * 0.5 + BEYOND_M);
+            let room = (0..boxes.len()).filter(|&i| boxes[i].contains(at, 0.05)).min_by(|&a, &b| boxes[a].volume().total_cmp(&boxes[b].volume()));
+            (at, room)
+        };
+        let sides = [side(-1.0), side(1.0)];
+        for (k, (_, room)) in sides.iter().enumerate() {
+            let Some(room) = *room else { continue };
+            let b = &boxes[room];
+            let (at, other) = sides[1 - k];
+            let beyond = match other {
+                Some(o) if o == room => continue,
+                Some(o) if !boxes[o].open => Beyond::Room(o),
+                // A garden with no roof is the open air; so is wherever no roofed body stands. A room
+                // that is open itself has that light already (renderer/ring_shade.rs).
+                _ if b.open || !in_the_open(ship, at) => continue,
+                _ => Beyond::OpenAir,
+            };
+            // The side the wall is on: the first room has it on its far side along the axis.
+            let (face, plane) = match (axis == Vec3::X, k) {
+                (true, 0) => (FACE_POS_X, b.max.x),
+                (true, _) => (FACE_NEG_X, b.min.x),
+                (false, 0) => (FACE_POS_Z, b.max.z),
+                (false, _) => (FACE_NEG_Z, b.min.z),
+            };
+            let on = |v: Vec3| v * (Vec3::ONE - axis) + axis * plane;
+            let (min, max) = (on((mid - half).max(b.min)), on((mid + half).min(b.max)));
+            let size = max - min;
+            if (mid.dot(axis) - plane).abs() > SNAP_REACH_M + p.size.z || size.y < 0.05 || size.dot(along) < 0.05 {
+                continue;
+            }
+            out.push(RoomOpening { room, min, max, face, passes: light_through(p, 0.0), beyond, panel });
+        }
+    }
+    out
+}
+
+/// How far past a side of open ground a building is looked for, metres: the verge's own step before a house.
+const BESIDE_M: f32 = 1.5;
+
+/// Whether `at` (ship metres) stands under the open air: in no body, or in one without a roof.
+fn in_the_open(ship: &ShipStructure, at: Vec3) -> bool {
+    ship.zones.iter().all(|z| {
+        let o = z.origin_vec();
+        let top = o + Vec3::new(z.body.width, z.body.height, z.body.depth);
+        z.body.open_roof || !(at.cmpge(o).all() && at.cmple(top).all())
+    })
+}
+
+/// What share of the light a window or a door standing `open` (0 to 1) passes: a pane what the glass
+/// passes, a leaf the part of the doorway it leaves clear, a greenhouse's glass leaf both.
+fn light_through(p: &PanelPlacement, open: f32) -> f32 {
+    let glass = 1.0 - HomeStructure::material_color(GLASS_SLAB_MATERIAL)[3].clamp(0.0, 1.0);
+    let leaf = match (&p.glazed, p.is_window) {
+        (_, true) => return glass,
+        (Some(g), _) => glass * (1.0 - g.kick_m / p.size.y.max(0.1)).clamp(0.0, 1.0),
+        (None, _) => 0.0,
+    };
+    let open = open.clamp(0.0, 1.0);
+    open + (1.0 - open) * leaf
 }
 
 /// Every SOLID floor slab of the ship as a box in the home (ship) frame, its
@@ -159,12 +255,13 @@ pub fn occluder_slabs(ship: Option<&ShipStructure>) -> Vec<OccluderSlab> {
 /// `{"bounced_light_detail":"low"}`) to the renderer: a no-op while it is
 /// unchanged, a relayout of the probes and their atlas the frame it changes.
 fn apply_detail(state: &mut EngineState) {
-    let budget = crate::renderer::bounced_light_detail::detail_level(&state.gui_state.prefs.settings.bounced_light_detail).budget();
-    gpu!(state).renderer.set_room_gi_budget(budget);
+    let level = crate::renderer::bounced_light_detail::detail_level(&state.gui_state.prefs.settings.bounced_light_detail);
+    gpu!(state).renderer.set_room_gi_budget(level.budget());
+    gpu!(state).renderer.room_gi.blocks.on = level.things && level.max_probes > 0;
 }
 
-/// Once a frame, before the scene pass (lib.rs).
-pub(crate) fn before_scene(state: &mut EngineState) {
+/// Once a frame, before the scene pass (engine/frame_world_passes.rs), with what is drawn solid this frame.
+pub(crate) fn before_scene(state: &mut EngineState, drawn: &[RenderObject]) {
     // The level first, so the rooms are laid out once, at the chosen detail.
     apply_detail(state);
     give_rooms(state);
@@ -177,8 +274,13 @@ pub(crate) fn before_scene(state: &mut EngineState) {
         let up = DVec3::new(up[0] as f64, up[1] as f64, up[2] as f64);
         humanity_ship::station::to_hull(state.station_ride, state.station_world_rot, up).as_vec3()
     });
+    // How far each door stands open this frame.
+    for o in &mut gpu!(state).renderer.room_gi.openings {
+        o.passes = state.door_panels.get(o.panel).map_or(0.0, |(p, open)| light_through(p, *open));
+    }
     let eye = state.camera.effective_position();
     let home = state.home_frame();
+    gpu!(state).renderer.gather_room_things(drawn, eye, home.off);
     gpu!(state).renderer.update_room_gi(&|p| home.laid(p) - p + home.off, eye, sky_up);
 }
 
@@ -225,36 +327,40 @@ fn room_box(ship: Option<Zones>, r: &RoomInfo) -> RoomBox {
         // A walk between two open edges is a stretch of ground under the ring's roof (`OpenGround`):
         // taken for a tube, the metre between a street and the mall was a dark room, and the mall's
         // front wall, which faces it, near black at noon (2026-12-23).
-        let open = ship.is_some() && r.roofed < 0.5;
+        // It has no walls either, but where a building stands along it: taken for walls, the verge before a
+        // house threw its windows' light straight back at it, and its front glowed at midnight.
         let mut refl = [[DEFAULT_REFL; 3]; 6];
-        if open {
+        let ground = ship.filter(|_| r.roofed < 0.5);
+        if let Some(ship) = ground {
             refl[FACE_LID] = [0.0; 3];
+            let round = [min.x - BESIDE_M, min.z - BESIDE_M, max.x + BESIDE_M, max.z + BESIDE_M];
+            let near = ship.near(round).into_iter().map(|zi| &ship.ship.zones[zi]);
+            let segs: Vec<Seg> = near.flat_map(|z| walls_of(&z.body, z.origin_vec(), min.y, max.y)).collect();
+            for face in [FACE_NEG_X, FACE_POS_X, FACE_NEG_Z, FACE_POS_Z] {
+                refl[face] = face_walls(&segs, face, min, max, BESIDE_M, [0.0; 3]).0;
+            }
         }
-        return RoomBox { min, max, refl, lid_transmittance: 0.0, open };
+        return RoomBox { min, max, refl, lid_transmittance: 0.0, open: ground.is_some() };
     };
     room_box_in(&z.body, z.origin_vec(), r)
 }
 
-/// Room `r` (ship metres) of the body standing at `o` as a probe box: its faces snapped out to the
-/// walls behind them and given their reflectance, its floor and lid from the body's slabs and roof.
-/// `room_box` for a zone of the ship; `engine::neighbour_rooms` for a neighbour's design at its plot
-/// (its rooms found in the design's own metres, so `o` is zero there and the box moved after).
-pub fn room_box_in(body: &HomeStructure, o: Vec3, r: &RoomInfo) -> RoomBox {
-    let min = r.center - r.dimensions * 0.5;
-    let max = r.center + r.dimensions * 0.5;
+/// The walls of a body standing at `o` that face a room from height `low` to `top` (ship metres): its inner ones and
+/// its shell, but for where that stands open.
+fn walls_of(body: &HomeStructure, o: Vec3, low: f32, top: f32) -> Vec<Seg> {
     let shell = surface_refl(HomeStructure::material_color(body.shell_material));
-    // Only the walls standing in this room's storey face it: a wall overlaps
-    // the room's height by at least what parts a storey into rooms
+    // Only the walls standing in a room's storey face it: a wall overlaps
+    // its height by at least what parts a storey into rooms
     // (`ROOM_DIVIDER_MIN_M`, or all of a lower room). So an upstairs room does
     // not take the ground floor's partitions under it, and a 1 m guard is not
     // a wall. With one storey every wall rises from the floor and all count.
-    let need = ROOM_DIVIDER_MIN_M.min(max.y - min.y) - STOREY_EPS;
+    let need = ROOM_DIVIDER_MIN_M.min(top - low) - STOREY_EPS;
     let mut segs: Vec<Seg> = body
         .walls
         .iter()
         .filter(|w| {
             let (b, t) = w.y_range();
-            (t + o.y).min(max.y) - (b + o.y).max(min.y) >= need
+            (t + o.y).min(top) - (b + o.y).max(low) >= need
         })
         .map(|w| Seg {
             a: (w.a.0 + o.x, w.a.1 + o.z),
@@ -265,24 +371,32 @@ pub fn room_box_in(body: &HomeStructure, o: Vec3, r: &RoomInfo) -> RoomBox {
         .collect();
     let (w, d) = (body.width.max(1.0), body.depth.max(1.0));
     let half = body.shell_resolved_thickness() * 0.5;
-    for (a, b) in [((0.0, 0.0), (w, 0.0)), ((w, 0.0), (w, d)), ((w, d), (0.0, d)), ((0.0, d), (0.0, 0.0))] {
-        segs.push(Seg { a: (a.0 + o.x, a.1 + o.z), b: (b.0 + o.x, b.1 + o.z), half, refl: shell });
-    }
-    let mut out = RoomBox { min, max, refl: [shell; 6], lid_transmittance: 0.0, open: false };
-    // The four walls, each from the UNSNAPPED box so the faces do not depend
-    // on the order they are visited in.
-    for face in [FACE_NEG_X, FACE_POS_X, FACE_NEG_Z, FACE_POS_Z] {
-        let (refl, snap) = face_walls(&segs, face, min, max, shell);
-        out.refl[face] = refl;
-        if let Some(s) = snap {
-            match face {
-                FACE_NEG_X => out.min.x = out.min.x.min(s),
-                FACE_POS_X => out.max.x = out.max.x.max(s),
-                FACE_NEG_Z => out.min.z = out.min.z.min(s),
-                _ => out.max.z = out.max.z.max(s),
-            }
+    for (ei, (a, b)) in [((0.0, 0.0), (w, 0.0)), ((w, 0.0), (w, d)), ((w, d), (0.0, d)), ((0.0, d), (0.0, 0.0))].into_iter().enumerate() {
+        let len = if ei % 2 == 0 { w } else { d };
+        let at = |s: f32| (a.0 + (b.0 - a.0) * s / len + o.x, a.1 + (b.1 - a.1) * s / len + o.z);
+        for (from, to, span) in perimeter_pieces(&body.open_shell, w, d, ei, len) {
+            let (half, refl) = match span {
+                None => (half, shell),
+                Some(s) if s.height >= need => (s.drawn_thickness() * 0.5, surface_refl(HomeStructure::material_color(s.material))),
+                // A kerb or a low fence on the line: open to the eye, and to light.
+                Some(_) => continue,
+            };
+            segs.push(Seg { a: at(from), b: at(to), half, refl });
         }
     }
+    segs
+}
+
+/// Room `r` (ship metres) of the body standing at `o` as a probe box: its faces snapped out to the
+/// walls behind them and given their reflectance, its floor and lid from the body's slabs and roof.
+/// `room_box` for a zone of the ship; `engine::neighbour_rooms` for a neighbour's design at its plot
+/// (its rooms found in the design's own metres, so `o` is zero there and the box moved after).
+pub fn room_box_in(body: &HomeStructure, o: Vec3, r: &RoomInfo) -> RoomBox {
+    let min = r.center - r.dimensions * 0.5;
+    let max = r.center + r.dimensions * 0.5;
+    let shell = surface_refl(HomeStructure::material_color(body.shell_material));
+    let segs = walls_of(body, o, min.y, max.y);
+    let mut out = RoomBox { min, max, refl: [shell; 6], lid_transmittance: 0.0, open: false };
     out.refl[FACE_FLOOR] = shell;
     let roof = HomeStructure::material_color(body.roof_material);
     // What the roof passes: 1 - alpha for glass (what the renderer's blend
@@ -372,6 +486,22 @@ pub fn room_box_in(body: &HomeStructure, o: Vec3, r: &RoomInfo) -> RoomBox {
             out.max.y = underside;
         }
     }
+    // The four walls, each from the UNSNAPPED box so the faces do not depend
+    // on the order they are visited in. Where no wall stands, a room under the open air is open to the
+    // side too, and sends nothing back.
+    let bare = if out.open { [0.0; 3] } else { shell };
+    for face in [FACE_NEG_X, FACE_POS_X, FACE_NEG_Z, FACE_POS_Z] {
+        let (refl, snap) = face_walls(&segs, face, min, max, SNAP_REACH_M, bare);
+        out.refl[face] = refl;
+        if let Some(s) = snap {
+            match face {
+                FACE_NEG_X => out.min.x = out.min.x.min(s),
+                FACE_POS_X => out.max.x = out.max.x.max(s),
+                FACE_NEG_Z => out.min.z = out.min.z.min(s),
+                _ => out.max.z = out.max.z.max(s),
+            }
+        }
+    }
     // An upstairs room stands on slabs: its floor reflects as they do.
     if min.y - o.y > SLAB_LEVEL_EPS {
         let (mut refl, mut covered) = ([0.0f32; 3], 0.0f32);
@@ -391,10 +521,10 @@ pub fn room_box_in(body: &HomeStructure, o: Vec3, r: &RoomInfo) -> RoomBox {
 }
 
 /// The walls standing behind one vertical face of a room box: their
-/// overlap-weighted reflectance (the zone shell's for any stretch no wall
+/// overlap-weighted reflectance (`bare` for any stretch no wall
 /// covers) and the surface coordinate the face should move out to (the most
-/// overlapping wall's room-side face), if any wall is within reach.
-fn face_walls(segs: &[Seg], face: usize, min: Vec3, max: Vec3, shell: [f32; 3]) -> ([f32; 3], Option<f32>) {
+/// overlapping wall's room-side face), if any wall is within `reach`, metres.
+fn face_walls(segs: &[Seg], face: usize, min: Vec3, max: Vec3, reach: f32, bare: [f32; 3]) -> ([f32; 3], Option<f32>) {
     // along = the axis the face spans, across = the axis it faces along.
     let x_face = face == FACE_NEG_X || face == FACE_POS_X;
     let (c, lo, hi) = match face {
@@ -418,9 +548,9 @@ fn face_walls(segs: &[Seg], face: usize, min: Vec3, max: Vec3, shell: [f32; 3]) 
         let line = (ca + cb) * 0.5;
         let surface = if room_on_plus { line + s.half } else { line - s.half };
         let reach_ok = if room_on_plus {
-            surface <= c + 0.05 && surface >= c - SNAP_REACH_M
+            surface <= c + 0.05 && surface >= c - reach
         } else {
-            surface >= c - 0.05 && surface <= c + SNAP_REACH_M
+            surface >= c - 0.05 && surface <= c + reach
         };
         if !reach_ok {
             continue;
@@ -437,9 +567,9 @@ fn face_walls(segs: &[Seg], face: usize, min: Vec3, max: Vec3, shell: [f32; 3]) 
             best = Some((overlap, surface));
         }
     }
-    let bare = (span - covered).max(0.0);
-    let total = covered + bare;
-    let refl = [0, 1, 2].map(|k| ((acc[k] + shell[k] * bare) / total).clamp(0.0, MAX_REFL));
+    let left = (span - covered).max(0.0);
+    let total = covered + left;
+    let refl = [0, 1, 2].map(|k| ((acc[k] + bare[k] * left) / total).clamp(0.0, MAX_REFL));
     (refl, best.map(|(_, s)| s))
 }
 
@@ -470,6 +600,37 @@ mod tests {
         let past = all.round(Vec3::new(door.x, door.y, -round_m / 2.0), Some(round_m));
         let over = |b: &&RoomBox| past.contains(&b.shifted(Vec3::NEG_Z * round_m));
         assert!(home.iter().all(|b| over(b)), "over the line half way round, {} of the home's {} rooms", home.iter().filter(|b| over(*b)).count(), home.len());
+    }
+
+    /// The home's windows and doorways: each lies on its room's own wall and inside it, a doorway
+    /// between two rooms is one for each of them, some look out on the open air, and a shut door
+    /// passes nothing while a pane always passes what its glass does.
+    #[test]
+    fn the_homes_windows_and_doorways_let_light_in() {
+        let ship = shipped_ship();
+        let meshes = ship.generate_meshes();
+        let boxes = room_boxes(Some(&ship), &meshes.room_info);
+        let openings = room_openings(Some(&ship), &boxes);
+        let panels = humanity_ship::door_panels::ship_panel_placements(&ship);
+        let out = openings.iter().filter(|o| o.beyond == Beyond::OpenAir).count();
+        println!("{} openings of {} doors and windows, {out} onto the open air", openings.len(), panels.len());
+        assert!(out > 0 && out < openings.len(), "{out} of {}", openings.len());
+        for o in &openings {
+            let (b, what) = (&boxes[o.room], &panels[o.panel]);
+            let wall = [b.min.x, b.max.x, 0.0, 0.0, b.min.z, b.max.z][o.face];
+            let (lo, hi) = if o.face < 2 { (o.min.x, o.max.x) } else { (o.min.z, o.max.z) };
+            assert!(lo == wall && hi == wall, "{o:?} is off its wall at {wall}");
+            assert!(o.min.cmpge(b.min).all() && o.max.cmple(b.max).all() && o.area() > 0.0, "{o:?} in {b:?}");
+            assert!(light_through(what, 1.0) > 0.0 && (what.is_window || what.glazed.is_some() || light_through(what, 0.0) == 0.0));
+            if let Beyond::Room(other) = o.beyond {
+                // One for each, but where the other's box goes on past the door (a room with a corner
+                // taken out of it): the door is then on none of its walls.
+                let q = &boxes[other];
+                let facing = [q.min.x, q.max.x, 0.0, 0.0, q.min.z, q.max.z][o.face ^ 1];
+                let has = openings.iter().any(|q| q.room == other && q.panel == o.panel);
+                assert!(has || (facing - lo).abs() > SNAP_REACH_M, "one way only, with the other wall at {facing}: {o:?}");
+            }
+        }
     }
 
     /// The shipped ship: every detected room becomes a box with sane
@@ -548,6 +709,29 @@ mod tests {
             walks += usize::from(ground);
         }
         assert!(walks > 0, "the shipped ship has walks over open ground");
+    }
+
+    /// WHERE NO WALL STANDS NOTHING COMES BACK (2026-12-23): a yard open on two sides beside a hall. Its box
+    /// was taken for four walls, so the windows of a house on an open verge lit the house's own front.
+    #[test]
+    fn open_ground_sends_nothing_back_from_the_side() {
+        let body: HomeStructure = ron::from_str(
+            "(width: 20.0, depth: 10.0, height: 5.0, open_roof: true,
+              open_shell: [(a: (20.0, 0.0), b: (20.0, 10.0)), (a: (10.0, 0.0), b: (20.0, 0.0), height: 0.15), (a: (0.0, 0.0), b: (0.0, 10.0))],
+              walls: [(a: (10.0, 0.0), b: (10.0, 10.0), height: 3.5)],
+              floors: [(a: (0.0, 0.0), b: (10.0, 10.0), top: 3.5)])",
+        )
+        .expect("the body reads");
+        let boxes: Vec<RoomBox> = body.detect_rooms().iter().map(|r| room_box_in(&body, Vec3::ZERO, r)).collect();
+        let (hall, yard) = (boxes.iter().find(|b| !b.open).expect("a hall"), boxes.iter().find(|b| b.open).expect("a yard"));
+        assert_eq!([yard.refl[FACE_POS_X], yard.refl[FACE_NEG_Z]], [[0.0; 3]; 2], "nothing stands there, or a kerb");
+        assert!(yard.refl[FACE_NEG_X][1] > 0.05 && yard.refl[FACE_POS_Z][1] > 0.05, "the hall's wall and the shell: {:?}", yard.refl);
+        assert!(hall.refl[FACE_NEG_X][1] > 0.05, "a roofed room open to one side keeps the light it had there");
+        // The ship's own walks over open ground: a wall along some sides, nothing at others.
+        let (rooms, boxes) = shipped_rooms();
+        let walks: Vec<&RoomBox> = rooms.iter().zip(&boxes).filter(|(r, b)| b.open && r.id.starts_with("corridor_")).map(|(_, b)| b).collect();
+        let sides: Vec<f32> = walks.iter().flat_map(|b| [FACE_NEG_X, FACE_POS_X, FACE_NEG_Z, FACE_POS_Z].map(|f| b.refl[f][1])).collect();
+        assert!(sides.iter().any(|&s| s > 0.1) && sides.iter().any(|&s| s < 0.01), "{sides:?}");
     }
 
     /// A COURT IS NOT ROOFED BY THE SHOPS IT WRAPS ROUND (2026-12-23): an L of open ground round a hall
@@ -664,8 +848,11 @@ mod tests {
         for (i, b) in boxes.iter().enumerate() {
             let direct = DirectSource::Scene { lights: owned[i].iter().map(|&k| lights[k]).collect(), sun: None };
             let amb = room_ambient(b, &direct, |_| Vec3::ZERO);
-            if !owned[i].is_empty() && amb.max_element() <= 1.0e-4 {
-                dark.push(rooms[i].id.clone());
+            // Dark: white paper there sends back no more than under a moonless sky, 0.002 lux. The home's
+            // garden is the dimmest that passes, 0.009 nits: 34 x 55 m with one small lamp.
+            let nits = amb.max_element() * crate::renderer::exposure::curve::LUX_PER_UNIT;
+            if !owned[i].is_empty() && nits <= 0.002 / std::f32::consts::PI {
+                dark.push(format!("{} ({nits:.4} nits)", rooms[i].id));
             }
         }
         assert!(dark.is_empty(), "rooms with lamps but a dark ambient colour: {dark:?}");
@@ -711,14 +898,14 @@ mod tests {
     fn a_face_takes_the_wall_it_stands_against() {
         let segs = vec![Seg { a: (4.0, 0.0), b: (4.0, 6.0), half: 0.05, refl: [0.55, 0.40, 0.24] }];
         // Room on the -x side of the partition, its box stopping 0.3 m short.
-        let (refl, snap) = face_walls(&segs, FACE_POS_X, Vec3::new(0.0, 0.0, 0.0), Vec3::new(3.65, 3.0, 6.0), [0.5; 3]);
+        let (refl, snap) = face_walls(&segs, FACE_POS_X, Vec3::new(0.0, 0.0, 0.0), Vec3::new(3.65, 3.0, 6.0), SNAP_REACH_M, [0.5; 3]);
         assert_eq!(refl, [0.55, 0.40, 0.24]);
         assert!((snap.unwrap() - 3.95).abs() < 1e-5);
         // Half covered: half oak, half shell.
-        let (refl, _) = face_walls(&segs, FACE_POS_X, Vec3::new(0.0, 0.0, -6.0), Vec3::new(3.65, 3.0, 6.0), [0.5; 3]);
+        let (refl, _) = face_walls(&segs, FACE_POS_X, Vec3::new(0.0, 0.0, -6.0), Vec3::new(3.65, 3.0, 6.0), SNAP_REACH_M, [0.5; 3]);
         assert!((refl[0] - 0.525).abs() < 1e-5);
         // A wall a metre away is not this face's wall.
-        let (refl, snap) = face_walls(&segs, FACE_POS_X, Vec3::ZERO, Vec3::new(2.9, 3.0, 6.0), [0.5; 3]);
+        let (refl, snap) = face_walls(&segs, FACE_POS_X, Vec3::ZERO, Vec3::new(2.9, 3.0, 6.0), SNAP_REACH_M, [0.5; 3]);
         assert_eq!((refl, snap), ([0.5; 3], None));
     }
 

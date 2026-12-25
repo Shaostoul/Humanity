@@ -757,13 +757,16 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        rig showed a dusk at noon (`.probe-rig/sweeps/20261220-090530`). Each level's lux stays in
        the file: the health rules are checked against it, and the renderer takes it with eye
        adaptation.
-     - **Where it lights:** while the camera is inside a ring of the world ship (inside its hull,
-       between its ends: `zone_view::RingSpace`), at the hour a person reads aboard. Its direction
-       at the camera is the ring's up there, which the shadows and every user of one direction take.
+     - **Where it lights:** in the rings themselves, over their floor and between their ends, at the
+       hour a person reads aboard, whichever side of the glass you look from (2026-12-23, BUG-726:
+       until then only while the camera was inside, so from outside the Sun lit the floors straight
+       through the hull). Two key lights are told to every surface, the ship's own and the Sun's or the
+       Moon's, and each takes the one of the place it stands in (`renderer/ring_shade.rs`
+       `RingLights`; 80-fragment-shared.wgsl `ring_up` and `stand_at`). Its direction
+       at the camera is the ring's up there, which the shadow views take from 120 m before the glass inward.
        The near sun view reaches only 60 m toward the light, so the far side never shadows the floor.
-       The camera uniform's two `ring_light` rows carry the ring's axis, and `frag_tail` points the
-       light at each fragment's own up (80-fragment-shared.wgsl `key_light_dir`), so the far side
-       is lit like the floor underfoot. Inside a ring there is no Moon fill, and the construction
+       The camera uniform's two `ring_light` rows carry the ring's axis, and each surface has the
+       light from its own up (`key_light_dir`), so the far side is lit like the floor underfoot. Inside a ring there is no Moon fill, and the construction
        editor's own sun still wins. Vantage `far-side-up`.
      - **Not yet:** the source drawn (a light strip on the axis, or lamps on the ribs: the discs' and
        hubs' pass, rung 5); the ring's own bounce as its ambient (a lit ring lights itself, the far

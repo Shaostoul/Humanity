@@ -12,6 +12,8 @@ pub mod levels;
 pub mod start_volume;
 /// The person's own level for each shipped sound (Settings > Audio > Sound levels, 2026-11-06).
 pub mod sound_levels;
+/// Thunder, made from the lightning it belongs to (2026-12-23).
+pub mod thunder;
 
 #[cfg(feature = "native")]
 pub mod sounds;
@@ -178,6 +180,20 @@ impl<B: kira::backend::Backend> AudioManager<B> {
         self.manager
             .play(data_with_settings)
             .map_err(|e| format!("Play error: {}", e))?;
+        Ok(amplitude)
+    }
+
+    /// Play a sound that was made and is in no file (thunder.rs), `frames` left and right, as loud as a one-shot of the
+    /// catalogued sound at `path` with its volume `vol` on `bus`. The amplitude it played at.
+    pub fn play_made(&mut self, frames: Vec<[f32; 2]>, rate: u32, path: &str, vol: f64, bus: &str) -> Result<f64, String> {
+        self.read_data();
+        let amplitude = self.master_volume * self.bus_volume(bus) * vol.clamp(0.0, 2.0) * self.persons_level(path);
+        self.play_data(kira::sound::static_sound::StaticSoundData {
+            sample_rate: rate,
+            frames: frames.into_iter().map(|[left, right]| kira::Frame { left, right }).collect(),
+            settings: kira::sound::static_sound::StaticSoundSettings::default().volume(decibels(amplitude)),
+            slice: None,
+        })?;
         Ok(amplitude)
     }
 

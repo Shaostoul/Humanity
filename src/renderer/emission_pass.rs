@@ -78,7 +78,7 @@ pub struct EmissionPassUniforms {
     /// xyz = planet centre (render frame), w = atmosphere shell radius.
     pub center: [f32; 4],
     /// x = planet radius in shell units (rp), y = top of the highest emitting
-    /// layer in shell units, zw unused.
+    /// layer in shell units, z = the light of an aurora shown at strength 1, at the frame's exposure.
     pub layer: [f32; 4],
 }
 
@@ -276,7 +276,7 @@ impl Renderer {
                 cam_right: [right.x, right.y, right.z, m[2][2]],
                 cam_up: [up.x, up.y, up.z, m[3][2]],
                 center: [center.x, center.y, center.z, shell_r],
-                layer: [rp, r_top, 0.0, 0.0],
+                layer: [rp, r_top, self.eyes.look().aurora / super::light::LUX_PER_UNIT * camera.exposure, 0.0],
             },
             below_floor: camera_below_floor(cam_r, rp, floor_frac),
         })

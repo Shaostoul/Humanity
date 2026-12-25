@@ -8,7 +8,7 @@ use crate::config::AppConfig;
 use crate::gui::screen_surface::find_text_in_shapes;
 use humanity_systems::persistence::{SaveSlot, ShipPlace};
 use humanity_systems::persistence::live_save::{active_home, set_active_home, ActiveHome};
-use humanity_ship::starts::{HeldHome, HomeRefusal, StartOffer};
+use humanity_ship::starts::{HeldHome, HomeRefusal, HomeWent, StartOffer};
 use std::path::Path;
 
 // ── The data ─────────────────────────────────────────────────────────────────────────────────────
@@ -76,9 +76,8 @@ pub(crate) fn guest_answer(starts: &Starts) -> HomeAnswer {
         plot: None,
         // As a server answers: never a draft for developers (src/relay/handlers/home_plots.rs).
         starts: starts.starts.iter().filter(|s| !s.dev).map(|s| StartOffer::of(s, free(&s.id))).collect(),
-        chose: false,
-        refused: None,
-        message: String::new(),
+        away_days: 30,
+        ..Default::default()
     }
 }
 
@@ -446,6 +445,19 @@ fn where_you_live_in_words() {
     assert!(words.contains("cottage"), "the refusal names the kind: {words}");
     assert_eq!(missing(&out, &[words.as_str()]), Vec::<String>::new());
     assert_eq!(color_of(&out, &words), Some(theme.warning()));
+
+    // How long a home is kept here for somebody who stays away, said to whoever lives here (as soon as they chose: the
+    // choosing itself has no room for it), and what became of theirs (2026-12-24). A server that keeps every home for good
+    // says nothing of a rule.
+    let rule = "the home of somebody away for more than 30 days goes to somebody without one";
+    let said = |a: &HomeAnswer| texts(&frame(&ctx, Vec::new(), &mut |ui| { draw_server(ui, &theme, &starts, Some(a), false); })).join(" ");
+    assert!(said(&held_answer(&starts)).contains(rule) && !said(&guest_answer(&starts)).contains(rule));
+    assert!(!said(&HomeAnswer { away_days: 0, ..held_answer(&starts) }).contains("away for more than"));
+    let went = |a: HomeAnswer, kept: u32| said(&HomeAnswer { went: Some(HomeWent { days: 45, kept }), ..a });
+    let none = went(guest_answer(&starts), 3);
+    assert!(none.contains("You were away for more than 45 days") && none.contains("Your things are safe and kept for you"), "{none}");
+    assert!(went(held_answer(&starts), 0).contains("This home is yours now, and all your things are safe."));
+    assert!(went(held_answer(&starts), 2).contains("what does not fit here is kept for you."));
 
     // The server's words, never this game's.
     let mut renamed = guest_answer(&starts);

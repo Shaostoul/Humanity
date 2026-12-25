@@ -388,7 +388,7 @@ impl LookPass {
 
     /// Draw the line round `things` onto `screen`. `color` is as the theme writes it (0 to 1 a part).
     #[allow(clippy::too_many_arguments)]
-    pub fn outline(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, view_proj: Mat4, things: &[(&super::mesh::Mesh, Mat4)], style: Outline, color: [f32; 3], size: (u32, u32), depth: &wgpu::TextureView, screen: &wgpu::TextureView, timing: [Option<wgpu::RenderPassTimestampWrites<'_>>; 2]) {
+    pub fn outline(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, view_proj: Mat4, things: &[(&super::mesh::Mesh, Mat4)], style: Outline, color: [f32; 3], size: (u32, u32), depth: &wgpu::TextureView, (screen, found): (&wgpu::TextureView, wgpu::LoadOp<wgpu::Color>), timing: [Option<wgpu::RenderPassTimestampWrites<'_>>; 2]) {
         if things.is_empty() {
             return;
         }
@@ -432,7 +432,7 @@ impl LookPass {
                 pass.draw_indexed(mesh.indices(), mesh.base_vertex, i as u32..i as u32 + 1);
             }
         }
-        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("Outline"), color_attachments: &[onto(screen, wgpu::LoadOp::Load)], timestamp_writes: second, ..Default::default() });
+        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("Outline"), color_attachments: &[onto(screen, found)], timestamp_writes: second, ..Default::default() });
         pass.set_pipeline(&self.line);
         pass.set_bind_group(0, &line_group, &[]);
         pass.draw(0..3, 0..1);
@@ -504,6 +504,7 @@ impl Renderer {
             Some(_) => {
                 let picture = pass.picture(&self.device, size);
                 self.present_scene(&picture);
+                self.show_ordinary();
             }
             None => self.present_scene(screen),
         }
@@ -517,7 +518,9 @@ impl Renderer {
             let things = self.outlined(&finish.outlined, drawn);
             // Its timers are claimed only when it is drawn: a pair no pass writes reads as an old number.
             if !things.is_empty() {
-                pass.outline(&self.device, &self.queue, &mut encoder, view_proj, &things, style, finish.outline, size, &self.depth_view, screen, [self.pass_timer("gpu.outline"), self.pass_timer("gpu.outline")]);
+                // On an HDR display the line goes with the menus, over the ordinary picture and the display's own.
+                let (over, found) = self.menus_view(screen);
+                pass.outline(&self.device, &self.queue, &mut encoder, view_proj, &things, style, finish.outline, size, &self.depth_view, (&over, found), [self.pass_timer("gpu.outline"), self.pass_timer("gpu.outline")]);
             }
         }
         self.queue.submit(std::iter::once(encoder.finish()));

@@ -7,7 +7,7 @@
 //! live_conns` counts every signed-in socket per identity, and `note_signed_in`
 //! and `release_closed` are its only writers for that count: one when a socket
 //! signs in, one when it closes. The relay's teardown runs the departure (peer
-//! removed, status cleared, PeerLeft) only when the LAST socket closes.
+//! removed, status cleared, the others told) only when the LAST socket closes.
 //!
 //! Seats (2026-10-02, review of BUG-112). Two things a person does belong to
 //! ONE socket rather than to the whole identity: being in the shared game world
@@ -58,6 +58,7 @@ pub async fn note_signed_in(state: &RelayState, key: &str, conn_id: u64) -> bool
     let set = live.sockets.entry(key.to_string()).or_default();
     let already_here = !set.is_empty();
     set.insert(conn_id);
+    crate::relay::handlers::homes_away::holder_here(state, key);
     already_here
 }
 
@@ -66,6 +67,7 @@ pub async fn note_signed_in(state: &RelayState, key: &str, conn_id: u64) -> bool
 /// owned it and return that socket's id: the caller then tidies nothing else.
 /// None when this was the last socket, so the person really has left.
 pub async fn release_closed(state: &RelayState, key: &str, conn_id: u64) -> Option<u64> {
+    crate::relay::handlers::homes_away::holder_here(state, key);
     let still_open = {
         let mut live = state.live_conns.write().await;
         match live.sockets.get_mut(key) {
@@ -100,10 +102,12 @@ pub async fn forget_upload_token(state: &RelayState, token: Option<&str>) {
     }
 }
 
-/// The peer list a socket is sent when it signs in: everyone signed in, presence-hidden members
-/// left out (the live list is pure presence; they still appear masked in the full user list),
-/// and the person themselves always. Their own entry carries THIS socket's upload token
-/// (`own_token`) and their role's upload limits.
+/// The people a socket is told of when it signs in: the person themselves, and the server's owner. Their own
+/// row carries THIS socket's upload token (`own_token`) and their role's upload limits. Until 2026-12-24
+/// it held everyone who was online, each with their whole key: 2 MB with 500 people here. An app now asks
+/// for the people it shows (member_list.rs). The owner's row stays, as an app must know the owner's
+/// whole key before it trusts a change signed by it (engine/owner.rs), and with their presence as anyone
+/// else is told it.
 ///
 /// R3-2 (2026-10-11): the own entry's token was read from the identity's registration in
 /// `peers`, which belongs to whichever socket signed in last. Two sockets of one person
@@ -111,40 +115,35 @@ pub async fn forget_upload_token(state: &RelayState, token: Option<&str>) {
 /// (`forget_upload_token`) broke the other's uploads. Each socket's own token is the one it was
 /// given and the one its close forgets.
 pub async fn peer_list_for(state: &RelayState, public_key: &str, own_token: &str) -> Vec<crate::relay::relay::PeerInfo> {
-    let hidden_peers = state.db.hidden_presence_keys();
-    let peers: Vec<crate::relay::relay::Peer> = state
-        .peers
-        .read()
-        .await
-        .values()
-        .filter(|p| p.public_key_hex == public_key || !hidden_peers.contains(&p.public_key_hex))
-        .cloned()
-        .collect();
+    let owners = state.db.owner_keys().unwrap_or_default();
+    let keys = std::iter::once(public_key.to_string()).chain(owners.into_iter().filter(|k| k != public_key));
     let statuses = state.user_statuses.read().await;
-    peers
-        .into_iter()
-        .map(|p| {
-            let role = state.db.get_role(&p.public_key_hex).unwrap_or_default();
-            let own = p.public_key_hex == public_key;
-            let own_role = own.then(|| state.db.role_def(&role));
-            let name_lower = p.display_name.as_ref().map(|n| n.to_lowercase()).unwrap_or_default();
-            let (status, status_text) = statuses.get(&name_lower).cloned().unwrap_or(("online".to_string(), String::new()));
-            // The time on their key card, so an app knows when to fetch it (handlers/key_cards.rs).
-            let key_card_at = state.db.key_card_at(&p.public_key_hex);
-            crate::relay::relay::PeerInfo {
-                public_key: p.public_key_hex.clone(),
-                display_name: p.display_name.clone(),
-                role,
-                upload_token: own.then(|| own_token.to_string()),
-                status,
-                status_text,
-                key_card_at,
-                upload_limit_mb: own_role.as_ref().map(|d| crate::relay::upload_limits::role_upload_limit(d) / (1024 * 1024)),
-                private_limit_mb: own_role.as_ref().map(crate::relay::upload_rules::private_limit_mb),
-                private_held_limit_mb: own_role.as_ref().map(|d| d.max_private_held_mb.max(0) as u64),
-            }
-        })
-        .collect()
+    let peers = state.peers.read().await;
+    keys.map(|key| {
+        let role = state.db.get_role(&key).unwrap_or_default();
+        let own = key == public_key;
+        let own_role = own.then(|| state.db.role_def(&role));
+        let here = peers.get(&key).filter(|_| own || !state.db.presence_hidden(&key));
+        let display_name = peers.get(&key).filter(|_| own).and_then(|p| p.display_name.clone()).or_else(|| state.db.current_name_for_key(&key).ok().flatten());
+        let name_lower = display_name.as_ref().map(|n| n.to_lowercase()).unwrap_or_default();
+        let said = statuses.get(&name_lower).cloned().unwrap_or(("online".to_string(), String::new()));
+        let (status, status_text) = if here.is_some() { said } else { ("offline".to_string(), String::new()) };
+        // The time on their key card, so an app knows when to fetch it (handlers/key_cards.rs).
+        let key_card_at = state.db.key_card_at(&key);
+        crate::relay::relay::PeerInfo {
+            public_key: key,
+            display_name,
+            role,
+            upload_token: own.then(|| own_token.to_string()),
+            status,
+            status_text,
+            key_card_at,
+            upload_limit_mb: own_role.as_ref().map(|d| crate::relay::upload_limits::role_upload_limit(d) / (1024 * 1024)),
+            private_limit_mb: own_role.as_ref().map(crate::relay::upload_rules::private_limit_mb),
+            private_held_limit_mb: own_role.as_ref().map(|d| d.max_private_held_mb.max(0) as u64),
+        }
+    })
+    .collect()
 }
 
 /// This socket joined the game world: its close is now the identity's game
@@ -359,22 +358,6 @@ pub async fn settle_name(state: &RelayState, key: &str, offered: Option<String>)
         .or(offered)
 }
 
-/// A message from the broadcast bus as the socket of `me` is sent it. A peer list broadcast to
-/// everyone (`broadcast_peer_list`, after a role or status change) names its presence-hidden people
-/// in `hidden_keys`; they are taken out of every copy but their own, the way [`peer_list_for`]
-/// leaves them out of the list a socket gets at sign-in (BUG-278, 2026-11-07: the broadcast named
-/// them to everyone). Any other message passes unchanged.
-pub fn for_socket(msg: crate::relay::relay::RelayMessage, me: &str) -> crate::relay::relay::RelayMessage {
-    use crate::relay::relay::RelayMessage;
-    match msg {
-        RelayMessage::PeerList { mut peers, server_version, hidden_keys } if !hidden_keys.is_empty() => {
-            peers.retain(|p| p.public_key == me || !hidden_keys.contains(&p.public_key));
-            RelayMessage::PeerList { peers, server_version, hidden_keys: Vec::new() }
-        }
-        other => other,
-    }
-}
-
 #[cfg(test)]
 #[path = "presence_hidden_tests.rs"]
 mod presence_hidden_tests;
@@ -434,7 +417,7 @@ mod tests {
     /// sign in together, and the identity's registration in `peers` already belongs to the
     /// newer one (token "tok_newer") when the older one builds its peer list. Its own entry
     /// carries ITS token ("tok_older"), the one its close forgets, never the other socket's;
-    /// nobody else's entry carries a token or the upload limits.
+    /// the owner's entry carries neither a token nor the upload limits, and nobody else is listed.
     ///
     /// Seen red 2026-10-11 with the token read from the registration again, as merged: "the
     /// older socket is sent its own token / left: Some(\"tok_newer\") / right: Some(\"tok_older\")".
@@ -450,12 +433,15 @@ mod tests {
             let mut bob = peer("bob_key", Some("Bob"), 3);
             bob.upload_token = Some("tok_bob".into());
             peers.insert("bob_key".into(), bob);
+            peers.insert("cy_key".into(), peer("cy_key", Some("Cy"), 4));
         }
+        state.db.claim_owner("bob_key", 0).unwrap();
         let list = peer_list_for(&state, "ann_key", "tok_older").await;
         let own = list.iter().find(|p| p.public_key == "ann_key").expect("you always see yourself");
         assert_eq!(own.upload_token.as_deref(), Some("tok_older"), "the older socket is sent its own token");
         assert!(own.upload_limit_mb.is_some() && own.private_limit_mb.is_some(), "and its own limits");
-        let bob = list.iter().find(|p| p.public_key == "bob_key").expect("bob is listed");
+        assert_eq!(list.len(), 2, "yourself and the owner: {list:?}");
+        let bob = list.iter().find(|p| p.public_key == "bob_key").expect("the owner is listed");
         assert_eq!((bob.upload_token.as_deref(), bob.upload_limit_mb), (None, None), "nobody else's token or limits");
     }
 

@@ -276,9 +276,9 @@ pub fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState, lib: &Library) {
     heading(ui, theme, w("sources_title"));
     for s in &h.sources {
         ui.add(egui::Label::new(RichText::new(&s.title).color(theme.text_primary())).wrap());
-        let dated = if s.dated == "undated" { w("undated").to_string() } else { s.dated.clone() };
+        let dates = if s.dated == "undated" { wf("source_undated", &[("read", &s.read)]) } else { wf("source_dates", &[("dated", &s.dated), ("read", &s.read)]) };
         let by = s.source.as_ref().map(|id| format!("{id} · ")).unwrap_or_default();
-        small(ui, theme, &format!("{by}{}", wf("source_dates", &[("dated", &dated), ("read", &s.read)])), theme.text_muted());
+        small(ui, theme, &format!("{by}{dates}"), theme.text_muted());
         if let Some(url) = &s.at {
             if ui.link(RichText::new(url).size(theme.font_size_small)).clicked() {
                 ui.ctx().open_url(egui::OpenUrl::new_tab(url));

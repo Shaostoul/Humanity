@@ -9,9 +9,7 @@
 //   status "online" ("the hidden member is not listed" failed).
 // - `a_new_member_joining_hidden_is_not_announced`: join_as_member sent MemberJoined with the
 //   newcomer's key and name to every socket.
-// - `a_broadcast_peer_list_names_hidden_people_only_to_themselves`: with `for_socket` passing
-//   every message unchanged (the send loop before the fix), the visible member's copy named the
-//   hidden one.
+// (The peer list broadcast to everyone after a role or status change is no longer sent, 2026-12-24.)
 
 use super::*;
 use crate::relay::relay::{Peer, RelayMessage, RelayState};
@@ -81,28 +79,23 @@ fn a_new_member_joining_hidden_is_not_announced() {
     }
 }
 
+/// THE OWNER WHO HIDES IS NOT SHOWN AS HERE either (2026-12-24): their row is in everyone's list at sign-in,
+/// so that their app knows whose signature to trust, with their presence as anyone else is told it.
+///
+/// Seen red 2026-12-24 (GitHub, claude/member-list-red) with the mask left out of `peer_list_for`.
 #[test]
-fn a_broadcast_peer_list_names_hidden_people_only_to_themselves() {
-    let st = fresh_state("broadcast");
-    hidden_member(&st, "hidden_key");
+fn a_hidden_owner_is_listed_and_not_as_here() {
+    let st = fresh_state("owner");
+    hidden_member(&st, "owner_key");
+    st.db.register_name("Olive", "owner_key").unwrap();
+    st.db.claim_owner("owner_key", 0).unwrap();
     visible_member(&st, "shown_key");
-    connect(&st, "hidden_key");
+    connect(&st, "owner_key");
     connect(&st, "shown_key");
-    let mut rx = st.broadcast_tx.subscribe();
-    block(crate::relay::handlers::broadcast::broadcast_peer_list(&st));
-    let msg = rx.try_recv().expect("the peer list went on the bus");
-
-    let seen = |me: &str| match for_socket(msg.clone(), me) {
-        RelayMessage::PeerList { peers, .. } => keys(&peers),
-        other => panic!("still a peer list: {other:?}"),
-    };
-    assert_eq!(seen("shown_key"), vec!["shown_key".to_string()], "another socket's copy leaves the hidden member out");
-    assert_eq!(
-        seen("hidden_key"),
-        vec!["hidden_key".to_string(), "shown_key".to_string()],
-        "the hidden member's own copy keeps them (their role and status come from it)"
-    );
-    // The list of hidden keys itself never goes on the wire, even uncut.
-    let wire = serde_json::to_string(&msg).unwrap();
-    assert!(!wire.contains("hidden_keys"), "the list of who hides is never sent: {wire}");
+    let sent = block(peer_list_for(&st, "shown_key", "token"));
+    let rows: Vec<(&str, &str)> = sent.iter().map(|p| (p.public_key.as_str(), p.status.as_str())).collect();
+    assert_eq!(rows, [("shown_key", "online"), ("owner_key", "offline")], "yourself, and the owner");
+    assert_eq!((sent[1].role.as_str(), sent[1].display_name.as_deref()), ("owner", Some("Olive")));
+    let own = block(peer_list_for(&st, "owner_key", "token"));
+    assert_eq!((own.len(), own[0].status.as_str()), (1, "online"), "the owner's own copy says they are here");
 }

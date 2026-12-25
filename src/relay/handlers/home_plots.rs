@@ -20,7 +20,9 @@ use crate::relay::handlers::msg_handlers::{
     despawn_player_now, handle_game_ban, handle_game_banned_list, handle_game_unban, is_game_admin, perception_rate_allows,
     send_game_private,
 };
+use crate::relay::handlers::homes_away;
 use crate::relay::handlers::shared_build::{came_down_note, take_down_plot};
+use crate::relay::owner_rules::OwnerRules;
 use crate::relay::relay::RelayState;
 use crate::relay::storage::Storage;
 use humanity_ship::starts::{refusal_words, HeldHome, HomeAnswer, HomeRefusal, Start, StartOffer, CHOOSE_HOME};
@@ -109,6 +111,10 @@ pub async fn leave_world_for_erase(state: &Arc<RelayState>, key: &str) -> Erased
             if let Err(e) = world.save_to_db(&state.db) {
                 tracing::warn!("Game: could not store the world without an erased account's figure: {e}");
             }
+        }
+        // And the copies beside it, and a world that waits for a game that is switched off (stored_world.rs).
+        if let Err(e) = state.db.erase_from_stored_worlds(key) {
+            tracing::error!("Game: an erased account could not be taken out of the stored worlds: {e}");
         }
         let freed = world.release_home(&state.db, key);
         let plot = freed.as_ref().ok().and_then(|p| p.as_deref());
@@ -209,9 +215,8 @@ pub async fn handle_game_admin(state: &Arc<RelayState>, my_key: &str, kind: &str
 /// Refused while the holder is in the world: their game draws their home on that plot, and
 /// handing it to the next joiner would put two homes on one plot. The check is by the id the
 /// plot is held under (`plot_owner_id`), the same one the release deletes by, so a key pasted
-/// in upper case cannot slip past it (the third review). There is no automatic release of
-/// idle plots: when a plot should go back by itself is the operator's policy call
-/// (docs/design/ship-homes-and-logistics.md, question 19).
+/// in upper case cannot slip past it (the third review). The home of somebody who stays away
+/// goes another way, and only when the ship is full (homes_away.rs).
 ///
 /// The building pieces on a released plot come down with it, whoever built them (decision 2 of
 /// the increment 5 plan: otherwise the next household moves in among a stranger's walls), and
@@ -330,8 +335,8 @@ pub(crate) async fn home_answer(state: &Arc<RelayState>, my_key: &str, kind: &st
             let world = state.game_world.read().await;
             answer_home(&world, &state.db, my_key, ask)
         }
-        HomeAsk::Choose(_) => {
-            let world = state.game_world.write().await;
+        HomeAsk::Choose(asked) => {
+            let mut world = state.game_world.write().await;
             // An erase records before it takes this lock (sign_ups.rs), as for the join.
             if !my_key.starts_with("bot_") && state.db.erased_account_remembered(my_key) {
                 drop(world);
@@ -345,7 +350,15 @@ pub(crate) async fn home_answer(state: &Arc<RelayState>, my_key: &str, kind: &st
                 send_game_private(state, my_key, &denied).await;
                 return None;
             }
-            answer_home(&world, &state.db, my_key, ask)
+            // On a full ship a home whose holder stays away goes to whoever asks (homes_away.rs).
+            if let Some(kind) = asked.and_then(|id| world.starts.get(id)).filter(|s| s.offered && !s.dev).map(|s| s.plot_kind.clone()) {
+                homes_away::make_room(state, &mut world, my_key, &kind);
+            }
+            let mut answer = answer_home(&world, &state.db, my_key, ask);
+            if answer.chose {
+                answer.went = homes_away::settle(state, &mut world, my_key, answer.plot.as_ref().map(|p| p.id.as_str()));
+            }
+            answer
         }
     };
     if matches!(ask, HomeAsk::Choose(_)) {
@@ -394,7 +407,7 @@ fn game_ban_denial(state: &Arc<RelayState>, my_key: &str) -> Option<serde_json::
 /// A refusal that says nothing of a home or the starts (`again`, `no_ship`): only why, in
 /// `refusal_words`' sentence. `any` is any start (neither sentence reads it).
 fn refused_alone(r: HomeRefusal, any: &Start) -> HomeAnswer {
-    HomeAnswer { plot: None, starts: Vec::new(), chose: false, refused: Some(r), message: refusal_words(r, any, None, &[]) }
+    HomeAnswer { refused: Some(r), message: refusal_words(r, any, None, &[]), ..Default::default() }
 }
 
 /// The answer, from the world and the plot table (`home_answer` holds the lock and has checked
@@ -415,11 +428,12 @@ pub(crate) fn answer_home(world: &GameWorld, db: &Storage, my_key: &str, ask: Ho
             return refused_alone(HomeRefusal::Again, starts.default_start());
         }
     };
-    // Every start in the file's order, with how many plots of its kind nobody holds (none for a
+    // Every start in the file's order, with how many homes of its kind can be had (none for a
     // start not offered: it cannot be chosen). A draft for developers (`Start::dev`) is not a start
     // a server has at all.
     let offers = |world: &GameWorld| -> Vec<StartOffer> {
-        starts.starts.iter().filter(|s| !s.dev).map(|s| StartOffer::of(s, if s.offered { world.free_of_kind(db, &s.plot_kind) } else { 0 })).collect()
+        let had = homes_away::to_be_had(world, db);
+        starts.starts.iter().filter(|s| !s.dev).map(|s| StartOffer::of(s, had.iter().find(|(id, _)| *id == s.id).map_or(0, |(_, n)| *n))).collect()
     };
     let answer = |plot: Option<HeldHome>, starts: Vec<StartOffer>, refused: Option<HomeRefusal>, message: String| HomeAnswer {
         chose: false,
@@ -427,6 +441,8 @@ pub(crate) fn answer_home(world: &GameWorld, db: &Storage, my_key: &str, ask: Ho
         starts,
         refused,
         message,
+        away_days: homes_away::Rules::load(db).away_days,
+        went: homes_away::went(db, sp, my_key),
     };
     let HomeAsk::Choose(asked) = ask else { return answer(held, offers(world), None, String::new()) };
 
@@ -631,6 +647,7 @@ mod tests {
         let msg = a.to_message();
         let mut fields: Vec<&str> = msg.as_object().unwrap().keys().map(|k| k.as_str()).collect();
         fields.sort_unstable();
-        assert_eq!(fields, ["plot", "starts", "type"], "only the asker's plot and the starts");
+        // `away_days` is the server's rule, the same for everybody (handlers/homes_away.rs), and nobody's days away.
+        assert_eq!(fields, ["away_days", "plot", "starts", "type"], "only the asker's plot, the starts and the server's rule");
     }
 }

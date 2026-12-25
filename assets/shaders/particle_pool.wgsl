@@ -37,7 +37,7 @@ struct Source {
     // x = how fast the air slows them (per second), y = how hard it swirls them (m/s2), z = the size
     // of a swirl in metres, w = how much of its speed one keeps when it bounces (0 = ends there)
     air: vec4<f32>,
-    // rgb = the light that falls on it, w = how much it shines by itself
+    // rgb = the light that falls on it as this frame shows it, but for the sky's, w = how much it shines by itself
     lit: vec4<f32>,
     // x = how much it covers what is behind it (1 smoke, 0 only adds light), y = how far from a wall
     // it starts to fade, metres, z = turns a second at most, w = seconds since the world began
@@ -62,6 +62,8 @@ struct Particle {
 struct Frame {
     // x = a number that is new each frame
     salt: vec4<u32>,
+    // x = how much light is multiplied by this frame (0 where there is no sky), yzw = the Moon's light while it leads
+    sky: vec4<f32>,
 };
 
 @group(0) @binding(0) var<uniform> frame: Frame;
@@ -72,6 +74,23 @@ struct Frame {
 // never a struct: a struct with a vec3 in it is padded to 16 bytes here and not there (BUG-050).
 @group(0) @binding(4) var<storage, read_write> sprites: array<u32>;
 const SPRITE_WORDS: u32 = 12u;
+// The sky's picture (sky_view_lut.wgsl): under it stand the sums of its light, the first of them on level ground, for
+// the Sun and for the Moon, each kept as its fourth root (`sky_level` in pbr/08-sky-light.wgsl).
+@group(0) @binding(5) var sky_view_tex: texture_2d<f32>;
+const SUN_UNITS: f32 = 2.5;
+const NIGHT_SKY: f32 = 3.9e-9;
+const SUN_SUM: i32 = 100;
+const MOON_SUM: i32 = 201;
+
+// The light of the open sky, over pi, as this frame shows it.
+fn open_sky() -> vec3<f32> {
+    if (frame.sky.x <= 0.0) {
+        return vec3<f32>(0.0);
+    }
+    let sun = textureLoad(sky_view_tex, vec2<i32>(0, SUN_SUM), 0).rgb;
+    let moon = textureLoad(sky_view_tex, vec2<i32>(0, MOON_SUM), 0).rgb;
+    return (pow(max(sun, vec3<f32>(0.0)), vec3<f32>(4.0)) * SUN_UNITS + pow(max(moon, vec3<f32>(0.0)), vec3<f32>(4.0)) * frame.sky.yzw + NIGHT_SKY) * frame.sky.x;
+}
 
 fn hash(x: u32) -> u32 {
     var h = x;
@@ -188,7 +207,8 @@ fn cs_main(@builtin(workgroup_id) block: vec3<u32>, @builtin(global_invocation_i
     }
     let t = clamp(p.age / p.life, 0.0, 1.0);
     let c = color_at(s, t);
-    let light = mix(s.lit.rgb, vec3<f32>(1.0), clamp(s.lit.w, 0.0, 1.0)) * (1.0 + s.lit.w);
+    let glow = clamp(s.lit.w, 0.0, 1.0);
+    let light = mix(s.lit.rgb + open_sky(), vec3<f32>(1.0), glow) * (1.0 + s.lit.w);
     let own = hash(slot * 7919u + s.births.w);
     let at = turned(s.turn, p.place) + s.step_streak.xyz;
     let streak = turned(s.turn, p.going) * s.step_streak.w;
@@ -202,7 +222,8 @@ fn cs_main(@builtin(workgroup_id) block: vec3<u32>, @builtin(global_invocation_i
     sprites[base + 6u] = bitcast<u32>(streak.x);
     sprites[base + 7u] = bitcast<u32>(streak.y);
     sprites[base + 8u] = bitcast<u32>(streak.z);
-    sprites[base + 9u] = bitcast<u32>(angle);
+    // How it is turned, and whether its colour is one that shines (1) or light it was given (0).
+    sprites[base + 9u] = pack2x16float(vec2<f32>(angle - floor(angle / 6.2831853) * 6.2831853, glow));
     // The page of its picture, with how far on to the next as the fraction.
     sprites[base + 10u] = bitcast<u32>(f32(s.slots.x) + t * f32(max(s.slots.y, 1u) - 1u));
     sprites[base + 11u] = pack2x16float(s.look.xy);

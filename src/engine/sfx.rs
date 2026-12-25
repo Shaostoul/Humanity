@@ -116,6 +116,16 @@ pub(crate) fn play_from(state: &mut EngineState, id: &str, away: f32) {
     }
 }
 
+/// Play a sound that was made (`samples`, left and right, `rate` a second) as loud as the catalogued sound `id` is.
+pub(crate) fn play_made(state: &mut EngineState, id: &str, samples: Vec<[f32; 2]>, rate: u32) {
+    let (Some(audio), Some(sound)) = (state.audio.as_mut(), state.sound_catalog.get(id)) else { return };
+    let path = asset_path(&humanity_core::storage::assets_dir(), &sound.path);
+    if let Err(e) = audio.play_made(samples, rate, &path, f64::from(sound.volume), &sound.bus) {
+        static WARNED: std::sync::Once = std::sync::Once::new();
+        WARNED.call_once(|| log::warn!("[Audio] {id}: {e}"));
+    }
+}
+
 /// The interface click (a real widget activation this frame, lib.rs decides), on its catalogue bus
 /// (the interface volume).
 pub(crate) fn play_click(state: &mut EngineState) {

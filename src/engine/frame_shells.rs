@@ -1012,12 +1012,12 @@ if let Some(cov) = d.cloud_coverage.filter(|c| *c > 0.0 && clouds_on) {
         // Fed only in the NEAR regime
         // (the march that reads it).
         if near {
-            let sun_w = state.renderer.cloud_ref_sun().0;
+            let sun_w = state.renderer.celestial_light.0;
             let sun_l = rot64.conjugate()
                 * glam::DVec3::new(
-                    sun_w[0] as f64,
-                    sun_w[1] as f64,
-                    sun_w[2] as f64,
+                    sun_w.x as f64,
+                    sun_w.y as f64,
+                    sun_w.z as f64,
                 );
             let ground_m = p_l.normalize_or_zero() * d.radius as f64;
             state.renderer.cloud_light_plan(
@@ -1062,10 +1062,6 @@ if let Some(cov) = d.cloud_coverage.filter(|c| *c > 0.0 && clouds_on) {
             ],
             rb: slab_rb,
             rt: slab_rt,
-            anchor_local: state
-                .cloud_map_anchor
-                .map(|(a, _)| [a.x, a.y, a.z])
-                .unwrap_or([0.0, 1.0, 0.0]),
             cmax: state
                 .cloud_map_anchor
                 .map(|(_, th)| th.cos())
@@ -1146,7 +1142,7 @@ if let Some(ac) = d.atmosphere_color {
                     rp_ratio,
                     h_rel,
                     14.0,
-                    0.0,
+                    d.haze,
                 )
             } else {
                 // Fresnel fallback: the

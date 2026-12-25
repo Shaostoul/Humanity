@@ -48,6 +48,7 @@ use super::widgets::image_cache::ImageCache;
 use super::{GuiPage, GuiState};
 use humanity_ship::machines::CameraPose;
 use crate::renderer::camera::Camera;
+use crate::renderer::exposure::Eye;
 use std::time::{Duration, Instant};
 
 /// The `GuiState` fields that hold egui `TextureHandle`s, one set per
@@ -353,8 +354,11 @@ pub trait WorldRender {
     /// attachment of `size` pixels in the scene's own format. Returns
     /// whether a view was actually rendered: `false` means the engine
     /// skipped it (the world is not loaded) and the target is untouched, so
-    /// the provider must not count it as a picture.
-    fn render_view(&mut self, camera: &Camera, target: &wgpu::TextureView, size: (u32, u32)) -> bool;
+    /// the provider must not count it as a picture. `eye` is the camera's own
+    /// (renderer/exposure.rs), made on its first picture: a camera in a dark
+    /// field and one in a lit room each find their own exposure. `since` is
+    /// how long ago its last picture was, seconds.
+    fn render_view(&mut self, camera: &Camera, target: &wgpu::TextureView, size: (u32, u32), eye: &mut Option<Eye>, since: f32) -> bool;
 }
 
 /// Where a provider's content stands, as reported through

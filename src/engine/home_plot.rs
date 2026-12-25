@@ -288,6 +288,20 @@ pub(crate) fn guest_notice(plan: &WelcomeHome, arriving: bool, previous: Option<
     matches!(plan, WelcomeHome::Guest { join_afresh: false, .. } if arriving || previous != Some("guest"))
 }
 
+/// What a welcome says of a home that went to somebody else while the player was away and the ship was full
+/// (`home_went`, 2026-12-24; the words: where_you_live.rs `went_words`). A server says it once with a new home, and in
+/// every welcome until there is one, so a guest hears it when they are told that they are a guest (`told_guest`). Pure.
+pub(crate) fn home_went(welcome: &serde_json::Value, plan: &WelcomeHome, told_guest: bool) -> Option<String> {
+    let went = serde_json::from_value(welcome.get("home_went")?.clone()).ok()?;
+    let has_home = match plan {
+        WelcomeHome::Refuse { .. } => return None,
+        WelcomeHome::Guest { .. } if !told_guest => return None,
+        WelcomeHome::Guest { .. } => false,
+        WelcomeHome::Stay { .. } | WelcomeHome::Move { .. } => true,
+    };
+    Some(crate::gui::pages::where_you_live::went_words(&went, has_home))
+}
+
 /// What the game knows when a welcome arrives, besides the welcome: the server whose welcome
 /// last stood us where it holds us (`EngineState::home_arrived_on`), the server this welcome
 /// comes from, and where the camera stands (ship metres, the frame the game sends).
@@ -359,6 +373,8 @@ pub(crate) struct JoinGate {
     /// switch of server waits for `save_slot::follow` to take up that server's save, so the join
     /// never asks for the previous server's start, and your own home never joins a server's world.
     pub slot_ready: bool,
+    /// Waiting in line for the shared world, or out of it until the person asks (engine/world_line.rs).
+    pub in_line: bool,
 }
 
 /// What the join gate does this frame.
@@ -378,7 +394,7 @@ pub(crate) enum JoinStep {
 /// world load had cleared refusals, and held until a reconnect. Now it waits for the world and
 /// its ship, and a world with no ship of its own says why instead of joining.
 pub(crate) fn join_step(g: &JoinGate) -> JoinStep {
-    if !g.in_world || g.joined || !g.identified || g.solo || !g.aboard || g.refused_here || !g.slot_ready {
+    if !g.in_world || g.joined || !g.identified || g.solo || !g.aboard || g.refused_here || !g.slot_ready || g.in_line {
         return JoinStep::Wait;
     }
     if !g.world_loaded {
@@ -944,6 +960,9 @@ pub(crate) fn apply_welcome_home(state: &mut EngineState, welcome: &serde_json::
     if let Some(plot) = memory.clone().filter(|_| !changes_start) {
         crate::engine::save_slot::set_ship_place(state, plot);
     }
+    if let Some(sentence) = home_went(welcome, &plan, told.is_some()) {
+        state.gui_state.shell.pending_notices.push(sentence);
+    }
     if let Some(sentence) = told {
         state.gui_state.shell.pending_notices.push(sentence);
     }
@@ -1024,16 +1043,15 @@ pub(crate) fn apply_welcome_home(state: &mut EngineState, welcome: &serde_json::
 /// Put the home on the plot `ship` was assembled with: the editor's own rebuild, called
 /// directly rather than through the dirty flag (a plot assignment is not an edit, so it must
 /// not arm the autosave), which carries what the home holds and republishes the save's frame
-/// (`follow_home_box`); then the animals and plants go with their machines, and the editor's
+/// (`follow_home_box`); then the animals and plants go with their machines and rooms, and the editor's
 /// undo history starts again from the moved home (`history_after_move`).
 fn move_home(state: &mut EngineState, ship: ShipStructure) {
-    // Where the machines stood before the move, to carry what was placed around them.
-    let before = crate::engine::home_meshes::current_placements(state).unwrap_or_default();
+    // Where the machines and the rooms stood before the move, to carry what is kept by them.
+    let before = Anchors::of(&state.gui_state);
     state.gui_state.build.construction_zone = ship.home_zone_index();
     state.gui_state.build.ship_structure = Some(ship);
     crate::engine::home_meshes::rebuild_homestead(state);
-    let after = crate::engine::home_meshes::current_placements(state).unwrap_or_default();
-    carry_anchored_things(state, &machine_shifts(&before, &after));
+    carry_anchored_things(state, &before);
     let moved = crate::engine::editor::editor_snapshot(state);
     history_after_move(&mut state.construction_history, moved);
 }
@@ -1347,7 +1365,8 @@ pub(crate) fn carry_loaded_box(
     Some(carry_saved_home(world, Some(b.0), home, berth))
 }
 
-/// One machine the move carried: where it stood (x, z), how far it went and whether it was turned half round.
+/// One machine or room the move carried: where it stood (x, z; a room, the middle of its floor), how far it went and
+/// whether it was turned half round.
 pub(crate) type MachineShift = ((f32, f32), Vec3, bool);
 
 /// Every machine whose position changed between two placements of the same machines (by id),
@@ -1366,10 +1385,76 @@ pub(crate) fn machine_shifts(before: &[humanity_ship::machines::PlacedMachine], 
         .collect()
 }
 
-/// How far something anchored at machine position `at` went: that machine's shift, matched on
-/// x and z (a sphere's placement is lifted by its radius, the world load's anchor is not, and
-/// two machines never share a footprint point across zones, which may not overlap), and whether it was turned
-/// half round. Zero for an anchor no moved machine stands at. Pure.
+/// Every room whose floor's middle stands elsewhere than before (by id), as `machine_shifts` says the
+/// machines: an animal kept in a room is anchored there (engine/world_sim.rs `herd_place`), and no
+/// machine stands at that point to carry it. The ship's own rooms stay, and so are not listed.
+/// `half_turn`: the home was turned half round, and its rooms with it. Pure.
+fn room_shifts(before: &[humanity_ship::room_types::RoomBounds], after: &[humanity_ship::room_types::RoomBounds], half_turn: bool) -> Vec<MachineShift> {
+    use crate::engine::world_sim::room_floor_middle;
+    before
+        .iter()
+        .filter_map(|b| {
+            let was = room_floor_middle(b);
+            let d = room_floor_middle(after.iter().find(|a| a.id == b.id)?) - was;
+            (d != Vec3::ZERO).then_some(((was.x, was.z), d, half_turn))
+        })
+        .collect()
+}
+
+/// The home's rooms that only one side of its move `mv` has, each as the home itself goes: gone with a home put away, there
+/// again when it comes back. A ship's own room, outside the home's box, is not listed. Pure.
+fn rooms_of_one_side(before: &[humanity_ship::room_types::RoomBounds], after: &[humanity_ship::room_types::RoomBounds], mv: HomeMove) -> Vec<MachineShift> {
+    use crate::engine::world_sim::room_floor_middle;
+    if mv.is_none() {
+        return Vec::new();
+    }
+    let back = HomeMove { from: mv.to, to: mv.from };
+    let only = |these: &[humanity_ship::room_types::RoomBounds], those: &[humanity_ship::room_types::RoomBounds], home: PlotBox| -> Vec<Vec3> {
+        these.iter().filter(|r| !those.iter().any(|o| o.id == r.id)).map(room_floor_middle).filter(|m| over_plot(*m, home)).collect()
+    };
+    let went = only(before, after, mv.from).into_iter().map(|was| (was, mv.point(was)));
+    let came = only(after, before, mv.to).into_iter().map(|is| (back.point(is), is));
+    went.chain(came).map(|(was, is)| ((was.x, was.z), is - was, mv.turns())).collect()
+}
+
+/// What the home's animals and plants are kept by, as it stands now: its machines and its rooms.
+/// Taken before a move, and read again after it, it says how far each of them went
+/// (`carry_anchored_things`).
+pub(crate) struct Anchors {
+    pub(crate) machines: Vec<humanity_ship::machines::PlacedMachine>,
+    rooms: Vec<humanity_ship::room_types::RoomBounds>,
+    /// The box the home stands in, on its plot or where it is put away (`home_box`).
+    home: Option<PlotBox>,
+}
+
+impl Anchors {
+    pub(crate) fn of(gui: &crate::gui::GuiState) -> Self {
+        let rooms = gui.world.room_bounds.clone();
+        // No machines before the room geometry exists, as `home_meshes::current_placements` says.
+        let machines = if rooms.is_empty() { None } else { crate::engine::home_meshes::placements_of(gui) };
+        Anchors { machines: machines.unwrap_or_default(), rooms, home: gui.build.ship_structure.as_ref().and_then(home_box) }
+    }
+
+    /// Each machine and room that moved between `self` and `after`, with where it stood and how far
+    /// it went.
+    pub(crate) fn shifts_to(&self, after: &Anchors) -> Vec<MachineShift> {
+        let mut shifts = machine_shifts(&self.machines, &after.machines);
+        // A home is turned whole, so what its machines say of that holds for its rooms.
+        let half_turn = shifts.iter().any(|(_, _, turned)| *turned);
+        shifts.extend(room_shifts(&self.rooms, &after.rooms, half_turn));
+        // A home put away (a guest's) has no rooms: what lived in them goes where the home itself goes, and comes
+        // back with it. Left out, a guest's hens stood on the first plot, somebody else's by then (BUG-737).
+        if let (Some(from), Some(to)) = (self.home, after.home) {
+            shifts.extend(rooms_of_one_side(&self.rooms, &after.rooms, HomeMove { from, to }));
+        }
+        shifts
+    }
+}
+
+/// How far something anchored at `at` went: the shift of the machine there, or of the room whose
+/// middle it is, matched on x and z (a sphere's placement is lifted by its radius, the world load's
+/// anchor is not, and two machines never share a footprint point across zones, which may not
+/// overlap), and whether it was turned half round. Zero for an anchor nothing that moved stands at. Pure.
 pub(crate) fn shift_of(shifts: &[MachineShift], at: Vec3) -> (Vec3, bool) {
     shifts
         .iter()
@@ -1467,20 +1552,36 @@ pub(crate) fn built_positions(world: &hecs::World) -> (Vec<Vec3>, Vec<Vec3>) {
     (pieces, vehicles)
 }
 
-/// Carry what the world load placed for the home around its machines and the rebuild does
-/// not redo, by each machine's own shift (`machine_shifts`), round it when it was turned, so an animal kept near a ship
-/// machine stays put: the farm animals (each grazes around a machine, `Creature.anchor`) and
-/// the decoration plants (each scattered around one). Health, yield timers and which animals
-/// are still alive are kept: they are moved, not spawned again.
-pub(crate) fn carry_anchored_things(state: &mut EngineState, shifts: &[MachineShift]) {
-    // Where a thing `at` goes with its anchor, which went `d`.
-    let goes = |at: Vec3, anchor: Vec3, d: Vec3, half_turn: bool| if half_turn { anchor + d + HALF_TURN * (at - anchor) } else { at + d };
+/// Where a thing at `at` goes with its anchor, which went `d` and may have been turned half round.
+fn goes(at: Vec3, anchor: Vec3, d: Vec3, half_turn: bool) -> Vec3 {
+    if half_turn { anchor + d + HALF_TURN * (at - anchor) } else { at + d }
+}
+
+/// Carry what the world load placed for the home around its machines and in its rooms and the
+/// rebuild does not redo, from where those stood (`before`) to where they stand now, each by its own
+/// machine's or room's shift and round it when it was turned, so an animal kept near a ship machine stays put: the farm animals
+/// (`carry_animals`) and the decoration plants (each scattered around a machine).
+pub(crate) fn carry_anchored_things(state: &mut EngineState, before: &Anchors) {
+    let shifts = before.shifts_to(&Anchors::of(&state.gui_state));
+    let animals = carry_animals(&mut state.game_world.world, &shifts);
+    let mut plants = 0;
+    for deco in state.decoration_objects.iter_mut() {
+        let (d, half_turn) = shift_of(&shifts, deco.5);
+        if d != Vec3::ZERO {
+            deco.2 = goes(deco.2, deco.5, d, half_turn);
+            deco.5 += d;
+            plants += 1;
+        }
+    }
+    log::info!("Co-presence: carried {animals} animals and {plants} plants with the home's machines and rooms");
+}
+
+/// Carry the farm animals with what each is kept by (`Creature.anchor`): the machine it grazes
+/// around, or the room it lives in. Health, yield timers and which are still alive are kept: they are
+/// moved, not spawned again. Returns how many moved. Pure on the world.
+pub(crate) fn carry_animals(world: &mut hecs::World, shifts: &[MachineShift]) -> usize {
     let mut animals = 0;
-    for (c, t) in state
-        .game_world
-        .world
-        .query_mut::<(&mut humanity_core::ecs::components::Creature, &mut humanity_core::ecs::components::Transform)>()
-    {
+    for (c, t) in world.query_mut::<(&mut humanity_core::ecs::components::Creature, &mut humanity_core::ecs::components::Transform)>() {
         let (d, half_turn) = shift_of(shifts, c.anchor);
         if d != Vec3::ZERO {
             t.position = goes(t.position, c.anchor, d, half_turn);
@@ -1488,16 +1589,7 @@ pub(crate) fn carry_anchored_things(state: &mut EngineState, shifts: &[MachineSh
             animals += 1;
         }
     }
-    let mut plants = 0;
-    for deco in state.decoration_objects.iter_mut() {
-        let (d, half_turn) = shift_of(shifts, deco.5);
-        if d != Vec3::ZERO {
-            deco.2 = goes(deco.2, deco.5, d, half_turn);
-            deco.5 += d;
-            plants += 1;
-        }
-    }
-    log::info!("Co-presence: carried {animals} animals and {plants} plants with the home's machines");
+    animals
 }
 
 /// Carry what the home holds that is not anchored to a machine, after the plot it stands on
@@ -3398,6 +3490,23 @@ mod tests {
         assert!(none.ends_with("open to you."), "{none}");
     }
 
+    /// WHOEVER COMES BACK AFTER A LONG TIME IS TOLD WHAT BECAME OF THEIR HOME, ONCE (2026-12-24): with a new home from
+    /// the one welcome that says it; as a guest on arriving, and not again when the connection drops and comes back.
+    #[test]
+    fn whoever_comes_back_is_told_what_became_of_their_home() {
+        let welcome = |kept: u32| serde_json::json!({ "type": "game_welcome", "home_went": { "days": 30, "kept": kept } });
+        let stay = WelcomeHome::Stay { door: None, stand_at: None };
+        let guest = WelcomeHome::Guest { door: None, stand_at: None, away: None, join_afresh: false };
+        let refuse = WelcomeHome::Refuse { sentence: String::new(), give_up_plot: false };
+        let new = home_went(&welcome(0), &stay, false).expect("told");
+        assert!(new.contains("away for more than 30 days") && new.ends_with("all your things are safe."), "{new}");
+        assert!(home_went(&welcome(2), &stay, false).unwrap().ends_with("what does not fit here is kept for you."));
+        assert!(home_went(&welcome(2), &guest, true).unwrap().contains("you get a home again as soon as one can be had"));
+        assert_eq!(home_went(&welcome(2), &guest, false), None, "a guest who was told is not told again");
+        assert_eq!(home_went(&welcome(2), &refuse, false), None);
+        assert_eq!(home_went(&serde_json::json!({ "type": "game_welcome" }), &stay, false), None);
+    }
+
     /// What each welcome teaches the live save's place (`save_slot::set_ship_place`): a Move or a
     /// Stay keeps the plot, a guest and a plot that went back clear it, and a refusal over the ship
     /// leaves it (the hash at the next boot distrusts it). Seen red 2026-10-04 with `plot_memory_after` always None (the 1b game,
@@ -3567,6 +3676,7 @@ mod tests {
             world_loaded: true,
             has_ship: true,
             slot_ready: true,
+            in_line: false,
         };
         assert_eq!(join_step(&ready), JoinStep::Join);
         let pressed = JoinGate { world_loaded: false, has_ship: false, ..ready };
@@ -3581,6 +3691,7 @@ mod tests {
             ("refused here", JoinGate { refused_here: true, ..ready }),
             ("refused here, no ship", JoinGate { refused_here: true, has_ship: false, ..ready }),
             ("the server's save is not live yet", JoinGate { slot_ready: false, ..ready }),
+            ("waiting in line", JoinGate { in_line: true, ..ready }),
         ] {
             assert_eq!(join_step(&g), JoinStep::Wait, "{what}");
         }

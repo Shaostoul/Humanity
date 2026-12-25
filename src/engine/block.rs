@@ -621,7 +621,7 @@ pub(crate) mod tests {
         assert!(screens_out(&gs, &frame("webrtc_signal", "cy")), "an offer from them is never answered");
         assert!(screens_out(&gs, &frame("typing", "cy")) && screens_out(&gs, &frame("reaction", "cy")));
         assert!(!screens_out(&gs, &frame("voice_call", "dee")), "anyone else's ring goes on to the pump");
-        assert!(!screens_out(&gs, &frame("peer_joined", "cy")), "the member list still lists them");
+        assert!(!screens_out(&gs, &frame("members", "cy")), "the member list still lists them");
         assert!(!screens_out(&gs, &frame("chat", &me)), "our own posts are never screened");
 
         let post = |from: &str, channel: &str| crate::gui::ChatMessage { sender_key: from.into(), channel: channel.into(), ..Default::default() };

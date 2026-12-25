@@ -30,6 +30,16 @@ pub(super) fn shipped() -> (EffectPlayer, ParticleSystem) {
     (player, ps)
 }
 
+/// The same before eyes that see a lamp so many times brighter than in a lit room.
+/// Seen red 2026-12-23 with the eyes not counted: "a lamp of 0.02 that strobes, before eyes of 30: 21 flashes in one second".
+fn before((mut player, ps): (EffectPlayer, ParticleSystem), eyes: f32) -> (EffectPlayer, ParticleSystem) {
+    player.seen_with(eyes / A_POWER);
+    (player, ps)
+}
+
+/// Eyes used to a sunny noon, to a street at midnight, and to starlight.
+const OTHER_EYES: [f32; 3] = [0.01, 30.0, 8000.0];
+
 /// A player with one file, written here.
 fn one_file(text: &str) -> (EffectPlayer, ParticleSystem) {
     let (mut player, ps) = (EffectPlayer::default(), particles());
@@ -48,9 +58,9 @@ fn no(_: Ask) -> Option<Yes> {
     None
 }
 
-/// How bright the lights are together.
+/// How bright the lights are together, in the files' own `power`.
 fn glow(player: &EffectPlayer, still: bool) -> f32 {
-    player.lights(still, &Frames::default()).iter().map(|l| l.intensity).sum()
+    player.lights(still, &Frames::default()).iter().map(|l| l.intensity / A_POWER).sum()
 }
 
 /// REDUCE MOTION BENDS NOTHING, whatever the file says; without it a bend is where the effect is and as
@@ -210,7 +220,7 @@ fn flashes((mut player, mut ps): (EffectPlayer, ParticleSystem), names: &[&str],
             asked += usize::from(yes.is_some() && matches!(ask, Ask::New { .. }));
             yes
         });
-        let lamps: Vec3 = player.lights(still, &Frames::default()).iter().map(|l| Vec3::from(l.color) * l.intensity).sum();
+        let lamps: Vec3 = player.lights(still, &Frames::default()).iter().map(|l| Vec3::from(l.color) * l.intensity * player.exposure.unwrap_or(1.0 / A_POWER)).sum();
         // What is left of what is behind, and what is added, at each point: the shaders' own sums at their most
         // (effect_surface.wgsl, effect_strip.wgsl).
         let mut through = [(1.0_f32, Vec3::ZERO); POINTS];
@@ -305,6 +315,17 @@ fn no_file_flashes_more_than_three_times_in_any_second() {
             look(format!("{n} every {every_s} s"), flashes(shipped(), &[*n], every_s, 60.0, 8, false, false, 1.0), 0);
         }
     }
+    for eyes in OTHER_EYES {
+        look(format!("all of them before eyes of {eyes}"), flashes(before(shipped(), eyes), &all, 0.23, 60.0, 64, false, false, 1.0), 4);
+        for n in &all {
+            look(format!("{n} before eyes of {eyes}"), flashes(before(shipped(), eyes), &[*n], 0.35, 60.0, 8, false, false, 1.0), 0);
+        }
+        let blinks = (0..400).map(|i| format!("{}.0", i % 2)).collect::<Vec<_>>().join(", ");
+        for power in [0.02, 0.6, 6.0] {
+            let text = format!("(lasts_s: 10.0, still: AsItIs, layers: [Light(for_s: 10.0, color: (1.0, 0.8, 0.6), power: {power}, reach_m: 9.0, strength: [{blinks}])])");
+            look(format!("a lamp of {power} that strobes, before eyes of {eyes}"), flashes(before(one_file(&text), eyes), &["x"], 1.0, 60.0, 64, false, false, 1.0), 0);
+        }
+    }
     let strobe = (0..400).map(|i| format!("{}.0", i % 2)).collect::<Vec<_>>().join(", ");
     for color in ["(1.0, 1.0, 1.0)", "(1.0, 0.1, 0.05)", "(0.0, 0.0, 0.0)"] {
         let text = format!("(lasts_s: 10.0, still: AsItIs, layers: [Light(for_s: 10.0, color: {color}, power: 6.0, reach_m: 9.0, strength: [{strobe}]), Surface(for_s: 10.0, covers: 1.0, color: {color}, edge_color: {color}, strength: [{strobe}]), Beam(for_s: 10.0, color: {color}, jagged: 0.2, again_s: 0.05, strength: [{strobe}])])");
@@ -324,8 +345,8 @@ fn no_file_flashes_more_than_three_times_in_any_second() {
 fn every_shipped_effect_fits_by_itself() {
     let mut refused = Vec::new();
     let names: Vec<String> = shipped().0.names().map(str::to_string).collect();
-    for (name, still) in names.iter().flat_map(|n| [(n, false), (n, true)]) {
-        let (mut player, mut ps) = shipped();
+    for (name, still, eyes) in names.iter().flat_map(|n| [false, true].map(|s| (n, s))).flat_map(|(n, s)| [1.0].into_iter().chain(OTHER_EYES).map(move |e| (n, s, e))) {
+        let (mut player, mut ps) = before(shipped(), eyes);
         let mut guard = FlashGuard::new();
         player.play(name, Place::home(Vec3::ZERO));
         for i in 0..60 * 8 {
@@ -334,7 +355,7 @@ fn every_shipped_effect_fits_by_itself() {
                 assert!(!still || matches!(ask, Ask::New { still: true } | Ask::GoesOn(_)), "{name}: Reduce motion lets through one a second");
                 let yes = guard.answer(now, ask);
                 if yes.is_none() && matches!(ask, Ask::New { .. }) {
-                    refused.push(format!("{name} (Reduce motion {still}): refused at {now:.1} s"));
+                    refused.push(format!("{name} (Reduce motion {still}, eyes {eyes}): refused at {now:.1} s"));
                 }
                 yes
             });
@@ -342,6 +363,24 @@ fn every_shipped_effect_fits_by_itself() {
     }
     refused.dedup();
     assert!(refused.is_empty(), "{refused:#?}");
+}
+
+/// THE EYES' OWN CHANGE IS NO FLASH: a fire that burns while they get used to the dark, two thousand times over in twenty
+/// seconds, and back to the day in two, is never asked about again and never goes dim.
+/// Seen red 2026-12-23 with their change counted: "from 8.081645 to 6.838708 after 20 frames".
+#[test]
+fn a_fire_burns_on_while_the_eyes_change() {
+    let (mut player, mut ps) = before(shipped(), 1.0);
+    player.play("campfire", Place::home(Vec3::ZERO));
+    (0..180).for_each(|_| _ = player.step(FRAME, false, &mut ps, &mut yes));
+    let burns = glow(&player, false);
+    for i in 0..60 * 22 {
+        let part = if i < 1200 { i as f32 / 1200.0 } else { 1.0 - (i - 1200) as f32 / 120.0 };
+        player.seen_with(2000.0_f32.powf(part) / A_POWER);
+        player.step(FRAME, false, &mut ps, &mut no);
+        let now = glow(&player, false);
+        assert!(now > burns * 0.85, "from {burns} to {now} after {i} frames");
+    }
 }
 
 /// WHAT GOES ON COMES UP AND IS QUIET: all the effects that do, begun at once, come up one after another, and then
@@ -404,11 +443,15 @@ fn no_mix_of_the_shipped_effects_flashes_more_than_three_times_in_any_second() {
     std::thread::scope(|s| {
         for _ in 0..4 {
             s.spawn(|| {
-                while let Some((names, every_s, fps, lamps, still, steady, light)) = runs.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) {
-                    let (worst, _) = flashes(shipped(), names, *every_s, *fps, *lamps, *still, *steady, *light);
+                loop {
+                    // Each mix before each pair of eyes.
+                    let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    let Some((names, every_s, fps, lamps, still, steady, light)) = runs.get(i / 4) else { break };
+                    let eyes = [1.0, OTHER_EYES[0], OTHER_EYES[1], OTHER_EYES[2]][i % 4];
+                    let (worst, _) = flashes(before(shipped(), eyes), names, *every_s, *fps, *lamps, *still, *steady, *light);
                     if worst > MOST_IN_A_SECOND {
                         let who = if names.len() > 2 { "all".to_string() } else { names.join(" and ") };
-                        over.lock().unwrap().push(format!("{worst} flashes in one second: {who} every {every_s:.2} s, {fps} frames, {lamps} lamps, Reduce motion {still}, the first stays {steady}, {light} times their light"));
+                        over.lock().unwrap().push(format!("{worst} flashes in one second: {who} every {every_s:.2} s, {fps} frames, {lamps} lamps, Reduce motion {still}, the first stays {steady}, {light} times their light, eyes {eyes}"));
                     }
                 }
             });
@@ -891,7 +934,7 @@ fn a_lamp_that_made_room_for_a_flash_asks_before_it_comes_back() {
         }
         let on = player.lights(false, &Frames::default());
         assert!(on.len() <= 8, "{} are lit", on.len());
-        on.iter().filter(|l| l.intensity > 1.0).count()
+        on.iter().filter(|l| l.intensity > A_POWER).count()
     };
     assert_eq!(run(&mut player, 3.0, true), 8, "eight fires burn");
     player.play("lightning", Place::home(Vec3::new(3.5, 0.0, 0.0)));

@@ -259,6 +259,12 @@ pub fn draw(
                     (tf("hud.others_here", &[("n", &others), ("names", &names)]), theme.success())
                 };
                 text_shadowed(painter, Pos2::new(16.0, y + 16.0), Align2::LEFT_TOP, &roster, 11.0, col);
+            } else if let Some((title, lines)) = state.world_people.line.hud_lines() {
+                // Waiting for a place in it (gui/world_line.rs): where, how long, and that this is their own world.
+                text_shadowed(painter, Pos2::new(16.0, y), Align2::LEFT_TOP, title, 12.0, theme.accent());
+                for (i, line) in lines.iter().flat_map(|l| humanity_core::text::wrap(l, 64)).enumerate() {
+                    text_shadowed(painter, Pos2::new(16.0, y + 16.0 + 14.0 * i as f32), Align2::LEFT_TOP, &line, 11.0, theme.text_secondary());
+                }
             } else if let Some(note) = &state.world_people.copresence_refused_note {
                 // Not joining this server's shared world, and why, for as long as that holds
                 // (ship homes 1b, the third review: the only word of it was a 12 s notice).

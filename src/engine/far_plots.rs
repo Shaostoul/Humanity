@@ -548,7 +548,7 @@ fn lamp(l: &crate::renderer::light::RoomLight) -> Lamp {
         from: l.pos,
         to: if l.cos_outer < -1.5 { l.dir } else { l.pos },
         colour: l.color,
-        strength: l.intensity,
+        candela: l.intensity * crate::renderer::exposure::curve::LUX_PER_UNIT,
         reach_m: l.range,
         cone: (l.cos_outer > -1.0).then_some((l.dir, l.cos_inner, l.cos_outer)),
     }
@@ -619,7 +619,10 @@ mod tests {
             eprintln!("{kind}/{plan:?}: {:.0}% green", g * 100.0);
             if kind == ring_plots::PLOT_KIND {
                 // Lamplight in some of it, by its greenhouses and its walk, and most of it dark at night.
-                let lit = p[0].light.chunks_exact(4).filter(|c| c[0].max(c[2]) > 20).count() as f64 / (p[0].px * p[0].px) as f64;
+                // Lit is over 10 of 255, a tenth of a nit: grass under 1.5 lux, a dim footpath's.
+                let over = |b: u8| p[0].light.chunks_exact(4).filter(|c| c[0].max(c[2]) > b).count() as f64 / (p[0].px * p[0].px) as f64;
+                let lit = over(10);
+                eprintln!("{kind}/{plan:?}: {:.1}% lit at night over 5, {:.1}% over 10, {:.1}% over 20", over(5) * 100.0, lit * 100.0, over(20) * 100.0);
                 assert!((0.02..0.6).contains(&lit), "{plan:?}: {:.0}% lit at night", lit * 100.0);
                 assert!((0.10..0.95).contains(&g), "{plan:?}: {:.0}% green: its garden or its home is missing", g * 100.0);
                 homes.push((&p[0], house(finishing.as_ref(), name).map(|(id, _)| id), garden(finishing.as_ref(), name)));

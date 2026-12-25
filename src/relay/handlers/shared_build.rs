@@ -70,16 +70,18 @@
 //! Its own file because relay.rs and msg_handlers.rs are held to line budgets
 //! (tests/file_size_ratchet.rs): each makes one-line calls into it.
 
-use super::game_interest::send_to;
+use super::game_interest::{send_all, send_to};
 use super::game_state::{plot_owner_id, GameEntity, GameWorld};
 use humanity_core::ecs::components::Transform;
 use humanity_protocol::pq_crypto::{verify_plot_permit, PlotPermitError};
 use crate::relay::relay::RelayState;
 use crate::relay::storage::{NewPiece, Storage, StoredPiece};
-use humanity_ship::build_frames::{plot_frame_id, BuildFrame, BuildFrames, FrameKind};
+pub use humanity_ship::build_frames::plot_frame_id;
+use humanity_ship::build_frames::{BuildFrame, BuildFrames, FrameKind};
 use humanity_ship::ship_structure::ShipStructure;
 use humanity_systems::construction::shared::{self, Action, FromRelay, Ranks, Reason, Refusal, ToRelay};
 use humanity_core::build_permission::{Permit, Why};
+use humanity_systems::construction::placement::quarter_turn;
 use humanity_systems::construction::BlueprintRegistry;
 use glam::{Quat, Vec3};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -674,11 +676,8 @@ fn send_view_changes(state: &RelayState, book: &PieceBook, player: u64, came: &[
 /// its pieces at once is told (see the top of this file).
 fn resend_frame(state: &RelayState, book: &PieceBook, frame: &str) {
     let (_, server_time, _) = now();
-    for v in book.viewers(frame) {
-        for m in snapshot_messages(book, frame, &v.did, server_time) {
-            send_to(state, HashSet::from([v.key.clone()]), &m);
-        }
-    }
+    let list = |v: &Viewer| -> Vec<_> { snapshot_messages(book, frame, &v.did, server_time).into_iter().map(|m| (HashSet::from([v.key.clone()]), m)).collect() };
+    send_all(state, book.viewers(frame).flat_map(list).collect());
 }
 
 /// Each player's check (`game_pieces_check`; the review of increment 5, findings 1 and 5), as (to,
@@ -716,9 +715,7 @@ pub async fn send_checks(state: &Arc<RelayState>) {
         })
         .collect();
     let world = state.game_world.read().await;
-    for (to, m) in check_messages(&world.pieces, &ranks) {
-        send_to(state, to, &m);
-    }
+    send_all(state, check_messages(&world.pieces, &ranks));
 }
 
 // ── The world's comings and goings ────────────────────────────────────────
@@ -766,18 +763,67 @@ pub fn take_down_frame(state: &RelayState, world: &mut GameWorld, db: &Storage, 
             return 0;
         }
     };
-    if let Some(f) = world.pieces.by_frame.get_mut(frame) {
-        let had = f.pieces.len() as u64;
-        f.pieces.clear();
-        f.seq += had;
-        if had > 0 {
-            resend_frame(state, &world.pieces, frame);
-        }
-    }
+    forget_frame(state, world, frame);
     if rows > 0 {
         tracing::info!("Game: {rows} piece(s) on {} came down with the plot", clean(frame));
     }
     rows
+}
+
+/// The relay's copies of every piece in `frame` go, their rows being gone or packed (homes_away.rs): the frame's count
+/// of changes moves on by one for each piece, and every player with it in view is sent its new, empty list.
+pub fn forget_frame(state: &RelayState, world: &mut GameWorld, frame: &str) {
+    let Some(f) = world.pieces.by_frame.get_mut(frame) else { return };
+    let had = f.pieces.len() as u64;
+    f.pieces.clear();
+    f.seq += had;
+    if had > 0 {
+        resend_frame(state, &world.pieces, frame);
+    }
+}
+
+/// Of `pieces`, which stood on plots of the same kind, those that can stand in `frame` now, as they will stand there: the
+/// blueprint is there still, the piece lies inside the plot and not where one stands already, and neither the frame nor the
+/// ship is full. Each stands from the plot's corner as it stood from its old one's, and turned half round about the
+/// middle with the rest of the home when one of the two plots is on an odd row (humanity_ship::half_turn).
+pub fn that_fit(world: &GameWorld, frame: &str, pieces: &[StoredPiece]) -> Vec<StoredPiece> {
+    let book = &world.pieces;
+    let Some(place) = book.frames.get(frame) else { return Vec::new() };
+    let turned = |f: &BuildFrame| f.plot_id().is_some_and(humanity_ship::half_turn::turns);
+    let moved = |p: &StoredPiece| -> Option<(StoredPiece, Transform)> {
+        let (blueprint, from) = (book.blueprints.get(&p.blueprint_id)?, book.frames.get(&p.frame)?);
+        let mut pose = local_pose(p);
+        if turned(from) != turned(place) {
+            let at = pose.position;
+            pose.position = Vec3::new(place.size.x - at.x, at.y, place.size.z - at.z);
+            pose.rotation = quarter_turn(2) * pose.rotation;
+        }
+        let exact = shared::pose_in_frame(blueprint, place, &pose).ok()?;
+        let (position, rotation, scale) = (exact.position.to_array(), exact.rotation.to_array(), exact.scale.to_array());
+        Some((StoredPiece { frame: frame.to_string(), position, rotation, scale, ..p.clone() }, exact))
+    };
+    let mut standing: Vec<Transform> = book.by_frame.get(frame).into_iter().flat_map(|f| f.pieces.values()).map(local_pose).collect();
+    let room = shared::MAX_PIECES_PER_WORLD.saturating_sub(book.count_all()).min(shared::MAX_PIECES_PER_FRAME.saturating_sub(standing.len()));
+    let mut fit = Vec::new();
+    for (piece, pose) in pieces.iter().filter_map(moved) {
+        if fit.len() < room && !standing.iter().any(|s| shared::same_box(s, &pose)) {
+            standing.push(pose);
+            fit.push(piece);
+        }
+    }
+    fit
+}
+
+/// `pieces`, whose rows stand in `frame` again (homes_away.rs), stand in the relay's copy too, and every player with the
+/// frame in view is sent its new list.
+pub fn put_up(state: &RelayState, world: &mut GameWorld, frame: &str, pieces: Vec<StoredPiece>) {
+    if pieces.is_empty() {
+        return;
+    }
+    let f = world.pieces.by_frame.entry(frame.to_string()).or_default();
+    f.seq += pieces.len() as u64;
+    f.pieces.extend(pieces.into_iter().map(|p| (p.piece_id, p)));
+    resend_frame(state, &world.pieces, frame);
 }
 
 /// [`take_down_frame`] for the plot whose ship-file id is `plot` (`r0-38-0`): a plot given back.

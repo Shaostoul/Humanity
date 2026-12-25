@@ -129,46 +129,69 @@ impl Storage {
         &self,
         world_id: &str,
     ) -> Result<Option<GameWorldSnapshot>, rusqlite::Error> {
+        fn map_row(r: &rusqlite::Row) -> rusqlite::Result<GameWorldSnapshot> {
+            Ok(GameWorldSnapshot {
+                world_id: r.get::<_, String>(0)?,
+                // A broken character costs itself, not the row with its clock.
+                snapshot_json: String::from_utf8_lossy(r.get_ref(1)?.as_bytes()?).into_owned(),
+                game_time: r.get::<_, f64>(2)?,
+                // i64 → u64: stored value is always non-negative.
+                next_entity_id: r.get::<_, i64>(3)? as u64,
+                updated_at: r.get::<_, i64>(4)? as u64,
+            })
+        }
+        const SQL: &str =
+            "SELECT world_id, snapshot_json, game_time, next_entity_id, updated_at
+             FROM game_world_snapshots WHERE world_id = ?1";
         let read = self.with_read_conn(|conn| {
-            conn.query_row(
-                "SELECT world_id, snapshot_json, game_time, next_entity_id, updated_at
-                 FROM game_world_snapshots WHERE world_id = ?1",
-                params![world_id],
-                |r| {
-                    Ok(GameWorldSnapshot {
-                        world_id: r.get::<_, String>(0)?,
-                        snapshot_json: r.get::<_, String>(1)?,
-                        game_time: r.get::<_, f64>(2)?,
-                        // i64 → u64: stored value is always non-negative.
-                        next_entity_id: r.get::<_, i64>(3)? as u64,
-                        updated_at: r.get::<_, i64>(4)? as u64,
-                    })
-                },
-            )
-            .optional()
+            conn.query_row(SQL, params![world_id], map_row).optional()
         });
         // The read pool can be exhausted (returns SQLITE_BUSY); fall back to
         // the writer connection so a load never spuriously fails.
         match read {
             Ok(v) => Ok(v),
             Err(_) => self.with_conn(|conn| {
-                conn.query_row(
-                    "SELECT world_id, snapshot_json, game_time, next_entity_id, updated_at
-                     FROM game_world_snapshots WHERE world_id = ?1",
-                    params![world_id],
-                    |r| {
-                        Ok(GameWorldSnapshot {
-                            world_id: r.get::<_, String>(0)?,
-                            snapshot_json: r.get::<_, String>(1)?,
-                            game_time: r.get::<_, f64>(2)?,
-                            next_entity_id: r.get::<_, i64>(3)? as u64,
-                            updated_at: r.get::<_, i64>(4)? as u64,
-                        })
-                    },
-                )
-                .optional()
+                conn.query_row(SQL, params![world_id], map_row).optional()
             }),
         }
+    }
+
+    /// Copy the stored world `from` to the row `to`, over what stood there, as it is: also one this
+    /// code cannot read (handlers/stored_world.rs).
+    pub fn copy_game_world(&self, from: &str, to: &str) -> Result<(), rusqlite::Error> {
+        self.with_conn(|conn| {
+            conn.execute(
+                "INSERT OR REPLACE INTO game_world_snapshots (world_id, snapshot_json, game_time, next_entity_id, updated_at)
+                 SELECT ?2, snapshot_json, game_time, next_entity_id, updated_at FROM game_world_snapshots WHERE world_id = ?1",
+                params![from, to],
+            )?;
+            Ok(())
+        })
+    }
+
+    /// The account with `key` is being erased: no stored world keeps a figure of it, whichever row it stands in and
+    /// whether the game runs here or not. A row that is no world any more (kept to be looked at,
+    /// handlers/stored_world.rs) goes whole when the key stands in it. How many rows it stood in.
+    pub fn erase_from_stored_worlds(&self, key: &str) -> Result<usize, rusqlite::Error> {
+        /// The world without whatever names `key`; None when that is not possible.
+        fn without(text: &[u8], key: &str) -> Option<String> {
+            let mut world: serde_json::Value = serde_json::from_slice(text).ok()?;
+            world.get_mut("entities")?.as_object_mut()?.retain(|_, e| !e.to_string().contains(key));
+            Some(world.to_string()).filter(|rest| !rest.contains(key))
+        }
+        self.with_conn(|conn| {
+            let mut find = conn.prepare("SELECT world_id, snapshot_json FROM game_world_snapshots WHERE instr(snapshot_json, ?1) > 0")?;
+            let rows = find
+                .query_map(params![key], |r| Ok((r.get::<_, String>(0)?, r.get_ref(1)?.as_bytes()?.to_vec())))?
+                .collect::<Result<Vec<_>, _>>()?;
+            for (world_id, text) in &rows {
+                match without(text, key) {
+                    Some(rest) => conn.execute("UPDATE game_world_snapshots SET snapshot_json = ?2 WHERE world_id = ?1", params![world_id, rest])?,
+                    None => conn.execute("DELETE FROM game_world_snapshots WHERE world_id = ?1", params![world_id])?,
+                };
+            }
+            Ok(rows.len())
+        })
     }
 
     /// Delete the stored world `world_id`. Used once a world of an older version has been

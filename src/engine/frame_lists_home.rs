@@ -115,7 +115,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                 let a = state.theme.accent();
                 let mat = gpu!(state).renderer.add_material_full(
                     [a.r() as f32 / 255.0, a.g() as f32 / 255.0, a.b() as f32 / 255.0, 0.4],
-                    0.0, 0.4, 1.0, 0.3,
+                    0.0, 0.4, 1.0, crate::renderer::light::mark(0.3),
                 );
                 state.construction_hilite = Some((m, mat));
             }
@@ -168,7 +168,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                     let a = state.theme.accent();
                     let mat = gpu!(state).renderer.add_material_full(
                         [a.r() as f32 / 255.0, a.g() as f32 / 255.0, a.b() as f32 / 255.0, 0.95],
-                        0.0, 0.3, 1.0, 0.9, // emissive so it pops against the wall
+                        0.0, 0.3, 1.0, crate::renderer::light::mark(0.9), // so it pops against the wall
                     );
                     state.construction_gizmo_handle = Some((m, mat));
                 }
@@ -178,7 +178,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                         let wcol = state.theme.warning();
                         let wmat = gpu!(state).renderer.add_material_full(
                             [wcol.r() as f32 / 255.0, wcol.g() as f32 / 255.0, wcol.b() as f32 / 255.0, 0.95],
-                            0.0, 0.3, 1.0, 0.9,
+                            0.0, 0.3, 1.0, crate::renderer::light::mark(0.9),
                         );
                         state.construction_gizmo_resize_handle = Some((gm, wmat));
                     }
@@ -361,7 +361,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                         None => {
                             // The pipes' band colour in linear light (2026-10-04 review).
                             let fill = humanity_ship::machines::MachineHome::gizmo_colours(&kind, [1.0; 4]).fill;
-                            let m = gpu!(state).renderer.add_material_full(fill, 0.0, 0.4, 0.0, 2.0);
+                            let m = gpu!(state).renderer.add_material_full(fill, 0.0, 0.4, 0.0, crate::renderer::light::mark(2.0));
                             state.connection_mats.insert(key, m);
                             m
                         }
@@ -407,7 +407,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                     state.rail_car_mesh = Some(m);
                 }
                 if state.rail_car_mat.is_none() {
-                    let m = gpu!(state).renderer.add_material_full([0.95, 0.85, 0.4, 1.0], 0.3, 0.4, 0.0, 1.2);
+                    let m = gpu!(state).renderer.add_material_full([0.95, 0.85, 0.4, 1.0], 0.3, 0.4, 0.0, crate::renderer::light::mark(1.2));
                     state.rail_car_mat = Some(m);
                 }
                 let mesh = state.rail_car_mesh.unwrap();

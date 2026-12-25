@@ -42,9 +42,30 @@ pub fn fingerprint_of(public_key: &[u8]) -> Fingerprint {
     fp
 }
 
+/// The fingerprint of whoever `key` names, as the apps and the servers write a key: in hex, whose bytes
+/// are hashed, so this is the one in their DID. A bot's name (`bot_...`) is no key: its letters are.
+pub fn fingerprint_of_text(key: &str) -> Fingerprint {
+    match hex::decode(key) {
+        Ok(bytes) if !bytes.is_empty() => fingerprint_of(&bytes),
+        _ => fingerprint_of(key.as_bytes()),
+    }
+}
+
+/// A fingerprint as a DID writes it after its `did:hum:`, about 22 letters. It is the code in a person's
+/// add link (`/add#<code>`) and their id in a server's list of members, where the whole key (3,904 letters)
+/// would be too much; whoever is then given a key for a code holds it to the code.
+pub fn code_of(fp: &Fingerprint) -> String {
+    bs58::encode(fp).into_string()
+}
+
+/// The fingerprint `code` stands for, None when it is no code.
+pub fn parse_code(code: &str) -> Option<Fingerprint> {
+    bs58::decode(code).into_vec().ok()?.try_into().ok()
+}
+
 /// Convert a 16-byte fingerprint into a `did:hum:<base58>` string.
 pub fn fingerprint_to_did(fp: &Fingerprint) -> String {
-    format!("{}{}", DID_HUM_PREFIX, bs58::encode(fp).into_string())
+    format!("{DID_HUM_PREFIX}{}", code_of(fp))
 }
 
 /// Convenience: compute the DID for a given public key.

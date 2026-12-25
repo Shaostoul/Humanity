@@ -8,8 +8,36 @@
 //! storage model.
 
 use super::Storage;
-use rusqlite::params;
+use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
+
+/// How long a room keeps its messages on a server whose owner has not said (BUG-469; operator,
+/// 2026-12-24): one year. The table's own DEFAULTs in storage/mod.rs say the same number, which
+/// `a_new_server_keeps_room_messages_for_one_year` holds.
+pub const ROOM_DAYS_DEFAULT: i64 = 365;
+
+/// The `server_state` key saying the step below ran here.
+const ROOMS_MOVED_KEY: &str = "room_messages_moved_to_one_year";
+
+/// The admin log's row for the step below: what it was about, in words (it is no registry action,
+/// so the log shows these words as its label), and what was done.
+pub(super) const ROOMS_MOVED_ACTION: &str = "Room messages";
+pub(super) const ROOMS_MOVED_SAID: &str = "Rooms now keep their messages for one year instead of forever. Pinned messages and #announcements stay. Change it in Server Settings.";
+
+/// ONE TIME PER SERVER (BUG-469): until 2026-12-24 every server kept its room messages for ever
+/// unless its owner said otherwise. The first start after that moves a server still at 0 to one
+/// year. The step is marked done in `server_state` whatever the number was, so an owner who sets 0
+/// afterwards keeps 0. True when the number was moved.
+pub(super) fn move_rooms_to_a_year(conn: &Connection) -> Result<bool, rusqlite::Error> {
+    if conn.execute("INSERT OR IGNORE INTO server_state (key, value) VALUES (?1, 'true')", params![ROOMS_MOVED_KEY])? == 0 {
+        return Ok(false);
+    }
+    let moved = conn.execute("UPDATE server_settings SET message_retention_days = ?1 WHERE message_retention_days <= 0", params![ROOM_DAYS_DEFAULT])? > 0;
+    if moved {
+        tracing::info!("Room messages: kept for {ROOM_DAYS_DEFAULT} days from now on, not for ever (BUG-469). Pinned ones and #announcements stay. Set 0 in Server Settings to keep them all.");
+    }
+    Ok(moved)
+}
 
 /// Server-wide policy settings. Mirrors the `server_settings` SQLite
 /// row exactly. Both sides of the WS protocol (relay + native client)
@@ -140,10 +168,11 @@ pub struct ServerSettings {
     /// Default 256, 1 to 65,536.
     #[serde(default = "default_door_day_mib")]
     pub door_day_mib: i64,
-    /// Days to keep public channel messages before auto-expiring them
-    /// (privacy maximization, 2026-08-24). 0 = keep forever (the default,
-    /// preserving current behavior). Pinned messages are always kept.
-    #[serde(default)]
+    /// Days a room keeps its messages before the expiry pass deletes them (2026-08-24). One year
+    /// unless the owner says otherwise (BUG-469; operator, 2026-12-24); 0 = keep forever. Pinned
+    /// messages always stay, and so does everything in #announcements (channels.rs
+    /// `expire_messages_in`).
+    #[serde(default = "default_message_retention_days")]
     pub message_retention_days: i64,
     /// Days this relay remembers that an account was erased here, as a one-way fingerprint
     /// of its key and the day (storage/erased_accounts.rs, BUG-135, 2026-10-04), so the
@@ -221,6 +250,7 @@ fn default_uploads_kept_admin() -> i64 { 500 }
 fn default_local_channel_enabled() -> bool { true }
 fn default_dm_mailbox_ttl_days() -> i64 { 30 }
 fn default_org_mail_ttl_days() -> i64 { 7 }
+fn default_message_retention_days() -> i64 { ROOM_DAYS_DEFAULT }
 fn default_door_day_mib() -> i64 { 256 }
 
 /// The range `door_day_mib` is held to (MiB a sender may put through the door in a day).
@@ -331,7 +361,7 @@ impl Default for ServerSettings {
             dm_mailbox_ttl_days: default_dm_mailbox_ttl_days(),
             org_mail_ttl_days: default_org_mail_ttl_days(),
             door_day_mib: default_door_day_mib(),
-            message_retention_days: 0,
+            message_retention_days: default_message_retention_days(),
             erased_accounts_ttl_days: default_erased_accounts_ttl_days(),
             erased_accounts_cap: default_erased_accounts_cap(),
             world_time_scale: default_world_time_scale(),
@@ -402,7 +432,7 @@ impl Storage {
                         COALESCE(server_description, ''), COALESCE(server_name, ''),
                         COALESCE(local_channel_enabled, 1),
                         COALESCE(dm_mailbox_ttl_days, 30),
-                        COALESCE(message_retention_days, 0),
+                        COALESCE(message_retention_days, 365),
                         COALESCE(erased_accounts_ttl_days, 30),
                         COALESCE(erased_accounts_cap, 100000),
                         world_time_scale,
@@ -742,6 +772,61 @@ mod tests {
         assert_eq!(schema_default.parse::<f64>().ok(), Some(1.0), "the column's DEFAULT is 1, not {schema_default}");
         assert_eq!(default_world_time_scale(), f64::from(humanity_systems::time::REALISTIC_TIME_SPEED), "the code's default is the Realistic speed");
         assert_eq!(db.get_server_settings().expect("get").world_time_scale, 1.0);
+    }
+
+    /// A NEW SERVER KEEPS ROOM MESSAGES FOR ONE YEAR (BUG-469): the row it starts with, the column's
+    /// own DEFAULT and the code's default all say 365, and nothing is written in the admin log (no
+    /// number was moved).
+    ///
+    /// Seen red 2026-12-24 with the table's DEFAULT back at 0: "left: 0 / right: 365".
+    #[test]
+    fn a_new_server_keeps_room_messages_for_one_year() {
+        let db = fresh_db();
+        assert_eq!(db.get_server_settings().expect("get").message_retention_days, 365);
+        let schema_default: String = db
+            .with_conn(|c| c.query_row("SELECT dflt_value FROM pragma_table_info('server_settings') WHERE name = 'message_retention_days'", [], |r| r.get(0)))
+            .expect("the column has a DEFAULT");
+        assert_eq!(schema_default, "365", "the column's DEFAULT");
+        assert_eq!(ServerSettings::default().message_retention_days, 365, "the code's default");
+        assert!(db.admin_log_recent(10).unwrap().is_empty(), "a new server had nothing to move");
+    }
+
+    /// A SERVER THAT KEPT ROOM MESSAGES FOR EVER IS MOVED TO ONE YEAR ONCE (BUG-469): a database from
+    /// before, at 0 and without the mark, opens at 365 and says so in the admin log, under "this
+    /// server" (nobody asked for it). An owner who then sets 0 keeps 0 through the next start, and
+    /// one who had chosen a number of their own is never moved.
+    ///
+    /// Seen red 2026-12-24 with the step doing nothing: "a server still at 0 is moved to one year /
+    /// left: 0 / right: 365".
+    #[test]
+    fn a_server_that_kept_rooms_for_ever_is_moved_to_one_year_once() {
+        let path = humanity_core::test_temp::db("srvset_rooms_year");
+        // As a server from before 2026-12-24 left it: this many days, and no mark.
+        let before = |days: i64| {
+            drop(Storage::open(&path).expect("open"));
+            let conn = rusqlite::Connection::open(&path).expect("raw open");
+            conn.execute("DELETE FROM server_state WHERE key = ?1", params![ROOMS_MOVED_KEY]).unwrap();
+            conn.execute("UPDATE server_settings SET message_retention_days = ?1", params![days]).unwrap();
+        };
+        before(0);
+        {
+            let db = Storage::open(&path).expect("the first start after the change");
+            let mut s = db.get_server_settings().expect("get");
+            assert_eq!(s.message_retention_days, 365, "a server still at 0 is moved to one year");
+            let log = db.admin_log_recent(10).unwrap();
+            assert_eq!(log.len(), 1, "told once: {log:?}");
+            assert_eq!((log[0].action.as_str(), log[0].summary.as_str()), (ROOMS_MOVED_ACTION, ROOMS_MOVED_SAID));
+            assert_eq!(db.admin_log_names().get(&log[0].admin_fingerprint).map(String::as_str), Some("this server"));
+            s.message_retention_days = 0;
+            assert!(db.set_server_settings(&s, "owner").expect("the owner chooses to keep everything"));
+        }
+        {
+            let db = Storage::open(&path).expect("the next start");
+            assert_eq!(db.get_server_settings().expect("get").message_retention_days, 0, "the owner's 0 stays");
+            assert_eq!(db.admin_log_recent(10).unwrap().len(), 1, "and nothing more is said");
+        }
+        before(30);
+        assert_eq!(Storage::open(&path).expect("open").get_server_settings().unwrap().message_retention_days, 30, "a number the owner chose is kept");
     }
 
     /// THE FLEET'S SUPPLY SETTING (operator, 2026-10-04: "the fleet has unlimited of

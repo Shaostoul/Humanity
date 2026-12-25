@@ -107,7 +107,7 @@ impl World {
             crate::gui::map_credit::draw(ctx, theme, state);
             crate::gui::widgets::draw_toasts(ctx, theme, state);
             crate::gui::first_minutes::draw(ctx, theme, state);
-            crate::gui::widgets::draw_underwater_tint(ctx, state);
+            crate::gui::widgets::draw_depth_readout(ctx, state);
             crate::gui::layers::arrange(ctx);
             state.shell.decision_open = crate::gui::layers::deciding(ctx);
         })

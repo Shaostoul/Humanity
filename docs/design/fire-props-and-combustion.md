@@ -42,7 +42,7 @@ It also helps to know what EmberGen itself is. It is an **offline authoring tool
 - **Particle system.** CPU simulation with camera-facing sprites (src/renderer/particles.rs:1-649). Motion is constant gravity only (:250-258). Colour and size fade in a straight line (:359-375). Every particle spawned in a frame appears at the emitter's end-of-frame position (:330-335).
 - **GPU particle pool.** One emitter per pool, alpha draw only, built for rain and snow (particles_gpu.rs and particle_sim.wgsl, both replaced 2026-12-22). It went in at v0.1068 (146c3335) and became the default at v0.1085 (dabed6a2). Unlike the CPU path (particles.rs:476-487), it has **no floating-origin rebase**.
 - **Particle shader.** A soft round disc that writes `rgb*(1+emissive)` straight into the frame (particles.wgsl, replaced 2026-12-22). No textures, lighting, soft edges against geometry or sorting.
-- **The frame is 8-bit and bloom is off.** The scene target is 8-bit sRGB (src/renderer/surface.rs:171-194; mod.rs:1159-1165). Tone mapping happens inside each PBR material (pbr/80-fragment-shared.wgsl:436-442) and never for particles. Bloom is built but never called (src/renderer/bloom.rs:169; intensity 0 at mod.rs:2045). **Any flame brighter than white clips to a flat yellow-white disc.**
+- **Fixed 2026-12-22** ([lighting.md](lighting.md) 2.8: the target holds light, one curve follows every layer, and what is bright glows). It was: **the frame is 8-bit and bloom is off.** The scene target is 8-bit sRGB (src/renderer/surface.rs:171-194; mod.rs:1159-1165). Tone mapping happens inside each PBR material (pbr/80-fragment-shared.wgsl:436-442) and never for particles. Bloom is built but never called (src/renderer/bloom.rs:169; intensity 0 at mod.rs:2045). **Any flame brighter than white clips to a flat yellow-white disc.**
 - **Local lights.** Point, spot and capsule line lights (src/renderer/light.rs:86-113), up to 2048 with tiled binning (light_tiles.rs). They cast no shadows and have no flicker type.
 - **Lava material** (type 11, pbr/90-fragment-main.wgsl:1186-1193). A starting point for a glowing, charred wick.
 - **Blackbody-ish star colour** (src/renderer/stars.rs:2285-2310). An approximation, not a proper Planck curve.
@@ -192,7 +192,7 @@ Only one GPU rig may run at a time.
 - Verify: `firepoi-night-10m`. Expect a warm pool brighter on the side the flames are on. Measured gates: ground chromaticity 1700 to 2100 K CCT; the flicker series from the 64-frame capture peaks between 3.5 and 10 Hz for a 5 cm wick.
 
 **F5. Linear HDR frame (gate for "flame reads as light").** Flagged: may exceed one session.
-- **The first two parts are built** (2026-12-22, [hdr-scene-target.md](hdr-scene-target.md) increment 5): the scene target holds light and one curve follows every layer. The glow is next (renderer-roadmap.md rung 5b).
+- **Built 2026-12-22** ([hdr-scene-target.md](hdr-scene-target.md) increment 5, [lighting.md](lighting.md) 2.8): the scene target holds light, one curve follows every layer, and the glow is a new `bloom.rs`. A flame's brightness can now be its real one, in nits.
 - Technique: an Rgba16Float scene target, one tone map after every layer, and multi-mip energy-conserving bloom (Jimenez 2014), wiring in the dormant bloom.rs.
 - This is W5 of docs/design/environment-program.md:807, which says the layers cannot be converted piecemeal. Coordinate with that lane rather than doing a fire-only version.
 - Files: src/renderer/surface.rs, mod.rs, bloom.rs, pbr/80-fragment-shared.wgsl, particles.wgsl.

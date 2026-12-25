@@ -103,6 +103,10 @@ pub struct OsmWater {
     /// shore point of the ring (a ring clipped to a tile border must never use
     /// that: its border runs across the lake bed).
     pub surface_r: Option<f64>,
+    /// Which water body of its pack it is a piece of (`map_ground::Body`), 0 for none.
+    pub feature: u64,
+    /// What the vertices of an Inland sheet carry: the caller's to say (the app's, engine/map_lakes.rs).
+    pub uv: [f32; 2],
 }
 
 /// A set of OSM features around an origin (a named place, or a group of map tiles).
@@ -172,7 +176,7 @@ pub fn region_from_pack(
             };
             let ring: Vec<(f32, f32)> = w.points.iter().map(m).collect();
             let surface_r = (kind == WaterKind::Inland).then(|| surface_r(w.feature)).flatten();
-            r.water.push(OsmWater { kind, name: w.name.map(Into::into), bounds: bounds_of(&ring), ring, surface_r });
+            r.water.push(OsmWater { kind, name: w.name.map(Into::into), bounds: bounds_of(&ring), ring, surface_r, feature: w.feature, uv: [0.0; 2] });
         }
     }
     r
@@ -1006,14 +1010,13 @@ pub fn build_region_meshes(region: &OsmRegion, ground: &MeshGround) -> RegionMes
         let level_r = w.surface_r.unwrap_or(level_r + 0.35);
         let buf = &mut bufs[RegionMeshKind::WaterInland.slot()];
         let base = buf.vertices.len() as u32;
-        for (i, &(e, n)) in w.ring.iter().enumerate() {
-            let d = dirs[i];
-            let p = (d * level_r - anchor_local).as_vec3();
+        for d in &dirs {
+            let p = (*d * level_r - anchor_local).as_vec3();
             let nrm = d.as_vec3();
             buf.vertices.push(Vertex {
                 position: [p.x, p.y, p.z],
                 normal: [nrm.x, nrm.y, nrm.z],
-                uv: [e / 12.0, n / 12.0],
+                uv: w.uv,
             });
         }
         for t in &tris {
@@ -1289,6 +1292,8 @@ mod tests {
                 ring: vec![(-900.0, -900.0), (-500.0, -900.0), (-700.0, -600.0)],
                 bounds: (-900.0, -900.0, -500.0, -600.0),
                 surface_r: None,
+                feature: 0,
+                uv: [7.0, 2.5],
             },
             // A square lake on ground that dips: the sheet must sit at the
             // LOWEST shore point (+0.35 m anti-z-fight lift), not the mean.
@@ -1298,6 +1303,8 @@ mod tests {
                 ring: vec![(400.0, 400.0), (500.0, 400.0), (500.0, 500.0), (400.0, 500.0)],
                 bounds: (400.0, 400.0, 500.0, 500.0),
                 surface_r: None,
+                feature: 0,
+                uv: [7.0, 2.5],
             },
             // An island ring: also no geometry (terrain pokes through).
             OsmWater {
@@ -1306,6 +1313,8 @@ mod tests {
                 ring: vec![(440.0, 440.0), (460.0, 440.0), (450.0, 460.0)],
                 bounds: (440.0, 440.0, 460.0, 460.0),
                 surface_r: None,
+                feature: 0,
+                uv: [7.0, 2.5],
             },
         ];
         // Ground dips by 3 m toward the lake's north-east corner.
@@ -1325,6 +1334,7 @@ mod tests {
         assert_eq!(c.indices.len(), 2 * 3, "a quad ear-clips into two triangles");
         let want = FLAT_R - 3.0 + 0.35;
         for v in &c.vertices {
+            assert_eq!(v.uv, [7.0, 2.5], "the sheet carries what the caller said of the lake");
             let r = vertex_radius(out.anchor_local, v);
             assert!(
                 (r - want).abs() < 1e-2,

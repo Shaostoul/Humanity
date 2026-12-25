@@ -32,7 +32,8 @@ const ACCENT = (getComputedStyle(document.documentElement).getPropertyValue('--a
 
 // Reduced motion freezes ambient ANIMATION only (pulses, auto-rotation, orbital drift).
 // The static galaxy backdrop still draws; it only moves with user input.
-const REDUCED_MOTION = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+// (shell.js sets the attribute first: the person's choice, or the device's own while none is made.)
+const REDUCED_MOTION = document.documentElement.hasAttribute('data-reduced-motion');
 
 // ---- Words, by key (data/i18n/en.json) ----
 const mapT = (k, v) => (window.i18n ? window.i18n.t(k, v) : k);
@@ -1858,6 +1859,7 @@ function openShipPlan() {
       const size = home.size || shipPlan.plan.designs[home.design].size;
       shipPlan.view = { cx: home.origin[0] + size[0] / 2, cz: home.origin[2] + size[2] / 2, scale: 6 };
     }
+    if (shipPlan.plan.partly) document.getElementById('ship-plan-note').textContent = mapT('maps.ship_note') + ' ' + mapT('maps.ship_note_partly');
     drawShipPlan();
   };
   if (!shipFind.sf) HosShipFind.load().then((sf) => { shipFind.sf = sf; fillShipFindFrom(); listShipFinds(); }).catch(() => {});

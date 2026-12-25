@@ -65,11 +65,9 @@ pub const MAX_WAVE_HEIGHT_M: f32 = 1.1 + 0.7 + 0.45 + 0.4 + 0.35 + 0.1;
 /// love to see full proper waves of proper heights"). MAX_WAVE_HEIGHT_M above is
 /// the analytic trains' amplitude sum, 3.1 m, and it used to serve as the
 /// engine-wide ceiling: the water patches' radial band, the flat backstop
-/// shell's drop, and the buoyancy bound all read it. That capped the wind-driven
-/// FFT sea at ~1 m RMS, so a 25 m/s hurricane drew 3 m crests instead of the
-/// 15 m significant height JONSWAP actually predicts.
+/// shell's drop, and the buoyancy bound all read it.
 ///
-/// This is the FFT path's conservative envelope instead: it bounds the radial
+/// This is the real waves' (sea_waves.rs) conservative envelope instead: it bounds the radial
 /// band (a CULLING bound, so over-estimating is merely conservative). The
 /// backstop drop and the shoal fade both track the LIVE sea instead of this
 /// worst case, so a calm day is unchanged.
@@ -95,7 +93,7 @@ pub fn shoal_factor(depth_m: f32) -> f32 {
     shoal_factor_at(depth_m, MAX_WAVE_HEIGHT_M)
 }
 
-/// Crest-aware variant: the FFT sea's crest grows with the wind, so its shoal
+/// Crest-aware variant: the real waves' crest grows with the wind, so its shoal
 /// fade has to grow with it.
 pub fn shoal_factor_at(depth_m: f32, crest_m: f32) -> f32 {
     let top = shoal_top_m(crest_m);
@@ -128,13 +126,6 @@ fn wgsl_fract(x: f32) -> f32 {
 /// anchored-domain trick is unavailable.
 pub fn wave_height_m(p_m: glam::DVec3, t: f32) -> f32 {
     trains_height(&TRAINS, p_m, t)
-}
-
-/// The three long-swell trains only (lambda > 64 m): the part of the sea
-/// that stays analytic in FFT-ocean mode, because the 64 m FFT tile
-/// cannot hold wavelengths longer than itself (see ocean_fft.rs).
-pub fn swell_height_m(p_m: glam::DVec3, t: f32) -> f32 {
-    trains_height(&TRAINS[..3], p_m, t)
 }
 
 fn trains_height(trains: &[WaveTrain], p_m: glam::DVec3, t: f32) -> f32 {

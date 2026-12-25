@@ -93,7 +93,7 @@
 // delivers to it (`dm_new`) and checks each sender's signature, exactly as the
 // desktop app (src/net/dm_pq.rs) and the website (web/chat/crypto.js) do, with
 // scripts/lib/sealed-dm.js, that module's twin. It keeps each member's DM key
-// from the member list (`peer_list`, `peer_joined`), so it can seal to them:
+// from their own key card, once the member list has named them, so it can seal to them:
 //   befriend <key>                         a contact request, built as the
 //                                          website builds one (/shared/reach.js,
 //                                          with its pass from /shared/friend-pass.js)
@@ -142,10 +142,14 @@ const BUNDLE = path.join(REPO, "web", "shared", "vendor", "noble-pq.bundle.js");
 // The sealed-sender DM, byte for byte the desktop app's (src/net/dm_pq.rs), and the website's own
 // words for a friendship pass and a contact request (classic scripts that are CommonJS under Node).
 const DM = require("./lib/sealed-dm.js");
+const RAW = require("./lib/raw-ws.js");
+const MOVE_ROW = require("./lib/move-row.js");
 const FRIEND_PASS = require("../web/shared/friend-pass.js");
 const REACH = require("../web/shared/reach.js");
 // Key cards (2026-10-22): the website's words for a card, its check and the pin rule.
 const KEY_CARD = require("../web/shared/key-card.js");
+const BLAKE3 = require("../web/shared/blake3.js");
+const ADD_LINK = require("../web/shared/add-link.js");
 
 // ── Constants, each one copied from the place that decides it ───────────────
 
@@ -257,6 +261,9 @@ second-player: a scripted second player that walks around the shared world.
                     rig can find the body in a picture by its colour: the
                     co-presence rig sends teal (0.15,0.75,0.85). Without it the
                     player has its fixed, natural look.
+  --as-host HOST      sign for this name of the server's, one in its PUBLIC_HOSTS, instead of
+                      the address opened; --forwarded-for needs one, because the relay takes
+                      127.0.0.1 as its own name only from this computer
   --forwarded-for IP  the address this connection says it comes from, in the
                     X-Forwarded-For header nginx writes in front of a live
                     relay. A relay signs up at most five NEW accounts an hour
@@ -309,7 +316,7 @@ function parseOptions(argv) {
   const known = new Set([
     "--server", "--name", "--seed", "--path", "--axis", "--center", "--radius",
     "--speed", "--seconds", "--chat", "--route", "--route-speed", "--home-spawn",
-    "--forwarded-for", "--start", "--look-colour",
+    "--forwarded-for", "--as-host", "--start", "--look-colour",
   ]);
   const flags = new Set(["--allow-remote", "--help", "-h"]);
   const raw = {};
@@ -366,6 +373,11 @@ function parseOptions(argv) {
     homeSpawn = String(raw["--home-spawn"]).split(",").map((s) => Number(s.trim()));
     if (homeSpawn.length !== 2 || !homeSpawn.every(Number.isFinite)) throw new Error("--home-spawn must be two numbers like 53.5,40.5");
   }
+  let asHost = null;
+  if (raw["--as-host"] !== undefined) {
+    asHost = String(raw["--as-host"]).trim().toLowerCase();
+    if (!/^[a-z0-9.-]+(:\d{1,5})?$/.test(asHost)) throw new Error("--as-host must be a host like crowd.example");
+  }
   let forwardedFor = null;
   if (raw["--forwarded-for"] !== undefined) {
     forwardedFor = String(raw["--forwarded-for"]).trim();
@@ -405,6 +417,7 @@ function parseOptions(argv) {
     routeSpeed: num("--route-speed", null, (v) => v > 0 && v <= 100, "a number of metres per second above 0 and at most 100"),
     homeSpawn,
     forwardedFor,
+    asHost,
     start,
     look,
     chat: raw["--chat"] === undefined ? null : String(raw["--chat"]),
@@ -545,6 +558,13 @@ function audienceOf(url) {
   return new URL(url).host.toLowerCase();
 }
 
+/** The audience for these options: the address opened, or the name of `--as-host`. A connection with
+ *  X-Forwarded-For counts as one from outside this computer, where 127.0.0.1 names no server
+ *  (relay/audience.rs), so `--forwarded-for` needs a name the relay has in its PUBLIC_HOSTS. */
+function audienceFor(opts) {
+  return opts.asHost || audienceOf(opts.server);
+}
+
 /** The exact text the relay checks a chat signature against
  *  (broadcast.rs verify_dilithium_signature: "{content}\n{timestamp}"),
  *  the same as web/chat/crypto.js pqSignChatMessage. */
@@ -578,8 +598,9 @@ function keyCardOf(identity, at = Date.now()) {
 
 /** Each member's DM key (base64 ML-KEM-768), by identity key, ONLY from their key card checked
  *  here (signed by their own identity and naming them; key cards, 2026-10-22), never a key a
- *  server merely says. The member lists (`peer_list`, `peer_joined`, `full_user_list`) carry only
- *  each card's time (`key_card_at`): a member with a card whose key is not kept yet is asked for
+ *  server merely says. The member list has a name, an id and the time of the card (`card`) for each
+ *  member, and no key: the walker opens it as it signs in (`members_list`), asks for each member's
+ *  whole key by the id (`member_key`), takes it only when it has that id, and then asks for the card
  *  (`key_card_request`, 16 keys a frame); each `key_cards` answer is checked card by card with the
  *  vendored noble bundle. The desktop app does the same (src/engine/key_cards.rs). A key once kept
  *  is kept (the walker never sees a key change in a rig). Returns a promise that settles when the
@@ -594,12 +615,31 @@ async function noteKeyCards(client, msg) {
   const name = (who, display) => {
     if (typeof who === "string" && KEY_CARD.isKeyText(who) && typeof display === "string" && display) client.named.set(display.toLowerCase(), who);
   };
-  if (msg.type === "peer_list" && Array.isArray(msg.peers)) for (const p of msg.peers) name(p && p.public_key, p && p.display_name);
-  else if (msg.type === "peer_joined") name(msg.public_key, msg.display_name);
-  else if (msg.type === "full_user_list" && Array.isArray(msg.users)) for (const u of msg.users) name(u && u.public_key, u && u.name);
-  if (msg.type === "peer_list" && Array.isArray(msg.peers)) for (const p of msg.peers) note(p && p.public_key, p && p.key_card_at);
-  else if (msg.type === "peer_joined") note(msg.public_key, msg.key_card_at);
-  else if (msg.type === "full_user_list" && Array.isArray(msg.users)) for (const u of msg.users) note(u && u.public_key, u && u.key_card_at);
+  if (msg.type === "peer_list") {
+    for (const p of Array.isArray(msg.peers) ? msg.peers : []) {
+      if (!p) continue;
+      name(p.public_key, p.display_name);
+      note(p.public_key, p.key_card_at);
+    }
+    // Everybody here, a hundred at a time, and whoever comes from now on.
+    client.send({ type: "members_list", open: true, search: "", from: 0 });
+  }
+  if ((msg.type === "members" || msg.type === "members_page") && Array.isArray(msg.rows)) {
+    for (const row of msg.rows) {
+      if (!row || typeof row.id !== "string") continue;
+      const before = client.members.get(row.id);
+      client.members.set(row.id, { name: row.name, card: row.card, key: before && before.key });
+      if (!before) client.send({ type: "member_key", id: row.id });
+      else if (before.key) { name(before.key, row.name); note(before.key, row.card); }
+    }
+    if (msg.type === "members_page" && msg.more) client.send({ type: "members_list", open: true, search: "", from: msg.from + msg.rows.length });
+  }
+  if (msg.type === "member_key" && typeof msg.public_key === "string" && client.members.has(msg.id) && ADD_LINK.idOfKey(msg.public_key, BLAKE3.hash) === msg.id) {
+    const member = client.members.get(msg.id);
+    member.key = msg.public_key;
+    name(member.key, member.name);
+    note(member.key, member.card);
+  }
   for (let i = 0; i < listed.length; i += KEY_CARD.REQUEST_MAX) {
     const keys = listed.slice(i, i + KEY_CARD.REQUEST_MAX);
     for (const k of keys) client.asked.add(k);
@@ -619,24 +659,28 @@ async function noteKeyCards(client, msg) {
  *  delivers game messages as {"type":"system","message":"__game__:{...}"}
  *  (a private one is turned into the same shape before it is sent). The
  *  client's `kyber` map is every member's DM key from a key card checked here
- *  (`noteKeyCards`), asked for from the first message on, so the members of
- *  the `peer_list` that ends the sign-in are asked for too. */
+ *  (`noteKeyCards`), asked for from the message that ends the sign-in on. */
 function wrapSocket(ws) {
   const listeners = new Set();
+  const moves = new MOVE_ROW.Reader();
+  let at = [0, 0, 0];
+  ws.binaryType = "arraybuffer";
   const client = {
     ws,
     /** Each member's DM key, by identity key, from their checked key card (`noteKeyCards`). */
     kyber: new Map(),
     /** Members whose key card was asked for. */
     asked: new Set(),
-    /** Each member's identity key by their display name in lowercase, from the member lists this
-     *  walker was sent (`peer_list`, `peer_joined`, and `full_user_list`, which names a brand-new
-     *  member too: the other two leave one out until it may be seen), for `befriend @<name>`. */
+    /** Each member of the server's list by their id: their name, their card's time, and their whole key once the
+     *  server has said it (`noteKeyCards`). */
+    members: new Map(),
+    /** Each member's identity key by their display name in lowercase, for `befriend @<name>`. */
     named: new Map(),
     /** The key-card checks in progress (each `noteKeyCards`), so a caller can wait for them. */
     cardsChecked: Promise.resolve(),
     /** Send one JSON message (dropped quietly if the socket has closed). */
     send(obj) {
+      if (obj.type === "game_position_update") at = obj.position;
       if (ws.readyState === 1) ws.send(JSON.stringify(obj));
     },
     /** Call fn(msg, game) for every message; game is the unwrapped game
@@ -656,9 +700,17 @@ function wrapSocket(ws) {
     },
   };
   ws.addEventListener("message", (ev) => {
+    if (typeof ev.data !== "string") {
+      // The movement of the players around us comes in bytes; an attack's pictures too, which no scripted player sees.
+      const bytes = Buffer.from(ev.data);
+      if (!MOVE_ROW.isMoves(bytes)) return;
+      const game = { type: "game_moves", moves: moves.read(bytes, at) };
+      for (const fn of [...listeners]) fn({ type: "game_moves" }, game);
+      return;
+    }
     let msg;
     try {
-      msg = JSON.parse(typeof ev.data === "string" ? ev.data : Buffer.from(ev.data).toString("utf8"));
+      msg = JSON.parse(ev.data);
     } catch {
       return;
     }
@@ -669,6 +721,9 @@ function wrapSocket(ws) {
         game = JSON.parse(msg.message.slice("__game__:".length));
       } catch {}
     }
+    // Where we are, by which a row of movement is read (scripts/lib/move-row.js).
+    if (game && game.type === "game_welcome") at = ((game.world_snapshot || []).find((e) => e.entity_id === game.player_id) || {}).position || at;
+    if (game && game.type === "game_position_correction") at = game.position;
     for (const fn of [...listeners]) fn(msg, game);
   });
   return client;
@@ -679,13 +734,17 @@ function wrapSocket(ws) {
  *  us in (its `peer_list`); rejects with the relay's own reason otherwise.
  *  `forwardedFor`: the address this connection says it comes from
  *  (X-Forwarded-For, the --forwarded-for option); Node's WebSocket takes
- *  headers in its second argument. */
-function signIn(serverUrl, identity, name, { timeoutMs = 20000, forwardedFor = null } = {}) {
+ *  headers in its second argument, all but `Host`, so `asHost` (--as-host) goes
+ *  through our own small client, which opens only this computer (lib/raw-ws.js). */
+function signIn(serverUrl, identity, name, { timeoutMs = 20000, forwardedFor = null, asHost = null } = {}) {
   if (typeof WebSocket === "undefined") {
     return Promise.reject(new Error("this Node has no built-in WebSocket; use Node 22 or newer"));
   }
   return new Promise((resolve, reject) => {
-    const ws = forwardedFor ? new WebSocket(serverUrl, { headers: { "x-forwarded-for": forwardedFor } }) : new WebSocket(serverUrl);
+    const { port, pathname } = new URL(serverUrl);
+    const ws = asHost
+      ? RAW.asWebSocket({ port: Number(port), path: pathname, host: asHost, forwardedFor })
+      : forwardedFor ? new WebSocket(serverUrl, { headers: { "x-forwarded-for": forwardedFor } }) : new WebSocket(serverUrl);
     const client = wrapSocket(ws);
     let settled = false;
     const finish = (err) => {
@@ -719,8 +778,8 @@ function signIn(serverUrl, identity, name, { timeoutMs = 20000, forwardedFor = n
     const off = client.on((msg) => {
       if (msg.type === "identify_challenge" && typeof msg.nonce === "string") {
         // Prove we hold the key: sign the exact text the relay will check.
-        // Signed for the address this script opened, never one the relay names.
-        const audience = audienceOf(serverUrl);
+        // Signed for the address this script opened (or `--as-host`), never one the relay names.
+        const audience = asHost || audienceOf(serverUrl);
         const sig = identity.sign(new TextEncoder().encode(identifyPreimage(audience, msg.nonce, identity.publicKeyHex)));
         client.send({ type: "identify_response", sig_b64: Buffer.from(sig).toString("base64"), audience });
       } else if (msg.type === "peer_list") {
@@ -776,11 +835,19 @@ function joinWorld(client, name, { look = LOOK, timeoutMs = 15000, ship = null, 
         else resolve(value);
       };
       if (game && game.type === "game_welcome") done(null, game);
+      else if (game && game.type === "game_line") done(new Error(`the shared world is full: number ${game.place} of ${game.of} in line`));
       else if (game && game.type === "game_join_denied") done(new Error(`the relay refused to let us into the world: ${game.message || game.reason}`));
       else if (msg.type === "system" && /has 'game' disabled/.test(msg.message || "")) done(new Error(msg.message));
     });
     client.send(joinMessage(name, look, ship, homeSpawn, start));
   });
+}
+
+/** The players' movement in a game message the relay sent: `wrapSocket` makes a `game_moves` of the
+ *  bytes it comes in, with a row for each player who moved (scripts/lib/move-row.js `read` says
+ *  what is in one); any other message has none. */
+function movesIn(g) {
+  return g.type === "game_moves" ? g.moves : [];
 }
 
 /** Log the OTHER players the relay tells us about, for a rig to read
@@ -809,13 +876,14 @@ function logOthers(client, me, log, { minMoveM = 0.25, everyS = 2 } = {}) {
     } else if (g.type === "game_out_of_view" && g.entity_id !== me) {
       last.delete(g.entity_id);
       log(`out of view: entity ${g.entity_id}`);
-    } else if (g.type === "game_position_update" && g.player_id !== me && Array.isArray(g.position)) {
-      const prev = last.get(g.player_id);
+    } else for (const m of movesIn(g)) {
+      if (m.player_id === me) continue;
+      const prev = last.get(m.player_id);
       const now = Date.now();
-      const moved = prev ? Math.hypot(...g.position.map((v, i) => v - prev.pos[i])) : Infinity;
+      const moved = prev ? Math.hypot(...m.position.map((v, i) => v - prev.pos[i])) : Infinity;
       if (!prev || moved >= minMoveM || now - prev.at >= everyS * 1000) {
-        last.set(g.player_id, { pos: g.position.slice(0, 3), at: now });
-        log(`saw entity ${g.player_id} at ${fmt(g.position)}`);
+        last.set(m.player_id, { pos: m.position, at: now });
+        log(`saw entity ${m.player_id} at ${fmt(m.position)}`);
       }
     }
   });
@@ -2129,7 +2197,7 @@ async function main() {
 
   let client;
   try {
-    client = await signIn(opts.server, identity, opts.name, { forwardedFor: opts.forwardedFor });
+    client = await signIn(opts.server, identity, opts.name, { forwardedFor: opts.forwardedFor, asHost: opts.asHost });
   } catch (e) {
     return fail(2, e.message);
   }
@@ -2155,7 +2223,7 @@ async function main() {
   }
   // Private messages (ship homes 5b, `makeDms`): every DM the relay delivers is opened and acted
   // on from here on, and `befriend` and `give-permit` on our input send them.
-  const dms = makeDms({ noble, identity, name: opts.name, serverDid, audience: audienceOf(opts.server), kyberOf: (key) => client.kyber.get(key) || null, send: (m) => client.send(m), log });
+  const dms = makeDms({ noble, identity, name: opts.name, serverDid, audience: audienceFor(opts), kyberOf: (key) => client.kyber.get(key) || null, send: (m) => client.send(m), log });
   const stopDms = client.on((msg) => {
     dms.received(msg);
   });
@@ -2222,6 +2290,9 @@ async function main() {
     requests.stop();
     stopCorrections();
     walker.stop();
+    // Stand there for a moment: the relay passes moves on about 30 times a second (2026-12-23,
+    // handlers/game_moves.rs), and lets go of one still waiting when its player leaves.
+    await new Promise((r) => setTimeout(r, 200));
     // Step out of the world on purpose (the desktop app sends the same),
     // then give the socket a moment to deliver both before closing it.
     client.send({ type: "game_leave" });
@@ -2268,10 +2339,10 @@ async function main() {
       } else if (cmd.kind === "permit") {
         if (!serverDid) throw new Error("the relay named no did:hum at /api/server-info, so no permit can name the server it is good on");
         const expiry = Math.floor(Date.now() / 1000) + Math.round(cmd.days * 86400);
-        log(`permit: ${JSON.stringify(mintPermit(identity, { aud: audienceOf(opts.server), plot: cmd.plot, grantee: cmd.grantee, expiry }))}`);
+        log(`permit: ${JSON.stringify(mintPermit(identity, { aud: audienceFor(opts), plot: cmd.plot, grantee: cmd.grantee, expiry }))}`);
       } else if (cmd.kind === "befriend") {
         const key = cmd.key || client.named.get(cmd.name.toLowerCase());
-        if (!key) throw new Error(`no member named ${cmd.name} in the member lists this walker was sent`);
+        if (!key) throw new Error(`no member named ${cmd.name} in the member list this walker was sent`);
         dms.befriend(key);
       } else if (cmd.kind === "give-permit") {
         dms.givePermit(cmd.key, cmd.plot, cmd.days);
@@ -2324,6 +2395,7 @@ async function main() {
 }
 
 module.exports = {
+  movesIn,
   IN_WORLD_RE,
   CORRECTED_RE,
   correctedLine,

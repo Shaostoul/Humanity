@@ -46,6 +46,7 @@ use crate::gui::theme::Theme;
 use crate::gui::GuiState;
 use humanity_ship::machines::CameraPose;
 use crate::renderer::camera::Camera;
+use crate::renderer::exposure::Eye;
 use crate::renderer::RenderObject;
 use humanity_core::i18n::tf;
 use std::time::{Duration, Instant};
@@ -129,7 +130,7 @@ impl WorldRender for EngineWorld<'_, '_> {
         &gpu_ref!(self.state).renderer.device
     }
 
-    fn render_view(&mut self, camera: &Camera, target: &wgpu::TextureView, size: (u32, u32)) -> bool {
+    fn render_view(&mut self, camera: &Camera, target: &wgpu::TextureView, size: (u32, u32), eye: &mut Option<Eye>, since: f32) -> bool {
         // No world, no picture: the target is left untouched and the
         // caller is told so (a skipped render must not count as one, or
         // `renders > 0` in the done file would promise a picture that was
@@ -147,7 +148,11 @@ impl WorldRender for EngineWorld<'_, '_> {
             overlay: self.lists.overlay,
             ring_lines: self.lists.ring_lines,
         };
-        render_view_onto(self.state, camera, target, size, &lists, ViewPasses::SceneOnly);
+        let mut camera = camera.clone();
+        camera.exposure = gpu!(self.state).renderer.eyes_begin_view(eye.take(), since);
+        camera.sunlit = gpu!(self.state).renderer.eyes.look().sunlit;
+        render_view_onto(self.state, &camera, target, size, &lists, ViewPasses::SceneOnly);
+        *eye = gpu!(self.state).renderer.eyes.end_view();
         true
     }
 }
@@ -162,6 +167,8 @@ pub struct CameraProvider {
     last_render: Option<Instant>,
     /// How many views have been rendered into the surface.
     renders: u64,
+    /// The camera's own exposure (renderer/exposure.rs), from its first picture on.
+    eye: Option<Eye>,
     /// The last attempt's outcome: `None` before the first, `Ok` when the
     /// surface holds a rendered view, `Err(text)` when the post could not be
     /// found (the text is the notice to show).
@@ -177,6 +184,7 @@ impl CameraProvider {
             instance: instance.to_string(),
             last_render: None,
             renders: 0,
+            eye: None,
             outcome: None,
             notice_shown: None,
         }
@@ -272,7 +280,7 @@ impl ScreenProvider for CameraProvider {
     fn render_world(&mut self, surface: &mut ScreenSurface, world: &mut dyn WorldRender, now: Instant) {
         // Stamped on every attempt, found or not, so a missing post is
         // re-resolved at the camera cadence rather than every frame.
-        self.last_render = Some(now);
+        let since = self.last_render.replace(now).map_or(0.0, |t| now.saturating_duration_since(t).as_secs_f32());
         match world.camera_pose(&self.instance) {
             None => {
                 self.outcome = Some(Err(tf("screen_camera.none_placed", &[("name", &self.instance)])));
@@ -296,7 +304,7 @@ impl ScreenProvider for CameraProvider {
                 // Counted only if the engine really rendered (it skips
                 // when the world is not loaded and leaves the texture as
                 // it was).
-                let rendered = world.render_view(&camera, surface.view(), (w, h));
+                let rendered = world.render_view(&camera, surface.view(), (w, h), &mut self.eye, since);
                 self.record_render(rendered);
             }
         }
@@ -496,6 +504,7 @@ mod tests {
             yaw_deg: 0.0,
             body_size: (1.0, 1.0, 0.05),
             px: (1280, 720),
+            brightness: 1.0,
         };
         let quads = vec![quad("cam_screen", 0, 7), quad("tasks_screen", 1, 9), quad("cam_screen_twin", 0, 8)];
         let obj = |material: usize| RenderObject {

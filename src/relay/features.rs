@@ -274,6 +274,8 @@ const ROUTE_FEATURES: &[(&str, Feature)] = &[
     ("/ws/live", Feature::LiveVideo),
     // ── Federation.
     ("/api/federation", Feature::Federation),
+    // ── The game: the line for the shared world (world_line.rs).
+    ("/api/world-line", Feature::Game),
     // ── Web push.
     ("/api/push", Feature::Push),
     ("/api/vapid-public-key", Feature::Push),
@@ -455,11 +457,14 @@ pub fn gate_notice(feature: Feature, msg_type: &str, raw: &serde_json::Value) ->
 pub const WS_ALWAYS_ON: &[&str] = &[
     // Handshake and transport floor.
     "identify", "identify_challenge", "identify_response", "system", "private",
-    "name_taken", "name_held", "retry_later", "peer_list", "peer_joined", "peer_left", "full_user_list",
+    "name_taken", "name_held", "retry_later", "peer_list",
     "set_status", "online", "unreachable",
     // The relay's word to a socket that fell behind and skipped frames (BUG-466, relay.rs
     // `recv_skipping_lag`): transport, whatever the owner offers. One a client sends is ignored.
     "resync",
+    // Who is here (handlers/member_list.rs), asked for a part at a time: the list was sent whole at sign-in
+    // whatever the owner offers, and a page with none of the features still needs to know who somebody is.
+    "members_list", "members_page", "members_watch", "members", "members_named", "member_key",
     // The owner administering their own server.
     "backup_run", "backup_list", "backup_list_request",
     "server_settings_request", "server_settings_state", "server_settings_update",
@@ -923,7 +928,7 @@ mod tests {
     /// the socket says it comes from, in the X-Forwarded-For header nginx writes in
     /// front of a live relay (src/relay/mod.rs `ws_handler`). A test that signs up
     /// more than five NEW identities needs it: the relay lets one address sign up
-    /// five new accounts an hour (handlers/sign_ups.rs `NEW_ID_MAX_PER_IP`), and a
+    /// five new accounts an hour without a puzzle (handlers/sign_ups.rs), and a
     /// socket with no header shares the one "unknown" address with every other.
     /// Twelve households joining are twelve connections.
     async fn bind_socket_from(
@@ -1269,6 +1274,94 @@ mod tests {
         );
 
         leaver.close(None).await.ok();
+    }
+
+    /// THE LINE FOR THE SHARED WORLD, over the wire (2026-12-23, world_line.rs): with room for one, the second person
+    /// to ask is told their place and is not in the world, while their chat goes on; the first leaves, the ticket says
+    /// it is their turn, and the same `game_join` lets them in. Whoever is in the world joins again freely (a resync).
+    #[tokio::test]
+    async fn the_second_person_waits_until_the_first_leaves() {
+        let (state, port) = spawn_relay("world_line", Features::default()).await;
+        // Kept as Server Settings keeps it: the task reads the rules again every ten seconds.
+        let one = [("people".to_string(), serde_json::json!(1))].into_iter().collect();
+        state.line().rules = <crate::relay::world_line::Rules as crate::relay::owner_rules::OwnerRules>::change(&state.db, &one).unwrap();
+        let ticking = tokio::spawn(crate::relay::world_line::run(state.clone()));
+
+        let (mut first, first_key) = bind_socket(&state, port, [51u8; 32], Some("First"), 1).await;
+        let first_conn = only_conn(&state, &first_key).await;
+        join_game(&state, &mut first, &first_key, first_conn).await;
+        join_game(&state, &mut first, &first_key, first_conn).await;
+        let (mut second, second_key) = bind_socket(&state, port, [52u8; 32], Some("Second"), 1).await;
+        let join = serde_json::json!({ "type": "game_join", "player_name": "Second", "character_mode": "local" });
+        send_json(&mut second, join.clone()).await;
+        let told = next_game_of(&mut second, &["game_line", "game_welcome"]).await.expect("an answer to the join");
+        assert_eq!((told["type"].as_str(), told["place"].as_u64(), told["of"].as_u64()), (Some("game_line"), Some(1), Some(1)), "{told}");
+        assert!(state.game_world.read().await.find_player_entity(&second_key).is_none(), "in the world without a place in it");
+
+        let ticket = told["ticket"].as_str().unwrap().to_string();
+        let url = format!("http://127.0.0.1:{port}/api/world-line?ticket={ticket}");
+        let ask = || async { state.http_client.get(&url).send().await.unwrap().json::<Value>().await.unwrap() };
+        assert_eq!(ask().await["place"], 1);
+        send_json(&mut first, serde_json::json!({ "type": "game_leave" })).await;
+        assert!(wait_until(|| async { ask().await["turn"] == true }).await, "the place that came free is nobody's");
+        send_json(&mut second, join).await;
+        assert!(next_game_of(&mut second, &["game_welcome"]).await.is_some(), "it is their turn and they are not let in");
+        assert!(state.game_world.read().await.find_player_entity(&second_key).is_some());
+        ticking.abort();
+    }
+
+    /// A FRIEND IN THE WORLD BRINGS ONE AHEAD OF THE LINE, over the wire (2026-12-24, world_line.rs `bring`). With one
+    /// place in the world, taken, and two people waiting: the welcome says that friends may go ahead, the message moves the second
+    /// of the two to the front, and whoever asks is told the same for somebody who is not here at all.
+    #[tokio::test]
+    async fn a_friend_in_the_world_brings_one_ahead_of_the_line() {
+        let (state, port) = spawn_relay("friends_ahead", Features::default()).await;
+        let rules = [("people".to_string(), serde_json::json!(1)), ("friends_share_percent".to_string(), serde_json::json!(50))].into_iter().collect();
+        state.line().rules = <crate::relay::world_line::Rules as crate::relay::owner_rules::OwnerRules>::change(&state.db, &rules).unwrap();
+        let join = |name: &str| serde_json::json!({ "type": "game_join", "player_name": name, "character_mode": "local" });
+        let id = |key: &str| humanity_protocol::did::code_of(&humanity_protocol::did::fingerprint_of_text(key));
+
+        let (mut first, first_key) = bind_socket(&state, port, [61u8; 32], Some("First"), 1).await;
+        send_json(&mut first, join("First")).await;
+        let welcome = next_game_of(&mut first, &["game_welcome"]).await.expect("in the world");
+        assert_eq!(welcome["friends_ahead"], true);
+        let (mut waits, _) = bind_socket(&state, port, [62u8; 32], Some("Waits"), 1).await;
+        send_json(&mut waits, join("Waits")).await;
+        assert_eq!(next_game_of(&mut waits, &["game_line"]).await.unwrap()["place"], 1);
+        let (mut friend, friend_key) = bind_socket(&state, port, [63u8; 32], Some("Friend"), 1).await;
+        send_json(&mut friend, join("Friend")).await;
+        let told = next_game_of(&mut friend, &["game_line"]).await.unwrap();
+        assert_eq!((told["place"].as_u64(), told["friend"].as_bool()), (Some(2), Some(false)), "{told}");
+
+        // Whoever waits brings nobody; whoever is in the world does.
+        send_json(&mut waits, serde_json::json!({ "type": "game_bring", "id": id(&friend_key) })).await;
+        assert_eq!(next_game_of(&mut waits, &["game_brought"]).await.unwrap()["why_not"], "outside");
+        for who in [friend_key.as_str(), "somebody-who-is-not-here"] {
+            send_json(&mut first, serde_json::json!({ "type": "game_bring", "id": id(who) })).await;
+            let said = next_game_of(&mut first, &["game_brought"]).await.unwrap();
+            assert_eq!(said, serde_json::json!({ "type": "game_brought", "id": id(who), "why_not": null }), "the same for both");
+        }
+        send_json(&mut first, serde_json::json!({ "type": "game_bring", "id": id(&first_key) })).await;
+        send_json(&mut friend, join("Friend")).await;
+        let told = next_game_of(&mut friend, &["game_line"]).await.unwrap();
+        assert_eq!((told["place"].as_u64(), told["friend"].as_bool()), (Some(1), Some(true)), "{told}");
+    }
+
+    /// A SKIP IS MADE GOOD OVER A REAL SOCKET (2026-12-24, flood-defense.md section 20): the app is told that its connection
+    /// missed messages, names whom it draws, and is told to take away the one who is not there any more.
+    #[tokio::test]
+    async fn after_a_skip_whoever_is_gone_is_taken_away() {
+        let (state, port) = spawn_relay("skip_view", Features::default()).await;
+        let (mut ann, _) = bind_socket(&state, port, [64u8; 32], Some("SkipAnn"), 1).await;
+        welcome_after_join(&mut ann, "SkipAnn").await;
+        // (Nothing else runs between these sends, so her socket falls behind.)
+        (0..2_000).for_each(|n| drop(state.broadcast_tx.send(crate::relay::relay::RelayMessage::System { message: format!("line {n}") })));
+        next_frame_with(&mut ann, |v| (v["type"] == "resync").then(|| v.clone())).await.expect("Ann's app is told that it skipped");
+        assert!(wait_until(|| async { state.queue_watch.summary(0, std::time::Instant::now())["skips"] == 1 }).await, "and the owner sees that somebody did");
+        send_json(&mut ann, serde_json::json!({ "type": "game_view_again", "drawn": [424_242] })).await;
+        let gone = |v: &Value| v["message"].as_str().filter(|m| m.contains("game_out_of_view") && m.contains("424242")).map(Value::from);
+        assert!(next_frame_with(&mut ann, gone).await.is_some(), "whom she draws and who is not there");
+        ann.close(None).await.ok();
     }
 
     /// A GAME BAN TAKES THE PLAYER OUT OF THE WORLD AT ONCE (2026-10-03,
@@ -1666,15 +1759,13 @@ mod tests {
 
         // A socket that falls behind skips messages, a list among them perhaps, so it is sent its own
         // again right after it is told so. (Nothing else runs between these sends, so it falls behind.)
-        for n in 0..2_000 {
-            let _ = state.broadcast_tx.send(crate::relay::relay::RelayMessage::System { message: format!("line {n}") });
-        }
+        let fall_behind = || (0..2_000).for_each(|n| drop(state.broadcast_tx.send(crate::relay::relay::RelayMessage::System { message: format!("line {n}") })));
+        fall_behind();
         next_frame_with(&mut mel, |v| (v["type"] == "resync").then(|| v.clone())).await.expect("Mel's socket is told it skipped");
         let next = next_frame_with(&mut mel, |v| Some(v.clone())).await.expect("a frame after it");
         let again = rooms_in(&next).map(|r| serde_json::json!({ "rooms": r, "all": next.to_string() }));
         assert!(again.is_some(), "the list comes right after a skip: {next}");
         assert!(!names(&again.unwrap()), "Mel's own copy, without the crew's room");
-
         vic.close(None).await.ok();
         mel.close(None).await.ok();
     }
@@ -1917,6 +2008,7 @@ mod tests {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let port = listener.local_addr().unwrap().port();
         let _ = state.own_names.set(crate::relay::audience::OwnNames::loopback(listener.local_addr().unwrap())); // the names it answers to (audience.rs)
+        crate::relay::handlers::game_moves::start(state.clone());
         let server = tokio::spawn(async move {
             let _ = axum::serve(listener, app.into_make_service_with_connect_info::<std::net::SocketAddr>()).await;
         });
@@ -2820,13 +2912,7 @@ mod tests {
         use futures::StreamExt;
         tokio::time::timeout(std::time::Duration::from_secs(5), async {
             while let Some(Ok(msg)) = sock.next().await {
-                let Some(v) = msg.into_text().ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()) else { continue };
-                let game = v
-                    .get("message")
-                    .and_then(|m| m.as_str())
-                    .and_then(|m| m.strip_prefix("__game__:"))
-                    .and_then(|g| serde_json::from_str::<Value>(g).ok());
-                if let Some(g) = game.filter(|g| types.iter().any(|t| g["type"] == *t)) {
+                if let Some(g) = game_of(msg).filter(|g| types.iter().any(|t| g["type"] == *t)) {
                     return Some(g);
                 }
             }
@@ -2836,6 +2922,40 @@ mod tests {
         .ok()
         .flatten()
     }
+
+    /// The game message in a frame: the JSON after "__game__:", or for movement, which comes in bytes,
+    /// `{"type": "game_moves", "bytes": [...]}` ([`moves_in`] reads them).
+    fn game_of(msg: tokio_tungstenite::tungstenite::Message) -> Option<Value> {
+        if let tokio_tungstenite::tungstenite::Message::Binary(b) = &msg {
+            return (b.first() == Some(&humanity_core::move_row::KIND)).then(|| serde_json::json!({ "type": "game_moves", "bytes": b.to_vec() }));
+        }
+        let v: Value = serde_json::from_str(&msg.into_text().ok()?).ok()?;
+        serde_json::from_str(v.get("message")?.as_str()?.strip_prefix("__game__:")?).ok()
+    }
+
+    /// The rows of a `game_moves` (humanity_core::move_row) as somebody at `near` reads them, each as an object with
+    /// how they stand and what they use when it says something.
+    fn moves_in(g: &Value, near: [f32; 3]) -> Vec<Value> {
+        let bytes: Vec<u8> = g["bytes"].as_array().into_iter().flatten().map(|b| b.as_u64().unwrap() as u8).collect();
+        let read = humanity_core::move_row::Reader::default().read(&bytes, near);
+        let rows = read.into_iter().map(|(r, _)| {
+            let mut m = serde_json::json!({ "player_id": r.player_id, "position": r.position });
+            if let Some(stance) = r.stance.to_json() {
+                m["stance"] = stance;
+            }
+            r.doing.write_json(&mut m);
+            m
+        });
+        rows.collect()
+    }
+
+    /// The next move of another player this socket, somewhere near `near`, is sent.
+    async fn next_move(sock: &mut TestSocket, near: [f32; 3]) -> Option<Value> {
+        moves_in(&next_game_of(sock, &["game_moves"]).await?, near).into_iter().next()
+    }
+
+    /// How near to where it was a place in a row is, metres (a few millimetres).
+    const ROW_M: f32 = 0.005;
 
     // ── Increment 4: getting around at ship scale ─────────────────────────────
 
@@ -2866,8 +2986,8 @@ mod tests {
         let door = relay_position(&state, &a_key).await;
         let step = [door[0], door[1], door[2] + 0.5];
         step_applied(&mut a, step, 0).await;
-        let seen = next_game_of(&mut b, &["game_position_update"]).await.expect("the other player sees the step");
-        assert_eq!(seen["position"], serde_json::json!(step));
+        let seen = next_move(&mut b, step).await.expect("the other player sees the step");
+        assert!(dist_v(&seen["position"], step) < ROW_M, "{seen}");
 
         let far = [step[0], step[1], step[2] + 60.0];
         step_applied(&mut a, far, 0).await;
@@ -2877,15 +2997,15 @@ mod tests {
         assert_eq!(c["position"], serde_json::json!(step), "the correction names where the relay holds them: {c}");
         assert_eq!(c["seq"], 1);
         assert_eq!(c["reason"], "too_fast");
-        let leaked: Vec<Value> = game_messages_for(&mut b, 400).await.into_iter().filter(|g| g["type"] == "game_position_update" && dist_v(&g["position"], far) < 1.0).collect();
+        let leaked: Vec<Value> = game_messages_for(&mut b, 400).await.into_iter().flat_map(|g| moves_in(&g, far)).filter(|m| dist_v(&m["position"], far) < 1.0).collect();
         assert!(leaked.is_empty(), "the jump reached the other player: {leaked:?}");
         assert!(dist(relay_position(&state, &a_key).await, step) < 1e-3, "the relay holds the jumper where they stepped");
 
         // The game stood back at its step, and says so: its next move is passed on.
         let next = [step[0] + 0.5, step[1], step[2]];
         step_applied(&mut a, next, 1).await;
-        let seen = next_game_of(&mut b, &["game_position_update"]).await.expect("the move after the correction reaches the other player");
-        assert_eq!(seen["position"], serde_json::json!(next));
+        let seen = next_move(&mut b, next).await.expect("the move after the correction reaches the other player");
+        assert!(dist_v(&seen["position"], next) < ROW_M, "{seen}");
 
         a.close(None).await.ok();
         b.close(None).await.ok();
@@ -2916,11 +3036,8 @@ mod tests {
                 msg["stance"] = s.clone();
             }
             send_json(&mut a, msg).await;
-            let seen = next_game_of(&mut b, &["game_position_update"]).await.expect("the other player sees the step");
-            // To a millimetre: serde_json reads a number back from its text to within its last
-            // bit, and the door's z plus steps of 0.3 can land on one it reads a bit off (seen with the
-            // door at z 23.5 on 2026-12-18: 24.099998474121097 for 24.099998474121094).
-            assert!(dist_v(&seen["position"], at) < 1e-3, "the step as sent, {at:?}: {seen}");
+            let seen = next_move(&mut b, at).await.expect("the other player sees the step");
+            assert!(dist_v(&seen["position"], at) < ROW_M, "the step as sent, {at:?}: {seen}");
             match seen_as {
                 Some(n) => assert_eq!(seen["stance"], serde_json::json!(n), "the crouch reaches the other player (sent {sent:?})"),
                 None => assert!(seen.get("stance").is_none(), "standing, or a stance that is not one ({sent:?}), goes as no field: {seen}"),
@@ -2967,11 +3084,8 @@ mod tests {
                 msg["act"] = x.clone();
             }
             send_json(&mut a, msg).await;
-            let seen = next_game_of(&mut b, &["game_position_update"]).await.expect("the other player sees the step");
-            // To a millimetre: serde_json reads a number back from its text to within its last
-            // bit, and the door's z plus steps of 0.3 can land on one it reads a bit off (seen with the
-            // door at z 23.5 on 2026-12-18: 24.099998474121097 for 24.099998474121094).
-            assert!(dist_v(&seen["position"], at) < 1e-3, "the step as sent, {at:?}: {seen}");
+            let seen = next_move(&mut b, at).await.expect("the other player sees the step");
+            assert!(dist_v(&seen["position"], at) < ROW_M, "the step as sent, {at:?}: {seen}");
             match pitch_seen {
                 Some(n) => assert_eq!(seen["pitch"], serde_json::json!(n), "the pitch reaches the other player (sent {pitch:?})"),
                 None => assert!(seen.get("pitch").is_none(), "level, or a pitch that is not one ({pitch:?}), goes as no field: {seen}"),
@@ -3007,7 +3121,14 @@ mod tests {
     async fn game_moves_go_only_to_the_players_who_have_them_in_view() {
         let path = plots_db("in_view");
         let (state, port, server) = relay_on(&path).await;
-        state.game_world.write().await.rules.delivery = humanity_ship::moves::DeliveryRules { in_view_m: 10.0, out_of_view_m: 12.0 };
+        let view = |in_m: f32, out_m: f32| {
+            let state = state.clone();
+            async move {
+                let mut world = state.game_world.write().await;
+                (world.rules.delivery.in_view_m, world.rules.delivery.out_of_view_m) = (in_m, out_m);
+            }
+        };
+        view(10.0, 12.0).await;
         let (mut a, _) = bind_socket(&state, port, [103u8; 32], Some("ViewA"), 1).await;
         let (mut b, b_key) = bind_socket(&state, port, [104u8; 32], Some("ViewB"), 1).await;
         let (mut chat, _) = bind_socket(&state, port, [105u8; 32], Some("OnlyChat"), 1).await;
@@ -3015,23 +3136,22 @@ mod tests {
         welcome_after_join(&mut b, "ViewB").await;
         let door_b = relay_position(&state, &b_key).await;
         step_applied(&mut b, [door_b[0], door_b[1], door_b[2] + 0.5], 0).await;
-        let to_a: Vec<Value> = game_messages_for(&mut a, 600).await.into_iter().filter(|g| g["type"] == "game_position_update").collect();
+        let to_a: Vec<Value> = game_messages_for(&mut a, 600).await.into_iter().filter(|g| g["type"] == "game_moves").collect();
         assert!(to_a.is_empty(), "a player 16 m away, out of view, was sent the step: {to_a:?}");
-        let to_chat: Vec<Value> = game_messages_for(&mut chat, 300).await.into_iter().filter(|g| g["type"] == "game_position_update" || g["type"] == "game_npc_update").collect();
+        let to_chat: Vec<Value> = game_messages_for(&mut chat, 300).await.into_iter().filter(|g| g["type"] == "game_moves" || g["type"] == "game_npc_update").collect();
         assert!(to_chat.is_empty(), "a socket that is only chatting was sent game moves: {to_chat:?}");
 
-        state.game_world.write().await.rules.delivery = humanity_ship::moves::DeliveryRules { in_view_m: 250.0, out_of_view_m: 300.0 };
+        view(250.0, 300.0).await;
         let next = [door_b[0], door_b[1], door_b[2] + 1.0];
         step_applied(&mut b, next, 0).await;
         let came = next_game_of(&mut a, &["game_in_view"]).await.expect("the mover came into view");
         assert_eq!(came["entity"]["components"]["name"], "ViewB", "sent whole, with its name: {came}");
         // And its identity key (2026-10-10), so a player who blocked them can leave them undrawn.
         assert_eq!(came["entity"]["components"]["key"], serde_json::json!(b_key), "and with its key: {came}");
-        let moved = next_game_of(&mut a, &["game_position_update"]).await.expect("and its move followed");
-        // Within 0.1 mm, not equal: the position comes back through JSON, and an f32 such as the
-        // spawn's 97.3 does not print back to the same f64 (2026-12-18, when the spawn moved off 98.0).
-        assert!(dist_v(&moved["position"], next) < 1e-4, "its move followed to {}, not {next:?}", moved["position"]);
-        let to_chat: Vec<Value> = game_messages_for(&mut chat, 300).await.into_iter().filter(|g| g["type"] == "game_position_update").collect();
+        let moved = next_move(&mut a, next).await.expect("and its move followed");
+        // To within what a row keeps (humanity_core::move_row).
+        assert!(dist_v(&moved["position"], next) < ROW_M, "its move followed to {}, not {next:?}", moved["position"]);
+        let to_chat: Vec<Value> = game_messages_for(&mut chat, 300).await.into_iter().filter(|g| g["type"] == "game_moves").collect();
         assert!(to_chat.is_empty(), "the chatting socket still gets no moves: {to_chat:?}");
 
         for mut s in [a, b, chat] {
@@ -3147,15 +3267,7 @@ mod tests {
         let mut out = Vec::new();
         let _ = tokio::time::timeout(std::time::Duration::from_millis(ms), async {
             while let Some(Ok(msg)) = sock.next().await {
-                let Some(v) = msg.into_text().ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()) else { continue };
-                if let Some(g) = v
-                    .get("message")
-                    .and_then(|m| m.as_str())
-                    .and_then(|m| m.strip_prefix("__game__:"))
-                    .and_then(|g| serde_json::from_str::<Value>(g).ok())
-                {
-                    out.push(g);
-                }
+                out.extend(game_of(msg));
             }
         })
         .await;
@@ -3541,7 +3653,7 @@ mod tests {
         let erased = erased.unwrap_or_else(|| panic!("the erasing client was never told to disconnect: {heard:?}"));
         assert!(erased > receipt, "the signal came before the receipt the person reads");
         assert!(
-            heard[erased..].iter().all(|f| f["type"] != "full_user_list"),
+            heard[erased..].iter().all(|f| f["type"] != "members"),
             "a user list arrived after the signal and refills the roster the client cleared"
         );
         assert_eq!(heard[erased]["to"], holder_key);
@@ -3754,7 +3866,7 @@ mod tests {
             assert_eq!(heard[at]["by_admin"], true, "the erased person was not told an admin did it");
             assert_eq!(heard[at]["partial"], false);
             assert_eq!(heard[at]["earlier"], false);
-            assert!(heard[at..].iter().all(|f| f["type"] != "full_user_list"), "a user list came after the signal: {heard:?}");
+            assert!(heard[at..].iter().all(|f| f["type"] != "members"), "a user list came after the signal: {heard:?}");
             assert!(
                 heard.iter().all(|f| !f["message"].as_str().is_some_and(|m| m.starts_with("Your account and its data were erased"))),
                 "{which} socket was sent the words for the person's own erase: {heard:?}"
@@ -4045,10 +4157,15 @@ mod tests {
         welcome_after_join(&mut holder, "PlotErasedCrash").await;
         // The periodic world save ran while they stood in the world.
         state.game_world.read().await.save_to_db(&state.db).expect("the world saves");
+        // And a start kept a world it could not read all of (stored_world.rs), with them in it.
+        let kept = crate::relay::handlers::stored_world::unread_key();
+        state.db.copy_game_world(crate::relay::handlers::game_state::GameWorld::PERSIST_KEY, &kept).unwrap();
+        assert!(state.db.load_game_world(&kept).unwrap().unwrap().snapshot_json.contains(&holder_key));
         send_json(&mut holder, serde_json::json!({ "type": "account_delete", "confirm_name": "PlotErasedCrash" })).await;
         let erased = wait_until(|| async { state.db.current_name_for_key(&holder_key).ok().flatten().is_none() }).await;
         assert!(erased, "the erase ran");
         assert!(state.db.load_player_progress(&holder_key).unwrap().is_none(), "the erase deleted their progress");
+        assert!(!state.db.load_game_world(&kept).unwrap().unwrap().snapshot_json.contains(&holder_key), "the world that was kept to be looked at still holds them");
         // The relay crashes here, before its next world save; the next start restores the world.
         let mut restored = crate::relay::handlers::game_state::GameWorld::new();
         assert!(restored.restore_from_db(&state.db), "a stored world to restore");
@@ -5628,6 +5745,57 @@ mod tests {
         for mut s in [ann, bo] {
             s.close(None).await.ok();
         }
+        server.abort();
+    }
+
+    /// THE HOME OF SOMEBODY AWAY GOES TO WHOEVER ASKS ON A FULL SHIP, AND THEIR THINGS COME BACK (2026-12-24, question
+    /// 19 of ship-homes-and-logistics.md), over real connections: Ann builds a foundation and is away for forty days;
+    /// the ship fills up; Bo joins and is given her plot, with nothing on it; Ann signs in, joins, and her welcome says
+    /// that her home went and that one piece is kept; a home comes free, and her next welcome gives it to her, with
+    /// her foundation on it and nothing left packed. Bo's welcome says nothing of any of it.
+    #[tokio::test]
+    async fn a_home_of_somebody_away_goes_and_their_things_come_back() {
+        let path = plots_db("sb_away");
+        let (state, port, server) = relay_on(&path).await;
+        let (mut ann, ann_key, ann_plot) = joiner(&state, port, 80, "AwayAnn").await;
+        let ann_plot = ann_plot.expect("Ann has a home");
+        send_json(&mut ann, build_msg(1, &format!("plot:{ann_plot}"), "wood_foundation", [6.0, 0.0, 20.0], 0)).await;
+        assert_eq!(answer(&mut ann, 1).await["type"], "game_built");
+        send_json(&mut ann, serde_json::json!({ "type": "game_leave" })).await;
+        assert!(wait_until(|| async { state.game_world.read().await.find_player_entity(&ann_key).is_none() }).await, "Ann stepped out");
+        ann.close(None).await.ok();
+        assert!(wait_until(|| async { !state.live_conns.read().await.sockets.contains_key(&ann_key) }).await, "Ann signed out");
+
+        let (ship, plots) = {
+            let w = state.game_world.read().await;
+            // (The ship's parks are plots too, and nobody's home.)
+            (w.ship_plots.ship_id.clone(), w.plot_ids_of_kind("homestead").iter().map(|id| id.to_string()).collect::<Vec<_>>())
+        };
+        let ann_did = crate::relay::storage::plot_owner_id(&ann_key);
+        state.db.home_holder_here(&ann_did, crate::relay::storage::homes_away::today() - 40).unwrap();
+        for plot in plots.iter().filter(|p| **p != ann_plot) {
+            state.db.claim_plot(&ship, &format!("did:hum:neighbour-{plot}"), &[plot], &[plot]).unwrap();
+        }
+
+        let (mut bo, _) = bind_socket_from(&state, port, [81u8; 32], Some("AwayBo"), 1, Some("10.55.0.81")).await;
+        let w = welcome_after_join(&mut bo, "AwayBo").await;
+        assert_eq!((welcome_plot(&w), w.get("home_went")), (Some(ann_plot.clone()), None), "Bo is given the home of somebody away: {w}");
+        assert!(rows_in(&state, &format!("plot:{ann_plot}")).is_empty(), "with nothing on it");
+
+        let (mut ann, _) = bind_socket_from(&state, port, [80u8; 32], Some("AwayAnn"), 1, Some("10.55.0.80")).await;
+        let w = welcome_after_join(&mut ann, "AwayAnn").await;
+        assert_eq!((welcome_plot(&w), &w["home_went"]), (None, &serde_json::json!({ "days": 30, "kept": 1 })), "no home is free, and Ann is told what happened: {w}");
+        send_json(&mut ann, serde_json::json!({ "type": "game_leave" })).await;
+        assert!(wait_until(|| async { state.game_world.read().await.find_player_entity(&ann_key).is_none() }).await);
+        let freed = plots.iter().rev().find(|p| **p != ann_plot).unwrap();
+        assert!(state.db.release_plot_by_id(&ship, freed).unwrap());
+        let w = welcome_after_join(&mut ann, "AwayAnn").await;
+        assert_eq!(welcome_plot(&w).as_ref(), Some(freed), "the next free home is hers: {w}");
+        assert_eq!(w["home_went"], serde_json::json!({ "days": 30, "kept": 0 }), "{w}");
+        assert_eq!(rows_in(&state, &format!("plot:{freed}")).len(), 1, "her foundation stands on it");
+
+        ann.close(None).await.ok();
+        bo.close(None).await.ok();
         server.abort();
     }
 

@@ -1349,7 +1349,7 @@ fn draw_light_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         // `ty`, not `t`: `t` is the words-by-key function this panel calls.
         let ty = crate::renderer::light::light_type(&hs.lights[li].type_id);
         let name = ty.map(|ty| ty.name.clone()).unwrap_or_else(|| hs.lights[li].type_id.clone());
-        let (def_i, def_r) = ty.map(|ty| (ty.intensity, ty.range)).unwrap_or((4.0, 4.0));
+        let (def_i, def_r) = ty.map(|ty| (ty.lumens, ty.range)).unwrap_or((900.0, 4.0));
         ui.label(RichText::new(tf("construction.page.light_detail_title", &[("name", &name)])).strong().size(theme.font_size_body).color(theme.text_primary()));
         ui.add_space(theme.spacing_xs);
         ui.label(RichText::new(tf("construction.page.type_line", &[("id", &hs.lights[li].type_id)])).size(theme.font_size_small).color(theme.text_muted()));
@@ -1365,15 +1365,15 @@ fn draw_light_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             changed |= ui.add(egui::DragValue::new(&mut light.pos.2).speed(0.2).prefix("z ").suffix(" m")).hint("construction.page.light_detail_z_hint").changed();
         });
         // NO upper caps (v0.782, operator: "we don't want to introduce
-        // arbitrary limits"). Only physical floors remain (intensity >= 0,
-        // range > 0); the shader has no clamp either -- the ACES tonemap
+        // arbitrary limits"). Only physical floors remain (lumens >= 0,
+        // range > 0); the shader has no clamp either -- the tone curve's
         // shoulder and GPU fill cost are the real, physical ceilings. The
-        // falloff is intensity/(1+d^2) * (1 - d/range).
+        // falloff is light::falloff.
         ui.horizontal(|ui| {
-            ui.label(RichText::new(t("construction.page.light_detail_intensity")).size(theme.font_size_small).color(theme.text_muted()));
-            let mut v = light.intensity.unwrap_or(def_i);
-            if ui.add(egui::DragValue::new(&mut v).speed(0.5).range(0.0..=f32::INFINITY)).hint("construction.page.light_detail_intensity_hint").changed() {
-                light.intensity = Some(v);
+            ui.label(RichText::new(t("construction.page.light_detail_lumens")).size(theme.font_size_small).color(theme.text_muted()));
+            let mut v = light.lumens.unwrap_or(def_i);
+            if ui.add(egui::DragValue::new(&mut v).speed(10.0).range(0.0..=f32::INFINITY).suffix(" lm")).hint("construction.page.light_detail_lumens_hint").changed() { // i18n-exempt: the SI symbol for lumens, the same in every language
+                light.lumens = Some(v);
                 changed = true;
             }
         });
@@ -1957,7 +1957,7 @@ pub fn exec_construction_command(state: &mut GuiState, line: &str) -> String {
             }
             let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) else { return "No home loaded.".into(); };
             h.lights.push(humanity_ship::home_structure::PlacedLight {
-                type_id: tid.to_string(), pos: (x, y, z), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: Vec::new(), subdivision: humanity_ship::home_structure::default_strip_subdivision(),
+                type_id: tid.to_string(), pos: (x, y, z), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: Vec::new(), subdivision: humanity_ship::home_structure::default_strip_subdivision(),
             });
             state.build.construction_structure_dirty = true;
             format!("added light #{} ({tid}) at ({x},{y},{z})", h.lights.len())

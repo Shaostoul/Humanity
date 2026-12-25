@@ -63,6 +63,7 @@ pub const PBR_PARTS: &[(&str, &str)] = &[
     // The one tone curve, its inverse and `light_out` (2026-12-22). SHARED TEXT: every other module
     // that touches the scene target is built from this same file (renderer::tone_curve).
     ("07-tone-curve.wgsl", super::tone_curve::WGSL),
+    ("08-sky-light.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/08-sky-light.wgsl"))),
     ("10-lighting-patterns.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/10-lighting-patterns.wgsl"))),
     ("20-surface-detail.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/20-surface-detail.wgsl"))),
     ("30-atmosphere.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/30-atmosphere.wgsl"))),
@@ -74,6 +75,11 @@ pub const PBR_PARTS: &[(&str, &str)] = &[
     ("45-cloud-temporal.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/45-cloud-temporal.wgsl"))),
     ("50-brdf.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/50-brdf.wgsl"))),
     ("80-fragment-shared.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/80-fragment-shared.wgsl"))),
+    // How much of the sky a place on a planet sees (2026-12-22, renderer::open_sky).
+    ("82-from-above.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/82-from-above.wgsl"))),
+    ("83-open-sky.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/83-open-sky.wgsl"))),
+    // Wet ground, puddles and lying snow (2026-12-22, humanity_systems::ground_cover).
+    ("84-ground-cover.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/84-ground-cover.wgsl"))),
     // Room GI rung 1 (2026-09-27): the per-room probe sample frag_tail reads
     // behind HAS_ROOM_GI. SHARED TEXT: the probe update compute shader
     // compiles this same file (renderer::room_probes_gpu::UPDATE_SHADER).
@@ -82,7 +88,17 @@ pub const PBR_PARTS: &[(&str, &str)] = &[
     ("86-shiny.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/86-shiny.wgsl"))),
     // The streets' lamps on a ring of the world ship (2026-12-23): which stand near a spot, and their light.
     ("87-street-lamps.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-street-lamps.wgsl"))),
+    // Stains, scorches and prints on whatever lies under them (2026-12-23, renderer/surface_marks.rs).
+    ("87-marks.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-marks.wgsl"))),
+    // Skin, cloth, clear coats and eyes (2026-12-23, renderer/surface_finishes.rs).
+    ("88-surface-finishes.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/88-surface-finishes.wgsl"))),
+    // Stones, bark, bricks and boards that stand out of their surface (2026-12-23, renderer/surface_relief.rs).
+    ("89-surface-relief.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/89-surface-relief.wgsl"))),
     ("90-fragment-main.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/90-fragment-main.wgsl"))),
+    ("92-clear-water.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/92-clear-water.wgsl"))),
+    // Lakes, ponds and rivers (2026-12-23, engine/map_lakes.rs).
+    ("93-lakes.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/93-lakes.wgsl"))),
+    ("94-sea-waves.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/94-sea-waves.wgsl"))),
     // The fullscreen ADDITIVE emission pass (aurora, 2026-09-27): light that
     // lives above the cloud deck, drawn after the composite. A pass entry
     // (`fs_emission_pass`), not a material class; see renderer::emission_pass.
@@ -148,6 +164,7 @@ fn obj_normal_matrix() -> mat4x4<f32> {
     return batch.rot;
 }
 fn obj_lod_fade() -> f32 { return g_inst_data.w; }
+fn obj_told() -> f32 { return 0.0; }
 // Terrain patches never move on their own: last frame's model is this frame's (the camera's
 // and the floating origin's motion ride the previous view-projection, renderer/taa.rs).
 fn obj_prev_model() -> mat4x4<f32> { return obj_model(); }
@@ -686,7 +703,7 @@ mod tests {
     #[test]
     fn validate_wgsl_refuses_a_megashader_missing_a_permutation_switch() {
         use super::super::pipeline::{
-            ALL_SWITCHES, BRANCH_CLOUD, FEATURE_ROOM_AMBIENT, FEATURE_ROOM_GI, FEATURE_ROOM_SPECULAR, FEATURE_SHADOW_ATLAS, FEATURE_SLAB_OCCLUSION,
+            ALL_SWITCHES, BRANCH_CLOUD, FEATURE_FINISHES, FEATURE_ROOM_AMBIENT, FEATURE_ROOM_GI, FEATURE_ROOM_SPECULAR, FEATURE_SHADOW_ATLAS, FEATURE_SLAB_OCCLUSION,
         };
         let intact = super::assembled_pbr_source();
         super::validate_wgsl(intact).expect("the embedded megashader passes the gate");
@@ -731,6 +748,11 @@ mod tests {
         assert!(naga_alone_accepts(&shiny_gone), "a megashader without HAS_ROOM_SPECULAR is valid WGSL");
         let err = super::validate_wgsl(&shiny_gone).expect_err("a megashader without HAS_ROOM_SPECULAR must be refused");
         assert!(err.contains(FEATURE_ROOM_SPECULAR), "the refusal must name HAS_ROOM_SPECULAR: {err}");
+        // And the finishes' (2026-12-23).
+        let finishes_gone = without_switch(intact, FEATURE_FINISHES);
+        assert!(naga_alone_accepts(&finishes_gone), "a megashader without HAS_FINISHES is valid WGSL");
+        let err = super::validate_wgsl(&finishes_gone).expect_err("a megashader without HAS_FINISHES must be refused");
+        assert!(err.contains(FEATURE_FINISHES), "the refusal must name HAS_FINISHES: {err}");
 
         // One switch gone: naga alone accepts it; the gate refuses it and
         // names the switch.

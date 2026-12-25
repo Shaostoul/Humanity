@@ -275,7 +275,7 @@ Blueprint gains `#[serde(default)] shared: bool` (construction/mod.rs:24-79). `B
 **Network:**
 - A build or take-down event is about 230 B inbound and about 400 B per receiving socket outbound (the JSON escaped inside the System envelope).
 - The rate cap is 5 per second per player. Realistic building is at most 0.5 per second.
-- 12 players building: about 2.4 KB/s per socket realistically, 24 KB/s at the cap. With no building, 0. For comparison, position updates are about 45 KB/s (12 players × 15 Hz × about 250 B).
+- 12 players building: about 2.4 KB/s per socket realistically, 24 KB/s at the cap. With no building, 0. For comparison, position updates were estimated at about 45 KB/s here (12 players × 15 Hz × about 250 B). Measured 2026-12-23: an update was 311 B, 4.7 KB/s for each other player in view, so 51 KB/s at 12 players; and since that day they go as short rows in one message a beat ([flood-defense.md](flood-defense.md) section 14).
 - Join or resync: at most 2048 pieces × about 300 B, about 600 KB once, in parts of 128 (about 38 KB each). Resync requests are limited to one per second.
 - Nothing cosmetic is networked: scaffold growth, the tint and the sound are all local.
 

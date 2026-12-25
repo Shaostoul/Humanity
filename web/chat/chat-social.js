@@ -1,7 +1,7 @@
 // ── chat-social.js ────────────────────────────────────────────────────────
 // Follow/friend system, groups, friend indicators on peer list.
 // Depends on: app.js globals (ws, myKey, myName, peerData, esc,
-//   updateUserList, switchChannel, openDmConversation)
+//   switchChannel, openDmConversation)
 // ─────────────────────────────────────────────────────────────────────────
 
 // ── Follow/Friend System (Client State) ──
@@ -76,17 +76,6 @@ window.redeemFriendCode = redeemFriendCode;
 
 function isFollowing(key) {
   return myFollowing.has(key);
-}
-
-function resolveNameToKey(name) {
-  // Search through the known user list for a matching name
-  const peerList = document.getElementById('peer-list');
-  if (!peerList) return null;
-  const peers = peerList.querySelectorAll('.peer[data-pubkey]');
-  for (const el of peers) {
-    if (HosNames.same(el.dataset.username || '', name)) return el.dataset.pubkey;
-  }
-  return null;
 }
 
 // Handle follow/friend/group messages from server
@@ -177,50 +166,6 @@ function updateFriendIndicators() {
       badge.title = i18n.t('chat.people.follows_you');
       el.querySelector('.peer-name')?.appendChild(badge) || el.appendChild(badge);
     }
-  });
-}
-
-// Patch updateUserList to add friend indicators after render
-const _origUpdateUserListFollow = updateUserList;
-updateUserList = function(users) {
-  _origUpdateUserListFollow(users);
-  updateFriendIndicators();
-  addFollowContextMenu();
-};
-
-function addFollowContextMenu() {
-  document.querySelectorAll('.peer[data-pubkey]').forEach(el => {
-    const key = el.dataset.pubkey;
-    if (!key || key === myKey) return;
-    el.removeEventListener('contextmenu', el._followCtx);
-    el._followCtx = function(e) {
-      e.preventDefault();
-      // Remove any existing context menu
-      document.querySelectorAll('.follow-ctx-menu').forEach(m => m.remove());
-      const menu = document.createElement('div');
-      menu.className = 'follow-ctx-menu';
-      menu.style.cssText = 'position:fixed;z-index:var(--z-page-float);background:var(--bg-secondary);border:var(--line);border-radius:var(--radius);padding:4px 0;min-width:140px;box-shadow:0 4px 12px rgba(0,0,0,0.3);';
-      menu.style.left = e.clientX + 'px';
-      menu.style.top = e.clientY + 'px';
-
-      const following = myFollowing.has(key);
-      const item = document.createElement('div');
-      item.style.cssText = 'padding:6px 12px;cursor:pointer;font-size:0.82rem;color:var(--text);';
-      item.innerHTML = following ? hosIcon('close', 14) + ' ' + esc(i18n.t('chat.card.unfollow')) : hosIcon('eye', 14) + ' ' + esc(i18n.t('chat.follow_web.follow'));
-      item.onmouseenter = () => { item.style.background = 'var(--bg-hover)'; };
-      item.onmouseleave = () => { item.style.background = ''; };
-      item.onclick = () => {
-        // Follows removal (2026-08-24): sealed control message, no server edge.
-        setFollowLocal(key, !following);
-        menu.remove();
-      };
-      menu.appendChild(item);
-
-      document.body.appendChild(menu);
-      const closeMenu = (ev) => { if (!menu.contains(ev.target)) { menu.remove(); document.removeEventListener('click', closeMenu); } };
-      setTimeout(() => document.addEventListener('click', closeMenu), 0);
-    };
-    el.addEventListener('contextmenu', el._followCtx);
   });
 }
 

@@ -88,9 +88,10 @@ fn wait_for_send(rx: &mpsc::Receiver<String>, idle: Duration) -> Waited {
 /// wakes the program ([`wake`]).
 struct ToApp(mpsc::Sender<String>, mpsc::SyncSender<Vec<u8>>);
 
-/// How many messages in bytes wait to be taken (`take_bytes`), and how long one may be. They are pictures of a moment
-/// (humanity_systems::attack_seen): one that nobody takes, or that is too long to be one, is of no use.
-const BYTES_WAITING: usize = 32;
+/// How many messages in bytes wait to be taken (`take_bytes`), and how long one may be. They are the movement of the
+/// people around, about 30 a second (humanity_core::move_row), and pictures of an attack (humanity_systems::attack_seen):
+/// enough for a loading screen of some 15 seconds. One that nobody takes, or that is too long to be one, is of no use.
+const BYTES_WAITING: usize = 512;
 const BYTES_MOST: usize = 64 * 1024;
 
 impl ToApp {

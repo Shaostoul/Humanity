@@ -9,7 +9,7 @@ body {
 /* ── Header ── */
 header {
   background: var(--bg-secondary);
-  border-bottom: 1px solid var(--border);
+  border-bottom: var(--line);
   padding: var(--space-lg) var(--space-xl);
   display: flex;
   align-items: center;
@@ -127,7 +127,7 @@ header h1 {
 
 #login-screen input {
   background: var(--bg-input);
-  border: 1px solid var(--border);
+  border: var(--line);
   color: var(--text);
   padding: var(--space-lg) var(--space-lg);
   border-radius: var(--radius);
@@ -285,7 +285,7 @@ body.notices-open .unified-scratch-row.active { background: none; color: var(--t
 .notice-clear {
   min-height: 32px;
   background: none;
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: var(--radius-sm);
   color: var(--text);
   padding: 2px var(--space-md);
@@ -324,7 +324,7 @@ body.notices-open .unified-scratch-row.active { background: none; color: var(--t
   margin: var(--space-sm);
   padding: var(--space-sm) var(--space-md);
   background: var(--bg-card);
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: var(--radius);
   font-size: var(--text-sm);
   color: var(--text);

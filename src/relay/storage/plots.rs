@@ -7,7 +7,7 @@
 //! from here. This table holds ownership only:
 //!
 //! ```text
-//! game_plots (world_id, plot_id, owner_did, assigned_at)
+//! game_plots (world_id, plot_id, owner_did, assigned_at, last_here_day)
 //!   PRIMARY KEY (world_id, plot_id)   one holder per plot
 //!   UNIQUE      (world_id, owner_did) one plot per player
 //! ```
@@ -25,7 +25,7 @@
 //! Privacy (design section 5.10): the owner is used for the claim only. No
 //! endpoint lists who lives where.
 
-use super::{now_millis, Storage};
+use super::{homes_away::today, now_millis, Storage};
 use rusqlite::{params, Connection, OptionalExtension};
 use std::collections::HashSet;
 
@@ -88,8 +88,8 @@ impl Storage {
             let claimed = free_order.iter().find(|id| !taken.contains(**id)).map(|id| id.to_string());
             if let Some(id) = &claimed {
                 tx.execute(
-                    "INSERT INTO game_plots (world_id, plot_id, owner_did, assigned_at) VALUES (?1, ?2, ?3, ?4)",
-                    params![world, id, owner, now_millis() as i64],
+                    "INSERT INTO game_plots (world_id, plot_id, owner_did, assigned_at, last_here_day) VALUES (?1, ?2, ?3, ?4, ?5)",
+                    params![world, id, owner, now_millis() as i64, today()],
                 )?;
             }
             tx.commit()?;
@@ -123,9 +123,8 @@ impl Storage {
     /// held one, None when they held none. The next player without a plot
     /// claims it. Called when an admin releases a plot (Server Settings,
     /// `game_release_plot`) and when a game gives up a plot its home cannot
-    /// stand on (`game_leave` with `give_up_plot`). Nothing releases a plot
-    /// on its own: when an idle plot should go back is an open question for
-    /// the operator (docs/design/ship-homes-and-logistics.md section 9).
+    /// stand on (`game_leave` with `give_up_plot`). A plot whose holder stays
+    /// away goes another way (homes_away.rs), and only when the ship is full.
     pub fn release_plot(&self, world: &str, owner: &str) -> Result<Option<String>, rusqlite::Error> {
         self.with_conn_mut(|conn| {
             let tx = conn.transaction()?;
