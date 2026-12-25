@@ -11852,7 +11852,22 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   `engine::reach::tests::following_each_other_makes_friends_whichever_came_first`, and one request each way between the two apps,
   sealed and signed by each, in `contact-request-pair-v1.json`.
 
-## BUG-749: walls packed for somebody whose home had gone faced the other way after the server started again (FIXED 2026-12-24, found 2026-12-24)
+## BUG-749: on the website a message could go to somebody else, or into a public room, if another conversation was opened just after Send (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by reading, while looking for why a message was drawn twice.
+- **What a person met**: nothing told them. They wrote to one person, pressed Send and opened another conversation while the page was
+  still waiting for the first person's key, which can take 8 seconds the first time: the message was sealed to the second person and sent
+  to them. In the shorter wait before it, while the text is checked for the recovery phrase, opening a room posted it there for everybody.
+- **Cause**: `sendComposedContent` (web/chat/chat-ui.js) asked which conversation was on screen again after each wait. So did a group's,
+  an organisation's, a room's and a thread's own send, and a picture uploaded for a room.
+- **Fix**: where it goes is settled as Send is pressed and handed on through every wait. It is drawn only if that conversation is still
+  open, and the box is emptied only of what was sent. A picture for a room is not sent if the room was left, and says so, as a private
+  file already did.
+- **The desktop app** reads the conversation once, as Send is pressed, and never had this.
+- **Held by**: `scripts/tests/send-target-web.test.js`, which holds each wait open while another conversation is opened; each test seen
+  red on the website as it was.
+
+## BUG-750: walls packed for somebody whose home had gone faced the other way after the server started again (FIXED 2026-12-24, found 2026-12-24)
 
 - **What a person would have met**: their home went to somebody else while they were away, and they got one on the other side of its
   street, where homes stand turned half round. What they had built stood right, until the server was next started: then every piece
