@@ -24,6 +24,7 @@ const shots = {
   'ours-18-disc-leaves': { ship: 'ours', draw: 'leaving', like: 'leaving', what: 'the stronger disc leaves the rings (an idea)' },
   'ours-19-stronger-disc': { ship: 'ours', draw: 'disc', like: 'disc', what: 'the stronger disc (an idea)', cam: whole([7.2, 3.2, -6]) },
   'ours-20-sail': { ship: 'ours', draw: 'sail', like: 'sail', t: 1.4, what: 'the solar sail, open, from ahead (an idea)' },
+  'ours-22-sail-backlit': { ship: 'ours', draw: 'sail', like: 'sail', t: 1, back: 1, cam: { p: [-23500, 1380, 1960], to: [-1500, 330, 420], fov: 52 }, what: 'the solar sail with the star behind it (an idea)' },
   'ours-21-sail-opens': { ship: 'ours', draw: 'sail', like: 'sail', t: 0.6, what: 'the solar sail, opening (an idea)' },
   'growing-1-bow': { ship: 'growing', draw: 'growing', what: 'the growing ship, from ahead', cam: whole([-8.2, 3.1, -7.2]) },
   'growing-2-stern': { ship: 'growing', draw: 'growing', what: 'the growing ship, from behind, with its docks', cam: whole([7.0, 3.3, -7.2]), sun: [0.45, 0.8, -0.65] },

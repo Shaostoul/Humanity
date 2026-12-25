@@ -1479,6 +1479,24 @@ our spine stays thin;** the rest is a proposal ([the drawings, sums and sources]
 - **Not proved,** and said so in the study: superconducting bearings near this size, 100,000 volts on a film in space, and joints that pass such power or heat while they turn.
 - **As data, when any of it is built:** a ship is a list of ring pairs (blocks round, rows, gap in front) and one joint record for all of them.
 
+### 1.30 Approved 2026-12-24: a stream round each ring, aquariums, and a loop of sea later
+
+The operator, shown six ideas for a more stunning ship: "Let's do it. The better it looks the more chance people support it", and for aquariums: "What's the largest fish/mammals we could do?" The sums, sources
+and pictures are in [the study](../reference/research/2026-12-24-ring-water/README.md). Nothing of it is in the generator or the game yet.
+
+- **The stream** takes the row of plots on the fore side of the middle street, the row where every town's square stands, and makes it one park right round the ring. 6 m wide, 0.45 m deep on average, a bend for
+  every plot's length, 16.2 km long, 0.28 m a second: two hours from town to town.
+- **It falls 0.9 m between towns, and each town lifts it again** with 20 kW and lets it drop 1 m in its square, a waterfall people walk past. A ring's floor is level all the way round, so without this it would stand still.
+- **What it costs:** 43,707 t of water a ring, one part in 10,182, lighter than the soil it replaces; 306 t a day for the dryers; about 231 homes of 16,749 (1.4%). It gives 49.6 ha of park, 7.9 m2 a person.
+- **Crossings:** a bridge at each of the 64 cross paths, two footbridges in a square, stepping stones between. In a square it keeps to the edge along the street, so the planned town hall stands 8 m less deep.
+- **Aquariums, in this order:** a tank with tilapia at home; a glass wall 10 m long in a town's square with a reef and a tunnel; and in one or two warm towns a pool for manatees, the largest mammal we could keep well (about 500 kg, fresh water, 150 m2
+  and 270 m3 for two). Whales and dolphins do badly in tanks: the gene vault for them, and lights over the towns at night.
+- **The loop of sea is a later step:** 40 m wide, 10 m deep, for whale sharks, the largest fish. 6.0 million t of water and 6.2 million t of steel, 2.8% of a ring, and both rings need one. Waves, spray and food do not stop it. **Balance could:** an eighth of it lost
+  would move the ring's middle 3.9 m where its magnets have 0.30. So it stands over a watertight cellar 6 m high, in eight parts with gates; then a hole moves the middle 8 mm. It also wants dryers of its own (1,838 t a day) and 209,846 t of salt.
+- **As data, when it is built:** `data/ship/stream.ron` (planned; which row, width, depth, bend, swing, how far it falls and where it is lifted, the crossings, what grows on its banks), a kind of row in the generator that holds it, and one shared
+  height for the bed that the picture, the footing and the water all read. Water is drawn, never simulated: nothing about it goes over the network.
+- **Checks when it is built:** the bed stays inside the 1.2 m of soil; nobody's front door loses its street; a person can step out of it anywhere; the bridges take a cab.
+
 ## 2. Where the pieces disagree, and how this plan settles them
 
 | Conflict | The sources | This plan (Proposal unless quoted above) |

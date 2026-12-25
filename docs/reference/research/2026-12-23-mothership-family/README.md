@@ -269,6 +269,8 @@ use the sails for anything we should." `node sail.js` sizes it.
   disc's rim. Turning throws it outward and its own two ends hold it, like a skipping rope. It needs no cables.
 - **What it is for: power.** The broad parts are solar cells, not much thicker than the film. Near a star like ours they give 20.6 GW day and night, as much as all 68 reactors. An ordinary day by lamps in both
   rings takes 16.9. So near a star the reactors can rest, or the sail can fill a jump's store in 16 hours.
+- **With its star behind it** (`node view.js ours-22-sail-backlit 2560 out.png`) it is a stained-glass flower: the clear film between the cells glows amber, the cells a deep red, and the tails stay dark. How much red
+  such thin cells let by is judged, not measured.
 - **It can wave all day.** Leaning 7 degrees costs a cell under a hundredth of its power, so nothing has to be aimed.
 - **It listens as well:** an ear 15 km across for radio waves 100 m long and more, most of which never reach the ground on Earth. And leaned a little it steers the ship slowly, as Japan's IKAROS did (S17).
 - **Gold is not the best choice.** It swallows blue light, weighs seven times as much as aluminium (532 t of it for a coat as thin as a real sail's, against 74), and is not needed: the film itself is clear amber plastic
