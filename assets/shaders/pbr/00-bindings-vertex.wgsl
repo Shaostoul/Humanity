@@ -137,6 +137,9 @@ struct CameraUniforms {
     // are the camera's own side's); row 1 = what of the ship its own light is on: the deck's radius (0: no ring near),
     // from where to where along the axis from ring_light's point, the hull's radius. 80-fragment-shared.wgsl `ring_up`.
     ring_key: array<vec4<f32>, 2>,
+    // THE DISC at the world ship's stern (2026-12-24): x = its radius, metres, 0 with none, for its shade on what is
+    // outside the rings (80-fragment-shared.wgsl `past_the_disc`); yzw spare.
+    ring_disc: vec4<f32>,
 };
 
 struct ObjectUniforms {

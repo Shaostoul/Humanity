@@ -12,7 +12,7 @@ pub mod orbit;
 pub mod ride;
 pub mod station_keeping;
 
-pub use orbit::{AttitudeMode, OrbitDef, PeriodSpec, StationDef};
+pub use orbit::{AttitudeMode, OrbitDef, PeriodSpec, PointsAt, StationDef};
 
 use std::path::Path;
 
@@ -77,33 +77,42 @@ pub fn to_hull(riding: bool, station_rot: glam::DQuat, v: glam::DVec3) -> glam::
     }
 }
 
-/// The camera yaw at which true north lies, for the HUD compass, or None when
-/// no north lies on the camera's horizon (2026-10-21).
-///
-/// North is Earth's spin axis (`pole`, `cosmos::earth_equator`'s +Y in the
-/// world) laid flat on the plane the player stands in, which is what north
-/// means on the ground. On a planet's surface the camera's yaw is already measured from that
-/// north (`camera_angles::tangent_basis`), so the answer is 0. Aboard, the
-/// render frame is the hull's ([`hull_frame_rot`]) and the camera's yaw turns
-/// about hull +Y from hull -Z, which under the LVLH attitude is WEST along the
-/// orbit: until 2026-10-21 the compass drew N there and printed E over the real
-/// north (hull +X, the orbit's normal for the equatorial home). Free in space
-/// there is no ground to lay it on, so there is no north on the horizon.
-pub fn compass_north_yaw(surface_mode: bool, riding: bool, station_rot: glam::DQuat, pole: glam::DVec3) -> Option<f32> {
-    if surface_mode {
-        return Some(0.0);
+/// What the compass at the top of the screen shows where the player stands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Compass {
+    /// On a planet's ground: north, east, south, west. The camera's yaw there is measured from true north
+    /// (`camera_angles::tangent_basis`), so N is at yaw 0.
+    #[default]
+    Planet,
+    /// Aboard: the bow and the stern. The camera's yaw aboard turns about hull +Y from hull -Z, and the hull
+    /// lies along its own X with the stern at +X, whichever plate of a ring's floor you stand on.
+    Ship,
+    /// Free in space nothing lies level, so there is nothing to show.
+    None,
+}
+
+impl Compass {
+    /// ABOARD IT IS THE SHIP'S OWN DIRECTIONS (2026-12-25). It was Earth's north, which lay along the deck while the
+    /// floor pointed at Earth. With the disc at the star north is straight up at the first homes, across the street a
+    /// quarter of the way round the ring, and nowhere on the floor's map; fore and aft are the same for everybody.
+    pub fn of(on_ground: bool, riding: bool) -> Self {
+        match (on_ground, riding) {
+            (true, _) => Compass::Planet,
+            (false, true) => Compass::Ship,
+            (false, false) => Compass::None,
+        }
     }
-    if !riding {
-        return None;
+
+    /// Its marks: the camera's yaw toward each (forward = (sin yaw, 0, -cos yaw)) and its letters' or word's key.
+    /// The first is the one drawn in red.
+    pub fn marks(self) -> &'static [(f32, &'static str)] {
+        use std::f32::consts::{FRAC_PI_2, PI};
+        match self {
+            Compass::Planet => &[(0.0, "hud.compass.n"), (FRAC_PI_2, "hud.compass.e"), (PI, "hud.compass.s"), (-FRAC_PI_2, "hud.compass.w")],
+            Compass::Ship => &[(-FRAC_PI_2, "hud.compass.bow"), (FRAC_PI_2, "hud.compass.stern")],
+            Compass::None => &[],
+        }
     }
-    let n = hull_frame_rot(true, station_rot) * pole;
-    // Within about 6 degrees of the deck's up (a polar orbit over a pole) the
-    // flattened axis is too short to name a direction.
-    if n.x * n.x + n.z * n.z < 0.01 {
-        return None;
-    }
-    // The camera's world-basis yaw convention: forward = (sin yaw, 0, -cos yaw).
-    Some(crate::det_math::atan2(n.x, -n.z) as f32)
 }
 
 /// Load every `data/stations/*.ron`.
@@ -160,7 +169,7 @@ pub fn default_home() -> StationDef {
             mean_anomaly_at_epoch_deg: -122.3,
             epoch_game_seconds: 0.0,
         },
-        attitude: AttitudeMode::default(),
+        attitude: AttitudeMode::new(PointsAt::SternAtStar, [0.0; 3]),
         local_frame: ride::LocalFrameDef::default(),
     }
 }
@@ -208,10 +217,8 @@ mod tests {
         assert_eq!(def.name, default_home().name, "the fallback carries the same name");
         assert_eq!(def.parent, "earth");
         assert_eq!(def.orbit.period, PeriodSpec::Synchronous);
-        assert!(
-            matches!(def.attitude, AttitudeMode::Lvlh { .. }),
-            "the home must fly nadir-pointing, or its lighting stops tracking the clock"
-        );
+        assert_eq!(def.attitude, default_home().attitude, "the fallback points the same way");
+        assert_eq!(def.attitude.points_at(), PointsAt::SternAtStar, "the disc faces the star (the operator, 2026-12-24)");
         // The ship's own frame is written out in the file (2026-12-18), so it is the file's rule
         // and a modder's to change, and it is the one the fallback carries.
         assert!(text.contains("local_frame"), "home.ron writes its local_frame out");
@@ -222,39 +229,22 @@ mod tests {
         );
     }
 
-    /// ABOARD, THE COMPASS POINTS TO EARTH'S NORTH (2026-10-21, BUG-212's
-    /// list). The camera's yaw aboard is in the hull's frame, so a compass that
-    /// drew N at yaw 0 drew it at hull -Z, west along the orbit under LVLH, and
-    /// printed E over the real north. Driven through the engine's chain: the
-    /// shipped home's orbit re-phased by the sun's place round the equator and
-    /// leaned with it, its LVLH attitude, then the look at the compass's north
-    /// turned back out of the hull frame must be Earth's axis at every date and hour. On
-    /// a planet's ground the compass is unchanged (yaw 0 is north there), and
-    /// free in space there is no north on the horizon to draw.
-    ///
-    /// Seen red 2026-10-21 with the function answering 0 aboard (the old
-    /// compass): "aboard at sun azimuth 0, hour 0: the compass N points 90.0
-    /// degrees from Earth's north".
+    /// ABOARD, THE COMPASS NAMES THE BOW AND THE STERN, and looking where it says, the camera looks along the hull that
+    /// way, whatever the ship points at; at the star, the stern's mark is the star's own bearing. On a planet it is
+    /// N, E, S and W with N at yaw 0, as it always was, and free in space there is none.
     #[test]
-    fn aboard_the_compass_points_to_earths_north_not_along_the_orbit() {
-        let p = Path::new(env!("HUMANITY_REPO_ROOT")).join("data").join("stations").join("home.ron");
-        let def: StationDef = ron::from_str(&std::fs::read_to_string(&p).expect("home.ron")).expect("home.ron parses");
-        let day = 24.0 * 3600.0; // the default game day (the simulation's EARTH_DAY_S, which this crate sits under)
-        for sun_az_deg in [0.0_f64, 90.0, 200.0] {
-            let equator = humanity_core::cosmos::earth_equator(sun_az_deg * 87_000.0);
-            let pole = equator * glam::DVec3::Y;
-            let o = orbit::over_its_longitude(&def.orbit, sun_az_deg.to_radians());
-            for hour in [0.0_f64, 6.0, 13.5] {
-                let t = orbit::sim_seconds(hour * 3600.0, day);
-                let (pos, vel) = orbit::propagate(&o, orbit::MU_EARTH, orbit::REAL_SECONDS_PER_DAY, t, day);
-                let rot = orbit::attitude(&def.attitude, equator * pos, equator * vel);
-                let yaw = compass_north_yaw(false, true, rot, pole).expect("aboard an equatorial home there is a north");
-                let look = render_to_world_rot(true, rot) * humanity_core::dev_travel::look_dir(yaw, 0.0);
-                let off = look.dot(pole).clamp(-1.0, 1.0).acos().to_degrees();
-                assert!(off < 0.1, "aboard at sun azimuth {sun_az_deg}, hour {hour}: the compass N points {off:.1} degrees from Earth's north");
-            }
-        }
-        assert_eq!(compass_north_yaw(true, false, glam::DQuat::IDENTITY, glam::DVec3::Y), Some(0.0), "on the ground north is yaw 0, as it always was");
-        assert_eq!(compass_north_yaw(false, false, glam::DQuat::IDENTITY, glam::DVec3::Y), None, "free in space there is no north on the horizon");
+    fn aboard_the_compass_names_the_bow_and_the_stern() {
+        let look = |yaw: f32| humanity_core::dev_travel::look_dir(yaw, 0.0);
+        let ship = Compass::of(false, true).marks();
+        assert_eq!(ship.iter().map(|m| m.1).collect::<Vec<_>>(), ["hud.compass.bow", "hud.compass.stern"]);
+        assert!((look(ship[0].0) - glam::DVec3::NEG_X).length() < 1e-6, "the bow is at -X: {:?}", look(ship[0].0));
+        assert!((look(ship[1].0) - glam::DVec3::X).length() < 1e-6, "and the disc at the stern at +X");
+        let sky = 8.4e8;
+        let rot = orbit::attitude_round_earth(&default_home().attitude, glam::DVec3::new(4.2e7, 0.0, 0.0), glam::DVec3::ZERO, sky);
+        assert!((render_to_world_rot(true, rot) * look(ship[1].0)).dot(humanity_core::cosmos::sun_from_earth(sky)) > 0.999_999, "as the mothership flies, aft is the star's way");
+        let planet = Compass::of(true, true).marks();
+        assert_eq!(planet.iter().map(|m| m.1).collect::<Vec<_>>(), ["hud.compass.n", "hud.compass.e", "hud.compass.s", "hud.compass.w"]);
+        assert_eq!(planet[0].0, 0.0);
+        assert!(Compass::of(false, false).marks().is_empty());
     }
 }

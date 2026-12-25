@@ -14,6 +14,8 @@ const HULL_M: f32 = 2306.0;
 const DISC_M: f32 = 5380.0;
 /// What of the 0.2 from overhead the roof's own panes send.
 const PANES: [f32; 3] = [0.04, 0.08, 0.16];
+/// The disc's own radius: 55 m past the floor's.
+const DISC_RADIUS_M: f32 = 2341.0;
 /// Half the lit strip's width (data/ship/sunline.ron).
 const STRIP_M: f32 = 300.0;
 
@@ -50,6 +52,11 @@ struct Told {
 }
 
 fn ask(rows: Option<&RingLights>, eye: Vec3, inside: bool, places: &[(Vec3, Vec3)]) -> Option<Vec<Told>> {
+    ask_under(SUN, rows, eye, inside, places)
+}
+
+/// The same with the Sun as `sun`.
+fn ask_under(sun: KeyLight, rows: Option<&RingLights>, eye: Vec3, inside: bool, places: &[(Vec3, Vec3)]) -> Option<Vec<Told>> {
     use wgpu::util::DeviceExt;
     let gpu = crate::renderer::test_gpu::open(crate::renderer::test_gpu::Ask::new("ring light test"))?;
     let text = WGSL.replace('\r', "");
@@ -59,13 +66,14 @@ fn ask(rows: Option<&RingLights>, eye: Vec3, inside: bool, places: &[(Vec3, Vec3
         text[at..end].to_owned()
     };
     let src = format!(
-        "struct Eye {{ view_pos: vec4<f32>, sun_direction: vec4<f32>, sun_color: vec4<f32>, true_sun: vec4<f32>, ring_light: array<vec4<f32>, 2>, ring_shade: array<vec4<f32>, 3>, ring_key: array<vec4<f32>, 2> }}
+        "struct Eye {{ view_pos: vec4<f32>, sun_direction: vec4<f32>, sun_color: vec4<f32>, true_sun: vec4<f32>, ring_light: array<vec4<f32>, 2>, ring_shade: array<vec4<f32>, 3>, ring_key: array<vec4<f32>, 2>, ring_disc: vec4<f32> }}
 @group(0) @binding(0) var<uniform> camera: Eye;
 @group(0) @binding(1) var<storage, read> asked: array<vec4<f32>>;
 @group(0) @binding(2) var<storage, read_write> told: array<vec4<f32>>;
 var<private> g_key: vec4<f32>;
 var<private> g_key_dir: vec3<f32>;
 var<private> g_unviewed: bool = false;
+{}
 {}
 {}
 {}
@@ -85,23 +93,25 @@ fn ask(@builtin(global_invocation_id) id: vec3<u32>) {{
 {}",
         from("ring_up"),
         from("key_light_dir"),
+        from("past_the_disc"),
         from("key_light"),
         from("stand_at"),
         from("ring_env"),
         from("ring_along"),
         from("ring_sky"),
     );
-    let own = if inside { NIGHT } else { SUN };
+    let own = if inside { NIGHT } else { sun };
     let shade = rows.map_or([[0.0; 4]; 3], |r| {
         let [_, [_, [floor_radius_m, a, b, _]]] = r.rows;
-        RingShade { from_above: [0.2; 3], from_below: [0.4; 3], panes: PANES, key: own.2, floor_radius_m, ends_m: [a, b], along: 1.0, strip_half_m: STRIP_M, eye_m: 0.0, roof_m: 30.0 }.rows([1.0, 1.0, 0.0, 0.0])
+        RingShade { from_above: [0.2; 3], from_below: [0.4; 3], panes: PANES, key: own.2, floor_radius_m, ends_m: [a, b], along: 1.0, strip_half_m: STRIP_M, disc_radius_m: DISC_RADIUS_M, eye_m: 0.0, roof_m: 30.0 }.rows([1.0, 1.0, 0.0, 0.0])
     });
     let [light, key] = rows.map(|r| r.rows).unwrap_or_default();
     let dir = |l: KeyLight, w: f32| [l.0[0], l.0[1], l.0[2], w];
-    let mut camera: Vec<[f32; 4]> = vec![eye.extend(1.0).to_array(), dir(own, own.2), [own.1[0], own.1[1], own.1[2], 0.0], dir(SUN, 0.0)];
+    let mut camera: Vec<[f32; 4]> = vec![eye.extend(1.0).to_array(), dir(own, own.2), [own.1[0], own.1[1], own.1[2], 0.0], dir(sun, 0.0)];
     camera.extend(light);
     camera.extend(shade);
     camera.extend(key);
+    camera.push([if rows.is_some() { DISC_RADIUS_M } else { 0.0 }, 0.0, 0.0, 0.0]);
     let asked: Vec<[f32; 4]> = places.iter().flat_map(|(p, n)| [p.extend(1.0).to_array(), n.extend(0.0).to_array()]).collect();
     let size = (places.len() * 4 * 16) as u64;
     let (device, queue) = (&gpu.device, &gpu.queue);
@@ -189,7 +199,7 @@ fn the_roof_is_a_sky_from_under_it() {
     for t in &told[2..] {
         assert_eq!(t.panes, Vec3::ZERO);
     }
-    let night = RingShade { from_above: [0.2; 3], from_below: [0.4; 3], panes: [0.0; 3], key: 0.0, floor_radius_m: FLOOR_M, ends_m: [0.0, 1.0], along: 1.0, strip_half_m: STRIP_M, eye_m: 0.0, roof_m: 30.0 };
+    let night = RingShade { from_above: [0.2; 3], from_below: [0.4; 3], panes: [0.0; 3], key: 0.0, floor_radius_m: FLOOR_M, ends_m: [0.0, 1.0], along: 1.0, strip_half_m: STRIP_M, disc_radius_m: 0.0, eye_m: 0.0, roof_m: 30.0 };
     assert_eq!(night.rows([1.0, 1.0, 0.0, 4.0])[1][3], 0.0, "clear panes say nothing");
 }
 
@@ -200,7 +210,7 @@ fn the_roof_is_a_sky_from_under_it() {
 #[test]
 fn from_a_room_the_shade_outside_is_held_back_as_the_sunlight_is() {
     let look = crate::renderer::exposure::curve::Look::parse(humanity_core::embedded_data::LIGHTING_EXPOSURE_RON).expect("it reads");
-    let day = |key: f32| RingShade { from_above: [0.03; 3], from_below: [0.05; 3], panes: [0.015; 3], key, floor_radius_m: FLOOR_M, ends_m: [0.0, 1.0], along: 1.0, strip_half_m: STRIP_M, eye_m: 0.0, roof_m: 30.0 };
+    let day = |key: f32| RingShade { from_above: [0.03; 3], from_below: [0.05; 3], panes: [0.015; 3], key, floor_radius_m: FLOOR_M, ends_m: [0.0, 1.0], along: 1.0, strip_half_m: STRIP_M, disc_radius_m: 0.0, eye_m: 0.0, roof_m: 30.0 };
     // A noon of 32,000 lux; what the eye is used to in the square, and in a room beside it.
     let noon = 32_000.0 / crate::renderer::light::LUX_PER_UNIT;
     let seen = |key: f32, used_to: f32| {
@@ -331,6 +341,47 @@ fn the_front_wall_is_the_rings_from_inside_and_the_suns_from_outside() {
             return;
         };
         assert!(is(&told[0], light), "inside {inside}: {:?}", told[0]);
+    }
+}
+
+/// THE SHIP STANDS IN THE SHADE OF ITS DISC (2026-12-25), which it holds at the star: the hull of both rings, the mast
+/// before the bow and its mirror, and the last kilometres the shade is whole in are dark; the disc's own back, what
+/// flies beside the ship and what is nearer the star have the whole Sun; and its edge is as soft as the Sun is wide.
+/// The rings' own light, the disc's face with it, is what it was. The same from inside a ring.
+#[test]
+fn behind_the_disc_there_is_no_sun() {
+    let sun: KeyLight = ([1.0, 0.0, 0.0], [1.0, 0.97, 0.92], 2.5);
+    let at = |x: f32, off: f32, round: f32| (Vec3::new(x, FLOOR_M - off * round.cos(), off * round.sin()), Vec3::X);
+    // (what, the place, the share of the Sun it has, how near)
+    let places = [
+        ("the second ring's hull", at(4000.0, HULL_M, 0.7), 0.0, 1.0e-4),
+        ("the first ring's hull at the bow", at(1.0, HULL_M, 3.0), 0.0, 1.0e-4),
+        ("the mast's mirror", at(-900.0, 300.0, 1.0), 0.0, 1.0e-4),
+        ("the last of the whole shade", at(-90_000.0, 100.0, 0.0), 0.0, 1.0e-4),
+        ("the shade's edge", at(0.0, DISC_RADIUS_M, 2.0), 0.5, 0.02),
+        ("past its soft edge", at(0.0, DISC_RADIUS_M + 26.0, 2.0), 1.0, 1.0e-4),
+        ("beside the ship", at(2000.0, 5000.0, 1.0), 1.0, 1.0e-4),
+        ("the disc's back", at(DISC_M + 8.0, 1000.0, 0.0), 1.0, 1.0e-4),
+        ("a thousand kilometres on, where the Sun is wider than the disc", at(-1.0e6, 0.0, 0.0), 0.747, 0.01),
+    ];
+    let garden = on_deck(1200.0, 1.0, 1.0);
+    for inside in [false, true] {
+        let eye = Vec3::new(400.0, if inside { 1.7 } else { -300.0 }, 0.0);
+        let lights = RingLights::new(&place(eye, inside, inside), NIGHT, sun);
+        let asked: Vec<(Vec3, Vec3)> = places.iter().map(|p| p.1).chain([garden]).collect();
+        let Some(told) = ask_under(sun, Some(&lights), eye, inside, &asked) else {
+            println!("no graphics card: skipped");
+            return;
+        };
+        for (t, (what, p, share, near)) in told.iter().zip(&places) {
+            // (From inside, the hull bounds the rings' light: its outer face is nobody's to see.)
+            if inside && what.contains("hull") {
+                continue;
+            }
+            assert!((t.strength / sun.2 - share).abs() < *near, "{what}, inside {inside}: {} of the Sun, wanted {share}: {t:?} at {}", t.strength / sun.2, p.0);
+            assert!((t.way - Vec3::X).length() < 1.0e-5, "{what}: the Sun stays where it is");
+        }
+        assert!(told.last().is_some_and(|t| is(t, NIGHT)), "a garden keeps the ring's light: {:?}", told.last());
     }
 }
 

@@ -957,13 +957,14 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        3.22.9 draws it. Which it is, is the operator's to choose by the pictures. Test:
        `a_wall_that_faces_along_the_ship_has_its_share_of_the_strips_light`.
      - **Not yet:** the light through leaves; a room's windows still take the strip as the one point overhead.
-   - **3g, the Sun in through the open bow. Not built.** The world ship's front is glass, so by day real
-     sunlight falls through it on part of the floor, and the Sun moves that patch along the ring. The deck's
-     own light and Earth's are all that is there now. Planned: from a point along the Sun's direction to the
-     bow's opening, lit where the way there stays clear of the floor and the disc at the stern, with an edge as
-     soft as the Sun is wide (0.00465 of the distance); under the roof, less by its glass and ribs. Things in
-     that patch need shadows from the Sun as well as from the deck's light: a second near view, drawn only while
-     the Sun comes in. Whether it shines by the ship's night too is the operator's to say.
+   - **3g, the Sun in through the open bow: nothing left to draw** (2026-12-25). The ship holds the disc at its
+     stern at the Sun, always (operator, 2026-12-24), so no sunlight comes down the open middle or through the
+     front wall by day or by night. What it needed instead is built: everything outside the rings stands in
+     the disc's shade, hull, mast and the mirror on it (`past_the_disc` in 80-fragment-shared.wgsl: the way to the
+     Sun's middle through the disc's plane, an edge as soft as the Sun is wide, 25 m at the bow). The disc's own back
+     has the whole Sun on it. Test: `behind_the_disc_there_is_no_sun`. **Not yet:** Earth's light on the ship, up
+     to 1,070 lux on the bow at the ship's noon by my sums, so the hull is nearly black there now; Earth's shadow on
+     the ship; the bow at the Sun (one of F11's four ways to point) sends no sunlight in.
    - **Acceptance:** `far-side-up` shows every plot round the ring, about 7 x 11 pixels each, a
      green garden with a pale strip of house and greenhouses, thin streets, neighbouring plots
      differing in tone, faint gutter lines; crisp, never black, no moiré, no visible tiling; window

@@ -466,12 +466,44 @@ fn key_light_dir(p: vec3<f32>) -> vec3<f32> {
     }
     return camera.sun_direction.xyz;
 }
+// BEHIND THE DISC there is no Sun (2026-12-25). The world ship holds the disc at its stern at the star, and the disc's
+// shade covers the whole of it: this is the share of the Sun a place outside the rings is left with. The Sun is half a
+// degree across, so from `k` metres behind the disc it is as large as a circle of 0.00465 k metres round where the way to
+// its middle passes the disc's plane, and the shade's edge as soft as that: 25 m at the bow, and past some 500 km the
+// disc is the smaller of the two and never covers it whole. camera.ring_disc.x = the disc's radius (0: none), its
+// inner face where the rings' light ends.
+fn past_the_disc(p: vec3<f32>) -> f32 {
+    let disc_m = camera.ring_disc.x;
+    if (disc_m < 1.0) {
+        return 1.0;
+    }
+    let along = normalize(camera.ring_light[1].xyz);
+    let sun = camera.true_sun.xyz;
+    let slope = dot(sun, along);
+    if (abs(slope) < 1.0e-3) {
+        return 1.0;
+    }
+    let from_axis = p - camera.ring_light[0].xyz;
+    let k = (camera.ring_key[1].z - dot(from_axis, along)) / slope;
+    if (k <= 0.0) {
+        return 1.0;
+    }
+    let at = from_axis + sun * k - along * camera.ring_key[1].z;
+    let wide = max(0.00465 * k, 0.05);
+    let most = min(disc_m / wide, 1.0);
+    return 1.0 - most * most * (1.0 - smoothstep(abs(disc_m - wide), disc_m + wide, length(at)));
+}
 // The key light at `p`: rgb, w how strong.
 fn key_light(p: vec3<f32>) -> vec4<f32> {
-    if ((ring_up(p).w > 0.5) != (camera.ring_light[0].w > 0.5)) {
-        return camera.ring_key[0];
+    let rings = ring_up(p).w > 0.5;
+    var key = vec4<f32>(camera.sun_color.rgb, camera.sun_direction.w);
+    if (rings != (camera.ring_light[0].w > 0.5)) {
+        key = camera.ring_key[0];
     }
-    return vec4<f32>(camera.sun_color.rgb, camera.sun_direction.w);
+    if (!rings) {
+        key.w = key.w * past_the_disc(p);
+    }
+    return key;
 }
 // Ask it all once for this fragment, or this place in the air, before anything about the key light is asked.
 var<private> g_key: vec4<f32>;

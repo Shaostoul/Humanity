@@ -7,7 +7,7 @@ use humanity_ship::station::orbit;
 
 /// A feed for the shipped home station at game second `t` (the default
 /// 24-hour day), placed exactly the way the frame loop places it
-/// (`orbit::propagate` of `over_its_longitude`, `orbit::attitude`), shifted
+/// (`orbit::propagate` of `over_its_longitude`, `orbit::attitude_round_earth`), shifted
 /// by `origin` (to put the whole thing 1 AU out).
 pub(crate) fn feed_at(t: f64, origin: DVec3) -> MapSelf {
     let def = humanity_ship::station::default_home();
@@ -19,7 +19,7 @@ pub(crate) fn feed_at(t: f64, origin: DVec3) -> MapSelf {
         orbit::sim_seconds(t, day),
         day,
     );
-    let rot = orbit::attitude(&def.attitude, pos, vel);
+    let rot = orbit::attitude_round_earth(&def.attitude, pos, vel, 843_782_400.0);
     MapSelf {
         ship_id: "home".into(),
         ship_name: "UHS Mothership".into(),
@@ -122,7 +122,9 @@ fn a_pan_ends_follow_and_back_to_me_resumes_it() {
     assert!(!cam.follows_me(), "after a pan the camera still follows you");
     // Two game hours on, the ship has gone 30 degrees round its orbit.
     let me2 = feed_at(7200.0, DVec3::ZERO);
-    assert!(ship_offset_px(&cam, &me2) > 2000.0, "not following, the ship leaves the view as it moves");
+    // The map's corners are 832 px from its middle.
+    let gone = ship_offset_px(&cam, &me2);
+    assert!(gone > 900.0, "not following, the ship leaves the view as it moves: {gone:.0} px off");
     let scene2 = MapScene::new(Some(&me2), me2.sky_seconds, true);
     cam.back_to_me(&scene2);
     for _ in 0..400 {
@@ -197,10 +199,16 @@ fn the_flight_path_starts_and_ends_in_the_right_places() {
 /// Seen red 2026-10-21 with `ship_frame_weight` returning 0 (always the
 /// stars' frame): "Earth is in view behind the ship" (the `expect` below:
 /// turned to the stars, the opening view looks away from Earth altogether).
+///
+/// Since 2026-12-25 the ship holds its disc at the Sun, so Earth is no more under it but goes round it, and the
+/// opening view looks for it: both ways to fly are asked.
 #[test]
 fn the_ship_frame_at_ship_scale_the_stars_beyond() {
-    for hour in [0.0, 6.0, 12.0, 18.0] {
-        let me = feed_at(hour * 3600.0, DVec3::ZERO);
+    let floor_down = orbit::AttitudeMode::default();
+    let ours = humanity_ship::station::default_home().attitude;
+    for (hour, mode) in [0.0, 6.0, 12.0, 18.0].into_iter().flat_map(|h| [(h, floor_down), (h, ours)]) {
+        let mut me = feed_at(hour * 3600.0, DVec3::ZERO);
+        me.ship_rot = orbit::attitude_round_earth(&mode, me.ship_pos_m, me.ship_vel_mps, me.sky_seconds);
         let scene = MapScene::new(Some(&me), me.sky_seconds, true);
         let mut cam = MapCamera::default();
         cam.open_on_me(Some(&me));
@@ -210,8 +218,17 @@ fn the_ship_frame_at_ship_scale_the_stars_beyond() {
         let (p, _) = proj.project(earth_dir).expect("Earth is in view behind the ship");
         let below = p.y - canvas().center().y;
         assert!(below > 0.0, "at hour {hour} Earth's centre is {:.1} px ABOVE the canvas centre", -below);
+        assert!(canvas().contains(p), "at hour {hour}, {mode:?}: Earth is off the map at {p:?}");
         let up = cam.pose(&scene).up;
         assert!(up.dot(me.ship_rot * DVec3::Y) > 0.3, "at ship scale the view's up leans to the ship's");
+        let turned = MapProjector::new(cam.pose(&scene), canvas()).project(me.ship_pos_m + me.ship_rot * DVec3::X * 100.0).map(|(p, _)| p);
+        // An hour on, the same end of the ship is in the same place.
+        let mut later = feed_at((hour + 1.0) * 3600.0, DVec3::ZERO);
+        later.ship_rot = orbit::attitude_round_earth(&mode, later.ship_pos_m, later.ship_vel_mps, later.sky_seconds);
+        let scene = MapScene::new(Some(&later), later.sky_seconds, true);
+        let then = MapProjector::new(cam.pose(&scene), canvas()).project(later.ship_pos_m + later.ship_rot * DVec3::X * 100.0).map(|(p, _)| p);
+        let moved = turned.zip(then).map(|(a, b)| (a - b).length());
+        assert!(moved.is_some_and(|m| m < 0.5), "{mode:?}: an hour on, the ship has turned on the map by {moved:?} px");
     }
     let me = feed_at(6.0 * 3600.0, DVec3::ZERO);
     let scene = MapScene::new(Some(&me), me.sky_seconds, true);

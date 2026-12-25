@@ -25,7 +25,7 @@
 13 page testing
 18 page title
 1 page watch
-14 page weather_panel
+13 page weather_panel
 1 page websites
 1 page world_clock_admin
 1 src/gui/model_view/mod.rs

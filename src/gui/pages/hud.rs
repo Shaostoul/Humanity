@@ -438,23 +438,15 @@ pub fn draw(
 
             // ── Compass (top-center) ──
             let compass_y = 20.0;
-            let directions = [
-                (0.0_f32, "N"),
-                (std::f32::consts::FRAC_PI_2, "E"),
-                (std::f32::consts::PI, "S"),
-                (-std::f32::consts::FRAC_PI_2, "W"),
-            ];
             let compass_width = 200.0;
-            // Measured from TRUE north, not from the camera's own axes: aboard
-            // they are the hull's, and yaw 0 there is west along the orbit
-            // (station::compass_north_yaw, 2026-10-21). No north, no letters.
-            let north = state.world.compass_north_yaw;
-            for (angle, label) in directions.iter().filter(|_| north.is_some()) {
-                let diff = normalize_angle(*angle + north.unwrap_or(0.0) - camera_yaw);
+            // North on a planet's ground; aboard, where north names nothing on the
+            // floor, the bow and the stern (station::Compass).
+            for (nth, (angle, label)) in state.world.compass.marks().iter().enumerate() {
+                let diff = normalize_angle(*angle - camera_yaw);
                 if diff.abs() < std::f32::consts::FRAC_PI_2 {
                     let x = center.x + diff / std::f32::consts::FRAC_PI_2 * (compass_width / 2.0);
-                    let color = if *label == "N" { theme.danger() } else { theme.text_secondary() };
-                    text_shadowed(painter, Pos2::new(x, compass_y), Align2::CENTER_TOP, compass_word(label), 14.0, color);
+                    let color = if nth == 0 { theme.danger() } else { theme.text_secondary() };
+                    text_shadowed(painter, Pos2::new(x, compass_y), Align2::CENTER_TOP, t(label), 14.0, color);
                 }
             }
 

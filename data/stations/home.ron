@@ -10,21 +10,31 @@
 // planet but, I can't get it to affect the homestead locked in orbit with the
 // Earth."
 //
-// Two things make the lighting work now, and both live here:
+// The orbit is SYNCHRONOUS, so the home hangs over one spot on Earth and one
+// game day is exactly one orbit. That is what makes the F11 hour slider mean
+// the same thing aboard as it does on the ground.
 //
-//  * a SYNCHRONOUS orbit, so the home hangs over one spot on Earth and one game
-//    day is exactly one orbit. That is what makes the F11 hour slider mean the
-//    same thing aboard as it does on the ground.
-//  * LVLH attitude (nadir pointing: floor toward the planet), the way real
-//    crewed stations fly. Under LVLH the hull turns once per orbit against the
-//    fixed sun, and THAT is what sweeps sunlight across the deck. Orbital
-//    position cannot do it: the sun is 1 AU away, so a whole geosynchronous
-//    circle moves the sun direction by 0.03 degrees.
+// WHICH WAY IT POINTS is `attitude`, one of
 //
-// Want the ISS instead? Change `period` to Seconds(5545.0) and set an
-// inclination of 51.6 - you get 16 sunrises per game day, which is what low
-// orbit actually looks like. Switching `attitude` to Inertial restores the old
-// frozen-lighting behaviour as a deliberate choice.
+//    FacesStar(end: Stern, ...)  the disc at the stern faces the Sun, always
+//                                (operator, 2026-12-24). The rings ride in its
+//                                shade, their day comes from their own strip of
+//                                light (data/ship/sunline.ron), and Earth goes
+//                                round the ship once a day.
+//    FacesStar(end: Bow, ...)    the open bow does.
+//    Lvlh(...)                   the floor faces the planet, the way real crewed
+//                                stations fly: the hull turns once an orbit, so
+//                                the Sun goes round it. What it did until
+//                                2026-12-25, when that was its only day.
+//    Inertial(...)               the same way among the stars for good.
+//
+// each with yaw_deg, pitch_deg and roll_deg, a turn about the hull's own axes on
+// top. The F11 card changes it while you play. (More than 0.1 degrees off the
+// Sun and the far ring's rim comes out of the disc's shade.)
+//
+// Want the ISS instead? Change `period` to Seconds(5545.0), set an inclination
+// of 51.6 and use Lvlh: 16 sunrises per game day, which is what low orbit
+// actually looks like.
 (
     id: "home",
     name: "UHS Mothership",
@@ -46,7 +56,8 @@
         mean_anomaly_at_epoch_deg: -122.3,
         epoch_game_seconds: 0.0,
     ),
-    attitude: Lvlh(
+    attitude: FacesStar(
+        end: Stern,
         yaw_deg: 0.0,
         pitch_deg: 0.0,
         roll_deg: 0.0,
