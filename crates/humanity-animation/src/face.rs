@@ -19,9 +19,12 @@ pub const JOINTS: usize = 6;
 const NAMES: [&str; JOINTS] = ["lid_upper.L", "lid_upper.R", "lid_lower.L", "lid_lower.R", "mouth_corner.L", "mouth_corner.R"];
 
 /// How the lids share the way to meet: the lower one's part of it. And how far past each other they go, radians, so
-/// that nothing shows between.
+/// that nothing shows between. (With 0.035 the shut eye of the man's body showed a sliver of the ball by the temple.)
 const LOWER: f32 = 0.12;
-const OVER: f32 = 0.035;
+const OVER: f32 = 0.07;
+/// A shut lid lies over the ball, and the upper one over the lower: how much further out it stands once it has turned
+/// this far, radians, as a share of its way from the ball's middle.
+const LIFTS: (f32, f32) = (0.03, 0.3);
 /// How far from its edge a lid's movement reaches, radians round the ball. (The upper one's fold stays where it is and the
 /// skin comes out of it: with 0.62 the fold came down with the lid and stood as a dark hollow by the nose.)
 const REACHES: (f32, f32) = (0.36, 0.5);
@@ -314,8 +317,9 @@ impl FaceRig {
             let way = 1.0 - 2.0 * side as f32;
             let own = match (k, self.middle(k)) {
                 (0..4, Some(c)) => {
-                    let by = if k < 2 { lids[side].0 } else { -lids[side].1 };
-                    Mat4::from_translation(c) * Mat4::from_quat(Quat::from_rotation_x(by)) * Mat4::from_translation(-c)
+                    let (shuts, by) = if k < 2 { (lids[side].0, lids[side].0) } else { (lids[side].1, -lids[side].1) };
+                    let out = 1.0 + LIFTS.0 * (shuts / LIFTS.1).clamp(0.0, 1.0);
+                    Mat4::from_translation(c) * Mat4::from_scale(Vec3::splat(out)) * Mat4::from_quat(Quat::from_rotation_x(by)) * Mat4::from_translation(-c)
                 }
                 (_, Some(_)) => {
                     let (up, wide) = (def.smile_mm.0 * 0.001 * m.smile * self.size, def.smile_mm.1 * 0.001 * m.smile * self.size);
