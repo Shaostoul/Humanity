@@ -727,7 +727,7 @@ pub(crate) fn bed_colour(data_dir: &std::path::Path, beds: &[Bed]) -> [f32; 3] {
 /// material id): each neighbour's plans (`plot_plans`, by plot id) on the design drawn there, each
 /// shared place's on its own rooms, and the own plot's plan on the
 /// player's own design, so an area over a room they built is left out (`GardenPlan::ground_on`),
-/// whether or not they garden it: soil is soil. Each area is one quad `SLAB_DRAW_LIFT_M` over its
+/// whether or not they garden it: soil is soil; and the ways between them (`paved_ways`). Each area is one quad `SLAB_DRAW_LIFT_M` over its
 /// zone's floor (the house's rule for a surface laid over a floor), or over its own height there (a
 /// planter's soil), its uv its ship metres, so the
 /// look's patches run on from plot to plot instead of repeating at each.
@@ -752,6 +752,13 @@ pub fn ground_meshes(ship: &ShipStructure, plans: &[(String, GardenPlan)], plot_
                 let (a, b) = (site.at(Vec3::new(x0, floor, z0)), site.at(Vec3::new(x1, floor, z1)));
                 lay_ground(out.entry(g.look.clone()).or_default(), a.min(b), a.max(b));
             }
+        }
+    }
+    // The streets, the front walks and the paths of the shared places, which no plan lays (BUG-NEW-4).
+    if let Some(look) = humanity_ship::paved_ways::street_look() {
+        let laid = out.entry(look.to_string()).or_default();
+        for (lo, hi) in humanity_ship::paved_ways::paved_ways(ship, &view) {
+            lay_ground(laid, lo, hi);
         }
     }
     out
@@ -2147,8 +2154,8 @@ mod tests {
     /// EVERY PLANTED PLOT STANDS ON ITS GROUND (2026-12-20). With the home on r0-32-0, every homestead
     /// that stands, the neighbours' and r0-32-0's own, has its plan's ground: its garden's 34 x 34 m
     /// and its open grass and its hens' run, wherever its house lays them out, covered whole, whatever looks its plan names (soil, a
-    /// lawn, straw), a centimetre over its floor, its uv its ship metres; every vertex of the ground lies inside some plot, or in
-    /// the town centre's square. A
+    /// lawn, straw), a centimetre over its floor, its uv its ship metres; every vertex of the ground lies inside some plot or some
+    /// planted room of a shared place, or is a paved way's (`paved_ways`). A
     /// room built where the own garden was (the own design's garden zone no longer a garden) takes
     /// the own plot's garden ground away and leaves the neighbours theirs.
     ///
@@ -2216,7 +2223,10 @@ mod tests {
         let holes = humanity_ship::lifts::floor_openings(zones, zi);
         let open: f32 = holes.iter().map(|h| (h.2 - h.0) * (h.3 - h.1)).sum();
         assert!(open > 4.0 && (paved + open - square.size.0 * square.size.2).abs() < 0.1, "{paved} m2 are paved and {open} open of {}", square.size.0 * square.size.2);
-        for q in &all {
+        let ways = humanity_ship::paved_ways::paved_ways(&ship, &view);
+        let of_a_way = |q: &(f32, f32, f32, f32, f32)| ways.iter().any(|(lo, hi)| [lo.x - q.0, lo.z - q.1, hi.x - q.2, hi.z - q.3].iter().all(|d| d.abs() < 1e-3));
+        assert_eq!(all.iter().filter(|q| of_a_way(q)).count(), ways.len(), "every way is paved, once");
+        for q in all.iter().filter(|q| !of_a_way(q)) {
             assert!(on_a_site(q.0, q.1) && on_a_site(q.2, q.3), "ground off every plot and every shared place's green: {q:?}");
         }
         // A room where the own garden was: its ground goes, the neighbours' stays.
