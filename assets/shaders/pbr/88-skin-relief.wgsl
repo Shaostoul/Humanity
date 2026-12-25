@@ -92,8 +92,8 @@ fn lip_creases(p: vec2<f32>, it: vec3<f32>) -> vec3<f32> {
 }
 
 // How much of `row`'s place on the picture this is: its middle, how far to either side of the face's middle, and its reach.
-fn skin_place(uv: vec2<f32>, row: vec4<f32>, from: f32, to: f32) -> f32 {
-    return 1.0 - smoothstep(from, to, length(vec2<f32>(uv.x - row.x, abs(uv.y - material.finish[2].w) - row.y) / row.zw));
+fn skin_place(uv: vec2<f32>, row: vec4<f32>, full: f32, none: f32) -> f32 {
+    return 1.0 - smoothstep(full, none, length(vec2<f32>(uv.x - row.x, abs(uv.y - material.finish[2].w) - row.y) / row.zw));
 }
 
 // The slope both ways, how deep in a pore or a crease, and how much of the slopes' square this pixel is too large to show.

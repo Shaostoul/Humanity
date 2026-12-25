@@ -30,7 +30,7 @@ fn the_shader_uses_the_relief_tested_here() {
         "i32(floor(q)) + 7000 + 600 * i",
         "4.0 * it.z * f * (0.35 + 0.65 * strong) / half * t * k",
         "sqrt(sqrt(square * square + vec2<f32>(relief.w)))",
-        "1.0 - smoothstep(from, to, length(vec2<f32>(uv.x - row.x, abs(uv.y - material.finish[2].w) - row.y) / row.zw))",
+        "1.0 - smoothstep(full, none, length(vec2<f32>(uv.x - row.x, abs(uv.y - material.finish[2].w) - row.y) / row.zw))",
     ] {
         assert!(SHADER.contains(text), "88-skin-relief.wgsl no longer says {text}: change the test's copy with it");
     }
