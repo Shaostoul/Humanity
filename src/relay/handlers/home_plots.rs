@@ -1051,7 +1051,7 @@ mod tests {
         state.game_world.write().await.lived_in.until_s = 0.0;
         let (ok, text) = get(0).await;
         let v: serde_json::Value = serde_json::from_str(&text).unwrap();
-        assert!(ok && v["taken"] == 1 && v["new_7_days"]["homes"] == 1 && v["room"]["waiting"] == 0, "{}", &text[text.len() - 300..]);
+        assert!(ok && v["taken"] == 1 && v["new_7_days"]["homes"] == 1 && v["room"]["waiting"] == 0, "{}", humanity_core::text::suffix(&text, 300));
         let letters = v["map"]["kinds"].as_str().unwrap();
         assert_eq!(letters.bytes().filter(|k| *k == humanity_ship::home_cells::TAKEN).count(), 1);
         let free = v["free"].as_u64().unwrap();
