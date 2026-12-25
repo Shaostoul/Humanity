@@ -1825,8 +1825,12 @@ the orchestrator's note on the Commons at noon: "thin small trees". Now:
 - **The town square's planters**: in the middle of each row a cherry in blossom, between the oranges and the apples. On the
   Commons one stands on each side of the walk to the mess hall and in the middle of each long side of the playing field, and
   on a neighbourhood's commons one on each side of its door to Main Street.
-- **What it costs, stated before it was built** and not measured yet: 0.3 million triangles at most in an orchard
-  set five metres apart, 0.7 ms a frame and their shadows; 1.3 MB a kind of tree. One of the planet's keeps to the same, 8,600
+- **A leaf has a leaf's shape (2026-12-25).** The operator's picture of that day had "low polygon trees behind a photographed face".
+  It was of an older version, with the old crowns; but in the newer ones each leaf was still a triangle, a splinter at eye height. Now it has
+  a foot, a widest part and a tip, its halves folded up from the midrib, and its light goes round the crown as well as over the leaf, so
+  that a crown is round and not a heap of bright and dark flakes (`shaped`, `OUTLINE`, `ROUND` in `src/renderer/tree_garden.rs`).
+- **What it costs, stated before it was built** and not measured yet: 0.7 million triangles at most in an orchard
+  set five metres apart, 1.6 ms a frame and their shadows; 3 MB a kind of tree. One of the planet's has 8,600
   triangles at most within 14 m and 3,000 beyond; its leaves are cut out of pictures a pixel at a time, which only a
   measured frame can tell.
 - **Left**: a real banana.

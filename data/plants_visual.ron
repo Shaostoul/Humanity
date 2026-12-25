@@ -15,7 +15,7 @@
 // still drawn by its form. Its own numbers, all for the full-grown tree:
 //   leaf     how long one leaf is, in metres, and how wide as a share of that
 //   leaves   how many are drawn. Far fewer than a real tree has, so each is drawn as large as the largest of
-//            its kind, and some larger: a likeness, not a count. A leaf is 2 triangles; under 4,000 leaves
+//            its kind, and some larger: a likeness, not a count. A leaf is 8 triangles; under 3,300 leaves
 //            a tree is within its budget.
 //   blossom  the share of its twigs in flower from flower_at until fruit_at, 0 to 1
 //   fruit    how many fruits hang in it from fruit_at on
@@ -23,7 +23,7 @@
 // planet_tree: one of the planet's own trees instead of a crown (2026-12-25), by its id in data/vegetation/trees.ron:
 // sakura, momiji, birch, oak, acacia, fir, pine, palm. It stands in the ground as it does in a wood there, with its own bark,
 // leaves and flowers, grown to height_m; make height_m small for a street or a square, and set spread_m to how wide it
-// comes out (a test tells). It costs what a tree with a crown may: up to 8,600 triangles close by and 3,000 farther off.
+// comes out (a test tells). It costs up to 8,600 triangles close by and 3,000 farther off; a tree with a crown 28,000 and 4,500.
 // pruned: how much of such a tree's height is bare trunk, 0 to 1: a street's or a square's, so that people and carts pass under it.
 (
     // Plants drawn per garden plot (2026-09-26). A bed, tray or field plot

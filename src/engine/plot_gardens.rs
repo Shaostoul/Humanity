@@ -1190,12 +1190,13 @@ pub(crate) fn push_draws(state: &EngineState, out: &mut Vec<RenderObject>) {
 /// How far off a tree with a full crown is drawn whole, metres; past it, and in a garden's far mesh, plain
 /// (`tree_mesh::Detail`).
 ///
-/// THE BUDGET, stated before it was built (2026-12-25) and not measured yet: under 10,000 triangles a tree within this,
-/// and in an orchard set five metres apart some two dozen of them stand there; under 3,000 each beyond it, to the end
-/// of the near gardens (`NEAR_M`). So 0.3 million triangles in view at most, 0.7 ms at the 2.3 ns a triangle that the
-/// planet's grass was measured at, and their shadows; one draw a tree; two meshes a kind of tree, 1.3 MB. A bush is half
-/// a tree, and a home has thirteen along its walk: 60,000 triangles close by, 0.14 ms. One of the planet's trees keeps to
-/// the same: 8,600 triangles at most within this and 3,000 beyond, in four draws and three. The leaves in its pictures of
+/// THE BUDGET, stated before it was built (2026-12-25) and not measured yet: under 28,000 triangles a tree within this (10,000
+/// until its leaves got a leaf's shape),
+/// and in an orchard set five metres apart some two dozen of them stand there; under 4,500 each beyond it, to the end
+/// of the near gardens (`NEAR_M`). So 0.7 million triangles in view at most, 1.6 ms at the 2.3 ns a triangle that the
+/// planet's grass was measured at, and their shadows; one draw a tree; two meshes a kind of tree, 3 MB. A bush is half
+/// a tree, and a home has thirteen along its walk: 160,000 triangles close by, 0.4 ms. One of the planet's trees has
+/// 8,600 triangles at most within this and 3,000 beyond, in four draws and three. The leaves in its pictures of
 /// twigs are cut out a pixel at a time, which no count of triangles tells: only the measured frame does.
 const TREE_NEAR_M: f32 = 14.0;
 
