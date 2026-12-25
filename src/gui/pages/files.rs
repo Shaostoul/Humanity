@@ -343,10 +343,10 @@ pub struct FilesState {
     /// The uploads the server has named that did not finish, kept in the app's config (each says
     /// which server and person it is for, so it survives a change of either).
     pub unfinished: Vec<resumable::Unfinished>,
-    /// Items posted in chat, as their cards know them (chat_card.rs), the cards opened out by their
-    /// key, and what the cards asked for, done at the start of the chat's next frame.
+    /// Items posted in chat, as their cards know them (chat_card.rs), the cards a person opened out
+    /// or folded up, by their key, and what the cards asked for, done at the start of the chat's next frame.
     pub cards: std::collections::HashMap<i64, chat_card::CardState>,
-    pub cards_open: std::collections::HashSet<String>,
+    pub cards_turned: std::collections::HashSet<String>,
     pub card_acts: Vec<chat_card::Act>,
     /// The publishes on their way, by the number of the upload or form that asked: Cancel reaches
     /// them through this (publishing.rs).

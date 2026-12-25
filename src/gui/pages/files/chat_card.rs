@@ -9,7 +9,8 @@
 //! (`https://host/files/<id>`, or `/files/<id>`; add.rs `post_text` posts exactly that) shows,
 //! under its words, a card for the item instead of the bare address:
 //! - collapsed (as it starts): its type's badge, its title, how many files and how much in all,
-//!   a triangle to open it out, and Open (and Walk through, on a copy of a home);
+//!   a triangle to open it out, and Open (and Walk through, on a copy of a home, whose card starts
+//!   opened out: its picture is what people come to #showcase for);
 //! - expanded: also its cover or picture (under the Files page's own rules for pictures: the
 //!   protected setup, content labels, a non-friend's picture waiting for a click), who put it there,
 //!   its description and every file it holds, each with its type's badge and size.
@@ -179,6 +180,11 @@ pub fn key_of(sender: &str, ts: u64, id: i64) -> String {
     format!("{sender}:{ts}:{id}")
 }
 
+/// Whether a card starts opened out: a copy of a home does, every other card starts as one line.
+fn starts_open(card: Option<&CardState>) -> bool {
+    matches!(card, Some(CardState::Ready(item)) if item.kind == "home")
+}
+
 /// The views of the cards for `ids` in a message (sent by `sender` at `ts`), and the Acts they need
 /// before they can be drawn (an item not asked for yet, a picture not fetched yet).
 pub fn views(state: &GuiState, sender: &str, ts: u64, ids: &[i64]) -> (Vec<View>, Vec<Act>) {
@@ -187,8 +193,8 @@ pub fn views(state: &GuiState, sender: &str, ts: u64, ids: &[i64]) -> (Vec<View>
         .iter()
         .map(|&id| {
             let key = key_of(sender, ts, id);
-            let open = state.tools.files.cards_open.contains(&key);
             let card = state.tools.files.cards.get(&id).cloned();
+            let open = state.tools.files.cards_turned.contains(&key) != starts_open(card.as_ref());
             if card.is_none() {
                 acts.push(Act::Fetch(id));
             }
@@ -352,8 +358,8 @@ pub fn apply(state: &mut GuiState) {
         match act {
             Act::Fetch(id) => fetch(state, id),
             Act::Toggle(key) => {
-                if !state.tools.files.cards_open.remove(&key) {
-                    state.tools.files.cards_open.insert(key);
+                if !state.tools.files.cards_turned.remove(&key) {
+                    state.tools.files.cards_turned.insert(key);
                 }
             }
             // In a window of its own over the chat (item_view.rs `draw_window`): the person stays in

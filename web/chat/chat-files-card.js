@@ -17,7 +17,8 @@
 //   address is not part of it; each item once.
 // - Collapsed (how it starts): a triangle to open it out ("Show more" / "Show
 //   less"), the item's own file's type badge, its title (a click opens the item),
-//   "2 files, 2 MB", and Open.
+//   "2 files, 2 MB", and Open. A copy of a home starts opened out: its picture is what
+//   people come to #showcase for.
 // - Expanded: also its cover picture (else its own picture when it is one) under
 //   the Files page's rules for pictures (the desktop's tiles.rs show_of): the
 //   protected setup leaves it out with its line; a labelled item says
@@ -384,13 +385,13 @@
    *   openItem(id, item, title) (brings up the item's full window, named `title`; see itemWindowOpener),
    *   keepBottom(change) (runs `change`, which makes cards taller, keeping the message list at
    *   its bottom when it was there: chat-files-card.js keepAtBottom; optional).
-   * Returns {attach(ids, msg) -> element, cache, open, allowed, render(id), prune(), kinds()}.
+   * Returns {attach(ids, msg) -> element, cache, turned, allowed, render(id), prune(), kinds()}.
    */
   function createFilesCards(env) {
     const doc = env.document;
     const origin = () => (typeof env.origin === 'function' ? env.origin() : env.origin) || '';
     const cache = new Map();   // item id -> {state: 'loading'|'ready'|'missing'|'failed', item, labels, why}
-    const open = new Set();    // the keys of the cards opened out (keyOf), for the page's life
+    const turned = new Set();  // the keys of the cards a person opened out or folded up (keyOf), for the page's life
     const allowed = new Set(); // the items whose picture Show the picture let through
     const mounted = new Map(); // item id -> Set of cards drawn for it ({el, id, key, from})
     const pictures = new Map(); // a members-only picture's path -> {state: 'loading'|'ready'|'error', url, why}
@@ -579,12 +580,12 @@
         return;
       }
       const item = entry.item;
-      const isOpen = open.has(card.key);
+      const isOpen = turned.has(card.key) !== (item.kind === 'home');
       box.className = 'files-card' + (isOpen ? ' open' : '');
       // The line it starts as: the triangle, its type, its title, how many files and how much, Open.
       const line = el('div', 'files-card-line');
       const toggle = button('files-card-toggle', null, isOpen ? WORDS.lessTip : WORDS.moreTip, () => {
-        if (open.has(card.key)) open.delete(card.key); else open.add(card.key);
+        if (turned.has(card.key)) turned.delete(card.key); else turned.add(card.key);
         draw(card);
         // The card was drawn afresh: the keyboard stays on its triangle.
         const again = typeof card.el.querySelector === 'function' ? card.el.querySelector('.files-card-toggle') : null;
@@ -641,7 +642,7 @@
       return wrap;
     }
 
-    return { attach, render, cache, open, allowed, mounted, pictures, fetchItem, prune, kinds: () => kinds };
+    return { attach, render, cache, turned, allowed, mounted, pictures, fetchItem, prune, kinds: () => kinds };
   }
 
   /**

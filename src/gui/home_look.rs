@@ -237,7 +237,7 @@ pub fn open_form(state: &mut GuiState, home: PathBuf, picture: Option<PathBuf>) 
 }
 
 /// The chat room for what people made (data/server/default_channels.json).
-const SHOWCASE: &str = "showcase";
+pub(crate) const SHOWCASE: &str = "showcase";
 
 /// The key's words, for the HUD's line.
 pub fn keys(state: &GuiState) -> String {

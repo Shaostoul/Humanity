@@ -133,9 +133,22 @@ fn nothing_a_person_typed_or_locked_is_in_the_copy() {
 #[test]
 fn nothing_of_a_room_left_out_is_in_the_copy() {
     use humanity_ship::house_move::{local, room_at, room_of};
-    let (home, crops) = homestead();
-    let whole = HomeCopy::of("A home", "homestead", &home, &crops).unwrap();
+    let (home, mut crops) = homestead();
     let rooms: Vec<String> = rooms_to_shut(&home.design).iter().map(|z| room_of(&z.id).to_string()).collect();
+    let there = |room: &str, i: &humanity_ship::machines::MachineInstance| {
+        let at = local(home.design.machine_frame(), i.offset);
+        i.zone == "home" && (room_of(&i.room) == room || (at.y >= 0.0 && room_at(&home.design, at).is_some_and(|z| room_of(&z.id) == room && at.y < z.origin.1 + z.size.1)))
+    };
+    // A plant in one machine of every room that has any, beside what grows in the garden.
+    let outside = crops.len();
+    for room in &rooms {
+        if let Some(m) = home.machines.instances.iter().find(|i| there(room, i)) {
+            crops.push(CropInstance { tower_id: Some(m.id.clone()), tower_slot: Some(0), ..crops[0].clone() });
+        }
+    }
+    assert!(crops.len() > outside + 3, "most rooms have a machine: {}", crops.len() - outside);
+    let whole = HomeCopy::of("A home", "homestead", &home, &crops).unwrap();
+    assert_eq!(whole.crops.len(), crops.len());
     for room in ["room-wet", "room-command", "room-cool", "room-warm", "room-temperate", "room-tropical"] {
         assert!(rooms.iter().any(|r| r == room), "{room} can be left out: {rooms:?}");
     }
@@ -144,13 +157,10 @@ fn nothing_of_a_room_left_out_is_in_the_copy() {
     for room in &rooms {
         let shut = BTreeSet::from([room.clone()]);
         let copy = HomeCopy::but_for(&shut, "A home", "homestead", &home, &crops).unwrap();
-        let there = |h: &SavedHome, i: &humanity_ship::machines::MachineInstance| {
-            let at = local(h.design.machine_frame(), i.offset);
-            i.zone == "home" && (room_of(&i.room) == room || (at.y >= 0.0 && room_at(&home.design, at).is_some_and(|z| room_of(&z.id) == room && at.y < z.origin.1 + z.size.1)))
-        };
-        let had = home.machines.instances.iter().filter(|i| there(&home, i)).count();
+        let had = home.machines.instances.iter().filter(|i| there(room, i)).count();
         assert_eq!(copy.machines.instances.len(), home.machines.instances.len() - had, "{room}: something else went, or something stayed");
-        assert!(copy.crops.iter().all(|c| whole.crops.contains(c)) && doors(&copy) > 0 && doors(&whole) == 0, "{room}");
+        assert_eq!(copy.crops.len(), crops.len() - had.min(1), "{room}: the plant in it");
+        assert!(doors(&copy) > 0 && doors(&whole) == 0, "{room}");
         assert!(!text(&copy).contains(room.as_str()), "{room} is named in the copy");
         let bytes = copy.to_bytes();
         let read = HomeCopy::read(&bytes).expect("it reads back");
@@ -158,7 +168,7 @@ fn nothing_of_a_room_left_out_is_in_the_copy() {
 
         // The same home with that room stripped bare, painted anew and with a lamp nobody else has.
         let mut other = home.clone();
-        other.machines.instances.retain(|i| !there(&home, i));
+        other.machines.instances.retain(|i| !there(room, i));
         let zone = other.design.body.zones.iter_mut().find(|z| room_of(&z.id) == room).unwrap();
         (zone.label, zone.room_type) = ("The secret room".into(), None);
         let middle = (zone.origin.0 + zone.size.0 / 2.0, zone.origin.1 + 2.0, zone.origin.2 + zone.size.2 / 2.0);
@@ -169,7 +179,7 @@ fn nothing_of_a_room_left_out_is_in_the_copy() {
     }
     let every: BTreeSet<String> = rooms.into_iter().collect();
     let bare = HomeCopy::but_for(&every, "A home", "homestead", &home, &crops).expect("a home with every room shut");
-    assert!(bare.crops.is_empty() || bare.crops.len() < whole.crops.len());
+    assert_eq!(bare.crops.len(), outside, "only what grows in the garden is left");
 }
 
 /// The first place of every kind of text in `v`: "/a/0/b" for "a/*/b".

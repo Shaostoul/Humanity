@@ -2154,7 +2154,7 @@ fn snapshot_chat_media_card() {
             let shaper = crate::gui::pages::files::api::Item { id: 42, title: "Recreator3D MK5 Filament Shaper".into(), original_name: "RecreatorFilamentShaper.blend".into(), file_count: 5, total_bytes: 2_200_000, ..staff.clone() };
             state.tools.files.cards.insert(41, chat_card::CardState::Ready(staff));
             state.tools.files.cards.insert(42, chat_card::CardState::Ready(shaper));
-            state.tools.files.cards_open.insert(chat_card::key_of("shao", 2_000, 41));
+            state.tools.files.cards_turned.insert(chat_card::key_of("shao", 2_000, 41));
             state.chat.chat_messages.retain(|m| m.channel != "global");
             for (ts, id) in [(1_000u64, 42), (2_000, 41)] {
                 state.chat.chat_messages.push(ChatMessage {
@@ -2168,9 +2168,71 @@ fn snapshot_chat_media_card() {
                     ..Default::default()
                 });
             }
-            state.tools.files.cards_open.clear();
-            state.tools.files.cards_open.insert(chat_card::key_of("shao", 1_792_000_000_000 + 2_000, 41));
+            state.tools.files.cards_turned.clear();
+            state.tools.files.cards_turned.insert(chat_card::key_of("shao", 1_792_000_000_000 + 2_000, 41));
             state.chat.chat_active_channel = "global".into();
+        }
+        crate::gui::pages::chat::draw(ctx, theme, state);
+    });
+}
+
+/// A home posted in #showcase, as the others there see it (gui/home_look.rs): its card starts opened out.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_chat_home_card() {
+    use crate::gui::pages::files::{api, chat_card, tiles};
+    render_page_png("chat_home_card", 1280, 720, |ctx, theme, state| {
+        const SERVER: &str = "http://127.0.0.1:9";
+        if !state.tools.files.cards.contains_key(&7) {
+            state.servers.server_url = SERVER.into();
+            state.chat.connected_server_url = SERVER.into();
+            crate::gui::pages::files::sync_server(state);
+            state.tools.files.requested = true;
+            let file = |n: i64, name: &str, kind: &str, size: i64| api::ItemFile { file: n, filename: format!("{n}_{name}"), original_name: name.into(), kind: kind.into(), size_bytes: size, url: format!("/uploads/{n}_{name}"), ..Default::default() };
+            let home = api::Item {
+                id: 7,
+                url: "/uploads/0_Home.home".into(),
+                original_name: "Home.home".into(),
+                title: "The homestead on the garden ring".into(),
+                description: "Every room, the garage and the garden are open. Start at the front door.".into(),
+                kind: "home".into(),
+                visibility: "public".into(),
+                size_bytes: 91_000,
+                total_bytes: 691_000,
+                // Their own card: another person's picture waits for a click until they are a friend.
+                uploader_key: "me".into(),
+                uploader_name: "Ada".into(),
+                file_count: 2,
+                files: vec![file(0, "Home.home", "home", 91_000)],
+                cover: Some(file(1, "Home.png", "picture", 600_000)),
+                ..Default::default()
+            };
+            state.profile.profile_public_key = "me".into();
+            let key = tiles::cover_key(state, &home);
+            state.chat.image_cache.insert_for_test(ctx, &key, &files_snapshot_png()).expect("the picture decodes");
+            state.tools.files.cards.insert(7, chat_card::CardState::Ready(home));
+            let of = crate::relay::default_channels::all().iter().find(|c| c.id == crate::gui::home_look::SHOWCASE).expect("the ship has a room for it");
+            state.chat.chat_channels.push(ChatChannel {
+                id: of.id.clone(),
+                name: of.id.clone(),
+                description: of.words(),
+                pinned_text: of.pinned_words(),
+                read_level: of.read(),
+                post_level: of.post(),
+                voice_enabled: of.voice,
+                ..Default::default()
+            });
+            state.chat.chat_messages.push(ChatMessage {
+                sender_name: "Ada".into(),
+                sender_key: "me".into(),
+                content: format!("{SERVER}/files/7"),
+                timestamp: "12:30".into(),
+                timestamp_ms: 1_792_000_001_000,
+                channel: of.id.clone(),
+                server: SERVER.into(),
+                ..Default::default()
+            });
+            state.chat.chat_active_channel = of.id.clone();
         }
         crate::gui::pages::chat::draw(ctx, theme, state);
     });
