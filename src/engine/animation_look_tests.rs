@@ -541,10 +541,9 @@ fn shod_feet_stand_on_the_floor() {
 /// under the garment (a bare forearm under a short sleeve, a hand beside a trouser leg), and cloth that
 /// lay more than 6 cm away before the pose is not that skin's own (a strong arm resting against the
 /// shirt's side: 17 vertices of a seated man's forearm were counted as through it, 2026-12-24), nor is cloth that
-/// faced another way than the skin (over 72 degrees off): the side of a shirt behind an arm that comes down on it.
-/// And a point with no cloth over it before the pose, nor any within a centimetre behind it, is beyond the
-/// garment's edge: from a wrist or a throat the line back met the far side of the sleeve or the collar, 3 cm in
-/// (4 vertices of the space suit's collar over the overalls', 2026-12-24). The space suit
+/// faced another way than the skin (over 72 degrees off): the side of a shirt behind an arm that comes down on it,
+/// and the far side of a sleeve, which the line back from a wrist beyond its cuff meets 3 cm in. And a point with no
+/// cloth over it before the pose is beyond the garment's edge. The space suit
 /// is cloth over the skin, and under the clothes it is what may not show through them, as skin.
 fn poke_through(lib: &CharacterLibrary, b: &LoadedBody, m: &PersonMesh, clip_id: &str, t: f32) -> (f32, usize) {
     const REACH: f32 = 0.03;
@@ -686,8 +685,8 @@ fn poke_through(lib: &CharacterLibrary, b: &LoadedBody, m: &PersonMesh, clip_id:
     (worst, count)
 }
 
-/// Whether cloth lies over a point that faces along `n`: in front of it within `reach`, or no more than a
-/// centimetre behind it.
+/// Whether cloth lies over a point that faces along `n`: in front of it within `reach`, or behind it and facing
+/// the same way (the point stands through it).
 fn cloth_over(cloth: &[[Vec3; 3]], grid: &std::collections::HashMap<(i32, i32, i32), Vec<usize>>, reach: f32, p: Vec3, n: Vec3) -> bool {
     let c = (p / reach).floor().as_ivec3();
     (-1..=1).any(|dx| {
@@ -695,7 +694,7 @@ fn cloth_over(cloth: &[[Vec3; 3]], grid: &std::collections::HashMap<(i32, i32, i
             (-1..=1).any(|dz| {
                 grid.get(&(c.x + dx, c.y + dy, c.z + dz)).into_iter().flatten().any(|&ti| {
                     let t = &cloth[ti];
-                    ray_hit(p, n, t[0], t[1], t[2]).is_some_and(|d| d <= reach && d >= -0.01)
+                    ray_hit(p, n, t[0], t[1], t[2]).is_some_and(|d| d.abs() <= reach && (d >= 0.0 || (t[1] - t[0]).cross(t[2] - t[0]).normalize_or_zero().dot(n) > 0.3))
                 })
             })
         })

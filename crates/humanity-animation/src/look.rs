@@ -459,8 +459,8 @@ const OPENING_M: f32 = 0.04;
 /// Cloth and skin bend differently in a pose, and more so farther in.
 const UNDER_CLOTH_M: (f32, f32) = (0.003, 0.012);
 
-/// Cloth no further behind a point than this is the cloth over it, which it stands through. Further behind it is
-/// another part of the clothes: seen from a wrist beyond its cuff, the far side of the sleeve.
+/// A point may stand this far through the cloth over it and still be laid under it near an opening. What stands
+/// further through (a sole in a tight shoe) is left out there too.
 const OWN_CLOTH_M: f32 = 0.01;
 
 /// Worn cloth, its triangles in a grid by their corners.
@@ -468,6 +468,8 @@ struct Cloth {
     tris: Vec<[Vec3; 3]>,
     /// The piece each triangle belongs to, a number no other garment's pieces have.
     pieces: Vec<u32>,
+    /// The regions of the body it covers (`Garment::covers`).
+    covers: Vec<u8>,
     grid: std::collections::HashMap<(i32, i32, i32), Vec<u32>>,
 }
 
@@ -490,11 +492,12 @@ impl Cloth {
                 }
             }
         }
-        Cloth { tris, pieces, grid }
+        Cloth { tris, pieces, covers: gar.covers.clone(), grid }
     }
 
-    /// Where a line through `p` along `n` meets the cloth within `COVER_REACH_M`, before it (above 0) or
-    /// behind it, and which piece of it, until `f` says it has seen enough.
+    /// Where a line through `p` along `n` meets the cloth over it within `COVER_REACH_M`, before it (above 0) or
+    /// behind it, and which piece of it, until `f` says it has seen enough. Behind it only cloth that faces the
+    /// same way counts: from a wrist beyond its cuff the line back meets the far side of the sleeve.
     fn along(&self, p: Vec3, n: Vec3, mut f: impl FnMut(f32, u32) -> bool) {
         let (cx, cy, cz) = Self::cell(p);
         for dx in -1..=1 {
@@ -502,7 +505,8 @@ impl Cloth {
                 for dz in -1..=1 {
                     for &ti in self.grid.get(&(cx + dx, cy + dy, cz + dz)).into_iter().flatten() {
                         let t = &self.tris[ti as usize];
-                        if ray_hit(p, n, t[0], t[1], t[2]).is_some_and(|d| d.abs() <= COVER_REACH_M && f(d, self.pieces[ti as usize])) {
+                        let faces = || (t[1] - t[0]).cross(t[2] - t[0]).normalize_or_zero().dot(n) > 0.3;
+                        if ray_hit(p, n, t[0], t[1], t[2]).is_some_and(|d| d.abs() <= COVER_REACH_M && (d >= 0.0 || faces()) && f(d, self.pieces[ti as usize])) {
                             return;
                         }
                     }
@@ -551,13 +555,18 @@ impl Openings {
     fn inside(&self, cloths: &[Cloth], p: Vec3, n: Vec3) -> Option<f32> {
         let nearest = self.near(p, None)?;
         let mut over: Vec<u32> = Vec::new();
+        let mut through = false;
         for cloth in cloths {
             cloth.along(p, n, |d, piece| {
-                if d >= -OWN_CLOTH_M && !over.contains(&piece) {
+                through |= d < -OWN_CLOTH_M;
+                if !over.contains(&piece) {
                     over.push(piece);
                 }
-                false
+                through
             });
+        }
+        if through {
+            return None;
         }
         if over.is_empty() {
             return Some(nearest);
@@ -802,8 +811,8 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
     // weights (blended from three body vertices) and the skin's own part by a centimetre or more in
     // a stride, a crouch or a seat: the poke-through test read 6 to 8 vertices through in every pose
     // with MakeHuman's list alone, and 13 to 19 at the sport top's hem in crouch and sit with skin
-    // near the cloth hidden but the hem's neighbourhood left. Skin beyond a hem meets no cloth along
-    // its normal, so it stays drawn.
+    // near the cloth hidden but the hem's neighbourhood left. Skin beyond a hem meets no cloth of its
+    // own along its normal, so it stays drawn.
     let mut cloths: Vec<Cloth> = Vec::new();
     let mut openings = Openings::default();
     let mut skin_tris: Vec<[u32; 3]> = Vec::new();
@@ -857,9 +866,29 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
         let mut near: std::collections::BTreeMap<u32, f32> = (0..nb).filter(|&vi| hidden[vi]).filter_map(|vi| Some((vi as u32, openings.inside(&cloths, shaped[vi], skin_n[vi].normalize_or_zero())?))).collect();
         if let Some((gi, suit)) = inputs.garments.iter().position(|&g| is_suit(g)).and_then(|gi| Some((gi, look.garments.get(inputs.garments[gi])?))) {
             let mut points: Vec<Vec3> = placed[gi].iter().map(|&p| Vec3::from(p)).collect();
-            let covered: Vec<bool> = suit.data.bindings.iter().map(|b| (0..3).all(|k| b.weights[k] == 0.0 || hidden[b.verts[k] as usize])).collect();
             let tris: Vec<[u32; 3]> = suit.data.indices.chunks_exact(3).map(|t| std::array::from_fn(|k| suit.data.drawn[t[k] as usize].0)).collect();
             let out = outward(&points, &tris);
+            // (Or cloth over the suit's own vertex: at a tight collar the skin beside it is not hidden, and the
+            // suit's collar stood 9 mm out of the shirt's.)
+            let covered: Vec<bool> = suit
+                .data
+                .bindings
+                .iter()
+                .enumerate()
+                .map(|(i, b)| {
+                    (0..3).all(|k| b.weights[k] == 0.0 || hidden[b.verts[k] as usize]) || {
+                        let region = look.shared.regions.get(b.verts[0] as usize);
+                        let mut over = false;
+                        for cloth in cloths.iter().filter(|c| region.is_some_and(|r| c.covers.contains(r))) {
+                            cloth.along(points[i], out[i].normalize_or_zero(), |_, _| {
+                                over = true;
+                                true
+                            });
+                        }
+                        over
+                    }
+                })
+                .collect();
             let near_suit: std::collections::BTreeMap<u32, f32> = points.iter().enumerate().filter(|(i, _)| covered[*i]).filter_map(|(i, &p)| Some((i as u32, openings.inside(&cloths, p, out[i].normalize_or_zero())?))).collect();
             suit_under = covered.iter().enumerate().map(|(i, &c)| c && !near_suit.contains_key(&(i as u32))).collect();
             lay_under(&mut points, &tris, &out, &near_suit, &cloths);
