@@ -691,7 +691,8 @@ pub struct AtlasView {
 
 /// The Sun's radius over its distance: 0.267 degrees (the Moon's is within a tenth of it).
 pub const SUN_SLOPE: f32 = 0.00465;
-/// The widest a shadow is blurred, texels either way, and as a share of its tile. LOCKSTEP with `shadow_soft` in
+/// The widest a shadow is blurred, texels either way, and as a share of its tile (the share alone under a ring's strip of light,
+/// which is wide: `RingShade::strip_slope`). LOCKSTEP with `shadow_soft` in
 /// 00-bindings-vertex.wgsl.
 pub const SOFT_MOST: f32 = 16.0;
 pub const SOFT_SHARE: f32 = 32.0;
@@ -1728,7 +1729,7 @@ impl Renderer {
                 near_sun = Some(views.len());
             }
             let carried = Some(views.len() + 1).filter(|&next| next < handed_on);
-            views.push(AtlasView { view_proj: seen.view_proj, tile: (0, 0, seen.tile), origin: seen.toward, ortho: true, texel_m: seen.texel_m, range: f32::INFINITY, partial, beyond: carried, deep_m: seen.deep_m, light: if soft && is_near { SUN_SLOPE } else { 0.0 } });
+            views.push(AtlasView { view_proj: seen.view_proj, tile: (0, 0, seen.tile), origin: seen.toward, ortho: true, texel_m: seen.texel_m, range: f32::INFINITY, partial, beyond: carried, deep_m: seen.deep_m, light: if soft && (is_near || deck.is_some()) { deck.map_or(SUN_SLOPE, |d| d.strip_slope()) } else { 0.0 } });
             view_casters.push(list);
             view_gpu.push(mask);
             view_light.push(None);
