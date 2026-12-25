@@ -9,6 +9,7 @@ lives there, never to the server's owner and never to a vote.
 It builds on the household permits, which exist: [ship-homes-increment-5b-plan.md](ship-homes-increment-5b-plan.md), sections
 3.1 to 3.8. Code and data today: `src/engine/household.rs`, `src/engine/household_world.rs`, `src/net/household.rs`,
 `src/relay/handlers/shared_build.rs`, `src/relay/handlers/home_doors.rs` (the server's own line at the gate),
+`src/relay/handlers/home_watch.rs` (the server's own round every two seconds: whoever may no longer be where they are, and what opened),
 `src/relay/handlers/home_guests.rs` and `src/relay/storage/home_guests.rs` (the choice: who is told, and what is kept),
 `src/engine/home_door.rs`, `src/gui/home_door.rs` and `src/relay/handlers/home_knocks.rs` (knocking),
 `src/relay/handlers/home_show_out.rs` (showing somebody out),
@@ -82,7 +83,7 @@ The rule of the house stays: no server keeps a list of who your friends are.
 - **Friends.** Your friends already hold a friendship pass from you, which lets their messages through. The same pass opens your door once
   your home is open to friends: nothing new is given, nothing runs out, and a pass you take back by unfollowing or blocking somebody shuts
   the door for them. The server cannot tell a friend whose homes are open, as it does not know who your friends are. So a friend's app
-  shows it the passes it holds, eight at a time, when it comes into the world and about once a minute after that, and is told which
+  shows it the passes it holds, eight at a time (the server reads such a message every two seconds at the most), when it comes into the world and about once a minute after that, and is told which
   of them open a home and where it stands. The answer names the pass by its number, so that no message has a person beside a home. The server
   keeps in mind that they may step in for as long as they are in the world, in memory only and told to nobody.
   - Somebody you sent a contact request holds such a pass too. Their app asks only once they follow you back, but a changed one could ask before.
@@ -99,7 +100,7 @@ The rule of the house stays: no server keeps a list of who your friends are.
   how fast a person moves (`src/relay/handlers/move_check.rs`); with this it also refuses a step into somebody's home without a permit it
   has checked (`home_doors.rs`): they stay where they stood, outside. A permit that stops while its holder is inside leaves them a
   minute to go; then they are stood on the street. The server reads every half minute whether it still works, so a game that never asks
-  gains nothing. Whoever drops in from over the roof lands on the street as well. This holds for every home, lived in or empty, also for
+  gains nothing; and it goes round every two seconds, so whoever keeps still when their minute is over is stood on the street too. Whoever drops in from over the roof lands on the street as well. This holds for every home, lived in or empty, also for
   somebody flying low over the gardens, and not yet for the rooms under the deck, where only a home's own lift goes. What truly keeps a room private is section 5: what a guest may not see is never sent to them.
 
 ## 5. What a guest sees
@@ -135,7 +136,7 @@ the street at once, also when they do not move, and the door stays shut to them 
 - it goes before everything that would let them in: a permit, a pass, a door open to everybody, a knock. A permit they hold is not taken back,
   only useless for the day; "Take back" is on the same card;
 - **Let them come again**, on the same card while you are in the world, ends it sooner. It holds when they leave the world and come back, and when
-  you move house; it ends when the server starts again;
+  you move house, and they are not told where to, not even as your friend, unless that home is open to everybody; it ends when the server starts again;
 - a friend who should stay out for longer gets a friendship pass that leaves the door out: one more word in what a pass allows.
   Blocking somebody takes back pass and permit, as before, and your app shows them out when it sees them in your home, so that a home open to
   everybody is not open to them while you are there. The server hears that you show this one out, and never whom you blocked.

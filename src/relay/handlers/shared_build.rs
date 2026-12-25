@@ -1115,20 +1115,9 @@ async fn pieces_request(state: &Arc<RelayState>, key: &str, raw: &serde_json::Va
 }
 
 /// One player may ask for a list once a `shared::PIECES_REQUEST_INTERVAL_MS`, whichever frame: the
-/// perception limit's map and clock (msg_handlers.rs `perception_rate_allows`, whose 200 ms is
-/// too short for a whole list), in a bucket of its own.
+/// 200 ms every other question waits is too short for a whole list.
 fn pieces_request_allowed(state: &RelayState, key: &str) -> bool {
-    let now = state.perception_now();
-    let bucket = format!("{key}|pieces");
-    let mut map = match state.last_perception_times.lock() {
-        Ok(m) => m,
-        Err(p) => p.into_inner(),
-    };
-    let allowed = map.get(&bucket).is_none_or(|last| now.duration_since(*last).as_millis() as u64 >= shared::PIECES_REQUEST_INTERVAL_MS);
-    if allowed {
-        map.insert(bucket, now);
-    }
-    allowed
+    super::msg_handlers::ask_allowed(state, key, "pieces", shared::PIECES_REQUEST_INTERVAL_MS)
 }
 
 // ── Does my permit work? (ship homes 5b) ──────────────────────────────────
@@ -1229,10 +1218,15 @@ async fn permit_check(state: &Arc<RelayState>, key: &str, raw: &serde_json::Valu
 }
 
 /// The speed check lets a person into the home their permit just worked for, before their game is told so and
-/// opens the door; one that works no more gives them a while to leave (home_doors.rs). An `again` says nothing.
+/// opens the door; one that works no more gives them a while to leave (home_doors.rs). An `again` says nothing. Nor does a
+/// permit for the asker's own home, which works unread ([`judge_permit_check`]): kept, it would let them back in once
+/// somebody else lives there, whoever it says it is from.
 async fn let_in_or_out(state: &Arc<RelayState>, key: &str, p: &Permit, verdict: &Result<(), Refusal>) {
     let mut world = state.game_world.write().await;
     let Some(player_id) = world.find_player_entity(key) else { return };
+    if super::home_knocks::home_of(&world, key) == Some(p.plot.as_str()) {
+        return;
+    }
     let now_s = super::move_check::relay_now_s();
     match verdict {
         Ok(()) => world.home_doors.lets_in(player_id, p, now_s),

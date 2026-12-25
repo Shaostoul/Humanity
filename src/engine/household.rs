@@ -860,8 +860,8 @@ pub(crate) fn session_ended(gs: &mut GuiState) {
 const FRIENDS_AGAIN_S: f64 = 60.0;
 /// So many seconds more for each friend: a pass is some 10 KB with whose it is, so this stays below 4 KB a second.
 const A_PASS_S: f64 = 3.0;
-/// Between two such questions of one round, seconds: the server takes one every 200 ms.
-const FRIENDS_GAP_S: f64 = 0.5;
+/// Between two such questions of one round, seconds: a second over what the server asks for.
+const FRIENDS_GAP_S: f64 = humanity_ship::starts::FRIENDS_ASK_EVERY_MS as f64 / 1000.0 + 1.0;
 
 fn forget_open_homes(hh: &mut hh::Household) {
     hh.open_homes.clear();

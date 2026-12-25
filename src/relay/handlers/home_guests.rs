@@ -4,7 +4,8 @@
 //! gate itself is home_doors.rs.
 //!
 //! - EVERYBODY: each game is told which homes stand open, by their plots and never by whose they are: all of them
-//!   in its welcome, and what opened or shut as `game_open_homes {open, shut}`.
+//!   in its welcome, and what opened or shut as `game_open_homes {open, shut}`, a moment later (home_watch.rs). Somebody who
+//!   moves house with their door open to everybody is seen to: one home shuts as another opens.
 //! - FRIENDS: nobody is told that a home is open to friends, not even that it is one of those. A friend's game
 //!   shows the friendship passes it holds (`game_friends_homes {passes: [{key, pass}]}`: whose it is, and the pass
 //!   that person gave this one), and hears where those friends' homes stand that let friends in, by the serial
@@ -15,14 +16,14 @@
 use super::game_interest::send_to;
 use super::game_state::GameWorld;
 use super::move_check::relay_now_s;
-use super::msg_handlers::perception_rate_allows;
+use super::msg_handlers::ask_allowed;
 use crate::relay::relay::RelayState;
 use crate::relay::storage::plot_owner_id;
-use humanity_ship::starts::{FRIENDS_HOMES, OPEN_HOMES, PASSES_AT_ONCE};
+use humanity_ship::starts::{FRIENDS_ASK_EVERY_MS, FRIENDS_HOMES, PASSES_AT_ONCE, SHOW_OUT};
 use std::collections::HashSet;
 use std::sync::Arc;
 
-/// A home opened, shut, moved, or went to somebody else, or may have: whoever it concerns is told at once. Homes
+/// A home opened, shut, moved, or went to somebody else, or may have: its gate goes by that at once. Homes
 /// open to everybody are read anew, whichever way they changed; `owner` (`plot_owner_id`) is whose friends' leave
 /// to come in is looked at again. Called with the world's write lock held, as every change of a home is.
 pub fn doors_changed(state: &RelayState, world: &mut GameWorld, owner: Option<&str>) {
@@ -30,27 +31,31 @@ pub fn doors_changed(state: &RelayState, world: &mut GameWorld, owner: Option<&s
     match state.db.open_homes(&ship) {
         Ok(mut open) => {
             open.retain(|p| world.ship_plots.plot(p).is_some());
-            if let Some((open, shut)) = world.home_doors.open_to_everybody(open, relay_now_s()) {
-                let to = world.entities.values().filter(|e| e.entity_type == "player").filter_map(|e| e.owner.clone()).collect();
-                send_to(state, to, &serde_json::json!({ "type": OPEN_HOMES, "open": open, "shut": shut }));
-            }
+            world.home_doors.open_to_everybody(open, relay_now_s());
         }
         // As it was: read again at the next change and at the next join.
         Err(e) => tracing::warn!("Game: could not read which homes are open: {e}"),
     }
     let Some(owner) = owner else { return };
     match state.db.held_by(&ship, owner) {
-        Ok(plot) => world.home_doors.owner_lives_at(owner, plot.as_deref()),
+        Ok(plot) => {
+            for (guest, left) in world.home_doors.owner_lives_at(owner, plot.as_deref()) {
+                send_to(state, HashSet::from([guest]), &serde_json::json!({ "type": SHOW_OUT, "plot": left, "out": false }));
+            }
+        }
         Err(e) => tracing::warn!("Game: could not read where somebody lives now: {e}"),
     }
     let plot = match state.db.open_home_of(&ship, owner) {
         Ok(home) => home.map(|(plot, _)| plot),
         Err(e) => return tracing::warn!("Game: could not read who may come into a home: {e}"),
     };
-    for (player, serial) in world.home_doors.friend_moved(owner, plot.as_deref(), relay_now_s()) {
-        if let Some(key) = world.entities.get(&player).and_then(|e| e.owner.clone()) {
-            send_to(state, HashSet::from([key]), &friends_answer(&[serial.clone()], plot.iter().map(|p| (serial.clone(), p.clone()))));
-        }
+    let now_s = relay_now_s();
+    for (player, serial) in world.home_doors.friend_moved(owner, plot.as_deref(), now_s, |giver, serial| !state.db.friend_cert_withdrawn(giver, serial)) {
+        let Some(e) = world.entities.get(&player) else { continue };
+        let Some(key) = e.owner.clone() else { continue };
+        // Nor is a friend whom they showed out told where they went.
+        let to = plot.iter().filter(|p| !world.shown_out(e, p, now_s)).map(|p| (serial.clone(), p.clone()));
+        send_to(state, HashSet::from([key]), &friends_answer(&[serial.clone()], to));
     }
 }
 
@@ -61,10 +66,11 @@ fn friends_answer(asked: &[String], homes: impl Iterator<Item = (String, String)
 }
 
 /// `game_friends_homes`: which of my friends' homes may I come into? Each pass is checked as every other use of it is
-/// (friend_passes.rs `friend_pass`), but only where that friend's home lets friends in at all, which costs no
-/// signature check. Too soon after the last ask, or not in the shared world: no answer, and the game asks again.
+/// (friend_passes.rs `friend_pass`), and before anything is looked up about its giver's home: a stranger who shows a pass
+/// that is not good must not learn from how long the answer took that a home is open to friends. Too soon after the last
+/// ask, or not in the shared world: no answer, and the game asks again.
 pub async fn friends_homes(state: &Arc<RelayState>, my_key: &str, raw: &serde_json::Value) {
-    if !perception_rate_allows(state, my_key, "friends_homes") {
+    if !ask_allowed(state, my_key, "friends_homes", FRIENDS_ASK_EVERY_MS) {
         return;
     }
     let ship = state.game_world.read().await.ship_plots.ship_id.clone();
@@ -74,19 +80,21 @@ pub async fn friends_homes(state: &Arc<RelayState>, my_key: &str, raw: &serde_js
         let text = |k: &str| p.get(k).and_then(|v| v.as_str());
         let (Some(key), Some(pass)) = (text("key"), text("pass")) else { continue };
         let Ok((said, _)) = humanity_protocol::pq_crypto::parse_friend_cert(pass) else { continue };
-        if open(key).is_some() && super::friend_passes::friend_pass(state, key, my_key, Some(pass)).is_some() {
+        if super::friend_passes::friend_pass(state, key, my_key, Some(pass)).is_some() {
             good.push((key.to_string(), said.serial.clone()));
         }
         asked.push(said.serial);
     }
     let mut world = state.game_world.write().await;
     let Some(player) = world.find_player_entity(my_key) else { return };
-    let mut homes = Vec::new();
+    let (mut homes, now_s) = (Vec::new(), relay_now_s());
     for (key, serial) in good {
         // Under the lock, as they are now: a home that shut meanwhile lets nobody in.
         let Some(plot) = open(&key).filter(|p| world.ship_plots.plot(p).is_some()) else { continue };
-        world.home_doors.lets_friend_in(player, &plot, &key, &serial, relay_now_s());
-        homes.push((serial, plot));
+        world.home_doors.lets_friend_in(player, &plot, &key, &serial, now_s);
+        if !world.shown_out(&world.entities[&player], &plot, now_s) {
+            homes.push((serial, plot));
+        }
     }
     send_to(state, HashSet::from([my_key.to_string()]), &friends_answer(&asked, homes.into_iter()));
 }

@@ -285,6 +285,8 @@ pub const OPEN_HOMES: &str = "game_open_homes";
 pub const FRIENDS_HOMES: &str = "game_friends_homes";
 /// The most passes in one such question: a pass is 8 KB at most, and with whose it is that is well under the server's 128 KB.
 pub const PASSES_AT_ONCE: usize = 8;
+/// The server takes such a question from one person this often at the most, milliseconds: every pass in it costs a signature check.
+pub const FRIENDS_ASK_EVERY_MS: u64 = 2000;
 /// A knock at the home on `plot`; and to the person who lives there, whose (`by`, and the `name` they go by in the world). Whoever knocked gets no answer to it.
 pub const KNOCK: &str = "game_knock";
 /// The person who lives there lets `by` in; and to that one, into which home and for how long (`plot`, `for_s`).

@@ -7,7 +7,7 @@
 //! about every step (move_check.rs `judge_move`):
 //! - a step INTO somebody else's home without leave is not taken: they stay where they stood, outside;
 //! - whoever is inside when their leave ends has [`LEAVE_S`] to go by themselves, and is then stood on the
-//!   street outside it.
+//!   street outside it, also when their game sends no step at all (home_watch.rs).
 //!
 //! The list is only in memory, for as long as somebody is in the world, and is told to nobody: who is let in
 //! where says who knows whom. A game asks about each permit and each friend's pass it holds after every welcome, so
@@ -82,8 +82,10 @@ struct LetIn {
 pub struct HomeDoors {
     near: Near,
     let_in: HashMap<u64, Vec<LetIn>>,
-    /// The homes open to everybody, as everybody was last told.
+    /// The homes open to everybody.
     everybody: BTreeSet<String>,
+    /// The same, as everybody was last told.
+    told: BTreeSet<String>,
     /// Those that no longer are, and since when, relay seconds.
     shut_s: HashMap<String, f64>,
     /// Where each person knocked last, and when, relay seconds.
@@ -98,6 +100,9 @@ struct ShownOut {
     owner: String,
     plot: String,
     until_s: f64,
+    /// Whether they know that it stands there. When its person has moved house since they do not, until that home is
+    /// open to everybody: nobody is sent the new address of somebody who showed them out.
+    known: bool,
 }
 
 impl HomeDoors {
@@ -144,33 +149,62 @@ impl HomeDoors {
         });
         let homes = self.shown_out.entry(guest.to_string()).or_default();
         homes.retain(|s| s.owner != owner);
-        homes.push(ShownOut { owner: owner.into(), plot: plot.into(), until_s: now_s + SHOWN_OUT_FOR_S });
+        homes.push(ShownOut { owner: owner.into(), plot: plot.into(), until_s: now_s + SHOWN_OUT_FOR_S, known: true });
     }
 
-    /// `owner` lets `guest` come again. False when they were not shown out.
+    /// `owner` lets `guest` come again. False when there is nothing to tell them: they were not shown out, or do not know
+    /// where that home stands now.
     pub fn may_come_again(&mut self, guest: &str, owner: &str) -> bool {
         let Some(homes) = self.shown_out.get_mut(guest) else { return false };
-        let before = homes.len();
+        let known = homes.iter().any(|s| s.owner == owner && s.known);
         homes.retain(|s| s.owner != owner);
-        homes.len() < before
+        known
     }
 
-    /// `owner` lives at `plot` now, or here no more: whom they showed out stays out of their home, not of the plot.
-    pub fn owner_lives_at(&mut self, owner: &str, plot: Option<&str>) {
-        for homes in self.shown_out.values_mut() {
+    /// `owner` lives at `plot` now, or here no more: whom they showed out stays out of their home, not of the plot. Who
+    /// that is, by their key, and the plot that is no longer shut to them, as far as they knew it was.
+    pub fn owner_lives_at(&mut self, owner: &str, plot: Option<&str>) -> Vec<(String, String)> {
+        let mut free = Vec::new();
+        for (guest, homes) in &mut self.shown_out {
             homes.retain_mut(|s| {
-                let theirs = s.owner == owner;
-                if let Some(plot) = plot.filter(|_| theirs) {
-                    s.plot = plot.to_string();
+                if s.owner != owner || plot == Some(s.plot.as_str()) {
+                    return true;
                 }
-                !theirs || plot.is_some()
+                if std::mem::take(&mut s.known) {
+                    free.push((guest.clone(), s.plot.clone()));
+                }
+                s.plot = plot.unwrap_or_default().to_string();
+                plot.is_some()
             });
         }
+        free
+    }
+
+    /// Whoever was shown out of a home that is open to everybody now and does not know yet that it is that one, by their
+    /// key, and its plot. They do from now on.
+    pub fn shown_out_of_open_homes(&mut self, now_s: f64) -> Vec<(String, String)> {
+        let mut found = Vec::new();
+        for (guest, homes) in &mut self.shown_out {
+            for s in homes.iter_mut().filter(|s| !s.known && s.until_s > now_s && self.everybody.contains(&s.plot)) {
+                s.known = true;
+                found.push((guest.clone(), s.plot.clone()));
+            }
+        }
+        found
     }
 
     /// The homes `guest` was shown out of and may not come into yet, by their plots.
     pub fn shown_out_of(&self, guest: &str, now_s: f64) -> Vec<&str> {
-        self.shown_out.get(guest).into_iter().flatten().filter(|s| s.until_s > now_s).map(|s| s.plot.as_str()).collect()
+        self.still_out_of(guest, now_s).map(|s| s.plot.as_str()).collect()
+    }
+
+    /// Those of them whose place `guest` knows: all that their game is ever told.
+    pub fn known_shown_out_of(&self, guest: &str, now_s: f64) -> Vec<&str> {
+        self.still_out_of(guest, now_s).filter(|s| s.known).map(|s| s.plot.as_str()).collect()
+    }
+
+    fn still_out_of(&self, guest: &str, now_s: f64) -> impl Iterator<Item = &ShownOut> {
+        self.shown_out.get(guest).into_iter().flatten().filter(move |s| s.until_s > now_s)
     }
 
     /// The newest of each kind for a home: a permit may end while a pass still lets them in.
@@ -184,14 +218,17 @@ impl HomeDoors {
     }
 
     /// The home of `owner` (`plot_owner_id`) that lets friends in is at `plot` now, or nowhere: everybody a pass of
-    /// theirs let into another is let into that one instead, and is named here with the pass's serial number.
-    pub fn friend_moved(&mut self, owner: &str, plot: Option<&str>, now_s: f64) -> Vec<(u64, String)> {
+    /// theirs let into another is let into that one instead, and is named here with the pass's serial number. But not by a
+    /// pass that `stands` no more (its giver, its number): whoever was blocked is not told where somebody went.
+    pub fn friend_moved(&mut self, owner: &str, plot: Option<&str>, now_s: f64, stands: impl Fn(&str, &str) -> bool) -> Vec<(u64, String)> {
         let mut moved = Vec::new();
         for (player, list) in &mut self.let_in {
             let theirs = |l: &&mut LetIn| l.by == By::Pass && l.ended_s.is_none() && plot != Some(l.plot.as_str()) && plot_owner_id(&l.issuer) == owner;
             for l in list.iter_mut().filter(theirs) {
                 l.ended_s = Some(now_s);
-                moved.push((*player, l.issuer.clone(), l.serial.clone()));
+                if stands(&l.issuer, &l.serial) {
+                    moved.push((*player, l.issuer.clone(), l.serial.clone()));
+                }
             }
         }
         if let Some(plot) = plot {
@@ -202,15 +239,20 @@ impl HomeDoors {
         moved.into_iter().map(|(player, _, serial)| (player, serial)).collect()
     }
 
-    /// `open` are the homes open to everybody now. What opened and what shut since the last time, or None when
-    /// nothing did.
-    pub fn open_to_everybody(&mut self, open: BTreeSet<String>, now_s: f64) -> Option<(Vec<String>, Vec<String>)> {
-        let shut: Vec<String> = self.everybody.difference(&open).cloned().collect();
-        let opened: Vec<String> = open.difference(&self.everybody).cloned().collect();
+    /// `open` are the homes open to everybody now.
+    pub fn open_to_everybody(&mut self, open: BTreeSet<String>, now_s: f64) {
         self.shut_s.retain(|plot, t| now_s - *t < LEAVE_S && !open.contains(plot));
-        self.shut_s.extend(shut.iter().map(|p| (p.clone(), now_s)));
+        self.shut_s.extend(self.everybody.difference(&open).map(|p| (p.clone(), now_s)));
         self.everybody = open;
-        (!opened.is_empty() || !shut.is_empty()).then_some((opened, shut))
+    }
+
+    /// What opened and what shut to everybody since this was last asked, or None when nothing did.
+    pub fn opened_and_shut(&mut self) -> Option<(Vec<String>, Vec<String>)> {
+        if self.told == self.everybody {
+            return None;
+        }
+        let told = std::mem::replace(&mut self.told, self.everybody.clone());
+        Some((self.everybody.difference(&told).cloned().collect(), told.difference(&self.everybody).cloned().collect()))
     }
 
     /// The homes open to everybody, by their plots.

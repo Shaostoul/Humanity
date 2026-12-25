@@ -2622,7 +2622,7 @@ pub async fn handle_game_join(
         "ship_air": super::ship_air_events::welcome_field(&world), // what has failed in the ship's air, and where it is holed (2026-12-22)
         "friends_ahead": crate::relay::world_line::friends_ahead(state), // whether they may bring a friend ahead of the line (2026-12-24)
         "open_homes": world.home_doors.open_homes(), // the homes everybody may come into, by their plots (home_guests.rs, 2026-12-25)
-        "shown_out": world.home_doors.shown_out_of(my_key, super::move_check::relay_now_s()), // the homes they were shown out of, the same (home_show_out.rs)
+        "shown_out": world.home_doors.known_shown_out_of(my_key, super::move_check::relay_now_s()), // the homes they were shown out of, the same (home_show_out.rs)
         "attack": super::attacks::welcome_field(state).await, // the attack on the ship, if one is under way, and what the last one broke (2026-12-23)
     });
     home.add_to_welcome(&mut welcome); // a guest: which kind was full, how many of each are free (increment 6, game_state.rs)
@@ -2871,9 +2871,11 @@ pub async fn handle_game_position_update(
             // One line per correction sent, with its number, and " sent again" on a resend: the rig
             // counts the new ones against the corrections the game applied (copresence-judge.js
             // `relayCorrections`, the increment 4 review, R7).
-            if c["reason"] == super::move_check::VISIT_OVER || c["reason"] == super::move_check::SHOWN_OUT {
-                // No more than that: whose guest somebody was is nobody's business.
-                tracing::info!("Game: somebody whose visit was over was stood outside that home");
+            use super::move_check::{NOT_LET_IN, SHOWN_OUT, VISIT_OVER};
+            if let Some(why) = [NOT_LET_IN, SHOWN_OUT, VISIT_OVER].into_iter().find(|why| c["reason"] == *why) {
+                // No more than that: who was at whose home, and was let in or was not, is nobody's business. An honest game
+                // makes such a step too, when a door shut to it a moment ago.
+                tracing::info!("Game: somebody stays outside a home ({why})");
                 send_game_private(state, my_key, &c).await;
                 return;
             }
@@ -3125,6 +3127,22 @@ pub(crate) fn check_perception_rate(state: &Arc<RelayState>, my_key: &str, actio
 /// `check_perception_rate` without the warning: for a caller that answers a refusal in its own
 /// words (a fleet give, whose answer must carry the give's id, handlers/fleet_ledger.rs).
 pub(crate) fn perception_rate_allows(state: &Arc<RelayState>, my_key: &str, action: &str) -> bool {
+    ask_allowed(state, my_key, action, PERCEPTION_MIN_INTERVAL_MS)
+}
+
+/// The longest that any of these waits, with plenty over: an older time of asking stops nobody.
+const ASKS_FORGOTTEN_AFTER: std::time::Duration = std::time::Duration::from_secs(60);
+
+/// Each time of asking has the whole key of whoever asked beside it, 4 KB of it, so none is kept for longer than it is
+/// needed (home_watch.rs calls this every other second).
+pub(crate) fn forget_old_asks(state: &RelayState) {
+    let now = state.perception_now();
+    let mut map = state.last_perception_times.lock().unwrap_or_else(|p| p.into_inner());
+    map.retain(|_, last| now.duration_since(*last) < ASKS_FORGOTTEN_AFTER);
+}
+
+/// Whether `my_key` may do `action` now: once every `every_ms`, each action in a bucket of its own. Yes starts the wait anew.
+pub(crate) fn ask_allowed(state: &RelayState, my_key: &str, action: &str, every_ms: u64) -> bool {
     let now = state.perception_now();
     let bucket = format!("{}|{}", my_key, action);
     let mut map = match state.last_perception_times.lock() {
@@ -3132,7 +3150,7 @@ pub(crate) fn perception_rate_allows(state: &Arc<RelayState>, my_key: &str, acti
         Err(p) => p.into_inner(),
     };
     let allowed = match map.get(&bucket) {
-        Some(last) => now.duration_since(*last).as_millis() as u64 >= PERCEPTION_MIN_INTERVAL_MS,
+        Some(last) => now.duration_since(*last).as_millis() as u64 >= every_ms,
         None => true,
     };
     if allowed {

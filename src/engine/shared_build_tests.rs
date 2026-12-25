@@ -1868,8 +1868,10 @@ fn my_friends_homes_are_asked_about_with_the_passes_they_gave_me() {
     let first = asked(&mut g);
     assert_eq!((first.len(), first[0].len()), (1, many - 1), "as many as one question takes: {first:?}");
     g.frame(1.0);
+    assert!(asked(&mut g).is_empty(), "the server takes such a question every two seconds");
+    g.frame(2.1);
     assert_eq!(asked(&mut g), [[format!("f{:02}", many - 1)]], "then the rest, and nobody who is no friend");
-    g.frame(1.0);
+    g.frame(4.0);
     g.frame(30.0);
     assert!(asked(&mut g).is_empty(), "not again for a while");
     g.frame(60.0);

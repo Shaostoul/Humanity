@@ -44,6 +44,7 @@ pub mod held;
 pub mod home_doors;
 pub mod home_guests;
 pub mod home_knocks;
+pub mod home_watch;
 pub mod home_show_out;
 pub mod home_plots;
 /// A full ship and the homes of people who stay away (2026-12-24).

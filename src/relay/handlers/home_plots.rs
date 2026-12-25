@@ -476,7 +476,8 @@ fn refused_alone(r: HomeRefusal, any: &Start) -> HomeAnswer {
 /// theirs has that name; their last move was less than the server's wait ago
 /// (data/ship/shared_world.ron `homes.move_wait_s`), asked before the next so that a person waiting cannot
 /// find out by asking who moved in where; somebody lives there; homes are not open yet. Their figure stays where it
-/// stands. The answer goes to the asker alone, and nobody is told who moved where.
+/// stands. The answer goes to the asker alone, and nobody is told who moved where. (A home open to everybody is seen to
+/// shut in one place and open in another, home_guests.rs.)
 ///
 /// SOMEBODY WITH NO HOME HERE, a guest on a ship that was full, is given the plot they name instead, the claim
 /// a join makes of the first free one (`chose`, as for `game_choose_home`): a map with a free home on it

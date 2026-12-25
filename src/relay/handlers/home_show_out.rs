@@ -8,12 +8,12 @@
 use super::game_interest::send_to;
 use super::home_knocks::home_of;
 use super::move_check::relay_now_s;
-use super::msg_handlers::{perception_rate_allows, tell_where};
+use super::home_watch::stand_outside;
+use super::msg_handlers::perception_rate_allows;
 use crate::relay::handlers::game_state::GameWorld;
 use crate::relay::relay::RelayState;
 use crate::relay::storage::plot_owner_id;
 use glam::Vec3;
-use humanity_core::move_row::MoveRow;
 use humanity_ship::starts::{IN_MY_HOME, SHOW_OUT};
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -54,16 +54,7 @@ pub async fn show_out(state: &Arc<RelayState>, my_key: &str, raw: &serde_json::V
     let Some(guest) = world.find_player_entity(who).filter(|_| who != my_key) else { return };
     world.home_doors.show_out(who, &owner, &plot, relay_now_s());
     send_to(state, HashSet::from([who.to_string()]), &told);
-    // They may stand still for hours, so this does not wait for their next step.
-    let e = &world.entities[&guest];
-    let (at, rotation) = (e.position, e.rotation);
-    if world.shut_home(guest, Vec3::from(at), true, relay_now_s()).is_some() {
-        let (_, correction) = world.judge_move(guest, at, &serde_json::json!({}));
-        if let Some(c) = correction {
-            send_to(state, HashSet::from([who.to_string()]), &c);
-        }
-        let position = world.entities[&guest].position;
-        tell_where(state, &mut world, MoveRow { player_id: guest, position, rotation, velocity: [0.0; 3], timestamp: 0.0, stance: Default::default(), doing: Default::default() });
-    }
+    // At once, not at their next step or the server's next round.
+    stand_outside(state, &mut world, guest);
     send_to(state, HashSet::from([my_key.to_string()]), &people_in(&world, &plot, my_key));
 }
