@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2586 Rust files (1,147,549 lines) under `src/` and `crates/*/src/`; 254 JavaScript files (149,084 lines) under `web/`.
+2586 Rust files (1,147,563 lines) under `src/` and `crates/*/src/`; 254 JavaScript files (149,084 lines) under `web/`.
 
 ## Folders
 
@@ -973,7 +973,7 @@
 - `held.rs` (235): Hide and keep's frames and jobs in the desktop app (2026-11-20, docs/design/hide-and-keep.md rung 5): the GUI's side of src/net/held.rs. Main items: request_list, on_frame, note_reports_frame, on_private, hide_and_keep, legal_hold, destroy, export (+3 more).
 - `hit_feel.rs` (144): HOW A HIT FEELS, ON THIS COMPUTER (2026-12-23; docs/design/alien-invasions.md, section 14). Main items: BodyNow, frame, body, try_one, json.
 - `home_acts.rs` (156): THE HOME'S ACTIONS, JUDGED ON THIS COMPUTER (companion play rung 2, 2026-11-29; docs/design/companion-play.md sections 4.3 and 4.4): once a step, before the systems tick, every press the walk-up ca... Main items: carry.
-- `home_address.rs` (347): MOVING HOUSE (docs/design/ship-homes-and-logistics.md section 10.3, 2026-12-23): the home a person lives in, with everything in it, goes to another address on the ship. Main items: poll, hear, on_server.
+- `home_address.rs` (356): MOVING HOUSE (docs/design/ship-homes-and-logistics.md section 10.3, 2026-12-23): the home a person lives in, with everything in it, goes to another address on the ship. Main items: poll, hear, on_server.
 - `home_meshes.rs` (3793): The 3D home's meshes, built and uploaded: homestead rooms, hull wrap, machines and their pipes, the garden's plants, door and window panels, and room lights. Main items: Slot, ShellPiece, HomeDraw, ShellPart, MadeShell, GizmoRoom, GardenDraw, TentDraw (+63 more).
 - `home_plot.rs` (4475): Your home on the shared ship (increment 1b of docs/design/ship-homes-and-logistics.md). Main items: PlotBox, HomeMove, WelcomeHome, WelcomeContext, OtherKind, JoinGate, JoinStep, ServerFollow (+84 more).
 - `home_probe.rs` (103): The home's air, water and power as the HUD reads them, for the dev IPC's recorder (the `home_systems` block of `debug/remote_players_done.json`, engine/ipc.rs) and the dev MCP's `game_home_state` t... Main items: json.
@@ -1345,7 +1345,7 @@
 - `governance.rs` (1047): Governance page: LIVE proposals + weighted tallies + Dilithium-signed voting and proposal creation (v0.660). Main items: ProposalView, TallyView, ProposalKind, Feed, draw.
 - `herd.rs` (197): Home > Animals (2026-10-12, first-hour audit S6): every farm animal the home keeps, how it is (fed, watered, hungry, sick) and what it needs a day, in plain words. Main items: draw_card, draw_rows, draw_rows_under_counts, VIEW_ID.
 - `home_loops.rs` (454): The Home page's loops as cards (operator, 2026-10-30: "the Closed-loop self-sufficiency areas are brutal walls of text. Main items: Gauge, GaugeKind, gauge_for, draw_home_loops, draw_outline, draw_cannot_close, OUTLINE_VIEW_ID.
-- `home_map.rs` (757): WHERE YOU LIVE, the map (2026-12-23; docs/design/ship-homes-and-logistics.md section 10): the ring's homes on Your home, where a person picks which one is theirs. Main items: Ask, HomeMap, address_words, draw.
+- `home_map.rs` (762): WHERE YOU LIVE, the map (2026-12-23; docs/design/ship-homes-and-logistics.md section 10): the ring's homes on Your home, where a person picks which one is theirs. Main items: Ask, HomeMap, address_words, draw.
 - `home_outside.rs` (415): HOW YOUR HOUSE LOOKS: the house itself, and the roof, the walls, the fence and the paint a person picks for their own home (2026-12-22, docs/design/home-grid.md section 13.6, rungs 5 and 6), a card... Main items: draw_card.
 - `home_whose.rs` (90): WHOSE MACHINES THE FIGURES COUNT (2026-11-21, the operator's "Yes" to "Should a household's figures count only its own machines? Main items: Whose, whose, draw.
 - `homes.rs` (1147): Home: your offline homestead (v0.379). Main items: CannotCloseEntry, CannotCloseData, OutlineRequirement, OutlineLoop, HomeOutline, LoopFigures, load_cannot_close, load_home_outline (+4 more).
