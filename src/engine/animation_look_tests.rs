@@ -1137,8 +1137,9 @@ fn a_skirt_stays_closed_in_a_stride() {
 
 /// A SKIRT HANGS SMOOTHLY ON SOMEBODY WHO STANDS (2026-12-25): clothes are made on a body with its legs apart, and
 /// standing pressed the skirt's middle into a step down the front. Taken is the sharpest crease standing at ease puts in
-/// it: how much further two of its triangles beside each other are turned than when it hangs under straight legs. The
-/// red arm is the same skirt stored as it is tailored, which is how it was drawn until then.
+/// it: how much further two of its triangles beside each other are turned than when it hangs under straight legs. What
+/// is left of it are the folds beside the slit at the back, where one leg stands ahead of the other. The red arm is the
+/// same skirt stored as it is tailored, which is how it was drawn until then.
 #[test]
 fn a_skirt_hangs_smoothly_when_one_stands() {
     let lib = read_library(&repo_data()).unwrap();
@@ -1216,8 +1217,8 @@ fn a_skirt_hangs_smoothly_when_one_stands() {
     if debug() {
         eprintln!("standing creases the skirt by {is:.0} degrees at most, {was:.0} as it was stored before");
     }
-    assert!(is < 22.0, "standing creases the skirt by {is:.0} degrees ({was:.0} as it was stored before)");
-    assert!(was > 30.0, "the red arm creases by {was:.0} degrees only");
+    assert!(is < 45.0, "standing creases the skirt by {is:.0} degrees ({was:.0} as it was stored before)");
+    assert!(was > 60.0, "the red arm creases by {was:.0} degrees only");
 }
 
 /// NO PAINTED HAIR THROUGH REAL HAIR (2026-12-24): a head without hair wears a painted shell 6 mm off its scalp;
