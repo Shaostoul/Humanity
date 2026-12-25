@@ -50,7 +50,7 @@ mod tests {
     use super::*;
 
     fn drawn(hud: &FloorMapHud, still: bool) -> Vec<egui::Shape> {
-        let ctx = egui::Context::default();
+        let ctx = crate::gui::headless::context();
         let theme = crate::gui::theme::load_theme();
         let out = ctx.run_ui(egui::RawInput::default(), |ui| {
             draw(ui.painter(), &theme, Pos2::new(400.0, 300.0), hud, 1.0, still);

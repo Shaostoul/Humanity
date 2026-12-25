@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2575 Rust files (1,147,226 lines) under `src/` and `crates/*/src/`; 250 JavaScript files (148,152 lines) under `web/`.
+2575 Rust files (1,147,230 lines) under `src/` and `crates/*/src/`; 250 JavaScript files (148,152 lines) under `web/`.
 
 ## Folders
 
@@ -430,7 +430,7 @@
 - `drums.rs` (544): `data/ship/drums.ron`: the generated ship the world shows, where it stands in the ship's frame, and the patch tree's settings for drawing its shell (docs/design/ship-geometry.md section 9, rung 1;... Main items: PatchSettings, FarPlots, DrawnMember, Lineup, RoleMaterial, Drums, DRUMS_FILE, PATCH_IDLE_FRAMES.
 - `fibonacci.rs` (2029): Room layout generator. Main items: LayoutStyle, WallKind, WallSet, OpeningKind, Opening, RoomConfig, HomesteadLayout, TrimProfiles (+16 more).
 - `finds.rs` (530): FIND ABOARD (Maps increment 4, rungs 1 and 2, 2026-12-20; docs/design/maps-zoom-to-anything.md, "Increment 4: finding your way aboard"). Main items: FindKind, Find, Thing, Hangar, FindInputs, ship_things, things_of, hangars (+11 more).
-- `floor_map.rs` (671): THE FLOOR MAP: the whole ship laid flat on the town square's floor (docs/design/ship-homes-and-logistics.md section 10.4, 2026-12-23). Main items: FloorMapFile, Colours, Suns, FloorMap, Face, Patch, Sun, corners (+8 more).
+- `floor_map.rs` (674): THE FLOOR MAP: the whole ship laid flat on the town square's floor (docs/design/ship-homes-and-logistics.md section 10.4, 2026-12-23). Main items: FloorMapFile, Colours, Suns, FloorMap, Face, Patch, Sun, corners (+8 more).
 - `floor.rs` (506): THE FLOOR LAID FLAT (2026-12-23, docs/design/ship-generator.md section 11; the operator: "Let's make every plot assignable."): the whole floor of a ring as one level plane, and the ring it really is. Main items: Plate, Pose, Floor, HOME.
 - `gardens.rs` (1094): GARDEN PLANS: what fills a home's garden, as data (2026-12-20; docs/design/home-grid.md section 13, "Homes that differ", and its rung 9, "Real plants on the topside"). Main items: GardenPlan, GroundArea, BedBlock, Planting, TrainedRow, Piece, Placed, GARDENS_DIR (+11 more).
 - `greenhouse.rs` (538): REAL GREENHOUSES (2026-12-22; docs/design/home-grid.md section 13.1): a glass roof pitched on bars over a slab that says it is a greenhouse's (`FloorSlab::greenhouse`), and glass walls that stand o... Main items: Builds, Build, Ridge, GreenhouseRoof, House, WallLine, Gap, roofs (+4 more).

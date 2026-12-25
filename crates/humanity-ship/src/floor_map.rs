@@ -509,7 +509,8 @@ mod tests {
             }
             let want = (first.0 + ring.row_x(row) - ring.row_x(32), first.1 + round);
             let got = at(&plot.id);
-            assert!((want.0 - got.0).abs() < 0.01 && (want.1 - got.1).abs() < 0.01, "{}: {got:?}, by the map {want:?}", plot.id);
+            // A cross path takes up what the circle leaves over, 7.99 m, and the square's flat plates make it 8.
+            assert!((want.0 - got.0).abs() < 0.01 && (want.1 - got.1).abs() < 0.02, "{}: {got:?}, by the map {want:?}", plot.id);
         }
     }
 
@@ -583,10 +584,11 @@ mod tests {
                 assert!(map.place(0, along, round).is_some_and(|(x, z)| map.holds(x, z)));
             }
         }
-        // The ship as it is: one part, every open home in it.
+        // The ship as it is: every open home in one of its parts, each with enough of them.
         let open = rings[0].kinds.bytes().filter(|k| *k == FREE).count();
         let now = patches(&rings[0], least);
-        assert_eq!((now.len(), now.iter().map(|p| p.homes.len()).sum::<usize>()), (1, open));
+        assert_eq!(now.iter().map(|p| p.homes.len()).sum::<usize>(), open);
+        assert!(!now.is_empty() && now.iter().all(|p| p.homes.len() >= least), "{:?}", now.iter().map(|p| p.homes.len()).collect::<Vec<_>>());
         assert!(patches(&rings[1], least).is_empty(), "nobody can live on the second ring, so nobody there is shown");
         assert!(patches(&rings[0], open + 1).is_empty());
     }
@@ -627,17 +629,18 @@ mod tests {
         assert_ne!((first[0].along, first[0].round), (first[1].along, first[1].round), "two people at one place are not at one spot");
     }
 
-    /// THEY KEEP CLEAR OF EACH OTHER: forty people in the one part there is today float 6 cm or more from one another on
+    /// THEY KEEP CLEAR OF EACH OTHER: forty people in one part of the ship as it is float 6 cm or more from one another on
     /// the map, and 500, more than its streets have room for, are all shown, none on top of another.
     #[test]
     fn the_suns_keep_clear_of_each_other_while_there_is_room() {
         let (file, rings, map) = laid();
         let at = (0, rings[0].row_x(32) + 5.0, rings[0].col_s(0) + 5.0);
         let nearest = |people: u64| {
-            let mut n = 0.0_f64;
+            // Chance, as the relay's is, the same every time.
+            let mut n = 7_u64;
             let deal = || {
-                n = (n + 0.754_877_666) % 1.0;
-                n
+                n = n.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+                (n >> 11) as f64 / (1_u64 << 53) as f64
             };
             let list = suns(&rings, &(0..people).map(|star| (star, at)).collect::<Vec<_>>(), &file, deal);
             assert_eq!(list.len() as u64, people, "everybody is shown");

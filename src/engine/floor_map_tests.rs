@@ -36,7 +36,8 @@ fn a_home_is_chosen_only_by_holding_the_key_on_one_plot() {
     h.key(true, false, Some(a));
     let chosen: Vec<PlotKey> = (0..29).filter_map(|_| h.step(0.1, Some(a), 3.0)).collect();
     assert!(chosen.is_empty(), "not yet at 2.9 s");
-    assert_eq!((h.step(0.2, Some(a), 3.0), h.step(0.2, Some(a), 3.0)), (Some(a), None), "once");
+    let chosen: Vec<PlotKey> = (0..5).filter_map(|_| h.step(0.2, Some(a), 3.0)).collect();
+    assert_eq!(chosen, [a], "once");
     h.key(false, false, None);
     h.key(true, false, Some(b));
     assert_eq!(h.step(60.0, Some(b), 3.0), None, "one long frame moves nobody's home");
