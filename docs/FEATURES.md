@@ -6250,9 +6250,17 @@ Only the nearest open home is built in full. At any other gate the use key knock
 lets them in for an hour or says "Not now", and whoever knocked reads "Nobody answers" after half a minute, the same whether the person is
 away, busy or said no. Whoever is in your home is named on the card, and "Show out" stands them on the street at once and keeps them out for a
 day, whatever else would let them in; somebody you blocked is shown out when your game sees them there. A folding board at the gate of every open house says so, and never whose it is. The website's "Where you live" window offers the
-same three choices by the same words (`web/chat/chat-home.js`). Not yet: the furniture of the real home, and the mark on the map.
+same three choices by the same words (`web/chat/chat-home.js`). Not yet: the mark on the map.
 - App: `src/gui/pages/household.rs` (`draw_who`), `src/engine/household.rs` (`let_in`, `ask_friends`), `src/engine/household_world.rs` (`near_open`); knocking: `src/engine/home_door.rs`, `src/gui/home_door.rs`
 - Relay: `src/relay/handlers/home_doors.rs` (the gate), `src/relay/handlers/home_watch.rs` (its own round every two seconds), `src/relay/handlers/home_guests.rs` (who is told), `src/relay/handlers/home_knocks.rs`, `src/relay/handlers/home_show_out.rs`, `src/engine/home_sign.rs`, `data/ship/open_house_sign.ron`, `src/relay/storage/home_guests.rs`
+**The real rooms of an open home (2026-12-25, docs/design/who-may-come-in.md, rung 3):** a home open to everybody stands for visitors as its owner
+built it: the walls, the doors, the furniture and what grows, but for the rooms its owner closed. The owner's app sends the server a copy
+without a name when it opens, and again within a minute of a change; the server forgets it when the home shuts. A visitor's game fetches it
+30 m away, makes it ready a little each frame, and puts it in place of the plain home. They climb its stairs, use its doors and sit on its
+chairs; nothing in it runs, holds or gives anything, and nothing they do there is in the owner's home.
+- App: `crates/humanity-ship/src/shown_home.rs` (where everything stands), `src/engine/shown_home.rs` (fetched, made ready, drawn, sat on), `src/net/open_rooms.rs`, `src/engine/open_rooms.rs` (sending)
+- Relay: `src/relay/home_copies.rs` (`/api/ship/home-copy`)
+- Showcase: `{"shown_home":"r0-34-0"}` puts your own home on that plot, in any world; the household probe says what stands
 **Two people share a house (2026-12-25, docs/design/joined-homes.md, section 5):** the household permit's third kind, "Live here with me", asked
 about before it is given. Whoever holds one can press "Wake up here": after a death and when they come into the world they stand inside that
 home's front door, and their own home stays theirs. When it ends, or at "Take my things home", what they built there comes down and what
