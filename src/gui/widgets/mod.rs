@@ -21,6 +21,8 @@ pub mod image_cache_view;
 pub mod form_row;
 pub mod alert;
 pub mod dialog;
+// A vector picture of data/gui/pictures/ on a page, such as the hens' sign on the map of homes.
+pub mod drawing;
 // A list that drops down under (or up over) the button that opens it (egui 0.32's `Popup`).
 pub mod drop_down;
 // Every window fits the visible area: a phone's, above its keyboard (2026-11-23).

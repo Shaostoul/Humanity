@@ -1411,6 +1411,12 @@ floor.
   function moves the home with no server and no wait.
 - Two people choose the same plot at once: one gets it, the other is told that it has just been taken.
 
+**Before Flood Day nobody chooses** (the operator, 2026-12-24). Flood Day is the day people are invited. Until then one setting of the
+server refuses every claim and every move, and its answers say `open: false`. The map on Your home, in the app and on the website, can be
+looked at, and in place of its offers stands the hens' sign: "Sorry, not yet! Homes open on Flood Day. Until then the hens are
+checking every single one for comfy spots." A page that is told nothing takes it for closed, so a home is never offered by mistake. The
+sign's words are `flood_day.*` in `data/i18n/en.json`, and its hens and their meadow are files in `data/gui/pictures/`.
+
 ### 10.4 The floor map
 
 **The look, picked by the operator (2026-12-23).** Of four drawings he chose the one with streets whose houses you can see: "I

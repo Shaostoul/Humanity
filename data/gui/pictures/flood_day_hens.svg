@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="818 236 404 444" width="404" height="444">
+<!-- The hens who check every home for comfy spots before Flood Day: an inspector in a hard hat with her list, and
+     two helpers. They stand beside the sign on the map of the ship's homes. -->
+<g transform="translate(1000 440)"><ellipse cx="0" cy="192" rx="130" ry="17" fill="#000" opacity=".16"/>
+<g stroke="#e8962e" stroke-width="10" stroke-linecap="round" fill="none"><path d="M-22 128v56m0 0l-24 7m24-7l20 7M30 128v56m0 0l-24 7m24-7l22 7"/></g>
+<path d="M-128 6q-34-66 8-92 2 46 40 60z" fill="#e9dcc7"/>
+<path d="M-118 26C-116 104-64 146 4 146 78 146 118 96 108 28 102-20 92-60 84-104 76-146 20-150 6-110-10-62-60-34-118 26Z" fill="#fffaf0" stroke="#d9ccb4" stroke-width="4"/>
+<path d="M-70 36q32 66 88 34 8 34-30 42-46 8-58-76z" fill="#efe3cf"/>
+<circle cx="64" cy="-104" r="8.5" fill="#26262c"/><circle cx="67" cy="-107" r="3" fill="#fff"/>
+<path d="M88-112l42 13-40 15z" fill="#f2a531"/><path d="M88-82q17 6 11 28-19 3-22-19z" fill="#e2483d"/>
+<g fill="none" stroke="#26262c" stroke-width="4"><circle cx="64" cy="-104" r="19"/><path d="M46-108l-30-9"/></g>
+<path d="M-6-134q4-60 52-60 46 0 52 48z" fill="#ffc928" stroke="#d79d0c" stroke-width="4"/>
+<path d="M-20-130q60-28 136-14l-1 12q-72-12-132 14z" fill="#ffd95c" stroke="#d79d0c" stroke-width="4"/>
+<path d="M34-194q-2 22 0 50h18q4-28 0-52z" fill="#ffe08a"/>
+<!-- Her list: a nest with an egg at its head, and every home so far has passed. -->
+<g transform="translate(104 26) rotate(8)"><rect x="-36" y="-52" width="88" height="112" rx="7" fill="#8a5a2f"/><rect x="-28" y="-40" width="72" height="92" rx="3" fill="#fff"/><rect x="-10" y="-60" width="36" height="16" rx="5" fill="#9aa0aa"/>
+<path d="M8-38q8 1 8 12t-8 11-8-11 8-12z" fill="#fff3d8" stroke="#c9b48c" stroke-width="2"/><path d="M-10-25q18 15 36 0-1 13-18 13t-18-13z" fill="#a9743c"/>
+<g stroke="#3aa655" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M-20-1l6 7 11-14M-20 20l6 7 11-14M-20 41l6 7 11-14"/></g><g stroke="#b9bec8" stroke-width="4"><path d="M4 0h32M4 21h26M4 42h30"/></g></g>
+<path d="M20 30q50-18 74 6-14 34-60 28z" fill="#fff6e6" stroke="#d9ccb4" stroke-width="4"/></g>
+<g transform="translate(852 628)"><circle r="25" fill="#ffe26b"/><circle cx="17" cy="-22" r="16" fill="#ffe26b"/><circle cx="22" cy="-25" r="3" fill="#222"/><path d="M31-22l12 4-12 5z" fill="#f08c28"/><path d="M2-31q2-16 16-16t15 13z" fill="#ff8d2e"/><path d="M-6 24v10M8 24v10" stroke="#f08c28" stroke-width="4"/></g>
+<g transform="translate(1188 640) scale(-1 1)"><circle r="25" fill="#ffe26b"/><circle cx="17" cy="-22" r="16" fill="#ffe26b"/><circle cx="22" cy="-25" r="3" fill="#222"/><path d="M31-22l12 4-12 5z" fill="#f08c28"/><path d="M2-31q2-16 16-16t15 13z" fill="#43b0f1"/><path d="M-6 24v10M8 24v10" stroke="#f08c28" stroke-width="4"/></g>
+</svg>
