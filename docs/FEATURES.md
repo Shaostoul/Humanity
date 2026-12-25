@@ -4443,10 +4443,12 @@ before bedtime, and an 8-hour night (the crew health rules of master plan 3.13).
 drawn as an eye adapted to it sees it (the renderer has no eye adaptation yet): the day like
 daylight under glass, the night as dark as the planet's moonless night. The hours, the
 change times, each level's strength, colour and lux are data/ship/sunline.ron, so a different day
-is a Notepad edit, seen within a second. Outside the rings (flying round the ship, the other sizes
+is a Notepad edit, seen within a second. Since 2026-12-24 the strip has a length: a house front, a wall or the
+disc's face that looks along the ship gets its share of the same white day (`along` in that file; 0 aims all
+of it at the floors). Outside the rings (flying round the ship, the other sizes
 in the lineup) the Sun lights as before, and the construction editor's own sun still wins.
 - Data: data/ship/sunline.ron, crates/humanity-ship/src/sunline.rs
-- Native: src/engine/zone_view.rs (`RingSpace`, `ring_light`), src/engine/frame_sky_light.rs; the camera's `ring_light` rows (src/renderer/camera.rs) and `key_light_dir` in assets/shaders/pbr/80-fragment-shared.wgsl
+- Native: src/engine/zone_view.rs (`RingSpace`, `ring_light`), src/engine/frame_sky_light.rs; the camera's `ring_light` rows (src/renderer/camera.rs) and `key_light_dir` and `ring_along` in assets/shaders/pbr/80-fragment-shared.wgsl
 - Vantage: `far-side-up` (tests/visual/vantages.json)
 - Design: docs/design/ship-generator.md section 9, rung 3
 
