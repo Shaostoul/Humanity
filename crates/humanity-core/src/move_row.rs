@@ -117,7 +117,7 @@ impl MoveRow {
     /// The row as it is sent, on a ship that is `round_m` right round (None: no ring).
     pub fn pack(&self, round_m: Option<f32>) -> Vec<u8> {
         let [vx, vy, vz] = self.velocity.map(sound);
-        let speed = (vx.hypot(vz) * 10.0).round().min(255.0) as u8;
+        let speed = (crate::det_math::hypot(vx, vz) * 10.0).round().min(255.0) as u8;
         let climb = (vy * 10.0).round().clamp(-127.0, 127.0) as i8;
         // How they stand and what they use, but the pitch, which has its bits below. Never cut: nothing the readers of
         // it (stance.rs) let through is as long as 255 bytes, and what is would be left out.
@@ -142,11 +142,11 @@ impl MoveRow {
         let place = steps(x, ACROSS) | steps(z, along(round_m)) << ACROSS.1 | steps(y, UP) << (2 * ACROSS.1);
         out.extend(&place.to_le_bytes()[..7]);
         let [_, qy, _, qw] = self.rotation.map(sound);
-        let facing = turn(2.0 * qy.atan2(qw), FACING) as u16 & 0x1FF;
+        let facing = turn(2.0 * crate::det_math::atan2(qy, qw), FACING) as u16 & 0x1FF;
         let pitch = (sound(self.doing.pitch).to_degrees() / PITCH_STEP + LEVEL).round().clamp(0.0, 127.0) as u16;
         out.extend((facing | pitch << 9).to_le_bytes());
         if speed > 0 {
-            out.extend([speed, turn(vx.atan2(vz), 256.0) as u8]);
+            out.extend([speed, turn(crate::det_math::atan2(vx, vz), 256.0) as u8]);
         }
         if climb != 0 {
             out.push(climb as u8);
@@ -219,7 +219,7 @@ impl Reader {
         let (mut vx, mut vz) = (0.0, 0.0);
         if head & 1 != 0 {
             let (speed, way) = (f32::from(b.u8()?) / 10.0, f32::from(b.u8()?) / 256.0 * std::f32::consts::TAU);
-            (vx, vz) = (speed * way.sin(), speed * way.cos());
+            (vx, vz) = (speed * crate::det_math::sin(way), speed * crate::det_math::cos(way));
         }
         let vy = if head & 2 != 0 { f32::from(b.u8()? as i8) / 10.0 } else { 0.0 };
         let more: Value = if head & 4 != 0 {

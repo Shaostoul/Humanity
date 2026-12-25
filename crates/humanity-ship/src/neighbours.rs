@@ -1116,18 +1116,21 @@ mod tests {
                 });
                 assert!(here, "{}'s {what} are not in {surface:?}", n.plot.id);
             }
-            // Its hedge or wall along the fence it shares with the next plot (x = 34, its first 34 m): a hedge leaf
-            // by leaf, a wall as its core and a run for its stones to be laid along.
+            // Its hedge or wall along the garden's back, 34 m, which it shares with the plot behind (x = 34, its first
+            // 34 m; x = 0, its last 34 m, under a home turned half round): a hedge leaf by leaf, a wall as its core and
+            // runs for its stones to be laid along, its own or the plot's behind.
             if let Some(shape) = finishing.fence(&finish) {
                 let look = finishing.look(finish.fence.as_ref().expect("a shape is a fence's")).as_group();
-                let edge = view.meshes.trim.iter().filter(|t| t.look == look).flat_map(|t| &t.verts).filter(|v| {
-                    let (x, z) = (v.position[0] - o.0, v.position[2] - o.2);
-                    (x - n.design.body.width).abs() < shape.thick_m && z > 0.0 && z < 34.0
-                });
+                let body = &n.design.body;
+                let (line, from) = if n.plot.half_turn() { (o.0, o.2 + body.depth - 34.0) } else { (o.0 + body.width, o.2) };
+                let edge = view.meshes.trim.iter().filter(|t| t.look == look).flat_map(|t| &t.verts).filter(|v| (v.position[0] - line).abs() < shape.thick_m && v.position[2] > from - shape.thick_m && v.position[2] < from + 34.0 + shape.thick_m);
                 let points = edge.count();
-                let line = (o.0 + n.design.body.width, o.2);
-                let on_it = |r: &&crate::home_fence::Run| (r.from.x - line.0).abs() < 0.01 && r.from.z > line.1 - 1.0 && r.from.z < line.1 + 34.0 && r.along.x == 0.0;
-                let laid: f32 = view.meshes.fences.iter().map(|f| &f.run).filter(on_it).map(|r| r.len).sum();
+                let on_it = |r: &&crate::home_fence::Run| (r.from.x - line).abs() < 0.01 && r.along.x == 0.0;
+                let over = |r: &crate::home_fence::Run| {
+                    let (a, b) = (r.from.z, r.from.z + r.along.z * r.len);
+                    (a.max(b).min(from + 34.0) - a.min(b).max(from)).max(0.0)
+                };
+                let laid: f32 = view.meshes.fences.iter().map(|f| &f.run).filter(on_it).map(over).sum();
                 let stones = shape.stones.is_some();
                 assert!(if stones { points >= 8 && laid > 33.0 } else { points > 10_000 }, "{}'s {} has {points} corners along its edge, and {laid} m to lay stones along", n.plot.id, shape.id);
                 thick += 1;

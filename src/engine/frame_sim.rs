@@ -123,7 +123,8 @@ pub(crate) fn bridges_slice(parts: SimParts<'_>, place: &BodyPlace<'_>) {
     crate::engine::drone::bridge_gui(gui, data);
     // The rooms the farm keeps air for, and which of them stand open to the ring's: once the ship has changed, since that goes
     // through every room there is.
-    // reuse: site: the farm's rooms.
+    // reuse: site: the farm's rooms, tagged with the ship's revision, how many there are and which lids are open; found again every
+    // frame with the switch off.
     let now = FarmRooms { ship_rev: gui.build.ship_rev, rooms: gui.world.room_bounds.len(), lids: place.air.as_ref().map(|a| (a.home_open, a.home.len())) };
     if !humanity_core::reuse::keeps(data.get::<FarmRooms>(FarmRooms::KEY).copied(), now, humanity_core::reuse::enabled()) {
         humanity_systems::farming::humidity::publish_room_bounds(data, &gui.world.room_bounds, place.air.as_ref());
