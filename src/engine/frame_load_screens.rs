@@ -16,7 +16,7 @@ fn open_eyes(state: &mut EngineState) {
     gpu!(state).renderer.eyes.takes_white = colour;
     gpu!(state).renderer.eyes.loses_colour = night;
     state.camera.exposure = gpu!(state).renderer.eyes_begin_frame(dt, gradual, stops, drawn_as);
-    state.camera.sunlit = gpu!(state).renderer.eyes.look().sunlit;
+    state.camera.sunlit = gpu!(state).renderer.eyes.look().sunlit_at(state.camera.exposure);
 }
 
 /// Pumps the network, advances loading and decides whether the world is drawn this frame.

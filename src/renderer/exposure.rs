@@ -103,7 +103,7 @@ impl MeterPass {
         }
         let [lo, hi] = LOG2_NITS;
         let room = light.2.map_or([-1.0, 0.0], |[x, y]| [x as f32, y as f32]);
-        let params = [LUX_PER_UNIT / eye.now.max(f32::MIN_POSITIVE), lo, (BINS - 1) as f32 / (hi - lo), look.edge, look.empty_sky, held_back(sun, eye.now, look.sunlit), 0.0, 0.0, room[0], room[1], 0.0, 0.0];
+        let params = [LUX_PER_UNIT / eye.now.max(f32::MIN_POSITIVE), lo, (BINS - 1) as f32 / (hi - lo), look.edge, look.empty_sky, held_back(sun, eye.now, look.sunlit_at(eye.now)), 0.0, 0.0, room[0], room[1], 0.0, 0.0];
         queue.write_buffer(&eye.params, 0, bytemuck::cast_slice(&params));
         let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("Exposure Meter Bind Group"),
@@ -436,7 +436,7 @@ impl Renderer {
     pub fn expose_rooms(&self, camera: &mut Camera) {
         let (_, colour, strength) = self.cloud_ref_sun();
         camera.exposure = self.eyes.for_rooms(strength * super::light::luminance(colour));
-        camera.sunlit = self.eyes.look().sunlit;
+        camera.sunlit = self.eyes.look().sunlit_at(camera.exposure);
     }
 
     /// Count `scene`'s light for `eye`, before the glow and the tone curve; true when it was
