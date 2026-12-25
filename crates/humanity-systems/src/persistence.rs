@@ -1084,7 +1084,7 @@ pub fn auto_save(saves_dir: &Path, save: &WorldSave) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::collections::{BTreeMap, HashMap};
+    use std::collections::HashMap;
 
     fn test_save() -> WorldSave {
         WorldSave {

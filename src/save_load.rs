@@ -32,8 +32,8 @@ use humanity_systems::persistence::live_save::ActiveHome;
 use humanity_systems::persistence::{self, WorldSave};
 use humanity_systems::inventory::Inventory;
 use humanity_systems::skills::{PlayerSkills, SkillProgress};
-#[cfg(test)]
 use std::collections::BTreeMap;
+#[cfg(test)]
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
