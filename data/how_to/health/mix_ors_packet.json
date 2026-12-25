@@ -123,7 +123,7 @@
       "text": "Give it to drink, or by spoon for a baby.",
       "detail": [
         "How much, by WHO's guidance as UNICEF sets it out, after each loose stool: 50 to 100 ml for a child under 2, 100 to 200 ml for a child from 2 to 10, and as much as they want above 10.",
-        "WHO's label for a one-litre packet: a baby takes the litre over 24 hours, a child over 8 to 24 hours according to age, and an adult drinks it freely, as needed.",
+        "WHO's label for a one-litre packet: a baby takes the litre over 24 hours, a child takes it over 8 to 24 hours according to age, and an adult drinks it freely, as needed.",
         "A child under 2: a teaspoon every 1 to 2 minutes. Older children and adults: frequent sips from a cup. Never from a feeding bottle."
       ],
       "uses": ["cup_0", "spoon_0"],
@@ -239,7 +239,7 @@
       "note": "Section 4.3.2: a child under 2 is offered a teaspoonful every 1-2 minutes, older children and adults frequent sips from a cup; if the child vomits, wait 5-10 minutes, then give it again more slowly, a spoonful every 2-3 minutes. Section 4.2.4 (Plan A, rule 4): take the child to a health worker if they start to pass many watery stools, have repeated vomiting, become very thirsty, eat or drink poorly, develop a fever, have blood in the stool, or do not get better in three days. Section 4.2.1: drinks sweetened with sugar can cause osmotic diarrhoea and hypernatraemia (commercial carbonated drinks, commercial fruit juices, sweetened tea). Section 3.2: unable to drink, and a skin pinch over the abdomen that goes back very slowly (more than 2 seconds), are signs of severe dehydration. Added by the independent review, 2026-10-24; read as a downloaded PDF with its text extracted locally."
     }
   ],
-  "review": { "status": "sourced", "hash": "6e8b05d66e565ae19f47a87af14ab580edf7074b86a89ba0c1f136ab1a64373b", "checked": "2026-10-24", "by": "two refutation passes (AI)", "person": null },
+  "review": { "status": "sourced", "hash": "7e72fe1e526cff58741ad2043278a2d1ca94b1720fe645c6ab64d52605ca02ff", "checked": "2026-10-24", "by": "two refutation passes (AI)", "person": null },
   "written_by": "ai",
   "updated": "2026-10-23"
 }

@@ -564,8 +564,9 @@ test("11b. the Devlog's Follow line is data/devlog/follow.json, the desktop's li
 // ── The Roadmap ──
 
 // Seen red 2026-12-17 in a copy of web/ (HOS_WEB_DIR) whose filter buttons stored no press:
-// the filter stayed "all" (expected "next").
-test("11c. the Roadmap reads data/roadmap.json, every word by key; its filter, folds and newest three cards work", async () => {
+// the filter stayed "all" (expected "next"). 2026-12-25, with every item's whole text always open: "and its line, with
+// its whole text a press away".
+test("11c. the Roadmap's list reads data/roadmap.json, every word by key; its filter, folds and newest three cards work", async () => {
   const html = fs.readFileSync(path.join(WEB, "pages", "roadmap.html"), "utf8");
   const at = (s) => html.indexOf(s);
   assert.ok(at('src="/shared/i18n.js"') > 0 && at('src="/shared/i18n.js"') < at('src="/pages/roadmap-app.js"'), "the words load before the page");
@@ -598,10 +599,10 @@ test("11c. the Roadmap reads data/roadmap.json, every word by key; its filter, f
   assert.deepStrictEqual(buttons().map((b) => b.textContent), [t("roadmap.filter_all")].concat(ROADMAP.STATUSES.map((s) => t("roadmap.status_" + s))), "the filter's words by key, in order");
   assert.ok(buttons().every((b) => b.getAttribute("data-hint-key")), "every filter button has its hint");
   assert.ok(texts().includes(t("roadmap.now_title")) && texts().includes(t("roadmap.recent_title")));
-  const once = (s) => map.now.concat(map.recent, ...map.themes.map((th) => th.items)).filter((i) => i.text === s).length === 1;
-  const done = map.themes.flatMap((th) => th.items).find((i) => i.status === "done" && once(i.text)).text;
-  const shows = (s) => byClass(box, "rm-text").some((e) => e.textContent.startsWith(s));
-  assert.ok(shows(done));
+  const name = (i) => t("roadmap.items." + i.id + ".name");
+  const done = name(map.themes.flatMap((th) => th.items).find((i) => i.status === "done"));
+  const shows = (s) => byClass(box, "rm-title").some((e) => e.textContent === s);
+  assert.ok(shows(done), "an item is its name");
   buttons().find((b) => b.getAttribute("data-filter") === "next").click();
   assert.strictEqual(page.state.filter, "next");
   assert.ok(!shows(done), "Next hides the done items");
@@ -609,7 +610,14 @@ test("11c. the Roadmap reads data/roadmap.json, every word by key; its filter, f
   buttons().find((b) => b.getAttribute("data-filter") === "all").click();
   assert.ok(shows(done), "All shows them again");
 
-  const first = map.themes[0].items.find((i) => once(i.text)).text;
+  const item = map.themes[0].items[0], first = name(item);
+  assert.ok(texts().includes(t("roadmap.items." + item.id + ".line")) && !texts().includes(item.text), "and its line, with its whole text a press away");
+  const open = byClass(box, "rm-open").find((b) => all(b).some((e) => e.textContent === first));
+  assert.strictEqual(open.getAttribute("data-hint-key"), "roadmap.item_hint");
+  open.click();
+  assert.ok(texts().includes(item.text) && open.getAttribute("aria-expanded") === "true", "a press opens the whole text");
+  open.click();
+  assert.ok(!texts().includes(item.text), "and closes it");
   const header = byClass(box, "tier-header")[0];
   assert.strictEqual(header.getAttribute("data-hint-key"), "roadmap.theme_fold_hint");
   header.click();

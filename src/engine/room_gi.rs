@@ -1218,7 +1218,7 @@ mod tests {
                 thickness: 0.25,
                 material: if glass { SlabMaterial::Glass } else { SlabMaterial::Solid },
                 label: None,
-                roof_eaves: None, greenhouse: None,
+                roof_eaves: None, climbs: None, greenhouse: None,
             })
             .collect();
         design.body.height = 6.0;

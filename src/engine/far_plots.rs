@@ -36,6 +36,7 @@ use humanity_ship::ring_plots::{self, SharedPlaces};
 use humanity_ship::ship_gen::{self, GenData};
 use humanity_ship::ship_looks::{Look, Pattern, ShipLooks};
 use humanity_ship::ship_structure::{HomeDesign, ShipStructure, ShipZone};
+use humanity_ship::window_flowers::FlowerRow;
 use humanity_systems::grow_machines::GrowMedium;
 use humanity_terrain::plant_mesh::PlantVisualRegistry;
 
@@ -103,6 +104,8 @@ pub(crate) struct FarPlots {
     checked: Option<Instant>,
     /// The floor materials that carry the present pictures.
     bound: BTreeSet<usize>,
+    /// Whether they were given the table with no homes on it (engine/home_look.rs `by_itself`).
+    bare: bool,
     /// The homes that stand on them near the eye (rung 3c), of the same bake.
     pub copies: PlotCopies,
     /// For the probe report: how many pictures, their memory, how long the bake took, and why it
@@ -217,15 +220,20 @@ pub(crate) fn step(state: &mut EngineState, ship_stamp: u64) {
 }
 
 /// Give each ring floor's material its table and the pictures, once each bake (`look_materials`, the
-/// zone view's, made as its patches are first built).
+/// zone view's, made as its patches are first built), and again when a home is looked at by itself, whose ring shows no other.
 pub(crate) fn bind(state: &mut EngineState) {
+    let bare = crate::engine::home_look::by_itself(&state.gui_state);
     let ZoneViewState { far, look_materials, .. } = &mut state.zone_view;
     let renderer = &mut gpu!(state).renderer;
+    if std::mem::replace(&mut far.bare, bare) != bare {
+        far.bound.clear();
+    }
     let Some((floors, pictures)) = &far.ready else { return };
     for (id, &m) in look_materials.iter() {
         let Some(floor) = ring_of(id).and_then(|i| floors.get(i)) else { continue };
         if far.bound.insert(m) {
-            renderer.set_plot_floor(m, floor.width, floor.height, &floor.texels, pictures);
+            let texels = if bare { std::borrow::Cow::Owned(floor.bare()) } else { std::borrow::Cow::Borrowed(&floor.texels) };
+            renderer.set_plot_floor(m, floor.width, floor.height, &texels, pictures);
         }
     }
 }
@@ -387,7 +395,7 @@ fn look_colour(looks: &ShipLooks, material: &str) -> ([f32; 3], f32) {
 pub(crate) fn from_afar(look: &Look) -> ([f32; 3], f32) {
     let lin = |c: (u8, u8, u8)| [c.0, c.1, c.2].map(srgb_to_linear);
     let (a, b) = (lin(look.colour), lin(look.second.unwrap_or(look.colour)));
-    let share = if matches!(look.pattern, Pattern::Mottle | Pattern::Homes) { SECOND_SHARE } else { 0.0 };
+    let share = if matches!(look.pattern, Pattern::Mottle | Pattern::Homes | Pattern::Lawn) { SECOND_SHARE } else { 0.0 };
     ([0, 1, 2].map(|k| a[k] + (b[k] - a[k]) * share), look.roughness)
 }
 
@@ -452,6 +460,12 @@ impl<'a> Worn<'a> {
     pub(crate) fn fence(&self) -> Option<&'a FenceShape> {
         let (f, finish) = self.0.as_ref()?;
         f.fence(finish)
+    }
+
+    /// The flowers at its windows and doors, if it has any.
+    pub(crate) fn flowers(&self) -> Option<&'a FlowerRow> {
+        let (f, finish) = self.0.as_ref()?;
+        f.flowers(finish)
     }
 
     /// What stands on and round `body`'s shell in this finish: its roof, and its hedge or wall.

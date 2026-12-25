@@ -1,0 +1,128 @@
+// The judge of `just verify-open-house` (scripts/verify-copresence.js --open-house;
+// docs/design/who-may-come-in.md, rungs 1 and 2): does a home let the real game in exactly as long as its
+// person says so? One game and one scripted neighbour, Ada (second-player.js), on a throwaway relay.
+//
+// The rig's record (its manifest) and the relay's log go in, a list of checks comes out; pure, so a saved run
+// is judged again with --dry-verdict and the tests (scripts/tests/open-house-judge.test.js) need no game.
+//
+//   homes        both hold a home, and not the same one
+//   shut         with the choice as it is born (nobody), the game's walk through Ada's gate ends at the gate
+//   told_open    Ada chooses everybody: the game hears of it at once
+//   walked_in    the game walks through the gate and her front door into her house, never put back, and Ada
+//                sees it in there
+//   opened_near  her home is the one the game opened for this player, so its rooms are there to look at
+//   told_shut    Ada chooses nobody again: the game hears of it at once
+//   a_minute     whoever is inside is not thrown out at once, and is on the street a minute later, by the
+//                server's own word (visit_over)
+//   private      no line of the relay's log has Ada's key beside her home
+//   pictures     the gate with its sign, and the room, were photographed (a person looks at them)
+//   clean        no panic, and nothing read from built-in data
+
+"use strict";
+
+/** How far past the gate's line a step still counts as outside, metres (home_doors.rs EDGE_M), with a hand's
+ *  breadth for where the game stops. */
+const EDGE_M = 0.5;
+const STOP_SLACK_M = 0.15;
+/** How far in the game may have come before the server's word reached it, metres: a walking pace for the
+ *  second that takes at the very most. */
+const RAN_ON_M = 2;
+/** How soon the game must hear that a home opened or shut, seconds. */
+const TOLD_WITHIN_S = 5;
+/** How long whoever is inside has to leave, seconds (home_doors.rs LEAVE_S), and how much later the rig may
+ *  see them outside: the server looks at the next step they send, and the rig looks every two seconds. */
+const LEAVE_S = 60;
+const LEAVE_LATE_S = 15;
+/** The server's word for a visit that ended (move_check.rs VISIT_OVER). */
+const VISIT_OVER = "visit_over";
+
+const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+const m1 = (v) => (num(v) === null ? "?" : v.toFixed(1));
+
+/** How far past the gate's line `p` stands, metres: above 0 on the plot, below 0 on the street. `door` is the
+ *  rig's own reading of the game's door points ({ axis, mouth_plot, step_zone, step_plot }). Null without them. */
+function pastGate(door, p) {
+  if (!door || !Array.isArray(p) || !Array.isArray(door.mouth_plot)) return null;
+  const k = door.axis === "x" ? 0 : 2;
+  const way = Math.sign(door.step_plot[k] - door.step_zone[k]);
+  return way * (p[k] - door.mouth_plot[k]);
+}
+
+/** Is `p` over the floor of `box` ({ min, max })? */
+function onPlot(box, p) {
+  return !!box && Array.isArray(p) && [0, 2].every((k) => p[k] >= box.min[k] && p[k] <= box.max[k]);
+}
+
+/** Every check of a run: { checks: [{ id, ok, detail }], pass }. `relayLog` is the relay's log's text, or null. */
+function judgeOpenHouse(m, { relayLog = null } = {}) {
+  const checks = [];
+  const check = (id, ok, detail) => checks.push({ id, ok: !!ok, detail });
+  const ada = m.ada || {};
+  const game = m.game || {};
+  const box = m.her_box || null;
+
+  check("homes", ada.plot && game.plot && ada.plot !== game.plot, `Ada holds ${ada.plot || "no home"}, the game ${game.plot || "no home"}`);
+
+  const shut = m.shut || {};
+  const track = (shut.track || []).map((p) => pastGate(m.door, p)).filter((v) => v !== null);
+  const far = track.length ? Math.max(...track) : null;
+  const end = pastGate(m.door, shut.end);
+  check(
+    "shut",
+    end !== null && end <= EDGE_M + STOP_SLACK_M && far <= RAN_ON_M && (shut.open_homes || []).length === 0,
+    end === null
+      ? "the walk at the shut gate was not recorded"
+      : `the walk in ended ${m1(end)} m past the gate's line, and was never farther than ${m1(far)} m (${EDGE_M} m is still outside); ${(shut.open_homes || []).length} homes said to be open`
+  );
+
+  const told = (id, r, want) =>
+    check(
+      id,
+      r && r.answered === want && num(r.told_after_s) !== null && r.told_after_s <= TOLD_WITHIN_S,
+      !r ? "not recorded" : `the server answered Ada "${r.answered || "nothing"}"; the game ${num(r.told_after_s) === null ? "never heard of it" : `heard of it ${m1(r.told_after_s)} s later`} (at most ${TOLD_WITHIN_S} s)`
+    );
+  told("told_open", m.opened, "everybody");
+
+  const inside = m.walk_in || {};
+  const seen = (inside.seen_by_ada || []).filter((p) => onPlot(box, p)).length;
+  const put_back = num(inside.corrections_after) === null || num(inside.corrections_before) === null ? null : inside.corrections_after - inside.corrections_before;
+  check(
+    "walked_in",
+    inside.arrived === true && onPlot(box, inside.at) && put_back === 0 && seen > 0,
+    `the game ${inside.arrived ? "arrived" : "did NOT arrive"} in her house${onPlot(box, inside.at) ? "" : ", or not on her plot"}; put back ${put_back === null ? "an unknown number of" : put_back} times on the way; Ada saw it on her plot at ${seen} places`
+  );
+  check(
+    "opened_near",
+    ada.plot && inside.near === ada.plot && (inside.open_plots || []).includes(ada.plot),
+    `the home opened for this player: ${inside.near || "none"}; its rooms laid out: ${(inside.open_plots || []).join(", ") || "none"}`
+  );
+  told("told_shut", m.shut_again, "nobody");
+
+  const out = m.put_out || {};
+  const on = (out.track || []).filter((t) => onPlot(box, t.at));
+  const off = (out.track || []).find((t) => !onPlot(box, t.at));
+  check(
+    "a_minute",
+    on.length > 0 && off && off.t_s >= LEAVE_S && off.t_s <= LEAVE_S + LEAVE_LATE_S && out.reason === VISIT_OVER,
+    !(out.track || []).length
+      ? "not recorded"
+      : `still inside ${on.length ? m1(on[on.length - 1].t_s) : "0"} s after Ada shut her home, ${off ? `on the street at ${m1(off.t_s)} s` : "and never put on the street"} (${LEAVE_S} s, and at most ${LEAVE_LATE_S} s late); the server's word: ${out.reason || "none"}`
+  );
+
+  const lines = typeof relayLog === "string" ? relayLog.split(/\r?\n/) : null;
+  const key = typeof ada.key === "string" && ada.key.length >= 12 ? ada.key.slice(0, 12).toLowerCase() : null;
+  const telling = lines && key && ada.plot ? lines.filter((l) => l.toLowerCase().includes(key) && l.includes(ada.plot)) : null;
+  check("private", telling && telling.length === 0, telling === null ? "the relay's log or Ada's key was not recorded" : telling.length ? `the relay's log says who lives where: ${telling[0].slice(0, 160)}` : "no line of the relay's log has Ada's key beside her home");
+
+  const shots = m.pictures || {};
+  check("pictures", shots.gate && shots.inside, `the gate: ${shots.gate || "NOT taken"}; the room: ${shots.inside || "NOT taken"}`);
+
+  const builtin = m.builtin_data || [];
+  check("clean", m.panics === 0 && builtin.length === 0, `${m.panics} panics; ${builtin.length ? `built-in data was read: ${builtin[0]}` : "every data file read from disk"}`);
+
+  const aborted = (m.steps || []).find((s) => s.id === "abort" || s.id === "timeout");
+  if (aborted) check(aborted.id, false, aborted.detail);
+  return { checks, pass: checks.every((c) => c.ok) };
+}
+
+module.exports = { EDGE_M, LEAVE_S, VISIT_OVER, pastGate, onPlot, judgeOpenHouse };

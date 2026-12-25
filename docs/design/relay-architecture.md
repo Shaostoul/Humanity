@@ -174,7 +174,8 @@ a channel is read back to its first post (BUG-552).
 **Closing.** When either task ends the other is aborted; the socket gives up its game and voice
 seats and its upload token, and the person's departure is announced only if no other socket of
 theirs is still open (handlers/live_conns.rs). A teardown touches only state carrying its own
-connection id, so a dying old socket cannot evict a newer one.
+connection id, so a dying old socket cannot evict a newer one: whose it is is looked at under the
+same lock that takes it away (`take_off_the_list`, BUG-765; a look before it left a gap).
 
 ### 2.4 Broadcast and unicast
 

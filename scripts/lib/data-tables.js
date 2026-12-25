@@ -51,6 +51,29 @@ function layCsv(text, each) {
   return out + record;
 }
 
+/**
+ * What kind of thing each row of a CSV is, by its name: `name/Vest` is "clothing, top". A translator
+ * who reads a name alone guesses ("Nut" is food or hardware). Two rows of one name give both kinds.
+ */
+function kindsOf(file, text) {
+  const kinds = new Map();
+  if (!file.endsWith('.csv')) return kinds;
+  let row = {};
+  const done = () => {
+    const kind = [row.category, row.subcategory, row.type].filter(Boolean).join(', ').replace(/_/g, ' ');
+    if (!row.name || !kind) return;
+    const key = 'name/' + row.name;
+    if (!kinds.has(key)) kinds.set(key, kind);
+    else if (!kinds.get(key).split('; ').includes(kind)) kinds.set(key, kinds.get(key) + '; ' + kind);
+  };
+  layCsv(text, (field, words) => {
+    if (field === 'id') { done(); row = {}; }
+    row[field] = words;
+  });
+  done();
+  return kinds;
+}
+
 /** What a RON string says, or null for one with an escape this does not know (left in English). */
 function ronWords(quoted) {
   let known = quoted.length > 1 && quoted.endsWith('"');
@@ -79,4 +102,4 @@ function layRon(text, each) {
   });
 }
 
-module.exports = { layTable };
+module.exports = { layTable, kindsOf };

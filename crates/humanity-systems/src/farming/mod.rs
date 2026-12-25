@@ -701,6 +701,14 @@ pub fn stage_from_progress<'a>(progress: f32, stages: &'a [&'a str]) -> &'a str 
     stages[idx]
 }
 
+/// How far along a crop at `stage` is, the middle of its time there (the last stage: ripe), or None for a stage its plant
+/// has not got: what `stage_from_progress` reads as that stage.
+pub fn progress_at(stage: &str, stages: &[&str]) -> Option<f32> {
+    let last = stages.len().checked_sub(1)?;
+    let i = stage_index(stage, stages)?;
+    Some(if i == last { 1.0 } else { (i as f32 + 0.5) / last as f32 })
+}
+
 /// Returns the index of a stage name in the stage list, or None if not found.
 pub fn stage_index(stage: &str, stages: &[&str]) -> Option<usize> {
     stages.iter().position(|s| *s == stage)

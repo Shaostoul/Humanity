@@ -737,6 +737,8 @@ pub(crate) struct EngineState {
     pub(crate) air: crate::engine::air::Air,
     /// The storm's lightning, and thunder on its way (engine/lightning.rs).
     pub(crate) lightning: crate::engine::lightning::Lightning,
+    /// The water in the home's clear tanks (engine/clear_vessels.rs).
+    pub(crate) clear_vessels: crate::engine::clear_vessels::State,
     pub(crate) klaxon_s: f32,
     /// How the hits of this moment feel (engine/hit_feel.rs), and their sounds, each with how near it is.
     pub(crate) hit_feel: humanity_systems::hit_feel::Feel,
@@ -809,6 +811,8 @@ pub(crate) struct EngineState {
     pub(crate) elevator_state: crate::engine::footing::ElevatorCars,
     /// The trams' clock and what they are drawn with (engine/trams.rs).
     pub(crate) trams: crate::engine::trams::Trams,
+    /// The people of the town square in sight (engine/town_life.rs).
+    pub(crate) town_life: crate::engine::town_life::TownLife,
     /// A rig draws what a closed room hides (engine/closed_rooms.rs).
     pub(crate) closed_rooms_off: bool,
     /// Cached unit-box mesh + material for the moving elevator CAR slab (v0.590), scaled + posed
@@ -988,6 +992,8 @@ pub(crate) struct EngineState {
     /// The packs left where the player fell: this frame's body frames, the mesh and the
     /// materials they are drawn with (engine/death_pack.rs, 2026-10-04).
     pub(crate) death_packs: crate::engine::death_pack::PackEngine,
+    /// The boards at the gates of the open houses near you (engine/home_sign.rs, 2026-12-25).
+    pub(crate) home_signs: crate::engine::home_sign::HomeSigns,
     /// Live screenshot command counter (v0.639): monotonic per session, names
     /// `debug/screenshot_N.png` so repeated requests never collide.
     pub(crate) screenshot_counter: u32,
@@ -1292,6 +1298,8 @@ pub(crate) struct EngineState {
     pub(crate) movie: Option<crate::engine::movie::Recorder>,
     /// Photo mode, while it is open (engine/photo_mode.rs).
     pub(crate) photo: Option<crate::engine::photo_mode::Photo>,
+    /// What the people posed in the picture hold (engine/photo_people.rs).
+    pub(crate) photo_things: crate::engine::photo_people::Things,
     /// The pictures a person took, on their way to the disk (engine/pictures.rs).
     pub(crate) pictures: crate::engine::pictures::Pictures,
     /// Reusable async readback slot for the broadcast. Cheap when idle (it holds no

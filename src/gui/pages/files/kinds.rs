@@ -78,7 +78,7 @@ pub fn mark(id: &str) -> &'static str {
 mod tests {
     use super::*;
 
-    /// THE FOUR KINDS ARE THE RELAY'S: the built-in file lists exactly the words the relay
+    /// THE KINDS ARE THE RELAY'S: the built-in file lists exactly the words the relay
     /// stores and filters by (storage/files.rs `KINDS`), so a filter never sends a kind the
     /// relay refuses.
     ///

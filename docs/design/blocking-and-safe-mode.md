@@ -299,7 +299,7 @@ When you block someone:
 - Their group messages are hidden in groups you share.
 - In the game, their figure and name are not drawn for you.
 - The pass you gave them stops working, so they lose the friend's way to you and any friends-only
-  profile fields. So does a permit to build on your plot.
+  profile fields. So does a permit to walk into your home or to build there.
 - Your own settings decide whether they can still deliver anything at all (section 4.4).
 
 What a block cannot do, said plainly on screen (section 6.5): it cannot stop them seeing your public
@@ -406,8 +406,9 @@ in. The block in your own app does the second.
 
 ### 5.6 Household permits
 
-A permit to build on your plot works the same way since 2026-10-12: it carries a serial
-(`hum/permit/v3\n{audience}\n{plot}\n{grantee}\n{serial}\n{expiry}`), is withdrawn by the same
+A permit to walk into your home, or also to build there (`may`, since 2026-12-25), works the same way since
+2026-10-12: it carries a serial
+(`hum/permit/v4\n{audience}\n{plot}\n{grantee}\n{may}\n{serial}\n{expiry}`), is withdrawn by the same
 message and list, and still has an end date, because lending your plot is a temporary thing. The
 Household card has Take back. **Block takes back every permit the blocked person holds**
 (`enforce_on_store` in `src/engine/block.rs`): someone you let build on your plot who then
@@ -964,7 +965,7 @@ after 30 days, and a device set up from the phrase started with nobody blocked):
 to the next power of two. It also takes back the passes, so one that writes down what it handles can tell
 that whoever lost a pass at the moment the list changed was blocked, not only unfollowed. **Nothing is
 carried over from the notes used before 2026-12-24**: whoever was blocked with an older version has to be
-blocked again. A new device does not learn of the people blocked before the latest 600. What a person gives
+blocked again, and the list says so under its last name, in both apps (`safety.blocked_afresh`). A new device does not learn of the people blocked before the latest 600. What a person gives
 on one device while another device's block of the same person stands, unheard, and is then lifted, is kept
 or taken back by those dates alone; taken back, they have to be befriended once more. Two devices that share no server cannot tell each other. A server that hides
 the list, or hands out an old one, cannot be caught at it by a new device; one that already knows of a
@@ -1283,6 +1284,8 @@ who can reach this device. Unblock is not locked either.
 - `routes_line`, in Settings > Safety while the setup is on, names the routes that stay open: groups
   kept at the review, read-only rooms, and the notices of the server's admins.
 - Calls are always Private (10p).
+- Nobody new is let into this person's home: no household permit is given, and no copy of a home is posted or sent
+  (`net/protected.rs` `permit_allowed`, `home_copy_allowed`). Refused outright, with or without the PIN.
 
 **Forgot the PIN.** "Forgot the PIN?" asks for this identity's recovery phrase; when it matches
 the phrase this device derives, a new PIN may be chosen (the setup stays on). The screen says before

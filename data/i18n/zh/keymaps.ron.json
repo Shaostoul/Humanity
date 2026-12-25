@@ -38,6 +38,7 @@
     "action/Change these keys": "更改这些按键",
     "keys/Settings > Controls, or your key file": "设置 > 操作，或者你的按键文件",
     "action/Font size larger / smaller / back to 100% (Settings > Basics)": "放大文字 / 缩小文字 / 恢复 100%（设置 > 基本设置）",
+    "action/Take a picture of the screen (saved to the folder in Settings > Graphics > Image)": "拍一张屏幕图片（存进“设置 > 图形 > 画面”里选的文件夹）",
     "action/Keymap (this list)": "按键列表（就是这个）",
     "keys/{keymap_overlay} (hold)": "{keymap_overlay}（按住）",
     "action/Performance overlay (FPS, frame graph)": "性能浮层（每秒帧数、每帧耗时曲线图）",

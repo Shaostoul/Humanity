@@ -44,6 +44,9 @@ pub enum Pattern {
     /// Mottle, and over it, on the world ship's floor, the homes and gardens standing there seen
     /// from above (`plot_floor`, `plot_bake`), wherever they are too far to be drawn as themselves.
     Homes,
+    /// A lawn seen from past where its blades are drawn (data/ship/lawns.ron says what grows on it): Mottle's
+    /// two greens, and over them its tufts, light and dark, down to a few centimetres.
+    Lawn,
 }
 
 impl Pattern {
@@ -56,6 +59,7 @@ impl Pattern {
             Pattern::Mottle => 3,
             Pattern::Smooth => 4,
             Pattern::Homes => 5,
+            Pattern::Lawn => 6,
         }
     }
 }
@@ -232,7 +236,7 @@ impl ShipLooks {
             }
             let needs = match look.pattern {
                 Pattern::Plates | Pattern::Grid => look.size_m.0 > 0.0 && look.size_m.1 > 0.0,
-                Pattern::Mottle | Pattern::Homes => look.size_m.0 > 0.0,
+                Pattern::Mottle | Pattern::Homes | Pattern::Lawn => look.size_m.0 > 0.0,
                 Pattern::Smooth | Pattern::Void => true,
             };
             if !needs {
@@ -334,7 +338,7 @@ mod tests {
                         assert_eq!((UV_WRAP_M / l.size_m.1).round() as u64 % 2, 0, "{}: an odd number of rows a span", l.material);
                     }
                 }
-                Pattern::Mottle => assert!(divides(l.size_m.0), "{}: {} m must divide {UV_WRAP_M} m", l.material, l.size_m.0),
+                Pattern::Mottle | Pattern::Lawn => assert!(divides(l.size_m.0), "{}: {} m must divide {UV_WRAP_M} m", l.material, l.size_m.0),
                 // Homes is drawn on metres that never start again (ShellSurface::whole_uv).
                 Pattern::Smooth | Pattern::Void | Pattern::Homes => {}
             }

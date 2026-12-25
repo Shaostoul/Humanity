@@ -38,6 +38,10 @@ function startItem(line) {
     status = sm[1].toLowerCase();
     head = sm[2].trim();
   }
+  // `<!-- grow_towers leaf -->`: the item's id and its icon. The page's short name and plain line for it
+  // are the words `roadmap.items.<id>.name` and `.line` of data/i18n/en.json.
+  const mark = head.match(/^<!--\s*([a-z0-9_]+)\s+([a-z0-9-]+)\s*-->\s*(.*)$/);
+  if (mark) return { status, id: mark[1], icon: mark[2], head: mark[3] };
   return { status, head };
 }
 
@@ -64,7 +68,7 @@ function finalizeItem(it) {
   // Strip markdown emphasis + stray inline-code backticks for a clean plain render
   // (the web escapes HTML anyway). Keep the words, drop the markup.
   const text = rest.replace(/\*\*/g, '').replace(/`/g, '').trim();
-  return { status: it.status, version, text };
+  return { status: it.status, id: it.id, icon: it.icon, version, text };
 }
 
 function isStructural(line) {
@@ -115,13 +119,13 @@ for (const line of lines) {
 
   const started = startItem(line);
   if (started) {
-    last = { status: started.status, raw: started.head };
+    last = { status: started.status, id: started.id, icon: started.icon, raw: started.head };
     cur.items.push(last);
     continue;
   }
 
   // Blank line ends the current item (markdown list-item boundary).
-  if (t === '') { last = null; continue; }
+  if (t === '') { last = null; if (cur.description) cur.described = true; continue; }
 
   // Indented, non-structural continuation of the current item, join it.
   if (last && /^\s+\S/.test(line) && !isStructural(line)) {
@@ -129,9 +133,9 @@ for (const line of lines) {
     continue;
   }
 
-  // First prose paragraph after a theme heading becomes its description.
-  if (cur.kind === 'theme' && !cur.description && !isStructural(line)) {
-    cur.description = t;
+  // First prose paragraph after a theme heading becomes its description, all of its lines.
+  if (cur.kind === 'theme' && !cur.described && !isStructural(line)) {
+    cur.description = (cur.description + ' ' + t).trim();
   }
 }
 
@@ -165,6 +169,27 @@ for (const s of sections) {
 if (unknown.length) {
   console.warn('WARNING: unknown status tags (fix these in ROADMAP.md):');
   unknown.forEach((u) => console.warn('  ' + u));
+}
+
+// Every item of the list but the shipped ones is a world on the page: it needs an id of its own, an icon
+// that is there, and its words.
+const words = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'i18n', 'en.json'), 'utf8')).roadmap.items || {};
+const wrong = [];
+const seen = new Set();
+for (const it of now.concat(...themes.map((t) => t.items))) {
+  const which = it.text.slice(0, 60);
+  if (!it.id) wrong.push(`"${which}" has no id and icon: write <!-- its_id an-icon --> after its status`);
+  else if (seen.has(it.id)) wrong.push(`"${which}" has the id ${it.id}, which another item has`);
+  else {
+    if (!fs.existsSync(path.join(ROOT, 'data', 'gui', 'icons', it.icon + '.svg'))) wrong.push(`${it.id}: there is no icon data/gui/icons/${it.icon}.svg`);
+    if (!words[it.id] || !words[it.id].name || !words[it.id].line) wrong.push(`${it.id}: add roadmap.items.${it.id}.name and .line to data/i18n/en.json (node scripts/i18n-add.js)`);
+  }
+  seen.add(it.id);
+}
+for (const id of Object.keys(words)) if (!seen.has(id)) wrong.push(`data/i18n/en.json has words for ${id}, which is no longer in the list`);
+if (wrong.length) {
+  console.error('data/roadmap.json is not written:\n  ' + wrong.join('\n  '));
+  process.exit(1);
 }
 
 const totalItems = themes.reduce((a, t) => a + t.total, 0);

@@ -20,7 +20,7 @@
     name: "Wild garden",
     default_for: [],
     zone: "room-garden",
-    floor: Some("soil_on_steel_deck"),
+    floor: Some("meadow"),
     beds: [
         // The kitchen beds, near the door.
         (machine: "grow_bed", crops: ["lettuce", "bean", "strawberry", "garlic"], origin: (7.0, 24.9), rows: 2, cols: 8, spacing: (2.6, 1.6)),
@@ -129,5 +129,10 @@
         (plant: "dandelion", at: (22.4, 11.1), growth: Some(0.75)),
         (plant: "dandelion", at: (23.0, 10.6), growth: Some(0.75)),
         (plant: "dandelion", at: (21.2, 12.0), growth: Some(0.75)),
+    ],
+    // Along the walk from the gate to the door, on both sides: lavender, with a rose at every third place.
+    borders: [
+        (plants: ["rose", "lavender", "lavender"], from: (1.2, 29.7), to: (15.6, 31.05), every: 1.8, growth: Some(0.95)),
+        (plants: ["rose", "lavender", "lavender"], from: (1.2, 32.5), to: (10.2, 33.4), every: 1.8, growth: Some(0.95)),
     ],
 )

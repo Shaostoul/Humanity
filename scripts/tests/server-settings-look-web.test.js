@@ -89,6 +89,7 @@ const MOCK = `(() => {
   window.fetch = (u, i) => {
     const at = String(u && u.url || u).replace(location.origin, ''), body = i && i.body ? JSON.parse(i.body) : {};
     if (at === '/api/admin/stats') return window.__refuse ? say({}, 403) : say(stats);
+    if (at === '/api/server-info') return say({ has_owner: window.__owned });
     if (at === '/api/admin/actions') return say(${JSON.stringify(REGISTRY)});
     if (at === '/api/admin/actions/run') { sent.push([body.action, JSON.parse(body.inputs), body.confirm]); return say({ ok: true, message: 'Done by the server.', data: answers[body.action] || answers[body.action.split('.')[0] + '.list'] }); }
     if (at === '/api/admin/backups') { sent.push(['backups ' + body.action, body.params ? JSON.parse(body.params) : {}]); return say({ ok: true, status: backups }); }
@@ -100,13 +101,13 @@ let server = null, browser = null;
 const Browser = require(path.join(ROOT, 'scripts', 'browser-webrtc.js')).findBrowser();
 const skip = Browser ? false : 'no Chromium on this machine';
 test.after(async () => { if (browser) await browser.close(); if (server) server.close(); });
-async function open(width, refuse) {
+async function open(width, refuse, owned = true) {
   if (!server) server = await PW.serve();
   if (!browser) browser = await PW.openBrowser();
   const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
   await browser.cdp('Page.enable', {}, sessionId);
-  await browser.cdp('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__refuse = ' + !!refuse + ';' + MOCK }, sessionId);
+  await browser.cdp('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__owned = ' + owned + ';window.__refuse = ' + !!refuse + ';' + MOCK }, sessionId);
   await browser.cdp('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 }, sessionId);
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/server-settings` }, sessionId);
   const run = (fn, arg) => PW.run(browser.cdp, sessionId, fn, arg);
@@ -163,6 +164,18 @@ test("an admin sees the server's numbers and every panel; anyone else sees why n
   assert.deepStrictEqual([got.kind, got.shown], ['server', ['bk-fields-server']], 'the form shows what is saved');
   const no = await open(1280, true);
   assert.deepStrictEqual(await no.run(() => [document.getElementById('auth-status').textContent, document.getElementById('dashboard').offsetHeight, document.querySelector('#auth-gate a').getAttribute('href')]), [EN.server_admin_page.gate_not_admin, 0, '/chat']);
+});
+
+// The app offers the claim on this page too (server_settings/owner.rs draw_claim). Until 2026-12-25 the website
+// wrote it in everybody's chat instead (BUG-771). Seen red then: "still waiting: the offer".
+test('a server nobody owns yet offers the claim here, to whoever comes looking', { skip }, async () => {
+  const offer = () => { const e = document.getElementById('claim-offer'); return e && e.offsetHeight ? [e.querySelector('span').textContent, e.querySelector('a').textContent, e.querySelector('a').getAttribute('href')] : null; };
+  const unowned = await open(412, true, false);
+  assert.deepStrictEqual(await unowned.until(offer, null, 'the offer'), [EN.chat_owner.notice, EN.chat_owner.claim_title, '/chat#owner=claim']);
+  assert.strictEqual(await unowned.run(() => document.documentElement.scrollWidth), 412, 'a phone holds it');
+  const owned = await open(1280, true, true);
+  await new Promise((r) => setTimeout(r, 500));
+  assert.strictEqual(await owned.run(offer), null, 'no offer where there is an owner');
 });
 
 test('forgetting, pausing and stopping ask on the button itself and send nothing until the answer', { skip }, async () => {

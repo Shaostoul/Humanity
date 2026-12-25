@@ -458,9 +458,11 @@ pub(crate) fn plan_welcome(ship: Option<&ShipStructure>, welcome: &serde_json::V
     let rejoin = welcome.get("rejoin").and_then(|r| r.as_bool()).unwrap_or(false);
     let stand = stand_where_held(is_arrival(ctx.arrived_on, ctx.server), rejoin, held.map(|h| apart(h, ctx.camera, ship.round_m()).length()));
     let stand_at = |door: Option<Vec3>| if stand { held.or(door) } else { None };
+    // The home of a friend they live in, whose permit the server has just read (relay/handlers/home_shared.rs).
+    let lives_in = welcome.get("lives_in").and_then(|p| p.as_str());
     let Some(hp) = welcome.get("home_plot").filter(|v| !v.is_null()) else {
         let door = ship.guest_spawn();
-        let (stand_at, join_afresh) = guest_stand(ship, held, door, ctx.camera, stand);
+        let (stand_at, join_afresh) = guest_stand(ship, held, door, ctx.camera, stand, lives_in);
         return WelcomeHome::Guest { door, stand_at, away: ship.put_home_away(), join_afresh };
     };
     let Some(id) = hp.get("id").and_then(|i| i.as_str()) else {
@@ -468,7 +470,7 @@ pub(crate) fn plan_welcome(ship: Option<&ShipStructure>, welcome: &serde_json::V
     };
     if ship.home.as_ref().is_some_and(|a| a.plot == id) {
         let door = own_door(ship);
-        return WelcomeHome::Stay { door, stand_at: off_neighbours_ground(ship, stand_at(door)) };
+        return WelcomeHome::Stay { door, stand_at: off_neighbours_ground(ship, stand_at(door), lives_in) };
     }
     let (Some(design), Some(plot)) = (ship.home_design(), ship.plots.iter().find(|p| p.id == id)) else {
         log::warn!("Co-presence: the plot {id:?} this server gave us is not one our ship has, or our ship has no home design");
@@ -489,7 +491,7 @@ pub(crate) fn plan_welcome(ship: Option<&ShipStructure>, welcome: &serde_json::V
         // The old home is gone from under the player, so they always go somewhere: where the
         // relay holds them, or this home's door on the new plot.
         Ok(moved) => {
-            let stand_at = off_neighbours_ground(&moved, held).unwrap_or(door);
+            let stand_at = off_neighbours_ground(&moved, held, lives_in).unwrap_or(door);
             WelcomeHome::Move { ship: moved, plot: id.to_string(), door, stand_at, start: None }
         }
         // The plot this server gave us cannot hold our home: give it back (`give_up_plot`) so
@@ -515,7 +517,7 @@ fn other_kind_move(ship: &ShipStructure, plot: &humanity_ship::ship_structure::P
     let household = o.starts.household(&start.id, "").id.clone();
     let moved = crate::engine::save_slot::assemble_start(ship.ship_file(), &plot.id, start, ctx.data_dir, o.own, o.dev, o.server)?;
     let door = own_door(&moved).ok_or("the home built there names no door")?;
-    let stand_at = off_neighbours_ground(&moved, held).unwrap_or(door);
+    let stand_at = off_neighbours_ground(&moved, held, None).unwrap_or(door);
     log::info!("Co-presence: plot {:?} takes a {} home; building one there", plot.id, start.id);
     Ok(WelcomeHome::Move { ship: moved, plot: plot.id.clone(), door, stand_at, start: Some((start.id.clone(), household)) })
 }
@@ -529,10 +531,12 @@ fn other_kind_move(ship: &ShipStructure, plot: &humanity_ship::ship_structure::P
 /// plot (engine/household.rs `open_for`), so they stand just outside it; a permit that still works
 /// lets them walk back in. Not their own door: that can be farther than the relay lets a returning
 /// player be moved (`FAR_FROM_HELD_M`), which freezes them, and the plot's own street step is
-/// close to anywhere inside it. Guests have their own rule (`guest_stand`). Pure.
-pub(crate) fn off_neighbours_ground(ship: &ShipStructure, at: Option<Vec3>) -> Option<Vec3> {
+/// close to anywhere inside it. Guests have their own rule (`guest_stand`). `lives_in`: the plot of a home
+/// they share, which is open to them the moment they arrive ([`crate::engine::household::session_began`]). Pure.
+pub(crate) fn off_neighbours_ground(ship: &ShipStructure, at: Option<Vec3>, lives_in: Option<&str>) -> Option<Vec3> {
     let p = at?;
-    let Some(plot) = plot_ground_of(ship, p).filter(|plot| ship.neighbour_plots().any(|n| n.id == plot.id)) else {
+    let theirs = |id: &str| lives_in != Some(id) && ship.neighbour_plots().any(|n| n.id == id);
+    let Some(plot) = plot_ground_of(ship, p).filter(|plot| theirs(&plot.id)) else {
         return Some(p);
     };
     match ship.plot_door_tube(plot, None) {
@@ -560,30 +564,25 @@ pub(crate) fn off_neighbours_ground(ship: &ShipStructure, at: Option<Vec3>) -> O
 /// back on the default plot and walked into it, and its welcome inside the grace (`stand` false:
 /// not an arrival, a rejoin, under the backstop) left it there when the home was put away again.
 /// So wherever the welcome would leave a guest (where the relay holds it, or where it stands when
-/// nobody moves it) is on a plot (`on_plot_ground`), it goes where the relay holds it when that is
+/// nobody moves it) is on a plot (`plot_ground_of`), it goes where the relay holds it when that is
 /// off every plot, else to the Commons. When the relay holds it on a plot farther than
 /// `FAR_FROM_HELD_M` from the Commons, every update from there would be refused, so the game also
-/// steps out and joins again: the relay then spawns it in the Commons afresh.
-pub(crate) fn guest_stand(ship: &ShipStructure, held: Option<Vec3>, door: Option<Vec3>, camera: Vec3, stand: bool) -> (Option<Vec3>, bool) {
+/// steps out and joins again: the relay then spawns it in the Commons afresh. The home they share with a friend
+/// (`lives_in`) is theirs to stand in.
+pub(crate) fn guest_stand(ship: &ShipStructure, held: Option<Vec3>, door: Option<Vec3>, camera: Vec3, stand: bool, lives_in: Option<&str>) -> (Option<Vec3>, bool) {
+    let shut = |p: Vec3| plot_ground_of(ship, p).is_some_and(|plot| lives_in != Some(plot.id.as_str()));
     let wanted = if stand { held.or(door) } else { None };
-    if !on_plot_ground(ship, wanted.unwrap_or(camera)) {
+    if !shut(wanted.unwrap_or(camera)) {
         return (wanted, false);
     }
-    match held.filter(|h| !on_plot_ground(ship, *h)).or(door) {
+    match held.filter(|h| !shut(*h)).or(door) {
         Some(at) => (Some(at), held.is_some_and(|h| apart(h, at, ship.round_m()).length() > FAR_FROM_HELD_M)),
         // No Commons, and the relay holds us on a plot: nowhere better to stand.
         None => (wanted, false),
     }
 }
 
-/// True when `p` stands on a plot's ground: over a plot's box across the floor (`over_plot`), or
-/// inside the door corridor a plot's home makes to its street (from the plot's own box,
-/// `ShipStructure::plot_door_tube`). Pure.
-pub(crate) fn on_plot_ground(ship: &ShipStructure, p: Vec3) -> bool {
-    plot_ground_of(ship, p).is_some()
-}
-
-/// The home's plot whose ground `p` stands on (`on_plot_ground`; never a park's, which is everyone's
+/// The home's plot whose ground `p` stands on (never a park's, which is everyone's
 /// to stand in): the one whose box it is over, else the
 /// one whose door corridor it is in: all of the open ground a front walk crosses
 /// (`ship_structure::OpenGround`), as the kind's own design has it. Household permits (ship homes
@@ -2415,7 +2414,7 @@ mod tests {
         // front door across the garden, 4.3 m round from the street door.
         let p2_street_door_z = ship.plots.iter().find(|p| p.id == "r0-30-0").expect("the ship has r0-30-0").door.lat;
         let outside_p2 = |at: Vec3, what: &str| {
-            assert!(!on_plot_ground(&ship, at), "{what} stands it on plot ground: {at:?}");
+            assert!(plot_ground_of(&ship, at).is_none(), "{what} stands it on plot ground: {at:?}");
             assert!(at.distance(deep_p2) <= FAR_FROM_HELD_M, "{what}: {at:?} is {:.0} m from where it is held", at.distance(deep_p2));
             assert!((at.z - p2_street_door_z).abs() < 1.5, "{what}: out by r0-30-0's own door, not elsewhere: {at:?}");
         };
@@ -2429,13 +2428,23 @@ mod tests {
             WelcomeHome::Move { stand_at, .. } => outside_p2(stand_at, "held deep in r0-30-0, a move to r0-38-0"),
             other => panic!("{other:?}"),
         }
+        // The home they share with a friend (joined-homes.md, section 5): stood in it by the server, they stay in it.
+        let shared = |mut w: serde_json::Value| {
+            w["lives_in"] = "r0-30-0".into();
+            plan_welcome(Some(&ship), &w, &arriving(p1_door()))
+        };
+        let there = |at: Option<Vec3>| at.is_some_and(|at| at.distance(deep_p2) < 1e-3);
+        let plan = shared(welcome_at(Some("r0-32-0"), &ship.ship_hash(), Some(deep_p2.into())));
+        assert!(matches!(plan, WelcomeHome::Stay { stand_at, .. } if there(stand_at)), "{plan:?}");
+        let plan = shared(welcome_at(None, &ship.ship_hash(), Some(deep_p2.into())));
+        assert!(matches!(plan, WelcomeHome::Guest { stand_at, join_afresh: false, .. } if there(stand_at)), "a guest who lives with a friend: {plan:?}");
         // A park is a plot in the ship's file and everyone's to stand in (2026-12-22): held on its
         // lawn, nobody is moved off it, a guest no more than the holder of a home.
         let park = ship.plots.iter().find(|p| humanity_ship::ring_plots::shared_cell_plot(&p.id).is_some()).expect("a park");
         let lawn = Vec3::from(park.origin) + Vec3::new(17.0, 1.7, 25.0);
-        assert!(!on_plot_ground(&ship, lawn), "the lawn of {} is nobody's home", park.id);
-        assert_eq!(off_neighbours_ground(&ship, Some(lawn)), Some(lawn), "held on {}'s lawn", park.id);
-        assert_eq!(guest_stand(&ship, Some(lawn), Some(commons()), lawn, true), (Some(lawn), false), "a guest held on {}'s lawn", park.id);
+        assert!(plot_ground_of(&ship, lawn).is_none(), "the lawn of {} is nobody's home", park.id);
+        assert_eq!(off_neighbours_ground(&ship, Some(lawn), None), Some(lawn), "held on {}'s lawn", park.id);
+        assert_eq!(guest_stand(&ship, Some(lawn), Some(commons()), lawn, true, None), (Some(lawn), false), "a guest held on {}'s lawn", park.id);
         // Held anywhere else, it stands where it is held, as before.
         for held in [commons(), p1_door()] {
             let w = welcome_at(Some("r0-32-0"), &ship.ship_hash(), Some(held.into()));

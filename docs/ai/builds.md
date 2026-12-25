@@ -155,6 +155,10 @@ about 10 minutes); `-f tests="--crate humanity-ship recipe"` builds one member o
 thing at once in ONE throwaway commit and expect every named test red: never a run a test. Use a branch
 of its own, since a newer run on a branch cancels the older one's tests. It is no landing check.
 
+**`just verify-changed` there, in three parts side by side (2026-12-25):** push your branch joined to main, then
+`gh workflow run changed.yml --ref <branch>`; three green parts are one green check, in about half an hour, and nothing
+runs on the PC.
+
 **Pictures of the app's pages, the same way (2026-12-23).** When the line here is long and you need to
 see a page: `gh workflow run pictures.yml --ref <your branch> -f names="corners menu_page"` draws what
 `just snapshot` would, on GitHub, in about 10 minutes, then `gh run download <id> -n pictures -D <a new

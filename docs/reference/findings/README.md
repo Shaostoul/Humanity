@@ -213,7 +213,8 @@ what we will say about it.
   reporting online child sexual exploitation in 18 countries, each quoted from
   the government's or the body's own page, with INHOPE's member directory as
   the fallback. The data is `data/safety/outside_help.json`, which has the emergency
-  numbers of five more places from `2026-12-23-emergency-and-crisis-lines.md`. Canada is not in
+  numbers of five more places from `2026-12-23-emergency-and-crisis-lines.md` and of 14 more from
+  `2026-12-25-emergency-numbers-spanish-speaking-countries.md`. Canada is not in
   INHOPE's directory; Mexico, the Philippines and Nigeria have INHOPE-member
   hotlines but no confirmed government line.
 - [`2026-10-10-report-duties-child-abuse-material.md`](2026-10-10-report-duties-child-abuse-material.md),
@@ -1159,6 +1160,17 @@ what we will say about it.
   whether anybody holds a patent on the way we plan to draw clouds (blocks of density with distances, from our own simulation, finer
   noise near the eye). Nothing found in the way; a pending Chinese application and three live patents each need a step we leave out,
   and the four steps are listed. A search by hand on the web, not a professional one. Not legal advice.
+- [`2026-12-25-emergency-numbers-spanish-speaking-countries.md`](2026-12-25-emergency-numbers-spanish-speaking-countries.md),
+  the ambulance, the fire brigade and the police in Spain and 15 Spanish-speaking countries of the Americas, each on two
+  governments' travel pages or on the country's own. The pages disagree about the ambulance in Bolivia, Nicaragua and
+  Paraguay, so the guide says so and leaves them out. The source for the numbers in *First Aid Until Help Arrives* and
+  in `data/safety/outside_help.json`. Not legal or medical advice.
+
+- [`2026-12-25-measured-skin-tones.md`](2026-12-25-measured-skin-tones.md),
+  whether the game may set its African skin tones by the International Skin Spectra Archive (147
+  African people, 2025). Yes, from the article and its figures (CC BY 4.0, with credit); the
+  archive's own table states no licence and is not used.
+
 - [`2026-12-24-stored-cloud-light-patents.md`](2026-12-24-stored-cloud-light-patents.md),
   the same question for light worked out ahead and kept in the cloud. The Microsoft patent that describes it lapsed in 2019; six
   neighbours are over too. Two live Chinese patents and an application each need a step we leave out: no sky light kept by the hour

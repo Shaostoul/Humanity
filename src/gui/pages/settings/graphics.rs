@@ -306,6 +306,28 @@ fn draw_effects(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: cr
     graphics_hint(ui, theme, hint, "effects");
 }
 
+/// Townspeople (2026-12-24, engine/town_life.rs, docs/design/crowd-simulation.md, "One town's day"): how
+/// many people a town square holds, a level a line, from data/crowd/town_day.ron. A level somebody wrote
+/// into the file themselves shows its own name.
+fn draw_townspeople(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
+    let Some(day) = humanity_ship::town_life::told().day else { return };
+    group_label(ui, theme, "graphics.townspeople");
+    let words = |key: String, or: String| if humanity_core::i18n::has(&key) { t_dyn(&key).to_string() } else { or };
+    crate::gui::widgets::fitted_grid("townspeople_levels", 2, ui).show(ui, |ui| {
+        for level in &day.levels {
+            let sel = state.prefs.settings.townspeople == level.id;
+            let name = words(format!("graphics.townspeople_choice.{}", level.id), level.id.clone());
+            if ui.selectable_label(sel, RichText::new(name).size(theme.font_size_small)).hint("graphics.townspeople_level_hint").clicked() && !sel {
+                state.prefs.settings.townspeople = level.id.clone();
+                state.prefs.settings_dirty = true;
+            }
+            muted(ui, theme, words(format!("graphics.townspeople_says.{}", level.id), String::new()));
+            ui.end_row();
+        }
+    });
+    graphics_hint(ui, theme, hint, "townspeople");
+}
+
 /// Look (2026-12-22, renderer/effect_looks.rs): the whole picture as a cartoon, a sketch, by night or by
 /// warmth, a line each from data/looks.ron; and the line round what the use key would work on.
 fn draw_look(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
@@ -1145,6 +1167,11 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
             state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "real_waves");
+        // Clear pipes and tanks (2026-12-24, engine/clear_vessels.rs): the home's tanks are built again with the other wall.
+        if widgets::toggle(ui, theme, t("graphics.clear_vessels"), &mut state.prefs.settings.clear_vessels) {
+            state.prefs.settings_dirty = true;
+        }
+        graphics_hint(ui, theme, hint, "clear_vessels");
         draw_lit_air(ui, theme, state, hint);
         if widgets::labeled_slider(ui, theme, t("graphics.shadow_strength"), &mut state.prefs.settings.shadow_strength, 0.0..=1.0) {
             state.prefs.settings_dirty = true;
@@ -1166,6 +1193,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         }
         graphics_hint(ui, theme, hint, "sun_aperture_mm");
         draw_effects(ui, theme, state, hint);
+        draw_townspeople(ui, theme, state, hint);
         draw_look(ui, theme, state, hint);
         // Analytic scattering atmosphere (v0.807): per-pixel single
         // scattering on the planet air shells. Off = the pre-v0.807 fresnel

@@ -130,6 +130,8 @@ struct NeighbourKey {
     trim: bool,
     /// The edits of the files the homes are finished from (`home_variety::finish_edits`).
     finish_edits: u64,
+    /// The player's own half of the room shared with the home behind, whose other half that one is drawn with (joined.rs).
+    shares: Option<crate::joined::Half>,
 }
 
 impl NeighbourKey {
@@ -148,6 +150,7 @@ impl NeighbourKey {
             glass: glass_drawn(),
             trim: crate::room_trim::trim_drawn(),
             finish_edits: crate::home_variety::finish_edits(),
+            shares: crate::joined::own_half(ship),
         }
     }
 
@@ -164,6 +167,7 @@ impl NeighbourKey {
             && self.open.iter().eq(shared)
             && (self.glass, self.trim) == (glass_drawn(), crate::room_trim::trim_drawn())
             && self.finish_edits == crate::home_variety::finish_edits()
+            && crate::joined::own_half_is(ship, &self.shares)
     }
 }
 
@@ -320,8 +324,13 @@ fn on_plots(at: &crate::zone_finder::Zones, plots: Vec<&Plot>, looks: &Looks) ->
     let ship = at.ship;
     let mut neighbours = Vec::new();
     let mut zone_cuts = Vec::new();
+    let joined = crate::joined::behind(ship);
     for plot in plots {
-        let Some((design_id, design)) = crate::home_variety::design_of(&plot.kind, looks.get(&plot.id)) else { continue };
+        // The home that shares a room with the player's own is its kind's first house with the other half on it.
+        let shares = joined.as_ref().filter(|j| j.plot == plot.id);
+        let look = looks.get(&plot.id).filter(|_| shares.is_none());
+        let Some((design_id, design)) = crate::home_variety::design_of(&plot.kind, look) else { continue };
+        let design = shares.map_or(design, |j| j.design);
         if let Err(e) = design_fits_plot(design, plot) {
             log::warn!("Neighbours: plot {} is not drawn: {e}", plot.id);
             continue;
@@ -333,7 +342,11 @@ fn on_plots(at: &crate::zone_finder::Zones, plots: Vec<&Plot>, looks: &Looks) ->
             zone_cuts.push((g.to_zone_idx, cut, neighbours.len()));
         }
         // As it stands: turned half round in an odd row.
-        let design = HomeDesign::built_in_on(design_id, plot).unwrap_or(design);
+        let design = match shares {
+            Some(j) if plot.half_turn() => j.turned,
+            Some(j) => j.design,
+            None => HomeDesign::built_in_on(design_id, plot).unwrap_or(design),
+        };
         neighbours.push(Neighbour { plot: plot.clone(), design_id, design, tube });
     }
     (neighbours, zone_cuts)
@@ -398,6 +411,7 @@ fn bake(neighbours: &[Neighbour], level: Option<f32>, glass: bool, finishing: Op
     let mut panes: Vec<([f32; 4], (Vec<Vertex>, Vec<u32>))> = Vec::new();
     let mut roofs: Vec<(&'static HomeDesign, String, Vec<ShellGroup>)> = Vec::new();
     let mut fences: Vec<(&'static HomeDesign, String, Option<ShellCut>, Vec<ShellGroup>)> = Vec::new();
+    let mut flowers: Vec<(&'static HomeDesign, String, Vec<ShellGroup>)> = Vec::new();
     for n in neighbours {
         let cut = own_cut(n);
         let storey = storey_cut(n, level);
@@ -406,7 +420,11 @@ fn bake(neighbours: &[Neighbour], level: Option<f32>, glass: bool, finishing: Op
             None => {
                 let cuts: Vec<ShellCut> = cut.into_iter().collect();
                 let body = storey.and_then(|k| n.design.body.cut_away(k));
-                let shell = body.as_ref().unwrap_or(&n.design.body).bake_shell(&cuts, glass);
+                let mut shell = body.as_ref().unwrap_or(&n.design.body).bake_shell(&cuts, glass);
+                // The player walks about in a room they share: its walls wear the house's finish outside only.
+                if crate::joined::line_cut(&n.design.body).is_some() {
+                    shell.opaque = crate::home_exterior::finished_outside(shell.opaque, &n.design.body);
+                }
                 shells.push((n.design, cut, storey, shell));
                 shells.len() - 1
             }
@@ -440,6 +458,13 @@ fn bake(neighbours: &[Neighbour], level: Option<f32>, glass: bool, finishing: Op
                 roofs.len() - 1
             });
             roofs[at].2.iter().for_each(&mut draw);
+        }
+        if let Some((row, false)) = finished.as_ref().and_then(|(f, finish)| Some((f.flowers(finish)?, storey.is_some()))) {
+            let at = flowers.iter().position(|(d, id, _)| std::ptr::eq(*d, n.design) && *id == row.id).unwrap_or_else(|| {
+                flowers.push((n.design, row.id.clone(), n.design.body.bake_flowers(row, true)));
+                flowers.len() - 1
+            });
+            flowers[at].2.iter().for_each(&mut draw);
         }
         // A hedge or a wall on the plot's edges stands in place of the shell's boards there.
         let thick = finished.as_ref().and_then(|(f, finish)| f.fence(finish));
@@ -582,7 +607,8 @@ impl NeighbourView {
         use crate::wall_collision::{corridor_side_walls, sight_segments_with_shell_cuts, wall_segments_with_shell_cuts};
         let mut out = Vec::new();
         for n in &self.neighbours {
-            let cuts: Vec<ShellCut> = own_cut(n).into_iter().collect();
+            // Its door, and where the room it shares with the player's own home goes on past the line.
+            let cuts: Vec<ShellCut> = own_cut(n).into_iter().chain(crate::joined::line_cut(&n.design.body)).collect();
             let origin = glam::Vec3::new(n.plot.origin.0, n.plot.origin.1, n.plot.origin.2);
             let own = if sight { sight_segments_with_shell_cuts(&n.design.body, &cuts) } else { wall_segments_with_shell_cuts(&n.design.body, &cuts) };
             // Body-local to world, heights included (`WallSegment::moved`).

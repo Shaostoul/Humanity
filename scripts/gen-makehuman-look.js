@@ -60,6 +60,7 @@ const crypto = require('crypto');
 const os = require('os');
 const body = require('./gen-makehuman-body.js');
 const garmentTexture = require('./lib/garment-texture.js');
+const { lowerPriority } = require('./lib/platform.js');
 
 // Where the outputs are written and checked: the repo, or (HUMANITY_LOOK_ROOT, for the converter's
 // own test) a copy of its outputs elsewhere, so a hand-edited file can be checked without touching
@@ -68,6 +69,9 @@ const ROOT = process.env.HUMANITY_LOOK_ROOT || path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'assets', 'models', 'characters', 'makehuman');
 const GARMENT_DIR = path.join(OUT, 'garments');
 const DETAILS_RON = path.join(ROOT, 'data', 'characters', 'details.ron');
+// People's bones and muscles (docs/design/bodies-from-bones.md): a shape a muscle there names is that
+// muscle's to move, so it stays in the targets' file and gets no slider here.
+const RECIPE_RON = path.join(ROOT, 'data', 'characters', 'recipes', 'person.ron');
 const GARMENTS_RON = path.join(ROOT, 'data', 'characters', 'garments.ron');
 const NOTE = path.join(OUT, 'LOOK-SOURCE.md');
 const MH = 'E:\\HumanityOS\\makehuman-src';
@@ -92,6 +96,7 @@ const DELTA_UNIT_M = 1e-4;
 const sha256 = (b) => crypto.createHash('sha256').update(b).digest('hex');
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const len = (a) => Math.hypot(a[0], a[1], a[2]);
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 function fail(msg) {
   throw new Error(msg);
 }
@@ -184,6 +189,36 @@ function meanColour(png) {
   return { w: size.w, h: size.h, mean: n ? sum.map((s) => Math.round((s / n) * 1000) / 1000) : [0.5, 0.5, 0.5] };
 }
 
+/**
+ * An outfit's mean linear colour as it is worn, above the waist and below it: each triangle of its cloth seven
+ * times over its place in the texture, by its size. The whole picture's mean has the parts no cloth uses in it,
+ * and makes one pale grey of blue jeans and a white shirt.
+ */
+function wornColours({ drawn, idx, ref, verts }, png, below) {
+  const { w, h, rgba } = decodePng(png);
+  const lin = (c) => { const s = c / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
+  const at = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1 / 3, 1 / 3, 1 / 3], [0.5, 0.5, 0], [0, 0.5, 0.5], [0.5, 0, 0.5]];
+  const sums = [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]]; // red, green, blue, covered area, area
+  for (let k = 0; k < idx.length; k += 3) {
+    const c = [0, 1, 2].map((q) => drawn[idx[k + q]]);
+    const [a, b, d] = c.map((q) => ref[q[0]]);
+    const area = len(cross(sub(b, a), sub(d, a))) / 2;
+    const s = sums[c.filter((q) => below(verts[q[0]])).length >= 2 ? 1 : 0];
+    s[4] += area;
+    for (const u of at) {
+      const tile = (x, n) => Math.min(n - 1, Math.floor((x - Math.floor(x)) * n));
+      const o = (tile(u[0] * c[0][2] + u[1] * c[1][2] + u[2] * c[2][2], h) * w + tile(u[0] * c[0][1] + u[1] * c[1][1] + u[2] * c[2][1], w)) * 4;
+      if (rgba[o + 3] < 128) continue;
+      for (let q = 0; q < 3; q++) s[q] += lin(rgba[o + q]) * area;
+      s[3] += area;
+    }
+  }
+  const mean = (s) => (s[3] > 0 ? [0, 1, 2].map((q) => Math.round((s[q] / s[3]) * 1000) / 1000) : null);
+  const whole = sums[0][4] + sums[1][4];
+  const both = sums.every((s) => s[4] > 0.1 * whole && s[3] > 0);
+  return both ? { top: mean(sums[0]), legs: mean(sums[1]) } : { top: mean(sums[0].map((x, q) => x + sums[1][q])), legs: null };
+}
+
 // ── The detail targets ────────────────────────────────────────────────────
 /** The detail fetch's manifest: target path (under targets/) to git blob SHA-1. */
 function detailManifest(src) {
@@ -267,13 +302,17 @@ function makeSliders(src, mods, manifest, used) {
     if (/^macrodetails|^genitals$/.test(g.group)) continue;
     for (const m of g.modifiers) {
       if (m.macrovar) {
-        // The breast's two macro sliders, from MakeHuman's average-build targets of the female body.
+        // The breast's two macro sliders, from MakeHuman's average-build targets, for everybody. On the male
+        // body the size only goes up: the small end takes away from a chest that has none, and dents it.
         const f = 'female-young-averagemuscle-averageweight';
-        if (m.macrovar === 'BreastSize') push({ id: 'breast_size', group: 'chest', low: [`${f}-mincup-averagefirmness`], high: [`${f}-maxcup-averagefirmness`], bodies: ['female'], ends: ['decr', 'incr'] });
-        else if (m.macrovar === 'BreastFirmness') push({ id: 'breast_firmness', group: 'chest', low: [`${f}-averagecup-minfirmness`], high: [`${f}-averagecup-maxfirmness`], bodies: ['female'], ends: ['decr', 'incr'] });
+        if (m.macrovar === 'BreastSize') {
+          push({ id: 'breast_size', group: 'chest', low: [`${f}-mincup-averagefirmness`], high: [`${f}-maxcup-averagefirmness`], bodies: ['female'], ends: ['decr', 'incr'] });
+          push({ id: 'breast_size', group: 'chest', low: [], high: [`${f}-maxcup-averagefirmness`], bodies: ['male'], ends: ['none', 'full'] });
+        } else if (m.macrovar === 'BreastFirmness') push({ id: 'breast_firmness', group: 'chest', low: [`${f}-averagecup-minfirmness`], high: [`${f}-averagecup-maxfirmness`], bodies: [], ends: ['decr', 'incr'] });
         continue;
       }
       if (m.target === 'bulge') continue; // with the genitals, not fetched
+      if (m.target.startsWith('nipple')) continue; // always under the space suit
       const sided = /^[lr]-/.test(m.target);
       const base = sided ? m.target.slice(2) : m.target;
       if (sided && m.target.startsWith('l-')) continue; // the r- row makes the slider for both sides
@@ -295,17 +334,22 @@ function makeSliders(src, mods, manifest, used) {
     const base = n.slice(0, -2);
     push({ id: sliderId(base.replace(/^asymm-/, 'asym-'), null), group: 'asymmetry', low: [n], high: [`${base}-r`], bodies: [], ends: ['left', 'right'] });
   }
-  // Body shapes: one target each, for the body they were made for.
-  for (const n of [...names].filter((x) => x.startsWith('bodyshapes-')).sort()) {
-    const fem = n.includes('-fem-');
-    push({ id: sliderId(n, null), group: 'bodyshape', low: [], high: [n], bodies: [fem ? 'female' : 'male'], ends: ['none', 'full'] });
+  // Body shapes: one target each. A shape made for both bodies has a row for each; one made for one body is for both.
+  const shapeNames = [...names].filter((x) => x.startsWith('bodyshapes-')).sort();
+  for (const n of shapeNames) {
+    const fem = n.includes('-fem-'), twin = shapeNames.includes(n.replace(fem ? '-fem-' : '-man-', fem ? '-man-' : '-fem-'));
+    push({ id: sliderId(n, null), group: 'bodyshape', low: [], high: [n], bodies: twin ? [fem ? 'female' : 'male'] : [], ends: ['none', 'full'] });
   }
   // Read every target a slider names, checked.
   const targets = new Map();
   for (const s of sliders) for (const t of [...s.low, ...s.high]) if (!targets.has(t)) targets.set(t, readTarget(src, manifest, relOf.get(t), used));
   sliders.sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group));
   for (const s of sliders) if (!GROUP_ORDER.includes(s.group)) fail(`slider ${s.id} has group ${s.group}, which the page does not order`);
-  return { sliders, targets };
+  const shapes = new Set([...fs.readFileSync(RECIPE_RON, 'utf8').replace(/\/\/.*$/gm, '').matchAll(/Sculpt\("([^"]+)"\)/g)].map((m) => m[1]));
+  const shapeOf = (t) => t.replace(/^[lr]-/, '').replace(/-(decr|incr)$/, '');
+  const own = sliders.filter((s) => ![...s.low, ...s.high].every((t) => shapes.has(shapeOf(t))));
+  for (const n of shapes) if (![...targets.keys()].some((t) => shapeOf(t) === n)) fail(`person.ron names the shape ${n}, which MakeHuman's sliders do not have`);
+  return { sliders: own, targets };
 }
 
 /**
@@ -344,7 +388,7 @@ function writeDetails(targets, nb) {
 // Plain words for MakeHuman's names (the ELI5 mandate: no anatomy jargon on the page).
 const PART = {
   head: 'Head', forehead: 'Forehead', eyebrows: 'Brows', neck: 'Neck', eye: 'Eye', nose: 'Nose', mouth: 'Mouth', ear: 'Ear', chin: 'Chin',
-  cheek: 'Cheek', torso: 'Torso', hip: 'Hips', stomach: 'Belly', buttocks: 'Bottom', pelvis: 'Pelvis', breast: 'Breasts', nipple: 'Nipples',
+  cheek: 'Cheek', torso: 'Torso', hip: 'Hips', stomach: 'Belly', buttocks: 'Bottom', pelvis: 'Pelvis', breast: 'Breasts',
   foot: 'Foot', hand: 'Hand', lowerarm: 'Forearm', upperarm: 'Upper arm', lowerleg: 'Lower leg', upperleg: 'Thigh', leg: 'Leg',
   lowerlegs: 'Lower legs', upperlegs: 'Thighs', measure: '', asym: '', asymm: '',
 };
@@ -381,7 +425,7 @@ const GROUP_WORDS = {
   chin: ['Chin and jaw', 'The chin and the jaw.'],
   ears: ['Ears', 'The ears, both sides together.'],
   neck: ['Neck', 'The neck.'],
-  torso: ['Torso', 'The chest and back as a whole, and their muscles.'],
+  torso: ['Torso', 'The chest and back as a whole.'],
   chest: ['Chest', 'The breasts and chest.'],
   stomach: ['Belly', 'The belly and the navel.'],
   hips: ['Hips', 'The hips, the waist and the bottom.'],
@@ -398,20 +442,20 @@ const GROUP_WORDS = {
 const NAMED = {
   neck_double: 'Double chin', leg_valgus: 'Knock knees', chin_jaw_drop: 'Jaw drop', chin_bones: 'Jaw width at the back',
   chin_prognathism: 'Underbite', chin_prominent: 'Chin jut', cheek_bones: 'Cheekbones', cheek_inner: 'Inner cheeks', cheek_volume: 'Cheek fullness',
-  torso_muscle_dorsi: 'Back muscles', torso_muscle_pectoral: 'Chest muscles', mouth_philtrum_volume: 'Groove above the lip',
+  mouth_philtrum_volume: 'Groove above the lip',
   breast_volume_vert: 'Breast fullness, high or low', hip_waist: 'Waist height', lowerlegs_height: 'Lower leg length', upperlegs_height: 'Thigh length',
   eye_bag_incr: 'Eye bags', eye_bag_out: 'Eye bags, in or out', eye_eyefold_angle: 'Eyelid fold tilt', eye_eyefold_convex: 'Eyelid fold shape',
   eye_eyefold_up: 'Eyelid fold height', eye_push1: 'Upper eyelid, in or out', eye_push2: 'Lower eyelid, in or out', eye_epicanthus: 'Inner eye fold',
   eye_height1: 'Upper eyelid height', eye_height2: 'Eye opening', eye_height3: 'Lower eyelid height', eye_corner1: 'Inner eye corner',
   eye_corner2: 'Outer eye corner', eye_scale: 'Eye size', head_age: 'Head age', head_fat: 'Head fullness', forehead_nubian: 'Brow ridge',
   forehead_temple: 'Temples', ear_rot: 'Ear turn', ear_wing: 'Ears stand out', ear_flap: 'Ear rim', stomach_navel_out: 'Navel, in or out',
-  stomach_navel_up: 'Navel height', stomach_pregnant: 'Pregnancy', stomach_tone: 'Belly firmness', pelvis_tone: 'Pelvis firmness',
-  buttocks_volume: 'Bottom fullness', nose_greek: 'Straight nose profile', nose_septumangle: 'Nose base angle', nose_compression: 'Nose pinch',
+  stomach_navel_up: 'Navel height', stomach_pregnant: 'Pregnancy', pelvis_tone: 'Pelvis firmness',
+  nose_greek: 'Straight nose profile', nose_septumangle: 'Nose base angle', nose_compression: 'Nose pinch',
   mouth_angles: 'Mouth corners', mouth_cupidsbow: 'Upper lip curve', mouth_cupidsbow_width: 'Upper lip curve width', mouth_laugh_lines: 'Smile lines',
   mouth_lowerlip_ext: 'Lower lip corners', mouth_upperlip_ext: 'Upper lip corners', mouth_dimples: 'Dimples', breast_trans: 'Breast height',
-  breast_dist: 'Breast spacing', breast_point: 'Breast point', nipple_size: 'Nipple size', nipple_point: 'Nipple point',
+  breast_dist: 'Breast spacing', breast_point: 'Breast point',
   hand_fingers_distance: 'Finger spacing', hand_fingers_diameter: 'Finger thickness', hand_fingers_length: 'Finger length',
-  upperarm_shoulder_muscle: 'Shoulder muscle', m_frontchest_dist: 'Chest width at the front', m_lowerleg_height: 'Lower leg length',
+  m_frontchest_dist: 'Chest width at the front', m_lowerleg_height: 'Lower leg length',
   m_upperleg_height: 'Thigh length', m_neck_height: 'Neck length', m_napetowaist_dist: 'Back length, neck to waist',
   m_waisttohip_dist: 'Waist to hip length', m_shoulder_dist: 'Shoulder width', m_lowerarm_length: 'Forearm length', m_upperarm_length: 'Upper arm length',
   m_underbust_circ: 'Under the bust, around', eye_bag_height: 'Eye bag height', ear_scale: 'Ear size', ear_vert: 'Ear height',
@@ -593,6 +637,13 @@ function convertGarment(g, pack, shared) {
   const files = [diffuse, tex('normalmapTexture'), tex('aomapTexture')].filter(Boolean);
   const thumb = `${g.folder}/${path.posix.basename(g.mhclo, '.mhclo')}.thumb`;
   const colour = meanColour(pack.read(diffuse));
+  if (g.kind === 'clothes') {
+    const under = ['hips', 'thighs', 'shins', 'feet'].map((r) => body.COVER_REGIONS.indexOf(r));
+    const below = (b) => under.includes(shared.regions[shared.skinOf(b.v[b.w.indexOf(Math.max(...b.w))])]);
+    const worn = wornColours({ drawn, idx, ref, verts: clo.verts }, pack.read(diffuse), below);
+    colour.mean = worn.top || colour.mean;
+    colour.legs = worn.legs;
+  }
   // Each source map's size, measured from its PNG header (2026-11-10): the colour map's is the
   // garment's ART size, the largest it can be drawn at without making a picture bigger than it was
   // made (Settings > Graphics > Garment textures offers a level only where some garment's art
@@ -705,10 +756,15 @@ function suggestedCovers(g, shared) {
 const ron = (s) => JSON.stringify(s);
 const GENERATED = '// GENERATED by scripts/gen-makehuman-look.js from MakeHuman\'s CC0 data: never edit by hand, change the\n// converter and run it again (docs/design/character-animation.md section 16).\n';
 
+// Where the body stands at a slider's middle (DetailSliderDef's `rest`): MakeHuman's face at rest looks cross, its
+// brows drawn down to the nose and its mouth's corners low (seen 2026-12-25 in the first pictures of a row of people).
+const REST = { eyebrows_angle: 0.5, mouth_angles: 0.35 };
+
 function detailsRon(sliders) {
+  for (const id of Object.keys(REST)) if (!sliders.some((s) => s.id === id && s.low.length)) fail(`REST names ${id}, which is no slider with two ends`);
   const out = [GENERATED, '(', '    file: "assets/models/characters/makehuman/makehuman_details.bin",', `    groups: ${ron(GROUP_ORDER)},`, '    sliders: ['];
   for (const s of sliders) {
-    out.push(`        (id: ${ron(s.id)}, group: ${ron(s.group)}, low: ${ron(s.low)}, high: ${ron(s.high)}, ends: (${ron(s.ends[0])}, ${ron(s.ends[1])})${s.bodies.length ? `, bodies: ${ron(s.bodies)}` : ''}),`);
+    out.push(`        (id: ${ron(s.id)}, group: ${ron(s.group)}, low: ${ron(s.low)}, high: ${ron(s.high)}, ends: (${ron(s.ends[0])}, ${ron(s.ends[1])})${s.bodies.length ? `, bodies: ${ron(s.bodies)}` : ''}${REST[s.id] ? `, rest: ${REST[s.id]}` : ''}),`);
   }
   out.push('    ],', ')', '');
   return out.join('\n');
@@ -722,7 +778,7 @@ function garmentsRon(garments) {
     out.push('        (');
     out.push(`            id: ${ron(g.id)}, kind: ${g.kind[0].toUpperCase() + g.kind.slice(1)}, file: ${ron(`${dir(g)}/${g.id}.bin`)},`);
     out.push(`            texture: ${ron(`${dir(g)}/${g.id}.dds`)}, texture_px: ${g.tex.size}, art_px: ${g.art}, normal_map: ${g.tex.hasNormal}, luma: ${fx(g.tex.meanLuma)},`);
-    out.push(`            colour: (${g.colour.mean.map(fx).join(', ')}), roughness: ${fx(g.roughness)}, alpha: ${g.alpha}, two_sided: ${g.twoSided},`);
+    out.push(`            colour: (${g.colour.mean.map(fx).join(', ')}),${g.colour.legs ? ` legs: Some((${g.colour.legs.map(fx).join(', ')})),` : ''} roughness: ${fx(g.roughness)}, alpha: ${g.alpha}, two_sided: ${g.twoSided},`);
     out.push(`            covers: ${ron(g.covers)}, tags: ${ron(g.tags)},`);
     out.push('        ),');
   }
@@ -941,6 +997,8 @@ function noteText(files, inputs, sliders, garments, totals) {
 }
 
 async function main() {
+  // Its check runs before everybody's pushes, on a computer its owner is using (2026-12-25).
+  lowerPriority(process.pid);
   const check = process.argv.includes('--check');
   const wordsOut = argValue('--words');
   const haveSources = fs.existsSync(path.join(DETAIL_SRC, 'MANIFEST.json')) && fs.existsSync(path.join(PACK_SRC, PACK_ZIP)) && fs.existsSync(path.join(body.DEFAULT_SRC, '3dobjs', 'base.obj'));
@@ -1108,4 +1166,4 @@ if (require.main === module) {
     process.exit(1);
   });
 }
-module.exports = { parseMhclo, parseObj, decodePng, sliderId };
+module.exports = { parseMhclo, parseObj, decodePng, sliderId, packReader, PACK_SRC, PACK_ZIP, PACK_SHA256 };

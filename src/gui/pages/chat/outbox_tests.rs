@@ -435,3 +435,40 @@ fn a_burst_of_dms_written_offline_all_arrive_at_the_relays_pace() {
         tidy(&gs);
     }
 }
+
+/// THE SENT MARK STANDS BESIDE THE NAME, NEVER ON IT (BUG-767), and the message's words stay where they
+/// are when the server answers.
+#[test]
+fn the_sent_mark_has_room_of_its_own() {
+    let (mut gs, ben, _) = ann(97, "outbox-mark-room");
+    let me = gs.profile.profile_public_key.clone();
+    let line = |st: LineSend| ChatMessage { sender_key: me.clone(), sender_name: "Robin".into(), content: "taken".into(), timestamp: "12:00".into(), timestamp_ms: 1_000, channel: format!("dm:{ben}"), send_state: st, ..Default::default() };
+    // Where each text ends up: the line's own (its name, then its words) and every other.
+    let mut drawn = |st: LineSend| {
+        gs.chat.chat_messages = vec![line(st)];
+        let (theme, ctx, ch) = (crate::gui::theme::load_theme(), crate::gui::headless::context(), gs.chat.chat_active_channel.clone());
+        let out = ctx.run_pass(egui::RawInput::default(), |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| super::super::rows::draw(ui, &theme, &mut gs, &ch, None)));
+        });
+        fn walk<'a>(s: &'a egui::Shape, t: &mut Vec<&'a egui::epaint::TextShape>) {
+            match s {
+                egui::Shape::Text(x) => t.push(x),
+                egui::Shape::Vec(v) => v.iter().for_each(|y| walk(y, t)),
+                _ => {}
+            }
+        }
+        let mut t = Vec::new();
+        out.shapes.iter().for_each(|c| walk(&c.shape, &mut t));
+        let of = |words: &str| t.iter().find(|x| x.galley.job.text == words).map(|x| x.visual_bounding_rect());
+        let row = t.iter().find(|x| x.galley.job.text.starts_with("Robin")).expect("the line is drawn");
+        let at = |c: usize| row.pos.x + row.galley.pos_from_cursor(egui::text::CCursor::new(c)).left();
+        let words = row.galley.job.text.chars().count() - "taken".len();
+        (at("Robin".len()), of(MARK), of("12:00").expect("its time is drawn"), at(words))
+    };
+    let (name_ends, mark, time, words) = drawn(LineSend::Posted);
+    let mark = mark.expect("the mark is drawn");
+    assert!(mark.left() >= name_ends && mark.right() <= time.left(), "between the name (it ends at {name_ends}) and the time ({time:?}): {mark:?}");
+    assert!(words > time.right(), "the words start after the time");
+    assert_eq!(drawn(LineSend::Sending).3, words, "the words stay where they are when the server answers");
+    tidy(&gs);
+}

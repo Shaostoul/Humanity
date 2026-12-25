@@ -19,7 +19,16 @@ const H = require('./wallet-harness.js');
 const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 const FRIEND = '5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9';
 const OTHER = 'GJRs4FwHtemZ5ZE9x3FNvJ8TMwitKTh21yxdRPqn7npE';
-const settle = () => new Promise((done) => { setTimeout(done, 20); });
+/**
+ * Wait for the thing itself, however long this machine takes. Every wait here was 20 ms until 2026-12-25, when GitHub's
+ * took longer to sign a payment and a check of code that never touched the wallet failed.
+ */
+async function until(ready, what) {
+  for (const from = Date.now(); !ready();) {
+    if (Date.now() - from > 10000) throw new Error('never came: ' + what);
+    await new Promise((done) => { setTimeout(done, 5); });
+  }
+}
 
 /** The page opened on `server`, by somebody signed in; `kept` is what their browser remembers. */
 async function open(server, kept, more) {
@@ -38,14 +47,14 @@ async function open(server, kept, more) {
     console: { log() {}, warn() {}, error() {} }, navigator: {}, setTimeout, Date, encodeURIComponent,
     document: { getElementById: el, querySelector: el, querySelectorAll: () => [], createElement: () => el('made'), addEventListener: (name, f) => { start = f; } },
     i18n: { t: (key, values) => key + (values ? ' ' + JSON.stringify(values) : ''), apply() {} },
-    hosOn: { attr: () => '' }, hosArg: String, holdConfirm: async () => true, prompt: () => null, hosNotice() {},
+    hosOn: { attr: () => '' }, hosArg: String, hosNum: String, holdConfirm: async () => true, prompt: () => null, hosNotice() {},
     qrcode: () => ({ addData() {}, make() {}, createDataURL: () => '' }),
   }, more);
   window.window = window; // what the page sets on it is a global, as in a browser
   vm.createContext(window);
   vm.runInContext(fs.readFileSync(path.join(H.WEB, 'pages', 'wallet-app.js'), 'utf8'), window);
   await start();
-  await settle();
+  await until(() => el('balance-sol').textContent, 'the balances');
   const fill = (to, amount, coin) => { el('send-to').value = to; el('send-amount').value = amount; el('send-token').value = coin; };
   return { W, el, fill, page: window, mine, signedIn, boxOpen: () => el('send-confirm-modal').classList.contains('open'), said: () => el('pay-status').innerHTML };
 }
@@ -66,7 +75,7 @@ test('BUG-636: what the box shows is what is sent, whatever the form says by the
   const p = await open(slow);
   p.fill(FRIEND, '5', 'SOL');
   const review = p.page.prepareSend();
-  await settle();
+  await until(() => answer, 'the question about the first');
   p.fill(OTHER, '7', 'USDC'); // changed while the server is asked about the first
   answer();
   await review;
@@ -91,8 +100,7 @@ test('BUG-636: one payment at a time: a second press on Review or Confirm change
   await Promise.all(both);
   assert.ok(!p.el('btn-review-send').disabled);
   const presses = [p.page.confirmSend(), p.page.confirmSend()];
-  await settle();
-  assert.match(p.said(), /wallet\.tx_sent/);
+  await until(() => /wallet\.tx_sent/.test(p.said()) && end, 'the word that it is sent');
   await p.page.prepareSend(); // while the first is on its way
   assert.ok(!p.boxOpen(), 'the box stays shut');
   assert.match(p.said(), /wallet\.tx_sent/, 'and what is said about the first stays');
@@ -125,7 +133,7 @@ test('BUG-636: a payment is looked over first: whose address, how much, and what
   p.fill(FRIEND, '1', 'SOL');
   await p.page.prepareSend();
   await p.page.confirmSend(); // the balance is read again after a payment
-  await settle();
+  await until(() => /^2\.5/.test(p.el('balance-usdc').textContent), 'the new balance');
   assert.strictEqual(await review(FRIEND, '3', 'USDC'), 'wallet.low_usdc');
   assert.strictEqual(await review(FRIEND, '1', 'USDC'), '1 USDC opens');
   assert.strictEqual(await review(FRIEND, '2.25', 'USDC'), 'wallet.usdc_elsewhere');
@@ -142,12 +150,12 @@ test('BUG-636: the page opened on a payment whose end is not known looks for it,
     return server(door, ask, network);
   };
   const p = await open(slow, kept);
-  assert.match(p.said(), /wallet\.tx_looking/);
+  await until(() => /wallet\.tx_looking/.test(p.said()) && end, 'the word that it is looked for');
   p.fill(FRIEND, '1', 'SOL');
   await p.page.prepareSend();
   assert.ok(!p.boxOpen());
   end();
-  await settle();
+  await until(() => p.said().includes('solscan'), 'its end');
   assert.match(p.said(), /wallet\.tx_before wallet\.tx_expired.*solscan\.io\/tx\/before\?cluster=devnet/);
   await p.page.prepareSend();
   assert.ok(p.boxOpen(), 'now it can be paid again');
@@ -156,8 +164,9 @@ test('BUG-636: the page opened on a payment whose end is not known looks for it,
   // and this one is not sent.
   for (const press of [p.page.confirmSend, p.page.prepareSend]) {
     kept.hos_wallet_unfinished_devnet = JSON.stringify({ signature: 'elsewhere', slot: 120, last_block: 150 });
+    end = null;
     const pressed = press();
-    await settle();
+    await until(() => end, 'the question about the other one');
     end();
     await pressed;
     assert.match(p.said(), /wallet\.tx_before.*solscan\.io\/tx\/elsewhere\?/);
@@ -174,14 +183,16 @@ test('BUG-636: an NFT is sent to a person alone, and what it opens is said first
     prompt: () => to.is, holdConfirm: async (words) => { asked.push(words); return agreed(); },
   });
   p.page.switchTab('nfts');
-  await settle();
+  await until(() => p.el('nft-grid').innerHTML, 'the NFTs');
   p.page.showNFTDetail(0);
   await p.page.promptSendNFT();
   assert.deepStrictEqual([asked.length, seen.sent.length], [0, 0]);
   assert.match(p.said(), /wallet\.not_a_wallet/);
   to.is = FRIEND;
   p.page.showNFTDetail(0);
+  p.el('nft-grid').innerHTML = '';
   await p.page.promptSendNFT();
+  await until(() => p.el('nft-grid').innerHTML, 'the NFTs, asked for again once one is sent');
   assert.match(asked[0], /wallet\.send_nft_confirm.*wallet\.opens_nft_account/);
   assert.ok([USDC, FRIEND, p.mine.address].every((a) => asked[0].includes(a)), "its own address, theirs and this wallet's, whole");
   assert.match(asked[0], /wallet\.box_practice.*wallet\.network_devnet/);
@@ -202,7 +213,7 @@ test('BUG-636: an NFT is sent to a person alone, and what it opens is said first
   // With real money, that is said.
   const real = await open(server, {}, { prompt: () => FRIEND, holdConfirm: async (words) => { asked.push(words); return false; } });
   real.page.switchTab('nfts');
-  await settle();
+  await until(() => real.el('nft-grid').innerHTML, 'the NFTs');
   real.page.showNFTDetail(0);
   await real.page.promptSendNFT();
   assert.match(asked.at(-1), /wallet\.box_mainnet/);
@@ -279,7 +290,7 @@ test('BUG-636: "nothing was sent" is never said of a payment that was', async ()
   for (const [end, words] of [['confirmed', 'tx_confirmed'], ['failed', 'tx_turned_down'], ['expired', 'tx_expired'], ['long_ago', 'tx_long_ago'], ['over', 'tx_long_ago'], ['waiting', 'tx_unknown']]) {
     kept.hos_wallet_unfinished_mainnet = JSON.stringify({ signature: 'old', slot: 1, last_block: 30 });
     const again = await open(H.solana({ follow: () => end }).server, kept);
-    for (let i = 0; i < 20 && !again.said().includes('solscan'); i++) await settle();
+    await until(() => again.said().includes('solscan'), 'its end');
     assert.match(again.said(), new RegExp('wallet\\.tx_before wallet\\.' + words + '.*solscan\\.io/tx/old"'));
   }
 });

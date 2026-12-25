@@ -44,6 +44,12 @@ pub fn view_tip(size: &str) -> String {
 /// slow line takes as long as it needs while bytes keep coming: only a connection that will not
 /// open, or a minute of silence, ends it.
 pub fn fetch(url: &str, header: Option<(&str, &str)>) -> Result<Vec<u8>, String> {
+    fetch_at_most(url, header, load::MAX_MODEL_BYTES, load::too_large_words, |why| fetch_failed(why))
+}
+
+/// [`fetch`] for a file of any kind: at most `max` bytes, with the words for a larger one (told its size) and for a fetch
+/// that did not work (told why).
+pub fn fetch_at_most(url: &str, header: Option<(&str, &str)>, max: usize, too_large: impl Fn(i64) -> String, failed: impl Fn(String) -> String) -> Result<Vec<u8>, String> {
     let agent = crate::net::http::config()
         .timeout_connect(Some(std::time::Duration::from_secs(30)))
         .timeout_per_read(Some(std::time::Duration::from_secs(60)))
@@ -56,17 +62,16 @@ pub fn fetch(url: &str, header: Option<(&str, &str)>) -> Result<Vec<u8>, String>
         // A members-only room's file answers its readers alone (BUG-282).
         req = req.header(crate::net::upload_auth::HEADER, &token);
     }
-    let resp = req.call().map_err(|e| fetch_failed(e))?;
-    let max = load::MAX_MODEL_BYTES;
+    let resp = req.call().map_err(|e| failed(e.to_string()))?;
     if let Some(declared) = crate::net::http::header(&resp, "Content-Length").and_then(|v| v.trim().parse::<usize>().ok()) {
         if declared > max {
-            return Err(load::too_large_words(declared as i64));
+            return Err(too_large(declared as i64));
         }
     }
     let mut bytes = Vec::new();
-    std::io::Read::read_to_end(&mut std::io::Read::take(resp.into_body().into_reader(), max as u64 + 1), &mut bytes).map_err(|e| fetch_failed(e))?;
+    std::io::Read::read_to_end(&mut std::io::Read::take(resp.into_body().into_reader(), max as u64 + 1), &mut bytes).map_err(|e| failed(e.to_string()))?;
     if bytes.len() > max {
-        return Err(load::too_large_words(bytes.len() as i64));
+        return Err(too_large(bytes.len() as i64));
     }
     Ok(bytes)
 }

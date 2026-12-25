@@ -1,0 +1,136 @@
+// POSES FOR PHOTOGRAPHS (2026-12-24; docs/design/camera-blur.md section 4; read by
+// crates/humanity-animation/src/poses.rs). A person you add in photo mode stands still in one of these. Change a
+// number, or add a row, save, and the people in your picture move at once.
+//
+// EVERYTHING IS SAID THE WAY THE PERSON WOULD SAY IT. A direction is (to their left, up, ahead): (0, 1, 0) is
+// straight up, (-1, 0, 0) is to their right, (0, 0, 1) is the way they face; only the direction counts, not how long
+// it is. A place is (to their left, up, ahead) in metres from the spot they stand on.
+//
+//   id         the pose's own name; the words for it are photo.pose.<id> in data/i18n
+//   from       a movement of clips.ron, held still at at_s seconds: the pose starts as that, and the rest changes it.
+//              Without it they start standing straight, their arms held out
+//   bends      the back, the neck and the head, bent and turned, in degrees: (forward, to their left, turned left).
+//              The parts from the hips up: spine, chest, upperChest, neck, head
+//   points     which way each part of an arm or a leg points: leftUpperArm, leftLowerArm, leftUpperLeg,
+//              leftLowerLeg, leftFoot (from the ankle to the toes), and the same with right. What is not named stays
+//              as the movement has it. Elbows and knees bend only the way they can
+//   left_hand  what a hand does, and right_hand: palm (which way the palm faces), fingers (which way the fingers
+//              point), grip (how it is closed, a row of grips.ron), and at (where its palm is put, if it must be
+//              somewhere: on a crate, or against another hand; the elbow finds its own way)
+//   lean       the whole person tipped, in degrees, as bends: (180, 0, 0) is upside down, (-90, 0, 0) on their back
+//   rests      how high over the ground, in metres: Lowest is the lowest part of them, Seat is what they sit on
+//   stands_on  the feet that stand flat on the ground, however high the seat is
+//   looks_at_you  true turns their head to the camera
+//   holds      a thing from data/machines/catalog.ron, wide_m metres wide, its middle this far (to their left, up,
+//              ahead, in metres) from the middle between their two palms
+//   with       somebody else who comes with them: their pose, at (to the first one's left, ahead) in metres, turned
+//              turned_deg from the way the first one faces
+#![enable(implicit_some)]
+[
+    (id: "wave",
+        bends: { "spine": (0.0, 4.0, 0.0), "chest": (0.0, 3.0, 0.0) },
+        points: {
+            "rightUpperArm": (-0.8, 0.15, 0.25), "rightLowerArm": (-0.25, 1.0, 0.2),
+            "leftUpperArm": (0.25, -1.0, 0.0), "leftLowerArm": (0.12, -1.0, 0.2),
+            "leftUpperLeg": (0.16, -1.0, 0.12), "leftLowerLeg": (0.1, -1.0, -0.12),
+            "rightUpperLeg": (-0.04, -1.0, 0.0), "rightLowerLeg": (0.0, -1.0, -0.03),
+        },
+        left_hand: (grip: "relaxed"),
+        right_hand: (palm: (0.0, 0.1, 1.0), fingers: (0.15, 1.0, 0.0), grip: "flat"),
+        rests: Lowest(0.0), stands_on: [Left, Right], looks_at_you: true),
+
+    (id: "carry_a_crate",
+        bends: { "spine": (-5.0, 0.0, 0.0) },
+        points: {
+            "leftUpperArm": (0.15, -1.0, 0.0), "leftLowerArm": (-0.15, -0.65, 1.0),
+            "rightUpperArm": (-0.15, -1.0, 0.0), "rightLowerArm": (0.15, -0.65, 1.0),
+            "leftUpperLeg": (0.12, -1.0, 0.14), "leftLowerLeg": (0.06, -1.0, -0.12),
+            "rightUpperLeg": (-0.12, -1.0, -0.06), "rightLowerLeg": (-0.05, -1.0, -0.14),
+        },
+        left_hand: (palm: (0.0, 1.0, 0.0), fingers: (-0.3, 0.0, 1.0), grip: "flat"),
+        right_hand: (palm: (0.0, 1.0, 0.0), fingers: (0.3, 0.0, 1.0), grip: "flat"),
+        rests: Lowest(0.0), stands_on: [Left, Right], looks_at_you: true,
+        holds: (thing: "plywood_crate", wide_m: 0.36, at: (0.0, 0.205, 0.12))),
+
+    (id: "sit_on_a_step", from: (clip: "sit_idle"),
+        bends: { "spine": (22.0, 0.0, 0.0), "chest": (8.0, 0.0, 0.0), "neck": (-16.0, 0.0, 0.0) },
+        points: {
+            "leftUpperLeg": (0.25, 0.1, 1.0), "leftLowerLeg": (0.05, -1.0, 0.15),
+            "rightUpperLeg": (-0.25, 0.1, 1.0), "rightLowerLeg": (-0.05, -1.0, 0.15),
+            "leftUpperArm": (0.2, -1.0, 0.45), "leftLowerArm": (-0.4, -0.25, 1.0),
+            "rightUpperArm": (-0.2, -1.0, 0.45), "rightLowerArm": (0.4, -0.25, 1.0),
+        },
+        rests: Seat(0.34), stands_on: [Left, Right], looks_at_you: true),
+
+    (id: "sit_on_a_bench", from: (clip: "sit_idle"),
+        bends: { "chest": (-8.0, 0.0, 0.0) },
+        rests: Seat(0.45), stands_on: [Left, Right]),
+
+    // The arm over the eyes: nobody here can shut them yet.
+    (id: "sleep_on_a_bench",
+        points: {
+            "leftUpperLeg": (0.05, -1.0, 0.65), "leftLowerLeg": (0.05, -1.0, -0.65), "leftFoot": (0.05, -1.0, -0.3),
+            "rightUpperLeg": (-0.05, -1.0, 0.02), "rightLowerLeg": (0.0, -1.0, 0.0),
+            "leftUpperArm": (0.3, 0.9, 0.35), "leftLowerArm": (-1.0, 0.1, 0.35),
+            "rightUpperArm": (-0.7, -0.35, -0.45), "rightLowerArm": (-0.15, -0.8, -0.7),
+        },
+        left_hand: (palm: (0.0, 0.0, 1.0), fingers: (-1.0, 0.0, -0.4), grip: "relaxed"), right_hand: (grip: "relaxed"),
+        lean: (-90.0, 0.0, 0.0), rests: Seat(0.45)),
+
+    (id: "dance",
+        bends: { "spine": (0.0, 10.0, 0.0), "chest": (0.0, 6.0, 0.0), "head": (0.0, -8.0, 0.0) },
+        points: {
+            "rightUpperArm": (-0.7, 0.75, 0.2), "rightLowerArm": (-0.55, 0.85, 0.2),
+            "leftUpperArm": (0.75, -0.65, -0.15), "leftLowerArm": (-0.75, -0.6, 0.35),
+            "leftUpperLeg": (0.6, -0.65, 0.5), "leftLowerLeg": (-0.25, -1.0, -0.3), "leftFoot": (0.35, -0.8, 0.6),
+            "rightUpperLeg": (-0.05, -1.0, 0.12), "rightLowerLeg": (-0.05, -1.0, -0.12),
+        },
+        left_hand: (grip: "power"), right_hand: (grip: "pinch"),
+        rests: Lowest(0.0), stands_on: [Right], looks_at_you: true),
+
+    (id: "handstand",
+        bends: { "spine": (-6.0, 0.0, 0.0), "neck": (-20.0, 0.0, 0.0), "head": (-15.0, 0.0, 0.0) },
+        points: {
+            "leftUpperArm": (0.12, 1.0, 0.05), "leftLowerArm": (0.02, 1.0, 0.0),
+            "rightUpperArm": (-0.12, 1.0, 0.05), "rightLowerArm": (-0.02, 1.0, 0.0),
+            "leftUpperLeg": (0.12, -1.0, 0.35), "leftLowerLeg": (0.05, -1.0, -0.55), "leftFoot": (0.0, -1.0, 0.4),
+            "rightUpperLeg": (-0.12, -1.0, -0.35), "rightLowerLeg": (-0.05, -0.6, -1.0), "rightFoot": (0.0, -0.8, -0.8),
+        },
+        left_hand: (palm: (0.0, 1.0, 0.0), fingers: (0.1, 0.0, -1.0), grip: "flat"),
+        right_hand: (palm: (0.0, 1.0, 0.0), fingers: (-0.1, 0.0, -1.0), grip: "flat"),
+        lean: (180.0, 0.0, 0.0), rests: Lowest(0.0)),
+
+    (id: "high_five",
+        bends: { "spine": (5.0, 0.0, 0.0) },
+        points: {
+            "leftUpperArm": (0.35, -1.0, -0.25), "leftLowerArm": (0.15, -1.0, 0.25),
+            "leftUpperLeg": (0.1, -1.0, 0.22), "leftLowerLeg": (0.05, -1.0, -0.12),
+            "rightUpperLeg": (-0.08, -1.0, -0.12), "rightLowerLeg": (-0.05, -1.0, -0.25),
+        },
+        left_hand: (grip: "relaxed"),
+        right_hand: (palm: (0.0, 0.0, 1.0), fingers: (0.0, 1.0, 0.1), grip: "flat", at: (-0.14, 1.5, 0.37)),
+        rests: Lowest(0.0), stands_on: [Left, Right],
+        with: (pose: "high_five_back", at: (-0.28, 0.76), turned_deg: 180.0)),
+
+    (id: "high_five_back",
+        bends: { "spine": (3.0, 0.0, 0.0) },
+        points: {
+            "leftUpperArm": (0.25, -1.0, 0.05), "leftLowerArm": (0.1, -1.0, 0.3),
+            "leftUpperLeg": (0.1, -1.0, 0.05), "leftLowerLeg": (0.05, -1.0, -0.05),
+            "rightUpperLeg": (-0.1, -1.0, 0.1), "rightLowerLeg": (-0.05, -1.0, -0.15),
+        },
+        left_hand: (grip: "relaxed"),
+        right_hand: (palm: (0.0, 0.0, 1.0), fingers: (0.0, 1.0, 0.1), grip: "flat", at: (-0.14, 1.5, 0.37)),
+        rests: Lowest(0.0), stands_on: [Left, Right]),
+
+    (id: "show_muscles",
+        bends: { "spine": (-4.0, 0.0, 0.0) },
+        points: {
+            "leftUpperArm": (1.0, 0.12, 0.1), "leftLowerArm": (-0.25, 1.0, 0.1),
+            "rightUpperArm": (-1.0, 0.12, 0.1), "rightLowerArm": (0.25, 1.0, 0.1),
+            "leftUpperLeg": (0.22, -1.0, 0.05), "leftLowerLeg": (0.1, -1.0, -0.05),
+            "rightUpperLeg": (-0.22, -1.0, 0.05), "rightLowerLeg": (-0.1, -1.0, -0.05),
+        },
+        left_hand: (palm: (-1.0, 0.0, 0.0), grip: "power"), right_hand: (palm: (1.0, 0.0, 0.0), grip: "power"),
+        rests: Lowest(0.0), stands_on: [Left, Right], looks_at_you: true),
+]

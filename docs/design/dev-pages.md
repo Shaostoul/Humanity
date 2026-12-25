@@ -45,9 +45,12 @@ parts of the one Dev page, opened by setting `GuiState.shell.active_dev_section`
 `gui/navigation.rs` refuses a part not listed there). The Dev button itself opens `FIRST_SECTION`,
 the developer's tools.
 
-The row is shown while `theme.nav_dev_visible` is on (Settings > Basics, "Developer mode";
+They are listed while `theme.nav_dev_visible` is on (Settings > Basics, "Developer mode";
 default on during development; `src/gui/theme.rs` says it "will flip to OFF at v1.0 unless the user
-opts in").
+opts in"), in every menu: the rows, the corners, the Menu page and the title screen. Off, the entries the
+file marks `developer` are left out of them all and open by their address as before; Bugs stays, because
+people report problems there ([navigation-redesign.md](navigation-redesign.md) 13.31). Checked against the
+code 2026-12-25 (`src/gui/navigation/developer.rs`).
 
 | Part | Code | What it shows and does |
 |---|---|---|

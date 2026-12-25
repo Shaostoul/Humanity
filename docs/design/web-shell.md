@@ -170,6 +170,14 @@ site answered with 404. Its rules, from the file:
   because the browser stops an idle worker and starts it again for the next request.
 - **Notifications:** shows a notice posted from a page and a WebPush from the relay, and routes a
   click (Reply, Mark Read) back to an open tab or opens the address.
+- **"An unknown error occurred when fetching the script"** in the console is the browser saying it
+  could not register the worker. Checked 2026-12-25 on the live /colony and /chat/read: the browser
+  built into the Claude app says it on every page and runs no worker at all; Chrome registers it and
+  says nothing. Nobody is kept on old files by it. Without a worker the browser asks the server about
+  each file itself, and a visitor with any worker the site ever had (from `/sw.js` since 2026-02-11, from
+  `/shared/sw.js` since 2026-03-13) was replayed coming back to today's site: today's page and scripts on
+  the first visit, also when the new worker could not be fetched, because every one of them asked the
+  network first.
 
 `CACHE_NAME` (`humanity-v<n>`) is bumped by `scripts/bump-version.js` on every version bump, and
 the `activate` step deletes every cache of another name (the switch's mark stays). Held by

@@ -50,6 +50,9 @@ pub enum Access {
     Residents,
     /// Anywhere else on the ship: anyone, always.
     Public,
+    /// In the home of somebody they share it with, by a household permit (src/engine/wake.rs, 2026-12-25): no row of a
+    /// machine file says so.
+    Shared,
 }
 
 /// One respawner placed on a ship.
@@ -80,7 +83,7 @@ impl Respawner {
 /// One place a particular player may wake, as the death screen lists it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct WakePlace {
-    /// "home", or the zone id of a public respawner.
+    /// "home", the zone id of a public respawner, or the plot of a home they share.
     pub place: String,
     pub respawner: Respawner,
 }

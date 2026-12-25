@@ -11,6 +11,7 @@ use crate::engine::home_spawn::spawn_home_machine_entity;
 use crate::engine::state::{EngineState, GrowSpot};
 use crate::renderer::mesh::Mesh;
 use crate::renderer::model_materials::Levels;
+use humanity_terrain::tree_registry::ClusterLayer;
 use crate::renderer::RenderObject;
 use humanity_ship::ship_structure::{zone_body, ShipStructure};
 use humanity_ship::zone_finder::{ZoneIndex, Zones};
@@ -28,6 +29,8 @@ const OPAQUE_CEILING_LOOK: ([f32; 4], f32, f32, f32) =
 
 /// A mesh slot and its material slot, as the renderer numbers them.
 pub(crate) type Slot = (usize, usize);
+/// What one of the planet's own trees is drawn with: its bark's material, and one for the picture of each kind of its twigs.
+type TreeLooks = (usize, Vec<(ClusterLayer, usize)>);
 
 /// How a piece of the shell is drawn: (rgba, metallic, roughness, shader type, emissive).
 type Look = ([f32; 4], f32, f32, f32, f32);
@@ -528,6 +531,7 @@ pub(crate) fn rebuild_homestead(state: &mut EngineState) {
     // The function join (rooms.ron) and the boxes the grow rooms' air is published from
     // (RoomTypeRegistry::room_bounds, shared with world entry and the life-support tests).
     state.gui_state.world.room_bounds = room_types.room_bounds(&room_info);
+    state.gui_state.homes.private_kinds = room_types.private_kinds();
     parts.part("cpu.home_rebuild.rooms");
     // Room geometry changed, so the machines in those rooms must follow (a moved/resized room
     // carries its machines). Refresh the machine meshes from the new room bounds. (v0.525)
@@ -1096,6 +1100,10 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
         &state.gui_state.prefs.settings.furniture_detail,
         crate::renderer::bounced_light_detail::adapter_memory(),
     );
+    // A tank you can look into takes the model with the clear wall (clear_vessels.rs).
+    let mut placements = placements.to_vec();
+    crate::engine::clear_vessels::clear_models(state, &type_by_id, &mut placements, divisor > 0);
+    let placements = &placements[..];
     // One read of each model file per build: the workshop's eight tool chests, four shelves and three
     // benches are three files (2026-11-09: 45 SimReady instances, 31 files), and each read decodes up
     // to three 1,024-pixel pictures, so they are read several at a time (engine/machine_models.rs).
@@ -1470,6 +1478,7 @@ pub(crate) fn rebuild_plant_meshes(state: &mut EngineState) {
     // them off, plan again (`plot_gardens::jobs`). `prepare` works out each plot's garden first.
     crate::engine::plot_gardens::prepare(state);
     crate::engine::stones::prepare(state);
+    crate::engine::lawns::prepare(state);
     crate::engine::hedges::prepare(state);
     crate::engine::plot_gardens::planted_gardens_now(state).hash(&mut h);
     crate::engine::plot_gardens::far_gardens(state).hash(&mut h);
@@ -1780,7 +1789,7 @@ fn plan_plant_groups(state: &mut EngineState, pass: &mut PlantPass, forced: bool
                 };
                 let wilt = if dead { 1.0 } else { (1.0 - health / 100.0).clamp(0.0, 1.0) };
                 let holds = plot_plant_count.get(&(def_id.clone(), cfg_id.clone())).copied().unwrap_or(1);
-                CropDraw { def_id: def_id.clone(), slot: *slot, t, wilt, dead, holds }
+                CropDraw { def_id: def_id.clone(), slot: *slot, t, wilt, dead, holds, apart: false }
             })
             .collect();
         jobs.push(GroupJob { key: cfg_id.clone(), sig: group_sig, layout, crops, cap_share: 1.0 });
@@ -1788,7 +1797,7 @@ fn plan_plant_groups(state: &mut EngineState, pass: &mut PlantPass, forced: bool
     // The plots' planned gardens (2026-11-14 for the neighbours, from the garden plans since
     // 2026-12-20): each design's garden as one job a level, built by the same worker, drawn at each
     // plot near the eye (`plot_gardens::push_draws`), never at the origin where it is built.
-    for nj in crate::engine::plot_gardens::jobs(state) {
+    for nj in crate::engine::plot_gardens::jobs(state, &visuals, vis_hash) {
         live.insert(nj.key.clone());
         pass.wanted.insert(nj.key.clone(), nj.sig);
         if pass.groups.get(&nj.key).is_some_and(|g| g.sig == nj.sig) || pass.queued(&nj.key, nj.sig) {
@@ -2006,6 +2015,12 @@ fn upload_plant_group(
             None => log::warn!("[Plants] stage model {name} arrived without its material; its plants are skipped"),
         }
     }
+    for trees in &g.trees {
+        let (bark, pictures) = pass.tree_looks(&mut gpu!(state).renderer, trees.species);
+        built.push((&trees.wood, bark));
+        built.extend(trees.twigs.iter().filter_map(|(layer, twigs)| Some((twigs, picture_of(&pictures, *layer)?))));
+    }
+    built.retain(|(mesh, _)| !mesh.vertices.is_empty());
     let mut old_slots = pass.groups.remove(&g.key).map(|p| p.slots).unwrap_or_default();
     let mut slots_now = Vec::with_capacity(built.len());
     let (mut verts, mut bytes) = (0usize, 0u64);
@@ -2032,6 +2047,11 @@ fn upload_plant_group(
     );
     pass.objects_dirty = true;
     verts
+}
+
+/// The material of the picture of a `layer`'s twigs among a species' `pictures`.
+pub(crate) fn picture_of(pictures: &[(ClusterLayer, usize)], layer: ClusterLayer) -> Option<usize> {
+    pictures.iter().find(|(l, _)| *l == layer).map(|(_, material)| *material)
 }
 
 /// The rebuild that just went idle, into game.log (`note_plant_rebuild`).
@@ -2142,6 +2162,9 @@ pub(crate) struct PlantPass {
     /// Stage models by name ("wheat_3"): the geometry baked per plant (the
     /// worker reads it) and the model's textured material.
     models: std::collections::HashMap<String, (std::sync::Arc<crate::assets::GltfCpuMesh>, usize)>,
+    /// What the planet's own trees that stand aboard are drawn with, by species (`tree_looks`): made from the code and
+    /// data/vegetation/trees.ron, which is read once a session.
+    tree_looks: std::collections::HashMap<String, TreeLooks>,
     /// Each machine's drawn meshes, by crop group key.
     groups: std::collections::HashMap<String, PlantGroupMeshes>,
     /// The signature each machine's plants should be built from (the last
@@ -2277,6 +2300,20 @@ impl PlantPass {
     /// build each plant from them exactly as its garden does (`plot_gardens::prepare_pictures`).
     pub(crate) fn picture_inputs(&self) -> Option<(std::sync::Arc<humanity_terrain::plant_mesh::PlantVisualRegistry>, u64)> {
         self.inputs.as_ref().map(|i| (i.visuals.clone(), i.vis_hash))
+    }
+
+    /// What one of the planet's own trees is drawn with aboard: its bark, and the pictures of its twigs (`renderer/tree_garden.rs`). Made
+    /// the first time a tree of its kind arrives, once a session; the frame waits for the pictures, 90 ms for every species of the
+    /// planet's when that was measured, so one kind a small part of it.
+    pub(crate) fn tree_looks(&mut self, r: &mut crate::renderer::Renderer, species: &humanity_terrain::tree_registry::TreeDef) -> TreeLooks {
+        if let Some(made) = self.tree_looks.get(&species.id) {
+            return made.clone();
+        }
+        let bark = r.bark_material(species);
+        let sprites = r.bake_cluster_sprites(None, Some(&species.id));
+        let looks: TreeLooks = (bark, sprites.iter().map(|s| (s.layer, r.cluster_sprite_material(s))).collect());
+        self.tree_looks.insert(species.id.clone(), looks.clone());
+        looks
     }
 
     /// A stage model loaded so far ("fig_4"), with its material.
@@ -2770,13 +2807,16 @@ pub(crate) fn conduit_runs(
     let anchors: HashMap<&str, Vec3> =
         placements.iter().map(|p| (p.id.as_str(), Vec3::new(p.pos.0, storey_floor[p.id.as_str()] + 0.35, p.pos.2))).collect();
     let types = home.instance_types();
-    let on_body = |id: &str, kind: &str| -> Option<Vec3> {
-        let port = home.catalog.get(types.get(id)?)?.ports.iter().find(|p| p.utility.id() == kind && p.anchor != (0.0, 0.0, 0.0))?;
+    // A machine with a way in and a way out of the same thing (a purifier, a tank) takes each pipe at its own.
+    let on_body = |id: &str, kind: &str, leaves: bool| -> Option<Vec3> {
+        let other_way = if leaves { humanity_core::utilities::PortDir::In } else { humanity_core::utilities::PortDir::Out };
+        let spots = home.catalog.get(types.get(id)?)?.ports.iter().filter(|p| p.utility.id() == kind && p.anchor != (0.0, 0.0, 0.0));
+        let port = spots.min_by_key(|p| p.dir == other_way)?;
         let p = placements.iter().find(|p| p.id == id)?;
         Some(Vec3::from(p.pos) + glam::Quat::from_rotation_y(p.rotation.to_radians()) * Vec3::from(port.anchor))
     };
-    let port_pos = |id: &str, kind: &str| -> Option<Vec3> {
-        on_body(id, kind)
+    let port_pos = |id: &str, kind: &str, leaves: bool| -> Option<Vec3> {
+        on_body(id, kind, leaves)
             .or_else(|| port_pick.iter().find(|(mid, _, port, _)| mid == id && port.utility.id() == kind).map(|(_, _, _, wp)| *wp))
     };
     let foot = |id: &str, at: Vec3| storey_floor.get(id).copied().unwrap_or(at.y);
@@ -2784,8 +2824,8 @@ pub(crate) fn conduit_runs(
         .all_connections()
         .iter()
         .filter_map(|c| {
-            let a = port_pos(&c.from, &c.kind).or_else(|| anchors.get(c.from.as_str()).copied())?;
-            let b = port_pos(&c.to, &c.kind).or_else(|| anchors.get(c.to.as_str()).copied())?;
+            let a = port_pos(&c.from, &c.kind, true).or_else(|| anchors.get(c.from.as_str()).copied())?;
+            let b = port_pos(&c.to, &c.kind, false).or_else(|| anchors.get(c.to.as_str()).copied())?;
             let (foot_a, foot_b) = (foot(&c.from, a), foot(&c.to, b));
             Some(ConduitRun { a, b, kind: c.kind.clone(), from: c.from.clone(), to: c.to.clone(), foot_a, foot_b, under_floor: c.under_floor })
         })
@@ -3071,6 +3111,7 @@ pub(crate) fn rebuild_connection_objects(state: &mut EngineState) {
     use std::collections::HashMap;
     state.connection_objects.clear();
     state.connection_flow_paths.clear();
+    state.clear_vessels.pipes.clear();
     // Record the marking mode this build uses FIRST, before any early return, so a home with no
     // pipes is not rebuilt every frame by `pipe_markers::rebuild_if_mode_changed`.
     let marking_mode = crate::engine::pipe_markers::wanted_mode(state);
@@ -3138,7 +3179,7 @@ pub(crate) fn rebuild_connection_objects(state: &mut EngineState) {
             let gpu = gpu!(state);
             let m = gpu
                 .renderer
-                .add_mesh(Mesh::cylinder(&gpu.renderer.device, 0.05, 1.0, 8));
+                .add_mesh(Mesh::cylinder(&gpu.renderer.device, 0.05, 1.0, 16));
             state.connection_cyl = Some(m);
             m
         }
@@ -3159,6 +3200,8 @@ pub(crate) fn rebuild_connection_objects(state: &mut EngineState) {
     // over its cut are left out with the machines up there (`parts_under_cut`).
     let cut = state.home_draw.cut.clone();
     const CYL_R: f32 = 0.05; // the unit cylinder's modeled radius
+    // The pipes you can look into (clear_pipes.rs): water's and the bead pipe, as Settings has it.
+    let clear = crate::engine::clear_vessels::clear_kinds(state);
     // Dedup the support fittings ACROSS all connections (v0.626): many pipes share the same service-
     // height run, so without this their ceiling hangers + wall gaskets stack at the SAME spot --
     // invisible overlap that still costs polygons (the operator's "brackets overlap, more polys than
@@ -3202,8 +3245,12 @@ pub(crate) fn rebuild_connection_objects(state: &mut EngineState) {
             bands.add_run(part, content, kind.radius(), marking_mode);
         }
         let rscale = kind.radius() / CYL_R;
+        let look = clear.iter().find(|p| !run.under_floor && &p.kind == kind_str);
+        if let Some(look) = look {
+            crate::engine::clear_pipes::lay(state, look, run, &parts, cut.is_empty(), kind.radius(), pipe_mat);
+        }
         // The routed pipe: one cylinder per leg (up, across, across, down).
-        for seg in parts.iter().flat_map(|part| part.windows(2)) {
+        for seg in parts.iter().filter(|_| look.is_none()).flat_map(|part| part.windows(2)) {
             let (p, q) = (seg[0], seg[1]);
             let diff = q - p;
             let len = diff.length();
@@ -3436,7 +3483,10 @@ pub(crate) fn push_home_machines(state: &EngineState, out: &mut Vec<RenderObject
     // In-world screens (rung 2): the display quad of every placed machine with a `screen` def,
     // drawn with the body's own position + yaw. Hidden with the machines, since each sits on one.
     let first = out.len();
-    state.screens.push_render_objects(out);
+    // Dark while a copy of a home is pictured for others: a screen shows the pages of whoever stands there.
+    if !state.gui_state.homes.look.screens_dark() {
+        state.screens.push_render_objects(out);
+    }
     // And each mirror's glass (2026-11-21, engine/mirrors.rs), cut away with the machines too.
     crate::engine::mirrors::push_render_objects(&state.mirrors, out);
     if !cut.is_empty() {

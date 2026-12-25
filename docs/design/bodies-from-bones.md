@@ -1,0 +1,334 @@
+# Bodies from bones and muscles
+
+How a person's body is made to look like a person, and the plan for making any creature the same way.
+Written 2026-12-24. Rungs 0 (in part), 1, the suit, the first layers and hair's first rung are built; the rest is planned.
+
+**Code:** `crates/humanity-core/src/body_recipe.rs` (the recipe file), `crates/humanity-animation/src/muscles.rs`
+(how the skin moves), `crates/humanity-animation/src/look.rs` (`LookLibrary::skin`, `build_person`),
+`src/engine/animation.rs` (`skin_material`, `detail_blocks`), `src/gui/pages/showroom.rs` (`draw_details`,
+`draw_wearables`), `scripts/gen-makehuman-skins.js`, `scripts/lib/skin-texture.js`; the suit: `scripts/gen-suit.js`,
+`scripts/lib/suit-shape.js`, `scripts/lib/suit-picture.js`; the layers: `crates/humanity-core/src/worn_layers.rs` (the
+file), `crates/humanity-animation/src/layers.rs` (the shapes), `CharacterLibrary::plates_for`; the hair:
+`crates/humanity-core/src/hair_recipe.rs` (the file), `crates/humanity-animation/src/hair.rs` (how it grows),
+`scripts/gen-hair-sheet.js` (the picture of strands).
+**Data:** `data/characters/recipes/person.ron`, `data/characters/skins.ron`, `data/characters/characters.ron`
+(`dress`), `assets/models/characters/makehuman/skins/`, `data/characters/suit.ron`, `assets/models/characters/suit/`,
+`data/characters/layers.ron`, `data/characters/hair.ron`, `assets/models/characters/hair/`.
+**Around it:** [character-animation.md](character-animation.md) (the bodies, how they move, sections 14 and 16),
+[surface-finishes.md](surface-finishes.md) (how skin, cloth and eyes take light).
+
+## What the operator asked (2026-12-24, his words)
+
+"Oh, we could add NPCs to pictures to show not empty rooms. We can even pose people in silly fashions. Also, our weakest
+3D model right now is the player model. Can we somehow recreate humans in a Spore game like fashion where we use the bones
+layout the body and the the muscles and stuff are procedurally generated. Muscles could be made bigger or smaller on a
+slider in game. Other body features as well. I imagine a lot of the structure is just vertex and uhm... nurbs/vectors and
+lines? If we do this right it can make creating infinite unique creatures really easy and cheap."
+
+## The idea
+
+One recipe describes any body: BONES (points joined by lines), MUSCLES (a rounded shape along a line between two places on
+the bones), and a SKIN over them. The recipe is a text file. Sliders and seeds change its numbers. The game turns it into
+triangles once, when it changes, and from then on draws and moves it like every other body.
+
+Two skins over one recipe:
+
+1. **Creatures: the skin is made from the recipe** (rung 3). The bones' and muscles' shapes are blended into one smooth
+   surface, cut into triangles, and each point takes its bones from the shapes that made it. This is what Spore did
+   (Chris Hecker, "My Liner Notes for Spore"). His warnings to design for: big spine pieces give rough weights, and fat
+   bodies shear at the torso.
+2. **People: a real human skin, moved by the muscles under it.** A face, hands and feet made of blended round shapes look
+   like clay, and everybody notices a wrong human. So a person keeps the MakeHuman surface.
+
+**NURBS, vectors and lines (his question).** Bones are lines, and a muscle is a rounded shape along a line. Neither needs
+NURBS: graphics cards draw triangles, and a smooth surface from blended shapes joins limbs without seams, which NURBS
+patches do badly. Lines stay in the recipe, where they are cheap to keep and to send.
+
+## Photographed skin (rung 0, built 2026-12-24)
+
+Until now a person's skin was one flat colour, so a face had no lips, freckles, stubble or lines.
+
+- **The pictures** are twelve of MakeHuman's photographic skins (CC0): young, middle-aged and old, on the female and the
+  male body, one light and one dark. `scripts/gen-makehuman-skins.js` packs each like a garment's texture: the colour in
+  the left half, the relief (worked out from the fine shade: pores and lines lie deeper) in the right, BC7, every level.
+- **The colour stays the person's own choice.** The picture is divided by its own middle colour and multiplied by the
+  chosen one, so the middle of the face is exactly the colour picked, and the lips, lids and lines keep their difference
+  from it. Light or dark is taken by itself, whichever is nearer to the colour.
+- **Lips on a brown skin** came out pale as chalk at first (seen 2026-12-25 on made-up faces in all ten tones): the dark
+  pictures are up to three times darker than the brown tones that wear them, and everything lighter than the cheek was
+  multiplied up with it; lids turned orange the same way. The converter now draws a dark picture's lighter parts nearer
+  its middle, and its darker parts nearer the middle's hue (`evenLights`).
+- **Only what shows is a photograph.** From the collarbones to the knees the picture is one plain colour: the clothes are
+  over it.
+- **A look names an age** (`young`, `middle`, `old`), `none` for one plain colour, or nothing for the wearer's default
+  (`characters.ron`'s `dress`: players young or middle, others all three). It never names a picture, so a new skin needs
+  no new words over the network.
+- **A crew is no longer one colour.** Each member without a look of their own has a skin, hair and eye colour from
+  `characters.ron`'s `complexions`, from the list of the ancestry that counts most in their shape.
+- **No shader changed**, and no new memory pool: a skin is held, loaded and let go as a garment without a mesh. It ships
+  at 2048 a half, 10.7 MB each, 128 MB in all. Video memory: 32 MB more at the 1K texture level, 128 MB at 2K.
+- **A shaved head** shows the scalp's own stubble. Under hair the scalp keeps the hair's colour, as before.
+
+Limits: middle bodies (15 m and further) keep flat colours; the eyes, teeth and tongue are still the simple ones, though
+MakeHuman has photographed ones beside the skins.
+
+## What was missing most (ranked 2026-12-24)
+
+Forty-eight pictures of the people as they were (close, 2 m, 10 m and 17 m; noon, morning, lamplight), judged against real
+people. Skin matters most, and its colour more than its detail; then hair, eyes and cloth; muscles come last. In order of
+what one notices:
+
+| What was wrong | Where from | Now |
+|---|---|---|
+| Skin like chalk | Every skin colour in `characters.ron` was lighter than any measured skin: up to L* 84, where a survey of 960 people has European cheeks at 59.6 on the average and 73 at the most | Colours from that survey |
+| The street seen through collars, sleeves and hems | Skin and suit were left out under clothes right up to the opening | Both are drawn for 4 cm inside every opening (where one piece of clothing ends over another, as a shirt over trousers, is none), 3 to 15 mm under the cloth: the see-through area falls from 3 to 50 square centimetres an outfit to about 1 to 9 |
+| A flat bald patch in the crown of the hair | The painted hair of a head without any stands 6 mm off the scalp, through most hairstyles | Under worn hair it lies on the scalp |
+| Bright torn triangles beside the nose and under the eyes | The contact shadow of `near_shade.wgsl` was left out on every triangle turned just away from the light | A flat turned a little past the light now asks what stands over it as its neighbours do; it only fades out 15 to 27 degrees past (2026-12-25; a first try faded it in as the surface turned to the light, and at noon the triangles were still there) |
+| White patches of sock on the ankles of jeans and leggings | A sock runs up inside the leg within 5 mm of the cloth, and nothing said which lies on top | Shoes lie under the clothes as the suit does: left out inside the leg, 3 to 15 mm under the cloth for the last 4 cm. Of 107 to 133 square centimetres of sock and shoe outside the women's trousers 2 to 11 are left, at the hem where the shoe's collar meets it |
+| A skirt torn open at the back | Each half of its vent went with its own leg: 13 to 23 cm open in a stride | Cloth round both legs goes with both of them within 6 cm of the middle (`both_legs` in `look.rs`, worked out when a garment is read, so for modded ones too). The vent stays as made, 2.4 cm |
+| Everybody looks cross | MakeHuman's face at rest has its brows drawn down to the nose and the corners of its mouth low | Two sliders rest off their middle (`rest` in `details.ron`, from `REST` in `scripts/gen-makehuman-look.js`): the brows half way up, the mouth's corners a third. The sliders still show 0 there and reach the same ends |
+| Spikes of cloth at the armpits, a step down the front of a skirt | Clothes are made with the arms away from the body and the legs apart; standing presses the cloth together | Open. A first try laid clothes out for somebody who stands and smoothed them there. It takes most creases away (720 become 187 with relaxed arms), but it draws the cloth in through the upper arm, by up to 3 cm, and worse for the bent arms of today's idle. The cloth has to be put back outside the body as part of it |
+| A fighter's stance with fists | The free animation library is made for a fighter | `clips.ron` stands people at ease (`feet`) and opens their hands (`hands`) |
+| The darkest skins looked grey, most of all in the shade | Skin is measured with its shine on it, and the game laid another shine over that | The shine is taken out of the measured colour first (`FinishTable::drawn`). On the darkest, red over blue: 1.7 before, 2.6 now, 2.5 measured (worked out, not photographed yet) |
+| Faces like masks | Four of the twelve pairs of brows are thin as a pencil line, and a quarter of the people had one of those | The others are what people get; the thin ones are there to choose |
+| From 15 m on, blue jeans turned pale grey | One mean colour for a whole outfit, of its whole picture | One above the waist and one below, of the cloth as it is worn |
+| Eyes without a glint, hair that shines only in sunlight, no pores up close, painted folds | Shading and textures | Next, in this order |
+
+**Skin tones.** Every tone is set by measured skin, in L*a*b* (how light, how red, how yellow). The European and Asian ones are
+those of Xiao and others (sources below), measured on cheeks. That survey has no African faces, so the African ones come
+from the International Skin Spectra Archive (Lu and others, 2025; since 2026-12-25, our own estimates before): 147 African
+people measured at Leeds, 4 to 10 places on each. We read its figure 2, whose lines are drawn in the skin's own colour. The
+third tone is their average, 40.8 10.3 15.1; the others are how red and yellow those skins are at L* 27, 33 and 46: 7.7 9.0,
+8.5 10.7 and 11.7 18.7. The estimates were within three units of them. Still missing: how many people are as dark or as light
+as each (the archive's table says, and we have not downloaded it), and anybody measured in Africa itself, which the archive
+does not have either. May we use the numbers:
+[docs/reference/findings/2026-12-25-measured-skin-tones.md](../reference/findings/2026-12-25-measured-skin-tones.md).
+
+## A person's muscles (rung 1, built 2026-12-24)
+
+- **The recipe** is `data/characters/recipes/person.ron`: thirteen muscle groups, eleven of them with a left and a right.
+  Each is one or more strands, written for the left side and mirrored. Its head explains every number, and the game reads
+  it again when it is saved.
+- **How the skin moves** (`muscles.rs`), worked out once for each body when the library loads:
+  - Where MakeHuman's artists made a muscle's shape by hand, the strands only DIVIDE that shape: each point of the skin
+    goes to the strands nearest to it, by the fourth power of the distance measured in strand thicknesses. So the front
+    and the back of the arm are two sliders, and both at full are the artist's whole arm exactly.
+  - Where they made none (the neck, and from the neck to the shoulders), the strands push the skin straight out,
+    evened over its neighbours. The clothes' fitting points there move with the skin nearest to them.
+  - The neck's and the shoulders' pushes leave the head alone: they had folded the ears.
+  - Tried first and dropped: every muscle pushing the skin out from its strands. Shoulders, back and neck came out lumpy.
+- **It joins the face and body sliders' movement** before the fold guard, so the guard, the clothes, the normals and the
+  feet treat both alike. A muscle moves no bone. A frame costs nothing.
+- **The sliders** are the first group under Face and body details on the character page: "Both sides the same" moves the
+  left and the right together, and off gives each its own. The eight muscle sliders that moved both sides at once, and
+  Belly firmness, are gone from the other groups: the muscles replace them.
+- **Over the network** a muscle is one more detail value (`arm_front_left`), so only what was changed is sent, and the
+  relay drops an unknown one and clamps the rest (`LookIds`).
+
+## The space suit everybody wears (built 2026-12-24)
+
+The operator: "We'll just have everyone wearing a skin tight spacesuit without a helmet." It is the lowest layer, always on
+and under everything else. No body is ever drawn bare from the neck to the wrists and the ankles, in no page, picture or test.
+
+- **What it stands for:** a suit that presses with stretch cloth in place of air, which is real research (sources below).
+  From the skin out: a soft knit with flat seams; pads where the body curves inward; the squeeze layer, a stretch net with
+  lines along which skin does not stretch; a tough open weave. Aboard it rests loose. It is drawn as sportswear: light
+  panels on the chest, the back and the outside of the limbs, dark ones where the body bends, seams, and the net's lines.
+- **How it is made.** `scripts/gen-suit.js` cuts it from MakeHuman's base mesh (CC0, the mesh both bodies share) at three
+  hems, 1.8 mm off the skin, so it follows every body, slider and muscle by itself. Cloth spans a hollow instead of
+  following it: 398 of its 4,413 points are a fixed blend of the points around them (between the legs, the seat, the chest,
+  the navel). The blends are worked out once, by the converter. The chest is smoothed like a sports top's, and the net's
+  lines cross between its two sides, never on them.
+- **How it is drawn** (`look.rs`, `build_person`): as one more garment in the person's own mesh, 5,109 vertices and 8,588
+  triangles, minus what clothes hide. The skin under it is left out, so the two never fight for one place. The skin runs on
+  13 mm inside the sleeve and 53 mm inside the leg, so a bent wrist shows no gap.
+- **Its colours are the person's own:** the panels take the colour of the top they wear or the colour of their kind's shirt,
+  the legs that of their trousers when they have chosen some. Its picture holds only light and dark.
+- **Barefoot, the toes show.** People who wear no shoes have skin on their feet, not painted-on shoes. The hands are bare.
+- **It cannot be taken off,** and no choice names it. The wardrobe's None says so. How loose it sits is a slider (Layers, below).
+- **Cost:** one texture of 2048, 10.9 MB in the app; about 3 MB of video memory at the 1K level, 11 MB at 2K.
+- **Every slider for everybody.** The breasts' size and firmness, and the six body shapes MakeHuman made for one body only,
+  are on both bodies. On the male body the size goes from none to full: the small end would dent a chest that has none.
+
+Female and male are starting points: choosing one changes the body under the sliders and keeps their settings. The two bodies
+are MakeHuman's own averages, 1.59 m and 1.73 m tall, so no number of ours is in a file. **Not checked:** the two against a
+survey of real people (ANSUR II's tables refused our reader). What to look at first when they are: the female body's hip
+joints are 189 mm apart for 1.59 m, the male's 217 mm for 1.73 m, so hers are not the wider ones even for her height.
+
+Next for the suit: gloves, boots and a helmet that hold air.
+
+## Layers: everything worn or held (first rows built 2026-12-24)
+
+The operator: "I figure the suit could just be an extrusion of the skin for adding thickness? Then armor/technical pieces can
+be put on top? ... With the option to be looser/bridge gaps. Like the difference between a loose fitting hijab and a skin
+tight balaclava?" And: "So realistically we could just have "layers" ... Armor would be layers too. Even a held shield could
+be layered and armor. Like steel plate with that ceramic stuff on top with energy shield."
+
+So there is one list, `data/characters/layers.ron`, and every new thing to wear is a row in it, not a system of its own. A
+layer has a place in the order from the skin out (the rows of `body_layers.csv`, the plan of [loadouts.md](loadouts.md)), a
+**cut**, and a **stack**: its materials from the inside out, each with a thickness in millimetres. Each layer lies on what is
+under it, whatever that is.
+
+| Cut | What it is | How its shape is made |
+|---|---|---|
+| Close | The space suit | The body's own surface moved outward |
+| Rigid | A plate | Bent once to lie over what is under it, then stiff |
+| Hung | A skirt, a coat, a hijab | Planned: cloth that falls from where it is held |
+
+**The suit's one slider, from skin-tight to bridging** (`layers::Net`). The cloth is a net under tension. It may lift off the
+body and never sink into it, so it goes straight across a hollow and touches what stands out. The slider sets how wide a
+hollow it stands across: none; 35 cm at the middle, where the armpits, the waist and the small of the back are evened out by
+up to about 4 cm; 2 m at the loose end, up to about 6 cm, and 6 mm of ease all over. Three things had to be found out:
+
+- Tension in every direction at once leaves a waist as it was: pulled both ways, a saddle stays a saddle. So it pulls first
+  round the limbs and the trunk, then along them.
+- In a crease the outward directions cross, and the cloth could not rise there. They are evened over their neighbours first.
+- A slanting thread pulls both ways and holds the cloth down in the hollow, so a thread's pull is the fourth power of how
+  well it runs along the tension. With the second power the loosest suit rose 12 mm in a hollow of 40.
+
+Hems stay on the body, and under other clothes the suit stays tight: the clothes press it, and it cannot come through them.
+
+**Plates** (`layers::plate`). From outside, 169 lines are sent in to find what lies under the plate: the skin, the suit and any
+clothes, only of the parts of the body its mount lies on, so an arm that hangs beside it does not count. (MakeHuman's
+clothes hang on helper points of its mesh; `BaseShared::lies_on` says which part of the body each one is nearest.) One gentle bend is
+fitted to them by least squares and lifted until nothing stands through. Then each material becomes a slab with a rounded rim,
+set back a little from the one below, so the layers show at the edge. A plate therefore fits every body, slider, muscle and
+shirt by itself, needs no 3D model, and moves with one bone.
+
+- **The mounts** are the suit's: front, back, both sides, both shoulders, the collar. Their kinds are those of
+  `mount_kinds.csv`, so what fits there is what `attachments.csv` fits there, and a test holds the two together.
+- **Six plates so far**, all real items of `items.csv`: ceramic, steel and polyethylene for the front and the back, small ones
+  for the sides, aramid for the shoulders and the collar. Sizes are the items'. Thicknesses are worked back from each item's
+  weight, so they are estimates.
+- **Choosing them:** in the wardrobe, under "Armor on the suit", by mount. It is looks only so far, and the page says so:
+  protection comes with the loadouts' rungs, which then read the same rows.
+- **Others see them:** a plate is one more entry in the look's outfit.
+- **Cost:** a full set of seven is 5,232 points and 7,848 triangles. The room kept for people's own meshes grows by about
+  6 MB of video memory. All of it is built with the person's mesh, off the frame.
+
+Limits: from 15 m on (the shared body) plates are not drawn. A plate does not bend at the waist or press into a seat's back.
+Next rows, in this order: a held shield (a rigid stack in the hand, with an energy layer outside), pads at the knees and
+elbows, then the hung cut.
+
+## Hair from a recipe (first rung built 2026-12-25)
+
+The operator, 2026-12-24: "How are we going to do hair? Can we have dynamically growing hair? I'd love to be able to stylize
+it in all kinds of different ways super easily. Like long straight vs afro bushing. more oil, less oil, dry, wet, etc."
+
+A hairstyle was a finished model; there were ten, and nobody could change one. Now hair grows out of the head from a few
+numbers, so any style can be longer, curlier, fuller or parted elsewhere, and a new style is one line in a text file.
+
+- **The recipe** is `data/characters/hair.ron`: where hair grows on a head (the hairline, the ears), a table of how hair behaves
+  from straight to tight coils (how wide a curl winds, how far it goes in one turn, whether it falls or stands, how it
+  frizzes), and the styles. A style is its length on top, at the sides and at the nape, how curly it is, and where it has
+  them, a parting, a fringe, a level cut or a cut to a ball. Eight so far: long and straight, long waves, ringlets, afro,
+  short coils, short with a side parting, a bob, a fringe. MakeHuman's ten models stay beside them. The crew and the
+  people of a town wear both, picked by who they are and never by their skin (`dress` in `characters.ron`, since
+  2026-12-25; before that nobody but the starting faces had grown hair).
+- **How it grows** (`hair.rs`): some 700 roots are spread evenly over the scalp inside the hairline. From each a line grows in
+  short steps: out of the skin, the way the style combs it, bending down as fast as its curl lets it. It lies on whatever is
+  under it, the head, a collar or a shoulder (which it slides off), so it fits every head, body and shirt. A strip of the
+  strands' picture then follows each line and winds round it where the hair curls. Short dark strips close to the scalp
+  give the hair its depth, and small stray ones keep the hairline from starting all at once. The scalp's painted hair ends
+  in blocks, so it is cut along the recipe's own hairline and drawn as skin outside it. Between the hairs it is the
+  skin's colour in the hair's shade, and beside a parting the hair lies close at first, so a parting is a fine line.
+- **Six sliders** in the group Hair on the character page, shown while a style from the recipe is worn: length, curl, fullness,
+  frizz, parting, hairline. Each is one more detail value, so others see it, and the relay clamps it.
+- **It moves** with the head, and lower down more and more with the chest, so long hair stays on the shoulders when the head
+  turns. It does not swing yet.
+- **Its picture** is our own drawing (`scripts/gen-hair-sheet.js`): eight bundles of hairs side by side, from full and straight to
+  loose coils. The hair's colour, light and soft edges are those hair had already.
+- **Coils and waves shine softly.** The shine runs along one direction for each piece of a strip, which is right for straight hair. In a
+  coil the hairs point every way, and the first close picture of an afro showed a heap of flat shards in the sun. Beside
+  each bundle the picture now says how far its hairs wind, and the shine is spread that much wider. Coiled hair is also
+  darker towards its root, where it lies in among the rest.
+- **Cost:** at most 16,000 points and 14,600 triangles, each seen from both sides; a style that wants more gets fewer pieces to a
+  curl. It is grown once, off the frame, when the look changes. All styles share one picture, 2.7 MB.
+
+Next, in this order: wet and oily hair (darker, in clumps, a sharper shine); single strands for whoever stands close; growth of
+about 1.25 cm a month and cutting it, with a switch that turns it off. Then braids, locs, twists, a ponytail and a bun, brows and
+beards the same way, and fur. Limits: a hat does not press the hair down; from 15 m on (the shared body) only the painted
+scalp is seen, as with the older styles.
+
+## A wall of faces to start from (built 2026-12-25)
+
+The operator, 2026-12-24: "Could we do a present like white, black, asian, etc.? Or by nationality? I feel like if we do it
+right it'll feel incredibly inclusive to people. We got male/female. What not the other things."
+
+A list of races leaves people out, and one face for a nation says that its people look alike (decision 13 of
+[character animation](character-animation.md)). So the look editor opens with a wall of people instead: 63 of them, from
+18 parts of the world, at least three very different ones for each, women and men, young to old.
+
+- **Click one** to start from them, or up to four to mix them like a family. "Another mix" gives a brother or a sister: each
+  part of the face (nose, mouth, chin) takes more of one parent or of another. Hair, brows and eyes come from one of them.
+- **Face, skin, hair and body are taken each on its own**, so none of them belongs to another. What is not taken stays
+  one's own, and "Back to my own look" brings everything back.
+- **Nobody is first.** The places and the faces in them hang in a new order each time, and a new character starts as
+  anybody from the wall.
+- **The data** is `data/characters/faces.ron`: a row for each person, with nothing in it but the page's own sliders and colours.
+  Every one of them is made up; no photograph and no real person was used. A picture for each is in
+  `data/characters/faces/`, taken in the game (2026-12-25), so what one picks is what one gets. A new row, with or without a picture, is on the wall at once.
+- **What comes out is an ordinary look** (`humanity_core::faces`), so the server and everybody else see it as they see any other.
+- **The shapes** still come from MakeHuman's three blends, which are few. What tells the faces of a place apart are some 60
+  detail sliders each.
+
+Before it is called finished, people from those places have to look at their faces and say what is wrong. Still missing, for
+everybody: freckles and birthmarks one can place, vitiligo, scars, glasses, hearing aids, prosthetic limbs and wheelchairs.
+
+## What the first plan had wrong
+
+Checked against the code 2026-12-24:
+
+- It put the recipe in a folder of its own beside `data/characters/`. `data/characters/bodies/` already means the body meshes, and the game already
+  watches `data/characters/` for changes, so recipes are in `data/characters/recipes/`.
+- It said there was one muscle slider for the whole body. There were eight more for parts of it, both sides at once.
+- It had the sliders on the Avatar page. They are on the character page, which Avatar opens.
+- It had each muscle move the skin out along the surface. For people that is only the fallback (above).
+
+## Rungs
+
+0. **Say what is weak, first.** Pictures from close, 2 m and 10 m, by day and by lamplight, and the missing cues ranked.
+   Done: the ranking and what is fixed of it are above.
+1. **The recipe and the muscles of a person.** Built, above.
+2. **Muscles that work.** The arms of a strong person also have to hang farther out: today they press into the chest's side.
+   Muscles shorten and bulge as the joint bends (a corrective for each muscle from the joint's
+   angle, not a simulation). The strands already say where each muscle starts and ends. Simplified mode: off.
+3. **One creature from a recipe.** Spine, legs, neck, head, tail; the skin made from it; legs that place themselves.
+   Start with a real animal of `data/creatures.csv` from its real skeleton's proportions, beside a picture of it. Then
+   the box figures go, one after the other. The recipe gains bones of its own here; a person's are the humanoid skeleton.
+4. **Endless creatures.** The alien families' parts fill the recipe by seed. New parts beat new seeds: count what people
+   notice.
+5. **The maker.** Pull a bone, grow a muscle, add a pair of legs, watch it walk; a build code shares it. Limits say why
+   ("these legs cannot carry that weight").
+6. **Far away.** The same recipe cut coarser, for crowds.
+
+**People in pictures** (planned): poses as data, one row a pose, read again when saved; photo mode's "Add a person"
+(who, which pose, where), gone when it closes; the picture tool's views naming people the same way.
+
+## Rules that must stay true
+
+- Nothing is worked out each frame that can be worked out once when the body changes. Reuse obeys the off switch.
+- Sent to others: only the changed numbers, clamped by the relay.
+- No bare body below the neck, in the game, a picture or a test: the suit is under everything.
+- Works without any AI. No download is needed.
+- Made-up people only: never a real person's face or name.
+- Children, when they come: only ordinary clothed figures, with no body sliders beyond age and height.
+- No code from Spore or another game, published descriptions only. Anny (NAVER, Apache 2.0) covers all ages, but its
+  package may fetch assets with other terms: read them and write a dated finding before using anything from it.
+
+## Sources
+
+- Xiao and others, Characterising the variations in ethnic skin colours: a new calibrated data base for human skin (Skin
+  Research and Technology, 2017), table 2: https://eprints.whiterose.ac.uk/id/eprint/100718/
+- Lu and others, The International Skin Spectra Archive (ISSA): a multicultural human skin phenotype and colour spectra
+  collection (Scientific Data 12:487, 2025), table 1 and figure 2, CC BY 4.0: https://doi.org/10.1038/s41597-025-04857-5
+- McIlroy and Maki, Preferred placement of the feet during quiet stance (Clinical Biomechanics, 1997; its abstract):
+  17 cm between the heels, 14 degrees between the feet
+- Chris Hecker, My Liner Notes for Spore: https://www.chrishecker.com/My_Liner_Notes_for_Spore
+- Hecker and others, Real-time Motion Retargeting to Highly Varied User-Created Morphologies (SIGGRAPH 2008):
+  https://chrishecker.com/Real-time_Motion_Retargeting_to_Highly_Varied_User-Created_Morphologies
+- Outside-In Anatomy Based Character Rigging (SCA 2005): https://dgp.toronto.edu/~patrick/papers/anatomySca2005/index.html
+- Abdrashitov and others, Interactive Modelling of Volumetric Musculoskeletal Anatomy (2021): https://arxiv.org/pdf/2106.05161
+- Anny: https://arxiv.org/abs/2511.03589
+- Mechanical counterpressure suits: https://en.wikipedia.org/wiki/Mechanical_counterpressure_suit,
+  https://news.mit.edu/2014/second-skin-spacesuits-0918, and NASA CR-1892 (the lines along which skin does not stretch)

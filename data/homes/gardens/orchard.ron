@@ -23,7 +23,7 @@
     name: "Orchard",
     default_for: [],
     zone: "room-garden",
-    floor: Some("soil_on_steel_deck"),
+    floor: Some("mown_lawn"),
     beds: [
         // Salad and strawberries by the walk to the door.
         (machine: "grow_bed", crops: ["strawberry", "lettuce"], origin: (8.0, 27.5), rows: 1, cols: 8, spacing: (2.8, 1.7)),
@@ -68,8 +68,13 @@
         (plant: "orange", at: (25.5, 22.5), growth: Some(0.85)),
         (plant: "fig", at: (30.0, 22.5), growth: Some(0.9)),
         // Raspberries nearest the house.
-        (plant: "raspberry", at: (24.0, 27.0)),
-        (plant: "raspberry", at: (27.0, 27.0)),
-        (plant: "raspberry", at: (30.0, 27.0)),
+        (plant: "raspberry", at: (24.0, 27.0), growth: Some(0.9)),
+        (plant: "raspberry", at: (27.0, 27.0), growth: Some(0.9)),
+        (plant: "raspberry", at: (30.0, 27.0), growth: Some(0.9)),
+    ],
+    // Along the walk from the gate to the door, on both sides: lavender, with a rose at every third place.
+    borders: [
+        (plants: ["rose", "lavender", "lavender"], from: (1.2, 29.7), to: (15.6, 31.05), every: 1.8, growth: Some(0.95)),
+        (plants: ["rose", "lavender", "lavender"], from: (1.2, 32.5), to: (10.2, 33.4), every: 1.8, growth: Some(0.95)),
     ],
 )

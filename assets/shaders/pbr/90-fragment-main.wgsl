@@ -1049,6 +1049,14 @@ fn ship_sizes(p2: vec4<f32>) -> vec4<f32> {
     return vec4<f32>(f32(u / 1000u) * 0.01, f32(v / 1000u) * 0.01, f32(u % 1000u) * 0.001, f32(v % 1000u) * 0.001);
 }
 
+// How much lighter (to 0.5) or darker (to -0.5) a lawn is at `uv` for its tufts about `wide` metres across, which must go
+// into 3,000 m: nothing where they are smaller than a pixel, `step_m` metres, so that it is as light near as far.
+fn lawn_tufts(uv: vec2<f32>, step_m: f32, wide: f32) -> f32 {
+    let keep = 1.0 - smoothstep(0.35, 1.0, step_m / wide);
+    if (keep <= 0.0) { return 0.0; }
+    return (ship_noise(uv / wide, i32(round(3000.0 / wide))) - 0.5) * keep;
+}
+
 // The look at `uv`, from the base colour and roughness and the packed params2.
 fn ship_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, base: vec3<f32>, p2: vec4<f32>, rough_in: f32) -> ShipLookAt {
     let code = floor(p2.x / 1000.0);
@@ -1097,7 +1105,7 @@ fn ship_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, base: vec3<f32>,
         rough = mix(rough, min(rough_in + 0.15, 1.0), seam);
         cover = seam;
     } else if ((code > 2.5 && code < 3.5) || code > 4.5) {
-        // 3 Mottle, and the ground 5 Homes lays its pictures on (`ship_homes`): five octaves from the patch size down, each faded out below a pixel.
+        // 3 Mottle, the ground 5 Homes lays its pictures on (`ship_homes`), and 6 Lawn: five octaves from the patch size down, each faded out below a pixel.
         let scale = max(size_m.x, 0.01);
         let period = i32(round(3000.0 / scale));
         var n = 0.0;
@@ -1114,6 +1122,12 @@ fn ship_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, base: vec3<f32>,
         let t = clamp(0.3 + n * 1.6 * (0.5 + variation), 0.0, 1.0);
         albedo = mix(base, second, t);
         rough = clamp(rough_in + n * 0.2, 0.02, 1.0);
+        if (code > 5.5) {
+            // 6 Lawn: over it the tufts and the dark between them, from 32 cm across down to 4.
+            let step_m = max(fw.x, fw.y);
+            let tufts = lawn_tufts(uv, step_m, 0.32) * 0.5 + lawn_tufts(uv, step_m, 0.16) * 0.45 + lawn_tufts(uv, step_m, 0.08) * 0.4 + lawn_tufts(uv, step_m, 0.04) * 0.35;
+            albedo = albedo * max(1.0 + 1.2 * tufts, 0.25);
+        }
     }
     // 4 Smooth: the colour and roughness as they are.
     return ShipLookAt(albedo, rough, cover, between, between_rough, second);
@@ -1594,7 +1608,7 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         if (material.params2.y > 0.0 && material.params2.x >= 4000.0 && material.params2.x < 5000.0) {
             proc_emissive = proc_emissive + ship_strip(in.world_position, view_dir, material.params2.y, material.params2.z);
         }
-        if (material.params2.x >= 5000.0) {
+        if (material.params2.x >= 5000.0 && material.params2.x < 6000.0) {
             // Pattern 5, Homes: the ring's floor shows the homes too far away to be drawn.
             let home = ship_homes(in.uv, uv_dx, uv_dy, length(in.world_position - camera.view_pos.xyz));
             albedo = mix(albedo, home.albedo, home.shown);
@@ -1646,7 +1660,7 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         let ch_t = ch_p1 * uv_dx.x + ch_p2 * uv_dy.x;
         let ch_b = ch_p1 * uv_dx.y + ch_p2 * uv_dy.y;
         let ch_inv = inverseSqrt(max(max(dot(ch_t, ch_t), dot(ch_b, ch_b)), 1.0e-24));
-        if (material.params2.y > 0.5) {
+        if (material.params2.y > 0.5 && material.params2.y < 1.5) {
             let ch_nm = textureSampleGrad(albedo_texture, albedo_sampler, ch_uv + vec2<f32>(0.5, 0.0), ch_dx, ch_dy).xyz * 2.0 - 1.0;
             // The texture's v runs down the image (the converter's flip of the .obj's v), so the
             // map's +y (up the image) is minus the frame's v direction.
@@ -1691,6 +1705,15 @@ fn fs_surface(in: VertexOutput) -> FragOut {
             metallic = 0.0;
             // The plain PBR's highlight off (a rough surface); the strand's own lobes below.
             roughness = 0.95;
+            // Hair from the recipe winds within its strip, every way at once in a coil: the picture's right half says
+            // how far (radians). The lobes below are that much wider: with one way for a whole piece of a strip an
+            // afro was a heap of flat shards in the sun (seen 2026-12-25). And hair that coils (0.75; waves are at 0.55)
+            // stands off the head, so towards its root it lies in among the rest and sees less of the sky.
+            var ch_wind = 0.0;
+            if (material.params2.y > 1.5) {
+                ch_wind = textureSampleGrad(albedo_texture, albedo_sampler, ch_uv + vec2<f32>(0.5, 0.0), ch_dx, ch_dy).r;
+                ao = ao * (1.0 - 0.8 * clamp((ch_wind - 0.5) * 4.0, 0.0, 1.0) * (1.0 - smoothstep(0.0, 0.9, in.uv.y)));
+            }
             // KARIS 2016, "Physically Based Hair Shading in Unreal" (Marschner 2003 in closed
             // form): the reflection R off the cuticle, shifted toward the root by the scales' tilt;
             // the transmission TT through the strand (the glow of backlit hair); the second
@@ -1708,9 +1731,11 @@ fn fs_surface(in: VertexOutput) -> FragOut {
                 let ch_th = 0.5 * (asin(ch_sin_i) + asin(ch_sin_o));
                 let ch_shift = 0.06; // about 3.5 degrees: the cuticle scales' tilt
                 let ch_beta = 0.18; // the lobes' width (radians) at a typical strand roughness
+                let ch_narrow = vec3<f32>(ch_beta, 0.5 * ch_beta, 2.0 * ch_beta);
+                let ch_wide = sqrt(ch_narrow * ch_narrow + ch_wind * ch_wind);
                 let ch_m = (vec3<f32>(ch_th, ch_th, ch_th) - vec3<f32>(-ch_shift, 0.5 * ch_shift, 1.5 * ch_shift))
-                    / vec3<f32>(ch_beta, 0.5 * ch_beta, 2.0 * ch_beta);
-                let ch_M = exp(-0.5 * ch_m * ch_m) / (vec3<f32>(ch_beta, 0.5 * ch_beta, 2.0 * ch_beta) * 2.5066);
+                    / ch_wide;
+                let ch_M = exp(-0.5 * ch_m * ch_m) / (ch_wide * 2.5066);
                 // The azimuth between the light and the eye across the strand.
                 let ch_lp = ch_L - ch_T * ch_sin_i;
                 let ch_vp = view_dir - ch_T * ch_sin_o;
@@ -2553,6 +2578,9 @@ fn fs_terrain(in: VertexOutput) -> FragOut {
     return frag_out(in, frag_tail(in, s), 0.0);
 }
 
+// How light the foot of a lawn's blade is beside its tip (engine/lawns.rs `LIGHTER` makes up for it).
+const LAWN_FOOT: f32 = 0.35;
+
 @fragment
 fn fs_vegetation(in: VertexOutput) -> FragOut {
     var s = frag_prologue(in);
@@ -3025,7 +3053,13 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
         // the per-instance channel. Multiply, and the ramp modulates whatever
         // colour that particular tiller is.
         let packed = u32(round(max(in.pack.x, 0.0)));
-        let shade = f32((packed >> 8u) & 255u) / 255.0;
+        var shade = vec3<f32>(f32((packed >> 8u) & 255u) / 255.0);
+        if (is_lawn()) {
+            // A patch's blades and petals have colours of their own, and are darker toward the foot, where less light
+            // comes down to them. The ground between them (no leaf) is as dark as it says.
+            shade = vec3<f32>(shade.r, f32(packed & 255u) / 255.0, in.pack.y);
+            if ((packed & 524288u) != 0u) { shade = shade * mix(LAWN_FOOT, 1.0, clamp(in.uv.y, 0.0, 1.0)); }
+        }
         albedo = clamp(in.inst_data.rgb, vec3<f32>(0.0), vec3<f32>(1.0)) * shade;
         metallic = 0.0;
         roughness = 0.92;

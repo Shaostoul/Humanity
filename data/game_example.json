@@ -33,6 +33,7 @@
     "card_width": 540,
     "widgets": [
       "where",
+      "show",
       "status",
       "needs",
       "crops",
@@ -668,7 +669,7 @@
       "room": "Reserve water",
       "things": [
         {
-          "label": "Cistern (8000 L)",
+          "label": "Water tank (3,700 L)",
           "kind": "machine",
           "category": "Water",
           "count": 1

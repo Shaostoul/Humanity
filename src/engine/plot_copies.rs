@@ -34,7 +34,7 @@ use humanity_ship::floor::Pose;
 use humanity_ship::gardens::GardenPlan;
 use humanity_ship::home_structure::ShellPart;
 use humanity_ship::home_variety::Finishing;
-use humanity_ship::plot_copies::{fading_at, fence_pieces, lit, pieces, roof_pieces, tint_at, without, Cells, Detail, Piece, Site, Skin};
+use humanity_ship::plot_copies::{fading_at, fence_pieces, flower_pieces, lit, pieces, roof_pieces, tint_at, without, Cells, Detail, Piece, Site, Skin};
 use humanity_ship::plot_floor::{Picture, PlotFloor};
 use humanity_ship::ring_plots;
 use humanity_ship::ship_gen::{GenRules, ShipPlan};
@@ -95,6 +95,7 @@ pub(crate) fn make(names: &[Picture], finishing: Option<&Finishing>, floors: &[P
     // So is a hedge or a wall on its plot's edges, in place of the shell's boards there.
     let mut roofs: BTreeMap<(*const HomeDesign, &str), Vec<usize>> = BTreeMap::new();
     let mut fences: BTreeMap<(*const HomeDesign, &str), Vec<usize>> = BTreeMap::new();
+    let mut flowers: BTreeMap<(*const HomeDesign, &str), Vec<usize>> = BTreeMap::new();
     let mut rooms: BTreeMap<*const HomeDesign, (Walls, Vec<Lamp>)> = BTreeMap::new();
     let ground = Ground { along_m: site.along_m, around_m: site.around_m };
     let mut parts = Vec::new();
@@ -129,10 +130,12 @@ pub(crate) fn make(names: &[Picture], finishing: Option<&Finishing>, floors: &[P
         let beds = stand(beds.map(lit).into_iter().collect());
         let roof = worn.roof().map(|shape| &*roofs.entry((key, shape.id.as_str())).or_insert_with(|| stand(roof_pieces(&design.body, shape).into_iter().map(lit).collect())));
         let fence = worn.fence().map(|shape| &*fences.entry((key, shape.id.as_str())).or_insert_with(|| stand(fence_pieces(&design.body, shape).into_iter().map(lit).collect())));
+        let boxes = worn.flowers().map(|row| &*flowers.entry((key, row.id.as_str())).or_insert_with(|| stand(flower_pieces(&design.body, row).into_iter().map(lit).collect())));
         let more: Vec<usize> = roof.into_iter().chain(fence).flatten().chain(&beds).copied().collect();
         for detail in Detail::ALL {
             let shell = shells.entry((key, detail)).or_insert_with(|| stand(pieces(&design.body, detail).into_iter().map(lit).collect()));
-            parts.push((set_index(n, detail), shell.clone(), more.clone()));
+            let boxes = boxes.filter(|_| detail == Detail::Whole).into_iter().flatten().copied();
+            parts.push((set_index(n, detail), shell.clone(), more.iter().copied().chain(boxes).collect::<Vec<_>>()));
         }
     }
     for (set, shell, more) in parts {
@@ -308,7 +311,7 @@ impl PlotCopies {
 
 /// Choose what stands this frame and hand it to the renderer (frame_world_passes, before the scene
 /// pass, in render space): nothing while the ship is not drawn, the Maps page looks at it from its
-/// own camera, or the showcase pin `standing_homes` is "0".
+/// own camera, a home is looked at by itself (engine/home_look.rs `by_itself`), or the showcase pin `standing_homes` is "0".
 ///
 /// THE ORDER. A hidden pixel costs nothing when what hides it is drawn first. The ship's floor and
 /// frame lie behind all that stands on them, so `ship` (its place in `solids`, the scene's list) goes to
@@ -325,6 +328,7 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
     let view = humanity_terrain::planet_chunks::FrustumPlanes::from_view_proj(&(proj * state.camera.view_matrix().as_dmat4())).into_local(to_render.turn, to_render.off);
     let seen = Seen { eye, view: &view, to_render };
     let maps = state.gui_state.tools.maps.was_open;
+    let alone = crate::engine::home_look::by_itself(&state.gui_state);
     let detail = crate::engine::zone_view::detail(state);
     // The homes this game draws whole, which stand on the first ring.
     let around = state.zone_view.far.copies.rings.first().map_or(0, |(cells, _)| cells.around());
@@ -333,15 +337,19 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
     let drawn = std::mem::take(&mut zv.far.copies.ship_drawn);
     let renderer = &mut gpu!(state).renderer;
     zv.far.copies.groves.clear();
-    let world = zv.world_rings().filter(|_| drawn && !maps && !renderer.copies.off);
-    // The dry-stone walls' stones near the eye go in the same list, and first: they are nearer than any far home.
+    let world = zv.world_rings().filter(|_| drawn && !maps && !alone && !renderer.copies.off);
+    // The dry-stone walls' stones near the eye, and the lawns' grass and flowers, go in the same list, and first: they
+    // are nearer than any far home. A home looked at by itself has them too.
     let (mut placed, mut draws) = (Vec::new(), Vec::new());
     if !maps {
         let back = to_render.back();
         let in_view = |p: Vec3, radius: f32| view.sphere_visible(back.point(p.as_dvec3()), radius as f64);
         crate::engine::stones::place(state.camera.position, &|z| home.standing_at(z), &in_view, renderer, &mut placed, &mut draws);
+        // And the beads in the home's clear pipes.
+        crate::engine::clear_pipes::place(&state.clear_vessels.pipes, &mut placed, &mut draws);
+        crate::engine::lawns::place(state.camera.position, &|z| home.standing_at(z), &in_view, renderer, &mut placed, &mut draws);
     }
-    let stones = draws.len();
+    let near = draws.len();
     let Some((rings, reach)) = world else {
         renderer.set_copies(&placed, draws);
         zv.far.copies.report = CopiesReport::default();
@@ -450,7 +458,7 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
             draws.push(CopyDraw { mesh, material, at: first..placed.len() as u32, see_through });
         }
     }
-    (report.draws, report.groves) = (draws.len() - stones, c.groves.len());
+    (report.draws, report.groves) = (draws.len() - near, c.groves.len());
     renderer.set_copies(&placed, draws);
     report.place_ms = start.elapsed().as_secs_f64() * 1000.0;
     c.report = report;

@@ -260,6 +260,21 @@ test("2. the card starts as one line: the triangle, its own file's badge, its ti
 // cover left out of the file list: "every file, the cover last" (actual its two files only); with keyOf
 // naming the item alone: "another message's card: its own state" (it came open); with a file row drawn
 // without its badge: a TypeError reading the badge's dataset (there was none).
+// A HOME IS WALKED THROUGH IN THE APP, and its card says so under its line (the desktop's card has a
+// button there, gui/home_look.rs); no other card says it. Its card starts opened out, its picture showing, and its triangle
+// folds it to one line.
+test("2b. a home's card starts opened out and says where it can be walked through; a 3D model's does neither", async () => {
+  const say = require("../../data/i18n/en.json").home_look.walk_in_app;
+  const file = { file: 0, filename: "7_Home.home", original_name: "Home.home", kind: "home", size_bytes: 9000, url: "/uploads/7_Home.home" };
+  const p = cardsPage({ item: dusk({ kind: "home", url: file.url, filename: file.filename, original_name: file.original_name, files: [file], file_count: 1 }) });
+  const card = (await p.post([7], ANN, 1000)).children[0];
+  assert.ok(card.textContent.includes(say) && moreOf(card), "opened out as it starts");
+  await toggle(card);
+  assert.ok(card.textContent.includes(say) && !moreOf(card), "folded by its triangle");
+  const model = (await cardsPage({}).post([7])).children[0];
+  assert.ok(!model.textContent.includes(say) && !moreOf(model));
+});
+
 test("3. opened out: who put it there, its description and every file with its badge; closed again one line; remembered per message and item", async () => {
   const p = cardsPage({ item: dusk({ cover: COVER }), friends: [ANN] });
   const box = await p.post([7], ANN, 1000);

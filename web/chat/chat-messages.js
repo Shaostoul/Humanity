@@ -248,6 +248,20 @@ function drawBody(msgEl, words) {
   if (media) filesCardsPut(msgEl, media.ids, from, msgEl.dataset.timestamp);
 }
 
+/** Draw the badge of a line's writer again, as their role is now. */
+function badgeAgain(el) {
+  const author = el.querySelector('.meta .author');
+  if (!author) return;
+  el.querySelectorAll('.meta .role-badge').forEach((badge) => badge.remove());
+  const badge = roleBadgeElement(el.dataset.role);
+  if (badge) author.after(badge);
+}
+
+/** An admin gave a role another name or colour, or the server's list has just come (chat-ui.js onRoleList). */
+function roleBadgesChanged() {
+  document.querySelectorAll('#messages .message[data-role]').forEach(badgeAgain);
+}
+
 /**
  * The server has said who these `people` are (chat-members.js). Lines of theirs drawn before that get
  * their role's letter beside the name, and their links, when the role shows links.
@@ -260,12 +274,7 @@ function writersLearned(people) {
     if (role === undefined || role === el.dataset.role) continue;
     const before = el.dataset.role;
     el.dataset.role = role;
-    const author = el.querySelector('.meta .author');
-    if (author) {
-      el.querySelectorAll('.meta .role-badge').forEach((badge) => badge.remove());
-      const badge = roleBadgeElement(role);
-      if (badge) author.after(badge);
-    }
+    badgeAgain(el);
     const words = threadParentWords.get(el);
     if (words === undefined || links(before) === links(role) || el.querySelector('.edit-area')) continue;
     const edited = el.querySelector('.body .edited-marker');

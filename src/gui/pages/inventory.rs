@@ -448,8 +448,9 @@ fn kind_color(theme: &Theme, kind: &str) -> egui::Color32 {
 /// Fixed tile width for the nested-container inventory so a row of tiles stays even.
 /// An equipment slot's width: room for "Right hand" and a short item name.
 const EQUIP_SLOT_W: f32 = 104.0;
-/// An item tile's width (tightened 2026-11-11 from 96: a 40-point picture, its name, its count).
-const ITEM_TILE_W: f32 = 80.0;
+/// An item tile's width (tightened 2026-11-11 from 96: a 40-point picture, its name, its count). Its words
+/// have 82 of it, so that "Destornillador" (76, and more once each letter is put on a whole pixel) stays unbroken.
+const ITEM_TILE_W: f32 = 86.0;
 /// The least width of a garden grow-area tile and of a mining asteroid card, points: as many stand
 /// side by side as fit (four tiles and three cards at most). Room for a name like "Mushroom rack"
 /// and its food line without running past the tile.
@@ -484,7 +485,7 @@ fn with_placed_sel<R>(f: impl FnOnce(&mut Option<usize>) -> R) -> R {
 }
 
 /// One clickable item tile: a stable-colored swatch (the item's initial as a glyph),
-/// the truncated name, and a quantity badge. `selected` draws the accent outline.
+/// the name in three lines at most, and a quantity badge. `selected` draws the accent outline.
 /// Returns true when clicked.
 /// What an inventory tile drag is carrying (v0.736 drag & drop): a live backpack
 /// slot or a placed-pool entry. Dropped onto a container HEADER row to transfer —
@@ -518,18 +519,15 @@ fn item_tile(
         .fill(theme.bg_card())
         .corner_radius(CornerRadius::same(theme.border_radius_lg as u8))
         .stroke(stroke)
-        .inner_margin(Vec2::new(4.0, 4.0))
+        .inner_margin(Vec2::new(2.0, 4.0))
         .show(ui, |ui| {
-            ui.set_width(ITEM_TILE_W - 8.0);
+            ui.set_width(ITEM_TILE_W - 4.0);
             ui.vertical_centered(|ui| {
                 widgets::placeholder_tile(ui, theme, widgets::swatch_color(item_id), 40.0, &glyph);
                 ui.add_space(1.0);
-                ui.add(
-                    egui::Label::new(
-                        RichText::new(name).size(theme.font_size_small).color(theme.text_primary()),
-                    )
-                    .truncate(),
-                );
+                // Three lines before "...": in one, six kinds of seeds all read "Semillas de..." in Spanish,
+                // where the word that tells them apart comes last (2026-12-25).
+                widgets::cards::clamped(ui, theme, name, theme.font_size_small, theme.text_primary(), 3);
                 if qty > 1 {
                     ui.label(
                         RichText::new(humanity_core::amount::badge(item_id, qty))
@@ -739,6 +737,7 @@ fn draw_container(
             let has_tiles = (is_backpack && inv.iter().any(|s| s.is_some())) || !here.is_empty();
             if has_tiles {
                 ui.add_space(theme.spacing_xs);
+                // The tops line up: a tile is as tall as its name needs.
                 // MANUAL row chunking (v0.687), by what is left of this column and on screen: a
                 // 36-item backpack once rendered one endless row off the right edge with no way to
                 // reach the tail (operator field report 2026-07-04). cards_per_row says why.
@@ -750,7 +749,7 @@ fn draw_container(
                         .filter_map(|(i, s)| s.as_ref().map(|_| i))
                         .collect();
                     for row in occupied.chunks(per_row) {
-                        ui.horizontal(|ui| {
+                        ui.horizontal_top(|ui| {
                             for &i in row {
                                 if let Some(it) = &inv[i] {
                                     let resp = item_tile(ui, theme, &it.name, &it.item_id, it.quantity, sel_slot == Some(i));
@@ -788,7 +787,7 @@ fn draw_container(
                     }
                 } else {
                     for row in here.chunks(per_row) {
-                        ui.horizontal(|ui| {
+                        ui.horizontal_top(|ui| {
                             for &idx in row {
                                 let pi = &placed[idx];
                                 let sel = sel_placed == Some(idx);
@@ -3375,7 +3374,7 @@ fn places_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_f
         // by hand, as every row of tiles is (cards_per_row says why).
         let held: Vec<usize> = state.world.inventory_items.iter().enumerate().filter_map(|(i, s)| s.as_ref().map(|_| i)).collect();
         for row in held.chunks(cards_per_row(ui, ITEM_TILE_W + 8.0, 1)) {
-            ui.horizontal(|ui| {
+            ui.horizontal_top(|ui| {
                 for &i in row {
                     if let Some(it) = &state.world.inventory_items[i] {
                         if item_tile(ui, theme, &it.name, &it.item_id, it.quantity, state.acting.selected_slot == Some(i)).clicked() {

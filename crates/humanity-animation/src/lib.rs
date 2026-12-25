@@ -21,6 +21,8 @@
 //!
 //! Gestures, 2026-12-23 (`gesture`): a punch, a swing or being hit, laid over what the body is doing.
 //!
+//! Poses, 2026-12-24 (`poses`): a person standing still for a photograph, waving or doing a handstand.
+//!
 //! WHAT IT IS NOT: no GPU code, no egui, no glTF reader, no network. The engine reads the files
 //! (`assets::skin`) into `humanity_core::skin_data` and draws the palettes this crate writes
 //! (`renderer::skinning`); the relay never compiles this crate, because animation is cosmetic and
@@ -37,16 +39,21 @@
 //! with the reuse switch off, every few seconds (`engine::animation`).
 
 pub mod clip;
+pub mod ease;
 pub mod feet;
 pub mod gesture;
 pub mod graph;
 pub mod humanoid;
 pub mod interact;
 pub mod joint_map;
+pub mod hair;
+pub mod layers;
 pub mod library;
 pub mod look;
 pub mod motion;
+pub mod muscles;
 pub mod pose;
+pub mod poses;
 pub mod retarget;
 pub mod role_map;
 pub mod skeleton;
@@ -61,6 +68,7 @@ pub use interact::{AnchorDef, AnchorKind, Anchors, Engagement, Grips, HandRig, H
 pub use library::{BodyDef, CharacterLibrary, CharactersDef, ClipDef, DressChoice, LoadedBody, Tint};
 pub use look::{GarmentKind, LookLibrary, Part, PersonInputs, PersonMesh};
 pub use motion::MotionTracker;
+pub use poses::{PoseDef, Poses};
 pub use pose::{Pose, Trs, MAX_ACTIVE_MORPHS, MORPH_SLOTS, PALETTE_ROWS_PER_JOINT};
 pub use role_map::RoleMap;
 pub use skeleton::Skeleton;

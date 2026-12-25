@@ -2026,11 +2026,20 @@ impl StarCatalog {
         picked
     }
 
+    /// Every star of magnitude `limit` or brighter: its unit direction, magnitude and colour index
+    /// ([`ci_to_rgb`]). The Maps page's night sky asks it; the server has no pages.
+    #[cfg(feature = "native")]
+    pub(crate) fn brighter_than(&self, limit: f32) -> impl Iterator<Item = ([f32; 3], f32, f32)> + '_ {
+        self.stars.iter().filter(move |s| s.mag <= limit).map(|s| (s.direction, s.mag, s.ci))
+    }
+
     /// Resolve a constellations.json endpoint name to a unit direction:
     /// proper name, then alias, then a direct "alp ori" Bayer key, then a
     /// "<Greek> <Genitive>" translation to a Bayer key (two-word genitives
     /// like "Canis Majoris" supported, v0.783).
-    fn resolve_endpoint(&self, raw: &str) -> Option<[f32; 3]> {
+    ///
+    /// The Maps page's night sky asks it too, so the map and the sky draw the same figures.
+    pub(crate) fn resolve_endpoint(&self, raw: &str) -> Option<[f32; 3]> {
         let lc = raw.to_ascii_lowercase();
         if let Some(d) = self.by_name.get(&lc) {
             return Some(*d);

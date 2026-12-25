@@ -1833,6 +1833,8 @@ impl ShipStructure {
         let joins: Vec<ShellCut> = self.open_span_joins_by(at, zi).into_iter().map(|(_, c)| c).collect();
         cuts.extend(self.way_onward_cuts(zi, &joins));
         cuts.extend(joins);
+        // Through the room the home shares with the one behind it, which is no zone (joined.rs).
+        cuts.extend((zone.id == HOME_ZONE_ID).then(|| crate::joined::line_cut(&zone.body)).flatten());
         cuts.extend(self.platform_edge_cuts(zi));
         cuts
     }
@@ -2239,11 +2241,15 @@ impl ShipStructure {
             Some(a) if z.id == HOME_ZONE_ID => (a.trunk, a.turned),
             _ => ((0.0, 0.0), false),
         };
+        // A shared room lies as far on the plot behind as on the home's own, and its furniture stands in the home's
+        // rows (joined.rs): so far over the line, which is at the low x side of a home turned half round.
+        let over = if z.id == HOME_ZONE_ID { crate::joined::over_the_line(&z.body) } else { 0.0 };
+        let low = if half_turn { over } else { 0.0 };
         crate::machines::ZoneRect {
             id: z.id.clone(),
-            origin: z.origin,
-            size: (z.body.width, z.body.depth, z.body.height),
-            frame: (frame.0, 0.0, frame.1),
+            origin: (z.origin.0 - low, z.origin.1, z.origin.2),
+            size: (z.body.width + over, z.body.depth, z.body.height),
+            frame: (frame.0 + low, 0.0, frame.1),
             half_turn,
         }
     }
@@ -2471,7 +2477,7 @@ impl ShipStructure {
 
     /// How far `at`, a spot on the floor (x, z), is from a plot's own ground, squared, round the ring whichever way is
     /// the shorter: nothing on it.
-    fn off_plot(&self, p: &Plot, at: (f32, f32)) -> f32 {
+    pub fn off_plot(&self, p: &Plot, at: (f32, f32)) -> f32 {
         let past = |lo: f32, size: f32, v: f32| (lo - v).max(v - lo - size).max(0.0);
         let round = self.floor.map_or(0.0, |f| f.round_m() as f32);
         let x = past(p.origin.0, p.size.0, at.0);

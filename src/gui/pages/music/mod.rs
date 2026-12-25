@@ -798,8 +798,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             ui.add_space(theme.spacing_xs);
         });
         // THE TRANSPORT BAR, at the very bottom on every tab (section 28.5), and Up next above it when
-        // open; then, on a wide page, the piano roll above them and on Now playing the parts row above
-        // the roll: the operator's layout from the bottom up (section 28.7).
+        // open; then, on a wide page with the height for it (`docks`), the piano roll above them and on
+        // Now playing the parts row above the roll: the operator's layout from the bottom up (28.7).
         let gap = Frame::NONE.inner_margin(egui::Margin { top: 8, ..Default::default() });
         egui::Panel::bottom("music_page_transport").frame(gap).show_separator_line(false).resizable(false).show(ui, |ui| transport::bar(ui, theme, state, &mut sh, wide));
         if state.tools.music_page.up_next_open {
@@ -808,15 +808,20 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 ScrollArea::vertical().id_salt("music_page_up_next_scroll").max_height(most).show(ui, |ui| transport::up_next_panel(ui, theme, state));
             });
         }
-        if wide {
-            let h = (ui.available_height() * 0.3).clamp(240.0, 460.0);
-            egui::Panel::bottom("music_page_roll").frame(gap).show_separator_line(false).resizable(false).exact_size(h).show(ui, |ui| roll::panel(ui, theme, state, accent));
-            if state.tools.music_page.tab == Tab::NowPlaying {
+        let now = state.tools.music_page.tab == Tab::NowPlaying;
+        let plays = rolls(state);
+        let docked = wide && docks(ui.available_height(), plays, now);
+        if docked {
+            if plays {
+                let h = (ui.available_height() * 0.3).clamp(ROLL_LEAST, 460.0);
+                egui::Panel::bottom("music_page_roll").frame(gap).show_separator_line(false).resizable(false).exact_size(h).show(ui, |ui| roll::panel(ui, theme, state, accent));
+            }
+            if now {
                 egui::Panel::bottom("music_page_parts").frame(gap).show_separator_line(false).resizable(false).show(ui, |ui| parts::parts_row(ui, theme, state, &mut sh.tune, true));
             }
         }
         ScrollArea::vertical().id_salt("music_page_scroll").auto_shrink([false, false]).show(ui, |ui| match state.tools.music_page.tab {
-            Tab::NowPlaying => now_playing(ui, theme, state, &before, &mut sh, accent, wide),
+            Tab::NowPlaying => now_playing(ui, theme, state, &before, &mut sh, accent, wide, docked),
             Tab::Explore => explore::explore(ui, theme, state, &mut sh, accent, wide),
             Tab::Written => written::written(ui, theme, state, accent, wide),
             Tab::Yours => {
@@ -850,10 +855,29 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     files::pickers(ctx, theme, state);
 }
 
+/// The least the docked piano roll is tall, in points, and the least a tab keeps above what is docked.
+const ROLL_LEAST: f32 = 240.0;
+const TAB_LEAST: f32 = 240.0;
+
+/// Whether there is a piece for the piano roll to draw.
+fn rolls(state: &GuiState) -> bool {
+    state.tools.music_page.sheet.as_ref().is_some_and(|c| !c.sheet.bars.is_empty())
+}
+
+/// Whether a wide page `height` points high above the transport bar has room to dock the piano roll
+/// (once a piece plays: `playing`) and, on Now playing (`now`), the parts row, and keep a readable tab
+/// above them. Where it has not (a window that is not tall, or large text: BUG-759), Now playing holds
+/// them at the end of what scrolls, as on a phone, and the other tabs have the room to themselves.
+fn docks(height: f32, playing: bool, now: bool) -> bool {
+    height >= TAB_LEAST + if playing { ROLL_LEAST } else { 0.0 } + if now { parts::ROW_H } else { 0.0 }
+}
+
 /// NOW PLAYING (section 28.7): what plays in words and the Sound area beside the switch between your
-/// music and the game's (wide; the parts row and the roll are docked below them), or one column of all
-/// of it with the parts row (two rows of four) and the roll at its end (narrow).
-fn now_playing(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, before: &Shown, sh: &mut Shown, accent: Color32, wide: bool) {
+/// music and the game's (wide), or one column of all of it (narrow); then the parts row (two rows of
+/// four when narrow) and the roll, unless they are `docked` under it. With nothing playing the roll is
+/// one line that says so.
+#[allow(clippy::too_many_arguments)]
+fn now_playing(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, before: &Shown, sh: &mut Shown, accent: Color32, wide: bool, docked: bool) {
     if !wide {
         view::now_playing(ui, theme, state, accent);
         controls::what_plays(ui, theme, state, before, accent);
@@ -880,6 +904,12 @@ fn now_playing(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, before: &
             controls::what_plays(ui, theme, state, before, accent);
         });
     });
+    if !docked {
+        parts::parts_row(ui, theme, state, &mut sh.tune, true);
+    }
+    if !docked || !rolls(state) {
+        roll::panel(ui, theme, state, accent);
+    }
 }
 
 /// THE SOUND AREA (section 28.7): how the music sounds, folded open on a wide page and folded shut on

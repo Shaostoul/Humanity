@@ -165,6 +165,11 @@ impl HomeMap {
         self.ring.is_some()
     }
 
+    /// Whether a home can be chosen here, as far as this ship has said.
+    pub fn is_open(&self) -> bool {
+        self.open
+    }
+
     /// How many columns of plots go right round the ring of the map; None while there is none.
     pub fn columns(&self) -> Option<usize> {
         self.ring.as_ref().map(|r| r.plan.said.cols)

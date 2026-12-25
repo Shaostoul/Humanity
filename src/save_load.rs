@@ -32,6 +32,7 @@ use humanity_systems::persistence::live_save::ActiveHome;
 use humanity_systems::persistence::{self, WorldSave};
 use humanity_systems::inventory::Inventory;
 use humanity_systems::skills::{PlayerSkills, SkillProgress};
+use std::collections::BTreeMap;
 #[cfg(test)]
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -215,6 +216,19 @@ pub fn ship_stands(data: &humanity_core::hot_reload::data_store::DataStore) -> S
 /// Put the ship by a star or between two (a load, the Dev page's card, a rig).
 pub fn put_ship_stands(data: &mut humanity_core::hot_reload::data_store::DataStore, stands: Stands) {
     data.insert(SHIP_STANDS_KEY, stands);
+}
+
+/// The DataStore key of the rooms closed to visitors (`WorldSave.closed_to_visitors`): what `GuiState.homes` holds, for the save.
+const CLOSED_TO_VISITORS_KEY: &str = "closed_to_visitors";
+
+/// The rooms of the home the owner chose for, and whether each is closed to visitors.
+pub fn closed_to_visitors(data: &humanity_core::hot_reload::data_store::DataStore) -> Option<&BTreeMap<String, bool>> {
+    data.get(CLOSED_TO_VISITORS_KEY)
+}
+
+/// Keep `rooms` for the next save (a load, a tick on the Your home page).
+pub fn put_closed_to_visitors(data: &mut humanity_core::hot_reload::data_store::DataStore, rooms: BTreeMap<String, bool>) {
+    data.insert(CLOSED_TO_VISITORS_KEY, rooms);
 }
 
 /// A new save of the live save's kind: its start, household, server and place
@@ -994,6 +1008,10 @@ pub fn save_active_home(
     // from the default home", which every caller passes as `keep_progress`, is about your own
     // home, and a server save written character-only would leave nothing of your home there.
     let active = active_home();
+    // Nothing done in a copy of a home is kept (engine/home_look.rs).
+    if matches!(active.slot, persistence::SaveSlot::Shown { .. }) {
+        return;
+    }
     save_home_at(&active.path, world, placed, data, keep_progress || active.is_server(), own_home);
 }
 
@@ -1024,7 +1042,11 @@ pub(crate) fn save_home_at(
         // Its parts (stutter survey 2, 2026-10-31: the autosave's frame ran 2 to 4 ms of its own
         // CPU): reading the save back, then writing it.
         let read = humanity_core::frame_costs::stage("cpu.save.read");
-        let save = identity_only_save(load_home_at(path), world);
+        let mut save = identity_only_save(load_home_at(path), world);
+        // A door closed to visitors stays closed, whichever home stands.
+        if let Some(rooms) = closed_to_visitors(data) {
+            save.closed_to_visitors = rooms.clone();
+        }
         drop(read);
         let _write = humanity_core::frame_costs::stage("cpu.save.write");
         if let Err(e) = persistence::save_world(path, &save) {
@@ -1032,6 +1054,28 @@ pub(crate) fn save_home_at(
         }
         return;
     }
+    let save = whole_save(path, world, placed, data, own_home);
+    let _write = humanity_core::frame_costs::stage("cpu.save.write");
+    if let Err(e) = persistence::save_world(path, &save) {
+        log::error!("save_active_home failed: {e}");
+    } else {
+        log::info!(
+            "Saved offline home: {} item stacks, {} skills",
+            save.inventory.len(),
+            save.skills.len()
+        );
+    }
+}
+
+/// The world as it stands, with everything a save of it holds: what `save_home_at` writes at `path`, whose file gives the
+/// two things the running game may not have counted this session (the mess hall's meter, where the character wakes).
+pub(crate) fn whole_save(
+    path: &std::path::Path,
+    world: &hecs::World,
+    placed: &[humanity_systems::inventory::placed::PlacedItem],
+    data: &humanity_core::hot_reload::data_store::DataStore,
+    own_home: Option<&humanity_systems::persistence::SavedHome>,
+) -> WorldSave {
     let extract = humanity_core::frame_costs::stage("cpu.save.extract");
     let mut save = extract_world_save(world);
     drop(extract);
@@ -1082,6 +1126,10 @@ pub(crate) fn save_home_at(
     // the ship's stores gave this save away from a server. With no meter registered (nothing has
     // counted this session) the save keeps the one it had, rather than writing it back to zero.
     save.ship_stands = ship_stands(data);
+    save.closed_to_visitors = match closed_to_visitors(data) {
+        Some(rooms) => rooms.clone(),
+        None => load_home_at(path).map(|s| s.closed_to_visitors).unwrap_or_default(),
+    };
     save.ship_meals = match ship_meals(data) {
         Some(m) => m,
         None => load_home_at(path).map(|s| s.ship_meals).unwrap_or_default(),
@@ -1100,16 +1148,7 @@ pub(crate) fn save_home_at(
         save.herd_care = humanity_systems::animal_care::pending_care(data).unwrap_or_default();
     }
     save.herd_lost = humanity_systems::animal_care::lost(data);
-    let _write = humanity_core::frame_costs::stage("cpu.save.write");
-    if let Err(e) = persistence::save_world(path, &save) {
-        log::error!("save_active_home failed: {e}");
-    } else {
-        log::info!(
-            "Saved offline home: {} item stacks, {} skills",
-            save.inventory.len(),
-            save.skills.len()
-        );
-    }
+    save
 }
 
 /// The save to load into the running world now, taken once: the live save a snapshot restore just
@@ -1187,6 +1226,9 @@ pub fn put_save_on_world(
     save: &WorldSave,
     progress: bool,
 ) {
+    // Also for the character alone: a door closed to visitors stays closed on the default home.
+    put_closed_to_visitors(data, save.closed_to_visitors.clone());
+    gui.homes.closed_to_visitors = save.closed_to_visitors.clone();
     if !progress {
         apply_identity(world, save);
         return;

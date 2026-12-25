@@ -40,6 +40,7 @@ use crate::floor::Floor;
 use crate::home_fence::FenceShape;
 use crate::home_structure::{glass_roof_glazing, glass_slab_face_alpha, HomeStructure, InteriorWall, ShellGroup, ShellPart, GLASS_ROOF_RGBA};
 use crate::home_variety::RoofShape;
+use crate::window_flowers::FlowerRow;
 use crate::plot_bake::{Lamp, Walls};
 use crate::plot_floor::PlotFloor;
 use crate::ship_gen::{GenRules, RingPlan};
@@ -303,6 +304,16 @@ pub fn roof_pieces(body: &HomeStructure, shape: &RoofShape) -> Vec<Piece> {
         add(&mut out, part, Skin::Solid(colour), (vertices, indices));
     }
     out.into_iter().map(without_insides).collect()
+}
+
+/// The pieces of `row`'s flowers at the windows and doors of `body`, as a copy has them: on a home drawn whole, and none on
+/// one drawn without its frames.
+pub fn flower_pieces(body: &HomeStructure, row: &FlowerRow) -> Vec<Piece> {
+    let mut out = Vec::new();
+    for ShellGroup { part, vertices, indices, colour } in body.bake_flowers(row, false) {
+        add(&mut out, part, Skin::Solid(colour), (vertices, indices));
+    }
+    out
 }
 
 /// The pieces of the hedge or wall `shape` puts on the edges of `body`'s plot, its outline alone, the same at
@@ -700,6 +711,7 @@ mod tests {
                     let greenhouse = made.iter().any(|p| matches!(p.skin, Skin::GlassWall(_, bars) if (bars > 0.02) != (detail == Detail::Whole)));
                     assert!(greenhouse, "{kind} {detail:?} has no greenhouse, or its bars twice or not at all");
                     made.extend(finishes.roof_shapes.iter().flat_map(|s| roof_pieces(&design.body, s)));
+                    made.extend(finishes.flowers.iter().flat_map(|r| flower_pieces(&design.body, r)));
                 }
                 let triangles: usize = made.iter().map(|p| p.indices.len() / 3).sum();
                 eprintln!("{kind} {detail:?}: {triangles} triangles in {} pieces", made.len());
