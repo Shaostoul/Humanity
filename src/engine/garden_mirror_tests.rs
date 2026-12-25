@@ -187,6 +187,45 @@ fn a_build_with_nothing_changed_builds_nothing() {
     assert!(before == fresh, "and the page is the page from scratch{}", first_difference(&before, &fresh));
 }
 
+/// A FIELD CROP OUT OF ITS SEASON SAYS SO, AND WHEN IT GROWS AGAIN (one calendar per world,
+/// 2026-12-24): the page of a world whose date goes from May to December, its kept rows with it.
+/// Crops under a roof say nothing of a season: they grow the year round.
+#[test]
+fn a_field_crop_out_of_its_season_says_when_it_grows_again() {
+    let (data, mut world, mut sys) = garden(3600.0);
+    frame(&data, &mut world, &mut sys, 1.0);
+    let on = |date: &str| {
+        let slot = data.get::<Mutex<humanity_systems::time::GameTime>>("game_time").unwrap();
+        let mut clock = slot.lock().unwrap();
+        clock.starts_on = humanity_core::civil_date::day_of_text(date).unwrap();
+        clock.recompute_derived();
+    };
+    let mut page = Page::default();
+    let mut said = |date: &str, before: &str, changed: bool| {
+        on(date);
+        let now = check(&mut page, &world, &data, before, date, changed);
+        let (fields, roofed): (Vec<&GuiCrop>, Vec<&GuiCrop>) = page.crops.iter().partition(|c| c.tower_id.as_deref().is_some_and(farming::is_field_area));
+        assert!(!fields.is_empty() && !roofed.is_empty(), "the garden has a field and beds");
+        assert!(roofed.iter().all(|c| c.season.is_empty()), "{date}: nothing under a roof waits for a season");
+        (now, fields.iter().map(|c| (c.name.clone(), c.season.clone())).collect::<Vec<_>>())
+    };
+    let reg = data.get::<farming::PlantRegistry>("plant_registry").unwrap();
+    let spring_and_summer = |name: &str| {
+        use humanity_systems::time::Season;
+        reg.plants.values().any(|p| p.name == name && !p.seasons.is_empty() && !p.seasons.contains(&Season::Autumn) && !p.seasons.contains(&Season::Winter))
+    };
+    let (may, crops) = said("2027-05-10", "", false);
+    let in_spring = |name: &str| reg.plants.values().any(|p| p.name == name && p.seasons.contains(&humanity_systems::time::Season::Spring));
+    assert!(crops.iter().any(|(name, _)| in_spring(name)), "the field grows something that is up in May: {crops:?}");
+    assert!(crops.iter().filter(|(name, _)| in_spring(name)).all(|(_, s)| s.is_empty()), "in season in May: {crops:?}");
+    let (_, crops) = said("2026-12-24", &may, true);
+    let waiting: Vec<_> = crops.iter().filter(|(name, _)| spring_and_summer(name)).collect();
+    assert!(!waiting.is_empty(), "the field grows something that sleeps in winter: {crops:?}");
+    for (name, season) in waiting {
+        assert!(season.contains("until March 2") || season.contains("until June 2"), "{name}: {season}");
+    }
+}
+
 /// EVERY KIND OF CHANGE REACHES THE ROWS THE SAME BUILD (2026-10-31; the operator distrusts caches
 /// because a version that misses one write keeps a stale row). Each case changes one input, then a
 /// build that keeps rows is compared with a build from scratch, and the page must have changed:

@@ -1561,6 +1561,20 @@ mod tests {
         assert_eq!(state.game_world.read().await.time_scale, 24.0, "and the clock is unchanged");
         assert_eq!(state.db.get_server_settings().unwrap().world_time_scale, 24.0);
 
+        // THE SHARED WORLD'S DATE (one calendar per world): an admin sets it, every game hears it at
+        // once, the clock runs on as it stood, and a start later the world is still on that date.
+        state.game_world.write().await.game_time = 3.5 * 86_400.0;
+        send_json(&mut player, serde_json::json!({ "type": "server_settings_update", "world_date": "2030-01-01" })).await;
+        send_json(&mut admin, serde_json::json!({ "type": "server_settings_update", "world_date": "the first of May" })).await;
+        send_json(&mut admin, serde_json::json!({ "type": "server_settings_update", "world_date": "2027-05-01" })).await;
+        let dated = next_frame_with(&mut player, |v| game_payload(v).filter(|g| g["type"] == "game_time_sync" && g["date"] == "2027-05-01")).await;
+        let dated = dated.expect("the player's game hears the new date at once");
+        assert_eq!(dated["starts_on"], "2027-04-28", "three days in: {dated}");
+        assert!(state.game_world.read().await.game_time >= 3.5 * 86_400.0, "the clock runs on");
+        let mut next_start = crate::relay::handlers::game_state::GameWorld::new();
+        assert!(next_start.restore_from_db(&state.db));
+        assert_eq!(humanity_core::civil_date::day_text(next_start.date()), "2027-05-01", "and is saved for the next start");
+
         admin.close(None).await.ok();
         player.close(None).await.ok();
     }

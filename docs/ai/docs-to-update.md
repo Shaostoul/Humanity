@@ -74,6 +74,18 @@ edits `docs/ROADMAP.md`: every item has an id and an icon after its status and i
 (roadmap-flight.md, 6). Updated in the commit: roadmap-flight.md, PAGES.md, FEATURES.md, navigation.md, the page's guide. Left: any guide that
 tells how to read the Roadmap. Its Chinese was done the same day.
 
+### 2026-12-24, every world has one calendar (docs/design/game-clock.md, "One calendar per world")
+
+A new home begins on today's date, or on the one written beside the other choices on Characters > A new home. The sky, the season, the
+weather and the outdoor crops follow that date; the clock line on the screen shows it instead of "Day 12"; a field crop out of its season
+says on its card when it grows again; the days the game is closed count on it; an admin can set a server's date (Shared world clock, app
+and website). To bring up to date: whatever guide or help says a world begins in spring or shows "Day N" (grep `docs/user`, `data/help`),
+the guide to starting a home (the date it begins), the server owner's guide to the shared world's clock (its date), and the gardening
+guides (a winter start: plant under a roof first; the season's row on a crop's card). The Earth leans by its real tilt since the same
+day: the noon Sun stands low in December and high in June, days are short and long with it, and a solar panel on the ground gives less in
+winter. A guide that calls the days equally long on a planet's ground, or a panel's yield the same all year, is out of date; aboard the
+ship the day is twelve hours all year, as it was.
+
 ### 2026-12-25, the Spanish starter set is complete (words-i18n.md 11, translations.md)
 
 What a person sees: with Español chosen, the home and the garden, crafting, the names of items, recipes, plants and creatures,

@@ -1820,15 +1820,15 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         }
     }
     // Optional "sky_date":"2026-12-08" holds the sky at midnight UTC of that day; "auto" hands it back
-    // to the real date (BUG-666). Every body but Earth is placed and turned by the real date, so a view
-    // of the Moon's ground at a fixed place has two weeks of day and two of night, and "time" (Earth's
+    // to the world's own date (BUG-666). A new world begins on the real date, so without it a view of
+    // the Moon's ground at a fixed place has two weeks of day and two of night, and "time" (Earth's
     // own turn) does not reach it. It holds the Sun's place on the star map and the season with it.
     if let Some(d) = grab("sky_date") {
         match parse_sky_date(&d) {
             Some(pin) => {
-                state.sky_date_pin = pin;
+                humanity_systems::time::hold_sky(&state.data_store, pin);
                 // Now, not at the next frame: a camera request read in this same frame parks by it.
-                state.clock.sim_epoch_s = pin.unwrap_or_else(humanity_core::cosmos::real_sky_seconds);
+                state.clock.sim_epoch_s = humanity_systems::time::sky_seconds(&state.data_store);
                 log::info!("Showcase: sky_date -> {d}");
             }
             None => log::warn!("Showcase: sky_date \"{d}\" is not a date (2026-12-08) or \"auto\" - pin unchanged"),

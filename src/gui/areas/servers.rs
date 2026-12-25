@@ -109,6 +109,10 @@ pub struct ServersArea {
     /// The speed an admin has picked in "Shared world clock" and not yet
     /// applied (pages/world_clock_admin.rs); None follows the server's.
     pub game_admin_clock_draft: Option<f32>,
+    /// The shared world's date as the server last said it ("2026-12-24"; `game_time_sync`), and the
+    /// one an admin is writing in Server Settings > Shared world clock.
+    pub shared_world_date: Option<String>,
+    pub game_admin_date_draft: String,
     /// reuse: site: fetched server metadata (GET /api/server-info) by server id, for the launcher's
     /// server pane (v0.478); asked again when 10 s old with the switch off (`server_info_kept`).
     pub server_info_cache: std::collections::HashMap<String, ServerInfo>,
@@ -196,6 +200,8 @@ impl Default for ServersArea {
             game_admin_plot_key: String::new(),
             game_admin_status: String::new(),
             game_admin_clock_draft: None,
+            shared_world_date: None,
+            game_admin_date_draft: String::new(),
             server_info_cache: std::collections::HashMap::new(),
             server_info_loader: None,
             server_settings_draft: None,

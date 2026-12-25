@@ -616,7 +616,6 @@ impl EngineState {
             foliage_wind_override: None,
             fov_pin: None,
             anim_clock_pin: None,
-            sky_date_pin: None,
             ocean_event_pin_request: None,
             ocean_event_pin: None,
             cloud_cover_override: None,

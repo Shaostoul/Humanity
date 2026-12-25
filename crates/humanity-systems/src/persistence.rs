@@ -23,6 +23,15 @@ pub struct WorldSave {
     pub name: String,
     pub timestamp: u64,
     pub game_time: f64,
+    /// THE WORLD'S CALENDAR (2026-12-24, docs/design/game-clock.md): the date it began, as a person
+    /// writes one ("2026-12-24"); the sky, the seasons, the weather and the crops follow from it and
+    /// `game_time`. A save that names none, or a word that is no date: the date it was written on was
+    /// the real one (`clock`).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub starts_on: String,
+    /// Days that passed on that calendar while the game was closed (`time::GameTime::days_away`).
+    #[serde(default)]
+    pub days_away: f64,
     pub player_position: [f32; 3],
     pub player_rotation: [f32; 4],
     pub inventory: Vec<(String, u32)>,
@@ -448,6 +457,24 @@ fn default_character_name() -> String {
 }
 
 impl WorldSave {
+    /// The world's clock and calendar as this save left them.
+    pub fn clock(&self) -> crate::time::SavedClock {
+        use humanity_core::civil_date::{day_of_text, today};
+        let elapsed_s = self.game_time.max(0.0);
+        let starts_on = day_of_text(&self.starts_on).unwrap_or_else(|| {
+            let written = if self.timestamp > 0 { (self.timestamp / 86_400) as i64 } else { today(0) };
+            written - (elapsed_s / crate::time::EARTH_DAY_S) as i64
+        });
+        crate::time::SavedClock { elapsed_s, starts_on, days_away: self.days_away }
+    }
+
+    /// Keep the world's clock and calendar in this save.
+    pub fn keep_clock(&mut self, clock: crate::time::SavedClock) {
+        self.game_time = clock.elapsed_s;
+        self.starts_on = humanity_core::civil_date::day_text(clock.starts_on);
+        self.days_away = clock.days_away;
+    }
+
     /// A fresh OFFLINE home of the given start (data/homes/starts.ron, "homestead" or "cabin"),
     /// with empty progress, the family household, no place aboard and no meals counted. The
     /// "save wrapper" entry point: a home is a WorldSave that knows its kind and start. A start
@@ -459,6 +486,8 @@ impl WorldSave {
             name: name.into(),
             timestamp: 0,
             game_time: 0.0,
+            starts_on: String::new(),
+            days_away: 0.0,
             player_position: [0.0, 0.0, 0.0],
             player_rotation: [0.0, 0.0, 0.0, 1.0],
             inventory: Vec::new(),
@@ -1091,6 +1120,8 @@ mod tests {
             name: "Test Save".to_string(),
             timestamp: 1700000000,
             game_time: 3600.0,
+            starts_on: "2026-12-24".into(),
+            days_away: 1.5,
             player_position: [10.0, 5.0, -3.0],
             player_rotation: [0.0, 0.0, 0.0, 1.0],
             inventory: vec![
@@ -1269,7 +1300,8 @@ mod tests {
 
         assert_eq!(loaded.name, save.name);
         assert_eq!(loaded.timestamp, save.timestamp);
-        assert!((loaded.game_time - save.game_time).abs() < f64::EPSILON);
+        assert_eq!(loaded.clock(), save.clock());
+        assert_eq!(loaded.clock(), crate::time::SavedClock { elapsed_s: 3600.0, starts_on: 20_811, days_away: 1.5 });
         assert_eq!(loaded.inventory.len(), save.inventory.len());
         assert_eq!(loaded.constructions.len(), save.constructions.len());
         assert_eq!(loaded.kind, save.kind);
@@ -1300,6 +1332,24 @@ mod tests {
         assert_eq!(loaded.start, "homestead");
         let _ = std::fs::remove_file(&path);
         let _ = std::fs::remove_dir(&dir);
+    }
+
+    /// A SAVE WITH NO DATE IN IT was written on the real date: 1 December 2026, ten days into its
+    /// world, began on 21 November. A word that is no date is read the same way, never as day 0.
+    #[test]
+    fn a_save_without_a_date_was_written_on_the_real_one() {
+        let mut save = WorldSave::new_offline("t", "homestead");
+        save.timestamp = 1_796_083_200 + 3_600; // 2026-12-01 01:00
+        save.game_time = 10.5 * crate::time::EARTH_DAY_S;
+        let day = humanity_core::civil_date::day_of_text;
+        assert_eq!(Some(save.clock().starts_on), day("2026-11-21"));
+        save.starts_on = "the first of May".into();
+        assert_eq!(Some(save.clock().starts_on), day("2026-11-21"));
+        save.starts_on = "2027-05-01".into();
+        assert_eq!(Some(save.clock().starts_on), day("2027-05-01"));
+        let kept = save.clock();
+        save.keep_clock(kept);
+        assert_eq!((save.starts_on.as_str(), save.game_time), ("2027-05-01", 10.5 * crate::time::EARTH_DAY_S));
     }
 
     /// A SAVE FROM BEFORE THE BODY SLIDERS (2026-11-09) loads with the body as made: its appearance

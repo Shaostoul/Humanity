@@ -2086,6 +2086,7 @@ async function handleMessage(msg) {
               // The shared world's clock and how fast it runs (2026-10-04): the Game Admin
               // window's Shared world clock shows the speed.
               if (typeof game.time_scale === 'number') window.worldClockSpeed = game.time_scale;
+              if (typeof game.date === 'string') window.sharedWorldDate = game.date;
               if (typeof renderGameAdminClock === 'function') renderGameAdminClock();
               break;
             case 'game_fleet_totals':

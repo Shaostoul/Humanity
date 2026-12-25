@@ -320,7 +320,7 @@ pub fn draw(
                 let time_str = tf(
                     "hud.clock",
                     &[
-                        ("day", &(gt.day_count + 1)),
+                        ("date", &humanity_core::civil_date::day_words(gt.day)),
                         ("time", &format!("{:02}:{:02}", wall as u32, ((wall.fract()) * 60.0) as u32)),
                         ("season", &season_word(&gt.season)),
                     ],

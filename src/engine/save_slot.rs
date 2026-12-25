@@ -230,6 +230,9 @@ pub fn fresh_save(data_dir: &Path, starts: &Starts, start: &str, household: &str
     let new = crate::save_load::extract_world_save(&world);
 
     let mut save = WorldSave::new_offline(humanity_core::i18n::tf("avatar.home_save_name", &[("home", &start.name)]), start.id.clone());
+    // The world begins today, by this computer's date, unless whoever made it chose another
+    // (`Choice::starts_on`; a server's save follows the shared world's calendar).
+    save.starts_on = humanity_core::civil_date::day_text(crate::gui::pages::calendar::today_day());
     save.kind = if server.is_empty() { "offline" } else { "server" }.to_string();
     save.server = server.to_string();
     save.household = starts.household(&start.id, household).id.clone();
@@ -522,6 +525,7 @@ fn known_home(gui: &GuiState, slot: &SaveSlot) -> Option<Choice> {
         start: held.start.clone(),
         household: starts.household(&held.start, "").id.clone(),
         place: place_on(gui.build.ship_structure.as_ref(), &held.id),
+        starts_on: None,
     })
 }
 
@@ -534,18 +538,21 @@ fn server_of(slot: &SaveSlot) -> &str {
 }
 
 /// Write the fresh save `choice` asks for at `slot`'s file, standing on its place aboard, when the
-/// slot has no save yet (its fresh save would otherwise know no place). Nothing for a choice with
-/// no place: `open_slot` makes that save itself.
+/// slot has no save yet (its fresh save would otherwise know no place), its world beginning on the
+/// date chosen. Nothing for a choice with neither: `open_slot` makes that save itself.
 fn write_chosen(saves_dir: &Path, data_dir: &Path, slot: &SaveSlot, choice: &Choice, look: &Look) -> Result<(), String> {
     let path = humanity_systems::persistence::slot_path(saves_dir, slot);
-    if path.exists() || choice.place.is_none() {
+    if path.exists() || (choice.place.is_none() && choice.starts_on.is_none()) {
         return Ok(());
     }
     let server = server_of(slot);
     let mut save = fresh_save(data_dir, &Starts::load(data_dir), &choice.start, &choice.household, server, look);
     save.ship_place = choice.place.clone();
+    if let Some(day) = choice.starts_on {
+        save.starts_on = humanity_core::civil_date::day_text(day);
+    }
     humanity_systems::persistence::save_world(&path, &save)?;
-    log::info!("Made a fresh {} save of a {} ({}), on the plot chosen there", save.kind, save.start, save.household);
+    log::info!("Made a fresh {} save of a {} ({}), as chosen, beginning {}", save.kind, save.start, save.household, save.starts_on);
     Ok(())
 }
 
@@ -805,7 +812,7 @@ pub fn take_answer(gui: &mut GuiState, mut answer: HomeAnswer) -> Option<(SaveSl
             let household = asked.filter(|(s, _)| *s == held.start).map(|(_, h)| h).unwrap_or_default();
             let household = crate::gui::pages::where_you_live::starts().household(&held.start, &household).id.clone();
             let place = place_on(gui.build.ship_structure.as_ref(), &held.id);
-            Some((slot, Choice { start: held.start.clone(), household, place }))
+            Some((slot, Choice { start: held.start.clone(), household, place, starts_on: None }))
         }
         _ => None,
     };
@@ -919,7 +926,7 @@ pub fn enter_pairing_gui(gui: &mut GuiState, pairing: &str) -> Result<(), String
             gui.player.launcher_selected_world = own.as_ref().map(|s| s.name.clone()).unwrap_or_default();
             if own.is_none() {
                 let c = crate::gui::pages::where_you_live::draft_choice(crate::gui::pages::where_you_live::starts());
-                choose_new_home(&c.start, &c.household);
+                choose_new_home(&c.start, &c.household, c.starts_on);
             }
             gui.world_people.copresence_solo = true;
         }

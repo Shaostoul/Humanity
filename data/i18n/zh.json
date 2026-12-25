@@ -10848,7 +10848,7 @@
         "uncommon": "少见"
       },
       "seasons": {
-        "fall": "秋季",
+        "autumn": "秋季",
         "spring": "春季",
         "summer": "夏季",
         "winter": "冬季"
@@ -38531,7 +38531,7 @@
           "uncommon": "f68179"
         },
         "seasons": {
-          "fall": "f63738",
+          "autumn": "f63738",
           "spring": "43be5a",
           "summer": "f6a116",
           "winter": "cedc26"

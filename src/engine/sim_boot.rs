@@ -194,12 +194,6 @@ pub(crate) fn boot(opts: SimBootOptions) -> SimBoot {
     // the automated machines (systems::crafting::register).
     humanity_systems::crafting::register(&mut data_store);
     humanity_systems::livestock::register(&mut data_store); // the herd's saved timers until world entry
-    // Absolute clock restore from a save (2026-09-25, offline
-    // progression): see systems::time::request_restore_elapsed.
-    data_store.insert(
-        "time_restore_elapsed_request",
-        std::sync::Mutex::new(Option::<f64>::None),
-    );
     // Plant a bed/tray/field grow area (v0.738 grain loop): (machine id,
     // plant id, unit count). One CropInstance per unit, tagged with the
     // machine id as its grow-area so the Garden GUI groups them.

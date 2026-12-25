@@ -900,7 +900,7 @@ fn remember_new_home(state: &GuiState) -> Option<wyl::Choice> {
         return None;
     }
     let choice = wyl::draft_choice(wyl::starts());
-    humanity_systems::persistence::live_save::choose_new_home(&choice.start, &choice.household);
+    humanity_systems::persistence::live_save::choose_new_home(&choice.start, &choice.household, choice.starts_on);
     log::info!("Characters: a new home, a {} ({})", choice.start, choice.household);
     Some(choice)
 }

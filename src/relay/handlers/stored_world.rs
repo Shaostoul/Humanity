@@ -46,6 +46,8 @@ pub struct StoredWorld {
     pub air_events: Vec<AirEvent>,
     pub air_holes: Vec<Hole>,
     pub game_time: f64,
+    /// The date the world began, a day number; None when the text says none (the world is then on today's date).
+    pub starts_on: Option<i64>,
     pub next_entity_id: u64,
     /// How many of its entries could not be read.
     pub left_out: u64,
@@ -92,6 +94,7 @@ impl StoredWorld {
         world.air_events = each(&text, "air_events", &mut world.left_out);
         world.air_holes = each(&text, "air_holes", &mut world.left_out);
         world.game_time = text["game_time"].as_f64().unwrap_or(clock);
+        world.starts_on = text["starts_on"].as_str().and_then(humanity_core::civil_date::day_of_text);
         world.next_entity_id = world.next_entity_id.max(text["next_entity_id"].as_u64().unwrap_or(0));
         world
     }
@@ -137,6 +140,7 @@ pub fn load(db: &Storage) -> (Option<StoredWorld>, Option<Unread>) {
     let older = StoredWorld {
         entities: before.entities,
         game_time: newest.game_time.max(before.game_time),
+        starts_on: before.starts_on,
         next_entity_id: newest.next_entity_id.max(before.next_entity_id),
         older: true,
         // What had failed in the air then may be mended since, and would have been failing all the while: the ship is whole.
