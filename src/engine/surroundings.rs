@@ -91,6 +91,15 @@ pub(crate) fn draw(state: &mut EngineState, near: Option<Arc<NeighbourView>>) {
     };
     put_shell(state, NEAR, made);
     state.surroundings.drawn = near;
+    gather_fences(state);
+}
+
+/// The thick fences that stand now, your own home's and those of the homes round you, for what is laid along them
+/// (`HomeDraw::fences`): asked for whenever either set is drawn again.
+pub(crate) fn gather_fences(state: &mut EngineState) {
+    let mut all = state.home_draw.own_fences.clone();
+    all.extend(state.surroundings.drawn.iter().flat_map(|v| v.meshes().fences.iter().cloned()));
+    state.home_draw.fences = humanity_ship::home_fence::each_once(all);
 }
 
 /// The homes that stand changed with the ship itself, by a plot opened to you: draw them, and what hides behind their walls.
@@ -235,6 +244,7 @@ fn put(state: &mut EngineState, made: Made) {
     let homes = view.neighbours.len();
     put_shell(state, NEAR, made.shell);
     state.surroundings.drawn = Some(view);
+    gather_fences(state);
     state.sight_colliders = made.sight;
     // The Maps page's plan looks for what changed.
     state.home_draw.edits += 1;

@@ -10,7 +10,7 @@
 //! that 1K saved over the choice.
 //!
 //! So the base service and the game take the data folder's parent as their working folder as soon as
-//! they run, before anything reads a file ([`settle`], called first thing in main.rs), as the phone's app does
+//! they run, before anything reads a file ([`settle`], called first thing in program.rs), as the phone's app does
 //! (src/android.rs `use_app_folder`). The server (`--headless`), the simulation runs and the
 //! command-line tools keep the folder they were started in: a path given to them is relative to it.
 

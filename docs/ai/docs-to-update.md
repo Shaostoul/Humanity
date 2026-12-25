@@ -45,6 +45,24 @@ see-through, so the picture behind the page shows softly; the Theme page's "How 
 website's own sky too. Out of date: guides that say help opens from the ? button only, and the Theme guide where it says boxes
 are solid until a picture is chosen.
 
+### 2026-12-23, HumanityOS starts with a small program first, on Windows (updater.md, "Two parts on Windows")
+
+What a person sees: nothing new on a good day, besides an update of about 45 MB where it was 175. When the new version is
+missing or damaged, HumanityOS itself asks in a plain window whether to go back to the version before; with none to go
+back to, it says where to download it again. The first start after a download takes a few seconds longer and says
+"HumanityOS is getting ready". A version downloaded by hand is the one that runs, also an older one. With this the entry
+about going back to the version before (BUG-713 to BUG-715) is done, its Chinese included.
+**What the download page and the help should say**, on Windows only:
+- Size, on the download page: "About 45 MB to download (it was 175). HumanityOS unpacks itself the first time it
+  starts, and keeps the version before each update, so it takes about 230 MB on the disk and about 400 later."
+- The question, in the help: "If HumanityOS asks whether to go back to the version before, the new version has stopped
+  several times in a row or its file is damaged. Going back first makes a copy of your files, saves and messages, then
+  opens the version you had before. Keeping the new one changes nothing, and it asks again next time."
+Updated in the commit, English and Chinese: getting-started.md. English: updater.md, config-and-data-folders.md, platforms.md,
+release.md, updater-testing.md, FEATURES.md, the crate card. Left: the how-tos and data/help/, if one says that the
+program is one file or names `HumanityOS.exe.old`; docs/OVERVIEW.md ("One program") may stay as it is, since both parts
+are one program once it runs; docs/STATUS.md.
+
 ### 2026-12-23, the ring's floor goes all the way round, and homes stand on both sides of a street (ship-generator.md 11.3)
 
 What a person sees: the streets and cross paths curve up and right round the ring, and can be walked. 112 homes can be lived in where
@@ -396,18 +414,6 @@ as they come", for our own clothes, furniture, instruments, sky and map packs. L
 - the glossary, if "pack" is not in it;
 - the Chinese of the new preset (`data/i18n/zh/gui/graphics_presets.json`) and of `graphics.best*`,
   `graphics.new_packs*` and `new_packs.*` in `data/i18n/zh.json`.
-
-### 2026-12-23, HumanityOS can go back to the version before (BUG-713 to BUG-715, updater.md)
-
-What a person sees: an update is started once before it takes its place, and one that does not run on this computer never
-goes in. One that starts and keeps stopping can be left again: the icon beside the clock offers "Go back to the version
-before" once the game stopped unexpectedly twice in a row, and the game asks by itself at the third start in a row that
-did not end well. It asks first, copies the person's own files, and does not install that version by itself again.
-"Install" may be pressed at any moment, in any order. Updated in the commits: getting-started.md, the-icon-beside-the-clock.md,
-updater.md, FEATURES.md. Out of date: the Chinese `data/i18n/zh/library/getting-started.md`, which still says that
-HumanityOS cannot go back by itself (the steps by hand are now only for when nothing opens) and to press Install only
-once. Chinese words missing, shown in English until then: `way_back.*`, `app_update.does_not_run`,
-`app_update.went_back*`, `app_update.why.trial_*`, `base.tray_go_back`.
 
 ### 2026-12-23, Peaceful or Combat, and nobody steals (game-modes.md section 7)
 

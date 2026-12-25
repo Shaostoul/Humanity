@@ -54,6 +54,10 @@ pub mod home_exterior;
 pub mod home_frame;
 /// A hedge or a dry-stone wall on a plot's edges, in place of its design's boards.
 pub mod home_fence;
+/// Stones made from a recipe: blocks with round edges, breaks and dents (data/homes/stones.ron).
+pub mod stones;
+/// A dry-stone wall laid of them, stone by stone.
+pub mod stone_wall;
 pub mod home_structure;
 /// Every home of a kind its own: a kind's recipe (data/homes/variety/<kind>.ron) and the picks each
 /// plot is dealt (`plot_looks`; docs/design/home-grid.md section 13).

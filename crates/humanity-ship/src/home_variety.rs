@@ -347,6 +347,13 @@ impl Finishing {
         roofs.into_iter().chain(frames).chain(fence).map(|g| TrimGroup { look: self.group_look(&finish, g.part, g.colour), verts: g.vertices, indices: g.indices }).collect()
     }
 
+    /// The thick fences on `body`'s edges in `finish`, less its shell's `cuts`, in the design's metres
+    /// (`HomeStructure::fence_runs`): none for a finish with boards there.
+    pub fn fence_runs(&self, finish: &PlotFinish, body: &HomeStructure, cuts: &[ShellCut]) -> Vec<crate::home_fence::FenceRun> {
+        let fence = self.fence(finish).zip(finish.fence.as_ref());
+        fence.map_or_else(Vec::new, |(shape, s)| body.fence_runs(shape, &s.look, cuts))
+    }
+
     /// What each pick is (`FINISHES_FILE`).
     pub fn finishes(&self) -> &Finishes {
         &self.finishes
@@ -398,7 +405,7 @@ impl Finishing {
 }
 
 /// Counts the edits of the files a home is finished from (`FINISHES_FILE`, the recipes, looks.ron,
-/// greenhouses.ron)
+/// greenhouses.ron, stones.ron)
 /// since the game started: what draws the homes makes them again when it moves.
 static EDITS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
@@ -409,7 +416,7 @@ pub fn finish_edits() -> u64 {
 
 /// Whether a save of `file` (a path under data/) changes how homes are finished; if so it is counted.
 pub fn note_edit(file: &str) -> bool {
-    let ours = [FINISHES_FILE, crate::ship_looks::LOOKS_FILE, crate::greenhouse::GREENHOUSES_FILE].contains(&file) || file.strip_prefix(VARIETY_DIR).is_some_and(|f| f.starts_with('/'));
+    let ours = [FINISHES_FILE, crate::ship_looks::LOOKS_FILE, crate::greenhouse::GREENHOUSES_FILE, crate::stones::STONES_FILE].contains(&file) || file.strip_prefix(VARIETY_DIR).is_some_and(|f| f.starts_with('/'));
     if ours {
         EDITS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     }
@@ -544,6 +551,9 @@ impl Finishes {
         let (thin, thick) = crate::home_fence::THICK_M;
         if let Some(s) = f.fence_shapes.iter().find(|s| !(thin..=thick).contains(&s.thick_m)) {
             return Err(format!("the fence shape {} must be {thin} to {thick} m thick", s.id));
+        }
+        if let Some((id, wrong)) = f.fence_shapes.iter().find_map(|s| Some((&s.id, s.stones.as_ref()?.wrong()?))) {
+            return Err(format!("the stones of the fence shape {id}: {wrong}"));
         }
         for r in &f.walls {
             if let Some(t) = r.trim_tint.as_ref().filter(|t| f.tint(t).is_none()) {
@@ -844,6 +854,11 @@ mod tests {
         let looks = ShipLooks::load(&data()).expect("data/ship/looks.ron");
         for r in f.walls.iter().chain(&f.roofs).chain(&f.fences).chain([&f.trim]) {
             assert!(looks.looks.iter().any(|l| l.material == r.look), "{} is drawn in {}, which looks.ron has no row for", r.id, r.look);
+        }
+        let sorts = crate::stones::Stones::load(&data()).expect("data/homes/stones.ron");
+        for (s, stones) in f.fence_shapes.iter().filter_map(|s| Some((s, s.stones.as_ref()?))) {
+            assert!(looks.looks.iter().any(|l| l.material == stones.inside), "the joints of the {} are {}, which looks.ron has no row for", s.id, stones.inside);
+            assert!(sorts.sort(&stones.of).is_some(), "the {} is laid of {}, which stones.ron does not have", s.id, stones.of);
         }
         let boards = looks.of("painted_boards");
         let red = boards.painted([124, 44, 36]);
