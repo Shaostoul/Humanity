@@ -236,6 +236,7 @@ Wired and shielded, like every line of the ship.
    - **The home behind** is its kind's first house while the room stands, whatever the ship dealt it, for that is the house the
      room fits. A garden with a tree or a bed where the room stands gives way to the kind's usual one.
    - **Both homes are open to the person**, with no permit: they walk out of their own door, over the line and in at the other.
+   - **Some homes have a cell the ring shares behind them** (a park, a commons, a public stair) and no other home. The page says so; theirs is the glass street of rung 3.
    - **In a game of one's own only.** On a server the home behind is somebody's, who has to agree first: rung 5. The page says so.
    - **In the first house only**, on both plots: rung 6. The page says which house that is.
 3. **The middle for ten and the glass street**, with the side rooms, and the drawing on the Home page.

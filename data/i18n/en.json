@@ -26775,7 +26775,7 @@
     "shared_have": "Your living room and kitchen are shared with the home behind yours. Its half of the room is the same as yours.",
     "shared_in_the_way": "these stand where it goes, so move them first: {{things}}.",
     "shared_intro": "For two people who want to live together. A living room and kitchen are built between your house and the one behind it, with a table for eight. Both front doors open into it, and you each keep your own house and garden.",
-    "shared_nobody_behind": "there is no home behind yours.",
+    "shared_nobody_behind": "There is no home behind yours, so there is none to share a room with.",
     "shared_none": "there is none.",
     "shared_not_built": "The shared room can't be built here: {{why}}",
     "shared_not_empty": "these still hold something, so empty them first: {{things}}.",

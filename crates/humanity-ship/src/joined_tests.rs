@@ -173,19 +173,28 @@ fn a_person_walks_from_one_house_to_the_other() {
     }
 }
 
-/// EVERY HOME HAS ONE BEHIND IT, of its kind and as long, the two sharing a side; and that one's is the first again.
+/// A HOME HAS ANOTHER BEHIND IT, of its kind and as long, the two sharing a side, and that one's is the first again. A few have a cell the ring
+/// shares there instead (a park, a public stair), and then the player has no home behind them.
 #[test]
-fn every_home_has_a_home_behind_it() {
+fn a_home_has_a_home_or_a_shared_cell_behind_it() {
     let ship = ShipStructure::load_ship_file(&data()).expect("the ship file loads");
     let homes: BTreeMap<&str, &crate::ship_structure::Plot> = ship.plots.iter().filter(|p| p.kind == "homestead").map(|p| (p.id.as_str(), p)).collect();
     assert!(homes.len() > 100, "{} homes", homes.len());
+    let mut alone = Vec::new();
     for (id, p) in &homes {
         let behind = plot_behind(id).unwrap_or_else(|| panic!("{id} has a plot behind it"));
-        let b = homes.get(behind.as_str()).unwrap_or_else(|| panic!("{id}: {behind} is no home"));
+        let Some(b) = homes.get(behind.as_str()) else {
+            alone.push(*id);
+            continue;
+        };
         assert_eq!(plot_behind(&behind).as_deref(), Some(*id));
         let ((lo, hi), (blo, bhi)) = (p.aabb(), b.aabb());
         assert!((lo.z, hi.z) == (blo.z, bhi.z) && ((hi.x - blo.x).abs() < 1e-3 || (bhi.x - lo.x).abs() < 1e-3), "{id} and {behind} do not stand back to back");
     }
+    assert!(!alone.is_empty() && alone.len() * 5 < homes.len(), "{} of {} homes have no home behind them: {alone:?}", alone.len(), homes.len());
+    let on = |id: &str| ShipStructure::load_and_assemble_shipped(&data(), Some(id)).unwrap();
+    assert_eq!(home_behind(&on("r0-32-0")).map(|p| p.id.as_str()), Some("r0-33-0"));
+    assert!(home_behind(&on(alone[0])).is_none(), "{}", alone[0]);
 }
 
 /// NOTHING OF A HOUSEHOLD'S STANDS WHERE THE ROOM GOES as the ship hands a home out, so anybody can build it at once; and a chair of theirs
