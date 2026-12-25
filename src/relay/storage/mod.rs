@@ -814,7 +814,7 @@ impl Storage {
             );"
         )?;
 
-        // The copy of a home that is open to everybody, to show to whoever comes by (home_copies.rs). It goes with the
+        // The copy of a home, to show to whoever may come in: sealed, unless that is everybody (home_copies.rs). It goes with the
         // home, whichever of the ways a home goes: the trigger is there so that none of them can forget it.
         conn.execute_batch(
             "CREATE TABLE IF NOT EXISTS game_home_copies (

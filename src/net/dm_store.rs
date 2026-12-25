@@ -611,6 +611,10 @@ impl DmStore {
     pub fn cert_sent_to(&self, peer: &str) -> bool {
         self.body.certs_sent.get(peer).is_some_and(|v| !v.is_empty())
     }
+    /// Everybody I gave a pass that still stands.
+    pub fn holders_of_my_passes(&self) -> impl Iterator<Item = &String> {
+        self.body.certs_sent.iter().filter(|(_, passes)| !passes.is_empty()).map(|(peer, _)| peer)
+    }
     /// The passes I gave `peer` that still stand.
     pub fn passes_sent_to(&self, peer: &str) -> &[SentPass] {
         self.body.certs_sent.get(peer).map(|v| v.as_slice()).unwrap_or(&[])

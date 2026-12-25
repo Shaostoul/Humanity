@@ -1,5 +1,5 @@
 //! THE REAL ROOMS OF THE OPEN HOME NEAR YOU (docs/design/who-may-come-in.md, rung 3): when you come near a home that is open to
-//! everybody, the copy its owner's app sent is fetched from the server, its furniture made ready, and the house they built put in
+//! everybody, or to you, the copy its owner's app sent is fetched from the server, its furniture made ready, and the house they built put in
 //! place of the plain one of its kind, furnished. You look, walk and use its doors. Nothing in it runs, holds or gives anything.
 //!
 //! WITHOUT A STUTTER. The copy is fetched and read, and the furniture's models are read, on threads of their own; the pieces go to
@@ -26,7 +26,7 @@ use crate::engine::interact::{ObjectRef, Placed};
 use crate::engine::machine_models::{keep_materials, part_key, part_mesh, read_models, ReadModel};
 use crate::engine::state::{EngineState, GrowSpot};
 use crate::gui::TowerConfig;
-use crate::net::open_rooms::{fetch, To};
+use crate::net::open_rooms::{fetch, To, Whose};
 use crate::renderer::mesh::Mesh;
 use crate::renderer::RenderObject;
 
@@ -125,6 +125,18 @@ impl ShownHomes {
     }
 }
 
+/// Whose home stands on `plot`, as far as its rooms may be shown to me: one open to everybody, a friend's that is open to friends, or
+/// that of somebody whose permit for it I hold. None: it is shut to me, or its person only let me in after a knock.
+fn whose(gs: &crate::gui::GuiState, plot: &str) -> Option<Whose> {
+    let household = &gs.homes.household;
+    if household.open_homes.contains(plot) {
+        return Some(Whose::OpenToAll);
+    }
+    let friend = household.friends_homes.iter().find(|(_, at)| *at == plot).map(|(key, _)| key);
+    let held = || gs.chat.dm_store.as_ref()?.permits_held().iter().find(|h| h.permit.plot == plot).map(|h| &h.from).filter(|_| household.usable.contains(plot));
+    Some(Whose::Theirs { person: friend.or_else(held)?.clone(), me: gs.identity.identity_keys.clone()? })
+}
+
 /// Which open home is to be shown, with this session's token at its server: the one near you, and once you have left it the same until
 /// another is near, you are `GONE_M` from it or it is open no more. None while there is none, or not aboard, or not signed in there yet.
 fn wanted(state: &EngineState) -> Option<To> {
@@ -136,7 +148,7 @@ fn wanted(state: &EngineState) -> Option<To> {
     let at = (state.camera.position.x, state.camera.position.z);
     let still = |plot: &String| ship.plots.iter().find(|p| p.id == *plot).is_some_and(|p| ship.off_plot(p, at) < GONE_M * GONE_M);
     let left = || state.shown_homes.near.as_ref().map(|n| &n.plot).filter(|p| still(p));
-    let open = |p: &&String| household.open_homes.contains(*p);
+    let open = |p: &&String| whose(gs, p.as_str()).is_some();
     let plot = household.near.as_ref().filter(open).or_else(left).filter(open)?.clone();
     let server = crate::gui::pages::chat::norm_server_url(&gs.servers.server_url);
     let given = state.shown_homes.given.as_ref().is_some_and(|(at, _)| *at == plot);
@@ -202,10 +214,11 @@ fn ask(state: &EngineState, to: &To) -> Stage {
     if let Some((_, copy)) = state.shown_homes.given.as_ref().filter(|(at, _)| *at == to.plot) {
         return Stage::Here(Box::new(copy.clone()));
     }
+    let Some(whose) = whose(&state.gui_state, &to.plot) else { return Stage::None(Instant::now() + ASK_AGAIN) };
     let to = to.clone();
     let (done, from) = channel();
     // A thread that does not start drops its end, and it is asked for again.
-    let _ = std::thread::Builder::new().name("open_home_fetch".into()).spawn(move || done.send(fetch(&to)));
+    let _ = std::thread::Builder::new().name("open_home_fetch".into()).spawn(move || done.send(fetch(&to, &whose)));
     Stage::Coming(from)
 }
 

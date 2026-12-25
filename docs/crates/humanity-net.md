@@ -16,12 +16,12 @@ the relay rather than on top of it.
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
   - `feature = "native"`: `net/`
-- **Size:** 44,589 lines in 86 files, 7,888 of them in 28 test files.
+- **Size:** 44,720 lines in 86 files, 7,954 of them in 28 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 59.
-- **May use** (the plan): core, protocol. **Uses today** (references in non-test code): core 122, protocol 80, gui 1, relay 1, systems 1.
-- **May be used by** (the plan): gui, engine, base, app, big-part. **Used today by:** gui 708, engine 88, base 12.
-- **Wrong-way references:** 3 in code, to gui 1, relay 1, systems 1; 6 in test code, to relay 3, ship 2, systems 1. Each is held to its file's budget in scripts/crate-layers.json and must go before this crate is cut (docs/design/crate-split.md, rung 0, "Not counted"); `node scripts/check-crate-layers.js` fails on any other.
-- **Its lib tests:** 426 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
+- **May use** (the plan): core, protocol. **Uses today** (references in non-test code): core 122, protocol 81, gui 1, relay 1, systems 1.
+- **May be used by** (the plan): gui, engine, base, app, big-part. **Used today by:** gui 708, engine 89, base 12.
+- **Wrong-way references:** 3 in code, to gui 1, relay 1, systems 1; 7 in test code, to relay 4, ship 2, systems 1. Each is held to its file's budget in scripts/crate-layers.json and must go before this crate is cut (docs/design/crate-split.md, rung 0, "Not counted"); `node scripts/check-crate-layers.js` fails on any other.
+- **Its lib tests:** 427 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 
 ```
 just test-lib --crate humanity-engine net:: --skip engine::frame_net:: --skip gui::pages::settings::recovery_net::
@@ -47,7 +47,7 @@ just test-lib --crate humanity-engine net:: --skip engine::frame_net:: --skip gu
 | `net::http::refusal` | 12 | gui 12 |
 | `net::protected::ProtectedAction` | 12 | gui 12 |
 
-And 255 more items, 522 references (`node scripts/crate-cards.js --interface humanity-net` lists them all).
+And 256 more items, 523 references (`node scripts/crate-cards.js --interface humanity-net` lists them all).
 <!-- end generated -->
 
 ## Rules

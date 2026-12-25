@@ -43,6 +43,9 @@ pub(crate) fn open_for(
         household.near = standing.and_then(|p| near_open(household, ship, (p.x, p.z)));
         household.near_looked_s = now_s;
     }
+    // One that shut to me since is not near.
+    let near = household.near.take().filter(|id| lets_me_in(household, id));
+    household.near = near;
     // Where the player stands matters only when something is or was open.
     // The home behind that shares a room with mine is open to me always, and lit while I am on either plot: the room is one, and
     // its other half is that home's (humanity_ship::joined).
@@ -64,24 +67,32 @@ pub(crate) fn open_for(
 /// How near a home open to friends, to everybody or after a knock has to be before it opens, metres: well before anybody is at its gate.
 const NEAR_M: f32 = 30.0;
 /// The one that is open stays so until another is nearer by this much, or it is this much farther than [`NEAR_M`]
-/// away, metres: walking along the middle of a street must not open two in turn.
-const KEEP_M: f32 = 8.0;
+/// away, metres: walking along the middle of a street must not open two in turn, and yet the gate across the street must open
+/// before you are at it, and a street is 6 m wide (BUG-NEW-4: at 8 m it never did).
+const KEEP_M: f32 = 1.5;
+
+/// Whether the home on plot `id` is one that friends or everybody may come into, whose person let me in, or for which I hold a permit; and I
+/// was not shown out of it.
+fn lets_me_in(household: &hh::Household, id: &String) -> bool {
+    let friends = || household.friends_homes.values().any(|h| h == id);
+    let open = household.open_homes.contains(id) || friends() || household.let_in_until.contains_key(id) || household.usable.contains(id);
+    open && !household.shown_out.contains(id)
+}
 
 /// The nearest home that friends or everybody may come into, or whose person let me in, for somebody at `at` (ship metres, x and z). One at a time
 /// opens, however many there are: a home that is open is built in full, with its inside (`ShipStructure::open`), and
-/// there may be thousands of them. Those of the permits I hold are open wherever I am, as before.
+/// there may be thousands of them. Those of the permits I hold are open wherever I am, and may be the nearest too: its rooms are shown
+/// (engine/shown_home.rs).
 fn near_open(household: &hh::Household, ship: &humanity_ship::ship_structure::ShipStructure, at: (f32, f32)) -> Option<String> {
-    if household.open_homes.is_empty() && household.friends_homes.is_empty() && household.let_in_until.is_empty() {
+    if household.open_homes.is_empty() && household.friends_homes.is_empty() && household.let_in_until.is_empty() && household.usable.is_empty() {
         return None;
     }
     let far = |p: &humanity_ship::ship_structure::Plot| {
         let kept = if household.near.as_deref() == Some(p.id.as_str()) { KEEP_M } else { 0.0 };
         ship.off_plot(p, at).sqrt() - kept
     };
-    let let_in = |id: &String| household.open_homes.contains(id) || household.friends_homes.values().any(|h| h == id) || household.let_in_until.contains_key(id);
-    let open = |id: &String| let_in(id) && !household.shown_out.contains(id);
     // How far first: it costs less than whether one is open, and hardly any is near.
-    let near = ship.plots.iter().map(|p| (far(p), p)).filter(|(d, p)| *d < NEAR_M && household.my_plot.as_ref() != Some(&p.id) && open(&p.id));
+    let near = ship.plots.iter().map(|p| (far(p), p)).filter(|(d, p)| *d < NEAR_M && household.my_plot.as_ref() != Some(&p.id) && lets_me_in(household, &p.id));
     near.min_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, p)| p.id.clone())
 }
 

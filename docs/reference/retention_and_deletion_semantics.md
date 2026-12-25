@@ -473,8 +473,9 @@ Ship homes increment 6 gave every world its own game save (docs/design/ship-home
   everybody are named to everybody in the world, by address and never by whose they are. The word goes when you choose "Nobody", and with
   the home and the account. While it says "Everybody", the server also keeps the copy of your home that visitors are shown
   (`game_home_copies`): the house, what stands in it and what grows there, with no name of yours, nothing of what is in your cupboards
-  and nothing of the rooms you keep closed. It is replaced when you change something, and deleted when the home is open to
-  friends only or to nobody, when you lose or give up the home, and with the account.
+  and nothing of the rooms you keep closed. While it says "Friends", or somebody holds a permit of yours for it, that copy is sealed to
+  those who may come in, and the server cannot read it. It is replaced when you change something, and deleted when the home is opened to
+  everybody or no longer is, when you lose or give up the home, and with the account.
 - **A bunk, or your place on the emergency transport list,** when no home is free, is one `game_waiting` row under the
   same id as a home's claim, deleted when you pick a home, leave the list or erase the account. `game_homes_by_day`
   keeps only each day's totals.

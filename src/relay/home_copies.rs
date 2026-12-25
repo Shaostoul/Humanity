@@ -1,12 +1,14 @@
-//! THE REAL ROOMS OF A HOME THAT IS OPEN TO EVERYBODY (docs/design/who-may-come-in.md, rung 3): the copy its person's app
-//! made of it, kept here so that whoever comes by can be shown it while that person is away.
+//! THE REAL ROOMS OF A HOME THAT OTHERS MAY COME INTO (docs/design/who-may-come-in.md, rung 3): the copy its person's app
+//! made of it, kept here so that whoever may come in can be shown it while that person is away.
 //!
-//! - `POST /api/ship/home-copy`: the copy of my home, packed ([`pack`]). It is kept only while I hold a home here whose door is
-//!   open to everybody (storage/home_guests.rs), and it goes when that door shuts or the home is let go.
-//! - `GET /api/ship/home-copy/{plot}`: the copy of the home on that plot, to anybody signed in here. The answer names nobody, and
-//!   a home that is not open, one with no copy and a plot that is none are all answered the same.
+//! - `POST /api/ship/home-copy`: the copy of my home. While its door is open to everybody (storage/home_guests.rs), packed
+//!   ([`pack`]); while it is not, sealed to those who may come in (`humanity_protocol::home_seal`), which this server cannot read. The
+//!   one is not taken for the other, and either goes when the door changes between the two, or the home is let go.
+//! - `GET /api/ship/home-copy/{plot}`: the copy of the home on that plot, to anybody signed in here while it is open to everybody, and
+//!   otherwise only to somebody in the shared world whom its gate lets in now (handlers/home_doors.rs). The answer names nobody, and
+//!   a home that is shut to the asker, one with no copy and a plot that is none are all answered the same.
 //!
-//! WHAT IS KEPT is what the copy's own reading makes of the bytes (`HomeCopy::read`), written anew and without its name:
+//! WHAT IS KEPT of a home that is open to everybody is what the copy's own reading makes of the bytes (`HomeCopy::read`), written anew and without its name:
 //! never the bytes that came, so nothing hidden in them lasts and no word a person typed is in it. Rooms its person keeps
 //! closed never left their computer (`home_copy::closed_rooms`), and the server is not told which they are.
 //!
@@ -20,6 +22,7 @@ use axum::{
     http::{header, HeaderMap, StatusCode},
     response::{IntoResponse, Response},
 };
+use humanity_protocol::home_seal;
 use humanity_systems::home_copy::{HomeCopy, Refused, MOST_BYTES};
 
 use crate::relay::handlers::msg_handlers::ask_allowed;
@@ -30,6 +33,8 @@ use crate::relay::storage::plot_owner_id;
 pub const PATH: &str = "/api/ship/home-copy";
 /// The largest copy, packed. A furnished homestead is about a tenth of it.
 pub const MOST_PACKED: usize = 256 * 1024;
+/// The largest that is sent or fetched: one of those, sealed to as many people as one may be.
+pub const MOST_SENT: usize = home_seal::most(MOST_PACKED);
 /// How often one person may send theirs, and how often ask for one, milliseconds.
 pub const SEND_EVERY_MS: u64 = 30_000;
 const ASK_EVERY_MS: u64 = 500;
@@ -63,7 +68,7 @@ async fn who(state: &RelayState, headers: &HeaderMap) -> Result<String, (StatusC
 
 /// What the database or a worker could not do, and only that: never whose home it was.
 fn failed(what: &str) -> (StatusCode, &'static str) {
-    tracing::warn!("Homes: a copy of an open home was not kept or read: {what}");
+    tracing::warn!("Homes: a copy of a home was not kept or read: {what}");
     (StatusCode::INTERNAL_SERVER_ERROR, "The server could not do that. Try again later.")
 }
 
@@ -76,6 +81,14 @@ pub async fn keep(State(state): State<Arc<RelayState>>, headers: HeaderMap, body
     let ship = state.game_world.read().await.ship_plots.ship_id.clone();
     // Read, tidied and packed anew on a thread for such work: other people's messages do not wait for it.
     let kept = tokio::task::spawn_blocking(move || {
+        let keep = |copy: &[u8], sealed: bool| state.db.keep_home_copy(&ship, &plot_owner_id(&me), copy, sealed).map_err(|e| failed(&e.to_string()));
+        if home_seal::is_sealed(&body) {
+            // Its shape is all that can be asked of it: what is in it, its reader judges.
+            return match home_seal::well_made(&body, MOST_PACKED) {
+                true => keep(&body, true),
+                false => Err((StatusCode::BAD_REQUEST, "That is not a copy of a home.")),
+            };
+        }
         let copy = unpack(&body).map_err(|why| match why {
             Refused::TooLarge => (StatusCode::PAYLOAD_TOO_LARGE, "That home is too large to show."),
             Refused::Broken => (StatusCode::BAD_REQUEST, "That is not a copy of a home."),
@@ -84,11 +97,11 @@ pub async fn keep(State(state): State<Arc<RelayState>>, headers: HeaderMap, body
         if packed.len() > MOST_PACKED {
             return Err((StatusCode::PAYLOAD_TOO_LARGE, "That home is too large to show."));
         }
-        state.db.keep_home_copy(&ship, &plot_owner_id(&me), &packed).map_err(|e| failed(&e.to_string()))
+        keep(&packed, false)
     });
     match kept.await.map_err(|e| failed(&e.to_string()))?? {
         true => Ok(StatusCode::NO_CONTENT.into_response()),
-        false => Err((StatusCode::CONFLICT, "You have no home here that is open to everybody.")),
+        false => Err((StatusCode::CONFLICT, "You have no home here whose door is open so.")),
     }
 }
 
@@ -98,8 +111,12 @@ pub async fn show(State(state): State<Arc<RelayState>>, headers: HeaderMap, Path
     if !ask_allowed(&state, &me, "home_copy_of", ASK_EVERY_MS) {
         return Err((StatusCode::TOO_MANY_REQUESTS, "Too soon after the last one."));
     }
-    let ship = state.game_world.read().await.ship_plots.ship_id.clone();
-    let copy = state.db.home_copy(&ship, &plot).map_err(|e| failed(&e.to_string()))?;
+    let (ship, let_in) = {
+        let mut world = state.game_world.write().await;
+        let let_in = world.lets_in_now(&me, &plot, &state.db);
+        (world.ship_plots.ship_id.clone(), let_in)
+    };
+    let copy = state.db.home_copy(&ship, &plot, let_in).map_err(|e| failed(&e.to_string()))?;
     let copy = copy.ok_or((StatusCode::NOT_FOUND, "Nothing to show of that home."))?;
     // Nobody between here and the asker keeps it: the door may shut in a minute.
     Ok(([(header::CONTENT_TYPE, "application/octet-stream"), (header::CACHE_CONTROL, "no-store")], copy).into_response())

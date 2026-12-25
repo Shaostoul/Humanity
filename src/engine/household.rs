@@ -964,6 +964,13 @@ fn plots_in<'a>(v: &'a serde_json::Value, key: &str) -> impl Iterator<Item = Str
     v.get(key).and_then(|l| l.as_array()).into_iter().flatten().filter_map(|p| p.as_str()).map(str::to_string)
 }
 
+/// May anybody but me come into my home here without knocking: friends or everybody, as the server keeps it, or somebody I gave a permit for it?
+pub fn somebody_may_come_in(gs: &GuiState) -> bool {
+    let Some(home) = gs.homes.home_answer.as_ref() else { return false };
+    let given = |plot: &str| gs.chat.dm_store.as_ref().is_some_and(|s| s.permits_given().iter().any(|g| g.plot == plot && gs.homes.household.given_state(g).may_stand()));
+    home.guests.is_some_and(|who| who != HomeGuests::Nobody) || home.plot.as_ref().is_some_and(|p| given(&p.id))
+}
+
 /// Open my home here to `who`, or shut it (the Household card). The server keeps it and answers with `game_home`,
 /// which says who may come in now. Err with the sentence to show when it cannot be asked.
 pub fn let_in(gs: &GuiState, who: HomeGuests) -> Result<(), String> {

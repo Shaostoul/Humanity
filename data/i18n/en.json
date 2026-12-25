@@ -16336,6 +16336,7 @@
     "was_shown_out": "{{name}} was shown out.",
     "who_cancel_hint": "Leaves your door as it is.",
     "who_copy": "While your home is open to everybody, this server keeps a copy of it for visitors: the rooms you leave open, what stands in them and what grows there. Your name is not in it, nor what is in your cupboards. It is deleted when you shut your home.",
+    "who_copy_sealed": "This server keeps a copy of your home for those who may come in: the rooms you leave open, what stands in them and what grows there. Only they can open it; the server cannot.",
     "who_everybody": "Everybody",
     "who_everybody_hint": "Everybody on this server can walk in and look round. They can take, move and build nothing. A sign stands at your gate, and people will know that this is your home.",
     "who_friends": "Friends",

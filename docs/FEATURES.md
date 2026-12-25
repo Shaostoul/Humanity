@@ -6253,9 +6253,10 @@ day, whatever else would let them in; somebody you blocked is shown out when you
 same three choices by the same words (`web/chat/chat-home.js`). Not yet: the mark on the map.
 - App: `src/gui/pages/household.rs` (`draw_who`), `src/engine/household.rs` (`let_in`, `ask_friends`), `src/engine/household_world.rs` (`near_open`); knocking: `src/engine/home_door.rs`, `src/gui/home_door.rs`
 - Relay: `src/relay/handlers/home_doors.rs` (the gate), `src/relay/handlers/home_watch.rs` (its own round every two seconds), `src/relay/handlers/home_guests.rs` (who is told), `src/relay/handlers/home_knocks.rs`, `src/relay/handlers/home_show_out.rs`, `src/engine/home_sign.rs`, `data/ship/open_house_sign.ron`, `src/relay/storage/home_guests.rs`
-**The real rooms of an open home (2026-12-25, docs/design/who-may-come-in.md, rung 3):** a home open to everybody stands for visitors as its owner
+**The real rooms of an open home (2026-12-25, docs/design/who-may-come-in.md, rung 3):** a home open to everybody, or to friends, stands for visitors as its owner
 built it: the walls, the doors, the furniture and what grows, but for the rooms its owner closed. The owner's app sends the server a copy
-without a name when it opens, and again within a minute of a change; the server forgets it when the home shuts. A visitor's game fetches it
+without a name when it opens, and again within a minute of a change; the server forgets it when the home shuts. While it is open to friends only, or
+to somebody with a permit, that copy is sealed to them and signed, and the server cannot read it (`crates/humanity-protocol/src/home_seal.rs`). A visitor's game fetches it
 30 m away, makes it ready a little each frame, and puts it in place of the plain home. They climb its stairs, use its doors and sit on its
 chairs; nothing in it runs, holds or gives anything, and nothing they do there is in the owner's home.
 - App: `crates/humanity-ship/src/shown_home.rs` (where everything stands), `src/engine/shown_home.rs` (fetched, made ready, drawn, sat on), `src/net/open_rooms.rs`, `src/engine/open_rooms.rs` (sending)

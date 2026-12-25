@@ -516,9 +516,9 @@ fn who_may_come_in_is_the_servers_word_and_everybody_asks_first() {
     tidy(&gs);
 }
 
-/// WHICH ROOMS VISITORS FIND CLOSED (rung 3): before I open my home to everybody, and while it is open, the card says what the
-/// server keeps of it and has a tick for each room that can be closed, the same list as in the home showcase. With another home
-/// standing in the world it has none, and with a home that is shut it says nothing of it.
+/// WHICH ROOMS VISITORS FIND CLOSED (rung 3): before I open my home to everybody, and while it is open, to them or to friends, the card
+/// says what the server keeps of it and has a tick for each room that can be closed, the same list as in the home showcase. With another
+/// home standing in the world it has none, and with a home that is shut it says nothing of it.
 #[test]
 fn an_open_home_has_its_closed_rooms_ticked_on_the_card() {
     crate::config::keep_saves_off_disk();
@@ -538,6 +538,9 @@ fn an_open_home_has_its_closed_rooms_ticked_on_the_card() {
     let gone = missing(&body_frame(&ctx, &theme, &mut gs), &[ticks.clone(), kept.clone()]);
     assert!(gone.is_empty(), "before it is opened: {gone:?}");
 
+    open(&mut gs, HomeGuests::Friends);
+    let gone = missing(&body_frame(&ctx, &theme, &mut gs), &[ticks.clone(), t("household.who_copy_sealed").to_string()]);
+    assert!(gone.is_empty(), "open to friends: {gone:?}");
     open(&mut gs, HomeGuests::Everybody);
     let home = gs.build.ship_structure.as_ref().unwrap().home_design().unwrap();
     let room = humanity_systems::home_copy::rooms_to_shut(&home)[0].label.clone();

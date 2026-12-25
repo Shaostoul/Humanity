@@ -312,6 +312,15 @@ impl GameWorld {
         (!theirs && (self.shown_out(e, &home.id, now_s) || !self.home_doors.open_to(player, &home.id, inside, now_s))).then(|| home.id.clone())
     }
 
+    /// Whether the gate of the home on `plot` lets the person `key` in now, read anew as before a step there. Not while they are outside
+    /// the shared world, nor at a plot that is none.
+    pub fn lets_in_now(&mut self, key: &str, plot: &str, db: &Storage) -> bool {
+        let Some((player, home)) = self.find_player_entity(key).zip(self.ship_plots.plot(plot)) else { return false };
+        let middle = Vec3::from(home.origin) + Vec3::from(home.size) * 0.5;
+        self.reread_let_in(player, middle.to_array(), db);
+        self.shut_home(player, middle, false, relay_now_s()).is_none()
+    }
+
     /// Whether both places are at one home: `from` anywhere over or under it.
     pub(super) fn at_home_of(&self, from: Vec3, to: Vec3) -> bool {
         self.home_at(to, false).is_some_and(|h| self.home_at(from, true).is_some_and(|f| f.id == h.id))

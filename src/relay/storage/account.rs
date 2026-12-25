@@ -113,7 +113,7 @@ impl Storage {
             grab("homes_let_go", "SELECT world_id, kind, days FROM homes_let_go WHERE owner_did = ?1", &[&plot_owner]);
             // Who may come into their home (storage/home_guests.rs).
             grab("home_guests", "SELECT world_id, plot_id, who FROM game_home_guests WHERE owner_did = ?1", &[&plot_owner]);
-            // The copy of their home that visitors are shown, while it is open to everybody (home_copies.rs).
+            // The copy of their home that visitors are shown (home_copies.rs).
             grab("home_copies", "SELECT world_id, length(copy) AS copy_bytes FROM game_home_copies WHERE owner_did = ?1", &[&plot_owner]);
             // Their bunk, or their place on the emergency transport list (storage/plots.rs).
             grab("ship_waiting", "SELECT world_id, bunk, since FROM game_waiting WHERE owner_did = ?1", &[&plot_owner]);

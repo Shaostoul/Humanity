@@ -12180,3 +12180,13 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   server's log, the code's file and the guide say where to go.
 - **Held by**: `a_server_nobody_owns_yet_tells_the_apps_and_writes_nothing_in_the_chat` (src/relay/features.rs),
   `scripts/tests/owner-chat-web.test.js` and `scripts/tests/server-settings-look-web.test.js`, each seen red first.
+
+## BUG-NEW-4: the open home across the street stayed shut to whoever came from the open home opposite (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by reading, while friends' homes were given their real rooms. Nobody has met it: two homes that face each other were never both open.
+- **What a person would have met**: out of the gate of one open home and across the street to the gate of another that is open too, and that gate
+  does not open.
+- **Cause**: one open home at a time is built in full, the nearest, and the one that is stays so until another is nearer by 8 m
+  (`KEEP_M`, src/engine/household_world.rs). A street between two gates is 6 m wide, so there the other never was.
+- **Fix**: 1.5 m. The gate opens about 2 m before you are at it, and walking along the middle of the street still opens one and keeps it.
+- **Held by**: `the_open_home_across_the_street_opens_as_i_come_to_its_gate` (src/engine/shared_build_tests.rs).

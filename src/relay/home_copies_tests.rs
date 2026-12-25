@@ -52,12 +52,15 @@ impl Relay {
         keep(State(self.state.clone()), Self::token(name), bytes.into()).await.map_or_else(|(status, _)| status, |r| r.status())
     }
 
-    async fn sees(&self, name: &str, plot: &str) -> Result<HomeCopy, StatusCode> {
+    async fn gets(&self, name: &str, plot: &str) -> Result<Vec<u8>, StatusCode> {
         self.clock.advance(Duration::from_millis(ASK_EVERY_MS));
         let answer = show(State(self.state.clone()), Self::token(name), Path(plot.to_string())).await.map_err(|(status, _)| status)?;
         assert_eq!(answer.headers()[header::CACHE_CONTROL], "no-store");
-        let bytes = axum::body::to_bytes(answer.into_body(), MOST_PACKED).await.expect("a whole answer");
-        Ok(unpack(&bytes).expect("what the server keeps reads back"))
+        Ok(axum::body::to_bytes(answer.into_body(), MOST_SENT).await.expect("a whole answer").to_vec())
+    }
+
+    async fn sees(&self, name: &str, plot: &str) -> Result<HomeCopy, StatusCode> {
+        Ok(unpack(&self.gets(name, plot).await?).expect("what the server keeps reads back"))
     }
 
     /// How many copies the database holds, whoever they are of and whether or not anybody is shown them.
@@ -119,6 +122,45 @@ async fn an_open_home_is_shown_and_a_shut_one_is_gone() {
         }
         assert_eq!(r.kept(), 0, "{way}");
     }
+}
+
+/// The bytes of a parcel around `copy` bytes that nobody can open: its shape is all the server asks of it.
+fn sealed(copy: usize) -> Vec<u8> {
+    let places = [home_seal::MAGIC.as_slice(), &4u16.to_be_bytes(), &[7; 4 * home_seal::PLACE]].concat();
+    [places, vec![9; humanity_protocol::pq_crypto::DILITHIUM_SIG_LEN + 16 + copy]].concat()
+}
+
+/// A HOME THAT IS NOT OPEN TO EVERYBODY IS KEPT ONLY SEALED, and handed only to somebody in the shared world whom its gate lets in: not to
+/// somebody who is signed in and no more, nor to anybody else there, who hear what they would of a home with nothing to show.
+#[tokio::test]
+async fn a_sealed_home_goes_only_to_whom_its_gate_lets_in() {
+    let r = Relay::new("sealed").await;
+    assert_eq!(r.sends("ann", sealed(20)).await, StatusCode::CONFLICT, "she has no home here");
+    r.lives_at("ann", HERS, HomeGuests::Friends).await;
+    assert_eq!(r.sends("ann", pack(&home("", 1))).await, StatusCode::CONFLICT, "one that anybody can read");
+    assert_eq!(r.sends("ann", b"HUMHOME1 and no more".to_vec()).await, StatusCode::BAD_REQUEST);
+    assert_eq!(r.sends("ann", sealed(20)).await, StatusCode::NO_CONTENT);
+
+    assert_eq!(r.gets("bo", HERS).await, Err(StatusCode::NOT_FOUND), "signed in, and not in the world");
+    let bo = {
+        let mut world = r.state.game_world.write().await;
+        let at = world.default_spawn_position();
+        world.spawn_player("bo", at)
+    };
+    assert_eq!(r.gets("bo", HERS).await, Err(StatusCode::NOT_FOUND), "nobody let him in");
+    r.state.game_world.write().await.home_doors.lets_friend_in(bo, HERS, "ann", "a pass", crate::relay::handlers::move_check::relay_now_s());
+    assert_eq!(r.gets("bo", HERS).await, Ok(sealed(20)), "as she sent it");
+    assert_eq!(r.gets("ann", HERS).await, Err(StatusCode::NOT_FOUND), "she is not there, and has no need of it");
+    let ann = plot_owner_id("ann");
+    r.state.game_world.write().await.home_doors.show_out("bo", &ann, HERS, crate::relay::handlers::move_check::relay_now_s());
+    assert_eq!(r.gets("bo", HERS).await, Err(StatusCode::NOT_FOUND), "shown out");
+
+    // To nobody: whoever holds a permit may still come in, and it is kept. To everybody: a sealed one is no use.
+    let ship = r.ship().await;
+    r.state.db.set_home_guests(&ship, &ann, HomeGuests::Nobody).unwrap();
+    assert_eq!(r.kept(), 1);
+    r.state.db.set_home_guests(&ship, &ann, HomeGuests::Everybody).unwrap();
+    assert_eq!((r.kept(), r.sends("ann", sealed(20)).await), (0, StatusCode::CONFLICT));
 }
 
 /// WHAT COMES IS NOT TRUSTED: nobody without a session is answered, nothing that is no home is kept, what would unpack to more
