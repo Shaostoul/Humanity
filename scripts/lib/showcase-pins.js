@@ -200,6 +200,10 @@ const STICKY_PIN_RESETS = Object.freeze({
   tram: "auto",
   // The closed rooms (engine/closed_rooms.rs): "0" draws the ring behind their walls too (the red twin).
   closed_rooms: "1",
+  // A frame's work is shared between the cores (2026-12-25, humanity_core::cores): "1" does all of it on the main thread (the twin).
+  one_core: "0",
+  // Only what is in view is drawn (2026-12-25, renderer/in_view.rs): "1" sends everything (the twin).
+  draw_unseen: "0",
   // The HUD (2026-10-21): a sky vantage hides it ({"hud":"0"}) so the crosshair dot in the middle
   // of the screen does not sit on the body it aims at. "1" shows it again.
   hud: "1",
