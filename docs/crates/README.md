@@ -22,7 +22,7 @@ happens to the code.
 | Card | Lines | May use | What it is for | Requests |
 |---|---:|---|---|---:|
 | [humanity-core](humanity-core.md) | 32,613 | nothing | The bottom of the stack: the small pieces every other crate leans on. | 0 |
-| [humanity-protocol](humanity-protocol.md) | 31,667 | core | What the app and the server must agree on, byte for byte. | 0 |
+| [humanity-protocol](humanity-protocol.md) | 31,670 | core | What the app and the server must agree on, byte for byte. | 0 |
 | [humanity-ship](humanity-ship.md) | 75,033 | core | The home and the ship as places a person stands in. | 0 |
 | [humanity-terrain](humanity-terrain.md) | 32,070 | core | Planets as shapes and numbers. | 0 |
 | [humanity-systems](humanity-systems.md) | 109,901 | core, ship, terrain | The simulation: what happens in the world, and why. | 0 |

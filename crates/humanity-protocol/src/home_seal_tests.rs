@@ -40,9 +40,12 @@ fn each_friend_opens_it_and_nobody_else() {
         assert!(!parcel.windows(shown.len()).any(|w| w == shown), "the parcel tells {shown:?}");
     }
     assert!(is_sealed(&parcel) && !is_sealed(COPY));
-    // The next one has a key of its own, so whoever is left out of it has nothing to open it with.
+    // The next one has a key of its own (under the same key the same copy would be the same bytes), so whoever is left out of it has
+    // nothing to open it with.
     let next = sealed_by(&ada, &people[..2], &home, COPY);
     assert!(open(&people[2], &home, &next).is_err() && open(&people[0], &home, &next).is_ok());
+    let copied = |p: &[u8]| p[p.len() - 16 - COPY.len()..p.len() - 16].to_vec();
+    assert_ne!(copied(&parcel), copied(&next), "the same key twice");
 }
 
 /// A parcel is of one home of one person: shown as another's, or on another plot, it does not open.

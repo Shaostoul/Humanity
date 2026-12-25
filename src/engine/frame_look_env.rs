@@ -45,11 +45,11 @@ pub(crate) fn run(state: &mut EngineState) {
         let home = state.home_frame();
         let crew: Vec<Vec3> = state.gui_state.world.crew_labels.iter().map(|l| home.to_home(l.pos)).collect();
         let eye = state.eye_home();
+        let theirs: Vec<Vec3> = crate::engine::shown_home::furniture(state).iter().map(|f| f.placed.label_at()).collect();
         let blockers = &mut state.gui_state.world.sight_blockers;
         // Between the eye and the labels there are: a wall anywhere else hides nothing.
         let machines = state.gui_state.build.machine_labels.iter().map(|l| l.pos);
-        let machines = machines.chain(crate::engine::shown_home::furniture(state).iter().map(|f| f.placed.label_at()));
-        let labels = machines.chain(crew.iter().copied()).chain([eye]);
+        let labels = machines.chain(theirs).chain(crew.iter().copied()).chain([eye]);
         blockers.walls.extend(humanity_ship::sight::walls_between(&state.sight_colliders, labels).cloned());
         if let Some(ship) = state.gui_state.build.ship_zones() {
             blockers.slabs.extend(humanity_ship::sight::ship_solid_slabs(ship));

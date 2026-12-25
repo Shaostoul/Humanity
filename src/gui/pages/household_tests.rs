@@ -528,7 +528,7 @@ fn an_open_home_has_its_closed_rooms_ticked_on_the_card() {
     gs.build.ship_structure = Some(humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles"));
     gs.homes.household.my_plot = Some("r0-32-0".into());
     let held = humanity_ship::starts::HeldHome { id: "r0-32-0".into(), kind: "homestead".into(), start: "homestead".into() };
-    let mut open = |gs: &mut GuiState, who| gs.homes.home_answer = Some(humanity_ship::starts::HomeAnswer { plot: Some(held.clone()), ..open_to(who) });
+    let open = |gs: &mut GuiState, who| gs.homes.home_answer = Some(humanity_ship::starts::HomeAnswer { plot: Some(held.clone()), ..open_to(who) });
     let (ticks, later) = ("Rooms visitors find closed:".to_string(), "Press Play to choose which rooms visitors find closed.".to_string());
     let kept = t("household.who_copy").to_string();
 
