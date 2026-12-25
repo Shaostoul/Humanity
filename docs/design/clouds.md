@@ -261,6 +261,17 @@ The march resolution is the largest single lever: half resolution costs about fo
 - Any change here is verified by booting into the world on the probe rig, not by `cargo check`
   ([renderer.md](../ai/renderer.md)).
 
+- **Six steps we leave alone, because somebody holds or asks for a patent on them** (findings of
+  [2026-12-23](../reference/findings/2026-12-23-cloud-rendering-patents.md) and
+  [2026-12-24](../reference/findings/2026-12-24-stored-cloud-light-patents.md); not legal advice). A patent is the reason, so none of
+  them may come in later as a harmless speed-up:
+  1. made-up samples between two real ones along a ray, filled in from the two;
+  2. the colour taken a fraction of a voxel off a found surface, along its normal;
+  3. a volume drawn as a stack of flat pictures side by side on tiled textures;
+  4. distances squeezed into the spare bits of another volume (ours have a channel of their own);
+  5. sets of sky light kept for each clock hour and blended by the clock (ask by the Sun's direction instead); this one holds for all our light;
+  6. clouds drawn to a picture and shafts of light worked out over it in Unity's HDRP.
+
 ## 6. Limits and known gaps
 
 - **BUG-079 is reopened (2026-09-20):** from orbit the deck can still read as black-and-white static;
@@ -291,6 +302,10 @@ The march resolution is the largest single lever: half resolution costs about fo
 
 Written plans:
 
+- **Clouds that hold together up close** (approved 2026-12-23, "Clouds need a lot of work"): at High the body is noise whose
+  finest cells are 0.5 to 1.8 km, so from a few hundred metres one cell fills the view and is a ball. Next come bodies from our own simulation of
+  rising moist air, light worked out ahead inside each, and a skin whose billows go down to about a metre. One cloud right first, then the family. It takes the
+  place of increments 14 to 16 below.
 - **Environment program increments 13 to 18** ([environment-program.md](environment-program.md)):
   cloud streets (13), the constructed-body segment march with a hard cost gate (14), the far-field
   crossfade and an operator acceptance sitting (15), promotion of constructed bodies to High and
