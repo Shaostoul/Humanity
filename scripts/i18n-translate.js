@@ -19,12 +19,18 @@
  *   node scripts/i18n-translate.js set zh nav.home "首页"   one corrected line, by hand
  *   node scripts/i18n-translate.js terms zh                 lines that do not use the terms list's word
  *   node scripts/i18n-translate.js labels zh                lines that name a button by another name than the button's
+ *   node scripts/i18n-translate.js starter [zh]             the starter set: its words, and how far a language is with it
+ *   node scripts/i18n-translate.js doubts zh [--list]       lines a script finds odd: a number, a length, a word to avoid
+ *        batch and pairs take [--starter "<part>" | all] and [--not-careful]; words-i18n.md, section 11
  *
  * A BATCH is two files: <name>.en.txt, `<number>|<key>|<what it is>|<English>` a line (a line break in
  * the words is written \n), for whoever translates; and <name>.json, which keeps each line's key and exact
  * English for `merge`. The answer is <name>.zh.txt beside them: `<number>|<translation>` a line.
  * `merge` refuses a line that breaks a rule, says why, and merges the rest. The person or agent
  * translating reads data/i18n/translating/<code>-terms.json first: the rules and the terms.
+ * Beside them stands <name>.sheet.md: the one page to read first, with the rules, the words of that
+ * batch and ten examples (scripts/lib/translation-help.js). A line whose English is translated
+ * elsewhere offers that translation; the answer `<number>|=` takes it.
  * What a line is (a button, a hint, a heading) is read off the key and the code that shows it
  * (scripts/lib/word-places.js); above the lines of each area stand who reads them and in what mood
  * (data/i18n/translating/areas.json, and `voice` in the language's terms file).
@@ -50,6 +56,7 @@ const path = require('path');
 const { fingerprint, places, sections } = require('../web/shared/i18n.js');
 const { layTable } = require('./lib/data-tables.js');
 const { wordPlaces } = require('./lib/word-places.js');
+const { starterOf, repeatsOf, doubtsOf, sheet } = require('./lib/translation-help.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const DIR = process.env.HOS_I18N_DIR || path.join(ROOT, 'data', 'i18n');
@@ -466,10 +473,15 @@ function readAnswers(text) {
 /** Merge one batch's answers into `lang` in place: { merged, refused: [{ key, why }], absent: [key] }.
  *  With `en`, the English the command read, a line it does not hold is refused: saving would drop it. */
 function mergeAnswers(lang, batch, answers, en) {
-  const res = { merged: 0, refused: [], absent: [] };
+  const res = { merged: 0, refused: [], absent: [], done: [] };
   batch.forEach((row, i) => {
-    const text = answers.get(i + 1);
+    let text = answers.get(i + 1);
     if (text === undefined) { res.absent.push(row.key); return; }
+    if (text.trim() === '=') {
+      // "Say it as it is said elsewhere": the translation offered, or the answer to the line it repeats.
+      text = row.offer !== undefined ? row.offer : row.like ? answers.get(row.like) : undefined;
+      if (text === undefined) { res.refused.push({ key: row.key, line: i + 1, why: '"=" takes what the batch offers, and it offers nothing here' }); return; }
+    }
     const why = en && !en.has(row.key)
       ? ['the English read has no such line: merge with the --texts the batch was made with, or it is gone since']
       : problems(row.en, text, row.key);
@@ -477,6 +489,7 @@ function mergeAnswers(lang, batch, answers, en) {
     lang.words.set(row.key, text);
     lang.made.set(row.key, fingerprint(row.en));
     res.merged++;
+    res.done.push({ key: row.key, line: i + 1, en: row.en, text });
   });
   return res;
 }
@@ -536,7 +549,7 @@ function labelReport(en, lang) {
 function options(args) {
   const o = { _: [] };
   for (let i = 0; i < args.length; i++) {
-    const m = /^--(out|groups|not|words|name|texts|area)$/.exec(args[i]);
+    const m = /^--(out|groups|not|words|name|texts|area|starter)$/.exec(args[i]);
     if (m) o[m[1]] = args[++i];
     else if (args[i].startsWith('--')) o[args[i].slice(2)] = true;
     else o._.push(args[i]);
@@ -548,15 +561,41 @@ function options(args) {
 
 const codes = () => fs.readdirSync(DIR).filter((f) => f.endsWith('.json') && f !== 'en.json').map((f) => f.slice(0, -5)).sort();
 
+/** A language's own list of what to look for in an answer: `checks` in its terms file. */
+function checksOf(code) {
+  const f = path.join(NOTES, code + '-terms.json');
+  return (fs.existsSync(f) && read(f).checks) || {};
+}
+
 /** The keys a mistake in costs someone something (data/i18n/translating/careful.json). */
 function carefulKeys(en) {
-  const c = read(path.join(NOTES, 'careful.json'));
+  const f = path.join(NOTES, 'careful.json');
+  if (!fs.existsSync(f)) return [];
+  const c = read(f);
   const said = new RegExp(c.words.map(escapeRe).join('|'), 'i');
   return [...en.keys()].filter((k) => inside(k, c.keys) || said.test(en.get(k)));
 }
 
-function writeBatch(dir, stem, keys, en, line, top = '') {
-  fs.writeFileSync(path.join(dir, stem + '.json'), JSON.stringify(keys.map((k) => ({ key: k, en: en.get(k) })), null, 1));
+/** The starter set (data/i18n/translating/starter.json) and which part each of these keys is in. */
+function starter(keys) {
+  const s = read(path.join(NOTES, 'starter.json'));
+  return { ...s, of: starterOf(keys, s) };
+}
+
+/** [key, English, translation] of every current line, the words' and the longer texts'. */
+function pairsOf(code) {
+  const out = [];
+  const take = (en, lang) => { for (const [k, v] of lang.words) if (state(k, en, lang) === 'current') out.push([k, en.get(k), v]); };
+  take(flatten(read(langFile('en'))), load(code));
+  if (fs.existsSync(path.join(NOTES, 'texts.json'))) {
+    const long = textsEnglish('all');
+    take(long.en, textsLoad(code, long.files));
+  }
+  return out;
+}
+
+function writeBatch(dir, stem, keys, en, line, top = '', extra = () => ({})) {
+  fs.writeFileSync(path.join(dir, stem + '.json'), JSON.stringify(keys.map((k, i) => ({ key: k, en: en.get(k), ...extra(k, i + 1) })), null, 1));
   fs.writeFileSync(path.join(dir, stem + '.en.txt'), top + keys.map((k, i) => line(k, i + 1)).join('\n') + '\n');
   console.log(stem + '.en.txt: ' + keys.length + ' lines, ' + keys.reduce((a, k) => a + wordsIn(en.get(k)), 0) + ' words, ' + [...new Set(keys.map(groupOf))].join(' '));
 }
@@ -599,6 +638,27 @@ function main() {
     return n ? 1 : 0;
   }
 
+  if (cmd === 'starter') {
+    const long = textsEnglish('all');
+    const all = flatten(read(langFile('en')));
+    for (const [k, v] of long.en) all.set(k, v);
+    const set = starter(all.keys());
+    const short = code ? load(code) : null;
+    const texts = code ? textsLoad(code, long.files) : null;
+    let sum = 0;
+    let left = 0;
+    for (const p of set.parts) {
+      const keys = [...all.keys()].filter((k) => set.of.get(k) === p.name);
+      const n = keys.reduce((a, k) => a + wordsIn(all.get(k)), 0);
+      const todo = code ? keys.filter((k) => { const l = k.includes('#') ? texts : short; return !l.words.has(k) || state(k, all, l) !== 'current'; }) : [];
+      const t = todo.reduce((a, k) => a + wordsIn(all.get(k)), 0);
+      console.log(p.name + (p.smallest ? ' (the smallest useful set)' : '') + ': ' + keys.length + ' lines, ' + n + ' words' + (code ? ', still to do ' + todo.length + ' lines, ' + t + ' words' : ''));
+      sum += n; left += t;
+    }
+    console.log('the starter set: ' + sum + ' words' + (code ? ', still to do ' + left : ''));
+    return 0;
+  }
+
   if (!cmd || !code) {
     console.log(fs.readFileSync(__filename, 'utf8').split('*/')[0].replace(/^.*\n\/\*\*\n/, '').replace(/^ \* ?/gm, ''));
     return 2;
@@ -631,8 +691,14 @@ function main() {
     const areas = note('areas.json').areas || [];
     if (o.area && !areas.some((a) => a.name === o.area)) throw new Error('no area is called ' + o.area + ': ' + areas.map((a) => a.name).join(', '));
     const area = areasOf(wanted, shownBy, areas);
-    const keys = wanted.filter((k) => (!o.pick || inside(k, o.pick)) && !inside(k, o.skip) && (!o.area || area.get(k).name === o.area));
-    const voice = note(code + '-terms.json').voice;
+    const first = o.starter ? starter(wanted).of : null;
+    const careful = new Set(carefulKeys(en));
+    const keys = wanted.filter((k) => (!o.pick || inside(k, o.pick)) && !inside(k, o.skip) && (!o.area || area.get(k).name === o.area) &&
+      (!first || (o.starter === 'all' ? first.has(k) : first.get(k) === o.starter)) && !(o['not-careful'] && careful.has(k)));
+    const notes = note(code + '-terms.json');
+    const voice = notes.voice;
+    const known = pairsOf(code);
+    const again = repeatsOf(known);
     split(keys, en, Number(o.words) || 4500).forEach((run, i) => {
       const stem = (o.name || (cmd === 'batch' ? 'batch' : 'pairs')) + '-' + String(i + 1).padStart(2, '0');
       // One form for the whole file: a file in both was answered in both, and the answer to a short line
@@ -640,6 +706,24 @@ function main() {
       const asBlocks = run.some((k) => isDoc(groupOf(k)));
       let last = null;
       const top = asBlocks ? '' : '# number|key|what it is|English. Answer with number|translation, one line each.\n';
+      // What the English already is elsewhere: translated before, or a line above in this file.
+      const offers = new Map();
+      if (cmd === 'batch' && !asBlocks) {
+        const above = new Map();
+        run.forEach((k, at) => {
+          const english = en.get(k);
+          const before = again.line(english).find((t) => t.key !== k && !problems(english, t.text, k).length);
+          if (before) offers.set(k, { offer: before.text });
+          else if (above.has(english)) offers.set(k, { like: above.get(english) });
+          else above.set(english, at + 1);
+        });
+      }
+      if (cmd === 'batch') {
+        fs.writeFileSync(path.join(o.out, stem + '.sheet.md'), sheet({
+          language: lang.meta.language || code, notes, lines: run.map((k) => en.get(k)), groups: [...new Set(run.map(groupOf))],
+          pairs: known, careful: run.some((k) => careful.has(k)),
+        }));
+      }
       writeBatch(o.out, stem, run, en, (k, n) => {
         // An area is said once, above its first line.
         const said = !area.get(k) || area.get(k) === last ? '' : areaLine(area.get(k), voice);
@@ -653,20 +737,26 @@ function main() {
         const at = isTable(groupOf(k)) ? k.slice(0, k.indexOf('/', groupOf(k).length)) : k;
         const line = (said ? '# ' + said + '\n' : '') + n + '|' + at + '|' + placeWords(shownBy.get(k), en.get(k)) + '|' + oneLine(en.get(k));
         if (cmd === 'pairs') return line + '\n   = ' + oneLine(lang.words.get(k));
-        return lang.words.has(k) ? line + '\n   (was translated, before the English changed: ' + oneLine(lang.words.get(k)) + ')' : line;
-      }, top);
+        const off = offers.get(k);
+        const seen = !off ? again.sentencesIn(en.get(k)).map(([a, b]) => '\n   (said before: ' + a + ' = ' + b + ')').join('')
+          : off.like ? '\n   (the same English as ' + off.like + ')' : '\n   = ' + oneLine(off.offer);
+        return (lang.words.has(k) ? line + '\n   (was translated, before the English changed: ' + oneLine(lang.words.get(k)) + ')' : line) + seen;
+      }, top, (k) => offers.get(k) || {});
     });
     return 0;
   }
 
   if (cmd === 'merge') {
     let bad = 0;
+    const shownBy = texts ? new Map() : wordPlaces(en);
+    const odd = checksOf(code);
     for (const file of o._.slice(1)) {
       const stem = file.replace(/\.[a-zA-Z-]+\.txt$/, '');
       const res = mergeAnswers(lang, read(stem + '.json'), readAnswers(fs.readFileSync(file, 'utf8')), en);
       const absent = o.partial ? [] : res.absent;
       console.log(path.basename(file) + ': ' + res.merged + ' merged, ' + res.refused.length + ' refused, ' + absent.length + ' unanswered');
       for (const r of res.refused) console.log('  line ' + r.line + ' ' + r.key + ': ' + r.why);
+      for (const r of res.done) for (const why of doubtsOf(r.en, r.text, odd, (shownBy.get(r.key) || {}).kind)) console.log('  look at line ' + r.line + ' ' + r.key + ': ' + why);
       if (absent.length) console.log('  unanswered: ' + absent.slice(0, 20).join(', ') + (absent.length > 20 ? ' ...' : ''));
       bad += res.refused.length + absent.length;
     }
@@ -695,6 +785,23 @@ function main() {
     return 0;
   }
 
+  if (cmd === 'doubts') {
+    const shownBy = texts ? new Map() : wordPlaces(en);
+    const odd = checksOf(code);
+    const count = new Map();
+    for (const [k, text] of lang.words) {
+      if (state(k, en, lang) !== 'current') continue;
+      for (const why of doubtsOf(en.get(k), text, odd, (shownBy.get(k) || {}).kind)) {
+        const what = why.split(':')[0];
+        count.set(what, (count.get(what) || 0) + 1);
+        if (o.list) console.log(k + ': ' + why + '\n    ' + oneLine(en.get(k)) + '\n  = ' + oneLine(text));
+      }
+    }
+    for (const [what, n] of count) console.log(n + ' ' + what);
+    if (!count.size) console.log('nothing odd');
+    return 0;
+  }
+
   if (cmd === 'labels') {
     const rows = labelReport(en, lang);
     for (const r of rows) console.log(r.key + ': "' + r.label + '" is ' + r.zh.join(' or ') + '\n    ' + oneLine(en.get(r.key)) + '\n  = ' + oneLine(lang.words.get(r.key)));
@@ -707,4 +814,4 @@ function main() {
 if (require.main === module) {
   try { process.exitCode = main(); } catch (e) { console.error(e.message); process.exitCode = 2; }
 }
-module.exports = { areasOf, areaLine, placeWords, followMoves, sameEnglish, textsEnglish, textsLoad, textsSave, docSections, flatten, load, serialize, problems, state, checkLanguage, statusOf, split, readAnswers, mergeAnswers, termReport, labelReport, inside, codes, DIR };
+module.exports = { areasOf, areaLine, placeWords, followMoves, sameEnglish, textsEnglish, textsLoad, textsSave, docSections, flatten, load, serialize, problems, state, checkLanguage, statusOf, split, readAnswers, mergeAnswers, termReport, labelReport, inside, codes, carefulKeys, starter, pairsOf, DIR };
