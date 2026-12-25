@@ -27,7 +27,7 @@ use crate::gui::home_look::{refused as words, Ask, Back, HomeLook, Looking, Post
 use crate::gui::GuiState;
 use humanity_core::ecs::components::CropInstance;
 use humanity_core::i18n;
-use humanity_ship::home_cells::Homes;
+use humanity_ship::home_cells::{Homes, Stand};
 use humanity_ship::ship_structure::{HomeDesign, ShipStructure};
 use humanity_ship::starts::{Growing, Start, Starts};
 use humanity_systems::farming::PlantRegistry;
@@ -235,11 +235,12 @@ pub(crate) fn by_itself(gui: &GuiState) -> bool {
 }
 
 /// How many homes stand round the one on `ship`, the home of `slot`: none round a copy, and as many as the ship's data says
-/// round your own once you are back.
+/// round your own once you are back. The parks near it stand either way.
 pub(crate) fn homes_round(ship: &mut ShipStructure, slot: &SaveSlot, data_dir: &Path) {
+    let as_filed = || Homes::load(data_dir).ok().map(|h| h.stand);
     match slot {
-        SaveSlot::Shown { .. } => ship.stand = Some(0),
-        _ if ship.stand == Some(0) => ship.stand = Homes::load(data_dir).ok().map(|h| h.stand),
+        SaveSlot::Shown { .. } => ship.stand = Some(Stand { homes: 0, ..ship.stand.or_else(as_filed).unwrap_or_default() }),
+        _ if ship.stand.is_some_and(|s| s.homes == 0) => ship.stand = as_filed(),
         _ => {}
     }
 }

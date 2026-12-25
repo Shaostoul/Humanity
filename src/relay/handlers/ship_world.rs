@@ -39,7 +39,7 @@
 //! starts cannot leave a store in a wall or a crew walk headed onto a plot.
 
 use super::game_state::{DoorDef, GameEntity, GameWorld, QuestProgress, RoomInfo, ShipRoom};
-use humanity_ship::ring_plots::STREET_PURPOSE;
+use humanity_ship::ring_plots::{centre_of, STREET_PURPOSE};
 use humanity_ship::room_types::whole_room;
 use humanity_ship::ship_structure::{PlotArrival, ShipStructure};
 use humanity_ship::zone_finder::Near;
@@ -147,9 +147,11 @@ pub fn shared_rooms(ship: &ShipStructure) -> Vec<ShipRoom> {
     // The labelled volumes inside each zone's body: rooms of their own, after every zone.
     for z in ship.zones.iter().filter(|z| !z.is_home_pod()) {
         for v in z.body.zones.iter().filter(|v| !v.label.trim().is_empty()) {
+            // One in a further town centre is told from Main Street's as its place is.
+            let (centre, at) = (centre_of(&z.id).1, z.label.split_once(", ").map(|(_, at)| at).unwrap_or_default());
             let room = ShipRoom {
-                id: v.id.clone(),
-                name: v.label.clone(),
+                id: format!("{}{centre}", v.id),
+                name: if centre.is_empty() { v.label.clone() } else { format!("{}, {at}", v.label) },
                 room_type: v.type_id.clone(),
                 position: [z.origin.0 + v.origin.0, z.origin.1 + v.origin.1, z.origin.2 + v.origin.2],
                 size: [v.size.0, v.size.1, v.size.2],
@@ -162,7 +164,7 @@ pub fn shared_rooms(ship: &ShipStructure) -> Vec<ShipRoom> {
             let (cz, cv) = (centre_xz(&rooms[zi]), centre_xz(&room));
             let mut room = room;
             room.doors.push(DoorDef { connects_to: z.id.clone(), direction: compass(cz.0 - cv.0, cz.1 - cv.1).to_string() });
-            rooms[zi].doors.push(DoorDef { connects_to: v.id.clone(), direction: compass(cv.0 - cz.0, cv.1 - cz.1).to_string() });
+            rooms[zi].doors.push(DoorDef { connects_to: room.id.clone(), direction: compass(cv.0 - cz.0, cv.1 - cz.1).to_string() });
             rooms.push(room);
         }
     }
@@ -198,10 +200,16 @@ impl RoomFinder {
 /// no place, as the characters' map already had it) and its streets, which are the ways to the places
 /// (2026-12-23: a street for every pair of the ring's rows is 35 of them, over a kilometre each way).
 /// A room in several parts is one place, its first
-/// part, and standing in any of them finds it (2026-12-23, `quest_step_at`).
+/// part, and standing in any of them finds it (2026-12-23, `quest_step_at`). And of the ring's town centres it asks for Main
+/// Street's alone: the others hold the same places.
 pub fn is_quest_place(room: &ShipRoom) -> bool {
     let way = [humanity_ship::ship_structure::PASSAGE_PURPOSE, STREET_PURPOSE].contains(&room.room_type.as_str());
-    !way && whole_room(&room.id) == room.id
+    !way && whole_room(&room.id) == room.id && beside_main_street(room)
+}
+
+/// Whether `room` is none of a further town centre's (`ring_plots::centre_of`).
+pub fn beside_main_street(room: &ShipRoom) -> bool {
+    centre_of(&room.id).1.is_empty()
 }
 
 /// True when `p` lies inside `room`'s box (its faces included).
@@ -247,13 +255,13 @@ impl GameWorld {
         self.room_finder.by_id.get(id).map(|&i| &self.rooms[i])
     }
 
-    /// The rooms someone arriving at `at` is told of (the welcome's `rooms`): every place of the ship, and the stretches of
-    /// street in their view. All the streets of a full ring would be two megabytes for every person who joins.
+    /// The rooms someone arriving at `at` is told of (the welcome's `rooms`): every place beside Main Street, and the stretches of
+    /// street and the further town centre's places in their view. All the streets of a full ring would be two megabytes for every person who joins.
     pub fn rooms_told(&self, at: [f32; 3]) -> Vec<&ShipRoom> {
         let m = self.rules.delivery.in_view_m;
         let near: std::collections::HashSet<usize> =
             humanity_core::round_the_ring::counted_both_ways(at.into(), m, self.round_m).flat_map(|p| self.room_finder.near.around([p.x - m, p.z - m, p.x + m, p.z + m])).collect();
-        self.rooms.iter().enumerate().filter(|(i, r)| r.room_type != STREET_PURPOSE || near.contains(i)).map(|(_, r)| r).collect()
+        self.rooms.iter().enumerate().filter(|(i, r)| (r.room_type != STREET_PURPOSE && beside_main_street(r)) || near.contains(i)).map(|(_, r)| r).collect()
     }
 
     /// The room a point is in: the SMALLEST room whose box holds it, so a point in the mess
@@ -344,11 +352,13 @@ impl GameWorld {
     /// handle_game_position_update for every accepted move.
     pub fn quest_step_at(&mut self, player_id: u64, position: [f32; 3]) -> (Option<QuestProgress>, Option<(String, String)>) {
         if let Some(room) = self.room_for_position(position) {
-            // A passage (purpose "corridor") is a way through, no place to visit or be greeted in.
-            if room.room_type == humanity_ship::ship_structure::PASSAGE_PURPOSE {
+            // A way through, or a further town centre's, is no place the quest asks for (`is_quest_place`). Every part of a room is
+            // asked whose it is before its id loses its part, for the centre stands after that (`commons-green-part-2-avenue-15`).
+            let theirs = centre_of(&room.id).1;
+            let id = whole_room(&room.id);
+            if !theirs.is_empty() || !self.quest_places().any(|r| r.id == id) {
                 return (None, None);
             }
-            let id = whole_room(&room.id);
             let progress = self.record_room_visit(player_id, id);
             let greeting = if progress.is_some() { self.pick_room_greeting(id) } else { None };
             return (progress, greeting);
@@ -693,7 +703,8 @@ mod tests {
     fn a_figure_above_a_plots_top_is_not_on_it() {
         let world = GameWorld::new();
         let mut plots = world.ship_plots.plots.clone();
-        plots.push(humanity_ship::ship_structure::PlotArrival { id: "low".into(), kind: "homestead".into(), origin: (200.0, 0.0, 900.0), size: (6.0, 3.0, 4.0) });
+        // Past the ship's aft end, where no home of any column is.
+        plots.push(humanity_ship::ship_structure::PlotArrival { turned: false, id: "low".into(), kind: "homestead".into(), origin: (20_000.0, 0.0, 900.0), size: (6.0, 3.0, 4.0) });
         let on = |p: [f32; 3]| plot_at(&plots, p).map(|pl| pl.id.clone());
         let p1 = plots.iter().find(|p| p.id == "r0-32-0").expect("r0-32-0").clone();
         assert_eq!(p1.size.1, 6.0, "r0-32-0 is a 6 m homestead plot");
@@ -704,8 +715,8 @@ mod tests {
         for (what, p) in [("at its door", door.to_array()), ("on its upper floor", over(4.7)), ("jumping there", over(5.9))] {
             assert_eq!(on(p).as_deref(), Some("r0-32-0"), "{what}");
         }
-        assert_eq!(on([202.0, 3.5, 902.0]), None, "over a 3 m plot's top");
-        assert_eq!(on([202.0, 1.7, 902.0]).as_deref(), Some("low"), "on a 3 m plot");
+        assert_eq!(on([20_002.0, 3.5, 902.0]), None, "over a 3 m plot's top");
+        assert_eq!(on([20_002.0, 1.7, 902.0]).as_deref(), Some("low"), "on a 3 m plot");
     }
 
     /// NO CHORE TARGET LIES INSIDE A PLOT BOX (the design's proof for increment 3), read from
@@ -1306,6 +1317,41 @@ mod tests {
         assert!(world.quest_step_at(id, at[1]).0.is_none(), "another part is no second place");
     }
 
+    /// A FURTHER TOWN CENTRE FEEDS PEOPLE AND IS NO QUEST'S (2026-12-24): with the columns past Avenues 15 and 16 open, each of the
+    /// two centres there has its own food stores beside its counters, and standing in any part of its Commons finds none of the
+    /// explore quest's places, which are Main Street's.
+    #[test]
+    fn a_further_town_centre_has_its_own_stores_and_no_quest_place() {
+        let dir = std::env::temp_dir().join(format!("humanity_centre_stores_{}", std::process::id()));
+        humanity_ship::ring_plots::copy_world_ship_files(&data(), &dir).expect("copy the ship's files");
+        humanity_ship::ring_plots::open_columns_in(&dir, 66).expect("write homes.ron");
+        let ship = ShipStructure::ship_for_relay(&dir);
+        std::fs::remove_dir_all(&dir).ok();
+
+        let mut world = GameWorld::new();
+        let one = world.provisions.stores.len();
+        world.entities.retain(|_, e| e.entity_type != "food_store");
+        world.load_ship_rooms(&ship.expect("the ship with 66 columns open"));
+        world.spawn_stores();
+        let stores: Vec<&GameEntity> = world.entities.values().filter(|e| e.entity_type == "food_store").collect();
+        assert_eq!(stores.len(), 3 * one, "each of the three centres has its stores");
+        for e in &stores {
+            let (place, centre) = (e.components["room_id"].as_str().unwrap(), centre_of(e.components["store_id"].as_str().unwrap()).1);
+            assert_eq!(centre_of(place).1, centre, "a store stands in its own centre");
+            assert_eq!(world.room_for_position(e.position).map(|r| r.id).as_deref(), Some(place), "and in its own room");
+            assert_eq!(e.components["storage"].as_bool(), Some(centre.is_empty()), "the storage quest counts Main Street's");
+        }
+
+        let id = world.spawn_player("e11e0006", [0.0, 1.7, 0.0]);
+        let green: Vec<String> = world.rooms.iter().filter(|r| r.id.starts_with("commons-green") && centre_of(&r.id).1 == "-avenue-15").map(|r| r.id.clone()).collect();
+        assert!(green.len() >= 2, "that centre's green is in parts: {green:?}");
+        for part in green {
+            let at = inside(&world, &part);
+            assert_eq!(world.room_for_position(at).map(|r| r.id), Some(part.clone()));
+            assert!(world.quest_step_at(id, at).0.is_none(), "{part} is none of the quest's places");
+        }
+    }
+
     /// "FIND YOUR HOME": the explore quest visits every room of the ship, then counts the
     /// player's own plot, and only then. A player who arrives at their own door does not finish
     /// it on the spot; someone else's plot does not count; a guest's quest has no home step.
@@ -1395,8 +1441,11 @@ mod tests {
         let want: std::collections::BTreeSet<&str> = world.rooms.iter().filter(|r| !ways.contains(&r.room_type.as_str())).map(|r| whole_room(&r.id)).collect();
         assert_eq!(places.len(), places.iter().collect::<std::collections::BTreeSet<_>>().len(), "each once");
         assert_eq!(places.iter().map(String::as_str).collect::<std::collections::BTreeSet<_>>(), want, "every room but the ways is a place, once");
-        let (got, greeting) = world.quest_step_at(id, room_point(&passages[0], None));
-        assert!(got.is_none() && greeting.is_none(), "stepping into {} counted a visit: {got:?}", passages[0].id);
+        let street = world.rooms.iter().find(|r| r.room_type == STREET_PURPOSE).expect("a street").clone();
+        for way in [&passages[0], &street] {
+            let (got, greeting) = world.quest_step_at(id, room_point(way, None));
+            assert!(got.is_none() && greeting.is_none(), "stepping into {} counted a visit: {got:?}", way.id);
+        }
     }
 
     /// A player with no place named arrives in the Commons (the guest spot), which counts as
