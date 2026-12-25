@@ -259,6 +259,7 @@ pub(crate) fn build(parts: Parts<'_>) -> WorldSim {
             // Zone-named rooms resolve through their zone's room_type; legacy ids join on
             // themselves (RoomTypeRegistry::room_bounds, the one place a room becomes a RoomBounds).
             gui.world.room_bounds = room_types.room_bounds(&room_info);
+            gui.homes.private_kinds = room_types.private_kinds();
             let mut placed = 0usize;
             // v0.538: a box home positions machines by coords in its zone (zone-local since
             // increment 1a, kept inside the footprint) and skips NO machine on a stale room id -- mirrors

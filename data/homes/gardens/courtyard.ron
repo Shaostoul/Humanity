@@ -13,7 +13,7 @@
     floor: Some("paving"),
     // The planter's soil, 0.35 m up inside its walls.
     ground: [
-        (look: "soil_on_steel_deck", from: (2.7, 5.2), to: (5.3, 7.8), height: 0.35),
+        (look: "flower_bed", from: (2.7, 5.2), to: (5.3, 7.8), height: 0.35),
     ],
     beds: [
         (machine: "grow_bed", crops: ["lettuce", "garlic"], origin: (0.8, 2.2), rows: 2, cols: 1, spacing: (1.0, 2.4), rotation: 90.0),

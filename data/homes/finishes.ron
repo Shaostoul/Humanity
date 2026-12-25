@@ -17,6 +17,12 @@
 //   within     on a fence with a shape: which other row of `fences` the fences inside the plot are (the
 //              hens' run, a screen, a balcony's rail), where half a metre of hedge has no room
 //
+// `flowers` are what grows in the boxes under the windows and the tubs beside the doors. The boxes are painted
+// with the frames. `colours` are the flowers' colours, each with how many of it there are against the others; a row
+// with none has no boxes. `head_cm` is how wide one flower is, `per_m` how many a metre of box has, `ball` true for
+// a round head of many small flowers and false for an open one, `middle` the colour of an open flower's middle,
+// `leaves` the leaves' colour, and `hang_cm` how far they hang down before the box.
+//
 // `houses` are the houses themselves, by the id of their file (data/homes/shipped/<id>.ron), with the
 // name and the line you read beside "Move into this house" on the Home page.
 //
@@ -43,7 +49,12 @@
 // at its foot for 1.2 m of height, so 50 for one of 0.9 m. A hornbeam's leaves are 4 to 9 cm long and
 // a little over half as wide; how many a square metre has is judgement, so that seen straight on they
 // hide three quarters of what is behind them. The tints are judgement: lime paints, linseed oil
-// paints and earth colours.
+// paints and earth colours, and six bright ones (coral, lavender, mint, raspberry, sky blue and sunflower, 2026-12-25)
+// as fishing towns paint their render, so that a street is a cheerful one by day.
+//
+// The flowers (2026-12-25): a zonal geranium's head is 8 to 10 cm across, a petunia 5 to 8, a marguerite daisy
+// 3 to 6, a French marigold 4 to 6, an edging lobelia 1 to 2 (drawn two or three together), and a trailing kind hangs 20 to 30 cm; how many a
+// metre has in full bloom, and the colours, are judgement.
 //
 // A house stands half in the shade of the ring's own frames, and a dark paint on a whole wall reads
 // as black there. So every paint a neighbour's wall or fence is dealt throws back at least as much
@@ -53,6 +64,7 @@
     walls: [
         (id: "timber_boards", name: "Timber boards", look: "timber_boards"),
         (id: "painted_boards", name: "Painted boards", look: "painted_boards", painted: true, trim_tint: Some("bone")),
+        (id: "painted_render", name: "Painted render", look: "painted_render", painted: true, trim_tint: Some("bone")),
         (id: "lime_render", name: "Lime render", look: "lime_render"),
         (id: "brick_slips", name: "Brick", look: "brick_slips"),
         (id: "steel_sheet", name: "Painted steel sheet", look: "standing_seam_steel", painted: true, trim_tint: Some("charcoal")),
@@ -80,13 +92,19 @@
         (id: "barn_red", name: "Barn red", colour: (168, 66, 50)),
         (id: "bone", name: "Bone", colour: (228, 222, 204)),
         (id: "charcoal", name: "Charcoal", colour: (58, 60, 62)),
+        (id: "coral", name: "Coral", colour: (236, 124, 96)),
+        (id: "lavender", name: "Lavender", colour: (172, 156, 210)),
+        (id: "mint", name: "Mint", colour: (146, 208, 176)),
         (id: "mist_blue", name: "Mist blue", colour: (142, 166, 176)),
         (id: "moss", name: "Moss", colour: (108, 128, 72)),
         (id: "ochre", name: "Ochre", colour: (192, 142, 64)),
         (id: "plum", name: "Plum", colour: (146, 92, 120)),
+        (id: "raspberry", name: "Raspberry", colour: (200, 76, 108)),
         (id: "sage", name: "Sage", colour: (150, 162, 134)),
+        (id: "sky_blue", name: "Sky blue", colour: (112, 178, 216)),
         (id: "slate_blue", name: "Slate blue", colour: (96, 124, 150)),
         (id: "straw", name: "Straw", colour: (214, 190, 126)),
+        (id: "sunflower", name: "Sunflower", colour: (242, 188, 66)),
         (id: "teal", name: "Teal", colour: (48, 128, 126)),
         (id: "terracotta", name: "Terracotta", colour: (176, 94, 62)),
     ],
@@ -99,6 +117,15 @@
     fence_shapes: [
         (id: "hedge", form: Hedge, thick_m: 0.5, leaves: Some((long_cm: (5.0, 8.0), wide: 0.58, per_m2: 1600, inside: "hedge_inside"))),
         (id: "dry_stone", form: DryStone, thick_m: 0.5, stones: Some((of: "field", course_cm: (16.5, 9.0), joint_mm: 7.0, through_m: 1.1, on_edge_cm: 18.0, inside: "stone_inside"))),
+    ],
+    flowers: [
+        (id: "daisies", name: "Daisies", colours: [((244, 242, 232), 1)], head_cm: 5.0, per_m: 65, middle: Some((236, 184, 40)), leaves: (92, 134, 78)),
+        (id: "geraniums", name: "Geraniums", colours: [((206, 38, 44), 3), ((232, 110, 140), 1)], head_cm: 8.0, per_m: 30, ball: true, hang_cm: 12.0),
+        (id: "lobelias", name: "Lobelias", colours: [((74, 84, 206), 3), ((214, 222, 246), 1)], head_cm: 2.4, per_m: 170, hang_cm: 20.0, leaves: (70, 116, 60)),
+        (id: "marigolds", name: "Marigolds", colours: [((246, 150, 28), 2), ((250, 200, 52), 1)], head_cm: 5.0, per_m: 58, leaves: (66, 112, 52)),
+        (id: "mixed", name: "All kinds together", colours: [((206, 38, 44), 1), ((246, 172, 40), 1), ((150, 74, 188), 1), ((244, 242, 232), 1)], head_cm: 6.0, per_m: 50, hang_cm: 14.0),
+        (id: "none", name: "No flowers"),
+        (id: "petunias", name: "Petunias", colours: [((156, 58, 168), 2), ((226, 76, 142), 2), ((242, 230, 242), 1)], head_cm: 6.5, per_m: 55, hang_cm: 25.0),
     ],
     houses: [
         (id: "homestead", name: "The homestead", about: "One storey, the house and its greenhouses close together, with a wide stretch of open grass."),

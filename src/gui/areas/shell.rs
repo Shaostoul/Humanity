@@ -91,7 +91,7 @@ pub struct ShellArea {
     pub quit_requested: bool,
     /// Whether the slash commands help modal is visible.
     pub show_help_modal: bool,
-    /// Whether the F12 debug console overlay is visible.
+    /// Whether the debug console overlay is visible.
     pub debug_console_visible: bool,
     /// Ring buffer of timestamped debug log lines for the overlay.
     pub debug_log: Vec<String>,

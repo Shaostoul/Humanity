@@ -64,7 +64,7 @@ rather than a 1:1 twin. Native paths are under `src/gui/`; web paths under `web/
 | `paint_avatar` (`widgets/row.rs:494`) | `view/messageRow.js` | 32px gutter avatar |
 | `paint_timestamp_pill` (`pages/chat.rs:2186`) | `view/timestampPill.js`, `view/pillPopup.js` | `HH:MM Þ` + inline reactions, and its popup |
 | the message menu | `view/messageMenu.js` | Copy, Quote / reply, Report, Block |
-| `draw_role_badges` (`pages/chat.rs:1811`) | `chat-ui.js` (`.role-badge.role-*`, styled in `sidebar.css`) | role/verified badges |
+| `widgets::role_badge` (`widgets/role_badge.rs`) | `roleBadgeOf` in `chat-ui.js` (`.role-badge.role-*`, styled in `sidebar.css`) | role badges, the owner's too: a letter, and what it means under the pointer |
 | `draw_right_panel` (`pages/chat/right_panel.rs:24`) | `index.html`'s `#right-sidebar` | right rail container |
 | `draw_friends_section` (`right_panel.rs:210`) | `chat-people.js` (the People list: this server, then friends, then everyone else) | Friends (collapsible) |
 | `draw_members_section` (`right_panel.rs`) | `chat-voice-rooms.js` (`renderUnifiedRightSidebar`, into `#peer-list`), from `chat-members.js` | Members (collapsible): the count is all of the server's, the rows a hundred at a time |

@@ -111,6 +111,8 @@ impl Storage {
             grab("ship_plots", "SELECT world_id, plot_id, assigned_at, last_here_day FROM game_plots WHERE owner_did = ?1", &[&plot_owner]);
             // A home of theirs that went to somebody else while they were away (2026-12-24, storage/homes_away.rs).
             grab("homes_let_go", "SELECT world_id, kind, days FROM homes_let_go WHERE owner_did = ?1", &[&plot_owner]);
+            // Who may come into their home (storage/home_guests.rs).
+            grab("home_guests", "SELECT world_id, plot_id, who FROM game_home_guests WHERE owner_did = ?1", &[&plot_owner]);
             // Their bunk, or their place on the emergency transport list (storage/plots.rs).
             grab("ship_waiting", "SELECT world_id, bunk, since FROM game_waiting WHERE owner_did = ?1", &[&plot_owner]);
             // The pieces they built in the shared world, on every ship (ship homes increment 5,
@@ -126,6 +128,11 @@ impl Storage {
             // player's lines, so the gaps in one player's numbers would say how much everyone
             // else did in between (the review's finding 8).
             grab("fleet_ledger", "SELECT kind, direction, item_id, quantity, game_time, real_day, give_id, home, adjusted FROM fleet_ledger WHERE public_key = ?1 ORDER BY id ASC", &[&key]);
+            // What they put down in the shared world and nobody has yet, and their own list of what they put down and
+            // picked up (2026-12-23, storage/lying.rs). It does not say who had it before or after, only to whom one is held
+            // out now.
+            grab("lying_things", "SELECT item, qty, wear, quality, age_s, x, y, z, since_s, to_key FROM lying_things WHERE owner_key = ?1 ORDER BY since_s ASC", &[&key]);
+            grab("thing_moves", "SELECT way, item, qty, wear, quality, age_s, real_day FROM thing_moves WHERE public_key = ?1 ORDER BY real_day ASC", &[&key]);
             // The friendship passes they took back (2026-10-09, storage/friend_passes.rs): the
             // random serials and the day of each, held under a keyed fingerprint of their key,
             // which is computed here to find them. Who a pass was given to is not here, because
@@ -413,6 +420,7 @@ impl Storage {
             // review: an erased account held its plot for good, and nothing in the app could
             // free it, because the key an admin would name was erased with everything else).
             del("ship_plots", "DELETE FROM game_plots WHERE owner_did = ?1", &[&plot_owner]);
+            del("home_guests", "DELETE FROM game_home_guests WHERE owner_did = ?1", &[&plot_owner]);
             del("homes_let_go", "DELETE FROM homes_let_go WHERE owner_did = ?1", &[&plot_owner]);
             del("ship_waiting", "DELETE FROM game_waiting WHERE owner_did = ?1", &[&plot_owner]);
             // Every piece they built in the shared world, on every ship (ship homes increment 5).
@@ -424,6 +432,9 @@ impl Storage {
             del("game_progress", "DELETE FROM player_progress WHERE public_key = ?1", &[&key]);
             // Their fleet ledger (2026-10-04).
             del("fleet_ledger", "DELETE FROM fleet_ledger WHERE public_key = ?1", &[&key]);
+            // What they put down and nobody has yet, and their own list of it (2026-12-23).
+            del("lying_things", "DELETE FROM lying_things WHERE owner_key = ?1", &[&key]);
+            del("thing_moves", "DELETE FROM thing_moves WHERE public_key = ?1", &[&key]);
             // Who can reach them (2026-10-09, storage/reach.rs).
             del("reach_settings", "DELETE FROM reach_settings WHERE public_key = ?1", &[&key]);
             // Their sealed block list (2026-12-24, storage/block_lists.rs).
@@ -601,11 +612,14 @@ impl Storage {
             OR EXISTS(SELECT 1 FROM registered_names WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM name_release_holds WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM game_plots WHERE owner_did = ?2)
+            OR EXISTS(SELECT 1 FROM game_home_guests WHERE owner_did = ?2)
             OR EXISTS(SELECT 1 FROM homes_let_go WHERE owner_did = ?2)
             OR EXISTS(SELECT 1 FROM world_pieces WHERE owner_did = ?2 OR packed_for = ?2)
             OR EXISTS(SELECT 1 FROM game_waiting WHERE owner_did = ?2)
             OR EXISTS(SELECT 1 FROM player_progress WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM fleet_ledger WHERE public_key = ?1)
+            OR EXISTS(SELECT 1 FROM lying_things WHERE owner_key = ?1)
+            OR EXISTS(SELECT 1 FROM thing_moves WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM reach_settings WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM block_lists WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM server_books WHERE author_key = ?1)

@@ -14,6 +14,10 @@
 //! within limits, and backwards when the body moves backwards (stride warping's first form: feet
 //! that slide less). A space without `sync` runs each clip on its own clock.
 //!
+//! STANDING IS EACH PERSON'S OWN (2026-12-25, `standing`): wherever the graph plays the clip "stand",
+//! a character plays the way of standing it was given last (`Animator::stand_as`), on a clock that
+//! goes on through its other states, and eases from one way into the next.
+//!
 //! TRANSITIONS: checked in order from the current state; the first whose conditions all hold
 //! starts a crossfade of `blend_s` seconds, the old state still playing underneath while it fades
 //! (inertialized transitions replace the crossfade in rung 3).
@@ -141,6 +145,8 @@ pub struct Graph {
     initial: usize,
     states: Vec<State>,
     transitions: Vec<Transition>,
+    /// The clip each character plays its own way of standing for.
+    stand: Option<usize>,
 }
 
 impl Graph {
@@ -181,7 +187,7 @@ impl Graph {
             transitions.push(Transition { from, to, when: t.when.clone(), blend_s: t.blend_s.max(0.0) });
         }
         let initial = state_index(&def.initial).ok_or_else(|| format!("locomotion graph {}: the initial state {} is not a state", def.id, def.initial))?;
-        Ok(Graph { id: def.id.clone(), smoothing_s: def.smoothing_s, teleport_mps: def.teleport_mps, state_ids, initial, states, transitions })
+        Ok(Graph { id: def.id.clone(), smoothing_s: def.smoothing_s, teleport_mps: def.teleport_mps, state_ids, initial, states, transitions, stand: clips.index(crate::standing::STAND) })
     }
 
     pub fn state_index(&self, id: &str) -> Option<usize> {
@@ -228,6 +234,27 @@ struct Playhead {
     time: f32,
 }
 
+/// The way of standing a character has: its clip, and the one it had while it eases out of it.
+#[derive(Debug, Clone, PartialEq, Default)]
+struct Stands {
+    clip: Option<usize>,
+    /// The clip before, the seconds since, and how many the change takes.
+    was: Option<(usize, f32, f32)>,
+    /// Seconds into it.
+    time: f32,
+    scratch: Pose,
+}
+
+impl Stands {
+    fn sample(&mut self, clip: usize, clips: &ClipSet, skel: &Skeleton, out: &mut Pose) {
+        clips.get(clip).sample(skel, self.time, out);
+        if let Some((was, since, over)) = self.was {
+            clips.get(was).sample(skel, self.time, &mut self.scratch);
+            blend_toward(out, &self.scratch, 1.0 - smoothstep((since / over).clamp(0.0, 1.0)));
+        }
+    }
+}
+
 /// One character's place in the graph: the state it is in, the one fading out under it, and where
 /// each is in its clips. State the character carries from frame to frame (like a position), not a
 /// reuse of worked-out data.
@@ -245,6 +272,7 @@ pub struct Animator {
     /// The feet's contacts in the last pose, left then right (rung 2a): the clips' labels blended
     /// as their poses were.
     contacts: [f32; 2],
+    stands: Stands,
 }
 
 impl Animator {
@@ -258,13 +286,31 @@ impl Animator {
             scratch_c: Pose::default(),
             state_time: 0.0,
             contacts: [1.0, 1.0],
+            stands: Stands::default(),
         }
+    }
+
+    /// Stand like `clip` from now on, wherever the graph plays "stand", easing into it over `over_s`
+    /// seconds. While one change is under way another waits, so it is asked every frame.
+    pub fn stand_as(&mut self, clip: usize, over_s: f32) {
+        let s = &mut self.stands;
+        if s.clip == Some(clip) || s.was.is_some() {
+            return;
+        }
+        s.was = s.clip.map(|c| (c, 0.0, over_s.max(1.0e-3)));
+        s.clip = Some(clip);
+    }
+
+    /// Forget it: the clips were read again, and may be others.
+    pub fn stand_anew(&mut self) {
+        (self.stands.clip, self.stands.was) = (None, None);
     }
 
     /// Start a character partway through its clips, so a crowd does not step in unison.
     pub fn with_offset(graph: &Graph, fraction: f32, seconds: f32) -> Self {
         let mut a = Animator::new(graph);
         a.head = Playhead { phase: fraction.rem_euclid(1.0), time: seconds.max(0.0) };
+        a.stands.time = seconds.max(0.0);
         a
     }
 
@@ -319,9 +365,16 @@ impl Animator {
             }
             self.fading = if t.blend_s > 0.0 { Some((old.0, old.1, 0.0, t.blend_s)) } else { None };
         }
+        self.stands.time += dt;
+        if let Some((_, since, over)) = self.stands.was.as_mut() {
+            *since += dt;
+            if since >= over {
+                self.stands.was = None;
+            }
+        }
         advance(&graph.states[self.current], clips, input, dt, &mut self.head);
         let mut cur = std::mem::take(&mut self.scratch_a);
-        evaluate(&graph.states[self.current], clips, skel, input, self.head, &mut cur, &mut self.scratch_c);
+        evaluate(graph, self.current, clips, skel, input, self.head, &mut self.stands, &mut cur, &mut self.scratch_c);
         let cur_contacts = contacts_of(&graph.states[self.current], clips, input, self.head);
         match self.fading.as_mut() {
             Some((s, head, elapsed, len)) => {
@@ -329,7 +382,7 @@ impl Animator {
                 let w = (*elapsed / *len).clamp(0.0, 1.0);
                 advance(&graph.states[*s], clips, input, dt, head);
                 let mut old = std::mem::take(&mut self.scratch_b);
-                evaluate(&graph.states[*s], clips, skel, input, *head, &mut old, &mut self.scratch_c);
+                evaluate(graph, *s, clips, skel, input, *head, &mut self.stands, &mut old, &mut self.scratch_c);
                 let k = smoothstep(w);
                 blend_into(&old, &cur, k, out);
                 let was = contacts_of(&graph.states[*s], clips, input, *head);
@@ -432,7 +485,9 @@ fn advance(s: &State, clips: &ClipSet, input: &LocomotionInput, dt: f32, head: &
     }
 }
 
-fn evaluate(s: &State, clips: &ClipSet, skel: &Skeleton, input: &LocomotionInput, head: Playhead, out: &mut Pose, scratch: &mut Pose) {
+#[allow(clippy::too_many_arguments)]
+fn evaluate(graph: &Graph, state: usize, clips: &ClipSet, skel: &Skeleton, input: &LocomotionInput, head: Playhead, stands: &mut Stands, out: &mut Pose, scratch: &mut Pose) {
+    let s = &graph.states[state];
     let (a, b, w) = bracket(&s.samples, space_input(s, input));
     let (ca, cb) = (clips.get(s.samples[a].1), clips.get(s.samples[b].1));
     if s.sync {
@@ -442,9 +497,13 @@ fn evaluate(s: &State, clips: &ClipSet, skel: &Skeleton, input: &LocomotionInput
             blend_toward(out, scratch, w);
         }
     } else {
-        ca.sample(skel, head.time, out);
+        let mut sample = |clip: usize, out: &mut Pose| match stands.clip {
+            Some(own) if graph.stand == Some(clip) => stands.sample(own, clips, skel, out),
+            _ => clips.get(clip).sample(skel, head.time, out),
+        };
+        sample(s.samples[a].1, out);
         if a != b && w > 0.0 {
-            cb.sample(skel, head.time, scratch);
+            sample(s.samples[b].1, scratch);
             blend_toward(out, scratch, w);
         }
     }

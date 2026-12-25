@@ -140,6 +140,8 @@ pub mod ship_air_events;
 pub mod attack_events;
 /// People's blows on each other in a server's shared world, into the game.
 pub mod people_blows;
+pub mod giving;
+pub mod lending;
 /// The server's attackers as creatures of this game's world (2026-12-23): where they are, from its pictures.
 pub mod attackers;
 /// The mess hall's serving counter (ship homes increment 6): a free crew meal, the server's in
@@ -153,6 +155,9 @@ pub mod animation;
 /// The dev crowd walking somewhere on the navigation mesh, through doors, round furniture and each
 /// other (crowd navigation rung 1, 2026-11-13, docs/design/crowd-navigation.md).
 pub mod crowd_walk;
+/// The people of a town square, where the timetable and the clock put them (crowd rung 3's first part,
+/// 2026-12-24, crates/humanity-ship/src/town_life, docs/design/crowd-simulation.md).
+pub mod town_life;
 /// Where creatures may walk: the walls, the shut doors, the furniture and the floors, handed to
 /// their behaviour each frame (alien invasions rung 1, 2026-12-22, docs/design/alien-invasions.md).
 pub(crate) mod creature_ground;
@@ -240,9 +245,13 @@ pub mod home_probe;
 /// maker (scripts/make-clips.js, 2026-09-30).
 pub mod movie;
 pub(crate) mod moving_house;
+pub(crate) mod shared_room;
 pub(crate) mod photo_mode;
 /// Moving house: the home goes to another address on the ship (2026-12-23).
 pub(crate) mod home_address;
+pub(crate) mod photo_people;
+/// The pictures a person takes: their folder, their names, the screenshot key (2026-12-24).
+pub(crate) mod pictures;
 /// The play journal's frame half (2026-10-24): a mark's picture through the renderer, and what the
 /// frame watcher sees each frame. The store is the core's crates/humanity-core/src/play_journal.rs.
 pub mod play_journal_frame;
@@ -266,8 +275,13 @@ pub mod medbay;
 /// Waking at a respawner (game-setting-and-intro.md 5.6, rung 2): where the dead player may wake,
 /// the death screen's list, the respawn's spot, the relay join's `wake`, E at a pod.
 pub mod wake;
+/// Knocking at a home (docs/design/who-may-come-in.md, section 3): the gate before the player, the E press, the messages.
+pub(crate) mod home_door;
+pub(crate) mod home_sign;
 /// Waiting for a place in a server's shared world (docs/design/flood-defense.md section 15).
 pub(crate) mod world_line;
+/// Looking round a copy of a home, and back (the home showcase; what the person sees: gui/home_look.rs).
+pub(crate) mod home_look;
 /// The world's systems held still and quiet until the person enters a world (BUG-253): the frame's
 /// one tick of the systems and its notices (the rule: gui/world_entry.rs).
 pub(crate) mod world_hold;
@@ -476,6 +490,12 @@ pub mod plot_gardens;
 pub mod hedges;
 /// The dry-stone walls' stones, drawn one by one round the eye.
 pub mod stones;
+/// Clear tanks and pipes: how high the liquid stands in each and how it sways (slosh.rs), once a frame.
+pub mod clear_vessels;
+mod clear_pipes;
+mod slosh;
+/// The grass and the flowers of the gardens' and shared places' grounds, round the eye.
+pub mod lawns;
 /// Settings > Graphics > Furniture detail (2026-11-09), the engine's half: the per-frame rebuild of
 /// the home's bodies when the level or the model packs change (the levels are gui::furniture_detail).
 pub mod furniture_detail;

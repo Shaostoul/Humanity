@@ -27,6 +27,105 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-25, a server without an owner says so in Server settings, not in the chat (server-owner.md 2.1)
+
+What a person sees: on a server nobody owns yet, signing in no longer brings a line about the claim code in the chat. Server
+settings offers Claim ownership, on the website too, where its button opens the window for the code.
+
+- Done in the same change: server-owner.md, hide-and-keep.md, SELF-HOSTING.md.
+- Out of date: any guide or picture that sends a server's owner to a line in the chat.
+
+### 2026-12-25, walking through a copy of a home and posting it (docs/design/home-showcase.md)
+
+The Your home page in the app has a new card under the map of homes, Show your home: "Walk through a copy of my home" and "Walk through the example
+home". It puts you at the door of a copy; nothing you do there is kept, and H takes you back to where you
+stood. From inside the
+copy, "Put it in #showcase" takes a picture and opens the Files page's form with the copy: once sent, it is an item on the
+Files page (a fifth kind, Homes) with a card in #showcase, and anybody in the desktop app presses Walk through on it. The
+website shows the card and says where it can be walked through. A file ending in `.home` is taken only when it is one.
+"Rooms visitors find closed" on that card is one list, saved with the home: the bathroom and any bedroom are closed until their
+owner unticks them. "Homes you posted" opens the Files page on the person's own homes, each with its Remove. Everybody in #showcase can open a
+posted copy, somebody the owner has blocked too. Under the protected setup no copy of a home can be posted or sent.
+
+- `docs/FEATURES.md` and `docs/STATUS.md` have no line for it.
+- What is written about the protected setup (Settings > Safety) doesn't say that a copy of a home stays on the device.
+- `docs/user/` guides about the home and `data/how_to/humanityos/` say nothing of it.
+- The Files page's guides and `docs/design/files-*.md` name four kinds of item; Homes is the fifth.
+- Done 2026-12-25: its words in Chinese and Spanish, the key list's new row too.
+
+### 2026-12-25, the Roadmap is a path to fly along (docs/design/roadmap-flight.md)
+
+What a person sees, in the app and on the website: every item of the roadmap is a world on a road through space. A finished one is alive,
+one being built is half done with ships at work, a planned one is only lines. Press one for its name, its status and one plain line; Read
+more opens the whole text. Done, Now, Next and Later jump, and the mouse wheel, a drag, the arrow keys and the buttons fly along. "As a list"
+shows the same as plain text, as it was, and so does a window with no room for the path. The page's guide starts folded there. For whoever
+edits `docs/ROADMAP.md`: every item has an id and an icon after its status and its name and line in `data/i18n/en.json`
+(roadmap-flight.md, 6). Updated in the commit: roadmap-flight.md, PAGES.md, FEATURES.md, navigation.md, the page's guide. Left: any guide that
+tells how to read the Roadmap. Its Chinese was done the same day.
+
+### 2026-12-25, the Spanish starter set is complete (words-i18n.md 11, translations.md)
+
+What a person sees: with Español chosen, the home and the garden, crafting, the names of items, recipes, plants and creatures,
+and the guides on first aid, safe water, rehydration and what is protected are in Spanish too. Each guide on first aid says at
+its top, in Spanish and in Chinese, that no person who speaks the language has checked it yet. In the backpack a name is shown whole, on up to three lines.
+
+- Done in the same change: translations.md, words-i18n.md, FEATURES.md.
+- Out of date: the overview and the outreach notes, where they say which languages there are (as in the entry below).
+
+### 2026-12-25, emergency numbers for the Spanish-speaking countries (findings/2026-12-25-emergency-numbers-spanish-speaking-countries.md)
+
+What a person sees: *First Aid Until Help Arrives* opens with a table that has Spain and 15 Spanish-speaking countries of the
+Americas beside the United States and East Asia, and the report window offers those countries when somebody is in danger.
+
+- Done in the same change: the guide, `data/safety/outside_help.json`, the finding, both translations.
+- Out of date: the eight guides in `docs/user/skills/` that say which places the table has ("Hong Kong, Macao, mainland China,
+  Singapore and Taiwan"): bleeding_and_wounds, fuels_and_their_hazards, helping_your_neighbours_after_a_disaster,
+  how_your_body_works, invasive_species, soap_lye_and_cleaning, when_food_or_water_makes_you_sick,
+  where_your_electrical_work_stops. Add "and most Spanish-speaking countries".
+
+### 2026-12-25, translating costs less, and the plan for a dictionary and a language game (words-i18n.md 11 and 12, languages.md)
+
+What a person sees: with Español chosen, the market, voting and organisations are in Spanish too. For people who translate:
+a new language begins with a starter set, and each batch comes with one page to read. Planned, not built: people translating
+the app on their phone, a language game, and a dictionary to download (docs/design/languages.md).
+
+- Done in the same change: translations.md, words-i18n.md, languages.md, FEATURES.md.
+- Out of date: nothing else known.
+
+### 2026-12-25, pages at the largest text size, the night sky's constellations, and Developer mode (BUG-759 to BUG-764)
+
+What a person sees in the app: with Font Size at 200% the Market's Classifieds, Music, the title screen, the Calendar and the Solar System
+map fit the screen. Maps > Night Sky draws all of every constellation (before, 48 had no lines and long lines crossed the sky). A page's
+guide shows its arrows again ("Settings > Export"). Settings > Basics > Developer mode, turned off, now takes the developer's pages (Dev,
+Testing, Performance, Planet Tuner, Claude, Journal, AI) out of every menu; Bugs and Cheats stay, and a developer's page still opens by its
+address. Updated in the commit: navigation-redesign.md 13.31, music-page.md, FEATURES.md. Left: any guide that says where the Dev pages are
+should say that they are listed with Developer mode on, which it is from the start.
+
+### 2026-12-24, a key that saves a picture of the game (docs/design/camera-blur.md section 5)
+
+F12 saves a picture of the screen (the debug console moved from F12 to F7), named by the date, the time and the place, to a folder the person chooses on
+Settings > Graphics > Image (a HumanityOS folder in their Pictures until then). Photo mode and the Testing page save to
+the same folder.
+
+- `data/how_to/humanityos/report_a_bug.json` says "take a screenshot" without saying how: in the desktop app it is F12.
+- The glossary's Screenshot entry (`data/glossary.json`) names the phone's and the computer's own ways only.
+
+### 2026-12-24, people in a photograph
+
+What a person sees: in photo mode (P), "Add a person" puts somebody made up in the picture: waving, dancing, carrying a
+crate, sitting, asleep on a bench, in a handstand, or two in a high five. Move and turn them with sliders, or stand them where
+you look. Only you see them, and they are gone when photo mode closes. For modders: `data/characters/poses.ron`, made for
+Notepad and read again when saved. Updated in the commit: FEATURES.md, camera-blur.md section 4. Out of date: the photo mode
+how-to asked for below should cover it; a modding guide on writing a pose is wanted.
+
+### 2026-12-24, people on the town square
+
+What a person sees: the town square has people going about their day, the same ones for everybody aboard, up to about 120 in
+the evening and the crew at work at night. Settings > Graphics > Townspeople has four levels: Nobody, A few, As in life and
+Busy, which is the start. They step round you when you are in their way. A name and what brings somebody show when you come
+near; you cannot talk to them yet. Out of date: the settings guide's Graphics list; the modding guides under `docs/user/creating/`
+could show `data/crowd/town_day.ron` and `data/crowd/townspeople.ron`, which are made for Notepad and read again when saved.
+
 ### 2026-12-25, HumanityOS speaks Spanish where somebody new starts (docs/user/creating/translations.md, front-door.md 7.4)
 
 What a person sees: with Español chosen, the front page, the first start, the account and recovery phrase, the menus, chat, people,
@@ -63,6 +162,23 @@ time deletes at once, and the room says its time. A room made again by hand come
   the server admin's guide does not say how to write a room's text, give it a heading or a time, or how to make #ama; it calls one year
   the time messages are kept, which is now a setting; the privacy guide should say that a shorter time deletes at once and what
   backups and linked servers still hold.
+### 2026-12-24, people have photographed skin, a slider for each muscle and a space suit under their clothes (bodies-from-bones.md)
+
+In the look editor, Skin's age gives a face the lines, freckles, stubble and lips of a photograph in the skin colour
+chosen, and Face and body details starts with a Muscles group (thirteen muscles, both sides together or each side on its
+own). Crew members no longer all have one skin colour. Everybody wears a skin-tight space suit as the lowest layer: None in
+the wardrobe shows it, it cannot be taken off, and bare feet have toes. Every body slider is on both bodies. Skin colours
+are those of measured skin (they were far too light), and nobody is seen through at a collar or a sleeve. People stand at
+ease, each in a way of their own: arms folded, a hand on the hip, hands behind the back, looking around, talking with small
+gestures (`data/characters/standing.ron`, a text file anybody can change). Eight hairstyles are grown from a recipe, from long and straight to an afro,
+and while one is worn a Hair group has sliders for its length, curl, fullness, frizz, parting and hairline. The look editor
+opens with Start from somebody: 63 made-up people from all over the world, one or up to four mixed like a family, taking
+their face, skin, hair or body each on its own; a new character starts as anybody of them. In the wardrobe, "Armor on the
+suit" puts plates on the suit's mounts, over any clothes; it is looks only so far, and the page says so. The crew and the
+people of a town wear the grown hair too. Out of date:
+- `docs/user/getting-started.md`, where it lists what the look editor changes;
+- `docs/user/skills/how_your_body_works.md` could point to the Muscles sliders, whose hints say what each muscle does;
+- `docs/STATUS.md`, the people's row.
 
 ### 2026-12-24, two people who follow each other are friends at once (blocking-and-safe-mode.md 10c, BUG-748)
 
@@ -459,6 +575,27 @@ and change. For modders: `realm_chat`, `realm_clock` and `realm_door` left `data
 - any guide that calls the clock's strip pink, the door's yellow-green or the chat button's light blue: they are their
   corners' red, green and blue now.
 
+### 2026-12-23, borrowing what a downed player held (game-modes.md section 7.7)
+
+What a person sees: on a server in Combat, what somebody had in their hands when they went down lies where they fell. Anybody can press E and use
+it: a weapon, a tool, a shield. Nobody can keep it. It is back in its owner's hand when the attack is over, or ten minutes after it was
+borrowed when none is on, or when whoever borrowed it goes down, leaves or lets go of it. Both people are told. In Peaceful there is
+nothing to borrow. Updated in the commit: game-modes.md, FEATURES.md. Left: a line in the how-to about playing together, if there is one.
+
+### 2026-12-23, putting a thing down, picking it up and holding it out to somebody (game-modes.md section 7.6)
+
+What a person sees: hold T to put down what is in your hand, tap T within a minute to take it back, press E at a thing that lies there to
+pick it up. "Drop" on the backpack's page did nothing until now; it puts the stack down in front of you. On a server anybody can pick it up,
+so this is how one person gives another something in the game. What nobody picks up is in your home storage after
+ten minutes. A tool that was in the hand comes back as worn as it was. What a server keeps of it: each person's own list for 14 days, in
+their export, gone with their account; it does not say who gave to whom.
+E at another person opens their card: Give holds a thing out to them. The other reads a line on the screen and takes
+it with E, or taps T for no thanks. Not taken within a minute, it is back in the giver's backpack. Only their friends can hold
+things out to them, until they choose otherwise in the privacy settings (Gifts).
+Updated in the commit: game-modes.md, FEATURES.md, the F1 key list. Left: docs/user/ and data/help/ (a key list, if one names T), a how-to
+"Give somebody a thing in the game", docs/STATUS.md. Somebody you have blocked can give you nothing: what they hold out goes back, and what
+they put down is not there for you. The words are in Chinese and Spanish (nobody who speaks them has checked these).
+
 ### 2026-12-23, a crowd at once: the member list and movement, and a load test (flood-defense.md section 14)
 
 What a person sees: nothing new. In a crowd the server keeps up: people who are not among the 30 nearest move
@@ -509,8 +646,8 @@ the website a trade is asked for, answered, watched and cancelled; what you offe
 On a server people can now strike each other, with what they hold, an ability or the yard gun aimed by hand: it hurts in Combat, friend
 or not, and in Peaceful it is only seen. Nobody can be hurt by another person at a home, whosever it is, nor for ten seconds after
 they come in, come back or wake up. A server's card asks for its rules again every half minute while it is open.
-Planned in the same days and not built: giving and dropping things, borrowing a downed friend's gear in Combat (game-modes.md 7.6 to
-7.8), stairs, walls and ceilings for creatures (crowd-navigation.md 3.6 to 3.8), and drills (drills.md).
+Planned in the same days and not built: offering a thing to somebody face to face, borrowing a downed friend's gear in Combat
+(game-modes.md 7.6 to 7.8), stairs, walls and ceilings for creatures (crowd-navigation.md 3.6 to 3.8), and drills (drills.md).
 What an owner sees: the same choice above the presets under Server Settings, ADMIN, Gameplay rules (and in the web chat's Game
 Admin window). On a Peaceful server "Make a hole in the ship" is refused, and open holes close.
 Updated in the commit: game-modes.md, server-rules.md, death-and-your-pack.md, alien-invasions.md, creatures-and-combat.md,

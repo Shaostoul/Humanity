@@ -7,6 +7,8 @@
 pub mod amount_field; // One control for picking an amount: a count, or a weight of a material.
 pub mod button;
 pub mod row;
+// The letter beside the name of whoever has a role on a server, and what it means (2026-12-25).
+pub mod role_badge;
 // The app's own voice in the chat: its mark, which no network row can carry (2026-11-21).
 pub mod app_line;
 // Characters past a field's limit in red on dark red, and its count (2026-10-24).
@@ -45,6 +47,10 @@ pub mod level_picker;
 // A card floating over a picture, as tall as what is in it (2026-12-22): the Map page's Find box and level
 // picker, and where they stand for the names that keep off them.
 pub mod floating_card;
+/// A box with two corners cut off, for words, cards and buttons over a picture.
+pub mod cut_box;
+/// Space behind a page, and the worlds in it.
+pub mod space;
 /// How long a room's messages are kept: the words, and the picker Server Settings sets it with.
 pub mod keep_time;
 pub mod markdown;
@@ -2020,7 +2026,7 @@ pub fn section_nav_wrapped(ui: &mut Ui, theme: &Theme, items: &[SectionNavItem],
 /// chat channel switcher, all of them.
 pub fn tab_bar(ui: &mut Ui, theme: &Theme, tabs: &[&str], active: &mut usize) -> bool {
     let mut changed = false;
-    ui.horizontal(|ui| {
+    let mut draw = |ui: &mut Ui| {
         for (i, tab) in tabs.iter().enumerate() {
             let is_active = i == *active;
             if Button::tab(tab, is_active).show(ui, theme) && !is_active {
@@ -2028,25 +2034,15 @@ pub fn tab_bar(ui: &mut Ui, theme: &Theme, tabs: &[&str], active: &mut usize) ->
                 changed = true;
             }
         }
-    });
-    changed
-}
-
-/// Role badge pill.
-pub fn role_badge(ui: &mut Ui, theme: &Theme, role: &str) {
-    let (color, letter) = match role {
-        "admin" => (Theme::c32(&theme.badge_admin), "A"),
-        "mod" => (Theme::c32(&theme.badge_mod), "M"),
-        "verified" => (Theme::c32(&theme.badge_verified), "V"),
-        "donor" => (Theme::c32(&theme.badge_donor), "D"),
-        _ => return,
     };
-    let text = RichText::new(letter).size(theme.font_size_small).color(Theme::ink_on(color));
-    egui::Frame::NONE
-        .fill(color)
-        .corner_radius(CornerRadius::same(3))
-        .inner_margin(Vec2::new(4.0, 1.0))
-        .show(ui, |ui| { ui.label(text); });
+    // In a row of the page's own the tabs are that row's items: a row inside a row starts one line
+    // tall and grows downward, so a second bar beside the first stood 4 points lower (BUG-760).
+    if ui.layout().main_dir() == egui::Direction::LeftToRight {
+        draw(ui);
+    } else {
+        ui.horizontal(draw);
+    }
+    changed
 }
 
 // ─────────────────────── UNIVERSAL WIDGETS ───────────────────────

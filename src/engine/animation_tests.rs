@@ -29,11 +29,13 @@ fn the_shipped_character_data_reads_whole() {
     assert!(lib.warnings.is_empty(), "{:?}", lib.warnings);
     let ids: Vec<&str> = lib.bodies.iter().map(|b| b.choice.as_str()).collect();
     assert_eq!(ids, vec!["female", "male", "hos_test_figure"]);
+    let ways = lib.standing.as_ref().expect("people can stand").ways.len();
     for b in &lib.bodies {
         assert!(!b.stand_in, "{} is standing in", b.choice);
-        assert_eq!(b.clips.clips.len(), 18, "{}", b.choice);
+        // clips.ron's, and every way of standing on either leg.
+        assert_eq!(b.clips.clips.len(), 18 + ways * 2, "{}", b.choice);
         assert_eq!(b.primitive_regions.len(), b.model.primitives.len());
-        for id in ["idle", "walk", "jog", "sprint", "turn_left", "turn_right", "crouch_walk", "sit_idle", "jump_air"] {
+        for id in ["guard", "stand", "walk", "jog", "sprint", "turn_left", "turn_right", "crouch_walk", "sit_idle", "jump_air"] {
             assert!(b.clips.index(id).is_some(), "{}: {id}", b.choice);
         }
     }
@@ -165,7 +167,7 @@ fn the_makehuman_bodies_skin_to_their_bind_mesh_and_stay_whole_in_every_clip() {
         let worst = rest.iter().zip(&bind).map(|(a, c)| (*a - *c).length()).fold(0.0_f32, f32::max);
         assert!(worst < 1e-4, "{choice}: at rest a vertex moved {worst} m");
         let mut p = Pose::default();
-        for id in ["idle", "walk", "jog", "sprint", "crouch_walk", "sit_idle"] {
+        for id in ["guard", "stand", "walk", "jog", "sprint", "crouch_walk", "sit_idle"] {
             let clip = b.clips.get(b.clips.index(id).unwrap());
             let mut lowest = f32::MAX;
             for k in 0..24 {
@@ -178,14 +180,14 @@ fn the_makehuman_bodies_skin_to_their_bind_mesh_and_stay_whole_in_every_clip() {
                 }
             }
             eprintln!("{choice} {id}: the lowest vertex over the cycle is {lowest:.3} m");
-            if id == "idle" || id == "walk" {
+            if id == "stand" || id == "walk" {
                 assert!(lowest > -0.02, "{choice} {id}: the lowest vertex over the cycle is {lowest:.3} m, more than 2 cm");
             }
         }
     }
 }
 
-/// A FINGER BENDS AGAINST ITS HAND AS THE CLIP BENDS IT: Quaternius's walk and idle (made on a rig
+/// A FINGER BENDS AGAINST ITS HAND AS THE CLIP BENDS IT: Quaternius's jog and jump (made on a rig
 /// whose arms rest otherwise than MakeHuman's A-pose) played on each body turn each middle and index
 /// finger, in its hand's own frame, by the same angle as on the clip's rig, within a degree. The
 /// retargeter aligns the hand's rest onto the clip rig's, and a finger must ride that alignment, not
@@ -214,7 +216,8 @@ fn a_finger_bends_against_its_hand_as_the_clip_bends_it() {
         2.0 * d.w.abs().clamp(0.0, 1.0).acos().to_degrees()
     };
     let mut worst: f32 = 0.0;
-    for (clip_id, anim) in [("walk", "Walk_Loop"), ("idle", "Idle_Loop")] {
+    // (Not the walk and the idle: their fingers are opened on purpose, `people_stand_and_walk_at_ease`.)
+    for (clip_id, anim) in [("jog", "Jog_Fwd_Loop"), ("jump_air", "Jump_Loop")] {
         let source = SourceClip::from_data(file.clips.iter().find(|c| c.name == anim).unwrap(), &rig).unwrap();
         for choice in ["female", "male"] {
             let b = body(&lib, choice);
@@ -242,6 +245,38 @@ fn a_finger_bends_against_its_hand_as_the_clip_bends_it() {
         }
     }
     eprintln!("a finger's bend against its hand: at most {worst:.2} degrees off the clip's");
+}
+
+/// PEOPLE WALK WITH OPEN HANDS (2026-12-24, `humanity_animation::ease`): the library's walk closes them to fists, the
+/// red arm here, and every body's fingers hang half open. How people stand: animation_standing_tests.rs.
+#[test]
+fn people_walk_with_open_hands() {
+    let lib = read_library(&repo_data()).unwrap();
+    let h = &lib.humanoid;
+    let file = crate::assets::skin::read_skinned_gltf(&resolve_model(&repo_data(), "assets/models/characters/quaternius_ual/quaternius_ual.gltf")).unwrap();
+    let rig_map = humanity_animation::RoleMap::parse(&std::fs::read_to_string(repo_data().join("characters/role_maps/quaternius_ual.ron")).unwrap(), h).unwrap();
+    let rig = humanity_animation::Skeleton::from_skin(&file.joints, &rig_map, h).unwrap();
+    let source = SourceClip::from_data(file.clips.iter().find(|c| c.name == "Walk_Loop").unwrap(), &rig).unwrap();
+    for choice in ["female", "male"] {
+        let skel = &body(&lib, choice).skeleton;
+        // The most an index finger's middle joint is bent over the clip.
+        let finger = |clip: &humanity_animation::Clip| -> f32 {
+            let mut p = Pose::default();
+            let mut most: f32 = 0.0;
+            for k in 0..16 {
+                clip.sample(skel, clip.duration * k as f32 / 16.0, &mut p);
+                for side in ["left", "right"] {
+                    let i = skel.joint_by_role(h, &format!("{side}IndexIntermediate")).unwrap();
+                    most = most.max((p.joints[i].r * skel.rest[i].r.inverse()).normalize().w.abs().clamp(0.0, 1.0).acos().to_degrees() * 2.0);
+                }
+            }
+            most
+        };
+        let clips = &body(&lib, choice).clips;
+        let walk = finger(clips.get(clips.index("walk").unwrap()));
+        let was = finger(&humanity_animation::retarget::retarget(&source, &rig, skel, h, lib.characters.clip_fps, true, 0.0));
+        assert!((10.0..50.0).contains(&walk) && was > 60.0, "{choice} walks with its index finger bent {walk:.0} degrees, the file's {was:.0}");
+    }
 }
 
 /// A LOOK'S HEIGHT RESHAPES THE BODY, AND ITS SKELETON FOLLOWS: at look height 1.2 the female body
@@ -636,7 +671,7 @@ fn a_punch_lands_ahead_when_it_is_heard() {
         let skel = &b.skeleton;
         let j = |r: &str| skel.joint_by_role(&lib.humanoid, r).unwrap();
         let mut stand = Pose::default();
-        b.clips.get(b.clips.index("idle").unwrap()).sample(skel, 0.0, &mut stand);
+        b.clips.get(b.clips.index("guard").unwrap()).sample(skel, 0.0, &mut stand);
         let place = |p: &Pose| {
             let mut m = Vec::new();
             pose::model_matrices(skel, p, &mut m);

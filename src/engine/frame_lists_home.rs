@@ -273,6 +273,10 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                 material: mat_idx,
             });
         }
+        // The clear ones' walls, with the see-through things (clear_pipes.rs).
+        for &(mesh, material, position, rotation, scale) in &state.clear_vessels.pipes.glass {
+            f.transparent_objects.push(RenderObject { fade: 0.0, position, rotation, scale, mesh, material });
+        }
         } // end !hide_pipes
         // Animated FLOW markers (v0.623): rainbow spheres travel along ONLY the SELECTED
         // machine's connections, so it's obvious which runs go to/from the thing you're

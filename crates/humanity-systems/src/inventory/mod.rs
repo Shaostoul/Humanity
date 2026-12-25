@@ -109,6 +109,26 @@ pub struct Gifts {
     /// the fleet's record of this home's gives must be asked for again, to
     /// settle any the save does not list. Not saved.
     pub fleet_recheck: bool,
+    /// What was put down in a server's world and that server has not yet said it has (2026-12-23, engine/giving.rs). As a
+    /// give to the fleet, it is in one place at a time: here, not in the backpack. Saved (WorldSave.drops_held).
+    pub drops_held: Vec<DropHeld>,
+    /// As `fleet_recheck`, for what this home has put down and picked up. Not saved.
+    pub drops_recheck: bool,
+}
+
+/// Something put down in a server's world, until that server says that it has it (2026-12-23, engine/giving.rs).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct DropHeld {
+    /// The game's id for it, which the server keeps it under.
+    pub id: String,
+    /// The server it was put down on, as this game addresses it.
+    pub server: String,
+    pub goods: crate::giving::Goods,
+    /// Where, in the ship's metres.
+    pub at: [f32; 3],
+    /// The key of the person it is held out to. None: it lies there for anybody.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to: Option<String>,
 }
 
 /// A give to a server's fleet whose items have left the backpack and wait for
@@ -441,6 +461,19 @@ impl Inventory {
         let (left, b) = self.take_where_aged(left, |st| st.item_id == item_id && st.quality == quality);
         let (left, c) = self.take_where_aged(left, |st| st.item_id == item_id);
         (left, mean_age(a + b + c, quantity - left))
+    }
+
+    /// Take one of `item_id` out, from the stack that `remove_item` takes from first: how worn it is, and its grade.
+    pub fn take_one(&mut self, item_id: &str) -> Option<(u32, u8)> {
+        let slot = self.slots.iter_mut().rev().find(|s| s.as_ref().is_some_and(|s| s.item_id == item_id && s.quantity > 0))?;
+        let stack = slot.as_mut()?;
+        stack.quantity -= 1;
+        // The wear is the top one's: those under it are fresh.
+        let one = (std::mem::take(&mut stack.wear), stack.quality);
+        if stack.quantity == 0 {
+            *slot = None;
+        }
+        Some(one)
     }
 
     /// Remove `quantity` of `item_id` of grade `quality` only (2026-09-26,

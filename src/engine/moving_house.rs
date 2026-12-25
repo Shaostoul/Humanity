@@ -16,7 +16,8 @@ use humanity_core::i18n::{t, tf, tn};
 use humanity_ship::home_structure::HomeStructure;
 use humanity_ship::home_variety::{house_of, DESIGN_CHOICE};
 use humanity_ship::house_move::{furnish, HouseMove, Moved};
-use humanity_ship::ship_structure::HomeDesign;
+use humanity_ship::machines::MachineHome;
+use humanity_ship::ship_structure::{HomeDesign, ShipStructure};
 
 use crate::engine::state::EngineState;
 
@@ -40,6 +41,9 @@ fn move_into(state: &mut EngineState, id: &str) -> Result<Moved, String> {
     let (ship, plot, from) = ship
         .and_then(|s| Some((s, s.home_plot()?.clone(), s.home_design()?)))
         .ok_or_else(|| t("home_outside.no_home").to_string())?;
+    if humanity_ship::joined::joined_with(ship).is_some() {
+        return Err(t("home_outside.shared_first").to_string());
+    }
     let mut to = HomeDesign::built_in(id).filter(|d| d.kind == from.kind).ok_or_else(|| format!("{id} is no {} design", from.kind))?;
     to.body.finishes = from.body.finishes.clone();
     to.body.finishes.insert(DESIGN_CHOICE.to_string(), id.to_string());
@@ -56,6 +60,21 @@ fn move_into(state: &mut EngineState, id: &str) -> Result<Moved, String> {
     crate::engine::own_home::make_own(&mut state.gui_state)?;
     let moved = furnish(&mut machines, &laid, laid_in, lives_in, &from, &to);
 
+    stand(state, next, machines);
+
+    // What else stands on the plot, by the same rule.
+    let (corner, end) = plot.aabb();
+    let mv = HouseMove { from: &from, to: &to };
+    let goes = |p| plot.home_to_ship(mv.carried(plot.ship_to_home(p)));
+    crate::engine::home_plot::carry_built_pieces_to(&mut state.game_world.world, (corner, end), goes, |r| r);
+
+    settle(state, |p| crate::engine::home_plot::over_plot(p, (corner, end)));
+    log::info!("Moving house: into {id} on plot {}, {} things out on the grass", plot.id, moved.outside);
+    Ok(moved)
+}
+
+/// The home on its plot becomes the one in `next`, with `machines` as what stands in it.
+pub(crate) fn stand(state: &mut EngineState, next: ShipStructure, machines: MachineHome) {
     let before = crate::engine::home_plot::Anchors::of(&state.gui_state);
     state.gui_state.homes.home_machines = Some(machines);
     state.gui_state.build.construction_zone = next.home_zone_index();
@@ -65,17 +84,15 @@ fn move_into(state: &mut EngineState, id: &str) -> Result<Moved, String> {
     state.machine_pick.clear();
     crate::engine::home_meshes::rebuild_homestead(state);
     crate::engine::home_plot::carry_anchored_things(state, &before);
+}
 
-    // What else stands on the plot, by the same rule.
-    let (corner, end) = plot.aabb();
-    let mv = HouseMove { from: &from, to: &to };
-    let goes = |p| plot.home_to_ship(mv.carried(plot.ship_to_home(p)));
-    crate::engine::home_plot::carry_built_pieces_to(&mut state.game_world.world, (corner, end), goes, |r| r);
-
+/// After `stand`: the player inside the front door if they are where something was built (`in_the_way`), the editor's undo from here on,
+/// and the home saved.
+pub(crate) fn settle(state: &mut EngineState, in_the_way: impl Fn(glam::Vec3) -> bool) {
     let door = state.gui_state.build.ship_structure.as_ref().and_then(crate::engine::home_plot::own_door);
     if let Some(door) = door {
         state.fps_spawn = door;
-        if crate::engine::home_plot::over_plot(state.camera.position, (corner, end)) {
+        if in_the_way(state.camera.position) {
             crate::engine::home_plot::put_player_at(state, door);
         }
     }
@@ -83,6 +100,4 @@ fn move_into(state: &mut EngineState, id: &str) -> Result<Moved, String> {
     crate::engine::home_plot::history_after_move(&mut state.construction_history, snap);
     crate::engine::save_slot::refresh_household_views(&mut state.gui_state, &state.data_dir);
     state.gui_state.build.construction_unsaved = true;
-    log::info!("Moving house: into {id} on plot {}, {} things out on the grass", plot.id, moved.outside);
-    Ok(moved)
 }

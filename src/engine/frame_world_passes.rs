@@ -418,6 +418,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 }
                 state.camera.sea = gpu!(state).renderer.clear_water.here();
                 state.camera.waves = crate::engine::sea::rows(state);
+                // The water in the home's clear tanks (engine/clear_vessels.rs).
+                let dt = state.clock.dt;
+                crate::engine::clear_vessels::frame(state, dt);
                 // What a camera blurs, off until a person turns it on (renderer/camera_blur.rs).
                 {
                     let dt = crate::engine::photo_mode::eye_dt(state);
@@ -640,6 +643,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 crate::engine::room_gi::before_scene(state, &f.all_objects); // room GI probe update (engine/room_gi.rs)
                 state.camera.sky_up = crate::engine::frame_sky_light::sky_up_beside_the_eye(state);
                 crate::engine::furniture_detail::before_scene(state); // a changed Furniture detail or model pack rebuilds the bodies
+                crate::engine::clear_vessels::before_scene(state); // and so does the switch for clear tanks
                 let rooms = crate::engine::closed_rooms::around_the_eye(state);
                 // The homes standing on the ship's far plots, and the ship under them drawn last; in a closed
                 // room none of them.
@@ -666,6 +670,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 gpu!(state).renderer.render_near_shade_onto(&state.camera, &view);
                 // Pass 2.2: THE SEA near the eye (renderer/clear_water.rs), over everything it bends and mirrors.
                 gpu!(state).renderer.render_clear_water_onto(&view);
+                // Pass 2.3: THE LIQUIDS in clear tanks and pipes (renderer/clear_vessels.rs), under their glass.
+                gpu!(state).renderer.render_clear_vessels_onto(&view);
                 // Pass 2.5: transparent surfaces (glass windows) blended over
                 // the opaque scene so you can see through them. (v0.456)
                 gpu!(state).renderer.render_transparent_onto(&state.camera, &f.transparent_objects, &view, main_view);

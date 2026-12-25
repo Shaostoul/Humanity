@@ -326,8 +326,8 @@ pub fn set_household(household: &str) {
 /// server.
 pub fn server_slot(gui: &GuiState) -> Option<SaveSlot> {
     match humanity_systems::persistence::live_save::slot_for("", &gui.profile.profile_public_key, &gui.active_server_key(), false) {
-        SaveSlot::Offline => None,
-        slot => Some(slot),
+        slot @ SaveSlot::Server { .. } => Some(slot),
+        _ => None,
     }
 }
 

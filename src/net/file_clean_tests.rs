@@ -196,3 +196,27 @@ fn a_big_file_is_cleaned_in_a_copy_and_its_own_file_is_never_written() {
     assert_eq!(sweep_cleaned(&out, &[copy.clone()], std::time::Duration::ZERO), 1, "the copy nothing uses goes");
     assert!(copy.exists() && !pc.exists());
 }
+
+/// A COPY OF THE HOME DOES NOT STAY BEHIND: its folder goes once no upload needs it and it is old enough, and nothing else a
+/// folder there holds is ever deleted.
+#[test]
+fn a_copy_of_a_home_goes_once_nothing_waits_for_it() {
+    let dir = humanity_core::test_temp::dir("posted_homes");
+    let copy = |name: &str| {
+        let folder = dir.join(name);
+        std::fs::create_dir_all(&folder).unwrap();
+        for f in ["Home.home", "Home.png"] {
+            std::fs::write(folder.join(f), b"x").unwrap();
+        }
+        folder
+    };
+    let (gone, uploading, with_more) = (copy("a"), copy("b"), copy("c"));
+    std::fs::write(with_more.join("notes.txt"), b"mine").unwrap();
+    std::fs::write(dir.join("Home.png"), b"no folder of a copy").unwrap();
+    let (in_use, endings) = ([uploading.join("Home.home")], ["home", "png"]);
+    let hour = std::time::Duration::from_secs(3600);
+    assert_eq!(sweep_homes(&dir, &endings, &in_use, hour), 0, "one just made may be on its way into the form");
+    assert_eq!(sweep_homes(&dir, &endings, &in_use, std::time::Duration::ZERO), 1);
+    assert!(!gone.exists() && uploading.join("Home.png").exists(), "the cover goes up after its home");
+    assert!(with_more.join("notes.txt").exists() && dir.join("Home.png").exists());
+}

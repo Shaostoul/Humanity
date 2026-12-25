@@ -169,7 +169,7 @@ pub(crate) fn pack_notice(e: &PackEvent, keep_minutes: f64) -> String {
 /// to. On or over a body with no ground to walk to near them (no dry ground within the shore
 /// search, or no known surface) the ship's nearest floor too, said as such
 /// (`aboard_landing`). None only with no rooms at all (nothing to stand on has loaded).
-fn spot_for_death(site: &FallSite<'_>, gui: &GuiState) -> Option<PackSpot> {
+pub(crate) fn spot_for_death(site: &FallSite<'_>, gui: &GuiState) -> Option<PackSpot> {
     let rules = &gui.world.death_pack.rules;
     // Set when the frame lock holds a body but no ground on it could take the pack.
     let mut no_ground = false;
@@ -234,12 +234,12 @@ pub(crate) fn room_words(name: &str) -> String {
 }
 
 /// A body's name ("Earth"), from the solar system's data; its id when it has none.
-fn body_name(id: &str) -> String {
+pub(crate) fn body_name(id: &str) -> String {
     humanity_core::cosmos::find_body(id).map_or_else(|| id.to_string(), |b| b.shown.clone())
 }
 
 /// Whether something the E chain in frame_keys.rs tries before the packs has E: a page, the editor,
-/// the death screen, a vehicle, an animal, a person, a door panel, a home machine or a built bed,
+/// the death screen, a vehicle, an animal, a person, a door panel, the seat or bed one is in, a home machine or a built bed,
 /// chest or door. What comes after them in the chain (the packs, the effects row's stands) shows no
 /// prompt then, so a prompt never promises an E something else takes.
 pub(crate) fn e_is_taken(state: &EngineState) -> bool {
@@ -251,6 +251,7 @@ pub(crate) fn e_is_taken(state: &EngineState) -> bool {
         || g.world.player_death_cause.is_some()
         || state.camera.mode != crate::renderer::camera::CameraMode::FirstPerson
         || state.driving_vehicle.is_some()
+        || state.interact.me.is_some()
         || state.targeted_vehicle.is_some()
         || state.targeted_livestock.is_some()
         || g.world_people.targeted_npc.is_some()
@@ -271,32 +272,34 @@ fn target(state: &EngineState) -> Option<(hecs::Entity, u32)> {
     let g = &state.gui_state;
     let rules = &g.world.death_pack.rules;
     let half = f64::from(rules.look.size_m.1) * 0.5;
-    let (eye, look) = (state.camera.position.as_dvec3(), state.camera.forward().as_dvec3());
-    // On a planet the camera stays put while the frame moves under it, so the eye there is the
-    // frame lock's anchor in the body's frame, and the look turned into it (planet_build.rs).
-    let rot = crate::engine::planet_build::body_render_rot(state.station_ride, state.station_world_rot, crate::engine::planet_build::frame_body_rot(state));
-    let home = state.home_frame();
     let mut best: Option<(hecs::Entity, f64, u32)> = None;
     for (e, p) in state.game_world.world.query::<(hecs::Entity, &LeftPack)>().iter() {
-        let dist = match &p.place {
-            PackPlace::Aboard { at } => {
-                let mid = home.to_render(Vec3::from_array(*at) + Vec3::Y * half as f32).as_dvec3();
-                faces(eye, look, mid, rules.reach_m, rules.facing_cos)
-            }
-            PackPlace::Ground { body, at } if state.frame_lock_body.as_deref() == Some(body.as_str()) => {
-                let at = DVec3::from_array(*at);
-                let mid = at + at.normalize_or_zero() * half;
-                faces(state.frame_lock_anchor, rot.inverse() * look, mid, rules.reach_m, rules.facing_cos)
-            }
-            PackPlace::Ground { .. } => None,
-        };
-        if let Some(d) = dist {
+        if let Some(d) = in_reach(state, &p.place, half, rules.reach_m, rules.facing_cos) {
             if best.as_ref().map_or(true, |b| d < b.1) {
                 best = Some((e, d, p.count()));
             }
         }
     }
     best.map(|(e, _, n)| (e, n))
+}
+
+/// How far what lies at `place` is, its middle `half` metres up, when it is within `reach` and faced (`faces`).
+pub(crate) fn in_reach(state: &EngineState, place: &PackPlace, half: f64, reach: f64, facing_cos: f64) -> Option<f64> {
+    let look = state.camera.forward().as_dvec3();
+    match place {
+        PackPlace::Aboard { at } => {
+            let mid = state.home_frame().to_render(Vec3::from_array(*at) + Vec3::Y * half as f32).as_dvec3();
+            faces(state.camera.position.as_dvec3(), look, mid, reach, facing_cos)
+        }
+        // On a planet the camera stays put while the frame moves under it, so the eye there is the
+        // frame lock's anchor in the body's frame, and the look turned into it (planet_build.rs).
+        PackPlace::Ground { body, at } if state.frame_lock_body.as_deref() == Some(body.as_str()) => {
+            let rot = crate::engine::planet_build::body_render_rot(state.station_ride, state.station_world_rot, crate::engine::planet_build::frame_body_rot(state));
+            let at = DVec3::from_array(*at);
+            faces(state.frame_lock_anchor, rot.inverse() * look, at + at.normalize_or_zero() * half, reach, facing_cos)
+        }
+        PackPlace::Ground { .. } => None,
+    }
 }
 
 /// How far `target` is from `eye` when it is within `reach` and no wider than `facing_cos`
@@ -358,7 +361,7 @@ pub(crate) fn note_body(state: &mut EngineState, body: &str, render_off: DVec3, 
         .query::<&LeftPack>()
         .iter()
         .any(|p| matches!(&p.place, PackPlace::Ground { body: b, .. } if b == body));
-    if has {
+    if has || crate::engine::giving::lies_on(&state.game_world.world, body) {
         state.death_packs.frames.push((body.to_string(), render_off, rot));
     }
 }
@@ -404,6 +407,8 @@ fn render_mid(p: &LeftPack, home: HomeFrame, frames: &[BodyAt], half: f32) -> Op
 /// the station block, which runs before this).
 pub(crate) fn push_render_objects(state: &mut EngineState, home: &mut Vec<RenderObject>, celestial: &mut Vec<RenderObject>) {
     let frames = std::mem::take(&mut state.death_packs.frames);
+    // What somebody put down lies in the same frames (engine/giving.rs).
+    crate::engine::giving::push_render_objects(state, &frames, home, celestial);
     let packs = dp::packs(&state.game_world.world);
     if packs.is_empty() {
         return;

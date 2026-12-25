@@ -17,6 +17,8 @@
 //              Homes   Mottle, and over it, on the world ship's floor, the homes and gardens
 //                      standing there seen from above, wherever they are too far away to be drawn
 //                      as themselves (drums.ron's far_plots)
+//              Lawn    Mottle, and over it the grass's tufts, light and dark, down to a few
+//                      centimetres: a lawn past where its blades are drawn (data/ship/lawns.ron)
 //              Smooth  one colour (water)
 //              Void    not drawn, and no solid at all: a cut shows the space empty (air)
 //   colour     sRGB 0 to 255, the plates', panels' or first patches' colour
@@ -123,9 +125,15 @@
         (material: "paving", pattern: Grid, colour: (164, 163, 158), second: Some((118, 117, 112)), roughness: 0.85, size_m: (1.0, 1.0), line_mm: (8, 8), variation: 0.25, joint_mm: 4, round_mm: 4, uneven_mm: 2, grain_mm: 0.4),
         // The ground: grass and soil over the deck's plate, in patches up to 30 m.
         (material: "soil_on_steel_deck", pattern: Mottle, colour: (74, 104, 48), second: Some((104, 84, 60)), roughness: 0.9, size_m: (30.0, 0.0), variation: 0.6, grain_mm: 6),
-        // A mown lawn, in the gardens whose plan names it (data/homes/gardens/lawn_and_beds.ron,
-        // 2026-12-22): two greens close together, in patches of 6 m, a mower's width and what it missed.
-        (material: "mown_lawn", pattern: Mottle, colour: (70, 112, 44), second: Some((84, 124, 54)), roughness: 0.9, size_m: (6.0, 0.0), variation: 0.25, grain_mm: 4),
+        // The grounds that grass and flowers grow on (data/ship/lawns.ron says what grows; the gardens' plans,
+        // data/homes/gardens/, where each is laid). Close by you see the blades, past them this.
+        // A mown lawn: a deep green and a lighter one, in patches of 6 m. Their average is the green the website's small model
+        // of the ship has (web/shared/sheets/ship.glb): change that and the model wants writing again.
+        (material: "mown_lawn", pattern: Lawn, colour: (60, 102, 35), second: Some((91, 132, 60)), roughness: 0.9, size_m: (6.0, 0.0), variation: 0.4, grain_mm: 8),
+        // A meadow, let grow under fruit trees: green, and straw where it has gone to seed, in patches of 10 m.
+        (material: "meadow", pattern: Lawn, colour: (78, 112, 44), second: Some((142, 144, 76)), roughness: 0.9, size_m: (10.0, 0.0), variation: 0.5, grain_mm: 12),
+        // A flower bed's dark earth, leaf and soil in patches of half a metre.
+        (material: "flower_bed", pattern: Mottle, colour: (66, 92, 40), second: Some((74, 56, 40)), roughness: 0.95, size_m: (0.5, 0.0), variation: 0.6, grain_mm: 5),
         // The hens' run (data/homes/gardens/, 2026-12-22): straw strewn over earth the hens have
         // scratched bare, in patches of 1.5 m.
         (material: "straw_and_earth", pattern: Mottle, colour: (176, 148, 92), second: Some((104, 84, 60)), roughness: 0.95, size_m: (1.5, 0.0), variation: 0.4, grain_mm: 5),
@@ -168,6 +176,8 @@
         (material: "painted_boards", pattern: Plates, colour: (228, 222, 204), second: Some((150, 146, 134)), roughness: 0.6, size_m: (3.0, 0.15), line_mm: (3, 8), variation: 0.08, joint_mm: 8, round_mm: 3, uneven_mm: 1, grain_mm: 0.1),
         // Lime render: warm white, its patches those of a wall trowelled by hand.
         (material: "lime_render", pattern: Mottle, colour: (224, 214, 194), second: Some((210, 198, 176)), roughness: 0.9, size_m: (2.0, 0.0), variation: 0.15, grain_mm: 1),
+        // The same render under a lime paint: the colour here is the plot's tint when a home wears it, and the patches are the brush's.
+        (material: "painted_render", pattern: Mottle, colour: (228, 222, 204), second: Some((212, 206, 188)), roughness: 0.9, size_m: (2.0, 0.0), variation: 0.12, grain_mm: 1),
         // Brick slips in a running bond: 24 x 7 cm bricks with 10 mm joints.
         (material: "brick_slips", pattern: Plates, colour: (150, 76, 56), second: Some((184, 176, 162)), roughness: 0.85, size_m: (0.25, 0.08), line_mm: (10, 10), variation: 0.45, joint_mm: 4, round_mm: 3, uneven_mm: 1, grain_mm: 0.6),
         // Coated steel sheet, a standing seam every 50 cm running up the wall or down the roof.

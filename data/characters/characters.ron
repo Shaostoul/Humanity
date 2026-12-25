@@ -92,24 +92,29 @@
     wearers: {
         "player": (
             bodies: ["female", "male"],
-            skin: (0.80, 0.62, 0.50),
+            // The mean of European cheeks as measured (see `complexions` below).
+            skin: (0.418, 0.244, 0.183),
             hair: (0.22, 0.15, 0.10),
             eyes: (0.30, 0.45, 0.55),
             clothes: {
                 "head": Hair,
                 "chest": Rgb(0.15, 0.62, 0.72),
                 "legs": Rgb(0.20, 0.22, 0.28),
-                "feet": Rgb(0.12, 0.11, 0.10),
+                "feet": Skin,
                 "hands": Skin,
             },
             // What a player wears when their look does not say (2026-11-09, the look): by body, the
-            // hair, brows and lashes (garments.ron ids) and each outfit slot's cosmetic
+            // hair, brows and lashes (garments.ron ids; hair by its hair.ron id too), the ages of their photographed skin
+            // (skins.ron: light or dark follows their skin colour) and each outfit slot's cosmetic
             // (cosmetics.csv ids), each list's item picked by a stable hash of who they are.
+            // The thin brows (006, 007, 010, 011) are only for those who choose them: they cover a third to a
+            // half of what the others do, and from two steps away a face looked as if it had none.
             dress: {
                 "female": (
                     hair: ["bob01", "long01", "ponytail01", "bob02", "braid01"],
-                    brows: ["eyebrow001", "eyebrow002", "eyebrow006", "eyebrow010"],
+                    brows: ["eyebrow001", "eyebrow002", "eyebrow005", "eyebrow009"],
                     lashes: ["eyelashes01", "eyelashes02"],
+                    skin: ["young", "middle"],
                     outfit: {
                         "chest": ["mh_female_casualsuit01", "mh_female_casualsuit02"],
                         "feet": ["mh_shoes01", "mh_shoes02", "mh_shoes04"],
@@ -117,8 +122,9 @@
                 ),
                 "male": (
                     hair: ["short02", "short01", "short03", "short04"],
-                    brows: ["eyebrow003", "eyebrow004", "eyebrow008", "eyebrow011"],
+                    brows: ["eyebrow003", "eyebrow004", "eyebrow008", "eyebrow012"],
                     lashes: ["eyelashes03", "eyelashes04"],
+                    skin: ["young", "middle"],
                     outfit: {
                         "chest": ["mh_male_casualsuit01", "mh_male_casualsuit02", "mh_male_casualsuit04", "mh_male_casualsuit06"],
                         "feet": ["mh_shoes03", "mh_shoes05", "mh_shoes06"],
@@ -128,14 +134,14 @@
         ),
         "crew": (
             bodies: ["female", "male"],
-            skin: (0.66, 0.48, 0.36),
+            skin: (0.358, 0.200, 0.140),
             hair: (0.10, 0.08, 0.07),
             eyes: (0.25, 0.18, 0.12),
             clothes: {
                 "head": Hair,
                 "chest": Rgb(0.88, 0.58, 0.16),
                 "legs": Rgb(0.26, 0.24, 0.22),
-                "feet": Rgb(0.14, 0.12, 0.10),
+                "feet": Skin,
                 "hands": Skin,
             },
             // A crew is not one body copied (2026-11-09): each member's build, proportions,
@@ -153,18 +159,52 @@
                 "european": (0.0, 1.0),
             },
             height: Some((0.94, 1.06)),
+            // Their skin, hair and eyes (linear, 0 to 1), when no look says: from the list of the ancestry
+            // above that counts most in them, by a stable hash of who they are. `skin`, `hair` and `eyes`
+            // above are for a stand-in with a shape of its own.
+            // THE SKINS ARE MEASURED ONES, as far as we could read them (2026-12-24): L*a*b* of cheeks, European
+            // 59.6 11.8 14.6 (their lightness from 29 to 73), Chinese 58.9 11.4 14.2 (from 43), Thai 60.7 10.5 17.2
+            // (Xiao et al. 2017, Skin Research and Technology, table 2), lighter ones paler and less red. The
+            // African ones are 147 people's (Lu et al. 2025, Scientific Data 12:487, figure 2, read 2026-12-25): the
+            // third is their average, 40.8 10.3 15.1, the others how red and yellow their skins are at L* 27, 33 and
+            // 46. Skin reflects far less than it seems to: the colours before these went up to L* 84, and people
+            // looked like chalk.
+            complexions: {
+                "african": [
+                    (skin: (0.080, 0.044, 0.032), hair: (0.005, 0.003, 0.003), eyes: (0.012, 0.006, 0.004)),
+                    (skin: (0.118, 0.066, 0.047), hair: (0.006, 0.004, 0.003), eyes: (0.018, 0.008, 0.004)),
+                    (skin: (0.190, 0.101, 0.065), hair: (0.005, 0.003, 0.003), eyes: (0.023, 0.010, 0.005)),
+                    (skin: (0.254, 0.130, 0.077), hair: (0.009, 0.006, 0.004), eyes: (0.027, 0.012, 0.006)),
+                ],
+                "asian": [
+                    (skin: (0.419, 0.250, 0.181), hair: (0.005, 0.004, 0.003), eyes: (0.023, 0.010, 0.005)),
+                    (skin: (0.362, 0.200, 0.133), hair: (0.006, 0.004, 0.004), eyes: (0.014, 0.007, 0.004)),
+                    (skin: (0.482, 0.310, 0.229), hair: (0.010, 0.007, 0.006), eyes: (0.030, 0.013, 0.006)),
+                    (skin: (0.292, 0.150, 0.093), hair: (0.005, 0.004, 0.003), eyes: (0.018, 0.008, 0.004)),
+                ],
+                "european": [
+                    (skin: (0.431, 0.247, 0.184), hair: (0.068, 0.033, 0.016), eyes: (0.114, 0.195, 0.238)),
+                    (skin: (0.542, 0.360, 0.285), hair: (0.381, 0.202, 0.072), eyes: (0.159, 0.270, 0.352)),
+                    (skin: (0.368, 0.197, 0.136), hair: (0.012, 0.007, 0.005), eyes: (0.044, 0.019, 0.008)),
+                    (skin: (0.493, 0.306, 0.236), hair: (0.195, 0.093, 0.037), eyes: (0.133, 0.168, 0.091)),
+                    (skin: (0.310, 0.155, 0.098), hair: (0.012, 0.007, 0.005), eyes: (0.023, 0.010, 0.005)),
+                    (skin: (0.581, 0.405, 0.328), hair: (0.102, 0.030, 0.009), eyes: (0.102, 0.175, 0.216)),
+                ],
+            },
             // The crew's working clothes: overalls and work shoes for everyone, their own hair.
             dress: {
                 "female": (
-                    hair: ["ponytail01", "bob02", "braid01", "short03", "afro01"],
-                    brows: ["eyebrow001", "eyebrow005", "eyebrow007", "eyebrow009"],
+                    hair: ["ponytail01", "bob02", "braid01", "short03", "hair_afro", "hair_ringlets", "hair_short_coils", "hair_side_part"],
+                    brows: ["eyebrow001", "eyebrow002", "eyebrow005", "eyebrow009"],
                     lashes: ["eyelashes01", "eyelashes02"],
+                    skin: ["young", "young", "middle", "middle", "old"],
                     outfit: { "chest": ["mh_male_worksuit01", "mh_female_sportsuit01"], "feet": ["mh_shoes02", "mh_shoes05"] },
                 ),
                 "male": (
-                    hair: ["short02", "short01", "short04", "afro01"],
+                    hair: ["short02", "short01", "short04", "hair_afro", "hair_short_coils", "hair_side_part"],
                     brows: ["eyebrow003", "eyebrow004", "eyebrow008", "eyebrow012"],
                     lashes: ["eyelashes03", "eyelashes04"],
+                    skin: ["young", "young", "middle", "middle", "old"],
                     outfit: { "chest": ["mh_male_worksuit01"], "feet": ["mh_shoes02", "mh_shoes05"] },
                 ),
             },
@@ -172,15 +212,17 @@
         // Crew playing the attackers in a drill (alien invasions rung 3c, 2026-12-22): crew like any
         // other, in a bright yellow-green top, so nobody takes them for the real thing.
         "raider": (
+            // They stand like fighters, not at ease (standing.ron).
+            on_guard: true,
             bodies: ["female", "male"],
-            skin: (0.66, 0.48, 0.36),
+            skin: (0.358, 0.200, 0.140),
             hair: (0.10, 0.08, 0.07),
             eyes: (0.25, 0.18, 0.12),
             clothes: {
                 "head": Hair,
                 "chest": Rgb(0.72, 0.95, 0.08),
                 "legs": Rgb(0.26, 0.24, 0.22),
-                "feet": Rgb(0.14, 0.12, 0.10),
+                "feet": Skin,
                 "hands": Skin,
             },
             shape: {
@@ -192,18 +234,52 @@
                 "european": (0.0, 1.0),
             },
             height: Some((0.94, 1.06)),
+            // Their skin, hair and eyes (linear, 0 to 1), when no look says: from the list of the ancestry
+            // above that counts most in them, by a stable hash of who they are. `skin`, `hair` and `eyes`
+            // above are for a stand-in with a shape of its own.
+            // THE SKINS ARE MEASURED ONES, as far as we could read them (2026-12-24): L*a*b* of cheeks, European
+            // 59.6 11.8 14.6 (their lightness from 29 to 73), Chinese 58.9 11.4 14.2 (from 43), Thai 60.7 10.5 17.2
+            // (Xiao et al. 2017, Skin Research and Technology, table 2), lighter ones paler and less red. The
+            // African ones are 147 people's (Lu et al. 2025, Scientific Data 12:487, figure 2, read 2026-12-25): the
+            // third is their average, 40.8 10.3 15.1, the others how red and yellow their skins are at L* 27, 33 and
+            // 46. Skin reflects far less than it seems to: the colours before these went up to L* 84, and people
+            // looked like chalk.
+            complexions: {
+                "african": [
+                    (skin: (0.080, 0.044, 0.032), hair: (0.005, 0.003, 0.003), eyes: (0.012, 0.006, 0.004)),
+                    (skin: (0.118, 0.066, 0.047), hair: (0.006, 0.004, 0.003), eyes: (0.018, 0.008, 0.004)),
+                    (skin: (0.190, 0.101, 0.065), hair: (0.005, 0.003, 0.003), eyes: (0.023, 0.010, 0.005)),
+                    (skin: (0.254, 0.130, 0.077), hair: (0.009, 0.006, 0.004), eyes: (0.027, 0.012, 0.006)),
+                ],
+                "asian": [
+                    (skin: (0.419, 0.250, 0.181), hair: (0.005, 0.004, 0.003), eyes: (0.023, 0.010, 0.005)),
+                    (skin: (0.362, 0.200, 0.133), hair: (0.006, 0.004, 0.004), eyes: (0.014, 0.007, 0.004)),
+                    (skin: (0.482, 0.310, 0.229), hair: (0.010, 0.007, 0.006), eyes: (0.030, 0.013, 0.006)),
+                    (skin: (0.292, 0.150, 0.093), hair: (0.005, 0.004, 0.003), eyes: (0.018, 0.008, 0.004)),
+                ],
+                "european": [
+                    (skin: (0.431, 0.247, 0.184), hair: (0.068, 0.033, 0.016), eyes: (0.114, 0.195, 0.238)),
+                    (skin: (0.542, 0.360, 0.285), hair: (0.381, 0.202, 0.072), eyes: (0.159, 0.270, 0.352)),
+                    (skin: (0.368, 0.197, 0.136), hair: (0.012, 0.007, 0.005), eyes: (0.044, 0.019, 0.008)),
+                    (skin: (0.493, 0.306, 0.236), hair: (0.195, 0.093, 0.037), eyes: (0.133, 0.168, 0.091)),
+                    (skin: (0.310, 0.155, 0.098), hair: (0.012, 0.007, 0.005), eyes: (0.023, 0.010, 0.005)),
+                    (skin: (0.581, 0.405, 0.328), hair: (0.102, 0.030, 0.009), eyes: (0.102, 0.175, 0.216)),
+                ],
+            },
             // No overalls: the chest shows its own colour.
             dress: {
                 "female": (
-                    hair: ["ponytail01", "bob02", "braid01", "short03", "afro01"],
-                    brows: ["eyebrow001", "eyebrow005", "eyebrow007", "eyebrow009"],
+                    hair: ["ponytail01", "bob02", "braid01", "short03", "hair_afro", "hair_ringlets", "hair_short_coils", "hair_side_part"],
+                    brows: ["eyebrow001", "eyebrow002", "eyebrow005", "eyebrow009"],
                     lashes: ["eyelashes01", "eyelashes02"],
+                    skin: ["young", "young", "middle", "middle", "old"],
                     outfit: { "feet": ["mh_shoes02", "mh_shoes05"] },
                 ),
                 "male": (
-                    hair: ["short02", "short01", "short04", "afro01"],
+                    hair: ["short02", "short01", "short04", "hair_afro", "hair_short_coils", "hair_side_part"],
                     brows: ["eyebrow003", "eyebrow004", "eyebrow008", "eyebrow012"],
                     lashes: ["eyelashes03", "eyelashes04"],
+                    skin: ["young", "young", "middle", "middle", "old"],
                     outfit: { "feet": ["mh_shoes02", "mh_shoes05"] },
                 ),
             },
@@ -212,14 +288,14 @@
         // players nor crew): the crew's variety of shapes, everyday clothes.
         "other": (
             bodies: ["female", "male"],
-            skin: (0.66, 0.48, 0.36),
+            skin: (0.358, 0.200, 0.140),
             hair: (0.12, 0.09, 0.07),
             eyes: (0.25, 0.18, 0.12),
             clothes: {
                 "head": Hair,
                 "chest": Rgb(0.88, 0.58, 0.16),
                 "legs": Rgb(0.26, 0.24, 0.22),
-                "feet": Rgb(0.14, 0.12, 0.10),
+                "feet": Skin,
                 "hands": Skin,
             },
             shape: {
@@ -231,20 +307,54 @@
                 "european": (0.0, 1.0),
             },
             height: Some((0.94, 1.06)),
+            // Their skin, hair and eyes (linear, 0 to 1), when no look says: from the list of the ancestry
+            // above that counts most in them, by a stable hash of who they are. `skin`, `hair` and `eyes`
+            // above are for a stand-in with a shape of its own.
+            // THE SKINS ARE MEASURED ONES, as far as we could read them (2026-12-24): L*a*b* of cheeks, European
+            // 59.6 11.8 14.6 (their lightness from 29 to 73), Chinese 58.9 11.4 14.2 (from 43), Thai 60.7 10.5 17.2
+            // (Xiao et al. 2017, Skin Research and Technology, table 2), lighter ones paler and less red. The
+            // African ones are 147 people's (Lu et al. 2025, Scientific Data 12:487, figure 2, read 2026-12-25): the
+            // third is their average, 40.8 10.3 15.1, the others how red and yellow their skins are at L* 27, 33 and
+            // 46. Skin reflects far less than it seems to: the colours before these went up to L* 84, and people
+            // looked like chalk.
+            complexions: {
+                "african": [
+                    (skin: (0.080, 0.044, 0.032), hair: (0.005, 0.003, 0.003), eyes: (0.012, 0.006, 0.004)),
+                    (skin: (0.118, 0.066, 0.047), hair: (0.006, 0.004, 0.003), eyes: (0.018, 0.008, 0.004)),
+                    (skin: (0.190, 0.101, 0.065), hair: (0.005, 0.003, 0.003), eyes: (0.023, 0.010, 0.005)),
+                    (skin: (0.254, 0.130, 0.077), hair: (0.009, 0.006, 0.004), eyes: (0.027, 0.012, 0.006)),
+                ],
+                "asian": [
+                    (skin: (0.419, 0.250, 0.181), hair: (0.005, 0.004, 0.003), eyes: (0.023, 0.010, 0.005)),
+                    (skin: (0.362, 0.200, 0.133), hair: (0.006, 0.004, 0.004), eyes: (0.014, 0.007, 0.004)),
+                    (skin: (0.482, 0.310, 0.229), hair: (0.010, 0.007, 0.006), eyes: (0.030, 0.013, 0.006)),
+                    (skin: (0.292, 0.150, 0.093), hair: (0.005, 0.004, 0.003), eyes: (0.018, 0.008, 0.004)),
+                ],
+                "european": [
+                    (skin: (0.431, 0.247, 0.184), hair: (0.068, 0.033, 0.016), eyes: (0.114, 0.195, 0.238)),
+                    (skin: (0.542, 0.360, 0.285), hair: (0.381, 0.202, 0.072), eyes: (0.159, 0.270, 0.352)),
+                    (skin: (0.368, 0.197, 0.136), hair: (0.012, 0.007, 0.005), eyes: (0.044, 0.019, 0.008)),
+                    (skin: (0.493, 0.306, 0.236), hair: (0.195, 0.093, 0.037), eyes: (0.133, 0.168, 0.091)),
+                    (skin: (0.310, 0.155, 0.098), hair: (0.012, 0.007, 0.005), eyes: (0.023, 0.010, 0.005)),
+                    (skin: (0.581, 0.405, 0.328), hair: (0.102, 0.030, 0.009), eyes: (0.102, 0.175, 0.216)),
+                ],
+            },
             dress: {
                 "female": (
-                    hair: ["bob01", "long01", "ponytail01", "bob02", "braid01", "afro01", "short03"],
-                    brows: ["eyebrow001", "eyebrow002", "eyebrow005", "eyebrow006", "eyebrow007", "eyebrow010"],
+                    hair: ["bob01", "long01", "ponytail01", "bob02", "braid01", "short03", "hair_afro", "hair_bob", "hair_fringe", "hair_long_straight", "hair_ringlets", "hair_short_coils", "hair_wavy"],
+                    brows: ["eyebrow001", "eyebrow002", "eyebrow005", "eyebrow009"],
                     lashes: ["eyelashes01", "eyelashes02"],
+                    skin: ["young", "young", "middle", "middle", "old"],
                     outfit: {
                         "chest": ["mh_female_casualsuit01", "mh_female_casualsuit02", "mh_female_sportsuit01", "mh_female_elegantsuit01"],
                         "feet": ["mh_shoes01", "mh_shoes02", "mh_shoes04", "mh_shoes05"],
                     },
                 ),
                 "male": (
-                    hair: ["short01", "short02", "short03", "short04", "afro01"],
-                    brows: ["eyebrow003", "eyebrow004", "eyebrow008", "eyebrow011", "eyebrow012"],
+                    hair: ["short01", "short02", "short03", "short04", "hair_afro", "hair_ringlets", "hair_short_coils", "hair_side_part", "hair_wavy"],
+                    brows: ["eyebrow003", "eyebrow004", "eyebrow008", "eyebrow012"],
                     lashes: ["eyelashes03", "eyelashes04"],
+                    skin: ["young", "young", "middle", "middle", "old"],
                     outfit: {
                         "chest": ["mh_male_casualsuit01", "mh_male_casualsuit02", "mh_male_casualsuit03", "mh_male_casualsuit04", "mh_male_casualsuit05", "mh_male_casualsuit06", "mh_male_elegantsuit01"],
                         "feet": ["mh_shoes01", "mh_shoes03", "mh_shoes05", "mh_shoes06"],

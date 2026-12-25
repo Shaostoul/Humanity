@@ -408,7 +408,7 @@ impl Renderer {
         // baked WITH their cards, so the far card shows the same crown the
         // near model does. Without this the tile would bake as a bare stick
         // the moment the blade layer was thinned.
-        let sprites = self.bake_cluster_sprites(dump_dir);
+        let sprites = self.bake_cluster_sprites(dump_dir, None);
         let rig = self.bake_rig();
         let targets = self.bake_targets(ATLAS_TILE_PX);
         if let Some(dir) = dump_dir {
@@ -926,9 +926,12 @@ impl Renderer {
     /// overlap alpha for free. A sprite baked from anything OTHER than the
     /// species' own geometry could disagree with the near model it hands off
     /// to, which is the one defect this whole layer exists to avoid.
-    pub fn bake_cluster_sprites(&self, dump_dir: Option<&std::path::Path>) -> Vec<ClusterSpriteImage> {
+    ///
+    /// `only`: the sprites of one species, for a tree of the planet's that stands somewhere else (a ship's garden).
+    pub fn bake_cluster_sprites(&self, dump_dir: Option<&std::path::Path>, only: Option<&str>) -> Vec<ClusterSpriteImage> {
         let reg = humanity_terrain::tree_registry::registry();
-        if !reg.trees.iter().any(|t| t.clusters.is_some()) {
+        let wanted = |t: &&humanity_terrain::tree_registry::TreeDef| only.is_none_or(|id| t.id == id);
+        if !reg.trees.iter().filter(wanted).any(|t| t.clusters.is_some()) {
             return Vec::new();
         }
         let t0 = std::time::Instant::now();
@@ -939,7 +942,7 @@ impl Renderer {
             wgpu::TextureFormat::Bgra8UnormSrgb | wgpu::TextureFormat::Rgba8UnormSrgb
         );
         let mut out: Vec<ClusterSpriteImage> = Vec::new();
-        for t in reg.trees.iter() {
+        for t in reg.trees.iter().filter(wanted) {
             let Some(cd) = t.clusters.as_ref() else { continue };
             for layer in ClusterLayer::ALL {
                 // A species that never blooms emits no blossom CARD (the layer

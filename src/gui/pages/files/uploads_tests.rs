@@ -279,3 +279,44 @@ fn the_servers_unfinished_uploads_are_shown_with_cancel() {
     let out = settled(&ctx, &theme, &mut state);
     assert!(shows(&out, "Holiday.mp4") && shows(&out, "Cancelling..."), "and the row stays until the server confirms");
 }
+
+/// UNDER THE PROTECTED SETUP NO COPY OF A HOME LEAVES THIS DEVICE (gui/home_look.rs `stays_here`), whichever way this page sends
+/// it: the form, as its file or beside one; a file added to an item; and one sent off before the setup was turned on. With
+/// the setup off each of them goes, and so does any other file with it on.
+#[test]
+fn no_copy_of_a_home_leaves_a_protected_device() {
+    use humanity_ship::ship_structure::HomeDesign;
+    use humanity_systems::{home_copy::HomeCopy, persistence::SavedHome};
+    let (ctx, _) = ctx_and_theme();
+    let home = SavedHome { design: HomeDesign::built_in("homestead").unwrap(), machines: Default::default() };
+    let bytes = HomeCopy::of("A home", "homestead", &home, &[]).unwrap().to_bytes();
+    let file = humanity_core::test_temp::file("home_stays", "home");
+    std::fs::write(&file, &bytes).unwrap();
+    let form = |name: &str| add::Form::new(add::Source::Picked { path: file.to_path_buf(), name: name.into(), len: bytes.len() as u64 });
+    let words = t("home_look.protected");
+    for on in [true, false] {
+        let mut state = page_state(demo_answer(), true);
+        state.chat.protected.setup.on = on;
+        // Nobody is signed in to publish here, so a form that may go is stopped by that.
+        let mut problem = |mut form: add::Form| {
+            assert!(!add::send_form(&mut state, &mut form, false));
+            form.problem
+        };
+        assert_eq!((problem(form("Home.home")) == words, problem(form("house.HOME")) == words), (on, on));
+        let mut beside = form("clip.webm");
+        assert_ne!(problem(beside.clone()), words, "any other file");
+        beside.more.push(resumable::MoreFile { path: file.to_path_buf(), name: "Home.home".into(), size: bytes.len() as u64, role: api_items::FileRole::File });
+        assert_eq!(problem(beside) == words, on, "beside another file");
+        let to = api_items::AttachTo { id: 7, filename: "7_dusk.glb".into(), role: api_items::FileRole::File };
+        let added = uploading::start_attach_with(&mut state, &file, "Home.home", bytes.len() as u64, to, Fake::new(8192));
+        assert_eq!(added.err().as_deref() == Some(words), on, "added to an item");
+    }
+    // Sent off, and then the setup is turned on: it is not published when it is up.
+    let mut state = page_state(demo_answer(), true);
+    state.chat.upload_token = Some((SERVER.to_string(), TOKEN.to_string()));
+    uploading::start_with(&mut state, &form("Home.home"), Fake::new(8192)).expect("it starts");
+    state.chat.protected.setup.on = true;
+    until(&ctx, &mut state, "the upload is up", |s| s.tools.files.uploads.iter().all(|e| !matches!(e.after, uploading::After::Uploading)));
+    let after = state.tools.files.uploads.first().map(|e| e.after.clone());
+    assert!(matches!(&after, Some(uploading::After::NotPublished { words: said, .. }) if said == words), "it was let through ({})", state.tools.files.status);
+}

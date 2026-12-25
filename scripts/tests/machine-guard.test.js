@@ -788,10 +788,12 @@ test("on Windows, the real PowerShell lowers a real rustc this test started, and
     } catch {}
     // The guard reads its ignore files at the top of each pass (every 3 s) and a pass that began
     // before the file was written can still lower the rustc: wait out one pass before the
-    // priority is set below.
+    // priority is set below. Both children, since 2026-12-25: one started by a process below normal
+    // priority starts there too on Windows (a rig, a lowered shell), and only the rustc was raised, so
+    // the whole test failed at its precondition from any such place ("'BelowNormal' !== 'Normal'").
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 4000);
     try {
-      execFileSync("powershell", ["-NoProfile", "-NonInteractive", "-Command", `(Get-Process -Id ${child.pid}).PriorityClass = 'Normal'`], { windowsHide: true });
+      execFileSync("powershell", ["-NoProfile", "-NonInteractive", "-Command", `Get-Process -Id ${child.pid},${notBuild.pid} | ForEach-Object { $_.PriorityClass = 'Normal' }`], { windowsHide: true });
     } catch {}
     try {
       assert.strictEqual(priorityOf(child.pid), "Normal", "precondition");

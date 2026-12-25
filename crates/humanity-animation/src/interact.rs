@@ -269,6 +269,12 @@ const FINGER_SEGMENTS: [[&str; 3]; 5] = [
 pub struct GripDef {
     pub id: String,
     pub fingers: BTreeMap<String, [f32; 3]>,
+    /// How far the fingers lie side by side: 0 spread as the hand was made, 1 all pointing the same way.
+    #[serde(default)]
+    pub together: f32,
+    /// How far the thumb is turned in beside the palm, degrees.
+    #[serde(default)]
+    pub thumb_in_deg: f32,
     /// A grip that takes both hands on one shaft (two-handed, a staff): how far along the shaft from
     /// the main hand the second hand closes, metres.
     #[serde(default)]
@@ -320,6 +326,9 @@ pub struct Arm {
     /// Each finger's three joints (None for a rig without that finger), and each joint's curl axis
     /// in its parent's frame at rest.
     pub fingers: [Option<[(usize, Vec3); 3]>; 5],
+    /// The turn of each finger's first joint, about an axis in its parent's frame at rest, that lays the finger along
+    /// the hand's own way; for the thumb the axis alone, and one radian (`GripDef::together`, `thumb_in_deg`).
+    pub beside: [(Vec3, f32); 5],
     /// How far the hand's skin reaches out of the palm past `palm_offset`'s point, metres, measured
     /// from the body's hand vertices at rest (`HandRig::with_palm_depth`): the thumb's ball and the
     /// heel of the hand stand that far proud of it, so a palm laid on a surface puts that point on it.
@@ -374,6 +383,7 @@ impl HandRig {
             }
             let palm_offset = middle.map(|m| (m - wrist) * 0.55 + palm * 0.012).unwrap_or(along * 0.05);
             let mut fingers: [Option<[(usize, Vec3); 3]>; 5] = [None, None, None, None, None];
+            let mut beside = [(Vec3::Y, 0.0); 5];
             for (f, segs) in FINGER_SEGMENTS.iter().enumerate() {
                 let ids: Option<Vec<usize>> = segs.iter().map(|s| j(&format!("{side}{s}"))).collect();
                 let Some(ids) = ids else { continue };
@@ -387,10 +397,17 @@ impl HandRig {
                     let parent_rot = skel.parents[id].map(|p| skel.rest_world_rotation(p)).unwrap_or(Quat::IDENTITY);
                     let axis_local = (parent_rot.inverse() * axis_model).normalize_or_zero();
                     out[k] = (id, if axis_local == Vec3::ZERO { Vec3::X } else { axis_local });
+                    if k == 0 {
+                        let flat = (d - palm * d.dot(palm)).normalize_or_zero();
+                        let (axis, by) = if f == 0 { (d.cross(along).normalize_or_zero(), 1.0) } else { (palm, flat.cross(along).dot(palm).atan2(flat.dot(along))) };
+                        if axis != Vec3::ZERO {
+                            beside[f] = ((parent_rot.inverse() * axis).normalize(), by);
+                        }
+                    }
                 }
                 fingers[f] = Some(out);
             }
-            Some(Arm { upper, lower, hand, palm_rest: palm, along_rest: along, palm_offset, fingers, palm_depth: 0.0 })
+            Some(Arm { upper, lower, hand, palm_rest: palm, along_rest: along, palm_offset, fingers, beside, palm_depth: 0.0 })
         };
         let arms = [arm("left", true)?, arm("right", false)?];
         let shoulders = [rest_pos(arms[0].upper), rest_pos(arms[1].upper)];
@@ -449,7 +466,7 @@ pub struct Limbs {
 
 /// The rotation taking the rest frame (`along`, `palm`) onto the wanted one (`fingers`, `palm`),
 /// both made square first.
-fn frame_turn(along: Vec3, palm: Vec3, want_along: Vec3, want_palm: Vec3) -> Quat {
+pub(crate) fn frame_turn(along: Vec3, palm: Vec3, want_along: Vec3, want_palm: Vec3) -> Quat {
     let basis = |a: Vec3, p: Vec3| -> Option<Mat3> {
         let a = a.normalize_or_zero();
         let side = a.cross(p).normalize_or_zero();
@@ -534,9 +551,13 @@ pub fn two_handed_limbs(rig: &HandRig, model: &[Mat4], grip: Option<usize>, seco
 pub fn apply_grip(arm: &Arm, skel: &Skeleton, pose: &mut Pose, grip: &GripDef, w: f32) {
     for (f, name) in FINGERS.iter().enumerate() {
         let (Some(segs), Some(angles)) = (arm.fingers[f], grip.fingers.get(*name)) else { continue };
+        let (across, by) = arm.beside[f];
+        let beside = Quat::from_axis_angle(across, by * if f == 0 { grip.thumb_in_deg.to_radians() } else { grip.together });
         for (k, &(joint, axis)) in segs.iter().enumerate() {
             let Some(j) = pose.joints.get_mut(joint) else { continue };
-            let want = (Quat::from_axis_angle(axis, angles[k].to_radians()) * skel.rest[joint].r).normalize();
+            let curl = Quat::from_axis_angle(axis, angles[k].to_radians());
+            let turn = if k == 0 { beside * curl } else { curl };
+            let want = (turn * skel.rest[joint].r).normalize();
             j.r = crate::pose::nlerp(j.r, want, w);
         }
     }

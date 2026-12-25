@@ -41,6 +41,8 @@ mod instruments_tests;
 mod best;
 /// Settings > Graphics > Presets: the switch for new packs, and what is not here yet (2026-12-23).
 mod new_packs;
+/// Where the pictures a person takes go (Settings > Graphics > Image).
+pub(crate) mod pictures;
 /// Settings > Graphics > Furniture (2026-11-09, docs/design/simready-props.md): Furniture detail
 /// with its measured memory and the hardware notice, and the furniture model packs.
 mod furniture;
@@ -753,8 +755,11 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             use crate::gui::widgets::Hint;
             let menu = crate::gui::navigation::menu();
             let choices = menu.boot_pages();
-            // A page written into config.json by hand that is not a choice shows its id.
-            let current = choices
+            // A page written into config.json by hand that is not a choice shows its id. A developer's
+            // page chosen before Developer mode was turned off still has its name.
+            let current = menu
+                .whole()
+                .boot_pages()
                 .iter()
                 .find(|b| b.page == state.shell.default_page)
                 .map(|b| humanity_core::i18n::t_dyn(&b.label).to_string())

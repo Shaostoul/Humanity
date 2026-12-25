@@ -19,6 +19,7 @@
   <!-- /page-meta -->
   <link rel="stylesheet" href="/shared/theme.css">
   <link rel="stylesheet" href="/shared/update-card.css">
+  <link rel="stylesheet" href="/shared/space.css">
   <style>
     /* The Roadmap as the app draws it (src/gui/pages/roadmap.rs): the shared widgets (theme.css), and
        here only what this page has of its own. Nothing is bold: what egui calls strong is the
@@ -26,6 +27,7 @@
     body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
     #page-app { flex: 1; }
     #page-app h1 { font-size: var(--text-xl); }
+    #rm-as-path { margin-bottom: var(--space-md); }
     .rm-intro { max-width: calc(var(--text-sm) * 60); margin: 0 0 var(--space-md); font-size: var(--text-sm); color: var(--text-secondary); }
     .overview-bar { display: flex; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-md); font-size: var(--text-sm); color: var(--text-secondary); }
     .overview-bar .hos-progress { flex: 0 1 480px; min-width: 80px; }
@@ -46,6 +48,20 @@
     .now-sub, .tier-desc, .tier-count, .tier-empty { font-size: var(--text-sm); color: var(--text-muted); }
     .rm-items { list-style: none; margin: var(--space-xs) 0 0; padding: 0; }
     .rm-item { display: flex; align-items: flex-start; gap: var(--space-sm); margin-bottom: var(--space-xs); font-size: var(--text-sm); }
+    /* An item: a button with its name, its plain line, and the whole text once it is pressed (list.rs item_row). */
+    .rm-item.folds { display: block; margin-bottom: var(--space-sm); }
+    .rm-open { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-sm); width: 100%; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: var(--text-base); text-align: left; cursor: pointer; }
+    .rm-open::before { content: '\25BC' / ''; flex: none; width: var(--text-sm); font-size: 9px; line-height: 1; text-align: center; color: var(--text-muted); transform: rotate(-90deg); }
+    .rm-open[aria-expanded="true"]::before { transform: none; }
+    .rm-ico { --tone: var(--text-muted); display: inline-flex; color: var(--tone); }
+    .rm-ico.done { --tone: var(--success); }
+    .rm-ico.building { --tone: var(--warning); }
+    .rm-ico.next { --tone: var(--accent); }
+    .rm-ico.planned { --tone: var(--info); }
+    .rm-item .rm-line { margin: 0; font-size: var(--text-base); color: var(--text-secondary); }
+    .rm-whole { overflow-wrap: anywhere; }
+    .rm-whole:empty { display: none; }
+    .rm-whole .rm-text { margin: var(--space-xs) 0; }
     .rm-place { flex: none; color: var(--accent); }
     /* min-width 0 + overflow-wrap: a long file path in an item's text or version breaks
        instead of widening the page (it ran 90 px past a phone screen, 2026-10-12). */
@@ -69,7 +85,70 @@
     .tier-count { white-space: nowrap; }
     .tier-empty { font-style: italic; }
     .rm-loading { color: var(--text-muted); }
-    @media (pointer: coarse) { .tier-header { min-height: var(--touch-target); } }
+    @media (pointer: coarse) { .tier-header, .rm-open { min-height: var(--touch-target); } }
+
+    /* The path (roadmap-path.js; the app's roadmap/fly.rs and paint.rs). --f is the size of the words at its top
+       and foot, --font that of the names on it, --r a world's radius. */
+    .rm-path { position: relative; flex: 1; min-height: 0; overflow: hidden; box-sizing: border-box; background: var(--map-space) url(/data/gui/pictures/sky_gas.webp) center / cover; color: var(--map-label); font-size: var(--f, 1rem); touch-action: none; user-select: none; }
+    .rm-path[hidden], #page-app[hidden] { display: none; }
+    :root:has(.rm-path:not([hidden])) { scrollbar-gutter: auto; }
+    :root:has(.rm-path:not([hidden])) body { height: 100vh; height: 100dvh; box-sizing: border-box; overflow: hidden; }
+    .rm-path [data-part="done"] { --tone: var(--map-road-done); }
+    .rm-path [data-part="now"] { --tone: var(--map-road-now); }
+    .rm-path [data-part="next"] { --tone: var(--map-road-next); }
+    .rm-path [data-part="later"] { --tone: var(--map-road-later); }
+    .rm-sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .rm-ship { position: absolute; left: 0; top: 0; width: calc(var(--r) * 2.25); pointer-events: none; }
+    .rm-head { position: absolute; inset: 0.8em 1em auto; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; }
+    .rm-head h1 { margin: 0 0.5em 0 0; font-size: 1.9em; font-weight: 400; color: inherit; }
+    .rm-parts { display: flex; flex-wrap: wrap; gap: 0.5em; }
+    .rm-parts .space-world { --r: 0.52em; margin: calc(var(--r) * -1.087); }
+    .rm-count { display: flex; align-items: center; gap: 0.5em; margin-left: auto; }
+    .rm-ring { width: 1.8em; height: 1.8em; border-radius: 50%; background: conic-gradient(var(--map-road-done) var(--done), color-mix(in srgb, var(--map-label) 18%, transparent) 0); -webkit-mask: radial-gradient(closest-side, transparent 66%, #000 68%); mask: radial-gradient(closest-side, transparent 66%, #000 68%); } /* theme-exempt: a mask's black is no colour, only what stays */
+    .rm-note { flex-basis: 100%; margin: 0; color: var(--map-label-minor); }
+    .rm-path.narrow .rm-note { display: none; }
+    .rm-path.narrow .rm-count { margin-left: 0; }
+    .rm-path.narrow .rm-head h1 { margin: 0; font-size: 1.4em; }
+    .rm-path.narrow .rm-parts { order: 1; }
+    .rm-path.tiny .rm-head, .rm-path.tiny .rm-parts { gap: 0.4em; }
+    .rm-path.tiny .rm-parts .cut-button { padding-inline: 0.45em; }
+    .rm-path.tiny .rm-to-list span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .rm-worlds { position: absolute; left: 0; right: 0; }
+    .rm-path.one .rm-worlds { overflow: hidden; }
+    .rm-world { position: absolute; left: 0; top: 0; width: 0; height: 0; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: var(--font); }
+    .rm-world:focus { outline: none; }
+    .rm-world .space-world { position: absolute; left: calc(var(--r) * -2.087); top: calc(var(--r) * -2.087); }
+    .rm-world[aria-current] .space-world { scale: 1.2; }
+    .rm-hit { position: absolute; left: calc(var(--r) * -1.15); top: calc(var(--r) * -1.15); width: calc(var(--r) * 2.3); height: calc(var(--r) * 2.3); border-radius: 50%; cursor: pointer; }
+    .rm-label { position: absolute; top: calc(var(--r) + 0.55em); left: 0; width: max-content; max-width: var(--most); box-sizing: border-box; display: flex; align-items: center; gap: 0.4em; padding: 0.42em 0.8em; transform: translateX(-50%); line-height: 1.25; text-align: left; cursor: pointer; }
+    .rm-label .hos-i { flex: none; width: 1em; height: 1em; color: var(--tone); }
+    .rm-path .cut-button .hos-i { width: 1.15em; height: 1.15em; }
+    .rm-path .hos-i svg { width: 100%; height: 100%; display: block !important; }
+    .rm-world[aria-current] .rm-label, .rm-world:hover .rm-label { --line-w: 2.5px; }
+    .rm-world[aria-current] .rm-label { top: calc(var(--r) * 1.2 + 0.55em); }
+    .rm-world:focus-visible .rm-label { --line-w: 3px; --tone: var(--map-label); }
+    .rm-path.one .rm-world { --off: calc(var(--r) * 1.35); }
+    .rm-path.one .rm-world[aria-current] { --off: calc(var(--r) * 1.55); }
+    .rm-path.one .rm-label, .rm-path.one .rm-world[aria-current] .rm-label { top: 0; }
+    .rm-path.one .rm-label { left: auto; right: var(--off); transform: translateY(-50%); opacity: var(--named); }
+    .rm-path.one .rm-world.left .rm-label { left: var(--off); right: auto; }
+    .rm-chosen { --cut: 0.9em; --line-w: 2px; --ground: color-mix(in srgb, var(--map-space) 96%, var(--tone)); position: absolute; inset: auto 1em 0.8em; box-sizing: border-box; max-height: var(--most); display: grid; grid-template: 'icon said steps' minmax(0, 1fr) / auto minmax(0, 1fr) auto; gap: 0.7em 0.9em; padding: 0.9em; user-select: text; touch-action: auto; }
+    .rm-path.narrow .rm-chosen { grid-template: 'icon said' minmax(0, 1fr) 'steps steps' auto / auto minmax(0, 1fr); }
+    .rm-icon { grid-area: icon; width: 1.9em; height: 1.9em; color: var(--tone); }
+    .rm-icon .hos-i { display: block; }
+    .rm-said { grid-area: said; min-height: 0; display: flex; flex-direction: column; gap: 0.25em; }
+    .rm-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.6em; }
+    .rm-chosen h2 { margin: 0; font-size: 1.4em; font-weight: 400; line-height: 1.25; color: inherit; }
+    .rm-path.tiny .rm-chosen { padding: 0.7em; gap: 0.5em; }
+    .rm-path.tiny .rm-chosen h2 { font-size: 1.2em; }
+    .rm-status { color: var(--tone); }
+    .rm-chosen .rm-line { margin: 0; line-height: 1.3; font-size: 1em; color: inherit; }
+    .rm-all { min-height: 0; overflow: auto; overflow-wrap: anywhere; overscroll-behavior: contain; }
+    .rm-all:empty { display: none; }
+    .rm-all p { margin: 0.3em 0; }
+    .rm-from { font-size: 0.85em; color: var(--map-label-minor); }
+    .rm-steps { grid-area: steps; align-self: end; display: flex; align-items: center; justify-content: flex-end; gap: 0.5em; }
+    .rm-more { --tone: inherit; min-width: 7em; }
   </style>
 <script src="/shared/safe-markup.js"></script>
 </head>
@@ -86,9 +165,12 @@
      (data/roadmap.json, tests/page_parity_lint.rs), the same words by key (roadmap.*), the same
      order: what changed lately, how much is done, the filter, Right now, the themes, Recently
      shipped. -->
+<!-- The path (roadmap-path.js), drawn once the map is here; the list below it is the other view. -->
+<section id="rm-path" class="rm-path" data-i18n-aria-label="roadmap.title" aria-label="Roadmap" hidden></section>
 <main id="page-app" class="hos-page dense column">
   <h1 data-i18n="roadmap.title">Roadmap</h1>
   <p class="rm-intro" data-i18n="roadmap.intro">Where HumanityOS is going, by theme. This is the same list the people building it work from: when their to-do list changes, this page changes.</p>
+  <p><button type="button" class="hos-button secondary" id="rm-as-path" data-i18n="roadmap.as_path" data-i18n-tip="roadmap.as_path_hint" data-tip-desc="Shows the same things as worlds along a path you can fly along.">As a path</button></p>
   <div class="overview-bar" id="overview-bar">
     <span class="overview-stat" id="overview-done"></span>
     <div class="hos-progress" id="overview-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="overview-done"><div id="overview-fill"></div></div>
@@ -109,6 +191,9 @@
 </main>
 
 <script src="/shared/front-door.js"></script>
+<script src="/shared/space.js"></script>
+<script src="/shared/roadmap-flight.js"></script>
+<script src="/pages/roadmap-path.js"></script>
 <script src="/pages/roadmap-app.js"></script>
 </body>
 </html>

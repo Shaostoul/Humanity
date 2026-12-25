@@ -93,6 +93,9 @@ pub mod home_view;
 /// The home's actions and the one judge every sender goes through: the walk-up card, the Mining
 /// panel and the Your home page (docs/design/companion-play.md, rung 2, 2026-11-29). No gate.
 pub mod home_actions;
+/// A copy of a home, to show to others: the house and what is in it, nothing of who lives there
+/// (docs/design/home-showcase.md).
+pub mod home_copy;
 pub mod abilities;
 pub mod ai;
 pub mod skills;
@@ -151,6 +154,8 @@ pub mod sleep;
 /// What dying costs: Simplified loses nothing, Realistic leaves the backpack's contents in a
 /// pack where the player fell, to go back for (2026-10-04, the operator's decision).
 pub mod death_pack;
+/// Putting a thing down so that somebody else can have it, and picking one up (2026-12-23).
+pub mod giving;
 /// Fluids are litres: tap water for recipes, vessels filled at a tank.
 pub mod fluids;
 /// The words a person reads, by key, in the app's build and the server's (2026-12-22).

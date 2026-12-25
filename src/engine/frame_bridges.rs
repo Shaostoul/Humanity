@@ -40,6 +40,10 @@ pub(crate) fn run(state: &mut EngineState) {
     crate::engine::quest_hooks::frame(state);
     // A pack left where you fell, in reach: its prompt (2026-10-04).
     crate::engine::death_pack::frame(state);
+    // Something to put down or to pick up (2026-12-23).
+    crate::engine::giving::frame(state);
+    // At the gate of a home that is not open to you: its prompt; and who is at yours (2026-12-25).
+    crate::engine::home_door::frame(state);
     // At a door under attack, or a broken one: what can be done there (2026-12-22).
     crate::engine::attack_jobs::frame(state);
     crate::engine::attack_guns::hands(state);

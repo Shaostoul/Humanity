@@ -3,7 +3,7 @@
 //! Two jobs, both small:
 //!
 //! - [`friend_pass`]: the one check every contact path makes (dm_put, holding something out,
-//!   voice_call, a dc_offer, a profile request). It takes the pass's audience only when it is
+//!   voice_call, a dc_offer, a profile request), and the door of a home open to friends (home_guests.rs). It takes the pass's audience only when it is
 //!   one of the relay's OWN names and the presenter may use it (audience.rs `pass_is_for_here`,
 //!   v3, 2026-11-21), rebuilds the rest of the signed words from the relay's own facts (the
 //!   person being reached as issuer, the sender's signed-in socket key as grantee), so a pass

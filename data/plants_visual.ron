@@ -5,6 +5,22 @@
 //
 // forms: rosette | herb | vine | tree | bulb | bromeliad (unknown -> rosette)
 // flower_at / fruit_at: growth fraction (0..1) where flowers/fruit appear.
+//
+// crown: a tree with a full crown (2026-12-25, src/renderer/tree_garden.rs). Wherever such a plant stands in
+// the ground it is grown branch by branch, as the planet's trees are, to height_m and spread_m, in four sizes
+// from a sapling to the full tree, and neither its form nor a stage model is used; in a tower's net cup it is
+// still drawn by its form. Its own numbers, all for the full-grown tree:
+//   leaf     how long one leaf is, in metres, and how wide as a share of that
+//   leaves   how many are drawn. Far fewer than a real tree has, so each is drawn as large as the largest of
+//            its kind, and some larger: a likeness, not a count. A leaf is 2 triangles; under 4,000 leaves
+//            a tree is within its budget.
+//   blossom  the share of its twigs in flower from flower_at until fruit_at, 0 to 1
+//   fruit    how many fruits hang in it from fruit_at on
+//
+// planet_tree: one of the planet's own trees instead of a crown (2026-12-25), by its id in data/vegetation/trees.ron:
+// sakura, momiji, birch, oak, acacia, fir, pine, palm. It stands in the ground as it does in a wood there, with its own bark,
+// leaves and flowers, grown to height_m; make height_m small for a street or a square, and set spread_m to how wide it
+// comes out (a test tells). It costs what a tree with a crown may: up to 8,600 triangles close by and 3,000 farther off.
 (
     // Plants drawn per garden plot (2026-09-26). A bed, tray or field plot
     // holds as many plants as its floor fits at the crop's spacing
@@ -77,6 +93,7 @@
             fruit_kind: "sphere", fruit_size: 0.08, fruit_count: 4,
             fruit_color_unripe: (0.5, 0.65, 0.3), fruit_color_ripe: (0.8, 0.15, 0.12),
             show_roots: false,
+            crown: Some((leaf: (0.11, 0.65), leaves: 2800, blossom: 0.7, fruit: 26)),
         ),
         // Orange: rounder evergreen crown, orange spheres.
         "orange": (
@@ -88,6 +105,7 @@
             fruit_kind: "sphere", fruit_size: 0.075, fruit_count: 5,
             fruit_color_unripe: (0.35, 0.55, 0.25), fruit_color_ripe: (0.95, 0.55, 0.1),
             show_roots: false,
+            crown: Some((leaf: (0.1, 0.6), leaves: 2800, blossom: 0.4, fruit: 24)),
         ),
         // Lemon: like orange but lighter foliage and yellow fruit.
         "lemon": (
@@ -99,6 +117,126 @@
             fruit_kind: "sphere", fruit_size: 0.06, fruit_count: 5,
             fruit_color_unripe: (0.4, 0.58, 0.25), fruit_color_ripe: (0.95, 0.85, 0.15),
             show_roots: false,
+            crown: Some((leaf: (0.09, 0.55), leaves: 2600, blossom: 0.4, fruit: 24)),
+        ),
+        // Olive: an evergreen kept low enough to pick by hand, its crown airy and grey-green, the leaves narrow and drawn
+        // a little longer than an olive's longest. The sizes and the colours are judgement.
+        "olive": (
+            form: "tree", height_m: 2.6, spread_m: 2.1, stem_radius: 0.07,
+            stem_color: (0.34, 0.31, 0.27),
+            leaf_count: 24, leaf_color: (0.27, 0.36, 0.22), leaf_droop_deg: 5.0,
+            petal_count: 4, flower_color: (0.93, 0.92, 0.82), flower_center_color: (0.9, 0.85, 0.5),
+            flower_at: 0.45, fruit_at: 0.7,
+            fruit_kind: "sphere", fruit_size: 0.022, fruit_count: 12,
+            fruit_color_unripe: (0.38, 0.45, 0.18), fruit_color_ripe: (0.12, 0.07, 0.12),
+            show_roots: false,
+            crown: Some((leaf: (0.115, 0.5), leaves: 2500, blossom: 0.4, fruit: 40)),
+        ),
+        // Cherry blossom: the flowering cherry of the planet's own woods (`planet_tree`), a young one of a street's size: tall enough to walk under, in
+        // flower whenever it is grown. It is planted for its blossom and bears nothing to pick. Its leaves, its flowers
+        // and its bark are that tree's; the sizes and the colours here, but for its height, are for a net cup.
+        "cherry_blossom": (
+            form: "tree", height_m: 6.5, spread_m: 4.4, stem_radius: 0.075,
+            stem_color: (0.27, 0.19, 0.17),
+            leaf_count: 24, leaf_color: (0.24, 0.4, 0.2), leaf_droop_deg: 10.0,
+            petal_count: 5, flower_color: (0.96, 0.7, 0.78), flower_center_color: (0.85, 0.45, 0.5),
+            flower_at: 0.4, fruit_at: 2.0,
+            fruit_kind: "none", fruit_size: 0.02, fruit_count: 0,
+            fruit_color_unripe: (0.5, 0.6, 0.3), fruit_color_ripe: (0.5, 0.1, 0.15),
+            show_roots: false,
+            planet_tree: Some("sakura"),
+        ),
+        // Birch: the birch of the planet's own woods, a young one, slim and tall, for the shade of a walk. The deck's 1.2 m of
+        // soil is enough: a paper birch keeps most of its roots in the top 60 cm and grows no taproot (British Columbia's Tree
+        // Species Compendium, read 2026-12-25). The numbers here, but for its height and
+        // its width, are for a net cup, and judgement.
+        "birch": (
+            form: "tree", height_m: 8.0, spread_m: 6.0, stem_radius: 0.07,
+            stem_color: (0.52, 0.5, 0.46),
+            leaf_count: 24, leaf_color: (0.26, 0.45, 0.16), leaf_droop_deg: 12.0,
+            petal_count: 0, flower_color: (0.6, 0.6, 0.3), flower_center_color: (0.6, 0.6, 0.3),
+            flower_at: 2.0, fruit_at: 2.0,
+            fruit_kind: "none", fruit_size: 0.02, fruit_count: 0,
+            fruit_color_unripe: (0.5, 0.6, 0.3), fruit_color_ripe: (0.5, 0.5, 0.3),
+            show_roots: false,
+            planet_tree: Some("birch"),
+        ),
+        // Maple: the Japanese maple of the planet's own woods, low and wide, for the shade on a park's lawn. How deep its roots go we
+        // found no measured figure for; the University of Florida's sheet on it calls roots at the surface rarely a problem
+        // (ST-23, looked up 2026-12-25). The numbers here, but for its height and its width, are for a net cup, and judgement.
+        "maple": (
+            form: "tree", height_m: 5.5, spread_m: 3.9, stem_radius: 0.07,
+            stem_color: (0.3, 0.25, 0.21),
+            leaf_count: 24, leaf_color: (0.3, 0.34, 0.12), leaf_droop_deg: 12.0,
+            petal_count: 0, flower_color: (0.6, 0.3, 0.2), flower_center_color: (0.6, 0.3, 0.2),
+            flower_at: 2.0, fruit_at: 2.0,
+            fruit_kind: "none", fruit_size: 0.02, fruit_count: 0,
+            fruit_color_unripe: (0.5, 0.6, 0.3), fruit_color_ripe: (0.6, 0.35, 0.2),
+            show_roots: false,
+            planet_tree: Some("momiji"),
+        ),
+        // THE BUSHES (2026-12-25): the same as a tree with a crown, in leaf from the ground up (`bush`, at the end of each line
+        // of its crown). The sizes are a garden's, the colours judgement.
+        //
+        // Rose: a round shrub rose, in flower whenever it is grown.
+        "rose": (
+            form: "tree", height_m: 1.1, spread_m: 1.1, stem_radius: 0.016,
+            stem_color: (0.3, 0.26, 0.16),
+            leaf_count: 14, leaf_color: (0.13, 0.3, 0.12), leaf_droop_deg: 10.0,
+            petal_count: 5, flower_color: (0.86, 0.2, 0.34), flower_center_color: (0.95, 0.8, 0.4),
+            flower_at: 0.4, fruit_at: 2.0,
+            fruit_kind: "none", fruit_size: 0.015, fruit_count: 0,
+            fruit_color_unripe: (0.4, 0.5, 0.2), fruit_color_ripe: (0.8, 0.2, 0.08),
+            show_roots: false,
+            crown: Some((leaf: (0.07, 0.7), leaves: 2300, blossom: 0.4, bush: Some(0.05))),
+        ),
+        // Lavender: a low grey-green mound with narrow leaves, half its shoots in purple flower.
+        "lavender": (
+            form: "tree", height_m: 0.6, spread_m: 0.8, stem_radius: 0.01,
+            stem_color: (0.42, 0.42, 0.32),
+            leaf_count: 18, leaf_color: (0.4, 0.48, 0.36), leaf_droop_deg: 0.0,
+            petal_count: 5, flower_color: (0.42, 0.28, 0.72), flower_center_color: (0.6, 0.5, 0.8),
+            flower_at: 0.4, fruit_at: 2.0,
+            fruit_kind: "none", fruit_size: 0.005, fruit_count: 0,
+            fruit_color_unripe: (0.4, 0.4, 0.3), fruit_color_ripe: (0.4, 0.35, 0.3),
+            show_roots: false,
+            crown: Some((leaf: (0.09, 0.22), leaves: 2000, blossom: 0.55, bush: Some(0.05))),
+        ),
+        // Raspberry: a clump of leafy canes, taller than wide, red berries at its outside.
+        "raspberry": (
+            form: "tree", height_m: 1.3, spread_m: 1.0, stem_radius: 0.014,
+            stem_color: (0.42, 0.3, 0.2),
+            leaf_count: 14, leaf_color: (0.24, 0.42, 0.16), leaf_droop_deg: 15.0,
+            petal_count: 5, flower_color: (0.94, 0.93, 0.88), flower_center_color: (0.8, 0.8, 0.4),
+            flower_at: 0.45, fruit_at: 0.65,
+            fruit_kind: "sphere", fruit_size: 0.022, fruit_count: 12,
+            fruit_color_unripe: (0.6, 0.62, 0.35), fruit_color_ripe: (0.72, 0.07, 0.14),
+            show_roots: false,
+            crown: Some((leaf: (0.1, 0.7), leaves: 1400, blossom: 0.3, fruit: 40, bush: Some(0.06))),
+        ),
+        // Gooseberry: a wide thorny bush with small round leaves, the berries of a red kind.
+        "gooseberry": (
+            form: "tree", height_m: 1.1, spread_m: 1.2, stem_radius: 0.016,
+            stem_color: (0.34, 0.3, 0.24),
+            leaf_count: 14, leaf_color: (0.28, 0.45, 0.17), leaf_droop_deg: 5.0,
+            petal_count: 5, flower_color: (0.75, 0.6, 0.45), flower_center_color: (0.7, 0.7, 0.4),
+            flower_at: 0.4, fruit_at: 0.6,
+            fruit_kind: "sphere", fruit_size: 0.022, fruit_count: 12,
+            fruit_color_unripe: (0.5, 0.62, 0.25), fruit_color_ripe: (0.48, 0.12, 0.14),
+            show_roots: false,
+            crown: Some((leaf: (0.07, 0.9), leaves: 2200, blossom: 0.2, fruit: 36, bush: Some(0.05))),
+        ),
+        // Coffee: an evergreen shrub kept low enough to pick, long dark glossy leaves, its cherries along the shoots.
+        "coffee": (
+            form: "tree", height_m: 1.8, spread_m: 1.4, stem_radius: 0.022,
+            stem_color: (0.4, 0.34, 0.26),
+            leaf_count: 16, leaf_color: (0.08, 0.25, 0.1), leaf_droop_deg: 15.0,
+            petal_count: 5, flower_color: (0.95, 0.95, 0.92), flower_center_color: (0.9, 0.88, 0.7),
+            flower_at: 0.45, fruit_at: 0.65,
+            fruit_kind: "sphere", fruit_size: 0.018, fruit_count: 12,
+            fruit_color_unripe: (0.25, 0.42, 0.14), fruit_color_ripe: (0.62, 0.07, 0.07),
+            show_roots: false,
+            crown: Some((leaf: (0.17, 0.48), leaves: 2000, blossom: 0.35, fruit: 48, bush: Some(0.08))),
         ),
         // Fig: a dwarf fig grown in the ground, 'Petite Negri', the garden
         // square's fig (docs/design/minimum-home.md, section 11). It "grows to
@@ -128,6 +266,8 @@
         // each of its five branches (crates/humanity-terrain/src/plant_mesh.rs), so 30 draws 75, a
         // full crown seen from a path. A likeness, not a count (10 drew 25 and read as a sapling in
         // the home-garden-noon vantage, 2026-12-20).
+        // All of that is the form's, which the fig in the ground no longer goes by: since 2026-12-25 it has a
+        // crown, with fewer and larger leaves than the other trees, plain where a real one's are lobed.
         "fig": (
             form: "tree", height_m: 1.8, spread_m: 1.5, stem_radius: 0.04,
             stem_color: (0.48, 0.46, 0.42),
@@ -137,6 +277,7 @@
             fruit_kind: "sphere", fruit_size: 0.05, fruit_count: 5,
             fruit_color_unripe: (0.42, 0.55, 0.28), fruit_color_ripe: (0.28, 0.12, 0.16),
             show_roots: false,
+            crown: Some((leaf: (0.17, 0.8), leaves: 1100, blossom: 0, fruit: 16)),
         ),
         // Banana: a Dwarf Cavendish grown in the ground, the garden square's
         // banana (docs/design/minimum-home.md, section 11). The RHS: "An
@@ -540,10 +681,6 @@
     // - aloe_vera: a succulent rosette, not a cactus.
     // - sorghum, sugarcane: broad-leaved and cane-stalked, not a grass clump.
     stage_models: {
-        // Berry bush: a rounded shrub about 1.2 m tall carrying red berries.
-        "raspberry": "bushberries",
-        "gooseberry": "bushberries", // red-ripening cultivars
-        "coffee": "bushberries", // a pruned shrub of red cherries
         // Cactus: spined segments with magenta flowers at the tips. The
         // segments are round where a prickly pear's pads are flat.
         "prickly_pear": "cactus",

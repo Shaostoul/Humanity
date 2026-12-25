@@ -112,6 +112,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         crate::engine::screens::update(state);
         // The effects row's signs, one picture painted when a word on it changes.
         crate::engine::effects_row::paint_signs(state);
+        // The boards at the gates of the open houses near you.
+        crate::engine::home_sign::frame(state);
         crate::engine::ipc::advance_screen_request(state);
         // This frame's draw lists as built so far, for the
         // camera screens (rung 3): a camera renders them

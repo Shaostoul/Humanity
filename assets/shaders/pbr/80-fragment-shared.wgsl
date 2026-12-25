@@ -1266,7 +1266,10 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
         let own = underwater_apply(aerial_apply(vec3<f32>(0.0), in.world_position), in.world_position, false);
         let shown = max(dot(color, vec3<f32>(0.2126, 0.7152, 0.0722)), 1.0e-9);
         let here = clamp(1.0 - dot(own, vec3<f32>(0.2126, 0.7152, 0.0722)) / shown, 0.0, 1.0) / at_it;
-        let parts = vec2<f32>(dot(ambient, vec3<f32>(0.2126, 0.7152, 0.0722)), most) * here;
+        // Flesh carries light in from the lit skin beside: a shade 3 mm wide keeps 31% of it, 6 mm 18%, 10 mm 11%
+        // (worked out from skin's own numbers in surface_finishes.ron). Without it closed lips stood over a black gap.
+        let kept = select(1.0, 0.8, g_spread.x > 0.0);
+        let parts = vec2<f32>(dot(ambient, vec3<f32>(0.2126, 0.7152, 0.0722)), most) * here * kept;
         let bytes = vec2<u32>(clamp(parts, vec2<f32>(0.0), vec2<f32>(1.0)) * 255.0 + 0.5);
         g_near = vec2<u32>(bytes.x | (bytes.y << 8u), min(most_is, 65535u));
     }

@@ -392,6 +392,7 @@ pub(crate) fn paint_mark(painter: &egui::Painter, rect: egui::Rect, mark: &str, 
     match mark {
         "play" => icons::paint_play(painter, rect, color),
         "box" => icons::paint_box(painter, rect, color),
+        "home" => icons::paint_house(painter, rect, color),
         "picture" => icons::paint_picture(painter, rect, color),
         _ => icons::paint_scroll(painter, rect, color),
     }

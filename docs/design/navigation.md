@@ -486,7 +486,7 @@ the plan above:
   are held while the privacy choice, the passphrase at start or the death screen is open
   (`layers::deciding`, read once a frame into `GuiState.shell.decision_open`), and the same words are
   never stacked twice.
-- The F12 debug console (`crates/humanity-core/src/debug.rs`) stays in egui's Foreground over
+- The debug console (F7) (`crates/humanity-core/src/debug.rs`) stays in egui's Foreground over
   everything, on purpose; the lint reads `src/` only.
 
 **The one close path.** Every popup says how it may be closed when it draws its shade
@@ -640,7 +640,8 @@ three are new (Who, Where, and on the desktop When).
 - **Roadmap (When), on the desktop.** `data/roadmap.json`, the file the website's page renders
   (held together by a `page_parity_lint` pair), its tiers drawn the same way; the newest three
   update cards at its top with "Every update", which opens the Devlog. **Built 2026-12-17**
-  (`pages/roadmap.rs`); the website's page took the same three cards and its words by key.
+  (`pages/roadmap.rs`); the website's page took the same three cards and its words by key. Since
+  2026-12-25 it is a path to fly along, and that list is its other view (roadmap-flight.md).
 - **Devlog, on the desktop.** **Built 2026-12-17** (`pages/devlog.rs`). The update cards (the
   front door's rung 5 widget, `widgets/update_card.rs`, the signed dressing included) from the
   connected server's `/api/releases`, a page at a time; once the release notes move onto our own site, a card opens

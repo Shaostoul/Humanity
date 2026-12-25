@@ -603,7 +603,7 @@ fn stored_visibility(v: &str) -> &'static str {
 }
 
 /// An item's kind from its stored file name, which the upload route gave the extension of what
-/// the file is: a picture, a video, a 3D model, or any other file.
+/// the file is: a picture, a video, a 3D model, a copy of a home, or any other file.
 pub fn kind_of(filename: &str) -> &'static str {
     let lower = filename.to_ascii_lowercase();
     let ext = lower.rsplit('.').next().unwrap_or("");
@@ -611,12 +611,13 @@ pub fn kind_of(filename: &str) -> &'static str {
         "png" | "jpg" | "jpeg" | "gif" | "webp" => "picture",
         "mp4" | "webm" => "video",
         "blend" | "stl" | "obj" | "gltf" | "glb" => "model",
+        humanity_systems::home_copy::ENDING => "home",
         _ => "file",
     }
 }
 
 /// The kinds, for checking a filter.
-pub const KINDS: [&str; 4] = ["picture", "video", "model", "file"];
+pub const KINDS: [&str; 5] = ["picture", "video", "model", "home", "file"];
 
 /// ONE MEANING OF "WAITING" (round 5): an upload on the Media shelf that is on no item, neither
 /// as an item's own file nor as an added file or a cover. A test over an unqualified `filename`

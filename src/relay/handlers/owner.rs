@@ -113,8 +113,11 @@ pub const HANDOVER_WINDOW_MS: i64 = 30 * 60 * 1000;
 /// change rolls back. They must be signed in for it, so the owner arranges that first.
 pub const ACCEPT_WINDOW_MS: i64 = 60 * 60 * 1000;
 
-/// What each person connecting to a server with no owner is told (the code itself never travels).
-pub const UNCLAIMED_NOTICE: &str = "This server has no owner yet. If it is YOUR server, read the claim code from the server's log (or data/owner-claim-code.txt on the server machine) and paste it into Claim ownership: in the desktop app, Server Settings; on the website, the Claim ownership line in the chat or the command palette. (Typing /claim followed by the code works too; the app keeps that line out of every message.)";
+/// Whether a key holds the owner role: what `owner_state` and /api/server-info say. The code exists
+/// only while none does.
+pub async fn has_owner(state: &RelayState) -> bool {
+    state.claim_code.read().await.is_none()
+}
 
 /// What a key holding the owner role is told when it redeems a link code (the second review, R5).
 pub const OWNER_LINK_REFUSED: &str = "This device holds the server's owner role, so it cannot be linked under another name with a link code: the owner's key keeps its own name. Nothing was changed, and the code still works for another device.";
@@ -386,7 +389,7 @@ pub fn write_claim_code_file_at(file: &std::path::Path, code: &str) -> std::io::
     }
     f.write_all(
         format!(
-            "HumanityOS server claim code: {code}\nThis server has no owner yet. Paste the code into Claim ownership (in the desktop app, Server Settings; on the website, the Claim ownership line in the chat or the command palette) to become its owner. Typing this in the chat works too, and the app keeps the line out of every message:\n  /claim {code}\nYour key card must have reached the server first (it does when you sign in). The code burns on use and this file is deleted.\n"
+            "HumanityOS server claim code: {code}\nThis server has no owner yet. Paste the code into Claim ownership (in Server settings, in the desktop app and on the website) to become its owner. Typing this in the chat works too, and the app keeps the line out of every message:\n  /claim {code}\nYour key card must have reached the server first (it does when you sign in). The code burns on use and this file is deleted.\n"
         )
         .as_bytes(),
     )
@@ -416,7 +419,7 @@ pub fn mint_claim_code_at(state: &mut RelayState, file: &std::path::Path) -> Opt
     tracing::info!("==========================================================");
     tracing::info!("SERVER OWNER SETUP: this server has no owner yet.");
     tracing::info!("Claim code:   {code}");
-    tracing::info!("Paste it into Claim ownership (Server Settings in the desktop app; the chat's Claim ownership line on the website).");
+    tracing::info!("Paste it into Claim ownership (in Server settings, in the desktop app and on the website).");
     tracing::info!("(also saved to {}; it burns on first use)", file.display());
     tracing::info!("==========================================================");
     *state.claim_code.get_mut() = Some(code.clone());

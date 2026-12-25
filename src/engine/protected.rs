@@ -467,7 +467,8 @@ pub(crate) fn review_remove(gs: &mut GuiState, item: &ReviewItem) {
 /// Step 3's "Keep the rest", which is step 4, Apply. It needs a live connection: offline it says
 /// so (`not_connected`) and nothing changes. Then the setup goes on with the PIN chosen in step 2,
 /// under this identity, with the friends kept in the review as its approved list; "Warnings on
-/// messages" goes on; and the preset's rows go out as one ordinary `reach_set`. Nothing else is
+/// messages" goes on; and the preset's rows go out as one ordinary `reach_set`. My home here shuts too, unless the
+/// server said that it is (engine/household.rs `shut_if_protected`). Nothing else is
 /// sent, then or on any later reconnect. Saved with the other settings.
 pub(crate) fn apply(gs: &mut GuiState) {
     if gs.chat.protected.step != Some(SetupStep::Review) {
@@ -492,6 +493,7 @@ pub(crate) fn apply(gs: &mut GuiState) {
     }
     gs.chat.reach.asked = Some((settings, std::time::Instant::now()));
     gs.chat.protected.setup = ProtectedSetup::applied(&preset, pin, &gs.profile.profile_public_key, kept);
+    crate::engine::household::shut_if_protected(gs);
     gs.chat.protected.step = None;
     gs.chat.protected.line.clear();
     gs.prefs.settings.warnings_on_messages = true;

@@ -495,6 +495,7 @@ impl EngineState {
             marks: Default::default(),
             air: Default::default(),
             lightning: Default::default(),
+            clear_vessels: Default::default(),
             klaxon_s: 0.0,
             hit_feel: Default::default(),
             pending_hit_sfx: Vec::new(),
@@ -523,6 +524,7 @@ impl EngineState {
             teleport_cooldown: 0.0,
             elevator_state: std::collections::HashMap::new(),
             trams: Default::default(),
+            town_life: Default::default(),
             closed_rooms_off: false,
             elevator_car_mesh: None,
             elevator_car_mat: None,
@@ -590,6 +592,8 @@ impl EngineState {
             map_view: Default::default(),
             shared_build: Default::default(),
             death_packs: Default::default(),
+            giving: Default::default(),
+            home_signs: Default::default(),
             screenshot_counter: 0,
             ship_world_pos: glam::DVec3::ZERO,
             cheat_travel_home: None,
@@ -660,6 +664,8 @@ impl EngineState {
             live_publisher: None,
             movie: None,
             photo: None,
+            photo_things: Default::default(),
+            pictures: Default::default(),
             stream_capture: crate::renderer::stream_capture::StreamCapture::new(),
         };
         // Interior (ship / homestead) gravity from data/game.csv, the

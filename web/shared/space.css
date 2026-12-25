@@ -1,0 +1,17 @@
+/* Pages drawn over space (2026-12-25; the Roadmap, docs/design/roadmap-flight.md): the box and the button with
+   two corners cut (the app's src/gui/widgets/cut_box.rs) and a world (its widgets/space.rs, /shared/space.js). */
+
+/* The line round a cut box is its background: the edge's colour, the ground laid inside it, and a line along
+   each of the two cuts. A border would be cut off with the corners, and would move the words as it grows. */
+.cut-box { --cut: 0.5em; --line-w: 1px; --edge: var(--tone, var(--map-label-minor)); --ground: color-mix(in srgb, var(--map-space) 90%, var(--edge)); --cut-line: var(--edge) calc(var(--cut) * 0.7071 + var(--line-w)), transparent 0; clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut)); background: linear-gradient(135deg, var(--cut-line)), linear-gradient(-45deg, var(--cut-line)), linear-gradient(var(--ground), var(--ground)) center / calc(100% - 2 * var(--line-w)) calc(100% - 2 * var(--line-w)) no-repeat, var(--edge); color: var(--map-label); }
+.cut-button { display: inline-flex; align-items: center; justify-content: center; gap: 0.4em; border: 0; margin: 0; padding: 0.38em 0.65em; font: inherit; line-height: normal; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
+.cut-button:hover { --line-w: 2px; }
+.cut-button.filled { --ground: var(--tone); color: var(--map-space); }
+/* The shape cuts an outline off, so the keyboard's ring is the line itself, wider and in the focus colour. */
+.cut-button:focus-visible { outline: none; --line-w: 3px; --edge: var(--border-focus); }
+.cut-button .hos-i, .cut-button .space-world { flex: none; }
+.cut-button:not(.filled) .hos-i { color: var(--tone); }
+@media (pointer: coarse) { .cut-button { min-width: var(--touch-target); min-height: var(--touch-target); } }
+
+.space-world { display: block; width: calc(var(--r) * 4.174); height: calc(var(--r) * 4.174); max-width: none; pointer-events: none; user-select: none; }
+.space-world.lines { background: var(--tone); -webkit-mask: var(--picture) center / contain no-repeat; mask: var(--picture) center / contain no-repeat; }

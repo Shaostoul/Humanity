@@ -68,6 +68,7 @@ const PRIVATE_KEYS = new Set([
   "donate_addresses",
   "default_character",
   "online_status_visible",
+  "picture_folder",
 ]);
 const PRIVATE_PATTERN =
   /(^|_)(key|keys|secret|token|pass|passphrase|password|seed|salt|private|encrypted|signature|auth|address|wallet|email|url|host|hostname|server)s?(_|$)/i;
@@ -89,6 +90,7 @@ const NOT_VISUAL = new Set([
   "nav_display_mode",
   "default_page",
   "timestamp_format",
+  "picture_without_interface",
   "voice_input_device",
   "voice_output_device",
   "voice_gain",
@@ -295,6 +297,7 @@ const KNOWN_VISUAL = new Set([
   "near_shade",
   "surface_relief",
   "clear_water",
+  "clear_vessels",
   "depth_of_field",
   "picture_look",
   "render_scale",

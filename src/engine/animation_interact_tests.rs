@@ -34,7 +34,7 @@ fn dressed(lib: &CharacterLibrary, choice: &str, key: super::FigureKey) -> Loade
     let garments = lib.dress_for(bi, "other", super::figure_seed(key), &humanity_animation::DressChoice::default(), &model_of);
     assert!(!garments.is_empty(), "the stand-in is dressed");
     let detail = Default::default();
-    let inputs = humanity_animation::PersonInputs { shape: &[], detail: &detail, garments: &garments, covers: true, soles: true };
+    let inputs = humanity_animation::PersonInputs { shape: &[], detail: &detail, garments: &garments, plates: &[], covers: true, soles: true };
     let k = humanity_animation::look::look_key(bi, &inputs);
     let m = humanity_animation::look::build_person(b, b.base.as_ref().expect("a MakeHuman body"), lib.look.as_ref().expect("the look"), &lib.humanoid, &inputs, k);
     let mut out = b.clone();
@@ -59,7 +59,7 @@ fn pose_at_with(lib: &CharacterLibrary, b: &LoadedBody, anchor: &str, phase: Pha
     let def = &lib.anchors.anchors[ai];
     let skel = &b.skeleton;
     let h = b.hands.as_ref().expect("the body has arms");
-    let idle = b.clips.index("idle");
+    let idle = b.clips.index("stand");
     let placed = crate::engine::interact::Placed { anchor: ai, origin: Vec3::ZERO, yaw: 0.0, object: crate::engine::interact::ObjectRef::Machine(0) };
     let (root, facing) = placed.root(def);
     let world = Mat4::from_rotation_translation(Quat::from_rotation_y(facing), root);
@@ -286,7 +286,7 @@ fn the_hands_grip_the_rungs_while_climbing() {
             for ik in [true, false] {
                 let world = Mat4::from_rotation_translation(Quat::from_rotation_y(facing), root + Vec3::Y * height);
                 let mut loco = Pose::default();
-                b.clips.get(b.clips.index("idle").unwrap()).sample(skel, 0.0, &mut loco);
+                b.clips.get(b.clips.index("stand").unwrap()).sample(skel, 0.0, &mut loco);
                 let mut model = Vec::new();
                 pose::model_matrices(skel, &loco, &mut model);
                 let p = super::tests::person("other");
@@ -355,7 +355,7 @@ fn the_hands_rest_on_the_work_surface() {
         let world = Mat4::from_rotation_translation(Quat::from_rotation_y(facing), root);
         for ik in [true, false] {
             let mut loco = Pose::default();
-            b.clips.get(b.clips.index("idle").unwrap()).sample(skel, 0.0, &mut loco);
+            b.clips.get(b.clips.index("stand").unwrap()).sample(skel, 0.0, &mut loco);
             let mut model = Vec::new();
             pose::model_matrices(skel, &loco, &mut model);
             let p = Person { feet: root, facing, ..super::tests::person("other") };
@@ -398,7 +398,7 @@ fn the_first_person_head_is_folded_away() {
         let skel = &b.skeleton;
         let h = b.hands.as_ref().unwrap();
         let mut loco = Pose::default();
-        b.clips.get(b.clips.index("idle").unwrap()).sample(skel, 0.0, &mut loco);
+        b.clips.get(b.clips.index("stand").unwrap()).sample(skel, 0.0, &mut loco);
         let mut model = Vec::new();
         pose::model_matrices(skel, &loco, &mut model);
         let eye = match h.eyes {

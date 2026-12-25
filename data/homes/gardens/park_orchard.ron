@@ -12,7 +12,7 @@
 // `every_garden_plan_fits_its_designs`). Every plant is a row of data/plants.csv.
 //
 // WHY THIS LAYOUT. Trees round the edges, as a park's are, so the lawn in the middle stays open to
-// play on: apples and figs, citrus and bananas, the trees that set fruit under the ring's roof with no
+// play on, but for two maples to sit in the shade of, one each side of the path: apples and figs, citrus and bananas, the trees that set fruit under the ring's roof with no
 // bees and no winter (minimum-home.md, the garden square). Anyone may pick them. Two blocks of
 // allotment beds by the street, either side of the path, 3 x 4 grow beds each (2 x 1 m,
 // data/machines/catalog.ron `grow_bed`, with 0.8 and 0.7 m paths between), for the neighbours with no
@@ -21,8 +21,8 @@
     name: "Community orchard and allotments",
     default_for: ["park"],
     zone: "park-green",
-    // The whole park in grass and soil (data/ship/looks.ron).
-    floor: Some("soil_on_steel_deck"),
+    // The whole park in mown grass (data/ship/looks.ron, data/ship/lawns.ron).
+    floor: Some("mown_lawn"),
     beds: [
         // The allotments left of the path.
         (machine: "grow_bed", crops: ["bean", "tomato", "lettuce"],
@@ -51,9 +51,22 @@
         (plant: "fig", at: (15.0, 2.5), growth: Some(0.9)),
         (plant: "orange", at: (21.0, 2.5), growth: Some(0.85)),
         (plant: "apple", at: (27.0, 2.5), growth: Some(0.9)),
+        // The maples on the lawn, behind the allotments.
+        (plant: "maple", at: (9.0, 33.0), growth: Some(0.95)),
+        (plant: "maple", at: (25.0, 33.0), growth: Some(0.95)),
         // Raspberries behind the near allotments.
-        (plant: "raspberry", at: (5.0, 41.0)),
-        (plant: "raspberry", at: (8.0, 41.0)),
-        (plant: "raspberry", at: (11.0, 41.0)),
+        (plant: "raspberry", at: (5.0, 41.0), growth: Some(0.9)),
+        (plant: "raspberry", at: (8.0, 41.0), growth: Some(0.9)),
+        (plant: "raspberry", at: (11.0, 41.0), growth: Some(0.9)),
+    ],
+    // Flower beds along the street, either side of the way in, roses and lavender in them (data/ship/lawns.ron says what else
+    // flowers there). The floor lies round them.
+    ground: [
+        (look: "flower_bed", from: (0.0, 53.8), to: (14.6, 55.0)),
+        (look: "flower_bed", from: (19.4, 53.8), to: (34.0, 55.0)),
+    ],
+    borders: [
+        (plants: ["rose", "lavender", "lavender"], from: (0.6, 54.4), to: (14.0, 54.4), every: 1.6, growth: Some(0.95)),
+        (plants: ["rose", "lavender", "lavender"], from: (20.0, 54.4), to: (33.4, 54.4), every: 1.6, growth: Some(0.95)),
     ],
 )

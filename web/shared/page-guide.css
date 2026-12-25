@@ -32,7 +32,7 @@
 .page-guide-tab span { writing-mode: vertical-rl; transform: rotate(180deg); }
 .page-guide-tab:hover { background: var(--hover-fill); color: var(--text); }
 :root:is([data-guide="folded"], [data-guide="over"])[data-guide] body { padding-right: calc(var(--hos-side-r, 0px) + var(--guide-tab)) !important; }
-:root:is([data-guide="folded"], [data-guide="over"])[data-guide]:has(.hos-page.column) body { padding-left: calc(var(--hos-side-l, 0px) + var(--guide-tab)) !important; }
+:root:is([data-guide="folded"], [data-guide="over"])[data-guide]:has(.hos-page.column:not([hidden])) body { padding-left: calc(var(--hos-side-l, 0px) + var(--guide-tab)) !important; }
 
 /* Over the page: a solid box, so the page does not show through its words. */
 :root[data-guide="over"] .page-guide {

@@ -1,0 +1,109 @@
+// WHAT A PERSON WEARS, AS LAYERS FROM THE SKIN OUT (docs/design/bodies-from-bones.md, "Layers"; read by
+// crates/humanity-core/src/worn_layers.rs and crates/humanity-animation/src/layers.rs).
+//
+// A layer has a place in the order (`order`, a row of body_layers.csv), a cut, and a stack of materials from the
+// inside out. Each lies on everything under it: a plate is lifted by the chest, the suit and the shirt below.
+// Change a number, save, and the game reads the file again.
+//
+//   cut: Close            the body's own surface moved outward by the stack's thickness
+//   cut: Rigid(...)       a stiff plate, bent once to lie over what is under it:
+//          mounts         the places below it goes on
+//          w_m, h_m       its size in metres (scaled with the wearer, as if made in sizes)
+//          outline        its corners seen from outside, counter-clockwise from the top left, in halves of its
+//                         size: (-1, 1) is the top left corner, (1, -1) the bottom right
+//          corner_m       how far the corners are rounded
+//   stack: material       a row of data/materials.csv, and of `looks` here
+//          mm             how thick it is
+//          back_mm        how far its edge stands back from the outline, so the layers show at the rim
+//
+// Hung layers (a skirt, a coat, a hijab) are planned, not built.
+(
+    // How high the head joint stands on the person these numbers were measured on.
+    head_m: 1.58,
+
+    // The suit's one slider, "suit_fit" in a look: skin-tight at one end; at the other it stands across the
+    // armpits, the small of the back and between the shoulder blades. usual_m and loose_m say how wide a hollow
+    // it stands across at the middle and at the loose end; ease_mm how much further off it stands there.
+    fit: (id: "suit_fit", usual_m: 0.35, loose_m: 2.0, ease_mm: 6.0),
+
+    // How a material looks where it shows. Colours are linear, 0 to 1. finish: surface_finishes.ron, "" for none.
+    looks: {
+        "silk": (colour: (0.45, 0.42, 0.36), roughness: 0.6, finish: "knit"),
+        "spandex": (colour: (0.06, 0.06, 0.07), roughness: 0.7, finish: "knit"),
+        "uhmwpe": (colour: (0.62, 0.60, 0.52), roughness: 0.5, finish: ""),
+        "foam": (colour: (0.035, 0.035, 0.040), roughness: 0.9, finish: ""),
+        "corundum": (colour: (0.42, 0.43, 0.46), roughness: 0.35, finish: ""),
+        "steel": (colour: (0.33, 0.34, 0.36), roughness: 0.35, finish: ""),
+        "aramid": (colour: (0.42, 0.33, 0.10), roughness: 0.8, finish: "cotton"),
+        "nylon": (colour: (0.050, 0.055, 0.060), roughness: 0.75, finish: "cotton"),
+        "abs_plastic": (colour: (0.56, 0.56, 0.53), roughness: 0.38, finish: ""),
+        "rubber": (colour: (0.030, 0.030, 0.032), roughness: 0.8, finish: ""),
+    },
+
+    // Where the suit takes armor. `kind` is the kind of mount (data/mount_kinds.csv): what fits on it is what
+    // data/attachments.csv fits there. Written for the left side; `paired` mirrors it. The id is also the wardrobe's
+    // place for it (the slot column of data/cosmetics/cosmetics.csv).
+    //   over    the parts of the body it lies on; no other part lifts the plate
+    //   bone    the bone it moves with
+    //   at      its middle: from one joint towards another, then metres to the person's left, up, to the front
+    //   faces   which way it looks: to the person's left, up, to the front
+    //   round   the two joints of the limb it bends round, or None on the trunk
+    mounts: [
+        (id: "front_plate", kind: "plate_pocket", paired: false, over: ["torso", "hips"], bone: "upperChest", at: (bone: "neck", toward: "head", at: 0.0, off: (0.0, -0.200, 0.0)), faces: (0.0, 0.12, 1.0), round: None),
+        (id: "back_plate", kind: "plate_pocket", paired: false, over: ["torso", "hips"], bone: "upperChest", at: (bone: "neck", toward: "head", at: 0.0, off: (0.0, -0.200, 0.0)), faces: (0.0, 0.0, -1.0), round: None),
+        (id: "side_plates", kind: "side_plate_pocket", paired: true, over: ["torso", "hips"], bone: "chest", at: (bone: "neck", toward: "head", at: 0.0, off: (0.0, -0.410, 0.0)), faces: (1.0, 0.0, 0.35), round: None),
+        (id: "shoulder_guards", kind: "vest_shoulder_mount", paired: true, over: ["upper_arms", "torso"], bone: "leftUpperArm", at: (bone: "leftUpperArm", toward: "leftLowerArm", at: 0.20, off: (0.0, 0.0, 0.0)), faces: (1.0, 0.55, 0.0), round: Some(("leftLowerArm", "leftUpperArm"))),
+        (id: "collar", kind: "armor_collar_mount", paired: false, over: ["neck"], bone: "neck", at: (bone: "neck", toward: "head", at: 0.3, off: (0.0, 0.0, 0.0)), faces: (0.0, 0.0, -1.0), round: Some(("neck", "head"))),
+    ],
+
+    layers: [
+        // The suit everybody wears: a soft knit against the skin, the stretch net that squeezes, a tough open
+        // weave outside. Its drawn mesh (suit.ron) stands 1.8 mm off the skin, which these three add up to.
+        (id: "skinsuit", order: "under", cut: Close, stack: [
+            (material: "silk", mm: 0.5),
+            (material: "spandex", mm: 0.6),
+            (material: "uhmwpe", mm: 0.7),
+        ]),
+        // A pad, a polyethylene backing that catches the pieces, the ceramic that breaks a bullet, a shell. The
+        // thicknesses are worked back from each item's weight (data/items.csv): they are estimates.
+        (id: "plate_ceramic_rf2_0", order: "armor", cut: Rigid(mounts: ["front_plate", "back_plate"], w_m: 0.254, h_m: 0.305, corner_m: 0.03,
+            outline: [(-0.62, 1.0), (-1.0, 0.62), (-1.0, -1.0), (1.0, -1.0), (1.0, 0.62), (0.62, 1.0)]), stack: [
+            (material: "foam", mm: 6.0),
+            (material: "uhmwpe", mm: 8.0, back_mm: 10.0),
+            (material: "corundum", mm: 5.5, back_mm: 16.0),
+            (material: "abs_plastic", mm: 1.5, back_mm: 19.0),
+        ]),
+        (id: "plate_steel_rf1_0", order: "armor", cut: Rigid(mounts: ["front_plate", "back_plate"], w_m: 0.254, h_m: 0.305, corner_m: 0.03,
+            outline: [(-0.62, 1.0), (-1.0, 0.62), (-1.0, -1.0), (1.0, -1.0), (1.0, 0.62), (0.62, 1.0)]), stack: [
+            (material: "foam", mm: 6.0),
+            (material: "rubber", mm: 1.0, back_mm: 8.0),
+            (material: "steel", mm: 5.5, back_mm: 9.0),
+        ]),
+        (id: "plate_pe_rf1_0", order: "armor", cut: Rigid(mounts: ["front_plate", "back_plate"], w_m: 0.254, h_m: 0.305, corner_m: 0.03,
+            outline: [(-0.62, 1.0), (-1.0, 0.62), (-1.0, -1.0), (1.0, -1.0), (1.0, 0.62), (0.62, 1.0)]), stack: [
+            (material: "foam", mm: 6.0),
+            (material: "uhmwpe", mm: 17.0, back_mm: 9.0),
+            (material: "nylon", mm: 1.0, back_mm: 12.0),
+        ]),
+        (id: "side_armor_plate_0", order: "armor", cut: Rigid(mounts: ["side_plates"], w_m: 0.152, h_m: 0.203, corner_m: 0.02,
+            outline: [(-1.0, 1.0), (-1.0, -1.0), (1.0, -1.0), (1.0, 1.0)]), stack: [
+            (material: "foam", mm: 5.0),
+            (material: "uhmwpe", mm: 8.0, back_mm: 8.0),
+            (material: "corundum", mm: 5.5, back_mm: 12.0),
+            (material: "abs_plastic", mm: 1.5, back_mm: 14.0),
+        ]),
+        (id: "deltoid_protectors_0", order: "armor", cut: Rigid(mounts: ["shoulder_guards"], w_m: 0.200, h_m: 0.170, corner_m: 0.05,
+            outline: [(-0.8, 1.0), (-1.0, -0.3), (-0.55, -1.0), (0.55, -1.0), (1.0, -0.3), (0.8, 1.0)]), stack: [
+            (material: "foam", mm: 4.0),
+            (material: "aramid", mm: 7.0, back_mm: 8.0),
+            (material: "abs_plastic", mm: 1.5, back_mm: 12.0),
+        ]),
+        // Its lower corners are cut away: a heavy person's shoulders rise to the neck there.
+        (id: "neck_protector_0", order: "armor", cut: Rigid(mounts: ["collar"], w_m: 0.240, h_m: 0.060, corner_m: 0.02,
+            outline: [(-1.0, 1.0), (-1.0, 0.1), (-0.5, -1.0), (0.5, -1.0), (1.0, 0.1), (1.0, 1.0)]), stack: [
+            (material: "foam", mm: 4.0),
+            (material: "aramid", mm: 6.0, back_mm: 5.0),
+            (material: "nylon", mm: 1.0, back_mm: 8.0),
+        ]),
+    ],
+)

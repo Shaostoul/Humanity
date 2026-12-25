@@ -1805,67 +1805,6 @@ fn section_header(ui: &mut egui::Ui, theme: &Theme, label: &str, collapsed: bool
     response.clicked()
 }
 
-/// Draw colored role badge pills (A=admin red, M=mod orange, V=verified blue).
-fn draw_role_badges(
-    ui: &mut egui::Ui,
-    theme: &Theme,
-    role: &str,
-    roles: &[crate::relay::storage::RoleDef],
-) {
-    if role.is_empty() || role == "member" || role == "unverified" {
-        return;
-    }
-
-    // Prefer the data-driven RoleDef (so CUSTOM roles get a badge too,
-    // in their own color). Fall back to the legacy hardcoded theme-token
-    // badges when the role_list hasn't arrived yet OR the role isn't in
-    // it (keeps behavior identical pre-role_list / for legacy ids).
-    // Roles Phase R2, v0.241; see docs/design/roles-system.md.
-    let (badge_char, badge_color): (String, Color32) =
-        if let Some(rd) = roles.iter().find(|r| r.id == role) {
-            // Built-ins keep their familiar single letter (A/M/V/D) for
-            // continuity; custom roles use the first letter of the label.
-            let ch = match rd.id.as_str() {
-                "admin" => "A".to_string(),
-                "mod" => "M".to_string(),
-                "verified" => "V".to_string(),
-                "donor" => "D".to_string(),
-                _ => rd.label.chars().next()
-                        .map(|c| c.to_uppercase().to_string())
-                        .unwrap_or_else(|| "?".to_string()),
-            };
-            (ch, parse_role_color(&rd.color, theme))
-        } else {
-            match role {
-                "admin" => ("A".to_string(), Theme::c32(&theme.badge_admin)),
-                "moderator" | "mod" => ("M".to_string(), Theme::c32(&theme.badge_mod)),
-                "verified" => ("V".to_string(), Theme::c32(&theme.badge_verified)),
-                "donor" => ("D".to_string(), Theme::c32(&theme.badge_donor)),
-                _ => return,
-            }
-        };
-
-    let text = RichText::new(&badge_char)
-        .size(theme.font_size_small - 2.0)
-        .color(Color32::WHITE)
-        .strong();
-
-    let galley = ui.fonts_mut(|f| f.layout_no_wrap(badge_char.clone(), egui::FontId::proportional(theme.font_size_small - 2.0), Color32::WHITE));
-    let badge_width = galley.size().x + 8.0;
-    let badge_height = 16.0;
-
-    let (rect, _) = ui.allocate_exact_size(Vec2::new(badge_width, badge_height), egui::Sense::hover());
-    ui.painter().rect_filled(rect, 3.0, badge_color);
-    ui.painter().text(
-        rect.center(),
-        egui::Align2::CENTER_CENTER,
-        badge_char,
-        egui::FontId::proportional(theme.font_size_small - 2.0),
-        Color32::WHITE,
-    );
-    let _ = text; // suppress unused warning
-}
-
 /// The placeholder drawn in place of a picture from another website, under a
 /// message (2026-10-09). Nothing is fetched until it is clicked, and it says
 /// why in plain words: loading the picture shows that website the reader's
@@ -2468,17 +2407,6 @@ pub fn generate_random_hex_key() -> String {
 /// the theme's primary text color if the string isn't a valid 6-digit
 /// hex (so a malformed custom-role color can't make the label invisible).
 /// v0.241 (roles Phase R2).
-fn parse_role_color(hex: &str, theme: &Theme) -> Color32 {
-    let h = hex.trim().trim_start_matches('#');
-    // Six hex digits, read whole: the colour comes from the server, and cutting other text two
-    // bytes at a time could fall inside a character and panic (BUG-340).
-    if h.len() == 6 && h.bytes().all(|c| c.is_ascii_hexdigit()) {
-        let [_, r, g, b] = u32::from_str_radix(h, 16).unwrap_or(0).to_be_bytes();
-        return Color32::from_rgb(r, g, b); // theme-exempt: data-driven role color from server
-    }
-    theme.text_primary()
-}
-
 pub(crate) fn name_color(name: &str) -> Color32 {
     let hash: u32 = name.bytes().fold(0u32, |acc, b| acc.wrapping_mul(31).wrapping_add(b as u32));
     let hue = (hash % 360) as f32;

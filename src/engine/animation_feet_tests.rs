@@ -190,7 +190,7 @@ fn feet_rest_on_a_flat_floor_in_every_gait() {
     for choice in ["female", "male"] {
         let b = body(&lib, choice);
         let mut off_sprint = 0.0_f32;
-        for id in ["idle", "walk", "jog", "sprint", "crouch_idle", "crouch_walk"] {
+        for id in ["guard", "stand", "walk", "jog", "sprint", "crouch_idle", "crouch_walk"] {
             let speed = b.clips.get(b.clips.index(id).unwrap()).speed_mps;
             let full = walk(&lib, b, id, speed, &|_| 0.0, &floor, FootMode::Full, &def, 3.0);
             let off = walk(&lib, b, id, speed, &|_| 0.0, &floor, FootMode::Off, &def, 3.0);
@@ -288,12 +288,12 @@ fn the_shipped_clips_are_labelled_with_their_contacts() {
             let alone = c.iter().filter(|f| (f[0] > 0.5) != (f[1] > 0.5)).count() as f32 / n;
             ([c.iter().filter(|f| f[0] > 0.5).count() as f32 / n, c.iter().filter(|f| f[1] > 0.5).count() as f32 / n], alone)
         };
-        for id in ["idle", "walk", "jog", "sprint", "crouch_walk", "jump_air"] {
+        for id in ["guard", "walk", "jog", "sprint", "crouch_walk", "jump_air"] {
             let (s, alone) = share(id);
             eprintln!("{choice} {id}: planted left {:.0}%, right {:.0}%, one foot alone {:.0}%", s[0] * 100.0, s[1] * 100.0, alone * 100.0);
         }
-        let (idle, _) = share("idle");
-        assert!(idle[0] > 0.9 && idle[1] > 0.9, "{choice} idle: {idle:?}");
+        let (guard, _) = share("guard");
+        assert!(guard[0] > 0.9 && guard[1] > 0.9, "{choice} guard: {guard:?}");
         let (walk, alone) = share("walk");
         assert!(walk.iter().all(|s| (0.4..0.85).contains(s)), "{choice} walk: {walk:?}");
         assert!(alone > 0.3, "{choice} walk: the feet alternate ({alone})");
