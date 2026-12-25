@@ -1401,8 +1401,9 @@ Checked against the code 2026-12-22.
    body alone. All of one home's leaves would be over a million triangles, so none belong to a home: three
    pieces 2 m long, and an end, are laid again and again along whichever hedges are near you.
    What the leaves are like is the hedge's `leaves` in `finishes.ron`. *Cost*: the goal is 0.5 ms a
-   frame beside a hedge and nothing away from one, and 9 MB of video memory for each height a hedge has; not
-   measured yet (the showcase switch `hedge_leaves` "0" leaves them out, to compare).
+   frame beside a hedge and nothing away from one, not measured yet (the showcase switch `hedge_leaves` "0"
+   leaves them out, to compare). The pieces take about 11 MB of video memory for a hedge 0.9 m tall and 14 MB
+   for one of 1.2 m.
    **Stones that are stones, 2026-12-24** (`crates/humanity-ship/src/stones.rs`, `stone_wall.rs`,
    `src/engine/stones.rs`). The operator, on a wall whose stones had five flat faces and one shade each: "I
    really like this but, can we apply like a shader or dynamically soften the edges to make the rocks look
