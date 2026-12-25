@@ -92,6 +92,9 @@ fn a_visit_ends_a_minute_after_its_permit() {
     let mut world = GameWorld::new();
     let mid = garden(&world, ANNS);
     let bo = bo_at(&mut world, mid);
+    // A tenth of a second past the minute: in floating point `now` plus 60 less `now` falls short of 60 for one `now` in
+    // sixteen. Seen red 2026-12-25 on GitHub (run 51814201210) with the bare minute: "a minute later it is over".
+    let over = LEAVE_S + 0.1;
     let (now, p) = (relay_now_s(), permit(ANNS, "01"));
     world.home_doors.lets_in(bo, &p, now);
     world.home_doors.stopped(bo, &permit(ANNS, "02"), now);
@@ -100,13 +103,13 @@ fn a_visit_ends_a_minute_after_its_permit() {
     world.home_doors.stopped(bo, &p, now);
     assert_eq!(world.shut_home(bo, mid, true, now + LEAVE_S - 1.0), None, "time to go");
     assert!(world.shut_home(bo, mid, false, now + 1.0).is_some(), "but not to come back in");
-    assert!(world.shut_home(bo, mid, true, now + LEAVE_S).is_some(), "a minute later it is over");
+    assert!(world.shut_home(bo, mid, true, now + over).is_some(), "a minute later it is over");
     assert_eq!(step(&mut world, bo, mid + Vec3::X, 0).0, Verdict::Accept, "within the minute they walk about");
 
     let mut world = GameWorld::new();
     let bo = bo_at(&mut world, mid);
     world.home_doors.lets_in(bo, &p, now);
-    world.home_doors.stopped(bo, &p, now - LEAVE_S);
+    world.home_doors.stopped(bo, &p, now - over);
     let (v, told) = step(&mut world, bo, mid + Vec3::X, 0);
     let gate = world.outside_of(ANNS, mid);
     assert_eq!(v, Verdict::Correct { reason: VISIT_OVER });

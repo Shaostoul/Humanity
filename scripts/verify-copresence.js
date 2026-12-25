@@ -5946,6 +5946,9 @@ async function runOpenHouseOnce(runStamp, cleanups) {
   };
   const camOf = (p) => (p && p.camera_end ? p.camera_end.pos : null);
   const gap3 = (a, b) => (a && b ? Math.hypot(...[0, 1, 2].map((k) => Number(a[k]) - Number(b[k]))) : Infinity);
+  /** Whether `a` stands on the spot `b`: 5 cm over the ground, and half a metre up or down, because a garden's
+   *  ground lies lower than the walk (2026-12-25: 6 cm, and the walk through her gate "never arrived"). */
+  const onSpot = (a, b) => !!a && !!b && Math.hypot(a[0] - b[0], a[2] - b[2]) < 0.05 && Math.abs(a[1] - b[1]) < 0.5;
   const correctionsOf = (p) => (p && p.moves ? Number(p.moves.count) : null);
   /** Walk the game to `p` and wait until it stands there or stops for good. True when it arrived. */
   const walkGame = async (p, yaw, label, mps) => {
@@ -5955,10 +5958,10 @@ async function runOpenHouseOnce(runStamp, cleanups) {
     let last = null;
     for (const t0 = Date.now(); Date.now() - t0 < (gap3(p, here) / mps) * 1000 + 15000; ) {
       last = await probe();
-      if (last && last.moves && last.moves.walking === false && gap3(camOf(last), p) < 0.05) break;
+      if (last && last.moves && last.moves.walking === false && onSpot(camOf(last), p)) break;
       await sleep(400);
     }
-    const ok = gap3(camOf(last), p) < 0.05;
+    const ok = onSpot(camOf(last), p);
     manifest.walks.push({ label, to: p, at: camOf(last), ok });
     if (!ok) step(`${label}`, false, `the walk to ${fmt(p)} never arrived: it stands at ${camOf(last) ? fmt(camOf(last)) : "(unknown)"}`);
     return ok;

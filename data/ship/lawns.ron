@@ -29,10 +29,10 @@
 // `flowers`: how tall, how wide the head, how many petals (0: a round head), how far they stand up (`cup`, 0 flat
 // to 1), and the petals' and the middle's colours, red, green and blue from 0 to 255. Sizes are the real plants'.
 //
-// WHAT IT COSTS, worked out and not yet measured (2026-12-25), at the 2.3 ns a triangle that the planet's grass was
-// measured at (docs/design/frame-cost-arc.md), in the middle of a lawn with no end: 270,000 triangles in view, 0.6 ms a
-// frame, with the settings as shipped (22 m); 580,000, 1.3 ms, at Ultra (80 m); 1,680,000, 3.9 ms, with three times the
-// ground cover besides. Twice the blades cost twice that.
+// WHAT IT COSTS, measured in the game on 2026-12-25 with everything at its best (grass to 80 m), on an RTX 4070 at 2560 by
+// 1387: a mown lawn of 68 m, 2.0 ms a frame; the Commons' meadow, 10.2 ms. The triangles are the small part (580,000 in
+// view on a lawn with no end, 1.3 ms at the 2.3 ns each that the planet's grass was measured at). The rest is most likely
+// one blade drawn over another, as tall grass costs so much more than short; that is not measured on its own yet.
 (
     lawns: [
         (

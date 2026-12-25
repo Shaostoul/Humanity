@@ -1634,7 +1634,10 @@ Hence all the plants and art and animals."
 - **Flowers grow in drifts**, a few metres of one kind and then of another, and thicker along the edges. Where each
   stands is worked out from its place on the ship, so it is the same for everyone and nothing is saved. To 9 m a
   flower has its petals, to 34 m it is a dot of its colour.
-- **What it costs, stated before it was built** and not measured yet: at 2.3 ns a triangle (frame-cost-arc.md), in the
+- **What it costs, measured 2026-12-25** at Ultra's grass on an RTX 4070 at 2560 by 1387: 2.0 ms a frame on the Fore
+  Green's mown lawn of 68 m, and **10.2 ms in the Commons' meadow, over the budget** and to be brought down; most
+  likely because tall blades stand one before another and each is lit before the next is drawn over it, which is not
+  measured on its own yet. The budget, stated before it was built: at 2.3 ns a triangle (frame-cost-arc.md), in the
   middle of a lawn with no end, with the settings as shipped 0.8 ms a frame at most (about 270,000 triangles in view on a
   mown lawn, 0.6 ms); at Ultra 1.5 ms (580,000, 1.3 ms); at Ultra with three times the ground cover 4 ms (1,680,000,
   3.9 ms). Each is a sum over the file's numbers, held by a test that counts the triangles, and not a time from the
