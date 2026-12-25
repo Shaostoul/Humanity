@@ -50,7 +50,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::drums::Drums;
 use crate::floor::Floor;
-use crate::home_cells::{Homes, PlotKey};
+use crate::home_cells::{Homes, PlotKey, RingMap};
 use crate::home_structure::HomeStructure;
 use crate::ship_gen::{self, CellKind, GenData, GenRules, ShipPlan};
 use crate::ship_structure::{HomeDesign, Plot, PlotDoor, ShipCorridor, ShipStructure, ShipZone};
@@ -58,6 +58,9 @@ use crate::tram::{TramLine, TramStop};
 
 /// The home pod's file (`HomePod`), relative to the data dir.
 pub const HOME_POD_FILE: &str = "ship/home_pod.ron";
+
+/// The town square: a zone of the town centre's (data/ship/shared_places.ron).
+const SQUARE_ID: &str = "town-square";
 
 /// What a pod zone is (`ShipZone::purpose`).
 const POD_PURPOSE: &str = "home_pod";
@@ -319,7 +322,32 @@ pub fn of_plan(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &Sha
     ship.pod = Some(pod.clone());
     ship.stand = Some(homes.stand);
     ship.validate()?;
+    ship.rings = ring_maps(plan, rules, shared, &ship);
     Ok(ship)
+}
+
+/// Every ring of the ship in one letter a plot (`RingMap`). The homes and the shared places stand on the first.
+fn ring_maps(plan: &ShipPlan, rules: &GenRules, shared: &SharedPlaces, ship: &ShipStructure) -> Vec<RingMap> {
+    let homes: std::collections::HashSet<PlotKey> = ship.plots.iter().filter_map(|p| PlotKey::of(&p.id)).collect();
+    plan.rings
+        .iter()
+        .enumerate()
+        .map(|(i, ring)| {
+            let g = &ring.grid;
+            let mid = g.mid_pair();
+            // The cell each square lies on; a ship without one counts from its middle.
+            let mut squares: Vec<(u64, u64)> = shared.places.iter().filter_map(|p| {
+                let square = p.zone.body.zones.iter().find(|z| z.id == SQUARE_ID)?;
+                let cells = |m: f32, cell: f64| (f64::from(m) / cell + 1e-3).floor() as u64;
+                Some((mid.checked_add_signed(p.pair)? * 2 + cells(square.origin.0, rules.grid.cell_along_m), cells(square.origin.2, rules.grid.cell_around_m)))
+            }).collect();
+            if squares.is_empty() {
+                squares.push((mid * 2, 0));
+            }
+            let places = if i == 0 { shared_cells(ship, rules, g.cells_around) } else { Default::default() };
+            RingMap::of(rules, g, i as u64, squares, |k| homes.contains(&k), &places)
+        })
+        .collect()
 }
 
 /// The floor of `plan`'s first ring, its zero at the corner of its first plot: where ship metres are in

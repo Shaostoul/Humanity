@@ -130,20 +130,27 @@ fn in_this_language(answer: &HomeAnswer) -> HomeAnswer {
         o.why_not = said(&o.why_not);
     }
     if let Some(why) = a.refused {
-        a.message = t(refused_key(why)).to_string();
+        a.message = refused_words(why, a.wait_s);
     }
     a
 }
 
-/// The app's own words for why a server gave no home.
-fn refused_key(why: HomeRefusal) -> &'static str {
-    match why {
+/// The app's own words for why a server gave no home or moved none; `wait_s`: the answer's.
+pub(crate) fn refused_words(why: HomeRefusal, wait_s: Option<u32>) -> String {
+    t(match why {
+        HomeRefusal::TooSoon => return tn("where_you_live.refused_too_soon", i64::from(wait_s.unwrap_or(1)), &[]),
         HomeRefusal::HoldsOne => "where_you_live.refused_holds_one",
         HomeRefusal::Full => "where_you_live.refused_full",
         HomeRefusal::NotOffered => "where_you_live.refused_not_offered",
         HomeRefusal::NoShip => "where_you_live.refused_no_ship",
         HomeRefusal::Again => "where_you_live.refused_again",
-    }
+        HomeRefusal::NotAHome => "where_you_live.refused_not_a_home",
+        HomeRefusal::Taken => "where_you_live.refused_taken",
+        HomeRefusal::HomeFree => "where_you_live.refused_home_free",
+        HomeRefusal::BunkFree => "where_you_live.refused_bunk_free",
+        HomeRefusal::NoBunk => "where_you_live.refused_no_bunk",
+    })
+    .to_string()
 }
 
 /// What a person who comes back is told of a home that went to somebody else while they were away and the ship was full
@@ -609,8 +616,8 @@ pub fn draw_server(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, answer: Op
             }
             if let Some(why) = a.refused {
                 ui.add_space(theme.spacing_xs);
-                let line = if a.message.is_empty() { t(refused_key(why)) } else { a.message.as_str() };
-                say(ui, theme, line, theme.warning());
+                let line = if a.message.is_empty() { refused_words(why, a.wait_s) } else { a.message.clone() };
+                say(ui, theme, &line, theme.warning());
             } else if a.chose && a.plot.is_some() {
                 ui.add_space(theme.spacing_xs);
                 say(ui, theme, t("where_you_live.chosen"), theme.success());

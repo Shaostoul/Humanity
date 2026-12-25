@@ -14,7 +14,7 @@
 //! and it goes with the plot: an erased account's row is deleted. It is not `server_members.last_seen`, which is
 //! cleared for whoever hides their presence, so they would seem to be away for ever.
 
-use super::world_pieces::{read_pieces, StoredPiece};
+use super::world_pieces::{read_pieces, stand_at, StoredPiece};
 use super::Storage;
 use rusqlite::{params, OptionalExtension};
 
@@ -118,12 +118,7 @@ impl Storage {
     pub fn unpack_pieces(&self, pieces: &[StoredPiece]) -> Result<(), rusqlite::Error> {
         self.with_conn_mut(|c| {
             let tx = c.transaction()?;
-            for p in pieces {
-                tx.execute(
-                    "UPDATE world_pieces SET frame = ?2, pos_x = ?3, pos_y = ?4, pos_z = ?5, packed_for = NULL WHERE piece_id = ?1 AND packed_for IS NOT NULL",
-                    params![p.piece_id as i64, p.frame, f64::from(p.position[0]), f64::from(p.position[1]), f64::from(p.position[2])],
-                )?;
-            }
+            stand_at(&tx, pieces)?;
             tx.commit()
         })
     }
