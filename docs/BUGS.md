@@ -12122,3 +12122,13 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Tests**: `every_role_says_what_it_is`, `the_owner_and_a_role_of_the_servers_own_have_a_badge` (the member list and the
   card, drawn), and "the owner and a role the server made itself have a badge that says what it is"
   (scripts/tests/member-list-web.test.js).
+
+## BUG-767: the tick on your own message lay over the last letter of your name (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by the bug lane, in the same picture: "Robin" with a tick through the n.
+- **What a person met**: in the app's chat, the tick that says the server has your message was drawn on top of the end of
+  your name.
+- **Cause**: it was drawn to the left of the message's time, where the line keeps two spaces after the name; it needs more.
+- **Fix**: the line keeps the room it needs (`mark_room`, src/gui/pages/chat/outbox.rs), also while the message is still on
+  its way, so the words do not move when the server answers.
+- **Test**: `the_sent_mark_has_room_of_its_own` (src/gui/pages/chat/outbox_tests.rs).
