@@ -1415,7 +1415,7 @@ impl Renderer {
                 street_lamps: [[0.0; 4]; 6],
                 ship_lines: [[0.0; 4]; 4],
                 exposure: camera::exposure_row(1.0, 0.0),
-                cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], sea: [[0.0; 4]; 2], waves: [[0.0; 4]; 8], ring_key: [[0.0; 4]; 2],
+                cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], sea: [[0.0; 4]; 2], waves: [[0.0; 4]; 8], ring_key: [[0.0; 4]; 2], ring_disc: [0.0; 4],
             }),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC,
         });
@@ -2555,6 +2555,7 @@ impl Renderer {
         [u.true_sun, u.moonlight] = self.true_sun_rows();
         [u.ring_light, u.ring_key] = self.ring_light.rows;
         u.ring_shade = self.ring_shade_now().map_or([[0.0; 4]; 3], |s| s.rows(u.exposure));
+        u.ring_disc[0] = self.ring_shade_now().map_or(0.0, |s| s.disc_radius_m);
         u.lamp_reach = self.lamp_reach;
         if !self.street_lamps_off {
             u.street_lamps = self.street_lamps;

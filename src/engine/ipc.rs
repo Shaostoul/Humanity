@@ -3503,10 +3503,10 @@ mod celestial_sun_tests {
     use super::*;
     use humanity_ship::station::orbit;
 
-    /// Aboard at local noon over the ship (the Sun straight above it), the
+    /// Aboard a ship whose floor faces the planet, at local noon (the Sun straight above it), the
     /// celestial pass's Sun is the hull's own up, +Y, so the Earth under the
     /// ship shows its whole day side; off the station it is the world's
-    /// direction, unchanged.
+    /// direction, unchanged. Aboard ours, which holds its disc at the Sun, it is straight aft at any hour.
     ///
     /// Seen red 2026-10-21 on the old world-axes direction: "aboard at local
     /// noon the celestial Sun is (-0.534, -0.000, 0.845), not the hull's up"
@@ -3516,8 +3516,13 @@ mod celestial_sun_tests {
         let def = humanity_ship::station::default_home();
         for t in [0.0, 6.0 * 3600.0, 14.5 * 3600.0] {
             let (pos, vel) = orbit::propagate(&def.orbit, orbit::MU_EARTH, orbit::REAL_SECONDS_PER_DAY, t, 86_400.0);
-            let rot = orbit::attitude(&def.attitude, pos, vel);
+            let sky = 8.4e8;
+            let ours = orbit::attitude_round_earth(&def.attitude, pos, vel, sky);
+            let sun = humanity_core::cosmos::sun_from_earth(sky) * humanity_core::cosmos::M_PER_AU;
+            let aft = celestial_sun_dir_from(true, ours, sun, pos);
+            assert!(aft.x > 0.999_999, "aboard the mothership the Sun is behind the disc, straight aft: {aft}");
             let sun = pos.normalize() * 1.496e11; // straight above the ship
+            let rot = orbit::attitude(&orbit::AttitudeMode::default(), pos, vel, sun - pos, glam::DVec3::Y);
             let d = celestial_sun_dir_from(true, rot, sun, pos);
             assert!(
                 d.y > 0.999,

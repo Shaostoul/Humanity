@@ -133,6 +133,9 @@ pub struct RingShade {
     /// (`humanity_ship::sunline::Sunline`): what lights a wall that faces fore or aft.
     pub along: f32,
     pub strip_half_m: f32,
+    /// The radius of the disc at the ship's stern, metres, 0 with none: outside the rings its shade is asked
+    /// (80-fragment-shared.wgsl `past_the_disc`).
+    pub disc_radius_m: f32,
     /// How far the camera is over the deck, and the lowest of the roof over it.
     pub eye_m: f32,
     pub roof_m: f32,

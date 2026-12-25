@@ -641,7 +641,7 @@ The departure from Earth that plays before these beats, ending in beat 1, is in
     shifted and the Sun is one bright star behind). No sun, so the mothership is lit by itself: the
     windows of homes and farms, the drum rims. Other ships of the fleet far off. A beacon's light,
     where one is near.
-  - *At Earth (today's code):* the ship in its synchronous orbit over Silverdale, Earth below. This
+  - *At Earth (today's code):* the ship in its synchronous orbit over Silverdale, its disc at the Sun, Earth going round it once a day. This
     view renders now.
 - **The mothership from outside.** A true-scale exterior of the ship for the ride is new work (rung 6).
   The generated ring has its own structure and look; nothing draws the whole ship from far off yet.

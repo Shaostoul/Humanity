@@ -264,15 +264,11 @@ pub(crate) struct EngineState {
     /// "it's turning the planet but I can't get it to affect the homestead".
     /// DVec3::ZERO until the first frame propagates it.
     pub(crate) station_world_pos: glam::DVec3,
-    /// The station's ATTITUDE: body-to-world rotation, nadir-pointing by
-    /// default. This is the field whose absence caused the frozen lighting.
-    ///
-    /// A station has no radial that turns on its own, so with no attitude the
-    /// hull kept a fixed heading while it swept its orbit, and the sun sat at
-    /// exactly the same angle on the deck forever. Orbital POSITION cannot
-    /// help: the sun is 1 AU away, so a full geosynchronous circle moves the
-    /// sun direction by 0.03 degrees. Under LVLH this quaternion turns once
-    /// per orbit, which is what sweeps sunlight across the deck.
+    /// The station's ATTITUDE: body-to-world rotation
+    /// (`station::orbit::attitude_round_earth`): since 2026-12-25 the disc at
+    /// its stern at the Sun and Earth's north up. (Before the rings had a day
+    /// of their own the floor pointed at Earth, for the turn that gave them one:
+    /// orbital POSITION cannot, the sun being 1 AU away.)
     ///
     /// The renderer consumes it by rotating the WORLD into the hull frame
     /// (see `station_to_hull` in lib.rs) rather than by rotating the hull's

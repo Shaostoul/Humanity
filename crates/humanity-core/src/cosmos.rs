@@ -57,6 +57,12 @@ pub fn sun_longitude_deg(sky_s: f64) -> f64 {
     (crate::det_math::atan2(sun.y, sun.x).to_degrees() + equinox_gone_deg(sky_s)).rem_euclid(360.0)
 }
 
+/// The way from Earth to the Sun `sky_s` seconds after J2000.0, in the world's axes, of length 1; zero with no Earth in
+/// the catalog.
+pub fn sun_from_earth(sky_s: f64) -> glam::DVec3 {
+    find_body("earth").map_or(glam::DVec3::ZERO, |e| (-body_world_position_3d_au(e, sky_s)).normalize_or_zero())
+}
+
 /// How far the March equinox has gone back along the ecliptic since J2000, degrees: Earth's axis goes
 /// round the ecliptic's pole once in about 25,800 years (IAU 2006 general precession in longitude,
 /// 5028.796195 arcseconds a century, its linear part). 0.38 degrees by 2026, 9 hours of the year.
