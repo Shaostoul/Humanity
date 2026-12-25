@@ -505,6 +505,7 @@ fn to_my_mailboxes_as(gs: &GuiState, text: &str, now: bool) -> usize {
 pub(crate) mod tests {
     use super::*;
     use crate::net::household::{GivenPermit, GivenState};
+    use humanity_core::build_permission::PermitMay;
     use humanity_protocol::pq_crypto::{derive_dilithium_seed, DilithiumKeypair};
 
     // The server these tests' apps are on, by the address passes and permits name (C8, 2026-11-21:
@@ -760,7 +761,7 @@ pub(crate) mod tests {
         };
         give(&mut desk, "e2");
         let (now, plot) = (now_ms(), "r0-30-0".to_string());
-        let permit = GivenPermit { to: ben.clone(), plot, serial: "e4".repeat(16), expiry: now / 1000 + 600_000, at: now, state: GivenState::Taken };
+        let permit = GivenPermit { to: ben.clone(), plot, may: PermitMay::Build, serial: "e4".repeat(16), expiry: now / 1000 + 600_000, at: now, state: GivenState::Taken };
         desk.chat.dm_store.as_mut().unwrap().record_given(permit, now / 1000);
         block(&mut phone, &ben);
         unblock(&mut phone, &ben);
@@ -805,7 +806,7 @@ pub(crate) mod tests {
         block(&mut phone, &ben);
         unblock(&mut phone, &ben);
         let since = date_for(&phone, &ben) + 1;
-        let permit = |serial: &str, at: u64| GivenPermit { to: ben.clone(), plot: "r0-30-0".into(), serial: serial.repeat(16), expiry: since / 1000 + 600_000, at, state: GivenState::Taken };
+        let permit = |serial: &str, at: u64| GivenPermit { to: ben.clone(), plot: "r0-30-0".into(), may: PermitMay::Build, serial: serial.repeat(16), expiry: since / 1000 + 600_000, at, state: GivenState::Taken };
         let store = desk.chat.dm_store.as_mut().unwrap();
         store.follow(&ben, since);
         store.record_pass_sent(&ben, SentPass { serial: "c1".repeat(16), may: "give".into(), at: since });
@@ -968,7 +969,7 @@ pub(crate) mod tests {
         let ahead = now_ms() + 3_600_000;
         let mut phone = app(&me, &seed, "ahead-phone");
         let mut desk = app(&me, &seed, "ahead-desk");
-        let permit = GivenPermit { to: "hal".into(), plot: "r0-30-0".into(), serial: "b1".repeat(16), expiry: ahead / 1000, at: ahead, state: GivenState::Taken };
+        let permit = GivenPermit { to: "hal".into(), plot: "r0-30-0".into(), may: PermitMay::ComeIn, serial: "b1".repeat(16), expiry: ahead / 1000, at: ahead, state: GivenState::Taken };
         for gs in [&mut phone, &mut desk] {
             let store = gs.chat.dm_store.as_mut().unwrap();
             store.follow("eve", ahead);

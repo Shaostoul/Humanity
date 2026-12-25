@@ -71,6 +71,8 @@ pub mod home_structure;
 /// plot is dealt (`plot_looks`; docs/design/home-grid.md section 13).
 pub mod home_variety;
 pub mod house_move;
+/// The room two homes back to back share (data/homes/joined.ron).
+pub mod joined;
 /// The ship's levels (its distinct storey floors), and the ship cut away at one (Maps increment 3:
 /// the Maps page's level picker, cutaway, room plan and plan tiles read one list).
 pub mod levels;

@@ -502,7 +502,7 @@ pub fn verify_friend_cert(issuer_hex: &str, grantee_hex: &str, cert_json: &str) 
 
 // ── Household permits (ship homes increment 5, 2026-10-05; v2 2026-10-12; v3 2026-11-21; v4 2026-12-25) ──
 // In a server's shared world a player walks into, and builds in, only their own home. A HOUSEHOLD
-// PERMIT lets someone else come in, or come in and build: the plot's holder signs
+// PERMIT lets someone else come in, come in and build, or live there with them: the plot's holder signs
 //
 //   permit = Dilithium_holder("hum/permit/v4\n{audience}\n{plot}\n{grantee}\n{may}\n{serial}\n{expiry}")
 //
@@ -550,9 +550,9 @@ pub fn verify_friend_cert(issuer_hex: &str, grantee_hex: &str, cert_json: &str) 
 /// Household-permit signature domain: the first line of what is signed.
 pub const PLOT_PERMIT_DOMAIN: &str = "hum/permit/v4";
 
-/// What a permit may let its holder do: come in, or come in and build
+/// What a permit may let its holder do: come in, come in and build, or live there as well
 /// (`humanity_core::build_permission::PermitMay`, pinned to these by a test). No other word is signed.
-pub const PLOT_PERMIT_MAY: [&str; 2] = ["come_in", "build"];
+pub const PLOT_PERMIT_MAY: [&str; 3] = ["come_in", "build", "live"];
 
 /// The longest a household permit may run, days (the operator, 2026-10-05). The sentence a player
 /// reads names it too (`systems::construction::crate::build_permission::PERMIT_MAX_DAYS`, pinned to this by a

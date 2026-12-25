@@ -587,6 +587,10 @@ pub(crate) fn is_ours(ty: &str) -> bool {
 /// or logged when it cannot be read).
 pub(crate) fn on_message(cx: &mut Ctx, v: &serde_json::Value) -> bool {
     let ty = v.get("type").and_then(|t| t.as_str()).unwrap_or("");
+    if ty == humanity_ship::starts::THINGS_HOME {
+        things_came_home(cx, v);
+        return true;
+    }
     if !is_ours(ty) {
         return false;
     }
@@ -856,6 +860,34 @@ fn give_back_taken_down(cx: &mut Ctx, u: &Unbuild) {
     cx.gui.shell.pending_notices.push(if got.is_empty() { i18n::tf("building.took_down", &[("name", &u.name)]) } else { i18n::tf("building.took_down_back", &[("name", &u.name), ("items", &got)]) });
 }
 
+/// What I built at a home I shared (engine/household.rs `bring_things_home`): the server has packed it, and what it was made
+/// of goes into the storage of my own home. It is told which I have put away; a piece this game cannot price stays
+/// packed there, and stands up on my own plot when I come back.
+fn things_came_home(cx: &mut Ctx, v: &serde_json::Value) {
+    let plot = humanity_ship::home_cells::address_words(v.get("plot").and_then(|p| p.as_str()).unwrap_or_default());
+    let registry = cx.data.get::<BlueprintRegistry>("blueprint_registry");
+    let (mut got, mut storage) = (Vec::new(), Vec::new());
+    for piece in v.get("pieces").and_then(|p| p.as_array()).into_iter().flatten() {
+        let blueprint = piece.get("blueprint_id").and_then(|b| b.as_str()).and_then(|id| registry?.get(id));
+        if let (Some(id), Some(b)) = (piece.get("piece_id").and_then(|i| i.as_u64()), blueprint) {
+            got.push(id);
+            storage.extend(humanity_systems::construction::fires::materials_back(b, None));
+        }
+    }
+    if got.is_empty() {
+        // Said only to somebody who pressed the button: the game asks by itself too, once a session.
+        let line = &mut cx.gui.homes.household.line;
+        if *line == i18n::tf("household.things_coming", &[("plot", &plot)]) {
+            *line = i18n::tf("household.nothing_there", &[("plot", &plot)]);
+        }
+        return;
+    }
+    let items = give_back(cx, &Spent { pack: Vec::new(), storage });
+    cx.gui.homes.household.line = i18n::tf("household.things_came", &[("plot", &plot), ("items", &items)]);
+    cx.gui.shell.pending_notices.push(cx.gui.homes.household.line.clone());
+    cx.sb.outbox.push(serde_json::json!({ "type": humanity_ship::starts::THINGS_HOME, "got": got }).to_string());
+}
+
 /// Someone else took piece `piece_id` down (a `game_unbuilt` carrying no req_id of ours): a
 /// take-down of ours of the same piece, waiting to go or waiting for its answer, was beaten to it.
 /// Nothing comes back (whoever took it down got its materials), the player is told once, in the
@@ -1084,6 +1116,7 @@ pub(crate) fn tick_core(cx: &mut Ctx, real_dt: f32, joined: bool, welcomed: bool
     // time, beside the builds (the relay counts them apart).
     crate::engine::household::tick(cx.gui, cx.sb.now, &mut cx.sb.permit_check_sent, &mut cx.sb.outbox);
     crate::engine::household::ask_friends(cx.gui, cx.sb.now, &mut cx.sb.outbox);
+    crate::engine::household::bring_things_home(cx.gui, cx.sb.now, &mut cx.sb.outbox);
 }
 
 /// A build or take-down sent to this session's server with no answer after

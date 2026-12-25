@@ -1217,6 +1217,9 @@ mod park_unpark_tests {
                 verdicts: [(key.clone(), Judged { verdict: Verdict::Works, at: 3.0 })].into_iter().collect(),
                 usable: p1(),
                 building: p1(),
+                living: p1(),
+                things_asked: p1(),
+                things_next_at: Some(60.0),
                 walkable: p1(),
                 lit: Some("r0-32-0".into()),
                 open_homes: p1(),
@@ -1247,7 +1250,8 @@ mod park_unpark_tests {
         let forgotten = |h: &Household| {
             assert_eq!(h.my_plot, None, "this server's plot is forgotten");
             assert!(!h.welcomed, "the next server's welcome is waited for");
-            assert!(h.verdicts.is_empty() && h.usable.is_empty() && h.building.is_empty() && h.asked.is_empty(), "and what it said of each permit");
+            assert!(h.verdicts.is_empty() && h.usable.is_empty() && h.building.is_empty() && h.living.is_empty() && h.asked.is_empty(), "and what it said of each permit");
+            assert!(h.things_asked.is_empty() && h.things_next_at.is_none(), "and what was to come home from there");
             assert!(h.open_homes.is_empty() && h.friends_homes.is_empty() && h.friends_passes.is_empty() && h.let_in_until.is_empty() && h.shown_out.is_empty() && h.near.is_none(), "and which doors stood open there");
             assert_eq!((h.friends_shown, h.friends_next_at), (0, 0.0), "whose friends are asked about afresh");
             assert_eq!(h.next_check_at, 0.0, "the next welcome asks afresh");

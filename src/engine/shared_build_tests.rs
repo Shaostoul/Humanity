@@ -1885,3 +1885,101 @@ fn my_friends_homes_are_asked_about_with_the_passes_they_gave_me() {
     assert!(g.gui.homes.household.friends_homes.is_empty(), "shut again");
     g.gui.chat.dm_store.as_ref().unwrap().remove_file_for_test();
 }
+
+/// A HOME I SHARE (joined-homes.md, section 5). The server stood me in Ada's home, whose permit it had just read: her home
+/// is open to me and is one I share from the first frame, before any check was answered. When she takes the permit back,
+/// what I built there is asked for once, by itself, though she still lets me walk in; and I wake at my own home again.
+/// While she lets me build there by another permit, nothing is asked for.
+#[test]
+fn a_home_i_share_is_mine_to_wake_in_until_it_is_not() {
+    let now = unix_now();
+    let mut live = held("ada", "r0-32-0", &serial(1), now + 30 * DAY);
+    live.permit.may = PermitMay::Live;
+    let mut g = Game::at("r0-30-0");
+    g.holding(vec![live.clone()]);
+    g.gui.homes.wake.usual = Some("r0-32-0".into());
+    let welcome = serde_json::json!({ "type": "game_welcome", "player_id": 3, "home_plot": { "id": "r0-30-0" }, "lives_in": "r0-32-0" });
+    g.welcome(welcome.clone());
+    assert!(g.open_at(Some(commons()), now).plots.contains("r0-32-0"), "open at once");
+    assert_eq!(g.gui.homes.household.living, BTreeSet::from(["r0-32-0".to_string()]));
+
+    // She takes it back, and lets me walk in from now on.
+    let mut enter = held("ada", "r0-32-0", &serial(2), now + 30 * DAY);
+    (enter.permit.may, enter.at) = (PermitMay::ComeIn, 2);
+    g.gui.chat.dm_store.as_mut().unwrap().keep_permit(enter);
+    assert_eq!(household_glue::held_rows(&g.gui).iter().map(|r| r.may).collect::<Vec<_>>(), [PermitMay::ComeIn], "the card shows what stands");
+    let withdrawn = Judged { verdict: Verdict::Refused(Why::PermitWithdrawn), at: 0.0 };
+    let asked = |g: &mut Game| {
+        let mut asked = Vec::new();
+        for _ in 0..3 {
+            g.gui.homes.household.verdicts.insert(PermitKey::of(&live), withdrawn);
+            g.frame(61.0);
+            asked.extend(g.sent().into_iter().filter(|m| m["type"] == "game_things_home"));
+        }
+        asked
+    };
+    let wishes = asked(&mut g);
+    assert_eq!(wishes.len(), 1, "asked for once: {wishes:?}");
+    assert_eq!(wishes[0]["permit"]["serial"], serial(1), "with the permit by which I lived there");
+    assert_eq!(g.gui.homes.wake.choose, Some(None), "I wake at my own home");
+
+    // Another session, in which a third permit lets me build at hers.
+    let mut build = held("ada", "r0-34-0", &serial(3), now + 30 * DAY);
+    build.at = 3;
+    g.gui.chat.dm_store.as_mut().unwrap().keep_permit(build);
+    g.welcome(welcome);
+    assert!(asked(&mut g).is_empty(), "what I built there may stay");
+    g.gui.chat.dm_store.as_ref().unwrap().remove_file_for_test();
+}
+
+/// WHAT I BUILT THERE COMES HOME: what it was made of goes into my own home's storage, once, the server is told which pieces
+/// I have, and I am told. A piece this game cannot price is left with the server. That I had built nothing is said only
+/// to somebody who pressed the button.
+#[test]
+fn what_i_built_at_a_shared_home_comes_home() {
+    let mut g = Game::at("r0-30-0");
+    let piece = |id: u64, blueprint: &str| serde_json::json!({ "piece_id": id, "blueprint_id": blueprint });
+    let came = |pieces: Vec<serde_json::Value>| serde_json::json!({ "type": "game_things_home", "plot": "r0-32-0", "pieces": pieces });
+    let planks = |g: &Game| storage_counts(&g.world, &g.gui.build.placed_items).get("wood_plank_0").copied().unwrap_or(0);
+    assert!(g.hear_json(came(vec![piece(7, "wood_foundation"), piece(8, "wood_wall"), piece(9, "of_another_game")])));
+    assert_eq!(planks(&g), 8 + 6, "a foundation and a wall");
+    let told = g.sent();
+    assert_eq!((told.len(), &told[0]["got"]), (1, &serde_json::json!([7, 8])), "{told:?}");
+    assert!(g.gui.shell.pending_notices.iter().any(|n| n.starts_with("What you built at 1 Street 17 came home with you.")), "{:?}", g.gui.shell.pending_notices);
+
+    g.gui.homes.household.line.clear();
+    g.hear_json(came(Vec::new()));
+    assert!(g.gui.homes.household.line.is_empty() && g.sent().is_empty(), "nobody asked");
+    g.gui.homes.household.line = "Bringing home what you built at 1 Street 17...".into();
+    g.hear_json(came(Vec::new()));
+    assert_eq!(g.gui.homes.household.line, "You have built nothing at 1 Street 17.");
+}
+
+/// THE HOME BEHIND THAT SHARES A ROOM WITH MINE stands open to me, with no permit and nobody asked, wherever I am; and it is lit as my own
+/// is while I am on either of our plots, and not from the street. No other home opens with it.
+#[test]
+fn the_home_i_share_a_room_with_is_open_to_me() {
+    let mut g = Game::at("r0-32-0");
+    let now = unix_now();
+    let mine = g.gui.build.ship_structure.take().unwrap();
+    let plot = mine.home_plot().unwrap().clone();
+    let at = |x: f32, z: f32| Some(plot.home_to_ship(Vec3::new(x, 1.7, z)));
+    let (street, garden, over_the_line) = (at(-3.0, 30.0), at(10.0, 20.0), at(38.0, 25.0));
+    g.gui.build.ship_structure = Some(mine.clone());
+    for spot in [street, garden, over_the_line, None] {
+        let open = g.open_at(spot, now);
+        assert!(open.plots.is_empty() && open.lit.is_none(), "two homes are two homes until a room joins them");
+    }
+
+    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let rooms = humanity_ship::joined::Joined::load(&data).expect("data/homes/joined.ron");
+    let mut design = mine.home_design().unwrap();
+    humanity_ship::joined::build(&mut design, &mut Default::default(), rooms.room_for(2).unwrap()).unwrap();
+    g.gui.build.ship_structure = Some(mine.ship_file().assemble(design, "r0-32-0").unwrap());
+    let theirs = "r0-33-0".to_string();
+    for (spot, lit) in [(street, None), (garden, Some(&theirs)), (over_the_line, Some(&theirs)), (None, None)] {
+        let open = g.open_at(spot, now);
+        assert_eq!(open.plots, BTreeSet::from([theirs.clone()]), "at {spot:?}");
+        assert_eq!(open.lit.as_ref(), lit, "at {spot:?}");
+    }
+}

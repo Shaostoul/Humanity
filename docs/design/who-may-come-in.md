@@ -78,7 +78,7 @@ The simplest thing, and for most homes enough. At a gate that is not open to you
 
 The rule of the house stays: no server keeps a list of who your friends are.
 
-- **A permit by name** has a third word beside its place and its end: what it allows, `come_in` or `build` (rung 1). The signed words
+- **A permit by name** has a third word beside its place and its end: what it allows, `come_in`, `build` (rung 1) or `live` (joined-homes.md, section 5). The signed words
   changed from `hum/permit/v3` to v4, with no reading of the old ones (nobody uses the platform yet).
 - **Friends.** Your friends already hold a friendship pass from you, which lets their messages through. The same pass opens your door once
   your home is open to friends: nothing new is given, nothing runs out, and a pass you take back by unfollowing or blocking somebody shuts
@@ -169,7 +169,7 @@ They are told: "You were shown out. That home is shut to you for a day." Not why
 
 ## 9. The rungs
 
-1. **Come in without building** (written 2026-12-25). The permit's third word (v4), the Household card's "May build here too" tick, the
+1. **Come in without building** (written 2026-12-25). The permit's third word (v4), the Household card's choice of what it allows, the
    relay's check, the server keeping whoever has none at the gate. Its tests are of the parts and of one real relay with two
    connections; the walk in the real game is `just verify-open-house`, written 2026-12-25 and not run yet. Proof: two players, one permit of each kind; the one who may only come in is refused
    every piece, and the same visitor with an app that ignores walls is put back at the gate.

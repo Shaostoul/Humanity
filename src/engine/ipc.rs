@@ -1591,6 +1591,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(id) = grab("move_into") {
         state.gui_state.homes.move_into = Some(id);
     }
+    // {"shared_room":"build"} or "down" (2026-12-25): the Home page's room shared with the home behind, built or taken
+    // down (engine/shared_room.rs), as its buttons ask for it. Permanent dev tooling.
+    if let Some(what) = grab("shared_room") {
+        state.gui_state.homes.shared_room = Some(what == "build");
+    }
     // {"dev_home":"own"} or "shared" (2026-12-23): in the Dev mode, which home stands on the plot, as the
     // Home page's two buttons ask for it (engine/own_home.rs). Permanent dev tooling.
     if let Some(which) = grab("dev_home") {
@@ -7127,7 +7132,7 @@ mod household_ipc_tests {
         assert_eq!(
             keys,
             [
-                "building", "checks_waiting", "friends", "friends_homes", "given", "guests", "held", "line", "lit", "me", "me_did", "mouths", "my_plot", "near",
+                "building", "checks_waiting", "friends", "friends_homes", "given", "guests", "held", "line", "lit", "living", "me", "me_did", "mouths", "my_plot", "near",
                 "open_homes", "open_lights", "open_plots", "sending", "server", "usable", "walkable", "withdrawals_waiting"
             ]
         );

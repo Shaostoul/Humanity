@@ -6219,7 +6219,7 @@ there. A server's owner frees a home by its address ("3 Street 17"). Offline the
 - Relay: `src/relay/handlers/home_plots.rs` (`move_house`, `LivedIn`), `src/relay/storage/plots.rs` (`move_plot`), `src/relay/handlers/move_check.rs` (`house_gone`)
 **Who may come into your home (2026-12-25, docs/design/who-may-come-in.md, rungs 1 and 2):** on the Home page, in the Household card:
 nobody (as every home starts), friends, or everybody, who is asked about once more. Visitors look round, and take, move and
-build nothing. A household permit by name lets a friend come in, and build there too only if you tick it. The server stops
+build nothing. A household permit by name lets a friend come in, and build there too, or live there with you, only if you choose that. The server stops
 whoever may not come in at the gate, whatever their game does, gives those inside a minute when a home shuts, and tells
 everybody which homes are open to all, never whose they are; a friend's game finds out with the friendship pass it holds.
 Only the nearest open home is built in full. At any other gate the use key knocks: the person who lives there reads who it is and
@@ -6229,6 +6229,18 @@ day, whatever else would let them in; somebody you blocked is shown out when you
 same three choices by the same words (`web/chat/chat-home.js`). Not yet: the furniture of the real home, and the mark on the map.
 - App: `src/gui/pages/household.rs` (`draw_who`), `src/engine/household.rs` (`let_in`, `ask_friends`), `src/engine/household_world.rs` (`near_open`); knocking: `src/engine/home_door.rs`, `src/gui/home_door.rs`
 - Relay: `src/relay/handlers/home_doors.rs` (the gate), `src/relay/handlers/home_watch.rs` (its own round every two seconds), `src/relay/handlers/home_guests.rs` (who is told), `src/relay/handlers/home_knocks.rs`, `src/relay/handlers/home_show_out.rs`, `src/engine/home_sign.rs`, `data/ship/open_house_sign.ron`, `src/relay/storage/home_guests.rs`
+**Two people share a house (2026-12-25, docs/design/joined-homes.md, section 5):** the household permit's third kind, "Live here with me", asked
+about before it is given. Whoever holds one can press "Wake up here": after a death and when they come into the world they stand inside that
+home's front door, and their own home stays theirs. When it ends, or at "Take my things home", what they built there comes down and what
+it was made of goes into their own home's storage. The server keeps nothing of who lives with whom.
+- App: `src/engine/household.rs` (`live_permit`, `bring_things_home`, `move_out`), `src/engine/wake.rs` (`shared_home`), `src/engine/shared_build.rs` (`things_came_home`), `src/gui/pages/household.rs` (`draw_shared`)
+- Relay: `src/relay/handlers/home_shared.rs` (`lives_there`, `things_home`), `src/relay/storage/world_pieces.rs` (`pack_things_of`)
+**A room shared with the home behind (2026-12-25, docs/design/joined-homes.md, rung 2):** in a game of your own, the Home page builds a living
+room and kitchen of 13 x 10 m between your house and the one behind it, with a table for eight, and takes it down again. Both front doors
+open into it and the home behind stands open to you. It is not built over something of yours, nor taken down with a full cupboard.
+- App: `crates/humanity-ship/src/joined.rs` (`Half`, `build`, `take_down`, `behind`), `src/engine/shared_room.rs`, `src/gui/pages/home_outside.rs` (`shared_room`); the rig's verb `{"shared_room":"build"}` or `"down"` (`engine/ipc.rs`)
+- Data: `data/homes/joined.ron`
+- Tests: `joined::tests`, `furniture_fit_tests::what_two_homes_share_stands_flush_too`, `doorway_tests::the_room_two_homes_share_keeps_its_four_doors_free`
 **Homes from outside, bunks and the transport list (2026-12-24, ship-homes-and-logistics.md 10.3):** `GET
 /api/ship/homes?ring=0` gives anybody the map of free and taken homes with the ship's totals and how fast they
 grow, made once a minute, never who. When no home is free: a bunk in the barracks (`data/ship/barracks.ron`), and when no bunk is

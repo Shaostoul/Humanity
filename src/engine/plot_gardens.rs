@@ -330,10 +330,14 @@ pub fn plot_plans(ship: &ShipStructure, data_dir: &std::path::Path) -> SitePlans
     let theirs = view.neighbours.iter().map(|n| (&n.plot, n.design_id, n.design.body.zones.as_slice(), false));
     let own = own_rooms(ship).map(|(p, home)| (p, p.kind.as_str(), home.body.zones.as_slice(), true));
     for (p, design, zones, own) in theirs.chain(own) {
-        let picked = looks.get(&p.id).and_then(|l| l.pick(GARDEN_CHOICE));
-        let plans = dealt.entry((design, picked)).or_insert_with(|| GardenPlan::for_plot(data_dir, &p.kind, design, picked));
-        let drawn = plans.iter().enumerate().filter(|(k, (_, plan))| !own || *k == 0 || !plan.grows());
         let rooms = Site::of_plot(p, zones).rooms();
+        let mut plans_of = |picked| dealt.entry((design, picked)).or_insert_with(|| GardenPlan::for_plot(data_dir, &p.kind, design, picked)).clone();
+        let mut plans = plans_of(looks.get(&p.id).and_then(|l| l.pick(GARDEN_CHOICE)));
+        // A garden with a tree or a bed where the room two homes share stands gives way to its kind's usual one, which has none there.
+        if plans.iter().any(|(_, plan)| humanity_ship::joined::garden_in_the_way(plan, &rooms)) {
+            plans = plans_of(None);
+        }
+        let drawn = plans.iter().enumerate().filter(|(k, (_, plan))| !own || *k == 0 || !plan.grows());
         let here: Vec<(Garden, Vec3)> = drawn.filter_map(|(_, (id, plan))| Some((id.clone(), room_corner(&rooms, &plan.zone)?))).collect();
         if !here.is_empty() {
             out.insert(p.id.clone(), here);

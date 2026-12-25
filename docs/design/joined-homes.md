@@ -1,12 +1,15 @@
 # Joined homes: people who want to live together (plan, 2026-12-25)
 
-<!-- planned files: data/homes/joined.ron crates/humanity-ship/src/joined.rs src/relay/handlers/joined_homes.rs -->
+Code: `data/homes/joined.ron` (the rooms that can be shared), `crates/humanity-ship/src/joined.rs` (a home's half of one),
+`src/engine/shared_room.rs` (building it and taking it down); for sharing a house, section 10, rung 1.
+
+<!-- planned files: src/relay/handlers/joined_homes.rs -->
 
 The operator, 2026-12-24: "We also need to consider people will want to live together, so we need to consider joining
 homes together. Like the living space, garage, etc. That way they're always together. Unless they want to live in
 separate small homes."
 
-Nothing of this is built. It carries on from [home-grid.md](home-grid.md) sections 9 (claiming a home claims its lift) and
+Rungs 1 and 2 of section 10 are written, and nothing past them. It carries on from [home-grid.md](home-grid.md) sections 9 (claiming a home claims its lift) and
 13.4 (families). The drawings, to scale, are made by
 [make.js](../reference/research/2026-12-25-joined-home/make.js) (`node make.js` writes them beside itself): three layouts
 of a home for ten people, and what is below.
@@ -17,7 +20,8 @@ of a home for ten people, and what is below.
    is built between them.
 2. **The shared room stands where two homes back to back already face each other.** Their front doors look at each other
    across a gap of 13 m. A room as wide as that gap touches both houses.
-3. **It grows with the number of people**: 13 m wide, and 6 m and one more a person deep. Two people: 13 x 8 m. Ten: 13 x 16.
+3. **It grows with the number of people**: 13 m wide, and as deep as the two houses' fronts are wide together, 10 m. From the
+   fifth person on it is 6 m and one more a person deep. Two people: 13 x 10 m. Ten: 13 x 16.
 4. **Further homes join by a glass street**, a warm, planted walk 2.4 m wide along the backs of the gardens.
 5. **Whoever wants the shortest ways sleeps in the middle**, in a bedroom beside the kitchen, and their own house stands
    ready. How many bedrooms that is, and which of them are for two, is a list.
@@ -46,10 +50,12 @@ and the rule for the others is rung 6.
 
 | People | Plots | The shared room | Beside it | Joined by |
 |---|---|---|---|---|
-| 2 | one pair | 13 x 8 m: a kitchen along one wall, a table for eight, a sofa | nothing | the two front doors |
+| 2 | one pair | 13 x 10 m: a kitchen along one wall, a table for eight, two sofas and books | nothing | the two front doors |
 | 3 and 4 | two pairs | 13 x 10 m | a kitchen of its own | the glass street to the second pair |
 | 5 to 10 | up to five pairs | 13 x 11 to 13 x 16 m | kitchen, quiet room, hall, bath with a hoist, laundry, guest room | the glass street |
 
+- **Why 10 m for two, when 8 m would hold them.** Each house's front is 5 m wide, with a window at both ends of its door. A room 8 m deep
+  would end in the middle of both houses' windows.
 - **Where a room goes is a list, not code** (`data/homes/joined.ron`): each side room with its width, from how many people it
   is built, and on which side of the shared room it stands, nearest first. A side room is 6.6 m deep behind a passage of
   2.4 m. A server's owner or a modder adds a music room with one line.
@@ -127,12 +133,13 @@ standard asks 50 m2 of a home with one bedroom for two people. So two who share 
   as taken. The month after which a server may free a home counts from when a person last came to the server, not from
   when they last slept at home.
 - **Both say yes, each with their own key**: the permit that household members give each other today, with "may live here"
-  beside "may build here". The server keeps no more than it does for that one, and nobody else is told.
+  beside "may build here". The server keeps no more than it does for that one, and nobody else is told. The one gives it, the
+  other chooses to wake there.
 - **You wake where you live**: after a rest or a death in the shared house, or at your own, as you choose it there.
 - **A thing is whose it was.** What either brings stays theirs, wherever it stands; what the two make in the shared home
   belongs to whoever made it, and giving is one press.
 - **Ending it takes one of them, and one press**, with nothing to explain. Whoever slept there wakes at their own home
-  again, and their things go to their own pod by themselves, as when a home moves. Nobody can keep what is somebody
+  again, and what they built goes home with them by itself, into their own storage. Nobody can keep what is somebody
   else's, and nobody is ever without a home.
 
 It works between any two homes of the ship, not only in a joined one, so it is the first rung.
@@ -195,11 +202,42 @@ Wired and shielded, like every line of the ship.
 
 ## 10. The rungs
 
-1. **Two people share a house** (section 5): the permit's "may live here", waking there, and each one's things going home when
-   it ends. Nothing to build, and it works for everybody. Proof: two players share a house, one ends it, and both have
-   their own home and every thing they had.
-2. **A home for two**: the shared room between two homes back to back, from `data/homes/joined.ron`, walked into in the game. One
-   working before many.
+1. **Two people share a house** (section 5; written 2026-12-25, not yet played): the permit's "may live here", waking there, and
+   each one's things going home when it ends. Nothing to build, and it works for everybody. Proof: two players share a house, one
+   ends it, and both have their own home and every thing they had. How it works:
+   - **The permit** is the household permit with `live` as what it allows (`PermitMay::Live`; it allows what `build` and `come_in` do
+     as well). The card's third choice, "Live here with me", asks first; "Take back" is what ends it. Ada gives it to Bo, who may use it or
+     not, so both have said yes. The server keeps nothing of it.
+   - **Waking there** (`src/engine/wake.rs`): Bo's row of "Homes you may walk into" has "Wake up here". From then on that home is his
+     usual place: after a death, and when he comes into the world. The game's join names the plot and brings the permit; the server
+     judges it as it does any, stands him there and tells him so in the welcome (`lives_in`), so the door is open from the first frame
+     (`src/relay/handlers/home_shared.rs`). When it no longer works, or he was shown out, he wakes at his own home.
+   - **Where they stand** is inside the front door, not at a pod: whoever is not the owner sees no machines in a home until rung 3 of
+     who-may-come-in.md.
+   - **Things go home** (`game_things_home`): what Bo built at Ada's comes down, and what it was made of goes into the storage of his own
+     home. The game asks for it by itself once the permit ran out or was taken back and Ada gave no other that lets him build; "Take my things
+     home" on the row asks at once. It works with a permit that has ended, for nobody can keep what is somebody else's. What he put
+     down as a guest with a permit to build only is Ada's to keep or take down, as before.
+   - **When Ada moves house** her game gives Bo the same permit for the new address, and he wakes there.
+   - **Known limits.** An account that is erased, or a plot an admin frees, takes down everything on that plot, a housemate's
+     things too. If the connection is lost between the server's answer and the game's "I have them", the pieces stand on Bo's own plot
+     at his next arrival although he has their materials already.
+2. **A home for two** (written 2026-12-25, not yet seen in the game): the shared room between two homes back to back, from
+   `data/homes/joined.ron`, walked into in the game. One working before many. How it works:
+   - **Each home carries its half** on its own ground: two walls, half a roof up to the line between the plots, its lamps, and no fence on
+     the line. One half turned half round is the other, as the two homes are. So the person's own home is saved with its half like
+     any wall of theirs, and the home behind is drawn with the same half, read out of the person's home. Nothing else says that two
+     homes are joined.
+   - **The Home page builds it and takes it down** ("How your house looks", the last part). It is not built while something of the person's
+     stands there, and not taken down while one of its cupboards holds anything; the page names what is in the way. What they put into the
+     room themselves stays where it stands.
+   - **The furniture is the whole room's**, on both sides of the line, in the rows of whoever built it: a table for eight, a counter
+     and a stove, two sofas, a low table, a rug and books. A modder moves a chair in the file.
+   - **The home behind** is its kind's first house while the room stands, whatever the ship dealt it, for that is the house the
+     room fits. A garden with a tree or a bed where the room stands gives way to the kind's usual one.
+   - **Both homes are open to the person**, with no permit: they walk out of their own door, over the line and in at the other.
+   - **In a game of one's own only.** On a server the home behind is somebody's, who has to agree first: rung 5. The page says so.
+   - **In the first house only**, on both plots: rung 6. The page says which house that is.
 3. **The middle for ten and the glass street**, with the side rooms, and the drawing on the Home page.
 4. **Bedrooms in the middle** and their courts, for one and for two: the list. And the house that grows by a room.
 5. **Joining and leaving**, signed, on the server and in the app.

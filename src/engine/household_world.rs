@@ -15,11 +15,11 @@ use crate::relay::storage::plot_owner_id;
 use humanity_core::build_permission::PermitMay;
 
 /// THE OPEN PLOTS NOW (plan 3.7; [`apply_open`]'s core, pure on its parts). Sets `household.usable`
-/// (and `building`, those of them that may be built on) from the permits `held` (works this session, not run out at `now_s`, a neighbour's plot of
+/// (and `building`, those of them that may be built on, and `living`, those I share) from the permits `held` (works this session, not run out at `now_s`, a neighbour's plot of
 /// `ship`), then `walkable` = usable, plus the nearest home open to friends, to everybody or to me after a knock ([`near_open`]), plus the
 /// plot the player stands in or in the corridor of
-/// (`standing`, ship metres; None while not aboard) when it was walkable already, and `lit` = that
-/// plot when walkable. Standing somewhere never opens a plot that was shut, so nobody opens a home
+/// (`standing`, ship metres; None while not aboard) when it was walkable already, plus the home behind that shares a
+/// room with mine, and `lit` = the plot stood in when walkable. Standing somewhere never opens a plot that was shut, so nobody opens a home
 /// by pressing into its corridor; a game restarted inside one is put at its own door on arrival
 /// instead (engine/home_plot.rs `plan_welcome`). Returns what `ship.open` should be.
 pub(crate) fn open_for(
@@ -30,12 +30,12 @@ pub(crate) fn open_for(
     now_s: u64,
 ) -> humanity_ship::ship_structure::OpenPlots {
     // Nothing held: nothing usable, and no set of the ship's plots built every frame for it.
-    (household.usable, household.building) = if held.is_empty() {
+    (household.usable, household.building, household.living) = if held.is_empty() {
         Default::default()
     } else {
         let neighbours: BTreeSet<&str> = ship.neighbour_plots().map(|p| p.id.as_str()).collect();
         let may = |may: PermitMay| household.usable_plots(held, may, |p| neighbours.contains(p), now_s);
-        (may(PermitMay::ComeIn), may(PermitMay::Build))
+        (may(PermitMay::ComeIn), may(PermitMay::Build), may(PermitMay::Live))
     };
     // Once a second is soon enough for a walk, and there may be 16,600 homes to look through.
     if standing.is_none() || household.near_looked_s != now_s {
@@ -44,17 +44,19 @@ pub(crate) fn open_for(
         household.near_looked_s = now_s;
     }
     // Where the player stands matters only when something is or was open.
-    let here: Option<String> = if household.usable.is_empty() && household.near.is_none() && household.walkable.is_empty() {
-        None
-    } else {
-        standing.and_then(|p| crate::engine::home_plot::plot_ground_of(ship, p)).map(|p| p.id.clone())
-    };
+    // The home behind that shares a room with mine is open to me always, and lit while I am on either plot: the room is one, and
+    // its other half is that home's (humanity_ship::joined).
+    let joined = humanity_ship::joined::joined_with(ship);
+    let others = !household.usable.is_empty() || household.near.is_some() || household.walkable.iter().any(|w| Some(w) != joined.as_ref());
+    let here = standing.filter(|_| others).and_then(|p| crate::engine::home_plot::plot_ground_of(ship, p)).map(|p| p.id.clone());
     let mut walkable = household.usable.clone();
     walkable.extend(household.near.clone());
     if let Some(h) = here.as_ref().filter(|h| household.walkable.contains(*h)) {
         walkable.insert(h.clone());
     }
-    household.lit = here.filter(|h| walkable.contains(h));
+    walkable.extend(joined.clone());
+    let in_ours = standing.is_some_and(|p| humanity_ship::joined::on_the_pair(ship, (p.x, p.z)));
+    household.lit = joined.filter(|_| in_ours).or(here).filter(|h| walkable.contains(h));
     household.walkable = walkable;
     humanity_ship::ship_structure::OpenPlots { plots: household.walkable.clone(), lit: household.lit.clone() }
 }
@@ -136,7 +138,7 @@ pub(crate) fn probe_json(state: &crate::engine::state::EngineState) -> serde_jso
 ///   later, refused, or null; `why` for refused);
 /// - `open_homes`, `friends_homes` (whose, and where), `near` (the one of them that is open for this player) and `guests`
 ///   (who may come into my own home, as the server says);
-/// - `usable`, `building` (those of them that may be built on), `walkable`, `lit`, `open_plots` (what the ship has open now) and `open_lights` (how
+/// - `usable`, `building` (those of them that may be built on), `living` (those I share), `walkable`, `lit`, `open_plots` (what the ship has open now) and `open_lights` (how
 ///   many lights the lit open plot adds);
 /// - `mouths`: each neighbour plot's corridor door mouths, both ends (none where its front walk is a
 ///   path over open ground), with `others_only` (true:
@@ -214,6 +216,7 @@ pub(crate) fn probe_core(gs: &GuiState, doors: &[(humanity_ship::door_panels::Pa
         "guests": gs.homes.home_answer.as_ref().and_then(|a| a.guests),
         "usable": household.usable,
         "building": household.building,
+        "living": household.living,
         "walkable": household.walkable,
         "lit": household.lit,
         "open_plots": ship.map(|s| s.open.plots.clone()).unwrap_or_default(),

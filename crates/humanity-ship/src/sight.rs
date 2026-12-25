@@ -649,7 +649,7 @@ mod tests {
             thickness: 0.25,
             material: SlabMaterial::Solid,
             label: None,
-            roof_eaves: None, greenhouse: None,
+            roof_eaves: None, climbs: None, greenhouse: None,
         }];
         let b = SightBlockers { walls: Vec::new(), slabs: solid_slabs(&home).collect(), pieces: Vec::new() };
         assert_eq!(b.slabs, vec![SlabBox { min: Vec3::new(0.0, 2.75, 0.0), max: Vec3::new(10.0, 3.0, 10.0) }]);
@@ -751,7 +751,7 @@ mod tests {
         let mut home = crate::ship_structure::HomeDesign::built_in("homestead").expect("the homestead is built in").body;
         home.floors = tops
             .iter()
-            .map(|&top| FloorSlab { a: (-50.0, -50.0), b: (50.0, 50.0), top, thickness: 0.25, material: SlabMaterial::Glass, label: None, roof_eaves: None, greenhouse: None })
+            .map(|&top| FloorSlab { a: (-50.0, -50.0), b: (50.0, 50.0), top, thickness: 0.25, material: SlabMaterial::Glass, label: None, roof_eaves: None, climbs: None, greenhouse: None })
             .collect();
         let storeys = home.storeys();
         move |p: Vec3, _: Foot| Some(storeys[storey_index(&storeys, p.y)].floor)

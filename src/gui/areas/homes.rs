@@ -60,6 +60,9 @@ pub struct HomesArea {
     /// The house the person asked on the Home page to move into, by its design's id, until the engine
     /// takes it (engine/moving_house.rs).
     pub move_into: Option<String>,
+    /// The person asked on the Home page for the room shared with the home behind to be built (true) or taken down, until
+    /// the engine takes it (engine/shared_room.rs).
+    pub shared_room: Option<bool>,
     /// The plot the person asked to move their home to, by its id, until the engine takes it
     /// (engine/home_address.rs).
     pub move_house: Option<String>,
@@ -181,6 +184,7 @@ impl Default for HomesArea {
             homestead_design: None,
             homestead_loops: Vec::new(),
             move_into: None,
+            shared_room: None,
             move_house: None,
             move_house_asked: None,
             home_map_of: None,

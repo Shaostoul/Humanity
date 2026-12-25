@@ -8,7 +8,7 @@
 //! relay/core/pq_crypto.rs `plot_permit_preimage`.
 //!
 //! WHAT A PERMIT IS. A plot's holder lets one friend walk into their home on one server, or walk in
-//! and build on their plot too (`PermitMay`, v4, 2026-12-25, docs/design/who-may-come-in.md), until a
+//! and build on their plot too, or live there with them (`PermitMay`, v4, 2026-12-25, docs/design/who-may-come-in.md), until a
 //! date at most 90 days ahead. It names a random serial, so the
 //! holder can take it back sooner (amendment A1: `cert_revoke {serial}`, the withdrawal list
 //! friendship passes use; Block takes back every permit given to the blocked person). The relay
@@ -200,19 +200,19 @@ fn later(a: &HeldPermit, b: &HeldPermit) -> bool {
 
 /// Keep `h` in `held`: one per (giver, plot), the one given LATER winning, so a renewal replaces
 /// the permit it renews and an older note read late (from the mailbox after a live one) changes
-/// nothing. Past [`HELD_MAX`] the earliest-ended go.
+/// nothing. Only a permit to LIVE there stays beside a later one to do less: it is what brings home the things
+/// its holder built there (engine/household.rs `things_to_bring_home`). Past [`HELD_MAX`] the earliest-ended go.
 pub fn keep_held(held: &mut Vec<HeldPermit>, h: HeldPermit) -> Kept {
-    let kept = match held.iter_mut().find(|k| k.from.eq_ignore_ascii_case(&h.from) && k.permit.plot == h.permit.plot) {
-        Some(k) if later(&h, k) => {
-            *k = h;
-            Kept::Replaced
-        }
-        Some(_) => Kept::Unchanged,
-        None => {
-            held.push(h);
-            Kept::New
-        }
-    };
+    let same = |k: &HeldPermit| k.from.eq_ignore_ascii_case(&h.from) && k.permit.plot == h.permit.plot;
+    let lives = |k: &HeldPermit| k.permit.may >= PermitMay::Live;
+    let makes_needless = |a: &HeldPermit, b: &HeldPermit| !later(b, a) && (lives(a) || !lives(b));
+    if held.iter().any(|k| same(k) && makes_needless(k, &h)) {
+        return Kept::Unchanged;
+    }
+    let had = held.len();
+    held.retain(|k| !(same(k) && makes_needless(&h, k)));
+    let kept = if held.len() < had { Kept::Replaced } else { Kept::New };
+    held.push(h);
     while held.len() > HELD_MAX {
         let Some(first) = held.iter().enumerate().min_by_key(|(_, k)| k.permit.expiry).map(|(i, _)| i) else { break };
         held.remove(first);
@@ -303,7 +303,7 @@ impl PermitKey {
 pub enum Verdict {
     /// Asked; no answer yet.
     Checking,
-    /// It lets me into that home now, and lets me build there when it says so (`Permit::may`).
+    /// It lets me into that home now, and lets me build or live there when it says so (`Permit::may`).
     Works,
     /// It does not, for this reason.
     Refused(Why),
@@ -350,6 +350,12 @@ pub struct Household {
     pub usable: BTreeSet<String>,
     /// Those among them I may build on too.
     pub building: BTreeSet<String>,
+    /// Those among them I share with whoever lives there: I may wake there (docs/design/joined-homes.md, section 5).
+    pub living: BTreeSet<String>,
+    /// The permits to live somewhere, by serial number, whose end the server was told of this session, so that what I built
+    /// there comes home; and when the next such permit is looked for (the game's clock, seconds).
+    pub things_asked: BTreeSet<String>,
+    pub things_next_at: Option<f64>,
     /// The homes everybody may come into (docs/design/who-may-come-in.md, rung 2), by their plots, as the server last said.
     pub open_homes: BTreeSet<String>,
     /// The friends whose homes let friends in, and where each stands, as the server last said.

@@ -690,7 +690,7 @@ test("permitPreimage equals the Rust KAT string", async () => {
   const enterSig = new Uint8Array(Buffer.from(enter.sig, "base64"));
   assert.ok(noble.ml_dsa65.verify(enterSig, words(aud, "p1", permit.serial, "come_in"), pk), "leave to come in is signed as that");
   assert.ok(!noble.ml_dsa65.verify(enterSig, words(aud, "p1"), pk), "and never good for building");
-  assert.throws(() => sp.mintPermit(issuer, { aud, plot: "p1", grantee: permit.grantee, may: "move_in", expiry }), /lets its holder come_in or build/, "no permit for what no app knows");
+  assert.throws(() => sp.mintPermit(issuer, { aud, plot: "p1", grantee: permit.grantee, may: "move_in", expiry }), /lets its holder come_in or build or live/, "no permit for what no app knows");
   const again = sp.mintPermit(issuer, { aud, plot: "p1", grantee: permit.grantee, expiry });
   assert.notEqual(again.serial, permit.serial, "each permit gets a serial of its own");
   const named = sp.mintPermit(issuer, { aud, plot: "p1", grantee: permit.grantee, expiry, serial: "00112233445566778899aabbccddeeff" });

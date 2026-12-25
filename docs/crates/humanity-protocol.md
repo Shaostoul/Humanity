@@ -22,7 +22,7 @@ side (net) and the server (relay) compile side by side.
 - **Size:** 31,409 lines in 66 files, 6,147 of them in 22 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `test-support` 6, `native` 1.
 - **May use** (the plan): core. **Uses today** (references in non-test code): nothing.
-- **May be used by** (the plan): relay, net, gui, engine, base, app, big-part. **Used today by:** gui 281, relay 224, net 80, engine 10, base 7, app 3.
+- **May be used by** (the plan): relay, net, gui, engine, base, app, big-part. **Used today by:** gui 281, relay 225, net 80, engine 10, base 7, app 3.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 370 tests, and this runs exactly them, checked against every test's name:
 
@@ -37,8 +37,8 @@ just test-lib --crate humanity-protocol
 | `chat_access::MAIN_CHANNEL` | 63 | relay 35, gui 28 |
 | `did::did_for_pubkey` | 31 | gui 18, relay 13 |
 | `object::Object` | 25 | relay 14, gui 8, net 3 |
+| `pq_crypto` | 18 | relay 11, gui 4, net 3 |
 | `encoding::from_canonical_bytes` | 17 | relay 13, gui 3, net 1 |
-| `pq_crypto` | 17 | relay 10, gui 4, net 3 |
 | `key_card` | 10 | relay 4, gui 3, net 3 |
 | `org` | 10 | gui 10 |
 | `chat_access::PostLevel` | 9 | relay 5, gui 4 |
