@@ -12082,3 +12082,26 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: the menu file marks the developer's pages and `navigation::menu()` leaves them out while the switch is off
   (`src/gui/navigation/developer.rs`). Bugs and Cheats stay, and every page still opens by its address.
 - **Held by**: `gui::navigation::developer::tests`.
+
+## BUG-765: a quick reconnect could leave a person signed in and on nobody's list (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: GitHub's check of main failed once in the test of two linked servers, "B never had Ann's public location"
+  (tests/federation_two_relays.rs), on a commit that had passed the same test an hour before. In the server's log the
+  person's first connection ends 45 ms after their second one signed in, and what they signed on the second was never kept.
+- **What a person met**: seldom, after loading a page again or a short loss of the connection, they were connected and
+  could read, but others saw them as gone, their messages carried the name "Anonymous", and a status or a profile they
+  saved was not kept: without a word, or with "You must have a registered name to set a profile", which was not the
+  reason. It lasted until they reconnected.
+- **Cause**: when a person's last connection closes, the server takes them off the list of who is here
+  (`RelayState::peers`). It looked whether a newer connection had taken over, then read the person's role from the
+  database, and then took the entry off, whosever it was by then. A sign-in that landed in between was undone.
+- **Fix**: `live_conns::take_off_the_list` looks and takes off under one lock. The same clean-up ended the person's game and
+  voice places without asking whether their next connection held them already; it asks now.
+- **Since**: 2026-10-02, when the server learned that one person can have several connections (BUG-112).
+- **Tests**: `a_person_who_is_back_before_the_old_sockets_teardown_ends_stays_on_the_list` (src/relay/features.rs) holds
+  that moment open; seen red with the old order put back ("back, and taken off the list by the old socket's
+  teardown"). `the_next_sockets_place_in_voice_is_kept` (src/relay/handlers/live_conns.rs), seen red without its question.
+- **That this was the cause**: the moment is under a tenth of a millisecond long, and the two-server test did not fail in
+  600 runs of the old code. With the server made to wait 90 ms in that moment, the old code failed five times of five with
+  the words above at the same line, and its log shows the first connection taking the second one's entry off. The fixed code passes
+  with the same waits (35 runs), and with waits before and after it (70 runs).
