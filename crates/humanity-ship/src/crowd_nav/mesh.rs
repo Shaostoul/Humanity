@@ -496,6 +496,12 @@ impl NavMesh {
         self.poly_at(p).is_some()
     }
 
+    /// Whether one of the four cells round the grid's corner (i, j) is blocked: a corner a walk may have to turn at.
+    pub(super) fn blocked_corner(&self, i: u32, j: u32) -> bool {
+        let inside = i > 0 && j > 0 && i < self.w && j < self.h;
+        !inside || [(i, j), (i - 1, j), (i, j - 1), (i - 1, j - 1)].iter().any(|&(i, j)| self.poly_of[self.idx(i, j)] == NONE)
+    }
+
     /// The links out of polygon `k`.
     pub fn links(&self, k: u32) -> &[Link] {
         let p = &self.polys[k as usize];

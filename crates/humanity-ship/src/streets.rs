@@ -12,7 +12,7 @@
 use crate::fibonacci::{floor_quad, TrimGroup};
 use crate::ring_plots::{avenue_number, SPINE_ID, STREET_PURPOSE};
 use crate::ship_looks::ShipLooks;
-use crate::ship_structure::{ShipStructure, ShipZone};
+use crate::ship_structure::{CorridorAxis, CorridorGeom, ShipStructure, ShipZone};
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
@@ -107,6 +107,11 @@ impl Streets {
 /// Whether a zone is a path along the ring: Main Street or an avenue.
 fn runs_along(zone: &ShipZone) -> bool {
     zone.id == SPINE_ID || avenue_number(&zone.id).is_some()
+}
+
+/// Whether a walk comes out on a path along the ring, whose sidewalk is its paving: there is nothing of its own to draw.
+pub(crate) fn on_a_sidewalk(ship: &ShipStructure, walk: &CorridorGeom) -> bool {
+    ship.floor.is_some() && walk.ground.is_some() && walk.axis == CorridorAxis::Z
 }
 
 /// The floors of the ship's streets that stand as themselves, band by band, one mesh a look. None on a ship without a

@@ -26,13 +26,13 @@ shared ship's rules are the same on both sides.
   - `feature = "native"`: `crates/humanity-ship/src/finds.rs`
   - `any(test, feature = "test-support")`: `crates/humanity-ship/src/test_homes.rs`
   - `all(test, feature = "native")`: `crates/humanity-ship/src/web_plan_tests.rs`
-- **Size:** 69,800 lines in 122 files, 10,102 of them in 33 test files.
+- **Size:** 69,978 lines in 122 files, 10,208 of them in 33 test files.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `crates/humanity-ship/src/levels.rs` 199 of 200.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 18, `test-support` 7.
 - **May use** (the plan): core. **Uses today** (references in non-test code): core 142.
 - **May be used by** (the plan): systems, relay, gui, engine, base, app, big-part. **Used today by:** engine 565, gui 242, systems 73, relay 65.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 726 tests, and this runs exactly them, checked against every test's name:
+- **Its lib tests:** 727 tests, and this runs exactly them, checked against every test's name:
 
 ```
 just test-lib --crate humanity-ship

@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::ring_plots::world_ship;
+use crate::ship_structure::HomeDesign;
 
 fn data_dir() -> std::path::PathBuf {
     Path::new(env!("HUMANITY_REPO_ROOT")).join("data")
@@ -89,12 +90,10 @@ fn streets_near_floor_is_laid_in_bands() {
     }
     assert!(lanes > 50, "{lanes} spots looked at");
     let mut walks = 0;
-    for g in ship.corridors.iter().filter_map(|c| ship.corridor_geometry(c).ok()).filter(|g| g.ground.is_some() && g.axis == crate::ship_structure::CorridorAxis::Z) {
-        let z = (g.start + g.end) / 2.0;
-        if (-8.0..0.0).contains(&z) {
-            assert_eq!(under(&floor, g.lat, z), [walk], "the walk at x {} comes out on a sidewalk", g.lat);
-            walks += 1;
-        }
+    let gates = ship.plots.iter().filter_map(|p| Some((p.id.clone(), ship.plot_door_tube(p, HomeDesign::built_in_ref(&p.kind)).ok()?)));
+    for (id, g) in gates.filter(|(_, g)| on_a_sidewalk(&ship, g)) {
+        assert_eq!(under(&floor, g.lat, (g.start + g.end) / 2.0), [walk], "{id}'s gate opens onto a sidewalk, x {}", g.lat);
+        walks += 1;
     }
     assert!(walks > 0, "a park's gate opens onto Main Street");
 }

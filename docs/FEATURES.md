@@ -4199,6 +4199,11 @@ sized for its 225 m end vaults.
   hull and the air's own weight, as the generator does. Since question 39's roof (2 m panes on
   round bars over deep arches, in the generator 2026-12-21) it is 722 mm (5.67 t/m2), carrying
   55.6 kPa: the roof weighs 1.32 t a square metre of floor where 1.14 counts 0.3.
+- **Streets with a road and sidewalks** (2026-12-24): Main Street and the 63 other paths along each ring
+  have a sidewalk on both sides and a road of two lanes between them, and the streets round the ring a shared
+  lane between two strips of grass, all the way round and overhead. The bands are data/ship/streets.ron
+  (crates/humanity-ship/src/streets.rs; the far streets from the same bands in `ship_homes`,
+  assets/shaders/pbr/90-fragment-main.wgsl; docs/design/home-grid.md 12.2).
 - **The homestead fills its plot** (2026-12-19): the house and its lift at the plot's back, the
   greenhouses, the hens' run and the grass beside them, and a 34 x 34 m garden from the street,
   its gate where the front walk comes in; the home pod turned under the house. The plot has no roof
@@ -6752,8 +6757,8 @@ segments by the walk's own height rule, every placed machine and piece of furnit
 footprint, the floors of the ship's zones, corridors and slabs from its layout): 0.1 m cells whose
 centres keep a body's 0.25 m radius clear, merged into convex rectangles joined by portals, rebuilt
 only when the fingerprint of what it was built from changes (a table moved), and every frame with
-the Dev page's "Turn off all reuse" switch off. Paths are A* over the rectangles, string-pulled by
-the funnel algorithm; people avoid each other by ORCA (optimal reciprocal collision avoidance) and
+the Dev page's "Turn off all reuse" switch off. Paths are the shortest walk there is over the rectangles
+(Polyanya, since 2026-12-24); people avoid each other by ORCA (optimal reciprocal collision avoidance) and
 keep off the walk's edge; a body's centre never enters furniture or a wall. The dev crowd's walkers
 (the `crowd` verb, aboard) use it and open automatic doors as they come; the relay's crew adopt it
 next (design section 9). No doorway queueing yet (rung 2): a walker stuck 4 s gives its destination

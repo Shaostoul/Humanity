@@ -2879,10 +2879,8 @@ impl ShipStructure {
                 continue;
             };
             // The tube inherits the FROM zone's shell material (the zone it was built from); a
-            // per-corridor material override is a follow-up. A walk onto a path along the ring has nothing of its own to
-            // draw: the sidewalk is there.
-            let on_a_sidewalk = banded && g.ground.is_some() && g.axis == CorridorAxis::Z;
-            if !on_a_sidewalk {
+            // per-corridor material override is a follow-up.
+            if !crate::streets::on_a_sidewalk(self, &g) {
                 push_corridor_tube(&mut out, &g, self.zones[g.from_zone_idx].body.shell_material);
             }
             // Walkable bound: the tube, or the open ground beside a walk, registers as a "room" so

@@ -467,7 +467,9 @@ fn bake(neighbours: &[Neighbour], level: Option<f32>, glass: bool, finishing: Op
         append_moved(&mut out.ceilings, &shell.glass_roof, o);
         append_moved(&mut out.roof_frame, &shell.glass_roof_frame, o);
         if let Some(g) = &n.tube {
-            push_corridor_tube(&mut out, g, n.design.body.shell_material);
+            if !crate::streets::on_a_sidewalk(ship, g) {
+                push_corridor_tube(&mut out, g, n.design.body.shell_material);
+            }
         }
     }
     let mut list: Vec<_> = groups.into_iter().collect();
