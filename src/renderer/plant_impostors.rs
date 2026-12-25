@@ -36,6 +36,7 @@ use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::Arc;
 use wgpu::util::DeviceExt;
 
+use super::rows::Rows;
 use super::Renderer;
 
 /// Views a side of a picture's grid: 8 x 8 = 64 directions over the upper half of the sphere. The
@@ -847,13 +848,11 @@ impl PlantImpostors {
         true
     }
 
-    /// The impostors' one draw, into a pass on the scene's colour, motion and depth: `camera` is the
-    /// scene passes' group 0. Nothing without pictures or instances.
-    fn draw(&self, device: &wgpu::Device, queue: &wgpu::Queue, pass: &mut wgpu::RenderPass<'_>, camera: &wgpu::BindGroup, instances: &[ImpostorInstance]) {
-        let Some(pictures) = self.pictures.as_ref() else { return };
+    /// A buffer with room for `count` instances, whose rows the caller writes before the draw is handed in.
+    fn room_for(&self, device: &wgpu::Device, count: usize) -> wgpu::Buffer {
         let mut slot = self.instances.borrow_mut();
-        if slot.as_ref().is_none_or(|(_, cap)| *cap < instances.len()) {
-            let cap = instances.len().next_power_of_two().max(256);
+        if slot.as_ref().is_none_or(|(_, cap)| *cap < count) {
+            let cap = count.next_power_of_two().max(256);
             let buffer = device.create_buffer(&wgpu::BufferDescriptor {
                 label: Some("plant_impostor_instances"),
                 size: (cap * std::mem::size_of::<ImpostorInstance>()) as u64,
@@ -862,13 +861,18 @@ impl PlantImpostors {
             });
             *slot = Some((buffer, cap));
         }
-        let Some((buffer, _)) = slot.as_ref() else { return };
-        queue.write_buffer(buffer, 0, bytemuck::cast_slice(instances));
+        slot.as_ref().map(|(buffer, _)| buffer.clone()).expect("made above")
+    }
+
+    /// The impostors' one draw, into a pass on the scene's colour, motion and depth: `camera` is the
+    /// scene passes' group 0. Nothing without pictures or instances.
+    fn draw(&self, pass: &mut wgpu::RenderPass<'_>, camera: &wgpu::BindGroup, instances: &wgpu::Buffer, count: usize) {
+        let Some(pictures) = self.pictures.as_ref() else { return };
         pass.set_pipeline(&self.pipeline);
         pass.set_bind_group(0, camera, &[]);
         pass.set_bind_group(1, &pictures.bind_group, &[]);
-        pass.set_vertex_buffer(0, buffer.slice(..));
-        pass.draw(0..4, 0..instances.len() as u32);
+        pass.set_vertex_buffer(0, instances.slice(..));
+        pass.draw(0..4, 0..count as u32);
     }
 }
 
@@ -892,14 +896,18 @@ impl Renderer {
         self.plant_impostors.finish(&self.device, &self.queue)
     }
 
-    /// Draw this frame's impostors over the scene pass (`instances` in render space), in a pass of
+    /// Draw this frame's impostors over the scene pass (in render space), in a pass of
     /// their own: colour and motion and depth loaded, one instanced draw. Call straight after
     /// `render_scene_onto`, while the camera buffer holds its uniform (the jitter, last frame's view).
-    pub fn render_impostors_onto(&self, instances: &[ImpostorInstance], view: &wgpu::TextureView) {
+    /// `cuts` and `write`: the instances in pieces, written by as many cores as there are (renderer/rows.rs).
+    pub fn render_impostors_onto(&self, cuts: &[usize], write: &(impl Fn(usize, &mut Rows<'_, ImpostorInstance>) + Sync), view: &wgpu::TextureView) {
         let imp = &self.plant_impostors;
-        if imp.off || imp.pictures.is_none() || instances.is_empty() {
+        let count = cuts.last().copied().unwrap_or(0);
+        if imp.off || imp.pictures.is_none() || count == 0 {
             return;
         }
+        let instances = imp.room_for(&self.device, count);
+        self.write_rows(&instances, cuts, write);
         let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("plant_impostor_encoder") });
         {
             let [motion, near] = self.motion_attachments(super::taa::MotionLoad::Load);
@@ -922,7 +930,7 @@ impl Renderer {
                 }),
                 ..Default::default()
             });
-            imp.draw(&self.device, &self.queue, &mut pass, &self.camera_bind_group, instances);
+            imp.draw(&mut pass, &self.camera_bind_group, &instances, count);
         }
         self.queue.submit([encoder.finish()]);
     }
@@ -1284,6 +1292,8 @@ mod tests {
                     ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store },
                 })
             };
+            let instances = imp.room_for(device, 1);
+            queue.write_buffer(&instances, 0, bytemuck::bytes_of(&instance));
             let mut encoder = device.create_command_encoder(&Default::default());
             {
                 let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
@@ -1297,7 +1307,7 @@ mod tests {
                     }),
                     ..Default::default()
                 });
-                imp.draw(device, queue, &mut pass, &camera, &[instance]);
+                imp.draw(&mut pass, &camera, &instances, 1);
             }
             let read = [&colour, &depth].map(|texture| {
                 let buffer = device.create_buffer(&wgpu::BufferDescriptor {

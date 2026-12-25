@@ -52,13 +52,16 @@ inside `cpu.span.sky_bodies`; `cpu.film_blur` is inside `cpu.transparent`; every
 |---|---|---|---|
 | **1. The main scene from every core** | what is certainly outside the view is not sent; the rest is cut into pieces, written down and finished side by side, handed in as one | every draw once and in order, for any list and any number of hands (tests, no card needed); one moment drawn seven ways within one frame, byte for byte (`just same-picture`) | built 2026-12-25; not run in the game yet, gain not measured |
 | **2. The shadow and glass passes** | each pass is finished on another core while the main thread writes down the next; the numbers a pass reads travel with it | the same random row of writes and passes through the old way and the new gives the same bytes; the same picture | next |
-| **3. Far trees, homes, lamp posts** | the lists worked out in pieces, or ahead on another core | each list equal, item by item, to the one-core list | after 2 |
+| **3. Far trees, homes, lamp posts** | the lists worked out in pieces, straight into the memory the card copies from (`renderer/rows.rs`) | the same bytes wherever it is cut and however many write it | far trees written 2026-12-25, not run yet; homes and lamp posts after them |
 | **4. Terrain never waited for** | patches chosen and built ahead, taken up next frame | the same patches a frame later | later |
 | **5. The card decides what to draw** | one buffer of objects, the card leaves out what is hidden, a few indirect draws | the picture; the shadow pass's own tests as the pattern | later, large |
 | **6. The simulation side by side** | groups of systems, then crops and creatures split | one game hour, one core and all, the same save | when a garden or a crowd makes it cost something |
 
 Because of the card's own time, what step 1 brings is measured before step 2 is begun; where the card holds a view back, a cheaper
 picture is what helps it.
+
+**Step 3 comes before step 2** as far as it can: the far trees and the far homes are 8.7 ms on the balcony and stand alone, while step 2 changes
+how some seventy places hand in their work, for less.
 
 ### Step 1 in detail
 
