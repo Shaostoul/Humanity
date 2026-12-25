@@ -154,6 +154,7 @@ mod tests {
 
     /// TWO MICE OF ONE KIND ARE TWO, by where each is plugged in, and one mouse with keys of its own
     /// is one thing with a first part.
+    // Seen red 2026-12-24 with the place not kept: nothing told the two mice apart.
     #[test]
     fn where_it_is_plugged_in_tells_one_from_another() {
         let mouse = |socket: u32, part: u32, what: &str, keys: &str| format!("I: Bus=0003\nN: Name=\"Example Mouse\"\nP: Phys=usb-0000:00:14.0-{socket}/input{part}\nU: Uniq=\nH: Handlers={what} event4 \nB: KEY={keys}\n");

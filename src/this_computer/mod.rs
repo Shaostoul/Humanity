@@ -291,6 +291,7 @@ mod tests {
 
     /// ONE THING, ONE LINE: a mouse with extra buttons, a keyboard with a wheel, a controller with
     /// keys of its own and a printer that prints to a file, as a real computer lists them.
+    // Seen red 2026-12-24 with the last part taken for the first: the mouse was the keyboard.
     #[test]
     fn one_thing_is_one_line() {
         use DeviceKind::*;
@@ -316,6 +317,7 @@ mod tests {
     /// NOTHING REAL IS LEFT OUT for what something beside it is called: a receiver for a keyboard
     /// and a mouse beside a laptop's own, and beside a security key that types; a keyboard whose keys
     /// can steer; a keyboard and mouse in one with nothing else plugged in.
+    // Seen red 2026-12-24 with no thing two in one: the receiver was a mouse and no keyboard.
     #[test]
     fn nothing_real_is_left_out() {
         use DeviceKind::*;
@@ -332,6 +334,7 @@ mod tests {
         assert_eq!(steers, [(Keyboard, "Example 60".to_string()), (Controller, "Example 60".to_string())]);
     }
 
+    // Seen red 2026-12-24 with the interface not read: 2 where 258 was wanted.
     #[test]
     fn a_part_by_its_id() {
         let ids = [r"HID\VID_0001&PID_0002&MI_00\8&1", r"HID\VID_0001&PID_0002&MI_01&Col02\8&1", r"HID\VID_0001&PID_0002\7&1", r"ACPI\MSFT0001\4&1"];

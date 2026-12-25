@@ -124,7 +124,8 @@ fn ours_on_top_then_what_is_here_then_what_is_not() {
 
 /// THE KEYBOARD: Down picks the first and moves on, Up moves back, Enter starts the picked one
 /// once, and on a program not installed Enter only asks winget about it: nothing is installed.
-// Seen red 2026-12-24 with Enter in the search picking nothing: Websites stayed picked, not Easel.
+// Seen red 2026-12-24 with Enter in the search picking nothing: Websites stayed picked, not Easel;
+// and with a held key counted as a press: "held down it opens nothing".
 #[test]
 fn the_arrow_keys_move_and_enter_opens() {
     let mut p = page("list_keys", WIDE);
@@ -144,10 +145,6 @@ fn the_arrow_keys_move_and_enter_opens() {
     assert!(recorder::recorded().is_empty(), "and does not start it before it is seen");
     p.press(egui::Key::Enter);
     assert_eq!(recorder::recorded(), vec![Launch::StartApp("Example.Easel".into())], "Enter again starts it, once");
-    let held = egui::Event::Key { key: egui::Key::Enter, physical_key: None, pressed: true, repeat: true, modifiers: egui::Modifiers::NONE };
-    p.draw(5.0, vec![held]);
-    assert_eq!(recorder::recorded().len(), 0, "held down it starts nothing more");
-    let _ = recorder::recorded();
     p.state.tools.apps.search = "krita".into();
     p.settle();
     p.press(egui::Key::ArrowDown);
@@ -155,11 +152,22 @@ fn the_arrow_keys_move_and_enter_opens() {
     assert!(recorder::recorded().is_empty(), "nothing started: {:?}", recorder::recorded());
     let asked = crate::software::install::recorder::recorded();
     assert!(asked.iter().all(|plan| !plan.installs()), "nothing installed: {asked:?}");
+    // On one of our own pages, Enter still held down from before opens nothing; pressed, it does.
+    p.state.tools.apps.search.clear();
+    p.state.tools.apps.selected = Some(Picked::Tool(0));
+    p.settle();
+    let enter = |repeat| egui::Event::Key { key: egui::Key::Enter, physical_key: None, pressed: true, repeat, modifiers: egui::Modifiers::NONE };
+    p.draw(1.0, vec![enter(true)]);
+    assert_eq!(p.state.shell.active_page, GuiPage::Apps, "held down it opens nothing");
+    p.draw(1.0, vec![enter(false)]);
+    assert_ne!(p.state.shell.active_page, GuiPage::Apps, "pressed, it opens the page");
 }
 
 /// A SEARCH LEAVES ONLY THE HEADINGS IT FINDS SOMETHING UNDER, and opens them, the folded websites
 /// too; found nothing, it says so. A press on a heading folds it, another brings it back.
-// Seen red 2026-12-24 with a folded heading left folded in a search: 988 was found and not drawn.
+// Seen red 2026-12-24 with a folded heading left folded in a search: 988 was found and not drawn;
+// with a heading that folds in a search ("behind the search's back"); and with the websites' rows not
+// brought into sight ("211 is in sight").
 #[test]
 fn a_search_opens_what_it_finds_and_a_heading_folds() {
     let mut p = page("list_search", WIDE);
@@ -217,7 +225,8 @@ fn a_click_shows_and_launch_starts() {
 
 /// THIS COMPUTER STANDS AT THE RIGHT and closes; with a program picked whose maker says what it
 /// needs, the part says whether it is enough, and what is short is said too.
-// Seen red 2026-12-24 with every part called enough: "Krita asks for 2 GB" was not said.
+// Seen red 2026-12-24 with every part called enough: "Krita asks for 2 GB" was not said;
+// and with the memory the system may use in place of what was sold: a 2 GB computer was called short.
 #[test]
 fn this_computer_says_whether_it_is_enough() {
     let mut p = page("list_computer", WIDE);
@@ -242,6 +251,8 @@ fn this_computer_says_whether_it_is_enough() {
 
 /// ROOM ON ANOTHER DRIVE IS NO HELP to a program that is installed on the system's own; one that is
 /// here already has its room.
+// Seen red 2026-12-24 with the other drives asked instead ("LibreOffice asks for 1.5 GB" was not said), and
+// with one that is here still asked for room ("installed, it asks for no more").
 #[test]
 fn room_is_asked_of_the_systems_drive() {
     let mut p = page("list_room", WIDE);

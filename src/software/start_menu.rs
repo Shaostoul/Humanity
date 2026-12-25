@@ -326,7 +326,8 @@ mod tests {
     /// WHAT IS NO APP IS LEFT OUT, by the shipped rules, over items as a real Start menu lists them;
     /// Windows' own small programs stay; and the rules are the file's, so a line taken out brings
     /// its items back.
-    // Seen red 2026-12-24 with the names not looked at: the uninstaller and the release notes stayed.
+    // Seen red 2026-12-24 with the names not looked at: the uninstaller and the release notes stayed;
+    // and with every "docs" left out: the app called Docs was gone.
     #[test]
     fn the_shipped_rules_leave_only_the_apps() {
         let apps = vec![
@@ -351,9 +352,10 @@ mod tests {
 
     /// WHAT IS LEFT OUT STARTS NOTHING EITHER: a program whose own app is gone is not started by the
     /// item that resets its settings.
+    // Seen red 2026-12-24 with the list not sifted first: it was started by the reset.
     #[test]
     fn what_is_left_out_starts_nothing() {
-        let player = CatalogEntry { name: "Example Player".into(), detect: Some(Detect { display_name: Some("^Example Player".into()), ..Detect::default() }), ..CatalogEntry::default() };
+        let player = CatalogEntry { name: "Example Player".into(), kind: "software".into(), detect: Some(Detect { display_name: Some("^Example Player".into()), ..Detect::default() }), ..CatalogEntry::default() };
         let own = app("1", "Example Player", None);
         let reset = app("2", "Example Player - reset preferences and cache files", None);
         let launch = |apps: Vec<StartApp>| {
@@ -367,7 +369,8 @@ mod tests {
     /// A CATALOG PROGRAM IS NOT LISTED TWICE: by its program file whatever Windows calls it, by its
     /// Store id, or by its very name (a second copy in another folder); another version with a name
     /// of its own stays, and so does everything while the program is not found here.
-    // Seen red 2026-12-24 with letter case told apart: GIMP 3.2.4 was listed again.
+    // Seen red 2026-12-24 with letter case told apart: GIMP 3.2.4 was listed again;
+    // and with the very name not asked of one that starts: the second Steam was listed.
     #[test]
     fn a_catalog_program_is_not_listed_twice() {
         let gimp = CatalogEntry { name: "GIMP".into(), detect: Some(Detect { display_name: Some(r"^GIMP \d".into()), ..Detect::default() }), ..CatalogEntry::default() };
