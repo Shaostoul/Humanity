@@ -134,7 +134,9 @@ fn the_sidewalks_lie_on_the_streets_paving() {
         let runs_along = z.body.width > z.body.depth;
         let kind = if runs_along { Street::Main } else { Street::Round };
         for w in p.sidewalks.iter().filter(|w| w.street == kind) {
-            let (along, at, _) = w.first(g);
+            let (along, at, _) = kind.first(g);
+            let off = f64::from(w.middle_m) - kind.wide(g) / 2.0;
+            let (along, at) = if runs_along { (along, at + off) } else { (along + off, at) };
             let half = f64::from(w.wide_m) / 2.0;
             let (middle, apart, from, to) = if runs_along {
                 main += 1;
@@ -231,8 +233,8 @@ fn everybody_sees_the_same_stones() {
     let (plan, day, p) = (the_plan(), the_day(), shipped());
     let g = &plan.rings[0].grid;
     let w = walk(&p, Street::Main);
-    let (first, round, _) = w.first(g);
-    let (along, round) = (first + 5.0 * g.pair_pitch_m, round + 3.0 * g.block_pitch_m);
+    let along = Street::Main.first(g).0 + 5.0 * g.pair_pitch_m;
+    let round = 3.0 * g.block_pitch_m + f64::from(w.middle_m) - g.path_around_m / 2.0;
     let eyes = [(1.7, along, round), (1.7, along - 431.0, round + 333.0), (40.0, along + 12.0, round - 0.5 * std::f64::consts::TAU * g.radius_m + 100.0)];
     let mut lit = 0;
     let told: Vec<Vec<([f32; 3], [f32; 3])>> = eyes.iter().map(|&(up, a, r)| {

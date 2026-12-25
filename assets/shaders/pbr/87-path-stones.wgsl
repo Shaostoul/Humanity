@@ -12,11 +12,12 @@
 // The rows lie at the end of the marks' buffer (87-marks.wgsl; its first row's z: 1 when there are any, w: where
 // they start). Metres along the ring and round it are measured from the eye:
 //   0  the eye, in the render frame; how far it is from the axis    1  along the ring; how many rings
-//   2  straight down at the eye; how many sidewalks a ring has
-//   then for each ring    its two ends, its floor's radius, its sidewalks' row | its blocks, its towns, their row
-//   for each sidewalk     to the middle of one, along and round, and how far apart they lie each way
-//                         | half its length and width; 1 if it runs along the ring; its pattern (-1: its town's)
+//   2  straight down at the eye
+//   then for each ring    its two ends, its floor's radius, its streets' row | its blocks, its towns, their row
+//   for each ring's two   to the middle of one, along and round, and how far apart they lie each way
+//   kinds of street       | half its width and length; its sidewalks, from this row up to that
 //                         | which one that is, along and round
+//   for each sidewalk     how far across its street its middle is; half its width; its pattern (-1: its town's)
 //   for each town         its stones' row; its pattern; the thinnest and the thickest they lie
 //   for each kind         square, least and most stone, glow | the bed's color, how much it hides
 //   of stones             | a stone's color by day, how proud | of an average square: stone, light, light with its
@@ -282,43 +283,56 @@ fn path_stones(p: vec3<f32>, flat_n: vec3<f32>, view: vec3<f32>, dx: vec3<f32>, 
         let at = vec2<f32>(a, ring.z * atan2(x, y));
         let gx = vec2<f32>(dot(dx, along.xyz), dot(dx, side));
         let gy = vec2<f32>(dot(dy, along.xyz), dot(dy, side));
-        let wide = max(sqrt(gx * gx + gy * gy), vec2<f32>(0.02));
-        for (var j = 0u; j < u32(down.w); j = j + 1u) {
-            let s = top + u32(ring.w) + 3u * j;
+        for (var k = 0u; k < 2u; k = k + 1u) {
+            // The nearest street of the two kinds: those along the ring, then those round it. Across it, then along it.
+            let s = top + u32(ring.w) + 3u * k;
+            let runs_along = k == 0u;
             let lies = path_row(s);
             let size = path_row(s + 1u);
-            let runs_along = size.z > 0.5;
-            let half = select(size.yx, size.xy, runs_along);
-            let off = at - lies.xy;
-            let part = path_covers(off.x, half.x, lies.z, wide.x) * path_covers(off.y, half.y, lies.w, wide.y);
-            if (part <= 0.0) {
+            let off_at = at - lies.xy;
+            let off = select(off_at, off_at.yx, runs_along);
+            let apart = select(lies.zw, lies.wz, runs_along);
+            let gx_on = select(gx, gx.yx, runs_along);
+            let gy_on = select(gy, gy.yx, runs_along);
+            let steps = sqrt(gx_on * gx_on + gy_on * gy_on);
+            let wide = max(steps, vec2<f32>(0.02));
+            let nth = floor(off / apart + 0.5);
+            let l = off - nth * apart;
+            // Most of a floor is homes: no street within the pixel's reach.
+            if (abs(l.x) > size.x + wide.x || abs(l.y) > size.y + wide.y) {
                 continue;
             }
-            let nth = floor(off / lies.zw + 0.5);
-            let l = clamp(off - nth * lies.zw, -half, half);
-            let which = path_row(s + 2u).xy + nth;
+            let long_part = path_covers(off.y, size.y, apart.y, wide.y);
+            let which = path_row(s + 2u).xy + select(nth, nth.yx, runs_along);
             // Round the ring they come round again.
             let block = which.y - floor(which.y / more.x) * more.x;
             // A town reaches halfway to the next one's middle street.
             let t = floor((block + select(0.5, 0.0, runs_along)) / more.x * more.y + 0.5);
             let town = path_row(top + u32(more.z) + u32(t - floor(t / more.y) * more.y));
             let kind = top + u32(town.x);
-            let seed = vec2<i32>(i32(which.x), i32(block));
-            let gx_on = select(gx, gx.yx, runs_along);
-            let gy_on = select(gy, gy.yx, runs_along);
-            let l_on = select(l, l.yx, runs_along);
-            let pattern = u32(select(size.w, town.y, size.w < 0.0));
-            let share = path_share(town, pattern, l_on, size.yx, sqrt(gx_on * gx_on + gy_on * gy_on), lattice_hash(seed * vec2<i32>(7, 1) + vec2<i32>(i32(j), 0)));
-            let light = path_light(kind, share, l_on, gx_on, gy_on, abs(dot(fall, view)), seed * vec2<i32>(16384, 65536) + vec2<i32>(i32(j) * 100003, 0));
             let bed = path_row(kind + 1u);
-            let hides = bed.w * part;
-            let stone = light.sent.w * part;
-            out.on.albedo = mix(mix(out.on.albedo, bed.rgb, hides), path_row(kind + 2u).rgb, stone);
-            out.on.metallic = out.on.metallic * (1.0 - hides);
-            out.on.roughness = mix(mix(out.on.roughness, 0.9, hides), 0.35, stone);
-            out.on.f0 = mix(out.on.f0, vec3<f32>(0.04), hides);
-            out.sends = out.sends + light.sent.rgb * (path_row(kind).w * part);
-            out.lean = out.lean + (select(along.xyz, side, runs_along) * light.lean.x + select(side, along.xyz, runs_along) * light.lean.y) * part;
+            let seed = vec2<i32>(i32(which.x), i32(block));
+            for (var j = u32(size.z); j < u32(size.w); j = j + 1u) {
+                let walk = path_row(top + j);
+                let middle = walk.x - size.x;
+                let part = path_covers(off.x - middle, walk.y, apart.x, wide.x) * long_part;
+                if (part <= 0.0) {
+                    continue;
+                }
+                let half = vec2<f32>(walk.y, size.y);
+                let p_on = clamp(vec2<f32>(l.x - middle, l.y), -half, half);
+                let pattern = u32(select(walk.z, town.y, walk.z < 0.0));
+                let share = path_share(town, pattern, p_on, half, steps, lattice_hash(seed * vec2<i32>(7, 1) + vec2<i32>(i32(j), 0)));
+                let light = path_light(kind, share, p_on, gx_on, gy_on, abs(dot(fall, view)), seed * vec2<i32>(16384, 65536) + vec2<i32>(i32(j) * 100003, 0));
+                let hides = bed.w * part;
+                let stone = light.sent.w * part;
+                out.on.albedo = mix(mix(out.on.albedo, bed.rgb, hides), path_row(kind + 2u).rgb, stone);
+                out.on.metallic = out.on.metallic * (1.0 - hides);
+                out.on.roughness = mix(mix(out.on.roughness, 0.9, hides), 0.35, stone);
+                out.on.f0 = mix(out.on.f0, vec3<f32>(0.04), hides);
+                out.sends = out.sends + light.sent.rgb * (path_row(kind).w * part);
+                out.lean = out.lean + (select(along.xyz, side, runs_along) * light.lean.x + select(side, along.xyz, runs_along) * light.lean.y) * part;
+            }
         }
         return out;
     }

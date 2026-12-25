@@ -108,7 +108,9 @@ pub struct Here<'a> {
     pub hour: f32,
 }
 
-/// The most sidewalks a ring can have to a street and its neighbor: every pixel of a floor asks each.
+/// Both kinds, in the order the shader asks them.
+const STREETS: [Street; 2] = [Street::Main, Street::Round];
+/// The most sidewalks there can be: every pixel of a street asks each of its kind.
 const MOST_SIDEWALKS: usize = 8;
 /// How many glow colors a kind can have, and how many rows of the buffer it takes.
 const COLORS: usize = 4;
@@ -253,23 +255,29 @@ impl Paths {
         if self.sidewalks.is_empty() || here.rings.is_empty() {
             return Vec::new();
         }
-        let (rings, each) = (here.rings.len(), self.sidewalks.len());
-        let walks_at = 3 + 2 * rings;
-        let towns_at = walks_at + 3 * each * rings;
+        let rings = here.rings.len();
+        let streets_at = 3 + 2 * rings;
+        let walks_at = streets_at + 3 * STREETS.len() * rings;
+        let towns_at = walks_at + self.sidewalks.len();
         let kinds_at = towns_at + self.towns as usize * rings;
         let mut out = Vec::with_capacity(kinds_at + KIND_ROWS * self.stones.len());
         out.push(here.eye.extend(here.out_m as f32).to_array());
         out.push(here.along.extend(rings as f32).to_array());
-        out.push(here.down.extend(each as f32).to_array());
+        out.push(here.down.extend(0.0).to_array());
         for (i, r) in here.rings.iter().enumerate() {
             let g = r.grid;
             let ends = [r.from_m + g.margin_m, r.from_m + g.length_m - g.margin_m].map(|m| m as f32);
-            out.push([ends[0], ends[1], g.radius_m as f32, (walks_at + 3 * each * i) as f32]);
+            out.push([ends[0], ends[1], g.radius_m as f32, (streets_at + 3 * STREETS.len() * i) as f32]);
             out.push([g.blocks as f32, self.towns as f32, (towns_at + self.towns as usize * i) as f32, 0.0]);
         }
+        // Each kind of street's sidewalks together.
+        let of = |k: Street| self.sidewalks.iter().filter(move |s| s.street == k);
+        let upto = |k: usize| (walks_at + STREETS[..k].iter().map(|s| of(*s).count()).sum::<usize>()) as f32;
         for r in &here.rings {
-            out.extend(self.sidewalks.iter().flat_map(|s| s.rows(r)));
+            out.extend(STREETS.iter().enumerate().flat_map(|(k, s)| s.rows(r, (upto(k), upto(k + 1)))));
         }
+        let walks = STREETS.iter().flat_map(|k| of(*k));
+        out.extend(walks.map(|s| [s.middle_m, s.wide_m * 0.5, s.pattern.map_or(-1.0, |p| p as u32 as f32), 0.0]));
         for i in 0..rings {
             out.extend(self.dealt(i).into_iter().map(|d| {
                 let d = &self.deals[d];
@@ -282,21 +290,29 @@ impl Paths {
     }
 }
 
-impl Sidewalk {
-    /// The first of these on a ring: how far along the ring from its fore end and round it from the floor's lowest point
-    /// its middle is, then half its length. A Main street is cut by the streets that cross it, and they by it.
-    fn first(&self, g: &RingGrid) -> (f64, f64, f64) {
-        let across = f64::from(self.middle_m);
-        match self.street {
-            Street::Main => {
-                let half = (g.pair_pitch_m - g.round_path_m) / 2.0;
-                (g.round_path_x(0) + g.round_path_m + half, across - g.path_around_m / 2.0, half)
-            }
-            Street::Round => (g.round_path_x(0) + across, g.block_pitch_m / 2.0, (g.block_pitch_m - g.path_around_m) / 2.0),
+impl Street {
+    /// How wide it is on a ring.
+    pub fn wide(self, g: &RingGrid) -> f64 {
+        match self {
+            Street::Main => g.path_around_m,
+            Street::Round => g.round_path_m,
         }
     }
 
-    fn rows(&self, r: &RingHere) -> [[f32; 4]; 3] {
+    /// The first of these on a ring: how far along the ring from its fore end and round it from the floor's lowest point
+    /// its middle is, then half its length. A Main street is cut by the streets that cross it, and they by it.
+    pub fn first(self, g: &RingGrid) -> (f64, f64, f64) {
+        match self {
+            Street::Main => {
+                let half = (g.pair_pitch_m - g.round_path_m) / 2.0;
+                (g.round_path_x(0) + g.round_path_m + half, 0.0, half)
+            }
+            Street::Round => (g.round_path_x(0) + g.round_path_m / 2.0, g.block_pitch_m / 2.0, (g.block_pitch_m - g.path_around_m) / 2.0),
+        }
+    }
+
+    /// Its rows for the shader; its sidewalks are the rows `walks`.
+    fn rows(self, r: &RingHere, walks: (f32, f32)) -> [[f32; 4]; 3] {
         let g = r.grid;
         let (along, round, half) = self.first(g);
         // From the eye to the nearest one, and which that is.
@@ -306,9 +322,11 @@ impl Sidewalk {
         };
         let (to_along, n_along) = near(along, -r.from_m, g.pair_pitch_m);
         let (to_round, n_round) = near(round, r.round_m, g.block_pitch_m);
-        let runs_along = if self.street == Street::Main { 1.0 } else { 0.0 };
-        let pattern = self.pattern.map_or(-1.0, |p| p as u32 as f32);
-        [[to_along, to_round, g.pair_pitch_m as f32, g.block_pitch_m as f32], [half as f32, self.wide_m * 0.5, runs_along, pattern], [n_along, n_round, 0.0, 0.0]]
+        [
+            [to_along, to_round, g.pair_pitch_m as f32, g.block_pitch_m as f32],
+            [self.wide(g) as f32 * 0.5, half as f32, walks.0, walks.1],
+            [n_along, n_round, 0.0, 0.0],
+        ]
     }
 }
 
