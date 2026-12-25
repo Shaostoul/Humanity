@@ -88,7 +88,7 @@
             fruit_kind: "sphere", fruit_size: 0.08, fruit_count: 4,
             fruit_color_unripe: (0.5, 0.65, 0.3), fruit_color_ripe: (0.8, 0.15, 0.12),
             show_roots: false,
-            crown: Some((leaf: (0.085, 0.65), leaves: 2800, blossom: 0.7, fruit: 26)),
+            crown: Some((leaf: (0.1, 0.65), leaves: 2800, blossom: 0.7, fruit: 26)),
         ),
         // Orange: rounder evergreen crown, orange spheres.
         "orange": (
@@ -138,7 +138,7 @@
             fruit_kind: "none", fruit_size: 0.02, fruit_count: 0,
             fruit_color_unripe: (0.5, 0.6, 0.3), fruit_color_ripe: (0.5, 0.1, 0.15),
             show_roots: false,
-            crown: Some((leaf: (0.09, 0.75), leaves: 3400, blossom: 0.88, fruit: 0)),
+            crown: Some((leaf: (0.105, 0.75), leaves: 3400, blossom: 0.88, fruit: 0)),
         ),
         // Fig: a dwarf fig grown in the ground, 'Petite Negri', the garden
         // square's fig (docs/design/minimum-home.md, section 11). It "grows to
