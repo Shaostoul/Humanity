@@ -1,0 +1,231 @@
+// Child of pages/apps.rs: headless tests of the page as a list (apps/contents.rs, 2026-12-24) and
+// of this computer's column (apps/computer.rs), drawn whole over the shared fixtures. No window, no
+// store, no program: in a test build `games::launch` only records what it was asked, winget is
+// never run, and the computer read is an invented one (`this_computer::example`).
+
+use super::programs_tests::{fixture, shipped_catalog, Fixture};
+use super::tests::{at, count, ctx_and_theme, exact, frame_sized, read_in, texts};
+use super::*;
+use crate::games::fixtures;
+use crate::games::launch::recorder;
+
+const WIDE: egui::Vec2 = egui::vec2(1600.0, 1000.0);
+const PHONE: egui::Vec2 = egui::vec2(400.0, 900.0);
+
+struct Page {
+    ctx: egui::Context,
+    theme: Theme,
+    state: GuiState,
+    size: egui::Vec2,
+    _games: fixtures::AllFixture,
+    _programs: Fixture,
+}
+
+/// The whole page as it opens: the fixture's games, the shipped catalog over the fixture's records,
+/// and the shipped list of HumanityOS's own tools.
+fn page(tag: &str, size: egui::Vec2) -> Page {
+    crate::config::keep_saves_off_disk();
+    let (ctx, theme) = ctx_and_theme();
+    let (games, programs) = (fixtures::all(tag), fixture(&format!("{tag}_programs")));
+    let mut state = GuiState::default();
+    state.shell.active_page = GuiPage::Apps;
+    state.tools.apps.games.sources = games::Where::These(games.sources());
+    state.tools.apps.programs.sources = programs::Where::These(programs.sources.clone());
+    state.tools.external_catalog = shipped_catalog();
+    state.tools.apps.own_tools = own_tools::shipped();
+    let mut p = Page { ctx, theme, state, size, _games: games, _programs: programs };
+    read_in(&p.ctx, &p.theme, &mut p.state);
+    p.settle();
+    p
+}
+
+impl Page {
+    fn draw(&mut self, later: f64, events: Vec<egui::Event>) -> egui::FullOutput {
+        frame_sized(&self.ctx, &self.theme, &mut self.state, later, events, self.size)
+    }
+
+    fn settle(&mut self) -> egui::FullOutput {
+        for _ in 0..30 {
+            self.draw(0.1, Vec::new());
+        }
+        self.draw(0.0, Vec::new())
+    }
+
+    fn press(&mut self, key: egui::Key) -> egui::FullOutput {
+        let event = |pressed| egui::Event::Key { key, physical_key: None, pressed, repeat: false, modifiers: egui::Modifiers::NONE };
+        self.draw(1.0, vec![event(true)]);
+        self.draw(0.0, vec![event(false)]);
+        self.settle()
+    }
+
+    fn click(&mut self, text: &str) -> egui::FullOutput {
+        let out = self.settle();
+        let pos = at(&out, text).unwrap_or_else(|| panic!("{text:?} is drawn: {:?}", texts(&out))).center();
+        self.draw(1.0, vec![egui::Event::PointerMoved(pos)]);
+        self.draw(0.0, button(pos, true));
+        self.draw(0.0, button(pos, false));
+        self.settle()
+    }
+
+    fn lists(&self) -> Vec<Vec<String>> {
+        self.state.tools.apps.orders.contents.iter().map(|l| l.iter().map(|p| contents::name_of(&self.state, p).to_string()).collect()).collect()
+    }
+}
+
+fn button(pos: egui::Pos2, pressed: bool) -> Vec<egui::Event> {
+    vec![egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE }]
+}
+
+/// THE FOUR HEADINGS, AND WHAT IS UNDER EACH (the operator, 2026-12-24: "Like we want not yet
+/// installed apps on the bottom. HumanityOS' apps on top. And then installed apps in the middle. We
+/// want it sorted alphabetically."): all four in sight at once, in that order; each A to Z; a
+/// program found here under "On this computer" and nowhere else, one not found under "Not installed
+/// yet"; an app Windows lists beside them, once; no uninstaller, manual or web link; websites last.
+#[test]
+fn ours_on_top_then_what_is_here_then_what_is_not() {
+    let mut p = page("list_headings", WIDE);
+    let out = p.settle();
+    let tops: Vec<f32> = contents::Heading::ALL.iter().map(|h| at(&out, h.words()).unwrap_or_else(|| panic!("{} is in sight", h.words())).top()).collect();
+    assert!(tops.windows(2).all(|w| w[0] < w[1]), "in that order: {tops:?}");
+    let lists = p.lists();
+    for l in &lists {
+        let mut sorted = l.clone();
+        sorted.sort_by_key(|n| n.to_lowercase());
+        assert_eq!(l, &sorted, "A to Z");
+    }
+    let [ours, here, not_here, web] = [&lists[0], &lists[1], &lists[2], &lists[3]];
+    let has = |l: &[String], n: &str| l.iter().filter(|x| *x == n).count();
+    assert_eq!(ours.len(), p.state.tools.apps.own_tools.len());
+    for tool in &p.state.tools.apps.own_tools {
+        assert!(tool.gui_page().and_then(crate::gui::widgets::icons::nav_icon).is_some(), "{}: the menu's own icon", tool.name);
+    }
+    for name in ["Blender", "GIMP", "Notepad++", "Orbital Farmstead", "Easel", "Pocket Notes", "Weather"] {
+        assert_eq!((has(here, name), has(not_here, name)), (1, 0), "{name} is on this computer, once");
+    }
+    assert!(!here.iter().any(|n| n.starts_with("GIMP 3")), "the catalog's GIMP is not listed again by Windows' name: {here:?}");
+    assert!(!here.iter().any(|n| n.contains("Uninstall") || n.contains("Manual") || n.contains("on the web")), "{here:?}");
+    assert_eq!((has(not_here, "Krita"), has(here, "Krita")), (1, 0));
+    assert_eq!((has(web, "Photopea"), has(web, "988 Lifeline"), has(not_here, "Photopea")), (1, 1, 0), "a website is not something to install");
+    // A store picked in the Grid narrows the Grid alone: the List has no pill that would say so.
+    p.state.tools.apps.games.store = Some(Store::Epic);
+    p.settle();
+    assert_eq!(&p.lists()[1], here, "every store's games are still listed");
+}
+
+/// THE KEYBOARD: Down picks the first and moves on, Up moves back, Enter starts the picked one
+/// once, and on a program not installed Enter only asks winget about it: nothing is installed.
+#[test]
+fn the_arrow_keys_move_and_enter_opens() {
+    let mut p = page("list_keys", WIDE);
+    p.press(egui::Key::ArrowDown);
+    let first = p.state.tools.apps.orders.contents[0][0].clone();
+    assert_eq!(p.state.tools.apps.selected, Some(first.clone()), "the first one");
+    p.press(egui::Key::ArrowDown);
+    p.press(egui::Key::ArrowUp);
+    assert_eq!(p.state.tools.apps.selected, Some(first), "down and up again");
+    // Typed, then Down and Enter, with the search box still the one being typed in.
+    p.state.tools.apps.search = "easel".into();
+    p.ctx.memory_mut(|m| m.request_focus(widgets::shelf::search_id()));
+    p.settle();
+    let _ = recorder::recorded();
+    p.press(egui::Key::Enter);
+    assert_eq!(p.state.tools.apps.selected, Some(Picked::App("Example.Easel".into())), "Enter in the search picks what it found");
+    assert!(recorder::recorded().is_empty(), "and does not start it before it is seen");
+    p.press(egui::Key::Enter);
+    assert_eq!(recorder::recorded(), vec![Launch::StartApp("Example.Easel".into())], "Enter again starts it, once");
+    let _ = recorder::recorded();
+    p.state.tools.apps.search = "krita".into();
+    p.settle();
+    p.press(egui::Key::ArrowDown);
+    p.press(egui::Key::Enter);
+    assert!(recorder::recorded().is_empty(), "nothing started: {:?}", recorder::recorded());
+    let asked = crate::software::install::recorder::recorded();
+    assert!(asked.iter().all(|plan| !plan.installs()), "nothing installed: {asked:?}");
+}
+
+/// A SEARCH LEAVES ONLY THE HEADINGS IT FINDS SOMETHING UNDER, and opens them, the folded websites
+/// too; found nothing, it says so. A press on a heading folds it, another brings it back.
+#[test]
+fn a_search_opens_what_it_finds_and_a_heading_folds() {
+    let mut p = page("list_search", WIDE);
+    let out = p.settle();
+    assert!(!exact(&out, "988 Lifeline"), "the websites are folded at first");
+    p.state.tools.apps.search = "988".into();
+    let out = p.settle();
+    assert!(exact(&out, "988 Lifeline"), "found though folded: {:?}", texts(&out));
+    assert!(!exact(&out, contents::Heading::Ours.words()), "a heading with nothing found is left out");
+    p.state.tools.apps.search = "nothing is called this".into();
+    let out = p.settle();
+    assert!(exact(&out, humanity_core::i18n::t("apps_shelf.list_none_match")));
+    p.state.tools.apps.search.clear();
+    p.settle();
+    let ours = p.lists()[0].first().cloned().unwrap();
+    assert_eq!(count(&p.settle(), &ours), 1);
+    let out = p.click(contents::Heading::Ours.words());
+    assert!(!exact(&out, &ours), "folded away");
+    let out = p.click(contents::Heading::Ours.words());
+    assert!(exact(&out, &ours), "and back");
+}
+
+/// A CLICK SHOWS, A DOUBLE CLICK STARTS: the details of an app Windows lists, with where it is; its
+/// Launch goes through the one launcher.
+#[test]
+fn a_click_shows_and_launch_starts() {
+    let mut p = page("list_click", WIDE);
+    p.state.tools.apps.search = "pocket".into();
+    let _ = recorder::recorded();
+    let out = p.click("Pocket Notes");
+    assert_eq!(p.state.tools.apps.selected, Some(Picked::App("Example.PocketNotes".into())));
+    assert!(exact(&out, humanity_core::i18n::t("apps_shelf.via_start_menu")), "its details");
+    assert!(recorder::recorded().is_empty(), "a click starts nothing");
+    p.click(humanity_core::i18n::t("apps_shelf.launch"));
+    assert_eq!(recorder::recorded(), vec![Launch::StartApp("Example.PocketNotes".into())]);
+    // Twice quickly on another row.
+    p.state.tools.apps.search = "easel".into();
+    let pos = at(&p.settle(), "Easel").expect("Easel").center();
+    p.draw(1.0, vec![egui::Event::PointerMoved(pos)]);
+    for pressed in [true, false, true, false] {
+        p.draw(0.05, button(pos, pressed));
+    }
+    p.settle();
+    assert_eq!(recorder::recorded(), vec![Launch::StartApp("Example.Easel".into())], "a double click starts it, once");
+}
+
+/// THIS COMPUTER STANDS AT THE RIGHT and closes; with a program picked whose maker says what it
+/// needs, the part says whether it is enough, and what is short is said too.
+#[test]
+fn this_computer_says_whether_it_is_enough() {
+    let mut p = page("list_computer", WIDE);
+    let out = p.settle();
+    for words in ["Example Core 8", "Example Graphics 60", "Example Keyboard", "HD Webcam", "Office Printer"] {
+        assert!(exact(&out, words), "{words} is shown: {:?}", texts(&out));
+    }
+    let krita = p.state.tools.external_catalog.iter().position(|e| e.name == "Krita").unwrap();
+    p.state.tools.apps.selected = Some(Picked::Entry(krita));
+    let out = p.settle();
+    assert!(exact(&out, "Enough for Krita (2 GB)"), "{:?}", texts(&out));
+    if let computer::Where::These(c) = &mut p.state.tools.apps.computer.sources {
+        c.hardware.memory_total_mb = Some(1024);
+    }
+    computer::read_now(&mut p.state);
+    assert!(exact(&p.settle(), "Krita asks for 2 GB"));
+    let mut view = p.state.prefs.settings.apps_view.clone();
+    view.computer_closed = true;
+    p.state.prefs.settings.apps_view = view;
+    assert!(!exact(&p.settle(), "Example Core 8"), "closed");
+}
+
+/// A PHONE SHOWS ONE COLUMN: the list; a press shows the details with Back; Back shows the list.
+#[test]
+fn a_phone_shows_one_column_at_a_time() {
+    let mut p = page("list_phone", PHONE);
+    let out = p.settle();
+    assert!(exact(&out, contents::Heading::Ours.words()) && !exact(&out, "Example Core 8"), "the list alone");
+    p.state.tools.apps.search = "easel".into();
+    let out = p.click("Easel");
+    assert!(!exact(&out, contents::Heading::Here.words()), "the details alone");
+    let out = p.click(humanity_core::i18n::t("nav.back"));
+    assert!(exact(&out, contents::Heading::Here.words()), "the list again");
+    let out = p.click(humanity_core::i18n::t("apps_computer.title"));
+    assert!(exact(&out, "Example Core 8"), "this computer, when it is asked for");
+}

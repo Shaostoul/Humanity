@@ -27,7 +27,9 @@ use std::time::{Duration, Instant};
 use humanity_core::i18n::{t, tf};
 
 use crate::games;
+use crate::games::art::Icon;
 use crate::gui::GuiState;
+use crate::software::start_menu::StartApp;
 use crate::software::{self, install, Found, Installed, CatalogEntry, Via};
 
 /// Where the programs come from.
@@ -106,6 +108,8 @@ pub struct ProgramsPart {
     pub found: Option<Found>,
     /// A read under way, on a worker thread.
     pub(super) reading: Option<Receiver<Found>>,
+    /// The icons of Windows' own list, one by one after that read (each by the app's id).
+    icons_coming: Option<Receiver<(String, Icon)>>,
     /// How many reads have been started (the tests count them: never one per frame).
     pub reads_started: u32,
     /// Counts the reads that came in (the order and the icons are worked out again after each).
@@ -123,6 +127,10 @@ pub struct ProgramsPart {
     pub(crate) last_launch: Option<(usize, Instant)>,
     /// The installed programs' icons as textures, made once each from what the worker read.
     pub(crate) icons: HashMap<usize, egui::TextureHandle>,
+    /// The other apps' icons (Windows' own list), by the id Windows starts each by.
+    pub(crate) other_icons: HashMap<String, egui::TextureHandle>,
+    /// The last of them started and when, for the double-click guard.
+    last_listed: Option<(String, Instant)>,
     icons_made: Option<u64>,
 }
 
@@ -152,7 +160,23 @@ impl ProgramsPart {
 
     /// Entry `i`'s program icon as a texture, with its size, when it has one.
     pub(crate) fn icon_of(&self, i: usize) -> Option<(egui::TextureId, egui::Vec2)> {
-        self.icons.get(&i).map(|t| (t.id(), t.resolution_vec2()))
+        let listed = || self.installed(i).and_then(listed_as).and_then(|id| self.other_icons.get(id));
+        self.icons.get(&i).or_else(listed).map(|t| (t.id(), t.resolution_vec2()))
+    }
+
+    /// Every other app Windows lists, as last read.
+    pub(crate) fn others(&self) -> &[StartApp] {
+        self.found.as_ref().map_or(&[], |f| &f.others)
+    }
+
+    /// The one of them Windows starts by `id`.
+    pub(crate) fn other(&self, id: &str) -> Option<&StartApp> {
+        self.others().iter().find(|a| a.id == id)
+    }
+
+    /// Its icon as a texture, with its size, when it has one.
+    pub(crate) fn other_icon(&self, id: &str) -> Option<(egui::TextureId, egui::Vec2)> {
+        self.other_icons.get(id).map(|t| (t.id(), t.resolution_vec2()))
     }
 
     /// Whether winget is installing entry `i` now.
@@ -211,6 +235,45 @@ pub(super) fn ensure_icons(ctx: &egui::Context, page: &mut ProgramsPart) {
         let texture = ctx.load_texture(format!("tool-icon:{i}"), image, egui::TextureOptions::LINEAR);
         page.icons.insert(i, texture);
     }
+    for app in &found.others {
+        let Some(icon) = &app.icon else { continue };
+        let texture = start_app_texture(ctx, &app.id, icon);
+        page.other_icons.insert(app.id.clone(), texture);
+    }
+}
+
+/// The order of the other apps Windows lists whose names hold every word of `search`, by name.
+/// One of a store's games is left out, its own row shows it (its program is in that game's folder), and
+/// so is a program the person added by hand.
+pub(crate) fn others_order(apps: &[StartApp], added_and_games: &[crate::games::Game], search: &str) -> Vec<usize> {
+    let words: Vec<String> = search.split_whitespace().map(str::to_lowercase).collect();
+    let shown = |p: &std::path::Path| {
+        added_and_games.iter().any(|g| match g.store {
+            games::Store::Added => p == g.show,
+            _ => !g.folder.as_os_str().is_empty() && p.starts_with(&g.folder),
+        })
+    };
+    let mut out: Vec<usize> = (0..apps.len())
+        .filter(|&i| {
+            let name = apps[i].name.to_lowercase();
+            words.iter().all(|w| name.contains(w.as_str())) && !apps[i].program.as_deref().is_some_and(shown)
+        })
+        .collect();
+    out.sort_by_cached_key(|&i| apps[i].name.to_lowercase());
+    out
+}
+
+/// Launch, for an app of Windows' own list: started by its id, once per press.
+pub(crate) fn launch_listed(state: &mut GuiState, id: &str) {
+    let Some(app) = state.tools.apps.programs.other(id).cloned() else { return };
+    if state.tools.apps.programs.last_listed.as_ref().is_some_and(|(k, at)| k == id && at.elapsed() < AGAIN_AFTER) {
+        return;
+    }
+    state.tools.apps.programs.last_listed = Some((app.id.clone(), Instant::now()));
+    match games::launch(&games::Launch::StartApp(app.id.clone())) {
+        Ok(()) => state.tools.apps.say(tf("apps_shelf.started", &[("name", &app.name)]), false),
+        Err(e) => state.tools.apps.say(tf("apps_shelf.not_started", &[("name", &app.name), ("why", &e)]), true),
+    }
 }
 
 /// Start looking for what is installed on a worker thread, unless a read is already under way.
@@ -221,16 +284,31 @@ pub(crate) fn start_reading(state: &mut GuiState) {
     let sources = state.tools.apps.programs.sources.clone();
     let catalog = state.tools.external_catalog.clone();
     let (tx, rx) = std::sync::mpsc::channel();
+    let (icon_tx, icon_rx) = std::sync::mpsc::channel();
     let spawned = std::thread::Builder::new().name("apps-programs-read".into()).spawn(move || {
         let sources = match sources {
             Where::ThisComputer => software::Sources::this_computer(&catalog),
             Where::These(s) => s,
         };
-        let _ = tx.send(software::read(&sources, &catalog));
+        let found = software::read(&sources, &catalog);
+        // The list first, then its icons, top row first: a hundred take some seconds.
+        let mut wanted: Vec<(String, String)> = found.others.iter().filter(|a| a.icon.is_none()).map(|a| (a.name.to_lowercase(), a.id.clone())).collect();
+        wanted.extend(found.installed.iter().flatten().filter(|f| f.icon.is_none()).filter_map(|f| listed_as(f).map(|id| (String::new(), id.to_string()))));
+        wanted.sort();
+        if tx.send(found).is_err() {
+            return;
+        }
+        for (_, id) in wanted {
+            let Some(icon) = software::start_menu::icon(&id) else { continue };
+            if icon_tx.send((id, icon)).is_err() {
+                return; // Read again, or the page is gone.
+            }
+        }
     });
     match spawned {
         Ok(_) => {
             state.tools.apps.programs.reading = Some(rx);
+            state.tools.apps.programs.icons_coming = Some(icon_rx);
             state.tools.apps.programs.reads_started += 1;
         }
         Err(e) => state.tools.apps.say(tf("apps_shelf.programs_not_read", &[("why", &e)]), true),
@@ -239,11 +317,43 @@ pub(crate) fn start_reading(state: &mut GuiState) {
 
 /// Take the worker's answer when it is in.
 pub(super) fn poll(ctx: &egui::Context, state: &mut GuiState) {
-    let Some(rx) = &state.tools.apps.programs.reading else { return };
+    let Some(rx) = &state.tools.apps.programs.reading else { return take_icons(ctx, &mut state.tools.apps.programs) };
     match rx.try_recv() {
         Ok(found) => took(state, found),
         Err(TryRecvError::Empty) => ctx.request_repaint_after(Duration::from_millis(100)),
         Err(TryRecvError::Disconnected) => took(state, Found::default()),
+    }
+}
+
+/// The icons that have come since the last frame, as textures (at most a few a frame).
+fn take_icons(ctx: &egui::Context, page: &mut ProgramsPart) {
+    let Some(rx) = &page.icons_coming else { return };
+    for _ in 0..8 {
+        match rx.try_recv() {
+            Ok((id, icon)) => {
+                let texture = start_app_texture(ctx, &id, &icon);
+                page.other_icons.insert(id, texture);
+            }
+            Err(TryRecvError::Empty) => break,
+            Err(TryRecvError::Disconnected) => {
+                page.icons_coming = None;
+                return;
+            }
+        }
+    }
+    ctx.request_repaint_after(Duration::from_millis(100));
+}
+
+fn start_app_texture(ctx: &egui::Context, id: &str, icon: &Icon) -> egui::TextureHandle {
+    let image = egui::ColorImage::from_rgba_unmultiplied([icon.width as usize, icon.height as usize], &icon.rgba);
+    ctx.load_texture(format!("start-app:{id}"), image, egui::TextureOptions::LINEAR)
+}
+
+/// The id Windows starts an installed catalog program by, when that is how it is started.
+fn listed_as(found: &Installed) -> Option<&str> {
+    match &found.launch {
+        Some(games::Launch::StartApp(id) | games::Launch::StoreApp(id)) => Some(id),
+        _ => None,
     }
 }
 
@@ -253,6 +363,7 @@ fn took(state: &mut GuiState, found: Found) {
     page.reading = None;
     page.generation += 1;
     page.icons.clear();
+    page.other_icons.clear();
     if std::mem::take(&mut page.read_again) {
         start_reading(state);
         return;
@@ -320,6 +431,7 @@ pub(crate) fn launch_tip(found: &Installed) -> &'static str {
         (Via::Steam, _) => t("apps_shelf.start_steam_hint"),
         (Via::Store, _) => t("apps_shelf.start_store_hint"),
         (_, Some(games::Launch::Shortcut(_))) => t("apps_shelf.start_shortcut_hint"),
+        (_, Some(games::Launch::StartApp(_))) => t("apps_shelf.start_listed_hint"),
         _ => t("apps_shelf.start_program_hint"),
     }
 }

@@ -1,0 +1,12 @@
+{
+  "_comment": "What the Apps page's This computer column leaves out (src/this_computer/mod.rs, 2026-12-24). not_printers: regular expressions, letter case ignored, for a printer's name or the port it prints to; Windows lists a few that print to a file or a note instead of paper. Change it in Notepad: a line taken out shows those again after Refresh.",
+  "not_printers": [
+    "^fax$",
+    "\\bprint to pdf\\b",
+    "\\bxps document writer\\b",
+    "\\bonenote\\b",
+    "^root print queue$",
+    "^(nul|file|portprompt|shrfax|xpsport):",
+    "\\.pdf$"
+  ]
+}
