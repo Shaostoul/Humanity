@@ -281,9 +281,10 @@ of your identity, and your identity is portable across all of them.
   that interoperate with the web client for live two-way audio, with RNNoise noise
   suppression and selectable transmit modes (open mic, push-to-talk, voice-activated,
   push-to-mute).
-- `[next]` <!-- better_voice speaker --> Native voice polish: per-peer volume and mute controls, web transmit-mode UI
-  parity, an in-process WebRTC test harness for CI, and graceful relay restart so
-  deploys do not drop active calls.
+- `[next]` <!-- better_voice speaker --> Step into a voice room and talk with whoever is there. You can
+  mute yourself, or speak only while you hold a key. On the website you can also turn one person up or
+  down, or mute only them. A call between two people carries on when the server restarts. Still to do:
+  choosing how loud each person is in the app too.
 - `[planned]` <!-- app_video video --> Native streaming and video: the screen-share and video transport native
   still lacks (web users have video today).
 - `[future]` <!-- live_shows film --> Regular self-hosted livestreaming from the relay via the Studio (OBS-like)
@@ -426,22 +427,17 @@ The game teaches the homestead; the homestead is real.
   chains are live (cut the power, the cistern drains and the air scrubbers stop).
   Design in `docs/design/utility-wiring.md`.
 - `[building]` <!-- mothership rocket --> You live aboard a ship more than five kilometres long. Two
-  great rings turn, and that holds you to the floor as the Earth does. There is room for about 33,000
-  homes. You can walk the streets, ride the tram under Main Street, or fly round the outside and come
-  back. Still to do: more places to visit, and a way across to the other ring.
-- `[next]` <!-- together users --> Multiplayer co-presence + the character / server model: two players in one
-  world on the VPS; self-custodial local characters vs server-authoritative ones (open
-  vs closed Battle.net); the Play launcher with character select, homes, and a default.
+  great rings turn, and that holds you to the floor as the Earth does. There is room for more than
+  30,000 homes. You can walk the streets, ride the tram under Main Street, or fly round the outside and
+  come back. Still to do: more places to visit, and a way across to the other ring.
+- `[next]` <!-- together users --> Play on a server and you meet the other people who are there. You see
+  them walk about with their names over their heads, and it is the same time of day for everyone. Still
+  to do: trying it with many people at once, and mending what we find.
 - `[planned]` <!-- walk_up person --> First Playable: walk-up stations, a 3D vitals HUD, and a guided first
   day (shared with the survival theme above).
-- `[next]` <!-- real_or_game door --> Real/fake multi-save model + real-life-first boot (revised 2026-06-30, was
-  a blanket "sim opt-out toggle," rejected as confusing). Every save's houses and
-  characters carry a real or fake flag; real ones map to actual life (the operator's
-  real house, car, furniture, clothing, entered as data), fake ones are today's sim
-  sandbox. Default app state is real-life; the sim/game world loads only for a
-  fake-flagged save or an explicit Settings opt-in, not unconditionally on boot like
-  today's early-dev Esc-from-chat shortcut. Detailed scope in `docs/PRIORITIES.md`
-  TIER 2 item 9.
+- `[done]` <!-- real_or_game door --> The app keeps your real life and the game apart. Life and Stuff
+  are about your real days and the things you own; the game waits behind Play, and nothing you do there
+  touches the rest.
 - `[future]` <!-- one_crew heart --> Generation-Ship co-op: a shared life-support habitat where selfishness
   literally collapses the colony, the first mission-shaped multiplayer scenario.
 - `[future]` <!-- sage info --> AI Mentor "Sage": a first-class NPC citizen with its own identity and a

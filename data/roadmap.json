@@ -393,7 +393,7 @@
           "id": "better_voice",
           "icon": "speaker",
           "version": null,
-          "text": "Native voice polish: per-peer volume and mute controls, web transmit-mode UI parity, an in-process WebRTC test harness for CI, and graceful relay restart so deploys do not drop active calls."
+          "text": "Step into a voice room and talk with whoever is there. You can mute yourself, or speak only while you hold a key. On the website you can also turn one person up or down, or mute only them. A call between two people carries on when the server restarts. Still to do: choosing how loud each person is in the app too."
         },
         {
           "status": "planned",
@@ -704,14 +704,14 @@
           "id": "mothership",
           "icon": "rocket",
           "version": null,
-          "text": "You live aboard a ship more than five kilometres long. Two great rings turn, and that holds you to the floor as the Earth does. There is room for about 33,000 homes. You can walk the streets, ride the tram under Main Street, or fly round the outside and come back. Still to do: more places to visit, and a way across to the other ring."
+          "text": "You live aboard a ship more than five kilometres long. Two great rings turn, and that holds you to the floor as the Earth does. There is room for more than 30,000 homes. You can walk the streets, ride the tram under Main Street, or fly round the outside and come back. Still to do: more places to visit, and a way across to the other ring."
         },
         {
           "status": "next",
           "id": "together",
           "icon": "users",
           "version": null,
-          "text": "Multiplayer co-presence + the character / server model: two players in one world on the VPS; self-custodial local characters vs server-authoritative ones (open vs closed Battle.net); the Play launcher with character select, homes, and a default."
+          "text": "Play on a server and you meet the other people who are there. You see them walk about with their names over their heads, and it is the same time of day for everyone. Still to do: trying it with many people at once, and mending what we find."
         },
         {
           "status": "planned",
@@ -721,11 +721,11 @@
           "text": "First Playable: walk-up stations, a 3D vitals HUD, and a guided first day (shared with the survival theme above)."
         },
         {
-          "status": "next",
+          "status": "done",
           "id": "real_or_game",
           "icon": "door",
           "version": null,
-          "text": "Real/fake multi-save model + real-life-first boot (revised 2026-06-30, was a blanket \"sim opt-out toggle,\" rejected as confusing). Every save's houses and characters carry a real or fake flag; real ones map to actual life (the operator's real house, car, furniture, clothing, entered as data), fake ones are today's sim sandbox. Default app state is real-life; the sim/game world loads only for a fake-flagged save or an explicit Settings opt-in, not unconditionally on boot like today's early-dev Esc-from-chat shortcut. Detailed scope in docs/PRIORITIES.md TIER 2 item 9."
+          "text": "The app keeps your real life and the game apart. Life and Stuff are about your real days and the things you own; the game waits behind Play, and nothing you do there touches the rest."
         },
         {
           "status": "future",
@@ -798,7 +798,7 @@
           "text": "VR support and a \"boot straight into Play\" mode."
         }
       ],
-      "done": 10,
+      "done": 11,
       "total": 25
     },
     {
@@ -1368,7 +1368,7 @@
     }
   ],
   "summary": {
-    "done": 58,
+    "done": 59,
     "total": 131
   }
 }
