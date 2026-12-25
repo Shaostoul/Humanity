@@ -584,7 +584,7 @@ fn files_stamp(data_dir: &std::path::Path) -> u64 {
             }
         }
     };
-    for rel in [ship_gen::RULES_FILE, ship_gen::ZONE_KINDS_FILE, ship_gen::SPACE_PROGRAM_FILE, humanity_ship::drums::DRUMS_FILE, humanity_ship::ship_looks::LOOKS_FILE, humanity_ship::ring_plots::SHARED_PLACES_FILE, humanity_ship::home_cells::HOMES_FILE, humanity_ship::sunline::SUNLINE_FILE, humanity_ship::street_lamps::STREET_LAMPS_FILE, humanity_ship::ship_lamps::SHIP_LAMPS_FILE, ship_gen::SECTIONS_FILE, humanity_ship::pasture_fence::PASTURE_FENCE_FILE] {
+    for rel in [ship_gen::RULES_FILE, ship_gen::ZONE_KINDS_FILE, ship_gen::SPACE_PROGRAM_FILE, humanity_ship::drums::DRUMS_FILE, humanity_ship::ship_looks::LOOKS_FILE, humanity_ship::ring_plots::SHARED_PLACES_FILE, humanity_ship::home_cells::HOMES_FILE, humanity_ship::sunline::SUNLINE_FILE, humanity_ship::street_lamps::STREET_LAMPS_FILE, humanity_ship::streets::STREETS_FILE, humanity_ship::ship_lamps::SHIP_LAMPS_FILE, ship_gen::SECTIONS_FILE, humanity_ship::pasture_fence::PASTURE_FENCE_FILE] {
         note(&data_dir.join(rel));
     }
     if let Ok(entries) = std::fs::read_dir(data_dir.join(ship_gen::ORDERS_DIR)) {

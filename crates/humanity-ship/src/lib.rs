@@ -135,6 +135,8 @@ pub mod drums;
 /// data/ship/looks.ron: how each material of the generated ships is drawn in the zone view's
 /// materials look (goal 2, 2026-12-18: welded plates, glass panes, grass and soil, water).
 pub mod ship_looks;
+/// data/ship/streets.ron: what lies across a street, its sidewalks, its road and its grass (home-grid.md 12.2).
+pub mod streets;
 /// data/ship/street_lamps.ron: the lamps along every street of a ring (ship generator rung 3g).
 pub mod street_lamps;
 /// data/ship/pasture_fence.ron: the fence and gates round the herds' grass (docs/design/ship-animals.md, rung 3).

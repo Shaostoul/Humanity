@@ -29,6 +29,7 @@ use humanity_ship::home_structure::{glass_roof_glazing, HomeStructure, ShellBake
 use humanity_ship::home_variety::{design_of, models, Finishing, PlotFinish, Recipe, RoofShape, FINISHES_FILE, GARDEN_CHOICE};
 use humanity_ship::plot_bake::{bake, srgb_to_linear, Ground, Lamp, Level, Paint, Sheet};
 use humanity_ship::plot_floor::{Deal, Picture, PlotFloor};
+use humanity_ship::streets::Streets;
 use humanity_ship::ring_ground::{self, GroundWindow, Place, RingGround, Seen};
 use humanity_ship::ring_plots::{self, SharedPlaces};
 use humanity_ship::ship_gen::{self, GenData};
@@ -51,8 +52,6 @@ const AGAIN: Duration = Duration::from_secs(10);
 
 /// The look of the bare ground inside a cell, which is the ring floor's own (looks.ron).
 const GRASS: &str = "soil_on_steel_deck";
-/// The look of the streets between the cells, the one the promenade has (looks.ron).
-const PAVING: &str = "paving";
 /// How much of a mottled look its second colour covers, seen from far away.
 const SECOND_SHARE: f32 = 0.3;
 /// How rough a wall or a roof, a glass pane and a leaf are from above.
@@ -251,6 +250,7 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
     let drums = Drums::load(dir)?;
     let data = GenData::load(dir)?;
     let looks = ShipLooks::load(dir)?;
+    let streets = Streets::load(dir)?;
     let order = &data.orders.iter().find(|(id, _)| *id == drums.world_ship).ok_or_else(|| format!("no order {}", drums.world_ship))?.1;
     let plan = ship_gen::generate(&drums.world_ship, order, &data.rules, &data.bow);
     let ship = ring_plots::world_ship(dir)?;
@@ -267,7 +267,8 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
             places: &shared.pictures(),
             models: &|kind| Recipe::load(dir, kind).map(|r| r.models),
             far: drums.far_plots,
-            paving: looks.of(PAVING),
+            streets: &streets,
+            looks: &looks,
         };
         floors.push(PlotFloor::new(&ring.grid, ring.x0, &deal, &mut names));
     }
@@ -289,7 +290,7 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
             RingGround {
                 mean: over_all(floor, &pictures, bare.0),
                 bare: bare.0,
-                paving: look_colour(&looks, PAVING).0,
+                streets: streets.looks().iter().map(|l| look_colour(&looks, l).0).collect(),
                 floor: floor.clone(),
                 x0: ring.x0,
                 round_m: std::f64::consts::TAU * ring.radius_m,
@@ -302,9 +303,9 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
     Ok(Baked { floors, grounds, pictures, names, copies, ms: start.elapsed().as_secs_f64() * 1000.0 })
 }
 
-/// The places that stand as themselves (streets, halls, the square) as the light in the shade sees them
+/// The places that stand as themselves (halls, the square) as the light in the shade sees them
 /// from above: `x0` is the ring's fore end in the plan. The home
-/// pods and the trams' halls and platforms lie under the deck.
+/// pods and the trams' halls and platforms lie under the deck, and a street is in the floor's own table (`PlotFloor::street`).
 fn places(ship: &ShipStructure, finishing: Option<&Finishing>, x0: f64, bare: ([f32; 3], f32)) -> Vec<Place> {
     let Some(floor) = ship.floor else { return Vec::new() };
     let of = |z: &ShipZone| {
@@ -316,7 +317,7 @@ fn places(ship: &ShipStructure, finishing: Option<&Finishing>, x0: f64, bare: ([
         let at = [floor.round_at(f64::from(z.origin.2) + deep / 2.0) - deep / 2.0, f64::from(z.origin.0) + floor.origin_x - x0];
         Some(Place { at, size: [deep, wide], seen })
     };
-    ship.zones.iter().filter(|z| !z.is_home_pod() && !ship.is_tram_stop(&z.id)).filter_map(of).collect()
+    ship.zones.iter().filter(|z| !z.is_home_pod() && !ship.is_tram_stop(&z.id) && z.purpose != ring_plots::STREET_PURPOSE).filter_map(of).collect()
 }
 
 /// What a floor reflects over all, linear: each cell its picture's smallest copy (one texel, the square
@@ -662,28 +663,28 @@ mod tests {
         }
     }
 
-    /// THE GROUND SENDS UP ITS OWN COLOUR (2026-12-22): on the shipped ship the middle of every street
-    /// and of Main Street is paving, over twice as light as the floor on average (its streets are in that) and no greener
-    /// than it is red; a garden beside it is not; and a spot far round the ring has a colour too.
+    /// THE GROUND SENDS UP ITS OWN COLOUR (2026-12-22): on the shipped ship every street has its bands' own colours, none
+    /// greener than it is red, and Main Street's sidewalks send up over twice what the floor does on average; a garden
+    /// beside one is not so; and a spot far round the ring has a colour too.
     fn check_ground(g: &RingGround) {
-        assert!(g.places.len() >= 12, "{} places stand as themselves", g.places.len());
+        assert!(g.places.len() >= 5, "{} places stand as themselves", g.places.len());
         let ratio = |c: [f32; 3]| [0, 1, 2].map(|k| c[k] / g.mean[k]);
+        let ship = ring_plots::world_ship(&data_dir()).expect("the world ship reads");
+        let floor = ship.floor.expect("the ship has its floor");
         let mut streets = 0;
-        for p in &g.places {
-            // A street is a strip: far longer one way than the other.
-            let (long, short) = (p.size[0].max(p.size[1]), p.size[0].min(p.size[1]));
-            if long < 3.0 * short {
-                continue;
-            }
+        for z in ship.zones.iter().filter(|z| z.purpose == ring_plots::STREET_PURPOSE) {
             streets += 1;
-            let mid = [p.at[0] + p.size[0] / 2.0, p.at[1] + p.size[1] / 2.0];
-            let c = g.colour(mid[0], mid[1]);
-            assert!(ratio(c)[1] > 2.0 && (c[1] / c[0] - 1.0).abs() < 0.15, "the street at {mid:?} m sends up {c:?}, {:?} of the floor's average", ratio(c));
+            let (x, across) = (f64::from(z.origin.0 + z.body.width / 2.0) + floor.origin_x - g.x0, f64::from(z.origin.2 + z.body.depth / 2.0));
+            let c = g.colour(floor.round_at(across), x);
+            assert!((c[1] / c[0] - 1.0).abs() < 0.15, "the middle of {} sends up {c:?}, {:?} of the floor's average", z.id, ratio(c));
         }
         assert!(streets >= 12, "{streets} streets");
+        // Half a metre in from Main Street's edge, away from the lowest point, where the way round starts again.
+        let walk = g.colour(floor.round_at(-7.5), 400.0);
+        assert!(ratio(walk)[1] > 2.0, "the sidewalk sends up {walk:?}, {:?} of the floor's average", ratio(walk));
         let all: Vec<[f32; 3]> = (0..400).map(|i| g.colour(7000.0 + f64::from(i) * 1.7, 400.0)).collect();
         assert!(all.iter().any(|c| c[1] > c[0] * 1.1), "gardens on the far side");
-        eprintln!("{} places, {streets} of them streets, paving {:?} of the average", g.places.len(), ratio(g.colour(g.places[0].at[0] + 1.0, g.places[0].at[1] + 1.0)));
+        eprintln!("{} places, {streets} streets, a sidewalk {:?} of the average", g.places.len(), ratio(walk));
     }
 
     /// THE SHADER READS THE SQUARES AS THEY ARE LAID OUT: as many a side.

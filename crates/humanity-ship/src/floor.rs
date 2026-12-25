@@ -239,6 +239,12 @@ impl Floor {
         Some(if on_street || on_path { PATH_DEPTH_M - LEVEL_M } else { -LEVEL_M })
     }
 
+    /// The street round the ring that `x` is on or past, the plane's x: its fore edge, and how wide it is.
+    pub fn street_at(&self, x: f64) -> (f64, f64) {
+        let n = ((x - self.street_x) / self.street_pitch_m).floor().clamp(0.0, self.last_street);
+        (self.street_x + n * self.street_pitch_m, self.street_m)
+    }
+
     /// `z` counted the way round that is nearest to r0-32-0, as the numbers that are kept are: somebody who has walked half
     /// way round goes on from the other side.
     pub fn nearest_z(&self, z: f64) -> f64 {

@@ -416,7 +416,7 @@ pub fn finish_edits() -> u64 {
 
 /// Whether a save of `file` (a path under data/) changes how homes are finished; if so it is counted.
 pub fn note_edit(file: &str) -> bool {
-    let ours = [FINISHES_FILE, crate::ship_looks::LOOKS_FILE, crate::greenhouse::GREENHOUSES_FILE, crate::stones::STONES_FILE].contains(&file) || file.strip_prefix(VARIETY_DIR).is_some_and(|f| f.starts_with('/'));
+    let ours = [FINISHES_FILE, crate::ship_looks::LOOKS_FILE, crate::greenhouse::GREENHOUSES_FILE, crate::stones::STONES_FILE, crate::streets::STREETS_FILE].contains(&file) || file.strip_prefix(VARIETY_DIR).is_some_and(|f| f.starts_with('/'));
     if ours {
         EDITS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     }
