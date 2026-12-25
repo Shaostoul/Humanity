@@ -556,7 +556,8 @@ pub fn apply_grip(arm: &Arm, skel: &Skeleton, pose: &mut Pose, grip: &GripDef, w
         for (k, &(joint, axis)) in segs.iter().enumerate() {
             let Some(j) = pose.joints.get_mut(joint) else { continue };
             let curl = Quat::from_axis_angle(axis, angles[k].to_radians());
-            let want = (if k == 0 { beside * curl } else { curl } * skel.rest[joint].r).normalize();
+            let turn = if k == 0 { beside * curl } else { curl };
+            let want = (turn * skel.rest[joint].r).normalize();
             j.r = crate::pose::nlerp(j.r, want, w);
         }
     }
