@@ -238,6 +238,15 @@ mod tests {
         ShipStructure::load_and_assemble_shipped(&data, Some(plot)).expect("the shipped ship assembles")
     }
 
+    /// The same with the homes nearest Main Street alone, those of the website's map (`web_ship`), however many
+    /// homes.ron opens: the rig's fixture is of these, so it stays small and does not change with their number.
+    fn on_nearest(plot: &str) -> ShipStructure {
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let (ship, _) = crate::ring_plots::web_ship(&data).expect("the website's ship assembles");
+        let home = ship.home_design().expect("a home stands on it");
+        ship.ship_file().assemble(home, plot).expect("and on this plot too")
+    }
+
     fn place<'a>(d: &'a DoorPoints, id: &str) -> &'a RoutePlace {
         d.places.iter().find(|p| p.id == id).unwrap_or_else(|| panic!("no place {id}"))
     }
@@ -318,7 +327,7 @@ mod tests {
     /// The co-presence rig plans where everyone stands on a copy of this report for the shipped ship
     /// from home number 1, r0-33-0 (scripts/tests/fixtures/door-points-r0-33-0.json) before it boots anything, and its tests
     /// plan every stage on it (scripts/tests/copresence-stage.test.js); it must be what the
-    /// game really reports, or they prove stages on a ship that does not exist. Everything but
+    /// game really reports of the homes nearest Main Street, or they prove stages on a ship that does not exist. Everything but
     /// the hash, which the routes never read. When the ship changes this fails: rewrite the fixture
     /// with `write_the_rigs_fixture` (below), then run that test file, which says whether the changed
     /// ship still has a stage. Seen red 2026-10-04 with the steps taken a metre outward
@@ -327,7 +336,7 @@ mod tests {
     /// report is kept as door-points-seed-ship.json, for the judge's own routing tests.)
     #[test]
     fn the_rigs_fixture_is_what_the_game_reports() {
-        let ours = serde_json::to_value(door_points(&on("r0-33-0"))).unwrap();
+        let ours = serde_json::to_value(door_points(&on_nearest("r0-33-0"))).unwrap();
         // Through text, so f32 values compare as the decimals they print as.
         let mut ours: serde_json::Value = serde_json::from_str(&ours.to_string()).unwrap();
         let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("scripts/tests/fixtures/door-points-r0-33-0.json");
@@ -335,7 +344,7 @@ mod tests {
         ours.as_object_mut().unwrap().remove("ship_hash");
         fixture.as_object_mut().unwrap().remove("ship_hash");
         let ours_f32 = |v: &serde_json::Value| -> String { serde_json::to_string(&round_floats(v)).unwrap() };
-        assert_eq!(ours_f32(&ours), ours_f32(&fixture), "the report differs from the rig's fixture; the report is:\n{}", serde_json::to_string_pretty(&door_points(&on("r0-33-0"))).unwrap());
+        assert_eq!(ours_f32(&ours), ours_f32(&fixture), "the report differs from the rig's fixture; the report is:\n{}", serde_json::to_string_pretty(&door_points(&on_nearest("r0-33-0"))).unwrap());
     }
 
     /// Rewrite the rig's fixture from what the game reports (dev tooling: run with `--ignored`
@@ -345,7 +354,7 @@ mod tests {
     #[test]
     #[ignore]
     fn write_the_rigs_fixture() {
-        let v = round_floats(&serde_json::from_str(&serde_json::to_value(door_points(&on("r0-33-0"))).unwrap().to_string()).unwrap());
+        let v = round_floats(&serde_json::from_str(&serde_json::to_value(door_points(&on_nearest("r0-33-0"))).unwrap().to_string()).unwrap());
         let line = |x: &serde_json::Value, indent: &str| format!("{indent}{}", serde_json::to_string(x).unwrap());
         let rows = |key: &str| v[key].as_array().unwrap().iter().map(|x| line(x, "    ")).collect::<Vec<_>>().join(",\n");
         // Each storey: its floor, then its walls one a line.

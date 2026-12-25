@@ -102,7 +102,10 @@ test("the walk: what stands on the stage moves it, and a plot with no room left 
   const wall = plan(walled(RING, [[x, z - 1, x, z + 1]]));
   assert.ok(!wall.error && nearestWall(wall.cam, wall.plan, walled(RING, [[x, z - 1, x, z + 1]])) >= CS.STAGE_CLEAR_M - 1e-6, "a wall across the stage moves it");
   // A bench: a piece of furniture, which no wall of the report shows.
-  const bench = { ...TREE.home.pieces[0], centre: [x, z], half: [1.5, 0.4], quat: undefined };
+  // In the home's own metres, and home number 1 stands turned half round, so measured back from the far corner.
+  const { max } = RING.places.find((p) => p.own);
+  const bench = { ...TREE.home.pieces[0], centre: [max[0] - x, max[2] - z], half: [1.5, 0.4], quat: undefined };
+  assert.deepEqual(CS.homeOnPlot([bench], RING.places.find((p) => p.own))[0].centre, [x, z]);
   const moved = plan(RING, { ...TREE.home, pieces: [...TREE.home.pieces, bench] });
   assert.ok(!moved.error, moved.error);
   assert.notDeepEqual([moved.cam, moved.yaw], [was.cam, was.yaw], "a bench along the line moves the stage");
@@ -113,6 +116,21 @@ test("the walk: what stands on the stage moves it, and a plot with no room left 
   // Everything planted: nobody walks through the beds.
   assert.match(plan(RING, { ...TREE.home, planted: TREE.home.rooms.map((r) => r.id) }).error, /without plants/);
   assert.match(CS.homeStage(seenFrom("none"), TREE.home, LINE).error, /no plot of its own/);
+});
+
+test("a home of an odd row stands turned half round, its rooms and furniture with it", () => {
+  const plot = (id) => RING.places.find((p) => p.id === `plot:${id}`);
+  const [as, turned] = [plot("r0-32-0"), plot("r0-33-0")];
+  const piece = { centre: [3, 5], half: [1, 0.5], y0: 0, y1: 1 };
+  assert.deepEqual([as, turned].map((p) => CS.homeOnPlot([piece], p)[0].centre), [[3, 5], [65, 50]]);
+  const room = { origin: [2, 0, 4], size: [10, 3, 20] };
+  assert.deepEqual(CS.roomOnPlot(room, as), { min: [2, 0, 4], max: [12, 3, 24] });
+  assert.deepEqual(CS.roomOnPlot(room, turned), { min: [56, 0, 31], max: [66, 3, 51] });
+  // The front doors as the game reports them agree: the design's door, turned with its home.
+  for (const p of RING.places.filter((q) => q.kind === "plot" && q.door)) {
+    const door = CS.homeOnPlot([{ ...piece, centre: p.door_local }], p)[0].centre;
+    assert.ok(Math.hypot(door[0] - p.door[0], door[1] - p.door[2]) < 0.05, `${p.id}: ${door} and ${p.door}`);
+  }
 });
 
 test("the walk: a spot named by hand is judged, not trusted", () => {
