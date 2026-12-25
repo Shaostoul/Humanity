@@ -6,6 +6,7 @@
 
 #[allow(unused_imports)]
 use crate::gui::*;
+use humanity_core::person::Person;
 
 /// What the HUD says of an attack on the ship while one is on (alien invasions rung 2, 2026-12-22;
 /// engine/attacks.rs `settle` writes it, pages/hud_attack.rs draws it).
@@ -103,15 +104,14 @@ pub enum Source {
 #[derive(Debug, Clone, PartialEq)]
 pub struct PutDownAsk {
     pub from: Source,
-    /// The key and the name of whoever it is held out to. None: it is put down for anybody.
-    pub to: Option<(String, String)>,
+    /// Whoever it is held out to. None: it is put down for anybody.
+    pub to: Option<Person>,
 }
 
 /// The card of a person one has turned to.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct PersonCard {
-    pub key: String,
-    pub name: String,
+    pub person: Person,
     /// How many of the backpack's stack in this slot are to be given, where that is not all of them.
     pub amounts: std::collections::BTreeMap<usize, u32>,
 }

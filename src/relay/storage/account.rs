@@ -268,7 +268,8 @@ impl Storage {
             // The reports you FILED (2026-10-09, storage/reports.rs), with the
             // evidence you chose and what became of each. Not the reviewer or their
             // note: those are the staff's, as reporter_key is withheld above.
-            grab("reports_filed", "SELECT id, target_key, context, reason, note, evidence, created_at, state, decision, decided_at FROM reports_v2 WHERE reporter_key = ?1 ORDER BY id ASC", &[&key]);
+            // Of somebody in the shared world the reporter knows the code only (handlers/names_shown.rs).
+            grab("reports_filed", "SELECT id, CASE WHEN context = 'world' THEN json_extract(evidence, '$[0].who') ELSE target_key END AS target_key, context, reason, note, evidence, created_at, state, decision, decided_at FROM reports_v2 WHERE reporter_key = ?1 ORDER BY id ASC", &[&key]);
             grab("chat_ban", "SELECT public_key, name, banned_at FROM banned_keys WHERE public_key = ?1", &[&key]);
             grab("chat_mute", "SELECT public_key, name, muted_at FROM muted_members WHERE public_key = ?1", &[&key]);
             grab("reputation", "SELECT public_key, score, level, updated_at FROM reputation WHERE public_key = ?1", &[&key]);

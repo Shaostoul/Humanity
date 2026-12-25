@@ -18,12 +18,12 @@ use humanity_ship::starts::{IN_MY_HOME, SHOW_OUT};
 use std::collections::HashSet;
 use std::sync::Arc;
 
-/// Everybody in the home on `plot` but `me`: their keys and the names they go by in the world, the first to come into the world first.
+/// Everybody in the home on `plot` but `me`, as far as I may know who they are (names_shown.rs), the first to come into the world first.
 fn people_in(world: &GameWorld, plot: &str, me: &str) -> serde_json::Value {
     let mut there: Vec<_> = world.entities.iter().filter(|(_, e)| e.entity_type == "player" && e.owner.as_deref().is_some_and(|k| k != me)).collect();
     there.retain(|(_, e)| world.beside_home(Vec3::from(e.position), plot, 0.0));
     there.sort_by_key(|(id, _)| **id);
-    let people: Vec<_> = there.iter().map(|(_, e)| serde_json::json!({ "key": e.owner, "name": e.components["name"] })).collect();
+    let people: Vec<_> = there.iter().filter_map(|(_, e)| e.owner.as_deref()).map(|key| world.person_told(me, key)).collect();
     serde_json::json!({ "type": IN_MY_HOME, "people": people })
 }
 
@@ -46,14 +46,15 @@ pub async fn show_out(state: &Arc<RelayState>, my_key: &str, raw: &serde_json::V
     let owner = plot_owner_id(my_key);
     let told = serde_json::json!({ "type": SHOW_OUT, "plot": plot, "out": out });
     if !out {
-        if world.home_doors.may_come_again(who, &owner) {
-            send_to(state, HashSet::from([who.to_string()]), &told);
+        let Some(who) = world.home_doors.shown_out_by(&owner).into_iter().find(|key| world.names.code(my_key, key) == who) else { return };
+        if world.home_doors.may_come_again(&who, &owner) {
+            send_to(state, HashSet::from([who]), &told);
         }
         return;
     }
-    let Some(guest) = world.find_player_entity(who).filter(|_| who != my_key) else { return };
-    world.home_doors.show_out(who, &owner, &plot, relay_now_s());
-    send_to(state, HashSet::from([who.to_string()]), &told);
+    let Some((guest, who)) = world.person_meant(my_key, who).filter(|(_, who)| who != my_key) else { return };
+    world.home_doors.show_out(&who, &owner, &plot, relay_now_s());
+    send_to(state, HashSet::from([who]), &told);
     // At once, not at their next step or the server's next round.
     stand_outside(state, &mut world, guest);
     send_to(state, HashSet::from([my_key.to_string()]), &people_in(&world, &plot, my_key));

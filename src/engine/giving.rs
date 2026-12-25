@@ -31,6 +31,7 @@ use humanity_core::ecs::components::{Outfit, Transform};
 use humanity_core::hot_reload::data_store::DataStore;
 use humanity_core::i18n;
 use humanity_core::input::bindings::{pretty_key_name, GameAction};
+use humanity_core::person::Person;
 use humanity_systems::death_pack::{Landing, PackPlace};
 use humanity_systems::giving::{self, Dropped, Goods, Lying, Rules, Way, HANDS};
 use humanity_systems::inventory::placed::PlacedItem;
@@ -187,9 +188,9 @@ struct HeldOut {
     held: String,
     id: Option<String>,
     what: String,
-    name: String,
-    /// The key of whoever it is held out to. None once it has been called off because this person blocked them.
-    to: Option<String>,
+    /// Whoever it is held out to, and whether it has been called off because this person blocked them.
+    to: Person,
+    off: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -240,15 +241,15 @@ fn about(state: &EngineState) -> bool {
 pub(crate) fn frame(state: &mut EngineState) {
     let now = state.clock.elapsed_s;
     with_server(state, now);
-    for id in state.giving.over_by_a_block(|key| crate::engine::block::is_blocked(&state.gui_state, key)) {
+    for id in state.giving.over_by_a_block(|p| crate::engine::block::is_blocked_person(&state.gui_state, p)) {
         send(state, json!({ "type": "game_offer_off", "id": id }));
     }
     crate::engine::lending::frame(state);
     let at = target(state);
-    let prompt = at.map(|(e, _)| prompt(state, e)).or_else(|| person(state).map(|(key, name)| person_prompt(state, &key, &name))).unwrap_or_default();
+    let prompt = at.map(|(e, _)| prompt(state, e)).or_else(|| person(state).map(|p| person_prompt(state, &p))).unwrap_or_default();
     let offer = state.giving.offers.first().map(|(l, _)| offer_words(state, l)).unwrap_or_default();
     let eye = eye(state);
-    let gone = |c: &PersonCard| !is_near(&state.game_world.world, &c.key, eye) || crate::engine::block::is_blocked(&state.gui_state, &c.key);
+    let gone = |c: &PersonCard| !is_near(&state.game_world.world, &c.person, eye) || crate::engine::block::is_blocked_person(&state.gui_state, &c.person);
     let closes = state.gui_state.world.giving.person.as_ref().is_some_and(gone);
     let view = &mut state.gui_state.world.giving;
     (view.prompt, view.offer) = (prompt, offer);
@@ -272,14 +273,14 @@ fn beside(eye: Vec3, at: Vec3, most: f32) -> bool {
     d.x.hypot(d.z) <= most && d.y.abs() <= STOREY_M
 }
 
-/// Is the person with `key` here, near `eye`?
-fn is_near(world: &hecs::World, key: &str, eye: Vec3) -> bool {
-    world.query::<(&Transform, &RemotePlayer)>().iter().any(|(t, p)| p.key.as_deref() == Some(key) && beside(eye, t.position, CARD_M))
+/// Is `who` here, near `eye`?
+fn is_near(world: &hecs::World, who: &Person, eye: Vec3) -> bool {
+    world.query::<(&Transform, &RemotePlayer)>().iter().any(|(t, p)| p.person.who == who.who && beside(eye, t.position, CARD_M))
 }
 
-/// The person this one faces and could hold something out to: their key and their name. Nobody who is blocked, and nobody
-/// while the Use key belongs to something else.
-fn person(state: &EngineState) -> Option<(String, String)> {
+/// The person this one faces and could hold something out to. Nobody who is blocked, and nobody while the Use key belongs to
+/// something else.
+fn person(state: &EngineState) -> Option<Person> {
     if !shared_here(state) || !about(state) || crate::engine::death_pack::e_is_taken(state) || !state.gui_state.world.death_pack.prompt.is_empty() {
         return None;
     }
@@ -289,14 +290,13 @@ fn person(state: &EngineState) -> Option<(String, String)> {
     if !beside(eye(state), at, rules(state).reach_m as f32) {
         return None;
     }
-    let key = p.key.clone().filter(|k| !crate::engine::block::is_blocked(&state.gui_state, k))?;
-    Some((key, p.name.clone()))
+    (!p.person.who.is_empty() && !crate::engine::block::hides_player(&state.gui_state, &p)).then(|| p.person.clone())
 }
 
 /// What the Use key does at a person: takes what they hold out, or opens their card.
-fn person_prompt(state: &EngineState, key: &str, name: &str) -> String {
-    let use_key = key_name(state, GameAction::Interact);
-    match state.giving.offers.iter().find(|(l, _)| l.by_key == key) {
+fn person_prompt(state: &EngineState, p: &Person) -> String {
+    let (use_key, name) = (key_name(state, GameAction::Interact), p.called());
+    match state.giving.offers.iter().find(|(l, _)| l.by.who == p.who) {
         Some((l, _)) => i18n::tf("giving.take", &[("key", &use_key), ("items", &described(state, &l.goods)), ("name", &name)]),
         None => i18n::tf("giving.with", &[("key", &use_key), ("name", &name)]),
     }
@@ -305,7 +305,7 @@ fn person_prompt(state: &EngineState, key: &str, name: &str) -> String {
 /// What is held out to this person, by whom, and what they can do about it.
 fn offer_words(state: &EngineState, l: &Lying) -> String {
     let (take, no) = (key_name(state, GameAction::Interact), key_name(state, GameAction::DropThing));
-    i18n::tf("giving.offered", &[("name", &l.by), ("items", &described(state, &l.goods)), ("key", &take), ("no", &no)])
+    i18n::tf("giving.offered", &[("name", &l.by.called()), ("items", &described(state, &l.goods)), ("key", &take), ("no", &no)])
 }
 
 /// Hold it, and what is in the hand is put down; tap it, and what was put down last is picked up again.
@@ -346,18 +346,19 @@ impl Giving {
 
     /// What is over because this person has blocked somebody, on this device or another: what that one holds out to them, and what
     /// they hold out to that one. The server's ids, for each to be called off, once.
-    fn over_by_a_block(&mut self, blocked: impl Fn(&str) -> bool) -> Vec<String> {
+    fn over_by_a_block(&mut self, blocked: impl Fn(&Person) -> bool) -> Vec<String> {
         let mut over: Vec<String> = Vec::new();
         self.offers.retain(|(l, _)| {
-            let stays = !blocked(&l.by_key);
+            let stays = !blocked(&l.by);
             if !stays {
                 over.push(l.id.clone());
             }
             stays
         });
         // One that the server has no id for yet waits until it has. Whether it was taken before that is still said.
-        if let Some(HeldOut { id: Some(id), to, .. }) = &mut self.out {
-            if to.take_if(|key| blocked(key)).is_some() {
+        if let Some(HeldOut { id: Some(id), to, off, .. }) = &mut self.out {
+            if !*off && blocked(to) {
+                *off = true;
                 over.push(id.clone());
             }
         }
@@ -366,9 +367,9 @@ impl Giving {
 
     /// The server's word about something held out: to this person (`blocked`: by somebody they have blocked), by them, or that it
     /// is over.
-    fn hear(&mut self, v: &Value, blocked: impl Fn(&str) -> bool) -> Heard {
+    fn hear(&mut self, v: &Value, blocked: impl Fn(&Person) -> bool) -> Heard {
         if let Ok(l) = serde_json::from_value::<Lying>(v["thing"].clone()) {
-            if blocked(&l.by_key) {
+            if blocked(&l.by) {
                 return Heard::Off(l.id);
             }
             if self.offers.len() < MOST_OFFERS && self.offers.iter().all(|(o, _)| o.id != l.id) {
@@ -425,7 +426,7 @@ fn let_go(state: &mut EngineState, asked: Option<PutDownAsk>, now: f64) {
         return toast(state, i18n::t("giving.one_moment").to_string(), ToastKind::Info);
     }
     if let (Some(_), Some(out)) = (&to, &state.giving.out) {
-        let said = i18n::tf("giving.hands_full", &[("items", &out.what), ("name", &out.name)]);
+        let said = i18n::tf("giving.hands_full", &[("items", &out.what), ("name", &out.to.called())]);
         return toast(state, said, ToastKind::Info);
     }
     let Some(place) = spot(state, &rules(state)) else { return toast(state, i18n::t("giving.no_floor").to_string(), ToastKind::Info) };
@@ -446,7 +447,7 @@ fn let_go(state: &mut EngineState, asked: Option<PutDownAsk>, now: f64) {
         },
     };
     let what = words(items(state), &goods);
-    let name = to.as_ref().map(|(_, name)| name.clone());
+    let name = to.as_ref().map(|p| p.called().to_string());
     if let (true, PackPlace::Aboard { at }) = (seen, &place) {
         let server = this_server(state);
         mine(state).hold(goods, server, *at, to);
@@ -546,7 +547,7 @@ fn look_of(items: Option<&ItemRegistry>, g: &Goods) -> (usize, Vec3) {
 /// Is it from somebody this person has blocked? Then it is not here for them, as whoever put it down is not: it is not drawn, and
 /// they can't pick it up. Everybody else can.
 fn from_blocked(gui: &GuiState, d: &Dropped) -> bool {
-    d.shared.as_ref().is_some_and(|s| crate::engine::block::is_blocked(gui, &s.by_key))
+    d.shared.as_ref().is_some_and(|s| crate::engine::block::is_blocked_person(gui, &s.by))
 }
 
 /// The thing in reach that is faced, and how far it is. None while the Use key belongs to something else, as for a pack left
@@ -591,17 +592,16 @@ fn described(state: &EngineState, g: &Goods) -> String {
 fn prompt(state: &EngineState, e: hecs::Entity) -> String {
     let Ok(d) = state.game_world.world.get::<&Dropped>(e) else { return String::new() };
     let what = described(state, &d.goods);
-    let mine = |key: &str| key == state.gui_state.profile.profile_public_key;
-    let by = d.shared.as_ref().filter(|s| !mine(&s.by_key));
+    let by = d.shared.as_ref().filter(|s| !s.mine);
     let key = key_name(state, GameAction::Interact);
     if d.shared.as_ref().is_some_and(|s| s.lent) {
         return match by {
-            Some(s) => i18n::tf("giving.loan.borrow_from", &[("key", &key), ("items", &what), ("name", &s.by)]),
+            Some(s) => i18n::tf("giving.loan.borrow_from", &[("key", &key), ("items", &what), ("name", &s.by.called())]),
             None => i18n::tf("giving.loan.borrow", &[("key", &key), ("items", &what)]),
         };
     }
     match by {
-        Some(s) => i18n::tf("giving.pick_up_from", &[("key", &key), ("items", &what), ("name", &s.by)]),
+        Some(s) => i18n::tf("giving.pick_up_from", &[("key", &key), ("items", &what), ("name", &s.by.called())]),
         None => i18n::tf("giving.pick_up", &[("key", &key), ("items", &what)]),
     }
 }
@@ -615,12 +615,12 @@ pub(crate) fn activate(state: &mut EngineState) -> bool {
         pick_up(state, e);
         return true;
     }
-    let Some((key, name)) = person(state) else { return false };
-    if state.giving.offers.iter().any(|(l, _)| l.by_key == key) {
-        let r = mine(state).takes(&key);
+    let Some(person) = person(state) else { return false };
+    if state.giving.offers.iter().any(|(l, _)| l.by.who == person.who) {
+        let r = mine(state).takes(&person.who);
         reached(state, r);
     } else {
-        state.gui_state.world.giving.person = Some(PersonCard { key, name, amounts: Default::default() });
+        state.gui_state.world.giving.person = Some(PersonCard { person, amounts: Default::default() });
         // As for any card in the world: nobody walks on while the keys are the card's.
         state.controller.stop_movement();
         state.data_store.insert("input_state", humanity_core::input::InputState::default());
@@ -832,11 +832,12 @@ impl Mine<'_> {
     }
 
     /// `goods` have left the hand or the backpack: they are kept until `server` has them, to lie at `at`, or for `to` to take.
-    fn hold(&mut self, goods: Goods, server: String, at: [f32; 3], to: Option<(String, String)>) {
+    fn hold(&mut self, goods: Goods, server: String, at: [f32; 3], to: Option<Person>) {
         let id = format!("{:016x}", rand::random::<u64>());
-        let to = to.map(|(key, name)| {
-            self.giving.out = Some(HeldOut { held: id.clone(), id: None, what: words(self.items, &goods), name, to: Some(key.clone()) });
-            key
+        let to = to.map(|to| {
+            let who = to.who.clone();
+            self.giving.out = Some(HeldOut { held: id.clone(), id: None, what: words(self.items, &goods), to, off: false });
+            who
         });
         self.giving.unsaved = true;
         let Some(p) = player_with_gifts(self.world) else { return };
@@ -845,9 +846,9 @@ impl Mine<'_> {
         }
     }
 
-    /// Take what the person with `key` holds out: all of it or none, and it is asked for once.
-    fn takes(&mut self, key: &str) -> Reached {
-        let Some((l, asked)) = self.giving.offers.iter_mut().find(|(l, _)| l.by_key == key) else { return Reached::Nothing };
+    /// Take what `who`, the server's code for somebody, holds out: all of it or none, and it is asked for once.
+    fn takes(&mut self, who: &str) -> Reached {
+        let Some((l, asked)) = self.giving.offers.iter_mut().find(|(l, _)| l.by.who == who) else { return Reached::Nothing };
         let world = &*self.world;
         if !player(world).and_then(|p| world.get::<&Inventory>(p).ok()).is_some_and(|pack| l.goods.fit(&pack, self.items)) {
             return Reached::NoRoom(l.goods.clone());
@@ -875,19 +876,19 @@ impl Mine<'_> {
                 let gone: Vec<String> = serde_json::from_value(v["gone"].clone()).unwrap_or_default();
                 giving::hide(self.world, &gone);
                 let things: Vec<Lying> = serde_json::from_value(v["things"].clone()).unwrap_or_default();
-                if let Some(mine) = things.iter().find(|t| !t.lent && t.by_key == self.gui.profile.profile_public_key) {
+                if let Some(mine) = things.iter().find(|t| !t.lent && t.mine) {
                     self.giving.last = Some((Last::Shared(mine.id.clone()), now));
                 }
                 giving::show(self.world, things, false);
             }
             "game_offer" if in_shared_world => {
                 let gui = &*self.gui;
-                return Some(vec![Says::Offer(self.giving.hear(v, |key| crate::engine::block::is_blocked(gui, key)))]);
+                return Some(vec![Says::Offer(self.giving.hear(v, |p| crate::engine::block::is_blocked_person(gui, p)))]);
             }
             "game_lying" | "game_offer" => {}
             "game_giving_refused" => {
                 let (id, why) = (v["id"].as_str().unwrap_or(""), v["why"].as_str().unwrap_or(""));
-                let to = self.giving.out.take_if(|o| o.held == id && why != "too_soon").map(|o| o.name).unwrap_or_default();
+                let to = self.giving.out.take_if(|o| o.held == id && why != "too_soon").map(|o| o.to.called().to_string()).unwrap_or_default();
                 if let Some((_, asked)) = self.giving.offers.iter_mut().find(|(l, _)| l.id == id) {
                     *asked = false;
                 }
@@ -963,7 +964,7 @@ fn says(state: &mut EngineState, s: Says) {
         Says::Offer(Heard::Nothing) => {}
         Says::Offer(Heard::Came) => state.pending_sfx.push(("sfx.inventory_pickup", "audio/ui/inventory_pickup.ogg")),
         Says::Offer(Heard::Off(id)) => send(state, json!({ "type": "game_offer_off", "id": id })),
-        Says::Offer(Heard::Taken(o)) => toast(state, i18n::tf("giving.taken", &[("items", &o.what), ("name", &o.name)]), ToastKind::Info),
+        Says::Offer(Heard::Taken(o)) => toast(state, i18n::tf("giving.taken", &[("items", &o.what), ("name", &o.to.called())]), ToastKind::Info),
     }
 }
 

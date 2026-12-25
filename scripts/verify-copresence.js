@@ -2380,15 +2380,15 @@ async function runPlotsOnce(order, runStamp, cleanups) {
       .map((o) => o.line.match(sawRe))
       .filter((x) => x && Number(x[1]) === entity)
       .map((x) => [Number(x[2]), Number(x[3]), Number(x[4])]);
-  const joinedRe = /player joined: entity (\d+) "[^"]*" at \(([-\d.]+), ([-\d.]+), ([-\d.]+)\)/;
-  /** The first "player joined" walker `name` logged from index `from` for an entity
+  const cameRe = /in view: entity (\d+) "[^"]*" at \(([-\d.]+), ([-\d.]+), ([-\d.]+)\)/;
+  /** The first "in view" walker `name` logged from index `from` for an entity
    *  not in `not`: [entity, [x, y, z]], or null. */
   const joinedSeenBy = async (name, from, not, timeoutMs) => {
     for (const t0 = Date.now(); Date.now() - t0 < timeoutMs; ) {
       const hit = walkerOut
         .slice(from)
         .filter((o) => o.who === name)
-        .map((o) => o.line.match(joinedRe))
+        .map((o) => o.line.match(cameRe))
         .find((x) => x && !not.includes(Number(x[1])));
       if (hit) return [Number(hit[1]), [Number(hit[2]), Number(hit[3]), Number(hit[4])]];
       await sleep(200);
@@ -2421,7 +2421,7 @@ async function runPlotsOnce(order, runStamp, cleanups) {
     step("walkers", true, manifest.steps_ok.walker.detail);
     const g = { walkers: [A, B, ...fill].map(({ name, id, plot }) => ({ name, id, plot })), full: { name: full.name, id: full.id } };
     manifest.guest = g;
-    // Entities that are not the game, for every "player joined" the rig reads from here on.
+    // Entities that are not the game, for every "in view" the rig reads from here on.
     const notGame = [A.id, B.id, ...fill.map((h) => h.id), full.id].filter((x) => x !== null);
 
     // The game comes in after them all.
@@ -2916,7 +2916,7 @@ async function runPlotsOnce(order, runStamp, cleanups) {
       if (!rejoined) throw new Error("the game never rejoined the shared world");
       // The game is the only other player, and the walker never logs itself; its name is the
       // relay's (the game may join as "Player"), so it is not matched.
-      const nameRe = /player joined: entity (\d+) "[^"]*" at \(([-\d.]+), ([-\d.]+), ([-\d.]+)\)/;
+      const nameRe = /in view: entity (\d+) "[^"]*" at \(([-\d.]+), ([-\d.]+), ([-\d.]+)\)/;
       let joinedLine = null;
       for (const t0 = Date.now(); Date.now() - t0 < 10000 && !joinedLine; ) {
         joinedLine = walkerOut.slice(mark).map((o) => o.line.match(nameRe)).find(Boolean) || null;
@@ -4712,7 +4712,7 @@ async function runHouseholdOnce(runStamp, cleanups) {
     // only other player and the walker never logs itself, so any name matches: the game may join
     // as "Player" whatever the autopilot asked (as the meeting rig found), and matching
     // HOUSE_GAME_NAME left the entity unknown, so step 9 recorded nothing Ada saw (2026-10-12).
-    const ent = await waitFor(A, /(?:player joined|in view): entity (\d+) "[^"]*"/, A.from, 10000);
+    const ent = await waitFor(A, /in view: entity (\d+) "[^"]*"/, A.from, 10000);
     manifest.game.entity = ent ? Number(ent.m[1]) : null;
     // Every frame's box and her corridor, from the game's own door points.
     const dp = await doorPointsOf();
@@ -6036,7 +6036,7 @@ async function runOpenHouseOnce(runStamp, cleanups) {
     if (!inWorld(pj)) throw new Error(`the game never stood in the shared world with a home of its own: ${pj ? `joined=${pj.game_joined} welcomed=${pj.welcomed} refused=${pj.copresence_refused}` : "no answer"}`);
     manifest.game = { plot: pj.home_plot.id };
     step("game", true, `the game holds ${manifest.game.plot}`);
-    const ent = await waitFor(ada, /(?:player joined|in view): entity (\d+) "[^"]*"/, ada.from, 10000);
+    const ent = await waitFor(ada, /in view: entity (\d+) "[^"]*"/, ada.from, 10000);
     manifest.game.entity = ent ? Number(ent.m[1]) : null;
     const dp = await doorPointsOf();
     if (!dp || dp.ok !== true) throw new Error(`the game reported no door points: ${JSON.stringify(dp)}`);

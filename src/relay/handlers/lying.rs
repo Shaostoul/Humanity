@@ -8,7 +8,7 @@
 //! ```text
 //! game -> server   game_put_down {id, home, goods, at}     game_pick_up {id, home}     game_moves_request {home}
 //!                  game_moves_had {home, ids}               those that brought something, once the game has saved it
-//!   held out       game_put_down {.., to, friend_cert}      game_offer_off {id}         either of the two calls it off
+//!   held out       game_put_down {.., to}                   game_offer_off {id}         either of the two calls it off
 //! server -> game   game_moves {home, moves: [{id, way, goods, had}], all}     to the one it is about; `all`: the whole list
 //!                  game_lying {things, gone}                         to everybody who is in the shared world
 //!                  game_offer {thing}                                to the one it is held out to
@@ -20,6 +20,8 @@
 //! A put-down that is taken and a pick-up that worked are both answered with `game_moves`, the same words a game gets when it
 //! asks for its list: so an answer that is lost is not a case of its own.
 //!
+//! Whose a thing was, and to whom it is held out, a game is told and says by the code this server gives it for them (names_shown.rs).
+//!
 //! WHO MAY BE OFFERED SOMETHING: whoever stands near, and lets the giver hold things out to them (handlers/reach.rs; friends, until they
 //! choose something else). Putting it down for them asks nobody.
 
@@ -28,14 +30,16 @@ use std::sync::{Arc, LazyLock};
 
 use glam::{Vec2, Vec3};
 use humanity_core::embedded_data::load_data_or_embedded;
-use humanity_systems::giving::{self, Goods, Lying, Rules};
+use humanity_systems::giving::{self, Goods, Rules};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
 use super::game_interest::send_to;
+use super::game_state::GameWorld;
+use super::names_shown::{tell_things, things_told};
 use super::reach;
 use crate::relay::relay::RelayState;
-use crate::relay::storage::lying::{Gone, Moved, Now, PutDown};
+use crate::relay::storage::lying::{Gone, Laid, Moved, Now, PutDown};
 
 /// How often what lies about too long is brought home, seconds.
 const TIDIED_EVERY_S: u64 = 10;
@@ -67,9 +71,8 @@ struct AskedDown {
     home: String,
     goods: Goods,
     at: [f32; 3],
-    /// The key of whoever it is held out to, and their pass for the one who does.
+    /// Whom it is held out to: the code of theirs.
     to: Option<String>,
-    friend_cert: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -102,14 +105,16 @@ pub(super) async fn there<const N: usize>(state: &RelayState, keys: [&str; N]) -
     (Now { real_s: (crate::relay::storage::now_millis() / 1000) as i64, world_s: world.game_time }, eyes)
 }
 
-/// Can `key` hold something out to `to`, whose pass for them is `cert`? Each has their eyes where `eyes` says.
-fn can_offer(state: &Arc<RelayState>, key: &str, to: &str, cert: Option<&str>, eyes: [Option<Vec3>; 2]) -> Result<(), &'static str> {
+/// Whom `key` means by `code`, if they can hold something out to them.
+async fn offered_to(state: &RelayState, key: &str, code: &str) -> Result<String, &'static str> {
+    let world = state.game_world.read().await;
+    let eyes = |id: u64| Vec3::from_array(world.entities[&id].position);
     let near = |a: Vec3, b: Vec3| Vec2::new(a.x - b.x, a.z - b.z).length() <= RULES.reach_m as f32 + SLACK_M && (a.y - b.y).abs() <= SAME_FLOOR_M;
-    if key == to || !matches!(eyes, [Some(a), Some(b)] if near(a, b)) {
+    let (me, (them, to)) = world.find_player_entity(key).zip(world.person_meant(key, code)).ok_or("too_far")?;
+    if me == them || !near(eyes(me), eyes(them)) {
         return Err("too_far");
     }
-    let pass = super::friend_passes::friend_pass(state, to, key, cert);
-    if reach::allowed(state, to, key, reach::Kind::Give, pass.as_ref()) { Ok(()) } else { Err("not_from_you") }
+    if reach::allowed(state, &to, key, reach::Kind::Give, world.names.pass(key, &to)) { Ok(to) } else { Err("not_from_you") }
 }
 
 /// The six messages. Whoever sends one is signed in as `key`.
@@ -157,29 +162,27 @@ async fn put_down(state: &Arc<RelayState>, key: &str, raw: &Value) -> Result<(),
     if !super::msg_handlers::perception_rate_allows(state, key, "put_down") {
         return Err("too_soon");
     }
-    let AskedDown { id, home, goods, at, to, friend_cert } = asked;
-    let (now, eyes) = there(state, [key, to.as_deref().unwrap_or("")]).await;
+    let AskedDown { id, home, goods, at, to } = asked;
+    let (now, [eye]) = there(state, [key]).await;
     // One that was put down before its answer was lost is answered wherever they are now.
-    let lies = if state.db.was_put_down(key, &id).map_err(not_kept)? {
-        PutDown::Already
-    } else {
-        match &to {
-            Some(to) => can_offer(state, key, to, friend_cert.as_deref(), eyes)?,
-            None if !eyes[0].is_some_and(|eye| reaches(eye, at)) => return Err("too_far"),
-            None => {}
-        }
+    if !state.db.was_put_down(key, &id).map_err(not_kept)? {
+        let to = match &to {
+            Some(code) => Some(offered_to(state, key, code).await?),
+            None if !eye.is_some_and(|eye| reaches(eye, at)) => return Err("too_far"),
+            None => None,
+        };
         let by = super::task_notice::name_of(state, key).await;
-        let thing = Lying { id: id.clone(), goods: goods.clone(), at, by, by_key: key.to_string(), lent: false };
-        state.db.put_down(&home, thing, to.as_deref(), now, &RULES, &is_food).map_err(not_kept)?
-    };
-    match (lies, to) {
-        (PutDown::TooMany, _) => return Err("too_many"),
-        (PutDown::HandsFull, _) => return Err("hands_full"),
-        (PutDown::Already, _) => {}
-        (PutDown::Lies(thing, over), None) => tell_all(state, &[thing], &over).await,
-        (PutDown::Lies(thing, _), Some(to)) => {
-            send_to(state, HashSet::from([key.to_string()]), &json!({ "type": "game_offer", "held": id, "id": thing.id }));
-            send_to(state, HashSet::from([to]), &json!({ "type": "game_offer", "thing": thing }));
+        let thing = Laid { id: id.clone(), goods: goods.clone(), at, by, by_key: key.to_string(), lent: false };
+        match (state.db.put_down(&home, thing, to.as_deref(), now, &RULES, &is_food).map_err(not_kept)?, to) {
+            (PutDown::TooMany, _) => return Err("too_many"),
+            (PutDown::HandsFull, _) => return Err("hands_full"),
+            (PutDown::Already, _) => {}
+            (PutDown::Lies(thing, over), None) => tell_all(state, &[thing], &over).await,
+            (PutDown::Lies(thing, _), Some(to)) => {
+                send_to(state, HashSet::from([key.to_string()]), &json!({ "type": "game_offer", "held": id, "id": thing.id }));
+                let told = things_told(state, &*state.game_world.read().await, &[thing])(&to);
+                send_to(state, HashSet::from([to]), &json!({ "type": "game_offer", "thing": told[0] }));
+            }
         }
     }
     tell_moves(state, key, &home, &[Moved { id, way: giving::Way::Down, goods, had: false }], false);
@@ -248,12 +251,9 @@ fn tell_moves(state: &RelayState, key: &str, home: &str, moves: &[Moved], all: b
 /// Tell everybody in the shared world what lies there now and what has gone, and whoever has that now that they do. Of one that was
 /// held out only the two hear. Who is there is asked after it was kept: somebody who came in meanwhile has it in their welcome, or
 /// hears it now.
-async fn tell_all(state: &RelayState, things: &[Lying], gone: &[Gone]) {
-    let ids: Vec<&str> = gone.iter().filter(|g| g.between.is_none()).map(|g| g.id.as_str()).collect();
-    if !things.is_empty() || !ids.is_empty() {
-        let all = state.game_world.read().await.entities.values().filter(|e| e.entity_type == "player").filter_map(|e| e.owner.clone()).collect();
-        send_to(state, all, &json!({ "type": "game_lying", "things": things, "gone": ids }));
-    }
+async fn tell_all(state: &RelayState, things: &[Laid], gone: &[Gone]) {
+    let ids: Vec<String> = gone.iter().filter(|g| g.between.is_none()).map(|g| g.id.clone()).collect();
+    tell_things(state, &*state.game_world.read().await, things, &ids);
     for g in gone {
         if let Some(two) = &g.between {
             send_to(state, HashSet::from(two.clone()), &json!({ "type": "game_offer", "over": g.id, "taken": g.line.way == giving::Way::Up }));
@@ -262,11 +262,16 @@ async fn tell_all(state: &RelayState, things: &[Lying], gone: &[Gone]) {
     }
 }
 
-/// Everything that lies there, for the welcome of somebody who joins.
-pub fn welcome_field(state: &RelayState) -> Value {
+/// Everything that lies there.
+pub fn all(state: &RelayState) -> Vec<Laid> {
     let mut all = state.db.all_lying().unwrap_or_default();
     all.extend(super::lending::lying(state));
-    json!(all)
+    all
+}
+
+/// The same for the welcome of `key`, who joins.
+pub fn welcome_field(state: &RelayState, world: &GameWorld, key: &str) -> Value {
+    json!(things_told(state, world, &all(state))(key))
 }
 
 /// Bring home what has lain about too long, for as long as the server runs.

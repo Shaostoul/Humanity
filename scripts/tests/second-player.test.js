@@ -289,25 +289,28 @@ test("the join names the relay's ship, read from /api/server-info", async () => 
 // Seen red 2026-10-03 with logOthers logging every update (no quarter-metre
 // rule): the 0.1 m step "saw entity 4 at
 // (53.60, 1.70, 40.50)" was logged and the deep-equal failed.
-test("other players' joins and moves are logged for the rig, never our own, never 15 a second", () => {
+test("other players' comings and moves are logged for the rig, never our own, never 15 a second", () => {
   const listeners = [];
   const client = { onGame: (fn) => (listeners.push(fn), () => listeners.splice(listeners.indexOf(fn), 1)) };
   const lines = [];
   const stop = sp.logOthers(client, 9, (s) => lines.push(s));
   const emit = (g) => listeners.forEach((fn) => fn(g));
-  emit({ type: "game_player_joined", player_id: 4, name: "Rig", position: [53.5, 1.7, 40.5] });
+  const comes = (entity_id, components, position) => emit({ type: "game_in_view", entity: { entity_id, entity_type: "player", components, position } });
+  comes(4, { who: "c0de", name: "Rig", key: "rig" }, [53.5, 1.7, 40.5]);
   const moves = (...rows) => emit({ type: "game_moves", moves: rows.map(([player_id, ...position]) => ({ player_id, position })) });
   moves([4, 53.5, 1.7, 40.5]);
   moves([4, 53.6, 1.7, 40.5]); // 0.1 m: not logged
   moves([9, 1, 2, 3], [4, 53.5, 1.7, 41.5]); // our own: never; 1 m: logged
-  emit({ type: "game_player_joined", player_id: 9, name: "Me", position: [1, 2, 3] });
+  comes(9, { who: "c1de", name: "Me", key: "me" }, [1, 2, 3]);
+  comes(6, { who: "c2de" }, [0, 0, 0]);
   emit({ type: "game_player_left", player_id: 4 });
   stop();
   emit({ type: "game_player_left", player_id: 5 });
   assert.deepEqual(lines, [
-    'player joined: entity 4 "Rig" at (53.50, 1.70, 40.50)',
+    'in view: entity 4 "Rig" at (53.50, 1.70, 40.50)',
     "saw entity 4 at (53.50, 1.70, 40.50)",
     "saw entity 4 at (53.50, 1.70, 41.50)",
+    'in view: entity 6 "" at (0.00, 0.00, 0.00)',
     "player left: entity 4",
   ]);
 });

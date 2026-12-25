@@ -106,6 +106,16 @@
     return true;
   }
 
+  /** Unblock the person listed as `id`, by whichever marks they have: somebody the desktop app met in a server's world has two, by
+   *  their key and by the server's code for them, with one date and one name (src/net/block_list.rs). False when they were not blocked. */
+  function unblock(marks, id, now) {
+    const mark = marks[id];
+    if (!isOn(mark)) return false;
+    const theirs = ([other, m]) => other === id || (mark[2] !== '' && isOn(m) && m[0] === mark[0] && m[2] === mark[2]);
+    for (const [other] of Object.entries(marks).filter(theirs)) set(marks, other, false, '', now);
+    return true;
+  }
+
   /** Does `mark` know something later than `other`, of the same person? Never decided by the name: two
    *  devices that blocked somebody in the same millisecond under two names would send each other theirs
    *  for ever. */
@@ -125,12 +135,13 @@
     return changed;
   }
 
-  /** Everyone blocked, newest first: [{id, name, ts}], the name empty where none was known. */
+  /** Everyone blocked, newest first and each once: [{id, name, ts}], the name empty where none was known. */
   function people(marks) {
     return Object.entries(marks)
       .filter(([, mark]) => isOn(mark))
       .map(([id, mark]) => ({ id, name: mark[2], ts: mark[0] }))
-      .sort((a, b) => b.ts - a.ts || (a.id < b.id ? -1 : 1));
+      .sort((a, b) => b.ts - a.ts || (a.id < b.id ? -1 : 1))
+      .filter((p, i, all) => !p.name || i === all.findIndex((q) => q.ts === p.ts && q.name === p.name));
   }
 
   /**
@@ -183,7 +194,7 @@
     get BLOCKED_LINE() { return say('chat.safety.blocked_line'); },
     get UNBLOCKED_LINE() { return say('chat.safety.unblocked_line'); },
     blockKeyNorm,
-    HosBlockList: { SENT_MOST, idOf, isOn, blockedAt, blockedSince, afterBlock, set, join, people, owed, read, seal, open },
+    HosBlockList: { SENT_MOST, idOf, isOn, blockedAt, blockedSince, afterBlock, set, unblock, join, people, owed, read, seal, open },
   };
   if (typeof module === 'object' && module && module.exports) module.exports = api;
   // The getters themselves go on window (Object.assign would read each word once, now).

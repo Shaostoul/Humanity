@@ -600,6 +600,10 @@ impl DmStore {
     pub fn cert_for(&self, peer: &str) -> Option<&str> {
         self.body.certs_from.get(peer).map(|s| s.as_str())
     }
+    /// Every pass I hold: whose it is, and the pass.
+    pub fn passes_to_me(&self) -> impl Iterator<Item = (&String, &String)> {
+        self.body.certs_from.iter()
+    }
     pub fn store_cert_from(&mut self, peer: &str, cert: &str) {
         self.body.certs_from.insert(peer.to_string(), cert.to_string());
     }

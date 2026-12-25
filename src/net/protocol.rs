@@ -17,18 +17,17 @@ pub enum NetMessage {
         player_id: u32,
         world_snapshot: Vec<EntitySnapshot>,
     },
-    /// Another player joined the world.
+    /// Another player is in view, or may be known by another name than before.
     PlayerJoined {
         player_id: u32,
-        name: String,
+        /// Who they are, as far as we may know that (2026-12-25): the server's code for them, and their name and identity
+        /// key only if they let us.
+        #[serde(skip)]
+        person: humanity_core::person::Person,
         position: [f32; 3],
         /// How they look (2026-09-29); None from a client that never sent it.
         #[serde(skip)]
         look: Option<humanity_core::player_look::PlayerLook>,
-        /// Their identity key (2026-10-10), for Block: a blocked key's figure and name are not
-        /// drawn. None from a relay that does not send it.
-        #[serde(skip)]
-        key: Option<String>,
     },
     /// A player left the world.
     PlayerLeft {

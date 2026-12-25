@@ -463,6 +463,21 @@ test("the rules of the list: the first date, a slow clock, a tie, the size", () 
   for (const text of ["[]", "7", "null", "{"]) assert.equal(read(text), null, "no list: " + text);
 });
 
+// Somebody the desktop app met in a server's world: a mark by their key and one by the server's code for them, of one date and one
+// name (src/net/block_list.rs `same`, whose test this follows).
+// RED 2026-12-25 with each of: listed twice; Unblock lifts one mark; Unblock lifts everybody's of that name.
+test("somebody known by a key and by a server's code is one person", () => {
+  const { set, unblock, people, idOf, blockedAt } = block.HosBlockList;
+  const code = "0c".repeat(16);
+  const marks = {};
+  for (const [key, name, at] of [[ANN, "Ann", 5000], [code, "Ann", 5000], [BEN, "Ann", 4000], [CY, "", 4000], [STRANGER, "", 4000]]) set(marks, idOf(key), true, name, at);
+  assert.deepEqual(people(marks).map((p) => [p.name, p.ts]), [["Ann", 5000], ["Ann", 4000], ["", 4000], ["", 4000]]);
+  assert.ok(unblock(marks, people(marks)[0].id, 6000));
+  assert.deepEqual([ANN, code, BEN, CY].map((key) => blockedAt(marks, key)), [null, null, 4000, 4000]);
+  assert.ok(unblock(marks, idOf(CY), 6000) && blockedAt(marks, STRANGER) === 4000, "two of whom no name is known are two");
+  assert.equal(unblock(marks, idOf(CY), 7000), false, "not blocked");
+});
+
 test("Block withdraws the passes, unfollows, and tells only my own devices", async () => {
   const { ctx, sock, store, appended, handle, fn } = await loadChat();
   const S1 = "11".repeat(16);

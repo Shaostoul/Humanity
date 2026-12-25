@@ -87,6 +87,7 @@ pub mod cosmetics;
 /// so terrain / renderer / world placement read the same source of
 /// truth instead of drifting per-view. See `crates/humanity-core/src/cosmos.rs`.
 pub mod cosmos;
+pub mod person; // Somebody else in a server's shared world, as far as one may know them.
 /// How another player looks in a shared world (2026-09-29): compiled into the
 /// app and the relay alike. See `crates/humanity-core/src/player_look.rs`.
 pub mod player_look;

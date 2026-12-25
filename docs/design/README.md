@@ -384,6 +384,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Blocking, safety settings, reports and who can see your address](blocking-and-safe-mode.md)
   (every rule that protects a person, and the messages behind each; the survey, the options and the
   proofs: [the build record](../history/2026-10-blocking-and-safe-mode.md))
+- [Names in the shared world: who sees yours](names-in-the-world.md)
 - [Per-person controls: your settings for one person](per-person-controls.md)
 - [Signed Moderation Logs And Space-Declared Authority](signed_moderation_logs.md)
 - [design/action_log.md](action_log.md)

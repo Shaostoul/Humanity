@@ -859,7 +859,13 @@ impl GuiState {
     /// one site re-introduces the "typing 'i' opens the inventory" class of
     /// bug). (v0.779; NPC talk card joined v0.797)
     pub fn in_world_modal_open(&self) -> bool {
-        self.chat.chat_input_active || self.world_dev.cheat_edit_target.is_some() || self.world_people.npc_talk_target.is_some() || self.world.giving.person.is_some()
+        self.chat.chat_input_active || self.world_dev.cheat_edit_target.is_some() || self.world_people.npc_talk_target.is_some() || self.world.giving.person.is_some() || self.reports_in_world()
+    }
+
+    /// Is the Report window open about somebody met in the world, with no page over the world?
+    pub fn reports_in_world(&self) -> bool {
+        let about = self.chat.reports.dialog.as_ref().and_then(|d| d.context);
+        self.shell.active_page == GuiPage::None && about == Some(crate::net::report::ReportContext::World)
     }
 
     /// True while an in-world PANEL with buttons is open that is not a modal
@@ -921,6 +927,9 @@ impl GuiState {
         self.world_dev.cheat_edit_snapshot_pending = false;
         self.world_people.npc_talk_target = None;
         self.world.giving.person = None;
+        if self.reports_in_world() {
+            self.chat.reports.dialog = None;
+        }
     }
 
     /// Advance the open NPC dialogue card to its next line (v0.797). Shared by

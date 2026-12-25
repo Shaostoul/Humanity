@@ -20,7 +20,7 @@
 //!
 //! Erasing an account deletes its lines and exporting it lists them (storage/account.rs).
 
-use humanity_systems::giving::{Goods, Lying, Rules, Way};
+use humanity_systems::giving::{Goods, Rules, Way};
 use rusqlite::{params, OptionalExtension};
 
 use super::{real_day_now, Storage};
@@ -30,6 +30,20 @@ use super::{real_day_now, Storage};
 pub struct Now {
     pub real_s: i64,
     pub world_s: f64,
+}
+
+/// One that lies there, in the ship's metres, as the server knows it. Nobody is sent this: handlers/names_shown.rs `things_told` makes of
+/// it what each person may know, and so it cannot be written as JSON.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Laid {
+    pub id: String,
+    pub goods: Goods,
+    pub at: [f32; 3],
+    /// Whose it was: their name, and their key.
+    pub by: String,
+    pub by_key: String,
+    /// It is its owner's still, who is down, and can only be borrowed (handlers/lending.rs).
+    pub lent: bool,
 }
 
 /// A line of somebody's own list.
@@ -57,7 +71,7 @@ pub struct Gone {
 #[derive(Debug, Clone, PartialEq)]
 pub enum PutDown {
     /// It lies there; and these were taken home to make room.
-    Lies(Lying, Vec<Gone>),
+    Lies(Laid, Vec<Gone>),
     /// It was put down before: the answer was lost on the way.
     Already,
     /// That is as many as one person may put down in a day.
@@ -68,7 +82,7 @@ pub enum PutDown {
 
 /// A row of lying_things.
 struct Row {
-    lying: Lying,
+    lying: Laid,
     home: String,
     since: Now,
     to: Option<String>,
@@ -78,7 +92,7 @@ const COLUMNS: &str = "id, owner_key, by_name, home, item, qty, wear, quality, a
 
 fn row(r: &rusqlite::Row) -> rusqlite::Result<Row> {
     let goods = Goods { item: r.get(4)?, qty: r.get(5)?, wear: r.get(6)?, quality: r.get(7)?, age_s: r.get(8)? };
-    let lying = Lying { id: r.get(0)?, goods, at: [r.get(9)?, r.get(10)?, r.get(11)?], by: r.get(2)?, by_key: r.get(1)?, lent: false };
+    let lying = Laid { id: r.get(0)?, goods, at: [r.get(9)?, r.get(10)?, r.get(11)?], by: r.get(2)?, by_key: r.get(1)?, lent: false };
     Ok(Row { lying, home: r.get(3)?, since: Now { real_s: r.get(12)?, world_s: r.get(13)? }, to: r.get(14)? })
 }
 
@@ -123,7 +137,7 @@ fn brought_back(tx: &rusqlite::Transaction, rows: Vec<Row>, now: Now, is_food: &
 impl Storage {
     /// Somebody puts `thing` down, out of the save whose home is `home`, for anybody or for `to`. Its `id` is their own game's for it, and
     /// it gets another.
-    pub fn put_down(&self, home: &str, thing: Lying, to: Option<&str>, now: Now, rules: &Rules, is_food: &dyn Fn(&str) -> bool) -> Result<PutDown, rusqlite::Error> {
+    pub fn put_down(&self, home: &str, thing: Laid, to: Option<&str>, now: Now, rules: &Rules, is_food: &dyn Fn(&str) -> bool) -> Result<PutDown, rusqlite::Error> {
         let key = thing.by_key.as_str();
         if self.was_put_down(key, &thing.id)? {
             return Ok(PutDown::Already);
@@ -154,7 +168,7 @@ impl Storage {
                 }
             }
             write_down(&tx, key, home, &Moved { id: thing.id.clone(), way: Way::Down, goods: thing.goods.clone(), had: false })?;
-            let lies = Lying { id: new_id(), ..thing.clone() };
+            let lies = Laid { id: new_id(), ..thing.clone() };
             let (g, at) = (&lies.goods, lies.at);
             tx.execute(
                 &format!("INSERT INTO lying_things ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)"),
@@ -223,7 +237,7 @@ impl Storage {
     }
 
     /// Everything that lies there for anybody, oldest first.
-    pub fn all_lying(&self) -> Result<Vec<Lying>, rusqlite::Error> {
+    pub fn all_lying(&self) -> Result<Vec<Laid>, rusqlite::Error> {
         self.with_conn(|conn| {
             let mut all = conn.prepare(&format!("SELECT {COLUMNS} FROM lying_things WHERE to_key IS NULL ORDER BY since_s, id"))?;
             let rows = all.query_map([], |r| Ok(row(r)?.lying))?;
@@ -232,7 +246,7 @@ impl Storage {
     }
 
     /// One that lies there, or is held out: and whether it is.
-    pub fn lying(&self, id: &str) -> Result<Option<(Lying, bool)>, rusqlite::Error> {
+    pub fn lying(&self, id: &str) -> Result<Option<(Laid, bool)>, rusqlite::Error> {
         self.with_conn(|conn| conn.query_row(&format!("SELECT {COLUMNS} FROM lying_things WHERE id = ?1"), params![id], |r| row(r).map(|r| (r.lying, r.to.is_some()))).optional())
     }
 

@@ -1,6 +1,7 @@
 //! THE CARD OF ANOTHER PERSON IN THE WORLD (2026-12-23; docs/design/game-modes.md, section 7.6, rung G2): opened with the Use key
 //! while facing somebody. It lists what this person carries, what is in their hands first, each with how it is and a button that holds
-//! it out to them. engine/giving.rs does the holding out.
+//! it out to them. engine/giving.rs does the holding out. Under that, Block and Report: the one place where somebody can be blocked
+//! or reported whose name one may not know (2026-12-25, docs/design/names-in-the-world.md).
 //!
 //! It lies where the talk card of the ship's crew lies, and closes as that does: with its button, Esc, a click beside it, or by
 //! walking away.
@@ -22,6 +23,8 @@ const LIST_SHARE: f32 = 0.5;
 /// What was clicked.
 enum Does {
     Give(Source),
+    Block,
+    Report,
     Close,
 }
 
@@ -34,19 +37,29 @@ pub(crate) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         .show(ctx, |ui| {
             egui::Frame::popup(ui.style()).inner_margin(egui::Margin::same(12)).show(ui, |ui| {
                 ui.set_width(WIDTH);
-                ui.label(RichText::new(&card.name).strong().color(theme.accent()));
-                ui.label(RichText::new(tf("giving.card.intro", &[("name", &card.name)])).size(theme.font_size_small).color(theme.text_secondary()));
+                ui.label(RichText::new(card.person.called()).strong().color(theme.accent()));
+                ui.label(RichText::new(tf("giving.card.intro", &[("name", &card.person.called())])).size(theme.font_size_small).color(theme.text_secondary()));
                 ui.separator();
                 does = list(ui, theme, state, &mut card);
                 ui.separator();
-                if Button::secondary(t("giving.card.close")).hint("giving.card.close_hint").show(ui, theme) {
-                    does = Some(Does::Close);
-                }
+                ui.horizontal(|ui| {
+                    if Button::secondary(t("giving.card.close")).hint("giving.card.close_hint").show(ui, theme) {
+                        does = Some(Does::Close);
+                    }
+                    if Button::secondary(t("chat.block")).hint("giving.card.block_hint").show(ui, theme) {
+                        does = Some(Does::Block);
+                    }
+                    if Button::secondary(t("chat.report")).hint("giving.card.report_hint").show(ui, theme) {
+                        does = Some(Does::Report);
+                    }
+                });
             });
         });
     let beside = ctx.input(|i| i.pointer.any_click()) && ctx.input(|i| i.pointer.interact_pos()).is_some_and(|p| !area.response.rect.contains(p));
     match does {
-        Some(Does::Give(from)) => state.world.giving.ask = Some(PutDownAsk { from, to: Some((card.key, card.name)) }),
+        Some(Does::Give(from)) => state.world.giving.ask = Some(PutDownAsk { from, to: Some(card.person) }),
+        Some(Does::Block) => crate::engine::block::block_person(state, &card.person),
+        Some(Does::Report) => crate::engine::report::open_in_world(state, &card.person),
         Some(Does::Close) => {}
         None if beside => {}
         None => state.world.giving.person = Some(card),

@@ -3,7 +3,7 @@
 use egui::{Align2, Color32, FontId, Pos2, Rect, RichText, CornerRadius, Vec2};
 use crate::gui::layers;
 use glam::{Mat4, Vec3};
-use humanity_core::i18n::{t, tf, tn};
+use humanity_core::i18n::{list_and, t, tf, tn};
 use crate::gui::GuiState;
 use crate::gui::theme::Theme;
 use crate::updater::UpdateState;
@@ -247,14 +247,11 @@ pub fn draw(
                     tf("hud.shared_world_at", &[("server", &host)])
                 };
                 text_shadowed(painter, Pos2::new(16.0, y), Align2::LEFT_TOP, &header, 12.0, theme.accent());
-                let others = state.world_people.copresence_names.len();
-                let (roster, col) = if others == 0 {
+                let (named, more) = &state.world_people.copresence_here;
+                let (roster, col) = if named.len() + more == 0 {
                     (t("hud.others_none").to_string(), theme.text_muted())
                 } else {
-                    // truncate_chars (below in this file) is char-safe AND trims
-                    // a dangling ", " before the ellipsis (v0.779 reuse fix).
-                    let names = truncate_chars(&state.world_people.copresence_names.join(t("common.list_separator")), 48);
-                    (tf("hud.others_here", &[("n", &others), ("names", &names)]), theme.success())
+                    (who_is_here(named, *more), theme.success())
                 };
                 text_shadowed(painter, Pos2::new(16.0, y + 16.0), Align2::LEFT_TOP, &roster, 11.0, col);
             } else if let Some((title, lines)) = state.world_people.line.hud_lines() {
@@ -1414,6 +1411,19 @@ pub(crate) fn quest_line(step_desc: &str, step_index: usize, step_total: usize) 
     } else {
         step_desc.to_string()
     }
+}
+
+/// Who else is in the shared world: how many, the names of those who let us know them, and how many more there are.
+fn who_is_here(named: &[String], more: usize) -> String {
+    let n = named.len() + more;
+    if named.is_empty() {
+        return tf("hud.others_nameless", &[("n", &n)]);
+    }
+    // truncate_chars (below) is char-safe AND trims a dangling ", " before the ellipsis (v0.779 reuse fix).
+    let names = truncate_chars(&named.join(t("common.list_separator")), 48);
+    let more = (more > 0).then(|| tn("hud.others_more", more as i64, &[]));
+    let names = more.map_or(names.clone(), |more| list_and(&[names.as_str(), more.as_str()]));
+    tf("hud.others_here", &[("n", &n), ("names", &names)])
 }
 
 /// Truncate to at most `max` characters, replacing the tail with "..." when cut.
@@ -2766,6 +2776,17 @@ mod crew_label_tests {
         let dry_here = sky("Rain", 20.0, (2.0, 0.0), Falling::NONE, "");
         assert_eq!(weather_line(&dry_here), "🌧 Rain 20C  wind 2 m/s from W");
         assert_eq!((wind_from(0.0, -5.0), wind_from(5.0, 0.0), wind_from(-3.0, 3.0)), ("N", "W", "SE"));
+    }
+
+    /// WHO IS HERE: those whose names we may know, and how many more there are; a long list keeps the count.
+    ///
+    /// RED 2026-12-25 with each of: the nameless are not counted; they are not said; the count is cut off with the names.
+    #[test]
+    fn the_nameless_are_counted_not_named() {
+        let here = |named: &[&str], more: usize| who_is_here(&named.iter().map(|n| n.to_string()).collect::<Vec<_>>(), more);
+        assert_eq!([here(&["Ada"], 0), here(&["Ada", "Ben"], 1), here(&["Ada"], 12), here(&[], 1)], ["1 here: Ada", "3 here: Ada, Ben and 1 other", "13 here: Ada and 12 others", "1 here"]);
+        let long = here(&["Somebody with a long name"; 9], 3);
+        assert!(long.starts_with("12 here: Somebody") && long.ends_with("... and 3 others"), "{long}");
     }
 
     #[test]

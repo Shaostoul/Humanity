@@ -826,7 +826,7 @@
       "not_kept": "这个浏览器无法保存那项设置。",
       "open_hint": "选择谁可以给你发消息、打电话，或在游戏里递东西给你；回应联系请求；查看你拉黑了谁；打开或关闭消息上的警告。",
       "phrase_note": "你的恢复短语绝不会发送出去，也没有开关能改变这一点：如果你要发送的内容里，按顺序含有其中四个或更多单词，发送就会停止，任何内容都不会离开这台设备。这项保护在你的身份解锁期间有效。",
-      "reach_intro": "为每一种联系方式选择谁可以联系你。这个服务器会执行你的选择。",
+      "reach_intro": "为每一种联系方式选择谁可以联系你，以及谁在游戏里看得到你的名字。这个服务器会执行你的选择。",
       "reach_kind": "谁可以联系我：{{kind}}",
       "reach_offline": "未连接，所以什么都没有更改。连接到服务器，才能更改谁可以在那里联系你。",
       "reach_waiting": "正在等这个服务器发来你的设置。在那之前，这里显示的是安全的默认设置，不能更改。",
@@ -2118,6 +2118,7 @@
       "lead": "这条举报会发给这个服务器的管理员和协管员，并用你的密钥签名。不会告诉 {{name}} 是谁举报的。",
       "media_evidence": "服务器会按编号找到这个项目，并为它的管理员和协管员保留指向它的记录：标题、类型、标签以及谁可以看到它，绝不包含文件本身。",
       "messages_to_include": "要附上的消息",
+      "met_in_world": "没有附上任何内容。请在备注里写下发生了什么。即使服务器没有告诉你对方的名字，它也知道这是谁。",
       "no_candidates": "这里没有可以附上的对方消息：只有举报功能启用之后保存在这台设备上的消息，才带有对方的签名。",
       "no_messages_attached": "没有附上任何消息。要附上消息，请在你与对方的对话中举报。",
       "no_reasons": "无法加载举报理由的列表（data/{{file}}），所以现在不能从这个应用发送举报。",
@@ -3426,6 +3427,7 @@
       "context_media": "文件页面上的项目",
       "context_post": "公开帖子",
       "context_profile": "个人资料",
+      "context_world": "在共享世界里",
       "decide_note_hint": "你对这个决定的备注。它会与举报一起保存；可以留空。",
       "decide_note_placeholder": "对这个决定的备注（可选，与举报一起保存）",
       "decided": "决定：{{decision}}",
@@ -9830,13 +9832,15 @@
     "back": "{{items}} 回到了你的背包里。",
     "brought_home": "没有人捡走 {{items}}，已放进你的家中储物。",
     "card": {
+      "block_hint": "你不再看到对方，也看不到对方放下的东西，对方的任何内容都不会传到你这里。对方不会收到通知。可以在“设置 > 安全”里撤销。",
       "close": "关闭",
       "close_hint": "关闭这张卡片。走开也会关闭它。",
       "give": "赠送",
       "give_hint": "你把东西递给对方。对方 1 分钟内没有接，它就回到你的背包里。",
       "in_hand": "在你手里",
       "intro": "把你带着的东西送给 {{name}}。这是免费的：对方收下，或者东西回到你这里。",
-      "nothing": "你身上没有可以送出的东西。"
+      "nothing": "你身上没有可以送出的东西。",
+      "report_hint": "告诉照看这个服务器的人。即使你看不到对方是谁，他们也能看到。"
     },
     "down": "你放下了 {{items}}。按一下 {{key}} 可以再捡起来。",
     "down_shared": "你放下了 {{items}}。这里的任何人都可以捡走。按一下 {{key}} 可以收回。",
@@ -10129,7 +10133,7 @@
     "reach_friends": "持有你给的任何有效通行证的人。",
     "reach_groups": "好友，加上和你同在一个点对点群组里的人。",
     "reach_groups_name": "好友和群组",
-    "reach_intro": "每个人为消息、通话和游戏里的赠送各选一个范围，中继在门口凭发送者出示的通行证来执行。",
+    "reach_intro": "每个人为消息、通话、游戏里的赠送，以及自己在共享世界里的名字各选一个范围，中继在门口凭发送者出示的通行证来执行。",
     "reach_nobody": "谁都不行。",
     "reimport_body": "一项供应由提供方加上你自己固定的 SKU 来识别，所以重复导入会发布新的修订版，而不会产生重复条目。供应到期会失效，默认 30 天，所以名录里不会堆满无人理会的条目。",
     "reimport_lead": "重新导入就是日常做法。",
@@ -16626,6 +16630,11 @@
     "nothing_in_reach": "够得到的地方什么都没有",
     "opening_locked": "{{door}} [已锁]",
     "others_here": "{{n}} 人在这里：{{names}}",
+    "others_more": {
+      "one": "另外 1 人",
+      "other": "另外 {{n}} 人"
+    },
+    "others_nameless": "{{n}} 人在这里",
     "others_none": "这里还没有别人",
     "pack_all_back": "你取回了包裹里的所有东西：{{items}}。",
     "pack_gone": {
@@ -17179,6 +17188,7 @@
     "quiet_allow": "通话和消息不受免打扰时段限制",
     "quiet_allow_hint": "把对方加入你的始终允许名单：在你的免打扰时段，对方的通话会响铃，对方的消息会通知你。",
     "quiet_allow_nothing": "来自对方的通知已设为“不通知”，所以什么都不会通知你。",
+    "somebody": "某个人",
     "files": "来自 {{name}} 的文件",
     "files_hint": "对方发来的哪些文件可以不经询问就打开。其他所有人发来的文件，由“设置”中的“消息中的文件”决定。",
     "files_mine": "按我的设置",
@@ -17472,6 +17482,7 @@
       "call": "通话",
       "give": "赠送",
       "message": "消息",
+      "name": "你在游戏世界里的名字",
       "voice_message": "语音消息"
     },
     "meaning": {
@@ -17495,6 +17506,11 @@
         "friends": "你的好友可以给你发消息。其他人都可以发送联系请求，请求里只有对方的名字。",
         "groups": "好友，以及与你同在一个群组的人，都可以给你发消息。其他人都可以发送联系请求。",
         "nobody": "没有人可以在这里给你发消息，好友也不行，联系请求也已关闭。"
+      },
+      "name": {
+        "anyone": "在游戏里，你遇到的每个人都看得到你的名字。",
+        "friends": "在游戏里，你的好友看得到你的名字。对其他人来说，你是“某个人”。",
+        "nobody": "在游戏里，没有人看得到你的名字，好友也不例外。对所有人来说，你都是“某个人”。"
       },
       "voice_message": {
         "anyone": "这个服务器上的任何人都可以给你发语音消息。不是你好友的人，每天只能发少量语音消息。",
@@ -18506,7 +18522,7 @@
     "blocked": "已拉黑的人",
     "blocked_afresh": "这里少了谁吗？这份名单在 2026 年 12 月下旬重新开始。在那之前拉黑的人，需要重新拉黑一次。",
     "blocked_intro": "拉黑一个人后，你就看不到来自对方的任何内容：在这台设备上使用的每个服务器上，对方的消息、帖子、表情回应、通话和联系请求都不会出现。拉黑还会收回你给对方的通行证。对方不会收到通知。使用同一套恢复短语的每台设备也都会拉黑对方，新设备也一样。替你传递名单的服务器读不到名单的内容。",
-    "blocked_limits": "拉黑做不到的事：不能阻止对方看到你的公开帖子或公开的个人资料，不能阻止有人生成新的密钥，不能把对方从不归你管理的公开频道、语音频道或群组中移除，也不能阻止对方在共享世界里站在你附近。",
+    "blocked_limits": "拉黑做不到的事：不能阻止对方看到你的公开帖子或公开的个人资料，不能阻止有人生成新的密钥，不能把对方从不归你管理的公开频道、语音频道或群组中移除，也不能阻止对方在共享世界里站在你附近。在那里没有让你看到名字的人，要面向对方，再选择“拉黑”；如果你只在聊天里拉黑了对方，你仍可能遇到作为“某个人”的对方。",
     "blocked_locked": "解锁你的身份，才能看到你拉黑的人。",
     "blocked_lost": "这台设备上的拉黑名单读不出来。它会用你的服务器保存的那一份重新补上。请看一遍名单，把缺少的人重新拉黑。",
     "blocked_none": "还没有拉黑任何人。可以在消息的菜单、对方的个人资料、私信或联系请求里拉黑对方。",
@@ -18517,10 +18533,11 @@
     "chosen_updating": "（正在更新对方的通行证）",
     "encrypted_note": "私信和群聊经过端到端加密。任何人都无法读取它们来查找危险，服务器管理员也不行。频道不是这样：那里写的内容由服务器保存。是否需要警告，只在这台设备上检查。",
     "links_note": "不管这个开关怎么设置，不是你好友的人发来的私信里的链接，只有你选择“打开”时才会打开，就像对方的图片要点击才显示一样。",
+    "name_limits": "聊天里始终显示你的名字。知道你长什么样的人，仍然可能认出你。",
     "not_on_member_list": "（目前不在这个服务器的成员列表里）",
     "phrase_note": "你的恢复短语绝不会发送出去，也没有开关能改变这一点：如果你要发送的内容里，按顺序含有其中四个或更多单词，发送就会停止，任何内容都不会离开这台设备。这项保护在你的身份解锁期间有效。",
     "reach_defaults": "这些是安全的默认设置。服务器还没有发来你的设置。",
-    "reach_intro": "选择谁可以在这个服务器上联系你。服务器会按这些选择检查每条消息、每次通话和游戏里每一次递来的赠送，对每个人都一样：管理员和协管员也不例外。",
+    "reach_intro": "选择谁可以在这个服务器上联系你，以及谁在它的共享世界里看得到你的名字。服务器会按这些选择检查每条消息、每次通话和游戏里每一次递来的赠送，对每个人都一样：管理员和协管员也不例外。",
     "reach_offline": "连接到一个服务器（并解锁你的身份），才能选择谁可以在那里联系你。每个服务器各有自己的设置。",
     "reach_saving": "正在保存：等待服务器确认。",
     "reach_unconfirmed": "服务器没有确认这次更改。它可能还不支持这些设置。",
@@ -28681,7 +28698,7 @@
         "not_kept": "92b389",
         "open_hint": "2b6ba2",
         "phrase_note": "4e9c2f",
-        "reach_intro": "2d5291",
+        "reach_intro": "cc5459",
         "reach_kind": "cddb56",
         "reach_offline": "3720ac",
         "reach_waiting": "fbc980",
@@ -29973,6 +29990,7 @@
         "lead": "708e1a",
         "media_evidence": "393c34",
         "messages_to_include": "fd23cb",
+        "met_in_world": "fd744e",
         "no_candidates": "f2cf79",
         "no_messages_attached": "ea9fae",
         "no_reasons": "74052e",
@@ -31281,6 +31299,7 @@
         "context_media": "8a1e5d",
         "context_post": "8dd2c3",
         "context_profile": "173243",
+        "context_world": "554c0c",
         "decide_note_hint": "20bdaa",
         "decide_note_placeholder": "236e08",
         "decided": "49392d",
@@ -37685,13 +37704,15 @@
       "back": "e474e1",
       "brought_home": "c38a57",
       "card": {
+        "block_hint": "cb4cf8",
         "close": "86ac0e",
         "close_hint": "c1ee27",
         "give": "787925",
         "give_hint": "1c06a3",
         "in_hand": "ac57b1",
         "intro": "433392",
-        "nothing": "79f044"
+        "nothing": "79f044",
+        "report_hint": "8d496e"
       },
       "down": "a3987f",
       "down_shared": "e99e47",
@@ -37984,7 +38005,7 @@
       "reach_friends": "7df3b6",
       "reach_groups": "999e8d",
       "reach_groups_name": "e44166",
-      "reach_intro": "a0d042",
+      "reach_intro": "21a84c",
       "reach_nobody": "5664e8",
       "reimport_body": "c6a0b0",
       "reimport_lead": "939836",
@@ -44481,6 +44502,11 @@
       "nothing_in_reach": "d9128e",
       "opening_locked": "feafff",
       "others_here": "a610e9",
+      "others_more": {
+        "one": "bed11f",
+        "other": "de875e"
+      },
+      "others_nameless": "b63321",
       "others_none": "6c986b",
       "pack_all_back": "171a76",
       "pack_gone": {
@@ -45034,6 +45060,7 @@
       "quiet_allow": "095829",
       "quiet_allow_hint": "00b4d7",
       "quiet_allow_nothing": "37a6bd",
+      "somebody": "c2ad7f",
       "files": "a22e21",
       "files_hint": "ce5f2a",
       "files_mine": "8446aa",
@@ -45327,6 +45354,7 @@
         "call": "ef940a",
         "give": "ffa600",
         "message": "611f2d",
+        "name": "9f609a",
         "voice_message": "a1ea89"
       },
       "meaning": {
@@ -45350,6 +45378,11 @@
           "friends": "70f8a5",
           "groups": "873c88",
           "nobody": "174ec8"
+        },
+        "name": {
+          "anyone": "f91005",
+          "friends": "a36f16",
+          "nobody": "4ec2e8"
         },
         "voice_message": {
           "anyone": "14f7ae",
@@ -46361,7 +46394,7 @@
       "blocked": "c1a89d",
       "blocked_afresh": "b147c0",
       "blocked_intro": "9a88c3",
-      "blocked_limits": "336d19",
+      "blocked_limits": "816327",
       "blocked_locked": "37eed5",
       "blocked_lost": "5ffaaf",
       "blocked_none": "1da445",
@@ -46372,10 +46405,11 @@
       "chosen_updating": "6bbab3",
       "encrypted_note": "a0fd77",
       "links_note": "9624e2",
+      "name_limits": "6bfdf7",
       "not_on_member_list": "c218ac",
       "phrase_note": "4e9c2f",
       "reach_defaults": "4572eb",
-      "reach_intro": "df5599",
+      "reach_intro": "959635",
       "reach_offline": "8d628b",
       "reach_saving": "005e5d",
       "reach_unconfirmed": "c20ef9",

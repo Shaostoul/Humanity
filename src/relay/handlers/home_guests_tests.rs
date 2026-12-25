@@ -82,9 +82,15 @@ impl Relay {
         self.state.game_world.read().await.entities[&player].position
     }
 
+    /// What the server calls `person` for `viewer`.
+    async fn code(&self, viewer: &str, person: &str) -> String {
+        self.state.game_world.read().await.names.code(viewer, person)
+    }
+
     /// `key` shows `who` out, or lets them come again.
     async fn shows_out(&self, key: &str, who: &str, out: bool) {
         self.clock.advance(Duration::from_millis(250));
+        let who = self.code(key, who).await;
         home_show_out::show_out(&self.state, key, &json!({ "type": SHOW_OUT, "who": who, "out": out })).await;
     }
 
@@ -95,6 +101,7 @@ impl Relay {
 
     async fn lets_in(&self, key: &str, by: &str) {
         self.clock.advance(Duration::from_millis(250));
+        let by = self.code(key, by).await;
         home_knocks::let_in(&self.state, key, &json!({ "type": LET_IN, "by": by })).await;
     }
 
@@ -352,7 +359,8 @@ async fn a_knock_is_heard_inside_and_never_answered_by_the_server() {
             heard.push((HashSet::clone(&to), serde_json::from_str::<serde_json::Value>(message.trim_start_matches("__game__:")).expect("a game message")));
         }
     }
-    assert_eq!(heard, vec![(HashSet::from([ann.to_string()]), json!({ "type": KNOCK, "by": bo, "name": "Bo" }))], "she is told, and he nothing");
+    let by = r.code(ann, bo).await;
+    assert_eq!(heard, vec![(HashSet::from([ann.to_string()]), json!({ "type": KNOCK, "by": { "who": by } }))], "she is told, but not his name, and he nothing");
     r.knocks(bo, ANNS).await;
     assert!(r.told(ann, KNOCK).is_empty(), "not again within the minute");
     assert!(r.shut(guest, ANNS, false, 0.0).await, "a knock opens nothing");
@@ -406,7 +414,8 @@ async fn whoever_is_shown_out_stands_on_the_street_and_stays_out() {
     r.stands_in(guest, ANNS).await;
     r.clock.advance(Duration::from_millis(250));
     home_show_out::in_my_home(&r.state, ann).await;
-    assert_eq!(r.told(ann, IN_MY_HOME), vec![json!({ "type": IN_MY_HOME, "people": [{ "key": bo, "name": "Bo" }] })]);
+    let who = r.code(ann, bo).await;
+    assert_eq!(r.told(ann, IN_MY_HOME), vec![json!({ "type": IN_MY_HOME, "people": [{ "who": who }] })], "he has not shown her his name");
     r.clock.advance(Duration::from_millis(250));
     home_show_out::in_my_home(&r.state, bo).await;
     assert!(r.told(bo, IN_MY_HOME).is_empty(), "he has no home here to ask about");

@@ -62,6 +62,7 @@ use std::collections::BTreeSet;
 use serde::{Deserialize, Serialize};
 
 use humanity_core::i18n;
+use humanity_core::person::Person;
 use crate::gui::GuiState;
 use crate::net::dm_pq::{DmInner, CTL_PERMIT};
 use crate::net::dm_store::DmStore;
@@ -990,11 +991,10 @@ pub fn show_out(gs: &GuiState, who: &str, out: bool) -> Result<(), String> {
     ask_server(gs, serde_json::json!({ "type": humanity_ship::starts::SHOW_OUT, "who": who, "out": out }))
 }
 
-/// Who is in my home now, as the server says: their keys, and the names they go by in the world.
+/// Who is in my home now, as the server says.
 pub(crate) fn heard_in_my_home(gs: &mut GuiState, v: &serde_json::Value) {
-    let text = |p: &serde_json::Value, k: &str| p.get(k).and_then(|v| v.as_str()).unwrap_or_default().to_string();
-    let people = v.get("people").and_then(|l| l.as_array()).into_iter().flatten().map(|p| (text(p, "key"), text(p, "name")));
-    gs.homes.door.inside = people.filter(|(key, _)| !key.is_empty()).collect();
+    let people: Vec<Person> = serde_json::from_value(v["people"].clone()).unwrap_or_default();
+    gs.homes.door.inside = people.into_iter().filter(|p| !p.who.is_empty()).collect();
 }
 
 /// I was shown out of a home, or may come there again.
@@ -1049,8 +1049,9 @@ pub(crate) fn ask_friends(gs: &mut GuiState, now: f64, outbox: &mut Vec<String>)
         shut_if_protected(gs);
     }
     let Some(store) = gs.chat.dm_store.as_ref() else { return };
-    let mut friends: Vec<(&String, &str)> = store.following().iter().filter(|k| store.is_friend(k)).filter_map(|k| Some((k, store.cert_for(k)?))).collect();
-    friends.retain(|(k, _)| !crate::engine::block::is_blocked(gs, k));
+    // Somebody I blocked in chat, who was a friend, too: only then does the server let me know which of the people round me they are, for
+    // this app not to draw them (docs/design/names-in-the-world.md).
+    let mut friends: Vec<(&String, &String)> = store.passes_to_me().filter(|(k, _)| store.is_friend(k) || crate::engine::block::is_blocked(gs, k)).collect();
     friends.sort();
     let shown = gs.homes.household.friends_shown;
     let mut passes = Vec::new();
@@ -1073,6 +1074,7 @@ pub(crate) fn ask_friends(gs: &mut GuiState, now: f64, outbox: &mut Vec<String>)
 /// `game_friends_homes`: of the friends whose passes this is about (`asked`), those who let friends in, and where their
 /// homes stand; sent too when one of them moves house or shuts their door.
 pub(crate) fn heard_friends_homes(gs: &mut GuiState, v: &serde_json::Value) {
+    let blocked: Vec<String> = gs.homes.household.friends_passes.values().filter(|k| crate::engine::block::is_blocked(gs, k)).cloned().collect();
     let hh = &mut gs.homes.household;
     for friend in plots_in(v, "asked").filter_map(|serial| hh.friends_passes.get(&serial).cloned()).collect::<Vec<_>>() {
         hh.friends_homes.remove(&friend);
@@ -1080,7 +1082,7 @@ pub(crate) fn heard_friends_homes(gs: &mut GuiState, v: &serde_json::Value) {
     for home in v.get("homes").and_then(|l| l.as_array()).into_iter().flatten() {
         let text = |k: &str| home.get(k).and_then(|v| v.as_str());
         let friend = text("serial").and_then(|serial| hh.friends_passes.get(serial)).cloned();
-        if let (Some(friend), Some(plot)) = (friend, text("plot")) {
+        if let (Some(friend), Some(plot)) = (friend.filter(|f| !blocked.contains(f)), text("plot")) {
             hh.friends_homes.insert(friend, plot.to_string());
         }
     }

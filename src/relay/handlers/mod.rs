@@ -71,6 +71,7 @@ pub mod msg_handlers;
 pub mod mute;
 /// The name a person goes by here, and changing it (2026-12-21).
 pub mod names;
+pub mod names_shown;
 /// The profile save and request, and the copy for other servers each person's app signs (BUG-191).
 pub mod presence;
 pub mod profile;

@@ -132,6 +132,35 @@ fn a_second_unblock_is_no_block() {
     assert!(phone.is_blocked("ann") && phone.blocked_at("ann") == Some(501), "a new one is dated after both");
 }
 
+/// SOMEBODY KNOWN BY A KEY AND BY A SERVER'S CODE IS ONE PERSON (docs/design/names-in-the-world.md): once both are known, what was done
+/// last with either holds for both, on the list they stand once, and Unblock lets them go whole. Two of whom no name is known are two.
+///
+/// RED 2026-12-25 with each of: what was done first holds; listed twice; Unblock lifts one mark; Unblock lifts everybody's of that name.
+#[test]
+fn a_key_and_a_code_are_one_person() {
+    let (ann, code) = ("a1".repeat(1952), "0c".repeat(16));
+    let mut mine = list("same");
+    assert!(!mine.same(&code, &ann, "Ann", 10), "neither is blocked");
+    mine.block(&ann, "Ann", 100);
+    assert!(mine.apart(&code, &ann) && mine.same(&code, &ann, "Ann", 200) && !mine.apart(&code, &ann));
+    assert!(!mine.same(&code, &ann, "Ann", 300), "they are one already");
+    assert_eq!((mine.blocked_at(&code), mine.blocked_at(&ann), names(&mine)), (Some(200), Some(200), vec!["Ann".to_string()]));
+    // Unblocked by the key alone, on a device that never met them in the world.
+    mine.set(id_of(&ann), false, "", 400);
+    assert!(mine.same(&code, &ann, "Ann", 500) && !mine.is_blocked(&code) && mine.is_empty());
+    // Blocked by the code alone, when they showed no name yet.
+    mine.block(&code, "Somebody", 600);
+    assert!(mine.same(&code, &ann, "Ann", 550) && mine.is_blocked(&ann), "whatever the clock says");
+    mine.block(&"b2".repeat(1952), "Ann", 90);
+    mine.block(&"c3".repeat(1952), "", 90);
+    mine.block(&"c4".repeat(1952), "", 90);
+    assert_eq!(names(&mine), ["Ann", "Ann", "c3c3c3c3", "c4c4c4c4"]);
+    assert!(mine.unblock(&mine.entries()[0].id.clone(), 700));
+    assert_eq!([&code, &ann].map(|who| mine.is_blocked(who)), [false, false]);
+    assert!(mine.unblock(&id_of(&"c3".repeat(1952)), 700));
+    assert_eq!(names(&mine), ["Ann", "c4c4c4c4"]);
+}
+
 /// A server's copy names the 600 changed last and fits in a message, its size says only the next
 /// power of two, and two devices that each blocked more than that stop sending after they agree.
 #[test]

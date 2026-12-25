@@ -45,13 +45,16 @@ fn a_knock_is_offered_at_the_gate_of_a_shut_home_only() {
 fn a_knock_i_do_not_want_to_hear_is_not_heard() {
     crate::config::keep_saves_off_disk();
     let now = Instant::now();
-    let bo = json!({ "type": KNOCK, "by": "b0b0", "name": "Bo" });
-    let at_door = |gs: &GuiState| gs.homes.door.at_mine().map(|(a, _)| (a.key.clone(), a.name.clone()));
+    let bo = json!({ "type": KNOCK, "by": { "who": "b0b0", "name": "Bo" } });
+    let at_door = |gs: &GuiState| gs.homes.door.at_mine().map(|(a, _)| (a.who.who.clone(), a.who.called().to_string()));
     // One at a time: a debug build's stack does not hold two of the app's whole state.
     let mut gs = Box::new(GuiState::default());
     assert!(heard(&mut gs, &bo, now));
     assert_eq!(at_door(&gs), Some(("b0b0".into(), "Bo".into())));
     assert!(!heard(&mut gs, &json!({ "type": KNOCK }), now), "from nobody");
+    gs.homes.door = Default::default();
+    assert!(heard(&mut gs, &json!({ "type": KNOCK, "by": { "who": "c0de" } }), now));
+    assert_eq!(at_door(&gs), Some(("c0de".into(), "Somebody".into())), "who does not say who they are");
     gs.homes.door = Default::default();
 
     let mut list = crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(&[66; 32]).expect("a seed"), "me", "knock");
@@ -99,9 +102,8 @@ fn who_is_in_my_home_is_seen_there_only() {
     let mut stands = |id: u32, key: &str, at: Vec3| {
         world.spawn((RemotePlayer {
             player_id: id,
-            name: "Somebody".into(),
+            person: Person { who: key.into(), ..Default::default() },
             look: None,
-            key: Some(key.into()),
             last_position: at,
             target_position: at,
             last_rotation: glam::Quat::IDENTITY,
@@ -119,7 +121,7 @@ fn who_is_in_my_home_is_seen_there_only() {
     let mut gs = GuiState::default();
     gs.build.ship_structure = Some(ship.clone());
     gs.homes.household.my_plot = Some(MINE.into());
-    let mut there = in_my_home(&world, &gs);
+    let mut there: Vec<String> = in_my_home(&world, &gs).into_iter().map(|p| p.who).collect();
     there.sort();
     assert_eq!(there, ["bo", "dee"]);
     gs.homes.household.my_plot = None;

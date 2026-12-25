@@ -719,7 +719,7 @@ fn forget_shared_world_keeping_home(state: &mut EngineState) {
     // The speed check's books of that session (engine/move_check.rs, increment 4 review M2, M6).
     state.moves.forget_session();
     humanity_systems::time::release_host_clock(&state.data_store);
-    state.gui_state.world_people.copresence_names.clear();
+    state.gui_state.world_people.copresence_here = Default::default();
     let pieces = forget_shared_entities(&mut state.game_world.world);
     crate::engine::lending::leave(state);
     if pieces > 0 {
