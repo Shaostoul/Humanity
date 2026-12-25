@@ -303,6 +303,15 @@ Each line is written the way a player would hear it; the release notes and
 - A server's owner can show what the server costs and what comes in, in figures only the owner enters and signs. Every server has it at /money.
 - A HumanityOS started from the icon by the clock, or by Windows, finds all its files again.
 
+### v0.1600.0 (24 December 2026)
+
+- The ring's floor goes all the way round: the streets curve up and on, with homes on both sides, and 112 of them can be lived in.
+- Street lamps after dark, lit windows far away, and a spine and a mast on the ship.
+- A full server keeps a line: your place in it, how long it may take, and two minutes to step in when it is your turn.
+- Each player needs about a seventh of the internet they did in a crowd of 200, and people far away still move smoothly.
+- What is built on a server stays through a restart, and a home belongs to its owner's key.
+- Room messages are kept for one year unless a server's owner chooses otherwise.
+
 ### Outreach
 
 - HumanityOS is listed on AlternativeTo (approved 18 November 2026), next to Discord, Element, Signal, Telegram and other chat apps: https://alternativeto.net/software/humanityos/about/
