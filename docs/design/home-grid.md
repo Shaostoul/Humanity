@@ -92,7 +92,7 @@ along the axis and 55 m round the ring; the 21 x 34 m cell below, turned a quart
 strip, and the 34 x 34 m square beside it is the garden. A row pair is 74 m along the axis (two
 34 m rows back to back and a 6 m street), and under it the hangar is 55 m and the strip under the
 backs 19 m. The steel ship has 256 plots round each ring (252 until 2026-12-23) and 36 row pairs: 17,326 plots for homes a
-ring. The herds' pasture has 484 of them ([ship-animals.md](ship-animals.md)), the eight town centres 92, and three rows kept free for
+ring. The herds' pasture has 485 of them ([ship-animals.md](ship-animals.md)), the eight town centres 92, and three rows kept free for
 a race track, a sea and a stream 744 (2026-12-24), so 16,005 homes a ring and 32,010 on the ship (section 8).
 
 ## 0. In short
@@ -509,7 +509,7 @@ between blocks:
 | A ring | 256 (64 blocks of 4) | 72 rows (36 pairs) | 18,432 |
 | Shared, 6% (`shared_fraction`) | | | 1,106 |
 | Plots for homes | | | 17,326 |
-| The herds' pasture, the last row pair (2026-12-23) | 256 | 2 rows | 504: 484 homes' plots, 20 parks and commons |
+| The herds' pasture, the last row pair (2026-12-23) | 256 | 2 rows | 504: 485 homes' plots, 19 parks and commons (484 and 20 once the three rows below are kept free, whose shared cells go to the other rows) |
 | Eight town centres (2026-12-24, section 11.2) | every 32nd column | 12 rows each | 96: 92 homes' plots, 4 shared cells |
 | Three rows kept free (2026-12-24): a race track, a sea, a stream (`kept_rows` in `data/ship/gen_rules.ron`) | 256 | 3 rows | 747: 744 homes' plots, 3 parks and commons |
 | **Homes** | | | **16,005 a ring, 32,010 the ship** |
