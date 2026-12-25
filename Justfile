@@ -978,6 +978,8 @@ live-publish *ARGS:
 # CLAUDE.md): no tracked file holds a byte-order mark, UTF-16 or Windows-1252
 # mojibake. About 1.5 s over the whole tree; see scripts/check-encoding.js.
 lints:
+    # GitHub's "check + lints" job runs every command of this recipe too (.github/workflows/verify.yml; a check
+    # added here is added there, or scripts/tests/verify-workflow.test.js fails).
     # scripts/run-lints.js (2026-10-23): each lint compiled once per content into this checkout's
     # target/lint-cache/ (never a shared /tmp name: on 2026-10-20 two sessions overwrote each other's
     # programs), four compiled and four run at a time, and EVERY lint runs: a red one no longer hides
