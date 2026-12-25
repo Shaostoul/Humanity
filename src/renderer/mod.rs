@@ -60,6 +60,7 @@ pub mod camera;
 /// shells and the cloud march. Extracted from mod.rs in v0.1319 - see the
 /// file's header for why this cluster and what its byte-offset pokes need.
 pub mod celestial;
+mod grass_draw;
 pub mod celestial_order;
 /// Frame + texture readback to PNG (screenshot command, hi-res capture, the
 /// probe rig). Extracted from mod.rs in v0.1108 - see the file's header for
@@ -1004,6 +1005,8 @@ pub struct Renderer {
     grass_instance_buf: Option<wgpu::Buffer>,
     grass_instance_cap: usize,
     grass_n: u32,
+    /// They stand beside the ship's streets, so the scene pass draws them (grass_draw.rs).
+    grass_aboard: bool,
     /// This frame's batched patch draws, set by the engine before the
     /// celestial render and consumed by it. Instance i in the storage
     /// buffer is draws[i]; the shadow pass reuses the SAME indices, so a
@@ -2101,6 +2104,7 @@ impl Renderer {
             grass_instance_buf: None,
             grass_instance_cap: 0,
             grass_n: 0,
+            grass_aboard: false,
             patch_draws: Vec::new(),
             patch_batch_rot: Mat4::IDENTITY,
             patch_batch_material: 0,
@@ -2340,6 +2344,7 @@ impl Renderer {
     pub fn set_grass_instances(&mut self, inst: &[mesh::GrassInstance]) {
         let _cost = frame_costs::stage("cpu.grass_upload");
         self.grass_n = inst.len() as u32;
+        self.grass_aboard = false;
         if inst.is_empty() {
             return;
         }

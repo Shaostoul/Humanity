@@ -357,8 +357,9 @@ impl Renderer {
 
             // One batched object-uniform upload (v0.891), with the motion book's previous models,
             // and after the list the slot this view's copies ride (renderer/copies.rs).
-            let copies = who == crate::renderer::gpu_costs::SceneView::Main && self.copies.any(false);
-            self.upload_object_uniforms_motion(objects.iter().chain(copies.then_some(&copies::COPY_SLOT)), Some((false, objects.len())));
+            let live = who == crate::renderer::gpu_costs::SceneView::Main;
+            let (copies, grass) = (live && self.copies.any(false), live && self.grass_aboard);
+            self.upload_object_uniforms_motion(objects.iter().chain((copies || grass).then_some(&copies::COPY_SLOT)), Some((false, objects.len())));
 
             // The list may carry surfaces, vegetation and terrain (P3): one
             // pass per class present, each through its own class PSO.
@@ -371,6 +372,10 @@ impl Renderer {
             if copies {
                 self.draw_copies(&mut render_pass, objects.len(), false);
                 self.draw_opaque_objects(&mut render_pass, objects, &(0..behind), "scene opaque pass");
+            }
+            // The grass beside the streets, over the ground it stands on (grass_draw.rs).
+            if grass {
+                self.draw_grass(&mut render_pass, objects.len());
             }
             // Middle-distance bodies, skinned in the vertex shader (character
             // animation rung 1, renderer/skinning.rs); near bodies are already

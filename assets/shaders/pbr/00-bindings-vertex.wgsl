@@ -1767,8 +1767,10 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
         // Any tangent will do (the mesh's own fan covers every azimuth and
         // the yaw below randomises what is left).
         let g = grass_axes(ground_up);
-        let cs = cos(vertex.inst_grass.x);
-        let sn = sin(vertex.inst_grass.x);
+        // (Its tips' glow rides with the yaw, 8 for each 255th of it.)
+        let yaw = vertex.inst_grass.x - 8.0 * floor(vertex.inst_grass.x / 8.0);
+        let cs = cos(yaw);
+        let sn = sin(yaw);
         // A foot leans the whole tuft over, about its own foot.
         let lean = vec2<f32>(vertex.inst_pos_fade.w, vertex.inst_grass.w);
         let up = grass_leans(ground_up, ground_up, g, lean);
@@ -2032,6 +2034,8 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
     // carries the per-tiller ALBEDO instead - which is the only per-instance
     // thing the fragment stage needs and costs no new interpolant.
     if (is_grass) {
+        // How much its tips glow, and how high up the tuft this is (1 is its full height).
+        out.uv = vec2<f32>(floor(vertex.inst_grass.x / 8.0) / 255.0, vertex.position.y);
         let cpk = u32(round(max(vertex.inst_grass.z, 0.0)));
         out.inst_data = vec4<f32>(
             f32((cpk >> 16u) & 255u) / 255.0,

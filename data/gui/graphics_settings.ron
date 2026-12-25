@@ -161,6 +161,8 @@
         (id: "grass_harvest_cap", cost: [Memory(["vram.grass"]), Cpu(["cpu.grass_harvest"])]),
         (id: "grass_density", cost: [Shares(["gpu.scene"]), Memory(["vram.grass"])]),
         (id: "grass_detail", cost: [Shares(["gpu.scene"])]),
+        // Plants that glow (2026-12-24, data/plants_visual.ron `glows`): a number in the shader.
+        (id: "plant_glow", cost: [Free("graphics.free.shader_number")]),
         (id: "water_detail_depth", cost: [Shares(["gpu.celestial_t"])]),
         // ── Image (2026-11-13, renderer/taa.rs) ──
         // Brightness and eyes that adapt (2026-12-22, renderer/exposure.rs): counting the picture's light.

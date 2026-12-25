@@ -1051,6 +1051,10 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
             state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "grass_detail");
+        if widgets::labeled_slider(ui, theme, t("graphics.plant_glow"), &mut state.prefs.settings.plant_glow, 0.0..=crate::config::PLANT_GLOW_MAX) {
+            state.prefs.settings_dirty = true;
+        }
+        graphics_hint(ui, theme, hint, "plant_glow");
         if widgets::labeled_slider(ui, theme, t("graphics.water_detail_depth"), &mut state.prefs.settings.water_detail_depth, 14.0..=20.0) {
             state.prefs.settings_dirty = true;
         }

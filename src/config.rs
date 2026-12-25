@@ -744,6 +744,9 @@ pub struct AppConfig {
     /// mesh rung; see `terrain::grass::grass_layer_on`).
     #[serde(default = "default_grass_detail")]
     pub grass_detail: f32,
+    /// How strongly plants glow after dark (2026-12-24), 0.0..=2.0: 1.0 is as data/plants_visual.ron says, 0 not at all.
+    #[serde(default = "default_plant_glow")]
+    pub plant_glow: f32,
     /// Vegetation LOD (v0.923): tree silhouette-card far cutoff (m).
     #[serde(default = "default_veg_tree_card_m")]
     pub veg_tree_card_m: f32,
@@ -1530,6 +1533,9 @@ fn default_tree_density() -> f32 { 0.6 }
 fn default_grass_density() -> f32 { 1.0 }
 /// 0.6 = the shipped tiller mesh, 9 blades x 3 segments.
 fn default_grass_detail() -> f32 { 0.6 }
+fn default_plant_glow() -> f32 { 1.0 }
+/// The most the glow of plants can be turned up.
+pub const PLANT_GLOW_MAX: f32 = 2.0;
 fn default_effects() -> String { crate::renderer::effect_levels::DEFAULT_LEVEL.to_string() }
 fn default_veg_tree_card_m() -> f32 { 1500.0 }
 fn default_aerial_strength() -> f32 { 1.0 }
@@ -1941,6 +1947,7 @@ impl AppConfig {
             tree_density: state.prefs.settings.tree_density,
             grass_density: state.prefs.settings.grass_density,
             grass_detail: state.prefs.settings.grass_detail,
+            plant_glow: state.prefs.settings.plant_glow,
             veg_tree_card_m: state.prefs.settings.veg_tree_card_m,
             sun_shadows: state.prefs.settings.sun_shadows,
             open_sky: state.prefs.settings.open_sky,
@@ -2335,6 +2342,7 @@ impl AppConfig {
             humanity_terrain::grass::GRASS_COVER_MAX,
         );
         state.prefs.settings.grass_detail = self.grass_detail.clamp(0.0, 1.0);
+        state.prefs.settings.plant_glow = self.plant_glow.clamp(0.0, PLANT_GLOW_MAX);
         state.prefs.settings.veg_tree_card_m = self.veg_tree_card_m.clamp(100.0, TREE_CARD_MAX_M);
         state.prefs.settings.sun_shadows = self.sun_shadows;
         state.prefs.settings.open_sky = self.open_sky;

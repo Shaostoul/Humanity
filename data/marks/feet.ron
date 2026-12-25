@@ -28,6 +28,6 @@
         stays: 0.4,
         rises_s: 240.0,
         // At most this many steps are remembered.
-        keep: 400,
+        keep: 1000,
     ),
 )

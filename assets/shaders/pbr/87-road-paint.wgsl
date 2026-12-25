@@ -5,9 +5,14 @@
 // The rows of one, after the sidewalks':
 //   0  from and to across the street; from and to along it (below 0: back from its end)
 //   1  bars: how far apart (0: one whole) and how wide; dashes: how far apart and how long
-//   2  its color; how much it hides      3  how worn it is; its roughness; what it gives back; (spare)
+//   2  its color; how much it hides      3  how worn it is; its roughness; what it gives back; (0)
 // What it gives back is what a reflector sends to a lamp right beside the eye, nits for each lux that falls on it;
 // 80-fragment-shared.wgsl adds it for each lamp.
+//
+// Or of a strip of glowing grass, which is drawn as real tufts near the eye (src/engine/street_grass.rs) and past them
+// shines from the ground as much as they do:
+//   1  (0); how far off tufts are drawn; (0); how thick (1 is all)      2  what its tips send; (0)
+//   3  (0) (0) (0); how much glowing leaf stands on a square metre
 
 // The share of a pixel `wide` metres wide at `x` that lies between two edges.
 fn road_box(x: f32, from_m: f32, to_m: f32, wide: f32) -> f32 {
@@ -34,7 +39,8 @@ fn road_part(row: u32, at: vec2<f32>, long: f32, wide: vec2<f32>) -> f32 {
 }
 
 // `laid` with that paint on it, worn thin in patches as feet and wheels leave it. `seed` tells one street from the next.
-fn road_paint(row: u32, at: vec2<f32>, long: f32, wide: vec2<f32>, seed: f32, laid: PathLaid) -> PathLaid {
+// It is seen from `away` metres off, `steep` from straight above (1) to flat along the ground (0).
+fn road_paint(row: u32, at: vec2<f32>, long: f32, wide: vec2<f32>, seed: f32, away: f32, steep: f32, laid: PathLaid) -> PathLaid {
     var out = laid;
     let part = road_part(row, at, long, wide);
     if (part <= 0.0) {
@@ -42,6 +48,12 @@ fn road_paint(row: u32, at: vec2<f32>, long: f32, wide: vec2<f32>, seed: f32, la
     }
     let color = path_row(row + 2u);
     let how = path_row(row + 3u);
+    if (how.w > 0.0) {
+        let cut = path_row(row + 1u);
+        let there = cut.w * road_tufts(away, cut.y);
+        out.sends = out.sends + color.rgb * (part * (1.0 - there) * (1.0 - exp(-how.w / max(steep, 0.05))));
+        return out;
+    }
     let patches = mix(value_noise(vec2<f32>(at.x * 6.0 + 531.0 * seed, at.y * 1.7)), 0.5, smoothstep(0.08, 0.5, max(wide.x, wide.y)));
     let hides = color.w * part * (1.0 - how.x * smoothstep(0.3, 0.7, patches));
     out.on.albedo = mix(laid.on.albedo, color.rgb, hides);
@@ -50,6 +62,19 @@ fn road_paint(row: u32, at: vec2<f32>, long: f32, wide: vec2<f32>, seed: f32, la
     out.on.f0 = mix(laid.on.f0, vec3<f32>(0.04), hides);
     out.gives_back = out.gives_back + how.z * part;
     return out;
+}
+
+// How much of a glowing tuft's light comes from this height of it: the tips' alone, coming up softly.
+fn grass_tip(high: f32) -> f32 {
+    let t = clamp((high - 0.2) / 0.7, 0.0, 1.0);
+    return t * t;
+}
+
+// The share of the tufts that are drawn `away` metres off, when none are past `far_m`: `grass_ramp_at` in
+// crates/humanity-terrain/src/grass_fields.rs, which a test compares.
+fn road_tufts(away: f32, far_m: f32) -> f32 {
+    let near = mix(1.0, 0.311111, clamp((away - 6.0) / 6.0, 0.0, 1.0));
+    return select(near, 0.311111 * clamp((far_m - away) / max(far_m - 12.0, 0.01), 0.0, 1.0), away > 12.0);
 }
 
 // How much of that comes back to the eye from a lamp the way `light`: all of it for a lamp beside the eye, a third at

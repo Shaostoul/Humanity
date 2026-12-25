@@ -1,6 +1,7 @@
 //! WHAT MARKS A SURFACE (2026-12-23, docs/design/surface-marks.md): the prints people leave, the scorch
-//! under a fire, the wear a place has by its data and the glowing stones in the ship's sidewalks, gathered every frame round the player and handed to
-//! the renderer (renderer/surface_marks.rs) in the render frame.
+//! under a fire, the wear a place has by its data, the glowing stones in the ship's sidewalks and the grass beside
+//! them, gathered every frame round the player and handed to the renderer (renderer/surface_marks.rs) in the render
+//! frame.
 //!
 //! For the picture only: prints are not saved and never sent (every player's game leaves its own under the
 //! same feet). The numbers and the kinds are files under data/marks/, read again when saved.
@@ -8,20 +9,27 @@
 use std::collections::{HashMap, VecDeque};
 
 use glam::{DQuat, DVec3, Quat, Vec3};
+use humanity_ship::floor::Pose;
 use serde::Deserialize;
 
 use crate::engine::animation::FigureKey;
 use crate::engine::state::EngineState;
+use crate::engine::street_grass::StreetGrass;
 use crate::engine::tread::{GrassUnderfoot, Tread, Underfoot};
-use crate::renderer::path_stones::Paths;
+use crate::renderer::path_stones::{GrassNow, Paths};
 use crate::renderer::surface_marks::{level, Mark, MarkKind};
 use humanity_core::embedded_data::load_data_or_embedded;
+use humanity_terrain::plant_mesh::{PlantGlow, PlantVisualRegistry};
 
 pub(crate) const FOLDER: &str = "marks/";
 const KINDS: &str = "marks/kinds.ron";
 const FEET: &str = "marks/feet.ron";
 const PLACED: &str = "marks/placed.ron";
 const PATHS: &str = "marks/paths.ron";
+/// How plants glow (its `glows`).
+pub(crate) const PLANTS: &str = "plants_visual.ron";
+/// What the ship's own ground is called among the grounds feet are remembered on (engine/tread.rs).
+const ABOARD: &str = "the ship";
 /// The kind a fire burns into the ground under it.
 const SCORCH: &str = "scorch";
 /// A foot this far over the ground stands on something built, metres.
@@ -59,13 +67,15 @@ fn straight_up() -> [f32; 3] {
     [0.0, 1.0, 0.0]
 }
 
-/// The four files, read together.
+/// The files, read together.
 #[derive(Debug, Clone)]
 struct Files {
     kinds: Vec<MarkKind>,
     feet: Option<FeetRules>,
     placed: Vec<PlacedMark>,
     paths: Paths,
+    /// How the grass beside the streets glows, when its plant does.
+    glow: Option<PlantGlow>,
 }
 
 fn known(kinds: &[MarkKind], id: &str) -> Result<(), String> {
@@ -105,7 +115,18 @@ impl Files {
         let feet = load_data_or_embedded(&dir, FEET, |b| Self::feet(&text(b)?, &kinds)).ok();
         let placed = load_data_or_embedded(&dir, PLACED, |b| Self::placed(&text(b)?, &kinds));
         let paths = load_data_or_embedded(&dir, PATHS, |b| Paths::parse(&text(b)?)).unwrap_or_default();
-        Self { feet, placed: placed.unwrap_or_default(), kinds, paths }
+        let plants = std::fs::read_to_string(dir.join(PLANTS)).unwrap_or_default();
+        let glow = Self::glow(&plants, &paths).unwrap_or_else(|e| {
+            log::warn!("[Marks] {PLANTS}: {e}: the grass beside the streets does not glow");
+            None
+        });
+        Self { feet, placed: placed.unwrap_or_default(), kinds, paths, glow }
+    }
+
+    /// The row of the plants' file that the grass of `paths` names.
+    fn glow(plants: &str, paths: &Paths) -> Result<Option<PlantGlow>, String> {
+        let Some(grass) = &paths.grass else { return Ok(None) };
+        PlantVisualRegistry::from_ron(plants).map_err(|e| e.to_string())?.glow(&grass.glow)
     }
 }
 
@@ -156,20 +177,23 @@ pub(crate) struct Marks {
     soles: HashMap<FigureKey, Sole>,
     /// The steps the grass still shows.
     tread: Tread,
+    /// The grass beside the ship's streets.
+    street_grass: StreetGrass,
     seed: u16,
     /// Showcase pin `marks`: a level's id.
     pub(crate) pin: Option<String>,
 }
 
 impl Marks {
-    /// A file under data/marks/ was saved: read them again on the next frame.
+    /// A file under data/marks/, or the plants', was saved: read them again on the next frame.
     pub(crate) fn reread(&mut self) {
         self.files = None;
+        self.street_grass = StreetGrass::default();
     }
 
     /// What the grass of `body` leans away from now, for the frame it is drawn in (engine/tread.rs).
     pub(crate) fn underfoot(&self, body: &str, now_s: f64, eye_up: (Vec3, Vec3), place: impl Fn(DVec3) -> Vec3, turn: impl Fn(DVec3) -> Vec3) -> Option<Underfoot> {
-        self.tread.underfoot(&self.files.as_ref()?.feet.as_ref()?.grass, body, now_s, eye_up, place, turn)
+        self.tread.underfoot(&self.files.as_ref()?.feet.as_ref()?.grass, None, body, now_s, eye_up, place, turn)
     }
 }
 
@@ -277,6 +301,8 @@ pub(crate) fn run(state: &mut EngineState) {
     let at_rest = Frames::now(state);
     let (eye, body) = (at_rest.eye, &at_rest.body);
     let [wet, hollows, snow, _] = state.camera.cover[0];
+    // Down on a planet the ship is far away.
+    let ship = if body.is_none() { crate::engine::zone_view::plan_to_render(state) } else { None };
     let m = &mut state.marks;
     let files = m.files.get_or_insert_with(Files::read);
 
@@ -287,6 +313,12 @@ pub(crate) fn run(state: &mut EngineState) {
             if let Lies::Planet { at, turn, .. } = at_rest.lay(s.at, lying(s.up, s.ahead)) {
                 m.tread.step(&rules.grass, b, (s.who, s.left), at, turn * DVec3::Z, now_s);
             }
+        }
+        if let Some(ship) = &ship {
+            // Aboard, by where it is in the ship's plan, which does not move as somebody walks round the ring.
+            let (at, ahead) = (at_rest.home.to_render(s.at), at_rest.home.turn_at(s.at.z) * s.ahead);
+            let plan = ship.back();
+            m.tread.step(&rules.grass, ABOARD, (s.who, s.left), plan.point(at.as_dvec3()), plan.turn * ahead.as_dvec3(), now_s);
         }
         let mut sole = m.soles.get(&s.who).copied();
         let left_behind = leaves(rules, outdoors, &mut sole);
@@ -352,11 +384,36 @@ pub(crate) fn run(state: &mut EngineState) {
         out.truncate(most);
     }
     let Some(files) = &state.marks.files else { return };
-    // Down on a planet the ship is far away.
-    let paths = if at_rest.body.is_none() { crate::engine::zone_view::sidewalks_here(state) } else { None };
-    let paths = paths.map(|here| files.paths.rows(&here)).unwrap_or_default();
+    let here = if ship.is_some() { crate::engine::zone_view::sidewalks_here(state) } else { None };
+    let s = &state.gui_state.prefs.settings;
+    let grass = here.as_ref().map(|h| GrassNow::at(files.glow.as_ref(), h.day, h.hour, s.plant_glow, (s.grass_density, s.grass_detail)));
+    let paths = here.map(|h| files.paths.rows(&h, grass.as_ref())).unwrap_or_default();
     if let Some(g) = state.gpu.as_mut().filter(|g| g.renderer.world_built()) {
         g.renderer.set_surface_marks(&out, &files.kinds, &paths);
+    }
+    if let (Some(ship), Some(now)) = (ship, grass) {
+        beside_the_streets(state, &ship, &now, now_s);
+    }
+}
+
+/// The grass beside the ship's streets, handed to the renderer.
+fn beside_the_streets(state: &mut EngineState, ship: &Pose, now: &GrassNow, now_s: f64) {
+    let rings = state.zone_view.streets();
+    let m = &mut state.marks;
+    let Some(files) = &m.files else { return };
+    let Some(grass) = files.paths.grass.as_ref().filter(|_| now.cover > 0.0) else { return };
+    let eye = state.camera.effective_position();
+    let plan = ship.back().point(eye.as_dvec3());
+    // Up is toward the axis.
+    let up = (ship.turn * DVec3::new(0.0, -plan.y, -plan.z).normalize_or(DVec3::Y)).as_vec3();
+    let v = state.camera.view_matrix();
+    let ahead = -Vec3::new(v.x_axis.z, v.y_axis.z, v.z_axis.z);
+    let glow = files.glow.as_ref().filter(|_| now.sends != [0.0; 3]);
+    let feet = files.feet.as_ref().and_then(|f| m.tread.underfoot(&f.grass, glow, ABOARD, now_s, (eye, up), |p| ship.point(p).as_vec3(), |d| (ship.turn * d).as_vec3()));
+    let times = files.glow.map_or(1.0, |g| g.step);
+    let tufts = m.street_grass.place(grass, &rings, plan, ship, (eye, ahead), (now.cover, times), feet.as_ref());
+    if let Some(g) = state.gpu.as_mut().filter(|g| g.renderer.world_built()) {
+        g.renderer.set_grass_aboard(&tufts, now.sends.map(|c| c * times));
     }
 }
 
@@ -367,7 +424,7 @@ mod tests {
 
     fn shipped() -> Files {
         let kinds = MarkKind::parse(MARKS_KINDS_RON).unwrap();
-        Files { feet: Some(Files::feet(MARKS_FEET_RON, &kinds).unwrap()), placed: Files::placed(MARKS_PLACED_RON, &kinds).unwrap(), kinds, paths: Paths::parse(MARKS_PATHS_RON).unwrap() }
+        Files { feet: Some(Files::feet(MARKS_FEET_RON, &kinds).unwrap()), placed: Files::placed(MARKS_PLACED_RON, &kinds).unwrap(), kinds, paths: Paths::parse(MARKS_PATHS_RON).unwrap(), glow: None }
     }
 
     /// Someone walks through snow, over wet soil and in at the door: prints of each, then muddy ones on

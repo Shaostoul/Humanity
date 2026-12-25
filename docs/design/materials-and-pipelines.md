@@ -53,7 +53,7 @@ WGSL has no `#include`, so the module is the parts concatenated in name order:
 | `85-room-gi.wgsl` | 621 | the room probe sample, and what a shiny thing sees of its room (also compiled by the probe update shader) |
 | `86-shiny.wgsl` | 135 | what a model with its own metal and gloss reflects: its room, the ring's deck, a lamp's shape (type 30) |
 | `87-marks.wgsl` | 190 | stains, scorches and prints ([surface-marks.md](surface-marks.md)) |
-| `87-road-paint.wgsl` | 61 | the roads' lines, crossings and reflectors ([surface-marks.md](surface-marks.md), "Road lines") |
+| `87-road-paint.wgsl` | 86 | the roads' lines, crossings and reflectors, and what glowing grass shines far off ([surface-marks.md](surface-marks.md), "Road lines") |
 | `87-path-stones.wgsl` | 364 | which street a spot is on, and the glowing stones in its sidewalks ("Glowing stones" there) |
 | `88-surface-finishes.wgsl` | 223 | skin, cloth, clear coats and eyes ([surface-finishes.md](surface-finishes.md)) |
 | `89-surface-relief.wgsl` | 386 | raised ground, bark and joints ([surface-relief.md](surface-relief.md)) |

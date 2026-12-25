@@ -76,6 +76,19 @@
         ( street: Main, across: (1.1, 5.9), along: (-3.0, -0.6), bars: (0.96, 0.5), color: (0.74, 0.74, 0.70), hides: 0.95, worn: 0.45 ),
         ( street: Crossing, across: (6.0, 8.0), along: (1.0, 5.0), dashes: (1.0, 0.5), color: (0.74, 0.74, 0.70), hides: 0.95, worn: 0.45 ),
     ],
+    // THE GRASS beside the streets, real blades near you. Its tips glow after dark as the row `glow` of
+    // data/plants_visual.ron says; past the last blades the ground itself shines as much.
+    //   strips     where: the kind of street, and from and to across it, metres from its start
+    //   per_m2     how many tufts stand on a square metre when Settings asks for all of them
+    //   height_m   the shortest and the tallest (most are short)
+    grass: Some((
+        strips: [
+            ( street: Main, across: (0.08, 0.92) ),
+            ( street: Round, across: (0.08, 0.92) ),
+            ( street: Round, across: (5.08, 5.92) ),
+        ],
+        per_m2: 110.0, height_m: (0.09, 0.26), color: (0.085, 0.21, 0.045), glow: "street_grass",
+    )),
     // THE TOWNS. So many share each ring evenly, and each is dealt one of these by its own number, never the same as its
     // neighbor's. The town the game starts in has the first.
     // Patterns: Drifts (loose, thick in the middle), Swirls (whorls, left and right in turn), Waves (long bands).

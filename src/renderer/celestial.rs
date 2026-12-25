@@ -1584,37 +1584,11 @@ impl Renderer {
             // each other and against the ground by depth, in any order, and
             // drawing after the ground means most buried fragments are
             // already z-rejected.
-            if self.grass_n > 0 {
-                if let (Some(gm), Some(gbuf)) =
-                    (self.grass_mesh.as_ref(), self.grass_instance_buf.as_ref())
-                {
-                    if let Some(material) = self.materials.get(self.grass_material) {
-                        // The grass material is a strand (type 23), so this
-                        // is the vegetation class's opaque PSO (P3), picked
-                        // by class like every other draw.
-                        render_pass.set_pipeline(
-                            self.pipeline.opaque_for(pipeline::shader_class(material.material_type)),
-                        );
-                        // Object uniform slot 0 is the identity model matrix
-                        // staged by upload_object_uniforms for every frame
-                        // that draws anything; grass ignores it (the vertex
-                        // stage builds its own matrix from the instance) but
-                        // the shared pipeline layout requires group 1 bound.
-                        render_pass.set_bind_group(1, &self.object_bind_group, &[0]);
-                        render_pass.set_bind_group(2, &material.bind_group, &[]);
-                        render_pass.set_bind_group(3, &self.default_texture_bind_group, &[]);
-                        render_pass.set_vertex_buffer(0, gm.vertex_buffer.slice(..));
-                        render_pass.set_vertex_buffer(2, gm.vertex_buffer.slice(..));
-                        render_pass.set_vertex_buffer(1, gbuf.slice(..));
-                        render_pass.set_index_buffer(
-                            gm.index_buffer.slice(..),
-                            wgpu::IndexFormat::Uint32,
-                        );
-                        render_pass.draw_indexed(gm.indices(), gm.base_vertex, 0..self.grass_n);
-                    }
-                }
+            // Object uniform slot 0 is the identity model matrix staged by
+            // upload_object_uniforms for every frame that draws anything.
+            if !self.grass_aboard {
+                self.draw_grass(&mut render_pass, 0);
             }
-
         }
 
         // 12c ORDER FIX (adversarial review finding 3): when the camera is

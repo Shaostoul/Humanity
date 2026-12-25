@@ -334,7 +334,7 @@ fn path_stones(p: vec3<f32>, flat_n: vec3<f32>, view: vec3<f32>, dx: vec3<f32>, 
             let bed = path_row(kind + 1u);
             let seed = vec2<i32>(i32(which.x), i32(block));
             for (var j = u32(names.z); j < u32(names.w); j = j + 4u) {
-                out = road_paint(top + j, l + size.xy, 2.0 * size.y, wide, lattice_hash(seed), out);
+                out = road_paint(top + j, l + size.xy, 2.0 * size.y, wide, lattice_hash(seed), length(q), abs(dot(fall, view)), out);
             }
             for (var j = u32(size.z); j < u32(size.w); j = j + 1u) {
                 let walk = path_row(top + j);

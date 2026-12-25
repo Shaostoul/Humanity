@@ -17,6 +17,7 @@ use glam::Vec3;
 use humanity_ship::home_variety::seed_of;
 use humanity_ship::ship_gen::RingGrid;
 use humanity_ship::sunline::Sunline;
+use humanity_terrain::planet_chunks::{grass_far_m, grass_layer_on};
 use serde::Deserialize;
 
 use crate::renderer::light;
@@ -99,6 +100,35 @@ fn matte() -> f32 {
     0.8
 }
 
+/// A strip of grass along every street of its kind: from and to across it, metres from its start.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Strip {
+    pub street: Street,
+    pub across: (f32, f32),
+}
+
+/// The grass beside the streets, the file's `grass` (engine/street_grass.rs stands the tufts there).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Grass {
+    pub strips: Vec<Strip>,
+    pub per_m2: f32,
+    pub height_m: (f32, f32),
+    pub color: [f32; 3],
+    /// Its row of `glows` in data/plants_visual.ron.
+    pub glow: String,
+}
+
+/// How the grass is this frame: the light its tips send with nobody near (scene units), and how thick (1 is all of it)
+/// and how far off tufts are drawn.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct GrassNow {
+    pub sends: [f32; 3],
+    pub cover: f32,
+    pub far_m: f32,
+}
+
 /// What a town may be dealt, a row of the file's `deals`.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -116,6 +146,8 @@ pub struct Paths {
     pub sidewalks: Vec<Sidewalk>,
     #[serde(default)]
     pub roads: Vec<Paint>,
+    #[serde(default)]
+    pub grass: Option<Grass>,
     pub towns: u32,
     pub deals: Vec<Deal>,
 }
@@ -152,6 +184,9 @@ const PAINT_ROWS: usize = 4;
 /// How many colors a kind can have, and how many rows of the buffer it takes.
 const COLORS: usize = 4;
 const KIND_ROWS: usize = 5 + 2 * COLORS;
+/// The glowing part of a tuft a metre tall, square metres of one side of its blades, each as bright as `grass_tip` of the
+/// shader makes it at its height: a test adds it up from the tuft that is drawn.
+const TIP_AREA: f32 = 0.09;
 /// The shader's PATH_HALO, PATH_HALO_WIDE and PATH_BED: a test compares the light the shader makes with these sums.
 const HALO: f32 = 0.3;
 const HALO_WIDE: f32 = 0.2;
@@ -259,6 +294,9 @@ impl Paths {
         if p.roads.len() > MOST_PAINTS {
             return Err(format!("{} rows of roads: there can be {MOST_PAINTS}", p.roads.len()));
         }
+        if let Some(g) = &p.grass {
+            g.check().map_err(|e| format!("grass: {e}"))?;
+        }
         for r in &p.roads {
             r.check().map_err(|e| format!("the paint from {} to {} m across a {:?} street: {e}", r.across.0, r.across.1, r.street))?;
         }
@@ -299,7 +337,7 @@ impl Paths {
     }
 
     /// Everything the shader is told this frame (87-path-stones.wgsl says what each row holds). Empty: no sidewalks.
-    pub fn rows(&self, here: &Here) -> Vec<[f32; 4]> {
+    pub fn rows(&self, here: &Here, grass: Option<&GrassNow>) -> Vec<[f32; 4]> {
         if (self.sidewalks.is_empty() && self.roads.is_empty()) || here.rings.is_empty() {
             return Vec::new();
         }
@@ -307,7 +345,9 @@ impl Paths {
         let streets_at = 3 + 2 * rings;
         let walks_at = streets_at + 3 * STREETS.len() * rings;
         let paints_at = walks_at + self.sidewalks.len();
-        let towns_at = paints_at + PAINT_ROWS * self.roads.len();
+        // What the strips of grass shine lies with the paints.
+        let shines: Vec<(Street, [[f32; 4]; PAINT_ROWS])> = self.grass.iter().zip(grass).filter(|(_, now)| now.sends != [0.0; 3]).flat_map(|(g, now)| g.strips.iter().map(move |s| (s.street, g.shines(s, now)))).collect();
+        let towns_at = paints_at + PAINT_ROWS * (self.roads.len() + shines.len());
         let kinds_at = towns_at + self.towns as usize * rings;
         let mut out = Vec::with_capacity(kinds_at + KIND_ROWS * self.stones.len());
         out.push(here.eye.extend(here.out_m as f32).to_array());
@@ -321,7 +361,7 @@ impl Paths {
         }
         // Each kind of street's sidewalks together, then its paint.
         let of = |k: Street| self.sidewalks.iter().filter(move |s| s.street == k);
-        let on = |k: Street| self.roads.iter().filter(move |s| s.street == k);
+        let on = |k: Street| self.roads.iter().filter(move |s| s.street == k).map(Paint::rows).chain(shines.iter().filter(move |s| s.0 == k).map(|s| s.1));
         let walks = |k: usize| (walks_at + STREETS[..k].iter().map(|s| of(*s).count()).sum::<usize>()) as f32;
         let paints = |k: usize| (paints_at + PAINT_ROWS * STREETS[..k].iter().map(|s| on(*s).count()).sum::<usize>()) as f32;
         for r in &here.rings {
@@ -329,7 +369,7 @@ impl Paths {
         }
         let all = STREETS.iter().flat_map(|k| of(*k));
         out.extend(all.map(|s| [s.middle_m, s.wide_m * 0.5, s.pattern.map_or(-1.0, |p| p as u32 as f32), 0.0]));
-        out.extend(STREETS.iter().flat_map(|k| on(*k)).flat_map(Paint::rows));
+        out.extend(STREETS.iter().flat_map(|k| on(*k)).flatten());
         for i in 0..rings {
             out.extend(self.dealt(i).into_iter().map(|d| {
                 let d = &self.deals[d];
@@ -373,7 +413,63 @@ impl Paint {
     }
 }
 
+impl Grass {
+    fn check(&self) -> Result<(), String> {
+        let (least, most) = self.height_m;
+        if self.strips.len() > MOST_SIDEWALKS || self.strips.iter().any(|s| !(s.across.0 >= 0.0 && s.across.1 >= s.across.0 + 0.05 && s.across.1 <= 20.0)) {
+            return Err(format!("up to {MOST_SIDEWALKS} strips, each 5 cm across or more, from 0 to 20"));
+        }
+        if !(1.0..=400.0).contains(&self.per_m2) || !(least >= 0.02 && least <= most && most <= 1.5) {
+            return Err("per_m2 goes from 1 to 400, and height_m from 0.02 up to 1.5".into());
+        }
+        if self.color.iter().any(|v| !(0.0..=1.0).contains(v)) {
+            return Err("color goes from 0 to 1".into());
+        }
+        Ok(())
+    }
+
+    /// Of the brightest light a tip can send, how much a tuft `bright` beside the others (0 to 1) sends where a foot has
+    /// lit it by `step` (0 to 1), when that is `times` as bright.
+    pub fn glows(times: f32, bright: f32, step: f32) -> f32 {
+        bright * (1.0 + (times - 1.0) * step) / times
+    }
+
+    /// How bright the tufts are beside the brightest: from 1 down to this, evenly.
+    pub const DIMMEST: f32 = 0.55;
+
+    /// The glowing leaf over a square metre of ground, half of it facing any one way, as bright as the brightest.
+    fn leaf(&self) -> f32 {
+        let (a, b) = self.height_m;
+        // A height is a + (b - a) times the square of a die (street_grass.rs): the mean of its square.
+        let squared = a * a + a * (b - a) * (2.0 / 3.0) + (b - a) * (b - a) * 0.2;
+        0.5 * self.per_m2 * squared * TIP_AREA * (1.0 + Self::DIMMEST) * 0.5
+    }
+
+    /// A strip's rows for the shader: as a paint's, with what the ground sends in for the tufts that are not drawn.
+    fn shines(&self, s: &Strip, now: &GrassNow) -> [[f32; 4]; PAINT_ROWS] {
+        let [r, g, b] = now.sends;
+        [[s.across.0, s.across.1, 0.0, 0.0], [0.0, now.far_m, 0.0, now.cover.min(1.0)], [r, g, b, 0.0], [0.0, 0.0, 0.0, self.leaf()]]
+    }
+}
+
+impl GrassNow {
+    /// Its light by the ship's hour, `strength` (Settings) of it, and as much of it as the person's grass settings draw.
+    pub fn at(glow: Option<&humanity_terrain::plant_mesh::PlantGlow>, day: &Sunline, hour: f32, strength: f32, (cover, detail): (f32, f32)) -> Self {
+        let sends = glow.map_or([0.0; 3], |g| {
+            let lit = day.light_at(hour).lux / day.day.lux.max(1.0e-3);
+            let awake = g.awake(lit, (hour - (day.dusk_h - day.ramp_h * 0.5)).rem_euclid(24.0));
+            g.color.map(|c| c * light::units(g.nits, g.color) * awake * strength)
+        });
+        Self { sends, cover: if grass_layer_on(cover, detail) { cover } else { 0.0 }, far_m: grass_far_m() }
+    }
+}
+
 impl Street {
+    /// Whether it runs along the ring, as a Main street does, and is counted across it.
+    pub fn runs_along(self) -> bool {
+        self != Street::Round
+    }
+
     /// How wide it is on a ring.
     pub fn wide(self, g: &RingGrid) -> f64 {
         match self {

@@ -2914,6 +2914,10 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
         metallic = 0.0;
         roughness = 0.92;
         emissive_strength = 0.0;
+        // Its tips glow (2026-12-24, engine/street_grass.rs): the material holds what the brightest send.
+        if (in.uv.x > 0.0) {
+            proc_emissive = proc_emissive + material.base_color.rgb * (in.uv.x * grass_tip(in.uv.y));
+        }
         // The mesh sets the LEAF organ bit on every face, so a backlit sward
         // glows exactly the way a backlit canopy does. This is the same
         // transmission term the type-20 branch uses; grass is thin tissue

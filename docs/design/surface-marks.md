@@ -94,10 +94,31 @@ streets round the ring are one shared lane, so they have no line in their middle
   no lamp shines. They stand for the glass studs of real roads.
 - **No crossing has more than five bars**, for the same limit on strong stripes as above; a test counts them.
 
+## Glowing grass
+
+Real blades stand on the strips beside every street of the ship. After dark their tips glow, and where a foot comes down
+they swell brighter and fade again over a few seconds.
+
+- **Where they stand**: `grass` in `data/marks/paths.ron` (which strips, how many tufts, how tall, what color). Each tuft's
+  place comes from its own square of ground, so everybody sees the same ones and nothing is sent
+  (`src/engine/street_grass.rs`). The blades are the planet's (one shared tuft drawn many times,
+  `src/renderer/grass_draw.rs`) and follow the same settings for grass: cover, detail and distance.
+- **How they glow**: a row of `glows` in `data/plants_visual.ron`: color, brightness, how long after dusk they are awake,
+  how much brighter a step makes them, how far from the sole, how fast it rises and fades. The dawn puts them out.
+  Garden plants that glow get a row of their own there later.
+- **It is brighter than life, on purpose.** Some mushrooms glow, and since 2024 a petunia on sale in the United States
+  shines a faint green with a mushroom's genes. These colors and this brightness are the ship's own breeding.
+- **Feet** are the ones that bend the grass (above), now remembered aboard too, by where they are in the ship.
+- **It never flashes.** A step may not rise faster than 0.3 s nor fade by half in less than 0.8 s, whatever the file says, and
+  steps together never light a tuft more than one can. A test walks, runs and marches on the spot and counts.
+- **Far off** no tufts are drawn, and the ground shines as much as they would, so the strips stay part of the fine net the
+  land overhead makes. A test adds up the drawn tuft's glowing leaf and compares.
+- **Settings > Graphics > Glowing plants**: from 0 (none, the grass stays) to 2.
+
 ## Settings and modes
 
 Settings > Graphics > Surface marks: Full (512 marks to 60 m), Simplified (128 to 20 m), Off (nothing is worked
-out, and grass stands still). Glowing stones are the same in Full and
+out, and grass on a planet stands still). Glowing stones and the grass beside the streets are the same in Full and
 Simplified, and gone in Off. The dev request `{"marks":"off"}` is the red twin.
 
 ## What it costs
@@ -114,7 +135,8 @@ is no more than the readings differ by themselves. (Measured 2026-12-23; not yet
 ## Not built yet
 
 - Marks people make on purpose (paint, chalk, a poster or a sign): the kinds have no picture.
-- Road lines and reflectors, colored lines that show the way, and signs laid in glowing stones.
+- Colored lines that show the way, and signs laid in glowing stones.
+- Ferns, mushrooms and trees that glow, and a night garden with fireflies.
 - Blood, bullet marks and blade cuts: combat says where it hit, nothing asks for a mark there yet.
 - Prints of animals and tyres made as they move, and grass that parts for them; other players' prints when their feet are not solved.
 - Marks on things that move (a vehicle's mud).

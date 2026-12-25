@@ -173,6 +173,8 @@ pub struct SettingsState {
     /// GRASS DETAIL, 0.1..1.0. The performance knob: blades per tiller and
     /// segments per blade, with width compensating so cover never changes.
     pub grass_detail: f32,
+    /// How strongly plants glow after dark: 1 is as their file says, 0 not at all (engine/street_grass.rs).
+    pub plant_glow: f32,
     /// Vegetation LOD (v0.923): tree silhouette-card far cutoff in metres -
     /// the card stage's outer distance. More ladder stages follow.
     pub veg_tree_card_m: f32,
@@ -557,6 +559,7 @@ impl Default for SettingsState {
             tree_density: 0.6,
             grass_density: 1.0,
             grass_detail: 0.6,
+            plant_glow: 1.0,
             veg_tree_card_m: humanity_core::lod_registry::category("tree").map(|c| c.card_m).unwrap_or(1500.0),
             water_detail_depth: 20.0,
             surface_marks: crate::renderer::surface_marks::DEFAULT_LEVEL.to_string(),

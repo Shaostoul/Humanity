@@ -145,6 +145,55 @@ pub struct PlantVisualRegistry {
     /// from, and from the pinning stage on, its fruit.
     #[serde(default)]
     pub fungi: HashMap<String, FungusVisualDef>,
+    /// Plants that glow after dark (2026-12-24, docs/design/surface-marks.md, "Glowing grass"): plant id, or the
+    /// grass beside the ship's streets, -> its light.
+    #[serde(default)]
+    pub glows: HashMap<String, PlantGlow>,
+}
+
+/// How a plant glows after dark: a row of `glows` in data/plants_visual.ron, whose numbers are explained there.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PlantGlow {
+    pub color: [f32; 3],
+    pub nits: f32,
+    pub wakes_h: f32,
+    pub step: f32,
+    pub step_m: f32,
+    pub rises_s: f32,
+    pub halves_s: f32,
+}
+
+impl PlantGlow {
+    /// What is wrong with it. The slowest a step may rise and fade is held here: that is what keeps it a swell.
+    pub fn check(&self) -> Result<(), String> {
+        let within = |name: &str, v: f32, lo: f32, hi: f32| {
+            if (lo..=hi).contains(&v) { Ok(()) } else { Err(format!("{name} is {v}: between {lo} and {hi}")) }
+        };
+        for c in self.color {
+            within("color", c, 0.0, 1.0)?;
+        }
+        within("nits", self.nits, 0.0, 50.0)?;
+        within("wakes_h", self.wakes_h, 0.05, 12.0)?;
+        within("step", self.step, 1.0, 20.0)?;
+        within("step_m", self.step_m, 0.05, 2.0)?;
+        within("rises_s", self.rises_s, 0.3, 10.0)?;
+        within("halves_s", self.halves_s, 0.8, 8.0)
+    }
+
+    /// How much of it is there when `lit` of the day's light falls (0 to 1) and `dark_h` hours after it began to go:
+    /// none by day, coming up as the dark does.
+    pub fn awake(&self, lit: f32, dark_h: f32) -> f32 {
+        let up = (dark_h / self.wakes_h).clamp(0.0, 1.0);
+        up * up * (3.0 - 2.0 * up) * (1.0 - lit).clamp(0.0, 1.0)
+    }
+
+    /// How much a step lights the plants under it, 0 to 1: `down_s` seconds after the foot came down, and `up_s` after it
+    /// lifted (none while it stands there).
+    pub fn stepped(&self, down_s: f64, up_s: Option<f64>) -> f32 {
+        let t = (down_s as f32 / self.rises_s).clamp(0.0, 1.0);
+        t * t * (3.0 - 2.0 * t) * up_s.map_or(1.0, |s| crate::det_math::exp(-std::f32::consts::LN_2 * s.max(0.0) as f32 / self.halves_s))
+    }
 }
 
 // ── Fungi (data/plants_visual.ron, `fungi`, 2026-09-27) ─────────────────
@@ -275,6 +324,10 @@ impl PlantVisualRegistry {
     }
     pub fn get(&self, id: &str) -> Option<&PlantVisualDef> {
         self.plants.get(id)
+    }
+    /// How a plant glows, when it does and its row can be drawn.
+    pub fn glow(&self, id: &str) -> Result<Option<PlantGlow>, String> {
+        self.glows.get(id).map(|g| g.check().map(|()| *g).map_err(|e| format!("{id}: {e}"))).transpose()
     }
     /// How a mushroom crop is drawn, when `id` is one (2026-09-27).
     pub fn fungus(&self, id: &str) -> Option<&FungusVisualDef> {
@@ -1139,6 +1192,14 @@ mod tests {
             "garlic", "carrot", "dandelion", "pineapple",
         ] {
             assert!(reg.get(id).is_some(), "missing visual def for {id}");
+        }
+        // The grass beside the ship's streets glows by night and not by day, and a step on it never flashes: numbers that
+        // would are refused.
+        let g = reg.glow("street_grass").expect("its row can be drawn").expect("it is there");
+        assert_eq!((g.awake(1.0, 23.0), g.awake(0.0, 6.0)), (0.0, 1.0));
+        assert!(g.awake(0.5, g.wakes_h * 0.5) < g.awake(0.0, g.wakes_h * 0.5));
+        for (bad, says) in [(PlantGlow { rises_s: 0.05, ..g }, "rises_s"), (PlantGlow { halves_s: 0.1, ..g }, "halves_s"), (PlantGlow { nits: f32::NAN, ..g }, "nits")] {
+            assert!(bad.check().unwrap_err().contains(says));
         }
         // Without a cap a wheat plot would draw its hundreds of plants one
         // by one; the shipped file must set one (2026-09-26).

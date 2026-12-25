@@ -10,6 +10,7 @@ use crate::renderer::shader_loader::wgsl_eval::{Evaluator, Value};
 use crate::renderer::tone_curve::tone_curve;
 use humanity_ship::ring_plots::{world_plan, world_ship};
 use humanity_ship::ship_gen::ShipPlan;
+use humanity_terrain::plant_mesh::{PlantGlow, PlantVisualRegistry};
 
 const SHIPPED: &str = humanity_core::embedded_data::MARKS_PATHS_RON;
 const PART: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-path-stones.wgsl"));
@@ -34,6 +35,13 @@ fn shipped() -> Paths {
 /// The shipped file's sidewalk of this kind of street.
 fn walk(p: &Paths, street: Street) -> Sidewalk {
     *p.sidewalks.iter().find(|s| s.street == street).expect("one lies there")
+}
+
+/// How the grass beside the shipped file's streets glows.
+fn the_glow(p: &Paths) -> PlantGlow {
+    let plants = std::fs::read_to_string(data_dir().join("plants_visual.ron")).expect("the plants' file is there");
+    let grass = p.grass.as_ref().expect("grass stands beside the streets");
+    PlantVisualRegistry::from_ron(&plants).expect("it reads").glow(&grass.glow).expect("its row can be drawn").expect("the grass glows")
 }
 
 /// From the text's `from` up to its next `to`.
@@ -96,6 +104,8 @@ fn the_shipped_file_reads_and_a_broken_one_says_why() {
         ("street: Crossing, across: (1.0, 8.0)", "street: Crossing, across: (8.0, 1.0)", "across"),
         ("gives_back: 60.0", "gives_back: 900.0", "gives_back"),
         ("along: (-3.0, -0.6), bars: (0.96, 0.5)", "along: (-3.0, -0.6), bars: (0.96, 1.5)", "bars"),
+        ("across: (5.08, 5.92)", "across: (5.92, 5.08)", "grass: up to"),
+        ("per_m2: 110.0", "per_m2: 0.0", "grass: per_m2"),
     ] {
         assert_eq!(SHIPPED.matches(from).count(), 1, "{from}");
         let why = Paths::parse(&SHIPPED.replace(from, to)).unwrap_err();
@@ -253,7 +263,7 @@ fn everybody_sees_the_same_stones() {
     let mut lit = 0;
     let told: Vec<Vec<([f32; 3], [f32; 3])>> = eyes.iter().map(|&(up, a, r)| {
         let here = seen_from(&plan, &day, up, a, r);
-        let module = Evaluator::parse(&shader(Some(&p.rows(&here)))).expect("the part parses");
+        let module = Evaluator::parse(&shader(Some(&p.rows(&here, None)))).expect("the part parses");
         let ev = Evaluator::new(&module);
         let turn = std::f64::consts::TAU * g.radius_m;
         let to = |s: f64| (s - r) - ((s - r) / turn).round() * turn;
@@ -275,6 +285,59 @@ fn everybody_sees_the_same_stones() {
     assert!((sum(&told[2]) / sum(&told[0]) - 1.0).abs() < 0.35, "{} and {}", sum(&told[2]), sum(&told[0]));
 }
 
+/// THE GRASS GLOWS THE SAME NEAR AND FAR. Past the last tufts the ground sends what they would: the glowing leaf the
+/// file's numbers come to is the leaf of the tufts that are drawn, added up from their mesh with the shader's own
+/// `grass_tip`; under the eye the ground sends nothing, far off all of it, and by day nothing at all.
+#[test]
+fn the_ground_shines_as_the_tufts_do() {
+    use humanity_terrain::grass::{grass_detail_for, grass_ramp_at, grass_tiller_mesh_at, GRASS_FAR_M, GRASS_MID_FRACTION, GRASS_MID_M};
+    let (plan, day, p) = (the_plan(), the_day(), shipped());
+    let (grass, glow) = (p.grass.as_ref().unwrap(), the_glow(&p));
+    let module = Evaluator::parse(&shader(None)).expect("the part parses");
+    let ev = Evaluator::new(&module);
+    let float = |f: &str, a: &[f32]| ev.call(f, a.iter().map(|v| Value::F32(*v)).collect()).expect("it runs").floats().unwrap()[0];
+    for (quality, within) in [(0.6, 0.05), (1.0, 0.1), (0.1, 0.25)] {
+        let (mesh, _) = grass_tiller_mesh_at(grass_detail_for(quality));
+        let lit: f32 = mesh.indices.chunks(3).map(|t| {
+            let c = [0, 1, 2].map(|k| Vec3::from(mesh.vertices[t[k] as usize].position));
+            let area = (c[1] - c[0]).cross(c[2] - c[0]).length() * 0.5;
+            // Over the triangle, a hundred spots of it.
+            let at = |i: usize| ((i % 10) as f32 / 10.0 + 0.05, (i / 10) as f32 / 10.0 + 0.05);
+            let tip = |i: usize| {
+                let (u, v) = at(i);
+                let (u, v) = if u + v > 1.0 { (1.0 - u, 1.0 - v) } else { (u, v) };
+                float("grass_tip", &[(c[0] + (c[1] - c[0]) * u + (c[2] - c[0]) * v).y])
+            };
+            area * (0..100).map(tip).sum::<f32>() / 100.0
+        }).sum::<f32>() * 0.5;
+        assert!((lit / TIP_AREA - 1.0).abs() < within, "at quality {quality} a tuft has {lit} square metres that glow, not {TIP_AREA}");
+    }
+    for i in 0..30 {
+        let d = i as f32;
+        let want = if d <= GRASS_MID_M { grass_ramp_at(d) } else { (GRASS_MID_FRACTION * (1.0 - (d - GRASS_MID_M) / (GRASS_FAR_M - GRASS_MID_M))).max(0.0) };
+        let got = float("road_tufts", &[d, GRASS_FAR_M]);
+        assert!((got - want).abs() < 1.0e-3, "{d} m off {got} of the tufts are drawn, not {want}");
+    }
+    // The middle of Main Street's strip, straight under an eye this far up.
+    let g = &plan.rings[0].grid;
+    let s = grass.strips.iter().find(|s| s.street == Street::Main).expect("Main Street has one");
+    let along = Street::Main.first(g).0 + 5.0 * g.pair_pitch_m;
+    let round = 3.0 * g.block_pitch_m + f64::from(s.across.0 + s.across.1) / 2.0 - g.path_around_m / 2.0;
+    let sends = |up: f64, hour: f32| {
+        let here = Here { hour, ..seen_from(&plan, &day, up, along, round) };
+        let now = GrassNow { far_m: GRASS_FAR_M, ..GrassNow::at(Some(&glow), &day, hour, 1.0, (1.0, 0.6)) };
+        let module = Evaluator::parse(&shader(Some(&p.rows(&here, Some(&now))))).expect("the part parses");
+        floor_at(&Evaluator::new(&module), &here, 0.0, 0.0, 0.01).0
+    };
+    assert_eq!(sends(1.7, 0.0), [0.0; 3], "underfoot the tufts are there");
+    assert_eq!(sends(40.0, 12.0), [0.0; 3], "nothing glows at noon");
+    let far = sends(40.0, 0.0);
+    let nits = light::luminance(far) * light::LUX_PER_UNIT;
+    let want = glow.nits * (1.0 - (-grass.leaf()).exp());
+    assert!((nits / want - 1.0).abs() < 0.02, "{nits} nits from far above, not {want}");
+    assert!(nits > 0.03 * glow.nits, "enough to be seen: {nits}");
+}
+
 /// THE LAND OVERHEAD IS A FINE NET THAT DOES NOT FLICKER. Seen from afar a sidewalk is thinner than a pixel. Along a
 /// line across the ring's round streets, the pixels together send what the sidewalks in them send, wherever the pixels
 /// happen to lie, and as the eye drifts a twentieth of a pixel a frame no pixel jumps.
@@ -285,7 +348,7 @@ fn a_sidewalk_overhead_passes_the_pixels_smoothly() {
     let (plan, day, p) = (the_plan(), the_day(), shipped());
     let g = &plan.rings[0].grid;
     let here = seen_from(&plan, &day, 1.7, g.length_m / 2.0, 60.0);
-    let module = Evaluator::parse(&shader(Some(&p.rows(&here)))).expect("the part parses");
+    let module = Evaluator::parse(&shader(Some(&p.rows(&here, None)))).expect("the part parses");
     let kinds: Vec<_> = p.stones.iter().map(|s| s.rows(s.glow_left(&day, 0.0))).collect();
     // The far side of the ring, in the middle of a block, and which town that is.
     let blocks = g.blocks as f64;
@@ -363,7 +426,7 @@ fn main_street_has_its_lines() {
     let g = &plan.rings[0].grid;
     let start = Street::Main.first(g).0 - Street::Main.first(g).2 + 3.0 * g.pair_pitch_m;
     let here = seen_from(&plan, &day, 1.7, start, 0.0);
-    let module = Evaluator::parse(&shader(Some(&p.rows(&here)))).expect("the part parses");
+    let module = Evaluator::parse(&shader(Some(&p.rows(&here, None)))).expect("the part parses");
     let ev = Evaluator::new(&module);
     // What lies `across` the street and `on` metres along it: its color, and what it gives back.
     let at = |across: f64, on: f64| {
@@ -549,13 +612,15 @@ fn snapshot_glow_stones() {
     let (plan, day, p) = (the_plan(), the_day(), shipped());
     let g = &plan.rings[0].grid;
     let look = Look::parse(humanity_core::embedded_data::LIGHTING_EXPOSURE_RON).expect("the eye's file reads");
+    let glow = the_glow(&p);
     // From the crossing by the town centre: this far on along the street, across it from its start, and up.
     let crossing = g.round_path_x(g.pairs / 2);
     let draw = |name: &str, hour: f32, lux: f32, lamp_cd: f32, [on, across, up]: [f64; 3], turn: f32, down: f32| {
         let mut here = seen_from(&plan, &day, up, crossing + on, across - g.path_around_m / 2.0);
         here.hour = hour;
         let mut buffer = vec![[0.0, 0.0, f32::from_bits(1), f32::from_bits(1)]];
-        buffer.extend(p.rows(&here));
+        // The grass shines from the ground alone here: its tufts are the game's (engine/street_grass.rs).
+        buffer.extend(p.rows(&here, Some(&GrassNow { cover: 0.0, ..GrassNow::at(Some(&glow), &day, hour, 1.0, (1.0, 0.6)) })));
         let how = [
             [turn.to_radians(), down.to_radians(), up as f32, g.radius_m as f32],
             [SIZE.0 as f32, SIZE.1 as f32, light::units(lux, [1.0; 3]) / std::f32::consts::PI, light::units(lamp_cd, [1.0; 3])],

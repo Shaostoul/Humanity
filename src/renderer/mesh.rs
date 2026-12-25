@@ -115,13 +115,14 @@ pub const INSTANCE_STRIDE: wgpu::BufferAddress = 48;
 /// inside the shared layout; 8 bits per channel is exactly what an albedo
 /// texture would carry anyway.
 #[repr(C)]
-#[derive(Copy, Clone, Debug, Pod, Zeroable)]
+#[derive(Copy, Clone, Debug, PartialEq, Pod, Zeroable)]
 pub struct GrassInstance {
     /// xyz = render-space base position, w = how far it leans along the first of [`Self::axes`], radians (0 stands).
     pub pos_fade: [f32; 4],
     /// xyz = render-space local radial UP (unit), w = drawn height in metres.
     pub up_scale: [f32; 4],
-    /// x = yaw about up (radians), y = wind phase, z = packed rgb, w = the lean along the second axis.
+    /// x = yaw about up (radians) and 8 for each 255th of its tips' glow, y = wind phase, z = packed rgb, w = the lean along
+    /// the second axis.
     pub grass: [f32; 4],
 }
 
@@ -139,6 +140,13 @@ impl GrassInstance {
         let [a, b] = Self::axes(glam::Vec3::new(self.up_scale[0], self.up_scale[1], self.up_scale[2]));
         self.pos_fade[3] = lean.dot(a);
         self.grass[3] = lean.dot(b);
+        self
+    }
+
+    /// Light its tips: `glow` of what the grass's material sends (0 to 1). The number goes with the yaw, which stays
+    /// under 8.
+    pub fn glowing(mut self, glow: f32) -> Self {
+        self.grass[0] = self.grass[0].rem_euclid(std::f32::consts::TAU) + 8.0 * (glow.clamp(0.0, 1.0) * 255.0).round();
         self
     }
 
@@ -1096,6 +1104,11 @@ mod tests {
             "min(6.0e-3 * v2, 0.85)",
             // fragment: the type-23 branch
             "material_type >= 22.5 && material_type < 23.5",
+            // vertex: the tips' glow comes off the yaw as `glowing` puts it there
+            "let yaw = vertex.inst_grass.x - 8.0 * floor(vertex.inst_grass.x / 8.0);",
+            "out.uv = vec2<f32>(floor(vertex.inst_grass.x / 8.0) / 255.0, vertex.position.y);",
+            // fragment: and lights them
+            "material.base_color.rgb * (in.uv.x * grass_tip(in.uv.y))",
         ] {
             assert!(
                 wgsl.contains(want),

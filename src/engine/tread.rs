@@ -8,9 +8,15 @@
 use std::collections::VecDeque;
 
 use glam::{DVec3, Vec3};
+use humanity_terrain::plant_mesh::PlantGlow;
 use serde::Deserialize;
 
 use crate::engine::animation::FigureKey;
+
+/// A step is remembered this long after the foot lifted, whatever the grass does: by then its light is gone too.
+const LIT_S: f64 = 60.0;
+/// Grass further over or under a sole than this is on another floor, metres.
+const SAME_FLOOR_M: f32 = 0.7;
 
 /// `grass` in data/marks/feet.ron.
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
@@ -59,6 +65,8 @@ struct Press {
     left: bool,
     at: DVec3,
     ahead: DVec3,
+    /// When it came down, on the game's clock.
+    down_s: f64,
     /// When it lifted, on the game's clock; none while it stands there.
     lifted_s: Option<f64>,
 }
@@ -84,36 +92,41 @@ impl Tread {
         for p in self.presses.iter_mut().filter(|p| p.who == who && p.left == left && p.lifted_s.is_none()) {
             p.lifted_s = Some(now_s);
         }
-        self.presses.retain(|p| p.lifted_s.is_none_or(|t| g.left(now_s - t) > 0.01));
-        self.presses.push_back(Press { who, left, at, ahead, lifted_s: None });
+        self.presses.retain(|p| p.lifted_s.is_none_or(|t| now_s - t < LIT_S || g.left(now_s - t) > 0.01));
+        self.presses.push_back(Press { who, left, at, ahead, down_s: now_s, lifted_s: None });
         while self.presses.len() > g.keep {
             self.presses.pop_front();
         }
     }
 
     /// What the grass near `eye` leans away from now, in the frame it is drawn in: `place` puts a point of
-    /// `body`'s frame there and `turn` a direction. None when nothing does.
-    pub(crate) fn underfoot(&self, g: &GrassUnderfoot, body: &str, now_s: f64, (eye, up): (Vec3, Vec3), place: impl Fn(DVec3) -> Vec3, turn: impl Fn(DVec3) -> Vec3) -> Option<Underfoot> {
+    /// `body`'s frame there and `turn` a direction; and how much each step lights it, when it is grass that glows
+    /// (`glow`). None when nothing does.
+    pub(crate) fn underfoot(&self, g: &GrassUnderfoot, glow: Option<&PlantGlow>, body: &str, now_s: f64, (eye, up): (Vec3, Vec3), place: impl Fn(DVec3) -> Vec3, turn: impl Fn(DVec3) -> Vec3) -> Option<Underfoot> {
         if self.body != body {
             return None;
         }
-        let reach = CELLS as f32 * CELL_M * 0.5 - g.radius_m;
+        let wide = glow.map_or(g.radius_m, |l| l.step_m.max(g.radius_m));
+        let reach = CELLS as f32 * CELL_M * 0.5 - wide;
         let near: Vec<Near> = self
             .presses
             .iter()
-            .map(|p| Near { at: place(p.at), ahead: turn(p.ahead) * g.along, share: p.lifted_s.map_or(1.0, |t| g.left(now_s - t)) })
-            .filter(|n| n.share > 0.01 && n.at.distance_squared(eye) < reach * reach)
+            .map(|p| {
+                let up_s = p.lifted_s.map(|t| now_s - t);
+                Near { at: place(p.at), ahead: turn(p.ahead) * g.along, share: up_s.map_or(1.0, |s| g.left(s)), lit: glow.map_or(0.0, |l| l.stepped(now_s - p.down_s, up_s)) }
+            })
+            .filter(|n| (n.share > 0.01 || n.lit > 0.004) && n.at.distance_squared(eye) < reach * reach)
             .collect();
         if near.is_empty() {
             return None;
         }
         let across = up.any_orthonormal_vector();
-        let mut u = Underfoot { eye, axes: [across, up.cross(across)], radius: g.radius_m, over: g.over_deg.to_radians(), cells: vec![(0, 0); CELLS * CELLS], items: Vec::new(), near };
+        let mut u = Underfoot { eye, axes: [across, up.cross(across)], radius: g.radius_m, over: g.over_deg.to_radians(), lit_m: glow.map_or(0.0, |l| l.step_m), cells: vec![(0, 0); CELLS * CELLS], items: Vec::new(), near };
         // Each cell's steps one after the other: counted, then laid out, then filled.
         let mut lists: Vec<(u32, u16)> = Vec::with_capacity(u.near.len() * 4);
         for (i, n) in u.near.iter().enumerate() {
-            let (x0, y0) = u.cell(n.at, -g.radius_m);
-            let (x1, y1) = u.cell(n.at, g.radius_m);
+            let (x0, y0) = u.cell(n.at, -wide);
+            let (x1, y1) = u.cell(n.at, wide);
             for y in y0.max(0)..=y1.min(CELLS as i32 - 1) {
                 for x in x0.max(0)..=x1.min(CELLS as i32 - 1) {
                     lists.push(((y * CELLS as i32 + x) as u32, i as u16));
@@ -141,6 +154,7 @@ struct Near {
     at: Vec3,
     ahead: Vec3,
     share: f32,
+    lit: f32,
 }
 
 /// The steps near the eye this frame, sorted by where they are.
@@ -149,6 +163,8 @@ pub(crate) struct Underfoot {
     axes: [Vec3; 2],
     radius: f32,
     over: f32,
+    /// How far from a sole its light reaches, metres.
+    lit_m: f32,
     near: Vec<Near>,
     /// For each cell, where its steps start in `items` and how many there are.
     cells: Vec<(u32, u16)>,
@@ -162,18 +178,32 @@ impl Underfoot {
         (of(self.axes[0]), of(self.axes[1]))
     }
 
-    /// How far over a tuft at `p` leans, radians, along the ground: the way it goes is the vector's own.
-    pub(crate) fn lean(&self, p: Vec3, up: Vec3) -> Vec3 {
+    /// The steps near `p` on its own floor, each with the way from it along the ground.
+    fn steps(&self, p: Vec3, up: Vec3) -> impl Iterator<Item = (&Near, Vec3)> + '_ {
         let (x, y) = self.cell(p, 0.0);
-        if x < 0 || y < 0 || x >= CELLS as i32 || y >= CELLS as i32 {
-            return Vec3::ZERO;
-        }
-        let (start, n) = self.cells[y as usize * CELLS + x as usize];
-        let (mut way, mut stands) = (Vec3::ZERO, 1.0);
-        for &i in &self.items[start as usize..start as usize + usize::from(n)] {
+        let inside = (0..CELLS as i32).contains(&x) && (0..CELLS as i32).contains(&y);
+        let (start, n) = if inside { self.cells[y as usize * CELLS + x as usize] } else { (0, 0) };
+        self.items[start as usize..start as usize + usize::from(n)].iter().filter_map(move |&i| {
             let s = &self.near[usize::from(i)];
             let off = p - s.at;
-            let flat = off - up * off.dot(up);
+            let over = off.dot(up);
+            (over.abs() < SAME_FLOOR_M).then(|| (s, off - up * over))
+        })
+    }
+
+    /// How much the steps light a tuft at `p`, 0 to 1: whole under a sole and less and less to `lit_m` from it. Steps
+    /// together never light it more than one can.
+    pub(crate) fn lit(&self, p: Vec3, up: Vec3) -> f32 {
+        1.0 - self.steps(p, up).fold(1.0, |dark, (s, flat)| {
+            let t = (1.0 - flat.length() / self.lit_m.max(1.0e-3)).clamp(0.0, 1.0);
+            dark * (1.0 - s.lit * t * t * (3.0 - 2.0 * t))
+        })
+    }
+
+    /// How far over a tuft at `p` leans, radians, along the ground: the way it goes is the vector's own.
+    pub(crate) fn lean(&self, p: Vec3, up: Vec3) -> Vec3 {
+        let (mut way, mut stands) = (Vec3::ZERO, 1.0);
+        for (s, flat) in self.steps(p, up) {
             let r = flat.length() / self.radius;
             if r < 1.0 {
                 // All the way over under the sole, none at the rim, and smooth between.
@@ -199,7 +229,7 @@ mod tests {
     }
 
     fn lean(t: &Tread, now_s: f64, p: Vec3) -> Vec3 {
-        t.underfoot(&G, "earth", now_s, EYE, |p| p.as_vec3(), |d| d.as_vec3()).map_or(Vec3::ZERO, |u| u.lean(p, Vec3::Y))
+        t.underfoot(&G, None, "earth", now_s, EYE, |p| p.as_vec3(), |d| d.as_vec3()).map_or(Vec3::ZERO, |u| u.lean(p, Vec3::Y))
     }
 
     /// Under a sole the grass lies over; it leans away on every side, more ahead than behind, and not at all
@@ -222,7 +252,7 @@ mod tests {
                 assert!(lean(&t, 0.5, Vec3::new(x, 0.0, z)).length() > 0.1, "{x} {z}");
             }
         }
-        assert!(t.underfoot(&G, "moon", 0.5, EYE, |p| p.as_vec3(), |d| d.as_vec3()).is_none(), "another planet has none of it");
+        assert!(t.underfoot(&G, None, "moon", 0.5, EYE, |p| p.as_vec3(), |d| d.as_vec3()).is_none(), "another planet has none of it");
     }
 
     /// It stays down while the foot stands there, springs back when it lifts, and the broken part rises slowly.
@@ -245,6 +275,80 @@ mod tests {
             t.step(&G, "earth", (who(3), i % 2 == 0), DVec3::new(f64::from(i), 0.0, 0.0), DVec3::Z, 501.0);
         }
         assert_eq!(t.presses.len(), G.keep, "no more than it is told to keep");
+    }
+
+    fn shipped_glow() -> PlantGlow {
+        let plants = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/plants_visual.ron")).expect("the plants' file is there");
+        humanity_terrain::plant_mesh::PlantVisualRegistry::from_ron(&plants).expect("it reads").glow("street_grass").expect("it can be drawn").expect("the streets' grass glows")
+    }
+
+    fn lit(t: &Tread, now_s: f64, p: Vec3) -> f32 {
+        t.underfoot(&G, Some(&shipped_glow()), "earth", now_s, EYE, |p| p.as_vec3(), |d| d.as_vec3()).map_or(0.0, |u| u.lit(p, Vec3::Y))
+    }
+
+    /// GRASS ANSWERS A FOOT: it swells up under it, shines while the foot stands, and is gone some seconds after it
+    /// lifts; further from the sole less, on the floor below not at all.
+    #[test]
+    fn a_step_lights_the_grass_and_the_light_goes() {
+        let g = shipped_glow();
+        let mut t = Tread::default();
+        let here = Vec3::new(2.0, 0.0, 1.0);
+        t.step(&G, "earth", (who(1), true), here.as_dvec3(), DVec3::Z, 10.0);
+        assert_eq!(lit(&t, 10.0, here), 0.0, "it takes a moment");
+        let half = lit(&t, 10.0 + f64::from(g.rises_s) * 0.5, here);
+        assert!((half - 0.5).abs() < 0.01, "{half}");
+        assert!(lit(&t, 30.0, here) > 0.999, "it shines while somebody stands there");
+        let away = |m: f32| lit(&t, 30.0, here + Vec3::X * m);
+        assert!(away(0.0) > away(0.3) && away(0.3) > away(0.6) && away(g.step_m + 0.01) == 0.0, "{} {} {}", away(0.0), away(0.3), away(0.6));
+        assert_eq!(lit(&t, 30.0, here - Vec3::Y * 3.0), 0.0, "the floor below is dark");
+        // The foot goes on to a place far off.
+        t.step(&G, "earth", (who(1), true), DVec3::new(9.0, 0.0, 9.0), DVec3::Z, 30.0);
+        let after = |s: f64| lit(&t, 30.0 + s, here);
+        assert!((after(f64::from(g.halves_s)) - 0.5).abs() < 0.01, "{}", after(f64::from(g.halves_s)));
+        assert!(after(12.0) < 0.01, "{}", after(12.0));
+    }
+
+    /// IT NEVER FLASHES (docs/reference/findings/2026-12-23-flash-and-pattern-limits.md: at most three in a second).
+    /// Somebody walks, runs, and marches on the spot as fast as anybody can: no tuft goes up and down by a tenth of its
+    /// brightest more than once in any second.
+    #[test]
+    fn steps_never_flash() {
+        for (what, a_second, stride) in [("a walk", 2.0, 0.75), ("a run", 4.0, 1.4), ("marching on the spot", 8.0, 0.0)] {
+            let mut t = Tread::default();
+            let mut told: Vec<Vec<f32>> = vec![Vec::new(); 12];
+            let mut steps = 0_i32;
+            for frame in 0..600_i32 {
+                let now = f64::from(frame) / 60.0;
+                while f64::from(steps) <= now * a_second && now < 6.0 {
+                    let side = if steps % 2 == 0 { 0.1 } else { -0.1 };
+                    t.step(&GrassUnderfoot { keep: 400, ..G }, "earth", (who(1), steps % 2 == 0), DVec3::new(side, 0.0, f64::from(steps) * stride - 4.0), DVec3::Z, now);
+                    steps += 1;
+                }
+                for (i, one) in told.iter_mut().enumerate() {
+                    one.push(lit(&t, now, Vec3::new(0.15, 0.0, i as f32 * 0.35 - 4.2)));
+                }
+            }
+            for (i, one) in told.iter().enumerate() {
+                // Up by a tenth and down by a tenth again is one flash; the frames it ended on.
+                let (mut low, mut high, mut up, mut ends) = (one[0], one[0], false, Vec::new());
+                for (frame, v) in one.iter().enumerate() {
+                    if up {
+                        high = high.max(*v);
+                        if *v < high - 0.1 {
+                            (up, low) = (false, *v);
+                            ends.push(frame);
+                        }
+                    } else {
+                        low = low.min(*v);
+                        if *v > low + 0.1 {
+                            (up, high) = (true, *v);
+                        }
+                    }
+                }
+                assert!(ends.windows(2).all(|e| e[1] - e[0] >= 60), "{what}: tuft {i} flashes on frames {ends:?}");
+            }
+            assert!(told.iter().flatten().fold(0.0_f32, |a, b| a.max(*b)) > 0.4, "{what} lights it");
+        }
     }
 
     #[test]
