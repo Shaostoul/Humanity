@@ -23798,9 +23798,9 @@ window.HOS_I18N_EN = {
       "off": "Off",
       "simplified": "Simplified"
     },
-    "surface_relief_hint": "Gravel, rock, bark, bricks and boards stand out of the ground and the walls and shade each other, instead of looking painted on. Hard edges are a little rounded and catch the light, and stone is rough down to its grain. Seen up close, within 15 metres.",
+    "surface_relief_hint": "Gravel, rock, bark, bricks and boards stand out of the ground and the walls and shade each other, instead of looking painted on. Hard edges are a little rounded and catch the light, and stone, brick and plaster are rough down to their grain. Seen up close, within 15 metres.",
     "surface_relief_level": {
-      "full": "Follows your view down into the surface in up to 32 steps, and the sunlight back out. Edges are rounded, and stone has its grain.",
+      "full": "Follows your view down into the surface in up to 32 steps, and the sunlight back out. Edges are rounded, and stone, brick and plaster have their grain.",
       "off": "Stones and bricks are flat pictures with a painted light on them.",
       "simplified": "Up to 8 steps, no shade between the stones, sharp edges and no grain: faster, and rougher when you look along a wall."
     },

@@ -132,10 +132,12 @@
         (material: "glass_dome", pattern: Smooth, colour: (22, 34, 40), roughness: 0.05, variation: 0.05, alpha: 0.05, surfaces: 4, coated: true),
         // The streets, the squares and the promenade along the front wall: 1 m slabs of warm pale stone that sends back 37% of
         // the light, as dry pale concrete does (25 to 40%), no two quite alike, with sand in the joints.
-        (material: "paving", pattern: Grid, colour: (171, 163, 149), second: Some((94, 87, 77)), roughness: 0.85, size_m: (1.0, 1.0), line_mm: (8, 8), variation: 0.85, joint_mm: 4, round_mm: 4, uneven_mm: 2, grain_mm: 0.4),
+        (material: "paving", pattern: Grid, colour: (171, 163, 149), second: Some((94, 87, 77)), roughness: 0.85, size_m: (1.0, 1.0), line_mm: (8, 8), variation: 0.85, joint_mm: 4, round_mm: 4, uneven_mm: 2, edge_mm: 4.0,
+            detail: Some((high_mm: 0.6, widest_mm: 35, falls: 0.55, worn: 0.4, colour: 0.14, gloss: 0.08))),
         // The bands in it, of a browner stone half as bright, so a square keeps its measure when its joints are too far off
         // to see (the town square's plan, data/homes/gardens/town_square.ron).
-        (material: "paving_dark", pattern: Grid, colour: (136, 121, 104), second: Some((78, 70, 61)), roughness: 0.8, size_m: (1.0, 1.0), line_mm: (8, 8), variation: 0.85, joint_mm: 4, round_mm: 4, uneven_mm: 2, grain_mm: 0.4),
+        (material: "paving_dark", pattern: Grid, colour: (136, 121, 104), second: Some((78, 70, 61)), roughness: 0.8, size_m: (1.0, 1.0), line_mm: (8, 8), variation: 0.85, joint_mm: 4, round_mm: 4, uneven_mm: 2, edge_mm: 4.0,
+            detail: Some((high_mm: 0.6, widest_mm: 35, falls: 0.55, worn: 0.4, colour: 0.14, gloss: 0.08))),
         // The ground: grass and soil over the deck's plate, in patches up to 30 m.
         (material: "soil_on_steel_deck", pattern: Mottle, colour: (74, 104, 48), second: Some((104, 84, 60)), roughness: 0.9, size_m: (30.0, 0.0), variation: 0.6, grain_mm: 6),
         // The grounds that grass and flowers grow on (data/ship/lawns.ron says what grows; the gardens' plans,
@@ -149,13 +151,16 @@
         (material: "flower_bed", pattern: Mottle, colour: (66, 92, 40), second: Some((74, 56, 40)), roughness: 0.95, size_m: (0.5, 0.0), variation: 0.6, grain_mm: 5),
         // The hens' run (data/homes/gardens/, 2026-12-22): straw strewn over earth the hens have
         // scratched bare, in patches of 1.5 m.
-        (material: "straw_and_earth", pattern: Mottle, colour: (176, 148, 92), second: Some((104, 84, 60)), roughness: 0.95, size_m: (1.5, 0.0), variation: 0.4, grain_mm: 5),
+        (material: "straw_and_earth", pattern: Mottle, colour: (176, 148, 92), second: Some((104, 84, 60)), roughness: 0.95, size_m: (1.5, 0.0), variation: 0.4, edge_mm: 15.0,
+            detail: Some((high_mm: 5, widest_mm: 70, falls: 0.55, worn: 0.4, colour: 0.35, gloss: 0.05))),
         // The greenhouses' floors (data/homes/gardens/under_glass_*.ron, 2026-12-22): trodden wood chip
         // and dark soil between the beds.
-        (material: "greenhouse_floor", pattern: Mottle, colour: (104, 84, 62), second: Some((70, 56, 42)), roughness: 0.95, size_m: (1.0, 0.0), variation: 0.35, grain_mm: 3),
+        (material: "greenhouse_floor", pattern: Mottle, colour: (104, 84, 62), second: Some((70, 56, 42)), roughness: 0.95, size_m: (1.0, 0.0), variation: 0.35, edge_mm: 15.0,
+            detail: Some((high_mm: 5, widest_mm: 80, falls: 0.55, worn: 0.4, colour: 0.35, gloss: 0.05))),
         // The soil in the raised beds of every garden (src/engine/plot_gardens.rs, 2026-12-22): dark
         // compost, a little paler where its top has dried.
-        (material: "bed_soil", pattern: Mottle, colour: (66, 50, 37), second: Some((88, 68, 50)), roughness: 0.95, size_m: (0.5, 0.0), variation: 0.3, grain_mm: 6),
+        (material: "bed_soil", pattern: Mottle, colour: (66, 50, 37), second: Some((88, 68, 50)), roughness: 0.95, size_m: (0.5, 0.0), variation: 0.3, edge_mm: 20.0,
+            detail: Some((high_mm: 12, widest_mm: 80, falls: 0.55, worn: 0.3, colour: 0.45, gloss: 0))),
         // The ring's floor: the same grass and soil, and over it every home and garden too far away to
         // be drawn as itself, seen from above (pattern Homes; drums.ron's far_plots).
         (material: "homes_from_above", pattern: Homes, colour: (74, 104, 48), second: Some((104, 84, 60)), roughness: 0.9, size_m: (30.0, 0.0), variation: 0.6),
@@ -188,15 +193,19 @@
         // The same boards painted: the colour here is the plot's tint when a home wears it.
         (material: "painted_boards", pattern: Plates, colour: (228, 222, 204), second: Some((150, 146, 134)), roughness: 0.6, size_m: (3.0, 0.15), line_mm: (3, 8), variation: 0.08, joint_mm: 8, round_mm: 3, uneven_mm: 1, grain_mm: 0.1),
         // Lime render: warm white, its patches those of a wall trowelled by hand.
-        (material: "lime_render", pattern: Mottle, colour: (224, 214, 194), second: Some((210, 198, 176)), roughness: 0.9, size_m: (2.0, 0.0), variation: 0.15, grain_mm: 1),
+        (material: "lime_render", pattern: Mottle, colour: (224, 214, 194), second: Some((210, 198, 176)), roughness: 0.9, size_m: (2.0, 0.0), variation: 0.15, edge_mm: 5.0,
+            detail: Some((high_mm: 0.9, widest_mm: 50, falls: 0.5, worn: 0.3, colour: 0.1, gloss: 0.05))),
         // The same render under a lime paint: the colour here is the plot's tint when a home wears it, and the patches are the brush's.
-        (material: "painted_render", pattern: Mottle, colour: (228, 222, 204), second: Some((212, 206, 188)), roughness: 0.9, size_m: (2.0, 0.0), variation: 0.12, grain_mm: 1),
+        (material: "painted_render", pattern: Mottle, colour: (228, 222, 204), second: Some((212, 206, 188)), roughness: 0.9, size_m: (2.0, 0.0), variation: 0.12, edge_mm: 5.0,
+            detail: Some((high_mm: 0.9, widest_mm: 50, falls: 0.5, worn: 0.3, colour: 0.1, gloss: 0.05))),
         // Brick slips in a running bond: 24 x 7 cm bricks with 10 mm joints.
-        (material: "brick_slips", pattern: Plates, colour: (150, 76, 56), second: Some((184, 176, 162)), roughness: 0.85, size_m: (0.25, 0.08), line_mm: (10, 10), variation: 0.45, joint_mm: 4, round_mm: 3, uneven_mm: 1, grain_mm: 0.6),
+        (material: "brick_slips", pattern: Plates, colour: (150, 76, 56), second: Some((184, 176, 162)), roughness: 0.85, size_m: (0.25, 0.08), line_mm: (10, 10), variation: 0.45, joint_mm: 4, round_mm: 3, uneven_mm: 1, edge_mm: 3.0,
+            detail: Some((high_mm: 0.8, widest_mm: 22, falls: 0.55, worn: 0.4, colour: 0.25, gloss: 0.05))),
         // Coated steel sheet, a standing seam every 50 cm running up the wall or down the roof.
         (material: "standing_seam_steel", pattern: Grid, colour: (98, 110, 116), second: Some((66, 74, 80)), roughness: 0.4, size_m: (0.5, 3.0), line_mm: (25, 0), variation: 0.05, joint_mm: -25, round_mm: 4),
         // Cob: clay, sand and straw, shaped by hand.
-        (material: "cob", pattern: Mottle, colour: (178, 142, 102), second: Some((158, 122, 84)), roughness: 0.95, size_m: (1.0, 0.0), variation: 0.3, grain_mm: 2.5),
+        (material: "cob", pattern: Mottle, colour: (178, 142, 102), second: Some((158, 122, 84)), roughness: 0.95, size_m: (1.0, 0.0), variation: 0.3, edge_mm: 15.0,
+            detail: Some((high_mm: 4, widest_mm: 110, falls: 0.5, worn: 0.4, colour: 0.22, gloss: 0.05))),
         // A green roof: low sedums, green with rust-red patches.
         (material: "sedum_roof", pattern: Mottle, colour: (102, 118, 56), second: Some((140, 82, 60)), roughness: 0.95, size_m: (1.5, 0.0), variation: 0.5, grain_mm: 6),
         // Solar tiles 1.2 m along and 40 cm up the slope: dark glass, thin frames.
