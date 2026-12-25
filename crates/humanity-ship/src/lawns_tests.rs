@@ -187,11 +187,11 @@ fn a_slip_in_the_file_is_said() {
         ("flower: \"clover\"", "flower: \"clove\"", "clove"),
         ("to_m: 9,", "to_m: 3,", "nearest to the farthest"),
         ("(0.86, 0.96, 0.84)", "(0.0, 0.96, 0.84)", "a tint"),
-        ("per_m2: 2800", "per_m2: 280000", "per_m2"),
+        ("per_m2: 3800", "per_m2: 380000", "per_m2"),
         ("share: (-0.2, 0.35)", "share: (0.35, -0.2)", "dry's share"),
         ("clumps: 1,", "clumps: 4,", "clumps"),
         ("look: \"meadow\"", "look: \"mown_lawn\"", "two lawns"),
-        ("tall_cm: (4, 9)", "tall_cm: (9, 4)", "less to more"),
+        ("tall_cm: (4.5, 8)", "tall_cm: (8, 4.5)", "less to more"),
         ("flowers_to_m: (9, 34)", "flowers_to_m: (9, 340)", "flowers_to_m"),
         ("(id: \"poppy\",", "(id: \"poppy\", tall_cm: (1, 2), head_mm: 9, petals: 0, colour: (1, 1, 1), middle: (1, 1, 1)), (id: \"poppy\",", "two flowers are named poppy"),
     ];

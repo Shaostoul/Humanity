@@ -35,7 +35,7 @@
         (plant: "orange", at: (7.5, 2.2), growth: Some(0.9)),
         (plant: "lemon", at: (12.0, 2.2), growth: Some(0.85)),
         (plant: "banana", at: (16.0, 2.4), growth: Some(0.9)),
-        (plant: "banana", at: (18.4, 2.0), growth: Some(0.8)),
+        (plant: "banana", at: (18.4, 2.0), growth: Some(0.85)),
         (plant: "lemon", at: (22.5, 2.2), growth: Some(0.9)),
         (plant: "orange", at: (27.0, 2.2), growth: Some(0.85)),
         (plant: "fig", at: (31.0, 2.2), growth: Some(0.9)),

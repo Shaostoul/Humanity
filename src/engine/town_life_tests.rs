@@ -144,9 +144,11 @@ fn the_people_on_a_planted_roof_sit_on_its_benches_and_tend_its_beds() {
     }
     let rhythm = Rhythm { rate: 1.0, day_s: 86_400.0, ahead_h: 0.0 };
     let over = site.corner + Vec3::new(20.0, 5.0, 27.0);
-    let (mut sat, mut tended, mut idle, mut before) = (0, 0, 0, HashMap::<u32, (Vec3, Phase)>::new());
+    let (mut sat, mut tended, mut idle, mut before) = (0, 0, 0, HashMap::<u32, Vec3>::new());
     for k in 0..30 * 60 * 10 {
         let t = 60.0 * 3600.0 + f64::from(k) * 0.1;
+        // Only who was there the moment before can jump: a gardener goes in by one side of a door and comes out by the other.
+        let mut now = HashMap::new();
         for p in on_rounds(&site, &day, rhythm, t, &[over]) {
             assert_eq!(p.by_a_door, p.feet.y - site.corner.y < 1.0, "a door is opened from the ground");
             let Brings::Round(_, stop) = p.brings else { panic!("they come on rounds") };
@@ -159,11 +161,13 @@ fn the_people_on_a_planted_roof_sit_on_its_benches_and_tend_its_beds() {
                 (None, Some(Leg::Tend { .. })) => idle += 1,
                 _ => {}
             }
-            let now = act.map_or((p.feet, Phase::Hold), |(a, feet, _)| (feet, a.phase.expect("timed")));
-            if let Some((was, _)) = before.insert(p.id, now) {
-                assert!(was.distance(now.0) < 0.3, "{} jumped {:.2} m at {t:.1}", p.id, was.distance(now.0));
+            let feet = act.map_or(p.feet, |(_, feet, _)| feet);
+            if let Some(was) = before.get(&p.id) {
+                assert!(was.distance(feet) < 0.3, "{} jumped {:.2} m at {t:.1}", p.id, was.distance(feet));
             }
+            now.insert(p.id, feet);
         }
+        before = now;
     }
     // In half an hour each round comes round once at least: 26 minutes on a bench, 33 beside a bush.
     assert!(sat > 20 * 600, "{} s on a bench", sat / 10);

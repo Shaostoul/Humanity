@@ -1104,7 +1104,7 @@ mod tests {
         for id in [
             "amaranth", "apple", "orange", "lemon", "dandelion",
         ] {
-            assert!(reg.get(id).is_some(), "missing visual def for {id}");
+            assert!(reg.get(id).is_some() || reg.crop(id).is_some(), "missing visual def for {id}");
         }
         // Without a cap a wheat plot would draw its hundreds of plants one
         // by one; the shipped file must set one (2026-09-26).

@@ -110,7 +110,7 @@ const RING_M: (f32, f32, f32) = (0.3, 0.24, 2.5);
 /// How much farther down it hangs from a ring than before a box, metres: people look up at it.
 const TRAIL_M: f32 = 0.13;
 /// How far down a planted roof's own plants hang over its edge, metres; a row's own `hang_cm` comes on top.
-const OVER_M: f32 = 0.7;
+const OVER_M: f32 = 0.65;
 /// The tallest wall at a roof's edge that they grow over, metres.
 const EDGE_M: f32 = 0.6;
 /// How long a stretch of them is, and the gap to the next, at least and at most, metres.

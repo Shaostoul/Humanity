@@ -183,10 +183,11 @@ fn the_room_has_one_cornice() {
         let ((x0, z0), (x1, z1)) = own_ground(&ship).expect("the room stands");
         let (line, up) = ((x0 + x1) * 0.5, ship.home_plot().unwrap().origin.1);
         let m = ship.generate_meshes();
-        // The heights of their corners, over every door and window and under the ceiling.
+        // The heights of their corners, over every door and window and under the ceiling. They stand where a run ends: at the far
+        // wall, five metres from the line.
         let trim = |own: bool| {
             let half = |x: f32| if (mine == "r0-32-0") == own { line - x } else { x - line };
-            let inside = |p: &[f32; 3]| (0.3..4.6).contains(&half(p[0])) && p[2] > z0 && p[2] < z1 && (2.3..2.755).contains(&(p[1] - up));
+            let inside = |p: &[f32; 3]| (0.3..5.0).contains(&half(p[0])) && p[2] > z0 && p[2] < z1 && (2.3..2.755).contains(&(p[1] - up));
             let mut at: Vec<f32> = m.trim.iter().flat_map(|t| &t.verts).map(|v| v.position).filter(inside).map(|p| p[1] - up).collect();
             at.sort_by(f32::total_cmp);
             at.dedup_by(|a, b| (*a - *b).abs() < 2e-4);

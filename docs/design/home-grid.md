@@ -954,7 +954,7 @@ square's side one looks down on the [floor map](ship-homes-and-logistics.md#104-
 | The round place | 8.8 m across, where the paths cross in the middle of the west roof | beds on a curve all round it, a round bed of 2.4 m with a lemon tree in it, four benches that look at it |
 | The paths | 1.8 m wide, for a gardener's cart: up the west roof, across at both ends and the middle, back along the square's side | the streets' slabs; no plant stands more than ten metres from one |
 | The terrace | 26 x 2.5 m on the square's side, z 14 to 40 | slabs, four benches, a rail 1.1 m high |
-| The edge | a low wall 0.45 m high, painted as the hall is | the hall's own flowers hang over it, up to 0.85 m down and clear of the windows, in stretches with gaps between |
+| The edge | a low wall 0.45 m high, painted as the hall is | the hall's own flowers hang over it, up to 0.8 m down and clear of the windows, in stretches with gaps between |
 
 **What is picked and what is not.** Every tree and bush keeps its leaves in a place without winter, and whoever passes may pick from it.
 Tea, jasmine and pomegranate were on the first list and are left out until they have a shape of their own; so are the strips of round pebbles
