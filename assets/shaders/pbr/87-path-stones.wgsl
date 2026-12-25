@@ -40,6 +40,8 @@ const PATH_SIZE: f32 = 0.65;
 const PATH_WAVES: f32 = 0.85;
 const PATH_GAP: f32 = 6.6;
 const PATH_WHORL: vec2<f32> = vec2<f32>(1.3, 2.0);
+// A sunflower or a mandala again every so many times half the sidewalk's width.
+const PATH_HEADS: f32 = 2.3;
 
 struct PathLaid {
     on: Covered,
@@ -96,6 +98,30 @@ fn path_halo(r: f32, squash: f32, wide: f32) -> f32 {
     return PATH_HALO * (0.6667 * r * wide + wide * wide * 0.16667) / (r * r * squash);
 }
 
+// Sunflowers, whose seeds lie where eight arms one way cross five the other, or mandalas of six petals and six more between
+// them, one after the other down the middle; loose stones round them. `q` and `wide` in halves of the sidewalk's width.
+fn path_heads(petals: bool, q: vec2<f32>, wide: f32) -> f32 {
+    let j = floor(q.y / PATH_HEADS);
+    let d = vec2<f32>(q.x, q.y - (j + 0.5) * PATH_HEADS);
+    let r = length(d) / 0.94;
+    // Every other one turns the other way.
+    let a = atan2(d.y, d.x) * (1.0 - 2.0 * abs(j - 2.0 * floor(j * 0.5)));
+    var lies = 1.0 - smoothstep(0.12, 0.17, r);
+    if (petals) {
+        let lobe = 0.5 + 0.5 * cos(6.0 * a);
+        let inner = smoothstep(0.0, 0.09, 0.62 * pow(max(lobe, 1.0e-4), 0.4) - r) * smoothstep(0.2, 0.25, r);
+        let outer = smoothstep(0.0, 0.09, 0.98 * pow(max(1.0 - lobe, 1.0e-4), 0.22) - r) * smoothstep(0.0, 0.08, r - 0.36 - 0.34 * lobe);
+        lies = max(lies, max(inner, outer));
+    } else {
+        let l = log(max(r, 0.05));
+        lies = max(lies, smoothstep(-0.15, 0.35, 0.5 * (cos(8.0 * a - 5.0 * l) + cos(5.0 * a + 8.0 * l))));
+    }
+    lies = lies * (1.0 - smoothstep(0.94, 0.99, r));
+    let loose = 0.16 * (0.5 + value_noise(vec2<f32>(q.x / 0.45 + 31.7, q.y / 1.1)));
+    let clear = 0.3 + 0.7 * smoothstep(1.0, 1.12, r);
+    return mix(loose * clear + lies * (1.0 - loose), select(0.288, 0.322, petals), smoothstep(0.1, 0.32, wide));
+}
+
 // How thick they lie at `p` (metres from the middle and along), 0 to about 1. `half` is the sidewalk's half
 // width; `wide` how much of it a pixel takes in, across and along: finer than that melts into the average.
 fn path_pattern(pattern: u32, p: vec2<f32>, half: f32, wide: vec2<f32>) -> f32 {
@@ -105,6 +131,9 @@ fn path_pattern(pattern: u32, p: vec2<f32>, half: f32, wide: vec2<f32>) -> f32 {
         let big = mix(value_noise(vec2<f32>(p.x / 1.2 + 9.2, p.y / 5.0)), 0.5, smoothstep(0.4, 1.6, max(wide.x / 1.2, wide.y / 5.0)));
         let small = mix(value_noise(vec2<f32>(p.x / 0.45 + 31.7, p.y / 1.85)), 0.5, smoothstep(0.4, 1.6, max(wide.x / 0.45, wide.y / 1.85)));
         return mix(exp(-off * off * 2.6), 0.5, smoothstep(0.5, 2.0, wide.x / half)) * mix(0.2, 1.6, smoothstep(0.3, 0.72, big * 0.6 + small * 0.4));
+    }
+    if (pattern > 2u) {
+        return path_heads(pattern == 4u, p / half, max(wide.x, wide.y) / half);
     }
     let size = select(PATH_WAVES, PATH_SIZE, pattern == 1u);
     let q = p / size;

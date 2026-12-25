@@ -139,17 +139,18 @@
     )),
     // THE TOWNS. So many share each ring evenly, and each is dealt one of these by its own number, never the same as its
     // neighbor's. The town the game starts in has the first.
-    // Patterns: Drifts (loose, thick in the middle), Swirls (whorls, left and right in turn), Waves (long bands).
+    // Patterns: Drifts (loose, thick in the middle), Swirls (whorls, left and right in turn), Waves (long bands),
+    // Sunflowers (their seeds in crossing arms), Mandalas (six petals round a middle, and six more).
     // `thick` is the share of the squares that hold a stone: where the pattern is thinnest and where it is thickest.
     towns: 8,
     deals: [
         ( stones: "aqua", pattern: Swirls, thick: (0.12, 0.92) ),
         ( stones: "meadow", pattern: Waves, thick: (0.12, 0.92) ),
-        ( stones: "violet", pattern: Swirls, thick: (0.12, 0.92) ),
+        ( stones: "violet", pattern: Mandalas, thick: (0.06, 0.94) ),
         ( stones: "ember", pattern: Drifts, thick: (0.10, 0.92) ),
-        ( stones: "aqua", pattern: Waves, thick: (0.12, 0.92) ),
+        ( stones: "aqua", pattern: Mandalas, thick: (0.06, 0.94) ),
         ( stones: "meadow", pattern: Swirls, thick: (0.12, 0.92) ),
         ( stones: "violet", pattern: Drifts, thick: (0.10, 0.92) ),
-        ( stones: "ember", pattern: Swirls, thick: (0.12, 0.92) ),
+        ( stones: "ember", pattern: Sunflowers, thick: (0.06, 0.94) ),
     ],
 )

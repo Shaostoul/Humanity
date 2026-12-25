@@ -167,6 +167,30 @@ fn the_sidewalks_lie_on_the_streets_paving() {
     assert!(main > 0 && round > 4, "{main} along the ring, {round} round it");
 }
 
+/// Every pattern melts into its own average: as many stones on a stretch of sidewalk seen from far as from near. Were one off,
+/// its town would grow brighter or dimmer as you come up to it.
+#[test]
+fn a_pattern_holds_as_many_stones_from_far_as_from_near() {
+    let p = shipped();
+    let module = Evaluator::parse(&shader(None)).expect("the part parses");
+    let ev = Evaluator::new(&module);
+    let half = [walk(&p, Street::Main).wide_m * 0.5, 100.0];
+    for pattern in [Pattern::Drifts, Pattern::Swirls, Pattern::Waves, Pattern::Sunflowers, Pattern::Mandalas] {
+        let thick = p.deals.iter().find(|d| d.pattern == pattern).expect("a town is dealt it").thick;
+        let holds = |pixel: f32| {
+            // A net of places over 180 m, a little askew so that no pattern keeps step with it.
+            let at = |i: u32| v2(((i % 24) as f32 + 0.5) / 12.0 * half[0] - half[0], (i as f32 + 0.5) / 9600.0 * 180.0 - 90.0);
+            let share = |i| {
+                let args = vec![Value::vec(&[0.0, 0.0, thick.0, thick.1]), Value::U32(pattern as u32), at(i), v2(half[0], half[1]), v2(pixel, pixel), Value::F32(0.3)];
+                ev.call("path_share", args).expect("path_share runs").floats().unwrap()[0]
+            };
+            (0..9600).map(share).sum::<f32>() / 9600.0
+        };
+        let (near, far) = (holds(0.001), holds(3.0));
+        assert!((far / near - 1.0).abs() < 0.05, "{pattern:?}: {near} of the squares hold a stone, and {far} from far off");
+    }
+}
+
 /// Neighboring towns never look the same, the last and the first of a ring too, and the game starts in the first deal.
 #[test]
 fn neighboring_towns_differ() {
@@ -576,8 +600,9 @@ fn striped(deal: &Deal, kind: &[[f32; 4]; KIND_ROWS], wide_m: f32, [up, down, ro
     marked.iter().filter(|m| **m).count() as f32 / marked.len() as f32
 }
 
-/// NO STRONG STRIPES. Swirls and waves are bands. On a sidewalk of the shipped width they stay under 40% of the view from
-/// every height; on one as wide as the whole street they would not, which shows that this can fail.
+/// NO STRONG STRIPES. Swirls and waves are bands, and a row of flowers has bands in it too. On a sidewalk of the shipped
+/// width they stay under 40% of the view from every height; on one as wide as the whole street they would not, which
+/// shows that this can fail.
 /// Seen red (2026-12-24), when a whorl stood right beside the next: "Swirls from [1.75, 90.0, 90.0]: strong stripes over 57%
 /// of the view".
 #[test]
@@ -585,8 +610,7 @@ fn no_pattern_fills_the_view_with_strong_stripes() {
     let p = shipped();
     let views = [[1.0, 20.0, 0.0], [1.4, 60.0, 90.0], [1.75, 45.0, 45.0], [1.75, 90.0, 90.0], [2.2, 90.0, 90.0], [3.0, 90.0, 90.0], [3.0, 65.0, 90.0], [4.5, 65.0, 90.0]];
     let wide = p.sidewalks.iter().map(|w| w.wide_m).fold(0.0, f32::max);
-    let bands: Vec<&Deal> = p.deals[..2].iter().collect();
-    assert!(bands[0].pattern == Pattern::Swirls && bands[1].pattern == Pattern::Waves);
+    let bands = [Pattern::Swirls, Pattern::Waves, Pattern::Sunflowers, Pattern::Mandalas].map(|k| p.deals.iter().find(|d| d.pattern == k).expect("a town is dealt it"));
     std::thread::scope(|s| {
         let kind = |d: &Deal| p.stones[p.kind(d).unwrap()].rows(1.0);
         let full = s.spawn({ let k = kind(bands[1]); let d = bands[1]; move || striped(d, &k, 7.0, [3.5, 90.0, 0.0]) });
@@ -628,7 +652,7 @@ fn snapshot_glow_stones() {
     let (nets, names) = ([Net::lay(ways, g, p.towns, &doors, Some(home))], crate::engine::street_names::drawn(ways, &data_dir()));
     // From the crossing by the town centre: this far on along the street, across it from its start, and up.
     let crossing = g.round_path_x(g.pairs / 2);
-    let draw = |name: &str, hour: f32, lux: f32, lamp_cd: f32, [on, across, up]: [f64; 3], turn: f32, down: f32| {
+    let draw_of = |p: &Paths, name: &str, hour: f32, lux: f32, lamp_cd: f32, [on, across, up]: [f64; 3], turn: f32, down: f32| {
         let mut here = seen_from(&plan, &day, up, crossing + on, across - g.path_around_m / 2.0);
         here.hour = hour;
         let mut buffer = vec![[0.0, 0.0, f32::from_bits(1), f32::from_bits(1)]];
@@ -643,6 +667,7 @@ fn snapshot_glow_stones() {
         let seen = run(&gpu, &buffer, &how, SIZE);
         save(name, &seen, &look, SIZE);
     };
+    let draw = |name: &str, hour, lux, lamp, stands, turn, down| draw_of(&p, name, hour, lux, lamp, stands, turn, down);
     let walking = [12.0, 5.6, 1.7];
     draw("glow_stones_dusk", day.dusk_h, 60.0, 0.0, walking, 0.0, 18.0);
     draw("glow_stones_midnight", 0.0, 8.0, 0.0, walking, 0.0, 18.0);
@@ -653,6 +678,14 @@ fn snapshot_glow_stones() {
     draw("glow_stones_road_and_lamp", 0.0, 0.5, 1500.0, [-1.0, 3.0, 1.7], 0.0, 12.0);
     draw("glow_stones_overhead", 0.0, 2.0, 0.0, walking, 70.0, -22.0);
     draw("glow_stones_from_high_up", 0.0, 2.0, 0.0, [0.0, 4.0, 900.0], 60.0, 20.0);
+    // Two other towns' patterns, as if the first town had been dealt them, and without the lines that cross them there.
+    for (pattern, name) in [(Pattern::Sunflowers, "glow_stones_sunflowers"), (Pattern::Mandalas, "glow_stones_mandalas")] {
+        let mut other = shipped();
+        let at = other.deals.iter().position(|d| d.pattern == pattern).expect("a town is dealt it");
+        other.deals.swap(0, at);
+        other.ways = None;
+        draw_of(&other, name, 21.0, 8.0, 0.0, [20.0, 7.0, 1.7], 0.0, 48.0);
+    }
 }
 
 /// What the eye sees of a ring's floor with `buffer`'s stones (light in the render's units): `how` is how it looks round

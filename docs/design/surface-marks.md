@@ -59,8 +59,8 @@ everything looks stunning."
   of 3.8 cm squares, a stone in some of them, its size, outline, color and brightness from the square's own number. So
   everybody sees the same stones, nothing is sent, and the sidewalk overhead costs what the one underfoot does.
 - **The pattern and the stones are two things.** The pattern says how thick they lie at a spot (`Drifts`, `Swirls`,
-  `Waves`), the kind what they are. Kinds, sidewalks (which side of which street, how wide) and what a town may be dealt
-  are rows of `data/marks/paths.ron`; only a new pattern is code (`path_pattern`).
+  `Waves`, `Sunflowers`, `Mandalas`), the kind what they are. Kinds, sidewalks (which side of which street, how wide)
+  and what a town may be dealt are rows of `data/marks/paths.ron`; only a new pattern is code (`path_pattern`).
 - **Towns differ.** Each ring has eight towns, and each is dealt a pattern and a tint by its number, never its
   neighbor's.
 - **Three distances, one light.** Near, each stone is drawn, never narrower than a pixel and as much dimmer. Further,
@@ -74,8 +74,8 @@ everything looks stunning."
 - **By day** they are what the street is bright with: each of a kind's four colors has one for the day and one for the
   night, and one stone in twenty is polished and glints as you pass. The sand has grains and is darker right beside a
   stone, so that the stones sit in it.
-- **No strong stripes.** Swirls and waves are light and dark bands, and more than five clear pairs over more than 40% of
-  the view can harm some people ([the finding](../reference/findings/2026-12-23-flash-and-pattern-limits.md), B5). So
+- **No strong stripes.** Swirls, waves and rows of flowers are light and dark bands, and more than five clear pairs over
+  more than 40% of the view can harm some people ([the finding](../reference/findings/2026-12-23-flash-and-pattern-limits.md), B5). So
   whorls stand apart with loose stones between them, and the waves are 80 cm wide. On a sidewalk 2 m wide they then stay
   under the limit from every height, also on a wide screen (30% and 34% at the worst); over a whole street they would
   not. A test looks at the widest sidewalk of the file, and nothing flashes or moves.

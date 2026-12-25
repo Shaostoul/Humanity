@@ -29,6 +29,8 @@ pub enum Pattern {
     Drifts,
     Swirls,
     Waves,
+    Sunflowers,
+    Mandalas,
 }
 
 /// One kind of stones, a row of the file's `stones`.
