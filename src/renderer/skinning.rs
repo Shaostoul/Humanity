@@ -477,7 +477,7 @@ impl Renderer {
         own.book.place(h, v, i)?;
         self.skin_own_write(body, model);
         // (Whoever had this place had hair of their own.)
-        self.skin_own_hairs(body, 0, &[]);
+        self.skin_own_hairs(body, [(0, &[]); 2]);
         Ok(())
     }
 
