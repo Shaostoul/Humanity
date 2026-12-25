@@ -168,6 +168,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
             state.camera.surface_mode,
             state.station_ride,
             state.station_world_rot,
+            humanity_core::cosmos::earth_equator(state.clock.sim_epoch_s) * glam::DVec3::Y,
         );
         // The crew's and other players' names
         // (engine::net_route::nameplate_labels).

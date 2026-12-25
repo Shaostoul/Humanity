@@ -233,7 +233,7 @@ pub(crate) fn run(state: &mut EngineState) {
             // Frame-lock onto the target so its surface holds
             // still (see the field docs + dev_travel::frame_lock_*).
             {
-                let rot = crate::engine::planet_build::body_world_rot(&target, state.current_spin, state.clock.sim_epoch_s);
+                let rot = humanity_core::cosmos::body_world_rot(&target, state.current_spin, state.clock.sim_epoch_s);
                 let cam_local = glam::DVec3::new(
                     state.camera.position.x as f64,
                     state.camera.position.y as f64,
@@ -293,7 +293,7 @@ pub(crate) fn run(state: &mut EngineState) {
             };
             let altitude_km = 1.5_f64;
             // The target body's own turn (its lat/lon are on ITS ground).
-            let rot = crate::engine::planet_build::body_world_rot(&target, state.current_spin, state.clock.sim_epoch_s);
+            let rot = humanity_core::cosmos::body_world_rot(&target, state.current_spin, state.clock.sim_epoch_s);
             let unit = humanity_terrain::planet_heightmap::latlon_to_dir(lat, lon);
             let world_dir = rot
                 * glam::DVec3::new(unit.x as f64, unit.y as f64, unit.z as f64);

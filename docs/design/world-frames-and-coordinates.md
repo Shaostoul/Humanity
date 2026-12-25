@@ -40,7 +40,7 @@ another.
 
 | Frame | Origin and axes | Precision | Held in |
 |---|---|---|---|
-| **World** | Earth's centre. +Y is Earth's spin axis (north; the engine has no axial tilt). Longitude is `atan2(-z, x)`, east toward -z (`dev_travel::planet_spin_from_time`) | f64 metres | `EngineState::ship_world_pos`, `station_world_pos`, `sun_world_pos` (`DVec3`); body centres `(helio_au - earth_helio_au) * M_PER_AU` (`cosmos.rs`) |
+| **World** | Earth's centre. +Y is the north of the ecliptic, the plane of Earth's way round the Sun, and +X the March equinox (J2000). Earth's own axis leans 23.4 degrees from +Y, toward -Z (`cosmos::earth_equator`, 2026-12-24). In a body's own frame +Y is its north pole and longitude is `atan2(-z, x)`, east toward -z (`cosmos::body_world_rot` turns it into the world) | f64 metres | `EngineState::ship_world_pos`, `station_world_pos`, `sun_world_pos` (`DVec3`); body centres `(helio_au - earth_helio_au) * M_PER_AU` (`cosmos.rs`) |
 | **Ship (home) frame** | Plot p1's corner on the deck, y up, metres; x and z as `ship_structure.ron` writes them. Every zone, plot, corridor and the assembled home are in it | f32 is enough: the ship is about 1.2 km long, where an f32 keeps a tenth of a millimetre (`build_frames.rs`) | `ShipZone::origin`, `Plot::origin`, machine and piece transforms (`Vec3`) |
 | **Zone-local / home-local** | One body's box min corner | f32 | walls, slabs, pieces, machine `offset`s (zone-local since ship homes increment 1a) |
 | **Hull (body) frame** | The station's body axes: +Y the local zenith (floor toward the planet), +Z along-track, under the LVLH attitude (`station::orbit::attitude`) | f64 rotation | `EngineState::station_world_rot` (`DQuat`) |
@@ -221,7 +221,7 @@ Planet and moon centres come from `data/star_systems/sol.json` through one Keple
 the system clock in `frame_clock.rs`). Earth's turn comes from the **game clock** instead:
 `planet_spin_from_time(hour, sun_azimuth) = sun_azimuth + (hour - 12) * TAU / 24`, from the f64 hour
 (`frame_lock::current_planet_spin`), so the hour slider moves the sun on the ground and aboard alike.
-Every other body turns by its catalog rotation elements (`planet_build::body_world_rot`). In
+Every other body turns by its catalog rotation elements (`cosmos::body_world_rot`). In
 `frame_sky_body.rs`, the single place a celestial position becomes a render position:
 
 ```
@@ -319,7 +319,7 @@ restored riding.
   `frame_lock::in_surface_band`, `surface_band_ceiling_m`;
   `station::orbit::propagate`, `attitude`, `sim_seconds`, `over_its_longitude`, `hang_longitude_deg`;
   `dev_travel::frame_lock_capture`, `frame_lock_ship_pos`, `planet_spin_from_time`, `teleport_viewpoint`;
-  `planet_build::body_world_rot`, `body_render_rot`, `note_body`; `frame_lock::ground_radius_m`,
+  `cosmos::body_world_rot`, `planet_build::body_render_rot`, `note_body`; `frame_lock::ground_radius_m`,
   `current_planet_spin`, `sun_azimuth`, `ground_anchor`; `ship_space::aboard_at`;
   `build_frames::box_holds`, `BuildFrames::of_ship`.
 - **Data store keys:** `camera_position` (home-local), `HOME_LONGITUDE_KEY` (the longitude the home hangs

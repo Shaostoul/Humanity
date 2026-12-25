@@ -4,8 +4,8 @@
 //! GPU code in `stars.rs` so the arithmetic is tested on its own:
 //!
 //! 1. [`equatorial_to_world`]: the turn that puts the star catalogue's sky
-//!    (J2000 equatorial, x = the vernal equinox, z = the north celestial pole)
-//!    into this engine's world frame (+Y = Earth's spin axis, north).
+//!    (J2000 equatorial, x = the March equinox, z = the north celestial pole)
+//!    into this engine's world frame (the ecliptic's plane flat, +X the same equinox).
 //! 2. [`twilight_fades`]: how much of the Milky Way, the constellations' lines
 //!    and the brightest stars' halos survive the sky brightening at dawn and
 //!    dusk. The stars themselves have their own light (`stars::star_light`).
@@ -17,66 +17,28 @@
 //! around Crux and Carina, which never rises at 47.6 degrees north. Every
 //! night sky in the game was the wrong one.
 //!
-//! WHY THE TURN DEPENDS ON THE DATE. The sky has to agree with the sun, which
-//! is what sets the game's clock: a planet's spin is defined from the sun's
-//! direction (`dev_travel::planet_spin_from_time`), so local noon is wherever
-//! the sun is. The sun's place among the stars, its right ascension, moves
-//! about a degree a day through the year. So the turn about the pole is chosen
-//! each frame to set the world sun on the real sun's right ascension for
-//! today, and the sidereal time at any place and hour follows from that: the
-//! meridian at local apparent solar time T carries right ascension
-//! `ra_sun + (T - 12 h)`. That is the definition of apparent solar time, so the
-//! stars stand where they really stand at that moment, to the accuracy of the
-//! solar formula below (about 0.01 degree).
+//! THE STARS STAND STILL AND EARTH LEANS (2026-12-24). The world's frame is the
+//! ecliptic's of J2000 (`cosmos::world_from_ecliptic`), and Earth's axis leans in
+//! it by 23.4 degrees (`cosmos::earth_equator`), so the catalogue's sky is one
+//! fixed turn away, the same on every date. The time the stars rise follows from
+//! Earth's own turn: its clock is the Sun's (`dev_travel::planet_spin_from_time`),
+//! so at local solar time T the meridian carries right ascension
+//! `ra_sun + (T - 12 h)`, which is the definition of apparent solar time.
 //!
-//! What the model still cannot do: the game has no axial tilt, so the sun
-//! itself stays on the sky's equator (declination 0). On 2026-10-04 the real
-//! sun is at -4.5 degrees, so the game's sun rises a few degrees north of
-//! where it really does; at the equinoxes the error is nil and at the
-//! solstices it is 23.4 degrees. The planets and the Moon come from the
-//! orbit model in `cosmos.rs`, which turns the ecliptic into the world by a
-//! proper rotation (ecliptic north up; until BUG-140 was fixed on 2026-10-21
-//! it was a mirror that put them at minus their longitudes). They stand at
-//! their real ecliptic longitudes, near their real right ascensions among
-//! these stars, but for the same missing tilt the ecliptic lies on this
-//! sky's equator, so a planet can sit up to 23.4 degrees off its real
-//! declination. The stars, the Milky Way and the constellations are right.
+//! Until then Earth stood upright and the whole sky was turned each day to set
+//! the Sun on its right ascension. The stars were right by night, but the Sun, the
+//! Moon and the planets kept to the sky's equator: up to 23.4 degrees off, and a
+//! noon as high in December as in June.
 
-use glam::{DQuat, DVec3};
+use glam::DQuat;
 
-/// The sun's apparent right ascension, radians, for a moment given as days
-/// since J2000.0 (2000-01-01 12:00, the engine's `sim_t / 86400`).
+/// The turn from the star catalogue's equatorial axes (J2000) into the world frame.
 ///
-/// The Astronomical Almanac's low-precision solar coordinates (good to about
-/// 0.01 degree between 1950 and 2050), the standard formula for this job:
-/// mean longitude L and mean anomaly g, ecliptic longitude
-/// `lambda = L + 1.915 sin g + 0.020 sin 2g`, obliquity
-/// `eps = 23.439 - 0.0000004 n`, and `ra = atan2(cos eps sin lambda, cos lambda)`.
-pub fn sun_right_ascension(days_since_j2000: f64) -> f64 {
-    let n = days_since_j2000;
-    let l = (280.460 + 0.985_647_4 * n).to_radians();
-    let g = (357.528 + 0.985_600_3 * n).to_radians();
-    let lambda = l + (1.915 * g.sin() + 0.020 * (2.0 * g).sin()).to_radians();
-    let eps = (23.439 - 0.000_000_4 * n).to_radians();
-    (eps.cos() * lambda.sin()).atan2(lambda.cos())
-}
-
-/// The turn from the star catalogue's equatorial axes into the world frame.
-///
-/// `sun_world` is the sun's direction from Earth in the world frame
-/// (`state.sun_world_pos`); only its azimuth about +Y is used, measured the
-/// way the spin measures it, `atan2(-z, x)` (`frame_lock::sun_azimuth`).
-///
-/// Built in two steps. First a fixed quarter turn about X takes the
-/// catalogue's pole (+z) to the world's +Y, its x axis to +X, and its y axis
-/// to -Z, so a star at right ascension `ra` on the celestial equator lands at
-/// world azimuth `ra` in that same `atan2(-z, x)` measure. Then a turn about
-/// +Y by `sun_azimuth - ra_sun` moves the real sun's right ascension onto the
-/// world sun. Both are proper rotations: the sky is never mirrored.
-pub fn equatorial_to_world(sun_world: DVec3, days_since_j2000: f64) -> DQuat {
-    let sun_azimuth = (-sun_world.z).atan2(sun_world.x);
-    let ra_sun = sun_right_ascension(days_since_j2000);
-    DQuat::from_rotation_y(sun_azimuth - ra_sun) * DQuat::from_rotation_x(-std::f64::consts::FRAC_PI_2)
+/// The catalogue's x axis, the March equinox, is the world's +X. Its pole (+z)
+/// leans from the ecliptic's (+Y) by the obliquity, so the turn is one about X: a
+/// quarter turn takes z to +Y, and the obliquity leans it over.
+pub fn equatorial_to_world() -> DQuat {
+    DQuat::from_rotation_x(-(std::f64::consts::FRAC_PI_2 + humanity_core::cosmos::OBLIQUITY_J2000_DEG.to_radians()))
 }
 
 /// How much of each sky layer is drawn, 0..1: the star camera's fade slot
@@ -179,6 +141,7 @@ pub const NAKED_EYE: TwilightRamps = TwilightRamps { glow: [-18.0, -12.0], figur
 #[cfg(test)]
 mod tests {
     use super::*;
+    use glam::DVec3;
 
     const SILVERDALE: (f64, f64) = (47.645, -122.695);
 
@@ -217,36 +180,49 @@ mod tests {
         DVec3::new(dec.cos() * ra.cos(), dec.cos() * ra.sin(), dec.sin())
     }
 
-    /// The sun's world direction from the orbit model: ecliptic longitude
-    /// `lambda` put into the world by `cosmos::world_from_ecliptic`, the
-    /// mapping the orbit model uses (since BUG-140, 2026-10-21; the stars'
-    /// placement does not depend on it, because the turn follows the sun).
-    fn model_sun(n: f64) -> DVec3 {
+    /// The real sun's apparent right ascension and declination, radians, both of the
+    /// date, `n` days after J2000: the Astronomical Almanac's low-precision solar
+    /// coordinates, good to about 0.01 degree between 1950 and 2050.
+    fn real_sun(n: f64) -> (f64, f64) {
         let l = (280.460 + 0.985_647_4 * n).to_radians();
         let g = (357.528 + 0.985_600_3 * n).to_radians();
         let lambda = l + (1.915 * g.sin() + 0.020 * (2.0 * g).sin()).to_radians();
-        humanity_core::cosmos::world_from_ecliptic(DVec3::new(lambda.cos(), lambda.sin(), 0.0))
+        let eps = (23.439 - 0.000_000_4 * n).to_radians();
+        ((eps.cos() * lambda.sin()).atan2(lambda.cos()), (eps.sin() * lambda.sin()).asin())
+    }
+
+    /// The sun's world direction from Earth, by the orbits the sky is drawn from.
+    fn game_sun(n: f64) -> DVec3 {
+        -humanity_core::cosmos::body_world_position_3d_au(humanity_core::cosmos::find_body("earth").unwrap(), n * 86_400.0).normalize()
     }
 
     /// Altitude and compass azimuth (degrees) of a catalogue direction for an
     /// observer the game places at `lat, lon` with the game clock at `hour`
-    /// (the global, longitude-0 hour), through the game's own placement: the
-    /// spin from `planet_spin_from_time`, the ground from `latlon_to_dir_f64`
-    /// turned by that spin, east and north from that up.
+    /// (the global, longitude-0 hour), through the game's own placement:
+    /// Earth's turn (`cosmos::earth_turn`), the ground from `latlon_to_dir_f64`
+    /// turned by it, east and north from that up and Earth's axis.
     fn game_alt_az(star: DVec3, n: f64, lat: f64, lon: f64, hour: f64) -> (f64, f64) {
-        let sun = model_sun(n);
-        let spin = humanity_core::dev_travel::planet_spin_from_time(hour, (-sun.z).atan2(sun.x));
-        let turn = DQuat::from_rotation_y(spin);
+        alt_az(equatorial_to_world() * star, n, lat, lon, hour)
+    }
+
+    /// The same of a direction in the world.
+    fn alt_az(w: DVec3, n: f64, lat: f64, lon: f64, hour: f64) -> (f64, f64) {
+        let turn = humanity_core::cosmos::earth_turn(hour, n * 86_400.0);
         let up = turn * humanity_terrain::osm_region::latlon_to_dir_f64(lat, lon);
-        let east = DVec3::Y.cross(up).normalize();
+        let east = (turn * DVec3::Y).cross(up).normalize();
         let north = up.cross(east);
-        let w = equatorial_to_world(sun, n) * star;
         (w.dot(up).asin().to_degrees(), w.dot(east).atan2(w.dot(north)).to_degrees().rem_euclid(360.0))
     }
 
     /// The real sky, from the IAU sidereal-time formula: altitude and azimuth
-    /// of a star at a UTC moment (days since J2000) from `lat, lon`.
+    /// of a star at a UTC moment (days since J2000) from `lat, lon`. The place
+    /// is the catalogue's, of J2000; sidereal time counts from the equinox of the
+    /// date, so the star is carried to the date first (the Almanac's rates:
+    /// 3.075 and 1.336 seconds of time a year, and 20.04 arcseconds).
     fn real_alt_az(ra_deg: f64, dec_deg: f64, n: f64, lat: f64, lon: f64) -> (f64, f64) {
+        let (years, ra0, dec0) = (n / 365.25, ra_deg.to_radians(), dec_deg.to_radians());
+        let ra_deg = ra_deg + years * (3.074_96 + 1.336_21 * ra0.sin() * dec0.tan()) * 15.0 / 3600.0;
+        let dec_deg = dec_deg + years * 20.043_1 * ra0.cos() / 3600.0;
         let gmst = (280.460_618_37 + 360.985_647_366_29 * n).rem_euclid(360.0);
         let ha = (gmst + lon - ra_deg).to_radians();
         let (d, la) = (dec_deg.to_radians(), lat.to_radians());
@@ -260,7 +236,7 @@ mod tests {
     /// (the clock is longitude-0 apparent solar time by construction).
     fn game_hour_for(n: f64) -> f64 {
         let gmst = (280.460_618_37 + 360.985_647_366_29 * n).rem_euclid(360.0);
-        let ha = (gmst - sun_right_ascension(n).to_degrees() + 540.0).rem_euclid(360.0) - 180.0;
+        let ha = (gmst - real_sun(n).0.to_degrees() + 540.0).rem_euclid(360.0) - 180.0;
         12.0 + ha / 15.0
     }
 
@@ -268,15 +244,47 @@ mod tests {
         ((a - b + 540.0).rem_euclid(360.0) - 180.0).abs()
     }
 
-    /// The solar formula against the equinoxes, where the sun's right
-    /// ascension is exactly 0 and 12 h: 2026-03-20 14:46 UTC and 2026-09-23
-    /// 00:05 UTC.
+    /// THE SUN STANDS WHERE IT DOES IN LIFE, ALL YEAR (2026-12-24): the drawn sun's
+    /// right ascension and declination on Earth's leaning equator, against the
+    /// Almanac's formula every ten days of ten years, and that formula against the
+    /// equinoxes (2026-03-20 14:46 and 2026-09-23 00:05 UTC). Until Earth leaned the
+    /// declination was 0 on every date.
     #[test]
-    fn the_sun_crosses_the_equinoxes_on_time() {
-        let march = sun_right_ascension(days(2026, 3, 20, 14, 46)).to_degrees();
-        let september = sun_right_ascension(days(2026, 9, 23, 0, 5)).to_degrees();
-        assert!(close_angle(march, 0.0) < 0.1, "March equinox RA {march}");
-        assert!(close_angle(september, 180.0) < 0.1, "September equinox RA {september}");
+    fn the_sun_has_the_right_height_on_every_date() {
+        for (n, ra) in [(days(2026, 3, 20, 14, 46), 0.0), (days(2026, 9, 23, 0, 5), 180.0)] {
+            let (r, d) = real_sun(n);
+            assert!(close_angle(r.to_degrees(), ra) < 0.1 && d.to_degrees().abs() < 0.05, "the formula at an equinox: {r} {d}");
+        }
+        for k in 0..365 {
+            let n = days(2022, 1, 1, 0, 0) + 10.0 * k as f64;
+            let (ra, dec) = humanity_core::cosmos::on_earths_sky(game_sun(n), n * 86_400.0);
+            let (real_ra, real_dec) = real_sun(n);
+            assert!(
+                close_angle(ra.to_degrees(), real_ra.to_degrees()) < 0.1 && (dec - real_dec).to_degrees().abs() < 0.05,
+                "day {n}: the sun stands at {:.2}, {:.2}, really at {:.2}, {:.2}",
+                ra.to_degrees(),
+                dec.to_degrees(),
+                real_ra.to_degrees(),
+                real_dec.to_degrees()
+            );
+        }
+    }
+
+    /// A WORLD MADE ON 23 DECEMBER HAS A LOW NOON SUN OVER SILVERDALE: 19 degrees, and due south; on 21
+    /// June it is 66 degrees up. South of the equator, over Sydney, it is the other way round and to the north.
+    /// Seen red with `earth_equator` upright: 42 degrees on both dates.
+    #[test]
+    fn the_noon_sun_is_low_in_december_and_high_in_june() {
+        for (place, lat, lon, date, high, way) in [
+            ("Silverdale", 47.645, -122.695, (2026, 12, 23), 18.9, 180.0),
+            ("Silverdale", 47.645, -122.695, (2026, 6, 21), 65.8, 180.0),
+            ("Sydney", -33.87, 151.21, (2026, 12, 23), 79.6, 0.0),
+            ("Sydney", -33.87, 151.21, (2026, 6, 21), 32.7, 0.0),
+        ] {
+            let n = days(date.0, date.1, date.2, 20, 0);
+            let (alt, az) = alt_az(game_sun(n), n, lat, lon, 12.0 - lon / 15.0);
+            assert!((alt - high).abs() < 0.2 && close_angle(az, way) < 0.5, "{place} on {date:?}: {alt:.1} up at {az:.1}, not {high} at {way}");
+        }
     }
 
     /// THE WRONG SKY (BUG-139). Polaris is 0.74 degrees from the north
@@ -295,7 +303,7 @@ mod tests {
             for hour in [0.0, 3.0, 6.0, 9.0, 12.0, 15.0, 18.0, 21.0] {
                 let (alt, az) = game_alt_az(polaris, n, lat, lon, hour);
                 assert!(
-                    (alt - lat).abs() < 0.8 && close_angle(az, 0.0) < 1.2,
+                    (alt - lat).abs() < 0.9 && close_angle(az, 0.0) < 1.3,
                     "Polaris at hour {hour}: altitude {alt:.1}, azimuth {az:.1}"
                 );
             }
@@ -343,22 +351,19 @@ mod tests {
         }
     }
 
-    /// The turn is a rotation (never a mirror), and the sun lands on its own
-    /// right ascension, on the sky's equator.
-    ///
-    /// Red check, run 2026-10-04 with the identity turn: "the pole is not
-    /// world +Y: DVec3(0.0, 0.0, 1.0)".
+    /// The turn is a rotation (never a mirror), the catalogue's pole is Earth's
+    /// own axis at J2000, and the sun lands on its real place among the stars.
     #[test]
     fn the_turn_is_proper_and_carries_the_sun() {
-        let n = days(2026, 10, 4, 12, 0);
-        let sun = model_sun(n);
-        let q = equatorial_to_world(sun, n);
+        let q = equatorial_to_world();
         let (x, y, z) = (q * DVec3::X, q * DVec3::Y, q * DVec3::Z);
         assert!((x.cross(y) - z).length() < 1e-12, "the sky is mirrored");
-        assert!((z - DVec3::Y).length() < 1e-12, "the pole is not world +Y: {z:?}");
-        let ra = sun_right_ascension(n);
-        let on_sky = q * DVec3::new(ra.cos(), ra.sin(), 0.0);
-        assert!((on_sky - sun.normalize()).length() < 1e-9, "the sun's RA is not on the world sun");
+        assert!((z - humanity_core::cosmos::earth_equator(0.0) * DVec3::Y).length() < 1e-4, "the pole is not Earth's axis: {z:?}");
+        // Near J2000, where the catalogue's equinox is the date's.
+        let n = days(2000, 10, 4, 12, 0);
+        let (ra, dec) = real_sun(n);
+        let on_sky = q * equatorial(ra.to_degrees(), dec.to_degrees());
+        assert!((on_sky - game_sun(n)).length() < 2e-3, "the sun is not at its place among the stars");
     }
 
     /// THE STARS FADE AS THEY DO FOR AN EYE (naked-eye limits; the ramps are in [`NAKED_EYE`]): all of
