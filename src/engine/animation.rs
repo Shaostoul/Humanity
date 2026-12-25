@@ -244,9 +244,17 @@ pub(crate) struct CrowdLook {
     pub detail: std::collections::BTreeMap<String, f32>,
     /// What it wears (a spec's `hair=`, `brows=`, `lashes=`, `wear:<slot>=<cosmetic id>`).
     pub dress: humanity_animation::DressChoice,
-    /// Its skin, hair and eyes: a row of the crowd's `complexions` in characters.ron, by ancestry and number
-    /// (a spec's `colours=african/0`). None is the crowd's one colour of each.
-    pub colours: Option<(String, usize)>,
+    /// Its skin, hair and eyes. None is the crowd's one colour of each.
+    pub colours: Option<CrowdColours>,
+}
+
+/// A stand-in's skin, hair and eyes.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum CrowdColours {
+    /// A row of the crowd's `complexions` in characters.ron, by ancestry and number (a spec's `colours=african/0`).
+    Row(String, usize),
+    /// These, linear (a spec's `face=<id>`).
+    Own([[f32; 3]; 3]),
 }
 
 /// What the last frame drew (the Dev page and the rigs read it).
@@ -857,6 +865,7 @@ pub(crate) fn ensure_loaded(state: &mut EngineState) {
                 None => Default::default(),
             };
             state.gui_state.player.characters.grown_hair = lib.look.iter().flat_map(|l| &l.garments).filter(|g| g.grown.is_some()).map(|g| g.def.id.clone()).collect();
+            state.gui_state.player.characters.faces = lib.look.as_ref().map(|l| l.faces.clone());
             rt.lib = Some(std::sync::Arc::new(lib));
         }
         Err(e) => {
@@ -1027,9 +1036,10 @@ pub(crate) fn parse_crowd(spec: &str, origin: Vec3) -> Option<Vec<CrowdFigure>> 
 /// stands one person per spec in a row across the view, `ahead_m` in front of `feet` along
 /// `forward` (flat), `gap_m` apart, each facing back toward the camera at idle, drawn with `body`
 /// and the spec's slider values: `"muscle=0,weight=1"`, or `"-"` for the body as made. It also takes what they
-/// wear (`hair=bob01,skin=old,wear:chest=none`) and whose colours they have (`colours=african/0`). Values are
-/// clamped to 0 to 1 when drawn, as a look's are.
-pub(crate) fn parse_lineup(spec: &str, feet: Vec3, forward: Vec3) -> Option<Vec<CrowdFigure>> {
+/// wear (`hair=bob01,skin=old,wear:chest=none`) and whose colours they have (`colours=african/0`), or somebody whole
+/// from the wall of faces (`face=east_asia_2`, what follows it changing them). Values are clamped to 0 to 1 when
+/// drawn, as a look's are.
+pub(crate) fn parse_lineup(spec: &str, faces: Option<&humanity_core::faces::Faces>, feet: Vec3, forward: Vec3) -> Option<Vec<CrowdFigure>> {
     let mut parts = spec.split('|').map(str::trim);
     let head: Vec<&str> = parts.next()?.split(',').map(str::trim).collect();
     let body = humanity_core::player_look::clean_body_id(head.first()?);
@@ -1056,6 +1066,7 @@ pub(crate) fn parse_lineup(spec: &str, feet: Vec3, forward: Vec3) -> Option<Vec<
             let mut detail = std::collections::BTreeMap::new();
             let mut dress = humanity_animation::DressChoice::default();
             let mut colours = None;
+            let mut body = body.clone();
             if *s != "-" {
                 for kv in s.split(',') {
                     let (k, v) = kv.split_once('=')?;
@@ -1069,7 +1080,14 @@ pub(crate) fn parse_lineup(spec: &str, feet: Vec3, forward: Vec3) -> Option<Vec<
                         "skin" => dress.skin = Some(plain(v)),
                         "colours" => {
                             let (list, n) = v.split_once('/')?;
-                            colours = Some((plain(list), n.parse().ok()?));
+                            colours = Some(CrowdColours::Row(plain(list), n.parse().ok()?));
+                        }
+                        "face" => {
+                            let f = faces?;
+                            let a = f.mix(&[f.index(v)?], 0)?;
+                            dress = my_dress(&a, &Default::default());
+                            colours = Some(CrowdColours::Own([a.skin_tone, a.hair_color, a.eye_color]));
+                            (body, shape, detail) = (a.body_type, a.shape, a.detail);
                         }
                         _ if k.starts_with("wear:") => {
                             dress.outfit.insert(plain(&k["wear:".len()..]), plain(v));
@@ -1094,7 +1112,7 @@ pub(crate) fn parse_lineup(spec: &str, feet: Vec3, forward: Vec3) -> Option<Vec<
                 }
             }
             let at = feet + fwd * ahead + right * ((i as f32 - (n - 1.0) * 0.5) * gap);
-            Some(CrowdFigure { motion: CrowdMotion::Turn { at, rate: 0.0 }, phase, born: 0.0, look: Some(CrowdLook { body: body.clone(), shape, detail, dress, colours }), crouch: false, act: None })
+            Some(CrowdFigure { motion: CrowdMotion::Turn { at, rate: 0.0 }, phase, born: 0.0, look: Some(CrowdLook { body, shape, detail, dress, colours }), crouch: false, act: None })
         })
         .collect()
 }
@@ -1742,10 +1760,13 @@ fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
         if let Some(lib) = lib.as_deref().filter(|_| state.interact.rung2b_on) {
             p.act = crowd_act_in(state, lib, c, clock, &mut p);
         }
-        if let (Some((list, n)), Some(w)) = (c.look.as_ref().and_then(|l| l.colours.as_ref()), lib.as_deref().and_then(|l| l.wearer(p.wearer))) {
-            if let Some(c) = w.complexions.get(list).and_then(|rows| rows.get(*n)) {
-                (p.skin, p.hair, p.eyes) = (Some(c.skin), Some(c.hair), Some(c.eyes));
-            }
+        let own = match c.look.as_ref().and_then(|l| l.colours.as_ref()) {
+            Some(CrowdColours::Row(list, n)) => lib.as_deref().and_then(|l| l.wearer(p.wearer)).and_then(|w| w.complexions.get(list)?.get(*n)).map(|c| [c.skin, c.hair, c.eyes]),
+            Some(CrowdColours::Own(c)) => Some(*c),
+            None => None,
+        };
+        if let Some(c) = own {
+            [p.skin, p.hair, p.eyes] = c.map(Some);
         }
         out.push(p);
     }

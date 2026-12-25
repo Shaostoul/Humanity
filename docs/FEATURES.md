@@ -6672,6 +6672,11 @@ sliders are on both bodies. Data: `data/characters/suit.ron`, `assets/models/cha
 collar and shoulders, from a text file (`data/characters/hair.ron`): long and straight, long waves, ringlets, afro, short coils, side
 parting, bob, fringe; the character page's Hair group changes length, curl, fullness, frizz, parting and hairline. Code:
 `crates/humanity-core/src/hair_recipe.rs`, `crates/humanity-animation/src/hair.rs`, `scripts/gen-hair-sheet.js`.
+**A wall of faces to start from (2026-12-25; `docs/design/bodies-from-bones.md`)**: the look editor offers 63 made-up people from 18
+parts of the world, in a new order each time; one click starts from somebody, up to four are mixed like a family ("Another mix"
+gives a sibling), and face, skin, hair and body are taken each on its own. A new character starts as anybody of them. From a text
+file with pictures (`data/characters/faces.ron`, `data/characters/faces/`). Code: `crates/humanity-core/src/faces.rs`,
+`src/gui/pages/showroom/faces.rs`.
 **People stand at ease (2026-12-24)**: an animation's row in `data/characters/clips.ron` can say how far apart the feet stand,
 how far out they turn, how bent the knees are, and whose fingers its own open toward (`feet`, `hands`; `ease.rs` in the same crate).
 - Crate: `crates/humanity-animation/src/look.rs` (`LookLibrary`, `build_person`, `look_key`,

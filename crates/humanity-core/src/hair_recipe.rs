@@ -272,7 +272,7 @@ mod tests {
             ("id: \"hair_wavy\"", "id: \"hair_afro\"", "style \"hair_afro\""),
             ("columns: [6, 6, 7], coat: 6", "columns: [6, 6, 8], coat: 6", "curl 1: its columns"),
             ("(at: 0.15,", "(at: 0.95,", "curls go from"),
-            ("(20, 1.628)", "(40, 1.628)", "head: line"),
+            ("line: [(0, ", "line: [(9, ", "head: line"),
         ] {
             assert_eq!(HAIR.matches(from).count(), 1, "{from} is in the file once");
             let e = HairRecipe::parse(&HAIR.replace(from, to)).expect_err(to);

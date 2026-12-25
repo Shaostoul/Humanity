@@ -184,6 +184,10 @@ lives") and the "Built" sections after it:
   number. Try it: change `curl` in the bob's line from 0.05 to 0.6, save, and look at somebody who wears it. A new style is
   a copied line with an id of its own, and its name as `characters.garment_<id>` in `i18n/en.json`. In a shared world others
   see only the styles the game came with.
+- `faces.ron`: the people the look editor offers to start from. The notes at its top explain every value. To add somebody, copy
+  a row and give it an id nobody has; to make a picture for the wall, save one as `faces/<id>.jpg` (320 by 400 dots). A new
+  place needs its name as `characters.place_<id>` in `i18n/en.json`. Please make people up: never copy a real person's face
+  without their word.
 - `clips.ron`: the animations. A row can also change how people stand in one (`feet`: how far apart, how far turned
   out, how bent the knees) and open its fingers toward another's (`hands`).
 - `locomotion.ron`, `interactions.ron`, `grips.ron`: how walking blends

@@ -231,6 +231,31 @@ about 1.25 cm a month and cutting it, with a switch that turns it off. Then brai
 beards the same way, and fur. Limits: a hat does not press the hair down; from 15 m on (the shared body) only the painted
 scalp is seen, as with the older styles.
 
+## A wall of faces to start from (built 2026-12-25)
+
+The operator, 2026-12-24: "Could we do a present like white, black, asian, etc.? Or by nationality? I feel like if we do it
+right it'll feel incredibly inclusive to people. We got male/female. What not the other things."
+
+A list of races leaves people out, and one face for a nation says that its people look alike (decision 13 of
+[character animation](character-animation.md)). So the look editor opens with a wall of people instead: 63 of them, from
+18 parts of the world, at least three very different ones for each, women and men, young to old.
+
+- **Click one** to start from them, or up to four to mix them like a family. "Another mix" gives a brother or a sister: each
+  part of the face (nose, mouth, chin) takes more of one parent or of another. Hair, brows and eyes come from one of them.
+- **Face, skin, hair and body are taken each on its own**, so none of them belongs to another. What is not taken stays
+  one's own, and "Back to my own look" brings everything back.
+- **Nobody is first.** The places and the faces in them hang in a new order each time, and a new character starts as
+  anybody from the wall.
+- **The data** is `data/characters/faces.ron`: a row for each person, with nothing in it but the page's own sliders and colours.
+  Every one of them is made up; no photograph and no real person was used. A picture for each is in
+  `data/characters/faces/`. A new row, with or without a picture, is on the wall at once.
+- **What comes out is an ordinary look** (`humanity_core::faces`), so the server and everybody else see it as they see any other.
+- **The shapes** still come from MakeHuman's three blends, which are few. What tells the faces of a place apart are some 60
+  detail sliders each.
+
+Before it is called finished, people from those places have to look at their faces and say what is wrong. Still missing, for
+everybody: freckles and birthmarks one can place, vitiligo, scars, glasses, hearing aids, prosthetic limbs and wheelchairs.
+
 ## What the first plan had wrong
 
 Checked against the code 2026-12-24:

@@ -3,6 +3,47 @@
 //! (2026-11-09, character animation rung 2a) as one cluster, so the GUI state's monolith does not
 //! grow with each rung (tests/file_size_ratchet.rs).
 
+/// The wall of faces as the character page has it open (gui/pages/showroom/faces.rs). Never saved: what comes of it is
+/// an ordinary look.
+#[derive(Debug, Clone)]
+pub struct FacesWall {
+    /// The order it hangs in this time.
+    pub seed: u32,
+    /// Who is picked, as places in `Faces::faces`, the longest first.
+    pub picked: Vec<usize>,
+    /// Which child of those it is (`Faces::mix`).
+    pub child: u32,
+    /// What is taken over from them.
+    pub take: humanity_core::faces::Take,
+    /// The look they had before the first pick.
+    pub before: Option<humanity_core::ecs::components::Appearance>,
+    /// The pass it was last drawn in: not drawn for one, it was closed.
+    pub drawn: u64,
+}
+
+impl Default for FacesWall {
+    fn default() -> Self {
+        FacesWall { seed: 1, picked: Vec::new(), child: 0, take: humanity_core::faces::Take::ALL, before: None, drawn: 0 }
+    }
+}
+
+/// The wall as it ships, for the tests and the snapshots of the page.
+#[cfg(test)]
+pub(crate) fn shipped_faces() -> humanity_core::faces::Faces {
+    #[derive(serde::Deserialize)]
+    struct Slider {
+        id: String,
+        group: String,
+    }
+    #[derive(serde::Deserialize)]
+    struct Details {
+        sliders: Vec<Slider>,
+    }
+    let text = |file: &str| std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/characters").join(file)).unwrap();
+    let d: Details = ron::from_str(&text("details.ron")).unwrap();
+    humanity_core::faces::Faces::parse(&text("faces.ron"), d.sliders.iter().map(|s| (s.id.as_str(), s.group.as_str()))).unwrap()
+}
+
 /// `GuiState.player.characters`.
 #[derive(Debug, Clone)]
 pub struct CharactersGui {
@@ -44,6 +85,9 @@ pub struct CharactersGui {
     /// Those of the hair styles that are grown from the recipe (data/characters/hair.ron): the page shows
     /// their sliders while one of them is worn.
     pub grown_hair: Vec<String>,
+    /// The people the page offers to start from (data/characters/faces.ron), None until the look loads.
+    pub faces: Option<std::sync::Arc<humanity_core::faces::Faces>>,
+    pub wall: FacesWall,
     /// Done was pressed on the character page with a look that may have changed: the engine sends
     /// it to the shared world (`engine::net_route`, at most once every ten seconds, the latest).
     pub look_send: bool,
@@ -63,6 +107,8 @@ impl Default for CharactersGui {
             sides_apart: false,
             wearables: Default::default(),
             grown_hair: Vec::new(),
+            faces: None,
+            wall: Default::default(),
             look_send: false,
             look_sent_at: None,
         }

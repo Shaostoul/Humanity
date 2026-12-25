@@ -30,6 +30,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use glam::Vec3;
+use humanity_core::faces::Faces;
 use humanity_core::hair_recipe::{self, HairRecipe};
 use humanity_core::look_data::{BaseShared, BodyBase, DetailTargets, GarmentData, DETAIL_UNIT_M};
 use humanity_core::skin_data::{SkinnedModelData, SkinnedPrimitiveData};
@@ -392,6 +393,8 @@ pub struct LookLibrary {
     suit_net: layers::Net,
     /// How hair grows and its styles (`data/characters/hair.ron`), each held in `garments` too.
     pub hair: HairRecipe,
+    /// The people the character page offers to start from (`data/characters/faces.ron`).
+    pub faces: std::sync::Arc<Faces>,
 }
 
 impl LookLibrary {
@@ -491,8 +494,17 @@ impl LookLibrary {
             }
             garments.push(Garment { def: hair_garment(&hair.sheet, &s.id), grown: Some(i), data: GarmentData::default(), covers: Vec::new(), hems: Vec::new(), pieces: Vec::new() });
         }
+        let ff = "data/characters/faces.ron";
+        let faces = Faces::parse(&text("faces.ron")?, details_def.sliders.iter().map(|s| (s.id.as_str(), s.group.as_str()))).map_err(|e| format!("{ff}: {e}"))?;
+        for p in &faces.faces {
+            let wears = |id: &str, kind: GarmentKind| id == crate::library::WEAR_NONE || garments.iter().any(|g: &Garment| g.def.id == id && g.def.kind == kind);
+            let missing = [(!skins.iter().any(|(s, _)| s.body == p.body), &p.body), (!sf.ages.contains(&p.age), &p.age), (!wears(&p.hair_style, GarmentKind::Hair), &p.hair_style), (!wears(&p.brows, GarmentKind::Brows), &p.brows)];
+            if let Some((_, what)) = missing.into_iter().find(|(m, _)| *m) {
+                return Err(format!("{ff}: face {} has {what:?}, which there is none of", p.id));
+            }
+        }
         let suit_net = layers::Net::new(garments[suit.1].data.bindings.len(), garments[suit.1].cloth());
-        Ok(LookLibrary { shared, details, details_def, slider_targets, garments, skin_ages: sf.ages, skins, suit, recipe, layers, suit_net, hair })
+        Ok(LookLibrary { shared, details, details_def, slider_targets, garments, skin_ages: sf.ages, skins, suit, recipe, layers, suit_net, hair, faces: std::sync::Arc::new(faces) })
     }
 
     /// The garment whose picture this one is drawn with: itself, but the first for hair grown from the recipe.

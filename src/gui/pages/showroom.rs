@@ -42,6 +42,8 @@ use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, cards, Hint};
 use crate::gui::{GuiState, LauncherWhere};
 
+mod faces;
+
 // Wardrobe slots come from data/inventory/equipment_slots.json (v0.942
 // infinite-of-x: was a hardcoded array duplicating that registry). The
 // Avatar page and this wardrobe now share the one slot list via
@@ -475,9 +477,9 @@ fn draw_who_column(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         state.player.launcher_who.clear();
         state.player.launcher_selected_world.clear();
         state.player.character_name = t("characters.default_name").to_string();
-        // A new character starts from the default body, not the last one you
-        // previewed, so the stage shows what you are actually about to be.
-        state.player.appearance = Default::default();
+        // A new character is anybody from the wall of faces, somebody else each time, not the last one
+        // you previewed: nobody is the default person. (Before the character data loads, the plain one.)
+        state.player.appearance = state.player.characters.faces.as_ref().and_then(|f| f.anybody(faces::fresh_seed())).unwrap_or_default();
         state.player.outfit = Default::default();
         state.player.appearance_dirty = true;
         state.player.outfit_dirty = true;
@@ -1178,6 +1180,7 @@ fn last_played(timestamp: u64) -> String {
 }
 
 fn draw_appearance(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    faces::draw(ui, theme, state);
     ui.label(RichText::new(t("characters.appearance")).strong().color(theme.text_primary()));
     ui.horizontal(|ui| {
         ui.label(RichText::new(t("characters.skin")).color(theme.text_secondary()));

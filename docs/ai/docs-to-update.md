@@ -35,7 +35,9 @@ own). Crew members no longer all have one skin colour. Everybody wears a skin-ti
 the wardrobe shows it, it cannot be taken off, and bare feet have toes. Every body slider is on both bodies. Skin colours
 are those of measured skin (they were far too light), people stand with their feet together and their hands half open, and
 nobody is seen through at a collar or a sleeve. Eight hairstyles are grown from a recipe, from long and straight to an afro,
-and while one is worn a Hair group has sliders for its length, curl, fullness, frizz, parting and hairline. Out of date:
+and while one is worn a Hair group has sliders for its length, curl, fullness, frizz, parting and hairline. The look editor
+opens with Start from somebody: 63 made-up people from all over the world, one or up to four mixed like a family, taking
+their face, skin, hair or body each on its own; a new character starts as anybody of them. Out of date:
 - `docs/user/getting-started.md`, where it lists what the look editor changes;
 - `docs/user/skills/how_your_body_works.md` could point to the Muscles sliders, whose hints say what each muscle does;
 - `docs/STATUS.md`, the people's row.

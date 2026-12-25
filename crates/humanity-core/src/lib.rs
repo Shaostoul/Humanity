@@ -93,6 +93,7 @@ pub mod player_look;
 pub mod body_recipe;
 pub mod worn_layers;
 pub mod hair_recipe;
+pub mod faces;
 /// How another player stands (crouching, off the ground) as the movement message carries it
 /// (character animation rung 2a, 2026-11-09): compiled into the app and the relay alike, so both
 /// read and clamp it the same way. See `crates/humanity-core/src/stance.rs`.
