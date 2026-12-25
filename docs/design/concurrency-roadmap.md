@@ -44,10 +44,12 @@ in the main thread's own work: 8.3 and 7.2 ms, taken off above), in the garden a
 Since then the cost file also says what a picture usually costs, over the last 120 without the slowest and the fastest tenth
 (`usual`, `crates/humanity-core/src/frame_costs/usual.rs`): read that one.
 
-The next largest parts of the processor's work on the balcony, by the clock: far trees 4.9, far homes and lamp posts 3.8,
-people's movements 3.8, screens 3.4, lamp shadows 3.1.
+The next largest parts of the processor's work on the balcony, by the clock: far trees 4.9, the ship with its far homes and lamp posts 3.8
+(`cpu.zone_view`, which was two things: choosing the ship's own patches, and placing what stands on its floors), people's movements 3.8,
+screens 3.4, lamp shadows 3.1. Since the same day what stands on the floors has times of its own, one after another: `cpu.standing.lawns` (walls'
+stones, pipes, lawns), `.homes`, `.posts` (lamp posts, fences, house numbers) and `.order`. Not measured yet.
 
-**Read these without adding them twice.** `cpu.zone_view` is inside `cpu.span.lists_home`;
+**Read these without adding them twice.** `cpu.zone_view` is inside `cpu.span.lists_home`, `cpu.standing.*` inside `cpu.span.world_passes`;
 `cpu.shadow_local` and `cpu.shadow_near` are inside `cpu.span.shadow_atlas`, which is a span of its own and
 NOT part of `cpu.span.world_passes`; `cpu.screen_ui` is inside `cpu.span.screens`; `cpu.patch_build` is
 inside `cpu.span.sky_bodies`; `cpu.film_blur` is inside `cpu.transparent`; every `cpu.system.*` is inside
@@ -67,7 +69,7 @@ inside `cpu.span.sky_bodies`; `cpu.film_blur` is inside `cpu.transparent`; every
 Because of the card's own time, what step 1 brings is measured before step 2 is begun; where the card holds a view back, a cheaper
 picture is what helps it.
 
-**Step 3 comes before step 2** as far as it can: the far trees and the far homes are 8.7 ms on the balcony and stand alone, while step 2 changes
+**Step 3 comes before step 2** as far as it can: the far trees (4.9 ms on the balcony) and the far homes stand alone, while step 2 changes
 how some seventy places hand in their work, for less.
 
 ### Step 1 in detail
