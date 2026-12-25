@@ -286,6 +286,26 @@ mod tests {
         t.underfoot(&G, Some(&shipped_glow()), "earth", now_s, EYE, |p| p.as_vec3(), |d| d.as_vec3()).map_or(0.0, |u| u.lit(p, Vec3::Y))
     }
 
+    /// The most often in any one second that `told`, 60 a second, goes up by a tenth and down by a tenth again.
+    fn flashes(told: &[f32]) -> usize {
+        let (mut low, mut high, mut up, mut ends) = (told[0], told[0], false, Vec::new());
+        for (frame, v) in told.iter().enumerate() {
+            if up {
+                high = high.max(*v);
+                if *v < high - 0.1 {
+                    (up, low) = (false, *v);
+                    ends.push(frame);
+                }
+            } else {
+                low = low.min(*v);
+                if *v > low + 0.1 {
+                    (up, high) = (true, *v);
+                }
+            }
+        }
+        ends.iter().map(|from| ends.iter().filter(|e| (*from..from + 60).contains(e)).count()).max().unwrap_or(0)
+    }
+
     /// GRASS ANSWERS A FOOT: it swells up under it, shines while the foot stands, and is gone some seconds after it
     /// lifts; further from the sole less, on the floor below not at all.
     /// Seen red (2026-12-25), when the light went twenty times too fast: "0.0000009536743".
@@ -310,45 +330,39 @@ mod tests {
     }
 
     /// IT NEVER FLASHES (docs/reference/findings/2026-12-23-flash-and-pattern-limits.md: at most three in a second).
-    /// Somebody walks, runs, and marches on the spot as fast as anybody can: no tuft goes up and down by a tenth of its
-    /// brightest more than once in any second.
+    /// Somebody walks, runs, marches on the spot, and hops on one foot, where the last step's light goes as the next one's
+    /// comes: no tuft goes up and down by a tenth of its brightest more than twice in any second, by the shipped numbers and
+    /// by the quickest the file may hold.
     #[test]
     fn steps_never_flash() {
-        for (what, a_second, stride) in [("a walk", 2.0, 0.75), ("a run", 4.0, 1.4), ("marching on the spot", 8.0, 0.0)] {
-            let mut t = Tread::default();
-            let mut told: Vec<Vec<f32>> = vec![Vec::new(); 12];
-            let mut steps = 0_i32;
-            for frame in 0..600_i32 {
-                let now = f64::from(frame) / 60.0;
-                while f64::from(steps) <= now * a_second && now < 6.0 {
-                    let side = if steps % 2 == 0 { 0.1 } else { -0.1 };
-                    t.step(&GrassUnderfoot { keep: 400, ..G }, "earth", (who(1), steps % 2 == 0), DVec3::new(side, 0.0, f64::from(steps) * stride - 4.0), DVec3::Z, now);
-                    steps += 1;
-                }
-                for (i, one) in told.iter_mut().enumerate() {
-                    one.push(lit(&t, now, Vec3::new(0.15, 0.0, i as f32 * 0.35 - 4.2)));
-                }
-            }
-            for (i, one) in told.iter().enumerate() {
-                // Up by a tenth and down by a tenth again is one flash; the frames it ended on.
-                let (mut low, mut high, mut up, mut ends) = (one[0], one[0], false, Vec::new());
-                for (frame, v) in one.iter().enumerate() {
-                    if up {
-                        high = high.max(*v);
-                        if *v < high - 0.1 {
-                            (up, low) = (false, *v);
-                            ends.push(frame);
-                        }
-                    } else {
-                        low = low.min(*v);
-                        if *v > low + 0.1 {
-                            (up, high) = (true, *v);
-                        }
+        let ship = shipped_glow();
+        // Those of these that the file's own check lets through.
+        let quick = [0.03, 0.1, 0.3, 1.0].into_iter().flat_map(|rises_s| [0.08, 0.2, 0.8].map(|halves_s| PlantGlow { rises_s, halves_s, ..ship }));
+        let all: Vec<PlantGlow> = std::iter::once(ship).chain(quick.filter(|g| g.check().is_ok())).collect();
+        assert!(all.len() >= 3, "the quickest it may hold are among them");
+        for (what, a_second, stride, feet) in [("a walk", 2.0, 0.75, 2), ("a run", 4.0, 1.4, 2), ("marching on the spot", 8.0, 0.0, 2), ("a hop", 1.0, 0.0, 1), ("quick hops", 1.5, 0.0, 1), ("skipping", 4.0, 0.0, 1)] {
+            for g in &all {
+                let mut t = Tread::default();
+                let mut told: Vec<Vec<f32>> = vec![Vec::new(); 6];
+                let mut steps = 0_i32;
+                for frame in 0..420_i32 {
+                    let now = f64::from(frame) / 60.0;
+                    while f64::from(steps) <= now * a_second && now < 5.0 {
+                        let left = steps % feet == 0;
+                        t.step(&GrassUnderfoot { keep: 400, ..G }, "earth", (who(1), left), DVec3::new(if left { 0.1 } else { -0.1 }, 0.0, f64::from(steps) * stride - 4.0), DVec3::Z, now);
+                        steps += 1;
+                    }
+                    let near = t.underfoot(&G, Some(g), "earth", now, EYE, |p| p.as_vec3(), |d| d.as_vec3());
+                    for (i, one) in told.iter_mut().enumerate() {
+                        one.push(near.as_ref().map_or(0.0, |u| u.lit(Vec3::new(0.15, 0.0, i as f32 * 0.5 - 4.2), Vec3::Y)));
                     }
                 }
-                assert!(ends.windows(2).all(|e| e[1] - e[0] >= 60), "{what}: tuft {i} flashes on frames {ends:?}");
+                for (i, one) in told.iter().enumerate() {
+                    let most = flashes(one);
+                    assert!(most <= 2, "{what}, a rise of {} s and half gone in {} s: tuft {i} flashes {most} times in a second", g.rises_s, g.halves_s);
+                }
+                assert!(told.iter().flatten().fold(0.0_f32, |a, b| a.max(*b)) > 0.4, "{what} lights it");
             }
-            assert!(told.iter().flatten().fold(0.0_f32, |a, b| a.max(*b)) > 0.4, "{what} lights it");
         }
     }
 
