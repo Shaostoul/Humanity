@@ -45,6 +45,7 @@
 //! [`body_render_rot`]), so a piece stands exactly on the ground it was set
 //! on.
 
+use humanity_core::cosmos::body_world_rot;
 use humanity_core::ecs::components::Transform;
 use humanity_core::i18n;
 use crate::engine::state::EngineState;
@@ -116,24 +117,6 @@ pub(crate) fn body_render_rot(station_ride: bool, station_world_rot: DQuat, body
 #[cfg(test)]
 pub(crate) fn body_model_rot(station_ride: bool, station_world_rot: DQuat, body_rot: DQuat) -> glam::Quat {
     body_render_rot(station_ride, station_world_rot, body_rot).as_quat()
-}
-
-/// A body's own turn this frame, its unrotated frame to the WORLD: Earth's is
-/// the game clock's spin (`EngineState::current_spin`, so the day the player
-/// sets is the day they see), every other body's is its catalog's
-/// (`cosmos::body_orientation`, on the same real clock that places it, so the
-/// Moon keeps one face to Earth whatever hour the slider shows).
-///
-/// Until 2026-10-21 every body was turned by Earth's spin, so the Moon showed
-/// a face that went round once a day (BUG-212's list, `orientation_tests` in
-/// cosmos.rs and `body_rot_tests` here).
-pub(crate) fn body_world_rot(body_id: &str, earth_spin: f64, sim_t: f64) -> DQuat {
-    if body_id == "earth" {
-        return DQuat::from_rotation_y(earth_spin);
-    }
-    humanity_core::cosmos::find_body(body_id)
-        .map(|b| humanity_core::cosmos::body_orientation(b, sim_t))
-        .unwrap_or(DQuat::IDENTITY)
 }
 
 /// The turn of the body the frame lock holds this frame ([`body_world_rot`];
@@ -1207,6 +1190,9 @@ mod body_rot_tests {
     /// azimuth creeps a turn a year) and five hours. Off the station the
     /// rotation stays the plain spin.
     ///
+    /// Since 2026-12-24 Earth leans (`cosmos::earth_equator`), and the ship's orbit with its equator:
+    /// all of it on four real dates of a year.
+    ///
     /// Seen red 2026-10-21 with the draws turned by the spin alone
     /// (`Quat::from_rotation_y(spin)`, lib.rs since v0.1225): "sun azimuth 0,
     /// hour 0: the point under the ship is drawn at latitude 90.000, longitude
@@ -1217,36 +1203,40 @@ mod body_rot_tests {
         let def = humanity_ship::station::default_home();
         let day = humanity_systems::time::EARTH_DAY_S;
         let wrap = |d: f64| (d + 180.0).rem_euclid(360.0) - 180.0;
-        for sun_az_deg in [0.0_f64, 93.0, 183.0, 271.0] {
-            let sun_az = sun_az_deg.to_radians();
+        for date in ["2026-03-20", "2026-06-21", "2026-09-23", "2026-12-21"] {
+            let sky = crate::engine::ipc::parse_sky_date(date).flatten().expect("a date");
+            let sun = -humanity_core::cosmos::body_world_position_3d_au(humanity_core::cosmos::find_body("earth").unwrap(), sky);
+            let sun_az = humanity_core::cosmos::on_earths_sky(sun, sky).0;
             let o = orbit::over_its_longitude(&def.orbit, sun_az);
             for hour in [0.0_f64, 6.0, 12.0, 20.15, 23.5] {
                 let t = orbit::sim_seconds(hour * 3600.0, day);
                 let (ship, vel) = orbit::propagate(&o, orbit::MU_EARTH, orbit::REAL_SECONDS_PER_DAY, t, day);
+                let equator = humanity_core::cosmos::earth_equator(sky);
+                let (ship, vel) = (equator * ship, equator * vel);
                 let ship_rot = orbit::attitude(&def.attitude, ship, vel);
                 let spin = humanity_core::dev_travel::planet_spin_from_time(hour, sun_az);
                 // Earth's centre in the render frame, exactly as site 1 places it.
                 let centre = humanity_ship::station::to_hull(true, ship_rot, DVec3::ZERO - ship);
-                let m = body_model_rot(true, ship_rot, body_world_rot("earth", spin, t));
+                let m = body_model_rot(true, ship_rot, body_world_rot("earth", spin, sky));
                 // The fragment nearest the ship, read the way the type-12 shader reads it.
                 let toward_ship = (-centre).normalize().as_vec3();
                 let local = m.inverse() * toward_ship;
                 let (lat, lon) = humanity_terrain::planet_heightmap::dir_to_latlon_deg(local);
                 assert!(
                     lat.abs() < 0.01 && wrap(lon as f64 - -122.3).abs() < 0.01,
-                    "sun azimuth {sun_az_deg}, hour {hour}: the point under the ship is drawn at latitude {lat:.3}, longitude {lon:.3}, not on the equator at -122.3"
+                    "{date}, hour {hour}: the point under the ship is drawn at latitude {lat:.3}, longitude {lon:.3}, not on the equator at -122.3"
                 );
                 let pole = m * Vec3::Y;
-                let north = humanity_ship::station::to_hull(true, ship_rot, DVec3::Y).as_vec3();
+                let north = humanity_ship::station::to_hull(true, ship_rot, equator * DVec3::Y).as_vec3();
                 assert!(
                     (pole - north).length() < 1.0e-4,
-                    "sun azimuth {sun_az_deg}, hour {hour}: Earth's north pole is drawn toward {pole:?}, the world's north is {north:?} in the hull's axes"
+                    "{date}, hour {hour}: Earth's north pole is drawn toward {pole:?}, its axis is {north:?} in the hull's axes"
                 );
-                // Off the station the draws keep the world's axes: the plain spin.
-                let off = body_model_rot(false, ship_rot, body_world_rot("earth", spin, t));
-                let plain = glam::Quat::from_rotation_y(spin as f32);
+                // Off the station the draws keep the world's axes: Earth's own turn.
+                let off = body_model_rot(false, ship_rot, body_world_rot("earth", spin, sky));
+                let plain = humanity_core::cosmos::earth_turn(hour, sky).as_quat();
                 for v in [Vec3::X, Vec3::Y, Vec3::Z] {
-                    assert!((off * v - plain * v).length() < 1.0e-5, "off the station the rotation is the spin");
+                    assert!((off * v - plain * v).length() < 1.0e-5, "{date}, hour {hour}: off the station the rotation is Earth's own turn");
                 }
             }
         }
@@ -1298,10 +1288,11 @@ mod body_rot_tests {
         }
         let mean = lon_sum / n;
         assert!(mean.abs() < 1.5, "over the month the sub-Earth longitude averages {mean:.2}, not the prime meridian");
-        // Earth's own turn is its spin, whatever the sim time.
+        // Earth's own turn is its spin about its own axis, whatever the date.
         for spin in [0.0_f64, 1.0, 4.0] {
-            let r = body_world_rot("earth", spin, t0 + 12_345.0);
-            assert!((r * DVec3::X - DQuat::from_rotation_y(spin) * DVec3::X).length() < 1e-12, "Earth turns by its spin");
+            let (r, still) = (body_world_rot("earth", spin, t0 + 12_345.0), body_world_rot("earth", 0.0, t0 + 12_345.0));
+            assert!((r * DVec3::Y - still * DVec3::Y).length() < 1e-12, "the axis stands still");
+            assert!((r * DVec3::X - still * DQuat::from_rotation_y(spin) * DVec3::X).length() < 1e-12, "Earth turns by its spin");
         }
     }
 }

@@ -6,7 +6,7 @@
 //! Home" at Earth's centre. Now, once a frame, right after the station block
 //! in lib.rs has placed the ship, `publish` copies what that block and the
 //! frame before it already computed into `GuiState.tools.maps.me` (`MapSelf`): the
-//! ship's pose, its velocity, Earth's spin, the Sun, whether you are aboard
+//! ship's pose, its velocity, the Sun, whether you are aboard
 //! and where, and the clocks.
 //!
 //! ONE SOURCE. The feed copies; it never calls `orbit::propagate` itself.
@@ -54,7 +54,6 @@ pub(crate) struct FeedInputs<'a> {
     /// The ring's floor and the plate that pose is for; None while the page shows the plan.
     pub floor: Option<(humanity_ship::floor::Floor, i64)>,
     pub aboard_bounds: Option<(Vec3, Vec3)>,
-    pub spin: f64,
     pub sun: DVec3,
     pub riding: bool,
     /// In the hull (`aboard_station`): riding is wider since 2026-12-18, the ship's own frame
@@ -94,7 +93,6 @@ pub(crate) fn build(i: &FeedInputs) -> MapSelf {
         ship_rot: i.station_rot,
         floor: i.floor,
         ship_box_m: i.aboard_bounds.map(|(lo, hi)| (lo.as_dvec3(), hi.as_dvec3())),
-        earth_spin_rad: i.spin,
         sun_pos_m: i.sun,
         aboard: i.aboard,
         you_ship_m: i.station_rot.inverse() * (you_world - i.station_pos),
@@ -144,7 +142,6 @@ pub(crate) fn publish(state: &mut EngineState, vel: DVec3) {
         station_rot: state.station_world_rot,
         floor: state.home_frame().on.filter(|_| !crate::gui::pages::maps::ship_view::plan_shown(&state.gui_state.tools.maps)),
         aboard_bounds: state.aboard_bounds,
-        spin: state.current_spin,
         sun: state.sun_world_pos,
         riding: state.station_ride,
         aboard: state.aboard_station,

@@ -164,6 +164,12 @@ and every body in the sky is placed and turned by that.
   (`Season::id`). Any other word is said in the log. `data/plants.csv` said "fall" until 2026-12-24,
   which the game knows no season by, so every autumn crop grew at a quarter of its pace in autumn
   (BUG-NEW-7).
+- **The Sun's height goes by the date too** (2026-12-24): Earth leans (`cosmos::earth_equator`), so on
+  its ground the days are short in December and long in June. What stands on a planet's ground asks
+  `solar::sun_over_ground` (a built solar panel, the Sun's warmth on a person). Aboard the ship the day
+  is twelve hours all year, from 6 to 18 by the home's clock (`solar::sun_factor`): its light is brought
+  in and regulated. The ring's daylight and street lamps read the same hour, `time::ship_hour`, from inside
+  the ship and from outside it.
 - **Dates from 1800 to 2200** can be chosen: over those years the planets' orbits here are right to
   about a degree.
 
@@ -394,9 +400,6 @@ Settings > ADMIN > Shared world clock or the web Game Admin window
 
 Written plans:
 
-- **Earth's tilt**: the Earth turns upright today, so the noon Sun over Silverdale stands as high in
-  December as in June. The calendar above is what the tilt needs; it is next in the renderer's plan
-  ([renderer-roadmap.md](renderer-roadmap.md), O8).
 - **A scrubbed map date moves the globes in the world layer**, the rest of Maps increment 6
   ([maps-zoom-to-anything.md](maps-zoom-to-anything.md)).
 - **The server clock for offline time** in multiplayer ([offline-progression.md](offline-progression.md)).

@@ -3441,13 +3441,11 @@ pub(crate) fn star_fades(state: &EngineState) -> crate::renderer::sky_frame::Sky
 /// The star camera's turn (`StarRenderer::update_camera`'s `sky_rot`): render
 /// frame to world (the hull frame aboard the homestead,
 /// `station::render_to_world_rot`), then world to the star catalogue's
-/// equatorial axes for today's date (`sky_frame::equatorial_to_world`, which
-/// sets the world sun on the real sun's right ascension, BUG-139). The one
+/// equatorial axes (`sky_frame::equatorial_to_world`, BUG-139). The one
 /// rule for the live frame and every off-screen view, so a camera screen and
 /// the player can never see two different skies.
 pub(crate) fn sky_rotation(state: &EngineState) -> glam::Quat {
-    let days_since_j2000 = state.clock.sim_epoch_s / 86_400.0; // the frame's clock (frame_sim::FrameClock)
-    let to_catalogue = crate::renderer::sky_frame::equatorial_to_world(state.sun_world_pos, days_since_j2000).inverse();
+    let to_catalogue = crate::renderer::sky_frame::equatorial_to_world().inverse();
     (to_catalogue * humanity_ship::station::render_to_world_rot(state.station_ride, state.station_world_rot)).as_quat()
 }
 
@@ -5067,7 +5065,7 @@ pub(crate) fn poll_camera_request(state: &mut EngineState) {
     let dir_out = if let Some((lat, lon)) = latlon {
         // The body's own turn (2026-10-21): a lat/lon is on THAT body's ground.
         let d = humanity_terrain::planet_heightmap::latlon_to_dir(lat as f32, lon as f32);
-        let world = crate::engine::planet_build::body_world_rot(&body_id, state.current_spin, sim_t)
+        let world = humanity_core::cosmos::body_world_rot(&body_id, state.current_spin, sim_t)
             * glam::DVec3::new(d.x as f64, d.y as f64, d.z as f64);
         world.normalize_or_zero()
     } else {
@@ -5196,7 +5194,7 @@ pub(crate) fn poll_camera_request(state: &mut EngineState) {
         state.surface_vr = 0.0;
         state.gui_state.world_dev.cheat_travel_away = true;
         {
-            let rot = crate::engine::planet_build::body_world_rot(&body_id, state.current_spin, sim_t);
+            let rot = humanity_core::cosmos::body_world_rot(&body_id, state.current_spin, sim_t);
             let cam_local = glam::DVec3::new(
                 state.camera.position.x as f64,
                 state.camera.position.y as f64,
@@ -5268,7 +5266,7 @@ pub(crate) fn poll_camera_request(state: &mut EngineState) {
     // surface holds still instead of spinning past at tens of km/s. Capture
     // the anchor at the current spin from where the camera ends up.
     {
-        let rot = crate::engine::planet_build::body_world_rot(&body_id, state.current_spin, sim_t);
+        let rot = humanity_core::cosmos::body_world_rot(&body_id, state.current_spin, sim_t);
         let cam_local = glam::DVec3::new(
             state.camera.position.x as f64,
             state.camera.position.y as f64,

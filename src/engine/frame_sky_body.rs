@@ -65,7 +65,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, b: &'static humani
     // is the same narrowed to f32. Aboard it includes the hull frame: the
     // spin alone turned Earth's north pole toward the ship (2026-10-21,
     // `body_rot_tests` in engine/planet_build.rs).
-    let rot_d = crate::engine::planet_build::body_render_rot(state.station_ride, state.station_world_rot, crate::engine::planet_build::body_world_rot(&b.id, spin_f64, sim_t));
+    let rot_d = crate::engine::planet_build::body_render_rot(state.station_ride, state.station_world_rot, humanity_core::cosmos::body_world_rot(&b.id, spin_f64, sim_t));
     let rotation = rot_d.as_quat();
     crate::engine::planet_build::note_body(state, &b.id, render_off, rot_d); // pieces built on it draw here
     // Distance from the CAMERA, not the frame origin
