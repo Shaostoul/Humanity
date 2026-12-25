@@ -67,6 +67,15 @@ impl Page {
         self.settle()
     }
 
+    /// The page with `set` done to the computer it reads.
+    fn with_computer(&mut self, set: &dyn Fn(&mut crate::this_computer::ThisComputer)) -> egui::FullOutput {
+        if let computer::Where::These(c) = &mut self.state.tools.apps.computer.sources {
+            set(c);
+        }
+        computer::read_now(&mut self.state);
+        self.settle()
+    }
+
     fn lists(&self) -> Vec<Vec<String>> {
         self.state.tools.apps.orders.contents.iter().map(|l| l.iter().map(|p| contents::name_of(&self.state, p).to_string()).collect()).collect()
     }
@@ -81,6 +90,7 @@ fn button(pos: egui::Pos2, pressed: bool) -> Vec<egui::Event> {
 /// want it sorted alphabetically."): all four in sight at once, in that order; each A to Z; a
 /// program found here under "On this computer" and nowhere else, one not found under "Not installed
 /// yet"; an app Windows lists beside them, once; no uninstaller, manual or web link; websites last.
+// Seen red 2026-12-24 with the lists left unsorted: "Websites, Watch, Wallet..." where A to Z was wanted.
 #[test]
 fn ours_on_top_then_what_is_here_then_what_is_not() {
     let mut p = page("list_headings", WIDE);
@@ -114,6 +124,7 @@ fn ours_on_top_then_what_is_here_then_what_is_not() {
 
 /// THE KEYBOARD: Down picks the first and moves on, Up moves back, Enter starts the picked one
 /// once, and on a program not installed Enter only asks winget about it: nothing is installed.
+// Seen red 2026-12-24 with Enter in the search picking nothing: Websites stayed picked, not Easel.
 #[test]
 fn the_arrow_keys_move_and_enter_opens() {
     let mut p = page("list_keys", WIDE);
@@ -133,6 +144,9 @@ fn the_arrow_keys_move_and_enter_opens() {
     assert!(recorder::recorded().is_empty(), "and does not start it before it is seen");
     p.press(egui::Key::Enter);
     assert_eq!(recorder::recorded(), vec![Launch::StartApp("Example.Easel".into())], "Enter again starts it, once");
+    let held = egui::Event::Key { key: egui::Key::Enter, physical_key: None, pressed: true, repeat: true, modifiers: egui::Modifiers::NONE };
+    p.draw(5.0, vec![held]);
+    assert_eq!(recorder::recorded().len(), 0, "held down it starts nothing more");
     let _ = recorder::recorded();
     p.state.tools.apps.search = "krita".into();
     p.settle();
@@ -145,6 +159,7 @@ fn the_arrow_keys_move_and_enter_opens() {
 
 /// A SEARCH LEAVES ONLY THE HEADINGS IT FINDS SOMETHING UNDER, and opens them, the folded websites
 /// too; found nothing, it says so. A press on a heading folds it, another brings it back.
+// Seen red 2026-12-24 with a folded heading left folded in a search: 988 was found and not drawn.
 #[test]
 fn a_search_opens_what_it_finds_and_a_heading_folds() {
     let mut p = page("list_search", WIDE);
@@ -154,6 +169,10 @@ fn a_search_opens_what_it_finds_and_a_heading_folds() {
     let out = p.settle();
     assert!(exact(&out, "988 Lifeline"), "found though folded: {:?}", texts(&out));
     assert!(!exact(&out, contents::Heading::Ours.words()), "a heading with nothing found is left out");
+    let folded = p.state.prefs.settings.apps_view.folded.clone();
+    let out = p.click(contents::Heading::Websites.words());
+    assert!(exact(&out, "988 Lifeline"));
+    assert_eq!(p.state.prefs.settings.apps_view.folded, folded, "a press on it folds nothing behind the search's back");
     p.state.tools.apps.search = "nothing is called this".into();
     let out = p.settle();
     assert!(exact(&out, humanity_core::i18n::t("apps_shelf.list_none_match")));
@@ -165,10 +184,15 @@ fn a_search_opens_what_it_finds_and_a_heading_folds() {
     assert!(!exact(&out, &ours), "folded away");
     let out = p.click(contents::Heading::Ours.words());
     assert!(exact(&out, &ours), "and back");
+    // The websites' heading waits at the list's foot; its rows come into sight with it.
+    let site = p.lists()[3].first().cloned().unwrap();
+    let out = p.click(contents::Heading::Websites.words());
+    assert!(exact(&out, &site), "{site} is in sight: {:?}", texts(&out));
 }
 
 /// A CLICK SHOWS, A DOUBLE CLICK STARTS: the details of an app Windows lists, with where it is; its
 /// Launch goes through the one launcher.
+// Seen red 2026-12-24 with a double press that only shows: nothing was started.
 #[test]
 fn a_click_shows_and_launch_starts() {
     let mut p = page("list_click", WIDE);
@@ -193,6 +217,7 @@ fn a_click_shows_and_launch_starts() {
 
 /// THIS COMPUTER STANDS AT THE RIGHT and closes; with a program picked whose maker says what it
 /// needs, the part says whether it is enough, and what is short is said too.
+// Seen red 2026-12-24 with every part called enough: "Krita asks for 2 GB" was not said.
 #[test]
 fn this_computer_says_whether_it_is_enough() {
     let mut p = page("list_computer", WIDE);
@@ -204,18 +229,35 @@ fn this_computer_says_whether_it_is_enough() {
     p.state.tools.apps.selected = Some(Picked::Entry(krita));
     let out = p.settle();
     assert!(exact(&out, "Enough for Krita (2 GB)"), "{:?}", texts(&out));
-    if let computer::Where::These(c) = &mut p.state.tools.apps.computer.sources {
-        c.hardware.memory_total_mb = Some(1024);
-    }
-    computer::read_now(&mut p.state);
-    assert!(exact(&p.settle(), "Krita asks for 2 GB"));
+    // A graphics part took some of the memory it was sold with; it is still a 2 GB computer.
+    let out = p.with_computer(&|c| (c.memory_sold_mb, c.hardware.memory_total_mb) = (Some(2048), Some(1700)));
+    assert!(exact(&out, "Enough for Krita (2 GB)"), "{:?}", texts(&out));
+    let out = p.with_computer(&|c| c.memory_sold_mb = Some(1024));
+    assert!(exact(&out, "Krita asks for 2 GB"));
     let mut view = p.state.prefs.settings.apps_view.clone();
     view.computer_closed = true;
     p.state.prefs.settings.apps_view = view;
     assert!(!exact(&p.settle(), "Example Core 8"), "closed");
 }
 
+/// ROOM ON ANOTHER DRIVE IS NO HELP to a program that is installed on the system's own; one that is
+/// here already has its room.
+#[test]
+fn room_is_asked_of_the_systems_drive() {
+    let mut p = page("list_room", WIDE);
+    let office = p.state.tools.external_catalog.iter().position(|e| e.name == "LibreOffice").unwrap();
+    p.state.tools.apps.selected = Some(Picked::Entry(office));
+    let out = p.with_computer(&|c| c.drives[0].free_mb = 100);
+    assert!(exact(&out, "LibreOffice asks for 1.5 GB"), "{:?}", texts(&out));
+    let blender = p.state.tools.external_catalog.iter().position(|e| e.name == "Blender").unwrap();
+    let found = &mut p.state.tools.apps.programs.found.as_mut().unwrap().installed;
+    assert!(found[office].is_none());
+    found[office] = found[blender].clone();
+    assert!(!exact(&p.settle(), "LibreOffice asks for 1.5 GB"), "installed, it asks for no more");
+}
+
 /// A PHONE SHOWS ONE COLUMN: the list; a press shows the details with Back; Back shows the list.
+// Seen red 2026-12-24 with a Back that does nothing: the list did not come back.
 #[test]
 fn a_phone_shows_one_column_at_a_time() {
     let mut p = page("list_phone", PHONE);

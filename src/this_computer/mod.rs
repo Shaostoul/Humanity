@@ -31,6 +31,8 @@ use windows_read as system_read;
 pub struct Drive {
     /// "C:", or where it is mounted.
     pub place: String,
+    /// Whether the system itself is on it, where a program is installed unless told otherwise.
+    pub system: bool,
     /// The name the person gave it, when it has one.
     pub name: Option<String>,
     pub free_mb: u64,
@@ -80,6 +82,9 @@ pub struct ThisComputer {
     pub processor: Option<String>,
     /// Memory, cores, graphics card (ai/hardware.rs, the one reader of them).
     pub hardware: Hardware,
+    /// The memory it was sold with. What the system may use (`hardware.memory_total_mb`) is less: a
+    /// graphics part that shares it takes some first.
+    pub memory_sold_mb: Option<u64>,
     pub drives: Vec<Drive>,
     pub screens: Vec<Screen>,
     /// By kind, then by name.
@@ -103,13 +108,14 @@ pub fn read() -> ThisComputer {
             system: system_read::system(),
             processor: system_read::processor().map(|p| plain_processor(&p)).filter(|p| !p.is_empty()),
             hardware: hardware::read(),
+            memory_sold_mb: system_read::memory_sold_mb(),
             drives: system_read::drives(),
             screens: system_read::screens(),
             devices: tidy(system_read::devices(), &rules),
         }
     }
     #[cfg(not(any(windows, target_os = "linux")))]
-    ThisComputer { system: None, processor: None, hardware: hardware::read(), drives: Vec::new(), screens: Vec::new(), devices: Vec::new() }
+    ThisComputer { system: None, processor: None, hardware: hardware::read(), memory_sold_mb: None, drives: Vec::new(), screens: Vec::new(), devices: Vec::new() }
 }
 
 /// What the column leaves out, as `data/external/this_computer.json` holds it.
@@ -117,6 +123,10 @@ pub fn read() -> ThisComputer {
 #[serde(default)]
 pub struct Rules {
     pub not_printers: Vec<String>,
+    /// Words in the name of one thing that is a keyboard and a mouse.
+    pub two_in_one: Vec<String>,
+    /// Words in the name of a game controller.
+    pub controllers: Vec<String>,
 }
 
 impl Rules {
@@ -131,48 +141,72 @@ pub(crate) struct Found {
     pub kind: DeviceKind,
     pub name: String,
     /// Which physical thing it is a part of, when the system says.
-    pub container: Option<u128>,
+    pub container: Option<String>,
+    /// Which of that thing's parts it is; the first is what the thing is first of all.
+    pub part: u32,
     /// A printer's port ("USB001", "PORTPROMPT:").
     pub port: Option<String>,
 }
 
 /// The things plugged in, each once under each kind it is, by kind and then by name:
 /// - a printer that prints to no paper is left out (the rules);
-/// - one thing in one container counts once a kind, and a game controller's own buttons are no
-///   keyboard or mouse;
-/// - a mouse with extra buttons is listed as a keyboard too, and a keyboard with a volume wheel as
-///   a mouse: one that calls itself the other is left out when a real one is there, and so is one
-///   that is both when something plugged in is only the one of them.
+/// - one thing counts once a kind: a mouse is listed several times, for its extra buttons.
+///
+/// A MOUSE WITH EXTRA BUTTONS IS LISTED AS A KEYBOARD TOO, a keyboard with a volume wheel as a
+/// mouse, a controller as either. What a thing is first of all is what its first part is
+/// ([`Found::part`]). The other kind is said too when it really is two in one (a receiver for a
+/// keyboard and a mouse, by the rules' words), or when nothing else plugged in is of that kind.
+/// Nothing is ever left out because of what something else is called.
 pub(crate) fn tidy(found: Vec<Found>, rules: &Rules) -> Vec<Device> {
-    let not_printers: Vec<Regex> = rules.not_printers.iter().filter_map(|r| RegexBuilder::new(r).case_insensitive(true).build().ok()).collect();
-    let controllers: Vec<u128> = found.iter().filter(|f| f.kind == DeviceKind::Controller).filter_map(|f| f.container).collect();
+    let words = |list: &[String]| -> Vec<Regex> { list.iter().filter_map(|r| RegexBuilder::new(r).case_insensitive(true).build().ok()).collect() };
+    let (not_printers, two_in_one, controllers) = (words(&rules.not_printers), words(&rules.two_in_one), words(&rules.controllers));
+    let input = |k: DeviceKind| matches!(k, DeviceKind::Keyboard | DeviceKind::Mouse | DeviceKind::Controller);
     let mut kept: Vec<Found> = Vec::new();
     for f in found {
-        let name = f.name.trim();
-        let no_paper = f.kind == DeviceKind::Printer && not_printers.iter().any(|r| r.is_match(name) || f.port.as_deref().is_some_and(|p| r.is_match(p)));
-        let of_a_controller = matches!(f.kind, DeviceKind::Keyboard | DeviceKind::Mouse) && f.container.is_some_and(|c| controllers.contains(&c));
-        let again = matches!(f.kind, DeviceKind::Keyboard | DeviceKind::Mouse | DeviceKind::Controller | DeviceKind::Camera)
-            && kept.iter().any(|k| k.kind == f.kind && if f.container.is_some() { k.container == f.container } else { k.name == name });
-        if !name.is_empty() && !no_paper && !of_a_controller && !again {
-            kept.push(Found { name: name.to_string(), ..f });
+        let name = f.name.trim().to_string();
+        let no_paper = f.kind == DeviceKind::Printer && not_printers.iter().any(|r| r.is_match(&name) || f.port.as_deref().is_some_and(|p| r.is_match(p)));
+        if name.is_empty() || no_paper {
+            continue;
+        }
+        let once = input(f.kind) || f.kind == DeviceKind::Camera;
+        match kept.iter_mut().find(|k| once && k.kind == f.kind && k.container == f.container && (f.container.is_some() || k.name == name)) {
+            // The earliest of its parts names it.
+            Some(k) if f.part < k.part => (k.name, k.part) = (name, f.part),
+            Some(_) => {}
+            None => kept.push(Found { name, ..f }),
         }
     }
-    let says = |f: &Found, word: &str| f.name.to_lowercase().contains(word);
-    for (kind, other) in [(DeviceKind::Keyboard, "mouse"), (DeviceKind::Mouse, "keyboard")] {
-        if kept.iter().any(|f| f.kind == kind && !says(f, other)) {
-            kept.retain(|f| f.kind != kind || !says(f, other));
-        }
-    }
-    let (keyboards, mice): (Vec<_>, Vec<_>) = (kept.iter().filter(|f| f.kind == DeviceKind::Keyboard).map(|f| f.container).collect(), kept.iter().filter(|f| f.kind == DeviceKind::Mouse).map(|f| f.container).collect());
-    let only = |a: &[Option<u128>], b: &[Option<u128>]| a.iter().any(|c| c.is_none() || !b.contains(c));
-    let (a_keyboard, a_mouse) = (only(&keyboards, &mice), only(&mice, &keyboards));
-    if a_keyboard != a_mouse {
-        let (is_not, is) = if a_keyboard { (DeviceKind::Keyboard, &mice) } else { (DeviceKind::Mouse, &keyboards) };
-        kept.retain(|f| f.kind != is_not || f.container.is_none() || !is.contains(&f.container));
-    }
-    let mut out: Vec<Device> = kept.into_iter().map(|f| Device { kind: f.kind, name: f.name }).collect();
+    // What the whole thing each is a part of is first of all, and whether it is two in one.
+    let whole: Vec<(DeviceKind, bool)> = kept
+        .iter()
+        .map(|f| {
+            let parts = || kept.iter().filter(|o| f.container.is_some() && input(o.kind) && o.container == f.container);
+            let first = parts().min_by_key(|o| o.part).unwrap_or(f);
+            if parts().any(|o| o.kind == DeviceKind::Controller) && controllers.iter().any(|r| r.is_match(&first.name)) {
+                return (DeviceKind::Controller, false);
+            }
+            (first.kind, two_in_one.iter().any(|r| r.is_match(&first.name)))
+        })
+        .collect();
+    let is = |i: usize| whole[i].1 || whole[i].0 == kept[i].kind;
+    let shown = |i: usize| match kept[i].kind {
+        // A controller's own buttons.
+        DeviceKind::Keyboard | DeviceKind::Mouse if whole[i].0 == DeviceKind::Controller => false,
+        DeviceKind::Keyboard | DeviceKind::Mouse => is(i) || !(0..kept.len()).any(|j| kept[j].kind == kept[i].kind && is(j)),
+        _ => true,
+    };
+    let mut out: Vec<Device> = (0..kept.len()).filter(|i| shown(*i)).map(|i| Device { kind: kept[i].kind, name: kept[i].name.clone() }).collect();
     out.sort_by_cached_key(|d| (d.kind, d.name.to_lowercase()));
     out
+}
+
+/// Which of a thing's parts a device is, by its id on Windows: the interface and then the
+/// collection it is ("HID\\VID_046D&PID_C31C&MI_01&COL02\\..."), 0 for the first or the only one.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn part_of(id: &str) -> u32 {
+    let id = id.to_uppercase();
+    let after = |mark: &str| id.split_once(mark).and_then(|(_, r)| u32::from_str_radix(r.get(..2)?, 16).ok()).unwrap_or(0);
+    after("&MI_") * 0x100 + after("&COL")
 }
 
 /// A microphone's or speaker's name without the number Windows puts before a second one of a kind:
@@ -213,7 +247,7 @@ pub(crate) fn example() -> ThisComputer {
         system: Some("Windows 11 Home".into()),
         processor: Some("Example Core 8".into()),
         hardware: Hardware {
-            memory_total_mb: Some(16 * 1024),
+            memory_total_mb: Some(16 * 1024 - 700),
             memory_free_mb: Some(9 * 1024 + 410),
             pretending: false,
             cores: Some(8),
@@ -224,9 +258,10 @@ pub(crate) fn example() -> ThisComputer {
             disk_free_mb: Some(212 * 1024),
             folder: None,
         },
+        memory_sold_mb: Some(16 * 1024),
         drives: vec![
-            Drive { place: "C:".into(), name: None, free_mb: 212 * 1024, total_mb: 931 * 1024 },
-            Drive { place: "D:".into(), name: Some("Games".into()), free_mb: 71 * 1024, total_mb: 1863 * 1024 },
+            Drive { place: "C:".into(), system: true, name: None, free_mb: 212 * 1024, total_mb: 931 * 1024 },
+            Drive { place: "D:".into(), system: false, name: Some("Games".into()), free_mb: 71 * 1024, total_mb: 1863 * 1024 },
         ],
         screens: vec![Screen { name: Some("Example 27".into()), width: 2560, height: 1440, hz: Some(120) }, Screen { name: None, width: 1920, height: 1080, hz: Some(60) }],
         devices: vec![
@@ -246,8 +281,12 @@ pub(crate) fn example() -> ThisComputer {
 mod tests {
     use super::*;
 
-    fn found(kind: DeviceKind, name: &str, container: u128) -> Found {
-        Found { kind, name: name.into(), container: Some(container), port: None }
+    fn found(kind: DeviceKind, name: &str, container: u32, part: u32) -> Found {
+        Found { kind, name: name.into(), container: Some(container.to_string()), part, port: None }
+    }
+
+    fn said(found: Vec<Found>) -> Vec<(DeviceKind, String)> {
+        tidy(found, &Rules::load(std::path::Path::new("data"))).into_iter().map(|d| (d.kind, d.name)).collect()
     }
 
     /// ONE THING, ONE LINE: a mouse with extra buttons, a keyboard with a wheel, a controller with
@@ -255,35 +294,51 @@ mod tests {
     #[test]
     fn one_thing_is_one_line() {
         use DeviceKind::*;
-        let rules = Rules::load(std::path::Path::new("data"));
-        let printer = |name: &str, port: &str| Found { kind: Printer, name: name.into(), container: None, port: Some(port.into()) };
-        let got = tidy(
-            vec![
-                found(Keyboard, "Example Gaming Mouse", 1),
-                found(Mouse, "Example Gaming Mouse", 1),
-                found(Mouse, "Example Gaming Mouse", 1),
-                found(Keyboard, "Example Keyboard", 2),
-                found(Keyboard, "Example Keyboard", 2),
-                found(Mouse, "Example Keyboard", 2),
-                found(Controller, "Wireless Controller", 3),
-                found(Keyboard, "Wireless Controller", 3),
-                found(Speaker, "  ", 4),
-                printer("Office Printer", "USB001"),
-                printer("Microsoft Print to PDF", "PORTPROMPT:"),
-                printer("Send to a note", "nul:"),
-            ],
-            &rules,
-        );
+        let printer = |name: &str, port: &str| Found { kind: Printer, name: name.into(), container: None, part: 0, port: Some(port.into()) };
+        let got = said(vec![
+            found(Keyboard, "Example Gaming Mouse", 1, 0x101),
+            found(Mouse, "Example Gaming Mouse", 1, 0),
+            found(Mouse, "Example Gaming Mouse", 1, 0x103),
+            found(Keyboard, "Example Keyboard", 2, 0),
+            found(Keyboard, "Example Keyboard", 2, 0x104),
+            found(Mouse, "Example Keyboard", 2, 0x107),
+            found(Controller, "Wireless Controller", 3, 0x300),
+            found(Keyboard, "Wireless Controller", 3, 0),
+            found(Speaker, "  ", 4, 0),
+            printer("Office Printer", "USB001"),
+            printer("Microsoft Print to PDF", "PORTPROMPT:"),
+            printer("Send to a note", "nul:"),
+        ]);
         let want = [(Keyboard, "Example Keyboard"), (Mouse, "Example Gaming Mouse"), (Controller, "Wireless Controller"), (Printer, "Office Printer")];
-        assert_eq!(got.iter().map(|d| (d.kind, d.name.as_str())).collect::<Vec<_>>(), want);
-        // A mouse whose name says nothing, listed as a keyboard too, beside a real keyboard.
-        let e = tidy(vec![found(Keyboard, "X7", 6), found(Mouse, "X7", 6), found(Keyboard, "Example Keyboard", 2)], &rules);
-        assert_eq!(e.iter().map(|d| (d.kind, d.name.as_str())).collect::<Vec<_>>(), [(Keyboard, "Example Keyboard"), (Mouse, "X7")]);
-        // A keyboard and mouse in one, and nothing else: it is both.
-        let both = tidy(vec![found(Keyboard, "Keyboard and Mouse Set", 5), found(Mouse, "Keyboard and Mouse Set", 5)], &rules);
-        assert_eq!(both.len(), 2, "{both:?}");
+        assert_eq!(got, want.map(|(k, n)| (k, n.to_string())));
     }
 
+    /// NOTHING REAL IS LEFT OUT for what something beside it is called: a receiver for a keyboard
+    /// and a mouse beside a laptop's own, and beside a security key that types; a keyboard whose keys
+    /// can steer; a keyboard and mouse in one with nothing else plugged in.
+    #[test]
+    fn nothing_real_is_left_out() {
+        use DeviceKind::*;
+        let own = |kind, name: &str| Found { kind, name: name.into(), container: None, part: 0, port: None };
+        let both = |name: &str| vec![found(Keyboard, name, 5, 0), found(Mouse, name, 5, 0x100)];
+        let count = |got: &[(DeviceKind, String)], name: &str| got.iter().filter(|(_, n)| n == name).count();
+        let laptop = said([both("2.4G Keyboard Mouse"), vec![own(Keyboard, "Built-in keyboard"), own(Mouse, "Touchpad")]].concat());
+        assert_eq!((laptop.len(), count(&laptop, "2.4G Keyboard Mouse")), (4, 2), "{laptop:?}");
+        let receiver = said([both("USB Receiver"), vec![found(Keyboard, "Security Key", 6, 0)]].concat());
+        assert_eq!((receiver.len(), count(&receiver, "USB Receiver")), (3, 2), "{receiver:?}");
+        let alone = said(both("X7"));
+        assert_eq!(alone.len(), 2, "{alone:?}");
+        let steers = said(vec![found(Keyboard, "Example 60", 7, 0), found(Controller, "Example 60", 7, 0x100)]);
+        assert_eq!(steers, [(Keyboard, "Example 60".to_string()), (Controller, "Example 60".to_string())]);
+    }
+
+    #[test]
+    fn a_part_by_its_id() {
+        let ids = [r"HID\VID_0001&PID_0002&MI_00\8&1", r"HID\VID_0001&PID_0002&MI_01&Col02\8&1", r"HID\VID_0001&PID_0002\7&1", r"ACPI\MSFT0001\4&1"];
+        assert_eq!(ids.map(part_of), [0, 0x102, 0, 0]);
+    }
+
+    // Seen red 2026-12-24 with the build number not read: Windows 11 was called Windows 10.
     #[test]
     fn names_as_a_person_knows_them() {
         assert_eq!(plain_processor("Intel(R) Core(TM) i5-9400 CPU @ 2.90GHz"), "Intel Core i5-9400");

@@ -5,7 +5,8 @@
 //!
 //! A DEVICE'S OWN NAME IS OFTEN A STEP UP. A keyboard is listed as "HID Keyboard Device"; what its
 //! maker calls it is what the plug itself reported, kept on the device's parent. [`product`] climbs
-//! there. One mouse or keyboard is listed several times (its extra buttons are a keyboard of their
+//! there, no further than the thing itself: above a laptop's own keyboard are only the computer's
+//! chips. One mouse or keyboard is listed several times (its extra buttons are a keyboard of their
 //! own), all in one container, so each container counts once a kind.
 
 use humanity_core::platform::registry::{self, Root, View};
@@ -34,10 +35,40 @@ pub(super) fn system() -> Option<String> {
     Some(super::windows_name(&key.string("ProductName")?, build, key.string("DisplayVersion").as_deref()))
 }
 
+/// The memory this computer was sold with, as its maker wrote it down.
+pub(super) fn memory_sold_mb() -> Option<u64> {
+    let mut kb = 0u64;
+    // SAFETY: the number is ours.
+    unsafe { windows::Win32::System::SystemInformation::GetPhysicallyInstalledSystemMemory(&mut kb) }.ok()?;
+    Some(kb >> 10).filter(|m| *m > 0)
+}
+
+/// Run `f` with Windows' own "There is no disk in the drive" window off for this thread.
+fn with_no_disk_window<T>(f: impl FnOnce() -> T) -> T {
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn SetThreadErrorMode(new: u32, old: *mut u32) -> i32;
+    }
+    const FAIL_CRITICAL_ERRORS: u32 = 1; // SEM_FAILCRITICALERRORS
+    let mut before = 0u32;
+    // SAFETY: plain calls that set and put back this thread's own error mode; the number is ours.
+    let set = unsafe { SetThreadErrorMode(FAIL_CRITICAL_ERRORS, &mut before) } != 0;
+    let out = f();
+    if set {
+        unsafe { SetThreadErrorMode(before, std::ptr::null_mut()) };
+    }
+    out
+}
+
 /// The fixed and removable drives with a letter; a network drive is another computer's.
 pub(super) fn drives() -> Vec<Drive> {
+    with_no_disk_window(drives_now)
+}
+
+fn drives_now() -> Vec<Drive> {
     const REMOVABLE: u32 = 2;
     const FIXED: u32 = 3;
+    let system = std::env::var("SystemDrive").unwrap_or_default();
     // SAFETY: no arguments; a bit for each letter.
     let letters = unsafe { GetLogicalDrives() };
     let mut out = Vec::new();
@@ -56,7 +87,8 @@ pub(super) fn drives() -> Vec<Drive> {
             }
             let mut name = [0u16; 261];
             let _ = GetVolumeInformationW(root, Some(&mut name), None, None, None, None);
-            out.push(Drive { place: format!("{letter}:"), name: Some(text(&name)).filter(|n| !n.is_empty()), free_mb: free >> 20, total_mb: total >> 20 });
+            let place = format!("{letter}:");
+            out.push(Drive { system: place.eq_ignore_ascii_case(&system), place, name: Some(text(&name)).filter(|n| !n.is_empty()), free_mb: free >> 20, total_mb: total >> 20 });
         }
     }
     out
@@ -170,7 +202,7 @@ pub(super) fn devices() -> Vec<Found> {
                 DeviceKind::Speaker | DeviceKind::Microphone => super::plain_sound(&own),
                 _ => own,
             };
-            out.push(Found { kind, name, container: container(dev), port: None });
+            out.push(Found { kind, name, container: container(dev), part: super::part_of(&id(dev)), port: None });
         }
         // SAFETY: the list this loop opened, given back once.
         let _ = unsafe { SetupDiDestroyDeviceInfoList(list) };
@@ -178,22 +210,27 @@ pub(super) fn devices() -> Vec<Found> {
     if let Some(printers) = registry::open_view(Root::LocalMachine, PRINTERS, View::Bits64) {
         for name in printers.subkeys() {
             let port = printers.open(&name).and_then(|k| k.string("Port"));
-            out.push(Found { kind: DeviceKind::Printer, name, container: None, port });
+            out.push(Found { kind: DeviceKind::Printer, name, container: None, part: 0, port });
         }
     }
     out
 }
 
 /// What the thing `dev` is a part of called itself when it was plugged in: its own report, or the
-/// nearest one above it. Climbing stops at the socket it is plugged into.
+/// nearest one above it. Climbing stops at the socket it is plugged into, and at the computer's own
+/// chips: a laptop's keyboard and touchpad are on one, whose name ("PCI Device") is not theirs.
 fn product(dev: u32) -> Option<String> {
     let mut here = dev;
     for _ in 0..5 {
+        let at = id(here).to_uppercase();
+        if ["PCI\\", "ACPI\\", "ROOT\\", "HTREE\\"].iter().any(|own| at.starts_with(own)) {
+            return None;
+        }
         if string(here, &SERVICE).is_some_and(|s| s.to_lowercase().contains("hub")) {
             return None;
         }
         // Over Bluetooth the name is the friendly one, on the device itself.
-        let bluetooth = id(here).to_uppercase().starts_with("BTH");
+        let bluetooth = at.starts_with("BTH");
         let name = if bluetooth { string(here, &FRIENDLY) } else { string(here, &REPORTED) };
         if name.is_some() {
             return name;
@@ -218,13 +255,13 @@ fn id(dev: u32) -> String {
     }
 }
 
-fn container(dev: u32) -> Option<u128> {
+fn container(dev: u32) -> Option<String> {
     let bytes = property(dev, &CONTAINER, &[DEVPROP_TYPE_GUID])?;
     let b: [u8; 16] = bytes.get(..16)?.try_into().ok()?;
     let n = u128::from_le_bytes(b);
     // All zeroes, and the computer's own container, group nothing.
     const COMPUTER: u128 = u128::from_le_bytes([0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff]);
-    (n != 0 && n != COMPUTER).then_some(n)
+    (n != 0 && n != COMPUTER).then(|| format!("{n:x}"))
 }
 
 /// A device's words for `key`, one line (a list's joined by a space). `None` when it has none.
