@@ -752,8 +752,8 @@ fn a_home_i_share_is_woken_at_and_left_again() {
         place
     };
     let press = |gs: &mut GuiState, label: &str| click_in(body_after, &ctx, &theme, gs, label);
-    // The card asks who is in my own home as well, whenever it is open.
-    let wishes = || -> Vec<serde_json::Value> { frames(&sent).into_iter().filter(|m| m["type"] != humanity_ship::starts::IN_MY_HOME).collect() };
+    // What is said to the server of that home: the card asks about my own as well, whenever it is open.
+    let wishes = || -> Vec<serde_json::Value> { frames(&sent).into_iter().filter(|m| m.to_string().contains("r0-32-0")).collect() };
     press(&mut gs, "Wake up here");
     assert_eq!(taken(&mut gs), there());
     let said = texts(&body_frame(&ctx, &theme, &mut gs));
