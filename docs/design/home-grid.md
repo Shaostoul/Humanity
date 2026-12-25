@@ -1369,9 +1369,37 @@ Checked against the code 2026-12-22.
    edges in place of the design's boards, on the line two neighbours share: leaf by leaf and stone by stone near you,
    its outline alone on the far homes. The fences inside the plot (the hens' run, a screen, a
    balcony's rail) are the row its `within` names, because half a metre has no room there. The walk is stopped
-   at the line, as by any fence. *Cost, reckoned and not yet measured*: about 25,000 triangles and 2 MB
-   a home within the near homes, under 100 triangles on a far one. A hedge's leaves are not in the
+   at the line, as by any fence. *Cost, reckoned and not yet measured*: a hedge about 25,000 triangles and 2 MB
+   a home within the near homes, either under 200 triangles on a far one. A hedge's leaves are not in the
    ring's air count yet (data/ship/air.ron counts the beds and the grass).
+   **Stones that are stones, 2026-12-24** (`crates/humanity-ship/src/stones.rs`, `stone_wall.rs`,
+   `src/engine/stones.rs`). The operator, on a wall whose stones had five flat faces and one shade each: "I
+   really like this but, can we apply like a shader or dynamically soften the edges to make the rocks look
+   more real instead of so low polygon? Kinda like the fractal idea we've been playing with forever? I
+   wanna make things look lived in and not so bland." This is the shape's half; the surface (soft edges
+   for every box, grain, moss, dirt and wear) is the light and surfaces lane's.
+   - **A stone is a recipe** (`data/homes/stones.ron`): a block with its edges worn round, a few flat breaks
+     across it, a corner off every other one, and dents in three sizes, one inside the other: 10 cm
+     apart, 3 cm, and chips of 1 cm. The game makes 24 of them at start. Each stone laid is one
+     of the 24, turned, stretched to its place and given one of nine colours, and no two that touch are the same one. Kerbs,
+     garden edges, steps and boulders can be made of the same file.
+   - **A wall is laid as a waller lays one**: two faces leaning in on each other, in rough courses from 16
+     cm at the foot to 9 at the top; some places two thinner stones high, now and then a big one up through two
+     courses, small ones wedged beside others, each stone's end off the joints below it, a long stone through the
+     wall about every metre, and a row on edge along the top. Filling the wall from its lowest place up, tried
+     first, left 3.6 upright joints a metre longer than 32 cm; the courses leave 0.2. What it is laid
+     of, and how, is the wall's `stones` in `finishes.ron`.
+   - **Where it is drawn.** One home's walls are some ten thousand stones, so none belong to a home. Near the
+     eye each is a copy of its kind (`renderer/copies.rs`, which can now stretch a copy): its 8 mm chips within 1.5 m of you, its
+     dents to 4 m, its breaks to 12 m, a block with cut edges to 40 m, each dissolving into the next. Past that,
+     and in mirrors and camera screens, which show no copies, there is the wall's core, a plain body just inside
+     its faces, which also casts its shadow. Two neighbours' walls on one line are one wall.
+   - **What it costs, stated before it was built** and not measured yet: at 2.3 ns a triangle
+     (frame-cost-arc.md), 0.7 ms a frame looking along a wall from beside it (293,000 triangles), 0.5 ms from 2.5
+     m off (209,000), 0.4 ms from 6 m off (150,000), twice that between two walls, nothing away from
+     one; 2 MB of meshes for all 24 stones, one draw for each stone and level (about 90). A home's own mesh
+     loses the 2 MB its walls' boxes took. The showcase switch `stones` "0" leaves them out, to
+     compare, and the log says how many were drawn.
 7. Families (13.4).
 
 ## 14. What this changes elsewhere

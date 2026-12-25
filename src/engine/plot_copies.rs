@@ -306,6 +306,7 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
     let start = std::time::Instant::now();
     solids[ship.start..].rotate_left(ship.len());
     gpu!(state).renderer.copies.before = solids.len() - ship.len();
+    let home = state.home_frame();
     let to_render = crate::engine::zone_view::plan_to_render(state).unwrap_or(Pose::NONE);
     let eye = to_render.back().point(state.camera.position.as_dvec3());
     let proj = humanity_terrain::celestial_projection::celestial_projection_f64(state.camera.fov_degrees.max(1.0) as f64, state.camera.aspect.max(0.01) as f64);
@@ -321,8 +322,16 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
     let renderer = &mut gpu!(state).renderer;
     zv.far.copies.groves.clear();
     let world = zv.world_rings().filter(|_| drawn && !maps && !renderer.copies.off);
+    // The dry-stone walls' stones near the eye go in the same list, and first: they are nearer than any far home.
+    let (mut placed, mut draws) = (Vec::new(), Vec::new());
+    if !maps {
+        let back = to_render.back();
+        let in_view = |p: Vec3, radius: f32| view.sphere_visible(back.point(p.as_dvec3()), radius as f64);
+        crate::engine::stones::place(state.camera.position, &|z| home.standing_at(z), &in_view, renderer, &mut placed, &mut draws);
+    }
+    let stones = draws.len();
     let Some((rings, reach)) = world else {
-        renderer.set_copies(&[], Vec::new());
+        renderer.set_copies(&placed, draws);
         zv.far.copies.report = CopiesReport::default();
         return;
     };
@@ -382,10 +391,10 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
     let before = renderer.copies.before;
     renderer.copies.before += plants.len();
     solids.splice(before..before, plants);
-    let mut placed = Vec::with_capacity(report.whole + report.barless + report.plain);
-    let mut draws = Vec::new();
+    placed.reserve(report.whole + report.barless + report.plain);
     // The streets' lamp posts, which stand before the homes.
     if let Some((lamps, paint, rings)) = lamps {
+        let first = placed.len();
         Posts::ready(&mut c.posts, renderer, &lamps.post, paint, lit);
         for (grid, floor) in &rings {
             lamps.near(grid, floor, eye, |s| {
@@ -398,9 +407,9 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
                 }
             });
         }
-        report.posts = placed.len();
-        if let Some(p) = c.posts.as_ref().filter(|_| !placed.is_empty()) {
-            draws.extend((0..2).map(|n| CopyDraw { mesh: p.meshes[n], material: p.materials[n], at: 0..placed.len() as u32, see_through: false }));
+        report.posts = placed.len() - first;
+        if let Some(p) = c.posts.as_ref().filter(|_| report.posts > 0) {
+            draws.extend((0..2).map(|n| CopyDraw { mesh: p.meshes[n], material: p.materials[n], at: first as u32..placed.len() as u32, see_through: false }));
         }
     }
     // The fence round the herds' grass.
@@ -422,7 +431,7 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
             draws.push(CopyDraw { mesh, material, at: first..placed.len() as u32, see_through });
         }
     }
-    (report.draws, report.groves) = (draws.len(), c.groves.len());
+    (report.draws, report.groves) = (draws.len() - stones, c.groves.len());
     renderer.set_copies(&placed, draws);
     report.place_ms = start.elapsed().as_secs_f64() * 1000.0;
     c.report = report;

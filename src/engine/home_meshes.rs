@@ -116,6 +116,11 @@ pub(crate) struct HomeDraw {
     /// (`rebuild_door_panels`), so each frame asks the elevators about these doors only (in the
     /// doors' easing, engine/doors.rs).
     pub(crate) landing_doors: Vec<bool>,
+    /// The thick fences on your own home's edges as last drawn.
+    pub(crate) own_fences: Vec<humanity_ship::home_fence::FenceRun>,
+    /// Those and the homes' round you, each stretch of ground once: what a wall's stones are laid along near the
+    /// eye (stones.rs). `surroundings::gather_fences` puts them together.
+    pub(crate) fences: Vec<humanity_ship::home_fence::FenceRun>,
     /// Counts every upload of the home's shell and every rebuild of its machines (Maps increment
     /// 3): the plan tiles (engine/map_tiles.rs) look for what an edit touched only when it moves.
     pub(crate) edits: u64,
@@ -391,6 +396,8 @@ pub(crate) fn apply_homestead_meshes(state: &mut EngineState, homestead: &humani
     // drawn again on the next frame (`HomeDraw::view_stale`).
     state.home_draw.drew_whole_ship();
     state.home_draw.edits += 1;
+    state.home_draw.own_fences = homestead.fences.clone();
+    crate::engine::surroundings::gather_fences(state);
     // Every mesh of the shell holds the whole ship's share of one material, whichever plates it lies on.
     let floor = state.ring_floor();
     state.plate_parts.lie_on(floor);
@@ -1456,6 +1463,7 @@ pub(crate) fn rebuild_plant_meshes(state: &mut EngineState) {
     // bed placed in the own garden, a plot dealt another garden, and the showcase switch that turns
     // them off, plan again (`plot_gardens::jobs`). `prepare` works out each plot's garden first.
     crate::engine::plot_gardens::prepare(state);
+    crate::engine::stones::prepare(state);
     crate::engine::plot_gardens::planted_gardens_now(state).hash(&mut h);
     crate::engine::plot_gardens::far_gardens(state).hash(&mut h);
     gpu!(state).renderer.room_gi.neighbours_off.hash(&mut h);
