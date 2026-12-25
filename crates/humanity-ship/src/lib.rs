@@ -54,6 +54,8 @@ pub mod home_exterior;
 pub mod home_frame;
 /// A hedge or a dry-stone wall on a plot's edges, in place of its design's boards.
 pub mod home_fence;
+/// A hedge's leaves close by, laid along it in pieces.
+pub mod hedge_leaves;
 /// Stones made from a recipe: blocks with round edges, breaks and dents (data/homes/stones.ron).
 pub mod stones;
 /// A dry-stone wall laid of them, stone by stone.
