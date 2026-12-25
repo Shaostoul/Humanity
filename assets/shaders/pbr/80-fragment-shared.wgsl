@@ -1216,7 +1216,8 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
         if (under_sky) {
             before = sky_ambient(dir, frag_up);
         }
-        if (HAS_ROOM_GI && in.inst_data.y > 0.5) {
+        // Not on a copy (x over 0): there y is its shade, about 1, and every far home's glass mirrored room 1 (BUG-NEW-13).
+        if (HAS_ROOM_GI && in.inst_data.x <= 0.0 && in.inst_data.y > 0.5) {
             before = pane_room_light(in.inst_data.y, in.world_position, dir);
         }
         let back = pane_mirror(normal, view_dir);

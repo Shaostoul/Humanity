@@ -12130,6 +12130,18 @@ day the ring's light drowned it.
 **Fix:** a far home's materials say that their corners carry light (`LIT_CORNERS` in `src/engine/plot_copies.rs`) and the shader asks for that mark.
 Test: `only_a_far_homes_corners_are_read_as_light`.
 
+## BUG-NEW-13: at midnight every far home's glass was evenly white (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** at night the homes across the ring showed whole greenhouses in one pale cream, brighter than the lit streets, while the near
+ones are dark frames with a lit window or two. Seen from a home's garden, from Main Street and from over the roof.
+
+**Cause:** a pane inside a room mirrors that room, and since 2026-12-23 carries the room's number to the fragment in
+`inst_data.y`. A far home is drawn as a copy of its model, and a copy carries its shade there, about 1: so the glass of thousands of homes mirrored
+room 1, the lit one nearest the player. A pane's x stays 0 so that the fragment knows it is no copy, and the fragment never looked.
+
+**Fix:** it looks (80-fragment-shared.wgsl). What is left at night is each far home's own light: its lit windows, and its lamps seen
+through clear glass. Test: `copies_shade_is_no_rooms_number`. Not seen in the game yet.
+
 ## BUG-NEW-12: from above, the roof's dark arches stopped at a line and went pale (FIXED 2026-12-25, found 2026-12-25)
 
 **Symptom:** a picture from over the ring's roof shows black arches to about 600 m, a pale band beside each of them, and past that only
