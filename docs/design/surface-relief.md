@@ -79,8 +79,10 @@ Not there yet: one number for a whole home, from new to lived in; hands and feet
 ## Settings and modes
 
 Settings > Graphics > Surface relief: Full (8 to 32 steps down, 8 back out to the Sun), Simplified (4 to 8, no
-shade between the stones) and Off (flat pictures, as before). Soft edges, detail and what time leaves come with Full. The dev request `{"surface_relief":"off"}` is the red
-twin; `{"soft_edges":"0"}` and `{"fine_detail":"0"}` leave out one of them, `{"lived_in":"0"}` what time leaves. It needs no memory: the heights were there.
+shade between the stones) and Off (flat pictures, as before). Soft edges and detail come with Full. What time leaves is off until its
+pictures are approved (2026-12-25): `lived: true` in the level "full" of `data/materials/surface_relief.ron` turns it on, and its words in
+Settings then say so again. The dev request `{"surface_relief":"off"}` is the red
+twin; `{"soft_edges":"0"}` and `{"fine_detail":"0"}` leave out one of them, `{"lived_in":"1"}` puts what time leaves in, "0" takes it out. It needs no memory: the heights were there.
 
 ## Checks
 

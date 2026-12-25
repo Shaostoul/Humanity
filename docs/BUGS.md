@@ -12130,6 +12130,21 @@ day the ring's light drowned it.
 **Fix:** a far home's materials say that their corners carry light (`LIT_CORNERS` in `src/engine/plot_copies.rs`) and the shader asks for that mark.
 Test: `only_a_far_homes_corners_are_read_as_light`.
 
+## BUG-NEW-12: from above, the roof's dark arches stopped at a line and went pale (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** a picture from over the ring's roof shows black arches to about 600 m, a pale band beside each of them, and past that only
+the pale bands, so the roof has a visible line round the ring. Thin rows of black dots cross the glass further off.
+
+**Cause:** three, all where the glass paints the arches too far off to be drawn (`ship_frame_at`, 90-fragment-main.wgsl). The way across
+them was worked out for a screen whose y runs up, and dpdy's runs down, so it was backward on every pane turned to the eye: each
+painted arch lay in front of its real one. A painted arch was lit as a round bar, bright on top, where an arch is a box 3 m deep whose side is
+nearly all you see of it from far along, and the ring's light comes from straight over it. And on the strip that hangs from a patch's
+edge that way was 0 / 0.
+
+**Fix:** `ship_pane_across` (turned the right way, and a way of its own for those strips), and an arch is lit by the two faces you see
+of it, as much of each as you see. The far homes' roofs leaned backward for the same reason. Tests:
+`roof_lines_the_way_across_is_the_way_it_grows`, `roof_lines_far_arches_show_you_their_sides`. Not seen in the game yet.
+
 ## BUG-NEW-11: past the last open homes a wall nobody could see stood across every street (FIXED 2026-12-25, found 2026-12-25)
 
 **Symptom:** walking a street round the ring past its last open home, a person was stopped at the far side of the next cross path, by

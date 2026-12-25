@@ -52,7 +52,13 @@ fn the_shipped_file_reads_and_names_every_ground_and_kind() {
     assert_eq!(full[0], [32.0, 8.0, 15.0, 8.0]);
     let dirt = grounds.iter().position(|g| g == "dirt").expect("there is dirt");
     assert!((full[1 + dirt / 4][dirt % 4] - 0.022).abs() < 1e-6, "dirt goes 22 mm down: {full:?}");
-    assert_eq!(full[2][2..], [2.0, 8.0], "soft edges and what time leaves, and eight sizes");
+    assert_eq!(full[2][2..], [1.0, 8.0], "soft edges, what time leaves not yet, and eight sizes");
+    let pinned = |lived, no_edges| {
+        let mut now = SurfaceRelief { lived, no_edges, ..Default::default() };
+        now.level = "full".to_string();
+        now.camera_rows()[2][2]
+    };
+    assert_eq!([pinned(None, false), pinned(Some(true), false), pinned(Some(false), false), pinned(Some(true), true)], [1.0, 2.0, 1.0, 0.0], "a look at it");
     for id in ["off", "simplified"] {
         assert_eq!(r.rows(r.level(id), &grounds)[2][2..], [0.0; 2], "{id} has neither");
     }

@@ -157,16 +157,17 @@ pub struct SurfaceRelief {
     pub level: String,
     /// The showcase pin `surface_relief`: a level whatever Settings says.
     pub pin: Option<String>,
-    /// The showcase pins `soft_edges`, `fine_detail` and `lived_in` at "0".
+    /// The showcase pins `soft_edges` and `fine_detail` at "0".
     pub no_edges: bool,
     pub no_detail: bool,
-    pub no_lived: bool,
+    /// The showcase pin `lived_in`, "0" or "1"; None is the level's own.
+    pub lived: Option<bool>,
 }
 
 impl Default for SurfaceRelief {
     fn default() -> Self {
         let grounds = super::ground_textures::material_table().materials.into_iter().map(|m| m.id).collect();
-        Self { rows: Relief::read(), grounds, level: DEFAULT_LEVEL.to_string(), pin: None, no_edges: false, no_detail: false, no_lived: false }
+        Self { rows: Relief::read(), grounds, level: DEFAULT_LEVEL.to_string(), pin: None, no_edges: false, no_detail: false, lived: None }
     }
 }
 
@@ -175,7 +176,11 @@ impl SurfaceRelief {
     pub fn camera_rows(&self) -> [[f32; 4]; 3] {
         let mut rows = self.rows.rows(self.rows.level(self.pin.as_deref().unwrap_or(&self.level)), &self.grounds);
         // 1: edges are soft; 2: and time shows.
-        rows[2][2] = rows[2][2].min(if self.no_lived { 1.0 } else { 2.0 }) * if self.no_edges { 0.0 } else { 1.0 };
+        rows[2][2] = match (rows[2][2] > 0.0 && !self.no_edges, self.lived) {
+            (false, _) => 0.0,
+            (true, None) => rows[2][2],
+            (true, Some(on)) => if on { 2.0 } else { 1.0 },
+        };
         rows[2][3] *= if self.no_detail { 0.0 } else { 1.0 };
         rows
     }

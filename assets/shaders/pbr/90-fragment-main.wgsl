@@ -949,6 +949,29 @@ fn ship_arch_line(arch: vec3<f32>, slope: f32) -> vec2<f32> {
     return vec2<f32>(min(near, far) - 0.5 * arch.x, max(near, far) + 0.5 * arch.x);
 }
 
+// How much of what you see of a deep arch is its side; the rest is its top or its underside. LOCKSTEP with BoxBars::side.
+fn ship_arch_side(arch: vec3<f32>, slope: f32) -> f32 {
+    let deep = arch.y * abs(slope);
+    return deep / max(deep + arch.x, 1.0e-6);
+}
+
+// The way uv.y grows along a pane at `p`, from what a pixel's step does to it (`dv`; the cotangent frame, Schueler
+// 2013). That paper's screen y runs up and dpdy's runs down, which turns the frame about: without `turned` every
+// painted arch lay before its real one, never behind it (BUG-NEW-12). The strip that hangs from a patch's edge
+// stands square to the pane, so nothing of the pane's ways can be read there (it was 0 / 0, a black dot): it
+// takes the way round the ring. LOCKSTEP with humanity_ship::roof_lines `across`.
+fn ship_pane_across(p: vec3<f32>, n: vec3<f32>, wp_dx: vec3<f32>, wp_dy: vec3<f32>, dv: vec2<f32>) -> vec3<f32> {
+    let square = cross(wp_dx, wp_dy);
+    let turned = dot(n, square);
+    let grows = (cross(wp_dy, n) * dv.x + cross(n, wp_dx) * dv.y) * sign(turned);
+    if (abs(turned) > 0.5 * length(square) && dot(grows, grows) > 0.0) {
+        return normalize(grows);
+    }
+    let about = cross(p - camera.ship_lines[0].xyz, camera.ship_lines[1].xyz);
+    let spare = cross(n, select(vec3<f32>(0.0, 1.0, 0.0), vec3<f32>(1.0, 0.0, 0.0), abs(n.y) > 0.9));
+    return normalize(select(spare, about, dot(about, about) > 1.0e-6));
+}
+
 // How whole a painted bar is, 0 to 1, where the bar itself is drawn to `gone_m` from the eye: it grows
 // from its seat between half and three quarters of that way, behind the bar, which starts to fade at
 // four fifths (RenderObject::fade). 1 where no bar is drawn at all.
@@ -976,12 +999,14 @@ struct ShipFrameAt {
     // The way the bars run, and how much of the pixel deep arches cover.
     way: vec3<f32>,
     arch: f32,
+    // The way the side of an arch that you see faces, and how much of what you see of it that side is.
+    side: vec4<f32>,
 }
 
 // The bars of a pane at `p` (type 29, a see-through look with bars): sets g_ship_bar for `ship_look`, and gives
 // what a deep arch covers. `across` is the way uv.y grows along the glass.
 fn ship_frame_at(p: vec3<f32>, n: vec3<f32>, v: vec3<f32>, across: vec3<f32>, wide: f32, packed: f32, seat_m: f32) -> ShipFrameAt {
-    var out = ShipFrameAt(normalize(cross(n, across)), 0.0);
+    var out = ShipFrameAt(normalize(cross(n, across)), 0.0, vec4<f32>(0.0));
     let axis = camera.ship_lines[0];
     let along = camera.ship_lines[1].xyz;
     let dist = length(p - camera.view_pos.xyz);
@@ -1006,6 +1031,7 @@ fn ship_frame_at(p: vec3<f32>, n: vec3<f32>, v: vec3<f32>, across: vec3<f32>, wi
         // Which arch, from straight down round the ring the way uv.y grows.
         let turn = (atan2(dot(q, cross(down.xyz, along)), dot(q, down.xyz)) - down.w) / 6.2831853 * count;
         let hides = ship_arch_line(arch.xyz, slope);
+        out.side = vec4<f32>(across * select(-1.0, 1.0, dot(v, across) >= 0.0), ship_arch_side(arch.xyz, slope));
         let half_m = 0.5 * (hides.y - hides.x) * ship_bar_painted(arch.x * arch.w, dist);
         let mid = 0.5 * (hides.x + hides.y);
         if (half_m > 0.0) {
@@ -1516,11 +1542,10 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         // its frames solid.
         // Glass has no metalness: there it says how thick the pane's bars are (`RoundBars::packed`).
         let barred = material.base_color.a < 0.999 && material.params.x > 1000.0;
-        var frame = ShipFrameAt(vec3<f32>(0.0), 0.0);
+        var frame = ShipFrameAt(vec3<f32>(0.0), 0.0, vec4<f32>(0.0));
         if (barred) {
             metallic = 0.0;
-            // The way uv.y grows along the glass (the cotangent frame, Schueler 2013).
-            let across = normalize(cross(wp_dy, normal) * uv_dx.y + cross(normal, wp_dx) * uv_dy.y);
+            let across = ship_pane_across(in.world_position, normal, wp_dx, wp_dy, vec2<f32>(uv_dx.y, uv_dy.y));
             let seat_m = f32(u32(material.params2.z) % 1000u) * 0.001;
             frame = ship_frame_at(in.world_position, normal, view_dir, across, abs(uv_dx.y) + abs(uv_dy.y), material.params.x, seat_m);
         }
@@ -1559,6 +1584,8 @@ fn fs_surface(in: VertexOutput) -> FragOut {
             // between them only as much as it stops. Their light is a round bar's (g_bar).
             g_bar = cover / max(out_alpha, 1.0e-3);
             g_bar_way = frame.way;
+            g_arch = frame.arch / max(cover, 1.0e-4);
+            g_arch_side = frame.side;
             g_bar_colour = look.line;
             albedo = look.between;
             roughness = look.between_rough;
@@ -1578,10 +1605,11 @@ fn fs_surface(in: VertexOutput) -> FragOut {
             // Its lamps burn day and night, as the near homes' do; by day the sunline drowns them.
             proc_emissive = proc_emissive + home.light * home.shown;
             // Its roofs lean as they do, on the floor's own two ways: uv.x runs round it and uv.y
-            // along the axis (the cotangent frame, Schueler 2013).
+            // along the axis (the cotangent frame, Schueler 2013, turned as `ship_pane_across` says).
             let lean = home.lean * home.shown;
-            let hp1 = cross(wp_dy, normal);
-            let hp2 = cross(normal, wp_dx);
+            let turned = sign(dot(normal, cross(wp_dx, wp_dy)));
+            let hp1 = cross(wp_dy, normal) * turned;
+            let hp2 = cross(normal, wp_dx) * turned;
             let ht = hp1 * uv_dx.x + hp2 * uv_dy.x;
             let hb = hp1 * uv_dx.y + hp2 * uv_dy.y;
             let hinv = inverseSqrt(max(max(dot(ht, ht), dot(hb, hb)), 1.0e-24));

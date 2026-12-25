@@ -136,8 +136,6 @@ What a person sees: hard edges of stones, bricks, boards, doors, machines and tr
 brick, plaster, concrete, soil and rust keep their grain however close one stands. It belongs to the setting "Surface relief", whose words say
 so already; "Simplified" is without. A lit window seen from the street at night shows the room behind it. By day one can see into the dark under a
 roof from a sunlit square. The town square is paved like the streets; the Commons' mess hall is light by day.
-Old things look used, in "Full" only: moss and lichen on stone, soil on the lowest 20 cm of what stands out of doors, streaks under edges,
-paint worn off the edges, dust indoors.
 Out of date: the pictures of the town square and of a dry-stone wall in any guide, once new ones are taken.
 
 ### 2026-12-24, one place to make things: the Workshop (docs/design/top-menu-and-game-pages.md section 11)
