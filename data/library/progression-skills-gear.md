@@ -250,9 +250,10 @@ within days of work, not after a combat epic.
   choice.
 - Mode transitions: changing mode never deletes state; Direct->Automation
   keeps your garden and staffs it (automation machines or NPC tenders when
-  they exist); Background requires T3 credits or T4 cooperative membership
-  paying the implied cost. Retaking Direct is always one click.
-- Background mode cost: yes, always a visible upkeep (credits or coop
+  they exist); Background requires cooperative membership
+  paying the implied cost in work or goods (there is no money in the game,
+  [ship-stores.md](https://github.com/Shaostoul/Humanity/blob/main/docs/design/ship-stores.md)). Retaking Direct is always one click.
+- Background mode cost: yes, always a visible upkeep (a coop
   contribution). Post-scarcity is earned infrastructure, not a toggle.
 - Mods declare mode by content type automatically (a recipe extends modes
   1/3; a drone extends 3; a market good extends 2) - no mode manifest field

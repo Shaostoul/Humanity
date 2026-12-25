@@ -50,7 +50,7 @@ test.after(async () => { if (browser) await browser.close(); if (server) server.
 
 // The directory as the server's rows would fill it, and the listings as its frames bring them.
 const FILL = () => {
-  const now = Date.now(), of = (key, more) => Object.assign({ provider_root: 'p1', offering_key: key, kind: 'good', reality: 'real', summary: '', tags: [], status: 'active', updated_at: now, expires_at: null, ttl_days: 30,
+  const now = Date.now(), of = (key, more) => Object.assign({ provider_root: 'p1', offering_key: key, kind: 'good', summary: '', tags: [], status: 'active', updated_at: now, expires_at: null, ttl_days: 30,
     fulfillment: ['pickup'], price_mode: 'free', price_accepts: [], price_notes: '', contact_via: 'in_app_dm', condition: 'used_good', availability_mode: 'one_off', location_mode: '', action: '' }, more);
   DIRECTORY.providers = [{ root_id: 'p1', author_key_hex: 'ab'.repeat(40), display_name: 'Riverside Tool Library', kind: 'tool_library', description: 'Borrow a tool.', status: 'active', website: 'https://riverside.example', updated_at: now }];
   DIRECTORY.offerings = [of('drill', { title: 'Cordless drill', summary: 'Bring it back charged.', category: 'tools' }), of('eggs', { title: 'Eggs', category: 'food' })];

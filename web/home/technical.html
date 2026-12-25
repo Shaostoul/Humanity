@@ -497,7 +497,7 @@ HumanityOS --headless   <span class="t-note" data-i18n="technical.code_headless"
 <pre class="t-code">preimage = "hum/friend/v2\n{server}\n{issuer}\n{grantee}\n{serial}\n{may}"
 server   = the relay's own did:hum
 serial   = 16 random bytes, lowercase hex, chosen by the issuer
-may      = sorted, comma-joined subset of: call, invite, message, trade, voice_message
+may      = sorted, comma-joined subset of: call, give, invite, message, voice_message
 pass     = {"v":2, "serial", "may", "sig": ML-DSA-65 over the preimage}</pre>
 
       <ul>
@@ -507,10 +507,7 @@ pass     = {"v":2, "serial", "may", "sig": ML-DSA-65 over the preimage}</pre>
       </ul>
 
       <h3 data-i18n="chat.my_code.who_can_reach">Who can reach me</h3>
-      <p data-i18n="technical.reach_intro">
-        Each person picks an audience for messages, calls and trades, and the relay enforces it at
-        the door with the pass the sender presents.
-      </p>
+      <p data-i18n="technical.reach_intro">Each person picks an audience for messages, calls and gifts in the game, and the relay enforces it at the door with the pass the sender presents.</p>
       <div class="t-table-wrap">
         <table class="t-table">
           <thead>
@@ -518,26 +515,21 @@ pass     = {"v":2, "serial", "may", "sig": ML-DSA-65 over the preimage}</pre>
           </thead>
           <tbody>
             <tr><td data-i18n="reach.audience.nobody">Nobody</td><td data-i18n="technical.reach_nobody">No one.</td></tr>
-            <tr><td data-i18n="reach.audience.chosen">People I choose</td><td><span data-i18n="technical.reach_chosen_a">Holders of a pass from you whose</span> <code>may</code> <span data-i18n="technical.reach_chosen_b">includes this kind: a tick per friend for Messages, Calls and Trades.</span></td></tr>
+            <tr><td data-i18n="reach.audience.chosen">People I choose</td><td><span data-i18n="technical.reach_chosen_a">Holders of a pass from you whose</span> <code>may</code> <span data-i18n="technical.reach_chosen_b">includes this kind: a tick per friend for Messages, Calls and Gifts.</span></td></tr>
             <tr><td data-i18n="reach.audience.friends">Friends</td><td data-i18n="technical.reach_friends">Holders of any valid pass from you.</td></tr>
             <tr><td data-i18n="technical.reach_groups_name">Friends and groups</td><td data-i18n="technical.reach_groups">Friends, plus people who share a peer-to-peer group with you.</td></tr>
             <tr><td data-i18n="reach.audience.anyone">Anyone</td><td data-i18n="technical.reach_anyone">Everyone. A stranger spends a budget of 20 messages a day.</td></tr>
           </tbody>
         </table>
       </div>
-      <p data-i18n="technical.reach_defaults">
-        The defaults are friends for messages and trades and chosen people for calls, so nobody
-        can ring you until you tick them. Admins and moderators pass through the same gates. A
-        stranger turned away can send a contact request (5 a day): an ordinary sealed message that
-        carries only their name and a pass for you, so accepting it lets your reply through.
-      </p>
+      <p data-i18n="technical.reach_defaults">The defaults are friends for messages and gifts and chosen people for calls, so nobody can ring you until you tick them. Admins and moderators pass through the same gates. A stranger turned away can send a contact request (5 a day): an ordinary sealed message that carries only their name and a pass for you, so accepting it lets your reply through.</p>
     </section>
 
     <!-- ══ Safety ══ -->
     <section class="t-sec" id="safety">
       <h2 data-i18n="technical.safety_title">Block, reports and the protected setup</h2>
       <ul>
-        <li><b data-i18n="technical.block_lead">Block.</b> <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span> <span data-i18n="technical.block_body">Adds the person's key (never a name) to your list, withdraws every pass you gave them and unfollows. Your app then discards everything from that key on every path: messages, contact requests, posts, calls, trades, group messages, and their figure in the game. They are not told. Your other devices learn of it from a sealed note to yourself; the server never stores who blocked whom.</span></li>
+        <li><b data-i18n="technical.block_lead">Block.</b> <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span> <span data-i18n="technical.block_body">Adds the person's key (never a name) to your list, withdraws every pass you gave them and unfollows. Your app then discards everything from that key on every path: messages, contact requests, posts, calls, group messages, and their figure in the game. They are not told. Your other devices learn of it from a sealed note to yourself; the server never stores who blocked whom.</span></li>
         <li><b data-i18n="technical.reports_lead">Reports the admins can check.</b> <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span> <span data-i18n="technical.reports_a">The reporter signs</span> <code>hum/report/v1\n{reporter}\n{target}\n{reason}\n{evidence_hash}\n{ts}</code><span data-i18n="technical.reports_b">. A direct message attached as evidence is the signed payload the reporter's app already opened; the relay re-checks the reported person's signature with itself and the reporter as the facts, and marks the item checked only then. That proves the reported person wrote exactly that text to the reporter. It does not prove the time, or that nothing was left out. Moderators are never shown who reported; admins are. Decided reports are deleted 90 days after the decision.</span></li>
         <li><b data-i18n="technical.other_side_lead">The other side of that.</b><span data-i18n="technical.other_side_body"> Every direct message you send carries your signature, so its recipient can prove you wrote it.</span></li>
         <li><b data-i18n="technical.no_file_keys_lead">No file keys in reports.</b><span data-i18n="technical.no_file_keys_body"> A report whose evidence holds an encrypted file's marker is refused whole and nothing of it is kept, because the marker carries the file's key and cannot be cut out without breaking the sender's signature.</span></li>

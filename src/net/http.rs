@@ -145,7 +145,7 @@ pub fn put(url: &str) -> ureq::RequestBuilder<ureq::typestate::WithBody> {
 }
 
 /// A DELETE on the shared [`agent`], with a body: a signed delete carries its signature there, never
-/// in the address (BUG-518), as the relay's order book reads it (`DELETE /api/trade/orders/{id}`).
+/// in the address (BUG-518), as the relay's market reads it (`DELETE /api/listings/{id}/reviews/{review}`).
 pub fn delete(url: &str) -> ureq::RequestBuilder<ureq::typestate::WithBody> {
     agent().delete(url).force_send_body()
 }

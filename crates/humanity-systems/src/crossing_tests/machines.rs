@@ -1,5 +1,5 @@
 //! From machines.rs's tests: every shipped home against the starter quests, read through the
-//! recipes, blueprints, trade goods, quests and food the simulation owns.
+//! recipes, blueprints, the ship's stores, quests and food the simulation owns.
 
 
 /// EVERY SHIPPED HOME HAS WHAT THE STARTER QUESTS NEED (2026-10-04, the first-hour
@@ -13,8 +13,8 @@
 /// quest that follows it in the data (the one whose `after` names it), until the chain
 /// branches. For each shipped home: a Craft step's recipe has its station placed, a Make
 /// step's item comes from a recipe whose station is placed, and every material a Build step
-/// uses is in the home's stores (data/places/seed.json) or sold at a trading post the home
-/// places (data/trade_goods.ron). Rock is not checked here: the drone on Your home
+/// uses is in the home's stores (data/places/seed.json) or kept by the ship's stores, if the home has their hatch: it
+/// places (data/ship/stores.ron). Rock is not checked here: the drone on Your home
 /// brings it to every home, and tests/recipe_sources_lint.rs checks every quest item has a
 /// source.
 ///
@@ -30,13 +30,13 @@
 /// has an Eat button). A Plant step needs the
 /// tower design its line names placed in the home, growing something the kit has a seed for.
 /// A Make or Craft step needs, besides its station, every input of that recipe to hand: in
-/// the home's stores, in the kit, sold at a trading post the home places, or got by an earlier
+/// the home's stores, in the kit, kept by the ship's stores behind the hatch the home places, or got by an earlier
 /// step of the chain (its ore, its iron, a quest's reward). The opening's front door is the
 /// plot's, not the home layout's: engine::crossing_tests::quests_opening holds it for every plot.
 ///
 /// Red, run on the shipped files with the kit's rations taken out and the fishing rod's
 /// recipe asking for a fishing line nothing sells (the Barn's planks and wire are sold at the
-/// trading post too, so taking them out of the Barn leaves the rod makeable): "home.ron:
+/// ship's stores too, so taking them out of the Barn leaves the rod makeable): "home.ron:
 /// First Steps, step 2 (Eat something: press I, click a Basic Ration, then Eat): nothing in
 /// the starting kit is eaten food" and "home.ron: First Steps, step 4 (Craft a tool: Esc >
 /// Crafting > Carve Fishing Rod > Craft): no recipe that makes fishing_rod_0 has its station
@@ -53,8 +53,7 @@ fn every_shipped_home_has_what_the_starter_quests_need() {
     let refined = crate::refining::RockBook::load(&root.join("data")).expect("rock.ron").recipes(crate::refining::Pace::Realistic, &|_| 1000.0);
     let blueprints = crate::construction::BlueprintRegistry::from_ron(&std::fs::read(root.join("data").join("blueprints").join("basic.ron")).unwrap())
         .expect("basic.ron parses");
-    let goods = crate::economy::TradeGoodsRegistry::from_ron(&std::fs::read(root.join("data").join("trade_goods.ron")).unwrap())
-        .expect("trade_goods.ron parses");
+    let hatch = crate::stores::Stores::load(&root.join("data")).expect("ship/stores.ron parses");
 
     // What the home's stores hold at the start: every item under the "home" entity.
     let seed: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(root.join("data").join("places").join("seed.json")).unwrap())
@@ -120,11 +119,11 @@ fn every_shipped_home_has_what_the_starter_quests_need() {
         let home = crate::grow_machines::load_home(&root.join("data").join("machines").join(file)).unwrap_or_else(|| panic!("{file} parses"));
         let placed: std::collections::BTreeSet<String> = home.all_instances().into_iter().map(|i| i.machine).collect();
         let has = |s: &Option<String>| s.as_ref().map_or(true, |s| placed.contains(s));
-        // What the player has to hand: the stores, the kit, the trading post's goods, and what
+        // What the player has to hand: the stores, the kit, what the ship's stores keep, and what
         // the chain's earlier steps and rewards give (added as the walk goes on).
         let mut to_hand: std::collections::BTreeSet<String> = stores.union(&kit).cloned().collect();
-        if placed.contains("trading_post") {
-            to_hand.extend(goods.goods.keys().cloned());
+        if placed.contains("stores_hatch") {
+            to_hand.extend(hatch.items().map(String::from));
         }
         for q in &chain {
             for (n, step) in q.steps.iter().enumerate() {
@@ -166,9 +165,9 @@ fn every_shipped_home_has_what_the_starter_quests_need() {
                     QuestObjective::Build { blueprint_id } => {
                         let bp = blueprints.blueprints.get(blueprint_id).unwrap_or_else(|| panic!("{at}: no blueprint {blueprint_id}"));
                         for (m, _) in &bp.materials {
-                            let sold = placed.contains("trading_post") && goods.get(m).is_some();
-                            if !stores.contains(m) && !sold {
-                                problems.push(format!("{at}: {blueprint_id} uses {m}, which is not in the home's stores and no trading post here sells"));
+                            let kept = placed.contains("stores_hatch") && hatch.keep(m);
+                            if !stores.contains(m) && !kept {
+                                problems.push(format!("{at}: {blueprint_id} uses {m}, which is neither in the home's storage nor in the ship's stores by a hatch here"));
                             }
                         }
                     }

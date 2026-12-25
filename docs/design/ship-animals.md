@@ -73,6 +73,9 @@ animals on it.
 takes 63 blocks, a radius of 2,266 m. At 1,000 m there are 27 blocks and the ground would rest 36 days. A smaller
 ring needs a section of its own, with a smaller herd.
 
+**When the ring gets its 64th cross path** (decided 2026-12-23, [master plan 1.28](mothership-master-plan.md)), the sheep and goats go in two flocks of 250, because three cannot share 64
+blocks evenly. They move on every 3 days and are back after 96, so the ground rests 93. The cows keep their day and a half. The belt then has 94.2 ha and takes 485 homes of 17,326.
+
 **So the belt is not what feeds the ring; the gardens and the hens do that.** It is the reserve he asked
 for ("an additional layer of resiliency that plants alone can't offer"), a breeding herd, wool, cheese,
 and a place to be near animals. A glass of milk each a day would take five belts.

@@ -1850,24 +1850,11 @@ the listing_messages table is dropped by migration). The relay stores no
 marketplace correspondence.
 - Native: `src/gui/pages/market.rs` (Contact card -> `chat::open_dm_conversation`)
 
-### P2P Trading: both people confirm (on Colony since 2026-12-24)
-Direct player-to-player item exchange with dual confirmation. Not escrow: the server holds nobody's
-items (each player's backpack lives in their own game). What guards a trade is that it happens only
-when both people confirm, a changed offer clears both confirmations (`update_trade_items`), and the
-desktop game will not let you confirm items you no longer carry, withdrawing a confirmation whose
-items have left the backpack (`trading::tick`). It is a card on Colony (see Trading between
-players below), a page of its own until 2026-11-27, part of Life's Market until 2026-12-20 and a page of Play's until 2026-12-24: your trades in
-progress, Trade with someone, the trade box, and the finished trades in your trade history, with the
-sell orders (`/api/trade/*`) beneath, in both apps. A listing on Life's Market has no Make an offer
-any more: its buyer messages the seller. Buying from a sell order only RECORDS the sale (no items and no money move), and the page says so and how to get
-the items, a trade with the seller (`market.orders.sale_recorded`; 2026-11-28, BUG-421). The web
-page now signs in through `/shared/relay-session.js` for listings and trades alike (BUG-411).
-- Native: `src/gui/pages/trading.rs` (the trades, the open trade, and the relay flow: `tick`,
-  `route_trade_frame`, `settle_completed`), `src/gui/pages/trading/card.rs`, `src/gui/pages/trading/orders.rs`
-- Web: `web/pages/colony.html`, `web/pages/trading.js`, `web/shared/market-session.js`
-- Server: `src/relay/storage/trading.rs`, `src/relay/relay.rs`
-- Tests: `scripts/tests/trading-web.test.js`, `src/gui/pages/trading/page_tests.rs`,
-  `tests/market_merge_lint.rs` (nothing routes to a Trade page again)
+### Giving by hand (a trade window until 2026-12-24)
+There is no money and no trading in the game (the operator, 2026-12-24), so the trade box, the trades in progress and the
+sell orders are gone from both apps and the server. What stays is giving (docs/design/game-modes.md 7.6), and who may hold
+something out to you is the Give choice under Who can reach me. What you need comes from "The ship's stores", below.
+- Checks: `tests/no_game_money_lint.rs`, `tests/market_merge_lint.rs`
 
 ---
 
@@ -4085,14 +4072,16 @@ was part of it from 2026-11-27 (when the Trade page joined it) until 2026-12-20;
 (below).
 - Native: `src/gui/pages/market.rs`
 
-### Trading between players, on Colony (a page of Play's 2026-12-20, a card since 2026-12-24)
-A wide card on Colony (docs/design/top-menu-and-game-pages.md section 11), in any colony:
-how a trade works, your trades (in progress, Trade with someone, the history), and the sell orders,
-in both apps for the first time (find, buy, post, take down, what you bought and sold; the server keeps
-only the record of a sale). Currencies: `data/market/order_currencies.json`. The website's
-`/colony#trading` signs in on the socket it shares with Life's Market (`web/shared/market-session.js`).
-- Native: `src/gui/pages/trading/card.rs`, `src/gui/pages/trading/orders.rs`, `src/gui/pages/trading.rs`
-- Web: `web/pages/colony.html`, `web/pages/trading.js`, `web/shared/trading.css`
+### The ship's stores
+Take what you need, give back anything, with no prices: nothing aboard is bought or sold (the operator, 2026-12-24: "Let's
+keep anything involving money to the real world only."). A stores hatch in every home and the crew who hand things out open
+one window, Take and Give back. The stores never run out for now; what your pack cannot take goes home by the freight door,
+and materials go back from home storage by the tonne. Vehicles are built, not on the shelves. The old trading post, credits,
+pay for helping in an attack, player trades and sell orders are gone, from the save too. docs/design/ship-stores.md.
+- Native: `crates/humanity-systems/src/stores.rs`, `src/gui/pages/ship_stores.rs`, `src/engine/frame_settles.rs`,
+  `src/engine/stock_piles.rs` (`give_to_the_stores`)
+- Data: `data/ship/stores.ron` (the shelves)
+- Tests: `tests/no_game_money_lint.rs`, the tests in `stores.rs`
 
 ### Market Directory (v0.1141)
 The read side of the signed catalog: background REST fetch of
@@ -4846,14 +4835,6 @@ Nova still roll out as vehicles. On a planet, in open space and as a guest on
 a shared ship, only the backpack counts, and the column says why.
 - Native: `src/gui/pages/crafting.rs`, `crates/humanity-systems/src/crafting/home_store.rs`
   (`HomeStore`, `Draw`), `src/engine/built_uses.rs` (`home_storage_here`)
-
-### Trades move real items (on Colony since 2026-12-24)
-P2P trading (see P2P Trading: both people confirm). Since v0.1433.0
-a trade moves real items: an offer line names an item you carry (by name or id), Confirm waits until
-you carry the whole offer, and when the trade completes each player's game hands over its side, with
-the item's wear and grade (`trading::settle_completed`). An offer is made and
-confirmed only in the game.
-- Native: `src/gui/pages/trading.rs`, types in `src/gui/trade_types.rs`
 
 ### Studio Page
 Content creation / streaming rehearsal tools: scenes, sources, resolution/bitrate/FPS,
@@ -6540,10 +6521,8 @@ you rest for half a minute, attackers go home when they have had enough, and the
 and kills, holes leak, and the word COMBAT stays on the screen in a server's world. Code: `crates/humanity-systems/src/harm.rs`,
 `src/relay/handlers/gameplay_rules.rs`, `src/relay/storage/gameplay_rules.rs`; data: `data/gameplay/levels.json` (`harm`),
 `data/gameplay/presets.json` (`apart`), `data/attacks/schedule.ron` (`peaceful`).
-**Nobody steals (2026-12-23, the same section):** a trade's offers hold only items the game knows, shown with their wear, grade
-and state, and a confirmation counts only for the two offers the person was looking at. Offers are made and confirmed in the
-game. Every message a player can send has to say whose things it can change. Code: `src/relay/handlers/trade_offers.rs`,
-`tests/whose_things_lint.rs`.
+**Nobody steals (2026-12-23, the same section):** what is yours leaves your hands only when you give it. Every message a
+player can send has to say whose things it can change. Code: `tests/whose_things_lint.rs`.
 **The crew who are hurt (2026-12-22, alien invasions rung 3b):** when the door gives, up to three of the crew
 are hurt and sit in the mall's food hall. Stand by one and press the Use key: one go of first aid
 (Forgiving), or the steps for bleeding, a bite or a broken arm with the reason for each (Realistic). 5 CR a
@@ -7154,11 +7133,9 @@ material (`data/containers/materials.csv`) refuses what it reacts with.
 ### Quality Grades for Crafted Goods
 Hand-made durable goods are graded (defective to masterwork, from
 data/manufacturing.ron) by the crafter's skill level; the grade scales a
-tool's uses and its sale price, never merges across stacks, and survives
-storage. Machines make standard goods (v0.1353.0). Above standard the
-trading post pays the grade's multiple only up to a ceiling set by what
-the good's parts cost there, so no grade loops money (BUG-146, v0.1463.0).
-- Native: `crates/humanity-systems/src/crafting/quality.rs`, `crates/humanity-systems/src/inventory/mod.rs` (`ItemStack::quality`, `add_item_q`, `TransferOp`), `crates/humanity-systems/src/economy/mod.rs` (`vendor_sell`), `crates/humanity-systems/src/economy/parts.rs` (`graded_pay`, `parts_prices`)
+tool's uses, never merges across stacks, and survives
+storage. Machines make standard goods (v0.1353.0).
+- Native: `crates/humanity-systems/src/crafting/quality.rs`, `crates/humanity-systems/src/inventory/mod.rs` (`ItemStack::quality`, `add_item_q`, `TransferOp`)
 - Data: `data/manufacturing.ron` (`quality_levels`)
 
 ### Cooking: heat, time and doneness (cooking rung 1, 2026-11-21)
@@ -7504,7 +7481,7 @@ What dying costs, in two modes (the operator's decision on the first-hour audit:
 fell for a while, to go back for."). Either way you wake in the respawner with full health.
 - **Two modes** (Settings > Gameplay > Death): **Simplified** (the default: nothing is lost, the death screen's old
   words) and **Realistic**: everything in the backpack stays behind as one pack where you fell; what you wear and what
-  you have equipped stay on you, and so do credits, skills, quests and home storage. Aboard it lies on the floor under
+  you have equipped stay on you, and so do skills, quests and home storage. Aboard it lies on the floor under
   you; on a planet on the ground under you; from open space (outside every room) on the nearest room's floor; from deep
   water on the nearest dry ground (a ring search, then back to the shore); from the air on the ground below; on a body
   with no ground to walk to near you, on the ship's nearest floor. The death screen says what stayed, where, and why
@@ -7670,10 +7647,6 @@ Data-driven quest progression from RON files. 10 objective kinds: Gather, Craft,
 Damage calculation, status effects. **⚠️ `CombatSystem` NOT registered, never ticks (see the lint).**
 - Native: `crates/humanity-systems/src/combat/`
 
-### Economy
-Fleet resource management. **⚠️ `EconomySystem` NOT registered, never ticks (see the lint).**
-- Native: `crates/humanity-systems/src/economy/`
-
 ### Economy Automation Phase 1: the living production chain (v0.663)
 The operator's living-ecosystem loop, running with ZERO player interaction after one
 click: commission a mining drone (with "Keep mining" checked) and raw asteroid ore
@@ -7719,7 +7692,6 @@ The operator: "We'll have really advanced 3D printers in the future so let's mak
 - **A print needs no recipe**: it takes the part's own weight of its own material and 3% more. The game works out one for everything `data/printing/made_how.ron` calls printed: 128 tools, pots, knives, buckets and parts. `data/printing/printers.ron` says what each printer melts, how fast and how big a part.
 - **A list for every machine that works by itself**: put things on it from Crafting (On your machine), the machine's own card or Your home; it works through them in order, at home and while you are away, and then goes back to what it keeps in stock.
 - **Every item's card says how it is made**: printed, put together, forged, grown, found and so on.
-- **The trading post pays for skill again** (BUG-643): a hand-made thing is worth its material and its maker's time.
 - Native: `crates/humanity-systems/src/printing.rs`, `crates/humanity-systems/src/home_actions/` (the lists), `src/gui/home_acts.rs`, `src/gui/pages/crafting.rs`; web: the recipe book lists the prints (`scripts/lib/print.js`)
 - Tests: `crates/humanity-systems/src/printing_tests.rs` (`a_hammer_a_pot_and_a_chair_leg_from_a_days_rock_at_home`, and the same while away)
 
@@ -7755,10 +7727,10 @@ Rung 4 of docs/design/ore-to-parts.md.
 ### The bead pipe, the freight door and the district's plant (2026-12-22)
 Rung 5 of docs/design/ore-to-parts.md.
 - **The bead pipe** is a line like water and power: draw it on the Construction page from the refinery or the recycler to the printers and the rolling mill. The homes come with it. With Machine speed on Realistic a printer no pipe reaches waits and says so; in Simplified it needs none.
-- **The freight door at the trading post**: what your pack cannot take of a purchase goes home, and the Sell tab lists the materials in your home's storage, sold by the kilogram or all at once. Aboard your ship only.
+- **The freight door at the ship's stores**: what your pack cannot take goes home, and Give back lists the materials in your home's storage, by the kilogram or all at once. Aboard your ship only.
 - **Leftover slag** (Settings > Gameplay): a home keeps 500 kg, and the district's plant takes the rest and, at the real speed, sends back the aluminium, titanium and chromium in it. Or keep it all.
 - **The refinery's oxygen** joins the ring's air.
-- Native: `crates/humanity-ship/src/machines.rs` (`off_the_bead_pipe`), `crates/humanity-systems/src/refining.rs` (`SlagKept`), `crates/humanity-systems/src/economy/mod.rs` (`vendor_sell_from_home`), `src/engine/stock_piles.rs` (`sell_from_storage`), `src/gui/pages/vendor.rs`
+- Native: `crates/humanity-ship/src/machines.rs` (`off_the_bead_pipe`), `crates/humanity-systems/src/refining.rs` (`SlagKept`), `crates/humanity-systems/src/stores.rs` (`give_back_from_home`), `src/engine/stock_piles.rs` (`give_to_the_stores`), `src/gui/pages/ship_stores.rs`
 - Tests: `at_the_real_speed_a_printer_waits_for_its_bead_pipe`, `what_a_pack_cannot_take_goes_home_by_the_freight_door`, `a_tonne_sold_from_home_storage_leaves_the_containers`, `slag_over_what_the_home_keeps_comes_back_as_light_metals`
 
 ### The tug, the dock's printer and the ship's hauler (2026-12-22)
@@ -8484,6 +8456,14 @@ each kind of ground gets. **Data only: the ship stands by a star, and nothing dr
 - Data: `data/ship/lamps.ron`
 - Tests: in the same file (`the_ground_goes_dim_in_the_file_s_order`)
 
+### How Many the Barracks Hold (2026-12-23)
+For when every home is taken: 144 bunks to live in for good in one barracks, and 676 more people in an emergency. Bunks count only where a barracks
+stands, and never beyond the people the ship can feed. **Numbers only: no barracks stands yet, and no server hands out a bunk.**
+docs/design/home-grid.md section 11.7.
+- Native: `crates/humanity-ship/src/barracks.rs` (`Barracks`)
+- Data: `data/ship/barracks.ron`
+- Tests: in the same file
+
 ### Home Machine Layout
 The data-driven machine layout for the 3D home: a catalog of machine types, placed instances + arrays
 (row x col grids), connections, conduit nodes/edges, and self-sufficiency loops. Machines carry a power
@@ -8895,10 +8875,6 @@ holds on there (it used to drop you); stepping away from it is a fall.
 91 enchantments for equipment with tier scaling and compatibility rules, each tagged magic or tech, each reaching only the items it can physically apply to (2026-12-08: the file now matches `schemas/enchantment.toml` and every reagent is a real item; no code reads it yet, by design: `docs/reference/research/2026-12-08-items/enchantments.md`).
 - Data: `data/enchantments.csv`
 
-### Trade Goods (v0.90.0)
-185 trade goods with balanced pricing, weight, categories, and regional availability.
-- Data: `data/trade_goods.ron`
-
 ### Factions (v0.90.0)
 Faction definitions with relations, territories, and reputation thresholds.
 - Data: `data/factions.ron`
@@ -8941,7 +8917,7 @@ Wiring" above. The old `plumbing.ron`/`WaterFixture` scaffold was removed when P
 
 ### Real-World Systems (v0.90.0)
 Data definitions for social and biological simulation. **⚠️ The consuming systems are scaffolds, NOT registered, they never tick (see the lint); data exists but isn't consumed at runtime.**
-- Data: `data/governance.ron`, `data/psychology.ron`, `data/food_system.ron`, `data/economy.ron`, `data/creative_arts.ron`, `data/aging_fitness.ron` (`data/medical.ron` (deleted) was deleted 2026-10-12: see "Wounds and healing")
+- Data: `data/governance.ron`, `data/psychology.ron`, `data/food_system.ron`, `data/creative_arts.ron`, `data/aging_fitness.ron` (`data/medical.ron` (deleted) was deleted 2026-10-12: see "Wounds and healing")
 
 ### Science Systems (v0.90.0)
 Data definitions for natural science simulation. **⚠️ The consuming systems are scaffolds, NOT registered, they never tick (see the lint); data exists but isn't consumed at runtime.**

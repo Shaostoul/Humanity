@@ -60,7 +60,7 @@ pub const KIND_CARD_MIN: f32 = 220.0;
 fn food_words(e: Engagement) -> &'static str {
     match e {
         Engagement::Direct => t("where_you_live.food_direct"),
-        Engagement::Trade => t("where_you_live.food_trade"),
+        Engagement::Stores => t("where_you_live.food_stores"),
         Engagement::Automation => t("where_you_live.food_automation"),
         Engagement::Cooperative => t("where_you_live.food_cooperative"),
         Engagement::Background => t("where_you_live.food_background"),
@@ -71,7 +71,7 @@ fn food_words(e: Engagement) -> &'static str {
 fn water_and_power_words(e: Engagement) -> &'static str {
     match e {
         Engagement::Direct => t("where_you_live.water_power_direct"),
-        Engagement::Trade => t("where_you_live.water_power_trade"),
+        Engagement::Stores => t("where_you_live.water_power_stores"),
         Engagement::Automation => t("where_you_live.water_power_automation"),
         Engagement::Cooperative => t("where_you_live.water_power_cooperative"),
         Engagement::Background => t("where_you_live.water_power_background"),
@@ -82,7 +82,7 @@ fn water_and_power_words(e: Engagement) -> &'static str {
 fn water_words(e: Engagement) -> &'static str {
     match e {
         Engagement::Direct => t("where_you_live.water_direct"),
-        Engagement::Trade => t("where_you_live.water_trade"),
+        Engagement::Stores => t("where_you_live.water_stores"),
         Engagement::Automation => t("where_you_live.water_automation"),
         Engagement::Cooperative => t("where_you_live.water_cooperative"),
         Engagement::Background => t("where_you_live.water_background"),
@@ -93,7 +93,7 @@ fn water_words(e: Engagement) -> &'static str {
 fn power_words(e: Engagement) -> &'static str {
     match e {
         Engagement::Direct => t("where_you_live.power_direct"),
-        Engagement::Trade => t("where_you_live.power_trade"),
+        Engagement::Stores => t("where_you_live.power_stores"),
         Engagement::Automation => t("where_you_live.power_automation"),
         Engagement::Cooperative => t("where_you_live.power_cooperative"),
         Engagement::Background => t("where_you_live.power_background"),

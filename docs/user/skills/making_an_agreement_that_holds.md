@@ -473,20 +473,13 @@ month" can be checked by anyone who walks into the kitchen.
 
 ## How HumanityOS and the game model it
 
-(Checked against the code on 2026-12-24: trades with other players are on the Colony page,
-`src/gui/pages/trading.rs` and its `trading/card.rs`.)
+(Checked against the code on 2026-12-24.)
 
-**In the game, trades with other players are a small, strict
-agreement.** When you are connected to a server, the Colony page
-(under Play) lets you send another player a trade request,
-with Trade with someone, and an optional short message. Once they accept, each of you lists items from your own
-backpack. Any change to either side's offer clears both confirmations,
-so nobody can agree to one offer and receive another; you can confirm
-only while you are carrying what you offered; and the trade completes
-only when both sides have confirmed the same offer. That is this
-guide's rule in miniature: both sides agree to exactly the same terms,
-and a change to the terms means agreeing again. [Trading
-Fairly](trading_fairly.md) covers the rest of how trading works.
+**In the game, players make no bargains with each other.** Nothing aboard
+is bought, sold or traded: you give somebody a thing, and they take
+it or they do not. A gift asks nothing back, so there are no terms to keep. The
+agreements this guide is about are the real ones: with a housemate, a
+neighbour, or the people you share a home or a job with.
 
 **Outside the game, HumanityOS's Governance page is how a group writes
 down a decision.** On a server you are connected to, a proposal has a
@@ -508,14 +501,14 @@ decision rule before the first disagreement is this guide's advice for
 groups, and the page builds it in.
 
 **One setting changes what you keep.** Settings > Gameplay > "Start
-every session from the default home" is off by default, so goods you
-traded are kept between launches with the rest of your progress. With
+every session from the default home" is off by default, so what you
+were given is kept between launches with the rest of your progress. With
 the setting on, only your character's name, look and outfit carry
-between launches; goods you traded start over, and the game remembers
-which trades it has already settled so that none is handed over twice.
+between launches; your goods start over, and the game remembers
+which gifts it has already handed over, so that none is handed over twice.
 
 What the game does not model: there are no loans, no shared ownership,
-no written contracts between players beyond a trade's offer,
+no written contracts between players,
 and no way for an agreement to be broken and disputed. The Trading and
 Leadership skills, which this topic belongs to, appear in the skill
 list, but nothing a player does in the game earns either of them
@@ -643,11 +636,7 @@ and documents were read on 4 October 2026.
 
 ### Inside this project
 
-- The trades on Colony: `src/gui/pages/trading.rs` (the optional message on a
-  trade request; offers listed from your own backpack; confirming only
-  while carrying what you offered) and `src/relay/storage/trading.rs`
-  (any change to an offer resets both confirmations; a trade completes
-  only when both have confirmed).
+- Who may hold something out to you: `src/relay/handlers/reach.rs`.
 - The Governance page: `src/gui/pages/governance.rs` (title, text,
   kind, scope and a voting window of 1 to 30 days; votes final), the
   rules per kind of proposal in `data/governance/proposal_types.ron`,

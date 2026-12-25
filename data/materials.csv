@@ -10,156 +10,155 @@
 #   thermal_conductivity    - Thermal conductivity in W/(m*K)
 #   hardness                - Relative hardness 0.0-10.0 (Mohs-inspired)
 #   flexibility             - Flexibility rating 0.0-1.0 (1.0 = most flexible)
-#   cost_per_kg             - Base cost per kilogram in credits
 #   renewable               - Whether the material is renewable (true/false)
 #   description             - Short description
 #
 # === FABRICS / TEXTILES ===
-id,name,category,density_kg_m3,tensile_strength_mpa,thermal_conductivity,hardness,flexibility,cost_per_kg,renewable,description
-cotton,Cotton,fabric,1540,400,0.04,0.4,0.95,3,true,Natural plant fiber textile
-hemp,Hemp,fabric,1480,550,0.04,0.5,0.85,2,true,Strong natural bast fiber
-linen,Linen,fabric,1500,500,0.05,0.4,0.80,5,true,Flax-derived woven textile
-wool,Wool,fabric,1310,170,0.04,0.3,0.90,8,true,Animal fiber with insulating properties
-silk,Silk,fabric,1340,500,0.05,0.2,0.95,50,true,Fine natural protein fiber
-polyester,Polyester,fabric,1380,900,0.05,0.5,0.85,2,false,Synthetic petroleum-based fiber
-nylon,Nylon,fabric,1150,900,0.25,0.5,0.90,4,false,Strong synthetic polyamide fiber
-aramid,Aramid (Para-Aramid Fiber),fabric,1440,3600,0.04,1.0,0.60,40,false,Extremely strong para-aramid fiber woven into soft body armor and fire gear
-canvas,Canvas,fabric,1540,450,0.04,0.5,0.70,4,true,Heavy-duty woven cotton or linen
-denim,Denim,fabric,1540,420,0.04,0.5,0.75,5,true,Rugged twill-weave cotton fabric
-leather,Leather,fabric,860,20,0.14,0.6,0.70,15,true,Tanned animal hide
-synthetic_leather,Synthetic Leather,fabric,1100,30,0.16,0.5,0.75,8,false,Polyurethane-based leather substitute
-felt,Felt,fabric,300,5,0.04,0.3,0.80,4,true,Matted non-woven wool textile
-burlap,Burlap,fabric,1440,300,0.04,0.4,0.65,1,true,Coarse jute or sisal weave
-spandex,Spandex,fabric,1200,40,0.20,0.2,1.00,10,false,Highly elastic polyurethane fiber
-fleece,Fleece,fabric,250,15,0.03,0.2,0.90,6,false,Soft synthetic insulating fabric
-mesh_fabric,Mesh Fabric,fabric,800,200,0.10,0.3,0.85,3,false,Open-weave breathable textile
-tarp_material,Tarp Material,fabric,950,600,0.20,0.5,0.60,4,false,Waterproof polyethylene sheet
+id,name,category,density_kg_m3,tensile_strength_mpa,thermal_conductivity,hardness,flexibility,renewable,description
+cotton,Cotton,fabric,1540,400,0.04,0.4,0.95,true,Natural plant fiber textile
+hemp,Hemp,fabric,1480,550,0.04,0.5,0.85,true,Strong natural bast fiber
+linen,Linen,fabric,1500,500,0.05,0.4,0.80,true,Flax-derived woven textile
+wool,Wool,fabric,1310,170,0.04,0.3,0.90,true,Animal fiber with insulating properties
+silk,Silk,fabric,1340,500,0.05,0.2,0.95,true,Fine natural protein fiber
+polyester,Polyester,fabric,1380,900,0.05,0.5,0.85,false,Synthetic petroleum-based fiber
+nylon,Nylon,fabric,1150,900,0.25,0.5,0.90,false,Strong synthetic polyamide fiber
+aramid,Aramid (Para-Aramid Fiber),fabric,1440,3600,0.04,1.0,0.60,false,Extremely strong para-aramid fiber woven into soft body armor and fire gear
+canvas,Canvas,fabric,1540,450,0.04,0.5,0.70,true,Heavy-duty woven cotton or linen
+denim,Denim,fabric,1540,420,0.04,0.5,0.75,true,Rugged twill-weave cotton fabric
+leather,Leather,fabric,860,20,0.14,0.6,0.70,true,Tanned animal hide
+synthetic_leather,Synthetic Leather,fabric,1100,30,0.16,0.5,0.75,false,Polyurethane-based leather substitute
+felt,Felt,fabric,300,5,0.04,0.3,0.80,true,Matted non-woven wool textile
+burlap,Burlap,fabric,1440,300,0.04,0.4,0.65,true,Coarse jute or sisal weave
+spandex,Spandex,fabric,1200,40,0.20,0.2,1.00,false,Highly elastic polyurethane fiber
+fleece,Fleece,fabric,250,15,0.03,0.2,0.90,false,Soft synthetic insulating fabric
+mesh_fabric,Mesh Fabric,fabric,800,200,0.10,0.3,0.85,false,Open-weave breathable textile
+tarp_material,Tarp Material,fabric,950,600,0.20,0.5,0.60,false,Waterproof polyethylene sheet
 # Added 2026-12-08 for the kitchen, weapons and armor item sets; sources for every column: docs/reference/research/2026-12-08-items/materials.md
-uhmwpe,Ultra-Strong Polyethylene Fiber,fabric,970,3400,0.20,0.8,0.85,60,false,Ultra-high-molecular-weight polyethylene fiber light enough to float
+uhmwpe,Ultra-Strong Polyethylene Fiber,fabric,970,3400,0.20,0.8,0.85,false,Ultra-high-molecular-weight polyethylene fiber light enough to float
 #
 # === METALS ===
-iron,Iron,metal,7874,350,80.0,4.0,0.20,1,false,Common ferrous metal
-steel,Steel,metal,7850,500,50.0,5.5,0.15,3,false,Iron-carbon alloy
-stainless_steel,Stainless Steel,metal,7900,520,16.0,5.5,0.15,6,false,Corrosion-resistant chromium steel
-aluminum,Aluminum,metal,2700,300,237.0,2.8,0.30,4,false,Lightweight nonferrous metal
-copper,Copper,metal,8960,220,401.0,3.0,0.35,5,false,Conductive reddish metal
-brass,Brass,metal,8500,350,109.0,3.5,0.25,7,false,Copper-zinc alloy
-bronze,Bronze,metal,8800,310,26.0,3.5,0.20,8,false,Copper-tin alloy
-titanium,Titanium,metal,4500,900,22.0,6.0,0.15,25,false,Strong light metal that resists corrosion
-nickel,Nickel,metal,8900,380,91.0,4.0,0.20,12,false,Corrosion-resistant ferromagnetic metal
-cobalt,Cobalt,metal,8900,760,100.0,5.0,0.15,30,false,Hard magnetic transition metal
-tungsten,Tungsten,metal,19300,1500,173.0,9.0,0.05,20,false,Extremely hard refractory metal
-platinum,Platinum,metal,21450,140,72.0,4.0,0.25,500,false,Precious catalytic metal
-gold,Gold,metal,19300,120,318.0,2.5,0.40,400,false,Soft highly conductive precious metal
-silver,Silver,metal,10490,170,429.0,2.5,0.40,50,false,Conductive antimicrobial precious metal
-lead,Lead,metal,11340,18,35.0,1.5,0.50,2,false,Dense soft toxic metal
-zinc,Zinc,metal,7130,120,116.0,2.5,0.25,3,false,Corrosion-resistant bluish metal
-tin,Tin,metal,7280,15,67.0,1.5,0.45,10,false,Soft malleable metal for plating
-chromium,Chromium,metal,7190,280,94.0,8.5,0.05,8,false,Hard corrosion-resistant plating metal
-manganese,Manganese,metal,7440,500,7.8,6.0,0.10,3,false,Hard brittle metal for steel alloys
-vanadium,Vanadium,metal,6100,450,31.0,7.0,0.10,15,false,Strong steel-hardening alloy metal
+iron,Iron,metal,7874,350,80.0,4.0,0.20,false,Common ferrous metal
+steel,Steel,metal,7850,500,50.0,5.5,0.15,false,Iron-carbon alloy
+stainless_steel,Stainless Steel,metal,7900,520,16.0,5.5,0.15,false,Corrosion-resistant chromium steel
+aluminum,Aluminum,metal,2700,300,237.0,2.8,0.30,false,Lightweight nonferrous metal
+copper,Copper,metal,8960,220,401.0,3.0,0.35,false,Conductive reddish metal
+brass,Brass,metal,8500,350,109.0,3.5,0.25,false,Copper-zinc alloy
+bronze,Bronze,metal,8800,310,26.0,3.5,0.20,false,Copper-tin alloy
+titanium,Titanium,metal,4500,900,22.0,6.0,0.15,false,Strong light metal that resists corrosion
+nickel,Nickel,metal,8900,380,91.0,4.0,0.20,false,Corrosion-resistant ferromagnetic metal
+cobalt,Cobalt,metal,8900,760,100.0,5.0,0.15,false,Hard magnetic transition metal
+tungsten,Tungsten,metal,19300,1500,173.0,9.0,0.05,false,Extremely hard refractory metal
+platinum,Platinum,metal,21450,140,72.0,4.0,0.25,false,Precious catalytic metal
+gold,Gold,metal,19300,120,318.0,2.5,0.40,false,Soft highly conductive precious metal
+silver,Silver,metal,10490,170,429.0,2.5,0.40,false,Conductive antimicrobial precious metal
+lead,Lead,metal,11340,18,35.0,1.5,0.50,false,Dense soft toxic metal
+zinc,Zinc,metal,7130,120,116.0,2.5,0.25,false,Corrosion-resistant bluish metal
+tin,Tin,metal,7280,15,67.0,1.5,0.45,false,Soft malleable metal for plating
+chromium,Chromium,metal,7190,280,94.0,8.5,0.05,false,Hard corrosion-resistant plating metal
+manganese,Manganese,metal,7440,500,7.8,6.0,0.10,false,Hard brittle metal for steel alloys
+vanadium,Vanadium,metal,6100,450,31.0,7.0,0.10,false,Strong steel-hardening alloy metal
 # Added 2026-12-08 for the kitchen, weapons and armor item sets; sources for every column: docs/reference/research/2026-12-08-items/materials.md
-cast_iron,Cast Iron,metal,7200,210,52.0,4.5,0.05,2,false,Brittle high-carbon iron poured into molds for pans and stoves
-aluminized_steel,Aluminized Steel,metal,7800,385,50.0,5.0,0.20,4,false,Steel coated in aluminum-silicon that resists rust and oven heat
-enameled_steel,Enameled Steel,metal,7800,300,50.0,5.5,0.10,5,false,Steel fused with a glassy enamel coat that will not rust but can chip
+cast_iron,Cast Iron,metal,7200,210,52.0,4.5,0.05,false,Brittle high-carbon iron poured into molds for pans and stoves
+aluminized_steel,Aluminized Steel,metal,7800,385,50.0,5.0,0.20,false,Steel coated in aluminum-silicon that resists rust and oven heat
+enameled_steel,Enameled Steel,metal,7800,300,50.0,5.5,0.10,false,Steel fused with a glassy enamel coat that will not rust but can chip
 #
 # === WOODS ===
-oak,Oak,wood,750,100,0.17,4.0,0.30,4,true,Dense hardwood for furniture
-pine,Pine,wood,510,40,0.12,2.0,0.40,2,true,Common softwood for construction
-maple,Maple,wood,700,110,0.16,4.0,0.30,5,true,Hard fine-grained deciduous wood
-birch,Birch,wood,650,85,0.14,3.5,0.35,3,true,Pale hardwood with smooth bark
-walnut,Walnut,wood,670,120,0.13,4.0,0.25,8,true,Dark decorative hardwood
-cedar,Cedar,wood,380,50,0.11,2.0,0.35,6,true,Aromatic rot-resistant softwood
-mahogany,Mahogany,wood,550,80,0.13,3.5,0.30,12,true,Premium tropical hardwood
-bamboo,Bamboo,wood,770,128,0.19,3.0,0.50,2,true,Fast-growing grass stem: the air-dry wall of a moso culm
-plywood,Plywood,wood,600,30,0.13,2.5,0.25,3,true,Layered engineered wood panel
-particle_board,Particle Board,wood,650,10,0.15,1.5,0.15,1,true,Compressed wood chip panel
-balsa,Balsa,wood,160,20,0.05,1.0,0.50,6,true,Extremely lightweight tropical wood
-teak,Teak,wood,650,95,0.14,4.5,0.25,15,true,Water-resistant tropical hardwood
-spruce,Spruce,wood,430,65,0.11,2.0,0.40,2,true,Light resonant softwood
-ash_wood,Ash Wood,wood,680,100,0.16,4.0,0.40,4,true,Flexible shock-resistant hardwood
-cherry,Cherry,wood,580,85,0.14,3.5,0.30,7,true,Fine-grained reddish hardwood
+oak,Oak,wood,750,100,0.17,4.0,0.30,true,Dense hardwood for furniture
+pine,Pine,wood,510,40,0.12,2.0,0.40,true,Common softwood for construction
+maple,Maple,wood,700,110,0.16,4.0,0.30,true,Hard fine-grained deciduous wood
+birch,Birch,wood,650,85,0.14,3.5,0.35,true,Pale hardwood with smooth bark
+walnut,Walnut,wood,670,120,0.13,4.0,0.25,true,Dark decorative hardwood
+cedar,Cedar,wood,380,50,0.11,2.0,0.35,true,Aromatic rot-resistant softwood
+mahogany,Mahogany,wood,550,80,0.13,3.5,0.30,true,Premium tropical hardwood
+bamboo,Bamboo,wood,770,128,0.19,3.0,0.50,true,Fast-growing grass stem: the air-dry wall of a moso culm
+plywood,Plywood,wood,600,30,0.13,2.5,0.25,true,Layered engineered wood panel
+particle_board,Particle Board,wood,650,10,0.15,1.5,0.15,true,Compressed wood chip panel
+balsa,Balsa,wood,160,20,0.05,1.0,0.50,true,Extremely lightweight tropical wood
+teak,Teak,wood,650,95,0.14,4.5,0.25,true,Water-resistant tropical hardwood
+spruce,Spruce,wood,430,65,0.11,2.0,0.40,true,Light resonant softwood
+ash_wood,Ash Wood,wood,680,100,0.16,4.0,0.40,true,Flexible shock-resistant hardwood
+cherry,Cherry,wood,580,85,0.14,3.5,0.30,true,Fine-grained reddish hardwood
 # Added 2026-12-08 for the kitchen, weapons and armor item sets; sources for every column: docs/reference/research/2026-12-08-items/materials.md
-laminated_bamboo,Laminated Bamboo,wood,700,100,0.17,4.0,0.35,4,true,Bamboo strips glued and pressed into boards and panels
-rattan,Rattan,wood,500,65,0.13,2.0,0.70,4,true,Solid cane of a climbing palm that bends for baskets and furniture
-yew,Yew,wood,675,97,0.18,4.0,0.50,15,true,Springy dense slow-growing softwood and the classic longbow wood
-poplar,Poplar,wood,385,64,0.11,2.0,0.40,2,true,Light soft fast-growing wood for arrow shafts and boxes
-cornel,Cornel,wood,947,96,0.22,5.0,0.30,10,true,Cornelian cherry wood: dense and horn-hard; the long Macedonian spear wood
-hickory,Hickory,wood,800,139,0.21,4.5,0.45,4,true,Tough shock-resistant hardwood for tool handles
-mulga,Mulga,wood,1200,130,0.28,6.0,0.20,8,true,Very hard heavy Australian acacia for boomerangs and fence posts
-linden,Linden,wood,535,85,0.15,2.5,0.35,3,true,Light soft even-grained lime wood that carvers favor
-willow,Willow,wood,400,56,0.12,2.0,0.45,2,true,Light tough wood that closes up after a blow: the old shield wood
+laminated_bamboo,Laminated Bamboo,wood,700,100,0.17,4.0,0.35,true,Bamboo strips glued and pressed into boards and panels
+rattan,Rattan,wood,500,65,0.13,2.0,0.70,true,Solid cane of a climbing palm that bends for baskets and furniture
+yew,Yew,wood,675,97,0.18,4.0,0.50,true,Springy dense slow-growing softwood and the classic longbow wood
+poplar,Poplar,wood,385,64,0.11,2.0,0.40,true,Light soft fast-growing wood for arrow shafts and boxes
+cornel,Cornel,wood,947,96,0.22,5.0,0.30,true,Cornelian cherry wood: dense and horn-hard; the long Macedonian spear wood
+hickory,Hickory,wood,800,139,0.21,4.5,0.45,true,Tough shock-resistant hardwood for tool handles
+mulga,Mulga,wood,1200,130,0.28,6.0,0.20,true,Very hard heavy Australian acacia for boomerangs and fence posts
+linden,Linden,wood,535,85,0.15,2.5,0.35,true,Light soft even-grained lime wood that carvers favor
+willow,Willow,wood,400,56,0.12,2.0,0.45,true,Light tough wood that closes up after a blow: the old shield wood
 #
 # === CERAMICS / STONE ===
-concrete,Concrete,ceramic,2400,5,1.70,6.0,0.02,1,false,Portland cement aggregate mix
-brick,Brick,ceramic,1900,4,0.72,5.5,0.02,1,false,Fired clay building block
-glass,Glass,ceramic,2500,33,1.05,6.5,0.01,3,false,Transparent amorphous silica
-porcelain,Porcelain,ceramic,2400,50,1.50,7.0,0.01,8,false,Fine vitrified ceramic
-granite,Granite,ceramic,2700,15,2.80,7.0,0.01,5,false,Hard igneous building stone
-marble,Marble,ceramic,2700,10,2.50,3.5,0.01,10,false,Metamorphic decorative stone
-limestone,Limestone,ceramic,2600,8,1.30,3.0,0.02,2,false,Sedimentary calcium carbonate rock
-sandstone,Sandstone,ceramic,2300,5,1.70,4.0,0.02,2,false,Cemented quartz grain rock
-slate,Slate,ceramic,2700,30,2.00,4.0,0.02,4,false,Layered metamorphic roofing stone
-clay,Clay,ceramic,1800,1,1.30,1.5,0.50,1,true,Moldable hydrated mineral soil
-obsidian,Obsidian,ceramic,2600,40,1.20,5.5,0.01,6,false,Volcanic glass with sharp edges
-quartz,Quartz,ceramic,2650,50,3.00,7.0,0.01,4,false,Hard crystalline silicon dioxide
+concrete,Concrete,ceramic,2400,5,1.70,6.0,0.02,false,Portland cement aggregate mix
+brick,Brick,ceramic,1900,4,0.72,5.5,0.02,false,Fired clay building block
+glass,Glass,ceramic,2500,33,1.05,6.5,0.01,false,Transparent amorphous silica
+porcelain,Porcelain,ceramic,2400,50,1.50,7.0,0.01,false,Fine vitrified ceramic
+granite,Granite,ceramic,2700,15,2.80,7.0,0.01,false,Hard igneous building stone
+marble,Marble,ceramic,2700,10,2.50,3.5,0.01,false,Metamorphic decorative stone
+limestone,Limestone,ceramic,2600,8,1.30,3.0,0.02,false,Sedimentary calcium carbonate rock
+sandstone,Sandstone,ceramic,2300,5,1.70,4.0,0.02,false,Cemented quartz grain rock
+slate,Slate,ceramic,2700,30,2.00,4.0,0.02,false,Layered metamorphic roofing stone
+clay,Clay,ceramic,1800,1,1.30,1.5,0.50,true,Moldable hydrated mineral soil
+obsidian,Obsidian,ceramic,2600,40,1.20,5.5,0.01,false,Volcanic glass with sharp edges
+quartz,Quartz,ceramic,2650,50,3.00,7.0,0.01,false,Hard crystalline silicon dioxide
 # Added 2026-12-08 for the kitchen, weapons and armor item sets; sources for every column: docs/reference/research/2026-12-08-items/materials.md
-cordierite,Cordierite,ceramic,1900,15,1.50,7.0,0.01,4,false,Porous ceramic that shrugs off sudden heat: kiln shelves and baking stones
-corundum,Corundum (Aluminum Oxide),ceramic,3990,267,30.0,9.0,0.01,4,false,Crystalline aluminum oxide: ruby and sapphire and sharpening grit
-beryl,Beryl,ceramic,2770,50,4.00,7.8,0.01,6,false,Beryllium aluminium silicate crystal: emerald is beryl turned green by traces of chromium
+cordierite,Cordierite,ceramic,1900,15,1.50,7.0,0.01,false,Porous ceramic that shrugs off sudden heat: kiln shelves and baking stones
+corundum,Corundum (Aluminum Oxide),ceramic,3990,267,30.0,9.0,0.01,false,Crystalline aluminum oxide: ruby and sapphire and sharpening grit
+beryl,Beryl,ceramic,2770,50,4.00,7.8,0.01,false,Beryllium aluminium silicate crystal: emerald is beryl turned green by traces of chromium
 #
 # === POLYMERS / COMPOSITES ===
-polycarbonate,Polycarbonate,polymer,1200,70,0.20,4.0,0.40,6,false,Impact-resistant transparent thermoplastic
-abs_plastic,ABS Plastic,polymer,1050,40,0.17,3.0,0.35,3,false,Tough general-purpose thermoplastic
-pvc,PVC,polymer,1400,50,0.16,3.0,0.30,2,false,Versatile rigid vinyl plastic
-hdpe,HDPE,polymer,960,30,0.50,2.5,0.50,2,false,High-density polyethylene
-acrylic,Acrylic,polymer,1180,70,0.20,3.5,0.15,5,false,Clear shatter-resistant plastic
-epoxy,Epoxy,polymer,1200,80,0.20,4.0,0.10,8,false,Thermoset adhesive resin
-fiberglass,Fiberglass,polymer,1800,500,0.04,4.5,0.20,6,false,Glass-reinforced polymer composite
-carbon_fiber_mat,Carbon Fiber,polymer,1600,3500,7.00,5.0,0.15,50,false,Ultra-strong lightweight composite
-rubber,Rubber,polymer,1100,25,0.16,1.5,0.95,3,true,Elastic natural or synthetic polymer
-silicone,Silicone,polymer,1100,10,0.20,1.0,0.90,8,false,Heat-resistant flexible polymer
-foam,Foam,polymer,30,0.2,0.03,0.2,0.80,2,false,Lightweight cellular polymer
-neoprene,Neoprene,polymer,1240,20,0.19,2.0,0.85,7,false,Waterproof synthetic rubber
+polycarbonate,Polycarbonate,polymer,1200,70,0.20,4.0,0.40,false,Impact-resistant transparent thermoplastic
+abs_plastic,ABS Plastic,polymer,1050,40,0.17,3.0,0.35,false,Tough general-purpose thermoplastic
+pvc,PVC,polymer,1400,50,0.16,3.0,0.30,false,Versatile rigid vinyl plastic
+hdpe,HDPE,polymer,960,30,0.50,2.5,0.50,false,High-density polyethylene
+acrylic,Acrylic,polymer,1180,70,0.20,3.5,0.15,false,Clear shatter-resistant plastic
+epoxy,Epoxy,polymer,1200,80,0.20,4.0,0.10,false,Thermoset adhesive resin
+fiberglass,Fiberglass,polymer,1800,500,0.04,4.5,0.20,false,Glass-reinforced polymer composite
+carbon_fiber_mat,Carbon Fiber,polymer,1600,3500,7.00,5.0,0.15,false,Ultra-strong lightweight composite
+rubber,Rubber,polymer,1100,25,0.16,1.5,0.95,true,Elastic natural or synthetic polymer
+silicone,Silicone,polymer,1100,10,0.20,1.0,0.90,false,Heat-resistant flexible polymer
+foam,Foam,polymer,30,0.2,0.03,0.2,0.80,false,Lightweight cellular polymer
+neoprene,Neoprene,polymer,1240,20,0.19,2.0,0.85,false,Waterproof synthetic rubber
 # Added 2026-12-08 for the kitchen, weapons and armor item sets; sources for every column: docs/reference/research/2026-12-08-items/materials.md
-butyl_rubber,Butyl Rubber,polymer,920,10,0.13,1.5,0.90,4,false,Synthetic rubber that gases barely pass through
-helmet_foam,Helmet Foam (Expanded Polystyrene),polymer,75,0.8,0.03,0.3,0.20,3,false,Dense bead foam that crushes once to absorb a blow: helmet liners
+butyl_rubber,Butyl Rubber,polymer,920,10,0.13,1.5,0.90,false,Synthetic rubber that gases barely pass through
+helmet_foam,Helmet Foam (Expanded Polystyrene),polymer,75,0.8,0.03,0.3,0.20,false,Dense bead foam that crushes once to absorb a blow: helmet liners
 #
 # === NATURAL / OTHER ===
-bone,Bone,natural,1900,130,0.30,3.5,0.10,1,true,Calcified organic structural tissue
-shell,Shell,natural,2700,60,0.20,3.5,0.05,2,true,Calcium carbonate exoskeleton
-horn,Horn,natural,1300,80,0.40,2.5,0.20,3,true,Keratin-based animal growth
-sinew,Sinew,natural,1100,100,0.50,1.0,0.80,2,true,Animal tendon cordage material
-plant_fiber,Plant Fiber,natural,1200,300,0.04,0.5,0.85,1,true,Raw cellulose fiber strand
-resin,Resin,natural,1100,40,0.15,2.0,0.20,4,true,Natural tree secretion adhesive
-tar,Tar,natural,1200,5,0.70,0.5,0.30,1,false,Thick hydrocarbon sealant
-charcoal,Charcoal,natural,400,5,0.05,1.0,0.10,1,true,Carbonized wood fuel
-ash_ite,Ash,natural,700,0,0.12,0.5,0.20,0,true,Combustion mineral residue
-salt,Salt,natural,2170,30,6.50,2.5,0.01,1,false,Sodium chloride crystal
-sand,Sand,natural,1600,0,0.25,6.0,0.01,0,false,Loose silica grain aggregate
-gravel,Gravel,natural,1800,0,0.70,5.0,0.01,0,false,Coarse rock fragment mix
-ice,Ice,natural,917,1,2.20,1.5,0.01,0,true,Frozen water solid
-snow,Snow,natural,200,0,0.10,0.5,0.30,0,true,Crystalline ice precipitation
-carbon,Carbon,natural,2100,20,120.0,7.0,0.01,4,false,Graphitic elemental carbon solid
-ceramic,Ceramic,ceramic,2400,35,1.50,8.5,0.01,3,false,Fired kiln-hardened clay body
-lithium,Lithium,metal,534,15,85.0,0.6,0.10,60,false,Lightest solid alkali metal
-plastic,Plastic,polymer,950,40,0.20,2.0,0.40,2,false,Generic thermoplastic resin
-silicon,Silicon,metal,2330,110,150.0,6.5,0.01,8,false,Semiconductor-grade crystalline silicon
-stone,Stone,natural,2600,10,2.50,6.0,0.01,0,false,Common quarried rock
+bone,Bone,natural,1900,130,0.30,3.5,0.10,true,Calcified organic structural tissue
+shell,Shell,natural,2700,60,0.20,3.5,0.05,true,Calcium carbonate exoskeleton
+horn,Horn,natural,1300,80,0.40,2.5,0.20,true,Keratin-based animal growth
+sinew,Sinew,natural,1100,100,0.50,1.0,0.80,true,Animal tendon cordage material
+plant_fiber,Plant Fiber,natural,1200,300,0.04,0.5,0.85,true,Raw cellulose fiber strand
+resin,Resin,natural,1100,40,0.15,2.0,0.20,true,Natural tree secretion adhesive
+tar,Tar,natural,1200,5,0.70,0.5,0.30,false,Thick hydrocarbon sealant
+charcoal,Charcoal,natural,400,5,0.05,1.0,0.10,true,Carbonized wood fuel
+ash_ite,Ash,natural,700,0,0.12,0.5,0.20,true,Combustion mineral residue
+salt,Salt,natural,2170,30,6.50,2.5,0.01,false,Sodium chloride crystal
+sand,Sand,natural,1600,0,0.25,6.0,0.01,false,Loose silica grain aggregate
+gravel,Gravel,natural,1800,0,0.70,5.0,0.01,false,Coarse rock fragment mix
+ice,Ice,natural,917,1,2.20,1.5,0.01,true,Frozen water solid
+snow,Snow,natural,200,0,0.10,0.5,0.30,true,Crystalline ice precipitation
+carbon,Carbon,natural,2100,20,120.0,7.0,0.01,false,Graphitic elemental carbon solid
+ceramic,Ceramic,ceramic,2400,35,1.50,8.5,0.01,false,Fired kiln-hardened clay body
+lithium,Lithium,metal,534,15,85.0,0.6,0.10,false,Lightest solid alkali metal
+plastic,Plastic,polymer,950,40,0.20,2.0,0.40,false,Generic thermoplastic resin
+silicon,Silicon,metal,2330,110,150.0,6.5,0.01,false,Semiconductor-grade crystalline silicon
+stone,Stone,natural,2600,10,2.50,6.0,0.01,false,Common quarried rock
 # Asteroid rock (2026-12-22, data/asteroids/rock.ron): the densities are Carry 2012 (Planetary and Space Science 73,
 # https://arxiv.org/pdf/1203.4336), Table 2, for the meteorites of each kind: H chondrites 3.42, CM 2.25, iron
 # meteorites 7.14 g per cubic centimetre. The other columns are game estimates beside stone and iron.
-rock_stony,Stony Asteroid Rock,natural,3420,10,2.50,6.0,0.01,0,false,Common asteroid rock: grains of iron and nickel in stone
-rock_carbon,Carbon-Rich Asteroid Rock,natural,2250,1,0.50,2.5,0.01,0,false,Dark crumbly asteroid rock with water and carbon bound in it
-rock_metal,Metallic Asteroid Rock,natural,7140,350,30.0,4.5,0.10,0,false,Nearly pure iron and nickel from the heart of a broken small world
-wax,Wax,natural,900,2,0.25,0.3,0.60,3,true,Moldable paraffin or beeswax solid
-tallow,Tallow,natural,900,1,0.17,0.2,0.40,2,true,Rendered animal fat that is solid at room temperature
+rock_stony,Stony Asteroid Rock,natural,3420,10,2.50,6.0,0.01,false,Common asteroid rock: grains of iron and nickel in stone
+rock_carbon,Carbon-Rich Asteroid Rock,natural,2250,1,0.50,2.5,0.01,false,Dark crumbly asteroid rock with water and carbon bound in it
+rock_metal,Metallic Asteroid Rock,natural,7140,350,30.0,4.5,0.10,false,Nearly pure iron and nickel from the heart of a broken small world
+wax,Wax,natural,900,2,0.25,0.3,0.60,true,Moldable paraffin or beeswax solid
+tallow,Tallow,natural,900,1,0.17,0.2,0.40,true,Rendered animal fat that is solid at room temperature
 # Added 2026-12-08 for the kitchen, weapons and armor item sets; sources for every column: docs/reference/research/2026-12-08-items/materials.md
-rawhide,Rawhide,natural,1300,35,0.20,2.0,0.20,6,true,Untanned dried hide that sets hard and shrinks tight as it dries
-sulfur,Sulfur,natural,2070,2,0.21,2.0,0.01,1,false,Brittle yellow mineral element found near volcanoes: matches and black powder and sulfuric acid
-saltpeter,Saltpeter (Potassium Nitrate),natural,2110,2,0.50,2.0,0.01,1,true,Potassium nitrate crystals once grown in heaps of manure and earth: fertilizer and meat cure and black powder
-black_powder,Black Powder,natural,1700,0,0.20,1.0,0.01,10,false,Pressed and corned grains of saltpeter and charcoal and sulfur (75:15:10 by weight): the first gunpowder
-chitin,Chitin,natural,1200,170,0.30,2.5,0.30,3,true,Tough sugar-chain polymer that stiffens insect and spider shells and fungal cell walls
-keratin,Keratin,natural,1300,90,0.20,2.5,0.30,3,true,Fibrous protein of feathers and hair and claws and reptile scales
-animal_tissue,Animal Tissue,natural,1060,1,0.50,0.1,0.90,3,true,Soft animal flesh and organs and blood: muscle and fat and gland weigh about as much as water
-essence,Essence (fantasy),natural,1000,0,0.20,0.1,0.50,5,true,A magical substance with no real counterpart: given the density of water so it has a size
+rawhide,Rawhide,natural,1300,35,0.20,2.0,0.20,true,Untanned dried hide that sets hard and shrinks tight as it dries
+sulfur,Sulfur,natural,2070,2,0.21,2.0,0.01,false,Brittle yellow mineral element found near volcanoes: matches and black powder and sulfuric acid
+saltpeter,Saltpeter (Potassium Nitrate),natural,2110,2,0.50,2.0,0.01,true,Potassium nitrate crystals once grown in heaps of manure and earth: fertilizer and meat cure and black powder
+black_powder,Black Powder,natural,1700,0,0.20,1.0,0.01,false,Pressed and corned grains of saltpeter and charcoal and sulfur (75:15:10 by weight): the first gunpowder
+chitin,Chitin,natural,1200,170,0.30,2.5,0.30,true,Tough sugar-chain polymer that stiffens insect and spider shells and fungal cell walls
+keratin,Keratin,natural,1300,90,0.20,2.5,0.30,true,Fibrous protein of feathers and hair and claws and reptile scales
+animal_tissue,Animal Tissue,natural,1060,1,0.50,0.1,0.90,true,Soft animal flesh and organs and blood: muscle and fat and gland weigh about as much as water
+essence,Essence (fantasy),natural,1000,0,0.20,0.1,0.50,true,A magical substance with no real counterpart: given the density of water so it has a size

@@ -392,7 +392,7 @@ fn conclude(state: &mut EngineState, outcome: Outcome) {
 }
 
 /// Tell the player in a toast. A refusal goes through gui/unread_files.rs, which says each save of a
-/// file once: the registries' own reload (engine/registry_reload.rs) refuses the same file.
+/// file once: the loader under this reload notes the same file.
 pub(crate) fn tell(gui: &mut crate::gui::GuiState, outcome: &Outcome) {
     use humanity_core::i18n::{t, tf};
     let toast = match &outcome.result {

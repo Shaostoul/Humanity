@@ -10,7 +10,7 @@
 //! - SIMPLIFIED (the default): nothing is lost. The death screen says so, as it always did.
 //! - REALISTIC: everything in the backpack stays where the player fell, as a pack
 //!   (`LeftPack`, an entity of its own). What they wear (the `Outfit`) stays on them, and
-//!   so does everything that was never in the backpack: credits, skills, quests, home
+//!   so does everything that was never in the backpack: skills, quests, home
 //!   storage. The pack lies on the floor or the ground where they fell; where no one can
 //!   stand (open space, deep water) it lies at the nearest place that can be walked to
 //!   (`aboard_spot`, `ground_spot`). Walking back to it and pressing E takes back as much

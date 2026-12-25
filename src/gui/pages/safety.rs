@@ -1,9 +1,9 @@
 //! Settings > Safety (step B of docs/design/blocking-and-safe-mode.md, section 10c, 2026-10-09):
 //! first, What is protected, and what is not (2026-12-08), drawn by safety_what_is_protected.rs,
 //! whose button opens the short page about it in the Library; then "Who can reach me", one row per kind of contact the server checks
-//! (Messages, Voice messages, Calls, Trades: `ReachKind::ALL`) with the five audiences in plain words and a line under each saying what the current choice
+//! (Messages, Voice messages, Calls, Gifts: `ReachKind::ALL`) with the five audiences in plain words and a line under each saying what the current choice
 //! means; "People I choose" (10c-ii), the person's friends, each once with three ticks
-//! (Message, Call, Trade); the Requests list (also in Chat, under DMs), where a request can
+//! (Message, Call, Give); the Requests list (also in Chat, under DMs), where a request can
 //! also be blocked; Reports about your groups (10j), drawn by safety_group_reports.rs; Warnings
 //! (step F, 10g), the "Warnings on messages" switch; Blocked people (step C, 10d), each with the
 //! date and Unblock; and the Protected setup (step G, 10h), drawn by
@@ -177,7 +177,7 @@ pub(crate) fn draw_warnings_switch(ui: &mut egui::Ui, theme: &Theme, state: &mut
 }
 
 /// "People I choose" (10c-ii): each friend (someone we have given a pass, or a mutual follow
-/// still owed one) once, with three ticks, Message, Call and Trade. Changing a tick re-issues
+/// still owed one) once, with three ticks, Message, Call and Give. Changing a tick re-issues
 /// the pass they hold from us to allow exactly what is ticked (engine/reach.rs `set_tick`).
 /// Above the list, one line saying when the ticks count and, directly under it, one saying
 /// which rows use them now, built from the person's settings as the server last said them

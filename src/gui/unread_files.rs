@@ -10,8 +10,8 @@
 //! (pages/settings/data_folder.rs).
 //!
 //! A file broken WHILE THE GAME RUNS is another story: the reload is refused and the game keeps what
-//! it had (engine/registry_reload.rs, engine/home_reload.rs). Both of those meet the one file, and so
-//! do the loaders under them, so they hand their refusals over here (`kept`) and the person reads one
+//! it had (engine/registry_reload.rs, engine/home_reload.rs). The loaders under those meet the same file,
+//! often two of them, so the reloads hand their refusals over here (`kept`) and the person reads one
 //! message for the one fault, never one from each (BUG-675, 2026-12-22).
 
 use humanity_core::embedded_data::UnusedFile;

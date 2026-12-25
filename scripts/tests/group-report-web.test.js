@@ -546,7 +546,7 @@ async function loadChat(me, opts = {}) {
   const users = [fx.ann, fx.ben, fx.cy, fx.dan].map((p) => ({ public_key: p.key, name: p.name, role: "", kyber_public: kyberOf(p.key), online: true }));
   await handle(membersTold(ctx, users));
   // The safe default: only friends may message me. Nobody here is anyone's friend.
-  await handle({ type: "reach_settings", settings: { message: "friends", call: "chosen", trade: "friends" } });
+  await handle({ type: "reach_settings", settings: { message: "friends", call: "chosen", give: "friends" } });
   await settle();
   sock.sent.length = 0;
   sock.raw.length = 0;

@@ -25,7 +25,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 /// How many bare vertical ScrollAreas the pages still have. Only goes down.
-const MOST: usize = 68;
+const MOST: usize = 64;
 
 fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
     let Ok(entries) = fs::read_dir(dir) else { return };

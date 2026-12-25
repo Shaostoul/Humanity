@@ -97,7 +97,6 @@ function session(over = {}) {
     home: { kind: DEF.plot_kind, plot: P1.id, away: false, box: boxOf(P1) },
     backpack: { ...DEF.kit },
     skills: 0,
-    credits: DATA.default_credits,
     quests: { active: [{ id: DEF.opening, step: 0 }], completed: [] },
     look: JSON.parse(JSON.stringify(LOOK)),
     vitals: { satiation: 80, hydration: 80 },
@@ -187,9 +186,9 @@ function goodRun() {
     meal: {
       verb: verb("meal", SJ.SENTENCES.asked),
       before: { backpack: { ...CAB.kit }, vitals: { satiation: 72.5, hydration: 78 } },
-      after: { backpack: { ...CAB.kit }, vitals: { satiation: 91.5, hydration: 78 }, counter: SJ.SENTENCES.eaten, fleet_meals: [{ direction: "used", quantity: 1, value: 10 }] },
+      after: { backpack: { ...CAB.kit }, vitals: { satiation: 91.5, hydration: 78 }, counter: SJ.SENTENCES.eaten, fleet_meals: [{ direction: "used", quantity: 1 }] },
     },
-    meal_again: { verb: verb("meal", SJ.SENTENCES.asked), counter: "Your next meal is in 480 game minutes.", backpack: { ...CAB.kit }, fleet_meals: [{ direction: "used", quantity: 1, value: 10 }], vitals: { satiation: 91.4, hydration: 78 } },
+    meal_again: { verb: verb("meal", SJ.SENTENCES.asked), counter: "Your next meal is in 480 game minutes.", backpack: { ...CAB.kit }, fleet_meals: [{ direction: "used", quantity: 1 }], vitals: { satiation: 91.4, hydration: 78 } },
     water: { verb: verb("water", `Filled ${FILLED} x Water bottle (1 L) from the ship's water.`), before: { backpack: { ...CAB.kit } }, after: { backpack: { ...AFTER_WATER } } },
     walker_meal: { arrived: true, route_m: 84.2, line: `second-player: meal taken: ${DATA.meal_good}`, error: null },
     opening: { session: cabinSession({ backpack: { ...AFTER_WATER }, quests: { active: [{ id: CAB.opening, step: DATA.opening.after_meal }], completed: [] } }) },
@@ -276,7 +275,6 @@ test("the seed world's frozen data has every piece the run is judged against", (
   const gap = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
   assert.ok(gap(c.stand, c.store.at) < SP.INTERACT_REACH_M - 1, "the game's place is well in reach of the food store");
   assert.ok(Math.abs(gap(c.stand, c.centre) - (c.size[2] / 2 + SJ.STAND_FRONT_M)) < 1e-6 || Math.abs(gap(c.stand, c.centre) - (c.size[0] / 2 + SJ.STAND_FRONT_M)) < 1e-6, "1.5 m in front of its front face");
-  assert.ok(Number.isFinite(DATA.default_credits) && DATA.default_credits > 0, "a new character's credits");
   assert.ok(typeof DATA.meal_good === "string" && DATA.meal_good.length > 0, "the meal's good");
   assert.ok(DATA.opening.after_meal === DATA.opening.after_walk + 1, "the opening's meal step comes right after its walk");
 });
@@ -315,8 +313,7 @@ test("the readers read the shapes the files are written in", () => {
   assert.equal(starts.starts.b.offered, false);
   assert.deepEqual(starts.starts.a.households, ["solo"]);
   assert.equal(SJ.readStarts("(starts: [])"), null, "no default: null");
-  assert.equal(SJ.readDefaultCredits("impl Default for Wallet {\n fn default() -> Self { Self { credits: 12_500 } }\n}"), 12500);
-  assert.equal(SJ.readMealGood('(id: "meal", direction: Used, label: "M", unit: "meal", price: OfGood("r_0"), per_day: false),'), "r_0");
+  assert.equal(SJ.readMealGood('(id: "meal", direction: Used, label: "M", unit: "meal", counts: WeightOf("r_0"), per_day: false),'), "r_0");
   assert.deepEqual(SJ.readWaterFillables('(empty: "a_e", full: "a_f", fluid: "water", litres: 0.5),\n(empty: "m_e", full: "m_f", fluid: "milk", litres: 1.0),'), [{ empty: "a_e", full: "a_f", litres: 0.5 }]);
   const o = SJ.readOpening('(id: "q", steps: [(objective: View(view: "vitals")), (objective: Travel(destination: "mess_hall")), (objective: Eat(quantity: 1))]), (id: "next", steps: [(objective: Eat(quantity: 1))])', "q");
   assert.deepEqual([o.walk, o.eat, o.after_walk, o.after_meal], [1, 2, 2, 3]);
@@ -372,7 +369,6 @@ const CASES = [
   ["7 g of gold from home in the cabin", (r) => (r.server.session.backpack.gold_beads_g = 7), "fresh_on_server"],
   ["a kit bottle missing", (r) => (r.server.session.backpack.water_bottle_empty_0 = 1), "fresh_on_server"],
   ["the skills came along", (r) => (r.server.session.skills = 3), "fresh_on_server"],
-  ["the home's credits came along", (r) => (r.server.session.credits = 50000), "fresh_on_server"],
   ["the homestead's opening on the server", (r) => (r.server.session.quests.active = [{ id: DEF.opening, step: 2 }]), "fresh_on_server"],
   ["no opening at all", (r) => (r.server.session.quests.active = []), "fresh_on_server"],
   ["the live save still your own home's", (r) => (r.server.session.slot = "offline"), "fresh_on_server"],
@@ -422,7 +418,7 @@ const CASES = [
   ["the meal left in the backpack, not eaten", (r) => (r.meal.after.backpack[DATA.meal_good] = 1), "meal_eaten"],
   ["food not up", (r) => (r.meal.after.vitals.satiation = r.meal.before.vitals.satiation), "meal_eaten"],
   ["the server refused the meal", (r) => (r.meal.after.counter = "Walk closer to the stores to take a meal."), "meal_eaten"],
-  ["a second meal served at once", (r) => Object.assign(r.meal_again, { counter: SJ.SENTENCES.eaten, fleet_meals: [{ direction: "used", quantity: 2, value: 20 }] }), "one_meal_a_meal_time"],
+  ["a second meal served at once", (r) => Object.assign(r.meal_again, { counter: SJ.SENTENCES.eaten, fleet_meals: [{ direction: "used", quantity: 2 }] }), "one_meal_a_meal_time"],
   ["the second ask never answered", (r) => (r.meal_again.counter = SJ.SENTENCES.asked), "one_meal_a_meal_time"],
   ["no second ask", (r) => (r.meal_again = null), "one_meal_a_meal_time"],
   ["the counter says no bottle to fill", (r) => (r.water.verb.said = "You carry no empty bottle to fill."), "bottles_filled"],
@@ -533,7 +529,7 @@ test("every home_session field the judge reads is one the probe writes", () => {
   assert.ok(vFrom > 0 && vTo > vFrom, "body_probe.rs has vitals_json before falls_core");
   assert.ok(ipc.slice(from, to).includes("body_probe::vitals_json("), "home_session_core no longer takes its vitals from body_probe::vitals_json");
   const body = ipc.slice(from, to) + probe.slice(vFrom, vTo);
-  for (const f of ["slot", "start", "household", "ship_place", "home", "kind", "plot", "away", "box", "backpack", "skills", "credits", "quests", "active", "completed", "id", "step", "look", "name", "appearance", "outfit", "vitals", "satiation", "counter", "fleet_meals", "direction", "quantity", "answer", "server_save", "exists", "last_verb"]) {
+  for (const f of ["slot", "start", "household", "ship_place", "home", "kind", "plot", "away", "box", "backpack", "skills", "quests", "active", "completed", "id", "step", "look", "name", "appearance", "outfit", "vitals", "satiation", "counter", "fleet_meals", "direction", "quantity", "answer", "server_save", "exists", "last_verb"]) {
     assert.ok(body.includes(`"${f}"`), `the probe no longer writes "${f}" (ipc.rs home_session_core / save_file_json)`);
   }
   const verbs = ipc.slice(ipc.indexOf("fn note_home_verb("), ipc.indexOf("fn note_home_verb(") + 600);

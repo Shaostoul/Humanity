@@ -14,8 +14,8 @@
 //! 2. The old files are gone: `src/gui/pages/trade.rs`, `src/gui/pages/real.rs`,
 //!    `web/pages/trade.html`, `web/pages/trade-app.js`.
 //! 3. No page of the website, no file under data/ (the menu file, the help topics, the guides), no
-//!    server file and no doc people read routes the address `/trade` (`/api/trade/...`, the order
-//!    book's REST routes, names the trade records and stays). The docs' records stay as written:
+//!    server file and no doc people read routes the address `/trade`. (The player trades themselves, with `/api/trade/...`, left the
+//!    game on 2026-12-24: tests/no_game_money_lint.rs holds that.) The docs' records stay as written:
 //!    docs/history/, CHANGELOG, a file whose name carries its date, and a doc's quoted change notes.
 //! 4. The menu file has no Trade entry and no page id `trade` or `real`; the dispatch table gives
 //!    no page the id `trade` or `real`.
@@ -131,7 +131,7 @@ fn guipage_has_no_trade_or_real_and_no_code_names_them() {
 #[test]
 fn the_old_page_files_are_gone() {
     for f in ["src/gui/pages/trade.rs", "src/gui/pages/real.rs", "web/pages/trade.html", "web/pages/trade-app.js"] {
-        assert!(!repo().join(f).exists(), "{f} is back: the Trade page is part of the Market, and Real is the Profile page (profile_page.rs)");
+        assert!(!repo().join(f).exists(), "{f} is back: the Trade page is gone, and Real is the Profile page (profile_page.rs)");
     }
 }
 
@@ -187,7 +187,7 @@ fn nothing_routes_the_trade_address() {
             }
         }
     }
-    assert!(hits.is_empty(), "the address /trade is gone (2026-11-27, no redirect): the Market holds the trades.\n{}", hits.join("\n"));
+    assert!(hits.is_empty(), "the address /trade is gone (2026-11-27, no redirect).\n{}", hits.join("\n"));
 }
 
 #[test]

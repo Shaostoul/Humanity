@@ -336,8 +336,8 @@
       "written_by": "ai",
       "makes": null,
       "steps": 7,
-      "hash": "bbf525b3716a5040264cdca0b3acbc53c3ab64f28fcace4f06983e53b7aaa8a1",
-      "search": "restore save snapshot put your game home back the way it was at an earlier and keep you replace in case change mind anyone playing humanityos desktop app whose went wrong bad trade something lost spoiled by bug open settings data find snapshots under want to one is using called with its slot name after copy from time date how long ago size press beside says current kept as first this if not cancel yes does line list begin restored waiting enter world loads then no yet there nothing for next play until saves or now of last saved begins changed before read reason report make sense again picking can be undone only character loaded turn off"
+      "hash": "1262a42d7fe511b0b59da5b33521eb43721992c955eefbe53cc4c28b2869ef47",
+      "search": "restore save snapshot put your game home back the way it was at an earlier and keep you replace in case change mind anyone playing humanityos desktop app whose went wrong something lost build regret spoiled by bug open settings data find snapshots under want to one is using called with its slot name after copy from time date how long ago size press beside says current kept as first this if not cancel yes does line list begin restored waiting enter world loads then no yet there nothing for next play until saves or now of last saved begins changed before read reason report make sense again picking can be undone only character loaded turn off"
     },
     {
       "id": "restore_from_recovery_phrase",
@@ -491,37 +491,6 @@
       "steps": 13,
       "hash": "3d025a36248ed74fedd840749bacbee2cabf4ae1832b088a4cfbc5c0f0bc60fd",
       "search": "test the seals on home canned jars find out which of you have sealed what to do with any that did not and how store rest anyone who has just two piece lids by tested recipe day after canning leave cool at room temperature for 12 24 hours take screw bands off press middle each lid finger then let go does every stay down tap bottom teaspoon give clear ringing sound hold jar eye level look across its is curved slightly in fail will seal check jar's rim tiny nicks change if it one put new prepared process again same time refrigerator eat within several days inches about cm space top freeze wash their remove food rinse dry them label date clean dark place springs up when aside choose still coming canner keep or this stored problem see come unsealed while was gives dull tapped treat as our reading from outside cannot tell apart flat bulges also sign spoilage cdc anything else looks smells wrong spoiled taste may botulinum toxin usda warns can be fatal through skin well mouth wear rubber heavy plastic gloves touch goes closed garbage bag trash open leaking made safe throw away first lay sides pot quarts litres more your gloved hands add water gently without splashing until least inch above bring boil 30 minutes wet surface tool openers too clothing touched fresh mix part unscented household bleach parts wipe paper towels apply everything breathe bulging swollen damaged cracked streaks dried shows rising bubbles an unnatural colour spurts liquid foam opened cotton like mould under doubt handle get rid came storage spoon"
-    },
-    {
-      "id": "trade_with_another_player",
-      "file": "humanityos/trade_with_another_player.json",
-      "title": "Trade game items with another player",
-      "summary": "Swap things you carry in the game with someone else, so that nothing changes hands until both of you agree.",
-      "category": "humanityos_start",
-      "top": "humanityos",
-      "audience": "everyone",
-      "realities": [
-        "real"
-      ],
-      "apps": [
-        "desktop"
-      ],
-      "time": {
-        "active_min": 5,
-        "waiting_min": 0
-      },
-      "difficulty": 1,
-      "hazard": "none",
-      "review": {
-        "status": "sourced",
-        "checked": "2026-12-24",
-        "person": null
-      },
-      "written_by": "ai",
-      "makes": null,
-      "steps": 11,
-      "hash": "15abaaa63dd1ee745bba8cbcb8ba38deccb41233c3b2a4172cafff68a9ea418c",
-      "search": "trade game items with another player swap things you carry in the someone else so that nothing changes hands until both of agree two people who play humanityos and want to something from one backpack for other on time person open desktop app connect same server chat click person's name if are not friends yet press add wait them accept or follow back they already their card copy beside key colony under scroll trading between players paste short message like send request has pressed see your own page trades offer type thing how many then update does read is it what agreed right numbers confirm happens when have say completed left arrived says only requests know was sent become first ask look at settings safety which can still waiting answer were told online carrying anything check pack avatar home's storage take home do change cancel confirmed but moved again confirmation gone offers"
     }
   ],
   "names": {
@@ -578,7 +547,7 @@
     }
   },
   "counts": {
-    "written": 17,
+    "written": 16,
     "planned": 46
   }
 }

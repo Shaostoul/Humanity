@@ -468,7 +468,7 @@ know".
   free-text reply is generated in a fixed shape (llama.cpp's grammar-constrained sampling), nothing
   else, and anything outside the shape is discarded. **As built in rung 3 (2026-11-12):**
   `{"action": "...", "line": "..."}`: the action `none` or ONE of the actions this character's card
-  grants (offer one of its tasks, open trade if it trades, show the way to one of its places), written
+  grants (offer one of its tasks, open the ship's stores if they hand things out, show the way to one of its places), written
   into each character's grammar so the model cannot produce another, and checked again on the app's
   side (`src/ai/talk.rs`); then the line, letters, digits, spaces and plain punctuation only (no quote,
   backslash, underscore, hash, bracket or emoji), at most 240 characters. The action comes FIRST
@@ -884,8 +884,8 @@ Each rung is a slice of the real thing.
    doing now, their line, and the WRITTEN choices of `data/npc/talk.ron` (`everyone`, then the role,
    then the person, each later one winning): Talk about (the ship, their job, the cause, directions;
    E keeps cycling the chosen topic), Work (the quests they offer, each with its state: take it on,
-   in your quests, done, or "First finish: {task}"), Trade (only for someone who trades: CB-7 opens
-   the trading post), Show me the way (since 2026-12-22 the game's one guide, the Map's Guide me,
+   in your quests, done, or "First finish: {task}"), the ship's stores (only for someone who hands them out: CB-7 opens
+   their window), Show me the way (since 2026-12-22 the game's one guide, the Map's Guide me,
    `src/engine/guide.rs`: a ring on the way's next turn with the place's name and the metres left until
    you get there, the place resolved each step the way the quests' Travel steps resolve it,
    `DestinationDef::target`), Goodbye. The whole card works with no AI installed. With a brain

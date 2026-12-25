@@ -80,15 +80,15 @@ mod tests {
         assert_eq!(db.reach_audience_of("ada_key", "call"), None);
 
         db.set_reach_settings("ada_key", &[("message", "anyone"), ("call", "nobody")]).unwrap();
-        db.set_reach_settings("bo_key", &[("trade", "groups")]).unwrap();
+        db.set_reach_settings("bo_key", &[("give", "groups")]).unwrap();
         let ada = db.reach_settings_of("ada_key");
         assert_eq!(ada, vec![("call".to_string(), "nobody".to_string()), ("message".to_string(), "anyone".to_string())], "Ada's rows: {ada:?}");
 
         db.set_reach_settings("ada_key", &[("call", "chosen")]).unwrap();
         assert_eq!(db.reach_audience_of("ada_key", "call").as_deref(), Some("chosen"), "a second save replaces the kind");
         assert_eq!(db.reach_audience_of("ada_key", "message").as_deref(), Some("anyone"), "a kind not named keeps what it had");
-        assert_eq!(db.reach_audience_of("ada_key", "trade"), None);
-        assert_eq!(db.reach_settings_of("bo_key"), vec![("trade".to_string(), "groups".to_string())], "another person is untouched");
+        assert_eq!(db.reach_audience_of("ada_key", "give"), None);
+        assert_eq!(db.reach_settings_of("bo_key"), vec![("give".to_string(), "groups".to_string())], "another person is untouched");
     }
 
     /// The table is a plain `CREATE TABLE IF NOT EXISTS` in a batch of its own, so a database
@@ -153,7 +153,7 @@ mod tests {
         assert_eq!(db.reach_settings_of("d0d0").len(), 1, "another person's settings stay");
 
         // A device still signed in from before the erase writes a setting again: it is seen.
-        db.set_reach_settings("c1c1", &[("trade", "nobody")]).unwrap();
+        db.set_reach_settings("c1c1", &[("give", "nobody")]).unwrap();
         assert!(db.erase_left_rows("c1c1"), "a setting written after the erase was not seen as left over");
     }
 }

@@ -65,7 +65,7 @@ fn every_self_copy_waits_for_the_servers_answer() {
     let out = frames(&sent);
     assert_eq!(kinds(&out, &me, seed.secret()), ["note", "withdraw", "theirs"], "the note, the withdrawal, then the new pass, and no self-copy yet");
     let new = pass_in(&puts_to(&out, &ben.1)[0], ben.0.secret());
-    assert_eq!((new.may.as_str(), revoked(&out)), ("trade", vec![b0.serial.clone()]), "the new pass allows trades only; the old one is withdrawn");
+    assert_eq!((new.may.as_str(), revoked(&out)), ("give", vec![b0.serial.clone()]), "the new pass allows gifts only; the old one is withdrawn");
     assert!(gs.chat.dm_store.as_ref().unwrap().passes_sent_to(&ben.1).is_empty(), "the new pass counts as given only once taken (10l)");
     confirmed(&mut gs, &b0.serial); // the server confirms, so it is not resent below
     answer(&mut gs, &puts_to(&out, &ben.1)[0], true, "");
@@ -75,7 +75,7 @@ fn every_self_copy_waits_for_the_servers_answer() {
     assert_eq!(gs.chat.dm_store.as_ref().unwrap().passes_sent_to(&ben.1), [new], "and it is recorded");
 
     // Refused: nothing recorded, never a self-copy, still owed, sent again with the same choice.
-    crate::engine::reach::set_tick(&mut gs, &cy.1, ReachKind::Trade, false);
+    crate::engine::reach::set_tick(&mut gs, &cy.1, ReachKind::Give, false);
     let out = frames(&sent);
     assert_eq!(kinds(&out, &me, seed.secret()), ["note", "withdraw", "theirs"]);
     let refused = pass_in(&puts_to(&out, &cy.1)[0], cy.0.secret());
@@ -145,7 +145,7 @@ fn a_pass_my_other_device_withdrew_is_not_replaced_with_the_defaults() {
     assert!(puts_to(&frames(&sent), &ben.1).is_empty() && gs.chat.dm_store.as_ref().unwrap().changed_elsewhere(&ben.1), "and after a restart");
 
     // An echo of a pass to Ben from the device that knows: adopted, and the mark is gone.
-    let (cert, b1) = my_pass(seed.secret(), &me, &ben.1, &"51".repeat(16), FriendTicks { message: true, call: false, trade: false });
+    let (cert, b1) = my_pass(seed.secret(), &me, &ben.1, &"51".repeat(16), FriendTicks { message: true, call: false, give: false });
     crate::engine::dm::ingest_dm(&mut gs, &echo(&me, &ben.1, &cert));
     let store = gs.chat.dm_store.as_ref().unwrap();
     assert_eq!((store.passes_sent_to(&ben.1), store.changed_elsewhere(&ben.1)), ([b1].as_slice(), false), "an echo clears the mark");
@@ -203,7 +203,7 @@ fn an_unanswered_pass_withdrawn_elsewhere_marks_the_friend_and_a_tick_frees_the_
     sweep(&mut gs);
     assert!(puts_to(&frames(&sent), &gil.1).is_empty(), "the sweep leaves him alone");
 
-    crate::engine::reach::set_tick(&mut gs, &gil.1, ReachKind::Trade, false);
+    crate::engine::reach::set_tick(&mut gs, &gil.1, ReachKind::Give, false);
     let to_gil = puts_to(&frames(&sent), &gil.1);
     let want = gs.chat.dm_store.as_ref().unwrap().intended_may_wire(&gil.1);
     assert_eq!(to_gil.len(), 1, "a tick here issues a pass");

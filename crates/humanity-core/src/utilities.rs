@@ -186,8 +186,8 @@ pub struct ConduitType {
     pub flow_max_lpm: f32,
     pub shielded: bool,
     pub grade: Grade,
-    /// Cost per metre (cred-equivalent) -- so the auto-picker chooses the cheapest cable that fits.
-    pub cost_per_m: f32,
+    /// Its place among the cables and links: the auto-picker takes the lowest that fits.
+    pub pick_rank: f32,
     // ── DATA media fields (v0.619): for `utility: Data` rows (ethernet / fibre / WiFi / ...).
     /// Throughput in megabits/sec (Cat6 ~1000, fibre ~10000, WiFi shared ~600). 0 for non-data.
     pub bandwidth_mbps: f32,
@@ -226,7 +226,7 @@ impl ConduitType {
             flow_max_lpm: size.flow_max_lpm.unwrap_or(0.0),
             shielded: size.shielded,
             grade: size.grade.unwrap_or(Grade::Home),
-            cost_per_m: size.cost_per_m.unwrap_or(0.0),
+            pick_rank: size.pick_rank.unwrap_or(0.0),
             bandwidth_mbps: size.bandwidth_mbps.unwrap_or(0.0),
             wireless: false,
             rf_emission: size.rf_emission,
@@ -251,7 +251,7 @@ impl ConduitType {
             flow_max_lpm: 0.0,
             shielded: link.shielded,
             grade: link.grade,
-            cost_per_m: link.cost_per_m,
+            pick_rank: link.pick_rank,
             bandwidth_mbps: link.bandwidth_mbps,
             wireless: true,
             rf_emission: link.rf_emission,
@@ -360,14 +360,14 @@ fn cable_figures(cable: &ConduitType, load_watts: f32, volts: f32, length_m: f32
     (verdict, amps, drop_pct)
 }
 
-/// Pick the CHEAPEST electrical cable in the registry that PASSES the load (the auto-picker the
+/// Pick the LIGHTEST electrical cable in the registry (lowest `pick_rank`) that PASSES the load (the auto-picker the
 /// buildability report uses). Returns None if nothing in the catalog can carry it.
-pub fn cheapest_cable_for(load_watts: f32, volts: f32, length_m: f32) -> Option<&'static ConduitType> {
+pub fn lightest_cable_for(load_watts: f32, volts: f32, length_m: f32) -> Option<&'static ConduitType> {
     conduit_types()
         .iter()
         .filter(|c| c.utility == Utility::Electricity)
         .filter(|c| cable_figures(c, load_watts, volts, length_m).0 == CableVerdict::Pass)
-        .min_by(|a, b| a.cost_per_m.partial_cmp(&b.cost_per_m).unwrap_or(std::cmp::Ordering::Equal))
+        .min_by(|a, b| a.pick_rank.partial_cmp(&b.pick_rank).unwrap_or(std::cmp::Ordering::Equal))
 }
 
 // ── DATA / telecom links (v0.619) ───────────────────────────────────────────────────────────────
@@ -445,12 +445,12 @@ fn link_figures(link: &ConduitType, demand_mbps: f32, length_m: f32) -> (DataVer
     (verdict, load_frac, range_frac)
 }
 
-/// The cheapest data medium that PASSES the demand over the length (the auto-picker for data runs).
-/// Wireless media (no cable) are compared on `cost_per_m` too -- treat it as an amortised per-metre cost.
-pub fn cheapest_data_link_for(demand_mbps: f32, length_m: f32) -> Option<&'static ConduitType> {
+/// The plainest data medium (lowest `pick_rank`) that PASSES the demand over the length (the auto-picker for data runs).
+/// Wireless media (no cable) are ranked beside the cables.
+pub fn plainest_link_for(demand_mbps: f32, length_m: f32) -> Option<&'static ConduitType> {
     data_media()
         .filter(|m| link_figures(m, demand_mbps, length_m).0 == DataVerdict::Pass)
-        .min_by(|a, b| a.cost_per_m.partial_cmp(&b.cost_per_m).unwrap_or(std::cmp::Ordering::Equal))
+        .min_by(|a, b| a.pick_rank.partial_cmp(&b.pick_rank).unwrap_or(std::cmp::Ordering::Equal))
 }
 
 #[cfg(test)]
@@ -491,11 +491,11 @@ mod tests {
     }
 
     #[test]
-    fn auto_picker_returns_cheapest_that_fits_and_scales_with_load() {
+    fn auto_picker_returns_the_lightest_that_fits_and_scales_with_load() {
         // A light load picks a thin (cheap) copper cable.
-        let light = cheapest_cable_for(120.0, 120.0, 5.0).expect("a cable fits 1 A");
+        let light = lightest_cable_for(120.0, 120.0, 5.0).expect("a cable fits 1 A");
         // A heavy load needs a thicker (more expensive) cable -- and the light one must NOT suffice.
-        let heavy = cheapest_cable_for(5000.0, 240.0, 5.0).expect("a cable fits ~21 A");
+        let heavy = lightest_cable_for(5000.0, 240.0, 5.0).expect("a cable fits ~21 A");
         assert!(heavy.ampacity_a >= light.ampacity_a, "heavier load -> >= ampacity cable");
         assert_eq!(check_cable(light, 5000.0, 240.0, 5.0).verdict != CableVerdict::Pass, true, "the light cable can't carry the heavy load");
     }
@@ -527,9 +527,9 @@ mod tests {
         // A WiFi link only reaches 30 m: 50 m away -> Fail (the wall-less ideal still can't reach).
         let wifi = data_medium("wifi_6").unwrap();
         assert_eq!(check_data_link(wifi, 100.0, 50.0).verdict, DataVerdict::Fail);
-        // The auto-picker finds the cheapest medium that carries a modest short link (WiFi is cheapest).
-        let pick = cheapest_data_link_for(100.0, 10.0).expect("something carries 100 Mbps over 10 m");
-        assert!(pick.cost_per_m <= eth.cost_per_m, "auto-picks the cheapest that fits");
+        // The auto-picker finds the plainest medium that carries a modest short link (WiFi).
+        let pick = plainest_link_for(100.0, 10.0).expect("something carries 100 Mbps over 10 m");
+        assert!(pick.pick_rank <= eth.pick_rank, "auto-picks the plainest that fits");
     }
 
     #[test]

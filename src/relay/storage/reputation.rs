@@ -37,7 +37,6 @@ pub fn points_for_event(event_type: &str) -> i64 {
     match event_type {
         "helpful_message" => 1,
         "task_completed" => 5,
-        "trade_completed" => 3,
         "review_given" => 1,
         "reported" => -5,
         "verified_by_mod" => 10,

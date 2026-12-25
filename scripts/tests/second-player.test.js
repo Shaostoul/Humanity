@@ -1164,7 +1164,7 @@ test("befriended, a pass and a follow arrive, and permits go both ways as the ap
   assert.equal(req.text, REACH.contactRequestText("TestBotAda", asked.cert), "the text /shared/reach.js writes");
   const parsed = REACH.contactRequestParse(req.text);
   const pass = FRIEND_PASS.friendPassParse(parsed.pass);
-  assert.equal(pass.may, "invite,message,trade,voice_message", "the default pass: everything but calls");
+  assert.equal(pass.may, "give,invite,message,voice_message", "the default pass: everything but calls");
   assert.equal(pass.aud, AUD, "her pass names the address her walker opened");
   const words = new TextEncoder().encode(FRIEND_PASS.friendPassPreimage(AUD, c.ada.publicKeyHex, c.game.publicKeyHex, pass.serial, pass.may));
   assert.ok(c.noble.ml_dsa65.verify(new Uint8Array(Buffer.from(pass.sig, "base64")), words, new Uint8Array(Buffer.from(c.ada.publicKeyHex, "hex"))), "her pass for the game checks out on this server");
@@ -1185,7 +1185,7 @@ test("befriended, a pass and a follow arrive, and permits go both ways as the ap
   c.dms.received(c.dmFrom(c.game, DM.CTL_FOLLOW));
   const passLine = c.lines.find((l) => sp.DM_PASS_RE.test(l));
   assert.ok(passLine, "dm: friend pass from <key12> is logged");
-  assert.deepEqual(passLine.match(sp.DM_PASS_RE).slice(1), [k12(c.game), "invite,message,trade,voice_message"]);
+  assert.deepEqual(passLine.match(sp.DM_PASS_RE).slice(1), [k12(c.game), "give,invite,message,voice_message"]);
   assert.equal(c.lines.find((l) => sp.DM_FOLLOW_RE.test(l)).match(sp.DM_FOLLOW_RE)[1], k12(c.game), "dm: follow from <key12> is logged");
   assert.equal(c.dms.passFrom(c.game.publicKeyHex), gamePass, "the game's pass is kept");
   assert.ok(c.dms.isFollower(c.game.publicKeyHex));

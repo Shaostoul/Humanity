@@ -3,7 +3,7 @@
 //!
 //! The relay owns the crew in the world (src/relay/handlers/game_state.rs reads crew.ron to spawn them
 //! and sends each one's name, chore line, dialog and greetings); the card's TOPICS, the tasks a crew
-//! member offers, whether they trade, the places they can show the way to, and the persona an AI model
+//! member offers, whether they hand out the ship's stores, the places they can show the way to, and the persona an AI model
 //! is given are read here from the same data folder, by the crew member's name and role. A crew member
 //! this client's data does not know (a server with its own crew) still gets a card: the relay's lines,
 //! `everyone`'s topics and places, and no persona (so no AI box), never an error.
@@ -27,7 +27,7 @@ pub struct TalkDef {
     pub lines: BTreeMap<String, Vec<String>>,
     /// Tasks offered: quest ids.
     pub work: Option<Vec<String>>,
-    pub trades: Option<bool>,
+    pub stores: Option<bool>,
     /// Places they can show the way to: destination ids.
     pub ways: Option<Vec<String>>,
     /// What they say when they show the way (`{place}`).
@@ -53,7 +53,7 @@ pub struct Resolved {
     /// (topic id, its lines) in the book's topic order; a topic with no line is left out.
     pub topics: Vec<(String, Vec<String>)>,
     pub work: Vec<String>,
-    pub trades: bool,
+    pub stores: bool,
     pub ways: Vec<String>,
     pub way_lines: Vec<String>,
     pub accept_lines: Vec<String>,
@@ -89,7 +89,7 @@ impl TalkBook {
         Resolved {
             topics,
             work: most_specific(&|d| d.work.clone()),
-            trades: levels.iter().rev().find_map(|d| d.trades).unwrap_or(false),
+            stores: levels.iter().rev().find_map(|d| d.stores).unwrap_or(false),
             ways: most_specific(&|d| d.ways.clone()),
             way_lines: most_specific(&|d| d.way_lines.clone()),
             accept_lines: most_specific(&|d| d.accept_lines.clone()),

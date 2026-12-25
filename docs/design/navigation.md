@@ -295,7 +295,7 @@ Playground), and Directory under Humanity until People takes it in;
   page in the Dev row); Server Settings (from the chat's cog today; a Settings item now, the cog
   still opens it); the Servers you run (`RelayControl`, from the chat's sidebar today: the Servers
   page's "Yours" part, as 4d's D1 planned).
-- *Not in a menu, by design:* the title screen (at launch), the in-world screens, the vendor and
+- *Not in a menu, by design:* the title screen (at launch), the in-world screens, the ship's stores and
   construction overlays (the world's), and Settings' sections (eighteen on 2026-12-11,
   `pages/settings.rs` `SECTIONS`; its side list: one page, one search, one save).
 - *New:* People, Worlds, Servers, and on the desktop Roadmap, Devlog and Rules (section 9 says
@@ -411,7 +411,7 @@ so that there too, lower is nearer.
 
 In the first-person world there are no menus, no footer and no warning (section 11); the order
 there is the same from the top: 1 (tooltips and toasts), 2 (urgent), 3 to 5 (a popup over the
-world, such as the vendor or the death screen), then the HUD and the in-world chat panel, then the
+world, such as the ship's stores or the death screen), then the HUD and the in-world chat panel, then the
 world.
 
 **How each app holds it:**
@@ -495,7 +495,7 @@ prompt and the passphrase change, where a stray click would lose typing), `Decid
 only: the passphrase at start, the privacy choice, the death screen; Back and Escape do nothing
 more, so the page under it never moves). `history::close_popup` closes an open egui drop-down, else
 asks `layers::close_nearest`, which closes the popup opened last. The image viewer, the help modal,
-the passphrase modal, the file picker, the Humanity page's document viewer, the trading post, the
+the passphrase modal, the file picker, the Humanity page's document viewer, the ship's stores, the
 PIN prompt and the privacy choice moved onto it (the Commons explainer onto `widgets::dialog`), so
 Back and Escape close each. Escape asks it first on every screen, before the pinned help panel (a
 popup's shade covers the panel), the world and the title screen included.
@@ -878,7 +878,7 @@ One press does the first of these that applies:
   Play row, then WHO, the stage and WHERE, with the warning and the footer under it. It loses 88
   points of height (its layout already works in shares of the window,
   top-menu-and-game-pages.md section 5).
-- **In-world screens, construction and the vendor never carry the menus:** they are the world's.
+- **In-world screens, construction and the ship's stores never carry the menus:** they are the world's.
 
 ## 12. Keyboard and screen readers
 

@@ -200,16 +200,16 @@ fn turning_it_on_sends_one_reach_set_and_nothing_else() {
     assert!(frames(&sent).is_empty(), "reading, the PIN and the review send nothing");
     apply(&mut gs);
     let out = frames(&sent);
-    assert_eq!(out, vec![serde_json::json!({ "type": "reach_set", "settings": { "message": "friends", "voice_message": "friends", "call": "chosen", "trade": "friends" } })], "one reach_set, the preset's rows, nothing else");
+    assert_eq!(out, vec![serde_json::json!({ "type": "reach_set", "settings": { "message": "friends", "voice_message": "friends", "call": "chosen", "give": "friends" } })], "one reach_set, the preset's rows, nothing else");
     for f in &out {
         assert!(!f.to_string().to_lowercase().contains("protect"), "no frame names the setup: {f}");
     }
     assert!(gs.prefs.settings.warnings_on_messages, "warnings on: local, not sent");
 
-    let answer = serde_json::json!({ "type": "reach_settings", "settings": { "message": "friends", "voice_message": "friends", "call": "chosen", "trade": "friends" } });
+    let answer = serde_json::json!({ "type": "reach_settings", "settings": { "message": "friends", "voice_message": "friends", "call": "chosen", "give": "friends" } });
     crate::engine::reach::on_frame(&mut gs, &answer);
     assert!(frames(&sent).is_empty(), "the server's answer sends nothing more");
-    let looser = serde_json::json!({ "type": "reach_settings", "settings": { "message": "anyone", "voice_message": "anyone", "call": "anyone", "trade": "anyone" } });
+    let looser = serde_json::json!({ "type": "reach_settings", "settings": { "message": "anyone", "voice_message": "anyone", "call": "anyone", "give": "anyone" } });
     crate::engine::reach::on_frame(&mut gs, &looser);
     assert!(frames(&sent).is_empty(), "nor does a later sign-in: exactly one, at turn-on");
     tidy(&gs);
@@ -262,7 +262,7 @@ fn every_locked_action_needs_the_pin() {
     {
         let store = gs.chat.dm_store.as_mut().unwrap();
         store.set_follower(&ben, true); // Ben follows us: "Follow back"
-        store.record_pass_sent("cy", SentPass { serial: "c1".repeat(16), may: "invite,message,trade,voice_message".into() });
+        store.record_pass_sent("cy", SentPass { serial: "c1".repeat(16), may: "give,invite,message,voice_message".into() });
         store.add_request(ContactRequest { key: "dana".into(), ts: 1, pass: String::new() });
     }
     gs.chat.chat_channels.push(crate::gui::ChatChannel { id: "lounge".into(), name: "lounge".into(), post_level: humanity_protocol::chat_access::PostLevel::Mods, voice_enabled: true, ..Default::default() });
@@ -418,7 +418,7 @@ fn never_locked_actions_go_without_the_pin() {
         for peer in ["ben", "cy"] {
             store.set_following(peer, true);
             store.set_follower(peer, true);
-            store.record_pass_sent(peer, SentPass { serial: format!("{peer:0>32}"), may: "invite,message,trade,voice_message".into() });
+            store.record_pass_sent(peer, SentPass { serial: format!("{peer:0>32}"), may: "give,invite,message,voice_message".into() });
         }
     }
     gs.chat.chat_channels.push(crate::gui::ChatChannel { id: "lounge".into(), name: "lounge".into(), post_level: humanity_protocol::chat_access::PostLevel::Mods, voice_enabled: true, voice_joined: true, ..Default::default() });
@@ -472,7 +472,7 @@ fn the_review_steps_remove_for_a_friend_a_group_and_a_room() {
         let store = gs.chat.dm_store.as_mut().unwrap();
         store.set_following("ben", true);
         store.set_follower("ben", true);
-        store.record_pass_sent("ben", SentPass { serial: "b1".repeat(16), may: "invite,message,trade,voice_message".into() });
+        store.record_pass_sent("ben", SentPass { serial: "b1".repeat(16), may: "give,invite,message,voice_message".into() });
         store.set_following("cy", true); // a mutual follow still owed a pass
         store.set_follower("cy", true);
     }
@@ -574,7 +574,7 @@ fn pictures_from_people_who_are_not_friends_are_left_out() {
             store.set_following(k, true);
             store.set_follower(k, true);
         }
-        store.record_pass_sent("ann", SentPass { serial: "a1".repeat(16), may: "invite,message,trade,voice_message".into() });
+        store.record_pass_sent("ann", SentPass { serial: "a1".repeat(16), may: "give,invite,message,voice_message".into() });
         store.set_following("ivy", true);
     }
     assert!(!hides_pictures_from(&gs, "stranger"), "off: the ordinary rule");

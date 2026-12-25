@@ -21,14 +21,14 @@ section 7. Dormant: half the fields of `schemas/recipe.toml`, and `Manufacturing
 `auto_keep` fields of `data/machines/*.ron`. **Related:** [the modder's recipe guide](../user/creating/recipe.md),
 [home-machines.md](home-machines.md) (how the machines run), [cooking.md](cooking.md),
 [preserving.md](preserving.md), [skills.md](skills.md), [offline-progression.md](offline-progression.md),
-[companion-play.md](companion-play.md), [game-economy.md](game-economy.md),
+[companion-play.md](companion-play.md), [ship-stores.md](ship-stores.md),
 [world-save-format.md](world-save-format.md).
 
 ## 1. What it is for
 
 Crafting turns items into other items: rock into iron, planks and nails into a
 chest, flour and water into bread, parts into a rover. It is the middle of the game's loop, between
-gathering (farming, mining, foraging, the trading post) and using or selling what was made.
+gathering (farming, mining, foraging, the ship's stores) and using what was made or giving it.
 
 There are two ways to craft, and one system runs both:
 
@@ -43,8 +43,8 @@ There are two ways to craft, and one system runs both:
   page), and rests once it has `auto_keep` of its product on hand. The machine is its own station and
   its own tool, and needs no skill.
 
-Every completed craft trains the recipe's skill, counts for quests, and can be sold at the trading
-post ([game-economy.md](game-economy.md)).
+Every completed craft trains the recipe's skill, counts for quests, and can be given to somebody or
+back to the [ship's stores](ship-stores.md).
 
 ## 2. How it works
 
@@ -151,17 +151,17 @@ Hand crafts do not wait for one another: each one that passes the checks starts 
 
 ### 2.4 Grades
 
-`data/manufacturing.ron`'s `quality_levels` holds six grades, worst first, each with a score band, a
-price multiplier, a durability multiplier and whether a vendor buys it:
+`data/manufacturing.ron`'s `quality_levels` holds six grades, worst first, each with a score band and
+a durability multiplier:
 
-| Grade | Score band | Price x | Durability x | Sold |
-|---|---|---|---|---|
-| Defective | 0.00 to 0.20 | 0 | 0 (breaks on first use) | no |
-| Poor | 0.20 to 0.40 | 0.4 | 0.5 | yes |
-| Standard | 0.40 to 0.60 | 1.0 | 1.0 | yes |
-| Good | 0.60 to 0.80 | 1.5 | 1.3 | yes |
-| Excellent | 0.80 to 0.95 | 2.5 | 1.8 | yes |
-| Masterwork | 0.95 to 1.00 | 5.0 | 2.5 | yes |
+| Grade | Score band | Durability x |
+|---|---|---|
+| Defective | 0.00 to 0.20 | 0 (breaks on first use) |
+| Poor | 0.20 to 0.40 | 0.5 |
+| Standard | 0.40 to 0.60 | 1.0 |
+| Good | 0.60 to 0.80 | 1.3 |
+| Excellent | 0.80 to 0.95 | 1.8 |
+| Masterwork | 0.95 to 1.00 | 2.5 |
 
 `quality.rs` grades only **durable** goods (items with an `items.csv` durability: tools, weapons,
 clothing, furniture); materials and food stay ungraded so a stack of planks never splits six ways.
@@ -174,8 +174,7 @@ it (`stock_piles.rs:250-256`). `ItemStack::quality` stores the grade as its inde
 ungraded. For food the same byte carries a dish's or a jar's state instead
 (`cooking::craft_grade`).
 
-A grade changes how long a tool lasts (`QualityLevels::durability`, `:88`) and what the trading post
-pays (`price_multiplier`, `:98`, capped by the parts price: [game-economy.md](game-economy.md)).
+A grade changes how long a tool lasts (`QualityLevels::durability`).
 
 ### 2.5 Automated machines
 
@@ -288,8 +287,8 @@ recipe browser reads `data/recipes.json`, made by `node scripts/gen-recipes-json
 
 **Safe to change:** quantities, times, stations, skills, tools and grade numbers. Check with
 `just validate-data`. Adding an input that nothing in the game gives the player fails
-`tests/recipe_sources_lint.rs`; a recipe that sells back for more than it costs at the trading post
-fails the economy checks ([game-economy.md](game-economy.md) section 5).
+`tests/recipe_sources_lint.rs`; a recipe whose output weighs
+more than what goes in fails `tests/recipe_mass_lint.rs`.
 
 ## 4. Interfaces
 

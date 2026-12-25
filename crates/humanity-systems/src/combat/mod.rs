@@ -120,7 +120,7 @@ pub struct Weapon {
 
 impl Weapon {
     /// `id` in somebody's hand. What is no weapon (gloves, a lamp) is as good as bare hands.
-    pub fn held(gear: Option<&crate::economy::EquipmentRegistry>, id: Option<&str>) -> Weapon {
+    pub fn held(gear: Option<&crate::equipment::EquipmentRegistry>, id: Option<&str>) -> Weapon {
         let row = id.and_then(|id| Some((id, gear?.get(id).filter(|d| d.damage > 0.0)?)));
         let named = |s: &str| if s.is_empty() { "unarmed".to_string() } else { s.to_string() };
         match row {

@@ -5,7 +5,7 @@
 use super::talk::*;
 
 fn grants() -> Grants {
-    Grants { tasks: vec![("farming_greenhouse".into(), "Greenhouse Construction".into())], trade: false, ways: vec![("mess_hall".into(), "the mess hall".into())] }
+    Grants { tasks: vec![("farming_greenhouse".into(), "Greenhouse Construction".into())], stores: false, ways: vec![("mess_hall".into(), "the mess hall".into())] }
 }
 
 /// THE OUTPUT SHAPE REFUSES ANYTHING ELSE (8.3: "anything outside the shape is discarded"): only
@@ -31,34 +31,34 @@ fn the_output_shape_refuses_anything_else() {
 }
 
 /// AN ACTION THE GAME DID NOT GRANT IS REFUSED (8.3 and 8.5: a brain's line is words only; it may offer
-/// only what this character's card offers): trade from a character who does not trade, a task it does
+/// only what this character's card offers): trade from a character who hands nothing out, a task it does
 /// not offer, a place it cannot show; the granted ones pass. Seen red 2026-11-12 with `parse_reply`
-/// not asking `Grants::allows`: "open_trade from a character who does not trade: Ok(Reply { line:
-/// \"Let's trade.\", action: Some(OpenTrade) })".
+/// not asking `Grants::allows`: "open_stores from a character who hands nothing out: Ok(Reply { line:
+/// \"Take what you need.\", action: Some(OpenStores) })".
 #[test]
 fn an_action_the_game_did_not_grant_is_refused() {
     let g = grants();
-    let r = |action: &str| parse_reply(&format!(r#"{{"line":"Let's trade.","action":"{action}"}}"#), &g);
-    assert_eq!(r("open_trade"), Err(ShapeError::NotGranted("open_trade".into())), "open_trade from a character who does not trade: {:?}", r("open_trade"));
+    let r = |action: &str| parse_reply(&format!(r#"{{"line":"Take what you need.","action":"{action}"}}"#), &g);
+    assert_eq!(r("open_stores"), Err(ShapeError::NotGranted("open_stores".into())), "open_stores from a character who hands nothing out: {:?}", r("open_stores"));
     assert_eq!(r("offer_task:tutorial_power_grid"), Err(ShapeError::NotGranted("offer_task:tutorial_power_grid".into())), "a task it does not offer");
     assert_eq!(r("point_way:wolf_ridge"), Err(ShapeError::NotGranted("point_way:wolf_ridge".into())), "a place it cannot show");
     assert_eq!(r("offer_task:farming_greenhouse").map(|x| x.action), Ok(Some(Action::OfferTask("farming_greenhouse".into()))));
     assert_eq!(r("point_way:mess_hall").map(|x| x.action), Ok(Some(Action::PointWay("mess_hall".into()))));
-    let trader = Grants { trade: true, ..Grants::default() };
-    assert_eq!(parse_reply(r#"{"line":"Trade?","action":"open_trade"}"#, &trader).map(|x| x.action), Ok(Some(Action::OpenTrade)), "a trader may offer trade");
+    let keeper = Grants { stores: true, ..Grants::default() };
+    assert_eq!(parse_reply(r#"{"line":"Need anything?","action":"open_stores"}"#, &keeper).map(|x| x.action), Ok(Some(Action::OpenStores)), "who hands things out may offer them");
 }
 
 /// THE GRAMMAR OFFERS ONLY THE GRANTED ACTIONS, and begins as the fake engine expects (its
 /// `fake::TALK_SHAPE`, crates/humanity-ai-engine/src/fake.rs, which answers in this shape). Seen red
-/// 2026-11-12 with open_trade listed whatever the grants: "left: \"action ::= \\\"none\\\" |
-/// \\\"open_trade\\\" | ...\"" against the granted list.
+/// 2026-11-12 with open_stores listed whatever the grants: "left: \"action ::= \\\"none\\\" |
+/// \\\"open_stores\\\" | ...\"" against the granted list.
 #[test]
 fn the_grammar_offers_only_the_granted_actions() {
     let gr = grammar(&grants());
     assert!(gr.starts_with(r#"root ::= "{\"action\":\""#), "the fake engine's TALK_SHAPE: {gr}");
     let action_rule = gr.lines().find(|l| l.starts_with("action ::=")).expect("an action rule");
     assert_eq!(action_rule, r#"action ::= "none" | "offer_task:farming_greenhouse" | "point_way:mess_hall""#);
-    assert!(!gr.contains("open_trade"), "no trade in the grammar of a character who does not trade");
+    assert!(!gr.contains("open_stores"), "no stores in the grammar of a character who hands nothing out");
     assert!(gr.contains(&format!("{{1,{MAX_LINE_CHARS}}}")), "the line is capped in the grammar too: {gr}");
     assert!(gr.contains(&format!("line ::= {LINE_CHARS}")) && !LINE_CHARS.contains('"') && !LINE_CHARS.contains('_') && !LINE_CHARS.contains('#'), "no quote, underscore or hash in a line: {gr}");
 }
@@ -137,7 +137,7 @@ fn the_persona_is_the_projects_own() {
         assert!(!a.contains(maker), "no model or maker as the speaker: {maker}");
     }
     assert!(a.contains("You are Botanist Yara.") && a.contains("botanist, tending the Commons garden; your post is the Commons") && a.contains("- Seeds, soil, light and patience."), "{a}");
-    assert!(a.contains("offer_task:farming_greenhouse") && a.contains("point_way:mess_hall") && !a.contains("open_trade"), "exactly its granted actions");
+    assert!(a.contains("offer_task:farming_greenhouse") && a.contains("point_way:mess_hall") && !a.contains("open_stores"), "exactly its granted actions");
     assert!(a.trim_end().ends_with("Right now: watering the beds."), "the live fact comes last: {a}");
     let shared = a.chars().zip(b.chars()).take_while(|(x, y)| x == y).count();
     assert!(shared > a.chars().count() / 2, "two characters share the prompt's start ({shared} of {} characters)", a.chars().count());
