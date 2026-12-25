@@ -1042,7 +1042,7 @@ pub(crate) fn save_home_at(
     save.home = own_home.cloned();
     // The world clock, from the TimeSystem's DataStore export. Crop
     // planted_at values are only meaningful against it.
-    save.game_time = humanity_systems::time::elapsed_now(data);
+    save.keep_clock(humanity_systems::time::now(data).saved());
     // And what each grow area and the air still owe on the farm's own clock (clock::Owed): the
     // garden above is each area as its last turn left it. No farm in this store (a headless
     // tool's save): nothing owed.
@@ -1524,7 +1524,14 @@ pub fn resume_home(
     let mut r = catch_up_world(world, save, offline_progression, time_speed, now);
     // The world is current to the clock again (BUG-253): a held one is held from now.
     with_world_hold(|h| h.loaded(now));
-    humanity_systems::time::request_restore_elapsed(data, r.clock);
+    // The clock where the save left it, and the date on by the days away: the time away is lived
+    // (offline progression), on the calendar too. With it off the world stood still, its date with it.
+    let clock = humanity_systems::time::SavedClock {
+        elapsed_s: r.clock,
+        days_away: save.days_away + humanity_systems::time::days_of(data, r.away_secs),
+        ..save.clock()
+    };
+    humanity_systems::time::request_restore(data, clock);
     // SOIL pH: what was still reacting when the player left kept reacting.
     // Handed over, not stepped here: the farming tick applies it under the
     // player's own Soil pH switch, which reaches the DataStore only after
@@ -3203,6 +3210,37 @@ mod tests {
             away_notice(&r).unwrap(),
             "While you were away (1 h 0 min), 1 animal was ready to collect from again and the drone brought home 3 hauls."
         );
+    }
+
+    /// THE DAYS AWAY COUNT ON THE WORLD'S CALENDAR (2026-12-24, docs/design/game-clock.md): a home left
+    /// on 24 December and come back to nine and a half days later is on 2 January, its clock where it
+    /// was, and the half day waits for the next return. With offline progression off the world stood
+    /// still, its date with it.
+    #[test]
+    fn the_days_away_count_on_the_worlds_calendar() {
+        use humanity_core::civil_date::{day_of_text, day_text};
+        use humanity_systems::time;
+        let come_back = |save: &WorldSave, offline: bool| {
+            let mut data = humanity_core::hot_reload::data_store::DataStore::new();
+            data.insert("game_time", std::sync::Mutex::new(time::GameTime::default()));
+            time::insert_slots(&mut data);
+            let mut world = hecs::World::new();
+            world.spawn((Inventory::new(16), Controllable));
+            resume_home(&mut world, &data, save, offline, 1.0, None);
+            humanity_core::ecs::systems::System::tick(&mut time::TimeSystem::new(), &mut world, 0.0, &data);
+            time::now(&data)
+        };
+        let mut save = WorldSave::new_offline("t", "homestead");
+        save.starts_on = "2026-12-24".into();
+        save.game_time = 3.0 * 3600.0;
+        save.timestamp = now_secs() - 9 * 86_400 - 43_200;
+        let clock = come_back(&save, true);
+        assert_eq!((day_text(clock.date_at(0.0)), clock.elapsed_seconds), ("2027-01-02".to_string(), 3.0 * 3600.0));
+        // Left again at once and come back to half a day later: the two halves are a day.
+        save.keep_clock(clock.saved());
+        save.timestamp = now_secs() - 43_201;
+        assert_eq!(day_text(come_back(&save, true).date_at(0.0)), "2027-01-03");
+        assert_eq!(Some(come_back(&save, false).date_at(0.0)), day_of_text("2027-01-02"), "with offline progression off");
     }
 
     /// With the toggle off nothing moves on, but what was saved comes back as

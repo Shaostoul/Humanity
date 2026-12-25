@@ -3723,7 +3723,7 @@
       "custom_speed_hint": "Drag for any speed: 1 is real time, and higher numbers make everything in the world happen faster.",
       "day_takes": "A day takes {{time}} of real time.",
       "days": "Days in a year",
-      "days_desc": "Days in a year, 365 like Earth by default. The four seasons each take a quarter of it, so a shorter year brings the seasons round sooner.",
+      "days_desc": "Days in a year, 365 like Earth by default. The four seasons each take a quarter of it, so a shorter year brings the seasons round sooner, and the Sun, the Moon and the planets go round faster with it.",
       "days_hint": "Drag to make the world's year longer or shorter. The four seasons share it equally.",
       "hours": "Hours in a day",
       "hours_desc": "Hours in a day, 24 like Earth by default. An hour stays an hour: a 36-hour day has a longer day and a longer night, noon at 18:00, and a crop still takes the same number of hours to grow.",
@@ -10842,7 +10842,7 @@
         "uncommon": "Uncommon"
       },
       "seasons": {
-        "fall": "Autumn",
+        "autumn": "Autumn",
         "spring": "Spring",
         "summer": "Summer",
         "winter": "Winter"
@@ -12161,12 +12161,18 @@
     "apply_hint": "Run the shared world's clock at this speed, for every player, from now on.",
     "asked": "Asked the server to run the shared world at {{speed}}x.",
     "crop_days": "{{n}} days",
+    "date": "The date there",
+    "date_apply": "Set the date",
+    "date_apply_hint": "Puts the shared world on this date for every player, from now on. The sky, the seasons, the weather and the outdoor crops follow it; what was built and grown stays.",
+    "date_asked": "Asked the server to put the shared world on {{date}}.",
+    "date_hint": "A new date for the shared world. Nothing changes until you press Set the date.",
+    "date_now": "Now it is {{date}} there.",
     "explain": "at {{speed}}x a day passes in {{day}}.",
     "explain_crop": "at {{speed}}x a day passes in {{day}}, and a lettuce grows in about {{real}} instead of {{crop}}.",
     "explain_real": "at 1x the world keeps real time: a day takes a real day.",
     "explain_real_crop": "at 1x the world keeps real time: a day takes a real day, and a lettuce its real {{crop}}.",
     "if_applied": "If applied: {{what}}",
-    "intro": "How fast time passes in this server's shared world, for everyone in it: the sun, crops, water tanks, batteries, the weather, and each player's hunger and thirst all follow this one clock. A player's own Time setting applies only when they play alone. A change reaches every connected game at once; the server does not restart, and the world keeps its date.",
+    "intro": "How fast time passes in this server's shared world, and what date it is there, for everyone in it: the sun, crops, water tanks, batteries, the weather, and each player's hunger and thirst all follow this one clock. A player's own Time setting applies only when they play alone. A change reaches every connected game at once; the server does not restart, and a new speed leaves the date as it is.",
     "no_server": "Connect to a server to see how fast its world runs.",
     "not_connected": "Not connected to the server.",
     "now": "Now: {{what}}",
@@ -13192,6 +13198,12 @@
     "refused_no_ship": "This server's ship did not load, so there is no home to choose.",
     "chosen": "Chosen: this is your home on this server now.",
     "away_rule": "When every home here is taken, the home of somebody away for more than {{days}} days goes to somebody without one. What they built is kept for them.",
+    "begins": "The date it begins",
+    "begins_bad": "That is not a date this can use. Write the year, the month and the day like {{example}}, from {{first}} to {{last}}. Until then the world begins today.",
+    "begins_example": "YYYY-MM-DD",
+    "begins_hint": "The date your new world begins on. Its sky, seasons, weather and outdoor crops all follow that one calendar, which then goes on at the world's own speed. Leave it empty to begin today.",
+    "begins_other": "Your world begins on {{date}}, in {{season}}.",
+    "begins_today": "Your world begins today, {{date}}, in {{season}}.",
     "choose": "Choose",
     "choose_hint": "Asks this server for a home of this kind. It keeps it for you, and you live there when you enter this server's world.",
     "pick_hint": "Makes this kind of home the one your new character starts in.",
@@ -13227,6 +13239,12 @@
     "power_line": "Power: {{what}}",
     "shared": "Shared: {{places}}",
     "shared_place": "the {{place}}",
+    "in_season": {
+      "autumn": "autumn",
+      "spring": "spring",
+      "summer": "summer",
+      "winter": "winter"
+    },
     "live_in": "In this world you live in {{home}} ({{household}}).",
     "held": "Where you live here: {{home}}, {{plot}}.",
     "free": {
@@ -16393,7 +16411,7 @@
     "chat_empty": "No messages yet - say hi (Enter opens chat).",
     "chat_offline": "{{channel}} - offline",
     "chat_sign_in": "Sign in (Settings > Account > Unlock Key) to join chat.",
-    "clock": "Day {{day}} {{time}} {{season}}",
+    "clock": "{{date}} {{time}} {{season}}",
     "compass": {
       "e": "E",
       "n": "N",
@@ -23456,6 +23474,9 @@
       "way_hand": "Hand-pollinate them from the Garden panel while they flower ({{how}})",
       "way_hive": "or keep a bumblebee colony in a hive near them"
     },
+    "season": {
+      "wait": "out of season: it barely grows until {{date}}, when it can be sown again"
+    },
     "short_in_areas": "Crops in {{n}} grow areas are short of nutrients, most often {{nutrient}}.",
     "short_of": "{{place}} are short of {{nutrient}}.",
     "soil_hand": "the soil your hand-planted crops grow in",
@@ -24509,6 +24530,7 @@
     "crop_plants": "Plants",
     "crop_reservoir": "Reservoir",
     "crop_ripe_in": "Ripe in",
+    "crop_season": "Season",
     "crop_season_health": "Season health",
     "crop_season_needs": "Season needs",
     "crop_short_of": "Short of",

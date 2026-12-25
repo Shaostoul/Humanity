@@ -220,14 +220,17 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // anchor is stored in the body's UNROTATED local
         // frame, so its lat/lon IS the geographic
         // coordinate.
-        let local_hour = clock_longitude(state.frame_lock_anchor, &state.data_store)
-            .map(|lon| humanity_systems::time::local_hour(gt.hour as f64, lon, gt.hours_per_day) as f32);
+        // And whether that is south of the equator, where the seasons are the other half of the year's.
+        let site = clock_site(state.frame_lock_anchor, &state.data_store);
+        let local_hour = site.map(|(lon, _)| humanity_systems::time::local_hour(gt.hour as f64, lon, gt.hours_per_day) as f32);
+        let season = if site.is_some_and(|(_, south)| south) { gt.season.south() } else { gt.season };
         // On a 24-hour dial, so the sun is up 6 to 18 of any day length.
         let wall = local_hour.unwrap_or(gt.hour) * 24.0 / gt.hours_per_day.max(1) as f32;
         state.gui_state.world.game_time = Some(GuiGameTime {
             hour: gt.hour,
-            day_count: gt.day_count,
-            season: format!("{:?}", gt.season),
+            // The date turns at midnight where they stand; adrift, it is the home's.
+            day: gt.date_at(site.map_or_else(|| humanity_systems::time::home_longitude_deg(&state.data_store), |(lon, _)| lon)),
+            season: format!("{season:?}"),
             // Day/night from the clock the player READS -
             // the local one where it exists.
             is_daytime: wall >= 6.0 && wall <= 18.0,
@@ -432,15 +435,16 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
 
 }
 
-/// Whose noon the clock on the screen goes by, as a longitude: the ground a person stands on (`anchor`, in the
-/// body's own frame), else the home's, aboard it (the clock its panels and crops follow, BUG-090) and adrift outside it
-/// alike (BUG-NEW-3: outside, it was longitude 0's). None while no home hangs anywhere.
-fn clock_longitude(anchor: glam::DVec3, data: &humanity_core::hot_reload::data_store::DataStore) -> Option<f64> {
+/// Whose noon the clock on the screen goes by, as a longitude, and whether that is south of the equator: the ground a
+/// person stands on (`anchor`, in the body's own frame), else the home's, aboard it (the clock its panels and crops
+/// follow, BUG-090) and adrift outside it alike (BUG-NEW-3: outside, it was longitude 0's). None while no home hangs
+/// anywhere.
+fn clock_site(anchor: glam::DVec3, data: &humanity_core::hot_reload::data_store::DataStore) -> Option<(f64, bool)> {
     if anchor.length_squared() > 1.0 {
-        let (_, lon) = humanity_terrain::planet_heightmap::dir_to_latlon_deg(anchor.normalize().as_vec3());
-        return Some(f64::from(lon));
+        let (lat, lon) = humanity_terrain::planet_heightmap::dir_to_latlon_deg(anchor.normalize().as_vec3());
+        return Some((f64::from(lon), lat < 0.0));
     }
-    data.get::<f64>(humanity_systems::time::HOME_LONGITUDE_KEY).copied()
+    data.get::<f64>(humanity_systems::time::HOME_LONGITUDE_KEY).map(|lon| (*lon, false))
 }
 
 #[cfg(test)]
@@ -453,15 +457,15 @@ mod tests {
     #[test]
     fn off_the_ground_the_clock_is_the_ships() {
         let mut data = humanity_core::hot_reload::data_store::DataStore::new();
-        assert_eq!(clock_longitude(glam::DVec3::ZERO, &data), None);
+        assert_eq!(clock_site(glam::DVec3::ZERO, &data), None);
         data.insert(HOME_LONGITUDE_KEY, -122.5_f64);
         for hour in [2.0f32, 8.15, 14.5, 17.0, 20.15] {
             data.insert("game_time", std::sync::Mutex::new(GameTime { hour, ..Default::default() }));
-            let lon = clock_longitude(glam::DVec3::ZERO, &data).expect("the home's");
+            let (lon, _) = clock_site(glam::DVec3::ZERO, &data).expect("the home's");
             assert!((local_hour(f64::from(hour), lon, 24) as f32 - ship_hour(&data)).abs() < 1e-3, "at {hour}");
         }
-        // Standing on the Earth at 90 degrees east (east is toward -z).
-        let there = clock_longitude(glam::DVec3::new(0.0, 0.0, -6.371e6), &data).unwrap();
-        assert!((there - 90.0).abs() < 0.01, "{there}");
+        // Standing on the Earth at 90 degrees east (east is toward -z), south of the equator.
+        let (there, south) = clock_site(glam::DVec3::new(0.0, -1.0e6, -6.371e6), &data).unwrap();
+        assert!((there - 90.0).abs() < 0.01 && south, "{there}, south: {south}");
     }
 }

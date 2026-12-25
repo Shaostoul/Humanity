@@ -68,6 +68,12 @@
       '  </div>' +
       '  <p class="gameadmin-clock-if" id="gameadmin-clock-if"></p>' +
       '  <button class="gameadmin-refresh-btn" id="gameadmin-clock-apply" data-i18n="world_clock.apply"></button>' +
+      '  <p class="gameadmin-hint" id="gameadmin-date-now"></p>' +
+      '  <div class="gameadmin-toolbar">' +
+      '    <label for="gameadmin-date" class="gameadmin-hint" data-i18n="world_clock.date"></label>' +
+      '    <input type="date" id="gameadmin-date" min="1800-01-01" max="2200-12-31" data-i18n-tip="world_clock.date_hint">' +
+      '    <button class="gameadmin-refresh-btn" id="gameadmin-date-apply" data-i18n="world_clock.date_apply" data-i18n-tip="world_clock.date_apply_hint"></button>' +
+      '  </div>' +
       '  <h3 class="gameadmin-section" data-i18n="chat.game_admin.fleet_title"></h3>' +
       '  <p class="gameadmin-hint" data-i18n="chat.game_admin.fleet_intro"></p>' +
       '  <p class="gameadmin-hint" id="gameadmin-fleet-now"></p>' +
@@ -394,6 +400,14 @@
       renderGameAdminClock();
     });
     overlay.querySelector('#gameadmin-clock-apply').addEventListener('click', submitClock);
+    overlay.querySelector('#gameadmin-date-apply').addEventListener('click', submitDate);
+  }
+
+  // A date written "2026-12-24" in words, "24 December 2026" (native where_you_live::dated).
+  function dateWords(text) {
+    var p = String(text || '').split('-').map(Number);
+    if (p.length !== 3 || !p.every(isFinite) || p[1] < 1 || p[1] > 12) return '';
+    return T('settings.recovery.day', { day: p[2], month: T('calendar.month_' + p[1]), year: p[0] });
   }
 
   // Paint the clock section: the server's speed now, the admin's pick, what the pick would mean.
@@ -413,6 +427,19 @@
     var differs = cur === null || Math.abs(cur - chosen) >= 1e-3;
     document.getElementById('gameadmin-clock-if').textContent = differs ? T('world_clock.if_applied', { what: clockExplainer(chosen) }) : '';
     document.getElementById('gameadmin-clock-apply').disabled = !differs;
+    // The date it is there now (game_time_sync; app.js keeps the latest in window.sharedWorldDate).
+    var date = dateWords(window.sharedWorldDate);
+    document.getElementById('gameadmin-date-now').textContent = date ? T('world_clock.date_now', { date: date }) : '';
+  }
+
+  // Ask the relay to put the shared world on the date written: the world's one calendar, which its
+  // sky, seasons, weather and outdoor crops follow (native world_clock_admin::draw_date).
+  function submitDate() {
+    var date = document.getElementById('gameadmin-date').value;
+    if (!date) return;
+    if (typeof ws === 'undefined' || !ws || ws.readyState !== WebSocket.OPEN) { setStatus(T('world_clock.not_connected')); return; }
+    ws.send(JSON.stringify({ type: 'server_settings_update', world_date: date }));
+    setStatus(T('world_clock.date_asked', { date: dateWords(date) }));
   }
 
   // Ask the relay to run the shared world at the chosen speed. It checks the sender is an admin,

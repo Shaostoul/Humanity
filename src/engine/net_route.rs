@@ -64,6 +64,8 @@ pub(crate) fn route_game_message(state: &mut EngineState, payload: &str) {
         // The relay sends this every 5 s to EVERY socket, chat-only ones
         // included, so it counts only while this player is in the shared world.
         Some("game_time_sync") => {
+            // Its date, for the admin's Shared world clock, whether or not we stand in that world.
+            state.gui_state.servers.shared_world_date = v.get("date").and_then(|d| d.as_str()).map(str::to_string);
             if let Some(word) = host_clock_from(&v, state.gui_state.world_people.copresence_active && !state.gui_state.world_people.copresence_solo) {
                 humanity_systems::time::hear_host_clock(&state.data_store, word);
                 crate::engine::trams::hear(state, &v);
@@ -387,7 +389,8 @@ pub(crate) fn snapshot_entry_messages(e: &serde_json::Value, own_id: Option<u32>
 /// no clock. The speed is the server's Shared world clock setting (real time,
 /// 1x, by default, 2026-10-04); a word without one is a host that runs at 1x
 /// (`HOST_TIME_SPEED`), and a speed out of range is held to the Time
-/// setting's (`clamp_time_speed`).
+/// setting's (`clamp_time_speed`). `starts_on` is the date the shared world
+/// began: everyone in it reads one calendar.
 pub(crate) fn host_clock_from(v: &serde_json::Value, joined: bool) -> Option<humanity_systems::time::HostClock> {
     use humanity_systems::time;
     if !joined {
@@ -395,7 +398,8 @@ pub(crate) fn host_clock_from(v: &serde_json::Value, joined: bool) -> Option<hum
     }
     let game_time = v.get("game_time").and_then(|x| x.as_f64()).filter(|t| t.is_finite() && *t >= 0.0)?;
     let time_scale = v.get("time_scale").and_then(|x| x.as_f64()).map_or(time::HOST_TIME_SPEED, |s| time::clamp_time_speed(s as f32));
-    Some(time::HostClock { game_time, time_scale })
+    let starts_on = v.get("starts_on").and_then(|x| x.as_str()).and_then(humanity_core::civil_date::day_of_text);
+    Some(time::HostClock { game_time, time_scale, starts_on })
 }
 
 /// The movement of everyone around us, as it came this frame, for the next tick of `net_sync`. After the frame's words:
@@ -1496,7 +1500,9 @@ mod tests {
     fn the_host_clock_counts_only_when_joined() {
         use humanity_systems::time::{HostClock, HOST_TIME_SPEED};
         let v = serde_json::json!({"type": "game_time_sync", "game_time": 259200.0, "server_time": 1.0});
-        assert_eq!(host_clock_from(&v, true), Some(HostClock { game_time: 259200.0, time_scale: HOST_TIME_SPEED }));
+        assert_eq!(host_clock_from(&v, true), Some(HostClock { game_time: 259200.0, time_scale: HOST_TIME_SPEED, starts_on: None }));
+        let dated = serde_json::json!({"type": "game_time_sync", "game_time": 259200.0, "starts_on": "2026-12-24"});
+        assert_eq!(host_clock_from(&dated, true).and_then(|c| c.starts_on), Some(20_811), "the shared world's calendar comes with its clock");
         assert_eq!(host_clock_from(&v, false), None, "chat only: not in the shared world");
         assert_eq!(host_clock_from(&serde_json::json!({"type": "game_time_sync"}), true), None);
     }

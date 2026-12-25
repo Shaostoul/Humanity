@@ -199,6 +199,9 @@ pub struct Choice {
     pub start: String,
     pub household: String,
     pub place: Option<ShipPlace>,
+    /// The date the new world begins on (a day number, `humanity_core::civil_date`); None: today. A
+    /// server's save has no say in it: the shared world has one calendar.
+    pub starts_on: Option<i64>,
 }
 
 // Thread-local for the reason ACTIVE_HOME is: every swap runs on the one main thread, and a
@@ -228,9 +231,9 @@ pub fn forget_choice(slot: &SaveSlot) {
 }
 
 /// The new-home row's choice (lane 2B: Characters (Play), "A new home"): your own home, when it
-/// has no save yet, is made of this start and household.
-pub fn choose_new_home(start: &str, household: &str) {
-    remember_choice(&SaveSlot::Offline, Choice { start: start.to_string(), household: household.to_string(), place: None });
+/// has no save yet, is made of this start and household, its world beginning on `starts_on` (None: today).
+pub fn choose_new_home(start: &str, household: &str, starts_on: Option<i64>) {
+    remember_choice(&SaveSlot::Offline, Choice { start: start.to_string(), household: household.to_string(), place: None, starts_on });
 }
 
 // ── The slot a pairing asks for ──────────────────────────────────────────────────────────────────

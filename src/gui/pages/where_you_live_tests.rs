@@ -353,7 +353,29 @@ fn where_you_live_in_words() {
     click(&ctx, "Cottage", &mut |ui| {
         draw_choice(ui, &theme, &starts, false);
     });
-    assert_eq!(draft_choice(&starts), Choice { start: "cottage".into(), household: "solo".into() }, "an offered one can");
+    assert_eq!(draft_choice(&starts), Choice { start: "cottage".into(), household: "solo".into(), starts_on: None }, "an offered one can");
+
+    // ── The date the new world begins on (one calendar per world, docs/design/game-clock.md) ──
+    crate::gui::pages::calendar::set_today_for_tests(Some((2026, 12, 24)));
+    let begins = |typed: &str| {
+        DRAFT.with(|d| d.borrow_mut().begins = typed.to_string());
+        let out = frame(&ctx, Vec::new(), &mut |ui| {
+            draw_choice(ui, &theme, &starts, false);
+        });
+        (texts(&out), draft_choice(&starts).starts_on)
+    };
+    let june = humanity_core::civil_date::day_of_text("2027-06-30");
+    for (typed, day, said) in [
+        ("", None, "Your world begins today, 24 December 2026, in winter."),
+        ("2027-06-30", june, "Your world begins on 30 June 2027, in summer."),
+        ("30.6.2027", None, "That is not a date this can use. Write the year, the month and the day like 2026-12-24, from 1800 to 2200. Until then the world begins today."),
+        ("9999-01-01", None, "That is not a date this can use. Write the year, the month and the day like 2026-12-24, from 1800 to 2200. Until then the world begins today."),
+    ] {
+        let (shown, chosen) = begins(typed);
+        assert_eq!(chosen, day, "{typed:?}");
+        assert!(shown.iter().any(|t| t == said), "{typed:?}: {shown:?}");
+    }
+    crate::gui::pages::calendar::set_today_for_tests(None);
     reset_draft();
 
     // ── A server's home, over the made starts ──
@@ -406,7 +428,7 @@ fn where_you_live_in_words() {
             chosen = Some(c);
         }
     });
-    assert_eq!(chosen, Some(Choice { start: "cottage".into(), household: "solo".into() }), "Choose on the Cottage chooses it");
+    assert_eq!(chosen, Some(Choice { start: "cottage".into(), household: "solo".into(), starts_on: None }), "Choose on the Cottage chooses it");
     // The Homestead's Choose (the second) is disabled: none is free.
     let out = frame(&ctx, Vec::new(), &mut |ui| {
         draw_server(ui, &theme, &starts, Some(&guest), false);
@@ -434,7 +456,7 @@ fn where_you_live_in_words() {
     click(&ctx, "A family of three", &mut |ui| draw_open(ui, &mut chosen));
     let out = frame(&ctx, Vec::new(), &mut |ui| draw_open(ui, &mut chosen));
     click_at(&ctx, nth_center(&out, "Choose", 1), &mut |ui| draw_open(ui, &mut chosen));
-    assert_eq!(chosen, Some(Choice { start: "homestead".into(), household: "family".into() }), "a homestead for a family");
+    assert_eq!(chosen, Some(Choice { start: "homestead".into(), household: "family".into(), starts_on: None }), "a homestead for a family");
     reset_draft();
 
     // A refusal says the server's own sentence.

@@ -111,6 +111,9 @@ pub struct GuiCrop {
     pub temp_max: f32,
     /// What is lighting it now (farming::lighting::light_word).
     pub light: String,
+    /// Its "Season" card row: a field crop out of its season, and the date it grows again
+    /// (farming::season_word); "" = in season, or indoors, where the season changes nothing.
+    pub season: String,
     /// How much light it needs a day (farming::lighting::light_need_word).
     pub light_need: String,
     /// Grams of N, P2O5 and K2O the crop's unit holds, and what its season

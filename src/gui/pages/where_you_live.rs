@@ -42,7 +42,7 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 
 use egui::{Color32, RichText};
-use humanity_core::i18n::{t, tf, tn};
+use humanity_core::i18n::{t, t_dyn, tf, tn};
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, cards, Button, Hint};
@@ -271,6 +271,9 @@ pub fn free_text(n: u32) -> String {
 pub struct Choice {
     pub start: String,
     pub household: String,
+    /// The date the world begins on, a day number, when one was written on the new-home row; None:
+    /// today, and on a server's card, whose shared world has a calendar of its own.
+    pub starts_on: Option<i64>,
 }
 
 /// The start picked on the new-home row (None: the default) and the household picked per start.
@@ -278,6 +281,8 @@ pub struct Choice {
 struct Draft {
     start: Option<String>,
     households: BTreeMap<String, String>,
+    /// The date typed for the world's beginning, as typed; empty: today.
+    begins: String,
 }
 
 thread_local! {
@@ -291,7 +296,11 @@ pub fn draft_choice(starts: &Starts) -> Choice {
         let d = d.borrow();
         let start = starts.resolve(d.start.as_deref());
         let household = d.households.get(&start.id).map(String::as_str).unwrap_or("");
-        Choice { start: start.id.clone(), household: starts.household(&start.id, household).id.clone() }
+        Choice {
+            start: start.id.clone(),
+            household: starts.household(&start.id, household).id.clone(),
+            starts_on: humanity_systems::time::world_date_of(&d.begins),
+        }
     })
 }
 
@@ -532,7 +541,39 @@ pub fn draw_choice(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, dev: bool)
         }
         card_fold(ui, theme, Place::Choice, kind)
     });
+    begins_row(ui, theme);
     draft_choice(starts)
+}
+
+/// The date the new world begins on (one calendar per world, docs/design/game-clock.md): a field to
+/// write one in, and beneath it, in words, the date and the season it will be, or what is wrong.
+fn begins_row(ui: &mut egui::Ui, theme: &Theme) {
+    use humanity_systems::time;
+    ui.add_space(theme.spacing_sm);
+    let mut typed = DRAFT.with(|d| d.borrow().begins.clone());
+    crate::gui::widgets::form_row(ui, theme, t("where_you_live.begins"), |ui| {
+        ui.add(egui::TextEdit::singleline(&mut typed).desired_width(110.0).char_limit(10).hint_text(t("where_you_live.begins_example"))).hint("where_you_live.begins_hint");
+    });
+    let today = super::calendar::today_day();
+    let chosen = time::world_date_of(&typed);
+    let day = chosen.unwrap_or(today);
+    let bad = chosen.is_none() && !typed.trim().is_empty();
+    let line = if bad {
+        let years = time::WORLD_YEARS;
+        tf("where_you_live.begins_bad", &[("example", &humanity_core::civil_date::day_text(today)), ("first", years.start()), ("last", years.end())])
+    } else {
+        let season = time::GameTime { starts_on: day, ..Default::default() }.season_now();
+        let said = [("date", &dated(day) as &dyn std::fmt::Display), ("season", &t_dyn(&format!("where_you_live.in_season.{}", season.id())))];
+        tf(if chosen.is_some() { "where_you_live.begins_other" } else { "where_you_live.begins_today" }, &said)
+    };
+    ui.label(RichText::new(line).size(theme.font_size_small).color(if bad { theme.warning() } else { theme.text_secondary() }));
+    DRAFT.with(|d| d.borrow_mut().begins = typed);
+}
+
+/// A day in words with its year, "24 December 2026".
+pub(crate) fn dated(day: i64) -> String {
+    let (y, m, d) = humanity_core::civil_date::epoch_days_to_ymd(day);
+    tf("settings.recovery.day", &[("day", &d), ("month", &t_dyn(&format!("calendar.month_{m}"))), ("year", &y)])
 }
 
 /// A server's card (Characters, lane 2B), from that server's last `game_home` answer: where the
@@ -613,7 +654,7 @@ pub fn draw_server(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, answer: Op
                             .show(ui, theme)
                         {
                             let household = kind.local.map(|_| draft_household(starts, kind.id)).unwrap_or_default();
-                            chosen = Some(Choice { start: kind.id.to_string(), household });
+                            chosen = Some(Choice { start: kind.id.to_string(), household, starts_on: None });
                         }
                     }
                     card_fold(ui, theme, Place::Server, kind)

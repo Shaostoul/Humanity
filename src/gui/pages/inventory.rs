@@ -2332,6 +2332,10 @@ pub(crate) fn draw_garden_section(
                                                 if !c.light_need.is_empty() {
                                                     stat(ui, t("inventory.crop_light_need"), c.light_need.clone());
                                                 }
+                                                // A field crop out of its season, and when it grows again (farming::season_word).
+                                                if !c.season.is_empty() {
+                                                    stat(ui, t("inventory.crop_season"), c.season.clone());
+                                                }
                                                 // The unit's pH against the crop's window (farming::soil_ph).
                                                 if let Some(ph) = c.ph {
                                                     let (k, v) = if c.ph_held {

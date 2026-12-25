@@ -354,6 +354,11 @@ pub struct GameWorld {
     /// the crew walk and do their chores in real seconds, so a figure never
     /// sprints at a faster speed.
     pub time_scale: f64,
+    /// THE SHARED WORLD'S CALENDAR (docs/design/game-clock.md): the date it began, a day number
+    /// (`humanity_core::civil_date`). A new world begins today; the date everyone in it reads, its
+    /// sky, seasons and crops follow from it and the clock. An admin may set the date
+    /// (server_settings_update.rs `set_world_date`). Saved with the world.
+    pub starts_on: i64,
     pub tick_rate: f32,
     /// The ship's rooms: its shared zones and the labelled volumes in them, from the ship file
     /// (ship_world.rs `shared_rooms`; increment 3, until which these were the Pioneer's).
@@ -676,6 +681,7 @@ impl GameWorld {
             next_entity_id: 1,
             game_time: 0.0,
             time_scale: crate::relay::storage::default_world_time_scale(),
+            starts_on: humanity_core::civil_date::today(0),
             tick_rate: 20.0,
             rooms: Vec::new(),
             room_finder: Default::default(),
@@ -1641,8 +1647,25 @@ impl GameWorld {
             "type": "game_time_sync",
             "game_time": self.game_time,
             "time_scale": self.time_scale,
+            "starts_on": humanity_core::civil_date::day_text(self.starts_on),
+            "date": humanity_core::civil_date::day_text(self.date()),
             "server_time": server_time,
         })
+    }
+
+    /// The whole days the shared world has run, on its own clock.
+    fn days_run(&self) -> i64 {
+        (self.game_time.max(0.0) / humanity_systems::time::EARTH_DAY_S) as i64
+    }
+
+    /// Its date now, a day number.
+    pub fn date(&self) -> i64 {
+        self.starts_on + self.days_run()
+    }
+
+    /// Make its date now `day`: the clock runs on as it stood, only what it counts from moves.
+    pub fn set_date(&mut self, day: i64) {
+        self.starts_on = day - self.days_run();
     }
 
     /// Get the number of player entities currently in the world.
@@ -1770,6 +1793,7 @@ impl GameWorld {
             entities: &'a HashMap<u64, GameEntity>,
             next_entity_id: u64,
             game_time: f64,
+            starts_on: String,
             air_events: &'a [humanity_systems::ship_air::AirEvent],
             air_holes: &'a [humanity_systems::sealing::Hole],
         }
@@ -1777,6 +1801,7 @@ impl GameWorld {
             entities: &self.entities,
             next_entity_id: self.next_entity_id,
             game_time: self.game_time,
+            starts_on: humanity_core::civil_date::day_text(self.starts_on),
             air_events: &self.air_events,
             air_holes: &self.air_holes,
         };
@@ -1803,6 +1828,11 @@ impl GameWorld {
         // mark OR the freshly-populated world's — avoids id reuse.
         self.next_entity_id = stored.next_entity_id.max(self.next_entity_id);
         self.game_time = stored.game_time;
+        // A world stored without a date is on today's.
+        match stored.starts_on {
+            Some(day) => self.starts_on = day,
+            None => self.set_date(humanity_core::civil_date::today(0)),
+        }
         self.air_events = stored.air_events;
         self.air_holes = stored.air_holes;
         self.run_clock_at(self.time_scale); // the owner may have changed its speed since this was saved

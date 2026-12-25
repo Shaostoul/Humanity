@@ -141,12 +141,16 @@ itself, so shaping the starting home keeps working. Revisit at launch.
   previous session's clock, so a garden rewound on restart (a code comment
   claimed the clock was saved; nothing wrote it). `save_active_home` now stores
   it, and `save_load::resume_home` restores it through a TimeSystem request
-  channel (`time_restore_elapsed_request`). The clock never resumes behind the
+  channel (`time_restore_request`). The clock never resumes behind the
   newest planting, which heals saves written before the fix.
 - **The clock is NOT jumped forward by the time away.** Every system that
   reads the clock would then advance offline by accident, which is exactly
   what "What must NOT advance offline" forbids. Instead each system opts in
   inside `save_load::catch_up_world`:
+  - **The date (2026-12-24):** the days away count on the world's calendar
+    (`WorldSave::days_away`, whole days on the date, the rest kept), so the
+    season and the sky are those of the date the world has come to
+    ([game-clock.md](game-clock.md), "The calendar").
   - **Crops:** living crops' `planted_at` moves back by the time away, so the
     growth-speed setting applies to those hours like any others. Water and
     health are per-tick and are not advanced (offline upkeep).

@@ -95,7 +95,7 @@ impl Homestead {
     /// systems, the person in the world and standing where they arrived. Returns the time the
     /// world moved on by.
     pub(crate) fn step(&mut self, dt: f32) -> f32 {
-        self.clock.advance_by(dt);
+        self.clock.advance_by(dt, humanity_systems::time::sky_seconds(&self.sim.data_store));
         if let Some(r) = self.routine.as_mut() {
             r.before_step(&self.sim.game_world.world, &self.sim.data_store, &mut self.gui);
         }

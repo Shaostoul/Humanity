@@ -8282,7 +8282,7 @@ fn weather_panel_time_stop_publishes_converted_global_hour() {
     state.world.show_weather_panel = true;
     state.world.game_time = Some(crate::gui::GuiGameTime {
         hour: 0.0,
-        day_count: 0,
+        day: 20_811,
         season: "Spring".to_string(),
         is_daytime: false,
         local_hour: Some(8.0),

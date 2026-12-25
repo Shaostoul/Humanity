@@ -3212,6 +3212,7 @@ pub async fn handle_game_perceive(
         "environment": {
             "game_time": world.game_time,
             "time_scale": world.time_scale,
+            "date": humanity_core::civil_date::day_text(world.date()),
             "ship": world.ship_name,
         },
         "player": {

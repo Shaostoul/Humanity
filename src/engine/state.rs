@@ -1143,10 +1143,6 @@ pub(crate) struct EngineState {
     /// a sweep default - a frozen clock makes every "does it move" gate
     /// unfalsifiable.
     pub(crate) anim_clock_pin: Option<f32>,
-    /// Dev/showcase pin for the sky's date, in seconds since J2000.0 (None = the real date now). Set by
-    /// showcase_request {"sky_date":"2026-12-08"|"auto"}, read by `frame_clock` alone, into the frame's
-    /// clock. So a view of the Moon's ground is lit the same on every day it is taken (BUG-666).
-    pub(crate) sky_date_pin: Option<f64>,
     /// Dev/showcase request for an ocean disaster event pin (ABYSSAL rung 2):
     /// showcase_request {"ocean_event":"tsunami"|"rogue"|"maelstrom"|
     /// "hurricane"|"off"}, optional "ocean_event_bearing" in radians in the

@@ -1131,6 +1131,10 @@ pub enum RelayMessage {
         /// The shared world's clock speed, game seconds per real second (2026-10-04).
         #[serde(default)]
         world_time_scale: Option<f64>,
+        /// The date the shared world is on from now ("2027-05-01"): moves the world's own calendar,
+        /// which is kept with the world, not with the settings (handlers/server_settings_update.rs).
+        #[serde(default)]
+        world_date: Option<String>,
         /// The fleet's supply, "unlimited" or "stocked" (2026-10-04, handlers/fleet_ledger.rs).
         #[serde(default)]
         fleet_supply_mode: Option<String>,
