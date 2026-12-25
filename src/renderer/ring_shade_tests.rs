@@ -94,7 +94,7 @@ fn ask(@builtin(global_invocation_id) id: vec3<u32>) {{
     let own = if inside { NIGHT } else { SUN };
     let shade = rows.map_or([[0.0; 4]; 3], |r| {
         let [_, [_, [floor_radius_m, a, b, _]]] = r.rows;
-        RingShade { from_above: [0.2; 3], from_below: [0.4; 3], panes: PANES, floor_radius_m, ends_m: [a, b], along: 1.0, strip_half_m: STRIP_M, eye_m: 0.0, roof_m: 30.0 }.rows()
+        RingShade { from_above: [0.2; 3], from_below: [0.4; 3], panes: PANES, key: own.2, floor_radius_m, ends_m: [a, b], along: 1.0, strip_half_m: STRIP_M, eye_m: 0.0, roof_m: 30.0 }.rows([1.0, 1.0, 0.0, 0.0])
     });
     let [light, key] = rows.map(|r| r.rows).unwrap_or_default();
     let dir = |l: KeyLight, w: f32| [l.0[0], l.0[1], l.0[2], w];
@@ -189,8 +189,36 @@ fn the_roof_is_a_sky_from_under_it() {
     for t in &told[2..] {
         assert_eq!(t.panes, Vec3::ZERO);
     }
-    let night = RingShade { from_above: [0.2; 3], from_below: [0.4; 3], panes: [0.0; 3], floor_radius_m: FLOOR_M, ends_m: [0.0, 1.0], along: 1.0, strip_half_m: STRIP_M, eye_m: 0.0, roof_m: 30.0 };
-    assert_eq!(night.rows()[1][3], 0.0, "clear panes say nothing");
+    let night = RingShade { from_above: [0.2; 3], from_below: [0.4; 3], panes: [0.0; 3], key: 0.0, floor_radius_m: FLOOR_M, ends_m: [0.0, 1.0], along: 1.0, strip_half_m: STRIP_M, eye_m: 0.0, roof_m: 30.0 };
+    assert_eq!(night.rows([1.0, 1.0, 0.0, 4.0])[1][3], 0.0, "clear panes say nothing");
+}
+
+/// FROM A ROOM BY DAY THE GARDEN'S SHADE IS HELD BACK AS ITS SUNLIT GROUND IS (2026-12-25), so what is outside a window keeps its own light and dark:
+/// the shade under a tree stays the same share of the open ground beside it that it is to someone standing there. Out of doors nothing
+/// is held, and nothing by lamplight.
+/// Seen red 2026-12-25 with the shade left as it was: the shade was shown at 2.6 and the sunlit slab at 0.7.
+#[test]
+fn from_a_room_the_shade_outside_is_held_back_as_the_sunlight_is() {
+    let look = crate::renderer::exposure::curve::Look::parse(humanity_core::embedded_data::LIGHTING_EXPOSURE_RON).expect("it reads");
+    let day = |key: f32| RingShade { from_above: [0.03; 3], from_below: [0.05; 3], panes: [0.015; 3], key, floor_radius_m: FLOOR_M, ends_m: [0.0, 1.0], along: 1.0, strip_half_m: STRIP_M, eye_m: 0.0, roof_m: 30.0 };
+    // A noon of 32,000 lux; what the eye is used to in the square, and in a room beside it.
+    let noon = 32_000.0 / crate::renderer::light::LUX_PER_UNIT;
+    let seen = |key: f32, used_to: f32| {
+        let e = look.exposure_for(used_to);
+        let row = crate::renderer::camera::exposure_row(e, look.sunlit_at(e));
+        let white = key * std::f32::consts::FRAC_1_PI * e;
+        (white.min(row[3]), day(key).rows(row).map(|r| r[0] * e))
+    };
+    let (sun, [above, below, _]) = seen(noon, 60.0);
+    assert!((1.0..=2.5).contains(&sun), "a white wall in the sun is shown at {sun}");
+    let (out_sun, [out_above, out_below, _]) = seen(noon, 2300.0);
+    for (what, inside, outside) in [("from overhead", above / sun, out_above / out_sun), ("from the ground", below / sun, out_below / out_sun)] {
+        assert!((inside / outside - 1.0).abs() < 0.01, "the shade's light {what} is {inside} of the sunlight from a room, {outside} out there");
+    }
+    assert_eq!(day(noon).rows([4.0, 0.25, 0.0, 0.0])[0][0], 0.03, "a page's picture holds nothing back");
+    let evening = 10.0 / crate::renderer::light::LUX_PER_UNIT;
+    let e = look.exposure_for(1.0);
+    assert_eq!(day(evening).rows(crate::renderer::camera::exposure_row(e, look.sunlit_at(e)))[1][0], 0.05, "nor does an eye in the lamp-lit street");
 }
 
 /// A RING IS LIT THE SAME FROM BOTH SIDES OF ITS GLASS. The far garden, the second ring and the disc have the
