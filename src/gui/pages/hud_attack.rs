@@ -316,6 +316,7 @@ pub(crate) mod tests {
     /// takes the key first. With nothing to do about an attack, all of them are said as before.
     ///
     /// RED 2026-12-23 with the prompts as they were: "[E] open Chair" over "[E] Dr. Kel: Wash the bite".
+    /// Red again 2026-12-23 with it is said while e does something else.
     #[test]
     fn only_the_job_says_what_e_does() {
         let ctx = crate::gui::headless::context();
@@ -330,7 +331,8 @@ pub(crate) mod tests {
         gs.build.structure_prompt = "[E] open Chest".into();
         gs.world.death_pack.prompt = "[E] Take back your pack".into();
         gs.world_people.livestock_prompt = "[E] collect Egg".into();
-        let others = ["[E] open Chair", "[E] open door", "[E] open Chest", "[E] Take back your pack", "[E] collect Egg"];
+        gs.world.giving.prompt = "[E] Pick up Rope".into();
+        let others = ["[E] Pick up Rope", "[E] open Chair", "[E] open door", "[E] open Chest", "[E] Take back your pack", "[E] collect Egg"];
         let said = |gs: &mut crate::gui::GuiState, text: &str| {
             let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1280.0, 900.0))), ..Default::default() };
             let out = ctx.run_pass(input, |ctx| crate::gui::pages::hud::draw(ctx, &theme, gs, 0.0, glam::Mat4::IDENTITY, glam::Vec3::ZERO));

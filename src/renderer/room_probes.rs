@@ -642,21 +642,69 @@ pub const SLAB_SUN_REACH_M: f32 = 1.0;
 /// slab's underside to its top. Built by `engine::room_gi::occluder_slabs` in
 /// the home frame and shifted into render space each frame with the rooms. A
 /// glass slab passes light and is never one (`FloorSlab::passes_light`).
+///
+/// A ring's floor is laid in flat plates, each turned a little to the next, and what stands on another
+/// plate than the eye's is drawn turned with it. So a slab there leans too: `lean` metres up for every
+/// metre along z, about its middle; `min` and `max` are then the box round it. (BUG-785: until
+/// 2026-12-24 it was only moved, so a wide roof counted one side of itself as under itself.)
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct OccluderSlab {
     pub min: Vec3,
     pub max: Vec3,
+    pub lean: f32,
 }
 
 impl OccluderSlab {
-    /// The same slab moved by `off` (home frame to render space).
-    pub fn shifted(&self, off: Vec3) -> OccluderSlab {
-        OccluderSlab { min: self.min + off, max: self.max + off }
+    /// A level slab from corner to corner.
+    pub fn level(min: Vec3, max: Vec3) -> OccluderSlab {
+        OccluderSlab { min, max, lean: 0.0 }
     }
 
-    /// The height of the plane the crossing test uses.
+    /// The same level slab where it is drawn, home frame to render space: `shift` says how far each place is
+    /// moved, so two places of the slab say how it is turned (about x, which is all a ring's plates do). None
+    /// for one turned over 60 degrees: that is a sixth of the way round the ring, where nobody sees under a roof.
+    pub fn laid(&self, shift: &dyn Fn(Vec3) -> Vec3) -> Option<OccluderSlab> {
+        let middle = (self.min + self.max) * 0.5;
+        let half = (self.max - self.min) * 0.5;
+        let at = |z: f32| middle.with_z(z) + shift(middle.with_z(z));
+        // A little in from its edges, which may be the plate's own.
+        let way = at(middle.z + half.z * 0.9) - at(middle.z - half.z * 0.9);
+        if way.y == 0.0 && way.z > 0.0 {
+            let off = shift(middle);
+            return Some(OccluderSlab { min: self.min + off, max: self.max + off, lean: 0.0 });
+        }
+        let level = way.z / way.length();
+        if !(level > 0.5) {
+            return None;
+        }
+        let lean = way.y / way.z;
+        let deep = half.z * level;
+        let round = Vec3::new(half.x, half.y + lean.abs() * deep, deep);
+        let to = at(middle.z);
+        Some(OccluderSlab { min: to - round, max: to + round, lean })
+    }
+
+    /// The height of the plane the crossing test uses, at the slab's middle.
     pub fn mid_y(&self) -> f32 {
         (self.min.y + self.max.y) * 0.5
+    }
+
+    /// The height of that plane where z is 0, which with the lean is the whole of it.
+    fn plane_at_0(&self) -> f32 {
+        self.mid_y() - self.lean * (self.min.z + self.max.z) * 0.5
+    }
+
+    /// How far `p` is over that plane, straight up.
+    fn over(&self, p: Vec3) -> f32 {
+        p.y - self.lean * p.z - self.plane_at_0()
+    }
+
+    /// True when one path crosses both slabs' planes at one point: they are one layer (`layered_rows`).
+    fn in_one_plane_with(&self, o: &OccluderSlab) -> bool {
+        if self.lean == 0.0 && o.lean == 0.0 {
+            return (self.min.y - o.min.y).abs() <= 1e-4 && (self.max.y - o.max.y).abs() <= 1e-4;
+        }
+        (self.lean - o.lean).abs() <= 1e-5 && (self.plane_at_0() - o.plane_at_0()).abs() <= 2e-3
     }
 
     /// Distance from `p` to the slab's box (0 inside).
@@ -677,8 +725,7 @@ impl OccluderSlab {
     /// are on opposite sides of its mid-plane and the path crosses it inside
     /// the rectangle. WGSL `slab_segment_blocks`.
     pub fn blocks_segment(&self, p: Vec3, q: Vec3) -> bool {
-        let m = self.mid_y();
-        let (dp, dq) = (p.y - m, q.y - m);
+        let (dp, dq) = (self.over(p), self.over(q));
         if dp * dq >= 0.0 {
             return false;
         }
@@ -691,12 +738,12 @@ impl OccluderSlab {
     /// at infinity (any length; the crossing does not depend on it). The
     /// per-slab reference the GPU's layered walk (`sun_walk`) must equal.
     pub fn blocks_ray(&self, p: Vec3, d: Vec3) -> bool {
-        let dp = p.y - self.mid_y();
-        if dp * d.y >= 0.0 {
+        let (dp, climb) = (self.over(p), d.y - self.lean * d.z);
+        if dp * climb >= 0.0 {
             return false;
         }
-        // Opposite signs again: d.y is not 0.
-        let t = -dp / d.y;
+        // Opposite signs again: climb is not 0.
+        let t = -dp / climb;
         self.rect_holds(p + d * t)
     }
 }
@@ -763,23 +810,24 @@ pub fn sun_blocked_by_slabs(slabs: &[OccluderSlab], rooms_box: (Vec3, Vec3), p: 
 /// slab of its run). Exactly the per-slab answer (`sun_blocked_by_slabs`,
 /// `OccluderSlab::blocks_segment`), pinned by
 /// `the_layered_sun_walk_answers_as_every_slab_would` and
-/// `the_layered_lamp_walk_answers_as_every_slab_would`.
+/// `the_layered_lamp_walk_answers_as_every_slab_would`. A layer row carries its plane: `bmin.w` how
+/// much it leans (metres up a metre of z), `bmax.w` its height where z is 0.
 pub fn layered_rows(slabs: &[OccluderSlab], near: Vec3) -> Vec<GiRoomGpu> {
-    let mut layers: Vec<(f32, f32, Vec<OccluderSlab>)> = Vec::new();
+    let mut layers: Vec<Vec<OccluderSlab>> = Vec::new();
     for s in slabs {
-        match layers.iter_mut().find(|(lo, hi, _)| (lo - s.min.y).abs() <= 1e-4 && (hi - s.max.y).abs() <= 1e-4) {
-            Some(l) => l.2.push(*s),
-            None => layers.push((s.min.y, s.max.y, vec![*s])),
+        match layers.iter_mut().find(|l| l[0].in_one_plane_with(s)) {
+            Some(l) => l.push(*s),
+            None => layers.push(vec![*s]),
         }
     }
     let eye = near;
     let near = |v: &[OccluderSlab]| v.iter().map(|s| s.outside_distance(eye)).fold(f32::INFINITY, f32::min);
     for l in &mut layers {
-        l.2.sort_by(|a, b| a.outside_distance(eye).total_cmp(&b.outside_distance(eye)));
+        l.sort_by(|a, b| a.outside_distance(eye).total_cmp(&b.outside_distance(eye)));
     }
-    layers.sort_by(|a, b| near(&a.2).total_cmp(&near(&b.2)));
+    layers.sort_by(|a, b| near(a).total_cmp(&near(b)));
     let mut rows = Vec::with_capacity(slabs.len() + layers.len());
-    for (_, _, members) in &layers {
+    for members in &layers {
         let (lo, hi) =
             members.iter().fold((Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)), |(a, b), s| (a.min(s.min), b.max(s.max)));
         // The layer's OCCUPANCY GRID: a bit per cell of a LAYER_GRID_X by
@@ -804,8 +852,8 @@ pub fn layered_rows(slabs: &[OccluderSlab], near: Vec3) -> Vec<GiRoomGpu> {
             }
         }
         rows.push(GiRoomGpu {
-            bmin: [lo.x, lo.y, lo.z, 0.0],
-            bmax: [hi.x, hi.y, hi.z, 0.0],
+            bmin: [lo.x, lo.y, lo.z, members[0].lean],
+            bmax: [hi.x, hi.y, hi.z, members[0].plane_at_0()],
             counts: [members.len() as u32, words[0], words[1], words[2]],
             lights: [words[3], words[4], words[5], words[6]],
             ..GiRoomGpu::default()
@@ -853,7 +901,7 @@ pub fn layer_grid_holds(l: &GiRoomGpu, c: Vec3) -> bool {
 pub const RUN_MANY_LAYERS: f32 = -3.0e38;
 
 /// The mid-plane height of a run's one layer (`layered_rows` packing), or
-/// `RUN_MANY_LAYERS` when it has several (or none). A two-storey home has one
+/// `RUN_MANY_LAYERS` when it has several (or none), or one that leans. A two-storey home has one
 /// floor layer, so every run there has one, and the light record carries it
 /// (`light::gpu_packed_with_slabs`): a lamp on the fragment's own side of it
 /// is settled without reading a row (measured 2026-10-21 on the shipped
@@ -861,7 +909,7 @@ pub const RUN_MANY_LAYERS: f32 = -3.0e38;
 /// every in-range lamp reading its layer row on every fragment).
 pub fn run_plane(rows: &[GiRoomGpu]) -> f32 {
     match rows.first() {
-        Some(l) if l.counts[0] as usize + 1 == rows.len() => (l.bmin[1] + l.bmax[1]) * 0.5,
+        Some(l) if l.counts[0] as usize + 1 == rows.len() && l.bmin[3] == 0.0 => l.bmax[3],
         _ => RUN_MANY_LAYERS,
     }
 }
@@ -888,18 +936,15 @@ pub fn segment_walk(rows: &[GiRoomGpu], p: Vec3, q: Vec3) -> (bool, u32) {
         let n = l.counts[0] as usize;
         read += 1;
         let (lmin, lmax) = (Vec3::new(l.bmin[0], l.bmin[1], l.bmin[2]), Vec3::new(l.bmax[0], l.bmax[1], l.bmax[2]));
-        let m = (lmin.y + lmax.y) * 0.5;
-        let (dp, dq) = (p.y - m, q.y - m);
+        let (lean, at_0) = (l.bmin[3], l.bmax[3]);
+        let (dp, dq) = (p.y - lean * p.z - at_0, q.y - lean * q.z - at_0);
         if dp * dq < 0.0 {
             let c = p + (q - p) * (dp / (dp - dq));
             if c.x > lmin.x && c.x < lmax.x && c.z > lmin.z && c.z < lmax.z && layer_grid_holds(l, c) {
                 for j in 1..=n {
                     read += 1;
                     let s = &rows[k + j];
-                    let slab = OccluderSlab {
-                        min: Vec3::new(s.bmin[0], s.bmin[1], s.bmin[2]),
-                        max: Vec3::new(s.bmax[0], s.bmax[1], s.bmax[2]),
-                    };
+                    let slab = OccluderSlab::level(Vec3::new(s.bmin[0], s.bmin[1], s.bmin[2]), Vec3::new(s.bmax[0], s.bmax[1], s.bmax[2]));
                     if slab.rect_holds(c) {
                         return (true, read);
                     }
@@ -926,17 +971,15 @@ pub fn sun_walk(rows: &[GiRoomGpu], rooms_box: (Vec3, Vec3), p: Vec3, d: Vec3) -
         let n = l.counts[0] as usize;
         read += 1;
         let (lmin, lmax) = (Vec3::new(l.bmin[0], l.bmin[1], l.bmin[2]), Vec3::new(l.bmax[0], l.bmax[1], l.bmax[2]));
-        let dp = p.y - (lmin.y + lmax.y) * 0.5;
-        if dp * d.y < 0.0 {
-            let c = p + d * (-dp / d.y);
+        let (lean, at_0) = (l.bmin[3], l.bmax[3]);
+        let (dp, climb) = (p.y - lean * p.z - at_0, d.y - lean * d.z);
+        if dp * climb < 0.0 {
+            let c = p + d * (-dp / climb);
             if c.x > lmin.x && c.x < lmax.x && c.z > lmin.z && c.z < lmax.z && layer_grid_holds(l, c) {
                 for j in 1..=n {
                     read += 1;
                     let s = &rows[k + j];
-                    let slab = OccluderSlab {
-                        min: Vec3::new(s.bmin[0], s.bmin[1], s.bmin[2]),
-                        max: Vec3::new(s.bmax[0], s.bmax[1], s.bmax[2]),
-                    };
+                    let slab = OccluderSlab::level(Vec3::new(s.bmin[0], s.bmin[1], s.bmin[2]), Vec3::new(s.bmax[0], s.bmax[1], s.bmax[2]));
                     if slab.rect_holds(c) {
                         return (true, read);
                     }
@@ -970,7 +1013,7 @@ pub fn merge_slabs(mut slabs: Vec<OccluderSlab>) -> Vec<OccluderSlab> {
                 let x_touch = near(a.max.x, b.min.x) || near(b.max.x, a.min.x);
                 let z_touch = near(a.max.z, b.min.z) || near(b.max.z, a.min.z);
                 if (same_z && x_touch) || (same_x && z_touch) {
-                    merged = Some((i, j, OccluderSlab { min: a.min.min(b.min), max: a.max.max(b.max) }));
+                    merged = Some((i, j, OccluderSlab::level(a.min.min(b.min), a.max.max(b.max))));
                     break 'scan;
                 }
             }
@@ -3255,7 +3298,7 @@ mod tests {
 
     /// A slab of the homestead's upper floor: top 3.0, 0.25 m thick.
     fn floor_slab(x0: f32, z0: f32, x1: f32, z1: f32) -> OccluderSlab {
-        OccluderSlab { min: Vec3::new(x0, 2.75, z0), max: Vec3::new(x1, 3.0, z1) }
+        OccluderSlab::level(Vec3::new(x0, 2.75, z0), Vec3::new(x1, 3.0, z1))
     }
 
     /// The upper bedroom's warm lamp, 0.4 m under the 6 m roof, over a
@@ -3460,7 +3503,7 @@ mod tests {
             assert_eq!(holders, 1, "{s:?}");
         }
         // Different thicknesses never merge.
-        let thin = OccluderSlab { min: Vec3::new(10.0, 2.9, 0.0), max: Vec3::new(20.0, 3.0, 10.0) };
+        let thin = OccluderSlab::level(Vec3::new(10.0, 2.9, 0.0), Vec3::new(20.0, 3.0, 10.0));
         assert_eq!(merge_slabs(vec![floor_slab(0.0, 0.0, 10.0, 10.0), thin]).len(), 2);
     }
 
@@ -3532,7 +3575,7 @@ mod tests {
     #[test]
     fn the_layered_sun_walk_answers_as_every_slab_would() {
         let mut slabs = homestead_floor();
-        slabs.push(OccluderSlab { min: Vec3::new(10.0, 5.75, 40.0), max: Vec3::new(30.0, 6.0, 60.0) });
+        slabs.push(OccluderSlab::level(Vec3::new(10.0, 5.75, 40.0), Vec3::new(30.0, 6.0, 60.0)));
         let rooms_box = (Vec3::ZERO, Vec3::new(55.0, 9.0, 89.0));
         let eye = Vec3::new(45.0, 1.7, 45.0);
         let rows = layered_rows(&slabs, eye);
@@ -3596,7 +3639,7 @@ mod tests {
     #[test]
     fn the_layered_lamp_walk_answers_as_every_slab_would() {
         let mut slabs = homestead_floor();
-        slabs.push(OccluderSlab { min: Vec3::new(10.0, 5.75, 40.0), max: Vec3::new(30.0, 6.0, 60.0) });
+        slabs.push(OccluderSlab::level(Vec3::new(10.0, 5.75, 40.0), Vec3::new(30.0, 6.0, 60.0)));
         let lamps = [
             RoomLight::point(Vec3::new(45.0, 2.7, 45.0), [1.0, 0.95, 0.85], 9.0, 7.0),
             RoomLight::point(Vec3::new(38.5, 5.6, 38.6), [1.0, 0.85, 0.6], 4.0, 7.0),

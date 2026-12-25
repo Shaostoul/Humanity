@@ -2653,7 +2653,7 @@ impl HomeStructure {
     }
 }
 
-fn point_seg_dist(px: f32, pz: f32, a: (f32, f32), b: (f32, f32)) -> f32 {
+pub(crate) fn point_seg_dist(px: f32, pz: f32, a: (f32, f32), b: (f32, f32)) -> f32 {
     let (abx, abz) = (b.0 - a.0, b.1 - a.1);
     let (apx, apz) = (px - a.0, pz - a.1);
     let len2 = abx * abx + abz * abz;
@@ -2981,7 +2981,7 @@ fn corner_column(cx: f32, cz: f32, radius: f32, base: f32, height: f32, segments
 /// do not overlap: `whole` itself where there is no hole. Each hole splits every piece it touches
 /// into at most four: the strips before and after it along x, whole across, and what is left of its
 /// own span either side of it.
-pub(crate) fn rect_without(whole: (f32, f32, f32, f32), holes: &[(f32, f32, f32, f32)]) -> Vec<(f32, f32, f32, f32)> {
+pub fn rect_without(whole: (f32, f32, f32, f32), holes: &[(f32, f32, f32, f32)]) -> Vec<(f32, f32, f32, f32)> {
     let mut pieces = vec![whole];
     for &(hx0, hz0, hx1, hz1) in holes {
         let mut next = Vec::new();

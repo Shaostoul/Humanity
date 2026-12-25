@@ -91,6 +91,8 @@ pub mod market;
 mod large_text_tests;
 pub mod market_directory;
 pub mod market_publish;
+/// The card of another person in the world: hold something out to them.
+pub mod person_card;
 pub mod calculator;
 pub mod calendar;
 pub mod notes;

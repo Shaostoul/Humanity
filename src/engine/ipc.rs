@@ -1333,9 +1333,9 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
                 k if k.starts_with("wear:") => {
                     let slot = k["wear:".len()..].to_string();
                     if x.is_empty() {
-                        state.gui_state.player.outfit.equipped.remove(&slot);
+                        state.gui_state.player.outfit.take_off(&slot);
                     } else {
-                        state.gui_state.player.outfit.equipped.insert(slot, x);
+                        state.gui_state.player.outfit.put_on(&slot, x, 0, 0);
                     }
                     state.gui_state.player.outfit_dirty = true;
                 }
@@ -1948,6 +1948,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
             }
             None => log::warn!("Showcase: zone_look \"{t}\" is not zones or materials - left as it is"),
         }
+    }
+    // {"ship_roof":"pale_sky"} holds the ship's roof by day at that row of data/ship/sunline.ron's `roofs`, "auto" is Settings.
+    if let Some(t) = grab("ship_roof") {
+        log::info!("Showcase: ship_roof -> {t}");
+        state.zone_view.roof_pin = (t != "auto").then_some(t);
     }
     // {"tram":"town"} holds the trams where a car stands at that stop with its doors open, {"tram":"70"}
     // 70 s into its round (engine/trams.rs `hold`); "auto" lets them run.
@@ -2718,10 +2723,10 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         gpu!(state).renderer.eyes.white_pin = match t.trim() { "0" => Some(false), "1" => Some(true), _ => None };
         log::info!("Showcase: eye_white -> {:?} (None: what Settings says)", gpu!(state).renderer.eyes.white_pin);
     }
-    // {"eye_own":"0"}: a thing much brighter than the rest is shown as a camera does, "1": the eye closes down on it by itself
-    // (renderer/eye_own.rs), which is what "auto" does.
+    // {"eye_own":"0"}: a thing much brighter or darker than the rest is shown as a camera does, "1": the eye closes down on it, or
+    // opens for it, by itself (renderer/eye_own.rs), which is what "auto" does; "bright": only the first.
     if let Some(t) = grab("eye_own") {
-        gpu!(state).renderer.eyes.own_pin = match t.trim() { "0" => Some(false), "1" => Some(true), _ => None };
+        gpu!(state).renderer.eyes.own_pin = match t.trim() { "0" => Some([false; 2]), "1" => Some([true; 2]), "bright" => Some([true, false]), _ => None };
         log::info!("Showcase: eye_own -> {:?} (None: on)", gpu!(state).renderer.eyes.own_pin);
     }
     // {"night_sight":"0"}: colours stay however dark it is, "1": they fade (renderer/eye_night.rs), whatever
@@ -3195,6 +3200,8 @@ pub(crate) fn execute_screenshot_capture(
         obj.insert("aboard_station".to_string(), serde_json::json!(state.aboard_station));
         // The tree card stage at this frame (BUG-301): probe-sweep's `min_tree_cards` gate reads it.
         obj.insert("tree_cards".to_string(), crate::engine::tree_card_stage::done_json());
+        // The ring's own hour and light at this frame (BUG-782): probe-sweep's `ring_clock` gate reads it.
+        obj.insert("ring_light".to_string(), crate::engine::zone_view::ring_json(state));
         if let Some(settled) = settled {
             obj.insert("settled".to_string(), serde_json::json!(settled));
         }
@@ -3373,6 +3380,10 @@ pub(crate) enum ViewPasses {
 /// state fields whichever caller asks, so the live frame and a camera can
 /// never disagree about whether it is day.
 pub(crate) fn sky_daylight(state: &EngineState) -> bool {
+    // Aboard, the roof's milky panes are the sky (data/ship/sunline.ron `sky`).
+    if let Some(light) = state.zone_view.sunline_now.filter(|l| l.sky_lux > 0.0) {
+        return crate::renderer::sky_frame::under_panes(light.sky_lux).gone();
+    }
     state
         .frame_lock_body
         .as_deref()
@@ -3418,6 +3429,9 @@ pub(crate) fn sun_over_anchor(anchor_local: glam::DVec3, rot: glam::DQuat, radiu
 /// sun comes up. Read from the same state as [`sky_daylight`], so the fades
 /// and the gate always agree about the sun.
 pub(crate) fn star_fades(state: &EngineState) -> crate::renderer::sky_frame::SkyFades {
+    if let Some(light) = state.zone_view.sunline_now.filter(|l| l.sky_lux > 0.0) {
+        return crate::renderer::sky_frame::under_panes(light.sky_lux);
+    }
     state
         .frame_lock_body
         .as_deref()

@@ -326,15 +326,7 @@ pub struct ShaderLoader {
 /// checks the `embedded_pbr_shader_parses_and_validates` test enforces at
 /// build time.
 pub fn validate_wgsl(source: &str) -> Result<(), String> {
-    let module = wgpu::naga::front::wgsl::parse_str(source)
-        .map_err(|e| format!("parse error: {e}"))?;
-    let mut validator = wgpu::naga::valid::Validator::new(
-        wgpu::naga::valid::ValidationFlags::all(),
-        wgpu::naga::valid::Capabilities::all(),
-    );
-    validator
-        .validate(&module)
-        .map_err(|e| format!("validation error: {e:?}"))?;
+    let (module, info) = read_wgsl(source)?;
     let entries: Vec<&str> = module.entry_points.iter().map(|e| e.name.as_str()).collect();
     let missing: Vec<&str> = required_entry_points()
         .into_iter()
@@ -347,7 +339,44 @@ pub fn validate_wgsl(source: &str) -> Result<(), String> {
         ));
     }
     check_permutation_switches(&module)?;
+    check_switches_filled_in(&module, &info, &[])?;
     check_hlsl_expressible(source)?;
+    Ok(())
+}
+
+/// `source` parsed and validated, as wgpu does when a shader is made.
+fn read_wgsl(source: &str) -> Result<(wgpu::naga::Module, wgpu::naga::valid::ModuleInfo), String> {
+    let module = wgpu::naga::front::wgsl::parse_str(source).map_err(|e| format!("parse error: {e}"))?;
+    let mut validator = wgpu::naga::valid::Validator::new(wgpu::naga::valid::ValidationFlags::all(), wgpu::naga::valid::Capabilities::all());
+    let info = validator.validate(&module).map_err(|e| format!("validation error: {e:?}"))?;
+    Ok((module, info))
+}
+
+/// Everything a graphics driver's side of wgpu asks of any shader before a pipeline, but for the entry points `known` to be right.
+/// Gives back the names of all it has.
+#[cfg(all(test, feature = "native"))]
+pub(super) fn check_any(source: &str, known: &[String]) -> Result<Vec<String>, String> {
+    let (module, info) = read_wgsl(source)?;
+    check_switches_filled_in(&module, &info, known)?;
+    Ok(module.entry_points.iter().map(|e| e.name.clone()).collect())
+}
+
+/// What wgpu does with a module before any pipeline: the switches are filled in, every function is written out anew
+/// with what that settles, and the result is validated once more. A module can be right before and wrong after:
+/// on 2026-12-24 a `let` of a constant vector in `simplex_slope` came out written twice, every check here and on
+/// GitHub was green, and the world drew nothing on the first start. Every shader of the game goes through it in
+/// all_shaders_tests.rs.
+fn check_switches_filled_in(module: &wgpu::naga::Module, info: &wgpu::naga::valid::ModuleInfo, known: &[String]) -> Result<(), String> {
+    use wgpu::naga::back::{pipeline_constants::process_overrides, PipelineConstants};
+    // Only those it has: naga takes a switch the module does not know for a mistake.
+    let has = |name: &str| module.overrides.iter().any(|(_, o)| o.name.as_deref() == Some(name));
+    let off = super::pipeline::ALL_SWITCHES.iter().filter(|name| has(name)).map(|name| ((*name).to_owned(), 0.0)).collect();
+    for (how, constants) in [("on", PipelineConstants::default()), ("off", off)] {
+        for e in module.entry_points.iter().filter(|e| !known.contains(&e.name)) {
+            process_overrides(module, info, Some((e.stage, e.name.as_str())), &constants)
+                .map_err(|x| format!("{} with its switches {how}: {x:?}", e.name))?;
+        }
+    }
     Ok(())
 }
 
