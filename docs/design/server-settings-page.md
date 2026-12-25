@@ -213,6 +213,71 @@ fail2ban, secrets, nginx log retention), an in-app "restore on next restart" for
 door's status, the homepage flavour picker, and moving the remaining slash-command controls onto
 the action registry (its "Build order").
 
+### 7.1 A list of topics, one shown at a time (the operator, 2026-12-25; being built)
+
+The operator, of a picture of the Channels part: "Can we figure out some way to clean this up too? Maybe
+alternating bluish colors so the individual ones stand out better? We really should figure out some way to make
+the server settings page better in general though I'm not sure how. It feels a bit overwhelming at the moment.
+Maybe it needs a table of contents panel on the left? Like the apps page?" And of the two drawings: "Not that I can
+think of. Just gotta make it tech illiterate friendly is the main thing." That is the measure for every line.
+
+1. **The list at the left, one topic at a time at the right**, drawn by the Apps page's own list
+   (`widgets/contents_list.rs`) and "Find a setting" over it, the one Settings has (one search for both pages).
+   In a narrow window the list is a menu on top. The forty parts of today stand in 26 topics under six headings.
+2. **The topics are data**, `data/gui/server_settings.json` (its heading, its words, its icon, who sees it, the settings
+   in it): both apps read it, the search finds a setting in a topic that is not open, and a test draws every topic for
+   every role and fails when a part has no topic, stands in two, or is listed and not drawn. So nothing gets lost.
+3. **Nobody sees a topic they may not use**: everybody has three, a moderator four more, an admin the rest, the
+   owner the books. A heading with nothing under it for you is not drawn. The relay still decides.
+4. **What waits for you stands over any topic** while it waits: claiming a server with no owner, a change of owner to check.
+5. **Save and Put back are the topic's own**: the server's settings are one record, and until now one Save sent all
+   of it. A topic sends its own fields over what the server has, and leaves what was typed in another topic alone.
+6. **Plain words**: a topic, a setting and a switch say what happens for people; the exact word stands in the hint
+   and on its glossary card. A switch says its state in words beside it. No box without a name.
+7. **"For experts" at a topic's end**, with one sentence about when somebody needs it; the search finds it too.
+8. **What cannot be taken back asks first** and says in one sentence what is lost; everything else has Undo after saving.
+9. **In steps**: the list with today's parts moved and otherwise as they are; then Channels as a list in two blues with
+   only the chosen one open; then the first page (how the server does, "Needs you", the commonest jobs); then the
+   plain words, the experts' parts and Undo, topic by topic. The website's page follows each step for the topics it has.
+10. **Five jobs are a test of the page**, each from the first page in at most three presses: change a channel's text,
+    mute somebody, make a backup, see whether all is well, hold a home for somebody.
+
+| Heading | Topic | Who sees it | What is in it, by today's names |
+|---|---|---|---|
+| You | You on this server | everybody | Connected server, identity, role, Profile, Notifications, Disconnect |
+| You | Invites and codes | everybody | The invite link; Device and friend codes |
+| You | Who runs this server | everybody | Who runs this server and its form; Ownership (the owner's handover and successor) |
+| Talking | Channels | moderators | Channels and New channel (admins); Channel moderation (pin) |
+| Talking | Reports | moderators | Reports; clearing them all (admins) |
+| Talking | Hidden and kept | admins | Held copies and their log |
+| Talking | How long messages stay | admins | Rooms' keep time; DM mailbox; Organisation updates |
+| People | Members | moderators | The Members tab, Erase their data; one person by name: mute, kick, and for admins User management |
+| People | Roles | admins | Roles; Upload limits per role |
+| People | Joining | admins | Registration: lockdown, invite codes |
+| People | Muted and banned | moderators | Muted users; Banned users (admins) |
+| The ship | Homes | admins | Homes on the ship; letting one home go |
+| The ship | Waiting line | admins | The line for the shared world |
+| The ship | Rules of the game | admins | Gameplay rules; Shared world clock; Fleet supply |
+| The ship | Banned from the game | admins | Game world bans |
+| The server | Name and welcome | admins | Server name; Server description |
+| The server | Files and sizes | admins | Upload disk cap; Allowed extensions; the way to the Files page's Admin place |
+| The server | Safety | admins | Flood defense; Erased accounts |
+| The server | Linked servers | admins | Federation |
+| Upkeep | Health | admins | System health; Services |
+| Upkeep | Warnings | admins | Alert channels |
+| Upkeep | Backups | admins | Backups; Continuous backup |
+| Upkeep | Traffic | admins | Traffic this month |
+| Upkeep | Books | the owner | The server's books |
+| Upkeep | Clean up | admins | Server maintenance |
+| Upkeep | Every action | admins | Every admin action; Admin log; Admin map |
+
+**What the drawing did not have a place for** and has one now: a person's own part (You on this server, Invites and
+codes), Who runs this server, Hidden and kept, How long messages stay, Rules of the game, Banned from the game,
+Warnings and Clean up. **What the drawing had and the page has no part for**: Flood Day (the day people are invited).
+Everything it needs stands under Homes, Waiting line and Safety, so it is a job on the first page, "Get ready
+for Flood Day", that walks through the three. "Hold a home for somebody" comes to the server with the new ship
+(`homes.hold`).
+
 ## 8. Where to look
 
 - `src/gui/pages/server_settings.rs`: the page, tabs, tiers, policy, channels, roles, members.
