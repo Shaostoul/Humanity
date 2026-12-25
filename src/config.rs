@@ -506,6 +506,10 @@ pub struct AppConfig {
     /// Whether the How-to page's "How this page works" is open. Closed until opened.
     #[serde(default)]
     pub how_to_how_open: bool,
+    /// Each page whose guide the person opened (true) or folded (false), by page id (2026-12-24,
+    /// widgets/page_guide.rs). A page not here starts as data/help/page_guides.json says.
+    #[serde(default)]
+    pub page_guides: std::collections::BTreeMap<String, bool>,
     /// The split of the How-to page's three panes; an unusable one is put back to the default.
     #[serde(default)]
     pub how_to_layout: Vec<f32>,
@@ -1887,6 +1891,7 @@ impl AppConfig {
             files_how_open: state.prefs.settings.files_how_open,
             how_to_view: state.prefs.settings.how_to_view,
             how_to_how_open: state.prefs.settings.how_to_how_open,
+            page_guides: state.prefs.settings.page_guides.clone(),
             how_to_layout: state.prefs.settings.how_to_layout.clone(),
             protected_setup: Some(state.chat.protected.setup.clone()),
             font_size: state.prefs.settings.font_size,
@@ -2199,6 +2204,7 @@ impl AppConfig {
         state.prefs.settings.files_how_open = self.files_how_open;
         state.prefs.settings.how_to_view = self.how_to_view;
         state.prefs.settings.how_to_how_open = self.how_to_how_open;
+        state.prefs.settings.page_guides = self.page_guides.clone();
         state.prefs.settings.how_to_layout = crate::gui::widgets::panes::checked(&self.how_to_layout, &crate::gui::pages::how_to::SHARES);
         // The protected setup is NOT applied from here: it lives in its own file, which boot reads
         // whether or not config.json exists or reads (`load_protected_setup`, lib.rs).

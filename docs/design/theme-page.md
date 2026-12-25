@@ -129,7 +129,10 @@ be, and which are a person's own), `data/gui/backgrounds/` (the patterns and the
 - **Panels and backgrounds (step 5)** is what lies behind every page:
   - *A pattern or a picture*: seven patterns and a picture of our galaxy (the website's own sky, made for it), each a tile
     to press, and any picture a person adds. A pattern takes a colour, a size and a strength; a picture covers the window and takes a strength.
-  - *A tint* over it, and *how solid the boxes on it are*, 30% to 100%; the words in them are always solid.
+  - *A tint* over it, and *how solid the boxes on it are*, 30% to 100%; the words in them are always solid. Half since 2026-12-24
+    (the operator: "Can we do something to soften the harsh black boxes under text?"): over the website's own sky too
+    (theme.css `--card-ground`), where a box with no line round it fades out past its edges (`.hos-card.soft`,
+    `quiet_card` in mission.rs). What floats over a page stays solid.
   - **Windows, menus and hints stay plain**, so they are always easy to read; and the page says when the words on the
     pages are hard to read on what was chosen (4.5 to 1, at its palest and its darkest).
   - They are files (`data/gui/backgrounds/`): an SVG put there is a pattern, any other picture covers the window. The app shows

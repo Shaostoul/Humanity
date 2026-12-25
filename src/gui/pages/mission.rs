@@ -429,10 +429,12 @@ fn accent_card(ui: &mut egui::Ui, theme: &Theme, title: &str, add_contents: impl
         });
 }
 
-/// The borderless card, for the long words, which read as prose rather than calls to action.
+/// The borderless card, for the long words, which read as prose rather than calls to action. Its ground fades
+/// out past its edges (the website's .hos-card.soft): a frame's shadow is drawn under all of it, so it is the
+/// whole ground and the frame has no fill.
 fn quiet_card(ui: &mut egui::Ui, theme: &Theme, title: &str, add_contents: impl FnOnce(&mut egui::Ui)) {
     Frame::NONE
-        .fill(theme.bg_card())
+        .shadow(egui::Shadow { offset: [0, 0], blur: theme.spacing_xl as u8, spread: theme.spacing_md as u8, color: theme.bg_card() })
         .corner_radius(CornerRadius::same(theme.border_radius as u8))
         .inner_margin(theme.card_padding)
         .show(ui, |ui| {

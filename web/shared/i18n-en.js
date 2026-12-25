@@ -21655,6 +21655,13 @@ window.HOS_I18N_EN = {
     "title": "Ownership",
     "waiting": "Sent. Waiting for the server to check it..."
   },
+  "page_guide": {
+    "fold": "Fold",
+    "fold_hint": "Folds this guide to a tab at the page's edge.",
+    "label": "Guide to this page",
+    "tab": "Guide",
+    "tab_hint": "Opens the guide to this page."
+  },
   "page_meta": {
     "image_alt": "HumanityOS: software to unite humanity in peaceful harmony.",
     "accord": "Read the Humanity Accord, the shared principles HumanityOS is built on, one document at a time.",

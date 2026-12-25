@@ -79,12 +79,15 @@ impl HelpRegistry {
     /// Both land in the SAME `pages` map the web client uses, so a topic added
     /// for a web route immediately shows up on the matching native screen.
     pub fn topics_for_page(&self, page_name: &str) -> Vec<&HelpTopic> {
-        let derived = format!("/{}", page_name.to_lowercase());
-        let route = self.native_pages.get(page_name).map(|s| s.as_str()).unwrap_or(&derived);
         self.pages
-            .get(route)
+            .get(&self.route_for_page(page_name))
             .map(|ids| ids.iter().filter_map(|id| self.topics.get(id)).collect())
             .unwrap_or_default()
+    }
+
+    /// The address a native page has in the shared `pages` map (see [`Self::topics_for_page`]).
+    pub fn route_for_page(&self, page_name: &str) -> String {
+        self.native_pages.get(page_name).cloned().unwrap_or_else(|| format!("/{}", page_name.to_lowercase()))
     }
 
     pub fn len(&self) -> usize { self.topics.len() }
