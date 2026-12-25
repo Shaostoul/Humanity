@@ -374,8 +374,8 @@ function ownProfileSettled() {
 }
 
 // Changes waiting from before this connection go once the server's copy has been heard, once per
-// socket: not again on every copy that comes back (a bio the server tidies, its HTML taken out, never
-// matches exactly, and would otherwise go every 30 seconds).
+// socket: not again on every copy that comes back (a bio the server tidies, a space put in
+// after a "<", never matches exactly, and would otherwise go every 30 seconds).
 let waitingPushedOnce = false;
 
 /** A new socket (app.js openSocket): nothing goes until this one has heard the server's copy, and

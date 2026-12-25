@@ -488,6 +488,8 @@ pub const WS_ALWAYS_ON: &[&str] = &[
     // settings and the refusal a sender is given. Changing who can reach you must work whatever
     // the owner offers, for the same reason: it is a person's own protection.
     "reach_set", "reach_settings", "reach_refused",
+    // The person's own sealed block list, for all their devices (2026-12-24, handlers/block_lists.rs).
+    "block_list", "block_list_put",
     // Reporting someone, and the admins and moderators reviewing reports (2026-10-09,
     // handlers/reports.rs). Reporting is a person's own protection, like the two above, and harm
     // can come through any part of a server (a game, a voice room), so it must not go
@@ -3697,7 +3699,7 @@ mod tests {
     use crate::relay::test_log::LogLines;
 
     /// The same rows for two accounts, so their erases can be compared: two messages, a sealed
-    /// DM waiting, a task, a "who can reach me" choice and a friend code.
+    /// DM waiting, a task, a "who can reach me" choice, a sealed block list and a friend code.
     fn seed_account(state: &crate::relay::relay::RelayState, key: &str, name: &str) {
         for (n, text) in ["first", "second"].iter().enumerate() {
             state
@@ -3713,6 +3715,7 @@ mod tests {
         state.db.mailbox_put(key, "sealed").unwrap();
         state.db.create_task("A task", "", "backlog", "medium", None, key, "").unwrap();
         state.db.set_reach_settings(key, &[("message", "friends")]).unwrap();
+        assert!(state.db.keep_block_list(key, "c2VhbGVk", 0).unwrap());
         let in_a_day = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64 + 86_400_000;
         state.db.create_friend_code(key, in_a_day, 1).unwrap();
     }
@@ -3847,7 +3850,7 @@ mod tests {
             .collect();
         let admin_counts = admin_counts.join(", ");
         assert_eq!(admin_counts, own_counts, "the admin's erase removed different rows from the person's own");
-        for part in ["messages: 2", "dm_mailbox: 1", "friend_codes: 1", "tasks: 1", "membership: 1", "registered_name: 1", "reach_settings: 1", "ship_plots: 1"] {
+        for part in ["messages: 2", "dm_mailbox: 1", "friend_codes: 1", "tasks: 1", "membership: 1", "registered_name: 1", "reach_settings: 1", "block_lists: 1", "ship_plots: 1"] {
             assert!(admin_counts.contains(part), "the receipt is missing {part}: {admin_counts}");
         }
         assert!(admin_heard.iter().all(|f| f["type"] != "account_erased"), "the admin was told to leave: {admin_heard:?}");
@@ -4414,6 +4417,56 @@ mod tests {
         assert_eq!(answer["settings"]["message"], "anyone", "{answer}");
         assert_eq!(state.db.reach_audience_of(&key, "message").as_deref(), Some("anyone"), "and saved");
         sock.close(None).await.ok();
+    }
+
+    /// A person's sealed block list over real sockets (handlers/block_lists.rs, BUG-437), with EVERY
+    /// feature switched off: each of their devices is told what is held as it signs in, before the
+    /// channel list (an app fetches its mail on that), and again after every put; a put over a
+    /// version its device had not read is not kept; and nobody else hears of any of it.
+    #[tokio::test]
+    async fn a_block_list_reaches_every_device_of_its_owner_and_nobody_else() {
+        let mut off = Features::default();
+        for f in Feature::ALL {
+            off.set(f, false);
+        }
+        let (state, port) = spawn_relay("block_lists", off).await;
+        let told = |v: &Value| matches!(v["type"].as_str(), Some("block_list" | "channel_list")).then(|| v.clone());
+        let held = |data: Value, version: u64| serde_json::json!({ "type": "block_list", "data": data, "version": version });
+        let put = |data: &str, after: u64| serde_json::json!({ "type": "block_list_put", "data": data, "after": after });
+
+        let (mut phone, key) = bind_socket(&state, port, [78u8; 32], Some("Blocker"), 1).await;
+        assert_eq!(next_frame_with(&mut phone, told).await, Some(held(Value::Null, 0)), "told as it signs in, before the channel list");
+        let (mut other, _) = bind_socket(&state, port, [79u8; 32], Some("Another"), 1).await;
+        next_frame_with(&mut other, |v| (v["type"] == "block_list").then(|| v.clone())).await.expect("their own");
+
+        send_json(&mut phone, put("Zmlyc3Q=", 0)).await;
+        let only = |v: &Value| (v["type"] == "block_list").then(|| v.clone());
+        assert_eq!(next_frame_with(&mut phone, only).await, Some(held("Zmlyc3Q=".into(), 1)), "kept with every feature off");
+
+        let (mut laptop, same) = bind_socket(&state, port, [78u8; 32], Some("Blocker"), 2).await;
+        assert_eq!(same, key);
+        assert_eq!(next_frame_with(&mut laptop, told).await, Some(held("Zmlyc3Q=".into(), 1)), "a second device is told as it signs in");
+        send_json(&mut laptop, put("c2Vjb25k", 1)).await;
+        for sock in [&mut phone, &mut laptop] {
+            assert_eq!(next_frame_with(sock, only).await, Some(held("c2Vjb25k".into(), 2)), "each device hears of a change at once");
+        }
+        send_json(&mut phone, put("bGF0ZQ==", 1)).await;
+        assert_eq!(next_frame_with(&mut phone, only).await, Some(held("c2Vjb25k".into(), 2)), "a put over a version it had not read is not kept");
+
+        // The other person asks something of their own; no block list came before its answer.
+        send_json(&mut other, serde_json::json!({ "type": "reach_set", "settings": { "message": "anyone" } })).await;
+        let next = next_frame_with(&mut other, |v| (v["type"] == "block_list" || v["settings"]["message"] == "anyone").then(|| v.clone())).await.expect("their answer");
+        assert_eq!(next["type"], "reach_settings", "nobody else hears of it: {next}");
+
+        // A server that cannot keep it says that (told the old copy, each device would put again), and
+        // so does one that cannot read it, as it signs a device in: never that it holds nothing.
+        let failed = Some(serde_json::json!({ "type": "block_list", "failed": true }));
+        state.db.with_conn_mut(|c| c.execute_batch("CREATE TRIGGER full BEFORE INSERT ON block_lists BEGIN SELECT RAISE(ABORT, 'full'); END")).unwrap();
+        send_json(&mut phone, put("bW9yZQ==", 2)).await;
+        assert_eq!(next_frame_with(&mut phone, only).await, failed, "could not be kept");
+        state.db.with_conn_mut(|c| c.execute("DROP TABLE block_lists", [])).unwrap();
+        let (mut tablet, _) = bind_socket(&state, port, [78u8; 32], Some("Blocker"), 3).await;
+        assert_eq!(next_frame_with(&mut tablet, told).await, failed, "could not be read");
     }
 
     /// Asking for key cards over a real socket (handlers/key_cards.rs, docs/design/key-cards.md),

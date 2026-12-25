@@ -7,9 +7,9 @@
 //!   encrypted with a key from the seed.
 //! - [`add`], [`change`], [`delete`]: done here at once and saved, then sent to my other devices
 //!   as a note to myself: one sealed DM from me to me in my own mailbox on every server I am
-//!   connected to (`block::note_put_text`, `block::to_my_mailboxes`, the block list's own way).
+//!   connected to (`block::note_put_text`, `block::to_my_mailboxes`).
 //!   With none connected the ids wait in the file and go out on the next connection ([`flush`],
-//!   on every member list beside the block list's notes).
+//!   on every member list).
 //! - [`screens_dm`]: THE arrival rule, on the server I am on (engine/dm.rs `ingest_dm`) and on a
 //!   parked one (engine/bg_connections.rs `bg_screen`): a DM whose text starts with the marker is
 //!   never stored or shown as a message. One from me to me is merged in; one from anyone else is
@@ -114,8 +114,7 @@ fn send(gs: &GuiState, records: &[Record]) -> bool {
     true
 }
 
-/// Send what was made while no server was connected (on every member list, beside the block
-/// list's notes). What still cannot go out waits for the next connection.
+/// Send what was made while no server was connected (on every member list). What still cannot go out waits for the next connection.
 pub(crate) fn flush(gs: &mut GuiState) {
     if !gs.homes.mine_tasks.as_ref().is_some_and(|m| !m.unsent().is_empty()) {
         return;
