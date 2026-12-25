@@ -55,7 +55,7 @@
 const fs = require('fs');
 const path = require('path');
 const { fingerprint, places, sections } = require('../web/shared/i18n.js');
-const { layTable } = require('./lib/data-tables.js');
+const { layTable, kindsOf } = require('./lib/data-tables.js');
 const { wordPlaces } = require('./lib/word-places.js');
 const { starterOf, repeatsOf, doubtsOf, sheet } = require('./lib/translation-help.js');
 
@@ -700,6 +700,8 @@ function main() {
     const voice = notes.voice;
     const known = pairsOf(code);
     const again = repeatsOf(known);
+    // A name in a table says what kind of thing it is.
+    const kinds = new Map([...new Set(keys.map(groupOf).filter(isTable))].map((f) => [f, kindsOf(f, fs.readFileSync(path.join(DATA, f), 'utf8'))]));
     split(keys, en, Number(o.words) || 4500).forEach((run, i) => {
       const stem = (o.name || (cmd === 'batch' ? 'batch' : 'pairs')) + '-' + String(i + 1).padStart(2, '0');
       // One form for the whole file: a file in both was answered in both, and the answer to a short line
@@ -740,7 +742,7 @@ function main() {
         // The group stands once above its lines: repeated on each, it was a tenth of what a translator reads.
         const inIt = groupOf(k) === group ? '' : '# In ' + groupOf(k) + '\n';
         group = groupOf(k);
-        const line = (said ? '# ' + said + '\n' : '') + inIt + n + '|' + at.slice(group.length + 1) + '|' + placeWords(shownBy.get(k), en.get(k)) + '|' + oneLine(en.get(k));
+        const line = (said ? '# ' + said + '\n' : '') + inIt + n + '|' + at.slice(group.length + 1) + '|' + (kinds.has(group) ? kinds.get(group).get(k.slice(group.length + 1)) || '' : placeWords(shownBy.get(k), en.get(k))) + '|' + oneLine(en.get(k));
         if (cmd === 'pairs') return line + '\n   = ' + oneLine(lang.words.get(k));
         const off = offers.get(k);
         const seen = !off ? again.sentencesIn(en.get(k)).map(([a, b]) => '\n   (said before: ' + a + ' = ' + b + ')').join('')

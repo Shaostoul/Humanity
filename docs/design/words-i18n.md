@@ -575,7 +575,7 @@ It is written with its reason into the language file's `meta` (`voice`, `voice_w
 the first line. There is no switch between formal and informal: it would double the sentences to keep
 right.
 
-**A dialect is a small file with only the lines that differ.** `data/i18n/es-MX.json` says
+**A dialect is a small file with only the lines that differ.** `data/i18n/es-MX.json` (planned) says
 `"falls_back_to": "es"` in its `meta` and holds a line only where Mexico says it otherwise. A word is
 looked up in the dialect, then in the main language, then in English, and in each file only while it
 was made from today's English (section 9). The rules:
@@ -604,7 +604,7 @@ Unicode's plural rules (which browsers carry as `Intl.PluralRules`) say how:
 | Ilocano | not in the browser's list | Ask a speaker |
 
 The plan: a translation may hold `key.zero`, `.two`, `.few` and `.many` beside the two English has;
-`data/i18n/plurals.json` says for each language which number takes which form; `tn` and `i18n.tn` read
+`data/i18n/plurals.json` (planned) says for each language which number takes which form; `tn` and `i18n.tn` read
 it, and a test compares it with `Intl.PluralRules` for 0 to 1,000; `check` asks for exactly the forms
 the language has. Needed before French, the third language, and required for Russian.
 

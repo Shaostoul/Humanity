@@ -2,6 +2,7 @@
   "about": "The words where a mistake costs someone something: their account, their files, their money, their safety, their health. A translation of these gets a second, independent check: someone who has not seen the English says in English what the translation tells them, and the two are compared (docs/design/words-i18n.md, section 9). `keys` names groups or the starts of keys; `words` adds any line whose English holds one of them. `node scripts/i18n-translate.js pairs zh --careful --out <dir>` writes them out.",
   "keys": [
     "ai",
+    "bad_air",
     "chat.blocking",
     "chat.key_change",
     "chat.reach",
@@ -68,7 +69,8 @@
     "unlock",
     "upload_keep",
     "wallet",
-    "wip"
+    "wip",
+    "wounds"
   ],
   "words": [
     "cannot be undone",

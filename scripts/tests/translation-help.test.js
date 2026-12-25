@@ -10,7 +10,9 @@
 //     takes it; "=" where nothing is offered is refused, never merged as an equals sign.
 //  3. The script sees a changed number, a line left in English, a long button, and each word the
 //     Spanish list says to avoid or to expect. Every rule of that list is shown a line that breaks it.
-//  4. English that says the same in other words keeps its translations; one that lost a placeholder
+//  4. A name in a table is shown with its kind ("Vest", clothing), also where a cell holds a comma, and
+//     a name two rows share with both.
+//  5. English that says the same in other words keeps its translations; one that lost a placeholder
 //     goes stale, one that was stale stays stale, and a line about danger is refused.
 'use strict';
 
@@ -158,4 +160,10 @@ test('English that says the same in other words keeps its translations', () => {
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('a name in a table says what kind of thing it is', () => {
+  const { kindsOf } = require('../lib/data-tables.js');
+  const kinds = kindsOf('items.csv', '# notes\nid,name,category,subcategory,description\nvest_0,Vest,clothing,top,"Warm, light"\nnut_0,Nut,food,,Eat it\nnut_1,Nut,hardware,small_part,For a bolt\n');
+  assert.deepStrictEqual([...kinds], [['name/Vest', 'clothing, top'], ['name/Nut', 'food; hardware, small part']]);
 });
