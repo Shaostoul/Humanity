@@ -21,8 +21,9 @@
 //   for each paint        87-road-paint.wgsl
 //   for each town         its stones' row; its pattern; the thinnest and the thickest they lie
 //   for each kind         square, least and most stone, glow | the bed's color, how much it hides
-//   of stones             | a stone's color by day, how proud | of an average square: stone, light, light with its
+//   of stones             | their average color by day, how proud | of an average square: stone, light, light with its
 //                         halo, spread | the average glow color | four glow colors, each up to which share
+//                         | the same four by day
 const PATH_HEAD: u32 = 3u;
 // The light a stone throws on the bed: how bright beside its own, how far it reaches (in squares), and how much
 // of all the light the bed takes up and spreads. path_stones.rs has the same three.
@@ -31,8 +32,13 @@ const PATH_HALO_WIDE: f32 = 0.2;
 const PATH_BED: f32 = 0.18;
 // A stone starts small where the pattern begins to have it, and is whole this much of a share further on.
 const PATH_EASE: f32 = 0.1;
-// The regular patterns' bands lie 0.93 m times this apart. A test looks at them for strong stripes.
+// The regular patterns' bands lie 0.93 m times these apart: the swirls', the waves'. A whorl stands so many times the first
+// from the next and is gone from the one to the other of the last two, or a view would be full of strong stripes (a test
+// looks at them, and a denser one failed it).
 const PATH_SIZE: f32 = 0.65;
+const PATH_WAVES: f32 = 0.85;
+const PATH_GAP: f32 = 6.6;
+const PATH_WHORL: vec2<f32> = vec2<f32>(1.3, 2.0);
 
 struct PathLaid {
     on: Covered,
@@ -47,6 +53,8 @@ struct PathLaid {
 struct PathLight {
     sent: vec4<f32>,
     lean: vec2<f32>,
+    // Their color by day, and how rough they are.
+    day: vec4<f32>,
 }
 
 struct PathStone {
@@ -55,19 +63,20 @@ struct PathStone {
     turn: f32,
     bright: f32,
     color: vec3<f32>,
+    day: vec3<f32>,
 }
 
 fn path_row(i: u32) -> vec4<f32> {
     return bitcast<vec4<f32>>(surface_marks[i]);
 }
 
-// The glow color of a square whose number is `pick`.
-fn path_color(kind: u32, pick: f32) -> vec3<f32> {
+// Which of its kind's colors a square has whose number is `pick`.
+fn path_color(kind: u32, pick: f32) -> u32 {
     var k = 0u;
     while (k < 3u && pick > path_row(kind + 5u + k).w) {
         k = k + 1u;
     }
-    return path_row(kind + 5u + k).rgb;
+    return k;
 }
 
 // What the stone of a square is like (`sums` in path_stones.rs adds up the same).
@@ -76,7 +85,7 @@ fn path_stone(kind: u32, c: vec2<i32>, sizes: vec2<f32>) -> PathStone {
     let b = lattice_hash(c + vec2<i32>(-59, 211));
     let g = lattice_hash(c + vec2<i32>(13, 401));
     let color = path_color(kind, lattice_hash(c + vec2<i32>(307, 17)));
-    return PathStone(mix(sizes.x, sizes.y, a * a * a) * 0.5 + 0.0015 * b, 0.65 + 0.35 * b, b * 43.98, mix(0.18, 1.0, g * g), color);
+    return PathStone(mix(sizes.x, sizes.y, a * a * a) * 0.5 + 0.0015 * b, 0.65 + 0.35 * b, b * 43.98, mix(0.18, 1.0, g * g), path_row(kind + 5u + color).rgb, path_row(kind + 9u + color).rgb);
 }
 
 // The light of a stone's halo beside its own, all of each added up.
@@ -94,19 +103,24 @@ fn path_pattern(pattern: u32, p: vec2<f32>, half: f32, wide: vec2<f32>) -> f32 {
         let small = mix(value_noise(vec2<f32>(p.x / 0.45 + 31.7, p.y / 1.85)), 0.5, smoothstep(0.4, 1.6, max(wide.x / 0.45, wide.y / 1.85)));
         return mix(exp(-off * off * 2.6), 0.5, smoothstep(0.5, 2.0, wide.x / half)) * mix(0.2, 1.6, smoothstep(0.3, 0.72, big * 0.6 + small * 0.4));
     }
-    let q = p / PATH_SIZE;
+    let size = select(PATH_WAVES, PATH_SIZE, pattern == 1u);
+    let q = p / size;
+    // What is left between the bands' own, on average and where a whorl ends.
+    let mean = select(0.35, 0.37, pattern == 1u);
+    var loose = mean;
+    var there = 1.0;
     var phase = 0.0;
     var fine = max(wide.x, wide.y);
     if (pattern == 1u) {
-        // Swirls: the nearest whorl's one arm, a turn further out each round, and not quite true.
-        let j = floor(q.y / 4.4);
+        // Swirls: the nearest whorl's one arm, a turn further out each round, and not quite true. Loose stones between.
+        let j = floor(q.y / PATH_GAP);
         var near = 1.0e9;
         var d = vec2<f32>(0.0);
         var hand = 1.0;
         for (var k = -1; k <= 1; k = k + 1) {
             let i = j + f32(k);
             let side = 1.0 - 2.0 * abs(i - 2.0 * floor(i * 0.5));
-            let e = vec2<f32>(q.x - 0.55 * side, q.y - (i + 0.5) * 4.4);
+            let e = vec2<f32>(q.x - 0.55 * side, q.y - (i + 0.5) * PATH_GAP);
             if (dot(e, e) < near) {
                 near = dot(e, e);
                 d = e;
@@ -114,13 +128,15 @@ fn path_pattern(pattern: u32, p: vec2<f32>, half: f32, wide: vec2<f32>) -> f32 {
             }
         }
         let waver = value_noise(vec2<f32>(q.x * 0.9 + 7.0, q.y * 0.55)) + value_noise(vec2<f32>(q.x * 2.1 + 3.0, q.y * 1.3)) * 0.5 - 0.75;
+        there = 1.0 - smoothstep(PATH_WHORL.x, PATH_WHORL.y, sqrt(near));
+        loose = mean * (0.5 + value_noise(vec2<f32>(p.x / 0.45 + 31.7, p.y / 1.1)));
         phase = sqrt(near) * 6.756 - atan2(d.y, d.x) * hand + 0.6 * waver;
     } else {
         // Waves: long bands that sway from side to side.
         phase = (q.x + 0.45 * sin(q.y * 1.178) + 0.2 * sin(q.y * 2.88 + 1.0)) * 6.756;
         fine = max(wide.x, wide.y * 0.6);
     }
-    return mix(smoothstep(0.52, 0.9, 0.5 + 0.5 * cos(phase)), 0.37, smoothstep(0.25, 0.8, fine / (0.93 * PATH_SIZE)));
+    return mix(mix(loose, smoothstep(0.52, 0.9, 0.5 + 0.5 * cos(phase)), there), mean, smoothstep(0.25, 0.8, fine / (0.93 * size)));
 }
 
 // The chance that a square at `p` (from the sidewalk's own middle) holds a stone: its town's pattern from thinnest to
@@ -139,7 +155,7 @@ fn path_askew(v: vec2<f32>) -> vec2<f32> {
 // to the right and one down reach on the ground; `steep`: how straight down it is seen, 0 to 1.
 fn path_light(kind: u32, share: f32, at: vec2<f32>, dx_at: vec2<f32>, dy_at: vec2<f32>, steep: f32, seed: vec2<i32>) -> PathLight {
     if (share <= 0.001) {
-        return PathLight(vec4<f32>(0.0), vec2<f32>(0.0));
+        return PathLight(vec4<f32>(0.0), vec2<f32>(0.0), vec4<f32>(0.0));
     }
     let size = path_row(kind);
     let sums = path_row(kind + 3u);
@@ -154,12 +170,13 @@ fn path_light(kind: u32, share: f32, at: vec2<f32>, dx_at: vec2<f32>, dy_at: vec
     let plain = smoothstep(3.0, 8.0, across);
     var out = vec4<f32>(0.0);
     var lean = vec2<f32>(0.0);
+    var day = vec4<f32>(0.0);
     if (far < 1.0) {
         // The pixel as an ellipse on the ground (metres squared), added to each stone's own.
         let px = vec3<f32>(wide.x * wide.x, wide.y * wide.y, dx.x * dx.y + dy.x * dy.y) * 0.16;
         let first = vec2<i32>(floor(p / cell - 0.5));
         for (var k = 0; k < 4; k = k + 1) {
-            let here = first + vec2<i32>(k & 1, k >> 1u);
+            let here = first + vec2<i32>(k & 1, k / 2);
             let c = here + seed;
             let has = clamp((share + min(share, PATH_EASE * 0.5) - lattice_hash(c)) / PATH_EASE, 0.0, 1.0);
             if (has <= 0.0) {
@@ -195,6 +212,8 @@ fn path_light(kind: u32, share: f32, at: vec2<f32>, dx_at: vec2<f32>, dy_at: vec
             let whole = 1.0 + path_halo(s.r, s.squash, halo_wide) * (1.0 - sharp * sharp / grow);
             let own = cover * (1.0 + (0.2 - 0.4 * min(off2, 1.0)) * sharp) * whole;
             out = out + vec4<f32>(s.color * (s.bright * (own + halo)), cover);
+            // Glass and glaze: one in twenty is polished, and glints as you pass.
+            day = day + vec4<f32>(s.day, 0.35 - select(0.0, 0.2 * sharp, s.bright > 0.93)) * cover;
             lean = lean + d / r * (cover * sharp * (0.22 + 0.68 * off2));
         }
         out = out + vec4<f32>(average * (PATH_BED * share * sums.y * (1.0 - far)), 0.0);
@@ -210,7 +229,7 @@ fn path_light(kind: u32, share: f32, at: vec2<f32>, dx_at: vec2<f32>, dy_at: vec
             let f = level - step0;
             let together = (f.x * f.x + (1.0 - f.x) * (1.0 - f.x)) * (f.y * f.y + (1.0 - f.y) * (1.0 - f.y));
             for (var k = 0; k < 4; k = k + 1) {
-                let up = vec2<f32>(f32(k & 1), f32(k >> 1u));
+                let up = vec2<f32>(f32(k & 1), f32(k / 2));
                 let l = step0 + up;
                 let c = vec2<i32>(floor(p / (cell * exp2(l)))) + vec2<i32>(l) * vec2<i32>(4099, 8209) + seed;
                 let n = max(share * exp2(l.x + l.y), 0.001);
@@ -218,38 +237,35 @@ fn path_light(kind: u32, share: f32, at: vec2<f32>, dx_at: vec2<f32>, dy_at: vec
                 let spread = log(1.0 + sums.w / (n * together)) * (1.0 - plain);
                 let chance = sqrt(-2.0 * log(max(lattice_hash(c), 1.0e-6))) * cos(6.2831853 * lattice_hash(c + vec2<i32>(7919, -104)));
                 let bright = min(exp(sqrt(spread) * chance - 0.5 * spread), 24.0) * mix(1.0 - f.x, f.x, up.x) * mix(1.0 - f.y, f.y, up.y);
-                let color = mix(average, path_color(kind, lattice_hash(c + vec2<i32>(312, 26))), (1.0 - plain) / sqrt(1.0 + n));
+                let color = mix(average, path_row(kind + 5u + path_color(kind, lattice_hash(c + vec2<i32>(312, 26)))).rgb, (1.0 - plain) / sqrt(1.0 + n));
                 out = out + vec4<f32>(color * (bright * mean), 0.0);
             }
         }
         out.w = out.w + far * share * sums.x;
+        day = day + vec4<f32>(path_row(kind + 2u).rgb, 0.45) * (far * share * sums.x);
     }
     // They stand a little out of the bed, so the flatter they are seen, the more of the view is stone.
     let proud = min(1.0 + path_row(kind + 2u).w * (1.0 / max(steep, 0.04) - 1.0), 1.0 / max(share * sums.x * 1.6, 0.12));
-    return PathLight(vec4<f32>(out.rgb * proud, min(out.w * proud, 1.0)), vec2<f32>(0.8 * lean.x + 0.6 * lean.y, 0.8 * lean.y - 0.6 * lean.x));
+    return PathLight(vec4<f32>(out.rgb * proud, min(out.w * proud, 1.0)), vec2<f32>(0.8 * lean.x + 0.6 * lean.y, 0.8 * lean.y - 0.6 * lean.x), day / max(out.w, 1.0e-5));
 }
 
-// A strip `half` to each side of its middle that lies again every `apart` metres: how much of it there is from the
-// middle of one up to `x`, and that added up once more.
-fn path_upto(x: f32, half: f32, apart: f32) -> f32 {
-    let n = floor(x / apart + 0.5);
-    return n * 2.0 * half + clamp(x - n * apart, -half, half);
-}
-fn path_upto_twice(x: f32, half: f32, apart: f32) -> f32 {
-    let n = floor(x / apart + 0.5);
-    let y = x - n * apart;
-    let b = abs(y);
-    return half * n * (apart * n + 2.0 * y) + select(half * b - 0.5 * half * half, 0.5 * y * y, b < half);
+// How much of a pixel `wide` metres wide lies past an edge `x` metres behind its middle. A pixel is a tent, twice as wide
+// at its foot, so that the pixels in a row share out a thing between them and none of it is lost or doubled.
+fn path_edge(x: f32, wide: f32) -> f32 {
+    let c = clamp(x / wide, -1.0, 1.0);
+    return 0.5 + c - 0.5 * c * abs(c);
 }
 
-// The share of a pixel `wide` metres wide at `x` that such strips cover. A wide pixel fades to its sides, so that
-// a thin strip passes from one to the next without a jump.
+// How much of it a strip covers that reaches `half` to each side of its middle and lies again every `apart` metres; `x`
+// is from the middle of one. Only the nearest are asked: 7 km round the ring, sums from the first one on lose the metres.
 fn path_covers(x: f32, half: f32, apart: f32, wide: f32) -> f32 {
-    if (wide < 0.25) {
-        return (path_upto(x + 0.5 * wide, half, apart) - path_upto(x - 0.5 * wide, half, apart)) / wide;
+    let y = abs(x - floor(x / apart + 0.5) * apart);
+    var part = path_edge(y + half, wide) - path_edge(y - half, wide);
+    if (y + half + wide > apart) {
+        part = part + path_edge(y - apart + half, wide) - path_edge(y - apart - half, wide);
+        part = part + path_edge(y + apart + half, wide) - path_edge(y + apart - half, wide);
     }
-    let t = 0.75 * wide;
-    return max((path_upto_twice(x + t, half, apart) - 2.0 * path_upto_twice(x, half, apart) + path_upto_twice(x - t, half, apart)) / (t * t), 0.0);
+    return mix(part, 2.0 * half / apart, smoothstep(0.5, 1.0, wide / apart));
 }
 
 // `base` with the sidewalk that lies here, what its stones send out and how they lean. `flat_n` is the mesh's own
@@ -334,9 +350,9 @@ fn path_stones(p: vec3<f32>, flat_n: vec3<f32>, view: vec3<f32>, dx: vec3<f32>, 
                 let light = path_light(kind, share, p_on, gx_on, gy_on, abs(dot(fall, view)), seed * vec2<i32>(16384, 65536) + vec2<i32>(i32(j) * 100003, 0));
                 let hides = bed.w * part;
                 let stone = light.sent.w * part;
-                out.on.albedo = mix(mix(out.on.albedo, bed.rgb, hides), path_row(kind + 2u).rgb, stone);
+                out.on.albedo = mix(mix(out.on.albedo, bed.rgb, hides), light.day.rgb, stone);
                 out.on.metallic = out.on.metallic * (1.0 - hides);
-                out.on.roughness = mix(mix(out.on.roughness, 0.9, hides), 0.35, stone);
+                out.on.roughness = mix(mix(out.on.roughness, 0.9, hides), light.day.w, stone);
                 out.on.f0 = mix(out.on.f0, vec3<f32>(0.04), hides);
                 out.sends = out.sends + light.sent.rgb * (path_row(kind).w * part);
                 out.lean = out.lean + (select(along.xyz, side, runs_along) * light.lean.x + select(side, along.xyz, runs_along) * light.lean.y) * part;

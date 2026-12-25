@@ -44,7 +44,7 @@ spare. Only the strands near the eye are tufts (22 m); the grass past them is pa
 
 ## Glowing stones
 
-Pebbles set in the sidewalks, which drink the day's light and glow after dark: on every street of every ring of the ship.
+Pebbles of glass and glaze set in warm sand, which drink the day's light and glow after dark: on every street of every ring of the ship.
 The operator, 2026-12-24, on a photo of such a path: "like this is an option for a simple sparkle effect." And the same
 night: "For the sake of visual beauty let's just do the whole ship, not just the town. That way when we fly around
 everything looks stunning."
@@ -66,10 +66,13 @@ everything looks stunning."
 - **The glow** is full by day, brightest to the eye at dusk, falls to about a third (`held`), half of the way every two
   hours (`halves_h`), and stays there until morning. It is far brighter than real glow stones are: a street lamp would
   drown those. The light they would throw on people and walls is left out, for it is weak beside the lamps.
+- **By day** they are what the street is bright with: each of a kind's four colors has one for the day and one for the
+  night, and one stone in twenty is polished and glints as you pass.
 - **No strong stripes.** Swirls and waves are light and dark bands, and more than five clear pairs over more than 40% of
-  the view can harm some people ([the finding](../reference/findings/2026-12-23-flash-and-pattern-limits.md), B5). On a
-  sidewalk 2 m wide they stay well under that from every height; over a whole street 7 m wide they would not. So a test
-  looks at the widest sidewalk of the file, and nothing flashes or moves.
+  the view can harm some people ([the finding](../reference/findings/2026-12-23-flash-and-pattern-limits.md), B5). So
+  whorls stand apart with loose stones between them, and the waves are 80 cm wide. On a sidewalk 2 m wide they then stay
+  under the limit from every height, also on a wide screen (30% and 34% at the worst); over a whole street they would
+  not. A test looks at the widest sidewalk of the file, and nothing flashes or moves.
 - **Kept off the road.** Roads get lines and reflectors, not art, so that they are read at once.
 
 The idea of counting how many small lights share a pixel is from Zirr and Kaplanyan 2016, "Real-time Rendering of

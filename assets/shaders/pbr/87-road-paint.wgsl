@@ -11,7 +11,7 @@
 
 // The share of a pixel `wide` metres wide at `x` that lies between two edges.
 fn road_box(x: f32, from_m: f32, to_m: f32, wide: f32) -> f32 {
-    return clamp(min(x + 0.5 * wide, to_m) - max(x - 0.5 * wide, from_m), 0.0, wide) / wide;
+    return path_edge(x - from_m, wide) - path_edge(x - to_m, wide);
 }
 
 // How much of the pixel at `at` (across the street and along it, from its start) the paint of `row` covers.

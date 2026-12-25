@@ -88,6 +88,7 @@ fn the_shipped_file_reads_and_a_broken_one_says_why() {
         ("id: \"aqua\", cell_m: 0.034, stone_m: (0.007, 0.029)", "id: \"aqua\", cell_m: 0.034, stone_m: (0.007, 0.05)", "stone_m"),
         ("0.90), 0.04)", "0.90), 0.4)", "shares"),
         ("id: \"meadow\"", "id: \"aqua\"", "twice"),
+        ("(0.80, 0.26, 0.17), (0.80, 0.52, 0.13) ]", "(0.80, 0.26, 0.17) ]", "by_day"),
         ("middle_m: 7.0, wide_m: 2.0", "middle_m: 7.0, wide_m: 0.0", "wide_m"),
         ("    towns: 8,", "    towns: 0,", "towns"),
         ("stones: \"violet\", pattern: Drifts", "stones: \"gravel\", pattern: Drifts", "gravel"),
@@ -152,7 +153,8 @@ fn the_sidewalks_lie_on_the_streets_paving() {
                 (along, g.pair_pitch_m, x1 - (g.round_path_m - 2.0), x1)
             };
             let middle = middle + (((from + to) / 2.0 - middle) / apart).round() * apart;
-            assert!(middle - half > from - 0.01 && middle + half < to + 0.01, "{}: {w:?} lies from {:.2} to {:.2}, the paving from {from:.2} to {to:.2}", z.id, middle - half, middle + half);
+            // The ring's streets take what its whole blocks leave: a centimetre or two less than 8 m.
+            assert!(middle - half > from - 0.03 && middle + half < to + 0.03, "{}: {w:?} lies from {:.2} to {:.2}, the paving from {from:.2} to {to:.2}", z.id, middle - half, middle + half);
         }
     }
     assert!(main > 0 && round > 4, "{main} along the ring, {round} round it");
@@ -276,6 +278,8 @@ fn everybody_sees_the_same_stones() {
 /// THE LAND OVERHEAD IS A FINE NET THAT DOES NOT FLICKER. Seen from afar a sidewalk is thinner than a pixel. Along a
 /// line across the ring's round streets, the pixels together send what the sidewalks in them send, wherever the pixels
 /// happen to lie, and as the eye drifts a twentieth of a pixel a frame no pixel jumps.
+/// Seen red (2026-12-24), when the sums ran from the ring's first street on and 32 bits lost them on its far side: "a pixel
+/// 0.9 m wide, frame 0: the line sends 0 of what lies in it".
 #[test]
 fn a_sidewalk_overhead_passes_the_pixels_smoothly() {
     let (plan, day, p) = (the_plan(), the_day(), shipped());
@@ -299,20 +303,24 @@ fn a_sidewalk_overhead_passes_the_pixels_smoothly() {
                 let ev = Evaluator::new(module);
                 let n = (g.pair_pitch_m * 2.0 / f64::from(wide)).round() as usize;
                 let step = g.pair_pitch_m * 2.0 / n as f64;
-                let line = |off: f64| -> Vec<f32> { (0..n).map(|i| floor_at(&ev, here, -300.0 + (i as f64 + off) * step, far - 60.0, wide).0[1]).collect() };
+                let line = |off: f64, round: f64| -> Vec<f32> { (0..n).map(|i| floor_at(&ev, here, -300.0 + (i as f64 + off) * step, round, wide).0[1]).collect() };
                 let wanted = 2.0 * of_street * share * kind[3][2] * kind[4][1] * kind[0][3] / step as f32;
+                // Their patches differ from place to place: the average of many lines, half a block of them.
+                let sent = (0..30).map(|i| line(0.0, far - 60.0 + 4.7 * f64::from(i)).iter().sum::<f32>()).sum::<f32>() / 30.0;
+                assert!((sent / wanted - 1.0).abs() < 0.2, "a pixel {wide} m wide: a line sends {} of what lies in it", sent / wanted);
                 let (mut before, mut most, mut peak) = (None::<Vec<f32>>, 0.0f32, 0.0f32);
+                let first: f32 = line(0.0, far - 60.0).iter().sum();
                 for f in 0..21 {
-                    let now = line(f64::from(f) * 0.05);
+                    let now = line(f64::from(f) * 0.05, far - 60.0);
                     let all: f32 = now.iter().sum();
-                    assert!((all / wanted - 1.0).abs() < 0.12, "a pixel {wide} m wide, frame {f}: the line sends {} of what lies in it", all / wanted);
+                    assert!((all / first - 1.0).abs() < 0.04, "a pixel {wide} m wide, frame {f}: the line's light goes to {} of what it was", all / first);
                     peak = now.iter().fold(peak, |a, b| a.max(*b));
                     if let Some(b) = &before {
                         most = now.iter().zip(b).fold(most, |m, (x, y)| m.max((x - y).abs()));
                     }
                     before = Some(now);
                 }
-                assert!(peak > 0.0 && most < 0.16 * peak, "a pixel {wide} m wide jumps by {} of the brightest", most / peak);
+                assert!(peak > 0.0 && most < 0.08 * peak, "a pixel {wide} m wide jumps by {} of the brightest", most / peak);
             });
         }
     });
@@ -388,8 +396,8 @@ fn main_street_has_its_lines() {
     assert!((8..=10).contains(&edges), "five bars: {bars:?}");
 }
 
-/// A LINE IS AS MUCH OF THE ROAD FROM FAR AS FROM NEAR: the pixels across a side line, and those along the dashes, hold
-/// together what the line covers, from a pixel of 3 cm to one of over a metre.
+/// A LINE IS AS MUCH OF THE ROAD FROM FAR AS FROM NEAR: all the pixels that see a line hold together what it covers, from a
+/// pixel of 3 cm to one of over a metre.
 #[test]
 fn a_line_is_as_wide_from_far_as_from_near() {
     let p = shipped();
@@ -398,21 +406,27 @@ fn a_line_is_as_wide_from_far_as_from_near() {
         let module = Evaluator::parse(&shader(Some(&r.rows()))).expect("the part parses");
         let ev = Evaluator::new(&module);
         let (from, to) = (r.along.0 + if r.along.0 < 0.0 { long } else { 0.0 }, r.along.1 + if r.along.1 <= 0.0 { long } else { 0.0 });
-        let part = |(apart, each): (f32, f32)| if apart > 0.0 { each / apart } else { 1.0 };
+        // How much of the way from `a` to `b` its pieces take, each in the middle of its share.
+        let taken = |a: f32, b: f32, (apart, each): (f32, f32)| {
+            if apart <= 0.0 {
+                return b - a;
+            }
+            (0..((b - a) / apart).ceil() as u32).map(|i| a + (i as f32 + 0.5) * apart).map(|m| ((m + each * 0.5).min(b) - (m - each * 0.5).max(a)).max(0.0)).sum()
+        };
         for wide in [0.03f32, 0.31, 1.3] {
-            // Whole pieces, away from the ends of what is cut: across all of it, along ten of its pieces or metres.
-            let span = if r.dashes.0 > 0.0 { 10.0 * r.dashes.0 } else { (to - from).min(2.0) };
-            let (m, n) = (((r.across.1 - r.across.0 + 2.0 * wide) / wide).ceil() as u32, (span / wide).ceil().min(300.0) as u32);
+            let along = wide.max(0.3);
+            // Every pixel that sees any of it.
+            let (m, n) = (((r.across.1 - r.across.0) / wide).ceil() as u32 + 4, ((to - from) / along).ceil() as u32 + 4);
             let mut held = 0.0;
             for i in 0..m {
                 for k in 0..n {
-                    let at = v2(r.across.0 - wide + (i as f32 + 0.37) * wide, from + (k as f32 + 0.5) * span / n as f32);
-                    held += ev.call("road_part", vec![Value::U32(0), at, Value::F32(long), v2(wide, span / n as f32)]).expect("road_part runs").floats().unwrap()[0];
+                    let at = v2(r.across.0 + (i as f32 - 1.63) * wide, from + (k as f32 - 1.5) * along);
+                    held += ev.call("road_part", vec![Value::U32(0), at, Value::F32(long), v2(wide, along)]).expect("road_part runs").floats().unwrap()[0];
                 }
             }
-            let got = held * wide / n as f32;
-            let wanted = (r.across.1 - r.across.0) * part(r.bars) * part(r.dashes);
-            assert!((got / wanted - 1.0).abs() < 0.15, "{r:?}, a pixel {wide} m wide: {got} m of {wanted}");
+            let got = held * wide * along;
+            let wanted = taken(r.across.0, r.across.1, r.bars) * taken(from, to, r.dashes);
+            assert!((got / wanted - 1.0).abs() < 0.03, "{r:?}, a pixel {wide} m wide: {got} square metres of {wanted}");
         }
     }
 }
@@ -438,15 +452,17 @@ fn a_reflector_answers_your_own_lamp() {
 /// of white apart (BT.1702-3, docs/reference/findings/2026-12-23-flash-and-pattern-limits.md, B5): on the darkest street,
 /// the sidewalk alone in view and the eye used to it, from `up` metres, `down` degrees down, `round` degrees off its way.
 fn striped(deal: &Deal, kind: &[[f32; 4]; KIND_ROWS], wide_m: f32, [up, down, round]: [f32; 3]) -> f32 {
-    const W: usize = 128;
+    // A wide screen (21:9), which takes in the most bands beside each other.
+    const W: usize = 168;
     const H: usize = 72;
+    const LONG: f32 = H as f32 * 0.785;
     let half = [wide_m * 0.5, 37.0];
     let module = Evaluator::parse(&shader(Some(kind))).expect("the part parses");
     let ev = Evaluator::new(&module);
     let ((sd, cd), (sr, cr)) = (down.to_radians().sin_cos(), round.to_radians().sin_cos());
     let nits = |x: usize, y: usize| {
-        // A view 90 degrees high.
-        let (a, b) = ((x as f32 + 0.5 - W as f32 * 0.5) / (H as f32 * 0.5), (H as f32 * 0.5 - y as f32 - 0.5) / (H as f32 * 0.5));
+        // A view 65 degrees high.
+        let (a, b) = ((x as f32 + 0.5 - W as f32 * 0.5) / LONG, (H as f32 * 0.5 - y as f32 - 0.5) / LONG);
         let (rise, ahead) = (b * cd - sd, cd + b * sd);
         if rise > -1.0e-3 {
             return 0.0;
@@ -457,7 +473,7 @@ fn striped(deal: &Deal, kind: &[[f32; 4]; KIND_ROWS], wide_m: f32, [up, down, ro
             return 0.003;
         }
         let steep = -rise / (a * a + b * b + 1.0).sqrt();
-        let (px, far) = (t / (H as f32 * 0.5), dx.hypot(dz).max(1.0e-3));
+        let (px, far) = (t / LONG, dx.hypot(dz).max(1.0e-3));
         let wide = v2((px * dz / far).hypot(px / steep * dx / far), (px * dx / far).hypot(px / steep * dz / far));
         let args = vec![Value::vec(&[0.0, 0.0, deal.thick.0, deal.thick.1]), Value::U32(deal.pattern as u32), v2(dx, dz), v2(half[0], half[1]), wide, Value::F32(0.3)];
         let share = ev.call("path_share", args).expect("path_share runs").floats().unwrap()[0];
@@ -492,16 +508,18 @@ fn striped(deal: &Deal, kind: &[[f32; 4]; KIND_ROWS], wide_m: f32, [up, down, ro
 
 /// NO STRONG STRIPES. Swirls and waves are bands. On a sidewalk of the shipped width they stay under 40% of the view from
 /// every height; on one as wide as the whole street they would not, which shows that this can fail.
+/// Seen red (2026-12-24), when a whorl stood right beside the next: "Swirls from [1.75, 90.0, 90.0]: strong stripes over 57%
+/// of the view".
 #[test]
 fn no_pattern_fills_the_view_with_strong_stripes() {
     let p = shipped();
-    let views = [[1.0, 20.0, 0.0], [1.2, 60.0, 90.0], [1.75, 45.0, 45.0], [1.75, 90.0, 90.0], [2.5, 90.0, 90.0], [4.0, 75.0, 90.0]];
+    let views = [[1.0, 20.0, 0.0], [1.4, 60.0, 90.0], [1.75, 45.0, 45.0], [1.75, 90.0, 90.0], [2.2, 90.0, 90.0], [3.0, 90.0, 90.0], [3.0, 65.0, 90.0], [4.5, 65.0, 90.0]];
     let wide = p.sidewalks.iter().map(|w| w.wide_m).fold(0.0, f32::max);
     let bands: Vec<&Deal> = p.deals[..2].iter().collect();
     assert!(bands[0].pattern == Pattern::Swirls && bands[1].pattern == Pattern::Waves);
     std::thread::scope(|s| {
         let kind = |d: &Deal| p.stones[p.kind(d).unwrap()].rows(1.0);
-        let full = s.spawn({ let k = kind(bands[0]); let d = bands[0]; move || striped(d, &k, 7.0, [3.5, 90.0, 90.0]) });
+        let full = s.spawn({ let k = kind(bands[1]); let d = bands[1]; move || striped(d, &k, 7.0, [3.5, 90.0, 0.0]) });
         let mut all = Vec::new();
         for d in bands {
             for view in views {

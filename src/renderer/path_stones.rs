@@ -40,7 +40,7 @@ pub struct Stones {
     pub nits: f32,
     pub halves_h: f32,
     pub held: f32,
-    pub by_day: [f32; 3],
+    pub by_day: Vec<[f32; 3]>,
     pub bed: [f32; 3],
     pub bed_hides: f32,
     pub proud: f32,
@@ -149,9 +149,9 @@ const MOST_SIDEWALKS: usize = 8;
 const MOST_PAINTS: usize = 32;
 /// The rows a paint takes.
 const PAINT_ROWS: usize = 4;
-/// How many glow colors a kind can have, and how many rows of the buffer it takes.
+/// How many colors a kind can have, and how many rows of the buffer it takes.
 const COLORS: usize = 4;
-const KIND_ROWS: usize = 5 + COLORS;
+const KIND_ROWS: usize = 5 + 2 * COLORS;
 /// The shader's PATH_HALO, PATH_HALO_WIDE and PATH_BED: a test compares the light the shader makes with these sums.
 const HALO: f32 = 0.3;
 const HALO_WIDE: f32 = 0.2;
@@ -159,7 +159,7 @@ const BED: f32 = 0.18;
 
 impl Stones {
     fn check(&self) -> Result<(), String> {
-        let shares = self.by_day.iter().chain(&self.bed).chain(self.glow.iter().flat_map(|(c, s)| c.iter().chain([s])));
+        let shares = self.by_day.iter().flatten().chain(&self.bed).chain(self.glow.iter().flat_map(|(c, s)| c.iter().chain([s])));
         if shares.chain([&self.bed_hides, &self.proud, &self.held]).any(|v| !(0.0..=1.0).contains(v)) {
             return Err("glow, held, by_day, bed, bed_hides and proud go from 0 to 1".into());
         }
@@ -170,6 +170,9 @@ impl Stones {
         let all: f32 = self.glow.iter().map(|g| g.1).sum();
         if !(1..=COLORS).contains(&self.glow.len()) || (all - 1.0).abs() > 0.01 {
             return Err(format!("glow holds 1 to {COLORS} colors whose shares make 1, not {all}"));
+        }
+        if self.by_day.len() != self.glow.len() {
+            return Err(format!("by_day has a color for each of glow's: {}, not {}", self.glow.len(), self.by_day.len()));
         }
         if !(0.0..=200.0).contains(&self.nits) || !(self.halves_h > 0.0 && self.halves_h.is_finite()) {
             return Err("nits goes from 0 to 200, and halves_h is more than 0".into());
@@ -185,9 +188,10 @@ impl Stones {
         lit.max(self.held + (1.0 - self.held) * 0.5f32.powf(dark_h / self.halves_h)).min(1.0)
     }
 
-    /// The average glow color.
-    fn color(&self) -> [f32; 3] {
-        std::array::from_fn(|i| self.glow.iter().map(|(c, s)| c[i] * s).sum())
+    /// The average glow color, and the average by day.
+    fn color(&self) -> [[f32; 3]; 2] {
+        let of = |c: &dyn Fn(usize) -> [f32; 3]| std::array::from_fn(|i| self.glow.iter().enumerate().map(|(k, g)| c(k)[i] * g.1).sum());
+        [of(&|k| self.glow[k].0), of(&|k| self.by_day[k])]
     }
 
     /// Of an average square that holds a stone: the share it covers; the light it sends with its halo; that and what
@@ -216,18 +220,19 @@ impl Stones {
     /// Its rows for the shader, with this much of its glow left.
     fn rows(&self, left: f32) -> [[f32; 4]; KIND_ROWS] {
         let with = |c: [f32; 3], w: f32| [c[0], c[1], c[2], w];
-        let c = self.color();
+        let [c, by_day] = self.color();
         let mut out = [[0.0; 4]; KIND_ROWS];
         out[0] = [self.cell_m, self.stone_m.0, self.stone_m.1, light::units(self.nits, c) * left];
         out[1] = with(self.bed, self.bed_hides);
-        out[2] = with(self.by_day, self.proud);
+        out[2] = with(by_day, self.proud);
         out[3] = self.sums;
         out[4] = with(c, 0.0);
         let mut upto = 0.0;
-        for (k, row) in out[5..].iter_mut().enumerate() {
-            let (c, share) = self.glow[k.min(self.glow.len() - 1)];
-            upto += share;
-            *row = with(c, upto);
+        for k in 0..COLORS {
+            let of = k.min(self.glow.len() - 1);
+            upto += self.glow[of].1;
+            out[5 + k] = with(self.glow[of].0, upto);
+            out[5 + COLORS + k] = with(self.by_day[of], 0.0);
         }
         out
     }

@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2556 Rust files (1,146,374 lines) under `src/` and `crates/*/src/`; 249 JavaScript files (148,595 lines) under `web/`.
+2556 Rust files (1,146,397 lines) under `src/` and `crates/*/src/`; 249 JavaScript files (148,595 lines) under `web/`.
 
 ## Folders
 
@@ -2368,7 +2368,7 @@
 - `particle_pool.rs` (452): One pool of particles on the graphics card, shared by every effect that is playing (2026-12-22, docs/design/visual-effects.md, block 2; the shaders are particle_pool.wgsl and particle_sprites.wgsl,... Main items: Source, Run, Blocks, Draw, ParticlePool, light_at, eight, BLOCK (+1 more).
 - `particles.rs` (506): The particle system: which effects are playing, where, and how many particles each sends out. Main items: EmitterId, Space, Emitter, Frames, Scene, Amount, ParticleSystem.
 - `patch_arena.rs` (527): Terrain patch mega-buffer arena (draw-batching increment 1, v0.1001). Main items: RangeAlloc, PatchInstance, IndirectArgs, PatchArena, MAX_PATCH_DRAWS.
-- `path_stones.rs` (415): STONES LAID IN THE SIDEWALKS, the graphics half (2026-12-24, docs/design/surface-marks.md, "Glowing stones") and what is painted on the roads beside them ("Road lines"): what data/marks/paths.ron s... Main items: Pattern, Stones, Street, Sidewalk, Paint, Deal, Paths, RingHere (+1 more).
+- `path_stones.rs` (420): STONES LAID IN THE SIDEWALKS, the graphics half (2026-12-24, docs/design/surface-marks.md, "Glowing stones") and what is painted on the roads beside them ("Road lines"): what data/marks/paths.ron s... Main items: Pattern, Stones, Street, Sidewalk, Paint, Deal, Paths, RingHere (+1 more).
 - `picture_look.rs` (199): THE LOOK OF THE PICTURE (colour grading, 2026-12-23; docs/design/picture-looks.md): how the finished frame is shown, as a photographer finishes a picture. Main items: Look, PictureLook, looks, FILE, NATURAL, DEFAULT_STRENGTH.
 - `pipeline.rs` (4676): Render pipeline management, creates and caches wgpu render pipelines. Main items: ObjectUniforms, MaterialUniforms, Pipeline, RebuiltPipelines, CloudPsos, CloudsReady, AtlasStep, ShaderClass (+25 more).
 - `plant_impostors.rs` (1372): THE PLANT IMPOSTORS (docs/design/plant-impostors.md, rung 1, 2026-12-21): a garden's lone plants past the far mesh level, out to 600 m, as pictures lit live. Main items: PicturePart, PictureFrame, ImpostorInstance, PlantImpostors, hemi_oct_encode, hemi_oct_decode, frame_dir, frame_basis (+7 more).
