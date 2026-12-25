@@ -12210,3 +12210,13 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   frame's front lay over the street's plate, was turned with it, and leaned into the wall.
 - **Fix**: a triangle goes by a place 5 cm behind its face, where the thing it belongs to is.
 - **Test**: `frame_floor_a_face_goes_with_what_is_behind_it`.
+
+## BUG-NEW-5: the lamps in the gardens and the parks floated in the air (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by the Colony session on a visit in the game: round bulbs 2.4 m up over a home's garden, with nothing under them.
+- **Cause**: a lamp in a home's design is a light with a bulb drawn at it. The town squares' lamps have a post, which is a
+  wall 10 cm long; those of the homes' gardens, the parks and the commons hall's yard never got one, 27 lamps in seven
+  designs. The tower house's balcony lamp hung 65 cm in front of the wall.
+- **Fix**: a post under each of them, on every plot of that design, and the balcony's lamp is on its wall (data/homes/).
+- **Left**: a lamp that a player places outdoors still hangs in the air.
+- **Test**: `every_round_lamp_is_held_by_something` (crates/humanity-ship/src/lamps_tests.rs).
