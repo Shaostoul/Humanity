@@ -165,6 +165,8 @@ pub mod ship_lamps;
 pub mod ring_shade;
 /// The roof's bars seen from too far off to be drawn: which part of the glass each hides.
 pub mod roof_lines;
+/// The roofed halls that stand open to a garden on one side, found by their roofs (the room light asks).
+pub mod open_halls;
 pub mod ring_ground;
 /// The whole floor of a ring laid flat, and the ring of flat plates it is (living at any plot,
 /// docs/design/ship-generator.md section 11).
