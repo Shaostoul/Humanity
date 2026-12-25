@@ -797,7 +797,8 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        turned half round (mirrored until 2026-12-23), so every home has its street, and each cell is a little lighter,
        darker, warmer or cooler than the next (within 12%).
      - **The pictures** (`humanity_ship::plot_bake`): each garden on its design drawn once, straight
-       down, by a worker thread from the same parts a near plot is drawn from (the shell with its
+       down, by up to six worker threads (since 2026-12-25; one alone took 29 to 39 s, and until they are
+       done the far floor is bare grass) from the same parts a near plot is drawn from (the shell with its
        glass, the ground, the beds, every plant). Three layers of 512 x 512 texels, 7 cm along and 11
        round: colour with the share of sky each spot sees, normal with roughness, and the light of the
        garden's own lamps (3d). The smaller

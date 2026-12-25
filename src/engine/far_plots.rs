@@ -8,7 +8,7 @@
 //! out of the same parts the near plots are drawn from: the design's shell as a neighbour's, its
 //! garden plan's ground, beds and plants (`plot_gardens`, `plant_pass::build_group`). The frame that
 //! finds it done uploads the pictures and binds each ring floor's table; until then the floor is
-//! grass. Each frame after that costs nothing here: the shader reads three layers of one picture at
+//! grass. The worker shares the pictures out among up to six threads (`side_by_side`): one alone took 29 to 39 s. Each frame after that costs nothing here: the shader reads three layers of one picture at
 //! each pixel of the floor (`ship_homes`, 90-fragment-main.wgsl).
 //!
 //! BUDGET (stated before it was built): 4.2 MB of video memory a picture at 512 texels a side, twenty-eight
@@ -17,7 +17,8 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
-use std::sync::{mpsc, Arc};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use glam::Vec3;
@@ -45,6 +46,7 @@ use crate::engine::state::EngineState;
 use crate::engine::zone_view::ZoneViewState;
 use crate::renderer::plot_pictures::{PictureLevel, PlotPictures};
 use crate::renderer::ring_shade::GroundSquares;
+use crate::renderer::world_build::build_thread;
 
 /// How often, at most, the pictures are drawn again: after a file they come from changes, and all
 /// the time with reuse switched off (a bake takes a worker a few seconds).
@@ -204,7 +206,7 @@ pub(crate) fn step(state: &mut EngineState, ship_stamp: u64) {
             state.zone_view.far.copies.take(&mut gpu!(state).renderer, b.copies);
             let far = &mut state.zone_view.far;
             let names: Vec<String> = b.names.iter().map(|(kind, model)| format!("{kind}/{}", model.map_or("bare".to_string(), |m| m.to_string()))).collect();
-            log::info!("the far homes: {} pictures from above in {:.0} ms on the worker ({})", b.pictures.len(), b.ms, names.join(", "));
+            log::info!("the far homes: {} pictures from above in {:.0} ms beside the frame ({})", b.pictures.len(), b.ms, names.join(", "));
             far.report = FarReport { pictures: b.pictures.len(), bytes: uploaded.as_ref().map_or(0, |p| p.bytes), bake_ms: b.ms, error: None };
             far.grounds = b.grounds;
             far.made += 1;
@@ -243,6 +245,26 @@ fn start(inputs: Inputs) -> Option<mpsc::Receiver<Result<Baked, String>>> {
     }
 }
 
+/// `each` of `list`, in its order, by up to six threads that leave the frame a core of its own (`build_thread`). Six, as
+/// for the models (machine_models.rs): a picture needs some 60 MB while it is drawn.
+fn side_by_side<T: Sync, R: Send>(list: &[T], each: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    let (next, out) = (AtomicUsize::new(0), Mutex::new(Vec::with_capacity(list.len())));
+    let work = || {
+        build_thread();
+        loop {
+            let i = next.fetch_add(1, Ordering::Relaxed);
+            let Some(item) = list.get(i) else { break };
+            let made = each(item);
+            out.lock().unwrap_or_else(|e| e.into_inner()).push((i, made));
+        }
+    };
+    let threads = std::thread::available_parallelism().map_or(2, |n| n.get() / 2).clamp(1, 6).min(list.len());
+    std::thread::scope(|s| (0..threads).for_each(|_| drop(s.spawn(&work))));
+    let mut out = out.into_inner().unwrap_or_else(|e| e.into_inner());
+    out.sort_by_key(|(i, _)| *i);
+    out.into_iter().map(|(_, made)| made).collect()
+}
+
 /// Every ring's table and every picture they name.
 fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
     let start = Instant::now();
@@ -276,7 +298,14 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
     let ground = Ground { along_m: g.cell_along_m as f32, around_m: g.cell_around_m as f32 };
     // Each picture is one of its kind's model homes, whole: the home that stands there itself near you.
     let finishing = finishing_of(dir, &plan.order_id, &names);
-    let pictures: Vec<Vec<Level>> = names.iter().map(|p| picture(p, &shared, finishing.as_ref(), ground, drums.far_plots.px, &looks, inputs)).collect();
+    let (pictures, copies): (Vec<Vec<Level>>, _) = std::thread::scope(|s| {
+        let copies = s.spawn(|| {
+            build_thread();
+            plot_copies::make(&names, finishing.as_ref(), &floors, &plan, &data.rules, dir, &inputs.media)
+        });
+        let pictures = side_by_side(&names, |p| picture(p, &shared, finishing.as_ref(), ground, drums.far_plots.px, &looks, inputs));
+        (pictures, copies.join().unwrap_or_else(|died| std::panic::resume_unwind(died)))
+    });
     let bare = look_colour(&looks, GRASS);
     let seen: Vec<Option<Seen>> = pictures.iter().map(|p| Seen::of(p)).collect();
     let grounds = plan
@@ -299,7 +328,6 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
             }
         })
         .collect();
-    let copies = plot_copies::make(&names, finishing.as_ref(), &floors, &plan, &data.rules, dir, &inputs.media);
     Ok(Baked { floors, grounds, pictures, names, copies, ms: start.elapsed().as_secs_f64() * 1000.0 })
 }
 
@@ -577,6 +605,20 @@ mod tests {
             media: humanity_systems::grow_machines::load_grow_media(&dir),
             data_dir: dir,
         }
+    }
+
+    /// Several threads make the pictures, and each stands where its name does: a picture out of its place would put
+    /// one home's garden on another's plot.
+    #[test]
+    fn far_plots_side_by_side_keeps_the_order() {
+        let list: Vec<u64> = (0..200).collect();
+        // The first ones take longest, so they are done last.
+        let twice = side_by_side(&list, |n| {
+            std::thread::sleep(Duration::from_micros(200u64.saturating_sub(*n) * 5));
+            n * 2
+        });
+        assert_eq!(twice, list.iter().map(|n| n * 2).collect::<Vec<_>>());
+        assert!(side_by_side(&[] as &[u64], |n| *n).is_empty(), "nothing to do is done at once");
     }
 
     /// THE WHOLE FAR FLOOR BAKES FROM THE SHIPPED FILES (2026-12-22): a table for each ring; every
