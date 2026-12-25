@@ -59,7 +59,7 @@ stopped, because `docs/PRIORITIES.md` never named it. It does now.
 | 5 The sky's real twilight (BUG-141) | **Built** (2026-12-22, [atmosphere-and-sky.md](atmosphere-and-sky.md) 2.2), rows O2 and O4 with it |
 | 5c HDR output | **Built** (2026-12-23, [hdr-display.md](hdr-display.md)); not yet seen on an HDR display |
 | 6 Decals | **Built** (2026-12-23, [surface-marks.md](surface-marks.md)): stains, scorches, prints and scuffs as shapes in data, laid on before the light. Pictures (posters, signs) are not built |
-| 7 Surface relief | **Built** (2026-12-23, [surface-relief.md](surface-relief.md)): the near ground, bark, bricks, boards, slabs and panels; soft edges and detail at every size (2026-12-24). Stones as real shapes, whose outline shows, are not built |
+| 7 Surface relief | **Built** (2026-12-23, [surface-relief.md](surface-relief.md)): the near ground, bark, bricks, boards, slabs and panels; soft edges, detail at every size, and moss, soil, wear and dust by rule (2026-12-24). Stones as real shapes, whose outline shows, are not built |
 | 8 Depth of field, motion blur, photo mode | **Built** (2026-12-23, [camera-blur.md](camera-blur.md)); both blurs are off until turned on |
 | 9 Volumetric fog and smoke | **Built** (2026-12-23, [lit-air.md](lit-air.md)): dust, fog and a fire's smoke hold the light of lamps and the Sun |
 | 9 Ambient occlusion indoors | **Built** (2026-12-23, [near-shade.md](near-shade.md)): corners, under furniture and at the foot of small things, for the ship and a planet's ground alike |

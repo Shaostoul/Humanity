@@ -105,6 +105,7 @@ const STICKY_PIN_RESETS = Object.freeze({
   // Its two parts up close (2026-12-24, renderer/soft_edges.rs): "0" is the red twin of each.
   soft_edges: "auto",
   fine_detail: "auto",
+  lived_in: "auto",
   // The sea a wind raises (2026-12-23, src/engine/sea.rs): "0" is the simple sea.
   real_waves: "auto",
   // Lightning (2026-12-23, src/engine/lightning.rs): "hold bolt 1500 20" holds one, "off" is the red twin.

@@ -405,7 +405,7 @@ pub struct TrimGroup {
 impl TrimGroup {
     /// The legacy fibonacci trim's look: the wood grain (the shader's type 3) at roughness 0.7.
     pub const LEGACY_LOOK: crate::room_finishes::TrimLook =
-        crate::room_finishes::TrimLook { rgba: [0.42, 0.30, 0.18, 1.0], metallic: 0.0, roughness: 0.7, material_type: 3.0, params2: [0.0; 4], relief: [[0.0; 4]; 3] };
+        crate::room_finishes::TrimLook { rgba: [0.42, 0.30, 0.18, 1.0], metallic: 0.0, roughness: 0.7, material_type: 3.0, params2: [0.0; 4], relief: [[0.0; 4]; 5] };
 
     /// Merge `groups` into `into`, a group whose look `into` already has joining it (its indices
     /// moved past what is there), so each look is one draw however many zones or homes add to it.
