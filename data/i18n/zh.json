@@ -17747,13 +17747,15 @@
     "show_page_hint": "这块屏幕始终显示应用的某个页面，和你从顶栏打开的页面相同。",
     "no_source": "没有名为“{{source}}”的来源",
     "not_wired": "{{kind}} 来源“{{source}}”还没有接好",
+    "own_cameras": "你自己的摄像头",
     "page_hint": "选择这块屏幕显示哪个页面。",
     "page_item_hint": "在屏幕上显示这个页面。",
+    "ships_cameras": "飞船的摄像头",
     "show_camera": "摄像头",
-    "show_camera_hint": "这块屏幕始终显示你的某个摄像头立柱所看到的画面。",
+    "show_camera_hint": "这块屏幕始终显示一个摄像头所看到的画面：飞船的摄像头，或你放置的摄像头立柱。",
     "no_camera": "请先放置一个摄像头立柱（在建造菜单的“显示设备”中）。",
-    "camera_hint": "选择这块屏幕显示哪个摄像头立柱的画面。",
-    "camera_item_hint": "显示这个摄像头立柱所看到的画面。",
+    "camera_hint": "选择这块屏幕显示哪个摄像头的画面。",
+    "camera_item_hint": "显示这个摄像头所看到的画面。",
     "show_other": "它现在显示的是其他内容（{{source}}）。选择页面或摄像头即可更改。",
     "close_hint": "关闭此面板。你的更改会保留；建造菜单中的“保存家”会把它们写入你的家文件。"
   },
@@ -19073,6 +19075,11 @@
       "good": "良好",
       "watch": "留意"
     }
+  },
+  "ship_cameras": {
+    "camera_fountain": "城镇广场的喷泉",
+    "camera_mess_hall": "食堂厨房",
+    "camera_square": "城镇广场（俯瞰）"
   },
   "ship_gen": {
     "kinds": {
@@ -44314,13 +44321,15 @@
       "show_page_hint": "f2e53a",
       "no_source": "975182",
       "not_wired": "d7abd2",
+      "own_cameras": "d4ef70",
       "page_hint": "fabf0d",
       "page_item_hint": "252a80",
+      "ships_cameras": "210b63",
       "show_camera": "c4f143",
-      "show_camera_hint": "45a58a",
+      "show_camera_hint": "c0c501",
       "no_camera": "fb3ea9",
-      "camera_hint": "541382",
-      "camera_item_hint": "666a09",
+      "camera_hint": "6d6100",
+      "camera_item_hint": "46f080",
       "show_other": "b9eda3",
       "close_hint": "08b21e"
     },
@@ -45640,6 +45649,11 @@
         "good": "8c7d82",
         "watch": "266e24"
       }
+    },
+    "ship_cameras": {
+      "camera_fountain": "b65b64",
+      "camera_mess_hall": "d9589c",
+      "camera_square": "aea9c1"
     },
     "ship_gen": {
       "kinds": {

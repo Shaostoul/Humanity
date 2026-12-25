@@ -87,7 +87,7 @@
 
     /* A tile is short (the app's, 2026-10-19: "The titles are stated twice, we don't need that"):
        its name once, on the plain cover; one line; a small button with one fact at its right. */
-    .app-tile { display:flex; flex-direction:column; gap:2px; min-width:0; background:var(--bg-card); border:var(--line); border-radius:var(--radius-lg); padding:3px; }
+    .app-tile { display:flex; flex-direction:column; gap:2px; min-width:0; background:var(--card-ground); border:var(--line); border-radius:var(--radius-lg); padding:3px; }
     .app-tile:hover { border-color:var(--accent-hover); }
     .app-tile.selected { border-color:var(--accent); }
     .app-open { display:block; width:100%; padding:0; background:none; border:0; color:inherit; font:inherit; text-align:left; cursor:pointer; border-radius:var(--radius); }
@@ -144,7 +144,7 @@
 
     /* The details (shelf::details_panel), kept in view under the site's menu while the parts
        scroll (shell.js sets --hos-nav-h to the menu's height). */
-    .apps-details { position:sticky; top:calc(var(--hos-nav-h, 0px) + var(--space-md)); max-height:calc(100vh - var(--hos-nav-h, 0px) - 2 * var(--space-md)); overflow-y:auto; background:var(--bg-card); border:var(--line); border-radius:var(--radius-lg); padding:var(--space-lg); }
+    .apps-details { position:sticky; top:calc(var(--hos-nav-h, 0px) + var(--space-md)); max-height:calc(100vh - var(--hos-nav-h, 0px) - 2 * var(--space-md)); overflow-y:auto; background:var(--card-ground); border:var(--line); border-radius:var(--radius-lg); padding:var(--space-lg); }
     .apps-details[hidden] { display:none; }
     /* Moved to (the details on a phone, a tile when the details close) clear of the menu. */
     .apps-details, .app-tile, .apps-table tr { scroll-margin-top:calc(var(--hos-nav-h, 0px) + var(--space-md)); }

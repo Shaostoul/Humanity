@@ -30,6 +30,15 @@ struct Seen {
     drawn: egui::Rangef,
 }
 
+/// Where a shape is solid: a soft box's fade past its edges (mission.rs quiet_card) holds nothing to read.
+fn solid(shape: &egui::Shape) -> Rect {
+    match shape {
+        egui::Shape::Vec(all) => all.iter().map(solid).fold(Rect::NOTHING, Rect::union),
+        egui::Shape::Rect(r) if r.blur_width > 0.0 => Rect::NOTHING,
+        _ => shape.visual_bounding_rect(),
+    }
+}
+
 fn extent(out: &egui::FullOutput, room: egui::Rangef) -> egui::Rangef {
     let mut drawn = egui::Rangef::NOTHING;
     for s in &out.shapes {
@@ -39,7 +48,7 @@ fn extent(out: &egui::FullOutput, room: egui::Rangef) -> egui::Rangef {
         if c.height() < 300.0 || c.left() < room.min - 1.0 || c.right() > room.max + 1.0 {
             continue;
         }
-        let r = s.shape.visual_bounding_rect().intersect(c);
+        let r = solid(&s.shape).intersect(c);
         // Not the page's own ground, which fills the room, nor its scroll bar at the right edge.
         let ground = r.width() > room.span() - 2.0 && r.height() > 300.0;
         if r.is_positive() && !ground && r.left() < room.max - 40.0 {

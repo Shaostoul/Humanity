@@ -40,6 +40,16 @@ six words. Updated in the commit: `navigation-redesign.md` (13.31 to 13.34), `na
 guide that says to press the Files, Market, Maps, Colony, Roadmap, Theme, Wallet or Governance icon in a corner, or that
 names a group such as Belongings or Talk.
 
+### 2026-12-24, every page's guide stands on the page, and softer boxes (page-guides.md, theme-page.md)
+
+What a person sees on a computer, in the app and on the website: each page's guide is shown beside the page. On a page that is
+one column it fills the empty strip at the right; on a wide page it takes a strip down the right side; in a small window, and on
+Chat, Maps, Studio and Watch, it starts folded. Its Fold button folds it to a slim "Guide" tab at the page's right edge, which
+opens it again, and each page remembers the choice. A phone still has it in the Menu's Help. The boxes behind words are now half
+see-through, so the picture behind the page shows softly; the Theme page's "How solid boxes are" sets it, and works over the
+website's own sky too. Out of date: guides that say help opens from the ? button only, and the Theme guide where it says boxes
+are solid until a picture is chosen.
+
 ### 2026-12-24, one place to make things: the Workshop (docs/design/top-menu-and-game-pages.md section 11)
 
 Play has a page called Workshop, in the app and as an example on the website (`/workshop`). Making things moved there
