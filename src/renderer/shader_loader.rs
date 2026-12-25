@@ -368,7 +368,9 @@ pub(super) fn check_any(source: &str, known: &[String]) -> Result<Vec<String>, S
 /// all_shaders_tests.rs.
 fn check_switches_filled_in(module: &wgpu::naga::Module, info: &wgpu::naga::valid::ModuleInfo, known: &[String]) -> Result<(), String> {
     use wgpu::naga::back::{pipeline_constants::process_overrides, PipelineConstants};
-    let off = super::pipeline::ALL_SWITCHES.iter().map(|name| ((*name).to_owned(), 0.0)).collect();
+    // Only those it has: naga takes a switch the module does not know for a mistake.
+    let has = |name: &str| module.overrides.iter().any(|(_, o)| o.name.as_deref() == Some(name));
+    let off = super::pipeline::ALL_SWITCHES.iter().filter(|name| has(name)).map(|name| ((*name).to_owned(), 0.0)).collect();
     for (how, constants) in [("on", PipelineConstants::default()), ("off", off)] {
         for e in module.entry_points.iter().filter(|e| !known.contains(&e.name)) {
             process_overrides(module, info, Some((e.stage, e.name.as_str())), &constants)
