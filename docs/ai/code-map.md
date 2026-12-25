@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2656 Rust files (1,174,507 lines) under `src/` and `crates/*/src/`; 257 JavaScript files (150,709 lines) under `web/`.
+2656 Rust files (1,174,524 lines) under `src/` and `crates/*/src/`; 257 JavaScript files (150,709 lines) under `web/`.
 
 ## Folders
 
@@ -1103,7 +1103,7 @@
 - `report.rs` (468): Reports the admins can check (step D of docs/design/blocking-and-safe-mode.md, section 10e, 2026-10-09): the native client's half that touches the app state and the socket. Main items: received_line, ensure_reasons, ensure_outside_help, open_for_message, open_for_dm, open_for_media, open_for_person, draft_of (+5 more).
 - `rig_walk.rs` (208): The rig's held movement keys: arriving somewhere the way a player does (BUG-156, 2026-10-05). Main items: RigHold, parse_keys, hold, tick, MAX_HOLD_S.
 - `rig_window.rs` (345): A developer's script boot is HIDDEN from the operator's screen (2026-11-14). Main items: WindowState, decide, hide_from_screen, hidden_ex_style, hide_before_show, fit_client, read_state, unhide_before_show (+7 more).
-- `room_gi.rs` (1371): Room GI glue (rung 1, 2026-09-27, docs/design/room-gi.md). Main items: ShipRooms, rooms_changed, hall_boxes, room_openings, occluder_slabs, before_scene, room_boxes, room_box_in (+4 more).
+- `room_gi.rs` (1388): Room GI glue (rung 1, 2026-09-27, docs/design/room-gi.md). Main items: ShipRooms, rooms_changed, hall_boxes, room_openings, occluder_slabs, before_scene, room_boxes, room_box_in (+4 more).
 - `save_slot.rs` (1045): Which save is live, and the home it builds (ship homes increment 6, docs/design/ship-homes-increment-6-plan.md sections 3.6 and 3.7). Main items: Look, Boot, TakenUp, AfterChoice, wanted, boot_slot, boot, slot_ready (+33 more).
 - `screens.rs` (1650): In-world screens (rungs 1 and 2 of the screens ladder, docs/design/in-world-screens.md): the engine side of a native egui page shown on a flat display placed in the 3D world. Main items: QuadGeom, ScreenQuad, ScreenIpc, IpcStage, Screens, Aimed, quad_from_placement, ray_hit_uv (+27 more).
 - `sea.rs` (65): THE SEA'S WAVES in the running game (2026-12-23; docs/design/sea-waves.md): which wind the sea near the eye stands under, the frame's order to the graphics card, and the same water's height for wha... Main items: run, rows, height_at.

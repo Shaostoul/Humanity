@@ -159,12 +159,19 @@ fn give_rooms(state: &mut EngineState) {
 /// side no wall stands on, from the floor to the ceiling. The walk that finds the rooms takes such a hall and its garden for one
 /// room under the open air; its own box is the smaller, so whatever stands in the hall picks the hall. The openings' rooms are
 /// places in the list beside them.
+/// The player's half of a room shared with the home behind is none: its open side is the line between the two homes, and past it
+/// is the other half (`with_its_turned_half`). Taken for a hall it was the smaller box, so the windows went to it, and the other
+/// half was black by day (2026-12-25).
 pub fn hall_boxes(ship: Option<&ShipStructure>) -> (Vec<RoomBox>, Vec<RoomOpening>) {
     let (mut halls, mut ways) = (Vec::new(), Vec::new());
+    let shared = ship.and_then(joined::own_ground);
     for z in ship.iter().flat_map(|s| &s.zones) {
         let o = z.origin_vec();
         for mut hall in z.body.open_halls() {
             hall.room.center += o;
+            if shared.is_some_and(|g| joined::on_ground(g, (hall.room.center.x, hall.room.center.z))) {
+                continue;
+            }
             let b = room_box_in(&z.body, o, &hall.room);
             let segs = walls_of(&z.body, o, b.min.y, b.max.y);
             for (side, from, to) in hall.open {
