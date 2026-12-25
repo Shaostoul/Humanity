@@ -251,8 +251,9 @@ fn where_you_live_in_words() {
     let cottage = starts.get("cottage").unwrap().clone();
     let flat = starts.get("flat").unwrap().clone();
     let homestead = starts.get("homestead").unwrap().clone();
-    let elsewhere = "Your own home on this computer stays the one you have. To live somewhere else, choose a home \
-         on a server's card under Choose who and where, on the Avatar page. Moving house comes in a later update.";
+    let elsewhere = "Your own home on this computer stays the one you have. To move it to another address on \
+         the ship, open the page Your home. To live on a server, choose a home on its card under Choose who and where, on \
+         the Avatar page.";
 
     // ── Your own homestead, on the shipped starts ──
     set_active_home(offline_homestead());
