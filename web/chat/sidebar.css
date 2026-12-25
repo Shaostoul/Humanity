@@ -641,6 +641,7 @@ body.notices-open .sidebar-unified-left .unified-scratch-row.active { background
   line-height: 1.4;
   letter-spacing: 0.02em;
 }
+.role-owner { background: var(--badge-owner); color: #fff; }
 .role-admin { background: var(--badge-admin); color: #fff; }
 .role-mod { background: var(--badge-mod); color: #fff; }
 .role-verified { background: var(--badge-verified); color: #fff; }

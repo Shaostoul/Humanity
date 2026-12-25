@@ -162,6 +162,7 @@ function buildCss(tokens) {
   v('border-focus');
   lines.push('');
   lines.push('  /* Badges */');
+  v('badge-owner');
   v('badge-admin');
   v('badge-mod');
   v('badge-verified');
