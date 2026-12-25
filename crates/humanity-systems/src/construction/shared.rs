@@ -1255,7 +1255,7 @@ mod tests {
 
         let permit = r#"{"issuer":"aabb","aud":"relay.example","plot":"r0-38-0","grantee":"did:hum:abc","may":"build","serial":"00112233445566778899aabbccddeeff","expiry":1767225600,"sig":"c2ln"}"#;
         let p: Permit = serde_json::from_str(permit).expect("the plan's permit parses");
-        assert_eq!(keys(&serde_json::to_value(&p).unwrap()), sorted(&["issuer", "aud", "plot", "grantee", "serial", "expiry", "sig"]));
+        assert_eq!(keys(&serde_json::to_value(&p).unwrap()), sorted(&["issuer", "aud", "plot", "grantee", "may", "serial", "expiry", "sig"]));
         // (json text, the variant's type constant, the fields it writes back with)
         let to_relay: Vec<(String, &str, Vec<&str>)> = vec![
             (
