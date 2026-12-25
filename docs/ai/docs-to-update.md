@@ -27,6 +27,13 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-24, Main Street has a road and sidewalks, and ways are the shortest there are (home-grid.md 12.2, crowd-navigation.md 4.1)
+
+What a person sees: Main Street and every other path along the ring have a pale sidewalk on both sides and a dark road of two lanes between
+them; the streets round the ring have a dark shared lane between two strips of grass. "Guide me" and Directions give the shortest way, and
+never send you back. What lies across a street is a text file, `data/ship/streets.ron`. Updated in the commits: home-grid.md, crowd-navigation.md,
+ship-generator.md, FEATURES.md and the guide ship-and-home.md. Out of date: nothing known.
+
 ### 2026-12-24, what stands on the back of the ship's disc (ship-generator.md section 3)
 
 What a person sees: from behind, the ship ends in a disc 60 m deep with its docks (eight piers, 16 berths, 16 cranes), eight tanks of
