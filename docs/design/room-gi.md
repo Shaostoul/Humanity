@@ -618,6 +618,14 @@ Left out: what stands outside a window (the house next door) does not hide the s
 is not square to the room has no openings; nor do a neighbour's rooms, or walls that are glass from end
 to end.
 
+**A hall that stands open to a garden** (2026-12-24): the Commons' mess hall has no wall over 6.8 m of its south side. The
+walk that finds a ship's rooms goes on through the gap, so hall and court were one room, over half of it under the open air. A
+room under the open air takes the ring's own light by how much open air lies within 4 m of a spot: at noon the hall's walls and
+the middle of its ceiling were black, and the ceiling's edges white. `humanity-ship`'s `open_halls.rs` finds such a hall by its
+roof instead, and `engine/room_gi.rs` `hall_boxes` gives the room light a closed box for it, with an opening from floor to
+ceiling where no wall stands. Being the smaller box it is the one its walls, floor and tables pick. A roof with more than 0.4 of its edge
+open, a porch or a market's awning, stays part of the open air.
+
 It costs nothing that can be told from the noise: the rays are the same number, and what a wall's opening lets in is worked
 out once a frame (measured 2026-12-23 in the kitchen and in the hut, on and off).
 

@@ -1603,7 +1603,7 @@ mod tests {
         // The glass room has a window onto a ring's deck in its -x wall and an open door to the hall in
         // its -z one (renderer/room_openings.rs).
         let (a, b) = (glass_room.min, glass_room.max);
-        let way = |min: Vec3, max: Vec3, face, passes, beyond| RoomOpening { room: 1, min, max, face, passes, beyond, panel: 0 };
+        let way = |min: Vec3, max: Vec3, face, passes, beyond| RoomOpening { room: 1, min, max, face, passes, beyond, panel: Some(0) };
         let ways = [
             way(Vec3::new(a.x, a.y + 0.9, a.z + 1.0), Vec3::new(a.x, a.y + 2.1, a.z + 3.0), 0, 0.65, Beyond::OpenAir),
             way(Vec3::new(a.x + 1.0, a.y, a.z), Vec3::new(a.x + 2.0, a.y + 2.1, a.z), 4, 1.0, Beyond::Room(0)),
