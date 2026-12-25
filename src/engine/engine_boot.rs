@@ -523,6 +523,7 @@ impl EngineState {
             teleport_cooldown: 0.0,
             elevator_state: std::collections::HashMap::new(),
             trams: Default::default(),
+            town_life: Default::default(),
             closed_rooms_off: false,
             elevator_car_mesh: None,
             elevator_car_mat: None,
@@ -660,6 +661,7 @@ impl EngineState {
             live_publisher: None,
             movie: None,
             photo: None,
+            photo_things: Default::default(),
             stream_capture: crate::renderer::stream_capture::StreamCapture::new(),
         };
         // Interior (ship / homestead) gravity from data/game.csv, the

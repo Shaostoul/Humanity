@@ -38,6 +38,7 @@ pub(crate) struct Tuning {
     longest_mm: f32,
     f_number: f32,
     most_tilt_deg: f32,
+    most_people: usize,
     folder: String,
 }
 
@@ -55,6 +56,9 @@ impl Tuning {
         }
         if !crate::renderer::camera_blur::F_NUMBERS.contains(&v.f_number) || !(0.0..=90.0).contains(&v.most_tilt_deg) {
             return Err("f_number: from 1.2 to 22, most_tilt_deg: from 0 to 90".into());
+        }
+        if v.most_people > 15 {
+            return Err("most_people: from 0 to 15, the most that are drawn whole beside you".into());
         }
         // One folder's name, never a way out of the Pictures folder.
         if v.folder.trim().is_empty() || v.folder.contains(['/', '\\', ':']) || v.folder.starts_with('.') {
@@ -110,6 +114,7 @@ fn enter(state: &mut EngineState) {
     p.lens_mm = lens.clamp(tuning.widest_mm, tuning.longest_mm);
     p.f_number = tuning.f_number;
     p.most_tilt_deg = tuning.most_tilt_deg;
+    p.most_people = tuning.most_people;
     (p.tilt_deg, p.brightness, p.focus_at, p.said, p.take, p.alone) = (0.0, 0.0, [0.5; 2], None, false, alone);
     state.photo = Some(Photo { tuning, fov: state.camera.fov_degrees, hud: std::mem::replace(&mut state.gui_state.world.show_hud, false) });
 }
@@ -120,9 +125,19 @@ fn leave(state: &mut EngineState) {
     state.camera.fov_degrees = photo.fov;
     state.controller.photo = None;
     state.gui_state.world.show_hud = photo.hud;
-    state.gui_state.world.photo.open = false;
+    state.gui_state.world.photo.close();
+    state.photo_things.let_go();
     if let Some(r) = gpu!(state).renderer.world_mut() {
         r.camera_blur.photo = None;
+    }
+}
+
+/// As its key opens and closes it, for a rig (engine/ipc.rs, "photo").
+pub(crate) fn turn(state: &mut EngineState) {
+    if state.photo.is_some() {
+        leave(state);
+    } else {
+        enter(state);
     }
 }
 
@@ -226,6 +241,8 @@ pub(crate) fn run(state: &mut EngineState) {
     if let Some(v) = &mut state.camera.photo {
         v.roll = p.tilt_deg.to_radians();
     }
+    crate::engine::photo_people::tell_the_panel(state);
+    let p = &mut state.gui_state.world.photo;
     let Some(r) = gpu!(state).renderer.world_mut() else { return };
     state.camera.fov_degrees = r.camera_blur.look().fov(p.lens_mm).to_degrees();
     p.in_focus_m = r.camera_blur.in_focus_m();

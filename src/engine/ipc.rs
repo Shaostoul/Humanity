@@ -2767,6 +2767,22 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         state.gui_state.prefs.settings.effects = id.to_string();
         log::info!("Showcase: effects -> {:?}", crate::renderer::effect_levels::level(&id));
     }
+    // {"townspeople":"off"}: one of the levels of Settings > Graphics > Townspeople (data/crowd/town_day.ron).
+    if let Some(id) = grab("townspeople") {
+        log::info!("Showcase: townspeople -> {id:?}");
+        state.gui_state.prefs.settings.townspeople = id.to_string();
+    }
+    // {"people":"wave 4 0.5 3 0; sit_on_a_bench 9 -1 4 20 0 crew"}: made-up people in the picture, in the poses of
+    // data/characters/poses.ron, from where the camera stands (engine/photo_people.rs has the words' order). "" is nobody.
+    if let Some(words) = grab("people") {
+        match crate::engine::photo_people::from_words(&words) {
+            Ok(people) => {
+                log::info!("Showcase: {} people posed", people.len());
+                state.gui_state.world.photo.people = people;
+            }
+            Err(why) => log::warn!("Showcase: people: {why}"),
+        }
+    }
     // {"lamp_slabs":"0"}: every pixel in the lamps' box asks every lamp again, as before 2026-12-22
     // (renderer/lamp_slabs.rs), "1" only those that can reach it: what the slices save, and that they
     // change no pixel.
@@ -4235,6 +4251,7 @@ pub(crate) struct UiIpc {
 /// {"action": "escape"}
 /// {"action": "mark"}   (the play journal's Mark this moment, as F8: engine/play_journal_frame.rs;
 ///                      optional "label" and "picture": false, as the rigs send it)
+/// {"action": "photo"}  (opens photo mode, or closes it, as P; "find" then says which: "Add a person")
 /// {"action": "state", "flag": "cloud_dev_dither_off"}
 /// {"action": "pointer_move", "pos": [200, 300]}
 /// {"action": "click", "pos": [200, 300], "flag": "cloud_dev_dither_off"}
@@ -4363,6 +4380,10 @@ pub(crate) fn poll_ui_request(state: &mut EngineState) {
             closed = Some(crate::engine::input::escape_closes_cloud_dev(&mut state.gui_state));
             UiIpcStage::Complete
         }
+        "photo" => {
+            crate::engine::photo_mode::turn(state);
+            UiIpcStage::Complete
+        }
         // F8's mark, for a rig or a session (2026-10-24): taken at the end of this frame.
         // Optional "label" (a rig's vantage id) and "picture" (default true); a rig sends
         // {"action": "mark", "label": "<vantage>", "picture": false} (rung 4).
@@ -4391,7 +4412,7 @@ pub(crate) fn poll_ui_request(state: &mut EngineState) {
             }
         }
         other => {
-            fail(format!("unknown action {other:?} (f10|escape|mark|state|pointer_move|click|find)"));
+            fail(format!("unknown action {other:?} (f10|escape|mark|photo|state|pointer_move|click|find)"));
             return;
         }
     };

@@ -41,6 +41,10 @@ const STICKY_PIN_RESETS = Object.freeze({
   // place lit by the whole sky. And the ground's wet and snow (engine/frame_ground_cover.rs): "0" is dry.
   open_sky: "auto",
   ground: "auto",
+  // Made-up people in the picture (2026-12-24, engine/photo_people.rs): "" is nobody. And how many go about
+  // their day on the town square, a level of data/crowd/town_day.ron.
+  people: "",
+  townspeople: "busy",
   // The clouds' shade on what is under them (2026-12-22, renderer/cloud_shade.rs): "0" is none, the red
   // twin.
   cloud_shade: "1",
@@ -263,7 +267,7 @@ const STICKY_PIN_RESETS = Object.freeze({
 });
 
 // The pins that are settings, and the setting each one writes.
-const SETTING_PINS = Object.freeze({ cloud_quality: "cloud_quality", cloud_res: "cloud_res_div", bounced_light_detail: "bounced_light_detail" });
+const SETTING_PINS = Object.freeze({ cloud_quality: "cloud_quality", cloud_res: "cloud_res_div", bounced_light_detail: "bounced_light_detail", townspeople: "townspeople" });
 
 // What a sweep lets go to: the list above, or, where the rig runs on settings copied from the operator's
 // (`own`), those settings rather than the game's defaults.

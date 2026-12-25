@@ -153,6 +153,9 @@ pub mod animation;
 /// The dev crowd walking somewhere on the navigation mesh, through doors, round furniture and each
 /// other (crowd navigation rung 1, 2026-11-13, docs/design/crowd-navigation.md).
 pub mod crowd_walk;
+/// The people of a town square, where the timetable and the clock put them (crowd rung 3's first part,
+/// 2026-12-24, crates/humanity-ship/src/town_life, docs/design/crowd-simulation.md).
+pub mod town_life;
 /// Where creatures may walk: the walls, the shut doors, the furniture and the floors, handed to
 /// their behaviour each frame (alien invasions rung 1, 2026-12-22, docs/design/alien-invasions.md).
 pub(crate) mod creature_ground;
@@ -243,6 +246,7 @@ pub(crate) mod moving_house;
 pub(crate) mod photo_mode;
 /// Moving house: the home goes to another address on the ship (2026-12-23).
 pub(crate) mod home_address;
+pub(crate) mod photo_people;
 /// The play journal's frame half (2026-10-24): a mark's picture through the renderer, and what the
 /// frame watcher sees each frame. The store is the core's crates/humanity-core/src/play_journal.rs.
 pub mod play_journal_frame;
