@@ -43,6 +43,23 @@ test("the bounced light detail pin is released to High", () => {
   assert.strictEqual(holdsStickyPin({ bounced_light_detail: "high" }), false, "high is the release, not a pin");
 });
 
+// Whoever one view puts in its picture (2026-12-24) must not stand in the next one's; and a pose nobody wrote down
+// would leave that view a person short, with one line in the game's log to say so.
+test("a view's people leave with it, and stand in poses there are", () => {
+  assert.strictEqual(STICKY_PIN_RESETS.people, "", "nobody is left");
+  assert.strictEqual(STICKY_PIN_RESETS.townspeople, "busy", "and an empty square fills again");
+  assert.strictEqual(holdsStickyPin({ people: "wave 4 0 3 0" }), true);
+  const root = path.join(__dirname, "..", "..");
+  const poses = [...fs.readFileSync(path.join(root, "data/characters/poses.ron"), "utf8").matchAll(/^\s*\(id: "(\w+)"/gm)].map((m) => m[1]);
+  const views = JSON.parse(fs.readFileSync(path.join(root, "tests/visual/vantages.json"), "utf8")).vantages.filter((v) => v.showcase && v.showcase.people);
+  assert.ok(poses.length && views.length, "there are poses, and views that use them");
+  for (const v of views) {
+    for (const one of v.showcase.people.split(";").map((s) => s.trim()).filter(Boolean)) {
+      assert.ok(poses.includes(one.split(/\s+/)[0]), `${v.id}: ${one}`);
+    }
+  }
+});
+
 // The clouds' pins (2026-12-23): orbit-terminator-3000km holds Ultra at the full size, and the seventeen
 // views after it in one sweep ran on it: rain clouds "cost" 304 ms a frame.
 test("a view on Ultra clouds hands the clouds back", () => {

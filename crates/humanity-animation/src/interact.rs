@@ -449,7 +449,7 @@ pub struct Limbs {
 
 /// The rotation taking the rest frame (`along`, `palm`) onto the wanted one (`fingers`, `palm`),
 /// both made square first.
-fn frame_turn(along: Vec3, palm: Vec3, want_along: Vec3, want_palm: Vec3) -> Quat {
+pub(crate) fn frame_turn(along: Vec3, palm: Vec3, want_along: Vec3, want_palm: Vec3) -> Quat {
     let basis = |a: Vec3, p: Vec3| -> Option<Mat3> {
         let a = a.normalize_or_zero();
         let side = a.cross(p).normalize_or_zero();

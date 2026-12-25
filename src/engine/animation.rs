@@ -58,6 +58,8 @@ pub(crate) enum FigureKey {
     Crowd(u32),
     /// One of a town's people, by the number that is theirs alone (engine/town_life.rs).
     Town(u64),
+    /// Somebody posed for a photograph, by who they are (engine/photo_people.rs).
+    Posed(u32),
 }
 
 /// The figure of a crew member playing an attacker in a drill: a number of its own, apart from the
@@ -174,7 +176,7 @@ pub(crate) enum ShapeValues {
 }
 
 /// A stable number per figure: what its stagger and its varied shape are hashed from.
-fn figure_seed(key: FigureKey) -> u64 {
+pub(crate) fn figure_seed(key: FigureKey) -> u64 {
     match key {
         FigureKey::Me => 0,
         FigureKey::Showroom => 1,
@@ -182,6 +184,7 @@ fn figure_seed(key: FigureKey) -> u64 {
         FigureKey::Crew(id) => 7 + id,
         FigureKey::Crowd(i) => 11 + i as u64,
         FigureKey::Town(number) => number,
+        FigureKey::Posed(who) => 13 + who as u64,
     }
 }
 
@@ -343,6 +346,8 @@ struct Figure {
     seat_drop: Option<(usize, u64, f32)>,
     /// The first-person view's ride on the head, low-passed (the player's figure only).
     view_offset: Option<Vec3>,
+    /// The pose they were struck in for a photograph, with the mesh it was measured on (`PersonMesh::key`).
+    struck: Option<(humanity_animation::PoseDef, u64, Pose)>,
 }
 
 /// A figure's interaction from frame to frame.
@@ -1539,14 +1544,9 @@ fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
     if (third || first || mirror_only) && !state.gui_state.build.construction_active {
         // On a planet the way up is the local radial (rung 2a): the body stands on the ground under
         // the eye and faces the way the camera looks along the ground.
-        let (up, facing) = if state.camera.surface_mode {
-            let up = state.camera.surface_up.normalize_or_zero();
-            (up, facing_about(up, state.camera.forward()))
-        } else {
-            (Vec3::Y, facing_for_camera_yaw(state.camera.yaw))
-        };
+        let (feet, up, facing) = crate::engine::photo_people::my_place(state);
         let c = &state.controller;
-        let mut p = me(FigureKey::Me, state.camera.position - up * c.eye_height(), facing, up, c.crouching(), c.airborne());
+        let mut p = me(FigureKey::Me, feet, facing, up, c.crouching(), c.airborne());
         p.first_person = first;
         p.mirror_only = mirror_only;
         // What they hold (rung 2b: the two grip sockets), each in its grip; a thing that takes both
@@ -1689,6 +1689,9 @@ fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
     }
     out
 }
+
+/// Long enough for any head to be where it turns to, seconds.
+const POSED_LOOK_S: f32 = 10.0;
 
 /// How near the player must be for a crew member to look at them (metres).
 const CREW_LOOK_M: f32 = 4.0;
@@ -2184,14 +2187,15 @@ pub(crate) fn draw_people(
         return false;
     }
     state.animation.frame += 1;
-    let people = gather(state, showroom);
+    let mut people = gather(state, showroom);
     let cam = state.camera.effective_position();
+    let in_picture = if showroom { &[][..] } else { &state.gui_state.world.photo.people[..] };
     // THE GROUND under everyone's feet this frame (rung 2a, engine::feet_ground): aboard the
     // footing, on a planet the drawn terrain, in the showroom the podium; nothing in open space.
     // With the feet off the ground is still read while the foot probe runs, so the A/B's red arm
     // measures the same drawn feet against the same ground.
     let feet_on = state.gui_state.player.characters.feet_on_world;
-    let need_ground = feet_on || state.animation.probe.is_some();
+    let need_ground = feet_on || state.animation.probe.is_some() || !in_picture.is_empty();
     let simplified = state.gui_state.prefs.settings.level("animation") == "simplified";
     let built = if need_ground && !showroom && state.aboard_station {
         crate::engine::trams::built_aboard(state)
@@ -2231,6 +2235,11 @@ pub(crate) fn draw_people(
         })
     } else {
         WorldGround::None
+    };
+    // Those posed for a photograph, on the ground under each (engine/photo_people.rs).
+    let mut posing = match state.animation.lib.as_deref() {
+        Some(lib) if !in_picture.is_empty() => crate::engine::photo_people::stand(in_picture, crate::engine::photo_people::my_place(state), cam, lib, &ground, &mut people),
+        _ => Default::default(),
     };
     // Off the ship (on a planet) the player's own body stands in render space (`render_space`), and so it does
     // while they fly across the ring, where the eye's numbers are not the floor's (humanity_ship::home_frame).
@@ -2297,7 +2306,9 @@ pub(crate) fn draw_people(
     let rt = &mut state.animation;
     let renderer = &mut gpu!(state).renderer;
     let lib = rt.lib.as_ref().expect("draws_bodies checked it");
-    let distances: Vec<f32> = people.iter().map(|p| (p.feet + Vec3::Y - cam).length()).collect();
+    // Whoever is posed for a photograph is drawn whole, however many stand nearer.
+    let nearness = |p: &Person| (p.feet + Vec3::Y - cam).length().min(if matches!(p.key, FigureKey::Posed(_)) { 0.0 } else { f32::MAX });
+    let distances: Vec<f32> = people.iter().map(nearness).collect();
     let tier = tiers::assign(&distances, &lib.characters.tiers);
     // THE FEET'S BUDGET (question 5: full realism where the measured budget allows, simplified
     // automatically below it): the nearest bodies get the full solve, as many as the budget buys at
@@ -2377,9 +2388,10 @@ pub(crate) fn draw_people(
             look: Default::default(),
             seat_drop: None,
             view_offset: None,
+            struck: None,
         });
         fig.seen = rt.frame;
-        let Figure { animator, motion, shape, feet, air_s, own, away_s, building, pending, too_big, track, look, seat_drop, .. } = &mut fig;
+        let Figure { animator, motion, shape, feet, air_s, own, away_s, building, pending, too_big, track, look, seat_drop, struck, .. } = &mut fig;
         // THE LOOK (2026-11-09; humanity_animation::look): a near person, the player and the
         // showroom's figure are drawn with their OWN mesh, built once when their look changes (a
         // version made from everything it is built from), on a worker thread off the frame (at most
@@ -2704,12 +2716,28 @@ pub(crate) fn draw_people(
                 humanity_animation::gesture::lay_over(part, skel, &lib.humanoid, &rt.pose2, now.weight, &mut rt.pose);
             }
         }
+        // POSED FOR A PHOTOGRAPH (engine/photo_people.rs): that pose, and nothing they were doing.
+        let posed = posing.poses.get(&p.key).filter(|_| hand_rig.is_some());
+        if let (Some(def), Some(hands)) = (posed, hand_rig) {
+            let mesh_key = mine.map_or_else(|| weights_key(bi, &weights), |o| o.mesh.key);
+            // reuse: site: it is struck again when the pose, the person or their clothes change; with reuse off, every frame.
+            match struck.as_ref().filter(|(d, k, _)| reuse && d == def && *k == mesh_key) {
+                Some((_, _, still)) => rt.pose.clone_from(still),
+                None => {
+                    let who = humanity_animation::poses::Figure { skel, humanoid: &lib.humanoid, hands, feet: rig, clips: &body.clips, grips: &lib.grips, scale, lift };
+                    let (model, seat) = mine.map_or((&body.model, &body.seat_vertices), |o| (&o.mesh.model, &o.mesh.seat_vertices));
+                    crate::engine::photo_people::strike(def, &who, model, seat, gpu_weights, &mut rt.rows, &mut rt.pose, &mut rt.model);
+                    *struck = Some((def.clone(), mesh_key, rt.pose.clone()));
+                }
+            }
+        }
         pose::model_matrices(skel, &rt.pose, &mut rt.model);
         let act_kind = act.map(|(tr, _)| lib.anchors.anchors[tr.anchor].kind);
         // FEET ON THE WORLD (rung 2a, humanity_animation::feet): the near bodies in the realistic
         // animation mode get the full solve (leg IK, the foot turned to the slope about its toe,
         // foot locking, stair footsteps), every other body the pelvis offset alone.
         let mode = match rig {
+            Some(_) if posed.is_some() => FootMode::Off,
             // Lying, or on a ladder (rung 2b): no ground under the feet; the climb's own limbs put
             // them on its rungs.
             Some(_) if matches!(act_kind, Some(humanity_animation::AnchorKind::Lie | humanity_animation::AnchorKind::Climb)) && engage_w > 0.0 => FootMode::Off,
@@ -2792,7 +2820,12 @@ pub(crate) fn draw_people(
         // within the head's limits (near bodies and the player).
         if let (Some(h), true) = (hand_rig, rung2b_on && (tier[i] == DrawTier::Near || p.key == FigureKey::Me)) {
             let target = p.look.map(|w| to_model.transform_point3(w));
+            // A photograph waits for nobody to turn their head.
+            let dt = if posed.is_some() { POSED_LOOK_S } else { dt };
             humanity_animation::interact::look_at(h, skel, &mut rt.pose, &mut rt.model, look, target, 1.0, dt);
+        }
+        if let (Some(h), true) = (hand_rig, posed.is_some()) {
+            posing.hold(p.key, humanity_animation::poses::palms(h, skel, &rt.model).map(|at| world.transform_point3(at)), rotation);
         }
         // TRUE FIRST PERSON (rung 2b): the eye rides the drawn head (its eyes' midpoint), low-passed, and
         // the head and neck are folded away for the eye camera.
@@ -3010,7 +3043,7 @@ pub(crate) fn draw_people(
                 slots[bi] += 1;
                 renderer.skin_near(gpu_body, slots[bi] - 1, index)
             };
-            let in_render_space = me_in_render_space && p.key == FigureKey::Me;
+            let in_render_space = me_in_render_space && matches!(p.key, FigureKey::Me | FigureKey::Posed(_));
             // The eye's copy is left out of a mirror's reflection, which draws the whole twin instead
             // (while the vertex-stage skinning that draws the twin is still building, the folded copy
             // stays), or, with the player left out of the reflection, nothing.
@@ -3129,6 +3162,8 @@ pub(crate) fn draw_people(
         }
     }
     renderer.skin_submit();
+    let list = if me_in_render_space { render_space } else { all_objects };
+    crate::engine::photo_people::draw_things(state, &posing, list, transparent);
     true
 }
 
