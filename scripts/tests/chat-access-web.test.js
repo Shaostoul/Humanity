@@ -286,7 +286,7 @@ test("5. the Server settings page's Channels panel: one Save at the end of the t
   statusEl.setAttribute("id", "channels-status");
   doc.body.append(list, statusEl);
   const ran = [];
-  const chan = (id, read, post) => ({ id, name: id, read_level: read, post_level: post, pinned_text: "About #" + id, heading: id === "news" ? "Papers" : "" });
+  const chan = (id, read, post) => ({ id, name: id, read_level: read, post_level: post, pinned_text: "About #" + id, heading: id === "news" ? "Papers" : "", keep_minutes: id === "announcements" ? 0 : null });
   const view = { server_keep_minutes: 525600, pinned_text_ceiling: 1000, heading_ceiling: 40, channels: [chan("announcements", "anyone", "mods"), chan("lounge", "members", "members"), chan("news", "members", "members")], read_levels: A.READ_LEVELS, post_levels: A.POST_LEVELS };
   const ctx = { document: doc, console };
   ctx.window = ctx;
@@ -358,17 +358,21 @@ test("5. the Server settings page's Channels panel: one Save at the end of the t
   pinnedBoxes()[1].value = "  Games and rest.\nBe kind.  ";
   pinnedBoxes()[1].dispatch("input");
   // How long a channel keeps its messages (section 9), under its pinned text, and the server's own
-  // time under them all; before Save it says what a shorter time deletes.
+  // time under them all; before Save it says what a shorter time deletes. Seen red 2026-12-24 with the
+  // time not sent, with "as the server" sent as 0 (forever), and with no warning ("what goes at once, ...").
   const keepLines = () => all(list).filter((e) => e.className === "channel-keep");
   const keepOf = (line) => { const [n, u] = all(line).filter((e) => e.tagName === "INPUT" || e.tagName === "SELECT"); return { n, u, warn: all(line).find((e) => e.className === "channel-keep-warn").textContent }; };
   assert.strictEqual(keepLines().length, 4, "one under each channel, and the server's own");
-  assert.deepStrictEqual(keepLines().map((l) => keepOf(l).u.value), ["server", "server", "server", "days"], "as the server until a channel is given its own");
+  assert.deepStrictEqual(keepLines().map((l) => keepOf(l).u.value), ["forever", "server", "server", "days"], "as the server until a channel is given its own");
   const choose = (line, unit, n) => { const k = keepOf(line); k.u.value = unit; k.u.dispatch("change"); k.n.value = String(n); k.n.dispatch("input"); };
   choose(keepLines()[1], "minutes", 15);
   assert.strictEqual(keepOf(keepLines()[1]).warn, tp("keep_time.shorter_room", { name: "lounge", time: "15 minutes" }), "what goes at once, said before Save");
+  choose(keepLines()[0], "server", 30); // sent as such, never as forever
+  assert.strictEqual(keepOf(keepLines()[0]).warn, tp("keep_time.shorter_room", { name: "announcements", time: t("keep_time.year") }), "nor does going by the server pass unsaid");
   choose(keepLines()[3], "days", 700);
   assert.strictEqual(keepOf(keepLines()[3]).warn, "", "a longer time deletes nothing");
-  // The heading a channel stands under in the list of rooms (section 10).
+  // The heading a channel stands under in the list of rooms (section 10). Seen red 2026-12-24 with it
+  // not sent, and with its box without a hint or an end.
   const headingBoxes = () => all(list).filter((e) => e.className === "hos-text channel-heading");
   assert.deepStrictEqual(headingBoxes().map((e) => e.value), ["", "", "Papers"], "each channel's heading");
   assert.strictEqual(headingBoxes()[1].getAttribute("maxlength"), "40", "as long as the server keeps");
@@ -380,13 +384,14 @@ test("5. the Server settings page's Channels panel: one Save at the end of the t
   // Compared as JSON: the inputs objects were made in the page's own realm.
   assert.strictEqual(
     JSON.stringify(ran),
-    JSON.stringify([["channels.access", { channel: "lounge", read: "anyone", post: "mods" }], ["channels.length", { channel: "lounge", max_chars: 10000 }], ["channels.pinned_text", { channel: "lounge", text: "Games and rest.\nBe kind." }], ["channels.keep", { channel: "lounge", minutes: 15 }], ["channels.heading", { channel: "lounge", heading: "The ship" }], ["channels.access", { channel: "news", read: "members", post: "verified" }], ["channels.keep", { minutes: 1008000 }]]),
+    JSON.stringify([["channels.keep", { channel: "announcements", minutes: -1 }], ["channels.access", { channel: "lounge", read: "anyone", post: "mods" }], ["channels.length", { channel: "lounge", max_chars: 10000 }], ["channels.pinned_text", { channel: "lounge", text: "Games and rest.\nBe kind." }], ["channels.keep", { channel: "lounge", minutes: 15 }], ["channels.heading", { channel: "lounge", heading: "The ship" }], ["channels.access", { channel: "news", read: "members", post: "verified" }], ["channels.keep", { minutes: 1008000 }]]),
     "one Save sends every changed row, and only those, with what was picked"
   );
   const lines = all(statusEl).filter((e) => e.tagName === "P");
   assert.deepStrictEqual(
     lines.map((l) => [l.className, l.textContent]),
     [
+      ["ok", tp("server_settings.page.channels_saved_row", { name: "announcements", what: t("keep_time.label") })],
       ["ok", tp("server_settings.page.channels_saved_row", { name: "lounge", what: t("chat.level_read_label") + ", " + t("chat.level_post_label") + ", " + t("server_settings.page.col_max_chars") + ", " + t("server_settings.page.pinned_text") + ", " + t("keep_time.label") + ", " + t("server_settings.page.heading") })],
       ["err", tp("server_settings.page.channels_not_saved_row", { name: "news", why: "There is no channel #news." })],
       ["ok", tp("keep_time.server_saved", { time: "700 days" })],

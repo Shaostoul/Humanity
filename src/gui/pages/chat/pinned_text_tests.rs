@@ -150,7 +150,7 @@ fn a_long_text_leaves_the_messages_their_room() {
     assert!(strip.height() > 100.0 && strip.height() < SCREEN.y / 3.0 + 40.0, "a third at the most: {strip:?}");
     assert!(p.at("Rule number 0.").is_some() && p.at("Rule number 59.").is_none(), "its start is in sight, its end scrolls");
     assert!(p.at("line number 39").is_some(), "the newest line is in sight");
-    p.screen.y = 330.0;
+    p.screen.y = 300.0;
     p.settle();
     p.settle();
     assert!(p.strip().height() < 40.0, "one line in a short window: {:?}", p.strip());

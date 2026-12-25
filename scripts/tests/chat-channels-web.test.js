@@ -175,6 +175,9 @@ test("every room keeps the voice column, so a voice mark moves no name", async (
 // together below the rooms without one, the heading drawn once over the first of them, and one of
 // ours in the reader's language; an admin's own as it was written, never as markup. The desktop
 // app's twin of this test: src/gui/pages/chat/headings_tests.rs.
+// Seen red 2026-12-24, one break of web/shared/room-headings.js or chat-ui.js at a time: the rooms left
+// in the server's order; the heading over each of its rooms; one over a room that is hidden; ours never
+// looked up ("ours, in the reader's language"); an admin's put into the page as markup.
 test("rooms stand together under their heading", () => {
   const { ctx, list } = loadChat([]);
   const room = (id, heading) => ({ id, name: id, read_level: "anyone", post_level: "members", heading });

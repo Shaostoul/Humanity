@@ -440,6 +440,8 @@ test("6. a visitor's link keeps its channel to the read view, which opens it, or
   assert.ok(t("chat_read.link_members", { name: "x" }).includes(t("chat_read.join")), "with Choose a name to join in");
 
   // The rooms that stand under a heading come after the others, their heading before them (section 10).
+  // Seen red 2026-12-24 with the headings in the order of the list alone (#ship came first), and with
+  // read.js drawing none: "one heading, before its rooms".
   const under = (id) => ({ id, name: id, read_level: "anyone", post_level: "members", heading: "The ship" });
   const headed = { channels: [under("ship"), ...ANYONE_WITH_GLOBAL.channels, under("town-1")] };
   const ship = await bootRead({ "/api/channels": headed, "/api/messages": posts }, "");

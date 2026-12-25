@@ -77,7 +77,7 @@ fn a_new_server_makes_the_set() {
     assert_eq!(shape(&db, "global"), (ReadLevel::Anyone, PostLevel::Members, 10, true, true, false, words("global")));
     assert_eq!(shape(&db, "feedback"), (ReadLevel::Anyone, PostLevel::Members, 11, false, true, false, words("feedback")));
     assert_eq!(shape(&db, "help"), (ReadLevel::Anyone, PostLevel::Members, 13, false, true, false, words("help")));
-    assert_eq!(shape(&db, "ring-2"), (ReadLevel::Anyone, PostLevel::Members, 32, false, false, true, words("ring-2")), "a ship's room is its own server's");
+    assert_eq!(shape(&db, "ring-2"), (ReadLevel::Anyone, PostLevel::Members, 32, true, false, false, words("ring-2")), "a ship's room is its own server's");
     assert_eq!(ids(&db), set, "in the list's order");
     let keeps: Vec<&str> = made.iter().map(String::as_str).filter(|id| db.channel_keep_minutes(id).is_some()).collect();
     assert_eq!((keeps, db.channel_keep_minutes("announcements")), (vec!["announcements"], Some(0)), "#announcements keeps its posts forever, the others as long as the server says");
@@ -145,7 +145,7 @@ fn a_default_channel_made_by_hand_comes_with_its_settings() {
     assert_eq!(db.channel_pinned_text("ama"), get("ama").unwrap().pinned_words());
     db.delete_channel("ship").unwrap();
     by_hand("ship", Some("Our ship"));
-    assert_eq!(shape(&db, "ship"), (ReadLevel::Anyone, PostLevel::Members, 30, false, false, true, "Our ship".to_string()));
+    assert_eq!(shape(&db, "ship"), (ReadLevel::Anyone, PostLevel::Members, 30, true, false, false, "Our ship".to_string()));
     by_hand("local", None);
     assert!(!db.is_channel_local_only("local").unwrap());
     by_hand("garden", None);

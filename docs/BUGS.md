@@ -11832,3 +11832,13 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: `src/gui/pages/crafting.rs` `draw_for` counts what the machine can take, and the card says where it takes it from when the
   backpack holds some.
 - **Held by**: `gui::pages::workshop::tests::a_machines_materials_are_counted_in_home_storage_alone`.
+
+## BUG-NEW: a wall screen went blank for a frame when its page asked to be laid out again (FIXED 2026-12-24, found 2026-12-24)
+
+- **What a person met**: a page on a screen in the world (the chat in the screens den) flashed empty for one frame whenever a page
+  read back in, a window grew to fit, or a short conversation settled at the bottom.
+- **Cause**: egui draws a frame a second time when the page asks (`request_discard`), and `src/gui/screen_surface.rs`
+  `ScreenCore::run_with` handed its content over once: the second drawing, the one shown, was empty.
+- **Fix**: every pass draws the content. A press still counts once, since the events belong to the first pass.
+- **Held by**: `gui::screen_surface::tests::a_page_that_asks_to_be_laid_out_again_is_drawn_again`, and the test that found it,
+  `gui::pages::chat::inline_video::tests::a_wall_screens_chat_plays_in_its_rows_opens_full_window_on_the_wall_and_deletes_its_copy`.
