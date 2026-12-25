@@ -65,7 +65,7 @@ pub(crate) fn shared_home(ship: &ShipStructure, plot: &str, name: &str) -> Optio
     let respawner = Respawner {
         machine_id: String::new(),
         zone: plot.to_string(),
-        place_name: fill(t("hud.wake_shared"), &[("name", name)]),
+        place_name: fill(t("hud.wake_shared"), &[("name", &name)]),
         access: Access::Shared,
         floor: door - Vec3::Y * SPAWN_EYE_HEIGHT_M,
     };
