@@ -21,7 +21,7 @@ Before every release, on the desktop app, verify:
        (Updating from v0.1598.0 or older, the first time: `HumanityOS.exe.old` sits next to the exe, and
        `program` holds one version.) On Linux and macOS the version before sits next to the program, its name
        ending in `.old`.
-7. [ ] The debug console (F12) shows the updater's lines, which start with "Updater:".
+7. [ ] The debug console (F7) shows the updater's lines, which start with "Updater:".
 
 Common failures:
 

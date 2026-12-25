@@ -11,7 +11,7 @@
 //! `tests/page_change_lint.rs` leaves it: a file declared under `#[cfg(test)]` is not read, and an
 //! inline `#[cfg(test)] mod` ends the part of its file that is read.
 //!
-//! OUTSIDE src/: `crates/humanity-core/src/debug.rs` draws the F12 debug console in egui's
+//! OUTSIDE src/: `crates/humanity-core/src/debug.rs` draws the debug console in egui's
 //! Foreground, over everything, on purpose (a developer's console must never hide under what it is
 //! inspecting), and a crate cannot see src/gui/layers.rs; so the lint reads src/ only.
 //!
