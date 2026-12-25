@@ -92,8 +92,8 @@ along the axis and 55 m round the ring; the 21 x 34 m cell below, turned a quart
 strip, and the 34 x 34 m square beside it is the garden. A row pair is 74 m along the axis (two
 34 m rows back to back and a 6 m street), and under it the hangar is 55 m and the strip under the
 backs 19 m. The steel ship has 256 plots round each ring (252 until 2026-12-23) and 36 row pairs: 17,326 plots for homes a
-ring. The herds' pasture has 485 of them ([ship-animals.md](ship-animals.md)), and the eight town centres 91, so 16,750 homes a
-ring and 33,500 on the ship (section 8).
+ring. The herds' pasture has 485 of them ([ship-animals.md](ship-animals.md)), and the eight town centres 92, so 16,749 homes a
+ring and 33,498 on the ship (section 8).
 
 ## 0. In short
 
@@ -495,8 +495,8 @@ between blocks:
 | Shared, 6% (`shared_fraction`) | | | 1,106 |
 | Plots for homes | | | 17,326 |
 | The herds' pasture, the last row pair (2026-12-23) | 256 | 2 rows | 504: 485 homes' plots, 19 parks and commons |
-| Eight town centres (2026-12-24, section 11.2) | every 32nd column | 12 rows each | 96: 91 homes' plots, 5 shared cells |
-| **Homes** | | | **16,750 a ring, 33,500 the ship** |
+| Eight town centres (2026-12-24, section 11.2) | every 32nd column | 12 rows each | 96: 92 homes' plots, 4 shared cells |
+| **Homes** | | | **16,749 a ring, 33,498 the ship** |
 
 That is 2,313 m2 of floor a home, shared places and the pasture included. The shared cells take turns by the
 generator's weights (commons 2, park 4, stair 2, ramp 1, shaft 1), about 218 commons, 436 parks,
@@ -558,7 +558,7 @@ never a lorry or a craft (section 8's "paths, not streets for lorries"); everyth
 
 | What | Share of a ring | Each | Where |
 |---|---|---|---|
-| Homes | 16,750 plots, 91% of cells | 34 x 55 m (1,870 m2): the house, its lift, four glass houses, the coop and grass, the 34 x 34 m garden | every row but the last pair, in pairs back to back |
+| Homes | 16,749 plots, 91% of cells | 34 x 55 m (1,870 m2): the house, its lift, four glass houses, the coop and grass, the 34 x 34 m garden | every row but the last pair, in pairs back to back |
 | The herds' pasture | the last pair of rows, 504 cells | 68 m deep and right round the ring, fenced, the stairs, ramps and shafts in it kept | at the disc's end ([ship-animals.md](ship-animals.md)) |
 | Parks | about 442 cells (weight 4 of the 6% shared) | one plot: lawn, trees, a pond, play; designed 2026-12-20 as `data/homes/shipped/park.ron` (a community orchard round an open lawn, two blocks of allotment beds, low walls; the pond and play equipment wait for a water surface and a play machine). Three stand in the world today, across Main Street from the homes | spread evenly, about one per 38 homes |
 | Neighbourhood commons | about 221 cells (weight 2) | one plot: the mess hall, laundry, parcel lockers, a first-aid room, a tool shed, the notice board; designed 2026-12-20 as `data/homes/shipped/commons.ron` (a 23 x 12 m hall facing Main Street, its mess hall 156 m2 for 78 seated at the IBC's 1.39 m2 a person, on a green of fruit trees and kitchen beds). None stands in the world yet: no commons cell falls beside the drawn homes on the steel ship | spread evenly, about one per 76 homes, each within 420 m (5 minutes) of every home it serves (section 11.2) |
@@ -608,7 +608,7 @@ town hall." Sized by the [town centre scan](../reference/research/2026-12-20-tow
 
 ### 11.1 Two tiers, because nobody walks to one centre
 
-(Written for one centre a ring; section 11.2 has the eight decided since.) A ring of 16,750 people over 39.0 km2 is a small town spread thin: 2,325 m2 of floor a person. From
+(Written for one centre a ring; section 11.2 has the eight decided since.) A ring of 16,749 people over 39.0 km2 is a small town spread thin: 2,325 m2 of floor a person. From
 one centre at its middle the farthest home is 7,296 m round and 1,335 m along, 8.6 km by the paths
 and 102 minutes on foot, and only about 8% of homes lie within the planning rules' 15-minute walk
 (the scan, section 7, derived). So the ring has two tiers:
@@ -638,7 +638,7 @@ the far side 7,296 m. Each is a village of about 2,100 homes ("copies now and va
 - **How many is data:** `centres` in `data/ship/shared_places.ron` (`round_a_ring: 8`). A ring whose cross paths 8 does not
   divide has the largest number under it that does, and a ring under 2,302 m in radius has none.
 - **The ring keeps their cells** (`CellKind::Centre`), 12 a centre and 96 a ring, whether they stand yet or not, so no home is ever given an
-  address a centre will want. They took 91 homes' plots, two stairs, a ramp, an air shaft and a park.
+  address a centre will want. They took 92 homes' plots, a stair, a ramp, an air shaft and a park.
 - **All eight hold the same places for now**, the file's: the two Commons, the town square and hall, the mall, the two greens with
   their stops, their gardens and their machines. A place in a further centre is named by its avenue ("The mall, Avenue 15"), and
   its id ends in it (`mall-avenue-15`, `ring_plots::centre_of`).

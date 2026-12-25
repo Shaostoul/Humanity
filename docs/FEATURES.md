@@ -4163,7 +4163,7 @@ zone_view_ship showcase verbs.
 
 ### The Steel Ship Is Your Ship, on the 34 x 55 m Plot (2026-12-19)
 You now live on master plan 1.14's steel ship: two counter-turning rings of S690QL steel, 2,322 m
-in radius and 2,670 m long, turning once every 97 seconds for 1 g, 33,500 homes in all (2,286 m and 33,154 until
+in radius and 2,670 m long, turning once every 97 seconds for 1 g, 33,498 homes in all (2,286 m and 33,154 until
 2026-12-23, when eight town centres were to stand evenly round each). A home's
 plot is 34 m along the ring's axis and 55 m round it (master plan 1.12), and a ring is as long as
 its whole row pairs (1.13), so no floor is left over at its ends. The rings carry no water (1.11,

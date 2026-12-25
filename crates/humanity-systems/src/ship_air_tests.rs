@@ -67,11 +67,11 @@ fn the_shipped_file_parses_and_a_bad_one_says_why() {
     assert!(ShipAirData::parse(&SHIP_AIR_RON.replace("rot_years: 15.0", "rot_years: 0.0")).is_err());
 }
 
-/// The ring is the generator's: the design's table 12.2, less the homes that gave way to the pasture belt.
+/// The ring is the generator's: the design's table 12.2, less the homes that gave way to the pasture belt and the town centres.
 #[test]
 fn a_ring_holds_the_air_the_generator_gives_it() {
     let m = model();
-    assert_eq!((m.rings, m.size.homes), (2, 16_841.0));
+    assert_eq!((m.rings, m.size.homes), (2, 16_749.0));
     assert!((m.size.volume_m3 / 2.122e9 - 1.0).abs() < 0.01, "{:.4e} m3", m.size.volume_m3);
     assert!((m.m3_per_home() / 126_019.0 - 1.0).abs() < 0.01, "{:.0} m3 a home", m.m3_per_home());
 }
@@ -719,7 +719,7 @@ fn the_status_says_how_the_ring_stands_and_what_comes_next() {
     assert!((taken / given - 1.0).abs() < 0.05, "{taken:.0} kg taken in and {given:.0} given back");
     // A person a home breathes out about 0.78 kg a day (air.ron).
     let people = s.gives_back.iter().find(|f| f.key == words::BY_PEOPLE).expect("people breathe").kg_day;
-    assert!((people / 16_750.0 / 0.78 - 1.0).abs() < 0.05, "{people:.0} kg from 16,750 people");
+    assert!((people / 16_749.0 / 0.78 - 1.0).abs() < 0.05, "{people:.0} kg from 16,749 people");
 
     let mut r = Run::new(dark());
     let t = std::time::Instant::now();
@@ -801,7 +801,7 @@ fn a_step_is_cheap() {
 fn the_ring_counts_its_animals_by_the_head() {
     let m = model();
     let hens = m.herds.iter().find(|h| h.creature == "chicken").expect("hens");
-    assert_eq!(hens.heads, 50_523.0);
+    assert_eq!(hens.heads, 50_247.0);
     assert!((hens.co2_g_day / 112.0 - 1.0).abs() < 0.02, "a hen breathes out {:.1} g a day", hens.co2_g_day);
     let herds: Vec<(&str, f64)> = m.herds.iter().filter(|h| h.creature != "chicken").map(|h| (h.creature.as_str(), h.heads)).collect();
     assert_eq!(herds, [("sheep", 440.0), ("goat", 60.0), ("cow", 40.0)]);

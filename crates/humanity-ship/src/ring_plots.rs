@@ -720,7 +720,7 @@ mod tests {
 
     /// How many homes the steel ship's level ground holds: the rows of the two columns beside Main
     /// Street, less the shared places, the pasture and the crossing stairs. (54 until 2026-12-23, when only
-    /// the even rows' could be lived in. Worked out apart from this code, from the ring's 16,750 homes; the ring of 63 blocks had as many here, 58 and 54.)
+    /// the even rows' could be lived in. Worked out apart from this code, from the ring's 16,749 homes; the ring of 63 blocks had as many here, 58 and 54.)
     const HOMES: usize = 112;
 
     /// The file's homes with the two columns beside Main Street open and no more.
