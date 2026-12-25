@@ -48,7 +48,7 @@ just test-lib --crate humanity-core
 | `storage::data_dir` | 198 | gui 102, engine 29, systems 28, renderer 16, relay 10, ship 8, net 3, base 1, terrain 1 |
 | `hot_reload::data_store::DataStore` | 194 | systems 110, engine 77, gui 4, net 1, relay 1, ship 1 |
 | `reuse::enabled` | 137 | gui 56, engine 55, renderer 20, systems 4, relay 2 |
-| `ecs::components` | 103 | systems 70, engine 30, net 1, relay 1, ship 1 |
+| `ecs::components` | 102 | systems 70, engine 29, net 1, relay 1, ship 1 |
 | `text::prefix` | 92 | gui 62, relay 15, net 11, base 2, engine 1, systems 1 |
 | `embedded_data::load_data_or_embedded` | 83 | systems 25, engine 15, gui 15, renderer 14, net 6, ship 4, relay 3, terrain 1 |
 | `i18n::t_dyn` | 81 | gui 59, engine 14, ship 5, net 1, relay 1, systems 1 |
@@ -58,7 +58,7 @@ just test-lib --crate humanity-core
 | `ecs::components::Controllable` | 62 | systems 32, engine 29, gui 1 |
 | `ecs::components::Transform` | 62 | engine 45, systems 14, gui 1, relay 1, ship 1 |
 
-And 427 more items, 2,056 references (`node scripts/crate-cards.js --interface humanity-core` lists them all).
+And 427 more items, 2,057 references (`node scripts/crate-cards.js --interface humanity-core` lists them all).
 <!-- end generated -->
 
 ## Rules

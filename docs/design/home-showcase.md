@@ -50,7 +50,8 @@ your own home is saved first and waits, and nothing you do in the copy is kept. 
 are alone: you leave the server's shared world and join it again when you are back. What is still on its way to you as the
 copy opens (what a wall you took down was made of, what a build that never went had taken) is not given back into the copy,
 where it would be lost: it waits, and comes back once your own home stands again (`HomeLook::away`, read by
-`src/engine/shared_build.rs`).
+`src/engine/shared_build.rs`). Its garden and its machines say nothing on their own: "15 of your beds are flowering" is about
+somebody else's beds (`GuiState::world_notice`).
 
 The **example home** is the homestead a new person starts with, with every bed and tower planted. What grows in it is
 `data/homes/example.ron`.

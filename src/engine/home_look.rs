@@ -25,7 +25,7 @@ use crate::engine::save_slot::{fresh_save, may_swap, start_row, Look};
 use crate::engine::state::EngineState;
 use crate::gui::home_look::{refused as words, Ask, Back, HomeLook, Looking, Post};
 use crate::gui::GuiState;
-use humanity_core::ecs::components::{Controllable, CropInstance, Transform};
+use humanity_core::ecs::components::CropInstance;
 use humanity_core::i18n;
 use humanity_ship::home_cells::Homes;
 use humanity_ship::ship_structure::{HomeDesign, ShipStructure};
@@ -211,11 +211,10 @@ fn back(state: &mut EngineState) -> Back {
     let mut save = crate::save_load::whole_save(&active_home().path, world, &gui.build.placed_items, &state.data_store, gui.world.own_home.as_ref());
     // A look round is no time away: a save with no moment on it has none to make up for (`resume_home`).
     save.timestamp = 0;
-    let at = world.query::<(&Transform, &Controllable)>().iter().next().map(|(t, _)| t.position);
     Back {
         slot: gui.player.save_slot.clone(),
         save,
-        at: at.unwrap_or(state.camera.position),
+        at: crate::engine::creature_ground::player_eye(state),
         pairing: gui.player.launcher_last_world.clone(),
         solo: gui.world_people.copresence_solo,
     }
