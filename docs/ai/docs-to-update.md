@@ -27,9 +27,18 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-24, Settings has a search, and Font Size is Size of everything (docs/design/settings-page.md 2.1b)
+
+What a person sees: "Find a setting" over the list of sections, in the app and on the website. A word people use for a
+setting finds it (GUI scale, zoom, mic, dark mode), a press goes to it and rings it for a moment. The setting that sizes the
+whole app is called Size of everything, in Settings > Basics and Theme > Text. Settings > Credits shows its contents again.
+- Done in the same change: settings-page.md, FEATURES.md, STATUS.md, the design docs that named the setting, the Chinese.
+- Out of date: any guide, post draft or picture that says "Font Size" for this setting, or that tells a person to scroll to
+  a setting where typing its name is quicker.
+
 ### 2026-12-24, the Apps page is a list with details and this computer beside it (docs/design/apps-page.md 2.1)
 
-What a person sees: the Apps page opens as one list, A to Z, under four headings that never leave it and fold away: HumanityOS,
+What a person sees: Project Universe, our own game, is the first row, with Play in its details. The Apps page opens as one list, A to Z, under four headings that never leave it and fold away: HumanityOS,
 On this computer, Not installed yet, and Websites, help and services. The picked one's details are in the middle. At the right,
 this computer: processor, memory, graphics card, drives, screens, system and what is plugged in, read only and never sent; for a
 program whose maker says what it needs, whether each part is enough. Every app Windows' Start menu lists is there with its own

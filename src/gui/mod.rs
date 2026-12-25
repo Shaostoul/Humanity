@@ -58,7 +58,7 @@ pub mod screen_tuning;
 /// at the bottom right of every page but Chat (docs/design/navigation-redesign.md 13.17).
 #[cfg(feature = "native")]
 pub mod chat_box;
-/// The Font Size setting as the whole app's zoom (BUG-225): set before every main pass.
+/// The "Size of everything" setting as the whole app's zoom (BUG-225): set before every main pass.
 #[cfg(feature = "native")]
 pub mod font_size;
 /// The window less a phone's bars and keyboard, given to egui before every pass (2026-11-22).

@@ -349,7 +349,7 @@ fn play_only_opens_its_hub_and_the_hubs_button_enters() {
     assert!(!r.state.player.launcher_open_select, "nor opens the character picker");
 }
 
-/// The rows at a Font Size in a window of `px` pixels: the words drawn in each of the two rows,
+/// The rows at a size of everything in a window of `px` pixels: the words drawn in each of the two rows,
 /// the window's width in points, and the right edge of the rightmost word.
 fn rows_at(px: Vec2, percent: f32, page: GuiPage, dev_section: &str) -> (Vec<String>, Vec<String>, f32, f32, Vec<f32>) {
     let theme = load_theme();

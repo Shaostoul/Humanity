@@ -96,9 +96,9 @@ The rules that do belong here, because they are rules rather than values:
   because no colour literal is written: each comes from the file. The finding:
   `docs/reference/findings/2026-11-29-brand-logos-for-profile-links.md`.
 
-### One scale: the Font Size is the app's zoom (2026-11-03, BUG-225)
+### One scale: the size of everything is the app's zoom (2026-11-03, BUG-225)
 
-Settings > Basics > Font Size (100% to 200%) is egui's zoom factor on the main window, set
+Settings > Basics > Size of everything (100% to 200%) is egui's zoom factor on the main window, set
 before every pass by `gui::font_size::before_frame`, so every size in the theme and in the code
 grows together. The rules that follow from it:
 

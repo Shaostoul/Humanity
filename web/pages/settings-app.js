@@ -80,7 +80,7 @@ function applyPrefs() {
   showTextSize();
 }
 
-/** The text size beside its slider (also on the Theme page, in Text). */
+/** The size of everything beside its slider (also on the Theme page, in Text). */
 function showTextSize() {
   const slider = document.getElementById('pref-fontSizePx');
   document.getElementById('font-size-val').textContent = slider.value + 'px'; // i18n-exempt: a unit

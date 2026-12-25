@@ -97,7 +97,7 @@ against both apps on 2026-12-22.
 | What | The target | The app | The website |
 |---|---|---|---|
 | Body text | 16 to 19 px (BDA) | 16.5 px (`font_size_body`) | the same, from the same file |
-| Making it larger | to 200% with nothing lost (WCAG 1.4.4) | Font Size, 100% to 200%, and Ctrl with + or - (since 2026-11-03) | its own Font Size, and the browser's zoom |
+| Making it larger | to 200% with nothing lost (WCAG 1.4.4) | Size of everything, 100% to 200%, and Ctrl with + or - (since 2026-11-03) | its own size of everything, and the browser's zoom |
 | Line spacing | at least 1.5 | 1.362 as it comes, the font's own: **short of it**; up to twice that by choice | 1.6 (`--line-height`), up to 3.2 by choice; never under 1.7 once a person opens lines at all, and 1.76 with Reading Comfort on (BUG-623) |
 | Space after a paragraph | at least 2 times the font size | no control | 2 em with Reading Comfort on |
 | Letter spacing a person can reach | 0.12 em | up to 0.2 em (Theme > Text) | the same; 0.12 em with Reading Comfort on |

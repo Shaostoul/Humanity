@@ -23,6 +23,8 @@ pub mod alert;
 pub mod dialog;
 // A list that drops down under (or up over) the button that opens it (egui 0.32's `Popup`).
 pub mod drop_down;
+// The settings a page draws, by name, for the Settings page's search (2026-12-24).
+pub mod named_rows;
 // Every window fits the visible area: a phone's, above its keyboard (2026-11-23).
 pub mod window_fit;
 // A finger's controls on a phone: the small button, text boxes and short buttons at the touch
@@ -754,11 +756,12 @@ fn labelled_row(ui: &mut Ui, theme: &Theme, label: &str, switch: bool, add_contr
     // was laid out that much wider).
     if settings_row_stacks(ui, theme) {
         let words = row_words(ui, theme, label, switch);
-        ui.horizontal_wrapped(|ui| hint::with_name(ui, label, add_control));
+        let control = ui.horizontal_wrapped(|ui| hint::with_name(ui, label, add_control)).response.rect;
+        named_rows::note(ui, label, words.rect.union(control));
         return words;
     }
     let mut words = None;
-    ui.horizontal_top(|ui| {
+    let row = ui.horizontal_top(|ui| {
         ui.allocate_ui_with_layout(
             Vec2::new(theme.settings_label_width, ui.spacing().interact_size.y),
             egui::Layout::left_to_right(egui::Align::Center),
@@ -784,6 +787,7 @@ fn labelled_row(ui: &mut Ui, theme: &Theme, label: &str, switch: bool, add_contr
             ui.allocate_ui_with_layout(row, egui::Layout::left_to_right(egui::Align::Min).with_main_wrap(true), add_control);
         });
     });
+    named_rows::note(ui, label, row.response.rect);
     words.expect("the row drew its words")
 }
 
@@ -1204,7 +1208,7 @@ pub fn toggle(ui: &mut Ui, theme: &Theme, label: &str, value: &mut bool) -> bool
     wrap_before(ui, room + box_w);
     let label_w = room.max(40.0);
     let mut changed = false;
-    ui.horizontal_top(|ui| {
+    let row = ui.horizontal_top(|ui| {
         ui.allocate_ui_with_layout(
             Vec2::new(label_w, ui.spacing().interact_size.y),
             egui::Layout::left_to_right(egui::Align::Center),
@@ -1219,6 +1223,7 @@ pub fn toggle(ui: &mut Ui, theme: &Theme, label: &str, value: &mut bool) -> bool
         );
         changed |= custom_checkbox(ui, theme, value);
     });
+    named_rows::note(ui, label, row.response.rect);
     changed
 }
 

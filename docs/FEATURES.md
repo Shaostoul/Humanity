@@ -877,8 +877,11 @@ Findings"): `docs/reference/findings/2026-10-13-game-stores-and-a-games-library.
   Fortnite's cover addresses).
 - Snapshots: `apps` (the Grid, every part, a game's details), `apps_list` (the List, with `_game`, `_websites` and
   `_narrow`), `apps_help` (the Help part, a service's details), `apps_how` (How this page
-  works open).
-- Files: `src/gui/pages/apps.rs` and `apps/` (`contents.rs`, `computer.rs`, `games.rs`, `own_tools.rs`, `programs.rs`, `library.rs` toolbar,
+  works open), `apps_list_universe` (our own game picked).
+- The first row is Project Universe, the game itself (2026-12-24), out of the A to Z: a big picture, Play, what it is,
+  the avatar, the home and the maps, the version and the size (`apps/own_game.rs`). Each part of the list has a color:
+  cyan ours, magenta this computer, yellow not installed yet, none for websites.
+- Files: `src/gui/pages/apps.rs` and `apps/` (`contents.rs`, `own_game.rs`, `computer.rs`, `games.rs`, `own_tools.rs`, `programs.rs`, `library.rs` toolbar,
   parts, tiles and lists, `covers.rs`, `detail.rs`, `game_detail.rs`, `entry_detail.rs`); `src/games/` (`mod.rs`,
   `keyvalues.rs`, `binary_keyvalues.rs`, `steam.rs`, `steam_user.rs`, `achievements.rs`, `workshop.rs`, `art.rs`,
   `epic_covers.rs`, `links.rs`, `epic.rs`, `gog.rs`, `other.rs`, `launch.rs`, `registry.rs`, `fixtures.rs`);
@@ -2834,13 +2837,21 @@ simulation makes and the kinds, units and stages in the Library's Things lists),
   `src/gui/widgets/hint.rs`, `web/shared/shell.js`; ratchets `tests/hint_budget.txt`,
   `scripts/tests/hints-web.test.js`.
 
+### Find a setting (2026-12-24)
+A box over Settings' sections, on both apps: type "GUI scale", "mic" or "dark mode", press what it lists, and be at that
+setting, ringed for a few seconds. The settings are read off the page; the other words people use are
+`data/gui/settings_find.json` and `data/i18n`. docs/design/settings-page.md 2.1b.
+- Native: `src/gui/pages/settings/find.rs` (tests in `find_tests.rs`), `src/gui/widgets/named_rows.rs`; snapshots `settings_find`,
+  `settings_find_phone`.
+- Web: `web/pages/settings-find.js`, `web/shared/sections.css`; `scripts/tests/settings-find-web.test.js`.
+
 ### Accessibility
 High contrast, reduced motion. Reduced motion is the person's choice, or the device's own setting while none is made: one
 attribute on every page, `data-reduced-motion` on `<html>` (2026-12-23; docs/BUGS.md, "a device set to reduce motion").
 Colours that stay apart to color-blind eyes are on the Theme page, Maps and charts (they took the place of the website's
 colorblind filters, 2026-12-23, BUG-722). The text size is `web/shared/settings.js`'s, on every page with the menu.
 - Web: `web/shared/accessibility.js`, `web/shared/theme.css`
-- Native: Settings > Basics > Font Size (2026-11-03, BUG-225): 100% to 200%, the zoom of the
+- Native: Settings > Basics > Size of everything (2026-11-03, BUG-225; called Font Size until 2026-12-24): 100% to 200%, the zoom of the
   whole desktop app (every page, both menus, the bottom strip, the HUD), applied before each frame
   and saved; Ctrl+Plus / Ctrl+Minus step it by ten, Ctrl+0 puts it back to 100%. The in-world
   screens keep their own scale. `src/gui/font_size.rs`; snapshots `settings_basics_100/150/200`

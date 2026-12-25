@@ -11832,3 +11832,12 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: `src/gui/pages/crafting.rs` `draw_for` counts what the machine can take, and the card says where it takes it from when the
   backpack holds some.
 - **Held by**: `gui::pages::workshop::tests::a_machines_materials_are_counted_in_home_storage_alone`.
+
+## BUG-NEW: Settings listed Credits, and pressing it went nowhere (FIXED 2026-12-24, found 2026-12-11)
+
+- **What a person met**: Credits in the list of sections did nothing when pressed, and scrolling to the end of Settings never
+  reached it: HumanityOS's licences, the notices of the packages it is built from and the credits it owes could not be read in the app.
+- **Cause**: `src/gui/pages/settings.rs` had two lists, `SECTIONS` for the sidebar and one in the scroll, and Credits was added
+  to the first alone (2026-08-26). Written down on 2026-12-11 by the settings page's design doc.
+- **Fix**: the scroll draws `SECTIONS`.
+- **Held by**: `gui::pages::settings::find::tests::every_section_listed_is_on_the_page`.

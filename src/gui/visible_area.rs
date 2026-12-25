@@ -100,7 +100,7 @@ pub fn covered_px(window: (u32, u32), insets: Option<[i32; 4]>, content: Option<
 }
 
 /// `covered` (pixels of a `window` that size) as points of egui's `screen` rectangle: the same
-/// share of each side, so the Font Size's zoom and the phone's own scale need no care here.
+/// share of each side, so the size of everything's zoom and the phone's own scale need no care here.
 pub fn in_points(covered: CoveredPx, window: (u32, u32), screen: Rect) -> Covered {
     let (w, h) = (window.0.max(1) as f32, window.1.max(1) as f32);
     Covered {
@@ -111,7 +111,7 @@ pub fn in_points(covered: CoveredPx, window: (u32, u32), screen: Rect) -> Covere
     }
 }
 
-/// The frame loop's call (engine/frame_ui_run.rs, after the Font Size and before the pass):
+/// The frame loop's call (engine/frame_ui_run.rs, after the size of everything and before the pass):
 /// the window's `covered` pixels (from [`platform_covered`]) taken off the input's screen rectangle.
 pub fn before_frame(ctx: &Context, input: &mut RawInput, covered: CoveredPx, window: (u32, u32)) {
     let edges = input.screen_rect.map_or(Covered::default(), |screen| in_points(covered, window, screen));

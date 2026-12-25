@@ -76,7 +76,7 @@ pub(crate) const WINDOW_ID: &str = "chat_video_view";
 pub(crate) const INLINE_MAX_WIDTH: f32 = 560.0;
 /// The shape of the picture box before the video has said its own (16:9).
 const FIRST_ASPECT: f32 = 16.0 / 9.0;
-/// How wide a still is kept, in pixels (a little under the row's widest at 100% Font Size).
+/// How wide a still is kept, in pixels (a little under the row's widest at 100% size).
 const STILL_WIDTH: usize = 480;
 /// How many stills are kept; the oldest goes first.
 pub(crate) const MAX_STILLS: usize = 24;
@@ -1061,9 +1061,9 @@ fn poster_of<'a>(videos: &'a ChatVideos, url: &str) -> Option<&'a egui::TextureH
 /// The window's body is held to the room a dialog has on this screen (`widgets::dialog::body_room`,
 /// BUG-251's rule) and laid out from the bottom up: Close the window and the player's controls are
 /// measured first and the picture gets the height they leave, so Close always sits inside the
-/// window, on the screen, at every window size and Font Size (BUG-258: the picture was sized to
+/// window, on the screen, at every window size and size of everything (BUG-258: the picture was sized to
 /// 0.72 of the screen's height with its controls and Close under it, so on a screen under about
-/// 620 points tall, 1280x720 at Font Size 125% or 1920x1080 at 175%, Close fell off the bottom).
+/// 620 points tall, 1280x720 at size 125% or 1920x1080 at 175%, Close fell off the bottom).
 /// Its title, the video's name, is cut to the window's width, or a long name widened the window
 /// past a narrow screen's edges (1024x640 at 175%).
 pub(crate) fn draw_video_window(ctx: &egui::Context, theme: &Theme, videos: &mut ChatVideos) {

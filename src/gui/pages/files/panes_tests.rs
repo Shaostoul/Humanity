@@ -337,7 +337,7 @@ fn an_item_from_a_chat_card_opens_in_a_window_with_the_same_two_parts() {
 /// SIZE (BUG-251: the chat's 3D window cut its Close button off, and the middle pane draws the same
 /// viewer, its height guessed from two and a half lines of help). A model's item shown, its 3D view
 /// open in the middle pane, a long file name making the help line wrap, on screens of 1024x640 to
-/// 2560x1440 at Font Size 100% to 200%: Close the 3D view lies inside what of the pane can be seen.
+/// 2560x1440 at size 100% to 200%: Close the 3D view lies inside what of the pane can be seen.
 ///
 /// Seen red 2026-11-06 with the pane as it was (the view the pane's height less a guess of two and
 /// a half lines for the help line and the button): "Close the 3D view lies inside its pane" at 19

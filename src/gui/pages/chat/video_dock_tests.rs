@@ -34,7 +34,7 @@ fn docked(test: &str, w: f32, h: f32) -> (Chat, String) {
         chat.frame(Vec::new());
     }
     // Play, as its picture or its Play button does (a press is the inline tests' business; here the
-    // screen may be too short at Font Size 200% for the picture's middle to be on it).
+    // screen may be too short at size 200% for the picture's middle to be on it).
     let ffmpeg = chat.state.prefs.settings.ffmpeg_path.clone();
     chat.state.chat.chat_video.press_play(&a, "sliding_bar.mp4", &ffmpeg);
     let (out, held) = chat.frames_until(|s, _| s.chat.chat_video.is_playing(&Chat::url(A)) && s.chat.chat_video.shows_picture(&Chat::url(A)));
@@ -246,8 +246,8 @@ fn starting_another_video_plays_it_inline_and_closes_the_dock() {
     assert_eq!(chat.state.chat.chat_video.playing(), Some(b.as_str()), "only B plays");
 }
 
-/// THE DOCK NEVER COVERS THE MESSAGE BOX OR THE CHANNEL HEADER, at 1280x720 and 2560x1440 and Font
-/// Size 100% and 200% (the screen in points is the pixels over the Font Size). Docked, the dock (or
+/// THE DOCK NEVER COVERS THE MESSAGE BOX OR THE CHANNEL HEADER, at 1280x720 and 2560x1440, at size
+/// 100% and 200% (the screen in points is the pixels over the size of everything). Docked, the dock (or
 /// its tab, where the room is too small for a picture) lies inside the message list and crosses
 /// neither the box (the composer's own response) nor the header's "# global"; at 2560x1440 at 100%
 /// it opens (a picture fits), and at 1280x720 at 200% (640 x 360 points) it starts as the tab.

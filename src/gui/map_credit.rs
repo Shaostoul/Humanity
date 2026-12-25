@@ -23,7 +23,7 @@ use egui::{Align2, Context, Id, Pos2};
 /// HUD drew it before (clear of the hotbar).
 const INSET_RIGHT: f32 = 16.0;
 const INSET_BOTTOM: f32 = 96.0;
-/// Its size (points; the Font Size setting scales points).
+/// Its size (points; the "Size of everything" setting scales points).
 const SIZE: f32 = 11.0;
 
 /// True while the credit must show: OSM geometry from a map pack is drawn in the 3D view and no page covers

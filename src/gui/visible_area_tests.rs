@@ -67,7 +67,7 @@ fn applied_edges_shrink_the_screen_and_are_remembered() {
     assert!(covered(&ctx).is_zero());
 }
 
-/// The app's frame loop takes the covered edges off the input after the Font Size sets the scale
+/// The app's frame loop takes the covered edges off the input after the size of everything sets the scale
 /// and before the pass lays anything out, so every page gets only the visible area.
 ///
 /// Seen red 2026-11-22 before engine/frame_ui_run.rs called it: "the frame loop does not call
@@ -76,10 +76,10 @@ fn applied_edges_shrink_the_screen_and_are_remembered() {
 fn the_frame_loop_gives_egui_only_the_visible_area() {
     let src = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("src/engine/frame_ui_run.rs")).expect("frame_ui_run.rs");
     let take = src.find("take_egui_input(&gpu.window)").expect("the main window's input");
-    let size = src.find("font_size::before_frame(").expect("the Font Size");
+    let size = src.find("font_size::before_frame(").expect("the size of everything");
     let here = src.find("visible_area::before_frame(").expect("the frame loop does not call visible_area::before_frame");
     let run = src.find("state.egui_ctx.run_pass(raw_input").expect("the pass");
-    assert!(take < size && size < here && here < run, "visible_area::before_frame must come after the Font Size and before the pass");
+    assert!(take < size && size < here && here < run, "visible_area::before_frame must come after the size of everything and before the pass");
     assert!(src.contains("visible_area::platform_covered(&gpu.window)"), "the frame loop measures nothing");
     // And the drawing-on-change loop draws a frame when what covers the window changes.
     let redraw = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("src/engine/redraw.rs")).expect("redraw.rs");

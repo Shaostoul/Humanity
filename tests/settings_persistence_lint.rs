@@ -39,6 +39,7 @@ fn read(rel: &str) -> String {
 const INTENTIONALLY_TRANSIENT: &[&str] = &[
     "category",                    // which settings section is open
     "scroll_to_section",           // one-frame scroll request
+    "find",                        // what is typed in "Find a setting"
     "seed_phrase_input",           // typed recovery phrase, never persist
     "seed_phrase_visible",         // reveal toggle for the above
     "seed_phrase_show_recover",    // panel open/closed

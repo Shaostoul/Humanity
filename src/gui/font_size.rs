@@ -1,4 +1,4 @@
-//! The Font Size setting (Settings > Basics, and Theme > Text): ONE scale for the whole desktop app (BUG-225).
+//! The "Size of everything" setting (Settings > Basics, and Theme > Text): ONE scale for the whole desktop app (BUG-225).
 //!
 //! `settings.font_size` is a percent of the app's designed size, from 100 to 200 (WCAG 1.4.4,
 //! "resize text", asks that text can reach 200% with nothing lost). It is egui's ZOOM FACTOR on
@@ -119,7 +119,7 @@ pub fn before_frame(ctx: &Context, input: &mut RawInput, percent: &mut f32, keys
     (*percent - before).abs() > f32::EPSILON
 }
 
-/// The Font Size row of Settings > Basics and Theme > Text: its words, a slider from 100% to 200%, the value as a
+/// The size of everything row of Settings > Basics and Theme > Text: its words, a slider from 100% to 200%, the value as a
 /// percent, and the row's plain-language hint. Returns true when the setting changed, for the
 /// caller to save. The size is kept back while the pointer is held (see the module notes).
 pub fn setting_row(ui: &mut egui::Ui, theme: &Theme, percent: &mut f32) -> bool {
@@ -177,7 +177,7 @@ mod tests {
         let mut line = 0.0;
         let _ = ctx.run_pass(input, |ctx| {
             ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
-                line = ui.label("Font Size").rect.height();
+                line = ui.label("Size of everything").rect.height();
             }));
         });
         (line * ctx.pixels_per_point(), ctx.content_rect().width())
@@ -188,7 +188,7 @@ mod tests {
     /// that many times fewer points across (2560 pixels are 1280 points at 200%).
     ///
     /// Seen red 2026-11-03 with `before_frame`'s body taken out, which is the app before this fix
-    /// (the setting was saved and loaded and read by nothing): "Font Size 150% drew at 1 pixels
+    /// (the setting was saved and loaded and read by nothing): "size 150% drew at 1 pixels
     /// per point".
     #[test]
     fn the_setting_reaches_the_scale() {
@@ -201,7 +201,7 @@ mod tests {
             let mut percent = want;
             let (line, width) = (0..3).map(|_| frame(&ctx, &mut percent, vec![])).last().unwrap();
             let ppp = ctx.pixels_per_point();
-            assert!((ppp - want / 100.0).abs() < 1e-4, "Font Size {want}% drew at {ppp} pixels per point");
+            assert!((ppp - want / 100.0).abs() < 1e-4, "size of everything {want}% drew at {ppp} pixels per point");
             // Within a pixel: egui rounds a row to whole pixels at every scale.
             assert!((line - line_100 * want / 100.0).abs() <= 1.0, "a line of text is {line} px at {want}%, {line_100} px at 100%");
             assert!((width - 2560.0 * 100.0 / want).abs() < 0.5, "the window is {width} points across at {want}%");
@@ -327,13 +327,13 @@ mod tests {
     /// pass: that call is the whole of the fix, and its absence was the whole of the bug.
     ///
     /// Seen red 2026-11-03 with the call in lib.rs replaced by `false`: "lib.rs does not set the
-    /// Font Size before the main pass".
+    /// size of everything before the main pass".
     #[test]
     fn the_frame_loop_sets_the_size_before_the_main_pass() {
         let lib = humanity_terrain::planet_chunks::frame_loop_source();
         let take = lib.find("gpu.egui_state.take_egui_input(&gpu.window)").expect("the main window's input");
         let run = lib[take..].find("state.egui_ctx.run_pass(raw_input").map(|i| take + i).expect("the main pass");
         let set = lib[take..run].find("crate::gui::font_size::before_frame(&state.egui_ctx, &mut raw_input, &mut state.gui_state.prefs.settings.font_size, &state.gui_state.prefs.keybinds)");
-        assert!(set.is_some(), "lib.rs does not set the Font Size before the main pass");
+        assert!(set.is_some(), "lib.rs does not set the size of everything before the main pass");
     }
 }

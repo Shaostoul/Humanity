@@ -1,0 +1,44 @@
+//! The settings a page draws, by name (2026-12-24): every row drawn with `settings_row`, `toggle` or
+//! `labeled_slider` says its name and its place here while a page listens. Settings' "Find a setting"
+//! (pages/settings/find.rs) reads them, so it finds whatever the page has with no second list of
+//! settings to keep in step. On a page that does not listen nothing is kept.
+
+use egui::{Context, Id, Rect, Ui};
+
+/// One row, where it was drawn in this pass (window points).
+#[derive(Debug, Clone, PartialEq)]
+pub struct NamedRow {
+    pub name: String,
+    pub rect: Rect,
+}
+
+/// The rows said since [`listen`]; None while no page listens.
+type Heard = Option<Vec<NamedRow>>;
+
+fn id() -> Id {
+    Id::unique("hos_named_rows")
+}
+
+/// Listen from here on, with nothing heard yet.
+pub fn listen(ctx: &Context) {
+    ctx.data_mut(|d| d.insert_temp::<Heard>(id(), Some(Vec::new())));
+}
+
+/// What was drawn since the last call, in order. Goes on listening.
+pub fn take(ctx: &Context) -> Vec<NamedRow> {
+    ctx.data_mut(|d| d.get_temp_mut_or_default::<Heard>(id()).as_mut().map(std::mem::take).unwrap_or_default())
+}
+
+/// Stop: the rows drawn after this belong to another page.
+pub fn stop(ctx: &Context) {
+    ctx.data_mut(|d| d.insert_temp::<Heard>(id(), None));
+}
+
+/// A row says itself (the three widgets call it).
+pub(super) fn note(ui: &Ui, name: &str, rect: Rect) {
+    ui.data_mut(|d| {
+        if let Some(rows) = d.get_temp_mut_or_default::<Heard>(id()) {
+            rows.push(NamedRow { name: name.to_string(), rect });
+        }
+    });
+}

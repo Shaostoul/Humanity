@@ -41,7 +41,7 @@ fn in_the_great_room(messages: usize) -> GuiState {
 
 /// What one headless frame (no GPU) of the HUD on a screen of `size` points paints in the
 /// bottom-left corner: the room card (its three lines, joined) and the chat feed's block (its
-/// dark backing), each None when not drawn. The Font Size is the app's zoom (BUG-225,
+/// dark backing), each None when not drawn. The size of everything is the app's zoom (BUG-225,
 /// gui/font_size.rs), so 200% on a 2560x1440 screen is this HUD on 1280x720 points.
 fn corner(gs: &GuiState, size: Vec2) -> (Option<Rect>, Option<Rect>) {
     let ctx = crate::gui::headless::context();
@@ -78,7 +78,7 @@ fn corner(gs: &GuiState, size: Vec2) -> (Option<Rect>, Option<Rect>) {
 
 /// THE ROOM CARD STANDS ON THE CHAT FEED (BUG-236, 2026-11-03). Both lived in the bottom-left
 /// corner at fixed offsets from the screen's bottom, so the room's name, its purpose and its
-/// "Here: ..." line were painted across the feed's status line and messages, at every Font Size
+/// "Here: ..." line were painted across the feed's status line and messages, at every size of everything
 /// (both are measured in points). One bottom-left stack now: the feed is laid out first and
 /// reports its block (`chat_feed_rect`), and the card stands on it, a gap above (`room_card_base`).
 /// Checked on the operator's screen at 100% and 200% (2560x1440 and 1280x720 points) and in

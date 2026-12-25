@@ -121,7 +121,7 @@ struct Kept {
 }
 
 /// Above this many kept pictures, the ones not asked for in `IDLE_S` are let go (each is a few KB;
-/// sizes pile up when the Font Size or the window's scale changes).
+/// sizes pile up when the size of everything or the window's scale changes).
 const KEEP_MAX: usize = 2048;
 const IDLE_S: f32 = 30.0;
 

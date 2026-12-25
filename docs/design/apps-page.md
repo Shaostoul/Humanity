@@ -51,15 +51,28 @@ Checked against the code 2026-12-24. The page opens as a list (`apps/contents.rs
 whose widths a person drags (`widgets/panes.rs`, kept in `apps_view.columns`):
 
 - **Left, one list** under headings that never leave it (`widgets/contents_list.rs`), A to Z under
-  each: *HumanityOS* (our own apps); *On this computer* (games, programs, what the person added, and
+  each: *HumanityOS* (our own apps, Project Universe before them all); *On this computer* (games, programs, what the person added, and
   every other app Windows lists); *Not installed yet* (the catalog's programs not found here); and
   *Websites, help and services*, last and folded at first, because a website is nothing to install.
   A heading scrolled past waits at the top edge, one still to come at the bottom edge: pressing it
   there goes to its rows, pressing it at its own place folds them. A row is its icon, its name and
   a small mark for its kind (game, program, website, added by you), with the kind in words on hover.
+  **Each part has a color** (`Heading::tint`), on its heading and as a thin line down its rows, the
+  rows themselves plain: cyan for HumanityOS, magenta for this computer, yellow for what is not
+  installed yet, none for the websites. The operator, 2026-12-24: "We could do the RGB theme again
+  with the sections or we could try CMY". Red, green and blue already say where a thing lives
+  (private, public, servers), so a second meaning for them here would confuse. The words are always
+  there, and `the_headings_colours_can_be_read_in_every_look` holds the contrast in dark and light.
 - **Middle, the picked one's details**, the same as the Grid's (`game_detail.rs`,
   `entry_detail.rs`, `detail.rs`). Nothing picked: what to do, Add a program, and How this page works,
   folded.
+- **The game's own details** (`apps/own_game.rs`). The operator, 2026-12-24: "Let's add Project
+  Universe as the game into the HOS apps section. At the top of the list so it's always easy to
+  find." Its entry in `data/gui/humanityos_tools.json` (`first`, `icon`, `picture`, `pages`) puts it
+  above the A to Z with the helmet and gives it a big picture (`data/gui/pictures/`), Play, what it
+  is, buttons to the avatar, the home and the maps, and About: the version and the size on disk.
+  Time played is not there: nothing records it yet. On a computer that cannot draw the 3D world,
+  and on the website and the phone, it says what Play needs.
 - **Right, this computer** (`apps/computer.rs`, read by `src/this_computer/`): processor, memory,
   graphics card, drives, screens, system; then what is plugged in. When a program is picked whose
   maker says what it needs (`needs` in the catalog), each part says whether it is enough: memory by
