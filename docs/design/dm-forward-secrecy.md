@@ -675,7 +675,7 @@ Ann's other devices is rung 8.
 ### 7.2 My own devices
 
 My devices are ordinary recipients: each pair of my devices has a session, and every note only I read
-(blocks, choices, tasks, organisations, my copy of a follow) reaches my other devices through them.
+(choices, tasks, organisations, my copy of a follow) reaches my other devices through them.
 When `docs/design/unpairable-dms.md` route A moves my own copies off the mailbox into fixed-size
 segments, a segment carries these same v3 envelopes; that design's "key only your devices hold"
 becomes these sessions.
@@ -803,8 +803,8 @@ the app says so.
 
 With no other device and no backup, the identity comes back and the history does not. The app says
 it before and after (section 11). Lists and choices come back only from a transfer or the backup,
-except the block list (open question 4: recommended, it is also kept in the existing settings sync
-under a key from the phrase, because losing it would expose someone again to a person they blocked).
+except the block list: every server keeps it sealed under a key from the phrase, because losing it would
+expose someone again to a person they blocked (built 2026-12-24, blocking-and-safe-mode.md 10d).
 
 ### 8.5 What this resolves elsewhere
 
@@ -1048,10 +1048,10 @@ not hold up the parts of rung 2 that take the KEM as a parameter.)
    its keep rule, serving, gossip, export and erase; Settings > Security > Devices with Revoke, the
    idle-device marks and "Replace this device's keys now"; the new-device alert and the check of the
    card held under the device's own id (7.3). No change to messages yet. The cryptography table gains its row.
-   Cross-device withdrawal is part of this rung (BUG-437): a person's devices, each a key of its own,
-   tell each other about blocks, unfollows and the passes they take back, each note checked against
-   the sender's device card, so Unfollow or Block on one device takes back what every one of them
-   gave. Until then both apps say, where those buttons are, that the other devices' passes stay.
+   (Checked 2026-12-24: cross-device withdrawal, BUG-437, was listed here and is not cured by this rung.
+   A device card is signed by the identity it belongs to, so it joins the devices of ONE identity, and
+   those already share their blocks, blocking-and-safe-mode.md 10d. A device added with a link code is
+   another identity; nothing a server cannot forge says that the two are one person.)
 2. **The session core.** `crates/humanity-dm/` (or the twin, after question 3): sessions, the ratchet,
    the v3 envelope and inner (timer and keep fields included, so the format changes once), the
    vectors, the simulator, the benchmark. Not wired to anything; the protocol text and vectors go to
@@ -1074,7 +1074,9 @@ not hold up the parts of rung 2 that take the KEM as a parameter.)
    slot, the direct connection for own devices on the desktop, the six-word path.
 6. **The encrypted backup.** The lock, the server table, daily refresh, the file copy, the restore
    flow, the owner's switch.
-7. **The block list kept with the phrase** (if question 4 says so).
+7. **The block list kept with the phrase.** Built 2026-12-24 (BUG-437; blocking-and-safe-mode.md 10d): in
+   a table of its own, not in the settings sync, which only the website had and which kept the newest
+   copy whole, so two devices could undo each other's blocks.
 8. **Filling gaps between my devices**, and route A of `unpairable-dms.md` carrying my own copies as
    segments.
 9. **One-time prekeys**: a pool per device on the server, one handed out per first contact, so a
@@ -1203,5 +1205,6 @@ Still open from the operator's own design: **outbox-and-inbox question 13, when 
 2. Backup: asked once, with "Keep a backup" preselected.
 3. The website runs the app's own Rust implementation compiled to WebAssembly (one implementation to review); the CSP allowance this needs ('wasm-unsafe-eval') is weighed in with item 6b.
 4. The block list comes back from the recovery phrase alone (the settings sync), so a restore never re-exposes anyone to a person they blocked.
+   (Built 2026-12-24 as a sealed list of its own, not inside the settings sync: rung 7 says why.)
 5. A contact's new device is listed in the privacy panel, not announced in the chat; your own new devices are always announced.
 6. A disappearing message's timer starts when it is read (outbox-and-inbox question 13 settled).

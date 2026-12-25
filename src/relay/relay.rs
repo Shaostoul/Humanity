@@ -243,8 +243,6 @@ pub struct RelayState {
     /// Never set in the product (`perception_now`).
     #[cfg(test)]
     pub(crate) perception_clock: std::sync::OnceLock<Arc<humanity_core::test_clock::ManualClock>>,
-    /// Active stream (only one at a time for MVP).
-    pub active_stream: RwLock<Option<ActiveStream>>,
     /// Active federation connections (server_id → FederatedConnection).
     pub federation_connections: RwLock<HashMap<String, FederatedConnection>>,
     /// When this server last asked each key to sign its profile's copy for other servers (BUG-191,
@@ -496,7 +494,6 @@ impl RelayState {
             last_perception_times: std::sync::Mutex::new(HashMap::new()),
             #[cfg(test)]
             perception_clock: std::sync::OnceLock::new(),
-            active_stream: RwLock::new(None),
             federation_connections: RwLock::new(HashMap::new()),
             profile_sign_asks: std::sync::Mutex::new(HashMap::new()),
             federation_rate: std::sync::Mutex::new(HashMap::new()),
@@ -1555,6 +1552,12 @@ pub enum RelayMessage {
     #[serde(rename = "reach_settings")]
     ReachSettings { #[serde(skip)] to: String, settings: crate::relay::handlers::reach::ReachSettings },
 
+    /// The sealed block list held for `to` changed: each of their sockets is told what is held now,
+    /// read as it is sent (handlers/block_lists.rs `frame`), or that the change could not be kept
+    /// (`failed`), so this is never sent itself.
+    #[serde(rename = "block_list")]
+    BlockList { #[serde(skip)] to: String, #[serde(skip)] failed: bool },
+
     /// Server -> a sender refused by "who can reach me": `to` is the person they tried to reach,
     /// `kind` "message"; the same for everyone refused. `sender` routes it, unsent.
     /// `request` is true (and only then sent) when what was refused was a contact request, which
@@ -2404,134 +2407,6 @@ pub enum RelayMessage {
         /// Base64-encoded 3309-byte Dilithium3 signature.
         signature_b64: String,
     },
-
-    // ── Streaming messages ──
-
-    /// Admin starts a stream session.
-    #[serde(rename = "stream_start")]
-    StreamStart {
-        title: String,
-        #[serde(default)]
-        category: String,
-    },
-
-    /// Stop the active stream.
-    #[serde(rename = "stream_stop")]
-    StreamStop {},
-
-    /// WebRTC signaling: streamer sends offer to relay/viewer.
-    #[serde(rename = "stream_offer")]
-    StreamOffer {
-        from: String,
-        to: String,
-        data: serde_json::Value,
-    },
-
-    /// WebRTC signaling: viewer sends answer back.
-    #[serde(rename = "stream_answer")]
-    StreamAnswer {
-        from: String,
-        to: String,
-        data: serde_json::Value,
-    },
-
-    /// WebRTC signaling: ICE candidate exchange.
-    #[serde(rename = "stream_ice")]
-    StreamIce {
-        from: String,
-        to: String,
-        data: serde_json::Value,
-    },
-
-    /// Viewer joins a stream.
-    #[serde(rename = "stream_viewer_join")]
-    StreamViewerJoin {
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        stream_id: Option<String>,
-    },
-
-    /// Viewer leaves a stream.
-    #[serde(rename = "stream_viewer_leave")]
-    StreamViewerLeave {
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        stream_id: Option<String>,
-    },
-
-    /// Stream chat message (unified: Humanity + external platforms).
-    #[serde(rename = "stream_chat")]
-    StreamChat {
-        content: String,
-        #[serde(default = "default_stream_source")]
-        source: String,
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        source_user: Option<String>,
-        /// Populated server-side.
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        from: Option<String>,
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        from_name: Option<String>,
-        #[serde(default)]
-        timestamp: u64,
-    },
-
-    /// Server broadcasts current stream info to all clients.
-    #[serde(rename = "stream_info")]
-    StreamInfo {
-        active: bool,
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        streamer_name: Option<String>,
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        streamer_key: Option<String>,
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        title: Option<String>,
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        category: Option<String>,
-        #[serde(default)]
-        viewer_count: u32,
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        started_at: Option<u64>,
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        external_urls: Option<Vec<StreamExternalUrl>>,
-    },
-
-    /// Client requests current stream info.
-    #[serde(rename = "stream_info_request")]
-    StreamInfoRequest {},
-
-    /// Set external stream URLs (admin can add Twitch/YouTube/Rumble links).
-    #[serde(rename = "stream_set_external")]
-    StreamSetExternal {
-        urls: Vec<StreamExternalUrl>,
-    },
-
-}
-
-fn default_stream_source() -> String { "humanity".to_string() }
-
-/// External stream URL (e.g. Twitch/YouTube/Rumble embed links).
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct StreamExternalUrl {
-    pub platform: String,
-    pub url: String,
-}
-
-/// Active stream state tracked in memory.
-pub struct ActiveStream {
-    pub streamer_key: String,
-    pub streamer_name: String,
-    pub title: String,
-    pub category: String,
-    pub started_at: u64,
-    pub viewer_keys: HashSet<String>,
-    /// High-water mark of `viewer_keys.len()` across the stream's lifetime so
-    /// far (v0.645). `viewer_keys.len()` alone is only ever the CURRENT count
-    /// -- it's highest right at a join and only ever decreases from there, so
-    /// reading it at "leave" or "stop" time (as the persisted `viewer_peak`
-    /// column wants) systematically undercounts the real peak. Updated on
-    /// every join in `handle_stream_viewer_join`.
-    pub peak_viewers: usize,
-    pub external_urls: Vec<StreamExternalUrl>,
-    pub db_id: Option<i64>,
 }
 
 /// Federation server connection status (sent to clients).
@@ -3373,6 +3248,9 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                 let (total, online) = crate::relay::handlers::member_list::counts(&state).await;
                 let list = RelayMessage::PeerList { peers, server_version: Some(env!("BUILD_VERSION").to_string()), total, online };
                 let _ = ws_tx.send(Message::Text(serde_json::to_string(&list).unwrap().into())).await;
+                // Whom they blocked, sealed (handlers/block_lists.rs), before the channel list: an app
+                // fetches its mail on that, so it knows whom to turn away before it reads any.
+                let _ = ws_tx.send(Message::Text(crate::relay::handlers::block_lists::frame(&state, &public_key).into())).await;
 
                 // The name they go by here, which their app shows and keeps (handlers/names.rs).
                 let _ = ws_tx.send(Message::Text(serde_json::to_string(&crate::relay::handlers::names::my_name(&public_key, final_name.as_deref())).unwrap().into())).await;
@@ -3588,6 +3466,14 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                     continue;
                 }
             }
+            // Their block list changed: this socket reads what is held now, or skips another person's.
+            if let RelayMessage::BlockList { to: ref who, failed } = msg {
+                if who != &my_key_for_broadcast { continue; }
+                use crate::relay::handlers::block_lists;
+                let blocks = if failed { block_lists::failed_frame() } else { block_lists::frame(&state_for_broadcast, who) };
+                if ws_tx.send(Message::Text(blocks.into())).await.is_err() { break; }
+                continue;
+            }
             // "Who can reach me": the settings to the person's own sockets, a refusal to its sender.
             if let RelayMessage::ReachSettings { to: ref who, .. } | RelayMessage::ReachRefused { sender: ref who, .. } = msg {
                 if who != &my_key_for_broadcast { continue; }
@@ -3734,19 +3620,6 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                 }
             }
 
-            // Stream signaling: only deliver to the target peer.
-            if let RelayMessage::StreamOffer { ref to, .. } = msg {
-                if to != &my_key_for_broadcast { continue; }
-            }
-            if let RelayMessage::StreamAnswer { ref to, .. } = msg {
-                if to != &my_key_for_broadcast { continue; }
-            }
-            if let RelayMessage::StreamIce { ref to, .. } = msg {
-                if to != &my_key_for_broadcast { continue; }
-            }
-
-
-
             // FriendCodeResponse: only deliver to the target client.
             if let RelayMessage::FriendCodeResponse { ref target, .. } = msg {
                 match target {
@@ -3850,12 +3723,15 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
             if ws_tx.send(Message::Text(json.into())).await.is_err() {
                 break;
             }
-            // What this socket skipped may have been a voice list (who is in voice now, voice_access.rs), sent
-            // afresh at once, or a change about a member: the app asks about those again itself.
+            // What this socket skipped may have been a voice list (who is in voice now, voice_access.rs) or a
+            // change of their block list, sent afresh at once, or a change about a member: the app asks
+            // about those again itself.
             if matches!(msg, RelayMessage::Resync) {
                 state_for_broadcast.queue_watch.skipped(Instant::now());
                 let voices = crate::relay::handlers::voice_access::list_for(&state_for_broadcast, &my_key_for_broadcast).await;
                 if ws_tx.send(Message::Text(serde_json::to_string(&voices).unwrap().into())).await.is_err() { break; }
+                let blocks = crate::relay::handlers::block_lists::frame(&state_for_broadcast, &my_key_for_broadcast);
+                if ws_tx.send(Message::Text(blocks.into())).await.is_err() { break; }
             }
         }
     });
@@ -3967,6 +3843,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                 continue;
                             }
                             Some("key_card_request") => { crate::relay::handlers::key_cards::handle_request(&state_clone, &my_key_for_recv, &raw); continue; }
+                            Some("block_list_put") => { crate::relay::handlers::block_lists::handle_put(&state_clone, &my_key_for_recv, &raw); continue; }
                             Some("reach_set") => { crate::relay::handlers::reach::handle_reach_set(&state_clone, &my_key_for_recv, &raw).await; continue; }
                             Some("call_credentials") => { crate::relay::call_credentials::handle(&state_clone, &my_key_for_recv, &raw).await; continue; }
                             Some(kind @ ("report_v2" | "reports_list" | "report_decide")) => { crate::relay::handlers::reports::handle(&state_clone, &my_key_for_recv, kind, &raw, &text).await; continue; }
@@ -5873,38 +5750,6 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                             // fake federated chat could be injected. Removed
                             // 2026-08-13 (federation repair); the variants
                             // fall through to the unhandled-type log below.
-                            // ── Streaming ──
-                            RelayMessage::StreamStart { title, category } => {
-                                handle_stream_start(&state_clone, &my_key_for_recv, title, category).await;
-                            }
-                            RelayMessage::StreamStop {} => {
-                                handle_stream_stop(&state_clone, &my_key_for_recv).await;
-                            }
-                            RelayMessage::StreamOffer { to, data, .. } => {
-                                handle_stream_offer(&state_clone, &my_key_for_recv, to, data).await;
-                            }
-                            RelayMessage::StreamAnswer { to, data, .. } => {
-                                handle_stream_answer(&state_clone, &my_key_for_recv, to, data).await;
-                            }
-                            RelayMessage::StreamIce { to, data, .. } => {
-                                handle_stream_ice(&state_clone, &my_key_for_recv, to, data).await;
-                            }
-                            RelayMessage::StreamViewerJoin { .. } => {
-                                handle_stream_viewer_join(&state_clone, &my_key_for_recv).await;
-                            }
-                            RelayMessage::StreamViewerLeave { .. } => {
-                                handle_stream_viewer_leave(&state_clone, &my_key_for_recv).await;
-                            }
-                            RelayMessage::StreamChat { content, source, source_user, .. } => {
-                                handle_stream_chat(&state_clone, &my_key_for_recv, content, source, source_user).await;
-                            }
-                            RelayMessage::StreamInfoRequest {} => {
-                                handle_stream_info_request(&state_clone).await;
-                            }
-                            RelayMessage::StreamSetExternal { urls } => {
-                                handle_stream_set_external(&state_clone, &my_key_for_recv, urls).await;
-                            }
-
                             _ => {
                                 // Ignore other message types from clients.
                             }

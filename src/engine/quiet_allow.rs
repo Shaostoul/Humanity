@@ -5,8 +5,8 @@
 //!
 //! - [`set`]: a conversation's menu (and Settings' Remove) puts someone on the list or takes them
 //!   off, at once on this device, and tells my other devices with a note to myself: one sealed DM
-//!   from me to me on every server I am connected to (`block::note_put_text`, `to_my_mailboxes`,
-//!   the block list's own way), or, with none connected, kept and sent on the next ([`flush`]).
+//!   from me to me on every server I am connected to (`block::note_put_text`,
+//!   `to_my_mailboxes`), or, with none connected, kept and sent on the next ([`flush`]).
 //! - [`screens_dm`]: an opened DM that is such a note is never stored or shown; one from me to me
 //!   is applied (the newest note per person wins, so my own echo and a note delivered again change
 //!   nothing), and one from anyone else is dropped unread.
@@ -50,8 +50,7 @@ fn send(gs: &GuiState, text: &str, at: u64) -> bool {
     crate::engine::block::to_my_mailboxes(gs, &put.to_string()) > 0
 }
 
-/// Send the notes made while no server was connected (on every member list, beside the block
-/// list's). Any that still cannot go out wait for the next connection.
+/// Send the notes made while no server was connected (on every member list). Any that still cannot go out wait for the next connection.
 pub(crate) fn flush(gs: &mut GuiState) {
     if gs.prefs.settings.notifications.quiet_allow_unsent.is_empty() {
         return;

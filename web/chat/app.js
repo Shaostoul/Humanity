@@ -1508,8 +1508,7 @@ async function handleDmNew(msg) {
     else if (id > hw + 1) sendDmFetch(hw);
   }
   if (!inner) return; // not ours / tampered / spoofed — never rendered
-  // Block (step C, 2026-10-09): a note to myself from another of my devices is
-  // acted on, never rendered; anything from someone I blocked (a message, a
+  // Block (step C, 2026-10-09): anything from someone I blocked (a message, a
   // follow notice, a pass, a contact request) is dropped here, before it is
   // stored or notified (chat-privacy.js).
   if (typeof blockScreenDm === 'function' && blockScreenDm(inner)) return;
@@ -1730,7 +1729,7 @@ async function handleMessage(msg) {
       // and fetch our server mailbox (once per connection).
       if (!dmFetchSent && myKey && window.hosDmStore) {
         dmFetchSent = true;
-        hosDmStore.init(myKey, location.host).then((ok) => {
+        hosDmStore.init(myKey, location.host).then(async (ok) => {
           // The key cards I pinned are loaded with the store: ask for the ones I lack.
           if (ok && typeof hosKeyCards !== 'undefined') hosKeyCards.onStoreReady();
           if (ok && typeof loadDmListFromStore === 'function') loadDmListFromStore();
@@ -1738,14 +1737,14 @@ async function handleMessage(msg) {
           // Social badges come from the local store now (follows
           // removal 2026-08-24).
           if (ok && typeof syncSocialFromStore === 'function') syncSocialFromStore();
+          // The block list is loaded: hide what was drawn before it was, and take in what my other
+          // devices blocked, before any mail is read (chat-privacy.js).
+          if (ok && typeof onBlockListLoaded === 'function') await onBlockListLoaded();
           // With a fresh ref (10o O1): only the pages carrying it are this connection's.
           sendDmFetch((ok && hosDmStore.highWater) || 0);
           // Friendship passes owed and withdrawals unconfirmed (chat-social.js
           // sweepFriendPasses) wait for that fetch's last page (10n N7,
           // handleDmBatch), so this device hears my notes before it sends.
-          // The block list is loaded: hide what was drawn before it was, and send
-          // any note to my other devices that could not go earlier (chat-privacy.js).
-          if (ok && typeof onBlockListLoaded === 'function') onBlockListLoaded();
           // The scratch pad's notes are in the store (10n N8): draw them if it is open.
           if (ok && scratchPadOpen()) renderScratchPadNotes();
         });

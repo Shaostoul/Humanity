@@ -251,11 +251,11 @@ pub(crate) fn contact_request_in(store: &mut DmStore, me: &str, inner: &DmInner,
         if store.pending_withdrawals().contains(&given.serial) {
             return Arrival::OwnEcho;
         }
-        store.set_following(&inner.to, true);
+        store.follow(&inner.to, inner.ts);
         if crate::net::reach::grants_beyond(&given.may.wire(), &store.intended_may_wire(&inner.to)) {
             store.withdraw_serial(&given.serial);
         } else {
-            store.record_pass_sent(&inner.to, SentPass { serial: given.serial, may: given.may.wire() });
+            store.record_pass_sent(&inner.to, SentPass { serial: given.serial, may: given.may.wire(), at: inner.ts });
             // An echo of a pass to them: the device that knows has spoken (10m R3).
             store.clear_changed_elsewhere(&inner.to);
         }
@@ -349,7 +349,7 @@ pub(crate) fn request_name(gs: &GuiState, req: &ContactRequest) -> (String, bool
 }
 
 /// The name the server's member list holds for `key`, with `true`; otherwise the start of the
-/// key, with `false`. Also how Settings > Safety > Blocked people names each person (step C).
+/// key, with `false`. Also the name Block keeps with a person (step C).
 pub(crate) fn member_name(gs: &GuiState, key: &str) -> (String, bool) {
     match gs.chat.chat_users.iter().find(|u| u.public_key == key) {
         Some(u) if !u.name.is_empty() && u.name != "Anonymous" => (u.name.clone(), true),
@@ -377,7 +377,7 @@ pub(crate) fn contact_request_puts(gs: &GuiState, peer: &str) -> Result<(serde_j
     let (pass, sent) = crate::engine::dm::mint_pass(gs, peer, &humanity_protocol::pq_crypto::FRIEND_PASS_DEFAULT_MAY)
         .ok_or(i18n::t("chat.safety.request_no_server"))?;
     let text = crate::net::reach::contact_request_text(&gs.profile.user_name, &pass);
-    let (mut theirs, ours) = crate::engine::dm::control_puts(gs, peer, &text, None).ok_or(i18n::t("chat.safety.request_not_sealed"))?;
+    let (mut theirs, ours) = crate::engine::dm::control_puts_at(gs, peer, &text, None, sent.at).ok_or(i18n::t("chat.safety.request_not_sealed"))?;
     theirs["contact_request"] = serde_json::Value::Bool(true);
     Ok((theirs, ours, sent))
 }
@@ -417,10 +417,11 @@ pub(crate) fn ask_by_itself(gs: &mut GuiState, peer: &str) {
     use crate::net::reach::Refusal;
     let fresh = gs.chat.reach.wants_request.get(peer).is_some_and(|at| at.elapsed() < ACT_WAIT);
     let state = gs.chat.reach.refused.get(peer).copied();
-    // One went already, or none may: the person's act is answered, and nothing is kept for later
-    // (so a request the server then does not confirm waits for their next message, as the notice
-    // says, instead of going again on an older act).
-    if !fresh || matches!(state, Some(Refusal::RequestSent | Refusal::NotTakingRequests)) {
+    // One went already, or none may (nor to someone blocked since): the person's act is answered, and
+    // nothing is kept for later (so a request the server then does not confirm waits for their next
+    // message, as the notice says, instead of going again on an older act).
+    let none_may = matches!(state, Some(Refusal::RequestSent | Refusal::NotTakingRequests)) || crate::engine::block::is_blocked(gs, peer);
+    if !fresh || none_may {
         gs.chat.reach.wants_request.remove(peer);
         return;
     }
@@ -486,13 +487,14 @@ pub(crate) fn accept_request(gs: &mut GuiState, key: &str) {
     if gs.chat.dm_store.as_ref().is_some_and(|s| s.requests().iter().any(|r| r.key == key)) {
         crate::engine::dm::person_chose(gs, key); // the person's own choice, made here (10m)
     }
+    let at = crate::engine::block::date_for(gs, key);
     let Some(store) = gs.chat.dm_store.as_mut() else { return };
     let Some(req) = store.remove_request(key) else { return };
     if !req.pass.is_empty() {
         store.store_cert_from(key, &req.pass);
     }
     store.set_follower(key, true);
-    store.set_following(key, true);
+    store.follow(key, at);
     store.save();
     crate::engine::dm::send_friend_cert(gs, key);
     let _ = crate::engine::dm::send_dm_control(gs, key, crate::net::dm_pq::CTL_FOLLOW, None);
@@ -685,7 +687,7 @@ pub(crate) mod tests {
         marked.identity.peer_kyber_keys.insert(ann.clone(), kyber_of(&ann_seed));
         let store = marked.chat.dm_store.as_mut().unwrap();
         store.set_following(&ann, true);
-        store.record_pass_sent(&ann, SentPass { serial: "ab".repeat(16), may: "invite,message".into() });
+        store.record_pass_sent(&ann, SentPass { serial: "ab".repeat(16), may: "invite,message".into(), at: 0 });
         crate::engine::dm::withdrawal_confirmed(&mut marked, &serde_json::json!({ "type": "cert_revoked", "serial": "ab".repeat(16) }));
         assert!(marked.chat.dm_store.as_ref().unwrap().changed_elsewhere(&ann), "marked");
         crate::engine::dm::ingest_dm(&mut marked, &to_ben);
@@ -826,7 +828,7 @@ pub(crate) mod tests {
         let (_s, stranger) = identity(96);
         let (_f, friend) = identity(97);
         let mut gs = app(&me, &my_seed, "reach-voice");
-        gs.chat.dm_store.as_mut().unwrap().record_pass_sent(&friend, SentPass { serial: "cd".repeat(16), may: "give,invite,message,voice_message".into() });
+        gs.chat.dm_store.as_mut().unwrap().record_pass_sent(&friend, SentPass { serial: "cd".repeat(16), may: "give,invite,message,voice_message".into(), at: 0 });
         let att = crate::net::dm_pq::DmAttachment {
             url: "/uploads/v.bin".into(),
             k: "k".into(),
@@ -885,7 +887,7 @@ pub(crate) mod tests {
         let (_s, stranger) = identity(92);
         let (_f, friend) = identity(93);
         let mut gs = app(&me, &my_seed, "reach-dms");
-        gs.chat.dm_store.as_mut().unwrap().record_pass_sent(&friend, SentPass { serial: "ab".repeat(16), may: "give,invite,message,voice_message".into() });
+        gs.chat.dm_store.as_mut().unwrap().record_pass_sent(&friend, SentPass { serial: "ab".repeat(16), may: "give,invite,message,voice_message".into(), at: 0 });
 
         assert!(!crate::engine::dm::ingest_dm(&mut gs, &inner(&stranger, &me, "buy my thing")), "a stranger's DM is not ingested");
         let store = gs.chat.dm_store.as_ref().unwrap();
@@ -941,7 +943,7 @@ pub(crate) mod tests {
         let (_b, ben) = identity(96);
         let mut gs = app(&me, &my_seed, "reach-echo");
         let old = "11".repeat(16);
-        gs.chat.dm_store.as_mut().unwrap().record_pass_sent(&ben, SentPass { serial: old.clone(), may: "give,invite,message,voice_message".into() });
+        gs.chat.dm_store.as_mut().unwrap().record_pass_sent(&ben, SentPass { serial: old.clone(), may: "give,invite,message,voice_message".into(), at: 0 });
         assert!(gs.chat.dm_store.as_ref().unwrap().owed_passes().is_empty(), "a default pass with no choice carries it");
         let echo_of = |serial: &str, ticks: FriendTicks| {
             let mut echo = inner(&me, &ben, crate::net::dm_pq::CTL_FRIEND_CERT);
@@ -990,9 +992,9 @@ pub(crate) mod tests {
         let none = FriendTicks { message: false, call: false, give: false };
         {
             let store = gs.chat.dm_store.as_mut().unwrap();
-            store.record_pass_sent(&ben, SentPass { serial: "33".repeat(16), may: intended_may_wire(FriendTicks::default()) });
+            store.record_pass_sent(&ben, SentPass { serial: "33".repeat(16), may: intended_may_wire(FriendTicks::default()), at: 0 });
             store.set_ticks(&cy, none);
-            store.record_pass_sent(&cy, SentPass { serial: "44".repeat(16), may: intended_may_wire(none) });
+            store.record_pass_sent(&cy, SentPass { serial: "44".repeat(16), may: intended_may_wire(none), at: 0 });
         }
 
         set_tick(&mut gs, &ben, ReachKind::Message, false);

@@ -479,6 +479,7 @@ async function loadChat(me, opts = {}) {
   run("shared/roles.js"); // who counts as an admin, as web/chat/index.html loads it before app.js (BUG-332)
   run("shared/friend-pass.js");
   run("shared/reach.js");
+  run("shared/blake3.js");
   run("shared/block.js");
   run("shared/report.js");
   run("shared/group-report.js");

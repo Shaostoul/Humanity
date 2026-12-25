@@ -178,7 +178,7 @@ The stored-data classes removed or bounded after the sealed-sender cutover:
     export to EVERY connected client task and filtering it down to one, against
     a 128 KB socket message ceiling.
   - ERASE is `account_delete` with typed-name confirmation: messages, uploads
-    and their files on disk, profile, mailbox, vault, push subscriptions,
+    and their files on disk, profile, mailbox, vault, sealed block list, push subscriptions,
     listings, reviews, tasks, reactions, codes, membership, registered name,
     your progress in the shared world (quest, XP, reputation there), what you
     built in the shared world (every piece you put up, wherever it stands;

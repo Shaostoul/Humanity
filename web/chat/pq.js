@@ -34,6 +34,7 @@ const _PQ_BUNDLE_URL = '/shared/vendor/noble-pq.bundle.js';
 const _PQ_DOMAIN_DILITHIUM = 'hum/dilithium3/v1';
 const _PQ_DOMAIN_KYBER = 'hum/kyber768/v1';
 const _PQ_DOMAIN_DM_AES = 'hum/dm-aes/v1';
+const _PQ_DOMAIN_BLOCK_LIST = 'hum/block-list/v2';
 
 let _pqMod = null;       // resolved noble module (cached)
 let _pqLoadTried = false;
@@ -171,14 +172,21 @@ const _b64 = {
 /** BLAKE3.derive_key("hum/dm-aes/v1", sharedSecret) → 32-byte AES key.
  *  Identical KDF to net::dm_pq.rs (operator chose BLAKE3 over HKDF -
  *  already vendored both sides). */
-async function _dmAesKey(m, sharedSecret) {
-  const ctx = new TextEncoder().encode(_PQ_DOMAIN_DM_AES);
-  const raw = m.blake3.create({ context: ctx, dkLen: 32 })
-    .update(sharedSecret)
-    .digest();
+const _dmAesKey = (m, sharedSecret) => _aesKeyUnder(m, _PQ_DOMAIN_DM_AES, sharedSecret);
+
+async function _aesKeyUnder(m, domain, secret) {
+  const raw = m.blake3.create({ context: new TextEncoder().encode(domain), dkLen: 32 }).update(secret).digest();
   return crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false,
     ['encrypt', 'decrypt']);
 }
+
+/** The key my block list is sealed under (/shared/block.js), from the 32-byte recovery-phrase seed:
+ *  the desktop's (src/net/block_list.rs `DOMAIN`). Null when the bundle did not load. */
+async function pqBlockListKey(seed32) {
+  const m = await _pqLoad();
+  return m ? _aesKeyUnder(m, _PQ_DOMAIN_BLOCK_LIST, seed32) : null;
+}
+window.pqBlockListKey = pqBlockListKey;
 
 /**
  * Seal a DM for the holder of `recipientPubB64` (their base64 Kyber768

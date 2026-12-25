@@ -349,6 +349,7 @@ async function loadChat(opts = {}) {
   run("shared/roles.js"); // who counts as an admin, as web/chat/index.html loads it before app.js (BUG-332)
   run("shared/friend-pass.js");
   run("shared/reach.js");
+  run("shared/blake3.js");
   run("shared/block.js");
   run("shared/report.js");
   run("shared/key-card.js");
@@ -698,11 +699,11 @@ test("a DM report carries their messages' inner payloads, the most recent ticked
   const { evidenceText, signed } = relaySide(sock.raw[sock.sent.indexOf(f)]);
   assert.equal(signed, `hum/report/v1\n${ME}\n${BEN}\nharassment\n${hex((await blake3())(new TextEncoder().encode(evidenceText)))}\n${f.ts}`);
 
-  // Then Block ran: the report first, then the pass withdrawn and the note to myself.
+  // Then Block ran: the report first, then the pass withdrawn (the list for my other
+  // devices goes once the server has said what it holds: block-web.test.js).
   assert.ok(store.isBlocked(BEN), "Also block them blocks");
-  assert.deepEqual(sock.sent.map((m) => m.type), ["report_v2", "cert_revoke", "dm_put"], "the report first, then Block");
+  assert.deepEqual(sock.sent.map((m) => m.type), ["report_v2", "cert_revoke"], "the report first, then Block");
   assert.equal(sock.sent[1].serial, S1);
-  assert.equal(sock.sent[2].to, ME, "the block note goes to my own mailbox");
   assert.ok(!sock.sent.some((m) => m.to === BEN), "nothing goes to them");
 
   // Unticked, it does not block.

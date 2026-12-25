@@ -407,7 +407,7 @@ fn every_change_asks_four_groups_whoever_the_person() {
     let store = gs.chat.dm_store.as_mut().expect("store");
     store.set_following(&key_of(7), true);
     store.set_follower(&key_of(7), true);
-    store.record_pass_sent(&key_of(7), crate::net::dm_store::SentPass { serial: "ab".repeat(16), may: "dm".into() });
+    store.record_pass_sent(&key_of(7), crate::net::dm_store::SentPass { serial: "ab".repeat(16), may: "dm".into(), at: 0 });
     assert!(store.is_friend(&key_of(7)) && !store.passes_sent_to(&key_of(7)).is_empty(), "Bea is a friend given a pass");
     pick(&mut gs, &key_of(7), "Bea");
     gs.chat.reports.owner.asked.expect("four groups asked of a pinned friend");

@@ -127,8 +127,8 @@ test('a copy due while no socket is open goes on the next one; leaving the page 
   assert.strictEqual(q.flush(), 1, 'leaving the page sends it at once');
   assert.deepStrictEqual(second.wire.map((w) => w.frame.content), ['kept', 'leaving']);
 
-  ctx.hosSelfMailSendNow(second, put(ME, 'block note'));
-  assert.strictEqual(second.wire[second.wire.length - 1].frame.content, 'block note', 'a note that pairs with nothing goes at once');
+  ctx.hosSelfMailSendNow(second, put(ME, 'allow note'));
+  assert.strictEqual(second.wire[second.wire.length - 1].frame.content, 'allow note', 'a note that pairs with nothing goes at once');
   assert.strictEqual(q.waiting().length, 0, 'nothing left waiting');
 });
 
@@ -171,7 +171,6 @@ test('every socket Chat opens is attached, and the page loads self-mail.js befor
   const mail = html.indexOf('/shared/self-mail.js');
   assert.ok(mail > 0 && mail < html.indexOf('/chat/app.js'), 'self-mail.js loads before app.js');
   // The notes that pair with nothing and keep their own "not sent yet" mark go at once.
-  assert.match(read('chat/chat-privacy.js'), /hosSelfMailSendNow\(ws, JSON\.stringify\(built\.put\)\)/, 'block notes go at once');
   assert.match(read('chat/chat-notify.js'), /hosSelfMailSendNow\(sock\(\), JSON\.stringify\(built\.put\)\)/, 'allow-list notes go at once');
 });
 

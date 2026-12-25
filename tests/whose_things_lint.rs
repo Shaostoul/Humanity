@@ -79,6 +79,7 @@ const ANSWERS: &[(&str, Whose)] = &[
     ("owner_change_decline", Staffs),
     ("owner_change_finish", Staffs),
     ("owner_claim", Staffs),
+    ("block_list_put", Own),
     ("reach_set", Own),
     ("report_decide", Staffs),
     ("report_v2", Nobodys),
