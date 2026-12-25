@@ -254,7 +254,7 @@ fn start(inputs: Inputs) -> Option<mpsc::Receiver<Result<Baked, String>>> {
 }
 
 /// `each` of `list`, in its order, by up to six threads that leave the frame a core of its own (`build_thread`). Six, as
-/// for the models (machine_models.rs): a picture needs some 60 MB while it is drawn.
+/// for the models (machine_models.rs): a picture needs some 60 MB while it is drawn, the shapes of its plants not counted.
 fn side_by_side<T: Sync, R: Send>(list: &[T], each: impl Fn(&T) -> R + Sync) -> Vec<R> {
     let (next, out) = (AtomicUsize::new(0), Mutex::new(Vec::with_capacity(list.len())));
     let work = || {
@@ -720,7 +720,7 @@ mod tests {
     }
 
     /// THE GROUND SENDS UP ITS OWN COLOUR (2026-12-22): on the shipped ship every street has its bands' own colours, none
-    /// greener than it is red, and Main Street's sidewalks send up over twice what the floor does on average; a garden
+    /// greener than it is red, and Main Street's sidewalks send up well over half as much again as the floor does on average; a garden
     /// beside one is not so; and a spot far round the ring has a colour too.
     fn check_ground(g: &RingGround) {
         assert!(g.places.len() >= 5, "{} places stand as themselves", g.places.len());
@@ -737,7 +737,8 @@ mod tests {
         assert!(streets >= 12, "{streets} streets");
         // Half a metre in from Main Street's edge, away from the lowest point, where the way round starts again.
         let walk = g.colour(floor.round_at(-11.0), 400.0);
-        assert!(ratio(walk)[1] > 2.0, "the sidewalk sends up {walk:?}, {:?} of the floor's average", ratio(walk));
+        // Over twice, until the lawns got the lighter green of real grass (2026-12-25): 1.94 since.
+        assert!(ratio(walk)[1] > 1.6, "the sidewalk sends up {walk:?}, {:?} of the floor's average", ratio(walk));
         let all: Vec<[f32; 3]> = (0..400).map(|i| g.colour(7000.0 + f64::from(i) * 1.7, 400.0)).collect();
         assert!(all.iter().any(|c| c[1] > c[0] * 1.1), "gardens on the far side");
         eprintln!("{} places, {streets} streets, a sidewalk {:?} of the average", g.places.len(), ratio(walk));

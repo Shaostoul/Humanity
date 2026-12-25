@@ -3224,7 +3224,9 @@ mod tests {
         tokio::time::sleep(std::time::Duration::from_millis(2500)).await;
         let w = welcome_after_join(&mut a, "JoinAgain").await;
         assert_eq!(w["rejoin"], serde_json::json!(true), "the relay found them in the world");
-        let far = [door[0], door[1], door[2] + 60.0];
+        // 60 m off along Main Street, where everyone may walk: in a home no step would be taken, whatever its length (home_doors.rs).
+        let across = -5.75 - door[2];
+        let far = [door[0] + (60.0f32 * 60.0 - across * across).sqrt(), door[1], door[2] + across];
         step_applied(&mut a, far, 0).await;
         let c = next_game_of(&mut a, &["game_position_correction"]).await;
         let held = relay_position(&state, &key).await;
@@ -5023,12 +5025,12 @@ mod tests {
         let clock = limit_clock(&state);
         let (mut ann, ann_key, ann_plot) = joiner(&state, port, 96, "DoorAnn").await;
         let (mut bo, bo_key, _) = joiner(&state, port, 97, "DoorBo").await;
-        assert_eq!(ann_plot.as_deref(), Some("r0-32-0"));
+        assert_eq!(ann_plot.as_deref(), Some("r0-33-0"));
         let (gate, garden) = {
             let w = state.game_world.read().await;
-            let p = w.ship_plots.plot("r0-32-0").cloned().expect("Ann's plot");
+            let p = w.ship_plots.plot("r0-33-0").cloned().expect("Ann's plot");
             let mid = glam::Vec3::from(p.origin) + glam::Vec3::new(p.size.0 * 0.5, 1.7, p.size.2 * 0.5);
-            let gate = glam::Vec3::from(w.outside_of("r0-32-0", mid));
+            let gate = glam::Vec3::from(w.outside_of("r0-33-0", mid));
             (gate.to_array(), (gate + (mid - gate).normalize() * 12.0).to_array())
         };
         stand_at(&state, &bo_key, gate).await;
@@ -5041,9 +5043,9 @@ mod tests {
         let here = crate::relay::audience::test_pass_audience(&state);
         let now = unix_now();
         let grantee = crate::relay::storage::plot_owner_id(&bo_key);
-        let mut permit = mint_permit(96, &ann_key, &here, "r0-32-0", &grantee, now + 86_400, now);
+        let mut permit = mint_permit(96, &ann_key, &here, "r0-33-0", &grantee, now + 86_400, now);
         permit.may = humanity_core::build_permission::PermitMay::ComeIn;
-        permit.sig = humanity_protocol::pq_crypto::build_plot_permit(&[96; 32], &here, "r0-32-0", &grantee, "come_in", &permit.serial, permit.expiry, now).expect("minted");
+        permit.sig = humanity_protocol::pq_crypto::build_plot_permit(&[96; 32], &here, "r0-33-0", &grantee, "come_in", &permit.serial, permit.expiry, now).expect("minted");
         later(&clock);
         send_json(&mut bo, permit_check_msg(1, &permit)).await;
         assert_eq!(permit_status_of(&mut bo, 1).await["ok"], true, "Ann's permit works");
