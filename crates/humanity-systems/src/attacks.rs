@@ -655,7 +655,7 @@ pub fn how_many(share: f32, defenders: f32, one: f32, most: u32) -> u32 {
 /// The defenders' points: everybody who is on, each with what is in their hand. (Crew who stand guard count
 /// here once they do.)
 fn defenders(world: &hecs::World, data: &DataStore) -> f32 {
-    let gear = data.get::<crate::economy::EquipmentRegistry>("equipment_registry");
+    let gear = data.get::<crate::equipment::EquipmentRegistry>("equipment_registry");
     let mut q = world.query::<(&Health, Option<&Outfit>, &Controllable)>();
     q.iter()
         .map(|(h, outfit, _)| {
@@ -740,7 +740,7 @@ impl System for AttackSystem {
                 if data.get::<AttackGround>(AttackGround::KEY).is_some_and(|g| g.runs == Runs::ForAll) {
                     a.news.push((whom, news));
                 } else if whom.is_none_or(|w| w == ME) {
-                    attack_news::tell(a, &news, world, data);
+                    attack_news::tell(a, &news, data);
                 }
             }
             mark_out(world, a);

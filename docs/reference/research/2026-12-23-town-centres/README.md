@@ -5,6 +5,7 @@ two on opposite sides of the rings for balancing? We could also make that area a
 barracks which could be underground with \"fake windows\" that let people see space from within the ship."
 
 `node centres.js` holds every room of a town centre on both levels, checks that nothing overlaps, and works out the sums below.
+`node spec.js` writes [the town's spec sheet](../../../design/town-spec-sheet.md) from these sums and the rooms that stand (`--check` says whether it still agrees).
 `node sheets.js <folder>` draws the plans and sections to scale. The pictures come from `view.js` of the
 [barracks research](../2026-12-23-how-many-people/README.md) (`node view.js centre 2000 out.png below`, and `bed`, `studio`,
 `garden`). `node trips.js` works out how long it takes to reach a centre from every plot. The design as decided is in [home-grid.md](../../../design/home-grid.md), sections 11.5 to 11.9.
@@ -14,7 +15,8 @@ barracks which could be underground with \"fake windows\" that let people see sp
 1. **Eight centres a ring, evenly spaced: decided** by the operator the same night, "Let's do 8. That way the drum divides evenly easily." The longest
    trip to one is 8 minutes by electric bicycle and 19 by tram, instead of 28 with two.
 2. **It needs a ring that divides by eight.** The generator's has 63 cross paths. With 64 the ring is 1.6% wider, and every centre has its twin exactly opposite.
-3. **Two are full size and share one set of halls.** Six are small. Together they take 40 plots of a ring, 24 more than one centre was planned to take.
+3. **Every town has its own town hall and shops, and two of the eight are full size.** Those two also share the halls a ring needs once. Together the eight take 40 plots of a
+   ring, 24 more than one centre was planned to take. *(Corrected 2026-12-24: this study had one town hall a ring, and only a meeting room in the six small centres.)*
 4. **A visitor's small craft flies straight in.** It matches the hull's speed and an arm under the town centre catches it.
    Everything bigger docks at the still disc, and its people ride down.
 5. **The barracks lies beside that hangar** and shares its arrivals hall, so a newcomer's first walk is indoors and short.
@@ -37,10 +39,11 @@ barracks which could be underground with \"fake windows\" that let people see sp
 
 - **Where:** on the middle street at cross paths 0 (Main Street), 8, 16, 24, 32, 40, 48 and 56, 1,824 m apart, each on a tram line.
 - **The two full-size ones** stand at 0 and 32, opposite each other. Each has a square with the floor map, a station, half the mall with its food court, a visitors'
-  hangar and a barracks, and half the clinic. **The first** has the town hall and the ring's hall. **The second** has the library, the sports hall, the hearing room and
+  hangar and a barracks, and half the clinic. **The first** has the ring's hall and the ring's offices. **The second** has the library, the sports hall, the hearing room and
   the faith rooms.
-- **The six small ones** have four plots each, the size that stands on Main Street today: a square with the floor map, a tram stop, a market with a café, a meeting room,
-  a family doctor, and the cabs' stand below.
+- **All eight start as a copy of what stands on Main Street today,** four plots each: a square with the floor map, a town hall with its council chamber and offices, General
+  Services, six shops, a provisions market, a food hall and a café, a family doctor, a tram stop, and the cabs' stand below. Today's town hall has 532 m2 of rooms and
+  its chamber is the scan's 130 m2 one, so in the second full-size centre, beside the library and the sports hall, the rooms come to 4,689 m2 on 5,610 m2 of plots.
 - **The commons, the parks and the mess halls do not change.** They are the daily needs, within five minutes of every home.
 - **The mall's second half has two storeys.** Half the mall and its food court need 8,300 m2: 2,970 stand today on one storey, and 5,940
   come behind it on two. Ramps 25 m long climb the 2.1 m to that half, one from the square and one along the mall's walkway.
@@ -81,12 +84,12 @@ it's a real problem we could put 8 on one ring, 16 for a two ring ship. Spaced e
 **Why the trams are slow.** Of the 28 minutes only about 15 are spent moving on a tram. The rest is a walk to the stop, two lifts, a wait and a change. A bicycle or a cab
 starts at your own house.
 
-**What more centres do not help.** Only what every centre has gets nearer. The town hall, the library or the sports hall stands once, and
+**What more centres do not help.** Only what every centre has gets nearer. The ring's hall, the library or the sports hall stands once, and
 so does a friend's house. Travelling faster helps those too:
 
 | | By tram | By electric bicycle | By cab |
 |---|---|---|---|
-| The one town hall, from the farthest home | about 39 | 27 | 24 |
+| What stands once, from the farthest home | about 39 | 27 | 24 |
 | A friend as far away as a ring allows | 51 | 31 | 25 |
 
 **The electric bicycle** needs nothing new: the streets stand today. It keeps to 25 km/h, which the spin sets for anything going round the

@@ -181,9 +181,9 @@ pub struct RunSize {
     pub rf_emission: f32,
     #[serde(default)]
     pub grade: Option<Grade>,
-    /// Credits a metre, so the auto-pickers choose the cheapest that fits.
+    /// Its place among the sizes: the auto-pickers take the lowest that fits.
     #[serde(default)]
-    pub cost_per_m: Option<f32>,
+    pub pick_rank: Option<f32>,
     #[serde(default)]
     pub note: String,
     pub source: Vec<Source>,
@@ -251,7 +251,7 @@ pub struct LinkRow {
     #[serde(default)]
     pub shielded: bool,
     pub grade: Grade,
-    pub cost_per_m: f32,
+    pub pick_rank: f32,
     pub bandwidth_mbps: f32,
     #[serde(default)]
     pub rf_emission: f32,
@@ -380,8 +380,8 @@ impl RunMaterials {
                     if s.label.trim().is_empty() {
                         out.push(format!("size `{}` is offered to the checks but has no label", s.id));
                     }
-                    if s.grade.is_none() || s.cost_per_m.is_none() {
-                        out.push(format!("size `{}` is offered to the checks but has no grade or cost", s.id));
+                    if s.grade.is_none() || s.pick_rank.is_none() {
+                        out.push(format!("size `{}` is offered to the checks but has no grade or pick_rank", s.id));
                     }
                 }
             }

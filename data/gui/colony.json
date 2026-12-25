@@ -3,10 +3,10 @@
     "THE COLONY PAGE'S WIDGETS (docs/design/top-menu-and-game-pages.md section 10, 2026-12-20).",
     "What the Colony page (under Play) shows of the colony chosen at its top, and in what order. Edit it in any text editor and save: the running app reads it again on the next frame. A copy it cannot read is said on the page, and nothing is shown until it reads.",
     "widgets: the page's widgets, across and then down, as many cards across as fit at card_width.",
-    "  id    which widget: where (whether your home is in the colony shown, and its address), planet (a planet colony's size, gravity and day, from its planet file), power (a ship colony's power plant and your home's tie to it), air (the air of the ring your home is on: how it stands, its readings, and who takes carbon dioxide in and who gives it back), yard (a ship colony's yard: how far the ship's next ring has come, and what your home gave it), ways (the way to the Map), captain, crew, hangars (a ship colony's spaces its people and its hangars' comings and goings will fill), trading (game items between players: your trades, an open one and the sell orders), market (what things cost in a colony that keeps a market file, and how much of each is made in a year; Earth's is the real world's). What each draws is the app's, and which fit a colony follows from its kind (data/colonies/); which show and where is yours. Each at most once.",
+    "  id    which widget: where (whether your home is in the colony shown, and its address), planet (a planet colony's size, gravity and day, from its planet file), power (a ship colony's power plant and your home's tie to it), air (the air of the ring your home is on: how it stands, its readings, and who takes carbon dioxide in and who gives it back), yard (a ship colony's yard: how far the ship's next ring has come, and what your home gave it), ways (the way to the Map), captain, crew, hangars (a ship colony's spaces its people and its hangars' comings and goings will fill), market (what things cost in a colony that keeps a market file, and how much of each is made in a year; Earth's is the real world's). What each draws is the app's, and which fit a colony follows from its kind (data/colonies/); which show and where is yours. Each at most once.",
     "  show  false hides it.",
     "  icon  its picture beside its heading: any emoji (drawn as the app's emoji pictures from assets/emoji/), or \"\" for none.",
-    "  wide  true gives its card the page's whole width, under the cards listed before it (trading and the market's tables need it). Left out, it stands beside the others.",
+    "  wide  true gives its card the page's whole width, under the cards listed before it (the market's tables need it). Left out, it stands beside the others.",
     "card_width: the least width of a widget's card, points.",
     "The page has no Arrange control yet (docs/design/in-app-ops.md): this file is how its widgets are shown, hidden and moved."
   ],
@@ -56,12 +56,6 @@
       "id": "hangars",
       "show": true,
       "icon": "🛬"
-    },
-    {
-      "id": "trading",
-      "show": true,
-      "icon": "🤝",
-      "wide": true
     },
     {
       "id": "market",

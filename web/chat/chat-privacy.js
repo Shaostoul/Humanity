@@ -284,12 +284,12 @@ setTimeout(injectAccountDataButtons, 500);
 // ── Safety: who can reach me (step B, 2026-10-09) ────────────────────────
 // docs/design/blocking-and-safe-mode.md 10c, mirroring native Settings >
 // Safety. One row per kind of contact (Messages, Voice messages, Calls,
-// Trades; voice messages since 2026-12-08), each with
+// Gifts; voice messages since 2026-12-08), each with
 // one of five audiences; the words, defaults and rules are /shared/reach.js.
 // The relay enforces the choice and its `reach_settings` is the source of
 // truth for what this page shows: a change goes out as `reach_set` and the
 // row shows the relay's answer, not our guess. Also here: the "People I
-// choose" list (10c-ii: each friend with a Message, Call and Trade tick; a
+// choose" list (10c-ii: each friend with a Message, Call and Give tick; a
 // change re-issues their pass with the `may` the ticks give, chat-social.js
 // setFriendTick), the refusal notice (`reach_refused`) with the contact request
 // that goes by itself when the person's own Follow or message was refused
@@ -695,10 +695,6 @@ function contactRequestAnswered(peer, answer, opts) {
 function onReachRefused(msg) {
   const to = msg && msg.to;
   if (!to) return;
-  if (msg.kind === 'trade') {
-    reachSay(REACH_REFUSED_TRADE);
-    return;
-  }
   // A refused voice message (2026-12-08): its own words, with no contact request (they may well
   // take my texts) and the way that does work, typing.
   if (msg.kind === 'voice_message') {
@@ -893,7 +889,7 @@ function safetyPanelHtml(model) {
       + `<span style="flex:1 1 8rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);">${reachEsc(c.name)}`
       + (c.updating ? ` <span style="color:var(--text-muted);font-size:var(--text-sm);">${reachEsc(i18n.t('chat.safety.updating_pass'))}</span>` : '')
       + '</span>'
-      // A tick for Message, Call and Trade (voice messages ride on Message: REACH_TICK_KINDS).
+      // A tick for Message, Call and Give (voice messages ride on Message: REACH_TICK_KINDS).
       + REACH_TICK_KINDS.map((kind) =>
         '<label style="display:inline-flex;align-items:center;gap:var(--space-xs);color:var(--text);cursor:pointer;">'
         + `<input type="checkbox" data-tick-key="${reachEsc(c.key)}" data-tick-kind="${kind}"`
@@ -1285,7 +1281,7 @@ function drawCallConnection(box) {
 // docs/design/blocking-and-safe-mode.md 10d, mirroring the desktop app. A
 // block is kept on my own devices only (section 4.4, option A); the relay
 // does its part because blocking withdraws every pass I gave them, so under
-// the safe defaults it refuses their messages, calls and trades from then on.
+// the safe defaults it refuses their messages, calls and gifts from then on.
 //
 // Block, at once and without a confirmation (it is undoable):
 //   1. puts their identity key (never a name) on the list, with the date;

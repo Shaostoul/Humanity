@@ -60,7 +60,7 @@ fed_removed    (origin, author, stamp)  -- a linked server's post whose copy was
 key_cards      (public_key, kyber_public, signed_at, signature)  -- each person's key card (2026-10-22, storage/key_cards.rs): their own signed Kyber key, one row, WITHOUT ROWID; exported and erased; replaced registered_names.kyber_public (cleared at start)
 server_books   (author_key, published_at, object)  -- a server's books (2026-12-22, storage/server_books.rs, docs/design/money-page.md): the newest signed version its owner published, whole; WITHOUT ROWID; never in signed_objects; served by GET /api/server-books only while its writer is the owner; exported with the owner's data. Took the place of server_settings.funding_figures, a column older databases keep unread
 erased_accounts (fingerprint, erased_day, ttl_days)  -- BUG-135: keyed BLAKE3 of the key (secret in data/erased-accounts.key), the day and the window promised; WITHOUT ROWID; culled by storage/expiry.rs
-reach_settings (public_key, kind, audience)  -- "who can reach me" (step B, storage/reach.rs + handlers/reach.rs): one audience per kind (message, call, trade); no row = the safe default; WITHOUT ROWID; exported and erased
+reach_settings (public_key, kind, audience)  -- "who can reach me" (step B, storage/reach.rs + handlers/reach.rs): one audience per kind (message, voice_message, call, give); no row = the safe default; WITHOUT ROWID; exported and erased
 friend_cert_revocations (issuer_fingerprint, serial, revoked_day)  -- withdrawn friendship passes (v2, 2026-10-09); keyed BLAKE3 of the issuer's key (the erased-accounts secret, domain hum/withdrawn-pass/v1); WITHOUT ROWID; kept for good, account erase included; at most 4,096 per issuer; a withdrawal is its key's, whatever names the key holds (2026-11-29, the fifth review: only devices holding a pass's key ever know it, so no name scope; the third and fourth reviews' name-scoped rows and written_by column were removed before they shipped)
 name_release_holds (name, public_key, until_ms)  -- the keys an admin's /name-release took a name from, which cannot register it again before until_ms (a day; storage/channels.rs release_name, 2026-11-29); WITHOUT ROWID; expired rows go at the next registration; exported and erased
 reports_v2     (id, reporter_key, target_key, context, reason, note, evidence, evidence_signed, evidence_hash,
@@ -98,7 +98,8 @@ broadcast to everyone, 2026-08-23), `groups`/`group_members`/`group_messages`
 social graph, 2026-08-24), and `guilds`/`guild_members`/`guild_invites` (a
 member list in the clear, dropped at start when guilds retired into
 organisations, 2026-11-15; organisations live on members' devices,
-docs/design/organisations.md). Marketplace contact rides sealed-sender DMs; groups
+docs/design/organisations.md), and `trades`/`trade_orders`/`trade_history` (who traded with
+whom in the game, dropped at start since 2026-12-24, when money left the game: docs/design/ship-stores.md). Marketplace contact rides sealed-sender DMs; groups
 are the E2EE P2P signed-object system; following/friendship are client-side
 (sealed control DMs + client-held Dilithium friendship certificates verified
 statelessly). If a feature seems to need a server-side social edge, the

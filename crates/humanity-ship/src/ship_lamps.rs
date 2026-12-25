@@ -269,7 +269,7 @@ mod tests {
         assert_eq!(bare.levels(whole * 0.1, FLOOR_M2, DAY)[1], 400.0, "no trees, and none lit");
     }
 
-    /// The operator's answer changes the file and no code: another order, or streets that are always dark.
+    /// Playing it another way changes the file and no code: another order, or streets that are always dark.
     #[test]
     fn another_answer_is_another_file() {
         let line = "        (id: \"lawns_and_streets\", lamps_m2_a_home: None, day: 1.0, least_lux: 400.0),";

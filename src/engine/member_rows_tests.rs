@@ -23,9 +23,8 @@ fn app(me: &str) -> (GuiState, std::sync::mpsc::Receiver<String>) {
 }
 
 fn on_frame(gs: &mut GuiState, frame: Value) {
-    let mut world = hecs::World::new();
     let mut out = Vec::new();
-    crate::engine::frame_ws_poll::on_frame(gs, &mut world, &|_| true, &frame, "", 0.0, &mut out);
+    crate::engine::frame_ws_poll::on_frame(gs, &frame, "", 0.0, &mut out);
 }
 
 fn line_by(key: &str) -> ChatMessage {

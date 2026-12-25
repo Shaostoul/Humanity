@@ -556,6 +556,6 @@ wolves come back.
 - `src/engine/creature_ground.rs`: the walls, shut doors, furniture and floors handed to it each frame.
 - `crates/humanity-systems/src/livestock.rs`: `CreatureDef`, `loot_entries`, `behavior_type_for`, `spawn_creature_at`, `WildSpawnList`.
 - `crates/humanity-systems/src/abilities.rs`: offensive casts, `combat_damage_type`.
-- `crates/humanity-systems/src/economy/mod.rs`: `EquipmentRegistry::armor_from_worn`.
+- `crates/humanity-systems/src/equipment.rs`: `EquipmentRegistry::armor_from_worn`.
 - `src/engine/frame_settles.rs`: the swing, loot and armour bridges. `src/engine/frame_look_env.rs`: the target. `src/engine/world_sim.rs`: `spawn_wilds`. `src/engine/frame_bridges_npc.rs`: the creature editor.
 - `src/engine/sim_boot.rs:417-435`: registration and the channels. `tests/engine_wiring_lint.rs`: `DEFERRED_SYSTEMS`.

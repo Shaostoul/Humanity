@@ -675,7 +675,7 @@ pub(crate) fn follow_choice(gui_state: &mut GuiState, peer: &str) -> bool {
 
 /// Step 1 of [`follow_choice`]: withdraw every pass to `peer`, given or still unanswered, that
 /// allows a kind the relay checks which the choice does not (net/reach.rs `grants_beyond`; going
-/// from `invite` alone to Trade takes nothing away, so a friend's only pass is never withdrawn
+/// from `invite` alone to Give takes nothing away, so a friend's only pass is never withdrawn
 /// early for that). Also used when a choice arrives in a note (engine/choice.rs).
 pub(crate) fn withdraw_beyond_choice(gui_state: &mut GuiState, peer: &str) {
     let Some(store) = gui_state.chat.dm_store.as_mut() else { return };
@@ -862,7 +862,7 @@ pub(crate) fn pace_owed_passes(gui_state: &mut GuiState, now: std::time::Instant
     gui_state.chat.pass_pacer.held = send_owed_passes(gui_state, now);
 }
 
-/// The pass `peer` gave me, to attach whenever I reach them (dm_put, a trade request, a call
+/// The pass `peer` gave me, to attach whenever I reach them (dm_put, a thing held out, a call
 /// ring, a direct-connection offer).
 pub(crate) fn pass_for(gui_state: &GuiState, peer: &str) -> Option<String> {
     gui_state.chat.dm_store.as_ref().and_then(|s| s.cert_for(peer)).map(str::to_string)

@@ -52,7 +52,7 @@ pub struct PresetReach {
     pub message: String,
     pub voice_message: String,
     pub call: String,
-    pub trade: String,
+    pub give: String,
 }
 
 /// The preset's short labels: the buttons, field hints and prompt lines (the file's `labels`,
@@ -153,7 +153,7 @@ impl Preset {
             message: Audience::from_wire(&self.reach.message)?,
             voice_message: Audience::from_wire(&self.reach.voice_message)?,
             call: Audience::from_wire(&self.reach.call)?,
-            trade: Audience::from_wire(&self.reach.trade)?,
+            give: Audience::from_wire(&self.reach.give)?,
         })
     }
 

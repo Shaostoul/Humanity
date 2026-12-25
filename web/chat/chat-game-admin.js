@@ -262,8 +262,13 @@
     for (var i = 0; i < FLEET_MODES.length; i++) if (FLEET_MODES[i][0] === m) return T(FLEET_MODES[i][1]);
     return T(FLEET_MODES[0][1]);
   }
-  // Credits as the game writes them (native credits()): whole numbers bare, else one decimal.
-  function creditsText(v) { return (Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : v.toFixed(1)) + ' CR'; }
+  // One side of the fleet's two balances, as the native totals_sentence says them: "12 kg, 40 kWh".
+  function fleetSide(balances, side) {
+    return (balances || []).map(function (b) {
+      var v = b[side] || 0;
+      return b.measure === 'kg' ? Amount.massWords(v * 1000) : (Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : v.toFixed(1)) + ' ' + b.measure;
+    }).join(', ');
+  }
 
   function buildFleetControls(overlay) {
     var box = overlay.querySelector('#gameadmin-fleet-modes');
@@ -300,7 +305,7 @@
       // Held back while too few other players have a ledger (native totals_sentence).
       tot.textContent = t.withheld
         ? Tn('chat.game_admin.totals_withheld', t.players, { needed: t.others_needed || 3 })
-        : Tn('chat.game_admin.totals', t.players, { used: creditsText(t.used_value || 0), given: creditsText(t.contributed_value || 0) });
+        : Tn('chat.game_admin.totals', t.players, { used: fleetSide(t.balances, 'used'), given: fleetSide(t.balances, 'contributed') });
     }
   }
 

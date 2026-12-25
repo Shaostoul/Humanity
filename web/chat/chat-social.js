@@ -834,8 +834,8 @@ function friendPassWithdrawn(serial) {
 window.friendPassWithdrawn = friendPassWithdrawn;
 
 /**
- * `peer`'s ticks on the "People I choose" list ({message, call, trade},
- * 10c-ii): my choice for them (10n), or the defaults (Message and Trade, not
+ * `peer`'s ticks on the "People I choose" list ({message, call, give},
+ * 10c-ii): my choice for them (10n), or the defaults (Message and Give, not
  * Call) when I have made none. Unfollow and Block clear it, so a friendship
  * begun again starts from the defaults, the same as a new pass.
  */
@@ -902,7 +902,7 @@ async function makeFriendChoice(peer, mayWords) {
 }
 
 /**
- * Tick or untick `kind` (message, call or trade) for `peer` on the "People I
+ * Tick or untick `kind` (message, call or give) for `peer` on the "People I
  * choose" list: my choice for them becomes the `may` the new ticks give
  * (reachMayFromTicks; makeFriendChoice). For a friend marked "changed on my
  * other device" the ticks start empty (friendTicks), so a tick there gives

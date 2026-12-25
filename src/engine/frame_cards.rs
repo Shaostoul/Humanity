@@ -538,15 +538,14 @@ pub(crate) fn run(state: &mut EngineState) {
         state.gui_state.build.machine_card_recipe = current;
         state.gui_state.build.machine_card_recipe_options = options;
         state.gui_state.build.machine_card_container = container_pub;
-        // Trading post? (v0.747, ladder rung 3): the pinned
-        // card grows a Trade button that opens the vendor.
-        state.gui_state.build.machine_card_vendor = state
+        // The ship's stores' hatch? Its pinned card opens the stores.
+        state.gui_state.build.machine_card_stores = state
             .gui_state
             .build.selected_machine
             .and_then(|i| state.gui_state.build.machine_labels.get(i))
             .map(|l| l.machine_id.clone())
             .and_then(|mid| {
-                state.gui_state.homes.home_machines.as_ref().map(|hm| hm.kind_of(&mid) == Some("trading_post"))
+                state.gui_state.homes.home_machines.as_ref().map(|hm| hm.kind_of(&mid) == Some("stores_hatch"))
             })
             .unwrap_or(false);
         // The mess hall's serving counter (ship homes increment 6): its card's

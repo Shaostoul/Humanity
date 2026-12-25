@@ -64,7 +64,7 @@ const STAGES: &[(&str, Kind, &str)] = &[
     ("frame_bridges", Step, "beds and chests, landing injuries, the bridges' slice, dev teleport and spawns"),
     ("frame_bridges_npc", Step, "the walk-up creature editor, the NPC card"),
     ("frame_ecs", Step, "the systems' slice"),
-    ("frame_settles", Step, "the game rules after the tick: collect, melee, loot, build, trade, equip, respawn"),
+    ("frame_settles", Step, "the game rules after the tick: collect, melee, loot, build, the stores, equip, respawn"),
     ("doors", Step, "the doors' easing"),
     ("frame_particles", View, "ambient particles"),
     ("frame_copresence", Input, "the shared world: the network's players, our position sent"),

@@ -276,14 +276,13 @@ only thing that makes a hole is the owner's own action (docs/admin/SELF-HOSTING.
 
 ### 7.3 No stealing, in any mode
 
-**What is yours leaves your hands only when you give it, trade it, or let somebody in.** The server holds this, never a
+**What is yours leaves your hands only when you give it or let somebody in.** The server holds this, never a
 player's own game, and no setting turns it off.
 
 | Your things | Why nobody can take them |
 |---|---|
 | Your backpack, boxes, fridge, crops, animals, machines and vehicles, and the pack you leave when you die | They are kept in your own game. The server passes none of them on, so no other game can ask for one |
 | Your plot, and what is built on it | The server keeps it. Only you, and whoever has a household permit from you, build there. They take down only what they put up |
-| What you trade | Both people agree to the same two offers, or nothing moves (below) |
 | What you give the fleet | You give it yourself, and the fleet's book says so |
 | What you drop on purpose (planned, 7.6) | It is for whoever picks it up. If nobody does, it comes back to you |
 | What you had in your hands when you went down in a fight (planned, 7.7) | Others may borrow it until the fight is over. Then it is yours again by itself |
@@ -295,18 +294,12 @@ player's own game, and no setting turns it off.
 - **When a home's boxes, fridge, beds or machines can be shared,** the permit needs words for it: look, use, take. Until a
   permit says "take", nobody takes. This has to be there in the first version that shares any of them.
 
-**A trade is what both people were shown** (built 2026-12-23, `src/relay/handlers/trade_offers.rs`):
+*There are no trades:* the trade window went with the rest of the game's money on 2026-12-24 ([ship-stores.md](ship-stores.md)).
 
-- Every line is an item the game knows, under the name the game gives it. There is no line of free text.
-- You see how worn it is, its grade, and for food whether it is safe to eat.
-- Confirming says which two offers you were looking at. If either has changed, the server does not count it, and shows
-  you the trade again. Your game also waits three seconds after their offer changes before it lets you confirm.
-- Offers are made and confirmed in the game, where your backpack is. On the website you ask, answer, watch and cancel.
-
-**Every message a player's game sends about the shared world, a trade or their own account says whose things it can change**
+**Every message a player's game sends about the shared world or their own account says whose things it can change**
 (`tests/whose_things_lint.rs`). A new one cannot be added without answering that.
 
-*Known, and not stealing:* the server does not hold backpacks yet, so it cannot check that somebody has what they offer.
+*Known, and not stealing:* the server does not hold backpacks yet, so it cannot check that somebody has what they give.
 A changed game could make goods up. It could not take yours. That ends when the server keeps what people carry
 ([loadouts.md](loadouts.md) section 11).
 
@@ -315,7 +308,7 @@ A changed game could make goods up. It could not take yours. That ends when the 
 | # | What is built | How we know it works |
 |---|---|---|
 | M1 | **Peaceful and Combat** (built 2026-12-23): the setting, what an attack does in each, the holes, the server's card, the word on the screen | `in_peaceful_an_attack_hurts_nobody`, `a_fight_on_a_peaceful_server_hurts_nobody`, `a_peaceful_servers_ship_keeps_its_air`, `combat_stays_whatever_the_preset` |
-| M2 | **No stealing** (built 2026-12-23): the trades, the question every message answers, and telling a helper that what they build is a gift | `an_offer_holds_items_and_nothing_else`, `nobody_confirms_what_they_were_not_shown`, `what_they_offer_is_shown_as_it_will_arrive` |
+| M2 | **No stealing** (built 2026-12-23): the question every message answers, and telling a helper that what they build is a gift | `tests/whose_things_lint.rs` |
 | M3 | **People's blows on each other** (built 2026-12-23, below) | `a_blow_between_people_lands_once_in_each_game`, `a_gun_on_a_server_hits_a_friend_in_its_way`, `aimed_by_hand_a_gun_hits_whoever_is_in_its_way`, `a_person_strikes_another_where_no_wall_is_between`, `a_blow_that_takes_nothing_shows_the_one_struck_nothing` |
 | M4 | **Damage that is drawn.** In Peaceful, walls and machines show marks and holes that mend by themselves and let nothing through. In Combat a hole is a hole | The same shots in both: the air falls in one and not in the other |
 
@@ -355,7 +348,7 @@ which is alien-invasions.md rung 7 and the ship's sealing ([ship-life-support.md
 > "We could also allow dropping the weapon. In VR it's just handing over but, we need to appeal to controller and
 > keyboard/mouse players." (the operator, 2026-12-23)
 
-**Today nobody can hand another player a thing.** A trade does it, but only through the Market page. So there will be three
+**Today nobody can hand another player a thing.** So there will be three
 ways that end in the same place, and in each the owner acts first. (J) marks a judgement.
 
 | Way | What the owner does | What the other does |
@@ -365,8 +358,8 @@ ways that end in the same place, and in each the owner acts first. (J) marks a j
 | **Hand it over, in VR** | Holds it out, and lets go once the other has hold of it | Takes hold of it |
 
 - **It is the same thing that arrives:** as worn, as good, as charged, and for food as old. Whoever takes it reads that before they do.
-- **An offer is today's trade with nothing asked in return** (7.3). So it follows the same rules: who may trade with you, and nothing
-  from somebody you have blocked.
+- **Nothing is asked in return.** Who may hold something out to you is your own choice (Give, under Who can reach me: friends,
+  until you say otherwise), and nothing comes from somebody you have blocked.
 - **It works the same in Peaceful and in Combat,** and in your own world.
 
 **A dropped thing** lies half a metre ahead of you, where somebody can stand, and is drawn as itself. Whoever looks at it reads its
@@ -386,8 +379,7 @@ name, how good it is and who dropped it.
 that it has it, and it stays there until the game that takes it says that it has arrived. A line cut at any step neither loses nor
 doubles it. It costs a word of about 100 bytes to whoever is near, when it is dropped and when it is gone.
 
-*What this first part cannot do:* the server does not hold backpacks yet. So a changed game could drop a thing it never had, as it can
-in a trade today. It makes goods up. It takes nobody's. Rung G5 ends that.
+*What this first part cannot do:* the server does not hold backpacks yet. So a changed game could drop a thing it never had. It makes goods up. It takes nobody's. Rung G5 ends that.
 
 **Controllers:** the game reads none yet ([input-and-key-bindings.md](input-and-key-bindings.md)). The key is a line in
 `data/keybinds.toml`, so the button is one more line there once it does. The times and counts above go into `data/world/giving.ron` (planned).
@@ -404,7 +396,7 @@ it goes back to its owner by itself. So it is never theft, and nobody gains by a
   their armour (J). Whoever dies on Realistic still leaves a pack behind, which stays theirs alone.
 - **How:** look at them and press E. You read what there is and take one thing, two at the most (J). It is in your hand at once, marked
   "Lent by Ada".
-- **What it cannot do:** go into a box, a trade, a gift or a recipe. Put it down, and others may borrow it again.
+- **What it cannot do:** go into a box, a gift or a recipe. Put it down, and others may borrow it again.
 - **It comes back as it was,** however hard it was used (J). Whoever helped with it pays nothing, and nor does its owner.
 - **When it goes back:** when the attack or the mission ends; ten minutes after it was taken, if there is none (J); and at once when
   the borrower goes down or leaves.
@@ -421,7 +413,7 @@ the while, because it never left their own game.
 | # | What is built | How we know it works | Waits for |
 |---|---|---|---|
 | G1 | **Drop and pick up:** the key, the thing on the ground, the server's row, the crew who bring it back | One thing and two games: it is only ever in one of them. Both press at once, and one has it. The line is cut at every step, and it is neither lost nor doubled. Nobody comes, and it is back in storage | nothing |
-| G2 | **Point and offer:** E on a person gives Give and Trade | An offer that is refused, or not answered, leaves everything as it was | G1's words |
+| G2 | **Point and offer:** E on a person gives Give | An offer that is refused, or not answered, leaves everything as it was | G1's words |
 | G3 | **Lent in a fight** | The fight ends with the thing in the borrower's hand, on the ground, in a game that has left: each time the owner has it back | G1 |
 | G4 | **Hand it over in VR** | Two hands on one thing, and the first lets go | hands in VR ([vr-tracking.md](vr-tracking.md)) |
 | G5 | **The server keeps what people carry,** so nothing can be made up | A game offers what it never had, and is refused | [loadouts.md](loadouts.md) section 11 |

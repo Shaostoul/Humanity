@@ -158,24 +158,6 @@ valid_values = [
 ]
 examples = ["good", "service"]
 
-[fields.reality]
-type = "string"
-required = true
-description = """
-Which of the two realities this offering belongs to (docs/design/two-realities.md).
-Every domain in HumanityOS exists twice: a real-life tool and its in-game twin.
-They share the item taxonomy on purpose, so without this field a search for
-flashlights returns real hardware priced in dollars mixed with simulated loot
-priced in credits, and neither result is usable.
-
-The Real/Sim toggle selects which set the Market shows."""
-constraints = "Must be one of the values listed below"
-valid_values = [
-    "real", # a real-world good or service; real currency, real place, real person
-    "sim",  # an in-simulation offering; game credits, game coordinates
-]
-examples = ["real", "sim"]
-
 [fields.title]
 type = "string"
 required = true
@@ -478,12 +460,12 @@ type = "string"
 required = false
 description = """
 Currency of `amount`. Required whenever `amount` is present.
-Real-world offerings use an ISO 4217 code. Simulation offerings use "CR", the
-in-game credit (schemas/economy.toml). Token codes are accepted so a price can
+An ISO 4217 code. There is no money in the game, so nothing here is priced in
+anything but real money. Token codes are accepted so a price can
 already be quoted in what the future wallet mode would send, but quoting a
 token does NOT enable payment: settlement is still directory-only."""
-constraints = "Uppercase. ISO 4217 (USD, EUR, JPY, ...) when reality = real; exactly CR when reality = sim; USDC and SOL permitted for real-world token quotes"
-examples = ["USD", "EUR", "CR", "USDC"]
+constraints = "Uppercase. ISO 4217 (USD, EUR, JPY, ...); USDC and SOL permitted for token quotes"
+examples = ["USD", "EUR", "USDC"]
 
 [fields.price.fields.unit]
 type = "string"
@@ -1126,10 +1108,10 @@ rules = """
  2. `payload_encoding` must be "cbor_canonical_v1"; the payload must decode to
     a CBOR map with text keys.
  3. Required fields present and non-blank: provider_ref, offering_key, kind,
-    reality, title, description, category, status, updated_at, fulfillment,
+    title, description, category, status, updated_at, fulfillment,
     price, settlement.
  4. Every enum-valued field must hold one of that field's valid_values:
-    kind, reality, category, status, each `fulfillment` entry, each
+    kind, category, status, each `fulfillment` entry, each
     `restrictions` entry, price.mode, price.unit, settlement.mode,
     settlement.contact_via, location.mode, good.condition,
     good.availability_mode, each good.provenance entry, service.action,
@@ -1159,9 +1141,8 @@ rules = """
     requires amount, amount_max > amount, and currency; modes free, trade,
     donation, and inquire must NOT carry an amount. Whenever an amount is
     present, currency is required.
-10. Currency and reality agree, WHEN A CURRENCY IS PRESENT. reality = "sim"
-    requires currency "CR"; reality = "real" forbids "CR" and requires an ISO
-    4217 code or one of the permitted token codes.
+10. A currency, WHEN ONE IS PRESENT, is an ISO 4217 code or one of the
+    permitted token codes.
     THE "WHEN PRESENT" CLAUSE IS LOAD-BEARING: rule 9 forbids an amount (and
     therefore a currency) on the free, trade, donation and inquire modes, so
     an unconditional reading of this rule rejects every free real-world
@@ -1219,10 +1200,6 @@ items = """
 one field that makes cross-provider browsing possible, and the one field a
 sloppy importer can poison for everybody, which is why the validator checks it
 against the real taxonomy rather than accepting free text."""
-economy = """
-Simulation offerings price in CR, the in-game credit defined by
-schemas/economy.toml. The Market and the in-game trade system are the same
-directory seen through the Real/Sim toggle, not two systems."""
 signed_objects = """
 Offerings ride src/relay/storage/signed_objects.rs like every other typed
 object: storing, signing, verifying and gossiping them needs no new code.
@@ -1321,7 +1298,6 @@ the taxonomy spine exists. Genuine bundles get their own taxonomy entry through
 provider_ref = "8f2b1c0a4d7e9f31a6c5b8d0e2f4a6c8d0e2f4a6c8d0e2f4a6c8d0e2f4a6c8d0"
 offering_key = "sku-1042"
 kind = "good"
-reality = "real"
 title = "LED Flashlight 800L"
 description = "Aluminium body, 800 lumen, USB-C rechargeable. Includes 18650 cell and wrist lanyard."
 item_ref = "flashlight_0"
@@ -1374,7 +1350,6 @@ handling_days = 1
 provider_ref = "5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b"
 offering_key = "sat_grocery_box"
 kind = "good"
-reality = "real"
 title = "Saturday Grocery Box"
 description = "Box of shelf-stable staples plus whatever produce came in this week. No ID, no questions, take one per household."
 category = "food"
@@ -1418,7 +1393,6 @@ locality = "Vancouver"
 provider_ref = "1a2b3c4d5e6f70819a0b1c2d3e4f5061728394a5b6c7d8e9f0a1b2c3d4e5f607"
 offering_key = "bike_tuneup_std"
 kind = "service"
-reality = "real"
 title = "Standard Bicycle Tune-Up"
 description = "Brake and gear adjustment, wheel true, chain clean and lube, bolt check. Parts extra and quoted before any work starts."
 item_ref = "bicycle_0"
@@ -1471,7 +1445,6 @@ radius_km = 25.0
 provider_ref = "5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b"
 offering_key = "benefits_clinic"
 kind = "service"
-reality = "real"
 title = "Benefits Application Help"
 description = "One-to-one help filling in food and housing assistance forms. Phone or video, one hour, in English or Spanish."
 category = "professional_services"
@@ -1555,7 +1528,7 @@ honour (gap 4 in docs/design/market-directory.md). Without it the first scam
 poisons trust in the whole directory, so this is the highest-value unbuilt
 piece after verification."""
 price_normalization = """
-NOT SPECIFIED: comparing 24.99 USD against 22.50 EUR against 400 CR needs a
+NOT SPECIFIED: comparing 24.99 USD against 22.50 EUR needs a
 rate source, a staleness policy for the rates, and a display convention. The
 Market can sort within one currency today and must not pretend to sort across
 several."""

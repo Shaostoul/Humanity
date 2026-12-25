@@ -221,8 +221,8 @@ terms:
   one per server and identity (`crates/humanity-systems/src/persistence.rs` `SaveSlot`, `slot_path`). The picker's WHO list
   scans only the top of `saves/`, so a server save never shows as a character of its own.
 - **Made fresh, the look crosses.** A server's save is made from the start you choose there (a
-  Cabin or a Homestead, `data/homes/starts.ron`): the start's kit and opening quest, the default
-  credits, a fresh body, no skills, no own home, nothing from the world you came from but your
+  Cabin or a Homestead, `data/homes/starts.ron`): the start's kit and opening quest,
+  a fresh body, no skills, no own home, nothing from the world you came from but your
   name, look and outfit (`src/engine/save_slot.rs` `fresh_save`, `Look`). The look crosses again at
   every entry, so a change of outfit at home is worn on the server too. This is exactly this
   document's "LOCAL -> closed carries name + appearance only", applied to every server by default.
@@ -304,12 +304,12 @@ A single server runs BOTH nets simultaneously. They are the funnel:
 
 Rules binding the two:
 
-1. **Separate economies.** Open-net and closed-net items/credits never mix --
+1. **Separate economies.** Open-net and closed-net items never mix --
    an open-net visitor cannot inject wealth into the story world.
 2. **The shopping mall is visually LINKED.** One mall space rendered in both
    worlds; the mall's player count is the SUM of both nets, so it always feels
-   as busy as the server actually is. Presence is shared visually; trade is
-   not (each net trades against its own economy).
+   as busy as the server actually is. Presence is shared visually; goods are
+   not (each net has its own).
 3. **The base model carries over.** A player's base body (the un-augmented
    character: natural height, unmodified eyes/limbs) is the same identity in
    offline, open, and closed play. AUGMENTS are world-bound progression --

@@ -369,10 +369,10 @@ fn cases() -> Vec<Case> {
             decide: false,
         },
         Case {
-            name: "the trading post",
-            open: |s| s.acting.vendor_open = true,
-            draw: |c, t, s| crate::gui::pages::vendor::draw_vendor_modal(c, t, s),
-            is_open: |s| s.acting.vendor_open,
+            name: "the ship's stores",
+            open: |s| s.acting.stores_open = true,
+            draw: |c, t, s| crate::gui::pages::ship_stores::draw(c, t, s),
+            is_open: |s| s.acting.stores_open,
             decide: false,
         },
         Case {

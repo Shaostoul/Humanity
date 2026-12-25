@@ -81,7 +81,6 @@ fn offer(who: &Seller, root: &str, key: &str, status: &str) -> Object {
         ("provider_ref", t(root)),
         ("offering_key", t(key)),
         ("kind", t("good")),
-        ("reality", t("real")),
         ("title", t("LED Flashlight 800L")),
         ("description", t("Aluminium body, 800 lumen.")),
         ("category", t("tools")),
@@ -201,18 +200,17 @@ async fn a_barred_person_sends_nothing_new_to_the_market() {
     }
 }
 
-/// A banned or muted person's listings and sell orders are left out too, for everyone but themselves:
+/// A banned or muted person's listings are left out too, for everyone but themselves:
 /// a muted person still finds their own listing, to take it down.
 ///
 /// Seen red 2026-12-23 with the rule asked nowhere: "banned: listings at /api/listings".
 #[tokio::test]
-async fn a_barred_persons_listings_and_sell_orders_are_left_out() {
+async fn a_barred_persons_listings_are_left_out() {
     for (way, bar, lift, _) in WAYS {
         let state = server("listings");
         let (loud, quiet) = (seller(4), seller(5));
         for (who, name) in [(&loud, "loud"), (&quiet, "quiet")] {
             state.db.create_listing(&format!("{name}_lamp"), &who.key, name, "Lamp", "A lamp", "Tools", "new", "5", "", "").unwrap();
-            state.db.create_trade_order(&who.key, "iron", "", 3, 2.0, "credits").unwrap();
         }
         let titles = |v: &serde_json::Value, list: &str, field: &str| -> Vec<String> {
             let mut out: Vec<String> = v[list].as_array().unwrap().iter().map(|l| l[field].as_str().unwrap().to_string()).collect();
@@ -239,22 +237,18 @@ async fn a_barred_persons_listings_and_sell_orders_are_left_out() {
         }
         assert_eq!(browse(&quiet.key).await, ["quiet_lamp"], "{way}: what a member's app is sent");
         assert_eq!(browse(&loud.key).await, both, "{way}: their own they still see, to take it down");
-        let (_, v) = ask(&state, "GET", "/api/trade/orders?item_type=iron", None).await;
-        assert_eq!(titles(&v, "orders", "seller_key"), [quiet.key.clone()], "{way}: sell orders");
         lift(&state.db, &loud.key);
         assert_eq!(browse(&quiet.key).await, both, "{way}, lifted: the listing is back");
-        let (_, v) = ask(&state, "GET", "/api/trade/orders?item_type=iron", None).await;
-        assert_eq!(v["orders"].as_array().unwrap().len(), 2, "{way}, lifted: the sell order is back");
     }
 }
 
-/// A review, a sell order and a purchase sent as a signed web request ask the same, as the socket's own
-/// messages have since BUG-676; taking down one's own review or order stays open.
+/// A review sent as a signed web request asks the same, as the socket's own messages have since
+/// BUG-676; taking down one's own review stays open.
 ///
 /// Seen red 2026-12-23 with the rule asked nowhere: "banned: a review: {"id":2,"status":"created"}".
 #[tokio::test]
 async fn a_signed_web_request_is_no_way_round_a_ban_or_a_mute() {
-    use crate::relay::api::{CreateTradeOrderRequest, review_purpose, trade_order_purpose};
+    use crate::relay::api::review_purpose;
     let sign = |who: &Seller, purpose: &str| {
         let ts = crate::relay::signed_request::next_test_timestamp();
         let words = crate::relay::signed_request::request_preimage(crate::relay::audience::TEST_AUDIENCE, &purpose, ts);
@@ -266,33 +260,14 @@ async fn a_signed_web_request_is_no_way_round_a_ban_or_a_mute() {
         state.db.create_listing("lamp", &quiet.key, "quiet", "Lamp", "A lamp", "Tools", "new", "5", "", "").unwrap();
         state.db.create_listing("pan", &quiet.key, "quiet", "Pan", "A pan", "Tools", "new", "5", "", "").unwrap();
         let old_review = state.db.create_review("pan", &loud.key, "loud", 1, "bad").unwrap();
-        let hers = state.db.create_trade_order(&quiet.key, "iron", "", 3, 2.0, "credits").unwrap();
-        let his = state.db.create_trade_order(&loud.key, "iron", "", 3, 2.0, "credits").unwrap();
         bar(&state.db, &loud.key);
 
         let (ts, sig) = sign(&loud, &review_purpose("lamp", 1, "awful"));
         let review = json!({ "rating": 1, "comment": "awful", "public_key": loud.key, "timestamp": ts, "signature": sig });
-        let blank = |ts: u64, sig: String| json!({ "public_key": loud.key, "timestamp": ts, "signature": sig, "item_type": "iron", "item_id": null, "quantity": 1, "price_per_unit": 1.0, "currency": null });
-        let purpose = trade_order_purpose(&serde_json::from_value::<CreateTradeOrderRequest>(blank(0, String::new())).unwrap());
-        let (ts, sig) = sign(&loud, &purpose);
-        let order = blank(ts, sig);
-        let (ts, sig) = sign(&loud, &format!("fill_order\n{hers}\n1"));
-        let fill = json!({ "public_key": loud.key, "timestamp": ts, "signature": sig, "quantity": 1 });
-        for (what, path, body) in [
-            ("a review", "/api/listings/lamp/reviews".to_string(), review),
-            ("a sell order", "/api/trade/orders".to_string(), order),
-            ("a purchase", format!("/api/trade/orders/{hers}/fill"), fill),
-        ] {
-            let (code, said) = ask(&state, "POST", &path, Some(body)).await;
-            assert_eq!((code, said.as_str()), (StatusCode::FORBIDDEN, Some(words)), "{way}: {what}: {said}");
-        }
-        for (what, path, purpose) in [
-            ("their own review", format!("/api/listings/pan/reviews/{old_review}"), format!("review_delete\n{old_review}")),
-            ("their own order", format!("/api/trade/orders/{his}"), format!("cancel_order\n{his}")),
-        ] {
-            let (ts, sig) = sign(&loud, &purpose);
-            let (code, said) = ask(&state, "DELETE", &path, Some(json!({ "key": loud.key, "timestamp": ts, "sig": sig }))).await;
-            assert_eq!(code, StatusCode::OK, "{way}: {what} can be taken down: {said}");
-        }
+        let (code, said) = ask(&state, "POST", "/api/listings/lamp/reviews", Some(review)).await;
+        assert_eq!((code, said.as_str()), (StatusCode::FORBIDDEN, Some(words)), "{way}: a review: {said}");
+        let (ts, sig) = sign(&loud, &format!("review_delete\n{old_review}"));
+        let (code, said) = ask(&state, "DELETE", &format!("/api/listings/pan/reviews/{old_review}"), Some(json!({ "key": loud.key, "timestamp": ts, "sig": sig }))).await;
+        assert_eq!(code, StatusCode::OK, "{way}: their own review can be taken down: {said}");
     }
 }

@@ -23,7 +23,7 @@
 //! from the store, which stands just in front of the counter.
 //!
 //! The card's buttons (gui/pages/hud.rs) only ask (`FleetView::counter_ask`); `frame`, called
-//! each frame from lib.rs beside the trading post's flag, sets the card's flag, carries out the
+//! each frame from lib.rs beside the stores hatch's flag, sets the card's flag, carries out the
 //! ask and mirrors the meter for Avatar > The fleet.
 
 use std::path::Path;
@@ -183,7 +183,7 @@ fn meter(data: &mut DataStore) -> humanity_systems::persistence::ShipMeals {
     had
 }
 
-/// Each frame (lib.rs, beside the trading post's flag): whether the pinned card is a serving
+/// Each frame (lib.rs, beside the stores hatch's flag): whether the pinned card is a serving
 /// counter, the button its card asked for carried out, and the meter mirrored for Avatar >
 /// The fleet.
 pub(crate) fn frame(state: &mut EngineState) {

@@ -135,19 +135,9 @@
       ]
     },
     {
-      "name": "Economy & Trading",
+      "name": "Your things",
       "icon": "market",
       "guides": [
-        {
-          "name": "Trading Guide",
-          "url": "/market",
-          "description": "Trades with other players (both of you confirm), sell orders, and marketplace listings."
-        },
-        {
-          "name": "Economy Overview",
-          "url": "/market",
-          "description": "Supply, demand, pricing, and resource flow between players."
-        },
         {
           "name": "Inventory Management",
           "url": "/avatar",
