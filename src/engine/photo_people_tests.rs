@@ -83,6 +83,7 @@ fn pose(id: &str) -> &'static PoseDef {
 
 /// EVERY POSE THERE IS READS AND RESTS ON THE GROUND, OR ON ITS SEAT: nobody floats and nobody sinks in, short or
 /// tall, a woman or a man, in their clothes and shoes.
+/// Seen red 2026-12-24 with the body rested 5 cm too low: "wave on body 0: their lowest is at 0.050 m".
 #[test]
 fn nobody_in_a_picture_floats_or_sinks() {
     let lib = library();
@@ -118,6 +119,7 @@ fn nobody_in_a_picture_floats_or_sinks() {
 }
 
 /// TWO PEOPLE'S HANDS MEET IN A HIGH FIVE, whoever they are; and a crate stands on both palms, in nobody's belly.
+/// Seen red 2026-12-24 with the crate put at the left palm: "a palm misses the crate".
 #[test]
 fn hands_are_where_their_picture_needs_them() {
     let five = pose("high_five");
@@ -151,6 +153,7 @@ fn hands_are_where_their_picture_needs_them() {
 
 /// SOMEBODY NEW STANDS IN THE MIDDLE OF THE PICTURE, facing the camera, wherever you stand and look and the camera has
 /// flown to; and one who comes with them stands where their row says, each on the floor under them.
+/// Seen red 2026-12-24 with the second one's own turn left out: "the two face each other".
 #[test]
 fn somebody_added_stands_where_the_camera_looks() {
     let lib = library();
@@ -189,6 +192,7 @@ fn somebody_added_stands_where_the_camera_looks() {
 }
 
 /// The picture tool's words, with 0 turned to face you.
+/// Seen red 2026-12-24 with what is no number let through: "wave 4 0 NaN 0".
 #[test]
 fn a_picture_tools_words_name_people() {
     let got = from_words("wave 4 0.5 3 0; sit_on_a_bench 9 -1 4 20 0.1 crew;").expect("they read");
