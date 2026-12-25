@@ -143,6 +143,9 @@ struct CameraUniforms {
     // are the camera's own side's); row 1 = what of the ship its own light is on: the deck's radius (0: no ring near),
     // from where to where along the axis from ring_light's point, the hull's radius. 80-fragment-shared.wgsl `ring_up`.
     ring_key: array<vec4<f32>, 2>,
+    // THE LIGHT OF THE PLANET beside the ship (2026-12-25, renderer/planet_light.rs), for what stands outside its rings:
+    // the way to it, w = the sine of half its width (0: none); its light over pi. 80-fragment-shared.wgsl `planet_light`.
+    planet_light: array<vec4<f32>, 2>,
 };
 
 @group(0) @binding(0) var<uniform> camera: CameraUniforms;
@@ -460,19 +463,19 @@ fn key_light_dir(p: vec3<f32>) -> vec3<f32> {
     return camera.sun_direction.xyz;
 }
 // BEHIND THE DISC there is no Sun (2026-12-25). The world ship holds the disc at its stern at the star, and the disc's
-// shade covers the whole of it: this is the share of the Sun a place outside the rings is left with. The Sun is half a
-// degree across, so from `k` metres behind the disc it is as large as a circle of 0.00465 k metres round where the way to
-// its middle passes the disc's plane, and the shade's edge as soft as that: 25 m at the bow, and past some 500 km the
-// disc is the smaller of the two and never covers it whole. camera.ring_shade[1].w = the disc's radius (0: none), its
+// shade covers the whole of it: this is the share of a light toward `way` that a place outside the rings is left with.
+// Half its width (`wide`, 0.00465 for the Sun) makes it as large, from `k` metres behind the disc, as a circle of wide k
+// metres round where the way to its middle passes the disc's plane, and the shade's edge as soft as that: 25 m at the
+// bow, and past some 500 km the disc is the smaller of the two and never covers the Sun whole. camera.ring_shade[1].w = the disc's radius (0: none), its
 // inner face where the rings' light ends.
-fn past_the_disc(p: vec3<f32>) -> f32 {
+const SUN_WIDE: f32 = 0.00465;
+fn past_the_disc(p: vec3<f32>, way: vec3<f32>, wide: f32) -> f32 {
     let disc_m = camera.ring_shade[1].w;
     if (disc_m < 1.0) {
         return 1.0;
     }
     let along = normalize(camera.ring_light[1].xyz);
-    let sun = camera.true_sun.xyz;
-    let slope = dot(sun, along);
+    let slope = dot(way, along);
     if (abs(slope) < 1.0e-3) {
         return 1.0;
     }
@@ -481,10 +484,10 @@ fn past_the_disc(p: vec3<f32>) -> f32 {
     if (k <= 0.0) {
         return 1.0;
     }
-    let at = from_axis + sun * k - along * camera.ring_key[1].z;
-    let wide = max(0.00465 * k, 0.05);
-    let most = min(disc_m / wide, 1.0);
-    return 1.0 - most * most * (1.0 - smoothstep(abs(disc_m - wide), disc_m + wide, length(at)));
+    let at = from_axis + way * k - along * camera.ring_key[1].z;
+    let r = max(wide * k, 0.05);
+    let most = min(disc_m / r, 1.0);
+    return 1.0 - most * most * (1.0 - smoothstep(abs(disc_m - r), disc_m + r, length(at)));
 }
 // The key light at `p`: rgb, w how strong.
 fn key_light(p: vec3<f32>) -> vec4<f32> {
@@ -494,7 +497,7 @@ fn key_light(p: vec3<f32>) -> vec4<f32> {
         key = camera.ring_key[0];
     }
     if (!rings) {
-        key.w = key.w * past_the_disc(p);
+        key.w = key.w * past_the_disc(p, camera.true_sun.xyz, SUN_WIDE);
     }
     return key;
 }

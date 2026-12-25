@@ -4416,7 +4416,8 @@ disc's face that looks along the ship gets its share of the same white day (`alo
 of it at the floors). Outside the rings (flying round the ship, the other sizes
 in the lineup) the Sun lights as before, and the construction editor's own sun still wins.
 Since 2026-12-25 **the ship holds the great disc at its stern at the Sun**, always: the hull, the mast and the rings
-ride in its shade, the disc's back is in full sun, and Earth goes round the ship once a day. F11's card
+ride in its shade, the disc's back is in full sun, and Earth goes round the ship once a day and lights it from
+outside: brightest at the ship's noon, not at all at its midnight (src/renderer/planet_light.rs). F11's card
 chooses between that, the bow at the Sun, the floor at the planet and a heading fixed among the stars
 (`attitude` in data/stations/home.ron). Aboard, the compass names the bow and the stern.
 - Data: data/ship/sunline.ron, crates/humanity-ship/src/sunline.rs
