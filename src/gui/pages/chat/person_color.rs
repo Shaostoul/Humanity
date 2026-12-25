@@ -9,7 +9,6 @@ use egui::text::LayoutJob;
 use egui::{Color32, FontId, TextFormat};
 use humanity_protocol::did;
 
-use crate::engine::member_rows::Row;
 use crate::gui::ChatMessage;
 
 /// The hue of whoever `key` names.
@@ -29,9 +28,9 @@ pub(crate) fn hue_of_line(msg: &ChatMessage) -> Option<u16> {
     }
 }
 
-/// The hue of somebody in the list of people: by their id, all the server gives of a key there.
-pub(crate) fn hue_of_row(row: &Row) -> Option<u16> {
-    if row.bot { None } else if row.id.is_empty() { hue_of_key(&row.key) } else { Some(did::hue_of(&row.id)) }
+/// The hue of somebody in a list of people: by their id, all the server gives of a key there.
+pub(crate) fn hue_of_row(id: &str, key: &str, bot: bool) -> Option<u16> {
+    if bot { None } else if id.is_empty() { hue_of_key(key) } else { Some(did::hue_of(id)) }
 }
 
 /// `before`, `name` and `after` as one line of text, the name in `own` and the rest in `ink`.

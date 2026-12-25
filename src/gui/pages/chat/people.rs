@@ -65,6 +65,8 @@ pub(crate) struct Row {
     pub key: String,
     /// "online", "away", "busy", "offline", or empty when the server did not say.
     pub status: String,
+    /// A bot of the server's own: no one person, so it has no colour.
+    pub bot: bool,
 }
 
 /// What the "here" part is, for its heading.
@@ -101,9 +103,9 @@ pub(crate) fn rows(state: &GuiState, query: &str) -> Vec<Row> {
     use crate::engine::member_rows::id_of;
     let of_key = |section: Section, key: &str, name: String| {
         let known = state.chat.chat_users.iter().chain(&state.chat.chat_friends).find(|u| u.public_key == key);
-        Row { section, name, id: id_of(key), key: key.to_string(), status: known.map_or_else(|| "offline".to_string(), |u| u.status.clone()) }
+        Row { section, name, id: id_of(key), key: key.to_string(), status: known.map_or_else(|| "offline".to_string(), |u| u.status.clone()), bot: key.starts_with("bot_") }
     };
-    let others: Vec<Row> = crate::engine::member_rows::listed(state, query).into_iter().map(|r| Row { section: Section::Others, name: r.name, id: r.id, key: r.key, status: r.status }).collect();
+    let others: Vec<Row> = crate::engine::member_rows::listed(state, query).into_iter().map(|r| Row { section: Section::Others, name: r.name, id: r.id, key: r.key, status: r.status, bot: r.bot }).collect();
     let mut here: Vec<Row> = Vec::new();
     let ac = &state.chat.chat_active_channel;
     let named = |key: &str| of_key(Section::Here, key, crate::engine::dm::dm_display_name(state, key));
@@ -321,7 +323,7 @@ fn draw_row(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, row: &Row) -> bo
     let colors = theme.people();
     let r = h * 0.34;
     let centre = egui::pos2(rect.left() + theme.spacing_md + r, rect.center().y);
-    let hue = super::person_color::hue_of_row(row);
+    let hue = super::person_color::hue_of_row(&row.id, &row.key, row.bot);
     let picture = hue.map_or(theme.text_muted(), |h| colors.picture(h));
     painter.circle_filled(centre, r, picture);
     let initial = row.name.chars().next().unwrap_or('?').to_uppercase().to_string();

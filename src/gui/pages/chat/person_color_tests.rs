@@ -31,7 +31,11 @@ fn drawn(state: &mut GuiState, draw: impl Fn(&mut egui::Ui, &Theme, &mut GuiStat
     let mut out = Vec::new();
     for _ in 0..2 {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900.0, 900.0))), ..Default::default() };
-        let full = ctx.run_pass(input, |ctx| ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw(ui, &theme, state))));
+        let full = ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| {
+                egui::CentralPanel::default().show(root, |ui| draw(ui, &theme, state));
+            })
+        });
         out.clear();
         full.shapes.iter().for_each(|c| walk(&c.shape, &mut out));
     }
@@ -83,11 +87,10 @@ fn a_line_from_another_server_goes_by_its_name_there() {
 /// blocked has none, and a bot keeps the words' ink.
 #[test]
 fn the_list_of_people_agrees_with_the_messages() {
-    let row = |id: &str, key: &str, bot| Row { id: id.into(), key: key.into(), name: "Ann".into(), role: String::new(), status: "online".into(), live: None, card: None, bot };
     let id = did::code_of(&did::fingerprint_of_text(ANN));
-    assert_eq!(hue_of_row(&row(&id, "", false)), hue_of_key(ANN));
-    assert_eq!(hue_of_row(&row("", ANN, false)), hue_of_key(ANN));
-    assert_eq!(hue_of_row(&row(&id, "bot_x", true)), None);
+    assert_eq!(hue_of_row(&id, "", false), hue_of_key(ANN));
+    assert_eq!(hue_of_row("", ANN, false), hue_of_key(ANN));
+    assert_eq!(hue_of_row(&id, "bot_x", true), None);
 
     let (theme, mut gs) = (load_theme(), GuiState::default());
     let person = |name: &str, key: &str, status: &str| ChatUser { name: name.into(), public_key: key.into(), role: String::new(), status: status.into() };

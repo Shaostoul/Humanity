@@ -99,7 +99,7 @@ fn draw_user_row(ui: &mut egui::Ui, theme: &Theme, row: &Row, state: &mut GuiSta
         // Name, in their own colour (person_color.rs): nearly grey for someone offline, and muted for someone we
         // blocked (step C).
         let blocked = crate::engine::block::is_blocked(state, public_key);
-        let nc = match super::person_color::hue_of_row(row) {
+        let nc = match super::person_color::hue_of_row(&row.id, &row.key, row.bot) {
             _ if blocked => theme.text_muted(),
             Some(h) if status == "offline" => theme.people().away(h),
             Some(h) => theme.people().name(h),
