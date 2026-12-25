@@ -1551,7 +1551,7 @@ fn draw_wardrobe(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.add_space(theme.spacing_xs);
         ui.label(RichText::new(cap(slot)).color(theme.text_secondary()));
         ui.horizontal_wrapped(|ui| {
-            if ui.selectable_label(current.is_none(), t("characters.none")).hint("characters.none_hint").clicked() {
+            if ui.selectable_label(current.is_none(), t("characters.none")).hint("characters.take_off_hint").clicked() {
                 state.player.outfit.equipped.remove(slot);
                 state.player.outfit_dirty = true;
             }

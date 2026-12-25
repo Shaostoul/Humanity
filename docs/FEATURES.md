@@ -6663,6 +6663,11 @@ on its own, from a text file of bones and muscles (`data/characters/recipes/pers
 Skin's age gives a near person's skin the lines, freckles, stubble and lips of a photograph (young, middle-aged, old or
 plain) in the skin colour they chose. Code: `crates/humanity-animation/src/muscles.rs`,
 `crates/humanity-core/src/body_recipe.rs`, `scripts/gen-makehuman-skins.js`.
+**The space suit everybody wears (2026-12-24; `docs/design/bodies-from-bones.md`)**: a skin-tight suit of cloth, always on under
+the clothes and in the colours of the person's own, so nobody is ever drawn bare; it follows every body and slider, and spans
+the hollows as cloth does. Its bare hands and, without shoes, bare feet with toes are the person's skin. Chest and body-shape
+sliders are on both bodies. Data: `data/characters/suit.ron`, `assets/models/characters/suit/`; made by `scripts/gen-suit.js`
+(`scripts/lib/suit-shape.js`, `scripts/lib/suit-picture.js`).
 - Crate: `crates/humanity-animation/src/look.rs` (`LookLibrary`, `build_person`, `look_key`,
   `rebuild_due`), `library.rs` (`dress_for`, wearers' `dress`), `feet.rs` (`FootRig::with_soles`)
 - Core: `crates/humanity-core/src/look_data.rs` (the binary readers, `GarmentData::place`),

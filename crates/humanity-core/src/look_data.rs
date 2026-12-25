@@ -12,10 +12,10 @@
 //!   own shape, each of its 15 shape targets over all of them, and the base vertices each glTF
 //!   vertex follows.
 //! - `DetailTargets` (`makehuman_details.bin`): the face and body detail targets, sparse.
-//! - `GarmentData` (`garments/<id>/<id>.bin`): a garment fitted to the base mesh.
+//! - `GarmentData` (`garments/<id>/<id>.bin`, `suit/<id>.bin`): a garment fitted to the base mesh.
 //!
 //! The layouts are written out in the converters (`writeBase`, `writeShared`, `writeDetails`,
-//! `writeGarment`). Every reader is bounds-checked and returns an error, never panics: a mod's file
+//! `writeGarment`; the space suit's in `scripts/gen-suit.js` `writeSuit`). Every reader is bounds-checked and returns an error, never panics: a mod's file
 //! is untrusted input.
 
 /// A little-endian reader over a byte slice that says what was being read when it runs out.
@@ -80,6 +80,10 @@ impl<'a> Reader<'a> {
     fn name(&mut self) -> Result<String, String> {
         let n = self.count(1)?;
         String::from_utf8(self.take(n)?.to_vec()).map_err(|_| format!("{}: a name that is not UTF-8", self.what))
+    }
+
+    fn more(&self) -> bool {
+        self.at < self.bytes.len()
     }
 
     fn done(&self) -> Result<(), String> {
@@ -245,7 +249,7 @@ pub struct Binding {
     pub offset: [f32; 3],
 }
 
-/// `garments/<id>/<id>.bin`: a garment, hair, brows or lashes fitted to the base mesh.
+/// `garments/<id>/<id>.bin`: a garment, hair, brows or lashes fitted to the base mesh; `suit/<id>.bin`: the space suit.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct GarmentData {
     /// x, y and z: two base vertices and the distance between them (metres) along that axis when the
@@ -262,6 +266,22 @@ pub struct GarmentData {
     pub indices: Vec<u32>,
     /// The base vertices the garment hides (MakeHuman's delete_verts).
     pub hidden: Vec<u32>,
+    /// Where its second part starts in `indices` (the space suit's legs, which have a colour of their own);
+    /// the end for a garment of one part.
+    pub legs_from: usize,
+    /// Bound vertices that stand where stretched cloth would instead of on their binding.
+    pub spans: Vec<Span>,
+}
+
+/// A bound vertex of cloth that spans the body under it (the space suit, docs/design/bodies-from-bones.md):
+/// a fixed blend of the base vertices round the span, worked out once by scripts/lib/suit-shape.js.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Span {
+    pub vertex: u32,
+    /// Metres, scaled per axis as a binding's is.
+    pub offset: [f32; 3],
+    /// Base vertices and their shares, which add up to 1.
+    pub shares: Vec<(u32, f32)>,
 }
 
 impl GarmentData {
@@ -314,8 +334,28 @@ impl GarmentData {
         if hidden.iter().any(|&v| !in_mesh(v)) {
             return Err("a garment file: it hides a vertex past the mesh".into());
         }
+        // The space suit's file goes on: its legs and its spans.
+        let (mut legs_from, mut spans) = (ni, Vec::new());
+        if r.more() {
+            legs_from = r.u32()? as usize;
+            if legs_from > ni || legs_from % 3 != 0 {
+                return Err("a garment file: its second part does not start at one of its triangles".into());
+            }
+            for _ in 0..r.count(20)? {
+                let vertex = r.u32()?;
+                let offset = r.vec3()?;
+                let shares = (0..r.count(8)?).map(|_| Ok((r.u32()?, r.f32()?))).collect::<Result<Vec<_>, String>>()?;
+                if vertex as usize >= nv || shares.iter().any(|&(v, _)| !in_mesh(v)) {
+                    return Err("a garment file: a span names a vertex past the mesh".into());
+                }
+                if (shares.iter().map(|s| s.1).sum::<f32>() - 1.0).abs() > 1.0e-3 {
+                    return Err("a garment file: a span's shares do not add up to 1".into());
+                }
+                spans.push(Span { vertex, offset, shares });
+            }
+        }
         r.done()?;
-        Ok(GarmentData { scale, bindings, reference, skin, drawn, indices, hidden })
+        Ok(GarmentData { scale, bindings, reference, skin, drawn, indices, hidden, legs_from, spans })
     }
 
     /// Each bound vertex placed on a mesh whose base vertices stand at `base` (MakeHuman's rule: the
@@ -329,7 +369,8 @@ impl GarmentData {
                 _ => 1.0,
             }
         });
-        self.bindings
+        let mut out: Vec<[f32; 3]> = self
+            .bindings
             .iter()
             .map(|b| {
                 let mut p = [0.0f32; 3];
@@ -347,7 +388,11 @@ impl GarmentData {
                 }
                 p
             })
-            .collect()
+            .collect();
+        for span in &self.spans {
+            out[span.vertex as usize] = std::array::from_fn(|a| span.shares.iter().map(|&(v, w)| base.get(v as usize).map_or(0.0, |q| q[a]) * w).sum::<f32>() + span.offset[a] * s[a]);
+        }
+        out
     }
 }
 
@@ -396,6 +441,26 @@ mod tests {
         assert_eq!(g.place(&base), vec![[0.2, 0.2, 0.3]]);
     }
 
+    /// THE SPACE SUIT IS CLOTH OVER EVERYBODY (2026-12-24, docs/design/bodies-from-bones.md): the shipped suit
+    /// stands off the skin and spans the body where cloth would: on the raw base mesh every bound vertex is
+    /// where the converter fitted it, and on a body made half as big again it is there half as big again
+    /// (the spans' shares add up to 1, so cloth neither shrinks nor grows by itself).
+    #[test]
+    fn the_space_suit_follows_the_body_it_is_on() {
+        let shared = BaseShared::parse(&shipped("makehuman_base.bin")).unwrap();
+        let suit = GarmentData::parse(&shipped("../suit/skinsuit.bin"), shared.raw.len()).unwrap();
+        assert!(suit.legs_from > 0 && suit.legs_from < suit.indices.len(), "a top and legs");
+        assert!(suit.spans.len() > 200, "{} spans", suit.spans.len());
+        let far = |a: [f32; 3], b: [f32; 3]| (0..3).map(|k| (a[k] - b[k]).powi(2)).sum::<f32>().sqrt();
+        for (p, want) in suit.place(&shared.raw).iter().zip(&suit.reference) {
+            assert!(far(*p, *want) < 2.0e-4, "{p:?} for {want:?}");
+        }
+        let bigger: Vec<[f32; 3]> = shared.raw.iter().map(|p| p.map(|x| x * 1.5)).collect();
+        for (p, want) in suit.place(&bigger).iter().zip(&suit.reference) {
+            assert!(far(*p, want.map(|x| x * 1.5)) < 3.0e-4, "{p:?} for {want:?} times 1.5");
+        }
+    }
+
     /// The shipped files read whole, and a cut or corrupt one is refused rather than panicking.
     #[test]
     fn the_look_files_read_and_a_broken_one_is_refused() {
@@ -414,5 +479,7 @@ mod tests {
         bad[8..12].copy_from_slice(&u32::MAX.to_le_bytes());
         assert!(GarmentData::parse(&bad, shared.raw.len()).is_err(), "a count past the file");
         assert!(GarmentData::parse(&bytes, 10).is_err(), "a vertex past the mesh");
+        let suit = shipped("../suit/skinsuit.bin");
+        assert!(GarmentData::parse(&suit[..suit.len() - 3], shared.raw.len()).is_err(), "a span cut short");
     }
 }

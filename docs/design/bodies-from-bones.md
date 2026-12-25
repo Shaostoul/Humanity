@@ -1,14 +1,15 @@
 # Bodies from bones and muscles
 
 How a person's body is made to look like a person, and the plan for making any creature the same way.
-Written 2026-12-24. Rungs 0 (in part) and 1 are built; the rest is planned.
+Written 2026-12-24. Rungs 0 (in part), 1 and the suit are built; the rest is planned.
 
 **Code:** `crates/humanity-core/src/body_recipe.rs` (the recipe file), `crates/humanity-animation/src/muscles.rs`
 (how the skin moves), `crates/humanity-animation/src/look.rs` (`LookLibrary::skin`, `build_person`),
 `src/engine/animation.rs` (`skin_material`, `detail_blocks`), `src/gui/pages/showroom.rs` (`draw_details`,
-`draw_wearables`), `scripts/gen-makehuman-skins.js`, `scripts/lib/skin-texture.js`.
+`draw_wearables`), `scripts/gen-makehuman-skins.js`, `scripts/lib/skin-texture.js`; the suit: `scripts/gen-suit.js`,
+`scripts/lib/suit-shape.js`, `scripts/lib/suit-picture.js`.
 **Data:** `data/characters/recipes/person.ron`, `data/characters/skins.ron`, `data/characters/characters.ron`
-(`dress`), `assets/models/characters/makehuman/skins/`.
+(`dress`), `assets/models/characters/makehuman/skins/`, `data/characters/suit.ron`, `assets/models/characters/suit/`.
 **Around it:** [character-animation.md](character-animation.md) (the bodies, how they move, sections 14 and 16),
 [surface-finishes.md](surface-finishes.md) (how skin, cloth and eyes take light).
 
@@ -74,6 +75,7 @@ MakeHuman has photographed ones beside the skins.
     and the back of the arm are two sliders, and both at full are the artist's whole arm exactly.
   - Where they made none (the neck, and from the neck to the shoulders), the strands push the skin straight out,
     evened over its neighbours. The clothes' fitting points there move with the skin nearest to them.
+  - The neck's and the shoulders' pushes leave the head alone: they had folded the ears.
   - Tried first and dropped: every muscle pushing the skin out from its strands. Shoulders, back and neck came out lumpy.
 - **It joins the face and body sliders' movement** before the fold guard, so the guard, the clothes, the normals and the
   feet treat both alike. A muscle moves no bone. A frame costs nothing.
@@ -82,6 +84,37 @@ MakeHuman has photographed ones beside the skins.
   Belly firmness, are gone from the other groups: the muscles replace them.
 - **Over the network** a muscle is one more detail value (`arm_front_left`), so only what was changed is sent, and the
   relay drops an unknown one and clamps the rest (`LookIds`).
+
+## The space suit everybody wears (built 2026-12-24)
+
+The operator: "We'll just have everyone wearing a skin tight spacesuit without a helmet." It is the lowest layer, always on
+and under everything else. No body is ever drawn bare from the neck to the wrists and the ankles, in no page, picture or test.
+
+- **What it stands for:** a suit that presses with stretch cloth in place of air, which is real research (sources below).
+  From the skin out: a soft knit with flat seams; pads where the body curves inward; the squeeze layer, a stretch net with
+  lines along which skin does not stretch; a tough open weave. Aboard it rests loose. It is drawn as sportswear: light
+  panels on the chest, the back and the outside of the limbs, dark ones where the body bends, seams, and the net's lines.
+- **How it is made.** `scripts/gen-suit.js` cuts it from MakeHuman's base mesh (CC0, the mesh both bodies share) at three
+  hems, 1.8 mm off the skin, so it follows every body, slider and muscle by itself. Cloth spans a hollow instead of
+  following it: 366 of its 4,413 points are a fixed blend of the points around them (between the legs, the seat, the chest,
+  the navel). The blends are worked out once, by the converter.
+- **How it is drawn** (`look.rs`, `build_person`): as one more garment in the person's own mesh, 5,109 vertices and 8,588
+  triangles, minus what clothes hide. The skin under it is left out, so the two never fight for one place. The skin runs on
+  13 mm inside the sleeve and 53 mm inside the leg, so a bent wrist shows no gap.
+- **Its colours are the person's own:** the panels take the colour of the top they wear or the colour of their kind's shirt,
+  the legs that of their trousers when they have chosen some. Its picture holds only light and dark.
+- **Barefoot, the toes show.** People who wear no shoes have skin on their feet, not painted-on shoes. The hands are bare.
+- **It cannot be taken off,** and no choice names it. The wardrobe's None says so.
+- **Cost:** one texture of 2048, 10.9 MB in the app; about 3 MB of video memory at the 1K level, 11 MB at 2K.
+- **Every slider for everybody.** The breasts' size and firmness, and the six body shapes MakeHuman made for one body only,
+  are on both bodies. On the male body the size goes from none to full: the small end would dent a chest that has none.
+
+Female and male are starting points: choosing one changes the body under the sliders and keeps their settings. The two bodies
+are MakeHuman's own averages, 1.59 m and 1.73 m tall, so no number of ours is in a file. **Not checked:** the two against a
+survey of real people (ANSUR II's tables refused our reader). What to look at first when they are: the female body's hip
+joints are 189 mm apart for 1.59 m, the male's 217 mm for 1.73 m, so hers are not the wider ones even for her height.
+
+Next for the suit: one slider from tight to bridging, mounts for armour and tools, gloves, boots and a helmet that hold air.
 
 ## What the first plan had wrong
 
@@ -98,7 +131,8 @@ Checked against the code 2026-12-24:
 0. **Say what is weak, first.** Pictures from close, 2 m and 10 m, by day and by lamplight, and the missing cues ranked.
    Photographed skin is built. The pictures and the ranking are not done yet.
 1. **The recipe and the muscles of a person.** Built, above.
-2. **Muscles that work.** They shorten and bulge as the joint bends (a corrective for each muscle from the joint's
+2. **Muscles that work.** The arms of a strong person also have to hang farther out: today they press into the chest's side.
+   Muscles shorten and bulge as the joint bends (a corrective for each muscle from the joint's
    angle, not a simulation). The strands already say where each muscle starts and ends. Simplified mode: off.
 3. **One creature from a recipe.** Spine, legs, neck, head, tail; the skin made from it; legs that place themselves.
    Start with a real animal of `data/creatures.csv` from its real skeleton's proportions, beside a picture of it. Then
@@ -116,6 +150,7 @@ Checked against the code 2026-12-24:
 
 - Nothing is worked out each frame that can be worked out once when the body changes. Reuse obeys the off switch.
 - Sent to others: only the changed numbers, clamped by the relay.
+- No bare body below the neck, in the game, a picture or a test: the suit is under everything.
 - Works without any AI. No download is needed.
 - Made-up people only: never a real person's face or name.
 - Children, when they come: only ordinary clothed figures, with no body sliders beyond age and height.
@@ -130,3 +165,5 @@ Checked against the code 2026-12-24:
 - Outside-In Anatomy Based Character Rigging (SCA 2005): https://dgp.toronto.edu/~patrick/papers/anatomySca2005/index.html
 - Abdrashitov and others, Interactive Modelling of Volumetric Musculoskeletal Anatomy (2021): https://arxiv.org/pdf/2106.05161
 - Anny: https://arxiv.org/abs/2511.03589
+- Mechanical counterpressure suits: https://en.wikipedia.org/wiki/Mechanical_counterpressure_suit,
+  https://news.mit.edu/2014/second-skin-spacesuits-0918, and NASA CR-1892 (the lines along which skin does not stretch)

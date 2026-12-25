@@ -189,7 +189,12 @@ impl LookIds {
         struct Skins {
             ages: Vec<String>,
         }
-        let mut detail: std::collections::HashMap<String, bool> = ron::from_str::<Details>(details_ron).map(|d| d.sliders.into_iter().map(|s| (s.id, s.low.is_empty())).collect()).unwrap_or_default();
+        // A slider may have a row for each body, and one body's may have two ends where the other's has one
+        // (breast_size): it is one-ended only if every row is. The body itself ignores the end it does not have.
+        let mut detail = std::collections::HashMap::<String, bool>::new();
+        for s in ron::from_str::<Details>(details_ron).map(|d| d.sliders).unwrap_or_default() {
+            *detail.entry(s.id).or_insert(true) &= s.low.is_empty();
+        }
         // A muscle grows and shrinks: two ends.
         detail.extend(crate::body_recipe::BodyRecipe::parse(recipe_ron).map(|r| r.value_ids()).unwrap_or_default().into_iter().map(|id| (id, false)));
         let garments = ron::from_str::<Garments>(garments_ron).map(|g| g.garments.into_iter().map(|x| x.id).collect()).unwrap_or_default();
@@ -524,6 +529,9 @@ mod tests {
     fn a_looks_details_and_wear_are_read_through_the_one_clamping_reader() {
         let ids = LookIds::shipped();
         assert!(ids.detail.len() > 200 && ids.detail.get("nose_hump") == Some(&false) && ids.detail.get("head_oval") == Some(&true), "the shipped sliders read");
+        // Its row for the male body has one end, the one for the female body two: seen red 2026-12-24 with the last
+        // row winning ("Some(true)"), which would have cut a smaller chest to the middle for everybody else.
+        assert_eq!(ids.detail.get("breast_size"), Some(&false), "a slider with two ends on one body keeps both");
         assert!(ids.garments.contains("bob01") && ids.cosmetics.get("mh_shoes01").map(String::as_str) == Some("feet"));
         let mut detail = BTreeMap::new();
         detail.insert("nose_hump".to_string(), 0.37);

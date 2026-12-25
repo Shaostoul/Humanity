@@ -862,7 +862,8 @@ impl CharacterLibrary {
     /// person). `model_of` gives a cosmetic's garment (its `model` in cosmetics.csv): `None` for a
     /// cosmetic nothing knows (which reads as the default), `Some(None)` for one without a model
     /// (it wears no garment: it tints the body's painted region instead, and no default is put over
-    /// it). The outfit's slots in order, then hair, brows and lashes.
+    /// it). The space suit first, under everything, on everybody; then the outfit's slots in order, then hair,
+    /// brows and lashes.
     pub fn dress_for(&self, body: usize, wearer: &str, seed: u64, choice: &DressChoice, model_of: &dyn Fn(&str) -> Option<Option<String>>) -> Vec<usize> {
         let Some(look) = self.look.as_ref() else { return Vec::new() };
         let choice_id = self.bodies.get(body).map_or("", |b| b.choice.as_str());
@@ -875,7 +876,7 @@ impl CharacterLibrary {
             let k = ((stable_unit(seed, what) * list.len() as f32) as usize).min(list.len() - 1);
             Some(list[k].clone())
         };
-        let mut out = Vec::new();
+        let mut out = vec![look.suit.1];
         let mut push = |id: Option<String>| {
             if let Some(i) = id.as_deref().and_then(|id| look.garment(id)) {
                 if !out.contains(&i) {

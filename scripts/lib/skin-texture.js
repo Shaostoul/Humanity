@@ -238,4 +238,4 @@ if (!isMainThread && parentPort && workerData === 'skin-texture') {
   });
 }
 
-module.exports = { prepare, relief, makeAll, plainAt, AS_TALL, TEXEL_MM_2048 };
+module.exports = { prepare, relief, makeAll, plainAt, fillGaps, AS_TALL, TEXEL_MM_2048 };

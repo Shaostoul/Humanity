@@ -145,7 +145,7 @@ Each entry has:
 |---|---|
 | `bodies` | Which bodies (`"female"`, `"male"`) people of this kind are drawn with. |
 | `skin`, `hair`, `eyes` | Colours, `(red, green, blue)`, linear like the wardrobe's. |
-| `clothes` | Each slot's colour when nothing is worn there: `Skin`, `Hair` or `Rgb(r, g, b)`. |
+| `clothes` | Each slot's colour when nothing is worn there: `Skin`, `Hair` or `Rgb(r, g, b)`. For `chest` it is the colour of the space suit everybody wears underneath. `Skin` for `feet` is barefoot, toes and all. |
 | `shape` | How varied their bodies are: each slider's range from 0 to 1, for example `"muscle": (0.3, 0.75)`. Each person gets a value inside it that stays theirs. |
 | `height` | The height range, where 1.0 is the body's own height: `Some((0.94, 1.06))`. |
 | `complexions` | By ancestry (a slider of `shape`), a list of skin, hair and eye colours. Each person gets one from the list of the ancestry that counts most in them. Without it, everyone has `skin`, `hair` and `eyes`. |
@@ -180,9 +180,9 @@ lives") and the "Built" sections after it:
 - `role_maps/`, `skeletons/`, `joint_maps/`: how an animation made for one skeleton plays on
   another.
 
-**Do not edit `garments.ron`, `details.ron`, `skins.ron` or `garment_packs.ron`.** All are written by
-converters (`scripts/gen-makehuman-look.js`, `scripts/gen-makehuman-skins.js`) from MakeHuman's data, say so on their first line, and
-are replaced whenever it runs again. `garment_packs.ron` is the list of optional sharper garment
+**Do not edit `garments.ron`, `details.ron`, `skins.ron`, `suit.ron` or `garment_packs.ron`.** All are written by
+converters (`scripts/gen-makehuman-look.js`, `scripts/gen-makehuman-skins.js`, and `scripts/gen-suit.js` for the space suit
+everybody wears) from MakeHuman's data, say so on their first line, and are replaced whenever it runs again. `garment_packs.ron` is the list of optional sharper garment
 textures offered in Settings > Graphics > Garment textures; it is built into the app, so editing the
 copy in your data folder changes nothing.
 

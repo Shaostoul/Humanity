@@ -24,6 +24,8 @@
         // 0.04 is what Filament gives plain cloth, and the paler the more
         // (https://google.github.io/filament/Filament.md.html, 4.12). How rough each lies is an estimate.
         "cotton": Cloth( shine: 0.04, own: 0.25, rough: 0.6 ),
+        // The space suit's smooth, tight yarn (estimates: its fibres lie flatter than cotton's).
+        "knit": Cloth( shine: 0.04, own: 0.35, rough: 0.45 ),
         "felt": Cloth( shine: 0.06, own: 0.6, rough: 0.9 ),
         "velvet": Cloth( shine: 0.08, own: 1.0, rough: 0.3 ),
         // Polished shoes: wax over most of the leather.
@@ -36,5 +38,5 @@
         "eye": Eye( ball: 12.0, iris: 5.9, cornea: 7.83, bends: 1.336, pupil: (2.0, 7.0), white: (0.80, 0.76, 0.72), spreads: (0.9, 0.45, 0.35), tears: 0.06 ),
     },
     // What people's clothes are made of, by the kind of thing, and by its id where one is different.
-    garments: { "Clothes": "cotton", "Hat": "felt", "Shoes": "leather" },
+    garments: { "Clothes": "cotton", "Hat": "felt", "Shoes": "leather", "Suit": "knit" },
 )

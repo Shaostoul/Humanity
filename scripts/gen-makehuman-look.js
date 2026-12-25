@@ -270,13 +270,17 @@ function makeSliders(src, mods, manifest, used) {
     if (/^macrodetails|^genitals$/.test(g.group)) continue;
     for (const m of g.modifiers) {
       if (m.macrovar) {
-        // The breast's two macro sliders, from MakeHuman's average-build targets of the female body.
+        // The breast's two macro sliders, from MakeHuman's average-build targets, for everybody. On the male
+        // body the size only goes up: the small end takes away from a chest that has none, and dents it.
         const f = 'female-young-averagemuscle-averageweight';
-        if (m.macrovar === 'BreastSize') push({ id: 'breast_size', group: 'chest', low: [`${f}-mincup-averagefirmness`], high: [`${f}-maxcup-averagefirmness`], bodies: ['female'], ends: ['decr', 'incr'] });
-        else if (m.macrovar === 'BreastFirmness') push({ id: 'breast_firmness', group: 'chest', low: [`${f}-averagecup-minfirmness`], high: [`${f}-averagecup-maxfirmness`], bodies: ['female'], ends: ['decr', 'incr'] });
+        if (m.macrovar === 'BreastSize') {
+          push({ id: 'breast_size', group: 'chest', low: [`${f}-mincup-averagefirmness`], high: [`${f}-maxcup-averagefirmness`], bodies: ['female'], ends: ['decr', 'incr'] });
+          push({ id: 'breast_size', group: 'chest', low: [], high: [`${f}-maxcup-averagefirmness`], bodies: ['male'], ends: ['none', 'full'] });
+        } else if (m.macrovar === 'BreastFirmness') push({ id: 'breast_firmness', group: 'chest', low: [`${f}-averagecup-minfirmness`], high: [`${f}-averagecup-maxfirmness`], bodies: [], ends: ['decr', 'incr'] });
         continue;
       }
       if (m.target === 'bulge') continue; // with the genitals, not fetched
+      if (m.target.startsWith('nipple')) continue; // always under the space suit
       const sided = /^[lr]-/.test(m.target);
       const base = sided ? m.target.slice(2) : m.target;
       if (sided && m.target.startsWith('l-')) continue; // the r- row makes the slider for both sides
@@ -298,10 +302,11 @@ function makeSliders(src, mods, manifest, used) {
     const base = n.slice(0, -2);
     push({ id: sliderId(base.replace(/^asymm-/, 'asym-'), null), group: 'asymmetry', low: [n], high: [`${base}-r`], bodies: [], ends: ['left', 'right'] });
   }
-  // Body shapes: one target each, for the body they were made for.
-  for (const n of [...names].filter((x) => x.startsWith('bodyshapes-')).sort()) {
-    const fem = n.includes('-fem-');
-    push({ id: sliderId(n, null), group: 'bodyshape', low: [], high: [n], bodies: [fem ? 'female' : 'male'], ends: ['none', 'full'] });
+  // Body shapes: one target each. A shape made for both bodies has a row for each; one made for one body is for both.
+  const shapeNames = [...names].filter((x) => x.startsWith('bodyshapes-')).sort();
+  for (const n of shapeNames) {
+    const fem = n.includes('-fem-'), twin = shapeNames.includes(n.replace(fem ? '-fem-' : '-man-', fem ? '-man-' : '-fem-'));
+    push({ id: sliderId(n, null), group: 'bodyshape', low: [], high: [n], bodies: twin ? [fem ? 'female' : 'male'] : [], ends: ['none', 'full'] });
   }
   // Read every target a slider names, checked.
   const targets = new Map();
@@ -351,7 +356,7 @@ function writeDetails(targets, nb) {
 // Plain words for MakeHuman's names (the ELI5 mandate: no anatomy jargon on the page).
 const PART = {
   head: 'Head', forehead: 'Forehead', eyebrows: 'Brows', neck: 'Neck', eye: 'Eye', nose: 'Nose', mouth: 'Mouth', ear: 'Ear', chin: 'Chin',
-  cheek: 'Cheek', torso: 'Torso', hip: 'Hips', stomach: 'Belly', buttocks: 'Bottom', pelvis: 'Pelvis', breast: 'Breasts', nipple: 'Nipples',
+  cheek: 'Cheek', torso: 'Torso', hip: 'Hips', stomach: 'Belly', buttocks: 'Bottom', pelvis: 'Pelvis', breast: 'Breasts',
   foot: 'Foot', hand: 'Hand', lowerarm: 'Forearm', upperarm: 'Upper arm', lowerleg: 'Lower leg', upperleg: 'Thigh', leg: 'Leg',
   lowerlegs: 'Lower legs', upperlegs: 'Thighs', measure: '', asym: '', asymm: '',
 };
@@ -416,7 +421,7 @@ const NAMED = {
   nose_greek: 'Straight nose profile', nose_septumangle: 'Nose base angle', nose_compression: 'Nose pinch',
   mouth_angles: 'Mouth corners', mouth_cupidsbow: 'Upper lip curve', mouth_cupidsbow_width: 'Upper lip curve width', mouth_laugh_lines: 'Smile lines',
   mouth_lowerlip_ext: 'Lower lip corners', mouth_upperlip_ext: 'Upper lip corners', mouth_dimples: 'Dimples', breast_trans: 'Breast height',
-  breast_dist: 'Breast spacing', breast_point: 'Breast point', nipple_size: 'Nipple size', nipple_point: 'Nipple point',
+  breast_dist: 'Breast spacing', breast_point: 'Breast point',
   hand_fingers_distance: 'Finger spacing', hand_fingers_diameter: 'Finger thickness', hand_fingers_length: 'Finger length',
   m_frontchest_dist: 'Chest width at the front', m_lowerleg_height: 'Lower leg length',
   m_upperleg_height: 'Thigh length', m_neck_height: 'Neck length', m_napetowaist_dist: 'Back length, neck to waist',

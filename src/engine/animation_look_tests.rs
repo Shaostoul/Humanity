@@ -287,7 +287,7 @@ fn the_own_mesh_pool_is_planned_for_the_largest_dressed_person() {
     let lib = read_library(&repo_data()).unwrap();
     let look = lib.look.as_ref().expect("the look reads");
     let (pv, pi) = lib.largest_own_mesh().expect("a plan with the look");
-    let kinds = [GarmentKind::Clothes, GarmentKind::Shoes, GarmentKind::Hat, GarmentKind::Hair, GarmentKind::Brows, GarmentKind::Lashes];
+    let kinds = [GarmentKind::Clothes, GarmentKind::Shoes, GarmentKind::Hat, GarmentKind::Hair, GarmentKind::Brows, GarmentKind::Lashes, GarmentKind::Suit];
     let largest_by = |pick: fn((usize, usize)) -> usize| -> Vec<usize> {
         kinds.iter().filter_map(|k| look.garments.iter().enumerate().filter(|(_, g)| g.def.kind == *k).max_by_key(|(_, g)| pick(g.built_size())).map(|(i, _)| i)).collect()
     };
@@ -538,7 +538,10 @@ fn shod_feet_stand_on_the_floor() {
 /// winding is what the renderer culls by, so it faces out) is cast both ways against the garment's
 /// skinned triangles within 3 cm: cloth in front of the skin covers it; cloth only BEHIND it means
 /// the skin is through the cloth by that much. A vertex with no cloth either way within 3 cm is not
-/// under the garment (a bare forearm under a short sleeve, a hand beside a trouser leg).
+/// under the garment (a bare forearm under a short sleeve, a hand beside a trouser leg), and cloth that
+/// lay more than 6 cm away before the pose is not that skin's own (a strong arm resting against the
+/// shirt's side: 17 vertices of a seated man's forearm were counted as through it, 2026-12-24). The space suit
+/// is cloth over the skin, and under the clothes it is what may not show through them, as skin.
 fn poke_through(lib: &CharacterLibrary, b: &LoadedBody, m: &PersonMesh, clip_id: &str, t: f32) -> (f32, usize) {
     const REACH: f32 = 0.03;
     let look = lib.look.as_ref().unwrap();
@@ -562,9 +565,9 @@ fn poke_through(lib: &CharacterLibrary, b: &LoadedBody, m: &PersonMesh, clip_id:
     let mut worst = 0.0_f32;
     let mut count = 0usize;
     for (gp, part) in m.parts.iter().enumerate() {
-        let Part::Garment(g) = *part else { continue };
+        let (Part::Garment(g) | Part::Legs(g)) = *part else { continue };
         let gar = &look.garments[g];
-        if !matches!(gar.def.kind, GarmentKind::Clothes | GarmentKind::Shoes) {
+        if !matches!(gar.def.kind, GarmentKind::Clothes | GarmentKind::Shoes | GarmentKind::Suit) {
             continue;
         }
         let covered: Vec<u8> = gar.def.covers.iter().filter_map(|c| look.shared.region(c)).collect();
@@ -583,9 +586,20 @@ fn poke_through(lib: &CharacterLibrary, b: &LoadedBody, m: &PersonMesh, clip_id:
             }
         }
         for (bp, bpart) in m.parts.iter().enumerate() {
-            let Part::Region(r) = *bpart else { continue };
-            let Some(&(_, g0)) = first.iter().find(|(rr, _)| *rr == r) else { continue };
             let region_prim = &m.model.primitives[bp];
+            // The base vertex each of its vertices follows.
+            let follows: Vec<Option<u32>> = match *bpart {
+                Part::Region(r) => {
+                    let Some(&(_, g0)) = first.iter().find(|(rr, _)| *rr == r) else { continue };
+                    (0..region_prim.vertices.len()).map(|vi| base.sole(g0 + vi)).collect()
+                }
+                Part::Garment(s) | Part::Legs(s) if s == look.suit.1 && g != s => {
+                    let data = &look.garments[s].data;
+                    let by_uv: std::collections::HashMap<[u32; 2], u32> = data.drawn.iter().map(|&(b, uv)| (uv.map(f32::to_bits), data.bindings[b as usize].verts[0])).collect();
+                    region_prim.vertices.iter().map(|v| by_uv.get(&v.uv.map(f32::to_bits)).copied()).collect()
+                }
+                _ => continue,
+            };
             let used: std::collections::HashSet<u32> = region_prim.indices.iter().copied().collect();
             let bpts = &drawn[bp];
             let mut bn = vec![Vec3::ZERO; bpts.len()];
@@ -599,7 +613,7 @@ fn poke_through(lib: &CharacterLibrary, b: &LoadedBody, m: &PersonMesh, clip_id:
                 if !used.contains(&(vi as u32)) {
                     continue;
                 }
-                let Some(bv) = base.sole(g0 + vi) else { continue };
+                let Some(bv) = follows[vi] else { continue };
                 if !covered.contains(&look.shared.regions[bv as usize]) {
                     continue;
                 }
@@ -616,6 +630,10 @@ fn poke_through(lib: &CharacterLibrary, b: &LoadedBody, m: &PersonMesh, clip_id:
                                     continue;
                                 }
                                 let tri = &prim.indices[ti * 3..ti * 3 + 3];
+                                let made = Vec3::from(region_prim.vertices[vi].position);
+                                if tri.iter().all(|&k| Vec3::from(prim.vertices[k as usize].position).distance(made) > REACH * 2.0) {
+                                    continue;
+                                }
                                 if let Some(d) = ray_hit(*p, n, pts[tri[0] as usize], pts[tri[1] as usize], pts[tri[2] as usize]) {
                                     if d >= 0.0 && d <= REACH {
                                         front = front.min(d);
@@ -692,7 +710,7 @@ fn no_skin_pokes_through_the_clothes_in_poses() {
     for (choice, suit, shoe, most) in [("female", "female_casualsuit01", "shoes01", 4usize), ("female", "female_sportsuit01", "shoes02", 24), ("male", "male_casualsuit02", "shoes03", 4), ("male", "male_worksuit01", "shoes05", 4)] {
         let bi = body_index(&lib, choice);
         let b = &lib.bodies[bi];
-        let worn = garments(&lib, &[suit, shoe]);
+        let worn = garments(&lib, &["skinsuit", suit, shoe]);
         for (who, detail) in [("as made", &Default::default()), ("strong", &strong)] {
         let covered = build(&lib, bi, detail, &worn, true, true);
         let bare = build(&lib, bi, detail, &worn, false, true);
@@ -711,6 +729,61 @@ fn no_skin_pokes_through_the_clothes_in_poses() {
     }
     assert!(fails.is_empty(), "{fails:#?}");
     assert!(red_total > 400, "the red arm (covers off) should show skin through the clothes, found {red_total}");
+}
+
+/// EVERYBODY WEARS THE SPACE SUIT, ALWAYS (2026-12-24, docs/design/bodies-from-bones.md, the suit; the operator:
+/// everybody wears it as the lowest layer): every kind of person on either body, wearing their kind's own
+/// clothes or none at all, is dressed in it first; and in nothing but it, at the biggest and the smallest
+/// muscles as well, no skin of the trunk, the upper arms, the hips or the thighs is drawn, the suit's two parts
+/// are, and what skin stays drawn near its hems (neck, wrists, ankles) does not come through it in a pose.
+#[test]
+fn everybody_wears_the_space_suit_and_no_body_is_bare_under_it() {
+    use humanity_animation::DressChoice;
+    let lib = read_library(&repo_data()).unwrap();
+    let look = lib.look.as_ref().expect("the look reads");
+    let none = |id: &str| Some(id.to_string());
+    let bare_choice = DressChoice {
+        hair: none("none"),
+        brows: none("none"),
+        lashes: none("none"),
+        outfit: ["back", "chest", "feet", "hands", "head", "legs"].iter().map(|s| (s.to_string(), "none".to_string())).collect(),
+        ..Default::default()
+    };
+    let all = |v: f32| -> std::collections::BTreeMap<String, f32> { look.recipe.value_ids().into_iter().map(|id| (id, v)).collect() };
+    for choice in ["female", "male"] {
+        let bi = body_index(&lib, choice);
+        let b = &lib.bodies[bi];
+        for wearer in lib.characters.wearers.keys() {
+            for seed in 0..12 {
+                for wants in [&DressChoice::default(), &bare_choice] {
+                    let worn = lib.dress_for(bi, wearer, seed, wants, &|id| Some(Some(id.trim_start_matches("mh_").to_string())));
+                    assert_eq!(worn.first(), Some(&look.suit.1), "{choice} {wearer} {seed} wears {worn:?}");
+                }
+            }
+            assert_eq!(lib.dress_for(bi, wearer, 1, &bare_choice, &|_| Some(None)), vec![look.suit.1], "{choice} {wearer} with nothing chosen on");
+        }
+        let kept: Vec<u8> = ["torso", "hips", "upper_arms", "thighs"].iter().map(|r| look.shared.region(r).unwrap()).collect();
+        for v in [-1.0, 0.0, 1.0] {
+            let m = build(&lib, bi, &all(v), &[look.suit.1], true, true);
+            assert!(m.parts.contains(&Part::Garment(look.suit.1)) && m.parts.contains(&Part::Legs(look.suit.1)), "{choice}: {:?}", m.parts);
+            let mut g0 = 0usize;
+            let mut firsts = Vec::new();
+            for (pi, p) in b.model.primitives.iter().enumerate() {
+                firsts.push((b.primitive_regions[pi], g0));
+                g0 += p.vertices.len();
+            }
+            let base = b.base.as_ref().unwrap();
+            let bare = m.parts.iter().zip(&m.model.primitives).filter_map(|(part, p)| if let Part::Region(r) = part { firsts.iter().find(|f| f.0 == *r).map(|f| (f.1, p)) } else { None })
+                .flat_map(|(g0, p)| p.indices.iter().filter_map(move |&k| base.sole(g0 + k as usize)))
+                .filter(|&bv| kept.contains(&look.shared.regions[bv as usize]))
+                .count();
+            assert_eq!(bare, 0, "{choice}, muscles at {v}: skin of the trunk or the limbs is drawn");
+            for (clip, t) in [("walk", 0.3), ("crouch_walk", 0.4), ("sit_idle", 1.0)] {
+                let (worst, n) = poke_through(&lib, b, &m, clip, t);
+                assert!(n <= 8 && worst < 0.01, "{choice}, muscles at {v}, {clip}: {n} skin vertices through the suit, the worst {worst:.3} m");
+            }
+        }
+    }
 }
 
 /// EVERYONE HAS THE SKIN OF THEIR BODY, THEIR AGE AND NEAREST THEIR COLOUR (2026-12-24,

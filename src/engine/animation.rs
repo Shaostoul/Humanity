@@ -515,8 +515,9 @@ pub(crate) fn read_garment_arts(data_dir: &Path) -> Result<(Vec<crate::gui::garm
         std::fs::read_to_string(&p).map_err(|e| format!("{}: {e}", p.display()))
     };
     let mut defs = humanity_animation::look::read_garment_defs(&text("garments.ron")?)?;
-    // The skins after them, as the library holds them.
+    // The skins and the space suits after them, as the library holds them.
     defs.extend(humanity_animation::look::read_skin_defs(&text("skins.ron")?)?);
+    defs.extend(humanity_animation::look::read_suit_defs(&text("suit.ron")?)?);
     let near_cap = humanity_animation::CharactersDef::parse(&text("characters.ron")?)?.tiers.near_cap;
     Ok((garment_arts(defs.into_iter()), near_cap))
 }
@@ -1163,8 +1164,33 @@ fn skin_material(shared: &mut HashMap<(usize, [u8; 3], u8), usize>, renderer: &m
     })
 }
 
-/// The skin's place in the garment materials' key, beside the hair's two passes (0 and 1).
+/// The skin's place in the garment materials' key, beside the hair's two passes (0 and 1), and the space suit's.
 const SKIN_PASS: u8 = 2;
+const SUIT_PASS: u8 = 3;
+
+/// The colour of a person's space suit, above the waist or below it (docs/design/bodies-from-bones.md, the suit):
+/// the colour of their top, and of their trousers where they have chosen some.
+fn suit_colour(lib: &CharacterLibrary, p: &Person, legs: bool) -> [f32; 3] {
+    let chosen = if legs { p.outfit.as_ref().and_then(|o| o.legs) } else { None };
+    chosen.unwrap_or_else(|| region_colour(lib, &Tint::Slot("chest".into()), p))
+}
+
+/// How light the suit is on the average beside that colour: what it is drawn in from far off, or until its
+/// picture is in.
+fn suit_tone(look: &humanity_animation::LookLibrary, legs: bool) -> f32 {
+    if legs { look.suit.0.legs_tone } else { look.suit.0.top_tone }
+}
+
+/// The suit's cloth in that colour: its picture says how light each thread of it is.
+fn suit_material(shared: &mut HashMap<(usize, [u8; 3], u8), usize>, renderer: &mut crate::renderer::Renderer, def: &humanity_animation::look::GarmentDef, (g, template): (usize, usize), c: [f32; 3]) -> usize {
+    *shared.entry((g, colour_key(c), SUIT_PASS)).or_insert_with(|| {
+        let hn = if def.normal_map { 1.0 } else { 0.0 };
+        let made = renderer.add_material_like(template, [c[0], c[1], c[2], 1.0], def.roughness, crate::renderer::materials::MATERIAL_TYPE_CHARACTER, [1.0, hn, 0.0, 0.0]).unwrap_or(template);
+        let finish = garment_finish(renderer, def);
+        renderer.set_finish(made, finish, [1.0; 3]);
+        made
+    })
+}
 
 /// How a region of a body takes light: its own finish, or skin's where the clothes painted on it are not
 /// worn and the wearer goes bare there (their hands). With the person's own colour in it: their skin's,
@@ -1182,6 +1208,7 @@ fn garment_finish(renderer: &mut crate::renderer::Renderer, def: &humanity_anima
         K::Clothes => "Clothes",
         K::Shoes => "Shoes",
         K::Hat => "Hat",
+        K::Suit => "Suit",
         K::Hair | K::Brows | K::Lashes | K::Skin => return 0,
     };
     renderer.surface_finishes.garment(&def.id, kind)
@@ -1495,7 +1522,7 @@ fn log_pool(pool: &crate::renderer::texture_pool::SlotPool, ms: f32) {
 pub(crate) fn garment_slots(kind: humanity_animation::GarmentKind) -> &'static [&'static str] {
     use humanity_animation::GarmentKind as K;
     match kind {
-        K::Clothes => &["chest", "legs"],
+        K::Clothes | K::Suit => &["chest", "legs"],
         K::Shoes => &["feet"],
         K::Hat => &["head"],
         K::Hair | K::Brows | K::Lashes | K::Skin => &[],
@@ -2961,9 +2988,11 @@ pub(crate) fn draw_people(
                                 }
                             }
                         }
-                        humanity_animation::Part::Garment(g) => {
+                        humanity_animation::Part::Garment(g) | humanity_animation::Part::Legs(g) => {
                             let def = &look.garments[g].def;
-                            let c = garment_colour(lib, def, p);
+                            let legs = matches!(*part, humanity_animation::Part::Legs(_));
+                            let suit = def.kind == humanity_animation::GarmentKind::Suit;
+                            let c = if suit { suit_colour(lib, p, legs) } else { garment_colour(lib, def, p) };
                             let ready = if rt.textures_on {
                                 garment_texture(&mut rt.garment_tex, &rt.garment_materials, &mut rt.pools, renderer, &data_dir, look, &rt.garment_arts, lib.characters.tiers.near_cap, g, tex_size, rt.clock, &mut texture_uploads)
                             } else {
@@ -2983,9 +3012,11 @@ pub(crate) fn draw_people(
                                     fringes.push((k, like(1, -HAIR_CUTOFF)));
                                     core
                                 }
+                                Some((template, _, _)) if suit => suit_material(&mut rt.garment_materials, renderer, def, (g, template), c),
                                 Some((template, _, _)) => template,
                                 None => {
                                     let finish = garment_finish(renderer, def);
+                                    let c = if suit { c.map(|x| x * suit_tone(look, legs)) } else { c };
                                     tinted_material(&mut rt.materials, renderer, c, def.roughness, (finish, [1.0; 3]))
                                 }
                             }
@@ -3008,11 +3039,21 @@ pub(crate) fn draw_people(
                     .map(|&r| {
                         let region = &body.def.regions[r];
                         let filled = match &region.tint {
-                            Tint::Slot(s) => worn.iter().find(|d| garment_slots(d.kind).contains(&s.as_str())),
+                            // The last put on: the suit lies under the rest.
+                            Tint::Slot(s) => worn.iter().rfind(|d| garment_slots(d.kind).contains(&s.as_str())),
                             _ => None,
                         };
                         let (c, finish) = match filled {
-                            Some(d) => ([d.colour.0, d.colour.1, d.colour.2], (garment_finish(renderer, d), [1.0; 3])),
+                            Some(d) => {
+                                let c = match (d.kind, lib.look.as_ref()) {
+                                    (humanity_animation::GarmentKind::Suit, Some(look)) => {
+                                        let legs = matches!(&region.tint, Tint::Slot(s) if s == "legs");
+                                        suit_colour(lib, p, legs).map(|x| x * suit_tone(look, legs))
+                                    }
+                                    _ => [d.colour.0, d.colour.1, d.colour.2],
+                                };
+                                (c, (garment_finish(renderer, d), [1.0; 3]))
+                            }
                             None => {
                                 let c = region_colour(lib, &region.tint, p);
                                 (c, region_finish(renderer, lib, region, p, false, c))

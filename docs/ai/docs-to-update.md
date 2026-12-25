@@ -27,11 +27,12 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
-### 2026-12-24, people have photographed skin and a slider for each muscle (bodies-from-bones.md)
+### 2026-12-24, people have photographed skin, a slider for each muscle and a space suit under their clothes (bodies-from-bones.md)
 
 In the look editor, Skin's age gives a face the lines, freckles, stubble and lips of a photograph in the skin colour
 chosen, and Face and body details starts with a Muscles group (thirteen muscles, both sides together or each side on its
-own). Crew members no longer all have one skin colour. Out of date:
+own). Crew members no longer all have one skin colour. Everybody wears a skin-tight space suit as the lowest layer: None in
+the wardrobe shows it, it cannot be taken off, and bare feet have toes. Every body slider is on both bodies. Out of date:
 - `docs/user/getting-started.md`, where it lists what the look editor changes;
 - `docs/user/skills/how_your_body_works.md` could point to the Muscles sliders, whose hints say what each muscle does;
 - `docs/STATUS.md`, the people's row.

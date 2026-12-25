@@ -161,11 +161,14 @@ pub fn muscle_moves(recipe: &BodyRecipe, details: &DetailTargets, shared: &BaseS
         let skin = Surface::new(model, base);
         // The skeleton's own points stay: a thicker neck moves no joint.
         let joints: std::collections::HashSet<u32> = shared.joint_verts.iter().flatten().copied().collect();
+        // The head's own skin stays as well: pushed along evened directions the ears folded over
+        // themselves (30 triangles turned over on the male body with every muscle at full, 2026-12-24).
+        let head: Vec<u8> = ["head", "scalp"].iter().filter_map(|r| shared.region(r)).collect();
         let loose: Vec<u32> = (0..base.positions.len() as u32).filter(|v| skin.around[*v as usize].is_empty() && !joints.contains(v)).collect();
         for (v, moves) in out.iter_mut().enumerate() {
             let SkinMove::Push { grow, shrink } = recipe.muscles[of[v]].skin else { continue };
             let mut push = vec![0.0f32; base.positions.len()];
-            for &k in &skin.drawn {
+            for &k in skin.drawn.iter().filter(|&&k| !head.contains(&shared.regions[k as usize])) {
                 let x = (1.0 - away(&strands[v], at(k))).clamp(0.0, 1.0);
                 push[k as usize] = x * x * (3.0 - 2.0 * x);
             }
