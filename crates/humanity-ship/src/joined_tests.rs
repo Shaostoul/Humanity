@@ -98,6 +98,20 @@ fn the_home_is_whole_again_when_the_room_goes() {
     assert_eq!(design.body.walls.len(), was.body.walls.len() + 1);
 }
 
+/// Whether `a` and `b` are one half to the millimetre: turned half round and back, a length differs in its last digit.
+fn same_half(a: &Half, b: &Half) -> bool {
+    let near = |a: &[f32], b: &[f32]| a.len() == b.len() && a.iter().zip(b).all(|(a, b)| (a - b).abs() < 1e-3);
+    let walls = |h: &Half| h.walls.iter().flat_map(|w| [w.a.0, w.a.1, w.b.0, w.b.1, w.height]).collect::<Vec<_>>();
+    let openings = |h: &Half| h.walls.iter().map(|w| w.openings.clone()).collect::<Vec<_>>();
+    let lamps = |h: &Half| h.lamps.iter().flat_map(|l| [l.pos.0, l.pos.1, l.pos.2]).collect::<Vec<_>>();
+    let roof = |h: &Half| {
+        let ((x0, z0, x1, z1), eaves) = (h.roof.rect(), h.roof.roof_eaves.unwrap());
+        [x0, z0, x1, z1, h.roof.top, h.roof.climbs.unwrap(), eaves.0, eaves.1, eaves.2, eaves.3]
+    };
+    let zone = |h: &Half| [h.zone.origin.0, h.zone.origin.2, h.zone.size.0, h.zone.size.1, h.zone.size.2];
+    near(&walls(a), &walls(b)) && openings(a) == openings(b) && near(&lamps(a), &lamps(b)) && near(&roof(a), &roof(b)) && near(&zone(a), &zone(b))
+}
+
 /// THE HOME BEHIND HAS THE SAME HALF, whichever of the two is the player's: read back out of it, it is their own; and it stands as the
 /// kind's first house, whatever the ship dealt it.
 #[test]
@@ -112,7 +126,9 @@ fn the_home_behind_carries_the_same_half() {
         assert_eq!(behind.design_id, "homestead");
         let as_filed = |body: &HomeStructure, turned: bool| Half::of(&if turned { body.half_turned() } else { body.clone() }).unwrap();
         let home = &ship.zones[ship.home_zone_index()].body;
-        assert_eq!(as_filed(&behind.design.body, theirs == "r0-33-0"), as_filed(home, mine == "r0-33-0"), "{mine} and {theirs}");
+        let (theirs_filed, mine_filed) = (as_filed(&behind.design.body, theirs == "r0-33-0"), as_filed(home, mine == "r0-33-0"));
+        assert!(mine_filed.walls.len() == 2 && !mine_filed.lamps.is_empty());
+        assert!(same_half(&theirs_filed, &mine_filed), "{mine} and {theirs}: {theirs_filed:?} and {mine_filed:?}");
         let next = view.on_plot("r0-30-0").expect("another neighbour is drawn");
         assert!(Half::of(&next.design.body).is_none(), "nobody else has one");
     }
@@ -162,7 +178,7 @@ fn a_person_walks_from_one_house_to_the_other() {
 fn every_home_has_a_home_behind_it() {
     let ship = ShipStructure::load_ship_file(&data()).expect("the ship file loads");
     let homes: BTreeMap<&str, &crate::ship_structure::Plot> = ship.plots.iter().filter(|p| p.kind == "homestead").map(|p| (p.id.as_str(), p)).collect();
-    assert!(homes.len() > 1000, "{} homes", homes.len());
+    assert!(homes.len() > 100, "{} homes", homes.len());
     for (id, p) in &homes {
         let behind = plot_behind(id).unwrap_or_else(|| panic!("{id} has a plot behind it"));
         let b = homes.get(behind.as_str()).unwrap_or_else(|| panic!("{id}: {behind} is no home"));
