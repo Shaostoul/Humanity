@@ -69,6 +69,8 @@ pub(super) struct PresentParams {
     pub(super) page: [f32; 4],
     /// What it makes of a thing much brighter than the rest, and of colours in the dark (`Seen::own`).
     pub(super) own: [f32; 4],
+    /// And of one much darker (`Seen::dark`).
+    pub(super) dark: [f32; 4],
 }
 
 /// A colour target the scene is drawn into, with its own present bind group
@@ -433,7 +435,7 @@ impl PresentPass {
 pub(super) fn present_flags(output: wgpu::TextureFormat, dither: bool, bloom_share: f32, seen: &Seen) -> PresentParams {
     let levels = if dither { dither_levels(output) } else { 0.0 };
     let srgb = if output.is_srgb() { 1.0 } else { 0.0 };
-    PresentParams { flags: [levels, srgb, bloom_share, seen.night[3]], white: [0, 1, 2].map(|i| seen.white.to.row(i).extend(seen.night[i]).to_array()), page: seen.white.page, own: seen.own }
+    PresentParams { flags: [levels, srgb, bloom_share, seen.night[3]], white: [0, 1, 2].map(|i| seen.white.to.row(i).extend(seen.night[i]).to_array()), page: seen.white.page, own: seen.own, dark: seen.dark }
 }
 
 /// The off-screen views' scratch target and whether a view is being drawn.
