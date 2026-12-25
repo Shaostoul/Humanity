@@ -230,7 +230,16 @@ pub(crate) fn frame(state: &mut EngineState, frame_t0: Instant) {
     // ── The frame's share: everything from here to `on_frame` (the module docs) ──
     let t0 = Instant::now();
     let installed = state.gpu.as_mut().is_some_and(|g| g.renderer.poll_world());
-    let built = state.gpu.as_ref().is_some_and(|g| g.renderer.world_built());
+    let mut built = state.gpu.as_ref().is_some_and(|g| g.renderer.world_built());
+    // THE BUILD'S THREAD DIED (BUG-796; `poll_world` logs why): whoever waits for the world gets it built here, on
+    // the frame, as its first need always did. Until 2026-12-25 nothing built it again, and Play waited for good.
+    let building = state.gpu.as_ref().is_some_and(|g| g.renderer.build_step().is_some());
+    if build_here(built, building, state.world_prep.pending_enter) {
+        if let Some(g) = state.gpu.as_mut() {
+            g.renderer.ensure_world("entering the world, whose build thread had died");
+            built = true;
+        }
+    }
     if !state.world_prep.star_done {
         state.world_prep.star_done = peek(&mut state.star_preload_rx);
     }
@@ -276,6 +285,11 @@ pub(crate) fn frame(state: &mut EngineState, frame_t0: Instant) {
             state.gui_state.enter_world();
         }
     }
+}
+
+/// Whether the frame itself builds the world's renderer: nobody has or is, and someone waits for it.
+fn build_here(built: bool, building: bool, waited_for: bool) -> bool {
+    !built && !building && waited_for
 }
 
 /// The page frames' spacing: this frame's gap from the last, into the window and, while the world is
@@ -519,6 +533,14 @@ mod tests {
         let laps = vec![("cpu.span.network", ms(151)), ("lap.present", Duration::from_micros(400)), ("cpu.span.load", ms(2)), ("lap.instrument_packs", ms(9))];
         assert_eq!(laps_words(&longest(laps)), "network 151 ms, instrument_packs 9 ms, load 2 ms");
         assert_eq!(laps_words(&[]), "none");
+    }
+
+    #[test]
+    fn a_world_nobody_builds_is_built_for_whoever_waits() {
+        assert!(build_here(false, false, true), "its thread died and Play waits");
+        assert!(!build_here(false, true, true), "it is being built");
+        assert!(!build_here(true, false, true), "it is built");
+        assert!(!build_here(false, false, false), "nobody waits: the pages stay smooth");
     }
 
     #[test]

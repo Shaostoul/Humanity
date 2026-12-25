@@ -3,14 +3,15 @@
 //!
 //! SHIP METRES ARE THE PLANE. x runs along the ship and z round the floor, both from the corner of r0-32-0's
 //! cell; y is height over the homes' floors. Every cell lies level and square on it, so walking, walls,
-//! building, the server and the saves need no turn. On the plane a cross path is a whole number of metres
-//! wide (8 on the steel ship, 7.99 in the ring), so every cell's corner is on a whole metre.
+//! building, the server and the saves need no turn. On the plane a cross path's width is rounded to half a metre
+//! (on the steel ship 11.5 for a town centre's and 7.5 for the others, 7.501 in the ring), so every cell's corner
+//! is on half a metre.
 //!
 //! THE RING IS FLAT PLATES, one under each cell and one under each cross path, side by side round it, each
 //! turned a little from the next. On a plate the plane and the ring are the same thing, turned and moved
 //! (`Floor::pose`), so what stands on one is drawn true. Neighbours meet along their edges, on the circle
 //! the grid was sized on: nothing floats and nothing steps, but for the thickness of a finger where the
-//! numbers were rounded to whole metres. A cell's middle is 17 cm nearer the axis than the circle; the deck
+//! numbers were rounded. A cell's middle is 17 cm nearer the axis than the circle; the deck
 //! under it is as flat, so the soil on it is as deep and weighs the same.
 //!
 //! THE PLANE GOES ON FOR EVER, the ring round and round under it: a plate's number goes up and down from
@@ -23,7 +24,8 @@
 use glam::{DQuat, DVec3, Vec3};
 
 use crate::det_math;
-use crate::ship_gen::{RingPlan, LEVEL_M, PATH_DEPTH_M};
+use crate::ship_gen::{RingPlan, WaysRound, LEVEL_M, PATH_DEPTH_M};
+use crate::streets::Way;
 
 const TAU: f64 = std::f64::consts::TAU;
 
@@ -92,15 +94,11 @@ pub struct Floor {
     /// The ring's own spin (`RingPlan::spin_rad_s`), over 0 when the floor moves towards z growing on the plane: once in 96
     /// seconds on the steel ship. What a fountain's water and a dropped thing are pushed to the side by, and what the stars pass by.
     pub spin_rad_s: f64,
-    /// How many blocks round, and how many cells to one.
+    /// How many blocks round.
     blocks: i64,
-    per: i64,
-    /// A cross path's width and a cell's on the plane, metres.
-    path_m: f64,
-    cell_m: f64,
-    /// The same two as shares of the turn, radians.
-    path_turn: f64,
-    cell_turn: f64,
+    /// The cross paths and the cells on the plane, metres, and as shares of the turn, radians.
+    plane: WaysRound,
+    round: WaysRound,
     /// The streets, which run the whole way round: the first one's fore edge on the plane, from one to the next, how
     /// wide each is, metres, and the last one's number.
     street_x: f64,
@@ -116,19 +114,16 @@ impl Floor {
         if grid.blocks == 0 || grid.cells_around < grid.blocks || grid.radius_m <= 0.0 {
             return None;
         }
-        let per = (grid.cells_around / grid.blocks) as i64;
-        let cell_m = (grid.block_pitch_m - grid.path_around_m) / per as f64;
+        let ways = grid.ways_round();
+        let half = |m: f64| ((m * 2.0).round() / 2.0).max(1.0);
         Some(Floor {
             origin_x,
             ends_x: [ring.x0 - origin_x, ring.x1 - origin_x],
             radius_m: grid.radius_m,
             spin_rad_s: ring.spin_rad_s,
             blocks: grid.blocks as i64,
-            per,
-            path_m: grid.path_around_m.round().max(1.0),
-            cell_m: cell_m.round().max(1.0),
-            path_turn: grid.path_around_m / grid.radius_m,
-            cell_turn: cell_m / grid.radius_m,
+            plane: WaysRound { town: half(ways.town), path: half(ways.path), cell: ways.cell.round().max(1.0), ..ways },
+            round: WaysRound { town: ways.town / grid.radius_m, path: ways.path / grid.radius_m, cell: ways.cell / grid.radius_m, ..ways },
             street_x: ring.x0 - origin_x + grid.round_path_x(0),
             street_pitch_m: grid.pair_pitch_m,
             street_m: grid.round_path_m,
@@ -136,37 +131,46 @@ impl Floor {
         })
     }
 
-    fn block_m(&self) -> f64 {
-        self.path_m + self.cell_m * self.per as f64
-    }
-
     /// How many plates there are.
     pub fn plates(&self) -> i64 {
-        self.blocks * (self.per + 1)
+        self.blocks * self.per()
+    }
+
+    /// How many to a block: its path and its cells.
+    fn per(&self) -> i64 {
+        self.plane.per + 1
+    }
+
+    /// How many groups of blocks there are, one to every town centre's cross path.
+    fn groups(&self) -> i64 {
+        self.blocks / self.plane.every
     }
 
     pub fn plate(&self, n: i64) -> Plate {
-        let (block, nth) = (n.div_euclid(self.per + 1), n.rem_euclid(self.per + 1));
-        let z = block as f64 * self.block_m();
-        let turn = block as f64 * TAU / self.blocks as f64;
-        let (z, turn, wide) = if nth == 0 {
-            ([z - self.path_m, z], turn, self.path_turn)
-        } else {
-            let c = (nth - 1) as f64;
-            ([z + c * self.cell_m, z + (c + 1.0) * self.cell_m], turn + self.path_turn / 2.0 + (c + 0.5) * self.cell_turn, self.cell_turn)
-        };
-        Plate { z, turn, level_m: self.radius_m * det_math::cos(wide / 2.0) - LEVEL_M }
+        let (z, wide_m) = self.plane.start(n);
+        let z = z - self.plane.town;
+        let (turn, wide) = self.first_edge(n);
+        Plate { z: [z, z + wide_m], turn: turn + wide / 2.0, level_m: self.radius_m * det_math::cos(wide / 2.0) - LEVEL_M }
+    }
+
+    /// Where plate `n`'s first edge is, radians from straight down, and how wide the plate is. Each group is counted from
+    /// its own share of the turn, so a whole way round comes out as one.
+    fn first_edge(&self, n: i64) -> (f64, f64) {
+        let group = self.per() * self.plane.every;
+        let (into, wide) = self.round.start(n.rem_euclid(group));
+        (n.div_euclid(group) as f64 * TAU / self.groups() as f64 - self.round.town / 2.0 + into, wide)
     }
 
     /// The plate under the cells of column `col`, counted the way round that is nearest to r0-32-0.
     pub fn plate_of(&self, col: u64) -> i64 {
         let col = col as i64;
-        self.nearest(col / self.per * (self.per + 1) + 1 + col % self.per)
+        let cells = self.plane.per;
+        self.nearest(col / cells * self.per() + 1 + col % cells)
     }
 
     /// The cross path that plate `n` is, by its block (0 is Main Street, counted on round the ring); None under a cell.
     pub fn cross_path(&self, n: i64) -> Option<u64> {
-        (n.rem_euclid(self.per + 1) == 0).then(|| n.div_euclid(self.per + 1).rem_euclid(self.blocks) as u64)
+        (n.rem_euclid(self.per()) == 0).then(|| n.div_euclid(self.per()).rem_euclid(self.blocks) as u64)
     }
 
     /// The same plate as `n`, counted the way round that is nearest to the first.
@@ -177,25 +181,17 @@ impl Floor {
 
     /// The way round the floor on the plane, metres.
     pub fn round_m(&self) -> f64 {
-        self.block_m() * self.blocks as f64
+        self.plane.group() * self.groups() as f64
     }
 
     /// The plate under `z` on the plane. A joint's own z is the next plate's.
     pub fn plate_at(&self, z: f64) -> i64 {
-        self.count(z + self.path_m, self.path_m, self.cell_m)
+        self.plane.plate_at(z + self.plane.town)
     }
 
     /// The plate `turn` radians round the ring from straight down, counted on past a whole turn.
     pub fn plate_at_turn(&self, turn: f64) -> i64 {
-        self.count(turn + self.path_turn / 2.0, self.path_turn, self.cell_turn)
-    }
-
-    /// The plate `into` from the first one's edge, a cross path and a cell measuring these.
-    fn count(&self, into: f64, path: f64, cell: f64) -> i64 {
-        let block = path + cell * self.per as f64;
-        let b = (into / block).floor();
-        let past = into - b * block - path;
-        b as i64 * (self.per + 1) + if past < 0.0 { 0 } else { 1 + ((past / cell) as i64).min(self.per - 1) }
+        self.round.plate_at(turn + self.round.town / 2.0)
     }
 
     /// How far the plates' ground stands over the circle `turn` radians round, metres: nothing at a joint,
@@ -207,7 +203,7 @@ impl Floor {
 
     /// The most `rise` comes to, metres.
     pub fn most_rise_m(&self) -> f64 {
-        self.radius_m * (1.0 - det_math::cos(self.path_turn.max(self.cell_turn) / 2.0))
+        self.radius_m * (1.0 - det_math::cos(self.round.town.max(self.round.path).max(self.round.cell) / 2.0))
     }
 
     /// A thing standing on the ground (`LEVEL_M` under y 0) `turn` radians round the ring and at `x` along the
@@ -235,8 +231,24 @@ impl Floor {
         let along = x - self.street_x;
         let street = (along / self.street_pitch_m).floor().clamp(0.0, self.last_street);
         let on_street = (0.0..=self.street_m).contains(&(along - street * self.street_pitch_m));
-        let on_path = self.plate_at(z).rem_euclid(self.per + 1) == 0;
+        let on_path = self.plate_at(z).rem_euclid(self.per()) == 0;
         Some(if on_street || on_path { PATH_DEPTH_M - LEVEL_M } else { -LEVEL_M })
+    }
+
+    /// The street round the ring that `x` is on or past, the plane's x: its fore edge, and how wide it is.
+    pub fn street_at(&self, x: f64) -> (f64, f64) {
+        let n = ((x - self.street_x) / self.street_pitch_m).floor().clamp(0.0, self.last_street);
+        (self.street_x + n * self.street_pitch_m, self.street_m)
+    }
+
+    /// The fore edge of the first street round the ring, and how far it is from one to the next.
+    pub fn streets_x(&self) -> (f64, f64) {
+        (self.street_x, self.street_pitch_m)
+    }
+
+    /// What kind of street along the ring the cross path that is plate `n` is.
+    pub fn way(&self, n: i64) -> Way {
+        Way::of_path(&self.plane, n.div_euclid(self.per()))
     }
 
     /// `z` counted the way round that is nearest to r0-32-0, as the numbers that are kept are: somebody who has walked half
@@ -270,13 +282,7 @@ impl Floor {
 
     /// Those joints, in order: their turns from straight down.
     pub fn joints(&self, from: f64, to: f64) -> impl Iterator<Item = f64> + '_ {
-        let per = self.per + 1;
-        (self.plate_at_turn(from) + 1..=self.plate_at_turn(to)).map(move |n| {
-            let (block, nth) = (n.div_euclid(per), n.rem_euclid(per));
-            // The path's first edge, or a cell's.
-            let into = if nth == 0 { -self.path_turn / 2.0 } else { self.path_turn / 2.0 + (nth - 1) as f64 * self.cell_turn };
-            block as f64 * TAU / self.blocks as f64 + into
-        })
+        (self.plate_at_turn(from) + 1..=self.plate_at_turn(to)).map(move |n| self.first_edge(n).0)
     }
 
     /// The corner of cell (`row`, `col`) on the plane, y 0: its fore edge and its first edge round.
@@ -301,7 +307,7 @@ impl Floor {
     /// The plate under a place of the plan's metres, and where the place is on the plane: both counted
     /// the way round that is nearest to r0-32-0.
     pub fn to_plane(&self, p: DVec3) -> (i64, DVec3) {
-        let plate = self.plate_at_turn(det_math::atan2(p.z, -p.y));
+        let plate = self.nearest(self.plate_at_turn(det_math::atan2(p.z, -p.y)));
         (plate, self.pose(plate).back().point(p))
     }
 
@@ -387,7 +393,7 @@ mod tests {
         let (_, rings, floors) = floors();
         let (r, f) = (rings[0].radius_m, &floors[0]);
         for i in 0..=20_000 {
-            let p = f.to_plan(DVec3::new(0.0, -LEVEL_M, -8.0 + 228.0 * f64::from(i) / 20_000.0));
+            let p = f.to_plan(DVec3::new(0.0, -LEVEL_M, -11.5 + 459.0 * f64::from(i) / 20_000.0));
             let over = r - p.y.hypot(p.z);
             assert!((-1e-4..0.17).contains(&over), "{over} m over the circle");
             assert!((f.rise(p.z.atan2(-p.y)) - over).abs() < 2e-4, "rise says {}, the plate {over}", f.rise(p.z.atan2(-p.y)));
@@ -441,7 +447,7 @@ mod tests {
         }
     }
 
-    /// The joints are where the plates change, each once: a block has five, the ring 315.
+    /// The joints are where the plates change, each once: a block has five, the ring 320.
     #[test]
     fn floor_joints_are_where_the_plates_change() {
         let (_, _, floors) = floors();
@@ -465,7 +471,8 @@ mod tests {
     fn floor_goes_to_the_ring_and_back() {
         let (_, _, floors) = floors();
         for f in &floors {
-            for k in f.nearest(158)..=157 {
+            let first = -(f.plates() / 2);
+            for k in first..first + f.plates() {
                 let p = f.plate(k);
                 for share in [0.02, 0.5, 0.98] {
                     let at = DVec3::new(-900.0, 1.7, p.z[0] + share * (p.z[1] - p.z[0]));
@@ -482,24 +489,26 @@ mod tests {
         }
     }
 
-    /// The plane's numbers: r0-32-0's corner is its zero, every cell's corner is on a whole metre from it, Main
-    /// Street is the 8 m before column 0 with the last column across it, and both rings lie on it.
+    /// The plane's numbers: r0-32-0's corner is its zero, every cell's corner is on a half metre from it, Main
+    /// Street is the 11.5 m before column 0 with the last column across it, the next avenue is 7.5 m wide and the next town
+    /// centre's as wide as Main Street, and both rings lie on it.
     #[test]
-    fn floor_every_cell_starts_on_a_whole_metre() {
+    fn floor_every_cell_starts_on_a_half_metre() {
         let (d, rings, floors) = floors();
         let corner = |i: usize, row: u64, col: u64| floors[i].cell_corner(rings[i].x0 + rings[i].grid.row_x(&d.rules, row), col);
         assert_eq!(corner(0, 32, 0), DVec3::ZERO);
         let g = &rings[0].grid;
-        for (row, col) in [(0, 0), (1, 1), (33, 4), (70, 100), (g.rows - 1, g.cells_around - 1)] {
+        for (row, col) in [(0, 0), (1, 1), (33, 4), (70, 100), (12, 32), (12, 31), (g.rows - 1, g.cells_around - 1)] {
             let c = corner(0, row, col);
-            assert!((c.x - c.x.round()).abs() < 1e-6 && (c.z - c.z.round()).abs() < 1e-6, "row {row} column {col} starts at {c}");
+            assert!((c.x - c.x.round()).abs() < 1e-6 && (c.z * 2.0 - (c.z * 2.0).round()).abs() < 1e-6, "row {row} column {col} starts at {c}");
             assert_eq!(corner(1, row, col).z, c.z);
             assert!(corner(1, row, col).x > c.x + rings[0].grid.length_m, "the second ring is further along");
         }
         let f = &floors[0];
-        assert_eq!(f.plate(0).z, [-8.0, 0.0]);
-        assert_eq!(corner(0, 32, g.cells_around - 1).z, -8.0 - 55.0, "the last column is across Main Street");
-        assert_eq!((f.plate_at(-62.0), f.plate_at(-4.0), f.plate_at(1.0), f.plate_of(0)), (-1, 0, HOME, HOME));
+        assert_eq!(f.plate(0).z, [-11.5, 0.0]);
+        assert_eq!((f.plate(5).z, f.plate(40).z), ([220.0, 227.5], [1812.5, 1824.0]), "the avenue after the first block, and the next town centre's");
+        assert_eq!(corner(0, 32, g.cells_around - 1).z, -11.5 - 55.0, "the last column is across Main Street");
+        assert_eq!((f.plate_at(-66.0), f.plate_at(-4.0), f.plate_at(1.0), f.plate_of(0)), (-1, 0, HOME, HOME));
         assert_eq!((f.plate_at(f.round_m() + 1.0), f.nearest(f.plates() + 1)), (f.plates() + 1, 1), "the plane goes on, the ring comes round");
     }
 }

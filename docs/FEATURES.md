@@ -1447,8 +1447,9 @@ Fibonacci backoff per public key to prevent spam.
 - Who is here (2026-12-24, docs/design/flood-defense.md section 19). An app is told of itself, the owner and the people in front of it (whoever it writes with or follows, a group's members, whoever wrote what is on the screen), and is sent the list of members a hundred at a time while it is on the screen, searched on the server. A row has a short id (the code of the person's DID and add link) and no key; the whole key is asked for when somebody is opened and checked against the id. A name in a private message is never asked about. `src/relay/handlers/member_list.rs`; the app `src/engine/member_rows.rs`, the website `web/chat/chat-members.js`
 - Movement for a crowd (2026-12-23, docs/design/flood-defense.md sections 14 and 16). The shared world's movement goes to each player as one message of bytes a beat, some 14 bytes for each mover: the 8 nearest whenever they move, the next about seven times a second and the rest twice, nothing about somebody who stands still, and the game draws whoever comes less often later and on a curve, so nobody is seen to stop and start (`src/relay/handlers/game_moves.rs`, `crates/humanity-core/src/move_row.rs`, `src/net/sync.rs`, the numbers in `data/ship/shared_world.ron`). What goes to many players at once is one entry in the relay's queue (`game_interest.rs` `send_all`)
 - The line for the shared world (2026-12-23, docs/design/flood-defense.md section 15). The world takes 200 people at once (Server Settings, Line for the shared world; `data/server/world_line.ron`), apart from the chat. Whoever comes after them stands in a line with a place number and an estimated wait, and goes on using everything else; a turn is held for them, a dropped connection keeps its place, one address has a bounded share of the world and of the line, and a restart keeps the line. `src/relay/world_line.rs`, `src/relay/world_line_api.rs`; the app `src/engine/world_line.rs`, the website `web/shared/world-line.js` Where the owner allows it (a share of the places, 0 as shipped), somebody in the world brings a friend ahead from the friend's card (2026-12-24).
-- Homes open or not (2026-12-24, docs/design/ship-homes-and-logistics.md question 20). A server gives nobody a home, whether they join, choose one or move house, until its owner opens them (Server Settings, Homes on the ship; `open` in `data/server/homes.ron`, off on a new server); whoever has one keeps it, and people who join are guests who can take a bunk. `map` beside it shows or hides the map of which homes are free. `src/relay/handlers/homes_away.rs` (`Rules`, `may_have_one`)
+- Homes open or not (2026-12-24, docs/design/ship-homes-and-logistics.md question 20). A server gives nobody a home, whether they join, choose one or move house, until its owner opens them (Server Settings, Homes on the ship; `open` in `data/server/homes.ron`, off on a new server); whoever has one keeps it, whoever one is held for may take it, and everybody else who joins is a guest who can take a bunk. `map` beside it shows or hides the map of which homes are free. Before homes are open, "Let every home go" (All actions; `homes.start_over`) frees those given out so far. `src/relay/handlers/homes_away.rs` (`Rules`)
 - Homes of people who stay away (2026-12-24, docs/design/ship-homes-and-logistics.md question 19). When every home on the ship is taken and somebody asks for one, the home whose holder has been away longest goes to them, once that is more than 30 days (Server Settings, Homes on the ship; `data/server/homes.ron`; 0 keeps every home for good). What stood on it is packed and put back when its holder has a home again, and they are told in one sentence. `src/relay/handlers/homes_away.rs`, `src/relay/storage/homes_away.rs`, `src/relay/admin/homes.rs`
+- Home numbers, homes held for somebody, and prizes (2026-12-24, the same document, question 19, 9 to 11). Each ring counts its own homes from 1, the nearest to its first town hall, 16,005 of them, open or not; a home keeps its number while more of the ship opens, and for good from the day homes are open. The map of homes, in the app and on the website, shows the number and finds a home by it, with the nearest free number beside one that is not to be had; in the world it stands on a board by each front walk (`data/ship/house_sign.ron`). A server's owner can hold any home for one person (Homes held for somebody; `held`; the action `homes.hold`), who may take it at any time, and keep numbers aside as gifts and prizes (Home numbers kept aside; `aside`; `homes.aside`). Home 1488 of each ring is the hens' (`never`).
 - New accounts from one address (2026-12-24, docs/design/flood-defense.md section 3). Five in an hour come in freely; each further one answers the sign-in puzzle, a bit harder at each doubling, up to 100 an hour, so a school or a phone company's customers behind one address are not refused at the sixth. Both numbers are in Server Settings, Flood defense; code: `src/relay/handlers/sign_ups.rs`.
 - This month's traffic (2026-12-24, docs/design/flood-defense.md section 17). The owner types the host's allowance and the day its month begins (Server Settings, Traffic this month; `data/server/traffic.ron`); the server counts what its network cards send, says how long that lasts at the present rate, tells staff at half, three quarters and nine tenths, and when it would run out early the shared world takes fewer people at once; the chat and the website keep the rest. `src/relay/traffic.rs`, `src/relay/admin/traffic.rs`
 - After a slow moment (2026-12-24, docs/design/flood-defense.md section 20). When somebody's connection falls so far behind that messages are skipped, the app tells the server whom it draws in the shared world and is sent only what is not so, so nobody stays invisible or stands there after they left (relay `game_view_again`, `handlers/game_interest.rs`; app `engine/net_route.rs`). A server's owner sees how far behind the slowest connection is and how many times in the last hour one missed messages (Server Settings, System health; Servers you run, Health; relay `queue_watch.rs`).
@@ -3803,7 +3804,7 @@ docs/reference/findings/2026-12-21-real-market-data.md.
 
 ### Where you live: a map of the ship's homes, to pick yours (2026-12-23)
 The operator, 2026-12-23: "we could still add an interface to the website (maybe the new floor map without players suns?)" The first thing on Your home, in the app and on the website's `/your-home`: the ring laid flat, drawn as the town square's floor map is (points of light on dark stone, clouds behind them). Three stops, with everything between them: the whole ring, the streets, one home. Free homes are pale, taken ones amber, yours pink, parks green; homes that cannot be lived in yet are dim. **It never says who lives in a home** (docs/design/ship-homes-and-logistics.md, rule P7). Under it three cards: the home picked, with its address, its walk to the nearest town square (each of the ring's town squares is marked on the map) and **Live here**, which asks to move there and counts down the minute before the next move; **Find a home**, by street and house number, by the previous or next free one, and as a list of the free homes on that street, so nobody needs the map; and what the colours mean. By keyboard the arrows go from home to home, N to the next free one, + and - closer and further, Enter closer and Escape back; a screen reader hears what the map is, how many homes are free and each home as it is picked. On a phone the ring stands upright and every control is a finger's size; one finger moves the page until the map is close, then the map. On the website it needs no world and no app: the key Chat keeps in the browser is enough; without one the map still shows, from what the server tells anybody, and the page says how to get a key. **There is always a next step** (the operator the same evening: "we could have a barracks. Then we could have the emergency transport list of people that need a new server for a mothership so they can have a home, even a barracks."): with every home taken the page offers a bunk in the barracks, and with the bunks taken, or none built, a place on the emergency transport list for the next mothership, with the person's own number and a way off it; it says so when a bunk or a home comes free. The totals over the map say how many homes and bunks there are and are free, and how many people wait, and under them how many homes and bunks were taken and how many people joined the list in the last seven days; numbers only, never a name. The page says how long a home is kept, where one is picked (2026-12-24, the operator: "If the key doesn't respond on the chat server within a month the home slot is freed if/when the server(s) is full"), as the rule alone: the map never shows that somebody is away. The website reads `GET /api/ship/homes?ring=0` for anybody, and signed in asks `game_home_request` with the ring, again once a minute while somebody looks; the ring comes as one letter a plot (free, lived in, not ready, or what shared place it is), and Live here sends `game_move_home` with the plot's id. The map shows itself only once a server or the ship has given one.
-- **Until Flood Day** (2026-12-24) no home can be chosen: the map is there to look at, and the hens' sign stands on it (`src/gui/pages/home_map/sign.rs`, `sign` in `web/pages/your-home-map.js`; words `flood_day.*`; drawings `data/gui/pictures/flood_day_*.svg`, drawn by `src/gui/widgets/drawing.rs`). The server's `open` decides; without it the homes are closed.
+- **Until Flood Day** (2026-12-24) no home can be chosen: the map is there to look at, and the hens' sign stands on it (`src/gui/pages/home_map/sign.rs`, `sign` in `web/pages/your-home-map.js`; words `flood_day.*`; drawings `data/gui/pictures/flood_day_*.svg`, drawn by `src/gui/widgets/drawing.rs`). The server's `open` decides; without it the homes are closed. Whoever a home is held for reads that under the sign and may move there all the same.
 - Native: `src/gui/pages/home_map.rs` (`HomeMap`, `Ask`, `draw`, `place`, `growth`), `src/gui/pages/home_map/plan.rs` (the ring's sums: addresses, walks, the view; `offer`: a home, a bunk or the list; `Told`: what the ship says beside the ring), `src/gui/pages/home_map/paint.rs`, `src/gui/pages/your_home.rs` (`where_you_live`), `src/gui/pages/your_home/layout.rs` (the `where` widget)
 - Web: `web/shared/home-map.js` (the same sums and drawing), `web/shared/home-map.css`, `web/pages/your-home-map.js`, `web/pages/your-home.html`
 - Data: `data/gui/your_home.ron` (`where`), `data/gui/theme.ron` (`map_home_*`), `data/i18n/en.json` (`home_map.*`)
@@ -4219,8 +4220,10 @@ zone_view_ship showcase verbs.
 - Design: docs/design/ship-generator.md rung 1, docs/design/ship-geometry.md rung 1
 
 ### The Steel Ship Is Your Ship, on the 34 x 55 m Plot (2026-12-19)
-You now live on master plan 1.14's steel ship: two counter-turning rings of S690QL steel, 2,286 m
-in radius and 2,670 m long, turning once every 96 seconds for 1 g, 33,154 homes in all. A home's
+You now live on master plan 1.14's steel ship: two counter-turning rings of S690QL steel, 2,322 m
+in radius and 2,670 m long, turning once every 97 seconds for 1 g, 32,010 homes in all (2,286 m and 33,154 until
+2026-12-23, when eight town centres were to stand evenly round each; three rows a ring are kept free since
+2026-12-24, for a race track, a sea and a stream). A home's
 plot is 34 m along the ring's axis and 55 m round it (master plan 1.12), and a ring is as long as
 its whole row pairs (1.13), so no floor is left over at its ends. The rings carry no water (1.11,
 "bare rings"): their floors and soil shield the homes. The roof's vaults run round the ring, each
@@ -4235,6 +4238,12 @@ sized for its 225 m end vaults.
   hull and the air's own weight, as the generator does. Since question 39's roof (2 m panes on
   round bars over deep arches, in the generator 2026-12-21) it is 722 mm (5.67 t/m2), carrying
   55.6 kPa: the roof weighs 1.32 t a square metre of floor where 1.14 counts 0.3.
+- **Streets with a road and sidewalks** (2026-12-24): the 64 paths along each ring
+  have a sidewalk and a planted strip on both sides and a road of two lanes between them, 11.5 m wide at the eight town centres
+  (Main Street among them) and 7.5 m elsewhere, and the streets round the ring a shared
+  lane between two strips of grass, all the way round and overhead. The bands are data/ship/streets.ron
+  (crates/humanity-ship/src/streets.rs; the far streets from the same bands in `ship_homes`,
+  assets/shaders/pbr/90-fragment-main.wgsl; docs/design/home-grid.md 12.2).
 - **The homestead fills its plot** (2026-12-19): the house and its lift at the plot's back, the
   greenhouses, the hens' run and the grass beside them, and a 34 x 34 m garden from the street,
   its gate where the front walk comes in; the home pod turned under the house. The plot has no roof
@@ -4315,17 +4324,21 @@ sized for its 225 m end vaults.
   hub end a lift up the edge wall to each lift to the axis. They show on Maps' ship lineup; none is
   drawn in the world or can be used yet.
 - **The disc at the stern** (2026-12-19, one disc since 2026-12-20): one still disc past the last
-  ring, 4,682 m across and 30 m off it, the bow open (master plan 1.18: one disc a train, so one side
+  ring, 4,755 m across, 60 m deep and 30 m off it, the bow open (master plan 1.18: one disc a train, so one side
   of the ship always looks out at the stars, a planet or the Sun). Dry by master plan 1.16 (no
   shield water anywhere on the train): its steel frame alone, with no skirt and no collar
-  (`tail: Disc` in the order; sizes in `gen_rules.ron`'s `discs`). The ship is 5,455 m long and
-  0.91 Gt (0.74 until question 39's heavier roof, 2026-12-21). Raising `water_m` to 10 m gives the
-  disc 3.22.5's water face, skirt and collar back (5,465 m, 1.11 Gt). Compare ships has a "Tail" row: open or the disc.
+  (`tail: Disc` in the order; sizes in `gen_rules.ron`'s `discs`). The ship is 5,515 m long and
+  0.93 Gt (0.74 until question 39's heavier roof, 2026-12-21). Raising `water_m` to 10 m gives the
+  disc 3.22.5's water face, skirt and collar back (5,525 m, 1.15 Gt). Compare ships has a "Tail" row: open or the disc.
+- **What stands on the disc's back** (2026-12-24, sizes from the fleet study): the main hub, eight piers with 16
+  berths and 16 cranes, water and air tanks, engines, cooling blades, thrusters, a repair bay, homes, dishes, rails,
+  184 hatches and numbers a pilot can read from 70 km. A list in `gen_rules.ron` (`discs.back`), so a new thing on
+  the disc is a new row (`crates/humanity-ship/src/ship_gen/fittings.rs`). Not seen in the game yet; no ships at the berths.
 - **The spine and the bow mast** (2026-12-23, master plan 1.26): a still tube 300 m across down the
   whole axis, with the hub, the bearings, the spokes and the lifts round it; and on its bow end a mast
   785 m long through the middle of the mirror that will turn sunlight down the ship, the jump field's
   dark far pole, and a glass observatory 50 m across on the tip (`head: Mast` in the order; sizes in
-  `gen_rules.ron`'s `spine` and `mast`). With the mast the ship is 6,275 m long. Compare ships has a
+  `gen_rules.ron`'s `spine` and `mast`). With the mast and the disc's cooling blades the ship is 6,770 m long. Compare ships has a
   "Head" row: none, a mast or a locomotive. The mirror sends no light yet, and nobody can walk out there.
 - **The colony orders removed** (2026-12-19): the 10,000, 100,000 and 1,000,000 colony modules'
   order files are gone; the row of every size (Z, F9) shows the sector car, Drum 1 train and the
@@ -4384,7 +4397,7 @@ ring on both sides, the glass roof's panes letting the sky and the sun through, 
   ring's air to be lost for real (docs/design/ship-life-support.md, section 13.9, rung 3).
   Rules held by crates/humanity-ship/src/refuge_tests.rs.
 - **The ship's places** (crates/humanity-ship/src/ring_plots.rs): the homestead plots people can live on, every
-  one beside Main Street on both its sides (112 on the steel ship since 2026-12-23, twelve until then; the odd
+  one in the 48 columns nearest to Main Street (3,003 homes since 2026-12-25; those beside it alone until then; the odd
   rows' homes are the same home turned half round, facing the even rows' across their street;
   data/ship/homes.ron says how many columns), each with its street (the path round the ring) and
   front walk. A plot is named by its cell, `r0-32-0`, and a person reads its address, "1 Street 17"
@@ -5477,10 +5490,10 @@ Near the sea you see the bottom through the water, bent as water bends it, with 
 - Design: docs/design/water-rendering.md 2.5 and 2.7
 
 ### Surface Relief: Stones, Bark, Bricks and Boards That Stand Out (2026-12-23)
-Within 15 metres the ground's stones and clods, a tree's bark, the bricks and boards of the homes and the slabs of the paving have real depth: they hide what is behind them as you walk past, their sides catch the light, and each shades the hollow beside it. No two bricks lie quite level, plaster and soil have a grain, and rain gathers in what is low, so stones stand out of a puddle. How deep each is, is a number in a text file. Settings > Graphics > Surface relief: Full, Simplified or Off.
-- Native: `src/renderer/surface_relief.rs`
-- Shaders: `assets/shaders/pbr/89-surface-relief.wgsl`
-- Data: `data/materials/surface_relief.ron` (reloads live), `joint_mm` and its neighbours in `data/ship/looks.ron`
+Within 15 metres the ground's stones and clods, a tree's bark, the bricks and boards of the homes and the slabs of the paving have real depth: they hide what is behind them as you walk past, their sides catch the light, and each shades the hollow beside it. No two bricks lie quite level, plaster and soil have a grain, and rain gathers in what is low, so stones stand out of a puddle. The hard edges of stones, boards and machines are rounded by a few millimetres and catch the light, and stone, brick, render, concrete, soil and rust have bumps on bumps down to what the screen can show (2026-12-24). Years leave their marks by rule, none placed by hand: moss and lichen on old stone, soil splashed on the lowest 20 cm, streaks where rain runs down, paint worn off the edges, dust indoors. How deep, how round and how rough each is, is a number in a text file. Settings > Graphics > Surface relief: Full, Simplified or Off.
+- Native: `src/renderer/surface_relief.rs`, `src/renderer/soft_edges.rs`
+- Shaders: `assets/shaders/pbr/89-surface-relief.wgsl`, `91-lived-in.wgsl`
+- Data: `data/materials/surface_relief.ron` (reloads live), `joint_mm` and its neighbours, `edge_mm`, `detail` and `lived` in `data/ship/looks.ron`
 - Design: docs/design/surface-relief.md
 
 ### Screens Light the Room (2026-12-23)
@@ -6244,7 +6257,7 @@ plot in the same step; each household permit still running is given again for th
 in the house is stood on the street by its old door. Which homes are lived in is told to everyone anew once
 a minute, all changes together, as a map of the ring in one letter a plot (`RingMap`), and never who lives
 there. A server's owner frees a home by its address ("3 Street 17"). Offline there is no server and no wait.
-- Native: `src/engine/home_address.rs`, `src/engine/household.rs` (`house_moved`); the map: `crates/humanity-ship/src/home_cells.rs`
+- Native: `src/engine/home_address.rs`, `src/engine/household.rs` (`house_moved`); the rig's verb `{"move_house":"r0-33-0"}` (`engine/ipc.rs`); the map: `crates/humanity-ship/src/home_cells.rs`
 - Relay: `src/relay/handlers/home_plots.rs` (`move_house`, `LivedIn`), `src/relay/storage/plots.rs` (`move_plot`), `src/relay/handlers/move_check.rs` (`house_gone`)
 **Who may come into your home (2026-12-25, docs/design/who-may-come-in.md, rungs 1 and 2):** on the Home page, in the Household card:
 nobody (as every home starts), friends, or everybody, who is asked about once more. Visitors look round, and take, move and
@@ -6330,6 +6343,10 @@ by key. Tests: `showroom_tests.rs` (`the_picker_reads_evenly_at_the_operators_si
 - Data: `data/ship/lawns.ron` (the lawns and the flowers), `mown_lawn`, `meadow` and `flower_bed` in `data/ship/looks.ron`, `ground` and `floor` in `data/homes/gardens/`
 - Native: `crates/humanity-ship/src/lawns.rs` (`Lawns`, `Lawn::patch`, `Flower::mesh`), `src/engine/lawns.rs` (`growing`, `prepare`, `place`), `crates/humanity-ship/src/ship_looks.rs` (`Pattern::Lawn`), `assets/shaders/pbr/00-bindings-vertex.wgsl` (`is_lawn`, `lawn_sway`), `assets/shaders/pbr/90-fragment-main.wgsl` (`lawn_tufts`)
 - Tests: `lawns::tests::every_green_ground_has_its_grass`, `lawns::tests::a_patch_is_blades_that_stand`, `lawns::tests::a_flower_has_its_head_on_top`, `lawns::tests::a_slip_in_the_file_is_said`, `engine::lawns::tests::a_lawn_keeps_to_its_budget`, `engine::lawns::tests::a_meadow_aboard_is_the_planets`, `engine::lawns::tests::the_lawns_follow_the_planets_grass_settings`, `engine::lawns::tests::a_lawns_patches_cover_it_and_end_where_it_does`, `engine::lawns::tests::flowers_stand_where_they_stood_and_in_drifts`
+
+**The streets' strips are planted (2026-12-25, docs/design/home-grid.md 13.7).** Beside both sidewalks of every street along the ring runs a strip, 85 cm wide where there is a town center and 35 cm elsewhere, that was bare mulch. Low leaves grow in it with alliums, cornflowers, daisies, marigolds, tulips and violets in drifts of a few steps, so the colors change as you walk; it stands open at crossings, gates and doors.
+- Data: `street_strip` in `data/ship/lawns.ron` (what grows, Notepad-editable) and in `data/ship/looks.ron` (its ground); where the strips lie: `data/ship/streets.ron`
+- Tests: `engine::lawns::tests::the_streets_strips_are_planted`, `lawns::tests::every_green_ground_has_its_grass`
 
 **Flowers at the windows (2026-12-25, docs/design/home-grid.md 13.7).** A box of flowers hangs under every window that looks out, and a tub stands on each side of every outside door: on the homes, the town hall, the mall, the commons' halls and the neighbourhoods' commons. The lamp posts of the shared places carry a ring of them over your head. Each home is dealt daisies, geraniums, lobelias, marigolds, petunias, all kinds together or none, and you pick your own on the Home page. Where they stand is worked out from the house's walls, never under a roof, among the hens or over the next plot's line. They need no care and nobody bumps into them.
 - Data: `flowers` in `data/homes/finishes.ron` (colours, sizes, how many, how far they hang), the `flowers` choice in `data/homes/variety/homestead.ron`, `finishes` of a hall in `data/ship/shared_places.ron`
@@ -6909,8 +6926,8 @@ segments by the walk's own height rule, every placed machine and piece of furnit
 footprint, the floors of the ship's zones, corridors and slabs from its layout): 0.1 m cells whose
 centres keep a body's 0.25 m radius clear, merged into convex rectangles joined by portals, rebuilt
 only when the fingerprint of what it was built from changes (a table moved), and every frame with
-the Dev page's "Turn off all reuse" switch off. Paths are A* over the rectangles, string-pulled by
-the funnel algorithm; people avoid each other by ORCA (optimal reciprocal collision avoidance) and
+the Dev page's "Turn off all reuse" switch off. Paths are the shortest walk there is over the rectangles
+(Polyanya, since 2026-12-24); people avoid each other by ORCA (optimal reciprocal collision avoidance) and
 keep off the walk's edge; a body's centre never enters furniture or a wall. The dev crowd's walkers
 (the `crowd` verb, aboard) use it and open automatic doors as they come; the relay's crew adopt it
 next (design section 9). No doorway queueing yet (rung 2): a walker stuck 4 s gives its destination

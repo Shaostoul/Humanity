@@ -70,7 +70,7 @@ fn snapshot_first_steps_notices() {
 /// Maps increment 1: the page as opening it from the game leaves it, with a
 /// fixed feed (the shipped home at game hour 1, 2026-09-27 12:00 UTC on the
 /// sky clock) and no 3D world (a snapshot has no engine): following you, the
-/// UHS Mothership's outline and icon at the centre on its synchronous ring,
+/// UHS Kintsugi's outline and icon at the centre on its synchronous ring,
 /// labelled with its real height, the page saying why the ship is not drawn
 /// for real, and no "400 km LEO" anywhere.
 #[test]

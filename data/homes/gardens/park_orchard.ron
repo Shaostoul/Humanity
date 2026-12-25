@@ -19,7 +19,8 @@
 // room for one more crop, and raspberries along the near block's back.
 (
     name: "Community orchard and allotments",
-    default_for: ["park"],
+    // The park with its front on Main Street or an avenue, and the one open on its street.
+    default_for: ["park", "park_street"],
     zone: "park-green",
     // The whole park in mown grass (data/ship/looks.ron, data/ship/lawns.ron).
     floor: Some("mown_lawn"),

@@ -58,6 +58,13 @@ impl BoxBars {
         let (near, far) = (-self.gap_m * slope, -(self.gap_m + self.depth_m) * slope);
         (near.min(far) - self.width_m / 2.0, near.max(far) + self.width_m / 2.0)
     }
+
+    /// How much of what you see of one is its side, 0 to 1; the rest is its top or its underside. The ring's light
+    /// comes from straight over it and never touches a side. LOCKSTEP with `ship_arch_side`.
+    pub fn side(&self, slope: f64) -> f64 {
+        let deep = self.depth_m * slope.abs();
+        deep / (deep + self.width_m).max(1e-6)
+    }
 }
 
 /// How much of a far light's full strength the half of a round bar turned to you shows, on average, when
@@ -137,6 +144,58 @@ mod tests {
         }
     }
 
+    /// How much of an arch you see is its side: none from straight over it, three quarters at 45 degrees, nearly all from
+    /// far along the roof, where the arches are dark (BUG-800), by casting lines at the box.
+    #[test]
+    fn roof_lines_far_arches_show_you_their_sides() {
+        for deg in (-85..=85).step_by(5) {
+            let slope = (deg as f64).to_radians().tan();
+            let (from, to) = ARCH.hides(slope);
+            // A line meets the top if it is over the arch as it leaves the arch's upper face.
+            let n = 20_000;
+            let top = ARCH.gap_m + ARCH.depth_m;
+            let on_top = (0..n).filter(|i| (from + (to - from) * (*i as f64 + 0.5) / n as f64 + top * slope).abs() < ARCH.width_m / 2.0).count();
+            let side = 1.0 - on_top as f64 / n as f64;
+            assert!((ARCH.side(slope) - side).abs() < 1e-3, "at {deg}: {} against {side}", ARCH.side(slope));
+        }
+        assert!((ARCH.side(1.0) - 0.75).abs() < 1e-9 && ARCH.side(0.0) == 0.0);
+    }
+
+    /// What `ship_pane_across` works out: the way `v` grows along a pane facing `n`, from a pixel's step right and down.
+    /// None on a strip that stands square to the pane.
+    fn across(n: glam::DVec3, dx: glam::DVec3, dy: glam::DVec3, dv: (f64, f64)) -> Option<glam::DVec3> {
+        let square = dx.cross(dy);
+        let turned = n.dot(square);
+        let grows = (dy.cross(n) * dv.0 + n.cross(dx) * dv.1) * turned.signum();
+        (turned.abs() > 0.5 * square.length() && grows.length_squared() > 0.0).then(|| grows.normalize())
+    }
+
+    /// THE PAINTED LINES LIE WHERE THE BARS DO (BUG-800): seen by a camera over the pane and by one under it, on either of the
+    /// pane's two faces, the way across the bars is the way their coordinate grows. It came out backward on every face
+    /// turned to the eye, so each painted arch lay in front of its real one. A strip square to the pane has no such way.
+    #[test]
+    fn roof_lines_the_way_across_is_the_way_it_grows() {
+        use glam::DVec3;
+        let grows = DVec3::new(0.6, 0.0, -0.8);
+        for (eye, pitch) in [(DVec3::new(3.0, 100.0, 7.0), -0.35f64), (DVec3::new(3.0, -25.0, 7.0), 0.6)] {
+            // Where the ray of pixel (px, py) of a 2560 x 1440 view meets the pane y = 0; py runs down the screen.
+            let at = |px: f64, py: f64| {
+                let (f, r) = (DVec3::new(0.0, pitch.sin(), -pitch.cos()), DVec3::X);
+                let ray = f + r * ((px - 1280.0) / 720.0) - r.cross(f) * ((py - 720.0) / 720.0);
+                eye - ray * (eye.y / ray.y)
+            };
+            for (px, py) in [(300.0, 700.0), (1310.0, 800.0), (2400.0, 650.0)] {
+                let p = at(px, py);
+                let (dx, dy) = (at(px + 1.0, py) - p, at(px, py + 1.0) - p);
+                for n in [DVec3::Y, DVec3::NEG_Y] {
+                    let way = across(n, dx, dy, (grows.dot(dx), grows.dot(dy))).expect("a pane has a way across");
+                    assert!(way.dot(grows) > 0.999, "{way} is not {grows}, seen from {eye} on the face {n}");
+                }
+            }
+        }
+        assert_eq!(across(DVec3::Y, DVec3::X * 0.01, DVec3::Y * 0.01, (0.0, 0.0)), None, "a strip square to the pane");
+    }
+
     /// A round bar's light is the mean over the half you see: over three quarters of the light's strength from
     /// behind you, a sliver from behind it, the same as adding it up piece by piece.
     #[test]
@@ -178,6 +237,12 @@ mod tests {
             "let near = -arch.z * slope;",
             "let far = -(arch.z + arch.y) * slope;",
             "return vec2<f32>(min(near, far) - 0.5 * arch.x, max(near, far) + 0.5 * arch.x);",
+        ]);
+        holds(main, "ship_arch_side", &["let deep = arch.y * abs(slope);", "return deep / max(deep + arch.x, 1.0e-6);"]);
+        holds(main, "ship_pane_across", &[
+            "let turned = dot(n, square);",
+            "let grows = (cross(wp_dy, n) * dv.x + cross(n, wp_dx) * dv.y) * sign(turned);",
+            "if (abs(turned) > 0.5 * length(square) && dot(grows, grows) > 0.0) {",
         ]);
         holds(shared, "ship_bar_lit", &["let diffuse = square * (sqrt(1.0 - c * c) + (PI - acos(c)) * c) * 0.25;"]);
     }

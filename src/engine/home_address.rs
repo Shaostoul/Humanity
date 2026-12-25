@@ -19,7 +19,7 @@ use std::time::{Duration, Instant};
 
 use glam::Vec3;
 use humanity_core::i18n::{t, tf};
-use humanity_ship::home_cells::{address_words, PlotKey, RingMap};
+use humanity_ship::home_cells::{address_words, home_words, PlotKey, RingMap};
 use humanity_ship::ship_structure::ShipStructure;
 use humanity_ship::starts::{HomeAnswer, TAKE_BUNK, TRANSPORT_LIST};
 use humanity_systems::persistence::live_save::active_home;
@@ -103,9 +103,12 @@ fn show_map(gui: &mut GuiState, ring: &RingMap, mine: Option<&str>, said_of: &Ho
         margin_m: ring.margin_m,
         line_every: at(ring.line_every),
         squares: ring.squares.iter().map(|(row, col)| (at(*row), at(*col))).collect(),
+        hall_m: ring.hall_m,
         kinds: ring.kinds.clone(),
+        fixed: ring.fixed,
+        written: ring.written.clone(),
     };
-    let own = mine.and_then(PlotKey::of).filter(|k| k.ring == ring.ring).and_then(|k| Some((at(k.row), at(k.column(ring.cols)?))));
+    let on_it = |plot: Option<&str>| plot.and_then(PlotKey::of).filter(|k| k.ring == ring.ring).and_then(|k| Some((at(k.row), at(k.column(ring.cols)?))));
     let Some(plan) = map_plan::Plan::new(said) else { return };
     let room = said_of.room.map(|r| map_plan::Room {
         bunks: r.bunks as usize,
@@ -116,12 +119,12 @@ fn show_map(gui: &mut GuiState, ring: &RingMap, mine: Option<&str>, said_of: &Ho
     });
     let grown = said_of.new_7_days.unwrap_or_default();
     let told = Told {
-        mine: own,
+        mine: on_it(mine),
+        held: on_it(said_of.held_for_you.as_deref()),
         open: said_of.open,
         room,
         wait_s: u64::from(said_of.wait_s.unwrap_or(0)),
         new_7_days: map_plan::New7Days { homes: more(grown.homes), bunks: more(grown.bunks), waiting: more(grown.waiting) },
-        ..Told::default()
     };
     gui.homes.home_map.take(plan, told);
     gui.homes.home_map_of = Some((gui.player.save_slot.clone(), mine.map(str::to_string)));
@@ -183,7 +186,7 @@ pub(crate) fn hear(gui: &mut GuiState, answer: &HomeAnswer) {
     if let Some(why) = answer.refused {
         tell(gui, crate::gui::pages::where_you_live::refused_words(why, answer.wait_s), false);
     } else if let Some(home) = answer.plot.as_ref().filter(|_| answer.chose) {
-        tell(gui, tf("home_map.you_live", &[("address", &address_words(&home.id))]), true);
+        tell(gui, tf("home_map.you_live", &[("address", &home_words(&home.id, home.number))]), true);
     } else if gui.homes.home_map.asking_a_place() && here {
         // The page says where they stand now by itself.
         tell(gui, String::new(), true);
@@ -308,7 +311,7 @@ mod tests {
         feed_map(&mut gui);
         assert!(gui.homes.home_map.ready() && gui.homes.home_map.is_open(), "your own world waits for no day");
         assert_eq!(gui.homes.home_map_of, Some((SaveSlot::Offline, Some("r0-32-0".into()))));
-        gui.homes.home_map.ask_for(Ask::Home { row: 20, col: 251 });
+        gui.homes.home_map.ask_for(Ask::Home { row: 20, col: 255 });
         feed_map(&mut gui);
         assert_eq!(gui.homes.move_house.take().as_deref(), Some("r0-20-1"));
         tell(&mut gui, "done".into(), true);
@@ -320,7 +323,7 @@ mod tests {
         gui.player.save_slot = crate::gui::pages::where_you_live::server_slot(&gui).expect("a server");
         feed_map(&mut gui);
         assert!(!gui.homes.home_map.ready() && gui.homes.home_map_asked.is_none(), "not connected, so not asked");
-        let ring = gui.build.ship_structure.as_ref().unwrap().rings[0].lived_in(["r0-30-0"]);
+        let ring = gui.build.ship_structure.as_ref().unwrap().rings[0].with(["r0-30-0"], humanity_ship::home_cells::TAKEN);
         let said = |open| HomeAnswer { map: Some(ring.clone()), wait_s: Some(7), open, ..Default::default() };
         hear(&mut gui, &said(None));
         assert!(gui.homes.home_map.ready() && gui.homes.home_map_of.as_ref().is_some_and(|(_, mine)| mine.is_none()), "a guest's");
