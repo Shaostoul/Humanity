@@ -589,6 +589,11 @@ pub(crate) fn on_message(cx: &mut Ctx, v: &serde_json::Value) -> bool {
     if !is_ours(ty) {
         return false;
     }
+    if cx.gui.homes.look.away() {
+        // A copy of a home stands in the world (engine/home_look.rs), and what this would give back would go with it. It is let
+        // go like an answer that was lost: the next session's lists settle what it was about.
+        return true;
+    }
     match serde_json::from_value::<FromRelay>(v.clone()) {
         Ok(m) => receive(cx, m),
         Err(e) => log::warn!("Shared building: a {ty} this game cannot read ({e}); ignored"),
@@ -1057,6 +1062,10 @@ pub(crate) fn tick_core(cx: &mut Ctx, real_dt: f32, joined: bool, welcomed: bool
     }
     if cx.sb.active && !(joined && welcomed) {
         leave(cx);
+    }
+    if cx.gui.homes.look.away() {
+        // Nothing is given back into a copy of a home: a paid-for build that never went comes back once your own stands again.
+        return;
     }
     if !joined {
         // Out of the shared world nothing can be sent: a paid-for build that never went comes

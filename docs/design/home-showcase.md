@@ -47,7 +47,10 @@ more than 4,000 machines or a number no home has, or is damaged. A machine, a li
 The copy stands in the world in place of your own home. It is a save of its own (`SaveSlot::Shown`) that is never written:
 your own home is saved first and waits, and nothing you do in the copy is kept. You arrive with empty hands. H (a row in
 `data/keybinds.toml`) takes you back to where you stood, and so does Go back on the Your home page. While you look around you
-are alone: you leave the server's shared world and join it again when you are back.
+are alone: you leave the server's shared world and join it again when you are back. What is still on its way to you as the
+copy opens (what a wall you took down was made of, what a build that never went had taken) is not given back into the copy,
+where it would be lost: it waits, and comes back once your own home stands again (`HomeLook::away`, read by
+`src/engine/shared_build.rs`).
 
 The **example home** is the homestead a new person starts with, with every bed and tower planted. What grows in it is
 `data/homes/example.ron`.
@@ -72,6 +75,11 @@ The **example home** is the homestead a new person starts with, with every bed a
      the choice of who sees it says that;
    - the message goes when the room's keep time is up, and the item on the Files page stays. Taking a home back (rung 5)
      removes the item, not only the message.
+   - everybody in the room can open the copy, somebody the owner has blocked too: the words beside the button say so. The
+     post itself is left to what blocking does in any room;
+   - **under the protected setup no copy of a home leaves the device**, as it gives no household permit: the button is not
+     there, and the Files page's form, a file added to an item, an upload begun before and the chat's Attach refuse the file
+     (`gui/home_look.rs` `stays_here`). Refused outright: the PIN doesn't let it through.
 5. **Taking it back**. Built 2026-12-25: "Homes you posted", in the same place on the Your home page, opens the Files page on
    the person's own homes, each with its Remove. The card in the chat then says the home isn't there.
 
@@ -82,7 +90,10 @@ The **example home** is the homestead a new person starts with, with every bed a
   refused.
 - `src/engine/home_look_tests.rs`: the example stands whole on the ship; nothing done in a copy is written; you come back to
   your own world as you left it; the same home on two plots makes the same copy; the picture waits for dark screens, and the
-  form opens with nothing sent.
+  form opens with nothing sent. `src/engine/shared_build_tests.rs`
+  `nothing_is_given_back_while_a_copy_of_a_home_is_looked_round`.
+- The protected setup: `no_copy_of_a_home_leaves_a_protected_device` (the Files page) and
+  `attach_sends_no_copy_of_a_home_from_a_protected_device` (the chat).
 - `src/gui/pages/files/relay_round5_tests.rs` `a_home_one_player_posts_is_walked_through_by_another`: over the server's own
   routes, with one player's app posting and another's fetching. `src/relay/upload_rules_tests.rs` and `home_copy/tests.rs`
   try damaged copies, 4,000 of them, on what the server and the game read with.
@@ -96,7 +107,8 @@ built from a list of what may go in. `HomeCopy` is that copy for both, so there 
   (`access: "private"` in data/rooms.ron), then as the owner ticks them on the Your home page. It is saved with the home
   (`WorldSave.closed_to_visitors`, read through `home_copy::closed_rooms`). The example home has nothing closed.
 - **Shut rooms** are built (`HomeCopy::but_for`): a shut room's door is there, and its walls inside, furniture, machines and
-  plants are not in the copy at all. Nothing left in it speaks of them either: a cable, a pipe, a plant or a place for a
+  plants are not in the copy at all, nor is what stands past the line round the plot, where such a room goes on past it (a
+  room shared with the home behind). Nothing left in it speaks of them either: a cable, a pipe, a plant or a place for a
   piece goes with the machine it belongs to, even where that machine has a name of the game's own.
 - **The animals** are the ones every homestead starts with, standing where the home has a place for them. How many the
   owner has left is not in the copy: it would tell strangers which of them died.

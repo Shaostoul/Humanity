@@ -184,6 +184,9 @@ pub(crate) fn start_attach(state: &mut GuiState, path: &std::path::Path, name: &
 
 /// [`start_attach`] through `t` (the tests' simulated server).
 pub(crate) fn start_attach_with(state: &mut GuiState, path: &std::path::Path, name: &str, len: u64, to: super::api_items::AttachTo, t: Arc<dyn Transport>) -> Result<(), String> {
+    if let Some(words) = crate::gui::home_look::stays_here(state, name) {
+        return Err(words.to_string());
+    }
     let Some(token) = super::token_here(state) else {
         return Err(crate::gui::pages::chat::not_signed_in_yet().to_string());
     };
@@ -369,6 +372,12 @@ pub(crate) fn on_event(state: &mut GuiState, local: u64, e: Event) {
 /// or, made from an item's edit form (round 5), add it to that item instead.
 fn publish_entry(state: &mut GuiState, local: u64, filename: String) {
     let Some(record) = entry(state, local).map(|e| e.record.clone()) else { return };
+    if let Some(words) = crate::gui::home_look::stays_here(state, &record.name) {
+        if let Some(e) = entry(state, local) {
+            e.after = After::NotPublished { filename, words: words.to_string() };
+        }
+        return;
+    }
     match signer_here(state) {
         Some(signer) => {
             match &record.attach {

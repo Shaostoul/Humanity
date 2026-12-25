@@ -12,7 +12,7 @@ fn data() -> PathBuf {
 }
 
 /// Your own home on a server, left for the example home.
-fn looking() -> GuiState {
+pub(crate) fn looking() -> GuiState {
     let mut gui = GuiState::default();
     let starts = Starts::load(&data());
     let own = SaveSlot::Server { server: "https://a.example".into(), identity: "ab".repeat(32) };
@@ -138,7 +138,7 @@ fn a_copy_to_post_waits_in_the_form_with_a_picture_of_dark_screens() {
     let mut gui = looking();
     let shared = humanity_core::test_temp::dir("home_look_post");
     assert!(!gui.homes.look.screens_dark() && picture_due(&mut gui.homes.look).is_none(), "nobody asked for a picture");
-    post(&mut gui.homes.look, &shared).expect("your own copy can be posted");
+    post(&mut gui, &shared).expect("your own copy can be posted");
     let mut frames = 0;
     let picture = loop {
         assert!(gui.homes.look.screens_dark(), "a screen is lit in the picture");
@@ -169,16 +169,23 @@ fn a_copy_to_post_waits_in_the_form_with_a_picture_of_dark_screens() {
     assert!(form.post_on && form.post_to == "showcase" && !form.sending);
 
     // No picture is no reason to stop; and a home somebody else posted is not yours to post.
-    post(&mut gui.homes.look, &shared).unwrap();
+    post(&mut gui, &shared).unwrap();
     while picture_due(&mut gui.homes.look).is_none() {}
     let picture = gui.homes.look.post.as_ref().unwrap().picture.clone();
     assert!(pictured(&mut gui, &picture, &Err("the disk is full".into())));
     assert!(gui.tools.files.form.as_ref().is_some_and(|f| f.more.is_empty()));
     gui.homes.look.now.as_mut().unwrap().theirs = true;
-    assert!(post(&mut gui.homes.look, &shared).is_err() && gui.homes.look.post.is_none());
+    assert!(post(&mut gui, &shared).is_err() && gui.homes.look.post.is_none());
+    // Under the protected setup nobody posts their home: no file is written, and no picture is taken.
+    gui.homes.look.now.as_mut().unwrap().theirs = false;
+    gui.chat.protected.setup.on = true;
+    let files = || std::fs::read_dir(&shared).unwrap().count();
+    let before = files();
+    assert!(post(&mut gui, &shared).is_err() && gui.homes.look.post.is_none() && files() == before);
+    gui.chat.protected.setup.on = false;
     // Going back puts the lights on again.
     gui.homes.look.now.as_mut().unwrap().theirs = false;
-    post(&mut gui.homes.look, &shared).unwrap();
+    post(&mut gui, &shared).unwrap();
     leave(&mut gui, true);
     assert!(!gui.homes.look.screens_dark());
 }

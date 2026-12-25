@@ -468,6 +468,12 @@ impl ProtectedSetup {
         !self.on
     }
 
+    /// May a copy of a home leave this device (gui/home_look.rs)? Never while the setup is on, and refused outright, for the
+    /// reason a permit is: whoever opens a copy walks through this person's home.
+    pub fn home_copy_allowed(&self) -> bool {
+        !self.on
+    }
+
     /// Is a public room listed? Read-only rooms always are; the rest only while the setup is off
     /// or they were shown with the PIN (10h).
     pub fn lists_room(&self, read_only: bool) -> bool {

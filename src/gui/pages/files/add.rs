@@ -645,9 +645,13 @@ pub(crate) fn shown_licence(form: &Form, licences: &api::Licences) -> String {
 /// Send the form: a picked file starts its upload, which joins the list on the page and is
 /// published when it is up with what this form says (true: the form is done and closes); a file
 /// already on the server is published now, the form waiting for the answer.
-fn send_form(state: &mut GuiState, form: &mut Form, members_server: bool) -> bool {
+pub(crate) fn send_form(state: &mut GuiState, form: &mut Form, members_server: bool) -> bool {
     let (name, _) = form.file();
     let name = name.to_string();
+    if let Some(words) = std::iter::once(&name).chain(form.more.iter().map(|m| &m.name)).find_map(|n| crate::gui::home_look::stays_here(state, n)) {
+        form.problem = words.to_string();
+        return false;
+    }
     // The recovery phrase guard (step F): nothing published may carry it.
     if crate::engine::warnings::guard_stops(state, &[&form.title, &form.description, &name]) {
         return false;

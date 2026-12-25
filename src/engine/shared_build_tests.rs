@@ -956,6 +956,47 @@ fn a_take_down_the_relay_did_gives_back_once_across_a_respawn_and_a_lost_answer(
     assert_eq!(g.pieces(), vec![(9, "plot:r0-32-0".to_string(), true)]);
 }
 
+/// NOTHING IS GIVEN BACK INTO A COPY OF A HOME (engine/home_look.rs), whose things are gone when you leave it: neither what a
+/// take-down answered meanwhile brings, nor what a paid-for build that never went had taken. Both wait until your own home
+/// stands again, and come back once.
+#[test]
+fn nothing_is_given_back_while_a_copy_of_a_home_is_looked_round() {
+    let mut g = Game::at("r0-32-0");
+    let welcome = |id: u32| serde_json::json!({ "type": "game_welcome", "player_id": id });
+    g.welcome(welcome(3));
+    g.hear(&list("plot:r0-32-0", 3, vec![piece(7, "wood_wall", [20.0, 0.0, 20.0], T - 100.0, true)]));
+    let e = g.entity(7);
+    let (name, back) = build_place::kept_piece_back(&g.world, Some(&registry()), e);
+    assert_eq!(build_place::take_down_entity_on(&mut g.sb, &mut g.world, &g.data, &g.gui, e, &name, &back), None);
+    g.frame(0.3);
+    let req = g.sent().iter().find(|m| m["piece_id"].as_u64() == Some(7)).and_then(|m| m["req_id"].as_u64()).expect("the take-down went") as u32;
+    let at = in_plot("r0-32-0", 26.0, 30.0);
+    g.paid("plot:r0-32-0", "wood_wall", at.x, at.z, planks(5));
+
+    g.gui.homes.look.now = crate::engine::home_look::tests::looking().homes.look.now.take();
+    let quiet = |g: &Game, when: &str| {
+        let ops = g.ops();
+        assert!(ops.is_empty() && g.gui.shell.pending_notices.is_empty(), "{when}: {ops:?} {:?}", g.gui.shell.pending_notices);
+    };
+    g.out(0.016);
+    assert!(g.hear(&unbuilt("plot:r0-32-0", 4, 7, Some(req))));
+    g.out(0.016);
+    quiet(&g, "in the copy");
+    let look = g.gui.homes.look.now.take().expect("the copy");
+    g.gui.homes.look.returning = Some(look.back);
+    g.out(0.016);
+    quiet(&g, "your own home does not stand yet");
+
+    g.gui.homes.look.returning = None;
+    g.out(0.016);
+    assert_eq!(g.ops(), vec![plank_op(5)], "what the build that never went had taken");
+    g.rejoining(0.016);
+    g.welcome(welcome(4));
+    g.hear(&list("plot:r0-32-0", 5, vec![]));
+    assert_eq!(g.ops(), vec![plank_op(5), plank_op(6)], "the relay took 7 down: its planks, once");
+    assert_eq!(g.sb.counts(), (0, 0, 0));
+}
+
 /// A TAKE-DOWN WHOSE ANSWER IS LOST IN A SESSION IS SETTLED BY THE LIST ASKED FOR LATER (review of
 /// increment 5, finding 2). The home on r0-32-0, walls 7 and 8 of ours. F at both; the relay takes 7
 /// down and refuses 8, and both answers are lost to a socket that fell behind (no rejoin, no

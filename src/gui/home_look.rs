@@ -94,6 +94,12 @@ impl HomeLook {
         self.now.as_ref().map(|l| SaveSlot::Shown { n: l.n })
     }
 
+    /// Whether a copy stands in the world, or your own is still on its way back: whatever is given to you now would go into
+    /// the copy and be gone with it (engine/shared_build.rs).
+    pub fn away(&self) -> bool {
+        self.now.is_some() || self.returning.is_some()
+    }
+
     /// Whether the pictures on the screens of the home stay out of the scene now ([`Post`]).
     pub fn screens_dark(&self) -> bool {
         self.post.is_some()
@@ -121,19 +127,22 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             ui.label(RichText::new(tf("home_look.looking", &[("name", &l.copy.name)])).size(theme.font_size_body).color(theme.text_primary()));
             widgets::body_hint(ui, theme, t("home_look.nothing_kept"));
             ui.add_space(theme.spacing_sm);
+            let may_post = !l.theirs && state.chat.protected.setup.home_copy_allowed();
             ui.horizontal_wrapped(|ui| {
                 if widgets::Button::primary(t("home_look.back")).hint("home_look.back_hint").show(ui, theme) {
                     ask = Some(Ask::Back);
                 }
-                if !l.theirs && widgets::Button::secondary(t("home_look.post")).hint("home_look.post_hint").show(ui, theme) {
+                if may_post && widgets::Button::secondary(t("home_look.post")).hint("home_look.post_hint").show(ui, theme) {
                     ask = Some(Ask::Post);
                 }
             });
-            if !l.theirs {
+            if may_post {
                 widgets::body_hint(ui, theme, t("home_look.post_note"));
                 if only_the_address(state) {
                     widgets::glossary_text(ui, theme, "home_look.post_unverified");
                 }
+            } else if !l.theirs {
+                widgets::body_hint(ui, theme, t("home_look.protected"));
             }
             return;
         }
@@ -197,7 +206,18 @@ pub fn draw_closed(ui: &mut egui::Ui, theme: &Theme, home: &HomeDesign, private:
 
 /// Whether `f` is a copy of a home, by its name.
 pub fn is_home(f: &ItemFile) -> bool {
-    f.filename.rsplit_once('.').is_some_and(|(_, ending)| ending.eq_ignore_ascii_case(ENDING))
+    names_a_home(&f.filename)
+}
+
+fn names_a_home(file: &str) -> bool {
+    file.rsplit_once('.').is_some_and(|(_, ending)| ending.eq_ignore_ascii_case(ENDING))
+}
+
+/// Why the file named `file` does not leave this device, in words: it is a copy of a home and the protected setup is on. Every
+/// way a person sends a file asks this first: the Files page's form, a file added to an item, an upload carried on, and the
+/// chat's Attach. None for any other file.
+pub fn stays_here(state: &GuiState, file: &str) -> Option<&'static str> {
+    (names_a_home(file) && !state.chat.protected.setup.home_copy_allowed()).then(|| t("home_look.protected"))
 }
 
 /// Whether `item` can be walked through here: it holds a home, and this device has the 3D world.
@@ -270,7 +290,27 @@ pub fn keys(state: &GuiState) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::gui::pages::test_clicks::Kit;
     use crate::gui::ChatUser;
+
+    /// THE CARD OFFERS NO POSTING UNDER THE PROTECTED SETUP: it says why instead; and beside the button it says who can open what
+    /// is posted.
+    #[test]
+    fn a_protected_device_is_told_why_there_is_no_button_to_post() {
+        let kit = Kit::new(|ctx, theme, state| ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_card(ui, theme, state))));
+        let home = humanity_systems::persistence::SavedHome { design: HomeDesign::built_in("homestead").unwrap(), machines: Default::default() };
+        let copy = HomeCopy::of("A home", "homestead", &home, &[]).unwrap();
+        let save = WorldSave::new_offline(String::new(), String::new());
+        let back = Back { slot: Default::default(), save, at: Default::default(), pairing: String::new(), solo: true };
+        let mut state = GuiState::default();
+        state.homes.look.now = Some(Looking { copy, theirs: false, n: 1, back });
+        for on in [false, true] {
+            state.chat.protected.setup.on = on;
+            let shown = |state: &mut GuiState, key: &str| kit.shows(state, t(key));
+            assert_eq!((shown(&mut state, "home_look.post"), shown(&mut state, "home_look.post_note")), (!on, !on), "the setup {on}");
+            assert_eq!(shown(&mut state, "home_look.protected"), on);
+        }
+    }
 
     /// Who posts a home before an admin verified them is told what the others would see, and nobody else is.
     #[test]
