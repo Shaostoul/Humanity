@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2559 Rust files (1,146,671 lines) under `src/` and `crates/*/src/`; 249 JavaScript files (148,595 lines) under `web/`.
+2559 Rust files (1,146,715 lines) under `src/` and `crates/*/src/`; 249 JavaScript files (148,595 lines) under `web/`.
 
 ## Folders
 
@@ -2332,10 +2332,10 @@
 - `effect_shapes.rs` (628): What an effect draws besides its particles (2026-12-22, docs/design/visual-effects.md, blocks 3 and 4): glowing SURFACES (a shield, a hologram, a column of light, a ring on the ground) and STRIPS t... Main items: Form, Surface, Beam, Trail, Instance, Now, StripVertex, Paint (+7 more).
 - `emission_pass.rs` (427): Light that lives ABOVE the cloud deck, and the fullscreen pass that adds it. Main items: EmissionPassUniforms, EmissionFrame, EmissionState, emitting_layer_fractions, camera_below_floor, is_emission_marker, aurora_marker, aurora_material (+1 more).
 - `env_regions.rs` (607): Environment regions: positioned, sized environmental effects the whole renderer and simulation can agree on. Main items: EnvRegion, RegionKind, RegionKinds, pack_all, influence_of_kind, storage_buffer, push_weather_region, push_auroral_ovals (+3 more).
-- `exposure_curve.rs` (308): EYES THAT ADAPT: the arithmetic (2026-12-22, docs/design/lighting.md section 2.8; the passes that feed it are in `exposure.rs`). Main items: Look, bin_log2_nits, bin_of, meter, LUX_PER_UNIT, BINS, LOG2_NITS.
+- `exposure_curve.rs` (347): EYES THAT ADAPT: the arithmetic (2026-12-22, docs/design/lighting.md section 2.8; the passes that feed it are in `exposure.rs`). Main items: Look, bin_log2_nits, bin_of, meter, LUX_PER_UNIT, BINS, LOG2_NITS.
 - `exposure.rs` (471): EYES THAT ADAPT (2026-12-22, docs/design/lighting.md section 2.8): how much the scene's light is multiplied by before the tone curve, found from the picture itself. Main items: MeterPass, Eye, Seen, Eyes, MAX_STOPS, LOOK_PATH.
 - `eye_night.rs` (102): COLOURS FADE IN THE DARK (2026-12-23, docs/design/lighting.md section 2.10). Main items: Numbers, Night.
-- `eye_own.rs` (125): WHAT AN EYE MAKES OF SOMETHING MUCH BRIGHTER THAN THE REST (2026-12-23, docs/design/lighting.md section 2.8b). Main items: Numbers, Dark.
+- `eye_own.rs` (130): WHAT AN EYE MAKES OF SOMETHING MUCH BRIGHTER THAN THE REST (2026-12-23, docs/design/lighting.md section 2.8b). Main items: Numbers, Dark.
 - `eye_white.rs` (196): WHAT AN EYE TAKES FOR WHITE (2026-12-23, docs/design/lighting.md section 2.9). Main items: Numbers, White, Shown.
 - `film_blur.rs` (977): THE BLUR BEHIND A FROSTED FILM (2026-11-13; docs/design/local-light-shadows.md section 10, "Built: the blur behind the film"). Main items: Rect, Pyramid, FilmBlur, blur_radius_texels, film_gap, blur_lod, haze, covered_mean (+16 more).
 - `flash_guard.rs` (202): At most three flashes in any one second, on the whole screen, whatever asks for them. Main items: Yes, Ask, FlashGuard, held, may_flash, may, is_quiet, MOST_IN_A_SECOND (+2 more).
