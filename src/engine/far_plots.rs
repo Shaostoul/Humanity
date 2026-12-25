@@ -11,9 +11,9 @@
 //! grass. Each frame after that costs nothing here: the shader reads three layers of one picture at
 //! each pixel of the floor (`ship_homes`, 90-fragment-main.wgsl).
 //!
-//! BUDGET (stated before it was built): 4.2 MB of video memory a picture at 512 texels a side, sixteen
-//! since 2026-12-23 (the homestead's fourteen models, the park and the commons), about 67 MB; under 0.15 ms a frame of
-//! shading; nothing sent, saved or kept across runs.
+//! BUDGET (stated before it was built): 4.2 MB of video memory a picture at 512 texels a side, twenty-eight
+//! since 2026-12-24 (the homestead's fourteen models, the park, the commons, and a town centre's six places, two cells each),
+//! about 118 MB; under 0.15 ms a frame of shading; nothing sent, saved or kept across runs.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
@@ -30,7 +30,7 @@ use humanity_ship::home_variety::{design_of, models, Finishing, PlotFinish, Reci
 use humanity_ship::plot_bake::{bake, srgb_to_linear, Ground, Lamp, Level, Paint, Sheet};
 use humanity_ship::plot_floor::{Deal, Picture, PlotFloor};
 use humanity_ship::ring_ground::{self, GroundWindow, Place, RingGround, Seen};
-use humanity_ship::ring_plots;
+use humanity_ship::ring_plots::{self, SharedPlaces};
 use humanity_ship::ship_gen::{self, GenData};
 use humanity_ship::ship_looks::{Look, Pattern, ShipLooks};
 use humanity_ship::ship_structure::{HomeDesign, ShipStructure, ShipZone};
@@ -255,6 +255,7 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
     let plan = ship_gen::generate(&drums.world_ship, order, &data.rules, &data.bow);
     let ship = ring_plots::world_ship(dir)?;
     let designs = ring_plots::cell_designs(&data.rules);
+    let shared = SharedPlaces::load(dir)?;
     let mut names: Vec<Picture> = Vec::new();
     let mut floors = Vec::new();
     for (i, ring) in plan.rings.iter().enumerate() {
@@ -263,6 +264,7 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
             ship: &plan.order_id,
             ring: i as u64,
             designs: &designs,
+            places: &shared.pictures(),
             models: &|kind| Recipe::load(dir, kind).map(|r| r.models),
             far: drums.far_plots,
             paving: looks.of(PAVING),
@@ -273,7 +275,7 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
     let ground = Ground { along_m: g.cell_along_m as f32, around_m: g.cell_around_m as f32 };
     // Each picture is one of its kind's model homes, whole: the home that stands there itself near you.
     let finishing = finishing_of(dir, &plan.order_id, &names);
-    let pictures: Vec<Vec<Level>> = names.iter().map(|p| picture(p, finishing.as_ref(), ground, drums.far_plots.px, &looks, inputs)).collect();
+    let pictures: Vec<Vec<Level>> = names.iter().map(|p| picture(p, &shared, finishing.as_ref(), ground, drums.far_plots.px, &looks, inputs)).collect();
     let bare = look_colour(&looks, GRASS);
     let seen: Vec<Option<Seen>> = pictures.iter().map(|p| Seen::of(p)).collect();
     let grounds = plan
@@ -461,21 +463,27 @@ pub(crate) fn shell_sheets<'a>(shell: &'a ShellBake, over: &'a [ShellGroup], wor
 /// One picture's home from straight above: its house's shell as a neighbour's is
 /// drawn, its glass kept, in the walls, roof and paint it wears, then its garden's ground, beds and plants
 /// and its other rooms' (`GardenPlan::for_plot`), lit by the house's own lamps, all in the house's own
-/// metres.
-fn picture(p: &Picture, finishing: Option<&Finishing>, ground: Ground, px: u32, looks: &ShipLooks, inputs: &Inputs) -> Vec<Level> {
+/// metres. A town centre's place (`shared`) the same way, each picture the half of it on its cell.
+fn picture(p: &Picture, shared: &SharedPlaces, finishing: Option<&Finishing>, ground: Ground, px: u32, looks: &ShipLooks, inputs: &Inputs) -> Vec<Level> {
     let dir = &inputs.data_dir;
     let floor = look_colour(looks, GRASS);
-    let Some((design_id, design)) = house(finishing, p) else { return bake(&[], &[], ground, floor, px) };
-    let worn = &Worn::of(finishing, p);
+    let (body, worn, plans, cell) = if let Some(place) = shared.of_picture(&p.0) {
+        let body = &place.zone.body;
+        let half = p.1.unwrap_or_default() as f32 * ground.along_m;
+        (body, Worn::of_body(finishing, body), GardenPlan::for_place(dir, &place.zone.id).into_iter().collect(), Vec3::new(-half, 0.0, 0.0))
+    } else {
+        let Some((design_id, design)) = house(finishing, p) else { return bake(&[], &[], ground, floor, px) };
+        (&design.body, Worn::of(finishing, p), GardenPlan::for_plot(dir, &p.0, design_id, garden(finishing, p)), Vec3::ZERO)
+    };
+    let worn = &worn;
     let flat = |rgb: [f32; 3], rough: f32| Paint::Flat { rgb, rough };
-    let shell = design.body.bake_shell(&[], true);
-    let over = worn.over(&design.body);
+    let shell = body.bake_shell(&[], true);
+    let over = worn.over(body);
     let mut sheets = shell_sheets(&shell, &over, worn);
 
     // The garden: its ground, a mesh a look; its beds; its plants, as many as the near garden's.
-    let plans = GardenPlan::for_plot(dir, &p.0, design_id, garden(finishing, p));
     let mut soil: BTreeMap<String, (Vec<Vertex>, Vec<u32>)> = BTreeMap::new();
-    for (area, y) in plans.iter().flat_map(|(_, p)| p.ground_on(&design.body.zones)) {
+    for (area, y) in plans.iter().flat_map(|(_, p)| p.ground_on(&body.zones)) {
         let (x0, z0, x1, z1) = area.rect();
         plot_gardens::lay_ground(soil.entry(area.look.clone()).or_default(), Vec3::new(x0, y, z0), Vec3::new(x1, y, z1));
     }
@@ -504,7 +512,7 @@ fn picture(p: &Picture, finishing: Option<&Finishing>, ground: Ground, px: u32, 
     let grown: Vec<_> = plans
         .iter()
         .filter_map(|(id, plan)| {
-            let at = plot_gardens::room_corner(&design.body.zones, &plan.zone)?;
+            let at = plot_gardens::room_corner(&body.zones, &plan.zone)?;
             let beds: Vec<Bed> = plot_gardens::plan_beds(dir, id, &inputs.media);
             let mut timber = plot_gardens::bed_boxes(&beds);
             timber.extend(plot_gardens::row_boxes(dir, id).0);
@@ -530,12 +538,13 @@ fn picture(p: &Picture, finishing: Option<&Finishing>, ground: Ground, px: u32, 
             sheets.push(Sheet { vertices: &m.vertices, indices: &m.indices, paint, at });
         }
     }
-    bake(&sheets, &lamps(design), ground, floor, px)
+    sheets.iter_mut().for_each(|s| s.at += cell);
+    bake(&sheets, &lamps(body, cell), ground, floor, px)
 }
 
-/// The lamps a design places, as the near homes' are lit.
-pub(crate) fn lamps(design: &HomeDesign) -> Vec<Lamp> {
-    crate::engine::home_meshes::placed_room_lights(&design.body.lights, Vec3::ZERO).iter().map(lamp).collect()
+/// The lamps a body standing at `at` places, as the near homes' are lit.
+pub(crate) fn lamps(body: &HomeStructure, at: Vec3) -> Vec<Lamp> {
+    crate::engine::home_meshes::placed_room_lights(&body.lights, at).iter().map(lamp).collect()
 }
 
 /// A lamp the near homes are lit by, as the bake reads it (`RoomLight`'s own sentinels: under -1.5 a
@@ -629,6 +638,16 @@ mod tests {
                 assert!(pale(p) < 0.03, "{kind}/{plan:?}: {:.1}% of its plot reads as pale slab", pale(p) * 100.0);
             }
         }
+        // A town centre's places, each in two halves, and none of them bare ground.
+        let shared = SharedPlaces::load(&data_dir()).expect("shared_places.ron");
+        let bare = from_afar(ShipLooks::load(&data_dir()).expect("looks.ron").of(GRASS)).0.map(|c| (c.sqrt() * 255.0) as u8);
+        let mut halves = 0;
+        for ((kind, _), p) in b.names.iter().zip(&b.pictures).filter(|(n, _)| shared.of_picture(&n.0).is_some()) {
+            halves += 1;
+            let other = p[0].colour.chunks_exact(4).filter(|c| (0..3).any(|k| c[k].abs_diff(bare[k]) > 6)).count() as f64 / (p[0].px * p[0].px) as f64;
+            assert!(other > 0.8, "{kind}: {:.0}% of it is bare ground", (1.0 - other) * 100.0);
+        }
+        assert_eq!(halves, 2 * shared.places.len());
         let models = Recipe::load(&data_dir(), ring_plots::PLOT_KIND).expect("the homestead's recipe").models;
         assert_eq!(homes.len(), models, "a picture of each model home");
         // And its houses are not one house copied: the pictures share out the kind's five.

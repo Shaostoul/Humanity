@@ -275,6 +275,18 @@ impl SharedPlaces {
         Ok(shared)
     }
 
+    /// What each place's pictures on the far floor go by (`plot_floor::Deal`), in the file's order: told from a plot's kind, since a
+    /// neighbourhood's commons is of the kind "commons" and the Commons is a place of that name.
+    pub fn pictures(&self) -> Vec<String> {
+        self.places.iter().map(|p| format!("place:{}", p.zone.id)).collect()
+    }
+
+    /// The place a picture on the far floor is of, by the name `pictures` gives it.
+    pub fn of_picture(&self, name: &str) -> Option<&SharedPlace> {
+        let id = name.strip_prefix("place:")?;
+        self.places.iter().find(|p| p.zone.id == id)
+    }
+
     /// These places in every town centre of the ring whose column is open: Main Street's as the file has them, then of each
     /// other centre's a copy in its own column, its ids ending in its avenue (`centre_of`).
     fn round_the_ring(&self, grid: &RingGrid, rules: &GenRules, open: &[u64]) -> SharedPlaces {

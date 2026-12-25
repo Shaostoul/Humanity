@@ -122,7 +122,7 @@ pub(crate) fn make(names: &[Picture], finishing: Option<&Finishing>, floors: &[P
         let beds = beds.map(|p| without(p, |t| t.iter().all(|v| v.normal[1] > 0.9)));
         let (walls, lamps) = &*rooms.entry(key).or_insert_with(|| {
             let shell = design.body.bake_shell(&[], true);
-            (Walls::of(&far_plots::shell_sheets(&shell, &[], &Worn::default()), ground, WALLS_PX), far_plots::lamps(design))
+            (Walls::of(&far_plots::shell_sheets(&shell, &[], &Worn::default()), ground, WALLS_PX), far_plots::lamps(&design.body, Vec3::ZERO))
         });
         let lit = |p: Piece| lit(p, lamps, walls);
         let beds = stand(beds.map(lit).into_iter().collect());
@@ -441,6 +441,11 @@ pub(crate) fn check_made(made: &Made, names: &[Picture], houses: usize, rings: u
     for (n, (kind, garden)) in names.iter().enumerate() {
         let [whole, barless, plain] = Detail::ALL.map(|d| &made.sets[set_index(n, d)]);
         eprintln!("{kind}/{garden:?}: {} triangles whole, {} without bars, {} plain", triangles(whole), triangles(barless), triangles(plain));
+        // A town centre's place has a picture and no copies: it stands as itself, or it is seen from across the ring.
+        if kind.starts_with("place:") {
+            assert_eq!(triangles(whole), 0, "{kind}");
+            continue;
+        }
         assert!(triangles(plain) > 0 && triangles(plain) <= triangles(barless) && triangles(barless) <= triangles(whole), "{kind}/{garden:?}");
         if kind == humanity_ship::ring_plots::PLOT_KIND {
             for set in [whole, barless, plain] {
