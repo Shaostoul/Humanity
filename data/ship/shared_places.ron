@@ -11,6 +11,8 @@
 //          so no home has an address one will want, and each stands once its column is open (data/ship/homes.ron,
 //          `columns`). A ring whose cross paths 8 does not divide has the largest number under it that does. What the crew do,
 //          and what a file names by a place's id, is in Main Street's; the others are its copies until each has a look of its own.
+//          `path_m`: how wide the cross path beside each is, metres: a town's street has room for more than the others have, which
+//          share what is left (7.5 m each). What lies across them is data/ship/streets.ron.
 //   centres (of a place)  which of them have it, by number: 1 is Main Street's, which has every place, then on round the ring, so
 //          [1, 5] is Main Street's and the one opposite. Left out: all of them.
 //   pair   the row pair it stands on, counted from the pair nearest halfway along the ring (0), aft
@@ -83,7 +85,7 @@
 //
 // Materials: 0 = grid, 1 = steel/metal, 2 = concrete, 3 = wood, 4 = glass.
 (
-    centres: (from_radius_m: 2302.0, round_a_ring: 8),
+    centres: (from_radius_m: 2302.0, round_a_ring: 8, path_m: 11.5),
     places: [
         // The Commons: one cell (68 m along, 55 m round), four pairs fore of halfway (three before
         // 2026-12-19, when a pair grew from 48 m to 74 m: four keeps every home within five minutes

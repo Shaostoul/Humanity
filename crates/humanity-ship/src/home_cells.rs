@@ -206,7 +206,7 @@ pub struct RingMap {
     pub block: u64,
     pub along_m: f64,
     pub around_m: f64,
-    /// The width of a street, and of a cross path.
+    /// The width of a street, and of a cross path as if all were alike (a town centre's is wider than the rest).
     pub path_m: f64,
     pub cross_m: f64,
     /// From the ring's end to its first street.
@@ -234,6 +234,7 @@ impl RingMap {
                 _ => 'c',
             },
             CellKind::Grass(_) => 'a',
+            CellKind::Centre(_) => 'c',
             CellKind::Home if shared.contains(&(row, col)) => 'c',
             CellKind::Home => char::from(if open(PlotKey::at(ring, row, col, g.cells_around)) { FREE } else { SHUT }),
         };
@@ -245,7 +246,7 @@ impl RingMap {
             along_m: rules.grid.cell_along_m,
             around_m: (g.block_pitch_m - g.path_around_m) / block.max(1) as f64,
             path_m: g.round_path_m,
-            cross_m: g.path_around_m,
+            cross_m: g.mean_path_m(),
             margin_m: g.margin_m,
             line_every: g.tram_every(rules),
             squares,

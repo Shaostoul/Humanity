@@ -913,7 +913,7 @@ pub struct Renderer {
     pub ring_ground: Option<ring_shade::GroundSquares>,
     /// The streets' lamps' rows (`CameraUniforms::street_lamps`), set beside `ring_light`; all zeros by day
     /// and off the ring.
-    pub street_lamps: [[f32; 4]; 6],
+    pub street_lamps: [[f32; 4]; 8],
     /// Showcase pin `street_lamps` "0": the streets without their lamps' light (the red twin).
     pub street_lamps_off: bool,
     /// Showcase pin `ring_env` "0": the deck's shade on the old fixed floor, and the sunline's shadows
@@ -1408,7 +1408,7 @@ impl Renderer {
                 ring_light: [[0.0; 4]; 2],
                 lamp_reach: [[0.0; 4]; 2],
                 ring_shade: [[0.0; 4]; 3],
-                street_lamps: [[0.0; 4]; 6],
+                street_lamps: [[0.0; 4]; 8],
                 ship_lines: [[0.0; 4]; 4],
                 exposure: camera::exposure_row(1.0, 0.0),
                 cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], sea: [[0.0; 4]; 2], waves: [[0.0; 4]; 8], ring_key: [[0.0; 4]; 2],
@@ -2071,7 +2071,7 @@ impl Renderer {
             ring_shade: None,
             ship_lines: [[0.0; 4]; 4],
             ring_ground: None,
-            street_lamps: [[0.0; 4]; 6],
+            street_lamps: [[0.0; 4]; 8],
             street_lamps_off: false,
             ring_shade_off: false,
             ring_wide_off: false,

@@ -400,12 +400,13 @@ fn ring_maps(plan: &ShipPlan, rules: &GenRules, shared: &SharedPlaces, ship: &Sh
         .map(|(i, ring)| {
             let g = &ring.grid;
             let mid = g.mid_pair();
-            // The cell each square lies on; a ship without one counts from its middle.
-            let mut squares: Vec<(u64, u64)> = shared.places.iter().filter_map(|p| {
+            // The cell each centre's square lies on, whether its column is open or not; a ship without one counts from its middle.
+            let square = |p: &SharedPlace| {
                 let square = p.zone.body.zones.iter().find(|z| z.id == SQUARE_ID)?;
                 let cells = |m: f32, cell: f64| (f64::from(m) / cell + 1e-3).floor() as u64;
                 Some((mid.checked_add_signed(p.pair)? * 2 + cells(square.origin.0, rules.grid.cell_along_m), cells(square.origin.2, rules.grid.cell_around_m)))
-            }).collect();
+            };
+            let mut squares: Vec<(u64, u64)> = shared.places.iter().filter(|p| p.column == 0).filter_map(square).flat_map(|(row, col)| g.centre_columns(rules).into_iter().map(move |c| (row, c + col))).collect();
             if squares.is_empty() {
                 squares.push((mid * 2, 0));
             }
@@ -514,8 +515,6 @@ fn layout(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPl
     let mut streets = std::collections::BTreeSet::new();
     // The cross paths beside an open column, Main Street (plate 0) among them.
     let mut crossed = std::collections::BTreeSet::from([0]);
-    // The spine's width.
-    let width = -floor.plate(0).z[0] as f32;
     // A street's stretch along a column: the first part from the spine, the second on the spine's other side, and the rest
     // outward from there as the homes on it are named.
     let stretch_id = |path_no: u64, col: u64| match PlotKey::at(0, 0, col, g.cells_around).out {
@@ -685,13 +684,14 @@ fn layout(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPl
     let x_hi = row_x(hi + 1);
     for &n in &crossed {
         let id = way_id(n);
+        let [z0, z1] = floor.plate(n).z;
         zones.push(ShipZone {
             // The words: the keys `ship_zones.spine` and `ship_zones.avenue_n`.
             label: avenue_number(&id).map_or_else(|| "Main Street".to_string(), |n| format!("Avenue {n}")),
             id,
             purpose: STREET_PURPOSE.to_string(),
-            origin: (x_lo, 0.0, floor.plate(n).z[0] as f32 + VERGE_M),
-            body: open_body(x_hi - x_lo, width - VERGE_M, WAY_HEIGHT_M)?,
+            origin: (x_lo, 0.0, z0 as f32 + VERGE_M),
+            body: open_body(x_hi - x_lo, (z1 - z0) as f32 - VERGE_M, WAY_HEIGHT_M)?,
         });
     }
 

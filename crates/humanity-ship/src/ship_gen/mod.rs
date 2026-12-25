@@ -41,7 +41,7 @@ pub mod shell;
 mod tests;
 
 pub use parts::{LEVEL_M, PATH_DEPTH_M};
-pub use sizing::{CellKind, Figures, HullFigure, LocomotiveFigure, MassFigures, PowerFigures, RingGrid};
+pub use sizing::{CellKind, Figures, HullFigure, LocomotiveFigure, MassFigures, PowerFigures, RingGrid, WaysRound};
 
 /// The orders' folder, under data/.
 pub const ORDERS_DIR: &str = "ship/orders";
@@ -325,6 +325,10 @@ pub struct TownCentres {
     pub from_radius_m: f64,
     /// How many: a ring whose cross paths this does not divide takes the largest number under it that does.
     pub round_a_ring: u64,
+    /// How wide the cross path beside each centre is, metres: a town's street, with room for more than the others have. The other paths
+    /// share what is left, and none is under the rules' `path_min_m` for it.
+    #[serde(default)]
+    pub path_m: f64,
     /// The cells of each of a centre's places, in the file's order.
     #[serde(skip)]
     pub places: Vec<CentrePlace>,
@@ -338,6 +342,16 @@ pub struct CentrePlace {
     /// The centres that have it, by number: 1 is Main Street's, then on round the ring (`RingGrid::centre_columns`). None: every one.
     #[serde(default)]
     pub centres: Vec<u64>,
+}
+
+impl TownCentres {
+    /// How many stand round a ring this wide with `blocks` cross paths, as far from one another: none on a small one.
+    pub fn round(&self, radius_m: f64, blocks: u64) -> u64 {
+        if radius_m < self.from_radius_m {
+            return 0;
+        }
+        (1..=self.round_a_ring).rev().find(|n| blocks % n == 0).unwrap_or(0)
+    }
 }
 
 impl CentrePlace {

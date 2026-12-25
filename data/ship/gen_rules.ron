@@ -301,7 +301,7 @@
     //                   one way and 9% lighter the other; the planning rule is 10% at most.
     //   axis_lane_m     a lane along the ring under each cross path without a tram, one way, each the
     //   axis_footway_m  other way from the last, with a footway this wide beside it; together they
-    //                   must fit under a cross path (about 8 m).
+    //                   must fit under a plain cross path (7.5 m).
     //   axis_lane_kmh   its limit: along the ring your weight never changes, so the road sets it.
     //   edge_lift_m     a lift shaft this wide each way (a 1,600 kg car, 1.4 x 2.4 m, and its walls)
     //                   up the inside of the edge wall at the end where the ring meets the hub, one
@@ -312,7 +312,7 @@
         hall_road_m: 7.3,
         hall_road_kmh: 25.0,
         axis_lane_m: 3.66,
-        axis_footway_m: 4.0,
+        axis_footway_m: 3.8,
         axis_lane_kmh: 40.0,
         edge_lift_m: 3.0,
     ),

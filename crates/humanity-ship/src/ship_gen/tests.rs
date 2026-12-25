@@ -811,17 +811,20 @@ fn ship_gen_makes_any_plan_inside_its_budget() {
 fn ship_gen_cells_start_half_a_cross_path_round_from_the_lowest_point() {
     // Column 0 starts half a cross path round, a block's cells follow one another 34 m apart, and
     // the next block's first cell starts a whole cross path past the last one's end; the last cell
-    // round ends half a cross path short of the lowest point, coming the other way.
+    // round ends half a cross path short of the lowest point, coming the other way. The first path is a town centre's,
+    // wider than the next, and all of them and the cells go round once.
     let d = data();
     let grid = RingGrid::new(&d.rules, 7797.0, 9357.0);
     let g = &d.rules.grid;
     let per = g.block_cells as u64;
-    assert!((grid.cell_s(0) - grid.path_around_m / 2.0).abs() < 1e-9);
+    assert!((grid.cell_s(0) - grid.town_path_m / 2.0).abs() < 1e-9);
     assert!((grid.cell_s(1) - grid.cell_s(0) - g.cell_around_m).abs() < 1e-9);
-    assert!((grid.cell_s(per) - (grid.cell_s(per - 1) + g.cell_around_m + grid.path_around_m)).abs() < 1e-9);
+    assert!((grid.cell_s(per) - (grid.cell_s(per - 1) + g.cell_around_m + grid.path_at(1).1)).abs() < 1e-9);
+    let paths: f64 = (0..grid.blocks).map(|k| grid.path_at(k).1).sum();
     let circumference = 2.0 * std::f64::consts::PI * 7797.0;
     let last_end = grid.cell_s(grid.cells_around - 1) + g.cell_around_m;
-    assert!((circumference - last_end - grid.path_around_m / 2.0).abs() < 1e-6, "the last cell ends {} m short", circumference - last_end);
+    assert!((circumference - last_end - grid.town_path_m / 2.0).abs() < 1e-6, "the last cell ends {} m short", circumference - last_end);
+    assert!((circumference - paths - grid.cells_around as f64 * g.cell_around_m).abs() < 1e-6, "{paths} m of cross paths");
 }
 
 #[test]

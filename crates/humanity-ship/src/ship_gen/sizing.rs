@@ -32,8 +32,12 @@ pub struct RingGrid {
     pub length_m: f64,
     pub blocks: u64,
     pub cells_around: u64,
-    /// Each cross path's width (the rule's minimum or a little more).
+    /// Each cross path's width (the rule's minimum or a little more), but for the town centres'.
     pub path_around_m: f64,
+    /// The width of a town centre's cross path (`TownCentres::path_m`), Main Street's among them, and how many blocks it is from one of
+    /// them to the next. On a ring without them every path is as wide as the next, and each is its own group of one.
+    pub town_path_m: f64,
+    pub town_every: u64,
     /// A block and its cross path, round the floor.
     pub block_pitch_m: f64,
     pub pairs: u64,
@@ -113,11 +117,14 @@ impl RingGrid {
         let block_min = g.block_cells as f64 * g.cell_around_m + g.path_min_m;
         let blocks = (circumference / block_min).floor().max(0.0) as u64;
         let cells_around = blocks * g.block_cells as u64;
-        let path_around_m = if blocks > 0 {
-            (circumference - cells_around as f64 * g.cell_around_m) / blocks as f64
-        } else {
-            0.0
-        };
+        let left = circumference - cells_around as f64 * g.cell_around_m;
+        let even = if blocks > 0 { left / blocks as f64 } else { 0.0 };
+        // The town centres' paths as wide as they ask, and the others share what is left, unless that is too little for them.
+        let towns = rules.centres.round(radius_m, blocks);
+        let wide = rules.centres.path_m;
+        let narrow = if towns > 0 && blocks > towns { (left - towns as f64 * wide) / (blocks - towns) as f64 } else { even };
+        let (path_around_m, town_path_m, town_every) =
+            if wide > even && narrow < even && narrow >= g.path_min_m { (narrow, wide, blocks / towns) } else { (even, even, 1) };
         let pair_pitch_m = 2.0 * g.cell_along_m + g.path_min_m;
         let pairs = ((length_m - g.path_min_m) / pair_pitch_m).floor().max(0.0) as u64;
         let rows = pairs * 2;
@@ -131,6 +138,8 @@ impl RingGrid {
             blocks,
             cells_around,
             path_around_m,
+            town_path_m,
+            town_every,
             block_pitch_m: g.block_cells as f64 * g.cell_around_m + path_around_m,
             pairs,
             rows,
@@ -187,12 +196,32 @@ impl RingGrid {
     /// The columns the ring's town centres stand in (`GenRules::centres`), each the first past a cross path and all as far from the next:
     /// Main Street's, then on round the ring.
     pub fn centre_columns(&self, rules: &GenRules) -> Vec<u64> {
-        let c = &rules.centres;
-        if self.radius_m < c.from_radius_m {
-            return Vec::new();
-        }
-        let n = (1..=c.round_a_ring).rev().find(|n| self.blocks % n == 0).unwrap_or(0);
+        let n = rules.centres.round(self.radius_m, self.blocks);
         (0..n).map(|k| k * (self.cells_around / n)).collect()
+    }
+
+    /// The ways round the ring and the cells between them, on the circle: metres from cross path 0's first edge.
+    pub fn ways_round(&self) -> WaysRound {
+        let per = (self.cells_around / self.blocks.max(1)).max(1);
+        WaysRound {
+            town: self.town_path_m,
+            path: self.path_around_m,
+            cell: (self.block_pitch_m - self.path_around_m) / per as f64,
+            per: per as i64,
+            every: self.town_every.max(1) as i64,
+        }
+    }
+
+    /// Cross path `k`: where its first edge is, metres round the floor from its lowest point, and how wide it is. Main Street's (0)
+    /// middle is the lowest point.
+    pub fn path_at(&self, k: u64) -> (f64, f64) {
+        let (from, wide) = self.ways_round().path(k as i64);
+        (from - self.town_path_m / 2.0, wide)
+    }
+
+    /// The width of a path of every kind taken together: what the paths share evenly.
+    pub fn mean_path_m(&self) -> f64 {
+        self.path_around_m + (self.town_path_m - self.path_around_m) / self.town_every.max(1) as f64
     }
 
     /// The fore edge of row `row` (0 is nearest the ring's fore end), metres from the ring's fore end.
@@ -202,14 +231,12 @@ impl RingGrid {
         self.margin_m + g.path_min_m + pair as f64 * self.pair_pitch_m + (row % 2) as f64 * g.cell_along_m
     }
 
-    /// Where column `col` starts round the floor, metres from the floor's lowest point. Cross path k is centred k blocks round from that point, the
-    /// first straight down, as the spoke lifts are (`Shape::BarsAround`: the first bar on the
-    /// angle 0), so a block's first cell starts half a cross path past its path
-    /// (crates/humanity-ship/src/ring_plots.rs stands the homes on these).
+    /// Where column `col` starts round the floor, metres from the floor's lowest point. Cross path 0 is centred straight
+    /// down, as the first spoke lift is (`Shape::BarsAround`: the first bar on the angle 0), and every block's first cell
+    /// starts at its path's far edge (crates/humanity-ship/src/ring_plots.rs stands the homes on these).
     pub fn cell_s(&self, col: u64) -> f64 {
-        let per = (self.cells_around / self.blocks.max(1)).max(1);
-        let cell = (self.block_pitch_m - self.path_around_m) / per as f64;
-        (col / per) as f64 * self.block_pitch_m + self.path_around_m / 2.0 + (col % per) as f64 * cell
+        let w = self.ways_round();
+        w.start((col as i64 / w.per) * (w.per + 1) + 1 + col as i64 % w.per).0 - self.town_path_m / 2.0
     }
 
     /// The fore edge of round path `k` (0 to `pairs`), metres from the ring's fore end.
@@ -415,6 +442,78 @@ impl RingGrid {
     }
 }
 
+/// THE CROSS PATHS AND THE CELLS ROUND A RING, numbered as the floor's plates are (floor.rs): each block's path, then its
+/// cells. All lengths in one measure, metres on the circle or on the plane, or radians, from cross path 0's first edge. Every
+/// `every`th path is a town centre's, `town` wide; the others are `path` wide. The plot shader does the same steps
+/// (`ring_evened`, assets/shaders/pbr/90-fragment-main.wgsl).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct WaysRound {
+    pub town: f64,
+    pub path: f64,
+    pub cell: f64,
+    pub per: i64,
+    pub every: i64,
+}
+
+impl WaysRound {
+    /// A block whose path is a plain one.
+    pub fn block(&self) -> f64 {
+        self.path + self.cell * self.per as f64
+    }
+
+    /// From one town centre's path to the next.
+    pub fn group(&self) -> f64 {
+        self.town - self.path + self.block() * self.every as f64
+    }
+
+    /// Whether cross path `k` is a town centre's, wider than the others: none on a ring whose paths are all alike.
+    pub fn is_town(&self, k: i64) -> bool {
+        self.town > self.path && k.rem_euclid(self.every) == 0
+    }
+
+    /// EVENED OUT: `s`, counted from the middle of cross path 0, with what a town centre's path is wider than the others
+    /// taken out of its middle. So counted every block is as long as the next: cross path `k`'s middle is `k` blocks along.
+    pub fn evened(&self, s: f64) -> f64 {
+        let (group, half) = ((s / self.group()).round(), (self.town - self.path) / 2.0);
+        let u = s - group * self.group();
+        group * self.every as f64 * self.block() + u - u.clamp(-half, half)
+    }
+
+    /// The way back: where `v` of `evened` is, from the middle of cross path 0. The middle of a town centre's path for that.
+    pub fn from_evened(&self, v: f64) -> f64 {
+        let (long, half) = (self.every as f64 * self.block(), (self.town - self.path) / 2.0);
+        let group = (v / long).round();
+        let u = v - group * long;
+        group * self.group() + u + if u == 0.0 { 0.0 } else { half.copysign(u) }
+    }
+
+    /// Cross path `k`: its first edge, and how wide it is.
+    pub fn path(&self, k: i64) -> (f64, f64) {
+        self.start(k * (self.per + 1))
+    }
+
+    /// Plate `n`: its first edge, and how wide it is.
+    pub fn start(&self, n: i64) -> (f64, f64) {
+        let (block, nth) = (n.div_euclid(self.per + 1), n.rem_euclid(self.per + 1));
+        let (group, j) = (block.div_euclid(self.every), block.rem_euclid(self.every));
+        let from = group as f64 * self.group();
+        let (path, wide) = if j == 0 { (from, self.town) } else { (from + self.town - self.path + j as f64 * self.block(), self.path) };
+        if nth == 0 { (path, wide) } else { (path + wide + (nth - 1) as f64 * self.cell, self.cell) }
+    }
+
+    /// The plate `into` lies on. A joint is the next plate's.
+    pub fn plate_at(&self, into: f64) -> i64 {
+        let group = (into / self.group()).floor();
+        let past = into - group * self.group();
+        // Counted from where the town's path would begin were it as wide as the others.
+        let on = past - (self.town - self.path);
+        let j = ((on / self.block()).floor() as i64).clamp(0, self.every - 1);
+        let cells = on - j as f64 * self.block() - self.path;
+        let nth = if cells < 0.0 { 0 } else { 1 + ((cells / self.cell) as i64).min(self.per - 1) };
+        (group as i64 * self.every + j) * (self.per + 1) + nth
+    }
+}
+
 /// What a section's grass took the place of (`RingGrid::gives_way`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct GivesWay {
@@ -610,7 +709,7 @@ pub fn edge_wall_top(v: Vaults, layout: VaultLayout, radius_m: f64) -> f64 {
 /// the valley streets, where every home keeps part of its street to itself (its car berth and its
 /// gate's walk, `roof_column_clear_m`, metres round from each cell's start). So the columns stand
 /// evenly round, as many to a block as leaves them at least `roof_column_every_m` apart and every
-/// one outside every span of every cell, each block alike (the cells repeat with the blocks), with
+/// one outside every span of every cell (the cells repeat from one town centre's path to the next), with
 /// the first where the nearest stands farthest from a span. Returns how many stand round, where the
 /// first stands (metres round the floor from the lowest point, the way `RingGrid::cell_s` counts)
 /// and how far the nearest stands from a span, metres. With no spans, or none that every count
@@ -629,15 +728,16 @@ pub fn round_columns(rules: &GenRules, grid: &RingGrid) -> (u64, f64, f64) {
         return (plain, 0.0, f64::INFINITY);
     }
     let per = (grid.cells_around / grid.blocks).max(1);
-    let cell = (grid.block_pitch_m - grid.path_around_m) / per as f64;
+    // As many stand to every block on average, so a town centre's group of blocks holds whole steps of them.
+    let block = grid.ways_round().group() / grid.town_every as f64;
     let hw = s.roof_column_width_m / 2.0;
-    let most = ((grid.block_pitch_m / every).floor() as u64).max(1);
+    let most = ((block / every).floor() as u64).max(1);
     for n in (1..=most).rev() {
-        let p = grid.block_pitch_m / n as f64;
+        let p = block / n as f64;
         let mut shut: Vec<(f64, f64)> = Vec::new();
         let mut all = false;
-        for i in 0..per {
-            let start = grid.path_around_m / 2.0 + i as f64 * cell;
+        for i in 0..per * grid.town_every {
+            let start = grid.cell_s(i);
             for &(a, b) in &s.roof_column_clear_m {
                 let (lo, hi) = (start + a.min(b) - hw, start + a.max(b) + hw);
                 if hi - lo >= p {

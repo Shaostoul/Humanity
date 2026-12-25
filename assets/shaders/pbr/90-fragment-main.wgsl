@@ -1140,6 +1140,18 @@ struct PlotSpot {
     at: vec2<f32>,
 }
 
+// Where a spot `round` metres round the floor from its lowest point is among the avenues, the ways along the ring between
+// two blocks of cells: x = that far EVENED, counted with what the town centres' avenues are wider than the others taken out
+// of their middles, so avenue k's middle is k blocks along and every block is as long as the next; y = how far it is from
+// the middle of the nearest town centre's avenue. LOCKSTEP with `WaysRound::evened` in crates/humanity-ship/src/ship_gen/sizing.rs.
+fn ring_evened(round: f32) -> vec2<f32> {
+    let half = 0.5 * (plot_head(10) - plot_head(1));
+    let long = f32(plot_table(11, 0).x) * plot_head(0);
+    let group = floor(round / (long + 2.0 * half) + 0.5);
+    let u = round - group * (long + 2.0 * half);
+    return vec2<f32>(group * long + u - clamp(u, -half, half), u);
+}
+
 // Which cell the spot `uv` (metres round the floor from its lowest point, and along the axis) is
 // on. LOCKSTEP with `PlotFloor::spot` in crates/humanity-ship/src/plot_floor.rs, whose tests check
 // these same steps against the ship's own grid.
@@ -1147,7 +1159,7 @@ fn plot_spot(uv: vec2<f32>) -> PlotSpot {
     let block = plot_head(0);
     let pair = plot_head(4);
     let per = f32(plot_table(7, 0).x);
-    let s = uv.x - plot_head(1) * 0.5;
+    let s = ring_evened(uv.x).x - plot_head(1) * 0.5;
     let b = floor(s / block);
     let across = (s - b * block) / plot_head(2);
     let a = uv.y - plot_head(6) - plot_head(5);
@@ -1162,40 +1174,70 @@ fn plot_spot(uv: vec2<f32>) -> PlotSpot {
     return PlotSpot(vec2<i32>(i32(col), i32(row)), vec2<f32>(fract(along), fract(across)));
 }
 
-// How much of a stretch `half` metres to each side of `at` each of the streets' three looks covers, `at` metres into
-// a street whose bands begin at texel `first` of the head: where a band ends in millimetres, and its look's
-// number from 1 (0: the grass). LOCKSTEP with `PlotFloor::bands`.
-fn plot_bands(first: i32, at: f32, half: f32) -> vec3<f32> {
-    var out = vec3<f32>(0.0);
+// How many metres of the planted strips stand open from a street's fore edge to `along` past it, over as many of the
+// pairs of rows (`pair` metres each) as lie between: the head's six openings, from and to in centimetres.
+fn plot_open(along: f32, pair: f32) -> f32 {
+    let pairs = floor(along / pair);
+    let into = along - pairs * pair;
+    var each = 0.0;
+    var before = 0.0;
+    for (var i = 0; i < 6; i = i + 1) {
+        let t = plot_table(39 + i, 0);
+        let ends = vec2<f32>(vec2<u32>(t.x | (t.y << 8u), t.z | (t.w << 8u))) * 0.01;
+        each = each + ends.y - ends.x;
+        before = before + clamp(into - ends.x, 0.0, ends.y - ends.x);
+    }
+    return pairs * each + before;
+}
+
+// How much of a stretch `half` metres to each side of `at` each of the streets' four looks covers, `at` metres into
+// a street whose bands begin at texel `first` of the head: where a band ends in millimetres, its look's number
+// from 1 (0: the grass), and that of its look where the strips stand open, which `open` of the stretch does. LOCKSTEP with
+// `PlotFloor::bands`.
+fn plot_bands(first: i32, at: f32, half: f32, open: f32) -> vec4<f32> {
+    var out = vec4<f32>(0.0);
     var begins = 0.0;
-    for (var i = 0; i < 4; i = i + 1) {
+    for (var i = 0; i < 9; i = i + 1) {
         let t = plot_table(first + i, 0);
         let ends = f32(t.x | (t.y << 8u) | (t.z << 16u)) * 0.001;
         if (ends <= begins) {
             break;
         }
         let share = clamp((min(at + half, ends) - max(at - half, begins)) / (2.0 * half), 0.0, 1.0);
-        out = out + share * vec3<f32>(vec3<u32>(t.w) == vec3<u32>(1u, 2u, 3u));
+        let which = vec4<u32>(1u, 2u, 3u, 4u);
+        out = out + share * mix(vec4<f32>(vec4<u32>(t.w & 15u) == which), vec4<f32>(vec4<u32>(t.w >> 4u) == which), open);
         begins = ends;
     }
     return out;
 }
 
 // How much of the pixel at `uv` each of the streets' looks covers, on a spot that is on no cell (rung 3c, the bands
-// since 2026-12-24): the ways between the cells, whose bands are data/ship/streets.ron. A path along the ring goes over
-// the streets that cross it. LOCKSTEP with `PlotFloor::street`.
-fn plot_street(uv: vec2<f32>, fw: vec2<f32>) -> vec3<f32> {
+// since 2026-12-24): the ways between the cells, whose bands are data/ship/streets.ron. An avenue, a way along the ring, goes
+// over the streets that cross it. LOCKSTEP with `PlotFloor::street`.
+fn plot_street(uv: vec2<f32>, fw: vec2<f32>) -> vec4<f32> {
     let block = plot_head(0);
-    let way = plot_head(1);
     let pair = plot_head(4);
-    let s = uv.x - way * 0.5;
+    let at = ring_evened(uv.x);
+    // The avenue nearest the spot, whether it is a town centre's, and how far into it the spot is.
+    let k = floor(at.x / block + 0.5);
+    let every = f32(plot_table(11, 0).x);
+    let town = plot_head(10) > plot_head(1) && k - floor(k / every) * every < 0.5;
+    let way = select(plot_head(1), plot_head(10), town);
+    let across = select(at.x - k * block, at.y, town) + way * 0.5;
     let a = uv.y - plot_head(6) - plot_head(5);
-    let across = s - floor(s / block) * block - (block - way);
     let along = a - floor(a / pair) * pair - 2.0 * plot_head(3);
     let half_px = max(fw, vec2<f32>(1.0e-4)) * 0.5;
     // The share of the pixel's own width that is on the path.
     let path = clamp((min(across + half_px.x, way) - max(across - half_px.x, 0.0)) / (2.0 * half_px.x), 0.0, 1.0);
-    return plot_bands(10, across, half_px.x) + (1.0 - path) * plot_bands(14, along, half_px.y);
+    var out = vec4<f32>(0.0);
+    if (path > 0.0) {
+        let open = (plot_open(along + half_px.y, pair) - plot_open(along - half_px.y, pair)) / (2.0 * half_px.y);
+        out = plot_bands(select(21, 12, town), across, half_px.x, open);
+    }
+    if (path < 1.0) {
+        out = out + (1.0 - path) * plot_bands(30, along, half_px.y, 0.0);
+    }
+    return out;
 }
 
 // A number of its head that is a float's own bits.
@@ -1236,18 +1278,18 @@ fn ship_homes(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, dist: f32) -> S
     let spot = plot_spot(uv);
     if (spot.cell.y < 0) {
         // A street, in the looks the streets that stand as themselves have; underfoot too, since a street is flat.
-        // The looks are five texels each from the head's eighteenth on, as many as `plot_bands` has numbers for.
+        // The looks are five texels each from the head's texel 45 on, as many as `plot_bands` has numbers for.
         let bands = plot_street(uv, abs(uv_dx) + abs(uv_dy));
-        let paved = min(bands.x + bands.y + bands.z, 1.0);
+        let paved = min(dot(bands, vec4<f32>(1.0)), 1.0);
         if (paved > 0.0) {
             var albedo = vec3<f32>(0.0);
             var rough = 0.0;
-            for (var i = 0; i < 3; i = i + 1) {
-                let share = dot(bands, vec3<f32>(vec3<i32>(i) == vec3<i32>(0, 1, 2)));
+            for (var i = 0; i < 4; i = i + 1) {
+                let share = dot(bands, vec4<f32>(vec4<i32>(i) == vec4<i32>(0, 1, 2, 3)));
                 if (share <= 0.0) {
                     continue;
                 }
-                let first = 18 + i * 5;
+                let first = 45 + i * 5;
                 let c = plot_table(first + 4, 0);
                 let base = vec3<f32>(ship_srgb(f32(c.x) / 255.0), ship_srgb(f32(c.y) / 255.0), ship_srgb(f32(c.z) / 255.0));
                 let p2 = vec4<f32>(plot_head_float(first), plot_head_float(first + 1), plot_head_float(first + 2), plot_head_float(first + 3));

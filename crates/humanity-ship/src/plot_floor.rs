@@ -285,8 +285,10 @@ mod tests {
             let g = &ring.grid;
             let (along, around) = (d.rules.grid.cell_along_m, d.rules.grid.cell_around_m);
             assert_eq!((floor.width as u64, floor.height as u64), (g.cells_around, g.rows + 1));
+            // Beside Main Street, beside the avenue next to it and either side of another town centre's too.
+            let town = d.rules.grid.block_cells as u64 * g.town_every;
             for row in [0, 1, 2, g.rows / 2, g.rows - 2, g.rows - 1] {
-                for col in [0, 1, d.rules.grid.block_cells as u64, g.cells_around / 2, g.cells_around - 1] {
+                for col in [0, 1, d.rules.grid.block_cells as u64, town - 1, town, town + 1, g.cells_around / 2, g.cells_around - 1] {
                     let (x, s) = (ring.x0 + g.row_x(&d.rules, row), g.cell_s(col));
                     for (fx, fs) in [(0.5, 0.5), (0.01, 0.02), (0.99, 0.02), (0.01, 0.98), (0.99, 0.98)] {
                         let at = floor.spot(s + fs * around, x + fx * along).unwrap_or_else(|| panic!("row {row} column {col} at ({fx}, {fs}) is on a path"));
@@ -311,7 +313,7 @@ mod tests {
     }
 
     /// THE FAR STREETS LIE WHERE THE NEAR ONES GO ON (2026-12-22): the bands in the table are under every street that
-    /// stands as itself, each where the near one lays it (`streets::near_floor`), and go on past both its ends; and no
+    /// stands as itself, each where the near one lays it (`Streets::near`), and go on past both its ends; and no
     /// cell has any. (Beside a shared place a street that stands as itself is a verge wider: it reaches the place.)
     #[test]
     fn plot_floor_the_streets_go_on_past_the_drawn_ones() {
@@ -324,9 +326,24 @@ mod tests {
         let paved = |x: f64, z: f64| on(x, z).is_some();
         let streets = Streets::load(&data_dir()).expect("streets.ron");
         let look = |name: &str| streets.looks().iter().position(|l| *l == name);
-        let (walk, road) = (look("street_sidewalk"), look("street_road"));
-        assert!(walk.is_some() && road.is_some() && walk != road, "the file's sidewalk and road");
         let mut seen = 0;
+        // Every piece of a street that stands as itself, near its four corners and in its middle: the same look, and the one
+        // look all over it, so no piece hides an edge the far one has.
+        let mut pieces = 0;
+        for zone in ship.zones.iter().filter(|z| z.purpose == "street") {
+            for p in streets.near(&flat, zone) {
+                let ((x0, z0), (x1, z1)) = (p.from, p.to);
+                for (x, z) in [(x0 + 0.02, z0 + 0.02), (x1 - 0.02, z0 + 0.02), (x0 + 0.02, z1 - 0.02), (x1 - 0.02, z1 - 0.02), ((x0 + x1) / 2.0, (z0 + z1) / 2.0)] {
+                    // Beside a place open onto it a street's lane reaches the place, a verge past where the far one ends.
+                    let beside = !crate::streets::runs_along(zone) && x < flat.street_at(x1 - 1.0).0 + f64::from(crate::ring_plots::VERGE_M);
+                    assert!(beside || on(x, z) == Some(p.look), "{} has {:?} at ({x}, {z}), and from afar {:?}", zone.id, p.look, on(x, z));
+                }
+                pieces += 1;
+            }
+        }
+        assert!(pieces > 500, "{pieces} pieces");
+        assert_eq!(streets.looks().len(), 4, "the sidewalk, the strip, the curb and the road");
+        let [walk, strip, curb, road] = ["street_sidewalk", "street_strip", "street_curb", "street_road"].map(|name| look(name).expect(name));
         for zone in ship.zones.iter().filter(|z| z.purpose == "street") {
             let (x0, z0) = (f64::from(zone.origin.0), f64::from(zone.origin.2));
             let (x1, z1) = (x0 + f64::from(zone.body.width), z0 + f64::from(zone.body.depth));
@@ -337,10 +354,20 @@ mod tests {
             }
             if !round {
                 assert!(paved((x0 + x1) / 2.0 + 300.0, (z0 + z1) / 2.0), "Main Street goes on along the ring");
-                // Its zone begins 1 m past the path's own edge.
-                for (across, want) in [(0.5, walk), (1.9, walk), (2.1, road), (4.0, road), (5.9, road), (6.1, walk), (7.9, walk)] {
-                    for x in [x0 + 20.0, x0 + 6.0 + 74.0 - 3.0, x1 + 300.0] {
-                        assert_eq!(on(x, z0 - 1.0 + across), want, "{} at {across} m across, x {x}", zone.id);
+                // Main Street is a town centre's, and so is every eighth avenue from it. Its zone begins 1 m past its own edge.
+                let town = zone.id == crate::ring_plots::SPINE_ID;
+                let bands = if town {
+                    [(0.5, walk), (1.9, walk), (2.4, strip), (2.9, curb), (4.0, road), (5.75, curb), (7.0, road), (8.6, curb), (9.0, strip), (9.6, walk), (11.4, walk)]
+                } else {
+                    [(0.5, walk), (1.4, walk), (1.7, strip), (1.9, curb), (2.5, road), (3.75, curb), (5.0, road), (5.6, curb), (5.8, strip), (6.1, walk), (7.4, walk)]
+                };
+                // A bed 10 m past the last street, the same far on; and the crossing itself, where the strips stand open.
+                let (street, pitch) = flat.streets_x();
+                let last = street + ((x1 - street) / pitch).floor() * pitch;
+                for (across, want) in bands {
+                    for (past, open) in [(10.0, false), (10.0 + 4.0 * pitch, false), (3.0, true), (3.0 - 4.0 * pitch, true)] {
+                        let want = if open && want == strip { walk } else { want };
+                        assert_eq!(on(last + past, z0 - 1.0 + across), Some(want), "{} at {across} m across, {past} m past a street", zone.id);
                     }
                 }
             } else {

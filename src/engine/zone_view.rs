@@ -432,16 +432,16 @@ pub(crate) struct RingLight {
     /// round its floor from the lowest point and how far along from its fore end the eye is, metres.
     pub at: (usize, f64, f64),
     /// The camera uniform's `street_lamps` rows, and how far up the lamps are at this hour, 0 to 1.
-    pub lamps: [[f32; 4]; 6],
+    pub lamps: [[f32; 4]; 8],
     pub lamps_lit: f32,
 }
 
 /// The camera uniform's rows for the streets' lamps, `lit` of the way up: their light and its reach,
 /// `down` (straight down at the camera) and their height, and the `lines` they stand in.
-fn lamp_rows(l: &StreetLamps, lit: f32, down: Vec3, lines: [[f32; 4]; 4]) -> [[f32; 4]; 6] {
+fn lamp_rows(l: &StreetLamps, lit: f32, down: Vec3, lines: [[f32; 4]; humanity_ship::street_lamps::ROWS]) -> [[f32; 4]; 8] {
     let c = l.light.colour;
     let k = crate::renderer::light::units(l.light.candela(), [c.0, c.1, c.2]) * lit;
-    let mut out = [[0.0; 4]; 6];
+    let mut out = [[0.0; 4]; 8];
     out[0] = [c.0 * k, c.1 * k, c.2 * k, l.light.reach_m];
     out[1] = down.extend(l.post.height_m).to_array();
     out[2..].copy_from_slice(&lines);
@@ -521,7 +521,7 @@ pub(crate) fn ring_light(state: &EngineState) -> Option<RingLight> {
     let round = round_of(eye);
     // The lamps' rows are measured from the axis' point nearest the camera and from straight down there.
     let lamps_lit = sunline.lamps_at(hour);
-    let lamps = world.lamps.as_ref().ok().filter(|_| lamps_lit > 0.0).map_or([[0.0; 4]; 6], |l| {
+    let lamps = world.lamps.as_ref().ok().filter(|_| lamps_lit > 0.0).map_or([[0.0; 4]; 8], |l| {
         lamp_rows(l, lamps_lit, -up_r, l.rows(&ring.grid, cam.x - ring.x0, round_of(cam)))
     });
     Some(RingLight {

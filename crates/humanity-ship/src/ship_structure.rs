@@ -2807,15 +2807,6 @@ impl ShipStructure {
         let neighbours = crate::neighbours::neighbour_view_at(self, level);
         // What the zones with a finish of their own are finished from (`HomeStructure::finishes`), read once.
         let finishing = self.zones.iter().any(|z| !z.body.finishes.is_empty()).then(|| crate::home_variety::Finishing::load(&humanity_core::storage::data_dir(), &self.id, std::iter::empty())).flatten();
-        // The ring's streets, band by band (streets.rs); where the bands do not read, in their zones' own floors.
-        let dir = humanity_core::storage::data_dir();
-        let streets = self.floor.and_then(|_| {
-            let read = crate::streets::Streets::load(&dir).and_then(|s| Ok((s, crate::ship_looks::ShipLooks::load(&dir)?)));
-            read.map_err(|e| log::warn!("the streets have one plain floor: {e}")).ok()
-        });
-        let bands = streets.and_then(|(s, looks)| crate::streets::near_floor(self, &s, &looks));
-        let banded = bands.is_some();
-        TrimGroup::merge_into(&mut out.trim, bands.unwrap_or_default(), Vec3::ZERO);
         let (runs, index) = (self.corridor_runs(), ZoneIndex::of(self));
         let at = index.on(self);
         for (zi, z) in self.zones.iter().enumerate() {
@@ -2832,10 +2823,8 @@ impl ShipStructure {
             cuts.extend(neighbours.zone_cuts(zi));
             // Its floor open where a lift or a stair of the zone below comes up through it.
             let m = z.body.generate_meshes_open(&cuts, &crate::lifts::floor_openings(at, zi), finishing.as_ref());
-            if !banded || z.purpose != crate::ring_plots::STREET_PURPOSE {
-                for (v, i, c, mt) in m.floors {
-                    out.floors.push((shift_verts(v, o), i, c, mt));
-                }
+            for (v, i, c, mt) in m.floors {
+                out.floors.push((shift_verts(v, o), i, c, mt));
             }
             for (v, i, c) in m.material_walls {
                 out.material_walls.push((shift_verts(v, o), i, c));
@@ -2895,9 +2884,7 @@ impl ShipStructure {
             };
             // The tube inherits the FROM zone's shell material (the zone it was built from); a
             // per-corridor material override is a follow-up.
-            if !crate::streets::on_a_sidewalk(self.floor.is_some(), &g) {
-                push_corridor_tube(&mut out, &g, self.zones[g.from_zone_idx].body.shell_material);
-            }
+            push_corridor_tube(&mut out, &g, self.zones[g.from_zone_idx].body.shell_material);
             // Walkable bound: the tube, or the open ground beside a walk, registers as a "room" so
             // the player mid-hallway is inside.
             let (lo, hi) = crate::ship_space::tube_box(&g);
