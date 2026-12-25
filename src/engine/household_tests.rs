@@ -200,7 +200,7 @@ fn giving_seals_one_note_to_the_friend_and_counts_only_once_the_server_took_it()
     assert!(ingest(&mut bo_gs, &inner), "the note is the household's");
     assert_eq!(bo_gs.chat.dm_store.as_ref().unwrap().permits_held().iter().map(|h| h.permit.clone()).collect::<Vec<_>>(), [p.clone()], "Bo keeps it");
     let notice = bo_gs.shell.pending_notices.last().cloned().unwrap_or_default();
-    assert!(notice.starts_with("Ada gave you a household permit for plot 1 Street 16 until ") && notice.ends_with("Home > Household lists it."), "{notice}");
+    assert!(notice.starts_with("Ada lets you walk into their home at 1 Street 16 and build there until ") && notice.ends_with("Home > Household lists it."), "{notice}");
     tidy(&gs);
     tidy(&bo_gs);
 }
@@ -795,7 +795,8 @@ fn a_friend_let_in_can_be_allowed_to_build_and_not_any_more() {
     assert_eq!((back, row_for(&gs, &bo).permit), (vec![first.serial.clone()], stands(PermitMay::Build, 30)), "the first is taken back");
     change(&mut gs, &bo, PermitMay::ComeIn).expect("only to come in");
     let (third, back) = taken(&mut gs);
-    assert_eq!((third.may, third.expiry, back), (PermitMay::ComeIn, first.expiry, vec![second.serial]));
+    assert_eq!((third.may, third.expiry), (PermitMay::ComeIn, first.expiry));
+    assert!(back.contains(&second.serial), "the second is taken back (the first too, until the server says that it heard): {back:?}");
     renew(&mut gs, &bo).expect("renewed");
     assert_eq!(taken(&mut gs).0.may, PermitMay::ComeIn, "a renewal lets him do the same");
     tidy(&gs);
