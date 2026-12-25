@@ -57,7 +57,7 @@
     "note/Farming, weather, creatures, vitals - the whole ECS tick. Each system is measured on its own too (cpu.system.farming, cpu.system.weather, cpu.system.ai, ...); the breakdown appears when slices become drillable.": "种植、天气、生物、生命体征，也就是整个 ECS 游戏刻。每个系统也单独计时（cpu.system.farming、cpu.system.weather、cpu.system.ai……）；等饼图的块可以展开时，就会显示细分。",
     "note/Animating every visible person: their state machines, poses and the skinning upload.": "让每个看得见的人动起来：状态机、姿势和蒙皮数据的上传。",
     "display/Data for the open pages": "打开的页面所需的数据",
-    "note/Gathering what an open page shows from the game world: the Garden on the Avatar page, the skills on the Skills section and Avatar's Crafting column. Paid only on a frame that draws that page; measured when a wall screen in view shows it (a page open on the main screen pauses these measurements).": "从游戏世界收集打开的页面要显示的内容：“化身”页面上的菜园、“技能”部分的技能，以及“化身”页面的“制作”栏。只有绘制那个页面的帧才有这项开销；视野内的墙面屏幕显示那个页面时才会测量（在主屏幕上打开页面会暂停这些测量）。",
+    "note/Gathering what an open page shows from the game world: the Garden on the Avatar page, the skills on Avatar's Skills section and the Workshop. Paid only on a frame that draws that page; measured when a wall screen in view shows it (a page open on the main screen pauses these measurements).": "从游戏世界收集打开的页面要显示的内容：“化身”页面上的菜园、“化身”页面“技能”部分的技能，以及“工坊”页面。只有绘制那个页面的帧才有这项开销；视野内的墙面屏幕显示那个页面时才会测量（在主屏幕上打开页面会暂停这些测量）。",
     "display/Terrain patches": "地形分块",
     "note/Live geometry in the patch mega-buffers (the reserved arena is larger).": "分块的超大缓冲区里正在使用的几何体（预留的显存池更大）。",
     "display/Meshes": "网格",
