@@ -132,6 +132,15 @@ fn leave(state: &mut EngineState) {
     }
 }
 
+/// As its key opens and closes it, for a rig (engine/ipc.rs, "photo").
+pub(crate) fn turn(state: &mut EngineState) {
+    if state.photo.is_some() {
+        leave(state);
+    } else {
+        enter(state);
+    }
+}
+
 /// A key while photo mode may want it. True when it took the key, and nothing else may act on it.
 pub(crate) fn key(state: &mut EngineState, acts: &[GA], pressed: bool, repeat: bool) -> bool {
     let does = |a: GA| acts.contains(&a);
