@@ -34,7 +34,7 @@ fn dressed(lib: &CharacterLibrary, choice: &str, key: super::FigureKey) -> Loade
     let garments = lib.dress_for(bi, "other", super::figure_seed(key), &humanity_animation::DressChoice::default(), &model_of);
     assert!(!garments.is_empty(), "the stand-in is dressed");
     let detail = Default::default();
-    let inputs = humanity_animation::PersonInputs { shape: &[], detail: &detail, garments: &garments, plates: &[], covers: true, soles: true, stands: true };
+    let inputs = humanity_animation::PersonInputs { shape: &[], detail: &detail, garments: &garments, plates: &[], covers: true, soles: true };
     let k = humanity_animation::look::look_key(bi, &inputs);
     let m = humanity_animation::look::build_person(b, b.base.as_ref().expect("a MakeHuman body"), lib.look.as_ref().expect("the look"), &lib.humanoid, &inputs, k);
     let mut out = b.clone();

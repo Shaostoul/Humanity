@@ -30,8 +30,7 @@ holds the interactions (`interact`: anchors as rows of `data/characters/interact
 motion warping of the hips onto THIS seat from the enter clip's contact frame, the lying and climbing
 target poses, two-bone arm IK with a grip library blended per finger, look-at, and the first-person
 head folded away). Since 2026-12-23 it lays gestures over the rest (`gesture`, design section 18: a punch, a
-swing, being hit; rows of `data/characters/gestures.ron`). Since 2026-12-24 it puts a body into a pose somebody
-wrote down, for photographs (`poses`, rows of `data/characters/poses.ron`; docs/design/camera-blur.md section 4). It is a crate of its own because it is pure (no GPU, no egui, no file format reader: the engine
+swing, being hit; rows of `data/characters/gestures.ron`). It is a crate of its own because it is pure (no GPU, no egui, no file format reader: the engine
 reads glTF into `humanity_core::skin_data` and draws the palettes), so every test runs headless, and
 because animation never reaches the server: the relay build never compiles it (the operator,
 2026-11-08: "a new crate, humanity-animation: yes").
@@ -42,7 +41,7 @@ because animation never reaches the server: the relay build never compiles it (t
 - **Owns** all of `crates/humanity-animation/`, a crate of its own since the crate split cut it (`scripts/crate-layers.json` gives its `dir`; the rung is in `docs/design/crate-split.md`); the modules its `lib.rs` declares, by the gate each compiles under:
   - no gate (every build): `crates/humanity-animation/src/clip.rs`, `crates/humanity-animation/src/ease.rs`, `crates/humanity-animation/src/feet.rs`, `crates/humanity-animation/src/gesture.rs`, `crates/humanity-animation/src/graph.rs`, `crates/humanity-animation/src/humanoid.rs`, `crates/humanity-animation/src/interact.rs`, `crates/humanity-animation/src/joint_map.rs`, `crates/humanity-animation/src/hair.rs`, `crates/humanity-animation/src/layers.rs`, `crates/humanity-animation/src/library.rs`, `crates/humanity-animation/src/look.rs`, `crates/humanity-animation/src/motion.rs`, `crates/humanity-animation/src/muscles.rs`, `crates/humanity-animation/src/pose.rs`, `crates/humanity-animation/src/poses.rs`, `crates/humanity-animation/src/retarget.rs`, `crates/humanity-animation/src/role_map.rs`, `crates/humanity-animation/src/skeleton.rs`, `crates/humanity-animation/src/tiers.rs`
   - test builds only: `crates/humanity-animation/src/fixtures.rs`, `crates/humanity-animation/src/tests.rs`
-- **Size:** 10,068 lines in 24 files, 727 of them in 3 test files.
+- **Size:** 9,942 lines in 24 files, 727 of them in 3 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): none.
 - **May use** (the plan): core. **Uses today** (references in non-test code): core 33.
 - **May be used by** (the plan): engine, app, big-part. **Used today by:** engine 171.

@@ -36,7 +36,7 @@ fn build(lib: &CharacterLibrary, bi: usize, detail: &std::collections::BTreeMap<
 
 fn build_with(lib: &CharacterLibrary, bi: usize, detail: &std::collections::BTreeMap<String, f32>, worn: &[usize], plates: &[(usize, usize)], covers: bool, soles: bool) -> PersonMesh {
     let b = &lib.bodies[bi];
-    let inputs = PersonInputs { shape: &[], detail, garments: worn, plates, covers, soles, stands: true };
+    let inputs = PersonInputs { shape: &[], detail, garments: worn, plates, covers, soles };
     let key = look_key(bi, &inputs);
     build_person(b, b.base.as_ref().expect("a MakeHuman body has its base file"), lib.look.as_ref().unwrap(), &lib.humanoid, &inputs, key)
 }
@@ -399,7 +399,7 @@ fn every_plate_fits_every_body_and_nothing_reaches_into_it() {
             for worn in [vec![look.suit.1], [vec![look.suit.1], garments(&lib, &[outfit])].concat()] {
                 for round in 0..rounds {
                     let plates: Vec<(usize, usize)> = of.iter().enumerate().filter_map(|(m, l)| Some((m, *l.get(round)?))).collect();
-                    let inputs = PersonInputs { shape: &shape, detail: &detail, garments: &worn, plates: &plates, covers: true, soles: true, stands: true };
+                    let inputs = PersonInputs { shape: &shape, detail: &detail, garments: &worn, plates: &plates, covers: true, soles: true };
                     let mesh = build_person(b, b.base.as_ref().unwrap(), look, &lib.humanoid, &inputs, 0);
                     // The plates follow the rest, mount by mount, side by side, material by material.
                     let first = mesh.parts.iter().position(|p| matches!(p, Part::Ply(..))).expect("a plate is drawn");
@@ -1133,90 +1133,6 @@ fn a_skirt_stays_closed_in_a_stride() {
     }
     assert!(is < 0.03, "the skirt's vent opens {:.1} cm further in a walk", is * 100.0);
     assert!(was > 0.06, "the red arm opens only {:.1} cm", was * 100.0);
-}
-
-/// CLOTHES LIE SMOOTHLY ON SOMEBODY WHO STANDS (2026-12-25). They are made with the arms away from the body and the legs
-/// apart; standing pressed the cloth at the armpits into spikes and a skirt's middle into a step down the front. Counted
-/// over every outfit are the edges the idle and the walk clip crease more than 60 degrees sharper than as made, and the
-/// sharpest crease standing puts in the skirt. The red arm is the same clothes stored as they are made, which is how
-/// they were drawn until then.
-#[test]
-fn clothes_lie_smoothly_on_somebody_who_stands() {
-    let lib = read_library(&repo_data()).unwrap();
-    let look = lib.look.as_ref().unwrap();
-    let none = Default::default();
-    // [stored for standing, as made], creases standing and walking; and the skirt's sharpest.
-    let (mut idle, mut walk, mut skirt) = ([0usize; 2], [0usize; 2], [0.0_f32; 2]);
-    // The point standing for which moved it farthest, metres: cloth stays on the body it was made for.
-    let mut farthest = (0.0_f32, String::new());
-    for (g, gar) in look.garments.iter().enumerate().filter(|(_, x)| x.def.kind == GarmentKind::Clothes) {
-        let bi = body_index(&lib, if gar.def.id.starts_with("female") { "female" } else { "male" });
-        let b = &lib.bodies[bi];
-        let meshes = [true, false].map(|stands| {
-            let inputs = PersonInputs { shape: &[], detail: &none, garments: &[g], plates: &[], covers: true, soles: true, stands };
-            build_person(b, b.base.as_ref().unwrap(), look, &lib.humanoid, &inputs, look_key(bi, &inputs))
-        });
-        let at = meshes[1].parts.iter().position(|p| matches!(p, Part::Garment(x) if *x == g)).unwrap();
-        let made: Vec<Vec3> = meshes[1].model.primitives[at].vertices.iter().map(|v| Vec3::from(v.position)).collect();
-        // Its edges between two triangles, its vertices welded where they lie on each other. (A garment seen from both
-        // sides has its drawn vertices twice; the front ones are enough.)
-        let place = |k: usize| made[k].to_array().map(f32::to_bits);
-        let mut edges: std::collections::BTreeMap<([u32; 3], [u32; 3]), Vec<[usize; 3]>> = Default::default();
-        for t in meshes[1].model.primitives[at].indices.chunks_exact(3) {
-            let t = [t[0] as usize, t[1] as usize, t[2] as usize];
-            if t.iter().any(|&k| k >= gar.data.drawn.len()) {
-                continue;
-            }
-            for k in 0..3 {
-                let (a, c) = (place(t[k]), place(t[(k + 1) % 3]));
-                edges.entry((a.min(c), a.max(c))).or_default().push(t);
-            }
-        }
-        let pairs: Vec<([usize; 3], [usize; 3])> = edges.values().filter(|e| e.len() == 2).map(|e| (e[0], e[1])).collect();
-        assert!(pairs.len() > 500, "{}: only {} edges", gar.def.id, pairs.len());
-        let turned = |at: &[Vec3], pair: &([usize; 3], [usize; 3])| -> f32 {
-            let n = |t: &[usize; 3]| (at[t[1]] - at[t[0]]).cross(at[t[2]] - at[t[0]]).normalize_or_zero();
-            n(&pair.0).dot(n(&pair.1)).clamp(-1.0, 1.0).acos().to_degrees()
-        };
-        let as_made: Vec<f32> = pairs.iter().map(|p| turned(&made, p)).collect();
-        let mut standing: Vec<Vec<Vec3>> = Vec::new();
-        for (arm, m) in meshes.iter().enumerate() {
-            let body = as_body(b, m);
-            for (clip, t) in [("idle", 0.0), ("idle", 0.8), ("walk", 0.3), ("walk", 0.8)] {
-                let (mut pose, mut model, mut rows) = (Pose::default(), Vec::new(), Vec::new());
-                b.clips.get(b.clips.index(clip).unwrap()).sample(&body.skeleton, t, &mut pose);
-                humanity_animation::retarget::apply_twists(&body.skeleton, &lib.humanoid, &mut pose);
-                pose::model_matrices(&body.skeleton, &pose, &mut model);
-                pose::palette_rows(&body.skeleton, &model, &mut rows);
-                let lies = &skin_all(&body.model, &rows, &Mat4::IDENTITY)[at];
-                let more: Vec<f32> = pairs.iter().zip(&as_made).map(|(p, was)| turned(lies, p) - was).collect();
-                let sharp = more.iter().filter(|&&d| d > 60.0).count();
-                if clip == "idle" {
-                    standing.push(lies.clone());
-                    idle[arm] += sharp;
-                    if gar.def.id == "female_elegantsuit01" {
-                        skirt[arm] = more.iter().zip(&pairs).filter(|(_, p)| made[p.0[0]].y < 0.8).map(|(d, _)| *d).fold(skirt[arm], f32::max);
-                    }
-                } else {
-                    walk[arm] += sharp;
-                }
-            }
-        }
-        let far = standing[0].iter().zip(&standing[2]).map(|(a, c)| a.distance(*c)).fold(0.0, f32::max);
-        if far > farthest.0 {
-            farthest = (far, gar.def.id.clone());
-        }
-    }
-    let read = format!("creases over 60 degrees: standing {idle:?}, walking {walk:?}; the skirt's sharpest {skirt:.0?} degrees (stored for standing, as made); moved farthest {farthest:?} m");
-    if debug() {
-        eprintln!("{read}");
-    }
-    assert!(idle[1] > 500 && walk[1] > 500 && skirt[1] > 30.0, "the red arm: {read}");
-    assert!(idle[0] * 4 < idle[1], "{read}");
-    assert!(walk[0] * 4 < walk[1] * 3, "{read}");
-    assert!(skirt[0] < 22.0, "{read}");
-    // (Trousers hung like a skirt, which a first try did to every outfit with a shirt over them, stand 8 cm off.)
-    assert!(farthest.0 < 0.065, "{read}");
 }
 
 /// NO PAINTED HAIR THROUGH REAL HAIR (2026-12-24): a head without hair wears a painted shell 6 mm off its scalp;
