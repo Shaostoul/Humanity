@@ -23,7 +23,8 @@ struct Shipped {
 }
 
 fn shipped() -> Shipped {
-    let ship = ShipStructure::load_and_assemble_shipped(&data(), Some("r0-32-0")).expect("the shipped ship assembles at r0-32-0");
+    let home = crate::ship_structure::HomeDesign::built_in("homestead").expect("the homestead is built in");
+    let ship = crate::test_homes::ship_with_columns(2).assemble(home, "r0-32-0").expect("the shipped ship assembles at r0-32-0");
     let rooms = crate::room_types::RoomTypeRegistry::load(&data()).room_bounds(&ship.generate_meshes().room_info);
     let (things, prints) = things_of(&household(), &ship);
     let hangars = hangars(&data()).expect("the world ship's plan has hangars");
@@ -187,16 +188,19 @@ fn every_find_but_a_hangar_is_reached_from_your_front_door() {
     let in_place = |p: &str| goals.iter().filter(|f| matches!(f.kind, FindKind::Thing | FindKind::Store) && f.goal.as_ref().is_some_and(|g| g.0 == p)).count();
     assert!(in_place("zone:commons") > 5 && in_place("plot:r0-32-0") > 5 && in_place("zone:pod-r0-32-0") > 5, "the Commons, your home and your pod hold things to find");
     let door = find(&l, "home:r0-32-0").goal.clone().unwrap();
-    let mut points = vec![door];
-    points.extend(goals.iter().map(|f| f.goal.clone().unwrap()));
-    let (ways, nodes) = Ways::build(&s.ship, &s.prints, &points);
+    let (mut ways, nodes) = Ways::build(&s.ship, &s.prints, &[door]);
     let start = nodes[0].unwrap();
-    let lost: Vec<String> = goals
-        .iter()
-        .zip(&nodes[1..])
-        .filter(|(_, n)| ways.route(start, Goal::Node(n.expect("its place is a place of the ship"))).is_none())
-        .map(|(f, _)| format!("{} ({})", f.name, f.id))
-        .collect();
+    // One at a time, as the app asks: every two finds of a place joined would be a hundred thousand walks.
+    let mut lost: Vec<String> = Vec::new();
+    for f in &goals {
+        let (place, at) = f.goal.clone().unwrap();
+        let mark = ways.mark();
+        let n = ways.add_point(ways.place_index(&place).expect("its place is a place of the ship"), at);
+        if ways.route(start, Goal::Node(n)).is_none() {
+            lost.push(format!("{} ({})", f.name, f.id));
+        }
+        ways.rewind(mark);
+    }
     assert!(lost.is_empty(), "no way reaches {} of {}: {lost:?}", lost.len(), goals.len());
 }
 

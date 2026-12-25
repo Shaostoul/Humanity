@@ -396,17 +396,21 @@ fn every_machine_in_a_shared_place_is_walked_to() {
     let door = front_door(&ship);
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
     let (things, prints) = crate::finds::ship_things(&data, &ship);
-    let mut points = vec![("plot:r0-32-0".to_string(), door)];
-    let (ways0, _) = Ways::build(&ship, &prints, &[]);
-    let shared: Vec<&crate::finds::Thing> = things.iter().filter(|t| {
-        let id = format!("zone:{}", t.zone);
-        ways0.place_index(&id).is_some() && crate::ring_plots::pod_plot(&t.zone).is_none()
-    }).collect();
-    assert!(shared.len() > 20, "the shared places hold the ship's machines: {}", shared.len());
-    points.extend(shared.iter().map(|t| (format!("zone:{}", t.zone), t.at)));
-    let (ways, nodes) = Ways::build(&ship, &prints, &points);
+    let (mut ways, nodes) = Ways::build(&ship, &prints, &[("plot:r0-32-0".to_string(), door)]);
     let from = nodes[0].expect("your front door joins the ways");
-    let lost: Vec<&str> = shared.iter().zip(&nodes[1..]).filter(|(_, n)| n.map_or(true, |n| ways.route(from, Goal::Node(n)).is_none())).map(|(t, _)| t.id.as_str()).collect();
+    let shared: Vec<(&str, usize, Vec3)> = things.iter().filter(|t| crate::ring_plots::pod_plot(&t.zone).is_none())
+        .filter_map(|t| Some((t.id.as_str(), ways.place_index(&format!("zone:{}", t.zone))?, t.at))).collect();
+    assert!(shared.len() > 20, "the shared places hold the ship's machines: {}", shared.len());
+    // One at a time, as a person asks: every two of them joined would be 130,000 walks.
+    let mut lost = Vec::new();
+    for (id, place, at) in &shared {
+        let mark = ways.mark();
+        let n = ways.add_point(*place, *at);
+        if ways.route(from, Goal::Node(n)).is_none() {
+            lost.push(*id);
+        }
+        ways.rewind(mark);
+    }
     assert!(lost.is_empty(), "no walk reaches {} of {} machines: {lost:?}", lost.len(), shared.len());
 }
 

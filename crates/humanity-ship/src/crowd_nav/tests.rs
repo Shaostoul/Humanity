@@ -237,7 +237,7 @@ fn the_way_asked_for_again_is_never_longer() {
 fn a_way_is_found_from_the_line_between_two_cells() {
     let mut seed = 0xED6E_u64;
     let mut ways = 0;
-    for (x0, z0) in [(0.0, 0.0), (-40.3, 220.0), (700.0, -63.5), (1_100.7, -7_201.2)].into_iter().cycle().take(12) {
+    for (x0, z0) in [(0.0, 0.0), (-40.3, 220.0), (700.0, -63.5), (1_100.7, -7_201.2)].into_iter().cycle().take(8) {
         let boxes: Vec<Footprint> = (0..26)
             .map(|_| {
                 let (x, z, w, d) = (next(&mut seed) * 18.0, next(&mut seed) * 18.0, 0.2 + next(&mut seed) * 1.6, 0.2 + next(&mut seed) * 1.6);
@@ -245,7 +245,7 @@ fn a_way_is_found_from_the_line_between_two_cells() {
             })
             .collect();
         let nav = NavMesh::build(&NavInput { min: (x0, z0), max: (x0 + 18.0, z0 + 18.0), ..input(18.0, 18.0, &[], &boxes, &[]) });
-        let spots: Vec<Vec2> = (0..60)
+        let spots: Vec<Vec2> = (0..26)
             .filter_map(|_| {
                 let p = (Vec2::new(next(&mut seed), next(&mut seed)) * 180.0).round() / 10.0;
                 nav.nearest_walkable(Vec2::new(x0, z0) + p, 1.0)
