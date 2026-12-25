@@ -185,7 +185,7 @@ fn the_makehuman_bodies_skin_to_their_bind_mesh_and_stay_whole_in_every_clip() {
     }
 }
 
-/// A FINGER BENDS AGAINST ITS HAND AS THE CLIP BENDS IT: Quaternius's walk and idle (made on a rig
+/// A FINGER BENDS AGAINST ITS HAND AS THE CLIP BENDS IT: Quaternius's jog and jump (made on a rig
 /// whose arms rest otherwise than MakeHuman's A-pose) played on each body turn each middle and index
 /// finger, in its hand's own frame, by the same angle as on the clip's rig, within a degree. The
 /// retargeter aligns the hand's rest onto the clip rig's, and a finger must ride that alignment, not
@@ -214,7 +214,8 @@ fn a_finger_bends_against_its_hand_as_the_clip_bends_it() {
         2.0 * d.w.abs().clamp(0.0, 1.0).acos().to_degrees()
     };
     let mut worst: f32 = 0.0;
-    for (clip_id, anim) in [("walk", "Walk_Loop"), ("idle", "Idle_Loop")] {
+    // (Not the walk and the idle: their fingers are opened on purpose, `people_stand_and_walk_at_ease`.)
+    for (clip_id, anim) in [("jog", "Jog_Fwd_Loop"), ("jump_air", "Jump_Loop")] {
         let source = SourceClip::from_data(file.clips.iter().find(|c| c.name == anim).unwrap(), &rig).unwrap();
         for choice in ["female", "male"] {
             let b = body(&lib, choice);
@@ -242,6 +243,78 @@ fn a_finger_bends_against_its_hand_as_the_clip_bends_it() {
         }
     }
     eprintln!("a finger's bend against its hand: at most {worst:.2} degrees off the clip's");
+}
+
+/// PEOPLE STAND AND WALK AT EASE (2026-12-24, `humanity_animation::ease`): standing, every body has its ankles
+/// 17 cm apart side to side and 4 cm front to back, each foot 7 degrees out, its knees nearly straight and its
+/// fingers half open; its feet move no more over the clip than the file's own do; and it walks with open hands.
+/// The red arm is the same clip as the file has it: the feet half a metre apart, one turned far out, fists.
+#[test]
+fn people_stand_and_walk_at_ease() {
+    let lib = read_library(&repo_data()).unwrap();
+    let h = &lib.humanoid;
+    let file = crate::assets::skin::read_skinned_gltf(&resolve_model(&repo_data(), "assets/models/characters/quaternius_ual/quaternius_ual.gltf")).unwrap();
+    let rig_map = humanity_animation::RoleMap::parse(&std::fs::read_to_string(repo_data().join("characters/role_maps/quaternius_ual.ron")).unwrap(), h).unwrap();
+    let rig = humanity_animation::Skeleton::from_skin(&file.joints, &rig_map, h).unwrap();
+    struct Seen {
+        apart: f32,
+        ahead: f32,
+        out: [f32; 2],
+        knees: [f32; 2],
+        finger: f32,
+        /// How far an ankle ever is from its own mean place, and how low and high the ankles are.
+        wanders: f32,
+        ankle_y: f32,
+    }
+    let look = |skel: &humanity_animation::Skeleton, clip: &humanity_animation::Clip| -> Seen {
+        let j = |role: &str| skel.joint_by_role(h, role).unwrap();
+        let legs = ["left", "right"].map(|s| ["UpperLeg", "LowerLeg", "Foot", "Toes"].map(|b| j(&format!("{s}{b}"))));
+        let (mut p, mut m) = (Pose::default(), Vec::new());
+        let mut at: Vec<[[Vec3; 4]; 2]> = Vec::new();
+        let mut finger: f32 = 0.0;
+        for k in 0..16 {
+            clip.sample(skel, clip.duration * k as f32 / 16.0, &mut p);
+            pose::model_matrices(skel, &p, &mut m);
+            at.push(legs.map(|l| l.map(|b| m[b].w_axis.truncate())));
+            for side in ["left", "right"] {
+                let i = j(&format!("{side}IndexIntermediate"));
+                finger = finger.max((p.joints[i].r * skel.rest[i].r.inverse()).normalize().w.abs().clamp(0.0, 1.0).acos().to_degrees() * 2.0);
+            }
+        }
+        let n = at.len() as f32;
+        let mean = [0, 1].map(|s| at.iter().map(|f| f[s][2]).sum::<Vec3>() / n);
+        let first = at[0];
+        Seen {
+            apart: mean[0].x - mean[1].x,
+            ahead: mean[0].z - mean[1].z,
+            out: [0, 1].map(|s| {
+                let d = first[s][3] - first[s][2];
+                d.x.atan2(d.z).to_degrees() * if s == 0 { 1.0 } else { -1.0 }
+            }),
+            knees: [0, 1].map(|s| (first[s][1] - first[s][0]).angle_between(first[s][2] - first[s][1]).to_degrees()),
+            finger,
+            wanders: at.iter().flat_map(|f| [0, 1].map(|s| (f[s][2] - mean[s]).length())).fold(0.0, f32::max),
+            ankle_y: (mean[0].y + mean[1].y) * 0.5,
+        }
+    };
+    for choice in ["female", "male"] {
+        let b = body(&lib, choice);
+        let of = |id: &str| look(&b.skeleton, b.clips.get(b.clips.index(id).unwrap()));
+        let as_made = |anim: &str| {
+            let source = SourceClip::from_data(file.clips.iter().find(|c| c.name == anim).unwrap(), &rig).unwrap();
+            look(&b.skeleton, &humanity_animation::retarget::retarget(&source, &rig, &b.skeleton, h, lib.characters.clip_fps, true, 0.0))
+        };
+        let (s, was) = (of("idle"), as_made("Idle_Loop"));
+        eprintln!("{choice} stands {:.3} apart, {:.3} ahead, feet {:?} out, knees {:?}, index finger {:.0}, wanders {:.4} (the file's: {:.3}, {:.3}, {:?}, {:?}, {:.0}, {:.4})", s.apart, s.ahead, s.out, s.knees, s.finger, s.wanders, was.apart, was.ahead, was.out, was.knees, was.finger, was.wanders);
+        assert!((s.apart - 0.17).abs() < 0.01 && (s.ahead - 0.04).abs() < 0.01, "{choice} stands {:.3} m apart and {:.3} m ahead", s.apart, s.ahead);
+        assert!(s.out.iter().all(|o| (o - 7.0).abs() < 2.0), "{choice}: the feet point {:?} degrees out", s.out);
+        assert!(s.knees.iter().all(|k| *k < 20.0), "{choice}: the knees are bent {:?} degrees", s.knees);
+        assert!((10.0..45.0).contains(&s.finger), "{choice}: the index finger is bent {:.0} degrees", s.finger);
+        assert!(s.wanders < was.wanders + 0.005 && (s.ankle_y - was.ankle_y).abs() < 0.005, "{choice}: an ankle moves {:.4} m, the file's {:.4}; at {:.3}, the file's {:.3}", s.wanders, was.wanders, s.ankle_y, was.ankle_y);
+        assert!(was.apart > 0.3 && was.ahead.abs() > 0.3 && was.finger > 70.0 && was.out.iter().any(|o| *o > 30.0), "{choice}: the file's own stance is no longer a fighter's");
+        let walk = of("walk").finger;
+        assert!((10.0..50.0).contains(&walk), "{choice} walks with its index finger bent {walk:.0} degrees");
+    }
 }
 
 /// A LOOK'S HEIGHT RESHAPES THE BODY, AND ITS SKELETON FOLLOWS: at look height 1.2 the female body

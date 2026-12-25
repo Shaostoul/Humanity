@@ -1558,7 +1558,7 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         let ch_t = ch_p1 * uv_dx.x + ch_p2 * uv_dy.x;
         let ch_b = ch_p1 * uv_dx.y + ch_p2 * uv_dy.y;
         let ch_inv = inverseSqrt(max(max(dot(ch_t, ch_t), dot(ch_b, ch_b)), 1.0e-24));
-        if (material.params2.y > 0.5) {
+        if (material.params2.y > 0.5 && material.params2.y < 1.5) {
             let ch_nm = textureSampleGrad(albedo_texture, albedo_sampler, ch_uv + vec2<f32>(0.5, 0.0), ch_dx, ch_dy).xyz * 2.0 - 1.0;
             // The texture's v runs down the image (the converter's flip of the .obj's v), so the
             // map's +y (up the image) is minus the frame's v direction.
@@ -1603,6 +1603,15 @@ fn fs_surface(in: VertexOutput) -> FragOut {
             metallic = 0.0;
             // The plain PBR's highlight off (a rough surface); the strand's own lobes below.
             roughness = 0.95;
+            // Hair from the recipe winds within its strip, every way at once in a coil: the picture's right half says
+            // how far (radians). The lobes below are that much wider: with one way for a whole piece of a strip an
+            // afro was a heap of flat shards in the sun (seen 2026-12-25). And hair that coils (0.75; waves are at 0.55)
+            // stands off the head, so towards its root it lies in among the rest and sees less of the sky.
+            var ch_wind = 0.0;
+            if (material.params2.y > 1.5) {
+                ch_wind = textureSampleGrad(albedo_texture, albedo_sampler, ch_uv + vec2<f32>(0.5, 0.0), ch_dx, ch_dy).r;
+                ao = ao * (1.0 - 0.8 * clamp((ch_wind - 0.5) * 4.0, 0.0, 1.0) * (1.0 - smoothstep(0.0, 0.9, in.uv.y)));
+            }
             // KARIS 2016, "Physically Based Hair Shading in Unreal" (Marschner 2003 in closed
             // form): the reflection R off the cuticle, shifted toward the root by the scales' tilt;
             // the transmission TT through the strand (the glow of backlit hair); the second
@@ -1620,9 +1629,11 @@ fn fs_surface(in: VertexOutput) -> FragOut {
                 let ch_th = 0.5 * (asin(ch_sin_i) + asin(ch_sin_o));
                 let ch_shift = 0.06; // about 3.5 degrees: the cuticle scales' tilt
                 let ch_beta = 0.18; // the lobes' width (radians) at a typical strand roughness
+                let ch_narrow = vec3<f32>(ch_beta, 0.5 * ch_beta, 2.0 * ch_beta);
+                let ch_wide = sqrt(ch_narrow * ch_narrow + ch_wind * ch_wind);
                 let ch_m = (vec3<f32>(ch_th, ch_th, ch_th) - vec3<f32>(-ch_shift, 0.5 * ch_shift, 1.5 * ch_shift))
-                    / vec3<f32>(ch_beta, 0.5 * ch_beta, 2.0 * ch_beta);
-                let ch_M = exp(-0.5 * ch_m * ch_m) / (vec3<f32>(ch_beta, 0.5 * ch_beta, 2.0 * ch_beta) * 2.5066);
+                    / ch_wide;
+                let ch_M = exp(-0.5 * ch_m * ch_m) / (ch_wide * 2.5066);
                 // The azimuth between the light and the eye across the strand.
                 let ch_lp = ch_L - ch_T * ch_sin_i;
                 let ch_vp = view_dir - ch_T * ch_sin_o;

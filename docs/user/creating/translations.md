@@ -36,7 +36,7 @@ may only go down). The longer texts, such as the dictionary and the how-tos, hav
 | File | Language | Words |
 |---|---|---|
 | `en.json` | English | Every key: the full list, and the fallback for all the others. |
-| `es.json` | Español | Begun by AI in December 2026: what somebody new sees first, about 6,600 lines (the front page, the first start, your account and recovery phrase, the menus, chat, people, safety and privacy, settings, the download and the help). The rest shows in English until it is done. Corrections are welcome. |
+| `es.json` | Español | By AI in December 2026: the whole starter set, about 12,400 lines with its longer texts (the front page, the first start, your account and recovery phrase, the menus, chat, people, the market, voting, organisations, safety and privacy, settings, help, your home and its garden, the names of things, first aid and safe water). The rest shows in English until it is done. Corrections are welcome. |
 | `fr.json` | Français | 39 lines so far. |
 | `ja.json` | 日本語 | 39 lines so far. |
 | `zh.json` | 简体中文 | Every key, translated by AI in December 2026. Corrections are welcome. |
@@ -203,12 +203,18 @@ To translate many lines at once, from the source code's folder:
    files: a number, the key, what the line is (a button, a hint, a heading) and the English on each line.
    A line above them says who reads that part of the app and in what mood, from
    `data/i18n/translating/areas.json`; your language's own terms file can add under `voice` how you make
-   that mood.
+   that mood. Beside each file stands one page to read first, `batch-01.sheet.md`: the rules, the words
+   those lines need and ten examples. To begin a language, take the starter set first
+   (`--starter all`; `node scripts/i18n-translate.js starter zh` counts it): what somebody meets in their
+   first hours. Its part `together` (chat, groups, voting, the market) is enough to be of use alone.
 3. Write a file with the same name ending in `.zh.txt` beside each: the number, `|`, and your words. A
    file that holds a Library document gives each piece under a line like `<!-- 3 | library/... -->`
    instead: answer that whole file the same way, each piece under a line `<!-- 3 -->` with its number.
+   Where a line shows `= ...` under it, the same English is already translated elsewhere: write `12|=` to
+   take that, if it says the same here.
 4. `node scripts/i18n-translate.js merge zh my-batch/batch-01.zh.txt` checks each line and puts the good
-   ones in. It names any line that lost a placeholder or a mark.
+   ones in. It names any line that lost a placeholder or a mark, and says which lines to look at again (a
+   number that changed, a label too long for its button). `doubts zh --list` looks at the whole language.
 
 Put your language's code in place of `zh`. For the longer texts, add `--texts all` to each command, or one
 of the names in `data/i18n/translating/texts.json`, such as `--texts dictionary`.

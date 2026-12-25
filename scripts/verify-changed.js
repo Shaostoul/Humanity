@@ -63,6 +63,7 @@
 const fs = require("fs");
 const path = require("path");
 const { spawnSync } = require("child_process");
+const { membersOf } = require("./lib/lib-test-programs");
 
 const ROOT = path.resolve(__dirname, "..");
 
@@ -95,12 +96,13 @@ function changedPaths(root, base = "origin/main") {
 
 // ── the workspace's graph (cargo metadata) ───────────────────────────────────────
 
-/** The members, each { name, dir (repo-relative, "" for the root package), deps: [member names] },
- *  from `cargo metadata --no-deps` JSON. A dependency is another member named with a path
- *  (normal, build or dev: a dev-dependency's change reaches the dependent's tests). */
+/** The members that have lib tests (membersOf, the list lib-tests.js takes names from), each
+ *  { name, dir (repo-relative, "" for the root package), deps: [member names] }, from `cargo metadata
+ *  --no-deps` JSON. A dependency is another member named with a path (normal, build or dev: a dev-dependency's
+ *  change reaches the dependent's tests). */
 function membersFromMetadata(meta, root) {
-  const ids = new Set(meta.workspace_members);
-  const pkgs = meta.packages.filter((p) => ids.has(p.id));
+  const tested = new Set(membersOf(meta));
+  const pkgs = meta.packages.filter((p) => tested.has(p.name));
   const byDir = new Map(pkgs.map((p) => [path.resolve(path.dirname(p.manifest_path)).toLowerCase(), p.name]));
   return pkgs.map((p) => {
     const deps = new Set();

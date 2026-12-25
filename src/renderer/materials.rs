@@ -74,7 +74,8 @@ pub const MATERIAL_TYPE_CHARACTER: f32 = 25.0;
 /// reflection lobes along the strand, the second tinted by the hair), the strand direction taken
 /// from the texture's V direction on screen. Its texture is a character pack
 /// (`engine::look_textures`): colour (and alpha) left, normal map right. `params2`: x 1 (packed),
-/// y 1 when the right half is a real normal map, z the alpha cut (positive: the opaque core pass;
+/// y 1 when the right half is a real normal map, 2 when it says how far the hairs of hair from the recipe wind (their
+/// shine is spread that much wider, and what coils is darker towards its root), z the alpha cut (positive: the opaque core pass;
 /// negative: the blended fringe pass, which draws only the alpha under it), w the colour half's
 /// mean luminance (the hair colour is laid over the strands' light and dark by it).
 /// Under Temporal anti-aliasing the core pass draws the fringe by hashed alpha (renderer/hashed_alpha.rs).

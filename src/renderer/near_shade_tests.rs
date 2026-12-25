@@ -275,3 +275,24 @@ fn a_small_block_has_its_shadow_at_its_foot() {
     assert!(lit(0.06) > 0.95, "on the lamp's side: {:.2}", lit(0.06));
     assert!(lit(-0.4) > 0.95, "an arm's length off: {:.2}", lit(-0.4));
 }
+
+/// A FACE'S FLAT TRIANGLES ARE SHADED ALIKE: a smooth face is lit on triangles turned a little past the light, and
+/// what stands over them shades them as it does the ones beside them. Here a wall under a shelf, its lamp overhead,
+/// from in front of the wall to behind it: dark under the shelf each time, and open wall shades itself nowhere. Seen
+/// in the game 2026-12-25 as bright triangles in the shade beside noses, at noon.
+#[test]
+fn a_flat_turned_just_past_the_light_is_shaded_like_the_one_beside_it() {
+    let Some(b) = Bench::open() else {
+        println!("no GPU adapter; skipping the contact shadow test");
+        return;
+    };
+    let room = Room(vec![(Vec3::new(-9.0, 0.0, -9.0), Vec3::new(9.0, 6.0, -3.0)), (Vec3::new(-9.0, 1.0, -3.0), Vec3::new(9.0, 1.08, -2.93))]);
+    let (under, open) = (Vec3::new(0.1, 0.95, -3.0), Vec3::new(0.1, 0.4, -3.0));
+    for turned in [-0.2f32, -0.05, 0.02, 0.1, 0.3] {
+        let lamp = under + Vec3::new(0.0, (1.0 - turned * turned).sqrt(), turned) * 4.0;
+        let shade = b.shade(&room, lamp, &shipped(), 16);
+        let (dark, light) = (b.at(&shade, under, 0).1, b.at(&shade, open, 1).1);
+        assert!(dark < 0.4, "under the shelf, the wall turned {turned} to the lamp: {dark:.2} of its light");
+        assert!(light > 0.97, "open wall turned {turned} to the lamp shades itself: {light:.2}");
+    }
+}

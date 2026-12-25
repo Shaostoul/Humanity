@@ -1,5 +1,5 @@
 {
-  "about": "One Spanish word for each concept that repeats in the app's words (data/i18n/es.json), so a person learns each word once. Everyone who translates or corrects the Spanish works from this list. A term's `note` says when it applies; a list of words means any of them, the first preferred (a word's beginning stands for all its forms: `cifra` for cifrar, cifrado). `node scripts/i18n-translate.js terms es` shows the strings that use another word. `voice` says how the mood of an area (areas.json) is made in Spanish; `batch` prints it above that area's lines. docs/design/words-i18n.md, section 9.",
+  "about": "One Spanish word for each concept that repeats in the app's words (data/i18n/es.json), so a person learns each word once. Everyone who translates or corrects the Spanish works from this list. A term's `note` says when it applies; a list of words means any of them, the first preferred (a word's beginning stands for all its forms: `cifra` for cifrar, cifrado). `node scripts/i18n-translate.js terms es` shows the strings that use another word. `checks` are what a script looks for in an answer (`node scripts/i18n-translate.js doubts es`): words to avoid, and words that must be there when the English says never, no or without. `voice` says how the mood of an area (areas.json) is made in Spanish; `batch` prints it above that area's lines. docs/design/words-i18n.md, section 9.",
   "rules": [
     "Spanish that people everywhere in Latin America and the United States understand, plain and warm, for a person new to computers. Say what the English means, never word for word. No slang of one country, no word that is rude in another (never coger: tomar, agarrar, recoger). Where countries truly differ, take the word most of them know, and in a guide give the others once in brackets: refrigerador (nevera, heladera).",
     "Address the reader as tú, never usted, vos or vosotros: Elige, Presiona, tu casa. More than one person: ustedes. The project speaks as nosotros (guardamos).",
@@ -21,6 +21,24 @@
     "Plants, animals, foods, tools and instruments take their ordinary Spanish names, the one most countries know first: papa, maíz, frijol, maní, aguacate, batata, calabaza, chile. When none exists, translate the meaning and keep the original name in brackets.",
     "Write what a Spanish speaker would write: verbs rather than chains of nouns with de, ser and estar as sparingly as English allows, se guarda or guardamos rather than es guardado. No gerund for what comes after (se cerró y se perdieron, not se cerró perdiéndose)."
   ],
+  "checks": {
+    "avoid": [
+      {"find":"(^|[^\\p{L}])(coger|coge|coges|cogido|cogiendo)($|[^\\p{L}])","why":"coger is rude in much of Latin America: tomar, agarrar, elegir"},
+      {"find":"(^|[^\\p{L}])(usted|vos|vosotros|vosotras|vuestr[oa]s?)($|[^\\p{L}])","why":"the reader is tú, more than one person ustedes"},
+      {"find":"\\p{L}@(s|\\b)|\\((a|as|es)\\)|\\p{L}/(a|as)($|[^\\p{L}])|tod[xe]s|amigues","why":"wording that fits everybody, with no @, x, e or (a)"},
+      {"find":"(^|[^\\p{L}])(ordenador|ordenadores|aparcar|patatas?|zumo|(el|un|tu|su|del|al) móvil)($|[^\\p{L}])","why":"said in Spain only: computadora, estacionar, papa, jugo, teléfono"},
+      {"find":"frase semilla","why":"the recovery phrase is frase de recuperación"},
+      {"find":"(^|[^\\p{L}])clave(s)? (pública|privada|de identidad)","why":"a cryptographic key is llave"},
+      {"find":"\\d,\\d{3}(?!\\d)","why":"no comma inside a number: half the readers take it for the decimal"},
+      {"find":"(^|[^\\p{L}¿¡])(bienvenido|conectado) (a|al|como)($|[^\\p{L}])","why":"fits only a man: Te damos la bienvenida, Iniciaste sesión"}
+    ],
+    "expect": [
+      {"english":"\\b(never|cannot|can't|don't|do not|does not|doesn't|must not|isn't|is not|won't|nobody|nothing|without)\\b","find":"(^|[^\\p{L}])(no|nunca|jamás|ni|sin|nadie|nada|ningun[oa]?|ningún|tampoco|evita|evitar|deja de|dejar de|imposible|en vez de|falta|faltan|salvo|excepto|solo|apenas|todavía|impide|impiden|imped\\p{L}*|en lugar de)($|[^\\p{L}])","why":"the English says no, never or without, and this line has no such word"},
+      {"english":"\\blye\\b","find":"soda cáustica","why":"lye is soda cáustica (lejía is bleach in half the countries)"},
+      {"english":"\\bbleach\\b","find":"cloro","why":"bleach is cloro para ropa"},
+      {"english":"\\?$","find":"¿","why":"a question opens with ¿"}
+    ]
+  },
   "voice": {
     "menus and settings": "neutral and as short as a phone's own menus: Abrir, Cerrar, Guardado. No por favor on a button, no ¡!.",
     "story and quests": "as people speak aloud, short sentences, concrete words (la tierra, la soldadura, el olor a pan). No grand words, no regional slang. Each of the crew keeps their own way of talking in every line.",
@@ -205,7 +223,29 @@
     "vouch": { "es": "responder por", "note": "to say publicly that a person is real and trustworthy; never avalar, which promises money" },
     "warranty": { "es": "garantía" },
     "licence, license": { "es": "licencia" },
+    "CPR": { "es": "RCP", "note": "reanimación cardiopulmonar: name it whole the first time" },
+    "defibrillator": { "es": "desfibrilador", "note": "AED: desfibrilador externo automático (DEA)" },
+    "chest compression": { "es": "compresi" },
+    "rescue breath": { "es": "respiracion", "note": "respiraciones de rescate" },
+    "recovery position": { "es": "posición lateral de seguridad", "note": "the first time add: también llamada posición de recuperación" },
+    "choking": { "es": ["atragant", "asfixia"], "note": "food in the throat: atragantarse. Never ahogarse, which is drowning" },
+    "tourniquet": { "es": "torniquete" },
+    "bandage": { "es": "venda", "note": "a sticking plaster is curita, bandita o tirita" },
+    "splint": { "es": "férula" },
+    "sprain": { "es": "esguince" },
+    "seizure": { "es": "convulsi", "note": "una convulsión, tener convulsiones" },
+    "stroke": { "es": "derrame cerebral", "note": "the first time add: (accidente cerebrovascular o ACV)" },
+    "heart attack": { "es": "ataque al corazón", "note": "the first time add: (infarto)" },
+    "fainting": { "es": "desmay" },
+    "dispatcher": { "es": "quien atiende", "note": "la persona que atiende la llamada de emergencia" },
+    "oral rehydration": { "es": "rehidratación oral", "note": "sales de rehidratación oral, suero oral" },
+    "poison line, poison help": { "es": "línea de intoxicaciones" },
+    "lifeline": { "es": "línea vital", "note": "the fleet's network a mind runs on; never línea de vida or salvavidas, which are ropes" },
+    "sapling": { "es": "joven", "note": "un manzano joven; never plantón, which is a sit-in in Mexico" },
     "listing": { "es": "anuncio", "note": "one thing offered on the real-life Market" },
+    "announcement": { "es": "comunicado", "note": "what an organisation tells all its members; anuncio is a listing on the Market" },
+    "coming later": { "es": "más adelante", "note": "never próximamente, which promises soon" },
+    "trade": { "es": "intercambio", "note": "goods for goods; cambio is loose change" },
     "offer": { "es": ["ofre", "oferta"] },
     "buyer": { "es": "quien compra" },
     "seller": { "es": "quien vende" },

@@ -18,7 +18,8 @@ names one or none. (A room's trim and wall choices are "room finishes", a differ
   [Christensen's 2015 formula](https://history.siggraph.org/wp-content/uploads/2022/10/2015-Talks-Christensen_An-Approximate-Reflectance-Profile-for-Efficient-Subsurface-Scattering.pdf).
   How sharply the surface bends says how much of it shows: a nose is softer than a cheek. The Sun behind an
   ear shines through it: how thick it is comes from the near view of the shadows. Over it all lies an oily
-  film with a sharper shine.
+  film with a sharper shine. Skin tones are measured with that shine on them, so it is taken out of the colour
+  before the shader lays its own over it. Until 2026-12-25 it was in there twice, and the darkest skins looked grey.
 - **Cloth.** Fibres stand up from it and catch light where you look along them, so a shirt is paler at its
   edges. The lobe is Estevez and Kulla's (2017) as
   [Filament writes it](https://google.github.io/filament/Filament.md.html). What a garment is made of goes by

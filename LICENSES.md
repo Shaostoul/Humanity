@@ -211,6 +211,8 @@ same commit) and its system asset pack (`makehuman_system_assets_cc0.zip`, SHA-2
 clothes, hair and material file in the pack opens with "This asset was explicitly released as
 CC0 in september 2020.", and the pack's own manifest gives `"license": "CC0"` for all 94
 assets. `LOOK-SOURCE.md` in that folder lists every input with its hash and the CC0 text.
+`skins/` (2026-12-24) is twelve of the same pack's photographic skins, also **CC0 1.0**, made by
+`scripts/gen-makehuman-skins.js`; `SKINS-SOURCE.md` lists them with their hashes.
 
 `assets/models/characters/quaternius_ual/` (the walk, jog, sprint, idle, crouch, jump,
 sit, punch, sword and being-hit clips) is trimmed by `scripts/gen-quaternius-clips.js` out of **Quaternius**'s
