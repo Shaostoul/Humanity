@@ -1017,10 +1017,10 @@ mod tests {
         let gen = |seed: u64| {
             let mut b = PlantMeshBuilder::new();
             build_plant(&mut b, &berry_plant(), [0.0; 3], [1.0, 0.0, 0.0], 0.9, 0.0, seed);
-            (b.vertices.len(), b.vertices.get(3).map(|v| v.position))
+            b.vertices.iter().map(|v| v.position).collect::<Vec<_>>()
         };
         assert_eq!(gen(5), gen(5));
-        assert_ne!(gen(5).1, gen(6).1);
+        assert_ne!(gen(5), gen(6));
     }
 
     #[test]
