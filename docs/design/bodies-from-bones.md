@@ -215,8 +215,8 @@ numbers, so any style can be longer, curlier, fuller or parted elsewhere, and a 
   under it, the head, a collar or a shoulder (which it slides off), so it fits every head, body and shirt. A strip of the
   strands' picture then follows each line and winds round it where the hair curls. Short dark strips close to the scalp
   give the hair its depth, and small stray ones keep the hairline from starting all at once. The scalp's painted hair ends
-  in blocks, so it is cut along the recipe's own hairline and drawn as skin outside it. Between the hairs it takes some of
-  the skin's colour, so a parting looks like one.
+  in blocks, so it is cut along the recipe's own hairline and drawn as skin outside it. Between the hairs it is the
+  skin's colour in the hair's shade, and beside a parting the hair lies close at first, so a parting is a fine line.
 - **Six sliders** in the group Hair on the character page, shown while a style from the recipe is worn: length, curl, fullness,
   frizz, parting, hairline. Each is one more detail value, so others see it, and the relay clamps it.
 - **It moves** with the head, and lower down more and more with the chest, so long hair stays on the shoulders when the head

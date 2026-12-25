@@ -1166,10 +1166,12 @@ fn tinted_material(materials: &mut HashMap<PlainKey, usize>, renderer: &mut crat
     })
 }
 
-/// The scalp between grown hairs, which shows along a parting: mostly the hair's colour, some of the skin's, and never
-/// lighter than the skin (under white hair a white scalp read as a bald patch, 2026-12-25).
+/// The scalp between grown hairs, which shows along a parting: the skin's own colour, most of the way as dark as the
+/// hair, and never lighter than the skin (under white hair a white scalp read as a bald patch, 2026-12-25).
 fn scalp_colour(hair: [f32; 3], skin: [f32; 3]) -> [f32; 3] {
-    std::array::from_fn(|k| (hair[k].max(0.0).powf(0.7) * skin[k].max(0.0).powf(0.3)).min(skin[k]))
+    let light = |c: [f32; 3]| (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]).max(1.0e-4);
+    let shade = (light(hair) / light(skin)).powf(0.7).min(1.0);
+    skin.map(|c| c * shade)
 }
 
 /// Whether a region painted as clothes is skin on this person: `under` a garment that is worn, or bare
