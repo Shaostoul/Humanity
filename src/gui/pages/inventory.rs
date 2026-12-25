@@ -126,10 +126,17 @@ fn vital_tile(ui: &mut egui::Ui, theme: &Theme, name: &str, value: &str, frac: f
         });
 }
 
+/// What is in a slot was borrowed from somebody who is down, or this person's own is with somebody else (engine/lending.rs).
+#[derive(Clone, Copy, PartialEq)]
+enum Loan {
+    Borrowed,
+    Lent,
+}
+
 /// One equipment slot (2026-11-11, "equipment slots readable"): a card with the slot's name over
 /// the worn thing's name, or Empty, edged in the accent when something is worn. A click on a filled
 /// slot takes it off (the caller does), and its hint says so.
-fn equip_slot(ui: &mut egui::Ui, theme: &Theme, slot: &str, worn: Option<&str>) -> egui::Response {
+fn equip_slot(ui: &mut egui::Ui, theme: &Theme, slot: &str, worn: Option<&str>, loan: Option<Loan>) -> egui::Response {
     let stroke = if worn.is_some() { Stroke::new(1.5_f32, theme.accent()) } else { Stroke::new(1.0_f32, theme.border()) };
     let inner = Frame::NONE
         .fill(theme.bg_card())
@@ -140,7 +147,12 @@ fn equip_slot(ui: &mut egui::Ui, theme: &Theme, slot: &str, worn: Option<&str>) 
             ui.set_width(EQUIP_SLOT_W - 12.0);
             // Stacked, whatever the row around it lays out: the slot's name over what is worn.
             ui.vertical(|ui| {
-                ui.add(egui::Label::new(RichText::new(slot).size(theme.font_size_small).color(theme.text_muted())).truncate());
+                let name = match loan {
+                    Some(Loan::Borrowed) => tf("giving.loan.slot_borrowed", &[("slot", &slot)]),
+                    Some(Loan::Lent) => tf("giving.loan.slot_lent", &[("slot", &slot)]),
+                    None => slot.to_string(),
+                };
+                ui.add(egui::Label::new(RichText::new(name).size(theme.font_size_small).color(theme.text_muted())).truncate());
                 match worn {
                     Some(name) => ui.add(egui::Label::new(RichText::new(name).size(theme.font_size_small).color(theme.text_primary()).strong()).truncate()),
                     None => ui.label(RichText::new(t("inventory.slot_empty")).size(theme.font_size_small).color(theme.text_muted())),
@@ -148,11 +160,13 @@ fn equip_slot(ui: &mut egui::Ui, theme: &Theme, slot: &str, worn: Option<&str>) 
             });
         });
     let resp = inner.response.interact(egui::Sense::click());
-    if worn.is_some() {
+    if loan == Some(Loan::Lent) {
+        resp.hint("giving.loan.slot_lent_hint")
+    } else if worn.is_some() {
         if resp.hovered() {
             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
         }
-        resp.hint("inventory.slot_unequip_hint")
+        resp.hint(if loan.is_some() { "giving.loan.slot_borrowed_hint" } else { "inventory.slot_unequip_hint" })
     } else {
         resp.hint("inventory.slot_empty_hint")
     }
@@ -1011,7 +1025,7 @@ fn draw_item_card(
         if widgets::compact_button(ui, theme, t("inventory.act_equip"), widgets::ButtonVariant::Secondary) {
             acts.equip = true;
         }
-        if widgets::compact_button(ui, theme, t("inventory.act_drop"), widgets::ButtonVariant::Danger) {
+        if widgets::compact_button(ui, theme, t("inventory.act_drop"), widgets::ButtonVariant::Secondary) {
             acts.drop = true;
         }
     });
@@ -2655,12 +2669,14 @@ pub(crate) fn before(state: &mut GuiState) {
 pub(crate) fn after(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, acts: Acts) {
     // Apply the inline item card's quick action (set under the selected item row,
     // inside the panel) to GuiState now that the panel — and the snapshot-borrowing
-    // card closure — are done. Drop clears the slot; Equip fills the first free
+    // card closure — are done. Drop puts it down in the world; Equip fills the first free
     // equipment slot; Eat/Drink/Plant bridge into the Food/Farming systems.
     if acts.item.drop {
         if let Some(idx) = state.acting.selected_slot {
-            if idx < state.world.inventory_items.len() {
-                state.world.inventory_items[idx] = None;
+            // The whole stack is put down in front of the person, for anybody to have (engine/giving.rs).
+            if let Some(Some(i)) = state.world.inventory_items.get(idx) {
+                let goods = humanity_systems::giving::Goods { item: i.item_id.clone(), qty: i.quantity, wear: i.wear, quality: i.quality, age_s: 0.0 };
+                state.world.giving.ask = Some(crate::gui::areas::world::PutDownAsk { from: crate::gui::areas::world::Source::Pack(goods), to: None });
                 state.acting.selected_slot = None;
             }
         }
@@ -3302,8 +3318,10 @@ fn equipment_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tre
         ui.horizontal(|ui| {
             for (slot_id, label) in row {
                 let worn: Option<String> = state.player.outfit.equipped.get(slot_id).cloned();
-                let display = worn.as_ref().map(|id| state.prefs.item_registry.items.get(id).map(|d| d.name.clone()).unwrap_or_else(|| id.clone()));
-                if equip_slot(ui, theme, label, display.as_deref()).clicked() && worn.is_some() {
+                let lent = state.player.outfit.lent.iter().find(|l| worn.is_none() && l.slot == *slot_id).map(|l| l.thing.0.clone());
+                let loan = lent.as_ref().map(|_| Loan::Lent).or_else(|| state.player.outfit.borrowed.contains_key(slot_id).then_some(Loan::Borrowed));
+                let display = worn.as_ref().or(lent.as_ref()).map(|id| state.prefs.item_registry.items.get(id).map(|d| d.name.clone()).unwrap_or_else(|| id.clone()));
+                if equip_slot(ui, theme, label, display.as_deref(), loan).clicked() && worn.is_some() {
                     state.acting.pending_unequip = Some(slot_id.clone());
                 }
             }

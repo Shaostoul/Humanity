@@ -1333,9 +1333,9 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
                 k if k.starts_with("wear:") => {
                     let slot = k["wear:".len()..].to_string();
                     if x.is_empty() {
-                        state.gui_state.player.outfit.equipped.remove(&slot);
+                        state.gui_state.player.outfit.take_off(&slot);
                     } else {
-                        state.gui_state.player.outfit.equipped.insert(slot, x);
+                        state.gui_state.player.outfit.put_on(&slot, x, 0, 0);
                     }
                     state.gui_state.player.outfit_dirty = true;
                 }

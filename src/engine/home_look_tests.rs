@@ -56,6 +56,8 @@ fn the_example_home_stands_whole_and_the_visitor_brings_only_their_look() {
 /// NOTHING DONE IN A COPY IS WRITTEN: with a copy live, a save writes no file.
 ///
 /// The same call with your own home live does write one, so the check can fail.
+///
+/// RED 2026-12-25 with a copy of a home says it is saved.
 #[test]
 fn a_copy_looked_round_is_never_written() {
     let dir = std::env::temp_dir().join(format!("hos_home_look_{}", std::process::id()));
@@ -66,8 +68,10 @@ fn a_copy_looked_round_is_never_written() {
     let mut written = |slot: SaveSlot| {
         let path = slot_path(&dir, &slot);
         set_active_home(ActiveHome { slot, path: path.clone(), ..ActiveHome::offline() });
-        crate::save_load::save_active_home(&mut world, &[], &store, true, None);
-        path.exists()
+        // Nor does the game hear that it was: what waits for a save (engine/giving.rs) waits on.
+        let said = crate::save_load::save_active_home(&mut world, &[], &store, true, None);
+        assert_eq!(said, path.exists(), "it says what it did");
+        said
     };
     assert!(!written(SaveSlot::Shown { n: 7 }), "a copy was written to disk");
     assert!(written(SaveSlot::Offline), "your own home was not");

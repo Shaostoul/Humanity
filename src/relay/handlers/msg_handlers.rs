@@ -2623,6 +2623,8 @@ pub async fn handle_game_join(
         "rules": super::gameplay_rules::welcome_field(state), // the gameplay rules everyone here plays by (2026-11-21)
         "ship_air": super::ship_air_events::welcome_field(&world), // what has failed in the ship's air, and where it is holed (2026-12-22)
         "friends_ahead": crate::relay::world_line::friends_ahead(state), // whether they may bring a friend ahead of the line (2026-12-24)
+        "loans": super::lending::welcome_field(state, my_key), // what they have borrowed or lent there, before what lies there (2026-12-23)
+        "lying": super::lying::welcome_field(state), // what people put down there, for whoever wants it (2026-12-23)
         "open_homes": world.home_doors.open_homes(), // the homes everybody may come into, by their plots (home_guests.rs, 2026-12-25)
         "lives_in": join_home.lives_in, // the home of a friend they live in and asked to stand in, their permit just read (home_shared.rs)
         "shown_out": world.home_doors.known_shown_out_of(my_key, super::move_check::relay_now_s()), // the homes they were shown out of, the same (home_show_out.rs)

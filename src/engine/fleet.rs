@@ -73,13 +73,13 @@ fn return_id(give_id: &str) -> String {
     format!("fleet-return:{give_id}")
 }
 
-/// The player: the first entity with a backpack and player control (the one gifts settle into).
-fn player(world: &hecs::World) -> Option<hecs::Entity> {
+/// The player: the first entity with a backpack and player control (the one trades settle into).
+pub(crate) fn player(world: &hecs::World) -> Option<hecs::Entity> {
     world.query::<(hecs::Entity, (&Inventory, &humanity_core::ecs::components::Controllable))>().iter().next().map(|(e, _)| e)
 }
 
 /// The player, with a Gifts beside the backpack (made when missing).
-fn player_with_gifts(world: &mut hecs::World) -> Option<hecs::Entity> {
+pub(crate) fn player_with_gifts(world: &mut hecs::World) -> Option<hecs::Entity> {
     let p = player(world)?;
     if world.get::<&Gifts>(p).is_err() {
         world.insert_one(p, Gifts::default()).ok()?;
