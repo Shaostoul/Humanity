@@ -339,6 +339,11 @@
     "Show Expert Details": { "es": "Mostrar detalles para expertos" },
     "Keyboard Shortcuts": { "es": "Atajos de teclado" },
     "picture": { "es": ["imagen", "imágenes", "foto"], "note": "a photo taken with a camera: foto" },
+    "stream key": { "es": "clave de transmisión", "note": "the one key that is clave: a secret typed into a streaming program, as those programs call it in Spanish" },
+    "friends only": { "es": ["solo amistades", "solo tus amistades"] },
+    "kept on this device only": { "es": ["solo en este dispositivo"], "note": "Se guarda solo en este dispositivo." },
+    "banner": { "es": "portada", "note": "the wide picture of a profile" },
+    "social links": { "es": "enlaces a redes" },
     "free (no cost)": { "es": "gratis", "note": "free to do as you like: libre" },
     "Flood Day": { "es": "Día del Diluvio", "note": "the day people are invited: un diluvio de gente, trae algo para picar, no un barco" }
   }
