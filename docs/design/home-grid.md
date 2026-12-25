@@ -1642,7 +1642,9 @@ the orchestrator's note on the Commons at noon: "thin small trees". Now:
 - **Near you each tree is drawn by itself**, whole within 14 m and plain beyond, a leaf in four twice as large;
   farther off it is part of its garden's one mesh, and then a picture, as before. Every one is turned its own way
   and up to 7% taller or shorter, the same at each distance.
-- **The town square's planters**: in the middle of each row a cherry in blossom, between the oranges and the apples.
+- **The town square's planters**: in the middle of each row a cherry in blossom, between the oranges and the apples. On the
+  Commons one stands on each side of the walk to the mess hall and in the middle of each long side of the playing field, and
+  on a neighbourhood's commons one on each side of its door to Main Street.
 - **What it costs, stated before it was built** and not measured yet: 0.3 million triangles at most in an orchard
   set five metres apart, 0.7 ms a frame and their shadows; 1.3 MB a kind of tree.
 - **Left**: round bushes in place of the low-polygon berry bushes; a real banana.

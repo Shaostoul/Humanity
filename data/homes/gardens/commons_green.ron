@@ -26,10 +26,10 @@
             origin: (2.5, 2.5), rows: 3, cols: 3, spacing: (2.8, 1.7)),
     ],
     plants: [
-        // Along Main Street, either side of the door.
+        // Along Main Street, either side of the door, a cherry in blossom next to it on each.
         (plant: "orange", at: (3.0, 36.0), growth: Some(0.9)),
-        (plant: "lemon", at: (9.0, 36.0), growth: Some(0.85)),
-        (plant: "fig", at: (25.0, 36.0), growth: Some(0.9)),
+        (plant: "cherry_blossom", at: (9.0, 36.0), growth: Some(0.95)),
+        (plant: "cherry_blossom", at: (25.0, 36.0), growth: Some(0.95)),
         (plant: "orange", at: (31.0, 36.0), growth: Some(0.85)),
         // The orchard left of the walks, two rows of three.
         (plant: "apple", at: (3.0, 14.0), growth: Some(0.9)),

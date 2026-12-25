@@ -8,7 +8,7 @@
 // market. Every plant is a row of data/plants.csv.
 //
 // WHY THIS LAYOUT. Two lawns with fruit trees at their corners before the mess hall, for eating out of
-// doors; the kitchen's beds and a small orchard behind the garden rooms; and beyond the market a green of
+// doors, and a cherry in blossom on each side of the walk between them; the kitchen's beds and a small orchard behind the garden rooms; and beyond the market a green of
 // two halves, the near one a playing field with trees round it and its middle open, the far one an orchard.
 (
     name: "The Commons' greens",
@@ -22,10 +22,10 @@
     plants: [
         // The court's two lawns.
         (plant: "fig", at: (2.8, 5.0), growth: Some(0.85)),
-        (plant: "orange", at: (7.4, 5.0), growth: Some(0.9)),
+        (plant: "cherry_blossom", at: (7.4, 5.0), growth: Some(0.95)),
         (plant: "orange", at: (2.8, 9.6), growth: Some(0.85)),
         (plant: "fig", at: (7.4, 9.6), growth: Some(0.9)),
-        (plant: "orange", at: (14.6, 5.0), growth: Some(0.9)),
+        (plant: "cherry_blossom", at: (14.6, 5.0), growth: Some(0.95)),
         (plant: "fig", at: (19.2, 5.0), growth: Some(0.85)),
         (plant: "fig", at: (14.6, 9.6), growth: Some(0.9)),
         (plant: "orange", at: (19.2, 9.6), growth: Some(0.85)),
@@ -41,10 +41,10 @@
         (plant: "olive", at: (18.5, 44.4), growth: Some(0.9)),
         (plant: "olive", at: (28.0, 44.4), growth: Some(0.9)),
         (plant: "olive", at: (33.0, 44.4), growth: Some(0.9)),
-        // Round the playing field.
+        // Round the playing field, a cherry in the middle of each long side.
         (plant: "olive", at: (41.0, -4.5), growth: Some(0.9)),
         (plant: "fig", at: (47.0, -4.5), growth: Some(0.85)),
-        (plant: "olive", at: (53.0, -4.5), growth: Some(0.9)),
+        (plant: "cherry_blossom", at: (53.0, -4.5), growth: Some(0.95)),
         (plant: "fig", at: (59.0, -4.5), growth: Some(0.9)),
         (plant: "olive", at: (64.8, -4.5), growth: Some(0.9)),
         (plant: "fig", at: (41.0, 2.0), growth: Some(0.9)),
@@ -53,7 +53,7 @@
         (plant: "olive", at: (64.8, 9.0), growth: Some(0.9)),
         (plant: "fig", at: (41.0, 15.6), growth: Some(0.85)),
         (plant: "olive", at: (47.0, 15.6), growth: Some(0.9)),
-        (plant: "fig", at: (53.0, 15.6), growth: Some(0.9)),
+        (plant: "cherry_blossom", at: (53.0, 15.6), growth: Some(0.95)),
         (plant: "olive", at: (59.0, 15.6), growth: Some(0.9)),
         (plant: "fig", at: (64.8, 15.6), growth: Some(0.85)),
         // The orchard, five rows of four, 5.6 m by 6 m apart.
