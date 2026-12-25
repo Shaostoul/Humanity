@@ -228,7 +228,7 @@ fn the_square_s_ways_and_places_are_found_where_they_are_built() {
 /// else, and which looked at other moments first, has the same people at the same places, to the bit.
 #[test]
 fn two_computers_put_the_same_people_at_the_same_places() {
-    let (mine, theirs) = (world(), world_on(Some("p2"), (1234.3, -3.1, 567.7)));
+    let (mine, theirs) = (world(), world_on(Some("r0-30-0"), (1234.3, -3.1, 567.7)));
     assert!(mine.corner.distance(theirs.corner) > 1000.0, "the two games have the town centre in two places, or this shows nothing");
     assert_eq!(mine.ground.ways, theirs.ground.ways);
     assert_eq!(mine.ground.spots, theirs.ground.spots);
