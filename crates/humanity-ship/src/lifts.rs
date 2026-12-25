@@ -107,7 +107,7 @@ fn stops_through(ship: Zones, zi: usize, base: Vec3, shaft: f32, stops: &mut Vec
 /// (`ShipStructure::generate_meshes_at`), so the two can never differ, and no file says it twice: the
 /// opening is where the piece is.
 pub struct WayUp {
-    /// The zone it stands in, an index into `ShipStructure::zones`.
+    /// The zone it stands in, an index into `ShipStructure::zones`; past their end in a home that is shown (`Zones::fitted`).
     pub zone: usize,
     /// Its base, world metres.
     pub base: Vec3,

@@ -124,8 +124,8 @@ its plants, without the closed rooms; the animals are still to come.
 - **A machine in the copy only looks as if it ran.** It makes nothing, holds nothing and gives nothing. Nobody takes anything: that is a rule for
   every server, not a choice.
 
-**What a guest can do**: walk, look, sit, use the doors, the lift and the lamps. A lamp they switch and a lift they call are seen by
-everybody there and are as they were when the last guest has gone. **What they cannot**: build, move or take anything, open a
+**What a guest can do**: walk, look, sit, use the doors, the stairs and the lift, and the lamps once a lamp in the game has a switch (none has
+yet, at home either). A lamp they switch and a lift they call are seen by everybody there and are as they were when the last guest has gone. **What they cannot**: build, move or take anything, open a
 cupboard, or run a machine. Nothing they do is in your home when you come back.
 
 ## 6. Asking somebody to go
@@ -191,7 +191,7 @@ They are told: "You were shown out. That home is shut to you for a day." Not why
      same view. Its own doors join the end of the ship's list of doors, so no other door changes its place in it.
    - **The things in it** (written the same day, not on main) are a second list of machines beside your own (`src/engine/shown_home.rs`): drawn, walked against, and never given to the world's systems
      (no `spawn_home_machine_entity`), so nothing in them runs, holds or gives, by how it is built and not by a rule. Its plants
-     are drawn as yours are, from the copy, and grow no further. Its chairs are sat on as your own are, and stay where they stand. Switching its lamps, its stairs and its lift are still to come.
+     are drawn as yours are, from the copy, and grow no further. Its stairs are climbed, and its chairs sat on, as your own are; the chairs stay where they stand. Its lower deck is not built in a visitor's game, so its lift stands still.
    - **At the gate** (written the same day, not on main): asked for within 30 m, read on a thread, its furniture handed to the card for 2 ms a frame, and its walls made with the homes round you on
      their thread. All of it is put in place in one frame; until then the plain home stands. It stays until you are 90 m away or come near another.
      To see it without a server: the showcase's `{"shown_home":"r0-34-0"}` puts your own home, but for its closed rooms, on that plot.

@@ -10,7 +10,7 @@ use std::sync::Arc;
 
 use crate::door_panels::PanelPlacement;
 use crate::machines::{resolve_zone_rect, HouseholdMachines, MachineHome, PlacedMachine, ZoneRect};
-use crate::ship_structure::{design_fits_plot, HomeDesign, Plot, ShipStructure, HOME_POD_ZONE_ID, HOME_ZONE_ID};
+use crate::ship_structure::{design_fits_plot, HomeDesign, Plot, ShipStructure, ShipZone, HOME_POD_ZONE_ID, HOME_ZONE_ID};
 
 /// The house that stands on a neighbour's plot.
 #[derive(Debug, Clone)]
@@ -41,6 +41,8 @@ pub struct ShownHome {
     pub plot: String,
     /// The house as it stands there: turned half round in an odd row.
     pub design: HomeDesign,
+    /// It as a part of the ship, for whoever walks in it (`Zones::fitted`): its body once more, with its place.
+    pub zone: ShipZone,
     pub furniture: Vec<Shown>,
 }
 
@@ -72,7 +74,8 @@ impl ShownHome {
             Some(Shown { kind: i.machine, placed })
         };
         let furniture = theirs.all_instances().into_iter().filter(|i| stands(&i.zone)).filter_map(place).collect();
-        Some(ShownHome { n: NEXT.fetch_add(1, Ordering::Relaxed), plot: plot.id.clone(), design, furniture })
+        let zone = ShipZone { id: plot.id.clone(), label: String::new(), purpose: "residence".into(), origin: plot.origin, body: design.body.clone() };
+        Some(ShownHome { n: NEXT.fetch_add(1, Ordering::Relaxed), plot: plot.id.clone(), design, zone, furniture })
     }
 
     /// The home shown on `plot` of `ship`, if one is.

@@ -1638,6 +1638,36 @@ mod storey_tests {
         }
     }
 
+    /// THE STAIR IN SOMEBODY ELSE'S HOME IS CLIMBED: a tower house, two storeys, shown on a neighbour's plot, in an even row and in an odd
+    /// one, where it stands turned half round. Its upstairs is a floor to stand on, its stair a tread to step up to, and its
+    /// ground floor's ceiling stops a jump; with the home shown no more there is no such floor.
+    #[test]
+    fn the_stairs_of_a_shown_home_are_climbed() {
+        use humanity_ship::ship_structure::HomeDesign;
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let mine = humanity_ship::machines::MachineHome::load(&data.join("machines/home.ron")).expect("the household's machines");
+        let tower = HomeDesign::built_in_ref("homestead_tower").expect("the tower house");
+        for plot in ["r0-32-0", "r0-33-0"] {
+            let mut ship = ShipStructure::load_and_assemble_shipped(&data, Some("r0-30-0")).expect("the shipped ship assembles");
+            let shown = humanity_ship::shown_home::ShownHome::on(&ship, plot, tower, Default::default(), &mine).expect("it fits");
+            ship.shown = Some(std::sync::Arc::new(shown));
+            let mut w = Aboard::of(ship);
+            let zone = w.ship.shown.as_ref().expect("shown").zone.clone();
+            let (o, stair) = (zone.origin_vec(), &zone.body.structures[0]);
+            let slab = zone.body.floors.iter().find(|s| s.label.as_deref() == Some("Upstairs")).expect("upstairs");
+            let up = o + Vec3::new((slab.a.0 + slab.b.0) * 0.5, slab.top + EYE_HEIGHT_M, (slab.a.1 + slab.b.1) * 0.5);
+            let foot = o + Vec3::new(stair.pos.0, stair.pos.1 + EYE_HEIGHT_M, stair.pos.2);
+            assert_eq!(w.footing().floor_under(up, o.y + slab.top), Some(o.y + slab.top), "{plot}: the floor upstairs");
+            let below = up - Vec3::Y * slab.top;
+            assert_eq!(w.footing().floor_under(below, o.y), Some(o.y), "{plot}: under it, the ground floor");
+            assert_eq!(w.footing().ceiling_over(below), Some(o.y + slab.underside()), "{plot}: a jump stops under it");
+            let halfway = w.footing().floor_under(foot + Vec3::Y * slab.top * 0.5, o.y + slab.top * 0.5).expect("a tread");
+            assert!((halfway - o.y - slab.top * 0.5).abs() < 0.3, "{plot}: halfway up the stair a tread {:.2} m up", halfway - o.y);
+            w.ship.shown = None;
+            assert_ne!(w.footing().floor_under(up, o.y + slab.top), Some(o.y + slab.top), "{plot}: a plain home has no upstairs to stand on");
+        }
+    }
+
     /// A LANDING WITH THE CAR AWAY DOES NOT LET A BODY WALK INTO THE SHAFT (plan decision 9). At
     /// the upper landing with the car at the bottom, a body walking east into the shaft is held
     /// at its landing door (the gate across the shaft at that height) every frame the car is not
