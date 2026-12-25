@@ -1479,7 +1479,7 @@ our spine stays thin;** the rest is a proposal ([the drawings, sums and sources]
 - **Not proved,** and said so in the study: superconducting bearings near this size, 100,000 volts on a film in space, and joints that pass such power or heat while they turn.
 - **As data, when any of it is built:** a ship is a list of ring pairs (blocks round, rows, gap in front) and one joint record for all of them.
 
-### 1.30 Approved 2026-12-24: a stream round each ring, aquariums, and a loop of sea later
+### 1.30 Approved 2026-12-24: a stream round each ring, aquariums, a loop of sea later, and room for a race track
 
 The operator, shown six ideas for a more stunning ship: "Let's do it. The better it looks the more chance people support it", and for aquariums: "What's the largest fish/mammals we could do?" The sums, sources
 and pictures are in [the study](../reference/research/2026-12-24-ring-water/README.md). Nothing of it is in the generator or the game yet.
@@ -1493,6 +1493,11 @@ and pictures are in [the study](../reference/research/2026-12-24-ring-water/READ
   and 270 m3 for two). Whales and dolphins do badly in tanks: the gene vault for them, and lights over the towns at night.
 - **The loop of sea is a later step:** 40 m wide, 10 m deep, for whale sharks, the largest fish. 6.0 million t of water and 6.2 million t of steel, 2.8% of a ring, and both rings need one. Waves, spray and food do not stop it. **Balance could:** an eighth of it lost
   would move the ring's middle 3.9 m where its magnets have 0.30. So it stands over a watertight cellar 6 m high, in eight parts with gates; then a hole moves the middle 8 mm. It also wants dryers of its own (1,838 t a day) and 209,846 t of salt.
+- **Keep free: the first row pair behind the bow ring's front wall** (about 482 homes' plots, 2.9% of a ring), before anybody moves in. "It'd also be cool to design a race track into the ring design." The outer row, 34 m deep, is for the
+  track; the inner row and its street, 40 m, for the sea, a meadow until then. Nobody on foot crosses the track: the cross paths go over it to the promenade.
+  - **The road** is 12 m wide and weaves 8.5 m either way in a cutting 6 m deep, whose walls stop cars and hold noise. Electric cars only, and shut while the ring changes speed. Built after the invite.
+  - **Races go with the turn, never against it.** At 300 km/h a driver weighs 2.41 times as much with it, so tires grip without wings, and a wheel that comes off rises 8 m, into a net. Against it they weigh a fifth, and the wheel would rise 95 m, through
+    the roof. Walkers and bicycles may go either way on open days.
 - **As data, when it is built:** `data/ship/stream.ron` (planned; which row, width, depth, bend, swing, how far it falls and where it is lifted, the crossings, what grows on its banks), a kind of row in the generator that holds it, and one shared
   height for the bed that the picture, the footing and the water all read. Water is drawn, never simulated: nothing about it goes over the network.
 - **Checks when it is built:** the bed stays inside the 1.2 m of soil; nobody's front door loses its street; a person can step out of it anywhere; the bridges take a cab.

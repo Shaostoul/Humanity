@@ -1,10 +1,11 @@
-# A stream round each ring, and a loop of sea (2026-12-24)
+# A stream round each ring, a loop of sea, and a race track (2026-12-24)
 
 The operator approved both on 2026-12-24 ("Let's do it. The better it looks the more chance people
 support it") and asked "What's the largest fish/mammals we could do?". This is the working out.
+The same evening they added: "It'd also be cool to design a race track into the ring design."
 What it decides for the ship is in `docs/design/mothership-master-plan.md`, section 1.30.
 
-- `node water.js` works out both and fails if something does not fit.
+- `node water.js` works out the first two, `node track.js` the race track; each fails if something does not fit.
 - `node stream-view.js wide 2560 24 out.png` draws the stream from its bank, looking round the ring
   to where the floor climbs overhead; `near` instead of `wide` looks at the stepping stones. The
   parts are `../2026-12-23-mothership-family/outdoors.js`. The glass roof is left out of the pictures,
@@ -62,6 +63,42 @@ stiffly the wheel is held [S9]. And a ring with a sea can never be stopped in a 
 It is a second step: home tanks and the town's glass wall come first, and nothing about them depends on
 the sea.
 
+## A race track
+
+**The strip to keep free:** in the bow ring, the first row of plots behind the front wall's promenade, 34 m deep and right round the ring. Nothing crosses it: the
+64 cross paths only go over it, on flat bridges to the promenade. The row behind it is the sea's place, so that row
+is a meadow until the sea is dug, and then 40 m of water lie between the cars and the nearest home. Both rows
+together are about 482 homes' plots, 2.9% of the ring. They should be left free before anybody moves in, because a home belongs to
+its owner.
+
+**The road lies in a cutting 6 m deep,** so its walls stop the cars and hold the noise, and people look
+down on it from both rims. 12 m of road with 1.5 m on each side weaves 8.5 m either way. No home is above, so no hangar is needed
+below; about 10 m stay clear there.
+
+**Races go with the ring's turn, never against it.** The floor itself runs at 543 km/h, so speed changes weight:
+
+| km/h | With the turn | Against it | A lap |
+|---|---|---|---|
+| 30, a bicycle | 1.11 times your weight | 0.89 | 29 minutes |
+| 100 | 1.40 | 0.67 | 8.8 minutes |
+| 200 | 1.87 | 0.40 | 4.4 minutes |
+| 300 | 2.41 | 0.20 | 2.9 minutes |
+
+- **Grip:** with the turn, faster is heavier and heavier grips more, with no wings. A weave every 228 m, one a block, is good for 189 km/h with the turn, 140 on Earth and 112 against
+  it; one every 456 m can be taken flat out. So the lap mixes them, with rises, dips and one bridge over itself.
+- **What flies off:** a wheel thrown up at 20 m/s from a car at 300 km/h rises 8 m with the turn, over the
+  cutting's wall by 2 m, so a net 5 m high stops it. Against the turn it would rise 95 m, through the roof at 66. That alone settles the way.
+- **The other way** is for walkers, runners and bicycles on open days, at 30 km/h or less.
+- **The road** carries little: 20 cars at 300 km/h weigh 43 t. The ring does not notice them: its middle moves by 0.23 mm if they all bunch together.
+- **The drivers** notice: 2.4 times your weight for three minutes is hard work lying back in a seat. An open day stays
+  under 122 km/h, one and a half times your weight.
+- **Electric cars only.** Nothing burns in a sealed ring, and one such series already reaches 320 km/h at about 80 decibels [S11]. The cutting's own fans take the dust of the tires.
+- **It shuts** while the ring changes its speed.
+- **No 5 km short cut:** in a strip this narrow a shorter course would have to come back against the
+  turn. A kart or bicycle course belongs in a park.
+
+From a town on the far side a car is a moving spark: 5 m is 3.7 minutes of arc overhead, so they carry lights.
+
 ## The largest animals
 
 - **Fish: the whale shark,** the largest fish there is. The longest one measured well was 18.8 m [S4].
@@ -101,8 +138,12 @@ Read on 2026-12-24.
 - S10: EAZA Best Practice Guidelines for manatees, 2018, pages 28 (pool), 30 (warmth), 37 (fresh water),
   40 (food): <https://media.eaza.net/uploads/2018_EAZA_Best_Practice_Guidelines_Manatee_FINAL_000ca21141.pdf>
 
+- S11: electric racing cars: 320 km/h, <https://fiaformulae.com/en/news/753954>; about 80 decibels for the generation
+  before is a search's summary, and the page it came from was not checked.
+
 ## Judged, not sourced
 
+The race track's width and run-off, tires that hold as much sideways as they press down, and a wheel thrown up at 20 m/s.
 The stream's width, depth and fall; the drag of the sea's bed (0.0025); how food goes up with a shark's
 length; how much plankton the sea grows (1 g of carbon a m2 a day, 15% of it into animals); that spray
 stays small without wind. No fish, plant or bird of the stream is chosen here. The steel comes from the
