@@ -1,7 +1,7 @@
 //! HOW PEOPLE STAND, on the shipped bodies and the shipped data/characters/standing.ron
 //! (humanity_animation::standing, docs/design/character-animation.md section 19): every way of standing measured on
-//! both bodies over the whole of its movement, and who stands how. Each was seen red first; the red run is named at
-//! each test.
+//! both bodies over the whole of its movement, and who stands how. Each was seen red first, 2026-12-25, in
+//! GitHub's run 51807360991 (a branch that is never merged); what was broken for it is named at each test.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -78,6 +78,7 @@ const LOOKS: usize = 24;
 /// knee is all but straight, and the other hip let down; and the hands open.
 /// The red arm is the library's own stance, the one everybody stood in until 2026-12-25 with their feet half a metre
 /// apart, and which whoever fights still does: a wide stance with fists.
+/// Red with level hips: "the free hip hangs 0.000 m lower".
 #[test]
 fn everybody_stands_at_ease() {
     let feet = ways().feet;
@@ -111,7 +112,7 @@ fn everybody_stands_at_ease() {
 }
 
 /// THE HANDS ARE WHERE THE ROW PUTS THEM: on the hip, behind the back, in front; and somebody at ease lets both hang
-/// beside their thighs.
+/// beside their thighs. Red with a mirror that leaves the sides where they are: a palm 0.339 m from its place.
 #[test]
 fn hands_rest_where_their_way_says() {
     let mut laid = 0;
@@ -142,6 +143,7 @@ fn hands_rest_where_their_way_says() {
 }
 
 /// THEY BREATHE AND SWAY, slowly and a little, and the end of the movement meets its beginning.
+/// Red with no breath: "the shoulders rise 0.0 mm".
 #[test]
 fn everybody_breathes() {
     each(|b, way, _, clip, who| {
@@ -169,6 +171,7 @@ fn everybody_breathes() {
 
 /// NO TWO BESIDE EACH OTHER STAND ALIKE: a hundred people of a town, nobody near enough to talk with, stand in every
 /// way there is for them, on either leg, no way more than a third of them; and an hour later most stand otherwise.
+/// Red with everybody keeping the first way they took.
 #[test]
 fn a_crowd_is_no_row_of_copies() {
     let (lib, b) = (library(), people().next().unwrap());
@@ -191,6 +194,7 @@ fn a_crowd_is_no_row_of_copies() {
 
 /// WHO STANDS HOW: fists are for fights. Somebody who plays an attacker is on guard, and anybody for a while after a
 /// blow; you and whoever holds something stand at ease; and people talk with their hands only face to face.
+/// Red with a guard dropped at once after a blow.
 #[test]
 fn fists_are_for_fights_and_talk_is_face_to_face() {
     let (lib, b) = (library(), people().next().unwrap());

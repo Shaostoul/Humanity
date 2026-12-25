@@ -1139,7 +1139,8 @@ fn a_skirt_stays_closed_in_a_stride() {
 /// standing pressed the skirt's middle into a step down the front. Taken is the sharpest crease standing at ease puts in
 /// it: how much further two of its triangles beside each other are turned than when it hangs under straight legs. What
 /// is left of it are the folds beside the slit at the back, where one leg stands ahead of the other. The red arm is the
-/// same skirt stored as it is tailored, which is how it was drawn until then.
+/// same skirt stored as it is tailored, which is how it was drawn until then. Red with the front's middle on its own
+/// bones, the hips' mostly: 97 degrees (GitHub's run 51803063955).
 #[test]
 fn a_skirt_hangs_smoothly_when_one_stands() {
     let lib = read_library(&repo_data()).unwrap();

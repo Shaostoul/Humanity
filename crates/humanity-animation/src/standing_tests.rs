@@ -1,5 +1,6 @@
 //! The shipped standing.ron, mistakes in one, who stands how, and the change from one way to another. How each way
-//! stands on the shipped bodies: src/engine/animation_standing_tests.rs. Each was seen red first.
+//! stands on the shipped bodies: src/engine/animation_standing_tests.rs. Each was seen red first, 2026-12-25, in
+//! GitHub's run 51807360991 (a branch that is never merged); what was broken for it is named at each test.
 
 use super::*;
 use crate::{fixtures, Animator, Graph, LocomotionInput};
@@ -13,6 +14,7 @@ fn grips() -> Grips {
 }
 
 /// A MISTAKE IN THE FILE IS NAMED, never drawn: each of these is one word or number away from the shipped file.
+/// Red with the feet's limit at 100 m: "apart_m: ()".
 #[test]
 fn a_mistake_in_the_file_is_named() {
     let (h, grips, text) = (fixtures::humanoid(), grips(), shipped().replace("\r\n", "\n"));
@@ -40,7 +42,7 @@ fn a_mistake_in_the_file_is_named() {
 }
 
 /// SOMEBODY KEEPS A WAY OF STANDING FOR A WHILE and then takes another, each as often as the file says; one that is not
-/// for now is never taken.
+/// for now is never taken. Red with everybody keeping the first way they took: "another way at 0.00 of the looks".
 #[test]
 fn everybody_picks_for_themselves_and_now_and_then_again() {
     let s = Standing::parse(&shipped()).unwrap();
@@ -67,6 +69,7 @@ fn everybody_picks_for_themselves_and_now_and_then_again() {
 }
 
 /// SEEN IN A MIRROR: left and right change places, and what leaned or turned to the left does so to the right.
+/// Red with the sides not changing places: a hand pointing (-0.95, -1.0, -0.6) on the same side as before.
 #[test]
 fn the_other_way_round_is_a_mirror() {
     let s = Standing::parse(&shipped()).unwrap();
@@ -83,6 +86,7 @@ fn the_other_way_round_is_a_mirror() {
 
 /// ONE WAY EASES INTO THE NEXT wherever the graph has somebody stand, and only there: over the seconds it was given,
 /// never at once, and a change asked for meanwhile waits its turn. A clip whose joint never moves holds one frame of it.
+/// Red with a change that takes no time: every look showed the new way in full.
 #[test]
 fn one_way_of_standing_eases_into_the_next() {
     let h = fixtures::humanoid();
