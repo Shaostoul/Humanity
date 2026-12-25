@@ -154,8 +154,8 @@
             lived: Some((moss: 0.1, lichen: 0.05))),
         (material: "street_curb", pattern: Grid, colour: (206, 200, 186), second: Some((150, 144, 130)), roughness: 0.8, size_m: (1.0, 1.0), line_mm: (6, 0), variation: 0.15, joint_mm: 3, round_mm: 4, grain_mm: 0.4, edge_mm: 4.0,
             detail: Some((high_mm: 0.5, widest_mm: 30, falls: 0.55, worn: 0.5, colour: 0.1, gloss: 0.1))),
-        // The planted strips' ground between the curb and the sidewalk: dark mulch, with moss where nothing else grows yet.
-        (material: "street_strip", pattern: Mottle, colour: (74, 58, 42), second: Some((72, 88, 44)), roughness: 0.95, size_m: (0.8, 0.0), variation: 0.4, edge_mm: 20.0, grain_mm: 6,
+        // The planted strips' ground between the curb and the sidewalk: the green of what grows there (lawns.ron), and dark mulch.
+        (material: "street_strip", pattern: Mottle, colour: (64, 90, 42), second: Some((74, 58, 42)), roughness: 0.95, size_m: (0.8, 0.0), variation: 0.4, edge_mm: 20.0, grain_mm: 6,
             detail: Some((high_mm: 10, widest_mm: 70, falls: 0.55, worn: 0.3, colour: 0.4, gloss: 0))),
         (material: "street_road", pattern: Mottle, colour: (112, 113, 114), second: Some((98, 99, 100)), roughness: 0.9, size_m: (3.0, 0.0), variation: 0.2, grain_mm: 2,
             detail: Some((high_mm: 1.5, widest_mm: 60, falls: 0.55, worn: 0.5, colour: 0.12, gloss: 0.1))),

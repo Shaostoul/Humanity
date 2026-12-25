@@ -1675,6 +1675,10 @@ The lawns were a flat sheet in browns and greens, on the Commons at noon a brown
 operator: "We're living our entire lives on here so we want it to be fun lively beautiful and morale boosting.
 Hence all the plants and art and animals."
 
+- **The strips along the streets are planted (2026-12-25)**: `street_strip` in the same file, low leaves with alliums, tulips,
+  marigolds, violets, daisies and cornflowers in drifts of 5 to 9 m, so the colours change as you walk. Leaves to 60 m, flowers to
+  34 m; a street costs at most a third of a lawn's triangles (a test counts them; the time is not measured yet). Farther off the
+  strip's own ground has their green.
 - **Three grounds that things grow on**, rows of `data/ship/looks.ron` a garden plan names: `mown_lawn`, to sit and
   play on; `meadow`, long grass and wild flowers, under the fruit trees; `flower_bed`, in the planters of the
   town square, the mall and the courtyards. Every homestead's own ground is mown near the
@@ -1682,7 +1686,7 @@ Hence all the plants and art and animals."
   the street and by the fences (2026-12-25; two of its four gardens were all soil, so many a home had no blade of
   grass). A market garden's long beds stand on `soil_on_steel_deck`.
 - **What grows on each is `data/ship/lawns.ron`**: how tall the blades are, how many to a square metre at each
-  distance, which flowers and how thick, and the flowers themselves, eleven kinds in their real sizes. It is
+  distance, which flowers and how thick, and the flowers themselves, twelve kinds in their real sizes. It is
   read again when it is saved.
 - **It is the Earth's grass (2026-12-25).** The operator, of these lawns: "The Earth has grass". Settings > Graphics' four
   grass settings are the ship's too: how far (22 m as shipped, 80 m at Ultra, 250 m at most), how thick (up to three
