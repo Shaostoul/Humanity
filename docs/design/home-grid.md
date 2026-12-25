@@ -1486,10 +1486,11 @@ Checked against the code 2026-12-22.
 
 ### 13.4 Families
 
-A household joins neighbouring plots (section 9): two people on two plots back to back, or side
-by side round the floor, may take down the fence between them and share the garden; each plot
-keeps its own lift and lines. A family's design is a design of kind `homestead_double` that spans
-two plots. Children come with families; the town centre's school is sized then (section 11.5).
+A household joins neighbouring plots (section 9): each plot keeps its house, its garden, its lift and its lines, and
+what is shared is built between them: one large room where two homes back to back face each other, further homes along a
+glass street, one long garage below. The plan, with three layouts of a home for ten:
+[joined-homes.md](joined-homes.md) (2026-12-25). Children come with families; the town centre's school is sized then
+(section 11.5).
 
 ### 13.5 How the ship draws it
 
