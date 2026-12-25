@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2562 Rust files (1,147,657 lines) under `src/` and `crates/*/src/`; 250 JavaScript files (148,955 lines) under `web/`.
+2562 Rust files (1,147,888 lines) under `src/` and `crates/*/src/`; 250 JavaScript files (148,975 lines) under `web/`.
 
 ## Folders
 
@@ -1425,8 +1425,8 @@
 
 ## src/gui/pages/apps/
 
-- `computer.rs` (247): The Apps page's right column: this computer (2026-12-24; the operator: "Could add a third column for specs on the device, like my PC and its connected peripherals and what not."). Main items: Where, ComputerPart, read_now.
-- `contents.rs` (550): The Apps page as a list (2026-12-24), its first look: three columns, the operator's words: "Like we want not yet installed apps on the bottom. Main items: Heading.
+- `computer.rs` (253): The Apps page's right column: this computer (2026-12-24; the operator: "Could add a third column for specs on the device, like my PC and its connected peripherals and what not."). Main items: Where, ComputerPart, read_now.
+- `contents.rs` (558): The Apps page as a list (2026-12-24), its first look: three columns, the operator's words: "Like we want not yet installed apps on the bottom. Main items: Heading.
 - `covers.rs` (176): Epic covers on the Apps page, OFF unless the person turns them on (2026-10-19; the operator: "can we not find an image for fortnite so it's not just simple text?"). Main items: EpicCovers, switch, switch_tip, wanted, decodes.
 - `detail.rs` (71): The Apps page's details, at the right of the parts while something is chosen, in the shelf's details panel (widgets/shelf.rs, its contents clear of its scroll bar): a game's or a thing added's (app...
 - `entry_detail.rs` (308): A catalog entry's details on the Apps page (the Tools page's, 2026-10-19): one of the other programs, or a help service, at the right of the parts while it is chosen, in the shelf's details panel (...
@@ -1814,7 +1814,7 @@
 - `cards.rs` (451): Cards that use the width (operator, 2026-10-30, of the Home page: "everything is left aligned. Main items: Grid, columns_for, detail_heading, status_badge, plain_badge, gauge, fold, fold_is_open (+6 more).
 - `chat_button.rs` (231): The chat button (2026-12-18, docs/design/navigation-redesign.md 13.17; the notice bell before it, notifications rung 2, 2026-10-31): a square button with the chat's icon and, when some notices are... Main items: Shown, count_text, chat_button, chat_button_on, paint_count, paint_pill, label_for, notices_label (+1 more).
 - `coin_facts.rs` (87): WHAT THE BLOCKCHAIN SAYS ABOUT A COIN, DRAWN (2026-12-22, docs/design/wallet.md, "Checking a coin"). Main items: coin_facts.
-- `contents_list.rs` (240): One long list under a few headings, like a book's table of contents (2026-12-24; the operator, of the Apps page: "We can do a like table of contents like list on the left half and a details panel o... Main items: Group, Did, fitted, row_height, heading_height, show.
+- `contents_list.rs` (258): One long list under a few headings, like a book's table of contents (2026-12-24; the operator, of the Apps page: "We can do a like table of contents like list on the left half and a details panel o... Main items: Group, Did, fitted, row_height, heading_height, show.
 - `cover_tile.rs` (192): A cover slot and the small pieces of a library shelf (2026-10-19, first used by the Games page; the Apps page's since, pages/apps.rs): Main items: fill_uv, paint_cover, paint_cover_without_letter, paint_letter, thin_bar, fixed_cell, choice_pills.
 - `data_table.rs` (296): A compact table, spreadsheet-like (operator, 2026-10-30: "Like an excel spreadsheet for compact detail"): a heading row, then one striped row per thing, every column the same width from row to row. Main items: Column, Opening, widths, show, show_with_details, row_words, text_cell, dot.
 - `dialog.rs` (382): Themed dialog (Window) wrapper, replaces the dozens of bare `egui::Window::new(...)` calls scattered across pages with a consistent frame, padding, title styling, and close behaviour. Main items: dialog, dialog_scrolling, body_room, dialog_anchored.
@@ -2431,11 +2431,11 @@
 
 - `catalog.rs` (334): One entry of the external catalog (`data/external/catalog.json`), as the Apps page reads it: a free program (`kind == "software"`) or a real-world help service (`kind == "service"`). Main items: Detect, Needs, CatalogEntry, parse.
 - `install.rs` (435): INSTALLING THROUGH WINGET (2026-10-19), Windows' own package manager, on the person's click and only after they agree in HumanityOS's own window. Main items: Package, Plan, Agreed, Failure, Event, winget_missing, clean_line, parse_show (+8 more).
-- `matcher.rs` (646): Which catalog programs are installed: each entry's `detect` and `steam_appid` (data, in data/external/catalog.json) matched against what Windows and Steam record (records.rs, and the games' Steam r... Main items: Via, Installed, find, find_with_icon.
-- `mod.rs` (147): The readers of the Apps page's "Other programs" (2026-10-19; the operator: "What if we make the tools page like the games page? Main items: Sources, Found, read.
+- `matcher.rs` (648): Which catalog programs are installed: each entry's `detect` and `steam_appid` (data, in data/external/catalog.json) matched against what Windows and Steam record (records.rs, and the games' Steam r... Main items: Via, Installed, find, find_with_icon.
+- `mod.rs` (149): The readers of the Apps page's "Other programs" (2026-10-19; the operator: "What if we make the tools page like the games page? Main items: Sources, Found, read.
 - `records.rs` (234): What Windows records about the programs installed on this computer, read ONLY (every key is opened with KEY_READ through games/registry.rs; nothing here can write a key or a value): Main items: Hive, Uninstall, AppPath, StorePackage, Records, clean_path, this_computer.
 - `shortcuts.rs` (228): The Start menu's shortcuts (2026-10-19; the operator: "why can't we launch DaVinci Resolve from our launcher? Main items: Shortcut, Target, start_menu_folders, list, target, write_for_test.
-- `start_menu.rs` (353): Every app Windows itself lists (2026-12-24; the operator: "As long as people can use all their other apps easy (IE: Steam, Epic, Netflix, Amazon, Discord, Claude Code, Firefox, whatever"). Main items: StartApp, LeftOut, read, listed, icon, others, of_entry.
+- `start_menu.rs` (389): Every app Windows itself lists (2026-12-24; the operator: "As long as people can use all their other apps easy (IE: Steam, Epic, Netflix, Amazon, Discord, Claude Code, Firefox, whatever"). Main items: StartApp, LeftOut, read, listed, icon, others, of_entry.
 - `store.rs` (170): THIS PERSON'S MICROSOFT STORE APPS (2026-10-20), read ONLY. Main items: family_ok, app_id_ok, this_computer.
 
 ## src/start_folder/
@@ -2444,9 +2444,9 @@
 
 ## src/this_computer/
 
-- `linux_read.rs` (149): Linux's own answers to what this computer is (this_computer/mod.rs), from the files the system keeps about itself (/proc, /sys, /etc/os-release): read, never changed, no device opened.
-- `mod.rs` (304): What this computer is and what is plugged into it (2026-12-24; the operator: "Could add a third column for specs on the device, like my PC and its connected peripherals and what not."): the Apps pa... Main items: Drive, Screen, DeviceKind, Device, ThisComputer, Rules, Found, read (+2 more).
-- `windows_read.rs` (253): Windows' own answers to what this computer is (this_computer/mod.rs): the processor's and the system's names from the registry, the drives, the screens from the display configuration, and what is p...
+- `linux_read.rs` (174): Linux's own answers to what this computer is (this_computer/mod.rs), from the files the system keeps about itself (/proc, /sys, /etc/os-release): read, never changed, no device opened.
+- `mod.rs` (359): What this computer is and what is plugged into it (2026-12-24; the operator: "Could add a third column for specs on the device, like my PC and its connected peripherals and what not."): the Apps pa... Main items: Drive, Screen, DeviceKind, Device, ThisComputer, Rules, Found, read (+2 more).
+- `windows_read.rs` (290): Windows' own answers to what this computer is (this_computer/mod.rs): the processor's and the system's names from the registry, the drives, the screens from the display configuration, and what is p...
 
 ## src/updater/
 
@@ -2534,7 +2534,7 @@
 
 - `accord-app.js` (7): /accord is an address to share, not a page of its own (2026-12-22): the Library holds the Humanity Accord
 - `add-app.js` (113): The /add page (2026-11-30, web/pages/add.html): who a My code link belongs to, and Add. Main items: view, lookUp, appLink, hasKey, show, run.
-- `apps-app.js` (1259): Apps page (web): the web mirror of the desktop app's Apps page (src/gui/pages/apps.rs, its Main items: say, entriesOf, toolsOf, inPart, hostOf, platformWords, entryFact, mainLink (+19 more).
+- `apps-app.js` (1263): Apps page (web): the web mirror of the desktop app's Apps page (src/gui/pages/apps.rs, its Main items: say, entriesOf, toolsOf, inPart, hostOf, platformWords, entryFact, mainLink (+19 more).
 - `avatar-app.js` (142): THE WEBSITE'S AVATAR PAGE: an example of the desktop app's Avatar page (2026-12-19 as the website's Main items: t, across, storedPane, arrange, goToHash, lead.
 - `backups-admin.js` (401): ── backups-admin.js ────────────────────────────────────────────────────── Main items: hex, sha256Hex, purpose, destinationFromForm, settingsParams, utc, ago, lagWords (+16 more).
 - `bugs-app.js` (203): The website's Bugs page, beside the app's (src/gui/pages/bugs.rs): a report goes to POST /api/bugs, Main items: el, word, fill, said, me, notice, answer, ask (+5 more).
@@ -2653,7 +2653,7 @@
 - `home-map.js` (543): THE MAP OF THE SHIP'S HOMES (2026-12-23): a ring of the ship laid flat, every plot on it free or taken, Main items: makePlan, plotOfId, address, plotAt, round, walkMetres, states, nextFree (+26 more).
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (26807): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (26808): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (626): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (284): The website's icons, one drawing each, and how they are drawn. Main items: lookOf, same, make, grow, layer, filterOf, rules.
 - `kept-files.js` (375): ── kept-files.js ───────────────────────────────────────────────────────── Main items: say, cryptoOf, mbWords, sizeWords, capMb, capBytes, setCapMb, req (+16 more).
@@ -2723,7 +2723,7 @@
 - `sums.js` (178): The Calculator's sums: what each key does to the sum on the display, and the answer. The twin of the Main items: Fault, refuse, held, plus, sineCosine, factorial, workOut, write (+2 more).
 - `text-find.js` (209): ── text-find.js ────────────────────────────────────────────────────────── Main items: isMark, isAccentMark, pushFolded, simple, foldLetter, fold, lowerBound, beginsAt (+6 more).
 - `theme-values.js` (262): What each value of a theme is on the website. A theme's values go by data/gui/theme.ron's names, in the Main items: parts, isLight, overlay, read, accentShade, toward, inOrder, inkOn (+4 more).
-- `this-device.js` (86): What this device is, as far as a web page may see it (2026-12-24): its system, browser, processor Main items: plainGraphics, systemOf, browserOf, read.
+- `this-device.js` (101): What this device is, as far as a web page may see it (2026-12-24): its system, browser, processor Main items: plainGraphics, systemOf, browserOf, zoomOf, read.
 - `upload-clean.js` (603): ── upload-clean.js ─────────────────────────────────────────────────────── Main items: say, removeDetailsChosen, rememberRemoveDetails, protectedSetupOn, readRange, be32, name4, asciiBytes (+12 more).
 - `upload-window.js` (464): ── upload-window.js ────────────────────────────────────────────────────── Main items: say, signable, tokenShaped, isWindowAddress, isItemWindowAddress, itemPage, originOf, createHost (+1 more).
 - `video-dock.js` (312): shared/video-dock.js: the chat's video dock on the website (2026-11-06), the twin of the desktop Main items: words, create.

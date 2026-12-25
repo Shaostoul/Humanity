@@ -1767,7 +1767,7 @@ function detectSystemSpecs() {
   return {
     os: [d.system, d.browser].filter(Boolean).join(', ') || 'Unknown',
     userAgent: navigator.userAgent,
-    cpuCores: d.cores,
+    cpuThreads: d.threads,
     ramGB: d.memoryGB,
     gpuRenderer: d.graphics,
     gpuVendor: d.graphicsVendor,
@@ -1798,7 +1798,7 @@ function openSystemInfoModal() {
   const container = document.getElementById('system-info-detected');
   const rows = [
     [i18n.t('chat.system_info.os'), detected.os],
-    [i18n.t('chat.system_info.cpu_cores'), detected.cpuCores || i18n.t('chat.system_info.unknown')],
+    [i18n.t('chat.system_info.cpu_threads'), detected.cpuThreads || i18n.t('chat.system_info.unknown')],
     [i18n.t('chat.system_info.ram'), detected.ramGB || i18n.t('chat.system_info.unknown')],
     [i18n.t('chat.system_info.gpu'), detected.gpuRenderer || i18n.t('chat.system_info.unknown')],
     [i18n.t('chat.system_info.gpu_vendor'), detected.gpuVendor || i18n.t('chat.system_info.unknown')],
@@ -1844,7 +1844,7 @@ function copySystemContext() {
 
   const lines = [i18n.t('chat.system_info.copy_title')];
   if (p.os) lines.push(i18n.t('chat.system_info.copy_os', { os: p.os }));
-  if (p.cpuCores) lines.push(i18n.t('chat.system_info.copy_cpu', { count: p.cpuCores }));
+  if (p.cpuThreads) lines.push(i18n.t('chat.system_info.copy_cpu', { count: p.cpuThreads }));
   if (p.ramGB) lines.push(i18n.t('chat.system_info.copy_ram', { size: p.ramGB }));
   if (p.gpuRenderer) lines.push(i18n.t('chat.system_info.copy_gpu', { gpu: p.gpuRenderer }));
   if (p.gpuVram) lines.push(i18n.t('chat.system_info.copy_vram', { size: p.gpuVram }));

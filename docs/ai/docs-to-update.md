@@ -38,9 +38,9 @@ a phone show one column at a time, with Back. The covers in six coloured parts a
 same list; it cannot see what is installed, so it says so, and shows what the browser tells of the device. Eleven programs and shops people
 use daily joined the catalog by name (Steam, Discord, Firefox and others).
 
-- Done in the same change: apps-page.md, FEATURES.md, PAGES.md, the page's help topic, the Chinese for the page's own words.
-- Out of date: the Chinese for the help topic `apps` (`data/i18n/zh/help/`), and any guide that says "the six parts" of the
-  Apps page or starts at its Grid. No how-to yet for finding out whether a computer can run a program.
+- Done in the same change: apps-page.md, FEATURES.md, PAGES.md, the page's help topic, and the Chinese for the page, its help and
+  the catalog's new entries.
+- Out of date: any guide that says "the six parts" of the Apps page or starts at its Grid. No how-to yet for finding out whether a computer can run a program.
 
 ### 2026-12-24, one place to make things: the Workshop (docs/design/top-menu-and-game-pages.md section 11)
 

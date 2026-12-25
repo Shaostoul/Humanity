@@ -62,8 +62,9 @@ whose widths a person drags (`widgets/panes.rs`, kept in `apps_view.columns`):
   folded.
 - **Right, this computer** (`apps/computer.rs`, read by `src/this_computer/`): processor, memory,
   graphics card, drives, screens, system; then what is plugged in. When a program is picked whose
-  maker says what it needs (`needs` in the catalog), each part says whether it is enough. It
-  closes. **Read only, for the person sitting at it, never sent anywhere**, and the column says so.
+  maker says what it needs (`needs` in the catalog), each part says whether it is enough: memory by
+  what the computer was sold with, room by the drive the system is on (a program that is here
+  already is asked for none). It closes. **Read only, for the person sitting at it, never sent anywhere**, and the column says so.
 
 **The keyboard**: the arrow keys move, Enter does what the details' main button does (starts a game or
 a program, opens one of our pages; on one not installed it shows its licence first and installs
@@ -120,7 +121,10 @@ shown once.
 
 **This computer** (`src/this_computer/`): memory, cores, graphics card from `src/ai/hardware.rs`, the
 one reader of them (Settings > AI uses it too); names, drives, screens and devices from Windows'
-registry, display configuration and device list, or on Linux from /proc and /sys.
+registry, display configuration and device list, or on Linux from /proc and /sys. **One thing is one
+line** (`tidy`): a mouse with extra buttons is listed by the system as a keyboard too, so a thing is
+what its first part is; a receiver for a keyboard and a mouse is both (`two_in_one` in the rules),
+and nothing is left out for what something beside it is called.
 
 **Other programs** (`src/software/mod.rs` `read`): `records.rs` reads Windows' installed-programs
 list, App Paths and this person's Microsoft Store packages (every key opened read only);
@@ -139,7 +143,7 @@ installed.
 `LINK_SCHEMES`), a program with its arguments (`Program`), a Start-menu shortcut (`Shortcut`, for a
 program whose record names no file, such as DaVinci Resolve), a Microsoft Store app by its app id
 (`StoreApp`, opened as `shell:AppsFolder\<app id>`), any app of Windows' own list by its id
-(`StartApp`, the same way, and only an id that list holds at that moment), or `ShowInFolder`. A game is started through
+(`StartApp`, the same way, and only an id that list holds at that moment, asked for by itself in about 3 ms), or `ShowInFolder`. A game is started through
 its store's documented route (`steam://rungameid/<appid>`, Epic's `?action=launch` link, a GOG
 game's primary program from its `.info`). **Test builds never start anything**: `launch` records
 what it was asked, and the code that starts programs is not compiled into a test build.
@@ -205,7 +209,7 @@ a time, with Back. The view is kept in the browser (`hos_apps_view`).
 |---|---|---|---|
 | `data/external/catalog.json` | JSON | Every external thing: free software (`kind: "software"`) and real-world help services (`kind: "service"`) | Add entries here, never in code. Software fields: `detect` (`display_name` regular expression, `exe` path or list, `shortcut` regular expression, `file` whole path for a program that leaves Windows no record, `start_in` the folder it starts in when not its own), `steam_appid`, `winget` (package id), `download`, `license_url`, `install_interactive`, `website_only` (why there is no Install, naming whose rule), `store_family`, `needs` (`memory_mb`, `video_memory_mb`, `cores`, `disk_mb`, only what the maker's own page says, and `from`, that page). Services carry a category whose `section` is `help` or `services`. Read by `src/software/catalog.rs` and the website |
 | `data/external/start_menu.json` | JSON | What of Windows' own list of apps is left out: patterns for names, addresses, single ids, Windows' own tool folders | Read by `src/software/start_menu.rs`; a line taken out shows those again after Refresh |
-| `data/external/this_computer.json` | JSON | What This computer leaves out: printers that print to no paper | Read by `src/this_computer/mod.rs` |
+| `data/external/this_computer.json` | JSON | What This computer leaves out: printers that print to no paper; and the words for a thing that is a keyboard and a mouse, and for a game controller | Read by `src/this_computer/mod.rs` |
 | `data/gui/humanityos_tools.json` | JSON | The green part: `name`, `page` (the page id `dispatch.rs` `page_id` gives), `line` | Dev-only pages (Testing, Dev, the planet tuner) are deliberately not listed; a test in `own_tools.rs` holds the list to the entries |
 | `config.json` `apps_added` | list | What the person added by hand | Saved with the settings; changed on this page (scanned by `tests/settings_persistence_lint.rs`) |
 | `config.json` `apps_view`, `apps_epic_covers`, `apps_how_open` | | The toolbar's choices, the covers switch, the How toggle | The same |
