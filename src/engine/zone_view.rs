@@ -216,6 +216,8 @@ pub struct ZoneViewState {
     pub(crate) behind_deck: bool,
     /// The rigs' own ship detail (the `ship_detail` showcase), None for the player's.
     pub(crate) detail_pin: Option<f64>,
+    /// The hour aboard, on a 24-hour dial (set beside `sunline_now`).
+    pub(crate) hour: f32,
     /// How far up the streets' lamps are, 0 to 1 (set beside `sunline_now`).
     pub(crate) lamps_lit: f32,
     /// The hull and its bars as if seen from this many times nearer (the `hull_detail` showcase).
@@ -741,6 +743,11 @@ impl ZoneViewState {
         let l = w.lamps.as_ref().ok()?.clone();
         let paint = far_plots::from_afar(w.looks.of(&l.post.look));
         Some((l, paint, w.rings.iter().filter_map(|r| Some((r.grid.clone(), r.floor?))).collect()))
+    }
+
+    /// The world ship's day; None while there is no ship or its file did not read.
+    pub(crate) fn world_day(&self) -> Option<&Sunline> {
+        self.loaded.as_ref()?.result.as_ref().ok()?.sunline.as_ref().ok()
     }
 
     /// The fence round the herds' grass; None while there is no ship or its file did not read.

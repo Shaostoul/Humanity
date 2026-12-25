@@ -18,6 +18,8 @@
 use glam::{Quat, Vec3};
 use serde::Deserialize;
 
+use crate::renderer::path_stones::ROWS;
+
 /// The table's cells (`MARK_CELLS` in the shader) and a cell's side, metres.
 const CELLS: usize = 4096;
 /// How far a mark reaches above and below its plane, metres (the shader's 0.06).
@@ -203,6 +205,12 @@ pub fn pack(marks: &[Mark], kinds: &[MarkKind]) -> Vec<[u32; 4]> {
     out
 }
 
+/// The paths of stones after the marks: how many and where they start stand in the first row.
+fn add_paths(rows: &mut Vec<[u32; 4]>, paths: &[[[f32; 4]; ROWS]]) {
+    (rows[0][2], rows[0][3]) = (paths.len() as u32, rows.len() as u32);
+    rows.extend(paths.iter().flatten().map(|r| r.map(f32::to_bits)));
+}
+
 /// The buffer on the graphics card.
 pub struct SurfaceMarks {
     buffer: wgpu::Buffer,
@@ -231,29 +239,30 @@ impl SurfaceMarks {
         &self.buffer
     }
 
-    /// This frame's marks, oldest first (a later one lies over an earlier). Should they need more room
-    /// than there is, the oldest are left out.
-    pub fn set(&mut self, queue: &wgpu::Queue, marks: &[Mark], kinds: &[MarkKind]) {
+    /// This frame's marks, oldest first (a later one lies over an earlier), and its paths of stones. Should they
+    /// need more room than there is, the oldest marks are left out.
+    pub fn set(&mut self, queue: &wgpu::Queue, marks: &[Mark], kinds: &[MarkKind], paths: &[[[f32; 4]; ROWS]]) {
         self.count = marks.len();
-        if marks.is_empty() && !self.any {
+        if marks.is_empty() && paths.is_empty() && !self.any {
             return;
         }
         let mut n = marks.len();
         let mut rows = pack(marks, kinds);
-        while rows.len() as u64 * 16 > BYTES {
+        while (rows.len() + paths.len() * ROWS) as u64 * 16 > BYTES {
             n = n * 3 / 4;
             rows = pack(&marks[marks.len() - n..], kinds);
         }
         self.count = n;
-        self.any = n > 0;
+        self.any = n > 0 || !paths.is_empty();
+        add_paths(&mut rows, paths);
         queue.write_buffer(&self.buffer, 0, bytemuck::cast_slice(&rows));
     }
 }
 
 impl super::Renderer {
-    /// This frame's marks (engine/marks.rs), oldest first.
-    pub fn set_surface_marks(&mut self, marks: &[Mark], kinds: &[MarkKind]) {
-        self.surface_marks.set(&self.queue, marks, kinds);
+    /// This frame's marks (engine/marks.rs), oldest first, and its paths of stones (path_stones.rs `rows`).
+    pub fn set_surface_marks(&mut self, marks: &[Mark], kinds: &[MarkKind], paths: &[[[f32; 4]; ROWS]]) {
+        self.surface_marks.set(&self.queue, marks, kinds, paths);
     }
 }
 

@@ -763,10 +763,14 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     var on_it = Covered(look.albedo, look.normal, s.metallic, look.roughness, 1.0, mix(vec3<f32>(look.back), look.albedo, s.metallic));
     let holds = cover_holds(material_type, out_alpha, screen_emitter);
     let footprint = max(length(s.wp_dx), length(s.wp_dy));
-    // The stains and prints on it (87-marks.wgsl): not on people, who move over them.
+    // Stones laid in it (87-path-stones.wgsl), then the stains and prints on it (87-marks.wgsl): not on people, who
+    // move over them.
+    var path = PathLaid(on_it, vec3<f32>(0.0), vec3<f32>(0.0));
     var marked = Marked(on_it, 0.0, vec3<f32>(0.0));
     if (holds > 0.0 && holds < 1.5) {
-        marked = marks_on(in.world_position, normalize(in.world_normal), footprint, on_it);
+        path = path_stones(in.world_position, normalize(in.world_normal), view_dir, s.wp_dx, s.wp_dy, on_it);
+        marked = marks_on(in.world_position, normalize(in.world_normal), footprint, path.on);
+        marked.lean = marked.lean + path.lean;
         on_it = marked.on;
     }
     // As the rain and the snow leave it (84-ground-cover.wgsl).
@@ -1220,6 +1224,9 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     } else if (emissive_strength < 0.0) {
         color = color - s.albedo * emissive_strength * camera.exposure.y;
     }
+
+    // What glowing stones send, as much of it as snow or a stain over them lets through.
+    color = color + path.sends * on_it.shows;
 
     // Procedural emissive (e.g. lava cracks) -- additive, independent of params.w
     color = color + proc_emissive;

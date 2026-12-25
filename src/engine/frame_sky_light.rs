@@ -182,6 +182,7 @@ pub(crate) fn run(state: &mut EngineState, sun_rel_earth_m: glam::DVec3, moon_re
     gpu!(state).renderer.ring_ground = ground;
     gpu!(state).renderer.street_lamps = ring.filter(|_| gi).map_or([[0.0; 4]; 6], |r| r.lamps);
     state.zone_view.lamps_lit = ring.map_or(0.0, |r| r.lamps_lit);
+    state.zone_view.hour = hour;
     // On a world's ground: which way is up there and how high the camera is, for how much of the sky each
     // place sees (renderer/open_sky.rs).
     let height = state.gui_state.world.surface_altitude_m.filter(|_| gi && inside.is_none() && state.frame_lock_body.is_some());

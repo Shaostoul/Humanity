@@ -54,6 +54,24 @@ fn a_spot_far_from_any_mark_is_cheap() {
     assert!(far < 1200, "{far} tried over 2,000 spots with no mark within 60 m");
 }
 
+/// The paths of stones stand after everything of the marks, with marks and without, and the marks keep theirs.
+#[test]
+fn the_paths_follow_the_marks() {
+    let path = |x: f32| [[x; 4]; ROWS];
+    for n in [0, 3] {
+        let marks: Vec<Mark> = (0..n).map(|i| mark(Vec3::new(i as f32, 0.0, 0.5), Quat::IDENTITY, (0.2, 0.2))).collect();
+        let plain = pack(&marks, &kinds());
+        let mut rows = plain.clone();
+        add_paths(&mut rows, &[path(1.5), path(2.5)]);
+        assert_eq!(rows[0][..2], plain[0][..2]);
+        assert_eq!(rows[1..plain.len()], plain[1..]);
+        let (count, at) = (rows[0][2] as usize, rows[0][3] as usize);
+        assert_eq!((count, at, rows.len()), (2, plain.len(), plain.len() + 2 * ROWS));
+        assert_eq!(rows[at], [1.5f32.to_bits(); 4]);
+        assert_eq!(rows[at + ROWS], [2.5f32.to_bits(); 4]);
+    }
+}
+
 /// A fresh mark lies over an old one: it comes later in its cell.
 #[test]
 fn a_later_mark_lies_on_top() {

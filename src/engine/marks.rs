@@ -1,5 +1,5 @@
 //! WHAT MARKS A SURFACE (2026-12-23, docs/design/surface-marks.md): the prints people leave, the scorch
-//! under a fire and the wear a place has by its data, gathered every frame round the player and handed to
+//! under a fire, the wear a place has by its data and the glowing stones laid in its paths, gathered every frame round the player and handed to
 //! the renderer (renderer/surface_marks.rs) in the render frame.
 //!
 //! For the picture only: prints are not saved and never sent (every player's game leaves its own under the
@@ -13,13 +13,16 @@ use serde::Deserialize;
 use crate::engine::animation::FigureKey;
 use crate::engine::state::EngineState;
 use crate::engine::tread::{GrassUnderfoot, Tread, Underfoot};
+use crate::renderer::path_stones::{self, Paths};
 use crate::renderer::surface_marks::{level, Mark, MarkKind};
 use humanity_core::embedded_data::load_data_or_embedded;
+use humanity_ship::sunline::Sunline;
 
 pub(crate) const FOLDER: &str = "marks/";
 const KINDS: &str = "marks/kinds.ron";
 const FEET: &str = "marks/feet.ron";
 const PLACED: &str = "marks/placed.ron";
+const PATHS: &str = "marks/paths.ron";
 /// The kind a fire burns into the ground under it.
 const SCORCH: &str = "scorch";
 /// A foot this far over the ground stands on something built, metres.
@@ -57,12 +60,13 @@ fn straight_up() -> [f32; 3] {
     [0.0, 1.0, 0.0]
 }
 
-/// The three files, read together.
+/// The four files, read together.
 #[derive(Debug, Clone)]
 struct Files {
     kinds: Vec<MarkKind>,
     feet: Option<FeetRules>,
     placed: Vec<PlacedMark>,
+    paths: Paths,
 }
 
 fn known(kinds: &[MarkKind], id: &str) -> Result<(), String> {
@@ -101,7 +105,8 @@ impl Files {
         // A person's own kinds may have dropped one the shipped rules name: then feet leave nothing.
         let feet = load_data_or_embedded(&dir, FEET, |b| Self::feet(&text(b)?, &kinds)).ok();
         let placed = load_data_or_embedded(&dir, PLACED, |b| Self::placed(&text(b)?, &kinds));
-        Self { feet, placed: placed.unwrap_or_default(), kinds }
+        let paths = load_data_or_embedded(&dir, PATHS, |b| Paths::parse(&text(b)?)).unwrap_or_default();
+        Self { feet, placed: placed.unwrap_or_default(), kinds, paths }
     }
 }
 
@@ -265,7 +270,7 @@ pub(crate) fn run(state: &mut EngineState) {
         state.marks.prints.clear();
         state.marks.tread.clear();
         if let Some(g) = state.gpu.as_mut().filter(|g| g.renderer.world_built()) {
-            g.renderer.set_surface_marks(&[], &[]);
+            g.renderer.set_surface_marks(&[], &[], &[]);
         }
         return;
     }
@@ -347,19 +352,36 @@ pub(crate) fn run(state: &mut EngineState) {
         out.retain(|m| m.pos.distance_squared(eye) <= limit);
         out.truncate(most);
     }
+    let paths = paths(&files.paths, &at_rest, state.zone_view.world_day().zip(Some(state.zone_view.hour)), state.camera.effective_position());
     if let Some(g) = state.gpu.as_mut().filter(|g| g.renderer.world_built()) {
-        g.renderer.set_surface_marks(&out, kinds);
+        g.renderer.set_surface_marks(&out, kinds, &paths);
     }
+}
+
+/// The paths of stones for the shader this frame: on the streets of the ship's ring, glowing as its `day` left them
+/// at this hour. None down on a planet, or in a ship without a ring.
+fn paths(all: &Paths, at: &Frames, day: Option<(&Sunline, f32)>, eye: Vec3) -> Vec<[[f32; 4]; path_stones::ROWS]> {
+    if at.body.is_some() || at.home.on.is_none() {
+        return Vec::new();
+    }
+    let one = |l: &path_stones::Laid| {
+        let stones = all.of(l)?;
+        // From its start on along the ship: the path's +Z is the ship's +X.
+        let turn = at.home.turn_at(l.from.1) * Quat::from_rotation_y(std::f32::consts::FRAC_PI_2);
+        let start = at.home.to_render(Vec3::new(l.from.0, 0.0, l.from.1));
+        Some(path_stones::rows(stones, l, (start, turn), day.map_or(0.0, |(d, hour)| stones.glow_left(d, hour)), eye))
+    };
+    all.laid.iter().filter_map(one).collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use humanity_core::embedded_data::{MARKS_FEET_RON, MARKS_KINDS_RON, MARKS_PLACED_RON};
+    use humanity_core::embedded_data::{MARKS_FEET_RON, MARKS_KINDS_RON, MARKS_PATHS_RON, MARKS_PLACED_RON};
 
     fn shipped() -> Files {
         let kinds = MarkKind::parse(MARKS_KINDS_RON).unwrap();
-        Files { feet: Some(Files::feet(MARKS_FEET_RON, &kinds).unwrap()), placed: Files::placed(MARKS_PLACED_RON, &kinds).unwrap(), kinds }
+        Files { feet: Some(Files::feet(MARKS_FEET_RON, &kinds).unwrap()), placed: Files::placed(MARKS_PLACED_RON, &kinds).unwrap(), kinds, paths: Paths::parse(MARKS_PATHS_RON).unwrap() }
     }
 
     /// Someone walks through snow, over wet soil and in at the door: prints of each, then muddy ones on

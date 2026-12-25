@@ -1,0 +1,30 @@
+// WHAT LIES IN THE PATHS (2026-12-24, docs/design/surface-marks.md, "Glowing stones"): pebbles that soak up
+// the day's light and glow through the night. Save this file and it shows at once. Colors are linear red,
+// green and blue, 0 to 1; places are the ship's own metres, as the homes' files use them.
+(
+    stones: [
+        (
+            id: "glow_stones",
+            // There is room for one stone in every square of this size, and stones go from the first size to the
+            // second (most are small). None may be wider than its square.
+            cell_m: 0.034, stone_m: (0.007, 0.032),
+            // The colors they glow in, and what share of the stones has each (all together 1).
+            glow: [ ((0.0, 0.62, 0.80), 0.62), ((0.01, 0.27, 0.95), 0.18), ((0.02, 0.90, 0.50), 0.16), ((0.45, 0.95, 0.90), 0.04) ],
+            // How bright the brightest glow at dusk, in nits (a phone screen is about 500), and in how many
+            // hours that halves. Real glow stones are far fainter and fade faster: a street lamp drowns them.
+            nits: 15.0, halves_h: 8.0,
+            // By day: pale stones in a dark bed, and how much of the paving the bed hides.
+            by_day: (0.42, 0.50, 0.47), bed: (0.04, 0.045, 0.05), bed_hides: 0.93,
+            // How far they stand out of the bed: the flatter you look, the more of them you see. 0 is level.
+            proud: 0.22,
+        ),
+    ],
+    // Where they lie: from a place (along the ship, across it), so many metres on along the ship and so wide.
+    // Patterns: Drifts (loose, thick in the middle), Swirls (whorls, left and right in turn), Waves (long bands).
+    // `thick` is the share of the squares that hold a stone: where the pattern is thinnest and where it is thickest.
+    laid: [
+        // Main Street, the block by the town centre: whorls first, coming from the homes, then loose drifts.
+        ( stones: "glow_stones", pattern: Swirls, from: (75.0, -3.5), long_m: 32.5, wide_m: 5.6, thick: (0.10, 0.92) ),
+        ( stones: "glow_stones", pattern: Drifts, from: (108.5, -3.5), long_m: 32.5, wide_m: 5.6, thick: (0.10, 0.92) ),
+    ],
+)
