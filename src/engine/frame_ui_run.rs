@@ -137,6 +137,8 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         );
         // A 3D model posted in chat, in its own window (View in 3D on its card).
         crate::gui::pages::chat::draw_model_window(ctx, &state.theme, &mut state.gui_state.chat.chat_model_view);
+        // A thing's spec sheet, opened from the page it belongs to (widgets/spec_sheet.rs).
+        crate::gui::widgets::spec_sheet::draw_window(ctx, &state.theme, &mut state.gui_state.shell.spec_sheet);
         // The dock a playing chat video moves into when its row leaves the
         // view, on every page but the world (chat/video_dock.rs), then the
         // Full window and the chat videos' end of frame.
