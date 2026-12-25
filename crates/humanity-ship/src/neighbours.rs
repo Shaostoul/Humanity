@@ -420,19 +420,25 @@ fn own_cut(n: &Neighbour) -> Option<ShellCut> {
 
 /// Append index-offset copies of `from`, moved by `o`, onto `into`.
 fn append_moved(into: &mut (Vec<Vertex>, Vec<u32>), from: &(Vec<Vertex>, Vec<u32>), o: (f32, f32, f32)) {
-    let base = into.0.len() as u32;
-    into.0.extend(from.0.iter().map(|v| {
+    append_to(&mut into.0, &mut into.1, (&from.0, &from.1), o);
+}
+
+/// The same, onto corners and triangles that are kept apart.
+fn append_to(verts: &mut Vec<Vertex>, indices: &mut Vec<u32>, from: (&[Vertex], &[u32]), o: (f32, f32, f32)) {
+    let base = verts.len() as u32;
+    verts.extend(from.0.iter().map(|v| {
         let mut v = *v;
         v.position[0] += o.0;
         v.position[1] += o.1;
         v.position[2] += o.2;
         v
     }));
-    into.1.extend(from.1.iter().map(|i| i + base));
+    indices.extend(from.1.iter().map(|i| i + base));
 }
 
 /// Every neighbour's shell (`HomeStructure::bake_shell`, its door cut through it) at its plot's
-/// origin: the opaque parts merged into colour groups the way the district fillers are, and, with
+/// origin: the opaque parts merged into colour groups the way the district fillers are, its floors and
+/// ceilings a mesh a material, and, with
 /// `glass`, its glass roof into the ceilings (the transparent ceiling pass the zones' glass roofs
 /// are drawn in, so the near sun view's partial casters dim the sun through it as through your own
 /// roof) and its glass slabs into one see-through floor in the glass roof's look (the glass floors
@@ -461,10 +467,13 @@ fn bake(neighbours: &[Neighbour], walled: &[Vec<Stretch>], level: Option<f32>, g
             None => {
                 let cuts: Vec<ShellCut> = cut.into_iter().collect();
                 let body = storey.and_then(|k| n.design.body.cut_away(k));
-                let mut shell = body.as_ref().unwrap_or(&n.design.body).bake_shell(&cuts, glass);
-                // The player walks about in a room they share: its walls wear the house's finish outside only.
-                if crate::joined::line_cut(&n.design.body).is_some() {
+                let body = body.as_ref().unwrap_or(&n.design.body);
+                let mut shell = body.bake_shell(&cuts, glass);
+                // The player walks about in a room they share, and in a home that is shown: its walls wear the house's finish
+                // outside only, and its trim is whole, as in their own home.
+                if crate::joined::line_cut(&n.design.body).is_some() || matches!(n.design, House::Shown(_)) {
                     shell.opaque = crate::home_exterior::finished_outside(shell.opaque, &n.design.body);
+                    shell.trim = crate::room_trim::bake_trim(body, &cuts, crate::room_trim::TrimDetail::Full);
                 }
                 shells.push((&n.design, cut, storey, shell));
                 shells.len() - 1
@@ -480,18 +489,22 @@ fn bake(neighbours: &[Neighbour], walled: &[Vec<Stretch>], level: Option<f32>, g
                 TrimGroup::merge_into(&mut out.trim, vec![group], glam::Vec3::new(o.0, o.1, o.2));
                 return;
             }
-            let (verts, idx, rgb) = (&g.vertices, &g.indices, &g.colour);
+            let (faces, rgb) = ((g.vertices.as_slice(), g.indices.as_slice()), &g.colour);
+            // A floor and a ceiling in their material's pattern, a mesh a look across every home, as your own home's are: the two
+            // halves of a shared room meet in the middle of its floor.
+            if let Some(kind) = g.floor {
+                let look = [rgb[0], rgb[1], rgb[2], 1.0];
+                let at = out.floors.iter().position(|(_, _, c, k)| (*c, *k) == (look, kind)).unwrap_or_else(|| {
+                    out.floors.push((Vec::new(), Vec::new(), look, kind));
+                    out.floors.len() - 1
+                });
+                let (verts, indices, ..) = &mut out.floors[at];
+                append_to(verts, indices, faces, o);
+                return;
+            }
             let key = [(rgb[0] * 64.0) as i32, (rgb[1] * 64.0) as i32, (rgb[2] * 64.0) as i32];
-            let g = groups.entry(key).or_insert_with(|| (Vec::new(), Vec::new(), *rgb));
-            let base = g.0.len() as u32;
-            g.0.extend(verts.iter().map(|v| {
-                let mut v = *v;
-                v.position[0] += o.0;
-                v.position[1] += o.1;
-                v.position[2] += o.2;
-                v
-            }));
-            g.1.extend(idx.iter().map(|i| i + base));
+            let (verts, indices, _) = groups.entry(key).or_insert_with(|| (Vec::new(), Vec::new(), *rgb));
+            append_to(verts, indices, faces, o);
         };
         if let Some((shape, false)) = finished.as_ref().and_then(|(f, finish)| Some((f.roof(finish)?, storey.is_some()))) {
             let at = roofs.iter().position(|(d, s, _)| std::ptr::eq(*d, &*n.design) && *s == shape.id).unwrap_or_else(|| {

@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2700 Rust files (1,192,404 lines) under `src/` and `crates/*/src/`; 257 JavaScript files (150,969 lines) under `web/`.
+2700 Rust files (1,192,482 lines) under `src/` and `crates/*/src/`; 257 JavaScript files (150,969 lines) under `web/`.
 
 ## Folders
 
@@ -457,7 +457,7 @@
 - `home_exterior.rs` (445): A HOME'S OUTSIDE, as each plot finishes it (2026-12-22; docs/design/home-grid.md section 13.1 and its 13.6 rung 4): the roof covering a house wears, in the shape its plot was dealt, and the frames... Main items: Facet, face, smooth_face, plain_face, metre_box, in_metres, outside_faces, finished_outside (+3 more).
 - `home_fence.rs` (483): FENCES THICKER THAN BOARDS (2026-12-23; docs/design/home-grid.md section 13.1): a clipped hedge and a dry-stone wall, which a plot can be dealt, or a person can pick, for the edges of their plot. Main items: FenceForm, FenceShape, Stretch, Mesh, Chance, End, Run, FenceRun (+9 more).
 - `home_frame.rs` (258): WHERE THE HOME IS DRAWN (`HomeFrame`): ship metres, the plane the ring's floor is laid flat on (`crate::floor`), put into the space a frame is drawn in. Main items: HomeFrame, EyePlate, Moved.
-- `home_structure.rs` (4644): The home as a FIXED outer box + freely-designed INTERIOR WALLS (v0.532, the node/wall redesign). Main items: OpeningKind, ShellCut, OpenSpan, Opening, LockInstance, ShellPart, ShellGroup, InteriorWall (+45 more).
+- `home_structure.rs` (4647): The home as a FIXED outer box + freely-designed INTERIOR WALLS (v0.532, the node/wall redesign). Main items: OpeningKind, ShellCut, OpenSpan, Opening, LockInstance, ShellPart, ShellGroup, InteriorWall (+45 more).
 - `home_variety.rs` (1027): HOME VARIETY: every home of a kind its own, picked per plot (2026-12-20; docs/design/home-grid.md section 13, "Homes: copies now, every home its own later"). Main items: Recipe, Choice, Pick, PlotLook, Surface, PlotFinish, Finishing, RoofForm (+25 more).
 - `house_move.rs` (384): MOVING HOUSE (2026-12-22, docs/design/home-grid.md section 13.6, rung 6): what stands in a home, stood in another house of its kind. Main items: HouseSpot, HouseMove, Moved, room_of, room_at, set_out, furnish, local (+1 more).
 - `house_sign.rs` (290): A HOUSE NUMBER BY EVERY GATE (2026-12-25, docs/design/ship-homes-and-logistics.md question 19, 9): a small board on a post beside each home's front walk, with the home's number and its address on it. Main items: HouseSign, Line, Letter, Stroke, Standing, Set, Signs, HOUSE_SIGN_FILE (+1 more).
@@ -470,7 +470,7 @@
 - `lock_types.rs` (120): Lock TYPES registry (v0.570): the data-driven catalog of locks a door (or wall) can carry, loaded from `data/blueprints/lock_types.ron`. Main items: LockType, LockInteraction, DefeatMethod, LockState, lock_types, lock_type.
 - `machines.rs` (6502): Data-driven machine layout for the 3D home (First-Playable groundwork, v0.427). Main items: MachineStat, MachinePower, MachineDef, MirrorDef, FuelBurn, CameraPose, ScreenDef, MachineStorage (+55 more).
 - `moves.rs` (440): Moving aboard the shared ship (increment 4 of docs/design/ship-homes-and-logistics.md, "getting around at ship scale", and its section 5.10): how fast the relay lets a person go, how a game says a... Main items: SharedWorldRules, MovingRules, DeliveryRules, Pace, HomeRules, MoveDecl, floor_distance, feet_y (+9 more).
-- `neighbours.rs` (1232): NEIGHBOURS (increment 2 of docs/design/ship-homes-and-logistics.md, "Meet in the Commons"). Main items: Neighbour, NeighbourView, MadeView, glass_drawn, set_glass_drawn, views_made, views_alone, neighbour_view (+4 more).
+- `neighbours.rs` (1245): NEIGHBOURS (increment 2 of docs/design/ship-homes-and-logistics.md, "Meet in the Commons"). Main items: Neighbour, NeighbourView, MadeView, glass_drawn, set_glass_drawn, views_made, views_alone, neighbour_view (+4 more).
 - `open_halls.rs` (224): A ROOFED HALL WITH AN OPEN SIDE (2026-12-24, docs/design/room-gi.md "Windows and doorways"): the mess hall whose south side stands open to its court. Main items: OpenHall, SIDES, CELL.
 - `pasture_fence.rs` (252): THE PASTURE BELT'S FENCE (docs/design/ship-animals.md section 3, rung 3, 2026-12-23): posts, rails and gates round every block of a ring's grass for its herds. Main items: PastureFence, Kind, Panel, RingFence, PASTURE_FENCE_FILE.
 - `paved_ways.rs` (145): WHAT PEOPLE WALK ON OUT OF DOORS (2026-12-24, BUG-783): the streets, the front walks from them to the homes and the shared places, and what no room of an open shared place covers, its paths. Main items: Paved, street_look, paved_ways.

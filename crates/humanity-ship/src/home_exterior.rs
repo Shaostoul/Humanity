@@ -205,7 +205,7 @@ fn roof_on(slab: &FloorSlab, shape: &RoofShape, colour: [f32; 3]) -> Vec<ShellGr
     [(ShellPart::Roof, cover), (ShellPart::Trim, trim), (ShellPart::Walls, walls)]
         .into_iter()
         .filter(|(_, m)| !m.1.is_empty())
-        .map(|(part, (vertices, indices))| ShellGroup { part, vertices, indices, colour })
+        .map(|(part, (vertices, indices))| ShellGroup { part, vertices, indices, colour, floor: None })
         .collect()
 }
 
@@ -394,7 +394,7 @@ impl HomeStructure {
             .filter(|(_, m)| !m.1.is_empty())
             .map(|(material, (vertices, indices))| {
                 let c = Self::material_color(material);
-                ShellGroup { part: ShellPart::Trim, vertices, indices, colour: [c[0], c[1], c[2]] }
+                ShellGroup { part: ShellPart::Trim, vertices, indices, colour: [c[0], c[1], c[2]], floor: None }
             })
             .collect()
     }
@@ -432,7 +432,7 @@ pub(crate) fn finished_outside(groups: Vec<ShellGroup>, body: &HomeStructure) ->
         let (outside, inside) = outside_faces(&(g.vertices, g.indices), &roofs);
         for (part, (vertices, indices)) in [(ShellPart::Walls, outside), (ShellPart::Fixed, inside)] {
             if !indices.is_empty() {
-                out.push(ShellGroup { part, vertices, indices, colour: g.colour });
+                out.push(ShellGroup { part, vertices, indices, colour: g.colour, floor: None });
             }
         }
     }

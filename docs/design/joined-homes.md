@@ -237,6 +237,9 @@ Wired and shielded, like every line of the ship.
      behind's in it (`room_boxes`, `room_openings` in `src/engine/room_gi.rs`; `src/engine/neighbour_rooms.rs`). As two rooms, one a home,
      the player's half ended in a wall at the line and nothing past it took any light from this side. The lamps over the far half have their
      panels, as every lamp of an open home you are in does (`src/engine/frame_build_gizmos.rs`). Not seen in the game since.
+   - **One floor, one ceiling, one cornice.** The home behind draws its half in the same materials and with as fine a trim as your own
+     home does (`crates/humanity-ship/src/neighbours.rs`). Until 2026-12-25 a neighbour's floors and ceilings were plain colour and its
+     trim coarse, which showed as a line over the room's floor and ceiling. Not seen in the game since.
    - **The roof does not match yet.** The home behind wears the half gable of its plot's finish. Your own home wears its design's
      plain slab until its person picks a roof, and so does its half of the room: from outside one half is a slope and the other flat.
    - **The home behind** is its kind's first house while the room stands, whatever the ship dealt it, for that is the house the

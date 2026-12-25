@@ -318,6 +318,9 @@ pub struct ShellGroup {
     pub vertices: Vec<Vertex>,
     pub indices: Vec<u32>,
     pub colour: [f32; 3],
+    /// A floor's or a ceiling's pattern, as `HomesteadMeshes::floors` has it: near you it is drawn in that, as your own home's are.
+    /// None for all else, and for a roof with no floor in it.
+    pub floor: Option<u32>,
 }
 
 /// An interior wall: a straight segment in the floor plan, from corner node `a` to `b` (each is
@@ -2016,7 +2019,7 @@ impl HomeStructure {
         };
         // The parts a plot finishes its own way are kept apart, a group a part and material; the rest
         // go with the floors and the placed pieces, a group a material.
-        let opaque = |vertices, indices, c: [f32; 4], part| ShellGroup { part, vertices, indices, colour: [c[0], c[1], c[2]] };
+        let opaque = |vertices, indices, c: [f32; 4], part| ShellGroup { part, vertices, indices, colour: [c[0], c[1], c[2]], floor: None };
         let mut fixed = std::collections::BTreeMap::new();
         let mut groups: Vec<ShellGroup> = Vec::new();
         let mut glass_walls: Vec<(Vec<Vertex>, Vec<u32>, [f32; 4])> = Vec::new();
@@ -2049,14 +2052,14 @@ impl HomeStructure {
             }
         }
         groups.extend(self.outside_frames());
-        // Floors: per room (vertices, indices, rgba, material_type). The alpha and the material
-        // type are dropped: a shell is drawn as flat colour buckets with no per-group material slot.
+        // Floors: per room (vertices, indices, rgba, material_type). The alpha is dropped; the type is kept beside
+        // the group (`ShellGroup::floor`), for who draws a home near enough to see a pattern.
         // A glass slab's faces (the glass roof's type, alpha under 1: `generate_meshes`) are kept
         // apart when the glass is kept; any other see-through floor is left out, as before.
         let mut glass_slabs: (Vec<Vertex>, Vec<u32>) = (Vec::new(), Vec::new());
         for (v, i, c, material_type) in meshes.floors {
             if c[3] >= 0.999 {
-                groups.push(opaque(v, i, c, ShellPart::Fixed));
+                groups.push(ShellGroup { floor: Some(material_type), ..opaque(v, i, c, ShellPart::Fixed) });
             } else if keep_glass && material_type == GLASS_ROOF_TYPE {
                 if c[..3] == GLASS_ROOF_RGBA[..3] && c[3] == glass_slab_face_alpha() {
                     merge(&mut glass_slabs, (v, i));

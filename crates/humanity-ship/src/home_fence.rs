@@ -302,7 +302,7 @@ impl HomeStructure {
                 FenceForm::DryStone => tapered(&mut mesh, run, run.height, |y| stone_half(shape.thick_m, y / run.height)),
             }
         }
-        vec![ShellGroup { part: ShellPart::Fence, vertices: mesh.0, indices: mesh.1, colour: first.colour }]
+        vec![ShellGroup { part: ShellPart::Fence, vertices: mesh.0, indices: mesh.1, colour: first.colour, floor: None }]
     }
 
     /// The thick fences on this body's edges as `shape`, in `look`, less the `cuts` and what is `walled`, in the body's own metres:

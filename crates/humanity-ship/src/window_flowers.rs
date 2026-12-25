@@ -293,7 +293,7 @@ impl HomeStructure {
             leaves_on(&mut green, &mound, false, &mut chance);
             heads_on(&mut heads, &mut middles, &mound, p, row, false, &mut chance);
         }
-        let plain = |part: ShellPart, (vertices, indices): Mesh, colour: [f32; 3]| ShellGroup { part, vertices, indices, colour };
+        let plain = |part: ShellPart, (vertices, indices): Mesh, colour: [f32; 3]| ShellGroup { part, vertices, indices, colour, floor: None };
         let linear = |c: (u8, u8, u8)| [c.0, c.1, c.2].map(humanity_core::run_materials::srgb_to_linear);
         let mut out = vec![
             plain(ShellPart::Trim, boxes, [wood[0], wood[1], wood[2]]),

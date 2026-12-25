@@ -136,6 +136,68 @@ fn the_home_behind_carries_the_same_half() {
     assert!(joined_with(&alone).is_none() && behind(&alone).is_none() && own_half_is(&alone, &None));
 }
 
+/// ONE FLOOR AND ONE CEILING THROUGH THE WHOLE ROOM: at the same heights, in the same colours and patterns on both sides of the line,
+/// though the player's own home draws one half and the neighbours' view the other.
+#[test]
+fn the_room_has_one_floor_and_one_ceiling() {
+    for mine in ["r0-32-0", "r0-33-0"] {
+        let ship = aboard(mine);
+        let ((x0, z0), (x1, z1)) = own_ground(&ship).expect("the room stands");
+        let (line, up) = ((x0 + x1) * 0.5, ship.home_plot().unwrap().origin.1);
+        let m = ship.generate_meshes();
+        // What lies flat over a spot of the floor: its height in centimetres, its colour, and its pattern (a wall's mesh has none).
+        let flat = |x: f32| {
+            let z = (z0 + z1) * 0.5 + 0.31;
+            let side = |a: Vec3, b: Vec3| (b.x - a.x) * (z - a.z) - (b.z - a.z) * (x - a.x);
+            let over = |[a, b, c]: [Vec3; 3]| {
+                let s = [side(a, b), side(b, c), side(c, a)];
+                s.iter().all(|s| *s > 0.0) || s.iter().all(|s| *s < 0.0)
+            };
+            let floors = m.floors.iter().map(|(v, i, c, kind)| (v, i, *c, Some(*kind)));
+            let mut found = Vec::new();
+            for (v, i, c, kind) in floors.chain(m.material_walls.iter().map(|(v, i, c)| (v, i, *c, None))) {
+                for t in i.chunks_exact(3) {
+                    let t = [t[0], t[1], t[2]].map(|n| Vec3::from(v[n as usize].position));
+                    let y = ((t[0].y - up) * 100.0).round() as i32;
+                    if over(t) && (-5..=310).contains(&y) {
+                        found.push((y, c.map(|c| (c * 255.0).round() as i32), kind));
+                    }
+                }
+            }
+            found.sort_unstable();
+            found.dedup();
+            found
+        };
+        let own = if mine == "r0-32-0" { -2.13 } else { 2.13 };
+        let (here, there) = (flat(line + own), flat(line - own));
+        assert!(here.len() >= 2, "{mine}: a floor and a ceiling: {here:?}");
+        assert_eq!(there, here, "{mine}: the floor and the ceiling over the line");
+    }
+}
+
+/// THE CORNICE AND THE PICTURE RAIL RUN ON OVER THE LINE, each with as many corners as in the player's own half.
+#[test]
+fn the_room_has_one_cornice() {
+    for mine in ["r0-32-0", "r0-33-0"] {
+        let ship = aboard(mine);
+        let ((x0, z0), (x1, z1)) = own_ground(&ship).expect("the room stands");
+        let (line, up) = ((x0 + x1) * 0.5, ship.home_plot().unwrap().origin.1);
+        let m = ship.generate_meshes();
+        // The heights of their corners, over every door and window and under the ceiling.
+        let trim = |own: bool| {
+            let half = |x: f32| if (mine == "r0-32-0") == own { line - x } else { x - line };
+            let inside = |p: &[f32; 3]| (0.3..4.6).contains(&half(p[0])) && p[2] > z0 && p[2] < z1 && (2.3..2.755).contains(&(p[1] - up));
+            let mut at: Vec<f32> = m.trim.iter().flat_map(|t| &t.verts).map(|v| v.position).filter(inside).map(|p| p[1] - up).collect();
+            at.sort_by(f32::total_cmp);
+            at.dedup_by(|a, b| (*a - *b).abs() < 2e-4);
+            at
+        };
+        let (here, there) = (trim(true), trim(false));
+        assert!(here.len() > 4, "{mine}: a cornice and a rail: {here:?}");
+        assert!(here.len() == there.len() && here.iter().zip(&there).all(|(a, b)| (a - b).abs() < 1e-3), "{mine}: the cornice over the line: {there:?}, not {here:?}");
+    }
+}
+
 fn walk(from: Vec3, to: Vec3, walls: &[WallSegment]) -> Vec3 {
     let mut p = from;
     for _ in 0..400 {
