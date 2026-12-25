@@ -948,7 +948,8 @@
           "detect": {
             "display_name": "^Claude Code\\b",
             "exe": "claude.exe",
-            "file": "%USERPROFILE%\\.local\\bin\\claude.exe"
+            "file": "%USERPROFILE%\\.local\\bin\\claude.exe",
+            "start_in": "%USERPROFILE%"
           },
           "winget": "Anthropic.ClaudeCode",
           "install_interactive": true

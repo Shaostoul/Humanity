@@ -63,8 +63,9 @@ fn the_three_stores_and_an_added_game_with_their_buttons() {
     }
     assert_eq!(count(&out, t("apps_shelf.play")), 4, "Play on the four that can start, no more");
     assert!(on_tile(&out, "Dwarf Fortress Classic", t("apps_shelf.launch")).is_some() && on_tile(&out, "Dwarf Fortress Classic", t("apps_shelf.play")).is_none(), "Launch on what was added");
-    assert!(on_tile(&out, "Deep Rover", "Installing").is_some() && on_tile(&out, "Night Courier", "Installing").is_some(), "a game being installed says so in Play's place");
-    assert!(on_tile(&out, "Sunken Archive", "Folder missing").is_some(), "a folder gone says so in Play's place");
+    for (name, words) in [("Deep Rover", "Being installed by Steam"), ("Night Courier", "Being installed by Epic"), ("Sunken Archive", t("apps_shelf.folder_gone_short"))] {
+        assert!(on_tile(&out, name, words).is_some(), "{name} says {words:?} in Play's place");
+    }
     assert_eq!((count(&out, t("files.edit.rename")), count(&out, t("files.edit.remove"))), (0, 0), "Rename and Remove are in an added game's details, not on its tile");
     for (name, steam, epic) in [
         ("Orbital Farmstead", 1, 0),

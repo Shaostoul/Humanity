@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2562 Rust files (1,147,651 lines) under `src/` and `crates/*/src/`; 250 JavaScript files (148,963 lines) under `web/`.
+2562 Rust files (1,147,657 lines) under `src/` and `crates/*/src/`; 250 JavaScript files (148,955 lines) under `web/`.
 
 ## Folders
 
@@ -1431,7 +1431,7 @@
 - `detail.rs` (71): The Apps page's details, at the right of the parts while something is chosen, in the shelf's details panel (widgets/shelf.rs, its contents clear of its scroll bar): a game's or a thing added's (app...
 - `entry_detail.rs` (308): A catalog entry's details on the Apps page (the Tools page's, 2026-10-19): one of the other programs, or a help service, at the right of the parts while it is chosen, in the shelf's details panel (...
 - `game_detail.rs` (393): A game's details on the Apps page (and those of a thing added by hand), at the right of the parts while it is chosen, and its screenshot shown large (the Games library's, 2026-10-19).
-- `games.rs` (521): The Apps page's games, its red part (the Games library, 2026-10-18; the operator, docs/PRIORITIES.md 2026-10-13: "A Games library: list and launch every installed game (Steam, Epic, GOG, anything i... Main items: Where, ShowAll, GamesPart, stores_line, nothing_by_itself, pictures_line, not_affiliated, order_of (+21 more).
+- `games.rs` (509): The Apps page's games, its red part (the Games library, 2026-10-18; the operator, docs/PRIORITIES.md 2026-10-13: "A Games library: list and launch every installed game (Steam, Epic, GOG, anything i... Main items: Where, ShowAll, GamesPart, stores_line, nothing_by_itself, pictures_line, not_affiliated, order_of (+20 more).
 - `library.rs` (882): The Apps page's toolbar and its six parts (2026-10-19): the search, the sort, Grid or List, a chip per part (in its colour, with its name) and "Only what is on this computer"; then each part under... Main items: Orders.
 - `own_tools.rs` (154): HumanityOS's own tools, the Apps page's green part (2026-10-19; the operator: "Green could be humanityOS tools"): the app's own pages a person uses (Maps, Tasks, Crafting, the Library...), each a t... Main items: OwnTool, parse, load, shipped, order_of, FILE.
 - `programs.rs` (612): The Apps page's other programs, its blue part, and its help services, cyan and magenta (the Tools page until 2026-10-19; the operator: "How can we beautify this tools page? Main items: Where, ProgramsPart, Installing, where_from, safety_line, found_line, not_affiliated, help_line (+21 more).
@@ -2429,9 +2429,9 @@
 
 ## src/software/
 
-- `catalog.rs` (330): One entry of the external catalog (`data/external/catalog.json`), as the Apps page reads it: a free program (`kind == "software"`) or a real-world help service (`kind == "service"`). Main items: Detect, Needs, CatalogEntry, parse.
+- `catalog.rs` (334): One entry of the external catalog (`data/external/catalog.json`), as the Apps page reads it: a free program (`kind == "software"`) or a real-world help service (`kind == "service"`). Main items: Detect, Needs, CatalogEntry, parse.
 - `install.rs` (435): INSTALLING THROUGH WINGET (2026-10-19), Windows' own package manager, on the person's click and only after they agree in HumanityOS's own window. Main items: Package, Plan, Agreed, Failure, Event, winget_missing, clean_line, parse_show (+8 more).
-- `matcher.rs` (637): Which catalog programs are installed: each entry's `detect` and `steam_appid` (data, in data/external/catalog.json) matched against what Windows and Steam record (records.rs, and the games' Steam r... Main items: Via, Installed, find, find_with_icon.
+- `matcher.rs` (646): Which catalog programs are installed: each entry's `detect` and `steam_appid` (data, in data/external/catalog.json) matched against what Windows and Steam record (records.rs, and the games' Steam r... Main items: Via, Installed, find, find_with_icon.
 - `mod.rs` (147): The readers of the Apps page's "Other programs" (2026-10-19; the operator: "What if we make the tools page like the games page? Main items: Sources, Found, read.
 - `records.rs` (234): What Windows records about the programs installed on this computer, read ONLY (every key is opened with KEY_READ through games/registry.rs; nothing here can write a key or a value): Main items: Hive, Uninstall, AppPath, StorePackage, Records, clean_path, this_computer.
 - `shortcuts.rs` (228): The Start menu's shortcuts (2026-10-19; the operator: "why can't we launch DaVinci Resolve from our launcher? Main items: Shortcut, Target, start_menu_folders, list, target, write_for_test.
@@ -2653,7 +2653,7 @@
 - `home-map.js` (543): THE MAP OF THE SHIP'S HOMES (2026-12-23): a ring of the ship laid flat, every plot on it free or taken, Main items: makePlan, plotOfId, address, plotAt, round, walkMetres, states, nextFree (+26 more).
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (26815): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (26807): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (626): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (284): The website's icons, one drawing each, and how they are drawn. Main items: lookOf, same, make, grow, layer, filterOf, rules.
 - `kept-files.js` (375): ── kept-files.js ───────────────────────────────────────────────────────── Main items: say, cryptoOf, mbWords, sizeWords, capMb, capBytes, setCapMb, req (+16 more).

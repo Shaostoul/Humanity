@@ -8,6 +8,7 @@
 
 use std::path::{Path, PathBuf};
 
+#[cfg(windows)]
 use super::entry_detail as detail;
 use super::programs::*;
 use super::tests::{at, click, click_at, count, ctx_and_theme, exact, frame, in_row, opened, press_on, settled, texts};
@@ -158,6 +159,7 @@ fn tile_button(out: &egui::FullOutput, name: &str, button: &str) -> Option<egui:
 }
 
 /// Click exactly `text` in the details (a tile may have the same words: Install, say).
+#[cfg(windows)]
 fn click_in_details(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, text: &str) -> egui::FullOutput {
     let out = settled(ctx, theme, state);
     let at = texts(&out).into_iter().find(|(t, r)| t == text && r.left() >= details_left()).map(|(_, r)| r.center()).unwrap_or_else(|| panic!("{text:?} is drawn in the details"));
@@ -799,7 +801,7 @@ fn the_sort_and_the_search() {
 
 /// WHAT IS INSTALLED IS FOUND WHEN THE PAGE OPENS AND ON REFRESH, NEVER EVERY FRAME, AND DRAWING
 /// READS NOTHING: thirty frames of the open page start one read; the page opened again reads again;
-/// Refresh reads again and shows what changed (GIMP's record gone); a Refresh while a read is under
+/// Refresh reads again and shows what changed (GIMP gone, its record and its Start-menu app); a Refresh while a read is under
 /// way starts no second; and with a program's details open, sixty frames of the Grid and the List
 /// read no file and no record on the UI thread (the counter moves when this thread reads).
 ///
@@ -821,6 +823,7 @@ fn found_on_open_and_refresh_and_drawing_reads_nothing() {
     assert_eq!(state.tools.apps.programs.reads_started, 2, "opened again, it reads again");
 
     fx.sources.records.uninstall.retain(|u| !u.display_name.starts_with("GIMP"));
+    fx.sources.records.start_apps.retain(|a| !a.name.starts_with("GIMP"));
     state.tools.apps.programs.sources = Where::These(fx.sources.clone());
     assert_eq!(count(&settled(&ctx, &theme, &mut state), t("apps_shelf.launch")), 1, "until it reads again it shows what it found");
     click(&ctx, &theme, &mut state, t("common.refresh"));
