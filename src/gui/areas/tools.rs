@@ -77,7 +77,7 @@ pub struct ToolsArea {
     /// Drives the in-world attribution line. ODbL treats a rendered view of
     /// OSM data as a Produced Work needing a visible notice wherever it is
     /// shown, and until v0.1226 the in-world view had the notice only in a
-    /// log line and the F12 debug console - neither of which a player sees.
+    /// log line and the debug console - neither of which a player sees.
     /// Empty means no OSM geometry is on screen and nothing is owed.
     pub osm_packs_drawn: Vec<String>,
     /// A file's attach step, people's `accepts_files`, kept files (pages/chat/attach_step.rs).

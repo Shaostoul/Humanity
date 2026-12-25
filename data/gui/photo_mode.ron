@@ -14,6 +14,4 @@
     f_number: 2.0,
     // How far it may lean to one side, degrees.
     most_tilt_deg: 45.0,
-    // The folder the pictures go to, inside your Pictures folder.
-    folder: "HumanityOS",
 )

@@ -57,6 +57,8 @@ const SETTINGS_FILES: &[&str] = &[
     // Settings > Graphics moved to its own file on 2026-11-10 (every control with its cost on this
     // computer, docs/design/graphics-settings.md): its settings round-trip as before.
     "src/gui/pages/settings/graphics.rs",
+    // The folder a person's pictures go to (2026-12-24), a section of Settings > Graphics > Image.
+    "src/gui/pages/settings/pictures.rs",
     "src/gui/pages/safety.rs",
     "src/gui/pages/chat/report_dialog.rs",
     // Settings > Privacy's Files in messages and Settings > Data's Kept files (2026-10-11), and the

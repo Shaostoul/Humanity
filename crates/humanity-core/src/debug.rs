@@ -47,12 +47,13 @@ pub fn drain_debug_log() -> Vec<String> {
 }
 
 /// Draw the debug console overlay, while `visible` (its key, `debug_console` in data/keybinds.toml,
-/// F12 by default, toggles it in the engine's key handler, src/engine/frame_keys.rs).
+/// F7 by default, toggles it in the engine's key handler, src/engine/frame_keys.rs). `key` is that key in words, for
+/// its heading.
 ///
 /// Renders a semi-transparent panel at the bottom of the screen showing
 /// the most recent log lines. Includes a scrollable area and a Clear button.
 #[cfg(feature = "native")]
-pub fn draw_debug_console(ctx: &egui::Context, debug_log: &mut Vec<String>, visible: &mut bool) {
+pub fn draw_debug_console(ctx: &egui::Context, debug_log: &mut Vec<String>, visible: &mut bool, key: &str) {
     if !*visible {
         return;
     }
@@ -71,7 +72,7 @@ pub fn draw_debug_console(ctx: &egui::Context, debug_log: &mut Vec<String>, visi
             ui.set_clip_rect(panel_rect);
 
             egui::Frame::NONE
-                .fill(egui::Color32::from_rgba_premultiplied(15, 15, 20, 220)) // theme-exempt: F12 debug console overlay, fixed dev styling (no theme threaded to draw_debug_console)
+                .fill(egui::Color32::from_rgba_premultiplied(15, 15, 20, 220)) // theme-exempt: debug console overlay, fixed dev styling (no theme threaded to draw_debug_console)
                 .inner_margin(egui::Margin::same(6))
                 .show(ui, |ui| {
                     ui.set_min_size(egui::vec2(screen.width() - 12.0, panel_height - 12.0));
@@ -79,9 +80,9 @@ pub fn draw_debug_console(ctx: &egui::Context, debug_log: &mut Vec<String>, visi
                     // Header row
                     ui.horizontal(|ui| {
                         ui.label(
-                            egui::RichText::new("Debug Console (F12)")
+                            egui::RichText::new(format!("{} ({key})", crate::i18n::t("controls.action.debug_console")))
                                 .size(13.0)
-                                .color(egui::Color32::from_rgb(237, 140, 36)) // theme-exempt: F12 debug console overlay, fixed dev styling (no theme threaded to draw_debug_console)
+                                .color(egui::Color32::from_rgb(237, 140, 36)) // theme-exempt: debug console overlay, fixed dev styling (no theme threaded to draw_debug_console)
                                 .strong()
                                 .family(egui::FontFamily::Monospace),
                         );
@@ -96,7 +97,7 @@ pub fn draw_debug_console(ctx: &egui::Context, debug_log: &mut Vec<String>, visi
                             ui.label(
                                 egui::RichText::new(format!("{} entries", debug_log.len()))
                                     .size(11.0)
-                                    .color(egui::Color32::from_rgb(140, 140, 160)) // theme-exempt: F12 debug console overlay, fixed dev styling (no theme threaded to draw_debug_console)
+                                    .color(egui::Color32::from_rgb(140, 140, 160)) // theme-exempt: debug console overlay, fixed dev styling (no theme threaded to draw_debug_console)
                                     .family(egui::FontFamily::Monospace),
                             );
                         });
@@ -114,7 +115,7 @@ pub fn draw_debug_console(ctx: &egui::Context, debug_log: &mut Vec<String>, visi
                                 ui.label(
                                     egui::RichText::new(line)
                                         .size(11.0)
-                                        .color(egui::Color32::from_rgb(200, 200, 210)) // theme-exempt: F12 debug console overlay, fixed dev styling (no theme threaded to draw_debug_console)
+                                        .color(egui::Color32::from_rgb(200, 200, 210)) // theme-exempt: debug console overlay, fixed dev styling (no theme threaded to draw_debug_console)
                                         .family(egui::FontFamily::Monospace),
                                 );
                             }
