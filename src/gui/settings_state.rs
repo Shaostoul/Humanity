@@ -271,6 +271,10 @@ pub struct SettingsState {
     pub depth_of_field: String,
     pub motion_blur: String,
     pub motion_blur_strength: f32,
+    /// Where pictures a person takes go, empty for a HumanityOS folder in their Pictures, and whether the screenshot
+    /// key leaves the game's interface out of them (engine/pictures.rs).
+    pub picture_folder: String,
+    pub picture_without_interface: bool,
     /// How the sea near the eye is drawn: a level id of data/water/clear_water.ron (renderer/clear_water.rs).
     pub clear_water: String,
     /// Max icosphere subdivision level for sky planets (0-9; level 6 is
@@ -600,6 +604,8 @@ impl Default for SettingsState {
             depth_of_field: crate::renderer::camera_blur::DEFAULT_CHOICE.to_string(),
             motion_blur: crate::renderer::camera_blur::DEFAULT_CHOICE.to_string(),
             motion_blur_strength: crate::renderer::camera_blur::DEFAULT_STRENGTH,
+            picture_folder: String::new(),
+            picture_without_interface: false,
             planet_max_subdiv: 6.0,
             planet_chunked: true,
             terrain_lod_fade: true,

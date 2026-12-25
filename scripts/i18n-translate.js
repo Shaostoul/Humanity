@@ -492,15 +492,15 @@ function termReport(en, lang, list) {
   for (const [name, entry] of Object.entries(list.terms)) {
     const forms = name.replace(/\(.*?\)/g, '').split(',').map((s) => s.trim()).filter(Boolean);
     const re = new RegExp('\\b(' + forms.map(escapeRe).join('|') + ')s?\\b', /[A-Z]{2}|^[A-Z]/.test(forms[0]) ? '' : 'i');
-    const zh = [].concat(entry.zh);
+    const words = [].concat(entry[lang.meta.code] || []); // the list's words in the language being read
     const lines = [];
     let uses = 0;
     for (const [key, text] of lang.words) {
       if (!en.has(key) || !re.test(plain(en.get(key)))) continue;
       uses++;
-      if (!zh.some((w) => text.includes(w))) lines.push(key);
+      if (!words.some((w) => text.toLowerCase().includes(w.toLowerCase()))) lines.push(key);
     }
-    if (lines.length) out.push({ name, zh, uses, lines });
+    if (lines.length) out.push({ name, words, uses, lines });
   }
   return out;
 }
@@ -689,7 +689,7 @@ function main() {
 
   if (cmd === 'terms') {
     for (const r of termReport(en, lang, read(path.join(NOTES, code + '-terms.json')))) {
-      console.log(r.name + ' (' + r.zh.join(', ') + '): ' + r.lines.length + ' of ' + r.uses + ' lines use another word');
+      console.log(r.name + ' (' + r.words.join(', ') + '): ' + r.lines.length + ' of ' + r.uses + ' lines use another word');
       if (o.list) for (const k of r.lines) console.log('    ' + k + ' | ' + oneLine(en.get(k)) + '\n      = ' + oneLine(lang.words.get(k)));
     }
     return 0;

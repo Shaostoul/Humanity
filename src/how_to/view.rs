@@ -4,7 +4,7 @@
 
 use super::model::{HowTo, Step};
 use super::runs::Run;
-use humanity_core::plain_words::{found, Groups};
+use humanity_core::plain_words::{found, plain, Groups};
 
 /// The two ways of reading a how-to (docs/design/how-to.md, "Safety, hazard, and the two reading
 /// views"). Short: the steps' words, every safety note's short line, the checks and timers, the
@@ -71,7 +71,7 @@ pub fn matches(h: &HowTo, typed: &Groups) -> bool {
     typed.is_empty() || found(&search_text(h), typed)
 }
 
-/// Everything search reads, lower case.
+/// Everything search reads, as a search compares it.
 pub fn search_text(h: &HowTo) -> String {
     let mut parts: Vec<&str> = vec![&h.title, &h.summary, &h.for_whom];
     for s in &h.steps {
@@ -82,7 +82,7 @@ pub fn search_text(h: &HowTo) -> String {
         parts.push(&p.fix);
     }
     let items: Vec<String> = h.tools.iter().chain(&h.materials).filter_map(|n| n.item.as_deref().or(n.proposed_item.as_deref())).map(item_words).collect();
-    let mut out = parts.join(" ").to_lowercase();
+    let mut out = plain(&parts.join(" "));
     for i in items {
         out.push(' ');
         out.push_str(&i);

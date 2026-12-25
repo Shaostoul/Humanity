@@ -1408,7 +1408,7 @@ window.HOS_I18N_EN = {
       "fleet_stocked": "Stocked (realistic: stores can run empty)",
       "fleet_title": "Fleet supply",
       "fleet_unlimited": "Unlimited (never runs out)",
-      "homes_intro": "Each player who joins gets a home on the ship, and keeps it when they leave. To free a home (someone left for good, and the ship is full), enter its address (3 Street 17, say) or the public key of the player who lives there. It works only while they are out of the world; their own home and saves are untouched, and they get another free home, or a guest place, when they come back.",
+      "homes_intro": "Each player who joins gets a home on the ship, and keeps it when they leave. To free a home (someone left for good, and the ship is full), enter its address (3 Street 17, say) or the public key of the player who lives there. It works only while they are out of the world. What was built there comes down with it; the home on their own computer and their saves are untouched, and they get another free home, or a guest place, when they come back.",
       "homes_title": "Homes on the ship",
       "key_placeholder": "player public key (hex)",
       "list_asked": "Requested the latest game-ban list.",
@@ -8202,6 +8202,8 @@ window.HOS_I18N_EN = {
       "rotate_piece_right_hint": "In the construction editor, turns the piece you hold 15 degrees the other way.",
       "save_bookmark": "Save a place bookmark (dev)",
       "save_bookmark_hint": "Saves where the camera stands and looks, for taking the same picture again.",
+      "screenshot": "Take a picture",
+      "screenshot_hint": "Saves a picture of the screen, with the date and the place in its name, to the folder chosen in Settings > Graphics > Image.",
       "ship_look": "Ship look",
       "ship_look_hint": "Swaps how the ship zone view draws the generated colony ships: every surface flat in its zone kind's colour, or as what it is made of (the white plates of the water shield's tanks outside, glass panes, grass and soil, and the water where a cut opens the ship).",
       "shoulder_swap": "Shoulder swap / roll",
@@ -10079,7 +10081,7 @@ window.HOS_I18N_EN = {
     "shot_size_wrong": "Enter a positive whole number for width and height",
     "shot_width": "width",
     "shot_window": "Window",
-    "shots_intro": "Saves to debug/screenshot_N.png. Window captures this frame as shown (GUI included). 4K, 8K, and Custom re-render the current 3D view at that exact resolution without the GUI -- independent of the window size.",
+    "shots_intro": "Saves to your pictures folder (Settings > Graphics > Image), with the date and the place in the name. Window takes this frame as shown, buttons and all. 4K, 8K and Custom draw the world again at that exact size, without the buttons, whatever the size of the window.",
     "shots_title": "SCREENSHOTS",
     "tip": "Tip: switch to the chat tab to see your reports queued for the developer.",
     "title": "Verify features Claude shipped",
@@ -14049,6 +14051,24 @@ window.HOS_I18N_EN = {
     "channels_read_hint": "Who can read this channel.",
     "channels_post_hint": "Who can post in this channel."
   },
+  "pictures": {
+    "choose": "Choose a folder",
+    "choose_hint": "Pictures go to the folder you pick, from the next one on. The ones already taken stay where they are.",
+    "clean": "Leave the game's interface out",
+    "clean_hint": "In the world, the key saves only what is around you: no bars, no buttons, no words on top. A picture of a page always shows the page.",
+    "folder": "Saved in: {{path}}",
+    "key": "{{key}} saves a picture of the screen, wherever you are in the game.",
+    "pick_verb": "Use this folder",
+    "picker_title": "Where pictures go",
+    "place_ship": "The ship",
+    "place_space": "Space",
+    "show": "Open the folder",
+    "show_hint": "Shows the folder in this computer's file manager. It is made when you take your first picture.",
+    "steam": "F12 is Steam's key for pictures too. If you start the game from Steam, Steam saves one of its own as well.",
+    "title": "Pictures",
+    "usual": "Use the usual folder",
+    "usual_hint": "Goes back to a HumanityOS folder inside your Pictures folder."
+  },
   "planet_tuner": {
     "air_bad": "not breathable (suit rules)",
     "air_outside": "Air outside",
@@ -16429,7 +16449,7 @@ window.HOS_I18N_EN = {
     "show": "Show it in its folder",
     "show_hint": "Opens the folder on this computer with the picture selected.",
     "take": "Take the picture ({{key}})",
-    "take_hint": "Saves what you see now, without this panel, in your Pictures folder.",
+    "take_hint": "Saves what you see now, without this panel, in the folder chosen in Settings > Graphics > Image.",
     "tilt": "Tilt (degrees)",
     "tilt_hint": "Leans the camera to one side, so the horizon slopes.",
     "title": "Photograph"
@@ -23457,6 +23477,7 @@ window.HOS_I18N_EN = {
       "window_mode": "Nothing measurable: it only changes how the window sits on your screen.",
       "photo_mode": "Nothing until you open it.",
       "new_packs": "Nothing in the speed of the picture. While a pack arrives it uses your network and your disk; its size stands below.",
+      "pictures": "Nothing while you play. A picture is saved in the background, and one at 2560 by 1440 takes about 5 MB of your disk.",
       "presets": "What the controls it sets cost: each says so under it.",
       "fps_background": "It only matters while the game is behind other windows: the lower the cap, the more of your graphics card and processor go to what you switched to.",
       "shader_number": "Nothing measurable: it changes a number the shading already uses, with no extra pass.",
@@ -23751,6 +23772,7 @@ window.HOS_I18N_EN = {
     "picture_look_hint": "Finishes the colours the way a photographer does: warmer, cooler, softer or stronger. Nothing in the world changes, only how you see it. For black and white, old film, cartoons and drawings use Look, further down. You can add colour looks of your own in data/lighting/picture_looks.ron.",
     "picture_look_strength": "How strong the colour look is",
     "picture_look_strength_hint": "0 is the picture as it is, 1 the whole look.",
+    "pictures_hint": "Every picture has the date, the time and the place in its name, and never replaces another. Photo mode and the Testing page save to the same folder. The key is yours to change under Settings > Controls.",
     "planet_atmo_scatter": "Scattering atmosphere",
     "planet_atmo_scatter_hint": "Planets' air shaded the way sunlight really scatters: a blue edge seen from orbit, a warm line where day meets night, a pale horizon from inside the air. Off: a simple tinted shell.",
     "planet_clouds": "Cloud layer",
@@ -23983,7 +24005,7 @@ window.HOS_I18N_EN = {
     "banned_count": "{{n}} game-banned",
     "banned_none": "No one is game-banned. A clean slate.",
     "banned_title": "Game-banned players",
-    "homes_intro": "Each player who joins gets a home on the ship, and keeps it when they leave. To free a home (someone left for good, and the ship is full), enter its address (3 Street 17, say) or the public key of the player who lives there. It works only while they are out of the world; their own home and saves are untouched, and they get another free home, or a guest place, when they come back.",
+    "homes_intro": "Each player who joins gets a home on the ship, and keeps it when they leave. To free a home (someone left for good, and the ship is full), enter its address (3 Street 17, say) or the public key of the player who lives there. It works only while they are out of the world. What was built there comes down with it; the home on their own computer and their saves are untouched, and they get another free home, or a guest place, when they come back.",
     "homes_title": "Homes on the ship",
     "key_placeholder": "player public key (hex)",
     "list_asked": "Requested the latest game-ban list.",
@@ -26868,4 +26890,4 @@ window.HOS_I18N_EN = {
   }
 };
 // The languages there are, each by its own name, English first (data/i18n/*.json).
-window.HOS_I18N_LANGUAGES = [{"code":"en","name":"English"},{"code":"es","name":"Español"},{"code":"fr","name":"Français"},{"code":"ja","name":"日本語"},{"code":"zh","name":"简体中文","texts":["admin/dev_commands.json","admin/ops_registry.json","asteroids/rock.ron.json","attachments.csv.json","chemistry/alloys.csv.json","chemistry/compounds.csv.json","chemistry/elements.csv.json","chemistry/gases.csv.json","chemistry/toxins.csv.json","commands.json","components.csv.json","constellations.json","crafting/categories.json","creatures.csv.json","curriculum/syllabus.json","donate/faq.json","donate/methods.json","donate/routes.json","enchantments.csv.json","equipment.csv.json","external/catalog.json","federation/seed_servers.json","feedstock/forms.ron.json","files/kinds.json","files/labels.json","files/licences.json","fleet.json","front_door/search_words.json","game_example.json","glossary.json","gui/bounced_light_detail.json","gui/graphics_presets.json","gui/humanityos_tools.json","gui/safety_presets.json","help/topics.json","home_outline.json","homes/starts.ron.json","how_to/categories.json","how_to/food/cook_meat_to_a_safe_temperature.json","how_to/food/test_jar_seals.json","how_to/health/mix_ors_packet.json","how_to/household/change_furnace_filter.json","how_to/humanityos/back_up_recovery_phrase.json","how_to/humanityos/change_a_number_in_your_data_folder.json","how_to/humanityos/check_which_data_edits_were_kept.json","how_to/humanityos/join_a_server.json","how_to/humanityos/publish_your_servers_books.json","how_to/humanityos/report_a_bug.json","how_to/humanityos/restore_from_recovery_phrase.json","how_to/humanityos/restore_save_snapshot.json","how_to/humanityos/send_a_direct_message.json","how_to/humanityos/share_a_file.json","how_to/humanityos/start_an_organisation.json","how_to/index.json","how_to/planned.json","how_to/water/boil_water_safe.json","how_to/words.json","inventory/equipment_slots.json","items.csv.json","laws/laws.json","library/OVERVIEW.md","library/absolute_prohibitions.md","library/bleeding_and_wounds.md","library/content-policy.md","library/electricity_and_how_it_flows.md","library/first_aid_until_help_arrives.md","library/first_solar_power.md","library/floating_and_boats.md","library/getting-started.md","library/glue_and_joints.md","library/how_humanityos_helps.md","library/how_your_body_works.md","library/humanity_accord.md","library/humanitys_mission.md","library/identifying_wild_plants.md","library/index.json","library/mental_health_under_strain.md","library/privacy_policy.md","library/soap_lye_and_cleaning.md","library/treating_burns.md","library/unfinished_software.md","library/what_is_protected.md","library/what_to_expect_playing.md","library/when_food_or_water_makes_you_sick.md","library/where_your_electrical_work_stops.md","library/who_can_read_your_messages.md","machines/catalog.ron.json","maps/ship_find.json","maps/ship_plan.json","market/categories.json","materials.csv.json","mount_kinds.csv.json","net/call_connection.json","onboarding/quests.json","planets/tooltips.json","plants.csv.json","printing/printers.ron.json","printing/put_together.ron.json","recipes.csv.json","safety/file_risks.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json","solar-system.json","star_systems/sol.json","status_effects.csv.json","studio/scenes.json","studio/sources.json","tasks/scopes.json","things/columns.csv.json","wallet/guide.json","web/sites.json"]}];
+window.HOS_I18N_LANGUAGES = [{"code":"en","name":"English"},{"code":"es","name":"Español","texts":["commands.json","federation/seed_servers.json","files/kinds.json","files/labels.json","files/licences.json","front_door/search_words.json","gui/safety_presets.json","help/topics.json","inventory/equipment_slots.json","net/call_connection.json","onboarding/quests.json","safety/file_risks.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json","tasks/scopes.json","web/sites.json"]},{"code":"fr","name":"Français"},{"code":"ja","name":"日本語"},{"code":"zh","name":"简体中文","texts":["admin/dev_commands.json","admin/ops_registry.json","asteroids/rock.ron.json","attachments.csv.json","chemistry/alloys.csv.json","chemistry/compounds.csv.json","chemistry/elements.csv.json","chemistry/gases.csv.json","chemistry/toxins.csv.json","commands.json","components.csv.json","constellations.json","crafting/categories.json","creatures.csv.json","curriculum/syllabus.json","donate/faq.json","donate/methods.json","donate/routes.json","enchantments.csv.json","equipment.csv.json","external/catalog.json","federation/seed_servers.json","feedstock/forms.ron.json","files/kinds.json","files/labels.json","files/licences.json","fleet.json","front_door/search_words.json","game_example.json","glossary.json","gui/bounced_light_detail.json","gui/graphics_presets.json","gui/humanityos_tools.json","gui/safety_presets.json","help/topics.json","home_outline.json","homes/starts.ron.json","how_to/categories.json","how_to/food/cook_meat_to_a_safe_temperature.json","how_to/food/test_jar_seals.json","how_to/health/mix_ors_packet.json","how_to/household/change_furnace_filter.json","how_to/humanityos/back_up_recovery_phrase.json","how_to/humanityos/change_a_number_in_your_data_folder.json","how_to/humanityos/check_which_data_edits_were_kept.json","how_to/humanityos/join_a_server.json","how_to/humanityos/publish_your_servers_books.json","how_to/humanityos/report_a_bug.json","how_to/humanityos/restore_from_recovery_phrase.json","how_to/humanityos/restore_save_snapshot.json","how_to/humanityos/send_a_direct_message.json","how_to/humanityos/share_a_file.json","how_to/humanityos/start_an_organisation.json","how_to/index.json","how_to/planned.json","how_to/water/boil_water_safe.json","how_to/words.json","inventory/equipment_slots.json","items.csv.json","laws/laws.json","library/OVERVIEW.md","library/absolute_prohibitions.md","library/bleeding_and_wounds.md","library/content-policy.md","library/electricity_and_how_it_flows.md","library/first_aid_until_help_arrives.md","library/first_solar_power.md","library/floating_and_boats.md","library/getting-started.md","library/glue_and_joints.md","library/how_humanityos_helps.md","library/how_your_body_works.md","library/humanity_accord.md","library/humanitys_mission.md","library/identifying_wild_plants.md","library/index.json","library/mental_health_under_strain.md","library/privacy_policy.md","library/soap_lye_and_cleaning.md","library/treating_burns.md","library/unfinished_software.md","library/what_is_protected.md","library/what_to_expect_playing.md","library/when_food_or_water_makes_you_sick.md","library/where_your_electrical_work_stops.md","library/who_can_read_your_messages.md","machines/catalog.ron.json","maps/ship_find.json","maps/ship_plan.json","market/categories.json","materials.csv.json","mount_kinds.csv.json","net/call_connection.json","onboarding/quests.json","planets/tooltips.json","plants.csv.json","printing/printers.ron.json","printing/put_together.ron.json","recipes.csv.json","safety/file_risks.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json","solar-system.json","star_systems/sol.json","status_effects.csv.json","studio/scenes.json","studio/sources.json","tasks/scopes.json","things/columns.csv.json","wallet/guide.json","web/sites.json"]}];

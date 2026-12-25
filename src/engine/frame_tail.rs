@@ -25,18 +25,16 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
     // GUI-triggered capture (Testing page buttons, v0.810): the
     // same engine path as the file protocol, minus the JSON
     // round-trip. (0,0) = window-size swapchain grab.
+    crate::engine::pictures::finished(state, &picture);
     if let Some(size) = state.gui_state.world_dev.screenshot_capture_request.take() {
         let size = match size {
             (0, 0) => ScreenshotSize::Window,
             (w, h) => ScreenshotSize::Custom(w, h),
         };
-        execute_screenshot_capture(
-            state,
-            &picture,
-            size,
-            &scene_lists,
-            None,
-        );
+        match crate::engine::pictures::new_picture(state) {
+            Ok(path) => execute_screenshot_capture(state, &picture, size, &scene_lists, None, Some(path)),
+            Err(why) => state.gui_state.world_dev.screenshot_last_result = Some(Err(humanity_core::i18n::tf("testing.shot_failed", &[("why", &why)]))),
+        }
     }
     poll_screenshot_request(state, &picture, &scene_lists);
     crate::engine::play_journal_frame::take_mark(state, &picture);

@@ -55,7 +55,7 @@ impl Refusal {
 /// same list.
 pub const RESERVED: &[&str] = &[
     "System", "HumanityOS", "HumanityOSApp", "Humanity", "UnitedHumanity", "FromThisServer", "ThisServer", "Server", "App",
-    "Sistema", "Servidor", "Système", "Serveur", "システム", "サーバー", "系统", "服务器", "这个服务器", "来自这个服务器", "应用",
+    "Sistema", "Servidor", "EsteServidor", "DeEsteServidor", "Système", "Serveur", "システム", "サーバー", "系统", "服务器", "这个服务器", "来自这个服务器", "应用",
     // Traditional Chinese, which readers of the Simplified words read as easily.
     "系統", "伺服器", "服務器", "這個服務器", "來自這個服務器", "應用",
 ];

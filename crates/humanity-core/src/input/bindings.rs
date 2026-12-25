@@ -106,6 +106,8 @@ game_actions! {
     FreeCursor => "free_cursor",
     /// Take a photograph: a camera of its own beside you (engine/photo_mode.rs).
     PhotoMode => "photo_mode",
+    /// Save a picture of the screen, with the date and the place in its name (engine/pictures.rs).
+    Screenshot => "screenshot",
     // World
     /// Open or close the construction editor.
     BuildEditor => "build_editor",
