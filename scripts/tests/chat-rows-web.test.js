@@ -784,10 +784,10 @@ test("the composer is native's one box: text, Search, Pins, ?, Attach, Send; its
   c.fn("updateInputForChannel")();
   assert.equal(c.keep("#msg-input").placeholder, "Message #global", "native's hint");
   vm.runInContext("currentPins = [{ from_name: 'Ada', content: 'x', original_timestamp: 1, pinned_by: 'Me' }];", c.ctx);
-  c.fn("renderPinBar")();
+  c.fn("renderPins")();
   assert.equal(c.keep("#composer-pin-count").textContent, "1", "the pin button carries the count, as native's");
   vm.runInContext("currentPins = [];", c.ctx);
-  c.fn("renderPinBar")();
+  c.fn("renderPins")();
   assert.equal(c.keep("#composer-pin-count").textContent, "", "and none when nothing is pinned");
   assert.equal(c.keep("#pins-empty").style.display, "block", "the list then says so");
   const css = read("chat/inputs.css");

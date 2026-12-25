@@ -198,6 +198,9 @@ pub(crate) mod notices;
 // What is open under the header, the conversation or the Notices: one drawer for the Chat page, a
 // phone and the chat box (gui/chat_box.rs, 2026-12-18).
 mod conversation;
+mod pinned_text; // the text pinned at the top of a room (2026-12-24)
+mod headings; // the headings rooms stand under in the list (2026-12-24)
+pub(crate) mod keep_time; // how long a room keeps its messages, and lines whose time is up (2026-12-24)
 pub(crate) use conversation::draw_open;
 #[cfg(test)]
 mod composer_tests; // the composer grows upward and stays on screen (2026-10-10)

@@ -162,10 +162,8 @@ const hosDmStore = {
   // block's note never sent, a withdrawal lost (BUG-528; scripts/tests/choice-web.test.js).
   _metaSaving: null,
   _metaDirty: false,
-  // True while init() replaces the state with what is stored. Nothing is saved then: a save would
-  // store the half-loaded state over the record (an empty block list among it). One asked for
-  // meanwhile goes once the load is done.
-  _loading: false,
+  // Counts every change made here, so init() can tell whether one was made while it read the records.
+  _changes: 0,
 
   async _sha256hex(s) {
     const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
@@ -198,10 +196,10 @@ const hosDmStore = {
     return { iv: Array.from(iv), ct: Array.from(ct) };
   },
 
-  async _decrypt(box) {
+  async _decrypt(box, key = this._key) {
     try {
       const plain = await crypto.subtle.decrypt(
-        { name: 'AES-GCM', iv: new Uint8Array(box.iv) }, this._key,
+        { name: 'AES-GCM', iv: new Uint8Array(box.iv) }, key,
         new Uint8Array(box.ct));
       return JSON.parse(new TextDecoder().decode(plain));
     } catch { return null; } // wrong seed / corrupt record → skip
@@ -235,8 +233,70 @@ const hosDmStore = {
   // True when this page only reads the store (init's `readOnly`): nothing is ever written.
   readOnly: false,
 
+  /** Everything stored for this identity on this server, read to the side: the store's fields as init() puts
+   *  them in, together. */
+  async _read(key, meHex, scope, pinsScope) {
+    const next = {
+      _key: key, me: meHex, scope, _pinsScope: pinsScope,
+      conversations: new Map(), _seen: new Set(), lastRead: {}, highWater: 0,
+      following: new Set(), followers: new Set(), passServer: '', certsFrom: {}, certsSent: {},
+      withdrawalsPending: [], passesUnsure: {}, passChoice: {}, choiceNotesPending: [], unfollowsPending: [],
+      selfNotesSeen: [], passChangedElsewhere: {}, contactRequests: {}, blocked: {}, blockNotesPending: [],
+      warningsOn: true, groupReports: {}, outbox: [], notSent: {}, scratch: [], keyCards: { pins: {}, changes: {} },
+    };
+    const record = (of) => this._idb(this._tx('meta', 'readonly').get(of)).catch(() => null);
+    const isMap = (v) => !!v && typeof v === 'object';
+    // Meta first (high-water + read marks + social sets).
+    const meta = await record(scope);
+    if (meta) {
+      next.highWater = Number(meta.hw) || 0;
+      const m = meta.box ? await this._decrypt(meta.box, key) : null;
+      if (m) {
+        if (m.lastRead) next.lastRead = m.lastRead;
+        if (Array.isArray(m.following)) next.following = new Set(m.following);
+        if (Array.isArray(m.followers)) next.followers = new Set(m.followers);
+        if (typeof m.passServer === 'string') next.passServer = m.passServer;
+        if (isMap(m.passesFromV3)) next.certsFrom = m.passesFromV3;
+        if (isMap(m.passesSentV3)) next.certsSent = m.passesSentV3;
+        if (isMap(m.passesUnsureV3)) next.passesUnsure = m.passesUnsureV3;
+        if (typeof m.warningsOn === 'boolean') next.warningsOn = m.warningsOn;
+        for (const list of ['withdrawalsPending', 'choiceNotesPending', 'unfollowsPending', 'selfNotesSeen', 'blockNotesPending', 'outbox']) {
+          if (Array.isArray(m[list])) next[list] = m[list];
+        }
+        for (const map of ['passChoice', 'passChangedElsewhere', 'contactRequests', 'blocked', 'groupReports', 'notSent']) {
+          if (isMap(m[map])) next[map] = m[map];
+        }
+      }
+    }
+    // The key cards I pinned, this identity's on every server (read-only pages read them too:
+    // the Recovery page seals to them).
+    const pinned = await record(pinsScope);
+    const p = pinned && pinned.box ? await this._decrypt(pinned.box, key) : null;
+    if (p && isMap(p.pins)) next.keyCards.pins = p.pins;
+    if (p && isMap(p.changes)) next.keyCards.changes = p.changes;
+    if (this.readOnly) return next;
+    // The scratch pad's notes (10n N8), in their own encrypted record.
+    const pad = await record(`${scope}:scratch`);
+    const notes = pad && pad.box ? await this._decrypt(pad.box, key) : null;
+    if (Array.isArray(notes)) next.scratch = notes.slice(-SCRATCH_KEPT);
+    // All records in this scope.
+    const rows = await this._idb(this._tx('msgs', 'readonly').index('scope').getAll(scope)).catch(() => []);
+    for (const row of rows || []) {
+      const m = await this._decrypt(row, key);
+      if (!m || !m.dedupe || next._seen.has(m.dedupe)) continue;
+      next._seen.add(m.dedupe);
+      const peer = m.from === meHex ? m.to : m.from;
+      if (!next.conversations.has(peer)) next.conversations.set(peer, []);
+      next.conversations.get(peer).push(m);
+    }
+    for (const list of next.conversations.values()) list.sort((a, b) => a.ts - b.ts);
+    return next;
+  },
+
   /**
-   * Load (or start empty) the store for this identity on this server.
+   * Load (or start empty) the store for this identity on this server. Everything is read to the side
+   * (_read) and put in at once, so nothing done meanwhile is wiped: until 2026-12-25 the state was emptied
+   * first, and a message written in that moment never went, though it read as sent (BUG-750).
    *
    * `opts.readOnly` (the Recovery page): load only the encrypted meta
    * box (the passes, follows and settings), never the message records, and
@@ -245,7 +305,6 @@ const hosDmStore = {
    * only needs a friend's pass has no business decrypting the messages.
    */
   async init(meHex, serverUrl, opts) {
-    let holding = false; // this call set `_loading`
     try {
       this.readOnly = !!(opts && opts.readOnly);
       const keyPromise = (typeof window.getDmStoreKey === 'function') ? window.getDmStoreKey() : null;
@@ -253,112 +312,23 @@ const hosDmStore = {
       const key = await keyPromise;
       if (!key) { this._key = key; return false; }
       const scope = await this._sha256hex(`${meHex}\n${serverUrl || ''}`);
+      const pinsScope = await this._sha256hex(`${meHex}\nkey-pins`);
       this._db = this._db || await this._openDb();
-      // Read what the last save stored: wait for the saves still going. Each takes the state as it
-      // is when it starts, so none may be going once the state below is cleared (and nothing is
-      // awaited between this check and `_loading`, or one could start in the gap).
+      // Read what the last save stored: wait for the saves still going.
       while (this._metaSaving || this._pinsSaving || this._scratchSaving) {
         await Promise.all([this._metaSaving, this._pinsSaving, this._scratchSaving].map((p) => p && p.catch(() => {})));
       }
-      this._loading = holding = true;
-      this._key = key;
-      this.me = meHex;
-      this.scope = scope;
-      this.conversations = new Map();
-      this.lastRead = {};
-      this._seen = new Set();
-      this.highWater = 0;
-      this.following = new Set();
-      this.followers = new Set();
-      this.passServer = '';
-      this.certsFrom = {};
-      this.certsSent = {};
-      this.withdrawalsPending = [];
-      this.passesUnsure = {};
-      this.passChoice = {};
-      this.choiceNotesPending = [];
-      this.unfollowsPending = [];
-      this.selfNotesSeen = [];
-      this.passChangedElsewhere = {};
-      this.contactRequests = {};
-      this.blocked = {};
-      this.blockNotesPending = [];
-      this.warningsOn = true;
-      this.groupReports = {};
-      this.outbox = [];
-      this.notSent = {};
-      this.scratch = [];
-      // Meta first (high-water + read marks + social sets).
-      const meta = await this._idb(this._tx('meta', 'readonly').get(this.scope)).catch(() => null);
-      if (meta) {
-        this.highWater = Number(meta.hw) || 0;
-        if (meta.box) {
-          const m = await this._decrypt(meta.box);
-          if (m && m.lastRead) this.lastRead = m.lastRead;
-          if (m && Array.isArray(m.following)) this.following = new Set(m.following);
-          if (m && Array.isArray(m.followers)) this.followers = new Set(m.followers);
-          if (m && typeof m.passServer === 'string') this.passServer = m.passServer;
-          if (m && m.passesFromV3 && typeof m.passesFromV3 === 'object') this.certsFrom = m.passesFromV3;
-          if (m && m.passesSentV3 && typeof m.passesSentV3 === 'object') this.certsSent = m.passesSentV3;
-          if (m && Array.isArray(m.withdrawalsPending)) this.withdrawalsPending = m.withdrawalsPending;
-          if (m && m.passesUnsureV3 && typeof m.passesUnsureV3 === 'object') this.passesUnsure = m.passesUnsureV3;
-          if (m && m.passChoice && typeof m.passChoice === 'object') this.passChoice = m.passChoice;
-          if (m && Array.isArray(m.choiceNotesPending)) this.choiceNotesPending = m.choiceNotesPending;
-          if (m && Array.isArray(m.unfollowsPending)) this.unfollowsPending = m.unfollowsPending;
-          if (m && Array.isArray(m.selfNotesSeen)) this.selfNotesSeen = m.selfNotesSeen;
-          if (m && m.passChangedElsewhere && typeof m.passChangedElsewhere === 'object') this.passChangedElsewhere = m.passChangedElsewhere;
-          if (m && m.contactRequests && typeof m.contactRequests === 'object') this.contactRequests = m.contactRequests;
-          if (m && m.blocked && typeof m.blocked === 'object') this.blocked = m.blocked;
-          if (m && Array.isArray(m.blockNotesPending)) this.blockNotesPending = m.blockNotesPending;
-          if (m && typeof m.warningsOn === 'boolean') this.warningsOn = m.warningsOn;
-          if (m && m.groupReports && typeof m.groupReports === 'object') this.groupReports = m.groupReports;
-          if (m && Array.isArray(m.outbox)) this.outbox = m.outbox;
-          if (m && m.notSent && typeof m.notSent === 'object') this.notSent = m.notSent;
-        }
-      }
-      // The key cards I pinned, this identity's on every server (read-only pages read them too:
-      // the Recovery page seals to them).
-      this._pinsScope = await this._sha256hex(`${meHex}\nkey-pins`);
-      this.keyCards = { pins: {}, changes: {} };
-      const pinned = await this._idb(this._tx('meta', 'readonly').get(this._pinsScope)).catch(() => null);
-      if (pinned && pinned.box) {
-        const p = await this._decrypt(pinned.box);
-        if (p && p.pins && typeof p.pins === 'object') this.keyCards.pins = p.pins;
-        if (p && p.changes && typeof p.changes === 'object') this.keyCards.changes = p.changes;
-      }
-      if (this.readOnly) return true;
-      // The scratch pad's notes (10n N8), in their own encrypted record.
-      const pad = await this._idb(this._tx('meta', 'readonly').get(this._scratchScope())).catch(() => null);
-      if (pad && pad.box) {
-        const notes = await this._decrypt(pad.box);
-        if (Array.isArray(notes)) this.scratch = notes.slice(-SCRATCH_KEPT);
-      }
-      // Loaded: a save asked for meanwhile goes now, of the state as loaded.
-      this._loading = holding = false;
-      if (this._metaDirty) this._persistMeta();
-      if (this._pinsDirty) this._persistPins();
-      if (this._scratchDirty) this._persistScratch();
-      // All records in this scope.
-      const rows = await this._idb(this._tx('msgs', 'readonly').index('scope').getAll(this.scope)).catch(() => []);
-      for (const row of rows || []) {
-        const m = await this._decrypt(row);
-        if (!m || !m.dedupe) continue;
-        if (this._seen.has(m.dedupe)) continue;
-        this._seen.add(m.dedupe);
-        const peer = m.from === this.me ? m.to : m.from;
-        if (!this.conversations.has(peer)) this.conversations.set(peer, []);
-        this.conversations.get(peer).push(m);
-      }
-      for (const list of this.conversations.values()) list.sort((a, b) => a.ts - b.ts);
+      const before = this._changes;
+      const next = await this._read(key, meHex, scope, pinsScope);
+      // Changed here while that was read (a message written, somebody blocked): what this page holds is
+      // the newest, and its save goes out by itself.
+      if (this.ready && this._key === key && this.scope === scope && this._changes !== before) return true;
+      Object.assign(this, next);
       this.version += 1;
       return true;
     } catch (e) {
       console.warn('hosDmStore.init failed:', e && e.message);
       return false;
-    } finally {
-      // The read-only page stops before the end (it never saves); a load that failed part way saves
-      // none of its half-loaded state now.
-      if (holding) this._loading = false;
     }
   },
 
@@ -368,7 +338,8 @@ const hosDmStore = {
    *  holding every change made so far is stored (a save already going loops until it has one). */
   _persistMeta() {
     if (!this.ready || this.readOnly) return Promise.resolve();
-    if (this._loading || this._metaSaving) {
+    this._changes += 1;
+    if (this._metaSaving) {
       this._metaDirty = true;
       return this._metaSaving || Promise.resolve();
     }
@@ -979,7 +950,7 @@ const hosDmStore = {
   // ── Reports about my groups (10j) ──
   /** Keep a report (a checked record with its own id). Returns true when it is new. */
   // ── The outbox (chat-outbox.js). Each change is persisted by its caller (_persistMeta). ──
-  keepOutgoing(e) { this.outbox.push(e); },
+  keepOutgoing(e) { this.outbox.push(e); this._persistMeta(); },
   takeOutgoing(ref) {
     const at = this.outbox.findIndex((e) => e.ref === ref);
     return at < 0 ? null : this.outbox.splice(at, 1)[0];
@@ -1044,7 +1015,8 @@ const hosDmStore = {
   /** Write the pins' record, one write at a time (the scratch pad's way). */
   _persistPins() {
     if (!this.ready || this.readOnly || !this._pinsScope) return Promise.resolve();
-    if (this._loading || this._pinsSaving) {
+    this._changes += 1;
+    if (this._pinsSaving) {
       this._pinsDirty = true;
       return this._pinsSaving || Promise.resolve();
     }
@@ -1077,7 +1049,8 @@ const hosDmStore = {
    */
   _persistScratch() {
     if (!this.ready || this.readOnly) return Promise.resolve();
-    if (this._loading || this._scratchSaving) {
+    this._changes += 1;
+    if (this._scratchSaving) {
       this._scratchDirty = true;
       return this._scratchSaving || Promise.resolve();
     }
@@ -1186,10 +1159,13 @@ const hosDmStore = {
     list.push(rec);
     list.sort((a, b) => a.ts - b.ts);
     this.version += 1;
+    this._changes += 1;
+    const scope = this.scope; // whose it is, whoever is loaded by the time it is sealed
     const box = await this._encrypt(rec);
     await this._idb(this._tx('msgs', 'readwrite').put({
-      k: `${this.scope}:${dedupe}`, scope: this.scope, iv: box.iv, ct: box.ct,
+      k: `${scope}:${dedupe}`, scope, iv: box.iv, ct: box.ct,
     })).catch(() => {});
+    this._changes += 1; // again, now it is stored: a load may have read the records before it was
     return true;
   },
 

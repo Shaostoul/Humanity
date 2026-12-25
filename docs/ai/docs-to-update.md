@@ -40,6 +40,27 @@ six words. Updated in the commit: `navigation-redesign.md` (13.31 to 13.34), `na
 guide that says to press the Files, Market, Maps, Colony, Roadmap, Theme, Wallet or Governance icon in a corner, or that
 names a group such as Belongings or Talk.
 
+### 2026-12-25, every chat room has a text at its top, a keep time of its own, and the ship has rooms (docs/design/chat-channels.md 8 to 10)
+
+What a person sees: a few lines at the top of every room say what it is for and how to use it, and a press folds them; the messages
+start at the bottom, beside the text box. New rooms: #help and #showcase, and under the heading "The ship" #ship, #ring-1, #ring-2 and
+#town-1. #ama comes with its text when an admin makes it, for a server whose owner answers there. An admin sets in Server Settings >
+Channels what a room's text says, the heading it stands under, and how long it keeps its messages, from a minute to forever; a shorter
+time deletes at once, and the room says its time. A room made again by hand comes with its settings.
+
+- Done in the same change: chat-channels.md, chat-layout.md, federation-activation.md, mobile-pilot.md, privacy-notice.md,
+  storage.md, FEATURES.md, and the Chinese.
+- Out of date: the chat guides name none of the new rooms and do not say that a press folds the text or where a room shows its time;
+  the server admin's guide does not say how to write a room's text, give it a heading or a time, or how to make #ama; it calls one year
+  the time messages are kept, which is now a setting; the privacy guide should say that a shorter time deletes at once and what
+  backups and linked servers still hold.
+
+### 2026-12-24, two people who follow each other are friends at once (blocking-and-safe-mode.md 10c, BUG-748)
+
+What a person sees: when you both follow each other you are friends, with nothing to accept, whoever followed first. Pressing
+Follow or Add on somebody whose contact request is waiting counts as Accept. A request from somebody you do not follow is still listed
+under Requests. Updated in the commit: the design. Left: any guide that says you must accept somebody you already follow.
+
 ### 2026-12-24, the mothership has a spec sheet on the Colony page (spec-sheets.md, rung 1)
 
 What a person sees, in the app and on the website: with the mothership chosen, the Colony page has a "Spec sheet" button at its

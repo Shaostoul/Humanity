@@ -5,13 +5,13 @@
     "description/Check your vitals: press I, see Avatar > Status": "查看生命体征：按 I，化身 > 状态",
     "description/Eat something: press I, click a Basic Ration, then Eat": "吃点东西：按 I，点击“基本口粮”，再选“吃”",
     "description/Plant: I > Home and colony > Garden > Variety Greens and Beans": "种植：I > 家和聚居地 > 菜园 > 多样蔬菜与豆类",
-    "description/Craft a tool: I > Crafting > Carve Fishing Rod > Craft": "做一件工具：I > 制作 > 削制钓鱼竿 > 制作",
+    "description/Craft a tool: I > Workshop > Carve Fishing Rod > Craft": "做一件工具：I > 工坊 > 削制钓鱼竿 > 制作",
     "description/Get rock: I > Home and colony > Mining > M-12 > Launch drone": "采岩石：I > 家和聚居地 > 采矿 > M-12 > 派出无人机",
-    "description/Get iron: Crafting > Refine Metallic Rock, or just wait": "炼铁：制作 > 精炼金属质岩石，或者等着就行",
-    "description/Build a chest: Crafting > Structures > Build, aim, then E": "建造储物箱：制作 > 结构 > 建造，瞄准，再按 E",
+    "description/Get iron: Workshop > Refine Metallic Rock, or just wait": "炼铁：工坊 > 精炼金属质岩石，或者等着就行",
+    "description/Build a chest: Workshop > Structures > Build, aim, then E": "建造储物箱：工坊 > 结构 > 建造，瞄准，再按 E",
     "description/Step out your front door and look out on {front_door_opens_on}": "走出家门，看看外面的 {front_door_opens_on}",
     "name/Toolsmith": "工具匠",
     "description/Put your metal to work, forge your first hand tool.": "让手里的金属派上用场，锻造第一件手工工具。",
-    "description/Forge a hammer: I > Crafting > Craft Hammer > Craft": "锻造锤子：I > 制作 > 锻造锤子 > 制作"
+    "description/Forge a hammer: I > Workshop > Craft Hammer > Craft": "锻造锤子：I > 工坊 > 锻造锤子 > 制作"
   }
 }

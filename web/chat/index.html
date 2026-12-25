@@ -400,9 +400,8 @@
           </div>
         </div>
         <div id="ringing-status">📞 <span data-i18n="chat.call_bar.calling">Calling…</span></div>
-        <div id="pin-bar" data-on-click="togglePinList()">
-          <span class="pin-summary"><span class="pin-icon">📌</span> <span id="pin-count">0</span> <span data-i18n="chat.pins.bar_after">pinned, click to expand</span></span>
-        </div>
+        <!-- The text pinned at the room's top (pinned-text.js; the desktop app's chat/pinned_text.rs). -->
+        <section id="room-pinned" class="room-pinned" hidden></section>
         <div id="pin-list">
           <div id="pins-empty" data-i18n="chat.pins.none">No pinned messages in this channel yet.</div>
           <div id="server-pins-section" style="display:none;">
@@ -814,7 +813,7 @@
        2026-08-23). The relay no longer stores readable DM history; this
        IndexedDB store, keyed from the seed, is the archive. Load before
        app.js so the dm_new/dm_batch handlers can use it. -->
-  <script src="/chat/chat-dm-store.js?v=2026122410"></script>
+  <script src="/chat/chat-dm-store.js?v=2026122503"></script>
   <!-- chat-key-cards.js: asks the server for people's key cards, checks each, pins them, and
        shows a key that changed (2026-10-22). The only source of the keys anything is sealed to.
        After chat-dm-store.js (the pins live there), before app.js (which hands it the frames). -->
@@ -832,7 +831,11 @@
        chat-dms.js, which ask it while they draw a message. -->
   <script src="/chat/chat-files-card.js?v=2026122401"></script>
   <!-- Who can read and post in a channel (2026-11-02): the twin of the relay's rules; before app.js. -->
-  <script src="/shared/chat-access.js?v=2026122401"></script>
+  <script src="/shared/chat-access.js?v=2026122402"></script>
+  <!-- How long a room keeps its messages, in words (2026-12-24); before app.js. -->
+  <script src="/shared/keep-time.js?v=2026122401"></script>
+  <!-- The headings rooms stand under in the list (the app's chat/headings.rs). -->
+  <script src="/shared/room-headings.js?v=2026122401"></script>
   <!-- Links to channels (2026-11-03): which channel /chat#<channel> names, and a channel's address. -->
   <script src="/shared/chat-links.js?v=1"></script>
   <!-- message-links.js: which part of a message is a link, and the site a named link opens
@@ -859,16 +862,20 @@
   <!-- Who is on the server, as far as this page asked (2026-12-24): ids are the codes of add links. -->
   <script src="/shared/add-link.js?v=2"></script>
   <script src="/chat/chat-members.js?v=1"></script>
-  <script src="/chat/app.js?v=2026122402"></script>
+  <script src="/chat/app.js?v=2026122502"></script>
   <!-- Who I am here, and what a typed command does (2026-12-21), sharing app.js's name and socket. -->
   <script src="/chat/chat-my-name.js?v=2026122302"></script>
-  <script src="/chat/chat-messages.js?v=2026122401"></script>
+  <!-- The text pinned at a room's top; chat-messages.js draws it with the room's pins. -->
+  <script src="/chat/pinned-text.js?v=2026122402"></script>
+  <script src="/chat/chat-messages.js?v=2026122502"></script>
   <!-- The open room read again when the relay says this socket fell behind, or on a new socket
        (BUG-466, 2026-12-08). After app.js and chat-messages.js, whose functions it calls. -->
-  <script src="/chat/chat-room-history.js?v=2026122002"></script>
+  <script src="/chat/chat-room-history.js?v=2026122301"></script>
+  <!-- chat-keep-time.js: lines past their room's keep time leave the screen (2026-12-24). -->
+  <script src="/chat/chat-keep-time.js?v=2026122401"></script>
   <script src="/chat/chat-dms.js?v=2026122401"></script>
-  <script src="/chat/chat-social.js?v=2026122410"></script>
-  <script src="/chat/chat-groups-p2p.js?v=2026122201"></script>
+  <script src="/chat/chat-social.js?v=2026122501"></script>
+  <script src="/chat/chat-groups-p2p.js?v=2026122501"></script>
   <!-- Organisations rung 3g: each organisation's chat and announcements in this Chat. The engine
        (/shared/org-engine.js, on its own relay session, as on the Organisations and Calendar pages)
        keeps and sends; chat-orgs.js draws the Groups rows and the conversation. After
@@ -876,7 +883,7 @@
        wrapper hands an organisation's line on to this one). -->
   <script src="/shared/relay-session.js?v=2026122401"></script>
   <script src="/shared/org-engine.js?v=2026122245"></script>
-  <script src="/chat/chat-orgs.js?v=2026122201"></script>
+  <script src="/chat/chat-orgs.js?v=2026122501"></script>
   <script src="/shared/over-limit.js?v=1"></script>
   <!-- notify-rules.js: THE notification rule, shared with Node tests and twin of the desktop's
        src/notifications/decide.rs (2026-10-30, docs/design/notifications.md); chat-notify.js: the
@@ -903,7 +910,7 @@
        calls them. -->
   <script src="/shared/text-find.js?v=1"></script>
   <script src="/chat/chat-local-search.js?v=1"></script>
-  <script src="/chat/chat-ui.js?v=2026122401"></script>
+  <script src="/chat/chat-ui.js?v=2026122502"></script>
   <script src="/chat/chat-voice-rooms.js?v=2026122401"></script>
   <script src="/chat/chat-voice-calls.js?v=2026122250"></script>
   <script src="/chat/chat-voice-webrtc.js?v=3"></script>
@@ -916,7 +923,7 @@
   <!-- chat-privacy.js: privacy tiers (2026-08-23) — first-connect chooser
        (default: maximum privacy) + tier application. Needs chat-profile.js
        (profile privacy merge) and /shared/privacy-tiers.js loaded first. -->
-  <script src="/chat/chat-privacy.js?v=2026122410"></script>
+  <script src="/chat/chat-privacy.js?v=2026122501"></script>
   <!-- Game Admin: game-world bans (separate from chat moderation), admin-only -->
   <script src="/chat/chat-game-admin.js?v=2026122410"></script>
   <!-- Reports (step D, 2026-10-09): the Report dialog and the Reports view for admins

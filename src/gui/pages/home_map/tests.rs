@@ -1,5 +1,7 @@
 //! The map of the ship's homes (home_map.rs), drawn without a window, with made-up neighbours.
 
+use humanity_core::i18n::t_dyn;
+
 use super::*;
 
 /// The made-up ring's kinds, one letter a plot: about one in seventeen is everybody's, the way the
@@ -46,6 +48,8 @@ const MINE: Address = Address { street: 18, number: 21 };
 /// The made-up ship's days.
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) enum Day {
+    /// Before Flood Day: every home stands, and nobody can choose one yet.
+    Before,
     /// Most of the ring is lived in, and the person has a home.
     Settled,
     /// Only the homes beside Main Street are open, and the person has none yet.
@@ -61,11 +65,11 @@ pub(crate) fn made_up(map: &mut HomeMap, stop: f64, day: Day) {
     if map.ready() {
         return;
     }
-    let (first_day, full) = (day != Day::Settled, matches!(day, Day::BunksLeft | Day::OnTheList));
+    let (first_day, full) = (!matches!(day, Day::Settled | Day::Before), matches!(day, Day::BunksLeft | Day::OnTheList));
     let room = match day {
         Day::Settled => Some(Room { bunks: 576, bunks_free: 402, ..Room::default() }),
         // As the ship is on its first day: no barracks stand and there is no list.
-        Day::First => None,
+        Day::First | Day::Before => None,
         Day::BunksLeft => Some(Room { bunks: 144, bunks_free: 12, ..Room::default() }),
         Day::OnTheList => Some(Room { bunks: 144, waiting: 214, number: 214, ..Room::default() }),
     };
@@ -75,7 +79,7 @@ pub(crate) fn made_up(map: &mut HomeMap, stop: f64, day: Day) {
         let (s, x) = p.middle(i);
         (-p.round(s).hypot(x - 1311.0) / 500.0).exp()
     };
-    let taken = |i: usize| full || plan::grain(i as i32, 77) < if first_day { 0.3 } else { 0.035 + 0.55 * near(i) };
+    let taken = |i: usize| day != Day::Before && (full || plan::grain(i as i32, 77) < if first_day { 0.3 } else { 0.035 + 0.55 * near(i) });
     let open = |i: usize| !first_day || ((i / cols) % 2 == 0 && (i % cols == 0 || i % cols == cols - 1));
     let letter = |i: usize| match p.kind(i) {
         b'h' if !open(i) => 'x',
@@ -83,14 +87,15 @@ pub(crate) fn made_up(map: &mut HomeMap, stop: f64, day: Day) {
         kind => char::from(kind),
     };
     let q = Plan::new(plan::Ring { kinds: (0..p.plots()).map(letter).collect(), ..p.said.clone() }).unwrap();
-    let mine = q.plot_at(MINE).filter(|_| !first_day).map(|i| q.row_col(i));
+    let mine = q.plot_at(MINE).filter(|_| day == Day::Settled).map(|i| q.row_col(i));
     let new_7_days = match day {
+        Day::Before => New7Days::default(),
         Day::Settled => New7Days { homes: 412, bunks: 37, waiting: 0 },
         Day::First => New7Days { homes: 19, ..New7Days::default() },
         Day::BunksLeft => New7Days { homes: 46, bunks: 132, waiting: 0 },
         Day::OnTheList => New7Days { homes: 46, bunks: 144, waiting: 214 },
     };
-    map.take(q.clone(), Told { mine, room, new_7_days, ..Told::default() });
+    map.take(q.clone(), Told { open: Some(day != Day::Before), mine, room, new_7_days, ..Told::default() });
     if !first_day {
         let at = Address { street: 18, number: 26 };
         map.chosen = q.plot_at(at).filter(|_| stop > WHOLE).unwrap_or(map.chosen);
@@ -302,6 +307,30 @@ fn how_long_a_home_is_kept_and_the_last_seven_days_are_spoken_of() {
     assert!(grown.contains(&tn("home_map.new_homes", 19, &[("count", &19)])) && !grown.contains(" 0 "), "{grown}");
     assert!(w.drawn(&grown), "{grown}");
     assert_eq!(growth(New7Days::default()), None);
+}
+
+/// Before Flood Day: the hens' sign, wide and on a phone, and every home there to look at, but no way to ask
+/// for one. The day the ship opens them the sign goes and "Live here" stands there.
+#[test]
+fn before_flood_day_the_homes_can_be_looked_at_and_not_chosen() {
+    let sign = ["flood_day.title", "flood_day.when", "flood_day.hens", "flood_day.snacks"];
+    for width in [1200.0, 400.0] {
+        let mut w = Window::on(Day::Before, width, STREETS);
+        for key in sign {
+            assert!(w.drawn(t_dyn(key)), "{key} at {width}");
+        }
+        let before = w.picked();
+        w.click_words(t("home_map.next_free"));
+        assert_ne!(w.picked(), before, "a home can still be looked at");
+        for key in ["home_map.live_here", "home_map.no_home", "home_map.first_note", "home_map.held", "home_map.take_bunk", "home_map.join_list"] {
+            assert!(!w.drawn(t_dyn(key)), "{key} at {width}");
+        }
+        let (_, label, _) = w.read_out().unwrap();
+        assert!(label.contains(t("flood_day.when")), "{label}");
+        w.map.open = true;
+        assert!(!w.drawn(t("flood_day.title")) && w.drawn(t("home_map.live_here")));
+    }
+    assert!(!HomeMap::default().open, "closed until the ship says otherwise");
 }
 
 /// The server's minute: no asking until it is over, and the page counts the seconds.

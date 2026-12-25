@@ -30,7 +30,7 @@ edit here re-checks all of the code: keep it small, stable and free of anything 
 - **Size:** 31,116 lines in 91 files, 1,959 of them in 9 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 79, `test-support` 19, `wasm` 4.
 - **May use** (the plan): nothing; it is the bottom of the stack. **Uses today** (references in non-test code): nothing.
-- **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, first, relay, net, renderer, gui, engine, base, app, big-part. **Used today by:** gui 1,978, engine 1,091, systems 642, renderer 167, ship 139, net 120, relay 88, animation 21, base 19, terrain 19, first 7.
+- **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, first, relay, net, renderer, gui, engine, base, app, big-part. **Used today by:** gui 1,981, engine 1,091, systems 642, renderer 167, ship 139, net 120, relay 88, animation 21, base 19, terrain 19, first 7.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 371 tests, and this runs exactly them, checked against every test's name:
 
@@ -42,10 +42,10 @@ just test-lib --crate humanity-core
 
 | Item | References | From |
 |---|---:|---|
-| `i18n::t` | 420 | gui 357, engine 44, net 10, ship 5, base 4 |
+| `i18n::t` | 421 | gui 358, engine 44, net 10, ship 5, base 4 |
 | `i18n` | 353 | gui 309, engine 28, net 15, renderer 1 |
 | `i18n::tf` | 261 | gui 205, engine 33, ship 15, net 7, renderer 1 |
-| `storage::data_dir` | 196 | gui 100, engine 29, systems 28, renderer 16, relay 10, ship 8, net 3, base 1, terrain 1 |
+| `storage::data_dir` | 197 | gui 101, engine 29, systems 28, renderer 16, relay 10, ship 8, net 3, base 1, terrain 1 |
 | `hot_reload::data_store::DataStore` | 190 | systems 110, engine 73, gui 4, net 1, relay 1, ship 1 |
 | `reuse::enabled` | 137 | gui 56, engine 55, renderer 20, systems 4, relay 2 |
 | `ecs::components` | 102 | systems 70, engine 29, net 1, relay 1, ship 1 |
@@ -58,7 +58,7 @@ just test-lib --crate humanity-core
 | `ecs::components::Controllable` | 62 | systems 32, engine 29, gui 1 |
 | `ecs::components::Transform` | 62 | engine 45, systems 14, gui 1, relay 1, ship 1 |
 
-And 422 more items, 2,037 references (`node scripts/crate-cards.js --interface humanity-core` lists them all).
+And 422 more items, 2,038 references (`node scripts/crate-cards.js --interface humanity-core` lists them all).
 <!-- end generated -->
 
 ## Rules
@@ -94,7 +94,8 @@ And 422 more items, 2,037 references (`node scripts/crate-cards.js --interface h
 - **Words come from the word source by key.** `i18n` reads `data/i18n/en.json`; new words are added
   with `node scripts/i18n-add.js`, never typed into a UI call. `i18n` is native-only (see the gates
   above); code that also compiles into the server asks `words` (the same calls: the app's language
-  in the app, the English of `en.json` in the server) or hands back a word key. Source:
+  in the app, the English of `en.json` in the server) or hands back a word key. The reader of the
+  `[[term]]` marks (`plain`, `segments`) is `words`' too, so both builds read them the same way. Source:
   [CLAUDE.md](../../CLAUDE.md), "One word source", and [ui-system.md](../design/ui-system.md), "Words".
 - **The material catalog is the core's, its rules and parts are the ship's.**
   `run_materials` (data/piping/pipe_materials.ron) holds plain data and its loader only, because

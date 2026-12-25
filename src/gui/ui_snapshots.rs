@@ -256,7 +256,7 @@ pub(crate) fn demo_state() -> GuiState {
         id: id.into(),
         name: name.into(),
         description: String::new(),
-        category: "Text".into(),
+        heading: String::new(),
         voice_joined: false,
         voice_enabled: voice,
         post_level: if ro { humanity_protocol::chat_access::PostLevel::Mods } else { humanity_protocol::chat_access::PostLevel::Members },
@@ -266,6 +266,8 @@ pub(crate) fn demo_state() -> GuiState {
         voice_participants: vec![],
         unread: false,
         max_chars: 0,
+        pinned_text: crate::relay::default_channels::get(id).map(|c| c.pinned_words()).unwrap_or_default(),
+        keep_minutes: None,
     };
     s.chat.chat_channels = vec![
         mk_channel("global", "global", true, false),
@@ -5107,15 +5109,13 @@ fn snapshot_roadmap() {
 }
 page_snapshot!(snapshot_chat, "chat", chat, 1280, 900);
 
-/// The channels as every server makes them (2026-11-02, docs/design/chat-channels.md), on the
-/// operator's 2560 x 1440 screen: under the server the app is on, #announcements, #local (an
-/// ordinary row now, no longer the server's name), #global (the old #general) and #feedback, each
-/// with its level badge, and a room of the server's own with an unread mark; a second saved server
-/// below, folded, one line (the others start folded).
-#[test]
-#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
-fn snapshot_chat_channels() {
-    render_page_png("chat_channels", 2560, 1440, |ctx, theme, state| {
+/// The channels as every server makes them (2026-11-02, docs/design/chat-channels.md), from their own
+/// file, on the operator's 2560 x 1440 screen: under the server the app is on, the default rooms, each
+/// with its level badge, a room of the server's own with an unread mark, and the ship's rooms under
+/// their heading (section 10); a second saved server below, folded, one line (the others start folded).
+/// `open` is the room shown, with its pinned text on top (section 8) and `lines` of it by the box.
+fn chat_channels(name: &str, open: &'static str, lines: &'static [(&'static str, &'static str)]) {
+    render_page_png(name, 2560, 1440, move |ctx, theme, state| {
         // The closure runs once per frame: seed on the first only.
         if state.chat.connections.is_empty() {
             use humanity_protocol::chat_access::{PostLevel, ReadLevel};
@@ -5129,14 +5129,23 @@ fn snapshot_chat_channels() {
                 voice_enabled: voice,
                 ..Default::default()
             };
-            state.chat.chat_channels = vec![
-                room("announcements", ReadLevel::Anyone, PostLevel::Mods, true, false, false),
-                room("local", ReadLevel::Members, PostLevel::Members, false, true, true),
-                room("global", ReadLevel::Anyone, PostLevel::Members, true, false, true),
-                room("feedback", ReadLevel::Anyone, PostLevel::Members, true, false, false),
-                room("garden", ReadLevel::Members, PostLevel::Members, false, false, true),
-            ];
-            state.chat.chat_channels[4].unread = true;
+            let mut defaults: Vec<_> = crate::relay::default_channels::all().iter().collect();
+            defaults.sort_by_key(|c| c.position);
+            state.chat.chat_channels = defaults
+                .into_iter()
+                .map(|c| ChatChannel {
+                    description: c.words(),
+                    pinned_text: c.pinned_words(),
+                    heading: c.heading.as_deref().map_or(String::new(), |key| crate::relay::default_channels::english(key).to_string()),
+                    ..room(&c.id, c.read(), c.post(), c.federated, c.local_only, c.voice)
+                })
+                .collect();
+            state.chat.chat_channels.push(ChatChannel { unread: true, ..room("garden", ReadLevel::Members, PostLevel::Members, false, false, true) });
+            state.chat.chat_messages = lines
+                .iter()
+                .enumerate()
+                .map(|(i, (who, words))| ChatMessage { sender_name: (*who).into(), content: (*words).into(), timestamp: format!("12:{}", 30 + 2 * i), channel: open.into(), ..Default::default() })
+                .collect();
             if let Some(s) = state.chat.chat_servers.first_mut() {
                 s.channels = state.chat.chat_channels.clone();
             }
@@ -5155,12 +5164,36 @@ fn snapshot_chat_channels() {
                 channels: vec![room("local", ReadLevel::Members, PostLevel::Members, false, true, true), room("lounge", ReadLevel::Members, PostLevel::Members, false, false, true)],
                 ..Default::default()
             });
-            state.chat.chat_active_channel = "global".into();
+            state.chat.chat_active_channel = open.into();
             // Wide enough that each server's whole name shows.
             state.chat.chat_left_panel_width = 360.0;
         }
         crate::gui::pages::chat::draw(ctx, theme, state);
     });
+}
+
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_chat_channels() {
+    chat_channels("chat_channels", "global", &[("Ada", "Good morning, everyone."), ("Rosa", "Good evening from here! The tomatoes are up.")]);
+}
+
+/// A town's own room.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_chat_town_room() {
+    chat_channels("chat_town_room", "town-1", &[
+        ("Ada", "I'm planting beans along the square today. Come and help if you like."),
+        ("Rosa", "On my way. Shall I bring the watering cans?"),
+        ("Ada", "Yes please! Saturday 18:00 UTC we eat together under the trees."),
+    ]);
+}
+
+/// The room of questions, as an admin who answers there makes it.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_chat_ama_room() {
+    chat_channels("chat_ama_room", "ama", &[("Rosa", "What was the first thing you built?")]);
 }
 
 /// BUG-242: the chat sidebar with each of two servers active, the operator's two screenshots

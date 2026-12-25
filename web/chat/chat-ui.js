@@ -1740,7 +1740,8 @@ sendMessage = async function() {
   if (activeGroupId || activeDmPartner) {
     if (val && !stopPrivateCommand(val)) {
       const ok = await sendComposedContent(val);
-      if (ok) { input.value = ''; input.style.height = 'auto'; }
+      // Sent: out of the box, unless something else has been typed there since.
+      if (ok && input.value.trim() === val) { input.value = ''; input.style.height = 'auto'; }
     }
     return;
   }
@@ -1777,6 +1778,9 @@ sendMessage = async function() {
 const knockNoticeShown = new Set();
 async function sendComposedContent(content) {
   if (!content) return false;
+  // Where it goes is settled here, before anything is waited for: whatever is opened meanwhile, it goes
+  // where it was written, or nowhere (BUG-749), and it is drawn there alone.
+  const group = window.activeP2pGroup, peer = activeDmPartner, peerName = activeDmPartnerName, room = activeChannel;
   // A /claim line never goes to a person or group, whoever asked to send it (finding 6).
   if (takeTypedClaim(content)) return true;
   // An organisation's chat (rung 3g, chat/chat-orgs.js), FAIL CLOSED: its own sealed lines, never the
@@ -1788,7 +1792,7 @@ async function sendComposedContent(content) {
   // A P2P group's messages are posted over the web API, not this socket; a DM written while it is
   // closed waits in the outbox (chat-outbox.js, below).
   const socketOpen = !!ws && ws.readyState === WebSocket.OPEN;
-  if (!window.activeP2pGroup && !activeDmPartner && !socketOpen) return false;
+  if (!group && !peer && !socketOpen) return false;
   // Never my recovery phrase (step F, chat-warnings.js): a DM or a post is
   // stopped before anything is built, and the text stays in the composer.
   if (typeof recoveryPhraseGuardStops === 'function' && await recoveryPhraseGuardStops(content)) return false;
@@ -1798,23 +1802,23 @@ async function sendComposedContent(content) {
   // chat-groups-p2p.js's composer patch; this is for what the attachment
   // paths send (a file's [[hum:file:v1]] marker, 10k), which used to fall
   // through to the public post below.
-  if (window.activeP2pGroup) {
+  if (group) {
     if (typeof window.sendToActiveP2pGroup !== 'function') return false;
-    return !!(await window.sendToActiveP2pGroup(content));
+    return !!(await window.sendToActiveP2pGroup(content, group));
   }
-  if (!activeDmPartner && (!ws || ws.readyState !== WebSocket.OPEN)) return false;
+  if (!peer && (!ws || ws.readyState !== WebSocket.OPEN)) return false;
 
   // DM view -> Kyber E2EE, FAIL CLOSED. Never transmit plaintext to the
   // relay and never fall back to a public channel. Mirrors the text-DM path.
-  if (activeDmPartner) {
+  if (peer) {
     // Writing to someone who has not befriended you depends on THEIR "who
     // can reach me" setting (step B, 2026-10-09), which is theirs to know:
     // if they take messages from anyone, it is a "knock", capped per day by
     // the relay; if not, the relay refuses it and chat-privacy.js offers a
     // contact request. We say so once per partner, then get out of the way.
-    if (typeof isFriend === 'function' && !isFriend(activeDmPartner)
-        && !knockNoticeShown.has(activeDmPartner)) {
-      knockNoticeShown.add(activeDmPartner);
+    if (typeof isFriend === 'function' && !isFriend(peer)
+        && !knockNoticeShown.has(peer)) {
+      knockNoticeShown.add(peer);
       addSystemMessage(i18n.t('chat.composer_note.not_friend_yet'));
     }
     const DM_PLAINTEXT_MAX = 2000;
@@ -1825,10 +1829,10 @@ async function sendComposedContent(content) {
     // Their Kyber768 key, only from a key card checked here (2026-10-22): when
     // none is pinned yet their card is asked for and waited on; when there is
     // still none, say which of the three it is (chat-key-cards.js).
-    let peerKyber = getPeerEcdhPublic(activeDmPartner);
-    if (!peerKyber && typeof hosKeyCards !== 'undefined') peerKyber = await hosKeyCards.ensure(activeDmPartner);
+    let peerKyber = getPeerEcdhPublic(peer);
+    if (!peerKyber && typeof hosKeyCards !== 'undefined') peerKyber = await hosKeyCards.ensure(peer);
     if (!peerKyber) {
-      if (typeof hosKeyCards !== 'undefined') hosKeyCards.say(activeDmPartner);
+      if (typeof hosKeyCards !== 'undefined') hosKeyCards.say(peer);
       else addSystemMessage(i18n.t('chat.dm_not_sent_no_checked_key'));
       return false;
     }
@@ -1837,7 +1841,7 @@ async function sendComposedContent(content) {
     // self-copy (so our other devices can fetch sent history). The relay
     // stores neither with a sender.
     const sentTs = Date.now();
-    const built = await pqBuildDmPuts(content, activeDmPartner, sentTs);
+    const built = await pqBuildDmPuts(content, peer, sentTs);
     if (!built) {
       addSystemMessage(i18n.t('chat.composer_note.sealing_not_ready'));
       return false;
@@ -1846,7 +1850,6 @@ async function sendComposedContent(content) {
     // goes now when the socket is open, after any written before, or waits ("Waiting to send")
     // and goes when the connection returns. The relay echo of the self-copy dedupes against the
     // stored copy via the inner signature.
-    const peer = activeDmPartner;
     const kept = !!window.hosOutbox && await hosOutbox.keepDm(peer, built);
     if (!kept) {
       // No store to keep it in yet: sent as before (signed in), or not at all.
@@ -1857,12 +1860,12 @@ async function sendComposedContent(content) {
     // A DM carries no reply: the reply bar, if one was open, has done its job
     // here and never goes on to a post anywhere else (app.js).
     if (typeof clearReplyTarget === 'function') clearReplyTarget();
-    addDmMessage(myName, content, sentTs, myKey, peer, true);
+    if (activeDmPartner === peer) addDmMessage(myName, content, sentTs, myKey, peer, true);
     if (kept) {
       hosOutbox.flush(null, { pressed: true }); // once signed in, at the relay's pace (chat-outbox.js)
       hosOutbox.showDm(peer, sentTs);
     }
-    upsertDmConversation(activeDmPartner, activeDmPartnerName || (peerData[activeDmPartner]?.display_name || shortKey(activeDmPartner)), content, sentTs, false);
+    upsertDmConversation(peer, peerName || (peerData[peer]?.display_name || shortKey(peer)), content, sentTs, false);
     return true;
   }
 
@@ -1875,12 +1878,12 @@ async function sendComposedContent(content) {
 
   // Channel view -> public Dilithium-signed chat with local echo.
   const timestamp = Date.now();
-  const msg = { type: 'chat', from: myKey, from_name: myName, content, timestamp, channel: activeChannel };
+  const msg = { type: 'chat', from: myKey, from_name: myName, content, timestamp, channel: room };
   const pqSig = await pqSignChatMessage(content, timestamp);
   if (pqSig) msg.pq_signature = pqSig;
   ws.send(JSON.stringify(msg));
   seenTimestamps.add(myKey + ':' + timestamp);
-  addChatMessage(myName, content, timestamp, myKey, false, !!pqSig);
+  if (activeChannel === room && roomViewOpen()) addChatMessage(myName, content, timestamp, myKey, false, !!pqSig);
   return true;
 }
 window.sendComposedContent = sendComposedContent;
@@ -2285,7 +2288,9 @@ var federatedRetryMs = 30000;
       ? protectedChannelsShown(channelList, protectedCurrent())
       : { shown: channelList, hidden: 0 };
     const roomsHiddenHtml = rooms.hidden && typeof protectedRoomsHiddenHtml === 'function' ? protectedRoomsHiddenHtml() : '';
-    const channelsHtml = rooms.shown.map(ch => {
+    const channelsHtml = HosRoomHeadings.grouped(rooms.shown).map(({ room: ch, heading }) => {
+      // The heading this room is the first under (/shared/room-headings.js; the desktop's chat/headings.rs).
+      const headingHtml = heading ? `<div class="room-heading">${esc(HosRoomHeadings.words(heading))}</div>` : '';
       const isActive = ch.id === activeChannel && !activeDmPartner && !activeGroupId;
       const title = ch.description ? ` title="${esc(ch.description)}"` : '';
       // The read level's badge first (chat-access.md 6.1, app.js chatLevelBadgeHtml), then eye and node-graph.
@@ -2322,7 +2327,7 @@ var federatedRetryMs = 30000;
       // The room's bell (notifications rung 2, chat-notify.js): Mute room and its level, as the
       // desktop's right-click; a right-click on the row opens the same menu.
       const roomBell = window.HosChatNotify ? HosChatNotify.roomBellHtml(ch.id) : '';
-      return `<div class="channel-item srv-chan${isActive ? ' active' : ''}${voiceJoined ? ' in-voice' : ''}"${title} data-channel-id="${esc(ch.id)}">${micHtml}${cogHtml}<span class="ch-label"># ${esc(ch.name)}</span>${badges}${roomBell}</div>${vpHtml}`;
+      return `${headingHtml}<div class="channel-item srv-chan${isActive ? ' active' : ''}${voiceJoined ? ' in-voice' : ''}"${title} data-channel-id="${esc(ch.id)}">${micHtml}${cogHtml}<span class="ch-label"># ${esc(ch.name)}</span>${badges}${roomBell}</div>${vpHtml}`;
     }).join('');
 
     // Text channel create button (admin/mod only)

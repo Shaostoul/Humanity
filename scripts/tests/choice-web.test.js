@@ -1321,6 +1321,31 @@ test("the store: a change saved while it loads saves none of the half-loaded sta
   assert.ok(a.store.following.has(ANN), "and I still follow Ann");
 });
 
+// Seen red 2026-12-25 on the website as at 7be05402b and c8d1d8fe5: "it waits to be sent, and does not read as sent", 'sent' !==
+// 'waiting' (BUG-750).
+test("the store: a message written while it loads is still sent", async () => {
+  const a = await loadDevice({ outbox: true });
+  befriend(a, ANN);
+  await settle();
+  const ts = Date.now(), built = await a.fn("pqBuildDmPuts")("written just after a reconnect", ANN, ts);
+  assert.ok(built, "set up: it is sealed");
+  // The store loads again, as on every connection; while its record is being read, I press Send.
+  let kept;
+  a.ctx.indexedDB.onGet = (store) => {
+    if (store !== "meta") return;
+    a.ctx.indexedDB.onGet = null;
+    kept = a.ctx.hosOutbox.keepDm(ANN, built);
+  };
+  assert.ok(await a.store.init(ME, "localhost"), "the store loads again");
+  assert.ok(await kept, "the message was kept");
+  await settle();
+  assert.equal(a.ctx.hosOutbox.state(ANN, ts), "waiting", "it waits to be sent, and does not read as sent");
+  a.sock.sent.length = 0;
+  a.sock._identityAccepted = true;
+  a.ctx.hosOutbox.flush();
+  assert.equal(a.sock.sent.filter((m) => m.type === "dm_put" && m.ref).length, 1, "and it goes to Ann");
+});
+
 // Seen red, 2026-11-01 (the store's saves, BUG-528, made under the number BUG-222, which another bug took). Against web/ as at 3edb4d00e (`git archive
 // 3edb4d00e web`, through HOS_WEB_DIR), on every run: "the last change is what was saved, not the
 // save whose encryption finished last", "with the change whose save was still going", "Ben is
