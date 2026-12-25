@@ -1925,6 +1925,7 @@ mod tests {
 
     /// A shirt over trousers, one outfit: the shirt's hem goes round both legs, the trousers don't, each leg has its own.
     /// (Hung like a skirt by its middle, the trousers stood 8 cm off the legs in a first try, 2026-12-25.)
+    /// Red with the hem's middle left on the hips (GitHub's run 51807360991).
     #[test]
     fn a_shirts_hem_goes_with_both_legs_and_the_trousers_under_it_do_not() {
         let (mut at, mut skin, mut pieces, mut free) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
