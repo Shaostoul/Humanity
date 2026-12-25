@@ -56,7 +56,12 @@
             (a: (34.0, 0.0), b: (0.0, 0.0), height: 0.45, material: 2, thickness: Some(0.3)),
             (a: (0.0, 0.0), b: (0.0, 55.0), height: 0.45, material: 2, thickness: Some(0.3)),
         ],
-        walls: [],
+        walls: [
+            // Its lamp posts, each lamp at its head (`lights`).
+            (a: (15.45, 50.0), b: (15.55, 50.0), height: 2.3, material: 1, thickness: Some(0.1)),
+            (a: (18.45, 37.0), b: (18.55, 37.0), height: 2.3, material: 1, thickness: Some(0.1)),
+            (a: (15.45, 24.0), b: (15.55, 24.0), height: 2.3, material: 1, thickness: Some(0.1)),
+        ],
         shell_thickness: None,
         lights: [
             // Lamps along the path in.

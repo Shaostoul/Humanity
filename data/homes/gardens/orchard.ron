@@ -24,6 +24,12 @@
     default_for: [],
     zone: "room-garden",
     floor: Some("mown_lawn"),
+    // Tall grass and flowers under the first row, along the street and by the fence behind.
+    ground: [
+        (look: "meadow", from: (0.0, 0.0), to: (34.0, 4.6)),
+        (look: "meadow", from: (0.0, 4.6), to: (1.6, 28.4)),
+        (look: "meadow", from: (32.4, 4.6), to: (34.0, 28.4)),
+    ],
     beds: [
         // Salad and strawberries by the walk to the door.
         (machine: "grow_bed", crops: ["strawberry", "lettuce"], origin: (8.0, 27.5), rows: 1, cols: 8, spacing: (2.8, 1.7)),

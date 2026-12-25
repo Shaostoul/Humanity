@@ -321,6 +321,11 @@
                 layers: [],
                 part: Fence,
             ),
+            // Its lamp posts, each lamp at its head (`lights`).
+            (a: (16.95, 36.5), b: (17.05, 36.5), height: 2.3, material: 1, thickness: Some(0.1)),
+            (a: (6.95, 37.6), b: (7.05, 37.6), height: 2.3, material: 1, thickness: Some(0.1)),
+            (a: (2.95, 29.0), b: (3.05, 29.0), height: 2.3, material: 1, thickness: Some(0.1)),
+            (a: (23.95, 31.0), b: (24.05, 31.0), height: 2.3, material: 1, thickness: Some(0.1)),
         ],
         floors: [
             // Upstairs' floor, round the stair's well.
@@ -389,7 +394,7 @@
             (type_id: "ceiling_panel", pos: (31.0, 5.7, 36.5), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
             (type_id: "ceiling_panel", pos: (32.5, 5.7, 40.5), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
             (type_id: "ceiling_panel", pos: (30.0, 5.7, 40.5), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
-            (type_id: "warm_lamp", pos: (31.5, 5.2, 33.4), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
+            (type_id: "warm_lamp", pos: (31.5, 5.2, 33.9), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
             // The greenhouses: a grow panel over each one's beds, hung from the girders, under the 3 m
             // line so it lights the ground storey the beds stand on.
             (type_id: "cool_panel", pos: (25.0, 2.4, 38.0), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),

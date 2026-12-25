@@ -127,7 +127,7 @@ fn hips_rest_on_this_seat_at_every_seats_height() {
     let mut red_fails = 0;
     for choice in ["female", "male"] {
         let b = body(&lib, choice);
-        for anchor in ["chair_seat", "couch_seat_middle", "bed_edge"] {
+        for anchor in ["chair_seat", "couch_seat_middle", "bed_edge", "street_bench_middle", "picnic_seat_1", "picnic_seat_3"] {
             let def = &lib.anchors.anchors[lib.anchors.index(anchor).unwrap()];
             let c = def.contact(ContactPart::Hips).unwrap();
             let mut worst = (f32::INFINITY, f32::NEG_INFINITY);
