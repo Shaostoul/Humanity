@@ -377,7 +377,7 @@
   padding: 0 var(--space-sm);
   border-radius: var(--radius-sm);
 }
-.pin-card .pin-unpin:hover { color: var(--error, #e55); background: rgba(255,255,255,0.05); }
+.pin-card .pin-unpin:hover { color: var(--danger); background: rgba(255,255,255,0.05); }
 .pin-section-header {
   font-size: var(--text-xs);
   font-weight: 600;

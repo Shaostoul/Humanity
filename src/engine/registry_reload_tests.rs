@@ -42,7 +42,7 @@ fn widget_name(store: &DataStore) -> String {
     items.items.get("test_widget_0").map(|d| d.name.clone()).unwrap_or_default()
 }
 
-/// Save, read again, swap: the edit is in the store, its stamp moved, the Crafting page's list came
+/// Save, read again, swap: the edit is in the store, its stamp moved, the Workshop page's list came
 /// back with it, and a check with nothing changed reads nothing.
 ///
 /// Seen red 2026-12-12 with `changed_by` returning nothing (marks never compared): the swap failed
@@ -66,7 +66,7 @@ fn a_saved_file_is_read_again_and_swapped_in() {
     assert_eq!(outcome.changed, vec!["items.csv".to_string()]);
     assert_eq!(widget_name(&store), "Renamed Widget", "the saved name is in the store");
     assert_ne!(store.stamp("item_registry"), stamp, "its stamp moved, so the views that keep rows rebuild");
-    assert!(recipes.is_some(), "the Crafting page's list was built from the same files");
+    assert!(recipes.is_some(), "the Workshop page's list was built from the same files");
     let items = store.get::<ItemRegistry>("item_registry").expect("an item registry");
     assert_eq!(items.items["test_widget_0"].description, "A widget, for tests", "the card reads the whole quoted description");
 
@@ -270,12 +270,12 @@ fn a_save_is_read_off_the_frame_and_swapped_in_when_it_arrives() {
         "begin returned before the load had read: begin took {begin_ms:.1} ms, the load {:.1} ms",
         outcome.took_ms
     );
-    assert!(recipes.is_some(), "the Crafting page's list came with it");
+    assert!(recipes.is_some(), "the Workshop page's list came with it");
     assert_eq!(widget_name(&store), "Renamed Widget", "swapped in once it arrived");
     assert!(!reload.busy() && !reload.arrived(), "nothing left running");
 }
 
-/// The shipped data folder (read only): every file the registries and the Crafting page read is in
+/// The shipped data folder (read only): every file the registries and the Workshop page read is in
 /// the watched set, it all reads (nothing refused), and what a reload costs. Run with --nocapture to
 /// see the set and the time (measured 2026-12-12 in a debug build: 39 files and 1 folder, about
 /// 200 ms, so a reload reads on a worker thread, section 2 of docs/design/hot-reload.md).

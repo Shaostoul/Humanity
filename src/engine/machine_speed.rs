@@ -1,6 +1,6 @@
 //! The Settings > Gameplay > Machine speed level into what the refinery, the printers, the rolling mill and
 //! the recycler make (docs/design/ore-to-parts.md rungs 2 to 4, 2026-12-22) and what a smith's recipes ask
-//! for, and all of it into the Crafting page's list. The rules live in systems::refining, printing, feedstock
+//! for, and all of it into the Workshop page's list. The rules live in systems::refining, printing, feedstock
 //! and recycling.
 
 use crate::gui::GuiState;
@@ -28,7 +28,7 @@ pub(crate) fn bridge_gui(gui: &mut GuiState, data: &mut DataStore) {
         return;
     }
     refining::set_pace(data, pace);
-    // The Crafting page holds the chosen recipe by its place in the list, so the ones before the
+    // The Workshop page holds the chosen recipe by its place in the list, so the ones before the
     // worked-out rows keep theirs.
     crate::gui::follow_recipes(&mut gui.acting.craft_recipes, data);
 }

@@ -240,7 +240,7 @@ pub(crate) fn run(state: &mut EngineState) {
 
     // Station-gate input (v0.749; where the player is since
     // 2026-09-27): the station types and their power for the
-    // CraftingSystem and the Crafting page (engine/built_uses.rs).
+    // CraftingSystem and the Workshop page (engine/built_uses.rs).
     crate::engine::built_uses::publish_stations(state);
     // In a medbay (2026-11-21): its treatment works only there (engine/medbay.rs).
     crate::engine::medbay::publish(state);

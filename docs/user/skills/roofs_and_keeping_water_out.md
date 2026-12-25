@@ -536,7 +536,7 @@ line in several places:
 The game has roofs, and it models the most important thing a roof does
 for the person under it.
 
-- **The Wood Roof.** From the Avatar page's Crafting section you can build a Wood Roof:
+- **The Wood Roof.** From the Workshop page you can build a Wood Roof:
   a flat panel 4 m by 4 m and 0.2 m thick, made from 10 Wood Planks,
   which rests on top of walls (`data/blueprints/basic.ron`). Building a
   piece uses up its materials in every play mode, Dev included. On board

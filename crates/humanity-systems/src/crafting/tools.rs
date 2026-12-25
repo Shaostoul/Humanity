@@ -15,7 +15,7 @@
 //!
 //! Which recipes need which tools is data (`data/crafting/tools.ron`): rules
 //! by station and category, and per-recipe lists that override them. The
-//! same resolution serves the crafting system and the Crafting page, so the
+//! same resolution serves the crafting system and the Workshop page, so the
 //! page never offers a craft the system would refuse.
 
 use std::collections::HashMap;
@@ -130,7 +130,7 @@ mod tests {
         }
     }
 
-    /// The web Crafting page reads data/recipes.json, which
+    /// The web Workshop page reads data/recipes.json, which
     /// scripts/gen-recipes-json.js resolves from the same tools.ron with its
     /// own reader. Native and web must name the same tools for every recipe;
     /// re-run the script after editing tools.ron or recipes.csv.

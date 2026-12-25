@@ -17,6 +17,8 @@
 //!   address the Map's Find gives your home (`humanity_ship::finds::address`).
 //! - "planet": a planet colony's size, gravity and day, read from the planet file the game draws
 //!   it from (`data/planets/earth.ron` for Earth), never copied into the colony's file.
+//! - "trading": game items between players (`trading/card.rs`): how a trade works, your trades, an open one and the
+//!   sell orders. A page of Play's until 2026-12-24; it fits any colony, since people meet in all of them. A `wide` card.
 //! - "market": what things cost there and how much of each is made in a year, in a colony whose file
 //!   names a market file (`colony/market.rs`; Earth's is the real world's). A `wide` card.
 //! - "power": the colony's power plant and your home's tie to it. The Ship status page showed it
@@ -78,7 +80,7 @@ pub(crate) mod market;
 
 /// The widgets this page can draw, by the id `data/gui/colony.json` names them with: the code's own
 /// list of kinds, like Your home's; which show, and in what order, is the file's.
-pub const KINDS: &[&str] = &["where", "planet", "power", "air", "yard", "ways", "captain", "crew", "hangars", "market"];
+pub const KINDS: &[&str] = &["where", "planet", "power", "air", "yard", "ways", "captain", "crew", "hangars", "trading", "market"];
 
 /// One colony, as its file in `data/colonies/` gives it (its id is the file's name).
 #[derive(Clone, Debug, Deserialize, PartialEq)]
@@ -115,7 +117,7 @@ pub enum Kind {
 /// (`world.colony_plant`, from data/ship_power.ron), the air card a ring's air (`world.ship_air`), the
 /// yard card the ship's yard (`world.yard`), and the captain, crew and hangars are a ship's;
 /// the planet card reads a planet file and the market card the colony's market file; where your home
-/// is and the way to the Map fit any colony.
+/// is, the way to the Map and trading between players fit any colony.
 pub fn fits(id: &str, colony: &Colony) -> bool {
     match id {
         "power" | "air" | "yard" | "captain" | "crew" | "hangars" => colony.kind == Kind::Ship,
@@ -195,6 +197,7 @@ fn words(id: &str) -> (&'static str, &'static str, Option<&'static str>) {
         "air" => ("colony.air", "colony.air_hint", None),
         "yard" => ("colony.yard", "colony.yard_hint", None),
         "ways" => ("colony.ways", "colony.ways_hint", None),
+        "trading" => ("colony.trading", "colony.trading_hint", None),
         "market" => ("colony.market", "colony.market_hint", None),
         "captain" => ("colony.captain", "colony.captain_hint", Some("colony.captain_empty")),
         "crew" => ("colony.crew", "colony.crew_hint", Some("colony.crew_empty")),
@@ -227,6 +230,9 @@ pub(crate) fn choose(ctx: &egui::Context, id: String) {
 /// Earth's standard gravity, m/s² (defined by the CGPM in 1901): what "times Earth's" compares to.
 const EARTH_G: f32 = 9.80665;
 
+/// This page's name to `widgets::jump`, which goes to a card and outlines it a moment.
+const JUMP: &str = "colony";
+
 /// What a press on the page asked for, done after the panel is drawn.
 enum Press {
     /// Open the Map, whose Find and Directions find the colony's places.
@@ -238,6 +244,10 @@ enum Press {
 }
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
+    // Opened at a card (`GuiState::go_colony_at`): the page scrolls there and outlines it.
+    if let Some(card) = state.shell.colony_focus.take() {
+        widgets::jump::to(ctx, JUMP, card);
+    }
     let mut press = None;
     ctx.root_ui(|root| {
         egui::CentralPanel::default().frame(widgets::page_frame(theme)).show(root, |ui| {
@@ -256,7 +266,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     }
 }
 
-fn draw_page(ui: &mut Ui, theme: &Theme, state: &GuiState) -> Option<Press> {
+fn draw_page(ui: &mut Ui, theme: &Theme, state: &mut GuiState) -> Option<Press> {
     widgets::section_header(ui, theme, t("colony.title"));
     widgets::glossary_note(ui, theme, "colony.lead");
     ui.add_space(theme.spacing_sm);
@@ -333,7 +343,7 @@ fn draw_page(ui: &mut Ui, theme: &Theme, state: &GuiState) -> Option<Press> {
 
 /// One widget's card: its tint, its heading with its picture and hint, then its body. `colony` is
 /// the colony shown and `yours` whether your home is in it.
-fn widget(ui: &mut Ui, theme: &Theme, state: &GuiState, slot: &Slot, colony: &Colony, yours: bool) -> Option<Press> {
+fn widget(ui: &mut Ui, theme: &Theme, state: &mut GuiState, slot: &Slot, colony: &Colony, yours: bool) -> Option<Press> {
     let id = slot.id.as_str();
     let (title, hint, empty) = words(id);
     let tint = match id {
@@ -346,6 +356,7 @@ fn widget(ui: &mut Ui, theme: &Theme, state: &GuiState, slot: &Slot, colony: &Co
         _ => Tint::Cyan,
     };
     let mut press = None;
+    let top = ui.cursor().min;
     tint_section::frame(ui, theme, tint, |ui| {
         ui.set_min_width(ui.available_width());
         widgets::with_hint(ui, hint, |ui| {
@@ -372,6 +383,7 @@ fn widget(ui: &mut Ui, theme: &Theme, state: &GuiState, slot: &Slot, colony: &Co
                     press = Some(Press::Map);
                 }
             }
+            "trading" => super::trading::card::draw(ui, theme, state),
             "market" => {
                 if let Some(rel) = colony.market.as_deref() {
                     market::draw(ui, theme, rel);
@@ -381,6 +393,8 @@ fn widget(ui: &mut Ui, theme: &Theme, state: &GuiState, slot: &Slot, colony: &Co
             _ => line(ui, theme, empty.map(t).unwrap_or_default()),
         }
     });
+    let drawn = egui::Rect::from_min_max(top, egui::pos2(top.x + ui.available_width(), ui.cursor().min.y));
+    widgets::jump::mark(ui, theme, JUMP, id, drawn);
     press
 }
 
@@ -707,7 +721,7 @@ mod tests {
             assert!(fits(id, &ship) && !fits(id, &planet), "{id} is a ship's");
         }
         assert!(fits("planet", &planet) && !fits("planet", &ship));
-        for id in ["where", "ways"] {
+        for id in ["where", "ways", "trading"] {
             assert!(fits(id, &ship) && fits(id, &planet), "{id} fits any colony");
         }
         for kind in [Kind::Ship, Kind::Planet] {

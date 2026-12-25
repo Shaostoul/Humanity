@@ -24,7 +24,7 @@
       twin of is done in the desktop app, and the step says so. */
   var WEB_PAGES = {
     settings: '/settings', library: '/library', apps: '/apps', tasks: '/tasks', maps: '/maps', market: '/market', files: '/files', how_to: '/how-to', play: '/avatar', chat: '/chat',
-    bugs: '/bugs', game_market: '/game-market', orgs: '/orgs', server_settings: '/server-settings'
+    bugs: '/bugs', colony: '/colony', orgs: '/orgs', server_settings: '/server-settings'
   };
 
   /**

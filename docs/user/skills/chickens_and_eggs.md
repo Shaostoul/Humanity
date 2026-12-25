@@ -553,7 +553,7 @@ eggs.
   call for. In Creative, or in Dev if you choose it, materials are free
   while the Creative mode switch on the Avatar page is on, which it
   is unless you turn it off, so those recipes use up no eggs, though the
-  Avatar page's Crafting section still wants them on hand. Collecting eggs, spoilage and
+  Workshop page still wants them on hand. Collecting eggs, spoilage and
   the risk of raw eggs work the same in every mode.
 - **Starting from the default home.** Settings > Gameplay > "Start every
   session from the default home" is off by default, so your progress is
