@@ -8,7 +8,7 @@ kinda the size it is but, I'm trying to figure out how our designs could change 
 
 `node ships.js` sizes four ships and what stands on our disc; `nested.js`, `link.js`, `sail.js` (how large a sail that moves the ship would be), `flower.js`, `vanguard.js`, `lotus.js`, `facing.js` (which way the ship points), `outside-lamps.js`, `asteroid.js`, `spiral.js` (the roads and the even nest) and `traffic.js` (what a day's cargo is) size the rest. Each checks that its parts fit and prints every figure below.
 `node sheets.js <folder>` draws nine sheets, flat and to scale (it wants `family.png` and `grip.png` in the folder, both 2000 wide). `node view.js <ours|growing|port|factory|family|nested|nestedcut|back|pier|hub|harbour|leaving|disc|link|hoop|grip|sail>
-2000 out.png [moment]` makes the pictures, `node ground.js <nested|innermost|mars|moon> 1600 out.png` the views from a street, and `node clip.js <flower|link> <folder>` two short films, `node road-sheets.js <folder>` the two sheets of the roads. Five independent checks found
+2000 out.png [moment]` makes the pictures, `node ground.js <nested|innermost|mars|moon> 1600 out.png` the views from a street, and `node clip.js <flower|link> <folder>` two short films (the flower that opens at sunrise, and the same pictures backward, as it shuts), `node road-sheets.js <folder>` the two sheets of the roads. Five independent checks found
 many faults, all mended here (the list is near the end). All of it is a proposal: the generator has one size of ring to an order today, and no still body but the disc.
 
 `node shots.js <folder> 2560 4 [ours-|growing-|port-|factory-|nested-|opening-|flower-|bow-]` draws the named pictures of the five ships and their key parts (one row each in `shots.js`), and `node drawings.js <folder> [ship]` one technical drawing of each. `node spec.js` writes [the ship's spec sheet](../../../design/mothership-spec-sheet.md), [a ring's](../../../design/ring-spec-sheet.md), [the disc's](../../../design/disc-spec-sheet.md) and, as an idea, [the ship's with its flower open](../../../design/open-flower-spec-sheet.md) from these sums, and `node spec.js --check` says whether they still agree.
@@ -17,7 +17,7 @@ many faults, all mended here (the list is near the end). All of it is a proposal
 of pipes and tanks: "could we make the pipes and stuff mostly transparent so we can see liquids and stuff sloshing around for fun? We'd still have opaque mounting and decorations". So the pictures where a person stands close to things have a
 second way of drawing: `trace.js` follows light through real shapes, with soft shadows, and water that bends what is behind it. `props.js` is the one set of parts for all of them, true to size: 20 and 40 foot containers with ribs, corner castings, door
 bars and a number of their own (four letters, six figures and a check figure, as real boxes have, but ending in F, which no real box does), the jaws that hold them, a loader's arm, a tug, tanks in frames, tall tanks and pipes with clear walls, crates, cases, a freighter
-and people in suits. What stands in a box and where it goes are two lists at the top of that file. **In the still hall nothing has weight,** so water does not lie at the bottom: it clings to a tank's wall round a hollow of air, or drifts in balls.
+and people in suits. What stands in a box and where it goes are two lists at the top of that file. A large picture takes hours: with `BESIDE=2` two helpers go on while a game or a build runs, and a drawing that was stopped goes on from its last five minutes when the same command is given again. **In the still hall nothing has weight,** so water does not lie at the bottom: it clings to a tank's wall round a hollow of air, or drifts in balls.
 `node cargo.js hall 2560 24 out.png 5` draws the port's cargo hall (about 50 minutes on five cores), `tank` the tanks close up, and `parts` every part once on a floor.
 
 ## The answers
@@ -402,7 +402,7 @@ The operator, 2026-12-24: "steel skyscrapers in petals around the disc? Like a l
 | Where | Letters | A good eye reads it from | Anyone, easily, from |
 |---|---|---|---|
 | Round the disc's rim, 4 times | 180 m | 124 km | 41 km |
-| Along each ring's hull, 4 times round; it faces you again every 24 seconds | 280 m | 193 km | 64 km |
+| Along each ring's hull, 4 times round; it faces you again every 24 seconds, and every second one stands upright for you, whichever side you look from | 280 m | 193 km | 64 km |
 
 A good eye reads a letter 5 arcminutes tall (S41); 15 for easy reading is judged. Both lie in the disc's shadow, so their letters shine by themselves. The name was on the sail's blades too; on the flower's leaves it would be cut off or stand on its head, so it is not there.
 
