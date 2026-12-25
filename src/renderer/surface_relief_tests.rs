@@ -245,12 +245,14 @@ fn an_edge_is_round_where_the_light_meets_it() {
          // The edge of a box runs along z: a distance grows by 2 for each metre along x.
          let grow = vec4<f32>(0.0002, 0.0, 0.0, 0.0);
          let still = vec4<f32>(0.0);
-         answers[0] = vec4<f32>(edge_lean(vec4<f32>(0.0000001, far), grow, still, up, dx, dy, 0.01), 0.0);
-         answers[1] = vec4<f32>(edge_lean(vec4<f32>(0.01, far), grow, still, up, dx, dy, 0.01), 0.0);
-         answers[2] = vec4<f32>(edge_lean(vec4<f32>(0.0201, far), grow, still, up, dx, dy, 0.01), 0.0);
-         answers[3] = vec4<f32>(edge_lean(vec4<f32>(-0.0000001, far), -grow, still, up, dx, dy, 0.01), 0.0);
-         answers[4] = vec4<f32>(edge_lean(vec4<f32>(0.0000001, far), grow * 400.0, still, up, dx * 400.0, dy * 400.0, 0.01), 0.0);",
-        5,
+         answers[0] = vec4<f32>(edge_lean(vec4<f32>(0.0000001, far), grow, still, up, dx, dy, 0.01, false), 0.0);
+         answers[1] = vec4<f32>(edge_lean(vec4<f32>(0.01, far), grow, still, up, dx, dy, 0.01, false), 0.0);
+         answers[2] = vec4<f32>(edge_lean(vec4<f32>(0.0201, far), grow, still, up, dx, dy, 0.01, false), 0.0);
+         answers[3] = vec4<f32>(edge_lean(vec4<f32>(-0.0000001, far), -grow, still, up, dx, dy, 0.01, false), 0.0);
+         answers[4] = vec4<f32>(edge_lean(vec4<f32>(0.0000001, far), grow * 400.0, still, up, dx * 400.0, dy * 400.0, 0.01, false), 0.0);
+         // A box of a metre stretched to two: a distance grows by 1 a metre, and 5 mm in it says 5 mm.
+         answers[5] = vec4<f32>(edge_lean(vec4<f32>(0.005, far), grow * 0.5, still, up, dx, dy, 0.01, true), 0.0);",
+        6,
     ) else { return };
     let near = |a: [f32; 4], b: [f32; 3]| (0..3).all(|k| (a[k] - b[k]).abs() < 0.002);
     assert!(near(got[0], [-1.0, 0.0, 0.0]), "at the edge of a box it looks 45 degrees out: {:?}", got[0]);
@@ -258,6 +260,7 @@ fn an_edge_is_round_where_the_light_meets_it() {
     assert!(near(got[2], [0.0; 3]), "a radius in, flat: {:?}", got[2]);
     assert!(near(got[3], [0.0; 3]), "an inner edge is as it was: {:?}", got[3]);
     assert!(near(got[4], [-0.25, 0.0, 0.0]), "a 10 mm edge in a pixel of 40 is a quarter of it: {:?}", got[4]);
+    assert!(near(got[5], [-0.5, 0.0, 0.0]), "a stretched box's edge is as wide as any: {:?}", got[5]);
 }
 
 /// The bumps' slope is their height's, a size narrower than a pixel is gone, and the finest that is seen is worked out.
