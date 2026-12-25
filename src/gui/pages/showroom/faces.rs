@@ -232,10 +232,13 @@ mod tests {
         assert!(same(&s.player.appearance, &mine), "nobody picked is one's own look");
     }
 
-    /// A SLIDER MOVED BEFORE ANYBODY IS PICKED STAYS: turning a part on or off with nobody picked changes nothing.
+    /// A SLIDER MOVED WITH NOBODY PICKED STAYS: turning a part on or off then changes nothing, also after somebody was
+    /// picked and left out again.
     #[test]
     fn choosing_parts_with_nobody_picked_changes_nothing() {
         let (mut s, f) = state();
+        act(&mut s, &f, Take::ALL, Some(3), false, false);
+        act(&mut s, &f, Take::ALL, Some(3), false, false);
         s.player.appearance.detail.insert("nose_hump".into(), 0.33);
         let moved = s.player.appearance.clone();
         act(&mut s, &f, Take::NONE, None, false, false);
