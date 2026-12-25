@@ -297,6 +297,7 @@ pub fn clamped(ui: &mut Ui, theme: &Theme, text: &str, size: f32, color: Color32
         egui::TextFormat { font_id: egui::FontId::proportional(size), color, ..Default::default() },
     );
     job.wrap = egui::text::TextWrapping { max_width: ui.available_width(), max_rows: rows.max(1), break_anywhere: false, overflow_character: Some('\u{2026}') };
+    job.halign = ui.layout().horizontal_placement(); // the second line is centred too where the place is
     let galley = ui.fonts_mut(|f| f.layout_job(job));
     let cut = galley.elided;
     let resp = ui.add(egui::Label::new(galley));

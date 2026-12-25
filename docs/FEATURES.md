@@ -2748,12 +2748,23 @@ system"; the website's side: `docs/design/ui-system.md`, "Every writing system o
 
 ### Localization (i18n)
 5 languages (one file each in `data/i18n/`): English complete, Simplified Chinese (简体中文) translated
-by AI since 2026-12-21, Spanish (Español) begun by AI on 2026-12-25 with what somebody new sees first (the front page, the first
-start, account and recovery phrase, menus, chat, people, safety and privacy, settings, download, help), French and Japanese only started. Every word of a page (both apps)
+by AI since 2026-12-21, Spanish (Español) by AI since 2026-12-25 with its whole starter set (the front page, the first start,
+account and recovery phrase, menus, chat, people, market, voting, organisations, safety and privacy, settings,
+download, help, the home and its garden, the names of items, recipes, plants and creatures, first aid and safe
+water; 12,400 of 41,700 lines), French and Japanese only started. Every word of a page (both apps)
 comes from `data/i18n/en.json` by key (about 20,000 lines; since 2026-12-21 the pages that still held
 words in the code have them there too, and since 2026-12-22 the menu, the first run, the sentences the
 simulation makes and the kinds, units and stages in the Library's Things lists), a missing word falls back to English then to the key, and ratchets keep the hardcoded words shrinking (`tests/i18n_lint.rs`,
 `scripts/tests/i18n-web.test.js`). The language picker is in Settings.
+- A translation that costs less (2026-12-25, words-i18n.md section 11): a starter set that every new
+  language gets first (`data/i18n/translating/starter.json`, 73,000 of 530,000 words; its smallest part,
+  chat, groups, voting and the market, 15,400), one page to read for each batch, translations that
+  exist already offered again, a script that names what looks odd (`doubts`), and English changed
+  without a change of meaning keeps its translations (`i18n-add.js --replace --same-meaning`). A name that
+  is two things (walnut the nut and the wood) is asked for twice when another language tells them apart.
+- A first aid guide says at its top that no person who speaks the language has checked it yet (Spanish and
+  Chinese, 2026-12-25), and opens with the emergency numbers of 22 places, Spain and 15 countries of Spanish-speaking
+  America among them.
 - Translations that stay true (2026-12-21, docs/design/words-i18n.md section 9): each line of
   `data/i18n/zh.json` remembers the English it was made from (`made_from`), both apps show the
   English where that English has changed since, and `node scripts/i18n-translate.js status` counts
@@ -3892,7 +3903,7 @@ sections (the Play entry above).
   data `data/gui/avatar.ron`
 - The recipe book left this page for the Workshop on 2026-12-24, in the app and on the website (its entry below).
 
-Every part in a tint section (2026-11-11, the operator: "Tighten it up. Bring in the RGB sections like we have elsewhere"): Status red, The fleet blue, Equipment yellow, You and your places green, Garden cyan, Mining magenta, Vehicles red, each still a fold. The status cards are compact (name and number on one line over a thin bar, up to four across: two short rows for eight vitals), the equipment slots are labelled cards with the worn thing's name or Empty (a click takes it off), and the item tiles are tighter (80 points, a 40-point picture). Words by key.
+Every part in a tint section (2026-11-11, the operator: "Tighten it up. Bring in the RGB sections like we have elsewhere"): Status red, The fleet blue, Equipment yellow, You and your places green, Garden cyan, Mining magenta, Vehicles red, each still a fold. The status cards are compact (name and number on one line over a thin bar, up to four across: two short rows for eight vitals), the equipment slots are labelled cards with the worn thing's name or Empty (a click takes it off), and the item tiles are tighter (86 points, a 40-point picture). Words by key. An item's tile shows its whole name on up to three lines (2026-12-25; one line had cut 1,082 of the 1,592 names in Spanish).
 - Native: `src/gui/pages/inventory.rs`, `src/gui/widgets/tint_section.rs` (`frame`, the section without a title of its own)
 
 ### Chat Page (3-Panel, v0.89.0)
