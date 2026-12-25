@@ -480,7 +480,8 @@ ship-homes-and-logistics.md (question 19), tor-onion-service.md, storage.md, FEA
 Out of date: `docs/admin/SELF-HOSTING.md` and the server guides name none of these settings; the play guides do not
 say that there is a line, nor that a home can go to somebody else after a month away. Nor does a guide say that a server's owner
 can hold a home for one person (Homes held for somebody, in the same part of Server Settings), or that homes are given out from the
-first town hall outward.
+first town hall outward, that every home has a number (shown on the map of homes, which finds a home by it), or that numbers
+can be kept aside for the owner to give (Home numbers kept aside).
 
 ### 2026-12-23, Everything at its best, and new packs by themselves (graphics-settings.md)
 
