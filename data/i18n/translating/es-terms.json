@@ -331,6 +331,14 @@
     "Combat (server mode)": { "es": "Combate" },
     "Peaceful (server mode)": { "es": "Pacífico" },
     "crash": { "es": ["cierre", "cerr"], "note": "cierre por error; the app closed by itself: se cerró sola" },
+    "ability": { "es": "capacidad", "note": "a skill is habilidad" },
+    "default, defaults": { "es": ["de fábrica", "predeterminad"], "note": "the game's own keys and values: de fábrica; a choice already made: predeterminado" },
+    "weather": { "es": "clima" },
+    "Basics (section)": { "es": "Básico" },
+    "Font Size": { "es": "Tamaño de letra" },
+    "Show Expert Details": { "es": "Mostrar detalles para expertos" },
+    "Keyboard Shortcuts": { "es": "Atajos de teclado" },
+    "picture": { "es": ["imagen", "imágenes", "foto"], "note": "a photo taken with a camera: foto" },
     "free (no cost)": { "es": "gratis", "note": "free to do as you like: libre" },
     "Flood Day": { "es": "Día del Diluvio", "note": "the day people are invited: un diluvio de gente, trae algo para picar, no un barco" }
   }
