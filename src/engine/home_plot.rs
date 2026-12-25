@@ -563,7 +563,7 @@ pub(crate) fn off_neighbours_ground(ship: &ShipStructure, at: Option<Vec3>, live
 /// back on the default plot and walked into it, and its welcome inside the grace (`stand` false:
 /// not an arrival, a rejoin, under the backstop) left it there when the home was put away again.
 /// So wherever the welcome would leave a guest (where the relay holds it, or where it stands when
-/// nobody moves it) is on a plot (`on_plot_ground`), it goes where the relay holds it when that is
+/// nobody moves it) is on a plot (`plot_ground_of`), it goes where the relay holds it when that is
 /// off every plot, else to the Commons. When the relay holds it on a plot farther than
 /// `FAR_FROM_HELD_M` from the Commons, every update from there would be refused, so the game also
 /// steps out and joins again: the relay then spawns it in the Commons afresh. The home they share with a friend
@@ -581,14 +581,7 @@ pub(crate) fn guest_stand(ship: &ShipStructure, held: Option<Vec3>, door: Option
     }
 }
 
-/// True when `p` stands on a plot's ground: over a plot's box across the floor (`over_plot`), or
-/// inside the door corridor a plot's home makes to its street (from the plot's own box,
-/// `ShipStructure::plot_door_tube`). Pure.
-pub(crate) fn on_plot_ground(ship: &ShipStructure, p: Vec3) -> bool {
-    plot_ground_of(ship, p).is_some()
-}
-
-/// The home's plot whose ground `p` stands on (`on_plot_ground`; never a park's, which is everyone's
+/// The home's plot whose ground `p` stands on (never a park's, which is everyone's
 /// to stand in): the one whose box it is over, else the
 /// one whose door corridor it is in: all of the open ground a front walk crosses
 /// (`ship_structure::OpenGround`), as the kind's own design has it. Household permits (ship homes
@@ -2420,7 +2413,7 @@ mod tests {
         // front door across the garden, 4.3 m round from the street door.
         let p2_street_door_z = ship.plots.iter().find(|p| p.id == "r0-30-0").expect("the ship has r0-30-0").door.lat;
         let outside_p2 = |at: Vec3, what: &str| {
-            assert!(!on_plot_ground(&ship, at), "{what} stands it on plot ground: {at:?}");
+            assert!(plot_ground_of(&ship, at).is_none(), "{what} stands it on plot ground: {at:?}");
             assert!(at.distance(deep_p2) <= FAR_FROM_HELD_M, "{what}: {at:?} is {:.0} m from where it is held", at.distance(deep_p2));
             assert!((at.z - p2_street_door_z).abs() < 1.5, "{what}: out by r0-30-0's own door, not elsewhere: {at:?}");
         };
@@ -2448,7 +2441,7 @@ mod tests {
         // lawn, nobody is moved off it, a guest no more than the holder of a home.
         let park = ship.plots.iter().find(|p| humanity_ship::ring_plots::shared_cell_plot(&p.id).is_some()).expect("a park");
         let lawn = Vec3::from(park.origin) + Vec3::new(17.0, 1.7, 25.0);
-        assert!(!on_plot_ground(&ship, lawn), "the lawn of {} is nobody's home", park.id);
+        assert!(plot_ground_of(&ship, lawn).is_none(), "the lawn of {} is nobody's home", park.id);
         assert_eq!(off_neighbours_ground(&ship, Some(lawn), None), Some(lawn), "held on {}'s lawn", park.id);
         assert_eq!(guest_stand(&ship, Some(lawn), Some(commons()), lawn, true, None), (Some(lawn), false), "a guest held on {}'s lawn", park.id);
         // Held anywhere else, it stands where it is held, as before.
