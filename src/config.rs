@@ -1090,6 +1090,9 @@ pub struct AppConfig {
     /// the design's level, Full.
     #[serde(default = "default_effects")]
     pub effects: String,
+    /// How many people a town square holds: a level's id (data/crowd/town_day.ron, engine/town_life.rs).
+    #[serde(default = "default_townspeople")]
+    pub townspeople: String,
     /// The whole picture's look: a row of data/looks.ron, or empty for the picture as it is.
     #[serde(default)]
     pub look: String,
@@ -1548,6 +1551,7 @@ fn default_grass_density() -> f32 { 1.0 }
 /// 0.6 = the shipped tiller mesh, 9 blades x 3 segments.
 fn default_grass_detail() -> f32 { 0.6 }
 fn default_effects() -> String { crate::renderer::effect_levels::DEFAULT_LEVEL.to_string() }
+fn default_townspeople() -> String { humanity_ship::town_life::DEFAULT_LEVEL.to_string() }
 fn default_veg_tree_card_m() -> f32 { 1500.0 }
 fn default_aerial_strength() -> f32 { 1.0 }
 fn default_near_shade() -> String { crate::renderer::near_shade::DEFAULT_LEVEL.to_string() }
@@ -2041,6 +2045,7 @@ impl AppConfig {
             precip_density: state.prefs.settings.precip_density,
             fog_density: state.prefs.settings.fog_density,
             effects: state.prefs.settings.effects.clone(),
+            townspeople: state.prefs.settings.townspeople.clone(),
             look: state.prefs.settings.look.clone(),
             outlines: state.prefs.settings.outlines,
             label_reach: state.prefs.settings.label_reach,
@@ -2461,6 +2466,7 @@ impl AppConfig {
         state.prefs.settings.precip_density = self.precip_density;
         state.prefs.settings.fog_density = self.fog_density;
         state.prefs.settings.effects = self.effects.clone();
+        state.prefs.settings.townspeople = self.townspeople.clone();
         state.prefs.settings.look = self.look.clone();
         state.prefs.settings.outlines = self.outlines;
         state.prefs.settings.label_reach = self.label_reach;

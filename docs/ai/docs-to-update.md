@@ -93,6 +93,22 @@ the same folder.
 - `data/how_to/humanityos/report_a_bug.json` says "take a screenshot" without saying how: in the desktop app it is F12.
 - The glossary's Screenshot entry (`data/glossary.json`) names the phone's and the computer's own ways only.
 
+### 2026-12-24, people in a photograph
+
+What a person sees: in photo mode (P), "Add a person" puts somebody made up in the picture: waving, dancing, carrying a
+crate, sitting, asleep on a bench, in a handstand, or two in a high five. Move and turn them with sliders, or stand them where
+you look. Only you see them, and they are gone when photo mode closes. For modders: `data/characters/poses.ron`, made for
+Notepad and read again when saved. Updated in the commit: FEATURES.md, camera-blur.md section 4. Out of date: the photo mode
+how-to asked for below should cover it; a modding guide on writing a pose is wanted.
+
+### 2026-12-24, people on the town square
+
+What a person sees: the town square has people going about their day, the same ones for everybody aboard, up to about 120 in
+the evening and the crew at work at night. Settings > Graphics > Townspeople has four levels: Nobody, A few, As in life and
+Busy, which is the start. They step round you when you are in their way. A name and what brings somebody show when you come
+near; you cannot talk to them yet. Out of date: the settings guide's Graphics list; the modding guides under `docs/user/creating/`
+could show `data/crowd/town_day.ron` and `data/crowd/townspeople.ron`, which are made for Notepad and read again when saved.
+
 ### 2026-12-25, HumanityOS speaks Spanish where somebody new starts (docs/user/creating/translations.md, front-door.md 7.4)
 
 What a person sees: with Español chosen, the front page, the first start, the account and recovery phrase, the menus, chat, people,

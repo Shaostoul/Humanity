@@ -199,6 +199,10 @@ pub mod wall_collision;
 /// rung 1, 2026-11-13, docs/design/crowd-navigation.md): the navigation mesh built from the walls,
 /// doors, floors and furniture, the path over it, and the avoidance between people.
 pub mod crowd_nav;
+/// A town's people through the day (2026-12-23, docs/design/crowd-simulation.md, "One town's day"): who
+/// is on a town square at a moment and where, worked out alike on every computer from a data file, the
+/// ship's walls and the clock, with nothing sent.
+pub mod town_life;
 pub mod room_types;
 /// Respawners as places: where a person wakes after a death (game-setting-and-intro.md 5.6).
 pub mod respawners;

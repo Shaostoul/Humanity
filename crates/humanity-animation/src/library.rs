@@ -588,6 +588,8 @@ pub struct CharacterLibrary {
     pub grips: crate::interact::Grips,
     /// The short movements laid over the rest (`data/characters/gestures.ron`).
     pub gestures: crate::Gestures,
+    /// Ways to stand for a photograph (`data/characters/poses.ron`).
+    pub poses: crate::Poses,
 }
 
 impl CharacterLibrary {
@@ -851,7 +853,12 @@ impl CharacterLibrary {
         anchors.check(&bodies[0].clips, &grips)?;
         let gestures = crate::Gestures::parse(&read("gestures.ron")?)?;
         gestures.check(&bodies[0].clips)?;
-        Ok(CharacterLibrary { characters, humanoid, bodies, graph, warnings, look, anchors, grips, gestures })
+        // Only photographs need them, so a mistake there takes the poses away and leaves the people.
+        let poses = read("poses.ron").and_then(|text| crate::Poses::parse(&text)).and_then(|p| p.check(&humanoid, &bodies[0].clips, &grips).map(|()| p)).unwrap_or_else(|e| {
+            warnings.push(format!("nobody can be posed for a photograph: {e}"));
+            Default::default()
+        });
+        Ok(CharacterLibrary { characters, humanoid, bodies, graph, warnings, look, anchors, grips, gestures, poses })
     }
 
     /// The largest own mesh `look::build_person` can make (2026-11-10, the own-mesh pool): the

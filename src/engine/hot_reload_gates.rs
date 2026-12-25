@@ -231,6 +231,10 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     if saved(crate::renderer::particle_defs::FILE) {
         crate::engine::effects_row::reload_effects(state);
     }
+    // The town square's people (2026-12-24, engine/town_life.rs): their timetable, names and colours.
+    if saved(humanity_ship::town_life::FILE) || saved(humanity_ship::town_life::FOLK_FILE) {
+        humanity_ship::town_life::reload(&state.data_dir);
+    }
     // The effect files and what starts each (engine/effects.rs): data/effects/*.ron, data/effects_when.ron. And after
     // the particles or the looks they name were saved: one that was refused for a name there was none of may read now.
     let an_effect = |c: &String| c.replace('\\', "/").rsplit_once('/').is_some_and(|(dir, f)| dir.ends_with(crate::renderer::effect_player::DIR) && f.ends_with(".ron"));
