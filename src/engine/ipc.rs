@@ -5604,7 +5604,7 @@ pub(crate) fn remote_players_json(world: &hecs::World) -> Vec<serde_json::Value>
         .map(|(t, r, buf)| {
             serde_json::json!({
                 "id": r.player_id,
-                "name": r.name,
+                "name": r.person.name,
                 "pos": [t.position.x, t.position.y, t.position.z],
                 "phase": buf.map(|b| format!("{:?}", b.phase)),
             })
@@ -6162,10 +6162,9 @@ mod remote_player_recorder_tests {
             Transform { position: drawn, rotation: Quat::IDENTITY, scale: Vec3::ONE },
             RemotePlayer {
                 player_id: 7,
-                name: "TestBotWalker".to_string(),
+                person: humanity_core::person::Person { name: Some("TestBotWalker".into()), ..Default::default() },
                 look: None,
-                key: None,
-                who: None,
+                is: None,
                 last_position: drawn,
                 target_position: target,
                 last_rotation: Quat::IDENTITY,

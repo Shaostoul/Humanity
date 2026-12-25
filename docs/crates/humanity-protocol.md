@@ -22,7 +22,7 @@ side (net) and the server (relay) compile side by side.
 - **Size:** 31,905 lines in 69 files, 6,289 of them in 23 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `test-support` 6, `native` 1.
 - **May use** (the plan): core. **Uses today** (references in non-test code): nothing.
-- **May be used by** (the plan): relay, net, gui, engine, base, app, big-part. **Used today by:** gui 286, relay 232, net 85, engine 11, base 7, app 3.
+- **May be used by** (the plan): relay, net, gui, engine, base, app, big-part. **Used today by:** gui 287, relay 234, net 85, engine 12, base 7, app 3.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 380 tests, and this runs exactly them, checked against every test's name:
 
@@ -47,10 +47,10 @@ just test-lib --crate humanity-protocol
 | `pq_crypto::DilithiumKeypair` | 8 | net 6, gui 2 |
 | `calendar` | 7 | gui 6, relay 1 |
 | `chat_access::ReadLevel` | 7 | gui 4, relay 3 |
+| `did::WhoIs` | 7 | engine 2, gui 2, net 2, relay 1 |
 | `held_seal` | 7 | relay 4, net 3 |
-| `pipe` | 7 | base 5, engine 1, net 1 |
 
-And 177 more items, 388 references (`node scripts/crate-cards.js --interface humanity-protocol` lists them all).
+And 178 more items, 392 references (`node scripts/crate-cards.js --interface humanity-protocol` lists them all).
 <!-- end generated -->
 
 ## Rules

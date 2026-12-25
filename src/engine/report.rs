@@ -16,6 +16,7 @@
 //! catch-all arm: the pump sits at its file-size budget, so nothing more goes there.
 
 use humanity_core::i18n;
+use humanity_core::person::Person;
 use crate::gui::GuiState;
 use crate::net::outside_help;
 use crate::net::report::{self, DraftProblem, Evidence, ReportContext, ReportDialog, ReportDraft};
@@ -152,6 +153,11 @@ pub(crate) fn open_for_person(gs: &mut GuiState, key: &str) {
     open(gs, ReportDialog { target: key.to_string(), target_name, context: Some(ReportContext::Profile), ..Default::default() });
 }
 
+/// Somebody met in the shared world, from their card there: no evidence, and the target is the server's code for them, named or not.
+pub(crate) fn open_in_world(gs: &mut GuiState, person: &Person) {
+    open(gs, ReportDialog { target: person.who.clone(), target_name: person.called().to_string(), met: Some(person.clone()), context: Some(ReportContext::World), ..Default::default() });
+}
+
 fn open(gs: &mut GuiState, mut dialog: ReportDialog) {
     if dialog.target.is_empty() || dialog.target == gs.profile.profile_public_key {
         return;
@@ -221,9 +227,12 @@ pub(crate) fn send(gs: &mut GuiState) {
             if let (Some(frame), Some(client)) = (out.to_admins.as_ref(), gs.chat.ws_client.as_ref()) {
                 client.send(frame);
             }
-            gs.chat.reports.dialog = None;
-            if let Some(key) = out.block {
-                crate::engine::block::block(gs, &key); // step C: nothing is sent to them
+            let met = gs.chat.reports.dialog.take().and_then(|d| d.met);
+            // Step C: nothing is sent to them.
+            match (out.block, met) {
+                (Some(_), Some(person)) => crate::engine::block::block_person(gs, &person),
+                (Some(key), None) => crate::engine::block::block(gs, &key),
+                (None, _) => {}
             }
         }
         Err(problem) => {
@@ -329,6 +338,46 @@ mod tests {
         let inner = dm_pq::build_signed_inner(&crate::net::keys::IdentityKeys::from_seed(from_seed).unwrap(), from, to, ts, text).unwrap();
         let verified = dm_pq::parse_verify_inner(&inner).unwrap();
         assert!(gs.chat.dm_store.as_mut().unwrap().insert(&verified));
+    }
+
+    /// SOMEBODY MET IN THE WORLD IS REPORTED BY THE SERVER'S CODE FOR THEM, named or not, and "Also block them" blocks whoever that
+    /// is: by the code, and by the key if we know it. The window lies over the world and closes as the cards there do.
+    ///
+    /// RED 2026-12-25 with each of: the key is sent; only the code is blocked; not over the world; Esc leaves it open.
+    #[test]
+    fn somebody_in_the_world_is_reported_by_the_code_for_them() {
+        let ((keys, me), (_, dana)) = (identity(55), identity(56));
+        let nameless = Person { who: "0c".repeat(16), ..Default::default() };
+        let known = Person { who: "0d".repeat(16), name: Some("Dana".into()), key: Some(dana.clone()) };
+        for (person, called) in [(&nameless, "Somebody"), (&known, "Dana")] {
+            let mut gs = app(&me, &keys, "report-world");
+            let (client, sent) = crate::net::ws_client::WsClient::recording();
+            gs.chat.ws_client = Some(client);
+            gs.shell.active_page = crate::gui::GuiPage::None;
+            open_in_world(&mut gs, person);
+            assert!(gs.in_world_modal_open() && gs.reports_in_world());
+            gs.close_in_world_modals();
+            assert!(gs.chat.reports.dialog.is_none() && !gs.in_world_modal_open());
+            open_in_world(&mut gs, person);
+            let d = gs.chat.reports.dialog.as_mut().expect("the window is open");
+            assert_eq!((d.context, d.target_name.as_str()), (Some(ReportContext::World), called));
+            (d.reason, d.also_block) = ("harassment".into(), true);
+            send(&mut gs);
+            let frames: Vec<serde_json::Value> = sent.try_iter().map(|f| serde_json::from_str(&f).unwrap()).collect();
+            let report = frames.iter().find(|f| f["type"] == "report_v2").expect("it went");
+            assert_eq!((&report["target"], &report["context"], &report["evidence"]), (&person.who.clone().into(), &"world".into(), &serde_json::json!([])));
+            assert!(!report.to_string().contains(&dana), "the key is not sent: the server knows who it is");
+            assert!(crate::engine::block::is_blocked(&gs, &person.who));
+            assert_eq!(crate::engine::block::is_blocked(&gs, &dana), person.key.is_some());
+            gs.chat.block_list.as_ref().unwrap().remove_file_for_test();
+        }
+    }
+
+    /// The code such a report was made by is the server's own note, not evidence to show the admins. RED 2026-12-25 with it shown.
+    #[test]
+    fn the_code_in_a_report_is_no_evidence() {
+        let listed = report::parse_reports(&serde_json::json!({ "type": "reports", "items": [{ "id": 1, "context": "world", "evidence": [{ "kind": "world", "who": "0c" }] }] }));
+        assert!(listed[0].evidence.is_empty());
     }
 
     /// A DM report end to end, short of the socket: the store keeps each message's signature,

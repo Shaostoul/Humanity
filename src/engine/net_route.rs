@@ -9,7 +9,7 @@ use humanity_terrain::planet::PlanetDef;
 
 /// Route a `__game__:`-tagged relay message into the multiplayer sync system (v0.472).
 /// `payload` is the JSON AFTER the `__game__:` prefix. Maps the relay's `game_*` wire types
-/// (game_welcome / game_player_joined / game_player_left; movement comes in bytes, `on_moves`) to NetMessage
+/// (game_welcome / game_in_view / game_player_left; movement comes in bytes, `on_moves`) to NetMessage
 /// and queues them for `net_sync` to apply. Other game_* events (quests, perception) are
 /// ignored here -- they are not part of co-presence. Reuses the authenticated chat socket.
 pub(crate) fn route_game_message(state: &mut EngineState, payload: &str) {
@@ -62,11 +62,6 @@ pub(crate) fn route_game_message(state: &mut EngineState, payload: &str) {
     if crate::engine::lending::on_game_message(state, &v, in_shared_world) {
         return;
     }
-    let arr3 = |val: &serde_json::Value| -> Option<[f32; 3]> {
-        let a = val.as_array()?;
-        if a.len() != 3 { return None; }
-        Some([a[0].as_f64()? as f32, a[1].as_f64()? as f32, a[2].as_f64()? as f32])
-    };
     match v.get("type").and_then(|t| t.as_str()) {
         // The host's clock (operator, 2026-09-29: in a shared world it wins).
         // The relay sends this every 5 s to EVERY socket, chat-only ones
@@ -143,24 +138,17 @@ pub(crate) fn route_game_message(state: &mut EngineState, payload: &str) {
             }
         }
         Some("game_player_joined") => {
+            use serde::Deserialize;
             if let (Some(id), Some(pos)) = (
                 v.get("player_id").and_then(|x| x.as_u64()),
-                v.get("position").and_then(&arr3),
+                v.get("position").and_then(|p| <[f32; 3]>::deserialize(p).ok()),
             ) {
-                let name = v.get("name").and_then(|x| x.as_str()).unwrap_or("Player").to_string();
                 let look = v.get("appearance").and_then(humanity_core::player_look::PlayerLook::from_json);
-                let who = v.get("who").and_then(who_is);
+                let (person, is) = person_of(&v);
                 // Someone we blocked is not drawn, and neither is their light (engine/block.rs).
-                let hidden = who.as_ref().is_some_and(|w| crate::engine::block::may_be_blocked(&state.gui_state, w));
+                let hidden = crate::engine::block::hides(&state.gui_state, &person, is.as_ref());
                 let woke = !hidden && v.get("woke").and_then(|w| w.as_bool()).unwrap_or(false);
-                state.net_sync.queue_messages(vec![NetMessage::PlayerJoined {
-                    player_id: id as u32,
-                    name,
-                    position: pos,
-                    look,
-                    who,
-                    woke,
-                }]);
+                state.net_sync.queue_messages(vec![NetMessage::PlayerJoined { player_id: id as u32, person, is, position: pos, look, woke }]);
             }
         }
         Some("game_player_left") => {
@@ -303,7 +291,7 @@ fn crew_work(e: &serde_json::Value, name: Option<&serde_json::Value>, work: [Opt
 }
 
 /// What one entity of a welcome's world snapshot (or a `game_in_view`, increment 4) asks of the
-/// sync: another player to draw (`PlayerJoined`, with their name and look), or a talkable crew
+/// sync: another player to draw (`PlayerJoined`, with their name, if we may know it, and look), or a talkable crew
 /// member (`NpcProfile`, with the lines the relay wrote for it); nothing for ourselves
 /// (`own_id`) or for things that are neither (equipment, windows).
 pub(crate) fn snapshot_entry_messages(e: &serde_json::Value, own_id: Option<u32>) -> Vec<crate::net::protocol::NetMessage> {
@@ -321,28 +309,11 @@ pub(crate) fn snapshot_entry_messages(e: &serde_json::Value, own_id: Option<u32>
         if Some(eid as u32) == own_id {
             return msgs; // skip ourselves
         }
-        // Real name from the entity's `name` component (v0.774,
-        // relay stamps it at join); "Player" only if an older
-        // snapshot lacks it.
-        let name = e
-            .get("components")
-            .and_then(|c| c.get("name"))
-            .and_then(|n| n.as_str())
-            .unwrap_or("Player")
-            .to_string();
-        let look = e
-            .get("components")
-            .and_then(|c| c.get("appearance"))
-            .and_then(humanity_core::player_look::PlayerLook::from_json);
-        let who = e.get("components").and_then(|c| c.get("who")).and_then(who_is);
-        msgs.push(NetMessage::PlayerJoined {
-            player_id: eid as u32,
-            name,
-            position: pos,
-            look,
-            who,
-            woke: false,
-        });
+        // Who they are, as far as we may know that (src/relay/handlers/names_shown.rs), and how they look.
+        let told = &e["components"];
+        let (person, is) = person_of(told);
+        let look = told.get("appearance").and_then(humanity_core::player_look::PlayerLook::from_json);
+        msgs.push(NetMessage::PlayerJoined { player_id: eid as u32, person, is, position: pos, look, woke: false });
         return msgs;
     }
     // Crew NPC dialogue capture (v0.797): any snapshot entity
@@ -426,6 +397,10 @@ pub(crate) fn on_moves(state: &mut EngineState, messages: &[Vec<u8>]) {
 }
 
 /// Who somebody is, as the relay names them.
+fn person_of(told: &serde_json::Value) -> (humanity_core::person::Person, Option<humanity_protocol::did::WhoIs>) {
+    (serde_json::from_value(told.clone()).unwrap_or_default(), told.get("is").and_then(who_is))
+}
+
 fn who_is(v: &serde_json::Value) -> Option<humanity_protocol::did::WhoIs> {
     serde::Deserialize::deserialize(v).ok()
 }
@@ -470,7 +445,7 @@ pub(crate) fn over_the_head(feet: glam::Vec3) -> glam::Vec3 {
 
 /// The names that float over people in the world (2026-09-28): each crew
 /// member (`RemoteNpc`, with their chore under the name) and each other
-/// player (`RemotePlayer`, name only). The relay has always sent a player's
+/// player (`RemotePlayer`, name only) who lets us know their name; nothing floats over anyone else. The relay has always sent a player's
 /// name and the sync kept it, but only the crew were labelled, so another
 /// player was a teal figure with no name. Every name goes just over the top
 /// of the figure drawn for that person: `remote_figure_parts` for a player
@@ -493,16 +468,14 @@ pub(crate) fn nameplate_labels(world: &hecs::World, home: crate::engine::state::
     }
     for (t, player) in world.query::<(&Transform, &RemotePlayer)>().iter() {
         // Someone we blocked: no name over them (engine/block.rs `hides_player`).
-        if hidden(player) {
-            continue;
-        }
+        let Some(name) = player.person.name.clone().filter(|_| !hidden(player)) else { continue };
         labels.push(crate::gui::CrewLabel {
             pos: home.to_render(glam::Vec3::new(
                 t.position.x,
                 remote_figure_top(t.position, player.look.as_ref()) + PLAYER_NAMEPLATE_OVER_HEAD_M,
                 t.position.z,
             )),
-            name: player.name.clone(),
+            name,
             activity: String::new(),
             working: false,
         });
@@ -511,19 +484,18 @@ pub(crate) fn nameplate_labels(world: &hecs::World, home: crate::engine::state::
 }
 
 /// The HUD's co-presence list (v0.774, "N here: ...", gui/pages/hud.rs): the name of every other
-/// player here, sorted. NO dedup (v0.779): two players who both kept the default name are two
-/// people, so the count is the player count. Someone `hidden` leaves out is not named (10m R9:
+/// player here who lets us know it, sorted, and how many more there are. NO dedup (v0.779): two players
+/// of one name are two people, so the count is the player count. Someone `hidden` leaves out is not named (10m R9:
 /// a blocked player, engine/block.rs `hides_player`, is not named here either, as they are not
 /// drawn and have no name over them). Doors still open for them: they still stand there.
-pub(crate) fn copresence_names(world: &hecs::World, hidden: &dyn Fn(&crate::net::sync::RemotePlayer) -> bool) -> Vec<String> {
-    let mut names: Vec<String> = world
-        .query::<&crate::net::sync::RemotePlayer>()
-        .iter()
-        .filter(|r| !hidden(r))
-        .map(|r| r.name.clone())
-        .collect();
+pub(crate) fn copresence_names(world: &hecs::World, hidden: &dyn Fn(&crate::net::sync::RemotePlayer) -> bool) -> (Vec<String>, usize) {
+    let mut here = world.query::<&crate::net::sync::RemotePlayer>();
+    let here: Vec<Option<String>> = here.iter().filter(|r| !hidden(r)).map(|r| r.person.name.clone()).collect();
+    let all = here.len();
+    let mut names: Vec<String> = here.into_iter().flatten().collect();
     names.sort();
-    names
+    let more = all - names.len();
+    (names, more)
 }
 
 /// A part of another player's figure (2026-09-29, appearance sync rung 2),
@@ -1204,7 +1176,7 @@ mod tests {
         let player_out = serde_json::json!({ "type": "game_out_of_view", "entity_id": 5 });
         let crew_in = serde_json::json!({ "type": "game_in_view", "entity": { "entity_id": 9, "entity_type": "npc", "position": [80.0, 1.7, 30.0], "rotation": [0.0, 0.0, 0.0, 1.0], "components": { "name": "Cook Ana", "role": "cook", "dialog": ["Soup's on."], "chore_agent": true, "chore": { "label": "Stirring the pot", "state": "working" } } } });
         let crew_out = serde_json::json!({ "type": "game_out_of_view", "entity_id": 9 });
-        let players = |w: &mut hecs::World| -> Vec<(u32, String)> { w.query_mut::<&RemotePlayer>().into_iter().map(|r| (r.player_id, r.name.clone())).collect() };
+        let players = |w: &mut hecs::World| -> Vec<(u32, String)> { w.query_mut::<&RemotePlayer>().into_iter().map(|r| (r.player_id, r.person.called().to_string())).collect() };
         let crew = |w: &mut hecs::World| -> Vec<(u64, String, bool)> { w.query_mut::<&RemoteNpc>().into_iter().map(|n| (n.entity_id, n.activity.clone(), n.working)).collect() };
         hear(&mut sys, &mut world, player_in.clone());
         assert_eq!(players(&mut world), vec![(5, "Ada".to_string())], "in view: drawn under its name");
@@ -1239,7 +1211,7 @@ mod tests {
         assert_eq!(drawn(&world), vec![5, 9]);
         hear(&mut sys, &mut world, vec![came(6, "player", "Ben"), serde_json::json!({ "type": "game_out_of_view", "entity_id": 5 })]);
         assert_eq!(drawn(&world), vec![6, 9]);
-        assert_eq!(world.query_mut::<&RemotePlayer>().into_iter().next().unwrap().name, "Ben");
+        assert_eq!(world.query_mut::<&RemotePlayer>().into_iter().next().unwrap().person.called(), "Ben");
 
         // Several skips are one question; a welcome that is still on its way gets longer.
         let now = Instant::now();
@@ -1619,6 +1591,7 @@ mod tests {
         use glam::{Quat, Vec3};
         let mut world = hecs::World::new();
         let at = |p: Vec3| Transform { position: p, ..Transform::default() };
+        let called = |name: &str| humanity_core::person::Person { name: Some(name.into()), ..Default::default() };
         world.spawn((
             at(Vec3::new(1.0, 1.0, 0.0)),
             RemoteNpc {
@@ -1641,7 +1614,7 @@ mod tests {
             at(Vec3::new(5.0, 1.7, 0.0)),
             RemotePlayer {
                 player_id: 7,
-                name: "Test Pilot".into(),
+                person: called("Test Pilot"),
                 last_position: Vec3::ZERO,
                 target_position: Vec3::ZERO,
                 last_rotation: Quat::IDENTITY,
@@ -1652,8 +1625,7 @@ mod tests {
                 posture: Default::default(),
                 doing: Default::default(),
                 look: None,
-                who: None,
-                key: None,
+                is: None,
             },
         ));
         let tallest = humanity_core::player_look::PlayerLook { skin: [0.6, 0.4, 0.3], hair: [0.1, 0.05, 0.02], height: humanity_core::player_look::HEIGHT_MAX, body: String::new(), shape: Default::default(), ..Default::default() };
@@ -1661,7 +1633,7 @@ mod tests {
             at(Vec3::new(-5.0, 1.7, 0.0)),
             RemotePlayer {
                 player_id: 8,
-                name: "Tall Pilot".into(),
+                person: called("Tall Pilot"),
                 last_position: Vec3::ZERO,
                 target_position: Vec3::ZERO,
                 last_rotation: Quat::IDENTITY,
@@ -1672,8 +1644,7 @@ mod tests {
                 posture: Default::default(),
                 doing: Default::default(),
                 look: Some(tallest.clone()),
-                who: None,
-                key: None,
+                is: None,
             },
         ));
         let labels = nameplate_labels(&world, crate::engine::state::HomeFrame::at(Vec3::new(0.0, 0.0, 10.0)), &|_| false);

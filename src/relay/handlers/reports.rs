@@ -10,7 +10,7 @@
 //! THE MESSAGES (exact names; the clients build against these):
 //! - client to relay, from the signed-in socket: `{"type":"report_v2","target","context",
 //!   "reason","note","evidence":[...],"ts","sig"}` ([`handle_report`]). `context` is one of
-//!   `dm`, `post`, `group`, `profile`, `media`; `note` at most [`NOTE_MAX_CHARS`] characters; `sig` the
+//!   `dm`, `post`, `group`, `profile`, `media`, `world` (below); `note` at most [`NOTE_MAX_CHARS`] characters; `sig` the
 //!   reporter's Dilithium3 signature over `"hum/report/v1\n{reporter}\n{target}\n{reason}\n
 //!   {evidence_hash}\n{ts}"` (pq_crypto `report_preimage`), where `evidence_hash` is the
 //!   lowercase hex BLAKE3 of the `evidence` value's JSON text exactly as it arrived (clients send
@@ -46,6 +46,12 @@
 //! carries the key to the file, which could be abuse imagery that no volunteer admin may be
 //! handed, and it cannot be cut out without breaking the sender's signature. The reporter is told
 //! only [`FILE_IN_EVIDENCE`], and nothing of the report is kept.
+//!
+//! SOMEBODY IN THE SHARED WORLD (`world`, 2026-12-25) is reported by pointing at them, whether their name may be known or not: `target`
+//! is the code this server gave the reporter for them (names_shown.rs), and so is what is signed. The report is kept about the person
+//! it stands for, so the admins know who it was, with a first item of evidence of the server's own, `{"kind":"world","who":code}`. The
+//! reporter learns nothing by it: not from an answer (that they have reported this person already, by their name or in the world, is
+//! said of the one alone), nor from what their account exports (storage/account.rs).
 //!
 //! REFUSED, with a notice to the reporter alone and nothing kept: a bad signature, an unknown
 //! reason, a report about yourself, more than [`REPORTS_PER_HOUR`] reports in an hour, a second
@@ -90,8 +96,10 @@ pub const EVIDENCE_MAX_BYTES: usize = 64 * 1024;
 pub const REPORTS_PER_HOUR: usize = 3;
 /// How long before the same reporter may report the same person again, ms (24 hours).
 pub const SAME_TARGET_COOLDOWN_MS: i64 = 24 * 3_600_000;
+/// The context of a report about somebody in the shared world.
+pub const IN_THE_WORLD: &str = "world";
 /// Where a report was made. `media` (2026-10-11): an item on the Media page (A5).
-pub const CONTEXTS: [&str; 5] = ["dm", "post", "group", "profile", "media"];
+pub const CONTEXTS: [&str; 6] = ["dm", "post", "group", "profile", "media", "world"];
 /// What an admin or moderator may decide.
 /// `hide_and_keep` (2026-11-20, handlers/held.rs, docs/design/hide-and-keep.md) takes the post out
 /// of every view and keeps it sealed to the server owner's key card.
@@ -464,6 +472,7 @@ pub(crate) fn without_files_or_links(text: &str) -> String {
 
 /// A report that passed every check, ready to keep.
 struct Checked {
+    /// The key of whoever it is about.
     target: String,
     context: String,
     reason: String,
@@ -478,7 +487,7 @@ struct Checked {
 /// Check `report_v2` from `reporter` (the signed-in socket's key), whose frame text was `text`:
 /// the report to keep, or why it is refused (said to the reporter). Cheapest first: the shape,
 /// then the limits, then the reporter's signature, and only then the evidence's own signatures.
-fn check_report(state: &RelayState, reporter: &str, raw: &Value, text: &str, now: i64) -> Result<Checked, String> {
+async fn check_report(state: &RelayState, reporter: &str, raw: &Value, text: &str, now: i64) -> Result<Checked, String> {
     let field = |k: &str| raw.get(k).and_then(Value::as_str);
     let target = field("target").unwrap_or("");
     // An identity key is ASCII (hex, or a bot's `bot_` name): anything else names nobody.
@@ -495,8 +504,9 @@ fn check_report(state: &RelayState, reporter: &str, raw: &Value, text: &str, now
     }
     let context = field("context").unwrap_or("");
     if !CONTEXTS.contains(&context) {
-        return Err("it does not say where it happened (a direct message, a post, a group, a profile or the Files page).".to_string());
+        return Err("it does not say where it happened (a direct message, a post, a group, a profile, the Files page or the world).".to_string());
     }
+    let in_world = context == IN_THE_WORLD;
     let note = match raw.get("note") {
         None | Some(Value::Null) => "",
         Some(Value::String(s)) => s.as_str(),
@@ -530,7 +540,11 @@ fn check_report(state: &RelayState, reporter: &str, raw: &Value, text: &str, now
     if filed >= REPORTS_PER_HOUR {
         return Err(format!("you have sent {REPORTS_PER_HOUR} reports in the last hour, this server's limit. Please wait before sending another."));
     }
-    if state.db.reported_since(reporter, target, now - SAME_TARGET_COOLDOWN_MS).unwrap_or(false) {
+    let person = if in_world { super::names_shown::whose(state, reporter, target).await.ok_or("they have left, and this server no longer knows who they were.")? } else { target.to_string() };
+    if person == reporter {
+        return Err("you can't report yourself.".to_string());
+    }
+    if state.db.reported_since(reporter, &person, in_world, now - SAME_TARGET_COOLDOWN_MS).unwrap_or(false) {
         return Err("you already reported this person in the last 24 hours, and the admins have that report.".to_string());
     }
 
@@ -538,9 +552,10 @@ fn check_report(state: &RelayState, reporter: &str, raw: &Value, text: &str, now
     if !verify_report_sig(reporter, target, reason, &evidence_hash, ts, sig) {
         return Err("its signature did not check out. Try again from the app.".to_string());
     }
-    let kept: Vec<Value> = items.into_iter().map(|item| item.keep(state, reporter, target)).collect();
+    let pointed_at = in_world.then(|| serde_json::json!({ "kind": IN_THE_WORLD, "who": target }));
+    let kept: Vec<Value> = pointed_at.into_iter().chain(items.into_iter().map(|item| item.keep(state, reporter, target))).collect();
     Ok(Checked {
-        target: target.to_string(),
+        target: person,
         context: context.to_string(),
         reason: reason.to_string(),
         note: note.to_string(),
@@ -556,7 +571,7 @@ fn check_report(state: &RelayState, reporter: &str, raw: &Value, text: &str, now
 /// answer `report_received {id}`, and tell the admins and moderators online that it came.
 pub async fn handle_report(state: &Arc<RelayState>, reporter: &str, raw: &Value, text: &str) {
     let now = now_ms();
-    let c = match check_report(state, reporter, raw, text, now) {
+    let c = match check_report(state, reporter, raw, text, now).await {
         Ok(c) => c,
         Err(why) if why == FILE_IN_EVIDENCE => return tell(state, reporter, why),
         Err(why) => return tell(state, reporter, format!("Your report was not sent: {why}")),

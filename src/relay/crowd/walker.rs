@@ -16,8 +16,8 @@ use crate::relay::storage::Storage;
 use crate::relay::world_room::Trip;
 use humanity_ship::ship_space::Aabb;
 
-/// What others are shown of somebody: the kind of thing they are, and the parts anybody may know
-/// (game_interest.rs `components_seen_by_others`).
+/// What the beats read of somebody: the kind of thing they are, and what anybody may know of it. Of a player it holds their
+/// name too, which only some may know: handlers/names_shown.rs says who.
 #[derive(Debug, Clone, Default)]
 pub struct Card {
     pub kind: String,
@@ -198,6 +198,11 @@ impl Walker {
         view.seen = drawn.map(known).collect();
         view.seen.sort_unstable_by_key(|s| s.id);
         view.seen.dedup_by_key(|s| s.id);
+    }
+
+    /// The next beat tells them anew of these, if it still sees them.
+    pub fn meets_again(&self, ids: &[u64]) {
+        self.view().seen.retain(|s| !ids.contains(&s.id));
     }
 
     /// Their app answered a ping that went out behind a beat.

@@ -13,6 +13,7 @@
 
 use glam::Vec3;
 use humanity_core::ecs::components::Outfit;
+use humanity_core::person::Person;
 use serde::{Deserialize, Serialize};
 
 use crate::death_pack::PackPlace;
@@ -136,23 +137,25 @@ pub struct Dropped {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Shared {
     pub id: String,
-    /// Whose it was: their name, and their key.
-    pub by: String,
-    pub by_key: String,
+    /// Whose it was.
+    pub by: Person,
+    /// This person's own.
+    pub mine: bool,
     /// It can only be borrowed.
     pub lent: bool,
     /// This person has asked for it and has no answer yet.
     pub asked: bool,
 }
 
-/// One that lies in a server's shared world, as the server tells of it: in the ship's metres.
+/// One that lies in a server's shared world, as the server tells one person of it (src/relay/handlers/names_shown.rs): in the ship's metres.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Lying {
     pub id: String,
     pub goods: Goods,
     pub at: [f32; 3],
-    pub by: String,
-    pub by_key: String,
+    /// Whose it was, and whether that is this person themselves.
+    pub by: Person,
+    pub mine: bool,
     /// It is its owner's still, who is down, and can only be borrowed (src/relay/handlers/lending.rs).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub lent: bool,
@@ -308,7 +311,7 @@ pub fn show(world: &mut hecs::World, things: Vec<Lying>, all: bool) {
     let gone: Vec<String> = if all { shared(world) } else { things.iter().map(|t| t.id.clone()).collect() };
     hide(world, &gone);
     for t in things {
-        let shared = Shared { id: t.id, by: t.by, by_key: t.by_key, lent: t.lent, asked: false };
+        let shared = Shared { id: t.id, by: t.by, mine: t.mine, lent: t.lent, asked: false };
         world.spawn((Dropped { goods: t.goods, place: PackPlace::Aboard { at: t.at }, lay_s: 0.0, shared: Some(shared) },));
     }
 }

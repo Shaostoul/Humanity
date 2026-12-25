@@ -1381,6 +1381,7 @@ impl GameWorld {
             if let Some(w) = self.walkers.remove(&id) {
                 self.crowd.leaves(&w);
             }
+            self.crowd.names.change().forget(owner_key);
             self.home_doors.change().forget(id);
             self.pieces.forget(id);
         }

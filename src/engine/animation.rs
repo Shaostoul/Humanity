@@ -1894,7 +1894,7 @@ fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
             skin: r.look.as_ref().map(|l| l.skin),
             hair: r.look.as_ref().map(|l| l.hair),
             eyes: r.look.as_ref().and_then(|l| l.eyes),
-            iris: r.key.as_deref().map(super::eyes::number_of_key),
+            iris: r.person.key.as_deref().map(super::eyes::number_of_key),
             outfit: None,
             up: Vec3::Y,
             // How they stand, as their newest update said (rung 2a).
@@ -2682,7 +2682,7 @@ pub(crate) fn draw_people(
     let hour = humanity_systems::time::ship_hour(&state.data_store);
     let talks_with = state.gui_state.world_people.npc_talk_target;
     let friends: std::collections::HashSet<u32> = (state.gui_state.chat.dm_store.as_ref())
-        .map(|store| state.game_world.world.query::<&crate::net::sync::RemotePlayer>().iter().filter(|r| r.key.as_ref().is_some_and(|k| store.is_friend(k))).map(|r| r.player_id).collect())
+        .map(|store| state.game_world.world.query::<&crate::net::sync::RemotePlayer>().iter().filter(|r| r.person.key.as_ref().is_some_and(|k| store.is_friend(k))).map(|r| r.player_id).collect())
         .unwrap_or_default();
     let looks = state.camera.forward();
     let mut near_rank = vec![usize::MAX; people.len()];

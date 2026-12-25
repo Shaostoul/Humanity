@@ -266,6 +266,16 @@ Light comes through leaves from behind, leaves deep in a plant are darker, and l
 Graphics, "Leaves and grass in the light": Full or Simplified. A leaf's veins hold light back. For modders: `data/lighting/leaves.ron`. Updated in the commit: FEATURES.md,
 lighting.md, ship-generator.md, plant-impostors.md. Still to update: `docs/user/` where it lists the graphics settings, and
 `docs/user/creating/` where it lists the files under `data/lighting/`.
+### 2026-12-25, who sees your name in the world (docs/design/names-in-the-world.md)
+
+What a person sees: Safety > Who can reach me has a new row, "Your name in the world": nobody, friends (until you choose) or anyone. Whoever
+may not see a name sees none over the head and "Somebody" in an offer, at the door and in the list of who is in a home; the list of who
+is here counts them ("3 here: Ada and 2 others"). The card of a person in the world (face them, E) has two new buttons, Block and
+Report, which work for somebody without a name too. A report made there says "In the shared world" to the admins, who see who it was.
+
+- Done in the same change: names-in-the-world.md, blocking-and-safe-mode.md, cryptography.md, onboarding.md, FEATURES.md.
+- Out of date: guides, help and pictures that say everybody sees everybody's name in the game, or that list the rows of Who can reach
+  me; the guide on blocking and reporting (the card is a new place for both); the new words in the other languages.
 
 ### 2026-12-25, daylight on the ship, and paints that keep their colour at night (lighting.md 2.8b and 2.9, ship-generator.md section 9)
 
