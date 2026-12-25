@@ -82,6 +82,14 @@
       align-items: center; overflow-x: auto; margin-bottom: var(--space-xs);
     }
     .channel-access-row { display: contents; }
+    .channel-pinned-row { grid-column: 1 / -1; }
+    .channel-pinned-text { width: 100%; resize: vertical; font: inherit; }
+    .channel-access-grid .channel-heading { width: 14em; max-width: 100%; }
+    /* How long each room keeps its messages (/shared/keep-time.js), under its pinned text. */
+    .channel-keep, .channel-under { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); margin-bottom: var(--space-sm); }
+    .keep-time { display: inline-flex; align-items: center; gap: var(--space-xs); }
+    .channel-access-grid .keep-time .hos-select { width: auto; }
+    .channel-keep-warn { color: var(--warning); font-size: var(--text-sm); }
     .channel-access-head { color: var(--text-secondary); font-size: var(--text-sm); }
     .channel-access-grid .hos-select { width: 100%; }
     .channel-access-lines p { margin: 0; }
@@ -369,7 +377,8 @@
 <script src="/shared/blake3.js?v=3"></script>
 <script src="/shared/admin-actions.js?v=2026122230"></script>
 <script src="/shared/world-line.js?v=3"></script>
-<script src="/pages/server-settings-console.js?v=2026122503"></script>
+<script src="/shared/keep-time.js?v=2026122401"></script>
+<script src="/pages/server-settings-console.js?v=2026122504"></script>
 <script src="/pages/backups-admin.js?v=2026122230"></script>
 <script src="/pages/server-settings-app.js?v=2026122401"></script>
 </body>

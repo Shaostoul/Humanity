@@ -47,6 +47,9 @@ pub mod hash;
 /// tungstenite's sockets take it as the only one compiled.
 pub mod http_client;
 pub mod kdf;
+/// How long a room keeps its messages (2026-12-24, docs/design/chat-channels.md section 9): the
+/// server's time and each room's own, in minutes. web/shared/keep-time.js is its twin.
+pub mod keep_time;
 /// Key cards (2026-10-22): a person's Kyber768 key signed by their own Dilithium3 identity, so
 /// any app can check the key it seals to really is theirs whatever server delivered it. Shared by
 /// the relay and the desktop app; web/shared/key-card.js is its twin.

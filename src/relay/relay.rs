@@ -595,10 +595,9 @@ pub struct ChannelInfo {
     /// `read_only` flag meant before 2026-11-02).
     pub read_level: String,
     pub post_level: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub category_id: Option<i64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub category_name: Option<String>,
+    /// The heading it stands under in the list of rooms (chat-channels.md section 10); empty: none.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub heading: String,
     #[serde(default)]
     pub federated: bool,
     /// Whether voice chat is enabled for this channel. Default `true` for
@@ -618,14 +617,14 @@ pub struct ChannelInfo {
     /// line against it as they type.
     #[serde(default)]
     pub max_chars: u32,
-}
-
-/// Category info sent to clients.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct CategoryInfo {
-    pub id: i64,
-    pub name: String,
-    pub position: i32,
+    /// The text pinned at the channel's top (2026-12-24, docs/design/chat-channels.md section 8);
+    /// empty: none. Everyone who is sent the channel list is sent it, as they are its description.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub pinned_text: String,
+    /// How long the channel keeps its messages, in minutes (2026-12-24, chat-channels.md section 9);
+    /// 0: forever; none: as the server (`message_keep_minutes` in its settings).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keep_minutes: Option<i64>,
 }
 
 /// Link preview data sent with messages.
@@ -864,8 +863,6 @@ pub enum RelayMessage {
     #[serde(rename = "channel_list")]
     ChannelList {
         channels: Vec<ChannelInfo>,
-        #[serde(skip_serializing_if = "Option::is_none")]
-        categories: Option<Vec<CategoryInfo>>,
     },
 
     /// Admin updates a channel's metadata (name / description), who can read and post in it
@@ -891,6 +888,15 @@ pub enum RelayMessage {
         /// The channel's own longest line (GitHub #85); 0: each poster's role limit.
         #[serde(default)]
         max_chars: Option<u32>,
+        /// The text pinned at the channel's top (chat-channels.md section 8); empty: none.
+        #[serde(default)]
+        pinned_text: Option<String>,
+        /// How long it keeps its messages, in minutes; 0: forever; below 0: as the server again.
+        #[serde(default)]
+        keep_minutes: Option<i64>,
+        /// The heading it stands under (chat-channels.md section 10); empty: none.
+        #[serde(default)]
+        heading: Option<String>,
     },
 
     /// Client requests the current server-wide settings (v0.200.0).
@@ -1118,10 +1124,9 @@ pub enum RelayMessage {
         dm_mailbox_ttl_days: Option<i64>,
         /// The organisation door (rung 0): door notes' days in a mailbox, MiB one sender may put a day.
         #[serde(default)] org_mail_ttl_days: Option<i64>, #[serde(default)] door_day_mib: Option<i64>,
-        /// Days to keep public messages (0 = forever). Privacy
-        /// maximization, 2026-08-24.
+        /// Minutes the rooms without a time of their own keep their messages (0 = forever).
         #[serde(default)]
-        message_retention_days: Option<i64>,
+        message_keep_minutes: Option<i64>,
         /// Days an erase is remembered, and the most remembered at once (BUG-135, 2026-10-04).
         #[serde(default)]
         erased_accounts_ttl_days: Option<i64>,
@@ -1632,6 +1637,15 @@ pub enum RelayMessage {
     PinsSync {
         channel: String,
         pins: Vec<PinData>,
+    },
+
+    /// Messages past their room's time were deleted (handlers/keep_time.rs): the apps take the lines
+    /// sent before `before` (milliseconds) off the screen, pinned ones aside. `channel` is the room;
+    /// empty: every room without a time of its own.
+    #[serde(rename = "messages_expired")]
+    MessagesExpired {
+        channel: String,
+        before: u64,
     },
 
     /// Server broadcasts when a message is pinned.
@@ -3382,12 +3396,9 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                     let _ = ws_tx.send(Message::Text(serde_json::to_string(&frame).unwrap().into())).await;
                 }
 
-                // Send channel list with category info.
+                // Send the channel list.
                 {
-                    let channel_infos = build_channel_list(&state.db);
-                    let categories: Vec<CategoryInfo> = state.db.list_categories().unwrap_or_default().into_iter()
-                        .map(|(id, name, pos)| CategoryInfo { id, name, position: pos }).collect();
-                    let ch_msg = serde_json::to_string(&RelayMessage::ChannelList { channels: channel_infos, categories: Some(categories) }).unwrap();
+                    let ch_msg = serde_json::to_string(&RelayMessage::ChannelList { channels: build_channel_list(&state.db) }).unwrap();
                     let _ = ws_tx.send(Message::Text(ch_msg.into())).await;
                 }
 
@@ -4115,6 +4126,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                                     let post = if read_only { humanity_protocol::chat_access::PostLevel::Mods } else { humanity_protocol::chat_access::PostLevel::Members };
                                                     match state_clone.db.create_channel(&ch_name, &ch_name, desc_opt, &my_key_for_recv, post) {
                                                         Ok(true) => {
+                                                            crate::relay::default_channels::settle_if_default(&state_clone.db, &ch_name);
                                                             // Broadcast updated channel list to everyone.
                                                             broadcast_channel_list(&state_clone);
                                                             let ro_label = if read_only { " (read-only)" } else { "" };
@@ -4874,92 +4886,6 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                                 });
                                             }
                                         }
-                                        "/category-create" => {
-                                            let role = state_clone.db.get_role(&my_key_for_recv).unwrap_or_default();
-                                            if !is_admin_role(&role) {
-                                                let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Only admins can create categories.".to_string() };
-                                                let _ = state_clone.broadcast_tx.send(private);
-                                            } else {
-                                                let cat_name = trimmed.split_whitespace().nth(1).unwrap_or("").to_string();
-                                                if cat_name.is_empty() {
-                                                    let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Usage: /category-create <name>".to_string() };
-                                                    let _ = state_clone.broadcast_tx.send(private);
-                                                } else {
-                                                    match state_clone.db.create_category(&cat_name, 100) {
-                                                        Ok(_id) => {
-                                                            broadcast_channel_list(&state_clone);
-                                                            let sys = RelayMessage::System { message: format!("📁 Category '{}' created.", cat_name) };
-                                                            let _ = state_clone.broadcast_tx.send(sys);
-                                                        }
-                                                        Err(e) => {
-                                                            tracing::error!("Category create error: {e}");
-                                                            let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: format!("Error: {e}") };
-                                                            let _ = state_clone.broadcast_tx.send(private);
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        "/category-delete" => {
-                                            let role = state_clone.db.get_role(&my_key_for_recv).unwrap_or_default();
-                                            if !is_admin_role(&role) {
-                                                let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Only admins can delete categories.".to_string() };
-                                                let _ = state_clone.broadcast_tx.send(private);
-                                            } else {
-                                                let cat_name = trimmed.split_whitespace().nth(1).unwrap_or("").to_string();
-                                                if cat_name.is_empty() {
-                                                    let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Usage: /category-delete <name>".to_string() };
-                                                    let _ = state_clone.broadcast_tx.send(private);
-                                                } else if state_clone.db.delete_category(&cat_name).unwrap_or(false) {
-                                                    broadcast_channel_list(&state_clone);
-                                                    let sys = RelayMessage::System { message: format!("📁 Category '{}' deleted.", cat_name) };
-                                                    let _ = state_clone.broadcast_tx.send(sys);
-                                                } else {
-                                                    let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: format!("Category '{}' not found.", cat_name) };
-                                                    let _ = state_clone.broadcast_tx.send(private);
-                                                }
-                                            }
-                                        }
-                                        "/category-rename" => {
-                                            let role = state_clone.db.get_role(&my_key_for_recv).unwrap_or_default();
-                                            if !is_admin_role(&role) {
-                                                let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Only admins can rename categories.".to_string() };
-                                                let _ = state_clone.broadcast_tx.send(private);
-                                            } else {
-                                                let parts: Vec<&str> = trimmed.split_whitespace().collect();
-                                                if parts.len() < 3 {
-                                                    let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Usage: /category-rename <old> <new>".to_string() };
-                                                    let _ = state_clone.broadcast_tx.send(private);
-                                                } else if state_clone.db.rename_category(parts[1], parts[2]).unwrap_or(false) {
-                                                    broadcast_channel_list(&state_clone);
-                                                    let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: format!("Renamed category '{}' to '{}'.", parts[1], parts[2]) };
-                                                    let _ = state_clone.broadcast_tx.send(private);
-                                                } else {
-                                                    let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: format!("Category '{}' not found.", parts[1]) };
-                                                    let _ = state_clone.broadcast_tx.send(private);
-                                                }
-                                            }
-                                        }
-                                        "/channel-category" => {
-                                            let role = state_clone.db.get_role(&my_key_for_recv).unwrap_or_default();
-                                            if !is_admin_role(&role) {
-                                                let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Only admins can set channel categories.".to_string() };
-                                                let _ = state_clone.broadcast_tx.send(private);
-                                            } else {
-                                                let parts: Vec<&str> = trimmed.split_whitespace().collect();
-                                                if parts.len() < 3 {
-                                                    let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Usage: /channel-category <channel> <category>".to_string() };
-                                                    let _ = state_clone.broadcast_tx.send(private);
-                                                } else if state_clone.db.set_channel_category(parts[1], parts[2]).unwrap_or(false) {
-                                                    broadcast_channel_list(&state_clone);
-                                                    let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: format!("Moved #{} to category '{}'.", parts[1], parts[2]) };
-                                                    let _ = state_clone.broadcast_tx.send(private);
-                                                } else {
-                                                    let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: format!("Channel '{}' or category '{}' not found.", parts[1], parts[2]) };
-                                                    let _ = state_clone.broadcast_tx.send(private);
-                                                }
-                                            }
-                                        }
                                         _ => {
                                             let private = RelayMessage::Private {
                                                 to: my_key_for_recv.clone(),
@@ -5282,7 +5208,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                             // spreadsheet (v0.192.0). Voice toggle persists
                             // across server restarts because all four flags
                             // live in the SQLite `channels` table.
-                            RelayMessage::ChannelUpdate { channel_id, name, description, read_level, post_level, voice_enabled, federated, max_chars } => {
+                            RelayMessage::ChannelUpdate { channel_id, name, description, read_level, post_level, voice_enabled, federated, max_chars, pinned_text, keep_minutes, heading } => {
                                 let role = state_clone.db.get_role(&my_key_for_recv).unwrap_or_default();
                                 if !is_admin_role(&role) {
                                     let private = RelayMessage::Private {
@@ -5321,10 +5247,23 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                     if let Some(n) = max_chars {
                                         let _ = state_clone.db.set_channel_max_chars(&channel_id, n);
                                     }
+                                    if let Some(text) = pinned_text.as_ref() {
+                                        let _ = state_clone.db.set_channel_pinned_text(&channel_id, text);
+                                    }
+                                    if let Some(heading) = heading.as_ref() {
+                                        let _ = state_clone.db.set_channel_heading(&channel_id, heading);
+                                    }
+                                    if let Some(minutes) = keep_minutes {
+                                        let _ = state_clone.db.set_channel_keep_minutes(&channel_id, minutes);
+                                    }
                                     // Rebroadcast — every connected client
                                     // gets a fresh channel_list and updates
                                     // its local chat_channels accordingly.
                                     broadcast_channel_list(&state_clone);
+                                    if keep_minutes.is_some() {
+                                        // A shorter time holds at once.
+                                        crate::relay::handlers::keep_time::sweep_rooms(&state_clone).await;
+                                    }
                                 }
                             }
                             // Server settings — request current state (v0.200.0).
