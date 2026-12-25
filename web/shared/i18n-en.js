@@ -21901,6 +21901,15 @@ window.HOS_I18N_EN = {
     "tier_verified": "Verified",
     "title": "Flood defense"
   },
+  "flood_day": {
+    "hens": "Until then the hens are checking every single one for comfy spots.",
+    "hint": "Every home on the ship. You may look round, and from Flood Day on you can pick one.",
+    "picture": "A hen in a hard hat and glasses ticks homes off a list, with two chicks to help.",
+    "snacks": "(It is a flood of people. Bring snacks, not a boat.)",
+    "tip": "Look round the homes on the ship; from Flood Day on you can pick yours. Under the map is an example of the game's Your home page; the game itself runs in the desktop app.",
+    "title": "Sorry, not yet!",
+    "when": "Homes open on Flood Day."
+  },
   "footer": {
     "content_policy": "Content policy",
     "content_policy_hint": "Opens the content policy in the Library: what is never allowed on HumanityOS servers, how to report it, and what a server's operator does about a report.",

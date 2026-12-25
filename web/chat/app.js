@@ -2356,6 +2356,8 @@ async function sendMessage() {
   // Not connected: the line waits while the page is open and goes when it returns (below).
   const offline = !ws || ws.readyState !== WebSocket.OPEN;
   if (offline && !window.hosOutbox) return;
+  // The room it was written in, whichever is opened while it is checked and signed below (BUG-749).
+  const room = activeChannel;
   if (!identityConfirmed || !myKey || !myName || myName.toLowerCase() === 'anonymous') {
     addNotice(i18n.t('chat.composer_note.identity_starting'), 'yellow', 6);
     return;
@@ -2386,7 +2388,7 @@ async function sendMessage() {
   // (replyRefForChannel), never one made in a group or a DM.
   let replyRef = null;
   if (replyTarget) {
-    replyRef = replyRefForChannel(replyTarget, activeChannel);
+    replyRef = replyRefForChannel(replyTarget, room);
     clearReplyTarget();
   }
 
@@ -2403,7 +2405,7 @@ async function sendMessage() {
     from_name: myName,
     content: content,
     timestamp: timestamp,
-    channel: activeChannel,
+    channel: room,
   };
   if (pqSig) {
     msg.pq_signature = pqSig;
@@ -2414,25 +2416,29 @@ async function sendMessage() {
 
   const key = myKey + ':' + timestamp;
   seenTimestamps.add(key);
+  // Drawn, and out of the box, unless another conversation is open by now or something else is typed.
+  const draw = () => { if (activeChannel === room && roomViewOpen()) addChatMessage(myName, content, timestamp, myKey, false, !!pqSig, replyRef, null); };
+  const emptied = () => {
+    if (input.value.trim() !== content) return;
+    input.value = '';
+    input.style.height = 'auto'; // Reset textarea height after sending.
+    input.focus();
+  };
   if (offline || (window.hosOutbox && !hosOutbox.lineMayGoNow(Date.now()))) {
     // Written while the connection is gone, before it signed in, or behind lines that wait or
     // inside the relay's pace: it waits, "Waiting to send", and goes in turn (chat-outbox.js).
-    addChatMessage(myName, content, timestamp, myKey, false, !!pqSig, replyRef, null);
+    draw();
     pendingLines.set(String(timestamp), content);
-    hosOutbox.keepLine(activeChannel, timestamp, msg);
+    hosOutbox.keepLine(room, timestamp, msg);
     hosOutbox.flush();
-    input.value = '';
-    input.style.height = 'auto';
-    input.focus();
+    emptied();
     return;
   }
   ws.send(JSON.stringify(msg));
   if (window.hosOutbox) hosOutbox.lineWentNow(Date.now());
-  addChatMessage(myName, content, timestamp, myKey, false, !!pqSig, replyRef, null);
+  draw();
   markLineSending(timestamp, content);
-  input.value = '';
-  input.style.height = 'auto'; // Reset textarea height after sending.
-  input.focus();
+  emptied();
 }
 
 let channelAdminCmdInFlight = null;

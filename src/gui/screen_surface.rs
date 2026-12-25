@@ -854,7 +854,7 @@ impl ScreenCore {
         let mut scrolled = false;
         let out = self.ctx.run_pass(input, |ctx| {
             scrolled |= ctx.input(|i| i.smooth_scroll_delta != egui::Vec2::ZERO);
-            // Every pass draws: one that did not left the wall blank for a frame (BUG-749).
+            // Every pass draws: one that did not left the wall blank for a frame (BUG-NEW).
             f(ctx, &mut *guard.state);
         });
         // Explicit, so the restore point is visible: the main UI's handles
@@ -1532,7 +1532,7 @@ mod tests {
         assert!(core.hover_widget(), "egui should report a layer under the pointer after the click");
     }
 
-    /// A PAGE THAT ASKS FOR ITS FRAME TO BE LAID OUT AGAIN IS DRAWN AGAIN (BUG-749): what the wall
+    /// A PAGE THAT ASKS FOR ITS FRAME TO BE LAID OUT AGAIN IS DRAWN AGAIN (BUG-NEW): what the wall
     /// shows is the second drawing, not nothing, and a press counts once.
     ///
     /// Seen red 2026-12-24 with `run_with` drawing its content in the first pass only, as it did:

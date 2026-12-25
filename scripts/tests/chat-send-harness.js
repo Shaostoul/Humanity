@@ -45,7 +45,7 @@ function fakeStorage() {
 
 /** The two modules chat-groups-p2p.js imports: a group message's submission carries its plaintext. */
 const STAND_INS = {
-  "/shared/pq-object.js": { buildGroupMsgV1: async ({ plaintext }) => ({ objectId: "built", submission: { object_type: "group_msg_v1", plaintext } }) },
+  "/shared/pq-object.js": { buildGroupMsgV1: async ({ groupId, plaintext }) => ({ objectId: "built", submission: { object_type: "group_msg_v1", group: groupId, plaintext } }) },
   "/shared/vendor/noble-pq.bundle.js": { blake3: { create: () => ({ update() { return this; }, digest: () => new Uint8Array(32) }) } },
 };
 

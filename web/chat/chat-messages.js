@@ -1130,8 +1130,12 @@ async function sendAttachment(file) {
     await sendEncryptedAttachment(file);
     return;
   }
+  const room = conversationNow();
   const url = await uploadImage(file);
-  if (url) await window.sendComposedContent(url);
+  if (!url) return;
+  // Another conversation opened while it uploaded: it is not sent there.
+  if (conversationNow() !== room) addSystemMessage(i18n.t('chat.upload_web.left_while_uploading'));
+  else await window.sendComposedContent(url);
 }
 
 /** Encrypt a file, upload the ciphertext, and send it as a marker in the DM or group on screen. */
@@ -1462,7 +1466,9 @@ async function sendThreadReply() {
     input.value = '';
     return;
   }
-  if (!ws || ws.readyState !== WebSocket.OPEN || !currentThread) return;
+  // The thread and its room as Reply was pressed, whatever is opened while it is checked and signed (BUG-749).
+  const thread = currentThread, room = activeChannel;
+  if (!ws || ws.readyState !== WebSocket.OPEN || !thread) return;
   // Never my recovery phrase (step F, chat-warnings.js): the reply stays in its box to edit.
   if (typeof recoveryPhraseGuardStops === 'function' && await recoveryPhraseGuardStops(content)) return;
   // /friend-code and /redeem <code> typed here would reach the relay as commands
@@ -1488,13 +1494,13 @@ async function sendThreadReply() {
     from_name: myName,
     content: content,
     timestamp: timestamp,
-    channel: activeChannel,
+    channel: room,
     reply_to: {
-      from: currentThread.from,
-      from_name: currentThread.author,
+      from: thread.from,
+      from_name: thread.author,
       // Never a file's marker, nor any part of one: it holds the file's key (app.js replyQuoteText).
-      content: typeof replyQuoteText === 'function' ? replyQuoteText(currentThread.body) : '',
-      timestamp: currentThread.timestamp,
+      content: typeof replyQuoteText === 'function' ? replyQuoteText(thread.body) : '',
+      timestamp: thread.timestamp,
     },
   };
   // Full-PQ: Dilithium3 `pq_signature` only (no Ed25519 chat sig).
@@ -1504,19 +1510,21 @@ async function sendThreadReply() {
 
   // Add to thread panel immediately, as a row of its own (with its Media cards): the rows already
   // there, their cards included, stay as they are.
-  const messagesDiv = document.getElementById('thread-panel-messages');
-  const none = typeof messagesDiv.querySelector === 'function' ? messagesDiv.querySelector('.thread-none') : null;
-  if (none && typeof none.remove === 'function') none.remove();
-  const row = putThreadMessage(messagesDiv, { from: myKey, author: myName, timestamp, body: content });
-  messagesDiv.scrollTop = messagesDiv.scrollHeight;
-  if (window.hosEmoji) hosEmoji.parse(row);
+  if (currentThread === thread) {
+    const messagesDiv = document.getElementById('thread-panel-messages');
+    const none = typeof messagesDiv.querySelector === 'function' ? messagesDiv.querySelector('.thread-none') : null;
+    if (none && typeof none.remove === 'function') none.remove();
+    const row = putThreadMessage(messagesDiv, { from: myKey, author: myName, timestamp, body: content });
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    if (window.hosEmoji) hosEmoji.parse(row);
+  }
 
   // Also add to main chat.
   const key = myKey + ':' + timestamp;
   seenTimestamps.add(key);
-  addChatMessage(myName, content, timestamp, myKey, false, !!pqSig, msg.reply_to, null);
+  if (activeChannel === room && roomViewOpen()) addChatMessage(myName, content, timestamp, myKey, false, !!pqSig, msg.reply_to, null);
 
-  input.value = '';
+  if (input.value.trim() === content) input.value = '';
 }
 
 // Update thread badge count when a new reply arrives.
