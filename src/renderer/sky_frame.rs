@@ -134,15 +134,34 @@ pub fn twilight_fades(sun_elevation_deg: f64, altitude_m: f64) -> SkyFades {
     SkyFades { glow: fade(NAKED_EYE.glow), figures: fade(NAKED_EYE.figures), halos: fade(NAKED_EYE.halos), air: up_in_the_air as f32 }
 }
 
-/// How high the Sun would stand, in degrees, in a twilight whose sky is as bright as one the Moon lights
-/// with `moon_lux` on level ground. The sky gives about a fifth as much light as the Moon itself; a
-/// twilight gives 3.4 lux with the Sun 6 degrees down and 0.008 with it 12 down, by a steady factor for
-/// each degree. So a high full Moon's sky is a twilight 10 to 11 degrees down: no Milky Way, and only the
+/// How high the Sun would stand, in degrees, in a twilight whose sky gives level ground `lux`: 3.4 with the Sun
+/// 6 degrees down and 0.008 with it 12 down, by a steady factor for each degree.
+pub fn sky_as_twilight_deg(lux: f64) -> f64 {
+    let per_degree = (3.4f64 / 0.008).log10() / 6.0;
+    -6.0 + (lux.max(1.0e-9) / 3.4).log10() / per_degree
+}
+
+/// The same for a sky the Moon lights with `moon_lux` on level ground: the sky gives about a fifth as much light as
+/// the Moon itself. So a high full Moon's sky is a twilight 10 to 11 degrees down: no Milky Way, and only the
 /// brighter stars.
 pub fn moonlit_as_twilight_deg(moon_lux: f32) -> f64 {
     const SKY_SHARE: f64 = 0.2;
-    let per_degree = (3.4f64 / 0.008).log10() / 6.0;
-    -6.0 + ((moon_lux as f64 * SKY_SHARE).max(1.0e-9) / 3.4).log10() / per_degree
+    sky_as_twilight_deg(moon_lux as f64 * SKY_SHARE)
+}
+
+/// What is left of the sky's layers through the roof of a ring whose panes shine with `lux` on its deck
+/// (data/ship/sunline.ron `sky`): the ship's own day hides the stars as Earth's does, and with clear panes there is only space.
+pub fn under_panes(lux: f32) -> SkyFades {
+    let deg = sky_as_twilight_deg(lux as f64);
+    // A star's own light counts for as much as the first ramp has gone, so none pops as the panes clear.
+    SkyFades { air: smoothstep(NAKED_EYE.glow[0], NAKED_EYE.glow[1], deg) as f32, ..twilight_fades(deg, 0.0) }
+}
+
+impl SkyFades {
+    /// Whether nothing of the stars is left to see, and none need be drawn.
+    pub fn gone(&self) -> bool {
+        self.glow <= 0.0 && self.figures <= 0.0 && self.halos <= 0.0 && self.air >= 1.0
+    }
 }
 
 /// Where each layer is fully seen and where it is gone, as sun elevations in
@@ -162,6 +181,21 @@ mod tests {
     use super::*;
 
     const SILVERDALE: (f64, f64) = (47.645, -122.695);
+
+    /// By day a ring's roof is a bright sky with no star in it, and none is drawn; as the panes clear the stars come out one kind after
+    /// another, the brightest first, and at night they are all there.
+    #[test]
+    fn under_shining_panes_there_are_no_stars() {
+        assert!(under_panes(3000.0).gone(), "at noon");
+        let night = under_panes(0.0);
+        assert!(night.glow >= 1.0 && night.figures >= 1.0 && night.halos >= 1.0 && night.air <= 0.0, "at night: {night:?}");
+        let dusk: Vec<SkyFades> = (0..60).map(|k| under_panes(3000.0 * 0.7f32.powi(k))).collect();
+        for w in dusk.windows(2) {
+            assert!(w[1].glow >= w[0].glow && w[1].halos >= w[0].halos && w[1].air <= w[0].air, "darker, and fewer stars: {w:?}");
+        }
+        let out = |what: fn(&SkyFades) -> bool| dusk.iter().position(what).expect("it comes out before the panes are clear");
+        assert!(out(|f| f.halos > 0.0) < out(|f| f.glow > 0.0), "the bright stars before the Milky Way");
+    }
 
     /// Days since J2000.0 of a UTC instant (the engine's own time base:
     /// `unix - 946_728_000`, over a day).

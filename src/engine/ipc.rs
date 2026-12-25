@@ -3352,6 +3352,10 @@ pub(crate) enum ViewPasses {
 /// state fields whichever caller asks, so the live frame and a camera can
 /// never disagree about whether it is day.
 pub(crate) fn sky_daylight(state: &EngineState) -> bool {
+    // Aboard, the roof's milky panes are the sky (data/ship/sunline.ron `sky`).
+    if let Some(light) = state.zone_view.sunline_now.filter(|l| l.sky_lux > 0.0) {
+        return crate::renderer::sky_frame::under_panes(light.sky_lux).gone();
+    }
     state
         .frame_lock_body
         .as_deref()
@@ -3397,6 +3401,9 @@ pub(crate) fn sun_over_anchor(anchor_local: glam::DVec3, rot: glam::DQuat, radiu
 /// sun comes up. Read from the same state as [`sky_daylight`], so the fades
 /// and the gate always agree about the sun.
 pub(crate) fn star_fades(state: &EngineState) -> crate::renderer::sky_frame::SkyFades {
+    if let Some(light) = state.zone_view.sunline_now.filter(|l| l.sky_lux > 0.0) {
+        return crate::renderer::sky_frame::under_panes(light.sky_lux);
+    }
     state
         .frame_lock_body
         .as_deref()
