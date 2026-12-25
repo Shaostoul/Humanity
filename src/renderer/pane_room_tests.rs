@@ -19,7 +19,7 @@ fn ask(rooms: &[Room], places: &[[f32; 3]]) -> Option<Vec<f32>> {
     };
     let line = |head: &str| text.lines().find(|l| l.starts_with(head)).unwrap_or_else(|| panic!("85-room-gi.wgsl has {head}")).to_owned() + "\n";
     let mut src: String = ["struct GiHeader", "struct GiRoom {", "struct GiRooms"].map(whole).concat();
-    src += &["const GI_PICK_OFFSET", "const GI_PICK_MARGIN", "const GI_ROOM_OPEN", "const PANE_IN_M"].map(line).concat();
+    src += &["const GI_PICK_OFFSET", "const GI_PICK_MARGIN", "const GI_GRID_REACH", "const GI_ROOM_OPEN", "const PANE_IN_M"].map(line).concat();
     src += "@group(0) @binding(0) var<storage, read> room_gi: GiRooms;
 @group(0) @binding(1) var<storage, read> asked: array<vec4<f32>>;
 @group(0) @binding(2) var<storage, read_write> told: array<f32>;
@@ -33,10 +33,22 @@ fn ask(@builtin(global_invocation_id) id: vec3<u32>) { told[id.x] = pane_room(as
     let most = |k: usize| rooms.iter().map(|r| r.1[k]).fold(f32::MIN, f32::max);
     let mut table: Vec<[u32; 4]> = vec![
         [least(0), least(1), least(2), 1.0].map(f32::to_bits),
-        [most(0), most(1), most(2), 0.0].map(f32::to_bits),
+        // One square of ground for the whole home (`RoomGrid`), which lists every room.
+        [most(0), most(1), most(2), 1.0].map(f32::to_bits),
         [rooms.len() as u32, 0, 0, 0],
         [0; 4],
     ];
+    let half = |head: &str| -> usize {
+        let l = line(head);
+        l.split_once("u32, ").and_then(|(_, n)| n.trim_end().trim_end_matches(">,").parse().ok()).unwrap_or_else(|| panic!("how many {l} has"))
+    };
+    let mut cells = vec![0u32; half("    cells: array<")];
+    cells[0] = (rooms.len() as u32) << 16;
+    let mut listed = vec![0u32; half("    listed: array<")];
+    for i in 0..rooms.len() {
+        listed[i / 2] |= (i as u32) << (16 * (i % 2));
+    }
+    table.extend(cells.chunks_exact(4).chain(listed.chunks_exact(4)).map(|c| [c[0], c[1], c[2], c[3]]));
     for (i, r) in rooms.iter().enumerate() {
         table.push([r.0[0], r.0[1], r.0[2], 0.0].map(f32::to_bits));
         table.push([r.1[0], r.1[1], r.1[2], 0.0].map(f32::to_bits));
