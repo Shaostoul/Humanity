@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2563 Rust files (1,147,292 lines) under `src/` and `crates/*/src/`; 251 JavaScript files (149,047 lines) under `web/`.
+2566 Rust files (1,147,929 lines) under `src/` and `crates/*/src/`; 251 JavaScript files (149,047 lines) under `web/`.
 
 ## Folders
 
@@ -29,7 +29,7 @@
 - `crates/humanity-music/src/` (52 files)
 - `crates/humanity-protocol/src/` (61 files)
 - `crates/humanity-protocol/src/coin_facts/` (4 files): What the Solana blockchain says about who can change a coin (2026-12-22, step 4 of docs/design/money-page.md; docs/design/wallet.md, "Che...
-- `crates/humanity-ship/src/` (96 files)
+- `crates/humanity-ship/src/` (98 files)
 - `crates/humanity-ship/src/crowd_nav/` (7 files): CROWD NAVIGATION (rung 1, 2026-11-13; the whole plan is docs/design/crowd-navigation.md): people who walk somewhere, through doors, round...
 - `crates/humanity-ship/src/machines/` (6 files): Data-driven machine layout for the 3D home (First-Playable groundwork, v0.427).
 - `crates/humanity-ship/src/ship_gen/` (7 files): The SHIP GENERATOR: every size of colony ship from one short order (docs/design/ship-generator.md).
@@ -58,7 +58,7 @@
 - `src/assets/` (5 files): Asset manager, loads and caches game data with hot-reload support.
 - `src/base/` (10 files): The base service: `HumanityOS --background` (docs/design/base-service.md; rung 0, the skeleton, 2026-12-15).
 - `src/config/` (8 files): Persistent configuration for the native desktop app.
-- `src/engine/` (310 files): Satellites of the native app's main module, extracted from lib.rs (v0.932, tiers A+B of docs/dev/code-structure-plan.md).
+- `src/engine/` (311 files): Satellites of the native app's main module, extracted from lib.rs (v0.932, tiers A+B of docs/dev/code-structure-plan.md).
 - `src/engine/crossing_tests/` (27 files): TESTS OF THE CRATES BELOW, TOGETHER WITH THE ENGINE (the crate split, 2026-10-31, docs/design/crate-split.md, "Not counted, and needed be...
 - `src/engine/mcp/` (6 files): The dev MCP endpoint (2026-10-22): the running game serves the Model Context Protocol on 127.0.0.1, so an AI session drives and inspects...
 - `src/engine/screens/` (10 files): In-world screens (rungs 1 and 2 of the screens ladder, docs/design/in-world-screens.md): the engine side of a native egui page shown on a...
@@ -434,16 +434,17 @@
 - `gardens.rs` (1094): GARDEN PLANS: what fills a home's garden, as data (2026-12-20; docs/design/home-grid.md section 13, "Homes that differ", and its rung 9, "Real plants on the topside"). Main items: GardenPlan, GroundArea, BedBlock, Planting, TrainedRow, Piece, Placed, GARDENS_DIR (+11 more).
 - `greenhouse.rs` (538): REAL GREENHOUSES (2026-12-22; docs/design/home-grid.md section 13.1): a glass roof pitched on bars over a slab that says it is a greenhouse's (`FloorSlab::greenhouse`), and glass walls that stand o... Main items: Builds, Build, Ridge, GreenhouseRoof, House, WallLine, Gap, roofs (+4 more).
 - `half_turn.rs` (308): A HOME TURNED HALF ROUND (2026-12-23, docs/design/ship-generator.md section 11, rung F5). Main items: yaw, point, turns, on_plot, rooms.
+- `hedge_leaves.rs` (233): A HEDGE CLOSE BY, LEAF BY LEAF (2026-12-24; docs/design/home-grid.md section 13.1). Main items: Leaves, Detail, Piece, Laid, laid_near, piece, end_piece, PIECE_M (+1 more).
 - `home_cells.rs` (232): WHICH CELLS OF THE RING PEOPLE CAN LIVE ON, AND WHAT EACH IS CALLED (docs/design/ship-homes-and-logistics.md section 10, rung 1, 2026-12-23). Main items: PlotKey, Homes, address_words, outward, HOMES_FILE.
 - `home_exterior.rs` (401): A HOME'S OUTSIDE, as each plot finishes it (2026-12-22; docs/design/home-grid.md section 13.1 and its 13.6 rung 4): the roof covering a house wears, in the shape its plot was dealt, and the frames... Main items: Facet, face, smooth_face, plain_face, in_metres, outside_faces, COVER_M.
-- `home_fence.rs` (351): FENCES THICKER THAN BOARDS (2026-12-23; docs/design/home-grid.md section 13.1): a clipped hedge and a dry-stone wall, which a plot can be dealt, or a person can pick, for the edges of their plot. Main items: FenceForm, FenceShape, Mesh, Chance, End, Run, FenceRun, moved (+5 more).
+- `home_fence.rs` (387): FENCES THICKER THAN BOARDS (2026-12-23; docs/design/home-grid.md section 13.1): a clipped hedge and a dry-stone wall, which a plot can be dealt, or a person can pick, for the edges of their plot. Main items: FenceForm, FenceShape, Mesh, Chance, End, Run, FenceRun, Outline (+6 more).
 - `home_frame.rs` (258): WHERE THE HOME IS DRAWN (`HomeFrame`): ship metres, the plane the ring's floor is laid flat on (`crate::floor`), put into the space a frame is drawn in. Main items: HomeFrame, EyePlate, Moved.
 - `home_structure.rs` (4632): The home as a FIXED outer box + freely-designed INTERIOR WALLS (v0.532, the node/wall redesign). Main items: OpeningKind, ShellCut, OpenSpan, Opening, LockInstance, ShellPart, ShellGroup, InteriorWall (+44 more).
-- `home_variety.rs` (989): HOME VARIETY: every home of a kind its own, picked per plot (2026-12-20; docs/design/home-grid.md section 13, "Homes: copies now, every home its own later"). Main items: Recipe, Choice, Pick, PlotLook, Surface, PlotFinish, Finishing, RoofForm (+24 more).
+- `home_variety.rs` (995): HOME VARIETY: every home of a kind its own, picked per plot (2026-12-20; docs/design/home-grid.md section 13, "Homes: copies now, every home its own later"). Main items: Recipe, Choice, Pick, PlotLook, Surface, PlotFinish, Finishing, RoofForm (+24 more).
 - `house_move.rs` (384): MOVING HOUSE (2026-12-22, docs/design/home-grid.md section 13.6, rung 6): what stands in a home, stood in another house of its kind. Main items: HouseSpot, HouseMove, Moved, set_out, furnish.
 - `layout.rs` (186): Ship layout, data-driven definitions loaded from RON files. Main items: Direction, RoomType, ShipClass, DoorDef, RoomDef, DeckDef, ShipDef, ShipLayout.
 - `levels.rs` (200): The LEVELS of a ship (Maps increment 3, "into the ship, deck by deck", docs/design/maps-zoom-to-anything.md section 5.7): the floors a person can be on aboard, from the bodies standing in it, so th... Main items: ShipLevel, level_name, standing_bodies, body_on_level, ship_levels, levels_of, level_at, by_ordinal (+3 more).
-- `lib.rs` (217): humanity-ship: the home and the ship as places a person stands in (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-ship.md).
+- `lib.rs` (219): humanity-ship: the home and the ship as places a person stands in (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-ship.md).
 - `lifts.rs` (269): The ship's ELEVATORS as plain data (v0.590, ship homes increment 7): each one aboard with its key, its base, its turn, its type and the STOPS its shaft spans, read from the ship's zones. Main items: LiftKey, Lift, WayUp, ways_up, floor_openings, lifts, LANDING_DOOR_REACH_M, ELEVATOR_SPEED_M_S.
 - `lock_types.rs` (120): Lock TYPES registry (v0.570): the data-driven catalog of locks a door (or wall) can carry, loaded from `data/blueprints/lock_types.ron`. Main items: LockType, LockInteraction, DefeatMethod, LockState, lock_types, lock_type.
 - `machines.rs` (6419): Data-driven machine layout for the 3D home (First-Playable groundwork, v0.427). Main items: MachineStat, MachinePower, MachineDef, MirrorDef, FuelBurn, CameraPose, ScreenDef, MachineStorage (+55 more).
@@ -489,7 +490,7 @@
 - `transit.rs` (224): Transit links (increment 4 of docs/design/ship-homes-and-logistics.md, "getting around at ship scale"): the jumps aboard that are not walking. Main items: TransitLink, links_of, link_at.
 - `wall_collision.rs` (1701): First-person wall + door collision for the home_structure (v0.556). Main items: SegmentKind, WallSegment, door_panel_segment, wall_segments, wall_segments_with_shell_cuts, sight_segments_with_shell_cuts, ship_wall_segments, ship_sight_segments (+10 more).
 - `zone_finder.rs` (251): WHERE THE SHIP'S ROOMS ARE, for whoever asks once per room or home (2026-12-23, ship generator rung F4: many columns of homes open). Main items: Near, ZoneIndex, Zones.
-- tests: `crossing_tests.rs`, `doorway_tests.rs`, `finds_tests.rs`, `furniture_fit_tests.rs`, `greenhouse_tests.rs`, `home_exterior_tests.rs`, `home_fence_tests.rs`, `home_program_tests.rs`, `home_structure_mesh_tests.rs`, `home_vantage_tests.rs`, `homestead_layout_tests.rs`, `house_move_tests.rs`, `lamps_tests.rs`, `levels_tests.rs`, `open_shell_tests.rs`, `pasture_fence_tests.rs`, `refuge_tests.rs`, `respawners_tests.rs`, `room_trim_tests.rs`, `route_tests.rs`, `shared_places_tests.rs`, `ship_model_tests.rs`, `stone_wall_tests.rs`, `stones_tests.rs`, `street_lamps_tests.rs`, `tram_tests.rs`, `unread_file_tests.rs`, `web_plan_tests.rs`
+- tests: `crossing_tests.rs`, `doorway_tests.rs`, `finds_tests.rs`, `furniture_fit_tests.rs`, `greenhouse_tests.rs`, `hedge_leaves_tests.rs`, `home_exterior_tests.rs`, `home_fence_tests.rs`, `home_program_tests.rs`, `home_structure_mesh_tests.rs`, `home_vantage_tests.rs`, `homestead_layout_tests.rs`, `house_move_tests.rs`, `lamps_tests.rs`, `levels_tests.rs`, `open_shell_tests.rs`, `pasture_fence_tests.rs`, `refuge_tests.rs`, `respawners_tests.rs`, `room_trim_tests.rs`, `route_tests.rs`, `shared_places_tests.rs`, `ship_model_tests.rs`, `stone_wall_tests.rs`, `stones_tests.rs`, `street_lamps_tests.rs`, `tram_tests.rs`, `unread_file_tests.rs`, `web_plan_tests.rs`
 
 ## crates/humanity-ship/src/crowd_nav/
 
@@ -969,11 +970,12 @@
 - `group_report.rs` (418): A report about a group reaches the group's creator (section 10j of docs/design/blocking-and-safe-mode.md, 2026-10-10): the desktop app's half that touches the app state, the socket and the server. Main items: Outgoing, target_for, start_finding, creator_found, creator_put, prepare, note_sent, refused (+10 more).
 - `grow_tower.rs` (224): THE GROW TOWER'S BODY (2026-12-22): a column of stacked sections standing on its reservoir under a cap, with a net cup for every plant it holds. Main items: Helix.
 - `guide.rs` (202): GUIDE ME (Maps increment 4, rung 3, 2026-12-22; docs/design/maps-zoom-to-anything.md, "Increment 4: finding your way aboard"): the game leads you to what you chose, a find on the Map ("Guide me") o... Main items: tick, push_line, push_strip.
+- `hedges.rs` (201): THE HEDGES' LEAVES, LAID ROUND THE EYE (2026-12-24; docs/design/home-grid.md section 13.1). Main items: set_off, prepare, push_draws.
 - `held_light.rs` (190): A LIGHT YOU CARRY (2026-12-23, docs/design/lighting.md "A light you carry"). Main items: HeldLight, Carried, toggle, reread, lamp, HELD_LIGHTS_PATH.
 - `held.rs` (235): Hide and keep's frames and jobs in the desktop app (2026-11-20, docs/design/hide-and-keep.md rung 5): the GUI's side of src/net/held.rs. Main items: request_list, on_frame, note_reports_frame, on_private, hide_and_keep, legal_hold, destroy, export (+3 more).
 - `hit_feel.rs` (144): HOW A HIT FEELS, ON THIS COMPUTER (2026-12-23; docs/design/alien-invasions.md, section 14). Main items: BodyNow, frame, body, try_one, json.
 - `home_acts.rs` (156): THE HOME'S ACTIONS, JUDGED ON THIS COMPUTER (companion play rung 2, 2026-11-29; docs/design/companion-play.md sections 4.3 and 4.4): once a step, before the systems tick, every press the walk-up ca... Main items: carry.
-- `home_meshes.rs` (3791): The 3D home's meshes, built and uploaded: homestead rooms, hull wrap, machines and their pipes, the garden's plants, door and window panels, and room lights. Main items: Slot, ShellPiece, HomeDraw, ShellPart, MadeShell, GizmoRoom, GardenDraw, TentDraw (+63 more).
+- `home_meshes.rs` (3793): The 3D home's meshes, built and uploaded: homestead rooms, hull wrap, machines and their pipes, the garden's plants, door and window panels, and room lights. Main items: Slot, ShellPiece, HomeDraw, ShellPart, MadeShell, GizmoRoom, GardenDraw, TentDraw (+63 more).
 - `home_plot.rs` (4471): Your home on the shared ship (increment 1b of docs/design/ship-homes-and-logistics.md). Main items: PlotBox, HomeMove, WelcomeHome, WelcomeContext, OtherKind, JoinGate, JoinStep, ServerFollow (+83 more).
 - `home_probe.rs` (103): The home's air, water and power as the HUD reads them, for the dev IPC's recorder (the `home_systems` block of `debug/remote_players_done.json`, engine/ipc.rs) and the dev MCP's `game_home_state` t... Main items: json.
 - `home_reload.rs` (482): The home live (hot reload rung 3, 2026-12-12): save the home's design, the ship file or the household's machines, and the home is rebuilt around you, where you stand, without a restart. Main items: HomeFiles, Saved, Did, Outcome, HomeReload, read_saved, waits, poll (+4 more).
@@ -987,7 +989,7 @@
 - `interact.rs` (829): INTERACTIONS IN THE WORLD (character animation rung 2b, 2026-11-10; docs/design/character-animation.md sections 3.3 and 17; the anchors and their poses are `humanity_animation::interact`). Main items: Placed, ObjectRef, SeatPlan, Engaged, InteractRuntime, ChairSlide, Handle, plan_seat (+17 more).
 - `ipc_gate.rs` (236): Which games answer dev request FILES (2026-12-12, a security fix: BUG-524, docs/ai/mcp.md, "Safety"). Main items: FileRequests, decide, now, now, set_for_this_thread, ENV_SWITCH.
 - `ipc_parse.rs` (307): Parsers and formatters lifted out of the dev IPC and the socket pump so they can be tested alone: screenshot request and done file, screen status, notification prefs, planet tooltip. Main items: ScreenshotSize, parse_screenshot_request, parse_screenshot_find, screenshot_output_path, screenshot_done_json, merge_provider_status, planet_tooltip_info, parse_pose5.
-- `ipc.rs` (7370): The dev IPC: file-drop requests under `debug/` (screenshot, showcase, camera, autopilot, screens, UI, cloud dumps, remote players, door points), each answered with a done file. Main items: ShowcasePin, PlaceSpec, RequestWatch, ViewPasses, UiIpcStage, UiIpc, StationPark, showcase_value (+72 more).
+- `ipc.rs` (7376): The dev IPC: file-drop requests under `debug/` (screenshot, showcase, camera, autopilot, screens, UI, cloud dumps, remote players, door points), each answered with a done file. Main items: ShowcasePin, PlaceSpec, RequestWatch, ViewPasses, UiIpcStage, UiIpc, StationPark, showcase_value (+72 more).
 - `key_cards.rs` (412): Key cards in the desktop app (2026-10-22, docs/design/key-cards.md): signing our own card, asking servers for other people's, checking every one, pinning, and the change notice. Main items: KeyCardsState, sign_own_card, on_identity, ensure_pins, want, people_to_seal_to, want_people, note_listed (+11 more).
 - `keybind_capture.rs` (213): Keybind CAPTURE step (Settings > Controls, 2026-08-12), extracted from lib.rs's raw winit keyboard arm per the monolith ratchet. Main items: handle_keybind_capture.
 - `launch_focus.rs` (440): Launch-focus policy: does this boot deserve the foreground? Main items: launch_audio, open_audio_on_click, launch_in_background, launch_show, quiet_asked, show_window_behind, show_window_behind_as, show_window_behind.
@@ -1012,7 +1014,7 @@
 - `mess_hall.rs` (216): THE MESS HALL SERVES (ship homes increment 6, lane 1D, docs/design/ship-homes-increment-6-plan.md 3.8): E at the mess hall's serving counter opens its card, which offers a free crew meal and drinki... Main items: Counter, Meal, walk_to_counter, card_offers_meal, nearest_counter_m, take_meal, fill_bottles, take_meal_at (+3 more).
 - `mine_tasks.rs` (153): Tasks of my own: the desktop's half that touches the app and the sockets (docs/design/tasks.md rung 1, 2026-11-02, fixing BUG-217). Main items: ensure, add, change, delete, flush, screens_dm.
 - `mirrors.rs` (461): MIRRORS: the engine's side of the planar reflection (2026-11-21, docs/design/mirrors.md). Main items: MirrorQuad, Active, Pane, Mirrors, Probe, start_probe, glass_box, eye_home (+12 more).
-- `mod.rs` (572): Satellites of the native app's main module, extracted from lib.rs (v0.932, tiers A+B of docs/dev/code-structure-plan.md).
+- `mod.rs` (574): Satellites of the native app's main module, extracted from lib.rs (v0.932, tiers A+B of docs/dev/code-structure-plan.md).
 - `move_check.rs` (738): The game's half of the relay's speed check (increment 4 of docs/design/ship-homes-and-logistics.md, "getting around at ship scale"; the relay's half is src/relay/handlers/move_check.rs). Main items: Correction, ScriptedWalk, WalkPose, ClientMoves, declare, teleport_rearm, teleporter_tick, teleport_landing (+13 more).
 - `movie.rs` (871): MOVIE MODE: record the live view to a video file, frame-exact (2026-09-30, the clip maker, `scripts/make-clips.js`). Main items: Key, RecordSpec, Recorder, Incoming, ease, pose_at, descend_mps, ffmpeg_args (+12 more).
 - `moving_house.rs` (89): MOVING INTO ANOTHER HOUSE (2026-12-22, docs/design/home-grid.md section 13.6, rung 6): the Home page's "Move into this house", done. Main items: poll.
