@@ -893,6 +893,27 @@
       "blender": "5.3.1",
       "bytes": 697704
     },
+    "water_tank_clear": {
+      "script": "b9a1212d2083ddac",
+      "triangles": 21376,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "orm"
+      ],
+      "size_m": [
+        1.778,
+        2.193,
+        1.79
+      ],
+      "row_size_m": [
+        1.8,
+        2.2,
+        1.8
+      ],
+      "blender": "5.3.1",
+      "bytes": 1046288
+    },
     "wood_stove": {
       "script": "f1e6e9abe04217d4",
       "triangles": 6536,

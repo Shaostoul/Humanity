@@ -134,6 +134,8 @@ pub const GPU_IDS_WITHOUT_CPU_TWIN: &[&str] = &[
     "gpu.motion_blur",
     // The picture the sea near the eye bends and mirrors (renderer/scene_copy.rs), encoded under `cpu.clear_water`.
     "gpu.scene_copy",
+    // The same for the liquids in clear tanks (renderer/clear_vessels.rs), encoded under `cpu.clear_vessels`.
+    "gpu.vessels_copy",
     "gpu.lit_air",
     "gpu.lit_air_sums",
     "gpu.lit_air_over",

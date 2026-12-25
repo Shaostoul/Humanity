@@ -87,6 +87,9 @@
         "gpu.scene_copy": "graphics.pass.scene_copy",
         "gpu.clear_water": "graphics.pass.clear_water",
         "vram.clear_water": "graphics.pass.clear_water",
+        "gpu.vessels_copy": "graphics.pass.vessels_copy",
+        "gpu.clear_vessels": "graphics.pass.clear_vessels",
+        "vram.clear_vessels": "graphics.pass.clear_vessels",
         "gpu.sea_waves": "graphics.pass.sea_waves",
         "vram.sea_waves": "graphics.pass.sea_waves",
         "gpu.depth_of_field": "graphics.pass.depth_of_field",
@@ -225,6 +228,9 @@
         (id: "clear_water", cost: [Gpu(["gpu.scene_copy", "gpu.clear_water"]), Memory(["vram.clear_water"])]),
         // Real waves (2026-12-23, renderer/sea_waves.rs): worked out every frame, then read by the sea's own shading.
         (id: "real_waves", cost: [Gpu(["gpu.sea_waves"]), Shares(["gpu.celestial_t", "gpu.clear_water"]), Memory(["vram.sea_waves"])]),
+        // Clear pipes and tanks (2026-12-24, renderer/clear_vessels.rs): a copy of the picture and the liquids over it,
+        // both only while one is in view.
+        (id: "clear_vessels", cost: [Gpu(["gpu.vessels_copy", "gpu.clear_vessels"]), Memory(["vram.clear_vessels"])]),
         // Surface relief (2026-12-23, renderer/surface_relief.rs): worked out inside the ground's and the scene's own
         // shading.
         (id: "surface_relief", cost: [Shares(["gpu.celestial", "gpu.scene"])]),

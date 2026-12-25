@@ -2349,6 +2349,15 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         };
         log::info!("Showcase: real_waves -> {t}");
     }
+    // {"clear_vessels":"0"}: solid tanks and pipes, "1" clear ones, "auto" is Settings (engine/clear_vessels.rs).
+    if let Some(t) = grab("clear_vessels") {
+        state.clear_vessels.pin = match t.as_str() {
+            "0" => Some(false),
+            "1" => Some(true),
+            _ => None,
+        };
+        log::info!("Showcase: clear_vessels -> {t}");
+    }
     // {"sea_gaps":"1"}: the calm layer under the waves in magenta, so that any gap in the sea shows; "0" is off.
     if let Some(t) = grab("sea_gaps") {
         gpu!(state).renderer.sea_gaps = t == "1";

@@ -476,6 +476,10 @@ pub mod plot_gardens;
 pub mod hedges;
 /// The dry-stone walls' stones, drawn one by one round the eye.
 pub mod stones;
+/// Clear tanks and pipes: how high the liquid stands in each and how it sways (slosh.rs), once a frame.
+pub mod clear_vessels;
+mod clear_pipes;
+mod slosh;
 /// Settings > Graphics > Furniture detail (2026-11-09), the engine's half: the per-frame rebuild of
 /// the home's bodies when the level or the model packs change (the levels are gui::furniture_detail).
 pub mod furniture_detail;

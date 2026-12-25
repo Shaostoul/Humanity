@@ -19,9 +19,9 @@
 // reaches each circuit through the ship's feed tap on it (systems::ship_power), metered as drawn from
 // the ship: the board is no generator (2026-12-19), and the cell makes no power of its own.
 //
-// WHAT IS NOT YET. The pod's machines stand without their pipes and cables: `loops` holds only the
+// WHAT IS NOT YET. Most of the pod's machines stand without their pipes and cables: `loops` holds only the
 // Food loop (BUG-568, 2026-12-20) and `connections` holds one cable (the trunk's board to the pod's
-// battery), so the Home page shows the Food loop alone for this home; the power, water, air and
+// battery), the reserve tank's water pipes and the bead pipe, and no tap draws from the tank yet, so the Home page shows the Food loop alone for this home; the power, water, air and
 // nutrient loops and the trunk's lines as pipe rows come with the pipes (home-grid.md section 5). The coop's three hens
 // are data/entities/livestock.ron's (2026-12-22). The rest of section 2's machines wait: the electrolyser, the printers,
 // the mill and the shredder have no catalog rows yet, and the kiln has no room on the pod's floor.
@@ -172,16 +172,17 @@
         "water_tank": (
             shape: "cylinder", size: (0.9, 2.2, 0.9), color: (0.20, 0.45, 0.75),
             model: Some("assets/models/machines/water_tank/water_tank.glb"), // scripts/blender/models/water_tank.py
-            label: "Cistern (8000 L)",
+            label: "Water tank (3,700 L)",
             category: "Water",
-            stats: [(kind: "storage", value: "62 days (dry season, net draw ~128 L/d)", status: "ok"), (kind: "water", value: "rain + well fed", status: "ok")],
-            // One person's net demand is the 85 L household plus the garden's net 43 L a day
-            // (the Water loop, 2026-09-27; it said 80 L and ~100 days before the garden's water
-            // was a real loop), so the same 8000 L tank the 3-person home holds for ~23 days
-            // gives ONE person ~62 (over-provisioned buffer is a feature -- self-sufficiency.md:
-            // dry-season storage is the binding constraint).
-            storage: [(utility: Water, capacity: 8000.0)],
-            ports: [(utility: Water, dir: Out, label: "rain catchment", flow_lpm: 0.1)],
+            stats: [(kind: "storage", value: "29 days with nothing coming in (~128 L a day)", status: "ok"), (kind: "water", value: "filled from the ship's line", status: "ok")],
+            // What fits in it (clear_vessels.ron), since 2026-12-24: it is a tank you can look into, and it said
+            // 8,000 liters until then. One person's net demand is the 85 L household plus the garden's net 43 L a day.
+            storage: [(utility: Water, capacity: 3700.0)],
+            // In at the top of the pipe on its side, out at its tap: the pipes to and from it end there.
+            ports: [
+                (utility: Water, dir: In, label: "the ship's line", anchor: (0.40, 1.766, 0.868)),
+                (utility: Water, dir: Out, label: "tap", anchor: (0.0, 0.110, 0.905)),
+            ],
         ),
         "water_pump": (
             shape: "box", size: (0.35, 0.35, 0.35), color: (0.30, 0.50, 0.60),
@@ -203,6 +204,14 @@
             power: Some(Consumer(watts: 13.0, priority: 2)),
             // Water leaving the purifier is drinking water: its lines carry ISO 14726's potable-water marker (2026-10-04, data/piping/marking_schemes.ron).
             outlet_media: {"water": "potable_water"},
+            // It cleans the reserve tank's water round and round, 240 L a day, while it has power: the pipes to and from
+            // the tank are the ones you see it go through (docs/design/clear-pipes-and-tanks.md).
+            circulates_lpm: 0.1667,
+            ports: [
+                (utility: Electricity, dir: In, label: "pump", watts: 13.0),
+                (utility: Water, dir: In, label: "from the tank", anchor: (-0.245, 0.590, -0.045)),
+                (utility: Water, dir: Out, label: "back to the tank", anchor: (0.245, 0.590, -0.045)),
+            ],
         ),
         "home_water_use": (
             shape: "box", size: (0.3, 0.3, 0.3), color: (0.40, 0.60, 0.78),
@@ -510,7 +519,7 @@
         // data/places/seed.json). home-grid.md section 2's machines, those the catalog has: the
         // workbench, the refinery (minimum-home.md section 7 row 11, since 2026-12-22; the smelter stood
         // in for it until then), the metal, the plastic, and the glass and ceramic printer (row 13), the recycler (row 14), the rolling
-        // mill, the electronics bench, the mushroom cabinet, the battery, the CO2 scrubber, the 1,000 L
+        // mill, the electronics bench, the mushroom cabinet, the battery, the CO2 scrubber, the 3,700 L
         // reserve tank, the greywater recycler and the composter.
         (id: "pod_workbench", machine: "workbench", room: "pod-works", offset: (7.48, 0.0, 1.0), rotation: 270.0, zone: "home-pod"),
         (id: "pod_refinery", machine: "refinery", room: "pod-works", offset: (7.435, 0.0, 2.35), rotation: 270.0, zone: "home-pod"),
@@ -616,7 +625,7 @@
             pages: ["chat", "tasks", "calendar", "profile"],
         ),
     ],
-    // The one cable so far, and the pod's bead pipe. THE CABLE: the ship's line at the trunk to the pod's battery, 18 m down the shaft,
+    // The one cable so far, the reserve tank's pipes and the pod's bead pipe. THE CABLE: the ship's line at the trunk to the pod's battery, 18 m down the shaft,
     // the home's store for when the ship's power is cut (home-grid.md section 3). The ship's feed on
     // its circuit charges it, metered as drawn (systems::electrical: the feed charges the batteries
     // of a fed island whose own generation covers its loads), so it fills and stays full while the
@@ -625,6 +634,11 @@
     // home's cables go in with its loops (WHAT IS NOT YET, above).
     connections: [
         (from: "trunk_power_1", to: "pod_battery", kind: "power", spec: None),
+        // THE RESERVE TANK'S PIPES (2026-12-24, docs/design/clear-pipes-and-tanks.md): the ship's main from the
+        // trunk down the shaft, which fills the tank and rests when it is full, and to the purifier and back.
+        (from: "trunk_water_1", to: "pod_tank", kind: "water", spec: None),
+        (from: "pod_tank", to: "pod_purifier", kind: "water", spec: None),
+        (from: "pod_purifier", to: "pod_tank", kind: "water", spec: None),
         // THE BEAD PIPE (2026-12-22, docs/design/ore-to-parts.md section 4.4): from the refinery's hopper
         // along the aft wall to the rolling mill, the recycler (its hopper is on it too) and the printers,
         // and a branch along the outer wall to the glass and ceramic one.

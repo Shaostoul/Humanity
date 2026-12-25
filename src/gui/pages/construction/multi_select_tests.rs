@@ -17,6 +17,7 @@ fn box_def() -> MachineDef {
         ports: Vec::new(),
         storage: Vec::new(),
         outlet_media: BTreeMap::new(),
+        circulates_lpm: 0.0,
         auto_recipe: None,
         irrigates: false,
         household_use: false,

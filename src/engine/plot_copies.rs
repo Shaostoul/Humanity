@@ -328,6 +328,8 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
         let back = to_render.back();
         let in_view = |p: Vec3, radius: f32| view.sphere_visible(back.point(p.as_dvec3()), radius as f64);
         crate::engine::stones::place(state.camera.position, &|z| home.standing_at(z), &in_view, renderer, &mut placed, &mut draws);
+        // And the beads in the home's clear pipes.
+        crate::engine::clear_pipes::place(&state.clear_vessels.pipes, &mut placed, &mut draws);
     }
     let stones = draws.len();
     let Some((rings, reach)) = world else {

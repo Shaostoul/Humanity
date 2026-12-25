@@ -1,0 +1,52 @@
+#![enable(implicit_some)]
+// CLEAR TANKS AND PIPES: which of the home's tanks and pipes you can look into, and what is seen in them
+// (docs/design/clear-pipes-and-tanks.md). Edit it in Notepad; a running game reads it again when it is saved.
+//
+// Settings > Graphics > "Clear pipes and tanks" turns it off: then every tank and pipe has its solid wall.
+(
+    // What a metre of each liquid takes of red, green and blue light: exp(-takes x metres) is left. 0 takes
+    // nothing, 3 leaves a twentieth.
+    //   water   pure water at 650, 550 and 450 nanometres (Pope and Fry 1997, Applied Optics 36, table 3).
+    liquids: [
+        (id: "water", takes: (0.340, 0.0565, 0.0092)),
+    ],
+    // The tanks you can look into, by their machine's id (data/machines/).
+    //   model     drawn in place of the machine's own model: the same tank with a clear wall
+    //   liquid    which of the liquids above stands in it
+    //   radius_m  from the middle to the inside of its wall
+    //   from_m    how high the inside of its foot is
+    //   full_m    how high the liquid stands when it is full: its overflow lets no more in, so there is air over it
+    //   to_m      how high the clear wall goes
+    // How full it is comes from the machine itself: its liters over what it holds.
+    //   fades     how fast its water comes to rest after a knock: the share of a swing lost in each radian of it.
+    //             0.02 is about ten swings. Judged by eye.
+    tanks: [
+        (machine: "water_tank", model: "assets/models/machines/water_tank_clear/water_tank_clear.glb", liquid: "water", radius_m: 0.85, from_m: 0.06, full_m: 1.69, to_m: 1.822, fades: 0.02),
+    ],
+    // The pipes you can look into, by what they carry (the `kind` in a home's `connections`). The rest stay solid, a
+    // toilet's always. Their joints, clamps and marker bands are solid on every one.
+    //   wall_mm   how thick the clear wall is
+    //   shows     Bubbles: it stands full of `liquid`, with about one bubble in every `every_m` metres that goes along
+    //             as fast as the liquid really does. Real water has none; they are there so that you can see it go.
+    //             Grains: it is empty but for the beads, pellets and powder that go by, as many as there are:
+    //               wide_mm    how wide one is drawn
+    //               weighs_g   what one weighs: a steel ball 3 mm across weighs 0.11 g
+    //               speed_m_s  how fast they go. Our own figure, slow enough to follow by eye.
+    //               goods      how the names of the goods that go by pipe end (data/items.csv)
+    //               hoppers    the machines that keep what is over, and that what is drawn comes from
+    //               colors     what a good's grains look like: the part of red, green and blue light they send back
+    pipes: [
+        (kind: "water", wall_mm: 1.5, shows: Bubbles(liquid: "water", every_m: 0.12)),
+        (kind: "beads", wall_mm: 3.0, shows: Grains(
+            wide_mm: 6.0, weighs_g: 0.11, speed_m_s: 2.0,
+            goods: ["_beads_g", "_pellets_g", "_powder_g"],
+            hoppers: ["refinery"],
+            colors: [
+                ("copper_beads_g", (0.93, 0.62, 0.52)),
+                ("bronze_beads_g", (0.80, 0.58, 0.38)),
+                ("brass_beads_g", (0.89, 0.78, 0.43)),
+                ("gold_beads_g", (1.00, 0.77, 0.34)),
+            ],
+        )),
+    ],
+)
