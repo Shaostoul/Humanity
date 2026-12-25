@@ -1476,6 +1476,8 @@ Under each are the hangar for visitors and the barracks, for whoever has no home
 at the plot: it lights up with its street and number, and with whether it is free. Hold F for three seconds. The ring that cycles
 through the colours fills round the plot and in the middle of the screen, with the words "Hold F to move your home to 21 Street 18"
 and the seconds left. Let go and nothing happens. On a taken plot the words say that it is taken, and no ring starts.
+On a server whose homes are not open yet (`open` in `data/server/homes.ron`) every home is shown and none can be chosen:
+the words say when homes open, and the key does nothing.
 
 **Finding one address among thousands** is the page Your home's work: it searches by street and number, and draws the same map
 without the suns, so that a person can choose there while the square is full of walkers. An earlier plan opened one

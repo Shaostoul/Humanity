@@ -21864,6 +21864,11 @@
     "tier_verified": "Verified",
     "title": "Flood defense"
   },
+  "flood_day": {
+    "hens": "Until then the hens are checking every single one for comfy spots.",
+    "title": "Sorry, not yet!",
+    "when": "Homes open on Flood Day."
+  },
   "floor_map": {
     "asking": "Asking the server...",
     "hold_to_live": "{{address}}, free\nHold {{key}} to live here",

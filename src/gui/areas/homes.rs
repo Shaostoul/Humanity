@@ -68,6 +68,8 @@ pub struct HomesArea {
     pub rings: Vec<humanity_ship::home_cells::RingMap>,
     pub rings_mine: Option<humanity_ship::home_cells::PlotKey>,
     pub move_wait_until: Option<std::time::Instant>,
+    /// Its homes are not open yet (data/server/homes.ron `open`): the map can be seen, and none of them chosen.
+    pub homes_not_open: bool,
     /// What somebody at that map reads (engine/floor_map.rs).
     pub floor_map: crate::gui::floor_map::FloorMapHud,
     /// When a server was asked to move it, until it answers.
@@ -190,6 +192,7 @@ impl Default for HomesArea {
             rings: Vec::new(),
             rings_mine: None,
             move_wait_until: None,
+            homes_not_open: false,
             floor_map: Default::default(),
             move_house_asked: None,
             home_map_of: None,

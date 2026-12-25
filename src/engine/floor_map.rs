@@ -234,16 +234,20 @@ fn see(gui: &GuiState, file: &FloorMapFile, from: Vec3, way: Vec3) -> Option<Flo
     let key = gui.prefs.keybinds.key_words(GameAction::ChooseHome);
     let at = map.pointed((x, f64::from(from.y) - file.rise_m, z), (f64::from(way.x), f64::from(way.y), f64::from(way.z)), file.reach_m);
     let Some((over, letter)) = at.and_then(|(x, z)| map.plot_at(x, z)).and_then(|k| Some((k, map.letter(k)?))) else {
+        if homes.homes_not_open {
+            return Some(FloorMapHud { on_it, words: ["flood_day.title", "flood_day.when", "flood_day.hens"].map(t).join("\n"), ..near });
+        }
         return Some(FloorMapHud { on_it, words: tf(if once { "floor_map.look_once" } else { "floor_map.look" }, &[("key", &key)]), ..near });
     };
     let address = address_words(&over.to_string());
     let wait = homes.move_wait_until.map_or(0, |u| u.saturating_duration_since(Instant::now()).as_secs_f32().ceil() as i64);
     let asking = homes.move_house_asked.is_some();
     let yours = homes.rings_mine == Some(over);
-    let free = letter == FREE && !yours;
+    let free = letter == FREE && !yours && !homes.homes_not_open;
     let say = |key: &'static str| tf(key, &[("address", &address)]);
     let words = match letter {
         _ if yours => say("floor_map.yours"),
+        FREE if homes.homes_not_open => format!("{address}\n{}", t("flood_day.when")),
         FREE if asking => t("floor_map.asking").to_string(),
         FREE if wait > 0 => format!("{address}\n{}", tn("floor_map.wait", wait, &[])),
         FREE => {

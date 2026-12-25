@@ -96,6 +96,15 @@ fn the_map_says_what_the_plot_under_your_eyes_is_and_whether_you_can_live_there(
     assert!(looking_at(&gui, &file, &map, "r0-18-0").can_choose.is_none(), "asked and not answered");
     gui.homes.move_house_asked = None;
 
+    // On a server whose homes are not open yet the map is there to look at: it says when, and no key chooses one.
+    gui.homes.homes_not_open = true;
+    let hud = looking_at(&gui, &file, &map, "r0-18-0");
+    assert_eq!((hud.over, hud.can_choose, hud.words), (Some(plot("r0-18-0")), None, format!("{address}\n{}", t("flood_day.when"))));
+    assert_eq!(looking_at(&gui, &file, &map, "r0-32-0").words, tf("floor_map.yours", &[("address", &address_words("r0-32-0"))]), "your own is still yours");
+    let up = see(&gui, &file, Vec3::new(5.0, 1.7, 5.0), Vec3::Y).unwrap();
+    assert!(up.words.starts_with(t("flood_day.title")) && up.words.ends_with(t("flood_day.hens")), "{}", up.words);
+    gui.homes.homes_not_open = false;
+
     // Somebody with no home here is offered one.
     gui.homes.rings_mine = None;
     assert_eq!(looking_at(&gui, &file, &map, "r0-18-0").words, tf("floor_map.hold_to_live", &[("key", &"F"), ("address", &address)]));

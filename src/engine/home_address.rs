@@ -113,6 +113,7 @@ fn show_map(gui: &mut GuiState, ring: &RingMap, mine: Option<&str>, said_of: &Ho
     let ship = gui.build.ship_structure.as_ref().map_or(&[][..], |s| &s.rings[..]);
     homes.rings = ship.iter().map(|r| if r.ring == ring.ring { ring.clone() } else { r.clone() }).collect();
     homes.rings_mine = key;
+    homes.homes_not_open = said_of.open == Some(false);
     homes.move_wait_until = said_of.wait_s.map(|s| Instant::now() + Duration::from_secs(u64::from(s)));
     let own = key.filter(|k| k.ring == ring.ring).and_then(|k| Some((at(k.row), at(k.column(ring.cols)?))));
     let Some(plan) = map_plan::Plan::new(said) else { return };
@@ -154,7 +155,7 @@ fn feed_map(gui: &mut GuiState) {
     if gui.homes.home_map_of.as_ref().is_some_and(|(of, _)| *of != slot) {
         // Another world: those were not its homes.
         gui.homes.home_map = Default::default();
-        (gui.homes.rings, gui.homes.rings_mine, gui.homes.move_wait_until) = (Vec::new(), None, None);
+        (gui.homes.rings, gui.homes.rings_mine, gui.homes.move_wait_until, gui.homes.homes_not_open) = (Vec::new(), None, None, false);
         (gui.homes.home_map_of, gui.homes.home_map_asked) = (None, None);
     }
     if gui.shell.active_page != GuiPage::YourHome && !gui.homes.floor_map.near {

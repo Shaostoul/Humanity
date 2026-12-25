@@ -21919,6 +21919,11 @@
     "tier_verified": "已验证",
     "title": "洪水攻击防护"
   },
+  "flood_day": {
+    "hens": "在那之前，母鸡们正在逐一检查每个住家，找舒服的地方。",
+    "title": "抱歉，还不行！",
+    "when": "住家会在洪水日开放。"
+  },
   "floor_map": {
     "asking": "正在询问服务器……",
     "hold_to_live": "{{address}}，空闲\n按住 {{key}}，住到这里",
@@ -48563,6 +48568,11 @@
       "tier_new": "242d3a",
       "tier_verified": "97212d",
       "title": "d4560e"
+    },
+    "flood_day": {
+      "hens": "c8ddcb",
+      "title": "fea147",
+      "when": "e2f8c6"
     },
     "floor_map": {
       "asking": "39f6e0",
