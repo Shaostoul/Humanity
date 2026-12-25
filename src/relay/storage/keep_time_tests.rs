@@ -55,6 +55,9 @@ fn left(db: &Storage) -> String {
 /// minutes short."): on a server that keeps an hour, a room that keeps ten minutes loses what is
 /// eleven minutes old and keeps what is nine, one that keeps everything loses nothing, one without a
 /// time loses what is older than the hour, and what went is said a room at a time.
+///
+/// Seen red 2026-12-24 with a room's "forever" read as no time of its own: left: (10, 525600),
+/// right: (10, 0).
 #[test]
 fn each_room_goes_by_its_own_time() {
     let db = Storage::open_temp("keep_each_room");
@@ -86,6 +89,8 @@ fn each_room_goes_by_its_own_time() {
 /// THE PASS THAT RUNS EVERY MINUTE LOOKS AT THE SHORT ROOMS ONLY: a room that keeps a day or less is
 /// cleaned by it, one that keeps two days waits for the six-hour pass, and so do the rooms without a
 /// time while the server keeps a year; on a server that keeps an hour they are cleaned too.
+///
+/// Seen red 2026-12-24 with every room counted as short: left: ["day", "two-days", ""].
 #[test]
 fn the_minute_pass_cleans_the_short_rooms() {
     let db = Storage::open_temp("keep_minute_pass");
@@ -111,6 +116,8 @@ fn the_minute_pass_cleans_the_short_rooms() {
 /// WHAT BELONGS TO A MESSAGE GOES WITH IT: its reactions, and its words in the log linked servers
 /// catch up from, where the row and its number stay. A pinned message past its time stays with both,
 /// and so does everything of a message still within its time.
+///
+/// Seen red 2026-12-24 with the reactions left behind: "and no reaction to it".
 #[test]
 fn what_belongs_to_a_message_goes_with_it() {
     let db = Storage::open_temp("keep_goes_with");
@@ -138,6 +145,8 @@ fn what_belongs_to_a_message_goes_with_it() {
 /// A TRACE OF A COPY REMOVED HERE GOES BY ITS ROOM'S TIME, and a message whose time ran out leaves
 /// none: in a room that keeps everything, a post a moderator removed long ago is still remembered, so
 /// filling in that room's history does not bring it back.
+///
+/// Seen red 2026-12-24 with every trace going by the server's time: left: 0, right: 1.
 #[test]
 fn a_trace_goes_by_its_rooms_time() {
     let db = Storage::open_temp("keep_traces");
@@ -165,6 +174,9 @@ fn a_trace_goes_by_its_rooms_time() {
 /// (its posts are the front page's releases, and the first clean-up runs at that very start), every
 /// other room follows the server, and a trace written from then on says its room. Its owner's own
 /// number of days carries over; a release from before that ran here in between changes nothing.
+///
+/// Seen red 2026-12-24 with the upgrade giving the room no time: "#announcements forever, the others as
+/// the server" (left: [None, None, None]).
 #[test]
 fn a_server_from_before_keeps_its_announcements() {
     let path = humanity_core::test_temp::db("keep_from_before");
@@ -210,6 +222,9 @@ fn a_server_from_before_keeps_its_announcements() {
 /// A CATEGORY SOMEBODY MADE BY CHAT COMMAND BECOMES ITS ROOMS' HEADING (docs/design/chat-channels.md
 /// section 10), and the table and the column that no app ever showed are gone; every other room has no
 /// heading, and the default channels an admin already had get none either.
+///
+/// Seen red 2026-12-24 with the names not carried over (left: ["", "", ""]) and with an admin's spaces
+/// kept as typed (left: "  The   ship").
 #[test]
 fn a_category_becomes_its_rooms_heading() {
     let path = humanity_core::test_temp::db("heading_from_before");
@@ -240,6 +255,8 @@ fn a_category_becomes_its_rooms_heading() {
 /// #ANNOUNCEMENTS WITHOUT ITS ROW KEEPS ITS POSTS: an admin deleted the channel, which takes only the
 /// row, and the front page goes on showing its releases by the room's name. A room that never came
 /// with a time of its own goes by the server's as it did.
+///
+/// Seen red 2026-12-24 with a default room asked for its time only while it has a row: left: "".
 #[test]
 fn a_default_room_that_is_gone_keeps_its_time() {
     let db = Storage::open_temp("keep_row_gone");
@@ -279,6 +296,8 @@ fn a_year_old_message_goes_and_a_pin_and_an_announcement_stay() {
 }
 
 /// 0 KEEPS EVERYTHING; a server's 30 days take an old message and leave a pinned one.
+///
+/// Seen red 2026-12-24 with 0 swept like any other time: "0 keeps everything".
 #[test]
 fn a_window_takes_the_old_and_a_pin_stays() {
     let db = Storage::open_temp("keep_window");

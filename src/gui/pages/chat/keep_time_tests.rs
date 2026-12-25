@@ -19,6 +19,8 @@ fn left(messages: &[ChatMessage]) -> Vec<&str> {
 /// ONLY THE LINES THE SERVER NAMED GO: those of the room it says (or, with no room, of every room
 /// without a time of its own) sent before the time it says; never a pinned one, and never a line that
 /// is no room of the server's or that the app or the server wrote on this screen.
+///
+/// Seen red 2026-12-24 with a pinned line taken for any other: "the pinned one and the newer one stay".
 #[test]
 fn only_the_lines_the_server_named_go() {
     let rooms = [room("global", None), room("local", None), room("quick", Some(5))];
@@ -42,6 +44,9 @@ fn only_the_lines_the_server_named_go() {
 }
 
 /// A ROOM SAYS ITS OWN TIME, else the server's once the server has told it.
+///
+/// Seen red 2026-12-24 with the server's time put first: left: "Messages here are kept for one year.
+/// Pinned ones stay.", right: "Messages here stay until someone deletes them."
 #[test]
 fn a_room_says_its_own_time_else_the_servers() {
     let mut state = GuiState::default();

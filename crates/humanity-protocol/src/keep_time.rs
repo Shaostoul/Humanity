@@ -71,6 +71,8 @@ mod tests {
     /// A ROOM'S OWN TIME WINS, AND FOR EVER IS A TIME OF ITS OWN: a room set to 0 keeps everything on
     /// a server that keeps an hour, one without a time follows the server, and no number, however
     /// large or below 0, reads as anything but one of the three.
+    ///
+    /// Seen red 2026-12-24 with 0 read as no time of its own: "forever on a server that keeps an hour".
     #[test]
     fn a_rooms_own_time_wins_over_the_servers() {
         assert_eq!(kept(Some(5), YEAR), 5, "five minutes on a server that keeps a year");

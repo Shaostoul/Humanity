@@ -1536,7 +1536,7 @@ mod tests {
     /// shows is the second drawing, not nothing, and a press counts once.
     ///
     /// Seen red 2026-12-24 with `run_with` drawing its content in the first pass only, as it did:
-    /// SEEN_RED_WALL
+    /// "drawn twice, pressed once" (left: (1, 1), right: (2, 1)).
     #[test]
     fn a_page_that_asks_to_be_laid_out_again_is_drawn_again() {
         let theme = load_theme();

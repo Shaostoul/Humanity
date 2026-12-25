@@ -7,6 +7,9 @@ use crate::gui::screen_surface::find_text_in_shapes;
 const FIXTURE: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/scripts/tests/fixtures/keep-time-v1.json"));
 
 /// A TIME READS THE SAME IN BOTH APPS, and both know the same changes to delete messages at once.
+///
+/// Seen red 2026-12-24 with the way from forever to a time not counted as one that deletes:
+/// "{is: true, now: 0, then: 5256000}".
 #[test]
 fn a_time_reads_as_on_the_website() {
     let fx: serde_json::Value = serde_json::from_str(FIXTURE).unwrap();
@@ -63,6 +66,8 @@ impl Shown {
 
 /// THE PICKER SETS A ROOM'S TIME: as the server (which it names) until a unit is chosen, then a
 /// number of that unit, forever, and as the server again.
+///
+/// Seen red 2026-12-24 with "as the server" kept as forever: left: Some(0), right: None.
 #[test]
 fn the_picker_sets_a_rooms_time() {
     let mut p = Shown::new(None, Some(keep_time::YEAR));
@@ -84,6 +89,8 @@ fn the_picker_sets_a_rooms_time() {
 
 /// A NUMBER STAYS IN THE UNIT CHOSEN FOR IT: 60 minutes, on the way to 600, does not become one hour
 /// under the person's hands; a room whose time is set elsewhere shows its largest whole unit.
+///
+/// Seen red 2026-12-24 with the chosen unit forgotten: "60 minutes, as typed".
 #[test]
 fn a_number_stays_in_the_unit_chosen_for_it() {
     let mut p = Shown::new(Some(6), Some(keep_time::YEAR));

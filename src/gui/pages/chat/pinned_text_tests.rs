@@ -83,6 +83,9 @@ fn pin(from: &str, words: &str, at: u64) -> ChatPin {
 /// who wrote it and how many more there are; nothing in a room with neither, nor in a private
 /// conversation. A default channel's text that is still ours is shown by its key (so in the
 /// reader's language), an admin's own as they wrote it.
+///
+/// Seen red 2026-12-24 with the shown one counted among the others: "no text: the newest pinned
+/// message / left: (\"newer\", Some(\"Ben\"), 2)".
 #[test]
 fn what_stands_at_a_rooms_top() {
     let ours = default_channels::get("global").unwrap().pinned_words();
@@ -106,6 +109,8 @@ fn what_stands_at_a_rooms_top() {
 
 /// THE TEXT IS ABOVE THE MESSAGES, WHOLE, WITHOUT A PRESS, and a room's few lines stand at the
 /// bottom of the list, next to the box you type in, the newest lowest.
+///
+/// Seen red 2026-12-24 with no room put above the lines: "next to the box: 183 to 205 in 121 to 702".
 #[test]
 fn the_text_is_on_top_and_a_few_lines_stand_by_the_box() {
     let mut p = Page::on("ship", "Everybody aboard, this room is yours.\nTalk about the whole ship here.", 3);
@@ -121,6 +126,8 @@ fn the_text_is_on_top_and_a_few_lines_stand_by_the_box() {
 
 /// A PRESS FOLDS IT TO ONE LINE, ANOTHER OPENS IT, and the fold is kept with these words: when the
 /// room's text changes it is shown whole once more.
+// A copy that kept the fold whatever the words were went unnoticed until 2026-12-24: the folded line
+// holds the new words too, so the strip is measured.
 #[test]
 fn a_press_folds_it_and_new_words_open_it_again() {
     let mut p = Page::on("ship", "First sentence.\nSecond sentence.", 2);
@@ -137,11 +144,15 @@ fn a_press_folds_it_and_new_words_open_it_again() {
     p.press(button);
     assert!(p.strip().height() < open.height() - 10.0, "folded once more");
     p.state.chat.chat_channels[0].pinned_text = "First sentence.\nA new second sentence.".into();
-    assert!(p.at("A new second sentence.").is_some(), "new words are shown whole");
+    assert!(p.at("A new second sentence.").is_some(), "the new words are there");
+    assert!((p.strip().height() - open.height()).abs() < 1.0, "and shown whole: {:?}, open it was {open:?}", p.strip());
 }
 
 /// A LONG TEXT KEEPS TO A THIRD OF THE ROOM and scrolls there, and in a window too short for both
 /// it is one line; the messages have the rest.
+///
+/// Seen red 2026-12-24 with the whole room allowed ("a third at the most: 61 to 800") and with no
+/// window too short ("one line in a short window: 61 to 144.7").
 #[test]
 fn a_long_text_leaves_the_messages_their_room() {
     let long = (0..60).map(|i| format!("Rule number {i}.")).collect::<Vec<_>>().join("\n");
@@ -157,6 +168,9 @@ fn a_long_text_leaves_the_messages_their_room() {
 }
 
 /// THE OTHER PINNED MESSAGES are one press away, and a web address in an admin's words is a link.
+///
+/// Seen red 2026-12-24 with the press opening nothing ("it opens the pinned messages") and with the
+/// address drawn as plain words (left: [], right: ["https://example.org/plans"]).
 #[test]
 fn more_pinned_messages_open_and_an_address_is_a_link() {
     let mut p = Page::on("ship", "The plans: https://example.org/plans for everybody.", 2);

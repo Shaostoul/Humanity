@@ -3426,7 +3426,8 @@ mod tests {
     /// after: (Some(255), Some(255)))", "one channel_update, for #lounge, with its new name: []",
     /// "not connected, the row is not saved and its line says why: [StatusLine { text:
     /// "#announcements: saved (Who can read).", kind: Success }]" and "not connected, the channel
-    /// is left as it was".
+    /// is left as it was". Seen red 2026-12-24 with the heading left out of what is sent, and with the
+    /// time: "one channel_update, for #lounge, with its new name, pinned text, time and heading".
     #[test]
     fn one_save_saves_every_changed_row_and_says_how_each_went() {
         use humanity_protocol::chat_access::{PostLevel, ReadLevel};

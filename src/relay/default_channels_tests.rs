@@ -131,6 +131,9 @@ fn a_live_server_gains_feedback_and_keeps_what_its_admin_set() {
 /// comes with the file's settings and text, as any default channel made again by hand does, and keeps
 /// a description its admin wrote. A #local made by hand is an ordinary channel: the guarantee makes the
 /// local room.
+///
+/// Seen red 2026-12-24 with an asked-for room made at the start like the others ("not by itself") and
+/// with a #local made by hand flagged as the local room.
 #[test]
 fn a_default_channel_made_by_hand_comes_with_its_settings() {
     let db = Storage::open_temp("default_channels_by_hand");

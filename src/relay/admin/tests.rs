@@ -531,6 +531,8 @@ async fn the_federation_panel_the_whole_way() {
 /// which lines went, and the channel list carries the time; -1 takes it away again; with no channel it
 /// is the server's own time, for every room without one, told to the apps as the server's settings.
 /// A member is refused, and so are a room that is not there and a server's time below 0.
+///
+/// Seen red 2026-12-24 with nobody told what went: "the apps are told what went".
 #[tokio::test]
 async fn a_rooms_keep_time_is_set_and_holds_at_once() {
     use humanity_protocol::chat_access::PostLevel;
@@ -583,6 +585,9 @@ async fn a_rooms_keep_time_is_set_and_holds_at_once() {
 /// WHAT A ROOM STANDS UNDER, SET FROM THE REGISTRY (docs/design/chat-channels.md section 10): an admin
 /// puts #quick under a heading and takes it away again, and the channel list carries it; a member is
 /// refused, and so is a room that is not there.
+///
+/// Seen red 2026-12-24 with the answer's heading left empty, and with the channel list's: "the channel
+/// list carries it".
 #[tokio::test]
 async fn a_rooms_heading_is_set() {
     let st = state("heading");
@@ -602,6 +607,8 @@ async fn a_rooms_heading_is_set() {
 /// WHO IS TOLD THAT LINES ARE GONE: a room's own only those who may read it, as with its lines (the
 /// send loop asks `chat_access::line_channel`); every room without a time of its own names no room,
 /// and everybody is told.
+///
+/// Seen red 2026-12-24 with a room's lines sent to everybody: left: None, right: Some("vip").
 #[test]
 fn a_rooms_expired_lines_are_told_to_its_readers() {
     let gone = |room: &str| crate::relay::relay::RelayMessage::MessagesExpired { channel: room.into(), before: 7 };
