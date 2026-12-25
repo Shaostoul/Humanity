@@ -189,7 +189,7 @@ fn row(ui: &mut Ui, theme: &Theme, row: &Row, value: &str, line_above: bool) {
     }
     ui.painter().galley(rect.min + vec2(0.0, pad), label_g, theme.text_secondary());
     ui.painter().galley(Pos2::new(rect.right() - value_g.size().x, rect.top() + pad), value_g, theme.text_primary());
-    resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Label, true, format!("{label}: {value}")));
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, format!("{label}: {value}")));
     resp.hint_dyn(&row.hint);
 }
 
