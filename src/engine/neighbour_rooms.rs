@@ -110,7 +110,7 @@ pub fn neighbour_light(ship: &ShipStructure, eye: Vec3, held: &[String]) -> Neig
     let view = humanity_ship::neighbours::neighbour_view(ship);
     // The other half of a room this home shares with the one behind is lit with this one's (`room_gi::room_boxes`): a room of
     // its own there would take the whole one's place.
-    let shared = humanity_ship::joined::own_half(ship).and_then(|h| humanity_ship::joined::ground(ship, &h));
+    let shared = humanity_ship::joined::own_ground(ship);
     let ours = |b: &RoomBox| !b.open && shared.is_some_and(|g| humanity_ship::joined::on_ground(g, ((b.min.x + b.max.x) * 0.5, (b.min.z + b.max.z) * 0.5)));
     // The open plot this player stands in has its lamps in the fragment loop already.
     let lit_open = ship.open.lit.as_deref().filter(|p| ship.open.plots.contains(*p));

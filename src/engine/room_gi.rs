@@ -337,7 +337,7 @@ pub fn room_boxes(ship: Option<&ShipStructure>, rooms: &[RoomInfo]) -> Vec<RoomB
 /// The middle of the floor of the room the player's home shares with the home behind, ship metres: turned half round
 /// there, one home's half of it is the other's (`joined`). None for a home that shares none.
 fn shared_middle(ship: &ShipStructure) -> Option<Vec3> {
-    let (lo, hi) = joined::ground(ship, &joined::own_half(ship)?)?;
+    let (lo, hi) = joined::own_ground(ship)?;
     Some(Vec3::new((lo.0 + hi.0) * 0.5, 0.0, (lo.1 + hi.1) * 0.5))
 }
 
