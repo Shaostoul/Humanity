@@ -83,20 +83,28 @@ pub fn run(minutes: f32, threads: usize, get: impl Fn(&str, f32) -> f32) -> Air 
     let n = get("n", 128.0) as usize; let nz = get("nz", 128.0) as usize; let h = get("h", 25.0);
     let (base, qv0, lapse, top, inv) = (get("mixed", 700.0), get("q", 15.5e-3), get("lapse", 3.6e-3), get("top", 2500.0), get("inv", 0.02));
     let (dry, shear, heat, patch, warm, wet) = (get("dry", 3.6e-6), get("shear", 1.0e-3), get("heat", 0.06), get("patch", 0.35), get("radius", 450.0), get("wet", 1.2e-4));
-    let (stop, seed) = (get("stop", 1500.0), get("seed", 7.0) as u32);
+    let (stop, seed, humid) = (get("stop", 1500.0), get("seed", 7.0) as u32, get("humid", 0.8));
     let g = Grid { n, nz, h, threads }; let nn = n * n; let len = nn * nz; let m = n - 1;
     let at = move |i: usize, j: usize, k: usize| i + n * (j + n * k);
     // The air at rest.
     let th0 = |z: f32| 300.0 + lapse * (z - base).clamp(0.0, top - base) + inv * (z - top).max(0.0).min(300.0) + 0.004 * (z - top - 300.0).max(0.0);
-    let qt0 = |z: f32| (qv0 - 0.2e-6 * z.min(base) - dry * (z - base).clamp(0.0, top - base) - 2.0e-5 * (z - top).clamp(0.0, 200.0)).max(1.5e-3);
-    let mut ex = vec![0.0f32; nz + 1]; ex[0] = 1.0; for k in 0..nz { ex[k + 1] = ex[k] - G * h / (CP * th0((k as f32 + 0.5) * h) * (1.0 + 0.61 * qt0((k as f32 + 0.5) * h))) }
+    let most = |z: f32| (qv0 - 0.2e-6 * z.min(base) - dry * (z - base).clamp(0.0, top - base) - 2.0e-5 * (z - top).clamp(0.0, 200.0)).max(1.5e-3);
+    // THE SKY STARTS CLEAR: above the mixed layer no level holds more than `humid` of what it could. A recipe that said more had a
+    // slab of cloud from side to side before anything rose (2026-12-25: 1.06 g/kg in 245,760 places from the first minute).
+    let (mut ex, mut q0) = (vec![0.0f32; nz + 1], vec![0.0f32; nz]); ex[0] = 1.0;
+    for k in 0..nz {
+        let z = (k as f32 + 0.5) * h; let e = ex[k] - 0.5 * G * h / (CP * th0(z));
+        q0[k] = if z < base { most(z) } else { most(z).min(humid * qsat(th0(z) * e, P0 * e.powf(CP / RD))) };
+        ex[k + 1] = ex[k] - G * h / (CP * th0(z) * (1.0 + 0.61 * q0[k]));
+    }
+    let qt0 = |k: usize| q0[k];
     let exc: Vec<f32> = (0..nz).map(|k| 0.5 * (ex[k] + ex[k + 1])).collect(); let prc: Vec<f32> = exc.iter().map(|e| P0 * e.powf(CP / RD)).collect();
-    let thv0: Vec<f32> = (0..nz).map(|k| { let z = (k as f32 + 0.5) * h; let (t, q) = condense(th0(z), qt0(z), exc[k], prc[k]); t * (1.0 + 0.61 * (qt0(z) - q) - q) }).collect();
+    let thv0: Vec<f32> = (0..nz).map(|k| { let z = (k as f32 + 0.5) * h; let (t, q) = condense(th0(z), qt0(k), exc[k], prc[k]); assert!(z < base || q == 0.0, "a cloud from side to side at {z} m, before anything rose"); t * (1.0 + 0.61 * (qt0(k) - q) - q) }).collect();
     let rc: Vec<f32> = (0..nz).map(|k| prc[k] / (RD * thv0[k] * exc[k])).collect(); let rf: Vec<f32> = (0..=nz).map(|k| if k == 0 { rc[0] } else if k == nz { rc[nz - 1] } else { 0.5 * (rc[k] + rc[k - 1]) }).collect();
     let mut r = seed.wrapping_mul(2654435761) | 1; let mut dice = || { r ^= r << 13; r ^= r >> 17; r ^= r << 5; (r >> 8) as f32 / 16777216.0 - 0.5 };
     let (mut u, mut v, mut w, mut th, mut qt) = (vec![0.0f32; len], vec![0.0f32; len], vec![0.0f32; len], vec![0.0f32; len], vec![0.0f32; len]);
     let wind = |z: f32| shear * (z - 0.5 * nz as f32 * h);
-    for k in 0..nz { let z = (k as f32 + 0.5) * h; for i in 0..nn { let c = i + nn * k; let mixed = if z < base { 1.0 } else { 0.0 }; u[c] = wind(z); th[c] = th0(z) + 0.4 * mixed * dice(); qt[c] = qt0(z) + 1.0e-4 * mixed * dice(); } }
+    for k in 0..nz { let z = (k as f32 + 0.5) * h; for i in 0..nn { let c = i + nn * k; let mixed = if z < base { 1.0 } else { 0.0 }; u[c] = wind(z); th[c] = th0(z) + 0.4 * mixed * dice(); qt[c] = qt0(k) + 1.0e-4 * mixed * dice(); } }
     let fft = Fft::new(n); let lam: Vec<f32> = (0..n).map(|i| (2.0 * (2.0 * PI * i as f32 / n as f32).cos() - 2.0) / (h * h)).collect();
     let (mut re, mut im) = (vec![0.0f32; len], vec![0.0f32; len]);
     let mut project = |u: &mut [f32], v: &mut [f32], w: &mut [f32]| {

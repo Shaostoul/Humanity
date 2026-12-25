@@ -1,6 +1,6 @@
 # One cloud body a line: its name, its height for its width (the game's own for its kind, data/clouds/archetypes.ron: body_aspect), how
 # many minutes the air has, then what differs from the usual air (src/air.rs, `run`): n and nz cells of h metres, a mixed layer of
-# `mixed` metres holding q kg of water a kg, `lapse` K a metre up to an inversion at `top`, `radius` metres of warm ground; and
+# `mixed` metres holding q kg of water a kg, no level above it more than humid (0.8) of what it can hold, `lapse` K a metre up to an inversion at `top`, `radius` metres of warm ground; and
 # for its light (src/light.rs) how many metres wide such a cloud usually is, `light`: the middle of its kind's sizes in the game.
 humilis-1        0.6  15  h=12.5 mixed=450 top=1100 inv=0.03 radius=240 q=16.2e-3 seed=3 light=600
 humilis-2        0.6  17  h=12.5 mixed=450 top=1050 inv=0.03 radius=300 q=16.0e-3 seed=11 light=600
@@ -8,9 +8,9 @@ humilis-3        0.6  13  h=12.5 mixed=450 top=1200 inv=0.03 radius=210 q=16.4e-
 congestus-1      1.9  24  h=30 nz=160 mixed=600 top=4300 lapse=3.2e-3 dry=2.6e-6 radius=520 patch=0.5 q=16.5e-3 seed=5 light=1550
 congestus-2      1.9  27  h=30 nz=160 mixed=600 top=4300 lapse=3.2e-3 dry=2.6e-6 radius=600 patch=0.45 shear=1.6e-3 q=16.5e-3 seed=13 light=1550
 congestus-3      1.9  21  h=30 nz=160 mixed=600 top=4300 lapse=3.1e-3 dry=2.4e-6 radius=480 patch=0.6 shear=0.6e-3 q=16.5e-3 seed=29 light=1550
-stratocumulus-1  0.2  30  h=32 nz=64 mixed=500 top=850 inv=0.04 lapse=2.0e-3 dry=1.2e-6 radius=1100 patch=0.2 shear=0.8e-3 q=15.4e-3 seed=7 light=3000
-stratocumulus-2  0.2  34  h=32 nz=64 mixed=500 top=850 inv=0.04 lapse=2.0e-3 dry=1.2e-6 radius=1200 patch=0.18 shear=1.2e-3 q=15.4e-3 seed=17 light=3000
-stratocumulus-3  0.2  27  h=32 nz=64 mixed=500 top=900 inv=0.04 lapse=2.0e-3 dry=1.2e-6 radius=1000 patch=0.22 shear=0.4e-3 q=15.4e-3 seed=31 light=3000
+stratocumulus-1  0.2  30  h=32 nz=64 mixed=500 top=950 inv=0.04 lapse=2.0e-3 dry=1.2e-6 radius=1100 patch=0.2 shear=0.8e-3 q=16.4e-3 seed=7 light=3000
+stratocumulus-2  0.2  34  h=32 nz=64 mixed=500 top=950 inv=0.04 lapse=2.0e-3 dry=1.2e-6 radius=1200 patch=0.18 shear=1.2e-3 q=16.4e-3 seed=17 light=3000
+stratocumulus-3  0.2  27  h=32 nz=64 mixed=500 top=1000 inv=0.04 lapse=2.0e-3 dry=1.2e-6 radius=1000 patch=0.22 shear=0.4e-3 q=16.4e-3 seed=31 light=3000
 cumulonimbus-1   2.4  40  h=90 nz=128 mixed=600 top=9300 lapse=3.0e-3 dry=1.6e-6 radius=1300 patch=1.0 q=17.0e-3 seed=5 light=4900
 cumulonimbus-2   2.4  45  h=90 nz=128 mixed=600 top=9300 lapse=3.0e-3 dry=1.6e-6 radius=1500 patch=0.9 shear=1.5e-3 q=17.0e-3 seed=19 light=4900
 cumulonimbus-3   2.4  36  h=90 nz=128 mixed=600 top=9300 lapse=2.9e-3 dry=1.5e-6 radius=1200 patch=1.2 shear=0.5e-3 q=17.0e-3 seed=37 light=4900
