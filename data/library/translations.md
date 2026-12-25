@@ -233,6 +233,9 @@ In the source code, the project's checks look at every word file:
   half-written mark.
 - `scripts/tests/i18n-web.test.js` checks the website's copy of English (below), and
   `scripts/tests/first-run-language-web.test.js` checks how the first run picks a language.
+- `src/gui/translation_fit_tests.rs` draws the app's pages in Spanish and in English with the text at 200%,
+  and names each page where Spanish has more words cut off, pushed off the screen, broken in two or written
+  over others. Shorten the line it names, or mend the page's layout.
 
 Run the node tests from the source code's folder, for example:
 

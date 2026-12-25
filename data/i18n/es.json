@@ -403,12 +403,12 @@
     },
     "type_message": "Escribe un mensaje...",
     "room_text": {
-      "ama": "¡Pregúntame lo que quieras! Aquí responde Shaostoul, que empezó HumanityOS: por qué existe, cómo se paga, qué viene después o cualquier otra cosa. Pon una sola pregunta en cada mensaje, para que cada una tenga su propia respuesta. Una respuesta puede tardar unos días.",
-      "announcements": "Lo nuevo de HumanityOS, en palabras sencillas. Aquí solo publican las personas que llevan un servidor. Para hablar de algo que leíste, ve a #global. Si algo se rompió, cuéntanoslo en #feedback.",
+      "ama": "¡Pregúntame lo que quieras! Aquí responde Shaostoul, que empezó HumanityOS: por qué existe, cómo se financia, qué viene después o cualquier otra cosa. Pon una sola pregunta en cada mensaje, para que cada una tenga su propia respuesta. Una respuesta puede tardar unos días.",
+      "announcements": "Lo nuevo de HumanityOS, en palabras sencillas. Aquí solo publican las personas que operan un servidor. Para hablar de algo que leíste, ve a #global. Si algo se rompió, cuéntanoslo en #feedback.",
       "feedback": "Cuéntanos qué funciona, qué no y qué te gustaría que viniera después. Si algo se rompió, escribe tres cosas: qué hiciste, qué esperabas y qué pasó. Una imagen ayuda. Todo lo que se escribe aquí se lee. Cualquiera puede ver esta sala, así que antes tapa lo que sea privado en la imagen.",
       "global": "¡Te damos la bienvenida, estés en el lugar de la galaxia que estés! Esta sala es para todo el mundo, en este servidor y en todos los servidores vinculados con él. Saluda y pregunta lo que quieras. Cualquiera puede leer esta sala, incluso sin registrarse, así que no pongas tu dirección ni tu número de teléfono. Trata bien a los demás. Para bloquear o reportar a alguien, presiona su nombre.",
-      "help": "¿Algo no te sale? Pregunta aquí. Ninguna pregunta es demasiado pequeña. Di qué intentas hacer, qué pasa en su lugar y si usas la app o el sitio web. Nunca compartas tu [[frase de recuperación|recovery phrase]]: nadie que te ayude la necesita, y quien te la pida quiere tu cuenta. Si alguien está en peligro, llama primero al número de emergencias de tu zona.",
-      "local": "Solo las personas que entraron en este servidor pueden leer esta sala, y nada de lo que se escribe aquí va a otro servidor. Las personas que llevan este servidor sí pueden leerlo. Para algo privado, envía un mensaje directo: va sellado, así que solo ustedes dos pueden abrirlo.",
+      "help": "¿Algo no te sale? Pregunta aquí. Ninguna pregunta es demasiado pequeña. Di qué intentas hacer, qué pasa en vez de eso y si usas la app o el sitio web. Nunca compartas tu [[frase de recuperación|recovery phrase]]: nadie que te ayude la necesita, y quien te la pida quiere tu cuenta. Si alguien está en peligro, llama primero al número de emergencias de tu zona.",
+      "local": "Solo las personas que iniciaron sesión en este servidor pueden leer esta sala, y nada de lo que se escribe aquí va a otro servidor. Las personas que operan este servidor sí pueden leerlo. Para algo privado, envía un mensaje directo: va cifrado, así que solo ustedes dos pueden abrirlo.",
       "ring_1": "Para todas las personas del primer anillo: sus calles, parques y jardines, y los tranvías que pasan por debajo. Más adelante, la gente de cada anillo votará su nombre, su clima y su pintura. Escribir aquí no le dice a nadie cuál es tu casa.",
       "ring_2": "El segundo anillo gira en sentido contrario, y eso mantiene estable la nave. Allí todavía no vive nadie, así que este es el momento de soñar. ¿Un anillo cálido para bananas y café, junto a uno fresco para manzanas? Cuéntanos qué cultivarías y qué construirías.",
       "ship": "Esta sala es de todas las personas a bordo. La nave tiene dos grandes anillos que giran para darnos peso, con calles, casas y jardines adentro. Aquí se habla de la nave entera. ¿Cómo debería llamarse? ¿Hacia dónde debería volar? Está previsto votarlo. Escribir aquí no le dice a nadie dónde vives.",
@@ -1713,7 +1713,7 @@
     "pin": "Fijar",
     "pin_message": "Fijar mensaje",
     "pinned_text": {
-      "by": "Lo fijó {{name}}",
+      "by": "Fijado, escrito por {{name}}",
       "fold_hint": "Pliega el texto fijado a una línea. Si se le agregan palabras nuevas, se abre otra vez.",
       "more": {
         "one": "{{n}} mensaje fijado",
@@ -6359,7 +6359,7 @@
   },
   "safety": {
     "blocked": "Personas bloqueadas",
-    "blocked_intro": "No ves nada de alguien a quien bloqueas: ni mensajes, ni publicaciones, ni reacciones, ni llamadas, ni solicitudes de contacto, en todos los servidores que usas desde este dispositivo. Al bloquear, también retiras el pase que le diste. No se le avisa. Todos los dispositivos que usas con la misma frase de recuperación también bloquean a esa persona, incluso uno nuevo. El servidor que transmite tu lista no puede leerla.",
+    "blocked_intro": "No ves nada de alguien a quien bloqueas: ni mensajes, ni publicaciones, ni reacciones, ni llamadas, ni solicitudes de contacto, en todos los servidores que usas desde este dispositivo. Al bloquear, también retiras el pase que le diste. No se le avisa. Todos los dispositivos que usas con la misma frase de recuperación también bloquean a esa persona, incluso uno nuevo. El servidor que hace llegar tu lista a tus dispositivos no puede leerla.",
     "blocked_limits": "Lo que no se puede lograr al bloquear: no puedes impedir que vea tus publicaciones públicas o tu perfil público, ni que alguien cree una llave nueva, ni sacar a esa persona de un canal público, una sala de voz o un grupo que no administras, ni impedir que esté cerca de ti en un mundo compartido.",
     "blocked_locked": "Desbloquea tu identidad para ver a las personas que bloqueaste.",
     "blocked_lost": "No se pudo leer la lista de bloqueos de este dispositivo. Se vuelve a llenar con la copia que guardan tus servidores. Revísala y bloquea a quien falte.",
