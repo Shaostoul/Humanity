@@ -205,6 +205,9 @@ const STICKY_PIN_RESETS = Object.freeze({
   // The solid things' depth before anything is lit (2026-12-25, renderer/scene_share.rs): "1" all of them, "2" the large ones,
   // "3" none, but what is solid is lit by the pipeline that leaves no dot out, as in the other two.
   depth_first: "0",
+  nearest: "0",
+  by_kind: "0",
+  cores_off: "0",
   // Only what is in view is drawn (2026-12-25, renderer/in_view.rs): "1" sends everything (the twin).
   draw_unseen: "0",
   // The HUD (2026-10-21): a sky vantage hides it ({"hud":"0"}) so the crosshair dot in the middle

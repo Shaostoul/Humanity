@@ -93,7 +93,7 @@ impl Renderer {
         let bytes = cuts.last().map_or(0, |n| n * std::mem::size_of::<T>()) as u64;
         let Some(size) = wgpu::BufferSize::new(bytes) else { return };
         if let Some(mut to) = self.queue.fill(buffer, size) {
-            write_pieces(to.slice(..), cuts, cores::hands(), work);
+            write_pieces(to.slice(..), cuts, if cores::off(4) { 1 } else { cores::hands() }, work);
         }
     }
 }

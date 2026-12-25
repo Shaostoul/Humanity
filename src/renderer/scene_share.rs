@@ -75,6 +75,25 @@ fn goes_first(which: u8, solid: bool, radius_m: f32) -> bool {
     }
 }
 
+/// MEASURING ONLY: 0 as the list stands, 1 nearest first within a class, 2 nearest first in bands with the materials together.
+static NEAREST: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+
+#[cfg(feature = "native")]
+pub(crate) fn set_nearest(how: u8) {
+    NEAREST.store(how, Ordering::Relaxed);
+}
+
+/// MEASURING ONLY: whether the scene is drawn as one pass for each kind of thing, each with a time of its own.
+static BY_KIND: AtomicBool = AtomicBool::new(false);
+
+#[cfg(feature = "native")]
+pub(crate) fn set_by_kind(on: bool) {
+    BY_KIND.store(on, Ordering::Relaxed);
+}
+
+/// The kinds in the order they are drawn, near and large ones first; the copies and the bodies come by themselves.
+const KINDS: [&str; 7] = ["gpu.kind_ship", "gpu.kind_models", "gpu.kind_plain", "gpu.kind_people", "gpu.kind_leaves", "gpu.kind_lawns", "gpu.kind_ground"];
+
 /// One thing of a list, with all its draw needs, so that any thread can draw it.
 #[derive(Clone, Copy)]
 pub(super) struct Thing<'a> {
@@ -272,6 +291,63 @@ impl Renderer {
         row
     }
 
+    /// MEASURING ONLY: the things of each class nearest first, so that what is behind them is never worked out.
+    pub(super) fn nearest_first(&self, things: &mut [Thing<'_>], objects: &[RenderObject], eye: Vec3) {
+        let how = NEAREST.load(Ordering::Relaxed);
+        if how == 0 {
+            return;
+        }
+        things.sort_by_cached_key(|t| {
+            let near = super::in_view::nearest_m(t.shape.bounds, &objects[t.slot as usize], eye);
+            // Half as far again from band to band.
+            let band = if how == 2 { ((near.max(0.5) * 2.0).ln() / 1.5_f32.ln()) as u32 } else { (near * 1000.0).min(4.0e9) as u32 };
+            (pipeline::OPAQUE_CLASS_ORDER.iter().position(|c| *c == t.kind.0).unwrap_or(99), !t.kind.1, band, if how == 2 { t.material } else { 0 })
+        });
+    }
+
+    /// MEASURING ONLY: which of `KINDS` a thing is.
+    fn kind_of(&self, t: &Thing<'_>) -> usize {
+        let of = self.materials.get(t.material).map_or(0.0, |m| m.material_type);
+        match t.kind.0 {
+            ShaderClass::Vegetation => 4,
+            _ if (18.5..19.5).contains(&of) => 4,
+            ShaderClass::Grass => 5,
+            ShaderClass::Terrain => 6,
+            _ if t.shape.prev_vertex_buffer.is_some() || (24.5..26.5).contains(&of) => 3,
+            _ if (28.5..29.5).contains(&of) => 0,
+            _ if (29.5..30.5).contains(&of) => 1,
+            _ => 2,
+        }
+    }
+
+    /// MEASURING ONLY: the scene as one pass for each kind, each with a time of its own (after the solid things' depth, where that goes first).
+    fn hand_over_by_kind<const N: usize>(&self, targets: &Targets<'_, N>, shared: &Shared<'_>, solid: &[Thing<'_>], things: &[Thing<'_>], copies: Option<(usize, usize)>) {
+        let mut encoder = new_encoder(&self.device);
+        self.encode_skinning(&mut encoder);
+        if !solid.is_empty() {
+            let mut pass = targets.begin(&mut encoder, None, true, self.pass_timer("gpu.kind_depth"));
+            shared.begin(&mut pass);
+            shared.draw_with(&mut pass, solid, Some(&self.pipeline.solid_depth_pipeline));
+        }
+        for (k, name) in KINDS.into_iter().enumerate() {
+            let these: Vec<Thing<'_>> = things.iter().copied().filter(|t| self.kind_of(t) == k).collect();
+            let mut pass = targets.begin(&mut encoder, Some(k == 0), k == 0 && solid.is_empty(), self.pass_timer(name));
+            shared.begin(&mut pass);
+            shared.draw(&mut pass, &these);
+        }
+        if let Some((_, slot)) = copies {
+            let mut pass = targets.begin(&mut encoder, Some(false), false, self.pass_timer("gpu.kind_copies"));
+            shared.begin(&mut pass);
+            self.draw_copies(&mut pass, slot, false);
+        }
+        if self.has_skinned_middle() {
+            let mut pass = targets.begin(&mut encoder, Some(false), false, self.pass_timer("gpu.kind_bodies"));
+            shared.begin(&mut pass);
+            self.draw_skinned_middle(&mut pass);
+        }
+        self.queue.hand_in(encoder);
+    }
+
     /// What every draw of a scene pass shares.
     pub(super) fn shared_by_draws(&self) -> Shared<'_> {
         Shared { camera: &self.camera_bind_group, objects: &self.object_bind_group, still: &self.dummy_instance_buf }
@@ -294,6 +370,9 @@ impl Renderer {
         let targets = Targets { first: [colour(), motion, near], then: [colour(), motion_then, near_then], depth: &self.depth_view };
         let shared = self.shared_by_draws();
         let solid: Vec<Thing<'_>> = things.iter().copied().filter(|t| t.first).collect();
+        if BY_KIND.load(Ordering::Relaxed) && gpu_id == "gpu.scene" {
+            return self.hand_over_by_kind(&targets, &shared, &solid, things, copies);
+        }
         let copies_slot = copies.map_or(0, |c| c.1);
         // The copies and the bodies read the renderer's own books, which are one thread's.
         let ours = |pass: &mut wgpu::RenderPass<'_>, part: &Part| match part {
@@ -302,7 +381,7 @@ impl Renderer {
             Part::Copies => self.draw_copies(pass, copies_slot, false),
             Part::Bodies => self.draw_skinned_middle(pass),
         };
-        let hands = cores::hands();
+        let hands = if cores::off(1) { 1 } else { cores::hands() };
         let mut row = first_parts(solid.len(), hands);
         let depths = row.len();
         row.append(&mut parts(things.len(), copies.map(|c| c.0), self.has_skinned_middle(), hands));
@@ -377,7 +456,7 @@ impl Renderer {
         let finished: Vec<OnceLock<wgpu::CommandBuffer>> = parts.iter().map(|_| OnceLock::new()).collect();
         let lose_one = LOSE_ONE.load(Ordering::Relaxed);
         let device = &self.device;
-        cores::share(parts.len(), cores::hands(), &|i| {
+        cores::share(parts.len(), if cores::off(1) { 1 } else { cores::hands() }, &|i| {
             let taken = begun[i].lock().unwrap_or_else(|e| e.into_inner()).take();
             let (mut encoder, written) = taken.unwrap_or_else(|| (new_encoder(device), false));
             match &parts[i] {
