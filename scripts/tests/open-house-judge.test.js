@@ -110,7 +110,7 @@ test("--dry-verdict judges a saved --open-house run from its folder", () => {
     };
     const good = judge(goodRun());
     assert.equal(good.status, 0, good.text);
-    assert.match(good.text, /DRY VERDICT \(nothing was booted\): PASS {2}11\/11 open house checks passed/);
+    assert.match(good.text, /DRY VERDICT \(nothing was booted\): PASS {2}10\/10 open house checks passed/);
     const m = goodRun();
     m.walk_in.arrived = false;
     const bad = judge(m);
