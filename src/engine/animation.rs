@@ -244,6 +244,9 @@ pub(crate) struct CrowdLook {
     pub detail: std::collections::BTreeMap<String, f32>,
     /// What it wears (a spec's `hair=`, `brows=`, `lashes=`, `wear:<slot>=<cosmetic id>`).
     pub dress: humanity_animation::DressChoice,
+    /// Its skin, hair and eyes: a row of the crowd's `complexions` in characters.ron, by ancestry and number
+    /// (a spec's `colours=african/0`). None is the crowd's one colour of each.
+    pub colours: Option<(String, usize)>,
 }
 
 /// What the last frame drew (the Dev page and the rigs read it).
@@ -1009,7 +1012,8 @@ pub(crate) fn parse_crowd(spec: &str, origin: Vec3) -> Option<Vec<CrowdFigure>> 
 /// The showcase `lineup` verb (2026-11-09, the body sliders' proof): `"body,ahead_m,gap_m|spec|spec|..."`
 /// stands one person per spec in a row across the view, `ahead_m` in front of `feet` along
 /// `forward` (flat), `gap_m` apart, each facing back toward the camera at idle, drawn with `body`
-/// and the spec's slider values: `"muscle=0,weight=1"`, or `"-"` for the body as made. Values are
+/// and the spec's slider values: `"muscle=0,weight=1"`, or `"-"` for the body as made. It also takes what they
+/// wear (`hair=bob01,skin=old,wear:chest=none`) and whose colours they have (`colours=african/0`). Values are
 /// clamped to 0 to 1 when drawn, as a look's are.
 pub(crate) fn parse_lineup(spec: &str, feet: Vec3, forward: Vec3) -> Option<Vec<CrowdFigure>> {
     let mut parts = spec.split('|').map(str::trim);
@@ -1037,6 +1041,7 @@ pub(crate) fn parse_lineup(spec: &str, feet: Vec3, forward: Vec3) -> Option<Vec<
             let mut shape = std::collections::BTreeMap::new();
             let mut detail = std::collections::BTreeMap::new();
             let mut dress = humanity_animation::DressChoice::default();
+            let mut colours = None;
             if *s != "-" {
                 for kv in s.split(',') {
                     let (k, v) = kv.split_once('=')?;
@@ -1048,6 +1053,10 @@ pub(crate) fn parse_lineup(spec: &str, feet: Vec3, forward: Vec3) -> Option<Vec<
                         "brows" => dress.brows = Some(plain(v)),
                         "lashes" => dress.lashes = Some(plain(v)),
                         "skin" => dress.skin = Some(plain(v)),
+                        "colours" => {
+                            let (list, n) = v.split_once('/')?;
+                            colours = Some((plain(list), n.parse().ok()?));
+                        }
                         _ if k.starts_with("wear:") => {
                             dress.outfit.insert(plain(&k["wear:".len()..]), plain(v));
                         }
@@ -1071,7 +1080,7 @@ pub(crate) fn parse_lineup(spec: &str, feet: Vec3, forward: Vec3) -> Option<Vec<
                 }
             }
             let at = feet + fwd * ahead + right * ((i as f32 - (n - 1.0) * 0.5) * gap);
-            Some(CrowdFigure { motion: CrowdMotion::Turn { at, rate: 0.0 }, phase, born: 0.0, look: Some(CrowdLook { body: body.clone(), shape, detail, dress }), crouch: false, act: None })
+            Some(CrowdFigure { motion: CrowdMotion::Turn { at, rate: 0.0 }, phase, born: 0.0, look: Some(CrowdLook { body: body.clone(), shape, detail, dress, colours }), crouch: false, act: None })
         })
         .collect()
 }
@@ -1710,6 +1719,11 @@ fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
         let mut p = Person { key, feet, facing, height: 1.0, shape, wearer: "other", body, skin: None, hair: None, eyes: None, outfit: None, up: Vec3::Y, crouch: c.crouch, airborne: false, detail, dress, act: None, look: None, first_person: false, mirror_only: false, held: [None, None], second_hand: None };
         if let Some(lib) = lib.as_deref().filter(|_| state.interact.rung2b_on) {
             p.act = crowd_act_in(state, lib, c, clock, &mut p);
+        }
+        if let (Some((list, n)), Some(w)) = (c.look.as_ref().and_then(|l| l.colours.as_ref()), lib.as_deref().and_then(|l| l.wearer(p.wearer))) {
+            if let Some(c) = w.complexions.get(list).and_then(|rows| rows.get(*n)) {
+                (p.skin, p.hair, p.eyes) = (Some(c.skin), Some(c.hair), Some(c.eyes));
+            }
         }
         out.push(p);
     }

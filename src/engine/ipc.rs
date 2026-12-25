@@ -1414,7 +1414,7 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
                             motion: crate::engine::animation::CrowdMotion::Turn { at: approach, rate: 0.0 },
                             phase: (facing / std::f32::consts::TAU).rem_euclid(1.0),
                             born: now,
-                            look: body.clone().map(|body| crate::engine::animation::CrowdLook { body, shape: Default::default(), detail: Default::default(), dress: Default::default() }),
+                            look: body.clone().map(|body| crate::engine::animation::CrowdLook { body, shape: Default::default(), detail: Default::default(), dress: Default::default(), colours: None }),
                             crouch: false,
                             act: Some(crate::engine::animation::CrowdAct { placed, hold_s }),
                         });
