@@ -62,7 +62,7 @@ fn advect(g: &Grid, q: &[f32], out: &mut [f32], eps: f32, rc: &[f32], low: usize
     let (n, nz) = (g.n, g.nz); let m = n - 1; let o = p(out); let at = |i: usize, j: usize, k: usize| i + n * (j + n * k);
     each(nz, g.threads, |k| { if k < low { for i in 0..n * n { unsafe { o.set(at(i, 0, k), 0.0) } } return }
         let mut fx = vec![0.0f32; n + 1]; let mut fy = vec![0.0f32; n * (n + 1)]; let mut fz = [vec![0.0f32; n], vec![0.0f32; n]];
-        for j in 0..n { for i in 0..n { let r = |a: isize| q[at((i as isize + a) as usize & m, j, k)]; let _ = &r; let s = |a: isize| q[at(i, (j as isize + a) as usize & m, k)]; fy[i + n * j] = face(s(-3), s(-2), s(-1), s(0), s(1), s(2), fv(i, j, k), eps); } }
+        for j in 0..n { for i in 0..n { let s = |a: isize| q[at(i, (j as isize + a) as usize & m, k)]; fy[i + n * j] = face(s(-3), s(-2), s(-1), s(0), s(1), s(2), fv(i, j, k), eps); } }
         for i in 0..n { fy[i + n * n] = fy[i]; }
         for j in 0..n {
             for i in 0..n { let s = |a: isize| q[at((i as isize + a) as usize & m, j, k)]; fx[i] = face(s(-3), s(-2), s(-1), s(0), s(1), s(2), fu(i, j, k), eps); }
@@ -127,7 +127,7 @@ pub fn run(minutes: f32, threads: usize, get: impl Fn(&str, f32) -> f32) -> Air 
               advect(&g, w, &mut d[2], 0.0, rfa, 1, |i, j, k| 0.5 * (u[at(i, j, k - 1)] + u[at(i, j, k)]), |i, j, k| 0.5 * (v[at(i, j, k - 1)] + v[at(i, j, k)]), |i, j, k| rca[k - 1] * 0.5 * (w[at(i, j, k - 1)] + w[at(i, j, k)]));
               for (s, q, eps) in [(3, &th, 1.0e-3f32), (4, &qt, 1.0e-10)] { advect(&g, q, &mut d[s], eps, rca, 0, |i, j, k| u[at(i, j, k)], |i, j, k| v[at(i, j, k)], |i, j, k| rfa[k] * w[at(i, j, k)]); } }
             let on = if t < stop { 1.0 } else { 0.0 };
-            { let dw = p(&mut d[2]); let (dt3, dq) = (p(&mut Vec::new() as &mut Vec<f32>), 0); let _ = (dt3, dq); let b = &buoy; let w = &w; each(nz, threads, |k| if k > 0 { let z = k as f32 * h; let damp = ((z - 0.86 * nz as f32 * h) / (0.14 * nz as f32 * h)).max(0.0) * 0.03; for i in 0..nn { let c = i + nn * k; unsafe { dw.set(c, dw.at(c) + 0.5 * (b[c] + b[c - nn]) - damp * w[c]) } } }); }
+            { let dw = p(&mut d[2]); let b = &buoy; let w = &w; each(nz, threads, |k| if k > 0 { let z = k as f32 * h; let damp = ((z - 0.86 * nz as f32 * h) / (0.14 * nz as f32 * h)).max(0.0) * 0.03; for i in 0..nn { let c = i + nn * k; unsafe { dw.set(c, dw.at(c) + 0.5 * (b[c] + b[c - nn]) - damp * w[c]) } } }); }
             // The ground warms and wets the lowest three layers, most of all on one patch.
             for k in 0..3 { let share = [0.6, 0.3, 0.1][k] / h; for j in 0..n { for i in 0..n { let (x, y) = ((i as f32 + 0.5 - n as f32 * 0.5) * h, (j as f32 + 0.5 - n as f32 * 0.5) * h); let near = (-(x * x + y * y) / (warm * warm)).exp() * on; let c = at(i, j, k); d[3][c] += share * (heat + patch * near); d[4][c] += share * wet * (heat + patch * near) / 0.35; } } }
             for (s, f) in [&mut u, &mut v, &mut w, &mut th, &mut qt].into_iter().enumerate() { let f = p(f); let (o, d) = (&old[s], &d[s]); each(nz, threads, |k| for i in 0..nn { let c = i + nn * k; unsafe { f.set(c, keep * o[c] + take * (f.at(c) + dt * d[c])) } }); }

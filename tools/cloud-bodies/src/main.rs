@@ -1,7 +1,9 @@
 //! Makes the bodies of the game's clouds: runs the moist air of a recipe (`air.rs`), takes the biggest cloud that came of it, and
 //! writes how deep each place lies in it and how much water it holds as a picture the game reads (src/renderer/cloud_bodies.rs).
 //!
-//!   cargo run --release -- <recipe's name>... [threads=4]     (recipes.txt; writes ../../data/clouds/bodies/<name>.png)
+//!   cargo run --release -- <recipe's name>... [threads=4] [coarse=2]     (recipes.txt; writes ../../data/clouds/bodies/<name>.png)
+//!
+//! coarse=2 is a draft: cells twice as big, half as many each way, a sixteenth of the time.
 //!
 //! THE PICTURE: 512 by 512 points of 16 bits, 64 pieces of 64 by 64: the levels of the box, the lowest first, eight in a row. Red: its
 //! water, in shares of the most the body holds. Green: how deep the place lies under the cloud's skin, in shares of the cloud's width;
@@ -19,7 +21,8 @@ const SKIN: f32 = 5.0e-5;
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let threads = args.iter().find_map(|a| a.strip_prefix("threads=")).map_or(4, |v| v.parse().expect("threads"));
+    let said = |k: &str, usual: usize| args.iter().find_map(|a| a.strip_prefix(k)).map_or(usual, |v| v.parse().expect(k));
+    let (threads, coarse) = (said("threads=", 4), said("coarse=", 1) as f32);
     let here = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     let recipes = std::fs::read_to_string(here.join("recipes.txt")).expect("recipes.txt");
     let out = here.join("../../data/clouds/bodies");
@@ -28,7 +31,14 @@ fn main() {
         let line = recipes.lines().find(|l| l.split_whitespace().next() == Some(name)).unwrap_or_else(|| panic!("no recipe {name}"));
         let words: Vec<&str> = line.split_whitespace().collect();
         let (aspect, minutes): (f32, f32) = (words[1].parse().expect("aspect"), words[2].parse().expect("minutes"));
-        let get = |k: &str, usual: f32| words[3..].iter().find_map(|w| w.strip_prefix(k)?.strip_prefix('=')).map_or(usual, |v| v.parse().expect(k));
+        let get = |k: &str, usual: f32| {
+            let own: f32 = words[3..].iter().find_map(|w| w.strip_prefix(k)?.strip_prefix('=')).map_or(usual, |v| v.parse().expect(k));
+            match k {
+                "n" | "nz" => own / coarse,
+                "h" => own * coarse,
+                _ => own,
+            }
+        };
         println!("{name}: {line}");
         let cloud = Cloud::biggest(air::run(minutes, threads, get));
         cloud.write(aspect, &out.join(format!("{name}.png")));
@@ -83,7 +93,7 @@ impl Cloud {
                 (best, most) = (next, count);
             }
         }
-        assert!(most > 500, "no cloud came of it: {most} cells");
+        assert!(most > 100, "no cloud came of it: {most} cells");
         // The air goes round sideways, so its middle is that of angles; then the cloud is moved to the box's.
         let turn = std::f32::consts::TAU / n as f32;
         let mut sums = [0.0f64; 4];
