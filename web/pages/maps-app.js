@@ -1908,7 +1908,7 @@ function shipFindFrom() {
 function fillShipFindFrom() {
   const sel = document.getElementById('ship-find-from');
   sel.textContent = '';
-  for (const f of HosShipFind.starts(shipFind.sf)) {
+  for (const f of HosShipFind.startNames(mapT, shipFind.sf)) {
     const o = document.createElement('option');
     o.value = f.id;
     o.textContent = f.name;
