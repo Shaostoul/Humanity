@@ -1071,7 +1071,9 @@ fn ship_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, base: vec3<f32>,
         // Weathering over a hundred metres and more: soft, never filtered away (always bigger than
         // a pixel), so the far hull is not one flat grey.
         let weather = (ship_noise(uv / 150.0, 20) - 0.5) * variation * 0.25;
-        albedo = base * (1.0 + h * 0.35 + weather);
+        // Slabs that wander much wander in colour too, as a quarry's stone does: some warmer, some cooler.
+        let warm = h2 * variation * 0.16;
+        albedo = base * (1.0 + h * 0.35 + weather) * vec3<f32>(1.0 + warm, 1.0, 1.0 - warm);
         rough = clamp(rough_in + h2 * 0.25, 0.02, 1.0);
         between = albedo;
         between_rough = rough;
