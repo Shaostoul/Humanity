@@ -24,8 +24,9 @@ use super::curve::LUX_PER_UNIT;
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Numbers {
-    /// How many times as bright as what the eye is used to a thing is before that part of the eye closes down.
-    pub beyond: f32,
+    /// How many times as bright as what the eye is used to a thing is before that part of the eye closes down: for what the eye is
+    /// used to (nits, rising) and how many times that is. Even steps between, in doublings.
+    pub beyond: [(f32, f32); 3],
     /// How much of each doubling past that is still seen: 1 is none held back, 0 all of it.
     pub keeps: f32,
     pub dark: Dark,
@@ -64,10 +65,18 @@ impl Dark {
 }
 
 impl Numbers {
+    /// How many times as bright a thing is before an eye used to `used_to` nits closes down on it.
+    pub fn times(&self, used_to: f32) -> f32 {
+        let [a, b, c] = self.beyond;
+        let (from, to) = if used_to < b.0 { (a, b) } else { (b, c) };
+        from.1 + (to.1 - from.1) * ((used_to.max(1.0e-9) / from.0).log2() / (to.0 / from.0).log2()).clamp(0.0, 1.0)
+    }
+
     /// What is wrong with them.
     pub fn check(&self) -> Result<(), String> {
-        if !(self.beyond >= 1.0 && self.beyond.is_finite() && (0.0..=1.0).contains(&self.keeps)) {
-            return Err("own: beyond is 1 or more, and keeps is 0 to 1".into());
+        let [a, b, c] = self.beyond;
+        if !(a.0 > 0.0 && b.0 > a.0 && c.0 > b.0 && c.0.is_finite() && self.beyond.iter().all(|p| p.1 >= 1.0 && p.1.is_finite()) && (0.0..=1.0).contains(&self.keeps)) {
+            return Err("own: beyond is three rising numbers of nits, each with 1 or more times, and keeps is 0 to 1".into());
         }
         let d = &self.dark;
         let fine = (0.0..=1.0).contains(&d.below) && (0.0..=1.0).contains(&d.keeps) && d.most >= 1.0 && d.most.is_finite() && d.by_day.0 > 0.0 && d.by_day.1 > d.by_day.0 && d.by_day.1.is_finite();
@@ -77,7 +86,7 @@ impl Numbers {
     /// For the present pass, on light multiplied by `exposure`, to an eye used to `used_to` nits: the light it begins at (0:
     /// never), and what is left of a doubling.
     pub fn told(&self, exposure: f32, used_to: f32) -> [f32; 2] {
-        [self.beyond * exposure * used_to / LUX_PER_UNIT, self.keeps]
+        [self.times(used_to) * exposure * used_to / LUX_PER_UNIT, self.keeps]
     }
 }
 
@@ -99,15 +108,32 @@ mod tests {
             (36_000.0, 7300.0, false, "a white page at noon"),
             (36_000.0, 16_000.0, false, "the same on a beach"),
             (50.0, 30.0, false, "a lit wall from inside its room"),
-            (3.0, 0.4, false, "the pool under a street lamp"),
+            (1.7, 0.4, false, "the pool under a street lamp"),
             (40.0, 0.4, true, "a lit room from the street"),
             (4000.0, 0.4, true, "a lamp's own face"),
         ] {
             let (light, from) = shown(nits, used_to);
             assert_eq!(light > from, held, "{what}: {light} against {from}");
         }
-        assert!(Numbers { beyond: 0.5, ..look.own }.check().is_err() && Numbers { keeps: 1.5, ..look.own }.check().is_err());
+        let [a, b, c] = look.own.beyond;
+        assert!(Numbers { beyond: [a, (b.0, 0.5), c], ..look.own }.check().is_err() && Numbers { beyond: [b, a, c], ..look.own }.check().is_err() && Numbers { keeps: 1.5, ..look.own }.check().is_err());
         assert!(Numbers { dark: Dark { by_day: (900.0, 300.0), ..look.own.dark }, ..look.own }.check().is_err());
+    }
+
+    /// From a lamp-lit street a lit room is shown little brighter than from inside it, so its brown wood is brown: at twice that brown
+    /// has nowhere to go but pale pink. Under the stars the ship's far windows stay as bright as they were.
+    /// Seen red 2026-12-24 with 8 for the street too: 0.77.
+    #[test]
+    fn a_room_seen_from_the_street_keeps_its_browns() {
+        let look = Look::parse(humanity_core::embedded_data::LIGHTING_EXPOSURE_RON).expect("it reads");
+        let shown = |nits: f32, used_to: f32| {
+            let e = look.exposure_for(used_to);
+            let [from, keeps] = look.own.told(e, used_to);
+            from * (nits * e / LUX_PER_UNIT / from).powf(keeps)
+        };
+        let room = shown(200.0, 1.0);
+        assert!((0.3..0.5).contains(&room), "a lit room is shown at {room}");
+        assert!((look.own.times(0.001) - 8.0).abs() < 1.0e-4 && (look.own.times(5000.0) - 8.0).abs() < 1.0e-4, "by starlight and by day as before");
     }
 
     /// The dark steel over a sunlit square is lifted, what the light itself falls on is not, and nothing is at night or in a lit room.

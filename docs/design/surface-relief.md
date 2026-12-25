@@ -72,7 +72,8 @@ What years leave on a thing has reasons, so the shader looks for the reasons ins
 
 The view from above that the sky's light and the rain already have (`stands_over`, 82-from-above.wgsl) tells both how
 high a spot is over the ground beside it and whether anything covers it, on a ring and on a planet alike. Two sizes of
-noise break every border up, so no rule shows as a line. How much of each a material has is `lived` in its row, 0 to 1.
+noise break every border up, so no rule shows as a line; where the surface has bumps of its own that wide, they are the smaller
+one, so moss lies in the very hollows the light shows, and nothing is worked out twice. How much of each a material has is `lived` in its row, 0 to 1.
 Not there yet: one number for a whole home, from new to lived in; hands and feet (a door's handle side, the middle of a step).
 
 ## Settings and modes
@@ -86,7 +87,7 @@ twin; `{"soft_edges":"0"}` and `{"fine_detail":"0"}` leave out one of them, `{"l
 `surface_relief_tests.rs` runs the shader's own functions on a graphics card and compares them with shapes worked
 out by hand: the bottom of a joint seen at 45 degrees, its far wall facing you, the shade its near wall throws, a
 25 mm seam hiding the sheet behind it, a 40 mm step in the ground, and the way a picture's coordinates run over a
-surface; and what time leaves, at seven places where something belongs and nine where nothing does (moss on a top and not indoors,
+surface; and what time leaves, at seven places where something belongs and ten where nothing does (moss on a top and not indoors,
 soil at the foot and not a metre up). Each was seen failing with a fault put in.
 
 **Cost** on the RTX 4070 at 2560 x 1440, on and off in one running game: 0.1 to 0.2 ms on the front promenade, in a room at

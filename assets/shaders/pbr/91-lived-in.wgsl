@@ -47,26 +47,25 @@ fn lived_here(at: Near, p: vec3<f32>, flat_n: vec3<f32>, frag_up: vec3<f32>, fra
     return lived_in(at, flat_n, up, max(over, 0.0), sky, material.relief[3], vec3<f32>(material.relief[4].xy, look.high), under, look);
 }
 
-// Colonies of lichen about `size` metres apart: x how far inside one (1 its middle, 0 outside), y which kind it is. Their
-// edges are as ragged as `rough` (metres of it) makes them.
+// Colonies of lichen about `size` metres apart: x how far inside one (1 its middle, 0 outside), y which kind it is. Each
+// keeps inside its own cell, so one cell is all there is to ask; two such grids, one askew, and nobody sees either.
 fn lichen_spots(p: vec3<f32>, size: f32, share: f32) -> vec2<f32> {
     let q = p / size;
-    let cell = floor(q - vec3<f32>(0.5));
-    var best = vec2<f32>(0.0);
-    for (var i = 0; i < 8; i = i + 1) {
-        let c = cell + vec3<f32>(f32(i & 1), f32((i >> 1u) & 1), f32(i >> 2u));
-        let k = vec3<i32>(c);
-        let a = lattice_hash(vec2<i32>(k.x + k.z * 57, k.y));
-        let b = lattice_hash(vec2<i32>(k.x + k.z * 57 + 311, k.y + 71));
-        let d = lattice_hash(vec2<i32>(k.x - k.z * 57 + 997, k.y + 23));
-        if (a > share) {
-            continue;
-        }
-        let wide = 0.16 + 0.42 * d * d;
-        let inside = 1.0 - length(q - c - vec3<f32>(0.2) - 0.6 * vec3<f32>(fract(a * 37.0), b, d)) / wide;
-        best = select(best, vec2<f32>(inside, b), inside > best.x);
+    let cell = floor(q);
+    // Whole numbers in a float's lowest bits, as in `simplex_at`.
+    let k = bitcast<vec3<u32>>(cell + 12582912.0);
+    var h = k.x * 0x27D4EB2Du + k.y * 0x165667B1u + k.z * 0x9E3779B1u;
+    h = (h ^ (h >> 15u)) * 0x7FEB352Du;
+    h = h ^ (h >> 16u);
+    let at = three_of(h);
+    // Whether there is one here, and how wide it is: another mix of the same bits.
+    let more = three_of((h * 0x846CA68Bu) >> 2u);
+    if (more.z > share) {
+        return vec2<f32>(0.0);
     }
-    return best;
+    // Many small ones and a few large; where they thrive, more large ones.
+    let wide = 0.12 + 0.37 * mix(more.x * more.x, more.x, share);
+    return vec2<f32>(1.0 - length(q - cell - wide - (1.0 - 2.0 * wide) * at) / wide, at.y);
 }
 
 // `up`: away from the ground here; `over`: metres above it; `sky`: the share of the open sky seen, 0 indoors.
@@ -74,9 +73,15 @@ fn lichen_spots(p: vec3<f32>, size: f32, share: f32) -> vec2<f32> {
 fn lived_in(at: Near, n: vec3<f32>, up: vec3<f32>, over: f32, sky: f32, most: vec4<f32>, rest: vec3<f32>, under: vec3<f32>, look: NearLook) -> NearLook {
     var out = look;
     let wide = max(length(at.own_dx), length(at.own_dy));
-    // Two sizes of patches break every border up; the finest bumps roughen it.
-    let broad = simplex_slope(at.own / 0.34).w * (1.0 - smoothstep(0.1, 0.25, wide));
-    let fine = simplex_slope(at.own / 0.045 + vec3<f32>(9.1)).w * (1.0 - smoothstep(0.012, 0.03, wide));
+    // Two sizes of patches break every border up, the smaller one the surface's own bumps where it has any that size; the
+    // finest bumps roughen it.
+    let broad = simplex(at.own / 0.34) * (1.0 - smoothstep(0.1, 0.25, wide));
+    var fine = look.told.x;
+    if (wide >= 0.03) {
+        fine = 0.0;
+    } else if (fine == NOT_TOLD) {
+        fine = simplex(at.own / 0.045 + vec3<f32>(9.1)) * (1.0 - smoothstep(0.012, 0.03, wide));
+    }
     let edgy = broad * 0.6 + fine * 0.35 + rest.z * 0.25;
     let faces_up = dot(n, up);
     // How far the nearest outer edge is, how far below an upper one this is, how far an inner one is: metres.
@@ -116,18 +121,24 @@ fn lived_in(at: Near, n: vec3<f32>, up: vec3<f32>, over: f32, sky: f32, most: ve
         // Up along the surface, as the mesh itself lies.
         let rise = normalize(at.own_dx * (dot(a, up) / area) + at.own_dy * (dot(b, up) / area) + vec3<f32>(1.0e-9));
         let high = dot(at.own, rise);
-        let run = simplex_slope((at.own - rise * high) / 0.035 + rise * (high / 1.2)).w;
+        let run = simplex((at.own - rise * high) / 0.035 + rise * (high / 1.2));
         let share = smoothstep(0.05, 0.75, run + 0.25 * broad) * exp(-below / 0.45) * most.w;
         out.albedo = out.albedo * mix(vec3<f32>(1.0), vec3<f32>(0.42, 0.40, 0.36), share);
     }
     // Lichen, pale and dry, on what the sky sees.
     if (most.y > 0.0 && sky > 0.0) {
-        let ragged = simplex_slope(at.own / 0.018 + vec3<f32>(4.3)).w * (1.0 - smoothstep(0.004, 0.012, wide));
+        var ragged = look.told.y;
+        if (wide >= 0.012) {
+            ragged = 0.0;
+        } else if (ragged == NOT_TOLD) {
+            ragged = simplex(at.own / 0.018 + vec3<f32>(4.3)) * (1.0 - smoothstep(0.004, 0.012, wide));
+        }
         let spread = at.own + 0.007 * vec3<f32>(fine, broad, -fine) + 0.0035 * ragged;
         // More of it where the sky is open and the stone is dry, in patches.
-        let much = clamp(most.y * (0.42 + 0.45 * broad + 0.35 * faces_up) * smoothstep(0.05, 0.45, sky), 0.0, 0.9);
-        let small = lichen_spots(spread, 0.05, much);
-        let large = lichen_spots(spread * 0.9 + vec3<f32>(3.7), 0.14, much * 0.75);
+        let much = clamp(most.y * (0.55 + 0.55 * broad + 0.45 * faces_up) * smoothstep(0.05, 0.45, sky), 0.0, 0.9);
+        let small = lichen_spots(spread, 0.055, much);
+        let askew = vec3<f32>(0.8 * spread.x + 0.6 * spread.y, 0.48 * spread.x - 0.64 * spread.y + 0.6 * spread.z, 0.36 * spread.x - 0.48 * spread.y - 0.8 * spread.z);
+        let large = lichen_spots(askew + vec3<f32>(3.7), 0.12, much);
         let spot = select(small, large, large.x > small.x);
         // A colony is thin in its middle, where it has died, and thickest at its rim.
         let share = smoothstep(0.0, 0.10, spot.x + 0.06 * ragged) * step(0.004, spot.x) * (1.0 - 0.45 * smoothstep(0.35, 0.9, spot.x)) * (0.75 + 0.25 * ragged);
@@ -135,11 +146,13 @@ fn lived_in(at: Near, n: vec3<f32>, up: vec3<f32>, over: f32, sky: f32, most: ve
         out.albedo = mix(out.albedo, kind, clamp(share, 0.0, 1.0) * 0.8);
         out.roughness = mix(out.roughness, 0.95, clamp(share, 0.0, 1.0));
     }
-    // Moss: on tops first, then down the sides that little sky reaches; hollows before ridges.
+    // Moss: on tops first, then down the sides that little sky reaches; hollows before ridges. A floor is no foot of
+    // anything, and where there is to be little of it, as on what people walk on, it keeps to the joints.
     if (most.x > 0.0 && sky > 0.0) {
-        // Water stands on tops, runs over their edges and stays in the joints and by the ground.
-        let damp = max(faces_up, 0.0) * 0.75 + (1.0 - sky) * 0.25 + 0.55 * exp(-below / 0.045) + 0.35 * exp(-outer / 0.012) + 0.4 * exp(-over / 0.12) + 0.45 * g_relief_low.x * g_relief_low.y;
-        let share = smoothstep(1.0, 1.3, damp + edgy * 0.75 + broad * 0.35 - rest.z * 0.35 + most.x * 0.55);
+        // Water stands on tops, runs over their edges and stays in the joints and by the ground, and in every hollow: so
+        // the bumps count against it, small and all together.
+        let damp = max(faces_up, 0.0) * 0.75 + (1.0 - sky) * 0.25 + 0.55 * exp(-below / 0.045) + 0.35 * exp(-outer / 0.012) + 0.4 * exp(-over / 0.12) * (1.0 - max(faces_up, 0.0)) + 0.45 * g_relief_low.x * g_relief_low.y;
+        let share = smoothstep(1.0, 1.3, damp + broad * 0.8 - fine * 0.26 - rest.z * 0.16 + most.x * 1.56 - 0.505);
         out.albedo = mix(out.albedo, mix(vec3<f32>(0.045, 0.062, 0.014), vec3<f32>(0.13, 0.16, 0.035), clamp(0.5 + fine * 0.6, 0.0, 1.0)), share * 0.92);
         out.roughness = mix(out.roughness, 1.0, share);
         // A cushion: softer than what it lies on.

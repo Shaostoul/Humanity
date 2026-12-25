@@ -800,7 +800,7 @@ mod tests {
     /// A ROOF ON ANOTHER PLATE OF THE RING IS NOT IN ITS OWN SHADE (BUG-NEW-6): the town hall's two roofs, 48 and 55 m along the
     /// ring's curve, seen from the cross street beside them, from their own plate and from two plates on. All over them the
     /// light from straight up falls on the roof and not on what is under it, and a lamp under the ceiling lights the floor under
-    /// it and not the roof. Both roofs lie in one plane, so they are one layer to walk.
+    /// it and not the roof. They and the station's roofs on the square lie in one plane, so they are one layer to walk.
     #[test]
     fn a_roof_on_another_plate_is_not_in_its_own_shade() {
         use crate::renderer::room_probes::{layered_rows, run_blocks, run_plane, sun_walk};
@@ -815,7 +815,7 @@ mod tests {
             let home = HomeFrame { on: Some((floor, floor.plate_at(f64::from(eye_z)))), ..HomeFrame::at(Vec3::new(3.0, -2.0, 5.0)) };
             let slabs: Vec<OccluderSlab> = occluder_slabs(Some(&town)).iter().filter_map(|s| s.laid(&|p| home.laid(p) - p + home.off)).collect();
             let rows = layered_rows(&slabs, home.to_render(o));
-            assert_eq!((slabs.len(), rows.len()), (2, 3), "two roofs in one layer, seen from {eye_z}");
+            assert!(slabs.len() >= 2 && rows.len() == slabs.len() + 1, "{} roofs in one layer, not {} rows, seen from {eye_z}", slabs.len(), rows.len());
             for (x0, x1, long) in [(0.0, 18.0, 48.0), (18.0, 34.0, 55.0)] {
                 for k in 0..=20 {
                     let (x, z) = (x0 + 0.5 + (x1 - x0 - 1.0) * (k % 3) as f32 / 2.0, 0.5 + (long - 1.0) * k as f32 / 20.0);

@@ -29,7 +29,7 @@ fn aged(top: bool, below: f32, inner: f32, over: f32, sky: f32, most: vec4<f32>,
         let own = vec3<f32>(x + 0.37, 0.0, 0.0) + down * (y + below);
         let told = vec4<f32>(2.0 * (below + y + 0.0005), -2.0 * (inner + y), 1.0e3, 1.0e3);
         let at = Near(told, vec4<f32>(0.0), vec4<f32>(2.0 * step, -2.0 * step, 0.0, 0.0), own, vec3<f32>(step, 0.0, 0.0), down * step, vec3<f32>(step, 0.0, 0.0), down * step, false);
-        let look = lived_in(at, n, up, max(over - y, 0.0), sky, most, vec3<f32>(rest, 0.0), vec3<f32>(0.0, 0.0, 1.0), NearLook(n, vec3<f32>(0.5), 0.5, 0.0));
+        let look = lived_in(at, n, up, max(over - y, 0.0), sky, most, vec3<f32>(rest, 0.0), vec3<f32>(0.0, 0.0, 1.0), NearLook(n, vec3<f32>(0.5), 0.5, 0.0, vec2<f32>(NOT_TOLD)));
         sum = sum + vec4<f32>(look.albedo, look.roughness);
     }
     return sum / 1024.0;
@@ -385,6 +385,8 @@ fn time_leaves_each_thing_where_it_belongs() {
         at(false, 0.5, 9.0, 1.0, 0.0, dust),
         at(false, 0.5, 0.0, 1.0, 0.0, dust),
         at(true, 0.2, 9.0, 1.0, 1.0, dust),
+        // 17: a square people walk on, with the little moss of the streets' slabs. As the foot of a wall it was half green.
+        at(true, 0.5, 9.0, 0.0, 1.0, [0.1, 0.0, 0.0, 0.0, 0.0, 0.0]),
     ];
     // The rules stand in the program once, in a loop: written out for every place it takes minutes to compile.
     let rows: Vec<String> = places.iter().flatten().map(|r| format!("vec4<f32>({:?}, {:?}, {:?}, {:?})", r[0], r[1], r[2], r[3])).collect();
@@ -400,11 +402,12 @@ fn time_leaves_each_thing_where_it_belongs() {
     for (i, p) in places.iter().enumerate() {
         println!("{i}: {p:?}: {:?}", a[i]);
     }
-    // The mean over two metres: patches of moss on a broad top move it by a fiftieth, a splashed foot by a quarter.
+    // The mean over two metres: patches of moss on a broad top move it by a fiftieth, a splashed foot by a quarter, and
+    // lichen, a fifth of a top in colours near its own, by a hundredth.
     let wrong: Vec<String> = (0..n)
         .filter_map(|i| {
             let there = [1, 4, 6, 9, 11, 13, 15].contains(&i);
-            let right = if there { changed(i) > 0.015 } else { changed(i) < 0.001 };
+            let right = if there { changed(i) > if i == 4 { 0.008 } else { 0.015 } } else { changed(i) < 0.001 };
             (!right).then(|| format!("{i}: {} belongs here, and it moved by {:.4}", if there { "something" } else { "nothing" }, changed(i)))
         })
         .collect();
