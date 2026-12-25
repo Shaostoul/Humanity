@@ -12095,7 +12095,7 @@ for the room below. Rooms were wrong the same way at night: at the other end the
   (scripts/tests/choice-web.test.js), each seen red with its half taken out; `sequence_a_follow_made_offline`
   (src/engine/choice_tests.rs).
 
-## BUG-NEW-8: walls packed for somebody whose home had gone faced the other way after the server started again (FIXED 2026-12-24, found 2026-12-24)
+## BUG-758: walls packed for somebody whose home had gone faced the other way after the server started again (FIXED 2026-12-24, found 2026-12-24)
 
 - **What a person would have met**: their home went to somebody else while they were away, and they got one on the other side of its
   street, where homes stand turned half round. What they had built stood right, until the server was next started: then every piece
