@@ -16325,6 +16325,7 @@
     "things_came": "你在 {{plot}} 建的东西已随你回家。已放进你家的储物处：{{items}}。",
     "things_coming": "正在把你在 {{plot}} 建的东西带回家...",
     "title": "家庭",
+    "too_large_to_show": "你家里的东西太多，现在的样子没法给访客看。他们看到的是之前的样子，或者一个同类的普通的家。",
     "unconfirmed": "服务器没有说明 {{name}} 是否收到了许可。为了确保收到，请再发放一次。",
     "visited": {
       "one": "你上船以来见到了 1 位访客。",
@@ -43383,6 +43384,7 @@
       "things_came": "b830c1",
       "things_coming": "78c660",
       "title": "8cc081",
+      "too_large_to_show": "fa07f4",
       "unconfirmed": "f206d0",
       "visited": {
         "one": "33e55f",

@@ -814,6 +814,19 @@ impl Storage {
             );"
         )?;
 
+        // The copy of a home that is open to everybody, to show to whoever comes by (home_copies.rs). It goes with the
+        // home, whichever of the ways a home goes: the trigger is there so that none of them can forget it.
+        conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS game_home_copies (
+                world_id  TEXT NOT NULL,
+                owner_did TEXT NOT NULL,
+                copy      BLOB NOT NULL,
+                PRIMARY KEY (world_id, owner_did)
+            );
+            CREATE TRIGGER IF NOT EXISTS game_home_copies_go AFTER DELETE ON game_plots
+            BEGIN DELETE FROM game_home_copies WHERE world_id = OLD.world_id AND owner_did = OLD.owner_did; END;"
+        )?;
+
         // Who has a bunk in the barracks, and who is on the emergency transport list in the order they came
         // (storage/plots.rs `Waiting`). A row goes when its person gets a home.
         conn.execute_batch(

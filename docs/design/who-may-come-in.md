@@ -45,8 +45,9 @@ It is the one choice of the three that tells strangers where somebody lives, so 
 
 And under it, for all three, once your real rooms are shown (rung 3):
 
-- **Rooms that stay shut.** A tick for each room, the bedroom and the bathroom ticked to begin with. A shut room's door stays
-  shut for guests, and what is in it never leaves your computer (section 5).
+- **Closed rooms.** The ticks the home showcase has (`home_look::draw_closed`), one list for both: a tick for each room, the bedroom
+  and the bathroom ticked to begin with. A closed room's door stays closed for guests, and what is in it never leaves your computer
+  (section 5).
 - **Garden.** "People may walk in the garden": with it off, the gate is where a guest stops.
 
 Every home starts with "Nobody", because safe is the default. With the protected setup on, that is the only
@@ -107,8 +108,8 @@ The rule of the house stays: no server keeps a list of who your friends are.
 
 They should stand in your real home. So your app makes a **copy to show**: the walls, the finishes, the furniture, the machines, the plants
 and the animals, as they are. It is the same copy the home showcase needs ("Walk through" on a card in #showcase, the Your home lane),
-made in one place for both: `HomeCopy` (planned), written by that lane on 2026-12-25 and not on main yet. It holds the house, its machines and
-its plants; shut rooms are built, the animals are still to come.
+made in one place for both: `HomeCopy` (`crates/humanity-systems/src/home_copy.rs`). It holds the house, its machines and
+its plants, without the closed rooms; the animals are still to come.
 
 - **It is built from a list of what may go in**, never by taking things out of a save, so a thing added to the save later stays out by itself.
   Not in it: your name, your key, your home's number, what is in your cupboards, what your screens show, words you typed on a sign, your
@@ -180,9 +181,11 @@ They are told: "You were shown out. That home is shut to you for a day." Not why
    lets it into the house, and a home shut again puts it on the street a minute later.
 3. **Your real rooms**, with the home showcase's copy, an open house first and friends' homes after it. How, from the code as it stands on
    2026-12-25:
-   - **Sending.** The owner's app makes the copy with an empty name and sends it, packed, a minute after the last change and when the home opens
-     to everybody. The server reads it by the copy's own rules and keeps what it read, written anew, beside the home's row; it goes
-     when the home is shut or let go. Anybody aboard may ask for it by plot, and the answer names nobody.
+   - **Sending** (written 2026-12-25, not on main). The owner's app makes the copy with an empty name when the home opens to everybody, looks at
+     the home once a minute after that, and sends it, packed, when it changed (`src/net/open_rooms.rs`). The server reads it by the copy's
+     own rules and keeps what it read, written anew (`src/relay/home_copies.rs`, `game_home_copies`); it goes when the home is shut or let go,
+     by a trigger on the table of homes, so that no way of losing a home can leave it behind. Anybody signed in may ask for it by plot, and
+     the answer names nobody. By web request: the game's line takes 128 KB a message, and a full home may be more.
    - **The walls.** `neighbours.rs` draws every neighbour from its kind's shipped design (`home_variety::design_of`). For the one plot whose copy is
      here it takes the copy's design, if that fits the plot, and the colliders, doors and placed lights follow, for they are read from the
      same view. The copy joins what the view is made again for (`NeighbourKey`).

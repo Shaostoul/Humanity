@@ -5,6 +5,9 @@
 //! A row counts only while its person holds that very plot, so a home that goes to somebody else is shut from the
 //! first moment. Moving house takes it along (plots.rs `move_plot`). It says nothing of who anybody's friends
 //! are: a friend shows the pass their friend gave them (handlers/home_guests.rs).
+//!
+//! And the copy of a home open to everybody that visitors are shown (home_copies.rs), in `game_home_copies`: there while
+//! that door is open and never longer.
 
 use super::Storage;
 use humanity_core::build_permission::HomeGuests;
@@ -27,6 +30,10 @@ impl Storage {
                     params![world, owner, who.as_str()],
                 )?;
             }
+            // Only everybody is shown a copy anybody can read.
+            if who != HomeGuests::Everybody {
+                tx.execute("DELETE FROM game_home_copies WHERE world_id = ?1 AND owner_did = ?2", params![world, owner])?;
+            }
             tx.commit()
         })
     }
@@ -46,6 +53,23 @@ impl Storage {
             let mut stmt = conn.prepare(&format!("SELECT p.plot_id {HELD} WHERE p.world_id = ?1 AND g.who = ?2"))?;
             let rows = stmt.query_map(params![world, HomeGuests::Everybody.as_str()], |r| r.get(0))?;
             rows.collect()
+        })
+    }
+
+    /// Keep `copy` of the home `owner` holds on `world` in place of the one before. False, and nothing is kept, when they
+    /// have none that is open to everybody: read with the same statement that writes it, so a door shut meanwhile counts.
+    pub fn keep_home_copy(&self, world: &str, owner: &str, copy: &[u8]) -> Result<bool, rusqlite::Error> {
+        self.with_conn(|conn| {
+            let sql = format!("INSERT OR REPLACE INTO game_home_copies (world_id, owner_did, copy) SELECT p.world_id, p.owner_did, ?3 {HELD} WHERE p.world_id = ?1 AND p.owner_did = ?2 AND g.who = ?4");
+            Ok(conn.execute(&sql, params![world, owner, copy, HomeGuests::Everybody.as_str()])? > 0)
+        })
+    }
+
+    /// The copy of the home on `plot`, while that is open to everybody. Never whose it is.
+    pub fn home_copy(&self, world: &str, plot: &str) -> Result<Option<Vec<u8>>, rusqlite::Error> {
+        self.with_conn(|conn| {
+            let sql = format!("SELECT c.copy {HELD} JOIN game_home_copies c ON c.world_id = p.world_id AND c.owner_did = p.owner_did WHERE p.world_id = ?1 AND p.plot_id = ?2 AND g.who = ?3");
+            conn.query_row(&sql, params![world, plot, HomeGuests::Everybody.as_str()], |r| r.get(0)).optional()
         })
     }
 }

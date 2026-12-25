@@ -280,6 +280,8 @@ pub(crate) mod home_sign;
 pub(crate) mod world_line;
 /// Looking round a copy of a home, and back (the home showcase; what the person sees: gui/home_look.rs).
 pub(crate) mod home_look;
+/// My real rooms go to the server while my home there is open to everybody (when and how: net/open_rooms.rs).
+pub(crate) mod open_rooms;
 /// The world's systems held still and quiet until the person enters a world (BUG-253): the frame's
 /// one tick of the systems and its notices (the rule: gui/world_entry.rs).
 pub(crate) mod world_hold;

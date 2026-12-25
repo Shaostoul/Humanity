@@ -16323,6 +16323,7 @@
     "things_came": "What you built at {{plot}} came home with you. In your home's storage: {{items}}.",
     "things_coming": "Bringing home what you built at {{plot}}...",
     "title": "Household",
+    "too_large_to_show": "Your home has too much in it to be shown to visitors as it is now. They see it as it was before, or as a plain home of its kind.",
     "unconfirmed": "The server did not say whether {{name}} got the permit. Give it again to be sure.",
     "visited": {
       "one": "You have seen 1 visitor since you came aboard.",

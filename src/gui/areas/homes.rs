@@ -167,6 +167,8 @@ pub struct HomesArea {
     pub private_kinds: std::collections::BTreeSet<String>,
     /// The copy of a home looked round, and the way back (gui/home_look.rs, engine/home_look.rs). Never saved.
     pub look: crate::gui::home_look::HomeLook,
+    /// The sending of my home's copy while it is open to everybody (engine/open_rooms.rs). Never saved.
+    pub open_rooms: crate::net::open_rooms::OpenRooms,
 }
 
 impl Default for HomesArea {
@@ -227,6 +229,7 @@ impl Default for HomesArea {
             closed_to_visitors: Default::default(),
             private_kinds: Default::default(),
             look: Default::default(),
+            open_rooms: Default::default(),
         }
     }
 }
