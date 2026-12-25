@@ -5,9 +5,9 @@
 //!
 //! While it is open the movement keys fly the camera on a short leash, the right mouse button held turns it, the
 //! wheel changes the lens and a click says what is in focus. In a world of your own the world may hold still: the
-//! simulation's step and the animation clock stop, as a recording replaces them (engine/movie.rs).
+//! simulation's step and the animation clock stop, as a recording replaces them (engine/movie.rs). The picture itself
+//! is named and saved by engine/pictures.rs.
 
-use std::path::PathBuf;
 use std::time::Duration;
 
 use humanity_core::embedded_data::load_data_or_embedded;
@@ -38,7 +38,6 @@ pub(crate) struct Tuning {
     longest_mm: f32,
     f_number: f32,
     most_tilt_deg: f32,
-    folder: String,
 }
 
 impl Tuning {
@@ -55,10 +54,6 @@ impl Tuning {
         }
         if !crate::renderer::camera_blur::F_NUMBERS.contains(&v.f_number) || !(0.0..=90.0).contains(&v.most_tilt_deg) {
             return Err("f_number: from 1.2 to 22, most_tilt_deg: from 0 to 90".into());
-        }
-        // One folder's name, never a way out of the Pictures folder.
-        if v.folder.trim().is_empty() || v.folder.contains(['/', '\\', ':']) || v.folder.starts_with('.') {
-            return Err("folder: the name of one folder".into());
         }
         Ok(v)
     }
@@ -239,41 +234,6 @@ pub(crate) fn my_body(state: &EngineState) -> Option<bool> {
     Some(!state.gui_state.world.photo.hide_me && from_eye.length() > IN_HEAD_M)
 }
 
-/// The person's Pictures folder, or the game's own data folder where there is none.
-fn pictures() -> PathBuf {
-    let home = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")).map(PathBuf::from);
-    let theirs = home.map(|h| h.join("Pictures")).filter(|p| p.is_dir());
-    theirs.or_else(humanity_core::storage::writable_data_dir).unwrap_or_else(|| PathBuf::from("."))
-}
-
-/// This moment on this computer's clock, as a file name can hold it: 2026-12-23 14-05-33.
-fn stamp() -> String {
-    let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs() as i64;
-    let day = (secs + crate::gui::pages::chat::local_offset_secs(secs)).rem_euclid(86_400);
-    let (y, m, d) = crate::gui::pages::calendar::today();
-    format!("{y:04}-{m:02}-{d:02} {:02}-{:02}-{:02}", day / 3600, day / 60 % 60, day % 60)
-}
-
-/// `folder`/HumanityOS <day> <time>.png, with a number after it when that second has one already.
-fn free_name(folder: &std::path::Path, now: &str) -> PathBuf {
-    (1..).map(|n| folder.join(if n == 1 { format!("HumanityOS {now}.png") } else { format!("HumanityOS {now} ({n}).png") })).find(|p| !p.exists()).unwrap_or_default()
-}
-
-/// Save the frame just drawn, before the interface is painted over it, if the button was pressed.
-pub(crate) fn save_if_asked(state: &mut EngineState, frame: &wgpu::SurfaceTexture) {
-    let Some(folder) = state.photo.as_ref().map(|p| pictures().join(&p.tuning.folder)) else { return };
-    if !std::mem::take(&mut state.gui_state.world.photo.take) {
-        return;
-    }
-    let path = free_name(&folder, &stamp());
-    let picture = gpu!(state).renderer.picture_of(frame);
-    let done = std::fs::create_dir_all(&folder).map_err(|e| e.to_string()).and_then(|()| gpu!(state).renderer.capture_current_frame(&picture, &path));
-    if let Err(why) = &done {
-        log::warn!("The picture was not saved: {why}");
-    }
-    state.gui_state.world.photo.said = Some(done.map(|()| path));
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -285,12 +245,8 @@ mod tests {
     }
 
     #[test]
-    fn the_shipped_file_reads_and_no_folder_leads_out_of_pictures() {
+    fn the_shipped_file_reads_and_a_leash_too_long_is_refused() {
         tuning();
-        for bad in ["../Desktop", "C:/Windows", "a\\\\b", "", ".hidden"] {
-            let text = SHIPPED.replacen("folder: \"HumanityOS\"", &format!("folder: \"{bad}\""), 1);
-            assert!(Tuning::parse(&text).unwrap_err().contains("folder"), "{bad}");
-        }
         assert!(Tuning::parse(&SHIPPED.replacen("leash_m: 8.0", "leash_m: 900.0", 1)).unwrap_err().contains("leash_m"));
     }
 
@@ -321,15 +277,5 @@ mod tests {
         assert!((cam.photo.expect("open").offset.y + 1.7 - LEAST_HEIGHT_M).abs() < 1e-3);
         cam.photo = None;
         assert_eq!((cam.effective_position(), cam.view_dir()), (body, looks), "closed, you see what you saw");
-    }
-
-    #[test]
-    fn a_second_picture_in_one_second_does_not_replace_the_first() {
-        let dir = humanity_core::test_temp::dir("photo_mode");
-        let first = free_name(&dir, "2026-12-23 14-05-33");
-        std::fs::write(&first, b"x").expect("written");
-        let second = free_name(&dir, "2026-12-23 14-05-33");
-        assert_ne!(first, second);
-        assert_eq!(second.file_name().and_then(|n| n.to_str()), Some("HumanityOS 2026-12-23 14-05-33 (2).png"));
     }
 }

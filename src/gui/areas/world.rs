@@ -324,6 +324,8 @@ pub struct WorldArea {
     pub show_weather_panel: bool,
     /// Photo mode's knobs (pages/photo.rs, engine/photo_mode.rs).
     pub photo: crate::gui::pages::photo::PhotoState,
+    /// The screenshot key was pressed: this frame is a picture (engine/pictures.rs).
+    pub picture_asked: bool,
     /// True while the panel is driving the weather (random rolls suspended).
     pub weather_manual: bool,
     pub weather_pick_condition: humanity_systems::weather::WeatherCondition,
@@ -512,6 +514,7 @@ impl Default for WorldArea {
             zone_view_ship: None,
             show_weather_panel: false,
             photo: Default::default(),
+            picture_asked: false,
             weather_manual: false,
             weather_pick_condition: humanity_systems::weather::WeatherCondition::Clear,
             weather_pick_intensity: 0.0,

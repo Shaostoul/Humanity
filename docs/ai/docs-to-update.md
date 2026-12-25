@@ -51,6 +51,17 @@ use daily joined the catalog by name (Steam, Discord, Firefox and others).
   the catalog's new entries.
 - Out of date: any guide that says "the six parts" of the Apps page or starts at its Grid. No how-to yet for finding out whether a computer can run a program.
 
+### 2026-12-24, a key that saves a picture of the game (docs/design/camera-blur.md section 5)
+
+F12 saves a picture of the screen (the debug console moved from F12 to F7), named by the date, the time and the place, to a folder the person chooses on
+Settings > Graphics > Image (a HumanityOS folder in their Pictures until then). Photo mode and the Testing page save to
+the same folder.
+
+- `data/how_to/humanityos/report_a_bug.json` says "take a screenshot" without saying how: in the desktop app it is F12.
+- The glossary's Screenshot entry (`data/glossary.json`) names the phone's and the computer's own ways only.
+- `data/i18n/zh/keymaps.ron.json` has no words yet for the key list's new row, "Take a picture of the screen (saved to
+  the folder in Settings > Graphics > Image)".
+
 ### 2026-12-25, HumanityOS speaks Spanish where somebody new starts (docs/user/creating/translations.md, front-door.md 7.4)
 
 What a person sees: with Español chosen, the front page, the first start, the account and recovery phrase, the menus, chat, people,

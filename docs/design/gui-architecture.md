@@ -107,7 +107,7 @@ Each frame the engine calls `engine::frame_ui_run::run` (`src/engine/frame_ui_ru
      window, links arriving from outside the app (`crate::links::pump`), the scanner, the
      crosshair, the help toggle and keys panel, the F2/F3/F4 diagnostics, the F11 weather and F10
      cloud panels, the map credit, toasts (`widgets::draw_toasts`), the first-minutes tour, the
-     sign-in puzzle card and the F12 debug console;
+     sign-in puzzle card and the debug console;
    - last, `gui::layers::arrange(ctx)` puts every floating layer in the one order (2.6), and
      `GuiState.shell.decision_open` records whether a popup asking for a decision is up.
 4. After the pass, a quit asked for during it (`quit_requested`) saves and exits, outside the

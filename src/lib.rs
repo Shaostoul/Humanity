@@ -1126,7 +1126,7 @@ mod native_app {
                     }
                     match scene_result {
                         Ok((surface_texture, view)) => {
-                            crate::engine::photo_mode::save_if_asked(state, &surface_texture); // before the interface is over it
+                            crate::engine::pictures::before_interface(state, &surface_texture); // a picture without it
                             let full_output = crate::engine::frame_ui_run::run(state, event_loop);
                             crate::engine::attack_guns::look_back(state);
                             crate::engine::redraw::after_ui(state, &full_output); // the next frame egui wants, the count
