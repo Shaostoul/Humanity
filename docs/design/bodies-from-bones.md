@@ -1,15 +1,17 @@
 # Bodies from bones and muscles
 
 How a person's body is made to look like a person, and the plan for making any creature the same way.
-Written 2026-12-24. Rungs 0 (in part), 1 and the suit are built; the rest is planned.
+Written 2026-12-24. Rungs 0 (in part), 1, the suit and the first layers are built; the rest is planned.
 
 **Code:** `crates/humanity-core/src/body_recipe.rs` (the recipe file), `crates/humanity-animation/src/muscles.rs`
 (how the skin moves), `crates/humanity-animation/src/look.rs` (`LookLibrary::skin`, `build_person`),
 `src/engine/animation.rs` (`skin_material`, `detail_blocks`), `src/gui/pages/showroom.rs` (`draw_details`,
 `draw_wearables`), `scripts/gen-makehuman-skins.js`, `scripts/lib/skin-texture.js`; the suit: `scripts/gen-suit.js`,
-`scripts/lib/suit-shape.js`, `scripts/lib/suit-picture.js`.
+`scripts/lib/suit-shape.js`, `scripts/lib/suit-picture.js`; the layers: `crates/humanity-core/src/worn_layers.rs` (the
+file), `crates/humanity-animation/src/layers.rs` (the shapes), `CharacterLibrary::plates_for`.
 **Data:** `data/characters/recipes/person.ron`, `data/characters/skins.ron`, `data/characters/characters.ron`
-(`dress`), `assets/models/characters/makehuman/skins/`, `data/characters/suit.ron`, `assets/models/characters/suit/`.
+(`dress`), `assets/models/characters/makehuman/skins/`, `data/characters/suit.ron`, `assets/models/characters/suit/`,
+`data/characters/layers.ron`.
 **Around it:** [character-animation.md](character-animation.md) (the bodies, how they move, sections 14 and 16),
 [surface-finishes.md](surface-finishes.md) (how skin, cloth and eyes take light).
 
@@ -123,7 +125,7 @@ and under everything else. No body is ever drawn bare from the neck to the wrist
 - **Its colours are the person's own:** the panels take the colour of the top they wear or the colour of their kind's shirt,
   the legs that of their trousers when they have chosen some. Its picture holds only light and dark.
 - **Barefoot, the toes show.** People who wear no shoes have skin on their feet, not painted-on shoes. The hands are bare.
-- **It cannot be taken off,** and no choice names it. The wardrobe's None says so.
+- **It cannot be taken off,** and no choice names it. The wardrobe's None says so. How loose it sits is a slider (Layers, below).
 - **Cost:** one texture of 2048, 10.9 MB in the app; about 3 MB of video memory at the 1K level, 11 MB at 2K.
 - **Every slider for everybody.** The breasts' size and firmness, and the six body shapes MakeHuman made for one body only,
   are on both bodies. On the male body the size goes from none to full: the small end would dent a chest that has none.
@@ -133,7 +135,57 @@ are MakeHuman's own averages, 1.59 m and 1.73 m tall, so no number of ours is in
 survey of real people (ANSUR II's tables refused our reader). What to look at first when they are: the female body's hip
 joints are 189 mm apart for 1.59 m, the male's 217 mm for 1.73 m, so hers are not the wider ones even for her height.
 
-Next for the suit: one slider from tight to bridging, mounts for armour and tools, gloves, boots and a helmet that hold air.
+Next for the suit: gloves, boots and a helmet that hold air.
+
+## Layers: everything worn or held (first rows built 2026-12-24)
+
+The operator: "I figure the suit could just be an extrusion of the skin for adding thickness? Then armor/technical pieces can
+be put on top? ... With the option to be looser/bridge gaps. Like the difference between a loose fitting hijab and a skin
+tight balaclava?" And: "So realistically we could just have "layers" ... Armor would be layers too. Even a held shield could
+be layered and armor. Like steel plate with that ceramic stuff on top with energy shield."
+
+So there is one list, `data/characters/layers.ron`, and every new thing to wear is a row in it, not a system of its own. A
+layer has a place in the order from the skin out (the rows of `body_layers.csv`, the plan of [loadouts.md](loadouts.md)), a
+**cut**, and a **stack**: its materials from the inside out, each with a thickness in millimetres. Each layer lies on what is
+under it, whatever that is.
+
+| Cut | What it is | How its shape is made |
+|---|---|---|
+| Close | The space suit | The body's own surface moved outward |
+| Rigid | A plate | Bent once to lie over what is under it, then stiff |
+| Hung | A skirt, a coat, a hijab | Planned: cloth that falls from where it is held |
+
+**The suit's one slider, from skin-tight to bridging** (`layers::Net`). The cloth is a net under tension. It may lift off the
+body and never sink into it, so it goes straight across a hollow and touches what stands out. The slider sets how wide a
+hollow it stands across: none; 35 cm at the middle, where the armpits, the waist and the small of the back are evened out by
+up to about 3 cm; 2 m at the loose end, up to about 4 cm, and 6 mm of ease all over. Two things had to be found out:
+
+- Tension in every direction at once leaves a waist as it was: pulled both ways, a saddle stays a saddle. So it pulls first
+  round the limbs and the trunk, then along them.
+- In a crease the outward directions cross, and the cloth could not rise there. They are evened over their neighbours first.
+
+Hems stay on the body, and under other clothes the suit stays tight: the clothes press it, and it cannot come through them.
+
+**Plates** (`layers::plate`). From outside, 169 lines are sent in to find what lies under the plate: the skin, the suit and any
+clothes, only of the parts of the body its mount lies on, so an arm that hangs beside it does not count. One gentle bend is
+fitted to them by least squares and lifted until nothing stands through. Then each material becomes a slab with a rounded rim,
+set back a little from the one below, so the layers show at the edge. A plate therefore fits every body, slider, muscle and
+shirt by itself, needs no 3D model, and moves with one bone.
+
+- **The mounts** are the suit's: front, back, both sides, both shoulders, the collar. Their kinds are those of
+  `mount_kinds.csv`, so what fits there is what `attachments.csv` fits there, and a test holds the two together.
+- **Six plates so far**, all real items of `items.csv`: ceramic, steel and polyethylene for the front and the back, small ones
+  for the sides, aramid for the shoulders and the collar. Sizes are the items'. Thicknesses are worked back from each item's
+  weight, so they are estimates.
+- **Choosing them:** in the wardrobe, under "Armor on the suit", by mount. It is looks only so far, and the page says so:
+  protection comes with the loadouts' rungs, which then read the same rows.
+- **Others see them:** a plate is one more entry in the look's outfit.
+- **Cost:** a full set of seven is 5,232 points and 7,848 triangles. The room kept for people's own meshes grows by about
+  6 MB of video memory. All of it is built with the person's mesh, off the frame.
+
+Limits: from 15 m on (the shared body) plates are not drawn. A plate does not bend at the waist or press into a seat's back.
+Next rows, in this order: a held shield (a rigid stack in the hand, with an energy layer outside), pads at the knees and
+elbows, then the hung cut.
 
 ## What the first plan had wrong
 

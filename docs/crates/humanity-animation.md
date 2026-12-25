@@ -39,14 +39,14 @@ because animation never reaches the server: the relay build never compiles it (t
 
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** all of `crates/humanity-animation/`, a crate of its own since the crate split cut it (`scripts/crate-layers.json` gives its `dir`; the rung is in `docs/design/crate-split.md`); the modules its `lib.rs` declares, by the gate each compiles under:
-  - no gate (every build): `crates/humanity-animation/src/clip.rs`, `crates/humanity-animation/src/ease.rs`, `crates/humanity-animation/src/feet.rs`, `crates/humanity-animation/src/gesture.rs`, `crates/humanity-animation/src/graph.rs`, `crates/humanity-animation/src/humanoid.rs`, `crates/humanity-animation/src/interact.rs`, `crates/humanity-animation/src/joint_map.rs`, `crates/humanity-animation/src/library.rs`, `crates/humanity-animation/src/look.rs`, `crates/humanity-animation/src/motion.rs`, `crates/humanity-animation/src/muscles.rs`, `crates/humanity-animation/src/pose.rs`, `crates/humanity-animation/src/retarget.rs`, `crates/humanity-animation/src/role_map.rs`, `crates/humanity-animation/src/skeleton.rs`, `crates/humanity-animation/src/tiers.rs`
+  - no gate (every build): `crates/humanity-animation/src/clip.rs`, `crates/humanity-animation/src/ease.rs`, `crates/humanity-animation/src/feet.rs`, `crates/humanity-animation/src/gesture.rs`, `crates/humanity-animation/src/graph.rs`, `crates/humanity-animation/src/humanoid.rs`, `crates/humanity-animation/src/interact.rs`, `crates/humanity-animation/src/joint_map.rs`, `crates/humanity-animation/src/layers.rs`, `crates/humanity-animation/src/library.rs`, `crates/humanity-animation/src/look.rs`, `crates/humanity-animation/src/motion.rs`, `crates/humanity-animation/src/muscles.rs`, `crates/humanity-animation/src/pose.rs`, `crates/humanity-animation/src/retarget.rs`, `crates/humanity-animation/src/role_map.rs`, `crates/humanity-animation/src/skeleton.rs`, `crates/humanity-animation/src/tiers.rs`
   - test builds only: `crates/humanity-animation/src/fixtures.rs`, `crates/humanity-animation/src/tests.rs`
-- **Size:** 7,592 lines in 20 files, 580 of them in 2 test files.
+- **Size:** 8,294 lines in 21 files, 580 of them in 2 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): none.
-- **May use** (the plan): core. **Uses today** (references in non-test code): core 26.
-- **May be used by** (the plan): engine, app, big-part. **Used today by:** engine 160.
+- **May use** (the plan): core. **Uses today** (references in non-test code): core 30.
+- **May be used by** (the plan): engine, app, big-part. **Used today by:** engine 161.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 23 tests, and this runs exactly them, checked against every test's name:
+- **Its lib tests:** 25 tests, and this runs exactly them, checked against every test's name:
 
 ```
 just test-lib --crate humanity-animation
@@ -62,7 +62,7 @@ just test-lib --crate humanity-animation
 | `interact::phase_len` | 8 | engine 8 |
 | `DressChoice` | 7 | engine 7 |
 | `look::GarmentDef` | 7 | engine 7 |
-| `Part` | 5 | engine 5 |
+| `Part` | 6 | engine 6 |
 | `FootRig` | 4 | engine 4 |
 | `LoadedBody` | 4 | engine 4 |
 | `PersonMesh` | 4 | engine 4 |

@@ -27,12 +27,12 @@ Your character's look is part of the character, saved with it, and changed insid
 
 - **Edit look.** Press **Play**; the character list has an **Edit look** button. Choose the body,
   the skin, hair and eye colours, the height, the build and proportions, the face details, a
-  slider for each muscle, the hairstyle, brows and lashes, and how old the skin looks.
+  slider for each muscle, how tight the space suit sits, the hairstyle, brows and lashes, and how old the skin looks.
 - **The standing mirror.** In your home's bedroom, walk up to the standing mirror and press E: the
   same look editor opens.
 - **The wardrobe.** In the Dressing Room, press E: the wardrobe lists every piece of clothing for
-  each body slot (head, chest, legs, feet, hands, back). Pick one to wear it, or **None** to go back
-  to your default clothes.
+  each body slot (head, chest, legs, feet, hands, back), and armor for the space suit's mounts. Pick
+  one to wear it, or **None** to go back to your default clothes.
 
 Everything below is for changing what the game *offers*: new clothes in the wardrobe, the default
 looks of people who have none of their own, and how fast people move.
@@ -63,10 +63,10 @@ id,name,slot,r,g,b,description,model,covers
 |---|---|
 | `id` | The piece's internal name. Lowercase, underscores, no spaces. |
 | `name` | What the wardrobe shows. |
-| `slot` | Where it is worn: `head`, `chest`, `legs`, `feet`, `hands` or `back` (the slots in `inventory/equipment_slots.json`). |
+| `slot` | Where it is worn: `head`, `chest`, `legs`, `feet`, `hands` or `back` (the slots in `inventory/equipment_slots.json`), or one of the space suit's mounts for armor in `characters/layers.ron`. |
 | `r`, `g`, `b` | Its colour: red, green and blue, each from 0 to 1. |
 | `description` | A short sentence. |
-| `model` | Optional. The id of a modelled garment in `characters/garments.ron`. Leave it out for a plain painted piece. |
+| `model` | Optional. The id of a modelled garment in `characters/garments.ron`, or of a plate in `characters/layers.ron`. Leave it out for a plain painted piece. |
 | `covers` | Optional, only with a `model`: the parts of the body the garment hides, joined by `;` (for example `neck;torso;hips`), so skin never shows through it. |
 
 There are two kinds of clothing:
@@ -175,6 +175,10 @@ lives") and the "Built" sections after it:
   look editor. The notes at its top explain every number. A muscle you add needs its words,
   `characters.muscle_<id>` and `characters.muscle_<id>_hint`, in `i18n/en.json`. In a shared world others see only
   the muscles the game came with. More: [Bodies from bones and muscles](https://github.com/Shaostoul/Humanity/blob/main/docs/design/bodies-from-bones.md).
+- `layers.ron`: what is worn in layers. How far the space suit's slider goes, the places on it for armor, and each plate:
+  its size, its outline and its materials with their thicknesses. The notes at its top explain every number. Try it: change
+  a plate's outline or give it another material, save, and look at yourself. A new plate also needs a line in
+  `cosmetics/cosmetics.csv` with its mount as the `slot` and its id as the `model`.
 - `clips.ron`: the animations. A row can also change how people stand in one (`feet`: how far apart, how far turned
   out, how bent the knees) and open its fingers toward another's (`hands`).
 - `locomotion.ron`, `interactions.ron`, `grips.ron`: how walking blends
