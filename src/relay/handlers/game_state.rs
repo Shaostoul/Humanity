@@ -451,7 +451,7 @@ pub struct HomeAssignment {
     /// The start asked for when no plot of its kind was free and the player held none: why they
     /// are a guest. None for a player with a plot, and for a guest whose join named no ship.
     pub full: Option<String>,
-    /// They are a guest because homes on this server are not open yet (homes_away.rs `may_have_one`).
+    /// They are a guest because homes on this server are not open yet and none is held for them (homes_away.rs `homes_for`).
     pub not_open: bool,
     /// For a guest: every offered start with how many homes of its kind can be had now (homes_away.rs
     /// `to_be_had`), in the starts file's order. Empty for a player with a plot. Counts only: never who holds the
@@ -810,7 +810,9 @@ impl GameWorld {
     /// Furnish each room (data/ships/room_equipment.ron, by room type; one in several parts, as a street is, in its first), stand the ship's food
     /// stores (ship_stores.rs), and put each crew member (data/npc/crew.ron) at work.
     fn populate_ship_entities(&mut self) {
-        let rooms: Vec<ShipRoom> = self.rooms.iter().filter(|r| humanity_ship::room_types::whole_room(&r.id) == r.id).cloned().collect();
+        // The town centre beside Main Street is the one with a crew and with furniture an AI agent is told of.
+        let ours = |r: &&ShipRoom| humanity_ship::room_types::whole_room(&r.id) == r.id && super::ship_world::beside_main_street(r);
+        let rooms: Vec<ShipRoom> = self.rooms.iter().filter(ours).cloned().collect();
         for room in &rooms {
             let room_center = super::ship_world::room_point(room, None);
             // Spread the room's furniture (data/ships/room_equipment.ron, by room type) on a
@@ -1269,9 +1271,6 @@ impl GameWorld {
         let asked = self.start_asked(join);
         let all: Vec<&str> = sp.plots.iter().map(|p| p.id.as_str()).collect();
         let owner = plot_owner_id(owner_key);
-        // Whoever holds one keeps it; while homes are not open nobody else is given any.
-        let may = super::homes_away::may_have_one(db, owner_key);
-        let of_kind = if may { self.plot_ids_of_kind(&asked.plot_kind) } else { Vec::new() };
         let (mut full, mut not_open) = (None, false);
         let held = if all.is_empty() {
             None
@@ -1279,10 +1278,11 @@ impl GameWorld {
             tracing::info!("Game: a player names no ship (or not ours, {}); a guest, no plot claimed", sp.ship_hash);
             None
         } else {
-            match db.claim_plot(&sp.ship_id, &owner, &all, &of_kind) {
+            // Whoever holds one keeps it; while homes are not open a new one goes only to the person it is held for.
+            match db.claim_plot(&sp.ship_id, &owner, &all, &super::homes_away::homes_for(self, db, &asked.plot_kind, owner_key)) {
                 Ok(None) => {
-                    full = may.then(|| asked.id.clone());
-                    not_open = !may;
+                    not_open = !<super::homes_away::Rules as crate::relay::owner_rules::OwnerRules>::load(db).open;
+                    full = (!not_open).then(|| asked.id.clone());
                     None
                 }
                 Ok(id) => id,
@@ -1313,14 +1313,14 @@ impl GameWorld {
             }
         };
         let start = plot.as_ref().map(|p| start_of_kind(&self.starts, &p.kind)).unwrap_or_default();
-        let free = if plot.is_none() && !all.is_empty() { super::homes_away::to_be_had(self, db) } else { Vec::new() };
+        let free = if plot.is_none() && !all.is_empty() { super::homes_away::to_be_had(self, db, owner_key) } else { Vec::new() };
         HomeAssignment { plot, spawn: [spawn.x, spawn.y, spawn.z], start, full, not_open, free }
     }
 
-    /// The ids of this ship's plots of `kind`, in the ship file's order: where a start of that
-    /// kind is claimed from.
+    /// The ids of this ship's plots of `kind`, in the order they are given out (`ShipPlots::nearest_first`): where a start of that
+    /// kind is claimed from, but for the ones held for somebody (homes_away.rs `homes_for`).
     pub fn plot_ids_of_kind(&self, kind: &str) -> Vec<&str> {
-        self.ship_plots.plots.iter().filter(|p| p.kind == kind).map(|p| p.id.as_str()).collect()
+        self.ship_plots.nearest_first().filter(|p| p.kind == kind).map(|p| p.id.as_str()).collect()
     }
 
     /// The start a join asks for. A server never makes a draft for developers (`Start::dev`): asked for one, it gives
@@ -2077,11 +2077,10 @@ mod tests {
     fn a_respawn_wakes_at_the_chosen_respawner_and_a_guest_in_general_services() {
         let mut world = GameWorld::new();
         let db = crate::relay::storage::Storage::open_temp("gs_wake");
-        // Ann is given the first homestead (r0-32-0) and Bo the second, across Main Street, each on
-        // a street's part of its own; a residents' pod stands in the middle of Bo's.
+        // Ann is given the first homestead and Bo the second, each on a street's part of its own; a residents' pod stands in the middle of Bo's.
         let street_of = |w: &GameWorld, plot: &str| w.ship_plots.door_zones.iter().find(|(p, _)| p == plot).map(|(_, z)| z.clone()).unwrap_or_else(|| panic!("{plot}'s street"));
-        let second = world.plot_ids_of_kind("homestead")[1].to_string();
-        let (ann_street, bo_street) = (street_of(&world, "r0-32-0"), street_of(&world, &second));
+        let [first, second] = [0, 1].map(|i| world.plot_ids_of_kind("homestead")[i].to_string());
+        let (ann_street, bo_street) = (street_of(&world, &first), street_of(&world, &second));
         assert_ne!(ann_street, bo_street, "every plot has a street of its own");
         let pod_eye = super::super::ship_world::room_point(world.rooms.iter().find(|r| r.id == bo_street).expect("Bo's street is a room"), None);
         world.ship_plots.wake.push(humanity_ship::respawners::ShipWake { zone: bo_street.clone(), eye: glam::Vec3::from(pod_eye), residents: true });
@@ -2097,8 +2096,8 @@ mod tests {
 
         let ann = respawn("a11ce0", Some("homestead"), serde_json::json!({ "place": "home", "at": [10.0, 3.0, 20.0] }));
         let plot = ann.plot.clone().expect("Ann holds a homestead");
-        assert_eq!(plot.id, "r0-32-0", "Ann is given the first homestead");
-        let want = glam::Vec3::new(plot.origin.0 + 10.0, plot.origin.1 + 3.0 + humanity_ship::ship_structure::SPAWN_EYE_HEIGHT_M, plot.origin.2 + 20.0);
+        assert_eq!(plot.id, first, "Ann is given the first homestead");
+        let want = plot.home_to_ship(glam::Vec3::new(10.0, 3.0 + humanity_ship::ship_structure::SPAWN_EYE_HEIGHT_M, 20.0));
         assert!(near(ann.spawn, want), "Ann wakes upstairs at her pod: left: {:?} right: {want:?}", ann.spawn);
         let gone = respawn("a11ce0", None, serde_json::json!({ "place": "home", "at": [10.0, 3.0, 300.0] }));
         assert!(near(gone.spawn, plot.arrival(None)), "a pod outside her plot is not hers, so she arrives as usual: {:?}", gone.spawn);
@@ -2108,7 +2107,7 @@ mod tests {
         assert!(near(ann_gs.spawn, gs), "anyone may wake in General Services: {:?}", ann_gs.spawn);
 
         let bo = respawn("b0b0b0", None, serde_json::json!({ "place": bo_street }));
-        assert_eq!(bo.plot.as_ref().map(|p| p.id.as_str()), Some(second.as_str()), "Bo is given the second homestead, across Main Street");
+        assert_eq!(bo.plot.as_ref().map(|p| p.id.as_str()), Some(second.as_str()), "Bo is given the second homestead");
         let pod = world.ship_plots.wake_eye(&bo_street, bo.plot.as_ref().map(|p| p.id.as_str())).expect("his street's pod is Bo's");
         assert!(near(bo.spawn, pod), "Bo wakes at his street's pod: {:?}", bo.spawn);
 
@@ -2221,7 +2220,8 @@ mod tests {
         let (mut world, db) = world_with_two_kinds("full_kind");
         with_a_start_not_offered(&mut world);
         let seconds = world.plot_ids_of_kind(SECOND_KIND).len() as u64;
-        let homesteads = world.plot_ids_of_kind("homestead").len() as u64;
+        // Those somebody can have: with more columns open the hens' is one of the ship's homes, and nobody's.
+        let homesteads = crate::relay::handlers::homes_away::homes_for(&world, &db, "homestead", "").len() as u64;
         for n in 0..seconds {
             let got = world.assign_home(&db, &format!("ca{n:04x}"), &join_asking(&world, Some(SECOND_KIND)));
             assert_eq!(got.plot.map(|p| p.kind), Some(SECOND_KIND.into()), "second-kind holder {n}");

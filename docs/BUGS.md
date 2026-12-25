@@ -11659,7 +11659,7 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Held by**: `renderer/ring_shade_tests.rs`, the shader's own functions run on the graphics card from inside, just outside and
   7.8 km off: seen red with every place given the camera's light.
 - **Not covered**: real sunlight coming in through the open bow, which falls on part of the floor by day. It is the next step
-  (docs/design/ship-generator.md section 9, rung 3f).
+  (docs/design/ship-generator.md section 9, rung 3g).
 
 ## BUG-727: gaps in the sea where its patches meet (FIXED 2026-12-23, found 2026-12-23)
 
@@ -12442,3 +12442,124 @@ on red, green and blue (`renderer/eye_white.rs`), and what is far brighter than 
   pixels each at 200%. Only the file picker counted the pixels itself.
 - **Fix**: the loader is told points and works out the pixels, for every page alike.
 - **Held by**: `gui::widgets::thumbnails::tests::a_picture_is_read_for_the_screens_own_pixels`.
+
+## BUG-802: walking along a street counted as visiting a place of the first quest (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: while the town centres past Main Street's were kept out of "Find your bearings".
+- **What a person met**: the quest lists the ship's places and, since 2026-12-23, no street, but every stretch of street walked
+  along still counted toward its number, so it could finish with places never seen.
+- **Fix**: only a place the quest lists counts (`quest_step_at` in `src/relay/handlers/ship_world.rs`).
+- **Held by**: `the_explore_quest_lists_no_passage`, which steps into a street too.
+
+## BUG-796: past the last open home of a street there was no air (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** a street is walked on past its last open home since 2026-12-23, along the ring's own paving, and a person who did was
+outside the hull as far as the game knew: no air to breathe, and the cold of space, under the ring's roof.
+
+**Cause:** whose air a person breathes is asked of the ship's rooms, streets and plots (`AirSpaces`), and the paving past the last open
+home is none of them. Found by the garden's test once it stood at the last of the open columns, with 48 of them open: "no air at (-3.50, 55.40)".
+
+**Fix:** over the ring's floor there is the ship's air the whole way round, as high as over a plot (`AirSpaces::ring`). Tests:
+`each_home_breathes_its_own_air` and `the_garden_is_walked_onto_from_its_streets`.
+
+## BUG-795: at night the stones of a dry wall shone, each in a colour of its own (FIXED 2026-12-25, found 2026-12-24)
+
+**Symptom:** from Main Street at night the stone wall across the way stood bright in the dark, its stones white, turquoise, green and beige, with
+no light and shade on them. By day it was right. A pasture's fences glowed as well, fainter.
+
+**Cause:** the far homes are copies of a few meshes, and each corner of their walls carries what the home's lamps send it, in nits, in its
+texture coordinates. The shader read every solid copy's coordinates that way. The wall's stones and the fences are copies too, and theirs are
+metres, each stone's from a corner of its own up to 90 m in: as many nits of light that is not there, where a lit window sends about as much. By
+day the ring's light drowned it.
+
+**Fix:** a far home's materials say that their corners carry light (`LIT_CORNERS` in `src/engine/plot_copies.rs`) and the shader asks for that mark.
+Test: `only_a_far_homes_corners_are_read_as_light`.
+
+## BUG-800: a black triangle in one corner of every greenhouse's gable (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** the glass over a greenhouse's end wall has one small pane, down by the eaves, that is drawn flat black. Seen from the street in front of
+home number 1 and in every picture with a greenhouse's end in it.
+
+**Cause:** the pane in a gable's tip is a triangle, made as a four-cornered pane with two corners in one place. Its direction was worked out from its
+first three corners, and in one of the two tips those hold the doubled corner: no direction, so no light.
+
+**Fix:** the direction comes from the pane's two diagonals, as the house's own gables have it (`across`, crates/humanity-ship/src/greenhouse.rs).
+Test: `every_pane_of_a_greenhouse_looks_somewhere`. Not seen in the game yet.
+
+## BUG-801: a ragged dark edge inside every window and door (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** with Surface relief on Full, the wall's thickness round a window is bright outside and dark inside, and where the two meet the
+line is torn, like ripped paper. With the relief off the same line is straight.
+
+**Cause:** a spot's room is looked up half a metre out along its normal, and since the fine detail came that normal is the one the bumps lean. Half a
+metre out, a lean of a few degrees moves the asked place some centimetres, so the spots near the middle of the wall fell by chance into
+the room or out of doors.
+
+**Fix:** the room is asked along the surface's own flat side, and only the light is read along the leaning one (`room_gi_irradiance`,
+85-room-gi.wgsl). Checked in the running game with the shader exchanged live: the same window, torn before and straight after. Test:
+`the_room_gi_sample_is_guarded_by_its_switch_in_the_tail`.
+
+## BUG-799: if the thread that builds the 3D world failed, Play waited for good (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** none seen. Found by reading, after a rig's start had not opened the world in three minutes. That start had not failed: its journal shows
+pages drawn all along, at 20 to 180 ms a frame where other starts have 13, so the PC was too busy to finish the shaders in time.
+
+**Cause:** the world is built on a thread of its own while the pages are shown. When that thread died, the log said "the world is built when it is
+next needed", but Play had long asked and nothing began it again: the page stayed with its progress card.
+
+**Fix:** a frame that finds the world neither built nor being built, with Play waiting, builds it itself (`build_here`,
+src/engine/world_prep.rs). The rig waits ten minutes instead of three while the game runs, and keeps the logs of a start that failed
+(scripts/probe-sweep.js). Test: `a_world_nobody_builds_is_built_for_whoever_waits`.
+
+## BUG-798: at midnight every far home's glass was evenly white (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** at night the homes across the ring showed whole greenhouses in one pale cream, brighter than the lit streets, while the near
+ones are dark frames with a lit window or two. Seen from a home's garden, from Main Street and from over the roof.
+
+**Cause:** a pane inside a room mirrors that room, and since 2026-12-23 carries the room's number to the fragment in
+`inst_data.y`. A far home is drawn as a copy of its model, and a copy carries its shade there, about 1: so the glass of thousands of homes mirrored
+room 1, the lit one nearest the player. A pane's x stays 0 so that the fragment knows it is no copy, and the fragment never looked.
+
+**Fix:** it looks (80-fragment-shared.wgsl). What is left at night is each far home's own light: its lit windows, and its lamps seen
+through clear glass. Test: `copies_shade_is_no_rooms_number`. Seen right in the game on 25 December, from a home's
+garden, from Main Street and from over the roof.
+
+## BUG-803: from above, the roof's dark arches stopped at a line and went pale (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** a picture from over the ring's roof shows black arches to about 600 m, a pale band beside each of them, and past that only
+the pale bands, so the roof has a visible line round the ring. Thin rows of black dots cross the glass further off.
+
+**Cause:** three, all where the glass paints the arches too far off to be drawn (`ship_frame_at`, 90-fragment-main.wgsl). The way across
+them was worked out for a screen whose y runs up, and dpdy's runs down, so it was backward on every pane turned to the eye: each
+painted arch lay in front of its real one. A painted arch was lit as a round bar, bright on top, where an arch is a box 3 m deep whose side is
+nearly all you see of it from far along, and the ring's light comes from straight over it. And on the strip that hangs from a patch's
+edge that way was 0 / 0.
+
+**Fix:** `ship_pane_across` (turned the right way, and a way of its own for those strips), and an arch is lit by the two faces you see
+of it, as much of each as you see. The far homes' roofs leaned backward for the same reason. Tests:
+`roof_lines_the_way_across_is_the_way_it_grows`, `roof_lines_far_arches_show_you_their_sides`. Seen right in the game on 25 December: the arches run on dark all the way round.
+
+## BUG-797: past the last open homes a wall nobody could see stood across every street (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** walking a street round the ring past its last open home, a person was stopped at the far side of the next cross path, by
+nothing they could see. Only where the open homes end at a cross path, as they do with 48 columns of them open and not with the first two.
+
+**Cause:** a way's edges stop the walk except where another way opens them, and at both ends (BUG-796's paving). The streets come to the
+last cross path from the homes' side alone, so its other long side stayed shut, 2.6 km of it.
+
+**Fix:** the long side of a cross path that no open street comes to is open to the walk as well (`way_onward_cuts`). Tests:
+`a_street_goes_on_past_the_last_cross_path` and `a_walk_right_round_the_ring_comes_home`, which found it.
+
+## BUG-804: homes near you lost the walls between their windows, and their roofs (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** in the joined build of 7d35b34154 every home drawn as itself, yours and your neighbours', stood without the wall pieces
+between its doors and windows, without its roof's covering and with triangles out of its walls. Homes farther off, drawn as copies, were
+whole. No test and no log line said a word; it was seen in a picture. It never was on main.
+
+**Cause:** two changes that were each right. Soft edges keep a face's distances where a corner's direction was
+(`renderer/soft_edges.rs` `mark`). BUG-790's mend, made the same morning, asks each corner's direction to find the thing behind a face, so
+that a window frame goes with its house and not with the street (`by_plate`, frame_floor.rs), and it asks after `mark`. It read a distance
+as a direction, so a face went with a plate of the ring's floor that could be anywhere.
+
+**Fix:** `soft_edges::direction` gives the way a corner looks whether it has been told of its edges or not, and `by_plate` asks that. Test:
+`frame_floor_a_house_told_of_its_edges_stays_where_it_is`.
