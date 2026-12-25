@@ -1183,6 +1183,8 @@ fn everyone_has_the_skin_of_their_body_age_and_colour() {
 /// shipped bodies: every value of people's recipe moves some skin by 4 mm or more each way, bigger filling the
 /// body out and smaller taking from it; a left one leaves the right side alone; no bone moves; the front and the
 /// back of the arm together are MakeHuman's own whole arm; and all of them at once, either way, fold nothing.
+/// Seen red 2026-12-25 with the left shapes taken for the right ones: "a smaller shoulder_left moves the other side
+/// 0.0142 m, its own 0.0142".
 #[test]
 fn each_muscle_moves_its_own_skin_and_no_bone() {
     let lib = read_library(&repo_data()).unwrap();

@@ -503,15 +503,19 @@ mod tests {
 
     /// ONE RECIPE FROM LONG AND STRAIGHT TO AN AFRO (2026-12-25; the operator: "Like long straight vs afro bushing"):
     /// straight hair hangs far below the chin and close to the head, an afro stands out round it and does not hang,
-    /// and none of either goes into the head or the shoulders.
+    /// and none of either goes into the head or the shoulders. (On the round head the straight hair is 0.121 m out, the
+    /// afro 0.186 m, from 1.467 to 1.794 m.) Seen red 2026-12-25 with one mistake at a time: the straight hair not falling
+    /// 0.514 m out; the afro with its curls' own length not taken off 0.306 m, without its round shape 0.209 m, and not
+    /// standing up 1.774 m high.
     #[test]
     fn straight_hair_hangs_and_an_afro_stands_out() {
         let far = |h: &Hair| h.points.iter().map(|p| p.at.x.abs()).fold(0.0, f32::max);
         let low = |h: &Hair| h.points.iter().map(|p| p.at.y).fold(f32::MAX, f32::min);
+        let high = |h: &Hair| h.points.iter().map(|p| p.at.y).fold(f32::MIN, f32::max);
         let (straight, under) = on_dummy("hair_long_straight", &Default::default());
         let (afro, _) = on_dummy("hair_afro", &Default::default());
-        assert!(low(&straight) < 1.30, "the long hair ends at {} m", low(&straight));
-        assert!(low(&afro) > 1.36 && far(&afro) > 0.14, "the afro reaches down to {} m and {} m out", low(&afro), far(&afro));
+        assert!(low(&straight) < 1.30 && far(&straight) < 0.16, "the long hair ends at {} m and is {} m out", low(&straight), far(&straight));
+        assert!(low(&afro) > 1.46 && high(&afro) > 1.78 && (0.16..0.20).contains(&far(&afro)), "the afro reaches from {} m up to {} and {} m out", low(&afro), high(&afro), far(&afro));
         for (what, h) in [("straight", &straight), ("afro", &afro)] {
             // (A strip of an afro leans its own way: its root's corners reach 14 mm in.)
             let deep = h.points.iter().filter(|p| under.below(p.at).is_some_and(|(high, _)| high < -0.016)).count();
@@ -543,6 +547,8 @@ mod tests {
     /// A PARTING HAS HAIR ALL ALONG BOTH ITS SIDES (2026-12-25): with a third of its strips never placed, and long
     /// strips clear at their roots, a bald patch two centimetres wide stood over the forehead. The first points out of
     /// the skin lie along the parting, on both sides, without a gap; and the picture starts sooner on a longer strip.
+    /// (Within 8 mm of it 49 points or more, 5.8 mm apart at most.) Seen red 2026-12-25 with eight tries for a place on
+    /// the parting for 220: "13 points along the parting, the widest gap 26.1 mm"; the same with no strips kept for it.
     #[test]
     fn a_parting_has_hair_all_along_both_its_sides() {
         for style in ["hair_long_straight", "hair_bob", "hair_side_part"] {
@@ -550,10 +556,10 @@ mod tests {
             let part = r.styles.iter().find(|s| s.id == style).and_then(|s| s.part_cm).expect("a parting") * 0.01;
             let (h, _) = on_dummy(style, &Default::default());
             for side in [-1.0f32, 1.0] {
-                let mut along: Vec<f32> = h.points.iter().filter(|p| (0.004..0.020).contains(&((p.at.x - part) * side)) && p.at.y > 1.61 && p.at.z > 0.045).map(|p| p.at.z).collect();
+                let mut along: Vec<f32> = h.points.iter().filter(|p| (0.0..0.008).contains(&((p.at.x - part) * side)) && p.at.y > 1.61 && p.at.z > 0.045).map(|p| p.at.z).collect();
                 along.sort_by(f32::total_cmp);
                 let gap = along.windows(2).map(|w| w[1] - w[0]).fold(0.0, f32::max);
-                assert!(along.len() >= 40 && gap < 0.012, "{style}, side {side}: {} points along the parting, the widest gap {:.1} mm", along.len(), gap * 1000.0);
+                assert!(along.len() >= 40 && gap < 0.008, "{style}, side {side}: {} points along the parting, the widest gap {:.1} mm", along.len(), gap * 1000.0);
             }
         }
         assert!(picture_from(0.05) == 0.0 && picture_from(0.5) > 0.02 && picture_from(3.0) < 0.025);
